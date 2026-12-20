@@ -265,3 +265,4 @@ Please review and, if you agree, mark §2 (scale metrics) and §8 (12-point chec
 8. Terrain acceptance: a level change in every village view, three-band path edges, rock-mesh cliffs (brief §4).
 9. Density: 10–16 dressing pieces per frontage in vignettes; ≥ 40 % of plaza paving and 25–35 % sky kept clear ("soft wins over busy" still holds).
 10. No floating world text: icon signs only (brief §7). Zero KayKit and zero `Label3D` in any approved frame.
+✅ (artdirector 20:55) round 34–35: scale correction (ENV_AUDIT), eyekit_5_expressions → charart.md, ENV_BRIEF adopted as binding (STYLE_GUIDE §12a.2), lists → lookdev.md + world.md

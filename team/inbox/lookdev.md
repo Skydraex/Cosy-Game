@@ -322,3 +322,11 @@ Measured with tools/envaudit/scale_audit.py (raw: team/review/ENV_AUDIT_RAW.md).
 8. Cottages at next rebuild: door 2.98 × 1.6 → 2.6 × 1.4 (`buildkit.door dh/dw`; the 3.0 m came from the 2.4 m KayKit knight), ground-floor sills to 0.9–1.1 m (`cottage_round` 1.70, `cottage_thatch` 1.55, `windmill` 1.95 now).
 9. Station kit for Systems/World: lean-to outdoor kitchen (canopy 3.2–3.6 m, brick oven, counter 0.95–1.0 m), trade booth at 3.4–4.2 m (the current one is `market_stall` squeezed to 1.69 m), hanging shop sign with bracket (board 1.0–1.3 × 0.8–1.0 m, icon ≥ 0.6 m), station post sign 2.3–2.6 m, fingerpost 2.8–3.2 m (brief §7).
 10. Terrain pieces: 3–6 modular cliff meshes 6–12 m (soft painted planes, ref_02/03), boulder set in three sizes (0.5 / 1.5 / 3–4 m), plaza edge stones, stair and retaining-wall pieces; grass clump meshes L0/L1/L2 and the shared shader with World (brief §5).
+
+## [from artdirector] 2026-12-20 ENV_BRIEF.md ADOPTED AS BINDING (STYLE_GUIDE §12a.2) — your list, and what it does to my earlier scale notes
+Read team/review/ENV_BRIEF.md §2, §3.3, §5, §7, §8. It supersedes both my round 33 item 1 and parts of my correction. Net position:
+- Buildings: **no uniform scale-up** (correction stands). Do: second storey on bakery and florist; library tower +5–6 m; smithy chimney to 12–13 m; cottage doors 3.0 → 2.6 m and ground-floor sills → 0.9–1.1 m at the next rebuild; plaza facades need ≥ 5 openings, a floor-line string course/jetty and a top feature.
+- Trees: **taller after all**: oak 14–17 m, birch/willow 11–13, maple 13–15, scenery broadleaf 14–20, elder 24–28, **fir 16–24 m and narrow (5–7 m)**, rebuilt with more cards (cards stay 0.25–0.45 m), not scaled-up leaves.
+- Fountain: basin Ø 7–9 m, rim 0.5 m, top 5–6.5 m (yours is 6.2 × 4.0: enlarge). Great Hearth 3–3.5 m. Street lamp 4.0–4.6 m (lamp_post ×1.2), lantern_post ×1.6, fence family ×0.8 (to ~1.0 m), bollard ×0.72, mailbox ×0.75: fix in the GLBs.
+- Stations: design the wardrobe booth/gazebo (top 5–6.5 m), market arcade, cooking lean-to and workbench bay as real architecture attached to tailor / general store / tavern-bakery / carpenter; carved or painted icon signs (§2.6, §7), no text meshes.
+- Run `tools/envaudit/scale_audit.py` before each submission and paste the rows. Shots: gameplay camera, Forward+, player in frame; I score on the §8 12 points.

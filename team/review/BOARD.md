@@ -46,6 +46,8 @@ crops/fish/bars, fountain water. REJECTED: faces (round 4: eyes/mouth/brows/hair
 | Plaza vignette v2_3 (Godot) | lookdev | Direction APPROVED (best env frame yet); NOT final | r33_env_v2_3_plaza_golden_godot.png, r33_env_v2_3_plaza_close_godot.png | needs Forward+ + player for scale, grass/terrain, sky clouds, bigger fountain + trees, building scale check |
 | Buildings rollout v2_3 (Godot) | lookdev | Direction APPROVED for general store, blacksmith, florist; scale UNVERIFIED | r33_env_v2_3_buildings_godot.png, r33_env_v2_3_general_store_godot.png | no player in frame; black debug text on ground; single-storey eaves look low |
 
+**ENV_BRIEF.md adopted as binding 20 Dec 19:55** (STYLE_GUIDE §12a.2). Environment shots are scored on its §8 12-point checklist with the gameplay camera, Forward+, player in frame.
+
 ## OWNER PLAYTEST v0.1 TRACKER (P1–P25, team/PLAYTEST_FEEDBACK_v0.1.md). Closed only on a Forward+ shot with the player in frame (or producer-confirmed test for gameplay items).
 | # | issue | owner team | art gate? | status | evidence |
 |---|---|---|---|---|---|

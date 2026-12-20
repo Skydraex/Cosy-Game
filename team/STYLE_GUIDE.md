@@ -228,12 +228,14 @@ Owner verdict on v0.1: "looks like a really bare-bones game made at a school... 
 1. **Approval of environment, water, characters and clothing REQUIRES an in-engine Godot shot under FORWARD+** (the Windows renderer), with
    the **1.86 m player model in frame for scale**. Cycles and gl_compatibility shots are *direction checks only* and are labelled so.
    State the renderer in every review request. Never the chibi lab knight.
-2. **Scale (P19):** buildings must read as buildings next to the player: door openings ≥ 2.2 m (hero doors 2.4–2.6 m), ground-floor ceiling
-   ≥ 2.8 m, eaves ≥ 3.2 m on single-storey and ≥ 5.5 m on two-storey, ridge 6–10 m; windowsills ~0.9–1.0 m; lamp posts 3.2–3.8 m; benches
-   seat 0.45 m; fountain basin rim 0.5–0.6 m, top tier ≥ 3 m; plaza trees 7–12 m; worktops 0.90–0.95 m. Lookdev GLBs already meet these at
-   file scale 1.0 (`team/review/ENV_AUDIT_RAW.md`): **never place a KayKit fallback building, and never scale a building, stall, board or post
-   below file size.** (Interim numbers until `team/review/ENV_BRIEF.md` lands;
-   that brief and its 12-point checklist become binding and replace these when it does.)
+2. **Scale, terrain, grass, density (P19–P22, P14, P15, P18): `team/review/ENV_BRIEF.md` is ADOPTED AS BINDING (20 Dec 19:55).** Its §2
+   metrics (camera, architecture, street furniture, ground plan, trees, signs), §3.3 fix list, §4 terrain, §5 grass recipe, §6 density,
+   §7 signage and its **§8 12-point acceptance checklist** override anything in this guide that conflicts, including my earlier interim
+   numbers. Headlines: do NOT scale the ring buildings up uniformly; default camera pitch −8…−10° at 5–6 m; plaza paving Ø 22–26 m with
+   facades 30–36 m apart; no KayKit stations/fallbacks (stations live inside real shops); no stall/booth/pavilion roof under 3 m; street
+   lamps 4.0–4.6 m; fountain basin Ø 7–9 m, top 5–6.5 m; scenery trees 14–20 m, firs 16–24 m and narrow; fences ~1.0 m; worktops
+   0.95–1.0 m; zero `Label3D` in the world. Environment shots are taken with the gameplay camera and scored 1–12 on §8; **approval = 12/12**
+   (10/12 with no fail on points 1, 5 or 11 = "owner-showable WIP").
 3. **No floating world text (P18)**, no floating lights (P12), no outline/sketch-line artefacts (P4), no visible grid/tiling in water (P25)
    or ground. Any of these in a frame = automatic rejection of the frame.
 4. **Characters/clothing:** shown on every body build (slim, sturdy, soft, elder, child) in a walk/run frame, not only a bind pose (P1, P2, P9).
