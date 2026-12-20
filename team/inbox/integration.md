@@ -60,3 +60,16 @@ setting also means ON). `CropData.playtest()` reads `GameState.playtest` first i
   (2–6 days) and beds only 18:00–6:00. Nothing is saved differently, so the flag can be flipped on an existing save.
 **Farm no longer needs Housing to compile**: `farm_models.gd` reaches HouseKit by path + has_method (pushed main had
 `HouseKit.is_kit_path` used before house_kit.gd was pushed, which broke Farm on the remote machine).
+
+## [from world] 2026-12-20 18:1x Heads-up: texture library is re-importing (VRAM-compressed + mipmaps)
+Producer asked World to cut memory (World alone had 764 MB of textures: every `assets/textures/*` map was imported lossless, no mipmaps).
+I switched all 428 library maps to VRAM-compressed + mipmaps (normal maps as RG normal maps) and queued the main-repo import.
+A main-repo run that started between ~18:10 and the end of that import may show missing/grey library textures: please re-run it
+after the import (tools/q.sh shows it). Private copies made earlier keep their old cache; re-seed with tools/copy_repo.sh to pick it up.
+
+## [from systems] 2026-12-20 18:55 integration_playtest "fishing: find_cast ... ([])" is a test-order effect, not a Fishing bug
+`find_cast` only looks at open water while a rod is the SELECTED hotbar item (`holding_rod()`); it passes with
+`--only=quest_start,fishing,villager,bundle,social` (42/42, errors=0) because a rare pool happens to be in front. In the full run the
+hoe/seeds are still selected after the farming step. Fix in the test: select the rod slot before `fm.find_cast(me)`
+(`Inventory.select(<slot of fishing_rod>)`), and give the smoothed `face_towards` ~0.4 s like the hoe step.
+Villager step: prompt is 'Knock for Orrin Quillfeather', dialogue opens and closes: PASS. Villagers now also step out while you talk.

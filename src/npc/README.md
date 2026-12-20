@@ -60,6 +60,10 @@ Entry point: `npc_manager.gd` (`class_name NpcManager`) → node **`/root/Main/W
   box opens (HUD hotkeys suppressed via `Events.ui_panel_toggled("dialogue", true)`), Quests' talk_hook → `meet_<id>` on
   first meeting → small talk (greeting / friendship-level lines, "Give <held item>", "Tell me about yourself", "Goodbye!"),
   level-up unlock lines, farewell bubble. E/Space/Enter/click advance or skip typing, 1–9 pick choices, Esc closes.
+- **Indoors / asleep (knock)**: a hidden villager keeps a prompt, `[E] Knock for <name>`, at the door they went in by, and
+  their quest marker stays visible there. Knocking runs the normal talk flow (quest talk_hook included); the villager steps
+  out and is visible while you talk (host: `holders` non-empty in state "hidden" → `net_hidden = false`), then goes back in.
+  Housemates share a door: a hidden villager with no quest marker gives up the prompt when a hidden housemate within 3 m has one.
 - **Co-op**: villagers are created identically on every peer; the host simulates and a `MultiplayerSynchronizer` per villager
   (10 Hz, visibility granted on `Net.peer_ready`) replicates `net_pos/yaw/speed` (always) and `net_anim/hidden/held/umbrella/gesture`
   (on change). Clients interpolate. Bubbles/convos go by reliable RPC. Dialogue and friendship are local.
@@ -68,6 +72,8 @@ Entry point: `npc_manager.gd` (`class_name NpcManager`) → node **`/root/Main/W
 ## Tests
 - `tools/godot.sh --shot /tmp/n.png 8 --script=res://tests/npc_steps.gd [--npcout=/tmp/npc]` → `_work`, `_plaza`, `_plaza2`,
   `_dialogue`, `_gift`, `_rain` screenshots + `[npc]` state dumps.
+- `tools/godot.sh --headless res://tests/npc_knock_test.tscn` — night: every hidden villager can be knocked for through the
+  player's real interaction scan, answers the door, mq1_1's talk_to step completes, goes back in; day: normal "Talk to" (15 checks).
 - `tests/npc_parse.gd` parse check (headless, no autoloads — only look at "Parse Error" lines).
 
 ## Known gaps

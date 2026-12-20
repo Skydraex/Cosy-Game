@@ -232,3 +232,9 @@ The v2 skeleton is `%GeneralSkeleton` (Animation's convention), `set_move_speed(
 `npc_villager.gd get_interact_text`: a `net_hidden` villager now returns "Knock for <name>" (same open_talk flow), and the quest
 marker stays visible while hidden. This closes the QA "prompt ''" fail in integration_playtest. Replace with a nicer door/knock
 flow whenever you like; please keep a non-empty prompt for quest givers at all hours.
+
+## ✅ [systems] 2026-12-20 18:55 Hidden villagers: knock flow finished (Systems team now owns src/npc)
+Kept Integration's "Knock for <name>" prompt and added: the villager answers the door (visible while talking, back in afterwards),
+and a housemate with a quest marker wins the shared-door prompt (Pip and Maple share one). `tests/npc_knock_test.tscn` 15/15 on the
+remote machine (night talk_to for mq1_1 through the real [E] path). All src/npc scripts compile (integ_parse_check bad=0;
+`npc_parse.gd` FAIL lines are only the missing autoloads of `-s` mode).

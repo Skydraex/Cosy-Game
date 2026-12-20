@@ -252,6 +252,16 @@ func _host_tick(delta: float) -> void:
 		if state == "travel" and net_anim != "loco": net_anim = "loco"
 		if _speed > 0.01: global_position += _fwd() * _speed * delta
 		return
+	if state == "hidden":
+		# Indoors / asleep: answer the door while a player is knocking (talking to us), go back in afterwards.
+		var answering := not holders.is_empty()
+		if answering == net_hidden:
+			net_hidden = not answering
+			net_anim = "loco"
+		if answering:
+			var hp: Vector3 = holders.values()[0]
+			_turn_towards(atan2(hp.x - global_position.x, hp.z - global_position.z), delta, 0.8)
+		return
 	match state:
 		"travel": _follow(delta)
 		"settle": _settle(delta)
@@ -851,7 +861,15 @@ func _make_umbrella(col: Color) -> Node3D:
 func get_interact_text(_player) -> String:
 	if manager and manager.has_method("can_talk") and not manager.can_talk(id): return ""
 	# v0.1 playtest (QA): a villager who is indoors/asleep stays reachable, so talk_to/deliver quest steps never dead-end.
-	if net_hidden: return "Knock for %s" % String(data.get("name", id))
+	if net_hidden:
+		# Housemates share a door: the one with a quest marker must win the prompt, so step aside for them.
+		if _marker_kind == "" and manager and "villagers" in manager:
+			for oid in manager.villagers:
+				var o = manager.villagers[oid]
+				if o != self and is_instance_valid(o) and o.net_hidden and o._marker_kind != "" \
+						and o.global_position.distance_to(global_position) < 3.0:
+					return ""
+		return "Knock for %s" % String(data.get("name", id))
 	if not body.visible: return ""
 	return "Talk to %s" % String(data.get("name", id))
 
