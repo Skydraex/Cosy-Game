@@ -1023,7 +1023,7 @@ func _build_foliage() -> void:
 	var bushes := [WorldMeshes.bush(0), WorldMeshes.bush(1), WorldMeshes.bush(2)]
 	var lim := 190.0
 	# grass + flowers on a jittered grid
-	var step := 1.15
+	var step := 0.95
 	var z := -lim
 	while z < lim:
 		var x := -lim

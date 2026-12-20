@@ -12,13 +12,14 @@ static func grass_tuft() -> ArrayMesh:
 	rng.seed = 991
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var blades := 10
+	# v3 (AD round 15): fuller, softer tufts - more and wider blades spread over ~0.9 m so the ground between tufts is covered
+	var blades := 16
 	for b in blades:
 		var a := TAU * b / blades + rng.randf_range(-0.3, 0.3)
-		var r := rng.randf_range(0.02, 0.2)
+		var r := rng.randf_range(0.03, 0.45)
 		var base := Vector3(cos(a) * r, 0, sin(a) * r)
-		var h := rng.randf_range(0.42, 0.85)
-		var w := rng.randf_range(0.045, 0.07)
+		var h := rng.randf_range(0.32, 0.72)
+		var w := rng.randf_range(0.07, 0.11)
 		var face := a + PI * 0.5 + rng.randf_range(-0.6, 0.6)
 		var side := Vector3(cos(face), 0, sin(face)) * w
 		var lean := Vector3(cos(a), 0, sin(a)) * rng.randf_range(0.06, 0.2)
