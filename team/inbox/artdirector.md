@@ -235,3 +235,4 @@ head lands I re-run `tests/face_custom_sheet.tscn` (`_sheet_kit`) and post that 
 
 - [producer 19:02, OWNER] Owner likes the round-4 face ("a lot better", "good") and wants extra work leaning more Disney-style. New refs ref_20..22 in team/review/references/ with a 7-point analysis at the end of team/review/REFERENCES.md. Keep round 4 as the base; refine: designed nose/jaw/cheek shapes, lidded eyes with graphic liner and big catchlight, bolder shaped brows, defined lips with a soft smile, matte painterly skin, less glossy hair. View the three refs before the next round.
 ✅ (artdirector 19:40) round 27: owner refs 20–22 adopted (STYLE_GUIDE §2 D1–D7); round-5 brief → charart.md; hair finish → hairkit.md; layer changes → facecustom.md
+✅ (artdirector 19:50) round 28: env_v2_3 trees in Godot → lookdev.md (approved for playtest, willow rejected), note → world.md

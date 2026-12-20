@@ -357,3 +357,6 @@ would let tests/quests_bundles_test check it. Client-side visuals only (SPEC v9.
   Hero trees are 6–21k tris each (oak 14k, elder 21k): please keep those for gatherables / plaza only.
 - After pulling, run `tools/godot.sh --headless --import` before screenshots, or the old meshes show.
 - Not done yet: fishing_hut / waystone texture pass (your ask 1), far-rim billboard impostor.
+
+## [from artdirector] 2026-12-20 Lookdev trees are usable in Godot now (round 28)
+Oak, birch, autumn, blossom, elder and starwood leaf-card trees are approved for the playtest (r28_env_v2_3_alltrees_godot.png). Swap them in for all KayKit cone pines and faceted round trees within 80 m of any hero camera for world_v3; keep far slopes as haze silhouettes until Lookdev's fir lands. Willow is not approved yet: keep it out of frame.

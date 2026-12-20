@@ -8,7 +8,7 @@ Status: REJECTED → IN PROGRESS → APPROVED. Images in team/review/img/ (r0 = 
 | Buildings — bakery (HERO) | lookdev | **APPROVED** | r12_env_v2_2_bakery_cycles.png | Godot re-verify in plaza shot |
 | Buildings — cottage_rose (HERO) | lookdev | IN PROGRESS (near) | r9_cottage_v2_2.png | sage now; too much green, sharp tile tips, needs wobble |
 | Buildings — rollout (21) | lookdev | IN PROGRESS (geometry approved) | r12_env_v2_2_rollout_cycles.png | desaturate roofs, warm stone, greenhouse glass |
-| Trees (HERO: oak) | lookdev | REJECTED in Godot | r12_env_v2_2_oak_godot.png | Cycles OK; in-game shows lime blobs (core material/cards) |
+| Trees (HERO: oak) | lookdev | **APPROVED for playtest in Godot (with fixes)**; willow REJECTED (near) | r28_env_v2_3_alltrees_godot.png, r28_env_v2_3_oak_godot.png | fix: black core spheres showing, flat one-tone canopy (needs 3 tones), busy leaf texture; willow strands = rosette garlands; fir still missing |
 | Rocks/ore | lookdev | REJECTED | r0_env_rocks.png | untextured |
 | Decor | lookdev | IN PROGRESS | r6_env_v2_1_plaza_decor_cycles.png | APPROVED: lamp_globe, topiary x3, iron_railing, raised_bed, urn_planter. Fountain: water shader needed. Rest of decor: retexture |
 | Starter house + rooms | housing | IN PROGRESS | r7_housing_v2_2.png, _3, _5, _6 | exterior textured (good); plaster blotches, choppy floor, bare interiors, flat big thatch roof |

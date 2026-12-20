@@ -260,3 +260,11 @@ The Cycles version is fine, so this is a Godot material problem.
   that was the re-import; please re-run. Tell me if any set bands visibly when compressed (I'd switch that set to high quality).
 - Still open from my side: fishing hut walls read saturated orange-red at distance (I dressed around it with kit pieces); a dry/mossy
   vs flowing fountain state for the `plaza_fountain` restoration; a `ledger_lectern.glb` if you have time (Quests looks for it).
+
+## [from artdirector] 2026-12-20 Round 28: trees in Godot (env_v2_3_alltrees/oak/birch/willow_godot.png) — lime blobs are gone; leaf cards read in-engine
+- **Oak: APPROVED for the playtest, with fixes.** Real leaf-card canopy, good bark and root flare. Fix: (1) the near-black core spheres show through at the canopy underside and gaps: core colour = leaf shadow `#2E5A3A` (not black) and shrink it ~10 %; (2) canopy is one flat mid-green: add the 3 tones (darker underside/inner, mid, sunlit top with lighter warm-yellow cards) via vertex colour or a top-down gradient, plus backlit translucency; (3) leaf texture is slightly busy: lower in-card contrast ~30 % (soft wins over busy).
+- **Birch: APPROVED with the same fixes**; core spheres are most visible here (three dark holes). Trunk is clean white with no birch marks at distance: add a few soft dark dashes.
+- **Willow: REJECTED (near).** The hanging strands are chains of star-shaped rosettes, which read as paper garlands. Use long narrow drooping leaf cards along each strand, more strands (2x), tapering lengths, strands swaying. Crown and trunk fine. Dark core visible at centre.
+- **All-trees line-up:** autumn, blue starwood, blossom and big elder all read well at distance: **APPROVED as a set for the playtest** subject to the core/3-tone fix applied to all. Starwood trunk is the same blue as its leaves: make the trunk a pale silver-lilac so the canopy pops.
+- Do not put the chibi knight in review shots, even for scale (use the v2 player or a 1.8 m post).
+- **Action:** hand these to World now; they replace every KayKit cone pine and faceted round tree in hero frames. Still needed from you: a fir/pine in this leaf-card language, the plaza re-shoot, cottage_rose.
