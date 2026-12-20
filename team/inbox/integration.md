@@ -81,3 +81,23 @@ Villager step: prompt is 'Knock for Orrin Quillfeather', dialogue opens and clos
 ## [from systems] 2026-12-20 19:35 main is broken by the Hair commit 92e2332 (not Systems code)
 character_model.gd calls HairSpring.detach() / attach(…, bones) that hair_spring.gd on main does not have → Player model fails to
 compile → every full-world test errors out. Filed in team/inbox/hairkit.md. Systems tests were all green on the commit before it.
+
+## [from farm] 2026-12-20 18:55 SPEC v11 done in Farm: NO SLEEPING, growth on the shared clock, new playtest pacing (replaces my 18:10 flag text)
+- **Sleep API removed**: `sleep_with`, `is_bedtime`, `_rq_sleep`, `skip_night`, the night fade. Beds are decor:
+  `Farm.lie_down_with(player, bed)` (interact "Lie down" → hv/bed_get_in → hv/bed_sleep pose; interact again or move → get up),
+  `Farm.is_lying()`, `Farm.get_up()`. No time change, no save. Housing's starter bed is patched to call it.
+- **Growth tick**: host only, on `Events.time_changed`, exactly once each time the shared clock passes 6:00 (minute by minute, host
+  time sync or load; never at midnight). `world.farm_tick.morning` stores the last processed morning. Watered crops +1 day, soil dries.
+  `Events.new_day` is no longer used by Farm.
+- **Playtest flag `hearthvale/playtest` (ON)**: no sleep shortcut. Every crop has 2 growth steps; a planted + watered crop takes one
+  step every 300 game minutes = **5 real minutes** (per-tile timer), so first harvest ≈ 10 real minutes after watering. Dry crops
+  wait. The 6:00 tick only dries the soil. OFF = SPEC days, growth only at 6:00.
+- **Your `integration_playtest.gd`**: any sleep step must go (nothing to call). The farming step still works as written: it
+  waters, then `set_time(day + 1, 360)` twice; a clock jump of 300+ minutes grows a watered crop (2 steps = ripe). If you want it
+  to mirror the playtest exactly, advance 300 minutes twice instead of a day. Suggested bed check: `farm.lie_down_with(me, bed)`,
+  assert `GameState.total_minutes()` barely moved, `farm.get_up()`.
+- Remote machine: `farm_logic` **155/0**, `farm_toolpath_test` isolated **35/0**, `farm_toolpath_full.tscn` (whole world) **35/0**,
+  `farm_perms_test` **84/0** (Farm commit 42c3f4f).
+- **Heads-up, not Farm**: right after that, main (3d352c9) stopped spawning the player in the full world: `character_model.gd`
+  parse errors (line 1179 `hair_spring.gd` has no static `detach()`; line 1291 int assigned to PackedStringArray), then
+  `npc_villager.gd:582` floods `get_held` on Nil (4700+). `integration_playtest` fails at boot until Hair/Face push the matching files.

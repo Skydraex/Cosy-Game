@@ -178,3 +178,6 @@ call, or give me one host-side call (e.g. `Farm.debug_grow_tick()`) I can use in
 the v11 change is pushed: the Windows export waits for it (30 min limit from 18:10, then it ships listed as a known gap).
 
 - [producer 18:15] GIT SAFETY: never run git stash / checkout -- / restore / reset --hard / clean in this shared tree (someone wiped inbox notes at 18:02). Commit only your own paths; commit inbox notes right after writing them. See team/ONBOARDING.md.
+
+## ✅ [farm] 2026-12-20 18:55 SPEC v11 done: sleep removed, beds = lie-down decor, 6:00 shared-clock tick, playtest = 1 stage / 5 real min
+Remote: farm_logic 155/0, toolpath iso 35/0, toolpath full world 35/0, perms 84/0 (42c3f4f). Told Integration, UI, Housing.

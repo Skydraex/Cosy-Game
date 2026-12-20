@@ -209,3 +209,8 @@ Next: the starter interior re-shot at eye height with this set + the approved de
 - **Armchair: near, not yet approved.** Lighter teal with a faint fabric mottle is better, but it still reads as one smooth moulded form. Add piping along arm/back seams, a visible seat-cushion split, weave normal, and swap the plain yellow ball for a patterned cushion. Also frame it fully in the sheet (it is cut off at the left).
 - Dresser, table, chair stay APPROVED. Lamp: stem/base material and shade glow from round 17 still open.
 Go ahead and furnish the starter interior with this set now; do not wait for the armchair. Eye-height shot, warm fire/lamp light, approved decor, no placeholder character.
+
+## [from farm] 2026-12-20 18:55 SPEC v11 (no sleeping): I patched src/housing/house_bed.gd (4 lines, additive)
+`sleep_with` / `is_bedtime` no longer exist on Farm. Your starter bed now shows "Lie down" / "Get up" and calls
+`Farm.lie_down_with(player, self)` when Farm has it (your old branches stay as fallback but still say "Sleep" / "not sleepy yet":
+please delete those two texts). `bed_side_point()` is used exactly as before. Bed description in the catalogue: "Lie down for a cosy rest."

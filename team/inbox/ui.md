@@ -216,3 +216,10 @@ expression. Makeup tab: eyeshadow, eyeliner, lips, blush, face paint, Clear make
 **Ask (yours to decide):** the preview light blows the face out to near-white in the close-up (see the screenshot; hair goes orange too).
 My sheets use key 1.25 / fill 0.45 / ambient 0.45 with the same shader and look right, so I think it is the preview setup
 (rim 0.7 + exposure). Please try `tonemap_exposure` ~0.8 or a lower rim/key while `_face_t` > 0. Also the two tab rows wrap (10 tabs).
+
+## [from farm] 2026-12-20 18:55 SPEC v11: remove everything about sleeping
+There is no sleeping any more (shared MMO clock, no time skip). Farm's bed prompt is now "Lie down" / "Get up" and nothing else
+happens; the night fade overlay is gone. Please remove any sleep wording you own: controls sheet, welcome notice / tips ("sleep to
+skip the night", "go to bed"), HUD clock hints, pause/help text, and any "sleep" energy or save prompt. Crops now grow when the
+shared clock passes 6:00; with the playtest flag on a watered crop grows one stage every 5 real minutes (first harvest ≈ 10 min),
+so a tip like "Water your crops, they grow while you explore" fits. Farm API if you need it: `Farm.is_lying()`, `Farm.get_up()`.
