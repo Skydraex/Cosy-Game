@@ -414,7 +414,7 @@ def willow():
     add_roots(a, "bark_willow", 0.5, 6, 1.1, 71, rr=0.5, height=0.7)
     top = pts[-1]
     add_canopy(a, (-0.3, 0.2, 5.4), (3.0, 3.0, 1.8), ["leaf_willow"], n=18, blob_r=(0.42, 0.6), seed=101, flat_bottom=0.8,
-               base_tint=(1.0, 1.0, 0.72), density=0.8)
+               base_tint=(1.0, 1.0, 0.72), density=1.1, inner=0.6)
     rnd = random.Random(8)
     # long drooping curtains of leaves
     for k in range(34):
@@ -440,19 +440,27 @@ def fir_tiers(a, tiers, rnd, cards_per_m=7.0, core_seg=10, tint=(0.62, 0.86, 0.8
     """Drooping fir tiers: a small dark cone core per tier, skirted with overlapping leaf cards that hang at the rim."""
     cell = ATLAS_CELL["leaf_fir"]
     for k, (z, r, h) in enumerate(tiers):
-        bm = cyl(r * 0.72, r * 0.12, h * 1.25, core_seg, loc=(0, 0, z - h * 0.12))
+        cr = 0.62 if r > 1.2 else 0.4
+        bm = cyl(r * cr, r * 0.1, h * 1.2, core_seg, loc=(0, 0, z - h * 0.12))
         a.add(bm, "leafcore_fir", obj="Canopy", sharp=None, tint=(1, 1, 1))
         for ring, (rr, zz, sc, val) in enumerate(((1.0, -0.38, 1.0, 1.0), (0.62, 0.05, 0.9, 0.86), (0.3, 0.42, 0.75, 0.95))):
-            n = max(5, int(2 * math.pi * r * rr * cards_per_m / 3.2))
+            n = max(6 if ring < 2 else 4, int(2 * math.pi * r * rr * cards_per_m / 3.2))
             for q in range(n):
                 ang = 2 * math.pi * (q + rnd.uniform(-0.3, 0.3)) / n + k
                 d = Vector((math.cos(ang), math.sin(ang), 0))
-                s_ = max(0.55, r * 0.95) * sc * rnd.uniform(0.85, 1.15)
+                s_ = max(0.75, r * 0.95) * sc * rnd.uniform(0.85, 1.15)
                 p = d * (r * rr - s_ * 0.12) + Vector((0, 0, z + zz * h))
-                facing = (d * 0.55 + Vector((0, 0, 0.83))).normalized()     # cards slope down and outwards like boughs
+                facing = (d * (0.62 if r > 1.2 else 0.85) + Vector((0, 0, 0.78 if r > 1.2 else 0.52))).normalized()     # cards slope down and outwards like boughs
                 v = val * (0.78 + 0.3 * (k / max(1, len(tiers) - 1))) + rnd.uniform(-0.04, 0.04)
                 a.add(leaf_card(p, facing, s_, cell, rnd), "leafcard", obj="Canopy", sharp=None,
                       tint=(v * tint[0], v * tint[1], v * tint[2]))
+    # leafy tip so the top never ends in a bare cone
+    zt, rt, ht = tiers[-1]
+    for q in range(5):
+        ang = 2 * math.pi * q / 5 + 0.4
+        d = Vector((math.cos(ang), math.sin(ang), 0))
+        a.add(leaf_card(d * 0.08 + Vector((0, 0, zt + ht * 0.75)), (d + Vector((0, 0, 0.25))).normalized(), 0.8, cell, rnd), "leafcard",
+              obj="Canopy", sharp=None, tint=(1.05 * tint[0], 1.05 * tint[1], 1.05 * tint[2]))
 
 
 def fir():
