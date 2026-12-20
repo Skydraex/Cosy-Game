@@ -29,7 +29,6 @@ func _ready() -> void:
 	vp.size = Vector2i(200 * hairs.size(), 200 * hats.size())
 	vp.own_world_3d = true
 	vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS
-	vp.msaa_3d = Viewport.MSAA_4X
 	add_child(vp)
 	var env := WorldEnvironment.new()
 	env.environment = Environment.new()
