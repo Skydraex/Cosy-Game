@@ -5,7 +5,10 @@ extends Node
 ## Items registered only at world build used to be dropped on load; unknown ids must survive as pending.
 
 const CHAR := "GpSaveTest"
-const KEEP := ["tulip_bed", "cosy_birdhouse", "hydrangea_bush", "painted_boat", "star_globe", "hearth_brazier",
+## All 12 Token Stall rewards, the 3 bundle group rewards, plus one of each other team's late-registered kinds.
+const KEEP := ["friendship_bunting", "twinkle_lights", "cosy_birdhouse", "glowcap_ring", "neighbour_mailbox", "picnic_blanket",
+	"tulip_bed", "rose_arch", "garden_swing", "picnic_set", "lantern_post_cosy", "hydrangea_bush",
+	"painted_boat", "star_globe", "hearth_brazier",
 	"garnet", "golden_acorn", "chest_grand", "gem_cabinet_t2", "worm", "moonpetal", "axe_gold"]
 
 var fails := 0
@@ -24,7 +27,7 @@ func _ready() -> void:
 		Inventory.clear()
 		for id in KEEP:
 			ok(ItemDB.has(id), "registered before any world exists: " + id)
-			Inventory.add(id, 3)
+			ok(Inventory.add(id, 3) == 0, "fits in the bag: " + id)
 		# a stack from a future version / removed team: must survive untouched
 		var d := Inventory.to_dict()
 		d.slots[30] = {"id": "future_mystery_item", "qty": 7}

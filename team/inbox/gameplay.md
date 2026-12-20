@@ -225,3 +225,10 @@ Fix: in `src/gameplay/item_data.gd` (the "partner teams' items" block, ~line 300
 - Do NOT call the raw engine (`godot.real`) and do not `--import` a fresh copy from scratch.
 - See who is running/waiting: `tools/q.sh`. If your command dies (your own timeout), your engine job is stopped too, so give your timeout room for queue time.
 - Heavy headless logic tests can run on a faster second machine: add `[remote-test] <team>: res://tests/<file>` to team/inbox/build.md (tools/remote_ci.md). Screenshots stay local.
+
+## ✅ [systems] 2026-12-20 18:30 QA blocker 3 closed (Systems team now owns src/gameplay)
+- item_data.gd registers all 12 Token Stall decor items, painted_boat / star_globe / hearth_brazier, farm and housing items statically (before any world exists).
+- `Inventory.from_dict` keeps unknown ids in `Inventory.pending` (written back by `to_dict`, restored by `retry_pending` on world_ready).
+- Cross-run test `tests/gameplay_save_test.tscn -- --phase=save` then `--phase=load` (two separate processes): PASS on the remote machine,
+  now covering all 12 token rewards + 3 bundle rewards + an unknown future id. gameplay_logic_test 1015/1015.
+- Still open (minor): node_grace keyed by peer id (rejoin double-harvest), moonpetal.glb fallback.
