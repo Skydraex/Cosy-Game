@@ -17,7 +17,7 @@ Status: REJECTED → IN PROGRESS → APPROVED. Images in team/review/img/ (r0 = 
 | Characters — player (HERO) | charart | IN PROGRESS (v2) | r4_charart_lineup_v2.png | proportions APPROVED (6.2–6.5 heads); faces semi-real, helmet hair, broken trim bands, floating collars |
 | Characters — faces v3 (owner rejected v2) | charart | REJECTED (round 4) | r10_charart_faces_v3_4.png | hair direction now right; eyes (no lid/lash kit), neutral mouth, helmet top, box brows remain |
 | Wildlife | wildlife | IN PROGRESS | r1_wildlife.png | shapes pass; needs fur/feather texture |
-| World: lake shore (HERO), plaza, terrain | world | REJECTED | r0_w_village.png | flat ground colour, haze |
+| World: lake shore (HERO), plaza, terrain | world | REJECTED (round 15, real progress) | r15_world_v2_1..7.png | keep: cobble, water colour, night glow. Fix: KayKit cone pines + faceted bushes, sparse grass, fog-band sky, scale-tiled cliffs, empty plaza, placeholders in frame |
 
 **20 Dec re-brief:** the owner's reference board (team/review/references, STYLE_GUIDE §0) is now the bar. Earlier approvals of textures
 and props stand for *geometry/form* only; their textures must pass a **softness** re-check (no ink outlines, ±5–10 % variation,
@@ -30,7 +30,9 @@ icon set · character body proportions (6.2–6.5 heads).
 IN PROGRESS (near): bakery, cottage_rose, trees, housing exterior. IN PROGRESS: building rollout, housing interiors/big roof, wildlife fur,
 crops/fish/bars, fountain water. REJECTED: faces (round 4: eyes/mouth/brows/hair top), world plaza+lake (no submission yet).
 | Plaza vignette (Godot) | lookdev+world | IN PROGRESS | r12_env_v2_2_plaza_godot.png | layout right; stale decor, opaque fountain, lime cobble, no grass, flat light |
-| Hair kit (8 styles) | hairkit | 7 APPROVED / 1 REJECTED | r13_hairkit_3.png, r13_hairkit_3_hats.png | approved: waves, curls, pigtails, straight, bob, bun, curly crop(tweak); undercut needs locks; hat fit→charart |
+| Hair kit (8 styles) | hairkit | **8/8 APPROVED (final)** | r13_hairkit_3.png, r16_hairkit_6.png | polish only: crop back gap, groove depth on pale colours. Owner sheet to be re-rendered on the new face. Hat fit→charart |
 | Eye/face kit (TOP PRIORITY) | eye&face specialist | REJECTED round 2 (closest yet) | r14_eyekit_2_bust.png | checklist 3/10 pass: mouth bulb, V-jaw, wide/narrow eyes, inner wedge, nose |
 | Hair sway (long curls) | hairkit | APPROVED (playtest) | hairkit_4_sway_long_curls.gif | extend to long waves, braids, bun strands, straight |
 | Furniture set v4 | housing | IN PROGRESS (direction approved) | r17_housing_v4_furniture_sheet.png | approved: dresser, table, chair, lamp(tweak). Rejected: bed quilt (rainbow smear), sofa (clay fabric) |
+| Starter interior v3 | housing | REJECTED (round 15) | r15_housing_v3_starter_interior.png | shell good; chibi placeholder in shot, plastic KayKit furniture, thin clutter, flat light |
+| Interior decor sheet v3 | housing | PARTLY APPROVED | r15_housing_v3_decor_sheet.png | approved: shelf, herbs, frames, rug(tweak). Rejected: pixel paintings, clay hydrangea leaves |
