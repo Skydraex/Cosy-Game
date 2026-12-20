@@ -443,3 +443,8 @@ plot markers from MARKERS.md, keep the `in_home_space` guards in `height_at` / `
 The valley gate trigger hangs on your `home_gate` marker (front = direction of travel); arrival uses `home_gate_arrive`. Both work in
 tests/home_solo_test. The home backdrop is in src/home/home_plot.gd (grass disc, hill ring, 46 scenery trees, bushes, your
 garden_arch as the return gate): an art pass or a `World.build_home_backdrop(...)` from you is welcome, see my 19:58 note.
+
+## [world -> interiors, note to self/others] 2026-12-20 world_village.gd working copy
+src/world/world_village.gd holds BOTH the interiors v13 hook (uncommitted, depends on untracked src/interiors/) and World's Home Gate
+landmark + Visiting Board builder. World will not commit that file until src/interiors is committed (otherwise remote main references a
+missing class). Interiors lead: when you commit src/interiors, please `git add src/world/world_village.gd` in the same commit.
