@@ -47,7 +47,7 @@ EYE = dict(
 )
 # round 3+: the head is rebuilt from the clean MakeHuman head (cleanhead.py); these shape it (FACE_BRIEF 2.1/2.2)
 FACE = dict(WH=0.725, face_w=1.05,     # face width / head height target -> lower-face compress; cheek-level widening
-            jaw_fill=0.0, chin_fill=0.0, cheeks=0.002,
+            jaw_fill=0.0, chin_fill=0.0, cheeks=0.002, chin_taper=0.10, toe_in=3.0,
             nose_proj=0.66, nose_w=0.80, nose_turn=11.0, nose_tip_r=0.0060, nose_up=0.0,
             muzzle_back=0.0025, lip_keep=0.75, upper_v=1.0, lower_v=1.2, upper_back=0.0015, corners=0.0016, smile_curve=0.0034, mouth_w=1.18,
             lip_up=4.8, lip_lo=6.3)      # vermilion border in edge rings from the mouth line (upper / lower)
@@ -301,6 +301,10 @@ def stylise_deltas(co, L, f=FACE):
     d = np.zeros_like(co)
     lowf = sstep(mo[2] + 0.025, mo[2] - 0.02, co[:, 2]) * sstep(mo[2] - 0.11, mo[2] - 0.06, co[:, 2]) * (co[:, 1] < hc[1] + 0.03)
     # cheek/jaw FILL (FACE_BRIEF 2.2): +7 mm per side at the mouth line fading to +3 mm at the chin, 0 above the cheekbones
+    # chin taper: the jaw narrows gently below the mouth line to a rounded chin (never a point)
+    tz = sstep(mo[2] + 0.004, mo[2] - 0.034, co[:, 2]) * sstep(mo[2] - 0.085, mo[2] - 0.05, co[:, 2])
+    fh = sstep(hc[1] + 0.03, hc[1] - 0.03, co[:, 1])
+    d[:, 0] -= co[:, 0] * f["chin_taper"] * tz * fh
     side = sstep(0.012, 0.045, np.abs(co[:, 0]))
     zprof = np.interp(co[:, 2] - mo[2], [-0.075, -0.05, -0.03, 0.0, 0.025, 0.05], [0.0, f["chin_fill"], 0.008, f["jaw_fill"], 0.006, 0.0])
     front_half = sstep(hc[1] + 0.03, hc[1] - 0.02, co[:, 1])
@@ -1103,6 +1107,10 @@ def cheek_delta(co, L, f=None):
         n = co - np.array([0, hc[1], eyez - 0.03])
         n /= np.linalg.norm(n, axis=1, keepdims=True) + 1e-9
         d += n * (f["cheeks"] * wc)[:, None]
+    # chin taper: the jaw narrows gently below the mouth line to a rounded chin (never a point)
+    tz = sstep(mo[2] + 0.004, mo[2] - 0.034, co[:, 2]) * sstep(mo[2] - 0.085, mo[2] - 0.05, co[:, 2])
+    fh = sstep(hc[1] + 0.03, hc[1] - 0.03, co[:, 1])
+    d[:, 0] -= co[:, 0] * f["chin_taper"] * tz * fh
     side = sstep(0.012, 0.045, np.abs(co[:, 0]))
     zprof = np.interp(co[:, 2] - mo[2], [-0.075, -0.05, -0.03, 0.0, 0.025, 0.05], [0.0, f["chin_fill"], (f["chin_fill"] + f["jaw_fill"]) / 2, f["jaw_fill"], f["jaw_fill"] * 0.55, 0.0])
     front_half = sstep(hc[1] + 0.03, hc[1] - 0.02, co[:, 1])
@@ -1453,3 +1461,13 @@ def expression_deltas3(co, L, jaw_w, ring, upper, hidden):
     d += corner_lift(0.0014, 0.0010, 0.0, 0.0)
     out["E"] = d
     return out
+
+
+def toe_in(obs, F, deg):
+    """Converge the gaze: rotate the eyeball parts about the eye centre towards the nose (parallel eyes read wall-eyed)."""
+    a = math.radians(deg) * F.sx
+    c, s_ = math.cos(a), math.sin(a)
+    for o in obs:
+        P = vco(o) - F.C
+        Q = np.stack([P[:, 0] * c + P[:, 1] * s_, -P[:, 0] * s_ + P[:, 1] * c, P[:, 2]], 1) + F.C
+        set_co(o, Q)

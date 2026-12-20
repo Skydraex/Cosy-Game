@@ -155,6 +155,7 @@ def build_kit(build="soft", iris="green", skin=(0.82, 0.44, 0.31), hair=(0.16, 0
         obs["Eye" + F.side] = FK.build_eyeball(F, [M["eye_sclera"], M["eye"]])
         obs["Cornea" + F.side] = FK.build_cornea(F, M["eye_cornea"])
         obs["Catchlights" + F.side] = FK.build_catchlights(F, [M["eye_catchlight"], M["eye_catchlight2"]])
+        FK.toe_in([obs["Eye" + F.side], obs["Cornea" + F.side], obs["Catchlights" + F.side]], F, FK.FACE["toe_in"])
         up, lo = FK.build_lids(F, M["skin"])
         obs[up.name] = up
         obs[lo.name] = lo
