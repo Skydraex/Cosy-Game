@@ -123,7 +123,7 @@ def paint_liner(w=512, h=64):
     y, x = np.mgrid[0:h, 0:w].astype(np.float32)
     u = (x + 0.5) / w
     v = 1 - (y + 0.5) / h
-    a = (1 - sstep(0.62, 1.0, v)) * sstep(0.0, 0.12, u)
+    a = (1 - sstep(0.78, 1.0, v)) * sstep(0.0, 0.10, u)
     a = np.clip(a * 1.15, 0, 1)
     col = np.stack([np.full_like(a, 0.17), np.full_like(a, 0.114), np.full_like(a, 0.11), a], -1)
     save(col, EYE_T + "/liner.png", "RGBA")

@@ -34,12 +34,12 @@ D2R = math.pi / 180
 # ------------------------------------------------------------------------------------------------ parameters
 EYE = dict(
     R=0.0330,          # eyeball radius (m): a large, flat-ish ball behind the opening (stylised)
-    half_ipd=0.047,    # eyeball centre |x| (m) -> inner-corner gap ~1.05 E
+    half_ipd=0.048,    # eyeball centre |x| (m) -> inner-corner gap ~1.05 E
     raise_=0.004,      # eye region moved up (m) -> eye line ~0.53 H
-    iris=31.0,         # iris angular radius (deg)
-    A_in=43.5, A_out=44.5,   # opening half-widths (deg) towards the nose / the temple
+    iris=32.0,         # iris angular radius (deg)
+    A_in=45.0, A_out=46.0,   # opening half-widths (deg) towards the nose / the temple
     b_in=0.0, b_out=5.0,     # corner heights (deg): outer corner lifted = +3..4 deg tilt
-    Hu=17.5, Hl=26.5,        # upper / lower lid heights above/below the corner line (deg): lid covers ~12 % of the iris, lower lid touches it
+    Hu=20.0, Hl=28.5,        # upper / lower lid heights above/below the corner line (deg): lid covers ~12 % of the iris, lower lid touches it
     pu=0.86, pl=1.08,        # peak position shaping (upper peak slightly inward, lower slightly outward)
     th_u=0.085, th_l=0.050,  # lid margin thickness as a fraction of R (upper ~2.5 mm, lower ~1.5 mm)
     crease=8.5, under=2.5, corner=4.0,   # skin rim offsets beyond the lid margins (deg)
@@ -828,11 +828,11 @@ def liner_geo(F, mfn):
     flick (wing) rising past the corner. U along the lid, V across."""
     p = F.p
     n = 44
-    ts = np.linspace(0.16, 1.0, n)
+    ts = np.linspace(0.06, 1.0, n)
     a = F.a_of_t(ts)
     bm_ = mfn(ts)
     th = p["th_u"] * (0.35 + 0.65 * F.su(ts))
-    w = 1.8 + 6.6 * ((ts - 0.16) / 0.84) ** 1.3                                   # width in degrees up the lid (bold)
+    w = 2.6 + 7.6 * ((ts - 0.06) / 0.94) ** 1.2                                   # width in degrees up the lid (bold)
     r0 = 1.0 + th + 0.006
     lo0 = F.pt(a, bm_ - 1.05, 1.0 + th * 0.5 + 0.004)        # wraps over the rolled lid margin
     lo = F.pt(a, bm_ + 0.1, r0)
@@ -844,7 +844,7 @@ def liner_geo(F, mfn):
     b_end = mfn(np.array([1.0]))[0]
     wa = a_end + k * 14.0
     wb = b_end + k * 6.5 + k ** 2 * 3.0
-    ww = (2.6 + 5.8) * (1 - k) ** 0.9 + 0.2
+    ww = (2.6 + 7.6) * (1 - k) ** 0.9 + 0.2
     rw = 1.0 + p["th_u"] * 0.35 + 0.006 + k * 0.06
     lo_w = F.pt(wa, wb - 0.35 * (1 - k), rw)
     hi_w = F.pt(wa - k * 1.0, wb + ww * 0.55, rw + 0.004)
