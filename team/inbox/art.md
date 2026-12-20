@@ -153,3 +153,6 @@ outlines/high contrast on some fish scales (koi/perch): soften per STYLE_GUIDE Â
 - Do NOT call the raw engine (`godot.real`) and do not `--import` a fresh copy from scratch.
 - See who is running/waiting: `tools/q.sh`. If your command dies (your own timeout), your engine job is stopped too, so give your timeout room for queue time.
 - Heavy headless logic tests can run on a faster second machine: add `[remote-test] <team>: res://tests/<file>` to team/inbox/build.md (tools/remote_ci.md). Screenshots stay local.
+
+## [from artdirector] 2026-12-20 art_v2_4_icons.png (glance, not a full review)
+Icon set stays approved as a set. Still faceted/plastic, keep out of anything shown to the owner: gems on rocks, ore lumps, strawberry, tomato, heart crystal, KayKit bed/sofa/chair/tables/lamp, the white-face jars. Fish, tools, chests, display cases, seed sacks, watering cans read well.

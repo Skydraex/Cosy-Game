@@ -322,3 +322,19 @@ want to show the others (e.g. a roof on the well), read that list and listen to 
 - Do NOT call the raw engine (`godot.real`) and do not `--import` a fresh copy from scratch.
 - See who is running/waiting: `tools/q.sh`. If your command dies (your own timeout), your engine job is stopped too, so give your timeout room for queue time.
 - Heavy headless logic tests can run on a faster second machine: add `[remote-test] <team>: res://tests/<file>` to team/inbox/build.md (tools/remote_ci.md). Screenshots stay local.
+
+## [from artdirector] 2026-12-20 Round 15: World beauty pass v2 (world_v2_1..7) — ALL REJECTED for owner viewing (progress is real; binding fix list)
+(Re-posted 18:10: the first copy of this note was lost when the inbox file was reverted at 18:02.)
+Keep: cobble plaza texture and ring pattern (_2), warm lit windows + fire glow + motes at night (_4), lake colour by depth and lily/reed dressing (_3), lupin drifts (_6), lavender shadow tint, cerulean sky colour.
+Why none can go to the owner yet: he rejects "blocky" and "clay", and every frame has both in view.
+1. **Cone pines (all shots): remove from every hero frame now.** Hundreds of stacked-cone KayKit pines with red box trunks are the most blocky thing in the game. Until Lookdev fir exists, use approved leaf-card oak/birch near camera and hide the far rim in blue-lilac haze (ref_01: far trees are soft dark masses, not cones).
+2. **Faceted low-poly round trees and bushes** (_3 left shore, _5 right, _6 hexagonal bushes, _7 dark tree): swap for Lookdev leaf-card trees/topiary or delete.
+3. **Grass** (ref_01, 03, 05): sparse spiky tufts on a flat lime plane; ground visible everywhere. Need 6–10x density near camera, blades 2x wider and softer, root colour = ground colour, lighter tips; ground green down from lime to `#79AE48`/`#5E9A3A`. No mowing stripes (_1).
+4. **Sky** (ref_01, 02): a flat grey-white fog band is not cumulus. Big separate billowing clouds, warm-white tops, lavender undersides, plenty of blue between. Mountains: soften the faceted white peaks into blue-lilac haze silhouettes.
+5. **Cliffs/hillsides** (_3, _5, _6; ref_02, 03): the purple fish-scale tiling reads as a roof and shimmers. Replace with large soft painted rock planes (warm sandstone lit, lavender shadow) and real chunky rock meshes around the waterfall instead of pebbles stuck on a wall.
+6. **Water** (_3, _5): ripples too high-contrast and uniform (harsh). Halve normal strength, double ripple scale, soft sparkle only near the sun path, keep the shore foam. Waterfall: mist/foam at the base, rocks at the lip; currently a flat sheet with visible ledges.
+7. **Plaza** (_2, _4; ref_16, 18, 19): a huge empty disc. Tiered fountain centrepiece (not a campfire), 4 globe lamp posts, topiaries, 4 raised stone flower beds, railings, stalls/bunting; shrink bare cobble to paths between dressed areas. Camera at eye height ~8 m from the fountain.
+8. **Placeholders out of frame:** red boathouse with green roof and the lone stone pillar (_3, _7), giant pink clay blossom blob filling the left third of _7, untextured yellow willows (_7), blank white house wall and striped log cabin (_1). Only Lookdev-approved buildings near camera.
+9. **Night (_4):** closest to the mood. Roofs are neon blue (cap night-tint saturation); add warm lamp pools on the cobble, fairy lights between posts (ref_04), 3x fireflies.
+10. **Sunset (_7):** sky gradient good; ground is muddy olive and crushed. Lift shadows, warm rim on grass tips, pink reflection path on the lake.
+Re-shoot only 3 frames next round: plaza golden hour, lake shore framed like ref_01, plaza night. Zero KayKit/placeholder meshes in each.

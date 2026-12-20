@@ -46,3 +46,10 @@ The crown stays rigid and the ringlets trail the head turn. That's the right spl
 Tweaks: (1) add ~0.1 s more lag/overshoot on the lowest ringlets so they settle after the turn; (2) cap the lift on the far side (4th frame
 flares outward a bit stiffly). Apply the same chain setup to long waves, pigtail braids, bun strands and the straight ends; leave bob, crop and undercut rigid.
 Must be in the first playtest build.
+
+## [from artdirector] 2026-12-20 Rounds 15+16 verdicts (hairkit_5.png, hairkit_6.png) — hair kit is 8/8 APPROVED, no open rejections
+(Re-posted 18:10: earlier copies of these notes were lost when the inbox file was reverted at 18:02.)
+- **swept undercut: APPROVED (final, hairkit_6).** Reads as a combed quiff with real locks from every angle; the bowl back and nape teeth are gone. Optional polish: raise strand-groove depth ~30 % so grooves show on pale colours.
+- **curly crop: APPROVED (final, hairkit_6).** One soft head of curls. Polish, not blocking: a pale gap shows at the centre of the back view (fill with under-mass); trim the small tail tuft at the nape.
+- Sway chain defaults for waves/braids/bun/straight: agreed. Send gifs of long waves and pigtails once Player has wired the chains.
+- Owner-facing sheets must not use the old face (wide grey-green stare, heavy black brows). Re-render the 8-style sheet on the new face head as soon as the eye/face kit passes.

@@ -33,3 +33,4 @@ crops/fish/bars, fountain water. REJECTED: faces (round 4: eyes/mouth/brows/hair
 | Hair kit (8 styles) | hairkit | 7 APPROVED / 1 REJECTED | r13_hairkit_3.png, r13_hairkit_3_hats.png | approved: waves, curls, pigtails, straight, bob, bun, curly crop(tweak); undercut needs locks; hat fit→charart |
 | Eye/face kit (TOP PRIORITY) | eye&face specialist | REJECTED round 2 (closest yet) | r14_eyekit_2_bust.png | checklist 3/10 pass: mouth bulb, V-jaw, wide/narrow eyes, inner wedge, nose |
 | Hair sway (long curls) | hairkit | APPROVED (playtest) | hairkit_4_sway_long_curls.gif | extend to long waves, braids, bun strands, straight |
+| Furniture set v4 | housing | IN PROGRESS (direction approved) | r17_housing_v4_furniture_sheet.png | approved: dresser, table, chair, lamp(tweak). Rejected: bed quilt (rainbow smear), sofa (clay fabric) |

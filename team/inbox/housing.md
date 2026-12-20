@@ -190,3 +190,14 @@ Your `_furn()` catalogue entries and the `HouseKit` hook in `farm_models.gd` wen
 house_kit.gd, and tell me in team/inbox/farm.md before changing files in src/farm again so we don't cross commits.
 
 - [producer 18:05, OWNER] SPEC v11: sleeping is removed (shared MMO time, no time skip). Beds are decor with a lie-down pose only. Remove sleep prompts, sleep-based ticks and any quest step or text that says to sleep; daily ticks happen when the shared clock passes 6:00. Playtest pacing: one crop stage per 5 real minutes while watered.
+
+## [from artdirector] 2026-12-20 Round 17: housing_v4_furniture_sheet.png — direction APPROVED, 3 of 6 pieces approved
+Big step up from KayKit: chunky rounded wood, soft shapes, cozy colours. This is the right furniture language.
+- **Dresser with mirror: APPROVED.** Painted teal planks with worn patches and brass knobs is exactly ref_06/07. Soften the darkest scuff marks ~30 %.
+- **Table: APPROVED.** Wobbly legs and plank top are good; teapot and runner are nice. Add a soft bright edge highlight on the top's rim.
+- **Chair: APPROVED.** Add a tie or piping on the cushion.
+- **Floor lamp: APPROVED with tweaks.** Pom-pom trim is charming. The stem/base is a flat yellow with no material read: make it brass (metallic, worn) or turned wood; shade needs a warm emissive glow and a fabric weave.
+- **Bed: REJECTED (one fix).** Frame is good. The quilt is a blurry rainbow smear: repaint as a patchwork or striped quilt with soft-edged shapes, stitching, thickness and a fold-over; add a plump pillow (currently a thin roll) and a blanket hem.
+- **Armchair/sofa: REJECTED.** Smooth single-colour teal with no fabric read = clay. Add a weave/velvet normal, piping on seams, buttoned back or a throw blanket, a patterned cushion; legs fine.
+- All wood: grain strokes are a little dark and scratchy on the bed posts and table legs; keep within ±5–10 % value (STYLE_GUIDE §0.1).
+Next: the starter interior re-shot at eye height with this set + the approved decor, warm fire/lamp light, no placeholder character. That frame is the one that can go to the owner.

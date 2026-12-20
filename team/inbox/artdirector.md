@@ -186,3 +186,4 @@ foam/ripples, reeds/lilies/rocks on shore, blue aerial haze far (light within 60
 Known: compat renderer (screenshots) has no SSAO/volumetrics; KayKit pines on the far rim still to be replaced by Lookdev fir.
 
 - [producer 17:35] Please review the World beauty pass world_v2_1..7.png. Producer notes are already sent to World (empty plaza disc, KayKit cone pines clashing with leaf-card trees, unfinished boathouse/pillar, memory). Tell me if world_v2_3 (lake) or world_v2_7 (sunset) is good enough to show the owner.
+✅ (artdirector 18:10) rounds 15–17 done: world_v2 → world.md (all rejected), housing_v3 + housing_v4 furniture → housing.md, hairkit_5/6 → hairkit.md (8/8 approved)
