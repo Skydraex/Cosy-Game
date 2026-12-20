@@ -1,0 +1,191 @@
+class_name WorldMeshes
+extends RefCounted
+## Small procedural meshes in the chunky KayKit style (vertex coloured), cached.
+
+static var _cache := {}
+
+## Grass tuft: crossed tapered blades. UV.y = 0 at root, 1 at tip (sway weight).
+static func grass_tuft() -> ArrayMesh:
+	if _cache.has("grass"):
+		return _cache["grass"]
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 991
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var blades := 7
+	for b in blades:
+		var a := TAU * b / blades + rng.randf_range(-0.3, 0.3)
+		var r := rng.randf_range(0.02, 0.16)
+		var base := Vector3(cos(a) * r, 0, sin(a) * r)
+		var h := rng.randf_range(0.32, 0.62)
+		var w := rng.randf_range(0.05, 0.075)
+		var face := a + PI * 0.5 + rng.randf_range(-0.6, 0.6)
+		var side := Vector3(cos(face), 0, sin(face)) * w
+		var lean := Vector3(cos(a), 0, sin(a)) * rng.randf_range(0.06, 0.2)
+		var tip := base + Vector3(0, h, 0) + lean
+		var mid_l := base - side * 0.7 + Vector3(0, h * 0.5, 0) + lean * 0.35
+		var mid_r := base + side * 0.7 + Vector3(0, h * 0.5, 0) + lean * 0.35
+		var bl := base - side
+		var br := base + side
+		_tri(st, bl, br, mid_r, 0.0, 0.0, 0.5)
+		_tri(st, bl, mid_r, mid_l, 0.0, 0.5, 0.5)
+		_tri(st, mid_l, mid_r, tip, 0.5, 0.5, 1.0)
+	var m := st.commit()
+	_cache["grass"] = m
+	return m
+
+static func _tri(st: SurfaceTool, a: Vector3, b: Vector3, c: Vector3, ua: float, ub: float, uc: float) -> void:
+	for v in [[a, ua], [b, ub], [c, uc]]:
+		st.set_normal(Vector3.UP)
+		st.set_uv(Vector2(0.5, v[1]))
+		st.add_vertex(v[0])
+
+## Flower: stem + 5 petals + centre. COLOR.a = 1 on petals (tinted per instance), 0 elsewhere.
+static func flower() -> ArrayMesh:
+	if _cache.has("flower"):
+		return _cache["flower"]
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var stem_c := Color(0.30, 0.55, 0.20, 0.0)
+	var h := 0.42
+	# stem (thin cross)
+	for k in 2:
+		var s := Vector3(0.018, 0, 0) if k == 0 else Vector3(0, 0, 0.018)
+		_ctri(st, -s, s, s + Vector3(0, h, 0), stem_c, 0.0, 0.0, 1.0)
+		_ctri(st, -s, s + Vector3(0, h, 0), -s + Vector3(0, h, 0), stem_c, 0.0, 1.0, 1.0)
+	# leaves
+	_ctri(st, Vector3(0, 0.1, 0), Vector3(0.14, 0.2, 0.03), Vector3(0.02, 0.2, 0), stem_c, 0.2, 0.5, 0.5)
+	_ctri(st, Vector3(0, 0.16, 0), Vector3(-0.02, 0.26, 0), Vector3(-0.13, 0.27, -0.04), stem_c, 0.3, 0.6, 0.6)
+	# petals
+	var top := Vector3(0, h, 0)
+	var pc := Color(1, 1, 1, 1)
+	for i in 5:
+		var a0 := TAU * i / 5.0
+		var a1 := a0 + TAU / 10.0
+		var a2 := a0 - TAU / 10.0
+		var tipp := top + Vector3(cos(a0) * 0.13, 0.03, sin(a0) * 0.13)
+		var l := top + Vector3(cos(a1) * 0.07, 0.015, sin(a1) * 0.07)
+		var r := top + Vector3(cos(a2) * 0.07, 0.015, sin(a2) * 0.07)
+		_ctri(st, top, l, tipp, pc, 1.0, 1.0, 1.0)
+		_ctri(st, top, tipp, r, pc, 1.0, 1.0, 1.0)
+	# centre
+	var cc := Color(1.0, 0.82, 0.25, 0.0)
+	for i in 6:
+		var a0 := TAU * i / 6.0
+		var a1 := TAU * (i + 1) / 6.0
+		_ctri(st, top + Vector3(0, 0.035, 0), top + Vector3(cos(a1) * 0.035, 0.025, sin(a1) * 0.035), top + Vector3(cos(a0) * 0.035, 0.025, sin(a0) * 0.035), cc, 1.0, 1.0, 1.0)
+	var m := st.commit()
+	_cache["flower"] = m
+	return m
+
+static func _ctri(st: SurfaceTool, a: Vector3, b: Vector3, c: Vector3, col: Color, ua: float, ub: float, uc: float) -> void:
+	for v in [[a, ua], [b, ub], [c, uc]]:
+		st.set_color(col)
+		st.set_normal(Vector3.UP)
+		st.set_uv(Vector2(0.5, v[1]))
+		st.add_vertex(v[0])
+
+## Lumpy low-poly bush made of a few squashed icospheres, flat-shaded with vertex colours.
+static func bush(variant: int = 0) -> ArrayMesh:
+	var key := "bush%d" % variant
+	if _cache.has(key):
+		return _cache[key]
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 4242 + variant * 77
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var blobs := 3 + variant % 2
+	var base_col: Color = [Color(0.27, 0.50, 0.18), Color(0.33, 0.56, 0.2), Color(0.24, 0.46, 0.22)][variant % 3]
+	for b in blobs:
+		var c := Vector3(rng.randf_range(-0.45, 0.45), rng.randf_range(0.45, 0.7), rng.randf_range(-0.45, 0.45))
+		if b == 0:
+			c = Vector3(0, 0.62, 0)
+		var r := rng.randf_range(0.45, 0.7)
+		_ico(st, c, Vector3(r, r * 0.85, r), base_col, rng)
+	st.generate_normals()
+	var m := st.commit()
+	_cache[key] = m
+	return m
+
+static func _ico(st: SurfaceTool, c: Vector3, s: Vector3, col: Color, rng: RandomNumberGenerator, uv_h: float = 1.4) -> void:
+	var t := (1.0 + sqrt(5.0)) / 2.0
+	var v := [Vector3(-1, t, 0), Vector3(1, t, 0), Vector3(-1, -t, 0), Vector3(1, -t, 0),
+		Vector3(0, -1, t), Vector3(0, 1, t), Vector3(0, -1, -t), Vector3(0, 1, -t),
+		Vector3(t, 0, -1), Vector3(t, 0, 1), Vector3(-t, 0, -1), Vector3(-t, 0, 1)]
+	var f := [[0, 11, 5], [0, 5, 1], [0, 1, 7], [0, 7, 10], [0, 10, 11], [1, 5, 9], [5, 11, 4], [11, 10, 2], [10, 7, 6], [7, 1, 8],
+		[3, 9, 4], [3, 4, 2], [3, 2, 6], [3, 6, 8], [3, 8, 9], [4, 9, 5], [2, 4, 11], [6, 2, 10], [8, 6, 7], [9, 8, 1]]
+	var pts := []
+	for p in v:
+		var n: Vector3 = (p as Vector3).normalized()
+		n *= 1.0 + rng.randf_range(-0.12, 0.12)
+		pts.append(c + Vector3(n.x * s.x, n.y * s.y, n.z * s.z))
+	for tri in f:
+		for k in [0, 2, 1]:
+			var p: Vector3 = pts[tri[k]]
+			var shade := clampf(0.78 + (p.y - c.y) / s.y * 0.25, 0.55, 1.15)
+			st.set_color(Color(col.r * shade, col.g * shade, col.b * shade))
+			st.set_uv(Vector2(0.5, clampf(p.y / uv_h, 0.0, 1.0)))
+			st.add_vertex(p)
+
+## Chunky broadleaf tree (~1 unit tall; scale ~6-9). Variants: 0 green, 1 fresh green, 2 autumn, 3 blossom.
+static func broadleaf(variant: int) -> ArrayMesh:
+	var key := "broadleaf%d" % variant
+	if _cache.has(key):
+		return _cache[key]
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 777 + variant * 131
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	# trunk: tapered hexagonal prism with two short branches
+	var bark := Color(0.45, 0.30, 0.2)
+	_prism(st, Vector3(0, -0.05, 0), Vector3(0.02, 0.62, 0.01), 0.075, 0.045, bark)
+	_prism(st, Vector3(0.0, 0.38, 0.0), Vector3(0.16, 0.6, 0.05), 0.035, 0.02, bark)
+	_prism(st, Vector3(0.0, 0.42, 0.0), Vector3(-0.14, 0.62, -0.06), 0.03, 0.018, bark)
+	var leaf: Color = [Color(0.30, 0.55, 0.2), Color(0.44, 0.66, 0.24), Color(0.92, 0.55, 0.22), Color(1.0, 0.70, 0.78)][variant % 4]
+	var blobs := [[Vector3(0, 0.78, 0), 0.34], [Vector3(0.2, 0.68, 0.06), 0.24], [Vector3(-0.19, 0.7, -0.04), 0.25],
+		[Vector3(0.02, 0.66, 0.2), 0.22], [Vector3(-0.03, 0.68, -0.2), 0.22], [Vector3(0.06, 0.95, 0.02), 0.2]]
+	for b in blobs:
+		var c: Vector3 = b[0] + Vector3(rng.randf_range(-0.03, 0.03), rng.randf_range(-0.03, 0.03), rng.randf_range(-0.03, 0.03))
+		var r: float = b[1] * rng.randf_range(0.9, 1.1)
+		var lc := leaf.lerp(Color(leaf.r * 1.15, leaf.g * 1.1, leaf.b * 1.05), rng.randf())
+		_ico(st, c, Vector3(r, r * 0.88, r), lc, rng, 1.2)
+	st.generate_normals()
+	var m := st.commit()
+	_cache[key] = m
+	return m
+
+static func _prism(st: SurfaceTool, a: Vector3, b: Vector3, ra: float, rb: float, col: Color) -> void:
+	var axis := (b - a).normalized()
+	var side := axis.cross(Vector3.FORWARD if absf(axis.z) < 0.9 else Vector3.RIGHT).normalized()
+	var side2 := axis.cross(side).normalized()
+	var n := 6
+	for i in n:
+		var a0 := TAU * i / n
+		var a1 := TAU * (i + 1) / n
+		var d0 := side * cos(a0) + side2 * sin(a0)
+		var d1 := side * cos(a1) + side2 * sin(a1)
+		var p0 := a + d0 * ra
+		var p1 := a + d1 * ra
+		var q0 := b + d0 * rb
+		var q1 := b + d1 * rb
+		for v in [p0, q1, q0, p0, p1, q1]:
+			st.set_color(col)
+			st.set_uv(Vector2(0.5, 0.0))
+			st.add_vertex(v)
+
+## Unit box with given colour (for planks, posts) — returns a BoxMesh with a material.
+static func box(size: Vector3, mat: Material) -> BoxMesh:
+	var b := BoxMesh.new()
+	b.size = size
+	b.material = mat
+	return b
+
+static func mat(col: Color, rough: float = 0.85) -> StandardMaterial3D:
+	var key := "mat_%s_%s" % [col.to_html(), rough]
+	if _cache.has(key):
+		return _cache[key]
+	var m := StandardMaterial3D.new()
+	m.albedo_color = col
+	m.roughness = rough
+	_cache[key] = m
+	return m

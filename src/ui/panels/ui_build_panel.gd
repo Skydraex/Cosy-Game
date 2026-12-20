@@ -1,0 +1,134 @@
+class_name UiBuildPanel
+extends UiPanel
+## Build catalogue (B): category tabs, grid of cards with model icon, cost and level lock.
+## Choosing one closes the panel and calls Farm.enter_build_mode(id).
+
+var _cat := "all"
+var _cats: HFlowContainer
+var _grid: GridContainer
+var _hint: Label
+
+func _init() -> void:
+	super()
+	title = "Build"
+	window_size = Vector2(1120, 660)
+
+func _build() -> void:
+	_hint = UiStyle.label("", 16, UiStyle.INK_SOFT, "text")
+	win.body.add_child(_hint)
+	_cats = HFlowContainer.new()
+	_cats.add_theme_constant_override("h_separation", 8)
+	win.body.add_child(_cats)
+	var inset := PanelContainer.new()
+	inset.theme_type_variation = "InsetPanel"
+	inset.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	win.body.add_child(inset)
+	var sc := ScrollContainer.new()
+	sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	sc.custom_minimum_size = Vector2(0, 440)
+	inset.add_child(sc)
+	_grid = GridContainer.new()
+	_grid.columns = 5
+	_grid.add_theme_constant_override("h_separation", 12)
+	_grid.add_theme_constant_override("v_separation", 12)
+	sc.add_child(_grid)
+	var foot := UiStyle.hbox(10)
+	win.body.add_child(foot)
+	foot.add_child(UiStyle.expander())
+	var move := UiStyle.button("Move / remove things", "WoodButton")
+	move.pressed.connect(func(): _enter(""))
+	foot.add_child(move)
+
+func refresh() -> void:
+	if _grid == null: return
+	var entries := UiGp.catalogue()
+	var f := UiBag.farm()
+	var has_plot := f != null and f.has_method("my_plot_id") and int(f.my_plot_id()) >= 0
+	_hint.text = "Pick something to build on your plot. Materials come from your bag." if has_plot \
+		else "Claim a farm plot first — look for a \"For claim\" sign outside the village."
+	UiStyle.clear(_cats)
+	var cats := []
+	for e in entries:
+		if not e.get("category", "") in cats: cats.append(e.get("category", ""))
+	var g := ButtonGroup.new()
+	for c in ["all"] + cats:
+		var b := UiStyle.button("Everything" if c == "all" else UiStyle.CATEGORY_NAMES.get(c, String(c).capitalize()), "TabButton")
+		b.toggle_mode = true
+		b.button_group = g
+		b.button_pressed = c == _cat
+		b.pressed.connect(func():
+			_cat = c
+			refresh())
+		_cats.add_child(b)
+	UiStyle.clear(_grid)
+	if entries.is_empty():
+		_grid.add_child(UiStyle.label("The build catalogue is empty.", 18, UiStyle.INK_SOFT, "text"))
+		return
+	for e in entries:
+		if _cat != "all" and e.get("category", "") != _cat: continue
+		_grid.add_child(_card(e, has_plot))
+
+func _card(e: Dictionary, has_plot: bool) -> Control:
+	var id := String(e.id)
+	var lvl := int(e.get("level", 1))
+	var locked := Skills.level("building") < lvl
+	var from_bag := Inventory.count(id)
+	var afford := true
+	var cost: Dictionary = e.get("cost", {})
+	for k in cost:
+		if Inventory.count(k) < int(cost[k]): afford = false
+	var b := Button.new()
+	b.theme_type_variation = "RowButton"
+	b.custom_minimum_size = Vector2(196, 226)
+	b.disabled = locked or not has_plot
+	b.tooltip_text = String(e.get("desc", e.get("name", id)))
+	var v := UiStyle.vbox(4)
+	v.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	v.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, 10)
+	b.add_child(v)
+	var ic := UiItemIcon.new(id)
+	ic.custom_minimum_size = Vector2(96, 96)
+	ic.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	ic.dim = locked
+	v.add_child(ic)
+	var n := UiStyle.label(String(e.get("name", id)), 18, UiStyle.INK if not locked else UiStyle.INK_SOFT, "head")
+	n.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	n.clip_text = true
+	n.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	v.add_child(n)
+	if locked:
+		var l := UiStyle.label("Building Lv %d" % lvl, 15, UiStyle.BERRY_DARK, "bold")
+		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		v.add_child(l)
+	elif from_bag > 0:
+		var l2 := UiStyle.label("%d in your bag" % from_bag, 15, UiStyle.LEAF_DARK, "bold")
+		l2.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		l2.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		v.add_child(l2)
+	var costs := HFlowContainer.new()
+	costs.alignment = FlowContainer.ALIGNMENT_CENTER
+	costs.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	costs.add_theme_constant_override("h_separation", 6)
+	for k in cost:
+		var chip := UiStyle.hbox(2)
+		chip.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var ci := UiItemIcon.new(String(k))
+		ci.custom_minimum_size = Vector2(24, 24)
+		chip.add_child(ci)
+		var have_ok := Inventory.count(k) >= int(cost[k])
+		var cl := UiStyle.label(str(int(cost[k])), 15, UiStyle.INK if have_ok else UiStyle.BERRY_DARK, "bold")
+		cl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		chip.add_child(cl)
+		costs.add_child(chip)
+	v.add_child(costs)
+	if not afford and from_bag == 0 and not locked:
+		b.modulate = Color(1, 1, 1, 0.85)
+	b.pressed.connect(_enter.bind(id))
+	return b
+
+func _enter(id: String) -> void:
+	var f := UiBag.farm()
+	close_requested.emit()
+	if f and f.has_method("enter_build_mode"):
+		f.enter_build_mode.call_deferred(id)

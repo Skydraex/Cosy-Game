@@ -1,0 +1,301 @@
+extends CanvasLayer
+## HUD entry point (node "HUD" under WorldRoot). Builds every in-game widget and owns the panel
+## manager: one panel at a time, opened by keys (Tab/I, K, B, Esc, Enter) or Events.open_panel.
+## While a panel (or chat) is open the mouse is released and the local player is input-locked.
+
+const PANELS := {
+	"inventory": "res://src/ui/panels/ui_inventory_panel.gd",
+	"skills": "res://src/ui/panels/ui_skills_panel.gd",
+	"shop": "res://src/ui/panels/ui_shop_panel.gd",
+	"crafting": "res://src/ui/panels/ui_crafting_panel.gd",
+	"build": "res://src/ui/panels/ui_build_panel.gd",
+	"chest": "res://src/ui/panels/ui_chest_panel.gd",
+	"notice": "res://src/ui/panels/ui_notice_panel.gd",
+	"wardrobe": "res://src/ui/panels/ui_wardrobe_panel.gd",
+	"pause": "res://src/ui/panels/ui_pause_panel.gd",
+	"controls": "res://src/ui/panels/ui_controls_panel.gd",
+}
+const ALIASES := {"bag": "inventory", "cooking": "crafting", "workbench": "crafting", "settings": "pause", "menu": "pause", "help": "controls"}
+
+var root: Control
+var hotbar: UiHotbar
+var clock: UiClock
+var minimap: UiMinimap
+var prompt: UiPrompt
+var notify: UiNotify
+var chat: UiChat
+var players: UiPlayerList
+var _hud_widgets: Control
+var _panel_layer: Control
+var _panels := {}           # name -> UiPanel (cached)
+var current_panel := ""
+var _prev_mouse := Input.MOUSE_MODE_VISIBLE
+var _build_hint: Control
+var _locked := false
+
+func _ready() -> void:
+	name = "HUD"
+	layer = 10
+	UiSettings.apply_all()
+	root = Control.new()
+	root.set_anchors_preset(Control.PRESET_FULL_RECT)
+	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	root.theme = load("res://src/ui/theme/hearthvale_theme.tres") if ResourceLoader.exists("res://src/ui/theme/hearthvale_theme.tres") else null
+	add_child(root)
+	_hud_widgets = Control.new()
+	_hud_widgets.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_hud_widgets.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	root.add_child(_hud_widgets)
+	_build_widgets()
+	_panel_layer = Control.new()
+	_panel_layer.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_panel_layer.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	root.add_child(_panel_layer)
+	Events.open_panel.connect(open_panel)
+	Events.build_mode_changed.connect(_on_build_mode)
+	Events.local_player_spawned.connect(func(_p): _apply_lock())
+	get_tree().node_added.connect(_on_node_added)
+	_ensure_actions()
+	if not bool(UiSettings.get_value("ui", "seen_controls")) and not OS.get_cmdline_user_args().has("--autostart"):
+		get_tree().create_timer(1.2).timeout.connect(func():
+			if current_panel == "": open_panel("controls", {}))
+
+func _on_node_added(n: Node) -> void:
+	UiStyle.maybe_juice(_panel_layer, n)
+
+func _ensure_actions() -> void:
+	for i in 9:
+		var a := "hotbar_%d" % (i + 1)
+		if not InputMap.has_action(a):
+			InputMap.add_action(a)
+			var e := InputEventKey.new()
+			e.physical_keycode = KEY_1 + i
+			InputMap.action_add_event(a, e)
+
+# ------------------------------------------------------------------ widgets
+func _build_widgets() -> void:
+	# bottom centre: prompt above hotbar
+	hotbar = UiHotbar.new()
+	hotbar.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
+	hotbar.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	hotbar.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	hotbar.offset_bottom = -18
+	_hud_widgets.add_child(hotbar)
+	prompt = UiPrompt.new()
+	prompt.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
+	prompt.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	prompt.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	prompt.offset_bottom = -170
+	_hud_widgets.add_child(prompt)
+	# top right: clock + minimap
+	var tr := UiStyle.vbox(14)
+	tr.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	tr.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
+	tr.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	tr.offset_right = -22
+	tr.offset_top = 20
+	_hud_widgets.add_child(tr)
+	clock = UiClock.new()
+	clock.size_flags_horizontal = Control.SIZE_SHRINK_END
+	tr.add_child(clock)
+	minimap = UiMinimap.new()
+	minimap.custom_minimum_size = Vector2(220, 220)
+	minimap.size_flags_horizontal = Control.SIZE_SHRINK_END
+	tr.add_child(minimap)
+	# top left: co-op roster
+	players = UiPlayerList.new()
+	players.set_anchors_and_offsets_preset(Control.PRESET_TOP_LEFT)
+	players.offset_left = 22
+	players.offset_top = 20
+	_hud_widgets.add_child(players)
+	# bottom left: chat
+	chat = UiChat.new()
+	chat.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
+	chat.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	chat.offset_left = 22
+	chat.offset_bottom = -26
+	chat.typing_changed.connect(_on_chat_typing)
+	_hud_widgets.add_child(chat)
+	# feedback
+	notify = UiNotify.new()
+	_hud_widgets.add_child(notify)
+	# key hints bottom right (above XP popups area)
+	_hud_widgets.add_child(_key_hints())
+
+func _key_hints() -> Control:
+	var h := UiStyle.hbox(14)
+	h.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	h.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
+	h.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	h.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	h.offset_right = -24
+	h.offset_bottom = -26
+	h.modulate.a = 0.92
+	for k in [["Tab", "Bag"], ["K", "Skills"], ["B", "Build"], ["Esc", "Menu"]]:
+		var row := UiStyle.hbox(5)
+		row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		row.add_child(UiStyle.key_cap(k[0], 14))
+		var l := UiStyle.label(k[1], 16, Color.WHITE, "bold")
+		UiStyle.outlined(l, UiStyle.WOOD_DARK, 6)
+		row.add_child(l)
+		h.add_child(row)
+	h.name = "KeyHints"
+	return h
+
+# ------------------------------------------------------------------ panels
+func open_panel(panel: String, data: Dictionary = {}) -> void:
+	if panel == "settings": data["settings"] = true
+	panel = ALIASES.get(panel, panel)
+	if panel == "chat":
+		chat.open_input()
+		return
+	if not PANELS.has(panel):
+		push_warning("HUD: unknown panel '%s'" % panel)
+		return
+	if current_panel == panel:
+		_panels[panel].open(data)
+		return
+	if current_panel != "":
+		_close_current(false)
+	var p: UiPanel = _panels.get(panel)
+	if p == null:
+		var s = load(PANELS[panel])
+		p = s.new()
+		p.panel_name = panel
+		p.close_requested.connect(close_panel)
+		_panels[panel] = p
+	_panel_layer.add_child(p)
+	p.visible = true
+	p.open(data)
+	current_panel = panel
+	if chat.typing: chat.close_input()
+	_set_hud_dim(true)
+	_lock(true)
+	Events.ui_panel_toggled.emit(panel, true)
+
+func close_panel() -> void:
+	_close_current(true)
+
+func _close_current(unlock: bool) -> void:
+	if current_panel == "": return
+	var name_ := current_panel
+	var p: UiPanel = _panels.get(name_)
+	current_panel = ""
+	if p and p.get_parent():
+		_panel_layer.remove_child(p)
+	if name_ in ["chest", "wardrobe", "notice"]:
+		# data-bound panels are rebuilt fresh next time
+		_panels.erase(name_)
+		if p: p.queue_free()
+	Events.ui_panel_toggled.emit(name_, false)
+	if unlock:
+		_set_hud_dim(false)
+		_lock(false)
+
+func toggle_panel(panel: String) -> void:
+	if current_panel == panel: close_panel()
+	else: open_panel(panel, {})
+
+func is_panel_open() -> bool:
+	return current_panel != ""
+
+func _set_hud_dim(on: bool) -> void:
+	var tw := create_tween()
+	tw.tween_property(_hud_widgets, "modulate:a", 0.35 if on else 1.0, 0.15)
+
+func _lock(on: bool) -> void:
+	_locked = on
+	if on:
+		if Input.mouse_mode != Input.MOUSE_MODE_VISIBLE:
+			_prev_mouse = Input.mouse_mode
+		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	else:
+		if _prev_mouse != Input.MOUSE_MODE_VISIBLE:
+			Input.mouse_mode = _prev_mouse
+		_prev_mouse = Input.MOUSE_MODE_VISIBLE
+	_apply_lock()
+
+func _apply_lock() -> void:
+	var me := Net.local_player()
+	if me and me.has_method("set_input_locked"):
+		me.set_input_locked(_locked or chat.typing)
+
+func _on_chat_typing(active: bool) -> void:
+	Events.ui_panel_toggled.emit("chat", active)
+	if current_panel == "":
+		_lock(active)
+
+func _on_build_mode(active: bool) -> void:
+	if active and current_panel != "":
+		_close_current(true)
+	hotbar.modulate.a = 0.5 if active else 1.0
+	var hints := _hud_widgets.get_node_or_null("KeyHints")
+	if hints: hints.visible = not active
+	# Farm team draws its own build hint bar (FarmOverlay); add ours only if it is missing.
+	if active and get_tree().root.find_child("FarmOverlay", true, false) == null:
+		if _build_hint == null:
+			_build_hint = PanelContainer.new()
+			_build_hint.add_theme_stylebox_override("panel", UiStyle.hud_box(0.95, 18))
+			var h := UiStyle.hbox(14)
+			_build_hint.add_child(h)
+			for k in [["LMB", "Place"], ["R", "Rotate"], ["RMB", "Pick up"], ["Esc", "Done"]]:
+				h.add_child(UiStyle.key_cap(k[0], 15))
+				h.add_child(UiStyle.label(k[1], 18, UiStyle.INK, "body"))
+			_build_hint.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
+			_build_hint.grow_horizontal = Control.GROW_DIRECTION_BOTH
+			_build_hint.grow_vertical = Control.GROW_DIRECTION_BEGIN
+			_build_hint.offset_bottom = -150
+			root.add_child(_build_hint)
+		_build_hint.visible = true
+	elif _build_hint:
+		_build_hint.visible = false
+
+# ------------------------------------------------------------------ input
+func _input(e: InputEvent) -> void:
+	if not (e is InputEventKey or e is InputEventJoypadButton): return
+	if not e.is_pressed() or e.is_echo(): return
+	if chat.typing:
+		return
+	var fo := get_viewport().gui_get_focus_owner()
+	if fo is LineEdit or fo is TextEdit:
+		if e is InputEventKey and e.keycode == KEY_ESCAPE:
+			fo.release_focus()
+		else:
+			return
+	if _has_dialog(): return
+	var build_active := _build_mode_active()
+	if e.is_action_pressed("pause") or (e is InputEventKey and e.keycode == KEY_ESCAPE):
+		if current_panel != "": close_panel()
+		elif build_active: return  # build mode handles its own Esc
+		else: open_panel("pause", {})
+		get_viewport().set_input_as_handled()
+		return
+	if current_panel == "" and not build_active:
+		if e.is_action_pressed("chat"):
+			chat.open_input()
+			get_viewport().set_input_as_handled()
+			return
+		for i in 9:
+			if e.is_action_pressed("hotbar_%d" % (i + 1)):
+				Inventory.select(i)
+				get_viewport().set_input_as_handled()
+				return
+	if build_active: return
+	if e.is_action_pressed("inventory"):
+		toggle_panel("inventory")
+		get_viewport().set_input_as_handled()
+	elif e.is_action_pressed("skills_menu"):
+		toggle_panel("skills")
+		get_viewport().set_input_as_handled()
+	elif e.is_action_pressed("build_mode"):
+		toggle_panel("build")
+		get_viewport().set_input_as_handled()
+
+func _has_dialog() -> bool:
+	for c in root.find_children("*", "Control", true, false):
+		if c is UiDialog: return true
+	return false
+
+func _build_mode_active() -> bool:
+	var f := UiBag.farm()
+	return f != null and f.has_method("is_build_mode_active") and bool(f.is_build_mode_active())

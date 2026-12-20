@@ -1,0 +1,185 @@
+# Hearthvale — build spec (read fully before writing code)
+
+A cozy co-op life-sim in the spirit of Palia, built in **Godot 4.5.1 (GDScript, Forward+)** for a
+Windows/Steam release. Players make a character (name + clothing), explore a 3D valley, gather
+(woodcutting, mining, foraging, fishing, bug catching), claim a farm plot, farm crops, craft/cook,
+and build on their plot — together with friends via co-op host/join (up to 8). No NPCs or story yet.
+
+Project root: `/home/claude/hearthvale`. Godot binary: `/home/claude/tools/godot`.
+**Always run Godot through `tools/godot.sh`** (it serialises access; several teams share the project).
+
+```
+tools/godot.sh --headless --import                     # re-import after adding assets
+tools/godot.sh --headless --quit-after 2 res://scenes/main.tscn   # quick parse/boot check
+tools/godot.sh --shot /tmp/x.png 6 --script=res://tests/my_steps.gd   # boot solo world, run steps, screenshot
+```
+`tests/smoke_test.gd` boots straight into a solo world (name "Tester", starting kit) — read it.
+Look at your screenshots with the Read tool. Check stdout for `SCRIPT ERROR` / `ERROR` lines and fix all of yours.
+
+## Ground rules for every team
+1. **Own only your folder** (listed per team). Never edit another team's files, `project.godot`,
+   `autoload/*`, `scenes/*`, `src/world/layout.gd`, or this spec. If you need a core change, write it
+   in your final report under "Requests to core" and work around it meanwhile.
+2. Build scenes **in code** (scripts creating nodes) rather than hand-written `.tscn` where possible;
+   hand-written .tscn files break easily. Small .tscn wrappers are fine.
+3. Need an input action? Add it at runtime if missing: `if not InputMap.has_action("x"): InputMap.add_action("x"); InputMap.action_add_event(...)`.
+4. Unique `class_name`s only — use the names assigned to your team below (or prefix with your team).
+5. Quality bar: this ships on Steam. Real models, real animations, polish, no placeholder cubes
+   where a model exists, no debug prints left spamming, no errors in the log.
+6. Asset licence: everything under `assets/kaykit` is CC0 (KayKit by Kay Lousberg). Custom assets are ours.
+7. Write a short `README.md` in your folder: what's there, public API, known gaps.
+
+## Core (already written — read these files)
+- `autoload/events.gd` — signal bus (`Events.*`). Use it instead of hard references where possible.
+- `autoload/net.gd` — ENet co-op. `Net.is_host()`, `Net.my_id()`, `Net.players`, `Net.local_player()`,
+  `Net.register_player_node()`, `Net.peer_ready(peer_id)` (host only), `Net.send_chat()`.
+- `autoload/game_state.gd` — profile (`GameState.profile = {name, appearance}`), shared `GameState.world`
+  dict (time, nodes, plots…), clock helpers, save/load of world (host) and character (each client).
+- `autoload/inventory.gd` — local player's 36-slot bag (first 9 = hotbar) + coins.
+  `add/remove/count/has/best_tool(kind)/selected_id()/select(i)/add_coins/spend`.
+- `autoload/skills.gd` — XP + levels for: woodcutting, mining, foraging, fishing, bug_catching,
+  farming, building, cooking. `Skills.add_xp(skill, amount)`, `Skills.level(skill)`.
+- `autoload/item_db.gd` — item registry, loads `src/gameplay/item_data.gd`. Field list in that file.
+- `src/world/layout.gd` (`Layout`) — all shared coordinates: village, stations, plots, biomes, river.
+- `scenes/main.gd` — app flow. UI calls `get_node("/root/Main").start_host(open_to_friends, world_name, load_existing)`,
+  `.start_join(address)`, `.leave_to_menu()`. Main loads `src/ui/main_menu.tscn` for the menu.
+- `scenes/world_root.gd` — builds the session by instancing each team's entry script as a child:
+  `World`, `Resources`, `Farm`, `Players`, `HUD` (in that order) under `/root/Main/WorldRoot`.
+  **Build from `GameState.world` in `_ready()`** — it is already populated on host and clients.
+
+## Networking pattern (all world changes)
+- Players' movement/animation: owned by their peer (MultiplayerSynchronizer, authority = peer id).
+- World state (resource nodes, farm tiles, buildings, time) is **host-authoritative**:
+  client calls `request_x.rpc_id(1, args)` → host validates, mutates `GameState.world`, broadcasts
+  `apply_x.rpc(args)` with `@rpc("authority","call_local","reliable")`. The host's own requests go
+  through the same path (rpc_id(1) to self works with call_local, or call the function directly when `Net.is_host()`).
+- Grants (items/XP) for the gatherer: host → `grant.rpc_id(peer, ...)`, or the client grants itself
+  after a successful apply (co-op trust is fine). Inventories/skills are client-owned.
+- Late joiners get the full `GameState.world` snapshot before their world scene is built.
+- Spawning: a client's world scene exists only after it calls `Net.notify_world_ready()` (done by
+  WorldRoot). The host gets `Net.peer_ready(id)`; spawn/sync to that peer only after that
+  (use MultiplayerSynchronizer `public_visibility=false` + `set_visibility_for(id, true)` on ready).
+
+## Interaction contract (player ⇄ everything)
+Interactables are nodes in group **`interactable`** with:
+- `get_interact_text(player) -> String` — e.g. `"Chop Oak Tree"`; `""` = not available right now.
+- `interact(player) -> void` — do the thing (usually: `await player.play_action(...)`, then request).
+- optional `get_interact_position() -> Vector3` (default `global_position`), `interact_radius() -> float` (default 2.6).
+The player script picks the nearest valid interactable roughly in front within range, shows the prompt
+via `Events.interact_prompt.emit("[E] Chop Oak Tree")`, emits `Events.interact_focus_changed(node)`,
+and calls `interact(player)` on **E** or **left click**. Left click with no focus →
+`Events.use_item.emit(Inventory.selected_id(), player)` (farm tools, seeds, food, placing).
+
+**Player API** (class `Player`, script `src/player/player.gd`, in group `player`; local one in `local_player`):
+- `peer_id: int`, `display_name: String`, `is_local() -> bool`
+- `play_action(anim: String, duration: float = -1, held_model: String = "", lock_move := true) -> void`
+  — awaitable; plays a KayKit animation (and shows a held tool model in the right hand) on **all peers**;
+  returns when done. `duration -1` = clip length. Loops the clip if duration > clip length.
+- `is_busy() -> bool`, `cancel_action()`, `face_towards(world_pos: Vector3)`
+- `set_appearance(appearance: Dictionary)` — applies + syncs to everyone + saves into GameState.profile.
+- `get_aim_point() -> Vector3` — point ~1.6 m in front of the feet on the ground (farm tile targeting).
+- `set_input_locked(bool)` — UI panels lock movement/camera while open.
+- `emote(name)` — "wave" (Cheer), "sit" (Sit_Floor_Down/Idle).
+
+**KayKit animation names** (all characters share the rig): Idle, Walking_A/B/C, Running_A/B, Jump_Start,
+Jump_Idle, Jump_Land, 1H_Melee_Attack_Chop, 1H_Melee_Attack_Slice_Horizontal, 1H_Melee_Attack_Slice_Diagonal,
+1H_Melee_Attack_Stab, 2H_Melee_Attack_Chop, 2H_Melee_Attack_Slice, 2H_Melee_Idle, 1H_Ranged_Aiming,
+1H_Ranged_Shoot, 1H_Ranged_Reload, 2H_Ranged_Aiming, Spellcast_Raise, Spellcast_Long, Spellcasting, Cheer,
+Interact, PickUp, Use_Item, Throw, Sit_Floor_Down/Idle/StandUp, Sit_Chair_Down/Idle/StandUp, Lie_Down/Idle/StandUp,
+Dodge_*, Hit_A, Block, Unarmed_Idle, Death_A …
+**Skill → animation map (use these so everything matches):**
+| action | animation | held model |
+|---|---|---|
+| chop tree | 1H_Melee_Attack_Chop (loop per hit) | assets/custom/tools/axe.glb |
+| mine rock/ore | 2H_Melee_Attack_Chop | assets/custom/tools/pickaxe.glb |
+| forage / pick up / harvest | PickUp | — |
+| till soil | 2H_Melee_Attack_Chop | assets/custom/tools/hoe.glb |
+| water crops | Use_Item | assets/custom/tools/watering_can.glb |
+| plant seeds | Interact | assets/custom/farm/seed_bag.glb |
+| fishing cast → wait → reel | 1H_Ranged_Shoot → 1H_Ranged_Aiming (loop) → 1H_Ranged_Reload | assets/custom/tools/fishing_rod.glb |
+| bug net swing | 1H_Melee_Attack_Slice_Horizontal | assets/custom/tools/bug_net.glb |
+| build / place | 1H_Melee_Attack_Chop | assets/custom/tools/hammer.glb |
+| craft / cook | Interact (loop) | — |
+| eat | Use_Item | the food model |
+| wave / sit | Cheer / Sit_Floor_Down | — |
+
+## Canonical item ids (everyone uses exactly these)
+- Tools (tier 1): `axe, pickaxe, hoe, watering_can, fishing_rod, bug_net, hammer`
+- Seeds: `seed_carrot, seed_tomato, seed_potato, seed_wheat, seed_pumpkin, seed_strawberry, seed_corn, seed_onion`
+- Crops: `carrot, tomato, potato, wheat, pumpkin, strawberry, corn, onion`
+- Resources: `log, plank, stone, copper_ore, iron_ore, gold_ore, crystal, copper_bar, iron_bar, gold_bar, fiber`
+- Forage: `mushroom, wild_berries, wildflower, sweet_herb`
+- Fish: `minnow, trout, bass, carp, salmon, koi`
+- Bugs: `butterfly, beetle, dragonfly, ladybug, firefly, moth`
+- Food (cooking): `grilled_fish, veggie_stew, baked_potato, berry_pie, mushroom_soup, pumpkin_soup`
+- Buildables (category furniture/building, placed with the hammer in build mode): see Farm team's
+  catalogue; item id == buildable id, e.g. `house_cottage, house_farmhouse, windmill, well, fence, fence_gate,
+  chest, workbench, cooking_station, scarecrow, lamp_post, bed, chair, table, couch, rug, shelf, lamp,
+  potted_plant, barrel, crate, flag, tent, wheelbarrow`.
+- Icons: `res://assets/icons/<item_id>.png` (128×128, transparent). Art team renders them.
+
+## Custom models (Art team delivers exactly these paths; others reference them)
+All `.glb`, KayKit style: chunky low-poly, flat/gradient colours, bevelled edges, origin at base centre,
++Y up, facing -Z, real-world scale (character ≈ 2.4 m tall in KayKit units? measure a KayKit character and match).
+- `assets/custom/tools/`: axe, pickaxe, hoe, watering_can, fishing_rod, bug_net, hammer (origin at grip, shaft along +Y)
+- `assets/custom/crops/`: `<crop>_stage0..3.glb` for carrot, tomato, potato, wheat, pumpkin, strawberry, corn, onion
+  (stage0 sprout, 1 young, 2 growing, 3 ready to harvest) and `<crop>_item.glb` (produce item)
+- `assets/custom/farm/`: soil_tilled, seed_bag, fence, fence_gate, chest, scarecrow, lamp_post, workbench, sign
+- `assets/custom/nodes/`: ore_copper, ore_iron, ore_gold, ore_crystal (rock with veins), rock_stone,
+  berry_bush, berry_bush_empty, mushroom_cluster, flower_patch, herb_patch, fiber_grass, stump
+- `assets/custom/fish/`: minnow, trout, bass, carp, salmon, koi (+ bobber.glb)
+- `assets/custom/bugs/`: butterfly, beetle, dragonfly, ladybug, firefly, moth — wings as separate child
+  meshes named `WingL`, `WingR` so code can flap them
+- `assets/custom/items/`: log, plank, stone, copper_ore, iron_ore, gold_ore, crystal, copper_bar, iron_bar,
+  gold_bar, fiber, mushroom, wild_berries, wildflower, sweet_herb (small pickup-size)
+Food models: reuse `assets/kaykit/restaurant/*` (e.g. food_stew, stew_bowl) where they fit.
+
+## KayKit assets available (res://assets/kaykit/…)
+- `characters/` Knight, Barbarian, Mage, Rogue, Rogue_Hooded .glb — same rig (bones incl. `handslot.r`,
+  `handslot.l`, `head`), 76 animations each, separate meshes per part (`*_Head`, `*_Body`, `*_ArmLeft/Right`,
+  `*_LegLeft/Right`, `*_Hat/Helmet`, `*_Cape`) + weapon meshes (hide those).
+- `character_items/` weapons, mugs, books…
+- `medieval/buildings/<colour>/building_*` (home_A/B, market, well, windmill, tavern, blacksmith, lumbermill,
+  watermill, mine, church…), `medieval/decoration/nature/` (trees A/B single+clumps, cut stumps, rocks A–E,
+  hills, mountains, clouds, water plants/lilies), `medieval/decoration/props/` (barrel, crates, sacks, tent,
+  wheelbarrow, flags, buckets, ladder, pallet, resource_lumber, resource_stone), `medieval/tiles/` (hex tiles)
+- `furniture/` beds, chairs, tables, couches, rugs, shelves, lamps, cacti, picture frames, books
+- `restaurant/` food & ingredients (carrot, tomato, potato, onion, lettuce, stew, burger…), stoves, pots, crates of veg
+
+## Teams, folders, entry points, class names
+| team | folder | entry (child of WorldRoot) | class_names |
+|---|---|---|---|
+| Art | `assets/custom/`, `assets/icons/`, `tools/art/` | — | — |
+| World | `src/world/` (except layout.gd) | `world_builder.gd` → node `World` (group `world`) | WorldBuilder, Terrain*, Sky* |
+| Player | `src/player/` | `player_manager.gd` → node `Players` | Player, CharacterModel, PlayerCamera |
+| Gameplay | `src/gameplay/` | `resource_manager.gd` → node `Resources` | ResourceNode, Shop, Crafting, Recipes, StartingKit, Sfx, Fishing*, Bug* |
+| Farm & Build | `src/farm/` | `farm_manager.gd` → node `Farm` | FarmPlot, Crop*, BuildCatalogue, BuildMode |
+| UI | `src/ui/` | `hud.gd` → node `HUD` (CanvasLayer) + `main_menu.tscn` | Ui* |
+
+### Cross-team APIs (implement exactly; others call these)
+- **World** (`/root/Main/WorldRoot/World`): `height_at(x: float, z: float) -> float`, `is_water(x, z) -> bool`,
+  `get_spawn_points(kind: String) -> Array[Vector3]` for kinds `tree, rock, ore_copper, ore_iron, ore_gold,
+  ore_crystal, berry_bush, mushroom, flower, herb, fiber, fish_spot, bug`; deterministic (Layout.SEED).
+  Terrain has collision. Keep Layout's village, plots and station spots flat at y=0 and clear of scenery.
+  Sun/moon/sky follow `GameState.hour_float()`; night is dark-blue but playable; `is_night() -> bool`.
+- **CharacterModel** (`src/player/character_model.gd`, Node3D, usable standalone e.g. in UI previews):
+  `const OPTIONS` — Dictionary describing appearance categories → list of `{id, label}` and colour slots →
+  palette list; `set_appearance(d: Dictionary)`, `get_appearance() -> Dictionary`, `static default_appearance()`,
+  `static random_appearance()`, `play(anim: String, loop := true)`, `set_held(model_path: String)`.
+- **Gameplay**: `StartingKit.give()` (static; fills Inventory for a new character), `Recipes.all() -> Array`
+  of `{id, station: "workbench"|"cooking", inputs: {item: qty}, output: {item, qty}, skill, xp, level}`,
+  `Crafting.craft(recipe_id) -> bool`, `Shop.buy(item_id, qty) -> bool`, `Shop.sell_slot(slot_index, qty) -> bool`,
+  `Shop.sell_price(item_id) -> int`. Shop stall/wardrobe/workbench/cooking interactables open UI with
+  `Events.open_panel.emit("shop"|"wardrobe"|"crafting", {"station": "workbench"|"cooking"})`.
+  `Sfx.play(name: String, pos = null)` procedural sounds (chop, mine, pickup, splash, coin, level, ui_click, step…).
+- **Farm**: `BuildCatalogue.all() -> Array` of `{id, name, category, cost: {item: qty}, model, footprint: Vector2i, level}`,
+  `get_node(".../Farm").enter_build_mode(buildable_id)`, `.exit_build_mode()`, `.my_plot_id() -> int` (-1 none),
+  `.claim_plot(plot_id)`.
+- **UI**: opens panels on `Events.open_panel`; shows `Events.toast`, `interact_prompt`, XP popups, hotbar,
+  clock, coins. Panels: inventory (Tab/I), skills (K), build menu (B), pause (Esc), chat (Enter), shop,
+  wardrobe, crafting. While any panel is open: release mouse, `player.set_input_locked(true)`.
+
+## Look & feel
+Palia-like: soft, warm, saturated, stylised. Golden-hour light, soft shadows, SSAO, gentle fog, glow.
+UI font: use a rounded friendly font (bundle a free one from Google Fonts via npm if needed, e.g. `@fontsource/fredoka`;
+the npm registry is reachable, most other sites are not). Cream/wood/leaf palette, rounded panels.

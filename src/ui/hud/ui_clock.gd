@@ -1,0 +1,67 @@
+class_name UiClock
+extends PanelContainer
+## Top-right clock: sun/moon dial showing the time of day, "Day N" and the time, plus a coin pill.
+
+var _dial: UiDial
+var _day: Label
+var _time: Label
+var _coins: Label
+var _shown_coins := 0.0
+var _coin_tw: Tween
+
+func _ready() -> void:
+	add_theme_stylebox_override("panel", UiStyle.hud_box(0.93, 22))
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var h := UiStyle.hbox(12)
+	add_child(h)
+	_dial = UiDial.new()
+	_dial.custom_minimum_size = Vector2(72, 72)
+	h.add_child(_dial)
+	var v := UiStyle.vbox(0)
+	v.alignment = BoxContainer.ALIGNMENT_CENTER
+	h.add_child(v)
+	_day = UiStyle.label("Day 1", 17, UiStyle.INK_SOFT, "bold")
+	v.add_child(_day)
+	_time = UiStyle.label("6:30 am", 28, UiStyle.INK, "head")
+	_time.custom_minimum_size.x = 118
+	v.add_child(_time)
+	var coin_row := UiStyle.hbox(4)
+	var ci := UiModeIcon.new()
+	ci.kind = "coin"
+	ci.ring = false
+	ci.custom_minimum_size = Vector2(22, 22)
+	ci.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	coin_row.add_child(ci)
+	_coins = UiStyle.label("0", 19, UiStyle.WOOD_DARK, "bold")
+	coin_row.add_child(_coins)
+	v.add_child(coin_row)
+	Events.time_changed.connect(func(_d, _m): _update_time())
+	Events.coins_changed.connect(_on_coins)
+	_shown_coins = Inventory.coins
+	_coins.text = UiStyle.format_num(Inventory.coins)
+	_update_time()
+
+func _update_time() -> void:
+	var parts := GameState.clock_text().split("  ", false)
+	if parts.size() >= 2:
+		_day.text = parts[0]
+		_time.text = parts[1]
+	else:
+		_time.text = GameState.clock_text()
+	_dial.hour = GameState.hour_float()
+
+func _process(_d: float) -> void:
+	_dial.hour = GameState.hour_float()
+
+func _on_coins(n: int) -> void:
+	if _coin_tw and _coin_tw.is_valid(): _coin_tw.kill()
+	_coin_tw = create_tween()
+	_coin_tw.tween_method(_set_shown, _shown_coins, float(n), 0.5)
+	_coins.pivot_offset = _coins.size * 0.5
+	var t2 := create_tween().set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	_coins.scale = Vector2(1.25, 1.25)
+	t2.tween_property(_coins, "scale", Vector2.ONE, 0.35)
+
+func _set_shown(v: float) -> void:
+	_shown_coins = v
+	_coins.text = UiStyle.format_num(roundi(v))

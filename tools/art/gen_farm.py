@@ -1,0 +1,256 @@
+"""Farm props: soil_tilled (+ soil_watered), fence, fence_gate (child `Door`), chest (child `Lid`),
+scarecrow, lamp_post (child `Light` = emissive lantern glass), workbench, sign.
+Front faces Blender +Y (Godot -Z). Origin at base centre."""
+import sys, os, math, random
+sys.path.insert(0, os.path.dirname(__file__))
+from hvlib import *
+
+
+def soil(name, col="soil", ridge_col="soil_dark"):
+    """2 x 2 m tilled patch, top of ridges at ~0.16. Three rounded furrow ridges run front-back."""
+    m = Model(name)
+    rnd = random.Random(3)
+    m.add(box(1.94, 1.94, 0.07, bevel=0.035, seg=2, base=True), ridge_col)
+    for k in range(3):
+        x = -0.62 + 0.62 * k
+        r = cyl(0.28, 0.28, 1.8, segs=10, rot=(90, 0, 0), loc=(x, 0.9, 0.05))
+        long_edges = [e for e in r.edges if abs(e.verts[0].co.y - e.verts[1].co.y) > 1.0]
+        bmesh.ops.subdivide_edges(r, edges=long_edges, cuts=5, use_grid_fill=False)
+        for v in r.verts:
+            v.co.x += rnd.uniform(-0.02, 0.02)
+            v.co.z += rnd.uniform(-0.02, 0.025)
+            v.co.y += rnd.uniform(-0.02, 0.02) if abs(v.co.y) < 0.85 else 0
+        for v in r.verts:
+            v.co.z = 0.05 + (v.co.z - 0.05) * 0.38
+            v.co.x += 0.025 * math.sin(v.co.y * 4.0 + k * 1.7)
+            if v.co.z < 0.05:
+                v.co.z = 0.05
+        m.add(r, col, grad_range=(0.03, 0.16), smooth=False)
+    for k in range(10):
+        x, y = rnd.uniform(-0.85, 0.85), rnd.uniform(-0.85, 0.85)
+        m.add(rock(0.06, 0, 0.3, 10 + k, loc=(x, y, 0.1 if abs(((x + 0.62) % 0.62) - 0.31) > 0.15 else 0.05)), col, smooth=False)
+    return m
+
+
+def post(m, x, y, h, w=0.16, col="wood", cap=True):
+    m.add(box(w, w, h, bevel=0.025, seg=1, loc=(x, y, 0), base=True), col)
+    if cap:
+        m.add(lathe([(w * 0.72, h), (0.0, h + w * 0.45)], 4, phase=math.pi / 4, loc=(x, y, 0)), col)
+
+
+def fence():
+    m = Model("fence")
+    for x in (-1.0, 1.0):
+        post(m, x, 0, 1.0, col="wood")
+    for z, col in ((0.38, "wood_light"), (0.74, "wood_light")):
+        m.add(box(2.0, 0.07, 0.15, bevel=0.025, seg=1, loc=(0, 0, z)), col)
+    return m
+
+
+def fence_gate():
+    m = Model("fence_gate")
+    for x in (-1.0, 1.0):
+        post(m, x, 0, 1.15, w=0.19, col="wood_dark")
+    # door: frame + vertical planks + diagonal brace; hinge at x=-0.9
+    g = "Door"
+    W, x0 = 1.76, -0.88
+    for k in range(5):
+        x = x0 + 0.08 + k * (W - 0.16) / 4
+        m.add(box(0.26, 0.05, 0.86, bevel=0.02, seg=1, loc=(x + 0.0, 0, 0.12), base=True), "wood_light", group=g)
+        m.add(lathe([(0.13, 0.98), (0, 1.06)], 4, phase=math.pi / 4, scale=(1, 0.38, 1), loc=(x, 0, 0)), "wood_light", group=g)
+    for z in (0.28, 0.82):
+        m.add(box(W - 0.04, 0.07, 0.12, bevel=0.02, seg=1, loc=(x0 + W / 2, 0.045, z)), "wood", group=g)
+    br = box(1.75, 0.07, 0.11, bevel=0.02, seg=1, loc=(x0 + W / 2, 0.05, 0.55), rot=(0, -math.degrees(math.atan2(0.5, W - 0.3)), 0))
+    m.add(br, "wood", group=g)
+    for z in (0.28, 0.82):
+        m.add(box(0.14, 0.08, 0.09, bevel=0.015, loc=(x0 + 0.02, 0.06, z)), "iron_dark", mat="metal", group=g)
+    m.add(box(0.08, 0.08, 0.14, bevel=0.015, loc=(x0 + W - 0.06, 0.07, 0.6)), "iron_dark", mat="metal", group=g)
+    m.pivot(g, (x0, 0, 0))
+    return m
+
+
+def chest():
+    m = Model("chest")
+    W, D, H = 1.0, 0.66, 0.46
+    m.add(box(W, D, H, bevel=0.04, seg=2, base=True), "wood")
+    for x in (-W / 2 + 0.06, W / 2 - 0.06):
+        m.add(box(0.1, D + 0.03, H + 0.01, bevel=0.02, seg=1, loc=(x, 0, 0), base=True), "brass", mat="metal")
+    m.add(box(W + 0.02, D + 0.02, 0.06, bevel=0.02, seg=1, loc=(0, 0, 0.0), base=True), "wood_dark")
+    # lid (hinge at back top edge, y = -D/2)
+    g = "Lid"
+    prof = []
+    segs = 6
+    for i in range(segs + 1):
+        a = math.pi * i / segs
+        prof.append((math.cos(a) * D / 2, math.sin(a) * 0.2))
+    # build half-cylinder lid along X
+    bm = bmesh.new()
+    rows = []
+    for x in (-W / 2, W / 2):
+        rows.append([bm.verts.new((x, y, H + z)) for (y, z) in prof])
+    for i in range(segs):
+        bm.faces.new((rows[0][i], rows[0][i + 1], rows[1][i + 1], rows[1][i]))
+    bm.faces.new(rows[0])
+    bm.faces.new(list(reversed(rows[1])))
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    bevel_all(bm, 0.03, 1, angle=60)
+    m.add(bm, "wood_light", group=g, grad_range=(H, H + 0.2))
+    for x in (-W / 2 + 0.06, W / 2 - 0.06):
+        band = bmesh.new()
+        rows = []
+        for dx in (-0.05, 0.05):
+            rows.append([band.verts.new((x + dx, y * 1.04, H + z * 1.08)) for (y, z) in prof])
+        for i in range(segs):
+            band.faces.new((rows[0][i], rows[0][i + 1], rows[1][i + 1], rows[1][i]))
+        band.faces.new(rows[0])
+        band.faces.new(list(reversed(rows[1])))
+        bmesh.ops.recalc_face_normals(band, faces=band.faces)
+        m.add(band, "brass", mat="metal", group=g)
+    # lock plate on the front
+    m.add(box(0.16, 0.05, 0.18, bevel=0.02, loc=(0, D / 2 + 0.01, H - 0.02)), "brass", mat="metal", group=g)
+    m.add(cyl(0.025, 0.025, 0.02, segs=8, rot=(-90, 0, 0), loc=(0, D / 2 + 0.035, H - 0.04)), "black", group=g)
+    m.pivot(g, (0, -D / 2, H))
+    return m
+
+
+def scarecrow():
+    m = Model("scarecrow")
+    post(m, 0, 0, 2.0, w=0.13, col="wood_dark", cap=False)
+    m.add(box(1.5, 0.11, 0.11, bevel=0.02, loc=(0, 0, 1.45)), "wood_dark")
+    # shirt (patchwork) on the cross
+    body = lathe([(0.24, 0.85), (0.3, 0.9), (0.3, 1.2), (0.32, 1.45), (0.2, 1.58), (0, 1.6)], 8, scale=(1, 0.75, 1))
+    m.add(body, "cloth_blue")
+    for sx in (-1, 1):
+        sl = cyl(0.13, 0.15, 0.45, segs=7, rot=(0, sx * 90, 0), loc=(sx * 0.22, 0, 1.45))
+        m.add(sl, "cloth_blue")
+        # straw tufts at the cuffs
+        for k in range(5):
+            a = k * 72
+            m.add(cyl(0.03, 0.005, 0.18, segs=4, rot=(a * 0.2 - 20, sx * 90 + (k - 2) * 12, 0), loc=(sx * 0.66, 0, 1.45)), "straw")
+    m.add(box(0.2, 0.04, 0.2, bevel=0.01, loc=(0.12, 0.23, 1.1), rot=(0, 10, 0)), "cloth_red")  # patch
+    m.add(box(0.14, 0.04, 0.12, bevel=0.01, loc=(-0.15, 0.24, 1.3), rot=(0, -8, 0)), "cloth_yellow")
+    # rope belt + straw skirt
+    m.add(cyl(0.29, 0.29, 0.05, segs=8, loc=(0, 0, 0.95), rot=(0, 0, 0)), "rope")
+    for k in range(10):
+        a = 2 * math.pi * k / 10
+        m.add(cyl(0.035, 0.006, 0.3, segs=4, rot=(180 + math.degrees(math.cos(a)) * 0.0 - 0, 0, 0), loc=(math.cos(a) * 0.24, math.sin(a) * 0.18, 0.92)), "straw")
+    # head: burlap sack
+    head = sphere(0.27, 10, 7, loc=(0, 0, 1.85), scale=(1, 0.95, 1.05))
+    m.add(head, "burlap")
+    m.add(cyl(0.12, 0.14, 0.1, segs=8, loc=(0, 0, 1.58)), "rope")
+    # stitched face (+Y)
+    for sx in (-1, 1):
+        m.add(cyl(0.045, 0.045, 0.03, segs=8, rot=(-90, 0, 0), loc=(sx * 0.1, 0.245, 1.9)), "ink")
+        m.add(sphere(0.045, 6, 3, loc=(sx * 0.16, 0.22, 1.8), scale=(1, 0.4, 0.6)), "blush", grad=False)
+    smile = [(-0.1, 0.0), (-0.05, -0.04), (0.0, -0.05), (0.05, -0.04), (0.1, 0.0)]
+    m.add(tube([(x, 0.255 - abs(x) * 0.2, 1.77 + z) for x, z in smile], radius=0.012, segs=4), "ink")
+    # straw hat
+    m.add(cyl(0.48, 0.44, 0.04, segs=14, bevel=0.012, loc=(0, 0, 2.02)), "straw")
+    m.add(cyl(0.22, 0.19, 0.22, segs=12, bevel=0.03, loc=(0, 0, 2.04)), "straw")
+    m.add(cyl(0.225, 0.225, 0.05, segs=12, loc=(0, 0, 2.06)), "cloth_red")
+    # a crow friend on the arm
+    m.add(sphere(0.09, 8, 5, loc=(0.55, 0, 1.6), scale=(1.3, 0.85, 0.9)), "black")
+    m.add(sphere(0.065, 8, 5, loc=(0.47, 0.0, 1.7)), "black")
+    m.add(cyl(0.025, 0.0, 0.07, segs=5, rot=(0, -90, 0), loc=(0.42, 0, 1.7)), "cloth_yellow")
+    m.add(sphere(0.015, 5, 3, loc=(0.46, 0.05, 1.72)), "white", grad=False)
+    m.add(cyl(0.05, 0.02, 0.1, segs=4, rot=(0, 70, 0), loc=(0.63, 0, 1.62)), "black")
+    return m
+
+
+def lamp_post():
+    m = Model("lamp_post")
+    m.add(box(0.36, 0.36, 0.14, bevel=0.03, base=True), "stone")
+    m.add(cyl(0.08, 0.065, 2.4, segs=8, bevel=0.0, loc=(0, 0, 0.12)), "iron_dark", mat="metal")
+    for z in (0.3, 2.45):
+        m.add(cyl(0.11, 0.11, 0.06, segs=8, bevel=0.015, loc=(0, 0, z)), "iron_dark", mat="metal")
+    # bracket arm toward +Y
+    m.add(tube([(0, 0, 2.3), (0, 0.25, 2.5), (0, 0.45, 2.5)], radius=0.035, segs=6), "iron_dark", mat="metal")
+    m.add(tube([(0, 0.0, 2.0), (0, 0.2, 2.25), (0, 0.32, 2.48)], radius=0.022, segs=5), "iron_dark", mat="metal")
+    # lantern hanging at y=0.45
+    lx, ly, lz = 0, 0.45, 2.0
+    m.add(cyl(0.03, 0.03, 0.12, segs=6, loc=(lx, ly, lz + 0.38)), "iron_dark", mat="metal")
+    m.add(lathe([(0.2, lz + 0.36), (0.0, lz + 0.5)], 4, phase=math.pi / 4, loc=(lx, ly, 0)), "iron_dark", mat="metal")
+    m.add(box(0.3, 0.3, 0.05, bevel=0.012, loc=(lx, ly, lz + 0.34)), "iron_dark", mat="metal")
+    m.add(box(0.26, 0.26, 0.05, bevel=0.012, loc=(lx, ly, lz)), "iron_dark", mat="metal")
+    for sx in (-1, 1):
+        for sy in (-1, 1):
+            m.add(box(0.035, 0.035, 0.34, loc=(lx + sx * 0.12, ly + sy * 0.12, lz + 0.17)), "iron_dark", mat="metal")
+    m.add(lathe([(0.0, lz + 0.02), (0.1, lz + 0.03), (0.11, lz + 0.17), (0.09, lz + 0.31), (0.0, lz + 0.32)], 4, phase=math.pi / 4, loc=(lx, ly, 0)),
+          "glow_warm", mat="glow", group="Light", grad=False)
+    m.pivot("Light", (lx, ly, lz + 0.17))
+    return m
+
+
+def workbench():
+    m = Model("workbench")
+    W, D, H = 2.0, 0.9, 1.0
+    # top: three planks
+    for k in range(3):
+        y = -D / 2 + D / 6 + k * D / 3
+        m.add(box(W, D / 3 - 0.02, 0.1, bevel=0.025, seg=1, loc=(0, y, H - 0.05)), "wood_light" if k != 1 else "wood")
+    for sx in (-1, 1):
+        for sy in (-1, 1):
+            m.add(box(0.13, 0.13, H - 0.1, bevel=0.02, seg=1, loc=(sx * (W / 2 - 0.15), sy * (D / 2 - 0.12), 0), base=True), "wood")
+        m.add(box(0.1, D - 0.2, 0.1, bevel=0.02, seg=1, loc=(sx * (W / 2 - 0.15), 0, 0.25)), "wood_dark")
+    # lower shelf with planks & logs
+    m.add(box(W - 0.3, D - 0.2, 0.06, bevel=0.015, seg=1, loc=(0, 0, 0.3)), "wood_dark")
+    for k in range(3):
+        m.add(box(0.9, 0.18, 0.05, bevel=0.012, seg=1, loc=(-0.35, -0.15 + k * 0.17, 0.36 + (k % 2) * 0.05)), "wood_light")
+    for k in range(2):
+        m.add(cyl(0.1, 0.1, 0.55, segs=8, rot=(90, 0, 0), loc=(0.45 + k * 0.22, 0.27, 0.43)), "bark")
+        m.add(cyl(0.085, 0.085, 0.01, segs=8, rot=(-90, 0, 0), loc=(0.45 + k * 0.22, 0.275, 0.43)), "log_end", grad=False)
+    # vise on the right front corner
+    vx = W / 2 - 0.25
+    m.add(box(0.26, 0.12, 0.2, bevel=0.02, loc=(vx, D / 2 + 0.02, H + 0.06)), "iron_dark", mat="metal")
+    m.add(box(0.26, 0.08, 0.2, bevel=0.02, loc=(vx, D / 2 + 0.16, H + 0.06)), "iron", mat="metal")
+    m.add(cyl(0.025, 0.025, 0.35, segs=6, rot=(-90, 0, 0), loc=(vx, D / 2 + 0.05, H + 0.02)), "iron_dark", mat="metal")
+    m.add(cyl(0.02, 0.02, 0.24, segs=6, rot=(0, 90, 0), loc=(vx - 0.12, D / 2 + 0.38, H + 0.02)), "iron_dark", mat="metal")
+    # tools on the top: saw, mallet, square, nails
+    saw = flat_shape([(0, 0), (0.55, 0.02), (0.55, 0.16), (0.0, 0.12)], 0.015, loc=(-0.75, -0.05, H + 0.01))
+    m.add(saw, "iron", mat="metal", grad=False)
+    m.add(box(0.18, 0.13, 0.035, bevel=0.012, loc=(-0.85, 0.02, H + 0.025)), "wood_red")
+    m.add(box(0.26, 0.1, 0.1, bevel=0.025, loc=(0.1, 0.15, H + 0.05)), "wood_dark")
+    m.add(cyl(0.025, 0.025, 0.34, segs=6, rot=(90, 0, 25), loc=(0.17, 0.0, H + 0.05)), "wood")
+    m.add(flat_shape([(0, 0), (0.3, 0), (0.3, 0.05), (0.05, 0.05), (0.05, 0.2), (0, 0.2)], 0.012, loc=(-0.2, -0.3, H + 0.01)), "brass", mat="metal", grad=False)
+    m.add(lathe([(0.06, 0), (0.06, 0.08), (0.0, 0.08)], 8, loc=(0.55, -0.2, H)), "iron_dark", mat="metal")
+    # back board with hanging tools
+    m.add(box(W - 0.2, 0.06, 0.7, bevel=0.02, seg=1, loc=(0, -D / 2 + 0.05, H), base=True), "wood")
+    for sx in (-1, 1):
+        m.add(box(0.1, 0.1, 0.8, bevel=0.02, seg=1, loc=(sx * (W / 2 - 0.15), -D / 2 + 0.05, H - 0.05), base=True), "wood_dark")
+    for k, x in enumerate((-0.5, -0.1, 0.3, 0.6)):
+        m.add(cyl(0.012, 0.012, 0.08, segs=4, rot=(-90, 0, 0), loc=(x, -D / 2 + 0.08, H + 0.55)), "iron_dark")
+    m.add(cyl(0.025, 0.025, 0.45, segs=6, loc=(-0.5, -D / 2 + 0.12, H + 0.1)), "wood")
+    m.add(box(0.22, 0.06, 0.08, bevel=0.015, loc=(-0.5, -D / 2 + 0.12, H + 0.52)), "iron", mat="metal")
+    m.add(flat_shape([(-0.08, 0), (0.08, 0), (0.06, 0.25), (-0.06, 0.25)], 0.02, rot=(90, 0, 0), loc=(-0.1, -D / 2 + 0.11, H + 0.28)), "iron", mat="metal")
+    m.add(cyl(0.02, 0.02, 0.3, segs=6, loc=(-0.1, -D / 2 + 0.11, H + 0.5)), "wood")
+    for k in range(3):
+        m.add(box(0.1, 0.04, 0.1, bevel=0.012, loc=(0.3 + k * 0.14, -D / 2 + 0.11, H + 0.48 - k * 0.05)), ["cloth_red", "cloth_blue", "cloth_yellow"][k])
+    return m
+
+
+def sign():
+    m = Model("sign")
+    post(m, 0, 0, 1.55, w=0.13, col="wood_dark")
+    m.add(box(1.1, 0.09, 0.6, bevel=0.035, seg=2, loc=(0, 0.1, 1.15)), "wood_light")
+    m.add(box(1.0, 0.03, 0.5, bevel=0.01, loc=(0, 0.15, 1.15)), "wood_light", grad=0.85)
+    for sx in (-1, 1):
+        m.add(cyl(0.025, 0.025, 0.02, segs=6, rot=(-90, 0, 0), loc=(sx * 0.45, 0.16, 1.38)), "iron_dark", mat="metal")
+        m.add(cyl(0.025, 0.025, 0.02, segs=6, rot=(-90, 0, 0), loc=(sx * 0.45, 0.16, 0.92)), "iron_dark", mat="metal")
+    # grass tuft at the base
+    rnd = random.Random(4)
+    for k in range(6):
+        a = k * 60
+        m.add(leaf(0.22, 0.05, 0.01, 3, bend=10, fold=0.2, rot=(60, 0, a), loc=(0, 0, 0)), "grass")
+    return m
+
+
+if __name__ == "__main__":
+    export(soil("soil_tilled"), "farm/soil_tilled")
+    export(soil("soil_watered", "soil_wet", "soil_dark"), "farm/soil_watered")
+    export(fence(), "farm/fence")
+    export(fence_gate(), "farm/fence_gate")
+    export(chest(), "farm/chest")
+    export(scarecrow(), "farm/scarecrow")
+    export(lamp_post(), "farm/lamp_post")
+    export(workbench(), "farm/workbench")
+    export(sign(), "farm/sign")

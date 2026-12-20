@@ -1,0 +1,46 @@
+extends RefCounted
+## World team visual test: flies a camera to vantage points at different times of day.
+## tools/godot.sh --shot /tmp/world.png 4 --script=res://tests/world_steps.gd [--views=village,lake]
+## Saves /tmp/w_<view>.png for each view.
+
+const VIEWS := {
+	"village": [Vector3(28, 14, 46), Vector3(0, 2, 0), 10.0],
+	"plaza": [Vector3(8, 3.2, 20), Vector3(0, 2, -10), 15.0],
+	"plots": [Vector3(-20, 26, 110), Vector3(-30, 0, 50), 9.0],
+	"forest": [Vector3(-40, 12, -45), Vector3(-85, 4, -100), 11.0],
+	"quarry": [Vector3(60, 22, -40), Vector3(112, 4, -98), 13.0],
+	"lake": [Vector3(-80, 10, 70), Vector3(-125, -1, 120), 16.5],
+	"meadow": [Vector3(60, 8, 50), Vector3(110, 1, 100), 12.0],
+	"overview": [Vector3(0, 190, 260), Vector3(0, 0, -10), 12.0],
+	"sunset": [Vector3(-30, 9, 20), Vector3(-130, 6, 40), 18.6],
+	"night": [Vector3(18, 6, 28), Vector3(0, 2, 0), 22.5],
+	"dawn": [Vector3(60, 14, 40), Vector3(120, 8, -20), 5.9],
+	"river": [Vector3(20, 8, 110), Vector3(0, -1, 145), 14.0],
+	"ground": [Vector3(-46, 1.8, -50), Vector3(-80, 2, -90), 10.5],
+}
+
+static func run(tree: SceneTree) -> void:
+	var world = tree.get_first_node_in_group("world")
+	if world == null:
+		push_error("world_steps: no world")
+		return
+	var only: PackedStringArray = []
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--views="):
+			only = a.substr(8).split(",")
+	var cam := Camera3D.new()
+	cam.far = 2000.0
+	cam.fov = 60.0
+	tree.root.add_child(cam)
+	for key in VIEWS:
+		if only.size() > 0 and not only.has(key):
+			continue
+		var v: Array = VIEWS[key]
+		cam.current = true
+		cam.global_position = v[0]
+		cam.look_at(v[1], Vector3.UP)
+		world.sky.force_hour(v[2])
+		for i in 12:
+			await tree.process_frame
+		await tree.root.get_node("SmokeTest").snap("/tmp/w_%s.png" % key)
+	world.sky.force_hour(-1.0)

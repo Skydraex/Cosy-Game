@@ -1,0 +1,31 @@
+shader_type spatial;
+render_mode cull_disabled, diffuse_burley, specular_disabled;
+// Grass tufts (MultiMesh). INSTANCE_CUSTOM = (forest, meadow, tint, unused). UV.y = blade height.
+
+#include "res://src/world/shaders/world_common.gdshaderinc"
+
+uniform float wind_strength = 0.22;
+
+varying vec3 origin;
+varying float hgt;
+varying vec4 cust;
+
+void vertex() {
+	origin = MODEL_MATRIX[3].xyz;
+	hgt = UV.y;
+	cust = INSTANCE_CUSTOM;
+	vec2 w = hv_wind(origin.xz, TIME) * wind_strength * hgt * hgt;
+	vec3 off = vec3(w.x, -length(w) * 0.25, w.y);
+	VERTEX += inverse(mat3(MODEL_MATRIX)) * off;
+	NORMAL = inverse(mat3(MODEL_MATRIX)) * vec3(0.0, 1.0, 0.0);
+}
+
+void fragment() {
+	vec3 base = hv_grass_color(origin.xz, cust.r, cust.g);
+	vec3 tip = base * vec3(1.18, 1.14, 1.0) + vec3(0.06, 0.06, 0.0);
+	vec3 col = mix(base * 0.72, tip, hgt);
+	col *= 0.9 + cust.b * 0.2;
+	ALBEDO = col;
+	ROUGHNESS = 0.9;
+	BACKLIGHT = vec3(0.25, 0.3, 0.1) * hgt;
+}

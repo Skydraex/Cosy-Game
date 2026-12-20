@@ -1,0 +1,912 @@
+class_name WorldScenery
+extends Node3D
+## Decorative scenery: forests & groves, boulders, distant mountains, village (buildings, well,
+## windmill, props, flags, lamp posts), lake dock, river bridge, water plants, MultiMesh foliage
+## (grass, flowers, bushes, pebbles) and drifting clouds. Nothing here is interactive; it all keeps
+## clear of the spawn points handed out by WorldSpawns and of the village stations / plots.
+
+const NAT := "res://assets/kaykit/medieval/decoration/nature/"
+const PROPS := "res://assets/kaykit/medieval/decoration/props/"
+const BLD := "res://assets/kaykit/medieval/buildings/"
+
+const SWAY_SHADER := preload("res://src/world/shaders/kaykit_sway.gdshader")
+const GRASS_SHADER := preload("res://src/world/shaders/grass.gdshader")
+const FLOWER_SHADER := preload("res://src/world/shaders/flower.gdshader")
+const BUSH_SHADER := preload("res://src/world/shaders/bush.gdshader")
+const CLOUD_SHADER := preload("res://src/world/shaders/cloud.gdshader")
+
+const BATCH_CELL := 64.0
+const PLAY_LIMIT := 196.0
+
+var gen: TerrainGen
+var spawns: WorldSpawns
+var sky: SkyCycle
+var _rng := RandomNumberGenerator.new()
+var _mesh_cache := {}            # path -> [Mesh, Transform3D, AABB]
+var _sway_mats := {}             # path -> ShaderMaterial
+var _batches := {}               # key -> {mesh, mat, xf: [], custom: [], shadow, vis}
+var _bodies := {}                # Vector2i -> StaticBody3D
+var _lamps: Array = []           # [{light: OmniLight3D, mat: StandardMaterial3D}]
+var _lantern_mat: StandardMaterial3D
+var _clouds: Array = []          # Node3D
+var _cloud_mat: ShaderMaterial
+var _fans: Array = []            # windmill fan nodes
+var _water: WorldWater
+
+func build(g: TerrainGen, s: WorldSpawns, sk: SkyCycle) -> void:
+	name = "Scenery"
+	gen = g
+	spawns = s
+	sky = sk
+	_rng.seed = Layout.SEED + 101
+	_build_village()
+	_build_dock()
+	_build_bridge()
+	_build_trees()
+	_build_boulders()
+	_build_mountains()
+	_build_water_plants()
+	_build_foliage()
+	_flush_batches()
+	_build_clouds()
+	_water = get_parent().get_node_or_null("Water") as WorldWater
+
+func _process(delta: float) -> void:
+	if sky == null:
+		return
+	var nf := sky.night_factor
+	# lamps glow at night
+	var lamp_on := smoothstep(0.25, 0.75, nf)
+	for l in _lamps:
+		(l as OmniLight3D).light_energy = lamp_on * 2.2
+		(l as OmniLight3D).visible = lamp_on > 0.01
+	if _lantern_mat:
+		_lantern_mat.emission_energy_multiplier = 0.4 + lamp_on * 3.0
+	# clouds drift and follow the sky colours
+	if _cloud_mat:
+		var c := sky.cloud_tint
+		_cloud_mat.set_shader_parameter("tint", Vector3(c.r, c.g, c.b))
+		var sh := c.lerp(sky.horizon, 0.4).darkened(0.15)
+		_cloud_mat.set_shader_parameter("shade", Vector3(sh.r, sh.g, sh.b))
+	for cl in _clouds:
+		var n := cl as Node3D
+		n.position.x += delta * n.get_meta("speed", 1.0)
+		if n.position.x > 340.0:
+			n.position.x = -340.0
+	for f in _fans:
+		(f as Node3D).rotate_object_local(Vector3(0, 0, 1), delta * 0.6)
+	if _water:
+		_water.set_look(sky.horizon, nf)
+
+# ================================================================================ model helpers
+func _load_mesh(path: String) -> Array:
+	if _mesh_cache.has(path):
+		return _mesh_cache[path]
+	var out := []
+	var ps: PackedScene = load(path)
+	if ps:
+		var n := ps.instantiate()
+		var mis := n.find_children("*", "MeshInstance3D", true, false)
+		if mis.size() > 0:
+			var mi := mis[0] as MeshInstance3D
+			var xf := Transform3D.IDENTITY
+			var p: Node = mi
+			while p != n and p is Node3D:
+				xf = (p as Node3D).transform * xf
+				p = p.get_parent()
+			out = [mi.mesh, xf, xf * mi.mesh.get_aabb()]
+		n.free()
+	_mesh_cache[path] = out
+	return out
+
+func _sway_mat(path: String, sway_start: float, amount: float) -> Material:
+	var key := "%s|%s|%s" % [path, sway_start, amount]
+	if _sway_mats.has(key):
+		return _sway_mats[key]
+	var m := ShaderMaterial.new()
+	m.shader = SWAY_SHADER
+	var md := _load_mesh(path)
+	if md.size() > 0:
+		var src = (md[0] as Mesh).surface_get_material(0)
+		if src is StandardMaterial3D and src.albedo_texture:
+			m.set_shader_parameter("albedo_tex", src.albedo_texture)
+	m.set_shader_parameter("sway_start", sway_start)
+	m.set_shader_parameter("sway_amount", amount)
+	_sway_mats[key] = m
+	return m
+
+## Queue one MultiMesh instance (batched per mesh+material per 64 m cell).
+func _add_inst(tag: String, mesh: Mesh, mat: Material, xf: Transform3D, custom := Color(1, 1, 1, 1),
+		vis_end := 0.0, shadow := true, cell := BATCH_CELL) -> void:
+	var c := Vector2i(floori(xf.origin.x / cell), floori(xf.origin.z / cell))
+	var key := "%s|%d|%d" % [tag, c.x, c.y]
+	if not _batches.has(key):
+		_batches[key] = {"mesh": mesh, "mat": mat, "xf": [], "custom": [], "shadow": shadow, "vis": vis_end}
+	_batches[key].xf.append(xf)
+	_batches[key].custom.append(custom)
+
+func _flush_batches() -> void:
+	var root := Node3D.new()
+	root.name = "Batches"
+	add_child(root)
+	for key in _batches:
+		var b: Dictionary = _batches[key]
+		var mm := MultiMesh.new()
+		mm.transform_format = MultiMesh.TRANSFORM_3D
+		mm.use_custom_data = true
+		mm.use_colors = true
+		mm.mesh = b.mesh
+		mm.instance_count = b.xf.size()
+		for i in b.xf.size():
+			mm.set_instance_transform(i, b.xf[i])
+			mm.set_instance_custom_data(i, b.custom[i])
+			mm.set_instance_color(i, Color.WHITE)
+		var mmi := MultiMeshInstance3D.new()
+		mmi.multimesh = mm
+		mmi.material_override = b.mat
+		mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if b.shadow else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		if b.vis > 0.0:
+			mmi.visibility_range_end = b.vis
+			mmi.visibility_range_end_margin = b.vis * 0.15
+			mmi.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF
+		root.add_child(mmi)
+	_batches.clear()
+
+func _body_for(x: float, z: float) -> StaticBody3D:
+	var c := Vector2i(floori(x / BATCH_CELL), floori(z / BATCH_CELL))
+	if _bodies.has(c):
+		return _bodies[c]
+	var b := StaticBody3D.new()
+	b.name = "Collide_%d_%d" % [c.x, c.y]
+	b.collision_mask = 0
+	add_child(b)
+	_bodies[c] = b
+	return b
+
+func _add_cylinder(pos: Vector3, radius: float, height: float) -> void:
+	if absf(pos.x) > PLAY_LIMIT or absf(pos.z) > PLAY_LIMIT:
+		return
+	var cs := CollisionShape3D.new()
+	var sh := CylinderShape3D.new()
+	sh.radius = radius
+	sh.height = height
+	cs.shape = sh
+	cs.position = pos + Vector3(0, height * 0.5, 0)
+	_body_for(pos.x, pos.z).add_child(cs)
+
+func _add_box(xf: Transform3D, aabb: AABB, shrink := 0.9) -> void:
+	if absf(xf.origin.x) > PLAY_LIMIT or absf(xf.origin.z) > PLAY_LIMIT:
+		return
+	var cs := CollisionShape3D.new()
+	var sh := BoxShape3D.new()
+	var sc := xf.basis.get_scale()
+	sh.size = Vector3(aabb.size.x * sc.x * shrink, aabb.size.y * sc.y, aabb.size.z * sc.z * shrink)
+	cs.shape = sh
+	var centre := xf * aabb.get_center()
+	cs.transform = Transform3D(xf.basis.orthonormalized(), centre)
+	_body_for(xf.origin.x, xf.origin.z).add_child(cs)
+
+## Instantiate a KayKit scene as real nodes (village pieces). Returns the node.
+func _place(path: String, pos: Vector3, rot_y: float, scale: float, collide := true, parent: Node = null) -> Node3D:
+	var ps: PackedScene = load(path)
+	if ps == null:
+		push_warning("World: missing model %s" % path)
+		return null
+	var n := ps.instantiate() as Node3D
+	n.position = pos
+	n.rotation.y = rot_y
+	n.scale = Vector3.ONE * scale
+	(parent if parent else self).add_child(n)
+	if collide:
+		var md := _load_mesh(path)
+		if md.size() > 0:
+			_add_box(n.transform, md[2])
+	return n
+
+func _ground(x: float, z: float) -> Vector3:
+	return Vector3(x, gen.height_at(x, z), z)
+
+# ================================================================================ village
+## Buildings around the plaza edge: [angle_deg (atan2 z,x), radius, model, scale]
+const VILLAGE_BUILDINGS := [
+	[34.0, 34.0, "building_home_A", 7.0],
+	[56.0, 34.0, "building_home_B", 7.0],
+	[75.0, 35.0, "building_home_A", 7.0],
+	[113.0, 34.0, "building_home_B", 7.0],
+	[139.0, 34.0, "building_tavern", 7.0],
+	[196.0, 33.0, "building_blacksmith", 7.0],
+	[250.0, 34.0, "building_home_A", 7.0],
+	[272.0, 31.0, "building_market", 6.5],
+	[294.0, 34.0, "building_home_B", 7.0],
+	[334.0, 34.0, "building_home_A", 7.0],
+]
+const BUILDING_COLOURS := ["yellow", "blue", "green", "red"]
+
+func _bld(model: String, colour: String) -> String:
+	return "%s%s/%s_%s.gltf" % [BLD, colour, model, colour]
+
+func _build_village() -> void:
+	var v := Node3D.new()
+	v.name = "Village"
+	add_child(v)
+	var colours := ["yellow", "blue", "yellow", "green", "yellow", "red", "blue", "yellow", "green", "blue"]
+	for i in VILLAGE_BUILDINGS.size():
+		var b: Array = VILLAGE_BUILDINGS[i]
+		var a := deg_to_rad(b[0])
+		var pos := Vector3(cos(a) * b[1], 0, sin(a) * b[1])
+		var face := atan2(-pos.x, -pos.z)          # +Z of model towards plaza centre
+		var n := _place(_bld(b[2], colours[i]), pos, face, b[3], true, v)
+		_register_clear(pos, 6.0)
+		_building_props(pos, face, b[3])
+	# centre well
+	_place(_bld("building_well", "yellow"), Vector3(0, 0, 0), 0.3, 6.5, true, v)
+	_register_clear(Vector3.ZERO, 3.0)
+	# windmill just outside the ring with a spinning fan
+	var wpos := Vector3(cos(deg_to_rad(-14.0)) * 40.0, 0, sin(deg_to_rad(-14.0)) * 40.0)
+	var wm := _place(_bld("building_windmill", "yellow"), wpos, atan2(-wpos.x, -wpos.z) + PI * 0.15, 7.5, true, v)
+	if wm:
+		for f in wm.find_children("*fan*", "Node3D", true, false):
+			_fans.append(f)
+	_register_clear(wpos, 6.0)
+	# flags at road entrances
+	var flags := ["flag_red", "flag_yellow", "flag_blue", "flag_green"]
+	var fi := 0
+	for key in TerrainGen.PATHS:
+		var pts: Array = TerrainGen.PATHS[key]
+		var p0: Vector2 = pts[0]
+		var p1: Vector2 = pts[1]
+		var dir := (p1 - p0).normalized()
+		var side := Vector2(-dir.y, dir.x)
+		var base := p0 + dir * 5.0
+		for s in [-1.0, 1.0]:
+			var fp: Vector2 = base + side * 4.2 * s
+			_place(PROPS + flags[fi % flags.size()] + ".gltf", Vector3(fp.x, 0, fp.y), atan2(dir.x, dir.y), 5.0, false, v)
+			_add_cylinder(Vector3(fp.x, 0, fp.y), 0.25, 4.0)
+		fi += 1
+	# lamp posts around the plaza and along the roads
+	_lantern_mat = StandardMaterial3D.new()
+	_lantern_mat.albedo_color = Color(1.0, 0.85, 0.55)
+	_lantern_mat.emission_enabled = true
+	_lantern_mat.emission = Color(1.0, 0.72, 0.38)
+	_lantern_mat.emission_energy_multiplier = 0.4
+	for ang in [40.0, 72.0, 118.0, 150.0, 205.0, 255.0, 290.0, 342.0]:
+		var a := deg_to_rad(ang)
+		_lamp_post(Vector3(cos(a) * 22.0, 0, sin(a) * 22.0), true, v)
+	for key in TerrainGen.PATHS:
+		var pts: Array = TerrainGen.PATHS[key]
+		var poly: PackedVector2Array = gen.path_polylines[TerrainGen.PATHS.keys().find(key)]
+		var at := mini(poly.size() - 2, 14)
+		var p := poly[at]
+		var dir := (poly[at + 1] - poly[at - 1]).normalized()
+		var lp := p + Vector2(-dir.y, dir.x) * 3.4
+		_lamp_post(_ground(lp.x, lp.y), true, v)
+	# benches and planters around the well
+	for ang in [20.0, 200.0]:
+		var a := deg_to_rad(ang)
+		_bench(Vector3(cos(a) * 6.0, 0, sin(a) * 6.0), a + PI * 0.5, v)
+	for ang in [65.0, 155.0, 245.0, 335.0]:
+		var a := deg_to_rad(ang)
+		_planter(Vector3(cos(a) * 5.2, 0, sin(a) * 5.2), v)
+	# a cart and crates by the market, lumber by the blacksmith, a tent behind the tavern
+	_place(PROPS + "wheelbarrow.gltf", Vector3(9, 0, -27), 0.8, 5.0, true, v)
+	_place(PROPS + "resource_lumber.gltf", Vector3(-34, 0, -16), 0.3, 5.0, true, v)
+	_place(PROPS + "resource_stone.gltf", Vector3(-30, 0, -20), 1.1, 5.0, true, v)
+	_place(PROPS + "tent.gltf", Vector3(-30, 0, 33), 2.4, 5.5, true, v)
+
+func _register_clear(pos: Vector3, r: float) -> void:
+	spawns.occupy(pos.x, pos.y, pos.z, r)
+
+func _building_props(pos: Vector3, face: float, scale: float) -> void:
+	var choices := ["barrel", "crate_A_big", "crate_B_small", "sack", "crate_open", "bucket_water", "pallet"]
+	var basis := Basis(Vector3.UP, face)
+	var right := basis.x
+	var fwd := basis.z
+	for s in [-1.0, 1.0]:
+		if _rng.randf() < 0.25:
+			continue
+		var count := _rng.randi_range(1, 3)
+		var anchor: Vector3 = pos + right * s * (scale * 0.55 + 1.6) + fwd * _rng.randf_range(-1.0, 2.0)
+		for k in count:
+			var p: Vector3 = anchor + Vector3(_rng.randf_range(-1.2, 1.2), 0, _rng.randf_range(-1.2, 1.2))
+			if Vector2(p.x, p.z).length() < 24.0:
+				continue
+			var m: String = choices[_rng.randi() % choices.size()]
+			_place(PROPS + m + ".gltf", p, _rng.randf() * TAU, 5.0, true)
+
+func _lamp_post(pos: Vector3, with_light: bool, parent: Node) -> void:
+	var root := Node3D.new()
+	root.position = pos
+	parent.add_child(root)
+	var wood := WorldMeshes.mat(Color(0.33, 0.22, 0.14))
+	var iron := WorldMeshes.mat(Color(0.18, 0.17, 0.17), 0.5)
+	var parts := [
+		[WorldMeshes.box(Vector3(0.5, 0.35, 0.5), WorldMeshes.mat(Color(0.55, 0.53, 0.5))), Vector3(0, 0.17, 0)],
+		[WorldMeshes.box(Vector3(0.22, 3.3, 0.22), wood), Vector3(0, 1.85, 0)],
+		[WorldMeshes.box(Vector3(0.9, 0.14, 0.14), wood), Vector3(0.35, 3.35, 0)],
+		[WorldMeshes.box(Vector3(0.42, 0.08, 0.42), iron), Vector3(0.7, 3.05, 0)],
+		[WorldMeshes.box(Vector3(0.3, 0.42, 0.3), _lantern_mat), Vector3(0.7, 2.8, 0)],
+		[WorldMeshes.box(Vector3(0.38, 0.06, 0.38), iron), Vector3(0.7, 2.56, 0)],
+		[WorldMeshes.box(Vector3(0.05, 0.25, 0.05), iron), Vector3(0.7, 3.2, 0)],
+	]
+	for p in parts:
+		var mi := MeshInstance3D.new()
+		mi.mesh = p[0]
+		mi.position = p[1]
+		root.add_child(mi)
+	root.rotation.y = atan2(pos.x, pos.z) + PI * 0.5
+	_add_cylinder(pos, 0.3, 3.5)
+	_register_clear(pos, 1.0)
+	if with_light:
+		var l := OmniLight3D.new()
+		l.position = Vector3(0.7, 2.6, 0)
+		l.light_color = Color(1.0, 0.74, 0.45)
+		l.omni_range = 13.0
+		l.omni_attenuation = 1.2
+		l.light_energy = 0.0
+		l.shadow_enabled = false
+		l.visible = false
+		l.distance_fade_enabled = true
+		l.distance_fade_begin = 70.0
+		l.distance_fade_length = 20.0
+		root.add_child(l)
+		_lamps.append(l)
+
+func _bench(pos: Vector3, rot: float, parent: Node) -> void:
+	var root := Node3D.new()
+	root.position = pos
+	root.rotation.y = rot
+	parent.add_child(root)
+	var wood := WorldMeshes.mat(Color(0.55, 0.37, 0.22))
+	var dark := WorldMeshes.mat(Color(0.36, 0.24, 0.15))
+	for p in [
+		[Vector3(2.0, 0.12, 0.55), wood, Vector3(0, 0.55, 0)],
+		[Vector3(2.0, 0.45, 0.1), wood, Vector3(0, 0.95, -0.3)],
+		[Vector3(0.14, 0.55, 0.5), dark, Vector3(-0.85, 0.27, 0)],
+		[Vector3(0.14, 0.55, 0.5), dark, Vector3(0.85, 0.27, 0)],
+	]:
+		var mi := MeshInstance3D.new()
+		mi.mesh = WorldMeshes.box(p[0], p[1])
+		mi.position = p[2]
+		root.add_child(mi)
+	_add_box(root.transform, AABB(Vector3(-1.0, 0, -0.35), Vector3(2.0, 0.7, 0.7)), 1.0)
+
+func _planter(pos: Vector3, parent: Node) -> void:
+	var mi := MeshInstance3D.new()
+	mi.mesh = WorldMeshes.box(Vector3(1.4, 0.5, 1.4), WorldMeshes.mat(Color(0.5, 0.34, 0.2)))
+	mi.position = pos + Vector3(0, 0.25, 0)
+	parent.add_child(mi)
+	var soil := MeshInstance3D.new()
+	soil.mesh = WorldMeshes.box(Vector3(1.2, 0.05, 1.2), WorldMeshes.mat(Color(0.3, 0.2, 0.12)))
+	soil.position = pos + Vector3(0, 0.5, 0)
+	parent.add_child(soil)
+	var fm := _flower_mat()
+	for k in 7:
+		var p := pos + Vector3(_rng.randf_range(-0.45, 0.45), 0.5, _rng.randf_range(-0.45, 0.45))
+		var xf := Transform3D(Basis(Vector3.UP, _rng.randf() * TAU).scaled(Vector3.ONE * _rng.randf_range(1.2, 1.6)), p)
+		_add_inst("flower", WorldMeshes.flower(), fm, xf, _flower_colour(), 90.0, false)
+	_add_box(Transform3D(Basis(), pos), AABB(Vector3(-0.7, 0, -0.7), Vector3(1.4, 0.8, 1.4)), 1.0)
+
+# ================================================================================ dock & bridge
+func _wood_plank(parent: Node3D, size: Vector3, pos: Vector3, col: Color) -> void:
+	var mi := MeshInstance3D.new()
+	mi.mesh = WorldMeshes.box(size, WorldMeshes.mat(col))
+	mi.position = pos
+	parent.add_child(mi)
+
+func _build_dock() -> void:
+	var pts: Array = TerrainGen.PATHS["west"]
+	var end2: Vector2 = pts[pts.size() - 1]
+	var lc := Vector2(Layout.LAKE.center.x, Layout.LAKE.center.z)
+	var dir := (lc - end2).normalized()
+	# march to the shoreline
+	var p := end2
+	for i in 60:
+		if gen.water_sd_at(p.x, p.y) < 0.0:
+			break
+		p += dir
+	var start := p - dir * 2.5
+	var length := 13.0
+	var deck_y := Layout.WATER_Y + 0.62
+	var root := Node3D.new()
+	root.name = "Dock"
+	root.position = Vector3(start.x, deck_y, start.y)
+	root.rotation.y = atan2(dir.x, dir.y)
+	add_child(root)
+	var cols := [Color(0.58, 0.41, 0.25), Color(0.53, 0.37, 0.22), Color(0.62, 0.45, 0.28)]
+	var n := int(length / 0.62)
+	for i in n:
+		_wood_plank(root, Vector3(2.8, 0.12, 0.56), Vector3(0, 0, i * 0.62), cols[i % 3])
+	for i in range(0, n + 1, 4):
+		for s in [-1.3, 1.3]:
+			_wood_plank(root, Vector3(0.22, 2.2, 0.22), Vector3(s, -0.95, i * 0.62), Color(0.38, 0.26, 0.16))
+	_wood_plank(root, Vector3(0.14, 0.14, length), Vector3(-1.3, 0.55, length * 0.5 - 0.3), Color(0.42, 0.29, 0.18))
+	_wood_plank(root, Vector3(0.14, 0.14, length), Vector3(1.3, 0.55, length * 0.5 - 0.3), Color(0.42, 0.29, 0.18))
+	for i in range(0, n + 1, 4):
+		for s in [-1.3, 1.3]:
+			_wood_plank(root, Vector3(0.14, 0.6, 0.14), Vector3(s, 0.3, i * 0.62), Color(0.38, 0.26, 0.16))
+	var body := StaticBody3D.new()
+	root.add_child(body)
+	var cs := CollisionShape3D.new()
+	var sh := BoxShape3D.new()
+	sh.size = Vector3(2.8, 0.4, length)
+	cs.shape = sh
+	cs.position = Vector3(0, -0.14, length * 0.5 - 0.3)
+	body.add_child(cs)
+	for s in [-1.36, 1.36]:
+		var rc := CollisionShape3D.new()
+		var rs := BoxShape3D.new()
+		rs.size = Vector3(0.12, 1.2, length)
+		rc.shape = rs
+		rc.position = Vector3(s, 0.5, length * 0.5 - 0.3)
+		body.add_child(rc)
+	# a few barrels & a lantern at the end
+	_place(PROPS + "barrel.gltf", root.to_global(Vector3(0.8, 0.06, length - 1.2)), 0.3, 5.0, false)
+	_place(PROPS + "bucket_empty.gltf", root.to_global(Vector3(-0.8, 0.06, length - 1.6)), 0.3, 5.0, false)
+	spawns.occupy(start.x + dir.x * length * 0.5, deck_y, start.y + dir.y * length * 0.5, length * 0.5)
+
+func _build_bridge() -> void:
+	var pts: Array = TerrainGen.PATHS["south"]
+	var e: Vector2 = pts[pts.size() - 1]
+	# find the river crossing heading south from the path end
+	var p := e
+	var a := Vector2.ZERO
+	var b := Vector2.ZERO
+	var found := false
+	for i in 80:
+		p += Vector2(0, 0.5)
+		if not found and gen.water_sd_at(p.x, p.y) < 0.0:
+			a = p
+			found = true
+		elif found and gen.water_sd_at(p.x, p.y) > 0.0:
+			b = p
+			break
+	if not found or b == Vector2.ZERO:
+		return
+	a -= Vector2(0, 3.0)
+	b += Vector2(0, 3.0)
+	var ha := gen.height_at(a.x, a.y)
+	var hb := gen.height_at(b.x, b.y)
+	var length := a.distance_to(b)
+	var root := Node3D.new()
+	root.name = "Bridge"
+	root.position = Vector3(a.x, ha, a.y)
+	root.rotation.y = atan2((b - a).x, (b - a).y)
+	add_child(root)
+	var body := StaticBody3D.new()
+	root.add_child(body)
+	var n := int(length / 0.55)
+	var arch := 1.6
+	var prev := Vector3(0, 0.1, 0)
+	var cols := [Color(0.6, 0.43, 0.27), Color(0.55, 0.39, 0.24), Color(0.64, 0.47, 0.3)]
+	for i in n + 1:
+		var t := float(i) / n
+		var y := lerpf(0.0, hb - ha, t) + sin(t * PI) * arch + 0.12
+		var z := t * length
+		_wood_plank(root, Vector3(3.2, 0.14, 0.5), Vector3(0, y, z), cols[i % 3])
+		if i % 5 == 0:
+			for s in [-1.55, 1.55]:
+				_wood_plank(root, Vector3(0.2, 1.0, 0.2), Vector3(s, y + 0.5, z), Color(0.4, 0.27, 0.17))
+		var cur := Vector3(0, y, z)
+		if i > 0:
+			var mid := (prev + cur) * 0.5
+			var seg := cur - prev
+			var cs := CollisionShape3D.new()
+			var sh := BoxShape3D.new()
+			sh.size = Vector3(3.2, 0.3, seg.length() + 0.05)
+			cs.shape = sh
+			cs.position = mid - Vector3(0, 0.08, 0)
+			cs.rotation.x = -atan2(seg.y, seg.z)
+			body.add_child(cs)
+			for s in [-1.6, 1.6]:
+				var rc := CollisionShape3D.new()
+				var rs := BoxShape3D.new()
+				rs.size = Vector3(0.15, 1.4, seg.length() + 0.05)
+				rc.shape = rs
+				rc.position = mid + Vector3(s, 0.6, 0)
+				rc.rotation.x = -atan2(seg.y, seg.z)
+				body.add_child(rc)
+			# railing
+			var rail := MeshInstance3D.new()
+			rail.mesh = WorldMeshes.box(Vector3(0.12, 0.12, seg.length() + 0.04), WorldMeshes.mat(Color(0.45, 0.31, 0.19)))
+			for s in [-1.55, 1.55]:
+				var r2 := rail.duplicate() as MeshInstance3D
+				r2.position = mid + Vector3(s, 1.0, 0)
+				r2.rotation.x = -atan2(seg.y, seg.z)
+				root.add_child(r2)
+			rail.queue_free()
+		prev = cur
+	spawns.occupy((a.x + b.x) * 0.5, ha, (a.y + b.y) * 0.5, length * 0.5 + 2.0)
+
+# ================================================================================ trees & rocks
+const SINGLES := ["tree_single_A", "tree_single_B"]
+const CLUMPS := ["trees_A_large", "trees_B_large", "trees_A_medium", "trees_B_medium"]
+
+func _tree_ok(x: float, z: float, clear: float) -> bool:
+	if absf(x) > 216.0 or absf(z) > 216.0:
+		return false
+	if Vector2(x, z).length() < 58.0:
+		return false
+	var half := Layout.PLOT_SIZE * 0.5 + 8.0
+	for c in Layout.PLOTS:
+		if absf(x - c.x) < half and absf(z - c.z) < half:
+			return false
+	if gen.path_dist_at(x, z) < 4.5 + clear * 0.5:
+		return false
+	if gen.water_sd_at(x, z) < 2.0 + clear * 0.4:
+		return false
+	if gen.normal_at(x, z).y < 0.62:
+		return false
+	return not spawns.is_occupied(x, z, clear)
+
+func _build_trees() -> void:
+	var step := 5.6
+	var y_axis := Vector3.UP
+	var i := 0
+	var z := -216.0
+	while z < 216.0:
+		var x := -216.0
+		while x < 216.0:
+			i += 1
+			var px := x + _rng.randf_range(-2.6, 2.6)
+			var pz := z + _rng.randf_range(-2.6, 2.6)
+			x += step
+			var m := gen.mask_at(px, pz)
+			var dd := pow(pow(absf(px), 6.0) + pow(absf(pz), 6.0), 1.0 / 6.0)
+			var lake_d := Vector2(px - Layout.LAKE.center.x, pz - Layout.LAKE.center.z).length()
+			var p := 0.035
+			var clump_bias := 0.2
+			if m.g > 0.05:
+				p = lerpf(p, 0.9, m.g)
+				clump_bias = 0.45
+			if m.b > 0.3:
+				p *= 0.5
+			if m.a > 0.3:
+				p = 0.0 if m.a > 0.6 else 0.05
+			if dd > 150.0:
+				p = maxf(p, 0.42 * smoothstep(150.0, 175.0, dd))
+				clump_bias = 0.75
+			if lake_d > Layout.LAKE.radius * 1.1 and lake_d < Layout.LAKE.radius * 1.6:
+				p = maxf(p, 0.1)
+			# a forest belt along the north between the woods and the quarry
+			if pz < -130.0 and px > -40.0 and px < 70.0:
+				p = maxf(p, 0.3)
+			var noise := gen._n_shape.get_noise_2d(px * 0.5, pz * 0.5)
+			p *= 0.6 + noise * 0.8 + 0.4
+			if _rng.randf() > p:
+				continue
+			var clump := _rng.randf() < clump_bias
+			var broad := not clump and _rng.randf() < (0.45 if m.g > 0.3 else 0.8) and dd < 185.0
+			var model: String = CLUMPS[_rng.randi() % CLUMPS.size()] if clump else SINGLES[_rng.randi() % SINGLES.size()]
+			var clear := 4.5 if clump else 2.2
+			if not _tree_ok(px, pz, clear):
+				continue
+			if broad:
+				_broadleaf_at(px, pz, Vector2(px, pz).length() < 110.0)
+				continue
+			var path := NAT + model + ".gltf"
+			var md := _load_mesh(path)
+			if md.is_empty():
+				continue
+			var s := _rng.randf_range(7.0, 10.0) if not clump else _rng.randf_range(6.5, 9.0)
+			var y := gen.height_at(px, pz) - 0.15
+			var basis := Basis(y_axis, _rng.randf() * TAU).scaled(Vector3.ONE * s)
+			var xf := Transform3D(basis, Vector3(px, y, pz)) * (md[1] as Transform3D)
+			var hue := Color(_rng.randf_range(0.92, 1.05), _rng.randf_range(0.95, 1.05), _rng.randf_range(0.9, 1.0), 1.0)
+			_add_inst("tree:" + model, md[0], _sway_mat(path, 0.28 if not clump else 0.2, 0.05), xf, hue, 0.0, true)
+			spawns.occupy(px, y, pz, clear * 0.8)
+			if clump:
+				_add_cylinder(Vector3(px, y, pz), 0.22 * s, 6.0)
+			else:
+				_add_cylinder(Vector3(px, y, pz), 0.05 * s + 0.1, 5.0)
+		z += step
+
+func _broadleaf_at(px: float, pz: float, near_village: bool) -> void:
+	var r := _rng.randf()
+	var variant := 0 if r < 0.5 else 1
+	if r > 0.86:
+		variant = 2
+	if r > (0.93 if not near_village else 0.78):
+		variant = 3
+	var s := _rng.randf_range(6.5, 9.5)
+	var y := gen.height_at(px, pz) - 0.1
+	var xf := Transform3D(Basis(Vector3.UP, _rng.randf() * TAU).scaled(Vector3(s, s * _rng.randf_range(0.9, 1.15), s)), Vector3(px, y, pz))
+	var tint := Color(_rng.randf_range(0.9, 1.08), _rng.randf_range(0.92, 1.06), _rng.randf_range(0.9, 1.0), 1.0)
+	_add_inst("broadleaf%d" % variant, WorldMeshes.broadleaf(variant), _bush_material(), xf, tint, 0.0, true)
+	spawns.occupy(px, y, pz, 2.0)
+	_add_cylinder(Vector3(px, y, pz), 0.07 * s, 5.0)
+
+func _bush_material() -> ShaderMaterial:
+	if _bush_mat == null:
+		_bush_mat = ShaderMaterial.new()
+		_bush_mat.shader = BUSH_SHADER
+	return _bush_mat
+
+func _build_boulders() -> void:
+	var rocks := ["rock_single_A", "rock_single_B", "rock_single_C", "rock_single_D", "rock_single_E"]
+	var Q: Dictionary = Layout.QUARRY
+	var areas := [
+		# centre, rmin, rmax, count, scale range
+		[Q.center, Q.radius * 0.6, Q.radius * 1.2, 34, Vector2(8, 16)],
+		[Layout.FOREST.center, 0.0, Layout.FOREST.radius * 1.1, 18, Vector2(6, 12)],
+		[Layout.MEADOW.center, 0.0, Layout.MEADOW.radius * 1.1, 6, Vector2(6, 10)],
+		[Layout.LAKE.center, Layout.LAKE.radius * 1.05, Layout.LAKE.radius * 1.5, 8, Vector2(6, 11)],
+		[Vector3.ZERO, 60.0, 175.0, 22, Vector2(7, 14)],
+	]
+	for ar in areas:
+		var placed := 0
+		var tries := 0
+		while placed < ar[3] and tries < 600:
+			tries += 1
+			var a := _rng.randf() * TAU
+			var r: float = sqrt(_rng.randf()) * (ar[2] - ar[1]) + ar[1]
+			var x: float = ar[0].x + cos(a) * r
+			var z: float = ar[0].z + sin(a) * r
+			if absf(x) > 190.0 or absf(z) > 190.0:
+				continue
+			if not _tree_ok(x, z, 2.5):
+				continue
+			var model: String = rocks[_rng.randi() % rocks.size()]
+			var path := NAT + model + ".gltf"
+			var md := _load_mesh(path)
+			if md.is_empty():
+				continue
+			var s := _rng.randf_range(ar[4].x, ar[4].y)
+			var basis := Basis(Vector3.UP, _rng.randf() * TAU).scaled(Vector3(s, s * _rng.randf_range(1.0, 2.2), s))
+			var xf := Transform3D(basis, Vector3(x, gen.height_at(x, z) - 0.2, z))
+			_add_inst("rock:" + model, md[0], null, xf, Color.WHITE, 260.0, true)
+			_add_box(xf, md[2], 0.8)
+			spawns.occupy(x, 0, z, 2.0)
+			placed += 1
+	# pebbles (no collision): quarry floor + path edges + scattered
+	for k in 900:
+		var x := _rng.randf_range(-185, 185)
+		var z := _rng.randf_range(-185, 185)
+		var m := gen.mask_at(x, z)
+		var chance := 0.06 + m.a * 0.35 + m.g * 0.2
+		if _rng.randf() > chance:
+			continue
+		if gen.water_sd_at(x, z) < 0.5 or gen.path_dist_at(x, z) < 2.2 or Vector2(x, z).length() < 24.0:
+			continue
+		if Layout.plot_at(Vector3(x, 0, z)) >= 0:
+			continue
+		if spawns.is_occupied(x, z, 0.5):
+			continue
+		var model: String = rocks[_rng.randi() % rocks.size()]
+		var md := _load_mesh(NAT + model + ".gltf")
+		var s := _rng.randf_range(1.6, 3.6)
+		var xf := Transform3D(Basis(Vector3.UP, _rng.randf() * TAU).scaled(Vector3(s, s * 1.6, s)), Vector3(x, gen.height_at(x, z) - 0.05, z))
+		_add_inst("pebble:" + model, md[0], null, xf, Color.WHITE, 90.0, false)
+
+## Distant snow-capped range: one ring mesh around the valley with rounded peaks, rock colour
+## variation, snow caps and baked atmospheric tint (bluer/lighter with distance).
+func _build_mountains() -> void:
+	var n := FastNoiseLite.new()
+	n.seed = Layout.SEED + 55
+	n.noise_type = FastNoiseLite.TYPE_SIMPLEX_SMOOTH
+	n.frequency = 1.2
+	n.fractal_octaves = 3
+	var dn := FastNoiseLite.new()
+	dn.seed = Layout.SEED + 56
+	dn.frequency = 0.02
+	# two layers: nearer green-blue foothills and a taller far range
+	_mountain_layer(n, dn, 0, [[214.0, 0.0], [232.0, 0.3], [248.0, 0.75], [262.0, 1.0], [280.0, 0.7], [300.0, 0.3]], 28.0, 62.0, 0.0)
+	_mountain_layer(n, dn, 1, [[250.0, 0.0], [285.0, 0.45], [315.0, 0.85], [335.0, 1.0], [360.0, 0.75], [400.0, 0.3]], 55.0, 120.0, 0.55)
+
+func _mountain_layer(n: FastNoiseLite, dn: FastNoiseLite, layer: int, rows: Array, hmin: float, hmax: float, haze: float) -> void:
+	var seg := 480
+	var verts := PackedVector3Array()
+	var cols := PackedColorArray()
+	var nr := rows.size()
+	var haze_c := Color(0.62, 0.74, 0.88)
+	for i in seg + 1:
+		var a := TAU * float(i % seg) / seg
+		var d := Vector2(cos(a), sin(a))
+		var norm := pow(pow(absf(d.x), 6.0) + pow(absf(d.y), 6.0), 1.0 / 6.0)
+		var o := float(layer) * 11.0
+		var pk := n.get_noise_2d(cos(a) * 2.2 + o, sin(a) * 2.2 + o) * 0.5 + 0.5
+		pk = pow(clampf(pk, 0.0, 1.0), 1.4)
+		var peak := lerpf(hmin, hmax, pk)
+		for r in nr:
+			var rr: float = rows[r][0]
+			var t: float = rows[r][1]
+			var bump := n.get_noise_2d(cos(a) * 7.0 + r * 0.9 + o, sin(a) * 7.0 - o) * 6.0
+			var tt := t * t * (3.0 - 2.0 * t)
+			var h := lerpf(18.0, peak, tt) + bump * t
+			var dist := rr / norm if layer == 0 and r < 2 else rr
+			var p := d * dist
+			verts.append(Vector3(p.x, h, p.y))
+			var var_n := dn.get_noise_2d(p.x, p.y) * 0.5 + 0.5
+			var grass := Color(0.27, 0.47, 0.3).lerp(Color(0.36, 0.52, 0.32), var_n)
+			var rock := Color(0.44, 0.42, 0.47).lerp(Color(0.56, 0.5, 0.48), var_n)
+			var c := grass.lerp(rock, smoothstep(hmin * 0.7 + 10.0, hmin + 30.0, h + bump))
+			var snow_line := lerpf(hmax * 0.74, hmax * 0.64, var_n) if layer == 1 else 1.0e6
+			c = c.lerp(Color(0.96, 0.97, 1.0), smoothstep(snow_line - 4.0, snow_line + 4.0, h + bump * 1.5))
+			c = c.lerp(haze_c, haze + 0.15 * t)
+			cols.append(c)
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for i in seg:
+		for r in nr - 1:
+			var a0 := i * nr + r
+			var a1 := (i + 1) * nr + r
+			for k in [a0, a1, a0 + 1, a1, a1 + 1, a0 + 1]:
+				st.set_color(cols[k])
+				st.add_vertex(verts[k])
+	st.generate_normals()
+	var mat := StandardMaterial3D.new()
+	mat.vertex_color_use_as_albedo = true
+	mat.roughness = 1.0
+	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	mat.disable_receive_shadows = true
+	var mi := MeshInstance3D.new()
+	mi.name = "DistantRange%d" % layer
+	mi.mesh = st.commit()
+	mi.material_override = mat
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(mi)
+
+func _build_water_plants() -> void:
+	var lilies := ["waterlily_A", "waterlily_B"]
+	var plants := ["waterplant_A", "waterplant_B", "waterplant_C"]
+	var placed := 0
+	var tries := 0
+	while placed < 70 and tries < 3000:
+		tries += 1
+		var a := _rng.randf() * TAU
+		var r := _rng.randf_range(0.5, 1.15) * Layout.LAKE.radius
+		var x: float = Layout.LAKE.center.x + cos(a) * r
+		var z: float = Layout.LAKE.center.z + sin(a) * r
+		var depth := Layout.WATER_Y - gen.height_at(x, z)
+		if depth < 0.35 or depth > 1.8:
+			continue
+		if spawns.is_occupied(x, z, 1.5):
+			continue
+		# lilies grow in little clusters
+		for k in _rng.randi_range(2, 5):
+			var lx := x + _rng.randf_range(-1.8, 1.8)
+			var lz := z + _rng.randf_range(-1.8, 1.8)
+			if Layout.WATER_Y - gen.height_at(lx, lz) < 0.3:
+				continue
+			var model: String = lilies[_rng.randi() % 2]
+			var md := _load_mesh(NAT + model + ".gltf")
+			var s := _rng.randf_range(6.0, 9.0)
+			var xf := Transform3D(Basis(Vector3.UP, _rng.randf() * TAU).scaled(Vector3.ONE * s), Vector3(lx, Layout.WATER_Y + 0.02, lz))
+			_add_inst("lily:" + model, md[0], null, xf, Color.WHITE, 120.0, false)
+		placed += 1
+	# reeds along every shoreline (lake + river)
+	var reeds := 0
+	tries = 0
+	while reeds < 260 and tries < 12000:
+		tries += 1
+		var x := _rng.randf_range(-175, 195)
+		var z := _rng.randf_range(60, 190)
+		var sd := gen.water_sd_at(x, z)
+		if sd < -1.6 or sd > 0.8:
+			continue
+		if absf(x) > 192.0 or spawns.is_occupied(x, z, 0.8) or gen.path_dist_at(x, z) < 3.0:
+			continue
+		var model: String = plants[_rng.randi() % plants.size()]
+		var path := NAT + model + ".gltf"
+		var md := _load_mesh(path)
+		var s := _rng.randf_range(5.0, 8.0)
+		var y := maxf(gen.height_at(x, z), Layout.WATER_Y - 0.6)
+		var xf := Transform3D(Basis(Vector3.UP, _rng.randf() * TAU).scaled(Vector3.ONE * s), Vector3(x, y, z))
+		_add_inst("reed:" + model, md[0], _sway_mat(path, 0.02, 0.6), xf, Color.WHITE, 120.0, false)
+		reeds += 1
+
+# ================================================================================ foliage
+var _grass_mat: ShaderMaterial
+var _flower_mat_c: ShaderMaterial
+var _bush_mat: ShaderMaterial
+
+func _flower_mat() -> ShaderMaterial:
+	if _flower_mat_c == null:
+		_flower_mat_c = ShaderMaterial.new()
+		_flower_mat_c.shader = FLOWER_SHADER
+	return _flower_mat_c
+
+const FLOWER_COLOURS := [Color(1.0, 0.98, 0.94), Color(1.0, 0.86, 0.3), Color(1.0, 0.58, 0.72), Color(0.78, 0.62, 1.0),
+	Color(1.0, 0.45, 0.35), Color(0.5, 0.7, 1.0), Color(1.0, 0.72, 0.45)]
+
+func _flower_colour() -> Color:
+	return FLOWER_COLOURS[_rng.randi() % FLOWER_COLOURS.size()]
+
+func _foliage_ground_ok(x: float, z: float) -> bool:
+	if Vector2(x, z).length() < 22.0:
+		return false
+	if gen.path_dist_at(x, z) < 2.3:
+		return false
+	if gen.water_sd_at(x, z) < 0.6:
+		return false
+	var half := Layout.PLOT_SIZE * 0.5 + 0.5
+	for c in Layout.PLOTS:
+		if absf(x - c.x) < half and absf(z - c.z) < half:
+			return false
+	return true
+
+func _build_foliage() -> void:
+	_grass_mat = ShaderMaterial.new()
+	_grass_mat.shader = GRASS_SHADER
+	_bush_material()
+	var grass := WorldMeshes.grass_tuft()
+	var fl := WorldMeshes.flower()
+	var fm := _flower_mat()
+	var bushes := [WorldMeshes.bush(0), WorldMeshes.bush(1), WorldMeshes.bush(2)]
+	var lim := 190.0
+	# grass + flowers on a jittered grid
+	var step := 1.35
+	var z := -lim
+	while z < lim:
+		var x := -lim
+		while x < lim:
+			var px := x + _rng.randf_range(-0.6, 0.6)
+			var pz := z + _rng.randf_range(-0.6, 0.6)
+			x += step
+			var m := gen.mask_at(px, pz)
+			var patch := gen._n_detail.get_noise_2d(px * 0.6, pz * 0.6)
+			var dens := 0.42 + patch * 0.5 + m.b * 0.35 - m.a * 0.9 - m.r * 0.6
+			if _rng.randf() > dens:
+				continue
+			if not _foliage_ground_ok(px, pz):
+				continue
+			var n := gen.normal_at(px, pz)
+			if n.y < 0.8:
+				continue
+			var y := gen.height_at(px, pz)
+			if y < Layout.WATER_Y + 0.35:
+				continue
+			# flowers: lots in the meadow, a sprinkle elsewhere
+			var fchance := 0.03 + m.b * 0.22 + (0.05 if patch > 0.35 else 0.0)
+			if _rng.randf() < fchance:
+				var fs := _rng.randf_range(0.9, 1.5)
+				var fxf := Transform3D(Basis(Vector3.UP, _rng.randf() * TAU).scaled(Vector3.ONE * fs), Vector3(px, y - 0.02, pz))
+				_add_inst("flower", fl, fm, fxf, _flower_colour(), 70.0, false, 32.0)
+				continue
+			var s := _rng.randf_range(0.8, 1.5) * (1.0 + m.b * 0.3)
+			var basis := Basis(Vector3.UP, _rng.randf() * TAU).scaled(Vector3(s, s * _rng.randf_range(0.8, 1.3), s))
+			var xf := Transform3D(basis, Vector3(px, y - 0.03, pz))
+			_add_inst("grass", grass, _grass_mat, xf, Color(m.g, m.b, _rng.randf(), 0), 58.0, false, 32.0)
+		z += step
+	# bushes
+	for k in 2600:
+		var px := _rng.randf_range(-lim, lim)
+		var pz := _rng.randf_range(-lim, lim)
+		var m := gen.mask_at(px, pz)
+		var chance := (0.08 + m.g * 0.5 + (0.25 if gen.water_sd_at(px, pz) < 8.0 else 0.0)) * (1.0 - m.a)
+		if _rng.randf() > chance:
+			continue
+		if not _foliage_ground_ok(px, pz) or gen.path_dist_at(px, pz) < 3.0:
+			continue
+		if Vector2(px, pz).length() < 50.0 or gen.normal_at(px, pz).y < 0.75:
+			continue
+		if spawns.is_occupied(px, pz, 1.2):
+			continue
+		var s := _rng.randf_range(0.8, 1.7)
+		var xf := Transform3D(Basis(Vector3.UP, _rng.randf() * TAU).scaled(Vector3(s, s * _rng.randf_range(0.8, 1.1), s)), Vector3(px, gen.height_at(px, pz) - 0.1, pz))
+		var tint := Color(_rng.randf_range(0.85, 1.1), _rng.randf_range(0.9, 1.1), _rng.randf_range(0.85, 1.0), 1.0)
+		_add_inst("bush%d" % (k % 3), bushes[k % 3], _bush_mat, xf, tint, 160.0, true)
+		spawns.occupy(px, 0, pz, 0.6 * s)
+
+# ================================================================================ clouds
+func _build_clouds() -> void:
+	_cloud_mat = ShaderMaterial.new()
+	_cloud_mat.shader = CLOUD_SHADER
+	var root := Node3D.new()
+	root.name = "Clouds"
+	add_child(root)
+	for i in 22:
+		var model := "cloud_big" if _rng.randf() < 0.6 else "cloud_small"
+		var md := _load_mesh(NAT + model + ".gltf")
+		if md.is_empty():
+			continue
+		var mi := MeshInstance3D.new()
+		mi.mesh = md[0]
+		mi.material_override = _cloud_mat
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		var s := _rng.randf_range(9.0, 17.0)
+		mi.scale = Vector3(s, s * 0.8, s)
+		mi.rotation.y = _rng.randf() * TAU
+		mi.position = Vector3(_rng.randf_range(-330, 330), _rng.randf_range(95, 140), _rng.randf_range(-320, 320))
+		mi.set_meta("speed", _rng.randf_range(0.6, 1.4))
+		root.add_child(mi)
+		_clouds.append(mi)

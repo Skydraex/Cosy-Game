@@ -1,0 +1,190 @@
+class_name SkyCycle
+extends Node3D
+## Day/night: WorldEnvironment (custom sky shader, fog, glow, SSAO, tonemap) + one DirectionalLight3D
+## that is the sun by day and the moon by night. Driven by GameState.hour_float().
+
+const SKY_SHADER := preload("res://src/world/shaders/sky.gdshader")
+
+## Keyframes: hour -> look. Interpolated linearly (wrapping at 24).
+const KEYS := [
+	{"h": 0.0,  "top": Color(0.02, 0.04, 0.13), "hor": Color(0.07, 0.11, 0.25), "light": Color(0.62, 0.72, 1.0),  "amb": Color(0.30, 0.38, 0.62), "amb_e": 0.62, "fog": Color(0.07, 0.10, 0.22), "cloud": Color(0.16, 0.2, 0.32)},
+	{"h": 4.6,  "top": Color(0.03, 0.05, 0.15), "hor": Color(0.09, 0.12, 0.27), "light": Color(0.62, 0.72, 1.0),  "amb": Color(0.30, 0.38, 0.62), "amb_e": 0.62, "fog": Color(0.08, 0.11, 0.24), "cloud": Color(0.17, 0.2, 0.33)},
+	{"h": 5.6,  "top": Color(0.22, 0.26, 0.52), "hor": Color(0.96, 0.58, 0.55), "light": Color(1.0, 0.62, 0.52),  "amb": Color(0.62, 0.52, 0.62), "amb_e": 0.55, "fog": Color(0.78, 0.60, 0.62), "cloud": Color(1.0, 0.72, 0.70)},
+	{"h": 7.0,  "top": Color(0.30, 0.55, 0.90), "hor": Color(0.98, 0.82, 0.68), "light": Color(1.0, 0.85, 0.66),  "amb": Color(0.70, 0.74, 0.86), "amb_e": 0.62, "fog": Color(0.86, 0.82, 0.76), "cloud": Color(1.0, 0.93, 0.86)},
+	{"h": 10.0, "top": Color(0.24, 0.53, 0.95), "hor": Color(0.70, 0.85, 0.98), "light": Color(1.0, 0.96, 0.87),  "amb": Color(0.72, 0.80, 0.95), "amb_e": 0.65, "fog": Color(0.72, 0.84, 0.96), "cloud": Color(1.0, 1.0, 1.0)},
+	{"h": 15.5, "top": Color(0.26, 0.52, 0.92), "hor": Color(0.86, 0.86, 0.85), "light": Color(1.0, 0.89, 0.70),  "amb": Color(0.76, 0.78, 0.90), "amb_e": 0.65, "fog": Color(0.84, 0.84, 0.86), "cloud": Color(1.0, 0.97, 0.92)},
+	{"h": 18.0, "top": Color(0.26, 0.34, 0.65), "hor": Color(1.0, 0.62, 0.36),  "light": Color(1.0, 0.62, 0.36),  "amb": Color(0.78, 0.60, 0.58), "amb_e": 0.58, "fog": Color(0.92, 0.66, 0.50), "cloud": Color(1.0, 0.74, 0.58)},
+	{"h": 19.0, "top": Color(0.16, 0.16, 0.42), "hor": Color(0.86, 0.42, 0.40), "light": Color(1.0, 0.50, 0.38),  "amb": Color(0.52, 0.44, 0.60), "amb_e": 0.55, "fog": Color(0.55, 0.38, 0.45), "cloud": Color(0.78, 0.50, 0.55)},
+	{"h": 20.2, "top": Color(0.04, 0.06, 0.20), "hor": Color(0.14, 0.15, 0.34), "light": Color(0.62, 0.72, 1.0),  "amb": Color(0.32, 0.38, 0.62), "amb_e": 0.62, "fog": Color(0.10, 0.12, 0.26), "cloud": Color(0.2, 0.22, 0.36)},
+	{"h": 24.0, "top": Color(0.02, 0.04, 0.13), "hor": Color(0.07, 0.11, 0.25), "light": Color(0.62, 0.72, 1.0),  "amb": Color(0.30, 0.38, 0.62), "amb_e": 0.62, "fog": Color(0.07, 0.10, 0.22), "cloud": Color(0.16, 0.2, 0.32)},
+]
+
+const SUNRISE := 5.6
+const SUNSET := 19.4
+
+var env: Environment
+var world_env: WorldEnvironment
+var sun: DirectionalLight3D
+var sky_mat: ShaderMaterial
+var night_factor := 0.0          # 0 day .. 1 full night (smooth)
+var cloud_tint := Color.WHITE
+var horizon := Color.WHITE
+var _forced_hour := -1.0
+
+func _ready() -> void:
+	name = "SkyCycle"
+	sky_mat = ShaderMaterial.new()
+	sky_mat.shader = SKY_SHADER
+	var sky := Sky.new()
+	sky.sky_material = sky_mat
+	sky.radiance_size = Sky.RADIANCE_SIZE_64
+	sky.process_mode = Sky.PROCESS_MODE_AUTOMATIC
+	env = Environment.new()
+	env.background_mode = Environment.BG_SKY
+	env.sky = sky
+	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	env.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
+	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+	env.tonemap_exposure = 1.0
+	env.tonemap_white = 6.0
+	env.glow_enabled = true
+	env.glow_intensity = 0.55
+	env.glow_strength = 1.0
+	env.glow_bloom = 0.04
+	env.glow_hdr_threshold = 1.1
+	env.glow_blend_mode = Environment.GLOW_BLEND_MODE_SOFTLIGHT
+	env.ssao_enabled = RenderingServer.get_current_rendering_method() == "forward_plus"
+	env.ssao_radius = 1.4
+	env.ssao_intensity = 1.6
+	env.ssao_power = 1.3
+	env.ssao_light_affect = 0.15
+	env.fog_enabled = true
+	env.fog_mode = Environment.FOG_MODE_EXPONENTIAL
+	env.fog_density = 0.0014
+	env.fog_sky_affect = 0.0
+	env.fog_aerial_perspective = 0.2
+	env.fog_sun_scatter = 0.15
+	env.adjustment_enabled = true
+	env.adjustment_brightness = 1.02
+	env.adjustment_contrast = 1.06
+	env.adjustment_saturation = 1.06
+	world_env = WorldEnvironment.new()
+	world_env.environment = env
+	add_child(world_env)
+
+	sun = DirectionalLight3D.new()
+	sun.name = "Sun"
+	sun.shadow_enabled = true
+	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS
+	sun.directional_shadow_max_distance = 130.0
+	sun.directional_shadow_split_1 = 0.07
+	sun.directional_shadow_split_2 = 0.2
+	sun.directional_shadow_split_3 = 0.45
+	sun.directional_shadow_blend_splits = true
+	sun.directional_shadow_fade_start = 0.85
+	sun.shadow_bias = 0.04
+	sun.shadow_normal_bias = 1.2
+	sun.shadow_blur = 1.4
+	sun.light_angular_distance = 0.6
+	sun.sky_mode = DirectionalLight3D.SKY_MODE_LIGHT_AND_SKY
+	add_child(sun)
+	update_now()
+
+## Tests can pin the clock; -1 = follow GameState.
+func force_hour(h: float) -> void:
+	_forced_hour = h
+	update_now()
+
+func current_hour() -> float:
+	if _forced_hour >= 0.0:
+		return _forced_hour
+	if GameState.world.has("time"):
+		return GameState.hour_float()
+	return 10.0
+
+func _process(_delta: float) -> void:
+	update_now()
+
+static func _sample(h: float) -> Dictionary:
+	h = fposmod(h, 24.0)
+	for i in KEYS.size() - 1:
+		var a: Dictionary = KEYS[i]
+		var b: Dictionary = KEYS[i + 1]
+		if h >= a.h and h <= b.h:
+			var t: float = (h - float(a.h)) / maxf(float(b.h) - float(a.h), 0.001)
+			t = t * t * (3.0 - 2.0 * t)
+			var out := {}
+			for k in a:
+				if k == "h":
+					continue
+				if a[k] is Color:
+					out[k] = (a[k] as Color).lerp(b[k], t)
+				else:
+					out[k] = lerpf(a[k], b[k], t)
+			return out
+	return KEYS[0]
+
+func update_now() -> void:
+	if sun == null:
+		return
+	var h := current_hour()
+	var k := _sample(h)
+	# sun path: rises in the east (+X), arcs over the south (+Z), sets in the west
+	var day_t := (h - SUNRISE) / (SUNSET - SUNRISE)
+	var sun_elev := sin(clampf(day_t, -0.2, 1.2) * PI) * deg_to_rad(58.0)
+	var sun_az := deg_to_rad(lerpf(-15.0, 195.0, clampf(day_t, -0.15, 1.15)))
+	# moon: opposite arc through the night
+	var night_t := fposmod(h - SUNSET, 24.0) / (24.0 - (SUNSET - SUNRISE))
+	var moon_elev := deg_to_rad(18.0) + sin(clampf(night_t, 0.0, 1.0) * PI) * deg_to_rad(42.0)
+	var moon_az := deg_to_rad(lerpf(20.0, 160.0, clampf(night_t, 0.0, 1.0)))
+
+	var sun_vis := smoothstep(-0.03, 0.12, sun_elev)          # 0 when sun below horizon
+	night_factor = 1.0 - smoothstep(-0.12, 0.10, sun_elev)
+	var dir: Vector3
+	var energy: float
+	var is_moon := sun_elev < -0.02
+	if not is_moon:
+		dir = _dir(sun_elev, sun_az)
+		energy = lerpf(0.0, 1.35, sun_vis) * (0.75 + 0.25 * smoothstep(0.1, 0.6, sun_elev))
+	else:
+		dir = _dir(moon_elev, moon_az)
+		var moon_in := smoothstep(-0.02, -0.16, sun_elev)
+		energy = 0.38 * moon_in
+	# DirectionalLight shines along -Z of its basis: point -Z from sky towards ground
+	sun.global_basis = Basis.looking_at(-dir, Vector3.UP if absf(dir.y) < 0.99 else Vector3.FORWARD)
+	sun.light_color = k.light
+	sun.light_energy = energy
+	sun.shadow_opacity = lerpf(0.9, 0.6, night_factor)
+
+	horizon = k.hor
+	env.ambient_light_color = k.amb
+	env.ambient_light_energy = k.amb_e
+	env.fog_light_color = k.fog
+	env.fog_light_energy = 1.0
+	env.glow_intensity = lerpf(0.5, 0.9, night_factor)
+	cloud_tint = k.cloud
+	sky_mat.set_shader_parameter("top_color", Vector3(k.top.r, k.top.g, k.top.b))
+	sky_mat.set_shader_parameter("horizon_color", Vector3(k.hor.r, k.hor.g, k.hor.b))
+	var ground: Color = k.hor.lerp(Color(0.3, 0.36, 0.3), 0.5)
+	sky_mat.set_shader_parameter("ground_color", Vector3(ground.r, ground.g, ground.b))
+	sky_mat.set_shader_parameter("is_moon", 1.0 if is_moon else 0.0)
+	if is_moon:
+		sky_mat.set_shader_parameter("disc_color", Vector3(0.85, 0.9, 1.0))
+		sky_mat.set_shader_parameter("disc_size", 0.045)
+	else:
+		var lc: Color = k.light
+		sky_mat.set_shader_parameter("disc_color", Vector3(lc.r, lc.g, lc.b * 0.9))
+		sky_mat.set_shader_parameter("disc_size", 0.04)
+	sky_mat.set_shader_parameter("stars", night_factor)
+	sky_mat.set_shader_parameter("cloud_color", Vector3(k.cloud.r, k.cloud.g, k.cloud.b))
+	var cs: Color = k.cloud.lerp(k.top, 0.45)
+	sky_mat.set_shader_parameter("cloud_shade", Vector3(cs.r, cs.g, cs.b))
+	sky_mat.set_shader_parameter("glow_amount", 1.0 - night_factor)
+
+static func _dir(elev: float, az: float) -> Vector3:
+	# az 0 = east (+X), 90deg = south (+Z)
+	return Vector3(cos(elev) * cos(az), sin(elev), cos(elev) * sin(az)).normalized()
+
+func is_night() -> bool:
+	var h := fposmod(current_hour(), 24.0)
+	return h >= 19.5 or h < 5.5
