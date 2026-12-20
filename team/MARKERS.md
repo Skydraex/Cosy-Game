@@ -8,6 +8,9 @@ Coordinates are computed at load from the terrain (deterministic); run
 - `plaza_centre`, `hearth_shrine` / `great_hearth` / `lantern_gathering` (the Great Hearth, plaza centre; clear ring around it),
   `well` (well at (-7, 17)), `spawn`, `notice_board`, `market_stall` / `shop`, `wardrobe`, `workbench`, `cooking_station`
 - `plaza_bench_1..4` (benches around the hearth, yaw = facing the hearth), `chat_spot_1..4` (open spots for 2–3 villagers)
+- `fountain` (plaza fountain, SW), `tree_bench` (ring bench under the plaza blossom tree, NE), `hearth_ledger` (lectern spot beside the hearth)
+- Social: `help_board` (9, 15.4), `community_board` (-11, 14), `trading_post` (east lawn, clear 7 m), `plaza_unlock_1..5` (verge spots);
+  yaw of each = model rotation with its front (-Z) facing the plaza centre
 - `caravan_spot` (flat spot at the plaza edge, NE), `picnic_lawn`, `playground` (swing under a blossom tree behind the homes)
 - Buildings, each with `<role>_door` (outside the door) and `<role>_inside` (point inside — hide NPCs there):
   `home_1` tailor (Posy) · `home_2` florist (Juniper) · `home_3` carpenter (Rowan) · `bakery` (Maple + Pip) · `tavern` (Marigold)

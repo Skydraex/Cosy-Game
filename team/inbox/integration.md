@@ -73,3 +73,5 @@ after the import (tools/q.sh shows it). Private copies made earlier keep their o
 hoe/seeds are still selected after the farming step. Fix in the test: select the rod slot before `fm.find_cast(me)`
 (`Inventory.select(<slot of fishing_rod>)`), and give the smoothed `face_towards` ~0.4 s like the hoe step.
 Villager step: prompt is 'Knock for Orrin Quillfeather', dialogue opens and closes: PASS. Villagers now also step out while you talk.
+
+- [producer 18:05, OWNER] SPEC v11: sleeping is removed (shared MMO time, no time skip). Beds are decor with a lie-down pose only. Remove sleep prompts, sleep-based ticks and any quest step or text that says to sleep; daily ticks happen when the shared clock passes 6:00. Playtest pacing: one crop stage per 5 real minutes while watered.

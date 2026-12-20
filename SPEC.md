@@ -414,3 +414,9 @@ Festival Larder: 2,000 dishes", "Plant 500 saplings", "Catch 300 fish this week"
 goal completes *something happens* for everyone in that world: a festival, a new decoration in the plaza, a travelling
 merchant visit, a permanent village upgrade, a cosmetic reward for all contributors. Never required for personal progression.
 Host-authoritative per world now; designed so a future online backend could aggregate across all players (server-wide goals).
+
+## DESIGN v11 — No sleeping (owner, 20 Dec 18:05)
+- This is an MMO-style shared world: time is shared and nobody can skip it. **Sleeping is removed.** No "sleep until morning", no time skip, no sleep-gated saving or energy.
+- **Beds are decor.** Interacting with a bed plays a lie-down pose (like sitting on a chair); press again or move to get up. Nothing else happens.
+- Crops grow with shared world time only. Anything that previously happened "on sleep / next morning" (crop stage tick, forage respawn at 6:00, shop restock, daily caps) now ticks when the shared clock passes 6:00.
+- Playtest pacing flag (hearthvale/playtest): no sleep shortcut; instead crops advance one stage every 5 real minutes while watered (first harvest in roughly 10 real minutes).

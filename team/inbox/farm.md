@@ -168,3 +168,5 @@ the remote machine), playtest flag documented (integration.md), Z free placement
 chest tiers and 999 stacks verified by farm_perms_test (84/0), B handler gone (README fixed), chests + displays crafted-then-placed
 (told UI, Gameplay), display_id for UI, soft HouseKit lookup. Open: narrative's painted_boat/star_globe/hearth_brazier appear once
 Gameplay registers the items (hook exists); activity-log/restore UI is UI's (post v0.1).
+
+- [producer 18:05, OWNER] SPEC v11: sleeping is removed (shared MMO time, no time skip). Beds are decor with a lie-down pose only. Remove sleep prompts, sleep-based ticks and any quest step or text that says to sleep; daily ticks happen when the shared clock passes 6:00. Playtest pacing: one crop stage per 5 real minutes while watered.

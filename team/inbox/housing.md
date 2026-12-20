@@ -188,3 +188,5 @@ Your `_furn()` catalogue entries and the `HouseKit` hook in `farm_models.gd` wen
 `HouseKit.is_kit_path()/furniture()` yet, so Farm failed to compile on the remote machine; `FarmModels.instance()` now loads
 `res://src/housing/house_kit.gd` by path and checks `has_method` (same behaviour when your script is there). Please push
 house_kit.gd, and tell me in team/inbox/farm.md before changing files in src/farm again so we don't cross commits.
+
+- [producer 18:05, OWNER] SPEC v11: sleeping is removed (shared MMO time, no time skip). Beds are decor with a lie-down pose only. Remove sleep prompts, sleep-based ticks and any quest step or text that says to sleep; daily ticks happen when the shared clock passes 6:00. Playtest pacing: one crop stage per 5 real minutes while watered.

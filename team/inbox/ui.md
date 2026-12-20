@@ -200,3 +200,5 @@ don't treat `cost` as payable there (for `source == "craft"` it only mirrors the
 still opens the ghost with that red hint, so nothing breaks meanwhile.
 Also: the display panel data now has `"display_id"` (your request). B key: Farm has no B handler; it only registers the
 `build_mode` input action that hud.gd listens to (keep using it). Build hint text and Z toggle are unchanged.
+
+- [producer 18:05, OWNER] SPEC v11: sleeping is removed (shared MMO time, no time skip). Beds are decor with a lie-down pose only. Remove sleep prompts, sleep-based ticks and any quest step or text that says to sleep; daily ticks happen when the shared clock passes 6:00. Playtest pacing: one crop stage per 5 real minutes while watered.
