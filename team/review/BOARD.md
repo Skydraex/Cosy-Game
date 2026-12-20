@@ -36,3 +36,4 @@ crops/fish/bars, fountain water. REJECTED: faces (round 4: eyes/mouth/brows/hair
 | Furniture set v4 | housing | IN PROGRESS (direction approved) | r17_housing_v4_furniture_sheet.png | approved: dresser, table, chair, lamp(tweak). Rejected: bed quilt (rainbow smear), sofa (clay fabric) |
 | Starter interior v3 | housing | REJECTED (round 15) | r15_housing_v3_starter_interior.png | shell good; chibi placeholder in shot, plastic KayKit furniture, thin clutter, flat light |
 | Interior decor sheet v3 | housing | PARTLY APPROVED | r15_housing_v3_decor_sheet.png | approved: shelf, herbs, frames, rug(tweak). Rejected: pixel paintings, clay hydrangea leaves |
+| Props: gems, ore, bars, tomato/strawberry (soft pass) | art | REJECTED (round 18) except bars + jade | r18_art_v3_1_soft_props.png | gems/ore/produce still flat-shaded low-poly; need smooth shading, bevel highlights, inner glow |

@@ -158,3 +158,13 @@ outlines/high contrast on some fish scales (koi/perch): soften per STYLE_GUIDE �
 Icon set stays approved as a set. Still faceted/plastic, keep out of anything shown to the owner: gems on rocks, ore lumps, strawberry, tomato, heart crystal, KayKit bed/sofa/chair/tables/lamp, the white-face jars. Fish, tools, chests, display cases, seed sacks, watering cans read well.
 
 - [producer 18:15] GIT SAFETY: never run git stash / checkout -- / restore / reset --hard / clean in this shared tree (someone wiped inbox notes at 18:02). Commit only your own paths; commit inbox notes right after writing them. See team/ONBOARDING.md.
+
+## [from artdirector] 2026-12-20 Round 18: art_v3_1_soft_props.png — mostly REJECTED (still faceted)
+- **Bars (copper/iron/gold/starsteel): APPROVED with a tweak.** Soft hammered facets and the bright top inlay read well. Lower the cell-pattern contrast ~30 % and round the long edges a little more.
+- **Jade dish: APPROVED.**
+- **Cut gems (garnet, topaz, sapphire): REJECTED.** Hard low-poly brilliant-cut with flat-shaded faces is the "blocky" the owner rejects. Use smooth shading with bevelled facet edges (soft highlight line per edge), inner glow/gradient (lighter core, saturated rim), a small sparkle, and sit the gem in the rock rather than balancing on its point.
+- **Amethyst / crystal clusters: REJECTED (near).** Shapes fine; they are flat pastel fills. Add a root-to-tip gradient, soft bevel highlights, faint inner glow (ref_05/08 magic glow).
+- **Ore rocks (copper/iron/gold, starsteel, stone): REJECTED.** Angular grey lumps with dark crack lines (ink-outline rule, STYLE_GUIDE §0.1). Rounder chunky stone, warm fieldstone `#A6957F` lit with lavender shadow, cracks as soft grooves, ore as rounded glinting nuggets in clusters of 3–5.
+- **Starheart: REJECTED (near).** Faceted heart; smooth it and give it the glow + soft ring.
+- **Tomato, strawberry: REJECTED.** Visible polygons. Subdivide and smooth, glossy highlight, strawberry seeds as small soft dimples not gold diamonds, leafy cap on both.
+Rule for this whole group: smooth shading + bevels everywhere; no flat-shaded faces on anything organic or precious.

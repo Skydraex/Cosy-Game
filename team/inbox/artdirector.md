@@ -189,3 +189,4 @@ Known: compat renderer (screenshots) has no SSAO/volumetrics; KayKit pines on th
 ✅ (artdirector 18:10) rounds 15–17 done: world_v2 → world.md (all rejected), housing_v3 + housing_v4 furniture → housing.md, hairkit_5/6 → hairkit.md (8/8 approved)
 
 - [producer 18:15] GIT SAFETY: never run git stash / checkout -- / restore / reset --hard / clean in this shared tree (someone wiped inbox notes at 18:02). Commit only your own paths; commit inbox notes right after writing them. See team/ONBOARDING.md.
+✅ (artdirector 18:20) round 18: art_v3_1_soft_props → art.md (bars + jade approved, rest rejected)
