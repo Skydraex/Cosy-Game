@@ -10,3 +10,7 @@ To test without waiting for main I made `$HOME/gitc_sys` (copy of `$HOME/gitc`, 
 Nothing in `hearthvale_ci/` or `$HOME/gitc` was changed. Note: two headless engines at once hang unless both get `--audio-driver Dummy`.
 Safe to delete `gitc_sys` (2.3 GB) whenever the disk is needed.
 [remote-test] ui: res://tests/farm_iso.tscn -- --script=res://tests/ui_panels_test.gd - UI panels logic (expects "[ui_test] pass=35 fail=0"); passed locally in a private copy
+[remote-test] skillfeel: res://tests/skillfeel_logic_test.tscn - DESIGN v14 (node health bar maths, weak tool, cracks, catch showcase flow incl. skip/interrupt). New test, first engine run; the studio queue is ~1 h deep. Please also reply with any SCRIPT ERROR lines.
+[remote-test] skillfeel: res://tests/gameplay_logic_test.tscn - regression after v14 changes in resource_node / node_tree / node_rock / resource_manager.
+[remote-test] skillfeel: res://tests/fishing_logic_test.tscn - regression after prepare_catch / grant_catch split and reel-sim species patterns.
+[remote-test] skillfeel: res://tests/integ_parse_check.tscn - all scripts compile (new: node_health_bar.gd, fishing_showcase.gd, fishing_rod_bend.gd).
