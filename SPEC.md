@@ -439,3 +439,12 @@ The village's services move from outdoor stations/signposts into buildings the p
 - Also apply to the existing wardrobe/tailor (a proper shop with a working mirror) and, later, other services.
 - All scale metrics from team/review/ENV_BRIEF.md apply (doors ≥ 2.3 m, real room heights). Outdoor signposts and floating text are removed (P18); each building has a hanging painted sign with an icon.
 - Villager schedules, quests and tutorials are updated to point at the buildings and keepers.
+
+## DESIGN v14 — Gathering and fishing feel (owner, 20 Dec 19:49)
+- **Node health bar:** every gatherable node (tree, rock, ore, large forage) has health. Hitting it shows a small world-anchored bar over the node (fades after a few seconds of no hits). Damage per hit scales with tool tier vs node tier, so a better axe or pickaxe visibly removes bigger chunks; too-weak tools show a "needs a better tool" hint and a tiny chip. Co-op: one shared bar, host-authoritative.
+- **Chopping:** each hit lands with weight (hit-stop, wood chips, leaf shake that settles quickly, a growing notch in the trunk); the final hit makes the tree creak, lean and fall away from the player with a thud, dust and bounce-free settle, leaving a stump and the log pile for the shared harvest window (v5). No rubbery wobble.
+- **Mining:** cracks spread across the rock in stages with each hit, sparks and stone chips, the rock breaks apart into chunks on the last hit, ore glints revealed.
+- **Fishing catch showcase:** on a successful catch there is no card. The character lifts the fish out, turns to face the camera and holds it up; the camera eases in; the real fish model is shown with its own effects (shimmer, glow, sparkle by rarity; size reflects the catch) with only a small name/size/rarity caption; then it tucks into the bag automatically. Skippable with a click after a moment; never blocks other players. First catch of a species and rare catches get a slightly longer flourish.
+- **Fishing minigame:** may stay, but make it more tactile if possible (tension that responds to the fish's darting, visible fish silhouette and splashes in the water, rod bend and line tension matching the meter).
+- **Bug catching and foraging** get the same care: sneak, swing with anticipation, a short show-the-catch beat for new species; picking plants bends and snaps them.
+- All skill animations: anticipation → strike → impact → follow-through → settle, tools properly gripped, feet planted, no pogo.

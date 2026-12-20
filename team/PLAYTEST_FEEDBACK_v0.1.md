@@ -41,3 +41,11 @@ Research note from the owner: look at how Palia and Dreamlight Valley do it — 
 | P24 | Wisp Chase path leads into water. Event paths must stay on walkable ground. | Systems (Events) |
 | P25 | WATER looks bad: visible lines, "a lot of squares". Wants a MASSIVE water overhaul to a very polished look. | Water specialist (+ World, Lookdev) |
 Owner decision on water (19:43): water is NOT off limits and swimming should be a feature. An **Unstuck button** is required (moves the player to the closest place they can stand). Interim rule until swimming exists: jumping or falling into deep water automatically teleports the player to the nearest shore where they can stand. Order of delivery: (1) auto-teleport to shore + Unstuck button — in v0.2; (2) proper swimming after.
+
+## Fourth message from the owner (19:49) — gathering and fishing feel
+| # | Issue | Owner team |
+|---|---|---|
+| P26 | Gathering and fishing animations "need a lot more work". | Skill-feel specialist |
+| P27 | FISHING CATCH: no pop-up card. The character turns to face the camera holding the fish up so the player sees the actual fish model with its effects (special/rare fish recognisable by sight); when the animation ends it goes into the inventory automatically. Minigame can stay, or be made more creative and interactive. | Skill-feel specialist (+ Fishing code, Art fish models) |
+| P28 | TREE CUTTING "needs a lot of work": trees must not just "bonk around a little". Proper chop reactions and a satisfying fall. | Skill-feel specialist |
+| P29 | NODE HEALTH BAR: when hitting a tree/rock/etc. show a small health bar so you know how many more hits it needs; a stronger tool takes off more per hit. Revamp all gathering systems to "feel a lot more playable". | Skill-feel specialist + UI |

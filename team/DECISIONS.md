@@ -29,3 +29,4 @@
 - 18:05 OWNER: no sleeping at all (MMO shared time). Beds are decorative lie-down only. See SPEC v11. Farm removes sleep/time-skip; UI removes any sleep prompt; Integration updates tests and PLAYTEST_NOTES.
 - 19:40 OWNER PLAYED v0.1. Full list in team/PLAYTEST_FEEDBACK_v0.1.md (P1–P16). Design v12: instanced home plots via a Home Gate, Visiting Board inside the plot. Every item goes into v0.2.
 - 19:45 OWNER design v13: enterable village buildings with interiors and keepers (blacksmith with forge, tool repair + tier recipes; general shop; tavern with tabletop games players can join; kitchen/restaurant with chef recipes; premium shop later as a closed boutique). Tool durability is new. Village Interiors specialist hired.
+- 20:00 Producer: cleared a stale .git/rebase-merge left by the 18:02 autostash (did NOT continue/abort the rebase, which would have re-applied old files). The stash commit is kept as tag backup/autostash-1802 for anyone still missing work.
