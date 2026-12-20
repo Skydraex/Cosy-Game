@@ -1049,7 +1049,7 @@ func _build_foliage() -> void:
 			if _rng.randf() < fchance:
 				_flower_cluster(px, pz, m.b > 0.3 or _rng.randf() < 0.35)
 				continue
-			var s := _rng.randf_range(0.8, 1.5) * (1.0 + m.b * 0.3)
+			var s := _rng.randf_range(0.75, 1.25) * (1.0 + m.b * 0.3)
 			var basis := Basis(Vector3.UP, _rng.randf() * TAU).scaled(Vector3(s, s * _rng.randf_range(0.8, 1.3), s))
 			var xf := Transform3D(basis, Vector3(px, y - 0.03, pz))
 			_add_inst("grass", grass, _grass_mat, xf, Color(m.g, m.b, _rng.randf(), 0), 66.0, false, 32.0)

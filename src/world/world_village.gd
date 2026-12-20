@@ -552,6 +552,23 @@ func _plaza_fill() -> void:
 			if decor("urn_planter", upos, 0.0, true) == null:
 				decor("stone_bollard", upos, 0.0, true)
 			_take(upos, 0.7)
+	# inner garden ring between the benches and the edge: stone-edged beds with a clipped topiary and flower pots, so the
+	# cobbles read as paths between planted islands (ref_18) rather than one open disc
+	var ideg := 15.0
+	var islands := 0
+	while ideg < 360.0:
+		var ip := _polar(ideg, 11.6)
+		if _free(ip, 1.7):
+			if decor("raised_bed" if islands % 2 == 0 else "raised_bed_warm", ip, face_yaw(ip, Vector3.ZERO), true):
+				sc.spawns.occupy(ip.x, 0, ip.z, 1.6)
+			var tang := Vector3(-ip.z, 0, ip.x).normalized()
+			_topiary_kind("topiary_cone" if islands % 2 == 0 else "topiary_ball", ip + tang * 1.75, 0.9)
+			decor("flower_pot" if islands % 2 == 0 else "flower_pot_yellow", ip - tang * 1.6, _rng.randf() * TAU, true)
+			_take(ip, 2.0)
+			islands += 1
+			ideg += 38.0
+		else:
+			ideg += 6.0
 	# the cobble edge: a rhythm of raised beds, topiary, benches under globe lamps, urns and low railings,
 	# wherever nothing else (station, board, lane, festoon pole) already stands
 	var kinds := ["bed", "topiary", "bench", "rail", "bed_warm", "urn", "topiary", "bench"]

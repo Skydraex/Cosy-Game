@@ -18,19 +18,24 @@ static func grass_tuft() -> ArrayMesh:
 		var a := TAU * b / blades + rng.randf_range(-0.3, 0.3)
 		var r := rng.randf_range(0.03, 0.45)
 		var base := Vector3(cos(a) * r, 0, sin(a) * r)
-		var h := rng.randf_range(0.32, 0.72)
-		var w := rng.randf_range(0.07, 0.11)
+		var h := rng.randf_range(0.3, 0.66)
+		var w := rng.randf_range(0.05, 0.08)
 		var face := a + PI * 0.5 + rng.randf_range(-0.6, 0.6)
 		var side := Vector3(cos(face), 0, sin(face)) * w
-		var lean := Vector3(cos(a), 0, sin(a)) * rng.randf_range(0.06, 0.2)
+		var lean := Vector3(cos(a), 0, sin(a)) * rng.randf_range(0.08, 0.24)
+		# leaf-shaped blade: narrow foot, widest below the middle, soft shoulder, short tip; it bends outwards as it rises
 		var tip := base + Vector3(0, h, 0) + lean
-		var mid_l := base - side * 0.7 + Vector3(0, h * 0.5, 0) + lean * 0.35
-		var mid_r := base + side * 0.7 + Vector3(0, h * 0.5, 0) + lean * 0.35
-		var bl := base - side
-		var br := base + side
-		_tri(st, bl, br, mid_r, 0.0, 0.0, 0.5)
-		_tri(st, bl, mid_r, mid_l, 0.0, 0.5, 0.5)
-		_tri(st, mid_l, mid_r, tip, 0.5, 0.5, 1.0)
+		var bl := base - side * 0.5
+		var br := base + side * 0.5
+		var mid_l := base - side + Vector3(0, h * 0.42, 0) + lean * 0.2
+		var mid_r := base + side + Vector3(0, h * 0.42, 0) + lean * 0.2
+		var up_l := base - side * 0.62 + Vector3(0, h * 0.8, 0) + lean * 0.62
+		var up_r := base + side * 0.62 + Vector3(0, h * 0.8, 0) + lean * 0.62
+		_tri(st, bl, br, mid_r, 0.0, 0.0, 0.42)
+		_tri(st, bl, mid_r, mid_l, 0.0, 0.42, 0.42)
+		_tri(st, mid_l, mid_r, up_r, 0.42, 0.42, 0.8)
+		_tri(st, mid_l, up_r, up_l, 0.42, 0.8, 0.8)
+		_tri(st, up_l, up_r, tip, 0.8, 0.8, 1.0)
 	var m := st.commit()
 	_cache["grass"] = m
 	return m
