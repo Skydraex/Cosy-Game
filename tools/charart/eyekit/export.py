@@ -51,7 +51,7 @@ def head_region(body, arm):
     head_v = np.isin(dom, ["Head", "Neck", "Jaw", "LeftEye", "RightEye"])
     dup = body.copy()
     dup.data = body.data.copy()
-    dup.name = dup.data.name = "Head"
+    dup.name = dup.data.name = "HeadKit"     # not "Head": a mesh node of that name makes the glTF bone import as Head_2
     bpy.context.scene.collection.objects.link(dup)
     bm = bmesh.new()
     bm.from_mesh(dup.data)
