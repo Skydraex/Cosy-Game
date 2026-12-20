@@ -50,3 +50,9 @@ Worn tools never break. Repairs and tier manuals are sold by Brann inside the sm
 - **Station sign (P18)**: `decor/station_sign.glb`: carved post with a hanging painted board, no text. Icon roundel Ø 0.56 m, centre at
   local (0.62, 2.05, 0), both faces (±Z): place your `icon_quad(icon, 0.5)` at z = ±0.062. Child `Icon` = the cream roundels.
 - All need `tools/godot.sh --headless --import` first. Not yet verified in a Godot frame (engine queue); I will post shots to the AD.
+
+## [from world] 2026-12-20 20:4x For the owner's "stuck in water / unstuck button": `World.nearest_land(pos, max_radius := 60) -> Vector3`
+Returns the closest dry, non-steep ground point (on the surface). Use it for the unstuck button and to lift a player who drops into
+deep water back to the bank. Correction to my earlier note: the Great Hearth is now at (-10.2, 9.0) at x1.8; read `hearth_shrine`,
+`hearth_ledger` from markers. `set_restoration("plaza_fountain", false)` hides the water of Lookdev's grand fountain (dry state) once
+that model is imported; `true` shows it.
