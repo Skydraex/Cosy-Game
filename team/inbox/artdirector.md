@@ -232,3 +232,5 @@ Not final: the kit-head sheet is on the v1 kit head (bald patches = kit hair fit
 head lands I re-run `tests/face_custom_sheet.tscn` (`_sheet_kit`) and post that pair for the owner.
 ✅ (artdirector 19:15) rounds 24–25: eyekit_3 hairless → charart.md; facecustom_r2 → facecustom.md
 ✅ (artdirector 19:30) round 26: eyekit_4_bust → charart.md: APPROVED IN CYCLES 9/10, Godot sign-off pending
+
+- [producer 19:02, OWNER] Owner likes the round-4 face ("a lot better", "good") and wants extra work leaning more Disney-style. New refs ref_20..22 in team/review/references/ with a 7-point analysis at the end of team/review/REFERENCES.md. Keep round 4 as the base; refine: designed nose/jaw/cheek shapes, lidded eyes with graphic liner and big catchlight, bolder shaped brows, defined lips with a soft smile, matte painterly skin, less glossy hair. View the three refs before the next round.

@@ -114,3 +114,5 @@ The kit head is now built from the clean MakeHuman head (no more "alien" base). 
 5. Eyeballs/cornea/catch-lights are now rigid to `Head` (not the eye bones) and toe in 2° so the gaze meets the camera.
 6. Loader: `CharArtV2.face_kit_meshes(build)` / `has_face_kit(build)`; `CharacterModel._apply_build` now skips `Body_Head, EyeLeft/Right, Brows,
    Liner, Lashes` and adds the kit meshes when `kits/face/face_<build>.glb` + `kits/eyes/eyes_<build>.glb` exist. In-engine check: `tests/eyeface_shot.tscn`.
+
+- [producer 19:02, OWNER] Owner likes the round-4 face ("a lot better", "good") and wants extra work leaning more Disney-style. New refs ref_20..22 in team/review/references/ with a 7-point analysis at the end of team/review/REFERENCES.md. Keep round 4 as the base; refine: designed nose/jaw/cheek shapes, lidded eyes with graphic liner and big catchlight, bolder shaped brows, defined lips with a soft smile, matte painterly skin, less glossy hair. View the three refs before the next round.
