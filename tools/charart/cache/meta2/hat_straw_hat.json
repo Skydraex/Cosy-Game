@@ -1,0 +1,23 @@
+{
+ "label": "Straw Sun Hat",
+ "colours": {
+  "primary": "Straw",
+  "secondary": "Ribbon"
+ },
+ "slot": "hat",
+ "id": "straw_hat",
+ "tris": 4781,
+ "materials": [
+  "fixed_pink",
+  "fixed_yellow",
+  "primary",
+  "secondary"
+ ],
+ "hides": [
+  "HairTop"
+ ],
+ "fabric": {
+  "primary": "linen",
+  "secondary": "linen"
+ }
+}

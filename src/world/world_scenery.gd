@@ -60,7 +60,6 @@ func build(g: TerrainGen, s: WorldSpawns, sk: SkyCycle) -> void:
 	features.build(gen, self)
 	_build_plot_surrounds()
 	_flush_batches()
-	_build_clouds()
 	_water = get_parent().get_node_or_null("Water") as WorldWater
 
 func _process(delta: float) -> void:
@@ -929,6 +928,23 @@ const FLOWER_COLOURS := [Color(1.0, 0.98, 0.94), Color(1.0, 0.86, 0.3), Color(1.
 func _flower_colour() -> Color:
 	return FLOWER_COLOURS[_rng.randi() % FLOWER_COLOURS.size()]
 
+const LUPIN_COLOURS := [Color(0.56, 0.36, 0.98), Color(0.42, 0.46, 1.0), Color(0.98, 0.56, 0.82), Color(0.72, 0.5, 1.0)]
+const SMALL_FLOWER_COLOURS := [Color(1.0, 0.98, 0.94), Color(1.0, 0.86, 0.3), Color(1.0, 0.62, 0.74), Color(1.0, 0.98, 0.94)]
+
+## 3–7 flowers of one kind and colour around (x, z).
+func _flower_cluster(x: float, z: float, lupins: bool) -> void:
+	var mesh: Mesh = WorldMeshes.lupin() if lupins else WorldMeshes.flower()
+	var col: Color = LUPIN_COLOURS[_rng.randi() % LUPIN_COLOURS.size()] if lupins else SMALL_FLOWER_COLOURS[_rng.randi() % SMALL_FLOWER_COLOURS.size()]
+	var n := _rng.randi_range(3, 7)
+	for i in n:
+		var fx := x + _rng.randf_range(-0.9, 0.9)
+		var fz := z + _rng.randf_range(-0.9, 0.9)
+		if not _foliage_ground_ok(fx, fz):
+			continue
+		var fs := _rng.randf_range(0.9, 1.4) * (1.2 if lupins else 1.0)
+		var xf := Transform3D(Basis(Vector3.UP, _rng.randf() * TAU).scaled(Vector3.ONE * fs), Vector3(fx, gen.height_at(fx, fz) - 0.02, fz))
+		_add_inst("lupin" if lupins else "flower", mesh, _flower_mat(), xf, col.lightened(_rng.randf_range(-0.05, 0.1)), 75.0, false, 32.0)
+
 func _foliage_ground_ok(x: float, z: float) -> bool:
 	if Vector2(x, z).length() < 22.0:
 		return false
@@ -954,7 +970,7 @@ func _build_foliage() -> void:
 	var bushes := [WorldMeshes.bush(0), WorldMeshes.bush(1), WorldMeshes.bush(2)]
 	var lim := 190.0
 	# grass + flowers on a jittered grid
-	var step := 1.35
+	var step := 1.15
 	var z := -lim
 	while z < lim:
 		var x := -lim
@@ -964,7 +980,7 @@ func _build_foliage() -> void:
 			x += step
 			var m := gen.mask_at(px, pz)
 			var patch := gen._n_detail.get_noise_2d(px * 0.6, pz * 0.6)
-			var dens := 0.42 + patch * 0.5 + m.b * 0.35 - m.a * 0.9 - m.r * 0.6
+			var dens := 0.62 + patch * 0.45 + m.b * 0.3 - m.a * 0.9 - m.r * 0.6
 			if _rng.randf() > dens:
 				continue
 			if not _foliage_ground_ok(px, pz):
@@ -975,17 +991,15 @@ func _build_foliage() -> void:
 			var y := gen.height_at(px, pz)
 			if y < Layout.WATER_Y + 0.35:
 				continue
-			# flowers: lots in the meadow, a sprinkle elsewhere
-			var fchance := 0.03 + m.b * 0.22 + (0.05 if patch > 0.35 else 0.0)
+			# flowers in clusters of one kind/colour (lupins, daisies, buttercups...): lots in the meadow
+			var fchance := 0.006 + m.b * 0.035 + (0.01 if patch > 0.35 else 0.0)
 			if _rng.randf() < fchance:
-				var fs := _rng.randf_range(0.9, 1.5)
-				var fxf := Transform3D(Basis(Vector3.UP, _rng.randf() * TAU).scaled(Vector3.ONE * fs), Vector3(px, y - 0.02, pz))
-				_add_inst("flower", fl, fm, fxf, _flower_colour(), 70.0, false, 32.0)
+				_flower_cluster(px, pz, m.b > 0.3 or _rng.randf() < 0.35)
 				continue
 			var s := _rng.randf_range(0.8, 1.5) * (1.0 + m.b * 0.3)
 			var basis := Basis(Vector3.UP, _rng.randf() * TAU).scaled(Vector3(s, s * _rng.randf_range(0.8, 1.3), s))
 			var xf := Transform3D(basis, Vector3(px, y - 0.03, pz))
-			_add_inst("grass", grass, _grass_mat, xf, Color(m.g, m.b, _rng.randf(), 0), 58.0, false, 32.0)
+			_add_inst("grass", grass, _grass_mat, xf, Color(m.g, m.b, _rng.randf(), 0), 66.0, false, 32.0)
 		z += step
 	# bushes
 	for k in 2600:

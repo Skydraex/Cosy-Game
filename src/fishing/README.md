@@ -20,7 +20,10 @@ Took over the v1 fishing from Gameplay (their spot/minigame/catch card/data), re
 - **Tier cap** = `min(rod tier, max(1, bait tier) + pool bonus)`.
 - **Rare bubbling pools** (`FishingPoolVisual`): glowing swirl ring, bubbles, motes, circling fish shadows,
   night light. Host keeps 4 (5 in rain-type weather), each drifts slowly along a short path and relocates after
-  60–120 game minutes or 5 catches. Casting in one = **+1 tier over your bait**, never below cap−1, and the top
+  60–120 game minutes. After 5 catches it is **exhausted** (DESIGN v5): it dims and flickers for a 60-second
+  shared grace window (60 game minutes, `POOL_GRACE_MINUTES`) in which every *other* player who hasn't fished it can
+  still land one pool-bonus catch (tracked by character name in `pool.fishers`), then it despawns and a new pool
+  appears elsewhere after 1–2 in-game hours (`GameState.world.fishing.respawn_at`, saved + replicated). Casting in one = **+1 tier over your bait**, never below cap−1, and the top
   reachable tier gets 65% of catches (event pools: +2, 75%, bite 30% faster); bigger fish, +25% XP.
 - **Fish table** (`FishingSpecies.FISH`): 11 species by water kind, time bucket (dawn/day/dusk/night), weather
   (Weather team's `fish_weight()` when present, else our prefs: rain → trout/catfish/salmon …), tier, rarity
@@ -62,9 +65,9 @@ manager, `fishing_session.gd` (cast flow), `fishing_cast_target.gd`, `fishing_li
 `fishing_species.gd`, `fishing_items.gd`, `fishing_models.gd`, `fishing_fx.gd` (sound via Audio.play_sfx → Sfx fallback).
 
 ## Tests
-- `tools/godot.sh --headless res://tests/fishing_logic_test.tscn` — 124 checks: tier caps for rod×bait×pool, no-bait,
+- `tools/godot.sh --headless res://tests/fishing_logic_test.tscn` — 133 checks: tier caps for rod×bait×pool, no-bait,
   pool floor/odds, golden pools, time/weather/water rules, sizes, bite speed, reel balance (bot player), catch grant,
-  bait consumption, journal, pool spawn/drift/charges/relocation, `spawn_special_pool`.
+  bait consumption, journal, pool spawn/drift/charges, grace window + respawn timer, relocation, `spawn_special_pool`.
 - `tools/godot.sh --shot /tmp/fishing_end.png 8 --script=res://tests/fishing_steps.gd [--only=pool|cast|journal|night]`
   → `/tmp/fishing_{hud,pool,cast,wait,reel,land,reveal,journal,night,night_pools}.png` (full world).
 - `res://tests/fishing_mini_shot.tscn` (run with xvfb + gl_compatibility like `--shot`) — light scene (flat shore +

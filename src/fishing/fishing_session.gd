@@ -135,7 +135,7 @@ func run() -> void:
 		await _reel_back("missed")
 		return
 	# ------------------------------------------------------------------ hooked: roll + reel
-	in_pool = pool_id != "" and manager.pool_contains(pool_id, line.bobber.global_position)
+	in_pool = pool_id != "" and manager.pool_contains(pool_id, line.bobber.global_position) and manager.can_fish_pool(pool_id)
 	fish = manager.roll_fish(water, rod_tier, bait_tier, manager.pool_bonus(pool_id) if in_pool else 0)
 	if not in_pool: pool_id = ""
 	state = "reel"

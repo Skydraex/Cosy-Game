@@ -1,0 +1,21 @@
+{
+ "label": "Rounded Slip-ons",
+ "hides": [
+  "Body_Feet"
+ ],
+ "colours": {
+  "primary": "Shoes",
+  "secondary": "Sole"
+ },
+ "fabric": {
+  "primary": "felt",
+  "secondary": "leather"
+ },
+ "slot": "shoes",
+ "id": "slip_ons",
+ "tris": 5000,
+ "materials": [
+  "primary",
+  "secondary"
+ ]
+}

@@ -6,7 +6,14 @@
 - Time scale: 1 in-game day = 24 real minutes (1 real second = 1 game minute). Schedules use game hours 0-24.
 - 2026-12-20 Design v4: textured & polished, never chibi/clay. Art Director + Materials hired. Characters rebuilt Dreamlight-style on new humanoid rig.
 ## Producer follow-ups (check every check-in)
-- [ ] When Character art posts the new humanoid rig GLB (team/inbox/animation.md), resume the Animation agent to re-bake hv clips:
+- [x] (13:4x) When Character art posts the new humanoid rig GLB (team/inbox/animation.md), resume the Animation agent to re-bake hv clips:
       HV_RIG=humanoid HV_RIG_GLB=<path> python tools/anim/build.py ; make_library.gd --src=res://tools/anim/baked_humanoid/ --out=res://assets/custom/animations/hv_anims.res
 - [ ] Owner to allow acg-download.struffelproductions.com, api.polyhaven.com, dl.polyhaven.org for CC0 texture downloads.
 - [ ] Show owner: charart lineup v2 + AD-approved hero pieces (bakery, cottage_rose, oak, lake shore, player, villager).
+- 2026-12-20 14:23 Owner away; studio to deliver a finished product. Owner rejected charart lineup v2 (faces not Disney enough) → head-first redo, AD-gated.
+  Owner decisions so far: single-player first; per-character progression & bundles; community goals separate; personal storage pool;
+  per-visitor plot permissions; grid + Z free placement; trading only at booths; Help Board; shared harvest window + respawn.
+## Producer plan while owner away
+1. Get the integrated build booting clean (errors → teams) and export an early Windows playtest build.
+2. Art bar via AD; show owner approved before/after when back.
+3. QA agent pass once systems settle; then full Windows build + notes.

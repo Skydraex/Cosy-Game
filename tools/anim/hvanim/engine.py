@@ -85,9 +85,10 @@ def _frame(y, z_hint):
 
 class Hand:
     """face=True: the target touches the face (mouth, chin, eyes) and is remapped relative to the head."""
-    def __init__(self, pos, fingers=None, back=None, rot=None, face=False, world=False):
+    def __init__(self, pos, fingers=None, back=None, rot=None, face=False, world=False, ground=False):
         self.pos = Vector(pos)
         self.face = face
+        self.ground = ground  # touching the ground/crop: keep the absolute height, remap only horizontally
         self.world = world   # world-fixed surface (counter top, seat): no proportion remap
         self.fingers = Vector(fingers) if fingers is not None else None
         self.back = Vector(back) if back is not None else None
@@ -229,6 +230,8 @@ class Engine:
                 W = Matrix((x, y, z)).transposed().to_quaternion()
             W = W @ self.rig.hand_c[side]
             tgt = spec.pos if spec.world else self.remap.hand(side, spec.pos, spec.face)
+            if spec.ground:
+                tgt = Vector((tgt.x, tgt.y, spec.pos.z))
             wpos = tgt - W @ rel.to_translation()
             return (wpos, W)
         raise TypeError(spec)

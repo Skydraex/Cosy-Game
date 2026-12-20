@@ -1,30 +1,205 @@
 {
   "_doc": "Notice-board posts (notice_board marker). Fields: id, author (villager id or 'anon'), title, body, when (optional: {min_chapter, max_chapter, weather, days, event, season_day}), pinned (always shown), weight. Show 3-5 at a time; pinned first. Text may use {player}.",
   "notices": [
-    {"id": "n_welcome", "author": "orrin", "pinned": true, "title": "WELCOME TO HEARTHVALE", "body": "Population: ten (eleven, if you're reading this; twelve, counting Inkwell; thirteen, counting Biscuit). Plots to the west and south, the lake to the south-west, the forest north-west, the quarry north-east, the meadow south-east. Say good morning to the Great Hearth. - O.Q."},
-    {"id": "n_howto_farm", "author": "maple", "pinned": true, "title": "Growing Things (A Guide, By Maple)", "body": "1. Buy soil plots from Fennick. 2. Put them on your plot (B). 3. Hoe. 4. Plant. 5. Water EVERY MORNING. 6. Be patient. 7. Bring me some."},
-    {"id": "n_tools", "author": "brann", "title": "Tools", "body": "Better metal, better tools. Copper, iron, gold, starsteel. Bring ore. Smelt bars at a workbench. Need the skill too. - B."},
-    {"id": "n_fishing", "author": "barnaby", "title": "Fishing Advice, Free", "body": "Bubbling water = fish gathering. Cast in the middle. Worms for little fish, crickets for middling, glow grubs for night fish, star lures for the fancy lot, moonbait for legends. Don't stamp on the pier."},
-    {"id": "n_blueprints", "author": "rowan", "title": "ROOMS! ROOMS! ROOMS!", "body": "Room blueprints at Birchwell Woodworks and Fennick's stall! 3x3, 5x5 and a HUGE 10x10! Attach to any doorway! Please read the notes on the back!!! - Rowan :)"},
-    {"id": "n_curiosities", "author": "fennick", "title": "FOR SALE: One Slightly Haunted Spoon", "body": "Spoon. Possibly haunted. Hums on Tuesdays. We don't have Tuesdays. Make me an offer. Any offer. Please take the spoon."},
-    {"id": "n_lost_sock", "author": "pip", "title": "LOST: SOCK", "body": "One sock. Stripy. If found DO NOT give to Biscuit. He knows what he did. Reward: one (1) shiny stone. - Pip, President, S.E.C."},
-    {"id": "n_explorers", "author": "pip", "title": "SECRET EXPLORERS' CLUB - NOW RECRUITING", "body": "Must be brave. Must like dogs. Must not tell anyone about the club because it is SECRET. Apply at the swing. Password: biscuit. (Don't tell Biscuit the password, it gets him excited.)"},
-    {"id": "n_music_night", "author": "marigold", "title": "Music Night - Every Starday", "body": "Snug Lantern, after supper. Bring your voice, your feet or just your ears. Barnaby: the pike song is limited to ONE performance per night. - Goldie"},
-    {"id": "n_soup", "author": "marigold", "title": "Soup of the Day", "body": "Whatever you brought in this morning, plus onions. There are always onions."},
-    {"id": "n_tailor", "author": "posy", "title": "Thimble & Thread: New Season!", "body": "Darlings! New colours in! Step into the booth and let's find out who you REALLY are. Hats half price on windy days (you'll need a spare)."},
-    {"id": "n_herbs", "author": "juniper", "title": "please forage kindly", "body": "take a little from each patch and leave the rest. then it comes back. thank you. the mint says thank you too."},
-    {"id": "n_hedgehog", "author": "anon", "title": "Found: Tiny Iron Hedgehog", "body": "On the bakery windowsill. Very cute. Owner unknown. (We all know.)"},
-    {"id": "n_rain_note", "author": "maple", "when": {"weather": ["rain", "storm"]}, "title": "Wet? Come In!", "body": "Warm buns for anyone dripping. No questions asked. Wipe your boots. Some questions asked."},
-    {"id": "n_storm_party", "author": "marigold", "when": {"weather": ["storm"]}, "title": "STORM PARTY", "body": "Nobody walks home in this. Snug Lantern, all day. Cocoa's on Posy, games are on Rowan."},
-    {"id": "n_waystones", "author": "orrin", "when": {"min_chapter": 4}, "title": "The Four Waystones", "body": "The Rootstone (forest), Anvilstone (quarry), Bloomstone (meadow) and Ripplestone (lake). If you pass one, say hello. They're listening again."},
-    {"id": "n_pools", "author": "barnaby", "when": {"min_chapter": 3}, "title": "The Pools Are Back", "body": "Bubbling pools all over the lake again. Haven't seen it like this since I was a lad. Go fishing. That's an order. - B.R."},
-    {"id": "n_bridge", "author": "rowan", "when": {"min_chapter": 2}, "title": "Bridge Repairs (Major Key)", "body": "The Murmur bridge creaks in a minor key. I'm fixing it. Donations of planks welcome. Donations of iron VERY welcome."},
-    {"id": "n_road", "author": "fennick", "when": {"min_chapter": 3}, "title": "Merchants Wanted!", "body": "Wagons of all sizes welcome on the Old Trade Road! Hearthvale is OPEN! (If you are a merchant reading this: hello! Please come! We have pie!)"},
-    {"id": "n_festival", "author": "marigold", "when": {"min_chapter": 5}, "title": "THE LANTERN FESTIVAL RETURNS", "body": "After thirty years! End of the week, in the plaza. Food by Maple (all of it). Finery by Posy. Song by me. Lanterns by Brann. Tables by Rowan. Wishes by everyone."},
-    {"id": "n_records", "author": "orrin", "when": {"min_chapter": 2}, "title": "Valley Records: New Entries", "body": "Page 1,006: a newcomer planted carrots in the old Gardens. The ember brightened. Page 1,007: same newcomer, more carrots. Ember brighter still. Further study required."},
-    {"id": "n_parade", "author": "posy", "when": {"min_chapter": 5}, "title": "Festival Parade: Models Wanted", "body": "Must have a walk. Everybody has a walk. I'll find yours. Capes provided. Confidence provided. - P.T."},
-    {"id": "n_firstday", "author": "maple", "when": {"max_chapter": 1}, "title": "New Neighbour!", "body": "Somebody new has moved into the Valley Gardens! Be nice. Bring food. I'll be bringing food. - Maple"},
-    {"id": "n_inkwell", "author": "orrin", "title": "Re: The Owl", "body": "Inkwell does not 'hate' anyone. He simply holds everyone to a very high standard. - O.Q. (Inkwell's note underneath: a single feather.)"},
-    {"id": "n_pip_letter", "author": "pip", "when": {"min_chapter": 4}, "title": "Things I Found (A List)", "body": "1. A tunnel. 2. A glade. 3. White flowers that glow. 4. I'm braver than I thought. 5. A beetle. It's in my pocket."}
+    {
+      "id": "n_welcome",
+      "author": "orrin",
+      "pinned": true,
+      "title": "WELCOME TO HEARTHVALE",
+      "body": "Population: ten (eleven, if you're reading this; twelve, counting Inkwell; thirteen, counting Biscuit). Plots to the west and south, the lake to the south-west, the forest north-west, the quarry north-east, the meadow south-east. Say good morning to the Great Hearth. - O.Q."
+    },
+    {
+      "id": "n_howto_farm",
+      "author": "maple",
+      "pinned": true,
+      "title": "Growing Things (A Guide, By Maple)",
+      "body": "1. Buy soil plots from Fennick. 2. Put them on your plot (B). 3. Hoe. 4. Plant. 5. Water EVERY MORNING. 6. Be patient. 7. Bring me some."
+    },
+    {
+      "id": "n_tools",
+      "author": "brann",
+      "title": "Tools",
+      "body": "Better metal, better tools. Copper, iron, gold, starsteel. Bring ore. Smelt bars at a workbench. Need the skill too. - B."
+    },
+    {
+      "id": "n_fishing",
+      "author": "barnaby",
+      "title": "Fishing Advice, Free",
+      "body": "Bubbling water = fish gathering. Cast in the middle. Worms for little fish, crickets for middling, glow grubs for night fish, star lures for the fancy lot, moonbait for legends. Don't stamp on the pier."
+    },
+    {
+      "id": "n_blueprints",
+      "author": "rowan",
+      "title": "ROOMS! ROOMS! ROOMS!",
+      "body": "Room blueprints at Birchwell Woodworks and Fennick's stall! 3x3, 5x5 and a HUGE 10x10! Attach to any doorway! Please read the notes on the back!!! - Rowan :)"
+    },
+    {
+      "id": "n_curiosities",
+      "author": "fennick",
+      "title": "FOR SALE: One Slightly Haunted Spoon",
+      "body": "Spoon. Possibly haunted. Hums on Tuesdays. We don't have Tuesdays. Make me an offer. Any offer. Please take the spoon."
+    },
+    {
+      "id": "n_lost_sock",
+      "author": "pip",
+      "title": "LOST: SOCK",
+      "body": "One sock. Stripy. If found DO NOT give to Biscuit. He knows what he did. Reward: one (1) shiny stone. - Pip, President, S.E.C."
+    },
+    {
+      "id": "n_explorers",
+      "author": "pip",
+      "title": "SECRET EXPLORERS' CLUB - NOW RECRUITING",
+      "body": "Must be brave. Must like dogs. Must not tell anyone about the club because it is SECRET. Apply at the swing. Password: biscuit. (Don't tell Biscuit the password, it gets him excited.)"
+    },
+    {
+      "id": "n_music_night",
+      "author": "marigold",
+      "title": "Music Night - Every Starday",
+      "body": "Snug Lantern, after supper. Bring your voice, your feet or just your ears. Barnaby: the pike song is limited to ONE performance per night. - Goldie"
+    },
+    {
+      "id": "n_soup",
+      "author": "marigold",
+      "title": "Soup of the Day",
+      "body": "Whatever you brought in this morning, plus onions. There are always onions."
+    },
+    {
+      "id": "n_tailor",
+      "author": "posy",
+      "title": "Thimble & Thread: New Season!",
+      "body": "Darlings! New colours in! Step into the booth and let's find out who you REALLY are. Hats half price on windy days (you'll need a spare)."
+    },
+    {
+      "id": "n_herbs",
+      "author": "juniper",
+      "title": "please forage kindly",
+      "body": "take a little from each patch and leave the rest. then it comes back. thank you. the mint says thank you too."
+    },
+    {
+      "id": "n_hedgehog",
+      "author": "anon",
+      "title": "Found: Tiny Iron Hedgehog",
+      "body": "On the bakery windowsill. Very cute. Owner unknown. (We all know.)"
+    },
+    {
+      "id": "n_rain_note",
+      "author": "maple",
+      "when": {
+        "weather": [
+          "rain",
+          "storm"
+        ]
+      },
+      "title": "Wet? Come In!",
+      "body": "Warm buns for anyone dripping. No questions asked. Wipe your boots. Some questions asked."
+    },
+    {
+      "id": "n_storm_party",
+      "author": "marigold",
+      "when": {
+        "weather": [
+          "storm"
+        ]
+      },
+      "title": "STORM PARTY",
+      "body": "Nobody walks home in this. Snug Lantern, all day. Cocoa's on Posy, games are on Rowan."
+    },
+    {
+      "id": "n_waystones",
+      "author": "orrin",
+      "when": {
+        "min_chapter": 4
+      },
+      "title": "The Four Waystones",
+      "body": "The Rootstone (forest), Anvilstone (quarry), Bloomstone (meadow) and Ripplestone (lake). If you pass one, say hello. They're listening again."
+    },
+    {
+      "id": "n_pools",
+      "author": "barnaby",
+      "when": {
+        "min_chapter": 3
+      },
+      "title": "The Pools Are Back",
+      "body": "Bubbling pools all over the lake again. Haven't seen it like this since I was a lad. Go fishing. That's an order. - B.R."
+    },
+    {
+      "id": "n_bridge",
+      "author": "rowan",
+      "when": {
+        "min_chapter": 2,
+        "max_chapter": 2
+      },
+      "title": "Bridge Repairs (Major Key)",
+      "body": "The Murmur bridge creaks in a minor key. I'm fixing it. Donations of planks welcome. Donations of iron VERY welcome."
+    },
+    {
+      "id": "n_road",
+      "author": "fennick",
+      "when": {
+        "min_chapter": 3
+      },
+      "title": "Merchants Wanted!",
+      "body": "Wagons of all sizes welcome on the Old Trade Road! Hearthvale is OPEN! (If you are a merchant reading this: hello! Please come! We have pie!)"
+    },
+    {
+      "id": "n_festival",
+      "author": "marigold",
+      "when": {
+        "min_chapter": 5
+      },
+      "title": "THE LANTERN FESTIVAL RETURNS",
+      "body": "After thirty years! End of the week, in the plaza. Food by Maple (all of it). Finery by Posy. Song by me. Lanterns by Brann. Tables by Rowan. Wishes by everyone."
+    },
+    {
+      "id": "n_records",
+      "author": "orrin",
+      "when": {
+        "min_chapter": 2
+      },
+      "title": "Valley Records: New Entries",
+      "body": "Page 1,006: a newcomer planted carrots in the old Gardens. The ember brightened. Page 1,007: same newcomer, more carrots. Ember brighter still. Further study required."
+    },
+    {
+      "id": "n_parade",
+      "author": "posy",
+      "when": {
+        "min_chapter": 5
+      },
+      "title": "Festival Parade: Models Wanted",
+      "body": "Must have a walk. Everybody has a walk. I'll find yours. Capes provided. Confidence provided. - P.T."
+    },
+    {
+      "id": "n_firstday",
+      "author": "maple",
+      "when": {
+        "max_chapter": 1
+      },
+      "title": "New Neighbour!",
+      "body": "Somebody new has moved into the Valley Gardens! Be nice. Bring food. I'll be bringing food. - Maple"
+    },
+    {
+      "id": "n_inkwell",
+      "author": "orrin",
+      "title": "Re: The Owl",
+      "body": "Inkwell does not 'hate' anyone. He simply holds everyone to a very high standard. - O.Q. (Inkwell's note underneath: a single feather.)"
+    },
+    {
+      "id": "n_pip_letter",
+      "author": "pip",
+      "when": {
+        "min_chapter": 4
+      },
+      "title": "Things I Found (A List)",
+      "body": "1. A tunnel. 2. A glade. 3. White flowers that glow. 4. I'm braver than I thought. 5. A beetle. It's in my pocket."
+    },
+    {
+      "id": "n_ledger",
+      "author": "orrin",
+      "when": {
+        "min_chapter": 1
+      },
+      "title": "The Hearthlight Ledger",
+      "body": "Found in the library under 'L, for Lost', now on the lectern by the Great Hearth. Baskets of the valley's best things. Anything a basket still needs wears a little bundle mark: please don't sell those! - O.Q."
+    }
   ]
 }

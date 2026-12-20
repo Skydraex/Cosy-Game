@@ -61,7 +61,22 @@ static func _build() -> void:
 	_r("fence_gate", "workbench", {"plank": 3, "fiber": 2}, "fence_gate", 1, 1, 6, "Farm")
 	_r("crate", "workbench", {"plank": 3}, "crate", 1, 1, 5, "Farm")
 	_r("scarecrow", "workbench", {"plank": 3, "fiber": 6, "wildflower": 1}, "scarecrow", 1, 1, 8, "Farm")
-	_r("chest", "workbench", {"plank": 6, "copper_bar": 1}, "chest", 1, 2, 12, "Farm")
+	# chests + collector displays: same costs/levels as Farm's BuildCatalogue (Building level gates)
+	_r("chest", "workbench", {"plank": 8, "log": 2}, "chest", 1, 1, 20, "Storage")
+	_r("chest_sturdy", "workbench", {"plank": 10, "copper_bar": 3}, "chest_sturdy", 1, 3, 35, "Storage")
+	_r("chest_ironbound", "workbench", {"plank": 12, "iron_bar": 4}, "chest_ironbound", 1, 6, 60, "Storage")
+	_r("chest_grand", "workbench", {"plank": 16, "gold_bar": 4, "crystal": 1}, "chest_grand", 1, 10, 100, "Storage")
+	_r("chest_starlight", "workbench", {"plank": 20, "starsteel_bar": 4, "crystal": 3}, "chest_starlight", 1, 15, 160, "Storage")
+	var disp := {"bug_terrarium": {"plank": 6, "crystal": 1}, "aquarium": {"plank": 6, "crystal": 2},
+		"gem_cabinet": {"plank": 8, "copper_bar": 1}, "curio_shelf": {"plank": 8, "log": 2}}
+	var dtiers := [["", 2], ["_t2", 6], ["_t3", 10]]
+	for base in disp:
+		for i in dtiers.size():
+			var cost := {}
+			for k in disp[base]:
+				cost[k] = int(disp[base][k]) * (1 + i * 2)
+			var did: String = base + dtiers[i][0]
+			_r(did, "workbench", cost, did, 1, dtiers[i][1], 30 * (1 + i), "Displays", 2.0)
 	_r("barrel", "workbench", {"plank": 4, "copper_bar": 1}, "barrel", 1, 2, 10, "Farm")
 	_r("tent", "workbench", {"plank": 4, "fiber": 10}, "tent", 1, 2, 12, "Farm")
 	_r("workbench", "workbench", {"plank": 8, "stone": 4}, "workbench", 1, 2, 15, "Farm")

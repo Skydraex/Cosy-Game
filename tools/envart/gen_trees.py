@@ -31,13 +31,13 @@ def add_roots(a, mat, r0, count=5, length=1.2, seed=0, rr=0.45, height=0.7):
         pts = [d * r0 * 0.2 + Vector((0, 0, height)), d * (r0 * 0.8) + Vector((0, 0, height * 0.45)),
                d * (r0 + L * 0.5) + Vector((0, 0, 0.06)), d * (r0 + L) + Vector((0, 0, -0.3))]
         rad = [r0 * rr, r0 * rr * 0.85, r0 * rr * 0.6, r0 * rr * 0.38]
-        a.add(subsurf(tube(pts, rad, sides=8), 1), mat)
+        a.add(subsurf(tube(pts, rad, sides=8, uv=True), 1), mat)
 
 
 def add_branch(a, mat, p0, p1, r0, r1, bend=(0, 0, 0.4), seed=0, sides=8, obj="Body"):
     pts = curve_pts(p0, p1, bend, n=7, noise_amp=0.12, seed=seed)
     rad = [r0 + (r1 - r0) * i / 6 for i in range(7)]
-    a.add(tube(pts, rad, sides=sides), mat, obj=obj)
+    a.add(tube(pts, rad, sides=sides, uv=True), mat, obj=obj)
 
 
 # leaves_atlas.png (Materials): 4x2 cells, row0 oak, maple, birch, elder; row1 starwood, blossom, generic, autumn
@@ -81,46 +81,54 @@ def add_leaves(a, center, radii, mats, count, size, seed=0, obj="Canopy", weight
         m = rnd.choices(mats, weights=weights)[0] if weights else mats[i % len(mats)]
         s = size * rnd.uniform(0.75, 1.25)
         cell = ATLAS_CELL.get(m, (2, 1))
-        bm = leaf_card(p + d * s * 0.12, d, s, cell, rnd)
+        bm = leaf_card(p + d * s * 0.22, d, s, cell, rnd)
         j = rnd.uniform(-0.06, 0.06)
         a.add(bm, "leafcard", obj=obj, sharp=None, tint=(1 + j, 1 + j * 0.8, 1 + j * 0.4))
 
 
 def add_canopy(a, center, radii, mats, n=16, blob_r=(0.45, 0.7), seed=0, amp=0.18, shell=0.75, blend=0.85,
-               obj="Canopy", flat_bottom=0.35, sub=2, weights=None, leaves=None, leaf_size=None):
-    """Blobs on an ellipsoid, each with a material from mats (weighted), plus leafy edge tufts."""
+               obj="Canopy", flat_bottom=0.35, sub=2, weights=None, leaves=None, leaf_size=None, density=1.0):
+    """Painted-leaf crown (DESIGN v4 / refs): n CLUMPS on an ellipsoid shell, each a dense cluster of alpha-cut
+    leaf cards from the leaves atlas around a small dark core, plus a dark inner volume that fills the gaps.
+    Inner cards are darker, outer/top cards lighter, so each clump reads as a soft painted ball of leaves."""
     rnd = random.Random(seed)
-    if leaf_size is None:
-        leaf_size = 0.55 + 0.22 * min(radii)
-    if leaves is None:
-        leaves = int(4.5 * (radii[0] * radii[1] + radii[1] * radii[2] + radii[0] * radii[2]) / 3 / (leaf_size * leaf_size) * 1.6)
-    start_idx = len(a.parts.get(obj, []))
     cx, cy, cz = center
     rx, ry, rz = radii
+    C = Vector(center)
     for i in range(n):
         k = (i + 0.5) / n
         z = 1 - 2 * k * (1 - flat_bottom * 0.5)
         z = max(-0.65, min(1.0, z))
         rr = math.sqrt(max(0.0, 1 - z * z))
         ang = i * 2.39996 + rnd.uniform(-0.3, 0.3)
-        sh = rnd.uniform(shell, 1.0)
-        pos = (cx + math.cos(ang) * rr * rx * sh, cy + math.sin(ang) * rr * ry * sh, cz + z * rz * sh)
-        br = rnd.uniform(*blob_r) * min(rx, ry, rz)
-        sub = 3 if br > 0.75 else 2
+        sh = rnd.uniform(shell, 1.0) * 0.9
+        pos = Vector((cx + math.cos(ang) * rr * rx * sh, cy + math.sin(ang) * rr * ry * sh, cz + z * rz * sh))
+        br = rnd.uniform(*blob_r) * min(rx, ry, rz) * 1.15
         m = rnd.choices(mats, weights=weights)[0] if weights else mats[i % len(mats)]
-        j = rnd.uniform(-0.025, 0.025)
-        a.add(blob(br, loc=pos, sub=sub, amp=amp, freq=1.8, seed=seed * 31 + i,
-                   scale=(1, 1, rnd.uniform(0.8, 0.95))), m, obj=obj, sharp=None, tint=(1 + j, 1 + j, 1 + j * 0.5))
-    a.add(blob(1.0, loc=center, scale=(rx * 0.82, ry * 0.82, rz * 0.78), sub=sub, amp=0.1, seed=seed + 99),
-          mats[0], obj=obj, sharp=None, tint=(0.97, 0.97, 0.97))
-    if leaves:
-        from mathutils.bvhtree import BVHTree
-        bvh = BVHTree.FromBMesh(merge(*[p[0] for p in a.parts[obj][start_idx:]]))
-        add_leaves(a, center, radii, mats, leaves, leaf_size, seed, obj, weights, bvh=bvh)
+        cell = ATLAS_CELL.get(m, (2, 1))
+        # dark core
+        a.add(blob(br * 0.62, loc=pos, sub=2, amp=0.2, seed=seed * 31 + i), m, obj=obj, sharp=None, tint=(0.5, 0.55, 0.6))
+        out_c = (pos - C).normalized() if (pos - C).length > 1e-3 else Vector((0, 0, 1))
+        ncards = max(10, int(34 * density * (br / 0.8) ** 2))
+        for c in range(ncards):
+            el = rnd.uniform(-0.55, 1.0)
+            az = rnd.uniform(0, 2 * math.pi)
+            dlocal = Vector((math.cos(az) * (1 - el * el) ** 0.5, math.sin(az) * (1 - el * el) ** 0.5, el))
+            rd = rnd.random() ** 0.55
+            p = pos + dlocal * br * (0.3 + 0.75 * rd)
+            facing = (dlocal * 0.55 + out_c * 0.45).normalized()
+            s_ = br * rnd.uniform(0.62, 0.95)
+            bm = leaf_card(p, facing, s_, cell, rnd)
+            top = max(0.0, min(1.0, (p.z - (cz - rz)) / (2 * rz)))
+            v = 0.62 + 0.3 * rd + 0.18 * top + rnd.uniform(-0.05, 0.05)
+            a.add(bm, "leafcard", obj=obj, sharp=None, tint=(v * 1.02, v, v * 0.9))
+    # dark inner volume so no sky shows through the crown
+    a.add(blob(1.0, loc=center, scale=(rx * 0.62, ry * 0.62, rz * 0.6), sub=sub, amp=0.1, seed=seed + 99),
+          mats[0], obj=obj, sharp=None, tint=(0.45, 0.5, 0.55))
 
 
 def bark_set(a, pts, radii, mat, sides=14, sub=True):
-    bm = tube(pts, radii, sides=sides)
+    bm = tube(pts, radii, sides=sides, uv=True)
     if sub:
         bm = subsurf(bm, 1)
     a.add(bm, mat)
@@ -151,7 +159,7 @@ def stump_and_fallen(species, bark, r_cut, cut_h, log_len, log_r_end, root_mat=N
     rad = [r_cut * 0.95 + (log_r_end - r_cut * 0.95) * (i / (n - 1)) for i in range(n)]
     for i, p in enumerate(pts):
         p.z = rad[i] * 0.92
-    bm = tube(pts, rad, sides=18)
+    bm = tube(pts, rad, sides=18, uv=True)
     a.add(bm, bark, sharp=60)
     a.add(cyl(rad[0] * 0.9, rad[0] * 0.9, 0.04, 24, loc=(0.17, pts[0].y, rad[0] * 0.92), rot=(0, -90, 0)), "log_end")
     for rr in (0.3, 0.6):
@@ -279,7 +287,7 @@ def elder():
             pts.append(Vector((math.cos(ang) * rr + 0.3 * t * t, math.sin(ang) * rr, -0.3 + (H + 0.3) * t)))
         rad = [0.85 * (1 - 0.45 * i / 13) * (1 + 0.5 * (1 - i / 13) ** 4) for i in range(14)]
         bark_set(a, pts, rad, "bark_elder", sides=12)
-    a.add(subsurf(tube(spine(H - 1, (0.2, 0), 8, 0.1, seed=1), trunk_radii(8, 1.2, 0.8, 0.4, 3), sides=14), 1), "bark_elder")
+    a.add(subsurf(tube(spine(H - 1, (0.2, 0), 8, 0.1, seed=1), trunk_radii(8, 1.2, 0.8, 0.4, 3), sides=14, uv=True), 1), "bark_elder")
     # big buttress roots
     add_roots(a, "bark_elder", 1.3, 7, 2.4, 41, rr=0.55, height=1.6)
     # mossy patches

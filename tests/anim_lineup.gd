@@ -45,6 +45,13 @@ func _ready() -> void:
 			m = (load(rig_path) as PackedScene).instantiate()
 			add_child(m)
 			for old in m.find_children("*", "AnimationPlayer", true, false): old.queue_free()
+			# humanoid libs address "%GeneralSkeleton:<Bone>" like CharacterModel does
+			var sks := m.find_children("*", "Skeleton3D", true, false)
+			if not sks.is_empty() and m.get_node_or_null("%GeneralSkeleton") == null:
+				var sk: Skeleton3D = sks[0]
+				sk.name = "GeneralSkeleton"
+				sk.owner = m
+				sk.unique_name_in_owner = true
 			m.add_child(ap)
 		else:
 			var cm := CharacterModel.new()

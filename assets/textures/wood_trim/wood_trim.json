@@ -1,0 +1,45 @@
+{
+ "tile_m": [
+  2.0,
+  2.0
+ ],
+ "size": 2048,
+ "group": "wood",
+ "tint_ready": false,
+ "notes": "trim sheet, see strips",
+ "source": "procedural (tools/materials), Hearthvale original",
+ "strips": {
+  "plank_wide": [
+   0.75,
+   1.0
+  ],
+  "beam": [
+   0.625,
+   0.75
+  ],
+  "moulding_round": [
+   0.5,
+   0.625
+  ],
+  "batten_honey": [
+   0.4375,
+   0.5
+  ],
+  "batten_dark": [
+   0.375,
+   0.4375
+  ],
+  "scallop_eave": [
+   0.25,
+   0.375
+  ],
+  "board_teal": [
+   0.125,
+   0.25
+  ],
+  "rope_twist": [
+   0.0,
+   0.125
+  ]
+ }
+}

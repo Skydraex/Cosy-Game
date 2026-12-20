@@ -84,7 +84,7 @@ def shingles(n=1024, kind="terracotta", shape="round", rows=8, cols=7, seed=5, m
     col = ramp(tone, [(0, pal[1]), (0.5, pal[2]), (1, pal[1])])
     col = shift_hsv(col, dh=(rand_per_label(lab, rng) - 0.5) * 0.035, dv=(rand_per_label(lab, rng) - 0.5) * 0.14)
     # each shingle lighter toward its exposed bottom edge, darker where tucked under the row above
-    col = col * (0.72 + 0.38 * smoothstep(0.0, 1.0, thick))[..., None]
+    col = col * (0.8 + 0.28 * smoothstep(0.0, 1.0, thick))[..., None]
     rough = np.full((n, n), 0.75, np.float32)
     if shape == "shake":
         lines, knot = grain_field(n, rng, lab, line_freq=40, knots=0)
@@ -112,7 +112,7 @@ def shingles(n=1024, kind="terracotta", shape="round", rows=8, cols=7, seed=5, m
         col = mix(col, mcol, mm)
         h = h + mm * (0.08 + mtex * 0.05)
         rough = np.where(mm > 0.5, 0.95, rough)
-    col, ao = finish(col, h, rng, hl=pal[3], grime=pal[0], hl_amt=0.55, grime_amt=1.4, grime_max=0.8,
+    col, ao = finish(col, h, rng, hl=pal[3], grime=pal[0], hl_amt=0.45, grime_amt=1.1, grime_max=0.6,
                      dir_light=0.22, nstr=5)
     return dict(albedo=col, height=h, rough=np.clip(rough, 0, 1), ao=ao, nstr=5.0)
 
@@ -158,8 +158,8 @@ def thatch(n=1024, seed=9, rows=6, tone="straw", bundles=14):
     bx = ((xx / n) * bundles) % 1.0
     h = (0.25 + 0.75 * t) * edge + strands * 0.25 * edge + 0.06 * np.sin(bx * np.pi)
     h = blur(h, 0.6)
-    col = ramp(strands * 0.7 + t * 0.3, [(0, pal[0]), (0.35, pal[1]), (0.7, pal[2]), (1, pal[3])])
-    col = col * (0.62 + 0.45 * smoothstep(0, 1, t))[..., None]
+    col = ramp(strands * 0.45 + t * 0.55, [(0, pal[1]), (0.4, pal[1]), (0.75, pal[2]), (1, pal[3])])
+    col = col * (0.72 + 0.34 * smoothstep(0, 1, t))[..., None]
     col = shift_hsv(col, dv=(fbm(n, 5, rng, 3) - 0.5) * 0.12, dh=(fbm(n, 4, rng, 2) - 0.5) * 0.03)
     col, ao = finish(col, h, rng, hl=pal[3], grime="#3b2a14", hl_amt=0.45, grime_amt=1.3, grime_max=0.75,
                      dir_light=0.15, paint=0.5, stroke=2.0, brush=0.0, curv_r=1.5)

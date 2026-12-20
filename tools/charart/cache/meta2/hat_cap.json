@@ -1,0 +1,21 @@
+{
+ "label": "Newsboy Cap",
+ "colours": {
+  "primary": "Cap",
+  "secondary": "Peak & button"
+ },
+ "slot": "hat",
+ "id": "cap",
+ "tris": 4603,
+ "materials": [
+  "primary",
+  "secondary"
+ ],
+ "hides": [
+  "HairTop"
+ ],
+ "fabric": {
+  "primary": "felt",
+  "secondary": "felt"
+ }
+}

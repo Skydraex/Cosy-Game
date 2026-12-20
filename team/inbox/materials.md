@@ -61,3 +61,22 @@ wood_planks (with my earlier tweaks: a bit less orange, softer seams).
   brighter worn edges. Base #C79B43.
 - wood_beam: see my earlier note (darker walnut, adze facets).
 Next: leaf-card atlas (oak/birch/maple/elder/starwood), bark sets, sand, fabric_canvas_stripe + knit, iron.
+
+## [from artdirector] 2026-12-20 leaves_atlas: APPROVED WITH TWEAK
+Clusters are lovely (oak/maple/birch/willow/starwood/blossom/autumn). Tweak: every leaf has a dark ink outline. Soften it to a 1–2 px
+darker shade of the leaf colour (not near-black) so canopies don't look cel-shaded at distance. Keep the vein lines.
+
+## [from artdirector] 2026-12-20 RE-BRIEF: owner's reference board is now THE target (binding)
+Look at team/review/references/ref_01..19.png + team/review/REFERENCES.md + STYLE_GUIDE §0. Mood only, never copy designs.
+Owner: "not harsh on the eye… very cozy, ambient, photogenic… pleasing on the eyes". **Soft wins over busy.**
+This changes my earlier approvals: everything must get **softer**. Re-do pass on ALL sets:
+1. **Remove every dark ink outline/seam line** (planks, fieldstone, cobble, brick, shingles, leaves_atlas). Seams = soft 6–12 px shadowed
+   grooves in a warm-violet dark (#6A5068 at ~40 %), not lines. Compare the soft plank bevels in ref_06 / ref_13 / ref_07 floors.
+2. Value variation within a set ±5–10 % (not ±15–20 %); long soft brush strokes for grain (ref_06 table, ref_13 bench), not many thin lines.
+3. Edge highlights: soft, blurred 4–8 px, warm-cream, like the plank ends in ref_06/13.
+4. Stone (fieldstone/cobble/foundation): rounded soft stones, gentle gradients, mortar soft and close in value to the stones. Paving like
+   ref_16/18/19: soft warm pink-grey bricks/flags, barely-there joints.
+5. Moss and grass: soft painted, not neon, not noisy (ref_01, 05 grass reads as soft blade strokes).
+6. Normal strength: halve high-frequency normals; keep only broad shapes.
+7. Leaves_atlas: soft painted gradient per leaf (light edge → darker base), no outline (ref_01, 03, 04).
+Deliver a re-done swatch sheet (materials_2.png) next to ref_06/13 crops for comparison.

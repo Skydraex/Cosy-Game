@@ -79,7 +79,7 @@ def brick_dome(a, cx, cy, r, z0, seed=0):
             ang = 2 * math.pi * (i + 0.5 * (k % 2)) / n
             if k < 3 and abs(((ang - math.pi / 2 + math.pi) % (2 * math.pi)) - math.pi) < 0.45:
                 continue  # leave the mouth open on the +Y side
-            bm = rbox(2 * math.pi * rr / n * 0.92, 0.14, 0.26 * r / 1.5 * 0.9, bev=0.03, loc=(0, 0, 0))
+            bm = unit(rbox(2 * math.pi * rr / n * 0.92, 0.14, 0.26 * r / 1.5 * 0.9, bev=0.03, loc=(0, 0, 0)))
             xf(bm, rot=(math.degrees(el), 0, 0))
             xf(bm, rot=(0, 0, math.degrees(ang) - 90), loc=(cx + math.cos(ang) * rr, cy + math.sin(ang) * rr, zz))
             a.add(bm, "brick", sharp=None, tint=tuple([1 + rnd.uniform(-0.12, 0.06)] * 3))
@@ -95,11 +95,11 @@ def bakery():
     a.tint_jitter = 0.04
     # build with door on +X, then rotate 90 so the gable faces front (-Z in Godot)
     W, D, zt = 8.0, 6.2, 4.2
-    stone_plinth(a, W, D, 0.75, mat="fieldstone", seed=5, rows=2, cobble=0.42)
+    stone_plinth(a, W, D, 0.75, mat="stone_block", seed=5, rows=2, cobble=0.42)
     walls(a, W, D, 0.65, zt, "plaster_pink", seed=5, bulge=0.04)
     timber_frame(a, W, D, 0.65, zt, openings={"right": [(-0.6, 2.4), (1.9, 2.0)], "front": [(-1.6, 1.6), (1.8, 1.6)],
                                                "back": [(-1.6, 1.6), (1.8, 1.6)], "left": [(0, 1.4)]}, seed=5, studs=1.4, braces=False)
-    quoins(a, W, D, 0.65, zt, mat="fieldstone", seed=5)
+    quoins(a, W, D, 0.65, zt, mat="stone_block", seed=5)
     shell2(a, W, D, zt, 4.0, "plaster_pink", "roof_terracotta", seed=5, win_r=0.6, win_z=1.3,
            mats=[("roof_terracotta", 0.92), ("roof_rose", 0.08)])
     # gable front (+X): door, shop window with awning, round loft window, sign, lantern
@@ -131,7 +131,7 @@ def bakery():
     brick_dome(a, -W / 2 - 1.25, -0.3, 1.45, 0.55, seed=5)
     a.add(rbox(3.0, 3.4, 0.6, bev=0.1, loc=(-W / 2 - 1.25, -0.3, 0.3)), "fieldstone")
     stone_course_chimney(a, -W / 2 - 1.25, -1.2, 1.4, 4.6, w=0.6, d=0.6, mat="brick", mortar="stone_dark", seed=9, lean=0.01)
-    stone_course_chimney(a, -1.6, -1.4, zt - 0.4, 9.6, w=1.0, d=0.9, mat="fieldstone", seed=5, lean=0.012)
+    stone_course_chimney(a, -1.6, -1.4, zt - 0.4, 9.6, w=1.0, d=0.9, mat="stone_block", seed=5, lean=0.012)
     # dressing out front (+X side)
     fx = W / 2
     table = Matrix.Translation(Vector((fx + 1.4, 1.9, 0)))
@@ -160,7 +160,7 @@ def cottage_rose():
     a = Asset("cottage_rose", 101)
     a.tint_jitter = 0.04
     w, d, zt = 7.0, 5.6, 3.9
-    stone_plinth(a, w, d, 0.7, mat="fieldstone", seed=1, cobble=0.4)
+    stone_plinth(a, w, d, 0.7, mat="stone_block", seed=1, cobble=0.4)
     walls(a, w, d, 0.6, zt, "plaster_pink", seed=1, bulge=0.04)
     timber_frame(a, w, d, 0.6, zt, openings={"front": [(-0.9, 2.4), (1.8, 1.7)], "back": [(0, 1.6)], "right": [(0, 1.4)],
                                              "left": [(0, 1.4)]}, seed=1, studs=1.3, braces=False)
@@ -179,7 +179,7 @@ def cottage_rose():
     brick_patch(a, "left", w, d, 1.2, 1.0, cols=2, seed=12)
     ivy_climb(a, "front", w, d, -3.0, 0.6, 3.0, seed=13)
     ivy_climb(a, "right", w, d, 2.0, 0.6, 2.5, seed=14)
-    stone_course_chimney(a, -2.3, -1.3, zt - 0.6, 8.6, w=1.0, d=0.9, mat="fieldstone", seed=1, lean=0.012)
+    stone_course_chimney(a, -2.3, -1.3, zt - 0.6, 8.6, w=1.0, d=0.9, mat="stone_block", seed=1, lean=0.012)
     # dressing
     bush(a, Matrix.Translation(Vector((2.9, 3.5, 0))), 0.6, "leaf_bush", seed=3, flowers=["petal_pink", "petal_white"], obj="Body")
     barrel(a, Matrix.Translation(Vector((-3.4, 3.1, 0))), 1.0)

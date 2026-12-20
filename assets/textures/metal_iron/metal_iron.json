@@ -1,0 +1,8 @@
+{
+ "tile_m": 0.5,
+ "size": 1024,
+ "group": "metal",
+ "tint_ready": false,
+ "notes": "hammered wrought iron, rust in dents",
+ "source": "procedural (tools/materials), Hearthvale original"
+}

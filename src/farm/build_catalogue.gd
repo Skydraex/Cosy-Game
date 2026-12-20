@@ -8,6 +8,8 @@ extends RefCounted
 ##   level: int           — Building skill level needed
 ##   scale: float         — uniform model scale (KayKit medieval kit is tiny; furniture is 1:1)
 ##   xp: int              — Building XP when placed
+##   display: String      — collector display category ("bug" | "fish" | "gem" | "curio"); types: kinds it holds
+##   capacity: int        — chests: storage stack slots this chest adds to its placer's personal pool
 ##   use: String          — "" | "sleep" | "chest" | "workbench" | "cooking" | "sit" | "well"
 ## Houses are NOT here: they come from the Housing team's blueprint rooms (SPEC v2 D).
 ##   collide: bool        — gets a collision box (rugs don't)
@@ -74,8 +76,30 @@ static func _build() -> void:
 		Vector2i(2, 1), 1, {"xp": 6, "fence": true, "desc": "Fence pieces snap together end to end."})
 	_add("fence_gate", "Fence Gate", "building", {"plank": 4, "copper_bar": 1}, CUSTOM + "fence_gate.glb",
 		Vector2i(2, 1), 1, {"xp": 10, "fence": true, "collide": false, "desc": "Walk-through gate that lines up with fences."})
-	_add("chest", "Storage Chest", "furniture", {"plank": 8, "copper_bar": 1}, CUSTOM + "chest.glb",
-		Vector2i(2, 1), 1, {"xp": 20, "use": "chest", "desc": "Holds 18 stacks of items."})
+	# chests = storage access points + capacity (stack slots) for the placer's personal pool (SPEC v7.2)
+	_add("chest", "Small Chest", "furniture", {"plank": 8, "log": 2}, CUSTOM + "chest.glb",
+		Vector2i(1, 1), 1, {"xp": 20, "use": "chest", "capacity": 40, "desc": "Opens your storage. +40 storage slots (each holds 999 of one item) when placed on your plot."})
+	_add("chest_sturdy", "Sturdy Chest", "furniture", {"plank": 10, "copper_bar": 3}, CUSTOM + "chest.glb",
+		Vector2i(1, 1), 3, {"xp": 35, "use": "chest", "capacity": 80, "scale": 1.08, "desc": "Copper-banded. +80 storage slots."})
+	_add("chest_ironbound", "Ironbound Chest", "furniture", {"plank": 12, "iron_bar": 4}, CUSTOM + "chest.glb",
+		Vector2i(1, 1), 6, {"xp": 60, "use": "chest", "capacity": 150, "scale": 1.15, "desc": "Iron-bound oak. +150 storage slots."})
+	_add("chest_grand", "Grand Chest", "furniture", {"plank": 16, "gold_bar": 4, "crystal": 1}, CUSTOM + "chest.glb",
+		Vector2i(2, 1), 10, {"xp": 100, "use": "chest", "capacity": 250, "scale": 1.25, "desc": "A gilded heirloom. +250 storage slots."})
+	_add("chest_starlight", "Starlight Chest", "furniture", {"plank": 20, "starsteel_bar": 4, "crystal": 3}, CUSTOM + "chest.glb",
+		Vector2i(2, 1), 15, {"xp": 160, "use": "chest", "capacity": 400, "scale": 1.32, "desc": "Glimmers with starlight. +400 storage slots."})
+	# collector displays (SPEC v7.3): store their own category outside main storage and show one of each item
+	var disp := [["bug_terrarium", "Bug Terrarium", "bug", "A glass terrarium where your bugs flutter about.", {"plank": 6, "crystal": 1}],
+		["aquarium", "Aquarium", "fish", "A bubbling tank for your favourite catches.", {"plank": 6, "crystal": 2}],
+		["gem_cabinet", "Gem Cabinet", "gem", "Velvet-lined shelves that make gems sparkle.", {"plank": 8, "copper_bar": 1}],
+		["curio_shelf", "Curio Shelf", "curio", "Little nooks for nests, amber and other rare finds.", {"plank": 8, "log": 2}]]
+	var tiers := [["", "", 24, 2, 1.0], ["_t2", "Fine ", 48, 6, 1.15], ["_t3", "Grand ", 96, 10, 1.3]]
+	for d in disp:
+		for t in tiers:
+			var cost := {}
+			for k in d[4]: cost[k] = int(d[4][k]) * (1 + tiers.find(t) * 2)
+			_add(d[0] + t[0], t[1] + d[1], "decor", cost, CUSTOM + d[0] + t[0] + ".glb",
+				Vector2i(2, 1), t[3], {"xp": 30 * (1 + tiers.find(t)), "display": d[2], "types": t[2], "scale": t[4],
+				"desc": "%s Holds %d kinds (999 each), outside your main storage." % [d[3], t[2]]})
 	_add("workbench", "Workbench", "building", {"log": 6, "plank": 10, "stone": 4}, CUSTOM + "workbench.glb",
 		Vector2i(2, 1), 1, {"xp": 30, "use": "workbench", "desc": "Craft tools and furniture at home."})
 	_add("cooking_station", "Cooking Stove", "building", {"stone": 12, "copper_bar": 3, "plank": 4}, "res://assets/kaykit/restaurant/stove_multi.gltf",

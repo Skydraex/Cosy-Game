@@ -16,9 +16,16 @@ secrets, scenery, foliage, ambient FX, markers and the NPC navmesh. Entry: `worl
 | `set_weather(params)`, `get_weather()` | `cloudiness, rain, storm, fog, wetness, wind, lightning` (0..1) |
 | `nav` / `nav_ready` | `NavigationRegion3D` "Navigation", baked on a thread at load |
 | `sky` | `SkyCycle`; `sky.force_hour(h)` pins the clock for tests (-1 = follow GameState) |
+| `get_marker_yaw(name)` | facing for seats/tables |
+| `apply_weather(p)`, `weather_features()` | Weather team's per-frame hook (`cloud, rain, storm, wet, fog, wind, flash`) |
+| `water_kind_at(x, z)`, `water_level()` | "lake" / "river" / "pond" / "waterfall" / "" |
+| `surface_at(x, z)` | footstep surface: stone / wood / dirt / sand / grass |
+| `signal secret_found(id)`, `signal nav_baked`, `is_nav_ready()` | |
+| `set_hearth_level(0..1)`, `set_waystone_lit(name, bool)` | main-quest hooks |
 
 **Spawn kinds** (v2): `tree_birch, tree_oak, tree_maple, tree_elder, tree_starwood, rock_stone, rock_copper,
-rock_iron, rock_gold, rock_crystal, rock_starstone, berry_bush, mushroom, flower, herb, fiber, fish_spot, bug`.
+rock_iron, rock_gold, rock_crystal, rock_starstone, berry_bush, mushroom, flower, herb, fiber, fish_spot, bug, moonpetal`
+(moonpetal: glade only; fish_spot also covers ponds + waterfall pool).
 Placement: birch everywhere (groves by lake/meadow/plots), oak on the forest edge, maple deeper, elder in the
 old-growth heart, starwood only in the hidden glade; quarry rocks get higher-tier the deeper (closer to the quarry
 centre) they are. Legacy aliases: `tree→tree_birch, rock→rock_stone, ore_copper→rock_copper, ore_iron→rock_iron,
@@ -41,7 +48,11 @@ secret structures; `fish_spot`s sit on the water surface 2–8 m from shore, ≥
   visibly arcs east→south→west (DirectionalLight follows, soft 4-split shadows), moon + stars + crescent at night,
   procedural clouds; fog with aerial perspective, glow, SSAO (Forward+ only), filmic tonemap, colour grading
   (desaturates towards blue at night); weather modulation.
-- `world_scenery.gd` (`WorldScenery`) — village ring (tavern, smithy, market, bakery, 6 homes, windmill with spinning
+- `world_village.gd` (`WorldVillage`) — the hub with Lookdev's buildings/decor (front -Z, `Lookdev.apply`), KayKit fallback:
+  tailor, florist + herb garden, carpenter + yard, bakery, tavern + patio, blacksmith, general store, library (observatory),
+  two spare cottages, windmill, well, the Great Hearth, benches, planters, lamp posts, village gate arch, picnic lawn,
+  playground swing, fishing hut + pier, forest cabin, waystones, hollow oak, starfall ruin; produces markers + yaws.
+- `world_scenery.gd` (`WorldScenery`) — (older notes) village ring (tavern, smithy, market, bakery, 6 homes, windmill with spinning
   fan, centre well, benches, flower tubs, lamp posts that light at night, flags, props), outlying lake cottage and forest
   cabin, dock, arched bridge, plots surrounds (gate lanterns, flower borders, hedges), forests (KayKit pines with sway
   shader + procedural chunky broadleaf/autumn/blossom trees), mossy rounded boulders (Lookdev `stone_moss` shader),

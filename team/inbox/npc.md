@@ -198,3 +198,9 @@ World: terrain needs textured ground (grass/dirt/sand/rock splat) and the villag
 `hv/sweep` (loop; broom in both hands, attach like a tool to the right hand socket, origin at the top grip),
 `hv/read_book` (loop; book in the LEFT hand, event page_turn), `hv/lean_counter` (loop; counter top 1.0 m, front edge
 ~0.45 m ahead), `hv/point_sky` (one-shot, event point), `hv/hug_self_cold` (loop). README has the details.
+
+## [from charart] 2026-12-20 v2 villagers (Dreamlight style, humanoid rig) — supersedes the v1 looks
+All 10 villagers: `CharArtV2.look(id)` → `CharArtV2.instantiate_look(look)` gives a ready Node3D (Skeleton3D inside, meta "skeleton").
+Builds: Maple/Brann/Marigold sturdy, Barnaby/Orrin elder, Pip child (~1.33 m, no extra scaling needed), others slim; `scale` key
+for small tweaks (Juniper 0.94, Orrin 1.04). Animations come from the Animation team's humanoid re-bake (same rig for every build);
+until then the models stand in rest pose. Biscuit stays with Wildlife. Orrin's owl prop still to do.

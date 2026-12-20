@@ -22,7 +22,7 @@ _H = {
     "upperarm.r": "RightUpperArm", "lowerarm.r": "RightLowerArm", "wrist.r": "RightHand",
     "upperleg.l": "LeftUpperLeg", "lowerleg.l": "LeftLowerLeg", "foot.l": "LeftFoot", "toes.l": "LeftToes",
     "upperleg.r": "RightUpperLeg", "lowerleg.r": "RightLowerLeg", "foot.r": "RightFoot", "toes.r": "RightToes",
-    "hand.l": None, "hand.r": None, "handslot.l": None, "handslot.r": None,
+    "hand.l": None, "hand.r": None, "handslot.l": None, "handslot.r": None, "jaw": "Jaw",
 }
 FINGERS = ["Thumb", "Index", "Middle", "Ring", "Little"]
 PHALANX = {"Thumb": ["Metacarpal", "Proximal", "Distal"], "Index": ["Proximal", "Intermediate", "Distal"],
@@ -32,13 +32,13 @@ PHALANX = {"Thumb": ["Metacarpal", "Proximal", "Distal"], "Index": ["Proximal", 
 HUMANOID = {
     "name": "humanoid",
     # Character art's adult rig. Override with HV_RIG_GLB=/path.glb; tools/anim/testrig/ has a stand-in for testing.
-    "glb": os.environ.get("HV_RIG_GLB", ROOT + "/tools/anim/testrig/humanoid_test.glb"),
+    "glb": os.environ.get("HV_RIG_GLB", ROOT + "/assets/custom/characters/v2/body/slim.glb"),
     "meshes": None,       # keep every mesh
     "map": _H,
     # Held-item socket when the rig has no slot bone: on the Hand bone, palm centre, frame X = finger dir
     # (right) / -finger dir (left), Z = back of hand, Y = Z x X  (identical semantics to KayKit handslot).
     "slot": {"bone_r": "RightHandSlot", "bone_l": "LeftHandSlot", "along": 0.45, "palm": 0.022},
-    "skel_path": os.environ.get("HV_SKEL_PATH", "Rig/Skeleton3D"),
+    "skel_path": os.environ.get("HV_SKEL_PATH", "%GeneralSkeleton"),   # Player's unique-name skeleton
     "remap": True,
     "seat_dz": 0.10,      # pelvis bone height above a seat surface vs KayKit
 }

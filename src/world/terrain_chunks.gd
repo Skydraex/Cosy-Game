@@ -12,6 +12,19 @@ func build(gen: TerrainGen) -> void:
 	material = ShaderMaterial.new()
 	material.shader = TERRAIN_SHADER
 	material.set_shader_parameter("water_y", Layout.WATER_Y)
+	var T := "res://assets/textures/"
+	var maps := {"grass_tex": "grass/grass_albedo", "grass_nrm": "grass/grass_normal", "forest_tex": "forest_floor/forest_floor_albedo",
+		"path_tex": "dirt_path/dirt_path_albedo", "path_nrm": "dirt_path/dirt_path_normal", "sand_tex": "sand/sand_albedo",
+		"rock_tex": "rock/rock_albedo", "cobble_tex": "cobble/cobble_albedo", "cobble_nrm": "cobble/cobble_normal",
+		"flag_tex": "flagstone/flagstone_albedo"}
+	var ok := true
+	for k in maps:
+		var path: String = T + maps[k] + ".png"
+		if ResourceLoader.exists(path):
+			material.set_shader_parameter(k, load(path))
+		else:
+			ok = false
+	material.set_shader_parameter("use_textures", ok)
 	var normals := _compute_normals(gen)
 	var body := StaticBody3D.new()
 	body.name = "TerrainBody"

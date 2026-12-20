@@ -10,6 +10,7 @@ var _size := 1.0
 var _top := 1.0
 var _frac := 1.0
 var _base_scale := Vector3.ONE
+var _crack_mat: StandardMaterial3D
 
 func _build_visual() -> void:
 	var rng := node_rng()
@@ -87,7 +88,7 @@ func hp_changed(frac: float) -> void:
 		if _frac > th and frac <= th:
 			_break_chunk()
 	_frac = frac
-	if visual and not depleted:
+	if visual and state == READY:
 		visual.scale = _base_scale * lerpf(0.86, 1.0, frac)
 
 func _break_chunk() -> void:
@@ -107,12 +108,45 @@ func _on_hit_fx(player, _local: bool) -> void:
 	if def.get("species", "") in ["crystal", "starstone"]:
 		Sfx.play("sparkle", hit, -4.0)
 
-func _on_deplete_fx(instant: bool, _peer: int) -> void:
+## Broken open: a cracked, sunken rock stays for the shared harvest window.
+func _on_grace_fx(instant: bool, _peer: int) -> void:
+	_frac = 1.0
+	if _crack_mat == null:
+		_crack_mat = StandardMaterial3D.new()
+		_crack_mat.albedo_color = Color(0.18, 0.15, 0.13, 0.35)
+		_crack_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		_crack_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	_apply_overlay(visual, _crack_mat)
+	_flash_mat = null   # overlay slot now holds the crack tint
+	var cracked := _base_scale * Vector3(1.06, 0.72, 1.06)
+	if instant:
+		visual.scale = cracked
+		return
+	var vein: Color = def.get("vein", ROCK_COL)
+	var centre := global_position + Vector3(0, _top * 0.5, 0)
+	Sfx.play("rock_break", centre)
+	GameplayFx.burst(centre, "stone", ROCK_COL.lerp(vein, 0.3), 14, 1.4)
+	GameplayFx.burst(centre, "dust", Color(0.82, 0.78, 0.72, 0.7), 12, 1.4)
+	var tw := create_tween()
+	tw.tween_property(visual, "scale", cracked, 0.25).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+
+func grace_label() -> String:
+	return "Gather from Broken %s" % display_name()
+
+func _on_grace_hit_fx(player) -> void:
+	var hit := global_position + Vector3(0, _top * 0.4, 0) - dir_from(player) * _size * 0.6
+	GameplayFx.burst(hit, "stone", ROCK_COL, 8, 0.9)
+	Sfx.play("mine_" + String(def.get("species", "stone")), hit)
+
+## Grace over: the cracked rock shatters away and leaves rubble until it regrows.
+func _on_despawn_fx(instant: bool) -> void:
 	_set_collision(false)
 	_rubble.visible = true
 	_frac = 1.0
+	_apply_overlay(visual, null)
 	if instant:
 		visual.visible = false
+		visual.scale = _base_scale
 		return
 	var vein: Color = def.get("vein", ROCK_COL)
 	var centre := global_position + Vector3(0, _top * 0.5, 0)
@@ -150,6 +184,8 @@ func _shatter(centre: Vector3, vein: Color) -> void:
 		tw.tween_callback(mi.queue_free)
 
 func _on_respawn_fx(instant: bool) -> void:
+	_apply_overlay(visual, null)
+	_flash_mat = null
 	_rubble.visible = false
 	visual.scale = _base_scale
 	visual.visible = true

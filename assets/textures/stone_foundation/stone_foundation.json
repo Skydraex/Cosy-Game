@@ -1,0 +1,8 @@
+{
+ "tile_m": 2.5,
+ "size": 1024,
+ "group": "stone",
+ "tint_ready": false,
+ "notes": "big mossy foundation stones",
+ "source": "procedural (tools/materials), Hearthvale original"
+}

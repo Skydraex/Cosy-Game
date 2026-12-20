@@ -218,6 +218,46 @@ static func items() -> Array:
 	for f in food:
 		add.call({"id": f[0], "name": f[1], "category": "food", "sell": f[2], "energy": f[3], "desc": f[4], "stack": 20})
 
+	# ---------------------------------------------------------------- rare finds (DESIGN v7.3) — collectables
+	var gems := [
+		["garnet", "Garnet", 60, "common", "A deep red gem tucked inside ordinary stone."],
+		["jade", "Jade", 110, "uncommon", "Smooth green jade, cool and lucky to the touch."],
+		["amethyst", "Amethyst", 180, "rare", "A violet crystal point that catches the evening light."],
+		["topaz", "Topaz", 300, "rare", "Honey-gold and warm, like a captured sunset."],
+		["sapphire", "Sapphire", 480, "epic", "A sky-blue gem from the starstone seams."],
+		["starheart", "Starheart", 900, "legendary", "A gem with a tiny star turning slowly inside."],
+	]
+	for g in gems:
+		add.call({"id": g[0], "name": g[1], "category": "gem", "sell": g[2], "rarity": g[3], "desc": g[4], "stack": 99, "rare_find": true})
+	var finds := [
+		["bird_nest", "Bird's Nest", 40, "common", "An empty, beautifully woven nest that fell from the branches."],
+		["amber", "Amber", 90, "uncommon", "Golden tree resin, hardened over a hundred summers."],
+		["golden_acorn", "Golden Acorn", 140, "rare", "An oak's rare gift. It really is gold."],
+		["maple_sugar", "Maple Sugar Crystal", 160, "rare", "A sweet amber crystal found in old maple sap wells."],
+		["heartwood_knot", "Heartwood Knot", 280, "epic", "The ancient, swirling heart of an elder tree."],
+		["star_sap", "Star Sap", 450, "legendary", "Glowing sap from starwood. It hums softly."],
+	]
+	for f in finds:
+		add.call({"id": f[0], "name": f[1], "category": "curio", "sell": f[2], "rarity": f[3], "desc": f[4], "stack": 99, "rare_find": true})
+
+	# ---------------------------------------------------------------- chests + collector displays (Farm places them)
+	var chests := [["chest_sturdy", "Sturdy Chest", 80, 30], ["chest_ironbound", "Ironbound Chest", 150, 55],
+		["chest_grand", "Grand Chest", 250, 90], ["chest_starlight", "Starlight Chest", 400, 150]]
+	for c in chests:
+		add.call({"id": c[0], "name": c[1], "category": "building", "buildable": c[0], "sell": c[3], "stack": 10,
+			"capacity": c[2], "model": models.get("chest", ""), "icon": ICON_DIR + c[0] + ".png",
+			"desc": "Opens your storage. +%d storage slots (each holds 999 of one item) when placed on your plot." % c[2]})
+	var displays := [["bug_terrarium", "Bug Terrarium", "bug", "A glass terrarium where your bugs flutter about."],
+		["aquarium", "Aquarium", "fish", "A bubbling tank for your favourite catches."],
+		["gem_cabinet", "Gem Cabinet", "gem", "Velvet-lined shelves that make gems sparkle."],
+		["curio_shelf", "Curio Shelf", "curio", "Little nooks for nests, amber and other rare finds."]]
+	for d in displays:
+		for t in [["", "", 24, 40], ["_t2", "Fine ", 48, 100], ["_t3", "Grand ", 96, 220]]:
+			var did: String = d[0] + t[0]
+			add.call({"id": did, "name": t[1] + d[1], "category": "furniture", "buildable": did, "sell": t[3], "stack": 5,
+				"display": d[2], "types": t[2], "model": "res://assets/custom/farm/%s.glb" % did,
+				"desc": "%s Holds %d kinds (999 each), outside your main storage." % [d[3], t[2]]})
+
 	# ---------------------------------------------------------------- soil (Farm team places these)
 	add.call({"id": "garden_plot", "name": "Garden Plot", "category": "soil", "buildable": "garden_plot",
 		"buy": 25, "sell": 5, "stack": 99, "footprint": [1, 1], "desc": "A 1×1 patch of rich soil. Place it on your plot to plant in."})
@@ -244,7 +284,7 @@ static func items() -> Array:
 		["well", "Well", "building", 0, 0, 1, "Cool, clear water drawn straight from the hills."],
 		["fence", "Wooden Fence", "building", 6, 2, 99, "Keeps the paths tidy and the crops cosy."],
 		["fence_gate", "Fence Gate", "building", 15, 5, 20, "A swinging gate for your fence line."],
-		["chest", "Storage Chest", "building", 0, 20, 20, "A sturdy chest for everything that won't fit in your bag."],
+		["chest", "Small Chest", "building", 0, 15, 10, "Opens your storage. +40 storage slots (each holds 999 of one item) when placed on your plot."],
 		["workbench", "Workbench", "building", 0, 25, 5, "Your own bench for crafting at home."],
 		["cooking_station", "Cooking Stove", "building", 0, 30, 5, "A little stove for home cooking."],
 		["scarecrow", "Scarecrow", "building", 0, 12, 20, "Keeps the crows guessing."],
@@ -264,8 +304,11 @@ static func items() -> Array:
 		["wheelbarrow", "Wheelbarrow", "furniture", 0, 15, 10, "Squeaky wheel, endless uses."],
 	]
 	for b in builds:
-		add.call({"id": b[0], "name": b[1], "category": b[2], "buy": b[3], "sell": b[4], "stack": b[5],
-			"desc": b[6], "buildable": b[0]})
+		var e := {"id": b[0], "name": b[1], "category": b[2], "buy": b[3], "sell": b[4], "stack": b[5],
+			"desc": b[6], "buildable": b[0]}
+		if b[0] == "chest":
+			e.capacity = 40
+		add.call(e)
 
 	# ---------------------------------------------------------------- partner teams' items
 	# Loaded dynamically (not by class name) so a parse error elsewhere can never empty the item table.

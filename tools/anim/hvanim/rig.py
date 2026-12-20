@@ -14,7 +14,7 @@ LOGICAL = ["root", "hips", "spine", "chest", "head",
            "upperarm.l", "lowerarm.l", "wrist.l", "hand.l", "handslot.l",
            "upperarm.r", "lowerarm.r", "wrist.r", "hand.r", "handslot.r",
            "upperleg.l", "lowerleg.l", "foot.l", "toes.l",
-           "upperleg.r", "lowerleg.r", "foot.r", "toes.r"]
+           "upperleg.r", "lowerleg.r", "foot.r", "toes.r", "jaw"]
 DEFORM = LOGICAL  # (kept for old imports)
 
 # Godot CharacterModel.GRIPS (tool origin offset in the hand socket, glTF axes)
@@ -209,6 +209,7 @@ class Rig:
         for s in "lr":
             g["sh_" + s] = self.B["upperarm." + s].to_translation()
             g["foot_" + s] = self.B["foot." + s].to_translation()
+            g["leg_" + s] = (self.B["upperleg." + s].to_translation() - g["foot_" + s]).length
             wr = self.B["wrist." + s].to_translation()
             g["arm_" + s] = (wr - g["sh_" + s]).length + self.hand_length(s)
         top = 0.0

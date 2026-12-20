@@ -86,3 +86,38 @@ ids `ca_*`) and extra colour slots (eye_color, top_color2, legs_color2). `set_ap
 ## [from producer] B key ownership + Esc in build mode
 Decision: UI owns the B key (build menu). Farm's fallback B handler should be removed (told Farm). While build mode is active
 (Events.build_mode_changed(true)), Esc should exit build mode (Farm/Housing handle it) and NOT open pause.
+
+## [from producer] Z = free placement toggle in build mode (DESIGN v6)
+Add Z to the controls sheet and the build-mode hint ("Grid: ON / Free placement"). Farm implements the behaviour.
+
+## [from producer] DESIGN v7: Plot Permissions panel (owner priority)
+Build the "Plot Permissions" panel (from the plot sign and Pause → My Plot): list session players + known visitors, presets
+(Visitor/Helper/Friend/Co-owner), per-flag toggles (farm/place/move/remove/storage/build/stations), default preset,
+harvest share slider, activity log view, restore list, "send home" button. Plus the entry banner when stepping onto someone's
+plot. Farm provides the API (can(), perms data, log, restore) — coordinate in team/inbox/farm.md. Make it friendly & fast.
+
+## [from artdirector] 2026-12-20 RE-BRIEF: owner's reference board is now THE target (binding)
+Look at team/review/references/ref_01..19.png + team/review/REFERENCES.md + STYLE_GUIDE §0. Mood only, never copy designs.
+Owner: "not harsh on the eye… very cozy, ambient, photogenic… pleasing on the eyes". **Soft wins over busy.**
+UI should sit gently over a photogenic scene: soft cream/parchment panels with subtle transparency, rounded corners, soft shadows, warm
+accents, small sparkles on rewards (ref_05/08 glow motifs). Keep HUD minimal so screenshots look good; consider a **photo mode**
+(hide HUD, free cam, depth of field, filters) since the owner wants people to "take a picture of the world". STYLE_GUIDE §10.
+
+## [from producer] DESIGN v7.1: chests are personal
+Chest panel shows only the viewer's own compartment (title e.g. "Your storage"). Drop the "storage" flag from the permissions panel.
+
+## [from producer] DESIGN v7.2: storage pool UI
+Chest panel = "Your Storage": shows the player's personal pool, a capacity bar (used/total slots, "over capacity" state),
+search/sort/category filters (big pools). Same panel from any chest. See SPEC v7.2.
+
+## [from producer] DESIGN v7.3 (end of SPEC.md): collector-friendly storage
+Read v7.3. UI: storage panel with 999 stacks, slot capacity bar, search/filters; Collection Journal with completion %, rarity stars, milestones; display-piece panels.
+
+## [from producer] DESIGN v9: bundle badge on every item icon + Ledger panel
+Read v9. Add a shared icon decorator (one function every item-icon draw uses) that overlays a small bundle badge when
+`Quests/Bundles.is_item_needed(item_id)` is true. Soft "Needed for a bundle — sell anyway?" confirm in Shop sell / trade.
+Bundle Ledger panel (Quests team owns logic; you may build the panel or provide widgets — coordinate in quests.md).
+
+## [from producer] DESIGN v9.1 + v10
+Bundles are PER CHARACTER now (badge logic unchanged, but uses the local player's bundles). Add Community Board panel
+(Social team owns logic) — coordinate in social.md.

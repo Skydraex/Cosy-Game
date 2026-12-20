@@ -1,0 +1,8 @@
+{
+ "tile_m": 0.25,
+ "size": 1024,
+ "group": "fabric",
+ "tint_ready": true,
+ "notes": "",
+ "source": "procedural (tools/materials), Hearthvale original"
+}

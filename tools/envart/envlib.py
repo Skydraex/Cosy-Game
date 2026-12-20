@@ -58,7 +58,7 @@ MATS = {
     "window_glow": ("#ffe2a0", 0.3, "#ffbf5a", 0.6), "glass": ("#bfe4f2", 0.2),
     "iron_black": ("#3F434D", 0.5), "brass": ("#C79B43", 0.35), "copper_metal": ("#C06E3B", 0.4),
     "lantern_glow": ("#fff0c0", 0.3, "#ffc060", 4.0), "fire_glow": ("#ffb050", 0.4, "#ff7a20", 5.0),
-    "brick": ("#c8765a", 0.9), "fieldstone": ("#A6957F", 0.9), "black_board": ("#2f3a36", 0.9), "chimney_pot": ("#b8603e", 0.85),
+    "brick": ("#c8765a", 0.9), "fieldstone": ("#A6957F", 0.9), "stone_block": ("#C9B18A", 0.85), "black_board": ("#2f3a36", 0.9), "chimney_pot": ("#b8603e", 0.85),
     # fabrics & paint
     "cloth_red": ("#e0584a", 0.9), "cloth_cream": ("#f8eed6", 0.9), "cloth_teal": ("#4aa6a0", 0.9),
     "cloth_yellow": ("#f2c64a", 0.9), "cloth_blue": ("#5a8ad8", 0.9), "cloth_pink": ("#ef8ab0", 0.9),
@@ -73,7 +73,7 @@ MATS = {
     "mush_spot": ("#fffaf0", 0.8), "mush_glow": ("#b8a0ff", 0.5, "#9a80ff", 1.5),
     "pumpkin": ("#ff9a34", 0.7), "pumpkin_stem": ("#7a8a3a", 0.8), "hay": ("#ecc866", 0.95),
     "apple": ("#e8443a", 0.5), "bread": ("#e0a860", 0.8), "soil": ("#8C6A48", 0.95),
-    "water": ("#4aa6c8", 0.1), "snow": ("#ffffff", 0.9),
+    "water": ("#2E9BAA", 0.1), "water_fall": ("#6CD0C5", 0.1), "snow": ("#ffffff", 0.9),
 }
 
 _mat_cache = {}
@@ -254,8 +254,9 @@ def torus(R, r, seg=24, sides=8, loc=(0, 0, 0), rot=(0, 0, 0), arc=360.0, scale=
     return bm
 
 
-def tube(points, radii, sides=10, cap=True, twist=0.0):
-    """Sweep a circle along points (list of xyz) with per-point radius. Parallel-transport frames."""
+def tube(points, radii, sides=10, cap=True, twist=0.0, uv=False):
+    """Sweep a circle along points (list of xyz) with per-point radius. Parallel-transport frames.
+    uv=True writes locked cylindrical UVs in metres: U around (circumference), V along the tube (bark, logs, rope)."""
     pts = [Vector(p) for p in points]
     if not isinstance(radii, (list, tuple)):
         radii = [radii] * len(pts)
@@ -285,6 +286,26 @@ def tube(points, radii, sides=10, cap=True, twist=0.0):
         a, c = rings[i], rings[i + 1]
         for j in range(sides):
             bm.faces.new((a[j], a[(j + 1) % sides], c[(j + 1) % sides], c[j]))
+    if uv:
+        uvl = bm.loops.layers.uv.verify()
+        bm.faces.layers.int.new("lockuv")
+        acc = [0.0]
+        for i in range(1, len(pts)):
+            acc.append(acc[-1] + (pts[i] - pts[i - 1]).length)
+        ring_of = {}
+        for i, ring in enumerate(rings):
+            for j, v in enumerate(ring):
+                ring_of[v] = (i, j)
+        rmean = sum(radii) / len(radii)
+        circ = 2 * math.pi * max(rmean, 0.02)
+        for f in bm.faces:
+            js = [ring_of[l.vert][1] for l in f.loops]
+            wrap = max(js) - min(js) > sides / 2
+            for l in f.loops:
+                i, j = ring_of[l.vert]
+                if wrap and j < sides / 2:
+                    j += sides
+                l[uvl].uv = (j / sides * circ * 0.5, acc[i] * 0.5)   # x0.5: bigger, calmer bark plates
     if cap:
         if radii[0] > 1e-4:
             bm.faces.new(list(reversed(rings[0])))
@@ -580,6 +601,10 @@ def box_uv(bm, scale=1.0, seed=None):
     rows run along the piece. A random per-part offset keeps neighbouring pieces from repeating."""
     if bm.faces.layers.int.get("lockuv") is not None:
         return
+    fl = bm.faces.layers.float.get("uvscale")
+    if fl is not None and bm.faces:
+        bm.faces.ensure_lookup_table()
+        scale = bm.faces[0][fl]
     uv = bm.loops.layers.uv.verify()
     if not bm.verts:
         return
@@ -601,6 +626,15 @@ def box_uv(bm, scale=1.0, seed=None):
         for l in f.loops:
             co = l.vert.co
             l[uv].uv = (co[ua] * scale + ou, co[va] * scale + ov)
+
+
+def unit(bm, s=0.25):
+    """Mark a part as a geometric unit (one stone / brick / shingle): its UVs get scaled down so it shows the
+    surface of ONE texture unit instead of a whole repeating pattern (avoids 'double detail')."""
+    fl = bm.faces.layers.float.new("uvscale")
+    for f in bm.faces:
+        f[fl] = s
+    return bm
 
 
 # ---------------------------------------------------------------------------------- asset

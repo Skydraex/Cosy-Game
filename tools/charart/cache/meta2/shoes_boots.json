@@ -7,9 +7,13 @@
   "primary": "Leather",
   "secondary": "Sole & cuff"
  },
+ "fabric": {
+  "primary": "leather",
+  "secondary": "leather"
+ },
  "slot": "shoes",
  "id": "boots",
- "tris": 4995,
+ "tris": 4999,
  "materials": [
   "primary",
   "secondary"

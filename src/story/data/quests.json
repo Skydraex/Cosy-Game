@@ -69,7 +69,10 @@
         },
         "friendship": {
           "orrin": 30
-        }
+        },
+        "unlock_bundles": [
+          "g1"
+        ]
       },
       "dialogue": {
         "offer": [
@@ -307,6 +310,63 @@
       }
     },
     {
+      "id": "mq1_6",
+      "kind": "main",
+      "chapter": 1,
+      "title": "The Hearthlight Ledger",
+      "summary": "Orrin found an old book under 'L, for Lost': the Hearthkeepers' Ledger of gifts. Fill your first baskets.",
+      "giver": "orrin",
+      "turn_in": "orrin",
+      "requires": [
+        "mq1_5"
+      ],
+      "objectives": [
+        {
+          "type": "visit",
+          "target": "hearth_ledger",
+          "text": "Open the Hearthlight Ledger beside the Great Hearth"
+        },
+        {
+          "type": "complete_bundle",
+          "target": "any:g1",
+          "count": 2,
+          "text": "Fill 2 bundles in the Hearthside Room",
+          "marker": "hearth_ledger"
+        },
+        {
+          "type": "talk_to",
+          "target": "orrin",
+          "text": "Show Orrin the golden ink"
+        }
+      ],
+      "rewards": {
+        "coins": 150,
+        "items": {
+          "chest": 1
+        },
+        "xp": {
+          "farming": 30,
+          "foraging": 30
+        },
+        "friendship": {
+          "orrin": 30
+        }
+      },
+      "dialogue": {
+        "offer": [
+          "I found something in the library, filed under 'L, for Lost'. The Hearthkeepers' Ledger! Each page is a room of little baskets: the valley's best things, given freely so the light could grow.",
+          "I've set it on the lectern by the Hearth. Anything that belongs in a basket gets a tiny bundle mark on it, so you'll know not to sell it. Fill a couple, and let's see what happens."
+        ],
+        "progress": [
+          "Look for the little bundle mark on your items. Those are the ones the Ledger is hoping for."
+        ],
+        "complete": [
+          "The ink turned gold! Look at it shine. The Hearthkeepers wrote that when a whole room of baskets is filled, the village remembers something it had forgotten.",
+          "Fill the rest of the Hearthside Room in your own time. I have a feeling the old fountain is listening."
+        ]
+      }
+    },
+    {
       "id": "mq2_1",
       "kind": "main",
       "chapter": 2,
@@ -315,7 +375,7 @@
       "giver": "brann",
       "turn_in": "brann",
       "requires": [
-        "mq1_5"
+        "mq1_6"
       ],
       "objectives": [
         {
@@ -347,7 +407,10 @@
         },
         "friendship": {
           "brann": 40
-        }
+        },
+        "unlock_bundles": [
+          "g2"
+        ]
       },
       "dialogue": {
         "offer": [
@@ -584,6 +647,64 @@
       }
     },
     {
+      "id": "mq2_6",
+      "kind": "main",
+      "chapter": 2,
+      "title": "Timber and Trust",
+      "summary": "Finish the Hearthside Room and start on the Timberwright's Room. Rowan has opinions about the bridge.",
+      "giver": "rowan",
+      "turn_in": "rowan",
+      "requires": [
+        "mq2_5"
+      ],
+      "objectives": [
+        {
+          "type": "complete_bundle",
+          "target": "group:g1",
+          "count": 1,
+          "text": "Complete every bundle in the Hearthside Room",
+          "marker": "hearth_ledger"
+        },
+        {
+          "type": "complete_bundle",
+          "target": "any:g2",
+          "count": 2,
+          "text": "Fill 2 bundles in the Timberwright's Room",
+          "marker": "hearth_ledger"
+        },
+        {
+          "type": "talk_to",
+          "target": "rowan",
+          "text": "Tell Rowan how the Ledger looks"
+        }
+      ],
+      "rewards": {
+        "coins": 250,
+        "items": {
+          "plank": 20
+        },
+        "xp": {
+          "building": 60,
+          "woodcutting": 40
+        },
+        "friendship": {
+          "rowan": 40
+        }
+      },
+      "dialogue": {
+        "offer": [
+          "The fountain's flowing! Did you SEE it? Pip's already thrown in a button, two pebbles and a sock.",
+          "The next page of the Ledger has sawdust in it. SAWDUST. It's about timber and copper. If we fill that whole room, I swear the old bridge over the Murmur will want to be rebuilt. I can feel it."
+        ],
+        "progress": [
+          "Finish the Hearthside baskets, then two from the Timberwright's Room! Measure twice!"
+        ],
+        "complete": [
+          "Two Timberwright baskets already! You're a natural. Keep going, and that bridge is ours."
+        ]
+      }
+    },
+    {
       "id": "mq3_1",
       "kind": "main",
       "chapter": 3,
@@ -592,7 +713,7 @@
       "giver": "orrin",
       "turn_in": "barnaby",
       "requires": [
-        "mq2_5"
+        "mq2_6"
       ],
       "objectives": [
         {
@@ -618,7 +739,10 @@
         },
         "friendship": {
           "barnaby": 40
-        }
+        },
+        "unlock_bundles": [
+          "g3"
+        ]
       },
       "dialogue": {
         "offer": [
@@ -852,6 +976,63 @@
       }
     },
     {
+      "id": "mq3_6",
+      "kind": "main",
+      "chapter": 3,
+      "title": "Baskets by the Water",
+      "summary": "The Lakeside Room of the Ledger is waiting, and Barnaby has a soft spot for the old boathouse.",
+      "giver": "barnaby",
+      "turn_in": "barnaby",
+      "requires": [
+        "mq3_5"
+      ],
+      "objectives": [
+        {
+          "type": "complete_bundle",
+          "target": "group:g2",
+          "count": 1,
+          "text": "Complete every bundle in the Timberwright's Room",
+          "marker": "hearth_ledger"
+        },
+        {
+          "type": "complete_bundle",
+          "target": "any:g3",
+          "count": 2,
+          "text": "Fill 2 bundles in the Lakeside Room",
+          "marker": "hearth_ledger"
+        },
+        {
+          "type": "talk_to",
+          "target": "barnaby",
+          "text": "Tell Barnaby on the pier"
+        }
+      ],
+      "rewards": {
+        "coins": 300,
+        "items": {
+          "glow_grub": 10
+        },
+        "xp": {
+          "fishing": 80
+        },
+        "friendship": {
+          "barnaby": 40
+        }
+      },
+      "dialogue": {
+        "offer": [
+          "The bridge stands proud again, sprat. Never thought I'd see it.",
+          "That Ledger's got a lake page, Orrin says. Wren used to keep the old boathouse painted blue. Fill those baskets and maybe the boats come home."
+        ],
+        "progress": [
+          "Fish, suppers and things from the reeds. Take your time. The lake's patient."
+        ],
+        "complete": [
+          "Two lake baskets! I'll be down at the boathouse every morning, waiting for a lick of blue paint."
+        ]
+      }
+    },
+    {
       "id": "mq4_1",
       "kind": "main",
       "chapter": 4,
@@ -860,7 +1041,7 @@
       "giver": "orrin",
       "turn_in": "orrin",
       "requires": [
-        "mq3_5"
+        "mq3_6"
       ],
       "objectives": [
         {
@@ -889,7 +1070,10 @@
         },
         "friendship": {
           "orrin": 50
-        }
+        },
+        "unlock_bundles": [
+          "g4"
+        ]
       },
       "dialogue": {
         "offer": [
@@ -1143,6 +1327,20 @@
           "text": "Join in a valley event (watch for announcements)"
         },
         {
+          "type": "complete_bundle",
+          "target": "group:g3",
+          "count": 1,
+          "text": "Complete every bundle in the Lakeside Room",
+          "marker": "hearth_ledger"
+        },
+        {
+          "type": "complete_bundle",
+          "target": "any:g4",
+          "count": 2,
+          "text": "Fill 2 bundles in the Starwatch Room",
+          "marker": "hearth_ledger"
+        },
+        {
           "type": "talk_to",
           "target": "orrin",
           "text": "Talk to Orrin at the Great Hearth"
@@ -1168,7 +1366,8 @@
           "When something happens, go! Join in! Bring friends! That's the whole trick of the Hearthlight."
         ],
         "progress": [
-          "Keep an eye out for announcements. And an ear. And a nose, if Maple's involved."
+          "Keep an eye out for announcements. And an ear. And a nose, if Maple's involved.",
+          "And the Ledger, {player}! The Lakeside baskets, and a start on the Starwatch Room. The stars like a full basket too."
         ],
         "complete": [
           "Look at the Hearth, {player}. It's not an ember anymore. It's a fire. A small one. A shy one. But a fire.",
@@ -1211,7 +1410,10 @@
           "maple": 20,
           "posy": 20,
           "marigold": 20
-        }
+        },
+        "unlock_bundles": [
+          "g5"
+        ]
       },
       "dialogue": {
         "offer": [
@@ -1364,6 +1566,13 @@
       ],
       "objectives": [
         {
+          "type": "complete_bundle",
+          "target": "group:g4",
+          "count": 1,
+          "text": "Complete every bundle in the Starwatch Room",
+          "marker": "hearth_ledger"
+        },
+        {
           "type": "harvest",
           "target": "any",
           "count": 20,
@@ -1374,6 +1583,13 @@
           "target": "berry_pie",
           "count": 2,
           "text": "Bake 2 berry pies"
+        },
+        {
+          "type": "complete_bundle",
+          "target": "b5_feast",
+          "count": 1,
+          "text": "Fill the Festival Feast bundle in the Ledger",
+          "marker": "hearth_ledger"
         },
         {
           "type": "deliver",
@@ -1407,7 +1623,8 @@
       "dialogue": {
         "offer": [
           "I used to bake for two hundred at the Festival. Two HUNDRED. I'm baking for two hundred again. I don't care how many come.",
-          "Grow everything you can, love. Bake pies. Make stew. Take it all to Marigold, she's doing the tables."
+          "Grow everything you can, love. Bake pies. Make stew. Take it all to Marigold, she's doing the tables.",
+          "And the Ledger's Festival Feast basket, love. Grandma always filled that one first."
         ],
         "progress": [
           "More! The table's never full enough!"
@@ -2335,7 +2552,7 @@
           "Gate, bridge, Rowan! Let's see if the road can come home."
         ],
         "complete": [
-          "Rowan says the bridge needs fixing, but a wagon could make it! A WAGON! If the merchants come back...",
+          "Rowan says with the Murmur bridge rebuilt, a wagon could cross it easily! A WAGON! If the merchants come back...",
           "I've drawn a map. It's mostly arrows saying 'THIS WAY, FRIENDS!'. I'll send it with Orrin's next bottle."
         ]
       }
@@ -2884,8 +3101,8 @@
     {
       "id": "sq_rowan_2",
       "kind": "side",
-      "title": "A Bridge in a Major Key",
-      "summary": "The bridge over the Murmur has creaked sadly for seventy years. Rowan is going to fix it in a major key.",
+      "title": "A Gate for the Old Road",
+      "summary": "With the Murmur bridge rebuilt, the old village gate looks shabby. Rowan wants to give the Old Trade Road a proper welcome.",
       "giver": "rowan",
       "turn_in": "rowan",
       "requires": [
@@ -2907,12 +3124,12 @@
           "target": "iron_bar",
           "count": 2,
           "npc": "rowan",
-          "text": "Bring Rowan 2 iron bars for brackets"
+          "text": "Bring Rowan 2 iron bars for hinges"
         },
         {
           "type": "visit",
-          "target": "river_bridge",
-          "text": "Meet Rowan at the bridge"
+          "target": "village_gate",
+          "text": "Meet Rowan at the village gate"
         }
       ],
       "rewards": {
@@ -2930,14 +3147,14 @@
       },
       "dialogue": {
         "offer": [
-          "Hear that creak? Minor key. Sad bridge. Seventy years of sad. I'm fixing it. In a MAJOR key."
+          "The bridge is done, the road's open, and the gate looks like a sad old fence that gave up. Travellers deserve an ARCH. With a sign. With LANTERNS."
         ],
         "progress": [
-          "Planks! Iron! Bridge! Major key!"
+          "Planks! Iron! Arch! Lanterns!"
         ],
         "complete": [
-          "Listen. LISTEN. ...It creaks in C major now. A happy creak. Barnaby says it's singing.",
-          "Fennick says a wagon could cross it now. He did a little dance. Don't mention the dance."
+          "Look at it. 'Welcome to Hearthvale', carved in oak, with a lantern on each side. Fennick cried. Don't mention the crying.",
+          "A wagon could roll right through. Now we just need wagons."
         ]
       }
     },

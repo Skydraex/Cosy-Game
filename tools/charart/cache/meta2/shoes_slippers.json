@@ -1,0 +1,21 @@
+{
+ "label": "Fluffy Slippers",
+ "hides": [
+  "Body_Feet"
+ ],
+ "colours": {
+  "primary": "Fluff",
+  "secondary": "Pompom & sole"
+ },
+ "fabric": {
+  "primary": "felt",
+  "secondary": "felt"
+ },
+ "slot": "shoes",
+ "id": "slippers",
+ "tris": 5000,
+ "materials": [
+  "primary",
+  "secondary"
+ ]
+}

@@ -144,13 +144,16 @@ const GRIPS := {
 const HELD_FIT_SIZE := 0.55
 
 const LOCO_ANIMS := ["Idle", "Walking_A", "Running_A"]
-## Humanoid rig (SkeletonProfileHumanoid names, skeleton "GeneralSkeleton"). Used automatically when Charart's new
-## body (a body GLB whose skeleton has a "Hips" bone) exists; the KayKit rig stays as the fallback.
-const RETARGET_GLB := "res://src/player/retarget/kaykit_anims.glb"
-const HUMANOID_SKELETON := "GeneralSkeleton"
-const HUMANOID_HAND_SOCKETS := ["RightHandSlot", "handslot.r", "RightHand"]
-## Grip offset when the tool hangs off the RightHand bone itself (no RightHandSlot socket): to the fist centre.
-const HUMANOID_HAND_OFFSET := Transform3D(Basis.IDENTITY, Vector3(0, 0.08, 0.02))
+## v2 humanoid rig (Charart, SkeletonProfileHumanoid names, T-pose, skeleton "Rig/Skeleton3D"). Used automatically
+## when assets/custom/characters/v2/body/slim.glb exists; the KayKit rig stays as the fallback.
+const V2_DIR := "res://assets/custom/characters/v2/"
+const V2_BUILDS := ["slim", "sturdy", "elder", "child"]
+const V2_BUILD_LABELS := {"slim": "Slim", "sturdy": "Sturdy", "elder": "Elder", "child": "Child"}
+const V2_SLOTS := {"hair": "hair", "top": "top", "bottom": "legs", "shoes": "shoes", "hat": "hat", "acc": "acc"}
+## KayKit clips baked onto the v2 rig (src/player/retarget/bake_kaykit_v2.gd).
+const RETARGET_LIB := "res://src/player/retarget/kaykit_v2.res"
+const HUMANOID_HAND_SOCKETS := ["RightHandSlot", "RightHand"]
+const HUMANOID_SKIN := ["#ffe3cc", "#f8cfae", "#efbb92", "#dba27a", "#c58a62", "#a86d48", "#865235", "#633b26"]
 const UPPER_BONES := ["spine", "chest", "upperarm.l", "lowerarm.l", "wrist.l", "hand.l", "handslot.l",
 	"upperarm.r", "lowerarm.r", "wrist.r", "hand.r", "handslot.r", "head", "elbowIK.l", "handIK.l",
 	"elbowIK.r", "handIK.r"]
@@ -179,7 +182,8 @@ static var _h_lib_loop: AnimationLibrary
 static var _extra_rig: Dictionary = {}      # extra lib name -> "kaykit" | "humanoid" (from its track paths)
 static var _humanoid_body := "?"            # cached result of humanoid_body_path()
 ## Tests/tools can force a humanoid body (e.g. the retargeted KayKit mock "res://src/player/retarget/kaykit_anims.glb").
-static var humanoid_body_override := ""
+static var force_rig := ""                   # tests: "kaykit" or "humanoid"
+static var _loco_speed_cache: Dictionary = {} # "rig/build/clip" -> natural ground speed (m/s)
 static var _extra_libs: Dictionary = {}   # lib name -> [once AnimationLibrary, looping AnimationLibrary]
 static var _anim_meta: Dictionary = {}    # "lib/clip" -> sidecar metadata (impact, events, held, replaces…)
 static var _warned: Dictionary = {}
@@ -200,6 +204,8 @@ var _chest_attach: BoneAttachment3D
 var _hand_attach: BoneAttachment3D
 var _held_root: Node3D
 var _held_rest := Transform3D.IDENTITY
+var _slim_hips_y := 0.92
+var _build_name := "slim"
 var _held_path := ""
 var _appearance: Dictionary = {}
 var _part_nodes: Dictionary = {}          # category -> Array[MeshInstance3D]
@@ -216,16 +222,15 @@ var _trail: MeshInstance3D
 var _trail_on := false
 var _trail_pts: Array = []                # [[tip: Vector3, mid: Vector3, age: float]]
 var _held_len := 0.8
-var _eyes: MeshInstance3D = null
+var _eyes: Array = []                  # meshes with a "blink" blend shape
 var _blink_t := 2.0
 ## Enable/disable procedural secondary motion (capes/hats), breathing and look-around.
 var secondary_motion := true
 
 func _init() -> void:
 	_ensure_library()
-	if humanoid_body_path() != "" and _h_lib != null:
+	if humanoid_available():
 		rig_kind = "humanoid"
-		_track_prefix = "%" + HUMANOID_SKELETON
 		_bone_head = "Head"
 		_bone_chest = "Chest"
 	_build()
@@ -233,13 +238,36 @@ func _init() -> void:
 
 # ================================================================== public API
 static func default_appearance() -> Dictionary:
+	if humanoid_available():
+		var d := {}
+		var o := get_options()
+		for cat in o.categories:
+			d[cat.id] = cat.options[0].id
+		for c in o.colors:
+			d[c.id] = HUMANOID_DEFAULTS.get(c.id, c.palette[0])
+		return d
 	return {
 		"hair": "long", "hat": "none", "top": "rogue", "arms": "rogue", "legs": "rogue", "cape": "none",
 		"skin": "#f6c8a2", "hair_color": "#7a4a2c", "top_color": "#8fb07a", "legs_color": "#6b4632",
 		"cape_color": "#a83a32", "hat_color": "#d9a42b",
 	}
 
+const HUMANOID_DEFAULTS := {"skin": "#efbb92", "hair_color": "#7a4a2c", "eye_color": "#4a7a4a", "top_color": "#8fb07a",
+	"top_color2": "#f2e6c8", "legs_color": "#6b4632", "legs_color2": "#3d3d44", "shoes_color": "#6b4632",
+	"hat_color": "#d9a42b", "acc_color": "#a83a32"}
+
 static func random_appearance() -> Dictionary:
+	if humanoid_available():
+		var r := {}
+		var o := get_options()
+		for cat in o.categories:
+			var opts: Array = cat.options
+			r[cat.id] = opts[randi() % opts.size()].id
+		if r.has("body") and randf() < 0.6: r.body = "slim"
+		for c in o.colors:
+			var pal: Array = c.palette
+			r[c.id] = pal[randi() % pal.size()]
+		return r
 	var a := {}
 	for cat in OPTIONS.categories:
 		var opts: Array = cat.options
@@ -283,6 +311,7 @@ static func sanitize(d: Dictionary) -> Dictionary:
 	return out
 
 static func is_storybook(a: Dictionary) -> bool:
+	if humanoid_available(): return true
 	return String(a.get("body", "classic")) != "classic" and _charart.has("body")
 
 static func _option_exists(cat: Dictionary, v: String) -> bool:
@@ -293,6 +322,7 @@ static func _option_exists(cat: Dictionary, v: String) -> bool:
 ## OPTIONS plus any Charart parts found on disk (use this to build editors; same shape as OPTIONS).
 static func get_options() -> Dictionary:
 	_scan_charart()
+	if humanoid_available(): return _humanoid_options()
 	if _charart.is_empty(): return OPTIONS
 	var out := OPTIONS.duplicate(true)
 	var cats: Array = out.categories
@@ -318,9 +348,56 @@ static func get_options() -> Dictionary:
 	cols.append({"id": "legs_color2", "label": "Trousers Trim", "palette": CLOTH_PALETTE})
 	return out
 
+static func _humanoid_options() -> Dictionary:
+	var cats: Array = []
+	var builds: Array = []
+	for b in V2_BUILDS:
+		if ResourceLoader.exists(V2_DIR + "body/%s.glb" % b): builds.append({"id": b, "label": V2_BUILD_LABELS[b]})
+	cats.append({"id": "body", "label": "Body", "options": builds})
+	var labels := {"hair": "Hair", "top": "Top", "legs": "Bottoms", "shoes": "Shoes", "hat": "Hat", "acc": "Accessory"}
+	for cat in ["hair", "top", "legs", "shoes", "hat", "acc"]:
+		var opts: Array = []
+		if cat in ["shoes", "hat", "acc"] or (cat == "hair" and false): opts.append({"id": "none", "label": "None"})
+		for e in _charart.get(cat, []): opts.append({"id": e.id, "label": e.label})
+		if opts.is_empty(): continue
+		cats.append({"id": cat, "label": labels[cat], "options": opts})
+	var cols: Array = [
+		{"id": "skin", "label": "Skin Tone", "palette": HUMANOID_SKIN},
+		{"id": "hair_color", "label": "Hair Colour", "palette": HAIR_PALETTE},
+		{"id": "eye_color", "label": "Eye Colour", "palette": ["#4a3426", "#3f7fbf", "#4a7a4a", "#8a6a3a", "#6b6f7a", "#8a5ac8"]},
+		{"id": "top_color", "label": "Top Colour", "palette": CLOTH_PALETTE},
+		{"id": "top_color2", "label": "Top Trim", "palette": CLOTH_PALETTE},
+		{"id": "legs_color", "label": "Bottoms Colour", "palette": CLOTH_PALETTE},
+		{"id": "legs_color2", "label": "Bottoms Trim", "palette": CLOTH_PALETTE},
+		{"id": "shoes_color", "label": "Shoes Colour", "palette": CLOTH_PALETTE},
+		{"id": "hat_color", "label": "Hat Colour", "palette": CLOTH_PALETTE},
+		{"id": "acc_color", "label": "Accessory Colour", "palette": CLOTH_PALETTE},
+	]
+	return {"categories": cats, "colors": cols}
+
+## True when the v2 humanoid body + baked animations exist (or forced by tests).
+static func humanoid_available() -> bool:
+	if force_rig == "kaykit": return false
+	return humanoid_body_path() != "" and ResourceLoader.exists(RETARGET_LIB)
+
 static func _scan_charart() -> void:
 	if _charart_scanned: return
 	_charart_scanned = true
+	if humanoid_available():
+		for slot in V2_SLOTS:
+			var d := DirAccess.open(V2_DIR + slot)
+			if d == null: continue
+			var list: Array = []
+			for f in d.get_files():
+				f = f.trim_suffix(".remap")
+				if not f.ends_with(".glb") or not ResourceLoader.exists(V2_DIR + slot + "/" + f): continue
+				var id := "ca_" + f.get_basename()
+				if list.any(func(e): return e.id == id): continue
+				list.append({"id": id, "label": f.get_basename().replace("_", " ").capitalize(), "path": V2_DIR + slot + "/" + f})
+			if not list.is_empty():
+				list.sort_custom(func(a, b): return a.id < b.id)
+				_charart[V2_SLOTS[slot]] = list
+		return
 	for slot in CHARART_SLOTS:
 		var d := DirAccess.open(CHARART_DIR + slot)
 		if d == null: continue
@@ -353,6 +430,13 @@ static func _charart_path_for(category: String, id: String, build: String) -> St
 		if ResourceLoader.exists(p): return p
 	return _charart_path(category, id)
 
+## v2 part file for a build: v2/<slot>/<build>/<id>.glb if that variant exists, else v2/<slot>/<id>.glb.
+static func _v2_part_path(category: String, id: String, build: String) -> String:
+	var base := _charart_path(category, id)
+	if base == "": return ""
+	var variant := base.get_base_dir() + "/" + build + "/" + base.get_file()
+	return variant if ResourceLoader.exists(variant) else base
+
 static func _charart_path(category: String, id: String) -> String:
 	for e in _charart.get(category, []):
 		if e.id == id: return e.path
@@ -361,7 +445,8 @@ static func _charart_path(category: String, id: String) -> String:
 func set_appearance(d: Dictionary) -> void:
 	var a := sanitize(d)
 	var story := is_storybook(a)
-	var mode_changed := story != is_storybook(_appearance) or _appearance.is_empty()
+	var mode_changed := story != is_storybook(_appearance) or _appearance.is_empty() \
+		or (rig_kind == "humanoid" and String(a.get("body", "")) != String(_appearance.get("body", "")))
 	for cat in get_options().categories:
 		var id: String = cat.id
 		if mode_changed or _appearance.get(id, "") != a[id] or not _part_nodes.has(id):
@@ -369,9 +454,11 @@ func set_appearance(d: Dictionary) -> void:
 	_appearance = a
 	_update_body_visibility()
 	_apply_tints()
-	_eyes = null
-	for n in _part_nodes.get("face", []):
-		if n is MeshInstance3D and n.name == "Eyes": _eyes = n
+	_eyes.clear()
+	for cat in _part_nodes:
+		for n in _part_nodes[cat]:
+			if n is MeshInstance3D and (n as MeshInstance3D).mesh and (n as MeshInstance3D).find_blend_shape_by_name("blink") >= 0:
+				_eyes.append(n)
 
 func get_appearance() -> Dictionary:
 	return _appearance.duplicate()
@@ -396,8 +483,60 @@ func set_action_speed(s: float) -> void:
 	anim_tree.set("parameters/act_a_ts/scale", s)
 	anim_tree.set("parameters/act_b_ts/scale", s)
 
+## Natural ground speed (m/s) of a locomotion clip on this rig/build, measured from the planted foot.
+func natural_speed(clip: String) -> float:
+	var key := "%s/%s/%s" % [rig_kind, _build_name, clip]
+	if _loco_speed_cache.has(key): return _loco_speed_cache[key]
+	var lib := _h_lib if rig_kind == "humanoid" else _anim_lib
+	var v := 0.0
+	if lib and lib.has_animation(clip):
+		v = _measure_speed(lib.get_animation(clip))
+	if v <= 0.05: v = 2.2 if "Walk" in clip else 5.2
+	_loco_speed_cache[key] = v
+	return v
+
+## {walk, run} natural speeds of the locomotion blend points (for foot-locked playback speed).
+func loco_speeds() -> Dictionary:
+	return {"walk": natural_speed(LOCO_ANIMS[1]), "run": natural_speed(LOCO_ANIMS[2])}
+
+func _measure_speed(a: Animation) -> float:
+	var feet := [skeleton.find_bone("LeftFoot" if rig_kind == "humanoid" else "foot.l"),
+		skeleton.find_bone("RightFoot" if rig_kind == "humanoid" else "foot.r")]
+	if feet[0] < 0 or feet[1] < 0: return 0.0
+	var tracks := {}
+	for t in a.get_track_count():
+		var b := skeleton.find_bone(String(a.track_get_path(t)).get_slice(":", 1))
+		if b >= 0: tracks[[b, a.track_get_type(t)]] = t
+	var n := 40
+	var prev := []
+	var sum := 0.0
+	var cnt := 0
+	for k in n + 1:
+		var time := a.length * k / n
+		var g: Array = []
+		g.resize(skeleton.get_bone_count())
+		for i in skeleton.get_bone_count():
+			var rest := skeleton.get_bone_rest(i)
+			var basis := rest.basis
+			var origin := rest.origin
+			if tracks.has([i, Animation.TYPE_ROTATION_3D]): basis = Basis(a.rotation_track_interpolate(tracks[[i, Animation.TYPE_ROTATION_3D]], time))
+			if tracks.has([i, Animation.TYPE_POSITION_3D]): origin = a.position_track_interpolate(tracks[[i, Animation.TYPE_POSITION_3D]], time) * skeleton.motion_scale
+			var lt := Transform3D(basis, origin)
+			var pi := skeleton.get_bone_parent(i)
+			g[i] = (g[pi] * lt) if pi >= 0 else lt
+		var cur := [g[feet[0]].origin, g[feet[1]].origin]
+		if not prev.is_empty():
+			var planted := 0 if cur[0].y < cur[1].y else 1
+			var dz: float = prev[planted].z - cur[planted].z      # model faces +Z: planted foot slides back (-Z)
+			sum += dz / (a.length / n)
+			cnt += 1
+		prev = cur
+	return maxf(0.0, sum / maxi(cnt, 1))
+
 ## Convenience for NPCs: drive idle/walk/run from a horizontal speed in m/s.
-func set_move_speed(mps: float, walk_speed := 2.2, run_speed := 5.2) -> void:
+func set_move_speed(mps: float, walk_speed := -1.0, run_speed := -1.0) -> void:
+	if walk_speed < 0.0: walk_speed = natural_speed(LOCO_ANIMS[1])
+	if run_speed < 0.0: run_speed = natural_speed(LOCO_ANIMS[2])
 	var blend := 0.0
 	var ts := 1.0
 	if mps > 0.05:
@@ -543,42 +682,27 @@ static func _ensure_library() -> void:
 			if ap: _build_anim_libs(ap)
 		inst.free()
 
-## Path of the humanoid body GLB to build on, or "" (KayKit fallback).
-static func humanoid_body_path() -> String:
-	if humanoid_body_override != "": return humanoid_body_override
-	if _humanoid_body != "?": return _humanoid_body
-	_humanoid_body = ""
-	var d := DirAccess.open(CHARART_DIR + "body")
-	if d:
-		for f in d.get_files():
-			f = f.trim_suffix(".remap")
-			if not f.ends_with(".glb") or not ResourceLoader.exists(CHARART_DIR + "body/" + f): continue
-			var inst: Node = load(CHARART_DIR + "body/" + f).instantiate()
-			var sks := inst.find_children("*", "Skeleton3D", true, false)
-			var ok := not sks.is_empty() and (sks[0] as Skeleton3D).find_bone("Hips") >= 0
-			inst.free()
-			if ok:
-				_humanoid_body = CHARART_DIR + "body/" + f
-				break
-	return _humanoid_body
+## Path of the v2 body GLB for a build (falls back to slim), or "" if v2 isn't there.
+static func humanoid_body_path(build := "slim") -> String:
+	var p := V2_DIR + "body/%s.glb" % build
+	if ResourceLoader.exists(p): return p
+	p = V2_DIR + "body/slim.glb"
+	return p if ResourceLoader.exists(p) else ""
 
 static func _load_retargeted() -> void:
-	if not ResourceLoader.exists(RETARGET_GLB): return
-	var inst: Node = load(RETARGET_GLB).instantiate()
-	var aps := inst.find_children("*", "AnimationPlayer", true, false)
-	if not aps.is_empty():
-		var src: AnimationLibrary = (aps[0] as AnimationPlayer).get_animation_library("")
-		_h_lib = AnimationLibrary.new()
-		_h_lib_loop = AnimationLibrary.new()
-		for n in src.get_animation_list():
-			var a: Animation = src.get_animation(n)
-			var o: Animation = a.duplicate(true)
-			o.loop_mode = Animation.LOOP_NONE
-			_h_lib.add_animation(n, o)
-			var l: Animation = a.duplicate(true)
-			l.loop_mode = Animation.LOOP_LINEAR
-			_h_lib_loop.add_animation(n, l)
-	inst.free()
+	if not ResourceLoader.exists(RETARGET_LIB): return
+	var src = load(RETARGET_LIB)
+	if not (src is AnimationLibrary): return
+	_h_lib = AnimationLibrary.new()
+	_h_lib_loop = AnimationLibrary.new()
+	for n in (src as AnimationLibrary).get_animation_list():
+		var a: Animation = src.get_animation(n)
+		var o: Animation = a.duplicate(true)
+		o.loop_mode = Animation.LOOP_NONE
+		_h_lib.add_animation(n, o)
+		var l: Animation = a.duplicate(true)
+		l.loop_mode = Animation.LOOP_LINEAR
+		_h_lib_loop.add_animation(n, l)
 
 static func _load_extra_anim_libs() -> void:
 	var d := DirAccess.open(EXTRA_ANIM_DIR)
@@ -606,7 +730,13 @@ static func _load_extra_anim_libs() -> void:
 		for n in (lib as AnimationLibrary).get_animation_list():
 			var a: Animation = lib.get_animation(n)
 			if a.get_track_count() > 0:
-				_extra_rig[lib_name] = "humanoid" if String(a.track_get_path(0)).begins_with("%") else "kaykit"
+				var humanoid := false
+				for ti in a.get_track_count():
+					var bn := String(a.track_get_path(ti)).get_slice(":", 1)
+					if bn in ["Hips", "Spine", "LeftUpperArm", "RightUpperArm", "Head"]:
+						humanoid = true
+						break
+				_extra_rig[lib_name] = "humanoid" if humanoid else "kaykit"
 				break
 		var meta_path := path.get_basename() + ".json"
 		if FileAccess.file_exists(meta_path):
@@ -670,12 +800,11 @@ func _build() -> void:
 	rig.name = "Rig"
 	_base.add_child(rig)
 	skeleton = Skeleton3D.new()
-	skeleton.name = "Skeleton3D" if rig_kind == "kaykit" else HUMANOID_SKELETON
+	skeleton.name = "Skeleton3D"
 	rig.add_child(skeleton)
 	if rig_kind == "humanoid":
-		skeleton.owner = _base
-		skeleton.unique_name_in_owner = true
-		_copy_skeleton_from(humanoid_body_path())
+		_copy_skeleton_from(humanoid_body_path("slim"))
+		_slim_hips_y = skeleton.get_bone_global_rest(skeleton.find_bone("Hips")).origin.y
 	else:
 		_copy_skeleton()
 
@@ -691,15 +820,13 @@ func _build() -> void:
 	_held_root = Node3D.new()
 	_held_root.name = "Held"
 	_hand_attach.add_child(_held_root)
-	if hand_bone == "RightHand": _held_root.transform = HUMANOID_HAND_OFFSET
+	if hand_bone == "RightHand": _held_root.transform = _palm_socket()
 	_held_rest = _held_root.transform
 	_life = preload("res://src/player/character_life.gd").new()
 	_life.name = "Life"
 	_life.head_bone = _bone_head
 	_life.chest_bone = _bone_chest
 	skeleton.add_child(_life)
-	if rig_kind == "humanoid":
-		_attach_humanoid_body()
 
 	anim_tree = AnimationTree.new()
 	anim_tree.name = "AnimationTree"
@@ -747,34 +874,50 @@ func _upper_bones() -> Array:
 			out.append(n)
 	return out
 
-## Humanoid mode: the body GLB's own skinned meshes (Charart parts are added on top by set_appearance).
-func _attach_humanoid_body() -> void:
-	var path := humanoid_body_path()
-	if path == humanoid_body_override:
-		# mock/test body: show all its skinned meshes (skin binds still carry the KayKit names -> rename)
-		var rename := {}
-		var bm = load("res://src/player/retarget/kaykit_bonemap.tres")
-		if bm is BoneMap:
-			var prof: SkeletonProfile = (bm as BoneMap).profile
-			for i in prof.bone_size:
-				var pn := prof.get_bone_name(i)
-				var sn := String((bm as BoneMap).get_skeleton_bone_name(pn))
-				if sn != "": rename[sn] = String(pn)
-		var inst: Node = load(path).instantiate()
-		for m in inst.find_children("*", "MeshInstance3D", true, false):
-			var src := m as MeshInstance3D
-			if src.skin == null: continue
-			var mi := MeshInstance3D.new()
-			mi.name = src.name
-			mi.mesh = src.mesh
-			var sk: Skin = src.skin.duplicate()
-			for b in sk.get_bind_count():
-				var bn := String(sk.get_bind_name(b))
-				if rename.has(bn): sk.set_bind_name(b, rename[bn])
-			mi.skin = sk
-			skeleton.add_child(mi)
-			mi.skeleton = NodePath("..")
-		inst.free()
+## Held-item socket on RightHand when the rig has no RightHandSlot: palm centre, X = finger direction,
+## Z = back of the hand, Y = Z x X (same frame as KayKit's handslot.r, so GRIPS carry over).
+func _palm_socket() -> Transform3D:
+	var h := skeleton.find_bone("RightHand")
+	var m := skeleton.find_bone("RightMiddleProximal")
+	if h < 0 or m < 0: return Transform3D.IDENTITY
+	var hg := skeleton.get_bone_global_rest(h)
+	var mg := skeleton.get_bone_global_rest(m)
+	var to := mg.origin - hg.origin
+	var x := to.normalized()
+	var z := (Vector3.UP - x * x.dot(Vector3.UP)).normalized()   # T-pose palms down: back of hand = +Y
+	var y := z.cross(x)
+	var sock := Transform3D(Basis(x, y, z), hg.origin + to * 0.8 - z * 0.022)
+	return hg.affine_inverse() * sock
+
+## v2: switch the skeleton proportions to another build (same bone names) and attach its body meshes.
+func _apply_build(build: String) -> Array:
+	var path := humanoid_body_path(build)
+	var inst: Node = load(path).instantiate()
+	var src: Skeleton3D = inst.find_children("*", "Skeleton3D", true, false)[0]
+	for i in src.get_bone_count():
+		var j := skeleton.find_bone(src.get_bone_name(i))
+		if j >= 0: skeleton.set_bone_rest(j, src.get_bone_rest(i))
+	skeleton.reset_bone_poses()
+	var hy := src.get_bone_global_rest(src.find_bone("Hips")).origin.y
+	skeleton.motion_scale = hy / maxf(_slim_hips_y, 0.01)   # hips position tracks were baked for slim
+	var out: Array = []
+	for m in inst.find_children("*", "MeshInstance3D", true, false):
+		var sm := m as MeshInstance3D
+		if sm.skin == null: continue
+		var mi := MeshInstance3D.new()
+		mi.name = sm.name
+		mi.mesh = sm.mesh
+		mi.skin = sm.skin
+		skeleton.add_child(mi)
+		mi.skeleton = NodePath("..")
+		mi.set_meta("charart", true)
+		out.append(mi)
+	inst.free()
+	_build_name = build
+	if _held_root and _hand_attach and _hand_attach.bone_name == "RightHand":
+		_held_rest = _palm_socket()
+		_held_root.transform = _held_rest
+	return out
 
 func _make_attach(bone: String) -> BoneAttachment3D:
 	var b := BoneAttachment3D.new()
@@ -842,14 +985,13 @@ func _process(delta: float) -> void:
 		_update_jiggles(delta)
 	if _trail_on or not _trail_pts.is_empty():
 		_update_trail(delta)
-	if _eyes and is_instance_valid(_eyes):
+	if not _eyes.is_empty():
 		_blink_t -= delta
-		var bi := _eyes.find_blend_shape_by_name("blink")
-		if bi >= 0:
-			var v := 0.0
-			if _blink_t < 0.14: v = sin(clampf(_blink_t / 0.14, 0.0, 1.0) * PI)
-			_eyes.set_blend_shape_value(bi, v)
-			if _blink_t <= 0.0: _blink_t = randf_range(2.2, 5.5)
+		var v := 0.0
+		if _blink_t < 0.14: v = sin(clampf(_blink_t / 0.14, 0.0, 1.0) * PI)
+		for e in _eyes:
+			if is_instance_valid(e): e.set_blend_shape_value(e.find_blend_shape_by_name("blink"), v)
+		if _blink_t <= 0.0: _blink_t = randf_range(2.2, 5.5)
 
 ## Head look-at (world position) for chats/interaction; null clears.
 func look_at_point(world_pos) -> void:
@@ -947,7 +1089,12 @@ func _set_part(category: String, id: String, a: Dictionary = {}) -> void:
 			n.queue_free()
 	var nodes: Array = []
 	var story := is_storybook(a) or rig_kind == "humanoid"
-	if rig_kind == "humanoid" and not id.begins_with("ca_") and category != "face":
+	if rig_kind == "humanoid":
+		if category == "body":
+			nodes = _apply_build(id)
+		elif id.begins_with("ca_"):
+			var path := _v2_part_path(category, id, String(a.get("body", _build_name)))
+			if path != "": nodes = _attach_charart(path)
 		_part_nodes[category] = nodes      # KayKit parts don't fit the humanoid skeleton
 		return
 	# Charart (storybook) parts
@@ -1056,7 +1203,7 @@ func _update_body_visibility() -> void:
 
 func _tint_charart(mi: MeshInstance3D, category: String) -> void:
 	var slot_col := {"top": "top_color", "legs": "legs_color", "hat": "hat_color", "cape": "cape_color",
-		"shoes": "legs_color2", "acc": "hat_color"}
+		"shoes": "shoes_color" if rig_kind == "humanoid" else "legs_color2", "acc": "acc_color" if rig_kind == "humanoid" else "hat_color"}
 	for si in mi.mesh.get_surface_count():
 		var src := mi.mesh.surface_get_material(si)
 		var mname := src.resource_name.to_lower() if src else ""

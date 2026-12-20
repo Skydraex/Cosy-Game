@@ -1,6 +1,8 @@
 shader_type spatial;
 render_mode diffuse_burley, specular_schlick_ggx;
-// Painterly terrain: grass (biome-tinted) / dirt paths / cobbled plaza / rock on slopes / sand by water.
+// Hearthvale terrain v2: textured splat (Materials team's hand-painted sets) tinted by biome,
+// soft path edges, patterned cobbled plaza with a flagstone heart, faceted stylised cliffs
+// (flat-shaded planes with warm-top / lavender-bottom gradient), sand + wet banks by water.
 // Vertex COLOR = (path, forest, meadow, quarry) weights baked by TerrainGen.
 
 #include "res://src/world/shaders/world_common.gdshaderinc"
@@ -8,6 +10,18 @@ render_mode diffuse_burley, specular_schlick_ggx;
 uniform float water_y = -1.2;
 uniform float plaza_radius = 20.5;
 uniform float wetness = 0.0;      // 0 dry .. 1 soaked (weather)
+
+uniform sampler2D grass_tex : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D grass_nrm : hint_normal, filter_linear_mipmap, repeat_enable;
+uniform sampler2D forest_tex : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D path_tex : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D path_nrm : hint_normal, filter_linear_mipmap, repeat_enable;
+uniform sampler2D sand_tex : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D rock_tex : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D cobble_tex : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D cobble_nrm : hint_normal, filter_linear_mipmap, repeat_enable;
+uniform sampler2D flag_tex : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform bool use_textures = true;
 
 varying vec3 wpos;
 varying vec3 wnorm;
@@ -17,86 +31,117 @@ void vertex() {
 	wpos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	wnorm = normalize((MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz);
 	masks = COLOR;
+	TANGENT = normalize(vec3(1.0, 0.0, 0.0) - NORMAL * NORMAL.x);
+	BINORMAL = normalize(cross(TANGENT, NORMAL));
 }
 
-vec3 cobble(vec2 p, out float mortar) {
-	vec2 q = p * 0.85;
-	vec2 i = floor(q);
-	vec2 f = fract(q);
-	float d1 = 8.0;
-	float d2 = 8.0;
-	vec2 best = vec2(0.0);
-	for (int y = -1; y <= 1; y++) {
-		for (int x = -1; x <= 1; x++) {
-			vec2 g = vec2(float(x), float(y));
-			vec2 o = hv_hash2(i + g) * 0.8 + 0.1;
-			float d = length(g + o - f);
-			if (d < d1) { d2 = d1; d1 = d; best = i + g; }
-			else if (d < d2) { d2 = d; }
-		}
-	}
-	mortar = 1.0 - smoothstep(0.04, 0.12, d2 - d1);
-	float r = hv_hash(best * 1.7);
-	vec3 a = vec3(0.70, 0.66, 0.58);
-	vec3 b = vec3(0.60, 0.57, 0.52);
-	vec3 c = vec3(0.76, 0.68, 0.55);
-	vec3 col = mix(a, b, r);
-	col = mix(col, c, step(0.75, hv_hash(best + 3.1)));
-	return col * (0.92 + 0.08 * (1.0 - d1));
+// two rotated/scaled taps to hide tiling
+vec3 tex2(sampler2D t, vec2 uv, float n) {
+	vec3 a = texture(t, uv).rgb;
+	vec2 r = vec2(uv.x * 0.8 - uv.y * 0.6, uv.x * 0.6 + uv.y * 0.8) * 0.71 + 0.37;
+	vec3 b = texture(t, r).rgb;
+	return mix(a, b, smoothstep(0.35, 0.65, n));
 }
 
 void fragment() {
 	vec2 p = wpos.xz;
 	float n1 = hv_fbm(p * 0.35);
-	float n2 = hv_vnoise(p * 2.7);
+	float nbig = hv_fbm(p * 0.03);
 	float forest = masks.g;
 	float meadow = masks.b;
 	float quarry = masks.a;
 
-	vec3 col = hv_grass_color(p, forest, meadow);
-	// tiny painterly speckle
-	col *= 0.93 + 0.12 * n2;
+	// --- biome tint (painterly variation over the textures)
+	vec3 tint = hv_grass_color(p, forest, meadow);
+	vec3 col;
+	vec3 nmap = vec3(0.5, 0.5, 1.0);
+	if (use_textures) {
+		vec3 g = tex2(grass_tex, p / 2.0, nbig);
+		// re-tint the painted grass towards our palette, keep its blade detail
+		float gl = dot(g, vec3(0.3, 0.59, 0.11));
+		vec3 gcol = tint * (0.55 + gl * 1.25);
+		vec3 ff = tex2(forest_tex, p / 2.0, nbig);
+		gcol = mix(gcol, ff * vec3(0.95, 1.0, 0.92), smoothstep(0.45, 0.9, forest + (n1 - 0.5) * 0.4) * 0.55);
+		col = gcol;
+		nmap = texture(grass_nrm, p / 2.0).rgb;
+	} else {
+		col = tint * (0.93 + 0.12 * hv_vnoise(p * 2.7));
+	}
 
-	// quarry: dusty, stony ground
-	vec3 dust = mix(vec3(0.58, 0.50, 0.40), vec3(0.50, 0.46, 0.41), n1);
+	// quarry dust
+	vec3 dust = mix(vec3(0.66, 0.58, 0.47), vec3(0.58, 0.53, 0.47), n1);
+	if (use_textures) dust *= 0.75 + 0.5 * dot(tex2(path_tex, p / 2.0, nbig), vec3(0.33));
 	float qd = smoothstep(0.35, 0.75, quarry + (n1 - 0.5) * 0.5);
-	col = mix(col, dust, qd * 0.9);
+	col = mix(col, dust, qd * 0.85);
 
-	// dirt paths
-	float path = smoothstep(0.42, 0.58, masks.r + (n1 - 0.5) * 0.45);
-	vec3 dirt = mix(vec3(0.62, 0.47, 0.31), vec3(0.52, 0.39, 0.26), hv_vnoise(p * 1.1));
-	dirt *= 0.94 + 0.1 * n2;
+	// dirt paths with soft, grass-broken edges
+	float edge_n = hv_vnoise(p * 1.7) * 0.6 + n1 * 0.4;
+	float path = smoothstep(0.38, 0.62, masks.r + (edge_n - 0.5) * 0.55);
+	vec3 dirt = use_textures ? tex2(path_tex, p / 2.0, nbig) : mix(vec3(0.62, 0.47, 0.31), vec3(0.52, 0.39, 0.26), hv_vnoise(p * 1.1));
 	col = mix(col, dirt, path);
+	if (use_textures) nmap = mix(nmap, texture(path_nrm, p / 2.0).rgb, path);
 
-	// village plaza cobbles
+	// village plaza: flagstone heart, cobbles with concentric bands and radial spokes, worn centre
 	float pr = length(p);
-	float plaza = 1.0 - smoothstep(plaza_radius - 1.0, plaza_radius + 1.0, pr + (n1 - 0.5) * 4.0);
+	float plaza = 1.0 - smoothstep(plaza_radius - 1.2, plaza_radius + 1.2, pr + (n1 - 0.5) * 4.0);
 	if (plaza > 0.001) {
-		float mortar;
-		vec3 cob = cobble(p, mortar);
-		cob = mix(cob, vec3(0.42, 0.38, 0.32), mortar * 0.8);
+		vec3 cob;
+		if (use_textures) {
+			cob = texture(cobble_tex, p / 2.0).rgb;
+			nmap = mix(nmap, texture(cobble_nrm, p / 2.0).rgb, plaza);
+			float ang = atan(p.y, p.x);
+			vec2 ruv = vec2(ang * 6.0 / 6.2832 * 2.0, pr / 1.6);
+			vec3 flag = texture(flag_tex, ruv).rgb;
+			float heart = 1.0 - smoothstep(4.6, 5.0, pr);
+			float band = (smoothstep(0.0, 0.05, fract(pr / 6.0)) - smoothstep(0.1, 0.15, fract(pr / 6.0)));
+			float spoke = 1.0 - smoothstep(0.03, 0.07, abs(fract(ang * 8.0 / 6.2832) - 0.5) - 0.42);
+			spoke *= step(5.0, pr);
+			cob = mix(cob, flag * 1.05, max(heart, max(band, spoke * 0.0)));
+			cob = mix(cob, cob * vec3(1.08, 1.04, 0.98), (1.0 - smoothstep(6.0, 14.0, pr)) * 0.5);  // worn, sun-bleached centre
+		} else {
+			cob = vec3(0.7, 0.66, 0.58);
+		}
 		col = mix(col, cob, plaza);
 	}
 
 	// sand / wet banks near water
-	float sand = 1.0 - smoothstep(water_y + 0.45, water_y + 1.1, wpos.y + (n1 - 0.5) * 0.5);
-	vec3 sandc = mix(vec3(0.86, 0.78, 0.58), vec3(0.80, 0.72, 0.54), n2);
+	float sand = 1.0 - smoothstep(water_y + 0.45, water_y + 1.15, wpos.y + (n1 - 0.5) * 0.5);
+	vec3 sandc = use_textures ? tex2(sand_tex, p / 2.0, nbig) : vec3(0.86, 0.78, 0.58);
 	col = mix(col, sandc, sand);
 	float wet = 1.0 - smoothstep(water_y - 0.4, water_y + 0.15, wpos.y);
-	col = mix(col, vec3(0.50, 0.46, 0.34), wet);
+	col = mix(col, col * vec3(0.66, 0.66, 0.62), wet);
 
-	// rock on steep slopes (layered bands)
+	// stylised cliffs: faceted planes + soft warm-top / lavender-bottom gradient
 	float slope = 1.0 - clamp(wnorm.y, 0.0, 1.0);
-	float rock = smoothstep(0.30, 0.42, slope + (n1 - 0.5) * 0.16);
-	float band = hv_vnoise(vec2(wpos.y * 0.9, p.x * 0.02 + p.y * 0.02));
-	vec3 rockc = mix(vec3(0.45, 0.42, 0.41), vec3(0.58, 0.53, 0.48), band);
-	rockc = mix(rockc, vec3(0.47, 0.45, 0.44), smoothstep(0.6, 0.9, n2) * 0.5);
-	col = mix(col, rockc, rock * (1.0 - plaza));
+	float rock = smoothstep(0.30, 0.42, slope + (n1 - 0.5) * 0.16) * (1.0 - plaza);
+	if (rock > 0.001) {
+		vec3 fn = normalize(cross(dFdy(wpos), dFdx(wpos)));
+		vec3 rc;
+		if (use_textures) {
+			vec3 bw = pow(abs(fn), vec3(4.0));
+			bw /= (bw.x + bw.y + bw.z);
+			vec3 w3 = wpos / 3.0;
+			rc = texture(rock_tex, w3.zy).rgb * bw.x + texture(rock_tex, w3.xz).rgb * bw.y + texture(rock_tex, w3.xy).rgb * bw.z;
+		} else {
+			rc = vec3(0.6, 0.56, 0.52);
+		}
+		float gh = clamp((wpos.y + 2.0) / 30.0, 0.0, 1.0);
+		vec3 grad = mix(vec3(0.78, 0.74, 0.95), vec3(1.08, 1.0, 0.9), gh);   // lavender low -> warm high
+		rc *= grad;
+		col = mix(col, rc, rock);
+		// faceted shading on cliffs only
+		vec3 vfn = normalize((VIEW_MATRIX * vec4(fn, 0.0)).xyz);
+		NORMAL = normalize(mix(NORMAL, vfn, rock * 0.75));
+	}
 
 	// rain: darker, glossier ground; puddle sheen on paths and cobbles
 	float soak = wetness * (0.55 + 0.45 * max(path, plaza));
 	col *= mix(1.0, 0.72, wetness);
 	ALBEDO = col;
-	ROUGHNESS = mix(mix(0.95, 0.6, wet), 0.25, soak);
-	SPECULAR = mix(0.25, 0.6, soak);
+	if (use_textures) {
+		NORMAL_MAP = nmap;
+		NORMAL_MAP_DEPTH = 0.7 * (1.0 - rock);
+	}
+	ROUGHNESS = mix(mix(0.92, 0.6, wet), 0.25, soak);
+	SPECULAR = mix(0.3, 0.6, soak);
 }

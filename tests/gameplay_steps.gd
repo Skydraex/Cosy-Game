@@ -45,8 +45,10 @@ static func run(tree: SceneTree) -> void:
 		await tree.create_timer(0.5).timeout
 		await st.snap("/tmp/g_tree_fall.png")
 		await tree.create_timer(1.2).timeout
-		await st.snap("/tmp/g_tree_land.png")
-		await tree.create_timer(2.0).timeout
+		await st.snap("/tmp/g_tree_grace.png")       # felled log lying in the shared harvest window
+		print("[gp] grace prompt (if not harvested): ", t.grace_label(), " state=", t.state)
+		res.tick_grace(Time.get_ticks_msec() + 120000)  # close the window now
+		await tree.create_timer(1.0).timeout
 		await st.snap("/tmp/g_tree_stump.png")
 		print("[gp] logs: ", Inventory.count("log"), " depleted: ", t.depleted)
 

@@ -6,7 +6,7 @@ uniform sampler2D albedo_tex : source_color, filter_linear_mipmap_anisotropic, r
 uniform bool use_albedo_tex = false;
 uniform sampler2D normal_tex : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform bool use_normal_tex = false;
-uniform float normal_strength : hint_range(0.0, 2.0) = 1.0;
+uniform float normal_strength : hint_range(0.0, 2.0) = 0.75;  // soft: grain visible, never harsh
 uniform sampler2D roughness_tex : hint_roughness_g, filter_linear_mipmap, repeat_enable;
 uniform bool use_roughness_tex = false;
 uniform sampler2D ao_tex : hint_default_white, filter_linear_mipmap, repeat_enable;
@@ -17,7 +17,7 @@ uniform vec3 uv1_offset = vec3(0.0);
 uniform bool use_triplanar = false;            // world-space triplanar (terrain, rocks, anything without good UVs)
 uniform float triplanar_scale = 0.5;           // repeats per metre
 uniform float triplanar_sharpness : hint_range(1.0, 16.0) = 6.0;
-uniform float tex_variation : hint_range(0.0, 1.0) = 0.35; // breaks tiling with large-scale value/hue drift
+uniform float tex_variation : hint_range(0.0, 1.0) = 0.25; // breaks tiling with large-scale value/hue drift
 group_uniforms;
 
 varying vec3 ld_wpos;

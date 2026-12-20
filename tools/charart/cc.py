@@ -171,7 +171,7 @@ def deform(ob, fn):
 _MAT_CACHE = {}
 
 SLOT_PREVIEW = {  # preview colours for renders (the game recolours these)
-    "skin": (0.96, 0.76, 0.62), "hair": (0.45, 0.27, 0.16), "eye": (0.30, 0.55, 0.42),
+    "skin": (0.96, 0.76, 0.62), "lips": (0.96, 0.76, 0.62), "hair": (0.45, 0.27, 0.16), "eye": (0.30, 0.55, 0.42),
     "primary": (0.55, 0.69, 0.48), "secondary": (0.93, 0.86, 0.70),
 }
 
@@ -469,3 +469,49 @@ def delete_faces(ob, pred):
     bm.to_mesh(ob.data)
     bm.free()
     ob.data.update()
+
+
+FABRIC_SCALE = {"knit": 12.0, "linen": 18.0, "denim": 15.0, "felt": 8.0, "leather": 8.0, "skin": 6.0, "hair": 7.0}
+
+
+def fabric_material(slot, preview, fabric, rough=0.75):
+    """Preview material: role colour x vertex colour x tiling fabric albedo, with the fabric normal map (box-projected)."""
+    m = material(slot, preview).copy()
+    m.name = f"{slot}__{fabric}"
+    nt = m.node_tree
+    tdir = OUT + "/v2/textures/"
+    tc = nt.nodes.new("ShaderNodeTexCoord")
+    mp = nt.nodes.new("ShaderNodeMapping")
+    mp.inputs["Scale"].default_value = (FABRIC_SCALE.get(fabric, 10.0),) * 3
+    nt.links.new(tc.outputs["Object"], mp.inputs["Vector"])
+    ta = nt.nodes.new("ShaderNodeTexImage")
+    ta.image = bpy.data.images.load(tdir + fabric + "_albedo.png", check_existing=True)
+    ta.projection = "BOX"
+    ta.projection_blend = 0.3
+    tn = nt.nodes.new("ShaderNodeTexImage")
+    tn.image = bpy.data.images.load(tdir + fabric + "_normal.png", check_existing=True)
+    tn.image.colorspace_settings.name = "Non-Color"
+    tn.projection = "BOX"
+    tn.projection_blend = 0.3
+    nt.links.new(mp.outputs[0], ta.inputs[0])
+    nt.links.new(mp.outputs[0], tn.inputs[0])
+    nm = nt.nodes.new("ShaderNodeNormalMap")
+    nm.inputs["Strength"].default_value = 0.8
+    nt.links.new(tn.outputs[0], nm.inputs["Color"])
+    bsdf = nt.nodes["Principled BSDF"]
+    nt.links.new(nm.outputs[0], bsdf.inputs["Normal"])
+    mix_old = [n for n in nt.nodes if n.type == "MIX"][0]
+    mul = nt.nodes.new("ShaderNodeMix")
+    mul.data_type = "RGBA"
+    mul.blend_type = "MULTIPLY"
+    mul.inputs[0].default_value = 1.0
+    nt.links.new(mix_old.outputs[2], mul.inputs[6])
+    nt.links.new(ta.outputs[0], mul.inputs[7])
+    nt.links.new(mul.outputs[2], bsdf.inputs["Base Color"])
+    bsdf.inputs["Roughness"].default_value = rough
+    if fabric == "skin":
+        nm.inputs["Strength"].default_value = 0.12
+        bsdf.inputs["Subsurface Weight"].default_value = 0.2
+        bsdf.inputs["Subsurface Radius"].default_value = (1.0, 0.35, 0.2)
+        bsdf.inputs["Subsurface Scale"].default_value = 0.02
+    return m

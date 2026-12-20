@@ -1,0 +1,8 @@
+{
+ "tile_m": 1.0,
+ "size": 2048,
+ "group": "bark",
+ "tint_ready": false,
+ "notes": "4x2 RGBA leaf-cluster cards: row0 oak, maple, birch, elder; row1 starwood, blossom, generic, autumn",
+ "source": "procedural (tools/materials), Hearthvale original"
+}

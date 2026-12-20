@@ -12,6 +12,42 @@ Reviews: `team/review/BOARD.md`. Feedback in your inbox tagged `[from artdirecto
 appending `## [review request] <asset group>` to `team/inbox/artdirector.md` with the render path(s).
 
 ---
+## 0. THE OWNER'S REFERENCE BOARD (20 Dec) — overrides anything below that conflicts
+Images: `team/review/references/ref_01..19.png` (+ producer notes `team/review/REFERENCES.md`). **Mood/quality only — never copy
+any Disney/Palia character, design, logo or layout.** Owner's words: *not harsh on the eye; very cozy, very ambient, very photogenic;
+somewhere you'd stop, breathe, sit down and take a picture of the lighting; everything pleasing on the eyes.*
+
+**SOFT WINS OVER BUSY.** If a choice is between "more detail" and "calmer", choose calmer.
+1. **Textures are gentle and painterly**: broad soft value shapes (a plank = one soft gradient + a few long grain strokes), soft
+   edge highlights, low micro-contrast (detail variation ±5–10 % value, not ±20 %), no high-frequency noise, **no dark ink outlines**
+   around planks/stones/leaves/shingles (refs 06, 07, 13: seams are soft shadowed grooves, highlights are soft bright bevels).
+   Detail is carried by *geometry silhouettes + soft normals*, not by contrasty albedo.
+2. **Light & atmosphere carry the beauty** (01, 02, 03, 04, 08): saturated cerulean sky `#3E8FD8`→`#9CCBF0` at horizon; big soft
+   volumetric cumulus with warm-white tops `#FFF6E8` and **lavender undersides `#B7A9D6`**; warm sun `#FFE2B0`; **cool lavender/blue-violet
+   shadows `#6F6AA8`–`#8A86C0`** (never grey, never black); aerial haze turning distance blue-lilac `#A9B4E0`; bloom on lights and sky;
+   floating glowing motes/petals (05); light shafts through trees (03). Shadows slightly lifted, never crushed. Soft vignette.
+3. **Foliage** (01, 03, 04, 13, 18, 19): canopies of many painted leaf cards with light-catching edges and a darker inner volume;
+   visible branches; trunks with soft painted bark and flaring roots; variety (green, gold-autumn, blossom pink). Fairy lights and paper
+   lanterns in trees (04). Topiary/rounded shrubs with leaf-card surfaces, flowers in clusters.
+4. **Ground** (01, 02, 03, 05): tall, dense, swaying stylised grass blades with lighter tips and darker roots — the ground plane is
+   barely seen near the camera; lupins and tiny white/yellow flowers in drifts; flagstone/cobble paths with soft edges melting into grass;
+   mossy rounded rocks. Cliffs: big chunky planes with soft painted gradients and lavender shadow (02, 03).
+5. **Plazas & buildings** (16–19): patterned cobble/brick paving in soft warm pinks/greys, fountains as centrepieces, rounded topiary,
+   iron lamp posts with glowing globes, benches, raised stone-bordered flower beds, iron railings, lit windows/doors, shop windows.
+6. **Interiors** (06, 07, 12, 13, 14, 15): chunky exaggerated furniture, painted plank wood with soft bright edge highlights, iron bands
+   and bolts, worn corners; striped wallpaper, patterned rugs; **massive cozy clutter** (books, candles, bottles, plants, hanging herbs,
+   clocks, frames, lanterns, plushies); warm pools of candle/lantern light against cooler walls.
+7. **Characters** (09, 10, 11): stylised Disney-like proportions; large expressive eyes with thick lashes/liner, coloured irises with
+   big catch-lights; defined brows; blush; glossy shaped lips; small nose; voluminous hair of many sculpted locks and curls; clothes with
+   real detail (stitching, pockets, rolled cuffs, ruffles, lace, embroidery); soft glossy subsurface skin.
+8. **Magic/VFX** (05, 08, 10): glow halos on interactables/pickups with a soft ring, sparkle trails, firefly motes, gentle particles.
+
+**Revised palette rule:** shadows/ambient lean **lavender/blue-violet**; lit surfaces warm. Night = deep blue-violet `#2A2F6A` with
+cyan/teal magic accents and warm lamp pools (08, 10).
+**Revised texture rule (supersedes §4 "±15 %"):** within a material keep value variation **±5–10 %**, transitions soft (no hard lines
+< 4 px), edge highlights soft (blurred 4–8 px), crevice darkening soft and warm-violet rather than brown-black.
+
+---
 ## 1. What Dreamlight / Palia actually do (described, because we can't show images)
 
 **Dreamlight Valley (primary reference for finish and characters)**
@@ -99,7 +135,7 @@ Albedo values stay within sRGB **35–235**. Neutrals are warm (wood/stone) or c
 **Water** shallow `#6CD0C5` · mid `#2E9BAA` · deep `#1C5E7E` · foam `#EAF7F2`
 **Metal** wrought iron `#3F434D` · brass `#C79B43` · copper `#C06E3B` · gold `#E6B84A` · starsteel `#7D6CF2`
 **Accents** lantern glow `#FFC46B` · candle `#FFB04A` · magic cyan `#6FE7FF` · festival red `#D9483B` · banner blue `#3E6FB6`
-**Light/shadow** sun `#FFE7C2` · sky `#8DC3EA` · shadow tint `#3D4A7A` · night ambient `#26305C` · moon `#B8C8FF`
+**Light/shadow** sun `#FFE2B0` · sky `#3E8FD8`→`#9CCBF0` · cloud top `#FFF6E8` · cloud underside `#B7A9D6` · shadow tint `#6F6AA8` · haze `#A9B4E0` · night `#2A2F6A` · moon `#B8C8FF`
 
 Colour rules: each building = 1 dominant (plaster) + 1 roof colour + 1 wood + 1 small accent (door/shutters).
 Adjacent buildings never share a roof colour. Accent saturation ≤ 85 %. Whites are cream `#F0DFBE`, not `#FFFFFF`.
@@ -166,6 +202,8 @@ UI accents: leaf green `#5C9C3A`, rose `#C9707A`, gold `#E6B84A`. No pure white 
 | Characters 6–6.5 heads, real hands, fabric detail | Chibi heads, mitten hands, painted-on clothes |
 | Saturated harmonious palette from §5 | Neon greens, muddy greys, pastel wash on everything |
 | Texture detail at 5–30 cm scale | 1 mm noise that shimmers at distance |
+| Soft painterly gradients, soft highlights | Dark ink outlines, harsh high-contrast detail ("harsh on the eye") |
+| Lavender cool shadows, big cumulus, haze, motes | Grey shadows, empty flat sky |
 
 ## 12. Review acceptance (what "approved" means)
 1. Render at **gameplay distance** (≈10 m, in-game Godot with Lookdev) *and* a **close-up** (≈3 m).

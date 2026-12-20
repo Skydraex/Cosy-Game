@@ -21,13 +21,13 @@ OUT2 = cc.OUT + "/v2"
 
 BUILDS = {
     "slim": dict(gender=0.12, ages={"young": 1.0}, muscle_mix={"averagemuscle": 1.0},
-                 weight_mix={"minweight": 0.35, "averageweight": 0.65}, head=1.3, legs=1.1, eyes=1.42, hands=0.9, feet=0.86),
+                 weight_mix={"minweight": 0.35, "averageweight": 0.65}, head=1.36, legs=1.12, eyes=1.7, hands=0.9, feet=0.86, scale=1.05),
     "sturdy": dict(gender=0.88, ages={"young": 1.0}, muscle_mix={"averagemuscle": 0.5, "maxmuscle": 0.5},
-                   weight_mix={"averageweight": 0.55, "maxweight": 0.45}, head=1.26, legs=1.06, eyes=1.34, hands=0.92, feet=0.88),
+                   weight_mix={"averageweight": 0.55, "maxweight": 0.45}, head=1.32, legs=1.08, eyes=1.58, hands=0.92, feet=0.88, scale=1.02),
     "elder": dict(gender=0.5, ages={"young": 0.3, "old": 0.7}, muscle_mix={"averagemuscle": 0.7, "minmuscle": 0.3},
-                  weight_mix={"averageweight": 1.0}, head=1.26, legs=1.04, eyes=1.34, hands=0.92, feet=0.88),
+                  weight_mix={"averageweight": 1.0}, head=1.32, legs=1.04, eyes=1.48, hands=0.92, feet=0.88, scale=1.0),
     "child": dict(gender=0.4, ages={"child": 1.0}, muscle_mix={"averagemuscle": 1.0}, weight_mix={"averageweight": 1.0},
-                  head=1.18, legs=1.0, eyes=1.32, hands=0.95, feet=0.92),
+                  head=1.22, legs=1.0, eyes=1.45, hands=0.95, feet=0.92, scale=1.0),
 }
 
 # Godot SkeletonProfileHumanoid bone -> MakeHuman bones whose weights it absorbs (first = position source)
@@ -114,9 +114,23 @@ def stylise(vb, J, sk, b):
         d = np.sqrt((q[:, 0] / 0.026) ** 2 + (q[:, 2] / 0.022) ** 2) + (q[:, 1] > 0.004) * 9
         w = smooth01(1.25 - d)
         up = q[:, 2] > 0
-        f = np.where(up, 0.38, 0.2) * w
+        f = np.where(up, 0.26, 0.2) * w
         v[:, 2] = E[2] + q[:, 2] * (1 + f)
         v[:, 0] = E[0] + q[:, 0] * (1 + 0.12 * w)
+    # eyes sit a touch lower; fuller lips; even smaller nose
+    for s_ in (".L", ".R"):
+        E = jp("eye" + s_)
+        d = np.linalg.norm((v - E) / np.array([1.0, 1.0, 0.9]), axis=1)
+        v[:, 2] -= 0.004 * smooth01(1 - d / 0.05)
+    mo0 = (jp("oris01") + jp("oris05")) / 2
+    dl = np.sqrt(((v[:, 0] - mo0[0]) / 0.028) ** 2 + ((v[:, 2] - mo0[2]) / 0.014) ** 2) + (v[:, 1] > mo0[1] + 0.025) * 9
+    v[:, 1] -= 0.0035 * smooth01(1 - dl)
+    # a hint of a smile: lift the mouth corners
+    mo1 = (jp("oris01") + jp("oris05")) / 2
+    for sx in (1, -1):
+        cpt = mo1 + np.array([sx * 0.02, 0.0, 0.0])
+        dd = np.sqrt(((v[:, 0] - cpt[0]) / 0.012) ** 2 + ((v[:, 2] - cpt[2]) / 0.01) ** 2) + (v[:, 1] > mo1[1] + 0.03) * 9
+        v[:, 2] += 0.0028 * smooth01(1 - dd)
     # smaller mouth
     mo = (jp("oris01") + jp("oris05")) / 2
     d = np.sqrt(((v[:, 0] - mo[0]) / 0.04) ** 2 + ((v[:, 2] - mo[2]) / 0.03) ** 2) + (v[:, 1] > mo[1] + 0.03) * 9
@@ -135,17 +149,26 @@ def stylise(vb, J, sk, b):
     face_c = np.array([0.0, hc[1] - 0.06, hc[2] + 0.035])
     q = v - face_c
     nose_w = smooth01(1 - np.sqrt((q[:, 0] / 0.028) ** 2 + ((q[:, 2] - 0.005) / 0.04) ** 2)) * (v[:, 1] < hc[1] - 0.075)
-    v[:, 1] += nose_w * 0.35 * (hc[1] - 0.075 - v[:, 1]).clip(0) * -(-1)
+    v[:, 1] += nose_w * 0.5 * (hc[1] - 0.075 - v[:, 1]).clip(0)
+    v[:, 0] = v[:, 0] * (1 - 0.18 * nose_w)
     lower = smooth01((hc[2] + 0.02 - v[:, 2]) / 0.05) * smooth01((v[:, 2] - (hc[2] - 0.09)) / 0.03) * (v[:, 1] < hc[1] + 0.02)
     v[:, 0] *= 1 - 0.07 * lower
     v[:, 1] += (hc[1] - 0.02 - v[:, 1]) * 0.05 * lower
+    # shorter lower face: pull everything below the nose base up towards it
+    nb = hc[2] + 0.012
+    lw = smooth01((nb - v[:, 2]) / 0.02) * smooth01((v[:, 2] - (hc[2] - 0.12)) / 0.05) * (v[:, 1] < hc[1] + 0.06)
+    v[:, 2] = v[:, 2] + (nb - v[:, 2]) * 0.13 * lw
+    # nose: scale the whole nose down towards its root
+    nr = np.array([0.0, hc[1] - 0.075, hc[2] + 0.045])
+    nw = smooth01(1 - np.sqrt((v[:, 0] / 0.03) ** 2 + ((v[:, 2] - (hc[2] + 0.03)) / 0.04) ** 2)) * (v[:, 1] < hc[1] - 0.07)
+    v = v + (nr - v) * (0.3 * nw)[:, None] * np.array([1.0, 1.0, 0.6])
     for sx in (1, -1):
         ck = np.array([sx * 0.042, hc[1] - 0.07, hc[2] + 0.02])
         d = np.linalg.norm(v - ck, axis=1)
         w = smooth01(1 - d / 0.035)
         out = v - np.array([0.0, hc[1] - 0.01, hc[2] + 0.02])
         out /= np.linalg.norm(out, axis=1, keepdims=True) + 1e-9
-        v += out * (w * 0.0035)[:, None]
+        v += out * (w * 0.006)[:, None]
     # big head about the top of the neck
     piv = jp("head") + np.array([0, 0.0, -0.02])
     z0 = piv[2] - 0.085
@@ -194,6 +217,7 @@ def build(name):
     body_f = [f for f, g in zip(faces, groups) if g == "body"]
     used = sorted({i for f in body_f for i in f})
     vb[:, 2] -= vb[used, 2].min()
+    vb *= b.get("scale", 1.0)
     J = M.joint_positions(vb, sk)
     remap = -np.ones(len(vb), int)
     remap[used] = np.arange(len(used))
@@ -304,6 +328,20 @@ def t_pose(arm, obs):
             rot = q.to_matrix().to_4x4() @ Matrix.Translation(-loc) @ mat
             p.matrix = Matrix.Translation(loc) @ rot
             bpy.context.view_layer.update()
+
+    def bend(name, axis, deg):
+        p = pb[name]
+        bpy.context.view_layer.update()
+        m = p.matrix.copy()
+        loc = m.to_translation()
+        q = Matrix.Rotation(math.radians(deg), 4, axis)
+        p.matrix = Matrix.Translation(loc) @ q @ Matrix.Translation(-loc) @ m
+        bpy.context.view_layer.update()
+    # slight elbow / knee bends in the rest pose (helps IK in the Animation team's bakes)
+    bend("LeftLowerArm", "Z", 10)
+    bend("RightLowerArm", "Z", -10)
+    bend("LeftLowerLeg", "X", -4)
+    bend("RightLowerLeg", "X", -4)
     bpy.ops.object.mode_set(mode="OBJECT")
     for o in obs:
         cc.select_only(o)
@@ -316,6 +354,24 @@ def t_pose(arm, obs):
     cc.select_only(arm)
     bpy.ops.object.mode_set(mode="POSE")
     bpy.ops.pose.armature_apply(selected=False)
+    bpy.ops.object.mode_set(mode="OBJECT")
+    add_hand_slots(arm)
+
+
+def add_hand_slots(arm):
+    """Grip sockets (KayKit handslot convention: tool shaft along the bone's axis, pointing forward)."""
+    cc.select_only(arm)
+    bpy.ops.object.mode_set(mode="EDIT")
+    eb = arm.data.edit_bones
+    for side in ("Left", "Right"):
+        h = eb[side + "Hand"]
+        mid = eb[side + "MiddleProximal"]
+        c = (h.head + mid.head) / 2 + Vector((0, 0, -0.028))
+        e = eb.new(side + "HandSlot")
+        e.head = c
+        e.tail = c + Vector((0, -0.1, 0))
+        e.parent = h
+        e.use_deform = False
     bpy.ops.object.mode_set(mode="OBJECT")
 
 
@@ -422,6 +478,56 @@ def make_lashes(arm, lashes, vb):
     return o
 
 
+def make_liner(arm, body, lashes, vb):
+    """Thick upper liner + outer flick following the lid edge (from the MakeHuman lash helper), projected on the skin."""
+    depsgraph = bpy.context.evaluated_depsgraph_get()
+    bvh = BVHTree.FromObject(body, depsgraph)
+    verts, faces = [], []
+    for side, fs in lashes:
+        sx = 1 if side == "Left" else -1
+        P = vb[sorted({i for f in fs for i in f})]
+        xs = np.linspace(P[:, 0].min(), P[:, 0].max(), 16)
+        pts = []
+        for k in range(len(xs)):
+            m = np.abs(P[:, 0] - xs[k]) < (xs[1] - xs[0]) * 0.8
+            if not m.any():
+                continue
+            q = P[m]
+            pts.append(q[np.argmin(q[:, 2])])
+        pts = np.array(pts)
+        if sx < 0:
+            pts = pts[::-1]
+        # wing flick past the outer corner
+        outer = pts[-1]
+        d = outer - pts[-3]
+        d /= np.linalg.norm(d) + 1e-9
+        pts = np.vstack([pts, outer + d * 0.006 + np.array([0, 0, 0.0035]), outer + d * 0.011 + np.array([0, 0, 0.007])])
+        n = len(pts)
+        base = len(verts)
+        for i, p in enumerate(pts):
+            t = i / (n - 1)
+            w = 0.0025 + 0.005 * np.sin(np.pi * min(t * 1.15, 1.0)) ** 0.7 if t < 0.85 else 0.005 * (1 - t) / 0.15
+            loc, nrm, _i, _d = bvh.find_nearest(Vector(p))
+            loc = Vector(p) if loc is None else loc
+            nrm = Vector((0, -1, 0)) if nrm is None else nrm
+            up = Vector((0, 0, 1))
+            for dz in (-0.0006, w):
+                verts.append(tuple(loc + nrm * 0.0012 + up * dz))
+        for i in range(n - 1):
+            a = base + 2 * i
+            faces.append((a, a + 2, a + 3, a + 1) if sx > 0 else (a, a + 1, a + 3, a + 2))
+    me = bpy.data.meshes.new("Liner")
+    me.from_pydata(verts, [], faces)
+    me.update()
+    o = bpy.data.objects.new("Liner", me)
+    bpy.context.scene.collection.objects.link(o)
+    cc.set_material(o, "fixed_lash")
+    cc.shade_colors(o, ao=0.0, grad=(1, 1), fixed={"fixed_lash": (0.10, 0.06, 0.05)})
+    cc.shade_smooth(o)
+    cc.rigid(o, arm, "Head")
+    return o
+
+
 def make_brows(arm, body, eyes):
     """Hair-coloured brow strips projected onto the forehead (role 'hair')."""
     depsgraph = bpy.context.evaluated_depsgraph_get()
@@ -434,8 +540,8 @@ def make_brows(arm, body, eyes):
         for i in range(n):
             t = i / (n - 1)
             x = c[0] + sx * (-0.55 * r + t * 2.0 * r)
-            z = c[2] + rr[2] * (1.5 + 0.4 * math.sin(math.pi * (t * 0.85 + 0.1)) - 0.15 * t)
-            wdt = r * (0.30 * (1 - t) + 0.12) 
+            z = c[2] + rr[2] * (1.72 + 0.32 * math.sin(math.pi * t * 0.92) - 0.18 * t)
+            wdt = r * (0.34 * (1 - t) ** 0.8 + 0.06)
             for k, dz in enumerate((-wdt / 2, wdt / 2)):
                 o = Vector((x, -1.0, z + dz))
                 hit = bvh.ray_cast(o, Vector((0, 1, 0)))
@@ -463,6 +569,44 @@ def make_brows(arm, body, eyes):
     return o
 
 
+REGION = {"Head": "Body_Head", "Neck": "Body_Head", "Jaw": "Body_Head", "LeftEye": "Body_Head", "RightEye": "Body_Head",
+          "Hips": "Body_Torso", "Spine": "Body_Torso", "Chest": "Body_Torso", "UpperChest": "Body_Torso",
+          "LeftShoulder": "Body_Torso", "RightShoulder": "Body_Torso", "LeftUpperArm": "Body_Arms", "RightUpperArm": "Body_Arms",
+          "LeftLowerArm": "Body_Arms", "RightLowerArm": "Body_Arms", "LeftUpperLeg": "Body_Legs", "RightUpperLeg": "Body_Legs",
+          "LeftLowerLeg": "Body_Legs", "RightLowerLeg": "Body_Legs", "LeftFoot": "Body_Feet", "RightFoot": "Body_Feet",
+          "LeftToes": "Body_Feet", "RightToes": "Body_Feet"}
+
+
+def split_regions(ob):
+    """Body_Head/Torso/Arms/Hands/Legs/Feet by dominant bone (clothing hides covered regions); smooth normals kept."""
+    me = ob.data
+    me.normals_split_custom_set_from_vertices([v.normal[:] for v in me.vertices])
+    W = cc.get_weights(ob)
+    names = list(W)
+    mat = np.stack([W[n] for n in names], 1)
+    dom = np.array(names)[np.argmax(mat, 1)]
+    vreg = np.array([REGION.get(d, "Body_Hands") for d in dom])
+    freg = []
+    for p in me.polygons:
+        regs = [vreg[v] for v in p.vertices]
+        freg.append(max(set(regs), key=regs.count))
+    freg = np.array(freg)
+    out = []
+    for reg in sorted(set(freg)):
+        dup = ob.copy()
+        dup.data = ob.data.copy()
+        dup.name = dup.data.name = reg
+        bpy.context.scene.collection.objects.link(dup)
+        bm = bmesh.new()
+        bm.from_mesh(dup.data)
+        bm.faces.ensure_lookup_table()
+        bmesh.ops.delete(bm, geom=[f for f in bm.faces if freg[f.index] != reg], context="FACES")
+        bm.to_mesh(dup.data)
+        bm.free()
+        out.append(dup)
+    return out
+
+
 def main(name):
     arm, body, eyes, lashes, vb = build(name)
     cc.set_material(body, "skin")
@@ -483,24 +627,31 @@ def main(name):
     eye_obs = make_eyes(arm, eyes)
     t_pose(arm, [body])
     brows = make_brows(arm, body, eyes)
+    liner = make_liner(arm, body, lashes, ex["verts"] if False else vb)
     hc = bone_head(arm, "Head")
     mouth = np.array([0.0, jp("oris01")[1], (jp("oris01")[2] + jp("oris05")[2]) / 2])
 
     def tint(co, nn):
         m = np.ones((len(co), 3), np.float32)
         d = np.sqrt(((co[:, 0] - mouth[0]) / 0.026) ** 2 + ((co[:, 2] - mouth[2]) / 0.012) ** 2) + (co[:, 1] > mouth[1] + 0.03) * 9
-        w = smooth01(1.15 - d) * 0.35
-        m *= np.stack([1 - w * 0.1, 1 - w * 0.75, 1 - w * 0.6], 1)
+        w = smooth01(1.2 - d) * 0.7
+        m *= np.stack([1 - w * 0.08, 1 - w * 0.72, 1 - w * 0.58], 1)
         for sx in (1, -1):
             ck = eyes[0][1] * np.array([sx, 1, 1]) + np.array([sx * 0.008, -0.01, -0.05])
             d = np.linalg.norm((co - ck) / np.array([0.035, 0.05, 0.022]), axis=1)
             w = smooth01(1 - d) * 0.2
             m *= np.stack([1 - w * 0.03, 1 - w * 0.8, 1 - w * 0.65], 1)
         return m
-    cc.shade_colors(body, ao=0.22, grad=(0.92, 1.0), zr=(0.0, 1.8), extra=tint)
-    obs = [body, lash, brows] + eye_obs
-    cc.export_glb(f"{OUT2}/body/{name}.glb", arm, obs)
+    cc.shade_colors(body, ao=0.18, grad=(0.95, 1.0), zr=(0.0, 1.8), extra=tint)
+    # glossy lips: their own surface (role 'lips' = skin colour, low roughness)
+    def lip_pred(c, nn):
+        d = np.sqrt(((c[:, 0] - mouth[0]) / 0.024) ** 2 + ((c[:, 2] - mouth[2]) / 0.0105) ** 2)
+        return (d < 1.0) & (c[:, 1] < mouth[1] + 0.02)
+    cc.add_material_by(body, "lips", lip_pred)
     bpy.ops.wm.save_as_mainfile(filepath=f"{cc.ROOT}/tools/charart/cache/v2_body_{name}.blend")
+    parts = split_regions(body)
+    obs = parts + [lash, brows, liner] + eye_obs
+    cc.export_glb(f"{OUT2}/body/{name}.glb", arm, obs)
     print("v2 body", name, "verts", len(body.data.vertices), "height", max(v.co.z for v in body.data.vertices))
 
 

@@ -3,6 +3,6 @@
  "size": 2048,
  "group": "plaster",
  "tint_ready": true,
- "notes": "tint-ready warm white plaster, cracks, brick peeking through",
+ "notes": "tint-ready warm white plaster: soft mottling, faint hairline cracks, no chips",
  "source": "procedural (tools/materials), Hearthvale original"
 }

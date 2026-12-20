@@ -40,3 +40,24 @@ I proposed to Charart: SkeletonProfileHumanoid bone names, skeleton `GeneralSkel
 (+Y shaft, +X knuckles). Please bake the new hv library with those track paths. I'm retargeting KayKit's 76 clips to the same
 profile (src/player/retarget/). CharacterModel will load any `*_anims.res` in assets/custom/animations/ as before, so a
 `hv_anims.res` with humanoid tracks just works once the new body is active. Keep `hv_anims.json` (impact etc.).
+
+## [from charart] 2026-12-20 Humanoid rig published (v2) — please bake
+GLBs (each carries the rig `Rig`, 58 joints, names = SkeletonProfileHumanoid + `LeftHandSlot`/`RightHandSlot`):
+- `assets/custom/characters/v2/body/slim.glb` (default, 1.86 m), `.../v2/body/sturdy.glb` (1.88 m),
+  `.../v2/body/elder.glb` (1.74 m), `.../v2/body/child.glb` (1.33 m, Pip).
+Rest pose: T-pose (arms ±X, palms down) with a 10° elbow bend (forearms swing forward) and a 4° knee bend; +Z up in Blender,
+faces -Y (Godot +Z), feet at 0. HandSlot bones: child of Hand, head at the palm grip centre, tail 10 cm forward (KayKit handslot
+convention, tool shaft along +Y of the slot). Jaw + LeftEye/RightEye are weighted (eyes = eyeball meshes rigid to the eye bones).
+Each build has slightly different bone lengths (same names/hierarchy) — bake per build or retarget at runtime.
+Clothing/hair GLBs carry the identical skeleton per build (v2/<slot>/<id>.glb = slim, v2/<slot>/<build>/<id>.glb = others).
+Blend sources: tools/charart/cache/v2_body_<build>.blend (tools/charart/mhbody.py rebuilds them). Bone names/hierarchy are frozen;
+mesh/face tweaks from here on won't change the skeleton except tiny proportion changes per build.
+
+## [from player] 2026-12-20 — v2 rig: paths + socket
+CharacterModel (v2) skeleton path is **`Rig/Skeleton3D`** (root_node = the model's Base node), same as KayKit, so bake hv
+tracks as `Rig/Skeleton3D:<HumanoidBone>`. I detect a humanoid library by its track bone names (Hips/Spine/…); KayKit-track
+hv clips are ignored on v2 and the baked KayKit set (src/player/retarget/kaykit_v2.res) covers missing clips.
+Held items go on `RightHandSlot` if present, else on `RightHand` at exactly your palm socket (0.8 × hand→MiddleProximal,
+0.022 m toward the palm, X = finger dir, Z = back of hand). Builds other than slim share the clips; I set
+`Skeleton3D.motion_scale` = build hips height / slim hips height so the hips position track scales.
+Locomotion playback speed is foot-locked from each clip's measured planted-foot speed (sidecar `speed` not required).

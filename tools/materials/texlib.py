@@ -12,6 +12,7 @@ from PIL import Image
 import os
 
 RNG = np.random.default_rng
+NORMAL_SCALE = 0.7  # library-wide: normals stay subtle
 
 
 # --------------------------------------------------------------------------------------------- noise
@@ -93,8 +94,11 @@ def voronoi(n, cells, rng, jitter=0.85, aspect=(1.0, 1.0), relax=0):
     f1 = np.full((n, n), 1e9, np.float32)
     f2 = np.full((n, n), 1e9, np.float32)
     ids = np.zeros((n, n), np.int32)
-    for oy in (-1, 0, 1):
-        for ox in (-1, 0, 1):
+    # stretched metrics need a wider neighbour search or cells get cut off (visible seams)
+    ry = int(min(4, 1 + np.ceil(max(0.0, (sx * aspect[1]) / (sy * aspect[0]) - 1))))
+    rx = int(min(4, 1 + np.ceil(max(0.0, (sy * aspect[0]) / (sx * aspect[1]) - 1))))
+    for oy in range(-ry, ry + 1):
+        for ox in range(-rx, rx + 1):
             ny_ = gy + oy
             nx_ = gx + ox
             wy, wx = ny_ % cy, nx_ % cx
@@ -276,7 +280,8 @@ def save_set(outdir, name, albedo, height, normal_strength=4.0, rough=None, ao=N
              normal=None):
     """Write <name>_albedo.png (sRGB), _normal.png (OpenGL), _rough.png, _ao.png (+ _height.png) into outdir."""
     os.makedirs(outdir, exist_ok=True)
-    nrm = normal if normal is not None else normal_from_height(height, normal_strength)
+    k_ = height.shape[0] / 1024.0
+    nrm = normal if normal is not None else normal_from_height(blur(height, 1.6 * k_), normal_strength * NORMAL_SCALE)
     if ao is None:
         ao = ao_from_height(normalize(height))
     if rough is None:
@@ -295,8 +300,19 @@ def save_set(outdir, name, albedo, height, normal_strength=4.0, rough=None, ao=N
 
 
 # --------------------------------------------------------------------------------------------- shared finishing
+SOFT = dict(detail=0.55, detail_r=5.0, hl_blur=2.0, grime_scale=0.7, grime_lift=0.35)
+
+
+def soften(col, n, detail=0.55, r=5.0):
+    """Cozy pass: keep broad painted value shapes, damp micro-contrast (detail above ~r px scaled by `detail`)."""
+    k = n / 1024.0
+    base = blur(col, r * k)
+    return base + (col - base) * detail
+
+
 def finish(col, h, rng, hl="#fff1d0", grime="#3a2418", nstr=5.0, hl_amt=0.5, grime_amt=1.2, grime_max=0.7,
-           dir_light=0.2, paint=0.8, stroke=4.0, sat=1.08, contrast=1.04, brush=0.04, ao_gain=1.2, curv_r=2.5):
+           dir_light=0.2, paint=0.8, stroke=4.0, sat=1.08, contrast=1.04, brush=0.04, ao_gain=1.2, curv_r=2.5,
+           detail=None):
     """Stylised hand-painted finishing pass shared by every set:
     crisp highlight on convex edges, warm grime in crevices, painted top-light (faces tilted toward texture-up
     are lighter), brush strokes, painterly smear, grade. Returns (albedo, ao)."""
@@ -305,8 +321,10 @@ def finish(col, h, rng, hl="#fff1d0", grime="#3a2418", nstr=5.0, hl_amt=0.5, gri
     hn = normalize(h)
     ao = ao_from_height(hn, gain=ao_gain)
     curv = curvature(hn, curv_r * k, 8)
-    col = mix(col, np.broadcast_to(hex2rgb(hl), col.shape), smoothstep(0.08, 0.5, curv) * hl_amt)
-    col = mix(col, np.broadcast_to(hex2rgb(grime), col.shape), np.clip((1 - ao) * grime_amt, 0, grime_max))
+    edge_hl = blur(smoothstep(0.05, 0.6, curv), SOFT["hl_blur"] * k)  # soft, not crisp
+    col = mix(col, np.broadcast_to(hex2rgb(hl), col.shape), edge_hl * hl_amt * 0.8)
+    gcol = hex2rgb(grime) * (1 - SOFT["grime_lift"]) + col.reshape(-1, 3).mean(0) * SOFT["grime_lift"]
+    col = mix(col, np.broadcast_to(gcol, col.shape), np.clip((1 - ao) * grime_amt * SOFT["grime_scale"], 0, grime_max * 0.8))
     if dir_light:
         nrm = normal_from_height(hn, nstr * k)
         up = (nrm[..., 1] - 0.5) * 2
@@ -315,7 +333,8 @@ def finish(col, h, rng, hl="#fff1d0", grime="#3a2418", nstr=5.0, hl_amt=0.5, gri
         col = col * brush_texture(n, rng, 18, (1, 1), brush)[..., None]
     if paint:
         col = painterly(col, rng, paint, stroke * k)
-    col = grade(col, sat=sat, contrast=contrast)
+    col = soften(col, n, SOFT["detail"] if detail is None else detail, SOFT["detail_r"])
+    col = grade(col, sat=sat, contrast=contrast * 0.97, lift=0.01)
     return col, ao
 
 

@@ -28,6 +28,12 @@ const POOL_MIN_MINUTES := 60.0
 const POOL_MAX_MINUTES := 120.0
 const POOL_CHARGES := 5
 const POOL_SPACING := 16.0
+## DESIGN v5: an exhausted pool lingers (fading) for this many game minutes (= real seconds, 1 s = 1 min)
+## so every OTHER player who hasn't fished it yet can still land one pool catch; then it despawns and a
+## new pool appears elsewhere after RESPAWN_MIN..MAX game minutes (queued in GameState.world.fishing.respawn_at).
+const POOL_GRACE_MINUTES := 60.0
+const POOL_RESPAWN_MIN := 60.0
+const POOL_RESPAWN_MAX := 120.0
 const ANIMS := {
 	"cast": ["hv/fish_cast", "hv/Fishing_Cast", "Fishing_Cast", "1H_Ranged_Shoot"],
 	"wait": ["hv/fish_wait", "hv/Fishing_Idle", "Fishing_Idle", "1H_Ranged_Aiming"],
@@ -61,7 +67,7 @@ func _ready() -> void:
 	_disable_legacy()
 	spots = _spawn_points("fish_spot")
 	if not GameState.world.has("fishing") or not (GameState.world.fishing is Dictionary):
-		GameState.world["fishing"] = {"pools": {}, "seq": 0, "next_spawn": 0.0}
+		GameState.world["fishing"] = {"pools": {}, "seq": 0, "next_spawn": 0.0, "respawn_at": []}
 	cast_target = FishingCastTarget.new()
 	cast_target.name = "CastTarget"
 	cast_target.manager = self
@@ -260,6 +266,7 @@ func find_cast(player: Node3D) -> Dictionary:
 	var best_d := INF
 	var best_pos := Vector3.ZERO
 	for id in GameState.world.fishing.pools:
+		if not can_fish_pool(id): continue
 		var p := pool_pos(id)
 		var to := Vector3(p.x - origin.x, 0, p.z - origin.z)
 		var d := to.length()
@@ -272,6 +279,7 @@ func find_cast(player: Node3D) -> Dictionary:
 	if best_pool != "":
 		var pd: Dictionary = GameState.world.fishing.pools[best_pool]
 		var title := "Golden Shoal" if pd.get("kind", "") == "golden" else String(pd.get("label", "Shimmering Pool"))
+		if pd.get("exhausted", false): title = "fading " + title
 		var text := ("Cast into the %s" % title) if have_rod else ("%s  (needs a Fishing Rod)" % title)
 		var pos := Vector3(best_pos.x, Layout.WATER_Y, best_pos.z)
 		if best_d > rng:       # pool edge within reach: aim at its near rim
@@ -538,11 +546,23 @@ func _host_tick() -> void:
 	var fs: Dictionary = GameState.world.fishing
 	var now := _now()
 	var changed := false
+	if not fs.has("respawn_at") or not (fs.respawn_at is Array): fs["respawn_at"] = []
 	for id in _pools().keys():
-		if float(_pools()[id].get("until", 0.0)) <= now:
+		var pd: Dictionary = _pools()[id]
+		if pd.get("exhausted", false):
+			if float(pd.get("grace_until", 0.0)) <= now:
+				_pools().erase(id)
+				if not pd.get("special", false):
+					fs.respawn_at.append(now + _rng.randf_range(POOL_RESPAWN_MIN, POOL_RESPAWN_MAX))
+				changed = true
+		elif float(pd.get("until", 0.0)) <= now:
 			_pools().erase(id)
 			changed = true
-	var normal := 0
+	# respawn timers that are still running hold their slot empty
+	var pending: Array = fs.respawn_at.filter(func(t): return float(t) > now)
+	if pending.size() != fs.respawn_at.size():
+		fs.respawn_at = pending
+	var normal := pending.size()
 	for id in _pools():
 		if not _pools()[id].get("special", false): normal += 1
 	var first_fill := normal == 0 and float(fs.get("next_spawn", 0.0)) == 0.0
@@ -561,18 +581,41 @@ func _host_tick() -> void:
 	if first_fill: fs.next_spawn = now
 	if changed: _broadcast_pools()
 
-func _host_pool_catch(id: String) -> void:
-	if not _pools().has(id): return
+## Host: someone (`who` = character name) landed a fish in pool `id`. Returns false if the catch
+## doesn't count as a pool catch (pool gone, or exhausted and `who` already fished it).
+func _host_pool_catch(id: String, who: String = "") -> bool:
+	if not _pools().has(id): return false
+	if who == "": who = String(GameState.profile.get("name", "host"))
 	var d: Dictionary = _pools()[id]
+	if not (d.get("fishers", null) is Dictionary): d["fishers"] = {}
+	if d.get("exhausted", false):
+		if d.fishers.has(who): return false
+		d.fishers[who] = true           # their one grace catch
+		_broadcast_pools(id)
+		return true
+	d.fishers[who] = true
 	d.charges = int(d.get("charges", 1)) - 1
 	if int(d.charges) <= 0:
-		_pools().erase(id)
-		GameState.world.fishing.next_spawn = _now() + _rng.randf_range(8.0, 20.0) / maxf(0.5, weather_mult("rare_pools"))
+		d.exhausted = true
+		d.grace_until = _now() + POOL_GRACE_MINUTES
 	_broadcast_pools(id)
+	return true
 
 @rpc("any_peer", "call_remote", "reliable")
 func _req_pool_catch(id: String) -> void:
-	if Net.is_host(): _host_pool_catch(id)
+	if Net.is_host():
+		_host_pool_catch(id, Net.player_name(multiplayer.get_remote_sender_id()))
+
+## Local view: would a fish landed in this pool right now count as a pool catch for me?
+func can_fish_pool(id: String) -> bool:
+	if not _pools().has(id): return false
+	var d: Dictionary = _pools()[id]
+	if not d.get("exhausted", false): return true
+	var me := String(GameState.profile.get("name", ""))
+	return not (d.get("fishers", {}) as Dictionary).has(me)
+
+func pool_is_exhausted(id: String) -> bool:
+	return bool(_pools().get(id, {}).get("exhausted", false))
 
 func _broadcast_pools(flash_id := "") -> void:
 	var json := JSON.stringify(_pools())
@@ -604,12 +647,15 @@ func _sync_pool_visuals() -> void:
 			pool_nodes.erase(id)
 			pool_removed.emit(id)
 	for id in pools:
+		if pool_nodes.has(id) and is_instance_valid(pool_nodes[id]):
+			pool_nodes[id].set_exhausted(bool(pools[id].get("exhausted", false)))
 		if not pool_nodes.has(id):
 			var d: Dictionary = pools[id]
 			var v := FishingPoolVisual.new()
 			v.setup(id, String(d.get("kind", "shimmer")), float(d.get("radius", POOL_RADIUS)))
 			v.name = id
 			add_child(v)
+			v.set_exhausted(bool(d.get("exhausted", false)))
 			v.global_position = pool_pos(id) + Vector3(0, 0.0, 0)
 			pool_nodes[id] = v
 			pool_spawned.emit(id, String(d.get("kind", "shimmer")), v.global_position)

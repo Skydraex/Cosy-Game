@@ -69,6 +69,11 @@ func _on_node_added(n: Node) -> void:
 	UiStyle.maybe_juice(_panel_layer, n)
 
 func _ensure_actions() -> void:
+	if not InputMap.has_action("photo_mode"):
+		InputMap.add_action("photo_mode")
+		var pe := InputEventKey.new()
+		pe.physical_keycode = KEY_P
+		InputMap.action_add_event("photo_mode", pe)
 	for i in 9:
 		var a := "hotbar_%d" % (i + 1)
 		if not InputMap.has_action(a):
@@ -182,6 +187,34 @@ func _key_hints() -> Control:
 	h.name = "KeyHints"
 	return h
 
+# ------------------------------------------------------------------ photo mode
+var photo: UiPhotoMode
+
+func open_photo() -> void:
+	if photo != null: return
+	if current_panel != "": _close_current(false)
+	if chat.typing: chat.close_input()
+	photo = UiPhotoMode.new()
+	photo.hud = self
+	root.add_child(photo)
+	photo.closed.connect(_on_photo_closed)
+	_hud_widgets.visible = false
+	_lock(true)
+	photo.begin()
+	Events.ui_panel_toggled.emit("photo", true)
+
+func close_photo() -> void:
+	if photo: photo.end()
+
+func _on_photo_closed() -> void:
+	if photo:
+		photo.queue_free()
+		photo = null
+	_hud_widgets.visible = true
+	_hud_widgets.modulate.a = 1.0
+	_lock(false)
+	Events.ui_panel_toggled.emit("photo", false)
+
 # ------------------------------------------------------------------ public API for other teams
 const SLOTS := ["top_center", "right_quest", "bottom_left_dialogue", "top_left"]
 
@@ -239,6 +272,9 @@ func open_panel(panel: String, data: Dictionary = {}) -> void:
 	panel = ALIASES.get(panel, panel)
 	if panel == "chat":
 		chat.open_input()
+		return
+	if panel == "photo":
+		open_photo()
 		return
 	if not PANELS.has(panel) and not _extra_panels.has(panel):
 		push_warning("HUD: unknown panel '%s'" % panel)
@@ -352,6 +388,10 @@ func _input(e: InputEvent) -> void:
 	if not e.is_pressed() or e.is_echo(): return
 	if chat.typing:
 		return
+	if photo != null:
+		if e is InputEventKey and photo.handle_key(e):
+			get_viewport().set_input_as_handled()
+		return
 	var fo := get_viewport().gui_get_focus_owner()
 	if fo is LineEdit or fo is TextEdit:
 		if e is InputEventKey and e.keycode == KEY_ESCAPE:
@@ -367,6 +407,10 @@ func _input(e: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 		return
 	if current_panel == "" and not build_active:
+		if e.is_action_pressed("photo_mode"):
+			open_photo()
+			get_viewport().set_input_as_handled()
+			return
 		if e.is_action_pressed("chat"):
 			chat.open_input()
 			get_viewport().set_input_as_handled()

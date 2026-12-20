@@ -29,19 +29,20 @@ def metal(n=1024, kind="iron", seed=131, dents=7, patina=0.5):
     # painted: each dent is lit on its lower-right rim, shaded upper-left (concave dish under top light)
     gy = np.roll(h, -2, 0) - np.roll(h, 2, 0)
     dishlight = np.clip(0.5 + gy * 20 / k, 0, 1)
-    col = ramp(big * 0.45 + facet * 0.15 + dishlight * 0.4, [(0, P[0]), (0.35, P[1]), (0.75, P[2]), (1, P[3])])
+    col = ramp(big * 0.55 + facet * 0.1 + dishlight * 0.35, [(0, P[0]), (0.35, P[1]), (0.75, P[2]), (1, P[3])])
     rim = smoothstep(0.55, 0.95, (f2 - f1) < 3 * k) * 0
     ridge = blur(np.clip(1 - (f2 - f1) / (5 * k), 0, 1), 1.5 * k)
-    col = mix(col, np.broadcast_to(hex2rgb(P[3]), col.shape), ridge * 0.35)
+    col = mix(col, np.broadcast_to(hex2rgb(P[3]), col.shape), ridge * 0.12)
     metal_m = np.ones((n, n), np.float32)
     rough = 0.38 + (1 - facet) * 0.12 + big * 0.05
     if patina > 0:
         hn = normalize(h)
         cav = 1 - ao_from_height(hn, gain=1.5)
-        pm = smoothstep(0.55, 0.75, fbm(n, 5, rng, 4) * 0.7 + cav * 0.8 * patina + (1 - big) * 0.15) * patina * 1.4
+        pm = smoothstep(0.55, 0.8, fbm(n, 4, rng, 3) * 0.7 + blur(cav, 3 * k) * 0.6 * patina + (1 - big) * 0.15) * patina
+        pm = blur(pm, 3 * k)
         ptex = fbm(n, 40, rng, 2)
         pc = ramp(ptex, [(0, hex2rgb(P[4]) * 0.8), (1, hex2rgb(P[4]) * 1.15)])
-        col = mix(col, pc, pm * 0.85)
+        col = mix(col, pc, pm * 0.6)
         metal_m = metal_m * (1 - pm)
         rough = rough * (1 - pm) + 0.85 * pm
     col, ao = finish(col, h, rng, hl=P[3], grime=P[0], hl_amt=0.5, grime_amt=0.9, grime_max=0.5, dir_light=0.2,
@@ -83,7 +84,7 @@ def leather(n=1024, seed=151, tone="brown"):
     h = pores * 0.25 - cr * 0.3 + fbm(n, 3, rng, 3) * 0.3
     big = fbm(n, 3, rng, 4)
     col = ramp(big * 0.85 + pores * 0.15, [(0, P[0]), (0.35, P[1]), (0.75, P[2]), (1, P[3])])
-    col = mix(col, np.broadcast_to(hex2rgb(P[0]), col.shape), cr * 0.4)
+    col = mix(col, np.broadcast_to(hex2rgb(P[0]), col.shape), cr * 0.2)
     col, ao = finish(col, h, rng, hl=P[3], grime=P[0], hl_amt=0.4, grime_amt=1.0, grime_max=0.5,
                      dir_light=0.12, nstr=4.0, paint=0.7)
     rough = 0.55 + (1 - pores) * 0.15 + cr * 0.1
@@ -220,14 +221,14 @@ def bark(n=1024, species="oak", seed=201):
         base = fbm(n, 4, rng, 4)
         col = ramp(base, [(0, "#d8d0c0"), (0.5, P[1]), (1, P[2])])
         # horizontal lenticels: short dark dashes
-        f1, f2, ids = voronoi(n, (28, 5), rng, 0.9, aspect=(1.0, 0.12))
+        f1, f2, ids = voronoi(n, (22, 6), rng, 0.9, aspect=(1.0, 0.18))
         dash = np.clip(1 - f1 / (5 * k), 0, 1) * (rand_per_label(ids, rng) > 0.35)
         # dark diamond/knot patches
         f1b, _, idb = voronoi(n, (4, 3), rng, 0.9, aspect=(1.0, 0.7))
-        patch = smoothstep(0.5, 0.45, f1b / (n / 4)) * (rand_per_label(idb, rng) > 0.5)
+        patch = smoothstep(0.32, 0.26, f1b / (n / 4)) * (rand_per_label(idb, rng) > 0.6)
         patch = patch * smoothstep(0.35, 0.55, fbm(n, 12, rng, 3))
-        dk = hex2rgb("#3c332e")
-        col = mix(col, np.broadcast_to(dk, col.shape), np.clip(dash * 0.85 + patch * 0.9, 0, 1))
+        dk = hex2rgb("#5e5450")
+        col = mix(col, np.broadcast_to(dk, col.shape), np.clip(dash * 0.6 + patch * 0.0, 0, 1))
         # peeling curls: lighter bands with a shadow under
         peel = smoothstep(0.7, 0.75, fbm(n, 8, rng, 3, aniso=(2.5, 0.6)))
         col = mix(col, np.broadcast_to(hex2rgb("#fff6e8"), col.shape), peel * 0.6)
@@ -236,7 +237,7 @@ def bark(n=1024, species="oak", seed=201):
     elif species in ("oak", "elder", "maple"):
         cfg = {"oak": dict(cells=(5, 12), asp=(0.22, 1.0), pal=["#2e2018", "#5e4532", "#7a5c43", "#a88866"], depth=0.9),
                "elder": dict(cells=(7, 14), asp=(0.35, 1.0), pal=["#3a3226", "#6e6450", "#8a7f66", "#b8ad90"], depth=0.6),
-               "maple": dict(cells=(9, 9), asp=(0.6, 1.0), pal=["#3a2e28", "#6e6058", "#8a7a70", "#b8a89a"], depth=0.45)}[species]
+               "maple": dict(cells=(8, 14), asp=(0.4, 1.0), pal=["#3a2e28", "#6e6058", "#8a7a70", "#b8a89a"], depth=0.45)}[species]
         P = cfg["pal"]
         f1, f2, ids = voronoi(n, cfg["cells"], rng, 0.9, aspect=cfg["asp"])
         # bark plates separated by furrows; vertical warp for flowing ridges
@@ -250,10 +251,10 @@ def bark(n=1024, species="oak", seed=201):
         h = blur(h, 1.0 * k)
         tone = rand_per_label(ids, rng)
         col = ramp(tone * 0.5 + ridge * 0.5, [(0, P[1]), (0.6, P[2]), (1, P[3])])
-        col = mix(np.broadcast_to(hex2rgb(P[0]), col.shape), col, plate)
+        col = mix(np.broadcast_to(hex2rgb(P[0]) * 0.5 + hex2rgb(P[1]) * 0.5, col.shape), col, plate)
         if species == "elder":
             mm = smoothstep(0.55, 0.62, fbm(n, 5, rng, 4) * 0.7 + (1 - plate) * 0.3)
-            col = mix(col, ramp(fbm(n, 60, rng, 2), [(0, "#3d6a2a"), (1, "#8db84a")]), mm)
+            col = mix(col, ramp(fbm(n, 60, rng, 2), [(0, "#4f7038"), (1, "#86a456")]), mm * 0.85)
             lich = smoothstep(0.7, 0.74, fbm(n, 14, rng, 3)) * plate
             col = mix(col, np.broadcast_to(hex2rgb("#b8c8a0"), col.shape), lich * 0.7)
             h = h + mm * 0.1
@@ -275,8 +276,8 @@ def bark(n=1024, species="oak", seed=201):
         col = mix(col, gc, glow * 0.85)
         extra = {"emission": gc * glow[..., None]}
         rough = np.full((n, n), 0.8, np.float32)
-    col, ao = finish(col, h, rng, hl=P[3], grime=P[0], hl_amt=0.45, grime_amt=1.3, grime_max=0.7,
-                     dir_light=0.15, nstr=7.0, stroke=4)
+    col, ao = finish(col, h, rng, hl=P[3], grime=P[0], hl_amt=0.4, grime_amt=1.0, grime_max=0.5,
+                     dir_light=0.15, nstr=6.0, stroke=4)
     if species == "starwood":
         col = mix(col, extra["emission"] * 1.2, np.clip(extra["emission"].max(-1) * 0.7, 0, 1))
     return dict(albedo=col, height=h, rough=rough, ao=ao, nstr=7.0, extra=extra)
@@ -392,7 +393,7 @@ def leaf_atlas(n=2048, seed=211):
 def props_trim(n=2048, seed=221):
     """Horizontal strips (v ranges top=1), each tiles along U:
        iron_strap_rivets [0.875,1.0], brass_band [0.8125,0.875], leather_strap_stitched [0.6875,0.8125],
-       rope [0.5625,0.6875], canvas_stripe [0.4375,0.5625], carved_wood_border [0.3125,0.4375],
+       rope [0.5625,0.6875], canvas_stripe [0.4375,0.5625], wood_board [0.3125,0.4375],
        painted_sign_board [0.1875,0.3125], stone_coping [0.0625,0.1875], copper_band [0.0,0.0625]"""
     from sets_masonry import stones
     from sets_wood import wood_trim, planks
@@ -414,7 +415,7 @@ def props_trim(n=2048, seed=221):
     H = np.zeros((n, n), np.float32)
     strips = [("iron_strap_rivets", 0.875, 1.0, "iron"), ("brass_band", 0.8125, 0.875, "brass"),
               ("leather_strap_stitched", 0.6875, 0.8125, "leather"), ("rope", 0.5625, 0.6875, "rope"),
-              ("canvas_stripe", 0.4375, 0.5625, "canvas"), ("carved_wood_border", 0.3125, 0.4375, "wood"),
+              ("canvas_stripe", 0.4375, 0.5625, "canvas"), ("wood_board", 0.3125, 0.4375, "wood"),
               ("painted_sign_board", 0.1875, 0.3125, "board"), ("stone_coping", 0.0625, 0.1875, "stone"),
               ("copper_band", 0.0, 0.0625, "copper")]
     for name, v0, v1, kind in strips:

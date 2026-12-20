@@ -58,7 +58,9 @@ var net_appearance := "":        # JSON of the appearance dictionary (on-change,
 		net_appearance = v
 		if model and v != "":
 			var d = JSON.parse_string(v)
-			if d is Dictionary: model.set_appearance(d)
+			if d is Dictionary:
+				model.set_appearance(d)
+				_loco_nat = {}
 
 # ---------------------------------------------------------------- internals
 var _input_locked := false
@@ -79,6 +81,8 @@ var _name_tag: Label3D
 var _world: Node = null
 var _spawn_pos := Vector3.ZERO
 var _sprinting := false
+var _loco_nat: Dictionary = {}
+var _build_mode := false
 var _tag_height := NAME_TAG_HEIGHT
 var _pivot_height := 1.85
 var _stride_accum := 0.0
@@ -144,6 +148,7 @@ func _ready() -> void:
 		camera.pivot_height = _pivot_height
 		camera.attach(self)
 		Events.ui_panel_toggled.connect(_on_ui_panel_toggled)
+		Events.build_mode_changed.connect(func(on): _build_mode = on)
 		_restore_position.call_deferred()
 		_make_night_light()
 	else:
@@ -278,6 +283,7 @@ func face_towards(world_pos: Vector3) -> void:
 func set_appearance(appearance: Dictionary) -> void:
 	var a := CharacterModel.sanitize(appearance)
 	if model: model.set_appearance(a)
+	_loco_nat = {}
 	net_appearance = JSON.stringify(a)
 	if is_local():
 		GameState.profile["appearance"] = a
@@ -509,13 +515,20 @@ func _update_animation(delta: float) -> void:
 		_land_timer -= delta
 		if _land_timer <= 0.0 and not _busy and not sitting:
 			model.play_locomotion()
-	# locomotion blend: 0 idle, 1 walk (~2.2 m/s), 2 run (>= RUN_SPEED)
+	# locomotion blend: 0 idle, 1 walk, 2 run; playback speed keeps the planted foot locked to the ground
+	if _loco_nat.is_empty(): _loco_nat = model.loco_speeds()
+	var w: float = _loco_nat.walk
+	var r: float = maxf(_loco_nat.run, w + 0.1)
 	var blend := 0.0
-	if speed > 0.05:
-		blend = clampf(speed / 2.2, 0.0, 1.0) if speed < 2.2 else 1.0 + clampf((speed - 2.2) / (RUN_SPEED - 2.2), 0.0, 1.0)
 	var scale_t := 1.0
-	if speed > RUN_SPEED + 0.2: scale_t = speed / RUN_SPEED
-	elif speed > 0.05 and speed < 2.2: scale_t = lerpf(0.7, 1.0, speed / 2.2)
+	if speed > 0.05:
+		if speed < w:
+			blend = speed / w
+			scale_t = lerpf(0.75, 1.0, blend)
+		else:
+			var f := clampf((speed - w) / (r - w), 0.0, 1.0)
+			blend = 1.0 + f
+			scale_t = clampf(speed / lerpf(w, r, f), 0.6, 1.8)
 	model.set_locomotion(blend, scale_t)
 	model._idle_weight_target = 1.0 if speed < 0.1 else 0.0
 	# footsteps
@@ -599,6 +612,8 @@ func _unhandled_input(event: InputEvent) -> void:
 				get_viewport().set_input_as_handled()
 				return
 	if _input_locked: return
+	if _build_mode:
+		return     # Farm/Housing build modes own clicks, X, emotes while active
 	if event.is_action_pressed("interact"):
 		_do_interact(false)
 		get_viewport().set_input_as_handled()

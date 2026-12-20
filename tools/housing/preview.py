@@ -163,6 +163,16 @@ def room(n, cx, cz, style_i, pattern, roof_yaw=0, chim=True):
 if layout == "starter":
     room(3, 0, 0, 0, {"S": ["window", "door", "window"]})
     target, dist = Vector((0, 0, 2.6)), 14
+elif layout == "fire":
+    h = 5 * U / 2
+    place("floor_5", (0, 0, 0), 0, 0)
+    for i, k in enumerate(["plain_a", "window", "plain_b", "window", "plain_a"]):
+        place("wall_" + k, (-h + U * (i + 0.5), 0, -h), 0, 0)
+    for i, k in enumerate(["plain_b", "plain_a", "window", "plain_a", "plain_b"]):
+        place("wall_" + k, (-h, 0, -h + U * (i + 0.5)), 90, 0)
+    place("corner", (-h, 0, -h), 0, 0)
+    place("fireplace", (0, 0, -h), 0, 0)
+    target, dist = Vector((0, 3.0, 1.2)), 6.5
 elif layout == "pieces":
     for i, k in enumerate(["plain_a", "plain_b", "window", "arch", "door"]):
         place("wall_" + k, (i * 1.8 - 3.6, 0, 0), 180, 0)
@@ -192,7 +202,7 @@ w.node_tree.nodes["Background"].inputs[1].default_value = 0.8
 # camera (from the south-west, looking at the front)
 cam_d = bpy.data.cameras.new("c"); cam_d.lens = 35
 cam = bpy.data.objects.new("c", cam_d); sc.collection.objects.link(cam); sc.camera = cam
-az, el = math.radians(-125), math.radians(24)
+az, el = (math.radians(-100), math.radians(18)) if layout == "fire" else (math.radians(-125), math.radians(24))
 cam.location = target + Vector((math.cos(az) * math.cos(el), math.sin(az) * math.cos(el), math.sin(el))) * dist
 d = target - cam.location
 cam.rotation_euler = d.to_track_quat("-Z", "Y").to_euler()

@@ -40,7 +40,7 @@ const TEX_ROOT := "res://assets/textures/"
 ## material's own colour tints the texture (true for near-neutral sets like plaster/roof/fabric; false for full-colour
 ## sets; a float = tint by the colour lerped that far towards white, for full-colour sets that still need variety).
 const MAT_TEXTURES := [
-	["plaster", ["plaster"], true],
+	["plaster", ["plaster_clean", "plaster"], true],
 	["roof_slate", ["roof_slate", "roof_shingle_slate", "roof_shingle_clay"], false],
 	["roof_moss", ["roof_mossy", "roof_shingle_wood", "roof_shingle_clay"], false],
 	["roof_terracotta", ["roof_terracotta", "roof_shingle_clay"], false],
@@ -71,6 +71,7 @@ const MAT_TEXTURES := [
 	["rock_starstone", ["rock_cool", "rock"], true],
 	["rock", ["rock", "fieldstone"], true],
 	["stone_path", ["flagstone", "cobble"], false],
+	["stone_block", ["rock", "stone_foundation", "flagstone"], true],
 	["stone", ["fieldstone", "cobble", "rock"], true],
 	["iron", ["metal_iron"], true],
 	["brass", ["metal_brass", "metal_iron"], true],
@@ -152,11 +153,11 @@ static func environment(sky := true) -> Environment:
 	var e := Environment.new()
 	if sky:
 		var sm := ProceduralSkyMaterial.new()
-		sm.sky_top_color = Color(0.38, 0.62, 0.92)
-		sm.sky_horizon_color = Color(0.93, 0.86, 0.78)
+		sm.sky_top_color = Color("#4F9BE0")
+		sm.sky_horizon_color = Color("#EADFC2")
 		sm.sky_curve = 0.12
-		sm.ground_bottom_color = Color(0.35, 0.42, 0.33)
-		sm.ground_horizon_color = Color(0.88, 0.84, 0.76)
+		sm.ground_bottom_color = Color("#5E7C46")
+		sm.ground_horizon_color = Color("#D9D2B4")
 		sm.sun_angle_max = 22.0
 		sm.sun_curve = 0.08
 		var s := Sky.new()
@@ -168,8 +169,8 @@ static func environment(sky := true) -> Environment:
 		e.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
 	else:
 		e.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	e.ambient_light_color = Color(0.55, 0.62, 0.86)    # cool fill -> soft, cool shadows
-	e.ambient_light_energy = 0.6
+	e.ambient_light_color = Color(0.6, 0.58, 0.9)    # cool fill -> soft, cool shadows
+	e.ambient_light_energy = 0.5
 	# AgX: gentle highlight roll-off, keeps saturated colours from clipping
 	e.tonemap_mode = Environment.TONE_MAPPER_AGX
 	e.tonemap_exposure = 1.0
@@ -300,7 +301,10 @@ static func _texture_for_material(mname: String) -> Array:
 	# a library set with exactly the material's name wins (roof_rose, roof_teal, brick, fieldstone, rope, ...)
 	var base := mname.get_slice(".", 0)
 	if has_texture_set(base):
-		return [base, bool(_load_set(base).get("tint_ready", false))]
+		var tr := bool(_load_set(base).get("tint_ready", false))
+		# coloured plaster variants have exposed-patch blotches: plaster goes through the table (clean + tint)
+		if not base.begins_with("plaster"):
+			return [base, tr]
 	for row in MAT_TEXTURES:
 		if String(row[0]) in mname:
 			for cand in row[1]:
@@ -419,6 +423,8 @@ static func _convert(src: Material, mi: MeshInstance3D, mesh: Mesh, surface: int
 		var tm := _texture_for_material(mname)
 		if not tm.is_empty():
 			_apply_set(m, tm[0], 1.0, kind == "stone" or bool(opts.get("_triplanar", false)))
+			if String(tm[0]).begins_with("bark_"):
+				m.set_shader_parameter("normal_strength", 0.55)
 			if String(tm[0]).begins_with("metal_"):
 				m.set_shader_parameter("metallic", 0.85)
 			var tint = tm[1]
@@ -438,7 +444,8 @@ static func _convert(src: Material, mi: MeshInstance3D, mesh: Mesh, surface: int
 			if "leafcard" in mname:
 				# alpha-cut leaf-cluster cards: UVs point straight into the Materials team's leaves_atlas cells
 				var d := _load_set("leaves_atlas")
-				m.set_shader_parameter("albedo", Color(1, 1, 1))
+				# never a white quad: without the atlas the cards fall back to painted leaf-mid green
+				m.set_shader_parameter("albedo", Color(1, 1, 1) if d.has("albedo") else Color("#5C9C3A"))
 				m.set_shader_parameter("alpha_scissor", 0.45)
 				m.set_shader_parameter("uv1_scale", Vector3.ONE)
 				m.set_shader_parameter("hue_variation", 0.05)
@@ -448,6 +455,9 @@ static func _convert(src: Material, mi: MeshInstance3D, mesh: Mesh, surface: int
 				if d.has("normal"):
 					m.set_shader_parameter("normal_tex", d["normal"])
 					m.set_shader_parameter("use_normal_tex", true)
+					m.set_shader_parameter("normal_strength", 0.5)
+				m.set_shader_parameter("inner_strength", 0.25)
+				m.set_shader_parameter("noise_strength", 0.04)
 		"stone":
 			if opts.has("_moss_amount"):
 				m.set_shader_parameter("moss_amount", opts["_moss_amount"])

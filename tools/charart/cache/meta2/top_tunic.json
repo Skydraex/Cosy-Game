@@ -8,9 +8,13 @@
   "primary": "Tunic",
   "secondary": "Belt & cuffs"
  },
+ "fabric": {
+  "primary": "linen",
+  "secondary": "leather"
+ },
  "slot": "top",
  "id": "tunic",
- "tris": 11982,
+ "tris": 12000,
  "materials": [
   "fixed_brass",
   "primary",

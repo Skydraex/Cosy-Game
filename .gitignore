@@ -7,3 +7,4 @@ export_credentials.cfg
 *.tmp
 # Python
 __pycache__/
+team/review/references/

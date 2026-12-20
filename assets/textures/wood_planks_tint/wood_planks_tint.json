@@ -1,0 +1,8 @@
+{
+ "tile_m": 1.2,
+ "size": 1024,
+ "group": "wood",
+ "tint_ready": true,
+ "notes": "greyscale value version of wood_planks for recolouring",
+ "source": "procedural (tools/materials), Hearthvale original"
+}

@@ -16,7 +16,8 @@ from hvanim import clips as clipdefs
 
 from hvanim.profiles import current as _profile
 _P = _profile()["name"]
-BAKED = os.path.join(os.path.dirname(os.path.abspath(__file__)), "baked" if _P == "kaykit" else "baked_" + _P)
+BAKED = os.environ.get("HV_BAKED") or os.path.join(os.path.dirname(os.path.abspath(__file__)),
+                                                   "baked" if _P == "kaykit" else "baked_" + _P)
 
 
 def main(argv):
@@ -39,6 +40,8 @@ def main(argv):
         else:
             frames = eng.bake(clip)
             d = frames_to_json(clip, frames, rig)
+            if d.get("speed"):
+                d["speed"] = d["speed"] * eng.remap.kf   # strides scale with leg length
             with open(os.path.join(BAKED, n + ".json"), "w") as f:
                 json.dump(d, f, separators=(",", ":"))
         print("BAKED %s  %d frames  %.1fs" % (n, len(frames), time.time() - t0))

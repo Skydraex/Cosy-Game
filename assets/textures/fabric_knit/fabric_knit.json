@@ -1,0 +1,8 @@
+{
+ "tile_m": 0.2,
+ "size": 1024,
+ "group": "fabric",
+ "tint_ready": true,
+ "notes": "chunky stockinette, 16 stitches per tile",
+ "source": "procedural (tools/materials), Hearthvale original"
+}

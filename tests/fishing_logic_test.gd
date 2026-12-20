@@ -198,12 +198,32 @@ func _run() -> void:
 	ok(p0.distance_to(p1) <= span + 0.01, "pool drifts within its path")
 	# cast into a pool
 	ok(m.pool_contains(pid, m.pool_pos(pid)) and m.pool_bonus(pid) == 1, "pool contains its centre, bonus 1")
-	# charges: each pool catch uses one, then it relocates
+	# charges: each pool catch uses one; then a shared grace window (DESIGN v5)
+	for k in GameState.world.fishing.pools: GameState.world.fishing.pools[k].until = 1.0e12
 	var ch := int(d.charges)
 	for i in ch:
 		m._host_pool_catch(pid)
-	ok(not GameState.world.fishing.pools.has(pid), "pool fades after %d catches" % ch)
+	var pools_now: Dictionary = GameState.world.fishing.pools
+	ok(pools_now.has(pid) and pools_now[pid].exhausted, "exhausted pool lingers in its grace window")
+	ok(not m.can_fish_pool(pid), "the player who emptied it gets no more pool catches")
+	ok(not m._host_pool_catch(pid), "host rejects a second grace catch from the same player")
+	ok(m._host_pool_catch(pid, "Friend"), "another player still lands one pool catch in the grace window")
+	ok(not m._host_pool_catch(pid, "Friend"), "...but only one")
+	var spot_count := m.get_pools().size()
+	GameState.world.time.minute += 30
+	m._host_tick()
+	ok(GameState.world.fishing.pools.has(pid), "still there 30 min (s) into the grace window")
+	GameState.world.time.minute += 31
+	m._host_tick()
+	ok(not GameState.world.fishing.pools.has(pid), "despawns after the ~60 s grace window")
+	var ra: Array = GameState.world.fishing.respawn_at
+	ok(ra.size() == 1 and float(ra[0]) - m._now() >= 59.0 and float(ra[0]) - m._now() <= 120.0, "respawn timer 1-2 in-game hours, saved in world.fishing.respawn_at")
+	ok(m.get_pools().size() == spot_count - 1, "no instant relocation while the respawn timer runs")
+	GameState.world.time.minute += 121
+	m._host_tick()
+	ok(m.get_pools().size() == spot_count and GameState.world.fishing.respawn_at.is_empty(), "pool re-appears elsewhere after the timer")
 	# expiry -> relocation
+	for k in GameState.world.fishing.pools: GameState.world.fishing.pools[k].until = 0.0
 	var before: Array = GameState.world.fishing.pools.keys()
 	GameState.world.time.day += 1
 	m._host_tick()

@@ -1,0 +1,49 @@
+{
+ "tile_m": [
+  1.0,
+  1.0
+ ],
+ "size": 2048,
+ "group": "props",
+ "tint_ready": false,
+ "notes": "trim sheet, see strips",
+ "source": "procedural (tools/materials), Hearthvale original",
+ "strips": {
+  "iron_strap_rivets": [
+   0.875,
+   1.0
+  ],
+  "brass_band": [
+   0.8125,
+   0.875
+  ],
+  "leather_strap_stitched": [
+   0.6875,
+   0.8125
+  ],
+  "rope": [
+   0.5625,
+   0.6875
+  ],
+  "canvas_stripe": [
+   0.4375,
+   0.5625
+  ],
+  "wood_board": [
+   0.3125,
+   0.4375
+  ],
+  "painted_sign_board": [
+   0.1875,
+   0.3125
+  ],
+  "stone_coping": [
+   0.0625,
+   0.1875
+  ],
+  "copper_band": [
+   0.0,
+   0.0625
+  ]
+ }
+}

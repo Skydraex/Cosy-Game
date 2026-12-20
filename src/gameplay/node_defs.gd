@@ -8,6 +8,46 @@ extends RefCounted
 
 const MINUTES_DAY := 1440
 
+## ---- DESIGN v5 tunables (all node timing lives here) ----
+const TUNING := {
+	"grace_seconds": 60.0,        # felled log / cracked rock / picked-over patch stays harvestable by others (real s)
+	"grace_all_done_seconds": 6.0,# once every player in the session has harvested, despawn after this instead
+	"respawn_clearance": 1.2,     # m beyond the node's radius that must be free of players before it regrows
+	"respawn_check_minutes": 2,   # host re-checks respawns every N game minutes
+	"hit_heal_ms": 30000,         # a partially chopped node heals after this long untouched
+}
+## Respawn after despawn, in game minutes (-1 = 6am next morning).
+const RESPAWN := {
+	"tree_birch": 1440, "tree_oak": 1800, "tree_maple": 2160, "tree_elder": 2880, "tree_starwood": 4320,
+	"rock_stone": 1440, "rock_copper": 1440, "rock_iron": 1440, "rock_gold": 1440, "rock_crystal": 2160, "rock_starstone": 2880,
+	"berry_bush": -1, "mushroom": -1, "flower": -1, "herb": -1, "fiber": -1, "moonpetal": 2 * MINUTES_DAY,
+}
+
+## Rare finds (DESIGN v7.3): [item, base chance] rolled independently for EVERY harvesting player
+## (felling/breaking contributors and grace-window shares alike). Boosted by skill level + tool tiers above the node.
+const RARE := {
+	"tree_birch": [["bird_nest", 0.04]],
+	"tree_oak": [["bird_nest", 0.03], ["golden_acorn", 0.025], ["amber", 0.015]],
+	"tree_maple": [["maple_sugar", 0.03], ["amber", 0.02]],
+	"tree_elder": [["heartwood_knot", 0.025], ["amber", 0.02]],
+	"tree_starwood": [["star_sap", 0.025], ["heartwood_knot", 0.01]],
+	"rock_stone": [["garnet", 0.03]],
+	"rock_copper": [["garnet", 0.04]],
+	"rock_iron": [["jade", 0.035], ["garnet", 0.02]],
+	"rock_gold": [["amethyst", 0.03], ["jade", 0.02]],
+	"rock_crystal": [["topaz", 0.03], ["amethyst", 0.02]],
+	"rock_starstone": [["sapphire", 0.025], ["starheart", 0.006], ["topaz", 0.02]],
+}
+const RARE_LEVEL_BONUS := 0.04   # +4% of the base chance per skill level above 1
+const RARE_TIER_BONUS := 0.25    # +25% of the base chance per tool tier above the node's tier
+const RARE_MAX := 0.35
+
+static func rare_chance(base: float, level: int, tiers_over: int) -> float:
+	return minf(RARE_MAX, base * (1.0 + RARE_LEVEL_BONUS * (level - 1)) * (1.0 + RARE_TIER_BONUS * maxi(0, tiers_over)))
+
+static func respawn_minutes(kind: String) -> int:
+	return int(RESPAWN.get(kind, DEFS.get(kind, {}).get("respawn", MINUTES_DAY)))
+
 ## tier = minimum usable tool tier, level = minimum skill level (SPEC DESIGN v2 §B).
 const TREE_DIR := "res://assets/custom/environment/trees/"
 const ROCK_DIR := "res://assets/custom/environment/rocks/"

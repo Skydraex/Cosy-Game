@@ -73,7 +73,16 @@ func _on_hit_fx(_player, _local: bool) -> void:
 	Sfx.play("leaf_rustle", p)
 	GameplayFx.shake(visual, 0.12, 0.3)
 
-func _on_deplete_fx(instant: bool, _peer: int) -> void:
+## Picked: the patch looks picked-over (smaller) but others can still take their share.
+func _on_grace_fx(instant: bool, _peer: int) -> void:
+	var picked := _base_scale * Vector3(0.82, 0.7, 0.82)
+	if instant:
+		visual.scale = picked
+		return
+	var tw := create_tween()
+	tw.tween_property(visual, "scale", picked, 0.25).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+
+func _on_despawn_fx(instant: bool) -> void:
 	if _empty:
 		_empty.visible = true
 		visual.visible = false

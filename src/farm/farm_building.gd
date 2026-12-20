@@ -12,10 +12,14 @@ var model: Node3D = null
 var _light: OmniLight3D = null
 var _aabb := AABB()
 var _highlight := false
+var _shows_root: Node3D = null
+var _show_nodes: Array = []   # [{node, base: Vector3, cell: float, phase: float}]
+var _t := 0.0
 
 static var _hl_mat: StandardMaterial3D = null
 
 func setup(f: FarmManager, pid: int, id: String, d: Dictionary) -> void:
+	set_process(false)
 	farm = f
 	plot_id = pid
 	uid = id
@@ -43,8 +47,13 @@ func setup(f: FarmManager, pid: int, id: String, d: Dictionary) -> void:
 		cs.position = _aabb.get_center()
 		body.add_child(cs)
 		add_child(body)
-	if String(entry.get("use", "")) != "":
+	if String(entry.get("use", "")) != "" or String(entry.get("display", "")) != "":
 		add_to_group("interactable")
+	if String(entry.get("display", "")) != "":
+		_shows_root = Node3D.new()
+		_shows_root.name = "Shows"
+		add_child(_shows_root)
+		refresh_display()
 	if bid == "lamp_post" or bid == "lamp" or bid == "hearth_lantern":
 		_light = OmniLight3D.new()
 		_light.light_color = Color(1.0, 0.78, 0.48)
@@ -54,6 +63,64 @@ func setup(f: FarmManager, pid: int, id: String, d: Dictionary) -> void:
 		_light.position = Vector3(_aabb.get_center().x, _aabb.end.y - 0.35, _aabb.get_center().z)
 		add_child(_light)
 		update_light()
+
+## Rebuild the one-of-each item models shown in a collector display.
+func refresh_display() -> void:
+	if _shows_root == null: return
+	for c in _shows_root.get_children(): c.queue_free()
+	_show_nodes.clear()
+	var shows: Array = farm.plot_data(plot_id).buildings.get(uid, {}).get("shows", []) if farm else []
+	var n := shows.size()
+	set_process(n > 0)
+	if n == 0: return
+	var a := _aabb
+	var w := a.size.x * 0.8
+	var h := a.size.y * 0.7
+	var cols := maxi(1, int(ceil(sqrt(float(n) * w / maxf(h, 0.1)))))
+	var rows := int(ceil(float(n) / cols))
+	var cell := minf(w / cols, h / rows)
+	for i in n:
+		var id := String(shows[i].id)
+		var m := FarmModels.instance(String(ItemDB.get_item(id).get("model", "")))
+		if m == null:
+			m = Node3D.new()
+			FarmModels._sphere(m, 0.5, Vector3(0, 0.5, 0), FarmModels.mat("show_" + id, Color.from_hsv(float(hash(id) % 360) / 360.0, 0.55, 0.9)))
+		var holder := Node3D.new()
+		holder.add_child(m)
+		var ma := FarmModels.aabb_of(m)
+		var big := maxf(ma.size.x, maxf(ma.size.y, ma.size.z))
+		var sc := (cell * 0.7) / maxf(big, 0.01)
+		m.scale = Vector3.ONE * sc
+		m.position = -ma.get_center() * sc
+		var cx := a.position.x + a.size.x * 0.1 + (i % cols + 0.5) * (w / cols)
+		var cy := a.position.y + a.size.y * 0.15 + (rows - 1 - i / cols + 0.5) * (h / rows)
+		holder.position = Vector3(cx, cy, a.get_center().z)
+		_shows_root.add_child(holder)
+		_show_nodes.append({"node": holder, "base": holder.position, "cell": cell, "phase": float(i) * 1.7})
+
+## Gentle life in displays: fish swim, bugs flutter, gems turn slowly.
+func _process(delta: float) -> void:
+	if _show_nodes.is_empty(): return
+	_t += delta
+	var kind := String(entry.get("display", ""))
+	for d in _show_nodes:
+		var n: Node3D = d.node
+		if not is_instance_valid(n): continue
+		var ph: float = _t + float(d.phase)
+		var c: float = d.cell
+		match kind:
+			"fish":
+				n.position = d.base + Vector3(sin(ph * 0.6) * c * 0.3, sin(ph * 1.3) * c * 0.05, 0)
+				n.rotation.y = PI * 0.5 if cos(ph * 0.6) > 0.0 else -PI * 0.5
+			"bug":
+				n.position = d.base + Vector3(sin(ph * 0.9) * c * 0.15, absf(sin(ph * 2.1)) * c * 0.12, cos(ph * 0.7) * c * 0.1)
+				for w in ["WingL", "WingR"]:
+					var wing := n.find_child(w, true, false) as Node3D
+					if wing: wing.rotation.z = sin(ph * 22.0) * 0.7 * (1.0 if w == "WingL" else -1.0)
+			"gem":
+				n.rotation.y = ph * 0.6
+			_:
+				n.rotation.y = sin(ph * 0.4) * 0.25
 
 func is_fence() -> bool:
 	return bool(entry.get("fence", false))
@@ -115,28 +182,37 @@ func seat_front_point() -> Vector3:
 func get_interact_text(player) -> String:
 	if farm == null: return ""
 	var who: String = farm.name_of(player)
+	if String(entry.get("display", "")) != "":
+		return ("Stock %s" if String(data.get("owner", "")) == who else "Look at %s") % entry.get("name", bid)
 	match String(entry.get("use", "")):
 		"sleep":
 			return "Sleep" if farm.is_bedtime() else ""
 		"chest":
-			return "Open Chest" if farm.can_help(plot_id, who) else ""
+			return "Open Storage" if farm.storage_capacity(who) > 0 else "Open Storage (place a chest on your plot first)"
 		"workbench":
-			return "Use Workbench" if farm.can_help(plot_id, who) else ""
+			return "Use Workbench" if farm.can(plot_id, who, "stations") else ""
 		"cooking":
-			return "Cook" if farm.can_help(plot_id, who) else ""
+			return "Cook" if farm.can(plot_id, who, "stations") else ""
 		"sit":
 			return "Sit"
 		"well":
-			return "Refill Watering Can" if farm.water_capacity() != 0 else ""
+			return "Refill Watering Can" if farm.water_capacity() != 0 and farm.can(plot_id, who, "stations") else ""
 	return ""
 
 func interact(player) -> void:
 	if farm == null: return
+	if String(entry.get("display", "")) != "":
+		Events.open_panel.emit("display", {"uid": uid, "plot_id": plot_id, "kind": entry.display, "types": int(entry.get("types", 0)),
+			"owner": String(data.get("owner", "")), "can_edit": String(data.get("owner", "")) == farm.name_of(player)})
+		return
 	match String(entry.get("use", "")):
 		"sleep":
 			await farm.sleep_with(player, self)
 		"chest":
-			Events.open_panel.emit("chest", {"chest_uid": uid, "plot_id": plot_id})
+			if farm.storage_capacity(farm.name_of(player)) <= 0:
+				Events.toast.emit("Place a chest on your own plot to unlock your storage.", "info")
+			else:
+				Events.open_panel.emit("chest", {"chest_uid": uid, "plot_id": plot_id})
 		"workbench":
 			Events.open_panel.emit("crafting", {"station": "workbench"})
 		"cooking":

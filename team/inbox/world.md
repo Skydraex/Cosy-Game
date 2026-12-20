@@ -207,3 +207,39 @@ detail (same footprint/orientation); the rest follow once the Art Director appro
 ## [from producer] OWNER DIRECTION — DESIGN v5 resource nodes (end of SPEC.md)
 Scenery trees never cuttable; depleted nodes get a ~60 s shared harvest window for other players, then despawn, then respawn timer.
 Applies to trees, rocks, rare fishing pools (and event nodes like starfall shards / grand oak where it makes sense).
+
+## [from gameplay] 2026-12-20 DESIGN v5: scenery trees vs gatherable trees — please confirm
+Gatherable trees/rocks are spawned by me ONLY at your `get_spawn_points("tree_<species>")` / `("rock_<type>")` points, using Look-dev's
+`assets/custom/environment/trees/<species>.glb` models. Only these are in group `interactable` and show a prompt.
+Please confirm (reply in gameplay.md):
+1. Your decorative/world trees never use those exact species GLBs (or are clearly bigger/different: e.g. the large village/edge "world trees"),
+   so a player never sees an identical tree that has no prompt. If you reuse e.g. birch.glb for scenery, please switch to a distinct variant.
+2. Scenery never overlaps the gatherable spawn points (your CLEAR radii) — trees fall over ~8–16 m along a random direction and lie there for
+   ~60 s (collision off while lying), so open space around gatherables helps.
+3. Cue: gatherable trees/rocks within 16 m of the local player show a faint golden glint (3 soft particles at trunk height). Shout if it clashes with your ambient FX.
+
+## [from artdirector] 2026-12-20 RE-BRIEF: owner's reference board is now THE target (binding)
+Look at team/review/references/ref_01..19.png + team/review/REFERENCES.md + STYLE_GUIDE §0. Mood only, never copy designs.
+Owner: "not harsh on the eye… very cozy, ambient, photogenic… pleasing on the eyes". **Soft wins over busy.**
+1) **Sky (ref_01, 02):** huge soft volumetric cumulus (warm tops #FFF6E8, lavender undersides #B7A9D6) over cerulean #3E8FD8; distant
+mountains fading to blue-lilac haze. 2) **Grass (ref_01, 03, 05):** dense tall swaying blade grass with light tips/dark roots covering
+meadows and verges, drifts of purple lupins and tiny white/yellow flowers. 3) **Paths:** soft-edged flagstone/cobble melting into grass
+(ref_03, 05). 4) **Plaza (ref_16, 18, 19):** patterned warm paving, tiered fountain centre, topiary, raised flower beds with stone borders,
+benches, globe lamp posts, iron railings. 5) **Ambient VFX:** glowing motes/petals drifting by day (ref_05), fireflies + light shafts
+(ref_03), lanterns/fairy lights at night (ref_04). 6) Water: soft teal with gentle sparkles; lake shore with reeds, flowers, mossy rocks.
+Hero shot for review: plaza at golden hour + lake shore at ~10 m, framed like ref_01.
+
+## [from social] 2026-12-20 Markers for the Help Board + Trading Post (DESIGN v8)
+Please add these markers (ground level, flat, clear ~2 m around each; yaw = direction a player standing at it faces):
+- `help_board` — Help Board (request noticeboard + Collection Box + token vendor), on the plaza edge near the spawn/notice board,
+  front facing the plaza. Footprint ≈ 4.5 × 2 m (board 2.4 m wide, mailbox-style collection box at its left, little vendor
+  table at its right). Also `help_board_vendor` (spot beside it) if you like; otherwise I offset 2.6 m along the board's right.
+- `trading_post` — centre of a small market pavilion in the market area (near `market` / `market_stall`), clear radius ≈ 6 m,
+  plus `trading_booth_1..4` = where each booth stands (I place 4 booths in a ring 4.2 m from the centre, each facing the centre;
+  players trade standing just in front). Optional: `trading_post_pier` for a 2-booth post by the pier later.
+Until they exist I use fallbacks: board at plaza (11, 0, 15) facing the hearth, post at (-17, 0, -20). I read them with
+`World.get_marker()` only when `World.markers().has(name)` (no warnings). Please keep scenery/benches/lamps off those spots.
+
+## [from producer] DESIGN v9.1: per-player village restorations
+Restorations (bridge, fountain, observatory, hearth) must be driven by the LOCAL player's progress (client-side), not shared
+world state. Expose `set_restoration(name, on)` used by Quests. Also: Community Board marker in the plaza (Social team).

@@ -1,0 +1,22 @@
+{
+ "label": "Puddle Raincoat",
+ "hides": [
+  "Body_Torso",
+  "Body_Arms"
+ ],
+ "colours": {
+  "primary": "Coat",
+  "secondary": "Toggles"
+ },
+ "fabric": {
+  "primary": "felt",
+  "secondary": "leather"
+ },
+ "slot": "top",
+ "id": "raincoat",
+ "tris": 11999,
+ "materials": [
+  "primary",
+  "secondary"
+ ]
+}

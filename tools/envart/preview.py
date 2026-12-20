@@ -39,6 +39,8 @@ for f in files:
                 mn = Vector(map(min, mn, w)); mx = Vector(map(max, mx, w))
     roots = [o for o in new if o.parent is None]
     dx = x - mn.x
+    if "first_dx" not in globals():
+        first_dx = dx
     for o in roots:
         o.location.x += dx
     x += (mx.x - mn.x) + 1.0
@@ -46,7 +48,7 @@ for f in files:
 # ---- textured preview: mirror Lookdev's material-name -> texture-set mapping
 import json
 TEX = "/home/claude/hearthvale/assets/textures/"
-TABLE = [("plaster", ["plaster"], True), ("roof_slate", ["roof_slate", "roof_shingle_slate"], False),
+TABLE = [("plaster", ["plaster_clean", "plaster"], True), ("roof_slate", ["roof_slate", "roof_shingle_slate"], False),
          ("roof_moss", ["roof_mossy", "roof_shingle_wood"], False), ("roof_terracotta", ["roof_terracotta", "roof_shingle_clay"], False),
          ("roof", ["roof_shingle_clay"], True), ("thatch", ["thatch", "thatch_straw"], False), ("hay", ["thatch_straw", "thatch"], False),
          ("timber", ["wood_beam", "wood_planks"], False), ("wood_dark", ["wood_beam", "wood_planks"], False),
@@ -56,7 +58,7 @@ TABLE = [("plaster", ["plaster"], True), ("roof_slate", ["roof_slate", "roof_shi
          ("door", ["wood_planks_painted", "wood_planks"], 0.15), ("plank", ["wood_planks"], False), ("wood", ["wood_planks"], 0.55),
          ("bark_birch", ["bark_birch"], False), ("bark_maple", ["bark_maple", "bark_oak"], False), ("bark_elder", ["bark_elder", "bark_oak"], False),
          ("bark_star", ["bark_starwood"], True), ("bark", ["bark_oak"], False), ("brick", ["brick"], False), ("chimney_pot", ["terracotta", "brick"], True),
-         ("cobble", ["cobble", "fieldstone"], False), ("stone_path", ["flagstone", "cobble"], False), ("rock", ["rock", "fieldstone"], True),
+         ("cobble", ["cobble", "fieldstone"], False), ("stone_path", ["flagstone", "cobble"], False), ("stone_block", ["rock", "stone_foundation", "flagstone"], True), ("rock", ["rock", "fieldstone"], True),
          ("stone", ["fieldstone", "cobble", "rock"], True), ("iron", ["metal_iron"], True), ("brass", ["metal_brass"], True),
          ("burlap", ["fabric_burlap", "fabric_canvas"], True), ("rope", ["rope"], True), ("cloth_red", ["fabric_awning_red", "fabric_canvas"], True),
          ("cloth", ["fabric_canvas"], True), ("soil", ["dirt"], True)]
@@ -68,7 +70,7 @@ def tint_ready(c):
 
 
 def find_set(mn):
-    if os.path.exists(TEX + mn + "/" + mn + "_albedo.png"):
+    if os.path.exists(TEX + mn + "/" + mn + "_albedo.png") and not mn.startswith("plaster"):
         return mn, bool(tint_ready(mn))
     for key, cands, tint in TABLE:
         if key in mn:
@@ -101,7 +103,8 @@ def texture_materials():
                 tile = t[0] if isinstance(t, list) else t
         nt = m.node_tree
         b = [n for n in nt.nodes if n.type == "BSDF_PRINCIPLED"][0]
-        col = list(b.inputs["Base Color"].default_value)
+        import envlib
+        col = envlib._hex(envlib.MATS[mn][0]) + [1.0] if mn in envlib.MATS else list(b.inputs["Base Color"].default_value)
         uvn = nt.nodes.new("ShaderNodeTexCoord")
         mp = nt.nodes.new("ShaderNodeMapping")
         sc = 1.0 if mn == "leafcard" else 1.0 / tile
@@ -178,9 +181,18 @@ cx = (x - 1.0 - 1.2) / 2
 span = max(x + 1.2, maxh * 1.6)
 dist = span * 0.95 + 2
 target = Vector((cx, 0, maxh * 0.4))
+custom = None
+if "," in cam_mode:
+    v = [float(x) for x in cam_mode.split(",")]
+    custom = (Vector(v[:3]), Vector(v[3:6]))
+    cam_mode = "front"
 d = {"front": Vector((0.2, 1.0, 0.38)), "side": Vector((1.0, 0.6, 0.4)), "top": Vector((0.3, 0.6, 1.0)),
      "back": Vector((-0.2, -1.0, 0.38))}[cam_mode].normalized()
 co.location = target + d * dist
+if custom:
+    # custom camera in Godot coords (x, y-up, z) relative to the first model's placed origin
+    gx = lambda p: Vector((p.x + first_dx, -p.z, p.y))
+    co.location = gx(custom[0]); target = gx(custom[1])
 co.rotation_euler = (target - co.location).to_track_quat("-Z", "Y").to_euler()
 sc.render.engine = "CYCLES"
 sc.cycles.device = "CPU"

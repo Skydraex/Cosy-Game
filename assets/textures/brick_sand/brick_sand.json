@@ -1,0 +1,8 @@
+{
+ "tile_m": 1.0,
+ "size": 1024,
+ "group": "stone",
+ "tint_ready": false,
+ "notes": "",
+ "source": "procedural (tools/materials), Hearthvale original"
+}

@@ -1,0 +1,8 @@
+{
+ "tile_m": 1.0,
+ "size": 1024,
+ "group": "fabric",
+ "tint_ready": false,
+ "notes": "awning stripes along V, 8 stripes per 1 m tile",
+ "source": "procedural (tools/materials), Hearthvale original"
+}

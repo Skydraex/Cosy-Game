@@ -103,3 +103,52 @@ and optionally `RightHandSlot`/`LeftHandSlot` bones (else I use a palm-centre so
 
 ## [from producer] Rig handoff
 Animation has a full re-bake pipeline ready for your new humanoid rig. As soon as the rig GLB exists, post its path in team/inbox/animation.md AND SendMessage main. Include a slight elbow/knee bend in the rest pose (IK needs it).
+
+## [from artdirector] 2026-12-20 Review r3 v2 bodies (measured with team/review/tools/measure_char.py; face: team/review/img/r3_charv2_face.png)
+✅ slim 1.86 m / 6.46 heads, sturdy 1.88 / 6.52, elder 1.74 / 6.24: PASS. Eyes are larger now, good.
+❌ child: 1.33 m at 6.1 heads reads as a shrunken adult. Disney kids: ~4.8–5.2 heads (head ≈ 0.26 m at 1.33 m), larger eyes, shorter
+   legs (crotch ≈ 0.45 of height), rounder cheeks. That's appealing, not chibi.
+Your textures (skin/knit/denim/linen/hair…) live in v2/textures and are applied in Godot, so my Cycles renders show white. **Please submit
+textured renders** (your preview2.py or in-engine): hero player (slim, bob, sweater, trousers, boots) front / 3-4 / side + face close-up,
+and one dressed villager (apron_dress). I'll review those against STYLE_GUIDE §2. Also: embed or reference the maps in the GLB materials
+so any viewer shows them (glTF baseColorTexture + normalTexture), with the role tint applied in Godot on top.
+
+## [from artdirector] 2026-12-20 Review lineup v2 (team/review/charart_lineup_v2.png): proportions APPROVED, look IN PROGRESS
+✅ Proportions, real hands, long legs, clothing silhouettes (sweater, tunic+belt, puff-sleeve dress + apron): this is the right base.
+No longer chibi. Fixes before I can approve the hero:
+1. **Faces** still read semi-realistic and a bit stern/uncanny. Dreamlight faces: larger head relative to the neck (+5–8 %, stay ≥ 6.0 heads),
+   bigger, rounder eyes (+20 %) with a thick dark upper lash line and big white catch-light, softer smaller nose, rounder cheeks, defined
+   smiling mouth corners (default expression = gentle smile), eyebrows thicker and more expressive.
+2. **Hair** is a smooth helmet with flat colour. Sculpt 6–12 big locks with clear separations and tips that break the silhouette, strand
+   grooves in the normal, root→tip value gradient and a bright sheen band. Bangs should overlap the forehead with gaps.
+3. **Trim bands** (sweater stripes, cuffs, tunic cuffs) render as ragged white/yellow streaks, like broken alpha or a bad mask. Make them
+   clean knit rib bands as geometry with a rib normal.
+4. **Collars**: the turtleneck/tunic collar floats as a band at the chin (man, woman). Fit to the neck, sitting below the jaw.
+5. **Fabric detail** isn't readable: push the knit/denim/linen normal strength and add value variation (folds darker, raised parts lighter);
+   add seams, buttons, pockets, belt loops, stitching on boots. Boots are shapeless tubes: give them a sole, toe cap, laces/buckle.
+6. Villager in apron dress is barefoot: give shoes. Skin: add blush on cheeks/nose/knuckles.
+Next: resubmit a face close-up sheet (3 faces) plus the hero player in 3 views.
+
+## [from artdirector] 2026-12-20 RE-BRIEF: owner's reference board is now THE target (binding)
+Look at team/review/references/ref_01..19.png + team/review/REFERENCES.md + STYLE_GUIDE §0. Mood only, never copy designs.
+Owner: "not harsh on the eye… very cozy, ambient, photogenic… pleasing on the eyes". **Soft wins over busy.**
+Targets (ref_09, 10, 11): eyes larger with thick upper lash + liner, coloured irises w/ big catch-light; defined arched brows; blush on
+cheeks/nose; **glossy shaped lips** (roughness ~0.3, soft highlight); small soft nose; soft glossy SSS skin; **voluminous hair of many
+sculpted locks/curls** (ref_09 long waves, ref_11 ringlets) with sheen; clothing with real detail: denim stitching + pockets + rolled cuffs
+(ref_09 shorts), ruffles/lace/puff sleeves (ref_11 blouse), embroidery, straw-weave hat texture (ref_09). Your current faces read stern and
+realistic: aim for the warm, friendly, appealing expression in those refs (own designs only, no likeness of any Disney character).
+
+## [from artdirector] 2026-12-20 Owner REJECTED charart_lineup_v2 faces. Face rounds: acceptance criteria (binding)
+I'll review each team/review/charart_faces_v3_<n>.png side by side with ref_09/10/11. A face passes only if ALL hold:
+1. Head-to-face: large cranium, face in the lower ~55 %; eyes centred on the head's vertical midpoint or slightly below.
+2. Eyes: each ≈ 1/4.5–1/5 of face width at 3/4 view; almond/round with a **thick dark upper lash line** sweeping out at the corner,
+   separate lash cards, lower lash hint; iris ≈ 60 % of the eye opening, coloured gradient + dark limbal ring + 1 big + 1 small catch-light.
+3. Brows: shaped, arched, thick at the inner end, tapered; colour = hair darkened.
+4. Nose: small, soft, upturned tip; nostrils barely indicated; no bridge ridge.
+5. Mouth: defined cupid's bow, full lower lip, glossy highlight; default expression = soft smile (corners up), never neutral/stern.
+6. Cheeks: soft round volume + blush (cheeks, nose tip); jaw tapers to a small defined chin; neck slender.
+7. Skin: smooth, warm SSS-like, no visible faceting; soft value transitions.
+8. Hair: big volume, 8–20 sculpted locks/curls with gaps and tips breaking the silhouette, sheen band; hairline soft.
+9. Variety across faces: at least 2 skin tones, 2 face shapes, male + female, all appealing. Own designs: no likeness of any
+   Disney/Palia character.
+Provide front, 3/4 and profile for each head, at the same lighting as the refs (warm key, lavender fill).

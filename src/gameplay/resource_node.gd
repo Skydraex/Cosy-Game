@@ -6,15 +6,20 @@ extends Node3D
 ## Flow (host-authoritative, see SPEC "Networking"):
 ##   interact() -> local swing loop; at each impact: local juice + manager.request_hit(id, dmg)
 ##   host: accumulates damage -> apply_hit (others' juice) -> when hp<=0 apply_deplete(id, respawn, contributors)
-##   every peer: set_depleted(true); contributors grant themselves drops + XP (client-owned inventory)
-##   host: at respawn time -> apply_respawn(id) -> set_depleted(false)
+##   every peer: set_state(GRACE) — felled log / cracked rock stays ~60 s; contributors grant themselves drops + XP
+##   others may take one harvest each during GRACE (send_grace_harvest) -> then host apply_despawn -> GONE
+##   host: at respawn time, when no player stands on it -> apply_respawn(id) -> READY (grow-in)
 ## Subclasses override _build_visual(), _on_hit_fx(), _on_deplete_fx(), _on_respawn_fx().
 
 var node_id := ""
 var kind := ""
 var def: Dictionary = {}
 var manager: Node = null
-var depleted := false
+enum { READY, GRACE, GONE }
+var state := READY
+var depleted := false          # == state != READY (kept for older callers)
+var harvested_by: Array = []   # peers that already took their harvest this cycle
+var _cue: CPUParticles3D       # subtle glint telling players "this one can be gathered"
 var visual: Node3D            # main model (pivot at base)
 var body: StaticBody3D        # blocks the player (trees/rocks/bushes)
 var _working := false         # local player is in a gather loop on this node
@@ -32,20 +37,38 @@ func _ready() -> void:
 	add_to_group("interactable")
 	add_to_group("resource_node")
 	_build_visual()
-	if GameState.world.get("nodes", {}).has(node_id):
-		set_depleted(true, true)
+	var gr: Dictionary = GameState.world.get("node_grace", {})
+	if gr.has(node_id):
+		harvested_by = Array(gr[node_id].get("who", []))
+		set_state(GRACE, true)
+	elif GameState.world.get("nodes", {}).has(node_id):
+		set_state(GONE, true)
 
 # ------------------------------------------------------------------ interaction contract
 func display_name() -> String:
 	return def.get("name", kind.capitalize())
 
 func get_interact_text(_player) -> String:
-	if depleted:
+	if state == GONE:
 		return ""
+	if state == GRACE:
+		if Net.my_id() in harvested_by:
+			return ""
+		var why_g := blocked_requirement()
+		if why_g != "":
+			return "%s  ·  needs %s" % [grace_label(), why_g]
+		return grace_label()
 	var why := blocked_requirement()
 	if why != "":
 		return "%s  ·  needs %s" % [display_name(), why]
 	return "%s %s" % [def.get("verb", "Gather"), display_name()]
+
+## Prompt while the node is in its shared harvest window.
+func grace_label() -> String:
+	return "%s %s" % [def.get("verb", "Gather"), display_name()]
+
+func can_grace_harvest() -> bool:
+	return state == GRACE and not (Net.my_id() in harvested_by) and blocked_requirement() == ""
 
 ## "" when the local player can gather this; otherwise e.g. "Copper Axe (Woodcutting 3)".
 func blocked_requirement() -> String:
@@ -66,10 +89,17 @@ func interact_radius() -> float:
 	return _radius + 2.2
 
 func interact(player) -> void:
-	if depleted or _working:
+	if _working or state == GONE:
 		return
 	if not _check_requirements(true):
 		Sfx.play("fail")
+		return
+	if state == GRACE:
+		if Net.my_id() in harvested_by:
+			return
+		_working = true
+		await _swing_once(player)     # one swing/pick takes your share
+		_working = false
 		return
 	_working = true
 	var swings := 0
@@ -114,9 +144,16 @@ func _swing_once(player) -> void:
 	await _act(player, def.get("anim", "PickUp"), _held_model())
 
 func _on_tool_impact(player, token: int) -> void:
-	if token != _swing_token or depleted or not is_inside_tree():
+	if token != _swing_token or state == GONE or not is_inside_tree():
 		return
 	_swing_token += 1    # one impact per swing
+	if state == GRACE:
+		if Net.my_id() in harvested_by:
+			return
+		_on_grace_hit_fx(player)
+		if manager:
+			manager.send_grace_harvest(node_id)
+		return
 	_on_hit_fx(player, true)
 	if manager:
 		manager.send_hit(node_id, hit_damage())
@@ -182,8 +219,28 @@ func roll_drops() -> Array:
 			out.append([d[0], q])
 	return out
 
-## Called on the peers that contributed when the node is depleted.
+## Independent rare-find roll for the local player (DESIGN v7.3). rng optional for tests.
+func roll_rare(rng: RandomNumberGenerator = null) -> Array:
+	var out := []
+	var lvl := Skills.level(def.skill)
+	var over := 0
+	var tool: String = def.get("tool", "")
+	if tool != "":
+		over = maxi(0, GameplayTiers.usable_tier(tool) - int(def.get("tier", 1)))
+	for r in GameplayNodeDefs.RARE.get(kind, []):
+		var roll := rng.randf() if rng else randf()
+		if roll < GameplayNodeDefs.rare_chance(float(r[1]), lvl, over):
+			out.append(r[0])
+	return out
+
+## Called on each peer that harvests (contributors when felled/broken, and each grace-window share).
 func grant_rewards() -> void:
+	for rare in roll_rare():
+		if Inventory.add(rare, 1) == 0:
+			GameplayFx.popup(global_position + Vector3(0, 2.9, 0), "Rare find! %s" % ItemDB.display_name(rare), Color("ffd36b"), 72, 1.6)
+			GameplayFx.burst(global_position + Vector3(0, 1.6, 0), "sparkle", Color("ffe08a"), 18, 1.2)
+			Sfx.play("sparkle", global_position)
+			Events.toast.emit("Rare find! You got %s." % _a(ItemDB.display_name(rare)), "good")
 	var drops := roll_drops()
 	var i := 0
 	for d in drops:
@@ -200,14 +257,80 @@ func remote_hit(frac: float, peer_id: int) -> void:
 	if peer_id != Net.my_id():
 		_on_hit_fx(Net.player_nodes.get(peer_id), false)
 
-func set_depleted(v: bool, instant := false, finisher_peer := 0) -> void:
-	if v == depleted:
+## State machine driven by the manager's RPCs (and by _ready for saved/late-join state).
+func set_state(new_state: int, instant := false, finisher_peer := 0) -> void:
+	if new_state == state:
 		return
-	depleted = v
-	if v:
-		_on_deplete_fx(instant, finisher_peer)
+	var old := state
+	state = new_state
+	depleted = state != READY
+	_set_cue(false)
+	match state:
+		GRACE:
+			_on_grace_fx(instant, finisher_peer)
+		GONE:
+			if old == READY:
+				_on_grace_fx(true, finisher_peer)
+			_on_despawn_fx(instant)
+		READY:
+			_on_respawn_fx(instant)
+
+## Compatibility: true -> GRACE (or GONE if instant), false -> READY.
+func set_depleted(v: bool, instant := false, finisher_peer := 0) -> void:
+	if not v:
+		set_state(READY, instant)
 	else:
-		_on_respawn_fx(instant)
+		set_state(GONE if instant else GRACE, instant, finisher_peer)
+
+## Another player (or we) took a share during the grace window.
+func grace_taken(peer: int) -> void:
+	if peer != Net.my_id():
+		_on_grace_hit_fx(Net.player_nodes.get(peer))
+
+func footprint_radius() -> float:
+	return _radius
+
+## Subtle glint shown on gatherable nodes near the local player (DESIGN v5: readable cue).
+func set_cue(on: bool) -> void:
+	_set_cue(on and state == READY)
+
+func _set_cue(on: bool) -> void:
+	if on and _cue == null:
+		_cue = CPUParticles3D.new()
+		_cue.amount = 3
+		_cue.lifetime = 1.8
+		_cue.preprocess = 1.0
+		_cue.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
+		_cue.emission_box_extents = Vector3(_radius + 0.2, 0.5, _radius + 0.2)
+		_cue.position = Vector3(0, cue_height(), 0)
+		_cue.direction = Vector3.UP
+		_cue.spread = 10.0
+		_cue.gravity = Vector3(0, 0.25, 0)
+		_cue.initial_velocity_min = 0.1
+		_cue.initial_velocity_max = 0.3
+		var q := QuadMesh.new()
+		q.size = Vector2(0.14, 0.14)
+		_cue.mesh = q
+		var m := StandardMaterial3D.new()
+		m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		m.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+		m.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+		m.vertex_color_use_as_albedo = true
+		m.albedo_texture = GameplayFx.soft_texture()
+		_cue.material_override = m
+		var g := Gradient.new()
+		g.set_color(0, Color(1, 0.95, 0.75, 0.0))
+		g.add_point(0.4, Color(1, 0.95, 0.75, 0.55))
+		g.set_color(g.get_point_count() - 1, Color(1, 0.95, 0.75, 0.0))
+		_cue.color_ramp = g
+		add_child(_cue)
+	if _cue:
+		_cue.emitting = on
+		_cue.visible = on
+
+func cue_height() -> float:
+	return 1.2
 
 # ------------------------------------------------------------------ visuals (override)
 func _build_visual() -> void:
@@ -216,9 +339,18 @@ func _build_visual() -> void:
 func _on_hit_fx(_player, _local: bool) -> void:
 	_flash()
 
-func _on_deplete_fx(_instant: bool, _peer: int) -> void:
+## READY -> GRACE: felled / cracked / picked-over look (still harvestable by others).
+func _on_grace_fx(_instant: bool, _peer: int) -> void:
+	pass
+
+## GRACE -> GONE: remove the remains.
+func _on_despawn_fx(_instant: bool) -> void:
 	if visual: visual.visible = false
 	_set_collision(false)
+
+## Small feedback when someone takes a share during the grace window.
+func _on_grace_hit_fx(_player) -> void:
+	_on_hit_fx(_player, false)
 
 func _on_respawn_fx(instant: bool) -> void:
 	if visual:

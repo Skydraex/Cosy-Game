@@ -17,6 +17,7 @@ extends RefCounted
 ##   Story.quest_data() -> Dictionary {chapters, quests, npc_names}
 ##   Story.event_flavour(event_id) -> Dictionary    Story.notices(chapter, weather) -> Array
 ##   Story.letters() -> Array            Story.story_items() -> Array    Story.ensure_items_registered()
+##   Story.bundle_groups() / bundle(id) / bundle_wanted_items(unlocked, filled) / community_goals()
 ##   Story.normalize_weather(w) -> String  (partly_cloudy/overcast -> cloudy)
 ##   Story.weekday(day) -> int           Story.weekday_name(day) -> String
 
@@ -241,6 +242,66 @@ static func side_quests_for(villager_id: String) -> Array:
 		if q is Dictionary and q.get("kind", "") == "side" and q.get("giver", "") == villager_id:
 			out.append(q)
 	return out
+
+# ------------------------------------------------------------------ bundles (per character, SPEC v9/v9.1)
+static func bundle_data() -> Dictionary:
+	return _dict(_load("bundles.json"))
+
+static func bundle_groups() -> Array:
+	return _arr(bundle_data().get("groups", []))
+
+static func bundle_group(group_id: String) -> Dictionary:
+	for g in bundle_groups():
+		if g is Dictionary and g.get("id", "") == group_id:
+			return g
+	return {}
+
+static func bundle(bundle_id: String) -> Dictionary:
+	for g in bundle_groups():
+		for b in _arr(g.get("bundles", [])):
+			if b is Dictionary and b.get("id", "") == bundle_id:
+				return b
+	return {}
+
+static func bundle_group_of(bundle_id: String) -> String:
+	for g in bundle_groups():
+		for b in _arr(g.get("bundles", [])):
+			if b is Dictionary and b.get("id", "") == bundle_id:
+				return String(g.id)
+	return ""
+
+## How many slots a bundle needs (its `required`, default all slots).
+static func bundle_required(b: Dictionary) -> int:
+	return int(b.get("required", _arr(b.get("slots", [])).size()))
+
+## Item ids still wanted by the character's unlocked, incomplete bundles -> drives the bundle badge.
+## unlocked_groups: Array of group ids; filled: {bundle_id: [slot indices filled]}.
+static func bundle_wanted_items(unlocked_groups: Array, filled: Dictionary) -> Dictionary:
+	var out := {}
+	for g in bundle_groups():
+		if not unlocked_groups.has(g.get("id", "")):
+			continue
+		for b in _arr(g.get("bundles", [])):
+			var done: Array = _arr(filled.get(b.id, []))
+			if done.size() >= bundle_required(b):
+				continue
+			var slots: Array = _arr(b.get("slots", []))
+			for i in slots.size():
+				if done.has(i):
+					continue
+				for id in _arr(slots[i].get("accept", [])):
+					out[id] = true
+	return out
+
+# ------------------------------------------------------------------ community goals (SPEC v10, Social team runs them)
+static func community_goals() -> Array:
+	return _arr(_dict(_load("community_goals.json")).get("goals", []))
+
+static func community_goal(goal_id: String) -> Dictionary:
+	for g in community_goals():
+		if g is Dictionary and g.get("id", "") == goal_id:
+			return g
+	return {}
 
 # ------------------------------------------------------------------ events, notices, letters
 static func event_flavour(event_id: String) -> Dictionary:

@@ -1,0 +1,22 @@
+{
+ "label": "Vest & Shirt",
+ "hides": [
+  "Body_Torso"
+ ],
+ "colours": {
+  "primary": "Vest",
+  "secondary": "Shirt"
+ },
+ "fabric": {
+  "primary": "felt",
+  "secondary": "linen"
+ },
+ "slot": "top",
+ "id": "vest_shirt",
+ "tris": 11998,
+ "materials": [
+  "fixed_brass",
+  "primary",
+  "secondary"
+ ]
+}

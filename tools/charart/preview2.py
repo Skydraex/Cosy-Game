@@ -25,14 +25,37 @@ def hexcol(h):
     return tuple(c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4 for c in srgb)
 
 
-def colorize(obs, cols, over=None):
+import json
+META2 = cc.ROOT + "/tools/charart/cache/meta2"
+
+
+def fabric_for(path, objname, slot):
+    if slot in ("skin", "lips"):
+        return "skin"
+    if slot == "hair" and objname.startswith("Hair"):
+        return "hair"
+    parts = path.replace(".glb", "").split("/")
+    if len(parts) >= 2:
+        mp = f"{META2}/{parts[0]}_{parts[-1]}.json"
+        if os.path.exists(mp):
+            return json.load(open(mp)).get("fabric", {}).get(slot)
+    return None
+
+
+def colorize(obs, cols, over=None, srcs=None):
     over = over or {}
     for o in obs:
         base = o.name.split(".")[0]
         for i, m in enumerate(o.data.materials):
             slot = m.name.split(".")[0]
-            c = over.get(base + "." + slot) or over.get(slot) or DEFAULT_OBJ.get(base, {}).get(slot) or cols.get(slot)
-            o.data.materials[i] = cc.material(slot, tuple(c) if c is not None else None)
+            key = "skin" if slot == "lips" else slot
+            c = over.get(base + "." + slot) or over.get(key) or DEFAULT_OBJ.get(base, {}).get(slot) or cols.get(key)
+            fab = fabric_for((srcs or {}).get(o.name, ""), base, slot)
+            if fab and os.environ.get("TEX", "1") == "1":
+                o.data.materials[i] = cc.fabric_material(slot, tuple(c) if c is not None else None, fab,
+                                                         (0.25 if slot == "lips" else 0.55) if fab == "skin" else 0.8)
+            else:
+                o.data.materials[i] = cc.material(slot, tuple(c) if c is not None else None)
         ca = o.data.color_attributes
         if len(ca):
             ca[0].name = "Col"
@@ -41,6 +64,7 @@ def colorize(obs, cols, over=None):
 def assemble(paths, offset, cols, scale=1.0, over=None):
     arm = None
     obs = []
+    srcs = {}
     for p in paths:
         fp = p if p.startswith("/") else os.path.join(V2, p)
         if not fp.endswith(".glb"):
@@ -64,14 +88,26 @@ def assemble(paths, offset, cols, scale=1.0, over=None):
                 o.parent = arm
                 o.matrix_parent_inverse.identity()
                 obs.append(o)
+                srcs[o.name] = p
         for o in new:
             if id(o) in removed:
                 continue
             if o.type in ("ARMATURE", "EMPTY") and o != arm:
                 bpy.data.objects.remove(o, do_unlink=True)
+    # honour catalogue hides (Body_* regions, HairTop under hats)
+    hides = set()
+    for p in paths:
+        parts_ = p.replace(".glb", "").split("/")
+        mp = f"{META2}/{parts_[0]}_{parts_[-1]}.json"
+        if os.path.exists(mp):
+            hides.update(json.load(open(mp)).get("hides", []))
+    for o in list(obs):
+        nm = o.name.split(".")[0]
+        if any(nm == h or nm.startswith(h) for h in hides):
+            o.hide_render = True
     arm.location = offset
     arm.scale = (scale,) * 3
-    colorize(obs, cols, over)
+    colorize(obs, cols, over, srcs)
     return arm, obs
 
 
@@ -141,7 +177,8 @@ def main():
     elif view == "side":
         R.camera((12, 0, h), (0, 0, h), ortho=ortho)
     elif view == "face":
-        R.camera((0, -6, 1.5), (0, 0, 1.5), ortho=max(n * spacing * 0.95, 0.55 * asp))
+        fz = float(os.environ.get("FACEZ", "1.66"))
+        R.camera((-1.6 * float(os.environ.get("FACE34", "0")), -6, fz), (0, 0, fz), ortho=max(n * spacing * 0.95, 0.5 * asp))
     else:
         R.camera((-3.5, -10.5, 2.4), (0, 0, 0.9), ortho=ortho)
     R.render(out)

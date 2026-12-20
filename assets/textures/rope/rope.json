@@ -1,0 +1,8 @@
+{
+ "tile_m": 0.25,
+ "size": 1024,
+ "group": "metal",
+ "tint_ready": false,
+ "notes": "rope along U; V wraps once round the rope (UV v 0..1 = circumference)",
+ "source": "procedural (tools/materials), Hearthvale original"
+}

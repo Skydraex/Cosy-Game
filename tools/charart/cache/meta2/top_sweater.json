@@ -8,9 +8,13 @@
   "primary": "Knit",
   "secondary": "Ribbing & stripe"
  },
+ "fabric": {
+  "primary": "knit",
+  "secondary": "knit"
+ },
  "slot": "top",
  "id": "sweater",
- "tris": 11981,
+ "tris": 12000,
  "materials": [
   "primary",
   "secondary"

@@ -479,6 +479,33 @@ static func _building_fallback(bid: String, e: Dictionary) -> Node3D:
 			_cyl(root, 0.25, 0.15, Vector3(0, 0.07, 0), metal, 0.18, 8)
 			_box(root, Vector3(0.36, 0.4, 0.36), Vector3(0, 2.75, 0), mat("lampglass", Color(1.0, 0.85, 0.5), 0.3))
 			_cyl(root, 0.3, 0.18, Vector3(0, 3.02, 0), metal, 0.05, 4)
+		_ when String(e.get("display", "")) != "":
+			var kind := String(e.display)
+			var wood_c := mat("display_wood", Color(0.62, 0.42, 0.26))
+			var w := 1.8
+			var h := 1.4 if kind in ["fish", "bug"] else 1.9
+			var d := 0.7
+			var base_h := 0.5 if kind in ["fish", "bug"] else 0.12
+			_box(root, Vector3(w + 0.1, base_h, d + 0.1), Vector3(0, base_h * 0.5, 0), wood_c)
+			if kind in ["fish", "bug"]:
+				var glass := StandardMaterial3D.new()
+				glass.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+				glass.albedo_color = Color(0.55, 0.8, 0.95, 0.22) if kind == "fish" else Color(0.85, 0.95, 0.85, 0.15)
+				glass.roughness = 0.05
+				glass.metallic_specular = 0.9
+				_box(root, Vector3(w, h - base_h, d), Vector3(0, base_h + (h - base_h) * 0.5, 0), glass)
+				_box(root, Vector3(w + 0.12, 0.08, d + 0.12), Vector3(0, h, 0), wood_c)
+				if kind == "fish":
+					_box(root, Vector3(w - 0.1, 0.12, d - 0.1), Vector3(0, base_h + 0.06, 0), mat("display_sand", Color(0.9, 0.82, 0.62)))
+				else:
+					_sphere(root, 0.3, Vector3(-0.5, base_h + 0.05, 0), mat("moss", Color(0.42, 0.62, 0.3)), 0.6)
+			else:
+				for x in [-w * 0.5, w * 0.5]:
+					_box(root, Vector3(0.1, h, d), Vector3(x, h * 0.5, 0), wood_c)
+				_box(root, Vector3(w, 0.1, d), Vector3(0, h, 0), wood_c)
+				_box(root, Vector3(w, h, 0.05), Vector3(0, h * 0.5, -d * 0.5), mat("display_back", Color(0.45, 0.22, 0.28) if kind == "gem" else Color(0.55, 0.4, 0.28)))
+				for y in [0.6, 1.2]:
+					_box(root, Vector3(w, 0.06, d), Vector3(0, y, 0), wood_c)
 		"hearth_lantern":
 			var copper := mat("copper", Color(0.85, 0.5, 0.28), 0.45)
 			_capsule(root, 0.07, 1.9, Vector3(0, 0.95, 0), wood_dark)

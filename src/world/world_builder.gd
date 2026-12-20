@@ -61,6 +61,7 @@ func _ensure_built() -> void:
 	fx.setup(gen, sky)
 
 	_build_edge_walls()
+	_build_grade()
 	_build_markers()
 	_build_player_light()
 	_build_navigation()
@@ -307,6 +308,22 @@ func _check_secrets(delta: float) -> void:
 			_found_secrets[sname] = true
 			secret_found.emit(sname)
 
+# ------------------------------------------------------------------------------------------ grade
+var _grade_mat: ShaderMaterial
+## Full-screen colour grade + vignette, drawn under the HUD (canvas layer -1).
+func _build_grade() -> void:
+	var layer := CanvasLayer.new()
+	layer.name = "WorldGrade"
+	layer.layer = -1
+	add_child(layer)
+	var rect := ColorRect.new()
+	rect.set_anchors_preset(Control.PRESET_FULL_RECT)
+	rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_grade_mat = ShaderMaterial.new()
+	_grade_mat.shader = preload("res://src/world/shaders/grade.gdshader")
+	rect.material = _grade_mat
+	layer.add_child(rect)
+
 # ------------------------------------------------------------------------------------------ night light
 ## A soft warm light that follows the local player at night so the world stays readable.
 func _build_player_light() -> void:
@@ -325,6 +342,8 @@ func _process(delta: float) -> void:
 		return
 	_check_secrets(delta)
 	var nf := sky.night_factor
+	if _grade_mat:
+		_grade_mat.set_shader_parameter("night", nf)
 	var target: Node3D = null
 	var lp := get_tree().get_first_node_in_group("local_player")
 	if lp is Node3D:

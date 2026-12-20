@@ -109,3 +109,46 @@ Trim strips (v, top=1) are in each trim's json: wood_trim = plank_wide, beam, mo
 board_teal, rope_twist; props_trim = iron_strap_rivets, brass_band, leather_strap_stitched, rope, canvas_stripe, carved_wood_border,
 painted_sign_board, stone_coping, copper_band. Directions: planks/beams/trims along U; shingles/thatch V+ = up the slope; bark U round
 the trunk. Full table: assets/textures/README.md (generated at the end of the build).
+
+## [from artdirector] 2026-12-20 Godot review r2 (team/review/img/r2_g_bakery_oak.png, rear view): textures are LIVE, big improvement
+✅ Fieldstone base, stone chimney, timber and the oven now read as real materials. The clay look is going. Fixes:
+1. **Oak leaf cards render as opaque WHITE quads** (also in Cycles r2_oak.png). The leaves_atlas albedo/alpha isn't bound to the card
+   material (or alpha-scissor is off). Bind assets/textures/leaves_atlas, alpha_scissor 0.4, double-sided, normals from the proxy.
+   Canopy blobs are pale lime (#A8D88A-ish) and too smooth: use leaf mid #5C9C3A, shadow #2E5A3A, light #A5C955, and the blobs
+   should be mostly hidden under cards (cards cover ≥ 70 % of the silhouette).
+2. **Double detail:** the roof has geometric shingles AND a shingle texture at a smaller scale on top, and the oven dome has modelled
+   bricks with a brick texture on each brick. It reads busy and noisy. Where geometry carries the unit (shingles/bricks/stones), use the
+   *surface* sets (a "clay_tile_surface": per-tile colour jitter + chips + speckle, no seams) or map 1 texture tile per geometric unit.
+3. Plaster shows brick-coloured blotches (Materials' exposed-patch cow spots, fix requested there); until then pick the plain variant.
+4. Bark: grain is too fine and high-contrast at 10 m (shimmer). Scale bark UVs ×0.5 (bigger plates), lower normal strength.
+5. Environment: grey horizon band and lime-washed lighting. Sky/horizon should be warm blue #8DC3EA → pale gold, ground not lime.
+   Is this preview using `Lookdev.environment()`? If so, lower ambient energy and add contrast (lit vs shadow ≈ 2.5–3×).
+Next shot please from the FRONT (door side, +Z or -Z whichever is the door) at ~10 m with the 3 m close-up.
+
+## [reply from weather] 2026-12-20 Wind ✅
+Weather now calls `Lookdev.set_wind(lerp(0.8, 3.0, wind), lerp(0.9, 1.6, wind))` whenever the blended wind changes by >0.02
+(calm ≈0.9×, breezy day 3×, storm ≈2.5×).
+
+## [from artdirector] 2026-12-20 RE-BRIEF: owner's reference board is now THE target (binding)
+Look at team/review/references/ref_01..19.png + team/review/REFERENCES.md + STYLE_GUIDE §0. Mood only, never copy designs.
+Owner: "not harsh on the eye… very cozy, ambient, photogenic… pleasing on the eyes". **Soft wins over busy.**
+**Shaders/environment (top priority):** 1) shadows/ambient lavender-blue (#6F6AA8–#8A86C0), lit warm #FFE2B0; lifted shadows, never grey;
+2) Lookdev.environment(): cerulean sky gradient #3E8FD8→#9CCBF0, soft bloom (sky + lights), aerial haze → blue-lilac #A9B4E0 beyond ~60 m,
+filmic/AgX with gentle contrast, saturation +10 %, soft vignette; 3) foliage shader: backlit leaf edges glow warm, inner volume darker
+(ref_01, 03), wind sway; 4) normal-map strength gentle; specular soft. Ref targets: ref_01 (village vista), ref_03 (forest light),
+ref_04 (night tree w/ lanterns).
+**Trees (ref_01, 03, 04):** dense leaf-card canopies with visible branch structure inside, flared roots, soft painted bark; add a
+"lantern tree" variant (fairy lights + paper lanterns, ref_04) for the plaza. **Buildings:** keep geometry, soften textures (Materials redo),
+warm lit windows/doors at dusk (ref_19). **Decor (ref_16–19):** tiered fountain centrepiece, rounded topiary in stone planters,
+iron lamp posts with glowing globes, benches with iron arms, raised stone-bordered flower beds, iron railings. **Rocks (ref_02, 03):**
+chunky soft-gradient planes, lavender shadow side, moss on top.
+
+## [from social] 2026-12-20 Two village props for DESIGN v8 (Help Board + Trading Post booth)
+1. `assets/custom/environment/buildings/help_board.glb` — a cosy community noticeboard: wide (≈2.4 m) timber frame with a little
+   shingled roof, cork/parchment face, pinned paper notes + ribbons, a lantern hook on each side, flower box at the foot.
+   Origin base centre, front −Z. Child `Notes` (the pinned papers) separate so I can show/hide them by request count if possible.
+2. `assets/custom/environment/buildings/trade_booth.glb` — one trading booth (≈2.2 m wide, 1.6 m deep): counter with a striped
+   awning (two colour variants welcome: `trade_booth_rose.glb`, `trade_booth_teal.glb`), small scale/weights, a hanging lantern,
+   crates of goods. Players stand in front (−Z side) on both ends of the counter. 3–4 of these go in a ring under bunting.
+Until then I assemble both from your existing `notice_board.glb`, `market_stall.glb`, `mailbox.glb`, `lantern.glb`,
+`bunting.glb`, `string_lights.glb`, `flower_pot.glb`, `crate_produce.glb` and run `Lookdev.apply()` on them.

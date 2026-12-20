@@ -1,0 +1,21 @@
+{
+ "label": "Puffy Pantaloons",
+ "hides": [
+  "Body_Legs"
+ ],
+ "colours": {
+  "primary": "Pantaloons",
+  "secondary": "Cuffs"
+ },
+ "fabric": {
+  "primary": "linen",
+  "secondary": "linen"
+ },
+ "slot": "bottom",
+ "id": "bloomers",
+ "tris": 11999,
+ "materials": [
+  "primary",
+  "secondary"
+ ]
+}

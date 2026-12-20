@@ -118,7 +118,7 @@ static func _set_overlay(n: Node, m: Material) -> void:
 # ---------------------------------------------------------------- interactable contract
 func get_interact_text(player) -> String:
 	if not is_ripe() or farm == null: return ""
-	if not farm.can_help(plot_id, farm.name_of(player)): return ""
+	if not farm.can(plot_id, farm.name_of(player), "farm"): return ""
 	return "Harvest %s" % CropData.get_crop(crop_id()).get("name", crop_id())
 
 func interact(player) -> void:

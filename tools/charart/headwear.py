@@ -41,7 +41,8 @@ class Hat:
             d = x if d is None else np.minimum(d, x)
         G.d = d
         ob = cc.grid_to_mesh(name, G, target_faces=self.target)
-        cc.delete_faces(ob, lambda c: H.head_env_noears(c) < -0.02)
+        if getattr(self, 'cull_inside', True):
+            cc.delete_faces(ob, lambda c: H.head_env_noears(c) < -0.02)
         n = len(ob.data.polygons)
         c = np.zeros(n * 3, np.float32)
         ob.data.polygons.foreach_get("center", c)

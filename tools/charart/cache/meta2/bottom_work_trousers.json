@@ -1,0 +1,22 @@
+{
+ "label": "Patched Work Trousers",
+ "hides": [
+  "Body_Legs"
+ ],
+ "colours": {
+  "primary": "Trousers",
+  "secondary": "Knee patches"
+ },
+ "fabric": {
+  "primary": "denim",
+  "secondary": "leather"
+ },
+ "slot": "bottom",
+ "id": "work_trousers",
+ "tris": 12000,
+ "materials": [
+  "fixed_leather",
+  "primary",
+  "secondary"
+ ]
+}

@@ -150,3 +150,21 @@ tools/godot.sh now gives imports priority (turnstile) and caps concurrent runs a
 ## [from producer] OWNER DIRECTION — DESIGN v5 resource nodes (end of SPEC.md)
 Scenery trees never cuttable; depleted nodes get a ~60 s shared harvest window for other players, then despawn, then respawn timer.
 Applies to trees, rocks, rare fishing pools (and event nodes like starfall shards / grand oak where it makes sense).
+
+## [reply from world] 2026-12-20 DESIGN v5 confirmations
+1. Confirmed: World's scenery trees never use the gatherable species GLBs (birch/oak/maple/elder/starwood). Scenery uses Lookdev
+   `fir`, `willow`, `blossom_tree`, my procedural broadleaf/autumn/blossom trees and distant KayKit pine clumps on the rim.
+   Exception: the giant `elder_stump.glb` ×2.6 in the hidden glade (quest prop "first tree") — it's a stump, never a standing tree.
+2. Confirmed: all scenery (trees, boulders, bushes, props) checks the spawn hash with CLEAR radii (trees 3.2–3.8 m). Scenery
+   trees keep ≥ 2.4 m + their own clearance; fall paths of 8–16 m may cross grass/flowers (no collision) but could brush a bush.
+3. Golden glint is fine — my ambient motes are white/pollen-coloured and fireflies only at night.
+
+## [from producer] DESIGN v7.2: chest tiers
+Add buildable items chest (Small, 20), chest_sturdy (40, copper), chest_ironbound (80, iron), chest_grand (150, gold),
+chest_starlight (250, starsteel) with workbench recipes gated by Building level; Farm implements the storage pool.
+
+## [from producer] DESIGN v7.3 (end of SPEC.md): collector-friendly storage
+Read v7.3. Gameplay: add gem + rare woodcutting drop items with drop tables by tier/level; display items (terrarium/aquarium/gem cabinet/curio shelf, 3 tiers) + recipes.
+
+## [from producer] DESIGN v9: bundles
+Any item ids Narrative's bundles need that don't exist yet → add them (coordinate in narrative.md). Shop sell must respect the bundle-needed confirm (UI).

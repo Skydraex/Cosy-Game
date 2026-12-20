@@ -1,0 +1,8 @@
+{
+ "tile_m": 1.0,
+ "size": 1024,
+ "group": "bark",
+ "tint_ready": false,
+ "notes": "U around the trunk, V up the trunk; _emission.png = glowing veins",
+ "source": "procedural (tools/materials), Hearthvale original"
+}

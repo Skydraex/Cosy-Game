@@ -1,0 +1,19 @@
+{
+ "label": "Turn-up Shorts",
+ "hides": [],
+ "colours": {
+  "primary": "Shorts",
+  "secondary": "Turn-ups"
+ },
+ "fabric": {
+  "primary": "linen",
+  "secondary": "linen"
+ },
+ "slot": "bottom",
+ "id": "shorts",
+ "tris": 12000,
+ "materials": [
+  "primary",
+  "secondary"
+ ]
+}

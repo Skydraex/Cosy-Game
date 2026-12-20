@@ -214,9 +214,9 @@ func _process_inner(delta: float) -> void:
 		_rain = _poll_rain()
 	if not ready_done:
 		return
-	var tr := _trace < 4 and OS.get_cmdline_user_args().has("--wl-timing")
+	var trc := _trace < 4 and OS.get_cmdline_user_args().has("--wl-timing")
 	var ts := Time.get_ticks_usec()
-	if tr:
+	if trc:
 		_trace += 1
 		printerr("[wildlife] trace frame ", _frame, " start")
 	var day := GameState.day()
@@ -226,7 +226,8 @@ func _process_inner(delta: float) -> void:
 	if _spawn_t <= 0.0:
 		_spawn_t = 0.5
 		_update_spawns()
-	if tr: printerr("[wildlife]  spawns ", Time.get_ticks_usec() - ts, " us, active ", active.size()): full animation near, 1/3 rate far
+	if trc: printerr("[wildlife]  spawns ", Time.get_ticks_usec() - ts, " us, active ", active.size())
+	# ground critters: full animation near, 1/3 rate far
 	for i in range(active.size() - 1, -1, -1):
 		var c: WildCritter = active[i]
 		var d := c.position.distance_to(_center)
@@ -234,7 +235,7 @@ func _process_inner(delta: float) -> void:
 			c.tick(delta, true)
 		elif (_frame + i) % 3 == 0:
 			c.tick(delta * 3.0, true)
-	if tr: printerr("[wildlife]  critters ", Time.get_ticks_usec() - ts)
+	if trc: printerr("[wildlife]  critters ", Time.get_ticks_usec() - ts)
 	for i in flocks.size():
 		var f := flocks[i]
 		var d := f.center.distance_to(_center)
@@ -243,7 +244,7 @@ func _process_inner(delta: float) -> void:
 	for f in owls:
 		f.tick(delta, true)
 	_tick_passage(delta)
-	if tr: printerr("[wildlife]  birds ", Time.get_ticks_usec() - ts)
+	if trc: printerr("[wildlife]  birds ", Time.get_ticks_usec() - ts)
 	for i in ducks.size():
 		var dk := ducks[i]
 		var d := dk.position.distance_to(_center)
@@ -258,11 +259,13 @@ func _process_inner(delta: float) -> void:
 		fr.visible = d < 90.0
 		if d < 60.0:
 			fr.tick(delta, d < 35.0)
-	if tr: printerr("[wildlife]  water ", Time.get_ticks_usec() - ts)
+	if trc: printerr("[wildlife]  water ", Time.get_ticks_usec() - ts)
 
 func _update_center() -> void:
 	_cam = get_viewport().get_camera_3d()
 	var me: Node3D = Net.local_player()
+	if me == null:
+		me = get_tree().get_first_node_in_group("player") as Node3D
 	if me and is_instance_valid(me):
 		_center = me.global_position
 	elif _cam:

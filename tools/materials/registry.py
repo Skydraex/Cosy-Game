@@ -58,12 +58,13 @@ reg("thatch_straw", R.thatch, 1.5, dict(seed=47), group="roof")
 reg("thatch_old", R.thatch, 1.5, dict(seed=48, tone="old"), group="roof")
 
 # ---------------------------------------------------------------- 3. plaster / wattle
-reg("plaster", M.plaster, 2.0, dict(color="white", seed=50, chips=0.22, reveal="brick"), n=HERO, post="neutral_soft",
-    group="plaster", tint=True, notes="tint-ready warm white plaster, cracks, brick peeking through")
+reg("plaster", M.plaster, 2.0, dict(color="white", seed=50, chips=0.0), n=HERO, post="neutral_soft",
+    group="plaster", tint=True, notes="tint-ready warm white plaster: soft mottling, faint hairline cracks, no chips")
 for i, c in enumerate(("cream", "white", "pink", "butter", "mint", "lavender")):
-    reg(f"plaster_{c}", M.plaster, 2.0, dict(color=c, seed=51 + i, chips=0.3 if i % 2 == 0 else 0.18,
-                                            reveal="brick" if i % 3 else "wattle"), group="plaster")
-reg("plaster_clean", M.plaster, 2.0, dict(color="white", seed=60, chips=0.0), post="neutral_soft", group="plaster",
+    reg(f"plaster_{c}", M.plaster, 2.0, dict(color=c, seed=51 + i, chips=0.0), group="plaster")
+reg("plaster_patched", M.plaster, 2.0, dict(color="white", seed=60, chips=0.2, reveal="brick"), post="neutral_soft",
+    group="plaster", tint=True, notes="tint-ready plaster with a few chips showing brick (use sparingly, e.g. old walls)")
+reg("plaster_clean", M.plaster, 2.0, dict(color="white", seed=61, chips=0.0), post="neutral_soft", group="plaster",
     tint=True)
 reg("wattle", M.wattle, 1.0, dict(seed=81), group="plaster")
 
@@ -71,7 +72,7 @@ reg("wattle", M.wattle, 1.0, dict(seed=81), group="plaster")
 reg("fieldstone", M.stones, 2.0, dict(seed=61, cells=(7, 4), aspect=(1.0, 0.55), bevel=40), n=HERO, group="stone",
     notes="mortared fieldstone wall, 28x50 cm stones")
 reg("cobble", M.stones, 2.0, dict(seed=62, cells=(9, 9), aspect=(1.0, 1.0), jitter=0.7, mortar=6,
-    bevel=36, mortar_col=("#5d4a3a", "#7d6650"), grass_gaps=0.5,
+    bevel=36, mortar_col=("#8e8478", "#a89c8e"), grass_gaps=0.2,
     palette=["#a69c90", "#b8ad9c", "#9a9690", "#b0a08a", "#98a0a4"]), n=HERO, group="stone")
 reg("stone_foundation", M.stones, 2.5, dict(seed=63, cells=(4, 3), aspect=(1.0, 0.6), jitter=0.6, mortar=7,
     bevel=60, top_moss=1.0, moss=0.6, mortar_col=("#857560", "#a8977c")), group="stone",

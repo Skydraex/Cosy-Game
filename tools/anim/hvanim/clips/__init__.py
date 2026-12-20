@@ -28,6 +28,22 @@ FINGERS = {
 }
 
 
+import math as _m
+from ..engine import R as _R
+# Jaw opening (degrees) as a function of clip time; only rigs with a Jaw bone use it.
+JAW = {
+    "emote_yawn": lambda t: 22.0 if 0.9 <= t <= 1.7 else (10.0 if 0.6 <= t <= 2.0 else 0.0),
+    "emote_laugh": lambda t: 0.0 if t < 0.35 else 9.0 + 6.0 * (int(t / 0.11) % 2),
+    "talk_laugh": lambda t: 0.0 if t < 0.3 or t > 1.4 else 4.0 + 4.0 * (int(t / 0.13) % 2),
+    "eat": lambda t: 14.0 if 0.25 <= t <= 0.4 else (6.0 * (int(t / 0.2) % 2) if 0.6 <= t <= 1.3 else 0.0),
+    "drink": lambda t: 5.0 if 0.35 <= t <= 1.25 else (8.0 if 1.45 <= t <= 1.8 else 0.0),
+    "point_sky": lambda t: 10.0 if 0.6 <= t <= 1.9 else 0.0,
+    "fish_show": lambda t: 8.0 if t >= 0.45 else 0.0,
+    "emote_dance": lambda t: 5.0,
+    "emote_wave": lambda t: 4.0 if t >= 0.4 else 0.0,
+}
+
+
 def build_all(rig, eng):
     ctx = Ctx(rig, eng)
     out = {}
@@ -36,5 +52,9 @@ def build_all(rig, eng):
         for c in mod.make(ctx):
             if not c.fingers and c.name in FINGERS:
                 c.fingers = dict(FINGERS[c.name])
+            if c.name in JAW and rig.parts("jaw"):
+                for k in c.keys:
+                    k.pose = dict(k.pose)
+                    k.pose["jaw"] = _R(fwd=JAW[c.name](k.t))
             out[c.name] = c
     return out

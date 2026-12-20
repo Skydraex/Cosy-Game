@@ -8,6 +8,11 @@ var _cost: Label
 var _status: Label
 var _keys: Label
 var _fade: ColorRect
+var _mode: Label
+var _banner: PanelContainer
+var _banner_title: Label
+var _banner_line: Label
+var _banner_tw: Tween
 
 func _ready() -> void:
 	name = "FarmOverlay"
@@ -54,10 +59,35 @@ func _ready() -> void:
 	_status = _label(19, Color(0.75, 0.25, 0.2))
 	_status.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	vb.add_child(_status)
+	_mode = _label(17, Color(0.3, 0.45, 0.6))
+	_mode.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	vb.add_child(_mode)
 	_keys = _label(16, Color(0.45, 0.38, 0.3))
 	_keys.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	vb.add_child(_keys)
 	_panel.visible = false
+
+	_banner = PanelContainer.new()
+	_banner.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var bsb := sb.duplicate()
+	bsb.bg_color = Color(0.99, 0.95, 0.85, 0.9)
+	_banner.add_theme_stylebox_override("panel", bsb)
+	_banner.anchor_left = 0.5
+	_banner.anchor_right = 0.5
+	_banner.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	_banner.offset_top = 110
+	var bvb := VBoxContainer.new()
+	bvb.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_banner.add_child(bvb)
+	_banner_title = _label(28, Color(0.36, 0.22, 0.1))
+	_banner_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	bvb.add_child(_banner_title)
+	_banner_line = _label(18, Color(0.32, 0.45, 0.28))
+	_banner_line.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	bvb.add_child(_banner_line)
+	_banner.modulate.a = 0.0
+	_banner.visible = false
+	root.add_child(_banner)
 
 	_fade = ColorRect.new()
 	_fade.color = Color(0.03, 0.04, 0.1, 0.0)
@@ -82,6 +112,24 @@ func show_build_hint(h: Dictionary) -> void:
 	_status.visible = _status.text != ""
 	_status.add_theme_color_override("font_color", Color(0.3, 0.55, 0.25) if h.get("valid", false) else Color(0.78, 0.26, 0.2))
 	_keys.text = h.get("keys", "")
+	_mode.text = h.get("mode", "")
+	_mode.visible = _mode.text != ""
+	_mode.add_theme_color_override("font_color", Color(0.72, 0.45, 0.15) if h.get("free", false) else Color(0.3, 0.45, 0.6))
+
+## "<Owner>'s Farm — you can: farm · place" banner when entering someone's plot (fades out after a few seconds).
+func show_banner(title: String, line: String) -> void:
+	_banner_title.text = title
+	_banner_line.text = line
+	_banner.visible = true
+	if _banner_tw: _banner_tw.kill()
+	_banner_tw = create_tween()
+	_banner_tw.tween_property(_banner, "modulate:a", 1.0, 0.35)
+	_banner_tw.tween_interval(3.5)
+	_banner_tw.tween_property(_banner, "modulate:a", 0.0, 0.8)
+	_banner_tw.tween_callback(func(): _banner.visible = false)
+
+func banner_text() -> String:
+	return _banner_title.text + " — " + _banner_line.text if _banner.visible else ""
 
 func hide_build_hint() -> void:
 	_panel.visible = false

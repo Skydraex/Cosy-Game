@@ -23,11 +23,24 @@ var OUT_LIB_PATH := OUT_LIB
 var OUT_META_PATH := OUT_META
 
 func _init() -> void:
+	var jobs: Array = []
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--src="): BAKED_DIR = a.substr(6)
 		elif a.begins_with("--out="):
 			OUT_LIB_PATH = a.substr(6)
-			OUT_META_PATH = OUT_LIB_PATH.get_basename() + ".json"
+		elif a.begins_with("--jobs="):   # src>out,src>out,...  (one Godot run for several builds)
+			for j in a.substr(7).split(","):
+				jobs.append(j.split(">"))
+	if jobs.is_empty():
+		jobs.append([BAKED_DIR, OUT_LIB_PATH])
+	for j in jobs:
+		BAKED_DIR = j[0]
+		OUT_LIB_PATH = j[1]
+		OUT_META_PATH = OUT_LIB_PATH.get_basename() + ".json"
+		_build()
+	quit()
+
+func _build() -> void:
 	var inst: Node = load("res://assets/kaykit/characters/Knight.glb").instantiate()
 	var sk: Skeleton3D = inst.find_children("*", "Skeleton3D", true, false)[0]
 	var rest := {}
@@ -66,7 +79,6 @@ func _init() -> void:
 	fa.store_string(JSON.stringify(meta, "  ", true))
 	fa.close()
 	print("[anim] wrote %d clips (+%d aliases) -> %s (err %d)" % [count, ALIASES.size(), OUT_LIB_PATH, err])
-	quit()
 
 func _make(d: Dictionary, rest_kk: Dictionary) -> Animation:
 	var a := Animation.new()

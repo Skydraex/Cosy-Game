@@ -307,3 +307,110 @@ The owner rejected the current look: buildings "look like they're made of clay",
   tiers longer), rocks ~1 day, forage next morning, rare fishing pools re-appear elsewhere after 1–2 in-game hours. Respawn
   pops in with a gentle grow animation when no player is standing on it.
 - Applies to everything that can be cut, mined or fished. Tunables in one table per team.
+
+---
+# DESIGN v6 — build placement: grid by default, Z for free placement (owner's direction)
+Build mode snaps to a grid by default (0.5 m for decor/furniture; edge/surface snapping where sensible). **Z toggles free
+placement** (no grid, continuous position, free rotation with the wheel). Validity/collision/plot rules still apply.
+Soil beds always use the 2 m farm grid; housing rooms always snap to doorway connectors (Z doesn't apply to them).
+
+---
+# DESIGN v7 — co-op plot permissions (owner's direction): generous with friends, impossible to grief
+Each plot OWNER (not the session host) sets permissions **per visitor**, keyed by character name (persists across sessions;
+saved in GameState.world.plots[id].perms = {name: {...}, "_default": {...}}). Enforced on the HOST for every request.
+**Permission flags** (each on/off per person):
+  farm (till/plant/water/harvest) · place (put down own items/furniture/decor) · move (reposition existing objects) ·
+  remove (pick up objects) · storage (take from chests; putting in is always allowed) · build (attach/remove house rooms) ·
+  stations (use workbench/stove on the plot — default on)
+**Presets** (one click, then fine-tune): Visitor (look + stations) · Helper (+farm) · Friend (+farm, place, move) ·
+  Co-owner (everything). Default for players you've never set: **Helper**. Owner can change the default.
+**Anti-grief by design (so permissions can stay generous):**
+- Anything a visitor removes/picks up goes back to the **owner** (Returned Items box on the plot), never to the visitor's bag.
+- Visitors' own placed items stay owned by them: the owner can send them back (to the placer's mailbox/returned box), not delete them.
+- **Activity log** per plot (last ~200 actions: who, what, when) viewable by the owner.
+- **Undo/restore**: owner can restore anything removed or moved by others in the last in-game day with one click.
+- Harvests by helpers give produce to the helper but the owner gets a share (default 50%, owner-adjustable); seeds/soil stay the owner's.
+- Owner can kick a visitor off the plot area (gentle push to plot edge) and revoke instantly; changes apply live.
+UI: "Plot Permissions" panel from the plot sign or the Pause menu → My Plot: list of session players + known visitors, presets,
+per-flag toggles, default preset, activity log, restore list. Visual cue: entering someone's plot shows "<Owner>'s Farm —
+you can: farm · place · move" banner.
+
+---
+# DESIGN v8 — player requests & trading booths (owner's direction)
+**Help Board (requests):** a board in the village. A player posts a request for items (item, qty, optional coin tip; max 3
+active per player). Anyone can fulfil it (fully or partly) at the board: items go into the requester's **Collection Box at the
+board** (works even if the requester is offline / in another session of the same world). Helpers are rewarded: the tip +
+**Hearth Tokens** (community currency) + a small friendship-style "Neighbourliness" reputation; tokens buy exclusive cozy
+cosmetics/decor at a token vendor. Requests expire after 3 in-game days (items/tips refunded). Daily caps stop farming tokens
+off your own alt/friends (can't fulfil your own; tokens per helper per day capped). Host-authoritative, saved in world.
+**Trading Post:** trading ONLY happens at trading booths (a cosy market pavilion in the village with 3–4 booths; maybe a
+second post by the pier) so players gather there. Two players at the same booth → trade window: each offers items + coins;
+both press **Lock**, then **Confirm**; ANY change unlocks both sides (anti-scam); host performs the swap atomically and
+validates inventories; trade log. Cancel any time. Also: friends can browse each other's offer at a booth ("shop stall" mode
+optional, later).
+
+---
+# DESIGN v7.1 — chests are personal (owner's direction; overrides v7 "storage" flag)
+Every chest shows ONLY the opening player's own items. Chest contents are stored per (chest_uid, character_name): when a
+visitor opens a chest on someone else's plot they see their own private compartment of that chest, never the owner's items.
+Nobody can ever see or take another player's stored items. The "storage" permission flag is removed. (Moving/removing the
+chest object itself follows the move/remove permissions; removing a chest never deletes anyone's contents — each player's
+compartment is kept and returned to that player's Collection Box / mailbox.)
+
+---
+# DESIGN v7.2 — personal storage pool, chests as access points (owner's direction; overrides v7.1 details)
+Like Palia: each character has ONE personal storage pool (saved with the world, keyed by character name). Chests are only
+**access points + capacity**. Opening ANY chest (yours or on a friend's plot) shows *your own* pool.
+- **Capacity** (in stack slots) = sum of the capacity of the chests that character has placed on their own plot.
+  Chest tiers: Small Chest 20 · Sturdy Chest 40 (copper) · Ironbound Chest 80 (iron) · Grand Chest 150 (gold) ·
+  Starlight Chest 250 (starsteel). Placing more chests raises capacity.
+- Removing a chest never moves or deletes items: they stay in the pool. If the pool is now over capacity you can still take
+  items out but can't put new ones in until you're under. With zero chests placed you can't access storage until you place one.
+- Visitors' chests on your plot don't add to YOUR capacity (only chests you placed count for you).
+
+---
+# DESIGN v7.3 — storage that suits collectors (owner's direction; refines v7.2)
+Capacity is counted in **storage slots**, and **one slot holds up to 999 of a single item type** (the bag still stacks 99).
+So capacity limits how many *different* things you hoard, not raw quantity.
+- Chest slots: Small 40 · Sturdy 80 · Ironbound 150 · Grand 250 · Starlight 400 (sum of chests you placed on your plot).
+  e.g. three Grand + one Starlight = 1,150 different item types × 999 each. Hoarding *everything* forever still hits a limit.
+- **Collector displays** (placeable decor that ALSO stores its category without using main storage, and shows the items):
+  Bug Terrarium (bugs), Aquarium (fish), Gem Cabinet (gems/ores), Curio Shelf (rare tree/forage finds). Tiered: each holds
+  24 / 48 / 96 different types (1 shown per type, live/animated where possible). Great for screenshots/Photo Mode.
+- **Collection Journal** (UI, J tab or own key): every fish, bug, gem, rare drop, crop, recipe discovered — with completion %,
+  rarity stars, best sizes; milestones reward Hearth Tokens, titles and exclusive decor.
+- **Rare drops** to collect: Mining gems by rock tier — garnet (t1), jade (t2), amethyst (t3), topaz (t4), sapphire & starheart (t5);
+  Woodcutting finds — bird's nest, amber, golden acorn (oak), maple sugar crystal, heartwood knot (elder), star sap (starwood);
+  plus existing rare fish/bugs. Low drop rates, boosted by skill level and tool tier; sell well or display.
+
+---
+# DESIGN v9 — Hearthlight Bundles (owner's direction; Stardew Community Center style, tied to the story)
+- **Bundles** are sets of item slots (e.g. "Riverside Rarities": 4 rare fish; "Hearth Supper": 3 cooked dishes; "Woodland
+  Timbers": oak/maple/elder logs + amber; seeds, crops, gems, bugs, rare finds...). Fill every slot → bundle complete →
+  reward (blueprint/recipe/decor/tool upgrade materials/Hearth Tokens) and a story beat. Bundles live in "rooms" (groups) at
+  the Great Hearth / library ("The Hearthlight Ledger"). Some slots accept "any N of these" choices.
+- **Unlocking:** Bundle group 1 unlocks early in Chapter 1; groups 2, 3, 4, 5 unlock as the main story progresses (each
+  chapter opens the next group). Completing groups is woven into chapter steps.
+- **Co-op:** bundles are **shared per world** (a village-wide effort, like Stardew multiplayer); any player can donate; donations
+  credited by name; host-authoritative, saved in world. A group unlocks when any player reaches the chapter.
+- **Item badge:** any item that is still needed by an UNLOCKED, unfilled bundle slot shows a small **bundle badge** on its icon
+  everywhere (hotbar, bag, storage, shop sell list, trade window, displays, item pickups). Selling such an item asks a soft
+  "Needed for a bundle — sell anyway?" confirm. Once that slot is filled (or the bundle complete) the badge disappears for that
+  item → safe to sell. Optional: badges for not-yet-unlocked bundles off by default (setting).
+- Donating: walk up to the Ledger, open the bundle panel, drag/click items in (quality/size requirements allowed later).
+
+---
+# DESIGN v9.1 — SINGLE-PLAYER FIRST, co-op second (owner's direction; overrides v9 co-op rule)
+All progression belongs to the **character**: main story, side quests, bundles, collection journal, skills, recipes,
+unlocks, friendships. Nothing in your progression is filled, unlocked or skipped by another player. You can do quests and
+bundles *alongside* friends (shared objectives like "catch X" count for each participant who does it), but each player
+advances on their own. Bundles are per character (saved with the character; donations come only from your own items).
+Village restorations caused by your progress are shown per player (driven by the LOCAL player's progress; client-side visuals/
+colliders), so nobody is pulled ahead or left behind. Never design a system that requires another player.
+
+# DESIGN v10 — Community Goals (shared, separate from personal progression)
+A Community Board in the village shows rotating goals that EVERY player in the world contributes to (e.g. "Restock the
+Festival Larder: 2,000 dishes", "Plant 500 saplings", "Catch 300 fish this week"). Progress bar, top contributors, and when a
+goal completes *something happens* for everyone in that world: a festival, a new decoration in the plaza, a travelling
+merchant visit, a permanent village upgrade, a cosmetic reward for all contributors. Never required for personal progression.
+Host-authoritative per world now; designed so a future online backend could aggregate across all players (server-wide goals).

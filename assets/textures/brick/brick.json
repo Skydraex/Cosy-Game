@@ -1,0 +1,8 @@
+{
+ "tile_m": 1.0,
+ "size": 2048,
+ "group": "stone",
+ "tint_ready": false,
+ "notes": "running bond, 25 x 8 cm",
+ "source": "procedural (tools/materials), Hearthvale original"
+}

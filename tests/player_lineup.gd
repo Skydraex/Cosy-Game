@@ -11,9 +11,8 @@ func _ready() -> void:
 			var kv := a.substr(2).split("=", true, 1)
 			args[kv[0]] = kv[1] if kv.size() > 1 else "1"
 	seed(int(args.get("seed", "7")))
-	if args.has("humanoid"):
-		# humanoid pipeline check on the retargeted-KayKit mock body (until Charart's new body lands)
-		CharacterModel.humanoid_body_override = CharacterModel.RETARGET_GLB
+	if args.has("kaykit"):
+		CharacterModel.force_rig = "kaykit"   # KayKit fallback rig
 	var env := WorldEnvironment.new()
 	env.environment = Environment.new()
 	env.environment.background_mode = Environment.BG_COLOR

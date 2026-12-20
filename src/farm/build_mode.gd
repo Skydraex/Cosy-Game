@@ -1,11 +1,19 @@
 class_name BuildMode
 extends Node3D
 ## Local build mode: translucent ghost snapped to a 0.5 m grid on your plot.
-##   LMB place · R rotate 90° · wheel fine-rotate 15° · X / RMB pick up hovered object · Esc / B exit
+## LMB place · R rotate 90° · wheel rotate (15° grid / 5° free, Shift = 1°) · Z grid <-> free placement ·
+## move mode: LMB carries the hovered object, LMB again drops it · X / RMB pick up · Esc cancel / exit.
+## Works on your own plot and on friends' plots where the owner granted place / move / remove (SPEC v7).
+## (B belongs to the UI build menu.)
 ## bid == "" means "move / remove" mode (no ghost; picking something up lets you place it again).
 
 const SNAP := 0.5
 const FINE_ROT := 15.0
+const FREE_ROT := 5.0
+const SHIFT_ROT := 1.0
+
+## Z: free placement (no grid). Remembered for the session (static).
+static var free_mode := false
 const MAX_REACH := 14.0
 
 var farm: FarmManager = null
@@ -22,6 +30,9 @@ var _ghost: Node3D = null
 var _ghost_pos := Vector3.ZERO
 var _decal: MeshInstance3D = null
 var _busy := false
+var target_pid := -1           # plot the cursor is on (where we place / move / remove)
+var carry_uid := ""            # moving an existing object
+var _carry_node: FarmBuilding = null
 var _mat_ok: StandardMaterial3D
 var _mat_bad: StandardMaterial3D
 var _decal_mat: ShaderMaterial
@@ -56,9 +67,13 @@ func _ghost_mat(c: Color) -> StandardMaterial3D:
 func enter(id: String, use_item: bool) -> bool:
 	if id != "" and not BuildCatalogue.has(id):
 		return false
-	if farm.my_plot_id() == -1:
+	var here := _standing_pid()
+	if farm.my_plot_id() == -1 and here == -1:
 		Events.toast.emit("Claim a farm plot first — look for a \"For claim\" sign.", "warn")
 		return false
+	if here >= 0: target_pid = here
+	elif target_pid < 0: target_pid = farm.my_plot_id()
+	_end_carry(false)
 	var was_active := active
 	active = true
 	bid = id
@@ -80,8 +95,20 @@ func enter(id: String, use_item: bool) -> bool:
 	_update()
 	return true
 
+## Plot the local player stands on, if they may build there (owner or place/move/remove granted), else -1.
+func _standing_pid() -> int:
+	var me := farm.local_player()
+	if me == null: return -1
+	var pid := Layout.plot_at(me.global_position)
+	if pid < 0: return -1
+	var who := farm.my_name()
+	for a in ["place", "move", "remove"]:
+		if farm.can(pid, who, a): return pid
+	return -1
+
 func exit() -> void:
 	if not active: return
+	_end_carry(false)
 	active = false
 	bid = ""
 	if _ghost:
@@ -113,6 +140,9 @@ func _process(delta: float) -> void:
 
 func _update(delta := 1.0) -> void:
 	cursor = _compute_cursor()
+	var under := Layout.plot_at(cursor)
+	if under >= 0: target_pid = under
+	if target_pid < 0: target_pid = farm.my_plot_id()
 	if bid != "":
 		var e := BuildCatalogue.get_entry(bid)
 		if e.get("fence", false):
@@ -139,6 +169,8 @@ func _update(delta := 1.0) -> void:
 
 func _check() -> String:
 	var e := BuildCatalogue.get_entry(bid)
+	if carry_uid != "":
+		return farm.check_place(target_pid, bid, cursor, rot, farm.my_name(), carry_uid, "move")
 	if Skills.level("building") < int(e.get("level", 1)):
 		return "Needs Building level %d" % int(e.level)
 	if from_item:
@@ -150,7 +182,7 @@ func _check() -> String:
 	var me := farm.local_player()
 	if me and cursor_override == null and me.global_position.distance_to(cursor) > MAX_REACH:
 		return "Too far away"
-	return farm.check_place(farm.my_plot_id(), bid, cursor, rot, farm.my_name())
+	return farm.check_place(target_pid, bid, cursor, rot, farm.my_name())
 
 func _can_afford_materials() -> bool:
 	var e := BuildCatalogue.get_entry(bid)
@@ -164,6 +196,7 @@ func _compute_cursor() -> Vector3:
 		p = cursor_override
 	else:
 		p = _ray_point()
+	if free_mode: return Vector3(p.x, 0.0, p.z)
 	return Vector3(snappedf(p.x, SNAP), 0.0, snappedf(p.z, SNAP))
 
 func _ray_point() -> Vector3:
@@ -191,12 +224,12 @@ func _ray_point() -> Vector3:
 		var fwd := -me.global_transform.basis.z
 		fwd.y = 0
 		return me.global_position + fwd.normalized() * reach
-	var pid: int = farm.my_plot_id()
+	var pid: int = target_pid
 	return Layout.PLOTS[maxi(pid, 0)]
 
 ## Soil beds sit exactly on the 2 m farm tile grid (centre on a tile centre).
 func _snap_tile(p: Vector3) -> Vector3:
-	var pid: int = farm.my_plot_id()
+	var pid: int = target_pid
 	if pid < 0: return p
 	var t := Layout.tile_at(pid, p)
 	var n := int(BuildCatalogue.get_entry(bid).get("soil", 1))
@@ -207,7 +240,7 @@ func _snap_tile(p: Vector3) -> Vector3:
 
 ## Pull a fence ghost so one of its ends meets a nearby fence end.
 func _snap_fence(p: Vector3) -> Vector3:
-	var pid: int = farm.my_plot_id()
+	var pid: int = target_pid
 	if pid < 0: return p
 	var mine := FarmBuilding.fence_endpoints(bid, p, deg_to_rad(rot))
 	var best := 0.9
@@ -223,7 +256,7 @@ func _snap_fence(p: Vector3) -> Vector3:
 	return p + shift
 
 func _find_hover() -> FarmBuilding:
-	var pid: int = farm.my_plot_id()
+	var pid: int = target_pid
 	if pid < 0: return null
 	var best: FarmBuilding = null
 	var best_area := INF
@@ -260,11 +293,22 @@ func _hint_text() -> Dictionary:
 				var have := Inventory.count(k)
 				lines.append("%s %d/%d" % [ItemDB.display_name(k), have, int(e.cost[k])])
 		status = reason
-	var keys := "[LMB] Place   [R] Rotate   [Wheel] Fine rotate   [X/RMB] Pick up   [Esc] Exit" if bid != "" \
-		else "Aim at something you built:   [X/RMB] Pick up & move   [Esc] Exit"
+	if carry_uid != "":
+		title = "Moving %s" % BuildCatalogue.get_entry(bid).get("name", bid)
+		lines = []
+	var soil := bid != "" and int(BuildCatalogue.get_entry(bid).get("soil", 0)) > 0
+	var mode := "Grid: ON" if not free_mode else "Free placement"
+	if soil: mode = "Farm grid (soil beds always snap to tiles)"
+	var keys := ""
+	if bid != "":
+		keys = ("[LMB] Drop   " if carry_uid != "" else "[LMB] Place   ") + "[R] Rotate   [Wheel] Rotate (Shift: fine)   [Z] Grid/Free   [X/RMB] Pick up   [Esc] " + ("Cancel" if carry_uid != "" else "Exit")
+	else:
+		keys = "[LMB] Move   [X/RMB] Pick up   [Z] Grid/Free   [Esc] Exit"
 	if hover and bid == "":
-		status = "Pick up %s" % hover.entry.get("name", hover.bid)
-	return {"title": title, "cost": "   ".join(lines), "status": status, "keys": keys, "valid": valid or bid == ""}
+		status = "%s" % hover.entry.get("name", hover.bid)
+	if target_pid >= 0 and farm.plot_owner(target_pid) != farm.my_name() and farm.plot_owner(target_pid) != "":
+		title += "  ·  %s's farm" % farm.plot_owner(target_pid)
+	return {"title": title, "cost": "   ".join(lines), "status": status, "keys": keys, "valid": valid or bid == "", "mode": mode, "free": free_mode and not soil}
 
 # ---------------------------------------------------------------- actions
 func rotate_by(deg: float) -> void:
@@ -286,6 +330,52 @@ static func style_ghost(n: Node, ok: bool) -> void:
 			(c as GeometryInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		stack.append_array(c.get_children())
 
+## Place a new object, or drop the carried one (move request).
+func _commit(place_bid: String, at: Vector3, r: float, use_item: bool) -> void:
+	if carry_uid != "":
+		farm.move_building(target_pid, carry_uid, at, r)
+		_end_carry(true)
+	else:
+		farm.place_building(target_pid, place_bid, at, r, use_item)
+
+## Start carrying an existing object (move mode).
+func start_carry(b: FarmBuilding) -> void:
+	if b == null: return
+	if not farm.can(b.plot_id, farm.my_name(), "move"):
+		Events.toast.emit("%s hasn't let you move things here." % farm.plot_owner(b.plot_id), "warn")
+		return
+	carry_uid = b.uid
+	_carry_node = b
+	target_pid = b.plot_id
+	rot = rad_to_deg(b.rotation.y)
+	b.visible = false
+	bid = b.bid
+	from_item = false
+	if _ghost: _ghost.queue_free()
+	_ghost = FarmModels.building(bid)
+	_ghost.name = "Ghost"
+	add_child(_ghost)
+	_apply_ghost_mat(_ghost, _mat_ok)
+	_ghost_pos = b.global_position
+	_ghost.position = _ghost_pos
+	_decal.visible = true
+
+## Stop carrying; `committed` = a move request was sent (the host's apply rebuilds the node).
+func _end_carry(committed: bool) -> void:
+	if carry_uid == "": return
+	if is_instance_valid(_carry_node) and not committed: _carry_node.visible = true
+	carry_uid = ""
+	_carry_node = null
+	bid = ""
+	if _ghost:
+		_ghost.queue_free()
+		_ghost = null
+	_decal.visible = false
+
+func toggle_free() -> void:
+	free_mode = not free_mode
+	Events.toast.emit("Free placement — no grid" if free_mode else "Grid snap on", "info")
+
 func try_place() -> void:
 	if _busy or bid == "": return
 	_update(1.0)
@@ -303,7 +393,7 @@ func try_place() -> void:
 		var hit := func(_a = null, _b = null):
 			if not fired[0]:
 				fired[0] = true
-				farm.place_building(farm.my_plot_id(), place_bid, place_at, place_rot, use_item)
+				_commit(place_bid, place_at, place_rot, use_item)
 		me.connect("tool_impact", hit, CONNECT_ONE_SHOT)
 		await me.play_tool_swing("hammer", place_at)
 		if not fired[0]:
@@ -317,13 +407,13 @@ func try_place() -> void:
 			done[0] = true
 		f.call()
 		await get_tree().create_timer(0.4).timeout
-		farm.place_building(farm.my_plot_id(), place_bid, place_at, place_rot, use_item)
+		_commit(place_bid, place_at, place_rot, use_item)
 		var t := 0.0
 		while not done[0] and t < 3.0:
 			await get_tree().process_frame
 			t += get_process_delta_time()
 	else:
-		farm.place_building(farm.my_plot_id(), place_bid, place_at, place_rot, use_item)
+		_commit(place_bid, place_at, place_rot, use_item)
 		await get_tree().process_frame
 	_busy = false
 
@@ -332,7 +422,7 @@ func try_remove() -> void:
 	var target := hover
 	if target == null:
 		# placement mode with a valid ghost: still allow picking up what's under the cursor
-		var pid: int = farm.my_plot_id()
+		var pid: int = target_pid
 		var pt := Vector2(cursor.x, cursor.z)
 		if pid >= 0:
 			for b in farm.plot_nodes[pid].buildings.values():
@@ -340,34 +430,28 @@ func try_remove() -> void:
 					target = b
 					break
 	if target == null: return
-	var move_after := bid == ""
-	var picked: String = target.bid
 	farm.remove_building(target.plot_id, target.uid)
-	if move_after:
-		# "move": immediately carry it as a ghost (placed from the bag)
-		rot = rad_to_deg(target.rotation.y)
-		await get_tree().create_timer(0.15).timeout
-		if active and bid == "":
-			enter(picked, true)
 
 # ---------------------------------------------------------------- input
 func _input(event: InputEvent) -> void:
 	if not active or farm.ui_blocking(): return
 	if event is InputEventMouseButton and event.pressed:
+		var step := (SHIFT_ROT if event.shift_pressed else (FREE_ROT if free_mode else FINE_ROT))
 		match event.button_index:
 			MOUSE_BUTTON_LEFT:
-				try_place()
+				if bid == "" and hover: start_carry(hover)
+				else: try_place()
 				get_viewport().set_input_as_handled()
 			MOUSE_BUTTON_RIGHT:
 				try_remove()
 				get_viewport().set_input_as_handled()
 			MOUSE_BUTTON_WHEEL_UP:
 				if bid != "":
-					rotate_by(FINE_ROT)
+					rotate_by(step)
 					get_viewport().set_input_as_handled()
 			MOUSE_BUTTON_WHEEL_DOWN:
 				if bid != "":
-					rotate_by(-FINE_ROT)
+					rotate_by(-step)
 					get_viewport().set_input_as_handled()
 	elif event is InputEventKey and event.pressed and not event.echo:
 		if event.is_action_pressed("rotate_build"):
@@ -376,6 +460,10 @@ func _input(event: InputEvent) -> void:
 		elif event.is_action_pressed("build_remove"):
 			try_remove()
 			get_viewport().set_input_as_handled()
+		elif event.is_action_pressed("build_free"):
+			toggle_free()
+			get_viewport().set_input_as_handled()
 		elif event.keycode == KEY_ESCAPE:
-			exit()
+			if carry_uid != "": _end_carry(false)
+			else: exit()
 			get_viewport().set_input_as_handled()

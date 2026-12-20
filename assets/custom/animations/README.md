@@ -1,14 +1,23 @@
 # Hearthvale custom animations (Animation team)
 
-New Disney-style clips authored on the **KayKit Rig_Medium skeleton** (same bones/rest as every
-`assets/kaykit/characters/*.glb`, so they play on `CharacterModel` and on any Charart body that uses that skeleton).
+**Current rig: Character art's v2 humanoid** (`assets/custom/characters/v2/body/*.glb`, SkeletonProfileHumanoid names,
+58 joints, `LeftHandSlot`/`RightHandSlot`). Tracks address **`%GeneralSkeleton:<Bone>`** (CharacterModel's unique-name
+skeleton). Clips are baked natively per body build (no runtime retarget needed):
 
-| file | what |
-|---|---|
-| `hv_anims.res` | `AnimationLibrary` → add as library **`hv`** (`play("hv/axe_chop_2h")`). 49 clips + 5 fishing aliases. |
-| `hv_anims.json` | sidecar: per clip `length`, `loop`, `impact` (normalized 0..1), `events` (normalized), `held`, `replaces`, `speed`, `notes`. Aliases are `{"alias_of": clip}`. |
+| file | library | body |
+|---|---|---|
+| `hv_anims.res` (+ `hv_anims.json`) | `hv` | **slim** (default, 1.86 m) |
+| `builds/hv_sturdy_anims.res` | load as `hv` for sturdy (1.88 m) | sturdy |
+| `builds/hv_elder_anims.res` | load as `hv` for elder (1.74 m) | elder |
+| `builds/hv_child_anims.res` | load as `hv` for child (1.33 m, Pip) | child |
+| `hv_kaykit_anims.res` (+ `.json`) | `hv_kaykit` | **old KayKit fallback** (tracks `Rig/Skeleton3D:<bone>`) until Player switches over |
 
-Tracks: `Rig/Skeleton3D:<bone>` rotation tracks for all 23 deform bones, position tracks for `root`/`hips`,
+`builds/` is a subfolder so CharacterModel's auto-loader doesn't pick the per-build files up as extra libraries; pick the
+file matching the body build and register it as `hv` (same clip names, same sidecar — impacts/events are identical per build;
+only `speed` differs, see each `builds/*.json`). Hips carry position tracks (absolute heights: per-build files matter for
+seats/bed/child height). 49 clips + 5 fishing aliases. Hands have finger poses; `Jaw` opens on yawn/laugh/eat/drink/wow.
+
+KayKit fallback tracks: `Rig/Skeleton3D:<bone>`, 23 deform bones; humanoid: all 58 joints (incl. fingers, Jaw, eyes at rest); position tracks for Root/Hips,
 30 fps baked, linear. `loop_mode` is set (LOOP_LINEAR for loops). Loops are whole frames with last frame == first.
 No root motion (all in place).
 
@@ -38,7 +47,7 @@ No root motion (all in place).
   with the usual 0.2 s crossfade. `nod`, `talk_laugh` are one-shots.
 
 ## Clips
-| clip | length s | loop | impact (normalized, sec, frame@30) | events (normalized) | authored with | replaces | notes |
+| clip | length s | loop | impact (normalized, sec, frame@30) | events (normalized) | authored with | replaces | notes (speed = slim) |
 |---|---|---|---|---|---|---|---|
 | `axe_chop_1h` | 0.87 | once | 0.508 (0.44s, f13) | – | axe | 1H_Melee_Attack_Chop | Lighter one-handed diagonal chop (higher tiers / quick hits). Loop per hit. |
 | `axe_chop_2h` | 1.07 | once | 0.525 (0.56s, f17) | – | axe | 1H_Melee_Attack_Chop | Two-handed horizontal chop into a trunk in front (~0.8 m high, ~1.2 m away). Loop it per hit. |
@@ -65,7 +74,7 @@ No root motion (all in place).
 | `harvest_pull` | 1.90 | once | 0.526 (1.00s, f30) | pop 0.526 | – | PickUp | Crouch, grab with both hands, two tugs, pops the crop out overhead with a little hop, admires it. |
 | `hoe_till` | 1.20 | once | 0.417 (0.50s, f15) | pull_end 0.650 | hoe | 2H_Melee_Attack_Chop | Raise, chop the blade into the soil ~1 m in front, drag it back towards the feet, recover. |
 | `hug_self_cold` | 1.60 | loop | – | – | – | – | Loop: hugging yourself against the cold/rain, hunched, quick shivers then a still moment. |
-| `jog` | 0.53 | loop | – | step_l 0.000, step_r 0.500 | – | Running_A | 1.92 m/s Springy jog with a flight phase and pumping arms (in place). |
+| `jog` | 0.53 | loop | – | step_l 0.000, step_r 0.500 | – | Running_A | 4.69 m/s Springy jog with a flight phase and pumping arms (in place). |
 | `lean_counter` | 4.00 | loop | – | – | – | – | Loop: leaning on a counter (top at 1.0 m, front edge ~0.45 m ahead), weight on the hands, one heel kicked up, idly looking about. |
 | `listen` | 3.60 | loop | – | – | – | – | NPC listen loop: hands clasped, weight shift, small attentive nod. |
 | `net_swoop` | 1.27 | once | 0.410 (0.52s, f16) | – | bug_net | 1H_Melee_Attack_Slice_Horizontal | Wind-up to the right, lunge step forward, net sweeps right-to-left and claps down over the bug. |
@@ -86,8 +95,8 @@ No root motion (all in place).
 | `talk_3` | 3.00 | loop | – | – | – | – | NPC talk loop: points off to the side, then turns back to you. |
 | `talk_4` | 2.80 | loop | – | – | – | – | NPC talk loop: hands on hips, sassy head bobs, a hand flick for emphasis. |
 | `talk_laugh` | 1.70 | once | – | – | – | – | Giggle behind a hand with shaking shoulders. |
-| `walk_carry` | 0.90 | loop | – | step_l 0.000, step_r 0.500 | – | – | 0.48 m/s Carrying something in both hands in front of the chest (attach the item between the palms / chest). |
-| `walk_happy` | 0.83 | loop | – | step_l 0.000, step_r 0.500 | – | Walking_A | 0.64 m/s Bouncy happy walk (in place). Natural ground speed in 'speed'. |
+| `walk_carry` | 0.90 | loop | – | step_l 0.000, step_r 0.500 | – | – | 1.17 m/s Carrying something in both hands in front of the chest (attach the item between the palms / chest). |
+| `walk_happy` | 0.83 | loop | – | step_l 0.000, step_r 0.500 | – | Walking_A | 1.56 m/s Bouncy happy walk (in place). Natural ground speed in 'speed'. |
 | `water_pour` | 1.80 | once | 0.289 (0.52s, f16) | pour_start 0.289, pour_end 0.722 | watering_can | Use_Item | Lift, tilt and sweep the spout right-to-left over the tile(s) in front, tip back. |
 
 Aliases (same Animation resource, for the Fishing team's lookup): `Fishing_Cast`→`fish_cast`, `Fishing_Idle`→`fish_wait`,
@@ -105,7 +114,7 @@ Aliases (same Animation resource, for the Fishing team's lookup): `Fishing_Cast`
   Cycles contact sheet (with the Art team's tool GLB in the hand, impact frame marked red) to `/tmp/hvprev/<clip>.png`.
 - Godot check: `tests/anim_lineup.tscn -- --shot=/tmp/a.png --clips=axe_chop_2h@0.53,pickaxe_strike@0.5 --held=axe,pickaxe`.
 
-## New adult humanoid rig (Disney-style bodies) — re-bake path, ready
+## Humanoid re-bake pipeline (how the v2 libraries are made)
 The clip definitions are rig-independent. `tools/anim/hvanim/profiles.py` maps the KayKit "logical" bones onto Godot
 `SkeletonProfileHumanoid` names (Chest→Chest+UpperChest, head→Neck+Head, wrist→Hand, fingers), and
 `hvanim/remap.py` re-fits every target to the new proportions: hands/tools relative to the *posed* shoulder (hips+spine+chest
@@ -115,9 +124,9 @@ world surfaces (`Hand(world=True)`: seat, counter) stay put; strides × leg leng
 - **Fingers**: when the rig has finger bones every clip gets hand shapes (`engine.HANDS`: relaxed, fist, hold, point,
   open, flat, cup): automatic fist on tool handles (both hands on 2H tools), `point` in talk_3/point_sky, open waves and
   shrugs, flat palms on seats/clap, cupped book/listen, "hold" for food/mugs/fish/seed bag.
-- **Held-item socket** on the humanoid (if Character art gives no `RightHandSlot` bone): on `RightHand`, palm centre =
+- **Held-item socket**: the v2 rig's `RightHandSlot`/`LeftHandSlot` bones (fallback if a rig lacks them: on `RightHand`, palm centre =
   0.45 × hand length along the fingers and 0.022 m towards the palm; basis X = finger direction (left hand: −finger),
-  Z = back of hand, Y = Z × X. Same semantics as KayKit `handslot.r`, so the current GRIPS still apply.
+  Z = back of hand, Y = Z × X. Same semantics as KayKit `handslot.r`), so the current GRIPS (incl. 180° rotations) still apply.
 - Re-bake: `HV_RIG=humanoid HV_RIG_GLB=/abs/path/body.glb python tools/anim/build.py` → `tools/anim/baked_humanoid/`,
   then `tools/godot.sh --headless -s res://tools/anim/make_library.gd -- --src=res://tools/anim/baked_humanoid/
   --out=res://assets/custom/animations/hv_anims.res` (the JSON carries rest poses, bone names, skeleton path
@@ -125,6 +134,6 @@ world surfaces (`Hand(world=True)`: seat, counter) stay put; strides × leg leng
 - Blinks: recommended procedurally in Player (random timer on the `Eyes` `blink` blend shape); clips don't key eyes yet.
 
 ## Known gaps
-- KayKit hands are mittens (finger shapes only apply on rigs with finger bones).
-- No facial animation (the rig has no face bones) — expressions come from head/body.
+- Face: only the Jaw is keyed; brows/eyes/blinks are blend shapes → procedural in Player.
 - Bed clips assume the KayKit bed height (0.55 m); other beds need the model offset vertically.
+- Transitional frames (bed leg swing, ground-sit getting up) have hand targets a little out of reach; poses read fine.

@@ -62,17 +62,17 @@ def make(c):
     stand = merge(idle, hand_r=bag, head=R(fwd=8))
     low = merge(idle, kneel(10), head=R(fwd=12))
     dig1 = merge(low, hand_r=Hand(P(0.30, 0.25, 0.48), D(0.1, 0.5, -1), D(1, 0, 0)),
-                 hand_l=Hand(P(-0.05, 0.40, 0.24), D(0.1, 0.6, -1), D(0, -0.6, -0.3)))
-    dig2 = merge(dig1, hand_l=Hand(P(-0.12, 0.30, 0.34), D(-0.2, 0.2, -1), D(0, -1, 0.3)))
-    dig3 = merge(dig1, hand_l=Hand(P(-0.02, 0.40, 0.22), D(0.2, 0.6, -1), D(0, -0.6, -0.3)))
+                 hand_l=Hand(P(-0.05, 0.40, 0.24), D(0.1, 0.6, -1), D(0, -0.6, -0.3), ground=True))
+    dig2 = merge(dig1, hand_l=Hand(P(-0.12, 0.30, 0.34), D(-0.2, 0.2, -1), D(0, -1, 0.3), ground=True))
+    dig3 = merge(dig1, hand_l=Hand(P(-0.02, 0.40, 0.22), D(0.2, 0.6, -1), D(0, -0.6, -0.3), ground=True))
     drop = merge(low, chest=R(fwd=14, turn=-6), head=R(fwd=10, turn=-6),
-                 hand_r=Hand(P(0.06, 0.42, 0.36), D(-0.3, 0.6, -0.8), D(0.6, 0.2, 0.6)),
-                 hand_l=Hand(P(-0.25, 0.28, 0.32), D(0.2, 0.3, -1), D(-1, 0, 0)))
-    pat_up = merge(low, hand_r=Hand(P(0.10, 0.36, 0.40), D(-0.1, 1, -0.2), D(0, 0.1, 1)),
-                   hand_l=Hand(P(-0.06, 0.36, 0.40), D(0.1, 1, -0.2), D(0, 0.1, 1)))
+                 hand_r=Hand(P(0.06, 0.42, 0.36), D(-0.3, 0.6, -0.8), D(0.6, 0.2, 0.6), ground=True),
+                 hand_l=Hand(P(-0.25, 0.28, 0.32), D(0.2, 0.3, -1), D(-1, 0, 0), ground=True))
+    pat_up = merge(low, hand_r=Hand(P(0.10, 0.36, 0.40), D(-0.1, 1, -0.2), D(0, 0.1, 1), ground=True),
+                   hand_l=Hand(P(-0.06, 0.36, 0.40), D(0.1, 1, -0.2), D(0, 0.1, 1), ground=True))
     pat_dn = merge(low, kneel(16), head=R(fwd=14),
-                   hand_r=Hand(P(0.09, 0.38, 0.24), D(-0.1, 1, -0.3), D(0, 0.2, 1)),
-                   hand_l=Hand(P(-0.05, 0.38, 0.24), D(0.1, 1, -0.3), D(0, 0.2, 1)))
+                   hand_r=Hand(P(0.09, 0.38, 0.24), D(-0.1, 1, -0.3), D(0, 0.2, 1), ground=True),
+                   hand_l=Hand(P(-0.05, 0.38, 0.24), D(0.1, 1, -0.3), D(0, 0.2, 1), ground=True))
     proud = merge(idle, chest=R(fwd=-6), head=R(fwd=-6, side=6), hips_loc=P(0, 0, 0.01), hand_r=bag)
     out.append(Clip("plant_seed", 2.4, [
         Key(0.0, stand, stop=True),
@@ -93,11 +93,11 @@ def make(c):
 
     # ------------------------------------------------------------------ harvesting: crouch, tug, pop + hop
     grab = merge(idle, squat(0.18, 16), head=R(fwd=10),
-                 hand_r=Hand(P(0.08, 0.36, 0.30), D(-0.2, 0.4, -1), D(0.6, 0.6, 0.2)),
-                 hand_l=Hand(P(-0.08, 0.36, 0.30), D(0.2, 0.4, -1), D(-0.6, 0.6, 0.2)))
+                 hand_r=Hand(P(0.08, 0.36, 0.30), D(-0.2, 0.4, -1), D(0.6, 0.6, 0.2), ground=True),
+                 hand_l=Hand(P(-0.08, 0.36, 0.30), D(0.2, 0.4, -1), D(-0.6, 0.6, 0.2), ground=True))
     tug = merge(grab, squat(0.15, 2), head=R(fwd=6, side=-8), chest=R(fwd=6, side=-6),
-                hand_r=Hand(P(0.08, 0.32, 0.38), D(-0.2, 0.4, -1), D(0.6, 0.6, 0.2)),
-                hand_l=Hand(P(-0.08, 0.32, 0.38), D(0.2, 0.4, -1), D(-0.6, 0.6, 0.2)))
+                hand_r=Hand(P(0.08, 0.32, 0.38), D(-0.2, 0.4, -1), D(0.6, 0.6, 0.2), ground=True),
+                hand_l=Hand(P(-0.08, 0.32, 0.38), D(0.2, 0.4, -1), D(-0.6, 0.6, 0.2), ground=True))
     tug2 = merge(tug, head=R(fwd=4, side=8), chest=R(fwd=4, side=6))
     hop_feet = {"foot_l": Foot(P(0, 0, 0.10), R(fwd=20)), "foot_r": Foot(P(0, 0, 0.10), R(fwd=20))}
     pop = merge(idle, hop_feet, hips_loc=P(0, -0.02, 0.12), chest=R(fwd=-12), spine=R(fwd=-6), head=R(fwd=-14),

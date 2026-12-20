@@ -69,15 +69,27 @@ Seeds buy 8–40 (sell half); crops 16–95. Logs 4/9/16/30/70, sap 20; ores 10/
 Fish 12–280, bugs 14–220. Meals 58–165 (always worth more than ingredients). Furniture buy 25–150. Soil plot 25, bed 120. Blueprints 400 / 1200 / 4000 (Housing's prices).
 Bait (Fishing team's data): worm 4, cricket 10, glow grub 26 (Fishing 4), star lure 70 (Fishing 8) in the shop; star lure / moonbait also crafted. No item can be bought for less than it sells for (tested).
 
+## Node lifecycle (DESIGN v5) — tunables in `node_defs.gd` `TUNING` + `RESPAWN`
+READY → (hp 0) **GRACE** → **GONE** → READY.
+- **GRACE** (`grace_seconds` = 60 real s): the tree lies felled (stump visible), the rock sits cracked and sunken, the forage patch looks picked over.
+  Everyone who helped is already rewarded; any other player who hasn't harvested yet gets one swing/pick for their own full harvest
+  (prompt "Gather Logs from Oak Tree" / "Gather from Broken Iron Vein"). Host tracks `GameState.world.node_grace[id] = {until, who}`.
+  If every player in the session has harvested, it closes after `grace_all_done_seconds` (6 s).
+- **GONE**: the log shrinks away / the rock shatters to rubble / the patch empties, for everyone. `GameState.world.nodes[id] = respawn minute`.
+- **Respawn** (game minutes): birch 1440, oak 1800, maple 2160, elder 2880, starwood 4320; stone/copper/iron/gold 1440, crystal 2160,
+  starstone 2880; forage next 6am (moonpetal 2 days). Host checks every `respawn_check_minutes`; a node only regrows (elastic grow-in)
+  when no player is within its radius + `respawn_clearance` (1.2 m).
+- Only spawned gatherables are `interactable`; World's scenery trees have no prompt. Gatherable trees/rocks within 16 m of you show a faint golden glint.
+
 ## Networking
-Depletion is host-authoritative: `send_hit` → host `request_hit` RPC (or direct on host) → host accumulates damage per node
-(heals after 30 s idle) → `apply_hit` (others' juice) / `apply_deplete(id, respawn_minute, contributors, finisher)` broadcast
-with `call_local`. Every contributor grants itself drops + XP (inventories are client-owned). `GameState.world.nodes[id] = respawn_total_minute`
-is saved with the world and in the late-join snapshot; the host checks respawns every 5 game minutes → `apply_respawn`.
+Host-authoritative: `send_hit` → host `request_hit` → damage per node (heals after 30 s idle) → `apply_hit` (others' juice) /
+`apply_deplete(id, grace_until, contributors, finisher)`. Grace shares: `send_grace_harvest` → `request_grace_harvest` → `apply_grace_take(id, peer)`.
+Host closes windows → `apply_despawn(id, respawn_minute)`; later `apply_respawn(id)`. All broadcasts are `call_local`; each peer grants itself
+(inventories are client-owned). `node_grace` + `nodes` are in the saved world and the late-join snapshot.
 Offline (OfflineMultiplayerPeer) calls are made locally. Bugs/fishing are per-client, so no double rewards.
 
 ## Tests
-- `tools/godot.sh --headless res://tests/gameplay_logic_test.tscn` — 803 checks: items, tiers, shop, locks, recipes value-add, crafting gates, buffs, fishing table, depletion/respawn/snapshot.
+- `tools/godot.sh --headless res://tests/gameplay_logic_test.tscn` — 816 checks: items, tiers, shop, locks, recipes value-add, crafting gates, buffs, fishing table, grace window/shares/despawn/respawn timers/player-blocking/snapshot.
 - `tools/godot.sh --shot /tmp/g.png 4 --script=res://tests/gameplay_steps.gd --only=village|tree|rock|forage|bugs|eat` — screenshot tour (`/tmp/g_*.png`).
   `tests/gameplay_fallback.gd` adds a test-only player/ground only when the real ones are missing.
 

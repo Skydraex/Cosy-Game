@@ -77,18 +77,27 @@ void sky() {
 		col = mix(col, disc_color * 3.0, disc);
 	}
 
-	// clouds on a virtual plane
-	if (y > 0.0) {
-		vec2 uv = d.xz / (y + 0.08) * 1.4;
-		uv += vec2(TIME * 0.006, TIME * 0.0025);
-		float n = s_fbm(uv);
-		float n2 = s_fbm(uv * 1.9 + 4.0);
-		float cov = smoothstep(1.0 - cloud_cover, 1.0 - cloud_cover + 0.28, n * 0.75 + n2 * 0.35);
-		float shade = smoothstep(0.3, 0.9, n2);
-		vec3 cc = mix(cloud_color, cloud_shade, shade * 0.6);
-		cc += disc_color * pow(max(cosang, 0.0), 8.0) * 0.4 * (1.0 - is_moon);
-		float fade = smoothstep(0.0, 0.18, y);
-		col = mix(col, cc, cov * fade * 0.9);
+	// big soft cumulus on a virtual plane: domain-warped billows, sun-lit warm tops, lavender undersides
+	if (y > -0.02) {
+		float yy = max(y, 0.0);
+		vec2 uv = d.xz / (yy + 0.10) * 0.55;
+		uv += vec2(TIME * 0.004, TIME * 0.0016);
+		vec2 q = vec2(s_fbm(uv * 0.5), s_fbm(uv * 0.5 + vec2(5.2, 1.3)));
+		vec2 w = uv + q * 1.4;
+		float dens = s_fbm(w);
+		float billow = 1.0 - abs(s_noise(w * 2.3) * 2.0 - 1.0);
+		dens = dens * 0.8 + billow * 0.25;
+		float edge = 1.0 - cloud_cover;
+		float cov = smoothstep(edge, edge + 0.16, dens);
+		vec2 sdir = normalize(ld.xz + vec2(0.0001)) * 0.22;
+		float dens2 = s_fbm(w + sdir) * 0.8 + billow * 0.25;
+		float lit = clamp((dens - dens2) * 5.0 + 0.55, 0.0, 1.0);
+		float thick = smoothstep(edge + 0.1, edge + 0.45, dens);
+		vec3 cc = mix(cloud_shade, cloud_color, clamp(lit * 0.75 + (1.0 - thick) * 0.35, 0.0, 1.0));
+		cc += disc_color * pow(max(cosang, 0.0), 10.0) * (1.0 - thick) * 0.5 * (1.0 - is_moon);
+		float fade = smoothstep(-0.01, 0.12, y);
+		cc = mix(horizon_color, cc, smoothstep(0.0, 0.2, y) * 0.5 + 0.5);
+		col = mix(col, cc, cov * fade * 0.97);
 	}
 	COLOR = col;
 }

@@ -23,9 +23,9 @@ void vertex() {
 }
 
 void fragment() {
-	vec3 base = hv_grass_color(origin.xz, cust.r, cust.g);
-	vec3 tip = base * vec3(1.18, 1.14, 1.0) + vec3(0.06, 0.06, 0.0);
-	vec3 col = mix(base * 0.72, tip, hgt);
+	vec3 base = hv_grass_color(origin.xz, cust.r, cust.g) * 1.08;
+	vec3 tip = base * vec3(1.25, 1.2, 0.95) + vec3(0.09, 0.08, 0.0);
+	vec3 col = mix(base * 0.62, tip, smoothstep(0.0, 1.0, hgt));
 	col *= 0.9 + cust.b * 0.2;
 	ALBEDO = col;
 	ROUGHNESS = 0.9;

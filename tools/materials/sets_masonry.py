@@ -11,7 +11,7 @@ PLASTER = {
     "mint":     ["#8aa892", "#c4e0c8", "#d8ecd8", "#f2fff2"],
     "lavender": ["#9893b0", "#cfcbe6", "#e0dcf0", "#f8f6ff"],
 }
-STONE_COLS = ["#a39a8c", "#b3a690", "#9c9a96", "#b8ab98", "#8f949a", "#c2b39a", "#a8957f", "#9aa3a6"]
+STONE_COLS = ["#b4aa9c", "#c2b6a2", "#aeaab0", "#c4b8a6", "#a8a6b6", "#cbbfa8", "#b8a894", "#aab0b6"]
 
 
 def cracks(n, rng, density=6, width=1.2, amount=0.5):
@@ -35,17 +35,18 @@ def plaster(n=1024, color="cream", seed=51, chips=0.35, reveal="brick"):
     # value mottling: big soft patches + damp/sun bleaching
     mott = fbm(n, 3, rng, 4)
     small = fbm(n, 12, rng, 3)
-    col = ramp(mott * 0.8 + small * 0.2, [(0, pal[1]), (0.55, pal[2]), (1, pal[3])])
-    col = shift_hsv(col, dh=(fbm(n, 2, rng, 2) - 0.5) * 0.04, dv=(fbm(n, 6, rng, 3) - 0.5) * 0.06, smul=1.15)
+    col = ramp(mott * 0.85 + small * 0.15, [(0, pal[1]), (0.5, pal[2]), (1, pal[3])])
+    col = mix(np.broadcast_to(hex2rgb(pal[2]), col.shape), col, np.full(col.shape[:2], 0.55, np.float32))
+    col = shift_hsv(col, dh=(fbm(n, 2, rng, 2) - 0.5) * 0.04, dv=(fbm(n, 6, rng, 3) - 0.5) * 0.03, smul=1.1)
     # trowel patches: big soft cells, each a slightly different value with a swipe gradient
     f1, f2, tid = voronoi(n, 5, rng, 1.0, aspect=(1.0, 0.7))
     tv = rand_per_label(tid, rng) - 0.5
     swipe = blur((tv + (f1 / (n / 5)) * 0.3).astype(np.float32), 24 * n / 1024)
-    col = col * (1 + swipe * 0.1)[..., None]
+    col = col * (1 + swipe * 0.05)[..., None]
     h = h + swipe * 0.15
-    cr = cracks(n, rng, 6, 1.6, 0.22)
+    cr = cracks(n, rng, 6, 1.4, 0.15)
     h = h - cr * 0.12
-    col = mix(col, np.broadcast_to(hex2rgb(pal[0]) * 0.8, col.shape), cr * 0.7)
+    col = mix(col, np.broadcast_to(hex2rgb(pal[0]), col.shape), cr * 0.35)
     rough = 0.88 - mott * 0.06
     # chipped patches revealing brick underneath
     cm = fbm(n, 2, rng, 5, gain=0.45)
@@ -86,7 +87,7 @@ def stone_cells(n, rng, cells, aspect, jitter, mortar, bevel, chip=0.5):
 
 
 def stones(n=1024, seed=61, cells=(7, 4), aspect=(1.0, 0.55), jitter=0.8, mortar=8, bevel=40, palette=None,
-           mortar_col=("#8d7b66", "#b4a184"), mortar_depth=0.0, moss=0.0, grass_gaps=0.0, top_moss=0.0,
+           mortar_col=("#a8988a", "#c4b6a2"), mortar_depth=0.0, moss=0.0, grass_gaps=0.0, top_moss=0.0,
            pillow=0.9, hl="#fff3da", facet=0.25):
     rng = RNG(seed)
     k = n / 1024
@@ -126,13 +127,13 @@ def stones(n=1024, seed=61, cells=(7, 4), aspect=(1.0, 0.55), jitter=0.8, mortar
     h = blur(h, 0.8 * k)
     # painted form shading per stone: lit crown, darker underside, dark outline into the mortar
     crown = smoothstep(0.2, 1.0, prof) * inside
-    col = col * (0.82 + 0.28 * crown)[..., None]
-    col, ao = finish(col, h, rng, hl=hl, grime="#3d3026", hl_amt=0.5, grime_amt=1.4, grime_max=0.75,
-                     dir_light=0.28, nstr=11.0, stroke=5)
+    col = col * (0.88 + 0.18 * crown)[..., None]
+    col, ao = finish(col, h, rng, hl=hl, grime="#5a4a44", hl_amt=0.45, grime_amt=1.0, grime_max=0.5,
+                     dir_light=0.22, nstr=11.0, stroke=5)
     return dict(albedo=col, height=h, rough=np.clip(rough, 0, 1), ao=ao, nstr=10.0)
 
 
-def brick(n=1024, seed=71, rows=12, per_row=4, raw=False, palette=None, mortar_col=("#a89880", "#d6c7aa")):
+def brick(n=1024, seed=71, rows=12, per_row=4, raw=False, palette=None, mortar_col=("#c2b49c", "#dccfb6")):
     rng = RNG(seed)
     k = n / 1024
     yy, xx = np.mgrid[0:n, 0:n].astype(np.float32)
@@ -166,7 +167,7 @@ def brick(n=1024, seed=71, rows=12, per_row=4, raw=False, palette=None, mortar_c
     if raw:
         return dict(albedo=col, height=h, rough=rough)
     col = col * (0.85 + 0.2 * smoothstep(0.2, 1, prof) * inside)[..., None]
-    col, ao = finish(col, h, rng, hl="#ffd5b0", grime="#4a2a20", hl_amt=0.5, grime_amt=1.3, grime_max=0.7,
+    col, ao = finish(col, h, rng, hl="#ffd5b0", grime="#6a3a2a", hl_amt=0.4, grime_amt=1.0, grime_max=0.5,
                      dir_light=0.25, nstr=8.0)
     return dict(albedo=col, height=h, rough=np.clip(rough, 0, 1), ao=ao, nstr=7.0)
 

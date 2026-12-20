@@ -97,7 +97,8 @@ static func _run_set(tree: SceneTree, set_name: String, last: bool) -> void:
 		var pm := PlaneMesh.new()
 		pm.size = Vector2(400, 400)
 		ground.mesh = pm
-		ground.material_override = Lookdev.material("toon", {"albedo": Color(0.42, 0.62, 0.27), "noise_strength": 0.12, "noise_scale": 0.15})
+		ground.material_override = Lookdev.textured("grass", 1.0, Color.WHITE, true) if Lookdev.has_texture_set("grass") \
+				else Lookdev.material("toon", {"albedo": Color("#79AE48"), "noise_strength": 0.12, "noise_scale": 0.15})
 		stage.add_child(ground)
 	var files := _set_files(set_name)
 	if OS.get_environment("ENVART_HERO") == "1":

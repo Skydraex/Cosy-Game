@@ -7,8 +7,28 @@ from buildkit import wall_mat, put, WALL_ROT, lantern, flower_box
 
 
 # ---------------------------------------------------------------------------------- roof
+def lock_tile_uv(bm, o, pu, pv, rnd, cell):
+    """UV a single roof tile onto exactly one shingle of the library texture (cell = shingle size in metres
+    of the tiling set, e.g. roof_shingle_clay: 1.75 m / 7 across = 0.25 m), random column/row per tile."""
+    uvl = bm.loops.layers.uv.verify()
+    bm.faces.layers.int.new("lockuv")
+    U = pu - o
+    V = pv - o
+    lu, lv = max(U.length, 1e-4), max(V.length, 1e-4)
+    Uh, Vh = U / lu, V / lv
+    cu, cv = cell
+    k, r = rnd.randrange(0, 7), rnd.randrange(0, 5)
+    for f in bm.faces:
+        for l in f.loops:
+            d = l.vert.co - o
+            uu = min(1.0, max(0.0, d.dot(Uh) / lu))
+            vv = min(1.0, max(0.0, d.dot(Vh) / lv))
+            # v: tile top (towards ridge) = 1, rounded tail = 0
+            l[uvl].uv = ((k + uu) * cu, (r + 1.0 - vv) * cv)
+
+
 def tile_roof(a, w, d, z, h, mat, overhang=0.6, tile_w=0.44, row_h=0.36, th=0.07, seed=0, axis="x",
-              ridge_mat="wood_dark", mats=None, **kw):
+              ridge_mat="wood_dark", mats=None, cell=(0.25, 0.35), **kw):
     """Gable roof made of individual rounded-bottom tiles (each its own little bevelled slab), rows overlapping
     like real shingles, with jitter so it feels hand-laid. mats: optional list of (material, weight) for colour mixing."""
     L = w if axis == "x" else d
@@ -49,6 +69,7 @@ def tile_roof(a, w, d, z, h, mat, overhang=0.6, tile_w=0.44, row_h=0.36, th=0.07
                 if side < 0:
                     P = list(reversed(P))
                 bm = grid_slab(P, th)
+                lock_tile_uv(bm, P[0][0], P[-1][0], P[0][-1], rnd, cell)
                 bmesh.ops.transform(bm, matrix=Matrix.Translation(Vector((0, 0, z))) @ R, verts=bm.verts)
                 m = mat
                 if mats:
@@ -66,7 +87,7 @@ def tile_roof(a, w, d, z, h, mat, overhang=0.6, tile_w=0.44, row_h=0.36, th=0.07
 
 
 # ---------------------------------------------------------------------------------- stones & bricks
-def stone_course_chimney(a, x, y, z0, top, w=1.0, d=0.9, mat="fieldstone", mortar="stone_dark", seed=0, lean=0.015):
+def stone_course_chimney(a, x, y, z0, top, w=1.0, d=0.9, mat="stone_block", mortar="fieldstone", seed=0, lean=0.015):
     """Chimney stacked from individual rounded stones over a mortar core, flared cap, two pots."""
     rnd = random.Random(seed)
     h = top - z0
@@ -92,6 +113,7 @@ def stone_course_chimney(a, x, y, z0, top, w=1.0, d=0.9, mat="fieldstone", morta
                     sc = (0.16, s * 1.1, row_h * 0.85)
                 bm = rbox(sc[0], sc[1], sc[2], bev=0.06, seg=2, loc=loc)
                 wobble(bm, 0.015, 3.0, seed * 1000 + r * 50 + i)
+                unit(bm)
                 a.add(bm, mat, sharp=None, tint=tuple([1 + rnd.uniform(-0.1, 0.06)] * 3))
     tx = x + lean * h ** 1.5
     a.add(rbox(w + 0.25, d + 0.25, 0.2, bev=0.07, loc=(tx, y, top + 0.05)), mat)
@@ -109,11 +131,11 @@ def brick_patch(a, side, w, d, u, z, cols=3, rows=3, seed=0, mat="brick"):
             if rnd.random() < 0.18:
                 continue
             x = (c - cols / 2 + 0.5 + 0.5 * (r % 2)) * 0.26
-            bm = rbox(0.24, 0.06, 0.1, bev=0.02, loc=(x, 0.02, r * 0.12))
+            bm = unit(rbox(0.24, 0.06, 0.1, bev=0.02, loc=(x, 0.02, r * 0.12)))
             put(a, bm, mat, wall_mat(side, w, d, u + rnd.uniform(-0.01, 0.01), 0.0, z), sharp=None)
 
 
-def voussoir_arch(a, M, width, height, depth=0.28, stones=11, mat="fieldstone", seed=0, keystone=True):
+def voussoir_arch(a, M, width, height, depth=0.28, stones=11, mat="stone_block", seed=0, keystone=True):
     """Individual wedge stones around a round-topped opening (local wall frame: opening in XZ, wall at y=0)."""
     rnd = random.Random(seed)
     r = width / 2
@@ -127,6 +149,7 @@ def voussoir_arch(a, M, width, height, depth=0.28, stones=11, mat="fieldstone", 
             prof.append((math.cos(ang) * rr, cz + math.sin(ang) * rr))
         bm = prism(prof, depth, axis="y")
         bevel(bm, 0.035, 2)
+        unit(bm)
         xf(bm, loc=(0, 0.05, 0))
         is_key = keystone and i == stones // 2
         if is_key:
@@ -143,11 +166,12 @@ def voussoir_arch(a, M, width, height, depth=0.28, stones=11, mat="fieldstone", 
             wdt = 0.3 if k % 2 == 0 else 0.42
             bm = rbox(wdt, depth, cz / n - 0.03, bev=0.04, loc=(sgn * (r + wdt / 2 + 0.01), 0.05, zz))
             wobble(bm, 0.012, 3.0, seed + k * 7 + sgn)
+            unit(bm)
             put(a, bm, mat, M.copy(), sharp=None)
 
 
 # ---------------------------------------------------------------------------------- door & windows
-def plank_door(a, side, w, d, u, dw=1.6, dh=3.0, mat="door_green", frame_mat="fieldstone", z=0.0, seed=0,
+def plank_door(a, side, w, d, u, dw=1.6, dh=3.0, mat="door_green", frame_mat="stone_block", z=0.0, seed=0,
                step=True, lamp=True, knocker=True):
     M = wall_mat(side, w, d, u, 0.0, z)
     rnd = random.Random(seed)
@@ -265,6 +289,23 @@ def planter_box(a, M, length, seed=0, petals=("petal_pink", "petal_yellow", "pet
 
 
 # ---------------------------------------------------------------------------------- dressing
+def ivy_card(p, s, rnd, cell=(0, 0)):
+    """Small leaf-cluster card lying flat against a wall (wall normal +Y in the wall frame)."""
+    bm = bmesh.new()
+    uvl = bm.loops.layers.uv.verify()
+    bm.faces.layers.int.new("lockuv")
+    vs = [bm.verts.new((x * s, 0.0, z * s)) for x, z in ((-0.5, -0.5), (0.5, -0.5), (0.5, 0.5), (-0.5, 0.5))]
+    f = bm.faces.new(vs)
+    cu, cv = cell
+    u0, u1 = cu / 4 + 0.004, (cu + 1) / 4 - 0.004
+    v1, v0 = 1 - cv / 2 - 0.008, 1 - (cv + 1) / 2 + 0.008
+    for l, (uu, vv) in zip(f.loops, ((u0, v0), (u1, v0), (u1, v1), (u0, v1))):
+        l[uvl].uv = (uu, vv)
+    R = Matrix.Rotation(rnd.uniform(0, 6.28), 4, "Y") @ Matrix.Rotation(math.radians(rnd.uniform(-20, 20)), 4, "X")
+    bmesh.ops.transform(bm, matrix=Matrix.Translation(p) @ R, verts=bm.verts)
+    return bm
+
+
 def ivy_climb(a, side, w, d, u, z0, height, spread=0.9, seed=0):
     """Climbing ivy: a wandering vine with heart-ish leaf pairs, hugging the wall."""
     rnd = random.Random(seed)
@@ -281,10 +322,9 @@ def ivy_climb(a, side, w, d, u, z0, height, spread=0.9, seed=0):
         put(a, tube(pts, 0.018, sides=4), "wood_dark", M.copy(), sharp=None)
         for k, p in enumerate(pts):
             for sgn in (-1, 1):
-                if rnd.random() < 0.85:
-                    lp = p + Vector((sgn * rnd.uniform(0.06, 0.14), 0.03, rnd.uniform(-0.05, 0.05)))
-                    put(a, sphere(0.085 * rnd.uniform(0.8, 1.3), 7, 5, loc=lp, scale=(1, 0.28, 0.85), rot=(0, sgn * rnd.uniform(10, 50), 0)),
-                        "leaf_ivy", M.copy(), sharp=None, )
+                if rnd.random() < 0.7:
+                    lp = p + Vector((sgn * rnd.uniform(0.05, 0.12), 0.05, rnd.uniform(-0.05, 0.05)))
+                    put(a, ivy_card(lp, 0.34 * rnd.uniform(0.8, 1.25), rnd), "leafcard", M.copy(), sharp=None)
 
 
 def plank_bench(a, M):

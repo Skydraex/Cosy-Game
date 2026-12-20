@@ -1,0 +1,22 @@
+{
+ "label": "Puffy-Sleeve Blouse",
+ "hides": [
+  "Body_Torso"
+ ],
+ "colours": {
+  "primary": "Blouse",
+  "secondary": "Bodice"
+ },
+ "fabric": {
+  "primary": "linen",
+  "secondary": "felt"
+ },
+ "slot": "top",
+ "id": "blouse",
+ "tris": 11999,
+ "materials": [
+  "fixed_lace",
+  "primary",
+  "secondary"
+ ]
+}

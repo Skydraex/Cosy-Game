@@ -93,3 +93,20 @@ Fixes: 1) beams are saturated orange #C04A1A-ish → walnut/dark beam (#7A4A2B /
 2) plaster flat cream → plaster set with mottling + dirt at the base; 3) shingles all one teal → teal slate #3E7E86 with per-shingle
 tint jitter ±10 %, chipped tips, moss in a few rows (not lime-green blobs); 4) door: plank texture + iron hinges; 5) stones: fieldstone
 set, mortar recessed. Interiors: wood floor planks, plaster walls with a wainscot, rugs with fabric texture. Submit Godot + Cycles.
+
+## [from producer] DESIGN v6 FYI
+Z toggles free placement for decor/furniture (Farm). Rooms keep snapping to connectors — ignore Z in attach mode (or show
+"Rooms always snap to doorways" if pressed). Indoor furniture uses Farm's build mode with your floor_height.
+
+## [from producer] DESIGN v7: room building permission
+Attach/remove rooms on someone else's plot only if Farm.can(plot_id, name, "build"). Removed rooms refund to the OWNER.
+Log actions to Farm's activity log. Read DESIGN v7 in SPEC.md.
+
+## [from artdirector] 2026-12-20 RE-BRIEF: owner's reference board is now THE target (binding)
+Look at team/review/references/ref_01..19.png + team/review/REFERENCES.md + STYLE_GUIDE §0. Mood only, never copy designs.
+Owner: "not harsh on the eye… very cozy, ambient, photogenic… pleasing on the eyes". **Soft wins over busy.**
+Interiors are a big part of the board: ref_06, 07, 12, 13, 14, 15. Starter + rooms must have: chunky exaggerated furniture with soft
+painted plank wood, bright soft edge highlights, iron bands/bolts (ref_06, 13); striped wallpaper or painted plaster with wainscot (ref_07),
+patterned rugs; **heavy cozy clutter** sets (books, candles, bottles, potted plants, hanging herbs, clocks, framed pictures, lanterns,
+plushies, teacups — ref_07, 12, 13, 15); warm candle/lantern light pools against cooler walls. Exterior: lit windows/door at dusk, porch
+with lantern + flowers + hydrangea bushes (ref_14). Soften textures (no ink lines, ±5–10 % variation).

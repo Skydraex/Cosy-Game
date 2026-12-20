@@ -1,0 +1,19 @@
+{
+ "label": "Twirl Skirt",
+ "hides": [],
+ "colours": {
+  "primary": "Skirt",
+  "secondary": "Waistband"
+ },
+ "fabric": {
+  "primary": "linen",
+  "secondary": "linen"
+ },
+ "slot": "bottom",
+ "id": "skirt",
+ "tris": 12000,
+ "materials": [
+  "primary",
+  "secondary"
+ ]
+}

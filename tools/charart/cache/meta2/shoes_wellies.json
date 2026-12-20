@@ -1,0 +1,22 @@
+{
+ "label": "Puddle Wellies",
+ "hides": [
+  "Body_Feet",
+  "Body_Legs"
+ ],
+ "colours": {
+  "primary": "Rubber",
+  "secondary": "Trim & sole"
+ },
+ "fabric": {
+  "primary": "felt",
+  "secondary": "felt"
+ },
+ "slot": "shoes",
+ "id": "wellies",
+ "tris": 4999,
+ "materials": [
+  "primary",
+  "secondary"
+ ]
+}

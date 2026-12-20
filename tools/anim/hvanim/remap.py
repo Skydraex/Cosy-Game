@@ -25,13 +25,15 @@ class Remap:
         self.g = g
         self.seat_dz = rig.p.get("seat_dz", 0.0)
         if self.on:
-            self.kl = (g["hips"].z - g["foot_l"].z) / (KK["hips"].z - KK["foot_l"].z)
+            self.kl = (g["hips"].z - g["foot_l"].z) / (KK["hips"].z - KK["foot_l"].z)        # vertical hips
+            self.kf = (g["leg_l"]) / 0.374                                                        # strides/stances
             self.kx = abs(g["foot_l"].x) / KK["foot_l"].x
             self.ka = 0.5 * (g["arm_l"] + g["arm_r"]) / KK["arm"]
             self.kh = g["head_r"] / KK["head_r"]
             self.kz = self.kl ** 0.5      # vertical foot lifts (hops, steps) scale gentler than strides
         else:
             self.kz = 1.0
+            self.kf = 1.0
             self.kl = self.kx = self.ka = self.kh = 1.0
         self.set_pose(Vector(), Quaternion(), False)
 
@@ -53,7 +55,7 @@ class Remap:
             return v
         if self.seated:
             return KK["hips"] + v + Vector((0, 0, self.seat_dz)) - self.g["hips"]
-        return Vector((v.x * self.kx, v.y * self.kl, v.z * (self.kl if v.z < 0 else self.kz)))
+        return Vector((v.x * self.kx, v.y * self.kf, v.z * (self.kl if v.z < 0 else self.kz)))
 
     # ---------------------------------------------------------------- posed landmarks
     def _chain(self, H, hips, spine, chest, neck, p, upto):
@@ -92,13 +94,13 @@ class Remap:
         off = Vector(off)
         if not self.on:
             return off
-        return Vector((off.x * self.kx, off.y * self.kl, off.z * self.kz))
+        return Vector((off.x * self.kx, off.y * self.kf, off.z * self.kz))
 
     def foot_world(self, side, off):
         """Seated keys: feet placed relative to the (absolute) hips horizontally, ground height kept absolute."""
         fk = KK["foot_" + side] + Vector(off)
         rel = fk - self.H_k
-        fa = self.H_a + Vector((rel.x * self.kx, rel.y * self.kl, 0))
+        fa = self.H_a + Vector((rel.x * self.kx, rel.y * self.kf, 0))
         fa.z = self.g["foot_" + side].z + (fk.z - KK["foot_" + side].z) * self.kz
         return fa
 

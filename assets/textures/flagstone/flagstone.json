@@ -1,0 +1,8 @@
+{
+ "tile_m": 2.5,
+ "size": 1024,
+ "group": "stone",
+ "tint_ready": false,
+ "notes": "flat paving with grass joints",
+ "source": "procedural (tools/materials), Hearthvale original"
+}

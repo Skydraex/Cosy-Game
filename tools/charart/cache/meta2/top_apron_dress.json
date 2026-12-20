@@ -10,9 +10,13 @@
   "primary": "Dress",
   "secondary": "Apron"
  },
+ "fabric": {
+  "primary": "linen",
+  "secondary": "linen"
+ },
  "slot": "top",
  "id": "apron_dress",
- "tris": 11996,
+ "tris": 11999,
  "materials": [
   "primary",
   "secondary"

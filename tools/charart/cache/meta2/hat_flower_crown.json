@@ -1,0 +1,18 @@
+{
+ "label": "Flower Crown",
+ "colours": {
+  "primary": "Flowers A",
+  "secondary": "Flowers B"
+ },
+ "keeps_hair_top": true,
+ "slot": "hat",
+ "id": "flower_crown",
+ "tris": 5991,
+ "materials": [
+  "fixed_leaf",
+  "fixed_yellow",
+  "primary",
+  "secondary"
+ ],
+ "hides": []
+}

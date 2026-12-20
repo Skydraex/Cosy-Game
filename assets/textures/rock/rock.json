@@ -1,0 +1,8 @@
+{
+ "tile_m": 3.0,
+ "size": 1024,
+ "group": "ground",
+ "tint_ready": false,
+ "notes": "stratified cliff rock (use triplanar)",
+ "source": "procedural (tools/materials), Hearthvale original"
+}

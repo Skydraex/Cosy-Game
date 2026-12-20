@@ -124,3 +124,72 @@ def write_manifest(parts, looks):
 
 if __name__ == "__main__":
     main()
+
+
+# ============================================================================ v2
+META2 = ROOT + "/tools/charart/cache/meta2"
+BUILDS2 = ["slim", "sturdy", "elder", "child"]
+FABRIC_SCALE = {"knit": 12.0, "linen": 18.0, "denim": 15.0, "felt": 8.0, "leather": 8.0, "skin": 6.0, "hair": 7.0}
+LABELS2_BODY = {"slim": "Slender", "sturdy": "Sturdy", "elder": "Elder", "child": "Child"}
+
+
+def main2():
+    out = OUT + "/v2"
+    parts = {"body": []}
+    for b in BUILDS2:
+        if os.path.exists(f"{out}/body/{b}.glb"):
+            parts["body"].append({"id": "ca2_" + b, "file": f"body/{b}.glb", "label": LABELS2_BODY[b], "build": b,
+                                  "player": b in ("slim", "sturdy"),
+                                  "colours": {"skin": "Skin", "eye": "Eyes", "hair": "Brows"},
+                                  "fabric": {"skin": "skin"},
+                                  "meshes": ["Body_Head", "Body_Torso", "Body_Arms", "Body_Hands", "Body_Legs", "Body_Feet",
+                                             "Brows", "Lashes", "EyeLeft", "EyeRight"]})
+    for slot in ("hair", "top", "bottom", "shoes", "hat", "acc"):
+        parts[slot] = []
+        for f in sorted(os.path.basename(p)[:-4] for p in glob.glob(f"{out}/{slot}/*.glb")):
+            mp = f"{META2}/{slot}_{f}.json"
+            meta = json.load(open(mp)) if os.path.exists(mp) else {}
+            e = {"id": "ca2_" + f, "file": f"{slot}/{f}.glb",
+                 "label": meta.get("label", LABELS.get("hair", {}).get(f, f.replace("_", " ").title())),
+                 "hides": meta.get("hides", []), "colours": meta.get("colours", {}), "fabric": meta.get("fabric", {})}
+            if slot == "hair":
+                e["colours"] = {"hair": "Hair", "secondary": "Hair ties"}
+                e["fabric"] = {"hair": "hair"}
+                e["has_top"] = True
+            if meta.get("replaces"):
+                e["replaces"] = meta["replaces"]
+            v = {}
+            for b in BUILDS2[1:]:
+                if os.path.exists(f"{out}/{slot}/{b}/{f}.glb"):
+                    v[b] = f"{slot}/{b}/{f}.glb"
+            e["variants"] = v
+            e["builds"] = ["slim"] + list(v)
+            parts[slot].append(e)
+    looks = json.load(open(ROOT + "/tools/charart/npc_looks_v2.json")) if os.path.exists(ROOT + "/tools/charart/npc_looks_v2.json") else {}
+    cat = {"version": 2, "id_prefix": "ca2_", "skeleton": "SkeletonProfileHumanoid names + LeftHandSlot/RightHandSlot; T-pose rest",
+           "parts": parts, "slot_colours": SLOT_COLOURS, "defaults": DEFAULTS, "palettes": PALETTES, "looks": looks,
+           "fabrics": {k: {"albedo": f"textures/{k}_albedo.png", "normal": f"textures/{k}_normal.png", "scale": v}
+                       for k, v in FABRIC_SCALE.items()},
+           "notes": "Files relative to res://assets/custom/characters/v2/. Use variants[build] when the body build isn't slim. "
+                    "Surface material name = colour role; fabric[role] = tiling detail texture (triplanar, charart_v2.gdshader)."}
+    json.dump(cat, open(f"{out}/catalogue.json", "w"), indent=1)
+    hdr = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "manifest_v2_header.md")).read()
+    L = [hdr, "\n## Part list (generated)\n"]
+    for slot, items in parts.items():
+        L.append(f"\n### {slot} ({len(items)})\n")
+        L.append("| id | file | label | colour roles | fabric | hides / replaces | builds |")
+        L.append("|---|---|---|---|---|---|---|")
+        for e in items:
+            cols = ", ".join(f"{k}={v}" for k, v in e.get("colours", {}).items())
+            fab = ", ".join(f"{k}:{v}" for k, v in e.get("fabric", {}).items())
+            hides = ", ".join(e.get("hides", [])) + ((" / replaces " + ", ".join(e["replaces"])) if e.get("replaces") else "")
+            L.append(f"| {e['id']} | {e['file']} | {e['label']} | {cols} | {fab} | {hides} | {', '.join(e.get('builds', [e.get('build', '')]))} |")
+    L.append("\n## Villager looks (`looks` in catalogue.json)\n")
+    for k, v in looks.items():
+        L.append(f"- **{k}** ({v.get('body')}): {v.get('note', '')}")
+    open(f"{out}/MANIFEST.md", "w").write("\n".join(L) + "\n")
+    print("catalogue v2:", sum(len(v) for v in parts.values()), "parts,", len(looks), "looks")
+
+
+if __name__ == "__main__":
+    main2()

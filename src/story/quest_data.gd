@@ -13,3 +13,7 @@ static func quests() -> Array:
 static func npc_names() -> Dictionary:
 	var d = _S.quest_data().get("npc_names", {})
 	return d if d is Dictionary else {}
+
+## Hearthlight Ledger bundle groups (src/story/data/bundles.json), per character. See Story.bundle_* helpers.
+static func bundle_groups() -> Array:
+	return _S.bundle_groups()

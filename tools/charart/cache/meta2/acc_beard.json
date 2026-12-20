@@ -1,0 +1,17 @@
+{
+ "label": "Bushy Beard",
+ "colours": {
+  "hair": "Beard (hair colour)"
+ },
+ "keeps_hair_top": true,
+ "slot": "acc",
+ "id": "beard",
+ "tris": 3999,
+ "materials": [
+  "hair.001"
+ ],
+ "hides": [],
+ "fabric": {
+  "hair": "hair"
+ }
+}

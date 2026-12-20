@@ -1,0 +1,26 @@
+{
+ "label": "Farmer Overalls",
+ "hides": [
+  "Body_Torso",
+  "Body_Legs"
+ ],
+ "replaces": [
+  "bottom"
+ ],
+ "colours": {
+  "primary": "Denim",
+  "secondary": "Shirt"
+ },
+ "fabric": {
+  "primary": "denim",
+  "secondary": "linen"
+ },
+ "slot": "top",
+ "id": "overalls",
+ "tris": 11998,
+ "materials": [
+  "fixed_brass",
+  "primary",
+  "secondary"
+ ]
+}

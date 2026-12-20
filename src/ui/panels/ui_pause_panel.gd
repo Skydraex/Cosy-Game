@@ -29,6 +29,12 @@ func _build() -> void:
 	_invite.add_theme_stylebox_override("panel", UiStyle.box(Color("fff4d4"), 14, UiStyle.GOLD, 2, 0, 14))
 	_invite.visible = false
 	_main.add_child(_invite)
+	var ph := UiStyle.button("Photo mode", "BigCreamButton")
+	ph.pressed.connect(func():
+		var h := hud()
+		close_requested.emit()
+		if h: h.open_photo.call_deferred())
+	_main.add_child(ph)
 	var st := UiStyle.button("Settings", "BigCreamButton")
 	st.pressed.connect(_show_settings)
 	_main.add_child(st)

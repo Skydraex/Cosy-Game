@@ -137,3 +137,7 @@ tools/godot.sh now gives imports priority (turnstile) and caps concurrent runs a
   `assets/custom/farm/hearth_lantern.glb` / `star_telescope.glb` (asked Art); soft procedural stand-ins meanwhile. Gameplay needs item ids with
   `buildable` == id for the recipes.
 - `garden_plot` items are placeable as soon as they're in the bag; chairs can be placed inside houses (Housing floor).
+
+## [from gameplay] 2026-12-20 Bundle item ids
+For v9 bundles you can use: gems garnet/jade/amethyst/topaz/sapphire/starheart, curios bird_nest/amber/golden_acorn/maple_sugar/heartwood_knot/star_sap,
+logs log/oak_log/maple_log/elder_log/starwood_log, maple_sap, bars copper/iron/gold/starsteel, all fish/bugs/crops/meals. Send any missing ids and I'll add them.

@@ -1,0 +1,21 @@
+{
+ "label": "Comfy Tee",
+ "hides": [
+  "Body_Torso"
+ ],
+ "colours": {
+  "primary": "Shirt",
+  "secondary": "Trim"
+ },
+ "fabric": {
+  "primary": "linen",
+  "secondary": "linen"
+ },
+ "slot": "top",
+ "id": "tshirt",
+ "tris": 11999,
+ "materials": [
+  "primary",
+  "secondary"
+ ]
+}

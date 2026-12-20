@@ -28,7 +28,7 @@ SPEAKERS = set(VILLAGERS) | {"biscuit"}
 # Markers Narrative uses: requested from World in team/inbox/world.md. Real ones come from team/MARKERS.md.
 REQUESTED_MARKERS = set("""plaza_centre hearth_shrine well notice_board plaza_bench_1 plaza_bench_2 plaza_bench_3 plaza_bench_4
 bakery_door bakery_counter smithy_anvil smithy_forge market_stall wardrobe carpenter_yard library_door observatory_deck
-herb_garden tavern_door tavern_inside tavern_bar tavern_hearth tavern_patio playground picnic_lawn village_gate plots_path
+herb_garden tavern_door tavern_inside tavern_bar tavern_hearth tavern_patio playground picnic_lawn village_gate plots_path hearth_ledger
 home_maple home_brann home_posy home_fennick home_barnaby home_juniper home_rowan home_orrin home_marigold
 pier_end pier_bench lake_shore_west lake_shore_east river_bridge waterfall forest_gate quarry_entrance meadow_hill
 waystone_forest waystone_quarry waystone_meadow waystone_lake
@@ -63,13 +63,20 @@ table couch rug shelf lamp potted_plant barrel crate flag tent wheelbarrow
 oak_log maple_log maple_sap elder_log starwood_log starsteel_ore starsteel_bar
 perch catfish sturgeon moonfish sunscale jewel_beetle starwing
 worm cricket glow_grub star_lure moonbait garden_plot garden_bed quality_bed
+garnet jade amethyst topaz sapphire starheart bird_nest amber golden_acorn maple_sugar heartwood_knot star_sap
 blueprint_room_3x3 blueprint_room_5x5 blueprint_room_10x10""".split())
+REQUESTED_ITEMS = {"painted_boat", "star_globe", "hearth_brazier"}  # bundle-group reward decor (asked Gameplay/Farm/Art)
+SPEC_ITEMS |= REQUESTED_ITEMS
 for t in ["axe", "pickaxe", "fishing_rod", "bug_net", "watering_can", "hoe"]:
     for tier in ["copper", "iron", "gold", "starsteel"]:
         SPEC_ITEMS.add(f"{t}_{tier}")
 CODE_ITEMS = (scan_ids("src/gameplay/item_data.gd", r'\["([a-z_0-9]+)",')
               | scan_ids("src/fishing/fishing_items.gd", r'\["([a-z_0-9]+)",')
-              | scan_ids("src/events/event_defs.gd", r'"id":\s*"([a-z_0-9]+)"'))
+              | scan_ids("src/events/event_defs.gd", r'"id":\s*"([a-z_0-9]+)"')
+              | scan_ids("src/social/social_items.gd", r'\["([a-z_0-9]+)",')
+              | scan_ids("src/farm/build_catalogue.gd", r'_add\("([a-z_0-9]+)"'))
+for _b in ["bug_terrarium", "aquarium", "gem_cabinet", "curio_shelf"]:
+    CODE_ITEMS |= {_b, _b + "_t2", _b + "_t3"}
 
 story_items = load("story_items.json") or {}
 STORY_ITEMS = {i["id"] for i in story_items.get("items", [])}
@@ -176,13 +183,54 @@ for c in convs:
     if c.get("place"): check_marker(f"conversation {cid}", c["place"])
     if c.get("event") and c["event"] not in EVENTS and c["event"] not in PROPOSED_EVENTS: err(f"conversation {cid}: unknown event {c['event']}")
 
+# bundles
+bf = load("bundles.json") or {}
+GROUPS, BUNDLES = {}, {}
+for g in bf.get("groups", []):
+    GROUPS[g["id"]] = g
+    if not 4 <= len(g.get("bundles", [])) <= 6: err(f"bundle group {g['id']}: {len(g.get('bundles', []))} bundles (want 4-6)")
+    if g.get("keeper") not in VILLAGERS: err(f"bundle group {g['id']}: bad keeper")
+    for i in g.get("reward", {}).get("items", {}): check_item(f"group {g['id']} reward", i)
+    for b in g.get("reward", {}).get("blueprints", []): check_item(f"group {g['id']} blueprint", b)
+    for b in g["bundles"]:
+        bid = b["id"]
+        if bid in BUNDLES: err(f"bundle dup {bid}")
+        BUNDLES[bid] = b
+        for k in ["name", "villager", "flavour", "slots", "reward"]:
+            if k not in b: err(f"bundle {bid}: missing {k}")
+        if b.get("villager") not in VILLAGERS: err(f"bundle {bid}: bad villager")
+        n = len(b["slots"])
+        if not 3 <= n <= 6: err(f"bundle {bid}: {n} slots (want 3-6)")
+        req = b.get("required", n)
+        if not 1 <= req <= n: err(f"bundle {bid}: bad required {req}")
+        for sl in b["slots"]:
+            for i in sl["accept"]: check_item(f"bundle {bid} slot", i)
+            if sl.get("qty", 0) < 1: err(f"bundle {bid}: slot qty < 1")
+        # solo check: enough slots fillable without event-only items
+        EVENT_ONLY = {"stardust", "starstone_shard", "glowcap", "fairy_dust", "bottled_wisplight", "rainbow_petal", "rainbow_rose",
+                      "golden_scale", "sky_lantern", "lantern_charm", "prize_ribbon", "silver_bell", "elder_acorn"}
+        solo = sum(1 for sl in b["slots"] if any(i not in EVENT_ONLY for i in sl["accept"]))
+        if solo < req: err(f"bundle {bid}: only {solo} slots fillable without events, needs {req}")
+        for i in b["reward"].get("items", {}): check_item(f"bundle {bid} reward", i)
+        for x in b["reward"].get("blueprints", []) + b["reward"].get("recipes", []): check_item(f"bundle {bid} reward", x)
+
+# community goals
+cgf = load("community_goals.json") or {}
+for g in cgf.get("goals", []):
+    t = g.get("target", {})
+    its = t.get("item", [])
+    for i in (its if isinstance(its, list) else [its]): check_item(f"community goal {g['id']}", i)
+    if g.get("villager") not in VILLAGERS: err(f"community goal {g['id']}: bad villager")
+    for i in g.get("contributor_reward", {}).get("items", {}): check_item(f"community goal {g['id']} reward", i)
+    if g.get("on_complete", {}).get("kind") not in {"festival", "decoration", "merchant", "upgrade", "cosmetic"}: err(f"community goal {g['id']}: bad on_complete.kind")
+
 # quests
 qf = load("quests.json") or {}
 quests = qf.get("quests", [])
 qids = {q["id"] for q in quests}
 chapters = {c["chapter"] for c in qf.get("chapters", [])}
 OBJ = {"talk_to", "gather", "deliver", "visit", "catch_fish", "catch_bug", "craft", "build", "plant", "harvest",
-       "reach_skill_level", "attend_event", "find_secret"}
+       "reach_skill_level", "attend_event", "find_secret", "complete_bundle"}
 main_by_ch = {}
 for q in quests:
     qid = q["id"]
@@ -222,18 +270,28 @@ for q in quests:
             if tg not in SECRETS: err(f"{ctx}: unknown secret {tg}")
         elif t == "reach_skill_level":
             if tg not in SKILLS: err(f"{ctx}: unknown skill {tg}")
+        elif t == "complete_bundle":
+            if tg.startswith("group:") or tg.startswith("any:"):
+                if tg.split(":", 1)[1] not in GROUPS: err(f"{ctx}: unknown bundle group {tg}")
+            elif tg not in BUNDLES: err(f"{ctx}: unknown bundle {tg}")
         elif t == "attend_event":
             if tg != "any" and tg not in EVENTS: err(f"{ctx}: unknown event {tg}")
     rw = q.get("rewards", {})
     for i in rw.get("items", {}): check_item(f"quest {qid} reward", i)
     for b in rw.get("blueprints", []): check_item(f"quest {qid} blueprint", b)
     for r in rw.get("recipes", []): check_item(f"quest {qid} recipe", r)
+    for g in rw.get("unlock_bundles", []):
+        if g not in GROUPS: err(f"quest {qid}: unlock_bundles unknown group {g}")
     for s in rw.get("xp", {}):
         if s not in SKILLS: err(f"quest {qid}: unknown xp skill {s}")
     for v in rw.get("friendship", {}):
         if v not in VILLAGERS: err(f"quest {qid}: friendship reward unknown npc {v}")
 for ch, lst in main_by_ch.items():
     if not 4 <= len(lst) <= 6: err(f"chapter {ch}: {len(lst)} main quests (want 4-6)")
+for gid, g in GROUPS.items():
+    aq = g.get("unlock", {}).get("after_quest")
+    if aq not in qids: err(f"bundle group {gid}: unlock quest {aq} missing")
+print(f"bundle groups: {len(GROUPS)}  bundles: {len(BUNDLES)}  community goals: {len(cgf.get('goals', []))}")
 for vid in VILLAGERS:
     for sq in vil.get(vid, {}).get("arc", {}).get("quests", []):
         if sq not in qids: err(f"villager {vid}: arc quest {sq} missing")
@@ -278,7 +336,7 @@ def collect(x):
     if isinstance(x, str) and x in ITEMS: used.add(x)
     elif isinstance(x, list): [collect(i) for i in x]
     elif isinstance(x, dict): [collect(k) or collect(v) for k, v in x.items()]
-collect(vf); collect(qf); collect(lf)
+collect(vf); collect(qf); collect(lf); collect(bf); collect(cgf)
 pending = sorted(i for i in used if i not in CODE_ITEMS and i in STORY_ITEMS)
 spec_pending = sorted(i for i in used if i not in CODE_ITEMS and i not in STORY_ITEMS and not i.startswith("seed_"))
 print(f"story items not yet registered by their owners ({len(pending)}): {', '.join(pending)}")

@@ -12,13 +12,13 @@ static func grass_tuft() -> ArrayMesh:
 	rng.seed = 991
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var blades := 7
+	var blades := 10
 	for b in blades:
 		var a := TAU * b / blades + rng.randf_range(-0.3, 0.3)
-		var r := rng.randf_range(0.02, 0.16)
+		var r := rng.randf_range(0.02, 0.2)
 		var base := Vector3(cos(a) * r, 0, sin(a) * r)
-		var h := rng.randf_range(0.32, 0.62)
-		var w := rng.randf_range(0.05, 0.075)
+		var h := rng.randf_range(0.42, 0.85)
+		var w := rng.randf_range(0.045, 0.07)
 		var face := a + PI * 0.5 + rng.randf_range(-0.6, 0.6)
 		var side := Vector3(cos(face), 0, sin(face)) * w
 		var lean := Vector3(cos(a), 0, sin(a)) * rng.randf_range(0.06, 0.2)
@@ -84,6 +84,44 @@ static func _ctri(st: SurfaceTool, a: Vector3, b: Vector3, c: Vector3, col: Colo
 		st.set_normal(Vector3.UP)
 		st.set_uv(Vector2(0.5, v[1]))
 		st.add_vertex(v[0])
+
+## Lupin spike: stalk + stacked florets tapering to the tip. COLOR.a = 1 on florets (tinted per instance).
+static func lupin() -> ArrayMesh:
+	if _cache.has("lupin"):
+		return _cache["lupin"]
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var stem_c := Color(0.28, 0.5, 0.2, 0.0)
+	var h := 0.78
+	for k in 2:
+		var s := Vector3(0.02, 0, 0) if k == 0 else Vector3(0, 0, 0.02)
+		_ctri(st, -s, s, s + Vector3(0, h, 0), stem_c, 0.0, 0.0, 1.0)
+		_ctri(st, -s, s + Vector3(0, h, 0), -s + Vector3(0, h, 0), stem_c, 0.0, 1.0, 1.0)
+	# palmate leaves at the base
+	for i in 5:
+		var a := TAU * i / 5.0
+		var tip := Vector3(cos(a) * 0.2, 0.12, sin(a) * 0.2)
+		var l := Vector3(cos(a + 0.35) * 0.06, 0.1, sin(a + 0.35) * 0.06)
+		var r := Vector3(cos(a - 0.35) * 0.06, 0.1, sin(a - 0.35) * 0.06)
+		_ctri(st, Vector3(0, 0.1, 0), l, tip, stem_c, 0.1, 0.1, 0.15)
+		_ctri(st, Vector3(0, 0.1, 0), tip, r, stem_c, 0.1, 0.15, 0.1)
+	# florets: rings of small petals up the top half, lighter towards the tip
+	var rings := 9
+	for j in rings:
+		var t := float(j) / (rings - 1)
+		var y := lerpf(0.36, h + 0.06, t)
+		var rad := lerpf(0.075, 0.02, t)
+		var shade := lerpf(0.75, 1.15, t)
+		var c := Color(shade, shade, shade, 1.0)
+		for i in 5:
+			var a := TAU * i / 5.0 + j * 0.6
+			var o := Vector3(cos(a) * rad, y, sin(a) * rad)
+			var up := Vector3(0, 0.045, 0)
+			var side := Vector3(-sin(a), 0, cos(a)) * 0.028
+			_ctri(st, o - side, o + side, o + up + Vector3(cos(a), 0, sin(a)) * 0.02, c, y / h, y / h, y / h)
+	var m := st.commit()
+	_cache["lupin"] = m
+	return m
 
 ## Lumpy low-poly bush made of a few squashed icospheres, flat-shaded with vertex colours.
 static func bush(variant: int = 0) -> ArrayMesh:

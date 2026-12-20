@@ -1,0 +1,21 @@
+{
+ "label": "Meadow Maxi Skirt",
+ "hides": [
+  "Body_Legs"
+ ],
+ "colours": {
+  "primary": "Skirt",
+  "secondary": "Tiers"
+ },
+ "fabric": {
+  "primary": "linen",
+  "secondary": "linen"
+ },
+ "slot": "bottom",
+ "id": "long_skirt",
+ "tris": 11999,
+ "materials": [
+  "primary",
+  "secondary"
+ ]
+}

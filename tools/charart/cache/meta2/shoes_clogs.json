@@ -1,0 +1,19 @@
+{
+ "label": "Wooden Clogs",
+ "hides": [
+  "Body_Feet"
+ ],
+ "colours": {
+  "primary": "Clog upper"
+ },
+ "fabric": {
+  "primary": "felt"
+ },
+ "slot": "shoes",
+ "id": "clogs",
+ "tris": 5000,
+ "materials": [
+  "fixed_wood",
+  "primary"
+ ]
+}

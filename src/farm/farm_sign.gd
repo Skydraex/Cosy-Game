@@ -52,21 +52,28 @@ func get_interact_text(player) -> String:
 	if farm == null: return ""
 	var owner_name: String = farm.plot_owner(plot_id)
 	var who: String = farm.name_of(player)
+	var waiting: int = farm.returned_count(who)
+	if waiting > 0:
+		return "Collect returned items (%d)" % waiting
 	if owner_name == "":
 		return "Claim this plot" if farm.plot_of(who) == -1 else ""
 	if owner_name == who:
-		return "Friends may help: %s (toggle)" % ("Yes" if farm.plot_help(plot_id) else "No")
+		return "Plot Permissions"
 	return ""
 
 func interact(player) -> void:
 	if farm == null: return
 	var owner_name: String = farm.plot_owner(plot_id)
+	var who: String = farm.name_of(player)
+	if farm.returned_count(who) > 0:
+		farm.collect_returned()
+		return
 	if owner_name == "":
 		if player and player.has_method("play_action"):
 			await player.play_action("Interact", 0.8)
 		farm.claim_plot(plot_id)
-	elif owner_name == farm.name_of(player):
-		farm.set_plot_help(plot_id, not farm.plot_help(plot_id))
+	elif owner_name == who:
+		Events.open_panel.emit("plot_permissions", {"plot_id": plot_id})
 
 func get_interact_position() -> Vector3:
 	return global_position

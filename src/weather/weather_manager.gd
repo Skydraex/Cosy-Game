@@ -321,6 +321,22 @@ func _process(delta: float) -> void:
 		_world.apply_weather(d)
 	_fx.update(p, wet, flash, _wind_dir(), wind_vector(), _night(), _sky, delta)
 	_boost_night_light()
+	_lookdev_wind()
+
+## Lookdev foliage outside World (houses' planters, farm hedges…): 1 = calm .. ~3 = storm.
+var _lookdev: Script
+var _lookdev_w := -1.0
+func _lookdev_wind() -> void:
+	var w := float(p.get("wind", 0.2))
+	if absf(w - _lookdev_w) < 0.02:
+		return
+	_lookdev_w = w
+	if _lookdev == null and ResourceLoader.exists("res://src/lookdev/lookdev.gd"):
+		var sc: Script = load("res://src/lookdev/lookdev.gd")
+		if sc and sc.get_script_method_list().any(func(m): return m.name == "set_wind"):
+			_lookdev = sc
+	if _lookdev:
+		_lookdev.call("set_wind", lerpf(0.8, 3.0, w), lerpf(0.9, 1.6, w))
 
 ## World owns the player's night light; make it a little stronger under clouds, rain and fog so
 ## the player always reads clearly.

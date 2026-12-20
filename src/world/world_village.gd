@@ -17,8 +17,8 @@ const RING := [
 	[113.0, 34.0, "bakery", "bakery", "building_home_B_yellow"],
 	[140.0, 37.0, "tavern", "tavern", "building_tavern_yellow"],
 	[196.0, 35.0, "blacksmith", "smithy", "building_blacksmith_red"],
-	[248.0, 34.0, "cottage_rose", "home_5", "building_home_A_red"],
-	[272.0, 33.5, "general_store", "market", "building_market_yellow"],
+	[246.0, 36.5, "general_store", "market", "building_market_yellow"],
+	[272.0, 33.5, "cottage_rose", "home_5", "building_home_A_red"],
 	[296.0, 34.0, "cottage_thatch", "home_6", "building_home_B_blue"],
 	[328.0, 35.0, "library", "library", "building_church_blue"],
 ]
@@ -344,12 +344,59 @@ func _benches() -> void:
 		var seat := p - p.normalized() * 0.15
 		_mark("plaza_bench_%d" % i, seat, atan2(-p.x, -p.z))
 		i += 1
+	# stone-bordered flower beds with a clipped topiary between the benches (not on the spawn side)
+	for ang in [0.0, 180.0]:
+		var a := deg_to_rad(ang)
+		_flower_bed(Vector3(cos(a) * 8.5, 0, sin(a) * 8.5), a)
+	# topiary balls flanking every ring building's door
+	for b in buildings:
+		if not String(b.role).begins_with("home") and not b.role in ["bakery", "tavern", "smithy", "market", "library"]:
+			continue
+		var pos: Vector3 = b.pos
+		var to_c := -pos.normalized()
+		var side := Vector3(to_c.z, 0, -to_c.x)
+		var door: Vector3 = pos + to_c * (float(b.depth) * 0.5 + 0.9)
+		for s2: float in [-1.0, 1.0]:
+			_topiary(door + side * s2 * 2.3, 0.85)
 	# flower tubs around the cobble edge
 	for ang in [10.0, 100.0, 190.0, 260.0, 350.0]:
 		var a := deg_to_rad(ang)
 		var pp := Vector3(cos(a) * 18.5, 0, sin(a) * 18.5)
 		if decor("planter", pp, face_yaw(pp, Vector3.ZERO), true) == null:
 			sc._planter(pp, root)
+
+## Raised bed: an oval ring of rounded stones filled with clustered flowers and a topiary ball.
+func _flower_bed(c: Vector3, ang: float) -> void:
+	var stone := sc._stone_mat(0.25)
+	var tang := Vector3(-sin(ang), 0, cos(ang))
+	var radial := Vector3(cos(ang), 0, sin(ang))
+	for i in 14:
+		var t := TAU * i / 14.0
+		var p := c + tang * cos(t) * 2.6 + radial * sin(t) * 1.3
+		var mi := _part(WorldMeshes.boulder(i % 4), stone, p)
+		mi.scale = Vector3(0.75, 0.42, 0.6)
+		mi.rotation.y = t
+	var soil := _part(sc._cyl(1.0, 1.0, 0.18, 20), _toon(Color(0.36, 0.25, 0.17)), c + Vector3(0, 0.06, 0))
+	soil.scale = Vector3(2.4, 1.0, 1.2)
+	soil.rotation.y = -ang + PI * 0.5
+	sc._add_box(Transform3D(Basis(Vector3.UP, -ang + PI * 0.5), c), AABB(Vector3(-2.6, 0, -1.3), Vector3(5.2, 0.5, 2.6)), 1.0)
+	var fm := sc._flower_mat()
+	var cols := [Color(1.0, 0.62, 0.8), Color(1.0, 0.98, 0.94), Color(0.56, 0.4, 1.0)]
+	for k in 3:
+		var cc := c + tang * (k - 1) * 1.5
+		var lup := k == 2
+		for j in 6:
+			var fp := cc + Vector3(_rng.randf_range(-0.55, 0.55), 0.14, _rng.randf_range(-0.55, 0.55))
+			var mesh: Mesh = WorldMeshes.lupin() if lup else WorldMeshes.flower()
+			sc._add_inst("lupin" if lup else "flower", mesh, fm, Transform3D(Basis(Vector3.UP, _rng.randf() * TAU).scaled(Vector3.ONE * 1.4), fp), cols[k], 90.0, false, 32.0)
+	_topiary(c + Vector3(0, 0.12, 0), 1.0)
+	sc.spawns.occupy(c.x, 0, c.z, 3.0)
+
+func _topiary(p: Vector3, s: float) -> void:
+	var n := decor("bush_round", p, _rng.randf() * TAU, false, null, s)
+	if n == null:
+		var mi := _part(WorldMeshes.bush(1), sc._bush_material_plain(), p)
+		mi.scale = Vector3.ONE * s * 1.2
 
 func _lamps() -> void:
 	for ang in [40.0, 72.0, 118.0, 150.0, 205.0, 255.0, 290.0, 342.0]:

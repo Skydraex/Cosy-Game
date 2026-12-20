@@ -81,7 +81,7 @@ if os.environ.get("RV_FOCUS"): c=Vector(tuple(float(t) for t in os.environ["RV_F
 size=float(os.environ["RV_SIZE"]) if os.environ.get("RV_SIZE") else None
 if size is None: size=max(MX.x-MN.x,(MX.z-MN.z)*res[0]/res[1]*0.9, MX.y-MN.y)
 bpy.ops.object.camera_add(); cam=bpy.context.object; sc.camera=cam; cam.data.lens=40
-d=size*1.25*dist+2
+d=size*1.25*dist+(0.3 if os.environ.get("RV_SIZE") else 2)
 yr=math.radians(yaw); pr=math.radians(pitch)
 # models face -Z in Godot -> +Y in Blender is back; front is -Y
 cam.location=c+Vector((math.sin(yr)*math.cos(pr)*d,math.cos(yr)*math.cos(pr)*d,math.sin(pr)*d))

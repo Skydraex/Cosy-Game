@@ -18,7 +18,9 @@ Re-generate all of it with `tools/art/build_all.sh`, then `tools/godot.sh --head
   (curvature-baked), plus slight per-part variation. Godot multiplies COLOR_0 into albedo on import.
 - Materials are shared per surface + finish: `hv_<surface>_<matte|metal|gloss>` and per colour for emissive
   `hv_<surface>_<shine|glow>_<colour>`. glTF: baseColorTexture + normalTexture + metallicRoughnessTexture (ORM).
-  When the Materials team's library (`assets/textures/`) lands, point `hvlib.TEX_DIR`/`SURF` at it and rebuild.
+  **Materials-library sets are adopted** for wood (wood_beam), bark (bark_oak), metal (metal_iron), cloth (fabric_canvas)
+  and soil (dirt): `tools/art/adopt_library.py` converts their coloured albedo into a tintable luminance detail map and packs
+  their AO/rough/metal into our ORM. Re-run it (then `build_all.sh`) when Materials updates those sets.
 - **Axes**: +Y up, models **face -Z** (Godot forward). Origin at the base centre, resting on y = 0.
   Tools: origin at the grip, shaft along +Y, head pointing toward -X (same as KayKit `axe_1handed`).
 - **Scale** (measured with Blender from the KayKit packs):

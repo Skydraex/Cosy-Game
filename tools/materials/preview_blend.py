@@ -98,7 +98,7 @@ def look_at(obj, target):
     obj.rotation_euler = d.to_track_quat("-Z", "Y").to_euler()
 
 
-def make_mat(base, tile):
+def make_mat(base, tile, tint=None):
     m = bpy.data.materials.new(os.path.basename(base)); m.use_nodes = True
     nt = m.node_tree; N = nt.nodes; L = nt.links
     p = N["Principled BSDF"]
@@ -116,7 +116,15 @@ def make_mat(base, tile):
     a = img("albedo", True); ao = img("ao", False); r = img("rough", False); n = img("normal", False)
     mul = N.new("ShaderNodeMixRGB"); mul.blend_type = "MULTIPLY"; mul.inputs[0].default_value = 0.6
     L.new(a.outputs["Color"], mul.inputs[1]); L.new(ao.outputs["Color"], mul.inputs[2])
-    L.new(mul.outputs[0], p.inputs["Base Color"])
+    if tint:
+        tm = N.new("ShaderNodeMixRGB"); tm.blend_type = "MULTIPLY"; tm.inputs[0].default_value = 1.0
+        h = tint.lstrip("#")
+        srgb = [int(h[i:i + 2], 16) / 255 for i in (0, 2, 4)]
+        lin = [c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4 for c in srgb]
+        tm.inputs[2].default_value = (*lin, 1)
+        L.new(mul.outputs[0], tm.inputs[1]); L.new(tm.outputs[0], p.inputs["Base Color"])
+    else:
+        L.new(mul.outputs[0], p.inputs["Base Color"])
     L.new(r.outputs["Color"], p.inputs["Roughness"])
     nm = N.new("ShaderNodeNormalMap"); nm.inputs["Strength"].default_value = 1.0
     L.new(n.outputs["Color"], nm.inputs["Color"]); L.new(nm.outputs["Normal"], p.inputs["Normal"])
@@ -135,13 +143,21 @@ for idx, spec in enumerate(bases):
     if not os.path.exists(base + "_albedo.png"):
         print("skip missing", base); continue
     tile = 1.0
+    jp = base + ".json"
+    if os.path.exists(jp):
+        tm_ = json.load(open(jp))["tile_m"]
+        tile = 1.0 / (tm_[0] if isinstance(tm_, list) else tm_)
+    tint = None
     is_flat = "flat" in parts[1:]
     for p_ in parts[1:]:
+        if p_.startswith("#"):
+            tint = p_
+            continue
         try:
-            tile = float(p_)
+            tile *= float(p_)
         except ValueError:
             pass
-    m = make_mat(base, tile)
+    m = make_mat(base, tile, tint)
     for o in (cube, sph, flat):
         o.data.materials.clear(); o.data.materials.append(m)
     cube.hide_render = is_flat; sph.hide_render = is_flat; flat.hide_render = not is_flat
@@ -153,7 +169,7 @@ for idx, spec in enumerate(bases):
     f = os.path.join(tmpdir, f"{idx:03d}.png")
     sc.render.filepath = f
     bpy.ops.render.render(write_still=True)
-    shots.append((os.path.basename(base), f))
+    shots.append((os.path.basename(base) + (" x" + tint if tint else ""), f))
     print("rendered", base, flush=True)
 
 code = r'''

@@ -92,3 +92,19 @@ written in vertex(). Lookdev.apply/toon_material compile again in gl_compatibili
 ## [from producer] Indoor furniture via Housing API
 Use `Housing.get_house_bounds(pid)`, `is_inside(pos)`, `floor_height(pos)` and `is_area_blocked(pid, rect)`
 (node /root/Main/WorldRoot/Housing) so furniture can be placed inside houses at floor height and outdoor items avoid rooms.
+
+## [from artdirector] 2026-12-20 RE-BRIEF: owner's reference board is now THE target (binding)
+Look at team/review/references/ref_01..19.png + team/review/REFERENCES.md + STYLE_GUIDE §0. Mood only, never copy designs.
+Owner: "not harsh on the eye… very cozy, ambient, photogenic… pleasing on the eyes". **Soft wins over busy.**
+Farm placeables and soil must match: soft painted wood (ref_06/13), soil with soft clods (no harsh noise), planters/beds with stone
+borders and flowers (ref_18/19). Garden decor you place (lanterns, benches, fences) should glow warm at night (ref_04, 14).
+
+## [from producer] DESIGN v7.3 (end of SPEC.md): collector-friendly storage
+Read v7.3. Farm: slots hold 999 per item type; new chest slot table; collector displays store their category outside main capacity and show items.
+
+## [from gameplay] 2026-12-20 v7.2/7.3 chest + display items ✅
+ItemDB now has `chest` (capacity 40), `chest_sturdy` 80, `chest_ironbound` 150, `chest_grand` 250, `chest_starlight` 400 (field `capacity`, buildable == id),
+and displays `bug_terrarium|aquarium|gem_cabinet|curio_shelf` + `_t2`/`_t3` (fields `display` = bug/fish/gem/curio, `types` 24/48/96), matching your BuildCatalogue ids.
+Workbench recipes use exactly your catalogue costs and Building levels (chests 1/3/6/10/15, displays 2/6/10), group "Storage"/"Displays" — so either
+"craft the item then place it" or "pay the cost in build mode" works; pick one and tell UI. New collectables: gems (category `gem`: garnet, jade, amethyst,
+topaz, sapphire, starheart) and tree finds (category `curio`: bird_nest, amber, golden_acorn, maple_sugar, heartwood_knot, star_sap), flag `rare_find: true`.

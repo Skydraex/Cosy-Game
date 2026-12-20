@@ -10,9 +10,9 @@ const KEYS := [
 	{"h": 0.0,  "top": Color(0.02, 0.04, 0.13), "hor": Color(0.07, 0.11, 0.25), "light": Color(0.62, 0.72, 1.0),  "amb": Color(0.30, 0.38, 0.62), "amb_e": 0.62, "fog": Color(0.07, 0.10, 0.22), "cloud": Color(0.16, 0.2, 0.32)},
 	{"h": 4.6,  "top": Color(0.03, 0.05, 0.15), "hor": Color(0.09, 0.12, 0.27), "light": Color(0.62, 0.72, 1.0),  "amb": Color(0.30, 0.38, 0.62), "amb_e": 0.62, "fog": Color(0.08, 0.11, 0.24), "cloud": Color(0.17, 0.2, 0.33)},
 	{"h": 5.6,  "top": Color(0.22, 0.26, 0.52), "hor": Color(0.96, 0.58, 0.55), "light": Color(1.0, 0.62, 0.52),  "amb": Color(0.62, 0.52, 0.62), "amb_e": 0.55, "fog": Color(0.78, 0.60, 0.62), "cloud": Color(1.0, 0.72, 0.70)},
-	{"h": 7.0,  "top": Color(0.30, 0.55, 0.90), "hor": Color(0.98, 0.82, 0.68), "light": Color(1.0, 0.85, 0.66),  "amb": Color(0.70, 0.74, 0.86), "amb_e": 0.62, "fog": Color(0.86, 0.82, 0.76), "cloud": Color(1.0, 0.93, 0.86)},
-	{"h": 10.0, "top": Color(0.24, 0.53, 0.95), "hor": Color(0.70, 0.85, 0.98), "light": Color(1.0, 0.96, 0.87),  "amb": Color(0.72, 0.80, 0.95), "amb_e": 0.65, "fog": Color(0.72, 0.84, 0.96), "cloud": Color(1.0, 1.0, 1.0)},
-	{"h": 15.5, "top": Color(0.26, 0.52, 0.92), "hor": Color(0.86, 0.86, 0.85), "light": Color(1.0, 0.89, 0.70),  "amb": Color(0.76, 0.78, 0.90), "amb_e": 0.65, "fog": Color(0.84, 0.84, 0.86), "cloud": Color(1.0, 0.97, 0.92)},
+	{"h": 7.0,  "top": Color(0.22, 0.50, 0.92), "hor": Color(0.96, 0.82, 0.74), "light": Color(1.0, 0.86, 0.68),  "amb": Color(0.56, 0.60, 0.88), "amb_e": 0.55, "fog": Color(0.78, 0.76, 0.90), "cloud": Color(1.0, 0.94, 0.86)},
+	{"h": 10.0, "top": Color(0.12, 0.44, 0.92), "hor": Color(0.62, 0.80, 0.97), "light": Color(1.0, 0.906, 0.76), "amb": Color(0.55, 0.62, 0.92), "amb_e": 0.55, "fog": Color(0.62, 0.72, 0.95), "cloud": Color(1.0, 0.98, 0.94)},
+	{"h": 15.5, "top": Color(0.13, 0.44, 0.90), "hor": Color(0.70, 0.80, 0.95), "light": Color(1.0, 0.88, 0.70),  "amb": Color(0.58, 0.60, 0.90), "amb_e": 0.55, "fog": Color(0.70, 0.72, 0.94), "cloud": Color(1.0, 0.96, 0.88)},
 	{"h": 18.0, "top": Color(0.26, 0.34, 0.65), "hor": Color(1.0, 0.62, 0.36),  "light": Color(1.0, 0.62, 0.36),  "amb": Color(0.78, 0.60, 0.58), "amb_e": 0.58, "fog": Color(0.92, 0.66, 0.50), "cloud": Color(1.0, 0.74, 0.58)},
 	{"h": 19.0, "top": Color(0.16, 0.16, 0.42), "hor": Color(0.86, 0.42, 0.40), "light": Color(1.0, 0.50, 0.38),  "amb": Color(0.52, 0.44, 0.60), "amb_e": 0.55, "fog": Color(0.55, 0.38, 0.45), "cloud": Color(0.78, 0.50, 0.55)},
 	{"h": 20.2, "top": Color(0.04, 0.06, 0.20), "hor": Color(0.14, 0.15, 0.34), "light": Color(0.62, 0.72, 1.0),  "amb": Color(0.32, 0.38, 0.62), "amb_e": 0.62, "fog": Color(0.10, 0.12, 0.26), "cloud": Color(0.2, 0.22, 0.36)},
@@ -47,30 +47,37 @@ func _ready() -> void:
 	env.sky = sky
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	env.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
-	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
-	env.tonemap_exposure = 1.0
+	env.tonemap_mode = Environment.TONE_MAPPER_AGX
+	env.tonemap_exposure = 1.05
 	env.tonemap_white = 6.0
 	env.glow_enabled = true
-	env.glow_intensity = 0.55
+	env.glow_intensity = 0.65
 	env.glow_strength = 1.0
 	env.glow_bloom = 0.04
 	env.glow_hdr_threshold = 1.1
 	env.glow_blend_mode = Environment.GLOW_BLEND_MODE_SOFTLIGHT
 	env.ssao_enabled = RenderingServer.get_current_rendering_method() == "forward_plus"
-	env.ssao_radius = 1.4
-	env.ssao_intensity = 1.6
+	env.ssao_radius = 1.0
+	env.ssao_intensity = 1.4
 	env.ssao_power = 1.3
 	env.ssao_light_affect = 0.15
 	env.fog_enabled = true
 	env.fog_mode = Environment.FOG_MODE_EXPONENTIAL
 	env.fog_density = 0.0014
 	env.fog_sky_affect = 0.0
-	env.fog_aerial_perspective = 0.2
+	env.fog_aerial_perspective = 0.45
 	env.fog_sun_scatter = 0.15
 	env.adjustment_enabled = true
 	env.adjustment_brightness = 1.02
 	env.adjustment_contrast = 1.06
-	env.adjustment_saturation = 1.06
+	env.adjustment_saturation = 1.1
+	# light shafts through volumetric fog (Forward+ only)
+	if RenderingServer.get_current_rendering_method() == "forward_plus":
+		env.volumetric_fog_enabled = true
+		env.volumetric_fog_density = 0.006
+		env.volumetric_fog_anisotropy = 0.65
+		env.volumetric_fog_length = 80.0
+		env.volumetric_fog_albedo = Color(1.0, 0.95, 0.9)
 	world_env = WorldEnvironment.new()
 	world_env.environment = env
 	add_child(world_env)
@@ -157,7 +164,7 @@ func update_now() -> void:
 	var is_moon := sun_elev < -0.02
 	if not is_moon:
 		dir = _dir(sun_elev, sun_az)
-		energy = lerpf(0.0, 1.35, sun_vis) * (0.75 + 0.25 * smoothstep(0.1, 0.6, sun_elev))
+		energy = lerpf(0.0, 1.7, sun_vis) * (0.75 + 0.25 * smoothstep(0.1, 0.6, sun_elev))
 	else:
 		dir = _dir(moon_elev, moon_az)
 		var moon_in := smoothstep(-0.02, -0.16, sun_elev)
@@ -176,10 +183,10 @@ func update_now() -> void:
 	env.ambient_light_energy = k.amb_e * lerpf(1.0, 1.1, gloom) + lightning * 0.8
 	env.fog_light_color = (k.fog as Color).lerp(grey.lightened(0.15), gloom * 0.7)
 	env.fog_light_energy = 1.0
-	env.fog_density = 0.0014 + weather.fog * 0.02 + weather.rain * 0.004
+	env.fog_density = 0.0011 + weather.fog * 0.02 + weather.rain * 0.004
 	env.fog_sky_affect = weather.fog * 0.8
 	env.glow_intensity = lerpf(0.5, 0.9, night_factor)
-	env.adjustment_saturation = lerpf(1.06, 0.72, night_factor) * lerpf(1.0, 0.8, gloom)
+	env.adjustment_saturation = lerpf(1.1, 0.75, night_factor) * lerpf(1.0, 0.8, gloom)
 	cloud_tint = (k.cloud as Color).lerp(grey, gloom * 0.8)
 	var top: Color = (k.top as Color).lerp(grey.darkened(0.15), gloom * 0.85)
 	sky_mat.set_shader_parameter("top_color", Vector3(top.r, top.g, top.b))
@@ -196,9 +203,9 @@ func update_now() -> void:
 		sky_mat.set_shader_parameter("disc_size", 0.04)
 	sky_mat.set_shader_parameter("stars", night_factor * (1.0 - cloud))
 	sky_mat.set_shader_parameter("cloud_color", Vector3(cloud_tint.r, cloud_tint.g, cloud_tint.b))
-	var cs: Color = cloud_tint.lerp(top, 0.45).darkened(gloom * 0.3)
+	var cs: Color = (cloud_tint * Color(0.72, 0.72, 0.92)).lerp(top, 0.15).darkened(gloom * 0.3)
 	sky_mat.set_shader_parameter("cloud_shade", Vector3(cs.r, cs.g, cs.b))
-	sky_mat.set_shader_parameter("cloud_cover", lerpf(0.3, 0.98, cloud))
+	sky_mat.set_shader_parameter("cloud_cover", lerpf(0.42, 0.98, cloud))
 	sky_mat.set_shader_parameter("glow_amount", (1.0 - night_factor) * (1.0 - gloom))
 
 static func _dir(elev: float, az: float) -> Vector3:

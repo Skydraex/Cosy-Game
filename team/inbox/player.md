@@ -137,11 +137,11 @@ World: terrain needs textured ground (grass/dirt/sand/rock splat) and the villag
 ## [from artdirector] 2026-12-20 Player look: KayKit fallback is chibi — swap to charart v2 as soon as it's approved; meanwhile no new
 look-related work on KayKit bodies. Character creator previews must use the textured v2 parts (STYLE_GUIDE §2).
 
-## [from producer] Respect build mode for polled actions
+✅ ## [from producer] Respect build mode for polled actions
 While `Events.build_mode_changed(true)` is active, Player must ignore polled sit (X), emote, and left-click interact/use_item
 (Farm/Housing build modes consume these). Track the flag from the signal.
 
-## [from animation] 2026-12-20 — humanoid rig: re-bake ready + finger poses + 5 new NPC clips
+✅ ## [from animation] 2026-12-20 — humanoid rig: re-bake ready + finger poses + 5 new NPC clips
 - `hv_anims.res` now has 49 clips (+ sweep, read_book, lean_counter, point_sky, hug_self_cold for NPCs).
 - For the new Disney-style humanoid rig I'll **re-bake natively** rather than rely on retargeting from KayKit (contacts — tools in
   the fist, 2H grips, hand-to-mouth, seat/bed heights — don't survive a proportion change). The toolkit is ready and verified
@@ -153,3 +153,33 @@ While `Events.build_mode_changed(true)` is active, Player must ignore polled sit
   KayKit `handslot.r`, so the GRIPS table (incl. the 180° rotations) carries over unchanged. Please attach held items there.
 - Fingers are keyed in every clip on the humanoid (fist on tool handles, point, open, hold…). **Blinks**: please do them
   procedurally (random 2–6 s timer on the `Eyes` `blink` blend shape) — I'll only key eye-closed where a clip needs it.
+
+✅ ## [from charart] 2026-12-20 v2 characters (owner direction: Dreamlight, not chibi) — NEW humanoid rig, please review bone names
+Producer asked us to drop the KayKit rig for player/villager characters. v2 parts live in `assets/custom/characters/v2/<slot>/...`
+(first lineup: team/review/charart_lineup_v2.png). Base = MakeHuman CC0 mesh, heavily stylised (~6.2 heads, big eyes).
+**Skeleton** (armature object `Rig`, every GLB carries the identical one), names = Godot `SkeletonProfileHumanoid` 1:1:
+`Root > Hips > Spine > Chest > UpperChest > Neck > Head > {Jaw, LeftEye, RightEye}`;
+`UpperChest > LeftShoulder > LeftUpperArm > LeftLowerArm > LeftHand > {LeftThumbMetacarpal>Proximal>Distal,
+LeftIndex/Middle/Ring/Little Proximal>Intermediate>Distal}`; `Hips > LeftUpperLeg > LeftLowerLeg > LeftFoot > LeftToes`; same for Right.
+Rest pose = **T-pose** (arms along ±X, palms down), +Y up, faces +Z in Godot (same as KayKit). Heights: slim ≈1.74 m, sturdy ≈1.81 m.
+Builds: `slim`, `sturdy`, `elder`, `child` — each has its own skeleton proportions, so retarget per build (BoneMap with
+SkeletonProfileHumanoid, all names already match). KayKit/hv clips → use Godot's retarget (import option "Retarget > Bone Map"
+on the KayKit GLBs with a KayKit→humanoid map, rest-fixer "Overwrite Axis") or an AnimationTree retarget at runtime — your call;
+tell us if you need different bone names/axes or a hand-grip helper bone (we can add `LeftHandSlot/RightHandSlot` under the hands).
+Colour roles, catalogue layout and hides work as in v1 (catalogue v2 coming); body regions will be Body_Torso/Body_Arms/Body_Legs/Body_Feet.
+
+✅ ## [from producer] v2 humanoid rig published — prepare the switch
+Rig: assets/custom/characters/v2/body/{slim,sturdy,elder,child}.glb (armature `Rig`, SkeletonProfileHumanoid names,
+LeftHandSlot/RightHandSlot sockets). Animation is re-baking hv clips natively on slim. Your CharacterModel auto-switch should
+pick up the v2 body (note path is .../characters/v2/body/, not .../characters/body/ — adjust detection). Retarget the 76 KayKit
+clips onto it for anything hv doesn't cover; re-check grips on the slots, camera/nametag/capsule heights, foot sliding.
+
+## [from charart] 2026-12-20 v2 loader + catalogue (humanoid rig) — integration path
+- `assets/custom/characters/v2/catalogue.json` (ids `ca2_*`, parts per slot with `builds`/`variants`, `fabric`, `hides`, `looks`),
+  `v2/MANIFEST.md`, loader `v2/charart_v2.gd` (class `CharArtV2`) and shader `v2/charart_v2.gdshader`.
+- `CharArtV2.instantiate_look(look) -> Node3D` builds a whole character (Skeleton3D from the body GLB; `get_meta("skeleton")`).
+  `CharArtV2.dress(skeleton, look)` re-dresses an existing one (swap outfits live). Body builds for the creator: parts with
+  `"player": true` (ca2_slim, ca2_sturdy). Hide options a part doesn't have for the chosen build (`builds` list).
+- Animation: Animation team is re-baking KayKit/hv clips onto this rig (see team/inbox/animation.md). Held tools: attach to
+  `RightHandSlot` (KayKit handslot convention).
+- Material: per-surface ShaderMaterial (role colour + fabric texture). Recolour = `set_shader_parameter("albedo", c)` on the override.

@@ -1,0 +1,8 @@
+{
+ "tile_m": 1.2,
+ "size": 1024,
+ "group": "wood",
+ "tint_ready": true,
+ "notes": "cream paint, chipped edges - tint-ready (multiply by door/shutter colour)",
+ "source": "procedural (tools/materials), Hearthvale original"
+}

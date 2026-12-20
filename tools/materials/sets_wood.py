@@ -132,9 +132,9 @@ def planks(n=1024, wood="honey", paint=None, rows=6, seed=1, gap=2.5, bevel=16.0
     drift = ramp(tone * 0.6 + 0.2, [(0, "#8a7a66"), (0.5, "#9c8b76"), (1, "#8a7a66")])
     base = mix(base, drift, cool * 0.55)
     dark = hex2rgb(pal[0])
-    col = mix(base, np.broadcast_to(dark, base.shape), lines * 0.75)
+    col = mix(base, np.broadcast_to(dark, base.shape), lines * 0.38)
     ring = np.exp(-((knot - 0.45) ** 2) / 0.004)
-    col = mix(col, np.broadcast_to(dark, base.shape), np.clip(ring * 0.9 + smoothstep(0.75, 1.0, knot) * 0.8, 0, 1))
+    col = mix(col, np.broadcast_to(dark, base.shape), np.clip(ring * 0.5 + smoothstep(0.75, 1.0, knot) * 0.45, 0, 1))
     col = mix(col, np.broadcast_to(hex2rgb(pal[2]) * 1.05, base.shape), smoothstep(0.5, 0.7, knot) * (1 - smoothstep(0.75, 1.0, knot)) * 0.5)
     # across-plank painted gradient: light upper edge, darker lower edge (stylised top light)
     col = col * (1.06 - 0.12 * v[..., None])
@@ -171,21 +171,22 @@ def planks(n=1024, wood="honey", paint=None, rows=6, seed=1, gap=2.5, bevel=16.0
     col = mix(col, np.broadcast_to(hex2rgb("#4e2f1e") if not paint else hex2rgb(PAINTS[paint][0]) * 0.6, col.shape), np.clip(grime * 1.1, 0, 0.6))
     # soft recessed seams: 6-10 px warm-brown gradient instead of an ink line
     seam = 1 - smoothstep(0, gap + 8 * k, d)
-    col = mix(col, np.broadcast_to(hex2rgb("#4e2f1e"), col.shape), seam * 0.75)
+    col = mix(col, np.broadcast_to(hex2rgb("#6a4632"), col.shape), seam * 0.5)
     # crisp lighter highlight along the top edge of each plank (2-4 px)
     topedge = (1 - smoothstep(gap + 1 * k, gap + 4 * k, d)) * (d >= gap) * (v < 0.3)
     col = mix(col, np.broadcast_to(hl * 1.0, col.shape), topedge * 0.55)
     nrm = normal_from_height(normalize(h), 5.0 * k)
     up = (nrm[..., 1] - 0.5) * 2
     col = col * (1 + np.clip(up, -1, 1)[..., None] * 0.22)
-    col = np.where((d < gap * 0.6)[..., None], hex2rgb("#4e2f1e") * 0.85, col)
+    col = np.where((d < gap * 0.6)[..., None], hex2rgb("#5a3a28"), col)
     nailc = ramp(nails, [(0, "#4a4440"), (0.6, "#6d665f"), (1, "#c9c2b5")])
     col = mix(col, nailc, smoothstep(0.02, 0.15, nails))
     rough = np.where(nails > 0.05, 0.45, rough)
     col = col * brush_texture(n, rng, 30, (4, 1), 0.04)[..., None]
     col = painterly(col, rng, 0.8, 4 * k)
-    col = grade(col, sat=1.08, contrast=1.04)
-    return dict(albedo=col, height=h, rough=np.clip(rough, 0, 1), ao=ao, nstr=5.0)
+    col = soften(col, n, 0.5, 6)
+    col = grade(col, sat=1.05, contrast=1.0)
+    return dict(albedo=col, height=h, rough=np.clip(rough, 0, 1), ao=ao, nstr=4.0)
 
 
 def beam(n=1024, wood="dark", seed=3):
@@ -220,13 +221,14 @@ def beam(n=1024, wood="dark", seed=3):
     tone = fbm(n, 5, rng, 4, aniso=(4, 0.5))
     col = ramp(tone, [(0, pal[1]), (0.55, pal[2]), (1, pal[1])])
     col = shift_hsv(col, dv=(facet - 0.5) * 0.22 + (rand_per_label(ids, rng) - 0.5) * 0.1)
-    col = mix(col, np.broadcast_to(hex2rgb(pal[0]), col.shape), lines * 0.7)
-    col = mix(col, np.broadcast_to(hex2rgb("#2e1a10"), col.shape), np.clip(cracks * 1.2, 0, 0.85))
+    col = mix(col, np.broadcast_to(hex2rgb(pal[0]), col.shape), lines * 0.4)
+    col = mix(col, np.broadcast_to(hex2rgb("#3a2418"), col.shape), np.clip(cracks * 1.0, 0, 0.6))
     col = col * (0.9 + 0.2 * facet)[..., None]
     col = mix(col, np.broadcast_to(hex2rgb(pal[3]), col.shape), smoothstep(0.1, 0.5, curv) * 0.5)
     col = mix(col, np.broadcast_to(hex2rgb("#2c180e"), col.shape), np.clip((1 - ao) * 1.2, 0, 0.7))
     col = painterly(col, rng, 0.9, 5)
-    col = grade(col, sat=1.0, contrast=1.05)
+    col = soften(col, n, 0.5, 6)
+    col = grade(col, sat=1.0, contrast=1.0)
     col = shift_hsv(col, smul=0.88, vmul=0.8)
     rough = 0.78 + lines * 0.08 + cracks * 0.1
     return dict(albedo=col, height=h, rough=np.clip(rough, 0, 1), ao=ao, nstr=5.0)
@@ -271,11 +273,12 @@ def wood_trim(n=2048, seed=11):
         elif kind == "twist":
             per = (y1 - y0) * 0.8
             ph = ((xx + v * per * 0.8) % per) / per
-            prof = np.sqrt(np.clip(1 - (2 * v - 1) ** 2, 0, 1)) * (0.65 + 0.35 * np.sin(ph * np.pi) ** 0.5)
+            groove = np.sin(ph * np.pi) ** 0.7
+            prof = np.sqrt(np.clip(1 - (2 * v - 1) ** 2, 0, 1)) * (0.35 + 0.65 * groove)
         pal = WOODS.get(w, WOODS["honey"])
         tone = streak
         col = ramp(tone, [(0, pal[1]), (0.55, pal[2]), (1, pal[1])])
-        col = mix(col, np.broadcast_to(hex2rgb(pal[0]), col.shape), lines * 0.7)
+        col = mix(col, np.broadcast_to(hex2rgb(pal[0]), col.shape), lines * 0.4)
         rr = 0.72 + lines * 0.08
         if kind in ("scallop", "painted"):
             pp = PAINTS[w]
@@ -297,5 +300,6 @@ def wood_trim(n=2048, seed=11):
     COL = mix(COL, np.broadcast_to(hex2rgb("#fbe3b4"), COL.shape), smoothstep(0.1, 0.5, curv) * 0.45)
     COL = mix(COL, np.broadcast_to(hex2rgb("#3a2216"), COL.shape), np.clip((1 - ao) * 1.3, 0, 0.75))
     COL = painterly(COL, rng, 0.7, 4)
-    COL = grade(COL, sat=1.08, contrast=1.04)
+    COL = soften(COL, n, 0.5, 6)
+    COL = grade(COL, sat=1.05, contrast=1.0)
     return dict(albedo=COL, height=H, rough=np.clip(R, 0, 1), ao=ao, nstr=6.0)

@@ -110,6 +110,26 @@ func _run() -> void:
 	ok(Crafting.craft("baked_potato") and Inv.count("baked_potato") == 1, "cook baked potato")
 	ok(SkillsN.xp.cooking > 0 and SkillsN.xp.building > 0, "craft xp")
 
+	# ---------------------------------------------------------- rare finds, chests, displays (v7.3)
+	for kind in GameplayNodeDefs.RARE:
+		ok(GameplayNodeDefs.DEFS.has(kind), "rare table kind exists " + kind)
+		for r in GameplayNodeDefs.RARE[kind]:
+			var it: Dictionary = ItemDBn.get_item(r[0])
+			ok(not it.is_empty() and it.category in ["gem", "curio"] and it.sell >= 40, "rare item %s" % r[0])
+			ok(float(r[1]) <= 0.05, "rare chance stays low " + r[0])
+	for g in ["garnet", "jade", "amethyst", "topaz", "sapphire", "starheart", "bird_nest", "amber", "golden_acorn", "maple_sugar", "heartwood_knot", "star_sap"]:
+		ok(ItemDBn.has(g), "v7.3 item " + g)
+	ok(GameplayNodeDefs.rare_chance(0.03, 15, 2) > GameplayNodeDefs.rare_chance(0.03, 1, 0) * 2.0, "rare chance boosted by level + tier")
+	ok(GameplayNodeDefs.rare_chance(0.03, 50, 4) <= GameplayNodeDefs.RARE_MAX, "rare chance capped")
+	var cap := {"chest": 40, "chest_sturdy": 80, "chest_ironbound": 150, "chest_grand": 250, "chest_starlight": 400}
+	for c in cap:
+		ok(ItemDBn.get_item(c).get("capacity", 0) == cap[c] and ItemDBn.get_item(c).get("buildable", "") == c, "chest capacity " + c)
+		ok(not Recipes.get_recipe(c).is_empty(), "chest recipe " + c)
+	for d in ["bug_terrarium", "aquarium", "gem_cabinet", "curio_shelf"]:
+		for t in ["", "_t2", "_t3"]:
+			ok(ItemDBn.has(d + t) and not Recipes.get_recipe(d + t).is_empty(), "display + recipe " + d + t)
+	ok(Recipes.get_recipe("chest_starlight").level == 15 and Recipes.get_recipe("gem_cabinet_t3").level == 10, "storage recipe level gates")
+
 	# ---------------------------------------------------------- buffs
 	ok(not GameplayBuffs.well_fed(), "not fed")
 	GameplayBuffs.feed(4)
@@ -140,36 +160,72 @@ func _run() -> void:
 		hits += 1
 	ok(tree_n.depleted, "tree felled")
 	ok(hits >= 2 and hits <= 3, "birch hits with copper axe: %d" % hits)
-	ok(GS.world.nodes.has("tree_birch_0"), "depletion saved in world")
+	ok(tree_n.state == ResourceNode.GRACE, "felled tree enters the shared harvest window")
+	ok(GS.world.node_grace.has("tree_birch_0") and not GS.world.nodes.has("tree_birch_0"), "grace saved in world, no respawn timer yet")
 	ok(Inv.count("log") > logs_before, "logs granted")
-	ok(tree_n.get_interact_text(null) == "", "felled tree not interactable")
+	ok(tree_n.get_interact_text(null) == "", "I already harvested: no prompt for me")
 	var wc_xp: int = SkillsN.xp.woodcutting
 	ok(wc_xp > 0, "woodcutting xp")
 	mgr.send_hit("tree_birch_0", 5.0)
-	ok(SkillsN.xp.woodcutting == wc_xp, "no reward from hitting a stump")
-	# bush: regrows at 6am next day
+	ok(SkillsN.xp.woodcutting == wc_xp, "no reward from hitting a felled tree again")
+	mgr.send_grace_harvest("tree_birch_0")
+	ok(SkillsN.xp.woodcutting == wc_xp, "can't take a second share in the grace window")
+	# another player (peer 7) arrives during the window and takes exactly one share
+	mgr._host_grace_harvest("tree_birch_0", 7)
+	mgr._host_grace_harvest("tree_birch_0", 7)
+	ok(GS.world.node_grace["tree_birch_0"].who.count(7) == 1 and tree_n.harvested_by.has(7), "other player's single share recorded")
+	ok(SkillsN.xp.woodcutting == wc_xp, "other player's share isn't granted to me")
+	# a player who arrives late (not a contributor) sees a prompt during grace
+	tree_n.harvested_by.erase(1)
+	ok(tree_n.get_interact_text(null).begins_with("Gather Logs"), "grace prompt for non-harvesters: " + tree_n.get_interact_text(null))
+	tree_n.harvested_by.append(1)
+	# grace still open before the deadline
+	mgr.tick_grace(Time.get_ticks_msec())
+	ok(tree_n.state == ResourceNode.GRACE, "still lying there inside the window")
+	# window closes -> despawn for everyone + respawn timer (birch 1 day)
+	var t_now: int = GS.total_minutes()
+	mgr.tick_grace(Time.get_ticks_msec() + 61000)
+	ok(tree_n.state == ResourceNode.GONE and not GS.world.node_grace.has("tree_birch_0"), "despawned after grace")
+	ok(int(GS.world.nodes["tree_birch_0"]) == t_now + GameplayNodeDefs.respawn_minutes("tree_birch"), "birch respawn timer 1 day")
+	ok(GameplayNodeDefs.respawn_minutes("tree_starwood") > GameplayNodeDefs.respawn_minutes("tree_oak") and GameplayNodeDefs.respawn_minutes("tree_oak") > GameplayNodeDefs.respawn_minutes("tree_birch"), "higher tier trees respawn slower")
+	# bush: grace then regrows at 6am next day
 	var bush = mgr.nodes["berry_bush_0"]
 	mgr.send_hit("berry_bush_0", 1.0)
-	ok(bush.depleted and Inv.count("wild_berries") >= 2, "berries picked")
+	ok(bush.state == ResourceNode.GRACE and Inv.count("wild_berries") >= 2, "berries picked (grace)")
+	mgr.tick_grace(Time.get_ticks_msec() + 61000)
 	ok(int(GS.world.nodes["berry_bush_0"]) == 2 * 1440 + 360, "bush respawn next morning")
-	# rock
+	# solo: once everyone present has harvested, the window shortens
 	var rock = mgr.nodes["rock_stone_0"]
 	for i in 10:
 		mgr.send_hit("rock_stone_0", 1.0)
-	ok(rock.depleted and Inv.count("stone") >= 2, "rock mined")
-	# advance a day -> bush/rock back, tree still down
+	ok(rock.state == ResourceNode.GRACE and Inv.count("stone") >= 2, "rock broken + mined")
+	mgr.tick_grace(Time.get_ticks_msec() + 7000)
+	ok(rock.state == ResourceNode.GONE, "grace shortened when all players have harvested")
+	# respawn waits while a player stands on the node
 	GS.world.time = {"day": 2, "minute": 400}
+	var blocker := Node3D.new()
+	get_tree().root.add_child(blocker)
+	blocker.global_position = rock.global_position + Vector3(0.3, 0, 0)
+	Net.player_nodes[99] = blocker
 	mgr._check_respawns()
-	ok(not bush.depleted and not rock.depleted, "bush+rock respawned")
-	ok(tree_n.depleted, "tree still a stump after 1 day")
+	ok(not bush.depleted and rock.state == ResourceNode.GONE, "bush back; rock waits for the player to step off")
+	blocker.global_position = rock.global_position + Vector3(20, 0, 0)
+	mgr._check_respawns()
+	ok(rock.state == ResourceNode.READY, "rock regrows once clear")
+	Net.player_nodes.erase(99)
+	blocker.queue_free()
 	GS.world.time = {"day": 3, "minute": 500}
 	mgr._check_respawns()
-	ok(not tree_n.depleted and not GS.world.nodes.has("tree_birch_0"), "tree regrew after 2 days")
+	ok(tree_n.state == ResourceNode.READY and not GS.world.nodes.has("tree_birch_0"), "tree regrew")
+	ok(tree_n.harvested_by.is_empty(), "harvest set reset on respawn")
 	# partial damage heals
 	mgr._host_hit("tree_birch_1", 1.0, 1)
 	ok(mgr._hp.has("tree_birch_1"), "partial hp tracked")
-	# rebuild from snapshot: depleted state restored
+	# rebuild from snapshot: grace + despawned states restored (late join / save)
 	mgr.send_hit("mushroom_0", 1.0)
+	mgr.send_hit("mushroom_1", 1.0)
+	mgr.tick_grace(Time.get_ticks_msec() + 61000)
+	mgr.send_hit("mushroom_2", 1.0)
 	var snap: Dictionary = GS.world.duplicate(true)
 	mgr.queue_free()
 	await get_tree().process_frame
@@ -177,7 +233,30 @@ func _run() -> void:
 	var mgr2: Node3D = load("res://src/gameplay/resource_manager.gd").new()
 	get_tree().root.add_child(mgr2)
 	await get_tree().process_frame
-	ok(mgr2.nodes["mushroom_0"].depleted and not mgr2.nodes["mushroom_1"].depleted, "late-join snapshot restores depletion")
+	ok(mgr2.nodes["mushroom_0"].state == ResourceNode.GONE and mgr2.nodes["mushroom_2"].state == ResourceNode.GRACE and mgr2.nodes["mushroom_3"].state == ResourceNode.READY, "snapshot restores grace/gone/ready")
+	ok(mgr2.nodes["mushroom_2"].harvested_by.has(1), "snapshot restores who harvested")
+	ok(GameplayNodeDefs.TUNING.grace_seconds == 60.0, "grace tunable 60 s")
+	# rare rolls are per harvesting player and independent (each call = one player's roll)
+	var oak2 = mgr2.nodes["tree_oak_1"]
+	var rrng := RandomNumberGenerator.new()
+	rrng.seed = 42
+	var acorns := 0
+	var any_rare := 0
+	for i in 5000:
+		var got: Array = oak2.roll_rare(rrng)
+		if "golden_acorn" in got: acorns += 1
+		if not got.is_empty(): any_rare += 1
+	var expect := GameplayNodeDefs.rare_chance(0.025, SkillsN.level("woodcutting"), GameplayTiers.usable_tier("axe") - 2) * 5000.0
+	ok(absf(acorns - expect) < expect * 0.35 + 10, "golden acorn rate %d vs %.0f expected" % [acorns, expect])
+	ok(any_rare < 5000 * 0.15, "rare finds stay rare (%d/5000)" % any_rare)
+	# grace share: the late player's own grant includes its own rare roll (grant_rewards runs per harvester)
+	var bush2 = mgr2.nodes["berry_bush_3"]
+	mgr2.send_hit("berry_bush_3", 1.0)
+	var berries_before: int = Inv.count("wild_berries")
+	bush2.harvested_by.erase(1)
+	GS.world.node_grace["berry_bush_3"].who.erase(1)
+	mgr2.send_grace_harvest("berry_bush_3")
+	ok(Inv.count("wild_berries") > berries_before, "grace share grants the late player's own full harvest")
 	# eating
 	var fed_before := GameplayBuffs.well_fed()
 	ok(not fed_before, "not fed before eating")

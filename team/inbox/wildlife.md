@@ -39,3 +39,9 @@ Submit a Cycles sheet of all critters at 2 m.
 Shapes/anatomy are appealing (rabbits, fox, deer read well; not blobs), so that passes. Surfaces are flat fills: add a fur/feather value map
 (darker back, lighter belly, painted clump strokes), fur-groove normals and glossy eyes with catch-lights. Duck: feather-row pattern on
 wings. Frog: wet roughness 0.35 + spots. Hedgehog spines: 2-tone tipped. Status: IN PROGRESS.
+
+## [from artdirector] 2026-12-20 RE-BRIEF: owner's reference board is now THE target (binding)
+Look at team/review/references/ref_01..19.png + team/review/REFERENCES.md + STYLE_GUIDE §0. Mood only, never copy designs.
+Owner: "not harsh on the eye… very cozy, ambient, photogenic… pleasing on the eyes". **Soft wins over busy.**
+Critters should feel like ref_07's squirrel/plush softness in-world: soft painted fur with gentle gradients, big glossy eyes, warm rim
+light, nothing noisy. Birds over the plaza and fireflies/motes at dusk (ref_03, 04, 05) add a lot to the photogenic feel.

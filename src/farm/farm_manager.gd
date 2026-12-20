@@ -8,18 +8,25 @@ extends Node3D
 ##   client → _rq_*.rpc_id(1, ...)  (host calls the same function directly)
 ##   host validates, mutates GameState.world.plots, broadcasts _apply_*.rpc(...) (call_local)
 ##   host → _grant(peer, {...}) gives items / XP / consumes inventory on the acting client.
-## World layout: GameState.world.plots[str(id)] = {owner, help, tiles: {"x,z": tile}, buildings: {uid: b}}
+## World layout: GameState.world.plots[str(id)] = {owner, perms, share, log, log_n, tiles: {"x,z": tile}, buildings: {uid: b}}
+##   perms = {"<name>": {farm, place, move, remove, build, stations}, "_default": {...}} (see FarmPerms)
+##   GameState.world.farm_returned = {"<name>": {item: qty}}   Returned Items box per character
+##   GameState.world.farm_storage  = {"<name>": [{id, qty}, ...]} personal storage pool (SPEC v7.2)
 ##   tile = {"crop": String, "days": int, "watered": bool}
-##   b    = {"id": buildable_id, "x": float, "z": float, "rot": float(deg), "owner": String, ["store": Array(18)]}
+##   b    = {"id": buildable_id, "x": float, "z": float, "rot": float(deg), "owner": placer name}
 
-signal chest_changed(uid: String)
+signal chest_changed(uid: String)                   # kept for the chest panel ("" = your pool changed)
+signal storage_changed                              # local character's storage pool changed
+signal display_changed(uid: String)                 # a collector display's contents changed
 signal water_changed(current: int, capacity: int)   # watering can (local); capacity -1 = unlimited
 signal crop_planted(crop_id: String)                # local player's actions only (for Quests)
 signal crop_harvested(crop_id: String, qty: int)
 signal building_placed(buildable_id: String)
+signal perms_changed(plot_id: int)                  # owner changed someone's permissions (all peers)
+signal log_changed(plot_id: int)                    # activity log grew / entry restored
+signal returned_changed                             # Returned Items boxes changed
 
 const TILES := 16
-const CHEST_SLOTS := 18
 const TOOL_PATHS := {
 	"hoe": "res://assets/custom/tools/hoe.glb",
 	"watering_can": "res://assets/custom/tools/watering_can.glb",
@@ -68,7 +75,7 @@ func _register_items() -> void:
 			ItemDB.register(d)
 
 func _ensure_inputs() -> void:
-	var keys := {"build_mode": KEY_B, "rotate_build": KEY_R, "build_remove": KEY_X}
+	var keys := {"build_mode": KEY_B, "rotate_build": KEY_R, "build_remove": KEY_X, "build_free": KEY_Z}
 	for a in keys:
 		if not InputMap.has_action(a):
 			InputMap.add_action(a)
@@ -81,6 +88,15 @@ func _ensure_world() -> void:
 		GameState.world["plots"] = {}
 	for i in Layout.PLOTS.size():
 		plot_data(i)
+	migrate_world()
+
+## Move any old per-chest contents into personal pools (safe to call repeatedly, e.g. after loading).
+func migrate_world() -> void:
+	for i in Layout.PLOTS.size():
+		var p := plot_data(i)
+		for uid in p.buildings:
+			var b: Dictionary = p.buildings[uid]
+			if b.has("store") or b.has("stores"): _migrate_chest(p, b)
 
 ## World dict for a plot (created on demand, normalised after JSON loads).
 func plot_data(pid: int) -> Dictionary:
@@ -88,13 +104,23 @@ func plot_data(pid: int) -> Dictionary:
 	if not GameState.world.has("plots"): GameState.world["plots"] = plots
 	var k := str(pid)
 	if not plots.has(k) or not (plots[k] is Dictionary):
-		plots[k] = {"owner": "", "help": true, "tiles": {}, "buildings": {}}
+		plots[k] = {"owner": "", "tiles": {}, "buildings": {}}
 	var p: Dictionary = plots[k]
 	if not p.has("owner"): p["owner"] = ""
-	if not p.has("help"): p["help"] = true
 	if not p.has("tiles"): p["tiles"] = {}
 	if not p.has("buildings"): p["buildings"] = {}
+	if not p.has("perms"): _migrate_plot(p)
 	return p
+
+## Older saves: "help" flag → default preset; old chest contents → the owners' storage pools.
+func _migrate_plot(p: Dictionary) -> void:
+	var def := "helper" if bool(p.get("help", true)) else "visitor"
+	p["perms"] = {"_default": FarmPerms.preset(def)}
+	p.erase("help")
+	if not p.has("share"): p["share"] = FarmPerms.DEFAULT_SHARE
+	if not p.has("log"): p["log"] = []
+	for uid in p.buildings:
+		_migrate_chest(p, p.buildings[uid])
 
 func _make_tile_cursor() -> void:
 	_tile_cursor = MeshInstance3D.new()
@@ -121,6 +147,7 @@ func my_name() -> String:
 	return n if n != "" else "Traveller"
 
 func peer_name(peer: int) -> String:
+	if _test_names.has(peer): return String(_test_names[peer])
 	if peer == Net.my_id() or peer == 0: return my_name()
 	return Net.player_name(peer)
 
@@ -141,9 +168,6 @@ func plot_owner(pid: int) -> String:
 	if pid < 0 or pid >= Layout.PLOTS.size(): return ""
 	return String(plot_data(pid).owner)
 
-func plot_help(pid: int) -> bool:
-	return bool(plot_data(pid).help)
-
 func plot_of(who: String) -> int:
 	for i in Layout.PLOTS.size():
 		if plot_owner(i) == who and who != "": return i
@@ -156,11 +180,297 @@ func my_plot_id() -> int:
 func is_owner(pid: int, who: String) -> bool:
 	return pid >= 0 and who != "" and plot_owner(pid) == who
 
-## Owner, or anyone when the owner allows friends to help.
-func can_help(pid: int, who: String) -> bool:
-	if pid < 0: return false
+# ================================================================= permissions (SPEC v7)
+## THE permission check (Housing/Gameplay/UI use it too). action: farm | place | move | remove | build | stations
+## ("storage" is accepted and always true: chests are personal). Owners can do everything on their plot.
+func can(pid: int, who: String, action: String) -> bool:
+	if pid < 0 or pid >= Layout.PLOTS.size() or who == "": return false
 	var o := plot_owner(pid)
-	return o != "" and (o == who or plot_help(pid))
+	if o == "": return false
+	if o == who: return true
+	if action in ["storage", "sit", "sleep", "visit"]: return true
+	return bool(perms_for(pid, who).get(action, false))
+
+## Effective flags for a character on a plot (their own entry, else the plot's default).
+func perms_for(pid: int, who: String) -> Dictionary:
+	var perms: Dictionary = plot_data(pid).perms
+	if who == plot_owner(pid): return FarmPerms.preset("coowner")
+	return FarmPerms.normalize(perms.get(who, perms.get("_default", FarmPerms.preset(FarmPerms.DEFAULT_PRESET))))
+
+## True if `who` has their own entry (else they follow the default).
+func has_custom_perms(pid: int, who: String) -> bool:
+	return plot_data(pid).perms.has(who)
+
+## Kept for older callers: may `who` farm here?
+func can_help(pid: int, who: String) -> bool:
+	return can(pid, who, "farm")
+
+## Owner API (UI panel). name "_default" edits the default for everyone without their own entry.
+func set_perms(pid: int, who: String, flags: Dictionary) -> void:
+	_send("_rq_set_perms", [pid, who, FarmPerms.normalize(flags)])
+
+func set_perm(pid: int, who: String, flag: String, on: bool) -> void:
+	var f := perms_for(pid, who) if who != "_default" else FarmPerms.normalize(plot_data(pid).perms.get("_default", {}))
+	f[flag] = on
+	set_perms(pid, who, f)
+
+func apply_preset(pid: int, who: String, preset_name: String) -> void:
+	set_perms(pid, who, FarmPerms.preset(preset_name))
+
+func set_default_preset(pid: int, preset_name: String) -> void:
+	set_perms(pid, "_default", FarmPerms.preset(preset_name))
+
+## Forget a visitor's custom entry (they fall back to the default).
+func reset_perms(pid: int, who: String) -> void:
+	_send("_rq_set_perms", [pid, who, {}])
+
+func set_harvest_share(pid: int, share: float) -> void:
+	_send("_rq_set_share", [pid, clampf(share, 0.0, 1.0)])
+
+func harvest_share(pid: int) -> float:
+	return float(plot_data(pid).get("share", FarmPerms.DEFAULT_SHARE))
+
+@rpc("any_peer", "call_remote", "reliable")
+func _rq_set_perms(pid: int, who: String, flags: Dictionary) -> void:
+	if not Net.is_host(): return
+	var peer := _sender()
+	if not is_owner(pid, peer_name(peer)) or who == "" or who == plot_owner(pid): return
+	var perms: Dictionary = plot_data(pid).perms
+	if flags.is_empty() and who != "_default": perms.erase(who)
+	else: perms[who] = FarmPerms.normalize(flags)
+	_apply_perms.rpc(pid, perms, harvest_share(pid))
+
+@rpc("any_peer", "call_remote", "reliable")
+func _rq_set_share(pid: int, share: float) -> void:
+	if not Net.is_host(): return
+	if not is_owner(pid, peer_name(_sender())): return
+	plot_data(pid)["share"] = clampf(share, 0.0, 1.0)
+	_apply_perms.rpc(pid, plot_data(pid).perms, harvest_share(pid))
+
+@rpc("authority", "call_local", "reliable")
+func _apply_perms(pid: int, perms: Dictionary, share: float) -> void:
+	plot_data(pid)["perms"] = perms
+	plot_data(pid)["share"] = share
+	plot_nodes[pid].sign_node.refresh()
+	perms_changed.emit(pid)
+	if _banner_pid == pid: _show_plot_banner(pid)   # live update for visitors standing there
+
+## Names the owner may want to manage: session players + everyone with an entry + everyone in the log.
+func known_visitors(pid: int) -> Array:
+	var out := []
+	for id in Net.players:
+		var n := String(Net.players[id].get("name", ""))
+		if n != "" and n != plot_owner(pid) and not n in out: out.append(n)
+	for n in plot_data(pid).perms:
+		if n != "_default" and not n in out: out.append(n)
+	for e in plot_data(pid).log:
+		var n := String(e.get("who", ""))
+		if n != "" and n != plot_owner(pid) and not n in out: out.append(n)
+	return out
+
+# ---------------------------------------------------------------- activity log + restore
+## Owner-viewable log, newest last: [{n, t (total game minutes), who, what, id, uid, undo?, restored?}]
+func get_log(pid: int) -> Array:
+	return plot_data(pid).log.duplicate(true)
+
+func _log(pid: int, who: String, what: String, id: String, uid := "", undo := {}) -> void:
+	if not Net.is_host() or pid < 0: return
+	var p := plot_data(pid)
+	var n := int(p.get("log_n", 0)) + 1
+	p["log_n"] = n
+	var e := {"n": n, "t": GameState.total_minutes(), "who": who, "what": what, "id": id, "uid": uid}
+	if not undo.is_empty(): e["undo"] = undo
+	_apply_log.rpc(pid, e)
+
+@rpc("authority", "call_local", "reliable")
+func _apply_log(pid: int, e: Dictionary) -> void:
+	var lg: Array = plot_data(pid).log
+	if lg.is_empty() or int(lg[-1].get("n", 0)) != int(e.n): lg.append(e)
+	while lg.size() > FarmPerms.LOG_MAX: lg.pop_front()
+	plot_data(pid)["log_n"] = maxi(int(plot_data(pid).get("log_n", 0)), int(e.n))
+	log_changed.emit(pid)
+
+## Entries the owner can still undo: removals/moves by others within one in-game day, not yet restored.
+func restorable(pid: int) -> Array:
+	var out := []
+	var now := GameState.total_minutes()
+	for e in plot_data(pid).log:
+		if e.has("undo") and not bool(e.get("restored", false)) and now - int(e.t) <= FarmPerms.UNDO_WINDOW_MIN:
+			out.append(e.duplicate(true))
+	return out
+
+func restore(pid: int, entry_n: int) -> void:
+	# the owner's own bag may have to supply the item if they already collected it from the Returned box
+	_send("_rq_restore", [pid, entry_n])
+
+@rpc("any_peer", "call_remote", "reliable")
+func _rq_restore(pid: int, entry_n: int) -> void:
+	if not Net.is_host(): return
+	var peer := _sender()
+	var who := peer_name(peer)
+	if not is_owner(pid, who): return
+	var e: Dictionary = {}
+	for x in plot_data(pid).log:
+		if int(x.n) == entry_n: e = x
+	if e.is_empty() or not e.has("undo") or bool(e.get("restored", false)):
+		_grant(peer, {"fail": "Nothing to restore."})
+		return
+	if GameState.total_minutes() - int(e.t) > FarmPerms.UNDO_WINDOW_MIN:
+		_grant(peer, {"fail": "That was more than a day ago."})
+		return
+	var u: Dictionary = e.undo
+	var grant := {}
+	match String(u.kind):
+		"remove":
+			var b: Dictionary = u.b.duplicate(true)
+			var uid := String(e.uid)
+			if plot_data(pid).buildings.has(uid): uid = _new_uid()
+			var err := check_place(pid, String(b.id), Vector3(float(b.x), 0, float(b.z)), float(b.rot), who, "", "place")
+			if err != "":
+				_grant(peer, {"fail": err})
+				return
+			var to := String(u.get("to", who))
+			if _mail_take(to, String(b.id), 1):
+				pass
+			elif to == who:
+				grant["remove"] = {String(b.id): 1}   # client checked it has one
+			else:
+				_grant(peer, {"fail": "%s already has it back." % to})
+				return
+			plot_data(pid).buildings[uid] = b
+			_apply_building.rpc(pid, uid, b, "place")
+		"move":
+			var uid := String(e.uid)
+			var b: Dictionary = plot_data(pid).buildings.get(uid, {})
+			if b.is_empty():
+				_grant(peer, {"fail": "It's no longer there."})
+				return
+			var f: Dictionary = u.from
+			var err := check_place(pid, String(b.id), Vector3(float(f.x), 0, float(f.z)), float(f.rot), who, uid, "move")
+			if err != "":
+				_grant(peer, {"fail": err})
+				return
+			var nb := b.duplicate(true)
+			nb.x = float(f.x)
+			nb.z = float(f.z)
+			nb.rot = float(f.rot)
+			_apply_building.rpc(pid, uid, nb, "move")
+	e["restored"] = true
+	_apply_log_restored.rpc(pid, entry_n)
+	grant["toast"] = "Restored."
+	_grant(peer, grant)
+	_mail_sync()
+
+@rpc("authority", "call_local", "reliable")
+func _apply_log_restored(pid: int, entry_n: int) -> void:
+	for x in plot_data(pid).log:
+		if int(x.n) == entry_n: x["restored"] = true
+	log_changed.emit(pid)
+
+# ---------------------------------------------------------------- Returned Items boxes (per character, world-wide)
+func _mailboxes() -> Dictionary:
+	if not (GameState.world.get("farm_returned", null) is Dictionary): GameState.world["farm_returned"] = {}
+	return GameState.world.farm_returned
+
+## {item_id: qty} waiting for `who` (default: me). Collect at any plot sign or via collect_returned().
+func returned_items(who := "") -> Dictionary:
+	return _mailboxes().get(who if who != "" else my_name(), {}).duplicate()
+
+func returned_count(who := "") -> int:
+	var n := 0
+	var d := returned_items(who)
+	for k in d: n += int(d[k])
+	return n
+
+func _mail_add(who: String, id: String, qty: int) -> void:
+	if who == "" or qty <= 0: return
+	var box: Dictionary = _mailboxes().get(who, {})
+	box[id] = int(box.get(id, 0)) + qty
+	_mailboxes()[who] = box
+	_mail_sync()
+
+func _mail_take(who: String, id: String, qty: int) -> bool:
+	var box: Dictionary = _mailboxes().get(who, {})
+	if int(box.get(id, 0)) < qty: return false
+	box[id] = int(box[id]) - qty
+	if int(box[id]) <= 0: box.erase(id)
+	_mail_sync()
+	return true
+
+func _mail_sync() -> void:
+	if Net.is_host(): _apply_mail.rpc(_mailboxes())
+
+@rpc("authority", "call_local", "reliable")
+func _apply_mail(boxes: Dictionary) -> void:
+	GameState.world["farm_returned"] = boxes
+	returned_changed.emit()
+	for p in plot_nodes: p.sign_node.refresh()
+
+func collect_returned() -> void:
+	_send("_rq_collect", [])
+
+@rpc("any_peer", "call_remote", "reliable")
+func _rq_collect() -> void:
+	if not Net.is_host(): return
+	var peer := _sender()
+	var who := peer_name(peer)
+	var box: Dictionary = _mailboxes().get(who, {})
+	if box.is_empty(): return
+	_mailboxes().erase(who)
+	_mail_sync()
+	_grant(peer, {"add": box, "toast": "Collected your returned items.", "toast_kind": "good"})
+
+# ---------------------------------------------------------------- owner: send a visitor to the plot edge
+func push_visitor(pid: int, who: String) -> void:
+	_send("_rq_push", [pid, who])
+
+@rpc("any_peer", "call_remote", "reliable")
+func _rq_push(pid: int, who: String) -> void:
+	if not Net.is_host(): return
+	var peer := _sender()
+	if not is_owner(pid, peer_name(peer)) or who == plot_owner(pid): return
+	_log(pid, peer_name(peer), "asked to leave", who)
+	for id in Net.players:
+		if String(Net.players[id].get("name", "")) == who:
+			if id == Net.my_id(): _apply_push(pid)
+			else: _apply_push.rpc_id(id, pid)
+
+@rpc("authority", "call_remote", "reliable")
+func _apply_push(pid: int) -> void:
+	var me := local_player()
+	if me == null: return
+	var r := Layout.plot_rect(pid).grow(1.5)
+	var p := Vector2(me.global_position.x, me.global_position.z)
+	if not r.has_point(p): return
+	# nearest edge, just outside
+	var d := [p.x - r.position.x, r.end.x - p.x, p.y - r.position.y, r.end.y - p.y]
+	var i := d.find(d.min())
+	match i:
+		0: p.x = r.position.x
+		1: p.x = r.end.x
+		2: p.y = r.position.y
+		_: p.y = r.end.y
+	me.global_position = Vector3(p.x, ground_height(p.x, p.y) + 0.1, p.y)
+	Events.toast.emit("%s asked you to step off their farm for now." % plot_owner(pid), "info")
+
+# ---------------------------------------------------------------- entering-plot banner
+var _banner_pid := -2
+var _banner_cd := 0.0
+
+func _update_banner(delta: float) -> void:
+	_banner_cd -= delta
+	if _banner_cd > 0.0: return
+	_banner_cd = 0.4
+	var me := local_player()
+	var pid := Layout.plot_at(me.global_position) if me else -1
+	if pid == _banner_pid: return
+	_banner_pid = pid
+	if pid >= 0: _show_plot_banner(pid)
+
+func _show_plot_banner(pid: int) -> void:
+	var o := plot_owner(pid)
+	if o == "" or o == my_name(): return
+	overlay.show_banner("%s's Farm" % o, "You can: " + FarmPerms.summary(perms_for(pid, my_name())))
 
 func ground_height(x: float, z: float) -> float:
 	var w := get_node_or_null("../World")
@@ -191,9 +501,21 @@ static func sfx(sound: String, pos = null) -> void:
 	if _audio: _audio.play(sound, pos)
 
 # ================================================================= RPC plumbing
+## Tests can impersonate other peers on the host: _test_names = {peer: name}, _test_sender = peer.
+var _test_names: Dictionary = {}
+var _test_sender := 0
+var _test_grants: Dictionary = {}    # peer -> [payloads] for impersonated peers
+
 func _sender() -> int:
+	if _test_sender != 0: return _test_sender
 	var s := multiplayer.get_remote_sender_id()
 	return s if s != 0 else Net.my_id()
+
+## Test helper: run a host request as another (fake) peer.
+func as_peer(peer: int, method: String, args: Array) -> void:
+	_test_sender = peer
+	callv(method, args)
+	_test_sender = 0
 
 ## Send a request to the host (or run it directly when we are the host).
 func _send(method: String, args: Array) -> void:
@@ -206,6 +528,10 @@ func _send(method: String, args: Array) -> void:
 ## payload keys: add {item: qty}, remove {item: qty}, xp {skill: amount}, fail String, toast String,
 ##               chest String (uid to return overflow into)
 func _grant(peer: int, payload: Dictionary) -> void:
+	if _test_names.has(peer):
+		if not _test_grants.has(peer): _test_grants[peer] = []
+		_test_grants[peer].append(payload)
+		return
 	if peer == Net.my_id() or peer == 0:
 		_apply_grant(payload)
 	else:
@@ -219,8 +545,8 @@ func _apply_grant(p: Dictionary) -> void:
 		Inventory.remove(id, int(p.remove[id]))
 	for id in p.get("add", {}):
 		var left := Inventory.add(id, int(p.add[id]))
-		if left > 0 and p.has("chest"):
-			_send("_rq_chest_put", [String(p.chest), id, left])
+		if left > 0 and p.has("store_overflow"):
+			_send("_rq_store_put", [id, left])
 	for s in p.get("xp", {}):
 		Skills.add_xp(s, int(p.xp[s]))
 	if p.has("toast"):
@@ -251,37 +577,19 @@ func _rq_claim(pid: int) -> void:
 		return
 	var p := plot_data(pid)
 	p.owner = who
-	p.help = true
 	_apply_owner.rpc(pid, who, true)
+	_log(pid, who, "claimed the plot", "")
 
 @rpc("authority", "call_local", "reliable")
 func _apply_owner(pid: int, owner_name: String, help: bool) -> void:
 	var p := plot_data(pid)
 	p.owner = owner_name
-	p.help = help
 	plot_nodes[pid].refresh_owner()
 	Events.plot_claimed.emit(pid, owner_name)
 	if owner_name == my_name():
 		Events.toast.emit("This plot is yours! Till the soil with your hoe and plant some seeds.", "good")
 	elif owner_name != "":
 		Events.toast.emit("%s claimed a farm plot." % owner_name, "info")
-
-func set_plot_help(pid: int, on: bool) -> void:
-	_send("_rq_help", [pid, on])
-
-@rpc("any_peer", "call_remote", "reliable")
-func _rq_help(pid: int, on: bool) -> void:
-	if not Net.is_host(): return
-	if not is_owner(pid, peer_name(_sender())): return
-	plot_data(pid).help = on
-	_apply_help.rpc(pid, on)
-
-@rpc("authority", "call_local", "reliable")
-func _apply_help(pid: int, on: bool) -> void:
-	plot_data(pid).help = on
-	plot_nodes[pid].sign_node.refresh()
-	if is_owner(pid, my_name()):
-		Events.toast.emit("Friends %s water and harvest your crops." % ("can" if on else "can no longer"), "info")
 
 # ================================================================= tiles
 static func tile_key(tx: int, tz: int) -> String:
@@ -317,7 +625,7 @@ func check_tile(action: String, pid: int, t: Vector2i, who: String, arg := "") -
 	match action:
 		"till", "plant", "clear":
 			if owner_name == "": return "Claim this plot first."
-			if owner_name != who: return "Only %s can do that here." % owner_name
+			if not can(pid, who, "farm"): return "%s hasn't asked for help with farming." % owner_name
 			if tile.is_empty(): return no_soil
 			if action == "till":
 				if String(tile.get("crop", "")) != "": return "Something is growing here."
@@ -330,11 +638,11 @@ func check_tile(action: String, pid: int, t: Vector2i, who: String, arg := "") -
 				if String(tile.get("crop", "")) == "": return "Nothing to clear."
 		"water":
 			if owner_name == "" or tile.is_empty(): return "Nothing to water here."
-			if not can_help(pid, who): return "%s hasn't asked for help." % owner_name
+			if not can(pid, who, "farm"): return "%s hasn't asked for help." % owner_name
 			if not bool(tile.get("tilled", false)) and String(tile.get("crop", "")) == "": return "Till the soil before watering."
 			if bool(tile.get("watered", false)): return "Already watered today."
 		"harvest":
-			if not can_help(pid, who): return "That's not your crop."
+			if not can(pid, who, "farm"): return "That's not your crop."
 			if not CropData.is_ripe(String(tile.get("crop", "")), float(tile.get("days", 0))): return "It isn't ready yet."
 		_:
 			return "?"
@@ -386,9 +694,18 @@ func _rq_tiles(pid: int, coords: Array, action: String, arg: String) -> void:
 				var c := CropData.get_crop(crop)
 				var qty := randi_range(int(c["yield"][0]), int(c["yield"][1]))
 				var lvl := int(arg) if arg.is_valid_int() else 1
-				_add_to(grant.add, crop, qty)
-				if randf() < float(c.get("seed_chance", 0.1)) + 0.01 * lvl:
+				var owner_name := plot_owner(pid)
+				if who != owner_name:
+					# helpers keep their harvest but the owner gets a share; bonus seeds stay the owner's (SPEC v7)
+					var share_f := float(qty) * harvest_share(pid)
+					var share := int(share_f) + (1 if randf() < share_f - floorf(share_f) else 0)
+					qty -= share
+					if share > 0: _mail_add(owner_name, crop, share)
+					if randf() < float(c.get("seed_chance", 0.1)) + 0.01 * lvl:
+						_mail_add(owner_name, CropData.seed_for(crop), 1)
+				elif randf() < float(c.get("seed_chance", 0.1)) + 0.01 * lvl:
 					_add_to(grant.add, CropData.seed_for(crop), 1)
+				if qty > 0: _add_to(grant.add, crop, qty)
 				_add_to(grant.xp, "farming", int(c.xp))
 				grant["signal"] = ["crop_harvested", crop, qty]
 				var back := CropData.days_after_harvest(crop)
@@ -794,6 +1111,7 @@ func _process(delta: float) -> void:
 				if t.crop_id() != "": t.refresh_giant()
 	var me := local_player()
 	var sel := Inventory.selected_id()
+	_update_banner(delta)
 	# hold the mouse to keep working along tiles
 	if _hold_item != "":
 		if build_mode.active or ui_blocking() or sel != _hold_item or not Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT):
@@ -809,7 +1127,7 @@ func _update_tile_cursor(me, sel: String) -> void:
 		var tgt := target_tile(me)
 		var pid: int = tgt.get("pid", -1)
 		var who := my_name()
-		if pid >= 0 and (is_owner(pid, who) or (kind == "water" and can_help(pid, who))):
+		if pid >= 0 and can(pid, who, "farm"):
 			var tiles: Array = pattern_tiles(me, sel) if kind != "plant" else [tgt.tile]
 			var crop := CropData.crop_for_seed(sel)
 			for t in tiles:
@@ -844,24 +1162,27 @@ func building_rect(id: String, pos: Vector3, rot_deg: float) -> Rect2:
 	var off := Vector2(lc.x * cos(r) + lc.y * sin(r), -lc.x * sin(r) + lc.y * cos(r))
 	return Rect2(pos.x + off.x - w * 0.5, pos.z + off.y - d * 0.5, w, d)
 
-## Validates a placement. "" = OK. ignore_uid lets a moved object ignore itself.
-func check_place(pid: int, id: String, pos: Vector3, rot_deg: float, who: String, ignore_uid := "") -> String:
+## Validates a placement spot. "" = OK. ignore_uid lets a moved object ignore itself.
+## `action` is the permission needed ("place" for new objects, "move" for repositioning).
+func check_place(pid: int, id: String, pos: Vector3, rot_deg: float, who: String, ignore_uid := "", action := "place") -> String:
 	if not BuildCatalogue.has(id): return "Can't build that."
-	if pid < 0: return "Claim a plot first."
-	if not is_owner(pid, who): return "You can only build on your own plot."
+	if pid < 0 or pid >= Layout.PLOTS.size(): return "Claim a plot first."
+	if plot_owner(pid) == "": return "Claim this plot first."
+	if not can(pid, who, action):
+		return "%s hasn't let you %s things here." % [plot_owner(pid), action]
 	var r := building_rect(id, pos, rot_deg)
-	if not Layout.plot_rect(pid).grow(0.01).encloses(r): return "Must be inside your plot"
+	if not Layout.plot_rect(pid).grow(0.01).encloses(r): return "Must be inside the plot"
 	var e := BuildCatalogue.get_entry(id)
 	var test := r.grow(-0.12)
 	var housing := get_node_or_null("../Housing")
 	var indoors: bool = e.get("category", "") == "furniture" and housing != null and housing.has_method("is_inside") and housing.is_inside(pos)
 	if not indoors:
 		if house_reserve_rect(pid).intersects(test) and not (housing and housing.has_method("blocks_rect")):
-			return "That spot is kept free for your house"
+			return "That spot is kept free for the house"
 		if housing and housing.has_method("blocks_rect") and housing.blocks_rect(pid, test):
-			return "Your house is in the way"
+			return "The house is in the way"
 		if housing and housing.has_method("is_area_blocked") and housing.is_area_blocked(pid, test):
-			return "Your house is in the way"
+			return "The house is in the way"
 	var soil := int(e.get("soil", 0)) > 0
 	for uid in plot_data(pid).buildings:
 		if uid == ignore_uid: continue
@@ -902,6 +1223,11 @@ func soil_tile_keys(pid: int, id: String, x: float, z: float) -> Array:
 			out.append(tile_key(c.x + dx, c.y + dz))
 	return out
 
+func _soil_has_crops(pid: int, b: Dictionary) -> bool:
+	for k in soil_tile_keys(pid, String(b.id), float(b.x), float(b.z)):
+		if String(plot_data(pid).tiles.get(k, {}).get("crop", "")) != "": return true
+	return false
+
 ## SPEC API. Enter build mode for a buildable (uses one from the bag if you carry it, else materials).
 ## id "" = move/remove mode.
 func enter_build_mode(buildable_id: String = "") -> bool:
@@ -912,6 +1238,13 @@ func exit_build_mode() -> void:
 
 func is_build_mode_active() -> bool:
 	return build_mode.active
+
+func _new_uid() -> String:
+	var flags: Dictionary = GameState.world.get("flags", {})
+	var n := int(flags.get("farm_uid", 0)) + 1
+	flags["farm_uid"] = n
+	GameState.world["flags"] = flags
+	return "b%d" % n
 
 func place_building(pid: int, id: String, pos: Vector3, rot_deg: float, from_item: bool) -> void:
 	_send("_rq_place", [pid, id, pos.x, pos.z, rot_deg, from_item])
@@ -928,24 +1261,46 @@ func _rq_place(pid: int, id: String, x: float, z: float, rot_deg: float, from_it
 	if BuildCatalogue.get_entry(id).get("item_only", false) and not from_item:
 		_grant(peer, {"fail": "You need a %s from the shop." % BuildCatalogue.get_entry(id).name})
 		return
-	var flags: Dictionary = GameState.world.get("flags", {})
-	var n := int(flags.get("farm_uid", 0)) + 1
-	flags["farm_uid"] = n
-	GameState.world["flags"] = flags
-	var uid := "b%d" % n
+	var uid := _new_uid()
 	var b := {"id": id, "x": x, "z": z, "rot": rot_deg, "owner": who}
-	if BuildCatalogue.get_entry(id).get("use", "") == "chest":
-		var store := []
-		for i in CHEST_SLOTS: store.append({})
-		b["store"] = store
 	plot_data(pid).buildings[uid] = b
 	_apply_building.rpc(pid, uid, b, "place")
+	_log(pid, who, "placed", id, uid)
 	var e := BuildCatalogue.get_entry(id)
 	var grant := {"xp": {"building": int(e.get("xp", 10))}}
 	grant["remove"] = {id: 1} if from_item else e.cost.duplicate()
 	grant["signal"] = ["building_placed", id]
 	_grant(peer, grant)
 
+## Move an existing object (needs the "move" permission; the owner can always move).
+func move_building(pid: int, uid: String, pos: Vector3, rot_deg: float) -> void:
+	_send("_rq_move", [pid, uid, pos.x, pos.z, rot_deg])
+
+@rpc("any_peer", "call_remote", "reliable")
+func _rq_move(pid: int, uid: String, x: float, z: float, rot_deg: float) -> void:
+	if not Net.is_host(): return
+	var peer := _sender()
+	var who := peer_name(peer)
+	var b: Dictionary = plot_data(pid).buildings.get(uid, {}) if pid >= 0 and pid < Layout.PLOTS.size() else {}
+	if b.is_empty(): return
+	var err := check_place(pid, String(b.id), Vector3(x, 0, z), rot_deg, who, uid, "move")
+	if err == "" and int(BuildCatalogue.get_entry(String(b.id)).get("soil", 0)) > 0 and _soil_has_crops(pid, b):
+		err = "Harvest the crops in it first."
+	if err != "":
+		_grant(peer, {"fail": err})
+		return
+	var before := {"x": b.x, "z": b.z, "rot": b.rot}
+	var nb := b.duplicate(true)
+	nb.x = x
+	nb.z = z
+	nb.rot = rot_deg
+	_apply_building.rpc(pid, uid, nb, "move")
+	_log(pid, who, "moved", String(b.id), uid, {"kind": "move", "from": before} if who != plot_owner(pid) else {})
+
+## Pick an object up. Where it goes (anti-grief, SPEC v7):
+##   the person who placed it picks it up      → their own bag
+##   the owner picks up a visitor's object     → back to the placer's Returned box
+##   a visitor picks up anything else           → the plot owner's Returned box (never the visitor's bag)
 func remove_building(pid: int, uid: String) -> void:
 	_send("_rq_remove", [pid, uid])
 
@@ -953,19 +1308,38 @@ func remove_building(pid: int, uid: String) -> void:
 func _rq_remove(pid: int, uid: String) -> void:
 	if not Net.is_host(): return
 	var peer := _sender()
-	if not is_owner(pid, peer_name(peer)): return
+	var who := peer_name(peer)
+	if pid < 0 or pid >= Layout.PLOTS.size(): return
 	var b: Dictionary = plot_data(pid).buildings.get(uid, {})
 	if b.is_empty(): return
-	for s in b.get("store", []):
-		if s is Dictionary and not s.is_empty():
-			_grant(peer, {"fail": "Empty the chest first."})
-			return
-	for k in soil_tile_keys(pid, String(b.id), float(b.x), float(b.z)):
-		if String(plot_data(pid).tiles.get(k, {}).get("crop", "")) != "":
-			_grant(peer, {"fail": "Harvest the crops in it first."})
-			return
+	var owner_name := plot_owner(pid)
+	var placer := String(b.get("owner", owner_name))
+	# placers may always take back their own things; otherwise the "remove" permission decides
+	if placer != who and not can(pid, who, "remove"):
+		_grant(peer, {"fail": "%s hasn't let you pick things up here." % owner_name})
+		return
+	if _soil_has_crops(pid, b):
+		_grant(peer, {"fail": "Harvest the crops in it first."})
+		return
+	var bid := String(b.id)
+	var to := who
+	if placer != who:
+		to = placer if who == owner_name else owner_name
+	# (chests are only access points: removing one never touches anyone's storage pool;
+	#  displays hand their contents to the placer's pool)
+	_display_to_pool(b)
 	_apply_building.rpc(pid, uid, {}, "remove")  # (apply erases it and its soil tiles)
-	_grant(peer, {"add": {String(b.id): 1}})
+	var undo := {}
+	if who != owner_name:
+		var bcopy := b.duplicate(true)
+		bcopy.erase("shows")   # display contents went to the placer's storage pool
+		undo = {"kind": "remove", "b": bcopy, "to": to}
+	_log(pid, who, "picked up", bid, uid, undo)
+	if to == who:
+		_grant(peer, {"add": {bid: 1}})
+	else:
+		_mail_add(to, bid, 1)
+		_grant(peer, {"toast": "Sent to %s's Returned Items." % to, "toast_kind": "info"})
 
 @rpc("authority", "call_local", "reliable")
 func _apply_building(pid: int, uid: String, b: Dictionary, fx: String) -> void:
@@ -974,114 +1348,325 @@ func _apply_building(pid: int, uid: String, b: Dictionary, fx: String) -> void:
 	if b.is_empty(): blds.erase(uid)
 	else: blds[uid] = b
 	plot_nodes[pid].set_building(uid, b, fx)
-	if fx == "place": sfx("build_pop", Vector3(float(b.x), 0, float(b.z)))
+	if fx == "place" or fx == "move": sfx("build_pop", Vector3(float(b.x), 0, float(b.z)))
 	elif fx == "remove" and not old.is_empty(): sfx("build_remove", Vector3(float(old.x), 0, float(old.z)))
 	# soil beds own their tiles
 	var tiles: Dictionary = plot_data(pid).tiles
-	if b.is_empty() and not old.is_empty():
+	if not old.is_empty() and (b.is_empty() or float(old.x) != float(b.x) or float(old.z) != float(b.z)):
 		for k in soil_tile_keys(pid, String(old.id), float(old.x), float(old.z)):
 			tiles.erase(k)
 			plot_nodes[pid].set_tile(k, {}, "")
-	elif not b.is_empty():
+	if not b.is_empty():
 		var bonus := float(BuildCatalogue.get_entry(String(b.id)).get("grow_bonus", 0.0))
 		for k in soil_tile_keys(pid, String(b.id), float(b.x), float(b.z)):
 			if not tiles.has(k):
 				tiles[k] = {"soil": uid, "tilled": false, "crop": "", "days": 0.0, "watered": false, "q": bonus}
-			plot_nodes[pid].set_tile(k, tiles[k], "soil" if fx == "place" else "")
+			plot_nodes[pid].set_tile(k, tiles[k], "soil" if fx == "place" or fx == "move" else "")
 
-# ================================================================= chests
+# ================================================================= personal storage (SPEC v7.2, Palia-style)
+const STORAGE_STACK := 999
+const DISPLAY_STACK := 999
+## Items each collector display accepts (by ItemDB category, or explicit ids for rare finds).
+const DISPLAY_CATS := {"bug": ["bug"], "fish": ["fish"], "gem": ["gem", "ore"], "curio": ["curio", "rare", "treasure"]}
+const DISPLAY_IDS := {
+	"gem": ["garnet", "jade", "amethyst", "topaz", "sapphire", "starheart", "crystal", "copper_ore", "iron_ore", "gold_ore", "starsteel_ore"],
+	"curio": ["bird_nest", "amber", "golden_acorn", "maple_sugar_crystal", "heartwood_knot", "star_sap", "mushroom", "wildflower", "sweet_herb"],
+}
+
+## One storage pool per character (world.farm_storage[name] = [{id, qty}, ...]). Chests are access points + capacity:
+## capacity (stack slots) = sum of the chests that character placed on their OWN plot. Opening any chest anywhere
+## shows your own pool. Removing a chest never touches items; over capacity you can take out but not put in.
 func _find_building(uid: String) -> Array:
 	for pid in Layout.PLOTS.size():
 		var b = plot_data(pid).buildings.get(uid, null)
 		if b is Dictionary: return [pid, b]
 	return [-1, {}]
 
-## For the UI: 18 slots, each {} or {"id", "qty"} (copy).
-func get_chest(uid: String) -> Array:
-	var fb := _find_building(uid)
+func _pools() -> Dictionary:
+	if not (GameState.world.get("farm_storage", null) is Dictionary): GameState.world["farm_storage"] = {}
+	return GameState.world.farm_storage
+
+func _pool(who: String) -> Array:
+	var pools := _pools()
+	if not (pools.get(who, null) is Array): pools[who] = []
+	return pools[who]
+
+## Stack slots available to `who` (0 = no chest placed on their own plot → no access).
+func storage_capacity(who := "") -> int:
+	if who == "": who = my_name()
+	var pid := plot_of(who)
+	if pid < 0: return 0
+	var cap := 0
+	for uid in plot_data(pid).buildings:
+		var b: Dictionary = plot_data(pid).buildings[uid]
+		if String(b.get("owner", who)) != who: continue   # visitors' chests don't count for the owner
+		cap += int(BuildCatalogue.get_entry(String(b.id)).get("capacity", 0))
+	return cap
+
+func storage_used(who := "") -> int:
+	return _pool(who if who != "" else my_name()).size()
+
+func can_access_storage(who := "") -> bool:
+	return storage_capacity(who) > 0
+
+## UI-friendly copy of `who`'s pool (default me): [{index, id, qty, name, category, icon}] — search/sort/filter in UI
+## or with storage_view().
+func get_storage(who := "") -> Array:
+	if who == "": who = my_name()
 	var out := []
-	var store: Array = fb[1].get("store", [])
-	for i in CHEST_SLOTS:
-		var s = store[i] if i < store.size() else {}
-		out.append({"id": String(s.id), "qty": int(s.qty)} if (s is Dictionary and s.has("id")) else {})
+	var pool := _pool(who)
+	for i in pool.size():
+		var s = pool[i]
+		if not (s is Dictionary) or not s.has("id"): continue
+		var it := ItemDB.get_item(String(s.id))
+		out.append({"index": i, "id": String(s.id), "qty": int(s.qty), "name": String(it.get("name", s.id)),
+			"category": String(it.get("category", "")), "icon": String(it.get("icon", ""))})
 	return out
 
-func can_use_chest(uid: String, who := "") -> bool:
-	var fb := _find_building(uid)
-	return fb[0] >= 0 and can_help(fb[0], who if who != "" else my_name())
+## Filtered/sorted view: query matches name or id (case-insensitive); category "" = all;
+## sort_by "name" | "category" | "qty" (desc) | "recent" (pool order).
+func storage_view(query := "", category := "", sort_by := "name", who := "") -> Array:
+	var q := query.strip_edges().to_lower()
+	var out := get_storage(who).filter(func(e):
+		return (category == "" or e.category == category) and (q == "" or e.name.to_lower().contains(q) or e.id.contains(q)))
+	match sort_by:
+		"name": out.sort_custom(func(a, b): return a.name.naturalnocasecmp_to(b.name) < 0)
+		"category": out.sort_custom(func(a, b): return a.category < b.category or (a.category == b.category and a.name.naturalnocasecmp_to(b.name) < 0))
+		"qty": out.sort_custom(func(a, b): return a.qty > b.qty)
+	return out
 
-## Move qty (-1 = whole stack) from an inventory slot into the chest. Returns false if refused locally.
-func chest_put(uid: String, inv_slot: int, qty: int = -1) -> bool:
-	if inv_slot < 0 or inv_slot >= Inventory.SIZE or not can_use_chest(uid): return false
+## Compatibility for the chest panel: the opener's own pool (uid is just the access point).
+func get_chest(_uid: String, who := "") -> Array:
+	return get_storage(who)
+
+func can_use_chest(uid: String, who := "") -> bool:
+	return _find_building(uid)[0] >= 0 and can_access_storage(who)
+
+## Put qty (-1 = whole stack) from an inventory slot into storage. Returns false if refused locally.
+func storage_put(inv_slot: int, qty: int = -1) -> bool:
+	if inv_slot < 0 or inv_slot >= Inventory.SIZE: return false
+	if not can_access_storage():
+		Events.toast.emit("Place a chest on your own plot to unlock your storage.", "info")
+		return false
 	var s: Dictionary = Inventory.slots[inv_slot]
 	if s.is_empty(): return false
-	var it := ItemDB.get_item(s.id)
-	if String(it.get("category", "")) == "tool":
+	if String(ItemDB.get_item(s.id).get("category", "")) == "tool":
 		Events.toast.emit("Keep your tools with you.", "warn")
 		return false
 	var n: int = s.qty if qty < 0 else mini(qty, s.qty)
 	if n <= 0: return false
 	var id: String = s.id
 	Inventory.remove_at(inv_slot, n)
-	_send("_rq_chest_put", [uid, id, n])
+	_send("_rq_store_put", [id, n])
 	return true
 
-## Move qty (-1 = whole stack) from a chest slot into the bag.
-func chest_take(uid: String, chest_slot: int, qty: int = -1) -> bool:
-	if not can_use_chest(uid) or chest_slot < 0 or chest_slot >= CHEST_SLOTS: return false
-	_send("_rq_chest_take", [uid, chest_slot, qty])
+## Take qty (-1 = all) of an item id out of storage into the bag.
+func storage_take(item_id: String, qty: int = -1) -> bool:
+	if not can_access_storage(): return false
+	_send("_rq_store_take", [item_id, qty])
 	return true
+
+## Chest-panel wrappers (uid kept for the UI; it must be a real chest you're standing at).
+func chest_put(uid: String, inv_slot: int, qty: int = -1) -> bool:
+	return _find_building(uid)[0] >= 0 and storage_put(inv_slot, qty)
+
+func chest_take(uid: String, index: int, qty: int = -1) -> bool:
+	if _find_building(uid)[0] < 0: return false
+	var pool := _pool(my_name())
+	if index < 0 or index >= pool.size(): return false
+	return storage_take(String(pool[index].id), qty)
 
 @rpc("any_peer", "call_remote", "reliable")
-func _rq_chest_put(uid: String, id: String, qty: int) -> void:
+func _rq_store_put(id: String, qty: int) -> void:
 	if not Net.is_host(): return
 	var peer := _sender()
-	var fb := _find_building(uid)
-	if fb[0] < 0 or not can_help(fb[0], peer_name(peer)) or not ItemDB.has(id):
-		_grant(peer, {"add": {id: qty}, "fail": "You can't use that chest."})
+	var who := peer_name(peer)
+	if qty <= 0: return
+	var cap := storage_capacity(who)
+	var pool := _pool(who)
+	if not ItemDB.has(id) or cap <= 0:
+		_grant(peer, {"add": {id: qty}, "fail": "Place a chest on your own plot to unlock your storage."})
 		return
-	var store: Array = fb[1].store
-	var max_stack: int = int(ItemDB.get_item(id).get("stack", 99))
+	var max_stack: int = STORAGE_STACK   # one storage slot holds up to 999 of one item (SPEC v7.3)
 	var left := qty
-	for s in store:
-		if left <= 0: break
-		if s is Dictionary and String(s.get("id", "")) == id and int(s.qty) < max_stack:
-			var put := mini(max_stack - int(s.qty), left)
-			s.qty = int(s.qty) + put
-			left -= put
-	for i in store.size():
-		if left <= 0: break
-		if not (store[i] is Dictionary) or store[i].is_empty():
-			var put := mini(max_stack, left)
-			store[i] = {"id": id, "qty": put}
-			left -= put
-	_apply_chest.rpc(uid, store)
+	if pool.size() <= cap:
+		for s in pool:
+			if left <= 0: break
+			if String(s.get("id", "")) == id and int(s.qty) < max_stack:
+				var put := mini(max_stack - int(s.qty), left)
+				s.qty = int(s.qty) + put
+				left -= put
+	while left > 0 and pool.size() < cap:
+		var put := mini(max_stack, left)
+		pool.append({"id": id, "qty": put})
+		left -= put
+	_apply_storage.rpc(who, pool)
 	if left > 0:
-		_grant(peer, {"add": {id: left}, "fail": "The chest is full."})
+		_grant(peer, {"add": {id: left}, "fail": "Your storage is full (%d/%d). Place another chest for more room." % [pool.size(), cap]})
 
 @rpc("any_peer", "call_remote", "reliable")
-func _rq_chest_take(uid: String, slot: int, qty: int) -> void:
+func _rq_store_take(id: String, qty: int) -> void:
 	if not Net.is_host(): return
 	var peer := _sender()
-	var fb := _find_building(uid)
-	if fb[0] < 0 or not can_help(fb[0], peer_name(peer)): return
-	var store: Array = fb[1].store
-	if slot < 0 or slot >= store.size(): return
-	var s = store[slot]
-	if not (s is Dictionary) or s.is_empty(): return
-	var n: int = int(s.qty) if qty < 0 else mini(qty, int(s.qty))
-	var id := String(s.id)
-	s.qty = int(s.qty) - n
-	if int(s.qty) <= 0: store[slot] = {}
-	_apply_chest.rpc(uid, store)
-	_grant(peer, {"add": {id: n}, "chest": uid})
+	var who := peer_name(peer)
+	if storage_capacity(who) <= 0: return       # no chest placed → no access
+	var pool := _pool(who)                       # only ever the requester's own pool
+	var have := 0
+	for s in pool:
+		if String(s.get("id", "")) == id: have += int(s.qty)
+	var n := have if qty < 0 else mini(qty, have)
+	if n <= 0: return
+	var left := n
+	for i in range(pool.size() - 1, -1, -1):
+		if left <= 0: break
+		var s: Dictionary = pool[i]
+		if String(s.get("id", "")) != id: continue
+		var t := mini(int(s.qty), left)
+		s.qty = int(s.qty) - t
+		left -= t
+		if int(s.qty) <= 0: pool.remove_at(i)
+	_apply_storage.rpc(who, pool)
+	_grant(peer, {"add": {id: n}, "store_overflow": true})
 
 @rpc("authority", "call_local", "reliable")
-func _apply_chest(uid: String, store: Array) -> void:
+func _apply_storage(who: String, pool: Array) -> void:
+	_pools()[who] = pool
+	if who == my_name():
+		storage_changed.emit()
+		chest_changed.emit("")
+
+# ---------------------------------------------------------------- collector displays (SPEC v7.3)
+## A display stores up to `types` kinds of its category (999 each) outside main storage and shows one of each.
+## Only the person who placed it can put items in / take them out; anyone can look.
+func display_accepts(display_id: String, item_id: String) -> bool:
+	var kind := String(BuildCatalogue.get_entry(display_id).get("display", ""))
+	if kind == "": return false
+	if item_id in DISPLAY_IDS.get(kind, []): return true
+	return String(ItemDB.get_item(item_id).get("category", "")) in DISPLAY_CATS.get(kind, [])
+
+## UI: [{id, qty, name, category, icon}] in the display (copy).
+func get_display(uid: String) -> Array:
 	var fb := _find_building(uid)
-	if fb[0] >= 0:
-		fb[1]["store"] = store
-	chest_changed.emit(uid)
+	var out := []
+	for s in fb[1].get("shows", []):
+		var it := ItemDB.get_item(String(s.id))
+		out.append({"id": String(s.id), "qty": int(s.qty), "name": String(it.get("name", s.id)),
+			"category": String(it.get("category", "")), "icon": String(it.get("icon", ""))})
+	return out
+
+func display_types(uid: String) -> int:
+	var fb := _find_building(uid)
+	return int(BuildCatalogue.get_entry(String(fb[1].get("id", ""))).get("types", 0))
+
+func display_put(uid: String, inv_slot: int, qty: int = -1) -> bool:
+	var fb := _find_building(uid)
+	if fb[0] < 0 or inv_slot < 0 or inv_slot >= Inventory.SIZE: return false
+	if String(fb[1].get("owner", "")) != my_name():
+		Events.toast.emit("Only %s can stock this display." % fb[1].get("owner", "its owner"), "info")
+		return false
+	var s: Dictionary = Inventory.slots[inv_slot]
+	if s.is_empty() or not display_accepts(String(fb[1].id), String(s.id)):
+		Events.toast.emit("That doesn't belong in this display.", "info")
+		return false
+	var n: int = s.qty if qty < 0 else mini(qty, s.qty)
+	var id: String = s.id
+	Inventory.remove_at(inv_slot, n)
+	_send("_rq_display_put", [uid, id, n])
+	return true
+
+func display_take(uid: String, item_id: String, qty: int = -1) -> bool:
+	_send("_rq_display_take", [uid, item_id, qty])
+	return true
+
+@rpc("any_peer", "call_remote", "reliable")
+func _rq_display_put(uid: String, id: String, qty: int) -> void:
+	if not Net.is_host() or qty <= 0: return
+	var peer := _sender()
+	var who := peer_name(peer)
+	var fb := _find_building(uid)
+	if fb[0] < 0 or String(fb[1].get("owner", "")) != who or not display_accepts(String(fb[1].id), id):
+		_grant(peer, {"add": {id: qty}, "fail": "You can't put that there."})
+		return
+	var b: Dictionary = fb[1]
+	if not (b.get("shows", null) is Array): b["shows"] = []
+	var shows: Array = b.shows
+	var types := int(BuildCatalogue.get_entry(String(b.id)).get("types", 0))
+	var left := qty
+	var found := false
+	for s in shows:
+		if String(s.id) == id:
+			found = true
+			var put := mini(DISPLAY_STACK - int(s.qty), left)
+			s.qty = int(s.qty) + put
+			left -= put
+	if not found and shows.size() < types:
+		var put := mini(DISPLAY_STACK, left)
+		shows.append({"id": id, "qty": put})
+		left -= put
+	_apply_display.rpc(fb[0], uid, shows)
+	if left > 0:
+		_grant(peer, {"add": {id: left}, "fail": "The display is full." if not found else "That shelf holds 999."})
+
+@rpc("any_peer", "call_remote", "reliable")
+func _rq_display_take(uid: String, id: String, qty: int) -> void:
+	if not Net.is_host(): return
+	var peer := _sender()
+	var fb := _find_building(uid)
+	if fb[0] < 0 or String(fb[1].get("owner", "")) != peer_name(peer): return
+	var shows: Array = fb[1].get("shows", [])
+	for i in shows.size():
+		if String(shows[i].id) != id: continue
+		var n: int = int(shows[i].qty) if qty < 0 else mini(qty, int(shows[i].qty))
+		shows[i].qty = int(shows[i].qty) - n
+		if int(shows[i].qty) <= 0: shows.remove_at(i)
+		_apply_display.rpc(fb[0], uid, shows)
+		_grant(peer, {"add": {id: n}, "store_overflow": true})
+		return
+
+@rpc("authority", "call_local", "reliable")
+func _apply_display(pid: int, uid: String, shows: Array) -> void:
+	var b: Dictionary = plot_data(pid).buildings.get(uid, {})
+	if b.is_empty(): return
+	b["shows"] = shows
+	var node: FarmBuilding = plot_nodes[pid].buildings.get(uid, null)
+	if node: node.refresh_display()
+	display_changed.emit(uid)
+
+## Host: a display is being removed → its contents go to the placer's storage pool (never lost, may exceed capacity).
+func _display_to_pool(b: Dictionary) -> void:
+	var shows: Array = b.get("shows", [])
+	if shows.is_empty(): return
+	var who := String(b.get("owner", ""))
+	var pool := _pool(who)
+	for s in shows:
+		var left := int(s.qty)
+		for p in pool:
+			if left <= 0: break
+			if String(p.id) == String(s.id) and int(p.qty) < STORAGE_STACK:
+				var put := mini(STORAGE_STACK - int(p.qty), left)
+				p.qty = int(p.qty) + put
+				left -= put
+		while left > 0:
+			var put := mini(STORAGE_STACK, left)
+			pool.append({"id": String(s.id), "qty": put})
+			left -= put
+	_apply_storage.rpc(who, pool)
+
+## Old saves: per-chest "store" / per-name "stores" → owners' pools.
+func _migrate_chest(p: Dictionary, b: Dictionary) -> void:
+	var src := {}
+	if b.has("store"):
+		src[String(p.owner) if String(p.owner) != "" else String(b.get("owner", ""))] = b.store
+		b.erase("store")
+	if b.get("stores", null) is Dictionary:
+		for n in b.stores: src[String(n)] = b.stores[n]
+		b.erase("stores")
+	for n in src:
+		if n == "" or not (src[n] is Array): continue
+		var pool := _pool(n)
+		for s in src[n]:
+			if s is Dictionary and s.has("id") and int(s.get("qty", 0)) > 0:
+				pool.append({"id": String(s.id), "qty": int(s.qty)})
 
 # ================================================================= sleeping
 func is_bedtime() -> bool:

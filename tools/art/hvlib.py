@@ -518,10 +518,10 @@ class Model:
 TEX_DIR = os.path.join(CUSTOM, "textures")
 # surface -> (tile size in metres, mapping)   mapping: tile | unit (one texture across the part, for leaves/wings)
 SURF = {
-    "wood": (0.55, "tile"), "endgrain": (0.0, "cap"), "bark": (0.7, "tile"), "metal": (0.35, "tile"),
+    "wood": (0.6, "tile"), "endgrain": (0.0, "cap"), "bark": (1.0, "tile"), "metal": (0.4, "tile"),
     "leather": (0.3, "tile"), "rope": (0.12, "tile"), "cloth": (0.5, "tile"), "burlap": (0.45, "tile"),
     "leaf": (0.0, "unit"), "foliage": (0.6, "tile"), "skin": (0.5, "tile"), "scales": (0.45, "tile"),
-    "fin": (0.0, "unit"), "stone": (0.9, "tile"), "soil": (0.8, "tile"), "paper": (0.5, "tile"), "straw": (0.4, "tile"),
+    "fin": (0.0, "unit"), "stone": (0.9, "tile"), "soil": (1.6, "tile"), "paper": (0.5, "tile"), "straw": (0.4, "tile"),
     "smooth": (1.0, "tile"), "ceramic": (0.6, "tile"), "crust": (0.35, "tile"), "shell": (0.0, "unit"), "wing": (0.0, "unit"),
 }
 

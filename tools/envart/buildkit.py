@@ -41,6 +41,7 @@ def stone_plinth(a, w, d, h=0.65, mat="cobble", seed=0, rows=2, cobble=0.36, out
                 bm = boulder(s * 0.55, loc=(0, 0, 0), scale=(1.25, 0.6, 0.85 * (h / rows) / (s * 0.9)), seed=seed * 1000 + r * 100 + i,
                              sub=2, amp=0.18, sink=0.0)
                 xf(bm, loc=(0, 0, -s * 0.2))
+                unit(bm)
                 put(a, bm, mat, wall_mat(side, w, d, u, out - 0.02, z), sharp=None)
 
 
@@ -338,6 +339,7 @@ def quoins(a, w, d, z0, z1, mat="stone", block=0.42, seed=0):
                 sy = 0.45 if long_x else 0.75
                 bm = rbox(sx, sy, block * 0.86, bev=0.1, seg=2, loc=(cx * (w / 2 - sx / 2 + 0.06), cy * (d / 2 - sy / 2 + 0.06), z))
                 wobble(bm, 0.025, 2.0, seed + i * 4 + cx + cy * 2)
+                unit(bm)
                 a.add(bm, mat, sharp=None)
 
 
@@ -354,5 +356,5 @@ def stone_scatter(a, w, d, z0, z1, mat="stone", per_m2=0.9, seed=0, sides=("fron
             if any(abs(u - c) < cw / 2 + 0.25 and z < zt for c, cw, zt in avoid.get(side, [])):
                 continue
             s = rnd.uniform(0.22, 0.38)
-            bm = boulder(s, loc=(0, 0, 0), scale=(1.3, 0.35, 0.8), seed=seed * 100 + i, sub=2, amp=0.15, sink=0.0)
+            bm = unit(boulder(s, loc=(0, 0, 0), scale=(1.3, 0.35, 0.8), seed=seed * 100 + i, sub=2, amp=0.15, sink=0.0))
             put(a, bm, mat, wall_mat(side, w, d, u, -0.02, z), sharp=None)

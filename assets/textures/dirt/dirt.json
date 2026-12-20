@@ -1,0 +1,8 @@
+{
+ "tile_m": 2.0,
+ "size": 1024,
+ "group": "ground",
+ "tint_ready": false,
+ "notes": "tilled/garden soil",
+ "source": "procedural (tools/materials), Hearthvale original"
+}

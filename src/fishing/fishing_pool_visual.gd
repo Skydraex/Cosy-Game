@@ -18,6 +18,7 @@ var _pop_t := 0.0
 var _t := 0.0
 var _fade := 0.0
 var _dying := false
+var _exhausted := false
 
 func setup(id: String, k: String, r: float) -> void:
 	pool_id = id
@@ -133,6 +134,16 @@ func _ready() -> void:
 	tw.tween_property(self, "scale", Vector3.ONE, 0.9).set_trans(Tween.TRANS_ELASTIC).set_ease(Tween.EASE_OUT)
 	tw.tween_property(self, "_fade", 1.0, 0.8)
 
+## DESIGN v5 grace window: the pool is spent but others can still fish it once — dim, flicker, fewer bubbles.
+func set_exhausted(on: bool) -> void:
+	if on == _exhausted: return
+	_exhausted = on
+	for c in get_children():
+		if c is CPUParticles3D:
+			var cp := c as CPUParticles3D
+			if not cp.has_meta("base_amount"): cp.set_meta("base_amount", cp.amount)
+			cp.amount = maxi(4, int(cp.get_meta("base_amount")) / (3 if on else 1))
+
 ## Fade away with a sparkle, then free.
 func vanish() -> void:
 	if _dying: return
@@ -152,7 +163,9 @@ func flash() -> void:
 
 func _process(delta: float) -> void:
 	_t += delta
-	_mat.set_shader_parameter("fade", _fade)
+	var f := _fade
+	if _exhausted and not _dying: f *= 0.4 + 0.15 * sin(_t * 3.0)
+	_mat.set_shader_parameter("fade", f)
 	var night := 0.0
 	var w := GameplayAssets.world()
 	if w and w.has_method("night_factor"): night = float(w.night_factor())
