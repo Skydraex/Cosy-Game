@@ -366,6 +366,8 @@ static func _plaza_scene(tree: SceneTree, stage: Node3D) -> void:
 	cam.look_at(Vector3(0.3, 2.6, 0.0))
 	await tree.create_timer(0.4).timeout
 	await root.get_node("SmokeTest").snap("/tmp/env_plaza_close.png")
+	if OS.get_environment("ENVART_NOPERF") == "1":
+		return
 	# performance probe with the plaza + heroes in view
 	cam.position = Vector3(9.5, 4.2, -17.0)
 	cam.look_at(Vector3(-0.5, 2.6, 3.0))
