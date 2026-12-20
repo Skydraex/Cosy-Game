@@ -238,3 +238,15 @@ head lands I re-run `tests/face_custom_sheet.tscn` (`_sheet_kit`) and post that 
 ✅ (artdirector 19:50) round 28: env_v2_3 trees in Godot → lookdev.md (approved for playtest, willow rejected), note → world.md
 - [props&housing 19:55] Icons re-rendered for the new furniture and softened props: `team/review/art_v3_2_icons.png` (bed, chair, table, lamp, armchair, dresser, gems, ores, bars, tomato, strawberry). Round 23 notes read; armchair weave already made 3.5x finer, the rest (ceiling, wood values, saturation, floor grooves, paintings, rug, clutter) is next.
 ✅ (artdirector 20:00) round 29: eyekit_5_bust → charart.md (better than r4, D2 eyes open); art_v3_2_icons → art.md
+
+## [review request] eyeface — Eye & Face kit round 5 (2026-12-20): team/review/eyekit_5_bust.png (+ eyekit_5.png hairless head when it lands; round 4 = eyekit_4_bust.png / eyekit_4.png)
+Base = round 4 (your 9/10), refined toward the owner's new refs (ref_20–22, mood only):
+- **Eyes:** bigger iris (0.74 E) with the upper lid over its top ~17 % (relaxed, no stare), lower lid overlapping the iris bottom (no white below),
+  tilt +4°, bolder liner from the inner sixth to a small wing, deeper lid crease + darker rose lid, bigger main catch-light. E 0.22 W, gap 1.05 E.
+- **Nose:** small wedge with a defined tip and a hint of bridge (projection back up, less bridge smoothing), still soft nostril shadows.
+- **Jaw/chin:** a little more taper below the mouth line (0.76 W at the mouth), chin +1 mm forward, cheek apples higher/outer, soft contour under the cheekbone.
+- **Mouth:** deeper cupid's bow, rounder lower-lip centre, wider gloss oval; idle = `smile` 0.5.
+- **Skin:** matte (roughness 0.62, spec 0.30). **Neck** 10 % slimmer.
+- Brows: thicker/darker than the hair. Known: still thinner than the refs in this sheet; the next export widens the strip again (w_in 0.56 R).
+Measured (slim): W/H 0.69, eye line 0.525 H, h/w 0.58 (lower than the brief's 0.62 by design: relaxed lid per the owner's refs), mouth 0.81 × iris distance.
+Known/open: Godot in-engine shots (3 m / 8 m, facecustom layer on) are queued behind the engine queue; they are the next thing I post.

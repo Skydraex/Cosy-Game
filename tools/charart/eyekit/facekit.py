@@ -960,7 +960,7 @@ def build_lid_shadow(F, mat):
 
 
 # ------------------------------------------------------------------------------------------------ brows
-BROW = dict(x0=-0.74, x1=1.16, z_in=0.84, z_peak=1.12, z_tail=0.93, peak_t=0.64, w_in=0.42, w_tail=0.11)
+BROW = dict(x0=-0.74, x1=1.16, z_in=0.84, z_peak=1.12, z_tail=0.93, peak_t=0.64, w_in=0.56, w_tail=0.17)
 
 
 def brow_curve(F, bvh, raise_=0.0, furrow=0.0, bp=BROW):
