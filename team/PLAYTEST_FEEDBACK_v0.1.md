@@ -1,0 +1,22 @@
+# Owner playtest feedback, build v0.1 (20 Dec 19:38) — every item needs an owner and a fix in v0.2
+Screenshots: team/review/playtest/v01_creator_slim_face_on_floor.png, v01_creator_sturdy_warped_waist.png
+Overall: "for a first rough draft, kind of okay... needs a hell of a lot more work. I'm looking for a lot more than what it is currently." Character, movement and clothing need the biggest uplift.
+
+| # | Issue (owner's words, condensed) | Owner team |
+|---|---|---|
+| P1 | SLIM body: the face mesh falls off the head and lies on the floor at the feet (eyes left floating in an empty face). Villagers walk around like this too. | Facecustom (face_style.gd rebuild) + Eye&Face |
+| P2 | STURDY body: the stomach/waist of the dress is warped, pinched into itself. | Wardrobe |
+| P3 | Character keeps moving in the creator preview (should hold still / gentle idle so you can see edits). | UI |
+| P4 | Black lines coming from the sun and around the valley; "looks like sketches around everything". | Lookdev + World (outline/rim/shadow or sky shader artefact) |
+| P5 | Lying in bed: you can move around while still lying, floating about. Moving must get you up cleanly (or be blocked). | Farm (+ Player) |
+| P6 | Player movement is "way too bouncy". Wants Palia / Dreamlight Valley style: fluid, smooth, grounded. | Movement specialist (Player) |
+| P7 | DESIGN CHANGE v12: plots are INSTANCED, not on the shared land. A home gate teleports you to your own plot. A board inside the plot lets you visit other players' plots (anyone on the server, and friends). | Home-plots specialist (+ Farm, Housing, World, Net) |
+| P8 | Animals fine but the world is a little bare; second pass welcome. | World / Wildlife (later) |
+| P9 | Hats: hair clips through them. Some hair does not cover the head: bald patches. | Hair + Wardrobe |
+| P10 | Quests: after starting, getting the plot and placing the farm, no more quests load; a new player does not know what to do next. | Systems (Quests) |
+| P11 | The X (close) button at the top right of panels (villager dialogue, plot permissions, most menus) does nothing; only Esc closes. | UI |
+| P12 | Floating lights around the village; trading post lights meant to be on fences float in the sky. | Systems (Social site) + World |
+| P13 | Two villagers chatting stand inside each other. | Systems (NPC) |
+| P14 | Gazebo by the wardrobe/tailor is far too small. Its mirror reflects nothing and you can walk through it. You can walk through the Hearthlight Ledger. | World + Lookdev (scale, mirror) + Systems (ledger collision) |
+| P15 | Village centre: wants a big, beautiful fountain and a really cozy feel. | World + Lookdev |
+| P16 | General art uplift, especially character, movement, clothing. | all art teams |
