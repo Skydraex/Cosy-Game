@@ -123,3 +123,10 @@ Check: `tests/face_custom_sheet.tscn -- --build-only` (headless-safe character b
 World changes aimed at P4: volumetric fog off, SSAO gentle, cloud-band seam fixed, distant range no longer a dark wall. I can only
 render gl_compatibility here (no Vulkan), so I need one Forward+ screenshot at 10:00 and 17:30 looking at the sun to confirm.
 Also new: the texture library imports VRAM-compressed with mipmaps (check your export still bundles the `.s3tc.ctex` files).
+
+## [from home-plots lead] 2026-12-20 19:58 v12 instanced plots: test impact (plan: team/PLOTS_V12_PLAN.md)
+Stage 1 is additive (new `Home` part, nothing removed). Stage 2 empties `Layout.PLOTS` and removes `Farm.claim_plot`: tests that claim
+plot 0 (`farm_logic`, `farm_perms_test`, `farm_toolpath_test`, `integration_playtest`, `integration_coop`, `coop_peer`, `housing_*`,
+`ui_panels_test`) must get a plot with `Home.debug_make_plot(owner_name) -> pid` (host, no travel) or by calling `Home.go_home()` and
+awaiting `travel_finished`. I will add that helper in Stage 1 and tell you when Stage 2 lands. New tests from me:
+`tests/home_solo_test.gd` and `tests/home_coop_host.gd` / `home_coop_client.gd`.

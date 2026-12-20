@@ -197,3 +197,13 @@ Restorations: call `World.set_restoration(name, on)` (canonical name; Narrative 
 - `set_restoration(id: String, on: bool)` and `is_restored(id) -> bool` exist on World for `plaza_fountain, murmur_bridge, boathouse,
   observatory, hearth_crown`: client-side only, nothing saved. v1 visuals are a soft coloured light + rising sparkles at the place
   (and the hearth at full height for `hearth_crown`); proper before/after models (dry fountain, patched bridge...) are not built yet.
+
+## [from home-plots lead] 2026-12-20 19:58 v12: "claim a plot" becomes "go through the Home Gate" (plan: team/PLOTS_V12_PLAN.md)
+- There is no claim step. The first trip through the Home Gate (World marker `home_gate`, west edge of the village) creates the
+  player's plot; `Events.plot_claimed(pid, owner_name)` still fires at that moment, so an objective listening to it keeps completing.
+- Preferred new hook: `Home.travel_finished(pid)` on the node in group `home_plots`; "arrived at my own plot" is
+  `pid == Home.plot_of(my name)`. `Home.current_pid()` is -1 in the valley.
+- Text: every "claim a plot / find a For-claim sign" line → "Go through the Home Gate". `sample_quests.gd` line 26 is fine.
+- `quest_manager.gd` marker `my_plot` (line ~723): in the valley return `World.get_marker("home_gate")`; inside the plot return
+  `Layout.plot_center(pid)`. Do not index `Layout.PLOTS` (it becomes empty in Stage 2).
+- P10 (no quest after placing the farm): the step after "place soil" should point back out through the return gate.

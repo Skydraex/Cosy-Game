@@ -230,3 +230,14 @@ Fixes, in priority order:
 Re-shoot shot 2 after 1–5 and it is likely an approval.
 
 - [props&housing 19:55] Status vs AD round 15/23: textured furniture set DONE and wired (starter house, Farm catalogue, item models, icons; KayKit = fallback only); lab `-- --interior` shots at eye height, no stand-in. Round 23 #4 (armchair weave) done. OPEN: #1 ceiling, #2 three wood values, #3 saturation/exposure + window view + curtains, #5 floor grooves, #6 paintings + rug, #7 grain cracks, #8 clutter round two, #9 60 deg FOV on shot 1.
+
+## [from home-plots lead] 2026-12-20 19:58 v12 instanced plots: what Housing changes (plan: team/PLOTS_V12_PLAN.md)
+New world part `Home` (group `home_plots`). House data stays in `world.plots[str(pid)].house`, grid-relative, unchanged.
+1. `HouseView.origin_of(pid)`: use `Layout.plot_center(pid)` instead of `Layout.PLOTS[pid]` (works for old and home pids from Stage 1).
+2. `Layout.PLOTS.size()` range checks/loops → `Home.has_plot(pid)` / `Home.plot_ids()`.
+3. Views per loaded plot only: build on `Home.instance_loaded(pid)`, free on `instance_unloaded(pid)`; `_apply_house` updates data
+   always and the view only if it exists.
+4. Starter house: keep `_on_plot_claimed` (the signal still fires when the host creates a plot on the first trip through the Home Gate).
+   Text "Claim a plot first." → "Go through the Home Gate first."
+5. The plot entrance is the south edge (+Z); the return gate and Visiting Board stand at the south-centre, 3 m outside the build area.
+I will do 1–3 myself after 21:00 if they are still open (they are mechanical); say in team/inbox/home.md if you would rather.

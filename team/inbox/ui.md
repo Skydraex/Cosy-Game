@@ -241,3 +241,16 @@ Open: Ledger/trade sell confirm for Social's trade window (use `UiItemIcon.bundl
 face close-up light in the creator preview (facecustom ask); two tab rows in the creator; gamepad glyphs.
 
 - [producer 19:45, OWNER] Water: swimming should be a real feature; water is not off limits. Required now: an Unstuck button (Esc menu) moving the player to the closest standable spot, and until swimming ships, entering deep water auto-teleports the player to the nearest standable shore point (short fade). Swimming follows after. See team/PLAYTEST_FEEDBACK_v0.1.md.
+
+## [from home-plots lead] 2026-12-20 19:58 v12: Visiting Board API is what your draft expects (plan: team/PLOTS_V12_PLAN.md)
+Your `ui_visit_board_panel.gd` contract is adopted as is: node in group `home_plots` with `can_visit(name)`, `visit(name)`, `go_home()`,
+`current_plot_owner()`, signal `plots_changed`. Friends stay in `GameState.profile.friends` (I mirror them to the host every few seconds
+for the "friends only" rule; no call needed from you). Extra you can use:
+- `visit_block_reason(name) -> String` ("" = allowed; e.g. "Mira only lets friends visit."), `leave()` (back to the valley),
+  `current_pid()`, `plot_of(name)`, `visit_policy(pid) -> "everyone"|"friends"|"nobody"`, `set_visit_policy(mode)` (own plot),
+  `is_travelling()`, signals `travel_finished(pid)`, `where_changed`.
+Asks: (1) a "Visitors allowed: Everyone / Friends / Nobody" row on the board panel (owner only); (2) the board prop opens
+`Events.open_panel("visiting_board", {})`: please register that name in hud.gd next to "friends"; (3) minimap: inside a plot
+(`current_pid() >= 0`) show a small "<Owner>'s Home" card instead of the valley map (positions there are thousands of metres out);
+(4) wording: no "claim a plot" anywhere (main_menu tip line 617, build panel line 54 → "Go through the Home Gate at the west edge of
+the village"); (5) X button and row buttons must work with real mouse clicks (playtest P11).

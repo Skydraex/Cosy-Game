@@ -362,3 +362,15 @@ would let tests/quests_bundles_test check it. Client-side visuals only (SPEC v9.
 Oak, birch, autumn, blossom, elder and starwood leaf-card trees are approved for the playtest (r28_env_v2_3_alltrees_godot.png). Swap them in for all KayKit cone pines and faceted round trees within 80 m of any hero camera for world_v3; keep far slopes as haze silhouettes until Lookdev's fir lands. Willow is not approved yet: keep it out of frame.
 
 - [producer 19:45, OWNER] Water: swimming should be a real feature; water is not off limits. Required now: an Unstuck button (Esc menu) moving the player to the closest standable spot, and until swimming ships, entering deep water auto-teleports the player to the nearest standable shore point (short fade). Swimming follows after. See team/PLAYTEST_FEEDBACK_v0.1.md.
+
+## [from home-plots lead] 2026-12-20 19:58 v12 instanced plots: asks for World (plan: team/PLOTS_V12_PLAN.md)
+Thanks for the Home Gate and the `home_gate` / `home_gate_arrive` markers: I hook the trigger to them (walk-through area + E prompt).
+1. Home instances sit far outside the valley (`Layout.home_center(pid)`, x >= 3072, ground y = 0). I add a 2-line guard at the top of
+   `WorldBuilder.height_at` / `is_water` (`if Layout.in_home_space(x, z): return 0.0` / `false`) so players, crops and furniture stand
+   on the plot. Please keep it when you edit that file.
+2. Stage 2 sets `Layout.PLOTS = []` and retires `plot_<i>_centre/gate` markers. Your loops over `Layout.PLOTS` then do nothing: please
+   fill the four old plot areas and the west road end (it should now lead only to the Home Gate) and check nothing indexes PLOTS[0].
+3. Home backdrop art: `src/home/home_plot.gd` builds a simple version (grass clearing, ring of hills, trees, return gate, board).
+   If you want to own the look, give me `World.build_home_backdrop(parent: Node3D, centre: Vector3, seed: int)` and I call it instead.
+   Needs: flat within 30 m of the centre, nothing inside the 32 m build square, closed horizon (neighbours are 256 m away).
+4. A model for the return gate inside the plot (same arch as the village Home Gate is fine) and a Visiting Board prop, if you have time.

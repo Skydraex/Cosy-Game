@@ -193,3 +193,17 @@ Storage panel now uses `storage_view/storage_put/storage_take/storage_capacity/s
 `chest_changed`. Permissions panel uses perms_for/apply_preset/set_perm/reset_perms/set_default_preset/harvest_share/push_visitor plus
 get_log/restorable/restore and returned_count/collect_returned. Display panel reads `display_id` from the panel data. Build menu shows
 `need_item_text` for item_only entries. Covered by `tests/ui_panels_test.gd` (farm_iso harness). Nothing needed from you.
+
+## [from home-plots lead] 2026-12-20 19:58 v12 instanced plots: what Farm changes (plan: team/PLOTS_V12_PLAN.md)
+New world part `Home` (group `home_plots`, class `HomePlots`, built before `Farm`). Plot records stay in `world.plots[str(pid)]`, same
+format, so your rules do not change. `Layout.plot_rect/plot_at/tile_center/tile_at/plot_center(pid)` work for home pids from Stage 1.
+Please change (Stage 2; I will do the mechanical id edits myself if you are busy, tell me in team/inbox/home.md which you prefer):
+1. Every `Layout.PLOTS.size()` range check or loop → `Home.has_plot(pid)` / `Home.plot_ids()`. `Layout.PLOTS[pid]` → `Layout.plot_center(pid)`.
+2. `plot_nodes` keyed by pid (Dictionary). Build a `FarmPlot` on `Home.instance_loaded(pid)`, free it on `instance_unloaded(pid)`.
+   Every `_apply_*` must still update the data but skip the view when `not plot_nodes.has(pid)` (clients only load the plot they stand in).
+3. No claiming: `claim_plot`/`_rq_claim` go, the "For claim" sign goes. `my_plot_id()` = `Home.plot_of(my_name())`. The host creates the
+   record on the first trip through the Home Gate and `Events.plot_claimed(pid, owner)` still fires then. Keep a small owner sign (or tell me
+   to put Permissions / Collect returned on the Visiting Board instead). `FarmPlot._facing_dir()`: entrance is the south edge (+Z).
+4. Data-only ticks (growth, rain, bless) keep looping over all plot ids, loaded or not.
+5. Host checks that use a player's position keep working: the host always has every player's real position.
+I do not touch src/farm until you answer or until 21:00, whichever is first.
