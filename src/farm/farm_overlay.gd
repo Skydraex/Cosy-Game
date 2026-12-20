@@ -1,6 +1,6 @@
 class_name FarmOverlay
 extends CanvasLayer
-## Farm-owned screen bits: the build-mode hint bar and the sleep fade.
+## Farm-owned screen bits: the build-mode hint bar and the plot banner.
 
 var _panel: PanelContainer
 var _title: Label
@@ -133,15 +133,3 @@ func banner_text() -> String:
 
 func hide_build_hint() -> void:
 	_panel.visible = false
-
-## Fade to night-blue, call `mid` while dark, fade back.
-func sleep_fade(mid: Callable = Callable()) -> void:
-	_fade.visible = true
-	var tw := create_tween()
-	tw.tween_property(_fade, "color:a", 1.0, 0.8)
-	tw.tween_interval(0.6)
-	if mid.is_valid():
-		tw.tween_callback(mid)
-	tw.tween_interval(0.5)
-	tw.tween_property(_fade, "color:a", 0.0, 1.1)
-	tw.tween_callback(func(): _fade.visible = false)

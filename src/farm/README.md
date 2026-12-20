@@ -2,7 +2,7 @@
 
 Entry: `farm_manager.gd` (`class_name FarmManager`) → node **`Farm`** under `WorldRoot` (group `farm`).
 Plot claiming, soil beds, farming (till / plant / water / harvest, daily growth), decor build mode, chests,
-sleeping in beds, home crafting stations. Houses are **not** here (Housing team, SPEC v2 D).
+beds to lie on (decor: there is no sleeping, SPEC v11), home crafting stations. Houses are **not** here (Housing team, SPEC v2 D).
 
 ## Co-op permissions (SPEC v7) — `farm_perms.gd`
 Owner-set, per visitor (by character name), saved in `plots[id].perms` (`"_default"` = everyone without an entry; starts as Helper).
@@ -28,18 +28,18 @@ drops it (`move_building`, needs "move"). Build mode works on friends' plots whe
 ## Files
 | file | what |
 |---|---|
-| `farm_manager.gd` | `FarmManager`: state, host-authoritative RPCs, tools/tiers/water, build + chest API, sleep |
+| `farm_manager.gd` | `FarmManager`: state, host-authoritative RPCs, tools/tiers/water, build + chest API, shared-clock growth tick, beds (lie down) |
 | `crop_data.gd` | `CropData`: crop table, seed level gates, tool tier patterns / can capacity / speed |
 | `build_catalogue.gd` | `BuildCatalogue`: every placeable (soil, stations, decor, furniture, fences) |
 | `build_mode.gd` | `BuildMode`: ghost, snapping, rotate, place, pick up/move; `BuildMode.style_ghost(node, ok)` |
 | `farm_plot.gd` | `FarmPlot`: view of one plot — sign, boundary posts/rope, tiles, placed objects |
 | `crop_tile.gd` | `CropTile`: one 2 m soil tile (raw / tilled / watered soil + crop stage, ripe sparkle, harvest interactable) |
 | `farm_perms.gd` | `FarmPerms`: flags, presets, defaults, summaries |
-| `farm_building.gd` | `FarmBuilding`: placed object (model, collision, use: sleep/chest/workbench/cooking/sit/well, lamp light) |
+| `farm_building.gd` | `FarmBuilding`: placed object (model, collision, use: bed/chest/workbench/cooking/sit/well, lamp light) |
 | `farm_sign.gd` | `FarmSign`: "For claim" / "<Name>'s Farm" signpost (claim, toggle friends-help) |
 | `farm_models.gd` | `FarmModels`: model loading + Lookdev stylising + soft procedural soil/bed frames + fallbacks |
 | `farm_fx.gd` | `FarmFx`: dirt puff, dust ring, water arc + splash, pop, ripe sparkle (CPUParticles3D) |
-| `farm_overlay.gd` | `FarmOverlay`: build-mode hint bar + sleep fade |
+| `farm_overlay.gd` | `FarmOverlay`: build-mode hint bar + plot banner |
 | `tile_highlight.gdshader` | rounded-rect pulsing outline (tile cursor, build footprint) |
 
 ## Public API (on the `Farm` node)
@@ -53,10 +53,10 @@ drops it (`move_building`, needs "move"). Build mode works on friends' plots whe
 - Tools: `use_tool_with(player, item_id, silent)`, `harvest_with(player, pid, tx, tz)`, `pattern_tiles(player, item_id)`,
   `tool_tier(item_id)`, `water_level()`, `water_capacity()`, `get_water() -> {level, capacity}` (HUD), `refill_with(player)`,
   signal `water_changed(cur, cap)`.
-- Beds/seats: `sleep_with(player, bed)` (also used by Housing's starter bed), `is_bedtime()`, `sit_with(player, seat)`
+- Beds/seats: `lie_down_with(player, bed)` (also used by Housing's starter bed), `is_lying()`, `get_up()`, `sit_with(player, seat)`
   — use the Animation team's `hv/bed_get_in → hv/bed_sleep → hv/bed_get_out` and `hv/sit_bench_*` clips.
 - Host hooks: `water_all_outdoor_soil()` (Weather: rain), `bless_crops(days := 1.0, only_pid := -1)` (Events),
-  `giant_crop_done(pid, tx, tz)` (Events; small crop hidden while `world.events.giant["pid:x,z"]` exists), `skip_night()`.
+  `giant_crop_done(pid, tx, tz)` (Events; small crop hidden while `world.events.giant["pid:x,z"]` exists), (`skip_night()` is gone: SPEC v11).
 - Quest signals (local player): `crop_planted(crop)`, `crop_harvested(crop, qty)`, `building_placed(id)`.
 - Housing: `house_reserve_rect(pid)` (7×7 m at plot north-centre kept free), `is_area_free(pid, rect)`;
   placement respects `Housing.blocks_rect / is_area_blocked`; furniture may go inside a house (`Housing.is_inside`) at
@@ -69,7 +69,7 @@ drops it (`move_building`, needs "move"). Build mode works on friends' plots whe
 Crops grow **only in soil the owner places**: `garden_plot` (1×1 tile), `garden_bed` (3×3), `quality_bed` (3×3, +25%
 growth/day). They are bag items (shop / crafted) placed in build mode, snapped to the 2 m tile grid. Each soil tile must
 be **tilled** before planting and is **re-tilled after a harvest** (regrowing crops keep their plant). Watered crops grow one
-day each morning (`Events.new_day`, host); watered resets daily. Rain waters everything.
+day when the shared clock passes 6:00 (host, `Events.time_changed`; see "Growth tick"); soil dries at that tick. Rain waters everything.
 
 | crop | days | regrow | yield | xp | Farming lvl |
 |---|---|---|---|---|---|
@@ -102,7 +102,7 @@ tool will hit (cream = will work, red = won't).
 ## Build catalogue
 Soil (bag only): garden_plot, garden_bed, quality_bed (soft procedural log/stone frames, raw soil mounds). Stations: workbench, cooking_station (KayKit stove), chest (18 slots),
 well (refill). Decor: windmill, scarecrow, lamp_post (lights at night), barrel, crate, flag, tent, wheelbarrow, fence,
-fence_gate, hearth_lantern (lights at night), star_telescope. Furniture: bed (sleep), chair/couch (sit), table, rug (can sit under furniture), shelf, lamp, potted_plant.
+fence_gate, hearth_lantern (lights at night), star_telescope. Furniture: bed (lie down), chair/couch (sit), table, rug (can sit under furniture), shelf, lamp, potted_plant.
 Each entry has cost, footprint (metres), Building level, xp; footprints are re-measured from the real model.
 Chest tiers: chest, chest_sturdy, chest_ironbound, chest_grand, chest_starlight. Displays: bug_terrarium, aquarium, gem_cabinet,
 curio_shelf (+ _t2, _t3).
@@ -121,16 +121,24 @@ Everything goes `_rq_*` (any_peer → host) → validate → mutate `GameState.w
 the snapshot. World data: `{owner, help, tiles: {"x,z": {soil, tilled, crop, days(float), watered, q}}, buildings: {uid: {id, x, z, rot, owner, [store]}}}`.
 JSON loads make ints floats — all readers cast.
 
+## Growth tick (SPEC v11: shared MMO time, nobody can skip it)
+Host only, driven by `Events.time_changed`. `world.farm_tick.morning` remembers the last 6:00 that was processed, so the tick runs
+exactly once whenever the shared clock passes 6:00 (minute by minute or after a host time sync / load), never at midnight and never
+because a player did something. At the tick watered crops gain one day (+ bed bonus) and all soil dries. Crops are the only thing
+Farm ticks; the undo window for removals uses game minutes.
+
 ## Playtest pacing flag (v0.1: ON)
 `CropData.playtest()` = `GameState.playtest` if core ever adds that property, else project setting `hearthvale/playtest`
-(in project.godot, `[hearthvale] playtest=true`; missing = true). ON: every crop is ripe after at most 2 watered days and shows one
-new stage per watered day (seedling → growing → ripe), regrowing crops come back after 1 watered day, and beds work at any hour
-(sleep → 6:00 next morning, or 6:00 the same day before dawn). OFF: the SPEC table above and 18:00–6:00 beds.
-Switch off: set `playtest=false` in project.godot, or `ProjectSettings.set_setting("hearthvale/playtest", false)` at boot.
+(in project.godot, `[hearthvale] playtest=true`; missing = true). There is no sleep shortcut. ON: every crop has 2 growth steps and a
+**watered** crop takes one step every `CropData.PLAYTEST_STAGE_MINUTES` = 300 game minutes = **5 real minutes** (timed per tile from
+the moment it is planted + watered, tile field `gt`), so the first harvest is about 10 real minutes after watering; regrowing crops
+come back after one step. A dry crop waits. The 6:00 tick only dries the soil (water again after 6:00). OFF: the SPEC table
+above, growth only at the 6:00 tick. Switch off: `playtest=false` in project.godot, or
+`ProjectSettings.set_setting("hearthvale/playtest", false)` at boot.
 
-## Sleep
-Beds: "Sleep" from 18:00–6:00 (any hour while the playtest flag is on). The host sleeping (or everyone in the session) skips to 6:00 (fade); clients' requests
-announce "X is ready for bed".
+## Beds (decor only)
+Interact "Lie down": `hv/bed_get_in` → `hv/bed_sleep` pose looping; interact again ("Get up") or move → `hv/bed_get_out`.
+No time change, no save, no growth, no fade. The old sleep API (`sleep_with`, `is_bedtime`, `_rq_sleep`, `skip_night`) is removed.
 
 ## Tests
 `tests/farm_perms_test.gd` — 2–4 simulated players (Farm._test_names / as_peer): every flag, presets, default, owner-only edits,
@@ -141,11 +149,11 @@ Fast isolated harness (only Farm, optional real Player — immune to other teams
 screenshots: `xvfb-run -a tools/godot.sh --rendering-driver opengl3 --rendering-method gl_compatibility --resolution 1600x900
 res://tests/farm_iso.tscn -- [--players=1] --script=res://tests/farm_steps.gd --shot=/tmp/x.png`.
 `tests/farm_logic.gd` (claims, permissions, soil, growth, quality beds, regrow, rain, blessing, building, chests, fences,
-save/load, sleep — ~110 checks), `tests/farm_steps.gd` (screenshots of a whole homestead + ghosts + night),
+save/load, 6:00 tick, playtest stage timer — ~110 checks), `tests/farm_steps.gd` (screenshots of a whole homestead + ghosts + night),
 `tests/farm_tools.gd` (use_item → animation → tiles via the real Player, or `tests/farm_mock_player.gd` if missing).
 **Real tool path** (QA blocker 2): `tests/farm_toolpath_test.gd` — real Player, hotbar selection, a left click
 (`Player._do_interact(true)` → `Events.use_item` → `Farm._on_use_item` → `use_tool_with` → swing → `tool_impact` → host `_rq_tiles`) for
-hoe, seeds and watering can, daily growth with the pacing flag, harvest through the interact focus, sleep at noon, watchdog.
+hoe, seeds and watering can, growth on the shared clock with the pacing flag, harvest through the interact focus, bed lie-down (no time skip), watchdog.
 Never calls `farm.till()/plant()/water()/harvest()`. Isolated: `tools/godot.sh --headless res://tests/farm_iso.tscn -- --players=1
 --script=res://tests/farm_toolpath_test.gd`; whole world (main.tscn): `tools/godot.sh --headless res://tests/farm_toolpath_full.tscn`.
 Test authors: `Player.face_towards()` turns smoothly in physics frames — wait ~10+ physics frames (or until `Farm.target_tile(me)`

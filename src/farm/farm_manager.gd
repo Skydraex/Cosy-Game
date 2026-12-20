@@ -2,7 +2,7 @@ class_name FarmManager
 extends Node3D
 ## Farm & Build entry point → node "Farm" under WorldRoot (group "farm").
 ## Owns: plot claiming, tile farming (till / plant / water / harvest, daily growth), building
-## placement + pickup, chests (host-side storage), sleeping, home crafting stations.
+## placement + pickup, chests (host-side storage), beds to lie on (decor, SPEC v11: no sleeping), home crafting stations.
 ##
 ## Networking (SPEC): every change is host-authoritative.
 ##   client → _rq_*.rpc_id(1, ...)  (host calls the same function directly)
@@ -46,9 +46,9 @@ var open_chest_uid := ""        # last chest the local player opened (for chest_
 var _hold_item := ""
 var _warn_cd := 0.0
 var _light_cd := 0.0
-var _sleepers: Dictionary = {}        # host: peer -> true
 var _open_panels: Dictionary = {}     # UI panels currently open (from Events.ui_panel_toggled)
-var _sleeping_local := false
+var _lie_phase := 0          # local player on a bed: 0 no, 1 getting in, 2 lying
+var _lie_player = null
 
 # ================================================================= setup
 func _ready() -> void:
@@ -68,7 +68,7 @@ func _ready() -> void:
 	add_child(build_mode)
 	_make_tile_cursor()
 	Events.use_item.connect(_on_use_item)
-	Events.new_day.connect(_on_new_day)
+	Events.time_changed.connect(_on_time_changed)
 	Events.ui_panel_toggled.connect(_on_panel_toggled)
 
 func _register_items() -> void:
@@ -90,6 +90,8 @@ func _ensure_world() -> void:
 		GameState.world["plots"] = {}
 	for i in Layout.PLOTS.size():
 		plot_data(i)
+	if not GameState.world.has("farm_tick"):
+		GameState.world["farm_tick"] = {"morning": _morning_index()}
 	migrate_world()
 
 ## Move any old per-chest contents into personal pools (safe to call repeatedly, e.g. after loading).
@@ -720,6 +722,10 @@ func _rq_tiles(pid: int, coords: Array, action: String, arg: String) -> void:
 			"clear":
 				d.crop = ""
 				d.days = 0.0
+		# playtest stage timer starts when a planted tile gets water (or a watered tile gets a plant / regrows)
+		if action in ["plant", "water", "harvest", "clear"]:
+			if String(d.get("crop", "")) != "" and bool(d.get("watered", false)): d["gt"] = GameState.total_minutes()
+			else: d.erase("gt")
 		changes[key] = d
 	if changes.is_empty():
 		if first_err != "": _grant(peer, {"fail": first_err})
@@ -758,17 +764,62 @@ func _apply_tile_changes(pid: int, changes: Dictionary, fx: String, peer: int) -
 				from = pl.global_position + fwd.normalized() * 0.7 + Vector3(0, 1.1, 0)
 			FarmFx.water_arc(self, from, to + Vector3(0, 0.1, 0))
 
-# ---------------------------------------------------------------- daily growth (host)
-func _on_new_day(_day: int) -> void:
-	_sleepers.clear()
+# ---------------------------------------------------------------- growth on the shared clock (host; SPEC v11)
+## Nobody can skip time. Crops tick when the shared world clock passes 6:00 (host-authoritative), however the clock
+## got there (minute by minute, or a host time sync). Playtest flag: watered crops also advance one stage every
+## CropData.PLAYTEST_STAGE_MINUTES game minutes (= 5 real minutes), timed per tile from when it was watered.
+static func _morning_index() -> int:
+	return floori(float(GameState.total_minutes() - 6 * 60) / float(GameState.MINUTES_PER_DAY))
+
+func _on_time_changed(_day: int, _minute: int) -> void:
 	if not Net.is_host(): return
+	var now := GameState.total_minutes()
+	var tick: Dictionary = GameState.world.get("farm_tick", {})
+	var idx := _morning_index()
+	var morning := tick.has("morning") and idx > int(tick.morning)
+	tick["morning"] = idx
+	GameState.world["farm_tick"] = tick
+	var fast := CropData.playtest()
+	if not morning and not fast: return
 	for pid in Layout.PLOTS.size():
 		var tiles: Dictionary = plot_data(pid).tiles
 		if tiles.is_empty(): continue
-		grow_tiles(tiles)
-		_apply_tiles.rpc(pid, tiles)
+		var changed := false
+		if fast and grow_tiles_fast(tiles, now): changed = true
+		if morning:
+			if fast: dry_tiles(tiles)
+			else: grow_tiles(tiles)
+			changed = true
+		if changed: _apply_tiles.rpc(pid, tiles)
 
-## Advance one day of growth on a tiles dict (pure; used by tests too).
+## Playtest pacing (pure): a watered, unripe crop gains one stage each time PLAYTEST_STAGE_MINUTES have passed since
+## it was watered / last grew (tile field "gt", total game minutes). Returns true if any crop grew.
+static func grow_tiles_fast(tiles: Dictionary, now: int) -> bool:
+	var grew := false
+	for k in tiles:
+		var t: Dictionary = tiles[k]
+		var crop := String(t.get("crop", ""))
+		var d := float(t.get("days", 0.0))
+		if crop == "" or not bool(t.get("watered", false)) or CropData.is_ripe(crop, d):
+			t.erase("gt")
+			continue
+		if not t.has("gt") or int(t.gt) > now:
+			t["gt"] = now
+			continue
+		while now - int(t.gt) >= CropData.PLAYTEST_STAGE_MINUTES and not CropData.is_ripe(crop, d):
+			d = minf(d + 1.0 + float(t.get("q", 0.0)), float(CropData.grow_days(crop)))
+			t["gt"] = int(t.gt) + CropData.PLAYTEST_STAGE_MINUTES
+			grew = true
+		t["days"] = d
+	return grew
+
+## The 6:00 tick while the playtest flag is on: soil dries, growth is left to the stage timer.
+static func dry_tiles(tiles: Dictionary) -> void:
+	for k in tiles:
+		tiles[k]["watered"] = false
+		tiles[k].erase("gt")
+
+## The 6:00 tick: advance one day of growth on a tiles dict (pure; used by tests too).
 ## Watered crops grow 1 day (+ the bed's grow bonus, e.g. quality_bed 0.25).
 static func grow_tiles(tiles: Dictionary) -> void:
 	for k in tiles:
@@ -1685,32 +1736,46 @@ func _migrate_chest(p: Dictionary, b: Dictionary) -> void:
 			if s is Dictionary and s.has("id") and int(s.get("qty", 0)) > 0:
 				pool.append({"id": String(s.id), "qty": int(s.qty)})
 
-# ================================================================= sleeping
-func is_bedtime() -> bool:
-	if CropData.playtest(): return true   # v0.1 playtest: sleep any time
-	var m := GameState.minute()
-	return m >= 18 * 60 or m < 6 * 60
-
-## Local player goes to bed (bed interact; Housing's starter bed calls this too).
-## Uses the Animation team's hv/bed_* clips: stand beside the bed, back to it, headboard on the left.
-func sleep_with(player, bed: Node3D) -> void:
-	if not is_bedtime():
-		Events.toast.emit("You're not tired yet — come back in the evening.", "info")
+# ================================================================= beds (decor only, SPEC v11)
+## There is NO sleeping: the world clock is shared and nothing can skip it. A bed is something to lie on.
+## Interact = lie down (hv/bed_get_in → hv/bed_sleep pose, looping); interact again or move = get up (hv/bed_get_out).
+## Nothing else happens: no time change, no save, no growth. Housing's starter bed calls this too.
+func lie_down_with(player, bed: Node3D) -> void:
+	if player == null or not player.has_method("play_action"): return
+	if _lie_phase != 0:
+		get_up()
 		return
-	_sleeping_local = true
-	var acts: bool = player != null and player.has_method("play_action")
-	if acts and bed:
+	_lie_phase = 1
+	_lie_player = player
+	if bed:
 		var side: Vector3 = bed.bed_side_point() if bed.has_method("bed_side_point") else bed.global_position + bed.global_transform.basis.x * 1.8
 		var away := side + (side - bed.global_position) * Vector3(1, 0, 1)
 		player.global_position = Vector3(side.x, player.global_position.y, side.z)
 		if player.has_method("face_towards"): player.face_towards(away)
-	if acts:
-		await player.play_action("hv/bed_get_in", -1)
-	_send("_rq_sleep", [])
-	if acts:
-		await player.play_action("hv/bed_sleep", 2.6)
+	await player.play_action("hv/bed_get_in", -1)
+	if _lie_phase == 1 and is_instance_valid(player):
+		_lie_phase = 2
+		# unlocked + looping: the Player ends it when you move; get_up() ends it on a second interact
+		await player.play_action("hv/bed_sleep", 3600.0, "", false)
+	var was_lying := _lie_phase == 2
+	_lie_phase = 0
+	_lie_player = null
+	if was_lying and is_instance_valid(player) and not (player.has_method("is_busy") and player.is_busy()):
 		await player.play_action("hv/bed_get_out", -1)
-	_sleeping_local = false
+
+func is_lying() -> bool:
+	return _lie_phase != 0
+
+## Get the local player off the bed (second interact; also safe to call any time).
+func get_up() -> void:
+	if _lie_phase == 2 and is_instance_valid(_lie_player) and _lie_player.has_method("cancel_action"):
+		_lie_player.cancel_action()
+
+func _unhandled_input(event: InputEvent) -> void:
+	# the Player ignores [E] while an action plays, so the second press is caught here
+	if _lie_phase == 2 and event.is_action_pressed("interact"):
+		get_up()
+		get_viewport().set_input_as_handled()
 
 ## Sit on a chair/couch with the hv/sit_bench_* clips (back to the seat).
 func sit_with(player, seat: Node3D) -> void:
@@ -1722,33 +1787,6 @@ func sit_with(player, seat: Node3D) -> void:
 	await player.play_action("hv/sit_bench_down", -1)
 	await player.play_action("hv/sit_bench_idle", 8.0, "", false)
 	await player.play_action("hv/sit_bench_up", -1)
-
-@rpc("any_peer", "call_remote", "reliable")
-func _rq_sleep() -> void:
-	if not Net.is_host() or not is_bedtime(): return
-	var peer := _sender()
-	_sleepers[peer] = true
-	var everyone := true
-	for id in Net.players:
-		if not _sleepers.has(id): everyone = false
-	if peer == 1 or everyone:
-		skip_night()
-	else:
-		_notify.rpc("%s is ready for bed. The night ends when the host sleeps." % peer_name(peer), "info")
-
-## Host: jump to 6:00 the next morning (crops grow via Events.new_day).
-func skip_night() -> void:
-	if not Net.is_host(): return
-	var d := GameState.day()
-	if GameState.minute() >= 6 * 60: d += 1   # any time after 6:00 → next morning
-	_sleepers.clear()
-	_apply_morning.rpc(d, 6 * 60)
-
-@rpc("authority", "call_local", "reliable")
-func _apply_morning(d: int, m: int) -> void:
-	overlay.sleep_fade(func():
-		GameState.set_time(d, m)
-		Events.toast.emit("Good morning! Day %d" % d, "good"))
 
 @rpc("authority", "call_local", "reliable")
 func _notify(text: String, kind: String) -> void:

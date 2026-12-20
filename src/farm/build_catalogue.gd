@@ -10,7 +10,7 @@ extends RefCounted
 ##   xp: int              — Building XP when placed
 ##   display: String      — collector display category ("bug" | "fish" | "gem" | "curio"); types: kinds it holds
 ##   capacity: int        — chests: storage stack slots this chest adds to its placer's personal pool
-##   use: String          — "" | "sleep" | "chest" | "workbench" | "cooking" | "sit" | "well"
+##   use: String          — "" | "sleep" (a bed: lie down only, no sleeping since SPEC v11) | "chest" | "workbench" | "cooking" | "sit" | "well"
 ## Houses are NOT here: they come from the Housing team's blueprint rooms (SPEC v2 D).
 ##   collide: bool        — gets a collision box (rugs don't)
 ##   floor: bool          — flat item that may sit under furniture (rugs)
@@ -130,7 +130,7 @@ static func _build() -> void:
 	# --- furniture (Props&Housing textured set, 1:1; KayKit Furniture Bits as fallback) -------
 	_add("bed", "Cosy Bed", "furniture", {"plank": 12, "fiber": 10}, _furn("furn_bed", "bed_double_A.gltf"),
 		Vector2i(2, 3) if ResourceLoader.exists(HOUSING + "furn_bed.glb") else Vector2i(3, 3), 1,
-		{"xp": 25, "use": "sleep", "desc": "A quilted wooden bed. Sleep here to skip the night."})
+		{"xp": 25, "use": "sleep", "desc": "A quilted wooden bed. Lie down for a cosy rest."})
 	_add("chair", "Wooden Chair", "furniture", {"plank": 4}, _furn("furn_chair", "chair_A_wood.gltf"),
 		Vector2i(1, 1), 1, {"xp": 8, "use": "sit"})
 	_add("table", "Table", "furniture", {"plank": 8}, _furn("furn_table", "table_medium.gltf"),

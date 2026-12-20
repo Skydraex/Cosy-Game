@@ -1,6 +1,6 @@
 class_name FarmBuilding
 extends Node3D
-## A placed buildable on a plot: model + collision + optional use (sleep, chest, crafting, sit, light).
+## A placed buildable on a plot: model + collision + optional use (bed to lie on, chest, crafting, sit, light).
 
 var farm: FarmManager = null
 var plot_id := -1
@@ -208,8 +208,8 @@ func get_interact_text(player) -> String:
 	if String(entry.get("display", "")) != "":
 		return ("Stock %s" if String(data.get("owner", "")) == who else "Look at %s") % entry.get("name", bid)
 	match String(entry.get("use", "")):
-		"sleep":
-			return "Sleep" if farm.is_bedtime() else ""
+		"sleep":   # beds are decor (SPEC v11): lie down, nothing else
+			return "Get up" if farm.is_lying() else "Lie down"
 		"chest":
 			return "Open Storage" if farm.storage_capacity(who) > 0 else "Open Storage (place a chest on your plot first)"
 		"workbench":
@@ -230,7 +230,7 @@ func interact(player) -> void:
 		return
 	match String(entry.get("use", "")):
 		"sleep":
-			await farm.sleep_with(player, self)
+			await farm.lie_down_with(player, self)
 		"chest":
 			if farm.storage_capacity(farm.name_of(player)) <= 0:
 				Events.toast.emit("Place a chest on your own plot to unlock your storage.", "info")

@@ -2,8 +2,8 @@ extends RefCounted
 ## QA blocker 2 regression: farming through the REAL tool path with the real Player:
 ##   hotbar item selected → left click (Player._do_interact(true)) → Events.use_item → Farm._on_use_item →
 ##   use_tool_with → swing / action → tool_impact → host _rq_tiles → tile changes.
-## Covers hoe, seeds, watering can, daily growth (playtest pacing), harvest via the [E]/click interact focus,
-## the sleep-any-hour flag and the stuck-action watchdog. Nothing here calls farm.till()/plant()/water()/harvest().
+## Covers hoe, seeds, watering can, growth on the shared clock (playtest pacing: a stage per 5 real minutes), harvest
+## via the [E]/click interact focus, beds as decor (SPEC v11: no sleeping) and the stuck-action watchdog. Nothing here calls farm.till()/plant()/water()/harvest().
 ##   isolated : tools/godot.sh --headless res://tests/farm_iso.tscn -- --players=1 --script=res://tests/farm_toolpath_test.gd
 ##   full world: tools/godot.sh --headless res://tests/farm_toolpath_full.tscn
 ## Prints "[toolpath] PASS/FAIL ..." and "[toolpath] SUMMARY passes=N fails=N".
@@ -62,8 +62,11 @@ static func until(tree: SceneTree, cond: Callable, secs := 5.0) -> float:
 		t += tree.root.get_process_delta_time()
 	return t
 
-static func next_morning(tree: SceneTree) -> void:
-	GameState.set_time(GameState.day() + 1, 6 * 60)   # Events.new_day → host growth
+## Let the shared clock run on by `mins` game minutes (Events.time_changed → host growth tick). Nobody can skip time
+## in the game; this is the test's stand-in for waiting.
+static func pass_minutes(tree: SceneTree, mins: int) -> void:
+	var total := GameState.total_minutes() + mins
+	GameState.set_time(total / GameState.MINUTES_PER_DAY, total % GameState.MINUTES_PER_DAY)
 	for i in 6: await tree.process_frame
 
 static func run(tree: SceneTree) -> int:
@@ -74,6 +77,7 @@ static func run(tree: SceneTree) -> int:
 	ProjectSettings.set_setting("hearthvale/playtest", true)      # the v0.1 default
 	if "playtest" in GameState: GameState.set("playtest", true)
 	var farm: FarmManager = load("res://tests/farm_logic.gd").ensure_farm(tree)
+	GameState.set_time(GameState.day(), 9 * 60)      # mid-morning, well away from the 6:00 tick
 	var me: Node3D = farm.local_player()
 	var real := me != null and me.has_method("play_tool_swing")
 	print("[toolpath] real player: ", real, "   click handler: ", me != null and me.has_method("_do_interact"))
@@ -159,28 +163,30 @@ static func run(tree: SceneTree) -> int:
 	await idle(tree, farm, me)
 	check(farm.water_level() == lvl0 - 1, "can: one water used (%d -> %d)" % [lvl0, farm.water_level()])
 
-	# --- PLAYTEST PACING: one stage per watered day, ripe after at most 2 days
-	var slow := true
-	for c in CropData.CROPS: slow = slow and CropData.grow_days(c) <= 2
-	check(slow, "pacing: every crop is ripe within 2 watered days")
+	# --- PLAYTEST PACING (SPEC v11): one stage per 5 real minutes (300 game minutes) while watered, no sleeping
+	var two := true
+	for c in CropData.CROPS: two = two and CropData.grow_days(c) <= 2
+	check(two, "pacing: every crop has at most 2 growth steps")
+	select("seed_carrot")                            # a second, never-watered carrot next door
+	var D := Vector2i(A.x + 1, row)
+	await aim_at(tree, farm, me, pid, D)
+	click(me)
+	await until(tree, func(): return String(farm.get_tile(pid, D.x, D.y).get("crop", "")) == "carrot")
+	await idle(tree, farm, me)
 	var tile_node = farm.plot_nodes[pid].tiles.get(FarmManager.tile_key(A.x, A.y))
 	var st0 := CropData.stage_for("carrot", float(farm.get_tile(pid, A.x, A.y).get("days", 0)))
-	await next_morning(tree)
+	await pass_minutes(tree, 4)
+	check(is_equal_approx(float(farm.get_tile(pid, A.x, A.y).get("days", 0)), 0.0), "pacing: nothing grows in the first minutes")
+	await pass_minutes(tree, 296)
 	var d1 := float(farm.get_tile(pid, A.x, A.y).get("days", 0))
 	var st1 := CropData.stage_for("carrot", d1)
-	check(d1 >= 1.0 and st1 > st0 and not CropData.is_ripe("carrot", d1), "pacing: day 1 → grew a stage (stage %d → %d), not ripe yet" % [st0, st1])
-	check(not bool(farm.get_tile(pid, A.x, A.y).get("watered", true)), "pacing: soil is dry again in the morning")
-	await next_morning(tree)
-	check(is_equal_approx(float(farm.get_tile(pid, A.x, A.y).get("days", 0)), d1), "pacing: an unwatered day does not grow the crop")
-	select("watering_can")
-	await aim_at(tree, farm, me, pid, A)
-	click(me)
-	await until(tree, func(): return bool(farm.get_tile(pid, A.x, A.y).get("watered", false)))
-	check(bool(farm.get_tile(pid, A.x, A.y).get("watered", false)), "can: second watering by click")
-	await idle(tree, farm, me)
-	await next_morning(tree)
+	check(d1 >= 1.0 and st1 > st0 and not CropData.is_ripe("carrot", d1), "pacing: 5 real minutes watered → one stage (stage %d → %d), not ripe yet" % [st0, st1])
+	check(is_equal_approx(float(farm.get_tile(pid, D.x, D.y).get("days", 0)), 0.0), "pacing: an unwatered crop does not grow")
+	check(tile_node != null and tile_node.is_ripe() == false, "pacing: crop model is not ripe yet")
+	await pass_minutes(tree, 300)
 	var d2 := float(farm.get_tile(pid, A.x, A.y).get("days", 0))
-	check(CropData.is_ripe("carrot", d2) and CropData.stage_for("carrot", d2) == 3, "pacing: ripe after the 2nd watered day")
+	check(CropData.is_ripe("carrot", d2) and CropData.stage_for("carrot", d2) == 3, "pacing: ripe after 10 real minutes watered")
+	check(is_equal_approx(float(farm.get_tile(pid, D.x, D.y).get("days", 0)), 0.0), "pacing: the dry crop still waits")
 
 	# --- HARVEST through the interact focus (what [E] / left click do on a ripe crop)
 	select("hoe")
@@ -219,20 +225,42 @@ static func run(tree: SceneTree) -> int:
 	check(bool(farm.get_tile(pid, B.x, B.y).get("tilled", false)), "watchdog releases a stuck action")
 	await idle(tree, farm, me)
 
-	# --- sleep at any hour (playtest) → next morning 6:00
-	GameState.set_time(GameState.day(), 12 * 60)
-	check(farm.is_bedtime(), "playtest: bed usable at noon")
-	var day0 := GameState.day()
-	farm._send("_rq_sleep", [])   # what the bed sends after the get-in clip
-	await until(tree, func(): return GameState.day() == day0 + 1, 8.0)
-	check(GameState.day() == day0 + 1 and GameState.minute() == 6 * 60, "playtest: sleeping at noon skips to 6:00 next day (day %d %02d:%02d)" % [GameState.day(), GameState.minute() / 60, GameState.minute() % 60])
+	# --- SPEC v11: beds are decor. Lying down changes nothing; a second interact gets you up.
+	check(not farm.has_method("_rq_sleep") and not farm.has_method("skip_night"), "no sleep / time-skip API on Farm")
+	var t_before := GameState.total_minutes()
+	var saves := [0]
+	var on_save := func(_a = null, _b = null): saves[0] += 1
+	if Events.has_signal("world_saved"): Events.connect("world_saved", on_save)
+	if real:
+		farm.lie_down_with(me, null)
+		await until(tree, func(): return farm._lie_phase == 2, 8.0)
+		check(farm.is_lying() and farm._lie_phase == 2, "bed: interact lies down (looping pose)")
+		for i in 30: await tree.process_frame
+		check(farm.is_lying(), "bed: stays lying until you get up")
+		farm.get_up()      # = second interact
+		await until(tree, func(): return not farm.is_lying(), 3.0)
+		await idle(tree, farm, me, 8.0)
+		check(not farm.is_lying() and not (me.has_method("is_busy") and me.is_busy()), "bed: interact again gets up")
+	check(GameState.total_minutes() - t_before <= 40 and saves[0] == 0, "bed: no time skip, no save (clock moved %d min)" % (GameState.total_minutes() - t_before))
+	if Events.has_signal("world_saved"): Events.disconnect("world_saved", on_save)
 
-	# --- flag off = the real SPEC timings
+	# --- flag off = SPEC timings: growth only when the shared clock passes 6:00
 	ProjectSettings.set_setting("hearthvale/playtest", false)
 	if "playtest" in GameState: GameState.set("playtest", false)
-	GameState.set_time(GameState.day(), 12 * 60)
 	check(CropData.grow_days("pumpkin") == 6 and CropData.grow_days("carrot") == 2, "flag off: SPEC grow times (pumpkin 6 days)")
-	check(not farm.is_bedtime(), "flag off: no sleeping at noon")
+	select("watering_can")
+	await aim_at(tree, farm, me, pid, D)
+	click(me)
+	await until(tree, func(): return bool(farm.get_tile(pid, D.x, D.y).get("watered", false)))
+	await idle(tree, farm, me)
+	await pass_minutes(tree, 600)
+	var mid := GameState.minute()
+	var grew_early := float(farm.get_tile(pid, D.x, D.y).get("days", 0)) > 0.0
+	var to_six := (6 * 60 - GameState.minute() + GameState.MINUTES_PER_DAY) % GameState.MINUTES_PER_DAY
+	await pass_minutes(tree, to_six if to_six > 0 else GameState.MINUTES_PER_DAY)
+	check(not grew_early and is_equal_approx(float(farm.get_tile(pid, D.x, D.y).get("days", 0)), 1.0),
+		"flag off: no 5-minute stages (checked at %02d:%02d), one growth day when the clock passes 6:00" % [mid / 60, mid % 60])
+	check(not bool(farm.get_tile(pid, D.x, D.y).get("watered", true)), "flag off: soil is dry again after 6:00")
 	return _done(had_setting, old_setting)
 
 static func _done(had_setting: bool, old_setting) -> int:

@@ -214,19 +214,40 @@ static func run(tree: SceneTree) -> void:
 	await tree.process_frame
 	check(int(float(farm.get_tile(1, 3, 2).days)) == 4, "growth continues after load")
 	check(saved.length() > 100, "world serialises")
-	# ---- sleep
-	GameState.set_time(GameState.day(), 22 * 60)
-	var d0 := GameState.day()
-	farm._rq_sleep()
-	await tree.create_timer(2.0).timeout
-	check(GameState.day() == d0 + 1 and GameState.minute() >= 360 and GameState.minute() < 380, "host sleep skips to 6:00 next day")
-	# v0.1 playtest pacing
+	# ---- SPEC v11: no sleeping, growth only on the shared clock
+	check(not farm.has_method("_rq_sleep") and not farm.has_method("skip_night") and not farm.has_method("sleep_with") and not farm.has_method("is_bedtime"),
+		"no sleep API left on Farm")
+	check(farm.has_method("lie_down_with") and farm.has_method("get_up"), "beds: lie down / get up API")
+	farm.till(1, 2, 2)
+	await tree.process_frame
+	Inventory.add("seed_potato", 2)
+	farm.plant(1, 2, 2, "potato")
+	farm.water(1, 2, 2)
+	await tree.process_frame
+	var pd0 := float(farm.get_tile(1, 2, 2).days)
+	GameState.set_time(GameState.day(), 23 * 60)
+	GameState.set_time(GameState.day() + 1, 5 * 60 + 59)     # past midnight, not yet 6:00
+	await tree.process_frame
+	check(is_equal_approx(float(farm.get_tile(1, 2, 2).days), pd0) and farm.get_tile(1, 2, 2).watered == true, "midnight alone does not tick crops")
+	GameState.set_time(GameState.day(), 6 * 60)
+	await tree.process_frame
+	check(is_equal_approx(float(farm.get_tile(1, 2, 2).days), pd0 + 1.0) and farm.get_tile(1, 2, 2).watered == false, "crops tick when the clock passes 6:00")
+	GameState.set_time(GameState.day(), 6 * 60 + 30)
+	await tree.process_frame
+	check(is_equal_approx(float(farm.get_tile(1, 2, 2).days), pd0 + 1.0), "only one tick per morning")
+	# v0.1 playtest pacing: one stage per 5 real minutes (300 game minutes) while watered
 	ProjectSettings.set_setting("hearthvale/playtest", true)
 	if "playtest" in GameState: GameState.set("playtest", true)
-	check(CropData.grow_days("pumpkin") == 2 and CropData.grow_days("carrot") == 2, "playtest: crops ripen in at most 2 watered days")
-	check(CropData.stage_for("pumpkin", 1.0) == 2 and CropData.is_ripe("pumpkin", 2.0), "playtest: one stage per day")
-	GameState.set_time(GameState.day(), 11 * 60)
-	check(farm.is_bedtime(), "playtest: sleep any time")
+	check(CropData.grow_days("pumpkin") == 2 and CropData.grow_days("carrot") == 2, "playtest: every crop has 2 growth steps")
+	check(CropData.stage_for("pumpkin", 1.0) == 2 and CropData.is_ripe("pumpkin", 2.0), "playtest: one stage per step")
+	check(CropData.PLAYTEST_STAGE_MINUTES == 300, "playtest: a step is 300 game minutes = 5 real minutes")
+	var ft := {"a": {"crop": "pumpkin", "days": 0.0, "watered": true, "gt": 1000}, "b": {"crop": "pumpkin", "days": 0.0, "watered": false},
+		"c": {"crop": "corn", "days": 0.0, "watered": true}}
+	check(not FarmManager.grow_tiles_fast(ft, 1299) and float(ft.a.days) == 0.0, "playtest: no stage before 5 minutes")
+	check(FarmManager.grow_tiles_fast(ft, 1300) and float(ft.a.days) == 1.0 and float(ft.b.days) == 0.0, "playtest: watered crop +1 stage at 5 minutes, dry crop waits")
+	check(int(ft.c.gt) == 1299, "playtest: a watered crop without a timer starts one")
+	FarmManager.grow_tiles_fast(ft, 1600)
+	check(CropData.is_ripe("pumpkin", float(ft.a.days)) and float(ft.c.days) == 1.0, "playtest: ripe after two steps (10 real minutes)")
 	ProjectSettings.set_setting("hearthvale/playtest", false)
 	if "playtest" in GameState: GameState.set("playtest", false)
 	print("[farm_test] SUMMARY passes=%d fails=%d" % [passes, fails])

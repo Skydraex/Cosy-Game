@@ -1,6 +1,6 @@
 class_name HouseBed
 extends Node3D
-## The starter bed. Sleeping reuses the Farm team's sleep flow (FarmManager.sleep_with) when present.
+## The starter bed. SPEC v11: decor only. Lying down uses the Farm team's FarmManager.lie_down_with when present.
 
 func _ready() -> void:
 	add_to_group("interactable")
@@ -15,6 +15,9 @@ func _bedtime() -> bool:
 	return m >= 18 * 60 or m < 6 * 60
 
 func get_interact_text(_player) -> String:
+	var f: Node = _farm()
+	if f and f.has_method("lie_down_with"):   # SPEC v11: no sleeping, beds are decor (patched by Farm)
+		return "Get up" if f.has_method("is_lying") and f.is_lying() else "Lie down"
 	return "Sleep" if _bedtime() else "Rest a moment"
 
 func get_interact_position() -> Vector3:
@@ -29,6 +32,9 @@ func interact_radius() -> float:
 
 func interact(player) -> void:
 	var f: Node = _farm()
+	if f and f.has_method("lie_down_with"):   # SPEC v11: lie down / get up only, never a time skip
+		await f.lie_down_with(player, self)
+		return
 	if _bedtime() and f and f.has_method("sleep_with"):
 		await f.sleep_with(player, self)
 		return

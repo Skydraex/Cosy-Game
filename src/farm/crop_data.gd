@@ -27,9 +27,11 @@ const CAN_CAPACITY := [0, 10, 20, 40, 80, -1]           # -1 = never runs dry
 const TOOL_SPEED := [1.0, 1.0, 0.85, 0.72, 0.55, 0.45]  # animation time multiplier per tier
 const TIER_LEVEL := [0, 1, 3, 6, 10, 15]                 # Farming level to use the tier (SPEC v2 B)
 
-## v0.1 playtest pacing: every crop ripens in at most 2 watered days (one stage per day) and beds work any hour.
-## On unless GameState.playtest / ProjectSettings "hearthvale/playtest" says false.
+## v0.1 playtest pacing (SPEC v11): every crop has 2 growth steps and a watered crop takes one step every
+## PLAYTEST_STAGE_MINUTES game minutes (300 = 5 real minutes), so a first harvest takes about 10 real minutes.
+## There is no sleep shortcut. On unless GameState.playtest / ProjectSettings "hearthvale/playtest" says false.
 const PLAYTEST_MAX_DAYS := 2
+const PLAYTEST_STAGE_MINUTES := 300
 static func playtest() -> bool:
 	var gs = Engine.get_main_loop().root.get_node_or_null("/root/GameState") if Engine.get_main_loop() else null
 	if gs and "playtest" in gs: return bool(gs.playtest)
