@@ -1,0 +1,212 @@
+{
+ "build": "slim",
+ "coords": "Blender (Z up, -Y forward); glTF/Godot: x, z, -y",
+ "eye_radius_m": 0.033,
+ "eye_centres": {
+  "Left": [
+   0.047,
+   -0.14293,
+   1.70648
+  ],
+  "Right": [
+   -0.047,
+   -0.14293,
+   1.70648
+  ]
+ },
+ "eye_bone_heads_moved_to_centres": false,
+ "mouth_half_width": 0.0388,
+ "measure": {
+  "H": 0.304,
+  "W": 0.2135,
+  "W_over_H": 0.702,
+  "eye_line": 0.533,
+  "E": 0.0458,
+  "E_over_W": 0.215,
+  "gap_over_E": 1.06,
+  "h_over_w": 0.6,
+  "jaw_mouth_over_W": 0.768,
+  "chin_over_W": 0.463,
+  "mouth_line": 0.83,
+  "nose_len": 0.205,
+  "nose_tip_vs_lips_mm": 3.4,
+  "mouth_w_over_iris": 0.83
+ },
+ "canon": {
+  "z_actual": [
+   -0.17196799999999998,
+   -0.14196799999999998,
+   -0.09048930415705736,
+   -0.05640037796987518,
+   0.0,
+   0.09
+  ],
+  "z_canon": [
+   -0.158,
+   -0.128,
+   -0.085,
+   -0.052,
+   0.0,
+   0.09
+  ],
+  "kx": 0.9574468085106382
+ },
+ "mouth_line": [
+  0.0,
+  -0.19908,
+  1.61599
+ ],
+ "eye_params": {
+  "R": 0.033,
+  "half_ipd": 0.047,
+  "raise_": 0.004,
+  "iris": 28.5,
+  "A_in": 43.5,
+  "A_out": 44.5,
+  "b_in": 0.0,
+  "b_out": 4.0,
+  "Hu": 24.0,
+  "Hl": 25.5,
+  "pu": 0.86,
+  "pl": 1.08,
+  "th_u": 0.085,
+  "th_l": 0.05,
+  "crease": 7.0,
+  "under": 2.5,
+  "corner": 4.0,
+  "rim_u": 1.08,
+  "rim_l": 1.042
+ },
+ "face_params": {
+  "WH": 0.7,
+  "face_w": 1.05,
+  "chin_fwd": 0.0025,
+  "jaw_fill": 0.0,
+  "chin_fill": 0.0,
+  "cheeks": 0.002,
+  "chin_taper": 0.14,
+  "toe_in": 2.0,
+  "ear": 0.8,
+  "nose_proj": 0.66,
+  "nose_w": 0.8,
+  "nose_turn": 11.0,
+  "nose_tip_r": 0.006,
+  "nose_up": 0.0,
+  "muzzle_back": 0.004,
+  "lip_keep": 0.75,
+  "upper_v": 1.08,
+  "lower_v": 1.1,
+  "upper_back": 0.003,
+  "lower_back": 0.0015,
+  "corners": 0.0016,
+  "smile_curve": 0.0034,
+  "mouth_w": 1.22,
+  "lip_up": 5.0,
+  "lip_lo": 6.2
+ },
+ "brow_params": {
+  "x0": -0.74,
+  "x1": 1.16,
+  "z_in": 0.9,
+  "z_peak": 1.14,
+  "z_tail": 0.95,
+  "peak_t": 0.63,
+  "w_in": 0.32,
+  "w_tail": 0.09
+ },
+ "shape_keys": {
+  "LidUpperLeft": [
+   "blink",
+   "smile",
+   "soft_smile"
+  ],
+  "LidLowerLeft": [
+   "blink",
+   "smile",
+   "soft_smile"
+  ],
+  "LidShadowLeft": [
+   "blink",
+   "smile",
+   "soft_smile"
+  ],
+  "LinerLeft": [
+   "blink",
+   "smile",
+   "soft_smile"
+  ],
+  "LashesLeft": [
+   "blink",
+   "smile",
+   "soft_smile"
+  ],
+  "LashLowerLeft": [
+   "blink",
+   "smile",
+   "soft_smile"
+  ],
+  "LidUpperRight": [
+   "blink",
+   "smile",
+   "soft_smile"
+  ],
+  "LidLowerRight": [
+   "blink",
+   "smile",
+   "soft_smile"
+  ],
+  "LidShadowRight": [
+   "blink",
+   "smile",
+   "soft_smile"
+  ],
+  "LinerRight": [
+   "blink",
+   "smile",
+   "soft_smile"
+  ],
+  "LashesRight": [
+   "blink",
+   "smile",
+   "soft_smile"
+  ],
+  "LashLowerRight": [
+   "blink",
+   "smile",
+   "soft_smile"
+  ],
+  "Head": [
+   "smile",
+   "soft_smile",
+   "open",
+   "O",
+   "E"
+  ],
+  "FacePaint": [
+   "smile",
+   "soft_smile",
+   "open",
+   "O",
+   "E"
+  ],
+  "Lips": [
+   "smile",
+   "soft_smile",
+   "open",
+   "O",
+   "E"
+  ],
+  "BrowLeft": [
+   "raise",
+   "furrow",
+   "smile",
+   "soft_smile"
+  ],
+  "BrowRight": [
+   "raise",
+   "furrow",
+   "smile",
+   "soft_smile"
+  ]
+ }
+}

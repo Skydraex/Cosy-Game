@@ -986,6 +986,7 @@ func _apply_build(build: String) -> Array:
 	for m in inst.find_children("*", "MeshInstance3D", true, false):
 		var sm := m as MeshInstance3D
 		if sm.skin == null: continue
+		if CharArtV2.has_face_kit(build) and CharArtV2.replaced_by_face_kit(sm.name): continue   # eyeface: kit head replaces these
 		var mi := MeshInstance3D.new()
 		mi.name = sm.name
 		mi.mesh = sm.mesh
@@ -995,6 +996,11 @@ func _apply_build(build: String) -> Array:
 		mi.set_meta("charart", true)
 		out.append(mi)
 	inst.free()
+	for mi in CharArtV2.face_kit_meshes(build):      # eyeface: stylised head, eyes, lids, lashes, brows, lips (kits/README.md)
+		skeleton.add_child(mi)
+		mi.skeleton = NodePath("..")
+		mi.set_meta("charart", true)
+		out.append(mi)
 	_build_name = build
 	if anim_tree: _register_extra_libs()
 	if _held_root and _hand_attach and _hand_attach.bone_name == "RightHand":

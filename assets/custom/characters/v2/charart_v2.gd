@@ -45,6 +45,89 @@ static func part_path(slot: String, id: String, build: String) -> String:
 	var v: Dictionary = e.get("variants", {})
 	return DIR + String(v[build]) if v.has(build) else ""
 
+# ---------------------------------------------------------------------------------------------- Eye & Face kit
+## The Eye & Face kit (kits/face/face_<build>.glb + kits/eyes/eyes_<build>.glb, see kits/README.md) replaces the body GLB's
+## head, eyes, brows and liner with the stylised head, eyeballs, lid shells, lashes, brows and lips. Same skeleton bone
+## names, so the kit meshes bind to the body's Skeleton3D by name.
+const FACE_KIT_REPLACES := ["Body_Head", "EyeLeft", "EyeRight", "Brows", "Liner", "Lashes"]
+const FACE_KIT_IDLE := {"smile": 0.5}          # resting gentle smile (Art Director round 22)
+static var use_face_kit := true
+
+static func face_kit_paths(build: String) -> Array:
+	return [DIR + "kits/face/face_%s.glb" % build, DIR + "kits/eyes/eyes_%s.glb" % build]
+
+static func has_face_kit(build: String) -> bool:
+	if not use_face_kit: return false
+	for p in face_kit_paths(build):
+		if not ResourceLoader.exists(p): return false
+	return true
+
+static func replaced_by_face_kit(mesh_name: String) -> bool:
+	return String(mesh_name) in FACE_KIT_REPLACES
+
+## New (unparented) MeshInstance3Ds for every kit mesh of the build; add them under the body's Skeleton3D and set
+## `skeleton = NodePath("..")`. Kit materials (kit_*) keep their imported textured materials; `skin` surfaces take the
+## skin role. Render priorities are set here (lips/paint over skin, lashes/liner on top).
+static func face_kit_meshes(build: String) -> Array:
+	var out: Array = []
+	if not has_face_kit(build): return out
+	for p in face_kit_paths(build):
+		var ps := _scene(p)
+		if ps == null: continue
+		var inst := ps.instantiate()
+		for m in inst.find_children("*", "MeshInstance3D", true, false):
+			var src := m as MeshInstance3D
+			if src.skin == null: continue
+			var mi := MeshInstance3D.new()
+			mi.name = src.name
+			mi.mesh = src.mesh
+			mi.skin = src.skin
+			mi.set_meta("face_kit", true)
+			for k in FACE_KIT_IDLE:
+				var bi := mi.find_blend_shape_by_name(k)
+				if bi >= 0: mi.set_blend_shape_value(bi, FACE_KIT_IDLE[k])
+			_face_kit_materials(mi)
+			out.append(mi)
+		inst.free()
+	return out
+
+static func _face_kit_materials(mi: MeshInstance3D) -> void:
+	for si in mi.mesh.get_surface_count():
+		var src := mi.mesh.surface_get_material(si) as BaseMaterial3D
+		if src == null: continue
+		var role := src.resource_name.to_lower().get_slice(".", 0)
+		if not role.begins_with("kit_"): continue
+		if src.has_meta("kit_ready"): continue
+		src.set_meta("kit_ready", true)
+		match role:
+			"kit_lash", "kit_lash_lower":
+				src.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
+				src.alpha_scissor_threshold = 0.4
+				src.alpha_antialiasing_mode = BaseMaterial3D.ALPHA_ANTIALIASING_ALPHA_TO_COVERAGE
+				src.cull_mode = BaseMaterial3D.CULL_DISABLED
+				src.render_priority = 2
+			"kit_liner":
+				src.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+				src.cull_mode = BaseMaterial3D.CULL_DISABLED
+				src.render_priority = 2
+			"kit_lidshadow":
+				src.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+				src.render_priority = 1
+			"kit_lips", "kit_facepaint", "kit_brow":
+				src.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+				src.render_priority = 1
+			"kit_cornea":
+				src.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+				src.albedo_color = Color(1, 1, 1, 0.05)
+				src.roughness = 0.03
+				src.render_priority = 1
+			"kit_catchlight", "kit_catchlight_small":
+				src.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+				src.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+				src.render_priority = 3
+			"kit_sclera", "kit_iris":
+				src.roughness = 0.25
+
 static func _scene(path: String) -> PackedScene:
 	if not _scenes.has(path):
 		_scenes[path] = load(path) if ResourceLoader.exists(path) else null
@@ -71,12 +154,20 @@ static func dress(sk: Skeleton3D, look_: Dictionary) -> Dictionary:
 	var build := build_of(look_)
 	var nodes := {"body": []}
 	var hidden := {}
+	var kit := has_face_kit(build)
 	for c in sk.get_children():
 		if c is MeshInstance3D:
-			if c.has_meta("charart_part"): c.queue_free()
+			if c.has_meta("charart_part") or c.has_meta("face_kit"): c.queue_free()
+			elif kit and replaced_by_face_kit(c.name): c.visible = false
 			else:
 				(nodes.body as Array).append(c)
 				_tint(c, "body", look_, part("body", String(look_.get("body", "ca2_slim"))))
+	if kit:
+		for mi in face_kit_meshes(build):
+			sk.add_child(mi)
+			mi.skeleton = NodePath("..")
+			_tint(mi, "body", look_, part("body", String(look_.get("body", "ca2_slim"))))
+			(nodes.body as Array).append(mi)
 	for slot in ORDER:
 		nodes[slot] = []
 		var ids: Array = look_.get(slot, []) if look_.get(slot) is Array else [look_.get(slot, "none")]
@@ -109,6 +200,10 @@ static func dress(sk: Skeleton3D, look_: Dictionary) -> Dictionary:
 			for h in hidden:
 				if nm == h or nm.begins_with(String(h)): hide = true
 			mi.visible = not hide
+	if kit:
+		for c in sk.get_children():
+			if c is MeshInstance3D and not c.has_meta("face_kit") and not c.has_meta("charart_part") and replaced_by_face_kit(c.name):
+				c.visible = false
 	return nodes
 
 static func _tint(mi: MeshInstance3D, slot: String, look_: Dictionary, entry: Dictionary) -> void:
@@ -117,7 +212,14 @@ static func _tint(mi: MeshInstance3D, slot: String, look_: Dictionary, entry: Di
 	var fab: Dictionary = entry.get("fabric", {})
 	for si in mi.mesh.get_surface_count():
 		var src := mi.mesh.surface_get_material(si)
-		var role := src.resource_name.to_lower() if src else ""
+		var role := src.resource_name.to_lower().get_slice(".", 0) if src else ""
+		if role.begins_with("kit_"):
+			if role == "kit_brow" and src is BaseMaterial3D:      # brows = hair colour darkened
+				var bm := (src as BaseMaterial3D).duplicate() as BaseMaterial3D
+				bm.albedo_color = Color.html(String(look_.get("hair_color", cat.get("defaults", {}).get("hair_color", "#7a4a2c")))) * 0.6
+				bm.albedo_color.a = 1.0
+				mi.set_surface_override_material(si, bm)
+			continue
 		var key := ""
 		match role:
 			"skin": key = "skin"
