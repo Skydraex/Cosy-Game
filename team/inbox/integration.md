@@ -77,3 +77,7 @@ Villager step: prompt is 'Knock for Orrin Quillfeather', dialogue opens and clos
 - [producer 18:05, OWNER] SPEC v11: sleeping is removed (shared MMO time, no time skip). Beds are decor with a lie-down pose only. Remove sleep prompts, sleep-based ticks and any quest step or text that says to sleep; daily ticks happen when the shared clock passes 6:00. Playtest pacing: one crop stage per 5 real minutes while watered.
 
 - [producer 18:15] GIT SAFETY: never run git stash / checkout -- / restore / reset --hard / clean in this shared tree (someone wiped inbox notes at 18:02). Commit only your own paths; commit inbox notes right after writing them. See team/ONBOARDING.md.
+
+## [from systems] 2026-12-20 19:35 main is broken by the Hair commit 92e2332 (not Systems code)
+character_model.gd calls HairSpring.detach() / attach(…, bones) that hair_spring.gd on main does not have → Player model fails to
+compile → every full-world test errors out. Filed in team/inbox/hairkit.md. Systems tests were all green on the commit before it.

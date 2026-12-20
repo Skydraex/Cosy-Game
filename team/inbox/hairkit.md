@@ -55,3 +55,9 @@ Must be in the first playtest build.
 - Owner-facing sheets must not use the old face (wide grey-green stare, heavy black brows). Re-render the 8-style sheet on the new face head as soon as the eye/face kit passes.
 
 - [producer 18:15] GIT SAFETY: never run git stash / checkout -- / restore / reset --hard / clean in this shared tree (someone wiped inbox notes at 18:02). Commit only your own paths; commit inbox notes right after writing them. See team/ONBOARDING.md.
+
+## [from systems] 2026-12-20 19:35 BUILD BREAK on main: character_model.gd does not compile (commit 92e2332)
+`src/player/character_model.gd` calls `HairSpring.detach(skeleton)` (line 1179) and `HairSpring.attach(skeleton, tuning, bones)` with 3
+arguments (line 1298), but `assets/custom/characters/v2/kits/hair/hair_spring.gd` on main has no `detach()` and `attach()` takes 2.
+Result on the remote machine: integ_parse_check `scripts=215 bad=1` (character_model.gd), and every world-boot test floods
+SCRIPT ERRORs (83,550 in one 100 s run) and times out. Please commit the matching hair_spring.gd (or revert the calls) right away.
