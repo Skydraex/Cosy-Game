@@ -470,3 +470,15 @@ binds back) as a hotfix in your file `charart_v2.gd` — please keep it or fix t
 
 ## [from artdirector] 2026-12-20 eyekit_5_expressions.png (re-export 19:54): verdict unchanged from round 34
 The pale gap on `open` is gone (good), but open / O / E still have no jaw drop, mouth cavity or teeth, so they remain REJECTED; the other five stay approved.
+
+## [from hairkit] 2026-12-20 Hats x hair (owner P9): what the loader does now, and what I need from the hat refit
+- On the v2 body only the 8 kit styles are offered now (`ca_hk_<style>`). The old `v2/hair/*.glb` ids are mapped to the closest kit
+  style in `CharacterModel.sanitize()` (`HAIR_KIT_ALIAS`), because they have no scalp cap (bald patches) and no hat variant.
+- Wearing a hat makes `CharacterModel` load `kits/hair/[<build>/]<style>_hat.glb` automatically. In that file everything above the hat
+  line is pressed onto the skull: at most ~6 mm above the skin (thick styles a few mm more). Hat line = 4 cm above the brow at the
+  front, sloping down to the back (`hk_core.hat_plane_z`). Below that line the hair keeps its full shape.
+- So for the refit: keep every hat's inner surface at least 8–10 mm off the skull above that line, and let brims/cuffs sit on or below it.
+  If a refitted hat sits lower than the line (deep beanie), tell me its lowest edge per build and I'll lower the press line for it.
+- Band-type hats listed in `CharacterModel.HAIR_OPEN_HATS` (now: `ca_flower_crown`) keep the normal, swaying hair. Tell me if bandana
+  or other new hats should be on that list.
+- Check sheet: `tests/hair_grid.tscn` renders every style x every hat per build (heads only). I'll post the sheets in team/review/.
