@@ -311,7 +311,10 @@ static func _plaza_scene(tree: SceneTree, stage: Node3D) -> void:
 		["decor/urn_planter.glb", Vector3(-8.0, 0, -6.0), 0.0], ["decor/urn_planter.glb", Vector3(8.0, 0, -6.0), 0.0],
 		["buildings/bakery.glb", Vector3(-7.5, 0, 13.0), 0.0], ["buildings/cottage_rose.glb", Vector3(5.5, 0, 13.5), 0.0],
 		["trees/oak.glb", Vector3(-15.0, 0, 6.0), 0.0], ["trees/blossom_tree.glb", Vector3(13.5, 0, 5.0), 0.0],
-		["trees/maple.glb", Vector3(-12.0, 0, 18.0), 0.0], ["decor/garden_arch.glb", Vector3(0, 0, -9.2), 0.0],
+		["trees/maple.glb", Vector3(-12.0, 0, 18.0), 0.0], ["trees/birch.glb", Vector3(17.0, 0, 16.0), 0.0],
+		["trees/scenery_broadleaf_a.glb", Vector3(-26.0, 0, 30.0), 0.0], ["trees/scenery_autumn.glb", Vector3(26.0, 0, 34.0), 0.0],
+		["trees/scenery_fir.glb", Vector3(2.0, 0, 34.0), 0.0], ["trees/scenery_fir.glb", Vector3(-6.0, 0, 38.0), 1.0],
+		["trees/scenery_broadleaf_b.glb", Vector3(12.0, 0, 36.0), 2.0],
 		["decor/flowers_pink.glb", Vector3(-9.2, 0, -2.0), 0.0], ["decor/flowers_yellow.glb", Vector3(9.4, 0, -1.5), 0.0],
 	]
 	for it in items:
