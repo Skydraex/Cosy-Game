@@ -47,8 +47,9 @@ var _hold_item := ""
 var _warn_cd := 0.0
 var _light_cd := 0.0
 var _open_panels: Dictionary = {}     # UI panels currently open (from Events.ui_panel_toggled)
-var _lie_phase := 0          # local player on a bed: 0 no, 1 getting in, 2 lying
+var _lie_phase := 0          # local player on a bed: 0 no, 1 getting in, 2 lying, 3 getting out
 var _lie_player = null
+var _lie_stand := Vector3.ZERO  # where the player stood beside the bed (they return here on get-up)
 
 # ================================================================= setup
 func _ready() -> void:
@@ -1179,6 +1180,7 @@ func _process(delta: float) -> void:
 	var me := local_player()
 	var sel := Inventory.selected_id()
 	_update_banner(delta)
+	_lie_watch_input()
 	# hold the mouse to keep working along tiles
 	if _hold_item != "":
 		if build_mode.active or ui_blocking() or sel != _hold_item or not Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT):
@@ -1747,29 +1749,58 @@ func lie_down_with(player, bed: Node3D) -> void:
 		return
 	_lie_phase = 1
 	_lie_player = player
+	var stand: Vector3 = player.global_position
 	if bed:
 		var side: Vector3 = bed.bed_side_point() if bed.has_method("bed_side_point") else bed.global_position + bed.global_transform.basis.x * 1.8
 		var away := side + (side - bed.global_position) * Vector3(1, 0, 1)
-		player.global_position = Vector3(side.x, player.global_position.y, side.z)
+		stand = Vector3(side.x, player.global_position.y, side.z)
+		player.global_position = stand
 		if player.has_method("face_towards"): player.face_towards(away)
+	if "velocity" in player: player.velocity = Vector3.ZERO
+	_lie_stand = stand
 	await player.play_action("hv/bed_get_in", -1)
 	if _lie_phase == 1 and is_instance_valid(player):
 		_lie_phase = 2
-		# unlocked + looping: the Player ends it when you move; get_up() ends it on a second interact
-		await player.play_action("hv/bed_sleep", 3600.0, "", false)
+		# Movement stays LOCKED for the whole pose (playtest P5: an unlocked pose let the player slide around lying down).
+		# Farm itself watches the move / jump / interact input and turns it into get_up() (see _process, _unhandled_input).
+		await player.play_action("hv/bed_sleep", 3600.0, "", true)
 	var was_lying := _lie_phase == 2
+	_lie_phase = 3 if was_lying else 0
+	if was_lying and is_instance_valid(player):
+		# stand up beside the bed, exactly where we got in, before any movement is possible again
+		player.global_position = Vector3(_lie_stand.x, player.global_position.y, _lie_stand.z)
+		if "velocity" in player: player.velocity = Vector3.ZERO
+		if not (player.has_method("is_busy") and player.is_busy()):
+			await player.play_action("hv/bed_get_out", -1)
 	_lie_phase = 0
 	_lie_player = null
-	if was_lying and is_instance_valid(player) and not (player.has_method("is_busy") and player.is_busy()):
-		await player.play_action("hv/bed_get_out", -1)
 
+## True from the moment the player starts getting in until they are standing again.
 func is_lying() -> bool:
 	return _lie_phase != 0
 
-## Get the local player off the bed (second interact; also safe to call any time).
+## Get the local player off the bed (second interact, or any move / jump input; safe to call any time).
 func get_up() -> void:
 	if _lie_phase == 2 and is_instance_valid(_lie_player) and _lie_player.has_method("cancel_action"):
 		_lie_player.cancel_action()
+
+func _lie_watch_input() -> void:
+	if _lie_phase != 2: return
+	if not is_instance_valid(_lie_player):
+		_lie_phase = 0
+		_lie_player = null
+		return
+	if ui_blocking(): return
+	var wants_move := false
+	if InputMap.has_action("move_left") and InputMap.has_action("move_forward"):
+		wants_move = Input.get_vector("move_left", "move_right", "move_forward", "move_back").length() > 0.2
+	if InputMap.has_action("jump") and Input.is_action_pressed("jump"): wants_move = true
+	# safety net: if anything else ended the pose or moved the body, never leave a lying player drifting
+	var drifted: bool = _lie_player.global_position.distance_to(Vector3(_lie_stand.x, _lie_player.global_position.y, _lie_stand.z)) > 0.15
+	if drifted:
+		_lie_player.global_position = Vector3(_lie_stand.x, _lie_player.global_position.y, _lie_stand.z)
+		if "velocity" in _lie_player: _lie_player.velocity = Vector3.ZERO
+	if wants_move or drifted: get_up()
 
 func _unhandled_input(event: InputEvent) -> void:
 	# the Player ignores [E] while an action plays, so the second press is caught here

@@ -232,16 +232,58 @@ static func run(tree: SceneTree) -> int:
 	var on_save := func(_a = null, _b = null): saves[0] += 1
 	if Events.has_signal("world_saved"): Events.connect("world_saved", on_save)
 	if real:
-		farm.lie_down_with(me, null)
-		await until(tree, func(): return farm._lie_phase == 2, 8.0)
-		check(farm.is_lying() and farm._lie_phase == 2, "bed: interact lies down (looping pose)")
-		for i in 30: await tree.process_frame
-		check(farm.is_lying(), "bed: stays lying until you get up")
-		farm.get_up()      # = second interact
-		await until(tree, func(): return not farm.is_lying(), 3.0)
-		await idle(tree, farm, me, 8.0)
-		check(not farm.is_lying() and not (me.has_method("is_busy") and me.is_busy()), "bed: interact again gets up")
-	check(GameState.total_minutes() - t_before <= 40 and saves[0] == 0, "bed: no time skip, no save (clock moved %d min)" % (GameState.total_minutes() - t_before))
+		# a real bed on the plot, used through the interact path (playtest P5)
+		var bed_node: Node3D = null
+		Inventory.add("bed", 1)
+		for cand in [Vector2i(4, 5), Vector2i(12, 5), Vector2i(3, 9), Vector2i(13, 9), Vector2i(5, 14)]:
+			var bp := Layout.tile_center(pid, cand.x, cand.y)
+			if farm.check_place(pid, "bed", bp, 0, farm.my_name()) == "":
+				farm.place_building(pid, "bed", bp, 0, true)
+				break
+		for i in 4: await tree.process_frame
+		for b in farm.plot_nodes[pid].buildings.values():
+			if b.bid == "bed": bed_node = b
+		check(bed_node != null, "bed placed on the plot")
+		if bed_node:
+			check(bed_node.get_interact_text(me) == "Lie down", "bed prompt is 'Lie down' (no sleeping)")
+			bed_node.interact(me)                       # what [E] on the bed calls
+			await until(tree, func(): return farm._lie_phase == 2, 8.0)
+			check(farm.is_lying() and farm._lie_phase == 2, "bed: interact lies down (looping pose)")
+			var lie_pos: Vector3 = me.global_position
+			for i in 30: await tree.physics_frame
+			check(farm.is_lying() and me.global_position.distance_to(lie_pos) < 0.05, "bed: stays put while lying")
+			# REAL INPUT: hold a movement key. It must first get the player up; no sliding about in the lying pose.
+			Input.action_press("move_forward")
+			var max_drift := 0.0
+			var t_up := 0.0
+			while farm._lie_phase == 2 and t_up < 3.0:
+				await tree.physics_frame
+				t_up += 1.0 / 60.0
+				max_drift = maxf(max_drift, (me.global_position - lie_pos).length())
+			check(farm._lie_phase != 2, "bed: movement input ends the lying pose (%.2fs)" % t_up)
+			while farm.is_lying() and t_up < 10.0:      # getting out: still no movement
+				await tree.physics_frame
+				t_up += 1.0 / 60.0
+				max_drift = maxf(max_drift, ((me.global_position - lie_pos) * Vector3(1, 0, 1)).length())
+			check(not farm.is_lying(), "bed: player is standing again after the get-up clip")
+			check(max_drift < 0.2, "bed: no movement until fully up (max drift %.2f m)" % max_drift)
+			var up_pos: Vector3 = me.global_position
+			for i in 45: await tree.physics_frame
+			var walked := ((me.global_position - up_pos) * Vector3(1, 0, 1)).length()
+			Input.action_release("move_forward")
+			check(walked > 0.3 and not (me.has_method("is_busy") and me.is_busy()), "bed: after getting up the held key walks normally (%.2f m)" % walked)
+			for i in 20: await tree.physics_frame
+			# second interact = get up, through the real input event
+			bed_node.interact(me)
+			await until(tree, func(): return farm._lie_phase == 2, 8.0)
+			var ev := InputEventAction.new()
+			ev.action = "interact"
+			ev.pressed = true
+			Input.parse_input_event(ev)
+			await until(tree, func(): return not farm.is_lying(), 8.0)
+			await idle(tree, farm, me, 8.0)
+			check(not farm.is_lying() and not (me.has_method("is_busy") and me.is_busy()), "bed: pressing interact again gets up")
+	check(GameState.total_minutes() - t_before <= 90 and saves[0] == 0, "bed: no time skip, no save (clock moved %d min)" % (GameState.total_minutes() - t_before))
 	if Events.has_signal("world_saved"): Events.disconnect("world_saved", on_save)
 
 	# --- flag off = SPEC timings: growth only when the shared clock passes 6:00
