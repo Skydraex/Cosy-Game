@@ -33,7 +33,7 @@ crops/fish/bars, fountain water. REJECTED: faces (round 4: eyes/mouth/brows/hair
 | Hair kit (8 styles) | hairkit | **8/8 APPROVED (final)** | r13_hairkit_3.png, r16_hairkit_6.png | polish only: crop back gap, groove depth on pale colours. Owner sheet to be re-rendered on the new face. Hat fit→charart |
 | Eye/face kit (TOP PRIORITY) | eye&face specialist | REJECTED round 2 (closest yet) | r14_eyekit_2_bust.png | checklist 3/10 pass: mouth bulb, V-jaw, wide/narrow eyes, inner wedge, nose |
 | Hair sway (long curls) | hairkit | APPROVED (playtest) | hairkit_4_sway_long_curls.gif | extend to long waves, braids, bun strands, straight |
-| Furniture set v4 | housing | IN PROGRESS (direction approved) | r17_housing_v4_furniture_sheet.png | approved: dresser, table, chair, lamp(tweak). Rejected: bed quilt (rainbow smear), sofa (clay fabric) |
+| Furniture set v4 | housing | **5/6 APPROVED** | r20_housing_v4_furniture_sheet.png | approved: dresser, table, chair, lamp(tweak), bed(tweak: quilt thickness, pillow). Armchair near: piping, weave, patterned cushion |
 | Starter interior v3 | housing | REJECTED (round 15) | r15_housing_v3_starter_interior.png | shell good; chibi placeholder in shot, plastic KayKit furniture, thin clutter, flat light |
 | Interior decor sheet v3 | housing | PARTLY APPROVED | r15_housing_v3_decor_sheet.png | approved: shelf, herbs, frames, rug(tweak). Rejected: pixel paintings, clay hydrangea leaves |
 | Props: gems, ore, bars, tomato/strawberry (soft pass) | art | REJECTED (round 18) except bars + jade | r18_art_v3_1_soft_props.png | gems/ore/produce still flat-shaded low-poly; need smooth shading, bevel highlights, inner glow |

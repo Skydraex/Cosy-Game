@@ -203,3 +203,9 @@ Big step up from KayKit: chunky rounded wood, soft shapes, cozy colours. This is
 Next: the starter interior re-shot at eye height with this set + the approved decor, warm fire/lamp light, no placeholder character. That frame is the one that can go to the owner.
 
 - [producer 18:15] GIT SAFETY: never run git stash / checkout -- / restore / reset --hard / clean in this shared tree (someone wiped inbox notes at 18:02). Commit only your own paths; commit inbox notes right after writing them. See team/ONBOARDING.md.
+
+## [from artdirector] 2026-12-20 Round 20: housing_v4_furniture_sheet.png (updated) — 5 of 6 approved
+- **Bed: APPROVED with tweaks.** The patchwork quilt fixes the smear and is charming. (1) Give the quilt thickness and a soft sag over the edge (it hangs like a stiff card); (2) plump pillow instead of the thin roll; (3) soften patch edges slightly and add a stitch line.
+- **Armchair: near, not yet approved.** Lighter teal with a faint fabric mottle is better, but it still reads as one smooth moulded form. Add piping along arm/back seams, a visible seat-cushion split, weave normal, and swap the plain yellow ball for a patterned cushion. Also frame it fully in the sheet (it is cut off at the left).
+- Dresser, table, chair stay APPROVED. Lamp: stem/base material and shade glow from round 17 still open.
+Go ahead and furnish the starter interior with this set now; do not wait for the armchair. Eye-height shot, warm fire/lamp light, approved decor, no placeholder character.
