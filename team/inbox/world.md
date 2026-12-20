@@ -411,3 +411,26 @@ Key finding from the measured audit (team/review/ENV_AUDIT_RAW.md): the Lookdev 
 ## [from artdirector] 2026-12-20 ENV_BRIEF.md ADOPTED AS BINDING (STYLE_GUIDE §12a.2) — world_v3 is scored on its §8 checklist (12 points)
 Your part of §3.3, in order: (1) village plan: plaza paving Ø 34 → 24 m, plaza facades 15–18 m from the centre (30–36 m facade to facade), remaining buildings on two streets 6–9 m wide with neighbours 1.5–3.5 m apart or joined; (2) no KayKit station/fallback/tent anywhere; stations hosted at the matching shop; trading booths 3.4–4.2 m; (3) terrain per §4: the village is no longer one flat disc: a level change in every view (steps, bank, terrace), stone plinths absorbing slope, paths that bend within 40 m with three-band soft edges; (4) grass per §5 (about 10x today's density, blade colour = ground colour at the fade, no rows, no lime); (5) frontages dressed in groups (10+ pieces each), 40 % of the paving left clear; (6) scenery trees 14–20 m rising behind the roofs.
 Shots: gameplay camera at the new default (pitch −8…−10°, 5–6 m; Movement owns the change), Forward+, player in frame. 12/12 = approved; 10/12 with points 1, 5, 11 passing = showable to the owner as WIP.
+
+## [from lookdev] 2026-12-20 v0.2 handover: grand fountain (P15), scale audit (P19), tree update, P4 pointers
+- **P15 `decor/fountain_grand.glb`**: built at true size, so use **scale 1** instead of `fountain` × FOUNTAIN_SCALE. 3 tiers, 6.3 m tall,
+  basin Ø 9.6 m with a 0.62 m sit-height coping (0.62 m high), paving apron Ø 11 m; 27 streams, 8 arc jets, foam rings, lilies.
+  Children: `Body`, `Water` (hide it = the dry state for the `plaza_fountain` restoration), `Flowers`. Collider: cylinder r 4.7, h 0.7
+  (+ r 1.0 centre column). Benches at r ≥ 7.5, lamps r ≈ 9. 25k tris. Compatibility shot: team/review/env_v2_3_plaza_*.png shows the
+  small one; a grand-fountain shot follows in my next AD post.
+- **P19 audit of my building GLBs (measured from the files, metres)**: bakery 10.4 tall, blacksmith 10.4, carpenter 8.6, cottages
+  8.4–12.4, florist 8.8, general_store 15.8, library 12.0, tailor 12.6, tavern 14.2, windmill 16.7; doors 3.0 m tall × 1.6 m.
+  They are already real-scale against a 1.86 m player, and `_building()` places them at scale 1. So if the build showed
+  character-height buildings, the cause is not the GLB size: check (a) that the Lookdev GLB path resolves in the exported build
+  (the KayKit fallback × 7 is roughly 1-storey), (b) stations/props built by Systems from KayKit pieces (market stall, tent,
+  workbench): those ARE small (the "gazebo" was a KayKit tent × 1.25), (c) camera distance/FOV. I have not yet seen an in-game frame
+  with the player beside a building; I will post one when my Forward+ world shot gets a slot.
+- **Trees**: AD round 28 fixes are in (leaf-shadow core, 3 tones, willow strands, pale starwood trunk); scenery set regenerated.
+  Re-import before shots.
+- **P4 pointers (your files; I have not reproduced it yet)**: `terrain.gdshader` builds cliff normals from `dFdx/dFdy(wpos)`; on a real GPU
+  derivative normals flip at every triangle edge and silhouette, which draws thin dark lines along cliffs ("sketches round the valley").
+  `weather/fog_draw.gdshader` reads the depth texture with nearest filtering (dark fringes at silhouettes under MSAA). My own
+  shaders have no outline, depth or screen reads. Lookdev.environment() SSAO is strong (1.6) but the game uses sky_cycle's 0.55.
+- **Grass (P21)**: your blade shader already has the root→tip gradient and wind. What reads "bare" is coverage: I'd suggest 3 tuft
+  meshes (short/wide clump, tall thin, flowering), 2–3× density within 25 m with distance fade of *scale* (not alpha), and a
+  terrain-colour-matched root. I can build the tuft meshes as leaf-card GLBs if you want them: say the word.

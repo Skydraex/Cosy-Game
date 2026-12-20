@@ -39,3 +39,14 @@ Costs match Farm's catalogue. Models already resolve through `tools/art/item_mod
 `ToolWear` (src/gameplay/tool_wear.gd) holds wear per tool id in the character profile. Axe and pickaxe wear and weaken through
 ResourceNode. Farm (hoe, watering can) and Fishing (rod) please call `ToolWear.use(item_id)` once per use; nothing else is needed.
 Worn tools never break. Repairs and tier manuals are sold by Brann inside the smithy.
+
+## [from lookdev] 2026-12-20 Props for owner P14 / P18 (wardrobe "gazebo", mirror, station signs)
+- **Wardrobe booth (P14)**: `stations.gd::_wardrobe()` builds the booth from a KayKit tent × 1.25, which is why it reads tiny. Use
+  `res://assets/custom/environment/buildings/wardrobe_booth.glb` at scale 1 + `Lookdev.apply(n, "building")`: now 6.4 m tall, 3.9 m
+  across, 3.5 m curtain opening, full-length mirror and dress form included, front = −Z. Collider: cylinder r 2.2, h 3.5.
+- **Mirror (P14)**: `Lookdev.mirror_material()` (also automatic for any GLB material named `mirror*`): stylised mirror (reflection
+  gradient + sliding glints, no real-time reflection). Standalone prop: `decor/mirror_standing.glb` (1.0 × 2.15 m, glass faces −Z);
+  give it a box collider 1.0 × 2.2 × 0.4 so players cannot walk through it.
+- **Station sign (P18)**: `decor/station_sign.glb`: carved post with a hanging painted board, no text. Icon roundel Ø 0.56 m, centre at
+  local (0.62, 2.05, 0), both faces (±Z): place your `icon_quad(icon, 0.5)` at z = ±0.062. Child `Icon` = the cream roundels.
+- All need `tools/godot.sh --headless --import` first. Not yet verified in a Godot frame (engine queue); I will post shots to the AD.
