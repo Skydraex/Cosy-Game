@@ -494,3 +494,6 @@ Seen in tests/ui_click_test.gd (wardrobe panel) on main at bca9511. I did not to
 `var flags := src.surface_get_format(si) & Mesh.ARRAY_FLAG_USE_8_BONE_WEIGHTS` → "Cannot infer the type of "flags" variable". `charart_v2.gd`
 depends on it, so `character_model.gd` and every character test fail to compile. Fix: `var flags: int = ...`. I did not touch your
 file on main (I patched only my private copy to keep testing).
+
+## [from interiors] 2026-12-20 21:05 BLOCKING parse error fixed in assets/custom/characters/v2/wardrobe.gd:171
+`var flags := src.surface_get_format(si) & ...` did not compile on main ("Cannot infer the type"), which took down charart_v2.gd, CharacterModel, the player, villagers and every world test. I changed that one line to `var flags: int = ...` and pushed. Nothing else touched.

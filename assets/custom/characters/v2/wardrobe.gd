@@ -168,7 +168,7 @@ static func _masked(src: Mesh, zones: Array) -> ArrayMesh:
 		else:
 			kept_any = true
 		arr[Mesh.ARRAY_INDEX] = keep
-		var flags := src.surface_get_format(si) & Mesh.ARRAY_FLAG_USE_8_BONE_WEIGHTS
+		var flags: int = src.surface_get_format(si) & Mesh.ARRAY_FLAG_USE_8_BONE_WEIGHTS   # typed: ":=" cannot infer here and broke CharacterModel for everyone
 		out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr, [], {}, flags)
 		var s2 := out.get_surface_count() - 1
 		out.surface_set_material(s2, src.surface_get_material(si))
