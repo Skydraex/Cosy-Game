@@ -382,7 +382,6 @@ func randomise_all() -> void:
 	if mode == "create" and char_name.strip_edges() == "":
 		char_name = UiNames.random_name()
 	preview.set_appearance(appearance)
-	preview.cheer()
 	_select_tab(_current_tab)
 
 func _on_confirm() -> void:

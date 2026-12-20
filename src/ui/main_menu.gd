@@ -297,7 +297,6 @@ func _select_char(n: String) -> void:
 		return
 	var d := _read_char(n)
 	_char_preview.set_appearance(d.get("profile", {}).get("appearance", {}))
-	_char_preview.cheer()
 	_char_info.text = _char_summary(d)
 
 func _confirm_delete() -> void:

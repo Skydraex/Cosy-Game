@@ -163,7 +163,7 @@ func _spawn_model() -> void:
 	pivot.add_child(model)
 	if _pending_appearance != null:
 		set_appearance(_pending_appearance)
-	play_idle()
+	hold_still()
 	_frame.call_deferred()
 
 func _fallback_model() -> Node3D:
@@ -232,7 +232,7 @@ func _set_face_t(v: float) -> void:
 func _process(delta: float) -> void:
 	if pivot == null: return
 	if not _dragging:
-		_yaw_vel = lerpf(_yaw_vel, 0.0, delta * 3.0)
+		_yaw_vel = lerpf(_yaw_vel, 0.0, minf(1.0, delta * 10.0))   # stops quickly after a drag: no drifting turn
 	_yaw += _yaw_vel * delta
 	pivot.rotation.y = _yaw
 
@@ -256,6 +256,7 @@ func set_appearance(d: Dictionary) -> void:
 	_pending_appearance = d.duplicate(true)
 	if model and model.has_method("set_appearance"):
 		model.set_appearance(d)
+		if _idle_timer == null: _apply_still.call_deferred()   # a rebuilt model must not start animating again
 
 func get_appearance() -> Dictionary:
 	if model and model.has_method("get_appearance"):
@@ -265,16 +266,38 @@ func get_appearance() -> Dictionary:
 func has_character_model() -> bool:
 	return model != null and model.has_method("set_appearance")
 
+## The preview holds a STILL neutral pose (playtest P3/P17: no bobbing, breathing or look-around, so edits are easy to
+## judge; blinking stays). Idle / Cheer play only on request and settle back to the still pose.
+func hold_still() -> void:
+	_idle_timer = null
+	_apply_still()
+
+func _apply_still() -> void:
+	if model == null: return
+	if "secondary_motion" in model: model.secondary_motion = false
+	if model.has_method("play"):
+		model.play("Idle", true)
+		if model.has_method("set_action_speed"): model.set_action_speed(0.0)
+	elif _anim_player != null:
+		_play("Idle", true)
+		_anim_player.seek(0.0, true)
+		_anim_player.pause()
+	model.position = Vector3.ZERO
+
 func play_idle() -> void:
-	_play("Idle", true)
+	_play_then_still("Idle", true, 4.0)
 
 func cheer() -> void:
-	_play("Cheer", false)
-	var t := get_tree().create_timer(2.3)
+	_play_then_still("Cheer", false, 2.3)
+
+func _play_then_still(anim: String, loop: bool, secs: float) -> void:
+	if model == null or not is_inside_tree(): return
+	_play(anim, loop)
+	var t := get_tree().create_timer(secs)
 	_idle_timer = t
 	await t.timeout
 	if _idle_timer == t and is_inside_tree():
-		play_idle()
+		hold_still()
 
 func _play(anim: String, loop: bool) -> void:
 	if model == null: return

@@ -14,6 +14,7 @@ var card: PanelContainer
 var header_right: HBoxContainer   # small widgets aligned right on the header row (e.g. coins)
 var _title_label: Label
 var _close: Button
+var _close_holder: Node2D
 var _show_close := true
 
 func _init(p_title: String = "", show_close := true, min_size := Vector2(0, 0)) -> void:
@@ -45,14 +46,6 @@ func _init(p_title: String = "", show_close := true, min_size := Vector2(0, 0)) 
 	rbox.custom_minimum_size = Vector2(64, 0)
 	rbox.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	top.add_child(rbox)
-	if _show_close:
-		_close = UiStyle.button("×", "CloseButton")
-		_close.custom_minimum_size = Vector2(46, 46)
-		_close.tooltip_text = "Close (Esc)"
-		_close.position = Vector2(-4, 14)
-		_close.focus_mode = Control.FOCUS_NONE
-		_close.pressed.connect(func(): close_requested.emit())
-		rbox.add_child(_close)
 	# card
 	card = PanelContainer.new()
 	card.theme_type_variation = "WindowPanel"
@@ -70,3 +63,30 @@ func _init(p_title: String = "", show_close := true, min_size := Vector2(0, 0)) 
 	body = UiStyle.vbox(12)
 	body.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	inner.add_child(body)
+	# Close button. It overlaps the card's top edge, and Controls are hit-tested in tree order (z_index only changes
+	# drawing), so it must come AFTER the card in the tree or the card swallows its clicks (playtest P11). A Node2D
+	# holder keeps it out of this VBox's layout while still following the window's position and pop-in scale.
+	if _show_close:
+		_close_holder = Node2D.new()
+		_close_holder.name = "CloseHolder"
+		_close_holder.z_index = 3
+		add_child(_close_holder)
+		_close = UiStyle.button("×", "CloseButton")
+		_close.name = "CloseButton"
+		_close.custom_minimum_size = Vector2(46, 46)
+		_close.size = Vector2(46, 46)
+		_close.tooltip_text = "Close (Esc)"
+		_close.focus_mode = Control.FOCUS_NONE
+		_close.set_meta("no_juice", true)
+		_close.pressed.connect(func():
+			UiStyle.sfx("ui_click")
+			close_requested.emit())
+		_close_holder.add_child(_close)
+		resized.connect(_place_close)
+		_place_close()
+
+func _place_close() -> void:
+	if _close_holder: _close_holder.position = Vector2(size.x - 68.0, 14.0)
+
+func close_button() -> Button:
+	return _close
