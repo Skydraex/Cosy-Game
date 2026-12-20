@@ -286,6 +286,8 @@ func _story_chapter_one() -> void:
 				"reach_skill_level":
 					var x := Skills.xp_for_level(o.count) - int(Skills.xp.get(o.target, 0))
 					if x > 0: Skills.add_xp(o.target, x + 1)
+				"complete_bundle":
+					_fill_bundles(String(o.target), int(o.count))
 				"attend_event":
 					var ev := _team("Events")
 					if ev and ev.has_signal("event_attended"): ev.event_attended.emit(o.target)
@@ -303,6 +305,27 @@ func _story_chapter_one() -> void:
 	if not missing_markers.is_empty():
 		print("  ! markers not provided by World yet (reported directly): ", missing_markers.keys())
 	await wait(0.5)
+
+## Donates real items at the Ledger (through QuestBundles.donate) until a complete_bundle objective is met.
+func _fill_bundles(target: String, count: int) -> void:
+	var b: QuestBundles = get_tree().get_first_node_in_group("bundles")
+	if b == null: return
+	var ids: Array = []
+	if target.begins_with("any:") or target.begins_with("group:"):
+		for bd in b.get_group(target.get_slice(":", 1)).get("bundles", []): ids.append(String(bd.id))
+	elif target == "any" or target == "":
+		ids = b._bundles_by_id.keys()
+	else:
+		ids = [target]
+	for bid in ids:
+		if b.objective_value(target) >= count: break
+		var bd := b.get_bundle(bid)
+		for i in bd.get("slots", []).size():
+			if b.is_bundle_complete(bid): break
+			var it: String = bd.slots[i].accept[0]
+			if ItemDB.has(it): Inventory.add(it, int(bd.slots[i].qty))
+			else: print("  ! bundle item not in ItemDB: ", it)
+			b.donate(bid, i, it)
 
 func _finish() -> void:
 	print("[quests-test] %d checks, %d failures" % [checks, fails])

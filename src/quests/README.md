@@ -85,6 +85,10 @@ bundles[{id, name, villager, required?, slots[{accept:[ids], qty}], reward}]}]`)
   -> int` (bag first, tops up from personal storage via Farm.storage_take), `donate_all(bundle)`, `get_bundles()` (UI snapshot),
   `best_item_for`, `owned`, `objective_value(target)`, signals `bundles_changed`, `slot_filled`, `bundle_completed`, `group_completed`,
   `group_unlocked`. Static `QuestBundles.needed(item_id)`.
+- Hearth Token rewards are paid into Social's wallet (`Social.credit_tokens`), so they can be spent at the Token Stall.
+  `bundles.tokens` = lifetime earned from bundles, `bundles.owed` = waiting for a Social node (paid on the next unlock check).
+- Reward items never get lost on a full bag: `Quests.give_item(id, qty)` (quests and bundles) keeps the rest in
+  `profile.quests.owed {id: qty}` and hands it over on the next inventory change with room (`owed_items()` for UI).
 - Quest objective `complete_bundle`: target `any:<group>` (bundles done in group), `group:<group>`, `<bundle_id>` or `any`; bundles filled
   before the quest was accepted count straight away.
 
@@ -99,6 +103,8 @@ every change; the journal's Main tab lists "Friends' journeys". Nothing else is 
   locked hand-ins, pool fish, rewards/unlocks, chapter unlock, tracking, save/load round-trip, co-op summary, journal open/close).
 - `tools/godot.sh --headless res://tests/quests_bundles_test.tscn` — bundles: story unlock, partial/"any of" donations, badge flipping
   off, any-N-of-M bundles, rewards, group completion, complete_bundle objectives, two characters with different progress, save/load, panel.
+  Also: full-bag rewards owed then paid, and a fourth character playing ALL five pages of the live data (unlock chain
+  mq1_1..mq5_1, all 29 bundles completable, every reward item registered, tokens reach the Social wallet, get_bundles() shape). 73 checks.
 - `tools/godot.sh --shot /tmp/q_end.png 6 --script=res://tests/quests_shot_steps.gd --qout=/tmp/q` — screenshots of the
   tracker + beacon, journal (main/side/completed), new-quest card, fanfare and chapter card.
 

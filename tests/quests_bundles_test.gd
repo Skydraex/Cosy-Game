@@ -154,6 +154,93 @@ func _run() -> void:
 	ok(b.is_group_complete("g1") and b.is_bundle_complete("b1_basics"), "bundle progress restored from save")
 	ok(int(b._slot_qty("b1_furrows", 0)) == 5, "slot quantities restored as numbers")
 
+	# ------------------------------------------------ full bag: rewards are owed, never lost
+	GameState.profile = {"name": "LedgerC", "appearance": {}}
+	Inventory.clear()
+	q._ensure_state()
+	q.state().done["mq1_1"] = 1
+	b.profile_changed()
+	var c_bd := b.get_bundle("b1_furrows")
+	for i in c_bd.slots.size():      # one more than needed, so donating never empties a slot
+		Inventory.add(c_bd.slots[i].accept[0], int(c_bd.slots[i].qty) + 1)
+	for j in Inventory.SIZE:
+		if Inventory.slots[j].is_empty(): Inventory.slots[j] = {"id": "stone", "qty": 99}
+	for i in c_bd.slots.size():
+		b.donate("b1_furrows", i, c_bd.slots[i].accept[0])
+	ok(b.is_bundle_complete("b1_furrows"), "C: bundle completed with a full bag")
+	var owed_n := int(q.owed_items().get("seed_tomato", 0))
+	ok(owed_n + Inventory.count("seed_tomato") == 6 and owed_n > 0, "C: reward that didn't fit is owed, not lost (%d owed)" % owed_n)
+	Inventory.remove("stone", 99)
+	await get_tree().process_frame
+	await get_tree().process_frame
+	ok(Inventory.count("seed_tomato") == 6 and not q.owed_items().has("seed_tomato"), "C: owed reward handed over once there is room")
+	GameState.profile = profile_a
+	Inventory.clear()
+	q._ensure_state()
+	b.profile_changed()
+
+	# ------------------------------------------------ every Ledger page with the live data: unlock chain, completability, API
+	GameState.profile = {"name": "LedgerD", "appearance": {}}
+	q._ensure_state()
+	b.profile_changed()
+	var so: Node = get_tree().get_first_node_in_group("social")
+	var tokens0: int = so.tokens() if so else 0
+	var token_sum := 0
+	var restored := {}
+	var bad_items := []
+	var prev_unlocked := true
+	for g in b.groups:
+		Inventory.clear()
+		ok(not b.is_group_unlocked(g.id), "D: %s locked before its story quest" % g.id)
+		var after := String(g.get("unlock", {}).get("after_quest", ""))
+		ok(after != "" and q.db.quests.has(after), "D: %s unlock quest exists (%s)" % [g.id, after])
+		q.state().done[after] = 1
+		b._check_unlocks()
+		ok(b.is_group_unlocked(g.id), "D: %s unlocks after %s" % [g.id, after])
+		for bd2 in g.bundles:
+			for i in bd2.slots.size():
+				if not bd2.slots[i].accept.any(func(a): return ItemDB.has(a)): bad_items.append("%s[%d]" % [bd2.id, i])
+			for id in bd2.reward.get("items", {}):
+				if not ItemDB.has(id): bad_items.append("reward " + id)
+			token_sum += int(bd2.reward.get("hearth_tokens", 0))
+			Inventory.clear()
+			_fill(bd2.id)
+			if not b.is_bundle_complete(bd2.id): bad_items.append("incomplete " + bd2.id)
+		for id in g.reward.get("items", {}):
+			if not ItemDB.has(id): bad_items.append("group reward " + id)
+		token_sum += int(g.reward.get("hearth_tokens", 0))
+		ok(b.is_group_complete(g.id), "D: %s complete (%d bundles)" % [g.id, g.bundles.size()])
+		restored[String(g.restores.get("id", ""))] = true
+	ok(bad_items.is_empty(), "D: every bundle is completable and every reward item exists (%s)" % [bad_items])
+	ok(b.groups.size() == 5 and b.objective_value("any") == b._bundles_by_id.size(), "D: all %d bundles of 5 pages done" % b._bundles_by_id.size())
+	await get_tree().create_timer(0.3).timeout
+	if so:
+		ok(so.tokens() - tokens0 == token_sum and int(b.state().get("owed", 0)) == 0,
+			"D: every Hearth Token reward reached the Social wallet (%d of %d)" % [so.tokens() - tokens0, token_sum])
+	# Ledger panel data API
+	var snap: Array = b.get_bundles()
+	var shape_ok := snap.size() == 5
+	for go in snap:
+		for k in ["id", "name", "order", "chapter", "unlocked", "complete", "flavour", "keeper", "reward", "restores", "unlock_quest", "progress", "bundles"]:
+			if not go.has(k): shape_ok = false
+		if not (go.progress is Vector2i) or go.progress.x != go.progress.y or not go.complete: shape_ok = false
+		for bo in go.bundles:
+			for k in ["id", "name", "villager", "flavour", "required", "complete", "reward", "filled", "slots"]:
+				if not bo.has(k): shape_ok = false
+			for so2 in bo.slots:
+				for k in ["accept", "qty", "have", "item", "filled"]:
+					if not so2.has(k): shape_ok = false
+	ok(shape_ok, "D: get_bundles() snapshot has the Ledger panel's fields for all pages")
+	var w: Node = get_tree().root.get_node_or_null("Main/WorldRoot/World")
+	if w and w.has_method("is_restored"):
+		ok(restored.keys().all(func(r): return w.is_restored(r)), "D: all restorations applied for this character")
+	# back to A: D's restorations must not leak
+	GameState.profile = profile_a
+	Inventory.clear()
+	q._ensure_state()
+	b.profile_changed()
+	ok(b.is_group_complete("g1") and not b.is_group_complete("g2"), "A: unchanged after D finished everything")
+
 	# ------------------------------------------------ Ledger panel + world interactable
 	q.open_ledger({"group": "g1"})
 	await get_tree().process_frame
@@ -161,7 +248,7 @@ func _run() -> void:
 	ok(hud != null and String(hud.get("current_panel")) == "ledger", "Ledger panel opens via HUD")
 	if hud and hud.has_method("close_panel"): hud.close_panel()
 	ok(q.ledger_spot != null and q.ledger_spot.is_in_group("interactable"), "Ledger lectern interactable placed")
-	DirAccess.remove_absolute("user://characters/LedgerA.json")
+	for n in ["LedgerA", "LedgerB", "LedgerC", "LedgerD"]: DirAccess.remove_absolute("user://characters/%s.json" % n)
 	DirAccess.remove_absolute("user://worlds/LedgerTest.json")
 	_finish()
 

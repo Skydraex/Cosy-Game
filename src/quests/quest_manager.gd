@@ -124,6 +124,7 @@ func _ensure_state() -> Dictionary:
 	if not s.has("done") or not (s.done is Dictionary): s["done"] = {}
 	if not s.has("tracked"): s["tracked"] = ""
 	if not s.has("secrets") or not (s.secrets is Dictionary): s["secrets"] = {}
+	if not s.has("owed") or not (s.owed is Dictionary): s["owed"] = {}
 	s["v"] = 1
 	# JSON round-trips ints as floats; drop quests that no longer exist in data
 	for qid in s.active.keys():
@@ -341,8 +342,8 @@ func _grant_rewards(q: Dictionary) -> Dictionary:
 		out.coins = r.coins
 	for id in r.items:
 		if ItemDB.has(id):
-			var left := Inventory.add(id, int(r.items[id]))
-			out.items[id] = int(r.items[id]) - left
+			give_item(id, int(r.items[id]))      # a full bag never loses a reward: the rest is owed
+			out.items[id] = int(r.items[id])
 	for sk in r.xp:
 		if Skills.SKILLS.has(sk):
 			Skills.add_xp(sk, int(r.xp[sk]))
@@ -353,7 +354,7 @@ func _grant_rewards(q: Dictionary) -> Dictionary:
 		out.recipes.append(rid)
 	for bp in r.blueprints:
 		if not bp in un.blueprints: un.blueprints.append(bp)
-		if ItemDB.has(bp): Inventory.add(bp, 1)
+		if ItemDB.has(bp): give_item(bp, 1)
 		out.blueprints.append(bp)
 	var npcs := _team("NPCs")
 	for n in r.friendship:
@@ -361,6 +362,47 @@ func _grant_rewards(q: Dictionary) -> Dictionary:
 			npcs.add_friendship(n, int(r.friendship[n]))
 			out.friendship[n] = int(r.friendship[n])
 	return out
+
+## Reward items (quests + bundles). What doesn't fit in the bag is remembered per character in
+## profile.quests.owed {id: qty} and handed over as soon as there is room (checked on every inventory change).
+func give_item(id: String, qty: int) -> void:
+	if qty <= 0 or not ItemDB.has(id): return
+	var left := Inventory.add(id, qty)
+	if left > 0:
+		var owed: Dictionary = state().owed
+		owed[id] = int(owed.get(id, 0)) + left
+		Events.toast.emit("Your bag is full. %d %s will be kept for you until there's room." % [left, ItemDB.display_name(id)], "info")
+
+func owed_items() -> Dictionary:
+	return state().owed
+
+var _paying := false
+func _pay_owed() -> void:
+	if _paying or state().owed.is_empty(): return
+	_paying = true
+	var owed: Dictionary = state().owed
+	for id in owed.keys():
+		var want := int(owed[id])
+		var room := _room_for(String(id))
+		if want <= 0 or not ItemDB.has(id):
+			owed.erase(id)
+		elif room > 0:
+			var n := mini(want, room)
+			var left := Inventory.add(id, n)
+			var got := n - left
+			if got >= want: owed.erase(id)
+			else: owed[id] = want - got
+			if got > 0: Events.toast.emit("Kept for you: %d %s" % [got, ItemDB.display_name(id)], "good")
+	_paying = false
+
+## How many of `id` fit in the bag right now (without the "bag is full" toast Inventory.add would show).
+func _room_for(id: String) -> int:
+	var max_stack := int(ItemDB.get_item(id).get("stack", 99))
+	var room := 0
+	for sl in Inventory.slots:
+		if sl.is_empty(): room += max_stack
+		elif sl.get("id", "") == id: room += max_stack - int(sl.qty)
+	return room
 
 func abandon(qid: String) -> void:
 	# Side quests only; main quests can't be dropped.
@@ -682,6 +724,7 @@ func _on_inventory_changed() -> void:
 		if d > 0: _recent_removed[id] = int(_recent_removed.get(id, 0)) + d
 	_inv_counts = now
 	if _started: _update_waypoint.call_deferred()
+	if not _paying and not state().owed.is_empty(): _pay_owed.call_deferred()
 
 func _on_xp_gained(skill: String, _amount: int, _total: int) -> void:
 	if _recent_frame != _frame(): return

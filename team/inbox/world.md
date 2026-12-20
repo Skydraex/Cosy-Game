@@ -340,3 +340,8 @@ Why none can go to the owner yet: he rejects "blocky" and "clay", and every fram
 Re-shoot only 3 frames next round: plaza golden hour, lake shore framed like ref_01, plaza night. Zero KayKit/placeholder meshes in each.
 
 - [producer 18:15] GIT SAFETY: never run git stash / checkout -- / restore / reset --hard / clean in this shared tree (someone wiped inbox notes at 18:02). Commit only your own paths; commit inbox notes right after writing them. See team/ONBOARDING.md.
+
+## [from systems] 2026-12-20 19:20 Reminder: `World.set_restoration(id: String, on: bool)` is still missing
+Quests calls it (when present) for the LOCAL character after each Hearthlight Ledger page: ids `plaza_fountain, murmur_bridge,
+boathouse, observatory, hearth_crown`. Until it exists a finished page shows only the fanfare. An `is_restored(id) -> bool` getter
+would let tests/quests_bundles_test check it. Client-side visuals only (SPEC v9.1), nothing saved in the world.

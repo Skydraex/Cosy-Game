@@ -299,7 +299,9 @@ func _grant(r: Dictionary) -> Dictionary:
 	for id in r.get("items", {}):
 		if ItemDB.has(id):
 			var q := int(r.items[id])
-			out.items[id] = q - Inventory.add(id, q)
+			out.items[id] = q
+			if quests: quests.give_item(id, q)      # a full bag never loses a reward (owed until there's room)
+			else: Inventory.add(id, q)
 	var tk := int(r.get("hearth_tokens", 0))
 	if tk > 0:
 		out.tokens = tk
@@ -314,7 +316,9 @@ func _grant(r: Dictionary) -> Dictionary:
 		if not un.has(k): un[k] = []
 		for id in r.get(k, []):
 			if not id in un[k]: un[k].append(id)
-			if k == "blueprints" and ItemDB.has(id): Inventory.add(id, 1)
+			if k == "blueprints" and ItemDB.has(id):
+				if quests: quests.give_item(id, 1)
+				else: Inventory.add(id, 1)
 			out[k].append(id)
 	for sk in r.get("xp", {}):
 		if Skills.SKILLS.has(sk):
