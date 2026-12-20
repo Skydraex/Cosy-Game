@@ -150,7 +150,8 @@ func _draw_panel() -> void:
 	_text(Vector2(W - 28 - 330, 70), "Hold  LMB / Space  to reel  ·  Esc  lets go", 15, UiStyle.INK_SOFT, "text", HORIZONTAL_ALIGNMENT_RIGHT, 330)
 	# water track
 	var tr := Rect2(TRACK_X, TRACK_Y, tw, TRACK_H)
-	_box(tr.grow(5), UiStyle.WOOD_DARK, 18)
+	# the frame warms toward red as the line strains (same value that bends the rod in the world)
+	_box(tr.grow(5), UiStyle.WOOD_DARK.lerp(UiStyle.BERRY_DARK, smoothstep(0.62, 1.0, sim.tension())), 18)
 	_box(tr, Color("3f88b4"), 14)
 	var top := Color("9ee0ef")
 	var bot := Color("3f88b4")

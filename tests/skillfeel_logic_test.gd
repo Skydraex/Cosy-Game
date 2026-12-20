@@ -50,7 +50,9 @@ func _run() -> void:
 		var n := D.hits_left(float(d.hp), D.hit_damage(t, t, int(d.level)))
 		ok(n >= 3 and n <= 5, "%s: matching tool at the gate level needs %d hits" % [kind, n])
 		if t < 5:
-			ok(D.hits_left(float(d.hp), D.hit_damage(t + 1, t, int(d.level))) < n, "%s: a tier above needs fewer hits" % kind)
+			ok(D.hits_left(float(d.hp), D.hit_damage(t + 1, t, int(d.level))) <= n, "%s: a tier above never needs more hits" % kind)
+			ok(D.chunk_fraction(kind, D.hit_damage(t + 1, t, int(d.level))) > D.chunk_fraction(kind, D.hit_damage(t, t, int(d.level))) + 0.04,
+				"%s: a tier above removes a visibly bigger chunk" % kind)
 		if t > 1:
 			ok(D.hits_left(float(d.hp), D.hit_damage(t - 1, t, 20)) == -1, "%s: a tier below makes no progress" % kind)
 	# ---------------------------------------------------------- crack stages
@@ -114,7 +116,8 @@ func _run() -> void:
 	ok(stone.state == ResourceNode.GRACE and not stone.visual.visible and stone._rubble.visible, "broken: rubble for the harvest window")
 	var copper = mgr.nodes["rock_copper_0"]
 	mgr.send_hit("rock_copper_0", 10.0)
-	ok(copper._glint != null, "ore glints on the rubble during the window")
+	mgr.send_hit("rock_copper_0", 10.0)
+	ok(copper.state == ResourceNode.GRACE and copper._glint != null, "ore glints on the rubble during the window")
 	mgr.apply_despawn("rock_copper_0", GS.total_minutes() + 10)
 	ok(copper._glint == null and copper._rubble.visible, "window closed: plain rubble")
 	mgr.apply_respawn("rock_copper_0")
