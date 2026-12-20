@@ -209,11 +209,14 @@ static func _lod_report(n: Node3D, f: String) -> void:
 		for s in m.get_surface_count():
 			var t := m.surface_get_array_index_len(s) / 3
 			tris += t
-			var d: Dictionary = m.surface_get_lods(s)
-			lods = maxi(lods, d.size())
+			var sd: Dictionary = RenderingServer.mesh_get_surface(m.get_rid(), s)
+			var ll: Array = sd.get("lods", [])
+			lods = maxi(lods, ll.size())
 			var mn := t
-			for k in d:
-				mn = mini(mn, (d[k] as PackedInt32Array).size() / 3)
+			var vcount: int = int(sd.get("vertex_count", 0))
+			for l in ll:
+				var bytes: int = (l["index_data"] as PackedByteArray).size()
+				mn = mini(mn, bytes / (2 if vcount <= 65536 else 4) / 3)
 			low += mn
 	print("[envart-lod] %s tris %d, lod levels %d, lowest LOD %d tris" % [f.get_file(), tris, lods, low])
 
