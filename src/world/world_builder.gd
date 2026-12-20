@@ -66,7 +66,12 @@ func _ensure_built() -> void:
 	_build_player_light()
 	_build_navigation()
 	if OS.is_debug_build() and OS.get_cmdline_user_args().has("--world-timing"):
-		print("[world] terrain %d ms, spawns %d ms, mesh %d ms, scenery %d ms" % [t1 - t0, t2 - t1, t3 - t2, t4 - t3])
+		print("[world] terrain %d ms, spawns %d ms, mesh %d ms, scenery %d ms, static mem %d MB" % [t1 - t0, t2 - t1, t3 - t2, t4 - t3, OS.get_static_memory_usage() / 1048576])
+		var counts := {}
+		for mmi in find_children("*", "MultiMeshInstance3D", true, false):
+			counts["mm_instances"] = counts.get("mm_instances", 0) + (mmi as MultiMeshInstance3D).multimesh.instance_count
+			counts["mm_nodes"] = counts.get("mm_nodes", 0) + 1
+		print("[world] ", counts, " nodes=", get_child_count())
 
 # ------------------------------------------------------------------------------------------ API
 ## Exact terrain surface height at world (x, z).

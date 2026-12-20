@@ -578,24 +578,30 @@ func _build_trees() -> void:
 			p *= 0.6 + noise * 0.8 + 0.4
 			if _rng.randf() > p:
 				continue
+			# mid-ground + valley: Lookdev leaf-card scenery trees only (painterly look). Cheap KayKit pines stay on the far rim.
+			if dd < 168.0:
+				if not _tree_ok(px, pz, 3.0):
+					continue
+				var near_lake := lake_d > Layout.LAKE.radius * 1.05 and lake_d < Layout.LAKE.radius * 1.7
+				var r := _rng.randf()
+				var dv := Vector2(px, pz).length()
+				var species := "fir"
+				var big := 1.0
+				if near_lake and r < 0.6:
+					species = "willow"
+				elif dv < 125.0 and r < 0.22:
+					species = "blossom_tree"
+				elif m.g < 0.2 and r < 0.4:
+					# rare giant "world trees" — clearly larger than any gatherable tree (Gameplay v5 agreement)
+					species = "oak" if r < 0.3 else "maple"
+					big = 1.9
+				_decor_tree(px, pz, species, big)
+				continue
 			var clump := _rng.randf() < clump_bias
-			var broad := not clump and _rng.randf() < (0.45 if m.g > 0.3 else 0.8) and dd < 185.0
 			var model: String = CLUMPS[_rng.randi() % CLUMPS.size()] if clump else SINGLES[_rng.randi() % SINGLES.size()]
 			var clear := 4.5 if clump else 2.2
 			if not _tree_ok(px, pz, clear):
 				continue
-			if not clump and dd < 172.0:
-				var near_lake := lake_d > Layout.LAKE.radius * 1.05 and lake_d < Layout.LAKE.radius * 1.6
-				var r := _rng.randf()
-				if near_lake and r < 0.55 and _decor_tree(px, pz, "willow"):
-					continue
-				if Vector2(px, pz).length() < 120.0 and r > 0.82 and _decor_tree(px, pz, "blossom_tree"):
-					continue
-				if m.g > 0.25 and r < 0.6 and _decor_tree(px, pz, "fir"):
-					continue
-				if broad or not near_lake:
-					_broadleaf_at(px, pz, Vector2(px, pz).length() < 110.0)
-					continue
 			var path := NAT + model + ".gltf"
 			var md := _load_mesh(path)
 			if md.is_empty():
@@ -614,11 +620,11 @@ func _build_trees() -> void:
 		z += step
 
 ## Lookdev decorative species (fir, willow, blossom_tree) as MultiMesh parts. Returns false if unavailable.
-func _decor_tree(px: float, pz: float, species: String) -> bool:
+func _decor_tree(px: float, pz: float, species: String, big := 1.0) -> bool:
 	var parts := _scene_parts("res://assets/custom/environment/trees/%s.glb" % species, "nature")
 	if parts.is_empty():
 		return false
-	var s := _rng.randf_range(0.85, 1.25)
+	var s := _rng.randf_range(0.85, 1.25) * big
 	var y := gen.height_at(px, pz) - 0.1
 	var xf := Transform3D(Basis(Vector3.UP, _rng.randf() * TAU).scaled(Vector3.ONE * s), Vector3(px, y, pz))
 	for i in parts.size():
@@ -946,8 +952,11 @@ func _flower_cluster(x: float, z: float, lupins: bool) -> void:
 		_add_inst("lupin" if lupins else "flower", mesh, _flower_mat(), xf, col.lightened(_rng.randf_range(-0.05, 0.1)), 75.0, false, 32.0)
 
 func _foliage_ground_ok(x: float, z: float) -> bool:
-	if Vector2(x, z).length() < 22.0:
+	var pr := Vector2(x, z).length()
+	if pr < 17.8:
 		return false
+	if pr < 20.5 and gen._n_detail.get_noise_2d(x * 2.0, z * 2.0) < 0.15:
+		return false     # grass pockets break the cobble edge
 	if WorldFeatures.in_hard_reserved(x, z):
 		return false
 	if gen.path_dist_at(x, z) < 2.3:

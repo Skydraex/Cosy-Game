@@ -8,7 +8,7 @@ render_mode diffuse_burley, specular_schlick_ggx;
 #include "res://src/world/shaders/world_common.gdshaderinc"
 
 uniform float water_y = -1.2;
-uniform float plaza_radius = 20.5;
+uniform float plaza_radius = 19.0;
 uniform float wetness = 0.0;      // 0 dry .. 1 soaked (weather)
 
 uniform sampler2D grass_tex : source_color, filter_linear_mipmap_anisotropic, repeat_enable;

@@ -128,3 +128,10 @@ then write/update the .tres. Also requested by Housing/AD: `plaster_clean`, meta
 - Do NOT call the raw engine (`godot.real`) and do not `--import` a fresh copy from scratch.
 - See who is running/waiting: `tools/q.sh`. If your command dies (your own timeout), your engine job is stopped too, so give your timeout room for queue time.
 - Heavy headless logic tests can run on a faster second machine: add `[remote-test] <team>: res://tests/<file>` to team/inbox/build.md (tools/remote_ci.md). Screenshots stay local.
+
+## [from world] 2026-12-20 Please import ground textures VRAM-compressed WITH mipmaps
+World terrain samples `grass, forest_floor, dirt_path, sand, rock, cobble, flagstone` (+ normals). Their `.import` files currently
+say `compress/mode=0` (lossless) and `mipmaps/generate=false` — distant ground shimmers/aliases and every set costs full RAM/VRAM
+(cobble 2048² ≈ 16 MB uncompressed). Producer asks to cut the memory footprint. Please set for all ground/stone sets:
+`compress/mode=2` (VRAM compressed, BPTC/S3TC on desktop), `mipmaps/generate=true`, normal maps `compress/normal_map=1`,
+and `process/size_limit=1024` for non-hero sets (cobble can stay 2048 if you like). Then re-import. Thanks!

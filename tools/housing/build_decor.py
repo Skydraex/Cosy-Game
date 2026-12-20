@@ -253,6 +253,167 @@ def build_hydrangea(seed=13, tone="blue"):
     return p
 
 
+# ================================================================== starter furniture set (textured, chunky, storybook)
+def recolour_new(p, n0, fn):
+    """Set vertex colours of faces added after face index n0: fn(co) -> linear rgb."""
+    p.bm.faces.ensure_lookup_table()
+    for fi in range(n0, len(p.bm.faces)):
+        for lp in p.bm.faces[fi].loops:
+            c = fn(lp.vert.co)
+            lp[p.cl] = (c[0], c[1], c[2], 1.0)
+
+
+def turned_leg(p, x, z, y0, y1, r=0.045, col=None):
+    """Lathe-turned leg: a profile of rings (bulb + collars)."""
+    col = col or C("timber_light")
+    prof = [(0.0, 0.8), (0.08, 1.0), (0.14, 1.25), (0.22, 0.85), (0.5, 0.8), (0.72, 1.05), (0.82, 0.8), (0.9, 1.15), (1.0, 1.0)]
+    path = [(x, y0 + (y1 - y0) * t, z) for t, _ in prof]
+    radii = [r * k for _, k in prof]
+    p.add(tube(path, radii, 10, True, up=(1, 0, 0)), col, mat="hs_wood", jitter=0.04)
+
+
+def build_bed(seed=21):
+    """Single bed, KayKit-sized for the hv/bed_* clips: 1.15 wide, ~2.16 long, mattress top 0.55, headboard at -Z."""
+    rnd = R(seed)
+    p = Piece("furn_bed")
+    W, L = 1.15, 2.16
+    hz, fz = -L / 2, L / 2
+    for x in (-W / 2 + 0.06, W / 2 - 0.06):          # corner posts with ball finials
+        for z, top in ((hz + 0.06, 1.15), (fz - 0.06, 0.78)):
+            p.add(rbox((0.11, top, 0.11), (x, top / 2, z), 0.03, 2), C("timber_light"), mat="hs_wood", uv="long", jitter=0.04)
+            p.add(blob((x, top + 0.05, z), (0.07, 0.07, 0.07), 2), C("timber_light"), mat="hs_wood", jitter=0.03)
+    # arched headboard + lower footboard panels
+    for z, y0, y1, arch in ((hz + 0.05, 0.35, 1.0, 0.14), (fz - 0.05, 0.35, 0.68, 0.06)):
+        pts = [(-W / 2 + 0.1, y0)] + [(-W / 2 + 0.1 + (W - 0.2) * i / 12, y1 + arch * math.sin(math.pi * i / 12)) for i in range(13)] + [(W / 2 - 0.1, y0)]
+        pts.reverse()
+        bm = prism(pts, z - 0.03, z + 0.03)
+        bevel(bm, 0.015, 1)
+        p.add(bm, C("timber_light"), mat="hs_wood", jitter=0.04)
+        # heart cut-out look on the headboard: a painted heart
+        if arch > 0.1:
+            for dx in (-0.045, 0.045):
+                p.add(blob((dx, 0.84, z - 0.035), (0.06, 0.06, 0.012), 2), rgb("#c9584a"), mat="hs_paint", jitter=0.0)
+            p.add(cyl((0, 0.8, z - 0.035), (0, 0.72, z - 0.035), 0.075, 0.005, 4), rgb("#c9584a"), mat="hs_paint", jitter=0.0)
+    for x in (-W / 2 + 0.06, W / 2 - 0.06):          # side rails
+        p.add(beam((x, 0.3, hz + 0.1), (x, 0.3, fz - 0.1), 0.07, 0.12, 0.02), C("timber_light"), mat="hs_wood", jitter=0.04)
+    # mattress
+    p.add(rbox((W - 0.16, 0.2, L - 0.2), (0, 0.42, 0), 0.07, 3), rgb("#f4ead6"), mat="hs_cloth", jitter=0.0)
+    # patchwork quilt draped over the lower two thirds, with a turned-down fold
+    n0 = len(p.bm.faces)
+    q = rbox((W - 0.08, 0.06, L * 0.66), (0, 0.55, fz - L * 0.33 - 0.06), 0.03, 2)
+    bmesh.ops.subdivide_edges(q, edges=q.edges[:], cuts=3, use_grid_fill=True)
+    for v in q.verts:   # drape down the sides
+        if abs(v.co.x) > W / 2 - 0.1:
+            v.co.y -= 0.12 * (abs(v.co.x) - (W / 2 - 0.1)) / 0.06
+    p.add(q, [1, 1, 1, 0], mat="hs_cloth", jitter=0.0)
+    patch = [lin("#c9584a"), lin("#f2e3c2"), lin("#3f7f86"), lin("#e8b24a"), lin("#8fae74"), lin("#f2e3c2")]
+    recolour_new(p, n0, lambda co: patch[(int((co.x + 1) / 0.19) + 2 * int((co.z + 3) / 0.19)) % len(patch)])
+    p.add(tube([(-W / 2 + 0.03, 0.58, fz - L * 0.66), (W / 2 - 0.03, 0.58, fz - L * 0.66)], 0.05, 10, True, flat=0.7), rgb("#f2e3c2"), mat="hs_cloth", jitter=0.0)
+    # puffy pillow
+    p.add(blob((0, 0.62, hz + 0.32), (0.4, 0.08, 0.18), 3, 0.03, 4), rgb("#fbf6ec"), mat="hs_cloth", jitter=0.0)
+    return p
+
+
+def build_table(seed=23):
+    p = Piece("furn_table")
+    w, d, h = 0.9, 0.9, 0.76
+    top = rbox((w, 0.06, d), (0, h - 0.03, 0), 0.025, 2)
+    p.add(top, C("timber_light"), mat="hs_wood", uv="long", jitter=0.03)
+    p.add(rbox((w - 0.12, 0.08, d - 0.12), (0, h - 0.1, 0), 0.02, 1), C("timber"), mat="hs_wood", jitter=0.03)
+    for x in (-w / 2 + 0.09, w / 2 - 0.09):
+        for z in (-d / 2 + 0.09, d / 2 - 0.09):
+            turned_leg(p, x, z, 0.0, h - 0.06)
+    # lace-ish runner + teapot and a cup
+    p.add(rbox((0.3, 0.008, d - 0.05), (0, h + 0.004, 0), 0.003, 1), rgb("#f6efe0"), mat="hs_cloth", jitter=0.0)
+    p.add(blob((0.05, h + 0.09, -0.12), (0.1, 0.085, 0.1), 2), rgb("#5b84a8"), mat="hs_main", jitter=0.0)
+    p.add(blob((0.05, h + 0.18, -0.12), (0.035, 0.03, 0.035), 1), rgb("#5b84a8"), mat="hs_main", jitter=0.0)
+    p.add(tube([(0.14, h + 0.08, -0.12), (0.2, h + 0.13, -0.12), (0.23, h + 0.16, -0.12)], 0.016, 6, True), rgb("#5b84a8"), mat="hs_main", jitter=0.0)
+    p.add(cyl((-0.15, h, 0.15), (-0.15, h + 0.07, 0.15), 0.04, 0.045, 12), rgb("#f6efe0"), mat="hs_main", jitter=0.0)
+    return p
+
+
+def build_chair(seed=25):
+    """Chair facing -Z (sit with your back to +Z). Seat 0.5 m (hv/sit_bench_* clips)."""
+    p = Piece("furn_chair")
+    sw, sd, sy = 0.48, 0.46, 0.46
+    p.add(rbox((sw, 0.05, sd), (0, sy, 0), 0.02, 2), C("timber_light"), mat="hs_wood", uv="long", jitter=0.03)
+    for x in (-sw / 2 + 0.05, sw / 2 - 0.05):
+        for z in (-sd / 2 + 0.05, sd / 2 - 0.05):
+            turned_leg(p, x, z, 0.0, sy - 0.02, 0.03)
+        p.add(rbox((0.05, 0.6, 0.05), (x, sy + 0.3, sd / 2 - 0.04), 0.015, 2, rot=(-6, 0, 0)), C("timber_light"), mat="hs_wood", uv="long", jitter=0.03)
+    # curved back rail with a round cut-out look
+    pts = [(-sw / 2 + 0.03, sy + 0.42)] + [(-sw / 2 + 0.03 + (sw - 0.06) * i / 10, sy + 0.58 + 0.06 * math.sin(math.pi * i / 10)) for i in range(11)] + [(sw / 2 - 0.03, sy + 0.42)]
+    pts.reverse()
+    bm = prism(pts, sd / 2 - 0.065, sd / 2 - 0.02)
+    bevel(bm, 0.012, 1)
+    p.add(bm, C("timber_light"), mat="hs_wood", jitter=0.03)
+    p.add(cyl((0, sy + 0.52, sd / 2 - 0.07), (0, sy + 0.52, sd / 2 - 0.015), 0.045, segs=16), C("timber"), mat="hs_wood", jitter=0.0)
+    # tied seat cushion
+    p.add(blob((0, sy + 0.05, 0.0), (sw / 2 - 0.02, 0.04, sd / 2 - 0.03), 3, 0.02, 2), rgb("#c9584a"), mat="hs_cloth", jitter=0.0)
+    return p
+
+
+def build_lamp(seed=27):
+    p = Piece("furn_lamp")
+    p.add(cyl((0, 0.0, 0), (0, 0.05, 0), 0.2, 0.17, 20), C("brass"), mat="hs_brass", jitter=0.0)
+    p.add(blob((0, 0.07, 0), (0.1, 0.04, 0.1), 2), C("brass"), mat="hs_brass", jitter=0.0)
+    p.add(cyl((0, 0.05, 0), (0, 1.45, 0), 0.022, segs=10), C("brass"), mat="hs_brass", jitter=0.0)
+    for y in (0.5, 1.0):
+        p.add(blob((0, y, 0), (0.04, 0.03, 0.04), 1), C("brass"), mat="hs_brass", jitter=0.0)
+    p.child("Bulb").add(blob((0, 1.5, 0), (0.06, 0.08, 0.06), 2), C("glow"), mat="hs_fire", jitter=0.0)
+    shade = cyl((0, 1.38, 0), (0, 1.72, 0), 0.3, 0.17, 24, cap=False)
+    p.add(shade, rgb("#f2c98a"), mat="hs_cloth", jitter=0.0)
+    p.add(cyl((0, 1.38, 0), (0, 1.72, 0), 0.29, 0.16, 24, cap=False), rgb("#f2c98a"), mat="hs_cloth", jitter=0.0)
+    for k in range(24):   # scalloped trim
+        a = 2 * math.pi * k / 24
+        p.add(blob((math.cos(a) * 0.3, 1.36, math.sin(a) * 0.3), (0.035, 0.03, 0.035), 1), rgb("#c9584a"), mat="hs_cloth", jitter=0.0)
+    return p
+
+
+def build_dresser(seed=29):
+    """Painted 3-drawer dresser (paint = room roof tint), honey wood top, brass knobs, little mirror."""
+    p = Piece("furn_dresser")
+    w, d, h = 1.0, 0.45, 0.92
+    p.add(rbox((w, h - 0.1, d), (0, (h - 0.1) / 2 + 0.08, 0), 0.03, 2), [0.85, 0.85, 0.85, 0], mat="hs_paint", jitter=0.0)
+    p.add(rbox((w + 0.06, 0.05, d + 0.05), (0, h, -0.01), 0.02, 2), C("timber_light"), mat="hs_wood", uv="long", jitter=0.03)
+    for x in (-w / 2 + 0.07, w / 2 - 0.07):
+        for z in (-d / 2 + 0.07, d / 2 - 0.07):
+            p.add(blob((x, 0.05, z), (0.05, 0.06, 0.05), 2), C("timber_light"), mat="hs_wood", jitter=0.03)
+    for i, y in enumerate((0.27, 0.51, 0.75)):
+        p.add(rbox((w - 0.1, 0.2, 0.03), (0, y, -d / 2 - 0.005), 0.02, 2), [1, 1, 1, 0], mat="hs_paint", jitter=0.0)
+        for x in ((-0.22, 0.22) if i else (0.0,)):
+            p.add(blob((x, y, -d / 2 - 0.035), (0.03, 0.03, 0.025), 2), C("brass"), mat="hs_brass", jitter=0.0)
+    # standing oval mirror on top
+    my = h + 0.42
+    ring = [(math.cos(2 * math.pi * k / 28) * 0.24, my + math.sin(2 * math.pi * k / 28) * 0.32) for k in range(28)]
+    inner = [(math.cos(2 * math.pi * k / 28) * 0.2, my + math.sin(2 * math.pi * k / 28) * 0.28) for k in range(28)]
+    p.add(panel_hole(ring, inner, d / 2 - 0.1, d / 2 - 0.06, True, 1, 0.0, 28), C("timber_light"), mat="hs_wood", jitter=0.0)
+    disc = cyl((0, my, d / 2 - 0.085), (0, my, d / 2 - 0.075), 0.2, segs=28)
+    for v in disc.verts:
+        v.co.y = my + (v.co.y - my) * 1.4
+    p.add(disc, rgb("#cfe3ea"), mat="hs_glass", jitter=0.0)
+    for x in (-0.22, 0.22):
+        p.add(cyl((x, h + 0.02, d / 2 - 0.08), (x, my, d / 2 - 0.08), 0.018, segs=8), C("timber_light"), mat="hs_wood", jitter=0.0)
+    p.add(blob((-0.35, h + 0.08, 0.0), (0.07, 0.06, 0.07), 2), rgb("#8fae74"), mat="hs_main", jitter=0.0)   # little plant
+    p.add(cyl((-0.35, h + 0.02, 0.0), (-0.35, h + 0.08, 0.0), 0.06, 0.05, 10), C("chimney_pot"), mat="hs_main", jitter=0.0)
+    return p
+
+
+def build_armchair(seed=31):
+    p = Piece("furn_armchair")
+    col = rgb("#3f7f86")
+    p.add(rbox((0.95, 0.32, 0.85), (0, 0.3, 0), 0.12, 3), col, mat="hs_cloth", jitter=0.0)                # base
+    p.add(rbox((0.75, 0.12, 0.68), (0, 0.5, -0.03), 0.06, 3), rgb("#5b9aa0"), mat="hs_cloth", jitter=0.0)    # seat cushion
+    p.add(rbox((0.92, 0.62, 0.22), (0, 0.78, 0.33), 0.12, 3, rot=(-8, 0, 0)), col, mat="hs_cloth", jitter=0.0)  # back
+    for x in (-0.44, 0.44):
+        p.add(tube([(x, 0.62, -0.38), (x, 0.66, 0.0), (x, 0.66, 0.32)], 0.12, 12, True), col, mat="hs_cloth", jitter=0.0)
+    for x in (-0.38, 0.38):
+        for z in (-0.32, 0.32):
+            p.add(cyl((x, 0.0, z), (x, 0.14, z), 0.04, 0.05, 10), C("timber_light"), mat="hs_wood", jitter=0.0)
+    p.add(blob((0.15, 0.72, 0.12), (0.2, 0.16, 0.08), 3, 0.05, 3), rgb("#e8b24a"), mat="hs_cloth", jitter=0.0)   # cushion
+    return p
+
+
 def all_jobs():
     return {
         "decor_shelf_books": build_shelf_books,
@@ -262,6 +423,8 @@ def all_jobs():
         "decor_rug": build_rug,
         "decor_hydrangea_blue": lambda: build_hydrangea(13, "blue"),
         "decor_hydrangea_pink": lambda: build_hydrangea(17, "pink"),
+        "furn_bed": build_bed, "furn_table": build_table, "furn_chair": build_chair, "furn_lamp": build_lamp,
+        "furn_dresser": build_dresser, "furn_armchair": build_armchair,
     }
 
 

@@ -45,7 +45,7 @@ EYE = dict(
     crease=7.0, under=3.5, corner=5.0,   # skin rim offsets beyond the lid margins (deg)
     rim_u=1.095, rim_l=1.065,            # skin rim radius (x R): upper crease depth / flush lower lid
 )
-FACE = dict(cranium=0.04, forehead=0.004, jaw_fill=0.011, chin_fill=0.004, chin_up=0.0, chin_fwd=0.0045, cheeks=0.0025,
+FACE = dict(cranium=0.04, forehead=0.004, jaw_fill=0.011, chin_fill=0.007, chin_up=0.0, chin_fwd=0.0045, cheeks=0.0025,
             mouth_w=1.3, lips_v=1.05, upper_v=1.5, lips_fwd=0.0, lower_back=0.003, mouth_up=0.0045, mouth_back=0.0024, corners=0.0048)
 
 
@@ -898,7 +898,7 @@ def build_lid_shadow(F, mat):
 
 
 # ------------------------------------------------------------------------------------------------ brows
-BROW = dict(x0=-0.80, x1=1.10, z_in=0.78, z_peak=1.00, z_tail=0.80, peak_t=0.60, w_in=0.44, w_tail=0.10)
+BROW = dict(x0=-0.80, x1=1.08, z_in=0.71, z_peak=0.92, z_tail=0.74, peak_t=0.63, w_in=0.50, w_tail=0.10)
 
 
 def brow_curve(F, bvh, raise_=0.0, furrow=0.0, bp=BROW):

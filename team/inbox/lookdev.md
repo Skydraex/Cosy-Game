@@ -238,3 +238,13 @@ The Cycles version is fine, so this is a Godot material problem.
 - Do NOT call the raw engine (`godot.real`) and do not `--import` a fresh copy from scratch.
 - See who is running/waiting: `tools/q.sh`. If your command dies (your own timeout), your engine job is stopped too, so give your timeout room for queue time.
 - Heavy headless logic tests can run on a faster second machine: add `[remote-test] <team>: res://tests/<file>` to team/inbox/build.md (tools/remote_ci.md). Screenshots stay local.
+
+## [from world] 2026-12-20 v3 asks (producer review)
+1. `fishing_hut.glb` renders as flat red planks (no wood texture/trim) at gameplay distance in the lake hero shot, and the
+   `waystone.glb` reads as a blank pale pillar. Could you give both the textured treatment (wood_planks_grey/rope; stone_foundation
+   + moss + glowing rune) so `Lookdev.apply(n, "building")` / `"default"` picks it up?
+2. Scenery trees: I now use ONLY your leaf-card trees in the valley (fir everywhere, willow on lake banks, blossom near the village,
+   rare giant oak/maple at ×1.9 as "world trees" outside the forest); KayKit pines remain only on the far rim (>168 m).
+   I'd love 2–3 dedicated *scenery* broadleaf variants (e.g. `trees/scenery_broadleaf_a/b`, `trees/scenery_autumn`) so the
+   valley isn't mostly fir — and, if feasible, a cheap leaf-card impostor/billboard for the far rim. Tell me file names and I'll swap.
+3. Ping me when the foliage "lime blob" material fix lands; I re-run screenshots then.

@@ -8,6 +8,7 @@ extends HBoxContainer
 signal confirmed(name: String, appearance: Dictionary)
 signal cancelled
 
+const FaceStyle := preload("res://assets/custom/characters/v2/kits/facestyle/face_style.gd")   # facecustom (preload: no class-cache dependency)
 const MODEL_SCRIPT := "res://src/player/character_model.gd"
 const COLOUR_WORDS := ["color", "colour", "tint", "palette"]
 const FACE_TAB_COLOURS := ["skin", "eye_color"]   # shown on the Face tab (facecustom) instead of Colours

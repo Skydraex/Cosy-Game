@@ -14,6 +14,7 @@ extends Node3D
 ##   hair, hat, top, arms, legs, cape            -> option ids
 ##   skin, hair_color, top_color, legs_color, cape_color, hat_color -> "#rrggbb" colours
 
+const FaceStyle := preload("res://assets/custom/characters/v2/kits/facestyle/face_style.gd")   # facecustom (preload: no class-cache dependency)
 const CHAR_DIR := "res://assets/kaykit/characters/"
 const BASE_MODEL := "Knight"
 const RECOLOR_SHADER := preload("res://src/player/recolor.gdshader")
@@ -310,7 +311,7 @@ static func sanitize(d: Dictionary) -> Dictionary:
 		if not String(out.get("hair", "")).begins_with("ca_"):
 			var hs: Array = _charart.get("hair", [])
 			if not hs.is_empty(): out.hair = hs[0].id
-		if not out.has("face") or String(out.face) == "":
+		if not (out.get("face") is Dictionary) and (not out.has("face") or String(out.face) == ""):   # v2: face is the facecustom block
 			var fs: Array = _charart.get("face", [])
 			if not fs.is_empty(): out.face = fs[0].id
 	elif String(out.get("hair", "")).begins_with("ca_"):

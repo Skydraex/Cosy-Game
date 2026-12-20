@@ -65,8 +65,16 @@ secret structures; `fish_spot`s sit on the water surface 2–8 m from shore, ≥
 - Night readability: moonlight + lanterns + a soft light that follows the `local_player` (or camera) at night.
 - Invisible edge walls at ±196 m; tunnels/caves have ceiling colliders.
 
+## Beauty pass v2 (refs 01–05, 16–19)
+Textured splat terrain (Materials team sets: grass/forest floor/dirt path/sand/rock triplanar, cobble + flagstone plaza with a
+flagstone heart and concentric bands), faceted lavender-to-warm cliffs, cumulus cloud banks with warm tops / lavender undersides,
+warm `#FFE7C2` sun with blue-violet ambient, AgX tonemap, blue-lilac aerial haze, volumetric light shafts (Forward+), full-screen
+grade (`shaders/grade.gdshader`: lifted cool shadows, warm highlights, vignette) on canvas layer -1, taller swaying grass, lupin and
+flower clusters, stone-bordered flower beds + topiary in the plaza. Review shots: `team/review/world_v2_*.png`.
+
 ## Tests
-`tools/godot.sh --shot /tmp/world.png 3 --script=res://tests/world_steps.gd --views=village,lake,night`
+`tools/godot.sh --shot /tmp/world.png 3 --script=res://tests/world_steps.gd --views=village,lake,night` (full game), or the
+low-memory World-only tour: `xvfb-run -a godot --path . --rendering-method gl_compatibility -s res://tests/world_shots.gd -- --views=...`
 (views: village, plaza, plots, forest, quarry, lake, meadow, overview, sunset, night, night_meadow, dawn, river,
 river_end, ground, glade, tunnel, waterfall, cave, garden) → `/tmp/w_<view>.png`. `-- --world-timing` prints build
 times; `--bake-nav` also bakes the navmesh in headless runs (skipped by default there).

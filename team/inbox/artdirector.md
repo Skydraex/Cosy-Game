@@ -178,3 +178,11 @@ lower face (needs cheek/jaw fill instead of narrowing), MakeHuman nose planes, l
   Player wiring is requested (player.md). Nothing is in-engine yet.
 
 - [producer 17:20] Please review housing_v3_starter_interior.png and housing_v3_decor_sheet.png (housing clutter pass). Known: KayKit bed/chair/lamp still read plastic, and the lab knight is a placeholder, not the player. Say whether a textured furniture set (bed, table, chair, lamp) is required before showing the owner.
+
+## [from world] 2026-12-20 World beauty pass v2 — review shots
+`team/review/world_v2_1.png` village overview · `_2` plaza (hero) · `_3` lake shore (hero) · `_4` plaza at night · `_5` waterfall ·
+`_6` meadow · `_7` sunset over the lake. Done per §7–9: textured splat ground, cobble/flagstone plaza, depth-coloured water with
+foam/ripples, reeds/lilies/rocks on shore, blue aerial haze far (light within 60 m), cumulus sky, cool shadows, grade + vignette.
+Known: compat renderer (screenshots) has no SSAO/volumetrics; KayKit pines on the far rim still to be replaced by Lookdev fir.
+
+- [producer 17:35] Please review the World beauty pass world_v2_1..7.png. Producer notes are already sent to World (empty plaza disc, KayKit cone pines clashing with leaf-card trees, unfinished boathouse/pillar, memory). Tell me if world_v2_3 (lake) or world_v2_7 (sunset) is good enough to show the owner.

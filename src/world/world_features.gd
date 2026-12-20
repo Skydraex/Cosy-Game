@@ -128,6 +128,8 @@ static func in_reserved(x: float, z: float, clear: float) -> bool:
 	for k in CLEARINGS:
 		if p.distance_to(CLEARINGS[k][0]) < float(CLEARINGS[k][1]) + clear:
 			return true
+	if p.distance_to(Vector2(RIVER_END.x, RIVER_END.z)) < 9.0 + clear:
+		return true
 	return false
 
 ## Spawns (gatherables) avoid secrets' structures and outlying cottages, but may sit inside the glade.
@@ -192,6 +194,7 @@ func build(g: TerrainGen, sc: WorldScenery) -> void:
 	_build_waterfall()
 	_build_cave()
 	_build_sunken_garden()
+	_build_river_end()
 
 func set_night(nf: float) -> void:
 	for m in _glow_mats:
@@ -484,6 +487,22 @@ func _build_cave() -> void:
 		cr.rotation = Vector3(_rng.randf_range(-0.4, 0.4), _rng.randf() * TAU, _rng.randf_range(-0.4, 0.4))
 		add_child(cr)
 	_lantern(Vector3(CAVE_B.x, CAVE_FLOOR + 2.5, CAVE_B.y), Color(0.5, 0.7, 1.0), true)
+
+## The river slips away under a mossy rock arch at the foot of the eastern hills.
+const RIVER_END := Vector3(166, 0, 168.5)
+func _build_river_end() -> void:
+	var c := RIVER_END
+	var base_y := Layout.WATER_Y - 0.6
+	for i in 7:
+		var a := -PI * 0.5 + PI * float(i) / 6.0
+		var p := c + Vector3(cos(a) * 1.5, 0, sin(a) * 7.0)
+		_rock(Vector3(p.x, base_y, p.z), Vector3(4.5, 5.5 + absf(sin(a * 2.0)) * 2.0, 4.0), _rng.randf() * TAU, 0.85)
+	_rock(c + Vector3(0.5, 3.8, 0), Vector3(6.0, 3.0, 13.0), 0.1, 1.0, false)
+	for k in 6:
+		var p := c + Vector3(_rng.randf_range(-8, 4), 0, _rng.randf_range(-11, 11))
+		if absf(p.z - c.z) < 5.0 and p.x > c.x - 6.0:
+			continue
+		_rock(Vector3(p.x, _y(p.x, p.z) - 0.4, p.z), Vector3.ONE * _rng.randf_range(1.6, 3.0), _rng.randf() * TAU, 0.8, false)
 
 func _build_sunken_garden() -> void:
 	var c := SUNKEN

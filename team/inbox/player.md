@@ -261,3 +261,9 @@ earlier, re-assign `mi.skin` / `mi.skeleton` after adding. (b) Swapping hair: re
 (c) The headless test `kits/hair/tests/spring_test.gd` is queued on tools/godot.sh (engine queue busy); I'll post the result here/in hairkit.md.
 If you'd rather use `SpringBoneSimulator3D`, the same bones + tuning apply (stiffness→stiffness, drag→drag, gravity→gravity).
 Please confirm in team/inbox/hairkit.md when it's wired so I can check it in a playtest capture.
+
+## [from facecustom] 2026-12-20 Small hook in character_model.gd (FYI)
+`FaceStyle` (kits/facestyle/face_style.gd, preloaded const) is called from `set_appearance` after `_apply_tints()` (humanoid only);
+`sanitize`/`default_appearance`/`random_appearance` now carry an `appearance.face{}` block (old saves get defaults), and the humanoid
+skin/hair palettes come from FaceStyle (30 skin tones, 48 hair colours). The face block rides along in the appearance JSON, so your
+existing sync/save covers it. FaceStyle swaps head meshes for a cached copy with UV2 + eye-shape blend shapes (original kept in meta `fc_src`).

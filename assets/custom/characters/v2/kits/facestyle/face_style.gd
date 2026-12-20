@@ -1,4 +1,3 @@
-class_name FaceStyle
 extends RefCounted
 ## Hearthvale face customisation layer (owner: facecustom). See README.md in this folder.
 ##
@@ -357,6 +356,7 @@ static func apply(root: Node, appearance: Dictionary) -> void:
 					var tex: Texture2D = (src as BaseMaterial3D).albedo_texture if src is BaseMaterial3D else null
 					if tex == null and ResourceLoader.exists(KIT_LIPS_TEX): tex = load(KIT_LIPS_TEX)
 					sm.set_shader_parameter("lips_tex", tex)
+					if fr.has("mouth_w"): sm.set_shader_parameter("kit_half_w", float(fr.mouth_w) / float(fr.k))
 					sm.render_priority = 1
 					_set_all(sm, u)
 				"eye", "kit_iris":
@@ -686,12 +686,12 @@ static func _strip_coords(verts: PackedVector3Array, fr: Dictionary) -> PackedVe
 	var out := PackedVector2Array()
 	out.resize(verts.size())
 	var cx: float = fr.cx
-	for side in [1.0, -1.0]:
+	for side: float in [1.0, -1.0]:
 		var idx: Array = []
 		var xmin := INF
 		var xmax := -INF
 		for i in verts.size():
-			var dx := (verts[i].x - cx) * side
+			var dx: float = (verts[i].x - cx) * side
 			if dx > 0.0:
 				idx.append(i)
 				xmin = minf(xmin, dx); xmax = maxf(xmax, dx)
@@ -701,12 +701,12 @@ static func _strip_coords(verts: PackedVector3Array, fr: Dictionary) -> PackedVe
 		lo.resize(BINS); hi.resize(BINS); lo.fill(INF); hi.fill(-INF)
 		var us := {}
 		for i in idx:
-			var uu := ((verts[i].x - cx) * side - xmin) / maxf(xmax - xmin, 1e-5)
+			var uu: float = ((verts[i].x - cx) * side - xmin) / maxf(xmax - xmin, 1e-5)
 			us[i] = uu
-			var b := clampi(int(uu * BINS), 0, BINS - 1)
+			var b: int = clampi(int(uu * BINS), 0, BINS - 1)
 			lo[b] = minf(lo[b], verts[i].y); hi[b] = maxf(hi[b], verts[i].y)
 		for i in idx:
-			var b := clampi(int(us[i] * BINS), 0, BINS - 1)
+			var b: int = clampi(int(us[i] * BINS), 0, BINS - 1)
 			var span: float = hi[b] - lo[b]
 			out[i] = Vector2(us[i], (verts[i].y - lo[b]) / span if span > 1e-5 else 0.5)
 	return out
@@ -715,32 +715,32 @@ static func _strip_coords(verts: PackedVector3Array, fr: Dictionary) -> PackedVe
 static func _eye_delta(p: Vector3, key: String, fr: Dictionary, eyeball: bool) -> Vector3:
 	var d := Vector3.ZERO
 	var R: float = fr.rad
-	for side in [1.0, -1.0]:
+	for side: float in [1.0, -1.0]:
 		var c: Vector3 = fr.L if (side > 0.0) == (fr.L.x > fr.cx) else fr.R
 		if eyeball:
 			if key == "eye_size" and (p.x - float(fr.cx)) * side > 0.0: d += (p - c) * 0.10
 			continue
-		var dx := p.x - c.x
-		var dy := p.y - c.y
-		var ox := dx * side
-		var r2 := sqrt(dx * dx + dy * dy)
-		var gate := smoothstep(c.z - 0.4 * R, c.z + 0.3 * R, p.z)
-		var w := (1.0 - smoothstep(0.95 * R, 2.0 * R, r2)) * gate
+		var dx: float = p.x - c.x
+		var dy: float = p.y - c.y
+		var ox: float = dx * side
+		var r2: float = sqrt(dx * dx + dy * dy)
+		var gate: float = smoothstep(c.z - 0.4 * R, c.z + 0.3 * R, p.z)
+		var w: float = (1.0 - smoothstep(0.95 * R, 2.0 * R, r2)) * gate
 		if w <= 0.0: continue
-		var nox := ox
-		var ndy := dy
+		var nox: float = ox
+		var ndy: float = dy
 		match key:
 			"es_round":
 				ndy = dy * (1.0 + 0.22 * w); nox = ox * (1.0 - 0.05 * w)
 			"es_up", "es_down":
-				var a := deg_to_rad(10.0 if key == "es_up" else -9.0) * w
+				var a: float = deg_to_rad(10.0 if key == "es_up" else -9.0) * w
 				nox = ox * cos(a) - dy * sin(a); ndy = ox * sin(a) + dy * cos(a)
 			"es_hooded":
 				ndy = dy - 0.20 * R * w * smoothstep(-0.1 * R, 0.3 * R, dy) * (1.0 - smoothstep(0.8 * R, 1.5 * R, dy))
 			"es_mono":
 				if dy > 0.0: ndy = dy * (1.0 - 0.16 * w)
-				var a := deg_to_rad(4.0) * w
-				var tx := nox * cos(a) - ndy * sin(a)
+				var a: float = deg_to_rad(4.0) * w
+				var tx: float = nox * cos(a) - ndy * sin(a)
 				ndy = nox * sin(a) + ndy * cos(a); nox = tx
 			"es_wide":
 				nox = ox * (1.0 + 0.14 * w); ndy = dy * (1.0 - 0.04 * w)

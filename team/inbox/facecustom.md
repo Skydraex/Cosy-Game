@@ -23,3 +23,16 @@ Goal: it works on today's `body/<build>.glb` Body_Head AND carries over to your 
    `kits/facestyle/textures/lash_<style>.png` with your `lash_strands()`; brow shapes (7) are procedural in the brow strip UV.
 5. Iris: I reuse your `iris_mask.png` with pupil-size remap, per-eye colour (heterochromia) and 2 extra soft catch-lights.
 Ask here if anything in your rebuild changes those names or the frame.
+
+## [facecustom] 2026-12-20 Update after FACE_BRIEF + eyeface's frames (supersedes items 1, 3–5 above where they differ)
+- **Answer to eyeface's atlas question: per-mesh, no 2048² atlas.** All layers are procedural in face space (UV2 I write at load from
+  bind-pose positions, normalised to your FacePaint frame: x, z − eye line, eye centres at ±0.0465). They're painted directly in the
+  skin shader of `Head`/`Body_Head` **and the lid shells** (they get UV2 too), so **FacePaint is set invisible** while the layer is
+  active (no double blush) and your `kit_catchlight*` decals too (catch-lights are drawn in my iris shader). No extra mask PNGs needed.
+- Eye-shape keys follow FACE_BRIEF names: `es_round es_up es_down es_hooded es_mono es_wide eye_size` (generated at runtime on
+  head/lids/liner/lashes/brows; `eye_size` also on the eyeballs). If you author any of them, I skip generating that one.
+  Face/nose/mouth options drive your `fs_*`, `ns_*`, `ms_*` keys (§5 ids, e.g. `fs_heart`, `ns_button`, `ms_full`) when they exist;
+  the creator only shows those rows when the head has them.
+- Lashes: procedural strands in your card UV (any layout); liner: shader on `kit_liner` (thickness/colour), wing painted on skin.
+- Lips: using the new ±0.045 m frame (`lip_frame` uniform) with the lip half-width read from the `Lips` mesh.
+- Brows: 12 procedural shapes in your strip UV (U inner→tail, V bottom→top).

@@ -347,7 +347,12 @@ func _benches() -> void:
 	# stone-bordered flower beds with a clipped topiary between the benches (not on the spawn side)
 	for ang in [0.0, 180.0]:
 		var a := deg_to_rad(ang)
-		_flower_bed(Vector3(cos(a) * 8.5, 0, sin(a) * 8.5), a)
+		var bp := Vector3(cos(a) * 8.5, 0, sin(a) * 8.5)
+		if decor("raised_bed" if ang < 90.0 else "raised_bed_warm", bp, face_yaw(bp, Vector3.ZERO) + PI * 0.5, true) == null:
+			_flower_bed(bp, a)
+		else:
+			sc.spawns.occupy(bp.x, 0, bp.z, 2.0)
+	_plaza_fill()
 	# topiary balls flanking every ring building's door
 	for b in buildings:
 		if not String(b.role).begins_with("home") and not b.role in ["bakery", "tavern", "smithy", "market", "library"]:
@@ -366,6 +371,102 @@ func _benches() -> void:
 			sc._planter(pp, root)
 
 ## Raised bed: an oval ring of rounded stones filled with clustered flowers and a topiary ball.
+## v3: make the plaza intimate and full — fountain, blossom tree with a ring bench, globe lamps with string
+## lights, raised beds + topiary flanking the shop approach, market clutter, urn planters and bollards at the
+## road mouths. Keeps Layout's station spots and the spawn clear.
+func _plaza_fill() -> void:
+	# secondary centrepiece: the fountain (SW, between the south road and the cooking station)
+	var fp := Vector3(cos(deg_to_rad(125.0)) * 12.0, 0, sin(deg_to_rad(125.0)) * 12.0)
+	if decor("fountain", fp, 0.0, false):
+		sc._add_cylinder(fp, 2.4, 1.2)
+		sc.spawns.occupy(fp.x, 0, fp.z, 3.5)
+		_mark("fountain", fp + (Vector3.ZERO - fp).normalized() * 3.2)
+		for k in 4:
+			var a := TAU * k / 4.0 + 0.4
+			_topiary_kind("topiary_cone", fp + Vector3(cos(a), 0, sin(a)) * 4.2, 1.0)
+	# blossom tree with a ring of benches (NE, near the notice board side)
+	var tp := Vector3(cos(deg_to_rad(33.0)) * 12.5, 0, sin(deg_to_rad(33.0)) * 12.5)
+	var tree_path := "res://assets/custom/environment/trees/blossom_tree.glb"
+	if ResourceLoader.exists(tree_path):
+		var t: Node3D = (load(tree_path) as PackedScene).instantiate()
+		t.position = tp
+		root.add_child(t)
+		Lookdev.apply(t, "nature")
+	sc._add_cylinder(tp, 0.5, 4.0)
+	var ring_wood := _toon(Color(0.62, 0.43, 0.27))
+	for k in 6:
+		var a := TAU * k / 6.0
+		var seg := _part(BoxMesh.new(), ring_wood, tp + Vector3(cos(a), 0, sin(a)) * 1.55 + Vector3(0, 0.46, 0))
+		(seg.mesh as BoxMesh).size = Vector3(1.65, 0.1, 0.5)
+		seg.rotation.y = -a + PI * 0.5
+		var leg := _part(sc._cyl(0.06, 0.07, 0.45, 6), _toon(Color(0.3, 0.28, 0.3)), tp + Vector3(cos(a), 0, sin(a)) * 1.55 + Vector3(0, 0.22, 0))
+		leg.name = "Leg"
+	sc._add_cylinder(tp, 1.85, 0.5)
+	sc.spawns.occupy(tp.x, 0, tp.z, 3.0)
+	_mark("tree_bench", tp + Vector3(1.0, 0, 1.0).normalized() * 2.3, 0.0)
+	# globe lamps on the inner ring, linked by strings of lights
+	var globes: Array[Vector3] = []
+	for ang in [22.5, 157.5, 202.5, 337.5]:
+		var a := deg_to_rad(ang)
+		var gp := Vector3(cos(a) * 9.5, 0, sin(a) * 9.5)
+		globes.append(gp)
+		var g := decor("lamp_globe", gp, face_yaw(gp, Vector3.ZERO), false)
+		if g:
+			sc._add_cylinder(gp, 0.25, 3.0)
+			var l := OmniLight3D.new()
+			l.light_color = Color(1.0, 0.78, 0.5)
+			l.omni_range = 9.0
+			l.light_energy = 0.0
+			l.visible = false
+			var lan := g.find_child("Lantern", true, false) as Node3D
+			(lan if lan else g).add_child(l)
+			if lan == null:
+				l.position = Vector3(0, 3.0, 0)
+			sc._lamps.append(l)
+	for pair in [[0, 3], [1, 2]]:
+		var a: Vector3 = globes[pair[0]]
+		var b: Vector3 = globes[pair[1]]
+		var mid := (a + b) * 0.5
+		var sl := decor("string_lights", mid, atan2(-(b - a).z, (b - a).x))
+		if sl:
+			sl.scale = Vector3((a.distance_to(b)) / 6.0, 1.0, 1.0)
+	# shop approach: raised beds + topiary pairs, market clutter around the stall
+	for sgn: float in [-1.0, 1.0]:
+		var bp := Vector3(sgn * 6.5, 0, -15.5)
+		if decor("raised_bed_warm" if sgn < 0.0 else "raised_bed", bp, 0.0, true):
+			sc.spawns.occupy(bp.x, 0, bp.z, 1.8)
+		_topiary_kind("topiary_double", Vector3(sgn * 3.4, 0, -16.5), 1.0)
+		var items := ["crate_stack", "crate_produce", "sack_pile", "barrel", "basket_apples"]
+		for k in 3:
+			var cp := Vector3(sgn * (4.0 + k * 0.9), 0, -12.6 - k * 0.5)
+			decor(items[(k + (0 if sgn < 0 else 2)) % items.size()], cp, _rng.randf() * TAU, true)
+	decor("cart", Vector3(9.5, 0, -17.5), 0.6, true)
+	# urn planters and bollards at every road mouth on the cobble edge
+	for key in TerrainGen.PATHS:
+		var pts: Array = TerrainGen.PATHS[key]
+		var p0: Vector2 = pts[0]
+		var dir := (pts[1] as Vector2 - p0).normalized()
+		var side := Vector2(-dir.y, dir.x)
+		var mouth := p0 - dir * 4.0
+		for sgn: float in [-1.0, 1.0]:
+			var up := mouth + side * 3.3 * sgn
+			var upos := Vector3(up.x, 0, up.y)
+			if upos.length() < 17.0:
+				continue
+			if decor("urn_planter", upos, 0.0, true) == null:
+				decor("stone_bollard", upos, 0.0, true)
+	# low iron railing + topiary along the cobble edge between road mouths (skips doors, stations, spawn side)
+	for ang in [48.0, 132.0, 250.0, 290.0]:
+		var a := deg_to_rad(ang)
+		var rp := Vector3(cos(a) * 19.4, 0, sin(a) * 19.4)
+		decor("iron_railing", rp, atan2(-sin(a), cos(a)) + PI * 0.5, true)
+		_topiary_kind("topiary_ball", rp + Vector3(cos(a), 0, sin(a)) * 1.2, 0.9)
+
+func _topiary_kind(kind: String, p: Vector3, s: float) -> void:
+	if decor(kind, p, _rng.randf() * TAU, true, null, s) == null:
+		_topiary(p, s)
+	sc.spawns.occupy(p.x, 0, p.z, 0.9)
+
 func _flower_bed(c: Vector3, ang: float) -> void:
 	var stone := sc._stone_mat(0.25)
 	var tang := Vector3(-sin(ang), 0, cos(ang))

@@ -175,8 +175,8 @@ func _raster_water() -> void:
 			var px := -EXTENT + ix * CELL
 			var pz := -EXTENT + iz * CELL
 			# the river disappears into the eastern rim (no gorge through the mountains)
-			var fade := smoothstep(150.0, 200.0, maxf(absf(px), absf(pz)))
-			tmp[i] += fade * fade * 40.0
+			var fade := smoothstep(150.0, 172.0, px)
+			tmp[i] += fade * 30.0
 			var hw := RIVER_HALF_WIDTH + 1.6 * _n_shape.get_noise_2d(px * 0.5, pz * 0.5)
 			var sd := tmp[i] - hw
 			if sd < river_sd[i]:
@@ -260,7 +260,8 @@ func _height(x: float, z: float, wsd: float) -> float:
 			target = Layout.WATER_Y - 0.05 - maxd * (1.0 - exp(wsd * 0.35))
 			h = target
 		else:
-			target = Layout.WATER_Y - 0.05 + wsd * 0.2 + pow(maxf(wsd - 7.0, 0.0), 2.0) * 0.07
+			var steep := lerpf(0.07, 0.012, rw)        # soft, wide banks where the river meets the rim (no gorge walls)
+			target = Layout.WATER_Y - 0.05 + wsd * 0.2 + pow(maxf(wsd - 7.0, 0.0), 2.0) * steep
 			h = _smin(h, target, 0.8)
 	# landmarks & secrets (glade, tunnel, waterfall cliff + cave, sunken garden)
 	h = WorldFeatures.shape(x, z, h)

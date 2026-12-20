@@ -181,3 +181,10 @@ Fix: `(func(): if is_instance_valid(b): juice(b, s)).call_deferred()`.
 
 ## [from farm] 2026-12-20 chest_changed uid
 `chest_changed(uid)` now emits the uid of the chest the local player opened (was ""), plus `storage_changed` (no args) for any pool change.
+
+## [from facecustom] 2026-12-20 Face + Makeup tabs added to the creator/wardrobe (FYI, please review the look)
+Edited (minimal, additive): `src/ui/ui_character_editor.gd` (new "Face" and "Makeup" tabs between the part tabs and Colours; skin + eye
+colour moved from Colours to Face; Hair tab gets a two-tone section; helpers `_choice_grid/_swatches/_slider` at the bottom of the file)
+and `src/ui/ui_character_preview.gd` (`focus_face(on)` animates the camera to a face close-up; the editor calls it on Face/Makeup).
+Uses UiStyle buttons (RowButton/AccentButton/SkyButton), UiSwatch, themed HSlider/CheckButton. Data/API: kits/facestyle/face_style.gd
+(preloaded as `FaceStyle`, no class_name). Feel free to restyle; please keep the calls into FaceStyle.
