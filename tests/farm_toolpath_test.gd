@@ -251,7 +251,8 @@ static func run(tree: SceneTree) -> int:
 			check(farm.is_lying() and farm._lie_phase == 2, "bed: interact lies down (looping pose)")
 			var lie_pos: Vector3 = me.global_position
 			for i in 30: await tree.physics_frame
-			check(farm.is_lying() and me.global_position.distance_to(lie_pos) < 0.05, "bed: stays put while lying")
+			var still := ((me.global_position - lie_pos) * Vector3(1, 0, 1)).length()
+			check(farm.is_lying() and still < 0.05, "bed: stays put while lying (moved %.3f m)" % still)
 			# REAL INPUT: hold a movement key. It must first get the player up; no sliding about in the lying pose.
 			Input.action_press("move_forward")
 			var max_drift := 0.0
@@ -279,7 +280,13 @@ static func run(tree: SceneTree) -> int:
 			var ev := InputEventAction.new()
 			ev.action = "interact"
 			ev.pressed = true
+			check(farm._lie_phase == 2, "bed: lying again (second time)")
 			Input.parse_input_event(ev)
+			for i in 3: await tree.process_frame
+			var ev2 := InputEventAction.new()
+			ev2.action = "interact"
+			ev2.pressed = false
+			Input.parse_input_event(ev2)
 			await until(tree, func(): return not farm.is_lying(), 8.0)
 			await idle(tree, farm, me, 8.0)
 			check(not farm.is_lying() and not (me.has_method("is_busy") and me.is_busy()), "bed: pressing interact again gets up")

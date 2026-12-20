@@ -1795,6 +1795,7 @@ func _lie_watch_input() -> void:
 	if InputMap.has_action("move_left") and InputMap.has_action("move_forward"):
 		wants_move = Input.get_vector("move_left", "move_right", "move_forward", "move_back").length() > 0.2
 	if InputMap.has_action("jump") and Input.is_action_pressed("jump"): wants_move = true
+	if InputMap.has_action("interact") and Input.is_action_just_pressed("interact"): wants_move = true   # second [E]
 	# safety net: if anything else ended the pose or moved the body, never leave a lying player drifting
 	var drifted: bool = _lie_player.global_position.distance_to(Vector3(_lie_stand.x, _lie_player.global_position.y, _lie_stand.z)) > 0.15
 	if drifted:
