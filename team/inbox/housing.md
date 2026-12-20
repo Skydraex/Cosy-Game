@@ -228,3 +228,5 @@ Fixes, in priority order:
 8. Clutter round two: curtains, 2–3 plants, basket, clock, bedside candle, something on the dresser besides the tiny pot.
 9. Shot 1's wide lens stretches the chair and lamp at the right edge; use ~60° FOV like shot 2.
 Re-shoot shot 2 after 1–5 and it is likely an approval.
+
+- [props&housing 19:55] Status vs AD round 15/23: textured furniture set DONE and wired (starter house, Farm catalogue, item models, icons; KayKit = fallback only); lab `-- --interior` shots at eye height, no stand-in. Round 23 #4 (armchair weave) done. OPEN: #1 ceiling, #2 three wood values, #3 saturation/exposure + window view + curtains, #5 floor grooves, #6 paintings + rug, #7 grain cracks, #8 clutter round two, #9 60 deg FOV on shot 1.
