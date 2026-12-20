@@ -119,6 +119,25 @@ func _run() -> void:
 		_stand_by(d)
 		await wait(0.5)
 		ok(String(d.get_interact_text(me)).begins_with("Talk to"), "daytime prompt: '%s'" % d.get_interact_text(me))
+	# ---------------------------------------------------------------- personal space (playtest P13)
+	# through the day: nobody who is visible and standing is ever inside anyone else
+	var worst := 99.0
+	var worst_pair := ""
+	for hour in [8, 10, 12, 14, 16, 18, 20]:
+		GameState.set_time(GameState.day(), hour * 60)
+		npcs.resync()
+		await wait(2.5)
+		for i in ids.size():
+			var a: Node3D = npcs.get_npc(ids[i])
+			if a.net_hidden or a._sitting: continue
+			for j in range(i + 1, ids.size()):
+				var b: Node3D = npcs.get_npc(ids[j])
+				if b.net_hidden or b._sitting: continue
+				var dd := Vector2(a.global_position.x - b.global_position.x, a.global_position.z - b.global_position.z).length()
+				if dd < worst:
+					worst = dd
+					worst_pair = "%s + %s at %d:00" % [ids[i], ids[j], hour]
+	ok(worst >= 1.1, "villagers keep their distance all day (closest pair %.2f m: %s)" % [worst, worst_pair])
 	_finish()
 
 func _finish() -> void:
