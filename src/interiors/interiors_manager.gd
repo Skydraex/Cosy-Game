@@ -31,7 +31,7 @@ var _sitting := false
 func _ready() -> void:
 	add_to_group("interiors")
 	NpcPlaces.portal_hook = Callable(self, "_portal")
-	NpcPlaces.floor_hook = Callable(VillageInteriors, "floor_y")
+	NpcPlaces.floor_hook = VillageInteriors.floor_y
 	NpcManager.service_hook = Callable(self, "_services")
 	Events.world_ready.connect(_on_world_ready)
 	Events.ui_panel_toggled.connect(_on_panel_toggled)
