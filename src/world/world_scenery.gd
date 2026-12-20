@@ -879,7 +879,7 @@ func _mountain_layer(n: FastNoiseLite, dn: FastNoiseLite, layer: int, rows: Arra
 		for r in nr - 1:
 			var a0 := i * nr + r
 			var a1 := (i + 1) * nr + r
-			for k in [a0, a1, a0 + 1, a1, a1 + 1, a0 + 1]:
+			for k in [a0, a0 + 1, a1, a1, a0 + 1, a1 + 1]:     # front faces look inward/up (no normal flip on the visible side)
 				st.set_color(cols[k])
 				# soft normals: mostly up + a little inward relief -> evenly lit from any sun direction (no dark walls)
 				var vv: Vector3 = verts[k]

@@ -5,10 +5,10 @@ extends RefCounted
 
 const VIEWS := {
 	"village": [Vector3(28, 14, 46), Vector3(0, 2, 0), 10.0],
-	"plaza": [Vector3(-10.6, 1.9, 17.4), Vector3(-2.0, 2.3, 2.0), 17.3],            # hero: eye height, ~8 m from the fountain, golden hour
+	"plaza": [Vector3(-2.0, 1.9, 18.2), Vector3(-3.6, 2.3, 2.0), 17.3],            # hero: eye height, ~8 m from the fountain, golden hour
 	"plaza_wide": [Vector3(8, 3.2, 20), Vector3(0, 2, -10), 15.0],
 	"lake_shore": [Vector3(-83, 2.4, 92), Vector3(-120, 2.0, 118), 16.5],                  # hero: shore level, framed by the bank trees
-	"night_plaza": [Vector3(-10.6, 1.9, 17.4), Vector3(-2.0, 2.3, 2.0), 22.5],
+	"night_plaza": [Vector3(-2.0, 1.9, 18.2), Vector3(-3.6, 2.3, 2.0), 22.5],
 	"plots": [Vector3(-20, 26, 110), Vector3(-30, 0, 50), 9.0],
 	"forest": [Vector3(-40, 12, -45), Vector3(-85, 4, -100), 11.0],
 	"quarry": [Vector3(60, 22, -40), Vector3(112, 4, -98), 13.0],
