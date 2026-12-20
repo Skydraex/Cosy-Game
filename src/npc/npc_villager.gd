@@ -747,7 +747,7 @@ func _update_overhead(delta: float) -> void:
 	_tag.visible = a > 0.01
 	_tag_title.visible = a > 0.01 and _tag_title.text != ""
 	if _marker.visible or _marker_kind != "":
-		_marker.visible = _marker_kind != "" and not net_hidden
+		_marker.visible = _marker_kind != ""   # also while indoors: the marker shows where to knock
 		_bob_t += delta
 		var lift := 0.0 if not bubble.visible else 0.45
 		_marker.position.y = _height + 0.95 + lift + sin(_bob_t * 2.6) * 0.09
@@ -849,8 +849,10 @@ func _make_umbrella(col: Color) -> Node3D:
 
 # =================================================================== interactable contract
 func get_interact_text(_player) -> String:
-	if net_hidden or not body.visible: return ""
 	if manager and manager.has_method("can_talk") and not manager.can_talk(id): return ""
+	# v0.1 playtest (QA): a villager who is indoors/asleep stays reachable, so talk_to/deliver quest steps never dead-end.
+	if net_hidden: return "Knock for %s" % String(data.get("name", id))
+	if not body.visible: return ""
 	return "Talk to %s" % String(data.get("name", id))
 
 func interact(player) -> void:

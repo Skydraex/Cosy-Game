@@ -265,8 +265,13 @@ func _step_farming() -> void:
 	var c0 := Layout.tile_center(pid, int(k0[0]), int(k0[1]))
 	put_player(c0 + Vector3(0, 0, 1.6))
 	if me.has_method("face_towards"): me.face_towards(c0)
-	await frames(3)
-	var tt: Dictionary = farm.target_tile(me)
+	# the turn is smoothed in physics: wait until the player really faces the tile
+	var want := Vector2i(int(k0[0]), int(k0[1]))
+	var tt: Dictionary = {}
+	for f in 120:
+		await get_tree().physics_frame
+		tt = farm.target_tile(me)
+		if f >= 10 and tt.get("tile") == want: break
 	note("aimed tile %s" % [tt])
 	if Inventory.has("hoe"):
 		await run_for(func(): await farm.use_tool_with(me, "hoe", false), 8.0)

@@ -227,3 +227,8 @@ The v2 skeleton is `%GeneralSkeleton` (Animation's convention), `set_move_speed(
 - Do NOT call the raw engine (`godot.real`) and do not `--import` a fresh copy from scratch.
 - See who is running/waiting: `tools/q.sh`. If your command dies (your own timeout), your engine job is stopped too, so give your timeout room for queue time.
 - Heavy headless logic tests can run on a faster second machine: add `[remote-test] <team>: res://tests/<file>` to team/inbox/build.md (tools/remote_ci.md). Screenshots stay local.
+
+## [from integration] 2026-12-20 17:55 Hidden villagers are knockable (I applied the small fix for the playtest build)
+`npc_villager.gd get_interact_text`: a `net_hidden` villager now returns "Knock for <name>" (same open_talk flow), and the quest
+marker stays visible while hidden. This closes the QA "prompt ''" fail in integration_playtest. Replace with a nicer door/knock
+flow whenever you like; please keep a non-empty prompt for quest givers at all hours.
