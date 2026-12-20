@@ -337,7 +337,7 @@ func _shots() -> void:
 			n += 1
 			cam.fov = float(f[5])
 			frame(b, f[0], f[1], f[2], f[3], f[4])
-			for i in 40:      # let the cut-away settle and particles start
+			for i in 22:      # let the cut-away settle and particles start
 				mgr._process(0.05)
 				await get_tree().process_frame
 			await snap("interiors_%s_%d" % [id, n])

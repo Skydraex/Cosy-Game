@@ -1599,7 +1599,7 @@ static func _arc(u: Vector3, v: Vector3) -> Basis:
 
 ## Flattens the vertical travel of the hips in a humanoid clip to `keep` × authored (optionally capped at max_travel
 ## metres) and re-solves both legs (two-bone IK, knee direction kept) so the ankles stay exactly where the clip put
-## them: feet stay planted, only the body stops bobbing. mode: "cycle" levels around a point `level` (0 lowest .. 1
+## them (a lifted foot follows a lowered body down to its contact height): feet stay planted, only the body stops bobbing. mode: "cycle" levels around a point `level` (0 lowest .. 1
 ## highest) of the cycle; "start" / "end" keep that frame's height. Returns {before, after} hip travel, or {}.
 static func level_hips(a: Animation, rest: Dictionary, keep: float, level := 0.35, max_travel := -1.0, mode := "cycle", motion_scale := 1.0) -> Dictionary:
 	if a == null or a.has_meta("hv_levelled") or not rest.has("Hips"): return {}
@@ -1634,10 +1634,16 @@ static func level_hips(a: Animation, rest: Dictionary, keep: float, level := 0.3
 	var ys: Array = []
 	var ymin := INF
 	var ymax := -INF
+	var ankle_floor: Array = [INF, INF]      # lowest height each ankle reaches in the clip = its ground contact height
 	for k in n:
 		var time := a.length * float(k) / float(n - 1)
 		times.append(time)
-		var y: float = ((parent_global.call("Hips", time) as Transform3D) * (local.call("Hips", time) as Transform3D)).origin.y
+		var gh0: Transform3D = (parent_global.call("Hips", time) as Transform3D) * (local.call("Hips", time) as Transform3D)
+		var y: float = gh0.origin.y
+		for li in 2:
+			var ch: Array = _LEG_CHAINS[li]
+			var ga: Transform3D = gh0 * (local.call(ch[0], time) as Transform3D) * (local.call(ch[1], time) as Transform3D) * (local.call(ch[2], time) as Transform3D)
+			ankle_floor[li] = minf(ankle_floor[li], ga.origin.y)
 		ys.append(y)
 		ymin = minf(ymin, y)
 		ymax = maxf(ymax, y)
@@ -1659,7 +1665,8 @@ static func level_hips(a: Animation, rest: Dictionary, keep: float, level := 0.3
 		var d := Vector3(0.0, (y_ref + (gh.origin.y - y_ref) * k_keep) - gh.origin.y, 0.0)
 		hips_pos.append((gp.affine_inverse() * (gh.origin + d)) / motion_scale)
 		var hips_basis := gh.basis.orthonormalized()
-		for chain in _LEG_CHAINS:
+		for li in 2:
+			var chain: Array = _LEG_CHAINS[li]
 			var gu: Transform3D = gh * (local.call(chain[0], time) as Transform3D)
 			var gl: Transform3D = gu * (local.call(chain[1], time) as Transform3D)
 			var gf: Transform3D = gl * (local.call(chain[2], time) as Transform3D)
@@ -1668,7 +1675,12 @@ static func level_hips(a: Animation, rest: Dictionary, keep: float, level := 0.3
 			var ankle_old := gf.origin + d
 			var la := (knee - hip).length()
 			var lb := (ankle_old - knee).length()
-			var to := gf.origin - hip
+			# ankle target: where the clip put it. When the body is lowered (the flight / high part of a bouncy cycle)
+			# the lifted foot comes down with it, but never below its own ground-contact height, so the leg keeps its
+			# shape instead of tucking up under a lowered body, and a planted foot stays planted.
+			var ankle_goal := gf.origin
+			if d.y < 0.0: ankle_goal.y = maxf(float(ankle_floor[li]), ankle_goal.y + d.y)
+			var to := ankle_goal - hip
 			var c := clampf(to.length(), absf(la - lb) + 0.0005, (la + lb) * 0.9995)
 			var bu := gu.basis.orthonormalized()
 			var bl := gl.basis.orthonormalized()

@@ -75,7 +75,7 @@ func _process(delta: float) -> void:
 	if _lantern_mat:
 		_lantern_mat.emission_energy_multiplier = 0.4 + lamp_on * 3.0
 	if _pool_mat:
-		_pool_mat.albedo_color = Color(1.0, 0.72, 0.4, 1.0) * (lamp_on * 0.55)
+		_pool_mat.albedo_color = Color(1.0 * lamp_on, 0.72 * lamp_on, 0.4 * lamp_on, 1.0)
 		_pools_root.visible = lamp_on > 0.01
 	# clouds drift and follow the sky colours
 	if _cloud_mat:
@@ -358,6 +358,8 @@ func light_pool(pos: Vector3, radius := 3.6) -> void:
 		_pool_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 		_pool_mat.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
 		_pool_mat.disable_receive_shadows = true
+		_pool_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+		_pool_mat.no_depth_test = false
 		var g := Gradient.new()
 		g.offsets = PackedFloat32Array([0.0, 0.45, 1.0])
 		g.colors = PackedColorArray([Color(1, 1, 1, 1), Color(0.45, 0.45, 0.45, 1), Color(0, 0, 0, 1)])

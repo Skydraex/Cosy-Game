@@ -169,9 +169,13 @@ static func board_test(tree: SceneTree, hud: Node) -> void:
 	if rb:
 		move_to(root, rb.get_global_rect().get_center())
 		var ov := root.gui_get_hovered_control()
-		print("[ui_click] info Remove at %s hovered=%s disabled=%s" % [str(rb.get_global_rect()), str(ov.get_path()) if ov else "none", str(rb.disabled)])
+		var fired := [0]
+		rb.pressed.connect(func(): fired[0] += 1)
+		print("[ui_click] info Remove at %s hovered_is_button=%s list_before=%s" % [str(rb.get_global_rect()), str(ov == rb), str(load("res://src/ui/ui_friends.gd").list())])
 		click_at(root, rb.get_global_rect().get_center())
+		print("[ui_click] info pressed fired %d time(s), list right after=%s" % [fired[0], str(load("res://src/ui/ui_friends.gd").list())])
 		for i in 4: await tree.process_frame
+		print("[ui_click] info list 4 frames later=%s" % str(load("res://src/ui/ui_friends.gd").list()))
 	else:
 		print("[ui_click] info no Remove button; row=%s friends=%s" % [str(jr), str(load("res://src/ui/ui_friends.gd").list())])
 	check(rb != null and not "Juniper" in load("res://src/ui/ui_friends.gd").list(), "friends: Remove button works (real click)")

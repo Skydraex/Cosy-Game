@@ -67,6 +67,12 @@ calls `Net.local_player().set_input_locked(true)` (if present); closing restores
 - Visiting Board / Friends (`visiting_board`, `friends`; SPEC v12): players on the server + your friends with a Visit button, and a
   friends tab (add/remove by character name, `UiFriends`, saved in `GameState.profile.friends`). Travel is delegated to a node in group
   `home_plots`: `visit(name)`, optional `can_visit(name)`, `go_home()`, `current_plot_owner()`, signal `plots_changed`.
+  On your own plot the board shows "Visitors allowed: Everyone / Friends / Nobody" (`visit_policy` / `set_visit_policy`); inside any plot
+  a "Leave" row (`leave()`), and "Go home" while visiting. A refused visit shows `visit_block_reason(name)` under the name with Visit disabled.
+- Minimap inside a home plot: a Home card ("Your Home" / "<Owner>'s Home") with the plot square, the people in that plot and your arrow,
+  instead of the valley map.
+- Esc menu: Resume, then a two-column grid (Invite friends, Plot permissions, Friends, Collection, Photo mode, Unstuck, Settings, Controls),
+  then Save & quit. Keep it under ~700 px tall; ten stacked buttons filled the whole 900 px screen.
 - **Window close button (P11):** `UiWindow`'s X sits in a Node2D holder added AFTER the card. Controls are hit-tested in tree order
   (z_index is draw-only), so anything that overlaps a later sibling must come later in the tree or it never gets the click.
 - **Creator / wardrobe preview (P3/P17):** holds a still pose (Idle frozen at frame 0, no breathing/look-around/hair sway; blink only).

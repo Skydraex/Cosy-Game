@@ -384,8 +384,9 @@ func unstuck() -> void:
 func nearest_standable(from: Vector3, min_radius := 0.0) -> Vector3:
 	if _world == null:
 		return Vector3(from.x, 0.0, from.z)
-	if min_radius <= 0.0 and _world.has_method("nearest_shore_point") and _world.has_method("is_water") and _world.is_water(from.x, from.z):
-		var sp = _world.nearest_shore_point(from)
+	# Water team's shore finder (terrain-aware, a step back from the waterline); we add our own capsule test
+	if min_radius <= 0.0 and _world.has_method("nearest_standable_shore_point") and _world.has_method("is_water") and _world.is_water(from.x, from.z):
+		var sp = _world.nearest_standable_shore_point(from, 0.0, Callable(self, "_capsule_free_at"))
 		if sp is Vector3 and _standable(sp):
 			return Vector3(sp.x, _ground_height(sp, sp.y) + 0.05, sp.z)
 	var r := min_radius
@@ -552,14 +553,22 @@ func _local_physics(delta: float) -> void:
 		velocity.y = maxf(velocity.y - g * delta, -float(t.max_fall_speed))
 
 	var pre_vel := velocity
+	var pre_pos := global_position
 	move_and_slide()
 	if is_on_floor():
 		floor_snap_length = float(t.floor_snap)
-	# step up small ledges (fences' bases, rocks, stairs); the drawn body eases up instead of popping
+	# step up small ledges (fences' bases, rocks, stairs)
 	if is_on_floor() and is_on_wall() and target_h.length() > 0.5:
-		var y0 := global_position.y
 		_try_step(Vector3(pre_vel.x, 0, pre_vel.z) * delta * 2.0)
-		_vis_off_y -= global_position.y - y0
+	# a sudden change of height while grounded (step up, snap down a kerb) is eased for the drawn body and the camera;
+	# anything a walkable slope explains is left alone
+	if on_floor and is_on_floor():
+		var moved := global_position - pre_pos
+		var fn := get_floor_normal()
+		var slope_dy := -(moved.x * fn.x + moved.z * fn.z) / maxf(fn.y, 0.3)     # height change the slope itself explains
+		var pop := moved.y - slope_dy
+		if absf(pop) > 0.03:
+			_vis_off_y -= pop
 	_ground_safety()
 	_safety_watch(delta, dir != Vector3.ZERO)
 
@@ -692,14 +701,17 @@ func _standable(c: Vector3) -> bool:
 		var q: Vector3 = c + o
 		if absf(_ground_height(q, h) - h) > 0.45: return false       # too steep to stand on
 		if _world.has_method("is_water") and _world.is_water(q.x, q.z): return false
-	if _capsule and is_inside_tree():
-		var prm := PhysicsShapeQueryParameters3D.new()
-		prm.shape = _capsule
-		prm.transform = Transform3D(Basis.IDENTITY, Vector3(c.x, h + _capsule.height * 0.5 + 0.12, c.z))
-		prm.collision_mask = collision_mask
-		prm.exclude = [get_rid()]
-		if not get_world_3d().direct_space_state.intersect_shape(prm, 1).is_empty(): return false
-	return true
+	return _capsule_free_at(Vector3(c.x, h, c.z))
+
+## True if the body would fit standing with its feet at `feet` (nothing solid in the way).
+func _capsule_free_at(feet: Vector3) -> bool:
+	if _capsule == null or not is_inside_tree(): return true
+	var prm := PhysicsShapeQueryParameters3D.new()
+	prm.shape = _capsule
+	prm.transform = Transform3D(Basis.IDENTITY, Vector3(feet.x, feet.y + _capsule.height * 0.5 + 0.12, feet.z))
+	prm.collision_mask = collision_mask
+	prm.exclude = [get_rid()]
+	return get_world_3d().direct_space_state.intersect_shape(prm, 1).is_empty()
 
 func _rescue(reason: String) -> void:
 	if _rescue_busy or not is_local(): return

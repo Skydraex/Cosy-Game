@@ -95,7 +95,7 @@ func _run() -> void:
 	Input.action_press("move_forward", 0.5)
 	await _frames(1.5, [0.7, 1.0, 1.3], "walk")
 	Input.action_press("move_forward", 1.0)
-	await _frames(2.0, [0.5, 0.63, 0.76, 1.5, 1.63, 1.76], "run")
+	await _frames(3.0, [0.5, 0.63, 0.76, 2.4, 2.53, 2.66], "run")
 	Input.action_release("move_forward")
 	Input.action_press("move_right")
 	await _frames(1.2, [0.1, 0.25, 0.45, 0.9], "turn")
@@ -109,7 +109,7 @@ func _run() -> void:
 	var stop_dist := p.global_position.distance_to(stop_from)
 
 	var walk := _seg("walk", 0.7)
-	var run_flat := _seg("run", 1.3)            # past the step
+	var run_flat := _seg("run", 2.2)            # past the step
 	var run_all := _seg("run")
 	var jump := _seg("jump")
 	var idle := _seg("idle")
@@ -126,7 +126,7 @@ func _run() -> void:
 		max_dy = maxf(max_dy, absf(run_all[i].y - run_all[i - 1].y))
 		max_body_dy = maxf(max_body_dy, absf(run_all[i].body_y - run_all[i - 1].body_y))
 	print("[mv] 0.3 m step: collider moved up to %.3f m in one frame, drawn body at most %.3f m" % [max_body_dy, max_dy])
-	_check(max_dy < 0.16, "step-up is eased for the drawn body")
+	_check(max_dy < 0.12, "step up / down is eased for the drawn body")
 	var apex := 0.0
 	var air_frames := 0
 	var min_scale := 1.0

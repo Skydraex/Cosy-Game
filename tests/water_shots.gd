@@ -3,12 +3,12 @@ extends SceneTree
 ##   tools/water/shot.sh <copy> fp|gl <prefix> [views]     -> /tmp/water_out/<prefix><view>.png
 ## args: --wout=DIR --wprefix=P --wviews=a,b  --water-no-depth
 const VIEWS := {
-	"lake": [Vector3(-80, 10, 70), Vector3(-125, -1, 120), 15.5],
+	"lake": [Vector3(-60, 17, 102), Vector3(-128, -3, 116), 15.5],
 	"shore": [Vector3(-84.0, 0.6, 96.0), Vector3(-96, -1.4, 106), 15.5],
 	"top": [Vector3(-96, 16, 96), Vector3(-100, -1.2, 104), 12.5],
 	"river": [Vector3(30, 7, 122), Vector3(4, -1, 146), 14.0],
 	"waterfall": [Vector3(-136, 4, 116), Vector3(-158, 4, 110), 15.0],
-	"night": [Vector3(-80, 8, 72), Vector3(-125, -1, 120), 22.5],
+	"night": [Vector3(-60, 12, 102), Vector3(-128, -3, 116), 22.5],
 	"sunset": [Vector3(-75, 5, 82), Vector3(-140, 0, 118), 18.6],
 	"pond": [Vector3(66, 5, 92), Vector3(56, -1.2, 80), 10.5],
 }
@@ -34,6 +34,7 @@ func _run() -> void:
 	print("[water_shots] renderer=", RenderingServer.get_current_rendering_method())
 	var w = load("res://src/world/world_builder.gd").new()
 	root.add_child(w)
+	await create_timer(2.0).timeout          # let the noise textures finish generating
 	var cam := Camera3D.new()
 	cam.far = 2000.0
 	cam.fov = 60.0

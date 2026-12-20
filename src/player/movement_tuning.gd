@@ -28,7 +28,7 @@ extends Resource
 # ------------------------------------------------------------------ lean (body tilts into turns / acceleration)
 @export_group("Lean")
 @export var lean_turn_deg := 7.0          # max roll into a turn at run speed
-@export var lean_turn_gain := 0.022       # roll degrees per (deg/s of turning × speed fraction)
+@export var lean_turn_gain := 0.03        # roll degrees per (deg/s of turning × speed fraction)
 @export var lean_accel_deg := 3.0         # max forward / back pitch from speeding up / braking
 @export var lean_sharpness := 7.0
 
@@ -70,8 +70,9 @@ extends Resource
 @export var hips_keep_swing := 0.65       # tool swings: keep anticipation / follow-through, lose the pogo
 ## Hard cap (metres, on the slim build) on the vertical hip travel of walk / run after the scaling above.
 @export var hips_max_travel := 0.035
-## Where the levelled hips sit between the lowest (0) and highest (1) point of the authored cycle.
-@export var hips_level := 0.35
+## Where the levelled hips sit between the lowest (0) and highest (1) point of the authored cycle. High = upright,
+## legs fairly straight at contact (a glide); low = a crouched, bent-knee gait.
+@export var hips_level := 0.8
 ## Gait playback follows ground speed (feet do not slide) within these limits.
 @export var gait_scale_min := 0.7
 @export var gait_scale_max := 1.45
@@ -88,7 +89,7 @@ extends Resource
 @export var cam_follow := 16.0
 @export var cam_follow_vertical := 6.0
 ## While airborne the camera barely follows height (a jump does not bounce the view) unless you leave this band (m).
-@export var cam_air_follow := 2.0
+@export var cam_air_follow := 1.2
 @export var cam_air_band := 1.4
 @export var cam_zoom_sharpness := 9.0
 ## Camera pulls in fast when something blocks it and eases back out slowly.
