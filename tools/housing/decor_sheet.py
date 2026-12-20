@@ -12,6 +12,9 @@ items = [("decor_shelf_books", -2.4, 0), ("decor_herbs", -1.2, 0), ("decor_frame
 if "--furn" in sys.argv:
     items = [("furn_bed", -2.7, 1.3), ("furn_table", -1.1, 0.8), ("furn_chair", -0.15, 0.8), ("furn_lamp", 0.7, 0.8),
              ("furn_dresser", 1.75, 0.8), ("furn_armchair", 3.0, 0.9)]
+if "--clutter" in sys.argv:
+    items = [("decor_curtains", -2.6, 0), ("decor_clock", -1.45, 0), ("decor_frame_a", -0.55, 0), ("decor_frame_b", 0.35, 0),
+             ("decor_plant", 1.3, 0.7), ("decor_basket", 2.2, 0.9), ("decor_bedside", 3.0, 0.9), ("decor_rug", -0.6, 2.2)]
 for name, x, z in items:
     before = set(bpy.data.objects)
     bpy.ops.import_scene.gltf(filepath=os.path.join(OUT, name + ".glb"))

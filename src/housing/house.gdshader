@@ -19,9 +19,11 @@ uniform float metallic : hint_range(0.0, 1.0) = 0.0;
 uniform float base_dirt : hint_range(0.0, 1.0) = 0.0;   // darken toward the wall foot (object-space y 0.9 .. 1.6)
 uniform float moss_amount : hint_range(0.0, 1.0) = 0.0; // roofs: moss creeping up from the eaves (UV.y = metres up the slope)
 uniform vec3 moss_color : source_color = vec3(0.36, 0.44, 0.26);
-uniform float saturation : hint_range(0.0, 2.0) = 1.06;
+uniform float saturation : hint_range(0.0, 2.0) = 0.96;
+uniform float soften : hint_range(0.0, 1.0) = 0.0;       // lifts the darkest texture lines (grain cracks, plank seams) to this luminance
 group_uniforms Glow;
 uniform bool is_glass = false;
+uniform bool glass_inside = false;                       // room side of a window pane: soft painted view instead of the glow
 uniform float night = 0.0;
 uniform vec3 glow_color : source_color = vec3(1.0, 0.72, 0.38);
 group_uniforms;
@@ -50,7 +52,12 @@ void fragment() {
 		}
 	}
 	LdTex t = ld_tex_sample(UV, ld_wpos, ld_wnrm);
-	vec3 c = albedo.rgb * t.albedo * v_col.rgb;
+	vec3 ta = t.albedo;
+	if (soften > 0.0) {
+		float tl = dot(ta, vec3(0.299, 0.587, 0.114));
+		ta *= mix(1.0, clamp(soften / max(tl, 0.02), 1.0, 3.0), 0.75);   // dark lines rise most of the way to the floor value
+	}
+	vec3 c = albedo.rgb * ta * v_col.rgb;
 	if (tint_mode == 1) {
 		c *= plaster_tint.rgb;
 	} else if (tint_mode == 2) {
@@ -70,7 +77,20 @@ void fragment() {
 	c *= 0.95 + 0.1 * n2;
 	float l = dot(c, vec3(0.299, 0.587, 0.114));
 	c = max(mix(vec3(l), c, saturation), vec3(0.0));
-	if (is_glass) {
+	if (is_glass && glass_inside) {
+		// soft view through the pane: sky gradient (day blue -> dusk peach/lavender) over rounded garden hills
+		float h = smoothstep(1.45, 2.65, v_obj.y);
+		vec3 day = mix(vec3(0.80, 0.88, 0.90), vec3(0.50, 0.68, 0.88), h);
+		vec3 dusk = mix(vec3(0.95, 0.66, 0.50), vec3(0.36, 0.36, 0.60), h);
+		vec3 sky = mix(day, dusk * 0.8, night);
+		float hill = 1.62 + 0.07 * sin(v_obj.x * 5.0 + 1.0) + 0.04 * sin(v_obj.x * 11.0);
+		vec3 green = mix(vec3(0.42, 0.56, 0.36), vec3(0.20, 0.27, 0.28), night);
+		sky = mix(green, sky, smoothstep(hill - 0.03, hill + 0.05, v_obj.y));
+		ALBEDO = sky * 0.25;
+		EMISSION = sky * 0.75;
+		ROUGHNESS = 0.3;
+		SPECULAR = 0.3;
+	} else if (is_glass) {
 		float fres = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 2.0);
 		ALBEDO = mix(c * 0.55 + vec3(0.2, 0.25, 0.3) * fres, c * 0.15, night);
 		EMISSION = glow_color * night * (1.6 + 0.25 * sin(TIME * 2.3 + ld_wpos.x * 1.3 + ld_wpos.z));

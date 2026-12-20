@@ -78,24 +78,27 @@ static func icon_path(id: String) -> String:
 const TEX_DIR := "res://assets/textures/"
 const SURFACES := {
 	"hs_plaster": {"sets": ["plaster_clean", "plaster"], "tint": 1, "color": Color(1, 1, 1), "fallback": Color("#f2e7d3"), "base_dirt": 1.0, "normal": 0.7},
-	"hs_timber": {"sets": ["wood_beam"], "color": Color(1, 1, 1), "fallback": Color("#5e3a24")},
-	"hs_wood": {"sets": ["wood_beam_honey", "wood_beam"], "color": Color(1.0, 1.0, 1.0), "fallback": Color("#8c5a36")},
-	"hs_door": {"sets": ["wood_planks_honey", "wood_beam_honey", "wood_beam"], "color": Color(1.05, 0.97, 0.9), "fallback": Color("#a5683a")},
-	"hs_floor": {"sets": ["wood_planks"], "color": Color(1, 1, 1), "fallback": Color("#b9824a")},
+	"hs_timber": {"sets": ["wood_beam_walnut", "wood_beam"], "color": Color(0.92, 0.9, 0.9), "fallback": Color("#5e3a24"), "soften": 0.05},
+	# three wood values (AD r23): dark walnut beams, mid floor/trim, light pine furniture
+	"hs_wood": {"sets": ["wood_beam_honey", "wood_beam"], "color": Color(0.84, 0.8, 0.78), "fallback": Color("#8c5a36"), "soften": 0.14, "sat": 0.85, "normal": 0.6},
+	"hs_pine": {"sets": ["wood_beam_honey", "wood_beam"], "color": Color(1.1, 1.08, 1.02), "fallback": Color("#c9a070"), "soften": 0.17, "sat": 0.78, "normal": 0.5},
+	"hs_door": {"sets": ["wood_planks_honey", "wood_beam_honey", "wood_beam"], "color": Color(1.05, 0.97, 0.9), "fallback": Color("#a5683a"), "soften": 0.14},
+	"hs_floor": {"sets": ["wood_planks"], "color": Color(0.7, 0.61, 0.56), "fallback": Color("#8f6a48"), "soften": 0.13, "sat": 0.85},
 	"hs_stone": {"sets": ["fieldstone", "stone_foundation", "cobble"], "color": Color(1, 1, 1), "fallback": Color("#c2b4a0")},
 	"hs_roof": {"sets": ["roof_shingle_slate", "roof_shingle_clay", "roof_slate"], "tint": 2, "color": Color(1, 1, 1), "fallback": Color(1, 1, 1), "moss": 0.5},
 	"hs_thatch": {"sets": ["thatch", "thatch_straw"], "color": Color("#e8c27c"), "fallback": Color("#d9b062"), "normal": 1.2},
-	"hs_paint": {"sets": ["wood_planks_painted"], "tint": 2, "color": Color(1, 1, 1), "fallback": Color(1, 1, 1)},
+	"hs_paint": {"sets": ["wood_planks_painted"], "tint": 2, "color": Color(1.25, 1.25, 1.25), "fallback": Color(1, 1, 1), "soften": 0.2, "sat": 0.75},
 	"hs_metal": {"sets": ["metal_iron"], "color": Color(1, 1, 1), "fallback": Color("#4b4450"), "metallic": 0.5, "rough": 0.45},
 	"hs_brass": {"sets": ["metal_brass"], "color": Color(1, 1, 1), "fallback": Color("#e0b550"), "metallic": 0.7, "rough": 0.35},
-	"hs_cloth": {"sets": ["fabric_cotton", "fabric_linen", "fabric_canvas"], "color": Color(1, 1, 1), "fallback": Color(1, 1, 1)},
+	"hs_cloth": {"sets": ["fabric_cotton", "fabric_linen", "fabric_canvas"], "color": Color(1, 1, 1), "fallback": Color(1, 1, 1), "sat": 0.8},
 	"hs_rope": {"sets": ["rope"], "color": Color(1, 1, 1), "fallback": Color("#c9a46a")},
 	"hs_copper": {"sets": ["metal_copper"], "color": Color(1, 1, 1), "fallback": Color("#c87a4a"), "metallic": 0.6, "rough": 0.4},
-	"hs_main": {"sets": [], "color": Color(1, 1, 1)},
+	"hs_main": {"sets": [], "color": Color(1, 1, 1), "sat": 0.85},
 }
 
 static var _mats: Dictionary = {}
 static var mat_fire: ShaderMaterial = null
+static var mat_glass_in: ShaderMaterial = null
 static var _shader: Shader = null
 
 static func _ensure_mats() -> void:
@@ -104,6 +107,10 @@ static func _ensure_mats() -> void:
 	mat_glass = ShaderMaterial.new()
 	mat_glass.shader = _shader
 	mat_glass.set_shader_parameter("is_glass", true)
+	mat_glass_in = ShaderMaterial.new()
+	mat_glass_in.shader = _shader
+	mat_glass_in.set_shader_parameter("is_glass", true)
+	mat_glass_in.set_shader_parameter("glass_inside", true)
 	mat_fire = ShaderMaterial.new()
 	var fs := Shader.new()
 	fs.code = """shader_type spatial;
@@ -124,6 +131,7 @@ static func surface_material(mname: String) -> ShaderMaterial:
 	var key := mname
 	for k in SURFACES:
 		if mname.begins_with(k): key = k
+	if mname.begins_with("hs_glassin"): return mat_glass_in
 	if mname.begins_with("hs_glass"): return mat_glass
 	if mname.begins_with("hs_fire"): return mat_fire
 	if _mats.has(key): return _mats[key]
@@ -135,6 +143,8 @@ static func surface_material(mname: String) -> ShaderMaterial:
 	m.set_shader_parameter("moss_amount", float(d.get("moss", 0.0)))
 	m.set_shader_parameter("metallic", float(d.get("metallic", 0.0)))
 	m.set_shader_parameter("roughness", float(d.get("rough", 0.85)))
+	m.set_shader_parameter("soften", float(d.get("soften", 0.0)))
+	m.set_shader_parameter("saturation", float(d.get("sat", 0.96)))
 	# big flat planes catch Lookdev's grazing rim as a white wash: keep it subtle (roofs almost none)
 	m.set_shader_parameter("ld_rim_strength", 0.04 if key in ["hs_roof", "hs_thatch"] else 0.14)
 	var got := false
@@ -169,6 +179,7 @@ static func surface_material(mname: String) -> ShaderMaterial:
 static func set_night(v: float) -> void:
 	_ensure_mats()
 	mat_glass.set_shader_parameter("night", v)
+	mat_glass_in.set_shader_parameter("night", v)
 
 # ------------------------------------------------------------------ pieces
 ## Instantiate a kit piece (e.g. "wall_window", "roof_5_thatch"). Returns null if missing.

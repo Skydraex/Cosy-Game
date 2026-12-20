@@ -97,31 +97,30 @@ func wait(s: float) -> void:
 func run_interior(pid: int, o: Vector3) -> void:
 	stand_in.visible = false
 	stand_in.global_position = o + Vector3(2.25, HouseKit.FLOOR_Y, 2.6)
-	cam.fov = 72
+	cam.fov = 60
 	GameState.set_time(GameState.day(), 19 * 60 + 30)
 	var sun := get_tree().root.get_node("Main/WorldRoot/Sun") as DirectionalLight3D
-	sun.light_energy = 0.55
+	sun.light_energy = 0.4
 	sun.light_color = Color(1.0, 0.72, 0.5)
 	sun.rotation_degrees = Vector3(-18, -120, 0)
 	var we := get_tree().root.find_child("WorldEnvironment", true, false) as WorldEnvironment
 	if we:
-		we.environment.ambient_light_energy = 0.55
-		we.environment.ambient_light_color = Color(0.72, 0.7, 0.9)
+		we.environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+		we.environment.ambient_light_energy = 0.5
+		we.environment.ambient_light_color = Color(0.7, 0.68, 0.9)   # lavender shadow against the warm lamp/candle pools
+		we.environment.tonemap_exposure = 0.82
 	housing._update_night(true)
-	for v in [housing.view(pid)]:
-		v.set_night(0.85)
-	look(o + Vector3(3.3, 1.65, 3.95), o + Vector3(1.0, 0.8, 0.9))
-	await wait(1.5)
-	housing.view(pid).set_night(0.85)
-	await snap("/tmp/hl_v4_a.png")
-	look(o + Vector3(0.55, 1.7, 3.95), o + Vector3(3.3, 0.8, 1.1))
-	await wait(1.2)
-	housing.view(pid).set_night(0.85)
-	await snap("/tmp/hl_v4_b.png")
-	look(o + Vector3(3.2, 1.7, 1.2), o + Vector3(0.9, 0.7, 3.6))
-	await wait(1.2)
-	housing.view(pid).set_night(0.85)
-	await snap("/tmp/hl_v4_c.png")
+	var shots := [
+		["/tmp/hl_v5_a.png", Vector3(0.5, 1.7, 4.0), Vector3(3.2, 0.95, 1.0)],     # AD's "shot 2": from the door corner to bed/dresser/table
+		["/tmp/hl_v5_b.png", Vector3(3.9, 1.65, 3.95), Vector3(1.0, 0.95, 0.9)],
+		["/tmp/hl_v5_c.png", Vector3(3.2, 1.7, 0.9), Vector3(0.7, 0.9, 3.6)],
+	]
+	for sh in shots:
+		look(o + sh[1], o + sh[2])
+		await wait(1.5)
+		housing.view(pid).set_night(0.85)
+		await wait(0.2)
+		await snap(sh[0])
 
 func run() -> void:
 	var pid := 0

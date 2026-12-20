@@ -82,6 +82,9 @@ func update_cutaway(delta: float, cam: Camera3D, focus: Vector3) -> void:
 	for rid in rooms:
 		var rm: HouseRoom = rooms[rid]
 		_step(rid + "/roof", 1.0 if inside else 0.0, delta, func(): return rm.roof_geoms(), -1000.0)
+		# the ceiling only gets out of the way for a camera that looks down from above it
+		var above: bool = cpos.y > rm.global_position.y + 3.3
+		_step(rid + "/ceil", 1.0 if (inside and above) else 0.0, delta, func(): return rm.ceil_geoms(), -1000.0)
 		var h: float = HouseKit.half(rm.size)
 		for side in HouseKit.SIDES:
 			var target := 0.0

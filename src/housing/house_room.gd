@@ -24,6 +24,11 @@ const FURN := {
 	"frame_a": {"kit": "decor_frame_a"},
 	"frame_b": {"kit": "decor_frame_b"},
 	"rug_pattern": {"kit": "decor_rug"},
+	"curtains": {"kit": "decor_curtains"},
+	"plant_floor": {"kit": "decor_plant", "box": Vector3(0.4, 0.5, 0.4)},
+	"basket": {"kit": "decor_basket", "box": Vector3(0.5, 0.35, 0.5)},
+	"clock": {"kit": "decor_clock"},
+	"bedside": {"kit": "decor_bedside", "box": Vector3(0.5, 0.55, 0.5), "light": Vector3(0.08, 0.72, -0.07)},
 	"hydrangea_blue": {"kit": "decor_hydrangea_blue", "box": Vector3(0.9, 0.7, 0.9), "ground": true},
 	"hydrangea_pink": {"kit": "decor_hydrangea_pink", "box": Vector3(0.9, 0.7, 0.9), "ground": true},
 }
@@ -44,6 +49,7 @@ var interior_light: OmniLight3D = null
 var body: StaticBody3D = null
 var furniture: Node3D = null
 var fireplace: Node3D = null
+var ceiling: Node3D = null
 var fire_light: OmniLight3D = null
 var _fire_t := 0.0
 var _parts_in_order: Array = []
@@ -119,6 +125,12 @@ func build(room_id: String, d: Dictionary, ctx: Dictionary) -> void:
 	if n >= 5:
 		_add_fireplace(n, h)
 
+	if not ghost:
+		ceiling = HouseKit.piece("ceil_%d" % n)   # plank ceiling + beams; cut away only when the camera is above it
+		if ceiling:
+			ceiling.name = "Ceiling"
+			add_child(ceiling)
+			_parts_in_order.append(ceiling)
 	roof = HouseKit.piece("roof_%d_%s" % [n, st.kind])
 	if roof:
 		roof.name = "Roof"
@@ -367,6 +379,9 @@ func side_geoms(side: String) -> Array:
 	var nxt: Node3D = corners[(si + 1) % 4] if corners.size() == 4 else null
 	if nxt: HouseKit.geoms(nxt, out)
 	return out
+
+func ceil_geoms() -> Array:
+	return HouseKit.geoms(ceiling) if ceiling else []
 
 func roof_geoms() -> Array:
 	return HouseKit.geoms(roof) if roof else []
