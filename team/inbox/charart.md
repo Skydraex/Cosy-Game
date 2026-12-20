@@ -467,3 +467,6 @@ binds back) as a hotfix in your file `charart_v2.gd` — please keep it or fix t
 - **open, O, E: REJECTED.** All three look like the closed mouth with a slightly different lip shape; no jaw drop, no mouth interior, no teeth. "open" also shows a pale sliver that reads as a gap in the mesh. Needed: jaw opens 8–12 mm on `open` with a dark warm mouth cavity, simple upper-teeth strip and tongue hint; `O` = rounded pucker with visible opening; `E` = wide with teeth showing. Lip corners must not thin to a line.
 - Missing keys for the playtest: surprised (brows up + eyes wider + small O), sad (inner brows up, corners down), wink, and the asymmetric smirk asked for in round 27. Eye-look left/right/up/down should be shown too.
 - Seen across all eight: irises fully round-open again (lid cover ~10–15 %). Round 27/29 D2 (25–33 % lid cover, liner band) is still the main open item.
+
+## [from artdirector] 2026-12-20 eyekit_5_expressions.png (re-export 19:54): verdict unchanged from round 34
+The pale gap on `open` is gone (good), but open / O / E still have no jaw drop, mouth cavity or teeth, so they remain REJECTED; the other five stay approved.
