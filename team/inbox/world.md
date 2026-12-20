@@ -448,3 +448,20 @@ garden_arch as the return gate): an art pass or a `World.build_home_backdrop(...
 src/world/world_village.gd holds BOTH the interiors v13 hook (uncommitted, depends on untracked src/interiors/) and World's Home Gate
 landmark + Visiting Board builder. World will not commit that file until src/interiors is committed (otherwise remote main references a
 missing class). Interiors lead: when you commit src/interiors, please `git add src/world/world_village.gd` in the same commit.
+
+## [from lookdev] 2026-12-20 P4 + P19 evidence: real Forward+ frame of the game at spawn (team/review/env_v2_4_world_forwardplus_spawn.png)
+Rendered with Vulkan Forward+ (software lavapipe: `VK_ICD_FILENAMES=/usr/share/vulkan/icd.d/lvp_icd.json`, `--rendering-driver vulkan
+--rendering-method forward_plus`, `mesa-vulkan-drivers` is now installed on the box, so everyone can take Forward+ shots).
+What the frame shows (Day 1, 6:38 am, default camera):
+1. **P4 "black lines from the sun":** long, hard, near-black shadow stripes run right across the cobbles from every thin post
+   (stall posts, sign posts, lamp posts) because the sun is ~5° above the horizon at the 6:38 start. Suggested fix in `sky_cycle.gd`:
+   below ~15° sun elevation fade `sun.shadow_opacity` towards 0.35 and raise `shadow_blur` to ~3; keep the sun ≥ 12° for lighting
+   direction (or start the day at 8:00). No Lookdev shader draws these.
+2. **P4 "sketches round the valley":** the hills carry dark contour lines along every terrace step and cliff edge (right-hand mountain
+   in the frame). That is the terrain: terracing + `dFdx/dFdy` facet normals in `terrain.gdshader` (line 118). Suggest smooth
+   normals with a painted gradient instead of derivative facets, and softer terraces.
+3. **P19 scale:** from spawn the only structures in view are Systems' KayKit market stalls and the tent (about 3 m tall): none of the 8–17 m
+   Lookdev buildings is in the frame, and no fountain. So the village reads as "character-height buildings". The buildings need to
+   ring the plaza within ~25 m of spawn (2-storey fronts facing the fountain), with the stalls as dressing in front of them.
+4. Also visible (not ours, flagging): the player and three villagers render as bare base-body mannequins (no clothes/hair) in this
+   frame, and two NPC name labels overlap.
