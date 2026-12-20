@@ -9,6 +9,7 @@ max_angle_deg  hard cap on how far a segment may swing away from its styled dire
 *_scale        per bone root->tip multipliers; a soft, lightly damped last bone gives the tip lag + overshoot
 hang           per bone 0..1: 0 = follows every head tilt rigidly, 1 = keeps hanging straight down when the head/body tilts
 inertia        0..1 share of the body's travel the hair feels (run/jump trail); turns and head motion are always felt fully
+max_bend_deg   optional: most a segment may bend away from the one above it (default 28; stops kinks)
 max_out        m per segment a point may flare outward from the head axis beyond its styled place (far-side lift cap)
 """
 SPRING_TUNING = {
@@ -18,7 +19,7 @@ SPRING_TUNING = {
     "long_curls":        {"stiffness": 1.2, "drag": 0.34, "gravity": 2.2, "radius": 0.03, "max_angle_deg": 30,
                           "stiffness_scale": [1.0, 0.6, 0.30], "drag_scale": [1.0, 0.75, 0.5],
                           "hang": [0.1, 0.25, 0.4], "inertia": 0.13, "max_out": 0.018},
-    "braided_pigtails":  {"stiffness": 1.0, "drag": 0.28, "gravity": 1.3, "radius": 0.02, "max_angle_deg": 55,
+    "braided_pigtails":  {"stiffness": 1.0, "drag": 0.28, "gravity": 1.6, "radius": 0.018, "max_angle_deg": 42, "max_bend_deg": 22,
                           "stiffness_scale": [1.0, 0.65, 0.42], "drag_scale": [1.0, 0.8, 0.62],
                           "hang": [0.3, 0.6, 0.75], "inertia": 0.25, "max_out": 0.06},
     "shoulder_straight": {"stiffness": 2.4, "drag": 0.52, "gravity": 0.8, "radius": 0.022, "max_angle_deg": 18,

@@ -27,6 +27,7 @@ var drag_scale: Array = [1.0, 0.8, 0.6]
 var hang: Array = [0.25, 0.5, 0.7]
 var inertia := 0.3
 var max_out := 0.02
+var max_bend := deg_to_rad(28.0)
 ## Bones to simulate (empty = every Hair*_N bone on the skeleton).
 var chain_bones: PackedStringArray = PackedStringArray()
 ## Largest swing away from the styled shape in the last frame, degrees (for tests / tuning; NAN if the sim broke).
@@ -106,6 +107,7 @@ func configure(t: Dictionary) -> void:
 	hang = t.get("hang", hang)
 	inertia = clampf(float(t.get("inertia", inertia)), 0.0, 1.0)
 	max_out = float(t.get("max_out", max_out))
+	max_bend = deg_to_rad(float(t.get("max_bend_deg", rad_to_deg(max_bend))))
 	_ready_sim = false
 
 
@@ -299,6 +301,7 @@ func _process_modification() -> void:
 				q += (tg[j] - q) * (1.0 - exp(-k_s * 8.0 * STEP))
 				pts[j] = q
 		# constraints (every frame, also when no step ran)
+		var prev_rot := Quaternion.IDENTITY
 		for j in range(1, n):
 			var a: Vector3 = pts[j - 1]
 			var L: float = c.len[j - 1] * sc
@@ -335,6 +338,12 @@ func _process_modification() -> void:
 				var ang2 := td.angle_to(cd)
 				if ang2 > max_angle * 1.5:
 					cd = td.slerp(cd, max_angle * 1.5 / ang2).normalized()
+				# no kinks: a segment may only bend max_bend away from where the segment above it points
+				var expect: Vector3 = (prev_rot * td).normalized()
+				var bend := expect.angle_to(cd)
+				if bend > max_bend:
+					cd = expect.slerp(cd, max_bend / bend).normalized()
+				prev_rot = Quaternion(td, cd)
 				p = a + cd * L
 			if not p.is_finite():
 				p = tg[j]
