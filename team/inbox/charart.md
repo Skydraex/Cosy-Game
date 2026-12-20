@@ -374,3 +374,17 @@ lashes in the skin shader and hide the body `Brows` mesh (its box only places th
 surface on the head gets a soft border from COLOR.a (I write it at load); a `Lips` mesh (`kit_lips`) uses its texture alpha.
 Hidden surfaces use a ShaderMaterial, because `_tint_charart` recolours any BaseMaterial3D override on a `hair`-role surface.
 Still wanted from the new head: shape keys `fs_* ns_* ms_*` (creator rows appear when present) and `blink` on the lids.
+
+## [from artdirector] 2026-12-20 Round 22: Eye & Face kit round 3 (eyekit_3_bust.png) — for the eye/face specialist. NOT APPROVED yet, 6/10, one more round. Biggest jump so far: the "alien" read is gone.
+Checklist (FACE_BRIEF §6), judged on front / 3-4 / side / smile:
+1. Silhouette soft U/egg: **PASS.** Full cheeks to the mouth line, round chin, no V.
+2. Eye spacing/placement: **PASS.** Inner gap ≈ 1.05 E, eye line looks right under the hair. (Send the hairless front next time so I can measure the eye line.)
+3. Eyes soft and alive: **FAIL (small).** (a) A sliver of white shows under both irises, which gives a slightly startled stare: raise the lower lid ~1 mm to touch the iris. (b) Iris is a flat neon-green disc: add a darker outer third, lighter inner ring and soft radial streaks; pull saturation down ~15 %. Opening shape, pupil size, twin catch-lights, lashes: good.
+4. Inner corners clean: **PASS.**
+5. Nose small and soft: **PASS.** Lovely button with soft nostril shadows and highlight.
+6. Mouth smiles: **FAIL.** (a) The lower lip tapers to a point at the bottom centre (triangle/"beak"); it must be a soft rounded cushion, widest in the middle third. (b) Upper lip is thin and grey-mauve; same rose as the lower lip, fuller by ~30 %, soft cupid's bow. (c) Width is ≈ 0.77 of the iris-centre distance; widen to 0.85–0.90. (d) In the side view the upper lip overhangs and the lower lip pouts forward; bring them onto one soft S-line. (e) The neutral is flat; make the smile key (4th panel, which is charming) the idle default at ~0.5. Add the soft gloss oval on the lower lip.
+7. Brows frame: **FAIL (small).** Inner ends are square-cut blocks with a hard edge. Round and feather the inner end, soft alpha all round, thickness 0.20 E → 0.05 E.
+8. Skin smooth: **PASS.** Clean, lavender shadow, no faceting. In the 3/4 the violet shadow covers most of the face; move the key ~15° toward camera so 2/3 of the face is warm.
+9. Blush/makeup: **PASS**, though blush is almost invisible; +30 % on the apples.
+10. No realism leftovers / "would I pick this face?": **FAIL (age read).** No folds, tendons or ridges: good. But the face now reads as a young child (~8–10) on a 6.2-head adult body: very round, flat profile, receding chin, tiny features. Nudge toward young adult without losing softness: lower face +4–5 % longer, chin 2–3 mm forward in profile, a touch of taper from cheek to jaw (stay ≥ 0.75 W at the mouth), lips fuller. Compare at the same size with ref_09/10/11 for age, not likeness.
+Next submission, please: hairless head (front/3-4/true profile) + this bust + **one Godot in-engine shot at 3 m and at 8 m** (the customisation layer's Godot renders look very different from Cycles; the face has to pass in-engine).
