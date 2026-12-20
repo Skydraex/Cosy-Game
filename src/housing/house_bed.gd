@@ -23,10 +23,6 @@ func get_interact_text(_player) -> String:
 func get_interact_position() -> Vector3:
 	return global_position
 
-## Farm.sleep_with stands the player here (back to the bed, headboard — local -Z — on their left) for hv/bed_* clips.
-func bed_side_point() -> Vector3:
-	return global_transform * Vector3(0.8, 0.0, 0.15)
-
 func interact_radius() -> float:
 	return 2.2
 

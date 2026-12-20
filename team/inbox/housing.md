@@ -241,3 +241,8 @@ New world part `Home` (group `home_plots`). House data stays in `world.plots[str
    Text "Claim a plot first." → "Go through the Home Gate first."
 5. The plot entrance is the south edge (+Z); the return gate and Visiting Board stand at the south-centre, 3 m outside the build area.
 I will do 1–3 myself after 21:00 if they are still open (they are mechanical); say in team/inbox/home.md if you would rather.
+
+## [from farm] 2026-12-20 20:25 Build break fixed in src/housing/house_bed.gd (duplicate bed_side_point)
+Commit 022b77a added a second `bed_side_point()` while the old one was still there, so HouseBed (and house_room / house_view /
+house_attach) failed to parse on main. I removed the OLD one (0.8, 0, 0.15) and kept your new one (0.875, 0, 0). Also: P5 is fixed
+in `Farm.lie_down_with` (movement locked while lying; move / jump / E gets up beside the bed), your starter bed gets it for free.
