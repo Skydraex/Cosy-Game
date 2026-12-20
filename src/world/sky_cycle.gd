@@ -11,8 +11,8 @@ const KEYS := [
 	{"h": 4.6,  "top": Color(0.03, 0.05, 0.15), "hor": Color(0.09, 0.12, 0.27), "light": Color(0.62, 0.72, 1.0),  "amb": Color(0.30, 0.38, 0.62), "amb_e": 0.62, "fog": Color(0.08, 0.11, 0.24), "cloud": Color(0.17, 0.2, 0.33)},
 	{"h": 5.6,  "top": Color(0.22, 0.26, 0.52), "hor": Color(0.96, 0.58, 0.55), "light": Color(1.0, 0.62, 0.52),  "amb": Color(0.62, 0.52, 0.62), "amb_e": 0.55, "fog": Color(0.78, 0.60, 0.62), "cloud": Color(1.0, 0.72, 0.70)},
 	{"h": 7.0,  "top": Color(0.22, 0.50, 0.92), "hor": Color(0.96, 0.82, 0.74), "light": Color(1.0, 0.86, 0.68),  "amb": Color(0.56, 0.60, 0.88), "amb_e": 0.55, "fog": Color(0.78, 0.76, 0.90), "cloud": Color(1.0, 0.94, 0.86)},
-	{"h": 10.0, "top": Color(0.12, 0.44, 0.92), "hor": Color(0.62, 0.80, 0.97), "light": Color(1.0, 0.906, 0.76), "amb": Color(0.55, 0.62, 0.92), "amb_e": 0.55, "fog": Color(0.62, 0.72, 0.95), "cloud": Color(1.0, 0.98, 0.94)},
-	{"h": 15.5, "top": Color(0.13, 0.44, 0.90), "hor": Color(0.70, 0.80, 0.95), "light": Color(1.0, 0.88, 0.70),  "amb": Color(0.58, 0.60, 0.90), "amb_e": 0.55, "fog": Color(0.70, 0.72, 0.94), "cloud": Color(1.0, 0.96, 0.88)},
+	{"h": 10.0, "top": Color(0.12, 0.44, 0.92), "hor": Color(0.62, 0.80, 0.97), "light": Color(1.0, 0.906, 0.76), "amb": Color(0.55, 0.62, 0.92), "amb_e": 0.55, "fog": Color(0.62, 0.72, 0.95), "cloud": Color(1.0, 1.0, 1.0)},
+	{"h": 15.5, "top": Color(0.13, 0.44, 0.90), "hor": Color(0.70, 0.80, 0.95), "light": Color(1.0, 0.88, 0.70),  "amb": Color(0.58, 0.60, 0.90), "amb_e": 0.55, "fog": Color(0.70, 0.72, 0.94), "cloud": Color(1.0, 0.99, 0.96)},
 	{"h": 18.0, "top": Color(0.26, 0.34, 0.65), "hor": Color(1.0, 0.62, 0.36),  "light": Color(1.0, 0.62, 0.36),  "amb": Color(0.78, 0.60, 0.58), "amb_e": 0.58, "fog": Color(0.92, 0.66, 0.50), "cloud": Color(1.0, 0.74, 0.58)},
 	{"h": 19.0, "top": Color(0.16, 0.16, 0.42), "hor": Color(0.86, 0.42, 0.40), "light": Color(1.0, 0.50, 0.38),  "amb": Color(0.52, 0.44, 0.60), "amb_e": 0.55, "fog": Color(0.55, 0.38, 0.45), "cloud": Color(0.78, 0.50, 0.55)},
 	{"h": 20.2, "top": Color(0.04, 0.06, 0.20), "hor": Color(0.14, 0.15, 0.34), "light": Color(0.62, 0.72, 1.0),  "amb": Color(0.32, 0.38, 0.62), "amb_e": 0.62, "fog": Color(0.10, 0.12, 0.26), "cloud": Color(0.2, 0.22, 0.36)},
@@ -203,7 +203,7 @@ func update_now() -> void:
 		sky_mat.set_shader_parameter("disc_size", 0.04)
 	sky_mat.set_shader_parameter("stars", night_factor * (1.0 - cloud))
 	sky_mat.set_shader_parameter("cloud_color", Vector3(cloud_tint.r, cloud_tint.g, cloud_tint.b))
-	var cs: Color = (cloud_tint * Color(0.72, 0.72, 0.92)).lerp(top, 0.15).darkened(gloom * 0.3)
+	var cs: Color = (cloud_tint * Color(0.76, 0.76, 0.96)).lerp(Color(0.72, 0.7, 0.92), 0.4).darkened(gloom * 0.3)
 	sky_mat.set_shader_parameter("cloud_shade", Vector3(cs.r, cs.g, cs.b))
 	sky_mat.set_shader_parameter("cloud_cover", lerpf(0.42, 0.98, cloud))
 	sky_mat.set_shader_parameter("glow_amount", (1.0 - night_factor) * (1.0 - gloom))

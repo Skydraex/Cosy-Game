@@ -138,7 +138,12 @@ def render_views(center, out_png, views=((0, "front"), (35, "34"), (90, "profile
     lights(center)
     tiles = []
     for yaw, tag in views:
-        camera_at(center, yaw, dist, lens)
+        c = list(center)
+        dd = dist
+        if abs(yaw) >= 80:            # profile: centre on the face/skull, a little wider
+            c[1] = c[1] - 0.02
+            dd = dist * 1.12
+        camera_at(c, yaw, dd, lens)
         p = f"/tmp/eyekit_{tag}.png"
         bpy.context.scene.render.filepath = p
         bpy.ops.render.render(write_still=True)

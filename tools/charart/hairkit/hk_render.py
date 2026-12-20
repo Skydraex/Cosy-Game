@@ -38,6 +38,50 @@ def skin_mats():
                     o.data.materials[i] = hm
 
 
+V2 = "/home/claude/hearthvale/assets/custom/characters/v2"
+ROLE_COL = {"top": {"primary": (0.30, 0.42, 0.26), "secondary": (0.80, 0.70, 0.52)},
+            "hat": {"primary": (0.72, 0.52, 0.26), "secondary": (0.55, 0.14, 0.12)}}
+
+
+def add_part(path, kind):
+    """Import a v2 part GLB (top/hat) as static meshes in bind pose, simple preview materials."""
+    before = set(bpy.data.objects)
+    bpy.ops.import_scene.gltf(filepath=path)
+    new = [o for o in bpy.data.objects if o not in before]
+    for o in new:
+        if o.type == "ARMATURE":
+            for c in o.children:
+                c.parent = None
+            bpy.data.objects.remove(o, do_unlink=True)
+    for o in [o for o in bpy.data.objects if o not in before and o.type == "MESH"]:
+        for m in list(o.modifiers):
+            o.modifiers.remove(m)
+        for i, mat in enumerate(o.data.materials):
+            role = (mat.name.split(".")[0] if mat else "primary")
+            col = ROLE_COL[kind].get(role, ROLE_COL[kind]["primary"])
+            mm = bpy.data.materials.new(f"pv_{kind}_{role}")
+            mm.use_nodes = True
+            nt = mm.node_tree
+            b = nt.nodes["Principled BSDF"]
+            rgb = nt.nodes.new("ShaderNodeRGB")
+            rgb.outputs[0].default_value = (*col, 1)
+            if len(o.data.color_attributes):
+                vc = nt.nodes.new("ShaderNodeVertexColor")
+                vc.layer_name = o.data.color_attributes[0].name
+                mul = nt.nodes.new("ShaderNodeMix")
+                mul.data_type = "RGBA"
+                mul.blend_type = "MULTIPLY"
+                mul.inputs[0].default_value = 1.0
+                nt.links.new(rgb.outputs[0], mul.inputs[6])
+                nt.links.new(vc.outputs[0], mul.inputs[7])
+                nt.links.new(mul.outputs[2], b.inputs["Base Color"])
+            else:
+                nt.links.new(rgb.outputs[0], b.inputs["Base Color"])
+            b.inputs["Roughness"].default_value = 0.8
+            b.inputs["Sheen Weight"].default_value = 0.3
+            o.data.materials[i] = mm
+
+
 def setup(res, samples):
     sc = bpy.context.scene
     sc.render.engine = "CYCLES"
@@ -140,14 +184,21 @@ def main():
             if o.type == "MESH" and o.name in ("Body",) and os.environ.get("HEADONLY"):
                 pass
         skin_mats()
+        top = os.environ.get("TOP", "sweater")
+        if top:
+            add_part(f"{V2}/top/{top}.glb", "top")
+        hat = dict(x.split(":") for x in os.environ.get("HATS", "").split(",") if ":" in x).get(name)
+        if hat:
+            add_part(f"{V2}/hat/{hat}.glb", "hat")
         pivot = setup((rx, ry), samples)
         for v in views:
             pivot.rotation_euler = (0, 0, math.radians(VIEWS[v]))
             sc = bpy.context.scene
-            sc.render.filepath = f"{outdir}/{name}_{v}.png"
+            sc.render.filepath = f"{outdir}/{name}{('_' + hat) if hat else ''}_{v}.png"
             bpy.ops.render.render(write_still=True)
     sys.stdout.flush()
     os._exit(0)
 
 
-main()
+if __name__ == "__main__":
+    main()

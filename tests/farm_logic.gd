@@ -25,6 +25,8 @@ static func ensure_farm(tree: SceneTree) -> FarmManager:
 	return f
 
 static func run(tree: SceneTree) -> void:
+	ProjectSettings.set_setting("hearthvale/playtest", false)   # real crop timings for these tests
+	if "playtest" in GameState: GameState.set("playtest", false)
 	var farm: FarmManager = ensure_farm(tree)
 	for it in [{"id": "hoe", "name": "Hoe", "category": "tool", "tool": "hoe"},
 			{"id": "watering_can", "name": "Watering Can", "category": "tool", "tool": "watering_can"},
@@ -217,4 +219,13 @@ static func run(tree: SceneTree) -> void:
 	farm._rq_sleep()
 	await tree.create_timer(2.0).timeout
 	check(GameState.day() == d0 + 1 and GameState.minute() >= 360 and GameState.minute() < 380, "host sleep skips to 6:00 next day")
+	# v0.1 playtest pacing
+	ProjectSettings.set_setting("hearthvale/playtest", true)
+	if "playtest" in GameState: GameState.set("playtest", true)
+	check(CropData.grow_days("pumpkin") == 2 and CropData.grow_days("carrot") == 2, "playtest: crops ripen in at most 2 watered days")
+	check(CropData.stage_for("pumpkin", 1.0) == 2 and CropData.is_ripe("pumpkin", 2.0), "playtest: one stage per day")
+	GameState.set_time(GameState.day(), 11 * 60)
+	check(farm.is_bedtime(), "playtest: sleep any time")
+	ProjectSettings.set_setting("hearthvale/playtest", false)
+	if "playtest" in GameState: GameState.set("playtest", false)
 	print("[farm_test] SUMMARY passes=%d fails=%d" % [passes, fails])

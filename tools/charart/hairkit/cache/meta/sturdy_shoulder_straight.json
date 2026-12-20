@@ -1,0 +1,105 @@
+{
+ "id": "shoulder_straight",
+ "label": "Shoulder Straight",
+ "long": true,
+ "locks": 29,
+ "tris": 20000,
+ "file": "sturdy/shoulder_straight.glb",
+ "hat_file": "sturdy/shoulder_straight_hat.glb",
+ "spring_file": "sturdy/shoulder_straight_spring.glb",
+ "spring_chains": [
+  {
+   "name": "HairL",
+   "bones": [
+    "HairL_1",
+    "HairL_2",
+    "HairL_3"
+   ],
+   "joints_blender": [
+    [
+     0.1221,
+     -0.0244,
+     1.6623
+    ],
+    [
+     0.1295,
+     -0.022,
+     1.6128
+    ],
+    [
+     0.1237,
+     -0.0156,
+     1.5633
+    ],
+    [
+     0.1052,
+     -0.0348,
+     1.5138
+    ]
+   ],
+   "parent": "Head"
+  },
+  {
+   "name": "HairR",
+   "bones": [
+    "HairR_1",
+    "HairR_2",
+    "HairR_3"
+   ],
+   "joints_blender": [
+    [
+     -0.1227,
+     -0.0225,
+     1.6623
+    ],
+    [
+     -0.1307,
+     -0.0235,
+     1.6128
+    ],
+    [
+     -0.1228,
+     -0.0129,
+     1.5633
+    ],
+    [
+     -0.1052,
+     -0.0283,
+     1.5138
+    ]
+   ],
+   "parent": "Head"
+  },
+  {
+   "name": "HairB",
+   "bones": [
+    "HairB_1",
+    "HairB_2",
+    "HairB_3"
+   ],
+   "joints_blender": [
+    [
+     -0.0,
+     0.0657,
+     1.6623
+    ],
+    [
+     -0.0033,
+     0.0657,
+     1.6042
+    ],
+    [
+     -0.0031,
+     0.0737,
+     1.546
+    ],
+    [
+     -0.009,
+     0.0847,
+     1.4879
+    ]
+   ],
+   "parent": "Head"
+  }
+ ]
+}

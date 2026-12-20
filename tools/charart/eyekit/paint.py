@@ -60,12 +60,13 @@ def iris_masks(n=512, seed=7):
         streak += np.sin(th * f + ph + np.sin(r * wob * 6) * 0.4) * rng.uniform(0.4, 1.0)
     streak = streak / 9
     streak = np.tanh(streak * 2.2)                                  # soft-ish fibres
-    pupil = 1 - sstep(0.30, 0.345, r)                               # soft pupil edge
-    inner = np.exp(-((r - 0.48) / 0.13) ** 2)                       # lighter inner ring (round the pupil)
-    limbal = sstep(0.74, 0.97, r)                                   # dark limbal ring
+    pupil = 1 - sstep(0.37, 0.43, r)                               # soft pupil edge
+    inner = np.exp(-((r - 0.55) / 0.12) ** 2)                       # lighter inner ring (round the pupil)
+    limbal = sstep(0.82, 1.0, r)                                   # dark limbal ring
     collar = np.exp(-((r - 0.62) / 0.035) ** 2)                     # faint collarette
     val = 0.62 + 0.10 * streak * sstep(0.33, 0.45, r) * (1 - 0.6 * limbal) - 0.08 * collar
-    val = val * (1 - 0.62 * limbal) + 0.22 * inner
+    val = val * (1 - 0.42 * limbal) + 0.22 * inner
+    val += 0.12 * sstep(0.1, -0.7, y) * sstep(0.4, 0.6, r) * (1 - limbal)   # brighter lower crescent
     # gentle top darkening (reads like the lid shadow even in flat viewers)
     val *= 1 - 0.10 * sstep(0.0, 0.9, y)
     return np.clip(val, 0, 1), np.clip(inner, 0, 1), pupil, limbal, r
@@ -81,11 +82,11 @@ def paint_iris(n=512):
         c0, c1, c2 = hexf(c0), hexf(c1), hexf(c2)
         t = np.clip(val, 0, 1)[..., None]
         col = np.where(t < 0.55, c0 + (c1 - c0) * (t / 0.55), c1 + (c2 - c1) * ((t - 0.55) / 0.45).clip(0, 1))
-        col = col * (1 - 0.25 * limbal[..., None]) + (c2 - col) * (0.35 * inner[..., None])
+        col = col * (1 - 0.15 * limbal[..., None]) + (c2 - col) * (0.35 * inner[..., None])
         pc = np.array([0.06, 0.045, 0.05], np.float32)
         col = col * (1 - pupil[..., None]) + pc * pupil[..., None]
         # outside the iris: sclera colour so bilinear filtering never shows a seam
-        scl = hexf("#F4EEE8")
+        scl = hexf("#F3ECE4")
         col = col * cover[..., None] + scl * (1 - cover[..., None])
         save(col, EYE_T + f"/iris_{name}.png", "RGB")
 
@@ -95,11 +96,11 @@ def paint_sclera(n=256):
     y, x = np.mgrid[0:n, 0:n].astype(np.float32)
     u = (x + 0.5) / n * 2 - 1
     v = 1 - (y + 0.5) / n * 2
-    base = hexf("#F6F0EA")
-    corner = hexf("#D9B4B8")
-    top = hexf("#B9B2D6")
-    w = sstep(0.35, 0.95, np.abs(u))[..., None] * 0.55
-    wt = sstep(0.1, 0.9, v)[..., None] * 0.35
+    base = hexf("#F3ECE4")
+    corner = hexf("#D2A4AC")
+    top = hexf("#A9A2CC")
+    w = sstep(0.25, 0.85, np.abs(u))[..., None] * 0.7
+    wt = sstep(0.0, 0.7, v)[..., None] * 0.45
     col = base * (1 - w) + corner * w
     col = col * (1 - wt) + top * wt
     save(col, EYE_T + "/sclera.png", "RGB")
@@ -122,9 +123,9 @@ def paint_liner(w=512, h=64):
     y, x = np.mgrid[0:h, 0:w].astype(np.float32)
     u = (x + 0.5) / w
     v = 1 - (y + 0.5) / h
-    a = (1 - sstep(0.62, 1.0, v)) * sstep(0.0, 0.05, u) * (1 - sstep(0.97, 1.0, u) * 0.0)
+    a = (1 - sstep(0.62, 1.0, v)) * sstep(0.0, 0.12, u)
     a = np.clip(a * 1.15, 0, 1)
-    col = np.stack([np.full_like(a, 0.11), np.full_like(a, 0.07), np.full_like(a, 0.07), a], -1)
+    col = np.stack([np.full_like(a, 0.17), np.full_like(a, 0.114), np.full_like(a, 0.11), a], -1)
     save(col, EYE_T + "/liner.png", "RGBA")
 
 
@@ -205,7 +206,7 @@ def paint_facepaint(n=1024):
     y, x = np.mgrid[0:n, 0:n].astype(np.float32)
     X = ((x + 0.5) / n) * 0.22 - 0.11
     Z = (1 - (y + 0.5) / n) * 0.22 - 0.13
-    blush_c = hexf("#E8707A")
+    blush_c = hexf("#E8898A")
     shadow_c = hexf("#B86A7A")
     hi_c = hexf("#FFE6D6")
     col = np.zeros((n, n, 3), np.float32)
@@ -213,9 +214,14 @@ def paint_facepaint(n=1024):
 
     def blob(cx, cz, rx, rz, power=1.0):
         return np.exp(-(((X - cx) / rx) ** 2 + ((Z - cz) / rz) ** 2) ** power)
-    blush = sum(blob(sx * 0.050, -0.032, 0.026, 0.019, 0.9) for sx in (1, -1)) * 0.60
-    blush += blob(0.0, -0.040, 0.010, 0.008) * 0.35      # nose tip
-    lid = sum(blob(sx * 0.044, 0.016, 0.024, 0.009, 1.2) for sx in (1, -1)) * 0.38
+    def tblob(cx, cz, rx, rz, ang):
+        a = np.radians(ang)
+        u = (X - cx) * np.cos(a) + (Z - cz) * np.sin(a)
+        v = -(X - cx) * np.sin(a) + (Z - cz) * np.cos(a)
+        return np.exp(-((u / rx) ** 2 + (v / rz) ** 2))
+    blush = sum(tblob(sx * 0.054, -0.032, 0.024, 0.016, sx * 10) for sx in (1, -1)) * 0.28   # apples, tilted up/out, feathered
+    blush += blob(0.0, -0.046, 0.009, 0.007) * 0.12      # nose tip
+    lid = sum(blob(sx * 0.042, 0.020, 0.022, 0.008, 1.2) for sx in (1, -1)) * 0.12
     hi = blob(0.0, -0.040 + 0.004, 0.004, 0.004) * 0.55 + blob(0.0, -0.012, 0.0025, 0.018) * 0.22
     for c, w in ((blush_c, blush), (shadow_c, lid), (hi_c, hi)):
         w = np.clip(w, 0, 1)
@@ -230,29 +236,33 @@ def paint_lips(n=512):
     """Lip shell colour + alpha (front planar, U = x in [-0.035, 0.035], V = z rel. mouth line in [-0.035, 0.035]).
     The alpha carries the lip SHAPE: defined cupid's bow, full lower lip, soft outer edge; inner gloss highlight band."""
     y, x = np.mgrid[0:n, 0:n].astype(np.float32)
-    X = ((x + 0.5) / n) * 0.07 - 0.035
-    Z = (1 - (y + 0.5) / n) * 0.07 - 0.035
-    W = 0.0285                              # half-width (corner)
+    X = ((x + 0.5) / n) * 0.09 - 0.045
+    Z = (1 - (y + 0.5) / n) * 0.09 - 0.045
+    W = 0.035                               # half-width (corner): under the inner half of the iris
     t = np.clip(np.abs(X) / W, 0, 1)
     # upper lip outline: two peaks (cupid's bow) at |x| ~ 0.0055 with a dip at the centre, falling to the corner
-    up = 0.0086 * (1 - t ** 2.2) ** 0.8 + 0.0016 * np.exp(-((np.abs(X) - 0.0058) / 0.0035) ** 2) - 0.0016 * np.exp(-(X / 0.0032) ** 2)
-    lo = -0.0125 * (1 - t ** 2.0) ** 0.75
+    up = 0.0098 * (1 - t ** 2.2) ** 0.75 + 0.0016 * np.exp(-((np.abs(X) - 0.0085) / 0.0045) ** 2) - 0.0016 * np.exp(-(X / 0.0032) ** 2)
+    lo = -0.0135 * (1 - t ** 2.0) ** 0.7
     lo = lo - 0.0012 * np.exp(-(X / 0.009) ** 2)
+    smile = 0.0032 * t ** 2.2                        # the rest mouth line rises to the lifted corners
+    up = up + smile
+    lo = lo + smile
+    Zl = Z - smile
     inside = np.minimum(up - Z, Z - lo)
-    a = sstep(-0.0006, 0.0012, inside) * (np.abs(X) < W * 1.02)
-    base = hexf("#D2606C")
-    dark = hexf("#A23E52")
+    a = sstep(-0.0010, 0.0012, inside) * 0.92 * (np.abs(X) < W * 1.02)
+    base = hexf("#CC6670")
+    dark = hexf("#A8485A")
     col = base[None, None, :] * np.ones((n, n, 1), np.float32)
     # slightly deeper colour at the mouth line and upper lip, lighter centre of the lower lip
-    line = np.exp(-(Z / 0.0018) ** 2)
+    line = np.exp(-(Zl / 0.0018) ** 2)
     col = col * (1 - 0.45 * line[..., None]) + dark * 0.45 * line[..., None]
     col = col * (1 - 0.18 * (Z > 0)[..., None]) + dark * 0.18 * (Z > 0)[..., None]
-    lower_c = np.exp(-((X / 0.011) ** 2 + ((Z + 0.0062) / 0.0032) ** 2))
-    col = col + (hexf("#F2A0A0") - col) * (0.45 * lower_c[..., None])
+    lower_c = np.exp(-((X / 0.012) ** 2 + ((Z + 0.0075) / 0.0035) ** 2))
+    col = col + (hexf("#E88A90") - col) * (0.30 * lower_c[..., None])
     img = np.concatenate([col, a[..., None]], -1)
     save(np.clip(img, 0, 1), FACE_T + "/lips.png", "RGBA")
     # roughness map for the gloss (R channel): 0.22 on the lower-lip highlight band, 0.38 elsewhere
-    rough = 0.38 - 0.16 * lower_c - 0.06 * np.exp(-((X / 0.008) ** 2 + ((Z - 0.004) / 0.0022) ** 2))
+    rough = 0.36 - 0.10 * lower_c - 0.04 * np.exp(-((X / 0.010) ** 2 + ((Z - 0.005) / 0.0025) ** 2))
     save(np.stack([rough, rough, rough], -1), FACE_T + "/lips_rough.png", "RGB")
 
 

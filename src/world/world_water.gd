@@ -13,7 +13,7 @@ func build(gen: TerrainGen) -> void:
 	material = ShaderMaterial.new()
 	material.shader = WATER_SHADER
 	# bounds: lake + river corridor, then each pond
-	_build_area(gen, Vector2(-180, 60), Vector2(224, 224))
+	_build_area(gen, Vector2(-180, 60), Vector2(176, 200))
 	for pd in WorldFeatures.PONDS:
 		var c: Vector2 = pd[0]
 		var r: float = pd[1] * 1.4 + 4.0

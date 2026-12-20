@@ -258,6 +258,13 @@ static func items() -> Array:
 				"display": d[2], "types": t[2], "model": "res://assets/custom/farm/%s.glb" % did,
 				"desc": "%s Holds %d kinds (999 each), outside your main storage." % [d[3], t[2]]})
 
+	# ---------------------------------------------------------------- bundle reward decor (Narrative bundles; placed via Farm)
+	for x in [["painted_boat", "Painted Boat", 120, "A little rowing boat, freshly painted. Lovely by the pond."],
+			["star_globe", "Star Globe", 160, "A brass globe of the night sky. Glows after dark."],
+			["hearth_brazier", "Hearth Brazier", 140, "A crackling brazier for chilly evenings."]]:
+		add.call({"id": x[0], "name": x[1], "category": "furniture", "buildable": x[0], "sell": x[2], "stack": 10,
+			"desc": x[3], "model": "res://assets/custom/farm/%s.glb" % x[0], "exclusive": "Bundle reward"})
+
 	# ---------------------------------------------------------------- soil (Farm team places these)
 	add.call({"id": "garden_plot", "name": "Garden Plot", "category": "soil", "buildable": "garden_plot",
 		"buy": 25, "sell": 5, "stack": 99, "footprint": [1, 1], "desc": "A 1×1 patch of rich soil. Place it on your plot to plant in."})
@@ -326,7 +333,7 @@ static func items() -> Array:
 	# Everything other teams register at world build must ALSO exist before a character loads,
 	# or Inventory would not recognise saved stacks (QA blocker 3).
 	for src in [["res://src/social/social_items.gd", "items"], ["res://src/farm/crop_data.gd", "item_defs"],
-			["res://src/farm/build_catalogue.gd", "item_defs"], ["res://src/housing/house_kit.gd", "item_defs"]]:
+			["res://src/housing/house_kit.gd", "item_defs"]]:
 		var sc = load(src[0]) if ResourceLoader.exists(src[0]) else null
 		if sc and sc.has_method(src[1]):
 			var arr = sc.call(src[1])

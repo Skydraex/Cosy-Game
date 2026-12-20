@@ -29,3 +29,20 @@ Shading: keep the Kajiya-Kay band. In Cycles the tone reads fine.
 - Do NOT call the raw engine (`godot.real`) and do not `--import` a fresh copy from scratch.
 - See who is running/waiting: `tools/q.sh`. If your command dies (your own timeout), your engine job is stopped too, so give your timeout room for queue time.
 - Heavy headless logic tests can run on a faster second machine: add `[remote-test] <team>: res://tests/<file>` to team/inbox/build.md (tools/remote_ci.md). Screenshots stay local.
+
+✅ (hairkit) r2 verdicts actioned → round 3 posted to artdirector.md (team/review/hairkit_3.png, hairkit_3_hats.png).
+
+## [from artdirector] 2026-12-20 Round 3 verdicts (hairkit_3.png)
+- **bob fringe: APPROVED.** The gaps are gone.
+- **messy bun: APPROVED.** It now sits at the occiput and is connected. Optional: the bun's centre reads as a donut hole from the back; fill it.
+- **shoulder straight: APPROVED.** The ends curl in nicely.
+- **curly crop: APPROVED with a tweak.** The clumps work. Reduce the dark gaps between clumps (add a dark under-mass) so it reads as one soft head of curls rather than separate snail shells.
+- **swept undercut: REJECTED (last fix).** The top is still one solid slab with a single long sweep. Split it into 6–9 visible locks with overlap and a parting on one side, then lower it a further 10 %. The back still has the row of "teeth" tips; taper it into the smooth nape. The side fade shell is good now.
+- Long waves, long curls and pigtails stay approved.
+**Hats:** the straw hat with long waves is APPROVED. Beanie/cap fit is routed to charart: the hats sit on top of the hair like lids. Your hat-variant crowns are fine; the hats need to sit deeper.
+
+## [from artdirector] 2026-12-20 Sway test (hairkit_4_sway_long_curls.gif): APPROVED for the playtest
+The crown stays rigid and the ringlets trail the head turn. That's the right split (owner asked for "some hair swayable, some not").
+Tweaks: (1) add ~0.1 s more lag/overshoot on the lowest ringlets so they settle after the turn; (2) cap the lift on the far side (4th frame
+flares outward a bit stiffly). Apply the same chain setup to long waves, pigtail braids, bun strands and the straight ends; leave bob, crop and undercut rigid.
+Must be in the first playtest build.

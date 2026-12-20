@@ -41,6 +41,8 @@ var _cursor_mat: ShaderMaterial = null
 var _cursor_bad_mat: ShaderMaterial = null
 var _cursors: Array[MeshInstance3D] = []
 var _working := false
+var _working_since := 0
+var open_chest_uid := ""        # last chest the local player opened (for chest_changed)
 var _hold_item := ""
 var _warn_cd := 0.0
 var _light_cd := 0.0
@@ -774,7 +776,7 @@ static func grow_tiles(tiles: Dictionary) -> void:
 		var crop := String(t.get("crop", ""))
 		var d := float(t.get("days", 0.0))
 		if crop != "" and bool(t.get("watered", false)) and not CropData.is_ripe(crop, d):
-			d = minf(d + 1.0 + float(t.get("q", 0.0)), float(CropData.get_crop(crop).days))
+			d = minf(d + 1.0 + float(t.get("q", 0.0)), float(CropData.grow_days(crop)))
 		t["days"] = d
 		t["watered"] = false
 
@@ -809,7 +811,7 @@ func bless_crops(days := 1.0, only_pid := -1) -> int:
 			var t: Dictionary = tiles[k]
 			var crop := String(t.get("crop", ""))
 			if crop == "" or CropData.is_ripe(crop, float(t.get("days", 0))): continue
-			t["days"] = minf(float(t.get("days", 0)) + days, float(CropData.get_crop(crop).days))
+			t["days"] = minf(float(t.get("days", 0)) + days, float(CropData.grow_days(crop)))
 			any = true
 			grown += 1
 		if any:
@@ -976,6 +978,8 @@ func pattern_tiles(player, item_id: String) -> Array:
 
 ## Do the selected tool's action on the tile(s) in front of `player` (animation + host request).
 func use_tool_with(player, item_id: String, silent: bool) -> bool:
+	if _working and Time.get_ticks_msec() - _working_since > 5000:
+		_working = false   # watchdog: a stuck action must never block farming
 	if _working: return false
 	var selected_id := item_id
 	var kind := tool_kind(item_id)
@@ -1029,6 +1033,7 @@ func use_tool_with(player, item_id: String, silent: bool) -> bool:
 		if pid >= 0: warn.call(first_err)
 		return false
 	_working = true
+	_working_since = Time.get_ticks_msec()
 	_hold_item = selected_id
 	var coords := []
 	for t in ok: coords.append_array([t.x, t.y])
@@ -1042,16 +1047,27 @@ func use_tool_with(player, item_id: String, silent: bool) -> bool:
 			_set_water(water_level() - ok.size())
 		_send("_rq_tiles", [pid, coords, kind, arg])
 	if kind == "till" and player and player.has_method("play_tool_swing") and player.has_signal("tool_impact"):
-		var fired := [false]
+		# Never depend on the swing coroutine finishing (a cancelled/erroring swing must not lock farming):
+		# fire on the impact signal, or after a safety timeout, and always release _working.
+		var st := {"fired": false, "done": false}
 		var on_hit := func(_a = null, _b = null):
-			if not fired[0]:
-				fired[0] = true
+			if not st.fired:
+				st.fired = true
 				send.call()
 		player.connect("tool_impact", on_hit, CONNECT_ONE_SHOT)
-		await player.play_tool_swing("hoe", tgt.pos)
-		if not fired[0]:
-			if player.is_connected("tool_impact", on_hit): player.disconnect("tool_impact", on_hit)
-			on_hit.call()
+		var swing := func():
+			await player.play_tool_swing("hoe", tgt.pos)
+			st.done = true
+		swing.call()
+		var t := 0.0
+		while not st.fired and t < 1.6:
+			await get_tree().process_frame
+			t += get_process_delta_time()
+		if player.is_connected("tool_impact", on_hit): player.disconnect("tool_impact", on_hit)
+		on_hit.call()   # no-op if the impact already fired
+		while not st.done and t < 3.5:
+			await get_tree().process_frame
+			t += get_process_delta_time()
 	else:
 		# face the aimed tile (not the pattern centre) so the player's aim doesn't drift between uses
 		await _act(player, tgt.pos, anim, held, impact * speed, speed, send)
@@ -1534,7 +1550,7 @@ func _apply_storage(who: String, pool: Array) -> void:
 	_pools()[who] = pool
 	if who == my_name():
 		storage_changed.emit()
-		chest_changed.emit("")
+		chest_changed.emit(open_chest_uid)
 
 # ---------------------------------------------------------------- collector displays (SPEC v7.3)
 ## A display stores up to `types` kinds of its category (999 each) outside main storage and shows one of each.
@@ -1671,6 +1687,7 @@ func _migrate_chest(p: Dictionary, b: Dictionary) -> void:
 
 # ================================================================= sleeping
 func is_bedtime() -> bool:
+	if CropData.playtest(): return true   # v0.1 playtest: sleep any time
 	var m := GameState.minute()
 	return m >= 18 * 60 or m < 6 * 60
 
@@ -1723,7 +1740,7 @@ func _rq_sleep() -> void:
 func skip_night() -> void:
 	if not Net.is_host(): return
 	var d := GameState.day()
-	if GameState.minute() >= 12 * 60: d += 1
+	if GameState.minute() >= 6 * 60: d += 1   # any time after 6:00 → next morning
 	_sleepers.clear()
 	_apply_morning.rpc(d, 6 * 60)
 

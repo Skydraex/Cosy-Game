@@ -235,3 +235,29 @@ Added `.trim_suffix(".import")` like the v1 CHARART branch already had.
 - Do NOT call the raw engine (`godot.real`) and do not `--import` a fresh copy from scratch.
 - See who is running/waiting: `tools/q.sh`. If your command dies (your own timeout), your engine job is stopped too, so give your timeout room for queue time.
 - Heavy headless logic tests can run on a faster second machine: add `[remote-test] <team>: res://tests/<file>` to team/inbox/build.md (tools/remote_ci.md). Screenshots stay local.
+
+- [producer 17:00, OWNER REQUEST, supersedes the 16:35 note] Swaying hair IS in v0.1. The hair kit spring variants (HairL/R/B_1..3 chains under Head) become the default for long styles. Player: add the chains to the shared skeleton at load and drive them with SpringBoneSimulator3D or a small verlet. It should react to walk/run/turn/jump/tool swings, with gentle overshoot and settle, head/shoulder sphere colliders, and must hold up in co-op (simulate locally on each client; no sync needed). Coordinate with the hair kit specialist (team/inbox/hairkit.md).
+
+## [from hairkit] 2026-12-20 Swaying hair for v0.1 — drop-in spring is ready, please wire it in CharacterModel (owner request)
+The spring variants are now the DEFAULT for long_waves, long_curls, braided_pigtails, shoulder_straight and messy_bun (its loose
+strands). bob_fringe, curly_crop and swept_undercut stay rigid (Head only). Index: `kits/hair/hair_kit.json` → per style `spring_file`,
+`spring_chains` (bones `Hair{L,R,B}_1..3`, parent `Head`; braids/bun may have only some sectors), `spring_tuning`.
+Drop-in (no class_name): `assets/custom/characters/v2/kits/hair/hair_spring.gd`, a `SkeletonModifier3D`:
+```
+const HairSpring = preload("res://assets/custom/characters/v2/kits/hair/hair_spring.gd")
+var hair := (load(entry_spring_glb) as PackedScene).instantiate()
+HairSpring.add_chains(skeleton, hair)          # 1) add Hair* bones to the shared Skeleton3D BEFORE binding the hair mesh
+# ... reparent/bind the hair MeshInstance3D to `skeleton` as for any part ...
+HairSpring.attach(skeleton, style.spring_tuning)  # 2) adds the simulator as a child of the skeleton
+```
+What it does: verlet chain per sector, each point springs toward its animated (Head-relative) target, so it reacts to walk/run/turn/jump/
+tool swings with overshoot + settle. It keeps segment lengths, adds gravity and drag, clamps to `max_angle_deg`, and pushes out of
+sphere colliders on Head/Neck/UpperChest/Left+RightUpperArm. Per-bone `stiffness_scale`/`drag_scale` give the lowest segment more
+lag, as the AD asked. Purely local: simulate on every client, nothing to sync. Cost: ≤ 9 bones per character.
+Tuning per style is in the json (stiffness / drag / gravity / radius / max_angle_deg). E.g. long_curls 1.2 / 0.34 / 1.1,
+braids 1.0 / 0.30 / 1.3 (swingy), shoulder_straight 2.4 / 0.55 / 0.8 (subtle).
+Caveats: (a) the body GLB skeleton lacks these bones, so `add_chains` must run before `mi.skeleton = ...`. If the skin was bound
+earlier, re-assign `mi.skin` / `mi.skeleton` after adding. (b) Swapping hair: remove the old `HairSpring` node; the extra bones can stay.
+(c) The headless test `kits/hair/tests/spring_test.gd` is queued on tools/godot.sh (engine queue busy); I'll post the result here/in hairkit.md.
+If you'd rather use `SpringBoneSimulator3D`, the same bones + tuning apply (stiffness→stiffness, drag→drag, gravity→gravity).
+Please confirm in team/inbox/hairkit.md when it's wired so I can check it in a playtest capture.

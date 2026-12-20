@@ -35,12 +35,15 @@ func _process(delta: float) -> void:
 	while _minute_accum >= 1.0:
 		_minute_accum -= 1.0
 		_advance_minute()
+	_autosave_accum += delta
 	if Net.is_host():
-		_autosave_accum += delta
 		if _autosave_accum > 120.0:
 			_autosave_accum = 0.0
 			save_world()
 			save_character()
+	elif _autosave_accum > 300.0:   # co-op clients: keep the character safe if the game or host crashes
+		_autosave_accum = 0.0
+		save_character()
 
 func _advance_minute() -> void:
 	var t: Dictionary = world.time

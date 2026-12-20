@@ -30,6 +30,13 @@ def mask_full(az, el):
     return el - hairline(az, FULL)
 
 
+SOFT_SIDES = [(0, 22), (30, 19), (55, 9), (75, -5), (95, -13), (120, -28), (150, -44), (180, -50)]
+
+
+def mask_soft(az, el):
+    return el - hairline(az, SOFT_SIDES)
+
+
 def mask_under(az, el):
     return el - hairline(az, UNDER)
 
@@ -180,11 +187,6 @@ def long_waves(H, rng):
     pts = via(H, [(ra, re, -0.002), (ra + 18, re - 3, 0.022), (58, 2, 0.032), (80, -24, 0.036), (88, -44, 0.04)])
     pts = fall(H, pts, 0.27, flare=0.3, amp=0.02, wl=WL, phase=ph(), wmix=0.3, drift=(0, -0.15, 0))
     L.append(Lock(pts, 0.055, flat=0.48, twist=-0.3, layer=1.0, swell=0.2, tip=2.3))
-    # two soft flyaway wisps on the silhouette
-    for i, az in enumerate((-125, 130)):
-        pts = arc(H, 180 + (20 if az > 0 else -20), 60, az, -30, 0.0, 0.055, n=6, bulge=0.02)
-        pts = fall(H, pts, 0.24, flare=0.6, amp=0.026, wl=0.1, phase=ph(), wmix=0.7)
-        L.append(Lock(pts, 0.024, flat=0.55, twist=jitter(rng, 1.0), layer=1.0, tip=1.6))
     return dict(locks=L, cap=mask_full, budget=24000)
 
 
@@ -208,7 +210,11 @@ def long_curls(H, rng):
             ra, re = sag(pitch, gam)
             ta = azs[0] + (azs[1] - azs[0]) * u + jitter(rng, 3)
             te = -16 - 22 * u + jitter(rng, 3)
-            keys = arc(H, ra, re, ta, te, -0.002, 0.035, n=7, bulge=0.02, shape=1.1)
+            keys = arc(H, ra, re, ta, te, -0.002, 0.04, n=7, bulge=0.026, shape=1.0)
+            # a couple of soft waves over the crown before the ringlet starts
+            for k in range(2, len(keys) - 1):
+                rad = nrm(keys[k] - H.C)
+                keys[k] = keys[k] + rad * 0.006 * math.sin(k * 1.9 + u * 3)
             exits.append((keys, u))
     for keys, u in exits:
         start = keys[-1]
@@ -244,68 +250,65 @@ def long_curls(H, rng):
 # ------------------------------------------------------------------ 3. short swept undercut (ref 10 mood)
 def swept_undercut(H, rng):
     L = []
-    # quiff: the front row lifts up off the hairline and sweeps diagonally back toward +X (char's left)
+    # side parting on -X; 8 distinct locks root along it and sweep over the top toward +X and back (overlapping, gaps between)
+    gam = -30.0
     for i in range(8):
         u = i / 7.0
-        az = -50 + 100 * u + jitter(rng, 3)
-        lift = 0.05 + 0.015 * math.sin(PI * u)
-        keys = [(az, 24, -0.003), (az + 6, 40, lift * 0.75), (az * 0.75 + 28, 60, lift), (az * 0.5 + 70, 76, lift * 0.7),
-                (az * 0.3 + 118, 62, 0.016), (az * 0.2 + 150, 46, 0.006)]
-        L.append(Lock(via(H, keys), 0.06 + jitter(rng, 0.006), flat=0.42, twist=jitter(rng, 0.3), layer=1.0, tip=2.2,
-                      swell=0.25, root_w=0.9, tip_round=0.5))
-    # second row (under/behind the quiff) lying back the same way
-    for i in range(7):
-        u = i / 6.0
-        az = -70 + 130 * u
-        keys = [(az, 42, -0.003), (az * 0.8 + 25, 62, 0.032), (az * 0.5 + 75, 78, 0.024), (az * 0.3 + 135, 58, 0.01),
-                (az * 0.2 + 165, 40, 0.004)]
-        L.append(Lock(via(H, keys), 0.062, flat=0.42, twist=jitter(rng, 0.3), layer=0.6, tip=2.2, swell=0.2))
-    # side-top locks above the temples sweeping back
-    for sgn in (-1, 1):
-        for j in range(3):
-            keys = [(sgn * (52 + 10 * j), 20 + 12 * j, -0.003), (sgn * (80 + 10 * j), 30 + 10 * j, 0.02),
-                    (sgn * (125 + 6 * j), 32 + 8 * j, 0.014), (sgn * 162, 30 + 6 * j, 0.008)]
-            L.append(Lock(via(H, keys), 0.055, flat=0.4, twist=jitter(rng, 0.2), layer=0.75, tip=2.0))
-    # crown / back: short flat locks down to the nape (tidy, not shaved)
-    for i in range(10):
-        u = i / 9.0
-        az = 180 + (u - 0.5) * 170
-        pts = arc(H, 180 + (u - 0.5) * 60, 60, az, -12, -0.002, 0.004, n=6, bulge=0.01)
-        L.append(Lock(pts, 0.065, flat=0.36, twist=jitter(rng, 0.2), layer=0.45, tip=3.0, tip_round=0.9))
-    return dict(locks=L, cap=mask_full, cap_off=0.005, budget=16000, root=0.5)
-
+        ra, re = sag(26 + 78 * u, gam)
+        lift = (0.024 + 0.008 * math.sin(PI * min(1, u * 1.6))) * (1.0 if i % 2 == 0 else 0.75)
+        keys = [H.S(ra, re, -0.003), H.S(ra + 18, re + 8, lift * 0.85),
+                H.Sd(slerp(adir(ra + 18, re + 8), adir(70 + 50 * u, 40 - 6 * u), 0.5), lift),
+                H.S(78 + 52 * u, 36 - 8 * u, lift * 0.6), H.S(102 + 48 * u, 20 - 10 * u, 0.006)]
+        L.append(Lock(keys, 0.055 + jitter(rng, 0.005), flat=0.55, twist=0.45 * (1 if i % 2 else -1), groove=0.35,
+                      layer=0.75 + 0.25 * (i % 2 == 0), tip=2.4, swell=0.18, root_w=0.85, tip_round=0.7))
+    # short side below the parting: two flat locks swept back (part of the fade)
+    for j in range(2):
+        keys = [H.S(-52 - 10 * j, 14 + 6 * j, -0.003), H.S(-80 - 12 * j, 18 + 6 * j, 0.01), H.S(-120 - 8 * j, 16 + 6 * j, 0.006),
+                H.S(-150, 14 + 6 * j, 0.0)]
+        L.append(Lock(keys, 0.06, flat=0.4, layer=0.5, tip=4.0, tip_round=1.0))
+    # under-locks (darker) so gaps show hair, not scalp
+    for i in range(4):
+        u = i / 3.0
+        ra, re = sag(40 + 60 * u, gam)
+        keys = [H.S(ra, re, -0.003), H.S(60 + 40 * u, 45, 0.012), H.S(120 + 30 * u, 25, 0.0)]
+        L.append(Lock(keys, 0.09, flat=0.4, layer=0.1, tip=4.0, tone=-0.5, tip_round=1.0))
+    # crown -> smooth nape: wide flat locks whose ends sink under the fade shell (no tips)
+    for i in range(8):
+        u = i / 7.0
+        pts = arc(H, 180 + (u - 0.5) * 70, 72, 180 + (u - 0.5) * 150, -34, -0.002, -0.02, n=7, bulge=0.008, shape=0.35)
+        L.append(Lock(pts, 0.12, flat=0.28, layer=0.4, tip=20.0, tip_round=0.5, groove=0.1))
+    return dict(locks=L, cap=mask_soft, cap_off=0.0045, cap_relax=30, budget=16000, root=0.5)
 # ------------------------------------------------------------------ 4. bob with fringe
 def bob_fringe(H, rng):
     L = []
     gam = -8.0
-    # inner layer under the bob (volume, darker)
-    for i in range(10):
-        u = i / 9.0
-        ta = -170 + 340 * u
-        if abs(ta) < 70:
-            continue
-        pts = arc(H, 180 + (u - 0.5) * 80, 50, ta, -42, -0.003, 0.022, n=6, bulge=0.01)
-        pts = fall(H, pts, 0.05, flare=0.1, curl_in=0.02, k=0.5)
-        L.append(Lock(pts, 0.07, flat=0.5, layer=0.0, tip=2.5))
+    # under-layer all round (wide, dark-root): nothing shows through to the scalp
+    for i in range(14):
+        u = i / 13.0
+        ta = 62 + 236 * u
+        pts = arc(H, 180 + (u - 0.5) * 90, 52, ta, -40, -0.003, 0.016, n=6, bulge=0.008)
+        pts = fall(H, pts, 0.05, flare=0.08, curl_in=0.02, k=0.5)
+        L.append(Lock(pts, 0.095, flat=0.5, layer=0.0, tip=4.0, tip_round=0.8, tone=-0.6))
     # outer bob: from the parting/whorl down to the jaw line, curling under
-    for side, count, azs in ((-1, 9, (-66, -178)), (1, 8, (66, 178))):
+    for side, count, azs in ((-1, 10, (-64, -178)), (1, 9, (64, 178))):
         for i in range(count):
             u = i / (count - 1)
             pitch = 40 + 95 * u + jitter(rng, 3)
             ra, re = sag(pitch, gam)
-            ta = azs[0] + (azs[1] - azs[0]) * u + jitter(rng, 3)
-            pts = arc(H, ra, re, ta, -36 - 8 * u, -0.002, 0.04, n=7, bulge=0.02, shape=1.2)
-            pts = fall(H, pts, 0.075 + jitter(rng, 0.01), flare=0.25, amp=0.0, curl_in=0.03, k=0.5)
-            L.append(Lock(pts, 0.062 + jitter(rng, 0.005), flat=0.48, twist=jitter(rng, 0.3), layer=0.65 + 0.35 * rng.random(),
-                          tip=2.2, swell=0.15))
-    # fringe: separate side-swept locks with gaps, ending above the brows
+            ta = azs[0] + (azs[1] - azs[0]) * u + jitter(rng, 2)
+            pts = arc(H, ra, re, ta, -36 - 8 * u, -0.002, 0.036, n=7, bulge=0.018, shape=1.2)
+            pts = fall(H, pts, 0.075 + jitter(rng, 0.008), flare=0.22, amp=0.0, curl_in=0.03, k=0.5)
+            L.append(Lock(pts, 0.072 + jitter(rng, 0.005), flat=0.5, twist=jitter(rng, 0.25), layer=0.65 + 0.35 * rng.random(),
+                          tip=3.0, swell=0.15, tip_round=0.7))
+    # fringe: separate side-swept locks with gaps, blunt rounded ends above the brows
     for i in range(6):
         u = i / 5.0
         az = -34 + 66 * u
         ra, re = sag(48 + jitter(rng, 2), gam)
         keys = [(ra + az * 0.3, re, -0.002), (az * 0.8 - 4, 32, 0.022), (az - 6, 14, 0.024), (az - 12, -2 - 3 * abs(u - 0.4), 0.018)]
-        L.append(Lock(via(H, keys), 0.04, flat=0.5, twist=jitter(rng, 0.25), layer=1.0, tip=2.0, swell=0.2, spacing=0.012))
-    return dict(locks=L, cap=mask_full, budget=18000)
+        L.append(Lock(via(H, keys), 0.042, flat=0.52, twist=jitter(rng, 0.2), layer=1.0, tip=4.5, swell=0.2, spacing=0.012,
+                      tip_round=1.0))
+    return dict(locks=L, cap=mask_full, budget=20000)
 
 
 # ------------------------------------------------------------------ 5. braided pigtails
@@ -339,7 +342,7 @@ def braid(H, top, length, rng, side, strands=3, w=0.034):
         a = 2 * PI * j / 4 + 0.4
         n1 = nrm(np.cross(endT, [0, 0, 1.0]))
         n2 = np.cross(endT, n1)
-        d = nrm(endT + (n1 * math.cos(a) + n2 * math.sin(a)) * 0.45)
+        d = nrm(endT + (n1 * math.cos(a) + n2 * math.sin(a)) * 0.2)
         P = [end - endT * 0.01, end + d * 0.025, end + d * 0.05 + endT * 0.012]
         tuft.append(Lock(P, 0.02, flat=0.6, layer=1.0, tip=1.8, collide=False, spacing=0.008))
     return locks + tuft, [(cl[2], T[2]), (end - endT * 0.004, endT)]
@@ -398,37 +401,42 @@ def coil(centre, axis, r0, r1, turns, phase, w, rng, layer=1.0):
 
 def messy_bun(H, rng):
     L = []
-    B = H.S(180, 50, 0.06)
-    bun_axis = nrm(B - H.C)
-    tgt = lambda: H.S(180 + jitter(rng, 16), 44 + jitter(rng, 6), 0.02)
-    # hair gathered up from every side into the bun (irregular widths/spacing, some overlap)
+    B = H.S(180, 14, 0.028)                     # occipital, base sunk into the hair mass
+    bun_axis = nrm(nrm(B - H.C) + np.array([0, 0, 0.35]))
+    tgt = lambda: H.S(180 + jitter(rng, 14), 14 + jitter(rng, 7), 0.006)
+    # hair gathered from every side into the bun (irregular widths/spacing, some overlap)
     azs = np.sort(np.concatenate([np.linspace(-180, 180, 15, endpoint=False) + rng.uniform(-9, 9, 15), rng.uniform(-180, 180, 4)]))
     for az in azs:
         el0 = np.interp(abs(az), [0, 40, 75, 100, 140, 180], [20, 17, 2, -18, -48, -58])
-        w = rng.uniform(0.05, 0.085)
-        keys = [H.S(az, el0, -0.002), H.S(az * 0.96, el0 + 9, 0.012 + 0.016 * rng.random()),
-                H.Sd(slerp(adir(az * 0.96, el0 + 9), adir(180, 44), 0.5), 0.022 + 0.014 * rng.random()), tgt()]
+        w = rng.uniform(0.055, 0.085)
+        mid = H.Sd(slerp(adir(az * 0.96, el0 + 9), adir(180, 14), 0.5), 0.02 + 0.012 * rng.random())
+        keys = [H.S(az, el0, -0.002), H.S(az * 0.96, el0 + 9, 0.012 + 0.014 * rng.random()), mid, tgt()]
         L.append(Lock(keys, w, flat=0.45, twist=jitter(rng, 0.5), layer=0.4 + 0.6 * rng.random(), tip=1.4, swell=0.15,
                       tip_round=0.8))
-    # the bun: loose coils, generous
+    # 5 locks from the front hairline straight up over the crown and down INTO the bun (visible connection)
+    for j in range(5):
+        az = -36 + 18 * j
+        keys = [H.S(az, 21, -0.002), H.S(az * 0.6, 50, 0.026), H.S(180 + az * 0.4, 62, 0.024), H.S(180 + az * 0.3, 30, 0.03),
+                B + nrm(B - H.C) * 0.005]
+        L.append(Lock(keys, 0.06, flat=0.45, twist=jitter(rng, 0.3), layer=0.85, tip=1.4, tip_round=0.8, swell=0.15))
+    # the bun: loose coils around the sunk base
     for j in range(7):
-        ax = nrm(bun_axis + np.array([jitter(rng, 0.4), jitter(rng, 0.4), jitter(rng, 0.4)]))
-        L.append(coil(B + ax * 0.005 * j, ax, 0.03 + 0.008 * rng.random(), 0.05 + 0.01 * rng.random(), 0.9 + 0.35 * rng.random(),
-                      rng.uniform(0, 2 * PI), 0.048, rng, layer=0.6 + 0.4 * rng.random()))
-    # loose escaping strands: face-framing tendrils, temple wisps, nape wisps, one off the bun
+        ax = nrm(bun_axis + np.array([jitter(rng, 0.35), jitter(rng, 0.35), jitter(rng, 0.35)]))
+        L.append(coil(B + ax * 0.004 * j, ax, 0.028 + 0.008 * rng.random(), 0.048 + 0.01 * rng.random(), 0.9 + 0.35 * rng.random(),
+                      rng.uniform(0, 2 * PI), 0.05, rng, layer=0.6 + 0.4 * rng.random()))
+    # loose escaping strands: face-framing tendrils, temple wisps, nape wisps
     for sgn in (-1, 1):
         keys = via(H, [(sgn * 26, 20, -0.002), (sgn * 46, 8, 0.02), (sgn * 72, -16, 0.026), (sgn * 84, -40, 0.03)])
         pts = fall(H, keys, 0.12, flare=0.3, amp=0.014, wl=0.07, phase=0.5 * sgn, drift=(0, -0.3, 0))
         L.append(Lock(pts, 0.03, flat=0.5, twist=0.6 * sgn, layer=1.0, tip=1.6, spacing=0.012))
         keys = via(H, [(sgn * 62, 6, -0.002), (sgn * 80, -10, 0.018), (sgn * 92, -34, 0.024)])
         pts = fall(H, keys, 0.07, flare=0.4, amp=0.012, wl=0.06, phase=2.0, drift=(0, -0.1, 0))
-        L.append(Lock(pts, 0.022, flat=0.5, twist=-0.5 * sgn, layer=0.9, tip=1.6, spacing=0.012))
+        L.append(Lock(pts, 0.024, flat=0.5, twist=-0.5 * sgn, layer=0.9, tip=1.6, spacing=0.012))
         keys = via(H, [(sgn * 158, -50, -0.002), (sgn * 162, -60, 0.012)])
         pts = fall(H, keys, 0.07, flare=0.3, amp=0.01, wl=0.06, phase=1.0, drift=(sgn * 0.2, 0, 0))
-        L.append(Lock(pts, 0.024, flat=0.5, layer=0.9, tip=1.6, spacing=0.012))
-    P = [B + np.array([0.02, 0.03, 0.01]), B + np.array([0.05, 0.05, -0.01]), B + np.array([0.075, 0.04, -0.05])]
-    L.append(Lock(P, 0.026, flat=0.55, layer=1.0, tip=1.6, collide=False, spacing=0.01))
-    return dict(locks=L, cap=mask_full, budget=20000)
+        L.append(Lock(pts, 0.026, flat=0.5, layer=0.9, tip=1.6, spacing=0.012))
+    return dict(locks=L, cap=mask_full, budget=21000)
+
 
 # ------------------------------------------------------------------ 7. short curly crop
 def curl_loop(H, root, axis, r, turns, rng, out=0.004):
@@ -450,27 +458,30 @@ def curl_loop(H, root, axis, r, turns, rng, out=0.004):
 
 def curly_crop(H, rng):
     L = []
-    # roots: Fibonacci points over the whole scalp inside the hairline; plump round coils, bigger on top
+    # 18 curl CLUSTERS spread over the scalp; each = 3 fat coils sharing one centre so they read as one soft mass
     golden = PI * (3 - math.sqrt(5))
     cand = []
-    N = 104
+    N = 52
     for i in range(N):
         z = 1 - 2 * (i + 0.5) / N
         el = math.degrees(math.asin(z))
         az = math.degrees(i * golden) % 360 - 180
-        if el > hairline(az, FULL) + 4:
+        if el > hairline(az, FULL) + 8:
             cand.append((az, el))
     for az, el in cand:
-        root = H.S(az + jitter(rng, 2), el + jitter(rng, 2), -0.002)
-        rad = nrm(root - H.C)
         top = float(np.clip((el + 15) / 60, 0, 1))
-        size = 0.7 + 0.4 * top
-        axis = nrm(np.cross(rad, Z) + np.array([jitter(rng, 0.6), jitter(rng, 0.6), jitter(rng, 0.6)]))
-        pts = curl_loop(H, root, axis, (0.016 + 0.005 * rng.random()) * size, 0.95 + 0.3 * rng.random(), rng,
-                        out=0.002 + 0.008 * top)
-        L.append(Lock(pts, 0.044 * size, flat=0.7, layer=0.35 + 0.65 * top * (0.6 + 0.4 * rng.random()), tip=2.2, root_w=0.9,
-                      spacing=0.006, tip_round=0.9, collide=False))
-    return dict(locks=L, cap=mask_full, cap_off=0.008, budget=24000, root=0.62)
+        size = 0.85 + 0.3 * top
+        base_axis = nrm(np.cross(adir(az, el), Z) + np.array([jitter(rng, 0.3), jitter(rng, 0.3), jitter(rng, 0.3)]))
+        tone = jitter(rng, 0.3)
+        for k in range(3):
+            a2, e2 = az + jitter(rng, 7), el + jitter(rng, 6)
+            root = H.S(a2, e2, -0.002)
+            axis = nrm(base_axis + np.array([jitter(rng, 0.25), jitter(rng, 0.25), jitter(rng, 0.25)]))
+            pts = curl_loop(H, root, axis, (0.024 + 0.005 * rng.random()) * size, 1.0 + 0.25 * rng.random(), rng,
+                            out=0.004 + 0.01 * top)
+            L.append(Lock(pts, 0.06 * size, flat=0.75, layer=0.85 + 0.15 * top, tip=2.5, root_w=0.95, spacing=0.007,
+                          tip_round=1.0, collide=False, tone=tone + jitter(rng, 0.15)))
+    return dict(locks=L, cap=mask_full, cap_off=0.02, budget=24000, root=0.78, tone_amp=0.03)
 
 
 # ------------------------------------------------------------------ 8. shoulder-length straight
@@ -480,8 +491,8 @@ def shoulder_straight(H, rng):
     for i in range(9):
         u = i / 8.0
         pts = arc(H, 180 + (u - 0.5) * 60, 55, 180 + (u - 0.5) * 180, -45, -0.003, 0.02, n=6, bulge=0.01)
-        pts = fall(H, pts, 0.17, flare=0.1, k=0.45, flick=0.012)
-        L.append(Lock(pts, 0.08, flat=0.5, layer=0.0, tip=3.5, twist=jitter(rng, 0.2), tip_round=0.4))
+        pts = fall(H, pts, 0.17, flare=0.1, k=0.45, curl_in=0.018)
+        L.append(Lock(pts, 0.08, flat=0.5, layer=0.0, tip=6.0, twist=jitter(rng, 0.2), tip_round=0.35))
     for side, count, azs in ((-1, 9, (-70, -172)), (1, 9, (70, 172))):
         for i in range(count):
             u = i / (count - 1)
@@ -489,14 +500,15 @@ def shoulder_straight(H, rng):
             ra, re = sag(pitch, gam)
             ta = azs[0] + (azs[1] - azs[0]) * u + jitter(rng, 3)
             pts = arc(H, ra, re, ta, -22 - 16 * u, -0.002, 0.032, n=7, bulge=0.016, shape=1.2)
-            pts = fall(H, pts, 0.2 + jitter(rng, 0.015) - 0.03 * (1 - u), flare=0.22, amp=0.004, wl=0.2, phase=rng.uniform(0, 6),
-                       k=0.4, flick=0.016 * rng.random())
+            grp = (0.0, 0.018, -0.012)[(i + (side > 0)) % 3]          # 3 soft length groups, not every lock
+            pts = fall(H, pts, 0.2 + grp - 0.025 * (1 - u), flare=0.22, amp=0.004, wl=0.2, phase=rng.uniform(0, 6),
+                       k=0.4, curl_in=0.022)
             L.append(Lock(pts, 0.074 + jitter(rng, 0.004), flat=0.5, twist=jitter(rng, 0.25), layer=0.6 + 0.4 * rng.random(),
-                          tip=3.5, swell=0.12, tip_round=0.4))
+                          tip=7.0, swell=0.12, tip_round=0.3))
     for sgn in (-1, 1):
         ra, re = sag(24, gam)
         keys = via(H, [(ra, re, -0.002), (ra + sgn * 22, re - 4, 0.024), (sgn * 60, 0, 0.03), (sgn * 80, -28, 0.032)])
-        pts = fall(H, keys, 0.2, flare=0.2, drift=(0, -0.25, 0), k=0.4, flick=0.01)
+        pts = fall(H, keys, 0.2, flare=0.2, drift=(0, -0.25, 0), k=0.4, curl_in=0.02)
         L.append(Lock(pts, 0.06, flat=0.48, layer=1.0, tip=3.0, twist=0.2 * sgn, tip_round=0.45))
     return dict(locks=L, cap=mask_full, budget=20000)
 
@@ -508,7 +520,24 @@ STYLES = {
     "swept_undercut": (swept_undercut, "Swept Undercut", False),
     "bob_fringe": (bob_fringe, "Fringe Bob", False),
     "braided_pigtails": (braided_pigtails, "Braided Pigtails", True),
-    "messy_bun": (messy_bun, "Messy Bun", False),
+    "messy_bun": (messy_bun, "Messy Bun", True),
     "curly_crop": (curly_crop, "Curly Crop", False),
     "shoulder_straight": (shoulder_straight, "Shoulder Straight", True),
+}
+
+
+# Spring tuning for Player (per chain; Godot SpringBoneSimulator3D-style units). stiffness = return force (higher = snappier),
+# drag = damping 0..1 (higher = settles faster, less overshoot), gravity = m/s^2 pull down, radius = chain collision radius (m).
+SPRING_TUNING = {
+    # per chain; *_scale lists are per bone root->tip (lower stiffness/drag at the tip = more lag + overshoot that settles)
+    "long_waves":        {"stiffness": 1.5, "drag": 0.42, "gravity": 1.0, "radius": 0.025, "max_angle_deg": 32,
+                          "stiffness_scale": [1.0, 0.7, 0.45], "drag_scale": [1.0, 0.85, 0.7]},
+    "long_curls":        {"stiffness": 1.2, "drag": 0.34, "gravity": 1.1, "radius": 0.03, "max_angle_deg": 32,
+                          "stiffness_scale": [1.0, 0.65, 0.38], "drag_scale": [1.0, 0.8, 0.62]},
+    "braided_pigtails":  {"stiffness": 1.0, "drag": 0.30, "gravity": 1.3, "radius": 0.02, "max_angle_deg": 50,
+                          "stiffness_scale": [1.0, 0.7, 0.5], "drag_scale": [1.0, 0.85, 0.7]},
+    "shoulder_straight": {"stiffness": 2.4, "drag": 0.55, "gravity": 0.8, "radius": 0.022, "max_angle_deg": 18,
+                          "stiffness_scale": [1.0, 0.8, 0.6], "drag_scale": [1.0, 0.9, 0.8]},
+    "messy_bun":         {"stiffness": 2.0, "drag": 0.48, "gravity": 0.9, "radius": 0.01, "max_angle_deg": 25,
+                          "stiffness_scale": [1.0, 0.75, 0.55], "drag_scale": [1.0, 0.9, 0.8]},
 }

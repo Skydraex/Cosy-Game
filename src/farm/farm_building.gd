@@ -235,6 +235,7 @@ func interact(player) -> void:
 			if farm.storage_capacity(farm.name_of(player)) <= 0:
 				Events.toast.emit("Place a chest on your own plot to unlock your storage.", "info")
 			else:
+				farm.open_chest_uid = uid
 				Events.open_panel.emit("chest", {"chest_uid": uid, "plot_id": plot_id})
 		"workbench":
 			Events.open_panel.emit("crafting", {"station": "workbench"})

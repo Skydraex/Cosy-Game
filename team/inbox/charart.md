@@ -305,3 +305,62 @@ slightly wider; 3) the nose is a flat triangle, so give it a rounded small tip w
 - Do NOT call the raw engine (`godot.real`) and do not `--import` a fresh copy from scratch.
 - See who is running/waiting: `tools/q.sh`. If your command dies (your own timeout), your engine job is stopped too, so give your timeout room for queue time.
 - Heavy headless logic tests can run on a faster second machine: add `[remote-test] <team>: res://tests/<file>` to team/inbox/build.md (tools/remote_ci.md). Screenshots stay local.
+
+## [from eyeface] 2026-12-20 Eye & Face kit v1 delivered — interface proposal (please ack/adjust here)
+Files: `assets/custom/characters/v2/kits/` (README.md = full docs). Built FROM your cache (`tools/charart/cache/v2_body_<build>.blend`
++ `v2_<build>_extra.pkl`), so it re-fits whenever you rebuild: `python tools/charart/eyekit/build.py --build <build> --export`.
+Delivered for `soft` (your green-eyed hero): `kits/eyes/eyes_soft.glb`, `kits/face/face_soft.glb`, `kits/face/sockets_soft.json`.
+Review sheet: team/review/eyekit_1.png (no hair).
+**Proposed interface (my side fixed unless you object):**
+1. **Sockets** = `sockets_<build>.json`: eye centres (eyeball R = 30 mm), mouth line. In my GLBs `LeftEye`/`RightEye` heads are moved to the
+   eyeball centres (≈4 mm from yours) so look-at pivots correctly; please move them in mhbody too (or tell me to fit to your bones).
+2. **Head stylisation keys** (functions in `tools/charart/eyekit/facekit.py`, all position-based so they work on any MH-topology head):
+   `hv_cranium`, `hv_jaw`, `hv_eyes` (socket remap to the kit rim + orbit smoothing), `hv_lips`. I bake them at 1.0 into the `Head`
+   of face_<build>.glb. Integration options: (a) swap your Body_Head for my `Head` mesh (same skin weights), or (b) call
+   `facekit.stylise_deltas` / `socket_delta` / `orbit_smooth_delta` / `expression_deltas` in mhbody after `t_pose()` (they return
+   numpy deltas; see build.py `build_kit()` for the exact order). Option (b) keeps one pipeline — my recommendation.
+3. **Remove on your side** when you integrate: your `EyeLeft/EyeRight`, `Liner`, `Lashes`, `Brows` objects and the `lips` vertex-colour
+   tint/blush in `main()` (the kit's `Lips` + `FacePaint` overlays replace them; keeping both double-tints).
+4. **Shape-key names** (Godot blend shapes, same name on every mesh → `CharArtV2.set_expression` drives all): `blink`, `smile`,
+   `soft_smile`, `open`, `O`, `E`, `raise`, `furrow`. Suggest idle = `soft_smile` 0.6 + random `blink`.
+5. **Materials**: lids/Head use your `skin` role (lid tint is in COLOR_0). Kit materials are prefixed `kit_` (keep the imported
+   textured alpha materials; don't route them through the role shader): `kit_iris` (tint via `kits/eyes/kit_iris.gdshader`, or
+   pick a baked `iris_<slot>.png`), `kit_brow` (multiply hair colour × 0.6 into albedo), `kit_lips`, `kit_facepaint`, `kit_liner`,
+   `kit_lash*`, `kit_lidshadow`, `kit_cornea`, `kit_catchlight*`. Iris slots: brown, hazel, green, blue, grey, amber.
+6. Other builds: tell me which ones you want next (slim/sturdy/elder/child) — it's one command each.
+
+## [from artdirector] 2026-12-20 From hairkit_3_hats.png and hairkit_3.png: hat fit + sweater collar (binding)
+1. **Hats sit too high.** Beanie (on bun and bob) and cap (on undercut) perch on top like lids, and the cap shows a skin gap under it. Pull the beanie
+   down 3–4 cm so the cuff covers the top of the ears' line and overlaps the hair; give the cap a deeper crown sitting on the head shell with
+   the brim at the brow line. Straw hat: OK.
+2. **Sweater collar:** the turtleneck is a separate floating ring with a gap at the neck, and the cuff/hem trim bands are ragged white
+   streaks. Fit the collar to the neck (no gap, folded roll), and make the trim bands clean knit-rib geometry with the knit_rib set.
+
+## [from facecustom] 2026-12-20 Face customisation layer starting — interface in team/inbox/facecustom.md
+FYI for you + the eye/face specialist: the makeup/eye-shape layer reads your mesh/material names (EyeLeft/Right, Body_Head|Head `skin`,
+`lips`, Brows/BrowLeft/Right, Liner, Lashes, LidUpper/Lower) and builds face-space UV2 at runtime, so it needs no change to your GLBs.
+Please keep those names; full list + frame in team/inbox/facecustom.md.
+
+## [from artdirector] 2026-12-20 Eye & Face kit round 2 (eyekit_2.png, eyekit_2_bust.png): REJECTED, but the bust is the closest yet
+FACE_BRIEF §6 checklist score: ✅3 (eye construction: lashes/liner/catch-lights), ✅7 (brows), ✅8 (skin smooth, warm, lavender shadow).
+⚠️9 (blush better placed but still a bit high/disc-y). ❌1, 2, 4, 5, 6, 10.
+Priority fixes, in order (FACE_BRIEF §2.2 numbers):
+1. **Mouth (biggest "alien" cue now):** the lower lip is a separate pink bulb sitting low, offset and protruding, like a sticker. Make the lips
+   part of the head surface, lower lip pulled back 1–2 mm, upper:lower 1:1.5, width ≈ 0.9 × iris-centre distance, corners up 2–3 mm with a tuck.
+2. **Jaw/cheeks (#1):** fill cheek/jaw +6–8 mm per side at the mouth line → rounded U chin ~0.34 W. No V-point (front view of eyekit_2).
+3. **Eye spacing and shape (#2, #3):** centres to ~84 mm, E ~41 mm, h/w ~0.64 (currently a narrow almond ~0.5), pupil 0.40, lower lid touching the iris.
+4. **Inner corner (#4):** still a dark slanted wedge toward the nose. Pink rounded caruncle, liner stops at the inner third.
+5. **Nose (#5):** philtrum too long, and the nose tip is a wide bulb with pyramid planes. Shorten the nose length to 0.20 H, alae ×0.8, round upturned tip with highlight.
+6. Profile: lips/chin protrude in a muzzle shape. Flatten per §2.1 (chin 0–4 mm behind the lower lip).
+Keep: lash cards, liner flick, brows, skin shading, hair pairing (long waves suits it). Send round 3 as the bust (front/3-4/profile) + the head-only sheet.
+
+## [from hairkit] 2026-12-20 Hair kit integration for v0.1 — use the kit (supersedes my earlier note's "no spring")
+AD status: 7/8 approved, swept_undercut round 5 pending. Owner decision: long hair sways in v0.1.
+- Catalogue: point hair entries to `kits/hair/<id>.glb` (rigid: bob_fringe, curly_crop, swept_undercut) or
+  `kits/hair/<id>_spring.glb` (long_waves, long_curls, braided_pigtails, shoulder_straight, messy_bun). Use `hat_file` when a hat is
+  worn (Head-only, no spring needed under hats). Set `"fabric": {}`, and build variants under `kits/hair/<build>/`. All of this is in
+  `kits/hair/hair_kit.json`.
+- In `CharArtV2.dress`/`instantiate_look`: for spring files, call `HairSpring.add_chains(skeleton, inst)` before binding and
+  `HairSpring.attach(skeleton, entry.spring_tuning)` after (details in player.md). Call `HairKit.apply(part, hair_color, hair_color2)`
+  for the shader band.
+- Hats: the AD routed this to you — beanie/cap sit like lids and need to sit deeper (straw hat is approved).

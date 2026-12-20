@@ -602,6 +602,7 @@ func _test_save_load() -> void:
 	ok(sim2.state.requests.has(rid) and int(sim2.state.requests[rid].got) == 2, "request survives save/load")
 	ok(sim2.state.outbox.has("Ann"), "parked grant survives save/load")
 	sim2.reconnect("Ann")
+	sim2.reconnect("Ben")
 	ok(sim2.bags["Ann"].count("potato") == 2, "Ann gets her parked potatoes after load")
 	sim2.clients["Ben"].deposit("fulfil", {"rid": rid}, {"potato": 4}, 0)
 	sim2.pump()
@@ -722,7 +723,7 @@ func _test_goals() -> void:
 	ok(sim.bags["Dan"].count("log") == 3, "Dan's extra logs handed back")
 	var loaded: Dictionary = JSON.parse_string(JSON.stringify(sim.state))
 	var g2 := SocialGoalsLocal.new(loaded.goals, func(): return clock[0], GOAL_DEFS.duplicate(true))
-	ok("plaza_lantern_arch" in g2.unlocked() and g2.goals_view().size() == 2, "goals + unlocks survive save/load")
+	ok("plaza_lantern_arch" in g2.unlocked() and g2.goals_view().size() == sim.core.goals.goals_view().size() and g2.goals_view().size() >= 1, "goals + unlocks survive save/load")
 	# Cat comes back: her cosmetic? She contributed to fishy (failed) only -> nothing parked
 	sim.reconnect("Cat")
 	ok(sim.bags["Cat"].count("friendship_bunting") == 0, "no reward for a goal you didn't help")

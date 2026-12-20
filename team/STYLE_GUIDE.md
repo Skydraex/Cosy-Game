@@ -73,6 +73,9 @@ cyan/teal magic accents and warm lamp pools (08, 10).
 
 ---
 ## 2. Characters (charart, player, npc)
+**Faces: `team/review/FACE_BRIEF.md` is adopted as binding (owner: cozy, cute, smooth, Disney-adjacent; big eyes OK; rich makeup options).
+Its §2 proportions and §6 10-point checklist override anything below about faces.**
+
 | measure | target |
 |---|---|
 | Height | 1.80–1.90 m adult (shorter/taller variety 1.65–1.95), kids/elders by proportion, not by head size |

@@ -23,6 +23,8 @@ var _cam_dist := 5.0
 var _cam_height := 1.2
 var _target_height := 1.0
 var show_pedestal := true
+var _face_t := 0.0            # 0 = full body framing, 1 = face close-up (creator Face/Makeup tabs)
+var _face_tween: Tween
 var zoom := 1.0:
 	set(v):
 		zoom = clampf(v, 0.7, 1.6)
@@ -196,8 +198,33 @@ func _frame() -> void:
 func _place_camera() -> void:
 	if camera == null or not camera.is_inside_tree(): return
 	var d := _cam_dist / zoom
-	camera.position = Vector3(0, _cam_height, d)
-	camera.look_at(Vector3(0, _target_height * 0.92, 0))
+	var pos := Vector3(0, _cam_height, d)
+	var look := Vector3(0, _target_height * 0.92, 0)
+	if _face_t > 0.0:
+		var hy := _face_height()
+		var fpos := Vector3(0, hy + 0.04, 0.95 / zoom)
+		var flook := Vector3(0, hy - 0.01, 0)
+		var t := smoothstep(0.0, 1.0, _face_t)
+		pos = pos.lerp(fpos, t)
+		look = look.lerp(flook, t)
+	camera.position = pos
+	camera.look_at(look)
+
+## Eye-line height of the previewed character (pivot space), for the face close-up.
+func _face_height() -> float:
+	if model and model.has_method("head_position") and model.is_inside_tree():
+		return pivot.to_local(model.head_position()).y + 0.09
+	return _target_height * 1.72
+
+## Zoom the camera to the face (Face / Makeup tabs) or back to the full body. Animated.
+func focus_face(on: bool) -> void:
+	if _face_tween: _face_tween.kill()
+	_face_tween = create_tween()
+	_face_tween.tween_method(_set_face_t, _face_t, 1.0 if on else 0.0, 0.45).set_trans(Tween.TRANS_SINE)
+
+func _set_face_t(v: float) -> void:
+	_face_t = v
+	_place_camera()
 
 func _process(delta: float) -> void:
 	if pivot == null: return

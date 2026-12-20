@@ -55,11 +55,11 @@ def tile_roof(a, w, d, z, h, mat, overhang=0.6, tile_w=0.44, row_h=0.36, th=0.07
                 jt = rnd.uniform(-0.012, 0.012)
                 lift = 0.035 + 0.03 * ((r % 3) / 2) + rnd.uniform(0, 0.015)
                 P = []
-                for i in range(5):
-                    q = i / 4
+                for i in range(7):
+                    q = i / 6
                     u = u0c + (u1c - u0c) * q
                     xr = 2 * q - 1
-                    tab = 0.22 / rows * (xr * xr) ** 1.3       # rounded bottom edge
+                    tab = 0.26 / rows * (1 - math.sqrt(max(0.0, 1 - xr * xr * 0.98)))   # semicircular tail
                     col = []
                     for j, v in enumerate((v0, v1 - tab)):
                         p = f(u, min(v, 1.04) + jt, side)

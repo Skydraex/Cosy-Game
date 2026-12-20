@@ -325,10 +325,16 @@ def build_cap(head, mask_fn, off=0.0045, name="Cap", relax=6):
     co, nrm = head.co, head.nrm
     ae = np.array([head.azel(p)[:2] for p in co])
     m = np.array([mask_fn(a, e) for a, e in ae])
-    keep = [p for p in head.polys if all(m[i] > 0 for i in p) and all(co[i, 2] > head.eye[2] - 0.2 for i in p)]
+    keep = [p for p in head.polys if any(m[i] > 0 for i in p) and all(co[i, 2] > head.eye[2] - 0.2 for i in p)]
     used = sorted({i for p in keep for i in p})
     remap = {old: new for new, old in enumerate(used)}
     V = co[used].astype(np.float64)
+    # snap vertices outside the mask onto the hairline curve itself -> smooth hairline instead of a stepped quad edge
+    for k, i in enumerate(used):
+        if m[i] <= 0:
+            az, el = ae[i]
+            hl = el - m[i]
+            V[k] = head.S(az, hl, 0.0)
     N = nrm[used].astype(np.float64)
     F = [tuple(remap[i] for i in p) for p in keep]
     bm = bmesh.new()

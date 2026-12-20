@@ -489,7 +489,11 @@ func _build_sunken_garden() -> void:
 	var c := SUNKEN
 	var fy := SUNKEN_FLOOR
 	# ruined columns around the edge
-	var stone := scenery._stone_mat(0.75)
+	var stone: Material = scenery._stone_mat(0.75)
+	if stone is ShaderMaterial:
+		stone = (stone as ShaderMaterial).duplicate()
+		stone.set_shader_parameter("use_vertex_color", false)
+		stone.set_shader_parameter("albedo", Color(0.74, 0.71, 0.68))
 	for i in 8:
 		var a := TAU * i / 8.0 + 0.2
 		var p := Vector3(c.x + cos(a) * (SUNKEN_R - 1.6), fy, c.z + sin(a) * (SUNKEN_R - 1.6))

@@ -52,9 +52,11 @@ func _build() -> void:
 	var f := UiBag.farm()
 	if f and f.has_signal("chest_changed"):
 		f.chest_changed.connect(_on_chest_changed)
+	if f and f.has_signal("storage_changed"):
+		f.storage_changed.connect(_on_changed)
 
 func _on_chest_changed(uid: String) -> void:
-	if uid == _uid(): _on_changed()
+	if uid == "" or uid == _uid(): _on_changed()
 
 func _on_changed() -> void:
 	if is_inside_tree(): refresh()

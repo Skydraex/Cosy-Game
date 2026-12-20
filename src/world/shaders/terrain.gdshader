@@ -87,7 +87,7 @@ void fragment() {
 	if (plaza > 0.001) {
 		vec3 cob;
 		if (use_textures) {
-			cob = texture(cobble_tex, p / 2.0).rgb * vec3(0.86, 0.85, 0.86);
+			cob = texture(cobble_tex, p / 2.0).rgb * vec3(0.8, 0.82, 0.88);
 			nmap = mix(nmap, texture(cobble_nrm, p / 2.0).rgb, plaza);
 			float ang = atan(p.y, p.x);
 			vec2 ruv = vec2(ang * 6.0 / 6.2832 * 2.0, pr / 1.6);

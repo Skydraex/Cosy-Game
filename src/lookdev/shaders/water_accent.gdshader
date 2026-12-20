@@ -6,8 +6,8 @@ render_mode blend_mix, depth_draw_opaque, cull_back, specular_disabled;
 
 #include "res://src/lookdev/shaders/lookdev_common.gdshaderinc"
 
-uniform vec4 deep_color : source_color = vec4(0.16, 0.50, 0.62, 0.88);
-uniform vec4 shallow_color : source_color = vec4(0.42, 0.80, 0.82, 0.78);
+uniform vec4 deep_color : source_color = vec4(0.11, 0.37, 0.49, 0.62);
+uniform vec4 shallow_color : source_color = vec4(0.42, 0.82, 0.77, 0.42);
 uniform vec4 sky_color : source_color = vec4(0.80, 0.93, 1.0, 1.0);
 uniform vec4 ripple_color : source_color = vec4(0.92, 0.98, 1.0, 1.0);
 uniform float ripple_scale = 1.6;

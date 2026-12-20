@@ -99,6 +99,10 @@ func begin(n: String) -> void:
 
 func _run() -> void:
 	var t0 := Time.get_ticks_msec()
+	if "--phase=reload" in OS.get_cmdline_user_args():
+		await _fresh_reload()
+		_finish()
+		return
 	await _boot()
 	if me == null:
 		_finish()
@@ -663,6 +667,11 @@ func _step_save_reload() -> void:
 	var coins := Inventory.coins
 	var carrots := Inventory.count("carrot")
 	var day := GameState.day()
+	var bag := {}
+	for sl in Inventory.slots:
+		if sl is Dictionary and sl.get("id", "") != "": bag[sl.id] = int(bag.get(sl.id, 0)) + int(sl.qty)
+	var fe := FileAccess.open("user://integ_expect.json", FileAccess.WRITE)
+	if fe: fe.store_string(JSON.stringify({"coins": coins, "bag": bag, "pid": pid, "tiles": tiles, "rooms": rooms, "done_q": done_q, "day": day}))
 	main.leave_to_menu()
 	await wait(3.0)
 	check(get_tree().root.get_node_or_null("Main/WorldRoot") == null, "left to menu (world freed)")
@@ -687,3 +696,38 @@ func _step_save_reload() -> void:
 	if h and pid >= 0: check(h.house_data(pid).rooms.size() == rooms, "house rooms persisted (%d)" % rooms)
 	if q: check(q.state().done.size() == done_q, "quest progress persisted (%d done)" % done_q)
 	check(GameState.day() == day, "day persisted (%d)" % day)
+
+# ------------------------------------------------------------------ second process: relaunch, load like the menu does
+## tools/godot.sh --headless res://tests/integration_playtest.tscn -- --phase=reload   (run after a full pass)
+func _fresh_reload() -> void:
+	begin("fresh_reload")
+	var exp = JSON.parse_string(FileAccess.get_file_as_string("user://integ_expect.json")) if FileAccess.file_exists("user://integ_expect.json") else null
+	if not (exp is Dictionary): return skip("no user://integ_expect.json (run the full test first)")
+	main = load("res://scenes/main.tscn").instantiate()
+	main.set_meta("autostart", true)
+	get_tree().root.add_child(main)
+	await frames()
+	# the menu loads the character BEFORE any world part exists
+	check(GameState.load_character(CHAR_NAME), "character loads in a fresh process")
+	check(Inventory.coins == int(exp.coins), "coins %d (expected %d)" % [Inventory.coins, int(exp.coins)])
+	var lost := []
+	for id in exp.bag:
+		if Inventory.count(id) != int(exp.bag[id]): lost.append("%s %d/%d" % [id, Inventory.count(id), int(exp.bag[id])])
+	check(lost.is_empty(), "every bag item survives a relaunch %s" % [lost])
+	main.start_host(false, WORLD_NAME, true)
+	var t := 0.0
+	while Net.local_player() == null and t < 90.0:
+		await wait(0.5)
+		t += 0.5
+	me = Net.local_player()
+	check(me != null, "world loads, player spawned")
+	await wait(3.0)
+	var farm := part("Farm")
+	var h := part("Housing")
+	var q := part("Quests")
+	var pid := int(exp.pid)
+	if farm: check(farm.my_plot_id() == pid, "plot ownership persisted")
+	if farm and pid >= 0: check(farm.plot_data(pid).tiles.size() == int(exp.tiles), "soil persisted")
+	if h and pid >= 0: check(h.house_data(pid).rooms.size() == int(exp.rooms), "house rooms persisted")
+	if q: check(q.state().done.size() == int(exp.done_q), "quest progress persisted")
+	check(GameState.day() == int(exp.day), "day persisted")

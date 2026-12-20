@@ -45,6 +45,15 @@ ATLAS_CELL = {"leaf_oak": (0, 0), "leaf_maple": (1, 0), "leaf_birch": (2, 0), "l
               "leaf_blossom": (1, 1), "petal_white": (1, 1), "leaf_maple_b": (3, 1)}
 
 
+CORE = {"leaf_maple": "leafcore_maple", "leaf_maple_b": "leafcore_maple", "leaf_blossom": "leafcore_blossom",
+        "petal_white": "leafcore_blossom", "leaf_star": "leafcore_star", "leaf_birch": "leafcore_birch"}
+
+
+def core_mat(m):
+    """Dark, cool inner-volume material (explicit colour: vertex-colour darkening is weaker in Godot's linear space)."""
+    return CORE.get(m, "leafcore")
+
+
 def leaf_card(p, d, s, cell, rnd):
     """One alpha-cut leaf-cluster card (quad) facing outward along d, UVs into the atlas cell."""
     bm = bmesh.new()
@@ -107,7 +116,7 @@ def add_canopy(a, center, radii, mats, n=16, blob_r=(0.45, 0.7), seed=0, amp=0.1
         m = rnd.choices(mats, weights=weights)[0] if weights else mats[i % len(mats)]
         cell = ATLAS_CELL.get(m, (2, 1))
         # dark core
-        a.add(blob(br * 0.74, loc=pos, sub=2, amp=0.2, seed=seed * 31 + i), m, obj=obj, sharp=None, tint=(0.42, 0.48, 0.56))
+        a.add(blob(br * 0.66, loc=pos, sub=2, amp=0.2, seed=seed * 31 + i), core_mat(m), obj=obj, sharp=None, tint=(1, 1, 1))
         out_c = (pos - C).normalized() if (pos - C).length > 1e-3 else Vector((0, 0, 1))
         ncards = max(10, int(34 * density * (br / 0.8) ** 2))
         for c in range(ncards):
@@ -127,7 +136,7 @@ def add_canopy(a, center, radii, mats, n=16, blob_r=(0.45, 0.7), seed=0, amp=0.1
             a.add(bm, "leafcard", obj=obj, sharp=None, tint=(v * (1 + 0.08 * warm), v, v * (1 - 0.14 * warm)))
     # dark inner volume so no sky shows through the crown
     a.add(blob(1.0, loc=center, scale=(rx * 0.74, ry * 0.74, rz * 0.7), sub=sub, amp=0.1, seed=seed + 99),
-          mats[0], obj=obj, sharp=None, tint=(0.38, 0.44, 0.52))
+          core_mat(mats[0]), obj=obj, sharp=None, tint=(0.9, 0.9, 0.9))
 
 
 def bark_set(a, pts, radii, mat, sides=14, sub=True):

@@ -158,3 +158,23 @@ the mouth, 0.55 W 2 cm lower, pointed chin), (2) eyes too wide apart (inner gap 
 wedge, narrow almond/small pupil stare, and blush discs under the lids.
 The brief gives number targets for female/male/elder/child, topology and smoothing rules, a Godot skin/eye/lash shading spec, a creator option
 list (shape key / texture layer / material param for each), and a **10-point acceptance checklist (§6)** for face rounds.
+
+## [review request] Eye & Face kit — WIP round 2 (team/review/eyekit_2.png + team/review/eyekit_2_bust.png) (eye & face specialist)
+Per producer: current face posted as WIP. `eyekit_2.png` = head alone (front/3-4/profile, no hair, quick render).
+`eyekit_2_bust.png` = same kit on the **slim** v2 head, dressed: approved hair `kits/hair/long_waves.glb` + `top/blouse.glb`,
+`soft_smile` 0.6, front + 3/4. Since round 1: base-head orbit ring/tear-trough creases ironed out (Taubin), nose-cheek creases
+softened, rounder/wider cranium, fuller upper lip with softer edge, chin forward / mouth back for the profile, bigger lashes, sclera
+corner shading. Known still wrong (next round builds to team/review/FACE_BRIEF.md §2.2): eyes too far apart + eye line low, V-shaped
+lower face (needs cheek/jaw fill instead of narrowing), MakeHuman nose planes, lower lip reads as a separate bulb, blush too disc-like.
+
+## [review request] hairkit — round 5 (2026-12-20): team/review/hairkit_5.png + sway notes
+- **swept undercut**: side parting on the left. 8 distinct locks (alternating heights, twist and groove, so you can see each one)
+  sweep over to the right and back, 10 % lower again. Darker under-locks sit in the gaps. The nape is now 8 wide flat locks with blunt
+  ends sunk into the fade shell, so the row of teeth is gone and the edge is a soft scallop.
+- **curly crop**: thicker under-mass (cap +6 mm, lighter roots) plus 30 clusters, so it reads as one soft head of curls.
+- **Sway** (your gif notes): the lowest segment is now softer and less damped (stiffness ×0.38 and drag ×0.62 on the last ringlet
+  bone), giving ~0.1 s more lag and overshoot. Gravity is up and max angle capped at 32°, which limits far-side flare. The same chain
+  setup is now the default for long waves, braids, bun strands and the straight ends; bob, crop and undercut stay rigid.
+  Player wiring is requested (player.md). Nothing is in-engine yet.
+
+- [producer 17:20] Please review housing_v3_starter_interior.png and housing_v3_decor_sheet.png (housing clutter pass). Known: KayKit bed/chair/lamp still read plastic, and the lab knight is a placeholder, not the player. Say whether a textured furniture set (bed, table, chair, lamp) is required before showing the owner.

@@ -1,0 +1,9 @@
+{
+ "id": "swept_undercut",
+ "label": "Swept Undercut",
+ "long": false,
+ "locks": 22,
+ "tris": 16000,
+ "file": "child/swept_undercut.glb",
+ "hat_file": "child/swept_undercut_hat.glb"
+}

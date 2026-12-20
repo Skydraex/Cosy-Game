@@ -1,0 +1,105 @@
+{
+ "id": "long_waves",
+ "label": "Long Waves",
+ "long": true,
+ "locks": 38,
+ "tris": 23999,
+ "file": "elder/long_waves.glb",
+ "hat_file": "elder/long_waves_hat.glb",
+ "spring_file": "elder/long_waves_spring.glb",
+ "spring_chains": [
+  {
+   "name": "HairL",
+   "bones": [
+    "HairL_1",
+    "HairL_2",
+    "HairL_3"
+   ],
+   "joints_blender": [
+    [
+     0.1279,
+     -0.0217,
+     1.5234
+    ],
+    [
+     0.1562,
+     -0.0311,
+     1.3874
+    ],
+    [
+     0.1863,
+     -0.0272,
+     1.2513
+    ],
+    [
+     0.1935,
+     -0.0388,
+     1.1153
+    ]
+   ],
+   "parent": "Head"
+  },
+  {
+   "name": "HairR",
+   "bones": [
+    "HairR_1",
+    "HairR_2",
+    "HairR_3"
+   ],
+   "joints_blender": [
+    [
+     -0.1335,
+     -0.0234,
+     1.5234
+    ],
+    [
+     -0.1566,
+     -0.0239,
+     1.3947
+    ],
+    [
+     -0.1855,
+     -0.0226,
+     1.266
+    ],
+    [
+     -0.1791,
+     -0.0413,
+     1.1373
+    ]
+   ],
+   "parent": "Head"
+  },
+  {
+   "name": "HairB",
+   "bones": [
+    "HairB_1",
+    "HairB_2",
+    "HairB_3"
+   ],
+   "joints_blender": [
+    [
+     -0.0044,
+     0.056,
+     1.5234
+    ],
+    [
+     -0.0096,
+     0.0748,
+     1.3863
+    ],
+    [
+     -0.013,
+     0.0979,
+     1.2493
+    ],
+    [
+     0.0066,
+     0.1382,
+     1.1122
+    ]
+   ],
+   "parent": "Head"
+  }
+ ]
+}

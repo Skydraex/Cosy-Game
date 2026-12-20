@@ -1,0 +1,74 @@
+{
+ "id": "braided_pigtails",
+ "label": "Braided Pigtails",
+ "long": true,
+ "locks": 46,
+ "tris": 25600,
+ "file": "sturdy/braided_pigtails.glb",
+ "hat_file": "sturdy/braided_pigtails_hat.glb",
+ "spring_file": "sturdy/braided_pigtails_spring.glb",
+ "spring_chains": [
+  {
+   "name": "HairL",
+   "bones": [
+    "HairL_1",
+    "HairL_2",
+    "HairL_3"
+   ],
+   "joints_blender": [
+    [
+     0.1052,
+     -0.0026,
+     1.6623
+    ],
+    [
+     0.1052,
+     -0.0257,
+     1.5836
+    ],
+    [
+     0.1138,
+     -0.0816,
+     1.5048
+    ],
+    [
+     0.1242,
+     -0.1382,
+     1.426
+    ]
+   ],
+   "parent": "Head"
+  },
+  {
+   "name": "HairR",
+   "bones": [
+    "HairR_1",
+    "HairR_2",
+    "HairR_3"
+   ],
+   "joints_blender": [
+    [
+     -0.1028,
+     -0.0021,
+     1.6623
+    ],
+    [
+     -0.1052,
+     -0.0255,
+     1.5836
+    ],
+    [
+     -0.1137,
+     -0.0806,
+     1.5048
+    ],
+    [
+     -0.1246,
+     -0.1388,
+     1.426
+    ]
+   ],
+   "parent": "Head"
+  }
+ ]
+}

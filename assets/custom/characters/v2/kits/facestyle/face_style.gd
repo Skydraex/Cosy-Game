@@ -1,0 +1,751 @@
+class_name FaceStyle
+extends RefCounted
+## Hearthvale face customisation layer (owner: facecustom). See README.md in this folder.
+##
+##   appearance.face = FaceStyle.sanitize(appearance.get("face", {}))   # defaults fill old saves
+##   FaceStyle.apply(character_root, appearance)                       # after the parts are attached/tinted
+##
+## Works on any v2 head (today's body/<build>.glb Body_Head and the eye/face kit's Head + lids + overlays): it finds the
+## head meshes by name, builds a face-space UV2 + eye-shape blend shapes ONCE per source mesh (cached, shared), and gives the
+## skin / lips / iris / brows / lashes / liner surfaces the facestyle shaders. All makeup is procedural in face space.
+
+const SKIN_SHADER := preload("res://assets/custom/characters/v2/kits/facestyle/face_skin.gdshader")
+const LIPS_SHADER := preload("res://assets/custom/characters/v2/kits/facestyle/face_lips.gdshader")
+const IRIS_SHADER := preload("res://assets/custom/characters/v2/kits/facestyle/face_iris.gdshader")
+const BROW_SHADER := preload("res://assets/custom/characters/v2/kits/facestyle/face_brow.gdshader")
+const LASH_SHADER := preload("res://assets/custom/characters/v2/kits/facestyle/face_lash.gdshader")
+const IRIS_MASK := "res://assets/custom/characters/v2/kits/eyes/textures/iris_mask.png"
+const KIT_LIPS_TEX := "res://assets/custom/characters/v2/kits/face/textures/lips.png"
+const EYE_X := 0.0465          # face-space eye centre |x| (the eye/face kit's soft build)
+const VERSION := 1
+
+# ------------------------------------------------------------------ data
+const DEFAULTS := {
+	"v": VERSION, "preset": "",
+	"eye_shape": "almond", "eye_size": 0.0, "eye_color2": "", "pupil": 0.5, "pupil_style": "round", "sparkle": 0.85,
+	"brow": "soft_arch", "brow_color": "", "brow_opacity": 0.9, "brow_thick": 0.5,
+	"lashes": "natural", "lash_color": "",
+	"liner": "classic", "liner_color": "#2b1d1c", "liner_thick": 0.5,
+	"shadow": "none", "shadow_color": "#c98a8e", "shadow_color2": "#f0cca8", "shadow_amt": 0.55, "shimmer": 0.0,
+	"lip_color": "#d8647e", "lip_amt": 0.0, "lip_gloss": 0.35, "lip_style": "full",
+	"blush": "apples", "blush_color": "", "blush_amt": 0.6,
+	"freckles": "none", "freckle_amt": 0.6, "freckle_color": "",
+	"mark": "none", "paint": "none", "paint_color": "#f2a6c0",
+	"face_shape": "oval", "nose": "button", "mouth": "full", "expression": "gentle",
+	"hair_pattern": "none", "hair_color2": "#e8c473", "hair_blend": 0.6,
+}
+## Colour keys that may be "" (= automatic: derived from skin / hair / liner).
+const AUTO_COLOURS := ["eye_color2", "brow_color", "lash_color", "blush_color", "freckle_color"]
+## Slider ranges (everything else 0..1).
+const RANGES := {"eye_size": [-1.0, 1.0]}
+
+const OPTIONS := {
+	"eye_shape": [["doe", "Doe"], ["almond", "Almond"], ["upturned", "Upturned"], ["downturned", "Gentle"], ["hooded", "Hooded"],
+		["monolid", "Monolid"], ["sleepy", "Sleepy"], ["wide", "Wide & Bright"]],
+	"pupil_style": [["round", "Round"], ["heart", "Heart"], ["star", "Star"], ["flower", "Flower"], ["slit", "Cat"]],
+	"brow": [["soft_arch", "Soft Arch"], ["straight", "Straight"], ["high_arch", "High Arch"], ["bushy", "Bushy"], ["thin", "Thin"],
+		["rounded", "Rounded"], ["feathered", "Feathered"], ["angled", "Angled"], ["short", "Short"], ["tapered", "Tapered"],
+		["natural_full", "Natural Full"], ["slit", "Slit"]],
+	"lashes": [["natural", "Natural"], ["wispy", "Wispy"], ["doll", "Doll"], ["winged", "Winged"], ["bold", "Bold"],
+		["clumped", "Clumped"], ["bottom", "Bottom-heavy"], ["none", "None"]],
+	"liner": [["none", "None"], ["tight", "Tightline"], ["classic", "Classic"], ["soft_wing", "Soft Wing"], ["cat", "Cat Eye"], ["puppy", "Puppy"]],
+	"shadow": [["none", "None"], ["soft", "Soft Wash"], ["smoky", "Smoky"], ["cut_crease", "Cut Crease"], ["halo", "Halo"],
+		["outer_v", "Outer V"], ["lower", "Lower Smudge"], ["gradient", "Gradient"]],
+	"lip_style": [["full", "Full"], ["blotted", "Blotted"], ["ombre", "Ombré"], ["lined", "Lined"]],
+	"blush": [["none", "None"], ["apples", "Apples"], ["draped", "Draped"], ["sunkissed", "Sun-kissed"], ["low", "Soft Low"]],
+	"freckles": [["none", "None"], ["nose", "Nose"], ["cheeks", "Cheeks"], ["full", "Full Face"], ["sparse", "Sparse"]],
+	"mark": [["none", "None"], ["lip_l", "Lip Left"], ["lip_r", "Lip Right"], ["cheek", "Cheek"], ["under_eye", "Under Eye"],
+		["chin", "Chin"], ["temple", "Temple"], ["jaw", "Jaw"]],
+	"paint": [["none", "None"], ["hearts", "Hearts"], ["stars", "Stars"], ["whiskers", "Whiskers"], ["flower", "Flower"],
+		["sparkle", "Sparkle"], ["freckle_stars", "Star Freckles"]],
+	"expression": [["gentle", "Gentle Smile"], ["cheerful", "Cheerful"], ["sleepy", "Sleepy-Content"]],
+	"hair_pattern": [["none", "One Colour"], ["ombre", "Ombré Tips"], ["roots", "Dark Roots"]],
+	# shape-key families authored by the eye/face kit (shown in the creator only when the head has them)
+	"face_shape": [["oval", "Oval"], ["round", "Round"], ["heart", "Heart"], ["soft_square", "Soft Square"], ["long_soft", "Long"],
+		["wide_cheek", "Wide Cheeks"], ["pointed_soft", "Soft Point"], ["full", "Full"]],
+	"nose": [["button", "Button"], ["upturned", "Upturned"], ["soft_straight", "Straight"], ["small_round", "Small Round"],
+		["wide_soft", "Wide Soft"], ["broad_flat", "Broad"], ["narrow", "Narrow"], ["soft_aquiline", "Aquiline"]],
+	"mouth": [["full", "Full"], ["heart", "Heart"], ["wide_smile", "Wide Smile"], ["bow", "Bow"], ["round", "Round"],
+		["pouty", "Pouty"], ["thin", "Thin"], ["wide_full", "Wide Full"]],
+}
+## Shape-key family prefix for the kit-authored option keys (fs_oval, ns_button, ms_full, ...).
+const SK_FAMILIES := {"face_shape": "fs_", "nose": "ns_", "mouth": "ms_"}
+
+## Eye-shape presets -> runtime blend-shape weights (keys generated by _prepare unless the head already has them).
+const EYE_KEYS := ["es_round", "es_up", "es_down", "es_hooded", "es_mono", "es_wide", "eye_size"]
+const EYE_SHAPES := {
+	"almond": {}, "doe": {"es_round": 1.0}, "upturned": {"es_up": 1.0}, "downturned": {"es_down": 1.0},
+	"hooded": {"es_hooded": 1.0}, "monolid": {"es_mono": 1.0}, "sleepy": {"es_hooded": 0.55, "es_down": 0.45},
+	"wide": {"es_wide": 1.0, "es_round": 0.45},
+}
+const EXPRESSIONS := {"gentle": {"soft_smile": 0.6}, "cheerful": {"smile": 0.65}, "sleepy": {"soft_smile": 0.5, "es_hooded": 0.35}}
+
+const LASHES := {   # face_lash.gdshader uniforms per style; "lower" = lower-lash length (0 = none)
+	"natural": {"density": 22.0, "len_in": 0.45, "len_mid": 0.62, "len_out": 0.82, "tilt": 0.10, "curl": 0.15, "strand_w": 0.38, "jitter": 0.30, "amount": 1.0, "lower": 0.35},
+	"wispy": {"density": 18.0, "len_in": 0.40, "len_mid": 0.75, "len_out": 0.95, "tilt": 0.14, "curl": 0.18, "strand_w": 0.30, "jitter": 0.85, "amount": 1.0, "lower": 0.30},
+	"doll": {"density": 26.0, "len_in": 0.70, "len_mid": 1.00, "len_out": 0.82, "tilt": 0.02, "curl": 0.26, "strand_w": 0.42, "jitter": 0.25, "amount": 1.0, "lower": 0.60},
+	"winged": {"density": 24.0, "len_in": 0.32, "len_mid": 0.60, "len_out": 1.00, "tilt": 0.26, "curl": 0.20, "strand_w": 0.40, "jitter": 0.30, "amount": 1.0, "lower": 0.30},
+	"bold": {"density": 30.0, "len_in": 0.60, "len_mid": 0.86, "len_out": 1.00, "tilt": 0.12, "curl": 0.20, "strand_w": 0.55, "jitter": 0.25, "amount": 1.0, "lower": 0.50},
+	"clumped": {"density": 12.0, "len_in": 0.55, "len_mid": 0.80, "len_out": 0.95, "tilt": 0.12, "curl": 0.18, "strand_w": 0.70, "jitter": 0.50, "amount": 1.0, "lower": 0.40},
+	"bottom": {"density": 20.0, "len_in": 0.45, "len_mid": 0.55, "len_out": 0.70, "tilt": 0.10, "curl": 0.14, "strand_w": 0.40, "jitter": 0.30, "amount": 1.0, "lower": 1.00},
+	"none": {"density": 20.0, "len_in": 0.3, "len_mid": 0.3, "len_out": 0.3, "tilt": 0.1, "curl": 0.1, "strand_w": 0.3, "jitter": 0.3, "amount": 0.0, "lower": 0.0},
+}
+const LINER_W := {"none": [0.06, 0.25, 0.0], "tight": [0.12, 0.45, 0.1], "classic": [0.22, 0.70, 0.6], "soft_wing": [0.26, 0.80, 1.0],
+	"cat": [0.30, 0.95, 1.2], "puppy": [0.24, 0.80, 0.9]}   # [body strip, kit strip, flare]
+const MARKS := {"lip_l": Vector2(0.017, -0.071), "lip_r": Vector2(-0.017, -0.071), "cheek": Vector2(0.050, -0.047),
+	"under_eye": Vector2(0.060, -0.024), "chin": Vector2(-0.012, -0.122), "temple": Vector2(0.084, 0.012), "jaw": Vector2(0.066, -0.104)}
+
+# ------------------------------------------------------------------ palettes (all hex; albedo stays inside sRGB 35..250)
+## 30 realistic (Fitzpatrick I-VI x warm / rose / neutral / olive / golden) + 10 fantasy.
+const SKIN_TONES := [
+	["#fbe6d8", "Porcelain"], ["#f9dfcf", "Rose Ivory"], ["#f7dcc4", "Warm Ivory"], ["#f3dfcb", "Fair"], ["#efdcc0", "Olive Fair"],
+	["#f4d2b9", "Light Rose"], ["#f2cca8", "Light Warm"], ["#ebc9ae", "Light"], ["#e6c8a0", "Light Olive"], ["#f0c4aa", "Peach"],
+	["#e8b994", "Medium Warm"], ["#e2b08f", "Medium Rose"], ["#ddb08a", "Medium"], ["#d3ae84", "Medium Olive"], ["#e5ac80", "Golden"],
+	["#cf9a6e", "Tan"], ["#c99470", "Rose Tan"], ["#c08b62", "Warm Tan"], ["#b89262", "Olive Tan"], ["#c98a58", "Honey"],
+	["#a87048", "Bronze"], ["#9e6a4e", "Deep Rose"], ["#94603f", "Chestnut"], ["#8e6845", "Deep Olive"], ["#a0623a", "Amber"],
+	["#7a4a30", "Cocoa"], ["#6e4232", "Mahogany"], ["#5e3826", "Espresso"], ["#4e2e20", "Ebony"], ["#44291c", "Umber"],
+]
+const SKIN_FANTASY := [
+	["#c9b6e4", "Lavender"], ["#bfe3c8", "Mint"], ["#b9d6ee", "Sky"], ["#f3c58e", "Peach Gold"], ["#f2b2c4", "Rose"],
+	["#8fcfc6", "Sea Glass"], ["#b3a6c9", "Lilac"], ["#dde0f5", "Starlight"], ["#a9c08a", "Moss"], ["#f0a08c", "Coral"],
+]
+const EYE_COLOURS := [
+	["#3a2216", "Espresso"], ["#4e2e1a", "Dark Brown"], ["#6b4024", "Chestnut"], ["#7a4a26", "Warm Brown"], ["#8c5a2e", "Cinnamon"],
+	["#5a3a2a", "Cool Brown"], ["#7c6a2e", "Hazel"], ["#8a7a3a", "Gold Hazel"], ["#6e6a34", "Green Hazel"], ["#3f8a4e", "Green"],
+	["#5fa05a", "Leaf"], ["#2f7a5e", "Emerald"], ["#7aa04a", "Olive Green"], ["#3d72b8", "Blue"], ["#5c8ed0", "Cornflower"],
+	["#2f5a9a", "Deep Blue"], ["#7ab0e0", "Sky Blue"], ["#6e7e94", "Grey"], ["#8a96a6", "Silver"], ["#b8701e", "Amber"],
+	["#c98a2a", "Honey"], ["#7a5ab8", "Violet"], ["#2e8b8b", "Teal"], ["#c07a6a", "Rose Gold"],
+]
+const LIP_COLOURS := [
+	["#d79a8a", "Nude Pink"], ["#c98472", "Nude Rose"], ["#b87462", "Nude Clay"], ["#a2604e", "Nude Mocha"], ["#8c4e40", "Nude Cocoa"],
+	["#6e3a30", "Nude Espresso"], ["#e88aa0", "Bubblegum"], ["#f2a0b8", "Petal"], ["#d8647e", "Rosebud"], ["#f08070", "Coral"],
+	["#e8907a", "Peach"], ["#d03a3a", "Poppy Red"], ["#b82e3a", "Cherry"], ["#e04a4a", "Tomato"], ["#9e3f5e", "Berry"],
+	["#a84a6a", "Raspberry"], ["#7a3a5a", "Plum"], ["#6a3050", "Fig"], ["#8a5040", "Cinnamon"], ["#7a4636", "Chocolate"],
+	["#8a6ad0", "Lilac"], ["#4aa0c0", "Lagoon"], ["#f0b0d0", "Fairy Floss"], ["#c0a0f0", "Lavender"],
+]
+const BLUSH_COLOURS := [
+	["#e8898a", "Rose"], ["#f2a0a0", "Pink"], ["#f0a48c", "Peach"], ["#e07a70", "Coral"], ["#d8707e", "Rosebud"], ["#c9605e", "Terracotta"],
+	["#b85a6a", "Berry"], ["#9e3f4e", "Deep Berry"], ["#e59ab0", "Candy"], ["#f2b48c", "Apricot"], ["#c97a8e", "Mauve"], ["#d6909a", "Dusty Rose"],
+]
+const LINER_COLOURS := [["#2b1d1c", "Soft Black"], ["#5a3a2a", "Brown"], ["#2e3a5e", "Navy"], ["#5e3a5e", "Plum"],
+	["#2e6a6a", "Teal"], ["#3a5a3a", "Forest"], ["#c9a24e", "Gold"], ["#f3ece4", "White"]]
+const SHADOW_COLOURS := [
+	["#c98a8e", "Rose"], ["#d8a0a0", "Blush"], ["#f0b080", "Apricot"], ["#e0c090", "Champagne"], ["#c9a24e", "Gold"],
+	["#b88a6a", "Bronze"], ["#8e6a5a", "Taupe"], ["#5a4a4a", "Smoky Brown"], ["#4a4a5e", "Charcoal"], ["#8a4a5a", "Berry"],
+	["#e8a0c0", "Pink"], ["#a07ab8", "Lilac"], ["#7a5aa8", "Violet"], ["#6a8ac0", "Periwinkle"], ["#5a9a9a", "Teal"], ["#7aa06a", "Sage"],
+]
+## 48 hair colours: naturals, pastels, vivids.
+const HAIR_COLOURS := [
+	["#2a2321", "Black"], ["#3a2a24", "Soft Black"], ["#4b3024", "Dark Brown"], ["#5e3a26", "Chestnut"], ["#7a4a2c", "Brown"],
+	["#8e5a34", "Hazelnut"], ["#a06a40", "Caramel"], ["#b88250", "Toffee"], ["#c89a62", "Honey"], ["#d8b070", "Dark Blonde"],
+	["#e8c473", "Golden Blonde"], ["#f0d898", "Blonde"], ["#f3e8c8", "Platinum"], ["#a0472a", "Auburn"], ["#b8502a", "Copper"],
+	["#d0702e", "Ginger"], ["#e08a4a", "Strawberry"], ["#8a3a2e", "Mahogany"], ["#6a2a2a", "Burgundy"], ["#9a9a9e", "Grey"],
+	["#c8c8cc", "Silver"], ["#ece8e0", "White"], ["#5a5048", "Ash Brown"], ["#8a7a68", "Mushroom"],
+	["#f4b8c8", "Pastel Pink"], ["#f0a0b8", "Rose"], ["#e0b0e8", "Lilac"], ["#b8a8e8", "Lavender"], ["#a8c8f0", "Baby Blue"],
+	["#a8e0d8", "Mint"], ["#c8e8a8", "Pistachio"], ["#f8e0a0", "Butter"], ["#f8c8a0", "Peach"], ["#f0d0d0", "Rose Quartz"],
+	["#c0c8e8", "Periwinkle"], ["#e8d0f0", "Orchid"],
+	["#f08cb4", "Hot Pink"], ["#e04a6a", "Raspberry"], ["#d03a3a", "Cherry"], ["#f0803a", "Tangerine"], ["#f0c83a", "Sunflower"],
+	["#5fb06a", "Green"], ["#2e8b8b", "Teal"], ["#3a8ad0", "Blue"], ["#5a8ee0", "Cornflower"], ["#2f4170", "Midnight"],
+	["#8a5ac8", "Purple"], ["#5f3c7a", "Plum"],
+]
+
+## 8 full-face presets (cozy, every one passes the brief at default sliders). skin/eye_color are top-level appearance keys.
+const PRESETS := [
+	{"id": "sunny", "label": "Sunny", "skin": "#e8b994", "eye_color": "#7c6a2e",
+		"face": {"eye_shape": "doe", "brow": "soft_arch", "lashes": "natural", "liner": "tight", "blush": "sunkissed",
+		"blush_color": "#f0a48c", "blush_amt": 0.7, "freckles": "cheeks", "freckle_amt": 0.7, "lip_color": "#f08070", "lip_amt": 0.35,
+		"lip_gloss": 0.55, "expression": "cheerful", "face_shape": "round"}},
+	{"id": "rosebud", "label": "Rosebud", "skin": "#f4d2b9", "eye_color": "#5c8ed0",
+		"face": {"eye_shape": "doe", "eye_size": 0.4, "brow": "rounded", "lashes": "doll", "liner": "classic", "shadow": "soft",
+		"shadow_color": "#e8a0c0", "shadow_amt": 0.45, "blush": "apples", "blush_color": "#f2a0a0", "lip_color": "#e88aa0",
+		"lip_amt": 0.6, "lip_gloss": 0.8, "pupil": 0.6, "face_shape": "round"}},
+	{"id": "willow", "label": "Willow", "skin": "#efdcc0", "eye_color": "#4e2e1a",
+		"face": {"eye_shape": "monolid", "brow": "straight", "lashes": "natural", "liner": "soft_wing", "liner_color": "#5a3a2a",
+		"shadow": "gradient", "shadow_color": "#f0b080", "shadow_color2": "#d8a0a0", "shadow_amt": 0.5, "blush": "low",
+		"blush_color": "#e59ab0", "lip_color": "#d8647e", "lip_amt": 0.45, "lip_style": "blotted", "lip_gloss": 0.6, "face_shape": "oval"}},
+	{"id": "maple", "label": "Maple", "skin": "#7a4a30", "eye_color": "#4e2e1a",
+		"face": {"eye_shape": "upturned", "brow": "natural_full", "lashes": "bold", "liner": "cat", "shadow": "halo",
+		"shadow_color": "#c9a24e", "shadow_color2": "#e0c090", "shadow_amt": 0.6, "shimmer": 0.5, "blush": "draped",
+		"blush_color": "#9e3f4e", "blush_amt": 0.75, "lip_color": "#9e3f5e", "lip_amt": 0.6, "lip_gloss": 0.75, "mark": "cheek",
+		"face_shape": "heart"}},
+	{"id": "clover", "label": "Clover", "skin": "#f2cca8", "eye_color": "#3f8a4e",
+		"face": {"eye_shape": "almond", "brow": "feathered", "lashes": "wispy", "liner": "tight", "blush": "apples",
+		"blush_color": "#f0a48c", "freckles": "full", "freckle_amt": 0.55, "lip_color": "#d79a8a", "lip_amt": 0.4, "lip_gloss": 0.4,
+		"expression": "gentle", "face_shape": "heart"}},
+	{"id": "juniper", "label": "Juniper", "skin": "#c08b62", "eye_color": "#3a2216",
+		"face": {"eye_shape": "wide", "brow": "high_arch", "lashes": "winged", "liner": "classic", "liner_thick": 0.7,
+		"shadow": "smoky", "shadow_color": "#8a4a5a", "shadow_amt": 0.5, "blush": "apples", "blush_color": "#c9605e",
+		"lip_color": "#b87462", "lip_amt": 0.6, "lip_style": "lined", "lip_gloss": 0.5, "mark": "lip_l", "face_shape": "oval"}},
+	{"id": "poppy", "label": "Poppy", "skin": "#5e3826", "eye_color": "#8c5a2e",
+		"face": {"eye_shape": "doe", "eye_size": 0.3, "brow": "soft_arch", "lashes": "doll", "liner": "soft_wing", "shadow": "soft",
+		"shadow_color": "#f0b080", "shadow_amt": 0.5, "shimmer": 0.6, "blush": "sunkissed", "blush_color": "#c9605e", "blush_amt": 0.8,
+		"lip_color": "#e07a70", "lip_amt": 0.55, "lip_gloss": 0.85, "expression": "cheerful", "face_shape": "round"}},
+	{"id": "dove", "label": "Dove", "skin": "#d3ae84", "eye_color": "#8a96a6",
+		"face": {"eye_shape": "downturned", "brow": "tapered", "lashes": "natural", "liner": "none", "shadow": "none",
+		"blush": "low", "blush_color": "#d6909a", "blush_amt": 0.5, "lip_amt": 0.0, "lip_gloss": 0.3, "expression": "sleepy",
+		"mark": "under_eye", "face_shape": "long_soft"}},
+]
+
+# ------------------------------------------------------------------ public API
+static func default_face() -> Dictionary:
+	return DEFAULTS.duplicate(true)
+
+## Fills missing/invalid keys from DEFAULTS (so pre-face saves load), clamps sliders, validates colours and option ids.
+static func sanitize(d) -> Dictionary:
+	var out := default_face()
+	if not (d is Dictionary): return out
+	for k in DEFAULTS:
+		if not d.has(k): continue
+		var v = d[k]
+		var dv = DEFAULTS[k]
+		if OPTIONS.has(k):
+			if v is String and _has_option(k, v): out[k] = v
+		elif dv is float or dv is int:
+			if v is float or v is int:
+				var r: Array = RANGES.get(k, [0.0, 1.0])
+				out[k] = clampf(float(v), r[0], r[1])
+		elif dv is String:
+			if k.ends_with("color") or k.ends_with("color2"):
+				if v is String and (v == "" and k in AUTO_COLOURS or Color.html_is_valid(v)):
+					out[k] = v if v == "" else "#" + Color.html(v).to_html(false)
+			elif v is String:
+				out[k] = v.left(32)
+	out.v = VERSION
+	return out
+
+static func _has_option(key: String, id: String) -> bool:
+	for o in OPTIONS[key]:
+		if o[0] == id: return true
+	return false
+
+static func option_ids(key: String) -> Array:
+	return OPTIONS.get(key, []).map(func(o): return o[0])
+
+## A pretty random face (keeps makeup tasteful: one statement at most).
+static func random_face() -> Dictionary:
+	var f := default_face()
+	for k in ["eye_shape", "brow", "lashes", "blush", "expression"]:
+		f[k] = option_ids(k).pick_random()
+	if f.blush == "none": f.blush = "apples"
+	if f.lashes == "none": f.lashes = "natural"
+	f.liner = ["tight", "classic", "classic", "soft_wing", "none"].pick_random()
+	f.pupil = randf_range(0.4, 0.62)
+	f.eye_size = randf_range(-0.2, 0.5)
+	f.blush_color = BLUSH_COLOURS.pick_random()[0] if randf() < 0.5 else ""
+	f.blush_amt = randf_range(0.45, 0.8)
+	f.freckles = ["none", "none", "none", "nose", "cheeks", "full", "sparse"].pick_random()
+	if randf() < 0.45:
+		f.shadow = ["soft", "soft", "smoky", "halo", "gradient", "cut_crease", "outer_v"].pick_random()
+		f.shadow_color = SHADOW_COLOURS.pick_random()[0]
+		f.shadow_color2 = SHADOW_COLOURS.pick_random()[0]
+		f.shimmer = [0.0, 0.0, 0.5].pick_random()
+	if randf() < 0.6:
+		f.lip_color = LIP_COLOURS.slice(0, 20).pick_random()[0]
+		f.lip_amt = randf_range(0.3, 0.7)
+	f.lip_gloss = randf_range(0.2, 0.85)
+	f.mark = "none" if randf() < 0.75 else option_ids("mark").pick_random()
+	for k in SK_FAMILIES: f[k] = option_ids(k).pick_random()
+	return f
+
+static func random_skin() -> String:
+	return SKIN_TONES.pick_random()[0]
+
+static func preset(id: String) -> Dictionary:
+	for p in PRESETS:
+		if p.id == id: return p
+	return {}
+
+## Apply a preset onto an appearance dict (face + skin + eye colour; keeps hair and clothes). Returns the new dict.
+static func with_preset(appearance: Dictionary, id: String) -> Dictionary:
+	var p := preset(id)
+	var a := appearance.duplicate(true)
+	if p.is_empty(): return a
+	var f := default_face()
+	for k in p.face: f[k] = p.face[k]
+	# keep the player's hair two-tone choice
+	var old: Dictionary = a.get("face", {})
+	for k in ["hair_pattern", "hair_color2", "hair_blend"]:
+		if old.has(k): f[k] = old[k]
+	f.preset = id
+	a.face = sanitize(f)
+	a.skin = p.skin
+	a.eye_color = p.eye_color
+	return a
+
+## True if any mesh under root has a blend shape starting with prefix (e.g. "fs_") — for the creator to show kit-only rows.
+static func has_shape_family(root: Node, prefix: String) -> bool:
+	if root == null: return false
+	for m in root.find_children("*", "MeshInstance3D", true, false):
+		var mesh: Mesh = (m as MeshInstance3D).mesh
+		if mesh is ArrayMesh:
+			for i in (mesh as ArrayMesh).get_blend_shape_count():
+				if String((mesh as ArrayMesh).get_blend_shape_name(i)).begins_with(prefix): return true
+	return false
+
+# ------------------------------------------------------------------ derived colours
+static func _luma(c: Color) -> float:
+	return c.r * 0.299 + c.g * 0.587 + c.b * 0.114
+
+static func natural_lip(skin: Color) -> Color:
+	var c := Color(skin.r * 0.93, skin.g * 0.64, skin.b * 0.64)
+	c.s = minf(c.s * 1.15, 1.0)
+	return c
+
+static func default_blush(skin: Color) -> Color:
+	var l := _luma(skin)
+	if l > 0.68: return Color("e8898a")
+	if l > 0.45: return Color("c9605e").lerp(Color("e8898a"), (l - 0.45) / 0.23)
+	return Color("9e3f4e").lerp(Color("c9605e"), clampf((l - 0.25) / 0.2, 0.0, 1.0))
+
+static func default_freckle(skin: Color) -> Color:
+	return Color(skin.r * 0.74, skin.g * 0.58, skin.b * 0.50)
+
+static func _hex(s, fallback: Color) -> Color:
+	return Color.html(s) if s is String and s != "" and Color.html_is_valid(s) else fallback
+
+# ------------------------------------------------------------------ apply
+static var _prep_cache: Dictionary = {}      # "<mesh id>|<frame>" -> ArrayMesh
+static var _aabb_cache: Dictionary = {}      # "<mesh id>|<surface>" -> AABB
+static var _invisible_mat: StandardMaterial3D
+static var _sclera_mat: StandardMaterial3D
+
+const HEAD_PREFIXES := ["Body_Head", "Head", "Lid", "Liner", "Lash", "Brow", "Lips", "FacePaint", "Eye", "Cornea", "Catchlight"]
+
+static func apply(root: Node, appearance: Dictionary) -> void:
+	if root == null: return
+	var f := sanitize(appearance.get("face", {}))
+	var skin := _hex(appearance.get("skin", ""), Color("efbb92"))
+	var hair := _hex(appearance.get("hair_color", ""), Color("7a4a2c"))
+	var eye := _hex(appearance.get("eye_color", ""), Color("4a7a4a"))
+	var meshes: Array = root.find_children("*", "MeshInstance3D", true, false)
+	var fr := _frame(meshes)
+	var u := _face_uniforms(f, skin, fr)
+	var deep := 1.0 - clampf((_luma(skin) - 0.25) / 0.5, 0.0, 1.0)
+	for m in meshes:
+		var mi := m as MeshInstance3D
+		if mi.mesh == null: continue
+		var nm := String(mi.name)
+		var head := _is_head_mesh(nm)
+		if head and not fr.is_empty(): _prepare(mi, fr)
+		for si in mi.mesh.get_surface_count():
+			var src := mi.mesh.surface_get_material(si)
+			var role := src.resource_name.to_lower().get_slice(".", 0) if src else ""
+			match role:
+				"skin":
+					var sm := _mat(mi, si, SKIN_SHADER)
+					var vcol := true
+					if src is BaseMaterial3D: vcol = (src as BaseMaterial3D).vertex_color_use_as_albedo
+					sm.set_shader_parameter("albedo", skin)
+					sm.set_shader_parameter("use_vertex_color", vcol)
+					sm.set_shader_parameter("roughness", 0.56 - 0.06 * deep)
+					sm.set_shader_parameter("specular", 0.35 + 0.1 * deep)
+					sm.set_shader_parameter("sss_color", Color("e06a4e").lerp(Color("b8452e"), deep))
+					var face_on := head and not fr.is_empty() and not nm.begins_with("Eye")
+					sm.set_shader_parameter("use_face", face_on)
+					sm.set_shader_parameter("vc_value_only", 1.0 if face_on else 0.0)
+					sm.set_shader_parameter("lip_mode", false)
+					if face_on: _set_all(sm, u)
+				"lips":
+					var sm := _mat(mi, si, SKIN_SHADER)
+					sm.set_shader_parameter("albedo", skin)
+					sm.set_shader_parameter("use_face", false)
+					sm.set_shader_parameter("lip_mode", not fr.is_empty())
+					sm.set_shader_parameter("use_vertex_color", false)
+					_set_all(sm, u)
+				"kit_lips":
+					var sm := _mat(mi, si, LIPS_SHADER)
+					var tex: Texture2D = (src as BaseMaterial3D).albedo_texture if src is BaseMaterial3D else null
+					if tex == null and ResourceLoader.exists(KIT_LIPS_TEX): tex = load(KIT_LIPS_TEX)
+					sm.set_shader_parameter("lips_tex", tex)
+					sm.render_priority = 1
+					_set_all(sm, u)
+				"eye", "kit_iris":
+					var sm := _mat(mi, si, IRIS_SHADER)
+					var c := eye
+					if nm.contains("Right") and String(f.eye_color2) != "": c = _hex(f.eye_color2, eye)
+					_set_iris(sm, c, f)
+					if role == "kit_iris":
+						sm.set_shader_parameter("uv_c", Vector2(0.5, 0.5))
+						sm.set_shader_parameter("uv_r", Vector2(0.463, 0.463))
+					else:
+						var ub := _uv_bounds(mi.mesh, si)
+						sm.set_shader_parameter("uv_c", ub.get_center())
+						sm.set_shader_parameter("uv_r", ub.size * 0.5)
+				"fixed_white":
+					mi.set_surface_override_material(si, _sclera())
+				"fixed_shine", "kit_catchlight", "kit_catchlight_small", "kit_facepaint":
+					mi.set_surface_override_material(si, _invisible())
+				"kit_brow":
+					_brow(mi, si, f, hair, false)
+				"hair":
+					if nm.begins_with("Brow"): _brow(mi, si, f, hair, true)
+				"fixed_lash", "kit_liner", "kit_lash", "kit_lash_lower":
+					var sm := _mat(mi, si, LASH_SHADER)
+					var mode := 1 if role == "fixed_lash" else (2 if role == "kit_liner" else 0)
+					_set_lash(sm, f, mode, role == "kit_lash_lower")
+		# eye shape / size / expression / kit shape-key families
+		if mi.mesh is ArrayMesh and (mi.mesh as ArrayMesh).get_blend_shape_count() > 0:
+			_set_keys(mi, f)
+	_hair_two_tone(meshes, f, hair)
+
+static func _is_head_mesh(nm: String) -> bool:
+	for p in HEAD_PREFIXES:
+		if nm.begins_with(p): return true
+	return false
+
+static func _mat(mi: MeshInstance3D, si: int, shader: Shader) -> ShaderMaterial:
+	var cur := mi.get_surface_override_material(si)
+	if cur is ShaderMaterial and (cur as ShaderMaterial).shader == shader: return cur
+	var sm := ShaderMaterial.new()
+	sm.shader = shader
+	mi.set_surface_override_material(si, sm)
+	return sm
+
+static func _set_all(sm: ShaderMaterial, u: Dictionary) -> void:
+	for k in u: sm.set_shader_parameter(k, u[k])
+
+static func _invisible() -> StandardMaterial3D:
+	if _invisible_mat == null:
+		_invisible_mat = StandardMaterial3D.new()
+		_invisible_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		_invisible_mat.albedo_color = Color(1, 1, 1, 0)
+	return _invisible_mat
+
+static func _sclera() -> StandardMaterial3D:
+	if _sclera_mat == null:
+		_sclera_mat = StandardMaterial3D.new()
+		_sclera_mat.albedo_color = Color("f1e8df")
+		_sclera_mat.roughness = 0.15
+	return _sclera_mat
+
+static func _idx(key: String, id: String) -> int:
+	var ids := option_ids(key)
+	return maxi(ids.find(id), 0)
+
+## Uniforms shared by every face-skin / lip material.
+static func _face_uniforms(f: Dictionary, skin: Color, fr: Dictionary) -> Dictionary:
+	var u := {}
+	if not fr.is_empty():
+		for k in ["eye_r", "lid_y", "low_y", "open_w", "open_dx", "lid_tilt", "mouth_c", "mouth_w", "nose_tip"]:
+			if fr.has(k): u[k] = fr[k]
+	u.eye_x = EYE_X
+	var blush := _hex(f.blush_color, default_blush(skin))
+	u.blush_col = blush
+	u.blush_style = _idx("blush", f.blush)
+	var deep := 1.0 - clampf((_luma(skin) - 0.25) / 0.5, 0.0, 1.0)
+	u.blush_amt = float(f.blush_amt) * (0.42 + 0.1 * deep)
+	u.lid_tint_col = Color("c98a8e").lerp(Color("8a4a5a"), deep)
+	u.shadow_col = _hex(f.shadow_color, Color("c98a8e"))
+	u.shadow_col2 = _hex(f.shadow_color2, Color("f0cca8"))
+	u.shadow_amt = float(f.shadow_amt) * 0.85
+	u.shadow_style = _idx("shadow", f.shadow)
+	u.shimmer = float(f.shimmer)
+	u.liner_col = _hex(f.liner_color, Color("2b1d1c"))
+	u.liner_style = _idx("liner", f.liner)
+	u.liner_thick = float(f.liner_thick)
+	u.freck_col = _hex(f.freckle_color, default_freckle(skin))
+	u.freck_amt = float(f.freckle_amt)
+	u.freck_style = _idx("freckles", f.freckles)
+	u.mark_on = 0.0 if f.mark == "none" else 1.0
+	u.mark_pos = MARKS.get(f.mark, Vector2.ZERO)
+	u.paint_style = _idx("paint", f.paint)
+	u.paint_col = _hex(f.paint_color, Color("f2a6c0"))
+	u.lip_natural = natural_lip(skin)
+	u.lip_col = _hex(f.lip_color, Color("d8647e"))
+	u.lip_amt = float(f.lip_amt)
+	u.lip_gloss = float(f.lip_gloss)
+	u.lip_style = _idx("lip_style", f.lip_style)
+	return u
+
+static func _set_iris(sm: ShaderMaterial, c: Color, f: Dictionary) -> void:
+	if ResourceLoader.exists(IRIS_MASK): sm.set_shader_parameter("iris_mask", load(IRIS_MASK))
+	var outer := c.darkened(0.55)
+	outer.s = minf(outer.s * 1.15, 1.0)
+	var inner := c.lightened(0.38).lerp(Color("f2d27a"), 0.12)
+	sm.set_shader_parameter("iris_outer", outer)
+	sm.set_shader_parameter("iris_mid", c)
+	sm.set_shader_parameter("iris_inner", inner)
+	sm.set_shader_parameter("pupil", float(f.pupil))
+	sm.set_shader_parameter("pupil_style", _idx("pupil_style", f.pupil_style))
+	sm.set_shader_parameter("sparkle", float(f.sparkle))
+
+static func _brow(mi: MeshInstance3D, si: int, f: Dictionary, hair: Color, uv2: bool) -> void:
+	var sm := _mat(mi, si, BROW_SHADER)
+	sm.set_shader_parameter("brow_col", _hex(f.brow_color, hair.darkened(0.4)))
+	sm.set_shader_parameter("opacity", float(f.brow_opacity))
+	sm.set_shader_parameter("thick", float(f.brow_thick))
+	sm.set_shader_parameter("shape", _idx("brow", f.brow))
+	sm.set_shader_parameter("use_uv2", uv2)
+	sm.render_priority = 1
+
+static func _set_lash(sm: ShaderMaterial, f: Dictionary, mode: int, lower: bool) -> void:
+	var st: Dictionary = LASHES.get(f.lashes, LASHES.natural)
+	for k in st:
+		if k != "lower": sm.set_shader_parameter(k, st[k])
+	var liner := _hex(f.liner_color, Color("2b1d1c"))
+	sm.set_shader_parameter("mode", mode)
+	sm.set_shader_parameter("liner_col", liner)
+	sm.set_shader_parameter("lash_col", _hex(f.lash_color, liner.darkened(0.15)))
+	var lw: Array = LINER_W.get(f.liner, LINER_W.classic)
+	var th := lerpf(0.75, 1.3, float(f.liner_thick))
+	sm.set_shader_parameter("liner_w", minf((lw[0] if mode == 1 else lw[1]) * th, 1.0))
+	sm.set_shader_parameter("liner_flare", lw[2])
+	sm.set_shader_parameter("is_lower", 1.0 if lower else 0.0)
+	sm.set_shader_parameter("lower", st.lower)
+	sm.render_priority = 2
+
+static func _set_keys(mi: MeshInstance3D, f: Dictionary) -> void:
+	var w := {}
+	for k in EYE_KEYS: w[k] = 0.0
+	for k in EYE_SHAPES.get(f.eye_shape, {}): w[k] = EYE_SHAPES[f.eye_shape][k]
+	w.eye_size = float(f.eye_size)
+	w.soft_smile = 0.0
+	w.smile = 0.0
+	for k in EXPRESSIONS.get(f.expression, {}): w[k] = float(w.get(k, 0.0)) + EXPRESSIONS[f.expression][k]
+	var mesh := mi.mesh as ArrayMesh
+	for i in mesh.get_blend_shape_count():
+		var n := String(mesh.get_blend_shape_name(i))
+		if w.has(n):
+			mi.set_blend_shape_value(i, w[n])
+			continue
+		for fam in SK_FAMILIES:
+			var pre: String = SK_FAMILIES[fam]
+			if n.begins_with(pre): mi.set_blend_shape_value(i, 1.0 if n == pre + String(f[fam]) else 0.0)
+
+static func _hair_two_tone(meshes: Array, f: Dictionary, hair: Color) -> void:
+	var c2 := _hex(f.hair_color2, Color("e8c473"))
+	for m in meshes:
+		var mi := m as MeshInstance3D
+		for si in mi.get_surface_override_material_count():
+			var sm = mi.get_surface_override_material(si)
+			if not (sm is ShaderMaterial) or (sm as ShaderMaterial).shader == null: continue
+			if not (sm as ShaderMaterial).shader.resource_path.ends_with("hair_kit.gdshader"): continue
+			match f.hair_pattern:
+				"ombre":
+					sm.set_shader_parameter("albedo", hair)
+					sm.set_shader_parameter("tip_tint", c2)
+					sm.set_shader_parameter("tip_tint_amount", lerpf(0.45, 1.0, float(f.hair_blend)))
+				"roots":
+					sm.set_shader_parameter("albedo", c2)
+					sm.set_shader_parameter("tip_tint", hair)
+					sm.set_shader_parameter("tip_tint_amount", lerpf(0.6, 1.0, float(f.hair_blend)))
+				_:
+					sm.set_shader_parameter("albedo", hair)
+					sm.set_shader_parameter("tip_tint_amount", 0.0)
+
+# ------------------------------------------------------------------ face frame + mesh preparation
+static func _aabb(mesh: Mesh, surface := -1) -> AABB:
+	var key := "%d|%d" % [mesh.get_instance_id(), surface]
+	if _aabb_cache.has(key): return _aabb_cache[key]
+	var box := AABB()
+	var first := true
+	for s in mesh.get_surface_count():
+		if surface >= 0 and s != surface: continue
+		var v: PackedVector3Array = mesh.surface_get_arrays(s)[Mesh.ARRAY_VERTEX]
+		for p in v:
+			if first:
+				box = AABB(p, Vector3.ZERO)
+				first = false
+			else:
+				box = box.expand(p)
+	_aabb_cache[key] = box
+	return box
+
+static func _uv_bounds(mesh: Mesh, surface: int) -> Rect2:
+	var uv: PackedVector2Array = mesh.surface_get_arrays(surface)[Mesh.ARRAY_TEX_UV]
+	if uv.is_empty(): return Rect2(0, 0, 1, 1)
+	var r := Rect2(uv[0], Vector2.ZERO)
+	for p in uv: r = r.expand(p)
+	return r
+
+static func _src_mesh(mi: MeshInstance3D) -> Mesh:
+	return mi.get_meta("fc_src") if mi.has_meta("fc_src") else mi.mesh
+
+## Eye centres, scale and landmarks of this character's head, in bind pose (skeleton space). {} = no eyes found.
+static func _frame(meshes: Array) -> Dictionary:
+	var eyes := {}
+	var lips := AABB()
+	var has_lips := false
+	var kit := false
+	for m in meshes:
+		var mi := m as MeshInstance3D
+		var nm := String(mi.name)
+		var mesh := _src_mesh(mi)
+		if mesh == null: continue
+		if nm.begins_with("EyeLeft") or nm.begins_with("EyeRight"):
+			eyes["L" if nm.begins_with("EyeLeft") else "R"] = _aabb(mesh)
+		elif nm.begins_with("LidUpper"):
+			kit = true
+		if nm.begins_with("Lips"):
+			lips = _aabb(mesh)
+			has_lips = true
+		elif nm.begins_with("Body_Head") or nm == "Head":
+			for s in mesh.get_surface_count():
+				var mat := mesh.surface_get_material(s)
+				if mat and mat.resource_name.to_lower().begins_with("lips"):
+					lips = _aabb(mesh, s)
+					has_lips = true
+	if not (eyes.has("L") and eyes.has("R")): return {}
+	var l: AABB = eyes.L
+	var r: AABB = eyes.R
+	var cl := l.get_center()
+	var cr := r.get_center()
+	# eyeball centre: sclera sphere (x/y from the box; z = front - radius, the iris disc may poke out in front)
+	var rad := (l.size.x + r.size.x) * 0.25
+	cl.z = l.end.z - rad
+	cr.z = r.end.z - rad
+	var half := absf(cl.x - cr.x) * 0.5
+	if half < 0.005: return {}
+	var k := EYE_X / half
+	var fr := {"L": cl, "R": cr, "rad": rad, "cx": (cl.x + cr.x) * 0.5, "cy": (cl.y + cr.y) * 0.5, "cz": (cl.z + cr.z) * 0.5, "k": k, "kit": kit}
+	fr.eye_r = rad * k
+	if kit:   # eye/face kit sockets: opening angles A ≈ 39°, Hu 15.8°, Hl 21° (sockets_<build>.json eye_params)
+		fr.lid_y = 0.29; fr.low_y = -0.34; fr.open_w = 0.66; fr.open_dx = 0.02; fr.lid_tilt = 0.05
+	else:     # v2 body eyes (big glossy spheres in a wide opening)
+		fr.lid_y = 0.36; fr.low_y = -0.40; fr.open_w = 0.80; fr.open_dx = 0.0; fr.lid_tilt = 0.04
+	if has_lips:
+		var mc := lips.get_center()
+		fr.mouth_c = Vector2((mc.x - fr.cx) * k, (mc.y - fr.cy) * k)
+		fr.mouth_w = maxf(lips.size.x * 0.5 * k, 0.01)
+	else:
+		fr.mouth_c = Vector2(0.0, -0.084)
+		fr.mouth_w = 0.03
+	fr.nose_tip = Vector2(0.0, (fr.mouth_c as Vector2).y * 0.55)
+	fr.key = "%.4f|%.4f|%.4f|%.4f" % [fr.cx, fr.cy, fr.k, rad]
+	return fr
+
+## Rebuilds the mesh once (cached): UV2 = face coords (or strip coords for the body's Brows/Liner) + eye-shape blend shapes.
+static func _prepare(mi: MeshInstance3D, fr: Dictionary) -> void:
+	var src := _src_mesh(mi)
+	if not (src is ArrayMesh): return
+	var key := "%d|%s" % [src.get_instance_id(), fr.key]
+	if _prep_cache.has(key):
+		if mi.mesh != _prep_cache[key]:
+			mi.set_meta("fc_src", src)
+			mi.mesh = _prep_cache[key]
+		return
+	var nm := String(mi.name)
+	var kind := "face"
+	if nm.begins_with("Eye") or nm.begins_with("Cornea") or nm.begins_with("Catchlight"): kind = "eyeball"
+	elif nm.begins_with("Brows") or nm == "Liner":
+		var m0 := src.surface_get_material(0)
+		if m0 == null or not m0.resource_name.to_lower().begins_with("kit_"): kind = "strip"
+	var am := src as ArrayMesh
+	var out := ArrayMesh.new()
+	out.blend_shape_mode = am.blend_shape_mode
+	var names: Array = []
+	for i in am.get_blend_shape_count(): names.append(String(am.get_blend_shape_name(i)))
+	var new_keys: Array = []
+	for k in (["eye_size"] if kind == "eyeball" else EYE_KEYS):
+		if not k in names: new_keys.append(k)
+	for n in names + new_keys: out.add_blend_shape(StringName(n))
+	for s in am.get_surface_count():
+		var arr := am.surface_get_arrays(s)
+		var verts: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+		var bs: Array = am.surface_get_blend_shape_arrays(s)
+		if kind == "strip": arr[Mesh.ARRAY_TEX_UV2] = _strip_coords(verts, fr)
+		elif kind == "face": arr[Mesh.ARRAY_TEX_UV2] = _face_coords(verts, fr)
+		for k in new_keys:
+			var nv := PackedVector3Array()
+			nv.resize(verts.size())
+			for vi in verts.size():
+				nv[vi] = verts[vi] + _eye_delta(verts[vi], k, fr, kind == "eyeball")
+			var sa := []
+			sa.resize(Mesh.ARRAY_MAX)
+			sa[Mesh.ARRAY_VERTEX] = nv
+			sa[Mesh.ARRAY_NORMAL] = arr[Mesh.ARRAY_NORMAL]
+			if arr[Mesh.ARRAY_TANGENT] != null: sa[Mesh.ARRAY_TANGENT] = arr[Mesh.ARRAY_TANGENT]
+			bs.append(sa)
+		var fmt := am.surface_get_format(s)
+		var flags := fmt & Mesh.ARRAY_FLAG_USE_8_BONE_WEIGHTS
+		for c in 4:
+			var sh: int = Mesh.ARRAY_FORMAT_CUSTOM_BASE + c * Mesh.ARRAY_FORMAT_CUSTOM_BITS
+			flags |= fmt & (Mesh.ARRAY_FORMAT_CUSTOM_MASK << sh)
+		out.add_surface_from_arrays(am.surface_get_primitive_type(s), arr, bs, {}, flags)
+		out.surface_set_material(s, am.surface_get_material(s))
+		out.surface_set_name(s, am.surface_get_name(s))
+	out.resource_name = am.resource_name
+	_prep_cache[key] = out
+	mi.set_meta("fc_src", src)
+	mi.mesh = out
+
+static func _face_coords(verts: PackedVector3Array, fr: Dictionary) -> PackedVector2Array:
+	var out := PackedVector2Array()
+	out.resize(verts.size())
+	var k: float = fr.k
+	var back: float = fr.cz - 1.5 * float(fr.rad)
+	for i in verts.size():
+		var p := verts[i]
+		var x := (p.x - float(fr.cx)) * k
+		if p.z < back: x += 10.0       # back of the head: outside every mask
+		out[i] = Vector2(x, (p.y - float(fr.cy)) * k)
+	return out
+
+## Body Brows/Liner strips: U inner->outer per side, V bottom->top across the strip (binned along U).
+static func _strip_coords(verts: PackedVector3Array, fr: Dictionary) -> PackedVector2Array:
+	var out := PackedVector2Array()
+	out.resize(verts.size())
+	var cx: float = fr.cx
+	for side in [1.0, -1.0]:
+		var idx: Array = []
+		var xmin := INF
+		var xmax := -INF
+		for i in verts.size():
+			var dx := (verts[i].x - cx) * side
+			if dx > 0.0:
+				idx.append(i)
+				xmin = minf(xmin, dx); xmax = maxf(xmax, dx)
+		if idx.is_empty(): continue
+		const BINS := 8
+		var lo: Array = []; var hi: Array = []
+		lo.resize(BINS); hi.resize(BINS); lo.fill(INF); hi.fill(-INF)
+		var us := {}
+		for i in idx:
+			var uu := ((verts[i].x - cx) * side - xmin) / maxf(xmax - xmin, 1e-5)
+			us[i] = uu
+			var b := clampi(int(uu * BINS), 0, BINS - 1)
+			lo[b] = minf(lo[b], verts[i].y); hi[b] = maxf(hi[b], verts[i].y)
+		for i in idx:
+			var b := clampi(int(us[i] * BINS), 0, BINS - 1)
+			var span: float = hi[b] - lo[b]
+			out[i] = Vector2(us[i], (verts[i].y - lo[b]) / span if span > 1e-5 else 0.5)
+	return out
+
+## Eye-shape deformation (bind space, metres). Soft fields about each eye centre in the frontal plane.
+static func _eye_delta(p: Vector3, key: String, fr: Dictionary, eyeball: bool) -> Vector3:
+	var d := Vector3.ZERO
+	var R: float = fr.rad
+	for side in [1.0, -1.0]:
+		var c: Vector3 = fr.L if (side > 0.0) == (fr.L.x > fr.cx) else fr.R
+		if eyeball:
+			if key == "eye_size" and (p.x - float(fr.cx)) * side > 0.0: d += (p - c) * 0.10
+			continue
+		var dx := p.x - c.x
+		var dy := p.y - c.y
+		var ox := dx * side
+		var r2 := sqrt(dx * dx + dy * dy)
+		var gate := smoothstep(c.z - 0.4 * R, c.z + 0.3 * R, p.z)
+		var w := (1.0 - smoothstep(0.95 * R, 2.0 * R, r2)) * gate
+		if w <= 0.0: continue
+		var nox := ox
+		var ndy := dy
+		match key:
+			"es_round":
+				ndy = dy * (1.0 + 0.22 * w); nox = ox * (1.0 - 0.05 * w)
+			"es_up", "es_down":
+				var a := deg_to_rad(10.0 if key == "es_up" else -9.0) * w
+				nox = ox * cos(a) - dy * sin(a); ndy = ox * sin(a) + dy * cos(a)
+			"es_hooded":
+				ndy = dy - 0.20 * R * w * smoothstep(-0.1 * R, 0.3 * R, dy) * (1.0 - smoothstep(0.8 * R, 1.5 * R, dy))
+			"es_mono":
+				if dy > 0.0: ndy = dy * (1.0 - 0.16 * w)
+				var a := deg_to_rad(4.0) * w
+				var tx := nox * cos(a) - ndy * sin(a)
+				ndy = nox * sin(a) + ndy * cos(a); nox = tx
+			"es_wide":
+				nox = ox * (1.0 + 0.14 * w); ndy = dy * (1.0 - 0.04 * w)
+			"eye_size":
+				nox = ox * (1.0 + 0.10 * w); ndy = dy * (1.0 + 0.10 * w)
+		d.x += (nox - ox) * side
+		d.y += ndy - dy
+	return d

@@ -1,0 +1,113 @@
+{
+ "id": "messy_bun",
+ "label": "Messy Bun",
+ "long": true,
+ "locks": 37,
+ "tris": 20999,
+ "file": "sturdy/messy_bun.glb",
+ "hat_file": "sturdy/messy_bun_hat.glb",
+ "spring_file": "sturdy/messy_bun_spring.glb",
+ "spring_chains": [
+  {
+   "name": "HairL",
+   "bones": [
+    "HairL_1",
+    "HairL_2",
+    "HairL_3"
+   ],
+   "joints_blender": [
+    [
+     0.1327,
+     -0.0407,
+     1.6623
+    ],
+    [
+     0.1335,
+     -0.0445,
+     1.6292
+    ],
+    [
+     0.138,
+     -0.0547,
+     1.5961
+    ],
+    [
+     0.1367,
+     -0.0665,
+     1.563
+    ]
+   ],
+   "parent": "Head"
+  },
+  {
+   "name": "HairR",
+   "bones": [
+    "HairR_1",
+    "HairR_2",
+    "HairR_3"
+   ],
+   "joints_blender": [
+    [
+     -0.1341,
+     -0.0408,
+     1.6623
+    ],
+    [
+     -0.1325,
+     -0.0419,
+     1.6292
+    ],
+    [
+     -0.1375,
+     -0.0596,
+     1.596
+    ],
+    [
+     -0.1398,
+     -0.0614,
+     1.5629
+    ]
+   ],
+   "parent": "Head"
+  },
+  {
+   "name": "HairB",
+   "bones": [
+    "HairB_1",
+    "HairB_2",
+    "HairB_3"
+   ],
+   "joints_blender": [
+    [
+     0.0022,
+     0.0466,
+     1.6623
+    ],
+    [
+     0.0016,
+     0.0441,
+     1.6245
+    ],
+    [
+     0.0018,
+     0.0487,
+     1.5867
+    ],
+    [
+     0.0003,
+     0.0564,
+     1.5489
+    ]
+   ],
+   "parent": "Head"
+  }
+ ],
+ "spring_tuning": {
+  "stiffness": 2.2,
+  "drag": 0.5,
+  "gravity": 0.6,
+  "radius": 0.01,
+  "max_angle_deg": 25
+ },
+ "spring_default": true
+}

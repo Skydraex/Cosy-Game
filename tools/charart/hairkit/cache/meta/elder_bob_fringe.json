@@ -1,0 +1,9 @@
+{
+ "id": "bob_fringe",
+ "label": "Fringe Bob",
+ "long": false,
+ "locks": 39,
+ "tris": 19999,
+ "file": "elder/bob_fringe.glb",
+ "hat_file": "elder/bob_fringe_hat.glb"
+}

@@ -5,10 +5,10 @@ Status: REJECTED → IN PROGRESS → APPROVED. Images in team/review/img/ (r0 = 
 |---|---|---|---|---|
 | Shaders (toon/building/foliage/stone) | lookdev | REJECTED | r0_env_buildings.png | clay: no maps, pastel wash, white haze; needs PBR maps + spec + AO |
 | Texture library | materials | **APPROVED** (except 5 small fixes) | r9_materials_2b..6b.png | softness pass matches the board; fix foundation/flagstone moss, maple/elder bark, metal blotches, painted-plank stains, forest_floor |
-| Buildings — bakery (HERO) | lookdev | IN PROGRESS (near) | r6_env_v2_1_bakery_godot_far.png/_close.png | clay gone, tiles approved; fix blotches, black door, coin ivy, blob planters, step stones |  was: r2_bakery.png, r2_g_bakery_oak.png | geometry now good; textures live in Godot; fix double-detail roof/oven, lilac shingles, plaster blotches |
+| Buildings — bakery (HERO) | lookdev | **APPROVED** | r12_env_v2_2_bakery_cycles.png | Godot re-verify in plaza shot |
 | Buildings — cottage_rose (HERO) | lookdev | IN PROGRESS (near) | r9_cottage_v2_2.png | sage now; too much green, sharp tile tips, needs wobble |
-| Buildings — others (13) | lookdev | REJECTED | r0_env_buildings.png | flat; after heroes |
-| Trees (HERO: oak) | lookdev | IN PROGRESS | r6_env_v2_1_trees_cycles.png | leaf cards work; calm light/shadow masses, fill holes |
+| Buildings — rollout (21) | lookdev | IN PROGRESS (geometry approved) | r12_env_v2_2_rollout_cycles.png | desaturate roofs, warm stone, greenhouse glass |
+| Trees (HERO: oak) | lookdev | REJECTED in Godot | r12_env_v2_2_oak_godot.png | Cycles OK; in-game shows lime blobs (core material/cards) |
 | Rocks/ore | lookdev | REJECTED | r0_env_rocks.png | untextured |
 | Decor | lookdev | IN PROGRESS | r6_env_v2_1_plaza_decor_cycles.png | APPROVED: lamp_globe, topiary x3, iron_railing, raised_bed, urn_planter. Fountain: water shader needed. Rest of decor: retexture |
 | Starter house + rooms | housing | IN PROGRESS | r7_housing_v2_2.png, _3, _5, _6 | exterior textured (good); plaster blotches, choppy floor, bare interiors, flat big thatch roof |
@@ -29,3 +29,7 @@ props (axe, pickaxe, chest, gate, workbench, sign, lamp post, scarecrow, logs, p
 icon set · character body proportions (6.2–6.5 heads).
 IN PROGRESS (near): bakery, cottage_rose, trees, housing exterior. IN PROGRESS: building rollout, housing interiors/big roof, wildlife fur,
 crops/fish/bars, fountain water. REJECTED: faces (round 4: eyes/mouth/brows/hair top), world plaza+lake (no submission yet).
+| Plaza vignette (Godot) | lookdev+world | IN PROGRESS | r12_env_v2_2_plaza_godot.png | layout right; stale decor, opaque fountain, lime cobble, no grass, flat light |
+| Hair kit (8 styles) | hairkit | 7 APPROVED / 1 REJECTED | r13_hairkit_3.png, r13_hairkit_3_hats.png | approved: waves, curls, pigtails, straight, bob, bun, curly crop(tweak); undercut needs locks; hat fit→charart |
+| Eye/face kit (TOP PRIORITY) | eye&face specialist | REJECTED round 2 (closest yet) | r14_eyekit_2_bust.png | checklist 3/10 pass: mouth bulb, V-jaw, wide/narrow eyes, inner wedge, nose |
+| Hair sway (long curls) | hairkit | APPROVED (playtest) | hairkit_4_sway_long_curls.gif | extend to long waves, braids, bun strands, straight |

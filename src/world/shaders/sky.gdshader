@@ -87,18 +87,18 @@ void sky() {
 		float tops = 0.10 + 0.26 * s_fbm(vec2(az * 1.6 + drift * 0.7, 3.0)) + 0.10 * s_noise(vec2(az * 6.0 + drift, 7.0));
 		tops *= cloud_cover * 1.7;
 		float puff = s_fbm(vec2(az * 9.0 + drift * 3.0, el * 9.0));
-		float bank = smoothstep(tops + 0.03, tops - 0.04, el + (puff - 0.5) * 0.06) * smoothstep(-0.02, 0.03, el);
+		float bank = smoothstep(tops + 0.012, tops - 0.012, el + (puff - 0.5) * 0.07) * smoothstep(-0.02, 0.02, el);
 		// overhead puffs
 		vec2 uv = d.xz / (max(y, 0.0) + 0.25) * 0.8 + vec2(TIME * 0.004, TIME * 0.0016);
 		float od = s_fbm(uv * 0.7) * 0.75 + (1.0 - abs(s_noise(uv * 2.1) * 2.0 - 1.0)) * 0.3;
-		float over = smoothstep(1.02 - cloud_cover * 0.55, 1.12 - cloud_cover * 0.55, od) * smoothstep(0.15, 0.4, y);
+		float over = smoothstep(1.02 - cloud_cover * 0.55, 1.07 - cloud_cover * 0.55, od) * smoothstep(0.15, 0.4, y);
 		float cov = max(bank, over);
 		// shading: near the mound top (and on the sun side) = lit; deeper/lower = lavender shade
 		float depth_in = clamp((tops - el) / max(tops, 0.05), 0.0, 1.0);
 		float sun_side = clamp(dot(normalize(vec2(d.x, d.z) + 0.0001), normalize(ld.xz + 0.0001)) * 0.5 + 0.5, 0.0, 1.0);
 		float lit = clamp(1.0 - depth_in * 1.3 + (puff - 0.5) * 0.8, 0.0, 1.0) * mix(0.75, 1.0, sun_side);
 		lit = mix(lit, clamp(od * 1.2 - 0.2, 0.0, 1.0), over * (1.0 - bank));
-		vec3 cc = mix(cloud_shade, cloud_color, smoothstep(0.1, 0.9, lit));
+		vec3 cc = mix(cloud_shade, cloud_color * 1.25, smoothstep(0.1, 0.9, lit));
 		cc += disc_color * pow(max(cosang, 0.0), 10.0) * 0.35 * (1.0 - is_moon);
 		col = mix(col, cc, cov * 0.97);
 	}

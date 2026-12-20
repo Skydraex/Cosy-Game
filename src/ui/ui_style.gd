@@ -254,7 +254,11 @@ static func _tween_scale(b: Control, s: float, t: float) -> void:
 static func maybe_juice(root: Node, n: Node) -> void:
 	if n is BaseButton and is_instance_valid(root) and root.is_ancestor_of(n):
 		var b: BaseButton = n
-		juice.call_deferred(b, 1.04 if b.custom_minimum_size.x > 260 else 1.06)
+		_juice_later.call_deferred(weakref(b), 1.04 if b.custom_minimum_size.x > 260 else 1.06)
+
+static func _juice_later(ref: WeakRef, s: float) -> void:
+	var b = ref.get_ref()
+	if b != null and is_instance_valid(b) and b is BaseButton: juice(b, s)
 
 ## Pop-in: fade + scale from 0.9.
 static func pop_in(c: Control, t: float = 0.22, from: float = 0.92) -> void:

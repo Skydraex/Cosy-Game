@@ -238,9 +238,18 @@ static func _plaza_scene(tree: SceneTree, stage: Node3D) -> void:
 	var root := tree.root
 	for c in stage.get_children():
 		if c is DirectionalLight3D:
-			c.rotation_degrees = Vector3(-17, -128, 0)
-			c.light_color = Color("#FFC48A")
-			c.light_energy = 1.8
+			c.rotation_degrees = Vector3(-14, -128, 0)
+			c.light_color = Color("#FFB873")
+			c.light_energy = 2.1
+	for we in root.find_children("*", "WorldEnvironment", true, false):
+		var env: Environment = we.environment
+		env.ambient_light_energy = 0.42
+		env.ambient_light_color = Color("#8C86C8")
+		if env.sky and env.sky.sky_material is ProceduralSkyMaterial:
+			var sm := env.sky.sky_material as ProceduralSkyMaterial
+			sm.sky_top_color = Color("#5A8FD0")
+			sm.sky_horizon_color = Color("#F2C68E")
+			sm.ground_horizon_color = Color("#E8B98A")
 	var plaza := MeshInstance3D.new()
 	var cm := CylinderMesh.new()
 	cm.top_radius = 9.0
@@ -249,8 +258,10 @@ static func _plaza_scene(tree: SceneTree, stage: Node3D) -> void:
 	cm.radial_segments = 64
 	plaza.mesh = cm
 	plaza.position.y = 0.01
-	plaza.material_override = Lookdev.textured("cobble", 1.0, Color.WHITE, true, "stone") if Lookdev.has_texture_set("cobble") \
+	var pm: ShaderMaterial = Lookdev.textured("cobble", 1.0, Color("#D8C2BC"), true, "stone") if Lookdev.has_texture_set("cobble") \
 			else Lookdev.material("stone", {"albedo": Color("#B39C80")})
+	pm.set_shader_parameter("moss_amount", 0.0)       # paving: no moss caps (was reading lime)
+	plaza.material_override = pm
 	stage.add_child(plaza)
 	var E := "res://assets/custom/environment/"
 	var items := [
@@ -264,6 +275,7 @@ static func _plaza_scene(tree: SceneTree, stage: Node3D) -> void:
 		["decor/urn_planter.glb", Vector3(-8.0, 0, -6.0), 0.0], ["decor/urn_planter.glb", Vector3(8.0, 0, -6.0), 0.0],
 		["buildings/bakery.glb", Vector3(-7.5, 0, 13.0), 0.0], ["buildings/cottage_rose.glb", Vector3(5.5, 0, 13.5), 0.0],
 		["trees/oak.glb", Vector3(-15.0, 0, 6.0), 0.0], ["trees/blossom_tree.glb", Vector3(13.5, 0, 5.0), 0.0],
+		["trees/maple.glb", Vector3(-12.0, 0, 18.0), 0.0], ["decor/garden_arch.glb", Vector3(0, 0, -9.2), 0.0],
 		["decor/flowers_pink.glb", Vector3(-9.2, 0, -2.0), 0.0], ["decor/flowers_yellow.glb", Vector3(9.4, 0, -1.5), 0.0],
 	]
 	for it in items:

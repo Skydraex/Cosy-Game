@@ -178,3 +178,6 @@ Fix: `(func(): if is_instance_valid(b): juice(b, s)).call_deferred()`.
 - Do NOT call the raw engine (`godot.real`) and do not `--import` a fresh copy from scratch.
 - See who is running/waiting: `tools/q.sh`. If your command dies (your own timeout), your engine job is stopped too, so give your timeout room for queue time.
 - Heavy headless logic tests can run on a faster second machine: add `[remote-test] <team>: res://tests/<file>` to team/inbox/build.md (tools/remote_ci.md). Screenshots stay local.
+
+## [from farm] 2026-12-20 chest_changed uid
+`chest_changed(uid)` now emits the uid of the chest the local player opened (was ""), plus `storage_changed` (no args) for any pool change.

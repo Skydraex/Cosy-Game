@@ -34,10 +34,11 @@ MATS = {
     "leaf_maple_b": ("#D9822F", 0.9), "leaf_elder": ("#3F7E55", 0.9), "leaf_star": ("#6a74e0", 0.6, "#5a4cff", 0.22),
     "leaf_bush": ("#5ea845", 0.9), "leaf_bush_dark": ("#3f8a45", 0.9), "leaf_willow": ("#9ccc5a", 0.9),
     "leaf_blossom": ("#F1A6B9", 0.9), "leaf_ivy": ("#4f9a40", 0.9), "leaf_hedge": ("#4c9a48", 0.9),
-    "leafcard": ("#ffffff", 0.9),
+    "leafcard": ("#ffffff", 0.9), "leafcore": ("#2E5A3A", 0.95), "leafcore_birch": ("#4A6E33", 0.95),
+    "leafcore_maple": ("#6E2E1E", 0.95), "leafcore_blossom": ("#A35A72", 0.95), "leafcore_star": ("#33307A", 0.95),
     "grass_tuft": ("#79AE48", 0.9),
     # stones (stone shader adds moss on top)
-    "stone": ("#A6957F", 0.9), "stone_warm": ("#C9B18A", 0.9), "stone_cool": ("#8B8FA0", 0.9),
+    "stone": ("#A6957F", 0.9), "stone_warm": ("#C9B18A", 0.9), "stone_cool": ("#A6957F", 0.9),
     "stone_dark": ("#7d7a80", 0.9), "cobble": ("#A6957F", 0.9), "stone_path": ("#C9B18A", 0.9),
     "rock_copper": ("#a6907e", 0.9), "rock_iron": ("#8f97a3", 0.9), "rock_gold": ("#b8a184", 0.9),
     "rock_crystal": ("#a9a3c2", 0.9), "rock_starstone": ("#4b4470", 0.85),
@@ -98,6 +99,9 @@ def material(name):
     b.inputs["Specular IOR Level"].default_value = 0.3
     if name in ("ore_copper", "ore_iron", "ore_gold", "brass", "copper_metal", "iron_black"):
         b.inputs["Metallic"].default_value = 0.45
+    if name == "glass":
+        b.inputs["Alpha"].default_value = 0.32
+        m.blend_method = "BLEND"
     if len(spec) > 2 and spec[2]:
         b.inputs["Emission Color"].default_value = _hex(spec[2]) + [1.0]
         b.inputs["Emission Strength"].default_value = spec[3]

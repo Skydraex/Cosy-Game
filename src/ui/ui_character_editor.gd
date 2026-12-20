@@ -10,6 +10,7 @@ signal cancelled
 
 const MODEL_SCRIPT := "res://src/player/character_model.gd"
 const COLOUR_WORDS := ["color", "colour", "tint", "palette"]
+const FACE_TAB_COLOURS := ["skin", "eye_color"]   # shown on the Face tab (facecustom) instead of Colours
 
 var mode := "create"
 var char_name := ""
@@ -220,6 +221,9 @@ func _build_tabs() -> void:
 	UiStyle.clear(_tab_bar)
 	if mode == "create": _add_tab("name", "Name")
 	for p in _parts: _add_tab(p.key, p.label)
+	if _face_enabled():
+		_add_tab("face", "Face")
+		_add_tab("makeup", "Makeup")
 	_add_tab("colours", "Colours")
 
 func _add_tab(key: String, text: String) -> void:
@@ -237,8 +241,13 @@ func _select_tab(key: String) -> void:
 	for c in _content_box.get_children():
 		_content_box.remove_child(c)
 		c.queue_free()
+	if preview: preview.focus_face(key in ["face", "makeup"])
 	if key == "name":
 		_build_name_tab()
+	elif key == "face":
+		_build_face_tab()
+	elif key == "makeup":
+		_build_makeup_tab()
 	elif key == "colours":
 		_build_colour_tab()
 	else:
@@ -317,8 +326,11 @@ func _build_part_tab(p: Dictionary) -> void:
 		var ck: String = String(c.key).to_lower()
 		var pk: String = String(p.key).to_lower()
 		if ck.begins_with(pk) or ck.contains(pk.trim_suffix("s")):
+			if _face_enabled() and String(c.key) in FACE_TAB_COLOURS: continue
 			_content_box.add_child(UiStyle.spacer(4))
 			_colour_row(c)
+	if p.key == "hair" and _face_enabled():
+		_build_hair_two_tone()
 
 func _build_colour_tab() -> void:
 	if _colours.is_empty():
@@ -328,6 +340,7 @@ func _build_colour_tab() -> void:
 		_content_box.add_child(l)
 		return
 	for c in _colours:
+		if _face_enabled() and String(c.key) in FACE_TAB_COLOURS: continue
 		_colour_row(c)
 
 func _colour_row(c: Dictionary) -> void:
@@ -390,3 +403,233 @@ func _shake(c: Control) -> void:
 
 func _focus_name() -> void:
 	if is_instance_valid(_name_edit) and _name_edit.is_inside_tree(): _name_edit.grab_focus()
+
+# ------------------------------------------------------------------ Face / Makeup tabs (facecustom: kits/facestyle/face_style.gd)
+func _face_enabled() -> bool:
+	return _model_script != null and _model_script.get_script_constant_map().has("HUMANOID_SKIN") \
+		and bool(_model_script.call("humanoid_available"))
+
+func _face() -> Dictionary:
+	var f = appearance.get("face", null)
+	if not (f is Dictionary):
+		f = FaceStyle.sanitize({})
+		appearance["face"] = f
+	return f
+
+func _set_face(key: String, v) -> void:
+	var f := _face()
+	f[key] = v
+	f["preset"] = ""
+	preview.set_appearance(appearance)
+
+func _sub(text: String) -> void:
+	_content_box.add_child(UiStyle.spacer(2))
+	_content_box.add_child(UiStyle.label(text, 18, UiStyle.INK, "head"))
+
+func _choice_grid(key: String, cols: int = 4, ids: Array = []) -> void:
+	var grid := GridContainer.new()
+	grid.columns = cols
+	grid.add_theme_constant_override("h_separation", 8)
+	grid.add_theme_constant_override("v_separation", 8)
+	var group := ButtonGroup.new()
+	var cur := String(_face().get(key, ""))
+	for o in FaceStyle.OPTIONS[key]:
+		if not ids.is_empty() and not o[0] in ids: continue
+		var b := Button.new()
+		b.theme_type_variation = "RowButton"
+		b.text = o[1]
+		b.toggle_mode = true
+		b.button_group = group
+		b.alignment = HORIZONTAL_ALIGNMENT_CENTER
+		b.custom_minimum_size = Vector2(108, 46)
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		b.clip_text = true
+		b.button_pressed = cur == o[0]
+		var id: String = o[0]
+		b.pressed.connect(func(): _set_face(key, id))
+		grid.add_child(b)
+	_content_box.add_child(grid)
+
+## Swatch row. get_cur() -> current hex ("" = auto); pick(hex). auto_label adds an "Auto" chip first.
+func _swatches(list: Array, get_cur: Callable, pick: Callable, auto_label: String = "") -> void:
+	var flow := HFlowContainer.new()
+	flow.add_theme_constant_override("h_separation", 6)
+	flow.add_theme_constant_override("v_separation", 6)
+	var cur := String(get_cur.call())
+	if auto_label != "":
+		var a := UiStyle.button(auto_label, "")
+		a.toggle_mode = true
+		a.button_pressed = cur == ""
+		a.custom_minimum_size = Vector2(0, 40)
+		a.pressed.connect(func():
+			pick.call("")
+			for s in flow.get_children():
+				if s is UiSwatch: s.selected = false
+				elif s is Button: s.button_pressed = true)
+		flow.add_child(a)
+	for e in list:
+		var sw := UiSwatch.new()
+		sw.custom_minimum_size = Vector2(38, 38)
+		sw.color = Color.html(e[0])
+		sw.tooltip_text = e[1]
+		sw.selected = cur != "" and Color.html(cur).is_equal_approx(sw.color)
+		var hex: String = e[0]
+		sw.pressed.connect(func():
+			pick.call(hex)
+			for s in flow.get_children():
+				if s is UiSwatch: s.selected = s == sw
+				elif s is Button: s.button_pressed = false)
+		flow.add_child(sw)
+	_content_box.add_child(flow)
+
+func _face_swatches(key: String, list: Array, auto_label: String = "") -> void:
+	_swatches(list, func(): return _face().get(key, ""), func(h): _set_face(key, h), auto_label)
+
+func _slider(text: String, key: String, lo: float = 0.0, hi: float = 1.0) -> void:
+	var row := UiStyle.hbox(12)
+	var l := UiStyle.label(text, 16, UiStyle.INK_SOFT, "text")
+	l.custom_minimum_size = Vector2(120, 0)
+	row.add_child(l)
+	var s := HSlider.new()
+	s.min_value = lo
+	s.max_value = hi
+	s.step = 0.01
+	s.value = float(_face().get(key, 0.0))
+	s.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	s.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	s.value_changed.connect(func(v): _set_face(key, v))
+	row.add_child(s)
+	_content_box.add_child(row)
+
+func _build_face_tab() -> void:
+	var f := _face()
+	_section("Start from a look")
+	var pg := GridContainer.new()
+	pg.columns = 4
+	pg.add_theme_constant_override("h_separation", 8)
+	pg.add_theme_constant_override("v_separation", 8)
+	for p in FaceStyle.PRESETS:
+		var b := UiStyle.button(p.label, "AccentButton" if f.get("preset", "") == p.id else "")
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		var id: String = p.id
+		b.pressed.connect(func():
+			appearance = FaceStyle.with_preset(appearance, id)
+			preview.set_appearance(appearance)
+			_select_tab("face"))
+		pg.add_child(b)
+	_content_box.add_child(pg)
+	var rnd := UiStyle.button("Randomise face", "SkyButton")
+	rnd.pressed.connect(func():
+		var nf := FaceStyle.random_face()
+		for k in ["hair_pattern", "hair_color2", "hair_blend"]: nf[k] = f.get(k, nf[k])
+		appearance["face"] = FaceStyle.sanitize(nf)
+		appearance["skin"] = FaceStyle.random_skin()
+		appearance["eye_color"] = FaceStyle.EYE_COLOURS.pick_random()[0]
+		preview.set_appearance(appearance)
+		_select_tab("face"))
+	_content_box.add_child(rnd)
+	_section("Skin tone")
+	var skin_get := func(): return String(appearance.get("skin", ""))
+	var skin_set := func(h):
+		appearance["skin"] = h
+		_face()["preset"] = ""
+		preview.set_appearance(appearance)
+	_swatches(FaceStyle.SKIN_TONES, skin_get, skin_set)
+	_sub("Fantasy")
+	_swatches(FaceStyle.SKIN_FANTASY, skin_get, skin_set)
+	_section("Eyes")
+	_choice_grid("eye_shape")
+	_slider("Eye size", "eye_size", -1.0, 1.0)
+	_sub("Eye colour")
+	_swatches(FaceStyle.EYE_COLOURS, func(): return String(appearance.get("eye_color", "")), func(h):
+		appearance["eye_color"] = h
+		preview.set_appearance(appearance))
+	var het := CheckButton.new()
+	het.text = "Two different eye colours"
+	het.button_pressed = String(f.get("eye_color2", "")) != ""
+	het.toggled.connect(func(on):
+		_set_face("eye_color2", FaceStyle.EYE_COLOURS[13][0] if on else "")
+		_select_tab("face"))
+	_content_box.add_child(het)
+	if String(f.get("eye_color2", "")) != "":
+		_sub("Second eye")
+		_face_swatches("eye_color2", FaceStyle.EYE_COLOURS)
+	_sub("Pupils")
+	_choice_grid("pupil_style", 5)
+	_slider("Pupil size", "pupil")
+	_slider("Sparkle", "sparkle")
+	_section("Brows")
+	_choice_grid("brow")
+	_sub("Brow colour")
+	_face_swatches("brow_color", FaceStyle.HAIR_COLOURS.slice(0, 24), "Match hair")
+	_slider("Thickness", "brow_thick")
+	_slider("Strength", "brow_opacity")
+	_section("Lashes")
+	_choice_grid("lashes")
+	_section("Freckles & marks")
+	_choice_grid("freckles", 5)
+	_slider("Freckles", "freckle_amt")
+	_sub("Beauty mark")
+	_choice_grid("mark")
+	_section("Expression")
+	_choice_grid("expression", 3)
+	# face / nose / mouth shapes appear when the head carries the eye/face kit's shape keys
+	for fam in FaceStyle.SK_FAMILIES:
+		if preview.model and FaceStyle.has_shape_family(preview.model, FaceStyle.SK_FAMILIES[fam]):
+			_section({"face_shape": "Face shape", "nose": "Nose", "mouth": "Mouth"}[fam])
+			_choice_grid(fam)
+
+func _build_makeup_tab() -> void:
+	var f := _face()
+	_section("Eyeshadow")
+	_choice_grid("shadow")
+	_face_swatches("shadow_color", FaceStyle.SHADOW_COLOURS)
+	if String(f.get("shadow", "")) in ["cut_crease", "halo", "gradient"]:
+		_sub("Second colour")
+		_face_swatches("shadow_color2", FaceStyle.SHADOW_COLOURS)
+	_slider("Amount", "shadow_amt")
+	_slider("Shimmer", "shimmer")
+	_section("Eyeliner")
+	_choice_grid("liner", 3)
+	_face_swatches("liner_color", FaceStyle.LINER_COLOURS)
+	_slider("Thickness", "liner_thick")
+	_sub("Lash colour")
+	_face_swatches("lash_color", FaceStyle.LINER_COLOURS, "Match liner")
+	_section("Lips")
+	var lip_get := func(): return String(_face().get("lip_color", "")) if float(_face().get("lip_amt", 0.0)) > 0.0 else ""
+	var lip_pick := func(h):
+		if h == "":
+			_set_face("lip_amt", 0.0)
+		else:
+			if float(_face().get("lip_amt", 0.0)) <= 0.0: _face()["lip_amt"] = 0.6
+			_set_face("lip_color", h)
+		_select_tab("makeup")
+	_swatches(FaceStyle.LIP_COLOURS, lip_get, lip_pick, "Bare")
+	_slider("Colour", "lip_amt")
+	_slider("Matte → Gloss", "lip_gloss")
+	_choice_grid("lip_style")
+	_section("Blush")
+	_choice_grid("blush", 5)
+	_face_swatches("blush_color", FaceStyle.BLUSH_COLOURS, "Natural")
+	_slider("Amount", "blush_amt")
+	_section("Face paint")
+	_choice_grid("paint")
+	_face_swatches("paint_color", FaceStyle.SHADOW_COLOURS + FaceStyle.LIP_COLOURS.slice(20, 24))
+	var clear := UiStyle.button("Clear makeup", "")
+	clear.pressed.connect(func():
+		var d := FaceStyle.default_face()
+		var cur := _face()
+		for k in ["shadow", "liner", "lip_amt", "blush", "blush_amt", "paint", "shimmer"]: cur[k] = d[k]
+		cur["liner"] = "tight"
+		cur["preset"] = ""
+		preview.set_appearance(appearance)
+		_select_tab("makeup"))
+	_content_box.add_child(UiStyle.spacer(6))
+	_content_box.add_child(clear)
+
+func _build_hair_two_tone() -> void:
+	_content_box.add_child(UiStyle.spacer(4))
+	_sub("Two-tone")
+	_choice_grid("hair_pattern", 3)
+	_face_swatches("hair_color2", FaceStyle.HAIR_COLOURS)
+	_slider("Blend", "hair_blend")

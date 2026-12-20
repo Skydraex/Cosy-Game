@@ -1,0 +1,123 @@
+{
+ "id": "shoulder_straight",
+ "label": "Shoulder Straight",
+ "long": true,
+ "locks": 29,
+ "tris": 20000,
+ "file": "shoulder_straight.glb",
+ "hat_file": "shoulder_straight_hat.glb",
+ "spring_file": "shoulder_straight_spring.glb",
+ "spring_chains": [
+  {
+   "name": "HairL",
+   "bones": [
+    "HairL_1",
+    "HairL_2",
+    "HairL_3"
+   ],
+   "joints_blender": [
+    [
+     0.12,
+     -0.0308,
+     1.6378
+    ],
+    [
+     0.1312,
+     -0.0322,
+     1.5889
+    ],
+    [
+     0.1272,
+     -0.0262,
+     1.54
+    ],
+    [
+     0.0994,
+     -0.0301,
+     1.4911
+    ]
+   ],
+   "parent": "Head"
+  },
+  {
+   "name": "HairR",
+   "bones": [
+    "HairR_1",
+    "HairR_2",
+    "HairR_3"
+   ],
+   "joints_blender": [
+    [
+     -0.125,
+     -0.0325,
+     1.6378
+    ],
+    [
+     -0.1315,
+     -0.0366,
+     1.5889
+    ],
+    [
+     -0.1274,
+     -0.0274,
+     1.54
+    ],
+    [
+     -0.1053,
+     -0.0184,
+     1.491
+    ]
+   ],
+   "parent": "Head"
+  },
+  {
+   "name": "HairB",
+   "bones": [
+    "HairB_1",
+    "HairB_2",
+    "HairB_3"
+   ],
+   "joints_blender": [
+    [
+     -0.0035,
+     0.0595,
+     1.6378
+    ],
+    [
+     -0.0017,
+     0.0593,
+     1.5772
+    ],
+    [
+     -0.0006,
+     0.0656,
+     1.5166
+    ],
+    [
+     -0.006,
+     0.0836,
+     1.456
+    ]
+   ],
+   "parent": "Head"
+  }
+ ],
+ "spring_tuning": {
+  "stiffness": 2.4,
+  "drag": 0.55,
+  "gravity": 0.8,
+  "radius": 0.022,
+  "max_angle_deg": 18,
+  "stiffness_scale": [
+   1.0,
+   0.8,
+   0.6
+  ],
+  "drag_scale": [
+   1.0,
+   0.9,
+   0.8
+  ]
+ },
+ "spring_default": true
+}

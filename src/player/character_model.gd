@@ -248,6 +248,7 @@ static func default_appearance() -> Dictionary:
 			d[cat.id] = cat.options[0].id
 		for c in o.colors:
 			d[c.id] = HUMANOID_DEFAULTS.get(c.id, c.palette[0])
+		d["face"] = FaceStyle.default_face()   # facecustom: face{} block (makeup, eyes, brows...)
 		return d
 	return {
 		"hair": "long", "hat": "none", "top": "rogue", "arms": "rogue", "legs": "rogue", "cape": "none",
@@ -270,6 +271,7 @@ static func random_appearance() -> Dictionary:
 		for c in o.colors:
 			var pal: Array = c.palette
 			r[c.id] = pal[randi() % pal.size()]
+		r["face"] = FaceStyle.random_face()
 		return r
 	var a := {}
 	for cat in OPTIONS.categories:
@@ -301,6 +303,8 @@ static func sanitize(d: Dictionary) -> Dictionary:
 			out[c.id] = "#" + Color.html(v).to_html(false)
 		elif not out.has(c.id):
 			out[c.id] = c.palette[0]
+	if humanoid_available():
+		out["face"] = FaceStyle.sanitize(d.get("face", {}))   # facecustom: old saves get defaults
 	# storybook (Charart) body needs a Charart face + hair; classic needs a KayKit head
 	if is_storybook(out):
 		if not String(out.get("hair", "")).begins_with("ca_"):
@@ -365,8 +369,8 @@ static func _humanoid_options() -> Dictionary:
 		if opts.is_empty(): continue
 		cats.append({"id": cat, "label": labels[cat], "options": opts})
 	var cols: Array = [
-		{"id": "skin", "label": "Skin Tone", "palette": HUMANOID_SKIN},
-		{"id": "hair_color", "label": "Hair Colour", "palette": HAIR_PALETTE},
+		{"id": "skin", "label": "Skin Tone", "palette": FaceStyle.SKIN_TONES.map(func(t): return t[0])},
+		{"id": "hair_color", "label": "Hair Colour", "palette": FaceStyle.HAIR_COLOURS.map(func(t): return t[0])},
 		{"id": "eye_color", "label": "Eye Colour", "palette": ["#4a3426", "#3f7fbf", "#4a7a4a", "#8a6a3a", "#6b6f7a", "#8a5ac8"]},
 		{"id": "top_color", "label": "Top Colour", "palette": CLOTH_PALETTE},
 		{"id": "top_color2", "label": "Top Trim", "palette": CLOTH_PALETTE},
@@ -457,6 +461,8 @@ func set_appearance(d: Dictionary) -> void:
 	_appearance = a
 	_update_body_visibility()
 	_apply_tints()
+	if rig_kind == "humanoid":
+		FaceStyle.apply(self, a)   # facecustom: skin/makeup/iris/brows/lashes + eye-shape keys (kits/facestyle/)
 	_eyes.clear()
 	for cat in _part_nodes:
 		for n in _part_nodes[cat]:

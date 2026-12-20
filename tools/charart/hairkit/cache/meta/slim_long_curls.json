@@ -1,0 +1,123 @@
+{
+ "id": "long_curls",
+ "label": "Long Ringlets",
+ "long": true,
+ "locks": 38,
+ "tris": 29999,
+ "file": "long_curls.glb",
+ "hat_file": "long_curls_hat.glb",
+ "spring_file": "long_curls_spring.glb",
+ "spring_chains": [
+  {
+   "name": "HairL",
+   "bones": [
+    "HairL_1",
+    "HairL_2",
+    "HairL_3"
+   ],
+   "joints_blender": [
+    [
+     0.1642,
+     -0.0407,
+     1.6378
+    ],
+    [
+     0.1807,
+     -0.0358,
+     1.5303
+    ],
+    [
+     0.1955,
+     0.0028,
+     1.4229
+    ],
+    [
+     0.1893,
+     0.0554,
+     1.3155
+    ]
+   ],
+   "parent": "Head"
+  },
+  {
+   "name": "HairR",
+   "bones": [
+    "HairR_1",
+    "HairR_2",
+    "HairR_3"
+   ],
+   "joints_blender": [
+    [
+     -0.1649,
+     -0.044,
+     1.6378
+    ],
+    [
+     -0.1797,
+     -0.0403,
+     1.5296
+    ],
+    [
+     -0.1932,
+     -0.0114,
+     1.4214
+    ],
+    [
+     -0.2149,
+     0.0287,
+     1.3131
+    ]
+   ],
+   "parent": "Head"
+  },
+  {
+   "name": "HairB",
+   "bones": [
+    "HairB_1",
+    "HairB_2",
+    "HairB_3"
+   ],
+   "joints_blender": [
+    [
+     0.0021,
+     0.0984,
+     1.6378
+    ],
+    [
+     0.0004,
+     0.1198,
+     1.525
+    ],
+    [
+     0.0037,
+     0.1434,
+     1.4123
+    ],
+    [
+     0.0865,
+     0.1625,
+     1.2996
+    ]
+   ],
+   "parent": "Head"
+  }
+ ],
+ "spring_tuning": {
+  "stiffness": 1.2,
+  "drag": 0.34,
+  "gravity": 1.1,
+  "radius": 0.03,
+  "max_angle_deg": 32,
+  "stiffness_scale": [
+   1.0,
+   0.65,
+   0.38
+  ],
+  "drag_scale": [
+   1.0,
+   0.8,
+   0.62
+  ]
+ },
+ "spring_default": true
+}

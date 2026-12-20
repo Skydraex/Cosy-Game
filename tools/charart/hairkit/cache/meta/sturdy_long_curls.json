@@ -1,0 +1,105 @@
+{
+ "id": "long_curls",
+ "label": "Long Ringlets",
+ "long": true,
+ "locks": 38,
+ "tris": 29999,
+ "file": "sturdy/long_curls.glb",
+ "hat_file": "sturdy/long_curls_hat.glb",
+ "spring_file": "sturdy/long_curls_spring.glb",
+ "spring_chains": [
+  {
+   "name": "HairL",
+   "bones": [
+    "HairL_1",
+    "HairL_2",
+    "HairL_3"
+   ],
+   "joints_blender": [
+    [
+     0.1615,
+     -0.0318,
+     1.6623
+    ],
+    [
+     0.1776,
+     -0.0252,
+     1.5585
+    ],
+    [
+     0.1968,
+     -0.0149,
+     1.4547
+    ],
+    [
+     0.2073,
+     0.0392,
+     1.351
+    ]
+   ],
+   "parent": "Head"
+  },
+  {
+   "name": "HairR",
+   "bones": [
+    "HairR_1",
+    "HairR_2",
+    "HairR_3"
+   ],
+   "joints_blender": [
+    [
+     -0.1631,
+     -0.0293,
+     1.6623
+    ],
+    [
+     -0.1813,
+     -0.0249,
+     1.5573
+    ],
+    [
+     -0.1955,
+     -0.0052,
+     1.4523
+    ],
+    [
+     -0.2284,
+     0.0155,
+     1.3472
+    ]
+   ],
+   "parent": "Head"
+  },
+  {
+   "name": "HairB",
+   "bones": [
+    "HairB_1",
+    "HairB_2",
+    "HairB_3"
+   ],
+   "joints_blender": [
+    [
+     0.0017,
+     0.1063,
+     1.6623
+    ],
+    [
+     -0.0004,
+     0.1243,
+     1.555
+    ],
+    [
+     0.001,
+     0.1495,
+     1.4477
+    ],
+    [
+     -0.0273,
+     0.1752,
+     1.3404
+    ]
+   ],
+   "parent": "Head"
+  }
+ ]
+}

@@ -14,6 +14,8 @@ const PANELS := {
 	"wardrobe": "res://src/ui/panels/ui_wardrobe_panel.gd",
 	"pause": "res://src/ui/panels/ui_pause_panel.gd",
 	"controls": "res://src/ui/panels/ui_controls_panel.gd",
+	"plot_permissions": "res://src/ui/panels/ui_plot_perms_panel.gd",
+	"display": "res://src/ui/panels/ui_display_panel.gd",
 }
 const ALIASES := {"bag": "inventory", "cooking": "crafting", "workbench": "crafting", "settings": "pause", "menu": "pause", "help": "controls"}
 
@@ -312,7 +314,7 @@ func _close_current(unlock: bool) -> void:
 	current_panel = ""
 	if p and p.get_parent():
 		_panel_layer.remove_child(p)
-	if name_ in ["chest", "wardrobe", "notice"]:
+	if name_ in ["chest", "wardrobe", "notice", "display", "plot_permissions"]:
 		# data-bound panels are rebuilt fresh next time
 		_panels.erase(name_)
 		if p: p.queue_free()

@@ -1,0 +1,160 @@
+{
+ "build": "soft",
+ "coords": "Blender (Z up, -Y forward); glTF/Godot: x, z, -y",
+ "eye_radius_m": 0.03,
+ "eye_centres": {
+  "Left": [
+   0.04655,
+   -0.14711,
+   1.63991
+  ],
+  "Right": [
+   -0.04613,
+   -0.14711,
+   1.63974
+  ]
+ },
+ "eye_bone_heads_moved_to_centres": true,
+ "mouth_line": [
+  0.0,
+  -0.18294,
+  1.55636
+ ],
+ "eye_params": {
+  "R": 0.03,
+  "iris": 22.5,
+  "A_in": 37.0,
+  "A_out": 41.0,
+  "b_in": -3.0,
+  "b_out": 5.0,
+  "Hu": 15.8,
+  "Hl": 21.0,
+  "pu": 0.8,
+  "pl": 1.18,
+  "th_u": 0.085,
+  "th_l": 0.05,
+  "crease": 7.0,
+  "under": 3.5,
+  "corner": 5.0,
+  "rim_u": 1.095,
+  "rim_l": 1.065
+ },
+ "face_params": {
+  "cranium": 0.065,
+  "forehead": 0.004,
+  "jaw": 0.085,
+  "chin_up": 0.003,
+  "chin_fwd": 0.0045,
+  "cheeks": 0.0022,
+  "mouth_w": 1.2,
+  "lips_v": 1.22,
+  "lips_fwd": 0.0,
+  "mouth_back": 0.0024,
+  "corners": 0.0034
+ },
+ "brow_params": {
+  "x0": -0.8,
+  "x1": 1.1,
+  "z_in": 0.78,
+  "z_peak": 1.0,
+  "z_tail": 0.8,
+  "peak_t": 0.6,
+  "w_in": 0.44,
+  "w_tail": 0.1
+ },
+ "shape_keys": {
+  "LidUpperLeft": [
+   "blink",
+   "smile",
+   "soft_smile"
+  ],
+  "LidLowerLeft": [
+   "blink",
+   "smile",
+   "soft_smile"
+  ],
+  "LidShadowLeft": [
+   "blink",
+   "smile",
+   "soft_smile"
+  ],
+  "LinerLeft": [
+   "blink",
+   "smile",
+   "soft_smile"
+  ],
+  "LashesLeft": [
+   "blink",
+   "smile",
+   "soft_smile"
+  ],
+  "LashLowerLeft": [
+   "blink",
+   "smile",
+   "soft_smile"
+  ],
+  "LidUpperRight": [
+   "blink",
+   "smile",
+   "soft_smile"
+  ],
+  "LidLowerRight": [
+   "blink",
+   "smile",
+   "soft_smile"
+  ],
+  "LidShadowRight": [
+   "blink",
+   "smile",
+   "soft_smile"
+  ],
+  "LinerRight": [
+   "blink",
+   "smile",
+   "soft_smile"
+  ],
+  "LashesRight": [
+   "blink",
+   "smile",
+   "soft_smile"
+  ],
+  "LashLowerRight": [
+   "blink",
+   "smile",
+   "soft_smile"
+  ],
+  "Head": [
+   "smile",
+   "soft_smile",
+   "open",
+   "O",
+   "E"
+  ],
+  "FacePaint": [
+   "smile",
+   "soft_smile",
+   "open",
+   "O",
+   "E"
+  ],
+  "Lips": [
+   "smile",
+   "soft_smile",
+   "open",
+   "O",
+   "E"
+  ],
+  "BrowLeft": [
+   "raise",
+   "furrow",
+   "smile",
+   "soft_smile"
+  ],
+  "BrowRight": [
+   "raise",
+   "furrow",
+   "smile",
+   "soft_smile"
+  ]
+ }
+}

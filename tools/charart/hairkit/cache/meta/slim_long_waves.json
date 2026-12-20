@@ -1,0 +1,123 @@
+{
+ "id": "long_waves",
+ "label": "Long Waves",
+ "long": true,
+ "locks": 38,
+ "tris": 23999,
+ "file": "long_waves.glb",
+ "hat_file": "long_waves_hat.glb",
+ "spring_file": "long_waves_spring.glb",
+ "spring_chains": [
+  {
+   "name": "HairL",
+   "bones": [
+    "HairL_1",
+    "HairL_2",
+    "HairL_3"
+   ],
+   "joints_blender": [
+    [
+     0.1379,
+     -0.0289,
+     1.6378
+    ],
+    [
+     0.152,
+     -0.0325,
+     1.5126
+    ],
+    [
+     0.1921,
+     -0.0382,
+     1.3874
+    ],
+    [
+     0.1726,
+     -0.0186,
+     1.2622
+    ]
+   ],
+   "parent": "Head"
+  },
+  {
+   "name": "HairR",
+   "bones": [
+    "HairR_1",
+    "HairR_2",
+    "HairR_3"
+   ],
+   "joints_blender": [
+    [
+     -0.1387,
+     -0.0292,
+     1.6378
+    ],
+    [
+     -0.1589,
+     -0.0238,
+     1.505
+    ],
+    [
+     -0.1943,
+     -0.0313,
+     1.3723
+    ],
+    [
+     -0.2014,
+     -0.0594,
+     1.2396
+    ]
+   ],
+   "parent": "Head"
+  },
+  {
+   "name": "HairB",
+   "bones": [
+    "HairB_1",
+    "HairB_2",
+    "HairB_3"
+   ],
+   "joints_blender": [
+    [
+     -0.0066,
+     0.0576,
+     1.6378
+    ],
+    [
+     -0.0009,
+     0.0722,
+     1.4964
+    ],
+    [
+     -0.0097,
+     0.0975,
+     1.3549
+    ],
+    [
+     -0.0103,
+     0.1468,
+     1.2135
+    ]
+   ],
+   "parent": "Head"
+  }
+ ],
+ "spring_tuning": {
+  "stiffness": 1.5,
+  "drag": 0.42,
+  "gravity": 1.0,
+  "radius": 0.025,
+  "max_angle_deg": 32,
+  "stiffness_scale": [
+   1.0,
+   0.7,
+   0.45
+  ],
+  "drag_scale": [
+   1.0,
+   0.85,
+   0.7
+  ]
+ },
+ "spring_default": true
+}

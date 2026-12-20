@@ -130,6 +130,20 @@ func _run() -> void:
 			ok(ItemDBn.has(d + t) and not Recipes.get_recipe(d + t).is_empty(), "display + recipe " + d + t)
 	ok(Recipes.get_recipe("chest_starlight").level == 15 and Recipes.get_recipe("gem_cabinet_t3").level == 10, "storage recipe level gates")
 
+	# ---------------------------------------------------------- unknown ids are kept, not deleted (QA blocker 3)
+	var saved: Dictionary = Inv.to_dict()
+	var d2: Dictionary = saved.duplicate(true)
+	d2.slots[35] = {"id": "zz_not_registered_yet", "qty": 4}
+	Inv.from_dict(d2)
+	ok(Inv.pending.size() == 1, "unknown stack kept pending")
+	ok(Inv.to_dict().slots.any(func(x): return x is Dictionary and x.get("id", "") == "zz_not_registered_yet"), "pending stack saved back")
+	ItemDBn.register({"id": "zz_not_registered_yet", "name": "Late Item", "category": "resource"})
+	Inv.retry_pending()
+	ok(Inv.pending.is_empty() and Inv.count("zz_not_registered_yet") == 4, "pending stack restored once registered")
+	Inv.from_dict(saved)
+	for id in ["tulip_bed", "cosy_birdhouse", "hydrangea_bush", "painted_boat", "star_globe", "hearth_brazier"]:
+		ok(ItemDBn.has(id), "world-build item registered statically: " + id)
+
 	# ---------------------------------------------------------- buffs
 	ok(not GameplayBuffs.well_fed(), "not fed")
 	GameplayBuffs.feed(4)

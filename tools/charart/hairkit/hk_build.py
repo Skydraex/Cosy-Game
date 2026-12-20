@@ -20,12 +20,12 @@ def build(style, build="slim", seed=None):
     H = K.Head(build)
     rng = np.random.default_rng(seed if seed is not None else (abs(hash(style)) % 9973))
     spec = fn(H, rng)
-    cap = K.build_cap(H, spec["cap"], off=spec.get("cap_off", 0.0045))
+    cap = K.build_cap(H, spec["cap"], off=spec.get("cap_off", 0.0045), relax=spec.get("cap_relax", 6))
     print("cap tris", K.tri_count([cap]))
     locks = K.build_locks(H, spec["locks"], seed=7, subdiv=1, K=spec.get("K", 8))
     parts = [cap, locks] + [K.build_locks(H, x, seed=9, subdiv=1) for x in spec.get("extra", [])]
     hair = K.join(parts, "Locks")
-    K.bake_colors(hair, ao_head=K.ao_from_head(H), root=spec.get("root", 0.58))
+    K.bake_colors(hair, ao_head=K.ao_from_head(H), root=spec.get("root", 0.58), tone_amp=spec.get("tone_amp", 0.05))
     K.set_uvs(hair)
     print("pre-decimate tris", K.tri_count([hair]), "cap", K.tri_count([cap]) if False else "")
     K.decimate_to(hair, spec.get("budget", 22000))
@@ -51,10 +51,12 @@ def build(style, build="slim", seed=None):
             "file": f"{sub}{style}.glb", "hat_file": f"{sub}{style}_hat.glb"}
     # spring-bone variant for long hair (extra bones under Head; optional for Player)
     if long_:
-        chains = K.add_spring(H, H.arm, obs)
+        chains = K.add_spring(H, H.arm, obs, min_verts=40 if style == "messy_bun" else 400)
         K.export_glb(f"{K.KIT}/{sub}{style}_spring.glb", H.arm, obs)
         info["spring_file"] = f"{sub}{style}_spring.glb"
         info["spring_chains"] = chains
+        info["spring_tuning"] = ST.SPRING_TUNING.get(style, {})
+        info["spring_default"] = True
         K.remove_spring(H.arm)
         for o in obs:
             for vg in list(o.vertex_groups):

@@ -422,13 +422,33 @@ def florist():
     for sy in (-1, 0, 1):
         for sx in (-1, 1):
             a.add(rbox(0.1, 0.1, 2.4, bev=0.03, loc=(gx + sx * 1.4, sy * 2.0, 1.6)), "paint_white")
-    gl = rbox(2.8, 4.0, 2.0, bev=0.02, loc=(gx, 0, 1.4))
-    a.add(gl, "glass")
+    # mullioned glass walls: individual panes + white glazing bars, plants visible through the glass
+    for side_x in (-1.4, 1.4):
+        for k in range(5):
+            y = -2.0 + (k + 0.5) * 0.8
+            a.add(rbox(0.03, 0.74, 1.95, loc=(gx + side_x, y, 1.4)), "glass", sharp=None)
+    for side_y in (-2.0, 2.0):
+        for k in range(4):
+            x = gx - 1.4 + (k + 0.5) * 0.7
+            a.add(rbox(0.64, 0.03, 1.95, loc=(x, side_y, 1.4)), "glass", sharp=None)
+    for k in range(6):
+        y = -2.0 + k * 0.8
+        for side_x in (-1.4, 1.4):
+            a.add(rbox(0.06, 0.06, 2.0, bev=0.015, loc=(gx + side_x, y, 1.4)), "paint_white")
+    for side_x in (-1.4, 1.4):
+        for z in (0.42, 1.4, 2.38):
+            a.add(rbox(0.07, 4.05, 0.06, bev=0.015, loc=(gx + side_x, 0, z)), "paint_white")
+    for side_y in (-2.0, 2.0):
+        for z in (0.42, 1.4, 2.38):
+            a.add(rbox(2.85, 0.07, 0.06, bev=0.015, loc=(gx, side_y, z)), "paint_white")
+    for k in range(4):
+        # hanging pots + a potting bench inside
+        a.add(rbox(2.2, 0.5, 0.08, bev=0.02, loc=(gx, -1.5 + k * 0.0, 0.95)), "wood_honey") if k == 0 else None
     P = []
     for i in range(3):
         y = -2.1 + 4.2 * i / 2
         P.append([Vector((gx - 1.6, y, 2.8)), Vector((gx, y, 3.4)), Vector((gx + 1.55, y, 3.9))])
-    a.add(grid_slab(P, 0.05), "glass", sharp=60)
+    a.add(grid_slab(P, 0.03), "glass", sharp=60)
     for i in range(5):
         a.add(rbox(0.08, 4.2, 0.08, bev=0.02, loc=(gx - 1.5 + i * 0.75, 0, 2.85 + i * 0.27)), "paint_white")
     for i in range(6):

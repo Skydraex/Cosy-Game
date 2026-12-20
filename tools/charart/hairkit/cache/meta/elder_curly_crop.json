@@ -1,0 +1,9 @@
+{
+ "id": "curly_crop",
+ "label": "Curly Crop",
+ "long": false,
+ "locks": 90,
+ "tris": 24000,
+ "file": "elder/curly_crop.glb",
+ "hat_file": "elder/curly_crop_hat.glb"
+}

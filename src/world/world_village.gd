@@ -782,7 +782,11 @@ func _hollow_oak_candles(c: Vector3) -> void:
 func _starfall_ruin() -> void:
 	var c := STARFALL
 	c.y = gen.height_at(c.x, c.z)
-	var stone := sc._stone_mat(0.6)
+	var stone: Material = sc._stone_mat(0.6)
+	if stone is ShaderMaterial:
+		stone = (stone as ShaderMaterial).duplicate()
+		stone.set_shader_parameter("use_vertex_color", false)
+		stone.set_shader_parameter("albedo", Color(0.76, 0.73, 0.7))
 	var rune := _glow_mat(Color(0.55, 0.75, 1.0), 0.2)
 	night_mats.append(rune)
 	for i in 9:

@@ -44,7 +44,7 @@ var scale_targets := true            # tests can turn player scaling off
 func _init(state: Dictionary, p_now: Callable = Callable(), p_defs = null) -> void:
 	st = state
 	now_fn = p_now
-	for k in ["active", "contrib", "carry", "seen"]:
+	for k in ["active", "contrib", "carry", "seen", "cool"]:
 		if not (st.get(k) is Dictionary): st[k] = {}
 	for k in ["history", "unlocked"]:
 		if not (st.get(k) is Array): st[k] = []
@@ -151,44 +151,59 @@ func _def(def_id: String) -> Dictionary:
 			return g
 	return {}
 
-func _start_next(kind_pref := "", exclude := "") -> void:
+## Picks the next goal: prefer the wanted kind, skip goals that ended within a day (rotation feels fresh), and
+## never restart one that ended this very minute.
+func _start_next(kind_pref := "") -> bool:
 	if defs.is_empty():
-		return
+		return false
 	var running := {}
 	for gid in st.active:
 		running[String(st.active[gid].def)] = true
-	for i in defs.size():
-		var d: Dictionary = defs[(int(st.next) + i) % defs.size()]
-		if running.has(String(d.id)) or String(d.id) == exclude:
-			continue
-		if kind_pref != "" and String(d.get("kind", "donate")) != kind_pref and i < defs.size() - 1:
-			continue
-		st.next = (int(st.next) + i + 1) % defs.size()
-		st.seq = int(st.seq) + 1
-		var gid := "cg%d" % int(st.seq)
-		var carry: Dictionary = st.carry.get(String(d.id), {})
-		st.carry.erase(String(d.id))
-		var target := scaled_target(int(d.base))
-		st.active[gid] = {"def": String(d.id), "progress": min(int(carry.get("progress", 0)), target - 1), "target": target,
-			"started": now(), "ends": now() + int(d.days) * 1440}
-		st.contrib[gid] = Dictionary(carry.get("contrib", {})).duplicate()
-		return
+	var t := now()
+	for rule in [0, 1, 2]:
+		for i in defs.size():
+			var d: Dictionary = defs[(int(st.next) + i) % defs.size()]
+			var id := String(d.id)
+			if running.has(id):
+				continue
+			var ended := int(st.cool.get(id, -100000))
+			if rule < 2 and t - ended < 1440:
+				continue
+			if rule == 2 and ended == t:
+				continue
+			if rule == 0 and kind_pref != "" and String(d.get("kind", "donate")) != kind_pref:
+				continue
+			st.next = (int(st.next) + i + 1) % defs.size()
+			_begin(d)
+			return true
+	return false
 
-func ensure_running(exclude := "") -> void:
+func _begin(d: Dictionary) -> void:
+	st.seq = int(st.seq) + 1
+	var gid := "cg%d" % int(st.seq)
+	var carry: Dictionary = st.carry.get(String(d.id), {})
+	st.carry.erase(String(d.id))
+	var target := scaled_target(int(d.base))
+	st.active[gid] = {"def": String(d.id), "progress": min(int(carry.get("progress", 0)), target - 1), "target": target,
+		"started": now(), "ends": now() + int(d.days) * 1440}
+	st.contrib[gid] = Dictionary(carry.get("contrib", {})).duplicate()
+
+func ensure_running() -> void:
 	var guard := 0
-	while st.active.size() < min(ACTIVE_SLOTS, defs.size()) and guard < 8:
+	while st.active.size() < min(ACTIVE_SLOTS, defs.size()) and guard < 4:
 		guard += 1
 		var kinds := {}
 		for gid in st.active:
 			kinds[String(_def(st.active[gid].def).get("kind", "donate"))] = true
-		_start_next("activity" if kinds.has("donate") else "donate", exclude if guard == 1 else "")
+		if not _start_next("activity" if kinds.has("donate") else "donate"):
+			break
 
 func goals_view() -> Array:
 	var out := []
 	for gid in st.active:
 		var g: Dictionary = st.active[gid]
 		var d := _def(g.def)
-		var pct := float(g.progress) / max(1.0, float(g.target))
+		var pct: float = float(g.progress) / maxf(1.0, float(g.target))
 		var lines: Array = d.get("lines", [])
 		var line := ""
 		if lines.size() >= 2 and pct >= 0.9: line = String(lines[1])
@@ -266,6 +281,7 @@ func _finish(gid: String, done: bool) -> void:
 		st.history.pop_back()
 	st.active.erase(gid)
 	st.contrib.erase(gid)
+	st.cool[String(g.def)] = now()
 	if done:
 		var rw: Dictionary = d.get("reward", {})
 		var unlock := String(rw.get("unlock", ""))
@@ -275,7 +291,7 @@ func _finish(gid: String, done: bool) -> void:
 	else:
 		# Narrative: progress is kept toward the next time this goal rotates in
 		st.carry[String(g.def)] = {"progress": int(g.progress), "contrib": contributors}
-	ensure_running(String(g.def))
+	ensure_running()
 
 func tick(_now: int) -> void:
 	var t := now()

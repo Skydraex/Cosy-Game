@@ -25,6 +25,8 @@ static func bldg_of(farm: FarmManager, pid: int, id: String, placer := "") -> St
 	return ""
 
 static func run(tree: SceneTree) -> void:
+	ProjectSettings.set_setting("hearthvale/playtest", false)   # real crop timings for these tests
+	if "playtest" in GameState: GameState.set("playtest", false)
 	var farm: FarmManager = load("res://tests/farm_logic.gd").ensure_farm(tree)
 	for it in [{"id": "log", "name": "Log"}, {"id": "plank", "name": "Plank"}, {"id": "stone", "name": "Stone"},
 			{"id": "fiber", "name": "Fiber"}, {"id": "copper_bar", "name": "Copper Bar"}, {"id": "crystal", "name": "Crystal"},

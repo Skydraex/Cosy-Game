@@ -117,6 +117,18 @@ def export_all(build, arm, body, obs, L, frames):
             for kb in o.data.shape_keys.key_blocks:
                 kb.value = 0.0
     move_eye_bones(arm, frames)
+    # glTF has no transmission in Godot's importer path: ship the cornea as a faint glossy alpha shell
+    cm = bpy.data.materials.get("kit_cornea")
+    if cm:
+        b = cm.node_tree.nodes["Principled BSDF"]
+        b.inputs["Transmission Weight"].default_value = 0.0
+        b.inputs["Alpha"].default_value = 0.06
+        b.inputs["Roughness"].default_value = 0.02
+        cm.blend_method = "BLEND"
+        try:
+            cm.surface_render_method = "BLENDED"
+        except Exception:
+            pass
     eyes = []
     for name, o in obs.items():
         if name.startswith(("Eye", "Cornea", "Catchlights")):

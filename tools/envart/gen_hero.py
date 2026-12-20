@@ -171,15 +171,15 @@ def cottage_rose():
     a.tint_jitter = 0.04
     w, d, zt = 7.0, 5.6, 3.9
     stone_plinth(a, w, d, 0.7, mat="stone_block", seed=1, cobble=0.4)
-    walls(a, w, d, 0.6, zt, "plaster_green", seed=1, bulge=0.03)
+    walls(a, w, d, 0.6, zt, "plaster", seed=1, bulge=0.03)
     timber_frame(a, w, d, 0.6, zt, openings={"front": [(-0.9, 2.4), (1.8, 1.7)], "back": [(0, 1.6)], "right": [(0, 1.4)],
                                              "left": [(0, 1.4)]}, seed=1, studs=1.3, braces=False)
-    shell2(a, w, d, zt, 3.5, "plaster_green", "roof_rose", seed=1, win_r=0.45, win_z=1.15)
-    plank_door(a, "front", w, d, -0.9, mat="door_green", seed=1)
-    framed_window(a, "front", w, d, 1.8, 1.35, 1.0, 1.45, shutters="door_green", seed=2)
-    framed_window(a, "back", w, d, 0.0, 1.35, 1.0, 1.45, shutters="door_green", seed=3)
+    shell2(a, w, d, zt, 3.5, "plaster", "roof_rose", seed=1, win_r=0.45, win_z=1.15)
+    plank_door(a, "front", w, d, -0.9, mat="door_teal", seed=1)
+    framed_window(a, "front", w, d, 1.8, 1.35, 1.0, 1.45, shutters="door_teal", seed=2)
+    framed_window(a, "back", w, d, 0.0, 1.35, 1.0, 1.45, shutters="door_teal", seed=3)
     for side in ("right", "left"):
-        framed_window(a, side, w, d, 0.0, 1.5, 0.9, 1.2, arched=True, shutters="door_green", seed=4 + (side == "left"))
+        framed_window(a, side, w, d, 0.0, 1.5, 0.9, 1.2, arched=True, shutters="door_teal", seed=4 + (side == "left"))
         Mg = wall_mat(side, w, d, 0.0, 0.0, zt + 1.15)
         put(a, torus(0.4, 0.08, 24, 8, rot=(90, 0, 0), loc=(0, 0.07, 0)), "wood_honey", Mg.copy(), sharp=None)
         put(a, cyl(0.4, 0.4, 0.05, 24, rot=(-90, 0, 0), loc=(0, -0.01, 0)), "window_glow", Mg.copy())

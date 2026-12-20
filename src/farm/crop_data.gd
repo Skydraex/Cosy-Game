@@ -27,6 +27,19 @@ const CAN_CAPACITY := [0, 10, 20, 40, 80, -1]           # -1 = never runs dry
 const TOOL_SPEED := [1.0, 1.0, 0.85, 0.72, 0.55, 0.45]  # animation time multiplier per tier
 const TIER_LEVEL := [0, 1, 3, 6, 10, 15]                 # Farming level to use the tier (SPEC v2 B)
 
+## v0.1 playtest pacing: every crop ripens in at most 2 watered days (one stage per day) and beds work any hour.
+## On unless GameState.playtest / ProjectSettings "hearthvale/playtest" says false.
+const PLAYTEST_MAX_DAYS := 2
+static func playtest() -> bool:
+	var gs = Engine.get_main_loop().root.get_node_or_null("/root/GameState") if Engine.get_main_loop() else null
+	if gs and "playtest" in gs: return bool(gs.playtest)
+	return bool(ProjectSettings.get_setting("hearthvale/playtest", true))
+
+## Watered days a crop needs (playtest caps it).
+static func grow_days(crop: String) -> int:
+	var d := int(CROPS.get(crop, {}).get("days", 1))
+	return mini(d, PLAYTEST_MAX_DAYS) if playtest() else d
+
 ## Seed's Farming level requirement.
 static func level_for(crop: String) -> int:
 	return int(CROPS.get(crop, {}).get("level", 1))
@@ -71,17 +84,19 @@ static func crop_for_seed(item_id: String) -> String:
 
 ## Visual stage 0..3 for a crop that has `days` of growth (float: quality beds add 1.25/day). 3 = ripe.
 static func stage_for(crop: String, days: float) -> int:
-	var total := float(CROPS.get(crop, {}).get("days", 1))
+	var total := float(grow_days(crop))
 	if days >= total - 0.001: return 3
+	if playtest(): return clampi(int(days) + 1, 1, 2) if days >= 1.0 else 0   # one visible stage per day
 	return clampi(int(floor(days / total * 3.0)), 0, 2)
 
 static func is_ripe(crop: String, days: float) -> bool:
-	return CROPS.has(crop) and days >= float(CROPS[crop].days) - 0.001
+	return CROPS.has(crop) and days >= float(grow_days(crop)) - 0.001
 
 ## Days value a crop goes back to after harvest (-1 = remove the crop).
 static func days_after_harvest(crop: String) -> float:
 	var c: Dictionary = CROPS.get(crop, {})
 	if int(c.get("regrow", 0)) <= 0: return -1
+	if playtest(): return float(maxi(0, grow_days(crop) - 1))
 	return float(max(0, int(c.days) - int(c.regrow)))
 
 static func model_path(crop: String, stage: int) -> String:

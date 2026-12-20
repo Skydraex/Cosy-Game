@@ -41,7 +41,7 @@ const TEX_ROOT := "res://assets/textures/"
 ## sets; a float = tint by the colour lerped that far towards white, for full-colour sets that still need variety).
 const MAT_TEXTURES := [
 	["plaster", ["plaster_clean", "plaster"], true],
-	["roof_slate", ["roof_slate", "roof_shingle_slate", "roof_shingle_clay"], false],
+	["roof_slate", ["roof_shingle_slate", "roof_slate"], true],
 	["roof_moss", ["roof_mossy", "roof_shingle_wood", "roof_shingle_clay"], false],
 	["roof_terracotta", ["roof_terracotta", "roof_shingle_clay"], false],
 	["roof", ["roof_shingle_clay", "roof_shingles", "roof_shingle_wood"], true],
@@ -72,6 +72,9 @@ const MAT_TEXTURES := [
 	["rock", ["rock", "fieldstone"], true],
 	["stone_path", ["flagstone", "cobble"], false],
 	["stone_block", ["rock", "stone_foundation", "flagstone"], true],
+	["stone_warm", ["fieldstone"], 0.45],
+	["stone_cool", ["fieldstone"], 0.45],
+	["fieldstone", ["fieldstone"], 0.55],
 	["stone_cream", ["flagstone", "rock"], true],
 	["stone", ["fieldstone", "cobble", "rock"], true],
 	["ore_copper", ["metal_copper"], false],
@@ -304,7 +307,7 @@ static func _apply_set(m: ShaderMaterial, set_name: String, uv_scale: float, tri
 static func _texture_for_material(mname: String) -> Array:
 	# a library set with exactly the material's name wins (roof_rose, roof_teal, brick, fieldstone, rope, ...)
 	var base := mname.get_slice(".", 0)
-	if has_texture_set(base):
+	if has_texture_set(base) and not base in ["roof_slate", "fieldstone"]:
 		var tr := bool(_load_set(base).get("tint_ready", false))
 		# coloured plaster variants have exposed-patch blotches: plaster goes through the table (clean + tint)
 		if not base.begins_with("plaster"):
