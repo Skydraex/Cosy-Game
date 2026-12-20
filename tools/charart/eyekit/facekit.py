@@ -1425,10 +1425,6 @@ def face_smooth3(co, faces, L, frames, ring, iters=40):
     ez = frames[0].C[2]
     wc = sstep(ez + 0.07, ez + 0.11, P[:, 2])
     P = taubin(P, edges_of(faces), np.clip(wc * 0.9, 0, 0.9), 90)
-    wt = sstep(ez + 0.105, ez + 0.135, P[:, 2])
-    E_ = edges_of(faces)
-    for _ in range(25):
-        P = P + (relax(P, E_, wt > 0.01, 1) - P) * wt[:, None]
     return P - co
 
 
