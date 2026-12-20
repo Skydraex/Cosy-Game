@@ -71,7 +71,7 @@
     },
     {
      "at": 17.5,
-     "place": "market_stall",
+     "place": "store_counter",
      "do": "chat",
      "activity": "browse"
     },
@@ -547,7 +547,7 @@
     },
     {
      "at": 16.0,
-     "place": "smithy_anvil",
+     "place": "smithy_visit",
      "do": "chat",
      "activity": "haggle"
     },
@@ -1387,7 +1387,7 @@
     },
     {
      "at": 9.0,
-     "place": "market_stall",
+     "place": "store_counter",
      "do": "chat",
      "activity": "buy_supplies",
      "bubble": "Fennick, I need onions. All of them."
@@ -1508,7 +1508,7 @@
     },
     {
      "at": 8.5,
-     "place": "market_stall",
+     "place": "store_counter",
      "do": "chat",
      "activity": "buy_supplies",
      "bubble": "Onions. Marigold took them all again, didn't she."

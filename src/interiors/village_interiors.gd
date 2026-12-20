@@ -55,6 +55,7 @@ const SITES := {
 			"smithy_anvil": ["forge", 1.65, 0.05, Vector2(0, 1)],
 			"smithy_forge": ["forge", 0.0, 1.2, Vector2(0, -1)],
 			"smithy_counter": ["forge", -3.08, 1.7, Vector2(1, 0)],
+			"smithy_visit": ["forge", -1.35, 1.9, Vector2(-1, 0)],
 			"workbench": ["store", 0.6, 0.0, Vector2(1, 0)],
 		},
 		"lights": [["forge", 0.0, 2.6, 1.6, 0.9, 7.5], ["store", 0.0, 2.6, 0.0, 0.7, 5.0]],
