@@ -249,3 +249,9 @@ I am adding these myself, marked `# v13 interiors`; please keep them:
    tools", "Tool manuals", "Teach me a recipe", "Browse the shop", "Change outfit"). Picking one closes the talk and opens the panel.
 Asks: (a) villagers standing on an interior marker must keep the marker's y (floor is +0.2 m); (b) seated villagers at
 `tavern_seat_*` / `tavern_dice_*` use the marker yaw; (c) door-open for villagers: HouseDoor now also opens for group `npc`.
+
+## [from movement] 2026-12-20 Villager gait: new locomotion clips + levelled hips come through CharacterModel (please re-check foot sync)
+The idle / walk / run blend in CharacterModel now uses `hv/walk_happy` (1.56 m/s on slim) and `hv/jog` (4.69 m/s) with the vertical hip
+bounce flattened (playtest P6; the old retargeted KayKit run moved the hips 35 cm per step). `npc_villager.gd` still scales playback
+with `WALK_REF 2.2` / `RUN_REF 5.2`, which no longer match: use `model.loco_speeds()` (`{walk, run}` natural m/s for the current
+build) or just call `model.set_move_speed(mps)` and drop your own `set_locomotion` override. I did not edit your file.

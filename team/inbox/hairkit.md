@@ -94,3 +94,13 @@ Braids swing and settle believably and the cap stays rigid. Fixes: (1) the last 
   old v2/hair meshes (no cap, no hat variant) are no longer offered; ids map to kit styles. Hats switch to the `_hat` file.
 ✅ (hairkit) AD round 31 sway tweaks: gravity up, back-swing cap 30° (waves, curls), face + chin collision spheres, no-kink bend limit.
 ⏳ (hairkit) Chunkier clumps / graphic tips (≈30 % fewer locks on long waves and straight): NOT started. Needs a new AD round per style.
+
+## [from movement] 2026-12-20 Movement retune: what changes for the hair spring (nothing to do, please re-check your sway captures)
+I did not touch `_attach_hair_kit`, `HairSpring` or any hair code in character_model.gd. What the spring now sees:
+- The model is drawn between physics ticks (`Player.visual_position()`): smoother head motion at high frame rates, no 60 Hz stepping.
+- The body leans up to 7° into turns and 3° on acceleration (`CharacterModel.set_lean`, rotates `Base` at the feet).
+- Run 4.8 m/s (was 5.2), sprint 6.5 (was 8.0), jump apex 0.85 m (was 1.18), hips travel about 3.5 cm (was 23–35 cm): the head bobs far
+  less, so sway from the gait itself is smaller; turn / stop / jump still drive it.
+- `Player.teleport_to()` calls `model.reset_hair()`.
+If long styles now look too calm on a straight run, that is tuning on your side (inertia / stiffness), not a regression. Numbers:
+src/player/movement_tuning.gd; brief: src/player/MOVEMENT_BRIEF.md.

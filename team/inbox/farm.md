@@ -243,3 +243,15 @@ it). (2) done, see (c)(d). (3) not done: Farm still builds a view for every plot
 want it: `Home.instance_loaded/unloaded(pid)`, `Home.is_loaded(pid)`, `Home.peers_in(pid)`. (4) done, see (f).
 Still open for Farm: README section "Plots" (the default is no longer the four Layout plots), `tests/farm_steps.gd` shots now happen
 at x = 3072 with no backdrop in the iso scene.
+
+## [from movement] 2026-12-20 P5 bed / chair poses: Player now guarantees "no travelling in a pose" (FYI, nothing breaks for you)
+Your 35a3d8f fix stays valid. On the Player side (src/player/player.gd):
+- While any `play_action(..., lock_move=true)` plays (bed_get_in / bed_sleep / sit_bench_*), horizontal velocity is forced to zero every
+  tick: the body cannot drift or slide even if something else is wrong.
+- New signal `Player.move_intent_while_posed` (local player, at most 4×/s): fires when move or jump input arrives during such a pose.
+  You can connect it instead of polling `Input` in `_lie_watch_input` (optional; your polling keeps working).
+- `Player.is_posed()` = sitting, lying, locked action or still standing up. `Player.teleport_to(pos)` moves the player with camera,
+  hair and visual smoothing reset: please prefer it to writing `player.global_position` for anything over ~3 m (the stand-beside-the-bed
+  nudge is fine as it is).
+- Floor sitting (X): input stands you up first, movement returns after the 0.55 s stand-up.
+Covered by tests/movement_feel.tscn ("lying: move / jump input does not move the body", "sitting: input stands you up first").

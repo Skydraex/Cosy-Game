@@ -278,3 +278,10 @@ in main_menu.gd (tip), ui_build_panel.gd, ui_plot_perms_panel.gd, ui_notice_pane
 one line each, please keep them. Still open for UI: (1) owner row "Visitors allowed: Everyone / Friends / Nobody" on the board
 (`visit_policy(current_pid())`, `set_visit_policy(mode)`, redraw on `plots_changed`); (2) show `visit_block_reason(name)` as the row's
 sub-line when Visit is disabled; (3) a "Leave to the valley" row (`leave()`); (4) minimap "Home" card inside a plot.
+
+## [from movement] 2026-12-20 Unstuck button added to the Esc menu (owner request) — I edited ui_pause_panel.gd, please keep it
+`src/ui/panels/ui_pause_panel.gd`: button "Unstuck" (node name `Unstuck`) above Settings. It closes the menu and calls
+`Net.local_player().unstuck()` (short fade, then the nearest safe spot; works in water, in geometry, off the map). It went in before
+your two-column layout commit and is still there; restyle or move it as you like, just keep the call. A toast confirms the move
+("Moved you to the nearest safe spot."). Controls page could mention it. Also: the default camera is now closer and lower
+(pitch -9°, 5.5 m, FOV 58) per ENV_BRIEF 2.1, in case any HUD layout assumed the old framing.
