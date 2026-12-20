@@ -76,6 +76,21 @@ cyan/teal magic accents and warm lamp pools (08, 10).
 **Faces: `team/review/FACE_BRIEF.md` is adopted as binding (owner: cozy, cute, smooth, Disney-adjacent; big eyes OK; rich makeup options).
 Its §2 proportions and §6 10-point checklist override anything below about faces.**
 
+**Face bar update, 20 Dec 19:00 (owner refs ref_20_faces_group, ref_21_face_closeup, ref_22_faces_three; mood only, never copied).**
+Owner on round 4 (`r26_eyekit_4_bust.png`): "a lot better... good... could do with some extra work", leaning more Disney. Round 4 is the
+base. Face rounds are now judged on the FACE_BRIEF 10 points **plus these 7 "Disney-lean" points (D1–D7)**; where they conflict, D wins:
+- **D1 Designed shapes:** gentle cheekbone, shaped jaw and chin (soft heart or softly angular, adult), nose as a small soft wedge with a
+  defined tip and a hint of bridge. Still smooth and convex; no realism creases. Not a featureless ball.
+- **D2 Lidded, lively eyes:** upper lid covers the top **25–33 %** of the iris (supersedes 12–15 %); deep-coloured iris, one big catch-light +
+  one small; thick dark upper lash line that reads as graphic liner with a small wing; visible soft lid crease; slight upward tilt.
+- **D3 Brows:** thicker, bolder, clearly shaped (arch + taper), a little darker than the hair, posed with a hint of expression.
+- **D4 Mouth:** defined lips with a clear cupid's bow and corners, warm natural tint; idle = soft smile or slight smirk; open smile shows teeth.
+- **D5 Adult read + variety:** slightly longer lower face, jaw-to-neck turn, slimmer neck; presets must differ in eye shape, nose, jaw, age;
+  facial hair and glasses as options.
+- **D6 Matte painterly skin:** no waxy gloss; warm blush, slightly darker lid tone, subtle contour under cheekbone and jaw, soft rim light.
+- **D7 Hair with the face:** chunky sculpted clumps with graphic pointed tips and a **matte painted finish** (one soft sheen band at most).
+Approval needs the in-engine Godot shot (3 m and 8 m), not Cycles alone.
+
 | measure | target |
 |---|---|
 | Height | 1.80–1.90 m adult (shorter/taller variety 1.65–1.95), kids/elders by proportion, not by head size |

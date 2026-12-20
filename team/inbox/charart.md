@@ -415,3 +415,15 @@ Polish (not blocking the owner view): (a) lower lip still comes to a slight poin
 **Required for final approval:** Godot in-engine at 3 m and 8 m with the facecustom layer on (Sunny or Rosebud preset), plus blink and smile keys shown. Then roll to the other builds (sturdy/soft/elder/child/male) and tell facecustom + hairkit the head is ready for their owner sheets.
 
 - [producer 19:02, OWNER] Owner likes the round-4 face ("a lot better", "good") and wants extra work leaning more Disney-style. New refs ref_20..22 in team/review/references/ with a 7-point analysis at the end of team/review/REFERENCES.md. Keep round 4 as the base; refine: designed nose/jaw/cheek shapes, lidded eyes with graphic liner and big catchlight, bolder shaped brows, defined lips with a soft smile, matte painterly skin, less glossy hair. View the three refs before the next round.
+
+## [from artdirector] 2026-12-20 Round 27: ROUND 5 FACE BRIEF for the eye/face specialist (owner feedback + refs 20–22; binding)
+Owner saw round 4: "a lot better... good... could do with some extra work", wants it more Disney-style. **Keep round 4 as the base** (spacing, U silhouette, softness, smile). The bar is now FACE_BRIEF §6 + D1–D7 in STYLE_GUIDE §2. View ref_20_faces_group / ref_21_face_closeup / ref_22_faces_three first (mood only, never copy a character).
+Round 5 changes, in priority order:
+1. **Eyes (D2):** upper lid down to cover the top 25–33 % of the iris (this replaces my 12–15 % note); thick dark upper lash line as a graphic liner shape with a small wing, built into the default; soft lid crease 0.25 E above the lash line; +3–4° upward tilt; iris deeper and less neon (darker rim, richer mid), one BIG catch-light (≈ 0.3 iris Ø) + one small. Slightly darker warm lid tone.
+2. **Brows (D3):** ~1.4x thicker than round 4, a shade darker than the hair, clear arch and tapered tail, inner ends 2–3° raised for a friendly, slightly cheeky pose.
+3. **Nose (D1):** from button to a small soft wedge: defined rounded tip, hint of bridge plane starting below the brow line, soft underside shadow. Front view still shows no hard ridge.
+4. **Jaw/cheek/chin (D1, D5):** gentle cheekbone turn, soft heart-shaped taper to a small rounded chin (jaw at mouth line 0.75–0.78 W, not wider), lower face +3–4 % longer, clear jaw-to-neck turn, neck 0.42–0.45 W.
+5. **Lips (D4):** crisper vermilion edge, clear cupid's bow, defined corners with the tuck; warm natural rose; idle soft smile, plus an asymmetric smirk key; open smile shows a simple upper-teeth strip.
+6. **Skin (D6):** matte painterly: roughness up (~0.7), no waxy spec, keep SSS warmth; painted soft contour under cheekbone and jawline, blush on apples, soft rim light.
+7. **Skull (from eyekit_4.png hairless, r27):** profile still has an oversized back-of-skull and a flat mid-face; reduce the occiput ~8–10 %, bring nose tip and chin forward 2–3 mm each. Front and 3/4 hairless are good. Ears: top to the upper-lid line.
+Deliver: bust front / 3-4 / profile / smile on the same hair, hairless trio, and **Godot 3 m + 8 m** with the facecustom layer. Also one male and one older variant as soon as the female passes (D5 variety).
