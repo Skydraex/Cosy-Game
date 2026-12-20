@@ -12,6 +12,12 @@ func build(gen: TerrainGen) -> void:
 	name = "Water"
 	material = ShaderMaterial.new()
 	material.shader = WATER_SHADER
+	# per-pixel depth: the terrain heightfield as a float texture (the old per-vertex depth showed the 2 m grid as squares)
+	var img := Image.create_from_data(TerrainGen.N, TerrainGen.N, false, Image.FORMAT_RF, gen.heights.to_byte_array())
+	material.set_shader_parameter("height_tex", ImageTexture.create_from_image(img))
+	material.set_shader_parameter("height_extent", TerrainGen.EXTENT)
+	material.set_shader_parameter("height_n", float(TerrainGen.N))
+	material.set_shader_parameter("water_y", Layout.WATER_Y)
 	# bounds: lake + river corridor, then each pond
 	_build_area(gen, Vector2(-180, 60), Vector2(176, 200))
 	for pd in WorldFeatures.PONDS:

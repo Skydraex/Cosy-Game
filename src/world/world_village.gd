@@ -24,10 +24,10 @@ const RING := [
 	[328.0, 35.0, "library", "library", "building_church_blue"],
 ]
 ## Radius of the cobbled plaza (terrain shader, foliage keep-out and footstep surface all read this).
-const PLAZA_R := 17.0
+const PLAZA_R := 14.0      # v0.2 (ENV_BRIEF): was 17; target 12-13 once the stations move into the shops
 ## v0.2 (owner P15): the big fountain is the heart of the plaza; the Great Hearth stands beside it (south-west).
 const FOUNTAIN_SCALE := 1.45
-const HEARTH_POS := Vector3(-6.9, 0, 9.8)
+const HEARTH_POS := Vector3(-10.2, 0, 9.0)
 const WINDMILL_POS := Vector3(38.8, 0, -9.7)
 const WELL_POS := Vector3(-7.0, 0, 17.0)
 const HOLLOW_OAK := Vector3(-56, 0, -128)
@@ -249,22 +249,23 @@ func _windmill() -> void:
 # ------------------------------------------------------------------------------------------ plaza
 ## The Great Hearth: a ring of mossy stones around an ember bowl at the heart of the plaza.
 var hearth_flame: Node3D
+var fountain_water: Node3D     # hide = the dry fountain state (restoration `plaza_fountain`)
 
 func _hearth() -> void:
 	var c := HEARTH_POS
-	var to_centre := (Vector3.ZERO - c).normalized()
-	var hs := decor("hearth_shrine", c, 0.0, false)
+	var to_centre := Vector3(1, 0, -0.1).normalized()      # the standing side: east of the fire, facing it
+	var hs := decor("hearth_shrine", c, 0.0, false, null, 1.8)     # ENV_BRIEF: 1.72 m model -> 3.1 m landmark
 	if hs:
 		hearth_flame = hs.find_child("Flame", true, false) as Node3D
 		_hearth_fx()
-		sc._add_cylinder(c, 1.9, 0.9)
-		sc.spawns.occupy(c.x, 0, c.z, 3.0)
-		_take(c, 2.6)
-		_mark("hearth_shrine", c + to_centre * 2.8, face_yaw(c + to_centre * 2.8, c))
-		_mark("great_hearth", c + to_centre * 2.8, face_yaw(c + to_centre * 2.8, c))
+		sc._add_cylinder(c, 3.2, 1.2)
+		sc.spawns.occupy(c.x, 0, c.z, 4.5)
+		_take(c, 3.8)
+		_mark("hearth_shrine", c + to_centre * 4.4, face_yaw(c + to_centre * 4.4, c))
+		_mark("great_hearth", c + to_centre * 4.4, face_yaw(c + to_centre * 4.4, c))
 		_mark("plaza_centre", Vector3(0, 0, 6.6))
 		_mark("lantern_gathering", Vector3(0, 0, 6.6))
-		var ledger := c + Vector3(2.9, 0, 1.6)
+		var ledger := c + Vector3(2.6, 0, 3.6)
 		_mark("hearth_ledger", ledger, face_yaw(ledger, ledger + (ledger - c)))
 		_take(ledger, 1.4)
 		return
@@ -351,7 +352,7 @@ func _benches() -> void:
 	var i := 1
 	for ang in [45.0, 135.0, 225.0, 315.0]:
 		var a := deg_to_rad(ang)
-		var p := Vector3(cos(a) * 6.8, 0, sin(a) * 6.8)
+		var p := Vector3(cos(a) * 7.8, 0, sin(a) * 7.8)
 		if decor("bench", p, face_yaw(p, Vector3.ZERO), true) == null:
 			sc._bench(p, atan2(p.x, p.z) + PI, root)
 		var seat := p - p.normalized() * 0.15
@@ -360,7 +361,7 @@ func _benches() -> void:
 	# stone-bordered flower beds with a clipped topiary between the benches (not on the spawn side)
 	for ang in [0.0, 180.0]:
 		var a := deg_to_rad(ang)
-		var bp := Vector3(cos(a) * 8.5, 0, sin(a) * 8.5)
+		var bp := Vector3(cos(a) * 10.2, 0, sin(a) * 10.2)
 		if decor("raised_bed" if ang < 90.0 else "raised_bed_warm", bp, face_yaw(bp, Vector3.ZERO) + PI * 0.5, true) == null:
 			_flower_bed(bp, a)
 		else:
@@ -433,22 +434,28 @@ func _plaza_reserve() -> void:
 	for cs in CHAT_SPOTS:
 		_take(cs, 1.2)
 	for ang in [45.0, 135.0, 225.0, 315.0]:
-		_take(_polar(ang, 6.8), 1.2)
+		_take(_polar(ang, 7.8), 1.2)
 	for ang in [0.0, 180.0]:
-		_take(_polar(ang, 8.5), 1.6)
+		_take(_polar(ang, 10.2), 1.6)
 
 func _plaza_fill() -> void:
 	# the heart of the plaza: Lookdev's tiered fountain, scaled up into a real centrepiece (benches at r 6.8 and the
 	# raised beds at r 8.5 ring it); cone topiaries stand around the Great Hearth beside it
 	var fp := Vector3.ZERO
-	if decor("fountain", fp, 0.0, false, null, FOUNTAIN_SCALE):
-		sc._add_cylinder(fp, 2.45 * FOUNTAIN_SCALE, 1.2)
-		sc.spawns.occupy(0, 0, 0, 5.0)
-		_take(fp, 3.2 * FOUNTAIN_SCALE)
-		_mark("fountain", Vector3(0, 0, 5.6), PI)
+	# Lookdev's grand fountain (basin 9.6 m, 6.3 m tall, built at true size); the small one scaled up until it is imported
+	var fnode := decor("fountain_grand", fp, 0.0, false)
+	if fnode == null:
+		fnode = decor("fountain", fp, 0.0, false, null, FOUNTAIN_SCALE)
+	if fnode:
+		fountain_water = fnode.find_child("Water", true, false) as Node3D
+		sc._add_cylinder(fp, 4.7, 0.7)
+		sc._add_cylinder(fp, 1.0, 3.0)
+		sc.spawns.occupy(0, 0, 0, 6.0)
+		_take(fp, 5.6)
+		_mark("fountain", Vector3(0, 0, 6.2), PI)
 	for k in 4:
 		var a := TAU * k / 4.0 + 0.4
-		var tp2 := HEARTH_POS + Vector3(cos(a), 0, sin(a)) * 3.3
+		var tp2 := HEARTH_POS + Vector3(cos(a), 0, sin(a)) * 4.4
 		if _free(tp2, 0.7):
 			_topiary_kind("topiary_cone", tp2, 1.0)
 			_take(tp2, 0.7)
@@ -482,7 +489,7 @@ func _plaza_fill() -> void:
 	# globe lamps on the inner ring, linked by strings of lights
 	var globes: Array[Vector3] = []
 	for ang in [22.5, 157.5, 202.5, 337.5]:
-		var gp := _polar(ang, 9.5)
+		var gp := _polar(ang, 9.3)
 		globes.append(gp)
 		_globe_lamp(gp)
 	for pair in [[0, 3], [1, 2]]:
@@ -552,23 +559,6 @@ func _plaza_fill() -> void:
 			if decor("urn_planter", upos, 0.0, true) == null:
 				decor("stone_bollard", upos, 0.0, true)
 			_take(upos, 0.7)
-	# inner garden ring between the benches and the edge: stone-edged beds with a clipped topiary and flower pots, so the
-	# cobbles read as paths between planted islands (ref_18) rather than one open disc
-	var ideg := 15.0
-	var islands := 0
-	while ideg < 360.0:
-		var ip := _polar(ideg, 11.6)
-		if _free(ip, 1.7):
-			if decor("raised_bed" if islands % 2 == 0 else "raised_bed_warm", ip, face_yaw(ip, Vector3.ZERO), true):
-				sc.spawns.occupy(ip.x, 0, ip.z, 1.6)
-			var tang := Vector3(-ip.z, 0, ip.x).normalized()
-			_topiary_kind("topiary_cone" if islands % 2 == 0 else "topiary_ball", ip + tang * 1.75, 0.9)
-			decor("flower_pot" if islands % 2 == 0 else "flower_pot_yellow", ip - tang * 1.6, _rng.randf() * TAU, true)
-			_take(ip, 2.0)
-			islands += 1
-			ideg += 38.0
-		else:
-			ideg += 6.0
 	# the cobble edge: a rhythm of raised beds, topiary, benches under globe lamps, urns and low railings,
 	# wherever nothing else (station, board, lane, festoon pole) already stands
 	var kinds := ["bed", "topiary", "bench", "rail", "bed_warm", "urn", "topiary", "bench"]
@@ -974,19 +964,6 @@ func _village_gate() -> void:
 		orb.radius = 0.16
 		orb.height = 0.32
 		_part(orb, lm, Vector3(lp.x, y + 4.0, lp.y))
-	var label := Label3D.new()
-	label.text = "Hearthvale"
-	label.font_size = 64
-	label.pixel_size = 0.006
-	label.modulate = Color(0.35, 0.22, 0.12)
-	label.outline_size = 0
-	label.position = Vector3(p.x, y + 3.85, p.y) - Vector3(dir.x, 0, dir.y) * 0.08
-	label.rotation.y = atan2(-dir.x, -dir.y)
-	root.add_child(label)
-	var label2 := label.duplicate() as Label3D
-	label2.position = Vector3(p.x, y + 3.85, p.y) + Vector3(dir.x, 0, dir.y) * 0.08
-	label2.rotation.y = atan2(dir.x, dir.y)
-	root.add_child(label2)
 	_mark("village_gate", Vector3(p.x, 0, p.y) + Vector3(dir.x, 0, dir.y) * 2.0)
 	_mark("plots_path", Vector3(-44, 0, 7.5))
 	_home_gate()

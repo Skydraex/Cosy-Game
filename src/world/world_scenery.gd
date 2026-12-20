@@ -695,8 +695,8 @@ func _decor_tree(px: float, pz: float, species: String, big := 1.0) -> bool:
 	var parts := _scene_parts(TREE_DIR + species + ".glb", "nature")
 	if parts.is_empty():
 		return false
-	# owner P19: scenery trees stand taller than the buildings (9-15 m): broadleaves 12-17 m, firs 11-15 m
-	var s := _rng.randf_range(0.85, 1.25) * big * (1.4 if species.begins_with("scenery") else 1.25)
+	# owner P19 / ENV_BRIEF: scenery trees rise behind the roofs
+	var s := _rng.randf_range(0.85, 1.25) * big * (1.75 if species.begins_with("scenery") else 1.5)     # ENV_BRIEF: scale floor x1.5, 14-20 m
 	var y := gen.height_at(px, pz) - 0.1
 	var xf := Transform3D(Basis(Vector3.UP, _rng.randf() * TAU).scaled(Vector3(s, s * _rng.randf_range(0.92, 1.12), s)), Vector3(px, y, pz))
 	for i in parts.size():

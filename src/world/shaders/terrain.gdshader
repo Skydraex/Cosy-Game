@@ -115,7 +115,7 @@ void fragment() {
 	float slope = 1.0 - clamp(wnorm.y, 0.0, 1.0);
 	float rock = smoothstep(0.30, 0.42, slope + (n1 - 0.5) * 0.16) * (1.0 - plaza);
 	if (rock > 0.001) {
-		vec3 fn = normalize(cross(dFdy(wpos), dFdx(wpos)));
+		vec3 fn = normalize(wnorm);
 		vec3 rc;
 		if (use_textures) {
 			vec3 bw = pow(abs(fn), vec3(4.0));
@@ -130,9 +130,7 @@ void fragment() {
 		vec3 grad = mix(vec3(0.9, 0.84, 0.96), vec3(1.1, 1.02, 0.9), gh);    // soft lilac low -> warm sandstone high
 		rc *= grad;
 		col = mix(col, rc, rock);
-		// faceted shading on cliffs only
-		vec3 vfn = normalize((VIEW_MATRIX * vec4(fn, 0.0)).xyz);
-		NORMAL = normalize(mix(NORMAL, vfn, rock * 0.75));
+		// (v0.2, owner P4) no derivative-normal faceting here: on a GPU it drew thin dark lines along every cliff triangle edge
 	}
 
 	// rain: darker, glossier ground; puddle sheen on paths and cobbles

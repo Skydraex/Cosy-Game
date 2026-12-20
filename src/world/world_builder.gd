@@ -76,11 +76,13 @@ func _ensure_built() -> void:
 # ------------------------------------------------------------------------------------------ API
 ## Exact terrain surface height at world (x, z).
 func height_at(x: float, z: float) -> float:
+	if Layout.in_home_space(x, z): return 0.0     # home-plot instances (v12) are flat and outside the terrain
 	_ensure_built()
 	return gen.height_at(x, z)
 
 ## True where the lake/river covers the ground.
 func is_water(x: float, z: float) -> bool:
+	if Layout.in_home_space(x, z): return false
 	_ensure_built()
 	return gen.is_water(x, z)
 
@@ -100,6 +102,7 @@ func night_factor() -> float:
 
 ## Terrain normal at (x, z).
 func normal_at(x: float, z: float) -> Vector3:
+	if Layout.in_home_space(x, z): return Vector3.UP
 	_ensure_built()
 	return gen.normal_at(x, z)
 
@@ -242,6 +245,23 @@ func _build_markers() -> void:
 	var fs: Vector3 = scenery.features.first_stump
 	_m("first_tree_stump", fs.x + 2.2, fs.z)
 
+## Nearest dry, walkable point to `pos` (for "unstuck" and for lifting a player out of deep water): searches outward in rings
+## for ground above the water line that is not steep. Returns `pos` on the ground if it is already fine.
+func nearest_land(pos: Vector3, max_radius := 60.0) -> Vector3:
+	_ensure_built()
+	var r := 0.0
+	while r <= max_radius:
+		var steps := maxi(1, int(TAU * r / 1.5))
+		for i in steps:
+			var a := TAU * i / steps
+			var x := clampf(pos.x + cos(a) * r, -194.0, 194.0)
+			var z := clampf(pos.z + sin(a) * r, -194.0, 194.0)
+			var h := gen.height_at(x, z)
+			if h > Layout.WATER_Y + 0.25 and gen.normal_at(x, z).y > 0.75:
+				return Vector3(x, h, z)
+		r += 1.0
+	return Vector3(Layout.SPAWN.x, gen.height_at(Layout.SPAWN.x, Layout.SPAWN.z), Layout.SPAWN.z)
+
 ## Lake/river/pond surface height.
 func water_level() -> float:
 	return Layout.WATER_Y
@@ -304,6 +324,8 @@ func set_restoration(id: String, on: bool) -> void:
 	_restored[id] = on
 	if id == "hearth_crown" and on:
 		set_hearth_level(1.0)
+	if id == "plaza_fountain" and scenery.village.fountain_water:
+		scenery.village.fountain_water.visible = on
 	if not RESTORATIONS.has(id) or not _markers.has(RESTORATIONS[id][0]):
 		return
 	if not _restoration_nodes.has(id):
