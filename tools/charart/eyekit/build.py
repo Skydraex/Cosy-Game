@@ -29,7 +29,7 @@ def head_weights(body, names=("Head", "Jaw", "LeftEye", "RightEye")):
     return w
 
 
-def build_kit(build="soft", iris="green", skin=(0.82, 0.44, 0.31), hair=(0.16, 0.08, 0.05), cut=True):
+def build_kit(build="soft", iris="green", skin=(0.82, 0.44, 0.31), hair=(0.085, 0.040, 0.026), cut=True):
     import pickle
     import cleanhead as CH
     from mathutils import Vector

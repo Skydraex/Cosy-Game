@@ -39,7 +39,7 @@ EYE = dict(
     iris=32.0,         # iris angular radius (deg)
     A_in=45.0, A_out=46.0,   # opening half-widths (deg) towards the nose / the temple
     b_in=0.0, b_out=5.0,     # corner heights (deg): outer corner lifted = +3..4 deg tilt
-    Hu=20.0, Hl=28.5,        # upper / lower lid heights above/below the corner line (deg): lid covers ~12 % of the iris, lower lid touches it
+    Hu=21.0, Hl=28.5,        # upper / lower lid heights above/below the corner line (deg): lid covers ~12 % of the iris, lower lid touches it
     pu=0.86, pl=1.08,        # peak position shaping (upper peak slightly inward, lower slightly outward)
     th_u=0.085, th_l=0.050,  # lid margin thickness as a fraction of R (upper ~2.5 mm, lower ~1.5 mm)
     crease=8.5, under=2.5, corner=4.0,   # skin rim offsets beyond the lid margins (deg)

@@ -176,7 +176,7 @@ def paint_brow(w=512, h=128):
     y, x = np.mgrid[0:h, 0:w].astype(np.float32)
     u = (x + 0.5) / w
     v = 1 - (y + 0.5) / h
-    half = (0.40 * (1 - u) ** 0.75 + 0.07) * (0.35 + 0.65 * sstep(-0.02, 0.2, u) ** 0.6)   # rounded inner end
+    half = (0.40 * (1 - u) ** 0.55 + 0.09) * (0.35 + 0.65 * sstep(-0.02, 0.2, u) ** 0.6)   # rounded inner end
     centre = 0.5
     d = np.abs(v - centre) / half
     body = 1 - sstep(0.55, 1.0, d)
