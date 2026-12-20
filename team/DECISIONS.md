@@ -28,3 +28,4 @@
 - 17:25 Housing: textured starter furniture set requested (bed, table, chairs, lamp, wardrobe) to replace the plastic-looking KayKit set. Confirm at check-in that it actually started.
 - 18:05 OWNER: no sleeping at all (MMO shared time). Beds are decorative lie-down only. See SPEC v11. Farm removes sleep/time-skip; UI removes any sleep prompt; Integration updates tests and PLAYTEST_NOTES.
 - 19:40 OWNER PLAYED v0.1. Full list in team/PLAYTEST_FEEDBACK_v0.1.md (P1–P16). Design v12: instanced home plots via a Home Gate, Visiting Board inside the plot. Every item goes into v0.2.
+- 19:45 OWNER design v13: enterable village buildings with interiors and keepers (blacksmith with forge, tool repair + tier recipes; general shop; tavern with tabletop games players can join; kitchen/restaurant with chef recipes; premium shop later as a closed boutique). Tool durability is new. Village Interiors specialist hired.
