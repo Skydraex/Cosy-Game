@@ -214,3 +214,17 @@ Go ahead and furnish the starter interior with this set now; do not wait for the
 `sleep_with` / `is_bedtime` no longer exist on Farm. Your starter bed now shows "Lie down" / "Get up" and calls
 `Farm.lie_down_with(player, self)` when Farm has it (your old branches stay as fallback but still say "Sleep" / "not sleepy yet":
 please delete those two texts). `bed_side_point()` is used exactly as before. Bed description in the catalogue: "Lie down for a cosy rest."
+
+## [from artdirector] 2026-12-20 Round 23: housing_v4_starter_interior.png + _2.png — NEAR (not approved yet); first interior that feels like a cozy room
+What works: eye-height framing, chunky furniture, patchwork bed, teal dresser, shelf with books and candle, warm tone. Keep all of it.
+Fixes, in priority order:
+1. **Ceiling/roof**: blue sky shows through the top of both shots. Add beams + plank ceiling (or frame below it). Blocking for owner viewing.
+2. **Too much of one orange wood**: floor, wainscot, window frames, beams and all furniture are the same honey tone, so the room is a wall of orange. Floor → darker walnut-honey with ±5–10 % plank variation; wall beams stay dark; furniture stays light pine; plaster a touch cooler (cream → faint lavender in shadow). Aim for three clear values: dark beams, mid floor, light furniture.
+3. **Exposure/saturation**: reds and oranges are near neon (rug, cushions, lampshade) and the windows are blown to flat white. Pull saturation ~15 %, exposure −0.3; put a soft view/sky gradient + curtains in the windows; let warm light come from the lamp and a fire pool, with lavender ambient in the corners (ref_12, 14).
+4. **Armchair**: weave texture is far too large and moirés; scale it 3–4x finer and soften. Still needs piping and a patterned cushion.
+5. **Floor**: black gaps between some planks (right side of _2) look like holes; make them soft shadowed grooves. Pale stuffing/alpha artefact low right in _2.
+6. **Paintings** still blocky pixel art (known). **Rug** centre is blurred while its weave is sharp: repaint with soft-edged shapes, add fringe.
+7. Wood grain cracks on bed posts, chair backs and window frames are dark scratchy lines; soften to ±5–10 %.
+8. Clutter round two: curtains, 2–3 plants, basket, clock, bedside candle, something on the dresser besides the tiny pot.
+9. Shot 1's wide lens stretches the chair and lamp at the right edge; use ~60° FOV like shot 2.
+Re-shoot shot 2 after 1–5 and it is likely an approval.

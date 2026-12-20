@@ -214,3 +214,4 @@ painted brows are thin; sparkle is too fine to see at sheet size; the lightest t
 Known, not done this round: the two paintings (still blocky), rug sharpen + fringe, hydrangea leaf cards, lavender herb variant,
 curtains/clock/basket/plushie clutter, a ceiling in the eye-height shot (the cut-away hides the roof), strawberry still a little
 angular, fishing rod and butterfly wings not revisited. Icons for the changed items are being re-rendered.
+✅ (artdirector 19:00) round 23: housing_v4_starter_interior(_2) → housing.md (near)
