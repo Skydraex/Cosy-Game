@@ -36,19 +36,19 @@ EYE = dict(
     R=0.0330,          # eyeball radius (m): a large, flat-ish ball behind the opening (stylised)
     half_ipd=0.047,    # eyeball centre |x| (m) -> inner-corner gap ~1.05 E
     raise_=0.004,      # eye region moved up (m) -> eye line ~0.53 H
-    iris=28.5,         # iris angular radius (deg)
+    iris=31.0,         # iris angular radius (deg)
     A_in=43.5, A_out=44.5,   # opening half-widths (deg) towards the nose / the temple
-    b_in=0.0, b_out=4.0,     # corner heights (deg): outer corner lifted = +3..4 deg tilt
-    Hu=21.5, Hl=25.5,        # upper / lower lid heights above/below the corner line (deg): lid covers ~12 % of the iris, lower lid touches it
+    b_in=0.0, b_out=5.0,     # corner heights (deg): outer corner lifted = +3..4 deg tilt
+    Hu=17.5, Hl=26.5,        # upper / lower lid heights above/below the corner line (deg): lid covers ~12 % of the iris, lower lid touches it
     pu=0.86, pl=1.08,        # peak position shaping (upper peak slightly inward, lower slightly outward)
     th_u=0.085, th_l=0.050,  # lid margin thickness as a fraction of R (upper ~2.5 mm, lower ~1.5 mm)
-    crease=7.0, under=2.5, corner=4.0,   # skin rim offsets beyond the lid margins (deg)
-    rim_u=1.080, rim_l=1.042,            # skin rim radius (x R): upper crease depth / flush lower lid
+    crease=8.5, under=2.5, corner=4.0,   # skin rim offsets beyond the lid margins (deg)
+    rim_u=1.095, rim_l=1.042,            # skin rim radius (x R): upper crease depth / flush lower lid
 )
 # round 3+: the head is rebuilt from the clean MakeHuman head (cleanhead.py); these shape it (FACE_BRIEF 2.1/2.2)
-FACE = dict(WH=0.70, face_w=1.05, chin_fwd=0.0025,     # face width / head height target -> lower-face compress; cheek-level widening
-            jaw_fill=0.0, chin_fill=0.0, cheeks=0.002, chin_taper=0.14, neck=0.90, toe_in=2.0, ear=0.80,
-            nose_proj=0.66, nose_w=0.80, nose_turn=11.0, nose_tip_r=0.0060, nose_up=0.0,
+FACE = dict(WH=0.69, face_w=1.05, chin_fwd=0.0035,     # face width / head height target -> lower-face compress; cheek-level widening
+            jaw_fill=0.0, chin_fill=0.0, cheeks=0.003, chin_taper=0.20, neck=0.90, toe_in=2.0, ear=0.80,
+            nose_proj=0.80, nose_w=0.78, nose_turn=11.0, nose_tip_r=0.0050, nose_smooth=0.5, nose_up=0.0,
             muzzle_back=0.0040, lip_keep=0.75, upper_v=1.08, lower_v=1.1, upper_back=0.0030, lower_back=0.0015, corners=0.0016, smile_curve=0.0034, mouth_w=1.22,
             lip_up=5.0, lip_lo=6.2)      # vermilion border in edge rings from the mouth line (upper / lower)
 _EYE0, _FACE0 = dict(EYE), dict(FACE)
@@ -692,7 +692,7 @@ def build_catchlights(F, mats):
     R = F.R
     iris = p["iris"]
     verts, faces, uvs, mi = [], [], [], []
-    for k, (dx, dz, size) in enumerate(((-0.42, 0.40, 0.30), (0.40, -0.36, 0.13))):
+    for k, (dx, dz, size) in enumerate(((-0.40, 0.36, 0.37), (0.40, -0.38, 0.13))):
         # world-x consistent: dx in iris radii along world +x
         ax = dx * iris * F.sx
         bz = dz * iris
@@ -771,8 +771,8 @@ def lid_colors(F, V, which, nu, nr):
     vv = np.repeat(np.arange(nr), nu) / (nr - 1)
     tt = np.tile(np.linspace(-0.45, 1.2, nu), nr)
     if which == "upper":
-        tint = np.array([0.90, 0.72, 0.74])
-        w = (1 - sstep(0.15, 0.9, vv)) * 0.55 + 0.25
+        tint = np.array([0.84, 0.62, 0.66])
+        w = (1 - sstep(0.15, 0.9, vv)) * 0.55 + 0.35
     else:
         tint = np.array([0.95, 0.80, 0.80])
         w = (1 - sstep(0.1, 0.8, vv)) * 0.35
@@ -832,7 +832,7 @@ def liner_geo(F, mfn):
     a = F.a_of_t(ts)
     bm_ = mfn(ts)
     th = p["th_u"] * (0.35 + 0.65 * F.su(ts))
-    w = 1.2 + 5.6 * ((ts - 0.16) / 0.84) ** 1.4                                   # width in degrees up the lid (bold)
+    w = 1.8 + 6.6 * ((ts - 0.16) / 0.84) ** 1.3                                   # width in degrees up the lid (bold)
     r0 = 1.0 + th + 0.006
     lo0 = F.pt(a, bm_ - 1.05, 1.0 + th * 0.5 + 0.004)        # wraps over the rolled lid margin
     lo = F.pt(a, bm_ + 0.1, r0)
@@ -842,9 +842,9 @@ def liner_geo(F, mfn):
     k = np.linspace(0, 1, m + 1)[1:]
     a_end = F.a_of_t(1.0)
     b_end = mfn(np.array([1.0]))[0]
-    wa = a_end + k * 11.0
-    wb = b_end + k * 5.0 + k ** 2 * 2.0
-    ww = (2.2 + 5.0) * (1 - k) ** 0.9 + 0.2
+    wa = a_end + k * 14.0
+    wb = b_end + k * 6.5 + k ** 2 * 3.0
+    ww = (2.6 + 5.8) * (1 - k) ** 0.9 + 0.2
     rw = 1.0 + p["th_u"] * 0.35 + 0.006 + k * 0.06
     lo_w = F.pt(wa, wb - 0.35 * (1 - k), rw)
     hi_w = F.pt(wa - k * 1.0, wb + ww * 0.55, rw + 0.004)
@@ -960,7 +960,7 @@ def build_lid_shadow(F, mat):
 
 
 # ------------------------------------------------------------------------------------------------ brows
-BROW = dict(x0=-0.74, x1=1.16, z_in=0.90, z_peak=1.14, z_tail=0.95, peak_t=0.63, w_in=0.32, w_tail=0.09)
+BROW = dict(x0=-0.74, x1=1.16, z_in=0.84, z_peak=1.12, z_tail=0.93, peak_t=0.64, w_in=0.42, w_tail=0.11)
 
 
 def brow_curve(F, bvh, raise_=0.0, furrow=0.0, bp=BROW):
@@ -1104,8 +1104,8 @@ def cheek_delta(co, L, f=None):
     hc = L["head"]
     d = np.zeros_like(co)
     for sx in (1, -1):
-        ck = np.array([sx * 0.05, L["eyes"]["Left"][1] - 0.022, eyez - 0.042])
-        wc = np.exp(-np.sum(((co - ck) / np.array([0.026, 0.03, 0.022])) ** 2, axis=1))
+        ck = np.array([sx * 0.058, L["eyes"]["Left"][1] - 0.018, eyez - 0.036])
+        wc = np.exp(-np.sum(((co - ck) / np.array([0.026, 0.03, 0.018])) ** 2, axis=1))
         n = co - np.array([0, hc[1], eyez - 0.03])
         n /= np.linalg.norm(n, axis=1, keepdims=True) + 1e-9
         d += n * (f["cheeks"] * wc)[:, None]
@@ -1211,7 +1211,7 @@ def principled(name, base=(1, 1, 1), rough=0.6, tex=None, alpha_tex=False, vcol=
 
 def kit_materials(skin=(0.93, 0.68, 0.55), hair=(0.30, 0.17, 0.10), iris="green"):
     M = {}
-    M["skin"] = principled("skin", skin, 0.48, vcol=True, sss=0.35, spec=0.45)
+    M["skin"] = principled("skin", skin, 0.62, vcol=True, sss=0.35, spec=0.30)
     M["eye_sclera"] = principled("kit_sclera", (1, 1, 1), 0.15, tex=EYE_T + "/sclera.png", spec=0.3)
     M["eye"] = principled("kit_iris", (1, 1, 1), 0.35, tex=EYE_T + f"/iris_{iris}.png", spec=0.2)
     M["eye_cornea"] = principled("kit_cornea", (1, 1, 1), 0.0, transmission=1.0, ior=1.12, spec=0.6, alpha=1.0)
@@ -1395,7 +1395,7 @@ def nose_delta3(co, faces, L, f=FACE):
     wb = np.exp(-(np.abs(P[:, 0]) / 0.034) ** 4) * sstep(tip[2] - 0.02, tip[2] - 0.008, P[:, 2]) * \
         sstep(eyez + 0.03, eyez + 0.01, P[:, 2]) * front
     wb *= 0.35 + 0.65 * sstep(0.006, 0.012, np.linalg.norm(P - tip, axis=1))
-    P = taubin(P, edges_of(faces), np.clip(wb * 0.85, 0, 0.9), 45)
+    P = taubin(P, edges_of(faces), np.clip(wb * f.get("nose_smooth", 0.85), 0, 0.9), 45)
     return P - co
 
 

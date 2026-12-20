@@ -192,7 +192,7 @@ def paint_brow(w=512, h=128):
         t = np.clip(((u - u0) * dx + (v - v0) * dy) / (dx * dx + dy * dy), 0, 1)
         dist = np.sqrt(((u - u0 - t * dx) * 4) ** 2 + (v - v0 - t * dy) ** 2)
         strokes = np.maximum(strokes, np.exp(-(dist / 0.022) ** 2) * (1 - t * 0.6))
-    a = np.clip(body * (0.72 + 0.28 * strokes) + 0.25 * strokes * sstep(0.7, 1.15, d) * (1 - sstep(1.15, 1.4, d)) * (u > 0.05), 0, 1)
+    a = np.clip(body * (0.86 + 0.14 * strokes) + 0.25 * strokes * sstep(0.7, 1.15, d) * (1 - sstep(1.15, 1.4, d)) * (u > 0.05), 0, 1)
     a = np.array(Image.fromarray((a * 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(1.2)), np.float32) / 255
     val = 0.78 + 0.22 * strokes - 0.18 * (1 - u)   # inner end a touch darker/denser
     img = np.stack([val, val, val, a], -1)
@@ -221,9 +221,10 @@ def paint_facepaint(n=1024):
         return np.exp(-((u / rx) ** 2 + (v / rz) ** 2))
     blush = sum(tblob(sx * 0.057, -0.043, 0.030, 0.019, sx * 10) for sx in (1, -1)) * 0.38   # apples, tilted up/out, feathered
     blush += blob(0.0, -0.051, 0.010, 0.008) * 0.12      # nose tip
-    lid = sum(blob(sx * 0.045, 0.021, 0.022, 0.008, 1.2) for sx in (1, -1)) * 0.12
+    lid = sum(blob(sx * 0.045, 0.021, 0.022, 0.008, 1.2) for sx in (1, -1)) * 0.24
+    contour = sum(tblob(sx * 0.070, -0.066, 0.022, 0.009, sx * 28) for sx in (1, -1)) * 0.13
     hi = blob(-0.0015, -0.0485, 0.0035, 0.003) * 0.5 + blob(0.0, -0.016, 0.003, 0.014) * 0.10
-    for c, w in ((blush_c, blush), (shadow_c, lid), (hi_c, hi)):
+    for c, w in ((hexf("#A8705F"), contour), (blush_c, blush), (shadow_c, lid), (hi_c, hi)):
         w = np.clip(w, 0, 1)
         tot = a + w * (1 - a)
         col = (col * a[..., None] * (1 - w[..., None]) + c * w[..., None]) / np.maximum(tot, 1e-6)[..., None]
@@ -247,7 +248,7 @@ def paint_lips(n=512):
     ring = np.abs(V - 0.5) * 20
     up = V >= 0.5
     tc = np.clip(t, 0, 1)
-    b_up = LIP_UP * (1 - tc ** 2.6) ** 0.65 - 0.45 * np.exp(-(t / 0.09) ** 2) + 0.3 * np.exp(-((t - 0.24) / 0.10) ** 2)
+    b_up = LIP_UP * (1 - tc ** 2.6) ** 0.65 - 0.8 * np.exp(-(t / 0.08) ** 2) + 0.5 * np.exp(-((t - 0.22) / 0.10) ** 2)
     b_lo = LIP_LO * (1 - tc ** 3.2) ** 0.55 + 0.45 * np.exp(-(t / 0.45) ** 2)
     border = np.where(up, b_up, b_lo)
     a = (1 - sstep(border - 0.9, border + 0.5, ring)) * (1 - sstep(0.86, 0.99, t)) * 0.9
