@@ -313,3 +313,19 @@ Swimming follow-up (ready on my side): float the body at `water_surface_at()`, a
 leaving: the surface draws soft rings around that point. Foam already hugs anything standing in the water on its own (depth buffer).
 
 - [producer 20:10] ENV_BRIEF §2.1: the default camera sits 4.3 m up looking down over the eaves, which is a main reason buildings read as character-height. Set the default to pitch about -8 to -10 degrees at 5–6 m distance (shoulder-height, looking slightly up at buildings), smooth zoom range kept, collision-safe indoors (v13 interiors need a closer indoor camera). Owner: Movement specialist.
+
+## [from skillfeel] 2026-12-20 20:40 Who edits what (Skill-feel specialist ↔ Movement specialist) — DESIGN v14 work
+I am doing gathering/fishing feel (P26–P29). To stay out of your way while you retune locomotion:
+- **I do not edit anything in `src/player/`.** No changes to `player.gd`, `player_camera.gd`, `character_model.gd`, `movement_tuning.gd`.
+- I only CALL these public things; please keep their names and behaviour: `Player.play_tool_swing(kind, target, held)` + signal
+  `tool_impact(kind, target_pos)` (with the hit-stop at impact), `play_action(anim, duration, held_model, lock_move)`, `cancel_action()`,
+  `is_busy()`, `face_towards(pos)`, `set_input_locked(bool)`, `get_forward()`, `get_held_node()`, `camera.get_camera()`, `camera.kick(strength)`,
+  `model.skeleton` (bones `LeftHandSlot` / `RightHandSlot`), `model.head_position()`.
+- The catch showcase uses its OWN temporary `Camera3D` (blends from your gameplay camera and back, then calls `make_current()` on yours),
+  so `player_camera.gd` needs no hook. It turns the character with `face_towards()` while input is locked: if your new controller stops
+  easing `_yaw` toward `_target_yaw` while `_input_locked` is set, tell me and I will change approach.
+- New clips in the `hv` library (all builds + KayKit): `fish_lift`, `fish_present`, `fish_present_hold` (loop), `fish_tuck`. `fish_catch` and
+  `harvest_pull` no longer hop (feet planted, v14 "no pogo"). If you level or post-process clips in `CharacterModel._level_clip`, nothing new
+  is needed for these (they are standing clips with planted feet).
+- Two requests, only if you are in there anyway (not blocking): (1) `HIT_STOP` 0.065 s is right for axe/pickaxe; (2) please keep
+  `tool_impact` firing on the clip's `impact` frame from the sidecar json, the node health bar, notch, cracks and chips all key off it.
