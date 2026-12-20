@@ -64,7 +64,8 @@ void fragment() {
 	float ripple = smoothstep(0.75, 0.95, sin(depth_px * 14.0 + TIME * 1.6 + fn * 3.0)) * (1.0 - smoothstep(0.2, 0.55, depth_px));
 	// river streaks
 	float streak = smoothstep(0.82, 0.96, hv_vnoise(vec2(p.x, p.y) * vec2(0.7, 0.7) * 1.2 - f * 2.2)) * length(flow) * 0.35;
-	float foam = clamp(edge + ripple * 0.6 + streak, 0.0, 1.0);
+	// v0.2: the depth-contour ripple rings are off: they traced the 1 m terrain grid as angular lines (owner: "lines/squares in the water")
+	float foam = clamp(edge + ripple * 0.0 + streak, 0.0, 1.0);
 	col = mix(col, foam_color, foam * 0.85);
 	col *= mix(1.0, 0.55, night);
 
