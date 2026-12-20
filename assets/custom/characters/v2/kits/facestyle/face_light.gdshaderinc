@@ -7,20 +7,24 @@ uniform vec4 rim_color : source_color = vec4(1.0, 0.82, 0.72, 1.0);
 uniform float rim_amount : hint_range(0.0, 1.0) = 0.15;
 uniform float wrap : hint_range(0.0, 1.0) = 0.4;
 
+uniform float spec_soft : hint_range(0.0, 1.0) = 0.10;   // peak of the broad skin sheen (deeper tones get a little more)
+
 void face_light(vec3 N, vec3 L, vec3 V, vec3 lc, float att, float rough, float spec,
 		inout vec3 dl, inout vec3 sl) {
 	float ndl = dot(N, L);
 	float nw = clamp((ndl + wrap) / (1.0 + wrap), 0.0, 1.0);
-	float d = smoothstep(0.0, 0.55, nw);
+	// soft wide terminator, but the lit side still rolls off like Lambert so several lights never stack to white
+	float d = smoothstep(0.0, 0.6, nw) * mix(0.52, 0.82, clamp(ndl, 0.0, 1.0));
 	float lit = d * att;
 	vec3 c = lc / PI;
 	dl += c * lit;
-	dl += c * (1.0 - lit) * shadow_tint.rgb * 0.10;                       // lavender lift, not grey
-	float band = smoothstep(0.08, 0.28, nw) * (1.0 - smoothstep(0.28, 0.52, nw));
-	dl += c * sss_color.rgb * band * sss_amount * mix(0.5, 1.0, att);     // warm terminator
+	dl += c * (1.0 - smoothstep(0.0, 0.6, nw) * att) * shadow_tint.rgb * 0.08;   // lavender lift, not grey
+	float band = smoothstep(0.06, 0.26, nw) * (1.0 - smoothstep(0.26, 0.50, nw));
+	dl += c * sss_color.rgb * band * sss_amount * 0.45 * mix(0.5, 1.0, att);     // warm terminator
 	vec3 H = normalize(L + V);
-	float g = mix(90.0, 6.0, clamp(rough, 0.0, 1.0));
-	sl += c * pow(max(dot(N, H), 0.0), g) * spec * (g + 2.0) / 8.0 * lit * 0.35;
+	float g = mix(60.0, 8.0, clamp(rough * 1.4, 0.0, 1.0));                      // broad and soft; glossy lips get a tighter lobe
+	float pk = mix(0.55, spec_soft, smoothstep(0.12, 0.45, rough));
+	sl += c * pow(max(dot(N, H), 0.0), g) * pk * spec * 2.0 * lit;
 	float fr = pow(1.0 - clamp(dot(N, V), 0.0, 1.0), 3.5);
-	sl += c * rim_color.rgb * fr * rim_amount * smoothstep(0.0, 0.3, ndl) * att;
+	sl += c * rim_color.rgb * fr * rim_amount * 0.6 * smoothstep(0.0, 0.3, ndl) * att;
 }

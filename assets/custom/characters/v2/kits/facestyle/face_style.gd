@@ -13,6 +13,8 @@ const LIPS_SHADER := preload("res://assets/custom/characters/v2/kits/facestyle/f
 const IRIS_SHADER := preload("res://assets/custom/characters/v2/kits/facestyle/face_iris.gdshader")
 const BROW_SHADER := preload("res://assets/custom/characters/v2/kits/facestyle/face_brow.gdshader")
 const LASH_SHADER := preload("res://assets/custom/characters/v2/kits/facestyle/face_lash.gdshader")
+const HIDDEN_SHADER := preload("res://assets/custom/characters/v2/kits/facestyle/face_hidden.gdshader")
+const HAIR2_SHADER := preload("res://assets/custom/characters/v2/kits/facestyle/face_hair2.gdshader")
 const IRIS_MASK := "res://assets/custom/characters/v2/kits/eyes/textures/iris_mask.png"
 const KIT_LIPS_TEX := "res://assets/custom/characters/v2/kits/face/textures/lips.png"
 const EYE_X := 0.0465          # face-space eye centre |x| (the eye/face kit's soft build)
@@ -305,7 +307,7 @@ static func _hex(s, fallback: Color) -> Color:
 # ------------------------------------------------------------------ apply
 static var _prep_cache: Dictionary = {}      # "<mesh id>|<frame>" -> ArrayMesh
 static var _aabb_cache: Dictionary = {}      # "<mesh id>|<surface>" -> AABB
-static var _invisible_mat: StandardMaterial3D
+static var _invisible_mat: ShaderMaterial
 static var _sclera_mat: StandardMaterial3D
 
 const HEAD_PREFIXES := ["Body_Head", "Head", "Lid", "Liner", "Lash", "Brow", "Lips", "FacePaint", "Eye", "Cornea", "Catchlight"]
@@ -318,7 +320,7 @@ static func apply(root: Node, appearance: Dictionary) -> void:
 	var eye := _hex(appearance.get("eye_color", ""), Color("4a7a4a"))
 	var meshes: Array = root.find_children("*", "MeshInstance3D", true, false)
 	var fr := _frame(meshes)
-	var u := _face_uniforms(f, skin, fr)
+	var u := _face_uniforms(f, skin, fr, hair)
 	var deep := 1.0 - clampf((_luma(skin) - 0.25) / 0.5, 0.0, 1.0)
 	for m in meshes:
 		var mi := m as MeshInstance3D
@@ -339,6 +341,7 @@ static func apply(root: Node, appearance: Dictionary) -> void:
 					sm.set_shader_parameter("roughness", 0.56 - 0.06 * deep)
 					sm.set_shader_parameter("specular", 0.35 + 0.1 * deep)
 					sm.set_shader_parameter("sss_color", Color("e06a4e").lerp(Color("b8452e"), deep))
+					sm.set_shader_parameter("spec_soft", 0.07 + 0.03 * deep)   # deeper tones: a touch more sheen, never ashy
 					var face_on := head and not fr.is_empty() and not nm.begins_with("Eye")
 					sm.set_shader_parameter("use_face", face_on)
 					sm.set_shader_parameter("vc_value_only", 1.0 if face_on else 0.0)
@@ -378,11 +381,14 @@ static func apply(root: Node, appearance: Dictionary) -> void:
 				"kit_brow":
 					_brow(mi, si, f, hair, false)
 				"hair":
-					if nm.begins_with("Brow"): _brow(mi, si, f, hair, true)
+					if nm.begins_with("Brow"):
+						if fr.has("brow_c"): mi.set_surface_override_material(si, _invisible())   # brows are painted on the skin
+						else: _brow(mi, si, f, hair, true)
 				"fixed_lash", "kit_liner", "kit_lash", "kit_lash_lower":
 					var sm := _mat(mi, si, LASH_SHADER)
 					var mode := 1 if role == "fixed_lash" else (2 if role == "kit_liner" else 0)
 					_set_lash(sm, f, mode, role == "kit_lash_lower")
+					if mode == 1 and fr.get("paint_lash", false): sm.set_shader_parameter("amount", 0.0)   # lashes painted on the skin
 		# eye shape / size / expression / kit shape-key families
 		if mi.mesh is ArrayMesh and (mi.mesh as ArrayMesh).get_blend_shape_count() > 0:
 			_set_keys(mi, f)
@@ -404,11 +410,10 @@ static func _mat(mi: MeshInstance3D, si: int, shader: Shader) -> ShaderMaterial:
 static func _set_all(sm: ShaderMaterial, u: Dictionary) -> void:
 	for k in u: sm.set_shader_parameter(k, u[k])
 
-static func _invisible() -> StandardMaterial3D:
+static func _invisible() -> ShaderMaterial:
 	if _invisible_mat == null:
-		_invisible_mat = StandardMaterial3D.new()
-		_invisible_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-		_invisible_mat.albedo_color = Color(1, 1, 1, 0)
+		_invisible_mat = ShaderMaterial.new()
+		_invisible_mat.shader = HIDDEN_SHADER
 	return _invisible_mat
 
 static func _sclera() -> StandardMaterial3D:
@@ -423,7 +428,7 @@ static func _idx(key: String, id: String) -> int:
 	return maxi(ids.find(id), 0)
 
 ## Uniforms shared by every face-skin / lip material.
-static func _face_uniforms(f: Dictionary, skin: Color, fr: Dictionary) -> Dictionary:
+static func _face_uniforms(f: Dictionary, skin: Color, fr: Dictionary, hair := Color("7a4a2c")) -> Dictionary:
 	var u := {}
 	if not fr.is_empty():
 		for k in ["eye_r", "lid_y", "low_y", "open_w", "open_dx", "lid_tilt", "mouth_c", "mouth_w", "nose_tip"]:
@@ -433,7 +438,7 @@ static func _face_uniforms(f: Dictionary, skin: Color, fr: Dictionary) -> Dictio
 	u.blush_col = blush
 	u.blush_style = _idx("blush", f.blush)
 	var deep := 1.0 - clampf((_luma(skin) - 0.25) / 0.5, 0.0, 1.0)
-	u.blush_amt = float(f.blush_amt) * (0.42 + 0.1 * deep)
+	u.blush_amt = float(f.blush_amt) * (0.38 + 0.02 * deep)
 	u.lid_tint_col = Color("c98a8e").lerp(Color("8a4a5a"), deep)
 	u.shadow_col = _hex(f.shadow_color, Color("c98a8e"))
 	u.shadow_col2 = _hex(f.shadow_color2, Color("f0cca8"))
@@ -455,6 +460,25 @@ static func _face_uniforms(f: Dictionary, skin: Color, fr: Dictionary) -> Dictio
 	u.lip_amt = float(f.lip_amt)
 	u.lip_gloss = float(f.lip_gloss)
 	u.lip_style = _idx("lip_style", f.lip_style)
+	# brows / lashes painted in face space (heads without the eye/face kit's brow strips / lash cards)
+	u.brow_on = 1.0 if fr.has("brow_c") else 0.0
+	if fr.has("brow_c"):
+		u.brow_c = fr.brow_c
+		u.brow_size = fr.brow_size
+		u.brow_tilt = fr.brow_tilt
+		u.brow_shape_i = _idx("brow", f.brow)
+		u.brow_thick = float(f.brow_thick) * 0.6 - 0.6
+		u.brow_opacity = float(f.brow_opacity)
+		u.brow_col = _hex(f.brow_color, hair.darkened(0.4))
+	u.lash_on = 1.0 if fr.get("paint_lash", false) else 0.0
+	if fr.get("paint_lash", false):
+		var st: Dictionary = LASHES.get(f.lashes, LASHES.natural)
+		var liner := _hex(f.liner_color, Color("2b1d1c"))
+		u.lash_col = _hex(f.lash_color, liner.darkened(0.15))
+		u.lash_a = Vector4(st.density * 0.62, st.len_in, st.len_mid, st.len_out) * (1.0 if st.amount > 0.0 else 0.0)
+		u.lash_b = Vector4(st.tilt, st.curl, st.strand_w, st.jitter)
+		u.lash_lower = float(st.lower) * float(st.amount)
+		u.lash_len = 0.36
 	return u
 
 static func _set_iris(sm: ShaderMaterial, c: Color, f: Dictionary) -> void:
@@ -514,24 +538,58 @@ static func _set_keys(mi: MeshInstance3D, f: Dictionary) -> void:
 
 static func _hair_two_tone(meshes: Array, f: Dictionary, hair: Color) -> void:
 	var c2 := _hex(f.hair_color2, Color("e8c473"))
+	var blend := float(f.hair_blend)
 	for m in meshes:
 		var mi := m as MeshInstance3D
+		if mi.mesh == null or String(mi.name).begins_with("Brow"): continue
 		for si in mi.get_surface_override_material_count():
 			var sm = mi.get_surface_override_material(si)
+			# hair WITHOUT the hair kit shader (old v2/hair GLBs): vertical-gradient fallback, baked into UV2 once per mesh
+			var src0 := _src_mesh(mi).surface_get_material(si) if si < _src_mesh(mi).get_surface_count() else null
+			var is_hair := src0 != null and src0.resource_name.to_lower().get_slice(".", 0) == "hair"
+			if is_hair and (sm == null or sm is BaseMaterial3D) and f.hair_pattern != "none":
+				_prepare_hair(mi)
+				var hm := ShaderMaterial.new()
+				hm.shader = HAIR2_SHADER
+				if sm is BaseMaterial3D:
+					hm.set_shader_parameter("use_vertex_color", (sm as BaseMaterial3D).vertex_color_use_as_albedo)
+					hm.set_shader_parameter("roughness", (sm as BaseMaterial3D).roughness)
+				mi.set_surface_override_material(si, hm)
+				sm = hm
+			if sm is ShaderMaterial and (sm as ShaderMaterial).shader == HAIR2_SHADER:
+				match f.hair_pattern:
+					"ombre":
+						sm.set_shader_parameter("albedo", hair); sm.set_shader_parameter("tip_tint", c2)
+						sm.set_shader_parameter("tip_start", lerpf(0.66, 0.46, blend)); sm.set_shader_parameter("tip_soft", lerpf(0.10, 0.34, blend))
+						sm.set_shader_parameter("amount", 1.0)
+					"roots":
+						sm.set_shader_parameter("albedo", c2); sm.set_shader_parameter("tip_tint", hair)
+						sm.set_shader_parameter("tip_start", lerpf(0.12, 0.24, blend)); sm.set_shader_parameter("tip_soft", lerpf(0.06, 0.24, blend))
+						sm.set_shader_parameter("amount", 1.0)
+					_:
+						sm.set_shader_parameter("albedo", hair); sm.set_shader_parameter("amount", 0.0)
+				continue
 			if not (sm is ShaderMaterial) or (sm as ShaderMaterial).shader == null: continue
 			if not (sm as ShaderMaterial).shader.resource_path.ends_with("hair_kit.gdshader"): continue
 			match f.hair_pattern:
 				"ombre":
 					sm.set_shader_parameter("albedo", hair)
-					sm.set_shader_parameter("tip_tint", c2)
-					sm.set_shader_parameter("tip_tint_amount", lerpf(0.45, 1.0, float(f.hair_blend)))
+					sm.set_shader_parameter("tip_tint", _tint_ratio(hair, c2))
+					sm.set_shader_parameter("tip_tint_amount", lerpf(0.6, 1.0, float(f.hair_blend)))
 				"roots":
 					sm.set_shader_parameter("albedo", c2)
-					sm.set_shader_parameter("tip_tint", hair)
-					sm.set_shader_parameter("tip_tint_amount", lerpf(0.6, 1.0, float(f.hair_blend)))
+					sm.set_shader_parameter("tip_tint", _tint_ratio(c2, hair))
+					sm.set_shader_parameter("tip_tint_amount", 1.0)
 				_:
 					sm.set_shader_parameter("albedo", hair)
 					sm.set_shader_parameter("tip_tint_amount", 0.0)
+
+## hair_kit.gdshader multiplies the hair colour by its tip tint (in linear light). Returns the tint that turns `from` into `to`.
+static func _tint_ratio(from: Color, to: Color) -> Color:
+	var a := from.srgb_to_linear()
+	var b := to.srgb_to_linear()
+	var r := Color(minf(b.r / maxf(a.r, 0.004), 40.0), minf(b.g / maxf(a.g, 0.004), 40.0), minf(b.b / maxf(a.b, 0.004), 40.0))
+	return r.linear_to_srgb()
 
 # ------------------------------------------------------------------ face frame + mesh preparation
 static func _aabb(mesh: Mesh, surface := -1) -> AABB:
@@ -567,6 +625,8 @@ static func _frame(meshes: Array) -> Dictionary:
 	var lips := AABB()
 	var has_lips := false
 	var kit := false
+	var brow_mesh: Mesh = null
+	var lash_cards := false
 	for m in meshes:
 		var mi := m as MeshInstance3D
 		var nm := String(mi.name)
@@ -576,6 +636,11 @@ static func _frame(meshes: Array) -> Dictionary:
 			eyes["L" if nm.begins_with("EyeLeft") else "R"] = _aabb(mesh)
 		elif nm.begins_with("LidUpper"):
 			kit = true
+		elif nm.begins_with("Lash"):
+			lash_cards = true
+		elif nm.begins_with("Brows"):
+			var bm := mesh.surface_get_material(0) if mesh.get_surface_count() > 0 else null
+			if bm == null or not bm.resource_name.to_lower().begins_with("kit_"): brow_mesh = mesh
 		if nm.begins_with("Lips"):
 			lips = _aabb(mesh)
 			has_lips = true
@@ -611,6 +676,19 @@ static func _frame(meshes: Array) -> Dictionary:
 		fr.mouth_c = Vector2(0.0, -0.084)
 		fr.mouth_w = 0.03
 	fr.nose_tip = Vector2(0.0, (fr.mouth_c as Vector2).y * 0.55)
+	fr.paint_lash = not lash_cards
+	if brow_mesh != null:   # body-style brow strip: only its PLACE is used, the brow itself is painted on the skin (12 shapes)
+		var lo := Vector2(INF, INF)
+		var hi := Vector2(-INF, -INF)
+		for s in brow_mesh.get_surface_count():
+			for p: Vector3 in brow_mesh.surface_get_arrays(s)[Mesh.ARRAY_VERTEX]:
+				var q := Vector2(absf(p.x - float(fr.cx)) * k, (p.y - float(fr.cy)) * k)
+				lo = lo.min(q); hi = hi.max(q)
+		if hi.x > lo.x:
+			var e_w: float = 2.0 * float(fr.open_w) * float(fr.eye_r)        # eye opening width E
+			fr.brow_c = Vector2((lo.x + hi.x) * 0.5, (lo.y + hi.y) * 0.5 - 0.2 * float(fr.eye_r))
+			fr.brow_size = Vector2((hi.x - lo.x) * 0.5 * 1.05, 0.5 * e_w)
+			fr.brow_tilt = 0.0
 	fr.key = "%.4f|%.4f|%.4f|%.4f" % [fr.cx, fr.cy, fr.k, rad]
 	return fr
 
@@ -639,9 +717,18 @@ static func _prepare(mi: MeshInstance3D, fr: Dictionary) -> void:
 	for k in (["eye_size"] if kind == "eyeball" else EYE_KEYS):
 		if not k in names: new_keys.append(k)
 	for n in names + new_keys: out.add_blend_shape(StringName(n))
+	var skin_keys := {}          # welded positions of the skin surfaces (to find the lip border)
+	if kind == "face":
+		for s in am.get_surface_count():
+			var m0 := am.surface_get_material(s)
+			if m0 and m0.resource_name.to_lower().begins_with("skin"):
+				for p: Vector3 in am.surface_get_arrays(s)[Mesh.ARRAY_VERTEX]: skin_keys[Vector3i((p * 20000.0).round())] = true
 	for s in am.get_surface_count():
 		var arr := am.surface_get_arrays(s)
 		var verts: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+		var smat := am.surface_get_material(s)
+		if kind == "face" and smat and smat.resource_name.to_lower().begins_with("lips") and not skin_keys.is_empty():
+			_lip_fade(arr, skin_keys)
 		var bs: Array = am.surface_get_blend_shape_arrays(s)
 		if kind == "strip": arr[Mesh.ARRAY_TEX_UV2] = _strip_coords(verts, fr)
 		elif kind == "face": arr[Mesh.ARRAY_TEX_UV2] = _face_coords(verts, fr)
@@ -681,7 +768,7 @@ static func _face_coords(verts: PackedVector3Array, fr: Dictionary) -> PackedVec
 		out[i] = Vector2(x, (p.y - float(fr.cy)) * k)
 	return out
 
-## Body Brows/Liner strips: U inner->outer per side, V bottom->top across the strip (binned along U).
+## Body Brows/Liner strips: U inner->outer per side, V bottom->top across the strip (distance from a fitted quadratic centre line).
 static func _strip_coords(verts: PackedVector3Array, fr: Dictionary) -> PackedVector2Array:
 	var out := PackedVector2Array()
 	out.resize(verts.size())
@@ -695,21 +782,114 @@ static func _strip_coords(verts: PackedVector3Array, fr: Dictionary) -> PackedVe
 			if dx > 0.0:
 				idx.append(i)
 				xmin = minf(xmin, dx); xmax = maxf(xmax, dx)
-		if idx.is_empty(): continue
-		const BINS := 8
-		var lo: Array = []; var hi: Array = []
-		lo.resize(BINS); hi.resize(BINS); lo.fill(INF); hi.fill(-INF)
+		if idx.size() < 3: continue
+		# least squares y = a + b u + c u^2
+		var s0 := 0.0; var s1 := 0.0; var s2 := 0.0; var s3 := 0.0; var s4 := 0.0
+		var t0 := 0.0; var t1 := 0.0; var t2 := 0.0
 		var us := {}
 		for i in idx:
 			var uu: float = ((verts[i].x - cx) * side - xmin) / maxf(xmax - xmin, 1e-5)
 			us[i] = uu
-			var b: int = clampi(int(uu * BINS), 0, BINS - 1)
-			lo[b] = minf(lo[b], verts[i].y); hi[b] = maxf(hi[b], verts[i].y)
+			var y: float = verts[i].y
+			s0 += 1.0; s1 += uu; s2 += uu * uu; s3 += uu * uu * uu; s4 += uu * uu * uu * uu
+			t0 += y; t1 += y * uu; t2 += y * uu * uu
+		var mtx := Basis(Vector3(s0, s1, s2), Vector3(s1, s2, s3), Vector3(s2, s3, s4))
+		var co := Vector3(t0 / s0, 0, 0)
+		if absf(mtx.determinant()) > 1e-12: co = mtx.inverse() * Vector3(t0, t1, t2)
+		var rmax := 1e-5
 		for i in idx:
-			var b: int = clampi(int(us[i] * BINS), 0, BINS - 1)
-			var span: float = hi[b] - lo[b]
-			out[i] = Vector2(us[i], (verts[i].y - lo[b]) / span if span > 1e-5 else 0.5)
+			var uu: float = us[i]
+			rmax = maxf(rmax, absf(verts[i].y - (co.x + co.y * uu + co.z * uu * uu)))
+		for i in idx:
+			var uu: float = us[i]
+			out[i] = Vector2(uu, 0.5 + 0.5 * (verts[i].y - (co.x + co.y * uu + co.z * uu * uu)) / rmax)
 	return out
+
+## Lip surfaces: COLOR.a = 0 on the border with the skin surface, 1 two edge-rings inside (soft lip edge in face_skin lip_mode).
+static func _lip_fade(arr: Array, skin_keys: Dictionary) -> void:
+	var verts: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+	var n := verts.size()
+	var cols := PackedColorArray()
+	if arr[Mesh.ARRAY_COLOR] != null: cols = arr[Mesh.ARRAY_COLOR]
+	if cols.size() != n:
+		cols.resize(n)
+		cols.fill(Color.WHITE)
+	for i in n:
+		var c0 := cols[i]
+		c0.a = 1.0
+		cols[i] = c0
+	var ids := PackedInt32Array()       # welded vertex id per vertex
+	ids.resize(n)
+	var weld := {}
+	var depth: Array = []
+	for i in n:
+		var key := Vector3i((verts[i] * 20000.0).round())
+		if not weld.has(key):
+			weld[key] = depth.size()
+			depth.append(0 if skin_keys.has(key) else -1)
+		ids[i] = weld[key]
+	var indices: PackedInt32Array = arr[Mesh.ARRAY_INDEX] if arr[Mesh.ARRAY_INDEX] != null else PackedInt32Array()
+	var adj: Array = []
+	adj.resize(depth.size())
+	for i in adj.size(): adj[i] = []
+	for t in range(0, indices.size() - 2, 3):
+		for e in 3:
+			var a: int = ids[indices[t + e]]
+			var b: int = ids[indices[t + (e + 1) % 3]]
+			adj[a].append(b); adj[b].append(a)
+	var front: Array = []
+	for i in depth.size():
+		if depth[i] == 0: front.append(i)
+	if front.is_empty():
+		pass   # no shared border found: keep the lips fully coloured
+	else:
+		for ring in [1, 2]:
+			var nxt: Array = []
+			for a in front:
+				for b in adj[a]:
+					if depth[b] < 0:
+						depth[b] = ring
+						nxt.append(b)
+			front = nxt
+		for i in n:
+			var d: int = depth[ids[i]]
+			var cc := cols[i]
+			cc.a = 1.0 if d < 0 else d * 0.5
+			cols[i] = cc
+	arr[Mesh.ARRAY_COLOR] = cols
+
+## Hair without the hair kit's root->tip UV: bake UV2.y = 0 (top) .. 1 (bottom) from bind-pose height, once per source mesh.
+static func _prepare_hair(mi: MeshInstance3D) -> void:
+	var src := _src_mesh(mi)
+	if not (src is ArrayMesh): return
+	var key := "%d|hair" % src.get_instance_id()
+	if not _prep_cache.has(key):
+		var am := src as ArrayMesh
+		var box := _aabb(am)
+		var out := ArrayMesh.new()
+		out.blend_shape_mode = am.blend_shape_mode
+		for i in am.get_blend_shape_count(): out.add_blend_shape(am.get_blend_shape_name(i))
+		for s in am.get_surface_count():
+			var arr := am.surface_get_arrays(s)
+			var verts: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+			var uv2 := PackedVector2Array()
+			uv2.resize(verts.size())
+			for vi in verts.size():
+				uv2[vi] = Vector2(0.0, clampf((box.end.y - verts[vi].y) / maxf(box.size.y, 1e-4), 0.0, 1.0))
+			arr[Mesh.ARRAY_TEX_UV2] = uv2
+			var fmt := am.surface_get_format(s)
+			var flags := fmt & Mesh.ARRAY_FLAG_USE_8_BONE_WEIGHTS
+			for c in 4:
+				var sh: int = Mesh.ARRAY_FORMAT_CUSTOM_BASE + c * Mesh.ARRAY_FORMAT_CUSTOM_BITS
+				flags |= fmt & (Mesh.ARRAY_FORMAT_CUSTOM_MASK << sh)
+			out.add_surface_from_arrays(am.surface_get_primitive_type(s), arr, am.surface_get_blend_shape_arrays(s), {}, flags)
+			out.surface_set_material(s, am.surface_get_material(s))
+			out.surface_set_name(s, am.surface_get_name(s))
+		out.resource_name = am.resource_name
+		_prep_cache[key] = out
+	if mi.mesh != _prep_cache[key]:
+		mi.set_meta("fc_src", src)
+		mi.mesh = _prep_cache[key]
 
 ## Eye-shape deformation (bind space, metres). Soft fields about each eye centre in the frontal plane.
 static func _eye_delta(p: Vector3, key: String, fr: Dictionary, eyeball: bool) -> Vector3:

@@ -32,6 +32,22 @@ uniform float mark_on = 0.0;
 uniform vec4 paint_col : source_color = vec4(0.95, 0.65, 0.75, 1.0);
 uniform int paint_style = 0;          // 0 none 1 hearts 2 stars 3 whiskers 4 flower 5 sparkle 6 freckle-stars
 uniform float paint_amt = 0.85;
+// brows painted in face space (heads without kit brow strips): one brow, mirrored
+uniform float brow_on = 0.0;
+uniform vec2 brow_c = vec2(0.047, 0.045);   // centre of one brow (|x|, y)
+uniform vec2 brow_size = vec2(0.027, 0.014); // half length, strip height
+uniform float brow_tilt = 0.0;               // tail rises by this (strip heights)
+uniform int brow_shape_i = 0;
+uniform float brow_thick = 0.5;
+uniform float brow_opacity = 0.9;
+uniform vec4 brow_col : source_color = vec4(0.30, 0.18, 0.11, 1.0);
+// lashes painted in face space (heads without kit lash cards)
+uniform float lash_on = 0.0;
+uniform vec4 lash_col : source_color = vec4(0.11, 0.07, 0.07, 1.0);
+uniform vec4 lash_a = vec4(22.0, 0.45, 0.62, 0.82);   // density, length inner / mid / outer
+uniform vec4 lash_b = vec4(0.10, 0.15, 0.38, 0.30);   // tilt, curl, strand width, jitter
+uniform float lash_lower = 0.35;
+uniform float lash_len = 0.40;                         // longest lash (eye radii)
 // lips (mouth-local q: x / mouth_w, y / mouth_w)
 uniform vec2 mouth_c = vec2(0.0, -0.084);
 uniform float mouth_w = 0.03;
@@ -40,6 +56,8 @@ uniform vec4 lip_col : source_color = vec4(0.82, 0.38, 0.45, 1.0);
 uniform float lip_amt = 0.0;
 uniform float lip_gloss = 0.35;
 uniform int lip_style = 0;            // 0 full 1 blotted 2 ombre 3 lined
+
+#include "res://assets/custom/characters/v2/kits/facestyle/face_brow_shape.gdshaderinc"
 
 float mk_hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 float mk_gauss(vec2 p, vec2 c, vec2 r, float ang) {
@@ -69,7 +87,22 @@ float mk_star(vec2 p, float s, float pts) {
 	return 1.0 - smoothstep(rr - 0.12, rr + 0.04, r);
 }
 void mk_over(inout vec3 col, vec3 c, float a) { col = mix(col, c, clamp(a, 0.0, 1.0)); }
-
+float mk_h1(float n) { return fract(sin(n * 12.9898) * 43758.5453); }
+// tapered curling lash strands. u01 along the lid (0 inner, 1 outer), v 0 root .. 1 longest tip
+float mk_strands(float u01, float v, float lenscale) {
+	float L = (u01 < 0.5 ? mix(lash_a.y, lash_a.z, u01 / 0.5) : mix(lash_a.z, lash_a.w, clamp((u01 - 0.5) / 0.5, 0.0, 1.0))) * lenscale;
+	float off = (lash_b.x * v + lash_b.y * v * v) * mix(0.4, 1.5, u01);
+	float s = (u01 - off) * lash_a.x;
+	float aa = fwidth(s);                                   // strand cells per pixel
+	float id = floor(s);
+	float f = fract(s) - 0.5 + (mk_h1(id) - 0.5) * lash_b.w * 0.5;
+	float len = L * mix(1.0 - lash_b.w * 0.5, 1.0, mk_h1(id + 3.0));
+	float t = v / max(len, 1e-3);
+	float w = lash_b.z * 0.55 * pow(max(1.0 - t, 0.0), 0.8) + 0.03;   // half width, tapering to the tip
+	float line = 1.0 - smoothstep(w - aa, w + aa, abs(f));
+	float a = mix(line, clamp(2.0 * w, 0.0, 1.0), smoothstep(0.30, 0.70, aa));   // far away: a soft fringe, no moire
+	return a * (1.0 - smoothstep(0.75, 1.0, t)) * smoothstep(-0.06, 0.0, v);
+}
 // eye-local coordinates, in eyeball radii: q.x outward from the eye centre, q.y up
 vec2 mk_eye_q(vec2 p) { return vec2((abs(p.x) - eye_x) / eye_r - open_dx, p.y / eye_r); }
 float mk_upper(float u) { return lid_y * sqrt(max(1.0 - u * u, 0.0)) + lid_tilt * u; }
@@ -174,6 +207,26 @@ void face_makeup(vec2 p, inout vec3 col, inout float shine, inout vec3 emit) {
 			a = max(a, 1.0 - smoothstep(wid * 0.7, wid, dseg));
 		}
 		mk_over(col, liner_col.rgb, a * 0.92);
+	}
+	// ---- painted lashes (upper: whole lid, longest at the outer third; lower: a few at the outer third)
+	if (lash_on > 0.5) {
+		float u01 = u * 0.5 + 0.5;
+		float gate = smoothstep(-0.02, 0.10, u01) * (1.0 - smoothstep(1.06, 1.14, u01));
+		float la = mk_strands(u01, dv / lash_len, 1.0) * gate * step(-0.05, dv);
+		if (lash_lower > 0.01) {
+			float lg = smoothstep(0.50, 0.72, u01) * (1.0 - smoothstep(0.98, 1.06, u01));
+			la = max(la, mk_strands(1.0 - u01 * 0.999, dl / (lash_len * 0.45), lash_lower) * lg * step(-0.03, dl));
+		}
+		mk_over(col, lash_col.rgb, la * 0.95);
+	}
+	// ---- painted brows
+	if (brow_on > 0.5) {
+		vec2 s = vec2((abs(p.x) - brow_c.x) / (2.0 * brow_size.x) + 0.5, 0.0);
+		s.y = (p.y - brow_c.y) / brow_size.y + 0.5 - brow_tilt * (s.x - 0.5);
+		if (s.x > -0.1 && s.x < 1.1 && s.y > -0.4 && s.y < 1.4) {
+			vec2 ba = brow_alpha(s, brow_shape_i, brow_thick);
+			mk_over(col, brow_col.rgb * (0.88 + 0.22 * ba.y - 0.12 * (1.0 - clamp(s.x, 0.0, 1.0))), ba.x * brow_opacity);
+		}
 	}
 	// ---- beauty mark
 	if (mark_on > 0.5) {

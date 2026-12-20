@@ -2,7 +2,7 @@ extends Node3D
 ## Face customisation review sheets + logic checks (facecustom). Run (renders need a display):
 ##   xvfb-run -a tools/godot.sh --rendering-driver opengl3 --rendering-method gl_compatibility --resolution 1600x900 \
 ##     res://tests/face_custom_sheet.tscn -- --out=/tmp/facecustom
-## Writes <out>_presets.png (8 presets), <out>_makeup.png (15 makeup/eye variants), <out>_close.png (3 close-ups).
+## Writes <out>_presets.png (8 presets), _mk_eyes / _mk_lips / _shapes / _skin / _hair (variant sheets), _close (3 close-ups), _ui_face / _ui_makeup.
 
 const FaceStyle := preload("res://assets/custom/characters/v2/kits/facestyle/face_style.gd")   # facecustom (preload: no class-cache dependency)
 var out := "/tmp/facecustom"
@@ -69,7 +69,8 @@ func _hairs() -> Array:
 	return []
 
 ## Lay out looks in a grid of heads; returns after the shot is saved.
-func _grid(looks: Array, labels: Array, cols: int, cell: float, path: String, size: float) -> void:
+func _grid(looks: Array, labels: Array, cols: int, cell: float, path: String, size: float, row_h: float = 0.0) -> void:
+	if row_h <= 0.0: row_h = cell
 	if holder: holder.queue_free()
 	holder = Node3D.new()
 	add_child(holder)
@@ -82,7 +83,7 @@ func _grid(looks: Array, labels: Array, cols: int, cell: float, path: String, si
 		m.set_appearance(looks[i])
 		var r := i / cols
 		var c := i % cols
-		m.position = Vector3((c - (cols - 1) / 2.0) * cell, -r * cell, r * 0.7)
+		m.position = Vector3((c - (cols - 1) / 2.0) * cell, -r * row_h, r * 0.7)
 		models.append(m)
 	await get_tree().create_timer(0.3).timeout
 	var eye_y: float = models[0].head_position().y - models[0].position.y + 0.09
@@ -90,13 +91,16 @@ func _grid(looks: Array, labels: Array, cols: int, cell: float, path: String, si
 		var l := Label3D.new()
 		l.text = labels[i]
 		l.font_size = 40
-		l.pixel_size = 0.0012
+		l.pixel_size = 0.0023 * cell * minf(1.0, 17.0 / maxf(String(labels[i]).length(), 1.0))
+		l.no_depth_test = true
 		l.modulate = Color("4a3426")
-		l.outline_size = 0
-		l.position = Vector3(models[i].position.x, models[i].position.y + eye_y - cell * 0.48, models[i].position.z + 0.3)
+		l.outline_size = 14
+		l.outline_modulate = Color("fff6e6")
+		l.render_priority = 10
+		l.position = Vector3(models[i].position.x, models[i].position.y + eye_y - maxf(cell * 0.56, 0.165), 3.0)
 		holder.add_child(l)
 	cam.size = size
-	cam.position = Vector3(0, eye_y - (rows - 1) * cell * 0.5 - 0.03, 6)
+	cam.position = Vector3(0, eye_y - (rows - 1) * row_h * 0.5 - 0.03, 6)
 	await get_tree().create_timer(1.2).timeout
 	await RenderingServer.frame_post_draw
 	get_viewport().get_texture().get_image().save_png(path)
@@ -122,46 +126,78 @@ func _sheet_presets() -> void:
 		a.hair_color = hc[i]
 		looks.append(a)
 		labels.append(p.label)
-	await _grid(looks, labels, 4, 0.5, out + "_presets.png", 1.12)
+	await _grid(looks, labels, 4, 0.34, out + "_presets.png", 0.86, 0.42)
 
-func _sheet_makeup() -> void:
+func _variants(V: Array, preset: String, hair: String, cols: int, cell: float, size: float, path: String, row_h: float = 0.0) -> void:
 	var base := CharacterModel.default_appearance()
 	base.hair_color = "#4b3024"
-	var hair: String = _hairs()[0] if not _hairs().is_empty() else ""
-	var V := [
-		["Soft wash", {"shadow": "soft", "shadow_color": "#c98a8e"}],
-		["Smoky", {"shadow": "smoky", "shadow_color": "#4a4a5e", "liner": "classic"}],
-		["Cut crease", {"shadow": "cut_crease", "shadow_color": "#7a5aa8", "shadow_color2": "#e0c090"}],
-		["Halo + shimmer", {"shadow": "halo", "shadow_color": "#b88a6a", "shadow_color2": "#e0c090", "shimmer": 0.8}],
-		["Outer V", {"shadow": "outer_v", "shadow_color": "#8a4a5a"}],
-		["Gradient", {"shadow": "gradient", "shadow_color": "#a07ab8", "shadow_color2": "#e8a0c0"}],
-		["Cat liner", {"liner": "cat", "lashes": "winged", "liner_thick": 0.8}],
-		["Puppy liner", {"liner": "puppy", "lashes": "doll", "eye_shape": "downturned"}],
-		["Red gloss", {"lip_color": "#d03a3a", "lip_amt": 0.9, "lip_gloss": 0.95}],
-		["Berry ombré", {"lip_color": "#9e3f5e", "lip_amt": 0.8, "lip_style": "ombre", "lip_gloss": 0.4}],
-		["Sun-kissed", {"blush": "sunkissed", "blush_amt": 0.9, "freckles": "nose", "freckle_amt": 0.8}],
-		["Freckles + draped", {"freckles": "full", "blush": "draped", "blush_amt": 0.8}],
-		["Hearts", {"paint": "hearts", "paint_color": "#e88aa0"}],
-		["Star pupils", {"pupil_style": "star", "eye_color2": "#3d72b8", "pupil": 0.7}],
-		["Sparkle", {"paint": "sparkle", "paint_color": "#f0c83a", "shadow": "soft", "shimmer": 1.0}],
-	]
 	var looks := []
 	var labels := []
 	for v in V:
-		var a := _look(base, "rosebud", v[1], hair)
-		a.face.shadow = v[1].get("shadow", "none")
+		var a := _look(base, preset, v[1], hair)
+		for k in ["skin", "eye_color", "hair_color"]:
+			if v[1].has("_" + k): a[k] = v[1]["_" + k]
+		a.face.erase("_skin"); a.face.erase("_eye_color"); a.face.erase("_hair_color")
 		looks.append(a)
 		labels.append(v[0])
-	await _grid(looks, labels, 5, 0.46, out + "_makeup.png", 1.32)
-	# eye shapes + brows sheet
-	looks = []
-	labels = []
+	await _grid(looks, labels, cols, cell, path, size, row_h)
+
+func _sheet_makeup() -> void:
+	var hairs := _hairs()
+	var hair: String = hairs[0] if not hairs.is_empty() else ""
+	var off := {"shadow": "none", "liner": "tight", "lip_amt": 0.0, "lashes": "natural"}
+	var E := [   # eyes: shadow styles, liner, lashes
+		["Soft wash", {"shadow": "soft", "shadow_color": "#c98a8e", "shadow_amt": 0.7}],
+		["Winged (outer V)", {"shadow": "outer_v", "shadow_color": "#8a4a5a", "shadow_amt": 0.7, "liner": "soft_wing"}],
+		["Smoky", {"shadow": "smoky", "shadow_color": "#4a4a5e", "shadow_amt": 0.7, "liner": "classic"}],
+		["Sparkle", {"shadow": "halo", "shadow_color": "#b88a6a", "shadow_color2": "#e0c090", "shimmer": 1.0, "shadow_amt": 0.7}],
+		["Gradient", {"shadow": "gradient", "shadow_color": "#a07ab8", "shadow_color2": "#e8a0c0", "shadow_amt": 0.7}],
+		["Liner: none", {"liner": "none", "lashes": "none"}],
+		["Liner: thin", {"liner": "tight"}],
+		["Liner: wing", {"liner": "soft_wing", "lashes": "winged"}],
+		["Liner: cat + bold lash", {"liner": "cat", "lashes": "bold", "liner_thick": 0.8}],
+		["Doll lash, navy liner", {"liner": "classic", "liner_color": "#2e3a5e", "lashes": "doll"}],
+	]
+	var L := [   # lips, blush, freckles, marks, eyes
+		["Petal gloss", {"lip_color": "#f2a0b8", "lip_amt": 0.8, "lip_gloss": 0.95}],
+		["Poppy red satin", {"lip_color": "#d03a3a", "lip_amt": 0.9, "lip_gloss": 0.5}],
+		["Berry matte", {"lip_color": "#9e3f5e", "lip_amt": 0.85, "lip_gloss": 0.05}],
+		["Coral blotted", {"lip_color": "#f08070", "lip_amt": 0.8, "lip_style": "blotted", "lip_gloss": 0.6}],
+		["Draped blush", {"blush": "draped", "blush_color": "#e07a70", "blush_amt": 0.9}],
+		["Sun-kissed + freckles", {"blush": "sunkissed", "blush_amt": 0.9, "freckles": "cheeks", "freckle_amt": 0.9}],
+		["Full freckles", {"freckles": "full", "freckle_amt": 1.0}],
+		["Beauty mark", {"mark": "cheek", "lip_color": "#c98472", "lip_amt": 0.6}],
+		["Heterochromia", {"eye_color2": "#3f8a4e", "pupil": 0.35}],
+		["Heart pupils, big", {"pupil_style": "heart", "pupil": 0.9, "_eye_color": "#7a5ab8"}],
+	]
+	for v in E + L:
+		for k in off:
+			if not v[1].has(k): v[1][k] = off[k]
+	await _variants(E, "rosebud", hair, 5, 0.29, 0.84, out + "_mk_eyes.png", 0.41)
+	await _variants(L, "rosebud", hair, 5, 0.29, 0.84, out + "_mk_lips.png", 0.41)
+	# eye shapes + brows
+	var S := []
 	var shapes := FaceStyle.option_ids("eye_shape")
 	var brows := FaceStyle.option_ids("brow")
-	for i in 8:
-		looks.append(_look(base, "clover", {"eye_shape": shapes[i], "brow": brows[i], "freckles": "none"}, hair))
-		labels.append("%s / %s brow" % [shapes[i], brows[i]])
-	await _grid(looks, labels, 4, 0.5, out + "_eyes.png", 1.12)
+	var lashes := FaceStyle.option_ids("lashes")
+	for i in 10:
+		S.append(["%s eye / %s brow / %s lash" % [shapes[i % shapes.size()], brows[i], lashes[i % 7]],
+			{"eye_shape": shapes[i % shapes.size()], "brow": brows[i], "lashes": lashes[i % 7], "freckles": "none", "liner": "tight"}])
+	await _variants(S, "clover", hair, 5, 0.29, 0.84, out + "_shapes.png", 0.41)
+	# skin tones under the warm key / lavender fill (every 2nd of the 30 + last) and two-tone hair
+	var T := []
+	for i in range(0, FaceStyle.SKIN_TONES.size(), 2):
+		T.append([FaceStyle.SKIN_TONES[i][1], {"_skin": FaceStyle.SKIN_TONES[i][0], "blush_color": "", "lip_amt": 0.0, "shadow": "none"}])
+	T.append([FaceStyle.SKIN_TONES[29][1], {"_skin": FaceStyle.SKIN_TONES[29][0], "blush_color": "", "lip_amt": 0.0, "shadow": "none"}])
+	await _variants(T, "clover", hair, 8, 0.215, 0.98, out + "_skin.png", 0.40)
+	var long_hair: String = hair
+	var H := [
+		["Ombré tips", {"hair_pattern": "ombre", "hair_color2": "#f4b8c8", "_hair_color": "#5e3a26"}],
+		["Dark roots", {"hair_pattern": "roots", "hair_color2": "#3a2a24", "_hair_color": "#f0d898"}],
+		["Ombré soft", {"hair_pattern": "ombre", "hair_color2": "#a8e0d8", "_hair_color": "#2f4170", "hair_blend": 1.0}],
+		["One colour", {"hair_pattern": "none", "_hair_color": "#b8502a"}],
+	]
+	await _variants(H, "sunny", long_hair, 4, 0.42, 0.95, out + "_hair.png")
 
 func _sheet_close() -> void:
 	var base := CharacterModel.default_appearance()
@@ -171,3 +207,28 @@ func _sheet_close() -> void:
 	looks[1].hair_color = "#2a2321"
 	looks[2].hair_color = "#2a2321"
 	await _grid(looks, ["Rosebud", "Maple", "Willow"], 3, 0.36, out + "_close.png", 0.42)
+	await _ui_check()
+
+## Creator smoke test: build the editor, open the Face / Makeup tabs, screenshot one.
+func _ui_check() -> void:
+	if holder: holder.queue_free()
+	holder = null
+	var layer := CanvasLayer.new()
+	add_child(layer)
+	var bg := ColorRect.new()
+	bg.color = Color("f3e6d2")
+	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
+	layer.add_child(bg)
+	var ed := UiCharacterEditor.new("wardrobe")
+	ed.appearance = FaceStyle.with_preset(CharacterModel.default_appearance(), "rosebud")
+	ed.set_anchors_preset(Control.PRESET_FULL_RECT)
+	ed.offset_left = 40; ed.offset_top = 30; ed.offset_right = -40; ed.offset_bottom = -30
+	layer.add_child(ed)
+	await get_tree().create_timer(0.5).timeout
+	for tab in ["makeup", "face"]:
+		ed._select_tab(tab)
+		await get_tree().create_timer(1.3).timeout
+		await RenderingServer.frame_post_draw
+		get_viewport().get_texture().get_image().save_png(out + "_ui_" + tab + ".png")
+		print("[facecustom] saved ui ", tab)
+	_check(ed.appearance.has("face") and ed._current_tab == "face", "creator Face/Makeup tabs build")

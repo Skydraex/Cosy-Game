@@ -26,22 +26,23 @@ void fragment() {
 	vec3 c = albedo.rgb;
 	if (use_vertex_color) {
 		float lum = dot(v_col.rgb, vec3(0.299, 0.587, 0.114));
-		c *= mix(v_col.rgb, vec3(lum), vc_value_only);
+		c *= mix(v_col.rgb, vec3(mix(1.0, lum, 0.45)), vc_value_only);
 	}
 	float rough = roughness;
 	float shine = 0.0;
 	vec3 emit = vec3(0.0);
 	if (lip_mode) {
 		vec2 q = (v_face - mouth_c) / mouth_w;
-		c = lip_colour(q, lip_natural.rgb);
-		rough = lip_rough(q);
+		float la = smoothstep(0.0, 0.8, v_col.a);          // COLOR.a = distance from the lip border (FaceStyle) -> soft edge
+		c = mix(albedo.rgb, lip_colour(q, lip_natural.rgb), la);
+		rough = mix(roughness, lip_rough(q), la);
 	} else if (use_face) {
 		face_makeup(v_face, c, shine, emit);
 		rough = mix(rough, 0.3, shine * 0.6);
 	}
 	ALBEDO = c;
 	ROUGHNESS = rough;
-	SPECULAR = lip_mode ? mix(0.4, 0.75, lip_gloss) : specular;
+	SPECULAR = lip_mode ? mix(specular, mix(0.4, 0.75, lip_gloss), smoothstep(0.0, 0.8, v_col.a)) : specular;
 	EMISSION = emit;
 }
 
