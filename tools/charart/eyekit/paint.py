@@ -248,7 +248,7 @@ def paint_lips(n=512):
     up = V >= 0.5
     tc = np.clip(t, 0, 1)
     b_up = LIP_UP * (1 - tc ** 2.6) ** 0.65 - 0.45 * np.exp(-(t / 0.09) ** 2) + 0.3 * np.exp(-((t - 0.24) / 0.10) ** 2)
-    b_lo = LIP_LO * (1 - tc ** 3.2) ** 0.55
+    b_lo = LIP_LO * (1 - tc ** 3.2) ** 0.55 + 0.45 * np.exp(-(t / 0.45) ** 2)
     border = np.where(up, b_up, b_lo)
     a = (1 - sstep(border - 0.9, border + 0.5, ring)) * (1 - sstep(0.86, 0.99, t)) * 0.9
     base = hexf("#D4747A")
@@ -258,7 +258,7 @@ def paint_lips(n=512):
     line = np.exp(-(ring / 1.3) ** 2)
     col = col + (dark - col) * (0.30 * line[..., None])
     col = col + (light - col) * (0.18 * up[..., None])
-    lower_c = np.exp(-((t / 0.42) ** 2 + ((ring - 3.2) / 1.6) ** 2)) * (~up)
+    lower_c = np.exp(-((t / 0.5) ** 2 + ((ring - 3.0) / 1.3) ** 2) ** 1.3) * (~up)
     col = col + (light - col) * (0.35 * lower_c[..., None])
     img = np.concatenate([col, a[..., None]], -1)
     save(np.clip(img, 0, 1), FACE_T + "/lips.png", "RGBA")

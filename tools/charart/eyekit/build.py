@@ -57,6 +57,14 @@ def build_kit(build="soft", iris="green", skin=(0.82, 0.44, 0.31), hair=(0.16, 0
     neck_z = float(arm.data.bones["Neck"].head_local[2])
     co, cz, k = CH.lower_face_compress(co, eyez0 - 0.014, chin0, max(chin_t, chin0), neck_z, fd["w"])
     print("COMPRESS k", round(k, 3), "chin", round(chin0, 4), "->", round(chin_t, 4), "W0", round(W0, 4), "s", round(fd["s"], 3))
+    # slimmer neck: scale about the neck axis between the jaw and the shoulders
+    chin_now = max(chin_t, chin0)
+    wn = FK.sstep(chin_now + 0.012, chin_now - 0.02, co[:, 2]) * FK.sstep(hy[2] - 0.20, hy[2] - 0.13, co[:, 2]) * FK.sstep(hy[1] - 0.075, hy[1] - 0.03, co[:, 1])
+    band = wn > 0.5
+    if band.any():
+        yc = float(co[band, 1].mean())
+        co[:, 0] *= 1 - (1 - f["neck"]) * wn
+        co[:, 1] = yc + (co[:, 1] - yc) * (1 - (1 - f["neck"]) * wn)
     # ---- landmarks
     eyes, eyes_old = {}, {}
     for side in ("Left", "Right"):

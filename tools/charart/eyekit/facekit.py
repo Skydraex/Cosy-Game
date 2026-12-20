@@ -39,7 +39,7 @@ EYE = dict(
     iris=28.5,         # iris angular radius (deg)
     A_in=43.5, A_out=44.5,   # opening half-widths (deg) towards the nose / the temple
     b_in=0.0, b_out=4.0,     # corner heights (deg): outer corner lifted = +3..4 deg tilt
-    Hu=24.0, Hl=25.5,        # upper / lower lid heights above/below the corner line (deg): lid covers ~12 % of the iris, lower lid touches it
+    Hu=21.5, Hl=25.5,        # upper / lower lid heights above/below the corner line (deg): lid covers ~12 % of the iris, lower lid touches it
     pu=0.86, pl=1.08,        # peak position shaping (upper peak slightly inward, lower slightly outward)
     th_u=0.085, th_l=0.050,  # lid margin thickness as a fraction of R (upper ~2.5 mm, lower ~1.5 mm)
     crease=7.0, under=2.5, corner=4.0,   # skin rim offsets beyond the lid margins (deg)
@@ -47,7 +47,7 @@ EYE = dict(
 )
 # round 3+: the head is rebuilt from the clean MakeHuman head (cleanhead.py); these shape it (FACE_BRIEF 2.1/2.2)
 FACE = dict(WH=0.70, face_w=1.05, chin_fwd=0.0025,     # face width / head height target -> lower-face compress; cheek-level widening
-            jaw_fill=0.0, chin_fill=0.0, cheeks=0.002, chin_taper=0.14, toe_in=2.0, ear=0.80,
+            jaw_fill=0.0, chin_fill=0.0, cheeks=0.002, chin_taper=0.14, neck=0.90, toe_in=2.0, ear=0.80,
             nose_proj=0.66, nose_w=0.80, nose_turn=11.0, nose_tip_r=0.0060, nose_up=0.0,
             muzzle_back=0.0040, lip_keep=0.75, upper_v=1.08, lower_v=1.1, upper_back=0.0030, lower_back=0.0015, corners=0.0016, smile_curve=0.0034, mouth_w=1.22,
             lip_up=5.0, lip_lo=6.2)      # vermilion border in edge rings from the mouth line (upper / lower)
