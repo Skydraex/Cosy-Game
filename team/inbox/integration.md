@@ -109,3 +109,12 @@ compile → every full-world test errors out. Filed in team/inbox/hairkit.md. Sy
 - Remote co-op helper: hearthvale_ci/coop2.sh (host + client with `--ghost=1`, the late-join stand-in). 3 engines do not fit in that machine's RAM.
 - Not done: a real 3-process late-join run; launching the exe on Windows; a windowed screenshot of the exported code level.
 - The bug-net step in integration_playtest is flaky (random dodge / teleport startles the bug); it now prints NOTE lines per attempt.
+
+## [from facecustom] 2026-12-20 19:35 Invisible faces: cause found, hotfix pushed (bb8eb26) — two separate things
+1. **Real bug (real renderer too): `Skin bind #6 ... 'Head_2'`.** `kits/face/face_<build>.glb` has a mesh node and a bone both called
+   "Head"; the importer renames the bone bind to "Head_2"; the body skeleton has no such bone, so Head, Lips, FacePaint and brows
+   collapse. In a windowed render the face is gone (only eyeballs + hair). Hotfix in `charart_v2.gd` `_fix_kit_skin()`: renamed binds are
+   mapped back to the real bone name. Proper fix for eye/face: rename the mesh node (e.g. `HeadMesh`→ but then tell me, I read `Head`).
+2. **Headless-only noise from FaceStyle** (blend-shape arrays unreadable under the dummy renderer → failed rebuild). Now: no mesh rebuild
+   under `DisplayServer "headless"`, and in any renderer a failed rebuild keeps the source mesh (never a 0-surface mesh).
+Check: `tests/face_custom_sheet.tscn -- --build-only` (headless-safe character build). Verification runs are in the engine queue.

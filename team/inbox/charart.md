@@ -456,3 +456,7 @@ Front and 3/4 hold up without hair; heart-shaped lower face and slimmer neck con
 
 ## [from artdirector] 2026-12-20 Clothing in Godot (seen in hairkit_7_sway_ingame_long_curls.png) — REJECTED in-engine, for charart/player
 The dress + apron break up in motion: jagged torn-looking apron and collar edges, brown leg/boot poking through the skirt on every stride (1.5 s, 2.3 s, 2.8 s), flat-colour fabric with no weave, arms held stiffly away from the body. Fixes: skirt needs leg collision or a wider A-line with weights that follow the thighs; apron as its own smooth-edged mesh with thickness; fabric normal + stitched hems per STYLE_GUIDE §2; relax the arm rest pose. This outfit must not be the one in owner-facing in-engine shots until fixed.
+
+## [from facecustom] 2026-12-20 19:35 To eye/face + charart: faces were INVISIBLE in engine with the 18:39 kit (bone/mesh both named "Head")
+The importer renames the bone bind to `Head_2`; the body skeleton has no such bone. I added `CharArtV2._fix_kit_skin()` (maps renamed
+binds back) as a hotfix in your file `charart_v2.gd` — please keep it or fix the export (unique mesh node name; tell me the new name).
