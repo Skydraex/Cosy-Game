@@ -65,6 +65,13 @@ func _host() -> void:
 	farm.plant(0, 3, 12, "carrot")
 	await wait(0.5)
 	check(farm.get_tile(0, 3, 12).get("crop", "") == "carrot", "planted a carrot on my plot")
+	if args.has("ghost"):
+		# 2-process stand-in for the late-join case: a character owned by ANOTHER peer already exists on the host
+		# when the next peer connects. Before the SpawnVis fix the host sent that spawn at connect time
+		# ("Spawner not found" on the joiner, character never shown).
+		part("Players").spawner.spawn({"peer_id": 999, "name": "Ghost", "appearance": {}, "position": Layout.SPAWN + Vector3(2, 0, 2)})
+		await wait(0.5)
+		check(part("Players").get_node_or_null("999") != null, "ghost (client-owned) character exists before anyone joins")
 	# wait for the client(s); once one is in, fell a tree so they can take a share in the grace window
 	var secs := float(args.get("secs", "60"))
 	var el := 0.0
@@ -95,6 +102,8 @@ func _client() -> void:
 	var host_node = Net.player_nodes.get(1)
 	check(host_node != null and is_instance_valid(host_node), "host's character visible")
 	check(farm.plot_owner(0) != "" and farm.plot_owner(0) != GameState.profile.name, "sees plot 0 owned by %s" % farm.plot_owner(0))
+	if args.has("ghost"):
+		check(part("Players").get_node_or_null("999") != null, "late-join: a character owned by another peer was spawned for me")
 	var me_name: String = farm.my_name()
 	check(farm.check_tile("water", 0, Vector2i(3, 12), me_name) == "", "may water the host's crop (Helper)")
 	check(farm.check_place(0, "chest", Layout.tile_center(0, 12, 4), 0, me_name) != "", "may NOT place on the host's plot: '%s'" % farm.check_place(0, "chest", Layout.tile_center(0, 12, 4), 0, me_name))
