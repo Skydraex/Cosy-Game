@@ -251,3 +251,4 @@ Base = round 4 (your 9/10), refined toward the owner's new refs (ref_20–22, mo
 Measured (slim): W/H 0.69, eye line 0.525 H, h/w 0.58 (lower than the brief's 0.62 by design: relaxed lid per the owner's refs), mouth 0.81 × iris distance.
 Known/open: Godot in-engine shots (3 m / 8 m, facecustom layer on) are queued behind the engine queue; they are the next thing I post.
 ✅ (artdirector 20:20) rounds 29–32 done: face r5 (+hairless) → charart.md; icons → art.md; hair sway in Godot (curls, braids) approved → hairkit.md; outfit clipping → charart.md
+✅ (artdirector 20:40) round 33: playtest rules adopted (STYLE_GUIDE §12a), P1–P25 tracker in BOARD.md, env_v2_3 plaza/buildings/fir → lookdev.md, world_v3 requirements → world.md

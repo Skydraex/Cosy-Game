@@ -8,7 +8,7 @@ Status: REJECTED → IN PROGRESS → APPROVED. Images in team/review/img/ (r0 = 
 | Buildings — bakery (HERO) | lookdev | **APPROVED** | r12_env_v2_2_bakery_cycles.png | Godot re-verify in plaza shot |
 | Buildings — cottage_rose (HERO) | lookdev | IN PROGRESS (near) | r9_cottage_v2_2.png | sage now; too much green, sharp tile tips, needs wobble |
 | Buildings — rollout (21) | lookdev | IN PROGRESS (geometry approved) | r12_env_v2_2_rollout_cycles.png | desaturate roofs, warm stone, greenhouse glass |
-| Trees (HERO: oak) | lookdev | **APPROVED for playtest in Godot (with fixes)**; willow REJECTED (near) | r28_env_v2_3_alltrees_godot.png, r28_env_v2_3_oak_godot.png | fix: black core spheres showing, flat one-tone canopy (needs 3 tones), busy leaf texture; willow strands = rosette garlands; fir still missing |
+| Trees (HERO: oak) | lookdev | Direction APPROVED (round 28/33); Forward+ shot with player pending | r33_env_v2_3_scenery_godot.png, r33_env_v2_3_fir_godot.png | fir added (good). Fix: dark cores, flat one-tone canopy, semi-transparent ghost leaf layer; trees are too SMALL (need 7–12 m) |
 | Rocks/ore | lookdev | REJECTED | r0_env_rocks.png | untextured |
 | Decor | lookdev | IN PROGRESS | r6_env_v2_1_plaza_decor_cycles.png | APPROVED: lamp_globe, topiary x3, iron_railing, raised_bed, urn_planter. Fountain: water shader needed. Rest of decor: retexture |
 | Starter house + rooms | housing | IN PROGRESS | r7_housing_v2_2.png, _3, _5, _6 | exterior textured (good); plaster blotches, choppy floor, bare interiors, flat big thatch roof |
@@ -43,3 +43,34 @@ crops/fish/bars, fountain water. REJECTED: faces (round 4: eyes/mouth/brows/hair
 | Hair sway in Godot (long curls) | hairkit | **APPROVED in-engine** | r31_hairkit_7_sway_ingame_long_curls.png | cap back-swing, face collision; hair material reads matte here (good) |
 | Player outfit in Godot (dress + apron) | charart/player | REJECTED in-engine | r31_hairkit_7_sway_ingame_long_curls.png | leg clips through skirt, jagged apron/collar edges, flat fabric, stiff arms |
 | Hair sway in Godot (braided pigtails) | hairkit | APPROVED in-engine (2 fixes) | r32_hairkit_7_sway_ingame_braids.png | last-joint hook kink; braid crosses the face on sharp turns |
+| Plaza vignette v2_3 (Godot) | lookdev | Direction APPROVED (best env frame yet); NOT final | r33_env_v2_3_plaza_golden_godot.png, r33_env_v2_3_plaza_close_godot.png | needs Forward+ + player for scale, grass/terrain, sky clouds, bigger fountain + trees, building scale check |
+| Buildings rollout v2_3 (Godot) | lookdev | Direction APPROVED for general store, blacksmith, florist; scale UNVERIFIED | r33_env_v2_3_buildings_godot.png, r33_env_v2_3_general_store_godot.png | no player in frame; black debug text on ground; single-storey eaves look low |
+
+## OWNER PLAYTEST v0.1 TRACKER (P1–P25, team/PLAYTEST_FEEDBACK_v0.1.md). Closed only on a Forward+ shot with the player in frame (or producer-confirmed test for gameplay items).
+| # | issue | owner team | art gate? | status | evidence |
+|---|---|---|---|---|---|
+| P1 | slim body: face mesh falls to the floor | facecustom + eye&face | yes | OPEN | — |
+| P2 | sturdy body: dress waist warped | wardrobe | yes | OPEN | — |
+| P3 | creator preview keeps moving | UI | check | OPEN | — |
+| P4 | black sketch lines from sun / around valley | lookdev + world | yes | OPEN | — |
+| P5 | can move while lying in bed | farm/player | no | OPEN | — |
+| P6 | movement too bouncy | movement | yes (movement_1) | OPEN | — |
+| P7 | instanced home plots + visit board | home plots | yes (plot look) | OPEN | — |
+| P8 | world a little bare (animals fine) | world/wildlife | yes | OPEN | — |
+| P9 | hair clips through hats; bald patches | hair + wardrobe | yes | OPEN (seen in r19/r25 facecustom sheets) | — |
+| P10 | quests stop after farm placed | quests | no | OPEN | — |
+| P11 | X close button does nothing | UI | no | OPEN | — |
+| P12 | floating lights (trading post) | social + world | yes | OPEN | — |
+| P13 | chatting villagers overlap | NPC | no | OPEN | — |
+| P14 | gazebo too small; mirror dead; ledger no collision | world + lookdev | yes (scale) | OPEN | — |
+| P15 | big beautiful fountain, cozy centre | world + lookdev | yes | IN PROGRESS (direction: r33 plaza) | r33_env_v2_3_plaza_golden_godot.png |
+| P16 | general art uplift (character, movement, clothing) | all art | yes | OPEN | — |
+| P17 | creator: breathing bounce | UI + movement | check | OPEN | — |
+| P18 | floating text on station signs | stations + lookdev + UI | yes | OPEN | — |
+| P19 | SCALE: buildings ≈ character height | world + lookdev | yes | OPEN (no player-in-frame shot yet) | — |
+| P20 | terrain needs a lot of work | world | yes | OPEN | — |
+| P21 | grass bare bones | world + lookdev | yes | OPEN | — |
+| P22 | overall polish/density | all env | yes | OPEN | — |
+| P23 | stuck in water; unstuck button; auto shore teleport | movement + world + water | check (shore slopes) | OPEN | — |
+| P24 | wisp path into water | events | no | OPEN | — |
+| P25 | water shows squares; massive overhaul | water | yes (water_1_*) | OPEN | — |

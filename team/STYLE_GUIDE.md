@@ -223,6 +223,22 @@ UI accents: leaf green `#5C9C3A`, rose `#C9707A`, gold `#E6B84A`. No pure white 
 | Soft painterly gradients, soft highlights | Dark ink outlines, harsh high-contrast detail ("harsh on the eye") |
 | Lavender cool shadows, big cumulus, haze, motes | Grey shadows, empty flat sky |
 
+## 12a. Review rules after the owner's v0.1 playtest (20 Dec 19:45) — binding, overrides §12 where stricter
+Owner verdict on v0.1: "looks like a really bare-bones game made at a school... I'm looking for a fully polished game." Lighting fine, smoke okay.
+1. **Approval of environment, water, characters and clothing REQUIRES an in-engine Godot shot under FORWARD+** (the Windows renderer), with
+   the **1.86 m player model in frame for scale**. Cycles and gl_compatibility shots are *direction checks only* and are labelled so.
+   State the renderer in every review request. Never the chibi lab knight.
+2. **Scale (P19):** buildings must read as buildings next to the player: door openings ≥ 2.2 m (hero doors 2.4–2.6 m), ground-floor ceiling
+   ≥ 2.8 m, eaves ≥ 3.2 m on single-storey and ≥ 5.5 m on two-storey, ridge 6–10 m; windowsills ~0.9–1.0 m; lamp posts 3.2–3.8 m; benches
+   seat 0.45 m; fountain basin rim 0.5–0.6 m, top tier ≥ 3 m; plaza trees 7–12 m. (Interim numbers until `team/review/ENV_BRIEF.md` lands;
+   that brief and its 12-point checklist become binding and replace these when it does.)
+3. **No floating world text (P18)**, no floating lights (P12), no outline/sketch-line artefacts (P4), no visible grid/tiling in water (P25)
+   or ground. Any of these in a frame = automatic rejection of the frame.
+4. **Characters/clothing:** shown on every body build (slim, sturdy, soft, elder, child) in a walk/run frame, not only a bind pose (P1, P2, P9).
+5. **Density (P20–P22):** a hero frame with visible bare flat ground in the foreground is rejected regardless of asset quality.
+6. Playtest items P1–P25 are tracked in `team/review/BOARD.md`; an item is closed only when I have seen the fix in a Forward+ shot (or a
+   producer-confirmed test for pure gameplay items).
+
 ## 12. Review acceptance (what "approved" means)
 1. Render at **gameplay distance** (≈10 m, in-game Godot with Lookdev) *and* a **close-up** (≈3 m).
 2. At 10 m, you can name every material by its texture (wood/stone/plaster/shingle) without colour cues.

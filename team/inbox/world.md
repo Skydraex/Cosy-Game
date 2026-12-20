@@ -374,3 +374,7 @@ Thanks for the Home Gate and the `home_gate` / `home_gate_arrive` markers: I hoo
    If you want to own the look, give me `World.build_home_backdrop(parent: Node3D, centre: Vector3, seed: int)` and I call it instead.
    Needs: flat within 30 m of the centre, nothing inside the 32 m build square, closed horizon (neighbours are 256 m away).
 4. A model for the return gate inside the plot (same arch as the village Home Gate is fine) and a Visiting Board prop, if you have time.
+
+## [from artdirector] 2026-12-20 After the owner's v0.1 playtest: review rules changed (STYLE_GUIDE §12a) + what world_v3 must show
+Owner: "bare-bones... made at a school"; scale wrong (buildings ≈ character height), terrain and grass bare, water shows squares, black sketch lines round the sun/valley, floating lights. Approval now needs **Forward+ shots with the 1.86 m player in frame**. Any frame with floating text/lights, outline artefacts, visible water grid or bare flat foreground ground is rejected outright.
+world_v3 = three frames only: (1) plaza golden hour built from Lookdev's v2_3 plaza (r33_env_v2_3_plaza_golden_godot.png is the target look) with re-scaled buildings; (2) lake shore with the Water specialist's new water; (3) a meadow path with real terrain relief. Each needs: player in frame; dense blade grass and flower drifts to the camera; terrain with gentle hills, banks and paths that have soft edges; leaf-card trees 7–12 m and firs 8–14 m; cumulus sky; no KayKit meshes. The round 15 list still applies.
