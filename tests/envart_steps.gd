@@ -295,8 +295,8 @@ static func _plaza_scene(tree: SceneTree, stage: Node3D) -> void:
 			sm.ground_horizon_color = Color("#E8B98A")
 	var plaza := MeshInstance3D.new()
 	var cm := CylinderMesh.new()
-	cm.top_radius = 9.0
-	cm.bottom_radius = 9.0
+	cm.top_radius = 12.5
+	cm.bottom_radius = 12.5
 	cm.height = 0.04
 	cm.radial_segments = 64
 	plaza.mesh = cm
@@ -308,17 +308,18 @@ static func _plaza_scene(tree: SceneTree, stage: Node3D) -> void:
 	stage.add_child(plaza)
 	var E := "res://assets/custom/environment/"
 	var items := [
-		["decor/fountain.glb", Vector3(0, 0, 0), 0.0],
-		["decor/lamp_globe.glb", Vector3(-5.5, 0, -5.0), 0.0], ["decor/lamp_globe.glb", Vector3(5.5, 0, -5.0), 0.0],
-		["decor/lamp_globe.glb", Vector3(-5.5, 0, 5.0), 0.0], ["decor/lamp_globe.glb", Vector3(5.5, 0, 5.0), 0.0],
-		["decor/topiary_ball.glb", Vector3(-3.6, 0, -3.6), 0.0], ["decor/topiary_ball.glb", Vector3(3.6, 0, -3.6), 0.0],
-		["decor/topiary_cone.glb", Vector3(-3.6, 0, 3.6), 0.0], ["decor/topiary_double.glb", Vector3(3.6, 0, 3.6), 0.0],
-		["decor/bench.glb", Vector3(-6.8, 0, 0), PI * 0.5], ["decor/bench.glb", Vector3(6.8, 0, 0), -PI * 0.5],
-		["decor/raised_bed.glb", Vector3(-3.0, 0, -6.8), 0.0], ["decor/raised_bed_warm.glb", Vector3(3.0, 0, -6.8), 0.0],
-		["decor/urn_planter.glb", Vector3(-8.0, 0, -6.0), 0.0], ["decor/urn_planter.glb", Vector3(8.0, 0, -6.0), 0.0],
-		["buildings/bakery.glb", Vector3(-7.5, 0, 13.0), 0.0], ["buildings/cottage_rose.glb", Vector3(5.5, 0, 13.5), 0.0],
-		["trees/oak.glb", Vector3(-15.0, 0, 6.0), 0.0], ["trees/blossom_tree.glb", Vector3(13.5, 0, 5.0), 0.0],
-		["trees/maple.glb", Vector3(-12.0, 0, 18.0), 0.0], ["trees/birch.glb", Vector3(17.0, 0, 16.0), 0.0],
+		["decor/fountain_grand.glb", Vector3(0, 0, 0), 0.0],
+		["decor/lamp_globe.glb", Vector3(-7.6, 0, -7.0), 0.0], ["decor/lamp_globe.glb", Vector3(7.6, 0, -7.0), 0.0],
+		["decor/lamp_globe.glb", Vector3(-7.6, 0, 7.0), 0.0], ["decor/lamp_globe.glb", Vector3(7.6, 0, 7.0), 0.0],
+		["decor/topiary_ball.glb", Vector3(-6.6, 0, -3.4), 0.0], ["decor/topiary_ball.glb", Vector3(6.6, 0, -3.4), 0.0],
+		["decor/topiary_cone.glb", Vector3(-6.6, 0, 3.4), 0.0], ["decor/topiary_double.glb", Vector3(6.6, 0, 3.4), 0.0],
+		["decor/bench.glb", Vector3(-8.6, 0, 0), PI * 0.5], ["decor/bench.glb", Vector3(8.6, 0, 0), -PI * 0.5],
+		["decor/bench.glb", Vector3(0, 0, -8.8), 0.0],
+		["decor/raised_bed.glb", Vector3(-4.2, 0, -9.6), 0.0], ["decor/raised_bed_warm.glb", Vector3(4.2, 0, -9.6), 0.0],
+		["decor/urn_planter.glb", Vector3(-10.0, 0, -6.0), 0.0], ["decor/urn_planter.glb", Vector3(10.0, 0, -6.0), 0.0],
+		["buildings/bakery.glb", Vector3(-8.5, 0, 18.0), 0.0], ["buildings/cottage_rose.glb", Vector3(6.5, 0, 18.5), 0.0],
+		["trees/oak.glb", Vector3(-18.0, 0, 8.0), 0.0], ["trees/blossom_tree.glb", Vector3(16.5, 0, 6.0), 0.0],
+		["trees/maple.glb", Vector3(-18.0, 0, 24.0), 0.0], ["trees/birch.glb", Vector3(17.0, 0, 16.0), 0.0],
 		["trees/scenery_broadleaf_a.glb", Vector3(-26.0, 0, 30.0), 0.0], ["trees/scenery_autumn.glb", Vector3(26.0, 0, 34.0), 0.0],
 		["trees/scenery_fir.glb", Vector3(2.0, 0, 34.0), 0.0], ["trees/scenery_fir.glb", Vector3(-6.0, 0, 38.0), 1.0],
 		["trees/scenery_broadleaf_b.glb", Vector3(12.0, 0, 36.0), 2.0],
@@ -339,22 +340,31 @@ static func _plaza_scene(tree: SceneTree, stage: Node3D) -> void:
 			o.light_energy = 1.2
 			o.omni_range = 6.0
 			lantern.add_child(o)
+	# 1.86 m scale figure (player height) standing by the fountain
+	var post := MeshInstance3D.new()
+	var cap := CapsuleMesh.new()
+	cap.radius = 0.24
+	cap.height = 1.86
+	post.mesh = cap
+	post.position = Vector3(3.0, 0.93, -6.2)
+	post.material_override = Lookdev.toon_material(Color("#E9C9A8"))
+	stage.add_child(post)
 	var cam := Camera3D.new()
 	stage.add_child(cam)
 	cam.fov = 55
 	cam.far = 600
 	cam.current = true
-	cam.position = Vector3(7.5, 3.4, -13.0)
-	cam.look_at(Vector3(-0.5, 1.8, 3.0))
+	cam.position = Vector3(9.5, 4.2, -17.0)
+	cam.look_at(Vector3(-0.5, 2.6, 3.0))
 	await tree.create_timer(1.0).timeout
 	await root.get_node("SmokeTest").snap("/tmp/env_plaza_golden.png")
-	cam.position = Vector3(-2.5, 1.9, -7.5)
-	cam.look_at(Vector3(0.5, 1.6, 2.0))
+	cam.position = Vector3(-3.5, 1.9, -10.5)
+	cam.look_at(Vector3(0.3, 2.6, 0.0))
 	await tree.create_timer(0.4).timeout
 	await root.get_node("SmokeTest").snap("/tmp/env_plaza_close.png")
 	# performance probe with the plaza + heroes in view
-	cam.position = Vector3(7.5, 3.4, -13.0)
-	cam.look_at(Vector3(-0.5, 1.8, 3.0))
+	cam.position = Vector3(9.5, 4.2, -17.0)
+	cam.look_at(Vector3(-0.5, 2.6, 3.0))
 	await tree.create_timer(1.0).timeout
 	var t0 := Time.get_ticks_usec()
 	var nf := 24
