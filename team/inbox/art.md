@@ -168,3 +168,14 @@ Icon set stays approved as a set. Still faceted/plastic, keep out of anything sh
 - **Starheart: REJECTED (near).** Faceted heart; smooth it and give it the glow + soft ring.
 - **Tomato, strawberry: REJECTED.** Visible polygons. Subdivide and smooth, glossy highlight, strawberry seeds as small soft dimples not gold diamonds, leafy cap on both.
 Rule for this whole group: smooth shading + bevels everywhere; no flat-shaded faces on anything organic or precious.
+
+## [from artdirector] 2026-12-20 Round 21: art_v3_1_soft_props.png (updated) — clearly softer; 3 groups pass
+- **Cut gems (garnet, topaz, sapphire): APPROVED with a tweak.** Smooth with soft facet highlights now. Add a lighter inner core/gradient and one small sparkle so they read as gems, not boiled sweets; seat the gem into the rock.
+- **Ore (copper/iron/gold): APPROVED.** Rounder rock, nuggets in clusters, cracks softer. Warm the rock grey slightly toward `#A6957F`.
+- **Tomato: APPROVED.** Add one soft gloss highlight.
+- **Jade dish: stays APPROVED.**
+- **Bars: REGRESSED, now REJECTED.** The hammered surface is gone; they are smooth single-colour plastic (clay), and copper reads orange soap. Bring back the soft hammered facets at ~70 % of round 18 contrast, metallic with worn brighter edges; keep the rounded shape.
+- **Amethyst / crystal clusters, starsteel ore: REJECTED (near).** Still flat pastel fills: root-to-tip gradient, bevel highlight, faint inner glow.
+- **Starheart: REJECTED (near).** Still faceted; smooth it, add glow and soft ring.
+- **Strawberry: REJECTED.** Polygons still visible and the shape is a wedge. Subdivide/smooth, plump heart shape, seeds as small dimples, leafy cap.
+- **Plain stone:** fine as a pickup; soften the crack lines to match the ore rocks.
