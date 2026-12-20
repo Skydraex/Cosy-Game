@@ -256,7 +256,7 @@ func _rq_set_share(pid: int, share: float) -> void:
 func _apply_perms(pid: int, perms: Dictionary, share: float) -> void:
 	plot_data(pid)["perms"] = perms
 	plot_data(pid)["share"] = share
-	plot_nodes[pid].sign_node.refresh()
+	_plot_node(pid).sign_node.refresh()
 	perms_changed.emit(pid)
 	if _banner_pid == pid: _show_plot_banner(pid)   # live update for visitors standing there
 
@@ -435,9 +435,14 @@ func _rq_push(pid: int, who: String) -> void:
 	var peer := _sender()
 	if not is_owner(pid, peer_name(peer)) or who == plot_owner(pid): return
 	_log(pid, peer_name(peer), "asked to leave", who)
+	var home := get_tree().get_first_node_in_group("home_plots")
 	for id in Net.players:
 		if String(Net.players[id].get("name", "")) == who:
-			if id == Net.my_id(): _apply_push(pid)
+			if home and home.has_method("send_peer_to_valley") and int(home.pid_of_peer(id)) == pid:
+				# instanced plots (SPEC v12): the visitor goes back to the valley's Home Gate
+				home.send_peer_to_valley(id)
+				_grant(id, {"toast": "%s asked you to head home for now." % plot_owner(pid)})
+			elif id == Net.my_id(): _apply_push(pid)
 			else: _apply_push.rpc_id(id, pid)
 
 @rpc("authority", "call_remote", "reliable")
@@ -573,6 +578,10 @@ func _rq_claim(pid: int) -> void:
 	if not Net.is_host(): return
 	var peer := _sender()
 	var who := peer_name(peer)
+	# SPEC v12: nothing is claimed in the game (see ensure_home_plot); this stays for tests and tools, and may ask the
+	# provider for more plot ids
+	var prov := _provider()
+	if pid >= plot_count() and pid < 64 and prov and prov.has_method("ensure_count"): prov.ensure_count(pid + 1)
 	if pid < 0 or pid >= plot_count(): return
 	if plot_owner(pid) != "":
 		_grant(peer, {"fail": "%s already farms here." % plot_owner(pid)})
@@ -589,30 +598,31 @@ func _rq_claim(pid: int) -> void:
 func _apply_owner(pid: int, owner_name: String, help: bool) -> void:
 	var p := plot_data(pid)
 	p.owner = owner_name
-	plot_nodes[pid].refresh_owner()
+	_plot_node(pid).refresh_owner()
 	Events.plot_claimed.emit(pid, owner_name)
 	if owner_name == my_name():
-		Events.toast.emit("This plot is yours! Till the soil with your hoe and plant some seeds.", "good")
-	elif owner_name != "":
-		Events.toast.emit("%s claimed a farm plot." % owner_name, "info")
+		Events.toast.emit("This is your home plot! Place soil from the build menu (B), then till and plant.", "good")
 
 # ================================================================= plot geometry (SPEC v12 seam)
-## ALL Farm code asks these six functions where a plot is, never Layout directly. Default = the four Layout plots.
+## ALL Farm code asks these six functions where a plot is, never Layout directly. In the game the Home part
+## (src/home/home_plots.gd) is the provider: plots are instanced, one per character, and nothing is claimed.
 ## The instanced home-plot system (SPEC v12) can take over by setting `FarmManager.plot_provider` to an object with
 ## `plot_count() -> int` and `plot_center(pid) -> Vector3` (optional `plot_at(pos) -> int`); a plot is always a
 ## PLOT_SIZE square with the 2 m tile grid around its centre. Call `Farm.sync_plot_nodes()` after the count changes.
 static var plot_provider: Object = null
+## Without a provider (isolated test scenes with no Home part) Farm runs on this many free plots at Layout.plot_center.
+const ISO_PLOTS := 4
 
 static func _provider() -> Object:
 	return plot_provider if plot_provider != null and is_instance_valid(plot_provider) else null
 
 static func plot_count() -> int:
 	var p := _provider()
-	return int(p.plot_count()) if p else Layout.PLOTS.size()
+	return int(p.plot_count()) if p else maxi(ISO_PLOTS, int(GameState.world.get("home_count", 0)))
 
 static func plot_center(pid: int) -> Vector3:
 	var p := _provider()
-	return p.plot_center(pid) if p else Layout.PLOTS[pid]
+	return p.plot_center(pid) if p else Layout.plot_center(pid)
 
 static func plot_rect(pid: int) -> Rect2:
 	var c := plot_center(pid)
@@ -635,12 +645,20 @@ static func tile_at(pid: int, pos: Vector3) -> Vector2i:
 
 ## Create FarmPlot views for plots that appeared since _ready (instanced plots come and go).
 func sync_plot_nodes() -> void:
-	while plot_nodes.size() < plot_count():
+	_grow_plot_nodes(plot_count())
+
+func _grow_plot_nodes(n: int) -> void:
+	while plot_nodes.size() < n:
 		var p := FarmPlot.new()
 		add_child(p)
 		p.setup(self, plot_nodes.size())
 		plot_nodes.append(p)
 		plot_data(plot_nodes.size() - 1)
+
+## View of a plot, made on demand (a peer can hear about a new plot before its plot count is updated).
+func _plot_node(pid: int) -> FarmPlot:
+	if pid >= plot_nodes.size(): _grow_plot_nodes(pid + 1)
+	return plot_nodes[pid]
 
 ## SPEC v12: no claim step. Host: the plot that belongs to `who`, giving them the first free one if they have none.
 ## Returns -1 only when every plot is taken (the provider should then add one and call sync_plot_nodes()).
@@ -805,7 +823,7 @@ func _apply_tile_changes(pid: int, changes: Dictionary, fx: String, peer: int) -
 		var d: Dictionary = changes[key]
 		if d.is_empty(): tiles.erase(key)
 		else: tiles[key] = d
-		plot_nodes[pid].set_tile(key, d, fx)
+		_plot_node(pid).set_tile(key, d, fx)
 		if n == 0:
 			var kxz: PackedStringArray = String(key).split(",")
 			var sp := tile_center(pid, int(kxz[0]), int(kxz[1]))
@@ -894,7 +912,7 @@ static func grow_tiles(tiles: Dictionary) -> void:
 @rpc("authority", "call_local", "reliable")
 func _apply_tiles(pid: int, tiles: Dictionary) -> void:
 	plot_data(pid).tiles = tiles
-	plot_nodes[pid].sync_tiles(tiles)
+	_plot_node(pid).sync_tiles(tiles)
 
 ## Host API for Weather: rain waters every tilled/planted soil tile on every plot.
 func water_all_outdoor_soil() -> void:
@@ -1475,7 +1493,7 @@ func _apply_building(pid: int, uid: String, b: Dictionary, fx: String) -> void:
 	var old: Dictionary = blds.get(uid, {})
 	if b.is_empty(): blds.erase(uid)
 	else: blds[uid] = b
-	plot_nodes[pid].set_building(uid, b, fx)
+	_plot_node(pid).set_building(uid, b, fx)
 	if fx == "place" or fx == "move": sfx("build_pop", Vector3(float(b.x), 0, float(b.z)))
 	elif fx == "remove" and not old.is_empty(): sfx("build_remove", Vector3(float(old.x), 0, float(old.z)))
 	# soil beds own their tiles
@@ -1483,13 +1501,13 @@ func _apply_building(pid: int, uid: String, b: Dictionary, fx: String) -> void:
 	if not old.is_empty() and (b.is_empty() or float(old.x) != float(b.x) or float(old.z) != float(b.z)):
 		for k in soil_tile_keys(pid, String(old.id), float(old.x), float(old.z)):
 			tiles.erase(k)
-			plot_nodes[pid].set_tile(k, {}, "")
+			_plot_node(pid).set_tile(k, {}, "")
 	if not b.is_empty():
 		var bonus := float(BuildCatalogue.get_entry(String(b.id)).get("grow_bonus", 0.0))
 		for k in soil_tile_keys(pid, String(b.id), float(b.x), float(b.z)):
 			if not tiles.has(k):
 				tiles[k] = {"soil": uid, "tilled": false, "crop": "", "days": 0.0, "watered": false, "q": bonus}
-			plot_nodes[pid].set_tile(k, tiles[k], "soil" if fx == "place" or fx == "move" else "")
+			_plot_node(pid).set_tile(k, tiles[k], "soil" if fx == "place" or fx == "move" else "")
 
 # ================================================================= personal storage (SPEC v7.2, Palia-style)
 const STORAGE_STACK := 999
@@ -1757,7 +1775,7 @@ func _apply_display(pid: int, uid: String, shows: Array) -> void:
 	var b: Dictionary = plot_data(pid).buildings.get(uid, {})
 	if b.is_empty(): return
 	b["shows"] = shows
-	var node: FarmBuilding = plot_nodes[pid].buildings.get(uid, null)
+	var node: FarmBuilding = _plot_node(pid).buildings.get(uid, null)
 	if node: node.refresh_display()
 	display_changed.emit(uid)
 

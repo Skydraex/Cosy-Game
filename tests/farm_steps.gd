@@ -29,7 +29,7 @@ static func run(tree: SceneTree) -> void:
 	cam.fov = 50
 	tree.root.add_child(cam)
 	cam.make_current()
-	var c: Vector3 = Layout.PLOTS[pid]
+	var c: Vector3 = Layout.plot_center(pid)
 	var r := Layout.plot_rect(pid)
 
 	# unclaimed sign shot

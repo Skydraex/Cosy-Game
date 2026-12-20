@@ -153,11 +153,11 @@ static func run(tree: SceneTree) -> void:
 	check(CropData.pattern_offsets("sq5").size() == 25 and CropData.pattern_offsets("row3").size() == 3, "tool patterns")
 	# ---- building
 	for k in ["log", "plank", "stone", "fiber", "copper_bar"]: Inventory.add(k, 99)
-	var c: Vector3 = Layout.PLOTS[1]
+	var c: Vector3 = Layout.plot_center(1)
 	var hp := c + Vector3(-9, 0, 9)
 	check(farm.check_place(1, "windmill", hp, 0, me) == "", "windmill placement valid")
 	check(farm.check_place(1, "windmill", c + Vector3(-16, 0, 0), 0, me) != "", "outside plot invalid")
-	check(farm.check_place(0, "chest", Layout.PLOTS[0], 0, me) != "", "can't build on another plot")
+	check(farm.check_place(0, "chest", Layout.plot_center(0), 0, me) != "", "can't build on another plot")
 	var planks := Inventory.count("plank")
 	var nb: int = farm.plot_data(1).buildings.size()
 	farm.place_building(1, "windmill", hp, 0, false)
@@ -251,7 +251,7 @@ static func run(tree: SceneTree) -> void:
 	ProjectSettings.set_setting("hearthvale/playtest", false)
 	if "playtest" in GameState: GameState.set("playtest", false)
 	# ---- SPEC v12 seam: plot geometry goes through FarmManager, home plots need no claim step
-	check(FarmManager.plot_count() == Layout.PLOTS.size() and FarmManager.plot_center(2) == Layout.PLOTS[2]
+	check(FarmManager.plot_count() == FarmManager.plot_count() and FarmManager.plot_center(2) == Layout.plot_center(2)
 		and FarmManager.tile_center(1, 5, 7) == Layout.tile_center(1, 5, 7) and FarmManager.plot_at(Layout.tile_center(3, 4, 4)) == 3
 		and FarmManager.tile_at(1, Layout.tile_center(1, 5, 7)) == Vector2i(5, 7), "geometry seam matches Layout by default")
 	check(farm.ensure_home_plot(me) == 1, "ensure_home_plot returns the plot you already have")

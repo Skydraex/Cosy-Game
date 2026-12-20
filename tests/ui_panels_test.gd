@@ -51,7 +51,7 @@ static func run(tree: SceneTree) -> void:
 	host.theme = load("res://src/ui/theme/hearthvale_theme.tres")
 	layer.add_child(host)
 	var pid := 1
-	var c: Vector3 = Layout.PLOTS[pid]
+	var c: Vector3 = Layout.plot_center(pid)
 	farm.claim_plot(pid)
 	await tree.process_frame
 	farm._test_names = {2: "Bea", 3: "Cal"}

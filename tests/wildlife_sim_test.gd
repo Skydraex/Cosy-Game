@@ -48,7 +48,7 @@ func _run() -> void:
 	print("[wlsim] manager added in %d ms" % (Time.get_ticks_msec() - t0))
 	for i in 5:
 		await physics_frame
-	var spots := [["meadow", Layout.MEADOW.center, 8.0], ["plots", Layout.PLOTS[0], 7.0], ["village", Layout.VILLAGE, 13.0],
+	var spots := [["meadow", Layout.MEADOW.center, 8.0], ["plots", Layout.LEGACY_PLOTS[0], 7.0], ["village", Layout.VILLAGE, 13.0],
 		["lake", Layout.LAKE.center + Vector3(0, 0, -Layout.LAKE.radius - 4.0), 19.0], ["night", Layout.VILLAGE, 23.0]]
 	for sp in spots:
 		gs.world.time.minute = int(sp[2] * 60.0)

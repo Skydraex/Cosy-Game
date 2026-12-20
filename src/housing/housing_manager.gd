@@ -31,17 +31,11 @@ func _ready() -> void:
 	attach = HousingAttachMode.new()
 	attach.mgr = self
 	add_child(attach)
-	for pid in Layout.PLOTS.size():
-		var v: HouseView = HouseView.new()
-		v.setup(pid)
-		add_child(v)
-		views[pid] = v
 	if Net.is_host():
-		for pid in Layout.PLOTS.size():
+		for pid in plot_count():
 			if plot_owner(pid) != "" and house_data(pid).is_empty():
 				_set_house(pid, make_starter_house(pid))
-	for pid in views:
-		views[pid].rebuild(house_data(pid))
+	sync_views()
 	Events.plot_claimed.connect(_on_plot_claimed)
 	Events.use_item.connect(_on_use_item)
 	Events.ui_panel_toggled.connect(func(p, o): _open_panels[p] = o)
@@ -51,6 +45,26 @@ func _register_items() -> void:
 	for d in HouseKit.item_defs():
 		if not ItemDB.has(d.id):
 			ItemDB.register(d)
+
+# ================================================================= plots (SPEC v12: instanced home plots)
+## Number of plot ids (0..count-1): the same range Farm uses (the Home part is its provider).
+func plot_count() -> int:
+	return FarmManager.plot_count()
+
+## One HouseView per plot id; called again by Home whenever a plot is added.
+func sync_views() -> void:
+	for pid in plot_count():
+		_view(pid)
+
+## The view of a plot, made on demand (a peer can hear about a new plot's house before its plot count is updated).
+func _view(pid: int) -> HouseView:
+	if not views.has(pid):
+		var v: HouseView = HouseView.new()
+		v.setup(pid)
+		add_child(v)
+		views[pid] = v
+		v.rebuild(house_data(pid))
+	return views[pid]
 
 # ================================================================= helpers / identity
 func farm() -> Node:
@@ -69,7 +83,7 @@ func peer_name(peer: int) -> String:
 	return Net.player_name(peer)
 
 func plot_owner(pid: int) -> String:
-	if pid < 0 or pid >= Layout.PLOTS.size(): return ""
+	if pid < 0 or pid >= plot_count(): return ""
 	var p = GameState.world.get("plots", {}).get(str(pid), {})
 	return String(p.get("owner", "")) if p is Dictionary else ""
 
@@ -77,7 +91,7 @@ func my_plot_id() -> int:
 	var f: Node = farm()
 	if f and f.has_method("my_plot_id"): return f.my_plot_id()
 	var me := my_name()
-	for i in Layout.PLOTS.size():
+	for i in plot_count():
 		if plot_owner(i) == me: return i
 	return -1
 
@@ -176,7 +190,7 @@ func is_inside(pos: Vector3) -> bool:
 ## Plot id whose house contains pos, or -1.
 func house_at(pos: Vector3) -> int:
 	for pid in views:
-		if views[pid].contains(pos): return pid
+		if views.has(pid) and views[pid].contains(pos): return pid
 	return -1
 
 ## True if a ground rect (world XZ) overlaps a house footprint (incl. a little porch room) — Farm uses this.
@@ -268,9 +282,9 @@ func _log(pid: int, who: String, what: String, id: String) -> void:
 
 ## Placement check for a new room (grid coords). "" = OK.
 func check_attach(pid: int, n: int, gx: int, gz: int, who: String) -> String:
-	if pid < 0: return "Claim a plot first."
+	if pid < 0: return "Go through the Home Gate first."
 	if not can_build(pid, who):
-		return "%s hasn't given you permission to build here." % plot_owner(pid) if plot_owner(pid) != "" else "Claim a plot first."
+		return "%s hasn't given you permission to build here." % plot_owner(pid) if plot_owner(pid) != "" else "Go through the Home Gate first."
 	var h: Dictionary = house_data(pid)
 	var rooms: Dictionary = h.get("rooms", {})
 	var gr := Rect2i(gx, gz, n, n)
@@ -452,7 +466,7 @@ func _apply_room(pid: int, rid: String, room: Dictionary, door_key: String) -> v
 		if not door_key in h.doors: h.doors.append(door_key)
 		var nx := int(rid.substr(1)) + 1
 		h["next"] = maxi(int(h.get("next", 2)), nx)
-	views[pid].rebuild(h, rid)
+	_view(pid).rebuild(h, rid)
 	_refresh_inside()
 	room_built.emit(String(HouseKit.blueprint_for_size(int(room.get("size", 3))).get("id", "")), plot_owner(pid))
 
@@ -500,7 +514,7 @@ func _apply_remove(pid: int, rid: String, _gone: Array) -> void:
 	if h.is_empty(): return
 	if not Net.is_host() and h.rooms.has(rid):
 		_remove_room(h, rid)
-	var v: HouseView = views[pid] as HouseView
+	var v: HouseView = _view(pid)
 	if v.rooms.has(rid):
 		HouseFx.dust(self, v.rooms[rid].global_position, v.rooms[rid].size * HouseKit.U * 0.5, 18)
 	v.rebuild(h)
@@ -509,7 +523,7 @@ func _apply_remove(pid: int, rid: String, _gone: Array) -> void:
 @rpc("authority", "call_local", "reliable")
 func _apply_house(pid: int, h: Dictionary, fx: String) -> void:
 	_set_house(pid, h)
-	views[pid].rebuild(h, "r1" if fx == "build" else "")
+	_view(pid).rebuild(h, "r1" if fx == "build" else "")
 	_refresh_inside()
 
 func _grant(peer: int, payload: Dictionary) -> void:

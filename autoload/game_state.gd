@@ -12,6 +12,7 @@ extends Node
 ## Subsystems mutate world ONLY on the host, then broadcast the change by RPC (see SPEC.md).
 
 signal world_loaded   # fired on host after load/new and on clients after snapshot arrives
+signal character_saving   # just before the character file is written (systems copy per-character data into profile)
 
 const MINUTES_PER_DAY := 1440
 const REAL_SECONDS_PER_GAME_MINUTE := 1.0   # 24 real minutes per day
@@ -127,6 +128,7 @@ func load_world(name: String) -> bool:
 
 func save_character() -> void:
 	if profile.name == "": return
+	character_saving.emit()
 	DirAccess.make_dir_recursive_absolute("user://characters")
 	var pos := last_position
 	var me := Net.local_player()

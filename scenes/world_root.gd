@@ -13,6 +13,7 @@ extends Node3D
 const PARTS := [
 	["World", "res://src/world/world_builder.gd"],
 	["Resources", "res://src/gameplay/resource_manager.gd"],
+	["Home", "res://src/home/home_plots.gd"],        # instanced home plots (v12): before Farm + Housing
 	["Farm", "res://src/farm/farm_manager.gd"],
 	["Housing", "res://src/housing/housing_manager.gd"],
 	["Weather", "res://src/weather/weather_manager.gd"],

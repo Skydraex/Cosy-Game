@@ -17,7 +17,7 @@ func setup(pid: int) -> void:
 	name = "House%d" % pid
 
 static func origin_of(pid: int) -> Vector3:
-	var c: Vector3 = Layout.PLOTS[pid]
+	var c: Vector3 = Layout.plot_center(pid)
 	var top := c.z - Layout.PLOT_SIZE * 0.5
 	return Vector3(c.x - 1.5 * HouseKit.U, 0.0, top + 0.75)
 

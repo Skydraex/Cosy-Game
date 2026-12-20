@@ -681,9 +681,9 @@ func _build_flocks() -> void:
 	rng.seed = Layout.SEED + 5151
 	var defs := [
 		["songbird", 6, Layout.VILLAGE, 30.0],
-		["songbird", 5, (Layout.PLOTS[0] + Layout.PLOTS[1]) * 0.5, 34.0],
-		["songbird", 5, (Layout.PLOTS[2] + Layout.PLOTS[3]) * 0.5, 34.0],
-		["magpie", 2, Layout.PLOTS[3], 22.0],
+		["songbird", 5, (Layout.LEGACY_PLOTS[0] + Layout.LEGACY_PLOTS[1]) * 0.5, 34.0],
+		["songbird", 5, (Layout.LEGACY_PLOTS[2] + Layout.LEGACY_PLOTS[3]) * 0.5, 34.0],
+		["magpie", 2, Layout.LEGACY_PLOTS[3], 22.0],
 		["magpie", 2, Layout.VILLAGE + Vector3(-12, 0, 14), 20.0],
 		["songbird", 5, Layout.MEADOW.center, 40.0],
 	]

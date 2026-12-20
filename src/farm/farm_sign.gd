@@ -40,7 +40,9 @@ func setup(f: FarmManager, pid: int) -> void:
 
 func refresh() -> void:
 	var owner_name: String = farm.plot_owner(plot_id) if farm else ""
-	var text := "For claim" if owner_name == "" else "%s's\nFarm" % owner_name
+	# SPEC v12: plots are instanced and never claimed; a plot without an owner is just a free slot nobody can reach
+	visible = owner_name != ""
+	var text := "" if owner_name == "" else "%s's\nHome" % owner_name
 	for l in _labels:
 		l.text = text
 		var w := maxf(1.0, _labels[0].width * _labels[0].pixel_size)
@@ -56,7 +58,7 @@ func get_interact_text(player) -> String:
 	if waiting > 0:
 		return "Collect returned items (%d)" % waiting
 	if owner_name == "":
-		return "Claim this plot" if farm.plot_of(who) == -1 else ""
+		return ""
 	if owner_name == who:
 		return "Plot Permissions"
 	return ""
@@ -68,11 +70,7 @@ func interact(player) -> void:
 	if farm.returned_count(who) > 0:
 		farm.collect_returned()
 		return
-	if owner_name == "":
-		if player and player.has_method("play_action"):
-			await player.play_action("Interact", 0.8)
-		farm.claim_plot(plot_id)
-	elif owner_name == who:
+	if owner_name == who:
 		Events.open_panel.emit("plot_permissions", {"plot_id": plot_id})
 
 func get_interact_position() -> Vector3:

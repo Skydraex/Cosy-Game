@@ -22,6 +22,11 @@ func _ready() -> void:
 	Net.peer_ready.connect(_on_peer_ready)
 	multiplayer.peer_disconnected.connect(_on_peer_disconnected)
 	Net.players_changed.connect(_on_players_changed)
+	# instanced home plots (SPEC v12): players only sync with, and see, peers in the same instance
+	var home := _home()
+	if home and home.has_signal("where_changed"):
+		home.connect("where_changed", _on_where_changed)
+	Events.player_spawned.connect(func(_id, _p): _apply_instances.call_deferred())
 
 func _on_peer_ready(id: int) -> void:
 	if not Net.is_host(): return
@@ -56,6 +61,46 @@ func _refresh_visibility() -> void:
 			for n in ["Sync", "SpawnVis"]:
 				var sync := p.get_node_or_null(n) as MultiplayerSynchronizer
 				if sync: sync.update_visibility()
+
+# ---------------------------------------------------------------- instances (SPEC v12)
+const PARKED := Vector3(0, -500, 0)     # where the stand-in of a player in another instance waits on a client
+
+func _home() -> Node:
+	return get_node_or_null("../Home")
+
+func _same_instance(a: int, b: int) -> bool:
+	var home := _home()
+	return home == null or not home.has_method("same_instance") or bool(home.same_instance(a, b))
+
+func _on_where_changed() -> void:
+	_refresh_visibility()
+	_apply_instances()
+
+## Hide every player who is not in the local player's instance. On clients their stand-in is parked far below the
+## world (no fresh positions arrive for it); the host keeps real positions because it validates everyone's requests.
+func _apply_instances() -> void:
+	var me := multiplayer.get_unique_id()
+	for p in get_children():
+		if not (p is Player) or p.peer_id == me: continue
+		var same := _same_instance(p.peer_id, me)
+		if same and not p.visible:
+			# coming back into view: stay hidden until a fresh position has arrived (clients), never show the parked spot
+			if Net.is_host() or p.net_pos.distance_to(PARKED) > 1.0:
+				p.visible = true
+		elif not same:
+			p.visible = false
+			if not Net.is_host():
+				p.net_pos = PARKED
+				p.global_position = PARKED
+
+func _process(_delta: float) -> void:
+	# reveal players whose first position in our instance has arrived
+	if Net.is_host() or Net.offline: return
+	var me := multiplayer.get_unique_id()
+	for p in get_children():
+		if p is Player and not p.visible and p.peer_id != me and p.net_pos.distance_to(PARKED) > 1.0 and _same_instance(p.peer_id, me):
+			p.global_position = p.net_pos
+			p.visible = true
 
 func _on_peer_disconnected(id: int) -> void:
 	ready_peers.erase(id)
@@ -105,7 +150,10 @@ func _make_synchronizer(p: Player) -> MultiplayerSynchronizer:
 	sync.replication_interval = Player.SYNC_INTERVAL
 	sync.delta_interval = Player.SYNC_INTERVAL
 	sync.public_visibility = true
-	sync.add_visibility_filter(_visible_to)
+	# position/animation state goes to the host (always) and to peers in the same instance as this player
+	var owner_id := p.peer_id
+	sync.add_visibility_filter(func(peer: int) -> bool:
+		return _visible_to(peer) and (peer == 1 or peer == owner_id or _same_instance(owner_id, peer)))
 	var cfg := SceneReplicationConfig.new()
 	for prop in ["net_pos", "net_yaw", "net_speed", "net_air"]:
 		var path := NodePath(".:" + prop)

@@ -194,14 +194,19 @@ func _step_plot() -> void:
 	var farm := part("Farm")
 	if farm == null: return skip("no Farm")
 	var pid := -1
-	for i in Layout.PLOTS.size():
-		if farm.plot_owner(i) == "":
-			pid = i
-			break
-	put_player(Layout.PLOTS[pid] + Vector3(0, 0, 10))
-	farm.claim_plot(pid)
-	await wait(1.5)
-	check(farm.my_plot_id() == pid, "claimed plot %d" % pid)
+	# SPEC v12: no claiming. The Home Gate takes you to your own instanced plot (created on the first trip).
+	var home := part("Home")
+	if home == null: return skip("no Home part")
+	home.go_home()
+	var t := 0.0
+	while (int(home.current_pid()) < 0 or home.is_travelling()) and t < 15.0:
+		await wait(0.25)
+		t += 0.25
+	pid = int(farm.my_plot_id())
+	check(pid >= 0 and int(home.current_pid()) == pid, "went through the Home Gate to my own plot %d" % pid)
+	if pid < 0: return
+	put_player(Layout.plot_center(pid) + Vector3(0, 0, 10))
+	await wait(0.5)
 	var h := part("Housing")
 	if h:
 		var hd: Dictionary = h.house_data(pid)

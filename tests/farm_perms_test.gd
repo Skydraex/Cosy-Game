@@ -42,7 +42,7 @@ static func run(tree: SceneTree) -> void:
 	const DOT := 4
 	const EVE := 5
 	var pid := 1
-	var c: Vector3 = Layout.PLOTS[pid]
+	var c: Vector3 = Layout.plot_center(pid)
 	farm.claim_plot(pid)
 	await tree.process_frame
 	check(farm.my_plot_id() == pid, "owner claimed plot")
@@ -198,7 +198,7 @@ static func run(tree: SceneTree) -> void:
 	farm.as_peer(BEA, "_rq_store_put", ["plank", 5, false])
 	check(last_grant(farm, BEA).has("fail") and int(last_grant(farm, BEA).add.plank) == 5, "no own chest → storage refused, items returned")
 	farm.as_peer(BEA, "_rq_claim", [2])
-	farm.as_peer(BEA, "_rq_place", [2, "chest", Layout.PLOTS[2].x + 6.0, Layout.PLOTS[2].z + 6.0, 0.0, true])
+	farm.as_peer(BEA, "_rq_place", [2, "chest", Layout.plot_center(2).x + 6.0, Layout.plot_center(2).z + 6.0, 0.0, true])
 	check(farm.storage_capacity("Bea") == 40, "Bea's chest on her own plot gives her 40")
 	farm.as_peer(BEA, "_rq_store_put", ["plank", 5, false])
 	var bea_ids := farm.get_storage("Bea").map(func(e): return e.id)

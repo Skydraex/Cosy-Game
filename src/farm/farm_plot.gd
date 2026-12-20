@@ -32,12 +32,12 @@ func center() -> Vector3:
 func rect() -> Rect2:
 	return FarmManager.plot_rect(plot_id)
 
-## Unit vector from the plot centre towards its edge that faces the village.
+## Unit vector from the plot centre towards the edge with the entrance. Instanced home plots (SPEC v12): the provider
+## says where (south, towards the return gate); default south.
 func _facing_dir() -> Vector3:
-	var to_village: Vector3 = Layout.VILLAGE - center()
-	if abs(to_village.x) > abs(to_village.z):
-		return Vector3(signf(to_village.x), 0, 0)
-	return Vector3(0, 0, signf(to_village.z))
+	var p := FarmManager._provider()
+	if p and p.has_method("plot_gate_dir"): return p.plot_gate_dir(plot_id)
+	return Vector3(0, 0, 1)
 
 func _place_sign() -> void:
 	sign_node = FarmSign.new()

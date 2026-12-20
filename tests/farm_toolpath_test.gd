@@ -86,8 +86,13 @@ static func run(tree: SceneTree) -> int:
 		tree.root.get_node("Main/WorldRoot").add_child(me)
 	# --- a plot with one 3x3 bed, like a new player after the first shop visit
 	var pid := farm.my_plot_id()
-	if pid < 0:
-		for i in Layout.PLOTS.size():
+	var home: Node = tree.root.get_node_or_null("Main/WorldRoot/Home")
+	if pid < 0 and home:
+		# full world (SPEC v12): the Home part gives the character its instanced plot, nothing is claimed
+		pid = int(home.debug_make_plot(farm.my_name()))
+		await tree.process_frame
+	elif pid < 0:
+		for i in FarmManager.plot_count():
 			if farm.plot_owner(i) == "":
 				pid = i
 				break
