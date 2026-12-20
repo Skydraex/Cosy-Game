@@ -159,11 +159,11 @@
      0.6
     ],
     "hang": [
+     0.1,
      0.25,
-     0.5,
-     0.7
+     0.4
     ],
-    "inertia": 0.15,
+    "inertia": 0.2,
     "max_out": 0.022
    },
    "spring_default": true
@@ -311,11 +311,11 @@
      0.5
     ],
     "hang": [
+     0.1,
      0.25,
-     0.5,
-     0.7
+     0.4
     ],
-    "inertia": 0.16,
+    "inertia": 0.2,
     "max_out": 0.018
    },
    "spring_default": true
@@ -488,11 +488,11 @@
      0.62
     ],
     "hang": [
-     0.5,
-     0.8,
-     0.9
+     0.3,
+     0.6,
+     0.75
     ],
-    "inertia": 0.22,
+    "inertia": 0.25,
     "max_out": 0.06
    },
    "spring_default": true
@@ -640,11 +640,11 @@
      0.75
     ],
     "hang": [
-     0.2,
-     0.4,
-     0.6
+     0.1,
+     0.25,
+     0.4
     ],
-    "inertia": 0.12,
+    "inertia": 0.14,
     "max_out": 0.015
    },
    "spring_default": true

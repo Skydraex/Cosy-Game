@@ -15,10 +15,10 @@ uniform float tip_mix : hint_range(0.0, 1.0) = 0.0;                  // 0 = mult
 uniform float tip_start : hint_range(0.0, 0.9) = 0.35;               // where along the lock the second colour starts
 uniform float value_contrast : hint_range(0.0, 1.5) = 1.0;           // strength of the painted root->tip / layer value
 uniform float roughness : hint_range(0.0, 1.0) = 0.6;
-uniform float sheen_strength : hint_range(0.0, 2.0) = 0.55;          // the soft band
+uniform float sheen_strength : hint_range(0.0, 2.0) = 0.4;          // the soft band
 uniform float sheen_width : hint_range(2.0, 60.0) = 9.0;             // higher = narrower band
 uniform float sheen_shift = 0.08;                                    // slides the band toward the tips (+) or roots (-)
-uniform float sheen_tint : hint_range(0.0, 1.0) = 0.65;              // 1 = band takes the hair colour, 0 = white
+uniform float sheen_tint : hint_range(0.0, 1.0) = 0.85;              // 1 = band takes the hair colour, 0 = white
 uniform float back_glow : hint_range(0.0, 1.0) = 0.12;               // broad, hair-coloured second lobe (depth)
 uniform float wrap : hint_range(0.0, 1.0) = 0.35;
 
@@ -54,6 +54,7 @@ void light() {
 	float glow = pow(sin_th, max(2.0, sheen_width * 0.3));
 	// fade the band on faces turned from the light and at grazing view angles (lock edges): no streaks
 	float facing = smoothstep(0.0, 0.55, dot(NORMAL, LIGHT)) * smoothstep(0.1, 0.6, dot(NORMAL, VIEW));
+	facing *= smoothstep(0.04, 0.22, v_t);      // none on the scalp cap and the lock roots (was a pale patch on the crown)
 	vec3 band_col = mix(vec3(1.0), min(ALBEDO * 2.2 + 0.06, vec3(1.0)), sheen_tint);
 	SPECULAR_LIGHT += LIGHT_COLOR / PI * ATTENUATION * facing * (band * sheen_strength * band_col + glow * back_glow * ALBEDO);
 }
