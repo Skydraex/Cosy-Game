@@ -250,7 +250,7 @@ func water_level() -> float:
 func surface_at(x: float, z: float) -> String:
 	_ensure_built()
 	var p := Vector2(x, z)
-	if p.length() < 20.5:
+	if p.length() < WorldVillage.PLAZA_R + 0.5:
 		return "stone"
 	for key in ["pier_start", "pier_end", "river_bridge"]:
 		if _markers.has(key):

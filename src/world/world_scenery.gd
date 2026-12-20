@@ -578,24 +578,14 @@ func _build_trees() -> void:
 			p *= 0.6 + noise * 0.8 + 0.4
 			if _rng.randf() > p:
 				continue
-			# mid-ground + valley: Lookdev leaf-card scenery trees only (painterly look). Cheap KayKit pines stay on the far rim.
-			if dd < 168.0:
-				if not _tree_ok(px, pz, 3.0):
+			# v3: everything the player can reach or see up close uses Lookdev's leaf-card *scenery* variants (never the
+			# five gatherable species). Cheap KayKit pines only on the outermost strip beyond the play boundary.
+			if dd < 204.0:
+				if not _tree_ok(px, pz, 3.2):
 					continue
 				var near_lake := lake_d > Layout.LAKE.radius * 1.05 and lake_d < Layout.LAKE.radius * 1.7
-				var r := _rng.randf()
-				var dv := Vector2(px, pz).length()
-				var species := "fir"
-				var big := 1.0
-				if near_lake and r < 0.6:
-					species = "willow"
-				elif dv < 125.0 and r < 0.22:
-					species = "blossom_tree"
-				elif m.g < 0.2 and r < 0.4:
-					# rare giant "world trees" — clearly larger than any gatherable tree (Gameplay v5 agreement)
-					species = "oak" if r < 0.3 else "maple"
-					big = 1.9
-				_decor_tree(px, pz, species, big)
+				var sp := _scenery_species(m.g, near_lake, Vector2(px, pz).length(), dd)
+				_decor_tree(px, pz, sp[0], sp[1])
 				continue
 			var clump := _rng.randf() < clump_bias
 			var model: String = CLUMPS[_rng.randi() % CLUMPS.size()] if clump else SINGLES[_rng.randi() % SINGLES.size()]
@@ -619,14 +609,51 @@ func _build_trees() -> void:
 				_add_cylinder(Vector3(px, y, pz), 0.05 * s + 0.1, 5.0)
 		z += step
 
-## Lookdev decorative species (fir, willow, blossom_tree) as MultiMesh parts. Returns false if unavailable.
+const TREE_DIR := "res://assets/custom/environment/trees/"
+var _tree_have := {}
+
+func _have_tree(species: String) -> bool:
+	if not _tree_have.has(species):
+		_tree_have[species] = ResourceLoader.exists(TREE_DIR + species + ".glb")
+	return _tree_have[species]
+
+## Picks a scenery species + size for a spot: [species, scale multiplier].
+## Forest = firs and tall broadleaves, valley = round broadleaves with autumn accents, blossom near the village,
+## willows on the lake banks, mostly fir on the rim hills.
+func _scenery_species(forest: float, near_lake: bool, dv: float, dd: float) -> Array:
+	var r := _rng.randf()
+	var r2 := _rng.randf()
+	var broad: String = ["scenery_broadleaf_a", "scenery_broadleaf_b", "scenery_broadleaf_c"][_rng.randi() % 3]
+	var species := broad
+	var big := 1.0
+	if near_lake and r < 0.5:
+		species = "willow"
+	elif dd > 150.0:
+		species = "scenery_fir" if r < 0.6 else (broad if r < 0.92 else "scenery_autumn")
+		big = 1.25 if species == "scenery_fir" else 1.1
+	elif forest > 0.3:
+		species = "scenery_fir" if r < 0.45 else (broad if r < 0.93 else "scenery_autumn")
+		big = 1.15
+	elif dv < 120.0 and r < 0.2:
+		species = "blossom_tree"
+	elif r < 0.32:
+		species = "scenery_autumn"
+	elif r < 0.42:
+		species = "scenery_fir"
+	if r2 < 0.08 and species != "willow" and species != "blossom_tree":
+		big *= 1.55                 # the odd grand old tree
+	if not _have_tree(species):
+		species = "fir" if species == "scenery_fir" or forest > 0.3 or dd > 150.0 else "blossom_tree"
+	return [species, big]
+
+## Lookdev scenery species as MultiMesh parts. Returns false if unavailable.
 func _decor_tree(px: float, pz: float, species: String, big := 1.0) -> bool:
-	var parts := _scene_parts("res://assets/custom/environment/trees/%s.glb" % species, "nature")
+	var parts := _scene_parts(TREE_DIR + species + ".glb", "nature")
 	if parts.is_empty():
 		return false
 	var s := _rng.randf_range(0.85, 1.25) * big
 	var y := gen.height_at(px, pz) - 0.1
-	var xf := Transform3D(Basis(Vector3.UP, _rng.randf() * TAU).scaled(Vector3.ONE * s), Vector3(px, y, pz))
+	var xf := Transform3D(Basis(Vector3.UP, _rng.randf() * TAU).scaled(Vector3(s, s * _rng.randf_range(0.92, 1.12), s)), Vector3(px, y, pz))
 	for i in parts.size():
 		_add_inst("lt:%s:%d" % [species, i], parts[i][0], null, xf * (parts[i][1] as Transform3D), Color(1, 1, 1, 1), 0.0, true)
 	spawns.occupy(px, y, pz, 2.4)
@@ -854,8 +881,10 @@ func _mountain_layer(n: FastNoiseLite, dn: FastNoiseLite, layer: int, rows: Arra
 			var a1 := (i + 1) * nr + r
 			for k in [a0, a1, a0 + 1, a1, a1 + 1, a0 + 1]:
 				st.set_color(cols[k])
-				st.add_vertex(verts[k])
-	st.generate_normals()
+				# soft normals: mostly up + a little inward relief -> evenly lit from any sun direction (no dark walls)
+				var vv: Vector3 = verts[k]
+				st.set_normal((Vector3.UP + Vector3(-vv.x, 0, -vv.z).normalized() * 0.45).normalized())
+				st.add_vertex(vv)
 	var mat := StandardMaterial3D.new()
 	mat.vertex_color_use_as_albedo = true
 	mat.roughness = 1.0
@@ -890,6 +919,8 @@ func _build_water_plants() -> void:
 			var lz := z + _rng.randf_range(-1.8, 1.8)
 			if Layout.WATER_Y - gen.height_at(lx, lz) < 0.3:
 				continue
+			if _decor_inst("lily_pads", Vector3(lx, Layout.WATER_Y + 0.03, lz), _rng.randf_range(0.9, 1.5), 130.0):
+				continue
 			var model: String = lilies[_rng.randi() % 2]
 			var md := _load_mesh(NAT + model + ".gltf")
 			var s := _rng.randf_range(6.0, 9.0)
@@ -908,14 +939,27 @@ func _build_water_plants() -> void:
 			continue
 		if absf(x) > 192.0 or spawns.is_occupied(x, z, 0.8) or gen.path_dist_at(x, z) < 3.0:
 			continue
+		var y := maxf(gen.height_at(x, z), Layout.WATER_Y - 0.6)
+		if _decor_inst("reeds", Vector3(x, y - 0.15, z), _rng.randf_range(0.85, 1.35), 130.0):
+			reeds += 1
+			continue
 		var model: String = plants[_rng.randi() % plants.size()]
 		var path := NAT + model + ".gltf"
 		var md := _load_mesh(path)
 		var s := _rng.randf_range(5.0, 8.0)
-		var y := maxf(gen.height_at(x, z), Layout.WATER_Y - 0.6)
 		var xf := Transform3D(Basis(Vector3.UP, _rng.randf() * TAU).scaled(Vector3.ONE * s), Vector3(x, y, z))
 		_add_inst("reed:" + model, md[0], _sway_mat(path, 0.02, 0.6), xf, Color.WHITE, 120.0, false)
 		reeds += 1
+
+## One Lookdev decor piece as MultiMesh parts (painterly reeds, lily pads...). False when the model is missing.
+func _decor_inst(item: String, pos: Vector3, s: float, vis: float) -> bool:
+	var parts := _scene_parts("res://assets/custom/environment/decor/%s.glb" % item, "nature")
+	if parts.is_empty():
+		return false
+	var xf := Transform3D(Basis(Vector3.UP, _rng.randf() * TAU).scaled(Vector3.ONE * s), pos)
+	for i in parts.size():
+		_add_inst("ld:%s:%d" % [item, i], parts[i][0], null, xf * (parts[i][1] as Transform3D), Color(1, 1, 1, 1), vis, false)
+	return true
 
 # ================================================================================ foliage
 var _grass_mat: ShaderMaterial
@@ -953,9 +997,9 @@ func _flower_cluster(x: float, z: float, lupins: bool) -> void:
 
 func _foliage_ground_ok(x: float, z: float) -> bool:
 	var pr := Vector2(x, z).length()
-	if pr < 17.8:
+	if pr < WorldVillage.PLAZA_R - 1.2:
 		return false
-	if pr < 20.5 and gen._n_detail.get_noise_2d(x * 2.0, z * 2.0) < 0.15:
+	if pr < WorldVillage.PLAZA_R + 1.5 and gen._n_detail.get_noise_2d(x * 2.0, z * 2.0) < 0.15:
 		return false     # grass pockets break the cobble edge
 	if WorldFeatures.in_hard_reserved(x, z):
 		return false

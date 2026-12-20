@@ -10,18 +10,21 @@ const KK := "res://assets/kaykit/medieval/buildings/"
 const PROPS := "res://assets/kaykit/medieval/decoration/props/"
 
 ## Ring buildings: [angle_deg (atan2 z,x), radius, lookdev model, role, kaykit fallback]
+## v3: the ring sits ~4 m closer to the plaza than v2 (fronts ~9 m from the cobbles) for an intimate square.
 const RING := [
-	[30.0, 34.0, "tailor", "home_1", "building_home_A_blue"],
-	[54.0, 35.5, "florist", "home_2", "building_home_B_green"],
-	[77.0, 36.0, "carpenter", "home_3", "building_lumbermill_yellow"],
-	[113.0, 34.0, "bakery", "bakery", "building_home_B_yellow"],
-	[140.0, 37.0, "tavern", "tavern", "building_tavern_yellow"],
-	[196.0, 35.0, "blacksmith", "smithy", "building_blacksmith_red"],
-	[246.0, 36.5, "general_store", "market", "building_market_yellow"],
-	[272.0, 33.5, "cottage_rose", "home_5", "building_home_A_red"],
-	[296.0, 34.0, "cottage_thatch", "home_6", "building_home_B_blue"],
+	[30.0, 30.0, "tailor", "home_1", "building_home_A_blue"],
+	[54.0, 31.5, "florist", "home_2", "building_home_B_green"],
+	[79.0, 32.5, "carpenter", "home_3", "building_lumbermill_yellow"],
+	[113.0, 30.0, "bakery", "bakery", "building_home_B_yellow"],
+	[140.0, 33.0, "tavern", "tavern", "building_tavern_yellow"],
+	[196.0, 31.0, "blacksmith", "smithy", "building_blacksmith_red"],
+	[246.0, 34.5, "general_store", "market", "building_market_yellow"],
+	[272.0, 29.5, "cottage_rose", "home_5", "building_home_A_red"],
+	[296.0, 30.0, "cottage_thatch", "home_6", "building_home_B_blue"],
 	[328.0, 35.0, "library", "library", "building_church_blue"],
 ]
+## Radius of the cobbled plaza (terrain shader, foliage keep-out and footstep surface all read this).
+const PLAZA_R := 17.0
 const WINDMILL_POS := Vector3(38.8, 0, -9.7)
 const WELL_POS := Vector3(-7.0, 0, 17.0)
 const HOLLOW_OAK := Vector3(-56, 0, -128)
@@ -50,6 +53,7 @@ func build(scenery: WorldScenery, parent: Node3D) -> void:
 	root = Node3D.new()
 	root.name = "Village"
 	parent.add_child(root)
+	_plaza_reserve()
 	_ring()
 	_windmill()
 	_hearth()
@@ -67,6 +71,7 @@ func build(scenery: WorldScenery, parent: Node3D) -> void:
 	_hollow_oak()
 	_starfall_ruin()
 	_chat_spots()
+	_plaza_pockets()
 
 # ------------------------------------------------------------------------------------------ helpers
 func _mark(n: String, p: Vector3, yaw := 0.0, keep_y := false) -> void:
@@ -363,29 +368,92 @@ func _benches() -> void:
 		var door: Vector3 = pos + to_c * (float(b.depth) * 0.5 + 0.9)
 		for s2: float in [-1.0, 1.0]:
 			_topiary(door + side * s2 * 2.3, 0.85)
-	# flower tubs around the cobble edge
-	for ang in [10.0, 100.0, 190.0, 260.0, 350.0]:
-		var a := deg_to_rad(ang)
-		var pp := Vector3(cos(a) * 18.5, 0, sin(a) * 18.5)
-		if decor("planter", pp, face_yaw(pp, Vector3.ZERO), true) == null:
-			sc._planter(pp, root)
 
 ## Raised bed: an oval ring of rounded stones filled with clustered flowers and a topiary ball.
 ## v3: make the plaza intimate and full — fountain, blossom tree with a ring bench, globe lamps with string
 ## lights, raised beds + topiary flanking the shop approach, market clutter, urn planters and bollards at the
 ## road mouths. Keeps Layout's station spots and the spawn clear.
+# ------------------------------------------------------------------------------------------ plaza v3
+var _plaza_used: Array = []        # [Vector2 centre, radius] keep-outs: stations, boards, placed decor
+var _lanes: Array = []             # [Vector2 a, Vector2 b, half_width] walking lanes that stay open
+const CHAT_SPOTS := [Vector3(10, 0, 2), Vector3(-9, 0, -1), Vector3(0.5, 0, -19.5), Vector3(-3.4, 0, 14.6)]
+
+func _polar(deg: float, r: float) -> Vector3:
+	var a := deg_to_rad(deg)
+	return Vector3(cos(a) * r, 0, sin(a) * r)
+
+func _take(p: Vector3, r: float) -> void:
+	_plaza_used.append([Vector2(p.x, p.z), r])
+
+## True when a piece of radius r at p stays clear of stations, boards, walking lanes and other pieces.
+func _free(p: Vector3, r: float) -> bool:
+	var q := Vector2(p.x, p.z)
+	for u in _plaza_used:
+		if q.distance_to(u[0]) < r + float(u[1]):
+			return false
+	for lane in _lanes:
+		if Geometry2D.get_closest_point_to_segment(q, lane[0], lane[1]).distance_to(q) < r + float(lane[2]):
+			return false
+	return true
+
+## Keep-outs and markers for everything other teams put on the plaza (stations, boards, trading post, unlock spots).
+func _plaza_reserve() -> void:
+	for st in [[Layout.SPAWN, 3.0], [Layout.SHOP, 3.6], [Layout.WARDROBE, 2.6], [Layout.WORKBENCH, 2.6], [Layout.COOKING, 2.6],
+			[Layout.NOTICE_BOARD, 2.4], [WELL_POS, 2.2]]:
+		_take(st[0], st[1])
+	for key in TerrainGen.PATHS:
+		var p0: Vector2 = TerrainGen.PATHS[key][0]
+		_lanes.append([p0.normalized() * 7.5, p0, 2.3])
+	_lanes.append([Vector2(0, 3.5), Vector2(-1, 24), 2.3])       # hearth -> spawn -> south road
+	_lanes.append([Vector2(0, -3.5), Vector2(0, -9.5), 2.0])     # hearth -> shop
+	# Social: boards on the south side, the Trading Post pavilion on the east lawn (clear 6 m), goal-unlock spots on the verge
+	var boards := {"help_board": Vector3(9.0, 0, 15.4), "community_board": Vector3(-11.0, 0, 14.0)}
+	for k in boards:
+		var bp: Vector3 = boards[k]
+		_mark(k, bp, face_yaw(bp, Vector3.ZERO))
+		_take(bp, 3.0)
+	var post := Vector3(25.5, 0, -5.0)
+	_mark("trading_post", post, face_yaw(post, Vector3.ZERO))
+	_take(post, 7.0)
+	sc.spawns.occupy(post.x, 0, post.z, 6.5)
+	var unlock_deg := [352.0, 38.0, 72.0, 178.0, 238.0]
+	for i in unlock_deg.size():
+		var up := _polar(unlock_deg[i], PLAZA_R + 2.3)
+		_mark("plaza_unlock_%d" % (i + 1), up, face_yaw(up, Vector3.ZERO))
+		_take(up, 1.6)
+		sc.spawns.occupy(up.x, 0, up.z, 1.5)
+	# Quests: the Hearthlight Ledger lectern beside the Great Hearth (front faces away from the fire)
+	var ledger := Vector3(3.0, 0, 2.0)
+	_mark("hearth_ledger", ledger, face_yaw(ledger, ledger * 2.0))
+	_take(ledger, 1.5)
+	for cs in CHAT_SPOTS:
+		_take(cs, 1.2)
+	for ang in [45.0, 135.0, 225.0, 315.0]:
+		_take(_polar(ang, 6.8), 1.2)
+	for ang in [0.0, 180.0]:
+		_take(_polar(ang, 8.5), 1.6)
+
 func _plaza_fill() -> void:
 	# secondary centrepiece: the fountain (SW, between the south road and the cooking station)
-	var fp := Vector3(cos(deg_to_rad(125.0)) * 12.0, 0, sin(deg_to_rad(125.0)) * 12.0)
+	var fp := _polar(125.0, 12.0)
 	if decor("fountain", fp, 0.0, false):
 		sc._add_cylinder(fp, 2.4, 1.2)
 		sc.spawns.occupy(fp.x, 0, fp.z, 3.5)
+		_take(fp, 3.3)
 		_mark("fountain", fp + (Vector3.ZERO - fp).normalized() * 3.2)
 		for k in 4:
 			var a := TAU * k / 4.0 + 0.4
-			_topiary_kind("topiary_cone", fp + Vector3(cos(a), 0, sin(a)) * 4.2, 1.0)
-	# blossom tree with a ring of benches (NE, near the notice board side)
-	var tp := Vector3(cos(deg_to_rad(33.0)) * 12.5, 0, sin(deg_to_rad(33.0)) * 12.5)
+			var tp2 := fp + Vector3(cos(a), 0, sin(a)) * 4.2
+			if _free(tp2, 0.7):
+				_topiary_kind("topiary_cone", tp2, 1.0)
+				_take(tp2, 0.7)
+		# two benches looking at the water
+		for a2: float in [deg_to_rad(205.0), deg_to_rad(75.0)]:
+			var bp2 := fp + Vector3(cos(a2), 0, sin(a2)) * 4.6
+			if _free(bp2, 1.1) and decor("bench", bp2, face_yaw(bp2, fp), true):
+				_take(bp2, 1.2)
+	# blossom tree with a ring bench (NE, near the notice board side)
+	var tp := _polar(33.0, 12.5)
 	var tree_path := "res://assets/custom/environment/trees/blossom_tree.glb"
 	if ResourceLoader.exists(tree_path):
 		var t: Node3D = (load(tree_path) as PackedScene).instantiate()
@@ -393,7 +461,7 @@ func _plaza_fill() -> void:
 		root.add_child(t)
 		Lookdev.apply(t, "nature")
 	sc._add_cylinder(tp, 0.5, 4.0)
-	var ring_wood := _toon(Color(0.62, 0.43, 0.27))
+	var ring_wood: Material = Lookdev.textured("wood_planks", 1.0, Color(1, 1, 1), true) if Lookdev.has_texture_set("wood_planks") else _toon(Color(0.62, 0.43, 0.27))
 	for k in 6:
 		var a := TAU * k / 6.0
 		var seg := _part(BoxMesh.new(), ring_wood, tp + Vector3(cos(a), 0, sin(a)) * 1.55 + Vector3(0, 0.46, 0))
@@ -401,66 +469,239 @@ func _plaza_fill() -> void:
 		seg.rotation.y = -a + PI * 0.5
 		var leg := _part(sc._cyl(0.06, 0.07, 0.45, 6), _toon(Color(0.3, 0.28, 0.3)), tp + Vector3(cos(a), 0, sin(a)) * 1.55 + Vector3(0, 0.22, 0))
 		leg.name = "Leg"
+	# stone tree-pit ring with flowers at the foot of the trunk
+	for k in 10:
+		var a := TAU * k / 10.0
+		decor("rock_small", tp + Vector3(cos(a), 0, sin(a)) * 0.85, a, false, null, 0.55)
+	decor("flowers_pink", tp + Vector3(0.35, 0.05, 0.2), 0.0, false, null, 0.8)
+	decor("flowers_white", tp + Vector3(-0.3, 0.05, -0.3), 1.0, false, null, 0.8)
 	sc._add_cylinder(tp, 1.85, 0.5)
 	sc.spawns.occupy(tp.x, 0, tp.z, 3.0)
+	_take(tp, 2.4)
 	_mark("tree_bench", tp + Vector3(1.0, 0, 1.0).normalized() * 2.3, 0.0)
 	# globe lamps on the inner ring, linked by strings of lights
 	var globes: Array[Vector3] = []
 	for ang in [22.5, 157.5, 202.5, 337.5]:
-		var a := deg_to_rad(ang)
-		var gp := Vector3(cos(a) * 9.5, 0, sin(a) * 9.5)
+		var gp := _polar(ang, 9.5)
 		globes.append(gp)
-		var g := decor("lamp_globe", gp, face_yaw(gp, Vector3.ZERO), false)
-		if g:
-			sc._add_cylinder(gp, 0.25, 3.0)
-			var l := OmniLight3D.new()
-			l.light_color = Color(1.0, 0.78, 0.5)
-			l.omni_range = 9.0
-			l.light_energy = 0.0
-			l.visible = false
-			var lan := g.find_child("Lantern", true, false) as Node3D
-			(lan if lan else g).add_child(l)
-			if lan == null:
-				l.position = Vector3(0, 3.0, 0)
-			sc._lamps.append(l)
+		_globe_lamp(gp)
 	for pair in [[0, 3], [1, 2]]:
-		var a: Vector3 = globes[pair[0]]
-		var b: Vector3 = globes[pair[1]]
-		var mid := (a + b) * 0.5
-		var sl := decor("string_lights", mid, atan2(-(b - a).z, (b - a).x))
-		if sl:
-			sl.scale = Vector3((a.distance_to(b)) / 6.0, 1.0, 1.0)
+		_string_lights(globes[pair[0]], globes[pair[1]])
+	# outer festoons along the cobble edge (poles between the lanes)
+	for arc in [[24.0, 46.0], [105.0, 127.0], [127.0, 149.0], [196.0, 218.0], [322.0, 344.0]]:
+		var pa := _polar(arc[0], PLAZA_R + 0.6)
+		var pb := _polar(arc[1], PLAZA_R + 0.6)
+		if _free(pa, 0.3) and _free(pb, 0.3):
+			_string_lights(pa, pb)
+	for pole_deg in [24.0, 46.0, 105.0, 127.0, 149.0, 196.0, 218.0, 322.0, 344.0]:
+		_take(_polar(pole_deg, PLAZA_R + 0.6), 0.45)
 	# shop approach: raised beds + topiary pairs, market clutter around the stall
 	for sgn: float in [-1.0, 1.0]:
 		var bp := Vector3(sgn * 6.5, 0, -15.5)
 		if decor("raised_bed_warm" if sgn < 0.0 else "raised_bed", bp, 0.0, true):
 			sc.spawns.occupy(bp.x, 0, bp.z, 1.8)
+			_take(bp, 1.6)
 		_topiary_kind("topiary_double", Vector3(sgn * 3.4, 0, -16.5), 1.0)
+		_take(Vector3(sgn * 3.4, 0, -16.5), 0.7)
 		var items := ["crate_stack", "crate_produce", "sack_pile", "barrel", "basket_apples"]
 		for k in 3:
 			var cp := Vector3(sgn * (4.0 + k * 0.9), 0, -12.6 - k * 0.5)
 			decor(items[(k + (0 if sgn < 0 else 2)) % items.size()], cp, _rng.randf() * TAU, true)
+			_take(cp, 0.6)
 	decor("cart", Vector3(9.5, 0, -17.5), 0.6, true)
-	# urn planters and bollards at every road mouth on the cobble edge
+	_take(Vector3(9.5, 0, -17.5), 1.7)
+	for hp in [[Vector3(11.6, 0, -18.6), "hay_bale", 0.4], [Vector3(11.0, 0, -16.2), "pumpkin_pile", 1.2], [Vector3(7.6, 0, -18.4), "barrel", 0.0]]:
+		decor(hp[1], hp[0], hp[2], true)
+		_take(hp[0], 0.8)
+	# market street behind the shop and a food stand by the cooking station: awnings + clutter
+	_awning_stand(_polar(258.0, 21.5), Color("d9737a"), ["crate_produce", "basket_apples", "flower_pot"], ["barrel", "crate_stack", "sack"])
+	_awning_stand(_polar(284.0, 21.5), Color("5fa8a0"), ["flower_pot_yellow", "pumpkin", "basket_apples"], ["crate", "sack_pile", "bucket"])
+	_awning_stand(_polar(190.0, 21.5), Color("e2b04a"), ["basket_apples", "crate_produce", "pumpkin"], ["barrel_water", "crate_stack", "hay_bale"])
+	# working clutter behind the public stations (outward side, so the fronts stay clear)
+	for st in [[Layout.WORKBENCH, ["log_pile", "crate_stack", "barrel", "sawhorse"]], [Layout.COOKING, ["barrel_water", "sack_pile", "crate_produce", "pumpkin_pile"]],
+			[Layout.WARDROBE, ["crate", "basket_apples", "flower_pot", "flower_pot_yellow"]]]:
+		var sp: Vector3 = st[0]
+		var out := sp.normalized()
+		var side := Vector3(-out.z, 0, out.x)
+		var names: Array = st[1]
+		for k in names.size():
+			var cp: Vector3 = sp + out * (2.7 + 0.5 * (k % 2)) + side * (k - 1.5) * 1.25
+			if _free(cp, 0.6) and decor(names[k], cp, _rng.randf() * TAU, true):
+				_take(cp, 0.7)
+	# south entrance: bunting over the lane, topiary pair, signpost
+	decor("bunting", Vector3(-0.7, 0, 19.6), 0.0)
+	for sgn: float in [-1.0, 1.0]:
+		var gp2 := Vector3(-0.7 + sgn * 3.3, 0, 16.6)
+		if _free(gp2, 0.6):
+			_topiary_kind("topiary_double", gp2, 1.0)
+			_take(gp2, 0.7)
+	if decor("signpost", Vector3(2.6, 0, 21.6), 0.4, true):
+		_take(Vector3(2.6, 0, 21.6), 0.6)
+	# urn planters at every road mouth, just off the cobbles
 	for key in TerrainGen.PATHS:
 		var pts: Array = TerrainGen.PATHS[key]
 		var p0: Vector2 = pts[0]
 		var dir := (pts[1] as Vector2 - p0).normalized()
-		var side := Vector2(-dir.y, dir.x)
-		var mouth := p0 - dir * 4.0
+		var side2 := Vector2(-dir.y, dir.x)
+		var mouth := p0 - dir * 3.0
 		for sgn: float in [-1.0, 1.0]:
-			var up := mouth + side * 3.3 * sgn
+			var up := mouth + side2 * 3.2 * sgn
 			var upos := Vector3(up.x, 0, up.y)
-			if upos.length() < 17.0:
+			if upos.length() < PLAZA_R + 1.0 or not _free(upos, 0.6):
 				continue
 			if decor("urn_planter", upos, 0.0, true) == null:
 				decor("stone_bollard", upos, 0.0, true)
-	# low iron railing + topiary along the cobble edge between road mouths (skips doors, stations, spawn side)
-	for ang in [48.0, 132.0, 250.0, 290.0]:
-		var a := deg_to_rad(ang)
-		var rp := Vector3(cos(a) * 19.4, 0, sin(a) * 19.4)
-		decor("iron_railing", rp, atan2(-sin(a), cos(a)) + PI * 0.5, true)
-		_topiary_kind("topiary_ball", rp + Vector3(cos(a), 0, sin(a)) * 1.2, 0.9)
+			_take(upos, 0.7)
+	# the cobble edge: a rhythm of raised beds, topiary, benches under globe lamps, urns and low railings,
+	# wherever nothing else (station, board, lane, festoon pole) already stands
+	var kinds := ["bed", "topiary", "bench", "rail", "bed_warm", "urn", "topiary", "bench"]
+	var slot := 0
+	var deg := 4.0
+	while deg < 360.0:
+		var ep := _polar(deg, PLAZA_R - 1.7)
+		var tangent_yaw := face_yaw(ep, Vector3.ZERO)
+		var kind: String = kinds[slot % kinds.size()]
+		var need := 1.5 if kind in ["bed", "bed_warm", "bench", "rail"] else 0.8
+		if _free(ep, need):
+			slot += 1
+			match kind:
+				"bed", "bed_warm":
+					if decor("raised_bed" if kind == "bed" else "raised_bed_warm", ep, tangent_yaw, true):
+						sc.spawns.occupy(ep.x, 0, ep.z, 1.6)
+				"topiary":
+					_topiary_kind("topiary_ball" if slot % 2 == 0 else "topiary_cone", ep, 1.0)
+					decor("flower_pot" if slot % 4 < 2 else "flower_pot_yellow", ep + Vector3(-ep.z, 0, ep.x).normalized() * 0.95, _rng.randf() * TAU, true)
+				"bench":
+					if decor("bench", ep + ep.normalized() * 0.4, tangent_yaw, true):
+						var lp := ep + ep.normalized() * 0.5 + Vector3(-ep.z, 0, ep.x).normalized() * 1.9
+						if _free(lp, 0.3):
+							_globe_lamp(lp)
+							_take(lp, 0.4)
+				"rail":
+					decor("iron_railing", ep + ep.normalized() * 0.6, tangent_yaw, true)
+					_topiary_kind("topiary_ball", ep + ep.normalized() * 0.6 + Vector3(-ep.z, 0, ep.x).normalized() * 1.5, 0.9)
+				"urn":
+					decor("urn_planter", ep, 0.0, true)
+			_take(ep, need)
+			deg += 15.0
+		else:
+			deg += 5.0
+
+func _globe_lamp(gp: Vector3) -> void:
+	var g := decor("lamp_globe", gp, face_yaw(gp, Vector3.ZERO), false)
+	if g == null:
+		return
+	sc._add_cylinder(gp, 0.25, 3.0)
+	_take(gp, 0.5)
+	var l := OmniLight3D.new()
+	l.light_color = Color(1.0, 0.78, 0.5)
+	l.omni_range = 9.0
+	l.light_energy = 0.0
+	l.visible = false
+	var lan := g.find_child("Lantern", true, false) as Node3D
+	(lan if lan else g).add_child(l)
+	if lan == null:
+		l.position = Vector3(0, 3.0, 0)
+	sc._lamps.append(l)
+
+## A 6 m string of bulbs (own poles at x=±3) stretched between a and b.
+func _string_lights(a: Vector3, b: Vector3) -> void:
+	var sl := decor("string_lights", (a + b) * 0.5, atan2(-(b - a).z, (b - a).x))
+	if sl:
+		sl.scale = Vector3(a.distance_to(b) / 6.0, 1.0, 1.0)
+
+static var _stand_mats := {}
+func _stand_mat(set_name: String, tint: Color, fallback: Color) -> Material:
+	var k := set_name + tint.to_html()
+	if not _stand_mats.has(k):
+		_stand_mats[k] = Lookdev.textured(set_name, 1.0, tint, true) if Lookdev.has_texture_set(set_name) else _toon(fallback)
+	return _stand_mats[k]
+
+## Market stand: timber posts, a plank table and a striped canvas awning (library textures), goods on the table
+## and clutter beside it. Front faces the plaza centre.
+func _awning_stand(pos: Vector3, stripe: Color, goods: Array, clutter: Array) -> void:
+	if not _free(pos, 2.0):
+		return
+	pos.y = gen.height_at(pos.x, pos.z)
+	var holder := Node3D.new()
+	holder.name = "AwningStand"
+	holder.position = pos
+	holder.rotation.y = face_yaw(pos, Vector3.ZERO)
+	root.add_child(holder)
+	var wood := _stand_mat("wood_planks", Color(1, 1, 1), Color(0.62, 0.43, 0.27))
+	var dark := _stand_mat("wood_beam", Color(1, 1, 1), Color(0.42, 0.29, 0.19))
+	var cream := _stand_mat("fabric_canvas", Color("f4e8cf"), Color("f4e8cf"))
+	var colour := _stand_mat("fabric_canvas", stripe, stripe)
+	# posts (front = -Z is lower so the awning slopes towards the customer)
+	for sx: float in [-1.25, 1.25]:
+		for sz: float in [-0.75, 0.75]:
+			var h := 2.25 if sz < 0.0 else 2.7
+			_part(sc._cyl(0.06, 0.075, h, 8), dark, Vector3(sx, h * 0.5, sz), holder)
+	# table + skirt + shelf
+	var top := _part(BoxMesh.new(), wood, Vector3(0, 0.88, -0.1), holder)
+	(top.mesh as BoxMesh).size = Vector3(2.6, 0.08, 1.15)
+	var skirt := _part(BoxMesh.new(), wood, Vector3(0, 0.5, -0.62), holder)
+	(skirt.mesh as BoxMesh).size = Vector3(2.5, 0.7, 0.05)
+	for sx: float in [-1.2, 1.2]:
+		var leg := _part(BoxMesh.new(), dark, Vector3(sx, 0.44, 0.38), holder)
+		(leg.mesh as BoxMesh).size = Vector3(0.09, 0.88, 0.09)
+	# striped awning: seven sloped strips + a scalloped valance
+	var slope := atan2(2.7 - 2.25, 1.5)
+	for i in 7:
+		var x := (i - 3) * 0.42
+		var strip := _part(BoxMesh.new(), cream if i % 2 == 0 else colour, Vector3(x, 2.52, -0.12), holder)
+		(strip.mesh as BoxMesh).size = Vector3(0.425, 0.035, 2.05)
+		strip.rotation.x = -slope
+		var val := _part(sc._cyl(0.21, 0.21, 0.03, 12), cream if i % 2 == 0 else colour, Vector3(x, 2.13, -1.08), holder)
+		val.rotation.x = PI * 0.5
+		val.scale = Vector3(1.0, 1.0, 0.75)
+	var beam := _part(BoxMesh.new(), dark, Vector3(0, 2.22, -0.76), holder)
+	(beam.mesh as BoxMesh).size = Vector3(2.7, 0.07, 0.07)
+	var beam2 := _part(BoxMesh.new(), dark, Vector3(0, 2.68, 0.76), holder)
+	(beam2.mesh as BoxMesh).size = Vector3(2.7, 0.07, 0.07)
+	# goods on the table, hanging lantern, clutter beside
+	for i in goods.size():
+		decor(goods[i], Vector3((i - (goods.size() - 1) * 0.5) * 0.85, 0.92, -0.12), _rng.randf() * TAU, false, holder, 0.62)
+	decor("lantern", Vector3(0.9, 1.72, -0.7), 0.0, false, holder, 0.8)
+	for i in clutter.size():
+		var cp := pos + holder.basis * Vector3(-2.1 + i * 0.75 if i < 2 else 2.05, 0, 0.5 - (i % 2) * 0.8)
+		cp.y = gen.height_at(cp.x, cp.z)
+		decor(clutter[i], cp, _rng.randf() * TAU, true)
+	sc._add_box(holder.transform, AABB(Vector3(-1.35, 0, -0.8), Vector3(2.7, 2.6, 1.6)), 1.0)
+	sc.spawns.occupy(pos.x, 0, pos.z, 3.0)
+	_take(pos, 2.6)
+
+## Grass-edge pockets around the cobbles: flower drifts, flowering bushes and hydrangeas melt the paving into the lawn.
+func _plaza_pockets() -> void:
+	var kinds := ["flowers_pink", "bush_flowering", "flowers_white", "bush_hydrangea", "flowers_wild", "flowers_yellow",
+		"bush_small", "flowers_blue", "flowers_tulips", "bush_round", "grass_tuft", "grass_tuft"]
+	for i in 96:
+		var deg := _rng.randf() * 360.0
+		var r := _rng.randf_range(PLAZA_R + 0.4, PLAZA_R + 6.5)
+		var p := _polar(deg, r)
+		var kind: String = kinds[_rng.randi() % kinds.size()]
+		var bush := kind.begins_with("bush")
+		if not _free(p, 1.0 if bush else 0.6):
+			continue
+		if gen.path_dist_at(p.x, p.z) < 2.6 or sc.spawns.is_occupied(p.x, p.z, 0.8):
+			continue
+		# keep doors and building footprints clear
+		var blocked := false
+		for b in buildings:
+			if Vector2(p.x - b.pos.x, p.z - b.pos.z).length() < maxf(float(b.depth), 9.0) * 0.5 + 3.5:
+				blocked = true
+				break
+		if blocked:
+			continue
+		p.y = gen.height_at(p.x, p.z) - 0.02
+		if decor(kind, p, _rng.randf() * TAU, bush, null, _rng.randf_range(0.85, 1.25)):
+			_take(p, 0.9 if bush else 0.5)
+			# drifts: one or two companions of the same kind right beside
+			if not bush:
+				for k in _rng.randi_range(1, 2):
+					var q := p + Vector3(_rng.randf_range(-0.9, 0.9), 0, _rng.randf_range(-0.9, 0.9))
+					if _free(q, 0.3) and gen.path_dist_at(q.x, q.z) > 2.4:
+						decor(kind, q, _rng.randf() * TAU, false, null, _rng.randf_range(0.7, 1.1))
 
 func _topiary_kind(kind: String, p: Vector3, s: float) -> void:
 	if decor(kind, p, _rng.randf() * TAU, true, null, s) == null:
@@ -500,7 +741,7 @@ func _topiary(p: Vector3, s: float) -> void:
 		mi.scale = Vector3.ONE * s * 1.2
 
 func _lamps() -> void:
-	for ang in [40.0, 72.0, 118.0, 150.0, 205.0, 255.0, 290.0, 342.0]:
+	for ang in [42.0, 66.0, 82.0, 104.0, 126.0, 160.0, 216.0, 259.0, 284.0, 305.0]:
 		var a := deg_to_rad(ang)
 		lamp(Vector3(cos(a) * 22.0, 0, sin(a) * 22.0), true, root)
 	for key in TerrainGen.PATHS:
@@ -566,6 +807,7 @@ func _tavern_patio() -> void:
 		if decor("picnic_table", p, face_yaw(p, door), true) == null:
 			_table(p, root)
 		_mark("tavern_table_%d" % (i + 1), p + to_c * 1.3, atan2(-to_c.x, -to_c.z))
+		_take(p, 1.8)
 	_mark("tavern_patio", door + to_c * 2.0)
 	for i in 3:
 		markers["tavern_patio_%d" % (i + 1)] = markers["tavern_table_%d" % (i + 1)]
@@ -643,13 +885,15 @@ func _carpenter_yard() -> void:
 
 func _picnic_and_playground() -> void:
 	# picnic blanket + basket on the lawn between the plaza and the homes
-	var pc := Vector3(17, 0, 21)
+	var pc := Vector3(18.6, 0, 16.6)
+	_take(pc, 2.2)
 	decor("basket_apples", pc + Vector3(1.6, 0, -0.8), 0.3)
-	var blanket := _part(BoxMesh.new(), _toon(Color(0.9, 0.42, 0.42)), pc + Vector3(0, 0.02, 0))
-	(blanket.mesh as BoxMesh).size = Vector3(2.4, 0.03, 1.8)
-	blanket.rotation.y = 0.5
-	var basket := _part(sc._cyl(0.3, 0.24, 0.32, 12), _toon(Color(0.75, 0.55, 0.3)), pc + Vector3(0.6, 0.18, 0.2))
-	basket.name = "Basket"
+	if decor("picnic_blanket", pc, 0.5) == null:
+		var blanket := _part(BoxMesh.new(), _toon(Color(0.9, 0.42, 0.42)), pc + Vector3(0, 0.02, 0))
+		(blanket.mesh as BoxMesh).size = Vector3(2.4, 0.03, 1.8)
+		blanket.rotation.y = 0.5
+		var basket := _part(sc._cyl(0.3, 0.24, 0.32, 12), _toon(Color(0.75, 0.55, 0.3)), pc + Vector3(0.6, 0.18, 0.2))
+		basket.name = "Basket"
 	_mark("picnic_lawn", pc + Vector3(-1.2, 0, 1.0), 0.5)
 	# playground: a blossom tree with a rope swing, behind the homes
 	var pg := Vector3(42, 0, 34)
@@ -779,6 +1023,68 @@ func _fishing_hut() -> void:
 	sc.spawns.occupy(hp.x, 0, hp.z, 5.0)
 	var mid := n.to_global(Vector3(0, 0, -6.5))
 	sc.spawns.occupy(mid.x, 0, mid.z, 5.0)
+	_dress_hut(n)
+
+## v3: Barnaby's hut reads as lived-in from the path side: firewood, barrels, a bench and lantern, flower pots,
+## a signpost at the path end, shore rocks, reeds and lily pads by the pier (all Lookdev kit pieces).
+func _dress_hut(n: Node3D) -> void:
+	var yaw := n.rotation.y
+	# [item, local x, local z (+Z = path side, -Z = lake/pier), yaw offset, scale, collide]
+	var items := [
+		["log_pile", -3.5, 0.9, PI * 0.5, 1.0, true], ["barrel", 3.0, 1.5, 0.0, 1.0, true], ["crate_stack", 3.4, 0.2, 0.5, 1.0, true],
+		["barrel_water", -2.9, 2.6, 0.0, 1.0, true], ["bucket", -2.2, 3.0, 0.8, 1.0, false], ["sack_pile", 3.9, 2.2, 1.9, 0.9, true],
+		["flower_pot", 1.5, 2.7, 0.0, 1.0, false], ["flower_pot_yellow", -1.4, 2.7, 0.0, 1.0, false],
+		["bench", 5.8, 1.4, 0.0, 1.0, true], ["signpost", 4.6, 6.8, 0.6, 1.0, true], ["crate", 2.6, 3.0, 0.3, 0.9, true],
+		["rock_cluster", -6.5, -1.5, 0.4, 1.3, true], ["rock_cluster", 6.2, -2.4, 2.0, 1.1, true], ["rock_small", 7.4, -0.9, 1.0, 1.4, false],
+		["rock_small", -5.2, 0.6, 2.2, 1.6, false], ["bush_flowering", -5.6, 3.6, 0.0, 1.1, false], ["bush_hydrangea", 6.2, 4.2, 0.0, 1.1, false],
+		["flowers_wild", -4.2, 5.2, 0.0, 1.2, false], ["flowers_white", 3.4, 5.4, 0.0, 1.1, false], ["flowers_blue", -6.8, 2.2, 0.0, 1.1, false],
+	]
+	for it in items:
+		var p := n.to_global(Vector3(float(it[1]), 0, float(it[2])))
+		var h := gen.height_at(p.x, p.z)
+		if h < Layout.WATER_Y + 0.15 and not String(it[0]).begins_with("rock"):
+			continue
+		p.y = h - (0.12 if String(it[0]).begins_with("rock") else 0.02)
+		decor(it[0], p, yaw + float(it[3]), it[5], null, it[4])
+	# lantern post with a warm night light by the door
+	var lp := n.to_global(Vector3(-2.4, 0, 4.4))
+	lp.y = gen.height_at(lp.x, lp.z)
+	var post := decor("lantern_post", lp, yaw + PI, false)
+	if post:
+		sc._add_cylinder(lp, 0.2, 2.2)
+		var l := OmniLight3D.new()
+		l.light_color = Color(1.0, 0.74, 0.45)
+		l.omni_range = 10.0
+		l.light_energy = 0.0
+		l.visible = false
+		var lan := post.find_child("Lantern", true, false) as Node3D
+		(lan if lan else post).add_child(l)
+		if lan == null:
+			l.position = Vector3(0, 1.9, 0)
+		sc._lamps.append(l)
+	# a low fence along the path side of the yard
+	for k in 3:
+		var fp := n.to_global(Vector3(-7.0 + k * 2.0, 0, 7.6))
+		fp.y = gen.height_at(fp.x, fp.z)
+		if fp.y > Layout.WATER_Y + 0.3:
+			decor("fence", fp, yaw, false)
+	# reeds in the shallows either side of the pier and lily pads beyond them
+	var placed := 0
+	for k in 60:
+		if placed >= 16:
+			break
+		var lx := _rng.randf_range(2.2, 9.0) * (1.0 if k % 2 == 0 else -1.0)
+		var p := n.to_global(Vector3(lx, 0, _rng.randf_range(-9.0, 0.5)))
+		var sd := gen.water_sd_at(p.x, p.z)
+		if sd > 0.4 or sd < -3.2:
+			continue
+		if sd > -1.3:
+			p.y = maxf(gen.height_at(p.x, p.z), Layout.WATER_Y - 0.5) - 0.2
+			decor("reeds", p, _rng.randf() * TAU, false, null, _rng.randf_range(0.9, 1.3))
+		else:
+			p.y = Layout.WATER_Y + 0.03
+			decor("lily_pads", p, _rng.randf() * TAU, false, null, _rng.randf_range(0.9, 1.4))
+		placed += 1
 
 func _forest_cabin() -> void:
 	var cp := FOREST_CABIN
@@ -816,6 +1122,15 @@ func _waystones() -> void:
 		waystone_mats[key] = m
 		sc._add_cylinder(p, 0.5, 1.2)
 		_mark(key, p + Vector3(1.4, 0, 0))
+		# settle it into the ground: small rocks, glow mushrooms and flowers at the foot
+		var foot := ["rock_small", "flowers_blue", "mushrooms_glow", "rock_small", "flowers_white", "grass_tuft", "grass_tuft"]
+		for k in foot.size():
+			var fa := TAU * k / foot.size() + _rng.randf() * 0.5
+			if absf(wrapf(fa, -PI, PI)) < 0.45:
+				continue          # keep the marker side (east) open
+			var fpos := p + Vector3(cos(fa), 0, sin(fa)) * _rng.randf_range(0.75, 1.3)
+			fpos.y = gen.height_at(fpos.x, fpos.z) - 0.03
+			decor(foot[k], fpos, _rng.randf() * TAU, false, null, _rng.randf_range(0.8, 1.2))
 
 ## Quests: light a waystone's ember socket.
 func set_waystone_lit(stone_name: String, lit: bool) -> void:
@@ -911,7 +1226,7 @@ func _starfall_ruin() -> void:
 	sc.spawns.occupy(c.x, 0, c.z, 7.5)
 
 func _chat_spots() -> void:
-	var spots := [Vector3(10, 0, 2), Vector3(-9, 0, -1), Vector3(6, 0, -19), Vector3(-6, 0, 13)]
+	var spots := CHAT_SPOTS
 	for i in spots.size():
 		_mark("chat_spot_%d" % (i + 1), spots[i])
 

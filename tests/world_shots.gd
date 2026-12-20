@@ -30,4 +30,18 @@ func _run() -> void:
 		await RenderingServer.frame_post_draw
 		root.get_texture().get_image().save_png("/tmp/w_%s.png" % key)
 		print("[world_shots] saved ", key)
+	_mem_report()
 	quit()
+
+func _mem_report() -> void:
+	var hwm := ""
+	var f := FileAccess.open("/proc/self/status", FileAccess.READ)
+	if f:
+		for line in f.get_as_text().split("\n"):
+			if line.begins_with("VmHWM") or line.begins_with("VmRSS"):
+				hwm += line.replace("\t", " ") + "  "
+	print("[world_shots] mem static=%.0fMB peak=%.0fMB video=%.0fMB tex=%.0fMB buf=%.0fMB | %s" % [
+		OS.get_static_memory_usage() / 1048576.0, OS.get_static_memory_peak_usage() / 1048576.0,
+		Performance.get_monitor(Performance.RENDER_VIDEO_MEM_USED) / 1048576.0,
+		Performance.get_monitor(Performance.RENDER_TEXTURE_MEM_USED) / 1048576.0,
+		Performance.get_monitor(Performance.RENDER_BUFFER_MEM_USED) / 1048576.0, hwm])

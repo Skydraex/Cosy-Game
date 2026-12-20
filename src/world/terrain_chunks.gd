@@ -12,6 +12,7 @@ func build(gen: TerrainGen) -> void:
 	material = ShaderMaterial.new()
 	material.shader = TERRAIN_SHADER
 	material.set_shader_parameter("water_y", Layout.WATER_Y)
+	material.set_shader_parameter("plaza_radius", WorldVillage.PLAZA_R)
 	var T := "res://assets/textures/"
 	var maps := {"grass_tex": "grass/grass_albedo", "grass_nrm": "grass/grass_normal", "forest_tex": "forest_floor/forest_floor_albedo",
 		"path_tex": "dirt_path/dirt_path_albedo", "path_nrm": "dirt_path/dirt_path_normal", "sand_tex": "sand/sand_albedo",

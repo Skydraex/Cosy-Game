@@ -72,11 +72,26 @@ warm `#FFE7C2` sun with blue-violet ambient, AgX tonemap, blue-lilac aerial haze
 grade (`shaders/grade.gdshader`: lifted cool shadows, warm highlights, vignette) on canvas layer -1, taller swaying grass, lupin and
 flower clusters, stone-bordered flower beds + topiary in the plaza. Review shots: `team/review/world_v2_*.png`.
 
+## Beauty pass v3 (producer notes 17:35)
+- **Plaza** (`world_village.gd`): cobble radius `WorldVillage.PLAZA_R` = 17 m (was 19; shader, foliage keep-out and `surface_at` read it), ring
+  buildings ~4 m closer. `_plaza_reserve()` registers keep-outs (stations, boards, lanes to every road) and `_free()/_take()` keep every
+  piece clear of them. Fill: Lookdev fountain + benches, blossom tree with ring bench and stone tree pit, globe lamps + festoons along the
+  edge, edge rhythm (raised beds / topiary / benches / urns / railings), three striped-awning market stands (library textures), station
+  clutter, bunting + signpost at the south entrance, `_plaza_pockets()` flower/bush drifts on the verge.
+- **Trees** (`world_scenery.gd`): `_scenery_species()` uses only Lookdev's leaf-card scenery variants (`scenery_broadleaf_a/b/c`,
+  `scenery_autumn`, `scenery_fir`, plus `willow`, `blossom_tree`) out to the play boundary; KayKit pines only beyond 204 m. Never a gatherable species.
+- **Lake**: `_dress_hut()` (firewood, barrels, bench, lantern, fence, rocks, reeds, lily pads); lake reeds/lilies are Lookdev pieces
+  (`_decor_inst`, MultiMesh); waystones get rocks/flowers/glow mushrooms at the foot.
+- **Distant range**: soft up-facing normals (no dark inner walls when the sun is behind the hills).
+- **Memory**: the texture library imports VRAM-compressed with mipmaps (see `assets/textures/README.md` note). World-only tour:
+  textures 764 MB -> see team/inbox/producer.md for the measured after value.
+- New markers: `help_board`, `community_board`, `trading_post`, `plaza_unlock_1..5`, `hearth_ledger`, `fountain`, `tree_bench`.
+
 ## Tests
 `tools/godot.sh --shot /tmp/world.png 3 --script=res://tests/world_steps.gd --views=village,lake,night` (full game), or the
 low-memory World-only tour: `xvfb-run -a godot --path . --rendering-method gl_compatibility -s res://tests/world_shots.gd -- --views=...`
 (views: village, plaza, plots, forest, quarry, lake, meadow, overview, sunset, night, night_meadow, dawn, river,
-river_end, ground, glade, tunnel, waterfall, cave, garden) → `/tmp/w_<view>.png`. `-- --world-timing` prints build
+river_end, ground, glade, tunnel, waterfall, cave, garden, hut, plaza_n; prints a memory line at the end) → `/tmp/w_<view>.png`. `-- --world-timing` prints build
 times; `--bake-nav` also bakes the navmesh in headless runs (skipped by default there).
 
 ## Performance notes
