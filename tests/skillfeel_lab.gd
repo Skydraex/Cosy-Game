@@ -269,7 +269,7 @@ func _chop(out: String) -> void:
 	tag = "chop  timber!"
 	_view(Vector3(6.5, 3.2, 9.5), Vector3(-1.5, 1.2, 3.0), 58.0)
 	await wait(3.2)
-	var n := hits[0]
+	var n: int = hits[0]
 	var tf := mark_t("felled")
 	var times := [mark_t("impact", 0) - 0.3, mark_t("impact", 0) + 0.07, mark_t("impact", 0) + 0.2]
 	if n >= 2: times.append(mark_t("impact", 1) + 0.1)
@@ -302,7 +302,7 @@ func _mine(out: String) -> void:
 	tag = "mine  broken"
 	await wait(2.6)
 	player.tool_impact.disconnect(cb)
-	var n := hits[0]
+	var n: int = hits[0]
 	var tb := mark_t("broken")
 	var times := [mark_t("impact", 0) - 0.3, mark_t("impact", 0) + 0.07]
 	for i in range(1, n - 1):

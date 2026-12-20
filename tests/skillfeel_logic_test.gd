@@ -4,6 +4,7 @@ extends Node
 ##   tools/godot.sh --headless res://tests/skillfeel_logic_test.tscn
 
 const NodeHealthBar := preload("res://src/gameplay/node_health_bar.gd")
+const D := preload("res://src/gameplay/node_defs.gd")
 
 var fails := 0
 var checks := 0
@@ -24,7 +25,6 @@ func _run() -> void:
 	var Inv = get_tree().root.get_node("Inventory")
 	var SkillsN = get_tree().root.get_node("Skills")
 	var GS = get_tree().root.get_node("GameState")
-	var D := GameplayNodeDefs
 	# ---------------------------------------------------------- damage maths
 	near(D.hit_damage(1, 1, 1), 1.0, "worn tool, level 1")
 	near(D.hit_damage(2, 1, 1), 1.6, "copper")
