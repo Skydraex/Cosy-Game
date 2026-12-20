@@ -14,6 +14,7 @@ const IRIS_SHADER := preload("res://assets/custom/characters/v2/kits/facestyle/f
 const BROW_SHADER := preload("res://assets/custom/characters/v2/kits/facestyle/face_brow.gdshader")
 const LASH_SHADER := preload("res://assets/custom/characters/v2/kits/facestyle/face_lash.gdshader")
 const HIDDEN_SHADER := preload("res://assets/custom/characters/v2/kits/facestyle/face_hidden.gdshader")
+const SCLERA_SHADER := preload("res://assets/custom/characters/v2/kits/facestyle/face_sclera.gdshader")
 const HAIR2_SHADER := preload("res://assets/custom/characters/v2/kits/facestyle/face_hair2.gdshader")
 const IRIS_MASK := "res://assets/custom/characters/v2/kits/eyes/textures/iris_mask.png"
 const KIT_LIPS_TEX := "res://assets/custom/characters/v2/kits/face/textures/lips.png"
@@ -26,8 +27,8 @@ const DEFAULTS := {
 	"eye_shape": "almond", "eye_size": 0.0, "eye_color2": "", "pupil": 0.5, "pupil_style": "round", "sparkle": 0.85,
 	"brow": "soft_arch", "brow_color": "", "brow_opacity": 0.9, "brow_thick": 0.5,
 	"lashes": "natural", "lash_color": "",
-	"liner": "classic", "liner_color": "#2b1d1c", "liner_thick": 0.5,
-	"shadow": "none", "shadow_color": "#c98a8e", "shadow_color2": "#f0cca8", "shadow_amt": 0.55, "shimmer": 0.0,
+	"liner": "classic", "liner_color": "#4a2e22", "liner_thick": 0.5,
+	"shadow": "none", "shadow_color": "#c98a8e", "shadow_color2": "#f0cca8", "shadow_amt": 0.7, "shimmer": 0.0,
 	"lip_color": "#d8647e", "lip_amt": 0.0, "lip_gloss": 0.35, "lip_style": "full",
 	"blush": "apples", "blush_color": "", "blush_amt": 0.6,
 	"freckles": "none", "freckle_amt": 0.6, "freckle_color": "",
@@ -99,10 +100,10 @@ const MARKS := {"lip_l": Vector2(0.017, -0.071), "lip_r": Vector2(-0.017, -0.071
 # ------------------------------------------------------------------ palettes (all hex; albedo stays inside sRGB 35..250)
 ## 30 realistic (Fitzpatrick I-VI x warm / rose / neutral / olive / golden) + 10 fantasy.
 const SKIN_TONES := [
-	["#fbe6d8", "Porcelain"], ["#f9dfcf", "Rose Ivory"], ["#f7dcc4", "Warm Ivory"], ["#f3dfcb", "Fair"], ["#efdcc0", "Olive Fair"],
+	["#f6dcdb", "Porcelain"], ["#f7d8cc", "Rose Ivory"], ["#f3d6b8", "Warm Ivory"], ["#eed8c6", "Fair"], ["#e6d2ac", "Olive Fair"],
 	["#f4d2b9", "Light Rose"], ["#f2cca8", "Light Warm"], ["#ebc9ae", "Light"], ["#e6c8a0", "Light Olive"], ["#f0c4aa", "Peach"],
 	["#e8b994", "Medium Warm"], ["#e2b08f", "Medium Rose"], ["#ddb08a", "Medium"], ["#d3ae84", "Medium Olive"], ["#e5ac80", "Golden"],
-	["#cf9a6e", "Tan"], ["#c99470", "Rose Tan"], ["#c08b62", "Warm Tan"], ["#b89262", "Olive Tan"], ["#c98a58", "Honey"],
+	["#cf9a6e", "Tan"], ["#c99470", "Rose Tan"], ["#c08b62", "Warm Tan"], ["#c0946c", "Olive Tan"], ["#c98a58", "Honey"],
 	["#a87048", "Bronze"], ["#9e6a4e", "Deep Rose"], ["#94603f", "Chestnut"], ["#8e6845", "Deep Olive"], ["#a0623a", "Amber"],
 	["#7a4a30", "Cocoa"], ["#6e4232", "Mahogany"], ["#5e3826", "Espresso"], ["#4e2e20", "Ebony"], ["#44291c", "Umber"],
 ]
@@ -128,7 +129,7 @@ const BLUSH_COLOURS := [
 	["#e8898a", "Rose"], ["#f2a0a0", "Pink"], ["#f0a48c", "Peach"], ["#e07a70", "Coral"], ["#d8707e", "Rosebud"], ["#c9605e", "Terracotta"],
 	["#b85a6a", "Berry"], ["#9e3f4e", "Deep Berry"], ["#e59ab0", "Candy"], ["#f2b48c", "Apricot"], ["#c97a8e", "Mauve"], ["#d6909a", "Dusty Rose"],
 ]
-const LINER_COLOURS := [["#2b1d1c", "Soft Black"], ["#5a3a2a", "Brown"], ["#2e3a5e", "Navy"], ["#5e3a5e", "Plum"],
+const LINER_COLOURS := [["#4a2e22", "Dark Brown"], ["#2b1d1c", "Soft Black"], ["#7a5238", "Brown"], ["#2e3a5e", "Navy"], ["#5e3a5e", "Plum"],
 	["#2e6a6a", "Teal"], ["#3a5a3a", "Forest"], ["#c9a24e", "Gold"], ["#f3ece4", "White"]]
 const SHADOW_COLOURS := [
 	["#c98a8e", "Rose"], ["#d8a0a0", "Blush"], ["#f0b080", "Apricot"], ["#e0c090", "Champagne"], ["#c9a24e", "Gold"],
@@ -152,39 +153,46 @@ const HAIR_COLOURS := [
 
 ## 8 full-face presets (cozy, every one passes the brief at default sliders). skin/eye_color are top-level appearance keys.
 const PRESETS := [
-	{"id": "sunny", "label": "Sunny", "skin": "#e8b994", "eye_color": "#7c6a2e",
-		"face": {"eye_shape": "doe", "brow": "soft_arch", "lashes": "natural", "liner": "tight", "blush": "sunkissed",
-		"blush_color": "#f0a48c", "blush_amt": 0.7, "freckles": "cheeks", "freckle_amt": 0.7, "lip_color": "#f08070", "lip_amt": 0.35,
-		"lip_gloss": 0.55, "expression": "cheerful", "face_shape": "round"}},
-	{"id": "rosebud", "label": "Rosebud", "skin": "#f4d2b9", "eye_color": "#5c8ed0",
-		"face": {"eye_shape": "doe", "eye_size": 0.4, "brow": "rounded", "lashes": "doll", "liner": "classic", "shadow": "soft",
-		"shadow_color": "#e8a0c0", "shadow_amt": 0.45, "blush": "apples", "blush_color": "#f2a0a0", "lip_color": "#e88aa0",
-		"lip_amt": 0.6, "lip_gloss": 0.8, "pupil": 0.6, "face_shape": "round"}},
-	{"id": "willow", "label": "Willow", "skin": "#efdcc0", "eye_color": "#4e2e1a",
-		"face": {"eye_shape": "monolid", "brow": "straight", "lashes": "natural", "liner": "soft_wing", "liner_color": "#5a3a2a",
-		"shadow": "gradient", "shadow_color": "#f0b080", "shadow_color2": "#d8a0a0", "shadow_amt": 0.5, "blush": "low",
-		"blush_color": "#e59ab0", "lip_color": "#d8647e", "lip_amt": 0.45, "lip_style": "blotted", "lip_gloss": 0.6, "face_shape": "oval"}},
-	{"id": "maple", "label": "Maple", "skin": "#7a4a30", "eye_color": "#4e2e1a",
-		"face": {"eye_shape": "upturned", "brow": "natural_full", "lashes": "bold", "liner": "cat", "shadow": "halo",
-		"shadow_color": "#c9a24e", "shadow_color2": "#e0c090", "shadow_amt": 0.6, "shimmer": 0.5, "blush": "draped",
-		"blush_color": "#9e3f4e", "blush_amt": 0.75, "lip_color": "#9e3f5e", "lip_amt": 0.6, "lip_gloss": 0.75, "mark": "cheek",
+	{"id": "sunny", "label": "Sunny", "skin": "#e8b994", "eye_color": "#7c6a2e",          # sun-kissed: peach wash, coral gloss, freckles
+		"face": {"eye_shape": "doe", "brow": "soft_arch", "lashes": "natural", "liner": "tight", "shadow": "soft",
+		"shadow_color": "#f0b080", "shadow_amt": 0.75, "blush": "sunkissed", "blush_color": "#f0a48c", "blush_amt": 0.8,
+		"freckles": "cheeks", "freckle_amt": 0.8, "lip_color": "#f08070", "lip_amt": 0.75, "lip_gloss": 0.7,
+		"expression": "cheerful", "face_shape": "round"}},
+	{"id": "rosebud", "label": "Rosebud", "skin": "#f4d2b9", "eye_color": "#5c8ed0",       # doll: pink shimmer lids, doll lashes, pink gloss
+		"face": {"eye_shape": "doe", "eye_size": 0.4, "brow": "rounded", "lashes": "doll", "liner": "classic", "shadow": "halo",
+		"shadow_color": "#e8a0c0", "shadow_color2": "#f8d8e4", "shadow_amt": 0.85, "shimmer": 0.6, "blush": "apples",
+		"blush_color": "#f2a0a0", "blush_amt": 0.8, "lip_color": "#e88aa0", "lip_amt": 0.85, "lip_gloss": 0.9, "pupil": 0.6,
+		"face_shape": "round"}},
+	{"id": "willow", "label": "Willow", "skin": "#e6d2ac", "eye_color": "#4e2e1a",         # soft glam: apricot-to-rose gradient, wing, blotted rose
+		"face": {"eye_shape": "monolid", "brow": "straight", "lashes": "wispy", "liner": "soft_wing",
+		"shadow": "gradient", "shadow_color": "#f0b080", "shadow_color2": "#d8707e", "shadow_amt": 0.85, "blush": "low",
+		"blush_color": "#e59ab0", "blush_amt": 0.7, "lip_color": "#d8647e", "lip_amt": 0.8, "lip_style": "blotted", "lip_gloss": 0.6,
+		"face_shape": "oval"}},
+	{"id": "maple", "label": "Maple", "skin": "#7a4a30", "eye_color": "#4e2e1a",           # golden hour: gold halo shimmer, cat liner, berry gloss
+		"face": {"eye_shape": "upturned", "brow": "natural_full", "lashes": "bold", "liner": "cat", "liner_color": "#2b1d1c",
+		"shadow": "halo", "shadow_color": "#b88a6a", "shadow_color2": "#e8c070", "shadow_amt": 0.95, "shimmer": 0.8, "blush": "draped",
+		"blush_color": "#b0486a", "blush_amt": 0.75, "lip_color": "#9e3f5e", "lip_amt": 0.9, "lip_gloss": 0.8, "mark": "cheek",
 		"face_shape": "heart"}},
-	{"id": "clover", "label": "Clover", "skin": "#f2cca8", "eye_color": "#3f8a4e",
-		"face": {"eye_shape": "almond", "brow": "feathered", "lashes": "wispy", "liner": "tight", "blush": "apples",
-		"blush_color": "#f0a48c", "freckles": "full", "freckle_amt": 0.55, "lip_color": "#d79a8a", "lip_amt": 0.4, "lip_gloss": 0.4,
+	{"id": "clover", "label": "Clover", "skin": "#f2cca8", "eye_color": "#3f8a4e",         # garden: sage lids, full freckles, nude lip
+		"face": {"eye_shape": "almond", "brow": "feathered", "lashes": "wispy", "liner": "tight", "shadow": "soft",
+		"shadow_color": "#7aa06a", "shadow_amt": 0.7, "blush": "apples", "blush_color": "#f0a48c", "blush_amt": 0.7,
+		"freckles": "full", "freckle_amt": 0.7, "lip_color": "#c98472", "lip_amt": 0.7, "lip_gloss": 0.45,
 		"expression": "gentle", "face_shape": "heart"}},
-	{"id": "juniper", "label": "Juniper", "skin": "#c08b62", "eye_color": "#3a2216",
+	{"id": "juniper", "label": "Juniper", "skin": "#c08b62", "eye_color": "#3a2216",       # evening: berry smoky eye, winged lashes, lined clay lip
 		"face": {"eye_shape": "wide", "brow": "high_arch", "lashes": "winged", "liner": "classic", "liner_thick": 0.7,
-		"shadow": "smoky", "shadow_color": "#8a4a5a", "shadow_amt": 0.5, "blush": "apples", "blush_color": "#c9605e",
-		"lip_color": "#b87462", "lip_amt": 0.6, "lip_style": "lined", "lip_gloss": 0.5, "mark": "lip_l", "face_shape": "oval"}},
-	{"id": "poppy", "label": "Poppy", "skin": "#5e3826", "eye_color": "#8c5a2e",
-		"face": {"eye_shape": "doe", "eye_size": 0.3, "brow": "soft_arch", "lashes": "doll", "liner": "soft_wing", "shadow": "soft",
-		"shadow_color": "#f0b080", "shadow_amt": 0.5, "shimmer": 0.6, "blush": "sunkissed", "blush_color": "#c9605e", "blush_amt": 0.8,
-		"lip_color": "#e07a70", "lip_amt": 0.55, "lip_gloss": 0.85, "expression": "cheerful", "face_shape": "round"}},
-	{"id": "dove", "label": "Dove", "skin": "#d3ae84", "eye_color": "#8a96a6",
-		"face": {"eye_shape": "downturned", "brow": "tapered", "lashes": "natural", "liner": "none", "shadow": "none",
-		"blush": "low", "blush_color": "#d6909a", "blush_amt": 0.5, "lip_amt": 0.0, "lip_gloss": 0.3, "expression": "sleepy",
-		"mark": "under_eye", "face_shape": "long_soft"}},
+		"liner_color": "#2b1d1c", "shadow": "smoky", "shadow_color": "#8a4a5a", "shadow_amt": 0.8, "blush": "apples",
+		"blush_color": "#c9605e", "blush_amt": 0.7, "lip_color": "#a2604e", "lip_amt": 0.85, "lip_style": "lined", "lip_gloss": 0.5,
+		"mark": "lip_l", "face_shape": "oval"}},
+	{"id": "poppy", "label": "Poppy", "skin": "#5e3826", "eye_color": "#8c5a2e",           # bright: violet outer-V, soft wing, raspberry gloss
+		"face": {"eye_shape": "doe", "eye_size": 0.3, "brow": "soft_arch", "lashes": "doll", "liner": "soft_wing",
+		"liner_color": "#2b1d1c", "shadow": "outer_v", "shadow_color": "#a07ab8", "shadow_amt": 0.95, "shimmer": 0.5,
+		"blush": "apples", "blush_color": "#b0486a", "blush_amt": 0.8, "lip_color": "#a84a6a", "lip_amt": 0.9, "lip_gloss": 0.9,
+		"expression": "cheerful", "face_shape": "round"}},
+	{"id": "dove", "label": "Dove", "skin": "#d3ae84", "eye_color": "#8a96a6",             # quiet: taupe lower smudge, no liner, bare satin lip
+		"face": {"eye_shape": "downturned", "brow": "tapered", "lashes": "natural", "liner": "none", "shadow": "lower",
+		"shadow_color": "#8e6a5a", "shadow_amt": 0.7, "blush": "low", "blush_color": "#d6909a", "blush_amt": 0.6,
+		"lip_color": "#c98472", "lip_amt": 0.45, "lip_gloss": 0.3, "expression": "sleepy", "mark": "under_eye",
+		"face_shape": "long_soft"}},
 ]
 
 # ------------------------------------------------------------------ public API
@@ -287,16 +295,20 @@ static func has_shape_family(root: Node, prefix: String) -> bool:
 static func _luma(c: Color) -> float:
 	return c.r * 0.299 + c.g * 0.587 + c.b * 0.114
 
+static func _deep(skin: Color) -> float:
+	return 1.0 - clampf((_luma(skin) - 0.25) / 0.5, 0.0, 1.0)
+
 static func natural_lip(skin: Color) -> Color:
 	var c := Color(skin.r * 0.93, skin.g * 0.64, skin.b * 0.64)
 	c.s = minf(c.s * 1.15, 1.0)
-	return c
+	return c.lerp(Color("8f3f52"), 0.40 * _deep(skin))      # deeper rose / berry on deep tones, never coral or grey
 
+## Blush hue per skin tone: rose on light, warm rose on medium, berry-plum on deep.
 static func default_blush(skin: Color) -> Color:
 	var l := _luma(skin)
-	if l > 0.68: return Color("e8898a")
-	if l > 0.45: return Color("c9605e").lerp(Color("e8898a"), (l - 0.45) / 0.23)
-	return Color("9e3f4e").lerp(Color("c9605e"), clampf((l - 0.25) / 0.2, 0.0, 1.0))
+	if l > 0.68: return Color("ee8f98")
+	if l > 0.45: return Color("d86a72").lerp(Color("ee8f98"), (l - 0.45) / 0.23)
+	return Color("b0486a").lerp(Color("d86a72"), clampf((l - 0.25) / 0.2, 0.0, 1.0))
 
 static func default_freckle(skin: Color) -> Color:
 	return Color(skin.r * 0.74, skin.g * 0.58, skin.b * 0.50)
@@ -344,10 +356,14 @@ static func apply(root: Node, appearance: Dictionary) -> void:
 					if src is BaseMaterial3D: vcol = (src as BaseMaterial3D).vertex_color_use_as_albedo
 					sm.set_shader_parameter("albedo", _skin_albedo(skin))
 					sm.set_shader_parameter("use_vertex_color", vcol)
-					sm.set_shader_parameter("roughness", 0.56 - 0.06 * deep)
-					sm.set_shader_parameter("specular", 0.35 + 0.1 * deep)
+					sm.set_shader_parameter("roughness", 0.56 + 0.10 * deep)
+					sm.set_shader_parameter("specular", 0.35 - 0.08 * deep)
+					sm.set_shader_parameter("sheen_tint", 0.6 + 0.35 * deep)
+					sm.set_shader_parameter("shadow_tint", Color(0.78, 0.70, 0.86).lerp(Color(1.0, 0.66, 0.66), deep))   # lavender -> warm plum-brown
+					sm.set_shader_parameter("shadow_lift", 0.08 + 0.16 * deep)
+					sm.set_shader_parameter("vc_amount", 0.45 * (1.0 - 0.75 * deep))
 					sm.set_shader_parameter("sss_color", Color("e06a4e").lerp(Color("b8452e"), deep))
-					sm.set_shader_parameter("spec_soft", 0.07 + 0.03 * deep)   # deeper tones: a touch more sheen, never ashy
+					sm.set_shader_parameter("spec_soft", 0.07 - 0.025 * deep)   # deeper tones: a touch more sheen, never ashy
 					var face_on := head and not fr.is_empty() and not nm.begins_with("Eye")
 					sm.set_shader_parameter("use_face", face_on)
 					sm.set_shader_parameter("vc_value_only", 1.0 if face_on else 0.0)
@@ -373,6 +389,7 @@ static func apply(root: Node, appearance: Dictionary) -> void:
 					var c := eye
 					if nm.contains("Right") and String(f.eye_color2) != "": c = _hex(f.eye_color2, eye)
 					_set_iris(sm, c, f)
+					sm.set_shader_parameter("lid_shade", 0.0 if fr.get("kit", false) else 0.8)
 					if role == "kit_iris":
 						sm.set_shader_parameter("uv_c", Vector2(0.5, 0.5))
 						sm.set_shader_parameter("uv_r", Vector2(0.463, 0.463))
@@ -381,7 +398,8 @@ static func apply(root: Node, appearance: Dictionary) -> void:
 						sm.set_shader_parameter("uv_c", ub.get_center())
 						sm.set_shader_parameter("uv_r", ub.size * 0.5)
 				"fixed_white":
-					mi.set_surface_override_material(si, _sclera())
+					var scm := _mat(mi, si, SCLERA_SHADER)
+					if fr.has("lid_y"): scm.set_shader_parameter("lid_y", fr.lid_y)
 				"fixed_shine", "kit_catchlight", "kit_catchlight_small", "kit_facepaint":
 					mi.set_surface_override_material(si, _invisible())
 				"kit_brow":
@@ -444,12 +462,16 @@ static func _face_uniforms(f: Dictionary, skin: Color, fr: Dictionary, hair := C
 	u.blush_col = blush
 	u.blush_style = _idx("blush", f.blush)
 	var deep := 1.0 - clampf((_luma(skin) - 0.25) / 0.5, 0.0, 1.0)
-	u.blush_amt = float(f.blush_amt) * (0.38 - 0.05 * deep)
-	u.blush_drop = Vector2(0.0, 0.0) if fr.get("kit", false) else Vector2(0.005, -0.011)   # body head: big eyes, keep blush off the lower lid
+	u.blush_amt = float(f.blush_amt) * (0.40 - 0.04 * deep)
+	u.blush_mult = 0.10 + 0.40 * (1.0 - deep)
+	u.lid_tint_amt = 0.07 * (1.0 - 0.7 * deep)
+	u.nose_rosy = 0.12 * (1.0 - 0.6 * deep)
+	u.lip_paint = 0.0 if fr.get("kit", false) else 1.0
+	u.blush_drop = Vector2(0.0, 0.0) if fr.get("kit", false) else Vector2(0.004, -0.014)   # body head: big eyes, keep blush off the lower lid
 	u.lid_tint_col = Color("c98a8e").lerp(Color("8a4a5a"), deep)
 	u.shadow_col = _hex(f.shadow_color, Color("c98a8e"))
 	u.shadow_col2 = _hex(f.shadow_color2, Color("f0cca8"))
-	u.shadow_amt = float(f.shadow_amt) * 0.85
+	u.shadow_amt = minf(float(f.shadow_amt) * 1.3, 1.0)
 	u.shadow_style = _idx("shadow", f.shadow)
 	u.shimmer = float(f.shimmer)
 	u.liner_col = _hex(f.liner_color, Color("2b1d1c"))
@@ -474,7 +496,7 @@ static func _face_uniforms(f: Dictionary, skin: Color, fr: Dictionary, hair := C
 		u.brow_size = fr.brow_size
 		u.brow_tilt = fr.brow_tilt
 		u.brow_shape_i = _idx("brow", f.brow)
-		u.brow_thick = float(f.brow_thick) * 0.34 - 0.87   # strip is tall (room for the arch), so the stroke is a thin share of it
+		u.brow_thick = float(f.brow_thick) * 0.5 - 0.55   # strip is tall (room for the arch), so the stroke is a thin share of it
 		u.brow_opacity = float(f.brow_opacity)
 		u.brow_col = _hex(f.brow_color, hair.darkened(0.4))
 	u.lash_on = 1.0 if fr.get("paint_lash", false) else 0.0
@@ -482,10 +504,10 @@ static func _face_uniforms(f: Dictionary, skin: Color, fr: Dictionary, hair := C
 		var st: Dictionary = LASHES.get(f.lashes, LASHES.natural)
 		var liner := _hex(f.liner_color, Color("2b1d1c"))
 		u.lash_col = _hex(f.lash_color, liner.darkened(0.15))
-		u.lash_a = Vector4(st.density * 0.62, st.len_in, st.len_mid, st.len_out) * (1.0 if st.amount > 0.0 else 0.0)
+		u.lash_a = Vector4(clampf(st.density * 0.28, 5.0, 9.0), st.len_in, st.len_mid, st.len_out) * (1.0 if st.amount > 0.0 else 0.0)
 		u.lash_b = Vector4(st.tilt, st.curl, st.strand_w, st.jitter)
 		u.lash_lower = float(st.lower) * float(st.amount)
-		u.lash_len = 0.36
+		u.lash_len = 0.40
 	return u
 
 static func _set_iris(sm: ShaderMaterial, c: Color, f: Dictionary) -> void:
@@ -696,7 +718,7 @@ static func _frame(meshes: Array) -> Dictionary:
 			fr.brow_c = Vector2((lo.x + hi.x) * 0.5 - 0.1 * float(fr.eye_r), (lo.y + hi.y) * 0.5 - 0.5 * float(fr.eye_r))
 			fr.brow_size = Vector2((hi.x - lo.x) * 0.5 * 0.95, 0.8 * e_w)
 			fr.brow_tilt = 0.10
-	fr.key = "%.4f|%.4f|%.4f|%.4f" % [fr.cx, fr.cy, fr.k, rad]
+	fr.key = "v2|%.4f|%.4f|%.4f|%.4f" % [fr.cx, fr.cy, fr.k, rad]
 	return fr
 
 ## Rebuilds the mesh once (cached): UV2 = face coords (or strip coords for the body's Brows/Liner) + eye-shape blend shapes.
@@ -737,6 +759,14 @@ static func _prepare(mi: MeshInstance3D, fr: Dictionary) -> void:
 		if kind == "face" and smat and smat.resource_name.to_lower().begins_with("lips") and not skin_keys.is_empty():
 			_lip_fade(arr, skin_keys)
 		var bs: Array = am.surface_get_blend_shape_arrays(s)
+		if kind == "eyeball":
+			var e2 := PackedVector2Array()
+			e2.resize(verts.size())
+			for vi in verts.size():
+				var left: bool = verts[vi].x > float(fr.cx)
+				var ec: Vector3 = fr.L if left == (fr.L.x > fr.cx) else fr.R
+				e2[vi] = Vector2((verts[vi].x - ec.x) * (1.0 if left else -1.0), verts[vi].y - ec.y) / float(fr.rad)
+			arr[Mesh.ARRAY_TEX_UV2] = e2
 		if kind == "strip": arr[Mesh.ARRAY_TEX_UV2] = _strip_coords(verts, fr)
 		elif kind == "face": arr[Mesh.ARRAY_TEX_UV2] = _face_coords(verts, fr)
 		for k in new_keys:
@@ -920,17 +950,17 @@ static func _eye_delta(p: Vector3, key: String, fr: Dictionary, eyeball: bool) -
 			"es_round":
 				ndy = dy * (1.0 + 0.22 * w); nox = ox * (1.0 - 0.05 * w)
 			"es_up", "es_down":
-				var a: float = deg_to_rad(10.0 if key == "es_up" else -9.0) * w
+				var a: float = deg_to_rad(15.0 if key == "es_up" else -13.0) * w
 				nox = ox * cos(a) - dy * sin(a); ndy = ox * sin(a) + dy * cos(a)
 			"es_hooded":
 				ndy = dy - 0.20 * R * w * smoothstep(-0.1 * R, 0.3 * R, dy) * (1.0 - smoothstep(0.8 * R, 1.5 * R, dy))
 			"es_mono":
-				if dy > 0.0: ndy = dy * (1.0 - 0.16 * w)
-				var a: float = deg_to_rad(4.0) * w
+				if dy > 0.0: ndy = dy * (1.0 - 0.26 * w)
+				var a: float = deg_to_rad(6.0) * w
 				var tx: float = nox * cos(a) - ndy * sin(a)
 				ndy = nox * sin(a) + ndy * cos(a); nox = tx
 			"es_wide":
-				nox = ox * (1.0 + 0.14 * w); ndy = dy * (1.0 - 0.04 * w)
+				nox = ox * (1.0 + 0.21 * w); ndy = dy * (1.0 + 0.05 * w)
 			"eye_size":
 				nox = ox * (1.0 + 0.10 * w); ndy = dy * (1.0 + 0.10 * w)
 		d.x += (nox - ox) * side

@@ -15,6 +15,8 @@ uniform float nose_rosy = 0.12;
 uniform vec2 nose_tip = vec2(0.0, -0.046);
 uniform vec4 blush_col : source_color = vec4(0.91, 0.54, 0.54, 1.0);
 uniform float blush_amt = 0.28;
+uniform float blush_mult = 0.45;        // 1 = blush multiplies the skin (light tones), 0 = lays its own colour (deep tones)
+uniform float lip_paint = 0.0;          // 1 = lips are painted in face space with a clean analytic edge (heads without kit Lips)
 uniform vec2 blush_drop = vec2(0.0);   // shifts the cheek blush out/down (heads with very large eyes)
 uniform int blush_style = 1;          // 0 none 1 apples 2 draped 3 sun-kissed 4 soft low
 uniform vec4 shadow_col : source_color = vec4(0.79, 0.54, 0.56, 1.0);
@@ -90,19 +92,20 @@ float mk_star(vec2 p, float s, float pts) {
 void mk_over(inout vec3 col, vec3 c, float a) { col = mix(col, c, clamp(a, 0.0, 1.0)); }
 float mk_h1(float n) { return fract(sin(n * 12.9898) * 43758.5453); }
 // tapered curling lash strands. u01 along the lid (0 inner, 1 outer), v 0 root .. 1 longest tip
+// chunky tapered lash clumps, dense at the root. u01 along the lid (0 inner, 1 outer), v 0 root .. 1 longest tip
 float mk_strands(float u01, float v, float lenscale) {
 	float L = (u01 < 0.5 ? mix(lash_a.y, lash_a.z, u01 / 0.5) : mix(lash_a.z, lash_a.w, clamp((u01 - 0.5) / 0.5, 0.0, 1.0))) * lenscale;
-	float off = (lash_b.x * v + lash_b.y * v * v) * mix(0.4, 1.5, u01);
+	float off = (lash_b.x * v + lash_b.y * v * v) * mix(0.3, 1.6, u01);      // clumps sweep outward as they rise
 	float s = (u01 - off) * lash_a.x;
-	float aa = fwidth(s);                                   // strand cells per pixel
+	float aa = fwidth(s) + 0.02;
 	float id = floor(s);
-	float f = fract(s) - 0.5 + (mk_h1(id) - 0.5) * lash_b.w * 0.5;
-	float len = L * mix(1.0 - lash_b.w * 0.5, 1.0, mk_h1(id + 3.0));
-	float t = v / max(len, 1e-3);
-	float w = lash_b.z * 0.55 * pow(max(1.0 - t, 0.0), 0.8) + 0.03;   // half width, tapering to the tip
-	float line = 1.0 - smoothstep(w - aa, w + aa, abs(f));
-	float a = mix(line, clamp(2.0 * w, 0.0, 1.0), smoothstep(0.30, 0.70, aa));   // far away: a soft fringe, no moire
-	return a * (1.0 - smoothstep(0.75, 1.0, t)) * smoothstep(-0.06, 0.0, v);
+	float f = fract(s) - 0.5 + (mk_h1(id) - 0.5) * lash_b.w * 0.25;
+	float len = L * mix(1.0 - lash_b.w * 0.35, 1.0, mk_h1(id + 3.0));
+	float t = clamp(v / max(len, 1e-3), 0.0, 1.2);
+	float w = mix(0.40, 0.52, lash_b.z) * pow(max(1.0 - t, 0.0), 1.15);      // wide base (clumps touch), sharp tip
+	float clump = (1.0 - smoothstep(w - aa, w + aa, abs(f))) * step(t, 1.0);
+	float root = 1.0 - smoothstep(0.04, 0.16, v / max(L, 1e-3));              // solid dark root band
+	return max(clump, root * step(0.01, L)) * smoothstep(-0.05, 0.0, v);
 }
 // eye-local coordinates, in eyeball radii: q.x outward from the eye centre, q.y up
 vec2 mk_eye_q(vec2 p) { return vec2((abs(p.x) - eye_x) / eye_r - open_dx, p.y / eye_r); }
@@ -142,56 +145,59 @@ void face_makeup(vec2 p, inout vec3 col, inout float shine, inout vec3 emit) {
 		}
 		mk_over(col, freck_col.rgb, f * clamp(reg * 1.3, 0.0, 1.0) * freck_amt * 0.85);
 	}
-	// ---- blush (apples by default; never under the lower lid)
+	// ---- blush (centred on the cheek apple, wide feather, kept off the lower lid)
 	if (blush_style > 0 && blush_amt > 0.0) {
 		vec2 ap = vec2(abs(p.x), p.y) - blush_drop;
 		float b = 0.0;
-		if (blush_style == 1) b = mk_gauss(ap, vec2(0.047, -0.033), vec2(0.027, 0.018), 0.17);
-		else if (blush_style == 2) b = mk_gauss(ap, vec2(0.060, -0.020), vec2(0.036, 0.014), 0.55);
-		else if (blush_style == 3) b = max(mk_gauss(ap, vec2(0.040, -0.031), vec2(0.024, 0.014), 0.12), mk_gauss(p, vec2(0.0, -0.029), vec2(0.022, 0.008), 0.0) * 0.8);
-		else b = mk_gauss(ap, vec2(0.050, -0.047), vec2(0.028, 0.015), 0.1);
-		b *= 1.0 - 0.7 * smoothstep(-0.1, 0.35, -dl + 0.0) * (1.0 - smoothstep(0.0, 0.6, abs(u) - 0.6)) * step(q.y, 0.0) * smoothstep(-1.3, -0.6, q.y);
-		mk_over(col, mix(blush_col.rgb, col * blush_col.rgb * 1.35, 0.45), b * blush_amt);
+		if (blush_style == 1) b = mk_gauss(ap, vec2(0.049, -0.036), vec2(0.024, 0.019), 0.17);
+		else if (blush_style == 2) b = mk_gauss(ap, vec2(0.062, -0.026), vec2(0.034, 0.015), 0.55);
+		else if (blush_style == 3) b = max(mk_gauss(ap, vec2(0.042, -0.034), vec2(0.024, 0.015), 0.12), mk_gauss(p - vec2(0.0, blush_drop.y), vec2(0.0, -0.030), vec2(0.022, 0.008), 0.0) * 0.8);
+		else b = mk_gauss(ap, vec2(0.050, -0.049), vec2(0.026, 0.016), 0.1);
+		b *= 1.0 - smoothstep(-0.55, -0.05, dl) * step(q.y, 0.2) * (1.0 - smoothstep(1.0, 1.5, abs(u)));   // nothing within half an eye radius of the lower lid
+		mk_over(col, mix(blush_col.rgb, col * blush_col.rgb * 1.35, blush_mult), min(b * blush_amt, 0.32));
 	}
-	// ---- eyeshadow
+	// ---- eyeshadow: every style has its own silhouette so they read apart at gameplay distance
 	if (shadow_style > 0 && shadow_amt > 0.0) {
 		float m = 0.0; float m2 = 0.0;           // m: colour 1, m2: colour 2
-		float soft = hf * smoothstep(-0.10, 0.04, dv) * (1.0 - smoothstep(0.14, 0.64, dv));
-		float lower = smoothstep(-0.9, -0.3, u) * (1.0 - smoothstep(1.0, 1.35, u)) * smoothstep(-0.06, 0.04, dl) * (1.0 - smoothstep(0.04, 0.30, dl));
+		float span = smoothstep(-1.30, -0.85, u) * (1.0 - smoothstep(1.10, 1.55, u));
+		float lidm = span * smoothstep(-0.10, 0.03, dv) * (1.0 - smoothstep(0.34, 0.62, dv));    // lash line -> crease
+		float high = span * smoothstep(-0.10, 0.03, dv) * (1.0 - smoothstep(0.55, 1.05, dv));    // lash line -> under the brow
+		float lower = smoothstep(-0.9, -0.3, u) * (1.0 - smoothstep(1.0, 1.4, u)) * smoothstep(-0.06, 0.04, dl) * (1.0 - smoothstep(0.06, 0.40, dl));
 		vec3 c1 = shadow_col.rgb;
-		if (shadow_style == 1) { m = soft * 0.85; }
-		else if (shadow_style == 2) {
-			m = hf * smoothstep(-0.12, 0.03, dv) * (1.0 - smoothstep(0.08, 0.72, dv)) + lower * 0.65;
-			c1 = mix(shadow_col.rgb, shadow_col.rgb * 0.45, (1.0 - smoothstep(0.0, 0.35, max(dv, -dv * 0.5))) * 0.8);
-		} else if (shadow_style == 3) {
-			float crease = hf * exp(-pow((dv - 0.48 + 0.05 * u) / 0.13, 2.0)) * smoothstep(-0.6, 0.3, u);
-			m2 = hf * smoothstep(-0.10, 0.03, dv) * (1.0 - smoothstep(0.30, 0.42, dv));
-			m = crease * 0.9;
-		} else if (shadow_style == 4) {
-			m = soft;
-			m2 = soft * exp(-pow(u / 0.38, 2.0)) * 1.1;
-		} else if (shadow_style == 5) {
-			float vv = soft * smoothstep(0.05, 0.75, u);
-			float t; float dseg = mk_seg(vec2(u, dv), vec2(0.75, 0.05), vec2(1.40, 0.42), t);
-			m = max(vv, (1.0 - smoothstep(0.06, 0.22, dseg)) * (1.0 - t * 0.6)) + lower * smoothstep(0.2, 0.9, u) * 0.6;
-		} else if (shadow_style == 6) { m = lower; }
-		else if (shadow_style == 7) {
-			m = soft * (1.0 - smoothstep(-0.6, 0.7, u));
-			m2 = soft * smoothstep(-0.6, 0.7, u);
+		if (shadow_style == 1) { m = lidm; }                                          // soft wash: one colour, lid only
+		else if (shadow_style == 2) {                                                 // smoky: dark, all round the eye, pulled outward
+			float wing = (1.0 - smoothstep(0.0, 0.55, length(vec2((u - 1.15) * 0.8, dv - 0.12)))) * 0.9;
+			m = max(max(high, lower * 0.9), wing);
+			c1 = mix(shadow_col.rgb, shadow_col.rgb * 0.35, 1.0 - smoothstep(0.0, 0.45, abs(dv)));
+		} else if (shadow_style == 3) {                                               // cut crease: light lid + crisp dark arc in the crease
+			m2 = span * smoothstep(-0.10, 0.03, dv) * (1.0 - smoothstep(0.30, 0.36, dv));
+			m = span * exp(-pow((dv - 0.46 + 0.06 * u) / 0.10, 2.0)) * smoothstep(-0.9, 0.0, u);
+			c1 = shadow_col.rgb * 0.75;
+		} else if (shadow_style == 4) {                                               // halo: colour at both ends, bright pop in the centre
+			m = lidm;
+			m2 = high * exp(-pow(u / 0.40, 2.0)) * 1.2;
+		} else if (shadow_style == 5) {                                               // outer V: wedge at the outer corner, clean inner lid
+			float vv = high * smoothstep(0.10, 0.80, u);
+			float t; float dseg = mk_seg(vec2(u, dv), vec2(0.75, 0.05), vec2(1.45, 0.50), t);
+			m = max(vv, (1.0 - smoothstep(0.08, 0.30, dseg)) * (1.0 - t * 0.5)) + lower * smoothstep(0.2, 0.9, u) * 0.7;
+		} else if (shadow_style == 6) { m = lower; }                                  // lower smudge only
+		else if (shadow_style == 7) {                                                 // gradient: colour 1 inner -> colour 2 outer, up to the brow
+			m = high * (1.0 - smoothstep(-0.5, 0.5, u));
+			m2 = high * smoothstep(-0.5, 0.5, u);
 		}
 		m = clamp(m, 0.0, 1.0) * shadow_amt;
 		m2 = clamp(m2, 0.0, 1.0) * shadow_amt;
 		mk_over(col, c1, m);
 		mk_over(col, shadow_col2.rgb, m2);
 		float tot = max(m, m2);
-		if (shimmer > 0.0) {
-			vec2 g = p / 0.0022;
+		if (shimmer > 0.0) {                                                          // few, large, star-shaped glints + a satin lift
+			vec2 g = p / 0.0056;
 			vec2 id = floor(g);
 			float h = mk_hash(id);
-			float dd = length(fract(g) - vec2(mk_hash(id + 1.3), mk_hash(id + 2.7)) * 0.6 - 0.2);
-			float glint = step(0.72, h) * (1.0 - smoothstep(0.05, 0.22, dd));
-			emit += vec3(1.0, 0.93, 0.85) * glint * tot * shimmer * 0.55;
-			col = mix(col, col * 1.18 + 0.04, tot * shimmer * 0.35);
+			vec2 c = fract(g) - 0.5 - (vec2(mk_hash(id + 1.3), mk_hash(id + 2.7)) - 0.5) * 0.5;
+			float glint = step(0.55, h) * mk_star(c, mix(0.18, 0.34, mk_hash(id + 5.1)), 4.0);
+			emit += vec3(1.0, 0.95, 0.88) * glint * smoothstep(0.1, 0.4, tot) * shimmer * 1.3;
+			col = mix(col, col * 1.22 + 0.06, tot * shimmer * 0.5);
 			shine = max(shine, tot * shimmer);
 		}
 	}
@@ -205,7 +211,7 @@ void face_makeup(vec2 p, inout vec3 col, inout float shine, inout vec3 emit) {
 			vec2 dir = liner_style == 3 ? vec2(0.36, 0.20) : (liner_style == 4 ? vec2(0.55, 0.42) : vec2(0.36, -0.18));
 			float t; float dseg = mk_seg(q, p0 - vec2(0.18, 0.0), p0 + dir, t);
 			float wid = mix(0.11 * th, 0.012, t);
-			a = max(a, 1.0 - smoothstep(wid * 0.7, wid, dseg));
+			a = max(a, (1.0 - smoothstep(wid * 0.55, wid, dseg)) * (1.0 - smoothstep(0.55, 1.0, t)));
 		}
 		mk_over(col, liner_col.rgb, a * 0.92);
 	}
@@ -269,20 +275,29 @@ void face_makeup(vec2 p, inout vec3 col, inout float shine, inout vec3 emit) {
 }
 
 // ---- lips: q in mouth half-widths (x right, y up), natural = this head's natural lip colour
+// Analytic lip shape (full, soft cupid's bow, slightly lifted corners): 1 inside, soft clean vermilion edge.
+float lip_mask(vec2 q) {
+	float x = abs(q.x);
+	float e = sqrt(max(1.0 - pow(x / 1.06, 2.0), 0.0));
+	float yu = 0.42 * pow(e, 0.85) * (1.0 - 0.17 * exp(-pow(q.x / 0.17, 2.0))) + 0.05 * x * x;
+	float yl = -0.52 * pow(e, 0.75) + 0.05 * x * x;
+	float d = min(yu - q.y, q.y - yl);
+	return smoothstep(0.0, 0.07, d) * step(x, 1.06);
+}
 vec3 lip_colour(vec2 q, vec3 natural) {
-	float r = length(q * vec2(1.0, 2.2));
+	float r = length(q * vec2(0.95, 2.0));
 	vec3 c = natural;
 	vec3 lc = lip_col.rgb;
 	float a = lip_amt;
-	if (lip_style == 1) a *= 1.0 - smoothstep(0.15, 0.95, r) * 0.85;
+	if (lip_style == 1) a *= 1.0 - smoothstep(0.25, 1.0, r) * 0.8;
 	else if (lip_style == 2) lc = mix(lip_col.rgb * 0.72, min(lip_col.rgb * 1.2 + 0.05, vec3(1.0)), 1.0 - smoothstep(0.0, 0.85, r));
 	c = mix(c, lc, a);
-	if (lip_style == 3) c = mix(c, lip_col.rgb * 0.62, smoothstep(0.72, 0.95, r) * lip_amt * 0.8);
-	c *= 1.0 - 0.08 * exp(-pow(q.y / 0.07, 2.0));                                   // inner line
-	c *= 1.0 + 0.06 * exp(-(pow(q.x / 0.45, 2.0) + pow((q.y + 0.33) / 0.18, 2.0)));  // lower-lip centre
+	if (lip_style == 3) c = mix(c, lip_col.rgb * 0.62, smoothstep(0.72, 0.98, r) * lip_amt * 0.8);
+	c *= 1.0 - 0.10 * exp(-pow((q.y - 0.02) / 0.06, 2.0)) * (1.0 - smoothstep(0.8, 1.05, abs(q.x)));   // mouth line
+	c *= 1.0 + 0.07 * exp(-(pow(q.x / 0.45, 2.0) + pow((q.y + 0.28) / 0.16, 2.0)));                     // lower-lip centre
 	return c;
 }
 float lip_rough(vec2 q) {
-	float ov = exp(-(pow(q.x / 0.32, 2.0) + pow((q.y + 0.30) / 0.12, 2.0)));       // soft gloss oval on the lower lip
-	return clamp(mix(0.5, 0.15, lip_gloss) - 0.12 * ov * lip_gloss, 0.08, 0.7);
+	float ov = exp(-(pow(q.x / 0.34, 2.0) + pow((q.y + 0.27) / 0.11, 2.0)));       // soft gloss oval on the lower lip
+	return clamp(mix(0.55, 0.16, lip_gloss) - 0.12 * ov * lip_gloss, 0.06, 0.7);
 }

@@ -16,6 +16,7 @@ uniform float pupil : hint_range(0.0, 1.0) = 0.5;
 uniform int pupil_style = 0;            // 0 round 1 heart 2 star 3 flower 4 cat-slit
 uniform float sparkle : hint_range(0.0, 1.0) = 0.8;
 uniform bool catchlights = true;
+uniform float lid_shade : hint_range(0.0, 1.0) = 0.0;   // upper-lid shadow on the iris top (heads without a LidShadow mesh)
 
 float heart(vec2 p) {
 	p.y = -p.y * 1.1 + 0.3;
@@ -51,6 +52,7 @@ void fragment() {
 	float pm = 1.0 - smoothstep(-0.10, 0.06, pd);
 	c = mix(c, vec3(0.06, 0.045, 0.055), pm);
 	float cover = 1.0 - smoothstep(0.985, 1.04, rho);
+	c *= mix(vec3(1.0), vec3(0.58, 0.54, 0.68), smoothstep(0.25, 1.0, q.y) * lid_shade);
 	vec3 col = mix(sclera.rgb, c, cover);
 	vec3 emit = c * cover * 0.07 * smoothstep(0.2, -0.6, q.y);
 	if (catchlights) {

@@ -470,7 +470,7 @@ func _swatches(list: Array, get_cur: Callable, pick: Callable, auto_label: Strin
 		flow.add_child(a)
 	for e in list:
 		var sw := UiSwatch.new()
-		sw.custom_minimum_size = Vector2(38, 38)
+		sw.custom_minimum_size = Vector2(48, 48)
 		sw.color = Color.html(e[0])
 		sw.tooltip_text = e[1]
 		sw.selected = cur != "" and Color.html(cur).is_equal_approx(sw.color)

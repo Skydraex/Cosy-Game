@@ -26,16 +26,20 @@ uniform float is_lower = 0.0;
 float hash(float n) { return fract(sin(n * 12.9898) * 43758.5453); }
 
 float strands(float u, float v) {
-	// v: 0 at the root, 1 at the max tip. Lash length profile along u.
+	// chunky tapered clumps, dense at the root (v: 0 root .. 1 max tip)
 	float L = u < 0.5 ? mix(len_in, len_mid, u / 0.5) : mix(len_mid, len_out, (u - 0.5) / 0.5);
-	float off = (tilt * v + curl * v * v) * mix(0.5, 1.4, u);
-	float s = (u - off) * density;
+	float off = (tilt * v + curl * v * v) * mix(0.3, 1.6, u);
+	float n = clamp(density * 0.28, 5.0, 9.0);
+	float s = (u - off) * n;
+	float aa = fwidth(s) + 0.02;
 	float id = floor(s);
-	float f = fract(s) - 0.5 + (hash(id) - 0.5) * jitter * 0.6;
-	float len = L * mix(1.0 - jitter * 0.5, 1.0, hash(id + 3.0));
-	float t = v / max(len, 1e-3);
-	float w = strand_w * pow(max(1.0 - t, 0.0), 0.8) + 0.04;
-	return (1.0 - smoothstep(w * 0.6, w, abs(f))) * step(t, 1.0) * smoothstep(-0.05, 0.02, v);
+	float f = fract(s) - 0.5 + (hash(id) - 0.5) * jitter * 0.25;
+	float len = L * mix(1.0 - jitter * 0.35, 1.0, hash(id + 3.0));
+	float t = clamp(v / max(len, 1e-3), 0.0, 1.2);
+	float w = mix(0.40, 0.52, strand_w) * pow(max(1.0 - t, 0.0), 1.15);
+	float clump = (1.0 - smoothstep(w - aa, w + aa, abs(f))) * step(t, 1.0);
+	float root = 1.0 - smoothstep(0.04, 0.16, v / max(L, 1e-3));
+	return max(clump, root) * smoothstep(-0.05, 0.02, v);
 }
 
 void fragment() {

@@ -16,6 +16,7 @@ func _ready() -> void:
 	_logic_checks()
 	_stage()
 	await _sheet_presets()
+	await _sheet_kit()
 	await _sheet_makeup()
 	await _sheet_close()
 	print("[facecustom] done, fails=%d" % fails)
@@ -128,6 +129,57 @@ func _sheet_presets() -> void:
 		labels.append(p.label)
 	await _grid(looks, labels, 4, 0.34, out + "_presets.png", 0.97, 0.42)
 
+## The same 8 presets on the eye/face KIT head (kits/face + kits/eyes GLBs, kit hair), i.e. the path the new head uses.
+func _sheet_kit() -> void:
+	var fp := "res://assets/custom/characters/v2/kits/face/face_soft.glb"
+	var ep := "res://assets/custom/characters/v2/kits/eyes/eyes_soft.glb"
+	if not (ResourceLoader.exists(fp) and ResourceLoader.exists(ep)):
+		print("[facecustom] kit head not found, skipped")
+		return
+	if holder: holder.queue_free()
+	holder = Node3D.new()
+	add_child(holder)
+	var HairKit = load("res://assets/custom/characters/v2/kits/hair/hair_kit.gd")
+	var styles := ["long_waves", "long_curls", "messy_bun", "bob_fringe", "braided_pigtails", "shoulder_straight", "curly_crop", "long_waves"]
+	var hc := ["#7a4a2c", "#2a2321", "#3a2a24", "#2a2321", "#a0472a", "#4b3024", "#2a2321", "#c8c8cc"]
+	var base := CharacterModel.default_appearance()
+	var cell := 0.34
+	var row_h := 0.42
+	for i in FaceStyle.PRESETS.size():
+		var p: Dictionary = FaceStyle.PRESETS[i]
+		var root := Node3D.new()
+		holder.add_child(root)
+		root.add_child((load(fp) as PackedScene).instantiate())
+		root.add_child((load(ep) as PackedScene).instantiate())
+		var a := _look(base, p.id, {}, "")
+		a.hair_color = hc[i]
+		var hp: String = HairKit.path_for(styles[i], "soft", false) if HairKit else ""
+		if hp != "" and ResourceLoader.exists(hp):
+			var hn: Node = (load(hp) as PackedScene).instantiate()
+			root.add_child(hn)
+			HairKit.apply(hn, Color.html(hc[i]))
+		FaceStyle.apply(root, a)
+		var r := i / 4
+		var c := i % 4
+		root.position = Vector3((c - 1.5) * cell, -r * row_h, r * 0.7)
+		var l := Label3D.new()
+		l.text = p.label
+		l.font_size = 40
+		l.pixel_size = 0.0023 * cell
+		l.modulate = Color("4a3426")
+		l.outline_size = 14
+		l.outline_modulate = Color("fff6e6")
+		l.no_depth_test = true
+		l.render_priority = 10
+		l.position = Vector3(root.position.x, root.position.y + 1.64 - 0.215, 3.0)
+		holder.add_child(l)
+	cam.size = 0.97
+	cam.position = Vector3(0, 1.64 - row_h * 0.5 - 0.03, 6)
+	await get_tree().create_timer(1.5).timeout
+	await RenderingServer.frame_post_draw
+	get_viewport().get_texture().get_image().save_png(out + "_kit.png")
+	print("[facecustom] saved ", out + "_kit.png")
+
 func _variants(V: Array, preset: String, hair: String, cols: int, cell: float, size: float, path: String, row_h: float = 0.0) -> void:
 	var base := CharacterModel.default_appearance()
 	base.hair_color = "#4b3024"
@@ -168,7 +220,7 @@ func _sheet_makeup() -> void:
 		["Full freckles", {"freckles": "full", "freckle_amt": 1.0}],
 		["Beauty mark", {"mark": "cheek", "lip_color": "#c98472", "lip_amt": 0.6}],
 		["Heterochromia", {"eye_color2": "#3f8a4e", "pupil": 0.35}],
-		["Heart pupils, big", {"pupil_style": "heart", "pupil": 0.9, "_eye_color": "#7a5ab8"}],
+		["Lined clay + draped", {"lip_color": "#a2604e", "lip_amt": 0.85, "lip_style": "lined", "blush": "draped", "blush_amt": 0.8}],
 	]
 	for v in E + L:
 		for k in off:

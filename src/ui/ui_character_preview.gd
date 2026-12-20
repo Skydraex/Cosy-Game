@@ -62,9 +62,9 @@ func _ready() -> void:
 
 func _make_bg() -> Texture2D:
 	var g := Gradient.new()
-	g.set_color(0, Color("fff3da"))
-	g.set_color(1, Color("e9cf9f"))
-	g.add_point(0.55, Color("f7e2b8"))
+	g.set_color(0, Color("f6f3f6"))      # neutral-cool backdrop so warm skin separates from it (AD round 19)
+	g.set_color(1, Color("d6d2e2"))
+	g.add_point(0.55, Color("e8e4ee"))
 	var t := GradientTexture2D.new()
 	t.gradient = g
 	t.fill = GradientTexture2D.FILL_RADIAL
@@ -80,29 +80,29 @@ func _build_stage() -> void:
 	var env := Environment.new()
 	env.background_mode = Environment.BG_CLEAR_COLOR
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	env.ambient_light_color = Color("ffe9cf")
-	env.ambient_light_energy = 0.32
+	env.ambient_light_color = Color("d9d2ee")
+	env.ambient_light_energy = 0.30
 	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
-	env.tonemap_exposure = 0.95
+	env.tonemap_exposure = 0.80
 	var we := WorldEnvironment.new()
 	we.environment = env
 	root.add_child(we)
 	var key := DirectionalLight3D.new()
 	key.light_color = Color("ffe2b8")
-	key.light_energy = 0.95
+	key.light_energy = 0.90
 	key.rotation_degrees = Vector3(-38, 35, 0)
 	key.shadow_enabled = true
 	key.shadow_blur = 2.0
 	key.directional_shadow_max_distance = 20
 	root.add_child(key)
 	var fill := DirectionalLight3D.new()
-	fill.light_color = Color("cfe3ff")
-	fill.light_energy = 0.3
+	fill.light_color = Color("b9b2e6")       # lavender fill (review-sheet lighting)
+	fill.light_energy = 0.35
 	fill.rotation_degrees = Vector3(-15, -140, 0)
 	root.add_child(fill)
 	var rim := OmniLight3D.new()
 	rim.light_color = Color("ffd7a0")
-	rim.light_energy = 0.7
+	rim.light_energy = 0.35
 	rim.omni_range = 8
 	rim.position = Vector3(-1.5, 3.0, -2.5)
 	root.add_child(rim)
@@ -202,8 +202,8 @@ func _place_camera() -> void:
 	var look := Vector3(0, _target_height * 0.92, 0)
 	if _face_t > 0.0:
 		var hy := _face_height()
-		var fpos := Vector3(0, hy + 0.04, 0.95 / zoom)
-		var flook := Vector3(0, hy - 0.01, 0)
+		var fpos := Vector3(0, hy - 0.01, 1.05 / zoom)      # eye level, head + shoulders
+		var flook := Vector3(0, hy - 0.035, 0)
 		var t := smoothstep(0.0, 1.0, _face_t)
 		pos = pos.lerp(fpos, t)
 		look = look.lerp(flook, t)
@@ -221,6 +221,9 @@ func focus_face(on: bool) -> void:
 	if _face_tween: _face_tween.kill()
 	_face_tween = create_tween()
 	_face_tween.tween_method(_set_face_t, _face_t, 1.0 if on else 0.0, 0.45).set_trans(Tween.TRANS_SINE)
+	if on:   # turn to a gentle 3/4 front view for the close-up
+		_yaw_vel = 0.0
+		_face_tween.parallel().tween_property(self, "_yaw", 0.14, 0.45).set_trans(Tween.TRANS_SINE)
 
 func _set_face_t(v: float) -> void:
 	_face_t = v

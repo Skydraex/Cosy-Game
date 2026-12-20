@@ -2,6 +2,7 @@
 // returns centre line (V) and half thickness (V units) at u
 vec2 brow_shape(float u, int shp, float thk) {
 	float th = mix(0.7, 1.3, thk);
+	float tail_min = 0.05;
 	float arch = sin(PI * clamp(u / 0.66, 0.0, 1.0) * 0.5) * (1.0 - smoothstep(0.66, 1.0, u)) + (1.0 - smoothstep(0.66, 1.0, u)) * 0.0;
 	float peak = u < 0.66 ? u / 0.66 : 1.0 - (u - 0.66) / 0.34 * 0.9;   // 0 inner, 1 at 2/3, ~0.1 tail
 	float c = 0.5; float h = 0.3;
@@ -27,11 +28,12 @@ vec2 brow_alpha(vec2 s, int shp, float thk) {
 	float u = clamp(s.x, 0.0, 1.0);
 	vec2 sh = brow_shape(u, shp, thk);
 	float d = abs(s.y - sh.x) / max(sh.y, 1e-3);
-	float body = 1.0 - smoothstep(0.50, 1.0, d);
+	float body = 1.0 - smoothstep(0.62, 1.0, d);
 	body *= smoothstep(0.0, 0.09, s.x) * (1.0 - smoothstep(0.90, 1.0, s.x));
-	float slant = shp == 6 ? 0.15 : mix(0.2, 2.2, u);
-	float st = sin((u * 70.0 + (s.y - sh.x) * 70.0 / max(slant, 0.1)) + brow_hash(floor(u * 35.0)) * 6.0);
-	float strokes = smoothstep(0.2, 0.9, st);
-	float a = body * (0.80 + 0.20 * strokes) + 0.18 * strokes * smoothstep(0.75, 1.1, d) * (1.0 - smoothstep(1.1, 1.35, d)) * step(0.0, s.x) * step(s.x, 1.0);
+	// soft strokes that lean along the arch (no barcode): low contrast, slanted more toward the tail
+	float slant = shp == 6 ? 0.25 : mix(0.35, 1.6, u);
+	float st = sin((u * 38.0 + (s.y - sh.x) * 38.0 / max(slant, 0.1)) + brow_hash(floor(u * 19.0)) * 3.0);
+	float strokes = smoothstep(-0.2, 0.9, st);
+	float a = body * (0.90 + 0.10 * strokes) + 0.12 * strokes * smoothstep(0.8, 1.05, d) * (1.0 - smoothstep(1.05, 1.25, d)) * step(0.0, s.x) * step(s.x, 1.0);
 	return vec2(clamp(a, 0.0, 1.0), strokes);
 }
