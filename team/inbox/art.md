@@ -144,3 +144,5 @@ Follow-ups: 1) furniture icons still come from flat KayKit models (chair, sofa, 
 which look plastic next to your textured items. Flag them to Housing/Farm, who own the textured furniture, then re-render.
 2) Still faceted: bars (gold/iron/starsteel), ore lumps, starsteel_ore, crystal. Bevel/smooth per my earlier note. 3) Mild ink
 outlines/high contrast on some fish scales (koi/perch): soften per STYLE_GUIDE §0.
+
+## [QA] 2026-12-20 Missing files referenced in code (all have fallbacks): assets/custom/nodes/moonpetal.glb, assets/icons/hearth_token.png, assets/custom/environment/ledger_lectern.glb (Lookdev), assets/custom/characters/merchant.glb and villager_pip.glb (Charart, used by Events).

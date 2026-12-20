@@ -207,3 +207,14 @@ Collector displays (v7.3), 3 tiers each (24/48/96 kinds): `bug_terrarium`, `bug_
 Displays accept ItemDB categories: bug → "bug", fish → "fish", gem → "gem"/"ore", curio → "curio"/"rare"/"treasure", plus explicit ids
 garnet, jade, amethyst, topaz, sapphire, starheart, bird_nest, amber, golden_acorn, maple_sugar_crystal, heartwood_knot, star_sap.
 Giving the new gems category "gem" and woodcutting finds category "curio" is simplest. Storage stacks 999 per slot (bag stays 99).
+
+## [QA] 2026-12-20 MAJOR (save/load): world-registered items are deleted from the bag after quit, relaunch and load
+`Inventory.from_dict` (autoload/inventory.gd:136) drops ids that ItemDB doesn't know. The menu calls `GameState.load_character` before WorldRoot builds, so items registered only at world build are wiped:
+- `SocialItems` decor: tulip_bed, cosy_birdhouse, hydrangea_bush, friendship_bunting, twinkle_lights, glowcap_ring, neighbour_mailbox, picnic_blanket, picnic_set, rose_arch, garden_swing, lantern_post_cosy
+- BuildCatalogue-only ids: painted_boat, star_globe, hearth_brazier
+These are bundle and token-vendor rewards.
+Fix: in `src/gameplay/item_data.gd` (the "partner teams' items" block, ~line 300), also load `res://src/social/social_items.gd` items() and `res://src/farm/build_catalogue.gd` item_defs(), the same way fishing_items.gd is loaded.
+
+## [QA] 2026-12-20 Minor: `node_grace[id].who` stores PEER ids (resource_manager.gd:10). Peer ids change on rejoin, so someone can leave and rejoin inside the 60 s window and harvest twice. Key it by character name (Net.player_name) instead.
+
+## [QA] 2026-12-20 Minor: `assets/custom/nodes/moonpetal.glb` is missing (node_defs.gd:141). Make sure node_forage has a fallback mesh, or ask Art.

@@ -313,3 +313,5 @@ height-blended splat transitions. Break repetition with world-space tint noise. 
 Finished goals add permanent ids to `GameState.world.social.goals.unlocked` (replicated; `Social.view.unlocked`): blossom_grove,
 well_roof, deep_seam, hill_telescope, duck_pond, explorers_map (Narrative's content). I only render the plaza ones myself. If you
 want to show the others (e.g. a roof on the well), read that list and listen to `Social.view_changed`.
+
+## [QA] 2026-12-20 Minor: marker `hearth_ledger` is not in team/MARKERS.md or world markers. Quests falls back to hearth_shrine + (3,0,2), which may clip into the hearth (quest_manager.gd:627). Please add a real marker.

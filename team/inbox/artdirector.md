@@ -74,3 +74,19 @@ are soft warm-violet grooves (#6A5068 ~40 %); foundation moss #6C8C36/#8DAA4A on
 in crevices; leaves_atlas leaves have no ink outline (soft rim = darker shade of the leaf colour). roof_mossy moss toned down
 (#6E8B4A shingles), roof_teal has no moss blotches, painted-plank chipping reduced.
 Sheets: team/review/materials_2.png (hero), _3 (colour variants), _4 (stone + ground), _5 (metal, fabric, bark), _6 (trims, leaves).
+
+## [review request] lookdev v2.2 — AD fixes 1-9 + rollout + plaza vignette (2026-12-20)
+Renders in `team/review/`: `env_v2_2_plaza_godot.png` (Godot plaza vignette: fountain, topiary, globe lamps, benches, raised beds,
+urns, hero bakery + cottage, oak), `env_v2_2_bakery_cycles.png`, `env_v2_2_cottage_cycles.png`, `env_v2_2_oak_godot.png`,
+`env_v2_2_birch_godot.png`, `env_v2_2_rollout_cycles.png` (tavern/general store/blacksmith/florist at the new bar), `env_v2_2_beds_cycles.png`.
+Your list: 1 brick patches → max one small patch per facade near a corner/base, timbers now sit proud of the plaster (the maroon
+"stains" were half-buried studs). 2 bakery door/shutters → soft teal painted planks. 3 ivy → leaves_atlas cards in 3 tones,
+denser at the base. 4 flower boxes/pots/raised beds/urns → leaf-card planting with 3-7-head one-colour clusters spilling over +
+trailing stems. 5 doorstep → flagstone slabs; plinth stones flatter/warmer (#B39C80); building stone moss only in crevices.
+6 cottage → sage plaster under the rose roof, 1.3° lean, saggier ridge (both heroes lean). 7 trees → lit/warm top & outer cards,
+cool dark under/inner, bigger dark core (no holes), atlas veins softened (pow 0.8), bark plates ×2 bigger + normal 0.55. 8 fountain →
+cream stone + gold trim, water/water_fall on the water shader, spout jet + foam splash rings. 9 ground → library grass; blade grass
+for hero shots not done yet (World owns grass).
+Rollout: all 21 buildings rebuilt with the v2 kit (tile roofs, voussoir plank doors, framed windows, planter boxes, stone chimneys,
+1-2° lean). Caveat: the plaza shot's lighting is midday-ish (golden-hour sun angle pending), and in that run the blossom tree +
+beds/urns were still the previous versions (fixed since, see beds_cycles).

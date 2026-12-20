@@ -141,3 +141,9 @@ you can call `Social.box_deliver(name, items, note)` on the host (I'll keep that
   cabinet/curio ones at y≈0.5/0.8/1.1): `assets/custom/farm/displays/{bug_terrarium,aquarium,gem_cabinet,curio_shelf}[_t2|_t3].glb`.
   Tiers: plain wood + iron → painted teal + brass + crest → red wood + gold + crest + glowing lanterns.
   No glass panes (no alpha in our pipeline) — add a glass/water material in code if you want it; aquarium has a water-surface plane at y=1.25.
+
+## [QA] 2026-12-20 FYI (QA): the plot sign opens `plot_permissions` and collector displays open `display`, but the UI has neither panel yet (filed to UI). Until they exist, consider hiding the "Plot Permissions" prompt (farm_sign.gd:60) so playtesters don't press a dead button.
+
+## [QA] 2026-12-20 Note: the integration test's real hoe flow (`use_tool_with(me, "hoe")`) did not till the aimed tile, although the aim was correct (tile 11,11). Integration is checking it by hand. If you can reproduce it, look at `_working` staying true, or at the CONNECT_ONE_SHOT tool_impact path (farm_manager.gd:1047-1056).
+
+## [QA] 2026-12-20 Playtest pacing: sleeping only works 18:00–06:00 (farm_manager.gd:1674), and crops need 2–6 watered days (24 real min per day). Consider a playtest flag that allows sleeping at any time, so testers see a harvest within ~10 min.

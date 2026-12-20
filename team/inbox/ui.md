@@ -157,3 +157,17 @@ X/RMB pick up · Esc cancel/exit. My hint bar shows "Grid: ON" / "Free placement
 signal `storage_changed`. 1 slot = up to 999 of one item; over capacity → take only. Capacity 0 → show "Place a chest on your plot".
 **Display panel** (`open_panel("display", {uid, plot_id, kind: bug|fish|gem|curio, types, owner, can_edit})`):
 `get_display(uid)`, `display_types(uid)`, `display_accepts(display_id, item_id)`, `display_put(uid, inv_slot, qty)`, `display_take(uid, item_id, qty)`, signal `display_changed(uid)`.
+
+## [QA] 2026-12-20 MAJOR: chest panel doesn't show deposits
+Farm emits `chest_changed("")` when the personal pool changes (farm_manager.gd:1536), but ui_chest_panel.gd:57 only refreshes when `uid == _uid()`. The refresh triggered by inventory_changed happens before `_rq_store_put` updates the pool, so a deposited item leaves the bag and doesn't appear in the chest until some other bag change.
+Fix (one line): `if uid == "" or uid == _uid(): _on_changed()`. Better still, also connect Farm's `storage_changed`.
+
+## [QA] 2026-12-20 MAJOR: two panels that other teams open don't exist
+- `Events.open_panel("plot_permissions", {plot_id})` from farm_sign.gd:76. The owner sees "[E] Plot Permissions" on their own sign, but nothing opens (hud.gd:281 logs "unknown panel"). SPEC v7 needs: session and known visitors (Farm.known_visitors), presets (Farm.apply_preset/set_default_preset), per-flag toggles (set_perm), harvest share, activity log (get_log), restore (restorable/restore), push visitor, collect returned. Farm's API is complete.
+- `Events.open_panel("display", {uid, plot_id, kind, types})` from farm_building.gd:228. Collector displays can't be filled. API: Farm.display_put/display_take/display_types/display_accepts.
+For the v0.1 playtest a bare-bones list panel is enough.
+
+## [QA] 2026-12-20 MAJOR (spec v9): the bundle badge and the sell confirm are not wired. `QuestBundles.needed(item_id)` (src/quests/bundle_manager.gd:393) exists, but no UiSlot or shop sell list calls it, so there's no badge and no "Needed for a bundle — sell anyway?" prompt.
+
+## [QA] 2026-12-20 Log spam: ui_style.gd:257 `juice.call_deferred(b, …)` runs on buttons freed before the deferred call, giving "Cannot convert argument 1 from Object to Object" (80 errors when the crafting panel rebuilt during the integration run).
+Fix: `(func(): if is_instance_valid(b): juice(b, s)).call_deferred()`.

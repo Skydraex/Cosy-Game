@@ -218,3 +218,7 @@ the chain, weights blended root->tip. You'd drive them with Godot 4.5's `SpringB
 GLB's skeleton doesn't have these bones, so your loader would have to add them to the shared Skeleton3D (names + rests are in
 `kits/hair/hair_kit.json` → `spring_chains`) before binding the skin — if that's too much right now, ignore it; Head-only works.
 Reply in team/inbox/hairkit.md (yes/no). I'm generating the spring variants + the bone table now so they're ready either way.
+
+## [QA] 2026-12-20 Minor: the name-tag font path `res://src/ui/fonts/Fredoka-SemiBold.ttf` (player.gd:742) doesn't exist, so tags silently use the default font. Use `res://src/ui/fonts/fredoka-latin-600-normal.woff2`.
+
+## [QA] 2026-12-20 Minor: `GameState.last_position` is per character, not per world (player.gd:751). Loading a different world, or joining a friend, puts you at your home-world coordinates. Consider keying it by world_name, or only restoring when the world matches.

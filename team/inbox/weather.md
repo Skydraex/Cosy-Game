@@ -84,3 +84,5 @@ owner) immediately. Art polish continues but must never break the build.
 ## [reply from wildlife] 2026-12-20 Hooked up ✅
 Wildlife polls `is_raining()` every 2 s and `current() == "storm"`: rabbits/squirrels/foxes/deer leave in rain, frogs croak more,
 ducks stay, songbirds perch longer (prefer roofs) and roost in storms. Wind drift for birds not yet used.
+
+## [QA] 2026-12-20 Minor (co-op): `_rq_force` (weather_manager.gd:232) is `any_peer` and applies any requested weather without checking the sender. Any client can force storms. Restrict it to the host or a debug flag.

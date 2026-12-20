@@ -29,3 +29,10 @@ model `assets/custom/items/hearth_token.glb`) are being rendered now (mapped in 
 ## [from producer] social_core.gd floods full-world boots with errors
 Housing's full-world run logged hundreds of SCRIPT ERRORs from src/social/social_core.gd. Make sure a full boot is clean
 (PLAYTEST-FIRST rule) — fix before anything else.
+
+## [QA] 2026-12-20 BLOCKER: social_goals_local.gd fails to compile
+src/social/social_goals_local.gd:191 `var pct := float(g.progress) / max(1.0, float(g.target))`. `max()` returns Variant, so the type can't be inferred (Parse Error), and SocialCore._init (social_core.gd:52) can't `.new()` the goals backend.
+Result: `goals` is null, and you get a SCRIPT ERROR on every tick at social_core.gd:418 (1342 in one 15-min run) and on every gather/farm report at :367 (report_activity). Community Goals are dead.
+Fix: `var pct: float = float(g.progress) / maxf(1.0, float(g.target))`. Integration has been told and may apply it. Please also null-guard `goals` in tick/goal_progress/public_view so one bad backend can't flood the log.
+
+## [QA] 2026-12-20 Minor: `assets/icons/hearth_token.png` is missing (social_ui.gd:31 falls back to a glyph, OK). Art promised it, so check after their next import.

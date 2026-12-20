@@ -218,3 +218,5 @@ CharacterModel registers library **`hv`** from the file matching its own rig: Ka
 changes. A model never loads a library whose tracks don't match its skeleton. Keep calling `play("hv/<clip>")` /
 `CharacterModel.has_animation("hv/<clip>")` exactly as before; v2 villagers just need `appearance.body` set to the build.
 The v2 skeleton is `%GeneralSkeleton` (Animation's convention), `set_move_speed(mps)` is foot-locked per build.
+
+## [QA] 2026-12-20 MAJOR (quest flow): villagers who are `net_hidden` (indoors or asleep) return "" from get_interact_text (npc_villager.gd:852), so `talk_to` and `deliver` quest steps can't be done at those hours. In the integration run, Orrin had no prompt during the villager step. Make quest givers knockable ("Knock on door") or keep them out during the day, and make the quest tracker say where or when to find them.
