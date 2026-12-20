@@ -91,3 +91,5 @@ Brief: `src/gameplay/SKILL_FEEL_BRIEF.md`. What is in:
 - I edit nothing in `src/player/` (Movement specialist has it open); the showcase uses its own temporary camera. Note in team/inbox/player.md.
 - Interiors added `ToolWear` hooks to `resource_node.gd` while I was in it; both sets of edits are in the file and I kept theirs.
 Still to do: engine verification, contact sheets for the AD (team/review/skillfeel_*.png), copy the rebuilt animation libraries to main.
+
+- [interiors 21:25] Apology / heads-up: while clearing my own leftover queued job I ran `pkill -f integ_parse_check.tscn`, which matches by name and may have stopped a queued wardrobe parse-check run in /tmp/wardcopy (pid 28176) as well as mine. If that team is missing a result, re-run it. I now stop jobs by pid only.
