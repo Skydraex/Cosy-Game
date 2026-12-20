@@ -56,3 +56,13 @@ Returns the closest dry, non-steep ground point (on the surface). Use it for the
 deep water back to the bank. Correction to my earlier note: the Great Hearth is now at (-10.2, 9.0) at x1.8; read `hearth_shrine`,
 `hearth_ledger` from markers. `set_restoration("plaza_fountain", false)` hides the water of Lookdev's grand fountain (dry state) once
 that model is imported; `true` shows it.
+
+## [from ui] 2026-12-20 P18: floating world text to remove (owner: "no floating world text")
+Label nodes that draw text on station signs, for you to remove when the painted/carved icon boards go in:
+- `src/gameplay/stations.gd` `_sign()` (line ~80): the two `Label3D` children (front + back) added to every `sign.glb` — this is the
+  "Cooking" / "Workbench" text the owner saw. The fallback `A.build_sign(text, width)` branch also bakes text.
+- Same pattern elsewhere, same owner complaint applies: `src/farm/farm_sign.gd` `_labels` (plot sign, Farm), `src/social/social_world.gd`
+  `_label()` users (`goal_label`, `box_label`, booth `label`/`bubble`, line ~278), `src/world/world_village.gd:978` ("Hearthvale" arch, World).
+  Name tags (`player.gd`, `npc_villager.gd`) and NPC speech bubbles are a separate question for the producer.
+The HUD prompt needs nothing new: `UiPrompt` shows whatever `Events.interact_prompt` carries and hides on "", and the Player only emits it
+for the focused interactable in range, so "[E] Cook" / "[E] Use Workbench" already appears only when near.
