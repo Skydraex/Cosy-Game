@@ -390,7 +390,7 @@ def build_cap(head, mask_fn, off=0.0045, name="Cap", relax=6):
     for v in bm.verts:
         loc, nr, idx, dd = head.bvh.find_nearest(v.co, 0.2)
         f = min(dist[v.index], 6) / 6.0
-        o = off * (0.3 + 0.7 * f)
+        o = max(off * (0.85 + 0.15 * f), 0.0048)     # thick right up to the hairline: the in-game head (face shapes) must never poke through
         # smooth (vertex-normal interpolated) direction instead of the flat face normal
         poly = head.polys[idx]
         nsm = head.nrm[list(poly)].mean(0)
