@@ -82,6 +82,7 @@ def build_kit(build="soft", iris="green", skin=(0.82, 0.44, 0.31), hair=(0.105, 
     y0 = hy[1] + 0.015
     wo = FK.sstep(y0, y0 + 0.05, co[:, 1]) * FK.sstep(hy[2] - 0.02, hy[2] + 0.04, co[:, 2]) * fd["w"]
     co[:, 1] = y0 + (co[:, 1] - y0) * (1 - (1 - f["occiput"]) * wo)
+    cran_ref = co.copy()
     # slimmer neck: scale about the neck axis between the jaw and the shoulders
     chin_now = max(chin_t, chin0)
     wn = FK.sstep(chin_now + 0.012, chin_now - 0.02, co[:, 2]) * FK.sstep(hy[2] - 0.20, hy[2] - 0.13, co[:, 2]) * FK.sstep(hy[1] - 0.075, hy[1] - 0.03, co[:, 1])
@@ -121,6 +122,11 @@ def build_kit(build="soft", iris="green", skin=(0.82, 0.44, 0.31), hair=(0.105, 
     if os.environ.get("NOORBIT") is None:
         co_def = co_def + FK.orbit_smooth_delta(co_def, faces, frames)
         co_def = co_def + FK.face_smooth3(co_def, faces, L, frames, ring)
+    # scalp: exactly the cached cranium (after the occiput trim), 1.5 mm inside it, so no hair / hat kit shows skin through
+    wfin = (FK.sstep(ez_c + 0.070, ez_c + 0.100, co_c[:, 2]) * fd["w"])[:, None]
+    cdir = cran_ref - np.array([0.0, hy[1], eyez0 + 0.02])
+    cdir /= np.linalg.norm(cdir, axis=1, keepdims=True) + 1e-9
+    co_def = co_def * (1 - wfin) + (cran_ref - cdir * 0.0015) * wfin
     FK.set_co(body, co_def)
     L["mouth_hw"] = float(np.abs(co_def[ring == 0, 0]).max())
     L["mouth"][2] = float(co_def[(ring == 0) & (np.abs(co_def[:, 0]) < 0.006), 2].mean())
