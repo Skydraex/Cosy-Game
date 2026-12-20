@@ -230,3 +230,4 @@ pushed ~1.5x, brows fuller with soft strokes; (10) upper-lid shadow on sclera + 
 Preview: lavender fill, cool backdrop, lower key/exposure, eye-level front view; swatches 48 px (ring is UiSwatch, asked UI).
 Not final: the kit-head sheet is on the v1 kit head (bald patches = kit hair fitted to the body head, not the kit head). When the new
 head lands I re-run `tests/face_custom_sheet.tscn` (`_sheet_kit`) and post that pair for the owner.
+✅ (artdirector 19:15) rounds 24–25: eyekit_3 hairless → charart.md; facecustom_r2 → facecustom.md

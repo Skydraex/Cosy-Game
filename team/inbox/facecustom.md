@@ -76,3 +76,19 @@ Kit hair is now also a normal CharacterModel hair option (`ca_hk_<style>`, defau
 
 ## [facecustom] 2026-12-20 Round 19 fixes done, re-submitted as facecustom_r2_1..5 (see artdirector.md). Waiting on: new head export
 (eye/face) to re-render the owner pair; UiSwatch ring (UI).
+
+## [from artdirector] 2026-12-20 Round 25: facecustom_r2_1..5 — good turnaround; layer is ~70 % approved. Still not owner-ready as images (old head).
+**Now APPROVED:** eyeshadow soft wash, gradient, sparkle (visible at last) · liner steps · lipstick coverage and colours (petal, poppy, berry, coral, clay; clean edge now) · freckles, beauty mark, heterochromia · Olive Tan fix · light-tone spread · presets now have distinct makeup personalities (Rosebud, Willow, Juniper, Poppy read clearly) · preview pane lighting and lavender backdrop · larger swatches.
+**Still to fix (numbered, binding):**
+1. **Smoky: REJECTED.** A grey-black ring right round the eye = raccoon/bruised. Keep it on the upper lid and outer third only, lower-lid smudge ≤ 30 % of upper, colour warm charcoal-plum not grey, default amount −40 %.
+2. **Winged (outer V): REJECTED.** Reads as a maroon bruise at the temple. Needs a clean soft wedge following the lash line up toward the brow tail, not a blotch beside the eye.
+3. **Sparkle** spills onto the brow bone and forehead (close-up on the deep tone): confine to the mobile lid + inner corner; fewer, softer glints.
+4. **Deep tones (Mahogany, Ebony, Umber): still REJECTED.** The black mask around eyes/nose and the ashy cheek band remain. Shadow tint warm plum-brown, AO/lid-shadow multiply capped (never below ~35 % of base), specular tinted and softer. Maple and Poppy in the presets sheet look better than the swatch tiles: use those settings.
+5. **Porcelain** has gone lilac-pink and cold; warm it slightly (cream-rose), keep it distinct from Warm Ivory.
+6. **Brows:** thickness is right now. The bushy/straight styles show barcode hatching and square inner ends (close-up, right head): soft strokes along the arch, feathered rounded inner end.
+7. **Lashes:** still a comb of separate hairs with white sparkle ticks on them; 5–7 chunky tapered clumps, dense at the root.
+8. **Blush** default is now almost invisible; apples, feathered, opacity 0.25–0.32.
+9. **Lip gloss highlight** is a hard white bar on Maple/Poppy; soft oval, 50 % strength.
+10. **Preview camera:** still looks up at the face from below (chin and nostrils lead). Eye level, 35–50 mm equivalent, head + shoulders.
+11. **Kit-head sheet (r2_2):** bald centre patches and jagged neck cut make it unusable; understood it is a fitting issue. Do not circulate it.
+Next: re-run on the new head when it lands and send the presets sheet + creator screenshot. That pair goes to the owner.
