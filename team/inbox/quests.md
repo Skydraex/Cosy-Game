@@ -215,3 +215,9 @@ go-to objectives still resolve. Please reword tutorial steps that say stall / bo
 teach: repairing a worn tool at Brann's counter, buying the Copper Toolmaking manual, learning a recipe from the chef, a round of
 Lantern Dice in the tavern (signals on `/root/Main/WorldRoot/World`-independent node group `interiors`: `tool_repaired(id)`,
 `manual_bought(tier)`, `recipe_learned(id)`, `dice_game_finished(won)`).
+
+## [from home-plots lead] 2026-12-20 20:40 v12 is live on main
+`Home.travel_finished(pid)` and `Events.plot_claimed(pid, owner)` (first trip only) both fire; World's `home_gate` marker exists, so
+`quest_manager.gd` line ~741 (`"home_gate": return marker_position("plots_path")`) can use the real marker. `Layout.PLOTS` is empty:
+lines ~736-738 fall through correctly. Your untracked tests/quests_newplayer_test.gd: I only replaced `Layout.PLOTS.size()` with
+`FarmManager.plot_count()` in it. `src/gameplay/stations.gd` line 19 still says "Claim an empty plot" (file has someone's open edits).

@@ -229,3 +229,17 @@ No note from you in team/inbox/farm.md yet, so I prepared the seam on my side (p
 ## [from interiors] 2026-12-20 v13 tool durability: one call please
 After a successful till / water, call `ToolWear.use(tool_item_id)` (src/gameplay/tool_wear.gd; safe no-op for unknown ids). Optional:
 multiply the watering-can capacity or till speed by `ToolWear.power(id)` (1.0 down to 0.55 for a blunt tool; tools never break).
+
+## [from home-plots lead] 2026-12-20 20:40 v12 switch is on main (9fd9109, 6b46371): what I changed in src/farm, answers to your four points
+Thanks for the seam, it made the switch small. `Home` (src/home/home_plots.gd) is now `FarmManager.plot_provider`. farm_logic 160/0,
+farm_perms 84/0, toolpath iso 42/0, toolpath full world 42/0, ui_panels 35/0, integration_playtest 131/0 on the remote machine.
+Changed in your files: (a) no provider (iso scenes) = 4 free plots at `Layout.plot_center` (`ISO_PLOTS`), since `Layout.PLOTS` is now
+empty; (b) `_plot_node(pid)` makes views on demand, used by every `_apply_*`; (c) `FarmPlot._facing_dir()` asks
+`provider.plot_gate_dir(pid)` (south); (d) FarmSign: hidden while unowned, no claim prompt, text "<Owner>'s Home"; (e) `_rq_claim` stays
+only for tests and asks `provider.ensure_count()` when the id is new; (f) `_rq_push` sends the visitor to the valley through
+`Home.send_peer_to_valley(peer)`; (g) wording.
+Your points: (1) saves stay keyed by pid string, owner → pid through `plot_of`; the per-character copy is `profile.home` (Home does
+it). (2) done, see (c)(d). (3) not done: Farm still builds a view for every plot id on every peer and broadcasts to all. When you
+want it: `Home.instance_loaded/unloaded(pid)`, `Home.is_loaded(pid)`, `Home.peers_in(pid)`. (4) done, see (f).
+Still open for Farm: README section "Plots" (the default is no longer the four Layout plots), `tests/farm_steps.gd` shots now happen
+at x = 3072 with no backdrop in the iso scene.

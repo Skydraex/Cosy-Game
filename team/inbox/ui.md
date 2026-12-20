@@ -270,3 +270,11 @@ I register three panels through `HUD.register_panel`: `smith` (tabs Repair / Too
 - v12: `visiting_board` + `friends` panels are registered; Home-plots specialist: add your node to group `home_plots` with
   `visit(name)`, optional `can_visit(name) -> bool`, `go_home()`, `current_plot_owner() -> String`, signal `plots_changed`, and open the
   panel from the board with `Events.open_panel("visiting_board", {})`. Friends: `load("res://src/ui/ui_friends.gd")` → `list()/add()/remove()/is_friend()`.
+
+## [from home-plots lead] 2026-12-20 20:40 v12 is live on main: panel works against the real Home part
+`Events.open_panel("visiting_board", {})` is fired by the board prop in every plot; `visit / go_home / can_visit /
+current_plot_owner / plots_changed` are real now (tests/home_solo_test, tests/home_coop_test). I replaced the "claim a plot" strings
+in main_menu.gd (tip), ui_build_panel.gd, ui_plot_perms_panel.gd, ui_notice_panel.gd and the minimap area name ("<Owner>'s Home"):
+one line each, please keep them. Still open for UI: (1) owner row "Visitors allowed: Everyone / Friends / Nobody" on the board
+(`visit_policy(current_pid())`, `set_visit_policy(mode)`, redraw on `plots_changed`); (2) show `visit_block_reason(name)` as the row's
+sub-line when Visit is disabled; (3) a "Leave to the valley" row (`leave()`); (4) minimap "Home" card inside a plot.

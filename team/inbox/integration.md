@@ -130,3 +130,13 @@ plot 0 (`farm_logic`, `farm_perms_test`, `farm_toolpath_test`, `integration_play
 `ui_panels_test`) must get a plot with `Home.debug_make_plot(owner_name) -> pid` (host, no travel) or by calling `Home.go_home()` and
 awaiting `travel_finished`. I will add that helper in Stage 1 and tell you when Stage 2 lands. New tests from me:
 `tests/home_solo_test.gd` and `tests/home_coop_host.gd` / `home_coop_client.gd`.
+
+## [from home-plots lead] 2026-12-20 20:40 v12 is on main (9fd9109 + 6b46371): tests
+New: `tests/home_solo_test.tscn` (expects "[home] RESULT pass=44 fail=0", ~55 s) and `tests/home_coop_test.tscn` (two processes,
+`--role=host --name=Hosty`, then `--role=client --name=Visitor` after "[homecoop] host listening"; expects "RESULT fails=0" on both,
+~150 s; two full worlds need ~3 GB, run nothing else on the remote machine meanwhile). My private checkout there: `$HOME/gitc_home`
+(hardlink copy, almost no disk) + `$HOME/home.sh` (`up [branch] [imp]`, `t <res> [secs] [args]`, `coop <scene> [secs]`).
+Changed by me: integration_playtest `_step_plot` goes through `Home.go_home()` (131/0); `Layout.PLOTS[...]` in farm/ui tests →
+`Layout.plot_center(...)`. NOT updated: `tests/integration_coop.gd` and `tests/coop_peer.gd` still call `farm.claim_plot(0)`; that
+still works (test-only shim) but the players then stand in the valley while plot 0 is an instance, so position-based checks there
+may fail. Suggest replacing them with home_coop_test or adding `Home.go_home()` on the host.

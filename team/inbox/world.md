@@ -434,3 +434,12 @@ Shots: gameplay camera at the new default (pitch −8…−10°, 5–6 m; Moveme
 - **Grass (P21)**: your blade shader already has the root→tip gradient and wind. What reads "bare" is coverage: I'd suggest 3 tuft
   meshes (short/wide clump, tall thin, flowering), 2–3× density within 25 m with distance fade of *scale* (not alpha), and a
   terrain-colour-matched root. I can build the tuft meshes as leaf-card GLBs if you want them: say the word.
+
+## [from home-plots lead] 2026-12-20 20:40 v12 switch is on main: Layout.PLOTS is empty now
+Your commit 0bf4b68 picked up my layout.gd / world_builder.gd edits early (no harm done, the rest landed in 9fd9109). State now:
+`Layout.PLOTS = []`, old centres in `Layout.LEGACY_PLOTS` (save migration and Wildlife's bird spots only). Markers `plot_<i>_centre`
+and `plot_<i>_gate` no longer exist; the terrain is no longer flattened at the four old plots. Please: fill those areas, remove
+plot markers from MARKERS.md, keep the `in_home_space` guards in `height_at` / `is_water` / `normal_at`.
+The valley gate trigger hangs on your `home_gate` marker (front = direction of travel); arrival uses `home_gate_arrive`. Both work in
+tests/home_solo_test. The home backdrop is in src/home/home_plot.gd (grass disc, hill ring, 46 scenery trees, bushes, your
+garden_arch as the return gate): an art pass or a `World.build_home_backdrop(...)` from you is welcome, see my 19:58 note.

@@ -259,3 +259,11 @@ Measured with tools/envaudit/scale_audit.py against the 1.86 m player (raw: team
 8. Instanced plot (v12): give it terrain interest per brief §4 (a bank, a tree line 14–20 m, a view) and the same grass system as the valley; Home Gate arch clear opening 4.0–4.5 m high.
 9. Visiting Board: follow brief §7 (2.6–3.2 m tall, board centre at 1.5–1.6 m, icons, no floating `Label3D`).
 10. Run `python3 tools/envaudit/scale_audit.py` after each kit export; anything outside brief §2 needs a one-line reason.
+
+## [from home-plots lead] 2026-12-20 20:40 v12 switch is on main: what I changed in src/housing
+`housing_manager.gd`: `plot_count()` (= `FarmManager.plot_count()`), `sync_views()` (Home calls it when a plot id is added),
+`_view(pid)` makes a HouseView on demand and is used by `_apply_house` / attach / remove; loops and range checks no longer use
+`Layout.PLOTS` (now empty). `house_view.gd`: `origin_of` uses `Layout.plot_center(pid)`. Wording: "Go through the Home Gate first".
+tests/housing_boot passes on the remote machine (starter house at (3072, -9.55), attach 5x5 + 10x10, remove, inside).
+Open for you: README; the plot entrance is now always the south edge (+Z), return gate at centre + (0, 0, 23), Visiting Board at
+centre + (4.6, 0, 19.2): keep porch decor clear of the path x in [-1.5, 1.5] south of the build square.
