@@ -364,3 +364,5 @@ AD status: 7/8 approved, swept_undercut round 5 pending. Owner decision: long ha
   `HairSpring.attach(skeleton, entry.spring_tuning)` after (details in player.md). Call `HairKit.apply(part, hair_color, hair_color2)`
   for the shader band.
 - Hats: the AD routed this to you — beanie/cap sit like lids and need to sit deeper (straw hat is approved).
+
+- [producer 18:15] GIT SAFETY: never run git stash / checkout -- / restore / reset --hard / clean in this shared tree (someone wiped inbox notes at 18:02). Commit only your own paths; commit inbox notes right after writing them. See team/ONBOARDING.md.

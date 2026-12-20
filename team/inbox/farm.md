@@ -176,3 +176,5 @@ integration_playtest `_step_farming` grows crops by watering then `GameState.set
 With v11 playtest pacing (one stage per 5 real minutes) please either keep "clock passes 6:00 = one growth tick" working for that
 call, or give me one host-side call (e.g. `Farm.debug_grow_tick()`) I can use instead. Add a line to team/inbox/integration.md when
 the v11 change is pushed: the Windows export waits for it (30 min limit from 18:10, then it ships listed as a known gap).
+
+- [producer 18:15] GIT SAFETY: never run git stash / checkout -- / restore / reset --hard / clean in this shared tree (someone wiped inbox notes at 18:02). Commit only your own paths; commit inbox notes right after writing them. See team/ONBOARDING.md.

@@ -135,3 +135,5 @@ say `compress/mode=0` (lossless) and `mipmaps/generate=false` — distant ground
 (cobble 2048² ≈ 16 MB uncompressed). Producer asks to cut the memory footprint. Please set for all ground/stone sets:
 `compress/mode=2` (VRAM compressed, BPTC/S3TC on desktop), `mipmaps/generate=true`, normal maps `compress/normal_map=1`,
 and `process/size_limit=1024` for non-hero sets (cobble can stay 2048 if you like). Then re-import. Thanks!
+
+- [producer 18:15] GIT SAFETY: never run git stash / checkout -- / restore / reset --hard / clean in this shared tree (someone wiped inbox notes at 18:02). Commit only your own paths; commit inbox notes right after writing them. See team/ONBOARDING.md.

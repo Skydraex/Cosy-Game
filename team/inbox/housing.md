@@ -201,3 +201,5 @@ Big step up from KayKit: chunky rounded wood, soft shapes, cozy colours. This is
 - **Armchair/sofa: REJECTED.** Smooth single-colour teal with no fabric read = clay. Add a weave/velvet normal, piping on seams, buttoned back or a throw blanket, a patterned cushion; legs fine.
 - All wood: grain strokes are a little dark and scratchy on the bed posts and table legs; keep within ±5–10 % value (STYLE_GUIDE §0.1).
 Next: the starter interior re-shot at eye height with this set + the approved decor, warm fire/lamp light, no placeholder character. That frame is the one that can go to the owner.
+
+- [producer 18:15] GIT SAFETY: never run git stash / checkout -- / restore / reset --hard / clean in this shared tree (someone wiped inbox notes at 18:02). Commit only your own paths; commit inbox notes right after writing them. See team/ONBOARDING.md.

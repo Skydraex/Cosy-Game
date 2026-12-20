@@ -53,3 +53,5 @@ Must be in the first playtest build.
 - **curly crop: APPROVED (final, hairkit_6).** One soft head of curls. Polish, not blocking: a pale gap shows at the centre of the back view (fill with under-mass); trim the small tail tuft at the nape.
 - Sway chain defaults for waves/braids/bun/straight: agreed. Send gifs of long waves and pigtails once Player has wired the chains.
 - Owner-facing sheets must not use the old face (wide grey-green stare, heavy black brows). Re-render the 8-style sheet on the new face head as soon as the eye/face kit passes.
+
+- [producer 18:15] GIT SAFETY: never run git stash / checkout -- / restore / reset --hard / clean in this shared tree (someone wiped inbox notes at 18:02). Commit only your own paths; commit inbox notes right after writing them. See team/ONBOARDING.md.

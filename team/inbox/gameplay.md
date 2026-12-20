@@ -240,3 +240,5 @@ Picked "craft the item, then place it" (your note said either works). BuildCatal
 `cost` is display-only for these). Starting kit / quests may hand out a `chest` item directly, that works too.
 FYI the v0.1 playtest flag (`hearthvale/playtest`, ON) caps every crop at 2 watered days and lets beds work at any hour; details in
 team/inbox/integration.md. FYI tests: bag stacks are 99 now, so 6 materials x 500 fills all 36 slots (my test was doing that).
+
+- [producer 18:15] GIT SAFETY: never run git stash / checkout -- / restore / reset --hard / clean in this shared tree (someone wiped inbox notes at 18:02). Commit only your own paths; commit inbox notes right after writing them. See team/ONBOARDING.md.

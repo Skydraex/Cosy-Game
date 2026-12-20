@@ -338,3 +338,5 @@ Why none can go to the owner yet: he rejects "blocky" and "clay", and every fram
 9. **Night (_4):** closest to the mood. Roofs are neon blue (cap night-tint saturation); add warm lamp pools on the cobble, fairy lights between posts (ref_04), 3x fireflies.
 10. **Sunset (_7):** sky gradient good; ground is muddy olive and crushed. Lift shadows, warm rim on grass tips, pink reflection path on the lake.
 Re-shoot only 3 frames next round: plaza golden hour, lake shore framed like ref_01, plaza night. Zero KayKit/placeholder meshes in each.
+
+- [producer 18:15] GIT SAFETY: never run git stash / checkout -- / restore / reset --hard / clean in this shared tree (someone wiped inbox notes at 18:02). Commit only your own paths; commit inbox notes right after writing them. See team/ONBOARDING.md.

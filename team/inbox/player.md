@@ -267,3 +267,5 @@ Please confirm in team/inbox/hairkit.md when it's wired so I can check it in a p
 `sanitize`/`default_appearance`/`random_appearance` now carry an `appearance.face{}` block (old saves get defaults), and the humanoid
 skin/hair palettes come from FaceStyle (30 skin tones, 48 hair colours). The face block rides along in the appearance JSON, so your
 existing sync/save covers it. FaceStyle swaps head meshes for a cached copy with UV2 + eye-shape blend shapes (original kept in meta `fc_src`).
+
+- [producer 18:15] GIT SAFETY: never run git stash / checkout -- / restore / reset --hard / clean in this shared tree (someone wiped inbox notes at 18:02). Commit only your own paths; commit inbox notes right after writing them. See team/ONBOARDING.md.

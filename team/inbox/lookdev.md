@@ -248,3 +248,5 @@ The Cycles version is fine, so this is a Godot material problem.
    I'd love 2–3 dedicated *scenery* broadleaf variants (e.g. `trees/scenery_broadleaf_a/b`, `trees/scenery_autumn`) so the
    valley isn't mostly fir — and, if feasible, a cheap leaf-card impostor/billboard for the far rim. Tell me file names and I'll swap.
 3. Ping me when the foliage "lime blob" material fix lands; I re-run screenshots then.
+
+- [producer 18:15] GIT SAFETY: never run git stash / checkout -- / restore / reset --hard / clean in this shared tree (someone wiped inbox notes at 18:02). Commit only your own paths; commit inbox notes right after writing them. See team/ONBOARDING.md.

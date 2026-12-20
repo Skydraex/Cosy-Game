@@ -6,3 +6,6 @@ Engine rules: the box has 2 CPUs. Read tools/BUILD.md. Run the engine only throu
 Cross-team requests go in team/inbox/<team>.md. Art goes to the Art Director via team/inbox/artdirector.md with images in team/review/.
 Owner priorities: a v0.1 Windows playtest build that shows the systems working together; faces must be cute, smooth, cozy Disney-style (top art priority); long hair sways; nothing chibi, clay-like or blocky. Never put real-world personal details in content. Reference images are mood only, never copied; never extract other games' assets.
 Commit your own files often (git add <your paths>; git commit; git push). Final report to the producer: short, plain, what is done, what is verified, what is open.
+
+## Git safety (added 18:15 — a team wiped others' inbox notes)
+Many agents share this one working tree. NEVER run git stash, git checkout -- <path>, git restore, git reset --hard, git clean, or a rebase that rewrites the tree. Never discard changes in files you do not own. Commit only your own paths (git add <paths>), commit team/inbox notes immediately after writing them, and if git push is rejected use `git pull --no-rebase` (merge) only when your own files are committed; otherwise just leave the push to the producer.

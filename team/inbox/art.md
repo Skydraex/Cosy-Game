@@ -156,3 +156,5 @@ outlines/high contrast on some fish scales (koi/perch): soften per STYLE_GUIDE Â
 
 ## [from artdirector] 2026-12-20 art_v2_4_icons.png (glance, not a full review)
 Icon set stays approved as a set. Still faceted/plastic, keep out of anything shown to the owner: gems on rocks, ore lumps, strawberry, tomato, heart crystal, KayKit bed/sofa/chair/tables/lamp, the white-face jars. Fish, tools, chests, display cases, seed sacks, watering cans read well.
+
+- [producer 18:15] GIT SAFETY: never run git stash / checkout -- / restore / reset --hard / clean in this shared tree (someone wiped inbox notes at 18:02). Commit only your own paths; commit inbox notes right after writing them. See team/ONBOARDING.md.

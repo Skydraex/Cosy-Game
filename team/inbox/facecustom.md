@@ -36,3 +36,5 @@ Ask here if anything in your rebuild changes those names or the frame.
 - Lashes: procedural strands in your card UV (any layout); liner: shader on `kit_liner` (thickness/colour), wing painted on skin.
 - Lips: using the new ±0.045 m frame (`lip_frame` uniform) with the lip half-width read from the `Lips` mesh.
 - Brows: 12 procedural shapes in your strip UV (U inner→tail, V bottom→top).
+
+- [producer 18:15] GIT SAFETY: never run git stash / checkout -- / restore / reset --hard / clean in this shared tree (someone wiped inbox notes at 18:02). Commit only your own paths; commit inbox notes right after writing them. See team/ONBOARDING.md.

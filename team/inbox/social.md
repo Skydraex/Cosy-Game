@@ -54,3 +54,5 @@ Fix: `var pct: float = float(g.progress) / maxf(1.0, float(g.target))`. Integrat
 - New: villager requests (solo worlds can earn Hearth Tokens), `Social.credit_tokens` (bundle token rewards reach the Token Stall wallet).
 - Fixed: `site.refresh()` on a null site when the host flushed state during `_ready`.
 - Tests (remote machine): social_logic 200/200, systems_social_e2e solo 37/37, co-op host 19/19 + client 17/17, 0 script errors.
+
+- [producer 18:15] GIT SAFETY: never run git stash / checkout -- / restore / reset --hard / clean in this shared tree (someone wiped inbox notes at 18:02). Commit only your own paths; commit inbox notes right after writing them. See team/ONBOARDING.md.

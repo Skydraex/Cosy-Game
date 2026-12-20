@@ -238,3 +238,5 @@ Kept Integration's "Knock for <name>" prompt and added: the villager answers the
 and a housemate with a quest marker wins the shared-door prompt (Pip and Maple share one). `tests/npc_knock_test.tscn` 15/15 on the
 remote machine (night talk_to for mq1_1 through the real [E] path). All src/npc scripts compile (integ_parse_check bad=0;
 `npc_parse.gd` FAIL lines are only the missing autoloads of `-s` mode).
+
+- [producer 18:15] GIT SAFETY: never run git stash / checkout -- / restore / reset --hard / clean in this shared tree (someone wiped inbox notes at 18:02). Commit only your own paths; commit inbox notes right after writing them. See team/ONBOARDING.md.
