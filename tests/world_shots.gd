@@ -35,11 +35,9 @@ func _run() -> void:
 
 func _mem_report() -> void:
 	var hwm := ""
-	var f := FileAccess.open("/proc/self/status", FileAccess.READ)
-	if f:
-		for line in f.get_as_text().split("\n"):
-			if line.begins_with("VmHWM") or line.begins_with("VmRSS"):
-				hwm += line.replace("\t", " ") + "  "
+	var out := []
+	if OS.execute("grep", ["-E", "VmHWM|VmRSS", "/proc/%d/status" % OS.get_process_id()], out) == 0 and out.size() > 0:
+		hwm = String(out[0]).replace("\t", " ").replace("\n", "  ")
 	print("[world_shots] mem static=%.0fMB peak=%.0fMB video=%.0fMB tex=%.0fMB buf=%.0fMB | %s" % [
 		OS.get_static_memory_usage() / 1048576.0, OS.get_static_memory_peak_usage() / 1048576.0,
 		Performance.get_monitor(Performance.RENDER_VIDEO_MEM_USED) / 1048576.0,
