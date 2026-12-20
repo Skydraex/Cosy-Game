@@ -328,6 +328,7 @@ static var _aabb_cache: Dictionary = {}      # "<mesh id>|<surface>" -> AABB
 static var _invisible_mat: ShaderMaterial
 static var _sclera_mat: StandardMaterial3D
 
+## Meshes that make up the face region. "Head" also matches the kit's "HeadKit"; Teeth are left to their imported materials.
 const HEAD_PREFIXES := ["Body_Head", "Head", "Lid", "Liner", "Lash", "Brow", "Lips", "FacePaint", "Eye", "Cornea", "Catchlight"]
 
 static func apply(root: Node, appearance: Dictionary) -> void:
@@ -535,6 +536,7 @@ static func _brow(mi: MeshInstance3D, si: int, f: Dictionary, hair: Color, uv2: 
 	sm.set_shader_parameter("thick", float(f.brow_thick))
 	sm.set_shader_parameter("shape", _idx("brow", f.brow))
 	sm.set_shader_parameter("use_uv2", uv2)
+	sm.set_shader_parameter("strip_arched", 0.0 if uv2 else 1.0)   # kit strips carry the arch in the mesh
 	sm.render_priority = 1
 
 static func _set_lash(sm: ShaderMaterial, f: Dictionary, mode: int, lower: bool) -> void:
@@ -679,7 +681,7 @@ static func _frame(meshes: Array) -> Dictionary:
 		if nm.begins_with("Lips"):
 			lips = _aabb(mesh)
 			has_lips = true
-		elif nm.begins_with("Body_Head") or nm == "Head":
+		elif nm.begins_with("Body_Head") or nm == "Head" or nm == "HeadKit":
 			for s in mesh.get_surface_count():
 				var mat := mesh.surface_get_material(s)
 				if mat and mat.resource_name.to_lower().begins_with("lips"):

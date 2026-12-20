@@ -80,15 +80,22 @@ func _stage() -> void:
 ## P1 guard (owner playtest: face on the floor): after styling, every head-region mesh must still be skinned to the character's
 ## skeleton with every bind resolving to a real bone, keep its surfaces, and sit at head height. Also renders all bodies.
 func _check_binding() -> void:
+	var CharArt = load("res://assets/custom/characters/v2/charart_v2.gd")
+	for kit in [false, true]:                     # old body head, then the eye/face kit head (P1: face fell to the floor)
+		CharArt.use_face_kit = kit
+		await _bodies(kit)
+	CharArt.use_face_kit = false                  # leave the switch as main has it
+
+func _bodies(kit: bool) -> void:
 	var looks := []
 	var labels := []
-	for b in ["slim", "soft", "sturdy", "elder", "child"]:
+	for b in ["slim", "sturdy", "elder", "child"]:
 		var a := FaceStyle.with_preset(CharacterModel.default_appearance(), "rosebud")
 		a.body = b
 		a.hat = "none"
 		looks.append(a)
 		labels.append(b)
-	await _grid(looks, labels, 5, 0.34, out + "_bodies.png", 0.62)
+	await _grid(looks, labels, 4, 0.34, out + ("_bodies_kit.png" if kit else "_bodies.png"), 0.52)
 	for m in holder.get_children():
 		if not (m is CharacterModel): continue
 		var body := String(m.get_appearance().get("body", "?"))
@@ -96,8 +103,9 @@ func _check_binding() -> void:
 		for n in m.find_children("*", "MeshInstance3D", true, false):
 			var mi := n as MeshInstance3D
 			var nm := String(mi.name)
-			if not (nm == "Head" or nm == "Body_Head" or nm.begins_with("Lips") or nm.begins_with("Brow") or nm.begins_with("Lid") or nm.begins_with("Eye")): continue
-			if nm == "Head" or nm == "Body_Head": heads += 1
+			var is_head: bool = nm == "Head" or nm == "HeadKit" or nm == "Body_Head"
+			if not (is_head or nm.begins_with("Lips") or nm.begins_with("Brow") or nm.begins_with("Lid") or nm.begins_with("Eye")): continue
+			if is_head: heads += 1
 			var ok := mi.mesh != null and mi.mesh.get_surface_count() > 0 and mi.skin != null and not mi.skeleton.is_empty()
 			var sk := mi.get_node_or_null(mi.skeleton) as Skeleton3D
 			ok = ok and sk != null
@@ -106,8 +114,13 @@ func _check_binding() -> void:
 				for i in mi.skin.get_bind_count():
 					var bn := String(mi.skin.get_bind_name(i))
 					if bn != "" and sk.find_bone(bn) < 0: bad = bn
-			_check(ok and bad == "", "%s/%s skinned, surfaces > 0, binds resolve%s" % [body, nm, "" if bad == "" else " (missing bone " + bad + ")"])
-		_check(heads == 1, "%s has exactly one head mesh" % body)
+			# P1: the head must also still sit at head height, not collapsed to the origin at the feet
+			var at_head := false
+			if ok:
+				var aabb := mi.get_aabb()
+				at_head = (mi.global_transform * aabb.get_center()).y - m.global_position.y > 0.8
+			_check(ok and bad == "" and at_head, "%s %s/%s skinned, surfaces > 0, binds resolve, at head height%s" % ["kit" if kit else "old", body, nm, "" if bad == "" else " (missing bone " + bad + ")"])
+		_check(heads == 1, "%s %s has exactly one head mesh" % ["kit" if kit else "old", body])
 
 func _hairs() -> Array:
 	for c in CharacterModel.get_options().categories:

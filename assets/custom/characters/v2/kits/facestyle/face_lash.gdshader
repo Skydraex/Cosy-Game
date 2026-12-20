@@ -83,7 +83,7 @@ void fragment() {
 	}
 	ALBEDO = c;
 	ALPHA = a;
-	ALPHA_SCISSOR_THRESHOLD = 0.4;
+	ALPHA_SCISSOR_THRESHOLD = mode == 2 ? 0.25 : 0.5;   // liner: solid band; lashes: 0.5 reads cleaner without MSAA
 	ROUGHNESS = 0.6;
 	SPECULAR = 0.2;
 }

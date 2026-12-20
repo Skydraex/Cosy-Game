@@ -237,7 +237,7 @@ void face_makeup(vec2 p, inout vec3 col, inout float shine, inout vec3 emit) {
 		vec2 s = vec2((abs(p.x) - brow_c.x) / (2.0 * brow_size.x) + 0.5, 0.0);
 		s.y = (p.y - brow_c.y) / brow_size.y + 0.5 - brow_tilt * (s.x - 0.5);
 		if (s.x > -0.1 && s.x < 1.1 && s.y > -0.4 && s.y < 1.4) {
-			vec2 ba = brow_alpha(s, brow_shape_i, brow_thick);
+			vec2 ba = brow_alpha(s, brow_shape_i, brow_thick, 0.0);
 			mk_over(col, brow_col.rgb * (0.94 + 0.08 * ba.y - 0.06 * (1.0 - clamp(s.x, 0.0, 1.0))), ba.x * brow_opacity);
 		}
 	}

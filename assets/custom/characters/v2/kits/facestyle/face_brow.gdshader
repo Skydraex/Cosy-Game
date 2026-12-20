@@ -8,6 +8,7 @@ uniform float opacity : hint_range(0.0, 1.0) = 0.9;
 uniform float thick : hint_range(0.0, 1.0) = 0.5;
 uniform int shape = 0;
 uniform bool use_uv2 = false;
+uniform float strip_arched = 0.0;   // 1 = the strip mesh already carries the arch (eye/face kit)
 varying vec2 v_s;
 
 void vertex() { v_s = use_uv2 ? UV2 : vec2(UV.x, 1.0 - UV.y); }
@@ -15,7 +16,7 @@ void vertex() { v_s = use_uv2 ? UV2 : vec2(UV.x, 1.0 - UV.y); }
 #include "res://assets/custom/characters/v2/kits/facestyle/face_brow_shape.gdshaderinc"
 
 void fragment() {
-	vec2 ba = brow_alpha(v_s, shape, thick);
+	vec2 ba = brow_alpha(v_s, shape, thick, strip_arched);
 	float u = clamp(v_s.x, 0.0, 1.0);
 	ALBEDO = brow_col.rgb * (0.94 + 0.08 * ba.y - 0.06 * (1.0 - u));
 	ALPHA = ba.x * opacity;
