@@ -424,6 +424,7 @@ func _step_bugs() -> void:
 		var bugs: Array = res.bugs.active_bugs()
 		if bugs.is_empty():
 			# bugs spawn near the player: go to the meadow
+			note("attempt %d: no bugs near %s" % [attempt, me.global_position])
 			put_player(Layout.MEADOW.center + Vector3(randf_range(-20, 20), 0, randf_range(-20, 20)))
 			await wait(2.0)
 			continue
@@ -433,12 +434,16 @@ func _step_bugs() -> void:
 				target = b
 				break
 		if target == null:
+			note("attempt %d: %d bugs, none tier 1 (%s)" % [attempt, bugs.size(), bugs.map(func(b): return b.species)])
 			await wait(1.0)
 			continue
 		put_player(target.global_position - Vector3(0, target.global_position.y, 0) + Vector3(0.6, 0, 0))
 		res.bugs.player_speed = 0.0
-		await run_for(func(): await res.bugs.swing(me, target), 4.0)
+		var fin := await run_for(func(): await res.bugs.swing(me, target), 4.0)
 		await wait(0.5)
+		if caught.is_empty():
+			note("attempt %d: %s swing_finished=%s night=%s bug_valid=%s dist=%.1f" % [attempt, target.species if is_instance_valid(target) else "?", fin,
+				GameplayAssets.is_night(), is_instance_valid(target), me.global_position.distance_to(target.global_position) if is_instance_valid(target) else -1.0])
 		if not caught.is_empty(): break
 	check(not caught.is_empty(), "caught a bug with the net (%s)" % [caught])
 	if not caught.is_empty(): check(Inventory.count(caught[0]) > 0, "bug in bag")
