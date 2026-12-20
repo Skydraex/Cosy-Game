@@ -735,7 +735,10 @@ static func _prepare(mi: MeshInstance3D, fr: Dictionary) -> void:
 	if _prep_cache.has(key):
 		if mi.mesh != _prep_cache[key]:
 			mi.set_meta("fc_src", src)
-			mi.mesh = _prep_cache[key]
+			_swap_mesh(mi, _prep_cache[key])
+		return
+	if _no_rebuild():            # headless / dummy renderer: mesh arrays are not readable; keep the source mesh (nothing is drawn anyway)
+		_prep_cache[key] = src
 		return
 	var nm := String(mi.name)
 	var kind := "face"
@@ -760,11 +763,17 @@ static func _prepare(mi: MeshInstance3D, fr: Dictionary) -> void:
 				for p: Vector3 in am.surface_get_arrays(s)[Mesh.ARRAY_VERTEX]: skin_keys[Vector3i((p * 20000.0).round())] = true
 	for s in am.get_surface_count():
 		var arr := am.surface_get_arrays(s)
+		if arr.size() != Mesh.ARRAY_MAX or arr[Mesh.ARRAY_VERTEX] == null:
+			_prep_cache[key] = src      # unreadable surface: never swap in a broken mesh
+			return
 		var verts: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
 		var smat := am.surface_get_material(s)
 		if kind == "face" and smat and smat.resource_name.to_lower().begins_with("lips") and not skin_keys.is_empty():
 			_lip_fade(arr, skin_keys)
-		var bs: Array = am.surface_get_blend_shape_arrays(s)
+		var bs: Array = am.surface_get_blend_shape_arrays(s) if names.size() > 0 else []
+		if bs.size() != names.size():
+			_prep_cache[key] = src      # blend shapes could not be read back: keep the source mesh
+			return
 		if kind == "eyeball":
 			var e2 := PackedVector2Array()
 			e2.resize(verts.size())
@@ -795,9 +804,27 @@ static func _prepare(mi: MeshInstance3D, fr: Dictionary) -> void:
 		out.surface_set_material(s, am.surface_get_material(s))
 		out.surface_set_name(s, am.surface_get_name(s))
 	out.resource_name = am.resource_name
+	if out.get_surface_count() != am.get_surface_count():
+		_prep_cache[key] = src          # rebuild failed part-way: keep the source mesh (materials still apply)
+		return
 	_prep_cache[key] = out
 	mi.set_meta("fc_src", src)
-	mi.mesh = out
+	_swap_mesh(mi, out)
+
+static func _no_rebuild() -> bool:
+	return DisplayServer.get_name() == "headless"
+
+## Swap the mesh but keep the instance's blend-shape weights (names are preserved; new keys are appended).
+static func _swap_mesh(mi: MeshInstance3D, mesh: Mesh) -> void:
+	var w := {}
+	var old := mi.mesh as ArrayMesh
+	if old:
+		for i in old.get_blend_shape_count(): w[String(old.get_blend_shape_name(i))] = mi.get_blend_shape_value(i)
+	mi.mesh = mesh
+	if mesh is ArrayMesh:
+		for i in (mesh as ArrayMesh).get_blend_shape_count():
+			var n := String((mesh as ArrayMesh).get_blend_shape_name(i))
+			if w.has(n): mi.set_blend_shape_value(i, w[n])
 
 static func _face_coords(verts: PackedVector3Array, fr: Dictionary) -> PackedVector2Array:
 	var out := PackedVector2Array()
@@ -906,6 +933,8 @@ static func _prepare_hair(mi: MeshInstance3D) -> void:
 	var src := _src_mesh(mi)
 	if not (src is ArrayMesh): return
 	var key := "%d|hair" % src.get_instance_id()
+	if not _prep_cache.has(key) and _no_rebuild():
+		_prep_cache[key] = src
 	if not _prep_cache.has(key):
 		var am := src as ArrayMesh
 		var box := _aabb(am)
@@ -914,6 +943,7 @@ static func _prepare_hair(mi: MeshInstance3D) -> void:
 		for i in am.get_blend_shape_count(): out.add_blend_shape(am.get_blend_shape_name(i))
 		for s in am.get_surface_count():
 			var arr := am.surface_get_arrays(s)
+			if arr.size() != Mesh.ARRAY_MAX or arr[Mesh.ARRAY_VERTEX] == null: continue
 			var verts: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
 			var uv2 := PackedVector2Array()
 			uv2.resize(verts.size())
@@ -925,11 +955,14 @@ static func _prepare_hair(mi: MeshInstance3D) -> void:
 			for c in 4:
 				var sh: int = Mesh.ARRAY_FORMAT_CUSTOM_BASE + c * Mesh.ARRAY_FORMAT_CUSTOM_BITS
 				flags |= fmt & (Mesh.ARRAY_FORMAT_CUSTOM_MASK << sh)
-			out.add_surface_from_arrays(am.surface_get_primitive_type(s), arr, am.surface_get_blend_shape_arrays(s), {}, flags)
-			out.surface_set_material(s, am.surface_get_material(s))
-			out.surface_set_name(s, am.surface_get_name(s))
+			var hbs: Array = am.surface_get_blend_shape_arrays(s) if am.get_blend_shape_count() > 0 else []
+			if hbs.size() != am.get_blend_shape_count(): continue
+			out.add_surface_from_arrays(am.surface_get_primitive_type(s), arr, hbs, {}, flags)
+			var os := out.get_surface_count() - 1
+			out.surface_set_material(os, am.surface_get_material(s))
+			out.surface_set_name(os, am.surface_get_name(s))
 		out.resource_name = am.resource_name
-		_prep_cache[key] = out
+		_prep_cache[key] = out if out.get_surface_count() == am.get_surface_count() else src
 	if mi.mesh != _prep_cache[key]:
 		mi.set_meta("fc_src", src)
 		mi.mesh = _prep_cache[key]

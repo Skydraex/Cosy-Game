@@ -14,9 +14,21 @@ func _ready() -> void:
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--out="): out = a.substr(6)
 	_logic_checks()
+	if "--build-only" in OS.get_cmdline_user_args():      # headless-safe: build characters, count nothing but engine errors in the log
+		for b in ["slim", "soft"]:
+			var m := CharacterModel.new()
+			add_child(m)
+			var a := FaceStyle.with_preset(CharacterModel.default_appearance(), "maple")
+			a.body = b
+			a.face.hair_pattern = "ombre"
+			m.set_appearance(a)
+		await get_tree().create_timer(0.5).timeout
+		print("[facecustom] build-only done, fails=%d" % fails)
+		get_tree().quit(1 if fails > 0 else 0)
+		return
 	_stage()
 	await _sheet_presets()
-	await _sheet_kit()
+	# _sheet_kit(): bare kit head, superseded now that CharacterModel loads the kit head itself
 	await _sheet_makeup()
 	await _sheet_close()
 	print("[facecustom] done, fails=%d" % fails)

@@ -81,7 +81,7 @@ static func face_kit_meshes(build: String) -> Array:
 			var mi := MeshInstance3D.new()
 			mi.name = src.name
 			mi.mesh = src.mesh
-			mi.skin = src.skin
+			mi.skin = _fix_kit_skin(src.skin, inst)
 			mi.set_meta("face_kit", true)
 			for k in FACE_KIT_IDLE:
 				var bi := mi.find_blend_shape_by_name(k)
@@ -90,6 +90,21 @@ static func face_kit_meshes(build: String) -> Array:
 			out.append(mi)
 		inst.free()
 	return out
+
+## facecustom hotfix (19:30): face_<build>.glb has a mesh node AND a bone called "Head", so the importer renames the bone
+## bind to "Head_2". The body skeleton has no such bone, and everything skinned to it (Head, Lips, FacePaint, brows) collapsed:
+## invisible faces. Map such renamed binds back to the real bone name. Proper fix = rename the mesh node in the kit export.
+static func _fix_kit_skin(skin: Skin, scene_root: Node) -> Skin:
+	if skin == null or skin.has_meta("kit_binds_fixed"): return skin
+	skin.set_meta("kit_binds_fixed", true)
+	var re := RegEx.create_from_string("^(.+)_(\\d+)$")
+	for i in skin.get_bind_count():
+		var m := re.search(String(skin.get_bind_name(i)))
+		if m == null: continue
+		var base := m.get_string(1)
+		if scene_root.find_child(base, true, false) != null:      # a scene node took the plain name -> the bone was renamed
+			skin.set_bind_name(i, StringName(base))
+	return skin
 
 static func _face_kit_materials(mi: MeshInstance3D) -> void:
 	for si in mi.mesh.get_surface_count():
