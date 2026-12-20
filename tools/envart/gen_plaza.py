@@ -106,6 +106,98 @@ def fountain():
     a.export("decor")
 
 
+def _bowl(a, r, z, th=0.12, seg=36):
+    b = sphere(r, seg, 12, loc=(0, 0, z), scale=(1, 1, 0.42))
+    bmesh.ops.delete(b, geom=[v for v in b.verts if v.co.z > z - 0.01], context="VERTS")
+    bmesh.ops.solidify(b, geom=b.faces[:], thickness=th)
+    a.add(b, "stone_cream", sharp=None)
+    a.add(torus(r, 0.085, seg, 8, loc=(0, 0, z - 0.01)), "gold_paint", sharp=None)
+
+
+def _streams(a, r_top, z_top, z_bot, n, width=0.24, reach=0.3, obj="Water", phase=0.0):
+    for s_ in range(n):
+        a0 = 2 * math.pi * (s_ + phase) / n
+        half = width / 2 / r_top
+        P = []
+        for i in range(4):
+            ang = a0 - half + 2 * half * i / 3
+            col = []
+            for j in range(7):
+                t = j / 6
+                rr = r_top + 0.05 + reach * t ** 0.6
+                col.append(Vector((math.cos(ang) * rr, math.sin(ang) * rr, z_top - (z_top - z_bot) * t * t)))
+            P.append(col)
+        a.add(grid_slab(P, 0.012), "water_fall", obj=obj, sharp=None)
+        # foam where the stream lands
+        rr = r_top + 0.05 + reach
+        a.add(sphere(0.16, 8, 5, loc=(math.cos(a0) * rr, math.sin(a0) * rr, z_bot + 0.01), scale=(1.3, 1.3, 0.22)), "foam_white",
+              obj=obj, sharp=None)
+
+
+def fountain_grand():
+    """Hero plaza centrepiece (owner P15): three tiers, 6.3 m tall, basin 9.6 m across with a sit-height coping, flowing
+    streams, foam, arc jets, lilies. Children: Body (stone), Water (everything wet: hide it for the dry state), Flowers."""
+    a = A("fountain_grand", 400, ao=0.5)
+    R = 4.3
+    a.add(cyl(R + 1.1, R + 1.25, 0.14, 56, loc=(0, 0, -0.07)), "stone_path")           # paving apron
+    a.add(cyl(R + 0.2, R + 0.28, 0.2, 56, loc=(0, 0, 0.0), bev=0.04), "stone_block")   # step
+    a.add(cyl(R - 0.02, R - 0.02, 0.5, 56, loc=(0, 0, 0.0)), "fieldstone")             # basin wall
+    ring_stones(a, R, 0.46, 34, 0.5, mat="stone_cream", seed=5, h=0.16, depth=0.62)    # wide sit-height coping (0.62 m)
+    a.add(cyl(R - 0.3, R - 0.3, 0.04, 56, loc=(0, 0, 0.1)), "stone_dark")              # basin floor (seen through water)
+    a.add(cyl(R - 0.32, R - 0.32, 0.02, 56, loc=(0, 0, 0.44)), "water", obj="Water")
+    # carved pedestal
+    a.add(cyl(0.95, 0.75, 0.5, 12, loc=(0, 0, 0.1), bev=0.06), "stone_cream")
+    a.add(cyl(0.62, 0.5, 1.3, 20, loc=(0, 0, 0.6), bev=0.05), "stone_cream")
+    for z, r in ((0.62, 0.72), (1.2, 0.6), (1.85, 0.6)):
+        a.add(torus(r, 0.08, 28, 8, loc=(0, 0, z)), "stone_cream", sharp=None)
+    # tier 1
+    _bowl(a, 2.05, 2.25, th=0.14, seg=44)
+    a.add(cyl(1.95, 1.95, 0.02, 44, loc=(0, 0, 2.17)), "water", obj="Water")
+    a.add(cyl(0.4, 0.3, 1.15, 16, loc=(0, 0, 2.2), bev=0.04), "stone_cream")
+    a.add(torus(0.42, 0.06, 20, 8, loc=(0, 0, 2.75)), "gold_paint", sharp=None)
+    # tier 2
+    _bowl(a, 1.25, 3.55, th=0.12, seg=36)
+    a.add(cyl(1.17, 1.17, 0.02, 36, loc=(0, 0, 3.48)), "water", obj="Water")
+    a.add(cyl(0.26, 0.2, 0.95, 14, loc=(0, 0, 3.5), bev=0.03), "stone_cream")
+    # tier 3
+    _bowl(a, 0.7, 4.6, th=0.1, seg=28)
+    a.add(cyl(0.64, 0.64, 0.02, 28, loc=(0, 0, 4.54)), "water", obj="Water")
+    # finial: gold bud on a stem with four leaves
+    a.add(cyl(0.1, 0.07, 0.5, 10, loc=(0, 0, 4.55)), "gold_paint")
+    a.add(sphere(0.22, 16, 12, loc=(0, 0, 5.2), scale=(1, 1, 1.25)), "gold_paint", sharp=None)
+    # water: streams from every lip, a soft top jet, arc jets from the basin rim, foam rings
+    _streams(a, 0.74, 4.6, 3.5, 6, width=0.2, reach=0.26)
+    _streams(a, 1.3, 3.55, 2.2, 9, width=0.26, reach=0.34, phase=0.5)
+    _streams(a, 2.1, 2.25, 0.46, 12, width=0.34, reach=0.5)
+    jet = [Vector((0, 0, 5.45)), Vector((0, 0, 5.95)), Vector((0, 0, 6.3))]
+    a.add(tube(jet, [0.07, 0.05, 0.02], sides=10), "water_fall", obj="Water", sharp=None)
+    a.add(sphere(0.13, 10, 8, loc=(0, 0, 6.28), scale=(1.3, 1.3, 0.6)), "foam_white", obj="Water", sharp=None)
+    for k in range(8):                                   # arc jets from little brass spouts on the coping
+        ang = 2 * math.pi * (k + 0.5) / 8
+        d = Vector((math.cos(ang), math.sin(ang), 0))
+        a.add(cyl(0.07, 0.05, 0.22, 8, loc=tuple(d * (R - 0.36) + Vector((0, 0, 0.6)))), "gold_paint")
+        pts = []
+        for j in range(9):
+            t = j / 8
+            pts.append(d * ((R - 0.36) - 1.5 * t) + Vector((0, 0, 0.8 + 1.5 * t - 1.85 * t * t)))
+        a.add(tube(pts, [0.035] * 8 + [0.02], sides=6), "water_fall", obj="Water", sharp=None)
+        a.add(sphere(0.15, 8, 5, loc=tuple(pts[-1]), scale=(1.3, 1.3, 0.2)), "foam_white", obj="Water", sharp=None)
+    for r, z in ((0.67, 4.56), (1.2, 3.5), (2.0, 2.19), (2.62, 0.455), (2.8, 0.455), (R - 0.4, 0.455)):
+        a.add(torus(r, 0.03, 48, 5, loc=(0, 0, z)), "foam_white", obj="Water", sharp=None)
+    # lilies
+    rnd = random.Random(7)
+    for i in range(11):
+        ang = rnd.uniform(0, 6.28)
+        rr = rnd.uniform(3.1, 3.75)
+        p = (math.cos(ang) * rr, math.sin(ang) * rr)
+        a.add(cyl(0.26, 0.26, 0.02, 14, loc=(p[0], p[1], 0.47)), "leaf_ivy", obj="Flowers")
+        if i % 2 == 0:
+            pb, c, _ = flower((p[0], p[1], 0.52), size=0.14, petals=7)
+            a.add(pb, "petal_pink" if i % 4 == 0 else "petal_white", obj="Flowers", sharp=None)
+            a.add(c, "flower_center", obj="Flowers", sharp=None)
+    a.export("decor")
+
+
 def topiary():
     """Clipped topiary: ball, double ball on a stem and a cone, each in a square stone planter."""
     for name, kind, seed in (("topiary_ball", "ball", 310), ("topiary_double", "double", 311), ("topiary_cone", "cone", 312)):
@@ -250,7 +342,7 @@ def bollard():
     a.export("decor")
 
 
-ALL = {"fountain": fountain, "topiary": topiary, "globe_lamp": globe_lamp, "raised_bed": raised_bed,
+ALL = {"fountain": fountain, "fountain_grand": fountain_grand, "topiary": topiary, "globe_lamp": globe_lamp, "raised_bed": raised_bed,
        "iron_railing": iron_railing, "urn_planter": urn_planter, "bollard": bollard}
 
 if __name__ == "__main__":
