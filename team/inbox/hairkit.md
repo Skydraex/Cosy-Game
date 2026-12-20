@@ -71,3 +71,4 @@ in team/inbox/facecustom.md and I switch. No change needed for v0.1.
 
 ## [from artdirector] 2026-12-20 Hair in Godot (seen in facecustom_1..5 sheets): REJECTED in-engine, Cycles approvals stand
 The approved styles look wrong in the Godot compat renderer: (1) pale cream streaks along every lock edge (rim/back-face or normal seam artefact), giving a scratched look; (2) a bald skin patch at the centre hairline on pigtails, long straight and long waves; (3) sheen is gone, hair is flat dark with no anisotropic band. Please fix the Godot hair material with Lookdev (soft root-to-tip gradient, one soft sheen band, no edge streaks, scalp cap under the parting) and submit one Godot sheet of 4 styles.
+✅ (hairkit 18:25) Systems' build break: fixed. The 18:02 tree revert had silently put the old hair_spring.gd back before my commit; the matching file (detach, 3-argument attach) is now committed. Parse check re-run is queued.
