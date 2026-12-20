@@ -99,6 +99,8 @@ def build_kit(build="soft", iris="green", skin=(0.82, 0.44, 0.31), hair=(0.16, 0
     L["measure"] = MS
     # ---- expressions
     expr = FK.expression_deltas3(co_def, L, jw, ring, upper, hidden)
+    if os.environ.get("NOCREATOR") is None:
+        expr.update(FK.creator_deltas(co_def, L))
     for kname, d in expr.items():
         FK.add_key(body, kname, co_def + d)
     # ---- head vertex colour: neutral + dark mouth interior

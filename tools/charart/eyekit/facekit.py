@@ -1501,3 +1501,76 @@ def ear_delta(co, faces, L, f=None):
         P = P + (c + q2 - P) * ws[:, None]
     P = taubin(P, edges_of(faces), np.clip(w * 0.9, 0, 0.9), 12)
     return P - co
+
+
+# ================================================================================================ creator shape keys (FACE_BRIEF 5)
+def creator_deltas(co, L):
+    """fs_* (face shape), ns_* (nose), ms_* (mouth) preset keys as soft fields on the finished head. Ids match
+    kits/facestyle OPTIONS; the first option of each family (oval / button / full) is the base shape (zero key).
+    All are narrow (clamped to the brief's ranges): every combination stays a soft U face."""
+    mo, hw, hc = L["mouth"], L["mouth_hw"], L["head"]
+    eyez = L["eyes"]["Left"][2]
+    tip = nose_landmarks(co, L)
+    x, y, z = co[:, 0], co[:, 1], co[:, 2]
+    ax = np.abs(x)
+    sg = np.sign(x)
+    front = sstep(hc[1] + 0.02, hc[1] - 0.04, y)
+    Z = lambda: np.zeros_like(co)
+    out = {}
+
+    def g(v, c, w):
+        return np.exp(-((v - c) / w) ** 2)
+    side = sstep(0.015, 0.05, ax)
+    jawz = g(z, mo[2] - 0.004, 0.03)
+    chinz = sstep(mo[2] - 0.012, mo[2] - 0.04, z) * sstep(mo[2] - 0.095, mo[2] - 0.06, z)
+    chin_c = np.exp(-((x / 0.035) ** 2 + ((z - (mo[2] - 0.04)) / 0.022) ** 2)) * sstep(hc[1] - 0.04, hc[1] - 0.09, y)
+    cheekz = g(z, eyez - 0.035, 0.03)
+    # ---- face shape
+    out["fs_oval"] = Z()
+    d = Z(); d[:, 0] += sg * 0.0040 * jawz * side * front; d[:, 2] += 0.0030 * chin_c; out["fs_round"] = d
+    d = Z(); d[:, 0] -= x * 0.10 * chinz * front; d[:, 0] += sg * 0.0015 * cheekz * side * front; out["fs_heart"] = d
+    d = Z(); d[:, 0] += sg * 0.0045 * g(z, mo[2] - 0.022, 0.022) * side * front; out["fs_soft_square"] = d
+    d = Z(); d[:, 2] -= 0.0050 * sstep(mo[2] + 0.02, mo[2] - 0.03, z) * sstep(mo[2] - 0.11, mo[2] - 0.06, z); out["fs_long_soft"] = d
+    d = Z(); d[:, 0] += sg * 0.0038 * cheekz * side * front; out["fs_wide_cheek"] = d
+    d = Z(); d[:, 0] -= x * 0.13 * chinz * front; d[:, 2] -= 0.0020 * chin_c; out["fs_pointed_soft"] = d
+    d = Z(); d[:, 0] += sg * 0.0032 * g(z, mo[2] + 0.012, 0.035) * side * front; d[:, 1] -= 0.0015 * g(z, mo[2] + 0.012, 0.03) * g(ax, 0.045, 0.02) * front
+    out["fs_full"] = d
+    # ---- nose
+    nreg = np.exp(-((x / 0.022) ** 2 + ((z - tip[2]) / 0.02) ** 2)) * (y < tip[1] + 0.03)
+    ntip = np.exp(-np.sum(((co - tip) / np.array([0.012, 0.012, 0.010])) ** 2, axis=1))
+    alae = g(ax, 0.012, 0.008) * g(z, tip[2] - 0.004, 0.010) * (y < tip[1] + 0.03)
+    bridge = np.exp(-((x / 0.010) ** 2 + ((z - (tip[2] + 0.022)) / 0.014) ** 2)) * (y < tip[1] + 0.035)
+    out["ns_button"] = Z()
+    d = Z(); d[:, 2] += 0.0022 * ntip; d[:, 1] -= 0.0008 * ntip; out["ns_upturned"] = d
+    d = Z(); d[:, 2] -= 0.0016 * ntip; d[:, 1] -= 0.0016 * bridge; out["ns_soft_straight"] = d
+    d = Z(); base = tip + np.array([0, 0.012, -0.004]); d += (base - co) * (0.12 * nreg)[:, None]; out["ns_small_round"] = d
+    d = Z(); d[:, 0] += sg * 0.0020 * alae; out["ns_wide_soft"] = d
+    d = Z(); d[:, 0] += sg * 0.0030 * alae; d[:, 1] += 0.0015 * ntip + 0.0010 * bridge; out["ns_broad_flat"] = d
+    d = Z(); d[:, 0] -= sg * 0.0018 * alae; out["ns_narrow"] = d
+    d = Z(); d[:, 1] -= 0.0022 * bridge; d[:, 2] -= 0.0010 * ntip; out["ns_soft_aquiline"] = d
+    # ---- mouth
+    mreg = np.exp(-(((x) / (hw * 1.45)) ** 2 + ((z - mo[2]) / 0.022) ** 2) ** 1.5) * (y < mo[1] + 0.04)
+    lipz = np.exp(-(((x) / (hw * 0.95)) ** 2 + ((z - mo[2]) / 0.016) ** 2) ** 1.5) * (y < mo[1] + 0.03)
+    dzl = z - mo[2]
+    up_l = lipz * (dzl > 0)
+    lo_l = lipz * (dzl <= 0)
+    corner = sum(np.exp(-(((x - s_ * hw) / 0.012) ** 2 + ((z - mo[2]) / 0.010) ** 2)) for s_ in (1, -1)) * (y < mo[1] + 0.04)
+
+    def mouth(wk=1.0, hk=1.0, up_k=None, lo_k=None, corner_up=0.0, lo_fwd=0.0, bow=0.0):
+        d = Z()
+        d[:, 0] += x * (wk - 1) * mreg
+        d[:, 2] += dzl * ((up_k or hk) - 1) * up_l + dzl * ((lo_k or hk) - 1) * lo_l
+        d[:, 2] += corner_up * corner
+        d[:, 1] -= lo_fwd * lo_l * g(x, 0, hw * 0.6)
+        if bow:
+            d[:, 2] += bow * (g(ax, hw * 0.22, hw * 0.12) - 0.8 * g(x, 0, hw * 0.10)) * np.exp(-((dzl - 0.008) / 0.006) ** 2) * (y < mo[1] + 0.02)
+        return d
+    out["ms_full"] = Z()
+    out["ms_heart"] = mouth(wk=0.93, up_k=1.08, lo_k=1.10, bow=0.0012)
+    out["ms_wide_smile"] = mouth(wk=1.10, corner_up=0.0016)
+    out["ms_bow"] = mouth(wk=0.96, bow=0.0018)
+    out["ms_round"] = mouth(wk=0.88, hk=1.12)
+    out["ms_pouty"] = mouth(lo_k=1.16, lo_fwd=0.0015, wk=0.97)
+    out["ms_thin"] = mouth(hk=0.80)
+    out["ms_wide_full"] = mouth(wk=1.08, hk=1.12)
+    return out
