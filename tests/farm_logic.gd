@@ -170,7 +170,8 @@ static func run(tree: SceneTree) -> void:
 	await tree.process_frame
 	check(farm.check_place(1, "table", c + Vector3(6, 0, -6), 0, me) == "", "table may stand on a rug")
 	# chest storage
-	farm.place_building(1, "chest", c + Vector3(10, 0, -10), 0, false)
+	Inventory.add("chest", 1)   # chests are crafted-then-placed (item_only)
+	farm.place_building(1, "chest", c + Vector3(10, 0, -10), 0, true)
 	await tree.process_frame
 	var chest_uid := ""
 	for u in farm.plot_data(1).buildings:

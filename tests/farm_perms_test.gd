@@ -184,8 +184,11 @@ static func run(tree: SceneTree) -> void:
 	check(farm.storage_capacity(me) == 0, "no chest → no storage")
 	farm.place_building(pid, "chest", c + Vector3(-12, 0, 6), 0, false)
 	await tree.process_frame
+	check(farm.storage_capacity(me) == 0 and bldg_of(farm, pid, "chest") == "", "chests are crafted-then-placed: no building one straight from materials")
+	farm.place_building(pid, "chest", c + Vector3(-12, 0, 6), 0, true)
+	await tree.process_frame
 	check(farm.storage_capacity(me) == 40, "Small Chest = 40 slots")
-	farm.place_building(pid, "chest_sturdy", c + Vector3(-12, 0, 9), 0, false)
+	farm.place_building(pid, "chest_sturdy", c + Vector3(-12, 0, 9), 0, true)
 	await tree.process_frame
 	check(farm.storage_capacity(me) == 120, "capacities add up (40 + 80)")
 	farm.as_peer(BEA, "_rq_place", [pid, "chest", c.x - 12.0, c.z + 12.0, 0.0, true])
@@ -227,11 +230,11 @@ static func run(tree: SceneTree) -> void:
 	farm._rq_store_take(ids[0], -1)
 	check(farm.storage_used(me) == used - 2, "zero chests: can't take either")
 	check(farm.storage_view("", "", "name", me).size() == used - 2, "storage_view lists everything")
-	farm.place_building(pid, "chest", c + Vector3(-12, 0, 6), 0, false)
+	farm.place_building(pid, "chest", c + Vector3(-12, 0, 6), 0, true)
 	await tree.process_frame
 
 	# ---------------------------------------------------------------- collector display (v7.3)
-	farm.place_building(pid, "aquarium", c + Vector3(-6, 0, 12), 0, false)
+	farm.place_building(pid, "aquarium", c + Vector3(-6, 0, 12), 0, true)
 	await tree.process_frame
 	var aq := bldg_of(farm, pid, "aquarium")
 	check(aq != "" and farm.display_types(aq) == 24, "aquarium placed (24 kinds)")

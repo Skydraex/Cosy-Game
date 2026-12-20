@@ -106,9 +106,14 @@ fence_gate, hearth_lantern (lights at night), star_telescope. Furniture: bed (sl
 Each entry has cost, footprint (metres), Building level, xp; footprints are re-measured from the real model.
 Chest tiers: chest, chest_sturdy, chest_ironbound, chest_grand, chest_starlight. Displays: bug_terrarium, aquarium, gem_cabinet,
 curio_shelf (+ _t2, _t3).
-Build mode: B (when no build menu UI opens) / hammer → build menu / selecting a placeable item; LMB place, R rotate 90°,
-wheel ±15°, X or RMB pick up (in move mode the picked object becomes the ghost → move), Esc/B exit. Fence ends snap together.
+Build mode: the UI's build menu (B key, owned by UI — Farm has no B handler; it only registers the `build_mode` input action
+the HUD listens to) / hammer → build menu / selecting a placeable item; LMB place, R rotate 90°, wheel ±15°, X or RMB pick up
+(in move mode the picked object becomes the ghost → move), Z grid ⇄ free, Esc exit. Fence ends snap together.
 Placing uses the item from your bag if you carry one, else the materials.
+**Chests and collector displays are crafted-then-placed** (decision 2026-12-20): catalogue flags `item_only: true, source: "craft"`.
+Craft them at a workbench (Gameplay recipes, groups "Storage"/"Displays", same costs and Building levels), then place the item
+from the bag. Build mode never spends materials on them ("Craft a Small Chest at a workbench first"); the host refuses it too.
+Soil and reward decor are `item_only` with source "shop" (default). `BuildCatalogue.need_item_text(id)` gives the hint line.
 
 ## Networking
 Everything goes `_rq_*` (any_peer → host) → validate → mutate `GameState.world.plots[str(id)]` → `_apply_*`
@@ -116,8 +121,15 @@ Everything goes `_rq_*` (any_peer → host) → validate → mutate `GameState.w
 the snapshot. World data: `{owner, help, tiles: {"x,z": {soil, tilled, crop, days(float), watered, q}}, buildings: {uid: {id, x, z, rot, owner, [store]}}}`.
 JSON loads make ints floats — all readers cast.
 
+## Playtest pacing flag (v0.1: ON)
+`CropData.playtest()` = `GameState.playtest` if core ever adds that property, else project setting `hearthvale/playtest`
+(in project.godot, `[hearthvale] playtest=true`; missing = true). ON: every crop is ripe after at most 2 watered days and shows one
+new stage per watered day (seedling → growing → ripe), regrowing crops come back after 1 watered day, and beds work at any hour
+(sleep → 6:00 next morning, or 6:00 the same day before dawn). OFF: the SPEC table above and 18:00–6:00 beds.
+Switch off: set `playtest=false` in project.godot, or `ProjectSettings.set_setting("hearthvale/playtest", false)` at boot.
+
 ## Sleep
-Beds: "Sleep" from 18:00–6:00. The host sleeping (or everyone in the session) skips to 6:00 (fade); clients' requests
+Beds: "Sleep" from 18:00–6:00 (any hour while the playtest flag is on). The host sleeping (or everyone in the session) skips to 6:00 (fade); clients' requests
 announce "X is ready for bed".
 
 ## Tests
@@ -131,6 +143,13 @@ res://tests/farm_iso.tscn -- [--players=1] --script=res://tests/farm_steps.gd --
 `tests/farm_logic.gd` (claims, permissions, soil, growth, quality beds, regrow, rain, blessing, building, chests, fences,
 save/load, sleep — ~110 checks), `tests/farm_steps.gd` (screenshots of a whole homestead + ghosts + night),
 `tests/farm_tools.gd` (use_item → animation → tiles via the real Player, or `tests/farm_mock_player.gd` if missing).
+**Real tool path** (QA blocker 2): `tests/farm_toolpath_test.gd` — real Player, hotbar selection, a left click
+(`Player._do_interact(true)` → `Events.use_item` → `Farm._on_use_item` → `use_tool_with` → swing → `tool_impact` → host `_rq_tiles`) for
+hoe, seeds and watering can, daily growth with the pacing flag, harvest through the interact focus, sleep at noon, watchdog.
+Never calls `farm.till()/plant()/water()/harvest()`. Isolated: `tools/godot.sh --headless res://tests/farm_iso.tscn -- --players=1
+--script=res://tests/farm_toolpath_test.gd`; whole world (main.tscn): `tools/godot.sh --headless res://tests/farm_toolpath_full.tscn`.
+Test authors: `Player.face_towards()` turns smoothly in physics frames — wait ~10+ physics frames (or until `Farm.target_tile(me)`
+is the tile you want) before using a tool, or the aim is still on the neighbouring tile.
 
 ## Known gaps
 - Furniture is placed on the plot ground only (no indoor placement until Housing exposes floors).

@@ -84,7 +84,7 @@ static func run(tree: SceneTree) -> void:
 	var P := func(dx: float, dz: float) -> Vector3: return c + Vector3(dx, 0, dz)
 	farm.place_building(pid, "well", P.call(-8.0, -12.0), 0, false)
 	farm.place_building(pid, "windmill", P.call(-10.0, 10.0), 90, false)
-	farm.place_building(pid, "chest", P.call(-4.0, -5.5), 0, false)
+	farm.place_building(pid, "chest", P.call(-4.0, -5.5), 0, true)
 	farm.place_building(pid, "workbench", P.call(-1.5, -5.5), 0, false)
 	farm.place_building(pid, "cooking_station", P.call(-12.0, -2.0), 90, false)
 	farm.place_building(pid, "scarecrow", P.call(8.0, -6.5), 0, false)

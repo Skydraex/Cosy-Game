@@ -11,6 +11,9 @@ static func exists(path: String) -> bool:
 ## Instantiates a model scene (or null if the file is missing).
 static func instance(path: String) -> Node3D:
 	if not exists(path): return null
+	if HouseKit.is_kit_path(path):   # Props&Housing textured furniture: HouseKit binds its texture sets
+		var kn := HouseKit.furniture(path)
+		if kn: return kn
 	var s = load(path)
 	if s is PackedScene:
 		var n = s.instantiate()

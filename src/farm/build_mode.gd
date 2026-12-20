@@ -133,7 +133,7 @@ func _process(delta: float) -> void:
 	_update(delta)
 	if from_item and bid != "" and not _busy and not Inventory.has(bid):
 		# placed the last one from the bag
-		if BuildCatalogue.has(bid) and _can_afford_materials():
+		if BuildCatalogue.has(bid) and not BuildCatalogue.get_entry(bid).get("item_only", false) and _can_afford_materials():
 			from_item = false
 		else:
 			exit()
@@ -176,7 +176,7 @@ func _check() -> String:
 	if from_item:
 		if not Inventory.has(bid): return "You don't have one"
 	elif e.get("item_only", false):
-		return "Buy a %s at the shop first" % e.name
+		return BuildCatalogue.need_item_text(bid)
 	elif not _can_afford_materials():
 		return "Not enough materials"
 	var me := farm.local_player()

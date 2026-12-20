@@ -17,6 +17,8 @@ extends RefCounted
 ##   fence: bool          — fence piece, ends snap to other fences
 ##   soil: int            — soil bed size in tiles (1 or 3); creates plantable tiles. Snaps to the tile grid.
 ##   item_only: bool      — can only be placed from the bag (shop/crafted items), never from materials
+##   source: String       — where an item_only thing comes from: "shop" (default) | "craft" (workbench; `cost` mirrors the recipe)
+##                          Chests and collector displays are crafted-then-placed (decision 2026-12-20).
 ##   grow_bonus: float    — extra growth per watered day for crops in this bed (quality_bed 0.25)
 ##   desc: String
 
@@ -24,6 +26,7 @@ const MED := "res://assets/kaykit/medieval/buildings/"
 const PROPS := "res://assets/kaykit/medieval/decoration/props/"
 const FURN := "res://assets/kaykit/furniture/"
 const CUSTOM := "res://assets/custom/farm/"
+const HOUSING := "res://assets/custom/housing/"
 const HOUSE_COLOUR := "blue"
 
 static var _cache: Array = []
@@ -42,6 +45,13 @@ static func get_entry(id: String) -> Dictionary:
 static func has(id: String) -> bool:
 	return not get_entry(id).is_empty()
 
+## Friendly "you need the item" line for item_only placeables (crafted at the workbench or bought).
+static func need_item_text(id: String) -> String:
+	var e := get_entry(id)
+	if String(e.get("source", "shop")) == "craft":
+		return "Craft a %s at a workbench first" % e.get("name", id)
+	return "Buy a %s at the shop first" % e.get("name", id)
+
 static func by_category(cat: String) -> Array:
 	return all().filter(func(e): return e.category == cat)
 
@@ -53,6 +63,11 @@ static func _add(id: String, name: String, category: String, cost: Dictionary, m
 	e.merge(extra, true)
 	_cache.append(e)
 	_by_id[id] = e
+
+## Textured Props&Housing furniture if its GLB is there, else the KayKit model.
+static func _furn(kit: String, kaykit: String) -> String:
+	var p := HOUSING + kit + ".glb"
+	return p if ResourceLoader.exists(p) else FURN + kaykit
 
 static func _build() -> void:
 	_cache = []
@@ -78,15 +93,15 @@ static func _build() -> void:
 		Vector2i(2, 1), 1, {"xp": 10, "fence": true, "collide": false, "desc": "Walk-through gate that lines up with fences."})
 	# chests = storage access points + capacity (stack slots) for the placer's personal pool (SPEC v7.2)
 	_add("chest", "Small Chest", "furniture", {"plank": 8, "log": 2}, CUSTOM + "chest.glb",
-		Vector2i(1, 1), 1, {"xp": 20, "use": "chest", "capacity": 40, "desc": "Opens your storage. +40 storage slots (each holds 999 of one item) when placed on your plot."})
+		Vector2i(1, 1), 1, {"xp": 20, "use": "chest", "item_only": true, "source": "craft", "capacity": 40, "desc": "Opens your storage. +40 storage slots (each holds 999 of one item) when placed on your plot."})
 	_add("chest_sturdy", "Sturdy Chest", "furniture", {"plank": 10, "copper_bar": 3}, CUSTOM + "chest_sturdy.glb",
-		Vector2i(1, 1), 3, {"xp": 35, "use": "chest", "capacity": 80, "desc": "Copper-banded. +80 storage slots."})
+		Vector2i(1, 1), 3, {"xp": 35, "use": "chest", "item_only": true, "source": "craft", "capacity": 80, "desc": "Copper-banded. +80 storage slots."})
 	_add("chest_ironbound", "Ironbound Chest", "furniture", {"plank": 12, "iron_bar": 4}, CUSTOM + "chest_ironbound.glb",
-		Vector2i(1, 1), 6, {"xp": 60, "use": "chest", "capacity": 150, "desc": "Iron-bound oak. +150 storage slots."})
+		Vector2i(1, 1), 6, {"xp": 60, "use": "chest", "item_only": true, "source": "craft", "capacity": 150, "desc": "Iron-bound oak. +150 storage slots."})
 	_add("chest_grand", "Grand Chest", "furniture", {"plank": 16, "gold_bar": 4, "crystal": 1}, CUSTOM + "chest_grand.glb",
-		Vector2i(2, 1), 10, {"xp": 100, "use": "chest", "capacity": 250, "desc": "A gilded heirloom. +250 storage slots."})
+		Vector2i(2, 1), 10, {"xp": 100, "use": "chest", "item_only": true, "source": "craft", "capacity": 250, "desc": "A gilded heirloom. +250 storage slots."})
 	_add("chest_starlight", "Starlight Chest", "furniture", {"plank": 20, "starsteel_bar": 4, "crystal": 3}, CUSTOM + "chest_starlight.glb",
-		Vector2i(2, 1), 15, {"xp": 160, "use": "chest", "capacity": 400, "desc": "Glimmers with starlight. +400 storage slots."})
+		Vector2i(2, 1), 15, {"xp": 160, "use": "chest", "item_only": true, "source": "craft", "capacity": 400, "desc": "Glimmers with starlight. +400 storage slots."})
 	# collector displays (SPEC v7.3): store their own category outside main storage and show one of each item
 	var disp := [["bug_terrarium", "Bug Terrarium", "bug", "A glass terrarium where your bugs flutter about.", {"plank": 6, "crystal": 1}],
 		["aquarium", "Aquarium", "fish", "A bubbling tank for your favourite catches.", {"plank": 6, "crystal": 2}],
@@ -98,7 +113,7 @@ static func _build() -> void:
 			var cost := {}
 			for k in d[4]: cost[k] = int(d[4][k]) * (1 + tiers.find(t) * 2)
 			_add(d[0] + t[0], t[1] + d[1], "decor", cost, CUSTOM + "displays/" + d[0] + t[0] + ".glb",
-				Vector2i(2, 1), t[3], {"xp": 30 * (1 + tiers.find(t)), "display": d[2], "types": t[2],
+				Vector2i(2, 1), t[3], {"xp": 30 * (1 + tiers.find(t)), "display": d[2], "types": t[2], "item_only": true, "source": "craft",
 				"desc": "%s Holds %d kinds (999 each), outside your main storage." % [d[3], t[2]]})
 	_add("workbench", "Workbench", "building", {"log": 6, "plank": 10, "stone": 4}, CUSTOM + "workbench.glb",
 		Vector2i(2, 1), 1, {"xp": 30, "use": "workbench", "desc": "Craft tools and furniture at home."})
@@ -112,20 +127,25 @@ static func _build() -> void:
 		Vector2i(1, 1), 3, {"xp": 25, "desc": "Copper and timber lantern with dragonfly-glass panes. Glows warmly at night."})
 	_add("star_telescope", "Star Telescope", "decor", {"copper_bar": 4, "plank": 4, "crystal": 2}, CUSTOM + "star_telescope.glb",
 		Vector2i(1, 1), 5, {"xp": 40, "desc": "A brass telescope on a tripod, for counting stars on clear nights."})
-	# --- furniture (KayKit Furniture Bits, 1:1) --------------------------------------------
-	_add("bed", "Cosy Bed", "furniture", {"plank": 12, "fiber": 10}, FURN + "bed_double_A.gltf",
-		Vector2i(3, 3), 1, {"xp": 25, "use": "sleep", "desc": "Sleep here to skip the night."})
-	_add("chair", "Wooden Chair", "furniture", {"plank": 4}, FURN + "chair_A_wood.gltf",
+	# --- furniture (Props&Housing textured set, 1:1; KayKit Furniture Bits as fallback) -------
+	_add("bed", "Cosy Bed", "furniture", {"plank": 12, "fiber": 10}, _furn("furn_bed", "bed_double_A.gltf"),
+		Vector2i(2, 3) if ResourceLoader.exists(HOUSING + "furn_bed.glb") else Vector2i(3, 3), 1,
+		{"xp": 25, "use": "sleep", "desc": "A quilted wooden bed. Sleep here to skip the night."})
+	_add("chair", "Wooden Chair", "furniture", {"plank": 4}, _furn("furn_chair", "chair_A_wood.gltf"),
 		Vector2i(1, 1), 1, {"xp": 8, "use": "sit"})
-	_add("table", "Table", "furniture", {"plank": 8}, FURN + "table_medium.gltf",
+	_add("table", "Table", "furniture", {"plank": 8}, _furn("furn_table", "table_medium.gltf"),
 		Vector2i(2, 2), 1, {"xp": 12})
+	_add("armchair", "Cosy Armchair", "furniture", {"plank": 6, "fiber": 12}, _furn("furn_armchair", "armchair_pillows.gltf"),
+		Vector2i(1, 1), 2, {"xp": 20, "use": "sit", "desc": "A plump teal armchair with a mustard cushion."})
+	_add("dresser", "Painted Dresser", "furniture", {"plank": 10, "copper_bar": 1}, _furn("furn_dresser", "cabinet_medium.gltf"),
+		Vector2i(1, 1), 2, {"xp": 20, "desc": "Three painted drawers, brass knobs and a little mirror."})
 	_add("couch", "Comfy Couch", "furniture", {"plank": 10, "fiber": 16}, FURN + "couch_pillows.gltf",
 		Vector2i(3, 2), 3, {"xp": 30, "use": "sit"})
 	_add("rug", "Striped Rug", "furniture", {"fiber": 12}, FURN + "rug_rectangle_stripes_A.gltf",
 		Vector2i(3, 2), 1, {"xp": 8, "collide": false, "floor": true})
 	_add("shelf", "Bookshelf", "furniture", {"plank": 10}, FURN + "shelf_B_large_decorated.gltf",
 		Vector2i(2, 1), 3, {"xp": 18})
-	_add("lamp", "Standing Lamp", "furniture", {"plank": 2, "copper_bar": 1}, FURN + "lamp_standing.gltf",
+	_add("lamp", "Standing Lamp", "furniture", {"plank": 2, "copper_bar": 1}, _furn("furn_lamp", "lamp_standing.gltf"),
 		Vector2i(1, 1), 3, {"xp": 15})
 	_add("potted_plant", "Potted Cactus", "furniture", {"stone": 2, "fiber": 2}, FURN + "cactus_medium_A.gltf",
 		Vector2i(1, 1), 1, {"xp": 6})

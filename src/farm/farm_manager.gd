@@ -1275,7 +1275,7 @@ func _rq_place(pid: int, id: String, x: float, z: float, rot_deg: float, from_it
 		_grant(peer, {"fail": err})
 		return
 	if BuildCatalogue.get_entry(id).get("item_only", false) and not from_item:
-		_grant(peer, {"fail": "You need a %s from the shop." % BuildCatalogue.get_entry(id).name})
+		_grant(peer, {"fail": BuildCatalogue.need_item_text(id)})
 		return
 	var uid := _new_uid()
 	var b := {"id": id, "x": x, "z": z, "rot": rot_deg, "owner": who}
