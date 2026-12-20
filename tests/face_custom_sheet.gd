@@ -97,7 +97,7 @@ func _grid(looks: Array, labels: Array, cols: int, cell: float, path: String, si
 		l.outline_size = 14
 		l.outline_modulate = Color("fff6e6")
 		l.render_priority = 10
-		l.position = Vector3(models[i].position.x, models[i].position.y + eye_y - maxf(cell * 0.56, 0.165), 3.0)
+		l.position = Vector3(models[i].position.x, models[i].position.y + eye_y - maxf(cell * 0.56, 0.165) - 0.06, 3.0)
 		holder.add_child(l)
 	cam.size = size
 	cam.position = Vector3(0, eye_y - (rows - 1) * row_h * 0.5 - 0.03, 6)

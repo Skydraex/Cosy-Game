@@ -15,6 +15,7 @@ uniform float nose_rosy = 0.12;
 uniform vec2 nose_tip = vec2(0.0, -0.046);
 uniform vec4 blush_col : source_color = vec4(0.91, 0.54, 0.54, 1.0);
 uniform float blush_amt = 0.28;
+uniform vec2 blush_drop = vec2(0.0);   // shifts the cheek blush out/down (heads with very large eyes)
 uniform int blush_style = 1;          // 0 none 1 apples 2 draped 3 sun-kissed 4 soft low
 uniform vec4 shadow_col : source_color = vec4(0.79, 0.54, 0.56, 1.0);
 uniform vec4 shadow_col2 : source_color = vec4(0.94, 0.80, 0.66, 1.0);
@@ -143,7 +144,7 @@ void face_makeup(vec2 p, inout vec3 col, inout float shine, inout vec3 emit) {
 	}
 	// ---- blush (apples by default; never under the lower lid)
 	if (blush_style > 0 && blush_amt > 0.0) {
-		vec2 ap = vec2(abs(p.x), p.y);
+		vec2 ap = vec2(abs(p.x), p.y) - blush_drop;
 		float b = 0.0;
 		if (blush_style == 1) b = mk_gauss(ap, vec2(0.047, -0.033), vec2(0.027, 0.018), 0.17);
 		else if (blush_style == 2) b = mk_gauss(ap, vec2(0.060, -0.020), vec2(0.036, 0.014), 0.55);

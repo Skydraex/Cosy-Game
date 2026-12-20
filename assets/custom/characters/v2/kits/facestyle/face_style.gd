@@ -301,6 +301,12 @@ static func default_blush(skin: Color) -> Color:
 static func default_freckle(skin: Color) -> Color:
 	return Color(skin.r * 0.74, skin.g * 0.58, skin.b * 0.50)
 
+## Albedo actually used for a skin tone: the lightest tones keep some headroom so a bright warm key never flattens them to white.
+static func _skin_albedo(skin: Color) -> Color:
+	var mx := maxf(skin.r, maxf(skin.g, skin.b))
+	var k := lerpf(1.0, minf(1.0, 0.86 / maxf(mx, 0.01)), 0.85)
+	return Color(skin.r * k, skin.g * k, skin.b * k)
+
 static func _hex(s, fallback: Color) -> Color:
 	return Color.html(s) if s is String and s != "" and Color.html_is_valid(s) else fallback
 
@@ -336,7 +342,7 @@ static func apply(root: Node, appearance: Dictionary) -> void:
 					var sm := _mat(mi, si, SKIN_SHADER)
 					var vcol := true
 					if src is BaseMaterial3D: vcol = (src as BaseMaterial3D).vertex_color_use_as_albedo
-					sm.set_shader_parameter("albedo", skin)
+					sm.set_shader_parameter("albedo", _skin_albedo(skin))
 					sm.set_shader_parameter("use_vertex_color", vcol)
 					sm.set_shader_parameter("roughness", 0.56 - 0.06 * deep)
 					sm.set_shader_parameter("specular", 0.35 + 0.1 * deep)
@@ -349,7 +355,7 @@ static func apply(root: Node, appearance: Dictionary) -> void:
 					if face_on: _set_all(sm, u)
 				"lips":
 					var sm := _mat(mi, si, SKIN_SHADER)
-					sm.set_shader_parameter("albedo", skin)
+					sm.set_shader_parameter("albedo", _skin_albedo(skin))
 					sm.set_shader_parameter("use_face", false)
 					sm.set_shader_parameter("lip_mode", not fr.is_empty())
 					sm.set_shader_parameter("use_vertex_color", false)
@@ -438,7 +444,8 @@ static func _face_uniforms(f: Dictionary, skin: Color, fr: Dictionary, hair := C
 	u.blush_col = blush
 	u.blush_style = _idx("blush", f.blush)
 	var deep := 1.0 - clampf((_luma(skin) - 0.25) / 0.5, 0.0, 1.0)
-	u.blush_amt = float(f.blush_amt) * (0.38 + 0.02 * deep)
+	u.blush_amt = float(f.blush_amt) * (0.38 - 0.05 * deep)
+	u.blush_drop = Vector2(0.0, 0.0) if fr.get("kit", false) else Vector2(0.005, -0.011)   # body head: big eyes, keep blush off the lower lid
 	u.lid_tint_col = Color("c98a8e").lerp(Color("8a4a5a"), deep)
 	u.shadow_col = _hex(f.shadow_color, Color("c98a8e"))
 	u.shadow_col2 = _hex(f.shadow_color2, Color("f0cca8"))
@@ -467,7 +474,7 @@ static func _face_uniforms(f: Dictionary, skin: Color, fr: Dictionary, hair := C
 		u.brow_size = fr.brow_size
 		u.brow_tilt = fr.brow_tilt
 		u.brow_shape_i = _idx("brow", f.brow)
-		u.brow_thick = float(f.brow_thick) * 0.6 - 0.6
+		u.brow_thick = float(f.brow_thick) * 0.34 - 0.87   # strip is tall (room for the arch), so the stroke is a thin share of it
 		u.brow_opacity = float(f.brow_opacity)
 		u.brow_col = _hex(f.brow_color, hair.darkened(0.4))
 	u.lash_on = 1.0 if fr.get("paint_lash", false) else 0.0
@@ -686,9 +693,9 @@ static func _frame(meshes: Array) -> Dictionary:
 				lo = lo.min(q); hi = hi.max(q)
 		if hi.x > lo.x:
 			var e_w: float = 2.0 * float(fr.open_w) * float(fr.eye_r)        # eye opening width E
-			fr.brow_c = Vector2((lo.x + hi.x) * 0.5, (lo.y + hi.y) * 0.5 - 0.2 * float(fr.eye_r))
-			fr.brow_size = Vector2((hi.x - lo.x) * 0.5 * 1.05, 0.5 * e_w)
-			fr.brow_tilt = 0.0
+			fr.brow_c = Vector2((lo.x + hi.x) * 0.5 - 0.1 * float(fr.eye_r), (lo.y + hi.y) * 0.5 - 0.5 * float(fr.eye_r))
+			fr.brow_size = Vector2((hi.x - lo.x) * 0.5 * 0.95, 0.8 * e_w)
+			fr.brow_tilt = 0.10
 	fr.key = "%.4f|%.4f|%.4f|%.4f" % [fr.cx, fr.cy, fr.k, rad]
 	return fr
 
@@ -854,7 +861,7 @@ static func _lip_fade(arr: Array, skin_keys: Dictionary) -> void:
 		for i in n:
 			var d: int = depth[ids[i]]
 			var cc := cols[i]
-			cc.a = 1.0 if d < 0 else d * 0.5
+			cc.a = 1.0 if d < 0 else minf(d * 0.75, 1.0)
 			cols[i] = cc
 	arr[Mesh.ARRAY_COLOR] = cols
 

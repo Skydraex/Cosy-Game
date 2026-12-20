@@ -9,7 +9,7 @@ uniform float wrap : hint_range(0.0, 1.0) = 0.4;
 
 uniform float spec_soft : hint_range(0.0, 1.0) = 0.10;   // peak of the broad skin sheen (deeper tones get a little more)
 
-void face_light(vec3 N, vec3 L, vec3 V, vec3 lc, float att, float rough, float spec,
+void face_light(vec3 N, vec3 L, vec3 V, vec3 lc, float att, float rough, float spec, vec3 alb,
 		inout vec3 dl, inout vec3 sl) {
 	float ndl = dot(N, L);
 	float nw = clamp((ndl + wrap) / (1.0 + wrap), 0.0, 1.0);
@@ -24,7 +24,9 @@ void face_light(vec3 N, vec3 L, vec3 V, vec3 lc, float att, float rough, float s
 	vec3 H = normalize(L + V);
 	float g = mix(60.0, 8.0, clamp(rough * 1.4, 0.0, 1.0));                      // broad and soft; glossy lips get a tighter lobe
 	float pk = mix(0.55, spec_soft, smoothstep(0.12, 0.45, rough));
-	sl += c * pow(max(dot(N, H), 0.0), g) * pk * spec * 2.0 * lit;
+	// skin sheen takes the skin's own hue (no white plastic patches on deep tones); glossy lips keep a clean highlight
+	vec3 tint = mix(vec3(1.0), alb / max(max(alb.r, max(alb.g, alb.b)), 0.05), 0.6 * smoothstep(0.12, 0.45, rough));
+	sl += c * tint * pow(max(dot(N, H), 0.0), g) * pk * spec * 2.0 * lit;
 	float fr = pow(1.0 - clamp(dot(N, V), 0.0, 1.0), 3.5);
 	sl += c * rim_color.rgb * fr * rim_amount * 0.6 * smoothstep(0.0, 0.3, ndl) * att;
 }
