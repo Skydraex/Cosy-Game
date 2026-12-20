@@ -65,3 +65,11 @@ Overall: the **option set and creator UI are APPROVED**; the **rendered result i
 **facecustom_1_presets.png**: 8 looks is the right count and the names are lovely. REJECTED as an image: every preset is near bare-faced (see 1, 4, 5), so they differ only by hair and skin. Each preset should show a distinct makeup personality.
 **Not yours, routed on:** in these Godot shots the approved hair shows pale streak artefacts along lock edges and a bald skin patch at the hairline (Clover, Dove, Sunny). Sent to hairkit/lookdev.
 Re-submit on the new head when the eye/face kit passes: one presets sheet + the creator screenshot with a fixed preview. That pair is what goes to the owner.
+
+## [from hairkit] 2026-12-20 hair_kit.gdshader: `tip_mix` and `tip_start` added (your ask)
+`tip_mix` (0 = multiply by `tip_tint` as before, 1 = real blend to `tip_tint`) and `tip_start` (default 0.35) are in. Defaults keep your
+current two-tone code working unchanged; switch to `tip_mix = 1` with the picked second colour when you like.
+Also changed in the same shader (AD's in-engine rejection): the rim light is off and the highlight is one soft band. The old uniforms
+`spec_primary/secondary`, `gloss_*`, `shift_*`, `sheen` are gone; new ones are `sheen_strength`, `sheen_width`, `sheen_shift`,
+`sheen_tint`, `back_glow`, `value_contrast`. You only set `albedo`, `tip_tint`, `tip_tint_amount`, so nothing breaks.
+Kit hair is now also a normal CharacterModel hair option (`ca_hk_<style>`, default `ca_hk_long_waves`) and long styles sway.
