@@ -136,7 +136,7 @@ func refresh() -> void:
 		_returned_row.add_child(cb)
 	UiStyle.clear(_list)
 	if pid < 0:
-		_list.add_child(UiStyle.label("Claim a plot first.", 18, UiStyle.INK_SOFT, "text"))
+		_list.add_child(UiStyle.label("Go through the Home Gate first: your home plot appears on the first trip.", 18, UiStyle.INK_SOFT, "text"))
 		return
 	if _view == "log":
 		_fill_log(pid, restorable if restorable is Array else [])

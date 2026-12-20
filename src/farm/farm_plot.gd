@@ -1,6 +1,6 @@
 class_name FarmPlot
 extends Node3D
-## Visuals for one claimable plot: sign, boundary, tilled tiles/crops, placed buildings.
+## Visuals for one home plot (SPEC v12: instanced, never claimed): owner sign, boundary, tilled tiles/crops, placed buildings.
 ## Pure view of GameState.world.plots[str(id)] — all changes come through Farm's apply_* RPCs.
 ## Positioned at the world origin so children use world coordinates directly.
 

@@ -1,7 +1,7 @@
 class_name HousingManager
 extends Node3D
 ## Housing entry point → node "Housing" under WorldRoot (group "housing").
-## Blueprint houses: every claimed plot gets a furnished starter room; players attach 3×3 / 5×5 / 10×10
+## Blueprint houses: every home plot gets a furnished starter room; players attach 3×3 / 5×5 / 10×10
 ## room blueprints at doorway connectors. Houses are enterable (collision, auto doors, cut-away, lights).
 ##
 ## Data (host-authoritative, replicated, saved with the world):

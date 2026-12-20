@@ -37,5 +37,5 @@ func refresh() -> void:
 	set_title(String(data.get("title", "Notice Board")))
 	var t := String(data.get("text", ""))
 	if t == "":
-		t = "[b]Welcome to Hearthvale![/b]\n\n• Claim an empty farm plot at its sign, then till, plant and water.\n• Chop trees in the western forest, mine in the north-east quarry.\n• Fish at the lake, catch bugs in the meadow.\n• Sell goods at the market stall and change clothes at the wardrobe."
+		t = "[b]Welcome to Hearthvale![/b]\n\n• Walk through the Home Gate (west edge of the village) to your own home plot, then place soil, till, plant and water.\n• Chop trees in the western forest, mine in the north-east quarry.\n• Fish at the lake, catch bugs in the meadow.\n• Sell goods at the market stall and change clothes at the wardrobe."
 	_text.text = t

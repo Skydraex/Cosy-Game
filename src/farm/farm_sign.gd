@@ -1,6 +1,6 @@
 class_name FarmSign
 extends Node3D
-## Plot signpost. Unclaimed: "For claim" (interact to claim). Owned: "<Owner>'s Farm";
+## Plot signpost (hidden while the plot has no owner; SPEC v12: nothing is claimed). Owned: "<Owner>'s Home";
 ## the owner can interact to toggle whether friends may water/harvest.
 
 var farm: FarmManager = null

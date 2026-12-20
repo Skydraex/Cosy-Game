@@ -70,7 +70,7 @@ func enter(id: String) -> bool:
 	var bp: Dictionary = HouseKit.blueprint(id)
 	if bp.is_empty(): return false
 	if mgr.target_plot_id() < 0:
-		Events.toast.emit("Claim a farm plot first — your blueprints attach to your house there.", "warn")
+		Events.toast.emit("Go through the Home Gate first: your blueprints attach to your house on your home plot.", "warn")
 		return false
 	var was := active
 	active = true

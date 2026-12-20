@@ -218,7 +218,7 @@ func _area_name(p: Vector3) -> String:
 	var pid := Layout.plot_at(p)
 	if pid >= 0:
 		var owner := String(GameState.world.get("plots", {}).get(str(pid), {}).get("owner", ""))
-		return ("%s's Farm" % owner) if owner != "" else "Unclaimed Plot"
+		return ("%s's Home" % owner) if owner != "" else "Home Plot"
 	for b in [[Layout.FOREST, "Whisperwood Forest"], [Layout.QUARRY, "Copperback Quarry"], [Layout.LAKE, "Mirror Lake"], [Layout.MEADOW, "Sunpatch Meadow"]]:
 		if v.distance_to(Vector2(b[0].center.x, b[0].center.z)) < float(b[0].radius): return b[1]
 	return "The Valley"

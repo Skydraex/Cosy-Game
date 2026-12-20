@@ -69,7 +69,7 @@ func enter(id: String, use_item: bool) -> bool:
 		return false
 	var here := _standing_pid()
 	if farm.my_plot_id() == -1 and here == -1:
-		Events.toast.emit("Claim a farm plot first — look for a \"For claim\" sign.", "warn")
+		Events.toast.emit("Go through the Home Gate first: you build on your home plot.", "warn")
 		return false
 	if here >= 0: target_pid = here
 	elif target_pid < 0: target_pid = farm.my_plot_id()

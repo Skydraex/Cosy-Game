@@ -51,7 +51,7 @@ func refresh() -> void:
 	var f := UiBag.farm()
 	var has_plot := f != null and f.has_method("my_plot_id") and int(f.my_plot_id()) >= 0
 	_hint.text = "Pick something to build on your plot. Materials come from your bag." if has_plot \
-		else "Claim a farm plot first — look for a \"For claim\" sign outside the village."
+		else "Go through the Home Gate first (west edge of the village): building happens on your home plot."
 	UiStyle.clear(_cats)
 	var cats := []
 	for e in entries:
