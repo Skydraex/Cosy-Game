@@ -18,14 +18,15 @@ PREVIEW_COLORS = {"long_waves": (0.11, 0.04, 0.02), "long_curls": (0.24, 0.11, 0
 def build(style, build="slim", seed=None):
     fn, label, long_ = ST.STYLES[style][:3]
     H = K.Head(build)
-    rng = np.random.default_rng(seed if seed is not None else (abs(hash(style)) % 9973))
+    import zlib
+    rng = np.random.default_rng(seed if seed is not None else (zlib.crc32(style.encode()) % 9973))   # stable across runs
     spec = fn(H, rng)
     cap = K.build_cap(H, spec["cap"], off=spec.get("cap_off", 0.0045), relax=spec.get("cap_relax", 6))
     print("cap tris", K.tri_count([cap]))
     locks = K.build_locks(H, spec["locks"], seed=7, subdiv=1, K=spec.get("K", 8))
     parts = [cap, locks] + [K.build_locks(H, x, seed=9, subdiv=1) for x in spec.get("extra", [])]
     hair = K.join(parts, "Locks")
-    K.bake_colors(hair, ao_head=K.ao_from_head(H), root=spec.get("root", 0.58), tone_amp=spec.get("tone_amp", 0.05))
+    K.bake_colors(hair, ao_head=K.ao_from_head(H, lo=spec.get("ao_lo", 0.70)), root=spec.get("root", 0.58), tone_amp=spec.get("tone_amp", 0.05))
     K.set_uvs(hair)
     print("pre-decimate tris", K.tri_count([hair]), "cap", K.tri_count([cap]) if False else "")
     K.decimate_to(hair, spec.get("budget", 22000))

@@ -53,6 +53,13 @@ held Alt frees it.
   `whip_held()`, `tilt_held()`, `trail(on)`, `squash(amount)` (+ squash / - stretch), `look_at_point(world_pos|null)`, `head_position()`
 - static: `has_animation(name)`, `anim_length(name)`, `anim_meta(name)`, `find_replacement(kaykit_clip, held_kind)`, `has_grip(basename)`
 - `secondary_motion` (bool): cape/hat spring motion, idle breathing and glances.
+- **Hair (v2 humanoid, hairkit)**: hair options `ca_hk_<style>` come from `kits/hair/hair_kit.json` (8 lock-built styles, listed
+  first so the default hair is one of them). Long styles (long_waves, long_curls, braided_pigtails, shoulder_straight, messy_bun)
+  sway: `_attach_hair_kit` loads `<style>_spring.glb`, adds its `Hair<L|R|B>_1..3` bones to the shared skeleton and attaches
+  `kits/hair/hair_spring.gd` (a `SkeletonModifier3D`, node `HairSpring`). It is simulated locally on every client (nothing synced),
+  follows `secondary_motion`, and snaps on teleports (`reset_hair()` forces it). Wearing a hat swaps to the rigid `_hat` file.
+  Tuning per style: `hair_kit.json` → `spring_tuning` (edit `tools/charart/hairkit/hk_tuning.py`, run `hk_index.py`).
+  Test: `tests/hair_sway.tscn` (`--fixed-fps 30 -- --all [--out=/tmp/dir] [--hair=<style>] [--body=<build>]`).
 
 ### Animation mapping
 Locomotion BlendSpace1D: 0 `Idle` → 1 `Walking_A` (~2.2 m/s) → 2 `Running_A` (5.2 m/s), time-scaled above that (sprint 8 m/s).

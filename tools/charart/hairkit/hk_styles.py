@@ -248,36 +248,54 @@ def long_curls(H, rng):
 
 
 # ------------------------------------------------------------------ 3. short swept undercut (ref 10 mood)
+def sagp(H, pitch, gamma, off):
+    """Point on the tilted sagittal circle (pitch 0 front .. 90 top .. 180 back; gamma tilts toward +X)."""
+    return H.S(*sag(pitch, gamma), off)
+
+
 def swept_undercut(H, rng):
     L = []
-    # side parting on -X; 8 distinct locks root along it and sweep over the top toward +X and back (overlapping, gaps between)
-    gam = -30.0
-    for i in range(8):
-        u = i / 7.0
-        ra, re = sag(26 + 78 * u, gam)
-        lift = (0.024 + 0.008 * math.sin(PI * min(1, u * 1.6))) * (1.0 if i % 2 == 0 else 0.75)
-        keys = [H.S(ra, re, -0.003), H.S(ra + 18, re + 8, lift * 0.85),
-                H.Sd(slerp(adir(ra + 18, re + 8), adir(70 + 50 * u, 40 - 6 * u), 0.5), lift),
-                H.S(78 + 52 * u, 36 - 8 * u, lift * 0.6), H.S(102 + 48 * u, 20 - 10 * u, 0.006)]
-        L.append(Lock(keys, 0.055 + jitter(rng, 0.005), flat=0.55, twist=0.45 * (1 if i % 2 else -1), groove=0.35,
-                      layer=0.75 + 0.25 * (i % 2 == 0), tip=2.4, swell=0.18, root_w=0.85, tip_round=0.7))
-    # short side below the parting: two flat locks swept back (part of the fade)
+    # Side parting on -X (gamma -30). 7 chunky locks root at the front hairline, lift into a low quiff, sweep back and a
+    # little toward +X, and run down the back of the head to STAGGERED soft ends sunk into the short shell (no tip row).
+    ends = [150, 166, 144, 170, 154, 140, 160]
+    for i in range(7):
+        u = i / 6.0
+        g0 = -23 + 74 * u
+        g1 = g0 + 9 + 5 * u
+        p0 = 23 + 5 * u
+        p1 = ends[i] - 6 * u
+        hi = i % 2 == 0
+        lift = (0.0235 if hi else 0.0165) * (1.0 - 0.3 * u)
+        keys = []
+        n = 9
+        for k in range(n):
+            s = k / (n - 1)
+            quiff = math.sin(PI * min(1.0, s / 0.5) ** 0.75) if s < 0.5 else 0.0
+            body = (1 - s) ** 0.7
+            off = -0.003 if k == 0 else max(lift * (0.45 * body + 0.75 * quiff), 0.0)
+            if s > 0.7:
+                off = off * (1 - (s - 0.7) / 0.3) + 0.002 * (s - 0.7) / 0.3        # ends lie down on the under-layer
+            keys.append(sagp(H, p0 + (p1 - p0) * s, g0 + (g1 - g0) * ease(s), off))
+        L.append(Lock(keys, 0.037 + jitter(rng, 0.003), flat=0.62, twist=0.5 * (1 if hi else -1), groove=0.3,
+                      layer=1.0 if hi else 0.8, tip=5.0, swell=0.12, root_w=0.8, tip_round=0.45, spacing=0.012))
+    # the short side of the parting: two flat locks combed down-and-back (so the parting has two banks)
     for j in range(2):
-        keys = [H.S(-52 - 10 * j, 14 + 6 * j, -0.003), H.S(-80 - 12 * j, 18 + 6 * j, 0.01), H.S(-120 - 8 * j, 16 + 6 * j, 0.006),
-                H.S(-150, 14 + 6 * j, 0.0)]
-        L.append(Lock(keys, 0.06, flat=0.4, layer=0.5, tip=4.0, tip_round=1.0))
-    # under-locks (darker) so gaps show hair, not scalp
-    for i in range(4):
-        u = i / 3.0
-        ra, re = sag(40 + 60 * u, gam)
-        keys = [H.S(ra, re, -0.003), H.S(60 + 40 * u, 45, 0.012), H.S(120 + 30 * u, 25, 0.0)]
-        L.append(Lock(keys, 0.09, flat=0.4, layer=0.1, tip=4.0, tone=-0.5, tip_round=1.0))
-    # crown -> smooth nape: wide flat locks whose ends sink under the fade shell (no tips)
-    for i in range(8):
-        u = i / 7.0
-        pts = arc(H, 180 + (u - 0.5) * 70, 72, 180 + (u - 0.5) * 150, -34, -0.002, -0.02, n=7, bulge=0.008, shape=0.35)
-        L.append(Lock(pts, 0.12, flat=0.28, layer=0.4, tip=20.0, tip_round=0.5, groove=0.1))
-    return dict(locks=L, cap=mask_soft, cap_off=0.0045, cap_relax=30, budget=16000, root=0.5)
+        g = -37 - 9 * j
+        keys = [sagp(H, 27 + 4 * j, g, -0.003), sagp(H, 55, g - 3, 0.008), sagp(H, 95, g - 6, 0.007),
+                sagp(H, 135 - 12 * j, g - 6, 0.0)]
+        L.append(Lock(keys, 0.034, flat=0.45, layer=0.6, tip=3.0, tip_round=0.9, groove=0.15, spacing=0.012))
+    # under-layer: wide flat locks from the parting over the crown and down the back; blunt ends sunk into the short
+    # shell at the occiput, so the back is one smooth tapered mass (no tips) and gaps between top locks show hair
+    for i in range(7):
+        u = i / 6.0
+        g = -22 + 80 * u
+        pe = 196 - 26 * abs(u - 0.45) * 2
+        keys = [sagp(H, 26, g, -0.003), sagp(H, 70, g + 3, 0.007), sagp(H, 125, g + 5, 0.006),
+                sagp(H, pe - 22, g + 6, 0.003), sagp(H, pe, g + 6, -0.0045)]
+        L.append(Lock(keys, 0.085, flat=0.22, layer=0.35, tip=9.0, tone=-0.3, tip_round=0.4, groove=0.0, spacing=0.012))
+    return dict(locks=L, cap=mask_soft, cap_off=0.0045, cap_relax=30, budget=16000, root=0.55)
+
+
 # ------------------------------------------------------------------ 4. bob with fringe
 def bob_fringe(H, rng):
     L = []
@@ -461,7 +479,7 @@ def curly_crop(H, rng):
     # 18 curl CLUSTERS spread over the scalp; each = 3 fat coils sharing one centre so they read as one soft mass
     golden = PI * (3 - math.sqrt(5))
     cand = []
-    N = 52
+    N = 62
     for i in range(N):
         z = 1 - 2 * (i + 0.5) / N
         el = math.degrees(math.asin(z))
@@ -477,11 +495,11 @@ def curly_crop(H, rng):
             a2, e2 = az + jitter(rng, 7), el + jitter(rng, 6)
             root = H.S(a2, e2, -0.002)
             axis = nrm(base_axis + np.array([jitter(rng, 0.25), jitter(rng, 0.25), jitter(rng, 0.25)]))
-            pts = curl_loop(H, root, axis, (0.024 + 0.005 * rng.random()) * size, 1.0 + 0.25 * rng.random(), rng,
+            pts = curl_loop(H, root, axis, (0.020 + 0.004 * rng.random()) * size, 1.0 + 0.25 * rng.random(), rng,
                             out=0.004 + 0.01 * top)
-            L.append(Lock(pts, 0.06 * size, flat=0.75, layer=0.85 + 0.15 * top, tip=2.5, root_w=0.95, spacing=0.007,
+            L.append(Lock(pts, 0.062 * size, flat=0.8, layer=0.85 + 0.15 * top, tip=2.5, root_w=0.95, spacing=0.007,
                           tip_round=1.0, collide=False, tone=tone + jitter(rng, 0.15)))
-    return dict(locks=L, cap=mask_full, cap_off=0.02, budget=24000, root=0.78, tone_amp=0.03)
+    return dict(locks=L, cap=mask_full, cap_off=0.03, cap_relax=14, budget=26000, root=0.9, tone_amp=0.025, ao_lo=0.93)
 
 
 # ------------------------------------------------------------------ 8. shoulder-length straight
@@ -526,18 +544,4 @@ STYLES = {
 }
 
 
-# Spring tuning for Player (per chain; Godot SpringBoneSimulator3D-style units). stiffness = return force (higher = snappier),
-# drag = damping 0..1 (higher = settles faster, less overshoot), gravity = m/s^2 pull down, radius = chain collision radius (m).
-SPRING_TUNING = {
-    # per chain; *_scale lists are per bone root->tip (lower stiffness/drag at the tip = more lag + overshoot that settles)
-    "long_waves":        {"stiffness": 1.5, "drag": 0.42, "gravity": 1.0, "radius": 0.025, "max_angle_deg": 32,
-                          "stiffness_scale": [1.0, 0.7, 0.45], "drag_scale": [1.0, 0.85, 0.7]},
-    "long_curls":        {"stiffness": 1.2, "drag": 0.34, "gravity": 1.1, "radius": 0.03, "max_angle_deg": 32,
-                          "stiffness_scale": [1.0, 0.65, 0.38], "drag_scale": [1.0, 0.8, 0.62]},
-    "braided_pigtails":  {"stiffness": 1.0, "drag": 0.30, "gravity": 1.3, "radius": 0.02, "max_angle_deg": 50,
-                          "stiffness_scale": [1.0, 0.7, 0.5], "drag_scale": [1.0, 0.85, 0.7]},
-    "shoulder_straight": {"stiffness": 2.4, "drag": 0.55, "gravity": 0.8, "radius": 0.022, "max_angle_deg": 18,
-                          "stiffness_scale": [1.0, 0.8, 0.6], "drag_scale": [1.0, 0.9, 0.8]},
-    "messy_bun":         {"stiffness": 2.0, "drag": 0.48, "gravity": 0.9, "radius": 0.01, "max_angle_deg": 25,
-                          "stiffness_scale": [1.0, 0.75, 0.55], "drag_scale": [1.0, 0.9, 0.8]},
-}
+from hk_tuning import SPRING_TUNING  # noqa: E402,F401  (per-style sway tuning lives in hk_tuning.py)

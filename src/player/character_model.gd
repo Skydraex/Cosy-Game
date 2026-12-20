@@ -15,6 +15,10 @@ extends Node3D
 ##   skin, hair_color, top_color, legs_color, cape_color, hat_color -> "#rrggbb" colours
 
 const FaceStyle := preload("res://assets/custom/characters/v2/kits/facestyle/face_style.gd")   # facecustom (preload: no class-cache dependency)
+## hairkit: lock-built hair (kits/hair/hair_kit.json) + local sway of the long styles (see _attach_hair_kit)
+const HairKit := preload("res://assets/custom/characters/v2/kits/hair/hair_kit.gd")
+const HairSpring := preload("res://assets/custom/characters/v2/kits/hair/hair_spring.gd")
+const HAIR_KIT_PREFIX := "ca_hk_"
 const CHAR_DIR := "res://assets/kaykit/characters/"
 const BASE_MODEL := "Knight"
 const RECOLOR_SHADER := preload("res://src/player/recolor.gdshader")
@@ -230,6 +234,7 @@ var _eyes: Array = []                  # meshes with a "blink" blend shape
 var _blink_t := 2.0
 ## Enable/disable procedural secondary motion (capes/hats), breathing and look-around.
 var secondary_motion := true
+var _hair_spring = null                     # hairkit sway: HairSpring SkeletonModifier3D (null for rigid styles / hats)
 
 func _init() -> void:
 	_ensure_library()
@@ -405,6 +410,15 @@ static func _scan_charart() -> void:
 			if not list.is_empty():
 				list.sort_custom(func(a, b): return a.id < b.id)
 				_charart[V2_SLOTS[slot]] = list
+		# hairkit: the lock-built styles come first (the first one is the default hair); ids "ca_hk_<style>"
+		var kit: Array = []
+		for st in HairKit.styles():
+			var sid := String(st.get("id", ""))
+			var kp := HairKit.DIR + String(st.get("file", ""))
+			if sid == "" or not ResourceLoader.exists(kp): continue
+			kit.append({"id": HAIR_KIT_PREFIX + sid, "label": String(st.get("label", sid.capitalize())), "path": kp})
+		if not kit.is_empty():
+			_charart["hair"] = kit + (_charart.get("hair", []) as Array)
 		return
 	for slot in CHARART_SLOTS:
 		var d := DirAccess.open(CHARART_DIR + slot)
@@ -457,7 +471,12 @@ func set_appearance(d: Dictionary) -> void:
 		or (rig_kind == "humanoid" and String(a.get("body", "")) != String(_appearance.get("body", "")))
 	for cat in get_options().categories:
 		var id: String = cat.id
-		if mode_changed or _appearance.get(id, "") != a[id] or not _part_nodes.has(id):
+		var redo: bool = mode_changed or _appearance.get(id, "") != a[id] or not _part_nodes.has(id)
+		# hairkit: putting a hat on / taking it off swaps the hair file (pressed crown under the hat)
+		if not redo and id == "hair" and String(a[id]).begins_with(HAIR_KIT_PREFIX) \
+				and (String(a.get("hat", "none")) == "none") != (String(_appearance.get("hat", "none")) == "none"):
+			redo = true
+		if redo:
 			_set_part(id, a[id], a)
 	_appearance = a
 	_update_body_visibility()
@@ -1045,6 +1064,8 @@ func _process(delta: float) -> void:
 		anim_tree.set("parameters/upper/blend_amount", _upper_amount)
 	var in_loco := _current_action == ""
 	_life.idle_weight = (_idle_weight_target if in_loco and _upper_target == 0.0 else 0.0) if secondary_motion else 0.0
+	if _hair_spring and is_instance_valid(_hair_spring) and _hair_spring.active != secondary_motion:
+		_hair_spring.active = secondary_motion
 	if secondary_motion and is_inside_tree():
 		_update_jiggles(delta)
 	if _trail_on or not _trail_pts.is_empty():
@@ -1154,8 +1175,14 @@ func _set_part(category: String, id: String, a: Dictionary = {}) -> void:
 	var nodes: Array = []
 	var story := is_storybook(a) or rig_kind == "humanoid"
 	if rig_kind == "humanoid":
+		if category == "hair":
+			HairSpring.detach(skeleton)
+			_hair_spring = null
 		if category == "body":
 			nodes = _apply_build(id)
+		elif category == "hair" and id.begins_with(HAIR_KIT_PREFIX):
+			nodes = _attach_hair_kit(id.trim_prefix(HAIR_KIT_PREFIX), String(a.get("body", _build_name)),
+				String(a.get("hat", "none")) != "none")
 		elif id.begins_with("ca_"):
 			var path := _v2_part_path(category, id, String(a.get("body", _build_name)))
 			if path != "": nodes = _attach_charart(path)
@@ -1240,6 +1267,45 @@ func _attach_charart(path: String) -> Array:
 	inst.free()
 	return out
 
+## hairkit: attach a lock-built style. Long styles use their spring file: its Hair* chain bones are added to the shared
+## skeleton and a HairSpring modifier sways them (local to this client; nothing is synced). Under a hat the pressed
+## "hat" file is used, which is rigid. Tuning per style: hair_kit.json -> spring_tuning.
+func _attach_hair_kit(style_id: String, build: String, hat: bool) -> Array:
+	var st := HairKit.style(style_id)
+	if st.is_empty(): return []
+	var sway := not hat and st.has("spring_file")
+	var path := HairKit.path_for(style_id, build, hat, sway)
+	if not ResourceLoader.exists(path):
+		sway = false
+		path = HairKit.path_for(style_id, build, hat, false)
+	if not ResourceLoader.exists(path):
+		path = HairKit.path_for(style_id, "slim", hat, false)
+	if not ResourceLoader.exists(path): return []
+	var bones := PackedStringArray()
+	if sway:
+		var ps: PackedScene = _charart_scenes.get(path)
+		if ps == null:
+			ps = load(path)
+			_charart_scenes[path] = ps
+		var inst := ps.instantiate()
+		bones = HairSpring.add_chains(skeleton, inst)      # before the skin is bound
+		inst.free()
+	var out := _attach_charart(path)
+	for n in out:
+		(n as MeshInstance3D).set_meta("hairkit", true)
+		HairKit.apply(n, Color.html(String(_hair_hex())))
+	if sway and not bones.is_empty() and not out.is_empty():
+		_hair_spring = HairSpring.attach(skeleton, st.get("spring_tuning", {}), bones)
+		_hair_spring.active = secondary_motion
+	return out
+
+func _hair_hex() -> String:
+	return String(_appearance.get("hair_color", HUMANOID_DEFAULTS.hair_color))
+
+## Snap swaying hair back to its styled shape (teleports are caught automatically; use after cutscene poses).
+func reset_hair() -> void:
+	if _hair_spring and is_instance_valid(_hair_spring): _hair_spring.reset()
+
 ## Hide Charart body regions that KayKit clothing covers (storybook mode only).
 func _update_body_visibility() -> void:
 	var hidden := {}
@@ -1266,6 +1332,9 @@ func _update_body_visibility() -> void:
 		if String(_appearance.get("hair", "")) == "hood": n.visible = false
 
 func _tint_charart(mi: MeshInstance3D, category: String) -> void:
+	if mi.has_meta("hairkit"):      # hairkit shader: just the colour (FaceStyle adds ombre / roots afterwards)
+		HairKit.set_color(mi, Color.html(String(_appearance.get("hair_color", "#7a4a2c"))))
+		return
 	var slot_col := {"top": "top_color", "legs": "legs_color", "hat": "hat_color", "cape": "cape_color",
 		"shoes": "shoes_color" if rig_kind == "humanoid" else "legs_color2", "acc": "acc_color" if rig_kind == "humanoid" else "hat_color"}
 	for si in mi.mesh.get_surface_count():

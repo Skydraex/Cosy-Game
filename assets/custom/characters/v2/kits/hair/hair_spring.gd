@@ -182,3 +182,4 @@ func _process_modification() -> void:
 			var q := Quaternion(rest_dir.normalized(), sim_dir.normalized())
 			var t := Transform3D(Basis(q) * anim.basis, pts[i])
 			sk.set_bone_global_pose(b, t)
+	swing_deg = rad_to_deg(swing)

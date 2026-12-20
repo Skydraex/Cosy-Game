@@ -6,25 +6,37 @@
 extends RefCounted
 
 const SHADER := preload("res://assets/custom/characters/v2/kits/hair/hair_kit.gdshader")
-const INDEX := "res://assets/custom/characters/v2/kits/hair/hair_kit.json"
+const DIR := "res://assets/custom/characters/v2/kits/hair/"
+const INDEX := DIR + "hair_kit.json"
+static var _styles: Array = []
 
 
 static func styles() -> Array:
-	var f := FileAccess.open(INDEX, FileAccess.READ)
-	if f == null:
-		return []
-	var d = JSON.parse_string(f.get_as_text())
-	return d.get("styles", []) if d is Dictionary else []
+	if _styles.is_empty():
+		var f := FileAccess.open(INDEX, FileAccess.READ)
+		if f == null:
+			return []
+		var d = JSON.parse_string(f.get_as_text())
+		_styles = d.get("styles", []) if d is Dictionary else []
+	return _styles
 
 
-## Path of the GLB for a style id, build ("slim", "sturdy", ...) and whether a hat is worn.
-static func path_for(style_id: String, build := "slim", hat := false) -> String:
+static func style(style_id: String) -> Dictionary:
 	for s in styles():
 		if String(s.get("id", "")) == style_id:
-			var key := "hat_file" if hat else "file"
-			var v: Dictionary = s.get("variants", {}).get(build, {})
-			return "res://assets/custom/characters/v2/kits/hair/" + String(v.get(key, s.get(key, "")))
-	return ""
+			return s
+	return {}
+
+
+## Path of the GLB for a style id, build ("slim", "sturdy", ...), whether a hat is worn, and whether the swaying
+## (spring) file is wanted. Falls back to the rigid file when the style has no spring file; hats are always rigid.
+static func path_for(style_id: String, build := "slim", hat := false, spring := false) -> String:
+	var s := style(style_id)
+	if s.is_empty():
+		return ""
+	var key := "hat_file" if hat else ("spring_file" if spring and s.has("spring_file") else "file")
+	var v: Dictionary = s.get("variants", {}).get(build, {})
+	return DIR + String(v.get(key, s.get(key, "")))
 
 
 static func apply(root: Node, hair_color: Color, tie_color := Color("#e07a8a")) -> void:
@@ -52,7 +64,10 @@ static func apply(root: Node, hair_color: Color, tie_color := Color("#e07a8a")) 
 
 
 static func set_color(root: Node, hair_color: Color) -> void:
-	for mi in root.find_children("*", "MeshInstance3D", true, false):
+	var meshes: Array = root.find_children("*", "MeshInstance3D", true, false)
+	if root is MeshInstance3D:
+		meshes.append(root)
+	for mi in meshes:
 		for si in (mi as MeshInstance3D).get_surface_override_material_count():
 			var sm = (mi as MeshInstance3D).get_surface_override_material(si)
 			if sm is ShaderMaterial and (sm as ShaderMaterial).shader == SHADER:
