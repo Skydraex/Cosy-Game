@@ -34,13 +34,23 @@ eye centres come from the MakeHuman helper eyes, the mouth line is detected on t
 | `raise` / `furrow` | BrowLeft/BrowRight | brows up & arched / inner ends down & together |
 Talk: cycle `open` / `E` / `O` at 0.3–0.8 with a little `soft_smile` underneath.
 
-## Head stylisation (baked into `Head` of face_<build>.glb; functions in `facekit.py`, agreed with Character art)
-- `hv_cranium` larger, rounder cranium above the brows (wider/deeper more than taller) + forehead forward.
-- `hv_jaw` softer, narrower jaw, small chin (shorter lower face), soft cheek apples.
-- `hv_eyes` the head's oversized eye openings are remapped onto the kit's almond rim (soft upper crease, flush lower lid,
-  skin inside tucks behind the eyeball) and the old orbit ring is ironed out (Taubin smoothing, no shrink).
-- `hv_lips` mouth widened to the inner-iris line, fuller lips, cupid's-bow peaks, corners lifted (soft-smile rest).
-Parameters: `FACE`, `EYE` dicts in `facekit.py` (eye opening angles, lid thickness, iris size…).
+## Head (round 3+: rebuilt from the clean MakeHuman head; `tools/charart/eyekit/cleanhead.py` + `facekit.py`, order in `build.py build_kit()`)
+Character art's cached head carried "big eye / narrow jaw" deformations that read alien, so the kit `Head` is now the CLEAN MakeHuman CC0
+head (same topology and skin weights): macro targets + a blend to the MakeHuman child head (`YOUTH`), similarity-fitted on the cached
+cranium (every hair/hat kit still fits) and blended into the cached neck by skin weight. Then, in a size-normalised space (so child heads use the same numbers):
+lower-face compress to the target W/H, cheek-level widening, slimmer neck, eyes moved to `half_ipd` / raised, mouth (wider, lips flattened toward
+a membrane = flush, smile curve, corners), nose (projection, alae, rounded upturned tip, nostrils filled to dimples), cheeks / chin taper / chin forward,
+smaller simpler ears, socket remap onto the kit rim (lid margin found from the natural eyeball), orbit + face + neck Taubin smoothing.
+Parameters: `EYE`, `FACE`, per-build `PRESETS` (soft/slim hero, sturdy, elder, child) in `facekit.py`; measured numbers per build in `sockets_<build>.json` → `measure`.
+- **Lips** mesh = the head's own lip loops (rings 0–9 from the mouth line), UV in canonical lip space: `t = |U−0.5|·2.5` (0 centre → 1 corner),
+  `ring = |V−0.5|·20` (upper lip above 0.5 in Blender/below in Godot). `lips.png` alpha = vermilion shape (`paint.py LIP_UP/LIP_LO`).
+- **FacePaint** UV = canonical face space (eyes ±0.045, eye line 0, nose tip −0.052, mouth −0.085, chin −0.128 m; frame x ±0.11, z −0.13…+0.09): one texture fits every build.
+- Eyeballs, cornea and catch-lights are rigid to `Head` and toe in 2°.
+- **Creator keys** on Head/FacePaint/Lips: `fs_oval round heart soft_square long_soft wide_cheek pointed_soft full`, `ns_button upturned soft_straight
+  small_round wide_soft broad_flat narrow soft_aquiline`, `ms_full heart wide_smile bow round pouty thin wide_full` (first of each = base). `es_*`/`eye_size` come from kits/facestyle at load.
+- **Loader:** `CharArtV2.face_kit_meshes(build)` / `has_face_kit(build)` (switch `CharArtV2.use_face_kit`); `CharacterModel._apply_build` swaps the body's
+  `Body_Head, EyeLeft/Right, Brows, Liner, Lashes` for the kit. Idle = `smile` 0.5. In-engine check: `tests/eyeface_shot.tscn`.
+- Rebuild: `python3 tools/charart/eyekit/paint.py` (textures) then `python tools/charart/eyekit/build.py --build <b> --export` (bpyenv) for slim soft sturdy elder child.
 
 ## Materials (Godot)
 The GLBs embed every texture, so any viewer shows the kit. In-game:

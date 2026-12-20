@@ -1,0 +1,287 @@
+{
+ "build": "child",
+ "coords": "Blender (Z up, -Y forward); glTF/Godot: x, z, -y",
+ "eye_radius_m": 0.0236,
+ "norm_scale": 1.3984,
+ "eye_centres": {
+  "Left": [
+   0.03611,
+   -0.10723,
+   1.21617
+  ],
+  "Right": [
+   -0.03611,
+   -0.10723,
+   1.21617
+  ]
+ },
+ "eye_bone_heads_moved_to_centres": false,
+ "mouth_half_width": 0.0263,
+ "measure": {
+  "H": 0.2832,
+  "W": 0.2214,
+  "W_over_H": 0.782,
+  "eye_line": 0.58,
+  "E": 0.0483,
+  "E_over_W": 0.218,
+  "gap_over_E": 1.1,
+  "h_over_w": 0.61,
+  "jaw_mouth_over_W": 0.809,
+  "chin_over_W": 0.369,
+  "mouth_line": 0.861,
+  "nose_len": 0.178,
+  "nose_tip_vs_lips_mm": 5.1,
+  "mouth_w_over_iris": 0.73
+ },
+ "canon": {
+  "z_actual": [
+   -0.1065077026967875,
+   -0.0850551360885077,
+   -0.05709364839687645,
+   -0.0317687018943607,
+   0.0,
+   0.06435769982483937
+  ],
+  "z_canon": [
+   -0.158,
+   -0.128,
+   -0.085,
+   -0.052,
+   0.0,
+   0.09
+  ],
+  "kx": 1.2461293678961958
+ },
+ "mouth_line": [
+  0.0,
+  -0.14605,
+  1.15907
+ ],
+ "eye_params": {
+  "R": 0.033,
+  "half_ipd": 0.0505,
+  "raise_": 0.004,
+  "iris": 31.0,
+  "A_in": 46.5,
+  "A_out": 47.5,
+  "b_in": 0.0,
+  "b_out": 1.5,
+  "Hu": 25.0,
+  "Hl": 28.5,
+  "pu": 0.86,
+  "pl": 1.08,
+  "th_u": 0.085,
+  "th_l": 0.05,
+  "crease": 8.5,
+  "under": 2.5,
+  "corner": 4.0,
+  "rim_u": 1.095,
+  "rim_l": 1.042
+ },
+ "face_params": {
+  "WH": 0.8,
+  "face_w": 1.07,
+  "chin_fwd": 0.0,
+  "jaw_fill": 0.0,
+  "chin_fill": 0.0,
+  "cheeks": 0.003,
+  "chin_taper": 0.06,
+  "neck": 0.9,
+  "toe_in": 2.0,
+  "ear": 0.8,
+  "nose_proj": 0.68,
+  "nose_w": 0.85,
+  "nose_turn": 15.0,
+  "nose_tip_r": 0.005,
+  "nose_smooth": 0.5,
+  "nose_up": 0.0,
+  "muzzle_back": 0.004,
+  "lip_keep": 0.75,
+  "upper_v": 1.08,
+  "lower_v": 1.1,
+  "upper_back": 0.003,
+  "lower_back": 0.0015,
+  "corners": 0.0016,
+  "smile_curve": 0.0034,
+  "mouth_w": 1.22,
+  "lip_up": 5.0,
+  "lip_lo": 6.2
+ },
+ "brow_params": {
+  "x0": -0.74,
+  "x1": 1.16,
+  "z_in": 0.84,
+  "z_peak": 1.12,
+  "z_tail": 0.93,
+  "peak_t": 0.64,
+  "w_in": 0.56,
+  "w_tail": 0.17
+ },
+ "shape_keys": {
+  "LidUpperLeft": [
+   "blink",
+   "smile",
+   "soft_smile"
+  ],
+  "LidLowerLeft": [
+   "blink",
+   "smile",
+   "soft_smile"
+  ],
+  "LidShadowLeft": [
+   "blink",
+   "smile",
+   "soft_smile"
+  ],
+  "LinerLeft": [
+   "blink",
+   "smile",
+   "soft_smile"
+  ],
+  "LashesLeft": [
+   "blink",
+   "smile",
+   "soft_smile"
+  ],
+  "LashLowerLeft": [
+   "blink",
+   "smile",
+   "soft_smile"
+  ],
+  "LidUpperRight": [
+   "blink",
+   "smile",
+   "soft_smile"
+  ],
+  "LidLowerRight": [
+   "blink",
+   "smile",
+   "soft_smile"
+  ],
+  "LidShadowRight": [
+   "blink",
+   "smile",
+   "soft_smile"
+  ],
+  "LinerRight": [
+   "blink",
+   "smile",
+   "soft_smile"
+  ],
+  "LashesRight": [
+   "blink",
+   "smile",
+   "soft_smile"
+  ],
+  "LashLowerRight": [
+   "blink",
+   "smile",
+   "soft_smile"
+  ],
+  "Head": [
+   "smile",
+   "soft_smile",
+   "open",
+   "O",
+   "E",
+   "fs_oval",
+   "fs_round",
+   "fs_heart",
+   "fs_soft_square",
+   "fs_long_soft",
+   "fs_wide_cheek",
+   "fs_pointed_soft",
+   "fs_full",
+   "ns_button",
+   "ns_upturned",
+   "ns_soft_straight",
+   "ns_small_round",
+   "ns_wide_soft",
+   "ns_broad_flat",
+   "ns_narrow",
+   "ns_soft_aquiline",
+   "ms_full",
+   "ms_heart",
+   "ms_wide_smile",
+   "ms_bow",
+   "ms_round",
+   "ms_pouty",
+   "ms_thin",
+   "ms_wide_full"
+  ],
+  "FacePaint": [
+   "smile",
+   "soft_smile",
+   "open",
+   "O",
+   "E",
+   "fs_oval",
+   "fs_round",
+   "fs_heart",
+   "fs_soft_square",
+   "fs_long_soft",
+   "fs_wide_cheek",
+   "fs_pointed_soft",
+   "fs_full",
+   "ns_button",
+   "ns_upturned",
+   "ns_soft_straight",
+   "ns_small_round",
+   "ns_wide_soft",
+   "ns_broad_flat",
+   "ns_narrow",
+   "ns_soft_aquiline",
+   "ms_full",
+   "ms_heart",
+   "ms_wide_smile",
+   "ms_bow",
+   "ms_round",
+   "ms_pouty",
+   "ms_thin",
+   "ms_wide_full"
+  ],
+  "Lips": [
+   "smile",
+   "soft_smile",
+   "open",
+   "O",
+   "E",
+   "fs_oval",
+   "fs_round",
+   "fs_heart",
+   "fs_soft_square",
+   "fs_long_soft",
+   "fs_wide_cheek",
+   "fs_pointed_soft",
+   "fs_full",
+   "ns_button",
+   "ns_upturned",
+   "ns_soft_straight",
+   "ns_small_round",
+   "ns_wide_soft",
+   "ns_broad_flat",
+   "ns_narrow",
+   "ns_soft_aquiline",
+   "ms_full",
+   "ms_heart",
+   "ms_wide_smile",
+   "ms_bow",
+   "ms_round",
+   "ms_pouty",
+   "ms_thin",
+   "ms_wide_full"
+  ],
+  "BrowLeft": [
+   "raise",
+   "furrow",
+   "smile",
+   "soft_smile"
+  ],
+  "BrowRight": [
+   "raise",
+   "furrow",
+   "smile",
+   "soft_smile"
+  ]
+ }
+}

@@ -127,3 +127,5 @@ Every character build now logs (remote headless, commit 5f2de27; 76 errors at bo
 `Skin bind #6 contains named bind Head_2 but Skeleton3D has no bone by that name`. It may only be the headless renderer returning no blend-shape
 arrays, but if it also happens with a real renderer the rebuilt face mesh has NO surfaces (invisible face). The v0.1 Windows zip was exported
 at 18:46 with this code. Please confirm with one screenshot and, if needed, fall back to the source mesh when the rebuilt one has 0 surfaces.
+
+- [eyeface 20 Dec] Kit head exported for all 5 builds (round 5 face): `kits/face/face_<build>.glb` + `kits/eyes/eyes_<build>.glb` (slim, soft, sturdy, elder, child). Loader: `CharArtV2.face_kit_meshes(build)`; switch `CharArtV2.use_face_kit` is still **false** on main until the in-engine shots pass (set it true in your sheet test to render owner sheets on the new head). Cranium is unchanged above the brows (fitted to the cached head), ears are smaller and closer to the head. Details: kits/README.md.
