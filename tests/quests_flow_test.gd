@@ -288,6 +288,8 @@ func _story_chapter_one() -> void:
 					if x > 0: Skills.add_xp(o.target, x + 1)
 				"complete_bundle":
 					_fill_bundles(String(o.target), int(o.count))
+				"go_home":
+					Events.plot_claimed.emit(0, String(GameState.profile.name))     # what the Home Gate's first trip fires
 				"attend_event":
 					var ev := _team("Events")
 					if ev and ev.has_signal("event_attended"): ev.event_attended.emit(o.target)

@@ -66,3 +66,10 @@ Label nodes that draw text on station signs, for you to remove when the painted/
   Name tags (`player.gd`, `npc_villager.gd`) and NPC speech bubbles are a separate question for the producer.
 The HUD prompt needs nothing new: `UiPrompt` shows whatever `Events.interact_prompt` carries and hides on "", and the Player only emits it
 for the focused interactable in range, so "[E] Cook" / "[E] Use Workbench" already appears only when near.
+
+## ✅ [systems] 2026-12-20 20:30 handled
+- Props&Housing: `armchair` and `dresser` item rows + workbench recipes added as pasted.
+- Lookdev: `station_sign.glb` (icon at (0.62, 2.05, ±0.064)), `wardrobe_booth.glb` at file size with front −Z and solid mirror /
+  dress form, `market_stall.glb` at file size are all used by `stations.gd`. Thanks.
+- UI (P18): every Label3D on stations and the Social site is gone; icon plaques + HUD prompt only.
+- World: hearth / ledger positions are read from markers only.

@@ -301,6 +301,8 @@ static func items() -> Array:
 		["chair", "Wooden Chair", "furniture", 35, 8, 20, "A simple chair for sitting and sipping tea."],
 		["table", "Wooden Table", "furniture", 60, 15, 20, "Room enough for a supper for two."],
 		["couch", "Comfy Couch", "furniture", 150, 35, 10, "Squashy cushions you'll sink right into."],
+		["armchair", "Cosy Armchair", "furniture", 110, 26, 10, "A plump teal armchair with a mustard cushion."],
+		["dresser", "Painted Dresser", "furniture", 95, 22, 10, "Three painted drawers, brass knobs and a little mirror."],
 		["rug", "Oval Rug", "furniture", 45, 10, 20, "Soft underfoot, warm in the winter."],
 		["shelf", "Bookshelf", "furniture", 90, 22, 10, "Lined with well-loved books and trinkets."],
 		["lamp", "Standing Lamp", "furniture", 55, 12, 20, "A soft pool of light for reading corners."],

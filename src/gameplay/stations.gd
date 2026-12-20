@@ -28,10 +28,13 @@ Press B for the build menu to place fences, furniture and even a house.
 I opens your bag, K shows your skills, Enter opens chat. Have a cosy time!"""
 
 func _ready() -> void:
-	_market()
-	_wardrobe()
-	_workbench()
-	_cooking()
+	# v13 interiors hook: the stall, booth, workbench and stove (and their signposts) are replaced by walk-in buildings:
+	# Pennywhistle Provisions, Thimble & Thread, Ironbell Smithy and the Lantern Kitchen (src/interiors).
+	if not VillageInteriors.replaces_outdoor_stations():
+		_market()
+		_wardrobe()
+		_workbench()
+		_cooking()
 	_notice_board()
 
 func _station(pos: Vector3, label: String, panel: String, data := {}) -> GameplayStation:
@@ -58,6 +61,11 @@ func _add(parent: Node3D, paths, pos: Vector3, scale := 1.0, rot_y := 0.0, build
 	parent.add_child(m)
 	return m
 
+const BLD := "res://assets/custom/environment/buildings/"
+const WORKTOP := 0.92                         # counter / stove / bench working height for the 1.86 m player
+const STOVE_SCALE := 1.1 * WORKTOP / 1.32     # KayKit stove_multi: 1.32 m tall at x1.1
+const TABLE_SCALE := 1.1 * WORKTOP / 1.10     # KayKit kitchen table: 1.10 m tall at x1.1
+
 func _collider(parent: Node3D, size: Vector3, pos: Vector3) -> void:
 	var b := StaticBody3D.new()
 	var cs := CollisionShape3D.new()
@@ -68,8 +76,22 @@ func _collider(parent: Node3D, size: Vector3, pos: Vector3) -> void:
 	b.add_child(cs)
 	parent.add_child(b)
 
-func _sign(parent: Node3D, text: String, pos: Vector3, width := 2.0, rot_y := 0.0) -> void:
-	var s := A.instance("res://assets/custom/farm/sign.glb")
+## A signpost with the station's ICON painted on both faces of its board (no floating text: playtest P18).
+## The name only appears in the HUD interact prompt when the player is near.
+func _sign(parent: Node3D, icon: String, pos: Vector3, width := 2.0, rot_y := 0.0) -> void:
+	# Lookdev's carved post with a hanging painted board (no text). Icon roundel centre (0.62, 2.05), faces at z = +-0.062.
+	var s := A.instance("res://assets/custom/environment/decor/station_sign.glb")
+	if s:
+		s.position = pos
+		s.rotation.y = rot_y
+		parent.add_child(s)
+		for side in [1.0, -1.0]:
+			var q := A.icon_quad(icon, 0.5)
+			q.position = Vector3(0.62, 2.05, 0.064 * side)
+			q.rotation.y = 0.0 if side > 0 else PI
+			s.add_child(q)
+		return
+	s = A.instance("res://assets/custom/farm/sign.glb")
 	if s:
 		s.position = pos
 		s.rotation.y = rot_y
@@ -77,22 +99,12 @@ func _sign(parent: Node3D, text: String, pos: Vector3, width := 2.0, rot_y := 0.
 		parent.add_child(s)
 		var bb := A.local_aabb(s)
 		for side in [1.0, -1.0]:
-			var l := Label3D.new()
-			l.text = text
-			l.font_size = 56
-			l.pixel_size = 0.0032
-			l.outline_size = 8
-			l.modulate = Color("fff6df")
-			l.outline_modulate = Color("4a2e17")
-			l.width = 300
-			l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-			var f := A.ui_font()
-			if f: l.font = f
-			l.position = Vector3(0, bb.end.y * 0.8, (bb.end.z + 0.015) if side > 0 else (bb.position.z - 0.015))
-			l.rotation.y = 0.0 if side > 0 else PI
-			s.add_child(l)
+			var q := A.icon_quad(icon, 0.4)
+			q.position = Vector3(0, 1.15, (bb.end.z + 0.012) if side > 0 else (bb.position.z - 0.012))
+			q.rotation.y = 0.0 if side > 0 else PI
+			s.add_child(q)
 	else:
-		var b := A.build_sign(text, width)
+		var b := A.build_sign(icon, width)
 		b.position = pos
 		b.rotation.y = rot_y
 		parent.add_child(b)
@@ -102,8 +114,10 @@ func _market() -> void:
 	var s := _station(Layout.SHOP, "Browse the Market", "shop")
 	s.radius = 4.2
 	s.focus_offset = Vector3(0, 1.0, -1.6)
-	_add(s, A.KK_BUILD + "yellow/building_market_yellow.gltf", Vector3(0, 0, 0.6), A.MED_SCALE, PI)
-	_collider(s, Vector3(7.5, 3.0, 4.0), Vector3(0, 0, 0.6))
+	# Lookdev's market stall at FILE SIZE (6.5 m wide, 4.2 m tall: awning well above the 1.86 m player). Scale audit P19:
+	# never a KayKit building for a visible structure and never scaled below file size.
+	_add(s, BLD + "market_stall.glb", Vector3(0, 0, 0.6), 1.0, PI)
+	_collider(s, Vector3(6.4, 1.1, 2.6), Vector3(0, 0, 0.9))
 	var rest := A.KK_REST
 	_add(s, rest + "crate_carrots.gltf", Vector3(-3.6, 0, -2.0), 0.55, 0.3)
 	_add(s, rest + "crate_tomatoes.gltf", Vector3(-4.6, 0, -1.1), 0.55, -0.4)
@@ -111,20 +125,24 @@ func _market() -> void:
 	_add(s, rest + "crate_onions.gltf", Vector3(4.6, 0, -1.0), 0.55, -0.2)
 	_add(s, A.KK_PROPS + "barrel.gltf", Vector3(-4.8, 0, 1.2), A.MED_SCALE)
 	_add(s, A.KK_PROPS + "sack.gltf", Vector3(4.9, 0, 1.4), A.MED_SCALE * 1.2, 0.8)
-	_sign(s, "Market", Vector3(-2.6, 0, -3.0), 2.0, PI)
+	_sign(s, "carrot", Vector3(-2.6, 0, -3.0), 2.0, PI)
 
 # ------------------------------------------------------------------ wardrobe booth
 func _wardrobe() -> void:
 	var s := _station(Layout.WARDROBE, "Change Outfit", "wardrobe")
 	s.radius = 3.8
 	s.focus_offset = Vector3(0, 1.0, -1.2)
-	_add(s, A.KK_PROPS + "tent.gltf", Vector3(0, 0, 1.0), A.MED_SCALE * 1.25, PI)
-	_collider(s, Vector3(3.2, 2.6, 3.2), Vector3(0, 0, 1.0))
-	s.add_child(_mirror(Vector3(-2.5, 0, 0.2), 0.45))
-	s.add_child(_clothes_rack(Vector3(0, 0, 1.4)))
-	_add(s, A.KK_FURN + "cabinet_medium.gltf", Vector3(2.5, 0, 0.6), 1.1, PI - 0.35)
-	_add(s, A.KK_FURN + "chair_stool_wood.gltf", Vector3(1.4, 0, -0.8), 1.0, 0.4)
-	_sign(s, "Wardrobe", Vector3(2.4, 0, -1.6), 2.0, 0.0)
+	# Lookdev's wardrobe booth at FILE SIZE (4.6 x 4.9 x 3.9 m pavilion with its own mirror, counter and racks) replaces
+	# the tiny KayKit tent "gazebo" (P14/P19). Its back counter + mirror are solid; you walk in from the front.
+	var booth := _add(s, BLD + "wardrobe_booth.glb", Vector3(0, 0, 1.0), 1.0, 0.0)     # front (curtain, mirror, dress form) = -Z
+	if booth:
+		_collider(s, Vector3(4.3, 3.5, 4.3), Vector3(0, 0, 1.0))               # the pavilion itself
+		_collider(s, Vector3(0.8, 2.4, 0.5), Vector3(2.5, 0, 1.0 - 1.77))      # full-length mirror: solid (P14)
+		_collider(s, Vector3(1.1, 2.4, 1.1), Vector3(-2.47, 0, 1.0 - 1.56))    # dress form
+	else:
+		s.add_child(_mirror(Vector3(-2.5, 0, 0.2), 0.45))
+		s.add_child(_clothes_rack(Vector3(0, 0, 1.4)))
+	_sign(s, "hearthkeeper_sash", Vector3(2.4, 0, -1.6), 2.0, 0.0)
 
 ## Tall standing mirror: wooden frame + glossy glass.
 func _mirror(pos: Vector3, rot_y: float) -> Node3D:
@@ -195,27 +213,28 @@ func _workbench() -> void:
 	_add(s, A.KK_PROPS + "resource_lumber.gltf", Vector3(2.4, 0, 0.6), A.MED_SCALE * 0.8, 1.2)
 	_add(s, A.KK_PROPS + "resource_stone.gltf", Vector3(-2.4, 0, 0.6), A.MED_SCALE * 0.8, 0.4)
 	_add(s, A.KK_PROPS + "crate_A_big.gltf", Vector3(-2.2, 0, 1.9), A.MED_SCALE, 0.3)
-	_sign(s, "Workbench", Vector3(1.8, 0, -1.6), 2.0, PI)
+	_sign(s, "workbench", Vector3(1.8, 0, -1.6), 2.0, PI)
 
 # ------------------------------------------------------------------ cooking station
 func _cooking() -> void:
 	var s := _station(Layout.COOKING, "Cook at the Stove", "crafting", {"station": "cooking"})
 	s.radius = 3.4
 	s.focus_offset = Vector3(0, 1.0, -0.8)
-	_add(s, A.KK_REST + "stove_multi.gltf", Vector3(0, 0, 0), 1.1, PI)
-	_add(s, A.KK_REST + "pot_A_stew.gltf", Vector3(-0.45, 1.32, 0.0), 0.7, 0.3)
-	_add(s, A.KK_REST + "pan_A.gltf", Vector3(0.5, 1.32, 0.1), 0.8, -0.6)
-	_add(s, A.KK_REST + "kitchentable_A_decorated.gltf" if A.exists(A.KK_REST + "kitchentable_A_decorated.gltf") else A.KK_REST + "kitchentable_A.gltf", Vector3(2.3, 0, 0), 1.1, PI)
-	_add(s, A.KK_REST + "crate_lettuce.gltf", Vector3(-2.3, 0, 0.3), 0.55, 0.3)
-	_collider(s, Vector3(5.0, 1.3, 2.4), Vector3(0.4, 0, 0))
-	_add_steam(s, Vector3(-0.45, 1.85, 0.0))
+	# worktops at 0.92 m (audit: the stove top was 1.32 m, chest height on a 1.86 m player)
+	_add(s, A.KK_REST + "stove_multi.gltf", Vector3(0, 0, 0), STOVE_SCALE, PI)
+	_add(s, A.KK_REST + "pot_A_stew.gltf", Vector3(-0.32, WORKTOP, 0.0), 0.55, 0.3)
+	_add(s, A.KK_REST + "pan_A.gltf", Vector3(0.35, WORKTOP, 0.08), 0.6, -0.6)
+	_add(s, A.KK_REST + "kitchentable_A_decorated.gltf" if A.exists(A.KK_REST + "kitchentable_A_decorated.gltf") else A.KK_REST + "kitchentable_A.gltf", Vector3(2.0, 0, 0), TABLE_SCALE, PI)
+	_add(s, A.KK_REST + "crate_lettuce.gltf", Vector3(-1.9, 0, 0.3), 0.55, 0.3)
+	_collider(s, Vector3(4.4, 0.95, 2.0), Vector3(0.4, 0, 0))
+	_add_steam(s, Vector3(-0.32, WORKTOP + 0.45, 0.0))
 	var light := OmniLight3D.new()
 	light.light_color = Color("ffb36b")
 	light.light_energy = 0.8
 	light.omni_range = 4.5
 	light.position = Vector3(0, 1.6, -0.6)
 	s.add_child(light)
-	_sign(s, "Cooking", Vector3(-2.1, 0, -1.6), 2.0, PI)
+	_sign(s, "cooking_station", Vector3(-2.1, 0, -1.6), 2.0, PI)
 
 func _add_steam(parent: Node3D, pos: Vector3) -> void:
 	var p := CPUParticles3D.new()
@@ -254,7 +273,7 @@ func _add_steam(parent: Node3D, pos: Vector3) -> void:
 func _notice_board() -> void:
 	var s := _station(Layout.NOTICE_BOARD, "Read the Notice Board", "notice", {"text": HOW_TO_PLAY, "title": "Notice Board"})
 	s.radius = 3.0
-	var board := A.build_sign("How to Play", 2.4)
+	var board := A.build_sign("fathers_notebook", 2.4)
 	board.rotation.y = 0.0
 	s.add_child(board)
 	# pinned notes

@@ -871,6 +871,15 @@ func get_interact_text(_player) -> String:
 					return ""
 		return "Knock for %s" % String(data.get("name", id))
 	if not body.visible: return ""
+	# A villager with nothing for you steps back from the prompt when someone right here has a quest for you
+	# (playtest: Pip stood beside Orrin and took the [E], so the story could not be handed in).
+	if _marker_kind == "" and manager and "villagers" in manager and _player is Node3D:
+		var pp: Vector3 = (_player as Node3D).global_position
+		for oid in manager.villagers:
+			var o = manager.villagers[oid]
+			if o != self and is_instance_valid(o) and not o.net_hidden and o._marker_kind in ["available", "main", "turn_in"] \
+					and o.global_position.distance_to(pp) < TALK_RADIUS + 0.4:
+				return ""
 	return "Talk to %s" % String(data.get("name", id))
 
 func interact(player) -> void:

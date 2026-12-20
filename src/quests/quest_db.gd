@@ -9,7 +9,7 @@ const STORY_JSON := "res://src/story/quests.json"
 const SAMPLE := "res://src/quests/sample_quests.gd"
 
 const OBJECTIVE_TYPES := ["talk_to", "gather", "deliver", "visit", "catch_fish", "catch_bug", "craft", "build",
-	"plant", "harvest", "reach_skill_level", "attend_event", "find_secret", "complete_bundle"]
+	"plant", "harvest", "reach_skill_level", "attend_event", "find_secret", "complete_bundle", "go_home"]
 
 var quests: Dictionary = {}     # id -> quest dict (normalised)
 var order: Array = []           # ids in data order

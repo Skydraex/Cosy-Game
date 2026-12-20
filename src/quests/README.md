@@ -73,6 +73,21 @@ items are also added to the bag when ItemDB has them.
 | `World.set_hearth_level(0..1)`, `World.set_waystone_lit(name, true)` (host) | Great Hearth brightens after mq1_5/2_5/3_5/4_6/5_6 (0.2→1.0); waystones light in mq4_3/mq4_4 | — |
 Events bus: `item_gained`, `xp_gained`, `level_up`, `inventory_changed`, `new_day`, `player_spawned/despawned`, `ui_panel_toggled`, `build_mode_changed`.
 
+## Always a next step (playtest P10)
+The owner finished "place the farm" and saw nothing: the next quest (Maple's) has a giver, so nothing was active and the tracker hid.
+- `Quests.next_step() -> {}` or `{kind: "offer"|"wait", quest, npc, title, text, sub}` whenever no MAIN quest is active:
+  "offer" = talk to `npc` to start the next story quest; "wait" = it is blocked and `text` says by what (level, day, friendship).
+- The HUD tracker shows a **NEXT STEP** card ("Talk to Maple Honeycrust / New story quest: First Seeds") with distance, the world
+  beacon + minimap pin point at that villager, a toast repeats it 3 s after a quest completes, and a tracked side quest gets an
+  extra "Story: Talk to X" row. The tracker is only hidden when the whole story is finished.
+- Chapter 1 is doable with what the quests hand out: mq1_2 places the 4 soil plots Orrin gives, mq1_3 plants 4 carrots (was 6,
+  which needed 2 more plots from the shop that nothing mentioned).
+## Home Gate (DESIGN v12)
+Objective type **`go_home`** ("Go through the Home Gate to your home plot"): ticks on `Home.travel_finished(pid)` for your own plot,
+on `Events.plot_claimed(pid, you)`, or when you stand on your own plot; already done if the character has a plot. Marker `my_plot`
+= the `home_gate` marker while you are in the valley, the plot centre inside it. While you are inside a plot every valley target
+is routed to the return gate (`Home.return_gate_position(pid)` if it exists, else plot centre + 16 m south).
+
 ## Hearthlight Bundles (SPEC v9 + v9.1 — per character)
 Data: Narrative's `res://src/story/data/bundles.json` (`ledger`, `groups[{id, order, chapter, unlock.after_quest, restores, reward,
 bundles[{id, name, villager, required?, slots[{accept:[ids], qty}], reward}]}]`).
@@ -105,6 +120,11 @@ every change; the journal's Main tab lists "Friends' journeys". Nothing else is 
   off, any-N-of-M bundles, rewards, group completion, complete_bundle objectives, two characters with different progress, save/load, panel.
   Also: full-bag rewards owed then paid, and a fourth character playing ALL five pages of the live data (unlock chain
   mq1_1..mq5_1, all 29 bundles completable, every reward item registered, tokens reach the Social wallet, get_bundles() shape). 73 checks.
+- `tools/godot.sh --headless res://tests/quests_newplayer_test.tscn` — a fresh character plays ALL of Chapter 1 through real
+  interactions: villagers via the player's [E] + the dialogue box (accept choices), Home Gate travel, soil through Farm's
+  placement request, hoe / seeds / watering can / harvest by real clicks, cooking via Crafting, bundles at the Ledger. After
+  every step it asserts the tracker is visible with an objective or a NEXT STEP pointer (55 checks, ~95 s on the remote machine).
+  Stand-ins: walking (teleports beside things) and foraging (items added).
 - `tools/godot.sh --shot /tmp/q_end.png 6 --script=res://tests/quests_shot_steps.gd --qout=/tmp/q` — screenshots of the
   tracker + beacon, journal (main/side/completed), new-quest card, fanfare and chapter card.
 

@@ -32,6 +32,7 @@ const TEAM_HOOKS := [
 	["Events", "event_attended", "_sig_event_participated", "attend_event"],
 	["Events", "event_participated", "_sig_event_participated", "attend_event"],
 	["World", "secret_found", "_sig_secret_found", "find_secret"],
+	["Home", "travel_finished", "_sig_travel_finished", "go_home_travel"],     # DESIGN v12 Home Gate
 ]
 
 var db: QuestDB
@@ -78,6 +79,7 @@ func _ready() -> void:
 	Events.inventory_changed.connect(_on_inventory_changed)
 	Events.new_day.connect(func(_d): _refresh_availability())
 	Events.player_spawned.connect(_on_player_spawned)
+	if Events.has_signal("plot_claimed"): Events.plot_claimed.connect(_sig_plot_claimed)
 	Events.player_despawned.connect(func(pid):
 		if coop.erase(pid): coop_changed.emit())
 	Events.ui_panel_toggled.connect(_on_panel_toggled)
@@ -264,6 +266,8 @@ func _init_objective(qid: String, i: int) -> void:
 		state().active[qid].p[i] = mini(Skills.level(o.target), o.count)
 	elif o.type == "find_secret" and state().secrets.has(o.target):
 		state().active[qid].p[i] = o.count   # already discovered earlier
+	elif o.type == "go_home" and _has_home_plot():
+		state().active[qid].p[i] = o.count        # this character already has a home plot
 	elif o.type == "complete_bundle" and bundles:
 		state().active[qid].p[i] = mini(bundles.objective_value(o.target), o.count)   # bundles filled earlier count
 
@@ -308,6 +312,12 @@ func complete(qid: String) -> void:
 	_save()
 	_broadcast_coop()
 	changed.emit()
+	_update_waypoint()
+	var ns := next_step()
+	if q.kind == "main" and not ns.is_empty():
+		get_tree().create_timer(3.0).timeout.connect(func():
+			if is_instance_valid(self) and not next_step().is_empty():
+				Events.toast.emit("%s  (%s)" % [String(ns.text), String(ns.sub)], "good"))
 
 ## Story progress shown in the world (host only; World saves/syncs it): the Great Hearth brightens
 ## as the main quest advances, and waystones light up (mapping from Narrative).
@@ -604,10 +614,44 @@ func _ensure_tracked() -> void:
 		state().tracked = pick
 		tracked_changed.emit(pick)
 
+## The story's next step while NO main quest is active (playtest P10: a new player must never be left with nothing to do).
+## {} when a main quest is running or the story is finished, else
+## {kind: "offer" (talk to `npc` to start `quest`) | "wait" (blocked: `text` says what is needed), quest, npc, title, text, sub}.
+func next_step() -> Dictionary:
+	if db == null: return {}
+	for id in db.order:
+		if db.quests[id].kind == "main" and is_active(id): return {}
+	for id in db.order:
+		var q: Dictionary = db.quests[id]
+		if q.kind != "main" or is_done(id): continue
+		if is_available(id):
+			if q.giver == "": return {}      # starts by itself on the next refresh
+			return {"kind": "offer", "quest": id, "npc": q.giver, "title": q.title,
+				"text": "Talk to %s" % npc_name(q.giver), "sub": "New story quest: %s" % q.title}
+		return {"kind": "wait", "quest": id, "npc": q.giver, "title": q.title, "text": _blocked_reason(id),
+			"sub": "Next story quest: %s" % q.title}
+	return {}
+
+func _blocked_reason(qid: String) -> String:
+	var q := get_quest(qid)
+	for r in q.requires:
+		if not is_done(r): return "Finish \"%s\" first" % String(get_quest(r).get("title", r))
+	if q.min_day > 0 and GameState.world.has("time") and GameState.day() < q.min_day:
+		return "Come back on day %d" % int(q.min_day)
+	for sk in q.min_level:
+		if Skills.level(sk) < int(q.min_level[sk]): return "Reach %s level %d" % [String(sk).capitalize(), int(q.min_level[sk])]
+	var npcs := _team("NPCs")
+	if npcs and npcs.has_method("friendship_level"):
+		for n in q.min_friendship:
+			if int(npcs.friendship_level(n)) < int(q.min_friendship[n]): return "Become better friends with %s" % npc_name(n)
+	return "Keep exploring the valley"
+
 ## World position the tracked quest points at right now (null = nowhere specific).
 func waypoint_position():
 	var qid := tracked_id()
-	if qid == "" or not is_active(qid): return null
+	if qid == "" or not is_active(qid):
+		var ns := next_step()
+		return npc_position(String(ns.npc)) if ns.get("kind", "") == "offer" else null
 	var q := get_quest(qid)
 	if all_objectives_done(qid):
 		return npc_position(q.turn_in) if q.turn_in != "" else null
@@ -620,11 +664,11 @@ func waypoint_position():
 		"talk_to": return npc_position(o.target)
 		"deliver":
 			if Inventory.count(o.target) >= o.count - int(state().active[qid].p[i]): return npc_position(o.npc)
-		"plant", "harvest", "build": return marker_position("my_plot")
+		"plant", "harvest", "build", "go_home": return marker_position("my_plot")
 	return null
 
 func _update_waypoint() -> void:
-	var p = waypoint_position()
+	var p = _route(waypoint_position())
 	_waypoint_pos = p
 	if beacon: beacon.set_target(p)
 	var mm = _minimap()
@@ -681,12 +725,67 @@ func _fallback_marker(m: String):
 		"lake_shore_west", "lake": return Layout.LAKE.center + Vector3(-Layout.LAKE.radius, 0, 0)
 		"pier_end", "pier": return Layout.LAKE.center.lerp(Layout.VILLAGE, 0.28)
 		"my_plot":
+			# DESIGN v12: the plot is an instance behind the Home Gate. In the valley, point at the gate.
+			var hm := _home()
+			if hm:
+				var hp := int(hm.plot_of(_my_name())) if hm.has_method("plot_of") else -1
+				if int(hm.current_pid()) == hp and hp >= 0:
+					return hm.center(hp) if hm.has_method("center") else null
+				return marker_position("home_gate")
 			var f := _team("Farm")
 			if f and f.has_method("my_plot_id"):
 				var pid := int(f.my_plot_id())
 				if pid >= 0 and pid < Layout.PLOTS.size(): return Layout.PLOTS[pid]
-			return null
+			return marker_position("home_gate")
+		"home_gate":
+			return marker_position("plots_path")      # until World adds the gate marker
 	return null
+
+# ------------------------------------------------------------------ home plots (DESIGN v12)
+func _home() -> Node:
+	var h := get_tree().get_first_node_in_group("home_plots") if is_inside_tree() else null
+	return h if h and h.has_method("current_pid") else null
+
+func _my_name() -> String:
+	var n := String(Net.players.get(Net.my_id(), {}).get("name", ""))
+	return n if n != "" else String(GameState.profile.get("name", ""))
+
+func _has_home_plot() -> bool:
+	var hm := _home()
+	if hm and hm.has_method("plot_of"): return int(hm.plot_of(_my_name())) >= 0
+	var f := _team("Farm")
+	return f != null and f.has_method("my_plot_id") and int(f.my_plot_id()) >= 0
+
+## Am I standing on my own plot right now?
+func _on_my_plot() -> bool:
+	var hm := _home()
+	if hm and hm.has_method("plot_of"):
+		var hp := int(hm.plot_of(_my_name()))
+		return hp >= 0 and int(hm.current_pid()) == hp
+	var f := _team("Farm")
+	var me := Net.local_player()
+	if f == null or me == null or not f.has_method("my_plot_id"): return false
+	var pid := int(f.my_plot_id())
+	return pid >= 0 and Layout.plot_at(me.global_position) == pid
+
+func _sig_plot_claimed(pid: int, owner_name: String) -> void:
+	if owner_name == _my_name(): report("go_home", "any", 1)
+
+func _sig_travel_finished(pid: int) -> void:
+	var hm := _home()
+	if hm and hm.has_method("plot_of") and int(hm.plot_of(_my_name())) == pid and pid >= 0:
+		report("go_home", "any", 1)
+	_update_waypoint()
+
+## While you are inside a home plot, anything in the valley is reached through the return gate: point there instead.
+func _route(p):
+	if not (p is Vector3): return p
+	var hm := _home()
+	if hm == null or int(hm.current_pid()) < 0 or not hm.has_method("center"): return p
+	var c: Vector3 = hm.center(int(hm.current_pid()))
+	if Vector2(p.x - c.x, p.z - c.z).length() < 60.0: return p
+	if hm.has_method("return_gate_position"): return hm.return_gate_position(int(hm.current_pid()))
+	return c + Vector3(0, 0, 16.0)       # the return gate is on the plot's south edge
 
 func npc_position(npc_id: String):
 	if npc_id == "": return null
@@ -900,13 +999,19 @@ func _process(delta: float) -> void:
 				var m = marker_position(sid)
 				if m is Vector3 and Vector2(pos.x - m.x, pos.z - m.z).length() <= 5.0:
 					discover_secret(sid)
+	if _on_my_plot():
+		for qid in active_ids():
+			var gq: Dictionary = db.quests[qid]
+			for i in gq.objectives.size():
+				if gq.objectives[i].type == "go_home" and not objective_done(qid, i):
+					report("go_home", "any", 1)
 	if not _exact.has("build"):
 		var now := _count_my_buildings()
 		for id in now:
 			var d := int(now[id]) - int(_build_counts.get(id, 0))
 			if d > 0: report("build", String(id), d)
 		_build_counts = now
-	if _waypoint_pos != null or tracked_id() != "":
+	if _waypoint_pos != null or tracked_id() != "" or not next_step().is_empty():
 		_update_waypoint()
 
 var _secret_list: Array = []

@@ -64,6 +64,11 @@ Entry point: `npc_manager.gd` (`class_name NpcManager`) → node **`/root/Main/W
   their quest marker stays visible there. Knocking runs the normal talk flow (quest talk_hook included); the villager steps
   out and is visible while you talk (host: `holders` non-empty in state "hidden" → `net_hidden = false`), then goes back in.
   Housemates share a door: a hidden villager with no quest marker gives up the prompt when a hidden housemate within 3 m has one.
+- **Personal space (P13)**: planned standing spots are spread to at least `MIN_SEPARATION` (1.2 m) (`_spread_plan`), and the host
+  gently slides any two visible, non-seated villagers apart when they are closer than that (`_separate`, walking pace; someone
+  walking past gives way less). Chat partners therefore face each other about 1.2 m apart.
+- **Quest villagers win the prompt**: a villager with no quest marker returns no prompt while a villager with an
+  available / story / turn-in marker stands within talk range of the player (Pip beside Orrin used to take the [E]).
 - **Co-op**: villagers are created identically on every peer; the host simulates and a `MultiplayerSynchronizer` per villager
   (10 Hz, visibility granted on `Net.peer_ready`) replicates `net_pos/yaw/speed` (always) and `net_anim/hidden/held/umbrella/gesture`
   (on change). Clients interpolate. Bubbles/convos go by reliable RPC. Dialogue and friendship are local.

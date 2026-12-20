@@ -25,6 +25,7 @@ const SCHEDULE_TICK := 0.5
 const CONVO_TICK := 1.25
 const WEATHER_TICK := 3.0
 const CONVO_RANGE := 5.0
+const MIN_SEPARATION := 1.2                 # villagers never stand closer than this (playtest P13: chatting inside each other)
 const SCRIPTED_COOLDOWN_MIN := 18 * 60      # a scripted conversation plays at most once per ~day
 const SMALLTALK_COOLDOWN_MIN := 45
 const HURRY_DIST := 55.0
@@ -37,6 +38,10 @@ const OUTDOOR_LEISURE := ["sit", "eat", "idle", "stroll", "chat", "cheer", "fish
 
 ## Quests team hook: func(npc_id: String) -> String (dialogue id to open instead of small talk, or "").
 static var talk_hook: Callable
+## v13 interiors hook: Callable(npc_id) -> Array of {text, panel, data}: keeper services offered as small-talk choices
+## ("Repair my tools", "Browse the shop"...). Picking one closes the talk and opens that panel.
+static var service_hook: Callable
+var _pending_service: Dictionary = {}
 
 var data: NpcData
 var places: NpcPlaces
@@ -223,10 +228,57 @@ func _process(delta: float) -> void:
 		if _convo_t <= 0.0:
 			_convo_t = CONVO_TICK
 			_try_conversations()
+		_separate(delta)
 	_bark_t -= delta
 	if _bark_t <= 0.0:
 		_bark_t = 1.0
 		_try_bark()
+
+## Host: soft personal space. Any two visible, standing villagers closer than MIN_SEPARATION slide apart (walking pace),
+## so chat partners end up facing each other ~1.2 m apart whatever spots their schedules gave them.
+func _separate(delta: float) -> void:
+	for i in _order.size():
+		var a: NpcVillager = villagers.get(_order[i])
+		if a == null or a.net_hidden or a._sitting: continue
+		for j in range(i + 1, _order.size()):
+			var b: NpcVillager = villagers.get(_order[j])
+			if b == null or b.net_hidden or b._sitting: continue
+			var d := Vector3(b.global_position.x - a.global_position.x, 0, b.global_position.z - a.global_position.z)
+			var dist := d.length()
+			if dist >= MIN_SEPARATION or absf(b.global_position.y - a.global_position.y) > 2.0: continue
+			var dir := d / dist if dist > 0.02 else Vector3(cos(float(i) * 2.4 + float(j)), 0, sin(float(i) * 2.4 + float(j)))
+			var push := minf((MIN_SEPARATION - dist) * 0.5, 1.1 * delta)
+			# someone walking past keeps their line; the one standing still gives way a little more
+			var wa := 0.4 if a.state == "travel" else 1.0
+			var wb := 0.4 if b.state == "travel" else 1.0
+			_nudge(a, -dir * push * wa)
+			_nudge(b, dir * push * wb)
+
+func _nudge(v: NpcVillager, off: Vector3) -> void:
+	var p := v.global_position + off
+	if world and world.has_method("height_at") and not _is_elevated(p):
+		p.y = world.height_at(p.x, p.z)
+	v.global_position = p
+
+## Spread planned standing spots so no two villagers are sent to (nearly) the same point.
+func _spread_plan(out: Dictionary) -> void:
+	for pass_i in 3:
+		for i in _order.size():
+			var pa: Dictionary = out.get(_order[i], {})
+			if pa.is_empty() or String(pa.entry.get("do", "")) in ["sleep", "inside", "sit", "eat"]: continue
+			for j in range(i + 1, _order.size()):
+				var pb: Dictionary = out.get(_order[j], {})
+				if pb.is_empty() or String(pb.entry.get("do", "")) in ["sleep", "inside", "sit", "eat"]: continue
+				var d := Vector3(pb.dest.x - pa.dest.x, 0, pb.dest.z - pa.dest.z)
+				var dist := d.length()
+				if dist >= MIN_SEPARATION or absf(pb.dest.y - pa.dest.y) > 2.0: continue
+				var dir := d / dist if dist > 0.02 else Vector3(cos(float(i) * 2.4 + float(j)), 0, sin(float(i) * 2.4 + float(j)))
+				var half := (MIN_SEPARATION - dist) * 0.5 + 0.02
+				pa.dest -= dir * half
+				pb.dest += dir * half
+				if world and world.has_method("height_at"):
+					if not _is_elevated(pa.dest): pa.dest.y = world.height_at(pa.dest.x, pa.dest.z)
+					if not _is_elevated(pb.dest): pb.dest.y = world.height_at(pb.dest.x, pb.dest.z)
 
 # =================================================================== schedules (host)
 func _resync() -> void:
@@ -351,6 +403,7 @@ func _plan_all() -> Dictionary:
 		var e: Dictionary = r.entry
 		var key := "%s|%s|%s|%.2f|%d" % [str(r.place), r.act, String(e.get("anim", "")), float(e.get("at", -1.0)), k]
 		out[id] = {"entry": e, "place": r.place, "dest": dest, "yaw": yaw, "key": key}
+	_spread_plan(out)
 	return out
 
 func _is_elevated(p: Vector3) -> bool:
@@ -624,8 +677,13 @@ func open_talk(npc_id: String, player: Node) -> void:
 		await _run_dialogue(npc_id, "meet_" + npc_id)
 	else:
 		await _small_talk(npc_id)
-	_farewell(npc_id)
+	if _pending_service.is_empty():
+		_farewell(npc_id)
 	_end_talk()
+	if not _pending_service.is_empty():   # v13 interiors hook
+		var sv := _pending_service
+		_pending_service = {}
+		Events.open_panel.emit(String(sv.get("panel", "")), (sv.get("data", {}) as Dictionary).duplicate(true))
 
 ## A goodbye bubble over the villager after the box closes (local).
 func _farewell(npc_id: String) -> void:
@@ -707,6 +765,13 @@ func _small_talk(npc_id: String) -> void:
 		if held != "" and _giftable(held) and int(r.get("gift_day", -1)) != GameState.day():
 			opts.append("Give %s" % ItemDB.display_name(held))
 			acts.append("gift")
+		var services: Array = []   # v13 interiors hook
+		if service_hook.is_valid():
+			var sv = service_hook.call(npc_id)
+			if sv is Array: services = sv
+		for si in services.size():
+			opts.append(String(services[si].get("text", "...")))
+			acts.append("svc:%d" % si)
 		if not asked_about and String(d.get("bio", "")) != "":
 			opts.append("Tell me about yourself.")
 			acts.append("about")
@@ -719,6 +784,9 @@ func _small_talk(npc_id: String) -> void:
 		_box.show_line(text, opts)
 		var res: int = await _box_result
 		if res < 0: return
+		if String(acts[res]).begins_with("svc:"):
+			_pending_service = services[int(String(acts[res]).trim_prefix("svc:"))]
+			return
 		match acts[res]:
 			"gift":
 				var gr := _give_gift(npc_id, held)

@@ -1,6 +1,15 @@
 # Events (src/events) — random world events
 
 Host-driven, replicated world events that make the valley feel alive: announced with a banner + chime,
+
+## Walkable dry ground (playtest P24)
+Wisp Chase led the owner into the lake. Every event spot, pickup and path point now goes through `event_fx.gd`:
+`is_dry(x, z, margin)` (3 m of dry ground all round, ground ≥ 0.3 m above the water), `is_steep`, `is_blocked` (World scenery),
+`is_walkable`, `segment_walkable(a, b)`, `safe_point(p)` (nearest walkable point: spiral, then back towards the village),
+`find_land()` (never returns water any more) and `walk_path(rng, start, dest, hops)` (every leg walkable; stops short of the goal
+rather than cross water). They use World's `is_dry` / `is_walkable` when the Water team adds them. `EventManager` moves any land
+event that would start on bad ground (`golden_shoal` belongs on water; `giant_crop`, `lantern_night`, `merchant` use fixed spots).
+Test: `tools/godot.sh --headless res://tests/events_ground_test.tscn` rolls each of the 11 events 40 times in the real world.
 tracked with a pill at the top of the HUD (distance + arrow) and a minimap pin, and paying out tiered
 materials and event-only treasures. More players = better rewards.
 

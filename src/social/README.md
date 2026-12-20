@@ -122,6 +122,16 @@ Fallbacks: board (11,0,15), community board (-11,0,14), post (-17,0,-20), unlock
 `help_board.glb` / `trade_booth(_rose|_teal).glb` / `community_board.glb` when they exist, else assembled from Lookdev's
 `notice_board`, `market_stall`, `mailbox`, `patio_table`, `lantern_post`, `string_lights`, `bunting`, flowers (all `Lookdev.apply`'d).
 
+## Site rules after the v0.1 playtest (P12, P18, P19)
+- **No floating world text.** Boards and stalls carry `GameplayAssets.icon_plaque(icon)` (wooden plaque, painted icon on both
+  faces); names only appear in the HUD interact prompt. Booth state is a small lamp on the counter: green = free, pulsing gold =
+  someone is waiting to trade, rose = trading. Collection Box: a red flag on the mailbox is up while something is waiting.
+  Community Board: two painted progress bars on the board face. (The `3/12` on a pinned request note is paint on the note.)
+- **Nothing floats.** `string_lights.glb` / `bunting.glb` are garlands WITH their own posts from the ground (6.2 m wide, 3.4 m
+  tall): `_garland()` stands them on the terrain. Lights sit at the lantern head (`_lamp()`), never in mid-air.
+- **File size.** Every Lookdev model is placed at scale 1.0 (stall 6.5 × 4.2 m, notice board 3.4 × 3.3 m); lantern posts are
+  scaled UP to 3.4 m. The booth ring radius is 8 m; World booth markers closer than that are pushed out along their direction.
+
 ## Tests
 - `tools/godot.sh --headless res://tests/social_logic.tscn` — simulated 2- and 4-player sessions over an in-memory wire
   (offline players drop messages): posting, caps, partial/over-fulfil, self-fulfil, wrong item, collection box (+ full bag,

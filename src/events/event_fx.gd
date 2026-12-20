@@ -59,24 +59,140 @@ static func has_marker(marker_name: String) -> bool:
 		return m is Dictionary and m.has(marker_name)
 	return false
 
-## True if (x,z) is dry land that isn't a farm plot or the inner village plaza.
-static func is_open_land(x: float, z: float, avoid_village := true) -> bool:
+# ============================================================== walkable dry ground (playtest P24)
+## Every event spot, pickup and path point must be somewhere a player can WALK to and back from: never in or beyond
+## water, with a dry margin to the shore, not on a cliff face, not inside a building / tree / rock.
+const SHORE_MARGIN := 3.0      # metres of dry ground required all round
+const DRY_ABOVE_WATER := 0.3   # ground must be at least this far above the water surface
+const MAX_STEP := 1.1          # height change allowed across 1.5 m (steeper = cliff)
+
+## Uses the Water team's API when World has it (is_walkable / is_dry), else samples height + is_water.
+static func is_dry(x: float, z: float, margin := SHORE_MARGIN) -> bool:
+	var w := world()
+	if w == null: return true
+	if w.has_method("is_dry"): return bool(w.is_dry(x, z, margin))
 	if is_water(x, z): return false
-	if Layout.plot_at(Vector3(x, 0, z)) >= 0: return false
-	if avoid_village and Vector2(x, z).length() < Layout.VILLAGE_RADIUS - 2.0: return false
-	if absf(x) > Layout.WORLD_HALF - 12.0 or absf(z) > Layout.WORLD_HALF - 12.0: return false
+	if w.has_method("height_at") and float(w.height_at(x, z)) < Layout.WATER_Y + DRY_ABOVE_WATER: return false
+	if margin > 0.0:
+		for k in 8:
+			var a := k * TAU / 8.0
+			var sx := x + cos(a) * margin
+			var sz := z + sin(a) * margin
+			if is_water(sx, sz): return false
+			if w.has_method("height_at") and float(w.height_at(sx, sz)) < Layout.WATER_Y + 0.05: return false
 	return true
 
-## Finds a random open-land spot within radius of centre (falls back to centre).
+static func is_steep(x: float, z: float) -> bool:
+	var w := world()
+	if w == null or not w.has_method("height_at"): return false
+	var h := float(w.height_at(x, z))
+	for k in 4:
+		var a := k * TAU / 4.0
+		if absf(float(w.height_at(x + cos(a) * 1.5, z + sin(a) * 1.5)) - h) > MAX_STEP: return true
+	return false
+
+## Inside a building, tree, rock or other registered scenery?
+static func is_blocked(x: float, z: float, r := 0.8) -> bool:
+	var w := world()
+	if w == null: return false
+	if w.has_method("is_walkable"): return not bool(w.is_walkable(x, z))
+	var sp = w.get("spawns")
+	return sp != null and sp.has_method("is_occupied") and bool(sp.is_occupied(x, z, r))
+
+## Dry, flat enough, unobstructed ground a player can stand on.
+static func is_walkable(x: float, z: float, margin := SHORE_MARGIN) -> bool:
+	if absf(x) > Layout.WORLD_HALF - 12.0 or absf(z) > Layout.WORLD_HALF - 12.0: return false
+	return is_dry(x, z, margin) and not is_steep(x, z) and not is_blocked(x, z)
+
+## Can you walk straight from a to b? Sampled every 1.5 m (shore margin 1.5 m along the way).
+static func segment_walkable(a: Vector3, b: Vector3) -> bool:
+	var d := Vector2(b.x - a.x, b.z - a.z)
+	var n := maxi(1, int(ceil(d.length() / 1.5)))
+	var w := world()
+	var prev := ground(a.x, a.z)
+	for i in range(1, n + 1):
+		var k := float(i) / n
+		var x := lerpf(a.x, b.x, k)
+		var z := lerpf(a.z, b.z, k)
+		if not is_dry(x, z, 1.5): return false
+		if w and w.has_method("height_at"):
+			var h := float(w.height_at(x, z))
+			if absf(h - prev) > MAX_STEP: return false
+			prev = h
+	return true
+
+## True if (x,z) is walkable dry land that isn't a farm plot or the inner village plaza.
+static func is_open_land(x: float, z: float, avoid_village := true) -> bool:
+	if Layout.plot_at(Vector3(x, 0, z)) >= 0: return false
+	if avoid_village and Vector2(x, z).length() < Layout.VILLAGE_RADIUS - 2.0: return false
+	return is_walkable(x, z)
+
+## Finds a random open-land spot within radius of centre. NEVER returns water: widens the search, then walks towards the
+## village until the ground is walkable.
 static func find_land(rng: RandomNumberGenerator, centre: Vector3, radius: float, avoid_village := true, tries := 40) -> Vector3:
-	for i in tries:
-		var a := rng.randf() * TAU
-		var r := sqrt(rng.randf()) * radius
-		var x := centre.x + cos(a) * r
-		var z := centre.z + sin(a) * r
-		if is_open_land(x, z, avoid_village):
-			return Vector3(x, ground(x, z), z)
-	return grounded(centre)
+	for widen in [1.0, 2.0, 4.0]:
+		for i in tries:
+			var a := rng.randf() * TAU
+			var r: float = sqrt(rng.randf()) * radius * float(widen)
+			var x: float = centre.x + cos(a) * r
+			var z: float = centre.z + sin(a) * r
+			if is_open_land(x, z, avoid_village):
+				return Vector3(x, ground(x, z), z)
+		if tries < 20: break      # cheap callers retry themselves; don't triple their cost
+	return safe_point(centre, avoid_village)
+
+## The nearest walkable point to p: p itself, else a spiral search (≤ 30 m), else back along the line to the village.
+static func safe_point(p: Vector3, avoid_village := false) -> Vector3:
+	if is_open_land(p.x, p.z, avoid_village): return grounded(p)
+	for ring in range(1, 16):
+		var r := ring * 2.0
+		var n := 6 + ring * 2
+		for k in n:
+			var a := k * TAU / n + ring * 0.37
+			var x := p.x + cos(a) * r
+			var z := p.z + sin(a) * r
+			if is_open_land(x, z, avoid_village): return Vector3(x, ground(x, z), z)
+	var edge := Layout.VILLAGE_RADIUS + 2.0
+	var q := Vector3(p.x, 0, p.z)
+	var steps := int(q.length() / 2.0)
+	for i in steps:
+		q = q.move_toward(Vector3.ZERO, 2.0)
+		if q.length() < edge and avoid_village: break
+		if is_open_land(q.x, q.z, avoid_village): return Vector3(q.x, ground(q.x, q.z), q.z)
+	var dir := Vector3(p.x, 0, p.z).normalized() if Vector2(p.x, p.z).length() > 0.5 else Vector3(0, 0, 1)
+	return grounded(dir * edge)
+
+## A chain of `hops` points from start towards dest where every leg can be walked (no water, no cliffs). The chain may
+## stop short of dest when the way is blocked: the LAST point is the real destination.
+static func walk_path(rng: RandomNumberGenerator, start: Vector3, dest: Vector3, hops: int, wobble := 9.0) -> Array:
+	var pts: Array = [safe_point(start)]
+	var goal := safe_point(dest)
+	for i in range(1, hops):
+		var prev: Vector3 = pts[-1]
+		var left := hops - i
+		var to := Vector3(goal.x - prev.x, 0, goal.z - prev.z)
+		var step := to.length() / float(left)
+		if step < 0.5:
+			pts.append(prev)
+			continue
+		var fwd := to.normalized()
+		var side := Vector3(-fwd.z, 0, fwd.x)
+		var found := false
+		# try the wobbly line first, then fan out wider and shorter until a walkable leg is found
+		for attempt in 28:
+			var spread := wobble if attempt < 6 else wobble * (1.0 + attempt * 0.25)
+			var seg := step * (1.0 if attempt < 12 else lerpf(1.0, 0.4, (attempt - 12) / 16.0))
+			var lateral := 0.0 if left == 1 and attempt == 0 else rng.randf_range(-spread, spread)
+			var c := (goal if left == 1 and attempt == 0 else prev + fwd * seg) + side * lateral
+			if not is_walkable(c.x, c.z): continue
+			c.y = ground(c.x, c.z)
+			if not segment_walkable(prev, c): continue
+			pts.append(c)
+			found = true
+			break
+		if not found:
+			pts.append(prev)      # blocked: the chase ends here, on dry ground
+	return pts
 
 static func find_water(rng: RandomNumberGenerator, centre: Vector3, radius: float, tries := 60) -> Vector3:
 	var w := world()

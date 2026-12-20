@@ -35,14 +35,20 @@ func set_dimmed(on: bool) -> void:
 func _rebuild() -> void:
 	if manager == null or _body == null: return
 	var qid := manager.tracked_id()
-	var sig := "%s|%s|%s" % [qid, str(manager.progress_of(qid)), manager.active_ids().size()]
+	var ns: Dictionary = manager.next_step()
+	var sig := "%s|%s|%s|%s" % [qid, str(manager.progress_of(qid)), manager.active_ids().size(), str(ns.get("text", "")) + str(ns.get("quest", ""))]
 	if qid != "": sig += str(manager.all_objectives_done(qid))
 	if sig == _sig: return
 	_sig = sig
 	UiStyle.clear(_body)
 	_dist = null
 	if qid == "":
-		visible = false
+		# Nothing tracked: always show where the story continues (P10).
+		if ns.is_empty():
+			visible = false
+			return
+		visible = true
+		_next_step_card(ns)
 		return
 	visible = true
 	var q := manager.get_quest(qid)
@@ -71,6 +77,8 @@ func _rebuild() -> void:
 			var p: int = manager.progress_of(qid)[i]
 			var cnt := "%d/%d" % [p, o.count] if o.count > 1 and not done else ""
 			_body.add_child(_row("done" if done else ("open" if open else "locked"), QuestManager.fmt(o.text), cnt))
+	if not ns.is_empty():      # a side quest is tracked while the story waits somewhere else
+		_body.add_child(_row("star", "Story: %s" % String(ns.text), ""))
 	var foot := UiStyle.hbox(6)
 	foot.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_dist = UiStyle.label("", 15, UiStyle.GOLD_DARK, "bold")
@@ -79,6 +87,28 @@ func _rebuild() -> void:
 	var more := manager.active_ids().size() - 1
 	if more > 0:
 		foot.add_child(UiStyle.label("+%d more" % more, 15, UiStyle.INK_SOFT, "body"))
+	foot.add_child(UiStyle.key_cap("J", 13))
+	foot.add_child(UiStyle.label("Journal", 15, UiStyle.INK_SOFT, "body"))
+	_body.add_child(UiStyle.spacer(2))
+	_body.add_child(foot)
+	_update_distance()
+
+func _next_step_card(ns: Dictionary) -> void:
+	var head := UiStyle.hbox(6)
+	head.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	head.add_child(QuestCheck.new("star", 16))
+	head.add_child(UiStyle.label("NEXT STEP", 13, UiStyle.GOLD_DARK, "bold"))
+	_body.add_child(head)
+	var t := UiStyle.label(String(ns.get("text", "")), 21, UiStyle.INK, "head")
+	t.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	t.custom_minimum_size.x = WIDTH - 24
+	_body.add_child(t)
+	_body.add_child(_row("open" if ns.get("kind", "") == "offer" else "locked", String(ns.get("sub", "")), ""))
+	var foot := UiStyle.hbox(6)
+	foot.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_dist = UiStyle.label("", 15, UiStyle.GOLD_DARK, "bold")
+	foot.add_child(_dist)
+	foot.add_child(UiStyle.expander())
 	foot.add_child(UiStyle.key_cap("J", 13))
 	foot.add_child(UiStyle.label("Journal", 15, UiStyle.INK_SOFT, "body"))
 	_body.add_child(UiStyle.spacer(2))

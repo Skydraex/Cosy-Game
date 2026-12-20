@@ -283,6 +283,9 @@ func _host_start(event_id: String, forced: bool) -> String:
 	_st().next_uid = int(_st().next_uid) + 1
 	var now := GameState.total_minutes()
 	var pos: Vector3 = picked.get("pos", Vector3.ZERO)
+	# No land event may start in or beyond water (P24). Plots, the plaza and the wagon spot are exempt from "open land".
+	if not event_id in WATER_EVENTS and not event_id in FIXED_SPOT_EVENTS and not EvFx.is_walkable(pos.x, pos.z):
+		pos = EvFx.safe_point(pos)
 	var s := {
 		"uid": u, "id": event_id, "start": now, "end": now + int(d.duration),
 		"pos": [pos.x, pos.y, pos.z], "seed": rng.randi(), "data": picked.get("data", {}),
@@ -291,6 +294,9 @@ func _host_start(event_id: String, forced: bool) -> String:
 	_st().last[event_id] = GameState.day()
 	_rpc_start.rpc(s)
 	return u
+
+const WATER_EVENTS := ["golden_shoal"]                             # these belong ON the water
+const FIXED_SPOT_EVENTS := ["giant_crop", "lantern_night", "merchant"]   # a plot tile / the plaza / the caravan marker
 
 func host_complete(u: String) -> void:
 	var s: Dictionary = _st().active.get(u, {})

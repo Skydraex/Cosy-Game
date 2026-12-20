@@ -35,16 +35,9 @@ static func pick(rng: RandomNumberGenerator, _mgr) -> Dictionary:
 		var dir := Vector3(start.x, 0, start.z).normalized()
 		dir = dir.rotated(Vector3.UP, rng.randf_range(-0.7, 0.7))
 		dest = EvFx.find_land(rng, dir * rng.randf_range(60.0, 95.0), 14.0, true)
+	# Every hop stands on walkable dry ground and every leg between hops can be walked (P24: the wisp led into the lake).
 	var pts := []
-	for i in HOPS:
-		var k := float(i) / float(HOPS - 1)
-		var p := start.lerp(dest, k)
-		if i > 0 and i < HOPS - 1:
-			var side := Vector3(-(dest - start).z, 0, (dest - start).x).normalized()
-			p += side * rng.randf_range(-9.0, 9.0)
-			p = EvFx.find_land(rng, p, 5.0, false, 12)
-		else:
-			p = EvFx.grounded(p)
+	for p in EvFx.walk_path(rng, start, dest, HOPS):
 		pts.append([p.x, p.y, p.z])
 	return {"pos": start, "data": {"path": pts, "hop": 0, "found": false, "opened": {}}}
 

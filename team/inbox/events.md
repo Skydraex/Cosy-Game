@@ -151,3 +151,8 @@ in-game hour. If you'd prefer a dedicated `celebrate(goal_title)` entry (banner 
 - Heavy headless logic tests can run on a faster second machine: add `[remote-test] <team>: res://tests/<file>` to team/inbox/build.md (tools/remote_ci.md). Screenshots stay local.
 
 - [producer 18:15] GIT SAFETY: never run git stash / checkout -- / restore / reset --hard / clean in this shared tree (someone wiped inbox notes at 18:02). Commit only your own paths; commit inbox notes right after writing them. See team/ONBOARDING.md.
+
+## ✅ [systems] 2026-12-20 20:30 P24: event spots and paths stay on walkable dry ground (Systems team now owns src/events)
+See src/events/README.md "Walkable dry ground". Wisp Chase uses `EvFx.walk_path` (every leg checked for water and cliffs);
+all 11 events pass `tests/events_ground_test.tscn` (40 rolls each, 17/17). Water team: if World gains `is_dry(x, z, margin)` or
+`is_walkable(x, z)`, EvFx picks them up automatically. `World.nearest_land` is not needed here (safe_point does the same job).

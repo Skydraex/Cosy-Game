@@ -19,6 +19,17 @@ func _ready() -> void:
 		if m is PackedScene: add_child(m.instantiate())
 	else:
 		_build_lectern()
+	# solid: you walk around the lectern, not through it (playtest P14)
+	var sb := StaticBody3D.new()
+	sb.name = "Collider"
+	var cs := CollisionShape3D.new()
+	var cyl := CylinderShape3D.new()
+	cyl.radius = 0.5
+	cyl.height = 1.4
+	cs.shape = cyl
+	cs.position.y = 0.7
+	sb.add_child(cs)
+	add_child(sb)
 	_motes = GPUParticles3D.new()
 	_motes.amount = 14
 	_motes.lifetime = 2.4

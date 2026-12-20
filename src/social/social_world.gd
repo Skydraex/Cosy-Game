@@ -12,7 +12,8 @@ const FALLBACK := {
 	"community_board": [Vector3(-11, 0, 14), 0.0],
 	"trading_post": [Vector3(-17, 0, -20), 0.0],
 }
-const BOOTH_RADIUS := 4.4
+const BOOTH_RADIUS := 8.0            # 4 full-size stalls (6.5 m wide at file scale) round the lantern
+const LAMP_HEIGHT := 3.4             # STYLE_GUIDE 12a: lamp posts 3.2-3.8 m
 const UNLOCK_MODELS := {
 	"plaza_flower_tubs": [DEC + "planter.glb", DEC + "flowers_pink.glb", DEC + "flower_pot_yellow.glb"],
 	"plaza_lantern_arch": [DEC + "garden_arch.glb", DEC + "lantern.glb"],
@@ -27,14 +28,14 @@ var board_root: Node3D
 var notes_root: Node3D
 var board_face := AABB()
 var cboard_root: Node3D
-var goal_label: Label3D
+var goal_fills: Array = []            # progress bars on the Community Board face (one per running goal)
 var goal_bars: Array = []
 var post_root: Node3D
-var booth_nodes: Dictionary = {}      # i -> {root, label, bubble, stand: Vector3}
+var booth_nodes: Dictionary = {}      # i -> {root, lamp: MeshInstance3D (state light), mat}
 var unlock_root: Node3D
 var _shown_unlocks: Dictionary = {}
 var _bob_t := 0.0
-var box_label: Label3D
+var box_flag: Node3D                  # mailbox flag: raised while something waits in your Collection Box
 
 func build(p_mgr: Node) -> void:
 	mgr = p_mgr
@@ -113,20 +114,42 @@ func _place(parent: Node3D, n: Node3D, pos: Vector3, yaw := 0.0) -> Node3D:
 	n.rotation.y = yaw
 	return n
 
-func _label(text: String, size := 64, color := Color("fff7e8"), outline := Color("6b4529")) -> Label3D:
-	var l := Label3D.new()
-	l.text = text
-	l.font = UiStyle.font("bold")
-	l.font_size = size
-	l.pixel_size = 0.004
-	l.modulate = color
-	l.outline_modulate = outline
-	l.outline_size = 14
-	l.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-	l.no_depth_test = false
-	l.fixed_size = false
-	l.double_sided = true
-	return l
+## No floating world text (playtest P18): sites carry a small wooden plaque with a painted icon instead, and the
+## name appears only in the HUD interact prompt when you are near.
+func _plaque(parent: Node3D, icon: String, pos: Vector3, size := 0.5, yaw := 0.0) -> Node3D:
+	var pl: Node3D = GameplayAssets.icon_plaque(icon, size)
+	parent.add_child(pl)
+	pl.position = pos
+	pl.rotation.y = yaw
+	return pl
+
+func _box_mesh(size: Vector3, col: Color, emissive := 0.0) -> MeshInstance3D:
+	var mi := MeshInstance3D.new()
+	var bm := BoxMesh.new()
+	bm.size = size
+	mi.mesh = bm
+	var m := StandardMaterial3D.new()
+	m.albedo_color = col
+	m.roughness = 0.85
+	if emissive > 0.0:
+		m.emission_enabled = true
+		m.emission = col
+		m.emission_energy_multiplier = emissive
+	mi.material_override = m
+	return mi
+
+## A string_lights / bunting garland standing on its own two posts. The models are 6.2 m wide and 3.4 m tall WITH posts
+## from the ground, so they must sit ON the ground (P12: they used to be lifted 2.4 m and floated).
+func _garland(parent: Node3D, path: String, local: Vector3, yaw: float, height := 3.0) -> Node3D:
+	var n := _model(path, 0.0, maxf(height, 0.0))      # 0 = file size; never smaller than the file
+	if n == null: return null
+	if n.scale.x < 1.0: n.scale = Vector3.ONE
+	parent.add_child(n)
+	n.position = local
+	n.rotation.y = yaw
+	var gp: Vector3 = parent.position + local.rotated(Vector3.UP, parent.rotation.y)    # parents are direct children of the site
+	n.position.y = _ground(gp.x, gp.z) - parent.position.y - _aabb(n).position.y * n.scale.y
+	return n
 
 func _spot(parent: Node3D, pos: Vector3, text_fn: Callable, act_fn: Callable, radius := 2.8) -> SocialSpot:
 	var s := SocialSpot.new()
@@ -149,6 +172,15 @@ func _soft_light(parent: Node3D, pos: Vector3, energy := 0.8, color := Color("ff
 	parent.add_child(l)
 	l.position = pos
 
+## A lantern post scaled UP to lamp-post height (never below file size) with its light AT the lantern head.
+func _lamp(parent: Node3D, pos: Vector3, energy := 0.8) -> Node3D:
+	var n := _model(DEC + "lantern_post.glb", 0.0, LAMP_HEIGHT)
+	if n == null: return null
+	_place(parent, n, pos)
+	var bb := _aabb(n)
+	_soft_light(parent, pos + Vector3(bb.end.x * 0.8, bb.end.y * 0.85, 0) * n.scale.x, energy)
+	return n
+
 func _player_face(player, target: Vector3) -> void:
 	if player and player.has_method("face_towards"):
 		player.face_towards(target)
@@ -161,41 +193,45 @@ func _build_help_board() -> void:
 	add_child(board_root)
 	board_root.position = m[0]
 	board_root.rotation.y = m[1]
-	var board := _model(BLD + "help_board.glb") if ResourceLoader.exists(BLD + "help_board.glb") else _model(BLD + "notice_board.glb", 2.6)
+	var board := _model(BLD + "help_board.glb") if ResourceLoader.exists(BLD + "help_board.glb") else _model(BLD + "notice_board.glb")    # file size: 3.4 m wide, 3.3 m tall
 	if board == null:
 		board = _fallback_board()
 	_place(board_root, board, Vector3.ZERO)
 	var bb := _aabb(board)
 	bb = Transform3D(Basis.from_scale(board.scale), Vector3.ZERO) * bb
 	board_face = bb
-	# little roof sign
-	var title := _label("Help Board", 56, Color("fff1cc"))
-	title.position = Vector3(0, bb.end.y + 0.35, 0)
-	title.billboard = BaseMaterial3D.BILLBOARD_FIXED_Y
-	board_root.add_child(title)
+	# icon plaque on the roof beam (front and back)
+	_plaque(board_root, "neighbour_mailbox", Vector3(0, bb.end.y + 0.02, bb.position.z + bb.size.z * 0.5), 0.42)
 	notes_root = Node3D.new()
 	notes_root.name = "Notes"
 	board_root.add_child(notes_root)
 	# Collection Box (mailbox) on the left, Token Stall on the right (−Z is the front)
 	var half: float = max(1.4, bb.size.x * 0.5)
-	var mb := _place(board_root, _model(DEC + "mailbox.glb", 0.0, 1.25), Vector3(-half - 0.7, 0, -0.2), 0.0)
-	box_label = _label("", 40, Color("fff7e8"))
-	box_label.position = Vector3(-half - 0.7, 1.75, -0.2)
-	board_root.add_child(box_label)
-	_place(board_root, _model(DEC + "flower_pot.glb", 0.0, 0.7), Vector3(-half - 0.1, 0, -0.55))
-	_place(board_root, _model(DEC + "flowers_wild.glb", 1.4), Vector3(half * 0.3, 0, -0.65))
+	var mb := _place(board_root, _model(DEC + "mailbox.glb"), Vector3(-half - 0.7, 0, -0.2), 0.0)
+	box_flag = Node3D.new()            # little red flag on the mailbox, up when something is waiting
+	box_flag.position = Vector3(-half - 0.7 + 0.24, 1.3, -0.2)
+	var pole := _box_mesh(Vector3(0.03, 0.34, 0.03), Color("7a5232"))
+	pole.position.y = 0.17
+	box_flag.add_child(pole)
+	var flag := _box_mesh(Vector3(0.03, 0.14, 0.2), Color("e0523f"), 0.6)
+	flag.position = Vector3(0, 0.29, -0.1)
+	box_flag.add_child(flag)
+	box_flag.visible = false
+	board_root.add_child(box_flag)
+	_place(board_root, _model(DEC + "flower_pot.glb"), Vector3(-half - 0.1, 0, -0.6))
+	_place(board_root, _model(DEC + "flowers_wild.glb"), Vector3(half * 0.3, 0, -0.9))
 	var stall := Node3D.new()
 	stall.name = "TokenStall"
 	board_root.add_child(stall)
 	stall.position = Vector3(half + 1.3, 0, -0.1)
-	_place(stall, _model(DEC + "patio_table.glb", 1.3), Vector3.ZERO)
-	_place(stall, _model(DEC + "birdhouse.glb", 0.0, 0.45), Vector3(-0.3, 0.78, 0.05))
-	_place(stall, _model(DEC + "mushrooms_glow.glb", 0.0, 0.28), Vector3(0.3, 0.78, -0.05))
-	_place(stall, _model(DEC + "lantern_post.glb", 0.0, 2.3), Vector3(0.95, 0, 0.35))
-	_soft_light(stall, Vector3(0.9, 2.1, 0.1), 0.7)
-	var st_label := _label("Token Stall", 40, Color("ffe6a8"))
-	st_label.position = Vector3(0, 1.7, 0)
-	stall.add_child(st_label)
+	# everything at file size (scale audit P19): no shrunken display copies of full-size props on the table
+	var table := _place(stall, _model(DEC + "patio_table.glb"), Vector3.ZERO)
+	var top: float = (_aabb(table).end.y if table else 0.75)
+	_place(stall, _model(DEC + "mushrooms_glow.glb"), Vector3(0.22, top, -0.05))
+	_place(stall, _model(DEC + "flower_pot_yellow.glb"), Vector3(-0.28, top, 0.05))
+	_place(stall, _model(DEC + "birdhouse.glb"), Vector3(-1.3, 0, 0.4))            # on its own pole beside the stall
+	_lamp(stall, Vector3(1.25, 0, 0.35), 0.7)
+	_plaque(stall, "hearth_token", Vector3(0, top + 0.24, 0.32), 0.32)   # propped on the table
 	_spot(board_root, Vector3(0, 1.2, -0.4), func(_p): return "Read the Help Board",
 		_open_tab.bind(board_root, "requests"), 2.9)
 	if mb:
@@ -294,32 +330,40 @@ func _build_community_board() -> void:
 	add_child(cboard_root)
 	cboard_root.position = m[0]
 	cboard_root.rotation.y = m[1]
-	var board := _model(BLD + "community_board.glb") if ResourceLoader.exists(BLD + "community_board.glb") else _model(BLD + "notice_board.glb", 2.4)
+	var board := _model(BLD + "community_board.glb") if ResourceLoader.exists(BLD + "community_board.glb") else _model(BLD + "notice_board.glb")
 	if board == null: board = _fallback_board()
 	_place(cboard_root, board, Vector3.ZERO)
 	var bb := Transform3D(Basis.from_scale(board.scale), Vector3.ZERO) * _aabb(board)
-	_place(cboard_root, _model(DEC + "bunting.glb", 3.2), Vector3(0, bb.end.y - 0.2, -0.15))
-	_place(cboard_root, _model(DEC + "flower_bed.glb", 1.2), Vector3(-1.6, 0, -0.4))
-	_place(cboard_root, _model(DEC + "flower_bed.glb", 1.2), Vector3(1.6, 0, -0.4))
-	var title := _label("Community Goals", 56, Color("fff1cc"))
-	title.position = Vector3(0, bb.end.y + 0.4, 0)
-	title.billboard = BaseMaterial3D.BILLBOARD_FIXED_Y
-	cboard_root.add_child(title)
-	goal_label = _label("", 34, Color("fff7e8"))
-	goal_label.position = Vector3(0, bb.end.y + 0.0, -0.2)
-	goal_label.billboard = BaseMaterial3D.BILLBOARD_FIXED_Y
-	cboard_root.add_child(goal_label)
-	_soft_light(cboard_root, Vector3(0, bb.end.y + 0.3, -0.8), 0.6)
+	_garland(cboard_root, DEC + "bunting.glb", Vector3(0, 0, 0.55), 0.0, bb.end.y + 0.75)   # posts on the ground, behind the board
+	_place(cboard_root, _model(DEC + "flower_bed.glb"), Vector3(-bb.size.x * 0.5 - 0.9, 0, -0.4))
+	_place(cboard_root, _model(DEC + "flower_bed.glb"), Vector3(bb.size.x * 0.5 + 0.9, 0, -0.4))
+	_plaque(cboard_root, "trade_road_map", Vector3(0, bb.end.y + 0.02, bb.position.z + bb.size.z * 0.5), 0.42)
+	# two painted progress bars pinned to the board face (one per running goal); details are in the panel
+	var bw: float = bb.size.x * 0.56
+	for i in 2:
+		var by: float = bb.position.y + bb.size.y * (0.62 - 0.14 * i)
+		var back := _box_mesh(Vector3(bw, 0.1, 0.02), Color("6b4529"))
+		back.position = Vector3(0, by, bb.position.z - 0.02)
+		cboard_root.add_child(back)
+		var fill := _box_mesh(Vector3(bw - 0.04, 0.065, 0.02), Color("f0b84a") if i == 0 else Color("8fc46a"), 0.25)
+		fill.position = Vector3(0, by, bb.position.z - 0.035)
+		cboard_root.add_child(fill)
+		goal_fills.append({"node": fill, "w": bw - 0.04})
+	_soft_light(cboard_root, Vector3(0, bb.end.y - 0.3, bb.position.z - 0.6), 0.5)
 	_spot(cboard_root, Vector3(0, 1.2, -0.4), func(_p): return "Read the Community Board",
 		_open_tab.bind(cboard_root, "community"), 2.9)
 
 func _refresh_goal_label() -> void:
-	if goal_label == null: return
-	var lines := []
-	for g in mgr.goals():
-		var pct := int(100.0 * float(g.progress) / max(1.0, float(g.target)))
-		lines.append("%s  %d%%" % [g.title, pct])
-	goal_label.text = "\n".join(lines)
+	var gs: Array = mgr.goals()
+	for i in goal_fills.size():
+		var f: MeshInstance3D = goal_fills[i].node
+		var w: float = goal_fills[i].w
+		var pct := 0.0
+		if i < gs.size():
+			pct = clampf(float(gs[i].progress) / maxf(1.0, float(gs[i].target)), 0.0, 1.0)
+		f.visible = i < gs.size() and pct > 0.005
+		f.scale.x = maxf(pct, 0.01)
+		f.position.x = w * 0.5 * (1.0 - pct)      # grows from the board's left as seen from the front (front is -Z)
 
 # ------------------------------------------------------------------ Trading Post
 func _build_trading_post() -> void:
@@ -328,11 +372,7 @@ func _build_trading_post() -> void:
 	post_root.name = "TradingPost"
 	add_child(post_root)
 	post_root.position = m[0]
-	_place(post_root, _model(DEC + "lantern_post.glb", 0.0, 2.8), Vector3.ZERO)
-	_soft_light(post_root, Vector3(0, 2.6, 0), 1.0)
-	var sign_l := _label("Trading Post", 64, Color("fff1cc"))
-	sign_l.position = Vector3(0, 3.4, 0)
-	post_root.add_child(sign_l)
+	_lamp(post_root, Vector3.ZERO, 1.0)
 	var booth_path := ""
 	for p in [BLD + "trade_booth.glb", BLD + "market_stall.glb"]:
 		if ResourceLoader.exists(p):
@@ -346,6 +386,11 @@ func _build_trading_post() -> void:
 		if world and world.has_method("markers") and world.markers().has(custom):
 			wp = world.get_marker(custom)
 			bp = wp - post_root.position
+			var flat := Vector3(bp.x, 0, bp.z)
+			if flat.length() < BOOTH_RADIUS - 0.5:      # markers were laid out for the old shrunken booths
+				flat = (flat.normalized() if flat.length() > 0.1 else Vector3(sin(ang), 0, cos(ang))) * BOOTH_RADIUS
+				bp = flat
+				wp = post_root.position + bp
 		bp.y = _ground(wp.x, wp.z) - post_root.position.y
 		var root := Node3D.new()
 		root.name = "Booth%d" % (i + 1)
@@ -354,30 +399,36 @@ func _build_trading_post() -> void:
 		var to_c := -Vector3(bp.x, 0, bp.z).normalized()
 		root.rotation.y = atan2(-to_c.x, -to_c.z)     # front (−Z) faces the pavilion centre
 		var tint_variant := BLD + ("trade_booth_rose.glb" if i % 2 == 0 else "trade_booth_teal.glb")
-		var model := _model(tint_variant, 2.4) if ResourceLoader.exists(tint_variant) else (_model(booth_path, 2.6) if booth_path != "" else null)
+		# file size: the stall is 6.5 m wide and 4.2 m tall, so its awning is above the player's head (it was shrunk to 1.7 m)
+		var model := _model(tint_variant) if ResourceLoader.exists(tint_variant) else (_model(booth_path) if booth_path != "" else null)
 		if model == null: model = _fallback_board()
 		_place(root, model, Vector3.ZERO)
-		_place(root, _model(DEC + "crate_produce.glb", 0.0, 0.6), Vector3(1.35, 0, 0.3), 0.3)
-		var lbl := _label("", 44)
-		lbl.position = Vector3(0, 3.1, 0)
-		root.add_child(lbl)
-		var bubble := _label("", 40, Color("4a3426"), Color("fff7e8"))
-		bubble.position = Vector3(0, 3.65, 0)
-		root.add_child(bubble)
-		booth_nodes[i] = {"root": root, "label": lbl, "bubble": bubble}
-		_spot(root, Vector3(0, 1.0, -1.3), _booth_text.bind(i), _booth_act.bind(i), 2.4)
-	# bunting between booths
+		_place(root, _model(DEC + "crate_produce.glb"), Vector3(3.6, 0, 0.3), 0.3)
+		# state lamp on the counter front: green = free, warm gold (pulsing) = someone is waiting to trade, rose = trading.
+		var mbb := Transform3D(Basis.from_scale(model.scale), Vector3.ZERO) * _aabb(model)
+		var lamp := MeshInstance3D.new()
+		var sm := SphereMesh.new()
+		sm.radius = 0.09
+		sm.height = 0.18
+		lamp.mesh = sm
+		var lm := StandardMaterial3D.new()
+		lm.emission_enabled = true
+		lamp.material_override = lm
+		lamp.position = Vector3(1.4, 1.2, mbb.position.z + 0.12)
+		root.add_child(lamp)
+		_plaque(root, "hearth_token", Vector3(-1.4, 1.45, mbb.position.z + 0.1), 0.4)
+		booth_nodes[i] = {"root": root, "lamp": lamp, "mat": lm, "front": mbb.position.z - 0.9}
+		_spot(root, Vector3(0, 1.0, mbb.position.z - 0.6), _booth_text.bind(i), _booth_act.bind(i), 2.8)
+	# string lights round the back of the pavilion, standing on their own posts ON the ground (P12)
 	for i in SocialCore.BOOTH_COUNT:
 		var ang := TAU * float(i) / SocialCore.BOOTH_COUNT
-		var p := Vector3(sin(ang), 0, cos(ang)) * (BOOTH_RADIUS + 0.4)
-		var bn := _model(DEC + "string_lights.glb", 3.0)
-		if bn:
-			_place(post_root, bn, Vector3(p.x, 2.4, p.z), ang + PI * 0.5)
+		var p := Vector3(sin(ang), 0, cos(ang)) * (BOOTH_RADIUS + 1.0)
+		_garland(post_root, DEC + "string_lights.glb", p, ang, 0.0)      # file size: 6.2 m wide, 3.4 m tall, between the stalls
 
 func booth_position(i: int) -> Vector3:
 	if not booth_nodes.has(i): return Vector3.INF
 	var root: Node3D = booth_nodes[i].root
-	return root.to_global(Vector3(0, 0, -1.4)) if root.is_inside_tree() else Vector3.INF
+	return root.to_global(Vector3(0, 0, float(booth_nodes[i].get("front", -1.4)))) if root.is_inside_tree() else Vector3.INF
 
 func _booth_text(_player, i: int) -> String:
 	var b: Dictionary = mgr.booths.get(i, {})
@@ -402,40 +453,27 @@ func _booth_act(player, i: int) -> void:
 func refresh_booths() -> void:
 	for i in booth_nodes:
 		var b: Dictionary = mgr.booths.get(i, {})
-		var lbl: Label3D = booth_nodes[i].label
-		var bub: Label3D = booth_nodes[i].bubble
 		var a := String(b.get("a", ""))
 		var c := String(b.get("b", ""))
-		if a == "":
-			lbl.text = "Booth %d · free" % (i + 1)
-			lbl.modulate = Color("e9f6dd")
-			bub.text = ""
-		elif c == "":
-			lbl.text = "Occupied by %s" % a
-			lbl.modulate = Color("fff1cc")
-			bub.text = "Come trade with me!"
-		else:
-			lbl.text = "%s & %s trading" % [a, c]
-			lbl.modulate = Color("ffd9cf")
-			bub.text = ""
-		bub.visible = bub.text != ""
+		var col := Color("8fd46a") if a == "" else (Color("ffc65a") if c == "" else Color("f08a8a"))
+		var m: StandardMaterial3D = booth_nodes[i].mat
+		m.albedo_color = col
+		m.emission = col
+		booth_nodes[i]["waiting"] = a != "" and c == ""
 
 func _process(delta: float) -> void:
 	_bob_t += delta
 	for i in booth_nodes:
-		var bub: Label3D = booth_nodes[i].bubble
-		if bub.visible:
-			bub.position.y = 3.65 + sin(_bob_t * 2.2 + i) * 0.08
+		var m: StandardMaterial3D = booth_nodes[i].mat
+		m.emission_energy_multiplier = (1.6 + sin(_bob_t * 3.0 + i) * 1.0) if booth_nodes[i].get("waiting", false) else 0.9
 
 # ------------------------------------------------------------------ refresh from the replicated view
 func refresh() -> void:
 	if mgr == null: return
 	_refresh_notes()
 	_refresh_goal_label()
-	if box_label:
-		var n: int = mgr.box_count()
-		box_label.text = "%d waiting" % n if n > 0 else ""
-		box_label.visible = n > 0
+	if box_flag:
+		box_flag.visible = mgr.box_count() > 0
 	_refresh_unlocks()
 
 func _refresh_unlocks() -> void:

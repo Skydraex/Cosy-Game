@@ -37,7 +37,7 @@ static func pick(rng: RandomNumberGenerator, _mgr) -> Dictionary:
 	else:
 		var a := rng.randf() * TAU
 		hide = EvFx.find_land(rng, Vector3(cos(a), 0, sin(a)) * rng.randf_range(40.0, 65.0), 12.0, true)
-	hide = EvFx.grounded(hide)
+	hide = EvFx.safe_point(hide)      # never in water or on a cliff, even when a named hide spot is by the shore
 	# the search circle is offset so you still have to listen for the barks
 	var off := Vector3(rng.randf_range(-1, 1), 0, rng.randf_range(-1, 1)).normalized() * rng.randf_range(4.0, 9.0)
 	return {"pos": home, "data": {"hide": [hide.x, hide.y, hide.z], "search": [hide.x + off.x, hide.z + off.z],

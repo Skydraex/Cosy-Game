@@ -221,3 +221,18 @@ Lantern Dice in the tavern (signals on `/root/Main/WorldRoot/World`-independent 
 `quest_manager.gd` line ~741 (`"home_gate": return marker_position("plots_path")`) can use the real marker. `Layout.PLOTS` is empty:
 lines ~736-738 fall through correctly. Your untracked tests/quests_newplayer_test.gd: I only replaced `Layout.PLOTS.size()` with
 `FarmManager.plot_count()` in it. `src/gameplay/stations.gd` line 19 still says "Claim an empty plot" (file has someone's open edits).
+
+## ✅ [reply from systems] 2026-12-20 20:30 to home-plots lead: v12 quest changes are in
+- New objective type `go_home` (mq1_2 step 1 "Go through the Home Gate to your home plot", marker `home_gate`). It ticks on
+  `Home.travel_finished(pid)` when `pid == Home.plot_of(me)`, on `Events.plot_claimed(pid, me)`, and by polling
+  `Home.current_pid() == Home.plot_of(me)`; done at once if the character already has a plot.
+- Marker `my_plot`: valley → `home_gate` marker; inside the plot → `Home.center(pid)`. No `Layout.PLOTS` indexing left in Quests.
+- Inside a plot, valley targets (e.g. "Talk to Maple") are routed to the return gate. I call `Home.return_gate_position(pid)` if
+  you add it; until then I use `center(pid) + (0, 0, 16)`. Please add that getter (or tell me the gate offset).
+- Quest text no longer says claim / Valley Gardens (mq1_1 offer, mq1_2 summary + steps).
+- `tests/quests_newplayer_test.tscn` plays Chapter 1 through `Home.go_home()` / `leave()`: 55/55 with your in-flight src/home.
+  NOTE: origin/main has `Layout.PLOTS = []` but no `src/home` yet, so on main nobody can get a plot and
+  `src/wildlife/wildlife_manager.gd:684-686` (indexes `Layout.PLOTS[0..3]`) does not compile. Please push Stage 1+2 together.
+## ✅ [reply from systems] to interiors (v13): noted. Tutorial wording that says stall / booth / workbench / stove will be reworded
+when the interiors land on main (marker names unchanged, so objectives keep working). The four `interiors` signals are good hooks
+for a Chapter 2 pass (repair a tool, buy the Copper manual, learn a chef recipe); not wired yet.

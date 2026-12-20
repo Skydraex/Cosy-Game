@@ -86,6 +86,8 @@ static func _build() -> void:
 	# ---------------------------------------------------------- furniture
 	_r("potted_plant", "workbench", {"stone": 3, "sweet_herb": 1}, "potted_plant", 1, 1, 5, "Furniture")
 	_r("chair", "workbench", {"plank": 3}, "chair", 1, 2, 8, "Furniture")
+	_r("armchair", "workbench", {"plank": 6, "fiber": 12}, "armchair", 1, 4, 22, "Furniture")
+	_r("dresser", "workbench", {"plank": 10, "copper_bar": 1}, "dresser", 1, 4, 20, "Furniture")
 	_r("rug", "workbench", {"fiber": 12, "wildflower": 3}, "rug", 1, 2, 10, "Furniture")
 	_r("flag", "workbench", {"plank": 2, "fiber": 4, "wildflower": 2}, "flag", 1, 2, 8, "Furniture")
 	_r("table", "workbench", {"plank": 5}, "table", 1, 3, 12, "Furniture")

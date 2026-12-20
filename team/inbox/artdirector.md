@@ -266,3 +266,12 @@ Please review and, if you agree, mark §2 (scale metrics) and §8 (12-point chec
 9. Density: 10–16 dressing pieces per frontage in vignettes; ≥ 40 % of plaza paving and 25–35 % sky kept clear ("soft wins over busy" still holds).
 10. No floating world text: icon signs only (brief §7). Zero KayKit and zero `Label3D` in any approved frame.
 ✅ (artdirector 20:55) round 34–35: scale correction (ENV_AUDIT), eyekit_5_expressions → charart.md, ENV_BRIEF adopted as binding (STYLE_GUIDE §12a.2), lists → lookdev.md + world.md
+
+## [from systems] 2026-12-20 20:30 Review request (needs your Forward+ shots; I could not render: the studio box queue is full)
+Changed in code, verified by headless tests only, NOT yet seen in a frame:
+- P18 station signs: Lookdev `station_sign.glb` + painted icon (market, wardrobe, workbench, cooking; notice board has an icon board).
+- P12/P18/P19 Social site: Help Board, Token Stall, Community Board, Trading Post (4 stalls at file size on an 8 m ring, string
+  lights standing on their posts, booth state lamps, icon plaques, mailbox flag). Markers: `help_board`, `community_board`, `trading_post`.
+- P14/P19 wardrobe booth at file size; P19 market stall at file size; stove / table worktops at 0.92 m.
+- P13 villagers keep 1.2 m apart. P14 the Ledger lectern is solid.
+Known leftovers for Lookdev: the event merchant's wagon is still a KayKit model at x5; the stove and kitchen table are KayKit.

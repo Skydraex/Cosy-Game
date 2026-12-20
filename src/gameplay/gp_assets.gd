@@ -287,7 +287,51 @@ static func build_bobber() -> Node3D:
 	root.add_child(mesh_node(_cyl(0.012, 0.012, 0.12, 5), Color("3a3a3a"), Vector3(0, 0.12, 0)))
 	return root
 
-static func build_sign(text: String, width := 2.2) -> Node3D:
+## A painted icon as a flat, lit quad (no floating world text: playtest P18). `icon` = item id in assets/icons or a res:// path.
+static func icon_quad(icon: String, size := 0.45) -> MeshInstance3D:
+	var path := icon if icon.begins_with("res://") else "res://assets/icons/%s.png" % icon
+	var mi := MeshInstance3D.new()
+	var q := QuadMesh.new()
+	q.size = Vector2(size, size)
+	mi.mesh = q
+	var m := StandardMaterial3D.new()
+	m.roughness = 0.9
+	if ResourceLoader.exists(path):
+		m.albedo_texture = load(path)
+		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
+		m.alpha_scissor_threshold = 0.4
+		m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	else:
+		m.albedo_color = Color("f1d9a0")
+	mi.material_override = m
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	return mi
+
+## Small wooden plaque with the icon painted on both faces. Origin = plaque centre, faces look along +Z and -Z.
+static func icon_plaque(icon: String, size := 0.55) -> Node3D:
+	var root := Node3D.new()
+	var wood := Color("9a6a3f")
+	var rim := MeshInstance3D.new()
+	var rb := BoxMesh.new()
+	rb.size = Vector3(size * 1.3, size * 1.3, 0.06)
+	rim.mesh = rb
+	rim.material_override = mat(wood.darkened(0.25))
+	root.add_child(rim)
+	var face := MeshInstance3D.new()
+	var fb := BoxMesh.new()
+	fb.size = Vector3(size * 1.14, size * 1.14, 0.08)
+	face.mesh = fb
+	face.material_override = mat(Color("ead9b5"))
+	root.add_child(face)
+	for side in [1.0, -1.0]:
+		var q := icon_quad(icon, size)
+		q.position = Vector3(0, 0, 0.043 * side)
+		q.rotation.y = 0.0 if side > 0 else PI
+		root.add_child(q)
+	return root
+
+## Two posts and a board with the icon painted on both faces (was a text sign).
+static func build_sign(icon: String, width := 2.2) -> Node3D:
 	var root := Node3D.new()
 	var wood := Color("9a6a3f")
 	for x in [-width * 0.42, width * 0.42]:
@@ -299,23 +343,11 @@ static func build_sign(text: String, width := 2.2) -> Node3D:
 	board.material_override = mat(wood)
 	board.position = Vector3(0, 2.05, 0)
 	root.add_child(board)
-	var l := Label3D.new()
-	l.text = text
-	l.font_size = 72
-	l.pixel_size = 0.004
-	l.outline_size = 10
-	l.modulate = Color("fff6df")
-	l.outline_modulate = Color("4a2e17")
-	l.position = Vector3(0, 2.05, 0.06)
-	l.width = width * 230
-	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	var f := ui_font()
-	if f: l.font = f
-	root.add_child(l)
-	var l2 := l.duplicate() as Label3D
-	l2.position = Vector3(0, 2.05, -0.06)
-	l2.rotation = Vector3(0, PI, 0)
-	root.add_child(l2)
+	for side in [1.0, -1.0]:
+		var q := icon_quad(icon, 0.5)
+		q.position = Vector3(0, 2.05, 0.056 * side)
+		q.rotation.y = 0.0 if side > 0 else PI
+		root.add_child(q)
 	return root
 
 static var _font_cache: Font = null

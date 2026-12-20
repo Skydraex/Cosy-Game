@@ -22,12 +22,19 @@ static func pick(rng: RandomNumberGenerator, _mgr) -> Dictionary:
 	var f: Vector3 = Layout.FOREST.center
 	var toward := (Layout.VILLAGE - f).normalized()
 	var c := EvFx.marker("fairy_glade", f + toward * float(Layout.FOREST.radius) * 0.4)
+	# the whole ring and every pickable mushroom must be on walkable dry ground
 	var p := EvFx.find_land(rng, c, 16.0, true)
 	var picks := []
-	for i in PICKS:
-		var a := TAU * i / PICKS + rng.randf_range(-0.2, 0.2)
-		var rr := R + rng.randf_range(1.2, 2.6)
-		picks.append([cos(a) * rr, sin(a) * rr])
+	for attempt in 12:
+		picks = []
+		var all_ok := true
+		for i in PICKS:
+			var a := TAU * i / PICKS + rng.randf_range(-0.2, 0.2)
+			var rr := R + rng.randf_range(1.2, 2.6)
+			picks.append([cos(a) * rr, sin(a) * rr])
+			if not EvFx.is_dry(p.x + cos(a) * rr, p.z + sin(a) * rr, 1.5): all_ok = false
+		if all_ok: break
+		p = EvFx.find_land(rng, c, 16.0 + attempt * 4.0, true)
 	return {"pos": p, "data": {"magic": 0.0, "blessed": false, "picked": [], "picks": picks}}
 
 func build() -> void:
