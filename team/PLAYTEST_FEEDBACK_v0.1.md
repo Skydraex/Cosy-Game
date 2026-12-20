@@ -33,3 +33,11 @@ Overall: "at the moment looks like a really, really bare-bones game that's made 
 | P21 | Grass does not look nice: very bare bones. | World + Lookdev |
 | P22 | Overall polish and density: village and valley must feel lush, full and cozy, not sparse. | all environment teams |
 Research note from the owner: look at how Palia and Dreamlight Valley do it — release notes, dev logs, images — as references; do not copy. (Producer: public sources only; we do not open or extract their game files.)
+
+## Third message from the owner (19:42)
+| # | Issue | Owner team |
+|---|---|---|
+| P23 | STUCK IN WATER: followed the Wisp Chase event wisp, it went into water, he jumped in, and the character cannot get out. Players must never get stuck: walkable shore slopes all round, swim/wade state or a depth limit, and an automatic rescue (respawn at the nearest shore after a few seconds, plus an "Unstuck" button in the Esc menu). | Movement + World + Water specialist |
+| P24 | Wisp Chase path leads into water. Event paths must stay on walkable ground. | Systems (Events) |
+| P25 | WATER looks bad: visible lines, "a lot of squares". Wants a MASSIVE water overhaul to a very polished look. | Water specialist (+ World, Lookdev) |
+Owner decision on water (19:43): water is NOT off limits and swimming should be a feature. An **Unstuck button** is required (moves the player to the closest place they can stand). Interim rule until swimming exists: jumping or falling into deep water automatically teleports the player to the nearest shore where they can stand. Order of delivery: (1) auto-teleport to shore + Unstuck button — in v0.2; (2) proper swimming after.

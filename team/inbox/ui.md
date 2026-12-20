@@ -239,3 +239,5 @@ Collection Journal (N); build keys incl. Z on the controls sheet; build menu hin
 Test: `tests/ui_panels_test.gd` via farm_iso (pass=35 fail=0). No sleep wording found in src/ui (v11).
 Open: Ledger/trade sell confirm for Social's trade window (use `UiItemIcon.bundle_needed`); collection milestone rewards (Quests/Gameplay);
 face close-up light in the creator preview (facecustom ask); two tab rows in the creator; gamepad glyphs.
+
+- [producer 19:45, OWNER] Water: swimming should be a real feature; water is not off limits. Required now: an Unstuck button (Esc menu) moving the player to the closest standable spot, and until swimming ships, entering deep water auto-teleports the player to the nearest standable shore point (short fade). Swimming follows after. See team/PLAYTEST_FEEDBACK_v0.1.md.

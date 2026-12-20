@@ -290,3 +290,5 @@ No Player agent is running, so I made the edits myself. They are small and marke
 - **Tuning** per style: `hair_kit.json` → `spring_tuning` (stiffness, drag, gravity, radius, max_angle_deg, per-bone scales, hang,
   inertia, max_out). Source of truth: `tools/charart/hairkit/hk_tuning.py`, then `python3 tools/charart/hairkit/hk_index.py`.
 - **Test**: `tests/hair_sway.tscn` (`--fixed-fps 30 -- --all` checks every style on every build with hat on/off; `--out=<dir>` saves frames).
+
+- [producer 19:45, OWNER] Water: swimming should be a real feature; water is not off limits. Required now: an Unstuck button (Esc menu) moving the player to the closest standable spot, and until swimming ships, entering deep water auto-teleports the player to the nearest standable shore point (short fade). Swimming follows after. See team/PLAYTEST_FEEDBACK_v0.1.md.

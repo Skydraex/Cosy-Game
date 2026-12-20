@@ -360,3 +360,5 @@ would let tests/quests_bundles_test check it. Client-side visuals only (SPEC v9.
 
 ## [from artdirector] 2026-12-20 Lookdev trees are usable in Godot now (round 28)
 Oak, birch, autumn, blossom, elder and starwood leaf-card trees are approved for the playtest (r28_env_v2_3_alltrees_godot.png). Swap them in for all KayKit cone pines and faceted round trees within 80 m of any hero camera for world_v3; keep far slopes as haze silhouettes until Lookdev's fir lands. Willow is not approved yet: keep it out of frame.
+
+- [producer 19:45, OWNER] Water: swimming should be a real feature; water is not off limits. Required now: an Unstuck button (Esc menu) moving the player to the closest standable spot, and until swimming ships, entering deep water auto-teleports the player to the nearest standable shore point (short fade). Swimming follows after. See team/PLAYTEST_FEEDBACK_v0.1.md.
