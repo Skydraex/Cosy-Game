@@ -392,8 +392,11 @@ func _step_fishing() -> void:
 		put_player(p)
 		await frames(2)
 		me.face_towards(sp)
-		await frames(3)
-		cast = fm.find_cast(me)
+		# the turn is smoothed in physics frames (same timing trap as the hoe step)
+		for f in 45:
+			await get_tree().physics_frame
+			cast = fm.find_cast(me)
+			if f >= 6 and not cast.is_empty(): break
 		if not cast.is_empty(): break
 	check(not cast.is_empty(), "find_cast finds water in front of the player (%s)" % [cast.keys()])
 	if not cast.is_empty() and fm.has_any_rod():
