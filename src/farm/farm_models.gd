@@ -8,11 +8,25 @@ static var _aabb_cache: Dictionary = {}
 static func exists(path: String) -> bool:
 	return path != "" and ResourceLoader.exists(path)
 
+static var _hk = null
+static var _hk_checked := false
+static func _house_kit():
+	if not _hk_checked:
+		_hk_checked = true
+		var p := "res://src/housing/house_kit.gd"
+		if ResourceLoader.exists(p):
+			var sc = load(p)
+			if sc and sc.has_method("is_kit_path") and sc.has_method("furniture"): _hk = sc
+	return _hk
+
 ## Instantiates a model scene (or null if the file is missing).
 static func instance(path: String) -> Node3D:
 	if not exists(path): return null
-	if HouseKit.is_kit_path(path):   # Props&Housing textured furniture: HouseKit binds its texture sets
-		var kn := HouseKit.furniture(path)
+	# Props&Housing textured furniture: HouseKit binds its texture sets. Reached by path + has_method (never by class
+	# name) so Farm still compiles and boots when Housing's script is missing, older or mid-edit.
+	var hk = _house_kit()
+	if hk and hk.is_kit_path(path):
+		var kn: Node3D = hk.furniture(path)
 		if kn: return kn
 	var s = load(path)
 	if s is PackedScene:

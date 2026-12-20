@@ -225,7 +225,7 @@ func get_interact_text(player) -> String:
 func interact(player) -> void:
 	if farm == null: return
 	if String(entry.get("display", "")) != "":
-		Events.open_panel.emit("display", {"uid": uid, "plot_id": plot_id, "kind": entry.display, "types": int(entry.get("types", 0)),
+		Events.open_panel.emit("display", {"uid": uid, "plot_id": plot_id, "display_id": bid, "kind": entry.display, "types": int(entry.get("types", 0)),
 			"owner": String(data.get("owner", "")), "can_edit": String(data.get("owner", "")) == farm.name_of(player)})
 		return
 	match String(entry.get("use", "")):
