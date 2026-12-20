@@ -198,6 +198,22 @@ def fountain_grand():
     a.export("decor")
 
 
+def mirror_standing():
+    """Full-length standing mirror (tailor, bedrooms): carved honey-wood frame with an arched top, 1.0 x 2.15 m, glass on -Z.
+    Material `mirror` -> Lookdev mirror shader."""
+    a = A("mirror_standing", 420, ao=0.3)
+    for sx in (-1, 1):
+        a.add(rbox(0.1, 0.1, 1.95, bev=0.03, loc=(sx * 0.45, 0, 1.1)), "wood_honey")
+        a.add(rbox(0.12, 0.7, 0.09, bev=0.03, loc=(sx * 0.45, 0, 0.05)), "wood_dark")
+        a.add(sphere(0.07, 10, 8, loc=(sx * 0.45, 0, 2.1)), "gold_paint", sharp=None)
+    a.add(rbox(0.9, 0.1, 0.1, bev=0.03, loc=(0, 0, 0.2)), "wood_honey")
+    a.add(rbox(1.0, 0.11, 0.14, bev=0.04, loc=(0, 0, 2.03)), "wood_honey")
+    a.add(sphere(0.2, 14, 8, loc=(0, 0, 2.1), scale=(1.6, 0.25, 0.7)), "wood_honey", sharp=None)     # carved crest
+    a.add(rbox(0.82, 0.05, 1.72, bev=0.015, loc=(0, 0.02, 1.14)), "wood_dark")                        # backing
+    a.add(rbox(0.76, 0.02, 1.66, bev=0.0, loc=(0, -0.012, 1.14)), "mirror", sharp=60, tint=(1, 1, 1))  # glass, faces -Y (-Z in Godot)
+    a.export("decor")
+
+
 def topiary():
     """Clipped topiary: ball, double ball on a stem and a cone, each in a square stone planter."""
     for name, kind, seed in (("topiary_ball", "ball", 310), ("topiary_double", "double", 311), ("topiary_cone", "cone", 312)):
@@ -342,7 +358,7 @@ def bollard():
     a.export("decor")
 
 
-ALL = {"fountain": fountain, "fountain_grand": fountain_grand, "topiary": topiary, "globe_lamp": globe_lamp, "raised_bed": raised_bed,
+ALL = {"fountain": fountain, "fountain_grand": fountain_grand, "mirror": mirror_standing, "topiary": topiary, "globe_lamp": globe_lamp, "raised_bed": raised_bed,
        "iron_railing": iron_railing, "urn_planter": urn_planter, "bollard": bollard}
 
 if __name__ == "__main__":

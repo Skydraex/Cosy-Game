@@ -57,7 +57,7 @@ MATS = {
     "roof_slate": ("#55627A", 0.8), "thatch": ("#C7A057", 0.95), "thatch_dark": ("#b88c40", 0.95),
     "door_green": ("#5C9C3A", 0.8), "door_blue": ("#3E6FB6", 0.8), "door_red": ("#D9483B", 0.8),
     "door_teal": ("#3E7E86", 0.8), "door_wood": ("#8a5a36", 0.8),
-    "window_glow": ("#ffe2a0", 0.3, "#ffbf5a", 0.6), "glass": ("#bfe4f2", 0.2),
+    "window_glow": ("#ffe2a0", 0.3, "#ffbf5a", 0.6), "glass": ("#bfe4f2", 0.2), "mirror": ("#cfe3ee", 0.05),
     "iron_black": ("#3F434D", 0.5), "brass": ("#C79B43", 0.35), "copper_metal": ("#C06E3B", 0.4),
     "lantern_glow": ("#fff0c0", 0.3, "#ffc060", 4.0), "fire_glow": ("#ffb050", 0.4, "#ff7a20", 5.0),
     "brick": ("#c8765a", 0.9), "fieldstone": ("#A6957F", 0.9), "stone_block": ("#B39C80", 0.85), "stone_cream": ("#E8D9B8", 0.7), "black_board": ("#2f3a36", 0.9), "chimney_pot": ("#b8603e", 0.85),

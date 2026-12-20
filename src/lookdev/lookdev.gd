@@ -14,6 +14,7 @@ const TOON_SHADER := preload("res://src/lookdev/shaders/toon.gdshader")
 const FOLIAGE_SHADER := preload("res://src/lookdev/shaders/foliage.gdshader")
 const STONE_SHADER := preload("res://src/lookdev/shaders/stone_moss.gdshader")
 const WATER_SHADER := preload("res://src/lookdev/shaders/water_accent.gdshader")
+const MIRROR_SHADER := preload("res://src/lookdev/shaders/mirror.gdshader")
 
 ## Uniform overrides per preset. Keys starting with "_" are options, not uniforms.
 const PRESETS := {
@@ -142,6 +143,11 @@ static func foliage_material(color: Color, canopy_aabb := AABB(Vector3(-2.5, 2, 
 	var m := material("foliage", {"albedo": color})
 	_set_canopy_params(m, canopy_aabb, 0.0)
 	return m
+
+## Stylised mirror glass (fake reflection gradient + sliding glints; no real-time reflection). Also applied
+## automatically by `apply()` to any material named `mirror*`.
+static func mirror_material() -> ShaderMaterial:
+	return material("mirror")
 
 static func water_material(radius := 1.0) -> ShaderMaterial:
 	return material("water", {"radius": radius})
@@ -336,6 +342,7 @@ static func _shader_for(kind: String) -> Shader:
 		"foliage": return FOLIAGE_SHADER
 		"stone": return STONE_SHADER
 		"water": return WATER_SHADER
+		"mirror": return MIRROR_SHADER
 	return TOON_SHADER
 
 static func _try_set(obj: Object, prop: String, value: Variant) -> void:
@@ -374,6 +381,8 @@ static func _detect_kind(mi: MeshInstance3D, src: Material, opts: Dictionary) ->
 			return "foliage"
 	if "water" in mn:
 		return "water"
+	if mn.begins_with("mirror"):
+		return "mirror"
 	for k in ["stone", "rock", "cobble", "moss", "boulder"]:
 		if k in mn and not ("glow" in mn):
 			return "stone"

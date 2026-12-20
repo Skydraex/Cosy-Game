@@ -290,7 +290,7 @@ def wardrobe_booth():
     # standing mirror (front right) and dress form (front left)
     mx, my = 1.9, 1.3
     a.add(rbox(0.75, 0.1, 1.6, bev=0.05, loc=(mx, my, 1.15), rot=(0, 0, -30)), "wood_dark")
-    a.add(rbox(0.6, 0.06, 1.4, bev=0.04, loc=(mx + 0.03, my + 0.06, 1.15), rot=(0, 0, -30)), "glass")
+    a.add(rbox(0.6, 0.06, 1.4, bev=0.04, loc=(mx + 0.03, my + 0.06, 1.15), rot=(0, 0, -30)), "mirror")
     a.add(cyl(0.3, 0.3, 0.06, 12, loc=(mx, my, 0)), "wood_dark")
     a.add(tube([(mx, my, 0.05), (mx, my, 0.35)], 0.05, sides=6), "wood_dark", sharp=None)
     dx, dy = -1.9, 1.2
@@ -305,6 +305,11 @@ def wardrobe_booth():
     hanging_sign_m = Matrix.Translation(Vector((0, R + 0.35, 2.3)))
     a.add(rbox(1.0, 0.08, 0.45, bev=0.05, loc=(0, R + 0.38, 3.0)), "wood_honey")
     em_needle(a, Matrix.Translation(Vector((0, R + 0.4, 3.0))))
+    # owner P14: the booth read far too small next to the 1.86 m player -> 1.3x (opening 3.5 m, 6.4 m to the pennant,
+    # full-length 0.8 x 1.8 m mirror)
+    for plist in a.parts.values():
+        for bm, _, _ in plist:
+            bmesh.ops.scale(bm, vec=(1.3, 1.3, 1.3), verts=bm.verts)
     a.export("buildings")
 
 
