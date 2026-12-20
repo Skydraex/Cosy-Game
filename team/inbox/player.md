@@ -269,3 +269,24 @@ skin/hair palettes come from FaceStyle (30 skin tones, 48 hair colours). The fac
 existing sync/save covers it. FaceStyle swaps head meshes for a cached copy with UV2 + eye-shape blend shapes (original kept in meta `fc_src`).
 
 - [producer 18:15] GIT SAFETY: never run git stash / checkout -- / restore / reset --hard / clean in this shared tree (someone wiped inbox notes at 18:02). Commit only your own paths; commit inbox notes right after writing them. See team/ONBOARDING.md.
+
+## [from hairkit] 2026-12-20 18:20 Swaying hair is wired into CharacterModel (owner request, v0.1). What I changed in src/player/
+No Player agent is running, so I made the edits myself. They are small and marked `hairkit` in `character_model.gd`:
+- **Hair options**: `_scan_charart()` (humanoid branch) puts the 8 lock-built kit styles first in the hair list, ids `ca_hk_<style>`
+  (`ca_hk_long_waves` is now the default hair). The older `ca_*` hairs stay valid, so saves keep working.
+- **Loading**: `_set_part()` routes `ca_hk_*` to the new `_attach_hair_kit(style, build, hat_worn)`. It picks the file per body build from
+  `kits/hair/hair_kit.json`, applies the hair shader (`HairKit.apply`), and for long styles loads `<style>_spring.glb`, adds its
+  `Hair<L|R|B>_1..3` bones to the shared skeleton (`HairSpring.add_chains`, rests updated per style and build) and attaches the
+  `HairSpring` modifier under the skeleton. Changing hair or body removes the old one first (`HairSpring.detach`).
+- **Hats**: `set_appearance()` re-attaches kit hair when a hat goes on or off (the pressed `_hat` file is rigid: no sway under hats yet).
+- **Colour**: `_tint_charart()` leaves kit hair to `HairKit.set_color` (FaceStyle's ombre / roots still run after it).
+- **Toggle**: the existing `secondary_motion` flag also switches the hair sway. New `reset_hair()` snaps the hair to its styled shape
+  (teleports over 1.5 m are caught automatically).
+- **Runtime**: `kits/hair/hair_spring.gd` is a small verlet solver, not `SpringBoneSimulator3D`, because the AD's notes need per-bone lag,
+  a far-side flare cap and "keep hanging when the body bends", which the built-in node does not offer. World-space points, fixed 1/60 s
+  steps, sphere colliders on skull, jaw, neck, both shoulders and chest (sized from the rig, shrunk so the styled shape never collides).
+  Reacts to walk, run, turn, jump and tool swings because it reads the animated head in world space. Local per client: nothing to sync.
+  Cost: at most 9 bones per character, no physics server.
+- **Tuning** per style: `hair_kit.json` → `spring_tuning` (stiffness, drag, gravity, radius, max_angle_deg, per-bone scales, hang,
+  inertia, max_out). Source of truth: `tools/charart/hairkit/hk_tuning.py`, then `python3 tools/charart/hairkit/hk_index.py`.
+- **Test**: `tests/hair_sway.tscn` (`--fixed-fps 30 -- --all` checks every style on every build with hat on/off; `--out=<dir>` saves frames).
