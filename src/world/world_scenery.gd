@@ -73,6 +73,9 @@ func _process(delta: float) -> void:
 		(l as OmniLight3D).visible = lamp_on > 0.01
 	if _lantern_mat:
 		_lantern_mat.emission_energy_multiplier = 0.4 + lamp_on * 3.0
+	if _pool_mat:
+		_pool_mat.albedo_color = Color(1.0, 0.72, 0.4, 1.0) * (lamp_on * 0.55)
+		_pools_root.visible = lamp_on > 0.01
 	# clouds drift and follow the sky colours
 	if _cloud_mat:
 		var c := sky.cloud_tint
@@ -340,6 +343,47 @@ func _lamp_post(pos: Vector3, with_light: bool, parent: Node) -> void:
 		root.add_child(l)
 		_lamps.append(l)
 
+var _pool_mat: StandardMaterial3D
+var _pool_mesh: QuadMesh
+var _pools_root: Node3D
+
+## Warm pool of light on the ground under a lamp (additive disc, fades in with the lamps at night). Works on every
+## renderer and is not limited by the per-object light count on the big terrain chunks.
+func light_pool(pos: Vector3, radius := 3.6) -> void:
+	if _pool_mat == null:
+		_pool_mat = StandardMaterial3D.new()
+		_pool_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		_pool_mat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+		_pool_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		_pool_mat.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
+		_pool_mat.disable_receive_shadows = true
+		var g := Gradient.new()
+		g.offsets = PackedFloat32Array([0.0, 0.45, 1.0])
+		g.colors = PackedColorArray([Color(1, 1, 1, 1), Color(0.45, 0.45, 0.45, 1), Color(0, 0, 0, 1)])
+		var gt := GradientTexture2D.new()
+		gt.gradient = g
+		gt.fill = GradientTexture2D.FILL_RADIAL
+		gt.fill_from = Vector2(0.5, 0.5)
+		gt.fill_to = Vector2(1.0, 0.5)
+		gt.width = 64
+		gt.height = 64
+		_pool_mat.albedo_texture = gt
+		_pool_mat.albedo_color = Color(0, 0, 0, 1)
+		_pool_mesh = QuadMesh.new()
+		_pool_mesh.size = Vector2(2.0, 2.0)
+		_pool_mesh.orientation = PlaneMesh.FACE_Y
+		_pools_root = Node3D.new()
+		_pools_root.name = "LightPools"
+		_pools_root.visible = false
+		add_child(_pools_root)
+	var mi := MeshInstance3D.new()
+	mi.mesh = _pool_mesh
+	mi.material_override = _pool_mat
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mi.position = Vector3(pos.x, gen.height_at(pos.x, pos.z) + 0.05, pos.z)
+	mi.scale = Vector3(radius, 1.0, radius)
+	_pools_root.add_child(mi)
+
 func _cyl(top: float, bottom: float, h: float, segs: int) -> CylinderMesh:
 	var c := CylinderMesh.new()
 	c.top_radius = top
@@ -580,7 +624,7 @@ func _build_trees() -> void:
 				continue
 			# v3: everything the player can reach or see up close uses Lookdev's leaf-card *scenery* variants (never the
 			# five gatherable species). Cheap KayKit pines only on the outermost strip beyond the play boundary.
-			if dd < 204.0:
+			if dd < 204.0 or _have_tree("scenery_fir"):      # (AD round 15: no cone pines in any frame; KayKit only if the fir is missing)
 				if not _tree_ok(px, pz, 3.2):
 					continue
 				var near_lake := lake_d > Layout.LAKE.radius * 1.05 and lake_d < Layout.LAKE.radius * 1.7

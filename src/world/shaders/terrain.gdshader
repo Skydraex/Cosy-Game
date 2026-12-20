@@ -120,13 +120,14 @@ void fragment() {
 		if (use_textures) {
 			vec3 bw = pow(abs(fn), vec3(4.0));
 			bw /= (bw.x + bw.y + bw.z);
-			vec3 w3 = wpos / 3.0;
+			vec3 w3 = wpos / 8.0;      // v3: large soft painted planes instead of small scale-like tiles
 			rc = texture(rock_tex, w3.zy).rgb * bw.x + texture(rock_tex, w3.xz).rgb * bw.y + texture(rock_tex, w3.xy).rgb * bw.z;
 		} else {
 			rc = vec3(0.6, 0.56, 0.52);
 		}
 		float gh = clamp((wpos.y + 2.0) / 30.0, 0.0, 1.0);
-		vec3 grad = mix(vec3(0.78, 0.74, 0.95), vec3(1.08, 1.0, 0.9), gh);   // lavender low -> warm high
+		rc = mix(rc, vec3(0.66, 0.58, 0.52), 0.5);                              // calm the texture contrast (AD: no fish-scale pattern)
+		vec3 grad = mix(vec3(0.9, 0.84, 0.96), vec3(1.1, 1.02, 0.9), gh);    // soft lilac low -> warm sandstone high
 		rc *= grad;
 		col = mix(col, rc, rock);
 		// faceted shading on cliffs only

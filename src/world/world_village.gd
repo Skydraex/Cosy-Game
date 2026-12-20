@@ -610,6 +610,7 @@ func _globe_lamp(gp: Vector3) -> void:
 		return
 	sc._add_cylinder(gp, 0.25, 3.0)
 	_take(gp, 0.5)
+	sc.light_pool(gp, 4.2)
 	var l := OmniLight3D.new()
 	l.light_color = Color(1.0, 0.78, 0.5)
 	l.omni_range = 9.0
@@ -783,6 +784,7 @@ func lamp(pos: Vector3, with_light: bool, parent: Node3D) -> void:
 	sc._add_cylinder(pos, 0.3, 3.0)
 	sc.spawns.occupy(pos.x, pos.y, pos.z, 1.0)
 	if with_light:
+		sc.light_pool(pos + Vector3(0.95, 0, 0).rotated(Vector3.UP, n.rotation.y), 3.8)
 		var lan := n.find_child("Lantern", true, false) as Node3D
 		var l := OmniLight3D.new()
 		l.light_color = Color(1.0, 0.74, 0.45)
@@ -1069,6 +1071,7 @@ func _dress_hut(n: Node3D) -> void:
 	var post := decor("lantern_post", lp, yaw + PI, false)
 	if post:
 		sc._add_cylinder(lp, 0.2, 2.2)
+		sc.light_pool(lp, 3.2)
 		var l := OmniLight3D.new()
 		l.light_color = Color(1.0, 0.74, 0.45)
 		l.omni_range = 10.0
