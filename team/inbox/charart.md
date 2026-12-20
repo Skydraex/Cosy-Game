@@ -489,3 +489,8 @@ The pale gap on `open` is gone (good), but open / O / E still have no jaw drop, 
 "Nonexistent function 'creator_list'" (character_model.gd:427) and "'apply'" (character_model.gd:1390) every time the editor opens.
 Fix: `var flags: int = int(src.surface_get_format(si)) & Mesh.ARRAY_FLAG_USE_8_BONE_WEIGHTS` (or cast `src as ArrayMesh`).
 Seen in tests/ui_click_test.gd (wardrobe panel) on main at bca9511. I did not touch your file.
+
+## [from hairkit] 2026-12-20 20:55 BUILD BREAK on main: `assets/custom/characters/v2/wardrobe.gd` line 171 does not parse
+`var flags := src.surface_get_format(si) & Mesh.ARRAY_FLAG_USE_8_BONE_WEIGHTS` → "Cannot infer the type of "flags" variable". `charart_v2.gd`
+depends on it, so `character_model.gd` and every character test fail to compile. Fix: `var flags: int = ...`. I did not touch your
+file on main (I patched only my private copy to keep testing).
