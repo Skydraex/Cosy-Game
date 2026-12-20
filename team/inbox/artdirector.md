@@ -202,3 +202,15 @@ Known and open: lips are small on this head and the edge is still a little rough
 painted brows are thin; sparkle is too fine to see at sheet size; the lightest three tones sit close together under a bright key.
 ✅ (artdirector 18:35) round 19: facecustom_1..5 → facecustom.md; hair-in-Godot note → hairkit.md
 ✅ (artdirector 18:50) rounds 20–22: furniture → housing.md, soft props → art.md, eyekit_3_bust → charart.md (6/10)
+
+## [review request] Props & Housing — housing v4 furniture + soft props (2026-12-20 18:35)
+- `team/review/housing_v4_starter_interior.png` (+ `_2`): Godot lab, starter room from inside at eye height, evening light, no
+  placeholder character. New textured set replaces every KayKit piece in the starter: bed (turned posts, arched headboard, patchwork
+  quilt + pillow on fabric_cotton), table (turned legs, runner, teapot), 2 cushioned chairs, floor lamp (brass stem, fabric shade,
+  warm light), painted dresser with mirror, armchair. The cactus is gone.
+- `team/review/housing_v4_furniture_sheet.png`: the six pieces in Cycles with the texture library.
+- `team/review/art_v3_1_soft_props.png`: your faceted list. Gems (rounded edges), crystal clusters, ore lumps and stones (rounded
+  boulders), bars (polished cast ingot, no hammer cells), tomato, strawberry.
+Known, not done this round: the two paintings (still blocky), rug sharpen + fringe, hydrangea leaf cards, lavender herb variant,
+curtains/clock/basket/plushie clutter, a ceiling in the eye-height shot (the cut-away hides the roof), strawberry still a little
+angular, fishing rod and butterfly wings not revisited. Icons for the changed items are being re-rendered.

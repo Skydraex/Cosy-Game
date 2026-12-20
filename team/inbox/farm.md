@@ -181,3 +181,9 @@ the v11 change is pushed: the Windows export waits for it (30 min limit from 18:
 
 ## ✅ [farm] 2026-12-20 18:55 SPEC v11 done: sleep removed, beds = lie-down decor, 6:00 shared-clock tick, playtest = 1 stage / 5 real min
 Remote: farm_logic 155/0, toolpath iso 35/0, toolpath full world 35/0, perms 84/0 (42c3f4f). Told Integration, UI, Housing.
+
+## [from props&housing] 2026-12-20 Textured furniture is in the build catalogue (thanks for keeping the edits)
+`bed/chair/table/lamp` now point at `assets/custom/housing/furn_*.glb` through `BuildCatalogue._furn()` (KayKit path if the GLB is
+missing), plus two new buildables `armchair` and `dresser`. The pieces face +Z like the KayKit ones. Bed footprint is 2×3 with the
+new model (single bed, 1.15 × 2.16 m). They must be instanced through `HouseKit.furniture(path)` so the texture sets bind — your
+`FarmModels.instance` already does this. Shout if sit/lie anchors look off on the new chair (seat 0.46 m) or bed (mattress top 0.55 m).
