@@ -41,11 +41,11 @@ def add_branch(a, mat, p0, p1, r0, r1, bend=(0, 0, 0.4), seed=0, sides=8, obj="B
 
 
 # leaves_atlas.png (Materials): 4x2 cells, row0 oak, maple, birch, elder; row1 starwood, blossom, generic, autumn
-ATLAS_CELL = {"leaf_oak": (0, 0), "leaf_maple": (1, 0), "leaf_birch": (2, 0), "leaf_elder": (3, 0), "leaf_star": (0, 1),
+ATLAS_CELL = {"leaf_fir": (3, 0), "leaf_willow": (3, 0), "leaf_autumn": (3, 1), "leaf_generic": (2, 1), "leaf_oak": (0, 0), "leaf_maple": (1, 0), "leaf_birch": (2, 0), "leaf_elder": (3, 0), "leaf_star": (0, 1),
               "leaf_blossom": (1, 1), "petal_white": (1, 1), "leaf_maple_b": (3, 1)}
 
 
-CORE = {"leaf_maple": "leafcore_maple", "leaf_maple_b": "leafcore_maple", "leaf_blossom": "leafcore_blossom",
+CORE = {"leaf_fir": "leafcore_fir", "leaf_autumn": "leafcore_autumn", "leaf_willow": "leafcore_willow", "leaf_maple": "leafcore_maple", "leaf_maple_b": "leafcore_maple", "leaf_blossom": "leafcore_blossom",
         "petal_white": "leafcore_blossom", "leaf_star": "leafcore_star", "leaf_birch": "leafcore_birch"}
 
 
@@ -96,7 +96,8 @@ def add_leaves(a, center, radii, mats, count, size, seed=0, obj="Canopy", weight
 
 
 def add_canopy(a, center, radii, mats, n=16, blob_r=(0.45, 0.7), seed=0, amp=0.18, shell=0.75, blend=0.85,
-               obj="Canopy", flat_bottom=0.35, sub=2, weights=None, leaves=None, leaf_size=None, density=1.0):
+               obj="Canopy", flat_bottom=0.35, sub=2, weights=None, leaves=None, leaf_size=None, density=1.0,
+               core=0.5, inner=0.66, card_scale=1.0, base_tint=(1, 1, 1), min_cards=10):
     """Painted-leaf crown (DESIGN v4 / refs): n CLUMPS on an ellipsoid shell, each a dense cluster of alpha-cut
     leaf cards from the leaves atlas around a small dark core, plus a dark inner volume that fills the gaps.
     Inner cards are darker, outer/top cards lighter, so each clump reads as a soft painted ball of leaves."""
@@ -116,27 +117,30 @@ def add_canopy(a, center, radii, mats, n=16, blob_r=(0.45, 0.7), seed=0, amp=0.1
         m = rnd.choices(mats, weights=weights)[0] if weights else mats[i % len(mats)]
         cell = ATLAS_CELL.get(m, (2, 1))
         # dark core
-        a.add(blob(br * 0.66, loc=pos, sub=2, amp=0.2, seed=seed * 31 + i), core_mat(m), obj=obj, sharp=None, tint=(1, 1, 1))
+        if core > 0:
+            a.add(blob(br * core, loc=pos, sub=min(sub, 2), amp=0.2, seed=seed * 31 + i), core_mat(m), obj=obj, sharp=None, tint=(1, 1, 1))
         out_c = (pos - C).normalized() if (pos - C).length > 1e-3 else Vector((0, 0, 1))
-        ncards = max(10, int(34 * density * (br / 0.8) ** 2))
+        ncards = max(min_cards, int(34 * density * (br / 0.8) ** 2))
         for c in range(ncards):
             el = rnd.uniform(-0.55, 1.0)
             az = rnd.uniform(0, 2 * math.pi)
             dlocal = Vector((math.cos(az) * (1 - el * el) ** 0.5, math.sin(az) * (1 - el * el) ** 0.5, el))
             rd = rnd.random() ** 0.55
-            p = pos + dlocal * br * (0.3 + 0.75 * rd)
+            p = pos + dlocal * br * (0.22 + 0.8 * rd)
             facing = (dlocal * 0.55 + out_c * 0.45).normalized()
-            s_ = br * rnd.uniform(0.62, 0.95)
+            s_ = br * rnd.uniform(0.62, 0.95) * card_scale
             bm = leaf_card(p, facing, s_, cell, rnd)
             top = max(0.0, min(1.0, (p.z - (cz - rz)) / (2 * rz)))
             # broad light/shadow masses: sunlit top/outer cards lighter + warmer, under/inner darker + cooler
             lit = max(0.0, min(1.0, 0.55 * top + 0.45 * rd + 0.25 * max(0.0, dlocal.z)))
             v = 0.55 + 0.5 * lit + rnd.uniform(-0.03, 0.03)
             warm = lit - 0.5
-            a.add(bm, "leafcard", obj=obj, sharp=None, tint=(v * (1 + 0.08 * warm), v, v * (1 - 0.14 * warm)))
+            a.add(bm, "leafcard", obj=obj, sharp=None, tint=(v * (1 + 0.08 * warm) * base_tint[0], v * base_tint[1],
+                                                           v * (1 - 0.14 * warm) * base_tint[2]))
     # dark inner volume so no sky shows through the crown
-    a.add(blob(1.0, loc=center, scale=(rx * 0.74, ry * 0.74, rz * 0.7), sub=sub, amp=0.1, seed=seed + 99),
-          core_mat(mats[0]), obj=obj, sharp=None, tint=(0.9, 0.9, 0.9))
+    if inner > 0:
+        a.add(blob(1.0, loc=center, scale=(rx * inner, ry * inner, rz * inner * 0.95), sub=sub, amp=0.1, seed=seed + 99),
+              core_mat(mats[0]), obj=obj, sharp=None, tint=(0.9, 0.9, 0.9))
 
 
 def bark_set(a, pts, radii, mat, sides=14, sub=True):
@@ -224,7 +228,7 @@ def birch():
     clumps = [((0.9, 0.3, 4.6), (1.15, 1.1, 1.0)), ((-0.75, -0.35, 5.4), (1.2, 1.15, 1.05)),
               ((0.45, 0.65, 6.5), (1.1, 1.05, 1.0)), ((0.2, -0.3, 7.3), (0.85, 0.85, 0.8))]
     for k, (c, r) in enumerate(clumps):
-        add_canopy(a, c, r, ["leaf_birch"], n=7, blob_r=(0.5, 0.75), seed=20 + k, amp=0.2)
+        add_canopy(a, c, r, ["leaf_birch"], n=8, blob_r=(0.5, 0.75), seed=20 + k, amp=0.2, core=0.42, inner=0.5, density=1.5)
     a.set_proxy("Canopy", (Vector((0.25, 0.1, 5.8)), Vector((2.0, 1.9, 2.4)), 0.7))
     a.export("trees")
     stump_and_fallen("birch", "bark_birch", 0.22, 0.6, 5.0, 0.08, seed=11, leaf_mats=["leaf_birch"])
@@ -317,7 +321,7 @@ def elder():
         p0 = Vector((0.3, 0, H - 1.2))
         p1 = Vector(c) - Vector((0, 0, r[2] * 0.4))
         add_branch(a, "bark_elder", p0, p1, 0.55, 0.18, bend=(0, 0, 1.0), seed=k + 20, sides=10)
-        add_canopy(a, c, r, ["leaf_elder"], n=14, blob_r=(0.45, 0.65), seed=60 + k, shell=0.8)
+        add_canopy(a, c, r, ["leaf_elder"], n=14, blob_r=(0.45, 0.65), seed=60 + k, shell=0.8, density=0.5, card_scale=1.3)
     a.set_proxy("Canopy", (Vector((0.4, 0.0, 11.0)), Vector((7.0, 6.5, 4.0)), 0.75))
     a.export("trees")
     stump_and_fallen("elder", "bark_elder", 1.25, 1.1, 8.0, 0.55, roots=7, root_len=2.0, seed=41, extra=elder_extra,
@@ -409,7 +413,8 @@ def willow():
     bark_set(a, pts, rad, "bark_willow")
     add_roots(a, "bark_willow", 0.5, 6, 1.1, 71, rr=0.5, height=0.7)
     top = pts[-1]
-    add_canopy(a, (-0.3, 0.2, 5.4), (3.0, 3.0, 1.8), ["leaf_willow"], n=18, blob_r=(0.42, 0.6), seed=101, flat_bottom=0.8)
+    add_canopy(a, (-0.3, 0.2, 5.4), (3.0, 3.0, 1.8), ["leaf_willow"], n=18, blob_r=(0.42, 0.6), seed=101, flat_bottom=0.8,
+               base_tint=(1.0, 1.0, 0.72), density=0.8)
     rnd = random.Random(8)
     # long drooping curtains of leaves
     for k in range(34):
@@ -418,37 +423,78 @@ def willow():
         p0 = Vector((-0.3 + math.cos(ang) * rr, 0.2 + math.sin(ang) * rr, 5.2 + rnd.uniform(-0.3, 0.3)))
         out = Vector((math.cos(ang), math.sin(ang), 0)) * rnd.uniform(0.3, 0.6)
         L = rnd.uniform(2.6, 4.0)
-        ptsw = [p0, p0 + out * 0.8 - Vector((0, 0, L * 0.35)), p0 + out - Vector((0, 0, L * 0.7)), p0 + out * 1.05 - Vector((0, 0, L))]
-        rw = [0.32, 0.26, 0.2, 0.06]
-        bm = subsurf(tube(ptsw, rw, sides=6), 1)
-        xf(bm, loc=(0, 0, 0))
-        a.add(bm, "leaf_willow", obj="Canopy", sharp=None)
+        nseg = int(L / 0.42)
+        for q in range(nseg):
+            t = (q + 0.5) / nseg
+            pc = p0 + out * (1 - (1 - t) ** 2) - Vector((0, 0, L * t))
+            sz = (0.95 - 0.45 * t) * rnd.uniform(0.85, 1.1)
+            d = (Vector((math.cos(ang), math.sin(ang), 0)) + Vector((rnd.uniform(-.3, .3), rnd.uniform(-.3, .3), 0.15))).normalized()
+            v = 0.72 + 0.3 * (1 - t) + rnd.uniform(-0.04, 0.04)
+            a.add(leaf_card(pc, d, sz, ATLAS_CELL["leaf_willow"], rnd), "leafcard", obj="Canopy", sharp=None,
+                  tint=(v * 1.0, v * 1.0, v * 0.72))
     a.set_proxy("Canopy", (Vector((-0.3, 0.2, 4.4)), Vector((3.6, 3.6, 3.2)), 0.6))
     a.export("trees")
+
+
+def fir_tiers(a, tiers, rnd, cards_per_m=7.0, core_seg=10, tint=(0.62, 0.86, 0.80)):
+    """Drooping fir tiers: a small dark cone core per tier, skirted with overlapping leaf cards that hang at the rim."""
+    cell = ATLAS_CELL["leaf_fir"]
+    for k, (z, r, h) in enumerate(tiers):
+        bm = cyl(r * 0.72, r * 0.12, h * 1.25, core_seg, loc=(0, 0, z - h * 0.12))
+        a.add(bm, "leafcore_fir", obj="Canopy", sharp=None, tint=(1, 1, 1))
+        for ring, (rr, zz, sc, val) in enumerate(((1.0, -0.38, 1.0, 1.0), (0.62, 0.05, 0.9, 0.86), (0.3, 0.42, 0.75, 0.95))):
+            n = max(5, int(2 * math.pi * r * rr * cards_per_m / 3.2))
+            for q in range(n):
+                ang = 2 * math.pi * (q + rnd.uniform(-0.3, 0.3)) / n + k
+                d = Vector((math.cos(ang), math.sin(ang), 0))
+                s_ = max(0.55, r * 0.95) * sc * rnd.uniform(0.85, 1.15)
+                p = d * (r * rr - s_ * 0.12) + Vector((0, 0, z + zz * h))
+                facing = (d * 0.55 + Vector((0, 0, 0.83))).normalized()     # cards slope down and outwards like boughs
+                v = val * (0.78 + 0.3 * (k / max(1, len(tiers) - 1))) + rnd.uniform(-0.04, 0.04)
+                a.add(leaf_card(p, facing, s_, cell, rnd), "leafcard", obj="Canopy", sharp=None,
+                      tint=(v * tint[0], v * tint[1], v * tint[2]))
 
 
 def fir():
     a = Asset("fir", 81)
     pts = spine(6.5, (0, 0), 8, 0.05, seed=41)
-    bark_set(a, pts, trunk_radii(8, 0.3, 0.06, 0.4, 4), "bark")
+    bark_set(a, pts, trunk_radii(8, 0.3, 0.06, 0.4, 4), "bark", sides=10, sub=False)
     add_roots(a, "bark", 0.3, 5, 0.6, 81, rr=0.4, height=0.4)
-    # stacked soft tiers that droop at the edges
-    tiers = [(1.6, 2.4, 1.1), (2.9, 1.95, 1.0), (4.1, 1.5, 0.9), (5.2, 1.05, 0.8), (6.2, 0.62, 0.7)]
-    for k, (z, r, h) in enumerate(tiers):
-        bm = cyl(r, r * 0.25, h * 1.4, 18, loc=(0, 0, z - h * 0.2))
-        for v in bm.verts:
-            d = math.hypot(v.co.x, v.co.y)
-            v.co.z -= 0.3 * (d / r) ** 2
-        bm = subsurf(bm, 2)
-        wobble(bm, 0.08, 1.6, k)
-        a.add(bm, "leaf_hedge", obj="Canopy", sharp=None)
-    a.add(blob(0.35, loc=(0, 0, 7.0), scale=(1, 1, 1.3), seed=3), "leaf_hedge", obj="Canopy", sharp=None)
-    a.set_proxy("Canopy", (Vector((0, 0, 3.9)), Vector((2.4, 2.4, 3.6)), 0.55))
+    tiers = [(1.7, 2.4, 1.1), (2.7, 2.1, 1.0), (3.6, 1.75, 1.0), (4.5, 1.4, 0.9), (5.3, 1.05, 0.85), (6.1, 0.72, 0.8), (6.8, 0.42, 0.7)]
+    fir_tiers(a, tiers, random.Random(81))
+    a.set_proxy("Canopy", (Vector((0, 0, 3.9)), Vector((2.6, 2.6, 3.8)), 0.55))
+    a.export("trees")
+
+
+# ---------------------------------------------------------------------------------- cheap scenery variants (World MultiMesh)
+def scenery(name, seed, leaf, height=3.2, crown=(3.2, 3.0, 2.3), n=9, lean_=(0.1, 0.1), bark="bark", tint=(1, 1, 1), cz=None):
+    """Cheap leaf-card broadleaf for mass scenery (~1k tris): 6-sided trunk, one dark core, few big cards per clump."""
+    a = Asset(name, seed)
+    pts = spine(height, lean_, 5, 0.08, seed=seed)
+    a.add(tube(pts, trunk_radii(5, 0.42, 0.26, 0.5, 4), sides=6, uv=True), bark)
+    cz = cz or height + crown[2] * 0.75
+    add_canopy(a, (lean_[0], lean_[1], cz), crown, [leaf], n=n, blob_r=(0.5, 0.68), seed=seed + 5, shell=0.8, sub=1,
+               core=0.0, inner=0.74, density=0.42, card_scale=1.5, base_tint=tint, min_cards=9)
+    a.set_proxy("Canopy", (Vector((lean_[0], lean_[1], cz - 0.2)), Vector((crown[0] * 1.15, crown[1] * 1.15, crown[2] * 1.15)), 0.85))
+    a.export("trees")
+
+
+def scenery_all():
+    scenery("scenery_broadleaf_a", 301, "leaf_oak", 3.2, (3.3, 3.1, 2.4), n=10)
+    scenery("scenery_broadleaf_b", 302, "leaf_generic", 4.2, (2.5, 2.4, 2.9), n=9, lean_=(-0.15, 0.1), tint=(0.95, 1.0, 0.85))
+    scenery("scenery_broadleaf_c", 304, "leaf_birch", 3.6, (2.8, 2.7, 2.2), n=9, lean_=(0.2, -0.1), bark="bark_birch")
+    scenery("scenery_autumn", 303, "leaf_autumn", 3.4, (3.0, 2.9, 2.5), n=10, lean_=(0.1, -0.15), bark="bark_maple")
+    a = Asset("scenery_fir", 305)
+    pts = spine(6.3, (0, 0), 4, 0.04, seed=45)
+    a.add(tube(pts, trunk_radii(4, 0.28, 0.06, 0.4, 4), sides=6, uv=True), "bark")
+    fir_tiers(a, [(1.8, 2.3, 1.2), (3.1, 1.8, 1.1), (4.3, 1.3, 1.0), (5.4, 0.85, 0.9), (6.4, 0.45, 0.8)], random.Random(305),
+              cards_per_m=4.5, core_seg=7)
+    a.set_proxy("Canopy", (Vector((0, 0, 3.9)), Vector((2.5, 2.5, 3.8)), 0.55))
     a.export("trees")
 
 
 ALL = {"birch": birch, "oak": oak, "maple": maple, "elder": elder, "starwood": starwood,
-       "blossom": blossom, "willow": willow, "fir": fir}
+       "blossom": blossom, "willow": willow, "fir": fir, "scenery": scenery_all}
 
 if __name__ == "__main__":
     want = [x for x in sys.argv[1:] if x in ALL] or list(ALL)

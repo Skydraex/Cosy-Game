@@ -26,6 +26,7 @@ uniform float value_variation : hint_range(0.0, 0.5) = 0.12;
 uniform float noise_strength : hint_range(0.0, 0.5) = 0.10;
 uniform float noise_scale = 1.1;
 uniform float alpha_scissor : hint_range(0.0, 1.0) = 0.0;
+uniform float core_dim : hint_range(0.0, 1.0) = 1.0;      // extra darkening for the inner core volume
 group_uniforms Emission;
 uniform vec4 emission : source_color = vec4(0.0, 0.0, 0.0, 1.0);
 uniform float emission_energy = 0.0;
@@ -97,7 +98,7 @@ void fragment() {
 	c *= mix(vec3(1.0), top_tint, smoothstep(0.45, 1.0, v_top));
 	float n = ld_fbm3(v_world * noise_scale);
 	c *= 1.0 + (n - 0.5) * 2.0 * noise_strength;
-	ALBEDO = max(c, vec3(0.0));
+	ALBEDO = max(c * core_dim, vec3(0.0));
 	ROUGHNESS = 0.95;
 	SPECULAR = 0.0;
 	vec3 e = emission.rgb * emission_energy;

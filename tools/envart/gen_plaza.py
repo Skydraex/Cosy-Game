@@ -78,18 +78,21 @@ def fountain():
     a.add(sphere(0.1, 10, 8, loc=(0, 0, 3.92), scale=(1.2, 1.2, 0.6)), "foam_white", sharp=None)
     for r, z in ((0.66, 2.7), (1.2, 1.69), (1.6, 0.43), (1.75, 0.43)):
         a.add(torus(r, 0.03, 40, 5, loc=(0, 0, z)), "foam_white", sharp=None)
-    # falling water sheets (water accent shader animates them)
-    for r_top, z_top, z_bot, n in ((0.72, 2.74, 1.7, 1), (1.28, 1.74, 0.45, 1)):
-        P = []
-        for i in range(41):
-            ang = 2 * math.pi * i / 40
-            col = []
-            for j in range(5):
-                t = j / 4
-                rr = r_top + 0.08 + 0.18 * t ** 0.5
-                col.append(Vector((math.cos(ang) * rr, math.sin(ang) * rr, z_top - (z_top - z_bot) * t)))
-            P.append(col)
-        a.add(grid_slab(P, 0.02), "water_fall", sharp=None)
+    # falling water: separate thin streams from the bowl lips (not a closed drum), animated by the water shader
+    for r_top, z_top, z_bot, n in ((0.72, 2.74, 1.7, 6), (1.28, 1.74, 0.45, 9)):
+        for s_ in range(n):
+            a0 = 2 * math.pi * (s_ + 0.5 * (n % 2)) / n
+            half = 0.11 / r_top
+            P = []
+            for i in range(4):
+                ang = a0 - half + 2 * half * i / 3
+                col = []
+                for j in range(6):
+                    t = j / 5
+                    rr = r_top + 0.05 + 0.22 * t ** 0.6
+                    col.append(Vector((math.cos(ang) * rr, math.sin(ang) * rr, z_top - (z_top - z_bot) * t * t)))
+                P.append(col)
+            a.add(grid_slab(P, 0.012), "water_fall", sharp=None)
     # flowers + lily pads in the basin
     rnd = random.Random(3)
     for i in range(6):

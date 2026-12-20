@@ -260,8 +260,11 @@ static func _load_set(set_name: String) -> Dictionary:
 		for suf in slots[slot]:
 			var path := "%s_%s.png" % [base, suf]
 			if ResourceLoader.exists(path):
-				d[slot] = load(path)
-				break
+				# a texture mid-reimport exists but fails to load: skip it rather than bind a null sampler (renders white)
+				var tex = load(path)
+				if tex != null:
+					d[slot] = tex
+					break
 	if not d.is_empty():
 		d["tile_m"] = Vector2(2.0, 2.0)
 		var jp := base + ".json"
@@ -465,6 +468,16 @@ static func _convert(src: Material, mi: MeshInstance3D, mesh: Mesh, surface: int
 					m.set_shader_parameter("normal_strength", 0.5)
 				m.set_shader_parameter("inner_strength", 0.25)
 				m.set_shader_parameter("noise_strength", 0.04)
+			elif "leafcore" in mname:
+				# dark inner volume behind the cards: must never out-shine them (no backlight glow, no sunny top, no rim)
+				m.set_shader_parameter("translucency", 0.0)
+				m.set_shader_parameter("top_tint", Vector3(1.0, 1.0, 1.0))
+				m.set_shader_parameter("inner_strength", 0.55)
+				m.set_shader_parameter("hue_variation", 0.05)
+				m.set_shader_parameter("rim_keep", 0.0)
+				m.set_shader_parameter("wrap", 0.25)
+				m.set_shader_parameter("noise_strength", 0.04)
+				m.set_shader_parameter("core_dim", 0.8)
 		"stone":
 			if opts.has("_moss_amount"):
 				m.set_shader_parameter("moss_amount", opts["_moss_amount"])

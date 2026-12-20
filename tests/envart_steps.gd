@@ -15,6 +15,18 @@ static func _set_files(set_name: String) -> Array:
 		"deco_trees":
 			for s in ["blossom_tree", "willow", "fir", "oak"]:
 				out.append(ENV + "trees/%s.glb" % s)
+		"alltrees":
+			for s in ["birch", "oak", "maple", "elder", "starwood", "blossom_tree", "willow", "fir"]:
+				out.append(ENV + "trees/%s.glb" % s)
+		"hero_trees":
+			for s in ["oak", "birch", "fir", "willow"]:
+				out.append(ENV + "trees/%s.glb" % s)
+		"hero_bld":
+			for s in ["florist", "general_store", "blacksmith"]:
+				out.append(ENV + "buildings/%s.glb" % s)
+		"scenery":
+			for s in ["scenery_broadleaf_a", "scenery_broadleaf_b", "scenery_broadleaf_c", "scenery_autumn", "scenery_fir", "fir"]:
+				out.append(ENV + "trees/%s.glb" % s)
 		"stumps":
 			for s in ["birch", "oak", "maple", "elder", "starwood"]:
 				out.append(ENV + "trees/%s_stump.glb" % s)
@@ -104,7 +116,7 @@ static func _run_set(tree: SceneTree, set_name: String, last: bool) -> void:
 		await _plaza_scene(tree, stage)
 		return
 	var files := _set_files(set_name)
-	if OS.get_environment("ENVART_HERO") == "1":
+	if OS.get_environment("ENVART_HERO") == "1" or set_name.begins_with("hero_"):
 		await _hero_shots(tree, stage, files, raw)
 		return
 	# place in a row (wrap into rows of 6), knight for scale
