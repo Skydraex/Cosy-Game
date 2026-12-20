@@ -1454,13 +1454,13 @@ def expression_deltas3(co, L, jaw_w, ring, upper, hidden):
         z = q[:, 1] * math.sin(a) + q[:, 2] * math.cos(a)
         rot = np.stack([q[:, 0], y, z], 1) + pivot
         return (rot - co) * jaw_w[:, None]
-    out["open"] = jaw_open(-11)
-    d = jaw_open(-6)
+    out["open"] = jaw_open(9)
+    d = jaw_open(5)
     lw = np.exp(-(((co[:, 0]) / (hw * 0.9)) ** 2 + ((co[:, 2] - mo[2]) / 0.016) ** 2)) * front
     d[:, 0] -= co[:, 0] * 0.30 * lw
     d[:, 1] -= 0.0040 * lw * np.exp(-(co[:, 0] / (hw * 0.5)) ** 2)
     out["O"] = d
-    d = jaw_open(-4)
+    d = jaw_open(3.5)
     d[:, 0] += co[:, 0] * 0.12 * lw
     d[:, 1] += 0.0016 * lw * (np.abs(co[:, 0]) / hw)
     d += corner_lift(0.0014, 0.0010, 0.0, 0.0)
