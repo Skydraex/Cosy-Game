@@ -56,12 +56,12 @@ _EYE0, _FACE0 = dict(EYE), dict(FACE)
 PRESETS = {
     "soft": dict(eye={}, face={}),
     "slim": dict(eye={}, face={}),
-    "sturdy": dict(eye=dict(iris=24.5, Hu=17.0, Hl=23.0, b_out=1.5, A_in=39.0, A_out=40.0, half_ipd=0.0445),
-                   face=dict(WH=0.76, nose_proj=0.8, nose_w=0.92, upper_v=1.0, lip_keep=0.65)),
-    "elder": dict(eye=dict(iris=24.0, Hu=15.5, Hl=22.5, b_out=0.0, A_in=38.5, A_out=39.5, half_ipd=0.0445),
-                  face=dict(WH=0.74, nose_proj=0.82, nose_w=0.92, upper_v=1.0, lip_keep=0.6)),
-    "child": dict(eye=dict(iris=27.5, Hu=24.0, Hl=27.0, b_out=1.5, A_in=40.0, A_out=41.0, half_ipd=0.0),
-                  face=dict(WH=0.82, nose_proj=0.7, nose_w=0.85, nose_turn=15.0)),
+    "sturdy": dict(eye=dict(iris=27.0, Hu=16.5, Hl=24.5, b_out=1.5, A_in=40.5, A_out=41.5, half_ipd=0.0460),
+                   face=dict(WH=0.72, nose_proj=0.9, nose_w=0.92, upper_v=1.0, lip_keep=0.65, chin_taper=0.04, mouth_w=1.15)),
+    "elder": dict(eye=dict(iris=26.5, Hu=15.5, Hl=24.0, b_out=0.0, A_in=40.0, A_out=41.0, half_ipd=0.0455),
+                  face=dict(WH=0.71, nose_proj=0.9, nose_w=0.92, upper_v=1.0, lip_keep=0.6, chin_taper=0.10, mouth_w=1.15)),
+    "child": dict(eye=dict(iris=31.0, Hu=25.0, Hl=28.5, b_out=1.5, A_in=46.5, A_out=47.5, half_ipd=0.0505),
+                  face=dict(WH=0.80, nose_proj=0.68, nose_w=0.85, nose_turn=15.0, chin_taper=0.06, chin_fwd=0.0, face_w=1.07)),
 }
 
 

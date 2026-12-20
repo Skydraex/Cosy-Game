@@ -160,7 +160,7 @@ def export_all(build, arm, body, obs, L, frames):
     sockets = dict(
         build=build,
         coords="Blender (Z up, -Y forward); glTF/Godot: x, z, -y",
-        eye_radius_m=FK.EYE["R"],
+        eye_radius_m=round(float(frames[0].R), 5), norm_scale=round(float(L.get("scale", 1.0)), 4),
         eye_centres={F.side: [round(float(x), 5) for x in F.C] for F in frames},
         eye_bone_heads_moved_to_centres=False, mouth_half_width=round(float(L["mouth_hw"]), 5),
         measure={k: float(v) for k, v in L.get("measure", {}).items()}, canon=L.get("canon"),

@@ -43,8 +43,17 @@ def build_kit(build="soft", iris="green", skin=(0.82, 0.44, 0.31), hair=(0.085, 
     # ---- clean MakeHuman head fitted on the cached cranium (hair still fits), cached neck/body kept
     fd = CH.fit(build, co_c, ex["eyes"][0][1][2], head_weights(body))
     co = fd["co"]
-    jp = CH.joints(fd)
-    he = CH.helper_eyes(fd)
+    # ---- normalised space: every build is shaped at the reference head size (soft: clean face width 0.2034 m) so the
+    # kit's metric constants hold for small heads (child) too; everything is scaled back at the end
+    piv = hy.copy()
+    ez_ = CH.helper_eyes(fd)["Left"][0][2]
+    Wpre = max(2 * np.abs(co[(np.abs(co[:, 2] - z) < 0.002) & (co[:, 1] < hy[1] - 0.04), 0]).max() for z in np.linspace(ez_ - 0.04, ez_, 9))
+    g = float(os.environ.get("NORM", 0.2034 / Wpre))
+    nz = lambda P: piv + (np.asarray(P, np.float64) - piv) * g
+    co = nz(co)
+    _jp = CH.joints(fd)
+    jp = lambda bn, end="head": nz(_jp(bn, end))
+    he = {sd: (nz(c_), r_ * g) for sd, (c_, r_) in CH.helper_eyes(fd).items()}
     eyez0 = he["Left"][0][2]
     mid = np.abs(co[:, 0]) < 0.004
     crown = co[mid & (co[:, 2] > eyez0), 2].max()
@@ -55,6 +64,7 @@ def build_kit(build="soft", iris="green", skin=(0.82, 0.44, 0.31), hair=(0.085, 
     W0 = max(2 * np.abs(co[(np.abs(co[:, 2] - z) < 0.002) & (co[:, 1] < hy[1] - 0.04), 0]).max() for z in np.linspace(eyez0 - 0.04, eyez0, 9))
     chin_t = crown - W0 / f["WH"]
     neck_z = float(arm.data.bones["Neck"].head_local[2])
+    chin_t = min(chin_t, (eyez0 - 0.014) - 0.74 * ((eyez0 - 0.014) - chin0))      # never compress the lower face below 0.74
     co, cz, k = CH.lower_face_compress(co, eyez0 - 0.014, chin0, max(chin_t, chin0), neck_z, fd["w"])
     print("COMPRESS k", round(k, 3), "chin", round(chin0, 4), "->", round(chin_t, 4), "W0", round(W0, 4), "s", round(fd["s"], 3))
     # slimmer neck: scale about the neck axis between the jaw and the shoulders
@@ -176,6 +186,28 @@ def build_kit(build="soft", iris="green", skin=(0.82, 0.44, 0.31), hair=(0.085, 
         obs["LashLower" + F.side] = FK.build_lower_lash(F, M["lash_lower"])
     for o in FK.build_brows(frames, bvh, M["brow"]):
         obs[o.name] = o
+    # ---- back to the build's real size
+    un = lambda P: piv + (np.asarray(P, np.float64) - piv) / g
+    for o in obs.values():
+        ks = o.data.shape_keys
+        if ks:
+            for kb in ks.key_blocks:
+                a_ = np.zeros(len(o.data.vertices) * 3, np.float32)
+                kb.data.foreach_get("co", a_)
+                kb.data.foreach_set("co", un(a_.reshape(-1, 3)).astype(np.float32).reshape(-1))
+        FK.set_co(o, un(FK.vco(o)))
+    for F in frames:
+        F.C = un(F.C)
+        F.R = F.R / g
+    for sd in L["eyes"]:
+        L["eyes"][sd] = un(L["eyes"][sd])
+    L["mouth"] = un(L["mouth"])
+    L["jaw"] = un(L["jaw"])
+    L["mouth_hw"] = L["mouth_hw"] / g
+    L["scale"] = g
+    L["canon"]["z_actual"] = [float(v) / g for v in L["canon"]["z_actual"]]
+    L["canon"]["kx"] = float(L["canon"]["kx"] * g)
+    print("NORM g", round(g, 3))
     return arm, body, obs, L, frames
 
 
