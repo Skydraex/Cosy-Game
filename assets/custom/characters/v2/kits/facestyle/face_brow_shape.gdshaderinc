@@ -28,12 +28,13 @@ vec2 brow_alpha(vec2 s, int shp, float thk) {
 	float u = clamp(s.x, 0.0, 1.0);
 	vec2 sh = brow_shape(u, shp, thk);
 	float d = abs(s.y - sh.x) / max(sh.y, 1e-3);
-	float body = 1.0 - smoothstep(0.62, 1.0, d);
-	body *= smoothstep(0.0, 0.09, s.x) * (1.0 - smoothstep(0.90, 1.0, s.x));
-	// soft strokes that lean along the arch (no barcode): low contrast, slanted more toward the tail
-	float slant = shp == 6 ? 0.25 : mix(0.35, 1.6, u);
-	float st = sin((u * 38.0 + (s.y - sh.x) * 38.0 / max(slant, 0.1)) + brow_hash(floor(u * 19.0)) * 3.0);
-	float strokes = smoothstep(-0.2, 0.9, st);
-	float a = body * (0.90 + 0.10 * strokes) + 0.12 * strokes * smoothstep(0.8, 1.05, d) * (1.0 - smoothstep(1.05, 1.25, d)) * step(0.0, s.x) * step(s.x, 1.0);
+	float body = 1.0 - smoothstep(0.62, 1.0, d * mix(1.5, 1.0, smoothstep(0.0, 0.20, s.x)));   // inner end tapers to a round, feathered tip
+	body *= smoothstep(0.0, 0.16, s.x) * (1.0 - smoothstep(0.90, 1.0, s.x));
+	// very soft strokes leaning along the arch: a hint of hair, never a hatch
+	float slant = mix(0.5, 1.8, u);
+	float st = sin((u * 26.0 + (s.y - sh.x) * 26.0 / slant) + brow_hash(floor(u * 13.0)) * 2.0);
+	float strokes = smoothstep(-0.6, 0.9, st);
+	float a = body * (0.95 + 0.05 * strokes);
+	if (shp == 6) a += 0.22 * smoothstep(0.2, 0.9, st) * smoothstep(0.7, 1.0, d) * (1.0 - smoothstep(1.0, 1.3, d)) * step(0.05, s.x) * step(s.x, 0.95);   // feathered: wisps past the edge
 	return vec2(clamp(a, 0.0, 1.0), strokes);
 }

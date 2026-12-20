@@ -15,6 +15,7 @@ uniform float nose_rosy = 0.12;
 uniform vec2 nose_tip = vec2(0.0, -0.046);
 uniform vec4 blush_col : source_color = vec4(0.91, 0.54, 0.54, 1.0);
 uniform float blush_amt = 0.28;
+uniform float blush_glow = 0.0;         // deep tones: blush warms and lifts the skin instead of laying an ashy film
 uniform float blush_mult = 0.45;        // 1 = blush multiplies the skin (light tones), 0 = lays its own colour (deep tones)
 uniform float lip_paint = 0.0;          // 1 = lips are painted in face space with a clean analytic edge (heads without kit Lips)
 uniform vec2 blush_drop = vec2(0.0);   // shifts the cheek blush out/down (heads with very large eyes)
@@ -102,9 +103,9 @@ float mk_strands(float u01, float v, float lenscale) {
 	float f = fract(s) - 0.5 + (mk_h1(id) - 0.5) * lash_b.w * 0.25;
 	float len = L * mix(1.0 - lash_b.w * 0.35, 1.0, mk_h1(id + 3.0));
 	float t = clamp(v / max(len, 1e-3), 0.0, 1.2);
-	float w = mix(0.40, 0.52, lash_b.z) * pow(max(1.0 - t, 0.0), 1.15);      // wide base (clumps touch), sharp tip
+	float w = mix(0.44, 0.54, lash_b.z) * pow(max(1.0 - t, 0.0), 0.75);      // wide base (clumps touch), chunky wedge, sharp tip
 	float clump = (1.0 - smoothstep(w - aa, w + aa, abs(f))) * step(t, 1.0);
-	float root = 1.0 - smoothstep(0.04, 0.16, v / max(L, 1e-3));              // solid dark root band
+	float root = 1.0 - smoothstep(0.12, 0.30, v / max(L, 1e-3));              // solid dark root band
 	return max(clump, root * step(0.01, L)) * smoothstep(-0.05, 0.0, v);
 }
 // eye-local coordinates, in eyeball radii: q.x outward from the eye centre, q.y up
@@ -153,8 +154,10 @@ void face_makeup(vec2 p, inout vec3 col, inout float shine, inout vec3 emit) {
 		else if (blush_style == 2) b = mk_gauss(ap, vec2(0.062, -0.026), vec2(0.034, 0.015), 0.55);
 		else if (blush_style == 3) b = max(mk_gauss(ap, vec2(0.042, -0.034), vec2(0.024, 0.015), 0.12), mk_gauss(p - vec2(0.0, blush_drop.y), vec2(0.0, -0.030), vec2(0.022, 0.008), 0.0) * 0.8);
 		else b = mk_gauss(ap, vec2(0.050, -0.049), vec2(0.026, 0.016), 0.1);
-		b *= 1.0 - smoothstep(-0.55, -0.05, dl) * step(q.y, 0.2) * (1.0 - smoothstep(1.0, 1.5, abs(u)));   // nothing within half an eye radius of the lower lid
-		mk_over(col, mix(blush_col.rgb, col * blush_col.rgb * 1.35, blush_mult), min(b * blush_amt, 0.32));
+		b *= 1.0 - smoothstep(-0.38, -0.05, dl) * step(q.y, 0.2) * (1.0 - smoothstep(1.0, 1.5, abs(u)));   // nothing right under the lower lid
+		vec3 bt = mix(blush_col.rgb, col * blush_col.rgb * 1.35, blush_mult);
+		bt = mix(bt, col * 1.12 + blush_col.rgb * 0.34, blush_glow);
+		mk_over(col, bt, min(b * blush_amt, 0.32));
 	}
 	// ---- eyeshadow: every style has its own silhouette so they read apart at gameplay distance
 	if (shadow_style > 0 && shadow_amt > 0.0) {
@@ -165,10 +168,11 @@ void face_makeup(vec2 p, inout vec3 col, inout float shine, inout vec3 emit) {
 		float lower = smoothstep(-0.9, -0.3, u) * (1.0 - smoothstep(1.0, 1.4, u)) * smoothstep(-0.06, 0.04, dl) * (1.0 - smoothstep(0.06, 0.40, dl));
 		vec3 c1 = shadow_col.rgb;
 		if (shadow_style == 1) { m = lidm; }                                          // soft wash: one colour, lid only
-		else if (shadow_style == 2) {                                                 // smoky: dark, all round the eye, pulled outward
-			float wing = (1.0 - smoothstep(0.0, 0.55, length(vec2((u - 1.15) * 0.8, dv - 0.12)))) * 0.9;
-			m = max(max(high, lower * 0.9), wing);
-			c1 = mix(shadow_col.rgb, shadow_col.rgb * 0.35, 1.0 - smoothstep(0.0, 0.45, abs(dv)));
+		else if (shadow_style == 2) {                                                 // smoky: upper lid, deepening to the outer third; faint lower smudge
+			float outer = high * smoothstep(-0.1, 0.9, u) * 0.85;
+			m = (max(lidm * 0.8, outer) + lower * smoothstep(0.1, 0.9, u) * 0.28) * 0.62;
+			vec3 warm = mix(shadow_col.rgb, vec3(0.36, 0.24, 0.30), 0.45);             // warm charcoal-plum, never grey-black
+			c1 = mix(warm, warm * 0.62, (1.0 - smoothstep(0.0, 0.30, dv)) * smoothstep(-0.2, 0.8, u));
 		} else if (shadow_style == 3) {                                               // cut crease: light lid + crisp dark arc in the crease
 			m2 = span * smoothstep(-0.10, 0.03, dv) * (1.0 - smoothstep(0.30, 0.36, dv));
 			m = span * exp(-pow((dv - 0.46 + 0.06 * u) / 0.10, 2.0)) * smoothstep(-0.9, 0.0, u);
@@ -176,10 +180,10 @@ void face_makeup(vec2 p, inout vec3 col, inout float shine, inout vec3 emit) {
 		} else if (shadow_style == 4) {                                               // halo: colour at both ends, bright pop in the centre
 			m = lidm;
 			m2 = high * exp(-pow(u / 0.40, 2.0)) * 1.2;
-		} else if (shadow_style == 5) {                                               // outer V: wedge at the outer corner, clean inner lid
-			float vv = high * smoothstep(0.10, 0.80, u);
-			float t; float dseg = mk_seg(vec2(u, dv), vec2(0.75, 0.05), vec2(1.45, 0.50), t);
-			m = max(vv, (1.0 - smoothstep(0.08, 0.30, dseg)) * (1.0 - t * 0.5)) + lower * smoothstep(0.2, 0.9, u) * 0.7;
+		} else if (shadow_style == 5) {                                               // outer V: soft wedge from the outer lash line up toward the brow tail
+			float uo = smoothstep(0.05, 0.85, u);
+			float top = mix(0.22, 0.95, uo);                                          // wedge opens toward the outer corner
+			m = uo * smoothstep(-0.08, 0.03, dv) * (1.0 - smoothstep(top * 0.55, top, dv)) * (1.0 - smoothstep(1.15, 1.55, u)) * 0.85;
 		} else if (shadow_style == 6) { m = lower; }                                  // lower smudge only
 		else if (shadow_style == 7) {                                                 // gradient: colour 1 inner -> colour 2 outer, up to the brow
 			m = high * (1.0 - smoothstep(-0.5, 0.5, u));
@@ -190,13 +194,14 @@ void face_makeup(vec2 p, inout vec3 col, inout float shine, inout vec3 emit) {
 		mk_over(col, c1, m);
 		mk_over(col, shadow_col2.rgb, m2);
 		float tot = max(m, m2);
-		if (shimmer > 0.0) {                                                          // few, large, star-shaped glints + a satin lift
-			vec2 g = p / 0.0056;
+		if (shimmer > 0.0) {                                                          // few soft glints on the mobile lid + inner corner only
+			float zone = max(lidm, mk_gauss(vec2(u, dv), vec2(-0.95, 0.05), vec2(0.22, 0.22), 0.0)) * smoothstep(0.1, 0.4, tot + 0.2);
+			vec2 g = p / 0.0062;
 			vec2 id = floor(g);
 			float h = mk_hash(id);
 			vec2 c = fract(g) - 0.5 - (vec2(mk_hash(id + 1.3), mk_hash(id + 2.7)) - 0.5) * 0.5;
-			float glint = step(0.55, h) * mk_star(c, mix(0.18, 0.34, mk_hash(id + 5.1)), 4.0);
-			emit += vec3(1.0, 0.95, 0.88) * glint * smoothstep(0.1, 0.4, tot) * shimmer * 1.3;
+			float glint = step(0.68, h) * mk_star(c, mix(0.16, 0.28, mk_hash(id + 5.1)), 4.0);
+			emit += vec3(1.0, 0.95, 0.88) * glint * zone * shimmer * 0.8;
 			col = mix(col, col * 1.22 + 0.06, tot * shimmer * 0.5);
 			shine = max(shine, tot * shimmer);
 		}
@@ -225,6 +230,7 @@ void face_makeup(vec2 p, inout vec3 col, inout float shine, inout vec3 emit) {
 			la = max(la, mk_strands(1.0 - u01 * 0.999, dl / (lash_len * 0.45), lash_lower) * lg * step(-0.03, dl));
 		}
 		mk_over(col, lash_col.rgb, la * 0.95);
+		emit *= 1.0 - clamp(la, 0.0, 1.0);
 	}
 	// ---- painted brows
 	if (brow_on > 0.5) {
@@ -232,7 +238,7 @@ void face_makeup(vec2 p, inout vec3 col, inout float shine, inout vec3 emit) {
 		s.y = (p.y - brow_c.y) / brow_size.y + 0.5 - brow_tilt * (s.x - 0.5);
 		if (s.x > -0.1 && s.x < 1.1 && s.y > -0.4 && s.y < 1.4) {
 			vec2 ba = brow_alpha(s, brow_shape_i, brow_thick);
-			mk_over(col, brow_col.rgb * (0.88 + 0.22 * ba.y - 0.12 * (1.0 - clamp(s.x, 0.0, 1.0))), ba.x * brow_opacity);
+			mk_over(col, brow_col.rgb * (0.94 + 0.08 * ba.y - 0.06 * (1.0 - clamp(s.x, 0.0, 1.0))), ba.x * brow_opacity);
 		}
 	}
 	// ---- beauty mark

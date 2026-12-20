@@ -202,8 +202,8 @@ func _place_camera() -> void:
 	var look := Vector3(0, _target_height * 0.92, 0)
 	if _face_t > 0.0:
 		var hy := _face_height()
-		var fpos := Vector3(0, hy - 0.01, 1.05 / zoom)      # eye level, head + shoulders
-		var flook := Vector3(0, hy - 0.035, 0)
+		var fpos := Vector3(0, hy + 0.05, 1.05 / zoom)      # at/just above eye level, head + shoulders (never from below)
+		var flook := Vector3(0, hy - 0.045, 0)
 		var t := smoothstep(0.0, 1.0, _face_t)
 		pos = pos.lerp(fpos, t)
 		look = look.lerp(flook, t)

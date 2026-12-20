@@ -22,6 +22,12 @@ uniform float liner_w = 0.30;       // liner band height (strip V units, mode 1/
 uniform float liner_flare = 0.6;    // thickening towards the outer corner
 uniform float lower = 0.0;          // mode 0 lower-lash cards: extra length factor
 uniform float is_lower = 0.0;
+uniform sampler2D lash_tex : hint_default_white, filter_linear_mipmap;   // kit lash-card atlas (alpha = painted clumps)
+uniform bool use_tex = false;
+uniform float eye_x = 0.0465;
+uniform float eye_r = 0.03;
+uniform float open_w = 0.66;
+varying vec2 v_face;
 
 float hash(float n) { return fract(sin(n * 12.9898) * 43758.5453); }
 
@@ -42,11 +48,23 @@ float strands(float u, float v) {
 	return max(clump, root) * smoothstep(-0.05, 0.02, v);
 }
 
+void vertex() { v_face = UV2; }
+
 void fragment() {
 	float a = 0.0;
 	vec3 c = lash_col.rgb;
 	if (mode == 0) {
 		float v = 1.0 - UV.y;
+		if (use_tex) {
+			// position along the lid from face space -> style length there; shorter styles squash the card's art toward the root
+			float ul = clamp(((abs(v_face.x) - eye_x) / eye_r) / open_w * 0.5 + 0.5, 0.0, 1.0);
+			float L = ul < 0.5 ? mix(len_in, len_mid, ul / 0.5) : mix(len_mid, len_out, (ul - 0.5) / 0.5);
+			if (is_lower > 0.5) L = lower;
+			L = clamp(L * 1.15, 0.05, 1.0);
+			float vv = v / L;
+			a = vv <= 1.0 ? texture(lash_tex, vec2(UV.x, 1.0 - vv)).a * amount : 0.0;
+			if (is_lower > 0.5 && lower <= 0.01) a = 0.0;
+		} else
 		a = strands(fract(UV.x), v * (is_lower > 0.5 ? 1.0 / max(lower, 0.05) : 1.0)) * amount;
 		if (is_lower > 0.5 && lower <= 0.01) a = 0.0;
 	} else {

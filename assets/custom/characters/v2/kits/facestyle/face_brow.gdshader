@@ -17,7 +17,7 @@ void vertex() { v_s = use_uv2 ? UV2 : vec2(UV.x, 1.0 - UV.y); }
 void fragment() {
 	vec2 ba = brow_alpha(v_s, shape, thick);
 	float u = clamp(v_s.x, 0.0, 1.0);
-	ALBEDO = brow_col.rgb * (0.85 + 0.25 * ba.y - 0.15 * (1.0 - u));
+	ALBEDO = brow_col.rgb * (0.94 + 0.08 * ba.y - 0.06 * (1.0 - u));
 	ALPHA = ba.x * opacity;
 	ROUGHNESS = 0.7;
 	SPECULAR = 0.15;

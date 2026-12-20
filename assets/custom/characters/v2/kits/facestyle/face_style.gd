@@ -100,7 +100,7 @@ const MARKS := {"lip_l": Vector2(0.017, -0.071), "lip_r": Vector2(-0.017, -0.071
 # ------------------------------------------------------------------ palettes (all hex; albedo stays inside sRGB 35..250)
 ## 30 realistic (Fitzpatrick I-VI x warm / rose / neutral / olive / golden) + 10 fantasy.
 const SKIN_TONES := [
-	["#f6dcdb", "Porcelain"], ["#f7d8cc", "Rose Ivory"], ["#f3d6b8", "Warm Ivory"], ["#eed8c6", "Fair"], ["#e6d2ac", "Olive Fair"],
+	["#f9e3d8", "Porcelain"], ["#f7d8cc", "Rose Ivory"], ["#f3d6b8", "Warm Ivory"], ["#eed8c6", "Fair"], ["#e6d2ac", "Olive Fair"],
 	["#f4d2b9", "Light Rose"], ["#f2cca8", "Light Warm"], ["#ebc9ae", "Light"], ["#e6c8a0", "Light Olive"], ["#f0c4aa", "Peach"],
 	["#e8b994", "Medium Warm"], ["#e2b08f", "Medium Rose"], ["#ddb08a", "Medium"], ["#d3ae84", "Medium Olive"], ["#e5ac80", "Golden"],
 	["#cf9a6e", "Tan"], ["#c99470", "Rose Tan"], ["#c08b62", "Warm Tan"], ["#c0946c", "Olive Tan"], ["#c98a58", "Honey"],
@@ -360,8 +360,8 @@ static func apply(root: Node, appearance: Dictionary) -> void:
 					sm.set_shader_parameter("specular", 0.35 - 0.08 * deep)
 					sm.set_shader_parameter("sheen_tint", 0.6 + 0.35 * deep)
 					sm.set_shader_parameter("shadow_tint", Color(0.78, 0.70, 0.86).lerp(Color(1.0, 0.66, 0.66), deep))   # lavender -> warm plum-brown
-					sm.set_shader_parameter("shadow_lift", 0.08 + 0.16 * deep)
-					sm.set_shader_parameter("vc_amount", 0.45 * (1.0 - 0.75 * deep))
+					sm.set_shader_parameter("shadow_lift", 0.08 + 0.30 * deep)
+					sm.set_shader_parameter("vc_amount", 0.45 * (1.0 - deep))
 					sm.set_shader_parameter("sss_color", Color("e06a4e").lerp(Color("b8452e"), deep))
 					sm.set_shader_parameter("spec_soft", 0.07 - 0.025 * deep)   # deeper tones: a touch more sheen, never ashy
 					var face_on := head and not fr.is_empty() and not nm.begins_with("Eye")
@@ -412,6 +412,11 @@ static func apply(root: Node, appearance: Dictionary) -> void:
 					var sm := _mat(mi, si, LASH_SHADER)
 					var mode := 1 if role == "fixed_lash" else (2 if role == "kit_liner" else 0)
 					_set_lash(sm, f, mode, role == "kit_lash_lower")
+					if mode == 0 and src is BaseMaterial3D and (src as BaseMaterial3D).albedo_texture != null:   # kit cards: keep the kit's painted clumps
+						sm.set_shader_parameter("lash_tex", (src as BaseMaterial3D).albedo_texture)
+						sm.set_shader_parameter("use_tex", true)
+						for k2 in ["eye_r", "open_w"]:
+							if fr.has(k2): sm.set_shader_parameter(k2, fr[k2])
 					if mode == 1 and fr.get("paint_lash", false): sm.set_shader_parameter("amount", 0.0)   # lashes painted on the skin
 		# eye shape / size / expression / kit shape-key families
 		if mi.mesh is ArrayMesh and (mi.mesh as ArrayMesh).get_blend_shape_count() > 0:
@@ -462,9 +467,10 @@ static func _face_uniforms(f: Dictionary, skin: Color, fr: Dictionary, hair := C
 	u.blush_col = blush
 	u.blush_style = _idx("blush", f.blush)
 	var deep := 1.0 - clampf((_luma(skin) - 0.25) / 0.5, 0.0, 1.0)
-	u.blush_amt = float(f.blush_amt) * (0.40 - 0.04 * deep)
+	u.blush_amt = float(f.blush_amt) * 0.50
+	u.blush_glow = smoothstep(0.45, 0.9, deep)
 	u.blush_mult = 0.10 + 0.40 * (1.0 - deep)
-	u.lid_tint_amt = 0.07 * (1.0 - 0.7 * deep)
+	u.lid_tint_amt = 0.07 * (1.0 - deep)
 	u.nose_rosy = 0.12 * (1.0 - 0.6 * deep)
 	u.lip_paint = 0.0 if fr.get("kit", false) else 1.0
 	u.blush_drop = Vector2(0.0, 0.0) if fr.get("kit", false) else Vector2(0.004, -0.014)   # body head: big eyes, keep blush off the lower lid
@@ -504,10 +510,10 @@ static func _face_uniforms(f: Dictionary, skin: Color, fr: Dictionary, hair := C
 		var st: Dictionary = LASHES.get(f.lashes, LASHES.natural)
 		var liner := _hex(f.liner_color, Color("2b1d1c"))
 		u.lash_col = _hex(f.lash_color, liner.darkened(0.15))
-		u.lash_a = Vector4(clampf(st.density * 0.28, 5.0, 9.0), st.len_in, st.len_mid, st.len_out) * (1.0 if st.amount > 0.0 else 0.0)
+		u.lash_a = Vector4(clampf(st.density * 0.25, 5.0, 7.0), st.len_in, st.len_mid, st.len_out) * (1.0 if st.amount > 0.0 else 0.0)
 		u.lash_b = Vector4(st.tilt, st.curl, st.strand_w, st.jitter)
 		u.lash_lower = float(st.lower) * float(st.amount)
-		u.lash_len = 0.40
+		u.lash_len = 0.32
 	return u
 
 static func _set_iris(sm: ShaderMaterial, c: Color, f: Dictionary) -> void:
