@@ -10,6 +10,8 @@ extends UiPanel
 ##   current_plot_owner() -> String             whose plot you are standing in ("" = the valley)
 ## and redraws on its `plots_changed` signal (optional) and on Net.players_changed.
 
+const Friends := preload("res://src/ui/ui_friends.gd")
+
 var _tab := "board"
 var _tabs: HBoxContainer
 var _list: VBoxContainer
@@ -67,7 +69,7 @@ func refresh() -> void:
 	if _list == null: return
 	set_title("Visiting Board" if _tab == "board" else "Friends")
 	UiStyle.clear(_tabs)
-	for t in [["board", "Visit"], ["friends", "Friends (%d)" % UiFriends.list().size()]]:
+	for t in [["board", "Visit"], ["friends", "Friends (%d)" % Friends.list().size()]]:
 		var tb := UiStyle.button(t[1], "TabButton")
 		tb.toggle_mode = true
 		tb.button_pressed = t[0] == _tab
@@ -78,7 +80,7 @@ func refresh() -> void:
 	_add_row.visible = _tab == "friends"
 	UiStyle.clear(_list)
 	var hp := _plots()
-	var online := UiFriends.online_names()
+	var online := Friends.online_names()
 	if _tab == "board":
 		var here := String(hp.current_plot_owner()) if hp and hp.has_method("current_plot_owner") else ""
 		var me := String(GameState.profile.get("name", ""))
@@ -86,28 +88,28 @@ func refresh() -> void:
 		if hp and hp.has_method("go_home") and here != "" and here != me:
 			_list.add_child(_row("Your home", "Go back to your own plot", true, "Go home", func(): hp.go_home()))
 		var names := online.duplicate()
-		for f in UiFriends.list():
+		for f in Friends.list():
 			if not f in names: names.append(f)
 		if names.is_empty():
 			_list.add_child(_empty("Nobody else is here right now.\nFriends you add show up here too."))
 		for n in names:
 			var is_on: bool = n in online
 			var ok: bool = hp != null and hp.has_method("visit") and (not hp.has_method("can_visit") or bool(hp.can_visit(n)))
-			var sub := ("On this server" if is_on else "Friend, away") + ("  •  friend" if is_on and UiFriends.is_friend(n) else "")
+			var sub := ("On this server" if is_on else "Friend, away") + ("  •  friend" if is_on and Friends.is_friend(n) else "")
 			if n == here: sub += "  •  you are here"
 			_list.add_child(_row(n, sub, is_on, "Visit", (func(): _visit(n)) if ok and n != here else Callable()))
 	else:
 		_status.text = "Friends are saved with this character. Add them by character name."
-		if UiFriends.list().is_empty():
+		if Friends.list().is_empty():
 			_list.add_child(_empty("No friends yet."))
-		for f in UiFriends.list().duplicate():
+		for f in Friends.list().duplicate():
 			_list.add_child(_row(f, "On this server" if f in online else "Away", f in online, "Remove", func():
-				UiFriends.remove(f)
+				Friends.remove(f)
 				refresh.call_deferred(), "DangerButton"))
 		for n in online:
-			if not UiFriends.is_friend(n):
+			if not Friends.is_friend(n):
 				_list.add_child(_row(n, "On this server", true, "Add friend", func():
-					UiFriends.add(n)
+					Friends.add(n)
 					refresh.call_deferred(), "AccentButton"))
 
 func _visit(who: String) -> void:
@@ -117,7 +119,7 @@ func _visit(who: String) -> void:
 	hp.visit.call_deferred(who)
 
 func _add_friend() -> void:
-	var err := UiFriends.add(_name_edit.text)
+	var err := Friends.add(_name_edit.text)
 	if err != "":
 		Events.toast.emit(err, "warn")
 		return

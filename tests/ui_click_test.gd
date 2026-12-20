@@ -80,8 +80,17 @@ static func run(tree: SceneTree) -> void:
 
 	var panels := {"inventory": {}, "skills": {}, "shop": {}, "crafting": {"station": "workbench"}, "build": {}, "chest": {"chest_uid": "none"},
 		"notice": {"text": "Hello", "title": "Notice Board"}, "pause": {}, "controls": {}, "plot_permissions": {"plot_id": 1},
-		"display": {"uid": "none", "kind": "fish", "types": 24}, "collection": {}, "wardrobe": {}}
+		"display": {"uid": "none", "kind": "fish", "types": 24}, "collection": {}, "visiting_board": {}, "friends": {}, "wardrobe": {}}
 	for extra in hud._extra_panels: panels[extra] = {}
+	# friends list (v12)
+	var Friends = load("res://src/ui/ui_friends.gd")
+	GameState.profile["friends"] = []
+	check(Friends.add("Bramble") == "" and Friends.add("Bramble") != "" and Friends.add("") != "", "friends: add by name, no duplicates or blanks")
+	check(Friends.add(String(GameState.profile.name)) != "", "friends: can't add yourself")
+	Friends.add("Alder")
+	check(Friends.list() == ["Alder", "Bramble"], "friends: sorted list saved on the character")
+	Friends.remove("Alder")
+	check(Friends.list() == ["Bramble"], "friends: remove")
 	for pname in panels:
 		hud.open_panel(pname, panels[pname])
 		await tree.create_timer(0.6).timeout
