@@ -420,15 +420,15 @@ def build_dresser(seed=29):
 def build_armchair(seed=31):
     p = Piece("furn_armchair")
     col = rgb("#79b4b0")
-    p.add(rbox((0.95, 0.32, 0.85), (0, 0.3, 0), 0.12, 3), col, mat="hs_cloth", jitter=0.0)                # base
-    p.add(rbox((0.75, 0.12, 0.68), (0, 0.5, -0.03), 0.06, 3), rgb("#9acbc4"), mat="hs_cloth", jitter=0.0)    # seat cushion
-    p.add(rbox((0.92, 0.62, 0.22), (0, 0.78, 0.33), 0.12, 3, rot=(-8, 0, 0)), col, mat="hs_cloth", jitter=0.0)  # back
+    p.add(rbox((0.95, 0.32, 0.85), (0, 0.3, 0), 0.12, 3), col, mat="hs_cloth", jitter=0.0, uv_scale=3.5)   # fine weave (AD r23: big weave moires)                # base
+    p.add(rbox((0.75, 0.12, 0.68), (0, 0.5, -0.03), 0.06, 3), rgb("#9acbc4"), mat="hs_cloth", jitter=0.0, uv_scale=3.5)   # fine weave (AD r23: big weave moires)    # seat cushion
+    p.add(rbox((0.92, 0.62, 0.22), (0, 0.78, 0.33), 0.12, 3, rot=(-8, 0, 0)), col, mat="hs_cloth", jitter=0.0, uv_scale=3.5)   # fine weave (AD r23: big weave moires)  # back
     for x in (-0.44, 0.44):
-        p.add(tube([(x, 0.62, -0.38), (x, 0.66, 0.0), (x, 0.66, 0.32)], 0.12, 12, True), col, mat="hs_cloth", jitter=0.0)
+        p.add(tube([(x, 0.62, -0.38), (x, 0.66, 0.0), (x, 0.66, 0.32)], 0.12, 12, True), col, mat="hs_cloth", jitter=0.0, uv_scale=3.5)   # fine weave (AD r23: big weave moires)
     for x in (-0.38, 0.38):
         for z in (-0.32, 0.32):
             p.add(cyl((x, 0.0, z), (x, 0.14, z), 0.04, 0.05, 10), C("timber_light"), mat="hs_wood", jitter=0.0)
-    p.add(blob((0.15, 0.72, 0.12), (0.2, 0.16, 0.08), 3, 0.05, 3), rgb("#f2cc7a"), mat="hs_cloth", jitter=0.0)   # cushion
+    p.add(blob((0.15, 0.72, 0.12), (0.2, 0.16, 0.08), 3, 0.05, 3), rgb("#f2cc7a"), mat="hs_cloth", jitter=0.0, uv_scale=3.5)   # fine weave (AD r23: big weave moires)   # cushion
     return p
 
 
