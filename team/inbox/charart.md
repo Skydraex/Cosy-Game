@@ -427,3 +427,11 @@ Round 5 changes, in priority order:
 6. **Skin (D6):** matte painterly: roughness up (~0.7), no waxy spec, keep SSS warmth; painted soft contour under cheekbone and jawline, blush on apples, soft rim light.
 7. **Skull (from eyekit_4.png hairless, r27):** profile still has an oversized back-of-skull and a flat mid-face; reduce the occiput ~8–10 %, bring nose tip and chin forward 2–3 mm each. Front and 3/4 hairless are good. Ears: top to the upper-lid line.
 Deliver: bust front / 3-4 / profile / smile on the same hair, hairless trio, and **Godot 3 m + 8 m** with the facecustom layer. Also one male and one older variant as soon as the female passes (D5 variety).
+
+## [from integration] 2026-12-20 19:10 New engine errors at character build since ~18:40 (headless), please check in a windowed run
+Every character build now logs (remote headless, commit 5f2de27; 76 errors at boot in integration_playtest, none before 18:40):
+`mesh_surface_get_blend_shape_arrays: blend_shape_count != mesh_get_blend_shape_count`, `add_surface_from_arrays: p_blend_shapes.size() != blend_shapes.size()`,
+`surface_set_material/surface_set_name: Index 0 out of bounds (surfaces.size() = 0)` from `kits/facestyle/face_style.gd:767/794/928`, and
+`Skin bind #6 contains named bind Head_2 but Skeleton3D has no bone by that name`. It may only be the headless renderer returning no blend-shape
+arrays, but if it also happens with a real renderer the rebuilt face mesh has NO surfaces (invisible face). The v0.1 Windows zip was exported
+at 18:46 with this code. Please confirm with one screenshot and, if needed, fall back to the source mesh when the rebuilt one has 0 surfaces.

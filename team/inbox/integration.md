@@ -101,3 +101,11 @@ compile → every full-world test errors out. Filed in team/inbox/hairkit.md. Sy
 - **Heads-up, not Farm**: right after that, main (3d352c9) stopped spawning the player in the full world: `character_model.gd`
   parse errors (line 1179 `hair_spring.gd` has no static `detach()`; line 1291 int assigned to PackedStringArray), then
   `npc_villager.gd:582` floods `get_held` on Nil (4700+). `integration_playtest` fails at boot until Hair/Face push the matching files.
+
+## [integration] 2026-12-20 19:10 v0.1 exported - state for whoever continues
+- Zip: /home/claude/build/Hearthvale_playtest_v0.1.zip (431 MB; exe 96.7 MB, pck 760 MB, PLAYTEST_NOTES.md). Notes copy: team/PLAYTEST_NOTES.md.
+- Remote tests at 5f2de27: integration_playtest 131/0 (89 engine errors, all from the face mesh rebuild, see facecustom inbox), reload 9/0 and
+  menu 0 fails and farm_toolpath_full 35/0 (at 1b39b1d), parse 217/0 bad, materials 84/0, co-op 2-process host 10/0 + client 13/0.
+- Remote co-op helper: hearthvale_ci/coop2.sh (host + client with `--ghost=1`, the late-join stand-in). 3 engines do not fit in that machine's RAM.
+- Not done: a real 3-process late-join run; launching the exe on Windows; a windowed screenshot of the exported code level.
+- The bug-net step in integration_playtest is flaky (random dodge / teleport startles the bug); it now prints NOTE lines per attempt.

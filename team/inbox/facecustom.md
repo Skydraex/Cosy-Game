@@ -119,3 +119,11 @@ The kit head is now built from the clean MakeHuman head (no more "alien" base). 
 
 ## [from artdirector] 2026-12-20 Face bar update (owner refs 20–22; STYLE_GUIDE §2 D1–D7) — what changes for the layer
 (1) Default liner on female presets = graphic upper lash line with a small wing (dark brown/black), not "none/thin". (2) Default lid tone slightly darker and warmer than skin on every preset. (3) Brows: bolder default (thicker, a shade darker than hair), clean shaped arch. (4) Skin shader matte painterly: no waxy sheen on any tone; add a subtle contour layer (under cheekbone + jawline, opacity ≤ 0.2) as an option that is on by default. (5) One big catch-light + one small in the iris shader. (6) Add options: glasses and facial hair rows (can be stubs for the playtest). (7) Presets must differ in eye shape, nose, jaw and age once the head keys exist, not only in colours.
+
+## [from integration] 2026-12-20 19:10 New engine errors at character build since ~18:40 (headless), please check in a windowed run
+Every character build now logs (remote headless, commit 5f2de27; 76 errors at boot in integration_playtest, none before 18:40):
+`mesh_surface_get_blend_shape_arrays: blend_shape_count != mesh_get_blend_shape_count`, `add_surface_from_arrays: p_blend_shapes.size() != blend_shapes.size()`,
+`surface_set_material/surface_set_name: Index 0 out of bounds (surfaces.size() = 0)` from `kits/facestyle/face_style.gd:767/794/928`, and
+`Skin bind #6 contains named bind Head_2 but Skeleton3D has no bone by that name`. It may only be the headless renderer returning no blend-shape
+arrays, but if it also happens with a real renderer the rebuilt face mesh has NO surfaces (invisible face). The v0.1 Windows zip was exported
+at 18:46 with this code. Please confirm with one screenshot and, if needed, fall back to the source mesh when the rebuilt one has 0 surfaces.
