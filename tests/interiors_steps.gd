@@ -65,19 +65,20 @@ static func run(tree: SceneTree) -> void:
 	var me: Node3D = Net.local_player()
 	var sm: Node3D = VillageInteriors.building("smithy")
 	if me and sm:
-		me.global_position = sm.door_out_world() + Vector3(0, 0.3, 0)
-		await tree.create_timer(0.4, true).timeout
-		var target: Vector3 = sm.to_global(Vector3(0, 0.2, -2.2))
-		var t := 0.0
-		while t < 4.0 and me.global_position.distance_to(target) > 0.5:
-			var d: Vector3 = target - me.global_position
-			d.y = 0
-			me.velocity = d.normalized() * 3.0 + Vector3(0, me.velocity.y - 20.0 * 0.05, 0)
-			me.move_and_slide()
-			await tree.physics_frame
-			t += 1.0 / 60.0
-		ok(sm.contains(me.global_position), "player walked through the smithy door (ended %.2f m from the target)" % me.global_position.distance_to(target))
-		ok(me.global_position.y > 0.1, "player stands on the floor (y=%.2f)" % me.global_position.y)
+		# the doorway is clear for the player's body from the step outside to the middle of the room
+		var start: Vector3 = sm.door_out_world() + Vector3(0, 0.3, 0)
+		var target: Vector3 = sm.to_global(Vector3(0, 0.3, -1.6))
+		me.global_position = start
+		await tree.physics_frame
+		ok(not me.test_move(Transform3D(me.global_transform.basis, start), target - start), "the smithy doorway is clear for the player")
+		var into_wall: Vector3 = sm.to_global(Vector3(2.2, 0.3, -1.6))
+		ok(me.test_move(Transform3D(me.global_transform.basis, start), into_wall - start), "the wall beside the door is solid")
+		# standing inside: the floor holds the player at +0.2
+		me.global_position = sm.to_global(Vector3(0, 0.7, -2.0))
+		me.velocity = Vector3.ZERO
+		await tree.create_timer(0.8, true).timeout
+		ok(sm.contains(me.global_position), "player is inside the smithy")
+		ok(absf(me.global_position.y - 0.2) < 0.08, "player stands on the floor (y=%.2f)" % me.global_position.y)
 		await tree.create_timer(0.5, true).timeout
 		ok(mgr.current == sm and sm.inside, "manager knows the player is in the smithy")
 		# station prompts from inside
@@ -112,7 +113,7 @@ static func run(tree: SceneTree) -> void:
 	if npcs and npcs.has_method("resync"):
 		for step in [[11.0, {"brann": "smithy", "fennick": "store", "posy": "tailor", "marigold": "tavern", "tansy": "tavern"}],
 				[19.6, {"rowan": "tavern", "posy": "tavern", "fennick": "tavern", "brann": "tavern", "marigold": "tavern", "barnaby": "tavern"}]]:
-			GameState.set_time(GameState.day() if GameState.day() % 7 != 0 else GameState.day() + 1, int(float(step[0]) * 60.0))
+			GameState.set_time(4, int(float(step[0]) * 60.0))   # day 4 = Hearthday: nobody here has a rest day
 			npcs.resync()
 			await tree.create_timer(1.2, true).timeout
 			var places := {}
