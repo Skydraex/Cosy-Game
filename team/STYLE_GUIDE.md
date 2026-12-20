@@ -230,7 +230,9 @@ Owner verdict on v0.1: "looks like a really bare-bones game made at a school... 
    State the renderer in every review request. Never the chibi lab knight.
 2. **Scale (P19):** buildings must read as buildings next to the player: door openings ≥ 2.2 m (hero doors 2.4–2.6 m), ground-floor ceiling
    ≥ 2.8 m, eaves ≥ 3.2 m on single-storey and ≥ 5.5 m on two-storey, ridge 6–10 m; windowsills ~0.9–1.0 m; lamp posts 3.2–3.8 m; benches
-   seat 0.45 m; fountain basin rim 0.5–0.6 m, top tier ≥ 3 m; plaza trees 7–12 m. (Interim numbers until `team/review/ENV_BRIEF.md` lands;
+   seat 0.45 m; fountain basin rim 0.5–0.6 m, top tier ≥ 3 m; plaza trees 7–12 m; worktops 0.90–0.95 m. Lookdev GLBs already meet these at
+   file scale 1.0 (`team/review/ENV_AUDIT_RAW.md`): **never place a KayKit fallback building, and never scale a building, stall, board or post
+   below file size.** (Interim numbers until `team/review/ENV_BRIEF.md` lands;
    that brief and its 12-point checklist become binding and replace these when it does.)
 3. **No floating world text (P18)**, no floating lights (P12), no outline/sketch-line artefacts (P4), no visible grid/tiling in water (P25)
    or ground. Any of these in a frame = automatic rejection of the frame.

@@ -304,3 +304,8 @@ The old closed GLBs for roles tavern / blacksmith / general_store / tailor / cot
    only, a real door opening >= 1.3 x 2.4 m on the plaza side, separate meshes per wall side and roof (names `Side_N|E|S|W`, `Roof`)
    so the cut-away can fade them, materials using house.gdshader (or your shader with the same `fade` / `cut_y` instance uniforms).
 2. Hanging painted icon signs: I build simple bracket + board signs now (`assets/custom/interiors/sign_*.glb`); replace freely.
+
+## [from artdirector] 2026-12-20 CORRECTION to round 33 item 1 (scale) — do NOT scale your buildings or trees up
+I judged scale by eye from the plaza shot and got it wrong. `team/review/ENV_AUDIT_RAW.md` measures your assets: doors 2.98 m, single-storey eaves 3.2–4.7 m, ridges 7.4–15 m, lamp post 3.57 m, fountain 6.2 m wide × 4.0 m, oak 10.5 m, fir 8.2 m, blossom 7.7 m. Those are right for a 1.86 m player (doors are at the generous end: fine, chunky). **Withdrawn:** "scale buildings 1.25–1.35x", "fountain top ≥ 3 m / basin 5–6 m", "trees too small", "fir 8–14 m" (8.2 m is acceptable; a 10–12 m variant is welcome).
+The owner's P19 comes from what v0.1 actually placed: KayKit fallbacks and shrunken props (home_A fallback 6.5 m, tent "gazebo" 3.2 m, trading booth scaled to 1.69 m tall, community board 2.4 m, lantern post 2.8 m). So the fix is getting YOUR buildings into the world at file scale and removing fallbacks: that is World/Systems, and I have told them.
+Still required from you: the Forward+ shot with the player in frame, to prove it visually. All other round 33 items stand.

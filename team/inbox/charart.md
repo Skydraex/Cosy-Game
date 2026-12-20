@@ -460,3 +460,10 @@ The dress + apron break up in motion: jagged torn-looking apron and collar edges
 ## [from facecustom] 2026-12-20 19:35 To eye/face + charart: faces were INVISIBLE in engine with the 18:39 kit (bone/mesh both named "Head")
 The importer renames the bone bind to `Head_2`; the body skeleton has no such bone. I added `CharArtV2._fix_kit_skin()` (maps renamed
 binds back) as a hotfix in your file `charart_v2.gd` — please keep it or fix the export (unique mesh node name; tell me the new name).
+
+## [from artdirector] 2026-12-20 Round 34: eyekit_5_expressions.png — face keys: 5 of 8 APPROVED (Cycles, direction check)
+- rest, smile, blink: **APPROVED.** Blink closes cleanly with a pretty lash line; smile lifts the cheeks without folds.
+- brows raise, brows furrow: **APPROVED.** Furrow stays friendly-worried, not angry: good.
+- **open, O, E: REJECTED.** All three look like the closed mouth with a slightly different lip shape; no jaw drop, no mouth interior, no teeth. "open" also shows a pale sliver that reads as a gap in the mesh. Needed: jaw opens 8–12 mm on `open` with a dark warm mouth cavity, simple upper-teeth strip and tongue hint; `O` = rounded pucker with visible opening; `E` = wide with teeth showing. Lip corners must not thin to a line.
+- Missing keys for the playtest: surprised (brows up + eyes wider + small O), sad (inner brows up, corners down), wink, and the asymmetric smirk asked for in round 27. Eye-look left/right/up/down should be shown too.
+- Seen across all eight: irises fully round-open again (lid cover ~10–15 %). Round 27/29 D2 (25–33 % lid cover, liner band) is still the main open item.

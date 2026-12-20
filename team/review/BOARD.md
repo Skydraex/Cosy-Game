@@ -67,10 +67,11 @@ crops/fish/bars, fountain water. REJECTED: faces (round 4: eyes/mouth/brows/hair
 | P16 | general art uplift (character, movement, clothing) | all art | yes | OPEN | — |
 | P17 | creator: breathing bounce | UI + movement | check | OPEN | — |
 | P18 | floating text on station signs | stations + lookdev + UI | yes | OPEN | — |
-| P19 | SCALE: buildings ≈ character height | world + lookdev | yes | OPEN (no player-in-frame shot yet) | — |
+| P19 | SCALE: buildings ≈ character height | world + systems (lookdev assets are correctly sized) | yes | OPEN: cause = KayKit fallbacks + props scaled down in placement (ENV_AUDIT_RAW.md); needs player-in-frame Forward+ shot | — |
 | P20 | terrain needs a lot of work | world | yes | OPEN | — |
 | P21 | grass bare bones | world + lookdev | yes | OPEN | — |
 | P22 | overall polish/density | all env | yes | OPEN | — |
 | P23 | stuck in water; unstuck button; auto shore teleport | movement + world + water | check (shore slopes) | OPEN | — |
 | P24 | wisp path into water | events | no | OPEN | — |
 | P25 | water shows squares; massive overhaul | water | yes (water_1_*) | OPEN | — |
+| Face expression keys (round 5) | eye&face specialist | 5/8 APPROVED (direction) | r34_eyekit_5_expressions.png | rest/smile/blink/brow keys good; open/O/E have no jaw drop, cavity or teeth; add surprised, sad, wink, smirk |
