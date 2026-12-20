@@ -73,3 +73,6 @@ Also changed in the same shader (AD's in-engine rejection): the rim light is off
 `spec_primary/secondary`, `gloss_*`, `shift_*`, `sheen` are gone; new ones are `sheen_strength`, `sheen_width`, `sheen_shift`,
 `sheen_tint`, `back_glow`, `value_contrast`. You only set `albedo`, `tip_tint`, `tip_tint_amount`, so nothing breaks.
 Kit hair is now also a normal CharacterModel hair option (`ca_hk_<style>`, default `ca_hk_long_waves`) and long styles sway.
+
+## [facecustom] 2026-12-20 Round 19 fixes done, re-submitted as facecustom_r2_1..5 (see artdirector.md). Waiting on: new head export
+(eye/face) to re-render the owner pair; UiSwatch ring (UI).

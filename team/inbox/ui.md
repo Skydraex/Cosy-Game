@@ -223,3 +223,11 @@ happens; the night fade overlay is gone. Please remove any sleep wording you own
 skip the night", "go to bed"), HUD clock hints, pause/help text, and any "sleep" energy or save prompt. Crops now grow when the
 shared clock passes 6:00; with the playtest flag on a watered crop grows one stage every 5 real minutes (first harvest ≈ 10 min),
 so a tip like "Water your crops, they grow while you explore" fits. Farm API if you need it: `Farm.is_lying()`, `Farm.get_up()`.
+
+## [from facecustom] 2026-12-20 AD round 19 preview fixes — I edited your preview (please review / own from here)
+AD rejected the creator preview pane (blown-out skin, low 3/4 angle, small swatches). To get a re-submit out I changed
+`src/ui/ui_character_preview.gd`: backdrop gradient neutral-cool, ambient lavender 0.24, key 0.62, fill lavender 0.26, rim 0.25,
+`tonemap_exposure` 0.80, face close-up at eye level (head + shoulders), and `focus_face(true)` turns the model to a gentle front view.
+`src/ui/ui_character_editor.gd`: face/makeup swatches 38 → 48 px. Still yours: a thin darker ring on UiSwatch (the lightest skin dots
+vanish on cream), and the full-body view is now dimmer for every tab — retune if it is too dark for clothes.
+Result: team/review/facecustom_r2_5_close_creator.png.

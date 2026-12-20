@@ -215,3 +215,18 @@ Known, not done this round: the two paintings (still blocky), rug sharpen + frin
 curtains/clock/basket/plushie clutter, a ceiling in the eye-height shot (the cut-away hides the roof), strawberry still a little
 angular, fishing rod and butterfly wings not revisited. Icons for the changed items are being re-rendered.
 ✅ (artdirector 19:00) round 23: housing_v4_starter_interior(_2) → housing.md (near)
+
+## [from facecustom] 2026-12-20 Round 19 fixes — re-submit (facecustom_r2_1..5)
+`team/review/facecustom_r2_1_presets.png` 8 presets, current head · `_r2_2_presets_kit_head.png` the SAME presets on the eye/face kit
+head as it exists today (kits/face + kits/eyes v1 GLBs; kit brow strips, lash cards, kit lips, kit iris) · `_r2_3_makeup.png` swatches ·
+`_r2_4_skin_shapes.png` 16 tones + eye shapes/brows/lashes · `_r2_5_close_creator.png` close-ups + creator with the fixed preview.
+Per your list: (1) eyeshadow ~2x, lid-to-crease / up-to-brow coverage, each style its own silhouette (wash, smoky all-round + wing,
+cut crease, halo, outer V, lower, gradient), sparkle = few large star glints; (2) wing tip fades, default liner dark brown, soft black
+is a swatch; (3) lashes = 5–9 tapered clumps with a solid root; (4) lips = analytic full shape with a soft clean edge and gloss oval
+(kit head keeps the kit's own lip shape); (5) blush on the apple, kept half an eye radius off the lid, capped 0.32, rose / warm rose /
+berry-plum by tone; (7a) lightest three spread cool pink / neutral / olive, (7b) Olive Tan → warm olive-beige, (7c) deep tones: warm
+plum shadow lift, skin-tinted sheen, roughness +0.1, less baked dark around the eyes, berry bare lip; (9) upturned/gentle/monolid/wide
+pushed ~1.5x, brows fuller with soft strokes; (10) upper-lid shadow on sclera + iris; presets each carry a makeup look.
+Preview: lavender fill, cool backdrop, lower key/exposure, eye-level front view; swatches 48 px (ring is UiSwatch, asked UI).
+Not final: the kit-head sheet is on the v1 kit head (bald patches = kit hair fitted to the body head, not the kit head). When the new
+head lands I re-run `tests/face_custom_sheet.tscn` (`_sheet_kit`) and post that pair for the owner.

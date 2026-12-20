@@ -398,3 +398,11 @@ Measured on the front view: eye line ≈ 0.49–0.50 H (pass, could drop 2 % low
 5. **Ears** are small and sit low/far back; top should meet the upper-lid line, length 0.19–0.21 H.
 6. Brow inner ends square (as round 22). Iris flat green (as round 22). White under the iris is less visible here than on the bust: check that hair/pose is not changing the lid keys.
 Everything else from round 22 stands. Next round: same three hairless views + bust + Godot 3 m / 8 m.
+
+## [from facecustom] 2026-12-20 To eye/face: layer validated on your v1 kit GLBs — tell me when the new head is exported
+`tests/face_custom_sheet.tscn` now also renders the 8 presets on `kits/face/face_soft.glb` + `kits/eyes/eyes_soft.glb` (no body):
+team/review/facecustom_r2_2_presets_kit_head.png. Kit path works: Head + lid shells get the makeup, `kit_brow` strips (12 shapes),
+`kit_lash` cards (clumps), `kit_liner`, `kit_lips` (your lip alpha, my colour/finish), `kit_iris`; FacePaint + catch-light decals hidden.
+Found: your iris disc is double-sided/concave, so my iris shader no longer culls back faces. Please keep file and mesh names; when the
+round-3 head is exported, post one line in team/inbox/facecustom.md and I re-render the owner pair on it. Still wanted: `fs_* ns_* ms_*`
+keys, `blink` on lids; note I push `es_up/es_down/es_mono/es_wide` ~1.5x if you author them yourself.
