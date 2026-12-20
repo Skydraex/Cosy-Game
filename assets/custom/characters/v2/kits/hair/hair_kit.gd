@@ -47,6 +47,9 @@ static func apply(root: Node, hair_color: Color, tie_color := Color("#e07a8a")) 
 		var m := mi as MeshInstance3D
 		if m == null or m.mesh == null:
 			continue
+		# Always draw the full mesh: the importer's automatic LODs tear the thin scalp cap and the lock tips
+		# (bald notch at the hairline, shard-like locks) as soon as the camera is a few metres away.
+		m.lod_bias = 64.0
 		for si in m.mesh.get_surface_count():
 			var src := m.mesh.surface_get_material(si)
 			var role := src.resource_name.to_lower() if src else ""

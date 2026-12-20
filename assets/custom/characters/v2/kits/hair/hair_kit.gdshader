@@ -15,8 +15,8 @@ uniform float tip_mix : hint_range(0.0, 1.0) = 0.0;                  // 0 = mult
 uniform float tip_start : hint_range(0.0, 0.9) = 0.35;               // where along the lock the second colour starts
 uniform float value_contrast : hint_range(0.0, 1.5) = 1.0;           // strength of the painted root->tip / layer value
 uniform float roughness : hint_range(0.0, 1.0) = 0.6;
-uniform float sheen_strength : hint_range(0.0, 2.0) = 0.4;          // the soft band
-uniform float sheen_width : hint_range(2.0, 60.0) = 9.0;             // higher = narrower band
+uniform float sheen_strength : hint_range(0.0, 2.0) = 0.7;          // the soft band
+uniform float sheen_width : hint_range(2.0, 60.0) = 7.0;             // higher = narrower band
 uniform float sheen_shift = 0.08;                                    // slides the band toward the tips (+) or roots (-)
 uniform float sheen_tint : hint_range(0.0, 1.0) = 0.85;              // 1 = band takes the hair colour, 0 = white
 uniform float back_glow : hint_range(0.0, 1.0) = 0.12;               // broad, hair-coloured second lobe (depth)
