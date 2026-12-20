@@ -266,10 +266,9 @@ static func run(tree: SceneTree) -> void:
 	farm.sync_plot_nodes()
 	check(FarmManager.plot_count() == 6 and farm.plot_nodes.size() == 6 and FarmManager.plot_center(5) == Vector3(5000, 0, 2000)
 		and FarmManager.plot_at(Vector3(5003, 0, 1999)) == 5, "a plot provider can add instanced plots (count, centre, plot_at)")
-	var hp := farm.ensure_home_plot("Instanced")
-	Inventory.add("garden_plot", 1)
-	farm.as_peer(77, "_rq_place", [hp, "garden_plot", FarmManager.tile_center(hp, 4, 4).x, FarmManager.tile_center(hp, 4, 4).z, 0.0, true]) if false else null
-	check(hp >= 0 and farm.plot_owner(hp) == "Instanced", "owner-keyed plot on a provider plot (%d)" % hp)
+	var home_pid := farm.ensure_home_plot("Instanced")
+	farm.as_peer(77, "_rq_place", [home_pid, "garden_plot", FarmManager.tile_center(home_pid, 4, 4).x, FarmManager.tile_center(home_pid, 4, 4).z, 0.0, true]) if false else null
+	check(home_pid >= 0 and farm.plot_owner(home_pid) == "Instanced", "owner-keyed plot on a provider plot (%d)" % home_pid)
 	FarmManager.plot_provider = null
 	prov.free()
 	print("[farm_test] SUMMARY passes=%d fails=%d" % [passes, fails])
