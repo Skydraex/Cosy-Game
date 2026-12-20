@@ -215,8 +215,15 @@ static func _lod_report(n: Node3D, f: String) -> void:
 			var mn := t
 			var vcount: int = int(sd.get("vertex_count", 0))
 			for l in ll:
-				var bytes: int = (l["index_data"] as PackedByteArray).size()
-				mn = mini(mn, bytes / (2 if vcount <= 65536 else 4) / 3)
+				var bytes := 0
+				if l is Dictionary:
+					bytes = (l.get("index_data", PackedByteArray()) as PackedByteArray).size()
+				elif l is Array:
+					for e in l:
+						if e is PackedByteArray:
+							bytes = (e as PackedByteArray).size()
+				if bytes > 0:
+					mn = mini(mn, bytes / (2 if vcount <= 65536 else 4) / 3)
 			low += mn
 	print("[envart-lod] %s tris %d, lod levels %d, lowest LOD %d tris" % [f.get_file(), tris, lods, low])
 
