@@ -167,8 +167,13 @@ static func board_test(tree: SceneTree, hud: Node) -> void:
 	var jr := row_of(p, "Juniper")
 	var rb := find_button(jr, "Remove") if jr else null
 	if rb:
+		move_to(root, rb.get_global_rect().get_center())
+		var ov := root.gui_get_hovered_control()
+		print("[ui_click] info Remove at %s hovered=%s disabled=%s" % [str(rb.get_global_rect()), str(ov.get_path()) if ov else "none", str(rb.disabled)])
 		click_at(root, rb.get_global_rect().get_center())
 		for i in 4: await tree.process_frame
+	else:
+		print("[ui_click] info no Remove button; row=%s friends=%s" % [str(jr), str(load("res://src/ui/ui_friends.gd").list())])
 	check(rb != null and not "Juniper" in load("res://src/ui/ui_friends.gd").list(), "friends: Remove button works (real click)")
 	hud.close_panel()
 	Net.players.erase(77)
@@ -250,6 +255,7 @@ static func run(tree: SceneTree) -> void:
 	await tree.create_timer(0.6).timeout
 	var pz: UiPanel = hud._panels.get("pause")
 	var view := root.get_visible_rect()
+	check(pz.win.size.y <= 700.0, "pause: menu is compact (%d px tall, screen is 900)" % int(pz.win.size.y))
 	for want in ["Resume", "Unstuck", "Friends", "Settings", "Controls"]:
 		var wb := find_button(pz, want)
 		check(wb != null and view.encloses(wb.get_global_rect()), "pause: '%s' is on screen" % want)

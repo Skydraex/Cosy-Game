@@ -145,7 +145,8 @@ static func draw_fallback(ci: CanvasItem, id: String, r: Rect2, mod: Color = Col
 
 ## v13 interiors hook: condition bar under a tool's icon once it has any wear (green -> amber -> red; tools never break).
 static func _wear_bar(ci: CanvasItem, id: String, r: Rect2, mod: Color) -> void:
-	if id == "" or not ToolWear.is_tool(id) or ToolWear.uses(id) <= 0: return
+	# not ToolWear.is_tool(id): on a class that name resolves to Script.is_tool() (0 arguments) and errors on every draw
+	if id == "" or String(ItemDB.get_item(id).get("category", "")) != "tool" or ToolWear.uses(id) <= 0: return
 	var c := ToolWear.condition(id)
 	var u := maxf(r.size.x, 24.0) / 48.0
 	var w := r.size.x - 10.0 * u

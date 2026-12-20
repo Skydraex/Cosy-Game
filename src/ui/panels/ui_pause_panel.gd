@@ -12,6 +12,12 @@ func _init() -> void:
 	window_size = Vector2(560, 0)
 	dim_alpha = 0.5
 
+func _grid_add(grid: GridContainer, b: Button) -> void:
+	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	b.add_theme_font_size_override("font_size", 21)
+	b.clip_text = true
+	grid.add_child(b)
+
 func _build() -> void:
 	_main = UiStyle.vbox(12)
 	win.body.add_child(_main)
@@ -22,36 +28,42 @@ func _build() -> void:
 	var resume := UiStyle.button("Resume", "BigButton")
 	resume.pressed.connect(func(): close_requested.emit())
 	_main.add_child(resume)
+	# secondary entries in two columns: ten stacked big buttons were 895 px tall, the whole 900 px screen
+	var grid := GridContainer.new()
+	grid.name = "Grid"
+	grid.columns = 2
+	grid.add_theme_constant_override("h_separation", 12)
+	grid.add_theme_constant_override("v_separation", 12)
+	_main.add_child(grid)
 	var inv := UiStyle.button("Invite friends", "BigCreamButton")
 	inv.pressed.connect(func(): _invite.visible = not _invite.visible)
-	_main.add_child(inv)
+	_grid_add(grid, inv)
 	_invite = PanelContainer.new()
 	_invite.add_theme_stylebox_override("panel", UiStyle.box(Color("fff4d4"), 14, UiStyle.GOLD, 2, 0, 14))
 	_invite.visible = false
-	_main.add_child(_invite)
-	var mp := UiStyle.button("My plot: permissions", "BigCreamButton")
+	var mp := UiStyle.button("Plot permissions", "BigCreamButton")
 	mp.name = "MyPlot"
 	mp.pressed.connect(func():
 		var h := hud()
 		var f := UiBag.farm()
 		if h and f and f.has_method("my_plot_id"): h.open_panel("plot_permissions", {"plot_id": int(f.my_plot_id())}))
-	_main.add_child(mp)
+	_grid_add(grid, mp)
 	var fr := UiStyle.button("Friends", "BigCreamButton")
 	fr.pressed.connect(func():
 		var h := hud()
 		if h: h.open_panel("friends", {}))
-	_main.add_child(fr)
-	var cj := UiStyle.button("Collection journal", "BigCreamButton")
+	_grid_add(grid, fr)
+	var cj := UiStyle.button("Collection", "BigCreamButton")
 	cj.pressed.connect(func():
 		var h := hud()
 		if h: h.open_panel("collection", {}))
-	_main.add_child(cj)
+	_grid_add(grid, cj)
 	var ph := UiStyle.button("Photo mode", "BigCreamButton")
 	ph.pressed.connect(func():
 		var h := hud()
 		close_requested.emit()
 		if h: h.open_photo.call_deferred())
-	_main.add_child(ph)
+	_grid_add(grid, ph)
 	# Movement specialist (owner request): put the player on the closest spot they can stand, anywhere in the world
 	var us := UiStyle.button("Unstuck", "BigCreamButton")
 	us.name = "Unstuck"
@@ -60,17 +72,18 @@ func _build() -> void:
 		var lp = Net.local_player()
 		close_requested.emit()
 		if lp and lp.has_method("unstuck"): lp.unstuck.call_deferred())
-	_main.add_child(us)
+	_grid_add(grid, us)
 	var st := UiStyle.button("Settings", "BigCreamButton")
 	st.pressed.connect(_show_settings)
-	_main.add_child(st)
+	_grid_add(grid, st)
 	var ctl := UiStyle.button("Controls", "BigCreamButton")
 	ctl.pressed.connect(func():
 		var h := hud()
 		if h: h.open_panel("controls", {}))
-	_main.add_child(ctl)
+	_grid_add(grid, ctl)
 	var quit := UiStyle.button("Save & quit to menu", "DangerButton")
 	quit.pressed.connect(_quit)
+	_main.add_child(_invite)
 	_main.add_child(UiStyle.spacer(4))
 	_main.add_child(quit)
 	_settings = UiSettingsView.new()
@@ -88,7 +101,7 @@ func refresh() -> void:
 	set_title("Paused")
 	(_main.get_node("World") as Label).text = GameState.world_name
 	var pf := UiBag.farm()
-	(_main.get_node("MyPlot") as Button).visible = pf != null and pf.has_method("my_plot_id") and int(pf.my_plot_id()) >= 0
+	(_main.get_node("Grid/MyPlot") as Button).visible = pf != null and pf.has_method("my_plot_id") and int(pf.my_plot_id()) >= 0
 	if data.get("settings", false): _show_settings.call_deferred()
 	UiStyle.clear(_invite)
 	var v := UiStyle.vbox(4)
