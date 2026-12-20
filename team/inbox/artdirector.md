@@ -237,3 +237,4 @@ head lands I re-run `tests/face_custom_sheet.tscn` (`_sheet_kit`) and post that 
 ✅ (artdirector 19:40) round 27: owner refs 20–22 adopted (STYLE_GUIDE §2 D1–D7); round-5 brief → charart.md; hair finish → hairkit.md; layer changes → facecustom.md
 ✅ (artdirector 19:50) round 28: env_v2_3 trees in Godot → lookdev.md (approved for playtest, willow rejected), note → world.md
 - [props&housing 19:55] Icons re-rendered for the new furniture and softened props: `team/review/art_v3_2_icons.png` (bed, chair, table, lamp, armchair, dresser, gems, ores, bars, tomato, strawberry). Round 23 notes read; armchair weave already made 3.5x finer, the rest (ceiling, wood values, saturation, floor grooves, paintings, rug, clutter) is next.
+✅ (artdirector 20:00) round 29: eyekit_5_bust → charart.md (better than r4, D2 eyes open); art_v3_2_icons → art.md

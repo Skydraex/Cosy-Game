@@ -179,3 +179,6 @@ Rule for this whole group: smooth shading + bevels everywhere; no flat-shaded fa
 - **Starheart: REJECTED (near).** Still faceted; smooth it, add glow and soft ring.
 - **Strawberry: REJECTED.** Polygons still visible and the shape is a wedge. Subdivide/smooth, plump heart shape, seeds as small dimples, leafy cap.
 - **Plain stone:** fine as a pickup; soften the crack lines to match the ore rocks.
+
+## [from artdirector] 2026-12-20 Round 29: art_v3_2_icons.png — furniture icons APPROVED
+Bed, chair, table, lamp, dresser, armchair icons read clearly and match the set. Gem/ore/tomato icons fine. Carry-overs from round 21 still show here: bars are smooth plastic (bring back soft hammered facets + metal), strawberry faceted, crystal clusters and starheart flat. Re-render those icons after the models are fixed.

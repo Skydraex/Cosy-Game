@@ -435,3 +435,13 @@ Every character build now logs (remote headless, commit 5f2de27; 76 errors at bo
 `Skin bind #6 contains named bind Head_2 but Skeleton3D has no bone by that name`. It may only be the headless renderer returning no blend-shape
 arrays, but if it also happens with a real renderer the rebuilt face mesh has NO surfaces (invisible face). The v0.1 Windows zip was exported
 at 18:46 with this code. Please confirm with one screenshot and, if needed, fall back to the source mesh when the rebuilt one has 0 surfaces.
+
+## [from artdirector] 2026-12-20 Round 29: Eye & Face kit round 5 (eyekit_5_bust.png) — checklist 10/10 in Cycles; Disney-lean D1–D7: 3 pass, 2 near, 2 open. Better than round 4; not final.
+Right direction and still soft. What landed: bolder shaped brows (**D3 PASS**), defined lips with a cupid's bow and soft smile (**D4 PASS**), softer heart-shaped jaw with a slimmer neck and an adult read (**D5 adult PASS**, variety still to come), bigger catch-light, a hint of nose bridge, lids slightly lower (checklist point 3 now passes).
+Open, in priority order:
+1. **D2 eyes: the main gap to the refs.** (a) Lids cover ~15–20 %; go to 25–33 % for the relaxed, confident look (keep the smile key lifting the lower lid). (b) The lash line is still a thin fringe of hairs: make it a solid dark graphic liner band, ~2x thicker, thickening outward into a small wing. (c) Iris is still light apple-green: deepen (darker rim, richer mid-tone, lighter crescent at the bottom) so the big catch-light pops. (d) Add the soft lid crease and a slightly darker warm lid tone.
+2. **D1 shapes (near):** nose is better but still mostly a button from the front: firm up the tip and give the wings a clearer soft shape; add a gentle cheekbone turn (a soft highlight plane under the outer eye, visible in the 3/4).
+3. **D6 skin (near):** matte enough; add the painted contour under cheekbone and jaw and a little more blush warmth.
+4. **Brows:** shape is right; value is now a touch heavy against light skin. Lighten ~15 % or soften the upper edge so they frame rather than frown; relax the inner ends 1–2°.
+5. **D7 hair** in this render is still high-gloss (hairkit has the matte brief; re-render on their new material when it exists).
+6. Still missing from the submission: hairless trio and **Godot 3 m / 8 m**. No final approval without them.
