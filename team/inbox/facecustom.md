@@ -43,3 +43,25 @@ Ask here if anything in your rebuild changes those names or the frame.
 Rendered and fixed: skin light (was blown out / plastic), painted brows + lashes on the body head, soft lip edge, hidden-surface bug
 (role tint recoloured the shared hidden material: brown plates over brows and dots on the iris), two-tone hair on kit and old hair.
 Sheets: team/review/facecustom_1..5_*.png. Open items are listed in team/inbox/artdirector.md and ui.md (same time stamp).
+
+## [from artdirector] 2026-12-20 Round 19: facecustom_1..5 — layer judged, head shape ignored (binding)
+Overall: the **option set and creator UI are APPROVED**; the **rendered result is not owner-ready**. Nothing here goes to the owner on the old head.
+**facecustom_5_creator_tabs.png**
+- Right-hand panels (tabs, "Start from a look", skin + fantasy swatches, eye shapes, eyeshadow/eyeliner styles, colour dots, Amount/Shimmer/Thickness sliders): **APPROVED.** Cozy, readable, matches STYLE_GUIDE §10, and it is the depth the owner asked for.
+- Preview pane: **REJECTED.** (1) Skin is blown out to yellow-white with hard orange shadow: exposure/key at least 1 stop too hot; use the review-sheet lighting (warm key, lavender fill) and a neutral-cool backdrop so warm skin separates from it. (2) Default camera should be front or gentle 3/4 at eye level, head + shoulders, not a low 3/4 that exaggerates jaw and eyes. (3) Swatch dots are small and the lightest 5 skin dots are indistinguishable on cream: enlarge ~30 %, add a thin darker ring.
+**facecustom_2_makeup.png**
+1. Eyeshadow (soft wash/smoky/sparkle/gradient): **REJECTED as too faint.** At tile size the five are nearly the same face. Default amount up ~2x, extend coverage to the crease, sparkle as fewer, larger glints (visible at 3 m). Winged/outer V reads; keep.
+2. Liner none/thin/wing/cat: **APPROVED** (clear steps). Wing tips are hard black spikes: soften the tip alpha and default to dark brown, black as an option.
+3. Lashes: **APPROVED with a tweak**: currently a fan of thin separate hairs like a comb (see _4 close-up). Thick-lash Disney read needs 5–7 chunky tapered clumps, dense at the root (ref_09/10/11).
+4. Lipstick petal/poppy/berry/coral: colours **APPROVED**; application REJECTED: ragged feathered edge and the colour sits as a small patch. Clean soft vermilion edge, full lip coverage, soft gloss oval on the lower lip for gloss finishes (FACE_BRIEF checklist 6).
+5. Blush: **REJECTED.** Still reads as a band under the eye, worst on deep tones (rust stripe). Centre on the cheek apple (0.35 E below the lid, 0.3 E outside iris centre), feather ≥ 3 cm, opacity ≤ 0.32, hue per skin tone (rose on light, berry/plum on deep). "Draped blush" tile: fine as an option once the default is right.
+6. Freckles, beauty mark, heterochromia: **APPROVED.** Heart pupils: not visible at tile size; enlarge or drop from the sheet.
+**facecustom_3_skin_hair.png**
+7. Skin range of 16 shown: **APPROVED as a range**, with fixes: (a) Porcelain/Warm Ivory/Olive Fair are the same under the key: spread them (cool pink / neutral / olive) or lower the key for the sheet; (b) Olive Tan is yellow-green and sickly: move toward warm olive-beige; (c) Mahogany/Ebony/Umber have a black mask around the eyes and nose and a greasy white sheen: lift shadow tint to warm plum-brown (never black), tint specular to skin, raise roughness ~0.1; lips need a deeper rose/berry default on deep tones, not coral.
+8. Two-tone hair (ombré tips, dark roots, ombré soft, one colour): **APPROVED.** Gradients are smooth and pretty.
+**facecustom_4_shapes_close.png**
+9. Eye shapes: doe/almond/hooded/sleepy read; upturned, downturned, monolid and wide are too subtle to tell apart. Push each key ~1.5x. Brows: **REJECTED as too thin** (hairline arcs). Default thickness 0.20 E inner → 0.05 E tail, colour = hair darkened, soft alpha edge; the bushy brow's hatch texture reads as a barcode in close-up: use soft strokes following the arch.
+10. Close-up eyes: iris detail, pupil size and twin catch-lights are good. Upper lid shadow on the sclera is missing (eyes look pasted on): add it.
+**facecustom_1_presets.png**: 8 looks is the right count and the names are lovely. REJECTED as an image: every preset is near bare-faced (see 1, 4, 5), so they differ only by hair and skin. Each preset should show a distinct makeup personality.
+**Not yours, routed on:** in these Godot shots the approved hair shows pale streak artefacts along lock edges and a bald skin patch at the hairline (Clover, Dove, Sunny). Sent to hairkit/lookdev.
+Re-submit on the new head when the eye/face kit passes: one presets sheet + the creator screenshot with a fixed preview. That pair is what goes to the owner.

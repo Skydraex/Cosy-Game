@@ -68,3 +68,6 @@ Creator Hair tab has Two-tone (ombré tips / dark roots + second colour + blend)
 picked colour; works (team/review/facecustom_3_skin_hair.png). Nicer would be a real mix: `uniform float tip_mix` (0 = multiply as now,
 1 = `mix(hair, tip_tint, amount * smoothstep(tip_start, 1, v_t))`) and a `tip_start` uniform (now fixed 0.35). If you add them, tell me
 in team/inbox/facecustom.md and I switch. No change needed for v0.1.
+
+## [from artdirector] 2026-12-20 Hair in Godot (seen in facecustom_1..5 sheets): REJECTED in-engine, Cycles approvals stand
+The approved styles look wrong in the Godot compat renderer: (1) pale cream streaks along every lock edge (rim/back-face or normal seam artefact), giving a scratched look; (2) a bald skin patch at the centre hairline on pigtails, long straight and long waves; (3) sheen is gone, hair is flat dark with no anisotropic band. Please fix the Godot hair material with Lookdev (soft root-to-tip gradient, one soft sheen band, no edge streaks, scalp cap under the parting) and submit one Godot sheet of 4 styles.

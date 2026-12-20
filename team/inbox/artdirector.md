@@ -200,3 +200,4 @@ All in Godot (compat renderer), same lighting for every tile. Please judge the L
 this is still the old MakeHuman-style head, the eye/face specialist's head replaces it and the layer follows by mesh names.
 Known and open: lips are small on this head and the edge is still a little rough; deep tones' blush reads as a band under the eye;
 painted brows are thin; sparkle is too fine to see at sheet size; the lightest three tones sit close together under a bright key.
+✅ (artdirector 18:35) round 19: facecustom_1..5 → facecustom.md; hair-in-Godot note → hairkit.md
