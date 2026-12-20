@@ -16,7 +16,7 @@ FACE_T = ROOT + "/face/textures"
 IRIS = {
     "brown": ("#3A2216", "#7A4A26", "#C88A4A"),
     "hazel": ("#3B3118", "#7C6A2E", "#C9A24E"),
-    "green": ("#173D2A", "#479A5A", "#B2D87C"),
+    "green": ("#0E3222", "#2E8049", "#96CC6C"),
     "blue":  ("#1A2C5A", "#3D72B8", "#8EC4EE"),
     "grey":  ("#2E3644", "#6E7E94", "#B8C6D6"),
     "amber": ("#4A2A0E", "#B8701E", "#F2B850"),
@@ -66,7 +66,7 @@ def iris_masks(n=512, seed=7):
     collar = np.exp(-((r - 0.62) / 0.035) ** 2)                     # faint collarette
     val = 0.62 + 0.17 * streak * sstep(0.33, 0.45, r) * (1 - 0.6 * limbal) - 0.08 * collar
     val = val * (1 - 0.42 * limbal) + 0.22 * inner
-    val += 0.12 * sstep(0.1, -0.7, y) * sstep(0.4, 0.6, r) * (1 - limbal)   # brighter lower crescent
+    val += 0.20 * sstep(0.1, -0.7, y) * sstep(0.4, 0.6, r) * (1 - limbal)   # brighter lower crescent
     # gentle top darkening (reads like the lid shadow even in flat viewers)
     val *= 1 - 0.10 * sstep(0.0, 0.9, y)
     return np.clip(val, 0, 1), np.clip(inner, 0, 1), pupil, limbal, r
@@ -123,7 +123,7 @@ def paint_liner(w=512, h=64):
     y, x = np.mgrid[0:h, 0:w].astype(np.float32)
     u = (x + 0.5) / w
     v = 1 - (y + 0.5) / h
-    a = (1 - sstep(0.78, 1.0, v)) * sstep(0.0, 0.10, u)
+    a = (1 - sstep(0.84, 1.0, v)) * sstep(0.0, 0.08, u)
     a = np.clip(a * 1.15, 0, 1)
     col = np.stack([np.full_like(a, 0.17), np.full_like(a, 0.114), np.full_like(a, 0.11), a], -1)
     save(col, EYE_T + "/liner.png", "RGBA")
@@ -206,7 +206,7 @@ def paint_facepaint(n=1024):
     y, x = np.mgrid[0:n, 0:n].astype(np.float32)
     X = ((x + 0.5) / n) * 0.22 - 0.11
     Z = (1 - (y + 0.5) / n) * 0.22 - 0.13
-    blush_c = hexf("#E8898A")
+    blush_c = hexf("#EC8478")
     shadow_c = hexf("#B86A7A")
     hi_c = hexf("#FFE6D6")
     col = np.zeros((n, n, 3), np.float32)
@@ -221,8 +221,8 @@ def paint_facepaint(n=1024):
         return np.exp(-((u / rx) ** 2 + (v / rz) ** 2))
     blush = sum(tblob(sx * 0.057, -0.043, 0.030, 0.019, sx * 10) for sx in (1, -1)) * 0.38   # apples, tilted up/out, feathered
     blush += blob(0.0, -0.051, 0.010, 0.008) * 0.12      # nose tip
-    lid = sum(blob(sx * 0.045, 0.021, 0.022, 0.008, 1.2) for sx in (1, -1)) * 0.24
-    contour = sum(tblob(sx * 0.070, -0.066, 0.022, 0.009, sx * 28) for sx in (1, -1)) * 0.13
+    lid = sum(blob(sx * 0.045, 0.021, 0.022, 0.008, 1.2) for sx in (1, -1)) * 0.30
+    contour = sum(tblob(sx * 0.072, -0.058, 0.030, 0.012, sx * 28) for sx in (1, -1)) * 0.065
     hi = blob(-0.0015, -0.0485, 0.0035, 0.003) * 0.5 + blob(0.0, -0.016, 0.003, 0.014) * 0.10
     for c, w in ((hexf("#A8705F"), contour), (blush_c, blush), (shadow_c, lid), (hi_c, hi)):
         w = np.clip(w, 0, 1)

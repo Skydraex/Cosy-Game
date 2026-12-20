@@ -39,7 +39,7 @@ EYE = dict(
     iris=32.0,         # iris angular radius (deg)
     A_in=45.0, A_out=46.0,   # opening half-widths (deg) towards the nose / the temple
     b_in=0.0, b_out=5.0,     # corner heights (deg): outer corner lifted = +3..4 deg tilt
-    Hu=21.0, Hl=28.5,        # upper / lower lid heights above/below the corner line (deg): lid covers ~12 % of the iris, lower lid touches it
+    Hu=15.5, Hl=29.5,        # upper / lower lid heights above/below the corner line (deg): lid covers ~12 % of the iris, lower lid touches it
     pu=0.86, pl=1.08,        # peak position shaping (upper peak slightly inward, lower slightly outward)
     th_u=0.085, th_l=0.050,  # lid margin thickness as a fraction of R (upper ~2.5 mm, lower ~1.5 mm)
     crease=8.5, under=2.5, corner=4.0,   # skin rim offsets beyond the lid margins (deg)
@@ -47,8 +47,8 @@ EYE = dict(
 )
 # round 3+: the head is rebuilt from the clean MakeHuman head (cleanhead.py); these shape it (FACE_BRIEF 2.1/2.2)
 FACE = dict(WH=0.69, face_w=1.05, chin_fwd=0.0035,     # face width / head height target -> lower-face compress; cheek-level widening
-            jaw_fill=0.0, chin_fill=0.0, cheeks=0.003, chin_taper=0.20, neck=0.90, toe_in=2.0, ear=0.80,
-            nose_proj=0.80, nose_w=0.78, nose_turn=11.0, nose_tip_r=0.0050, nose_smooth=0.5, nose_up=0.0,
+            jaw_fill=0.0, chin_fill=0.0, cheeks=0.004, chin_taper=0.20, neck=0.90, toe_in=2.0, ear=0.80,
+            nose_proj=0.93, nose_w=0.78, nose_turn=11.0, nose_tip_r=0.0050, nose_smooth=0.35, occiput=0.92, nose_up=0.0,
             muzzle_back=0.0040, lip_keep=0.75, upper_v=1.08, lower_v=1.1, upper_back=0.0030, lower_back=0.0015, corners=0.0016, smile_curve=0.0034, mouth_w=1.22,
             lip_up=5.0, lip_lo=6.2)      # vermilion border in edge rings from the mouth line (upper / lower)
 _EYE0, _FACE0 = dict(EYE), dict(FACE)
@@ -794,8 +794,25 @@ def set_col(o, col):
     a.data.foreach_set("color", np.concatenate([col, np.ones((len(col), 1))], 1).astype(np.float32).reshape(-1))
 
 
+def lid_keys(F):
+    """Expression keys of every lid-riding mesh: name -> (upper margin fn, lower margin fn, lashes folded down?).
+    wink / smirk act on the character's LEFT eye only (zero-delta keys on the right)."""
+    up, lo, su, sl = F.upper, F.lower, F.su, F.sl
+    left = F.side == "Left"
+    blink = (lambda t: lo(t) + 0.8 * sl(t) - 0.3, lambda t: lo(t) + 1.5 * sl(t), True)
+    rest = (up, lo, False)
+    return {
+        "blink": blink,
+        "smile": (lambda t: up(t) - 2.5 * su(t), lambda t: lo(t) + 5.0 * sl(t), False),
+        "soft_smile": (lambda t: up(t) - 1.2 * su(t), lambda t: lo(t) + 2.5 * sl(t), False),
+        "surprised": (lambda t: up(t) + 6.0 * su(t), lambda t: lo(t) - 1.5 * sl(t), False),
+        "sad": (lambda t: up(t) - 2.0 * su(t) - 2.0 * np.asarray(t), lambda t: lo(t) + 0.5 * sl(t), False),
+        "wink": blink if left else rest,
+        "smirk": (lambda t: up(t) - 1.0 * su(t), lambda t: lo(t) + 3.0 * sl(t), False) if left else rest,
+    }
+
+
 def build_lids(F, skin_mat):
-    p = F.p
     out = []
     for which in ("upper", "lower"):
         mfn = F.upper if which == "upper" else F.lower
@@ -803,22 +820,8 @@ def build_lids(F, skin_mat):
         faces = grid_faces(nu, nr, flip=(which == "upper") ^ (F.sx < 0))
         o = mesh_obj(("LidUpper" if which == "upper" else "LidLower") + F.side, V, faces, U, [skin_mat])
         set_col(o, lid_colors(F, V, which, nu, nr))
-        if which == "upper":
-            # blink: margin comes down onto the lower lid margin (+0.8 deg overlap)
-            Vb, _, _, _ = lid_shell(F, which, lambda t: F.lower(t) + 0.8 * F.sl(t) - 0.3)
-            add_key(o, "blink", Vb)
-            # smile: upper lid relaxes a touch (eyes soften)
-            Vs, _, _, _ = lid_shell(F, which, lambda t: F.upper(t) - 2.5 * F.su(t))
-            add_key(o, "smile", Vs)
-            Vs, _, _, _ = lid_shell(F, which, lambda t: F.upper(t) - 1.2 * F.su(t))
-            add_key(o, "soft_smile", Vs)
-        else:
-            Vb, _, _, _ = lid_shell(F, which, lambda t: F.lower(t) + 1.5 * F.sl(t))
-            add_key(o, "blink", Vb)
-            Vs, _, _, _ = lid_shell(F, which, lambda t: F.lower(t) + 5.0 * F.sl(t))
-            add_key(o, "smile", Vs)
-            Vs, _, _, _ = lid_shell(F, which, lambda t: F.lower(t) + 2.5 * F.sl(t))
-            add_key(o, "soft_smile", Vs)
+        for kname, (fu, fl, _) in lid_keys(F).items():
+            add_key(o, kname, lid_shell(F, which, fu if which == "upper" else fl)[0])
         out.append(o)
     return out
 
@@ -832,7 +835,7 @@ def liner_geo(F, mfn):
     a = F.a_of_t(ts)
     bm_ = mfn(ts)
     th = p["th_u"] * (0.35 + 0.65 * F.su(ts))
-    w = 2.6 + 7.6 * ((ts - 0.06) / 0.94) ** 1.2                                   # width in degrees up the lid (bold)
+    w = 4.2 + 9.5 * ((ts - 0.06) / 0.94) ** 1.15                                   # width in degrees up the lid (bold)
     r0 = 1.0 + th + 0.006
     lo0 = F.pt(a, bm_ - 1.05, 1.0 + th * 0.5 + 0.004)        # wraps over the rolled lid margin
     lo = F.pt(a, bm_ + 0.1, r0)
@@ -844,7 +847,7 @@ def liner_geo(F, mfn):
     b_end = mfn(np.array([1.0]))[0]
     wa = a_end + k * 14.0
     wb = b_end + k * 6.5 + k ** 2 * 3.0
-    ww = (2.6 + 7.6) * (1 - k) ** 0.9 + 0.2
+    ww = (4.2 + 9.5) * (1 - k) ** 0.9 + 0.2
     rw = 1.0 + p["th_u"] * 0.35 + 0.006 + k * 0.06
     lo_w = F.pt(wa, wb - 0.35 * (1 - k), rw)
     hi_w = F.pt(wa - k * 1.0, wb + ww * 0.55, rw + 0.004)
@@ -863,9 +866,8 @@ def build_liner(F, mat):
     V, U, N = liner_geo(F, F.upper)
     faces = grid_faces(N, 3, flip=(F.sx > 0))
     o = mesh_obj("Liner" + F.side, V, faces, U, [mat])
-    add_key(o, "blink", liner_geo(F, lambda t: F.lower(t) + 0.8 * F.sl(t) - 0.3)[0])
-    add_key(o, "smile", liner_geo(F, lambda t: F.upper(t) - 2.5 * F.su(t))[0])
-    add_key(o, "soft_smile", liner_geo(F, lambda t: F.upper(t) - 1.2 * F.su(t))[0])
+    for kname, (fu, fl, _) in lid_keys(F).items():
+        add_key(o, kname, liner_geo(F, fu)[0])
     return o
 
 
@@ -906,9 +908,8 @@ def lash_geo(F, mfn, blink=False):
 def build_lashes(F, mat):
     V, U, Fc = lash_geo(F, F.upper)
     o = mesh_obj("Lashes" + F.side, V, Fc, U, [mat])
-    add_key(o, "blink", lash_geo(F, lambda t: F.lower(t) + 0.8 * F.sl(t) - 0.3, blink=True)[0])
-    add_key(o, "smile", lash_geo(F, lambda t: F.upper(t) - 2.5 * F.su(t))[0])
-    add_key(o, "soft_smile", lash_geo(F, lambda t: F.upper(t) - 1.2 * F.su(t))[0])
+    for kname, (fu, fl, down) in lid_keys(F).items():
+        add_key(o, kname, lash_geo(F, fu, blink=down)[0])
     return o
 
 
@@ -931,9 +932,8 @@ def lower_lash_geo(F, mfn):
 def build_lower_lash(F, mat):
     V, U, n = lower_lash_geo(F, F.lower)
     o = mesh_obj("LashLower" + F.side, V, grid_faces(n, 2, flip=(F.sx < 0)), U, [mat])
-    add_key(o, "blink", lower_lash_geo(F, lambda t: F.lower(t) + 1.5 * F.sl(t))[0])
-    add_key(o, "smile", lower_lash_geo(F, lambda t: F.lower(t) + 5.0 * F.sl(t))[0])
-    add_key(o, "soft_smile", lower_lash_geo(F, lambda t: F.lower(t) + 2.5 * F.sl(t))[0])
+    for kname, (fu, fl, _) in lid_keys(F).items():
+        add_key(o, kname, lower_lash_geo(F, fl)[0])
     return o
 
 
@@ -953,14 +953,13 @@ def shadow_geo(F, mfn):
 def build_lid_shadow(F, mat):
     V, U, n = shadow_geo(F, F.upper)
     o = mesh_obj("LidShadow" + F.side, V, grid_faces(n, 2, flip=(F.sx > 0)), U, [mat])
-    add_key(o, "blink", shadow_geo(F, lambda t: F.lower(t) + 0.8 * F.sl(t) - 0.3)[0])
-    add_key(o, "smile", shadow_geo(F, lambda t: F.upper(t) - 2.5 * F.su(t))[0])
-    add_key(o, "soft_smile", shadow_geo(F, lambda t: F.upper(t) - 1.2 * F.su(t))[0])
+    for kname, (fu, fl, _) in lid_keys(F).items():
+        add_key(o, kname, shadow_geo(F, fu)[0])
     return o
 
 
 # ------------------------------------------------------------------------------------------------ brows
-BROW = dict(x0=-0.74, x1=1.16, z_in=0.84, z_peak=1.12, z_tail=0.93, peak_t=0.64, w_in=0.56, w_tail=0.17)
+BROW = dict(x0=-0.74, x1=1.16, z_in=0.87, z_peak=1.12, z_tail=0.93, peak_t=0.64, w_in=0.56, w_tail=0.17)
 
 
 def brow_curve(F, bvh, raise_=0.0, furrow=0.0, bp=BROW):
@@ -998,6 +997,10 @@ def build_brows(frames, bvh, mat):
         add_key(o, "furrow", brow_curve(F, bvh, furrow=1.0)[0])
         add_key(o, "smile", brow_curve(F, bvh, raise_=0.25)[0])
         add_key(o, "soft_smile", brow_curve(F, bvh, raise_=0.12)[0])
+        add_key(o, "surprised", brow_curve(F, bvh, raise_=1.1)[0])
+        add_key(o, "sad", brow_curve(F, bvh, furrow=-0.9)[0])
+        add_key(o, "wink", brow_curve(F, bvh, raise_=-0.25 if F.side == "Left" else 0.1)[0])
+        add_key(o, "smirk", brow_curve(F, bvh, raise_=0.45 if F.side == "Left" else 0.0)[0])
         obs.append(o)
     return obs
 
@@ -1225,6 +1228,8 @@ def kit_materials(skin=(0.93, 0.68, 0.55), hair=(0.30, 0.17, 0.10), iris="green"
     M["lash_lower"] = principled("kit_lash_lower", (1, 1, 1), 0.6, tex=EYE_T + "/lash_lower.png", alpha_tex=True, spec=0.1)
     M["brow"] = principled("kit_brow", hair, 0.7, tex=FACE_T + "/brow.png", alpha_tex=True, spec=0.15)
     M["facepaint"] = principled("kit_facepaint", (1, 1, 1), 0.5, tex=FACE_T + "/facepaint.png", alpha_tex=True, spec=0.45)
+    M["teeth"] = principled("kit_teeth", (0.93, 0.90, 0.86), 0.35, spec=0.4)
+    M["mouth_in"] = principled("kit_mouth", (0.20, 0.045, 0.055), 0.6, spec=0.2)
     M["lips"] = principled("kit_lips", (1, 1, 1), 0.3, tex=FACE_T + "/lips.png", alpha_tex=True, spec=0.6,
                            rough_tex=FACE_T + "/lips_rough.png", coat=0.35)
     return M
@@ -1416,6 +1421,10 @@ def face_smooth3(co, faces, L, frames, ring, iters=40):
     # neck tendons / sternal notch: extra plain relaxation along the neck front
     wn = neck * sstep(hz - 0.26, hz - 0.2, co[:, 2]) * (co[:, 1] < L["head"][1] + 0.04)
     P = taubin(P, edges_of(faces), np.clip(wn * 0.9, 0, 0.9), 60)
+    # crown / back of the skull: iron out the notch at the top
+    ez = frames[0].C[2]
+    wc = sstep(ez + 0.07, ez + 0.11, P[:, 2])
+    P = taubin(P, edges_of(faces), np.clip(wc * 0.9, 0, 0.9), 90)
     return P - co
 
 
@@ -1428,9 +1437,9 @@ def expression_deltas3(co, L, jaw_w, ring, upper, hidden):
     front = (co[:, 1] < L["head"][1] - 0.02).astype(float)
     out = {}
 
-    def corner_lift(up, back, outw, cheek, lipthin=0.0):
+    def corner_lift(up, back, outw, cheek, lipthin=0.0, sides=(1, -1)):
         d = np.zeros_like(co)
-        for sx in (1, -1):
+        for sx in sides:
             cp = np.array([sx * hw, mo[1] + 0.012, mo[2] + 0.002])
             w = np.exp(-np.sum(((co - cp) / np.array([0.016, 0.024, 0.013])) ** 2, axis=1)) * front
             d[:, 2] += up * w
@@ -1441,7 +1450,7 @@ def expression_deltas3(co, L, jaw_w, ring, upper, hidden):
             d[:, 2] += cheek * wc
             d[:, 1] -= cheek * 0.6 * wc
         lw = np.exp(-(((co[:, 0]) / (hw * 0.7)) ** 2 + ((co[:, 2] - mo[2]) / 0.010) ** 2)) * front
-        d[:, 2] += up * 0.22 * lw
+        d[:, 2] += up * 0.22 * lw * (len(sides) / 2.0)
         d[:, 1] += lipthin * lw
         return d
     out["smile"] = corner_lift(0.0062, 0.0032, 0.0036, 0.0032, 0.0008)
@@ -1454,7 +1463,7 @@ def expression_deltas3(co, L, jaw_w, ring, upper, hidden):
         z = q[:, 1] * math.sin(a) + q[:, 2] * math.cos(a)
         rot = np.stack([q[:, 0], y, z], 1) + pivot
         return (rot - co) * jaw_w[:, None]
-    out["open"] = jaw_open(9)
+    out["open"] = jaw_open(10)
     d = jaw_open(5)
     lw = np.exp(-(((co[:, 0]) / (hw * 0.9)) ** 2 + ((co[:, 2] - mo[2]) / 0.016) ** 2)) * front
     d[:, 0] -= co[:, 0] * 0.30 * lw
@@ -1465,6 +1474,14 @@ def expression_deltas3(co, L, jaw_w, ring, upper, hidden):
     d[:, 1] += 0.0016 * lw * (np.abs(co[:, 0]) / hw)
     d += corner_lift(0.0014, 0.0010, 0.0, 0.0)
     out["E"] = d
+    # surprised: small round opening; sad: corners down; wink / smirk: the character's left side only
+    d = jaw_open(4.5)
+    d[:, 0] -= co[:, 0] * 0.22 * lw
+    d[:, 1] -= 0.0025 * lw * np.exp(-(co[:, 0] / (hw * 0.5)) ** 2)
+    out["surprised"] = d
+    out["sad"] = corner_lift(-0.0042, 0.0005, -0.0012, -0.0012)
+    out["wink"] = corner_lift(0.0036, 0.0018, 0.0016, 0.0034, sides=(1,))
+    out["smirk"] = corner_lift(0.0058, 0.0030, 0.0030, 0.0026, sides=(1,)) + corner_lift(0.0008, 0.0, 0.0, 0.0, sides=(-1,))
     return out
 
 
@@ -1574,3 +1591,51 @@ def creator_deltas(co, L):
     out["ms_thin"] = mouth(hk=0.80)
     out["ms_wide_full"] = mouth(wk=1.08, hk=1.12)
     return out
+
+
+def build_teeth(co, L, mats):
+    """Simple mouth interior, rigid to Head: an upper-teeth strip just behind the lips, a tongue hint and a dark warm
+    back card. Hidden behind the closed lips; open / O / E / surprised reveal them."""
+    mo, hw = L["mouth"], L["mouth_hw"]
+    ring = L["ring"]
+    seam = (ring == 0)
+    xs = np.linspace(-0.80, 0.80, 21) * hw
+    sy = np.array([co[seam & (np.abs(co[:, 0] - x_) < 0.006), 1].mean() if (seam & (np.abs(co[:, 0] - x_) < 0.006)).any() else np.nan for x_ in xs])
+    ok = ~np.isnan(sy)
+    sy = np.interp(xs, xs[ok], sy[ok])
+    V, Fc, mi = [], [], []
+    # teeth: 3 rows (top, front bulge, biting edge), set 4.5 mm behind the lip seam, following the dental arch
+    arch = 0.010 * (xs / (0.8 * hw)) ** 2
+    rows = [(0.0065, 0.0060), (0.0010, 0.0045), (-0.0050, 0.0052)]
+    for dz_, dy_ in rows:
+        for i, x_ in enumerate(xs):
+            V.append((x_, sy[i] + dy_ + arch[i], mo[2] + dz_))
+    n = len(xs)
+    for j in range(2):
+        for i in range(n - 1):
+            a = j * n + i
+            Fc.append((a, a + n, a + n + 1, a + 1))
+            mi.append(0)
+    # back card (dark warm cavity) and tongue hint
+    base = len(V)
+    yb = float(np.nanmin(sy)) + 0.020
+    for x_, z_ in ((-hw * 1.05, 0.012), (hw * 1.05, 0.012), (hw * 1.05, -0.034), (-hw * 1.05, -0.034)):
+        V.append((x_, yb + 0.004 * (abs(x_) / hw), mo[2] + z_))
+    Fc.append((base, base + 3, base + 2, base + 1))
+    mi.append(1)
+    o = mesh_obj("Teeth", np.array(V), Fc, None, mats, mi)
+    return o
+
+
+def look_keys(obs, F, deg=18.0):
+    """Eye-look keys on the eyeball parts (rigid to Head): look_l / look_r / look_u / look_d (character's left/right)."""
+    for name, (yaw, pitch) in {"look_l": (deg, 0), "look_r": (-deg, 0), "look_u": (0, deg * 0.7), "look_d": (0, -deg * 0.7)}.items():
+        ay, ap = math.radians(yaw), math.radians(pitch)
+        for o in obs:
+            P = vco(o) - F.C
+            x = P[:, 0] * math.cos(ay) - P[:, 1] * math.sin(ay) * -1.0
+            y = P[:, 1] * math.cos(ay) - P[:, 0] * math.sin(ay)
+            z = P[:, 2]
+            y2 = y * math.cos(ap) + z * math.sin(ap)
+            z2 = z * math.cos(ap) - y * math.sin(ap)
+            add_key(o, name, np.stack([x, y2, z2], 1) + F.C)

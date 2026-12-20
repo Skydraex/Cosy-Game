@@ -29,7 +29,7 @@ def head_weights(body, names=("Head", "Jaw", "LeftEye", "RightEye")):
     return w
 
 
-def build_kit(build="soft", iris="green", skin=(0.82, 0.44, 0.31), hair=(0.085, 0.040, 0.026), cut=True):
+def build_kit(build="soft", iris="green", skin=(0.82, 0.44, 0.31), hair=(0.105, 0.052, 0.034), cut=True):
     import pickle
     import cleanhead as CH
     from mathutils import Vector
@@ -37,6 +37,12 @@ def build_kit(build="soft", iris="green", skin=(0.82, 0.44, 0.31), hair=(0.085, 
     f = FK.FACE
     arm, body = K.load_head(build, cut_z=None)
     co_c = FK.vco(body)
+    cached_col = None
+    ca = body.data.color_attributes.get("Col")
+    if ca is not None and ca.domain == "POINT":
+        arr = np.zeros(len(body.data.vertices) * 4, np.float32)
+        ca.data.foreach_get("color", arr)
+        cached_col = arr.reshape(-1, 4)[:, :3].astype(np.float64)
     faces = FK.poly_array(body)
     ex = pickle.load(open(f"{FK.ROOT}/tools/charart/cache/v2_{build}_extra.pkl", "rb"))
     hy = np.array(arm.data.bones["Head"].head_local)
@@ -67,6 +73,10 @@ def build_kit(build="soft", iris="green", skin=(0.82, 0.44, 0.31), hair=(0.085, 
     chin_t = min(chin_t, (eyez0 - 0.014) - 0.74 * ((eyez0 - 0.014) - chin0))      # never compress the lower face below 0.74
     co, cz, k = CH.lower_face_compress(co, eyez0 - 0.014, chin0, max(chin_t, chin0), neck_z, fd["w"])
     print("COMPRESS k", round(k, 3), "chin", round(chin0, 4), "->", round(chin_t, 4), "W0", round(W0, 4), "s", round(fd["s"], 3))
+    # smaller occiput (AD round 30): back of the skull pulled in; hair shells still cover it
+    y0 = hy[1] + 0.015
+    wo = FK.sstep(y0, y0 + 0.05, co[:, 1]) * FK.sstep(hy[2] - 0.02, hy[2] + 0.04, co[:, 2]) * fd["w"]
+    co[:, 1] = y0 + (co[:, 1] - y0) * (1 - (1 - f["occiput"]) * wo)
     # slimmer neck: scale about the neck axis between the jaw and the shoulders
     chin_now = max(chin_t, chin0)
     wn = FK.sstep(chin_now + 0.012, chin_now - 0.02, co[:, 2]) * FK.sstep(hy[2] - 0.20, hy[2] - 0.13, co[:, 2]) * FK.sstep(hy[1] - 0.075, hy[1] - 0.03, co[:, 1])
@@ -122,7 +132,10 @@ def build_kit(build="soft", iris="green", skin=(0.82, 0.44, 0.31), hair=(0.085, 
     for kname, d in expr.items():
         FK.add_key(body, kname, co_def + d)
     # ---- head vertex colour: neutral + dark mouth interior
-    col = np.ones((len(co_def), 3))
+    col = np.ones((len(co_def), 3)) * 0.97
+    if cached_col is not None:        # neck / shoulders keep Character art's baked shade so the HeadKit <-> Body_Torso seam matches
+        wcol = FK.sstep(0.15, 0.85, fd["w"])[:, None]
+        col = cached_col * (1 - wcol) + col * wcol
     bag = hidden & (np.abs(co_def[:, 2] - L["mouth"][2]) < 0.02) & (np.abs(co_def[:, 0]) < L["mouth_hw"] * 0.97) & (ring < 0)
     col[bag] = (0.40, 0.15, 0.17)
     FK.set_col(body, col)
@@ -177,6 +190,7 @@ def build_kit(build="soft", iris="green", skin=(0.82, 0.44, 0.31), hair=(0.085, 
         obs["Cornea" + F.side] = FK.build_cornea(F, M["eye_cornea"])
         obs["Catchlights" + F.side] = FK.build_catchlights(F, [M["eye_catchlight"], M["eye_catchlight2"]])
         FK.toe_in([obs["Eye" + F.side], obs["Cornea" + F.side], obs["Catchlights" + F.side]], F, FK.FACE["toe_in"])
+        FK.look_keys([obs["Eye" + F.side], obs["Cornea" + F.side], obs["Catchlights" + F.side]], F)
         up, lo = FK.build_lids(F, M["skin"])
         obs[up.name] = up
         obs[lo.name] = lo
@@ -186,6 +200,7 @@ def build_kit(build="soft", iris="green", skin=(0.82, 0.44, 0.31), hair=(0.085, 
         obs["LashLower" + F.side] = FK.build_lower_lash(F, M["lash_lower"])
     for o in FK.build_brows(frames, bvh, M["brow"]):
         obs[o.name] = o
+    obs["Teeth"] = FK.build_teeth(co_def, L, [M["teeth"], M["mouth_in"]])
     # ---- back to the build's real size
     un = lambda P: piv + (np.asarray(P, np.float64) - piv) / g
     for o in obs.values():
@@ -259,8 +274,10 @@ if __name__ == "__main__":
         dist = float(os.environ.get("DIST", "0.85"))
         K.render_views(c, a.render, views=views, res=res, samples=int(os.environ.get("SAMPLES", "32")), dist=dist, lens=85)
     if a.expr_sheet:
-        sets = [("rest", "soft_smile:0.6"), ("smile", "smile:1"), ("blink", "blink:1,soft_smile:0.4"), ("open", "open:1,soft_smile:0.3"),
-                ("O", "O:1"), ("E", "E:1"), ("raise", "raise:1,soft_smile:0.4,open:0.25"), ("furrow", "furrow:1")]
+        sets = [("rest", "smile:0.5"), ("smile", "smile:1"), ("blink", "blink:1,smile:0.4"), ("open", "open:1,smile:0.3"),
+                ("O", "O:1"), ("E", "E:1,smile:0.4"), ("raise", "raise:1,smile:0.4"), ("furrow", "furrow:1"),
+                ("surprised", "surprised:1"), ("sad", "sad:1"), ("wink", "wink:1,smile:0.5"), ("smirk", "smirk:1"),
+                ("lookl", "look_l:1,smile:0.5"), ("lookr", "look_r:1,smile:0.5"), ("looku", "look_u:1,smile:0.5"), ("lookd", "look_d:1,smile:0.5")]
         eyez = L["eyes"]["Left"][2]
         c = (0.0, -0.1, eyez - 0.035)
         K.setup_render(tuple(int(x) for x in os.environ.get("XRES", "260x300").split("x")), int(os.environ.get("XSAMPLES", "16")))
@@ -277,7 +294,11 @@ if __name__ == "__main__":
             bpy.context.scene.render.filepath = pth
             bpy.ops.render.render(write_still=True)
             paths.append(pth)
-        K.stitch(paths, a.expr_sheet, label="rest(soft_smile .6) | smile | blink | open | O | E | brows raise | brows furrow")
+        h = len(paths) // 2
+        K.stitch(paths[:h], "/tmp/eyekit_x_row1.png", label="rest (smile .5) | smile | blink | open | O | E | brows raise | brows furrow")
+        K.stitch(paths[h:], "/tmp/eyekit_x_row2.png", label="surprised | sad | wink | smirk | look_l | look_r | look_u | look_d")
+        from subprocess import run
+        run(["/usr/local/bin/python3", "-c", "import sys;from PIL import Image;a=Image.open(sys.argv[1]);b=Image.open(sys.argv[2]);s=Image.new('RGB',(max(a.width,b.width),a.height+b.height),(240,230,214));s.paste(a,(0,0));s.paste(b,(0,a.height));s.save(sys.argv[3])", "/tmp/eyekit_x_row1.png", "/tmp/eyekit_x_row2.png", a.expr_sheet], check=True)
     print("done")
     sys.stdout.flush()
     os._exit(0)

@@ -49,6 +49,10 @@ def head_region(body, arm):
     names = list(W)
     dom = np.array(names)[np.argmax(np.stack([W[k] for k in names], 1), 1)]
     head_v = np.isin(dom, ["Head", "Neck", "Jaw", "LeftEye", "RightEye"])
+    try:      # border normals = the full body's (no shading seam where HeadKit meets Body_Torso)
+        body.data.normals_split_custom_set_from_vertices([v.normal[:] for v in body.data.vertices])
+    except Exception as e:
+        print("custom normals skipped", e)
     dup = body.copy()
     dup.data = body.data.copy()
     dup.name = dup.data.name = "HeadKit"     # not "Head": a mesh node of that name makes the glTF bone import as Head_2
@@ -148,10 +152,11 @@ def export_all(build, arm, body, obs, L, frames):
         parent_skinned(o, arm)
         face.append(o)
     for name, o in obs.items():
-        if name.startswith("Brow"):
+        if name.startswith("Brow") or name == "Teeth":
             FK.rigid_to(o, arm, "Head")
             face.append(o)
     body.hide_set(True)
+    body.hide_render = True
     export(f"{KITS}/face/face_{build}.glb", arm, face)
     keys = {}
     for o in eyes + face:
