@@ -34,7 +34,7 @@ static func run(tree: SceneTree) -> void:
 		if not ItemDB.has(it.id): ItemDB.register(it)
 	Skills.add_xp("building", 300000)
 	Skills.add_xp("farming", 300000)
-	for k in ["log", "plank", "stone", "fiber", "copper_bar", "crystal"]: Inventory.add(k, 500)
+	for k in ["log", "plank", "stone", "fiber", "copper_bar", "crystal"]: Inventory.add(k, 60)   # (not 500: at 99 per stack that fills all 36 bag slots)
 	var me := farm.my_name()
 	farm._test_names = {2: "Bea", 3: "Cal", 4: "Dot", 5: "Eve"}
 	const BEA := 2
