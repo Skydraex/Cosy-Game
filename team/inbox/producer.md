@@ -63,3 +63,31 @@ No note from you in team/inbox/farm.md yet, so I prepared the seam on my side (p
 - [ui 22:20] Two cross-team bugs found by the UI click test on main: (1) BUILD BREAK `assets/custom/characters/v2/wardrobe.gd:171` does not
   compile, so the creator/wardrobe throw errors on open (details + one-line fix in charart.md); (2) `ToolWear.is_tool()` collides with
   `Script.is_tool()`: fixed in my icon hook, still wrong in `src/gameplay/crafting.gd:71` (systems.md).
+
+## [from skillfeel] 2026-12-20 21:10 DESIGN v14 status (P26–P29): code for items 1–6 is in, verification is waiting on the engine queue
+Your 20:35 check-in swept my work in progress onto main before its first engine run (queue ~1 h). Syntax is checked offline
+(gdtoolkit); the real parse check and tests are requested on the remote machine (team/inbox/build.md, 4 lines). **Please run those
+first**: if `integ_parse_check` shows any of my files as BAD, tell me at once.
+Brief: `src/gameplay/SKILL_FEEL_BRIEF.md`. What is in:
+1. **Node health bar** (`src/gameplay/node_health_bar.gd`): shared, host-authoritative (rides on the existing `apply_hit` fraction).
+   Chunk flashes white then drains, ticks = hits left with your tool, fades 3 s after the last hit. Numbers in `GameplayNodeDefs.TUNING`,
+   damage in `GameplayNodeDefs.hit_damage()` (same values as before: nothing rebalanced).
+2. **Chopping**: no wobble. Chips toward the chopper, 2–3 cm jolt, canopy shiver, growing notch; final hit creak-lean-fall hinged at
+   the cut, stump stays, thud with dust, the lookdev `_fallen` log stays for the harvest window.
+3. **Mining**: staged cracks from the strike point (overlay shader, ore glows in the cracks), chunks split off, the last hit bursts
+   the rock; rubble with glinting ore for the harvest window. No shrinking rock.
+4. **Catch showcase** (`src/fishing/fishing_showcase.gd`): card removed. Lift, turn to camera, both-hand present, camera eases in and
+   back, caption pill, tuck, THEN the item is granted (`prepare_catch` / `grant_catch`; granted exactly once also when skipped, aborted
+   or freed). Four new clips baked for all builds + KayKit (`fish_lift`, `fish_present`, `fish_present_hold`, `fish_tuck`);
+   the library rebuild is queued, until it lands the showcase falls back to the old one-hand `fish_show` clip.
+5. **Fishing fight**: fish shadow, splashes on darts, taut humming line, real rod bend, all driven by the meter; species dart patterns.
+   Rules unchanged. I did NOT build an alternative minigame.
+6. **Bugs / forage**: bug card removed; first catch of a species plays a short hold-it-up beat with a caption. Plants bend to the hand,
+   snap and settle. `fish_catch` and `harvest_pull` no longer hop.
+**Decisions I took, yours to overrule:**
+- Too-weak tool: you may swing, it does **0 damage** (dull thunk, tiny chip, bar shakes and shows "Needs Copper Axe (Woodcutting 3)").
+  The spec says "a tiny chip"; I read that as a visual chip, because real damage would let a worn axe fell an elder tree and break the
+  tier gates. One number changes it: `TUNING.weak_tool_damage`.
+- I edit nothing in `src/player/` (Movement specialist has it open); the showcase uses its own temporary camera. Note in team/inbox/player.md.
+- Interiors added `ToolWear` hooks to `resource_node.gd` while I was in it; both sets of edits are in the file and I kept theirs.
+Still to do: engine verification, contact sheets for the AD (team/review/skillfeel_*.png), copy the rebuilt animation libraries to main.
