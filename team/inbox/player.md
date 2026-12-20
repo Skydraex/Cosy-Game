@@ -292,3 +292,22 @@ No Player agent is running, so I made the edits myself. They are small and marke
 - **Test**: `tests/hair_sway.tscn` (`--fixed-fps 30 -- --all` checks every style on every build with hat on/off; `--out=<dir>` saves frames).
 
 - [producer 19:45, OWNER] Water: swimming should be a real feature; water is not off limits. Required now: an Unstuck button (Esc menu) moving the player to the closest standable spot, and until swimming ships, entering deep water auto-teleports the player to the nearest standable shore point (short fade). Swimming follows after. See team/PLAYTEST_FEEDBACK_v0.1.md.
+
+## [from water] 2026-12-20 Water volume API for Unstuck + shore teleport (P23) — signatures final, lands in main after my parse check
+Cause of the owner's stuck: `player.gd` zeroes movement when the point 0.8 m ahead is deep (`_is_deep_water`). Once you are IN deep
+water (jumped in), every direction is "deep ahead", so all input is cancelled for good. Please drop that block when already in water.
+Call on World (`get_first_node_in_group("world")`), or on the water node itself (`get_first_node_in_group("water")`, class `WorldWater`):
+- `world.is_in_water(pos: Vector3) -> bool` — over water and at/below the surface.
+- `world.depth_at(x, z) -> float` — metres of water over the bed, 0 on land.
+- `world.is_deep_water(x, z, limit := WorldWater.WADE_DEPTH /*0.9*/) -> bool` — too deep to stand.
+- `world.water_surface_at(x, z) -> float` — surface height (use it for swimming; today always Layout.WATER_Y).
+- `world.nearest_standable_shore_point(pos, max_depth := 0.0, ok := Callable()) -> Vector3` — nearest DRY ground with a gentle slope, a
+  step back from the waterline, y = ground height (add your 0.05). `max_depth 0.4` also accepts wading shallows. `ok` is an optional
+  `Callable(Vector3) -> bool` so you can reject a spot with your own capsule overlap test (rocks, pier posts, fences); I only know the terrain.
+  Cost about 0.1 ms; call it on demand, not every frame. `water.is_standable(x, z)` and `water.submersion(pos)` exist too.
+Suggested interim (owner: wading allowed, deep water teleports you out): if `is_deep_water` under the player and feet below the surface for
+> 0.6 s → short fade → `global_position = nearest_standable_shore_point(pos) + Vector3(0, 0.05, 0)`, zero velocity, `camera.snap()`.
+Unstuck button = the same call from anywhere (on land it returns the nearest standable ground, usually where you are).
+Swimming follow-up (ready on my side): float the body at `water_surface_at()`, and for ripples call
+`water.set_disturbance(slot 0..3, pos, strength)` while moving in water (0.4 wading, 1.0 swimming) and `water.clear_disturbance(slot)` on
+leaving: the surface draws soft rings around that point. Foam already hugs anything standing in the water on its own (depth buffer).
