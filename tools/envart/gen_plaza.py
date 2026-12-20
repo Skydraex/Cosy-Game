@@ -209,8 +209,8 @@ def mirror_standing():
     a.add(rbox(0.9, 0.1, 0.1, bev=0.03, loc=(0, 0, 0.2)), "wood_honey")
     a.add(rbox(1.0, 0.11, 0.14, bev=0.04, loc=(0, 0, 2.03)), "wood_honey")
     a.add(sphere(0.2, 14, 8, loc=(0, 0, 2.1), scale=(1.6, 0.25, 0.7)), "wood_honey", sharp=None)     # carved crest
-    a.add(rbox(0.82, 0.05, 1.72, bev=0.015, loc=(0, 0.02, 1.14)), "wood_dark")                        # backing
-    a.add(rbox(0.76, 0.02, 1.66, bev=0.0, loc=(0, -0.012, 1.14)), "mirror", sharp=60, tint=(1, 1, 1))  # glass, faces -Y (-Z in Godot)
+    a.add(rbox(0.82, 0.05, 1.72, bev=0.015, loc=(0, -0.02, 1.14)), "wood_dark")                        # backing
+    a.add(rbox(0.76, 0.02, 1.66, bev=0.0, loc=(0, 0.012, 1.14)), "mirror", sharp=60, tint=(1, 1, 1))  # glass faces +Y in Blender = -Z (front) in Godot
     a.export("decor")
 
 

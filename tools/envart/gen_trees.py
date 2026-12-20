@@ -444,14 +444,23 @@ def willow():
         p0 = Vector((-0.3 + math.cos(ang) * rr, 0.2 + math.sin(ang) * rr, 5.25 + rnd.uniform(-0.3, 0.3)))
         out = Vector((math.cos(ang), math.sin(ang), 0)) * rnd.uniform(0.25, 0.6)
         L = rnd.uniform(1.6, 4.2)
-        nseg = max(3, int(L / 0.5))
+        nseg = max(4, int(L / 0.3))
         for q in range(nseg):
             t = q / nseg
             pc = p0 + out * (1 - (1 - t) ** 2) - Vector((0, 0, L * t))
             v = 0.7 + 0.34 * (1 - t) + rnd.uniform(-0.04, 0.04)
-            for yaw in (ang + rnd.uniform(-0.5, 0.5), ang + 1.57 + rnd.uniform(-0.5, 0.5)):
-                a.add(strip_card(pc + Vector((rnd.uniform(-.06, .06), rnd.uniform(-.06, .06), 0)), 0.3 * (1 - 0.4 * t), L / nseg * 1.35,
-                                 ATLAS_CELL["leaf_willow"], rnd, yaw), "leafcard", obj="Canopy", sharp=None, tint=(v, v, v * 0.7))
+            # two or three slim pointed leaves per node, hanging down and splaying a little (real leaf shapes, no cards)
+            for _ in range(3 if q % 2 == 0 else 2):
+                yaw = rnd.uniform(0, 6.28)
+                ln = rnd.uniform(0.5, 0.75) * (1 - 0.25 * t)
+                wd = ln * 0.2
+                bm = bmesh.new()
+                vs = [bm.verts.new(c) for c in ((0, 0, 0), (wd * 0.5, 0, -ln * 0.4), (0, 0, -ln), (-wd * 0.5, 0, -ln * 0.4))]
+                bm.faces.new(vs)
+                R = Matrix.Rotation(yaw, 4, "Z") @ Matrix.Rotation(math.radians(rnd.uniform(8, 28)), 4, "X")
+                bmesh.ops.transform(bm, matrix=Matrix.Translation(pc) @ R, verts=bm.verts)
+                vv = v * rnd.uniform(0.9, 1.1)
+                a.add(bm, "leaf_willow", obj="Canopy", sharp=None, tint=(vv * 0.8, vv * 0.92, vv * 0.62))
     a.set_proxy("Canopy", (Vector((-0.3, 0.2, 4.4)), Vector((3.6, 3.6, 3.2)), 0.6))
     a.export("trees")
 
