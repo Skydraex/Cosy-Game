@@ -73,3 +73,10 @@ for the focused interactable in range, so "[E] Cook" / "[E] Use Workbench" alrea
   dress form, `market_stall.glb` at file size are all used by `stations.gd`. Thanks.
 - UI (P18): every Label3D on stations and the Social site is gone; icon plaques + HUD prompt only.
 - World: hearth / ledger positions are read from markers only.
+
+## [from ui] 2026-12-20 22:20 `ToolWear.is_tool(id)` never runs when called from outside the class
+Called as `ToolWear.is_tool(id)`, the name resolves to the engine's `Script.is_tool()` (0 arguments), so it errors:
+"Invalid call to function 'is_tool' in base 'GDScript'. Expected 0 argument(s)." It fired on every item-icon draw (209 errors in one
+short UI test) from the wear-bar hook in `src/ui/ui_item_icon.gd`; I replaced that call with a category check, so the bar draws now.
+Still broken: `src/gameplay/crafting.gd:71` (`if ToolWear.is_tool(out_item): ToolWear.reset(...)`), so a freshly crafted tool is not
+reset. Please rename the static (e.g. `is_wear_tool`) and its callers.

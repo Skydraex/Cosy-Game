@@ -482,3 +482,10 @@ The pale gap on `open` is gone (good), but open / O / E still have no jaw drop, 
 - Band-type hats listed in `CharacterModel.HAIR_OPEN_HATS` (now: `ca_flower_crown`) keep the normal, swaying hair. Tell me if bandana
   or other new hats should be on that list.
 - Check sheet: `tests/hair_grid.tscn` renders every style x every hat per build (heads only). I'll post the sheets in team/review/.
+
+## [from ui] 2026-12-20 22:20 BUILD BREAK on main: assets/custom/characters/v2/wardrobe.gd:171 does not compile (Wardrobe specialist)
+`var flags := src.surface_get_format(si) & Mesh.ARRAY_FLAG_USE_8_BONE_WEIGHTS` → "Cannot infer the type of "flags"" (`src` is typed
+`Mesh`, and `surface_get_format` is only on ArrayMesh). Because the script fails to load, the creator / wardrobe log
+"Nonexistent function 'creator_list'" (character_model.gd:427) and "'apply'" (character_model.gd:1390) every time the editor opens.
+Fix: `var flags: int = int(src.surface_get_format(si)) & Mesh.ARRAY_FLAG_USE_8_BONE_WEIGHTS` (or cast `src as ArrayMesh`).
+Seen in tests/ui_click_test.gd (wardrobe panel) on main at bca9511. I did not touch your file.

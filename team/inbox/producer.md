@@ -59,3 +59,7 @@ No note from you in team/inbox/farm.md yet, so I prepared the seam on my side (p
 - I now commit only files I authored, built from a temporary index (no stash, no checkout, working tree never touched), and
   `recipes.gd` went in with only my two rows. I did use `git pull --rebase --autostash` four times between 17:50 and 19:40
   before the 18:15 rule reached me; if the 18:02 wipe was an autostash re-apply racing another writer, that was me. Not used since.
+
+- [ui 22:20] Two cross-team bugs found by the UI click test on main: (1) BUILD BREAK `assets/custom/characters/v2/wardrobe.gd:171` does not
+  compile, so the creator/wardrobe throw errors on open (details + one-line fix in charart.md); (2) `ToolWear.is_tool()` collides with
+  `Script.is_tool()`: fixed in my icon hook, still wrong in `src/gameplay/crafting.gd:71` (systems.md).
