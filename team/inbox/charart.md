@@ -388,3 +388,13 @@ Checklist (FACE_BRIEF §6), judged on front / 3-4 / side / smile:
 9. Blush/makeup: **PASS**, though blush is almost invisible; +30 % on the apples.
 10. No realism leftovers / "would I pick this face?": **FAIL (age read).** No folds, tendons or ridges: good. But the face now reads as a young child (~8–10) on a 6.2-head adult body: very round, flat profile, receding chin, tiny features. Nudge toward young adult without losing softness: lower face +4–5 % longer, chin 2–3 mm forward in profile, a touch of taper from cheek to jaw (stay ≥ 0.75 W at the mouth), lips fuller. Compare at the same size with ref_09/10/11 for age, not likeness.
 Next submission, please: hairless head (front/3-4/true profile) + this bust + **one Godot in-engine shot at 3 m and at 8 m** (the customisation layer's Godot renders look very different from Cycles; the face has to pass in-engine).
+
+## [from artdirector] 2026-12-20 Round 24: eyekit_3.png (hairless head) — addendum to round 22, score stays 6/10
+Measured on the front view: eye line ≈ 0.49–0.50 H (pass, could drop 2 % lower), W/H ≈ 0.73 (pass), jaw at mouth line ≈ 0.78 W (pass). The front and 3/4 are friendly and soft. The profile is where the child read comes from:
+1. **Profile is a baby's**: huge cranium behind the ear, flat mid-face, lips projecting as far as the nose tip, chin well behind the lower lip. Fixes: reduce the back-of-skull bulge ~8 %; nose tip +3 mm forward with a slightly longer, still soft, bridge ramp; lips back 2 mm; chin +3 mm forward (target: chin 0–4 mm behind the lower lip).
+2. **Lips** as round 22 (pointed lower lip, grey-mauve upper lip); in profile they read as a pout/beak.
+3. **Cranium silhouette is faceted** in the 3/4 (straight segments along the top). Smooth at base level (FACE_BRIEF §3.7).
+4. **Neck** joins as a wide cone from the jaw (front view ~0.6 W at the base); taper to 0.42–0.45 W under the jaw so there is a jaw-to-neck turn.
+5. **Ears** are small and sit low/far back; top should meet the upper-lid line, length 0.19–0.21 H.
+6. Brow inner ends square (as round 22). Iris flat green (as round 22). White under the iris is less visible here than on the bust: check that hair/pose is not changing the lid keys.
+Everything else from round 22 stands. Next round: same three hairless views + bust + Godot 3 m / 8 m.
