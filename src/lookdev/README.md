@@ -91,3 +91,19 @@ height above `sway_base` (0 for canopies whose AABB starts above 0.3 m). Per-ins
 - Light: wide soft ramp (0.26), lavender shadow bounce, warm rim, roughness-driven spec, AO on indirect + 35 % direct.
 - Previews: `tests/envart_steps.gd` adds `ENVART_HERO=1` (front 10 m / 3 m / 3/4 shots per model) and `ENVART_SET=plaza`
   (golden-hour plaza vignette). Run via `tests/envart_preview.tscn` (no world boot).
+
+## v2.3 notes (trees, water, colour pass)
+- **Every tree is leaf-card now** (birch, oak, maple, elder, starwood, blossom, willow, fir): GLB materials `leafcard` (cards, UVs into
+  `leaves_atlas`) + `leafcore*` (small dark inner volume). `Lookdev.apply` gives `leafcore*` no backlight/rim/top tint so the core can
+  never out-shine the cards. A "smooth lime blob" tree in a screenshot means a **stale import or an old GLB**, not a shader fault:
+  re-run `tools/godot.sh --headless --import`.
+- **Cheap scenery trees** for MultiMesh/mass use: `trees/scenery_broadleaf_a|b|c`, `trees/scenery_autumn` (0.9–1.3k tris),
+  `trees/scenery_fir` (0.4k tris). Same materials, same `Lookdev.apply(n, "nature")`.
+- **Texture sets that fail to load** (mid re-import) are skipped: surfaces fall back to flat colour instead of rendering white.
+- **Water**: `water_accent.gdshader` treats vertical faces as falling water (thin moving streaks, mostly transparent); flat faces
+  are the pond surface (lower alpha than before). Material names `water`, `water_fall` both map to it.
+- **Colour pass**: `ROOF_TINTS` (dusty roof tints for tint-ready roof sets), `tex_saturation` uniform (lookdev_tex), warm
+  `fieldstone`, `stone_cream` → smooth `plaster_clean` (carved stone, no grass joints).
+- **Renderers**: screenshots here are Compatibility (no Vulkan on the studio box), so Forward+ is not verified by image.
+- Preview sets: `ENVART_SET=hero_trees|alltrees|scenery|hero_bld|buildings|plaza`; the contact sheets print `[envart-lod]`
+  (tris + import LOD levels per model) and the plaza prints `[envart-perf]`.
