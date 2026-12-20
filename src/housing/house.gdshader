@@ -20,6 +20,8 @@ uniform float base_dirt : hint_range(0.0, 1.0) = 0.0;   // darken toward the wal
 uniform float moss_amount : hint_range(0.0, 1.0) = 0.0; // roofs: moss creeping up from the eaves (UV.y = metres up the slope)
 uniform vec3 moss_color : source_color = vec3(0.36, 0.44, 0.26);
 uniform float saturation : hint_range(0.0, 2.0) = 0.96;
+uniform float vcol_gamma : hint_range(0.3, 1.5) = 1.0;   // < 1 lifts mid-tone vertex colours (fabrics, painted props) to soft pastels
+uniform float tint_gamma : hint_range(0.3, 1.5) = 1.0;   // same for the room tint (painted furniture)
 uniform float soften : hint_range(0.0, 1.0) = 0.0;       // lifts the darkest texture lines (grain cracks, plank seams) to this luminance
 group_uniforms Glow;
 uniform bool is_glass = false;
@@ -57,11 +59,11 @@ void fragment() {
 		float tl = dot(ta, vec3(0.299, 0.587, 0.114));
 		ta *= mix(1.0, clamp(soften / max(tl, 0.02), 1.0, 3.0), 0.75);   // dark lines rise most of the way to the floor value
 	}
-	vec3 c = albedo.rgb * ta * v_col.rgb;
+	vec3 c = albedo.rgb * ta * pow(max(v_col.rgb, vec3(0.0)), vec3(vcol_gamma));
 	if (tint_mode == 1) {
 		c *= plaster_tint.rgb;
 	} else if (tint_mode == 2) {
-		c *= roof_tint.rgb;
+		c *= pow(max(roof_tint.rgb, vec3(0.0)), vec3(tint_gamma));
 	}
 	if (base_dirt > 0.0) {
 		c *= 1.0 - base_dirt * (1.0 - smoothstep(0.9, 1.6, v_obj.y)) * 0.35;
@@ -86,10 +88,10 @@ void fragment() {
 		float hill = 1.62 + 0.07 * sin(v_obj.x * 5.0 + 1.0) + 0.04 * sin(v_obj.x * 11.0);
 		vec3 green = mix(vec3(0.42, 0.56, 0.36), vec3(0.20, 0.27, 0.28), night);
 		sky = mix(green, sky, smoothstep(hill - 0.03, hill + 0.05, v_obj.y));
-		ALBEDO = sky * 0.25;
+		ALBEDO = sky * 0.2;
 		EMISSION = sky * 0.75;
-		ROUGHNESS = 0.3;
-		SPECULAR = 0.3;
+		ROUGHNESS = 1.0;      // no lamp hot-spots on the painted view
+		SPECULAR = 0.0;
 	} else if (is_glass) {
 		float fres = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 2.0);
 		ALBEDO = mix(c * 0.55 + vec3(0.2, 0.25, 0.3) * fres, c * 0.15, night);
