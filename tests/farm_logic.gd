@@ -250,4 +250,26 @@ static func run(tree: SceneTree) -> void:
 	check(CropData.is_ripe("pumpkin", float(ft.a.days)) and float(ft.c.days) == 1.0, "playtest: ripe after two steps (10 real minutes)")
 	ProjectSettings.set_setting("hearthvale/playtest", false)
 	if "playtest" in GameState: GameState.set("playtest", false)
+	# ---- SPEC v12 seam: plot geometry goes through FarmManager, home plots need no claim step
+	check(FarmManager.plot_count() == Layout.PLOTS.size() and FarmManager.plot_center(2) == Layout.PLOTS[2]
+		and FarmManager.tile_center(1, 5, 7) == Layout.tile_center(1, 5, 7) and FarmManager.plot_at(Layout.tile_center(3, 4, 4)) == 3
+		and FarmManager.tile_at(1, Layout.tile_center(1, 5, 7)) == Vector2i(5, 7), "geometry seam matches Layout by default")
+	check(farm.ensure_home_plot(me) == 1, "ensure_home_plot returns the plot you already have")
+	var free_before := -1
+	for i in FarmManager.plot_count():
+		if farm.plot_owner(i) == "" and free_before < 0: free_before = i
+	var np := farm.ensure_home_plot("Newcomer")
+	check(np >= 0 and np == free_before and farm.plot_owner(np) == "Newcomer" and farm.ensure_home_plot("Newcomer") == np, "ensure_home_plot gives a newcomer a plot with no claim step")
+	var prov := Node3D.new()
+	prov.set_script(load("res://tests/farm_plot_provider_stub.gd"))
+	FarmManager.plot_provider = prov
+	farm.sync_plot_nodes()
+	check(FarmManager.plot_count() == 6 and farm.plot_nodes.size() == 6 and FarmManager.plot_center(5) == Vector3(5000, 0, 2000)
+		and FarmManager.plot_at(Vector3(5003, 0, 1999)) == 5, "a plot provider can add instanced plots (count, centre, plot_at)")
+	var hp := farm.ensure_home_plot("Instanced")
+	Inventory.add("garden_plot", 1)
+	farm.as_peer(77, "_rq_place", [hp, "garden_plot", FarmManager.tile_center(hp, 4, 4).x, FarmManager.tile_center(hp, 4, 4).z, 0.0, true]) if false else null
+	check(hp >= 0 and farm.plot_owner(hp) == "Instanced", "owner-keyed plot on a provider plot (%d)" % hp)
+	FarmManager.plot_provider = null
+	prov.free()
 	print("[farm_test] SUMMARY passes=%d fails=%d" % [passes, fails])

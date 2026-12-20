@@ -27,10 +27,10 @@ func setup(f: FarmManager, pid: int) -> void:
 	rebuild()
 
 func center() -> Vector3:
-	return Layout.PLOTS[plot_id]
+	return FarmManager.plot_center(plot_id)
 
 func rect() -> Rect2:
-	return Layout.plot_rect(plot_id)
+	return FarmManager.plot_rect(plot_id)
 
 ## Unit vector from the plot centre towards its edge that faces the village.
 func _facing_dir() -> Vector3:
@@ -87,7 +87,7 @@ func set_tile(key: String, d: Dictionary, fx: String) -> void:
 		var xz := key.split(",")
 		t = CropTile.new()
 		t.setup(farm, plot_id, int(xz[0]), int(xz[1]))
-		t.position = Layout.tile_center(plot_id, t.tx, t.tz) + Vector3(0, 0.005, 0)
+		t.position = FarmManager.tile_center(plot_id, t.tx, t.tz) + Vector3(0, 0.005, 0)
 		_tiles_root.add_child(t)
 		tiles[key] = t
 		if fx == "soil":

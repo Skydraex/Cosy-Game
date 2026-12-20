@@ -57,7 +57,7 @@ func _ready() -> void:
 	_register_items()
 	_ensure_inputs()
 	_ensure_world()
-	for i in Layout.PLOTS.size():
+	for i in plot_count():
 		var p := FarmPlot.new()
 		add_child(p)
 		p.setup(self, i)
@@ -89,7 +89,7 @@ func _ensure_inputs() -> void:
 func _ensure_world() -> void:
 	if not GameState.world.has("plots"):
 		GameState.world["plots"] = {}
-	for i in Layout.PLOTS.size():
+	for i in plot_count():
 		plot_data(i)
 	if not GameState.world.has("farm_tick"):
 		GameState.world["farm_tick"] = {"morning": _morning_index()}
@@ -97,7 +97,7 @@ func _ensure_world() -> void:
 
 ## Move any old per-chest contents into personal pools (safe to call repeatedly, e.g. after loading).
 func migrate_world() -> void:
-	for i in Layout.PLOTS.size():
+	for i in plot_count():
 		var p := plot_data(i)
 		for uid in p.buildings:
 			var b: Dictionary = p.buildings[uid]
@@ -170,11 +170,11 @@ func local_player() -> Node3D:
 	return p
 
 func plot_owner(pid: int) -> String:
-	if pid < 0 or pid >= Layout.PLOTS.size(): return ""
+	if pid < 0 or pid >= plot_count(): return ""
 	return String(plot_data(pid).owner)
 
 func plot_of(who: String) -> int:
-	for i in Layout.PLOTS.size():
+	for i in plot_count():
 		if plot_owner(i) == who and who != "": return i
 	return -1
 
@@ -189,7 +189,7 @@ func is_owner(pid: int, who: String) -> bool:
 ## THE permission check (Housing/Gameplay/UI use it too). action: farm | place | move | remove | build | stations
 ## ("storage" is accepted and always true: chests are personal). Owners can do everything on their plot.
 func can(pid: int, who: String, action: String) -> bool:
-	if pid < 0 or pid >= Layout.PLOTS.size() or who == "": return false
+	if pid < 0 or pid >= plot_count() or who == "": return false
 	var o := plot_owner(pid)
 	if o == "": return false
 	if o == who: return true
@@ -444,7 +444,7 @@ func _rq_push(pid: int, who: String) -> void:
 func _apply_push(pid: int) -> void:
 	var me := local_player()
 	if me == null: return
-	var r := Layout.plot_rect(pid).grow(1.5)
+	var r := plot_rect(pid).grow(1.5)
 	var p := Vector2(me.global_position.x, me.global_position.z)
 	if not r.has_point(p): return
 	# nearest edge, just outside
@@ -467,7 +467,7 @@ func _update_banner(delta: float) -> void:
 	if _banner_cd > 0.0: return
 	_banner_cd = 0.4
 	var me := local_player()
-	var pid := Layout.plot_at(me.global_position) if me else -1
+	var pid := plot_at(me.global_position) if me else -1
 	if pid == _banner_pid: return
 	_banner_pid = pid
 	if pid >= 0: _show_plot_banner(pid)
@@ -573,7 +573,7 @@ func _rq_claim(pid: int) -> void:
 	if not Net.is_host(): return
 	var peer := _sender()
 	var who := peer_name(peer)
-	if pid < 0 or pid >= Layout.PLOTS.size(): return
+	if pid < 0 or pid >= plot_count(): return
 	if plot_owner(pid) != "":
 		_grant(peer, {"fail": "%s already farms here." % plot_owner(pid)})
 		return
@@ -596,6 +596,65 @@ func _apply_owner(pid: int, owner_name: String, help: bool) -> void:
 	elif owner_name != "":
 		Events.toast.emit("%s claimed a farm plot." % owner_name, "info")
 
+# ================================================================= plot geometry (SPEC v12 seam)
+## ALL Farm code asks these six functions where a plot is, never Layout directly. Default = the four Layout plots.
+## The instanced home-plot system (SPEC v12) can take over by setting `FarmManager.plot_provider` to an object with
+## `plot_count() -> int` and `plot_center(pid) -> Vector3` (optional `plot_at(pos) -> int`); a plot is always a
+## PLOT_SIZE square with the 2 m tile grid around its centre. Call `Farm.sync_plot_nodes()` after the count changes.
+static var plot_provider: Object = null
+
+static func _provider() -> Object:
+	return plot_provider if plot_provider != null and is_instance_valid(plot_provider) else null
+
+static func plot_count() -> int:
+	var p := _provider()
+	return int(p.plot_count()) if p else Layout.PLOTS.size()
+
+static func plot_center(pid: int) -> Vector3:
+	var p := _provider()
+	return p.plot_center(pid) if p else Layout.PLOTS[pid]
+
+static func plot_rect(pid: int) -> Rect2:
+	var c := plot_center(pid)
+	return Rect2(c.x - Layout.PLOT_SIZE / 2.0, c.z - Layout.PLOT_SIZE / 2.0, Layout.PLOT_SIZE, Layout.PLOT_SIZE)
+
+static func plot_at(pos: Vector3) -> int:
+	var p := _provider()
+	if p and p.has_method("plot_at"): return int(p.plot_at(pos))
+	for i in plot_count():
+		if plot_rect(i).has_point(Vector2(pos.x, pos.z)): return i
+	return -1
+
+static func tile_center(pid: int, tx: int, tz: int) -> Vector3:
+	var r := plot_rect(pid)
+	return Vector3(r.position.x + (tx + 0.5) * Layout.TILE, plot_center(pid).y, r.position.y + (tz + 0.5) * Layout.TILE)
+
+static func tile_at(pid: int, pos: Vector3) -> Vector2i:
+	var r := plot_rect(pid)
+	return Vector2i(floori((pos.x - r.position.x) / Layout.TILE), floori((pos.z - r.position.y) / Layout.TILE))
+
+## Create FarmPlot views for plots that appeared since _ready (instanced plots come and go).
+func sync_plot_nodes() -> void:
+	while plot_nodes.size() < plot_count():
+		var p := FarmPlot.new()
+		add_child(p)
+		p.setup(self, plot_nodes.size())
+		plot_nodes.append(p)
+		plot_data(plot_nodes.size() - 1)
+
+## SPEC v12: no claim step. Host: the plot that belongs to `who`, giving them the first free one if they have none.
+## Returns -1 only when every plot is taken (the provider should then add one and call sync_plot_nodes()).
+func ensure_home_plot(who := "") -> int:
+	if who == "": who = my_name()
+	var pid := plot_of(who)
+	if pid >= 0 or not Net.is_host() or who == "": return pid
+	for i in plot_count():
+		if plot_owner(i) == "":
+			_apply_owner.rpc(i, who, true)
+			_log(i, who, "moved in", "")
+			return i
+	return -1
+
 # ================================================================= tiles
 static func tile_key(tx: int, tz: int) -> String:
 	return "%d,%d" % [tx, tz]
@@ -613,16 +672,16 @@ func target_tile(player) -> Dictionary:
 		aim = player.global_position - player.global_transform.basis.z * 1.6
 	else:
 		return {"pid": -1}
-	var pid := Layout.plot_at(aim)
+	var pid := plot_at(aim)
 	if pid < 0: return {"pid": -1}
-	var t := Layout.tile_at(pid, aim)
+	var t := tile_at(pid, aim)
 	if t.x < 0 or t.y < 0 or t.x >= TILES or t.y >= TILES: return {"pid": -1}
-	return {"pid": pid, "tile": t, "pos": Layout.tile_center(pid, t.x, t.y)}
+	return {"pid": pid, "tile": t, "pos": tile_center(pid, t.x, t.y)}
 
 ## Validates a tile action. Returns "" when allowed, else a friendly reason.
 ## Tiles only exist inside soil the owner placed (garden_plot / garden_bed / quality_bed).
 func check_tile(action: String, pid: int, t: Vector2i, who: String, arg := "") -> String:
-	if pid < 0 or pid >= Layout.PLOTS.size(): return "That's not farmland."
+	if pid < 0 or pid >= plot_count(): return "That's not farmland."
 	if t.x < 0 or t.y < 0 or t.x >= TILES or t.y >= TILES: return "That's not farmland."
 	var owner_name := plot_owner(pid)
 	var tile := get_tile(pid, t.x, t.y)
@@ -667,7 +726,7 @@ func _rq_tiles(pid: int, coords: Array, action: String, arg: String) -> void:
 	if not Net.is_host(): return
 	var peer := _sender()
 	var who := peer_name(peer)
-	var tiles: Dictionary = plot_data(pid).tiles if pid >= 0 and pid < Layout.PLOTS.size() else {}
+	var tiles: Dictionary = plot_data(pid).tiles if pid >= 0 and pid < plot_count() else {}
 	var changes := {}
 	var grant := {"xp": {}, "add": {}, "remove": {}}
 	var first_err := ""
@@ -749,7 +808,7 @@ func _apply_tile_changes(pid: int, changes: Dictionary, fx: String, peer: int) -
 		plot_nodes[pid].set_tile(key, d, fx)
 		if n == 0:
 			var kxz: PackedStringArray = String(key).split(",")
-			var sp := Layout.tile_center(pid, int(kxz[0]), int(kxz[1]))
+			var sp := tile_center(pid, int(kxz[0]), int(kxz[1]))
 			match fx:
 				"till": sfx("till", sp)
 				"plant": sfx("plant", sp)
@@ -758,7 +817,7 @@ func _apply_tile_changes(pid: int, changes: Dictionary, fx: String, peer: int) -
 		if fx == "water" and n < 9:
 			n += 1
 			var xz: PackedStringArray = String(key).split(",")
-			var to := Layout.tile_center(pid, int(xz[0]), int(xz[1]))
+			var to := tile_center(pid, int(xz[0]), int(xz[1]))
 			var from := to + Vector3(0, 1.2, 1.0)
 			if pl:
 				var fwd := (to - pl.global_position) * Vector3(1, 0, 1)
@@ -782,7 +841,7 @@ func _on_time_changed(_day: int, _minute: int) -> void:
 	GameState.world["farm_tick"] = tick
 	var fast := CropData.playtest()
 	if not morning and not fast: return
-	for pid in Layout.PLOTS.size():
+	for pid in plot_count():
 		var tiles: Dictionary = plot_data(pid).tiles
 		if tiles.is_empty(): continue
 		var changed := false
@@ -840,7 +899,7 @@ func _apply_tiles(pid: int, tiles: Dictionary) -> void:
 ## Host API for Weather: rain waters every tilled/planted soil tile on every plot.
 func water_all_outdoor_soil() -> void:
 	if not Net.is_host(): return
-	for pid in Layout.PLOTS.size():
+	for pid in plot_count():
 		var tiles: Dictionary = plot_data(pid).tiles
 		var any := false
 		for k in tiles:
@@ -855,7 +914,7 @@ func water_all_outdoor_soil() -> void:
 func bless_crops(days := 1.0, only_pid := -1) -> int:
 	if not Net.is_host(): return 0
 	var grown := 0
-	for pid in Layout.PLOTS.size():
+	for pid in plot_count():
 		if only_pid >= 0 and pid != only_pid: continue
 		var tiles: Dictionary = plot_data(pid).tiles
 		var any := false
@@ -871,7 +930,7 @@ func bless_crops(days := 1.0, only_pid := -1) -> int:
 			for k in tiles:
 				if String(tiles[k].get("crop", "")) != "":
 					var xz: PackedStringArray = String(k).split(",")
-					_fx_pop.rpc(Layout.tile_center(pid, int(xz[0]), int(xz[1])))
+					_fx_pop.rpc(tile_center(pid, int(xz[0]), int(xz[1])))
 	return grown
 
 ## Host API for Events: the giant crop on this tile was harvested (Events paid the haul) — clear the small crop.
@@ -1164,7 +1223,7 @@ func harvest_with(player, pid: int, tx: int, tz: int) -> void:
 		Events.toast.emit(err, "warn")
 		return
 	var lvl := str(Skills.level("farming"))
-	await _act(player, Layout.tile_center(pid, tx, tz), "PickUp", "", 0.45, 1.0,
+	await _act(player, tile_center(pid, tx, tz), "PickUp", "", 0.45, 1.0,
 		func(): _send("_rq_tiles", [pid, [tx, tz], "harvest", lvl]))
 
 # ================================================================= per-frame (hold-to-work, tile cursor, lights)
@@ -1204,7 +1263,7 @@ func _update_tile_cursor(me, sel: String) -> void:
 				var err := check_tile(kind, pid, t, who, crop)
 				var c := _cursor(shown)
 				c.visible = true
-				c.global_position = Layout.tile_center(pid, t.x, t.y) + Vector3(0, 0.22, 0)
+				c.global_position = tile_center(pid, t.x, t.y) + Vector3(0, 0.22, 0)
 				c.material_override = _cursor_mat if err == "" else _cursor_bad_mat
 				shown += 1
 	for i in range(shown, _cursors.size()):
@@ -1235,12 +1294,12 @@ func building_rect(id: String, pos: Vector3, rot_deg: float) -> Rect2:
 ## `action` is the permission needed ("place" for new objects, "move" for repositioning).
 func check_place(pid: int, id: String, pos: Vector3, rot_deg: float, who: String, ignore_uid := "", action := "place") -> String:
 	if not BuildCatalogue.has(id): return "Can't build that."
-	if pid < 0 or pid >= Layout.PLOTS.size(): return "Claim a plot first."
+	if pid < 0 or pid >= plot_count(): return "Claim a plot first."
 	if plot_owner(pid) == "": return "Claim this plot first."
 	if not can(pid, who, action):
 		return "%s hasn't let you %s things here." % [plot_owner(pid), action]
 	var r := building_rect(id, pos, rot_deg)
-	if not Layout.plot_rect(pid).grow(0.01).encloses(r): return "Must be inside the plot"
+	if not plot_rect(pid).grow(0.01).encloses(r): return "Must be inside the plot"
 	var e := BuildCatalogue.get_entry(id)
 	var test := r.grow(-0.12)
 	var housing := get_node_or_null("../Housing")
@@ -1269,7 +1328,7 @@ func check_place(pid: int, id: String, pos: Vector3, rot_deg: float, who: String
 
 ## 7×7 m area at the plot's north-centre kept free for the Housing team's starter house.
 func house_reserve_rect(pid: int) -> Rect2:
-	var r := Layout.plot_rect(pid)
+	var r := plot_rect(pid)
 	return Rect2(r.get_center().x - 3.5, r.position.y, 7.0, 7.0)
 
 ## For Housing / others: is this world-XZ rect free of farm objects on the plot?
@@ -1285,7 +1344,7 @@ func soil_tile_keys(pid: int, id: String, x: float, z: float) -> Array:
 	var n := int(BuildCatalogue.get_entry(id).get("soil", 0))
 	var out := []
 	if n <= 0: return out
-	var c := Layout.tile_at(pid, Vector3(x, 0, z))
+	var c := tile_at(pid, Vector3(x, 0, z))
 	var h := n / 2
 	for dx in range(-h, n - h):
 		for dz in range(-h, n - h):
@@ -1350,7 +1409,7 @@ func _rq_move(pid: int, uid: String, x: float, z: float, rot_deg: float) -> void
 	if not Net.is_host(): return
 	var peer := _sender()
 	var who := peer_name(peer)
-	var b: Dictionary = plot_data(pid).buildings.get(uid, {}) if pid >= 0 and pid < Layout.PLOTS.size() else {}
+	var b: Dictionary = plot_data(pid).buildings.get(uid, {}) if pid >= 0 and pid < plot_count() else {}
 	if b.is_empty(): return
 	var err := check_place(pid, String(b.id), Vector3(x, 0, z), rot_deg, who, uid, "move")
 	if err == "" and int(BuildCatalogue.get_entry(String(b.id)).get("soil", 0)) > 0 and _soil_has_crops(pid, b):
@@ -1378,7 +1437,7 @@ func _rq_remove(pid: int, uid: String) -> void:
 	if not Net.is_host(): return
 	var peer := _sender()
 	var who := peer_name(peer)
-	if pid < 0 or pid >= Layout.PLOTS.size(): return
+	if pid < 0 or pid >= plot_count(): return
 	var b: Dictionary = plot_data(pid).buildings.get(uid, {})
 	if b.is_empty(): return
 	var owner_name := plot_owner(pid)
@@ -1446,7 +1505,7 @@ const DISPLAY_IDS := {
 ## capacity (stack slots) = sum of the chests that character placed on their OWN plot. Opening any chest anywhere
 ## shows your own pool. Removing a chest never touches items; over capacity you can take out but not put in.
 func _find_building(uid: String) -> Array:
-	for pid in Layout.PLOTS.size():
+	for pid in plot_count():
 		var b = plot_data(pid).buildings.get(uid, null)
 		if b is Dictionary: return [pid, b]
 	return [-1, {}]

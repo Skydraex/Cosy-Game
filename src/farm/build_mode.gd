@@ -99,7 +99,7 @@ func enter(id: String, use_item: bool) -> bool:
 func _standing_pid() -> int:
 	var me := farm.local_player()
 	if me == null: return -1
-	var pid := Layout.plot_at(me.global_position)
+	var pid := FarmManager.plot_at(me.global_position)
 	if pid < 0: return -1
 	var who := farm.my_name()
 	for a in ["place", "move", "remove"]:
@@ -140,7 +140,7 @@ func _process(delta: float) -> void:
 
 func _update(delta := 1.0) -> void:
 	cursor = _compute_cursor()
-	var under := Layout.plot_at(cursor)
+	var under := FarmManager.plot_at(cursor)
 	if under >= 0: target_pid = under
 	if target_pid < 0: target_pid = farm.my_plot_id()
 	if bid != "":
@@ -225,18 +225,18 @@ func _ray_point() -> Vector3:
 		fwd.y = 0
 		return me.global_position + fwd.normalized() * reach
 	var pid: int = target_pid
-	return Layout.PLOTS[maxi(pid, 0)]
+	return FarmManager.plot_center(maxi(pid, 0))
 
 ## Soil beds sit exactly on the 2 m farm tile grid (centre on a tile centre).
 func _snap_tile(p: Vector3) -> Vector3:
 	var pid: int = target_pid
 	if pid < 0: return p
-	var t := Layout.tile_at(pid, p)
+	var t := FarmManager.tile_at(pid, p)
 	var n := int(BuildCatalogue.get_entry(bid).get("soil", 1))
 	var lo := n / 2
 	t.x = clampi(t.x, lo, int(Layout.PLOT_SIZE / Layout.TILE) - 1 - (n - 1 - lo))
 	t.y = clampi(t.y, lo, int(Layout.PLOT_SIZE / Layout.TILE) - 1 - (n - 1 - lo))
-	return Layout.tile_center(pid, t.x, t.y)
+	return FarmManager.tile_center(pid, t.x, t.y)
 
 ## Pull a fence ghost so one of its ends meets a nearby fence end.
 func _snap_fence(p: Vector3) -> Vector3:
