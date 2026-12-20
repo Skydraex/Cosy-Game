@@ -49,7 +49,7 @@ static func run(tree: SceneTree) -> void:
 	await smoke.snap(out + "_levelup.png")
 	Events.interact_prompt.emit("")
 	for p in [["inventory", {}], ["skills", {}], ["shop", {}], ["shop", {"tab": "sell"}], ["crafting", {"station": "workbench"}], ["shop", {"tab": "buy"}], ["crafting", {"station": "cooking"}],
-			["build", {}], ["chest", {"chest_uid": "test"}], ["notice", {}], ["wardrobe", {}], ["pause", {}], ["settings", {}], ["controls", {}]]:
+			["build", {}], ["chest", {"chest_uid": "test"}], ["plot_permissions", {"plot_id": 1}], ["display", {"uid": "none", "kind": "fish", "types": 24}], ["collection", {}], ["notice", {}], ["wardrobe", {}], ["pause", {}], ["settings", {}], ["controls", {}]]:
 		Events.open_panel.emit(p[0], p[1])
 		await tree.create_timer(0.7).timeout
 		var tag: String = p[0] + ("_" + str(p[1].values()[0]) if p[1].size() > 0 else "")

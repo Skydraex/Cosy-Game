@@ -122,6 +122,21 @@ func _card(e: Dictionary, has_plot: bool) -> Control:
 		l2.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		l2.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		v.add_child(l2)
+	# item_only placeables (chests, displays, soil…) are crafted or bought first: no payable cost here.
+	var item_only := bool(e.get("item_only", false))
+	if item_only:
+		cost = {}
+		afford = from_bag > 0
+		if from_bag == 0 and not locked:
+			var hint := "Craft or buy one first"
+			if ResourceLoader.exists("res://src/farm/build_catalogue.gd"):
+				var bc = load("res://src/farm/build_catalogue.gd")
+				if bc and bc.has_method("need_item_text"): hint = String(bc.need_item_text(id))
+			var hl := UiStyle.label(hint, 13, UiStyle.BERRY_DARK, "text")
+			hl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			hl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			hl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			v.add_child(hl)
 	var costs := HFlowContainer.new()
 	costs.alignment = FlowContainer.ALIGNMENT_CENTER
 	costs.mouse_filter = Control.MOUSE_FILTER_IGNORE
