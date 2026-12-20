@@ -1425,6 +1425,10 @@ def face_smooth3(co, faces, L, frames, ring, iters=40):
     ez = frames[0].C[2]
     wc = sstep(ez + 0.07, ez + 0.11, P[:, 2])
     P = taubin(P, edges_of(faces), np.clip(wc * 0.9, 0, 0.9), 90)
+    wt = sstep(ez + 0.105, ez + 0.135, P[:, 2])
+    E_ = edges_of(faces)
+    for _ in range(25):
+        P = P + (relax(P, E_, wt > 0.01, 1) - P) * wt[:, None]
     return P - co
 
 
@@ -1619,9 +1623,10 @@ def build_teeth(co, L, mats):
     # back card (dark warm cavity) and tongue hint
     base = len(V)
     yb = float(np.nanmin(sy)) + 0.020
-    for x_, z_ in ((-hw * 1.05, 0.012), (hw * 1.05, 0.012), (hw * 1.05, -0.034), (-hw * 1.05, -0.034)):
-        V.append((x_, yb + 0.004 * (abs(x_) / hw), mo[2] + z_))
-    Fc.append((base, base + 3, base + 2, base + 1))
+    card = ((-0.86, 0.008), (0.86, 0.008), (0.80, -0.008), (0.50, -0.021), (0.0, -0.026), (-0.50, -0.021), (-0.80, -0.008))
+    for kx_, z_ in card:
+        V.append((kx_ * hw, yb - 0.006 * abs(kx_), mo[2] + z_))
+    Fc.append(tuple(base + i for i in (0, 6, 5, 4, 3, 2, 1)))
     mi.append(1)
     o = mesh_obj("Teeth", np.array(V), Fc, None, mats, mi)
     return o
