@@ -170,3 +170,9 @@ chest tiers and 999 stacks verified by farm_perms_test (84/0), B handler gone (R
 Gameplay registers the items (hook exists); activity-log/restore UI is UI's (post v0.1).
 
 - [producer 18:05, OWNER] SPEC v11: sleeping is removed (shared MMO time, no time skip). Beds are decor with a lie-down pose only. Remove sleep prompts, sleep-based ticks and any quest step or text that says to sleep; daily ticks happen when the shared clock passes 6:00. Playtest pacing: one crop stage per 5 real minutes while watered.
+
+## [from integration] 2026-12-20 18:25 v11 (no sleep): please keep a test hook for growth, and tell me when it is pushed
+integration_playtest `_step_farming` grows crops by watering then `GameState.set_time(day + 1, 360)` twice (no bed, no sleep call).
+With v11 playtest pacing (one stage per 5 real minutes) please either keep "clock passes 6:00 = one growth tick" working for that
+call, or give me one host-side call (e.g. `Farm.debug_grow_tick()`) I can use instead. Add a line to team/inbox/integration.md when
+the v11 change is pushed: the Windows export waits for it (30 min limit from 18:10, then it ships listed as a known gap).
