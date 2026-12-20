@@ -16,29 +16,29 @@
   ]
  },
  "eye_bone_heads_moved_to_centres": false,
- "mouth_half_width": 0.03844,
+ "mouth_half_width": 0.03852,
  "measure": {
-  "H": 0.311,
+  "H": 0.3182,
   "W": 0.2138,
-  "W_over_H": 0.688,
-  "eye_line": 0.517,
+  "W_over_H": 0.672,
+  "eye_line": 0.535,
   "E": 0.0471,
   "E_over_W": 0.22,
   "gap_over_E": 1.05,
-  "h_over_w": 0.58,
-  "jaw_mouth_over_W": 0.755,
-  "chin_over_W": 0.421,
-  "mouth_line": 0.825,
-  "nose_len": 0.186,
-  "nose_tip_vs_lips_mm": 9.8,
+  "h_over_w": 0.53,
+  "jaw_mouth_over_W": 0.756,
+  "chin_over_W": 0.413,
+  "mouth_line": 0.832,
+  "nose_len": 0.18,
+  "nose_tip_vs_lips_mm": 15.1,
   "mouth_w_over_iris": 0.8
  },
  "canon": {
   "z_actual": [
-   -0.1801004554180086,
-   -0.1501191906782825,
-   -0.09577830899547095,
-   -0.05171820015947828,
+   -0.17785186056252913,
+   -0.14787059582280304,
+   -0.0944386589499278,
+   -0.05114167457040541,
    0.0,
    0.08994379421917828
   ],
@@ -54,8 +54,8 @@
  },
  "mouth_line": [
   0.0,
-  -0.19641,
-  1.5498
+  -0.19639,
+  1.55114
  ],
  "eye_params": {
   "R": 0.033,
@@ -66,8 +66,8 @@
   "A_out": 46.0,
   "b_in": 0.0,
   "b_out": 5.0,
-  "Hu": 21.0,
-  "Hl": 28.5,
+  "Hu": 15.5,
+  "Hl": 29.5,
   "pu": 0.86,
   "pl": 1.08,
   "th_u": 0.085,
@@ -84,16 +84,17 @@
   "chin_fwd": 0.0035,
   "jaw_fill": 0.0,
   "chin_fill": 0.0,
-  "cheeks": 0.003,
+  "cheeks": 0.004,
   "chin_taper": 0.2,
   "neck": 0.9,
   "toe_in": 2.0,
   "ear": 0.8,
-  "nose_proj": 0.8,
+  "nose_proj": 0.93,
   "nose_w": 0.78,
   "nose_turn": 11.0,
   "nose_tip_r": 0.005,
-  "nose_smooth": 0.5,
+  "nose_smooth": 0.35,
+  "occiput": 0.92,
   "nose_up": 0.0,
   "muzzle_back": 0.004,
   "lip_keep": 0.75,
@@ -110,7 +111,7 @@
  "brow_params": {
   "x0": -0.74,
   "x1": 1.16,
-  "z_in": 0.84,
+  "z_in": 0.87,
   "z_peak": 1.12,
   "z_tail": 0.93,
   "peak_t": 0.64,
@@ -118,65 +119,149 @@
   "w_tail": 0.17
  },
  "shape_keys": {
+  "EyeLeft": [
+   "look_l",
+   "look_r",
+   "look_u",
+   "look_d"
+  ],
+  "CorneaLeft": [
+   "look_l",
+   "look_r",
+   "look_u",
+   "look_d"
+  ],
+  "CatchlightsLeft": [
+   "look_l",
+   "look_r",
+   "look_u",
+   "look_d"
+  ],
   "LidUpperLeft": [
    "blink",
    "smile",
-   "soft_smile"
+   "soft_smile",
+   "surprised",
+   "sad",
+   "wink",
+   "smirk"
   ],
   "LidLowerLeft": [
    "blink",
    "smile",
-   "soft_smile"
+   "soft_smile",
+   "surprised",
+   "sad",
+   "wink",
+   "smirk"
   ],
   "LidShadowLeft": [
    "blink",
    "smile",
-   "soft_smile"
+   "soft_smile",
+   "surprised",
+   "sad",
+   "wink",
+   "smirk"
   ],
   "LinerLeft": [
    "blink",
    "smile",
-   "soft_smile"
+   "soft_smile",
+   "surprised",
+   "sad",
+   "wink",
+   "smirk"
   ],
   "LashesLeft": [
    "blink",
    "smile",
-   "soft_smile"
+   "soft_smile",
+   "surprised",
+   "sad",
+   "wink",
+   "smirk"
   ],
   "LashLowerLeft": [
    "blink",
    "smile",
-   "soft_smile"
+   "soft_smile",
+   "surprised",
+   "sad",
+   "wink",
+   "smirk"
+  ],
+  "EyeRight": [
+   "look_l",
+   "look_r",
+   "look_u",
+   "look_d"
+  ],
+  "CorneaRight": [
+   "look_l",
+   "look_r",
+   "look_u",
+   "look_d"
+  ],
+  "CatchlightsRight": [
+   "look_l",
+   "look_r",
+   "look_u",
+   "look_d"
   ],
   "LidUpperRight": [
    "blink",
    "smile",
-   "soft_smile"
+   "soft_smile",
+   "surprised",
+   "sad",
+   "wink",
+   "smirk"
   ],
   "LidLowerRight": [
    "blink",
    "smile",
-   "soft_smile"
+   "soft_smile",
+   "surprised",
+   "sad",
+   "wink",
+   "smirk"
   ],
   "LidShadowRight": [
    "blink",
    "smile",
-   "soft_smile"
+   "soft_smile",
+   "surprised",
+   "sad",
+   "wink",
+   "smirk"
   ],
   "LinerRight": [
    "blink",
    "smile",
-   "soft_smile"
+   "soft_smile",
+   "surprised",
+   "sad",
+   "wink",
+   "smirk"
   ],
   "LashesRight": [
    "blink",
    "smile",
-   "soft_smile"
+   "soft_smile",
+   "surprised",
+   "sad",
+   "wink",
+   "smirk"
   ],
   "LashLowerRight": [
    "blink",
    "smile",
-   "soft_smile"
+   "soft_smile",
+   "surprised",
+   "sad",
+   "wink",
+   "smirk"
   ],
   "HeadKit": [
    "smile",
@@ -184,6 +269,10 @@
    "open",
    "O",
    "E",
+   "surprised",
+   "sad",
+   "wink",
+   "smirk",
    "fs_oval",
    "fs_round",
    "fs_heart",
@@ -215,6 +304,10 @@
    "open",
    "O",
    "E",
+   "surprised",
+   "sad",
+   "wink",
+   "smirk",
    "fs_oval",
    "fs_round",
    "fs_heart",
@@ -246,6 +339,10 @@
    "open",
    "O",
    "E",
+   "surprised",
+   "sad",
+   "wink",
+   "smirk",
    "fs_oval",
    "fs_round",
    "fs_heart",
@@ -275,13 +372,21 @@
    "raise",
    "furrow",
    "smile",
-   "soft_smile"
+   "soft_smile",
+   "surprised",
+   "sad",
+   "wink",
+   "smirk"
   ],
   "BrowRight": [
    "raise",
    "furrow",
    "smile",
-   "soft_smile"
+   "soft_smile",
+   "surprised",
+   "sad",
+   "wink",
+   "smirk"
   ]
  }
 }
