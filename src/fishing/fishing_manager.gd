@@ -366,6 +366,7 @@ func start_fishing(player: Node3D, info: Dictionary = {}) -> FishingSession:
 	s.at_spot = _near_spot(info.pos)
 	s.rod_id = rod.id
 	s.rod_tier = int(rod.tier)
+	ToolWear.use(String(rod.id))   # v13 interiors hook: each cast wears the rod a little (Brann mends it; never breaks)
 	s.bait_id = equipped_bait()
 	s.bait_tier = FishingSpecies.bait_tier(s.bait_id)
 	session = s

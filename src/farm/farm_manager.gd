@@ -1172,6 +1172,8 @@ func use_tool_with(player, item_id: String, silent: bool) -> bool:
 	var held: String = tool_model(item_id) if kind != "plant" else (FarmModels.seed_bag_path() if ResourceLoader.exists(FarmModels.seed_bag_path()) else "")
 	var impact: float = {"till": 0.5, "water": 0.3, "plant": 0.45}[kind]
 	var send := func():
+		if kind in ["till", "water"]:
+			ToolWear.use(item_id)   # v13 interiors hook: hoes and watering cans wear with use (Brann mends them; never break)
 		if kind == "water" and water_level() > 0:
 			_set_water(water_level() - ok.size())
 		_send("_rq_tiles", [pid, coords, kind, arg])

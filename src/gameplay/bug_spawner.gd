@@ -177,6 +177,7 @@ func swing(player: Node3D, target: BugCritter = null) -> void:
 	if net.is_empty():
 		Events.toast.emit("You need a Bug Net to catch bugs.", "warn")
 		return
+	ToolWear.use(String(net.get("id", "")))   # v13 interiors hook: each swing wears the net (never breaks)
 	if target:
 		var need: int = BugCritter.SPECIES[target.species].get("tier", 1)
 		if int(net.get("tier", 1)) < need:
