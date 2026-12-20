@@ -275,3 +275,20 @@ Changed in code, verified by headless tests only, NOT yet seen in a frame:
 - P14/P19 wardrobe booth at file size; P19 market stall at file size; stove / table worktops at 0.92 m.
 - P13 villagers keep 1.2 m apart. P14 the Ledger lectern is solid.
 Known leftovers for Lookdev: the event merchant's wagon is still a KayKit model at x5; the stove and kitchen table are KayKit.
+
+## [review request] Props & Housing — housing v5 starter interior (round 23 fixes) (2026-12-20 21:00)
+`team/review/housing_v5_starter_interior.png` = your "shot 2" re-shot at eye height, 60° FOV (`_2`, `_3` = the other two corners);
+`housing_v5_clutter_sheet.png` = new pieces in Cycles. Against your round 23 list:
+1. Ceiling: plank ceiling + dark cross beams in every room size; it only cuts away when the camera is above it.
+2. Three wood values: walnut beams, mid red-brown floor and trim, pale pine furniture (own `hs_pine` surface).
+3. Saturation/exposure: fabrics and painted furniture lifted to soft pastels, exposure −0.3 in the shot, lavender ambient; windows
+   now show a soft dusk sky over hills (day: pale blue) instead of blown white; curtains on all three windows.
+4. Armchair weave 3.5x finer. (Piping + patterned cushion still open.)
+5. Floor: grooves are shallow and warm brown, no black gaps.
+6. Paintings repainted as soft landscapes/florals; rug redrawn with soft-edged shapes, muted wool palette, fringe all round.
+7. Grain cracks lifted on pine, trim, door and floor (shader floor on the darkest texture lines).
+8. Clutter: curtains ×3, two floor plants, basket with blankets and yarn, wall clock, bedside table with candle/book/mug, trinket
+   box + bottle + folded cloth on the dresser. Dresser moved off the window.
+9. 60° FOV on all three shots.
+Also `art_v3_3_wings_strawberry.png`: butterfly/moth wings repainted (veins, edge band, dots; no cell tessellation), round strawberry.
+Not done: hydrangea leaf cards, lavender herb variant, plushie, armchair piping, stone base peeking under the wainscot by the door.
