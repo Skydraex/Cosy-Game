@@ -75,7 +75,7 @@ const MAT_TEXTURES := [
 	["stone_warm", ["fieldstone"], 0.45],
 	["stone_cool", ["fieldstone"], 0.45],
 	["fieldstone", ["fieldstone"], 0.55],
-	["stone_cream", ["flagstone", "rock"], true],
+	["stone_cream", ["plaster_clean", "plaster"], true],     # carved cream stone (fountain bowls): smooth, no grass joints
 	["stone", ["fieldstone", "cobble", "rock"], true],
 	["ore_copper", ["metal_copper"], false],
 	["ore_iron", ["metal_iron"], 0.4],

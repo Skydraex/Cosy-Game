@@ -124,12 +124,12 @@ def topiary():
             cone = cyl(0.55, 0.06, 1.8, 24, loc=(0, 0, 0.78))
             cone = subsurf(cone, 2)
             wobble(cone, 0.04, 2.0, seed)
-            a.add(cone, "leaf_hedge", obj="Hedge", sharp=None, tint=(0.7, 0.75, 0.75))
-            add_cards_on(a, cone, (0, 0, 1.6), "leaf_elder", 70, 0.28, seed)
+            a.add(cone, "leafcore", obj="Hedge", sharp=None, tint=(1, 1, 1))
+            add_cards_on(a, cone, (0, 0, 1.6), "leaf_elder", 330, 0.32, seed)
         for c, r in shapes:
             b = blob(r, loc=c, sub=3, amp=0.06, seed=seed)
-            a.add(b, "leaf_hedge", obj="Hedge", sharp=None, tint=(0.7, 0.75, 0.75))
-            add_cards_on(a, b, c, "leaf_elder", int(140 * r * r), 0.3, seed + int(r * 100))
+            a.add(b, "leafcore", obj="Hedge", sharp=None, tint=(1, 1, 1))
+            add_cards_on(a, b, c, "leaf_elder", int(800 * r * r), 0.34, seed + int(r * 100))
         a.set_proxy("Hedge", (Vector((0, 0, 1.6)), Vector((0.8, 0.8, 1.2)), 0.5))
         a.export("decor")
 
