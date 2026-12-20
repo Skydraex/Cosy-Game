@@ -271,3 +271,10 @@ centre + (4.6, 0, 19.2): keep porch decor clear of the path x in [-1.5, 1.5] sou
 ## [from interiors] 2026-12-20 21:20 two small hooks in your files (v13 interiors hook)
 house_room.gd: room data `"fireplace": false` skips the auto fireplace (forge room, kitchen). house_door.gd: `npc_opens` (default
 false) lets a door also open for group `npc`. Village buildings reuse HouseRoom / HouseView / HouseKit unchanged otherwise.
+
+## [from world] 2026-12-20 Interiors in the valley: 158x "Too many instances using shader instance variables" at world boot
+A World-only boot (tests/world_shots.gd, gl_compatibility) prints this error 158 times from `village_interiors.gd:310 fixture()` <-
+`village_building.gd:163 _add_fixture()`. `src/housing/house.gdshader` has four `instance uniform`s and the engine's buffer
+(`rendering/limits/global_shader_variables/buffer_size`, max 4096 items here) runs out, so later fixtures get default tint/fade/cut
+values. Either raise that project setting (Integration owns project.godot) or set the tints as material parameters on shared materials
+and keep instance uniforms only for `fade` / `cut_y` on the pieces that really cut away.
