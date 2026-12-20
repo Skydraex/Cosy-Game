@@ -37,11 +37,11 @@ EYE = dict(
     iris=22.5,         # iris angular radius (deg)  -> iris ~60 % of the opening width
     A_in=37.0, A_out=41.0,   # opening half-widths (deg) towards the nose / the temple
     b_in=-3.0, b_out=5.0,    # corner heights (deg): outer corner lifted = gentle almond tilt
-    Hu=16.5, Hl=20.5,        # upper / lower lid heights above/below the corner line (deg)
+    Hu=18.0, Hl=21.0,        # upper / lower lid heights above/below the corner line (deg)
     pu=0.80, pl=1.18,        # peak position shaping (upper peak slightly inward, lower slightly outward)
     th_u=0.085, th_l=0.050,  # lid margin thickness as a fraction of R (upper ~2.5 mm, lower ~1.5 mm)
-    crease=7.0, under=5.0, corner=5.0,   # skin rim offsets beyond the lid margins (deg)
-    rim_u=1.10, rim_l=1.08,            # skin rim radius (x R): upper crease depth / flush lower lid
+    crease=7.0, under=3.5, corner=5.0,   # skin rim offsets beyond the lid margins (deg)
+    rim_u=1.095, rim_l=1.065,            # skin rim radius (x R): upper crease depth / flush lower lid
 )
 FACE = dict(cranium=0.065, forehead=0.004, jaw=0.085, chin_up=0.003, chin_fwd=0.0015, cheeks=0.0022,
             mouth_w=1.14, lips_v=1.22, lips_fwd=0.0016, corners=0.0018)
@@ -328,7 +328,7 @@ def socket_delta(co, frames, nsec=36):
         bc = (p["b_in"] + p["b_out"]) / 2
         rho = np.hypot(a - ac, b - bc)
         psi = np.arctan2(b - bc, a - ac)
-        near = (r < 1.9) & (yf > 0.05) & (rho < 75)
+        near = (r < 1.75) & (yf > 0.05) & (rho < 75)
         # old opening edge per sector: smallest angular radius of skin lying outside the eyeball
         sec = ((psi + np.pi) / (2 * np.pi) * nsec).astype(int) % nsec
         rho0 = np.full(nsec, np.nan)
@@ -347,7 +347,7 @@ def socket_delta(co, frames, nsec=36):
         fpos = (psi + np.pi) / (2 * np.pi) * nsec - 0.5
         R0 = np.interp(fpos, idx, rho0, period=nsec)
         R1 = np.interp(fpos, idx, rho1, period=nsec)
-        Rout = np.maximum(R0, R1) + 18
+        Rout = np.maximum(R0, R1) + 12
         new_rho = np.where(rho < R0, rho * R1 / np.maximum(R0, 1e-3), R1 + (rho - R0) * (Rout - R1) / np.maximum(Rout - R0, 1e-3))
         new_rho = np.where(rho < Rout, new_rho, rho)
         upper = np.sin(psi) > 0
@@ -512,15 +512,15 @@ def build_catchlights(F, mats):
     return o
 
 
-def lid_shell(F, which, margin_fn, nu=56, nv=9):
+def lid_shell(F, which, margin_fn, nu=64, nv=9):
     """Upper/lower lid shell grid: rolled margin -> skin rim (tucked under the head skin). Returns verts (rows), uvs."""
     p = F.p
-    ts = np.linspace(-0.3, 1.2, nu)
+    ts = np.linspace(-0.45, 1.2, nu)
     a = F.a_of_t(ts)
     sgn = 1.0 if which == "upper" else -1.0
     bm_ = margin_fn(ts)
     ru, rl, _ = F.rim(a)
-    beyond = np.clip(np.maximum(-ts / 1.5, ts - 1), 0, None) / 0.2
+    beyond = np.clip(np.maximum(-ts / 2.25, ts - 1), 0, None) / 0.2
     cornerness = 1 - (F.su(ts) if which == "upper" else F.sl(ts))
     brim = (ru if which == "upper" else rl) + sgn * (4.0 + 12.0 * beyond + 9.0 * cornerness)
     s = F.su(ts) if which == "upper" else F.sl(ts)
@@ -534,7 +534,8 @@ def lid_shell(F, which, margin_fn, nu=56, nv=9):
     for j in range(nv):
         v = j / (nv - 1)
         b = bm_ + (brim - bm_) * v ** 0.85
-        r = (1.0 + th) * (1 - v) + (rimr - 0.03) * v + 0.008 * np.sin(np.pi * v) + (0.004 * beyond * v if which == "upper" else 0)
+        r = (1.0 + th) * (1 - v) + (rimr - (0.022 if which == "upper" else 0.014)) * v + (0.008 if which == "upper" else 0.004) * np.sin(np.pi * v) \
+            + (0.004 * beyond * v if which == "upper" else 0)
         rows.append((b, r))
     V = np.concatenate([F.pt(a, b, r) for b, r in rows])
     U = np.concatenate([np.stack([ts, np.full_like(ts, k / (len(rows) - 1))], 1) for k in range(len(rows))])
@@ -545,7 +546,7 @@ def lid_colors(F, V, which, nu, nr):
     """Vertex colour (COLOR_0 'Col'): warm rose lid tint near the margin, darker inside the crease, soft corner shading."""
     col = np.ones((len(V), 3))
     vv = np.repeat(np.arange(nr), nu) / (nr - 1)
-    tt = np.tile(np.linspace(-0.3, 1.2, nu), nr)
+    tt = np.tile(np.linspace(-0.45, 1.2, nu), nr)
     if which == "upper":
         tint = np.array([0.90, 0.72, 0.74])
         w = (1 - sstep(0.15, 0.9, vv)) * 0.55 + 0.25
@@ -610,7 +611,8 @@ def liner_geo(F, mfn):
     th = p["th_u"] * (0.35 + 0.65 * F.su(ts))
     w = 2.2 + 5.0 * ts ** 1.4                                   # width in degrees up the lid (bold)
     r0 = 1.0 + th + 0.006
-    lo = F.pt(a, bm_ - 0.35, r0 - 0.002)
+    lo0 = F.pt(a, bm_ - 1.05, 1.0 + th * 0.5 + 0.004)        # wraps over the rolled lid margin
+    lo = F.pt(a, bm_ + 0.1, r0)
     hi = F.pt(a, bm_ + w, r0 + 0.004)
     # wing: from the outer corner outwards and up, tapering to a point
     m = 9
@@ -623,18 +625,20 @@ def liner_geo(F, mfn):
     rw = 1.0 + p["th_u"] * 0.35 + 0.006 + k * 0.06
     lo_w = F.pt(wa, wb - 0.35 * (1 - k), rw)
     hi_w = F.pt(wa - k * 1.0, wb + ww * 0.55, rw + 0.004)
+    lo0_w = F.pt(wa, wb - 0.6 * (1 - k), rw - 0.004)
+    L0 = np.vstack([lo0, lo0_w])
     LO = np.vstack([lo, lo_w])
     HI = np.vstack([hi, hi_w])
     N = len(LO)
-    V = np.vstack([LO, HI])
+    V = np.vstack([L0, LO, HI])
     uu = np.linspace(0, 1, N)
-    U = np.vstack([np.stack([uu, np.zeros(N)], 1), np.stack([uu, np.ones(N)], 1)])
+    U = np.vstack([np.stack([uu, np.zeros(N)], 1), np.stack([uu, np.full(N, 0.12)], 1), np.stack([uu, np.ones(N)], 1)])
     return V, U, N
 
 
 def build_liner(F, mat):
     V, U, N = liner_geo(F, F.upper)
-    faces = grid_faces(N, 2, flip=(F.sx > 0))
+    faces = grid_faces(N, 3, flip=(F.sx > 0))
     o = mesh_obj("Liner" + F.side, V, faces, U, [mat])
     add_key(o, "blink", liner_geo(F, lambda t: F.lower(t) + 0.8 * F.sl(t) - 0.3)[0])
     add_key(o, "smile", liner_geo(F, lambda t: F.upper(t) - 2.5 * F.su(t))[0])

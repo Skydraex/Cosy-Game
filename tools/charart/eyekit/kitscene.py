@@ -86,7 +86,7 @@ def setup_render(res=(640, 800), samples=48):
     nt.links.new(sep.outputs[2], mr.inputs["Value"])
     nt.links.new(mr.outputs[0], ramp.inputs[0])
     nt.links.new(ramp.outputs[0], bg.inputs[0])
-    bg.inputs[1].default_value = 0.45
+    bg.inputs[1].default_value = float(os.environ.get("WORLD", "0.3"))
 
 
 def add_light(name, kind, loc, target, energy, col, size):

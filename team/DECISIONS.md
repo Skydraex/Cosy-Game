@@ -22,3 +22,4 @@
 - Housing agent ended twice without picking up its next tasks. At the next check-in, resume it or reassign: wire metal/painted/plaster_clean sets, minimum interior clutter (shelf+books+candles, herbs, 2 frames, rug), porch hydrangeas, rerun housing_boot, send an interior image.
 - Owner's Blender 5.3.1 is connected over MCP with Poly Haven on. Getting exports back needs a connected PC folder; ask the owner only when a team actually needs an asset.
 - Materials: once the import lock is free, run `tools/godot.sh --headless -s res://tools/materials/check_tres.gd` and expect "materials ok=84 bad=0". Integration should fold this into its pre-export checks.
+- 16:30 Lookdev v2.2: all 21 buildings rebuilt with textured kit; needs ONE Godot verification shot (plaza golden hour + bakery/cottage hero), an FPS check (tavern 141k tris) and AD final review. Resume lookdev/AD at check-in if not delivered.

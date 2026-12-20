@@ -11,8 +11,10 @@ var selected: int = 0     # hotbar index 0..8
 
 func _ready() -> void:
 	clear()
+	Events.world_ready.connect(retry_pending)
 
 func clear() -> void:
+	pending.clear()
 	slots.clear()
 	for i in SIZE:
 		slots.append({})
@@ -123,18 +125,58 @@ func spend(n: int) -> bool:
 func _emit_hotbar() -> void:
 	Events.hotbar_selected.emit(selected, selected_id())
 
+## Saved stacks whose id ItemDB didn't know at load time ({"slot", "id", "qty"}). They are never
+## dropped: kept here, written back by to_dict(), and restored by retry_pending() once the id exists.
+var pending: Array = []
+
 func to_dict() -> Dictionary:
-	return {"slots": slots.duplicate(true), "coins": coins, "selected": selected}
+	var out := slots.duplicate(true)
+	for p in pending:   # keep unknown items in the save, in their old slot if it's still free
+		var i: int = int(p.slot)
+		if i >= 0 and i < out.size() and (out[i] as Dictionary).is_empty():
+			out[i] = {"id": p.id, "qty": p.qty}
+		else:
+			out.append({"id": p.id, "qty": p.qty})
+	return {"slots": out, "coins": coins, "selected": selected}
 
 func from_dict(d: Dictionary) -> void:
 	clear()
+	pending.clear()
 	var src: Array = d.get("slots", [])
-	for i in min(src.size(), SIZE):
+	for i in src.size():
 		var s = src[i]
-		if s is Dictionary and s.has("id") and ItemDB.has(s.id):
+		if not (s is Dictionary and s.has("id")):
+			continue
+		if i < SIZE and ItemDB.has(s.id):
 			slots[i] = {"id": s.id, "qty": int(s.qty)}
+		else:
+			pending.append({"slot": i, "id": String(s.id), "qty": int(s.get("qty", 1))})
 	coins = int(d.get("coins", 0))
 	selected = int(d.get("selected", 0))
 	Events.inventory_changed.emit()
 	Events.coins_changed.emit(coins)
 	_emit_hotbar()
+
+## Re-inserts pending stacks whose ids are now registered (call after late item registration).
+func retry_pending() -> void:
+	if pending.is_empty():
+		return
+	var still: Array = []
+	var changed := false
+	for p in pending:
+		if not ItemDB.has(p.id):
+			still.append(p)
+			continue
+		var i: int = int(p.slot)
+		if i >= 0 and i < SIZE and (slots[i] as Dictionary).is_empty():
+			slots[i] = {"id": p.id, "qty": int(p.qty)}
+			changed = true
+		else:
+			var left := add(p.id, int(p.qty))
+			if left > 0:
+				still.append({"slot": -1, "id": p.id, "qty": left})
+			changed = true
+	pending = still
+	if changed:
+		Events.inventory_changed.emit()
+		_emit_hotbar()

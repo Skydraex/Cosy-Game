@@ -807,14 +807,14 @@ func _build_mountains() -> void:
 	dn.frequency = 0.02
 	# two layers: nearer green-blue foothills and a taller far range
 	_mountain_layer(n, dn, 0, [[214.0, 0.0], [232.0, 0.3], [248.0, 0.75], [262.0, 1.0], [280.0, 0.7], [300.0, 0.3]], 28.0, 62.0, 0.0)
-	_mountain_layer(n, dn, 1, [[250.0, 0.0], [285.0, 0.45], [315.0, 0.85], [335.0, 1.0], [360.0, 0.75], [400.0, 0.3]], 55.0, 120.0, 0.55)
+	_mountain_layer(n, dn, 1, [[250.0, 0.0], [285.0, 0.45], [315.0, 0.85], [335.0, 1.0], [360.0, 0.75], [400.0, 0.3]], 55.0, 120.0, 0.62)
 
 func _mountain_layer(n: FastNoiseLite, dn: FastNoiseLite, layer: int, rows: Array, hmin: float, hmax: float, haze: float) -> void:
 	var seg := 480
 	var verts := PackedVector3Array()
 	var cols := PackedColorArray()
 	var nr := rows.size()
-	var haze_c := Color(0.62, 0.74, 0.88)
+	var haze_c := Color(0.55, 0.6, 0.86)
 	for i in seg + 1:
 		var a := TAU * float(i % seg) / seg
 		var d := Vector2(cos(a), sin(a))

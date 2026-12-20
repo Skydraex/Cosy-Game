@@ -76,3 +76,18 @@ height above `sway_base` (0 for canopies whose AABB starts above 0.3 m). Per-ins
 - Screenshots in this container use the Compatibility renderer (no SSAO, weaker glow); the game runs Forward+.
 - `Lookdev.apply` doesn't convert alpha-blended materials (glass, water planes) — use `water_material()` or keep them.
 - No LOD/impostors for trees beyond Godot's automatic mesh LODs (generated on import).
+
+## DESIGN v4 additions (textured stylised PBR)
+- `shaders/lookdev_tex.gdshaderinc`: albedo / normal / roughness / AO maps, UV (metres) or world triplanar (`use_triplanar`),
+  large-scale painted drift (`tex_variation`) to hide tiling. Used by toon + stone_moss; foliage takes albedo/normal (leaf atlas).
+- `Lookdev.textured(set_name, uv_scale := 1.0, tint := Color.WHITE, triplanar := false, kind := "toon")` builds a material from
+  `assets/textures/<set>/` (reads `<set>.json` `tile_m` so metre UVs land at the right scale). `Lookdev.has_texture_set(name)`.
+- `Lookdev.apply()` now textures untextured surfaces by material name: an exact library set wins (roof_rose, brick, rope…),
+  else the `MAT_TEXTURES` table (plaster → plaster_clean tinted, timber → wood_beam, door_* → painted planks, stone_block → rock…).
+  `tint_ready` in the set's json decides whether our material colour multiplies the texture. Metals get metallic 0.85,
+  bark normals 0.55. Pass `{"_no_textures": true}` in a custom preset to opt out.
+- Leaf cards: material `leafcard` → foliage shader with `leaves_atlas` (alpha scissor 0.45, softened veins); falls back to leaf
+  green, never white. Our GLBs carry UVs into the atlas cells.
+- Light: wide soft ramp (0.26), lavender shadow bounce, warm rim, roughness-driven spec, AO on indirect + 35 % direct.
+- Previews: `tests/envart_steps.gd` adds `ENVART_HERO=1` (front 10 m / 3 m / 3/4 shots per model) and `ENVART_SET=plaza`
+  (golden-hour plaza vignette). Run via `tests/envart_preview.tscn` (no world boot).

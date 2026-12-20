@@ -232,7 +232,7 @@ def paint_lips(n=512):
     y, x = np.mgrid[0:n, 0:n].astype(np.float32)
     X = ((x + 0.5) / n) * 0.07 - 0.035
     Z = (1 - (y + 0.5) / n) * 0.07 - 0.035
-    W = 0.0245                              # half-width (corner)
+    W = 0.0285                              # half-width (corner)
     t = np.clip(np.abs(X) / W, 0, 1)
     # upper lip outline: two peaks (cupid's bow) at |x| ~ 0.0055 with a dip at the centre, falling to the corner
     up = 0.0086 * (1 - t ** 2.2) ** 0.8 + 0.0016 * np.exp(-((np.abs(X) - 0.0058) / 0.0035) ** 2) - 0.0016 * np.exp(-(X / 0.0032) ** 2)
@@ -240,8 +240,8 @@ def paint_lips(n=512):
     lo = lo - 0.0012 * np.exp(-(X / 0.009) ** 2)
     inside = np.minimum(up - Z, Z - lo)
     a = sstep(-0.0006, 0.0012, inside) * (np.abs(X) < W * 1.02)
-    base = hexf("#D8707A")
-    dark = hexf("#A8485A")
+    base = hexf("#D2606C")
+    dark = hexf("#A23E52")
     col = base[None, None, :] * np.ones((n, n, 1), np.float32)
     # slightly deeper colour at the mouth line and upper lip, lighter centre of the lower lip
     line = np.exp(-(Z / 0.0018) ** 2)

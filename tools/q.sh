@@ -13,12 +13,14 @@ for f in $JOBS/*; do
   J_started=""
 done | sort -k2,2r
 # godot.sh callers still waiting for the import turnstile / cache lock (not yet at the slot queue)
-W=$(ps -eo pid,etimes,args | awk '/flock -x \/tmp\/hearthvale_turnstile.lock true/ && !/awk/ {print $1":"$2}')
+W=$(ps -C flock -o pid=,etimes=,args= | awk '$6=="true" && $5=="/tmp/hearthvale_turnstile.lock" {print $1":"$2}')
 if [ -n "$W" ]; then
   echo "-- waiting behind an import (tools/godot.sh turnstile):"
   for w in $W; do p=${w%%:*}; e=${w##*:}; pp=$(ps -o ppid= -p $p | tr -d ' ')
     printf '   %-7s %-9s %s\n' $pp "$(age $e)" "$(ps -o args= -p $pp | cut -c1-110)"; done
 fi
-X=$(ps -eo pid,args | awk '/flock -x \/tmp\/hearthvale_turnstile.lock flock -x/ && !/awk/ {print $1}')
-for p in $X; do echo "   import queued/running: pid $p $(ps -o etimes= -p $p | tr -d ' ')s"; done
+X=$(ps -C flock -o pid=,args= | awk '$3=="-x" && $4=="/tmp/hearthvale_turnstile.lock" && $5=="flock" {print $1}')
+for p in $X; do
+  c=$(pgrep -P $p | head -1); if [ -z "$c" ]; then st="waiting for turnstile"; elif [ -z "$(pgrep -P $c)" ]; then st="waiting for running tests to finish (cache lock)"; else st="has cache lock: queued for slot / importing"; fi
+  echo "-- IMPORT pid $p age $(ps -o etimes= -p $p | tr -d ' ')s: $st"; done
 echo "-- slots: ${HV_SLOTS:-2}   load: $(cut -d' ' -f1-3 /proc/loadavg)   free mem: $(awk '/MemAvailable/{printf "%.1f GB",$2/1048576}' /proc/meminfo)"

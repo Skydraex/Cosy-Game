@@ -294,3 +294,16 @@ static func _plaza_scene(tree: SceneTree, stage: Node3D) -> void:
 	cam.look_at(Vector3(0.5, 1.6, 2.0))
 	await tree.create_timer(0.4).timeout
 	await root.get_node("SmokeTest").snap("/tmp/env_plaza_close.png")
+	# performance probe with the plaza + heroes in view
+	cam.position = Vector3(7.5, 3.4, -13.0)
+	cam.look_at(Vector3(-0.5, 1.8, 3.0))
+	await tree.create_timer(3.0).timeout
+	var t0 := Time.get_ticks_usec()
+	for i in 120:
+		await RenderingServer.frame_post_draw
+	var ms := float(Time.get_ticks_usec() - t0) / 120000.0
+	print("[envart-perf] plaza avg frame %.2f ms (%.1f fps), engine fps %d, primitives %d, draw calls %d, video mem %d MB" % [
+		ms, 1000.0 / ms, Engine.get_frames_per_second(),
+		RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME),
+		RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME),
+		RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_VIDEO_MEM_USED) / 1048576])

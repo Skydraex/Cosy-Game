@@ -77,27 +77,30 @@ void sky() {
 		col = mix(col, disc_color * 3.0, disc);
 	}
 
-	// big soft cumulus on a virtual plane: domain-warped billows, sun-lit warm tops, lavender undersides
-	if (y > -0.02) {
-		float yy = max(y, 0.0);
-		vec2 uv = d.xz / (yy + 0.10) * 0.55;
-		uv += vec2(TIME * 0.004, TIME * 0.0016);
-		vec2 q = vec2(s_fbm(uv * 0.5), s_fbm(uv * 0.5 + vec2(5.2, 1.3)));
-		vec2 w = uv + q * 1.4;
-		float dens = s_fbm(w);
-		float billow = 1.0 - abs(s_noise(w * 2.3) * 2.0 - 1.0);
-		dens = dens * 0.8 + billow * 0.25;
-		float edge = 1.0 - cloud_cover;
-		float cov = smoothstep(edge, edge + 0.16, dens);
-		vec2 sdir = normalize(ld.xz + vec2(0.0001)) * 0.22;
-		float dens2 = s_fbm(w + sdir) * 0.8 + billow * 0.25;
-		float lit = clamp((dens - dens2) * 5.0 + 0.55, 0.0, 1.0);
-		float thick = smoothstep(edge + 0.1, edge + 0.45, dens);
-		vec3 cc = mix(cloud_shade, cloud_color, clamp(lit * 0.75 + (1.0 - thick) * 0.35, 0.0, 1.0));
-		cc += disc_color * pow(max(cosang, 0.0), 10.0) * (1.0 - thick) * 0.5 * (1.0 - is_moon);
-		float fade = smoothstep(-0.01, 0.12, y);
-		cc = mix(horizon_color, cc, smoothstep(0.0, 0.2, y) * 0.5 + 0.5);
-		col = mix(col, cc, cov * fade * 0.97);
+	// big soft cumulus: mounded banks rising from the horizon (azimuth/elevation space) + a few overhead puffs.
+	// Sun-facing tops are warm and bright, undersides lavender.
+	{
+		float az = atan(d.z, d.x);
+		float el = asin(clamp(y, -1.0, 1.0));
+		float drift = TIME * 0.0025;
+		// height profile of the cloud bank at this azimuth: big rounded mounds
+		float tops = 0.10 + 0.26 * s_fbm(vec2(az * 1.6 + drift * 0.7, 3.0)) + 0.10 * s_noise(vec2(az * 6.0 + drift, 7.0));
+		tops *= cloud_cover * 1.7;
+		float puff = s_fbm(vec2(az * 9.0 + drift * 3.0, el * 9.0));
+		float bank = smoothstep(tops + 0.03, tops - 0.04, el + (puff - 0.5) * 0.06) * smoothstep(-0.02, 0.03, el);
+		// overhead puffs
+		vec2 uv = d.xz / (max(y, 0.0) + 0.25) * 0.8 + vec2(TIME * 0.004, TIME * 0.0016);
+		float od = s_fbm(uv * 0.7) * 0.75 + (1.0 - abs(s_noise(uv * 2.1) * 2.0 - 1.0)) * 0.3;
+		float over = smoothstep(1.02 - cloud_cover * 0.55, 1.12 - cloud_cover * 0.55, od) * smoothstep(0.15, 0.4, y);
+		float cov = max(bank, over);
+		// shading: near the mound top (and on the sun side) = lit; deeper/lower = lavender shade
+		float depth_in = clamp((tops - el) / max(tops, 0.05), 0.0, 1.0);
+		float sun_side = clamp(dot(normalize(vec2(d.x, d.z) + 0.0001), normalize(ld.xz + 0.0001)) * 0.5 + 0.5, 0.0, 1.0);
+		float lit = clamp(1.0 - depth_in * 1.3 + (puff - 0.5) * 0.8, 0.0, 1.0) * mix(0.75, 1.0, sun_side);
+		lit = mix(lit, clamp(od * 1.2 - 0.2, 0.0, 1.0), over * (1.0 - bank));
+		vec3 cc = mix(cloud_shade, cloud_color, smoothstep(0.1, 0.9, lit));
+		cc += disc_color * pow(max(cosang, 0.0), 10.0) * 0.35 * (1.0 - is_moon);
+		col = mix(col, cc, cov * 0.97);
 	}
 	COLOR = col;
 }

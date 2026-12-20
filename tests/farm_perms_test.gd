@@ -188,14 +188,14 @@ static func run(tree: SceneTree) -> void:
 	check(farm.storage_capacity(me) == 120, "capacities add up (40 + 80)")
 	farm.as_peer(BEA, "_rq_place", [pid, "chest", c.x - 12.0, c.z + 12.0, 0.0, true])
 	check(farm.storage_capacity(me) == 120 and farm.storage_capacity("Bea") == 0, "visitor's chest doesn't count for the owner (or for Bea, not her plot)")
-	farm._rq_store_put("stone", 1500)
+	farm._rq_store_put("stone", 1500, false)
 	check(farm.storage_used(me) == 2 and int(farm.get_storage(me)[0].qty) == 999, "one slot holds 999 (1500 stone = 2 slots)")
-	farm.as_peer(BEA, "_rq_store_put", ["plank", 5])
+	farm.as_peer(BEA, "_rq_store_put", ["plank", 5, false])
 	check(last_grant(farm, BEA).has("fail") and int(last_grant(farm, BEA).add.plank) == 5, "no own chest → storage refused, items returned")
 	farm.as_peer(BEA, "_rq_claim", [2])
 	farm.as_peer(BEA, "_rq_place", [2, "chest", Layout.PLOTS[2].x + 6.0, Layout.PLOTS[2].z + 6.0, 0.0, true])
 	check(farm.storage_capacity("Bea") == 40, "Bea's chest on her own plot gives her 40")
-	farm.as_peer(BEA, "_rq_store_put", ["plank", 5])
+	farm.as_peer(BEA, "_rq_store_put", ["plank", 5, false])
 	var bea_ids := farm.get_storage("Bea").map(func(e): return e.id)
 	check(bea_ids == ["plank"], "any chest shows only your own pool (Bea sees just her planks)")
 	check(not farm.get_storage(me).map(func(e): return e.id).has("plank"), "owner's pool doesn't see Bea's planks")
@@ -208,17 +208,17 @@ static func run(tree: SceneTree) -> void:
 	var added := 0
 	for id in ids:
 		if farm.storage_used(me) >= 60: break
-		farm._rq_store_put(id, 1)
+		farm._rq_store_put(id, 1, false)
 		added += 1
 	check(farm.storage_used(me) == 60, "pool holds 60 kinds with 120 capacity")
 	farm.remove_building(pid, bldg_of(farm, pid, "chest_sturdy"))
 	await tree.process_frame
 	check(farm.storage_capacity(me) == 40 and farm.storage_used(me) == 60, "removing a chest keeps every item (60 > 40 now)")
 	var used := farm.storage_used(me)
-	farm._rq_store_put(ids[70], 1)
+	farm._rq_store_put(ids[70], 1, false)
 	check(farm.storage_used(me) == used, "over capacity: can't put new kinds in")
 	farm._rq_store_take("stone", -1)
-	check(farm.storage_used(me) == used - 2 and Inventory.count("stone") >= 1500, "over capacity: taking out still works")
+	check(farm.storage_used(me) == used - 2 and not farm.get_storage(me).map(func(e): return e.id).has("stone"), "over capacity: taking out still works")
 	farm.remove_building(pid, bldg_of(farm, pid, "chest", me))
 	await tree.process_frame
 	check(farm.storage_capacity(me) == 0 and farm.storage_used(me) == used - 2, "zero chests: items kept, no access")
@@ -236,14 +236,20 @@ static func run(tree: SceneTree) -> void:
 	check(farm.display_accepts("aquarium", "minnow") and not farm.display_accepts("aquarium", "stone"), "aquarium only takes fish")
 	farm._rq_display_put(aq, "minnow", 3)
 	check(farm.get_display(aq).size() == 1 and int(farm.get_display(aq)[0].qty) == 3, "fish stored in the display (outside main storage)")
-	var used2 := farm.storage_used(me)
+	var minnow_q := func() -> int:
+		var q := 0
+		for e in farm.get_storage(me):
+			if e.id == "minnow": q += int(e.qty)
+		return q
+	var minnow0: int = minnow_q.call()
 	farm.as_peer(BEA, "_rq_display_put", [aq, "minnow", 2])
 	check(int(farm.get_display(aq)[0].qty) == 3 and last_grant(farm, BEA).has("fail"), "only the display's placer can stock it")
 	farm.as_peer(BEA, "_rq_display_take", [aq, "minnow", 1])
 	check(int(farm.get_display(aq)[0].qty) == 3, "visitors can't take from a display")
 	farm.remove_building(pid, aq)
 	await tree.process_frame
-	check(farm.storage_used(me) == used2 + 1, "removing a display moves its contents into the owner's pool")
+	check(minnow_q.call() == minnow0 + 3, "removing a display moves its contents into the owner's pool")
+	var used_me := farm.storage_used(me)
 
 	# ---------------------------------------------------------------- free placement (v6)
 	var fp := c + Vector3(3.37, 0, 4.11)
@@ -280,7 +286,7 @@ static func run(tree: SceneTree) -> void:
 	var lb: Dictionary = farm.plot_data(pid).buildings.get(fb_uid, {})
 	check(not lb.is_empty() and is_equal_approx(float(lb.x), fp.x) and is_equal_approx(float(lb.z), fp.z) and is_equal_approx(float(lb.rot), 17.5), "free transform survives save/load exactly")
 	check(farm.can(pid, "Bea", "place") and not farm.can(pid, "Cal", "farm") and not farm.can(pid, "Eve", "farm"), "permissions survive save/load / late join")
-	check(farm.storage_used("Bea") == 1 and farm.storage_used(me) == used2 + 1, "storage pools survive save/load")
+	check(farm.storage_used("Bea") == 1 and farm.storage_used(me) == used_me, "storage pools survive save/load")
 	check(farm.get_log(pid).size() == FarmPerms.LOG_MAX, "log survives save/load")
 	check(is_equal_approx(farm.harvest_share(pid), 0.5), "share survives save/load")
 	check(farm.plot_nodes[pid].buildings.has(fb_uid), "late joiner's view rebuilt from snapshot")

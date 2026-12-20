@@ -69,7 +69,7 @@ func _ready() -> void:
 	env.fog_sun_scatter = 0.15
 	env.adjustment_enabled = true
 	env.adjustment_brightness = 1.02
-	env.adjustment_contrast = 1.06
+	env.adjustment_contrast = 1.1
 	env.adjustment_saturation = 1.1
 	# light shafts through volumetric fog (Forward+ only)
 	if RenderingServer.get_current_rendering_method() == "forward_plus":

@@ -323,6 +323,15 @@ static func items() -> Array:
 	if ev_s:
 		extra.append_array(ev_s.get_script_constant_map().get("ITEMS", []))
 	extra.append_array(_story_items())
+	# Everything other teams register at world build must ALSO exist before a character loads,
+	# or Inventory would not recognise saved stacks (QA blocker 3).
+	for src in [["res://src/social/social_items.gd", "items"], ["res://src/farm/crop_data.gd", "item_defs"],
+			["res://src/farm/build_catalogue.gd", "item_defs"], ["res://src/housing/house_kit.gd", "item_defs"]]:
+		var sc = load(src[0]) if ResourceLoader.exists(src[0]) else null
+		if sc and sc.has_method(src[1]):
+			var arr = sc.call(src[1])
+			if arr is Array:
+				extra.append_array(arr)
 	for d in extra:
 		if not (d is Dictionary) or not d.has("id") or have.has(d.id):
 			continue

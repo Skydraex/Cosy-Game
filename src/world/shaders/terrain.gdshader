@@ -87,7 +87,7 @@ void fragment() {
 	if (plaza > 0.001) {
 		vec3 cob;
 		if (use_textures) {
-			cob = texture(cobble_tex, p / 2.0).rgb;
+			cob = texture(cobble_tex, p / 2.0).rgb * vec3(0.86, 0.85, 0.86);
 			nmap = mix(nmap, texture(cobble_nrm, p / 2.0).rgb, plaza);
 			float ang = atan(p.y, p.x);
 			vec2 ruv = vec2(ang * 6.0 / 6.2832 * 2.0, pr / 1.6);
@@ -96,8 +96,8 @@ void fragment() {
 			float band = (smoothstep(0.0, 0.05, fract(pr / 6.0)) - smoothstep(0.1, 0.15, fract(pr / 6.0)));
 			float spoke = 1.0 - smoothstep(0.03, 0.07, abs(fract(ang * 8.0 / 6.2832) - 0.5) - 0.42);
 			spoke *= step(5.0, pr);
-			cob = mix(cob, flag * 1.05, max(heart, max(band, spoke * 0.0)));
-			cob = mix(cob, cob * vec3(1.08, 1.04, 0.98), (1.0 - smoothstep(6.0, 14.0, pr)) * 0.5);  // worn, sun-bleached centre
+			cob = mix(cob, flag * 0.95, max(heart, band * 0.6));
+			cob = mix(cob, cob * vec3(1.05, 1.03, 0.98), (1.0 - smoothstep(6.0, 14.0, pr)) * 0.4);  // worn centre
 		} else {
 			cob = vec3(0.7, 0.66, 0.58);
 		}

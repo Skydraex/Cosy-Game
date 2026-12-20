@@ -546,7 +546,7 @@ func _apply_grant(p: Dictionary) -> void:
 	for id in p.get("add", {}):
 		var left := Inventory.add(id, int(p.add[id]))
 		if left > 0 and p.has("store_overflow"):
-			_send("_rq_store_put", [id, left])
+			_send("_rq_store_put", [id, left, true])   # bag full: back into storage, ignoring capacity
 	for s in p.get("xp", {}):
 		Skills.add_xp(s, int(p.xp[s]))
 	if p.has("toast"):
@@ -1457,7 +1457,7 @@ func storage_put(inv_slot: int, qty: int = -1) -> bool:
 	if n <= 0: return false
 	var id: String = s.id
 	Inventory.remove_at(inv_slot, n)
-	_send("_rq_store_put", [id, n])
+	_send("_rq_store_put", [id, n, false])
 	return true
 
 ## Take qty (-1 = all) of an item id out of storage into the bag.
@@ -1477,12 +1477,13 @@ func chest_take(uid: String, index: int, qty: int = -1) -> bool:
 	return storage_take(String(pool[index].id), qty)
 
 @rpc("any_peer", "call_remote", "reliable")
-func _rq_store_put(id: String, qty: int) -> void:
+func _rq_store_put(id: String, qty: int, returning: bool) -> void:
 	if not Net.is_host(): return
 	var peer := _sender()
 	var who := peer_name(peer)
 	if qty <= 0: return
 	var cap := storage_capacity(who)
+	if returning: cap = maxi(cap, _pool(who).size() + int(ceil(float(qty) / STORAGE_STACK)))
 	var pool := _pool(who)
 	if not ItemDB.has(id) or cap <= 0:
 		_grant(peer, {"add": {id: qty}, "fail": "Place a chest on your own plot to unlock your storage."})

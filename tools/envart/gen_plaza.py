@@ -6,6 +6,7 @@ sys.path.insert(0, os.path.dirname(__file__))
 from envlib import *
 from buildkit import put, bush
 from gen_trees import leaf_card, ATLAS_CELL
+from buildkit2 import planting
 
 
 def A(name, seed=0, ao=0.35):
@@ -192,17 +193,9 @@ def raised_bed():
                 bm = rbox(sx, sy, 0.16 * rnd.uniform(0.9, 1.1), bev=0.04, loc=(cx_, cy_, H + 0.02))
                 wobble(bm, 0.01, 3, seed + i)
                 a.add(unit(bm), "stone_block", sharp=None, tint=tuple([1 + rnd.uniform(-0.08, 0.05)] * 3))
-        # flower clumps: each clump one colour
-        for k in range(6):
-            cx_ = -0.8 + (k % 3) * 0.8 + rnd.uniform(-0.1, 0.1)
-            cy_ = -0.22 if k < 3 else 0.22
-            col = petals[k % len(petals)]
-            a.add(blob(0.2, loc=(cx_, cy_, H + 0.12), scale=(1.2, 1, 0.7), sub=2, amp=0.25, seed=k), "leaf_bush", sharp=None)
-            for j in range(rnd.randint(3, 7)):
-                pb, c, st = flower((cx_ + rnd.uniform(-0.15, 0.15), cy_ + rnd.uniform(-0.1, 0.1), H + 0.28 + rnd.uniform(0, 0.15)), size=0.1,
-                                   petals=5, tilt=(rnd.uniform(-20, 20), rnd.uniform(-20, 20), rnd.uniform(0, 70)))
-                a.add(pb, col, sharp=None)
-                a.add(c, "flower_center", sharp=None)
+        # leaf-card planting with one-colour flower clusters spilling over the coping
+        for row_y in (-0.22, 0.22):
+            planting(a, Matrix.Translation(Vector((0, row_y, H - 0.02))), W - 0.4, 0.0, 0.0, seed=seed + int(row_y * 10), petals=tuple(petals), depth=0.4)
         a.export("decor")
 
 
@@ -239,11 +232,9 @@ def urn_planter():
     bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
     a.add(bm, "stone_block", sharp=None)
     a.add(cyl(0.4, 0.4, 0.03, 20, loc=(0, 0, 0.88)), "soil")
-    bush(a, Matrix.Translation(Vector((0, 0, 0.82))), 0.4, "leaf_bush", seed=350, flowers=["petal_purple", "petal_white"], obj="Bush")
-    for k in range(5):
-        ang = k * 1.25
-        a.add(tube([(math.cos(ang) * 0.4, math.sin(ang) * 0.4, 0.9), (math.cos(ang) * 0.55, math.sin(ang) * 0.55, 0.7), (math.cos(ang) * 0.5, math.sin(ang) * 0.5, 0.35)],
-                   [0.05, 0.04, 0.02], sides=5), "leaf_ivy", obj="Bush", sharp=None)
+    for ang in (0, 90, 180, 270):
+        planting(a, Matrix.Translation(Vector((0, 0, 0.86))) @ Matrix.Rotation(math.radians(ang), 4, "Z") @ Matrix.Translation(Vector((0, -0.18, 0))),
+                 0.6, 0.0, 0.0, seed=350 + ang, petals=("petal_purple", "petal_white"), depth=0.3)
     a.export("decor")
 
 
