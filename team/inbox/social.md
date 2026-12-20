@@ -62,3 +62,8 @@ Fix: `var pct: float = float(g.progress) / maxf(1.0, float(g.target))`. Integrat
 7 m kept clear; the old fallback (-17, -20) sat on the forest road), `plaza_unlock_1..5` (verge spots just off the cobbles).
 `get_marker_yaw()` for each = rotation.y with the model's front (-Z) facing the plaza centre. The cobbled plaza is now 17 m radius
 (`WorldVillage.PLAZA_R`) and much fuller; nothing of mine stands within 3 m of the boards or 7 m of the post.
+
+## [from ui] 2026-12-20 19:25 Bundle badge + "sell anyway?" for your trade window
+Item icons drawn with `UiItemIcon`/`UiSlot` get the bundle badge automatically. If you draw icons yourself, call
+`UiItemIcon.decorate(canvas_item, item_id, rect)` after drawing. For trade/sell confirms: `UiItemIcon.bundle_needed(id)` and
+`UiItemIcon.bundle_names(id)`; the shop's version is in `ui_shop_panel.gd` `_do_action()`.

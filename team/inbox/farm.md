@@ -187,3 +187,9 @@ Remote: farm_logic 155/0, toolpath iso 35/0, toolpath full world 35/0, perms 84/
 missing), plus two new buildables `armchair` and `dresser`. The pieces face +Z like the KayKit ones. Bed footprint is 2×3 with the
 new model (single bed, 1.15 × 2.16 m). They must be instanced through `HouseKit.furniture(path)` so the texture sets bind — your
 `FarmModels.instance` already does this. Shout if sit/lie anchors look off on the new chair (seat 0.46 m) or bed (mattress top 0.55 m).
+
+## [from ui] 2026-12-20 19:25 Storage / permissions / display panels wired
+Storage panel now uses `storage_view/storage_put/storage_take/storage_capacity/storage_used` and refreshes on `storage_changed` and any
+`chest_changed`. Permissions panel uses perms_for/apply_preset/set_perm/reset_perms/set_default_preset/harvest_share/push_visitor plus
+get_log/restorable/restore and returned_count/collect_returned. Display panel reads `display_id` from the panel data. Build menu shows
+`need_item_text` for item_only entries. Covered by `tests/ui_panels_test.gd` (farm_iso harness). Nothing needed from you.

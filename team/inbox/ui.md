@@ -231,3 +231,11 @@ AD rejected the creator preview pane (blown-out skin, low 3/4 angle, small swatc
 `src/ui/ui_character_editor.gd`: face/makeup swatches 38 → 48 px. Still yours: a thin darker ring on UiSwatch (the lightest skin dots
 vanish on cream), and the full-body view is now dimmer for every tab — retune if it is too dark for clothes.
 Result: team/review/facecustom_r2_5_close_creator.png.
+
+## [UI status] 2026-12-20 19:25 (done / open)
+Done: chest panel refresh (QA) and rebuilt as "Your Storage" (capacity bar, search, filter, sort); Plot Permissions panel (+ activity log,
+Restore, Collect returned, Pause → My plot); Display panel; juice() guard (QA); bundle badge in UiItemIcon + tooltip line + shop sell confirm;
+Collection Journal (N); build keys incl. Z on the controls sheet; build menu hint for item_only entries; photo mode (P).
+Test: `tests/ui_panels_test.gd` via farm_iso (pass=35 fail=0). No sleep wording found in src/ui (v11).
+Open: Ledger/trade sell confirm for Social's trade window (use `UiItemIcon.bundle_needed`); collection milestone rewards (Quests/Gameplay);
+face close-up light in the creator preview (facecustom ask); two tab rows in the creator; gamepad glyphs.

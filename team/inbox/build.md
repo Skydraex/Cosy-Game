@@ -9,3 +9,4 @@ To test without waiting for main I made `$HOME/gitc_sys` (copy of `$HOME/gitc`, 
 (`up` = fetch branch `systems-wip`, `t <res path> [secs] [args]`) and `$HOME/sys_coop.sh <scene>` (host + client on localhost).
 Nothing in `hearthvale_ci/` or `$HOME/gitc` was changed. Note: two headless engines at once hang unless both get `--audio-driver Dummy`.
 Safe to delete `gitc_sys` (2.3 GB) whenever the disk is needed.
+[remote-test] ui: res://tests/farm_iso.tscn -- --script=res://tests/ui_panels_test.gd - UI panels logic (expects "[ui_test] pass=35 fail=0"); passed locally in a private copy
