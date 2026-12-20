@@ -1,0 +1,695 @@
+class_name WorldVillage
+extends RefCounted
+## The village hub: Lookdev's storybook buildings around the cobbled plaza (fallback: KayKit), the Great
+## Hearth at the centre, well, benches, lamp posts, tavern patio, herb garden, carpenter's yard, picnic lawn,
+## playground swing, village gate, fishing hut + pier, waystones, the hollow oak and the starfall ruin.
+## Produces `buildings` and `markers` for WorldBuilder.
+
+const ENV := "res://assets/custom/environment/buildings/"
+const KK := "res://assets/kaykit/medieval/buildings/"
+const PROPS := "res://assets/kaykit/medieval/decoration/props/"
+
+## Ring buildings: [angle_deg (atan2 z,x), radius, lookdev model, role, kaykit fallback]
+const RING := [
+	[30.0, 34.0, "tailor", "home_1", "building_home_A_blue"],
+	[54.0, 35.5, "florist", "home_2", "building_home_B_green"],
+	[77.0, 36.0, "carpenter", "home_3", "building_lumbermill_yellow"],
+	[113.0, 34.0, "bakery", "bakery", "building_home_B_yellow"],
+	[140.0, 37.0, "tavern", "tavern", "building_tavern_yellow"],
+	[196.0, 35.0, "blacksmith", "smithy", "building_blacksmith_red"],
+	[248.0, 34.0, "cottage_rose", "home_5", "building_home_A_red"],
+	[272.0, 33.5, "general_store", "market", "building_market_yellow"],
+	[296.0, 34.0, "cottage_thatch", "home_6", "building_home_B_blue"],
+	[328.0, 35.0, "library", "library", "building_church_blue"],
+]
+const WINDMILL_POS := Vector3(38.8, 0, -9.7)
+const WELL_POS := Vector3(-7.0, 0, 17.0)
+const HOLLOW_OAK := Vector3(-56, 0, -128)
+const STARFALL := Vector3(108, 0, 98)
+const WAYSTONES := {"waystone_forest": Vector3(-56, 0, -70), "waystone_quarry": Vector3(88, -0, -66),
+	"waystone_meadow": Vector3(84, 0, 66), "waystone_lake": Vector3(-104, 0, 74)}
+const FOREST_CABIN := Vector3(-48, 0, -80)
+
+var sc: WorldScenery
+var gen: TerrainGen
+var root: Node3D
+var buildings: Array = []
+var markers := {}           # name -> Vector3 (y filled by WorldBuilder via height unless already set: use Vector4 w=1 to keep y)
+var yaws := {}              # name -> yaw (radians, facing direction) for seats etc.
+var hearth_mat: StandardMaterial3D
+var hearth_light: OmniLight3D
+var waystone_mats := {}     # name -> StandardMaterial3D (ember socket)
+var night_mats: Array[StandardMaterial3D] = []
+var windmill_blades: Node3D
+var _rng := RandomNumberGenerator.new()
+
+func build(scenery: WorldScenery, parent: Node3D) -> void:
+	sc = scenery
+	gen = scenery.gen
+	_rng.seed = Layout.SEED + 404
+	root = Node3D.new()
+	root.name = "Village"
+	parent.add_child(root)
+	_ring()
+	_windmill()
+	_hearth()
+	_well()
+	_benches()
+	_lamps()
+	_tavern_patio()
+	_herb_garden()
+	_carpenter_yard()
+	_picnic_and_playground()
+	_village_gate()
+	_fishing_hut()
+	_forest_cabin()
+	_waystones()
+	_hollow_oak()
+	_starfall_ruin()
+	_chat_spots()
+
+# ------------------------------------------------------------------------------------------ helpers
+func _mark(n: String, p: Vector3, yaw := 0.0, keep_y := false) -> void:
+	markers[n] = Vector3(p.x, p.y if keep_y else gen.height_at(p.x, p.z), p.z)
+	yaws[n] = yaw
+
+func _env(model: String) -> String:
+	var p := ENV + model + ".glb"
+	return p if ResourceLoader.exists(p) else ""
+
+static func _scene_aabb(n: Node) -> AABB:
+	var out := AABB()
+	var first := true
+	for mi in n.find_children("*", "MeshInstance3D", true, false):
+		var m := mi as MeshInstance3D
+		if m.mesh == null:
+			continue
+		var xf := Transform3D.IDENTITY
+		var p: Node = m
+		while p != n and p is Node3D:
+			xf = (p as Node3D).transform * xf
+			p = p.get_parent()
+		var a: AABB = xf * m.mesh.get_aabb()
+		out = a if first else out.merge(a)
+		first = false
+	return out
+
+## Instance a Lookdev model (scale 1, front -Z) or a KayKit fallback (scale 7, front +Z), facing `toward`.
+func _building(model: String, fallback: String, pos: Vector3, toward: Vector3, collide := true) -> Node3D:
+	var path := _env(model)
+	var n: Node3D
+	var d := Vector3(toward.x - pos.x, 0, toward.z - pos.z).normalized()
+	if path != "":
+		n = (load(path) as PackedScene).instantiate()
+		n.rotation.y = atan2(-d.x, -d.z)
+		Lookdev.apply(n, "building")
+	else:
+		var colour := fallback.get_slice("_", fallback.get_slice_count("_") - 1)
+		n = (load("%s%s/%s.gltf" % [KK, colour, fallback]) as PackedScene).instantiate()
+		n.rotation.y = atan2(d.x, d.z)
+		n.scale = Vector3.ONE * 7.0
+	n.position = pos
+	root.add_child(n)
+	if collide:
+		var aabb := _scene_aabb(n)
+		sc._add_box(n.transform, aabb, 0.86)
+	return n
+
+func _part(mesh: Mesh, mat: Material, pos: Vector3, parent: Node3D = null) -> MeshInstance3D:
+	var mi := MeshInstance3D.new()
+	mi.mesh = mesh
+	mi.material_override = mat
+	mi.position = pos
+	(parent if parent else root).add_child(mi)
+	return mi
+
+static var _toon_cache := {}
+func _toon(c: Color) -> Material:
+	var k := c.to_html()
+	if not _toon_cache.has(k):
+		_toon_cache[k] = Lookdev.toon_material(c)
+	return _toon_cache[k]
+
+func _glow_mat(c: Color, e: float) -> StandardMaterial3D:
+	var m := StandardMaterial3D.new()
+	m.albedo_color = c
+	m.emission_enabled = true
+	m.emission = c
+	m.emission_energy_multiplier = e
+	return m
+
+func _ground(x: float, z: float) -> Vector3:
+	return Vector3(x, gen.height_at(x, z), z)
+
+# ------------------------------------------------------------------------------------------ ring
+func _ring() -> void:
+	for b in RING:
+		var a := deg_to_rad(b[0])
+		var pos := Vector3(cos(a) * b[1], 0, sin(a) * b[1])
+		var n := _building(b[2], b[4], pos, Vector3.ZERO)
+		var aabb := _scene_aabb(n)
+		var depth := aabb.size.z * n.scale.z
+		var to_c := -pos.normalized()
+		var door := pos + to_c * (depth * 0.5 + 1.2)
+		var role: String = b[3]
+		buildings.append({"role": role, "model": b[2], "pos": pos, "face": atan2(to_c.x, to_c.z), "depth": depth})
+		_mark(role + "_door", door, atan2(-to_c.x, -to_c.z))
+		_mark(role + "_inside", pos + to_c * (depth * 0.25))
+		sc.spawns.occupy(pos.x, 0, pos.z, 7.0)
+		_props_beside(pos, to_c, aabb.size.x * n.scale.x * 0.5)
+	# role-specific spots
+	var t := _b("tavern")
+	if t:
+		var to_c: Vector3 = -(t.pos as Vector3).normalized()
+		var side := Vector3(to_c.z, 0, -to_c.x)
+		_mark("tavern_bar", t.pos + to_c * 1.0)
+		_mark("tavern_hearth", t.pos - to_c * 1.5 + side * 2.0)
+		_mark("tavern_back_door", t.pos - to_c * (float(t.depth) * 0.5 + 1.2))
+	var s := _b("smithy")
+	if s:
+		var to_c2: Vector3 = -(s.pos as Vector3).normalized()
+		var side2 := Vector3(to_c2.z, 0, -to_c2.x)
+		_mark("smithy_anvil", s.pos + to_c2 * (float(s.depth) * 0.5 + 2.4))
+		_mark("smithy_forge", s.pos + side2 * 5.5 + to_c2 * 1.0)
+	var bk := _b("bakery")
+	if bk:
+		_mark("bakery_counter", bk.pos - (bk.pos as Vector3).normalized() * (float(bk.depth) * 0.5 + 1.6))
+	var lib := _b("library")
+	if lib:
+		var to_c3: Vector3 = -(lib.pos as Vector3).normalized()
+		var side3 := Vector3(to_c3.z, 0, -to_c3.x)
+		# tower sits on the model's +X; balcony high up
+		var tower: Vector3 = lib.pos + side3 * -4.5
+		markers["observatory_deck"] = Vector3(tower.x, gen.height_at(tower.x, tower.z) + 8.5, tower.z)
+		yaws["observatory_deck"] = 0.0
+
+func _b(role: String):
+	for b in buildings:
+		if b.role == role:
+			return b
+	return null
+
+func _props_beside(pos: Vector3, to_c: Vector3, half_w: float) -> void:
+	var side := Vector3(to_c.z, 0, -to_c.x)
+	var choices := ["barrel", "crate_A_small", "sack", "bucket_water"]
+	for s: float in [-1.0, 1.0]:
+		if _rng.randf() < 0.35:
+			continue
+		var anchor := pos + side * s * (half_w + 1.6) + to_c * _rng.randf_range(0.5, 2.5)
+		for k in _rng.randi_range(1, 2):
+			var p := anchor + Vector3(_rng.randf_range(-0.8, 0.8), 0, _rng.randf_range(-0.8, 0.8))
+			var m: String = choices[_rng.randi() % choices.size()]
+			var n := sc._place(PROPS + m + ".gltf", p, _rng.randf() * TAU, 5.0, true, root)
+			if n:
+				Lookdev.apply(n, "kaykit")
+
+func _windmill() -> void:
+	var n := _building("windmill", "building_windmill_yellow", WINDMILL_POS, Vector3(0, 0, 0) + Vector3(10, 0, 10))
+	var blades := n.find_child("Blades", true, false) as Node3D
+	if blades == null:
+		for f in n.find_children("*fan*", "Node3D", true, false):
+			blades = f
+	windmill_blades = blades
+	buildings.append({"role": "windmill", "model": "windmill", "pos": WINDMILL_POS, "face": 0.0, "depth": 6.0})
+	_mark("windmill_door", WINDMILL_POS + (Vector3(10, 0, 10) - WINDMILL_POS).normalized() * 4.2)
+	sc.spawns.occupy(WINDMILL_POS.x, 0, WINDMILL_POS.z, 6.0)
+
+# ------------------------------------------------------------------------------------------ plaza
+## The Great Hearth: a ring of mossy stones around an ember bowl at the heart of the plaza.
+func _hearth() -> void:
+	var c := Vector3.ZERO
+	var stone := sc._stone_mat(0.55)
+	for i in 12:
+		var a := TAU * i / 12.0
+		var mi := _part(WorldMeshes.boulder(i % 4), stone, Vector3(cos(a) * 1.55, -0.05, sin(a) * 1.55))
+		mi.scale = Vector3(1.05, 0.75, 0.8)
+		mi.rotation.y = -a
+	var base := _part(sc._cyl(1.35, 1.5, 0.35, 24), stone, Vector3(0, 0.17, 0))
+	base.name = "HearthBase"
+	var bowl := _part(sc._cyl(1.0, 0.7, 0.4, 20), _toon(Color(0.33, 0.27, 0.24)), Vector3(0, 0.5, 0))
+	bowl.name = "HearthBowl"
+	hearth_mat = _glow_mat(Color(1.0, 0.45, 0.15), 1.2)
+	for i in 9:
+		var a := _rng.randf() * TAU
+		var r := _rng.randf_range(0.0, 0.6)
+		var coal := SphereMesh.new()
+		coal.radius = _rng.randf_range(0.12, 0.2)
+		coal.height = coal.radius * 1.4
+		coal.radial_segments = 8
+		coal.rings = 4
+		_part(coal, hearth_mat, Vector3(cos(a) * r, 0.72, sin(a) * r))
+	hearth_light = OmniLight3D.new()
+	hearth_light.light_color = Color(1.0, 0.55, 0.25)
+	hearth_light.omni_range = 7.0
+	hearth_light.light_energy = 0.4
+	hearth_light.position = Vector3(0, 1.4, 0)
+	root.add_child(hearth_light)
+	var sparks := GPUParticles3D.new()
+	sparks.amount = 18
+	sparks.lifetime = 2.2
+	sparks.position = Vector3(0, 0.9, 0)
+	sparks.visibility_aabb = AABB(Vector3(-3, -1, -3), Vector3(6, 6, 6))
+	var pm := ParticleProcessMaterial.new()
+	pm.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_SPHERE
+	pm.emission_sphere_radius = 0.5
+	pm.direction = Vector3(0, 1, 0)
+	pm.spread = 20.0
+	pm.initial_velocity_min = 0.4
+	pm.initial_velocity_max = 1.0
+	pm.gravity = Vector3(0, 0.3, 0)
+	pm.color_ramp = WorldFx._ramp_tex([Color(1, 0.7, 0.3, 1), Color(1, 0.4, 0.1, 0)])
+	sparks.process_material = pm
+	var q := QuadMesh.new()
+	q.size = Vector2(0.06, 0.06)
+	var qm := StandardMaterial3D.new()
+	qm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	qm.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+	qm.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	qm.vertex_color_use_as_albedo = true
+	qm.albedo_color = Color(3, 2, 1)
+	q.material = qm
+	sparks.draw_pass_1 = q
+	root.add_child(sparks)
+	sc._add_cylinder(c, 1.9, 0.9)
+	sc.spawns.occupy(0, 0, 0, 3.0)
+	_mark("hearth_shrine", Vector3(0, 0, 2.8), PI)
+	_mark("plaza_centre", Vector3(0, 0, 4.5))
+
+## Rekindle progress for the main quest: 0 = embers, 1 = roaring hearth.
+func set_hearth_level(level: float) -> void:
+	if hearth_mat:
+		hearth_mat.emission_energy_multiplier = lerpf(1.2, 5.0, level)
+	if hearth_light:
+		hearth_light.light_energy = lerpf(0.4, 3.0, level)
+		hearth_light.omni_range = lerpf(7.0, 16.0, level)
+
+func _well() -> void:
+	var n := _building("well", "building_well_yellow", WELL_POS, Vector3(0, 0, 5))
+	if _env("well") == "":
+		n.scale = Vector3.ONE * 6.5
+	sc.spawns.occupy(WELL_POS.x, 0, WELL_POS.z, 2.5)
+	_mark("well", WELL_POS + (Vector3(0, 0, 5) - WELL_POS).normalized() * 2.2)
+
+func _benches() -> void:
+	var i := 1
+	for ang in [45.0, 135.0, 225.0, 315.0]:
+		var a := deg_to_rad(ang)
+		var p := Vector3(cos(a) * 6.8, 0, sin(a) * 6.8)
+		sc._bench(p, atan2(p.x, p.z) + PI, root)
+		var seat := p - p.normalized() * 0.15
+		_mark("plaza_bench_%d" % i, seat, atan2(-p.x, -p.z))
+		i += 1
+	# flower tubs around the cobble edge
+	for ang in [10.0, 100.0, 190.0, 260.0, 350.0]:
+		var a := deg_to_rad(ang)
+		sc._planter(Vector3(cos(a) * 18.5, 0, sin(a) * 18.5), root)
+
+func _lamps() -> void:
+	for ang in [40.0, 72.0, 118.0, 150.0, 205.0, 255.0, 290.0, 342.0]:
+		var a := deg_to_rad(ang)
+		lamp(Vector3(cos(a) * 22.0, 0, sin(a) * 22.0), true, root)
+	for key in TerrainGen.PATHS:
+		var poly: PackedVector2Array = gen.path_polylines[TerrainGen.PATHS.keys().find(key)]
+		var at := mini(poly.size() - 2, 14)
+		var p := poly[at]
+		var dir := (poly[at + 1] - poly[at - 1]).normalized()
+		var lp := p + Vector2(-dir.y, dir.x) * 3.4
+		lamp(_ground(lp.x, lp.y), true, root)
+
+## Lamp post (Lookdev model if present) with a night light at the lantern.
+func lamp(pos: Vector3, with_light: bool, parent: Node3D) -> void:
+	var path := _env("lamp_post")
+	if path == "":
+		sc._lamp_post(pos, with_light, parent)
+		return
+	var n: Node3D = (load(path) as PackedScene).instantiate()
+	n.position = pos
+	n.rotation.y = atan2(pos.x, pos.z) + PI * 0.5
+	parent.add_child(n)
+	Lookdev.apply(n, "building")
+	sc._add_cylinder(pos, 0.3, 3.0)
+	sc.spawns.occupy(pos.x, pos.y, pos.z, 1.0)
+	if with_light:
+		var lan := n.find_child("Lantern", true, false) as Node3D
+		var l := OmniLight3D.new()
+		l.light_color = Color(1.0, 0.74, 0.45)
+		l.omni_range = 13.0
+		l.omni_attenuation = 1.2
+		l.light_energy = 0.0
+		l.visible = false
+		l.distance_fade_enabled = true
+		l.distance_fade_begin = 70.0
+		l.distance_fade_length = 20.0
+		if lan:
+			lan.add_child(l)
+		else:
+			l.position = Vector3(0.95, 2.6, 0)
+			n.add_child(l)
+		sc._lamps.append(l)
+
+# ------------------------------------------------------------------------------------------ village life spots
+func _table(p: Vector3, parent: Node3D) -> void:
+	var wood := _toon(Color(0.62, 0.43, 0.27))
+	_part(sc._cyl(0.8, 0.8, 0.1, 18), wood, p + Vector3(0, 0.85, 0), parent)
+	_part(sc._cyl(0.12, 0.2, 0.85, 10), wood, p + Vector3(0, 0.42, 0), parent)
+	for k in 3:
+		var a := TAU * k / 3.0 + 0.4
+		_part(sc._cyl(0.25, 0.22, 0.5, 12), _toon(Color(0.55, 0.37, 0.22)), p + Vector3(cos(a) * 1.25, 0.25, sin(a) * 1.25), parent)
+	var mug := _part(sc._cyl(0.07, 0.07, 0.16, 10), _toon(Color(0.85, 0.75, 0.55)), p + Vector3(0.2, 0.98, 0.1), parent)
+	mug.name = "Mug"
+	sc._add_cylinder(p, 0.85, 1.0)
+
+func _tavern_patio() -> void:
+	var t = _b("tavern")
+	if t == null:
+		return
+	var to_c: Vector3 = -(t.pos as Vector3).normalized()
+	var side := Vector3(to_c.z, 0, -to_c.x)
+	var door: Vector3 = t.pos + to_c * (float(t.depth) * 0.5 + 1.2)
+	for i in 3:
+		var p: Vector3 = door + to_c * 3.4 + side * (i - 1) * 3.6 + side * 1.0
+		_table(p, root)
+		_mark("tavern_table_%d" % (i + 1), p + to_c * 1.3, atan2(-to_c.x, -to_c.z))
+	_mark("tavern_patio", door + to_c * 2.0)
+	for i in 3:
+		markers["tavern_patio_%d" % (i + 1)] = markers["tavern_table_%d" % (i + 1)]
+	# string of lanterns over the patio
+	var lm := _glow_mat(Color(1.0, 0.78, 0.45), 1.0)
+	night_mats.append(lm)
+	for i in 7:
+		var p: Vector3 = door + to_c * 3.4 + side * (i - 3) * 1.6
+		var orb := SphereMesh.new()
+		orb.radius = 0.12
+		orb.height = 0.24
+		_part(orb, lm, p + Vector3(0, 3.0 - absf(i - 3) * -0.08, 0))
+
+func _herb_garden() -> void:
+	var f = _b("home_2")
+	if f == null:
+		return
+	var pos: Vector3 = f.pos
+	var to_c: Vector3 = -pos.normalized()
+	var side := Vector3(to_c.z, 0, -to_c.x)
+	var c: Vector3 = pos + side * 8.0 + to_c * 2.0
+	var wood := _toon(Color(0.55, 0.38, 0.24))
+	var soil := _toon(Color(0.36, 0.25, 0.17))
+	var fm := sc._flower_mat()
+	for k in 3:
+		var bp := c + side * (k - 1) * 2.2
+		var bed := _part(BoxMesh.new(), wood, bp + Vector3(0, 0.25, 0))
+		(bed.mesh as BoxMesh).size = Vector3(1.6, 0.5, 2.6)
+		bed.rotation.y = atan2(to_c.x, to_c.z)
+		var top := _part(BoxMesh.new(), soil, bp + Vector3(0, 0.5, 0))
+		(top.mesh as BoxMesh).size = Vector3(1.4, 0.04, 2.4)
+		top.rotation.y = bed.rotation.y
+		sc._add_box(Transform3D(Basis(Vector3.UP, bed.rotation.y), bp), AABB(Vector3(-0.8, 0, -1.3), Vector3(1.6, 0.6, 2.6)), 1.0)
+		for j in 10:
+			var fp := bp + Vector3(_rng.randf_range(-0.6, 0.6), 0.5, _rng.randf_range(-0.6, 0.6))
+			var col: Color = [Color(0.55, 0.45, 0.95), Color(1, 1, 1), Color(1.0, 0.85, 0.35)][k]
+			sc._add_inst("flower", WorldMeshes.flower(), fm, Transform3D(Basis(Vector3.UP, _rng.randf() * TAU).scaled(Vector3.ONE * 1.3), fp), col, 80.0, false, 32.0)
+	_mark("herb_garden", c + to_c * 1.8, atan2(-to_c.x, -to_c.z))
+	sc.spawns.occupy(c.x, 0, c.z, 4.0)
+
+func _carpenter_yard() -> void:
+	var f = _b("home_3")
+	if f == null:
+		return
+	var pos: Vector3 = f.pos
+	var to_c: Vector3 = -pos.normalized()
+	var side := Vector3(to_c.z, 0, -to_c.x)
+	var c: Vector3 = pos - side * 8.5 + to_c * 1.5
+	var wood := _toon(Color(0.66, 0.48, 0.3))
+	# sawhorses
+	for k in 2:
+		var sp: Vector3 = c + side * (k - 0.5) * 2.4
+		var beam := _part(sc._cyl(0.09, 0.09, 1.6, 8), wood, sp + Vector3(0, 0.85, 0))
+		beam.rotation = Vector3(0, atan2(to_c.x, to_c.z), PI * 0.5)
+		for s: float in [-0.6, 0.6]:
+			var leg := _part(sc._cyl(0.05, 0.06, 0.95, 6), wood, sp + to_c.rotated(Vector3.UP, PI * 0.5) * s + Vector3(0, 0.42, 0))
+			leg.rotation.z = 0.15
+	var plank := _part(BoxMesh.new(), _toon(Color(0.78, 0.6, 0.4)), c + Vector3(0, 0.98, 0))
+	(plank.mesh as BoxMesh).size = Vector3(0.45, 0.08, 3.0)
+	plank.rotation.y = atan2(side.x, side.z)
+	# half-built timber frame (Rowan's unfinished extension)
+	for k in 4:
+		var fp: Vector3 = c - to_c * 4.0 + side * (k - 1.5) * 1.6
+		_part(sc._cyl(0.12, 0.13, 2.8, 8), wood, fp + Vector3(0, 1.4, 0))
+		sc._add_cylinder(fp, 0.15, 2.8)
+	var top := _part(sc._cyl(0.1, 0.1, 5.0, 8), wood, c - to_c * 4.0 + Vector3(0, 2.8, 0))
+	top.rotation = Vector3(0, atan2(to_c.x, to_c.z), PI * 0.5)
+	sc._place(PROPS + "ladder.gltf", c - to_c * 3.2 + side * 2.6, atan2(to_c.x, to_c.z), 5.0, false, root)
+	sc._place(PROPS + "resource_lumber.gltf", c + side * 3.6, 0.4, 5.0, true, root)
+	_mark("carpenter_yard", c + to_c * 1.6, atan2(-to_c.x, -to_c.z))
+	sc.spawns.occupy(c.x, 0, c.z, 5.0)
+
+func _picnic_and_playground() -> void:
+	# picnic blanket + basket on the lawn between the plaza and the homes
+	var pc := Vector3(17, 0, 21)
+	var blanket := _part(BoxMesh.new(), _toon(Color(0.9, 0.42, 0.42)), pc + Vector3(0, 0.02, 0))
+	(blanket.mesh as BoxMesh).size = Vector3(2.4, 0.03, 1.8)
+	blanket.rotation.y = 0.5
+	var basket := _part(sc._cyl(0.3, 0.24, 0.32, 12), _toon(Color(0.75, 0.55, 0.3)), pc + Vector3(0.6, 0.18, 0.2))
+	basket.name = "Basket"
+	_mark("picnic_lawn", pc + Vector3(-1.2, 0, 1.0), 0.5)
+	# playground: a blossom tree with a rope swing, behind the homes
+	var pg := Vector3(42, 0, 34)
+	pg.y = gen.height_at(pg.x, pg.z)
+	var tree_path := "res://assets/custom/environment/trees/blossom_tree.glb"
+	var trunk_top := 3.6
+	if ResourceLoader.exists(tree_path):
+		var t: Node3D = (load(tree_path) as PackedScene).instantiate()
+		t.position = pg
+		root.add_child(t)
+		Lookdev.apply(t, "nature")
+		trunk_top = 3.4
+	else:
+		var mi := _part(WorldMeshes.broadleaf(3), sc._bush_material_plain(), pg)
+		mi.scale = Vector3.ONE * 7.0
+	sc._add_cylinder(pg, 0.5, 4.0)
+	var rope := _toon(Color(0.82, 0.72, 0.5))
+	var swing := pg + Vector3(2.0, 0, 0)
+	for s: float in [-0.4, 0.4]:
+		_part(sc._cyl(0.025, 0.025, trunk_top - 0.6, 6), rope, swing + Vector3(0, 0.6 + (trunk_top - 0.6) * 0.5, s))
+	var seat := _part(BoxMesh.new(), _toon(Color(0.6, 0.4, 0.25)), swing + Vector3(0, 0.6, 0))
+	(seat.mesh as BoxMesh).size = Vector3(0.4, 0.06, 1.0)
+	var branch := _part(sc._cyl(0.12, 0.12, 2.6, 8), _toon(Color(0.45, 0.32, 0.22)), pg + Vector3(1.3, trunk_top, 0))
+	branch.rotation.z = PI * 0.5
+	_mark("playground", swing + Vector3(1.2, 0, 0), -PI * 0.5)
+	sc.spawns.occupy(pg.x, 0, pg.z, 5.0)
+
+func _village_gate() -> void:
+	# a timber arch over the south road where newcomers arrive
+	var poly: PackedVector2Array = gen.path_polylines[TerrainGen.PATHS.keys().find("south")]
+	var best := 0
+	for i in poly.size():
+		if poly[i].y > 46.0:
+			best = i
+			break
+	var p := poly[best]
+	var dir := (poly[best + 1] - poly[best - 1]).normalized()
+	var side := Vector2(-dir.y, dir.x)
+	var wood := _toon(Color(0.5, 0.34, 0.21))
+	var y := gen.height_at(p.x, p.y)
+	for s: float in [-1.0, 1.0]:
+		var pp := p + side * 3.0 * s
+		_part(sc._cyl(0.2, 0.24, 4.6, 10), wood, Vector3(pp.x, gen.height_at(pp.x, pp.y) + 2.3, pp.y))
+		sc._add_cylinder(Vector3(pp.x, gen.height_at(pp.x, pp.y), pp.y), 0.3, 4.6)
+	var beam := _part(sc._cyl(0.18, 0.18, 7.4, 10), wood, Vector3(p.x, y + 4.5, p.y))
+	beam.rotation = Vector3(0, atan2(side.x, side.y) - PI * 0.5, PI * 0.5)
+	var sign := _part(BoxMesh.new(), _toon(Color(0.85, 0.68, 0.42)), Vector3(p.x, y + 3.85, p.y))
+	(sign.mesh as BoxMesh).size = Vector3(3.2, 0.7, 0.12)
+	sign.rotation.y = atan2(side.x, side.y) - PI * 0.5
+	var lm := _glow_mat(Color(1.0, 0.8, 0.5), 1.0)
+	night_mats.append(lm)
+	for s: float in [-1.0, 1.0]:
+		var lp := p + side * 2.6 * s
+		var orb := SphereMesh.new()
+		orb.radius = 0.16
+		orb.height = 0.32
+		_part(orb, lm, Vector3(lp.x, y + 4.0, lp.y))
+	var label := Label3D.new()
+	label.text = "Hearthvale"
+	label.font_size = 64
+	label.pixel_size = 0.006
+	label.modulate = Color(0.35, 0.22, 0.12)
+	label.outline_size = 0
+	label.position = Vector3(p.x, y + 3.85, p.y) - Vector3(dir.x, 0, dir.y) * 0.08
+	label.rotation.y = atan2(-dir.x, -dir.y)
+	root.add_child(label)
+	var label2 := label.duplicate() as Label3D
+	label2.position = Vector3(p.x, y + 3.85, p.y) + Vector3(dir.x, 0, dir.y) * 0.08
+	label2.rotation.y = atan2(dir.x, dir.y)
+	root.add_child(label2)
+	_mark("village_gate", Vector3(p.x, 0, p.y) + Vector3(dir.x, 0, dir.y) * 2.0)
+	_mark("plots_path", Vector3(-44, 0, 7.5))
+
+func _fishing_hut() -> void:
+	var pts: Array = TerrainGen.PATHS["west"]
+	var end2: Vector2 = pts[pts.size() - 1]
+	var lc := Vector2(Layout.LAKE.center.x, Layout.LAKE.center.z)
+	var dir := (lc - end2).normalized()
+	var p := end2
+	for i in 60:
+		if gen.water_sd_at(p.x, p.y) < 0.0:
+			break
+		p += dir
+	var hut_p := p - dir * 3.5
+	var hp := Vector3(hut_p.x, gen.height_at(hut_p.x, hut_p.y), hut_p.y)
+	var path := _env("fishing_hut")
+	var basis_y := atan2(-dir.x, -dir.y)
+	if path == "":
+		sc._build_dock()
+		var dock := sc.get_node_or_null("Dock") as Node3D
+		if dock:
+			_mark("pier_end", dock.to_global(Vector3(0, 0, 11.5)), 0.0, true)
+			_mark("pier_bench", dock.to_global(Vector3(0.8, 0, 6.0)), 0.0, true)
+		return
+	var n: Node3D = (load(path) as PackedScene).instantiate()
+	n.position = hp
+	n.rotation.y = basis_y
+	root.add_child(n)
+	Lookdev.apply(n, "building")
+	# collision: hut box + pier deck
+	var body := StaticBody3D.new()
+	body.collision_mask = 0
+	n.add_child(body)
+	var hut := CollisionShape3D.new()
+	var hb := BoxShape3D.new()
+	hb.size = Vector3(4.4, 3.0, 3.8)
+	hut.shape = hb
+	hut.position = Vector3(0, 2.0, 0.2)
+	body.add_child(hut)
+	var deck_y := Layout.WATER_Y + 0.75 - hp.y
+	var deck := CollisionShape3D.new()
+	var db := BoxShape3D.new()
+	db.size = Vector3(2.4, 0.4, 9.5)
+	deck.shape = db
+	deck.position = Vector3(0, deck_y - 0.2, -2.0 - 4.75)
+	body.add_child(deck)
+	_mark("pier_end", n.to_global(Vector3(0, deck_y + 0.05, -10.6)), atan2(dir.x, dir.y), true)
+	_mark("pier_bench", n.to_global(Vector3(0.7, deck_y + 0.05, -6.0)), atan2(dir.x, dir.y), true)
+	_mark("pier_start", n.to_global(Vector3(0, 0, 2.8)))
+	_mark("lake_cottage_door", n.to_global(Vector3(0, 0, 2.6)))
+	buildings.append({"role": "lake_cottage", "model": "fishing_hut", "pos": hp, "face": basis_y, "depth": 4.0})
+	sc.spawns.occupy(hp.x, 0, hp.z, 5.0)
+	var mid := n.to_global(Vector3(0, 0, -6.5))
+	sc.spawns.occupy(mid.x, 0, mid.z, 5.0)
+
+func _forest_cabin() -> void:
+	var cp := FOREST_CABIN
+	cp.y = gen.height_at(cp.x, cp.z)
+	var poly: PackedVector2Array = gen.path_polylines[TerrainGen.PATHS.keys().find("forest")]
+	var near := poly[0]
+	for q in poly:
+		if q.distance_to(Vector2(cp.x, cp.z)) < near.distance_to(Vector2(cp.x, cp.z)):
+			near = q
+	var toward := Vector3(near.x, 0, near.y)
+	var n := _building("cottage_tall", "building_home_A_green", cp, toward)
+	var d := Vector3(toward.x - cp.x, 0, toward.z - cp.z).normalized()
+	var depth := _scene_aabb(n).size.z * n.scale.z
+	_mark("forest_cabin_door", cp + d * (depth * 0.5 + 1.2))
+	_mark("forest_cabin_inside", cp)
+	buildings.append({"role": "forest_cabin", "model": "cottage_tall", "pos": cp, "face": atan2(d.x, d.z), "depth": depth})
+
+# ------------------------------------------------------------------------------------------ quest landmarks
+func _waystones() -> void:
+	var stone := sc._stone_mat(0.85)
+	for key in WAYSTONES:
+		var p: Vector3 = WAYSTONES[key]
+		p.y = gen.height_at(p.x, p.z)
+		var mi := _part(WorldMeshes.boulder(1), stone, p)
+		mi.scale = Vector3(0.9, 1.6, 0.7)
+		mi.rotation.y = _rng.randf() * TAU
+		var m := _glow_mat(Color(1.0, 0.5, 0.2), 0.15)
+		var socket := SphereMesh.new()
+		socket.radius = 0.12
+		socket.height = 0.24
+		_part(socket, m, p + Vector3(0, 0.95, 0) + Vector3(sin(mi.rotation.y), 0, cos(mi.rotation.y)) * 0.28)
+		waystone_mats[key] = m
+		sc._add_cylinder(p, 0.5, 1.2)
+		_mark(key, p + Vector3(1.4, 0, 0))
+
+## Quests: light a waystone's ember socket.
+func set_waystone_lit(stone_name: String, lit: bool) -> void:
+	if waystone_mats.has(stone_name):
+		(waystone_mats[stone_name] as StandardMaterial3D).emission_energy_multiplier = 3.5 if lit else 0.15
+
+## An enormous hollow oak you can step inside, with a tiny candle shrine.
+func _hollow_oak() -> void:
+	var c := HOLLOW_OAK
+	c.y = gen.height_at(c.x, c.z)
+	var bark := _toon(Color(0.42, 0.3, 0.21))
+	for i in 9:
+		var a := TAU * i / 9.0
+		if i == 0:
+			continue          # the opening
+		var p := c + Vector3(cos(a), 0, sin(a)) * 2.6
+		var seg := _part(sc._cyl(0.55, 0.95, 9.0, 8), bark, p + Vector3(0, 4.3, 0))
+		seg.rotation = Vector3(sin(a) * 0.08, 0, -cos(a) * 0.08)
+		sc._add_cylinder(p, 0.8, 8.0)
+	for k in 5:
+		var a := TAU * k / 5.0
+		var root_m := _part(sc._cyl(0.25, 0.55, 3.0, 6), bark, c + Vector3(cos(a), 0, sin(a)) * 3.6 + Vector3(0, 0.4, 0))
+		root_m.rotation = Vector3(sin(a) * 1.2, 0, -cos(a) * 1.2)
+	var fol := sc._bush_material_plain()
+	for k in 7:
+		var a := TAU * k / 7.0
+		var cm := _part(WorldMeshes.bush(k % 3), fol, c + Vector3(cos(a) * 3.0, 8.5 + _rng.randf() * 1.5, sin(a) * 3.0))
+		cm.scale = Vector3.ONE * _rng.randf_range(4.0, 5.5)
+	var top := _part(WorldMeshes.bush(1), fol, c + Vector3(0, 10.0, 0))
+	top.scale = Vector3.ONE * 6.0
+	var cm2 := _glow_mat(Color(1.0, 0.8, 0.45), 2.0)
+	night_mats.append(cm2)
+	for k in 5:
+		var cp := c + Vector3(_rng.randf_range(-0.8, 0.8), 0.0, _rng.randf_range(-0.8, 0.8)) + Vector3(-0.8, 0, 0)
+		_part(sc._cyl(0.04, 0.04, 0.18 + k * 0.03, 6), _toon(Color(0.96, 0.92, 0.82)), cp + Vector3(0, 0.1, 0))
+		var flame := SphereMesh.new()
+		flame.radius = 0.035
+		flame.height = 0.09
+		_part(flame, cm2, cp + Vector3(0, 0.24 + k * 0.03, 0))
+	var l := OmniLight3D.new()
+	l.light_color = Color(1.0, 0.75, 0.4)
+	l.omni_range = 4.0
+	l.light_energy = 0.8
+	l.position = c + Vector3(-0.8, 0.8, 0)
+	root.add_child(l)
+	_mark("secret_hollow_oak", c)
+	_mark("hollow_oak_entrance", c + Vector3(4.0, 0, 0))
+
+## A ring of broken pillars on top of the meadow hill that glows faintly at night.
+func _starfall_ruin() -> void:
+	var c := STARFALL
+	c.y = gen.height_at(c.x, c.z)
+	var stone := sc._stone_mat(0.6)
+	var rune := _glow_mat(Color(0.55, 0.75, 1.0), 0.2)
+	night_mats.append(rune)
+	for i in 9:
+		var a := TAU * i / 9.0
+		var p := Vector3(c.x + cos(a) * 6.0, 0, c.z + sin(a) * 6.0)
+		p.y = gen.height_at(p.x, p.z)
+		var h := [3.2, 1.4, 2.6, 0.9, 3.4, 2.0, 1.2, 2.9, 1.7][i]
+		var col := _part(sc._cyl(0.38, 0.45, h, 12), stone, p + Vector3(0, h * 0.5 - 0.1, 0))
+		col.rotation = Vector3(_rng.randf_range(-0.08, 0.08), 0, _rng.randf_range(-0.08, 0.08))
+		var band := _part(sc._cyl(0.47, 0.47, 0.12, 12), rune, p + Vector3(0, minf(h - 0.3, 1.2), 0))
+		band.name = "Rune"
+		sc._add_cylinder(p, 0.45, h)
+	var slab := _part(WorldMeshes.boulder(2), stone, c)
+	slab.scale = Vector3(3.0, 0.6, 3.0)
+	var star := SphereMesh.new()
+	star.radius = 0.3
+	star.height = 0.6
+	_part(star, rune, c + Vector3(0, 0.6, 0))
+	_mark("secret_starfall_ruin", c + Vector3(2.0, 0, 0))
+	sc.spawns.occupy(c.x, 0, c.z, 7.5)
+
+func _chat_spots() -> void:
+	var spots := [Vector3(10, 0, 2), Vector3(-9, 0, -1), Vector3(6, 0, -19), Vector3(-6, 0, 13)]
+	for i in spots.size():
+		_mark("chat_spot_%d" % (i + 1), spots[i])
+
+## Called every frame by WorldScenery with the smooth night factor.
+func update(nf: float, delta: float, wind: float) -> void:
+	for m in night_mats:
+		m.emission_energy_multiplier = 0.25 + nf * 2.5
+	if windmill_blades:
+		windmill_blades.rotate_object_local(Vector3(0, 0, 1), delta * (0.35 + wind * 1.2))

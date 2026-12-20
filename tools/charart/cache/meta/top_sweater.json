@@ -1,0 +1,19 @@
+{
+ "label": "Cosy Sweater",
+ "hides": [
+  "Body_Torso",
+  "Body_UpperArms",
+  "Body_Forearms"
+ ],
+ "colours": {
+  "primary": "Knit",
+  "secondary": "Ribbing & stripe"
+ },
+ "slot": "top",
+ "id": "sweater",
+ "tris": 8984,
+ "materials": [
+  "primary",
+  "secondary"
+ ]
+}

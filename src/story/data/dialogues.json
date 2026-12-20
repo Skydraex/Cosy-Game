@@ -1,0 +1,66 @@
+{
+  "_doc": "Branching dialogues in the NPC team's node format: {dialogue_id: {start, nodes: {id: {who, text, next} | {who, text, choices: [{text, next, friendship?, flag?, quest?}]}}}}. next '' ends. meet_<villager> plays the first time you talk to each villager (sets flag met_<villager>).",
+  "dialogues": {
+    "meet_maple": {"start": "n1", "nodes": {
+      "n1": {"who": "maple", "text": "Oh! A new face! Sit, sit. Are you hungry? You look hungry.", "choices": [
+        {"text": "Starving, actually.", "next": "n2", "friendship": 10, "flag": "met_maple"},
+        {"text": "I'm fine, thanks!", "next": "n3", "flag": "met_maple"}]},
+      "n2": {"who": "maple", "text": "I KNEW it. Here, a honey bun. And another for later. And one for the road. I'm Maple. I bake. If you're hungry, that's my problem now.", "next": "n4"},
+      "n3": {"who": "maple", "text": "Fine, she says! Nobody's fine before a honey bun. Take one anyway. I'm Maple, by the way.", "next": "n4"},
+      "n4": {"who": "maple", "text": "That's my niece Pip somewhere, and her dog Biscuit, and the flour is everywhere. Welcome to Hearthvale, {player}.", "next": ""}}},
+    "meet_brann": {"start": "n1", "nodes": {
+      "n1": {"who": "brann", "text": "Hm. New. Mind the sparks.", "choices": [
+        {"text": "What are you making?", "next": "n2", "flag": "met_brann"},
+        {"text": "Is that... a tiny iron hedgehog?", "next": "n3", "friendship": 10, "flag": "met_brann"}]},
+      "n2": {"who": "brann", "text": "Nails. For Rowan. Rowan goes through nails like Maple goes through flour. Brann. Smith. Bring ore, I'll make bars.", "next": ""},
+      "n3": {"who": "brann", "text": "...No. ...It's a paperweight. ...It's a hedgehog. Don't tell anyone. Brann. Smith. Bring ore.", "next": ""}}},
+    "meet_posy": {"start": "n1", "nodes": {
+      "n1": {"who": "posy", "text": "Ooh, fresh off the road and dusty! I adore a project. Posy Thimblewick, Thimble and Thread. Come, let me look at you.", "choices": [
+        {"text": "Do your worst.", "next": "n2", "friendship": 10, "flag": "met_posy"},
+        {"text": "I like my outfit, thanks.", "next": "n3", "flag": "met_posy"}]},
+      "n2": {"who": "posy", "text": "My WORST? Darling, I only have a best. Step into the booth any time and we'll find out who you really are.", "next": ""},
+      "n3": {"who": "posy", "text": "And you should! Confidence is the best accessory. Though a cape never hurt anyone. Booth's always open, petal.", "next": ""}}},
+    "meet_fennick": {"start": "n1", "nodes": {
+      "n1": {"who": "fennick", "text": "A customer! A real one! Welcome to Pennywhistle Provisions, purveyor of practically everything! Fun fact to start you off?", "choices": [
+        {"text": "Go on then.", "next": "n2", "friendship": 10, "flag": "met_fennick"},
+        {"text": "Just the seeds, please.", "next": "n3", "flag": "met_fennick"}]},
+      "n2": {"who": "fennick", "text": "Carrots used to be purple! Isn't that marvellous? I'm Fennick. Seeds, soil, tools, blueprints, curiosities. Mostly curiosities.", "next": ""},
+      "n3": {"who": "fennick", "text": "Seeds! A classic! A customer who knows what they want! I'm Fennick. The fun fact is free anyway: carrots used to be purple.", "next": ""}}},
+    "meet_barnaby": {"start": "n1", "nodes": {
+      "n1": {"who": "barnaby", "text": "Ahh, a young sprat. Sit a while. The fish aren't going anywhere. Neither am I.", "choices": [
+        {"text": "Sit down beside him.", "next": "n2", "friendship": 15, "flag": "met_barnaby"},
+        {"text": "Caught anything?", "next": "n3", "flag": "met_barnaby"}]},
+      "n2": {"who": "barnaby", "text": "...That's it. Just sit. Listen to the water. Barnaby Reedsong. Sixty years on this lake. Best seat in the valley, this.", "next": ""},
+      "n3": {"who": "barnaby", "text": "Caught? Ha! I don't catch them anymore, sprat. I just say hello. Barnaby Reedsong. Come back with a rod.", "next": ""}}},
+    "meet_juniper": {"start": "n1", "nodes": {
+      "n1": {"who": "juniper", "text": "Oh. Hello. Sorry, I was talking to the rosemary. It's having a hard week.", "choices": [
+        {"text": "What's wrong with the rosemary?", "next": "n2", "friendship": 15, "flag": "met_juniper"},
+        {"text": "Do plants talk back?", "next": "n3", "flag": "met_juniper"}]},
+      "n2": {"who": "juniper", "text": "Too much rain, not enough sun. It'll be alright. ...Thank you for asking. Nobody asks about the rosemary. I'm Juniper.", "next": ""},
+      "n3": {"who": "juniper", "text": "Not in words. They lean. They droop. They perk up. That's a sort of talking. I'm Juniper. I grow things.", "next": ""}}},
+    "meet_rowan": {"start": "n1", "nodes": {
+      "n1": {"who": "rowan", "text": "Hi! You're new! I'm Rowan! I build things! Do you need anything built? Anything at all? Please?", "choices": [
+        {"text": "Maybe a bigger house?", "next": "n2", "friendship": 10, "flag": "met_rowan"},
+        {"text": "Not right now, thanks!", "next": "n3", "flag": "met_rowan"}]},
+      "n2": {"who": "rowan", "text": "A BIGGER HOUSE. Yes. Room blueprints! Attach them to your doorways! Click! New room! Please read the notes on the back.", "next": ""},
+      "n3": {"who": "rowan", "text": "That's okay! I'll be right here! Building! Always building! Come back when you need a room. Or a shelf. Or a friend.", "next": ""}}},
+    "meet_orrin": {"start": "n1", "nodes": {
+      "n1": {"who": "orrin", "text": "You came! You actually came! Oh, I must write this down. Where is my quill? Ah. Ear.", "choices": [
+        {"text": "You wrote the letter?", "next": "n2", "flag": "met_orrin"},
+        {"text": "Is that an owl?", "next": "n3", "flag": "met_orrin"}]},
+      "n2": {"who": "orrin", "text": "Four hundred and twelve of them! In bottles, on kites, under the wings of geese! And yours is the one that came home. Orrin Quillfeather, Keeper of Records.", "next": ""},
+      "n3": {"who": "orrin", "text": "That's Inkwell. He disapproves of you. He disapproves of everyone. Don't take it personally. Orrin Quillfeather, Keeper of Records, and letter-writer!", "next": ""}}},
+    "meet_pip": {"start": "n1", "nodes": {
+      "n1": {"who": "pip", "text": "Halt! Are you a spy? You look like a spy.", "choices": [
+        {"text": "I'm absolutely not a spy.", "next": "n2", "flag": "met_pip"},
+        {"text": "...Maybe I am.", "next": "n3", "friendship": 15, "flag": "met_pip"}]},
+      "n2": {"who": "pip", "text": "That's what a spy would say. Biscuit, sniff them. ...Okay, Biscuit says you're fine. I'm Pip. We're the Secret Explorers' Club.", "next": ""},
+      "n3": {"who": "pip", "text": "I KNEW it! That's so cool! You can be a double agent for the Secret Explorers' Club. I'm Pip, this is Biscuit. Don't tell anyone.", "next": ""}}},
+    "meet_marigold": {"start": "n1", "nodes": {
+      "n1": {"who": "marigold", "text": "Welcome to the Snug Lantern, love! First drink's on the house. What'll it be?", "choices": [
+        {"text": "Something warm, please.", "next": "n2", "friendship": 10, "flag": "met_marigold"},
+        {"text": "What do you recommend?", "next": "n3", "friendship": 10, "flag": "met_marigold"}]},
+      "n2": {"who": "marigold", "text": "Spiced apple, coming up. I'm Marigold. Everyone calls me Goldie. I'll have your usual memorised by tomorrow, you watch.", "next": ""},
+      "n3": {"who": "marigold", "text": "Honey milk, but don't tell Brann I told you it's good, he thinks it's his secret. I'm Marigold. Goldie, to friends. That's you now.", "next": ""}}}
+  }
+}

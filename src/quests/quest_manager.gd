@@ -1,2 +1,1055 @@
+class_name QuestManager
 extends Node3D
-## Stub. Owning team replaces this.
+## Quest engine (node "Quests" under WorldRoot, group "quests").
+##  - Loads quest data via QuestDB (Narrative's src/story/quest_data.gd, else sample data).
+##  - Progress is per player, saved in GameState.profile["quests"] with the character.
+##  - Listens to Events + other teams' signals (connected when present) with polling fallbacks.
+##  - Owns the journal (J), HUD tracker, completion fanfare and the world waypoint beacon.
+## Public API: see src/quests/README.md.
+
+signal quest_accepted(quest_id: String)
+signal quest_progressed(quest_id: String)
+signal quest_ready(quest_id: String)          # all objectives done, waiting for turn-in
+signal quest_completed(quest_id: String)
+signal chapter_started(chapter: int)
+signal tracked_changed(quest_id: String)
+signal coop_changed
+signal changed                                # anything changed (UI refresh)
+
+const JOURNAL_SCRIPT := "res://src/quests/ui/quest_journal_panel.gd"
+const POLL_SECS := 0.4
+const TEAM_HOOKS := [
+	# [node name under WorldRoot, signal name, handler, objective type made exact by it]
+	["NPCs", "talked_to", "_sig_talked_to", "talk_to"],
+	["Fishing", "fish_landed", "_sig_fish_landed", "catch_fish"],
+	["Fishing", "fish_caught", "_sig_fish_caught", "catch_fish"],
+	["Resources", "bug_caught", "_sig_bug_caught", "catch_bug"],
+	["Resources", "crafted", "_sig_crafted", "craft"],
+	["Farm", "crop_planted", "_sig_crop_planted", "plant"],
+	["Farm", "crop_harvested", "_sig_crop_harvested", "harvest"],
+	["Farm", "building_placed", "_sig_building_placed", "build"],
+	["Housing", "room_built", "_sig_room_built", "build_room"],
+	["Events", "event_attended", "_sig_event_participated", "attend_event"],
+	["Events", "event_participated", "_sig_event_participated", "attend_event"],
+	["World", "secret_found", "_sig_secret_found", "find_secret"],
+]
+
+var db: QuestDB
+var coop: Dictionary = {}          # peer_id -> {name, chapter, chapter_title, quest_title, done_main, total_main}
+var _hooked: Dictionary = {}       # "Node.signal" -> true
+var _exact: Dictionary = {}        # objective kinds that have a real signal (fallbacks off)
+var _poll := 0.0
+var _hook_retry := 0.0
+var _npc_marks: Dictionary = {}    # npc_id -> last state pushed
+var _recent_gains: Array = []      # [{id, qty, frame}]
+var _recent_removed: Dictionary = {}  # item -> qty (this frame)
+var _recent_frame := -1
+var _inv_counts: Dictionary = {}
+var _build_counts: Dictionary = {}
+var _last_npc_call: Dictionary = {}   # npc_id -> msec
+var _started := false
+var _talk_hooked := false
+# UI
+var ui_layer: CanvasLayer
+var fx_layer: CanvasLayer
+var tracker: Control
+var beacon: Node3D
+var _journal_fallback: Control
+var _journal_layer: CanvasLayer
+var _hud: Node
+var _waypoint_pos = null
+
+func _ready() -> void:
+	name = "Quests"
+	add_to_group("quests")
+	db = QuestDB.new()
+	db.load_all()
+	_ensure_state()
+	_ensure_action()
+	Events.item_gained.connect(_on_item_gained)
+	Events.xp_gained.connect(_on_xp_gained)
+	Events.level_up.connect(_on_level_up)
+	Events.inventory_changed.connect(_on_inventory_changed)
+	Events.new_day.connect(func(_d): _refresh_availability())
+	Events.player_spawned.connect(_on_player_spawned)
+	Events.player_despawned.connect(func(pid):
+		if coop.erase(pid): coop_changed.emit())
+	Events.ui_panel_toggled.connect(_on_panel_toggled)
+	Events.build_mode_changed.connect(func(a): if tracker: tracker.visible = not a)
+	_inv_counts = _count_bag()
+	_build_counts = _count_my_buildings()
+	beacon = QuestBeacon.new()
+	beacon.name = "Waypoint"
+	add_child(beacon)
+	_start.call_deferred()
+
+## Reload quest data (e.g. a test forcing QuestDB.SAMPLE). Clears this character's quest progress.
+func reload_data(force := "", clear_progress := true) -> void:
+	db.load_all(force)
+	if clear_progress: GameState.profile["quests"] = {}
+	_ensure_state()
+	_npc_marks.clear()
+	_refresh_availability()
+	_update_waypoint()
+	changed.emit()
+
+func _start() -> void:
+	_hook_teams()
+	_setup_ui()
+	_refresh_availability()
+	_update_waypoint()
+	_started = true
+	changed.emit()
+
+# ================================================================== state
+func state() -> Dictionary:
+	return _ensure_state()
+
+func _ensure_state() -> Dictionary:
+	if not GameState.profile.has("quests") or not (GameState.profile.quests is Dictionary):
+		GameState.profile["quests"] = {}
+	var s: Dictionary = GameState.profile.quests
+	if not s.has("active") or not (s.active is Dictionary): s["active"] = {}
+	if not s.has("done") or not (s.done is Dictionary): s["done"] = {}
+	if not s.has("tracked"): s["tracked"] = ""
+	if not s.has("secrets") or not (s.secrets is Dictionary): s["secrets"] = {}
+	s["v"] = 1
+	# JSON round-trips ints as floats; drop quests that no longer exist in data
+	for qid in s.active.keys():
+		if db and not db.quests.has(qid):
+			s.active.erase(qid)
+			continue
+		var a: Dictionary = s.active[qid]
+		var p: Array = a.get("p", [])
+		for i in p.size(): p[i] = int(p[i])
+		if db:
+			while p.size() < db.quests[qid].objectives.size(): p.append(0)
+		a["p"] = p
+	if not GameState.profile.has("unlocks") or not (GameState.profile.unlocks is Dictionary):
+		GameState.profile["unlocks"] = {}
+	for k in ["recipes", "blueprints"]:
+		if not GameState.profile.unlocks.has(k): GameState.profile.unlocks[k] = []
+	return s
+
+func is_active(qid: String) -> bool: return state().active.has(qid)
+func is_done(qid: String) -> bool: return state().done.has(qid)
+func get_quest(qid: String) -> Dictionary: return db.get_quest(qid)
+func active_ids() -> Array: return db.order.filter(func(id): return is_active(id))
+func done_ids() -> Array: return db.order.filter(func(id): return is_done(id))
+
+func progress_of(qid: String) -> Array:
+	if is_done(qid):
+		return db.quests[qid].objectives.map(func(o): return int(o.count))
+	if not is_active(qid): return []
+	return state().active[qid].p
+
+func objective_done(qid: String, i: int) -> bool:
+	var p := progress_of(qid)
+	return i < p.size() and int(p[i]) >= int(db.quests[qid].objectives[i].count)
+
+## Objectives that are "hand-ins" (talk_to/deliver) only open once every earlier objective is done.
+func objective_open(qid: String, i: int) -> bool:
+	var o: Dictionary = db.quests[qid].objectives[i]
+	if not o.type in ["talk_to", "deliver"]: return true
+	for j in i:
+		if not objective_done(qid, j): return false
+	return true
+
+func all_objectives_done(qid: String) -> bool:
+	if not is_active(qid): return is_done(qid)
+	for i in db.quests[qid].objectives.size():
+		if not objective_done(qid, i): return false
+	return true
+
+func current_objective(qid: String) -> int:
+	for i in db.quests[qid].objectives.size():
+		if not objective_done(qid, i) and objective_open(qid, i): return i
+	return -1
+
+# ------------------------------------------------------------------ chapters
+func chapter_unlocked(n: int) -> bool:
+	for c in db.chapter_numbers():
+		if int(c) >= n: break
+		for id in db.main_quests_in(int(c)):
+			if not is_done(id): return false
+	return true
+
+func chapter_done(n: int) -> bool:
+	var ids := db.main_quests_in(n)
+	if ids.is_empty(): return false
+	for id in ids:
+		if not is_done(id): return false
+	return true
+
+## The chapter the player is on (first unlocked, unfinished chapter; last chapter when all done).
+func current_chapter() -> int:
+	var nums := db.chapter_numbers()
+	for c in nums:
+		if not chapter_done(int(c)) and not db.main_quests_in(int(c)).is_empty(): return int(c)
+	return int(nums.back()) if not nums.is_empty() else 1
+
+func chapter_progress(n: int) -> Vector2i:
+	var ids := db.main_quests_in(n)
+	var d := 0
+	for id in ids: if is_done(id): d += 1
+	return Vector2i(d, ids.size())
+
+# ------------------------------------------------------------------ availability
+func is_available(qid: String) -> bool:
+	var q := get_quest(qid)
+	if q.is_empty() or is_active(qid) or is_done(qid): return false
+	if q.kind == "main" and not chapter_unlocked(q.chapter): return false
+	for r in q.requires:
+		if not is_done(r): return false
+	if q.min_day > 0 and GameState.world.has("time") and GameState.day() < q.min_day: return false
+	for sk in q.min_level:
+		if Skills.level(sk) < int(q.min_level[sk]): return false
+	var npcs := _team("NPCs")
+	if npcs and npcs.has_method("friendship_level"):
+		for n in q.min_friendship:
+			if int(npcs.friendship_level(n)) < int(q.min_friendship[n]): return false
+	return true
+
+func available_from(npc_id: String) -> Array:
+	return db.order.filter(func(id): return db.quests[id].giver == npc_id and is_available(id))
+
+func _refresh_availability() -> void:
+	for id in db.order:
+		if db.quests[id].giver == "" and is_available(id):
+			accept(id)
+	_ensure_tracked()
+	_push_npc_markers()
+	changed.emit()
+
+# ================================================================== quest flow
+## via_npc: the villager who offered it — leading "talk to <them>" objectives count as done.
+func accept(qid: String, silent := false, via_npc := "") -> bool:
+	if not is_available(qid): return false
+	var q := get_quest(qid)
+	var p: Array = []
+	for o in q.objectives: p.append(0)
+	state().active[qid] = {"p": p, "day": GameState.day() if GameState.world.has("time") else 1}
+	for i in q.objectives.size():
+		_init_objective(qid, i)
+	if via_npc != "":
+		for i in q.objectives.size():
+			var o: Dictionary = q.objectives[i]
+			if o.type == "talk_to" and o.target == via_npc and objective_open(qid, i):
+				p[i] = o.count
+			elif o.type != "talk_to":
+				break
+	if not silent:
+		_show_new_quest(q, via_npc)
+	if state().tracked == "" or (q.kind == "main" and not is_active(state().tracked)):
+		set_tracked(qid)
+	quest_accepted.emit(qid)
+	_after_change(qid)
+	return true
+
+func _init_objective(qid: String, i: int) -> void:
+	var o: Dictionary = db.quests[qid].objectives[i]
+	if o.type == "reach_skill_level":
+		state().active[qid].p[i] = mini(Skills.level(o.target), o.count)
+	elif o.type == "find_secret" and state().secrets.has(o.target):
+		state().active[qid].p[i] = o.count   # already discovered earlier
+
+## Grants rewards and moves the quest to done. Called automatically (turn_in == "") or by npc_interact.
+func complete(qid: String) -> void:
+	if not is_active(qid): return
+	var q := get_quest(qid)
+	state().active.erase(qid)
+	state().done[qid] = GameState.day() if GameState.world.has("time") else 1
+	var granted := _grant_rewards(q)
+	if state().tracked == qid: state().tracked = ""
+	quest_completed.emit(qid)
+	_show_fanfare(q, granted)
+	var ch_before: int = q.chapter
+	_refresh_availability()
+	if q.kind == "main" and chapter_done(ch_before):
+		var next := _next_chapter(ch_before)
+		if next > 0:
+			chapter_started.emit(next)
+			var info := db.chapter_info(next)
+			get_tree().create_timer(4.6).timeout.connect(func():
+				if is_instance_valid(self): _show_chapter_banner(next, info.title))
+	_ensure_tracked()
+	_save()
+	_broadcast_coop()
+	changed.emit()
+
+func _next_chapter(n: int) -> int:
+	for c in db.chapter_numbers():
+		if int(c) > n and not db.main_quests_in(int(c)).is_empty(): return int(c)
+	return -1
+
+func _grant_rewards(q: Dictionary) -> Dictionary:
+	var r: Dictionary = q.rewards
+	var out := {"coins": 0, "items": {}, "xp": {}, "recipes": [], "blueprints": [], "friendship": {}}
+	if r.coins > 0:
+		Inventory.add_coins(r.coins)
+		out.coins = r.coins
+	for id in r.items:
+		if ItemDB.has(id):
+			var left := Inventory.add(id, int(r.items[id]))
+			out.items[id] = int(r.items[id]) - left
+	for sk in r.xp:
+		if Skills.SKILLS.has(sk):
+			Skills.add_xp(sk, int(r.xp[sk]))
+			out.xp[sk] = int(r.xp[sk])
+	var un: Dictionary = GameState.profile.unlocks
+	for rid in r.recipes:
+		if not rid in un.recipes: un.recipes.append(rid)
+		out.recipes.append(rid)
+	for bp in r.blueprints:
+		if not bp in un.blueprints: un.blueprints.append(bp)
+		if ItemDB.has(bp): Inventory.add(bp, 1)
+		out.blueprints.append(bp)
+	var npcs := _team("NPCs")
+	for n in r.friendship:
+		if npcs and npcs.has_method("add_friendship"):
+			npcs.add_friendship(n, int(r.friendship[n]))
+			out.friendship[n] = int(r.friendship[n])
+	return out
+
+func abandon(qid: String) -> void:
+	# Side quests only; main quests can't be dropped.
+	if not is_active(qid) or get_quest(qid).kind == "main": return
+	state().active.erase(qid)
+	if state().tracked == qid: state().tracked = ""
+	_ensure_tracked()
+	_after_change("")
+
+# ------------------------------------------------------------------ progress
+## Generic entry point: any team (or test) can report an action. extra: {from_pool, room, category}
+func report(type: String, target: String = "any", qty: int = 1, extra: Dictionary = {}) -> void:
+	if qty <= 0: return
+	for qid in active_ids():
+		var q: Dictionary = db.quests[qid]
+		var touched := false
+		for i in q.objectives.size():
+			var o: Dictionary = q.objectives[i]
+			if o.type != type or objective_done(qid, i) or not objective_open(qid, i): continue
+			if not _matches(o, target, extra): continue
+			var p: Array = state().active[qid].p
+			p[i] = mini(int(p[i]) + qty, int(o.count))
+			touched = true
+			if p[i] >= o.count: _sfx("pickup")   # objective ticked (tracker pulses + checkmark pops)
+		if touched:
+			quest_progressed.emit(qid)
+			_after_change(qid)
+
+func _matches(o: Dictionary, target: String, extra: Dictionary) -> bool:
+	var want: String = o.target
+	if want == "any" or want == "": return true
+	if want == "pool": return bool(extra.get("from_pool", false))
+	if want == "room": return bool(extra.get("room", false))
+	if want.begins_with("cat:"):
+		return String(ItemDB.get_item(target).get("category", extra.get("category", ""))) == want.substr(4)
+	if target == want: return true
+	# seeds / crops are interchangeable for plant + harvest
+	if o.type in ["plant", "harvest"]:
+		return target.trim_prefix("seed_") == want.trim_prefix("seed_")
+	return false
+
+func _after_change(qid: String) -> void:
+	if qid != "" and is_active(qid):
+		_check_ready(qid)
+	_push_npc_markers()
+	_update_waypoint()
+	_broadcast_coop()
+	changed.emit()
+
+func _check_ready(qid: String) -> void:
+	if not all_objectives_done(qid): return
+	var q := get_quest(qid)
+	if q.turn_in == "":
+		complete(qid)
+	elif not state().active[qid].get("ready", false):
+		state().active[qid]["ready"] = true
+		Events.toast.emit("Return to %s" % npc_name(q.turn_in), "good")
+		quest_ready.emit(qid)
+
+# ------------------------------------------------------------------ NPC conversation
+## The NPC team calls this when the local player talks to a villager. Side effects happen here
+## (accept / deliver / talk_to / turn in). Returns {} or {lines, quest_id, action, speaker}.
+func npc_interact(npc_id: String, auto_accept := true) -> Dictionary:
+	_last_npc_call[npc_id] = Time.get_ticks_msec()
+	var spk := npc_name(npc_id)
+	# 1) talk_to / deliver objectives
+	var delivered_lines: Array = []
+	var touched_q := ""
+	for qid in active_ids():
+		var q: Dictionary = db.quests[qid]
+		for i in q.objectives.size():
+			var o: Dictionary = q.objectives[i]
+			if objective_done(qid, i) or not objective_open(qid, i): continue
+			if o.type == "talk_to" and o.target == npc_id:
+				state().active[qid].p[i] = o.count
+				touched_q = qid
+			elif o.type == "deliver" and o.npc == npc_id:
+				var need: int = o.count - int(state().active[qid].p[i])
+				var have := Inventory.count(o.target)
+				if have <= 0: continue
+				var give := mini(need, have)
+				Inventory.remove(o.target, give)
+				state().active[qid].p[i] = int(state().active[qid].p[i]) + give
+				touched_q = qid
+				delivered_lines.append("(You hand over %d %s.)" % [give, ItemDB.display_name(o.target)])
+		if touched_q == qid:
+			quest_progressed.emit(qid)
+	# 2) turn-ins (including quests just finished by step 1)
+	for qid in active_ids():
+		var q: Dictionary = db.quests[qid]
+		if (q.turn_in == npc_id or (q.turn_in == "" and qid == touched_q)) and all_objectives_done(qid):
+			var lines: Array = delivered_lines + (q.dialogue.get("complete", []) if not q.dialogue.get("complete", []).is_empty() else ["Thank you! That's everything."])
+			complete(qid)
+			return {"lines": lines, "quest_id": qid, "action": "turn_in", "speaker": spk}
+	if touched_q != "":
+		_after_change(touched_q)
+		var tq: Dictionary = db.quests[touched_q]
+		var pl: Array = tq.dialogue.get("progress", [])
+		return {"lines": delivered_lines + (pl if not pl.is_empty() else []), "quest_id": touched_q,
+			"action": "deliver" if not delivered_lines.is_empty() else "progress", "speaker": spk}
+	# 3) offers
+	var offers := available_from(npc_id)
+	if not offers.is_empty():
+		var qid: String = offers[0]
+		var q := get_quest(qid)
+		var lines: Array = q.dialogue.get("offer", [])
+		if lines.is_empty(): lines = [q.summary]
+		if auto_accept: accept(qid, false, npc_id)
+		return {"lines": lines, "quest_id": qid, "action": "offer", "speaker": spk, "main": q.kind == "main"}
+	# 4) progress chatter for quests waiting on this NPC
+	for qid in active_ids():
+		var q: Dictionary = db.quests[qid]
+		if q.turn_in == npc_id or q.giver == npc_id:
+			var pl: Array = q.dialogue.get("progress", [])
+			if not pl.is_empty():
+				return {"lines": pl, "quest_id": qid, "action": "progress", "speaker": spk}
+	return {}
+
+## Peek without side effects (for NPC UIs that want to show an icon or a "Quest" option).
+func get_dialogue(npc_id: String) -> Dictionary:
+	for qid in active_ids():
+		var q: Dictionary = db.quests[qid]
+		if q.turn_in == npc_id and all_objectives_done(qid):
+			return {"lines": q.dialogue.get("complete", []), "quest_id": qid, "action": "turn_in"}
+	var offers := available_from(npc_id)
+	if not offers.is_empty():
+		return {"lines": get_quest(offers[0]).dialogue.get("offer", []), "quest_id": offers[0], "action": "offer"}
+	return {}
+
+## Two-step variant: NPC shows get_dialogue() lines, then calls this.
+func dialogue_finished(npc_id: String, quest_id: String = "", action: String = "") -> void:
+	if action == "offer" and quest_id != "": accept(quest_id, false, npc_id)
+	else: npc_interact(npc_id)
+
+func npc_marker_state(npc_id: String) -> String:
+	for qid in active_ids():
+		var q: Dictionary = db.quests[qid]
+		if q.turn_in == npc_id and all_objectives_done(qid): return "turn_in"
+		for i in q.objectives.size():
+			var o: Dictionary = q.objectives[i]
+			if objective_done(qid, i) or not objective_open(qid, i): continue
+			if (o.type == "talk_to" and o.target == npc_id) or (o.type == "deliver" and o.npc == npc_id and Inventory.count(o.target) > 0):
+				return "turn_in"
+	var av := available_from(npc_id)
+	if not av.is_empty():
+		for id in av:
+			if db.quests[id].kind == "main": return "main"
+		return "available"
+	for qid in active_ids():
+		if db.quests[qid].turn_in == npc_id: return "progress"
+	return ""
+
+func _push_npc_markers() -> void:
+	var npcs := _team("NPCs")
+	var ids := {}
+	for id in db.order:
+		var q: Dictionary = db.quests[id]
+		if q.giver != "": ids[q.giver] = true
+		if q.turn_in != "": ids[q.turn_in] = true
+		for o in q.objectives:
+			if o.type == "talk_to": ids[o.target] = true
+			if o.npc != "": ids[o.npc] = true
+	for n in ids:
+		var st := npc_marker_state(n)
+		if _npc_marks.get(n, null) == st: continue
+		_npc_marks[n] = st
+		if npcs and npcs.has_method("set_quest_marker"):
+			npcs.set_quest_marker(n, st)
+
+func npc_name(npc_id: String) -> String:
+	var npcs := _team("NPCs")
+	if npcs and npcs.has_method("npc_data"):
+		var d = npcs.npc_data(npc_id)
+		if d is Dictionary and String(d.get("name", "")) != "": return String(d.name)
+	return String(db.npc_names.get(npc_id, npc_id.replace("_", " ").capitalize()))
+
+# ================================================================== tracking + waypoint
+func tracked_id() -> String:
+	return String(state().tracked)
+
+func set_tracked(qid: String) -> void:
+	if qid != "" and not is_active(qid): return
+	state().tracked = qid
+	tracked_changed.emit(qid)
+	_update_waypoint()
+	changed.emit()
+
+func _ensure_tracked() -> void:
+	if is_active(tracked_id()): return
+	var ids := active_ids()
+	var pick := ""
+	for id in ids:
+		if db.quests[id].kind == "main":
+			pick = id
+			break
+	if pick == "" and not ids.is_empty(): pick = ids[0]
+	if pick != tracked_id():
+		state().tracked = pick
+		tracked_changed.emit(pick)
+
+## World position the tracked quest points at right now (null = nowhere specific).
+func waypoint_position():
+	var qid := tracked_id()
+	if qid == "" or not is_active(qid): return null
+	var q := get_quest(qid)
+	if all_objectives_done(qid):
+		return npc_position(q.turn_in) if q.turn_in != "" else null
+	var i := current_objective(qid)
+	if i < 0: return null
+	var o: Dictionary = q.objectives[i]
+	if o.marker != "": return marker_position(o.marker)
+	match o.type:
+		"visit": return marker_position(o.target)
+		"talk_to": return npc_position(o.target)
+		"deliver":
+			if Inventory.count(o.target) >= o.count - int(state().active[qid].p[i]): return npc_position(o.npc)
+		"plant", "harvest", "build": return marker_position("my_plot")
+	return null
+
+func _update_waypoint() -> void:
+	var p = waypoint_position()
+	_waypoint_pos = p
+	if beacon: beacon.set_target(p)
+	var mm = _minimap()
+	if mm:
+		if p == null:
+			if mm.has_method("clear_waypoint"): mm.clear_waypoint("quest")
+		elif mm.has_method("set_waypoint"):
+			mm.set_waypoint("quest", p, UiStyle.GOLD)
+
+func _minimap() -> Object:
+	if _hud and is_instance_valid(_hud) and "minimap" in _hud and _hud.minimap and is_instance_valid(_hud.minimap):
+		return _hud.minimap
+	return null
+
+func waypoint_distance() -> float:
+	if _waypoint_pos == null: return -1.0
+	var me := Net.local_player()
+	if me == null: return -1.0
+	var a: Vector3 = me.global_position
+	var b: Vector3 = _waypoint_pos
+	return Vector2(a.x - b.x, a.z - b.z).length()
+
+var _markers_cache: Dictionary = {}
+var _markers_t := -100.0
+func marker_position(m: String):
+	var w := _team("World")
+	if w:
+		if w.has_method("markers"):
+			var now := Time.get_ticks_msec() / 1000.0
+			if now - _markers_t > 5.0:
+				_markers_t = now
+				var all = w.markers()
+				_markers_cache = all if all is Dictionary else {}
+			if _markers_cache.has(m): return _markers_cache[m]
+		elif w.has_method("get_marker"):
+			var v = w.get_marker(m)
+			if v is Vector3 and v != Vector3.INF and not is_nan(v.x): return v
+	return _fallback_marker(m)
+
+func _fallback_marker(m: String):
+	match m:
+		"plaza_centre", "plaza": return Layout.VILLAGE
+		"notice_board": return Layout.NOTICE_BOARD
+		"market_stall", "shop": return Layout.SHOP
+		"workbench": return Layout.WORKBENCH
+		"cooking_station", "cooking": return Layout.COOKING
+		"wardrobe": return Layout.WARDROBE
+		"forest_gate": return Layout.VILLAGE.lerp(Layout.FOREST.center, 0.42)
+		"quarry_entrance": return Layout.VILLAGE.lerp(Layout.QUARRY.center, 0.55)
+		"meadow_hill": return Layout.MEADOW.center
+		"lake_shore_west", "lake": return Layout.LAKE.center + Vector3(-Layout.LAKE.radius, 0, 0)
+		"pier_end", "pier": return Layout.LAKE.center.lerp(Layout.VILLAGE, 0.28)
+		"my_plot":
+			var f := _team("Farm")
+			if f and f.has_method("my_plot_id"):
+				var pid := int(f.my_plot_id())
+				if pid >= 0 and pid < Layout.PLOTS.size(): return Layout.PLOTS[pid]
+			return null
+	return null
+
+func npc_position(npc_id: String):
+	if npc_id == "": return null
+	var npcs := _team("NPCs")
+	if npcs and npcs.has_method("get_npc"):
+		var n = npcs.get_npc(npc_id)
+		if n is Node3D and is_instance_valid(n): return n.global_position
+	for n in get_tree().get_nodes_in_group("npc"):
+		if "npc_id" in n and String(n.npc_id) == npc_id and n is Node3D:
+			return n.global_position
+	return null
+
+# ================================================================== listeners
+func _frame() -> int: return Engine.get_process_frames()
+
+func _on_item_gained(id: String, qty: int) -> void:
+	if _recent_frame != _frame():
+		_recent_frame = _frame()
+		_recent_gains.clear()
+		_recent_removed.clear()
+	_recent_gains.append({"id": id, "qty": qty})
+	report("gather", id, qty, {"category": ItemDB.get_item(id).get("category", "")})
+	var cat := String(ItemDB.get_item(id).get("category", ""))
+	if cat == "fish" and not _exact.has("catch_fish"): report("catch_fish", id, qty)
+	elif cat == "bug" and not _exact.has("catch_bug"): report("catch_bug", id, qty)
+
+func _on_inventory_changed() -> void:
+	var now := _count_bag()
+	if _recent_frame != _frame():
+		_recent_frame = _frame()
+		_recent_gains.clear()
+		_recent_removed.clear()
+	for id in _inv_counts:
+		var d := int(_inv_counts[id]) - int(now.get(id, 0))
+		if d > 0: _recent_removed[id] = int(_recent_removed.get(id, 0)) + d
+	_inv_counts = now
+	if _started: _update_waypoint.call_deferred()
+
+func _on_xp_gained(skill: String, _amount: int, _total: int) -> void:
+	if _recent_frame != _frame(): return
+	if skill == "farming" and not _exact.has("plant"):
+		for id in _recent_removed:
+			if String(id).begins_with("seed_"):
+				report("plant", String(id).trim_prefix("seed_"), int(_recent_removed[id]))
+		_recent_removed.clear()
+	for g in _recent_gains:
+		var it := ItemDB.get_item(g.id)
+		if skill == "farming" and it.get("category", "") == "crop" and not _exact.has("harvest"):
+			report("harvest", g.id, g.qty)
+		elif skill in ["cooking", "building"] and not _exact.has("craft"):
+			for r in Recipes.all():
+				if r.output.item == g.id and r.skill == skill:
+					report("craft", g.id, g.qty)
+					break
+	_recent_gains.clear()
+
+func _on_level_up(skill: String, level: int) -> void:
+	for qid in active_ids():
+		var q: Dictionary = db.quests[qid]
+		var touched := false
+		for i in q.objectives.size():
+			var o: Dictionary = q.objectives[i]
+			if o.type == "reach_skill_level" and o.target == skill and not objective_done(qid, i):
+				state().active[qid].p[i] = mini(level, o.count)
+				touched = true
+		if touched:
+			quest_progressed.emit(qid)
+			_after_change(qid)
+	_refresh_availability()
+
+# --- team signals (variadic so a slightly different signature never breaks the connection)
+func _sig_talked_to(...args: Array) -> void:
+	var npc := String(args[0]) if args.size() > 0 else ""
+	if npc == "": return
+	if _talk_hooked: return   # the NPC dialogue box asks us through talk_hook instead
+	if Time.get_ticks_msec() - int(_last_npc_call.get(npc, -10000)) < 1500: return  # NPC already called npc_interact
+	var res := npc_interact(npc)
+	if not res.is_empty() and not (res.lines as Array).is_empty():
+		Events.toast.emit("%s: \"%s\"" % [res.speaker, String(res.lines[0])], "info")
+
+func _sig_fish_caught(...args: Array) -> void:
+	if args.is_empty(): return
+	var from_pool := bool(args[1]) if args.size() > 1 else false
+	report("catch_fish", String(args[0]), 1, {"from_pool": from_pool})
+
+func _sig_fish_landed(...args: Array) -> void:
+	if args.is_empty() or not (args[0] is Dictionary): return
+	var info: Dictionary = args[0]
+	report("catch_fish", String(info.get("id", "")), 1, {"from_pool": bool(info.get("in_pool", info.get("pool", false)))})
+
+func _sig_bug_caught(...args: Array) -> void:
+	if not args.is_empty(): report("catch_bug", String(args[0]), 1)
+
+func _sig_crafted(...args: Array) -> void:
+	if args.size() < 2: return
+	report("craft", String(args[1]), int(args[2]) if args.size() > 2 else 1)
+
+func _sig_crop_planted(...args: Array) -> void:
+	if not args.is_empty(): report("plant", String(args[0]), 1)
+
+func _sig_crop_harvested(...args: Array) -> void:
+	if not args.is_empty(): report("harvest", String(args[0]), int(args[1]) if args.size() > 1 else 1)
+
+func _sig_building_placed(...args: Array) -> void:
+	if args.is_empty(): return
+	report("build", String(args[0]), 1)
+	_build_counts = _count_my_buildings()
+
+func _sig_room_built(...args: Array) -> void:
+	if args.is_empty(): return
+	if args.size() > 1 and String(args[1]) != "" and String(args[1]) != String(GameState.profile.get("name", "")): return
+	report("build", String(args[0]), 1, {"room": true})
+
+func _sig_event_participated(...args: Array) -> void:
+	report("attend_event", String(args[0]) if not args.is_empty() else "any", 1)
+
+func _sig_secret_found(...args: Array) -> void:
+	if not args.is_empty(): discover_secret(String(args[0]))
+
+## Remembers a discovered secret (so later quests about it tick at once) and reports it.
+func discover_secret(secret_id: String) -> void:
+	if not state().secrets.has(secret_id):
+		state().secrets[secret_id] = GameState.day() if GameState.world.has("time") else 1
+	report("find_secret", secret_id, 1)
+
+func has_found_secret(secret_id: String) -> bool:
+	return state().secrets.has(secret_id)
+
+func _hook_teams() -> void:
+	var root := get_parent()
+	if root == null: return
+	for h in TEAM_HOOKS:
+		var key := "%s.%s" % [h[0], h[1]]
+		if _hooked.has(key): continue
+		if _exact.has(String(h[3])): continue   # one real source per objective kind
+		var n := root.get_node_or_null(String(h[0]))
+		if n and n.has_signal(String(h[1])):
+			n.connect(String(h[1]), Callable(self, String(h[2])))
+			_hooked[key] = true
+			_exact[String(h[3])] = true
+	_hook_npcs()
+
+## NPC dialogue integration: NpcManager.talk_hook(npc_id) -> dialogue id. We build a tiny dialogue from the
+## quest lines (offer ends in an accept / later choice), register it in the NPC data and return its id.
+func _hook_npcs() -> void:
+	if _talk_hooked: return
+	var npcs := _team("NPCs")
+	if npcs == null or not ("data" in npcs) or npcs.data == null: return
+	var scr: Script = npcs.get_script()
+	if scr == null: return
+	scr.set("talk_hook", Callable(self, "_talk_hook"))
+	var cb = scr.get("talk_hook")
+	if cb is Callable and cb.is_valid():
+		_talk_hooked = true
+		if npcs.has_signal("dialogue_choice"):
+			npcs.connect("dialogue_choice", _on_dialogue_choice)
+
+func _talk_hook(npc_id: String) -> String:
+	var res := npc_interact(npc_id, false)
+	if res.is_empty() or (res.lines as Array).is_empty(): return ""
+	var npcs := _team("NPCs")
+	if npcs == null: return ""
+	var nodes := {}
+	var lines: Array = res.lines
+	for i in lines.size():
+		var n := {"text": String(lines[i])}
+		if i < lines.size() - 1: n["next"] = str(i + 1)
+		nodes[str(i)] = n
+	if res.action == "offer":
+		var last: Dictionary = nodes[str(lines.size() - 1)]
+		var yes := "Of course, I'll help!" if res.get("main", false) else "Sure, I'll do it!"
+		last["choices"] = [{"text": yes, "quest_accept": res.quest_id}, {"text": "Maybe later.", "quest_later": res.quest_id}]
+	var did := "quest__%s" % npc_id
+	npcs.data.dialogues[did] = {"start": "0", "nodes": nodes}
+	return did
+
+func _on_dialogue_choice(npc_id: String, _did: String, _node: String, _idx: int, choice: Dictionary) -> void:
+	if choice.has("quest_accept"): accept(String(choice.quest_accept), false, npc_id)
+	elif choice.has("quest"): accept(String(choice.quest), false, npc_id)   # Narrative-authored dialogues
+
+func _team(n: String) -> Node:
+	var p := get_parent()
+	return p.get_node_or_null(n) if p else null
+
+# ================================================================== polling
+func _process(delta: float) -> void:
+	_poll += delta
+	if _poll < POLL_SECS: return
+	_poll = 0.0
+	_hook_retry += POLL_SECS
+	if _hook_retry > 3.0:
+		_hook_retry = 0.0
+		_hook_teams()
+		_push_npc_markers()
+	var me := Net.local_player()
+	if me:
+		var pos: Vector3 = me.global_position
+		for qid in active_ids():
+			var q: Dictionary = db.quests[qid]
+			for i in q.objectives.size():
+				var o: Dictionary = q.objectives[i]
+				if objective_done(qid, i): continue
+				if o.type == "visit":
+					var m = marker_position(o.target)
+					if m is Vector3 and Vector2(pos.x - m.x, pos.z - m.z).length() <= o.radius:
+						report(o.type, o.target, 1)
+		if not _exact.has("find_secret"):
+			for sid in _secret_markers():
+				if state().secrets.has(sid): continue
+				var m = marker_position(sid)
+				if m is Vector3 and Vector2(pos.x - m.x, pos.z - m.z).length() <= 5.0:
+					discover_secret(sid)
+	if not _exact.has("build"):
+		var now := _count_my_buildings()
+		for id in now:
+			var d := int(now[id]) - int(_build_counts.get(id, 0))
+			if d > 0: report("build", String(id), d)
+		_build_counts = now
+	if _waypoint_pos != null or tracked_id() != "":
+		_update_waypoint()
+
+var _secret_list: Array = []
+var _secret_list_t := -100.0
+func _secret_markers() -> Array:
+	var now := Time.get_ticks_msec() / 1000.0
+	if now - _secret_list_t < 10.0: return _secret_list
+	_secret_list_t = now
+	_secret_list.clear()
+	var w := _team("World")
+	if w and w.has_method("markers"):
+		var all = w.markers()
+		if all is Dictionary:
+			for k in all:
+				if String(k).begins_with("secret_"): _secret_list.append(String(k))
+	# secrets that quests mention but World doesn't list yet are still polled via get_marker
+	for id in db.order:
+		for o in db.quests[id].objectives:
+			if o.type == "find_secret" and not o.target in _secret_list: _secret_list.append(o.target)
+	return _secret_list
+
+func _count_bag() -> Dictionary:
+	var d := {}
+	for s in Inventory.slots:
+		if not s.is_empty(): d[s.id] = int(d.get(s.id, 0)) + int(s.qty)
+	return d
+
+func _count_my_buildings() -> Dictionary:
+	var d := {}
+	var me := String(GameState.profile.get("name", ""))
+	var plots = GameState.world.get("plots", {})
+	if not (plots is Dictionary): return d
+	for pid in plots:
+		var b = plots[pid].get("buildings", {}) if plots[pid] is Dictionary else {}
+		for uid in b:
+			if b[uid] is Dictionary and String(b[uid].get("owner", "")) == me:
+				var id := String(b[uid].get("id", ""))
+				d[id] = int(d.get(id, 0)) + 1
+	return d
+
+# ================================================================== co-op (chapter progress only)
+func my_coop_summary() -> Dictionary:
+	var ch := current_chapter()
+	var cp := chapter_progress(ch)
+	var title := ""
+	for id in db.main_quests_in(ch):
+		if is_active(id):
+			title = db.quests[id].title
+			break
+	return {"name": String(GameState.profile.get("name", "")), "chapter": ch,
+		"chapter_title": db.chapter_info(ch).title, "done": cp.x, "total": cp.y,
+		"quest_title": title, "finished": chapter_done(ch)}
+
+func _broadcast_coop() -> void:
+	if not _coop_online(): return
+	var d := my_coop_summary()
+	for pid in Net.player_nodes:
+		if int(pid) != Net.my_id():
+			_rx_coop.rpc_id(int(pid), d)
+
+func _on_player_spawned(pid: int, _p: Node3D) -> void:
+	if pid == Net.my_id() or not _coop_online(): return
+	# their world (and Quests node) exists once their player is spawned on our side
+	get_tree().create_timer(1.0).timeout.connect(func():
+		if is_instance_valid(self) and _coop_online() and Net.player_nodes.has(pid):
+			_rx_coop.rpc_id(pid, my_coop_summary()))
+
+func _coop_online() -> bool:
+	var mp := multiplayer
+	return mp.has_multiplayer_peer() and not (mp.multiplayer_peer is OfflineMultiplayerPeer) \
+		and mp.multiplayer_peer.get_connection_status() == MultiplayerPeer.CONNECTION_CONNECTED
+
+@rpc("any_peer", "call_remote", "reliable")
+func _rx_coop(d: Dictionary) -> void:
+	var from := multiplayer.get_remote_sender_id()
+	if from == 0: return
+	coop[from] = {"name": String(d.get("name", Net.player_name(from))), "chapter": int(d.get("chapter", 1)),
+		"chapter_title": String(d.get("chapter_title", "")), "done": int(d.get("done", 0)),
+		"total": int(d.get("total", 0)), "quest_title": String(d.get("quest_title", "")),
+		"finished": bool(d.get("finished", false))}
+	coop_changed.emit()
+
+# ================================================================== UI
+func _ensure_action() -> void:
+	if not InputMap.has_action("journal"):
+		InputMap.add_action("journal")
+		var e := InputEventKey.new()
+		e.physical_keycode = KEY_J
+		InputMap.action_add_event("journal", e)
+
+func _setup_ui() -> void:
+	_hud = _team("HUD")
+	ui_layer = CanvasLayer.new()
+	ui_layer.name = "QuestHud"
+	ui_layer.layer = 10
+	add_child(ui_layer)
+	fx_layer = CanvasLayer.new()
+	fx_layer.name = "QuestFx"
+	fx_layer.layer = 12
+	add_child(fx_layer)
+	var theme_res = load("res://src/ui/theme/hearthvale_theme.tres") if ResourceLoader.exists("res://src/ui/theme/hearthvale_theme.tres") else null
+	tracker = QuestTracker.new()
+	tracker.manager = self
+	if _hud and _hud.has_method("add_widget"):
+		_hud.add_widget("right_quest", tracker)
+	elif _hud and _hud.has_method("get_slot"):
+		_hud.get_slot("right_quest").add_child(tracker)
+	else:
+		var holder := Control.new()
+		holder.name = "TrackerHolder"
+		holder.set_anchors_preset(Control.PRESET_FULL_RECT)
+		holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		holder.theme = theme_res
+		ui_layer.add_child(holder)
+		holder.add_child(tracker)
+		tracker.follow_minimap = true
+	if _hud and _hud.has_method("register_panel"):
+		_hud.register_panel("journal", JOURNAL_SCRIPT, "J")
+	else:
+		# fallback: our own panel host, parented under HUD so our input runs before the HUD's
+		_journal_layer = CanvasLayer.new()
+		_journal_layer.name = "QuestJournalLayer"
+		_journal_layer.layer = 11
+		if _hud: _hud.add_child(_journal_layer)
+		else: add_child(_journal_layer)
+		var r := Control.new()
+		r.set_anchors_preset(Control.PRESET_FULL_RECT)
+		r.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		r.theme = theme_res
+		r.name = "Root"
+		_journal_layer.add_child(r)
+	var input := QuestJournalInput.new()
+	input.manager = self
+	if _journal_layer: _journal_layer.add_child(input)
+	else: ui_layer.add_child(input)
+
+## J key / API: open or close the journal.
+func toggle_journal() -> void:
+	if is_journal_open(): close_journal()
+	else: open_journal()
+
+func open_journal(data: Dictionary = {}) -> void:
+	if _hud and _hud.has_method("register_panel"):
+		_hud.open_panel("journal", data)
+		return
+	if _journal_layer == null: return
+	if _hud and _hud.has_method("is_panel_open") and _hud.is_panel_open(): _hud.close_panel()
+	if _journal_fallback == null:
+		_journal_fallback = load(JOURNAL_SCRIPT).new()
+		_journal_fallback.panel_name = "journal"
+		_journal_fallback.close_requested.connect(close_journal)
+	if _journal_fallback.get_parent() == null:
+		_journal_layer.get_node("Root").add_child(_journal_fallback)
+	_journal_fallback.visible = true
+	_journal_fallback.open(data)
+	_set_lock(true)
+	Events.ui_panel_toggled.emit("journal", true)
+
+func close_journal() -> void:
+	if _hud and _hud.has_method("register_panel"):
+		if is_journal_open(): _hud.close_panel()
+		return
+	if _journal_fallback and _journal_fallback.get_parent():
+		_journal_fallback.get_parent().remove_child(_journal_fallback)
+		_set_lock(false)
+		Events.ui_panel_toggled.emit("journal", false)
+
+func is_journal_open() -> bool:
+	if _hud and _hud.has_method("register_panel"):
+		return "current_panel" in _hud and _hud.current_panel == "journal"
+	return _journal_fallback != null and _journal_fallback.get_parent() != null
+
+var _prev_mouse := Input.MOUSE_MODE_VISIBLE
+func _set_lock(on: bool) -> void:
+	if on:
+		if Input.mouse_mode != Input.MOUSE_MODE_VISIBLE: _prev_mouse = Input.mouse_mode
+		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	else:
+		if _prev_mouse != Input.MOUSE_MODE_VISIBLE: Input.mouse_mode = _prev_mouse
+		_prev_mouse = Input.MOUSE_MODE_VISIBLE
+	var me := Net.local_player()
+	if me and me.has_method("set_input_locked"): me.set_input_locked(on)
+	if tracker and tracker.follow_minimap: tracker.set_dimmed(on)
+
+var external_open: Dictionary = {}   # e.g. NPC "dialogue" — the J key waits until it closes
+func _on_panel_toggled(panel: String, open: bool) -> void:
+	if panel == "journal": return
+	if panel in ["dialogue", "chat"]:
+		if open: external_open[panel] = true
+		else: external_open.erase(panel)
+	if tracker and tracker.follow_minimap and _hud and _hud.has_method("is_panel_open"):
+		tracker.set_dimmed(open or _hud.is_panel_open())
+	if open and panel != "chat" and is_journal_open() and not (_hud and _hud.has_method("register_panel")):
+		close_journal()
+
+func _show_fanfare(q: Dictionary, granted: Dictionary) -> void:
+	if fx_layer == null: return
+	var f := QuestFanfare.new()
+	f.setup(q, granted, self)
+	fx_layer.add_child(f)
+	_sfx("level")
+
+func _show_new_quest(q: Dictionary, via_npc: String) -> void:
+	_sfx("pickup")
+	if fx_layer == null:
+		Events.toast.emit("New quest: %s" % q.title, "good")
+		return
+	var f := QuestFanfare.new()
+	var line := ""
+	if via_npc == "":
+		var offer: Array = q.dialogue.get("offer", [])
+		line = String(offer[0]) if not offer.is_empty() else String(q.summary)
+	f.setup_new(q, fmt(line), self)
+	fx_layer.add_child(f)
+
+func _show_chapter_banner(n: int, title: String) -> void:
+	if fx_layer == null: return
+	var f := QuestFanfare.new()
+	f.setup_chapter(n, title, db.chapter_info(n).blurb)
+	fx_layer.add_child(f)
+	_sfx("level")
+
+func _sfx(n: String) -> void:
+	if ResourceLoader.exists("res://src/gameplay/sfx.gd"):
+		var s = load("res://src/gameplay/sfx.gd")
+		if s: s.play(n)
+
+func _save() -> void:
+	if GameState.in_game and String(GameState.profile.get("name", "")) != "":
+		GameState.save_character()
+
+## Replaces {player} with the character's name (Narrative lines may contain it).
+static func fmt(t: String) -> String:
+	return t.replace("{player}", String(GameState.profile.get("name", "friend")))
+
+## Human-readable reward names (for UI)
+func recipe_name(rid: String) -> String:
+	var r := Recipes.get_recipe(rid)
+	if not r.is_empty(): return String(r.get("name", rid))
+	return ItemDB.display_name(rid) if ItemDB.has(rid) else rid.replace("_", " ").capitalize()
+
+func blueprint_name(bp: String) -> String:
+	if ItemDB.has(bp): return ItemDB.display_name(bp)
+	return bp.trim_prefix("blueprint_").replace("_", " ").capitalize()

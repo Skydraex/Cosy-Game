@@ -3,13 +3,16 @@ extends Node3D
 ## One wandering bug (cosmetic, local to each client). Flutters/crawls around its home point,
 ## flaps WingL/WingR, flees from players running close. Interactable with a bug net.
 
+## tier = minimum bug-net tier (SPEC DESIGN v2 §B).
 const SPECIES := {
-	"butterfly": {"fly": true, "speed": 1.3, "flap": 7.0, "amp": 1.1, "hmin": 0.7, "hmax": 2.0, "xp": 12, "color": Color("f29b4b"), "wing": Color("ffcf6e")},
-	"dragonfly": {"fly": true, "speed": 3.2, "flap": 30.0, "amp": 0.35, "hmin": 0.6, "hmax": 1.8, "xp": 22, "color": Color("3fa7b5"), "wing": Color(0.85, 0.95, 1.0, 0.6)},
-	"moth": {"fly": true, "speed": 1.6, "flap": 12.0, "amp": 0.8, "hmin": 0.9, "hmax": 2.4, "xp": 18, "color": Color("b9a68e"), "wing": Color("d9ccb5")},
-	"firefly": {"fly": true, "speed": 0.9, "flap": 18.0, "amp": 0.5, "hmin": 0.5, "hmax": 2.6, "xp": 20, "color": Color("3d3a2a"), "wing": Color(1, 1, 0.9, 0.6), "glow": Color("ffe36b")},
-	"ladybug": {"fly": false, "speed": 0.35, "flap": 0.0, "amp": 0.0, "hmin": 0.0, "hmax": 0.0, "xp": 12, "color": Color("d9372b"), "wing": Color("d9372b")},
-	"beetle": {"fly": false, "speed": 0.45, "flap": 0.0, "amp": 0.0, "hmin": 0.0, "hmax": 0.0, "xp": 10, "color": Color("3f5c3a"), "wing": Color("2f4a2c")},
+	"ladybug": {"tier": 1, "fly": false, "speed": 0.35, "flap": 0.0, "amp": 0.0, "hmin": 0.0, "hmax": 0.0, "xp": 12, "color": Color("d9372b"), "wing": Color("d9372b")},
+	"butterfly": {"tier": 1, "fly": true, "speed": 1.3, "flap": 7.0, "amp": 1.1, "hmin": 0.7, "hmax": 2.0, "xp": 12, "color": Color("f29b4b"), "wing": Color("ffcf6e")},
+	"beetle": {"tier": 2, "fly": false, "speed": 0.45, "flap": 0.0, "amp": 0.0, "hmin": 0.0, "hmax": 0.0, "xp": 20, "color": Color("3f5c3a"), "wing": Color("2f4a2c")},
+	"dragonfly": {"tier": 2, "fly": true, "speed": 3.2, "flap": 30.0, "amp": 0.35, "hmin": 0.6, "hmax": 1.8, "xp": 24, "color": Color("3fa7b5"), "wing": Color(0.85, 0.95, 1.0, 0.6)},
+	"moth": {"tier": 3, "fly": true, "speed": 1.6, "flap": 12.0, "amp": 0.8, "hmin": 0.9, "hmax": 2.4, "xp": 34, "color": Color("b9a68e"), "wing": Color("d9ccb5")},
+	"firefly": {"tier": 3, "fly": true, "speed": 0.9, "flap": 18.0, "amp": 0.5, "hmin": 0.5, "hmax": 2.6, "xp": 36, "color": Color("3d3a2a"), "wing": Color(1, 1, 0.9, 0.6), "glow": Color("ffe36b")},
+	"jewel_beetle": {"tier": 4, "fly": false, "speed": 0.55, "flap": 0.0, "amp": 0.0, "hmin": 0.0, "hmax": 0.0, "xp": 60, "color": Color("2fbf8f"), "wing": Color("8f5fd8")},
+	"starwing": {"tier": 5, "fly": true, "speed": 1.4, "flap": 6.0, "amp": 1.0, "hmin": 1.0, "hmax": 2.8, "xp": 110, "color": Color("6b5bd8"), "wing": Color(0.75, 0.7, 1.0, 0.8), "glow": Color("b9a8ff")},
 }
 const VISUAL_SCALE := 1.6     # bugs are tiny; scale up a touch so they read at 3rd-person distance
 
@@ -66,8 +69,11 @@ func _ready() -> void:
 	global_position = _target if spec.fly else home
 
 func get_interact_text(_player) -> String:
-	if _caught or Inventory.best_tool("net").is_empty():
+	if _caught:
 		return ""
+	var tier: int = spec.get("tier", 1)
+	if GameplayTiers.usable_tier("net") < tier:
+		return "%s  ·  needs %s" % [ItemDB.display_name(species), GameplayTiers.requirement_text("net", tier)]
 	return "Catch %s" % ItemDB.display_name(species)
 
 func get_interact_position() -> Vector3:

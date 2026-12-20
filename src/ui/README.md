@@ -71,6 +71,38 @@ hotbar_selected, coins_changed, item_gained, xp_gained, level_up, time_changed, 
 local_player_spawned. Net: players, players_changed, player_nodes, local_player, send_chat, offline,
 is_host, DEFAULT_PORT. Sfx.play("ui_click"/"coin"/"level"/"craft"/"fail"/"pickup") when sfx.gd exists.
 
+## Style API (for other teams' UIs — use these so everything looks identical)
+`UiStyle` (src/ui/ui_style.gd, static):
+- Colours: `CREAM, CREAM_2, PARCHMENT, WOOD, WOOD_DARK, WOOD_LIGHT, INK (text), INK_SOFT, LEAF(_DARK/_LIGHT),
+  GOLD(_DARK), SKY(_DARK), BERRY(_DARK), PLUM, SHADOW, DIM`; `skill_color(skill)`, `category_color(cat)`.
+- Fonts: `font("head"|"bold"|"body"|"text")` (Fredoka 600/700/500, Nunito 700 for descriptions).
+- Widgets: `label(text, size, color, kind)`, `outlined(label)`, `button(text, variation, min_w)` with variations
+  `PrimaryButton, AccentButton, SkyButton, WoodButton, DangerButton, BigButton, BigCreamButton, TabButton, RowButton,
+  GhostButton, CloseButton`; `window(title)` (UiWindow: ribbon title + close, content in `.body`, `.header_right`),
+  `card()`, `hud_panel()`, `inset()`, `ribbon(text)`, `progress(color)`, `key_cap("E")`, `req_badge(text, met)`,
+  `hbox()/vbox()/spacer()/expander()/margin()`, `box(...)` / `lip_box(...)` StyleBoxFlat factories, `clear(node)`.
+- Motion + sound: `pop_in(control)`, `juice(button)` (hover/press tween + click), `sfx(name)`.
+- Requirements: `requirement(item) -> {skill, level, met}`, `requirement_text(item)` ("Requires Mining 6").
+- Theme type variations for any Control: `WindowPanel, HudPanel, CardPanel, InsetPanel, RibbonPanel, PillPanel,
+  KeyCap, DarkPanel` (PanelContainer) and `TitleLabel, HeaderLabel, SubLabel, TextLabel, SmallLabel, HudLabel` (Label).
+  The global theme already applies to every Control; CanvasLayers you create inherit it.
+- Other reusable widgets: `UiItemIcon` (item icon or fallback), `UiSlot` (item slot, drag & drop), `UiItemTooltip.make(id)`,
+  `UiSkillBadge`, `UiDialog.open(parent, title, text, [[label, variation]…])` (await `.chosen`), `UiCharacterPreview`.
+- Panels: extend `UiPanel` (`title`, `window_size`, override `_build()` into `win.body`, `refresh()`, read `data`,
+  emit `close_requested`) and register with the HUD.
+
+## HUD API (`/root/Main/WorldRoot/HUD`)
+- `add_widget(slot, control)` / `get_slot(slot)` — slots: `"top_center"` (event banners, above toasts),
+  `"right_quest"` (quest tracker under the minimap, 300 px), `"bottom_left_dialogue"` (above chat), `"top_left"`.
+- `register_panel(name, script_path, key_hint := "")` → then `Events.open_panel(name, data)` / `toggle_panel(name)`.
+- `open_panel(name, data)`, `close_panel()`, `is_panel_open()`, `current_panel`.
+- `minimap.set_waypoint(id, pos, color)`, `clear_waypoint(id)`, `clear_waypoints()`.
+- Other teams' own panels (e.g. NPC "dialogue") just emit `Events.ui_panel_toggled(name, open)`; while open the HUD ignores its hotkeys.
+- Tiers: tooltips show tier + "Requires <Skill> N"; the shop dims/locks level-gated seeds; crafting shows tool upgrades as
+  Current → Next with materials; build menu has a Housing tab → `Housing.enter_attach_mode(blueprint_id)`;
+  `Events.open_panel("blueprints")` opens that tab (unless Housing registers its own "blueprints" panel).
+- Water meter above the hotbar when a watering can is selected (`Farm.get_water()` if present).
+
 ## Tests
 - `tests/ui_menu_shot.sh [/tmp/prefix]` — boots scenes/main.tscn, walks every menu screen, saves PNGs.
 - `tools/godot.sh --shot /tmp/u.png 5 --script=res://tests/ui_steps.gd --uiout=/tmp/ui` — HUD + every panel.

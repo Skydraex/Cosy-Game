@@ -56,15 +56,15 @@ func _run() -> void:
 	ok(not Inv.best_tool("rod").is_empty() and not Inv.best_tool("net").is_empty(), "rod+net kinds")
 
 	# ---------------------------------------------------------- shop
-	ok(Shop.buy("seed_tomato", 2), "buy tomato seeds")
-	ok(Inv.coins == 200 - 40 and Inv.count("seed_tomato") == 2, "coins after buy")
+	ok(Shop.buy("seed_carrot", 2), "buy carrot seeds")
+	ok(Inv.coins == 200 - 20 and Inv.count("seed_carrot") == 17, "coins after buy")
 	ok(not Shop.buy("couch", 5), "can't afford 5 couches")
 	ok(not Shop.buy("log", 1), "logs not sold")
 	var slot := -1
 	for i in Inv.slots.size():
-		if Inv.slots[i].get("id", "") == "seed_tomato": slot = i
+		if Inv.slots[i].get("id", "") == "seed_carrot": slot = i
 	ok(Shop.sell_slot(slot, 1), "sell slot")
-	ok(Inv.count("seed_tomato") == 1 and Inv.coins == 160 + 10, "coins after sell")
+	ok(Inv.count("seed_carrot") == 16 and Inv.coins == 180 + 5, "coins after sell")
 	ok(Shop.sell_price("koi") == 150, "koi price")
 	ok(Shop.stock().size() > 10, "stock list")
 	ok(Shop.stock()[0].category == "seed", "stock sorted")
@@ -86,11 +86,26 @@ func _run() -> void:
 	ok(Crafting.craft("plank") and Inv.count("plank") == 1 and Inv.count("log") == 3, "craft plank")
 	ok(Crafting.max_crafts("plank") == 1, "max crafts")
 	ok(not Crafting.craft("couch"), "couch level-gated")
-	SkillsN.add_xp("building", 200)
 	Inv.add("copper_bar", 3)
-	Inv.add("plank", 2)
+	Inv.add("log", 6)
+	ok(not Crafting.craft("axe_copper"), "copper axe locked below Woodcutting 3")
+	SkillsN.add_xp("woodcutting", SkillsN.xp_for_level(3))
 	ok(Crafting.craft("axe_copper"), "craft copper axe")
-	ok(Inv.count("axe") == 0 and Inv.count("axe_copper") == 1 and Inv.best_tool("axe").tier == 2, "axe upgraded")
+	ok(Inv.count("axe") == 0 and Inv.count("axe_copper") == 1 and GameplayTiers.usable_tier("axe") == 2, "axe upgraded")
+	# every tool has 5 tiers + a recipe chain
+	for base in GameplayTiers.TOOLS:
+		for t in range(1, 6):
+			var tid := GameplayTiers.tool_id(base, t)
+			ok(ItemDBn.has(tid) and ItemDBn.get_item(tid).tier == t, "tool tier item " + tid)
+			if t > 1: ok(not Recipes.get_recipe(tid).is_empty(), "tool recipe " + tid)
+	for id in ["oak_log", "maple_log", "maple_sap", "elder_log", "starwood_log", "starsteel_ore", "starsteel_bar",
+			"perch", "catfish", "sturgeon", "moonfish", "sunscale", "jewel_beetle", "starwing", "garden_plot", "garden_bed",
+			"quality_bed", "blueprint_room_3x3", "blueprint_room_5x5", "blueprint_room_10x10", "worm", "cricket", "glow_grub", "star_lure", "moonbait"]:
+		ok(ItemDBn.has(id), "v2 item " + id)
+	ok(Shop.is_locked("seed_pumpkin") and not Shop.is_locked("seed_carrot"), "seed level locks")
+	ok(not Shop.buy("seed_pumpkin", 1), "locked seed not buyable")
+	ok(Shop.buy_price("garden_plot") > 0 and Shop.buy_price("blueprint_room_3x3") > 0 and Shop.buy_price("worm") > 0, "shop soil/blueprint/bait")
+	ok(Shop.buy_price("axe_copper") == 0, "tier 2 tools are crafted not sold")
 	Inv.add("potato", 2)
 	ok(Crafting.craft("baked_potato") and Inv.count("baked_potato") == 1, "cook baked potato")
 	ok(SkillsN.xp.cooking > 0 and SkillsN.xp.building > 0, "craft xp")
@@ -126,24 +141,28 @@ func _run() -> void:
 	await get_tree().process_frame
 	ok(mgr.nodes.size() > 100, "spawned %d nodes (fallback scatter)" % mgr.nodes.size())
 	ok(mgr.fish_spots.size() > 0, "fish spots")
-	ok(mgr.nodes.has("tree_0") and mgr.nodes.has("ore_crystal_0") and mgr.nodes.has("berry_bush_0"), "node ids")
-	var tree_n = mgr.nodes["tree_0"]
+	ok(mgr.nodes.has("tree_birch_0") and mgr.nodes.has("rock_crystal_0") and mgr.nodes.has("berry_bush_0"), "node ids")
+	var oak = mgr.nodes["tree_oak_0"]
+	ok(oak.blocked_requirement() == "", "oak choppable with copper axe at Woodcutting 3")
+	var elder = mgr.nodes["tree_elder_0"]
+	ok(elder.blocked_requirement() == "Gold Axe (Woodcutting 10)", "elder gate: " + elder.blocked_requirement())
+	var tree_n = mgr.nodes["tree_birch_0"]
 	ok(tree_n.get_interact_text(null).begins_with("Chop"), "tree prompt: " + tree_n.get_interact_text(null))
-	var crystal = mgr.nodes["ore_crystal_0"]
-	ok("Mining 8" in crystal.get_interact_text(null), "crystal level gate prompt: " + crystal.get_interact_text(null))
+	var crystal = mgr.nodes["rock_crystal_0"]
+	ok("Gold Pickaxe (Mining 10)" in crystal.get_interact_text(null), "crystal gate prompt: " + crystal.get_interact_text(null))
 	var logs_before: int = Inv.count("log")
 	var hits := 0
 	while not tree_n.depleted and hits < 20:
-		mgr.send_hit("tree_0", tree_n.hit_damage())
+		mgr.send_hit("tree_birch_0", tree_n.hit_damage())
 		hits += 1
 	ok(tree_n.depleted, "tree felled")
-	ok(hits >= 3 and hits <= 5, "tree hits with copper axe: %d" % hits)
-	ok(GS.world.nodes.has("tree_0"), "depletion saved in world")
+	ok(hits >= 2 and hits <= 3, "birch hits with copper axe: %d" % hits)
+	ok(GS.world.nodes.has("tree_birch_0"), "depletion saved in world")
 	ok(Inv.count("log") > logs_before, "logs granted")
 	ok(tree_n.get_interact_text(null) == "", "felled tree not interactable")
 	var wc_xp: int = SkillsN.xp.woodcutting
 	ok(wc_xp > 0, "woodcutting xp")
-	mgr.send_hit("tree_0", 5.0)
+	mgr.send_hit("tree_birch_0", 5.0)
 	ok(SkillsN.xp.woodcutting == wc_xp, "no reward from hitting a stump")
 	# bush: regrows at 6am next day
 	var bush = mgr.nodes["berry_bush_0"]
@@ -151,9 +170,9 @@ func _run() -> void:
 	ok(bush.depleted and Inv.count("wild_berries") >= 2, "berries picked")
 	ok(int(GS.world.nodes["berry_bush_0"]) == 2 * 1440 + 360, "bush respawn next morning")
 	# rock
-	var rock = mgr.nodes["rock_0"]
+	var rock = mgr.nodes["rock_stone_0"]
 	for i in 10:
-		mgr.send_hit("rock_0", 1.0)
+		mgr.send_hit("rock_stone_0", 1.0)
 	ok(rock.depleted and Inv.count("stone") >= 2, "rock mined")
 	# advance a day -> bush/rock back, tree still down
 	GS.world.time = {"day": 2, "minute": 400}
@@ -162,10 +181,10 @@ func _run() -> void:
 	ok(tree_n.depleted, "tree still a stump after 1 day")
 	GS.world.time = {"day": 3, "minute": 500}
 	mgr._check_respawns()
-	ok(not tree_n.depleted and not GS.world.nodes.has("tree_0"), "tree regrew after 2 days")
+	ok(not tree_n.depleted and not GS.world.nodes.has("tree_birch_0"), "tree regrew after 2 days")
 	# partial damage heals
-	mgr._host_hit("tree_1", 1.0, 1)
-	ok(mgr._hp.has("tree_1"), "partial hp tracked")
+	mgr._host_hit("tree_birch_1", 1.0, 1)
+	ok(mgr._hp.has("tree_birch_1"), "partial hp tracked")
 	# rebuild from snapshot: depleted state restored
 	mgr.send_hit("mushroom_0", 1.0)
 	var snap: Dictionary = GS.world.duplicate(true)

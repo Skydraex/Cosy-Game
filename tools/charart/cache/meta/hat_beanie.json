@@ -1,0 +1,17 @@
+{
+ "label": "Cosy Beanie",
+ "colours": {
+  "primary": "Knit",
+  "secondary": "Cuff & pompom"
+ },
+ "slot": "hat",
+ "id": "beanie",
+ "tris": 4613,
+ "materials": [
+  "primary",
+  "secondary"
+ ],
+ "hides": [
+  "HairTop"
+ ]
+}

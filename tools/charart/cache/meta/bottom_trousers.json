@@ -1,0 +1,19 @@
+{
+ "label": "Comfy Trousers",
+ "hides": [
+  "Body_Pelvis",
+  "Body_Thighs",
+  "Body_Shins"
+ ],
+ "colours": {
+  "primary": "Trousers",
+  "secondary": "Waistband"
+ },
+ "slot": "bottom",
+ "id": "trousers",
+ "tris": 8992,
+ "materials": [
+  "primary",
+  "secondary"
+ ]
+}

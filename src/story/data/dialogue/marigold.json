@@ -1,0 +1,159 @@
+{
+  "greetings": {
+    "morning": [
+      "Morning, love! Tavern's not open but the kettle always is.",
+      "{player}! You look like a person who needs a cup of something hot.",
+      "Morning! Did you hear about Rowan and the goose? No? Oh, sit down."
+    ],
+    "afternoon": [
+      "Afternoon! Kitchen's open. Today's special is whatever Maple didn't sell.",
+      "There's my favourite face! Don't tell the others, I tell them all that.",
+      "Come in, come in! Corner table's free. It's always free for you."
+    ],
+    "evening": [
+      "Evening! Fire's lit, soup's hot, Barnaby's telling the pike story again. Run.",
+      "Ah, {player}! Your usual? I've already poured it.",
+      "Evening, love! Pull up a stool, the night's young and so are we. Mostly."
+    ],
+    "night": [
+      "Late one tonight? I'll keep a light on.",
+      "Last orders were ages ago but for you, the kitchen's never closed.",
+      "The lantern over the door's for anyone still out. It's for you tonight."
+    ]
+  },
+  "weather": {
+    "clear": [
+      "Patio's open! Sun on your face and a cold drink. Perfect."
+    ],
+    "cloudy": [
+      "Bit grey. Lanterns up early. Cosy day."
+    ],
+    "rain": [
+      "Rain! Fire's roaring and the soup pot's the size of a bathtub.",
+      "Hang your coat by the fire, love. It'll be dry by the second cup."
+    ],
+    "storm": [
+      "STORM PARTY! Everyone in! Nobody's walking home in that!"
+    ],
+    "fog": [
+      "I've hung extra lanterns so nobody gets lost on the way to a hot drink."
+    ],
+    "windy": [
+      "That squeaky sign's singing again. Grandad swore it knew three songs."
+    ],
+    "rainbow": [
+      "RAINBOW! Ring the bell! First one to spot it gets a free pie! ...Was it you? It was you."
+    ]
+  },
+  "friendship": {
+    "1": [
+      "Marigold. The Snug Lantern's mine. Grandad's before that. The chairs are older than both of us.",
+      "Need anything? Food, drink, gossip? I've got the best of all three.",
+      "Starday nights are music nights. Bring your voice. Or your feet."
+    ],
+    "2": [
+      "I know everyone's favourite drink. Brann's is milk. Don't let him tell you otherwise.",
+      "I'm putting the old Hearthvale Songbook back together. Bits of songs the old folk hum.",
+      "Kept this place open every night for thirty years. Some nights it was just me and Barnaby."
+    ],
+    "3": [
+      "The trick to a good tavern is to notice who's sitting alone. Then don't let them.",
+      "Grandad used to say a tavern's just a kitchen with more chairs.",
+      "Posy and Juniper have tea every Rootsday. Neither will admit it's a tradition."
+    ],
+    "4": [
+      "I don't get lonely. I just get quiet. You've made it less quiet.",
+      "The Lantern Song had six verses. I've got four. We'll find the rest.",
+      "You know, half the valley talks about you when you're not here. All good. Mostly good."
+    ],
+    "5": [
+      "Thirty years of keeping the lantern lit. Worth every night.",
+      "When the Hearth blazed and everyone sang... I couldn't play, I was crying into my lute.",
+      "You've got a seat at this bar till the end of time, love. It's got your name carved under it. Rowan did it."
+    ]
+  },
+  "idle": [
+    "Mm-hmm-hmm, la la...",
+    "Barnaby! Not the pike story! ...Fine. The pike story.",
+    "Who left a hedgehog on the bar? ...Brann.",
+    "One soup, two bread, three Rowans arguing about board games."
+  ],
+  "gift": {
+    "love": [
+      "Oh, you angel! This is getting pride of place on the specials board!",
+      "{player}! You remembered! Come here, you, that's a hug."
+    ],
+    "like": [
+      "Ooh, lovely! That'll go in tonight's pot.",
+      "Thank you, love! Very thoughtful."
+    ],
+    "neutral": [
+      "Ta, love. I'll find a use for it.",
+      "Oh, thank you! Everything's useful in a kitchen."
+    ],
+    "dislike": [
+      "A beetle? On my bar? Love, I serve FOOD here.",
+      "Bless you, but what am I going to do with a rock? Prop the door? ...Actually, yes."
+    ]
+  },
+  "farewell": [
+    "Mind how you go, love!",
+    "Night night! Lantern's on!"
+  ],
+  "events": {
+    "starfall": [
+      "Shooting stars! Make a wish! I wished for a bigger soup pot. And peace on earth. In that order."
+    ],
+    "merchant": [
+      "A merchant! Spices! Real spices! I'm going to make a curry so good Brann will speak in full sentences."
+    ],
+    "golden_shoal": [
+      "Bring me golden fish, I'll grill them free for anyone tonight!"
+    ],
+    "firefly_bloom": [
+      "Open the windows! Let them in! Best lanterns in the valley."
+    ],
+    "butterfly_migration": [
+      "Patio's covered in butterflies. I can't serve anyone. I don't care."
+    ],
+    "lost_pet": [
+      "Biscuit's missing? I'll keep a sausage by the door. He'll smell it from the next valley."
+    ],
+    "plaza_picnic": [
+      "I've brought the big pot. The BIG pot. You know the one."
+    ],
+    "music_night": [
+      "Music night! Clear the tables! Barnaby, you're on spoons! Fennick, hide your spoons!"
+    ],
+    "mushroom_ring": [
+      "Grandad said if you dance in a fairy ring you'll dance for a hundred years. Sounds like music night."
+    ],
+    "grand_oak": [
+      "The Grand Old Oak! Grandad proposed to Gran under that tree. True story."
+    ],
+    "ore_surge": [
+      "Ore in the quarry! If you find a pink crystal, it's mine. I've called it."
+    ],
+    "rainbow_bloom": [
+      "Rainbow roses on every table tonight. Bring me some, love."
+    ],
+    "giant_crop": [
+      "A giant crop! That's soup for a month. I'll get the BIG pot."
+    ],
+    "lantern_night": [
+      "The lantern release! Grandad's favourite night. I'll sing the Lantern Song. Whatever verses I've got."
+    ],
+    "kite_day": [
+      "Tie a ribbon on your kite, love. Old tradition. So the wind knows it's friendly."
+    ],
+    "frog_chorus": [
+      "The frogs are doing the harmony. I'll do the melody."
+    ],
+    "duck_parade": [
+      "Hold the door! Hold the door! They're coming through the patio!"
+    ],
+    "wisp_chase": [
+      "There's a wisp giggling on my sign. Bring it in, love, I'll give it a thimble of cider."
+    ]
+  }
+}

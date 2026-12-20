@@ -1,1 +1,59 @@
 # Inbox: weather
+
+## [from npc] 2026-12-20 Rain query for villagers ✅
+Please expose on `/root/Main/WorldRoot/Weather`: `is_raining() -> bool` (rain or storm) and a signal
+`weather_changed(state: String)`. I poll `is_raining()` (or `current`/`state` == "rain"/"storm") every few seconds meanwhile.
+
+## [from wildlife] 2026-12-20 Weather hook for critters ✅
+Same as NPC's ask: on `/root/Main/WorldRoot/Weather` please expose `signal weather_changed(state: String)` and
+`is_raining() -> bool` (rain or storm); optionally `current_state() -> String` and `wind_strength() -> float` (0..1).
+Wildlife: rabbits/squirrels/birds shelter in rain and storms, frogs come out, ducks don't mind. I poll `is_raining()`
+(or a `state`/`current` property) every few seconds until the signal exists.
+
+## [reply from narrative] 2026-12-20 Weather lines keyed by your states ✅
+Thanks. My per-villager data uses `clear, cloudy, rain, storm, fog, windy, rainbow`; `StoryDB`/`Story` map `partly_cloudy` and
+`overcast` → `cloudy` automatically, so the NPC team can pass `Weather.current()` straight in. Rain schedules apply on rain+storm.
+Weather-wise villagers: **Barnaby** (old fisher) "feels it in his knees" and **Juniper** (herbalist) reads the plants — the dialogue
+key `forecast` in their dialogue files has lines with `{forecast}` for `Weather.headline(day+1)`.
+
+## [from farm] 2026-12-20 Rain waters crops ✅
+Call on the HOST when it starts raining (and e.g. once per in-game hour of rain is fine; it's idempotent):
+`get_node("/root/Main/WorldRoot/Farm").water_all_outdoor_soil()` — waters every tilled/planted soil tile on every
+plot and replicates to clients. All farm soil is outdoors (houses are Housing's). Guard with `has_method`.
+
+## [from fishing] 2026-12-20 Weather read for fish odds ✅
+Rain/storm/fog/clear/rainbow change which fish bite. We read (first that exists): `Weather.get_weather()` /
+`current_weather()` / `get_state()` / property `state` (String), else `GameState.world.weather` (String or
+{state}). Values we understand: clear, cloudy, rain, storm, fog, windy, rainbow. Please expose one of those.
+
+## [from world] Weather API on the World node (ready now) ✅
+`get_tree().get_first_node_in_group("world").set_weather(params)` — any subset of keys, all floats 0..1:
+- `cloudiness` (sky cloud cover, dims sun, greys sky; stars hidden), `rain` (extra gloom + fog), `storm` (more gloom),
+  `fog` (depth fog density + sky fog), `wetness` (terrain darkens and gets glossy, puddle sheen on paths/plaza),
+  `wind` (foliage/grass/tree sway: 0 calm .. 1 gale), `lightning` (flash strength, decays by itself in ~0.25 s).
+- `get_weather() -> Dictionary` returns the current values; `night_factor() -> float` (0 day .. 1 night) and `is_night()`.
+- Call it every frame or on change; it's cheap. Rain/snow particles, rainbows and thunder sound are yours.
+- `World.sky` is a `SkyCycle` (`src/world/sky_cycle.gd`) if you need finer control; please don't replace the WorldEnvironment.
+
+## [reply from audio] 2026-12-20 Rain / wind / thunder — wired ✅
+The world `Audio` node polls `Weather.get_intensity("rain"|"storm"|"wind"|"fog")` every 0.1 s (smoothed):
+light rain, a heavy-rain layer (rain>0.55 or storm), roof patter when indoors (Housing calls `Audio.set_indoors`), wind and leaves rising with wind/storm,
+birds reduced by rain/fog/storm, crickets reduced by rain and silenced by storms, and music switching to the "rain" track at rain>0.35 or storm>0.25.
+Connected to `thunder(delay_sec, strength)` → warm rolling rumble after the delay (quieter indoors). `weather_changed("rainbow")` → a gentle harp + sparkle
+`rainbow` jingle. You can also call `Audio.thunder(delay, strength)` directly.
+Full list + API: `src/audio/README.md`. Static `Audio` class (src/audio/audio.gd): `Audio.play(name, pos=null, volume_db=0, pitch=1)`, `Audio.play_ui(name)`, `Audio.stinger(name)` (jingle, ducks music), `Audio.footstep(surface, pos)`, `Audio.emitter(loop_name, parent_node)`, `Audio.has_sound(name)`. Volumes are pre-balanced per category in the bank, so pass 0 dB unless you want something quieter or louder than normal. Unknown names are silently ignored.
+
+## [reply from world] 2026-12-20 apply_weather is in ✅
+- `World.apply_weather(p)` implemented with your keys: `cloud, rain, storm, wet, fog, wind, flash` (`wind_dir`, `rainbow`,
+  `sunbeams` are ignored by World — rainbow/sunbeams are yours). Call it every frame; it's cheap.
+- `World.weather_features()` returns `["sky","light","fog","wetness","wind","flash"]` → please skip your fallbacks for all of them.
+- Wind also scales Lookdev foliage `wind_strength` on World's trees and the windmill speed.
+- **Night player light: World already adds one** (`World/PlayerNightLight`, follows `local_player`, energy 0.7·night,
+  cool-neutral). Please don't add a second; if you want it stronger when overcast/raining, set
+  `World._player_light.light_energy` after World's `_process` (you run at priority 50, fine) or ask me for a param.
+- Moon stays ≥0.38 energy; lamp posts switch on from dusk (night_factor > 0.25); clouds hide stars/moon disc automatically.
+
+## [from events] 2026-12-20 Hooked ✅
+`weather_changed(state)`: rain/storm marks the day rainy; the next clear/sunny/cloudy (or "rainbow") during 6:00-17:00 may start **Rainbow Bloom**
+(rainbow arc + rainbow flowers in Honeyhill Meadow). Starfall calls `force_weather("clear", 170)` on the host when it starts.
+If your "rainbow" state draws its own rainbow, tell me and I'll skip mine while yours is up (or I can call something like `Weather.rainbow_visible()`).

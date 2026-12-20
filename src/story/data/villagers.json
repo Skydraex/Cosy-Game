@@ -1,0 +1,1206 @@
+{
+  "friendship_rules": {
+    "level_points": [
+      0,
+      100,
+      250,
+      450,
+      700
+    ],
+    "max_level": 5,
+    "points": {
+      "talk_daily": 10,
+      "gift_love": 80,
+      "gift_like": 40,
+      "gift_neutral": 15,
+      "gift_dislike": -20,
+      "quest_complete": 60
+    },
+    "gifts_per_day": 1,
+    "level_titles": [
+      "Stranger",
+      "Acquaintance",
+      "Friend",
+      "Good Friend",
+      "Kindred Spirit"
+    ],
+    "notes": "Level 1 at 0 points. Talking once per game day gives talk_daily. One gift per villager per day. Points never drop below the current level's threshold (no losing levels)."
+  },
+  "villagers": [
+    {
+      "id": "maple",
+      "name": "Maple Honeycrust",
+      "title": "Baker",
+      "role": "Runs Hearth & Crumb Bakery; feeds the whole village and keeps the ovens going before dawn.",
+      "age_group": "adult",
+      "personality": "Warm, loud-laughing, motherly and a little bossy about breakfast. Hums while she kneads. Covers worry with baking. Will absolutely put a bun in your pocket when you're not looking.",
+      "bio": "Maple has run the bakery since she was nineteen, when her grandmother Hazel handed her a wooden spoon and said 'don't let it go cold'. She never has. She is raising her niece Pip, who arrived two winters ago with nothing but a backpack and a very muddy dog. Maple talks about the old days of the Lantern Festival with a faraway look, then snaps out of it to check the oven.",
+      "home": "home_maple",
+      "workplace": "bakery_counter",
+      "rest_day": 6,
+      "look": {
+        "appearance": {
+          "hair": "neat",
+          "hat": "none",
+          "top": "mage",
+          "arms": "mage",
+          "legs": "mage",
+          "cape": "none",
+          "skin": "#eab48c",
+          "hair_color": "#a0472a",
+          "top_color": "#f2e6c8",
+          "legs_color": "#6b4632",
+          "cape_color": "#e07a8a",
+          "hat_color": "#f2e6c8"
+        },
+        "body": "Round, sturdy and soft; broad shoulders, rosy cheeks, a dusting of flour on her nose and forearms.",
+        "outfit": "Cream buttoned blouse with rolled sleeves, a big dusty-rose apron with a pocket full of spoons, brown skirt over sensible boots.",
+        "colours": "Cream, dusty rose, warm brown; auburn hair in a messy bun held with a pencil.",
+        "accessories": "Apron with flour handprints, wooden spoon tucked in apron, little oven mitt on the belt.",
+        "notes_for_charart": "Biggest smile in the village. Idle: dusts flour off her hands, hands on hips."
+      },
+      "gifts": {
+        "loves": [
+          "strawberry",
+          "wheat",
+          "berry_pie",
+          "sweet_herb",
+          "maple_sap"
+        ],
+        "likes": [
+          "wild_berries",
+          "pumpkin",
+          "carrot",
+          "wildflower",
+          "butterfly",
+          "veggie_stew"
+        ],
+        "dislikes": [
+          "stone",
+          "beetle",
+          "iron_ore",
+          "copper_ore"
+        ]
+      },
+      "friendship": {
+        "levels": [
+          {
+            "level": 1,
+            "title": "Stranger",
+            "unlock_line": "Oh! A new face! Sit, sit. Are you hungry? You look hungry."
+          },
+          {
+            "level": 2,
+            "title": "Acquaintance",
+            "unlock_line": "You know, you're the first person in years to finish my rye. Everyone else just nods politely.",
+            "unlock": {
+              "side_quest": "sq_maple_1"
+            }
+          },
+          {
+            "level": 3,
+            "title": "Friend",
+            "unlock_line": "I've started baking one extra loaf every morning. Don't make it weird. It's for you.",
+            "unlock": {
+              "side_quest": "sq_maple_2",
+              "daily_gift": "berry_pie"
+            }
+          },
+          {
+            "level": 4,
+            "title": "Good Friend",
+            "unlock_line": "Pip talks about you at supper. Every supper. Biscuit too, probably, if dogs could talk.",
+            "unlock": {
+              "side_quest": "sq_maple_3",
+              "recipe": "sunrise_loaf"
+            }
+          },
+          {
+            "level": 5,
+            "title": "Kindred Spirit",
+            "unlock_line": "Grandma Hazel used to say the Hearth burns warmest when the table is full. My table's full again, {player}. Thank you.",
+            "unlock": {
+              "side_quest": "sq_maple_4",
+              "recipe": "hearth_cake"
+            }
+          }
+        ]
+      },
+      "arc": {
+        "summary": "Maple's grandmother baked the Sunrise Loaf for every Lantern Festival: a golden braided bread that made the Hearth flare when it was shared. The recipe card was lost in the Long Hush. Helping Maple piece it back together (and helping her let Pip grow up a little) brings the bakery, and Maple, back to full warmth.",
+        "quests": [
+          "sq_maple_1",
+          "sq_maple_2",
+          "sq_maple_3",
+          "sq_maple_4"
+        ]
+      },
+      "weather_behaviour": {
+        "clear": "Props the bakery door open and sets cooling racks outside.",
+        "cloudy": "Business as usual; hums louder.",
+        "rain": "Stays behind the counter; hands out warm buns to anyone who comes in dripping.",
+        "storm": "Closes the shutters, lights every candle, and checks on Pip twice an hour.",
+        "fog": "Rings the little bakery bell so people can follow the smell and the sound.",
+        "windy": "Chases a runaway tea towel across the plaza at least once.",
+        "rainbow": "Drags Pip outside to look, flour and all."
+      },
+      "voice_pitch": 1.05
+    },
+    {
+      "id": "brann",
+      "name": "Brann Ironbell",
+      "title": "Blacksmith",
+      "role": "Runs Ironbell Smithy: smelts bars, mends tools and teaches tool tiers. Mentor for mining and tool upgrades.",
+      "age_group": "adult",
+      "personality": "Gruff, quiet, enormous, and secretly the softest heart in the valley. Speaks in short sentences. Makes tiny iron animals in secret and gets flustered when anyone notices. Deeply loyal.",
+      "bio": "Brann's father, Torvald Ironbell, kept the great forge burning through the worst of the Long Hush. When he passed, the forge went cold for a whole winter, and Brann has been quietly afraid of that silence ever since. He has never managed to work starstone. His father could. He tells himself it doesn't matter. It matters.",
+      "home": "home_brann",
+      "workplace": "smithy_anvil",
+      "rest_day": 5,
+      "look": {
+        "appearance": {
+          "hair": "beard",
+          "hat": "none",
+          "top": "barbarian",
+          "arms": "barbarian",
+          "legs": "barbarian",
+          "cape": "none",
+          "skin": "#9c6440",
+          "hair_color": "#2a2321",
+          "top_color": "#6b4632",
+          "legs_color": "#3d3d44",
+          "cape_color": "#6b4632",
+          "hat_color": "#3d3d44"
+        },
+        "body": "Very tall, barrel-chested, huge forearms, gentle eyes under bushy brows; big braided black beard with two copper beads.",
+        "outfit": "Leather smithing apron over a rolled-sleeve shirt, soot-dark trousers, heavy boots; thick gloves tucked in his belt.",
+        "colours": "Leather brown, charcoal, a pop of copper orange.",
+        "accessories": "Copper beard beads, a tiny iron hedgehog clipped to his apron strap (he thinks no one notices).",
+        "notes_for_charart": "Slight stoop so he can talk to Pip at eye level. Idle: wipes his brow, flexes his fingers."
+      },
+      "gifts": {
+        "loves": [
+          "gold_bar",
+          "crystal",
+          "grilled_fish",
+          "starsteel_ore",
+          "jewel_beetle"
+        ],
+        "likes": [
+          "iron_bar",
+          "copper_bar",
+          "iron_ore",
+          "baked_potato",
+          "log",
+          "beetle"
+        ],
+        "dislikes": [
+          "wildflower",
+          "butterfly",
+          "strawberry"
+        ]
+      },
+      "friendship": {
+        "levels": [
+          {
+            "level": 1,
+            "title": "Stranger",
+            "unlock_line": "Hm. New. Mind the sparks."
+          },
+          {
+            "level": 2,
+            "title": "Acquaintance",
+            "unlock_line": "You came back. Good. Most people don't like the noise.",
+            "unlock": {
+              "side_quest": "sq_brann_1"
+            }
+          },
+          {
+            "level": 3,
+            "title": "Friend",
+            "unlock_line": "...Made you something. It's a hedgehog. Don't say anything.",
+            "unlock": {
+              "side_quest": "sq_brann_2",
+              "shop_discount": 0.05
+            }
+          },
+          {
+            "level": 4,
+            "title": "Good Friend",
+            "unlock_line": "Father would've liked you. He liked people who sweat honest.",
+            "unlock": {
+              "side_quest": "sq_brann_3"
+            }
+          },
+          {
+            "level": 5,
+            "title": "Kindred Spirit",
+            "unlock_line": "The forge doesn't scare me anymore. Not with friends around it. That's... a lot of words. Done now.",
+            "unlock": {
+              "side_quest": "sq_brann_4"
+            }
+          }
+        ]
+      },
+      "arc": {
+        "summary": "Brann learns to work starsteel by finding his father's old notes, and learns that keeping a fire going is easier when you let other people help carry the wood.",
+        "quests": [
+          "sq_brann_1",
+          "sq_brann_2",
+          "sq_brann_3",
+          "sq_brann_4"
+        ]
+      },
+      "weather_behaviour": {
+        "clear": "Works with the big doors flung open, sleeves rolled up.",
+        "cloudy": "Works as normal.",
+        "rain": "Works happily; says rain is good for quenching.",
+        "storm": "Keeps the forge lit as a beacon and lets anyone shelter by it.",
+        "fog": "Hammers in a slow steady rhythm so people can find their way by the sound.",
+        "windy": "Grumbles at the chimney draught.",
+        "rainbow": "Pretends not to look. Looks."
+      },
+      "voice_pitch": 0.8
+    },
+    {
+      "id": "posy",
+      "name": "Posy Thimblewick",
+      "title": "Tailor",
+      "role": "Runs Thimble & Thread, the wardrobe booth. Changes your look; dreams of a festival fashion show.",
+      "age_group": "adult",
+      "personality": "Dramatic, dazzling, enthusiastic and kind. Talks with her hands. Gives everyone a nickname. Pretends to be very sophisticated; is actually a big softie who cries at weddings and sunsets.",
+      "bio": "Posy grew up in the glittering city of Lumenreach and trained with a famous costume house. She came to Hearthvale on a whim to sketch 'rustic textures' for one week. That was eleven years ago. She tells everyone she's going back to the city 'any day now'. Her booth has a sign saying 'Back In The City Soon!' that is covered in ivy.",
+      "home": "home_posy",
+      "workplace": "wardrobe",
+      "rest_day": 2,
+      "look": {
+        "appearance": {
+          "hair": "long",
+          "hat": "wizard",
+          "top": "mage",
+          "arms": "mage",
+          "legs": "rogue",
+          "cape": "mage",
+          "skin": "#f6c8a2",
+          "hair_color": "#f08cb4",
+          "top_color": "#a48ad6",
+          "legs_color": "#5f3c7a",
+          "cape_color": "#e07a8a",
+          "hat_color": "#a48ad6"
+        },
+        "body": "Slim, tall, expressive posture, always mid-gesture; big bright eyes.",
+        "outfit": "Lavender coat with puffed sleeves and too many buttons, plum trousers, rose-pink flowing mantle; a floppy pointed hat with a feather.",
+        "colours": "Lavender, plum, rose pink, gold thread.",
+        "accessories": "Measuring tape draped round her neck, pincushion bracelet, round spectacles on a chain.",
+        "notes_for_charart": "Most stylish villager. Idle: measures the air, strikes a pose."
+      },
+      "gifts": {
+        "loves": [
+          "moth",
+          "butterfly",
+          "koi",
+          "crystal",
+          "wildflower"
+        ],
+        "likes": [
+          "fiber",
+          "strawberry",
+          "dragonfly",
+          "gold_bar",
+          "berry_pie",
+          "firefly"
+        ],
+        "dislikes": [
+          "mushroom",
+          "carp",
+          "stone",
+          "log"
+        ]
+      },
+      "friendship": {
+        "levels": [
+          {
+            "level": 1,
+            "title": "Stranger",
+            "unlock_line": "Ooh, fresh off the road and dusty! I adore a project. Come, come, let me look at you."
+          },
+          {
+            "level": 2,
+            "title": "Acquaintance",
+            "unlock_line": "Darling, you have a style. A real one. It's chaotic but it's there.",
+            "unlock": {
+              "side_quest": "sq_posy_1"
+            }
+          },
+          {
+            "level": 3,
+            "title": "Friend",
+            "unlock_line": "I've named a colour after you. It's 'Muddy Boots Brown'. It's very chic, I promise.",
+            "unlock": {
+              "side_quest": "sq_posy_2"
+            }
+          },
+          {
+            "level": 4,
+            "title": "Good Friend",
+            "unlock_line": "I took the 'Back In The City Soon' sign down. Well. The ivy did. I let it.",
+            "unlock": {
+              "side_quest": "sq_posy_3"
+            }
+          },
+          {
+            "level": 5,
+            "title": "Kindred Spirit",
+            "unlock_line": "In the city I dressed strangers. Here I dress friends. It turns out that's the whole difference, darling.",
+            "unlock": {
+              "side_quest": "sq_posy_4"
+            }
+          }
+        ]
+      },
+      "arc": {
+        "summary": "Posy plans the valley's first Festival fashion parade in thirty years, needs moth-silk and glittering dyes, and finally admits that Hearthvale is home.",
+        "quests": [
+          "sq_posy_1",
+          "sq_posy_2",
+          "sq_posy_3",
+          "sq_posy_4"
+        ]
+      },
+      "weather_behaviour": {
+        "clear": "Hangs fabric samples in the sun to 'see their true colours'.",
+        "cloudy": "Says it's perfect light for choosing pastels.",
+        "rain": "Wears a spectacular raincoat and a matching umbrella; shelters under the booth's awning.",
+        "storm": "Hides in the tavern, wrapped in three shawls.",
+        "fog": "Declares it 'terribly romantic' and drapes herself on a bench.",
+        "windy": "Loses her hat. Every time.",
+        "rainbow": "Sketches it furiously as a future colour palette."
+      },
+      "voice_pitch": 1.2
+    },
+    {
+      "id": "fennick",
+      "name": "Fennick Pennywhistle",
+      "title": "Shopkeeper",
+      "role": "Runs Pennywhistle Provisions, the market stall: seeds, tier-1 tools, soil, blueprints and curiosities.",
+      "age_group": "adult",
+      "personality": "Chatty, cheerful, endlessly curious, a collector of trivia and odd trinkets. A terrible haggler (he always gives in). Speaks in sales pitches even when not selling anything.",
+      "bio": "Fennick's family were traders on the Old Trade Road, and he grew up in a caravan wagon. When the Long Hush closed the road, his family settled in Hearthvale 'for one season'. He's kept the stall going ever since, stocking whatever the last wandering merchant left behind. He has a battered brass compass that always points toward the old road, and he dreams of reopening it.",
+      "home": "home_fennick",
+      "workplace": "market_stall",
+      "rest_day": 0,
+      "look": {
+        "appearance": {
+          "hair": "short",
+          "hat": "none",
+          "top": "rogue",
+          "arms": "rogue",
+          "legs": "rogue",
+          "cape": "rogue",
+          "skin": "#d89c6e",
+          "hair_color": "#d0702e",
+          "top_color": "#2e8b8b",
+          "legs_color": "#6b4632",
+          "cape_color": "#d9a42b",
+          "hat_color": "#2e8b8b"
+        },
+        "body": "Lanky, quick-moving, freckled; ginger hair that sticks up at the back.",
+        "outfit": "Teal waistcoat over a mustard shirt, many-pocketed brown trousers, a short mustard travelling cloak with a brass clasp.",
+        "colours": "Teal, mustard, brass, brown.",
+        "accessories": "Brass compass on a chain, a pencil behind each ear, a ledger under his arm.",
+        "notes_for_charart": "Always leaning on the stall counter. Idle: flips a coin, checks his compass."
+      },
+      "gifts": {
+        "loves": [
+          "koi",
+          "gold_ore",
+          "jewel_beetle",
+          "pumpkin",
+          "sunscale"
+        ],
+        "likes": [
+          "copper_ore",
+          "corn",
+          "tomato",
+          "salmon",
+          "ladybug",
+          "wild_berries"
+        ],
+        "dislikes": [
+          "fiber",
+          "minnow",
+          "mushroom_soup"
+        ]
+      },
+      "friendship": {
+        "levels": [
+          {
+            "level": 1,
+            "title": "Stranger",
+            "unlock_line": "A customer! A real one! Welcome, welcome to Pennywhistle Provisions, purveyor of practically everything!"
+          },
+          {
+            "level": 2,
+            "title": "Acquaintance",
+            "unlock_line": "You know, regulars get the good jokes. You're very nearly a regular.",
+            "unlock": {
+              "side_quest": "sq_fennick_1"
+            }
+          },
+          {
+            "level": 3,
+            "title": "Friend",
+            "unlock_line": "Friends-and-family pricing! That's you now. Don't tell the others. Actually, tell them, it's good marketing.",
+            "unlock": {
+              "side_quest": "sq_fennick_2",
+              "shop_discount": 0.05
+            }
+          },
+          {
+            "level": 4,
+            "title": "Good Friend",
+            "unlock_line": "I showed you my compass. I don't show anyone my compass. Well, I show everyone. But I mean it this time.",
+            "unlock": {
+              "side_quest": "sq_fennick_3"
+            }
+          },
+          {
+            "level": 5,
+            "title": "Kindred Spirit",
+            "unlock_line": "All my life I thought home was at the end of the road. Turns out it was the stall. And you lot.",
+            "unlock": {
+              "side_quest": "sq_fennick_4",
+              "shop_discount": 0.1
+            }
+          }
+        ]
+      },
+      "arc": {
+        "summary": "Fennick wants to reopen the Old Trade Road so the wandering merchants come back. Helping him map it, stock up and welcome the first caravan in thirty years brings the valley back onto the maps.",
+        "quests": [
+          "sq_fennick_1",
+          "sq_fennick_2",
+          "sq_fennick_3",
+          "sq_fennick_4"
+        ]
+      },
+      "weather_behaviour": {
+        "clear": "Puts out his 'SUNNY DAY SPECIALS' chalkboard.",
+        "cloudy": "Puts out his 'CLOUDY DAY SPECIALS' chalkboard. It's the same board.",
+        "rain": "Rolls down the striped awning and sells umbrellas he doesn't have.",
+        "storm": "Battens down the stall and heads to the tavern to swap stories.",
+        "fog": "Lights a lantern on the stall and calls out prices into the mist.",
+        "windy": "Weighs down the seed packets with stones; one escapes anyway.",
+        "rainbow": "Tells everyone there's a pot of gold at the end and offers to sell them a map."
+      },
+      "voice_pitch": 1.12
+    },
+    {
+      "id": "barnaby",
+      "name": "Barnaby Reedsong",
+      "title": "Retired Fisher",
+      "role": "Sits at the end of the pier. Fishing mentor: teaches casting, bait tiers and the rare bubbling pools.",
+      "age_group": "elder",
+      "personality": "Slow-talking, twinkly-eyed teller of very tall tales, half of which turn out to be true. Patient as a heron. Calls everyone 'young sprat'. Laughs like a creaky door.",
+      "bio": "Barnaby fished Glimmerwater Lake for sixty years and has caught every fish in it except one: Old Silverjaw, a great silver moonfish he saw once, as a boy, in the glittering pool behind the waterfall. He 'retired' ten years ago, which means he now fishes all day but doesn't sell any of it. His late wife Wren painted the little boats that hang in the tavern.",
+      "home": "home_barnaby",
+      "workplace": "pier_end",
+      "rest_day": 6,
+      "look": {
+        "appearance": {
+          "hair": "beard",
+          "hat": "bear",
+          "top": "rogue",
+          "arms": "rogue",
+          "legs": "barbarian",
+          "cape": "none",
+          "skin": "#f6c8a2",
+          "hair_color": "#f0f0f0",
+          "top_color": "#2f4170",
+          "legs_color": "#6b7a3a",
+          "cape_color": "#2f4170",
+          "hat_color": "#d9a42b"
+        },
+        "body": "Small, wiry, a little bent; huge white bushy beard, ruddy nose, bright blue eyes.",
+        "outfit": "Faded navy knitted jumper with elbow patches, olive waders, a battered mustard rain hat.",
+        "colours": "Navy, olive, mustard, white beard.",
+        "accessories": "Pipe-shaped wooden whistle (no smoke), tackle box, a fishing rod older than most trees.",
+        "notes_for_charart": "Usually seen seated on the pier bench with rod out. Idle: slow cast, scratches beard."
+      },
+      "gifts": {
+        "loves": [
+          "grilled_fish",
+          "salmon",
+          "catfish",
+          "sturgeon",
+          "glow_grub",
+          "fishermans_stew"
+        ],
+        "likes": [
+          "trout",
+          "bass",
+          "perch",
+          "baked_potato",
+          "dragonfly",
+          "minnow"
+        ],
+        "dislikes": [
+          "crystal",
+          "gold_bar",
+          "butterfly"
+        ]
+      },
+      "friendship": {
+        "levels": [
+          {
+            "level": 1,
+            "title": "Stranger",
+            "unlock_line": "Ahh, a young sprat. Sit a while. The fish aren't going anywhere. Neither am I."
+          },
+          {
+            "level": 2,
+            "title": "Acquaintance",
+            "unlock_line": "You've got patient hands. Fish can tell, you know.",
+            "unlock": {
+              "side_quest": "sq_barnaby_1"
+            }
+          },
+          {
+            "level": 3,
+            "title": "Friend",
+            "unlock_line": "Here, have a tin of my secret worms. They're not secret. They're just worms. But they're mine.",
+            "unlock": {
+              "side_quest": "sq_barnaby_2",
+              "daily_gift": "worm"
+            }
+          },
+          {
+            "level": 4,
+            "title": "Good Friend",
+            "unlock_line": "Wren would have painted you a boat. She painted boats for people she liked.",
+            "unlock": {
+              "side_quest": "sq_barnaby_3"
+            }
+          },
+          {
+            "level": 5,
+            "title": "Kindred Spirit",
+            "unlock_line": "Sixty years I've fished this lake alone. Best years are the ones with company on the bench.",
+            "unlock": {
+              "side_quest": "sq_barnaby_4"
+            }
+          }
+        ]
+      },
+      "arc": {
+        "summary": "Barnaby teaches you the lake from minnows to moonfish, then finally goes after Old Silverjaw, not to keep him, but to see him one more time, with a friend beside him.",
+        "quests": [
+          "sq_barnaby_1",
+          "sq_barnaby_2",
+          "sq_barnaby_3",
+          "sq_barnaby_4"
+        ]
+      },
+      "weather_behaviour": {
+        "clear": "Fishes from the pier end with his hat over his eyes.",
+        "cloudy": "Says clouds make the fish brave.",
+        "rain": "Keeps fishing in his oilskin, delighted: 'Best weather there is!'",
+        "storm": "Finally goes home, grumbling; watches the lake from his window.",
+        "fog": "Fishes anyway and claims he can hear the fish talking.",
+        "windy": "Switches to a heavier weight and tells a story about a kite that caught a trout.",
+        "rainbow": "Says a rainbow over the lake means the pools will bubble tonight."
+      },
+      "voice_pitch": 0.86
+    },
+    {
+      "id": "juniper",
+      "name": "Juniper Fernsby",
+      "title": "Herbalist",
+      "role": "Tends Fernsby Greenhouse and the herb beds; florist and herbalist. Mentor for foraging, farming and bug catching.",
+      "age_group": "adult",
+      "personality": "Soft-spoken, dreamy, gently funny, talks to plants (and insists they answer). Shy in groups, glowing one-on-one. Notices tiny things: a beetle's colour, a change in the wind.",
+      "bio": "Juniper is the last of the Fernsby family of gardeners, who grew the herbs for the Hearthkeepers' festival feasts. Her great-great-grandmother's garden vanished during the Long Hush, and family stories say it 'went to sleep under the hedgerows'. Juniper has been pressing flowers in her great-grandmother's old notebook since she was small, filling the gaps where the old drawings faded.",
+      "home": "home_juniper",
+      "workplace": "herb_garden",
+      "rest_day": 1,
+      "look": {
+        "appearance": {
+          "hair": "hood",
+          "hat": "none",
+          "top": "rogue",
+          "arms": "mage",
+          "legs": "mage",
+          "cape": "rogue",
+          "skin": "#bf8258",
+          "hair_color": "#5fb06a",
+          "top_color": "#8fb07a",
+          "legs_color": "#6b4632",
+          "cape_color": "#4f9a48",
+          "hat_color": "#8fb07a"
+        },
+        "body": "Small and slight, freckled, with mossy-green hair peeking from a leafy hood.",
+        "outfit": "Sage tunic with leaf-shaped embroidery, brown trousers tucked into muddy boots, a moss-green hooded cloak.",
+        "colours": "Sage, moss green, earthy brown, little flower accents.",
+        "accessories": "A woven basket of herbs, a daisy chain, gardening gloves sticking out of a pocket, a ladybug brooch.",
+        "notes_for_charart": "Often crouched over plants. Idle: whispers to a leaf, smells a flower."
+      },
+      "gifts": {
+        "loves": [
+          "wildflower",
+          "sweet_herb",
+          "ladybug",
+          "moonpetal",
+          "starlight_tea"
+        ],
+        "likes": [
+          "mushroom",
+          "wild_berries",
+          "butterfly",
+          "strawberry",
+          "onion",
+          "mushroom_soup"
+        ],
+        "dislikes": [
+          "iron_bar",
+          "copper_bar",
+          "grilled_fish",
+          "salmon"
+        ]
+      },
+      "friendship": {
+        "levels": [
+          {
+            "level": 1,
+            "title": "Stranger",
+            "unlock_line": "Oh. Hello. Sorry, I was talking to the rosemary. It's having a hard week."
+          },
+          {
+            "level": 2,
+            "title": "Acquaintance",
+            "unlock_line": "The mint likes you. It doesn't like many people.",
+            "unlock": {
+              "side_quest": "sq_juniper_1"
+            }
+          },
+          {
+            "level": 3,
+            "title": "Friend",
+            "unlock_line": "I pressed a flower for you. It's a forget-me-not. Very on the nose, I know.",
+            "unlock": {
+              "side_quest": "sq_juniper_2",
+              "recipe": "starlight_tea"
+            }
+          },
+          {
+            "level": 4,
+            "title": "Good Friend",
+            "unlock_line": "I don't feel shy around you anymore. That's rare. Like a blue mushroom.",
+            "unlock": {
+              "side_quest": "sq_juniper_3"
+            }
+          },
+          {
+            "level": 5,
+            "title": "Kindred Spirit",
+            "unlock_line": "Great-great-grandmother wrote 'tend the garden and the garden tends you'. I think she meant people too.",
+            "unlock": {
+              "side_quest": "sq_juniper_4"
+            }
+          }
+        ]
+      },
+      "arc": {
+        "summary": "Juniper discovers that the 'sleeping garden' of family legend is real: the Sunken Garden, hidden east of the village. Together you wake it, and Juniper steps out of her greenhouse to share it with the whole valley.",
+        "quests": [
+          "sq_juniper_1",
+          "sq_juniper_2",
+          "sq_juniper_3",
+          "sq_juniper_4"
+        ]
+      },
+      "weather_behaviour": {
+        "clear": "Waters the herb beds and lies in the grass watching bees.",
+        "cloudy": "Repots seedlings in the greenhouse.",
+        "rain": "Dances in it. Genuinely. Barefoot in the herb beds.",
+        "storm": "Rushes to cover the young plants, then hides in the greenhouse with a cup of tea.",
+        "fog": "Goes foraging; says mushrooms come out to see the fog.",
+        "windy": "Collects seeds the wind brings and plants them 'to see who they are'.",
+        "rainbow": "Says rainbows are how flowers say thank you to the rain."
+      },
+      "voice_pitch": 1.16
+    },
+    {
+      "id": "rowan",
+      "name": "Rowan Birchwell",
+      "title": "Carpenter",
+      "role": "Runs Birchwell Woodworks: sells room blueprints, builds and mends around the village. Mentor for housing and building.",
+      "age_group": "adult",
+      "personality": "Bouncy, can-do, overflowing with ideas, talks very fast when excited (always). A perfectionist who measures twice, cuts once, then remeasures out of nerves. Fiercely competitive at games, terrible loser, instantly apologises.",
+      "bio": "Rowan arrived in Hearthvale three years ago as a travelling builder fixing a single roof, and simply never left, because 'everything here needs fixing and I LOVE that'. They sleep in a house they're still building, which has no third wall yet. Their dream is to rebuild the old Festival Pavilion by the lake, and the rickety bridge over the Murmur.",
+      "home": "home_rowan",
+      "workplace": "carpenter_yard",
+      "rest_day": 4,
+      "look": {
+        "appearance": {
+          "hair": "short",
+          "hat": "none",
+          "top": "barbarian",
+          "arms": "rogue",
+          "legs": "rogue",
+          "cape": "none",
+          "skin": "#7a4a2e",
+          "hair_color": "#e8c473",
+          "top_color": "#c4622d",
+          "legs_color": "#2f5e3a",
+          "cape_color": "#c4622d",
+          "hat_color": "#d9a42b"
+        },
+        "body": "Medium height, athletic and bouncy, wood shavings in their short honey-blond hair.",
+        "outfit": "Burnt-orange work shirt with sleeves pushed up, forest-green dungarees with a hammer loop, sturdy boots.",
+        "colours": "Burnt orange, forest green, honey wood.",
+        "accessories": "Carpenter's pencil behind ear, tool belt, folding ruler, a bandage on one thumb.",
+        "notes_for_charart": "Most energetic animations. Idle: bounces on heels, sketches in the air."
+      },
+      "gifts": {
+        "loves": [
+          "plank",
+          "oak_log",
+          "maple_log",
+          "elder_log",
+          "baked_potato",
+          "corn"
+        ],
+        "likes": [
+          "log",
+          "stone",
+          "iron_bar",
+          "copper_bar",
+          "carrot",
+          "veggie_stew"
+        ],
+        "dislikes": [
+          "moth",
+          "koi",
+          "wildflower"
+        ]
+      },
+      "friendship": {
+        "levels": [
+          {
+            "level": 1,
+            "title": "Stranger",
+            "unlock_line": "Hi! You're new! I'm Rowan! I build things! Do you need anything built? Anything at all? Please?"
+          },
+          {
+            "level": 2,
+            "title": "Acquaintance",
+            "unlock_line": "You actually read the blueprint notes. Nobody reads the blueprint notes. I could cry.",
+            "unlock": {
+              "side_quest": "sq_rowan_1"
+            }
+          },
+          {
+            "level": 3,
+            "title": "Friend",
+            "unlock_line": "I built you a little birdhouse. It's slightly crooked. On purpose. It's called character.",
+            "unlock": {
+              "side_quest": "sq_rowan_2",
+              "shop_discount": 0.05
+            }
+          },
+          {
+            "level": 4,
+            "title": "Good Friend",
+            "unlock_line": "I finally put up the third wall. Felt wrong to have friends over and no wall.",
+            "unlock": {
+              "side_quest": "sq_rowan_3"
+            }
+          },
+          {
+            "level": 5,
+            "title": "Kindred Spirit",
+            "unlock_line": "I always fixed a place and left. You're the reason I stayed long enough to see it be home.",
+            "unlock": {
+              "side_quest": "sq_rowan_4"
+            }
+          }
+        ]
+      },
+      "arc": {
+        "summary": "Rowan teaches blueprints and building, then rallies the valley to rebuild the Murmur bridge and the old Festival Pavilion at the lake, and finally finishes their own house.",
+        "quests": [
+          "sq_rowan_1",
+          "sq_rowan_2",
+          "sq_rowan_3",
+          "sq_rowan_4"
+        ]
+      },
+      "weather_behaviour": {
+        "clear": "Works outside in the yard, sawing to a whistle.",
+        "cloudy": "Works outside, glancing at the sky.",
+        "rain": "Moves under the workshop lean-to and sands things very carefully.",
+        "storm": "Runs around checking everyone's roofs, then holes up in the tavern.",
+        "fog": "Measures everything twice. Then a third time.",
+        "windy": "Tests their kite designs on meadow_hill instead of working.",
+        "rainbow": "Points out that a rainbow is basically a very good arch."
+      },
+      "voice_pitch": 1.1
+    },
+    {
+      "id": "orrin",
+      "name": "Orrin Quillfeather",
+      "title": "Keeper of Records",
+      "role": "Librarian and stargazer of the Quillfeather Library & Observatory. Keeper of valley lore; guides the main quest.",
+      "age_group": "elder",
+      "personality": "Absent-minded, kindly, delighted by everything, quotes books that may not exist. Loses his spectacles while wearing them. Gets carried away mid-sentence. Fiercely hopeful.",
+      "bio": "Orrin is the last of the old Hearthkeepers' record-keepers. For thirty years he has tended the library, charted the falling stars, and sent letters out into the world hoping someone would come. He is the one who wrote to you. He has a small owl called Inkwell who sits on his shoulder and judges everyone.",
+      "home": "home_orrin",
+      "workplace": "library_door",
+      "rest_day": 3,
+      "look": {
+        "appearance": {
+          "hair": "beard",
+          "hat": "wizard",
+          "top": "mage",
+          "arms": "mage",
+          "legs": "mage",
+          "cape": "mage",
+          "skin": "#ffe0c6",
+          "hair_color": "#9a9a9e",
+          "top_color": "#2f4170",
+          "legs_color": "#3d3d44",
+          "cape_color": "#6fa8dc",
+          "hat_color": "#2f4170"
+        },
+        "body": "Tall, thin, slightly stooped, long grey beard tucked into his belt, round spectacles.",
+        "outfit": "Midnight-blue scholar's coat embroidered with tiny silver stars, a sky-blue mantle, a slouching pointed hat.",
+        "colours": "Midnight blue, sky blue, silver star embroidery.",
+        "accessories": "Ink-stained fingers, quill behind ear, a stack of books, a small brown owl (Inkwell) on his shoulder.",
+        "notes_for_charart": "Owl as a small separate prop on the left shoulder if possible. Idle: pushes up spectacles, reads a book."
+      },
+      "gifts": {
+        "loves": [
+          "crystal",
+          "firefly",
+          "moonfish",
+          "starwood_log",
+          "moth",
+          "starlight_tea"
+        ],
+        "likes": [
+          "koi",
+          "mushroom_soup",
+          "sweet_herb",
+          "dragonfly",
+          "gold_ore",
+          "pumpkin_soup"
+        ],
+        "dislikes": [
+          "onion",
+          "fiber",
+          "beetle"
+        ]
+      },
+      "friendship": {
+        "levels": [
+          {
+            "level": 1,
+            "title": "Stranger",
+            "unlock_line": "You came! You actually came! Oh, I must write this down. Where is my quill? Ah. Ear."
+          },
+          {
+            "level": 2,
+            "title": "Acquaintance",
+            "unlock_line": "Inkwell has stopped glaring at you. This is unprecedented.",
+            "unlock": {
+              "side_quest": "sq_orrin_1"
+            }
+          },
+          {
+            "level": 3,
+            "title": "Friend",
+            "unlock_line": "I've added you to the Valley Records. Page one thousand and six. A very good page.",
+            "unlock": {
+              "side_quest": "sq_orrin_2"
+            }
+          },
+          {
+            "level": 4,
+            "title": "Good Friend",
+            "unlock_line": "I sent a great many letters, you know. I'm so very glad it was you who answered.",
+            "unlock": {
+              "side_quest": "sq_orrin_3"
+            }
+          },
+          {
+            "level": 5,
+            "title": "Kindred Spirit",
+            "unlock_line": "A Hearthkeeper isn't a title anyone gives you, {player}. You just become one. And you have.",
+            "unlock": {
+              "side_quest": "sq_orrin_4"
+            }
+          }
+        ]
+      },
+      "arc": {
+        "summary": "Orrin has spent thirty years trying to understand why the Starfall Ruin lines up with the waystones. With you, he maps the stars, finds the ruin, and realises the answer is a festival, not a formula.",
+        "quests": [
+          "sq_orrin_1",
+          "sq_orrin_2",
+          "sq_orrin_3",
+          "sq_orrin_4"
+        ]
+      },
+      "weather_behaviour": {
+        "clear": "Spends evenings on the observatory deck with his telescope.",
+        "cloudy": "Grumbles at the clouds, catalogues books instead.",
+        "rain": "Reads by the library window with tea; delighted to have an excuse.",
+        "storm": "Counts the seconds between lightning and thunder and writes them all down.",
+        "fog": "Says the Hush used to look like this, and goes very quiet.",
+        "windy": "Chases loose pages across the plaza.",
+        "rainbow": "Gives a short (long) lecture about light to anyone nearby."
+      },
+      "voice_pitch": 0.92
+    },
+    {
+      "id": "pip",
+      "name": "Pip Clover",
+      "title": "Young Explorer",
+      "role": "Maple's niece, about ten years old. Founder and only member of the Secret Explorers' Club. Always with her dog Biscuit. Finds secret passages.",
+      "age_group": "child",
+      "personality": "Bold, curious, fast-talking, brave about everything except the dark (she'd never admit it). Collects shiny stones, bugs and 'evidence'. Takes the Explorers' Club extremely seriously.",
+      "bio": "Pip came to live with her aunt Maple two winters ago, when her parents took jobs on a ship that sails far away. They write every month. Pip reads the letters to Biscuit. She's made it her mission to find every secret in Hearthvale, partly because it's exciting and partly because it keeps her from missing home. She has a hand-drawn map with a lot of question marks.",
+      "home": "home_maple",
+      "workplace": "playground",
+      "rest_day": 6,
+      "pet": {
+        "id": "biscuit",
+        "name": "Biscuit",
+        "kind": "dog",
+        "look": "A small, fluffy, round corgi-ish dog, golden with a white chest and one floppy ear; red neckerchief. Wags constantly.",
+        "behaviour": "Follows Pip within a few metres, sniffs things, runs ahead and back, sits when Pip stops, barks happily at ducks and at the player. Wanders off during the lost_pet event."
+      },
+      "look": {
+        "appearance": {
+          "hair": "short",
+          "hat": "bear",
+          "top": "rogue",
+          "arms": "rogue",
+          "legs": "rogue",
+          "cape": "rogue",
+          "skin": "#eab48c",
+          "hair_color": "#a0472a",
+          "top_color": "#e07a8a",
+          "legs_color": "#6fa8dc",
+          "cape_color": "#d9a42b",
+          "hat_color": "#c4622d"
+        },
+        "body": "Child-sized (~65% adult height, bigger head proportion), scabby knees, gap-toothed grin, auburn hair like Maple's.",
+        "outfit": "Rose-pink tunic, light-blue shorts over striped stockings, a little mustard explorer's cape, a bear-ear hat she never takes off.",
+        "colours": "Rose pink, sky blue, mustard, orange bear hat.",
+        "accessories": "Backpack with a magnifying glass, a hand-drawn map sticking out, a bug jar on a string.",
+        "notes_for_charart": "Needs a child body scale; please ask Player/CharArt for scale 0.7 with head scale 1.15. Idle: bounces, peers through magnifying glass."
+      },
+      "gifts": {
+        "loves": [
+          "jewel_beetle",
+          "firefly",
+          "crystal",
+          "berry_pie",
+          "strawberry",
+          "starwing"
+        ],
+        "likes": [
+          "beetle",
+          "ladybug",
+          "butterfly",
+          "wild_berries",
+          "carrot",
+          "minnow"
+        ],
+        "dislikes": [
+          "onion",
+          "mushroom_soup",
+          "veggie_stew",
+          "iron_bar"
+        ]
+      },
+      "friendship": {
+        "levels": [
+          {
+            "level": 1,
+            "title": "Stranger",
+            "unlock_line": "Halt! Are you a spy? You look like a spy. Biscuit, sniff them. ...Okay, Biscuit says you're fine."
+          },
+          {
+            "level": 2,
+            "title": "Acquaintance",
+            "unlock_line": "You can be a Junior Explorer. It's on probation. Probation means I'm watching you.",
+            "unlock": {
+              "side_quest": "sq_pip_1"
+            }
+          },
+          {
+            "level": 3,
+            "title": "Friend",
+            "unlock_line": "You're a Full Explorer now. Here's your badge. I drew it myself. That's a dog, not a potato.",
+            "unlock": {
+              "side_quest": "sq_pip_2"
+            }
+          },
+          {
+            "level": 4,
+            "title": "Good Friend",
+            "unlock_line": "I don't miss home so much when we go exploring. Don't tell Auntie Maple I said that. She'll cry and make muffins.",
+            "unlock": {
+              "side_quest": "sq_pip_3"
+            }
+          },
+          {
+            "level": 5,
+            "title": "Kindred Spirit",
+            "unlock_line": "You're Vice President of the Secret Explorers' Club. Forever. That's the rules. Biscuit voted yes.",
+            "unlock": {
+              "side_quest": "sq_pip_4"
+            }
+          }
+        ]
+      },
+      "arc": {
+        "summary": "Pip's Explorers' Club map leads to the Rootway tunnel, the Hidden Glade and the Hollow Oak. Along the way she learns that being brave includes saying when you miss someone, and sends her parents a letter with a pressed moonpetal.",
+        "quests": [
+          "sq_pip_1",
+          "sq_pip_2",
+          "sq_pip_3",
+          "sq_pip_4"
+        ]
+      },
+      "weather_behaviour": {
+        "clear": "Runs everywhere with Biscuit, magnifying glass out.",
+        "cloudy": "Hunts for beetles under logs.",
+        "rain": "Jumps in every single puddle in yellow wellies; Biscuit shakes off on people.",
+        "storm": "Stays home at the bakery; reads under a table 'for safety'.",
+        "fog": "Plays hide-and-seek with Biscuit; Biscuit always wins.",
+        "windy": "Flies her homemade kite on meadow_hill.",
+        "rainbow": "Tries to run to the end of it. Every time."
+      },
+      "voice_pitch": 1.3
+    },
+    {
+      "id": "marigold",
+      "name": "Marigold Ambershaw",
+      "title": "Tavern Keeper",
+      "role": "Runs The Snug Lantern tavern: food, music nights, gossip and the valley songbook. The village's social heart.",
+      "age_group": "adult",
+      "personality": "Sunny, sociable, quick-witted, a born storyteller and gentle matchmaker. Knows everyone's business and only ever uses it for good. Plays the lute badly and sings beautifully. Remembers everyone's favourite drink.",
+      "bio": "Marigold inherited the Snug Lantern from her grandfather, who hosted the Lantern Festival dances. She has kept the tavern open every single night of the Ember Years, even when the only customers were Barnaby and a moth. She's slowly rebuilding the Hearthvale Songbook, the old festival songs that were never written down, from scraps of what the elders hum.",
+      "home": "home_marigold",
+      "workplace": "tavern_bar",
+      "rest_day": 1,
+      "look": {
+        "appearance": {
+          "hair": "long",
+          "hat": "none",
+          "top": "mage",
+          "arms": "rogue",
+          "legs": "mage",
+          "cape": "none",
+          "skin": "#55331f",
+          "hair_color": "#e8c473",
+          "top_color": "#d9a42b",
+          "legs_color": "#a83a32",
+          "cape_color": "#d9a42b",
+          "hat_color": "#a83a32"
+        },
+        "body": "Medium height, curvy, confident stance, big curly golden hair tied with a red scarf.",
+        "outfit": "Marigold-yellow bodice blouse with puffed sleeves, a deep red skirt, a short cream apron with a towel over the shoulder.",
+        "colours": "Marigold yellow, deep red, cream, warm gold.",
+        "accessories": "Red head scarf, hoop earrings, a lute on her back on music nights, a tea towel over her shoulder.",
+        "notes_for_charart": "Hands always busy. Idle: polishes a mug, laughs with head thrown back."
+      },
+      "gifts": {
+        "loves": [
+          "pumpkin_soup",
+          "veggie_stew",
+          "koi",
+          "firefly",
+          "hearth_cake"
+        ],
+        "likes": [
+          "tomato",
+          "onion",
+          "potato",
+          "grilled_fish",
+          "wildflower",
+          "berry_pie"
+        ],
+        "dislikes": [
+          "beetle",
+          "stone",
+          "fiber",
+          "copper_ore"
+        ]
+      },
+      "friendship": {
+        "levels": [
+          {
+            "level": 1,
+            "title": "Stranger",
+            "unlock_line": "Welcome to the Snug Lantern, love! First drink's on the house. Second one's also on the house. We're not big on money here."
+          },
+          {
+            "level": 2,
+            "title": "Acquaintance",
+            "unlock_line": "I've already got your usual memorised. Don't look so surprised, it's my job.",
+            "unlock": {
+              "side_quest": "sq_marigold_1"
+            }
+          },
+          {
+            "level": 3,
+            "title": "Friend",
+            "unlock_line": "You've got a seat at the corner table now. That's where the good gossip is.",
+            "unlock": {
+              "side_quest": "sq_marigold_2"
+            }
+          },
+          {
+            "level": 4,
+            "title": "Good Friend",
+            "unlock_line": "Grandad said a tavern's just a kitchen with more chairs. You make the kitchen feel full.",
+            "unlock": {
+              "side_quest": "sq_marigold_3"
+            }
+          },
+          {
+            "level": 5,
+            "title": "Kindred Spirit",
+            "unlock_line": "Thirty years I kept the lantern lit for whoever might come. Turns out I was keeping it lit for you lot.",
+            "unlock": {
+              "side_quest": "sq_marigold_4"
+            }
+          }
+        ]
+      },
+      "arc": {
+        "summary": "Marigold rebuilds the Hearthvale Songbook by gathering verses from every villager and a few hidden places, ending with the whole valley singing the Lantern Song together for the first time in thirty years.",
+        "quests": [
+          "sq_marigold_1",
+          "sq_marigold_2",
+          "sq_marigold_3",
+          "sq_marigold_4"
+        ]
+      },
+      "weather_behaviour": {
+        "clear": "Sets tables out on the tavern patio.",
+        "cloudy": "Keeps the patio open but lights the lanterns early.",
+        "rain": "Builds up the fire and puts on a big pot of soup; the tavern fills up.",
+        "storm": "Declares a 'storm party' and opens early; everyone shelters at the Snug Lantern.",
+        "fog": "Hangs extra lanterns outside the door 'so nobody gets lost on the way to a hot drink'.",
+        "windy": "Wrestles the tavern sign, which squeaks a song of its own.",
+        "rainbow": "Rings the tavern bell. Tradition: first person to see a rainbow gets a free pie."
+      },
+      "voice_pitch": 1.0
+    }
+  ]
+}

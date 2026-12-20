@@ -21,8 +21,9 @@ static func for_station(station: String) -> Array:
 	return all().filter(func(r): return r.station == station)
 
 static func _r(id: String, station: String, inputs: Dictionary, out_item: String, out_qty: int,
-		level: int, xp: int, group: String, time := 1.4) -> void:
-	var skill := "cooking" if station == "cooking" else "building"
+		level: int, xp: int, group: String, time := 1.4, skill := "") -> void:
+	if skill == "":
+		skill = "cooking" if station == "cooking" else "building"
 	var r := {"id": id, "station": station, "inputs": inputs, "output": {"item": out_item, "qty": out_qty},
 		"skill": skill, "xp": xp, "level": level, "group": group, "time": time,
 		"name": ItemDB.display_name(out_item)}
@@ -32,11 +33,13 @@ static func _r(id: String, station: String, inputs: Dictionary, out_item: String
 static func _build() -> void:
 	_all.clear()
 	_by_id.clear()
-	# ---------------------------------------------------------- materials
+	# ---------------------------------------------------------- materials + smelting (Mining levels)
 	_r("plank", "workbench", {"log": 2}, "plank", 1, 1, 5, "Materials", 1.0)
-	_r("copper_bar", "workbench", {"copper_ore": 3, "log": 1}, "copper_bar", 1, 1, 10, "Materials")
-	_r("iron_bar", "workbench", {"iron_ore": 3, "log": 1}, "iron_bar", 1, 3, 18, "Materials")
-	_r("gold_bar", "workbench", {"gold_ore": 3, "log": 2}, "gold_bar", 1, 5, 28, "Materials")
+	_r("plank_oak", "workbench", {"oak_log": 1}, "plank", 1, 1, 5, "Materials", 1.0)
+	_r("copper_bar", "workbench", {"copper_ore": 3, "log": 1}, "copper_bar", 1, 1, 10, "Smelting", 1.4, "mining")
+	_r("iron_bar", "workbench", {"iron_ore": 3, "log": 1}, "iron_bar", 1, 3, 18, "Smelting", 1.4, "mining")
+	_r("gold_bar", "workbench", {"gold_ore": 3, "oak_log": 1}, "gold_bar", 1, 6, 28, "Smelting", 1.4, "mining")
+	_r("starsteel_bar", "workbench", {"starsteel_ore": 3, "crystal": 1, "maple_log": 1}, "starsteel_bar", 1, 15, 60, "Smelting", 1.8, "mining")
 	# ---------------------------------------------------------- farm & building pieces
 	_r("fence", "workbench", {"plank": 1}, "fence", 2, 1, 3, "Farm")
 	_r("fence_gate", "workbench", {"plank": 3, "fiber": 2}, "fence_gate", 1, 1, 6, "Farm")
@@ -59,14 +62,29 @@ static func _build() -> void:
 	_r("shelf", "workbench", {"plank": 6, "stone": 2}, "shelf", 1, 4, 16, "Furniture")
 	_r("bed", "workbench", {"plank": 8, "fiber": 10}, "bed", 1, 4, 20, "Furniture")
 	_r("couch", "workbench", {"plank": 8, "fiber": 16, "iron_bar": 1}, "couch", 1, 5, 30, "Furniture")
-	# ---------------------------------------------------------- tool upgrades
-	var tools := [["axe", "plank"], ["pickaxe", "plank"], ["hoe", "plank"], ["watering_can", "stone"],
-		["fishing_rod", "fiber"], ["bug_net", "fiber"], ["hammer", "plank"]]
-	for t in tools:
-		var base: String = t[0]
-		var extra: String = t[1]
-		_r(base + "_copper", "workbench", {base: 1, "copper_bar": 3, extra: 2}, base + "_copper", 1, 2, 30, "Tools", 2.0)
-		_r(base + "_iron", "workbench", {base + "_copper": 1, "iron_bar": 3, extra: 3}, base + "_iron", 1, 4, 60, "Tools", 2.0)
+	# ---------------------------------------------------------- tiered tools (unlock at the tool's skill level)
+	# Material chains avoid deadlocks: each tier only needs what the previous tier can gather.
+	var mats := {
+		2: {"copper_bar": 3, "log": 6},
+		3: {"iron_bar": 4, "oak_log": 5},
+		4: {"gold_bar": 5, "maple_log": 5, "maple_sap": 2},
+		5: {"gold_bar": 4, "crystal": 6, "elder_log": 6},
+	}
+	var xp_by_tier := {2: 40, 3: 80, 4: 150, 5: 260}
+	for base in GameplayTiers.TOOLS:
+		var skill: String = GameplayTiers.TOOLS[base][2]
+		for tier in range(2, 6):
+			var inputs: Dictionary = {GameplayTiers.tool_id(base, tier - 1): 1}
+			inputs.merge(mats[tier])
+			if base in ["fishing_rod", "bug_net"]:
+				inputs["fiber"] = 4 * tier
+			var id := GameplayTiers.tool_id(base, tier)
+			_r(id, "workbench", inputs, id, 1, GameplayTiers.level_for(tier), xp_by_tier[tier], "Tools", 2.2, skill)
+	# ---------------------------------------------------------- soil + bait
+	_r("quality_bed", "workbench", {"maple_log": 4, "plank": 6, "stone": 6}, "quality_bed", 1, 4, 30, "Farm")
+	_r("glow_grub", "workbench", {"worm": 3, "mushroom": 1}, "glow_grub", 3, 6, 12, "Bait", 1.2, "fishing")
+	_r("star_lure", "workbench", {"fiber": 2, "copper_bar": 1, "crystal": 1}, "star_lure", 3, 10, 20, "Bait", 1.4, "fishing")
+	_r("moonbait", "workbench", {"glow_grub": 3, "starsteel_bar": 1}, "moonbait", 5, 15, 35, "Bait", 1.6, "fishing")
 	# ---------------------------------------------------------- cooking
 	_r("baked_potato", "cooking", {"potato": 2}, "baked_potato", 1, 1, 8, "Meals")
 	_r("mushroom_soup", "cooking", {"mushroom": 3, "sweet_herb": 1}, "mushroom_soup", 1, 1, 10, "Meals")

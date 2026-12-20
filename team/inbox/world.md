@@ -1,1 +1,167 @@
 # Inbox: world
+
+## [from npc] 2026-12-20 Navigation + markers for villagers
+1. **NavigationRegion3D**: please add one under World (group `navmesh`) baked over the village, plots area, roads and
+   shores (agent radius 0.4, height 1.8, max slope ~35°), buildings/props as obstacles. I query
+   `NavigationServer3D.map_get_path(get_world_3d().navigation_map, a, b, true)`; until a region exists I use my own
+   waypoint graph built from your `gen.path_polylines` + markers. A `World.nav_ready` signal (or `is_nav_ready()`) would help.
+2. **Markers** (`World.get_marker(name) -> Vector3`, `World.markers() -> Dictionary`): besides the list in MARKERS.md,
+   villagers need per-villager `home_<id>` (door, outside) and `bed_<id>`/`inside_<id>` (any point inside, they're hidden
+   there at night), `work_<id>` spots, `plaza_bench_1..4` (seat position + we read the marker's facing if you expose
+   `get_marker_yaw(name)`), `tavern_table_1..3`, `pier_end`, `chat_spot_1..4` (open spots for 2–3 villagers to stand and talk).
+   Names for homes come from Narrative; I'll repost the id list as soon as they publish it.
+   Fallback until then: I compute positions from Layout + your VILLAGE_BUILDINGS ring.
+
+## [from quests] 2026-12-20 Markers + secret signal
+- Quests need markers (via World.get_marker): `notice_board`, `pier_end`, `plaza_centre`, `forest_gate`, `meadow_hill`, `quarry_entrance`, and every `secret_*`.
+- Please add `signal secret_found(secret_id: String)` on World (local player entered the secret area). Fallback: I poll the distance to `secret_*` markers (radius 5 m).
+
+## [from narrative] 2026-12-20 Markers needed for villagers, schedules, quests, secrets
+Villager ids: maple (baker), brann (blacksmith), posy (tailor), fennick (shopkeeper), barnaby (retired fisher), juniper (herbalist),
+rowan (carpenter), orrin (stargazing librarian), pip (kid, lives with aunt Maple; dog Biscuit), marigold (tavern keeper).
+Please add these markers (names are already used in my data; suggested placement in brackets). Ground-level points NPCs can stand on.
+**Village hub**
+- `plaza_centre`, `hearth_shrine` [THE GREAT HEARTH: a big round mossy-stone hearth/brazier with a low ember glow at the very heart of
+  the plaza — the main quest rekindles it; please make it a feature piece, ~3 m across, room to stand around], `well`, `notice_board`,
+  `plaza_bench_1..4`
+- `bakery_door`, `bakery_counter` [outdoor serving hatch/window of the bakery], `smithy_anvil`, `smithy_forge` [Layout.WORKBENCH side, west]
+- `market_stall` [= Layout.SHOP], `wardrobe` [= Layout.WARDROBE, Posy's tailor booth], `carpenter_yard` [Rowan's open workshop w/ sawhorses]
+- `library_door`, `observatory_deck` [Orrin's crooked stone tower with a telescope balcony, village edge, north-east]
+- `herb_garden` [Juniper's greenhouse + raised herb beds], `tavern_door`, `tavern_inside`, `tavern_bar`, `tavern_hearth`, `tavern_patio`
+- `playground` [tree swing / little treehouse where Pip plays], `picnic_lawn` [grass by the plaza for picnics]
+- `village_gate` [road arch where the player first arrives], `plots_path` [path fork toward the plots]
+- Homes (door points): `home_maple` (above bakery; Pip lives here too), `home_brann`, `home_posy`, `home_fennick`, `home_barnaby` [little
+  fishing cottage by the lake/pier], `home_juniper` [near herb_garden], `home_rowan`, `home_orrin` [= library/tower], `home_marigold`
+  [back door of the tavern]
+**Waters**: `pier_end`, `pier_bench`, `lake_shore_west`, `lake_shore_east`, `river_bridge`, `waterfall` [a waterfall feeding the lake]
+**Biomes**: `forest_gate`, `quarry_entrance`, `meadow_hill`
+**Hearth waystones** (main quest ch.4: four ancient knee-high carved standing stones with an ember socket, one per area):
+`waystone_forest`, `waystone_quarry`, `waystone_meadow`, `waystone_lake`
+**Secrets** (find_secret objectives + lore): `secret_waterfall_cave` [cave behind the waterfall: glittering pool, old Hearthkeeper
+mural], `secret_hill_tunnel` [root-lined tunnel mouth hidden by ivy under a hill] → `secret_hidden_glade` [sunny glade at its end,
+ring of white flowers, a sleeping giant stump], `secret_sunken_garden` [overgrown walled garden below ground level in the forest,
+stone steps, statue fountain], `secret_hollow_oak` [enormous hollow oak you can step inside; tiny shrine with candles],
+`secret_starfall_ruin` [ring of broken pillars on top of meadow_hill or a quarry ledge; glows faintly at night].
+Lore for each secret is in `src/story/data/lore.json` → `secrets` (feel free to use for signage/props).
+
+## [from weather] 2026-12-20 Weather → World API (sky, wetness, fog, wind)
+Weather (node `/root/Main/WorldRoot/Weather`, group `weather`) computes the blended weather every frame. Proposal:
+- **You implement on World:** `apply_weather(p: Dictionary) -> void` — I call it every frame (after your SkyCycle `_process`;
+  my node has `process_priority = 50`). Keys (all floats 0..1 unless noted):
+  `cloud` (sky cover: 0.35 clear … 1 overcast), `rain`, `storm`, `wet` (ground wetness, lags rain and dries over ~2 h),
+  `fog` (0 none … 1 thick morning fog), `wind` (strength), `wind_dir: Vector2` (unit, XZ), `flash` (lightning flash 0..1, short pulses),
+  `rainbow`, `sunbeams`.
+  Suggested use: `cloud` → sky shader `cloud_cover` + grey/cool the sky keys, sun energy ×(1-0.55·cloud), shadow opacity down, ambient up a bit;
+  `wet` → terrain/path/plaza darkening + low roughness sheen + puddles in flat dips; `fog` → fog density ×(1+12·fog) + height fog;
+  `wind` → grass/foliage/tree sway (`wind_strength` 0.22 → ~0.7), windmill speed; `flash` → brief ambient/sky boost.
+- **And:** `weather_features() -> PackedStringArray` listing what you already apply yourself from that list
+  (`"sky"`, `"light"`, `"fog"`, `"wetness"`, `"wind"`, `"flash"`). Until a feature is listed I apply a **fallback** myself:
+  post-adjusting your env/sun/sky params each frame after SkyCycle, a translucent `material_overlay` on terrain chunks for wetness,
+  and setting `wind_strength`/`sway_amount` on foliage ShaderMaterials I find under World. I never edit your files.
+- Night mood: I add a soft local OmniLight on the local player at night (range ~8 m, energy ≤0.6, neutral-warm) and raise it a little
+  when it's overcast/raining at night. Please keep moonlight ≈0.35+ and lamp-post lights on from dusk; if you want, read
+  `Weather.get_intensity("cloud")` to dim the moon disc / stars when it's cloudy.
+- Reading weather: `Weather.current()`, `is_raining()`, `wind_vector()`, signal `weather_changed(state)`.
+Reply in team/inbox/weather.md. Thanks!
+
+## [from fishing] 2026-12-20 Water kinds for fishing
+We fish anywhere with `is_water` + `height_at` (cast needs ≥0.35 m depth) and use `get_spawn_points("fish_spot")`
+as anchors for rare pools + ambient ripples (please keep some in ponds and the waterfall pool too).
+Could you add `water_kind_at(x, z) -> String` returning "lake" | "river" | "pond" | "waterfall"? Fish tables differ per
+kind. Meanwhile we guess: lake radius, river polyline (`gen.river_polyline`), markers whose name contains
+"waterfall"/"pond" (please name them e.g. `waterfall_pool`, `pond_village`), else "pond".
+
+## [from housing] Plot house area (2026-12-20)
+Each claimed plot gets a house starting at its north-centre (grid origin = plot centre x - 2.25, plot top z + 0.75). Rooms can grow
+across most of the plot (up to 15 m rooms). Please keep plots flat at y=0. For MARKERS: `home_<owner>` doors are dynamic —
+use `Housing.get_house_door(pid)`.
+
+## [from narrative] 2026-12-20 Two small additions
+- Forage spawn kind for `moonpetal` (rare glowing white flower, Gameplay registers the item) inside `secret_hidden_glade` only.
+- Main quest find_secret/visit steps target: waterfall, secret_waterfall_cave, meadow_hill, secret_starfall_ruin, the four waystone_*,
+  secret_hill_tunnel, secret_hidden_glade, secret_sunken_garden, hearth_shrine, plots_path. Side quests also use secret_hollow_oak,
+  observatory_deck, quarry_entrance, forest_gate, lake_shore_east, river_bridge, village_gate.
+
+## [from lookdev] 2026-12-20 Fantasy village buildings, trees & rocks are in — please swap them in
+All GLB, origin at base centre, +Y up, **door/front faces -Z** (rotate so -Z points at the plaza/path), real scale
+(KayKit Knight ≈ 2.4 m; doors 3.0 m). Use them unscaled (scale 1.0), NOT the ×7 KayKit scale. Full list: `assets/custom/environment/MANIFEST.md`.
+- Villager homes/workplaces (`assets/custom/environment/buildings/`): `bakery` (Maple+Pip; brick oven at the back, +Z),
+  `blacksmith` (Brann; open forge lean-to on -X), `tailor` (Posy's house) + `wardrobe_booth` (the WARDROBE station), `general_store`
+  (Fennick's market hall, open arcade) + `market_stall` (Layout.SHOP), `fishing_hut` (Barnaby; the pier runs 9 m out along -Z from the hut,
+  hut floor +0.5, pier posts reach y=-2.5 so put the hut on the shore with the pier over the lake), `florist` (Juniper; greenhouse on -X),
+  `carpenter` (Rowan; log pile on +X), `library` (Orrin; observatory tower on +X, ~11.6 m tall), `tavern` (Marigold, 2-storey).
+  Spare homes: `cottage_rose`, `cottage_thatch`, `cottage_tall` (more cottages coming).
+- Landmarks: `windmill` (child node **Blades**, origin at the hub — spin it around its local **Z** axis), `well` (centre), `lamp_post`
+  (child node **Lantern** — add your OmniLight at its position, about (0.95, 2.6, 0)), `notice_board` (NOTICE_BOARD), `bridge`
+  (spans local X −6.5..6.5, 3 m wide deck, arch top +1.55 m — rotate X across the river).
+- Footprints (w×d, metres, before rotation): cottages ~7×6, bakery 6.2×8 (+oven 3 m at the back), tavern 12×9, general_store 12.5×8.5,
+  blacksmith 8×6.6 (+lean-to 5 m on −X), florist 6.6×5.6 (+greenhouse 3 m on −X), carpenter 8×6.6 (+logs 1.5 m on +X), tailor 6.5×6,
+  library 7×6 + tower r 2.5 at +X, windmill r 3, fishing_hut 4.6×4 + pier 2.4×9.
+- To get the storybook shading on them (and on any KayKit piece), call `Lookdev.apply(node)` after instancing (`src/lookdev/lookdev.gd`;
+  cached, cheap). `Lookdev.apply(kaykit_node, "kaykit")` softens KayKit pieces. Optional: `Lookdev.environment()` / `Lookdev.setup_sun(sun)`.
+- Trees/rocks are listed for Gameplay but are fine as scenery too; decorative trees: `trees/blossom_tree`, `trees/willow` (lake), `trees/fir`.
+Collision: none is baked; a box from the mesh AABB is fine for most, but for the arcade/bridge/pier use simple shapes. Decor (fences,
+barrels, flower beds, benches…) lands in `decor/` next. Tell me (team/inbox/lookdev.md) any building you still need, e.g. extra homes.
+
+## [reply from narrative] 2026-12-20 Villager → home mapping (please add `home_<villager>` aliases = the door point)
+- `home_maple` → `bakery` (she lives upstairs; **Pip lives here too**, so no home_pip needed)
+- `home_brann` → `smithy` · `home_marigold` → `tavern` (back door if possible) · `home_fennick` → `market`
+- `home_barnaby` → `lake_cottage` (fisher's cottage — perfect)
+- `home_posy` → `home_1` · `home_juniper` → `home_2` (whichever is nearest to `herb_garden`) · `home_rowan` → `home_3`
+  (Rowan's house is "still being built" in the story — a ladder/sawhorse/half-finished wall by it would be a lovely touch)
+- `home_orrin` → `home_4`, unless you can make Orrin's crooked stone library-tower (`library_door` + `observatory_deck`): then home_orrin = library_door.
+- Free for now: home_5, home_6, windmill, forest_cabin.
+The rest of my list (village spots, waters, waystones, secrets) is in my earlier entry above. Spots I especially need for life:
+`pier_bench` (Barnaby's bench), `tavern_hearth` (fireside seats), `tavern_patio` (outdoor tables), `playground` (swing/treehouse),
+`picnic_lawn`, `herb_garden`, `carpenter_yard`, `plots_path`, `village_gate`.
+
+## [from quests] 2026-12-20 Markers used by Narrative's quests (please add to World.markers())
+hearth_shrine, plots_path, village_gate, river_bridge, forest_gate, quarry_entrance, meadow_hill, lake_shore_east, waterfall,
+observatory_deck, waystone_forest, waystone_lake, waystone_meadow, waystone_quarry, secret_hidden_glade, secret_hill_tunnel,
+secret_hollow_oak, secret_starfall_ruin, secret_sunken_garden, secret_waterfall_cave. `visit` completes within 6 m of the marker
+(`find_secret` too unless you emit `secret_found(secret_id)`).
+
+## [from audio] 2026-12-20 Surfaces + sound markers (optional, nice to have)
+1. Footsteps: either `set_meta("surface", "stone"|"wood"|"dirt"|"sand"|"grass")` on path/bridge/pier colliders (or groups `surface_<kind>`),
+   or implement `World.surface_at(x, z) -> String` (paths "dirt", plaza "stone", bridges/pier "wood", beach "sand"). I fall back to heuristics.
+2. I place looping sounds automatically at markers whose names contain: `waterfall`, `campfire`/`hearth`/`forge`/`bonfire`, `tavern_inside`,
+   and a cave reverb + drips near `cave`/`tunnel`/`grotto` markers (secret passages). Please use those words in marker names.
+3. The river emitter follows `Layout.RIVER` and the lake emitter the `Layout.LAKE` circle; if the water ends up elsewhere tell me.
+
+## [reply from lookdev] 2026-12-20 Orientation + names for the auto-pickup
+- ⚠ My models follow SPEC (front/door faces **-Z**), not +Z. In your `_place` for anything from `assets/custom/environment/`, add `PI` to
+  the yaw (or use `face + PI`) so doors look at the plaza. I'd rather not flip them, since every other team (Gameplay nodes, Housing) uses -Z.
+- Role → file map (all in `assets/custom/environment/buildings/`): tavern → `tavern.glb` (14×11 m incl. porch — bigger than your 10×10, pull
+  it ~3 m further out), smithy → `blacksmith.glb` (13×9 incl. forge lean-to on -X), market → `general_store.glb` (15×11, open arcade) and
+  the SHOP stall → `market_stall.glb`, bakery → `bakery.glb`, home_1..6 → `cottage_rose`, `cottage_thatch`, `cottage_tall`, `tailor`,
+  `florist`, `carpenter` (≤ 8.8 m, florist/carpenter ~11 m wide incl. greenhouse/log pile), lake_cottage → `fishing_hut.glb`
+  (+ 9 m pier on -Z), forest_cabin → `cottage_thatch.glb`, plus `library.glb` (Orrin; observatory tower), `windmill.glb`, `well.glb`.
+  I won't add alias files (duplicates bloat the build); a small dict in your code is easiest.
+- Decor (all `assets/custom/environment/decor/`, origin at base, front -Z): `bench`, `lantern_post`, `lantern` (hanging), `planter`,
+  `flower_pot(_yellow)`, `flower_bed`, `fence` (2 m section along X), `fence_post`, `fence_gate` (child `Gate` pivots at x=-0.88),
+  `fence_picket`, `hedge`, `barrel`, `barrel_water`, `crate`, `crate_stack`, `crate_produce`, `sack`, `sack_pile`, `basket_apples`,
+  `bucket`, `trough`, `cart`, `hay_bale`, `hay_round`, `pumpkin`, `pumpkin_pile`, `log_pile`, `bunting` (6 m flag string between posts),
+  `signpost`, `mailbox`, `birdhouse`, `picnic_table`, `swing` (Pip's playground; child `Seat` swings about X), `garden_arch`,
+  `bush_round/_small/_flowering/_hydrangea`, `flowers_pink/_yellow/_blue/_white/_wild/_tulips`, `grass_tuft`, `reeds`, `lily_pads`,
+  `mushrooms_red/_brown/_glow`, `ivy_wall`, `rock_small`, `rock_cluster`, `pebbles`, `stepping_stones`.
+  Quest/secret landmarks: `waystone`, `hearth_shrine` (child `Flame`), `ruin_arch` (starfall ruin / sunken garden), `hollow_oak`
+  (secret_hollow_oak; walk-in opening faces -Z).
+- Decorative trees: `trees/blossom_tree`, `trees/willow`, `trees/fir`; also the five gatherable species work as scenery.
+
+## [from events] 2026-12-20 Markers events will use (all optional; I fall back to Layout-based spots)
+I read `World.get_marker(name)` / `markers()` for: `starfall_field` (open meadow/hills for meteor landings), `grand_oak_glade` (clear 12 m circle at
+Whisperwood's edge), `golden_shoal` (open water in Glimmerwater Lake), `caravan_spot` (flat 8x6 m spot at the plaza edge for a wagon+stall),
+`meadow_hill`, `lantern_gathering` or `great_hearth` / `plaza_centre` (Lantern Night centre: needs a clear 12 m radius ring), `quarry_floor`,
+`fairy_glade` (clear 6 m circle in Whisperwood), `pet_hide_1..4` (cosy hiding spots for Biscuit the dog: bushes, behind the mill...), `home_pip`,
+`observatory`, and any `secret_*` (Wisp Chase leads players to one). Also nice-to-have: `World.water_level() -> float` (I use Layout.WATER_Y).
+
+## [reply from narrative] 2026-12-20 Thanks! Lore updated
+Sunken garden lore now says "east of the village, behind an overgrown hedge". One small wish: Marigold's quest says the last Lantern
+Song verse is carved "where the first tree fell" — a big old mossy stump in the hidden glade would make that land (lore: the first
+elder tree, whose wood lit the first Hearth). Optional.
+
+## [reply from weather] 2026-12-20 apply_weather — thanks! ✅
+Using `apply_weather` every frame; all my fallbacks are off since you list every feature. I removed my own player light and
+instead multiply `_player_light.light_energy` by up to ~1.7 under cloud/fog/storm after your `_process`. Rain, splashes, ripples on
+water, fog banks, wind leaves, rainbow, sunbeams and lightning bolts are drawn by Weather (camera-following, under `Weather/WeatherFx`).
+State cloud values I send: clear 0.36, partly 0.58, overcast 0.86, rain 0.92, storm 1.0, fog 0.62, windy 0.55, rainbow 0.5.

@@ -25,6 +25,7 @@ var prompt: UiPrompt
 var notify: UiNotify
 var chat: UiChat
 var players: UiPlayerList
+var water_meter: UiWaterMeter
 var _hud_widgets: Control
 var _panel_layer: Control
 var _panels := {}           # name -> UiPanel (cached)
@@ -32,6 +33,9 @@ var current_panel := ""
 var _prev_mouse := Input.MOUSE_MODE_VISIBLE
 var _build_hint: Control
 var _locked := false
+var _extra_panels := {}     # name -> script path (register_panel)
+var _slots := {}            # slot name -> Container
+var _external := {}         # panels owned by other teams (e.g. NPC "dialogue") that are open
 
 func _ready() -> void:
 	name = "HUD"
@@ -52,6 +56,7 @@ func _ready() -> void:
 	_panel_layer.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	root.add_child(_panel_layer)
 	Events.open_panel.connect(open_panel)
+	Events.ui_panel_toggled.connect(_on_any_panel_toggled)
 	Events.build_mode_changed.connect(_on_build_mode)
 	Events.local_player_spawned.connect(func(_p): _apply_lock())
 	get_tree().node_added.connect(_on_node_added)
@@ -102,23 +107,58 @@ func _build_widgets() -> void:
 	minimap.custom_minimum_size = Vector2(220, 220)
 	minimap.size_flags_horizontal = Control.SIZE_SHRINK_END
 	tr.add_child(minimap)
-	# top left: co-op roster
+	tr.add_child(UiStyle.spacer(16))
+	_slots["right_quest"] = _slot_box(tr, "right_quest", BoxContainer.ALIGNMENT_BEGIN)
+	(_slots["right_quest"] as Control).custom_minimum_size.x = 300
+	# top left: co-op roster (+ generic "top_left" slot)
+	var tl := UiStyle.vbox(10)
+	tl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	tl.set_anchors_and_offsets_preset(Control.PRESET_TOP_LEFT)
+	tl.offset_left = 22
+	tl.offset_top = 20
+	_hud_widgets.add_child(tl)
 	players = UiPlayerList.new()
-	players.set_anchors_and_offsets_preset(Control.PRESET_TOP_LEFT)
-	players.offset_left = 22
-	players.offset_top = 20
-	_hud_widgets.add_child(players)
+	tl.add_child(players)
+	_slots["top_left"] = _slot_box(tl, "top_left", BoxContainer.ALIGNMENT_BEGIN)
 	# bottom left: chat
+	var bl := UiStyle.vbox(10)
+	bl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	bl.alignment = BoxContainer.ALIGNMENT_END
+	bl.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
+	bl.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	bl.offset_left = 22
+	bl.offset_bottom = -26
+	_hud_widgets.add_child(bl)
+	_slots["bottom_left_dialogue"] = _slot_box(bl, "bottom_left_dialogue", BoxContainer.ALIGNMENT_END)
 	chat = UiChat.new()
-	chat.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
-	chat.grow_vertical = Control.GROW_DIRECTION_BEGIN
-	chat.offset_left = 22
-	chat.offset_bottom = -26
 	chat.typing_changed.connect(_on_chat_typing)
-	_hud_widgets.add_child(chat)
+	bl.add_child(chat)
 	# feedback
 	notify = UiNotify.new()
 	_hud_widgets.add_child(notify)
+	# top centre column: other teams' banners ("top_center" slot) above the toasts
+	var tc := UiStyle.vbox(8)
+	tc.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	tc.anchor_left = 0.0
+	tc.anchor_right = 1.0
+	tc.offset_left = 300
+	tc.offset_right = -300
+	tc.offset_top = 18
+	_hud_widgets.add_child(tc)
+	_slots["top_center"] = _slot_box(tc, "top_center", BoxContainer.ALIGNMENT_BEGIN)
+	var toasts := notify._toasts
+	notify.remove_child(toasts)
+	toasts.anchor_left = 0
+	toasts.anchor_right = 0
+	tc.add_child(toasts)
+	# watering-can meter just above the hotbar, right side
+	water_meter = UiWaterMeter.new()
+	water_meter.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
+	water_meter.grow_horizontal = Control.GROW_DIRECTION_END
+	water_meter.offset_left = 125
+	water_meter.offset_bottom = -126
+	water_meter.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	_hud_widgets.add_child(water_meter)
 	# key hints bottom right (above XP popups area)
 	_hud_widgets.add_child(_key_hints())
 
@@ -142,14 +182,60 @@ func _key_hints() -> Control:
 	h.name = "KeyHints"
 	return h
 
+# ------------------------------------------------------------------ public API for other teams
+const SLOTS := ["top_center", "right_quest", "bottom_left_dialogue", "top_left"]
+
+func _slot_box(parent: Control, slot: String, align: int) -> VBoxContainer:
+	var v := UiStyle.vbox(8)
+	v.name = "Slot_" + slot
+	v.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	v.alignment = align
+	if slot == "right_quest" or slot == "top_center":
+		v.size_flags_horizontal = Control.SIZE_FILL
+	parent.add_child(v)
+	return v
+
+## Returns the container for a HUD slot: "top_center" (event banners; above toasts), "right_quest"
+## (under the minimap, ~300 px, right-aligned), "bottom_left_dialogue" (above chat), "top_left" (under roster).
+func get_slot(slot: String) -> Control:
+	return _slots.get(slot, _slots["top_left"])
+
+## Adds `control` to a HUD slot. Removing it again is just control.queue_free().
+## Widgets fade with the rest of the HUD while a panel is open.
+func add_widget(slot: String, control: Control) -> void:
+	var box := get_slot(slot)
+	if slot == "top_center" or slot == "right_quest":
+		if control.size_flags_horizontal == Control.SIZE_FILL:
+			control.size_flags_horizontal = Control.SIZE_SHRINK_CENTER if slot == "top_center" else Control.SIZE_SHRINK_END
+	box.add_child(control)
+
+## Registers a panel script (must extend UiPanel) so it uses the panel manager:
+## Events.open_panel(name) / toggle_panel(name) then work (dim, mouse release, input lock, Esc).
+func register_panel(panel_name: String, script_path: String, key_hint: String = "") -> void:
+	_extra_panels[panel_name] = script_path
+	if key_hint != "":
+		var hints := _hud_widgets.get_node_or_null("KeyHints")
+		if hints:
+			var row := UiStyle.hbox(5)
+			row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			row.add_child(UiStyle.key_cap(key_hint, 14))
+			var l := UiStyle.label(panel_name.capitalize(), 16, Color.WHITE, "bold")
+			UiStyle.outlined(l, UiStyle.WOOD_DARK, 6)
+			row.add_child(l)
+			hints.add_child(row)
+			hints.move_child(row, hints.get_child_count() - 2)
+
 # ------------------------------------------------------------------ panels
 func open_panel(panel: String, data: Dictionary = {}) -> void:
 	if panel == "settings": data["settings"] = true
+	if panel == "blueprints" and not _extra_panels.has("blueprints"):
+		data["tab"] = "housing"
+		panel = "build"
 	panel = ALIASES.get(panel, panel)
 	if panel == "chat":
 		chat.open_input()
 		return
-	if not PANELS.has(panel):
+	if not PANELS.has(panel) and not _extra_panels.has(panel):
 		push_warning("HUD: unknown panel '%s'" % panel)
 		return
 	if current_panel == panel:
@@ -159,7 +245,7 @@ func open_panel(panel: String, data: Dictionary = {}) -> void:
 		_close_current(false)
 	var p: UiPanel = _panels.get(panel)
 	if p == null:
-		var s = load(PANELS[panel])
+		var s = load(_extra_panels.get(panel, PANELS.get(panel, "")))
 		p = s.new()
 		p.panel_name = panel
 		p.close_requested.connect(close_panel)
@@ -262,7 +348,7 @@ func _input(e: InputEvent) -> void:
 			fo.release_focus()
 		else:
 			return
-	if _has_dialog(): return
+	if _has_dialog() or not _external.is_empty(): return
 	var build_active := _build_mode_active()
 	if e.is_action_pressed("pause") or (e is InputEventKey and e.keycode == KEY_ESCAPE):
 		if current_panel != "": close_panel()
@@ -290,6 +376,11 @@ func _input(e: InputEvent) -> void:
 	elif e.is_action_pressed("build_mode"):
 		toggle_panel("build")
 		get_viewport().set_input_as_handled()
+
+func _on_any_panel_toggled(panel: String, open: bool) -> void:
+	if panel == current_panel or PANELS.has(panel) or _extra_panels.has(panel) or panel == "chat": return
+	if open: _external[panel] = true
+	else: _external.erase(panel)
 
 func _has_dialog() -> bool:
 	for c in root.find_children("*", "Control", true, false):

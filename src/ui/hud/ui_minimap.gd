@@ -32,6 +32,18 @@ var _player_pos := Vector3(Layout.SPAWN)
 var _heading := 0.0
 var _built := false
 var _label: Label
+var _waypoints := {}   # id -> {pos: Vector3, color: Color}
+var _pulse := 0.0
+
+## Public (Quests/Events): a soft pulsing pin; clamped to the rim when off-map.
+func set_waypoint(id: String, world_pos: Vector3, color: Color = UiStyle.GOLD) -> void:
+	_waypoints[id] = {"pos": world_pos, "color": color}
+
+func clear_waypoint(id: String) -> void:
+	_waypoints.erase(id)
+
+func clear_waypoints() -> void:
+	_waypoints.clear()
 
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_PASS
@@ -175,7 +187,8 @@ static func _river_dist(x: float, z: float) -> float:
 	return minf(best, lake)
 
 # ------------------------------------------------------------------ live
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
+	_pulse += delta
 	var me := Net.local_player()
 	if me:
 		_player_pos = me.global_position
@@ -241,6 +254,18 @@ func _draw_marks() -> void:
 		if not _inside(m3):
 			m3 = c + (m3 - c).normalized() * (r - 8)
 		_dot(ci, m3, _peer_color(pid), 7.0)
+	# waypoints
+	for wid in _waypoints:
+		var wp: Dictionary = _waypoints[wid]
+		var m4 := _to_map(wp.pos)
+		var off := not _inside(m4, 12)
+		if off: m4 = c + (m4 - c).normalized() * (r - 14)
+		var pr := 9.0 + sin(_pulse * 4.0) * 2.0
+		ci.draw_circle(m4, pr + 6, Color(wp.color, 0.25 + 0.15 * sin(_pulse * 4.0)))
+		ci.draw_circle(m4 + Vector2(0, 1.5), pr + 2, Color(0, 0, 0, 0.25))
+		ci.draw_circle(m4, pr + 2, Color.WHITE)
+		ci.draw_circle(m4, pr, wp.color)
+		ci.draw_circle(m4, pr * 0.35, Color.WHITE)
 	# me: heading arrow
 	var fwd := Vector2(sin(_heading), -cos(_heading))
 	var side := Vector2(-fwd.y, fwd.x)

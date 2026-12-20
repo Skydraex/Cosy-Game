@@ -1,0 +1,159 @@
+{
+  "greetings": {
+    "morning": [
+      "Morning! I've already built a shelf! It's 6am! Do you want a shelf?",
+      "{player}! Hi! Good morning! I had an idea in the night and it's a GREAT idea!",
+      "Morning! Smell that? Fresh-cut birch. Best smell in the world. After bread. Don't tell Maple."
+    ],
+    "afternoon": [
+      "Afternoon! Need a blueprint? A room? A whole wing? I'm very available!",
+      "Hi hi hi! Look at this joint. Dovetail. Perfect. Okay, nearly perfect.",
+      "Oh, it's you! Hold this end. No, the other end. Perfect!"
+    ],
+    "evening": [
+      "Evening! I'm sketching plans for the bridge. Do bridges need railings? Yes. Fun ones.",
+      "Packing up! Well, I say packing up. I'll be sketching all night.",
+      "Tavern later? Board games? I'll win. Then I'll apologise. Then I'll win again."
+    ],
+    "night": [
+      "Can't sleep! Too many ideas! Do you think a house could have a slide?",
+      "Shh, I'm measuring the moon. Just kidding. Unless...",
+      "Go to bed, {player}! Rest those building arms!"
+    ]
+  },
+  "weather": {
+    "clear": [
+      "Perfect building weather! Everything dries! Everything stands!"
+    ],
+    "cloudy": [
+      "Clouds. Fine. Nothing's getting rained on yet. Quick, build faster!"
+    ],
+    "rain": [
+      "Sanding is a rain job! Under the lean-to, everyone!",
+      "Rain shows you every leak. I love it. I hate it. I love it."
+    ],
+    "storm": [
+      "Everyone's shutters holding? I'm doing roof rounds!"
+    ],
+    "fog": [
+      "Measure twice. In fog, measure three times."
+    ],
+    "windy": [
+      "Kite weather! I've built a box kite. It's basically a flying room."
+    ],
+    "rainbow": [
+      "A rainbow is just a very good arch. Structurally? Gorgeous."
+    ]
+  },
+  "friendship": {
+    "1": [
+      "Rowan! Carpenter! I sell room blueprints! Attach them to your house and boom, more house!",
+      "Every plot starts with a little cottage. Then you grow it. Rooms! Doorways! Porches!",
+      "Blueprint notes are on the back. Please read the notes. Please."
+    ],
+    "2": [
+      "I came here to fix one roof. Three years ago. Everything here needs fixing and I LOVE that.",
+      "My house has two walls. It's fine. It's airy. It's a design choice.",
+      "Brann makes me nails. Tiny perfect nails. I think he's secretly an artist."
+    ],
+    "3": [
+      "I lose at board games and get really sad and then I'm fine. It's a whole process.",
+      "The Murmur bridge creaks in a minor key. It needs me.",
+      "There used to be a pavilion by the lake for the Festival. I've found the old foundations!"
+    ],
+    "4": [
+      "I put up the third wall! For you! Well. For guests. You're a guest. You're THE guest.",
+      "I always moved on after a job. Never stayed long enough to see people live in what I built.",
+      "You've got a builder's eye now. Don't argue. I can tell."
+    ],
+    "5": [
+      "I'm staying. In Hearthvale. Forever. I even bought a doormat.",
+      "Best thing I ever built was this, you know. Not a thing. Us. The village. All of it.",
+      "When the pavilion's done, I want you to cut the ribbon. No arguments. I'll build you scissors."
+    ]
+  },
+  "idle": [
+    "Measure twice... measure again...",
+    "Ow. Thumb. Fine! Fine.",
+    "Ooh, what if the window was ROUND?",
+    "*whistles and saws*"
+  ],
+  "gift": {
+    "love": [
+      "WOW. Look at the grain on this! {player}! You get me!",
+      "Oh, I'm going to build something AMAZING with this! You'll see! Thank you!"
+    ],
+    "like": [
+      "Ooh, useful! Thanks a bunch!",
+      "This is great! It's going straight on the pile. The good pile."
+    ],
+    "neutral": [
+      "Oh! Thanks! I'll... figure something out!",
+      "Thank you! Everything's useful if you're brave enough."
+    ],
+    "dislike": [
+      "Oh no, a moth! It's eaten my... no, it's just sitting there. Thank you. I think.",
+      "Flowers! Lovely! They'll get sawdust on them. Sorry flowers."
+    ]
+  },
+  "farewell": [
+    "Bye! Build something!",
+    "See you! Mind the planks!"
+  ],
+  "events": {
+    "starfall": [
+      "If a star lands on my roof, I'm keeping it. Free lighting!"
+    ],
+    "merchant": [
+      "Do they have exotic hinges? Please let them have exotic hinges."
+    ],
+    "golden_shoal": [
+      "I'm not a fisher, but I am an enthusiastic net-holder!"
+    ],
+    "firefly_bloom": [
+      "I'm going to design a lantern that looks just like a firefly. Watch this space."
+    ],
+    "butterfly_migration": [
+      "One landed on my blueprint! Right on the porch! It approves!"
+    ],
+    "lost_pet": [
+      "Biscuit can't have gone far! Unless he can climb. Can dogs climb? I'll check the roofs."
+    ],
+    "plaza_picnic": [
+      "I built the picnic tables! Sit on them! They're very sturdy! Please test them!"
+    ],
+    "music_night": [
+      "I built the stage! Dance on it! Carefully! It's new!"
+    ],
+    "mushroom_ring": [
+      "A perfect circle! Nature did that with no compass! Respect."
+    ],
+    "grand_oak": [
+      "ELDER WOOD! Imagine an elder-wood table! An elder-wood door! An elder-wood everything!"
+    ],
+    "ore_surge": [
+      "Crystal windows! Is that possible? I'm going to find out!"
+    ],
+    "rainbow_bloom": [
+      "Rainbow flowers! I'm building a window box for them. A rainbow window box!"
+    ],
+    "giant_crop": [
+      "I'm building a wheelbarrow big enough for that crop. Give me ten minutes. Twenty."
+    ],
+    "lantern_night": [
+      "I wished for the pavilion. Then I remembered I can just build it. So I wished for you guys instead."
+    ],
+    "kite_day": [
+      "My box kite flies! It flies! It's a flying room! Nobody look at the crash!"
+    ],
+    "frog_chorus": [
+      "The frogs sound like the bridge creaking. In a nice way."
+    ],
+    "duck_parade": [
+      "I'm going to build them a duck ramp for the pond. Ducks deserve accessibility."
+    ],
+    "wisp_chase": [
+      "I tried to measure the wisp. It's exactly one wisp long. Science!"
+    ]
+  }
+}

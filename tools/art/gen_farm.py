@@ -39,11 +39,20 @@ def post(m, x, y, h, w=0.16, col="wood", cap=True):
 
 
 def fence():
+    """2 m crooked storybook fence: rounded posts, bowed rails (posts sit exactly on x = +-1 so segments share them)."""
     m = Model("fence")
-    for x in (-1.0, 1.0):
-        post(m, x, 0, 1.0, col="wood")
-    for z, col in ((0.38, "wood_light"), (0.74, "wood_light")):
-        m.add(box(2.0, 0.07, 0.15, bevel=0.025, seg=1, loc=(0, 0, z)), col)
+    for k, x in enumerate((-1.0, 1.0)):
+        p = cyl(0.09, 0.08, 1.0, segs=8, bevel=0.03, loc=(x, 0, 0), rot=(0, 3 if k else -2, 0))
+        m.add(p, "wood")
+        m.add(sphere(0.085, 8, 4, loc=(x + (0.05 if k else -0.035), 0, 1.0), scale=(1, 1, 0.55)), "wood")
+    for z, bow in ((0.38, 0.03), (0.74, -0.025)):
+        r = cyl(0.065, 0.065, 2.0, segs=7, rot=(0, 90, 0), loc=(-1.0, 0, z))
+        long_e = [e for e in r.edges if abs(e.verts[0].co.x - e.verts[1].co.x) > 1.0]
+        bmesh.ops.subdivide_edges(r, edges=long_e, cuts=4, use_grid_fill=False)
+        for v in r.verts:
+            v.co.z += bow * math.cos(v.co.x * math.pi / 2)
+            v.co.y *= 0.8
+        m.add(r, "wood_light")
     return m
 
 
@@ -244,7 +253,82 @@ def sign():
     return m
 
 
+def soft_slab(w, d, h, r, loc=(0, 0, 0), wobble=0.0, seed=0):
+    """Pillowy rounded slab: bevelled box + subdivision smoothing + gentle wobble."""
+    rnd = random.Random(seed)
+    bm = box(w, d, h, bevel=r, seg=3, base=True, loc=loc)
+    if wobble:
+        for v in bm.verts:
+            if v.co.z > loc[2] + h * 0.6:
+                v.co.z += rnd.uniform(-wobble, wobble)
+    return bm
+
+
+def garden_plot():
+    """1x1 tile (2 x 2 m) soil patch. Soil surface at y = 0.12."""
+    m = Model("garden_plot")
+    m.add(soft_slab(1.9, 1.9, 0.12, 0.06, wobble=0.012, seed=1), "soil", smooth=True, sharp=70, grad_range=(0, 0.12))
+    rnd = random.Random(2)
+    n = 18
+    for k in range(n):
+        t = k / n * 4
+        side, f = int(t), t - int(t)
+        x, y = [(-1 + 2 * f, -1), (1, -1 + 2 * f), (1 - 2 * f, 1), (-1, 1 - 2 * f)][side]
+        m.add(rock(0.1, 0, 0.2, 10 + k, loc=(x * 0.97, y * 0.97, 0), scale=(1.2, 1.0, 0.7)), "stone_light" if k % 3 else "stone", smooth=False)
+    for k in range(5):
+        a = rnd.uniform(0, 6.28)
+        m.add(leaf(0.18, 0.05, 0.01, 3, bend=10, fold=0.2, rot=(55, 0, math.degrees(a)), loc=(math.cos(a) * 1.0, math.sin(a) * 1.0, 0)), "grass")
+    return m
+
+
+def raised_bed(name, quality=False):
+    """3x3 tiles (6 x 6 m) raised bed. Soil surface at y = 0.35. Tile centres at x,z in {-2, 0, 2}."""
+    m = Model(name)
+    W = 6.0
+    H = 0.42
+    m.add(soft_slab(W - 0.25, W - 0.25, 0.35, 0.08, wobble=0.015, seed=3), "soil", smooth=True, sharp=70, grad_range=(0, 0.35))
+    rnd = random.Random(4)
+    plank = "plank_paint" if quality else "oak_bark"
+    plank2 = "sage" if quality else "wood"
+    for side in range(4):
+        rot = side * 90
+        # two stacked rounded boards per side, slightly bowed
+        for k, z in enumerate((0.0, 0.2)):
+            bm = cyl(0.11, 0.11, W - 0.1, segs=8, rot=(0, 90, 0), loc=(-(W - 0.1) / 2, 0, 0))
+            long_e = [e for e in bm.edges if abs(e.verts[0].co.x - e.verts[1].co.x) > 1.0]
+            bmesh.ops.subdivide_edges(bm, edges=long_e, cuts=6, use_grid_fill=False)
+            for v in bm.verts:
+                v.co.y *= 0.75
+                v.co.y += 0.03 * math.sin(v.co.x * 1.1 + side + k)  # hand-made bow
+                v.co.z += 0.015 * math.sin(v.co.x * 2.3 + k)
+            xf(bm, loc=(0, -(W / 2 - 0.08), 0.11 + z), )
+            xf(bm, rot=(0, 0, rot))
+            m.add(bm, plank if k == 0 else plank2, grad_range=(0, H))
+    for sx in (-1, 1):
+        for sy in (-1, 1):
+            cx, cy = sx * (W / 2 - 0.08), sy * (W / 2 - 0.08)
+            if quality:
+                m.add(lathe([(0.2, 0), (0.22, 0.1), (0.18, 0.5), (0.2, 0.55), (0.12, 0.62), (0, 0.64)], 8, loc=(cx, cy, 0)), "stone_light")
+                # flower tuft on top of each corner post
+                for j in range(4):
+                    a = j * 90 + 45
+                    m.add(sphere(0.06, 6, 4, loc=(cx + math.cos(math.radians(a)) * 0.08, cy + math.sin(math.radians(a)) * 0.08, 0.66)),
+                          ["flower_pink", "flower_yellow", "flower_white", "rose"][j], grad=False)
+                m.add(sphere(0.12, 8, 5, loc=(cx, cy, 0.64), scale=(1, 1, 0.5)), "leaf")
+            else:
+                m.add(cyl(0.15, 0.13, 0.55, segs=8, bevel=0.04, loc=(cx, cy, 0)), "wood_dark")
+                m.add(sphere(0.135, 8, 4, loc=(cx, cy, 0.55), scale=(1, 1, 0.45)), "wood_dark")
+    if quality:
+        # little brass plaque on the front
+        m.add(box(0.5, 0.04, 0.2, bevel=0.03, seg=2, loc=(0, W / 2 + 0.02, 0.22)), "brass", mat="metal")
+        m.add(sphere(0.05, 8, 4, loc=(0, W / 2 + 0.05, 0.22), scale=(1, 0.4, 1)), "leaf_light")
+    return m
+
+
 if __name__ == "__main__":
+    export(garden_plot(), "farm/garden_plot")
+    export(raised_bed("garden_bed"), "farm/garden_bed")
+    export(raised_bed("quality_bed", True), "farm/quality_bed")
     export(soil("soil_tilled"), "farm/soil_tilled")
     export(soil("soil_watered", "soil_wet", "soil_dark"), "farm/soil_watered")
     export(fence(), "farm/fence")

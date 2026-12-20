@@ -1,0 +1,17 @@
+{
+ "label": "Turn-up Shorts",
+ "hides": [
+  "Body_Pelvis"
+ ],
+ "colours": {
+  "primary": "Shorts",
+  "secondary": "Turn-ups"
+ },
+ "slot": "bottom",
+ "id": "shorts",
+ "tris": 8981,
+ "materials": [
+  "primary",
+  "secondary"
+ ]
+}

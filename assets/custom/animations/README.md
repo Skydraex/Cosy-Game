@@ -1,0 +1,106 @@
+# Hearthvale custom animations (Animation team)
+
+New Disney-style clips authored on the **KayKit Rig_Medium skeleton** (same bones/rest as every
+`assets/kaykit/characters/*.glb`, so they play on `CharacterModel` and on any Charart body that uses that skeleton).
+
+| file | what |
+|---|---|
+| `hv_anims.res` | `AnimationLibrary` → add as library **`hv`** (`play("hv/axe_chop_2h")`). 44 clips + 5 fishing aliases. |
+| `hv_anims.json` | sidecar: per clip `length`, `loop`, `impact` (normalized 0..1), `events` (normalized), `held`, `replaces`, `speed`, `notes`. Aliases are `{"alias_of": clip}`. |
+
+Tracks: `Rig/Skeleton3D:<bone>` rotation tracks for all 23 deform bones, position tracks for `root`/`hips`,
+30 fps baked, linear. `loop_mode` is set (LOOP_LINEAR for loops). Loops are whole frames with last frame == first.
+No root motion (all in place).
+
+## Conventions
+- **Held tools** sit in `handslot.r` with `CharacterModel.GRIPS` positions and **rot (0,180,0) for axe, pickaxe, hoe,
+  hammer, watering_can** (rod/net (0,0,0)) — Player team has applied this. 2H clips (axe 2H, pickaxe, hoe, rod) put the
+  left hand on the shaft by IK; it slides along the handle where needed.
+- Swing targets (character faces -Z in Godot / forward):
+  axe 2H: horizontal chop at ~0.8 m height, blade ~1.2 m in front · axe 1H: diagonal chop, ~0.85 m ·
+  pickaxe: rock top 0–0.6 m, ~1 m in front · hoe: blade into the soil ~1 m in front, then dragged back ·
+  hammer: waist height ~0.6 m in front · net: sweep right→left at ~0.8 m, ends ~1.3 m in front ·
+  water: spout sweeps right→left over ~1.2 m in front between `pour_start` and `pour_end`.
+- **impact** = the frame the tool connects (fire `tool_impact`, hit-stop, chips/sparks, SFX there).
+  Fishing: `fish_cast` releases the line at `release`; `fish_catch` lifts the fish out at `fish_out`.
+- **Locomotion** clips are in-place cycles; `speed` = natural ground speed. Play with
+  `speed_scale = velocity / speed` (they are springy enough to be sped up 2x). Events `step_l`/`step_r` = heel strikes.
+- **Seats** (`sit_bench_*`): same placement as KayKit `Sit_Chair_*` — stand in front of the seat with your back to it;
+  seat height 0.5 m (KayKit chairs/stools). Chibi legs dangle and swing.
+- **Ground sit** (`sit_ground_*`): same placement as KayKit `Sit_Floor_*`.
+- **Bed** (`bed_get_in` → `bed_sleep` loop → `bed_get_out`): stand on the floor beside the bed's long side with your
+  **back to the bed** (like sitting on a chair). The sleeper ends lying on their back along the bed, hips **0.80 m behind**
+  the start point, mattress top **0.55 m** (KayKit `bed_single_A`/`bed_double_A`), **head towards the character's left**.
+  So: place the player at `bed_side_point`, face away from the bed, with the headboard on the player's left.
+- `eat` / `drink` / `fish_show` hold the item in the right hand (Player's fit-to-palm path). `plant_seed` holds the seed bag.
+- `craft_bench`: work surface ~0.9 m in front · `cook_stir`: pot rim ~0.75 m, stirring hand circles 0.4 m in front.
+- Talk clips (`talk_1..4`, `listen`) are loops that start/end near a neutral stance, so NPCs can cut between them
+  with the usual 0.2 s crossfade. `nod`, `talk_laugh` are one-shots.
+
+## Clips
+| clip | length s | loop | impact (normalized, sec, frame@30) | events (normalized) | authored with | replaces | notes |
+|---|---|---|---|---|---|---|---|
+| `axe_chop_1h` | 0.87 | once | 0.508 (0.44s, f13) | – | axe | 1H_Melee_Attack_Chop | Lighter one-handed diagonal chop (higher tiers / quick hits). Loop per hit. |
+| `axe_chop_2h` | 1.07 | once | 0.525 (0.56s, f17) | – | axe | 1H_Melee_Attack_Chop | Two-handed horizontal chop into a trunk in front (~0.8 m high, ~1.2 m away). Loop it per hit. |
+| `bed_get_in` | 2.40 | once | – | on_bed 0.292 | – | Lie_Down | Sit on the bed edge, swing the legs up and flop onto the pillow. Ends in bed_sleep. |
+| `bed_get_out` | 2.20 | once | – | – | – | Lie_StandUp | Reverse of bed_get_in with a stretch: sit up, swing legs down, hop off the bed. |
+| `bed_sleep` | 4.40 | loop | – | – | – | Lie_Idle | Loop: asleep on the back, slow breathing, head turned on the pillow. See README for bed placement convention. |
+| `cook_stir` | 1.20 | loop | – | – | – | – | Loop: stirring a pot in front (spoon/ladle in the right hand, optional), hand on hip, swaying. |
+| `craft_bench` | 3.20 | loop | 0.050 (0.16s, f5) | tap1 0.050, tap2 0.181, tap3 0.312 | – | Interact | Loop at a workbench: three taps, fiddly two-hand twisting, holds it up to inspect. |
+| `drink` | 2.30 | once | 0.165 (0.38s, f11) | sip 0.165 | – | – | Mug up, head back, three gulps, refreshed 'ahh!'. |
+| `eat` | 2.20 | once | 0.204 (0.45s, f13) | bite 0.204 | – | Use_Item | Lift the food, chomp, happy chewing wiggle, 'mmm!' tummy pat with a little heel lift. |
+| `emote_clap` | 0.43 | loop | 0.500 (0.22s, f6) | – | – | – | Loop: one enthusiastic clap per cycle (impact = hands meet). |
+| `emote_dance` | 1.60 | loop | – | beat 0.000 | – | – | Loop: bouncy 4-beat happy dance (100 bpm-ish): fist up, jazz arms, other fist, spirit fingers. |
+| `emote_laugh` | 2.07 | once | – | slap 0.610 | – | – | Big belly laugh: rocks back holding the tummy with quick chuckles, then knee slaps. |
+| `emote_shrug` | 1.50 | once | – | – | – | – | Dip, then palms-up shrug with a head tilt, hold, relax. |
+| `emote_think` | 3.20 | loop | – | – | – | – | Loop: hand on chin, head tilted, finger taps, eyes drift. |
+| `emote_wave` | 1.87 | once | – | – | – | Cheer | Bright friendly wave: dip, hand pops up beside the head, five waves with a bob, hand on hip. |
+| `emote_yawn` | 3.40 | once | – | – | – | – | Big stretch-yawn with arms up and head back, then a droopy eye rub. |
+| `fish_cast` | 1.20 | once | 0.400 (0.48s, f14) | release 0.400 | fishing_rod | 1H_Ranged_Shoot | Wind the rod back behind the head, whip forward, line released at 'release'; settles into fish_wait. |
+| `fish_catch` | 1.10 | once | 0.291 (0.32s, f10) | fish_out 0.291 | fishing_rod | 1H_Ranged_Reload | Dip then yank the rod up over the shoulder with a hop; fish leaves the water at 'fish_out'. |
+| `fish_reel` | 0.50 | loop | – | – | fishing_rod | 1H_Ranged_Reload | Loop: leaning back against the fish, left hand cranks, rod tip twitches. |
+| `fish_show` | 2.20 | once | – | pose 0.227 | – | – | Proudly hoists the catch (held model in the right hand) with a happy bounce; ends holding the pose. |
+| `fish_wait` | 3.20 | loop | – | – | fishing_rod | 1H_Ranged_Aiming | Loop: patient rod bob, slow breathing, glance at the water. |
+| `hammer_tap` | 0.63 | loop | 0.323 (0.20s, f6) | – | hammer | 1H_Melee_Attack_Chop | Looping build/repair taps aimed at waist height ~0.6 m in front; left hand steadies the work. |
+| `harvest_pull` | 1.90 | once | 0.526 (1.00s, f30) | pop 0.526 | – | PickUp | Crouch, grab with both hands, two tugs, pops the crop out overhead with a little hop, admires it. |
+| `hoe_till` | 1.20 | once | 0.417 (0.50s, f15) | pull_end 0.650 | hoe | 2H_Melee_Attack_Chop | Raise, chop the blade into the soil ~1 m in front, drag it back towards the feet, recover. |
+| `jog` | 0.53 | loop | – | step_l 0.000, step_r 0.500 | – | Running_A | 1.92 m/s Springy jog with a flight phase and pumping arms (in place). |
+| `listen` | 3.60 | loop | – | – | – | – | NPC listen loop: hands clasped, weight shift, small attentive nod. |
+| `net_swoop` | 1.27 | once | 0.410 (0.52s, f16) | – | bug_net | 1H_Melee_Attack_Slice_Horizontal | Wind-up to the right, lunge step forward, net sweeps right-to-left and claps down over the bug. |
+| `nod` | 1.10 | once | – | – | – | – | Two friendly nods ('yes!'). |
+| `pickaxe_strike` | 1.10 | once | 0.527 (0.58s, f17) | – | pickaxe | 2H_Melee_Attack_Chop | Overhead pick strike at a rock in front (ground..0.6 m high), springy bounce-back. Loop per hit. |
+| `plant_seed` | 2.40 | once | 0.675 (1.62s, f49) | seed_drop 0.542, pat 0.675, pat2 0.767 | seed_bag | Interact | Crouch, left hand scoops a hole, right drops a seed, two pats, proud little stand. Held: seed bag. |
+| `sit_bench_down` | 1.00 | once | – | seated 0.550 | – | Sit_Chair_Down | Glance back, reach for the seat, plop down with a bounce. Ends in sit_bench_idle. |
+| `sit_bench_idle` | 4.80 | loop | – | – | – | Sit_Chair_Idle | Loop: seated on a bench/chair (seat 0.5 m, same placement as Sit_Chair_Idle), legs swinging, hands on the seat, looking around. |
+| `sit_bench_up` | 0.80 | once | – | – | – | Sit_Chair_StandUp | Lean, push off the seat, hop up to standing. |
+| `sit_ground_down` | 1.10 | once | – | seated 0.564 | – | Sit_Floor_Down | Squat and plop onto the ground; ends in sit_ground_idle. |
+| `sit_ground_idle` | 5.00 | loop | – | – | – | Sit_Floor_Idle | Loop: sitting on the grass leaning back on the hands, toes wiggling, gazing about. |
+| `sit_ground_up` | 1.10 | once | – | – | – | Sit_Floor_StandUp | Rock forward onto the hands and pop back up. |
+| `talk_1` | 2.80 | loop | – | – | – | – | NPC talk loop: explaining with open-palm offers. |
+| `talk_2` | 2.60 | loop | – | – | – | – | NPC talk loop: animated storytelling, 'it was THIS big!'. |
+| `talk_3` | 3.00 | loop | – | – | – | – | NPC talk loop: points off to the side, then turns back to you. |
+| `talk_4` | 2.80 | loop | – | – | – | – | NPC talk loop: hands on hips, sassy head bobs, a hand flick for emphasis. |
+| `talk_laugh` | 1.70 | once | – | – | – | – | Giggle behind a hand with shaking shoulders. |
+| `walk_carry` | 0.90 | loop | – | step_l 0.000, step_r 0.500 | – | – | 0.48 m/s Carrying something in both hands in front of the chest (attach the item between the palms / chest). |
+| `walk_happy` | 0.83 | loop | – | step_l 0.000, step_r 0.500 | – | Walking_A | 0.64 m/s Bouncy happy walk (in place). Natural ground speed in 'speed'. |
+| `water_pour` | 1.80 | once | 0.289 (0.52s, f16) | pour_start 0.289, pour_end 0.722 | watering_can | Use_Item | Lift, tilt and sweep the spout right-to-left over the tile(s) in front, tip back. |
+
+Aliases (same Animation resource, for the Fishing team's lookup): `Fishing_Cast`→`fish_cast`, `Fishing_Idle`→`fish_wait`,
+`Fishing_Reel`→`fish_reel`, `Fishing_Land`→`fish_catch`, `Fishing_Show`→`fish_show`.
+
+## How they're made (tools/anim/, Animation team)
+- `tools/anim/hvanim/` — Python (bpy 4.2 headless) authoring toolkit: pose keys in character space
+  (`P(right, fwd, up)`, `R(fwd, side, turn)`), IK hand targets (`Hand`, `Tool(pos, shaft, blade)`, `OnTool` for the
+  second hand), IK feet, our own curve engine (Catmull-Rom arcs + per-segment easing `in/out/inout/back/hold`, stop keys
+  for pose-to-pose holds, per-channel overlap delays: hips lead, chest/head drag behind), baked to per-frame FK.
+- `tools/anim/hvanim/clips/*.py` — the clip definitions (tools_swing, farm, fishing, locomotion, emotes, social).
+- Rebuild: `source /home/claude/tools/bpyenv/bin/activate && python tools/anim/build.py` (→ `tools/anim/baked/*.json`),
+  then `tools/godot.sh --headless -s res://tools/anim/make_library.gd` (→ `hv_anims.res` + `.json`).
+- Preview: `python tools/anim/build.py <clip> --preview [--frames=8 --view=front34|side|front --views=side]` renders a
+  Cycles contact sheet (with the Art team's tool GLB in the hand, impact frame marked red) to `/tmp/hvprev/<clip>.png`.
+- Godot check: `tests/anim_lineup.tscn -- --shot=/tmp/a.png --clips=axe_chop_2h@0.53,pickaxe_strike@0.5 --held=axe,pickaxe`.
+
+## Known gaps
+- KayKit hands are mittens: no finger posing (pointing/thumbs-up read through the arm only).
+- No facial animation (the rig has no face bones) — expressions come from head/body.
+- Bed clips assume the KayKit bed height (0.55 m); other beds need the model offset vertically.

@@ -1,5 +1,7 @@
 class_name UiBuildPanel
 extends UiPanel
+
+const HOUSING := "/root/Main/WorldRoot/Housing"
 ## Build catalogue (B): category tabs, grid of cards with model icon, cost and level lock.
 ## Choosing one closes the panel and calls Farm.enter_build_mode(id).
 
@@ -39,6 +41,10 @@ func _build() -> void:
 	move.pressed.connect(func(): _enter(""))
 	foot.add_child(move)
 
+func open(p_data: Dictionary) -> void:
+	if p_data.has("tab"): _cat = String(p_data.tab)
+	super(p_data)
+
 func refresh() -> void:
 	if _grid == null: return
 	var entries := UiGp.catalogue()
@@ -50,6 +56,9 @@ func refresh() -> void:
 	var cats := []
 	for e in entries:
 		if not e.get("category", "") in cats: cats.append(e.get("category", ""))
+	var blueprints := ItemDB.by_category("blueprint")
+	if blueprints.size() > 0 or get_node_or_null(HOUSING) != null:
+		cats.append("housing")
 	var g := ButtonGroup.new()
 	for c in ["all"] + cats:
 		var b := UiStyle.button("Everything" if c == "all" else UiStyle.CATEGORY_NAMES.get(c, String(c).capitalize()), "TabButton")
@@ -61,6 +70,13 @@ func refresh() -> void:
 			refresh())
 		_cats.add_child(b)
 	UiStyle.clear(_grid)
+	if _cat == "housing":
+		_hint.text = "Attach a room blueprint to your house at a doorway. Buy blueprints at the market."
+		if blueprints.is_empty():
+			_grid.add_child(UiStyle.label("No room blueprints yet.", 18, UiStyle.INK_SOFT, "text"))
+		for bp in blueprints:
+			_grid.add_child(_blueprint_card(bp, has_plot))
+		return
 	if entries.is_empty():
 		_grid.add_child(UiStyle.label("The build catalogue is empty.", 18, UiStyle.INK_SOFT, "text"))
 		return
@@ -132,3 +148,35 @@ func _enter(id: String) -> void:
 	close_requested.emit()
 	if f and f.has_method("enter_build_mode"):
 		f.enter_build_mode.call_deferred(id)
+
+func _blueprint_card(it: Dictionary, has_plot: bool) -> Control:
+	var id := String(it.id)
+	var owned := Inventory.count(id)
+	var b := Button.new()
+	b.theme_type_variation = "RowButton"
+	b.custom_minimum_size = Vector2(196, 226)
+	b.tooltip_text = String(it.get("desc", it.get("name", id)))
+	var hn := get_node_or_null(HOUSING)
+	b.disabled = not has_plot or hn == null or not hn.has_method("enter_attach_mode")
+	var v := UiStyle.vbox(4)
+	v.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	v.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, 10)
+	b.add_child(v)
+	var ic := UiItemIcon.new(id)
+	ic.custom_minimum_size = Vector2(96, 96)
+	ic.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	v.add_child(ic)
+	var n := UiStyle.label(String(it.get("name", id)), 18, UiStyle.INK, "head")
+	n.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	n.clip_text = true
+	n.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	v.add_child(n)
+	var l := UiStyle.label(("%d owned" % owned) if owned > 0 else "Buy at the market", 15, UiStyle.LEAF_DARK if owned > 0 else UiStyle.INK_SOFT, "bold")
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	v.add_child(l)
+	b.pressed.connect(func():
+		var h := get_node_or_null(HOUSING)
+		close_requested.emit()
+		if h and h.has_method("enter_attach_mode"): h.enter_attach_mode.call_deferred(id))
+	return b

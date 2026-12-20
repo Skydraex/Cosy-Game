@@ -38,6 +38,7 @@ uniform float sway_height = 6.0;
 uniform vec3 trans_color = vec3(0.9, 1.0, 0.45);
 uniform float translucency : hint_range(0.0, 2.0) = 0.55;
 uniform float wrap : hint_range(0.0, 1.0) = 0.45;
+uniform float rim_keep : hint_range(0.0, 1.0) = 0.6;   // how much of the shared rim/spec leaves keep
 group_uniforms;
 
 varying vec3 v_world;
@@ -91,7 +92,7 @@ void fragment() {
 	c *= 1.0 + (n - 0.5) * 2.0 * noise_strength;
 	ALBEDO = max(c, vec3(0.0));
 	ROUGHNESS = 0.95;
-	SPECULAR = 0.15;
+	SPECULAR = 0.0;
 	vec3 e = emission.rgb * emission_energy;
 	if (emission_pulse > 0.0) {
 		e *= 1.0 + emission_pulse * sin(TIME * 1.3 + dot(v_world, vec3(0.9, 0.5, 0.7)));
@@ -103,6 +104,8 @@ void fragment() {
 }
 
 void light() {
+	vec3 spec_dummy = vec3(0.0);
 	ld_light(NORMAL, LIGHT, VIEW, LIGHT_COLOR, ATTENUATION, LIGHT_IS_DIRECTIONAL,
-			wrap, translucency, trans_color, 0.8, DIFFUSE_LIGHT, SPECULAR_LIGHT);
+			wrap, translucency, trans_color, 0.8, DIFFUSE_LIGHT, spec_dummy);
+	SPECULAR_LIGHT += spec_dummy * rim_keep;
 }

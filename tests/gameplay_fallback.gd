@@ -137,8 +137,13 @@ static func ensure(tree: SceneTree) -> Node3D:
 
 ## Point the active camera at `target` from an offset (works with any camera).
 static func look(tree: SceneTree, target: Vector3, offset: Vector3) -> void:
-	var cam := tree.root.get_viewport().get_camera_3d()
-	if cam == null: return
+	var cam: Camera3D = tree.root.get_node_or_null("GameplayShotCam")
+	if cam == null:
+		cam = Camera3D.new()
+		cam.name = "GameplayShotCam"
+		cam.fov = 55
+		tree.root.add_child(cam)
+	cam.make_current()
 	cam.global_position = target + offset
 	cam.look_at(target, Vector3.UP)
 

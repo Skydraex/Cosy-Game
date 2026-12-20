@@ -1,0 +1,20 @@
+{
+ "label": "Hooded Cloak",
+ "hides": [
+  "Body_Torso",
+  "Body_UpperArms",
+  "Body_Forearms"
+ ],
+ "colours": {
+  "primary": "Cloak",
+  "secondary": "Shirt"
+ },
+ "slot": "top",
+ "id": "hooded_cloak",
+ "tris": 10979,
+ "materials": [
+  "fixed_brass",
+  "primary",
+  "secondary"
+ ]
+}

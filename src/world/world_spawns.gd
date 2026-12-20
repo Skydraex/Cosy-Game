@@ -6,7 +6,7 @@ extends RefCounted
 
 const KINDS := ["tree_birch", "tree_oak", "tree_maple", "tree_elder", "tree_starwood",
 	"rock_stone", "rock_copper", "rock_iron", "rock_gold", "rock_crystal", "rock_starstone",
-	"berry_bush", "mushroom", "flower", "herb", "fiber", "fish_spot", "bug"]
+	"berry_bush", "mushroom", "flower", "herb", "fiber", "fish_spot", "bug", "moonpetal"]
 
 ## Legacy kinds (v1 spec) map onto the tier-1/equivalent v2 kinds.
 const ALIASES := {"tree": "tree_birch", "rock": "rock_stone", "ore_copper": "rock_copper", "ore_iron": "rock_iron",
@@ -19,7 +19,7 @@ const GLADE_RADIUS := 14.0
 ## Clearance radius (m) each kind keeps from other spawns and from decorative scenery.
 const CLEAR := {"tree_birch": 3.2, "tree_oak": 3.4, "tree_maple": 3.4, "tree_elder": 3.8, "tree_starwood": 3.6,
 	"rock_stone": 2.2, "rock_copper": 2.2, "rock_iron": 2.2, "rock_gold": 2.2, "rock_crystal": 2.2, "rock_starstone": 2.4,
-	"berry_bush": 1.8, "mushroom": 1.2, "flower": 1.2, "herb": 1.2, "fiber": 1.2, "fish_spot": 3.0, "bug": 1.5}
+	"berry_bush": 1.8, "mushroom": 1.2, "flower": 1.2, "herb": 1.2, "fiber": 1.2, "fish_spot": 3.0, "bug": 1.5, "moonpetal": 1.2}
 
 const HASH_CELL := 8.0
 
@@ -86,8 +86,10 @@ func generate() -> void:
 	_scatter("bug", 3, L.center, L.radius * 1.05, L.radius * 1.45, 0.85)
 	_scatter("bug", 3, F.center, F.radius * 0.4, F.radius * 1.0, 0.84)
 	# fishing
+	_scatter("moonpetal", 6, GLADE_CENTER, 2.0, GLADE_RADIUS - 1.0, 0.84)
 	_fish_lake(10)
 	_fish_river(6)
+	_fish_extra()
 
 # ------------------------------------------------------------------------------------------ helpers
 func _scatter(kind: String, count: int, center: Vector3, rmin: float, rmax: float, min_normal_y: float) -> void:
@@ -124,6 +126,8 @@ func land_ok(x: float, z: float, min_normal_y: float = 0.85) -> bool:
 		if absf(x - c.x) < half and absf(z - c.z) < half:
 			return false
 	if gen.path_dist_at(x, z) < 4.0:
+		return false
+	if WorldFeatures.blocks_spawns(x, z):
 		return false
 	if gen.water_sd_at(x, z) < 2.5:
 		return false
@@ -171,6 +175,29 @@ func _fish_river(count: int) -> void:
 			arr.append(Vector3(p.x, Layout.WATER_Y, p.y))
 			occupy(p.x, Layout.WATER_Y, p.y, 6.0)
 			placed += 1
+
+## A couple of spots in each pond and one in the waterfall pool.
+func _fish_extra() -> void:
+	var arr: Array = points["fish_spot"]
+	for pd in WorldFeatures.PONDS:
+		var c: Vector2 = pd[0]
+		var placed := 0
+		for k in 40:
+			if placed >= 2:
+				break
+			var a := _rng.randf() * TAU
+			var r: float = _rng.randf_range(0.0, 0.6) * pd[1]
+			var x := c.x + cos(a) * r
+			var z := c.y + sin(a) * r
+			if gen.height_at(x, z) < Layout.WATER_Y - 0.4 and not is_occupied(x, z, 3.0):
+				arr.append(Vector3(x, Layout.WATER_Y, z))
+				occupy(x, Layout.WATER_Y, z, 3.0)
+				placed += 1
+	var fx := WorldFeatures.FALLS_POOL.x
+	var fz := WorldFeatures.FALLS_POOL.z + 1.5
+	if gen.height_at(fx, fz) < Layout.WATER_Y - 0.4:
+		arr.append(Vector3(fx, Layout.WATER_Y, fz))
+		occupy(fx, Layout.WATER_Y, fz, 3.0)
 
 ## Water at least 0.6 m deep, 2–8 m from the shore (castable from land), spaced apart.
 func _fish_ok(x: float, z: float) -> bool:

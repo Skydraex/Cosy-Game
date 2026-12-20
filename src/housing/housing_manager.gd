@@ -1,2 +1,528 @@
+class_name HousingManager
 extends Node3D
-## Housing (stub). Housing team replaces this.
+## Housing entry point → node "Housing" under WorldRoot (group "housing").
+## Blueprint houses: every claimed plot gets a furnished starter room; players attach 3×3 / 5×5 / 10×10
+## room blueprints at doorway connectors. Houses are enterable (collision, auto doors, cut-away, lights).
+##
+## Data (host-authoritative, replicated, saved with the world):
+##   GameState.world.plots[str(pid)]["house"] = {
+##       "rooms": {rid: {"size": 3|5|10, "gx": int, "gz": int, "rot": 0..3, "style": 0..2, ["furn": [...]]}},
+##       "doors": [edge_key, ...],   # open arches between rooms ("x2,z2" = edge midpoint in half grid units)
+##       "front": edge_key,          # the front door
+##       "next": int }
+##   Grid: unit 1.5 m, origin HouseView.origin_of(pid) (starter room = cells 0..2 × 0..2 at the plot's north-centre).
+## Networking: client → _rq_*.rpc_id(1) (host calls directly) → host validates + mutates → _apply_*.rpc (call_local).
+## Public API: see src/housing/README.md.
+
+var views: Dictionary = {}           # pid -> HouseView
+var attach: HousingAttachMode = null
+var _open_panels: Dictionary = {}
+var _night_cd := 0.0
+var _inside_view: HouseView = null
+var _excluded: Array = []            # RIDs excluded from the camera spring arm while inside
+
+# ================================================================= setup
+func _ready() -> void:
+	add_to_group("housing")
+	_register_items()
+	attach = HousingAttachMode.new()
+	attach.mgr = self
+	add_child(attach)
+	for pid in Layout.PLOTS.size():
+		var v := HouseView.new()
+		v.setup(pid)
+		add_child(v)
+		views[pid] = v
+	if Net.is_host():
+		for pid in Layout.PLOTS.size():
+			if plot_owner(pid) != "" and house_data(pid).is_empty():
+				_set_house(pid, make_starter_house(pid))
+	for pid in views:
+		views[pid].rebuild(house_data(pid))
+	Events.plot_claimed.connect(_on_plot_claimed)
+	Events.use_item.connect(_on_use_item)
+	Events.ui_panel_toggled.connect(func(p, o): _open_panels[p] = o)
+	_update_night(true)
+
+func _register_items() -> void:
+	for d in HouseKit.item_defs():
+		if not ItemDB.has(d.id):
+			ItemDB.register(d)
+
+# ================================================================= helpers / identity
+func farm() -> Node:
+	return get_node_or_null("../Farm")
+
+func my_name() -> String:
+	var f := farm()
+	if f and f.has_method("my_name"): return f.my_name()
+	var n := String(Net.players.get(Net.my_id(), {}).get("name", ""))
+	return n if n != "" else String(GameState.profile.get("name", "Traveller"))
+
+func peer_name(peer: int) -> String:
+	var f := farm()
+	if f and f.has_method("peer_name"): return f.peer_name(peer)
+	if peer == Net.my_id() or peer == 0: return my_name()
+	return Net.player_name(peer)
+
+func plot_owner(pid: int) -> String:
+	if pid < 0 or pid >= Layout.PLOTS.size(): return ""
+	var p = GameState.world.get("plots", {}).get(str(pid), {})
+	return String(p.get("owner", "")) if p is Dictionary else ""
+
+func my_plot_id() -> int:
+	var f := farm()
+	if f and f.has_method("my_plot_id"): return f.my_plot_id()
+	var me := my_name()
+	for i in Layout.PLOTS.size():
+		if plot_owner(i) == me: return i
+	return -1
+
+func local_player() -> Node3D:
+	var p := Net.local_player()
+	if p == null: p = get_tree().get_first_node_in_group("local_player") as Node3D
+	return p
+
+func ui_blocking() -> bool:
+	for k in _open_panels:
+		if _open_panels[k]: return true
+	return false
+
+func view(pid: int) -> HouseView:
+	return views.get(pid, null)
+
+func default_style(pid: int) -> int:
+	return posmod(pid, HouseKit.STYLES.size())
+
+func house_data(pid: int) -> Dictionary:
+	var plots: Dictionary = GameState.world.get("plots", {})
+	var p = plots.get(str(pid), null)
+	if not (p is Dictionary): return {}
+	var h = p.get("house", {})
+	return h if h is Dictionary else {}
+
+func _set_house(pid: int, h: Dictionary) -> void:
+	if not GameState.world.has("plots"): GameState.world["plots"] = {}
+	var plots: Dictionary = GameState.world.plots
+	var k := str(pid)
+	if not (plots.get(k) is Dictionary):
+		plots[k] = {"owner": "", "help": true, "tiles": {}, "buildings": {}}
+	plots[k]["house"] = h
+
+# ================================================================= starter house
+func make_starter_house(pid: int) -> Dictionary:
+	var room := {"size": 3, "gx": 0, "gz": 0, "rot": 0, "style": default_style(pid), "furn": [
+		{"m": "rug", "x": 0.0, "z": 0.45, "r": 0.0},
+		{"m": "bed", "x": -1.28, "z": -0.82, "r": 180.0},
+		{"m": "table", "x": 1.15, "z": -0.2, "r": 0.0},
+		{"m": "chair", "x": 1.15, "z": 0.62, "r": 180.0},
+		{"m": "lamp", "x": 1.5, "z": -1.5, "r": 0.0},
+		{"m": "plant", "x": -1.55, "z": 1.5, "r": 30.0},
+	]}
+	var front: String = HouseRoom.segment_edge(room, "S", 1).key
+	return {"rooms": {"r1": room}, "doors": [], "front": front, "next": 2}
+
+func _on_plot_claimed(pid: int, owner_name: String) -> void:
+	if not Net.is_host() or owner_name == "" or not house_data(pid).is_empty(): return
+	var h := make_starter_house(pid)
+	_set_house(pid, h)
+	_apply_house.rpc(pid, h, "build")
+
+# ================================================================= queries (public)
+## World rects (XZ) of each room's footprint on a plot.
+func house_rects(pid: int) -> Array:
+	var out := []
+	var h := house_data(pid)
+	var o := HouseView.origin_of(pid) if pid >= 0 else Vector3.ZERO
+	for rid in h.get("rooms", {}):
+		var r: Dictionary = h.rooms[rid]
+		var n := int(r.size)
+		out.append(Rect2(o.x + int(r.gx) * HouseKit.U, o.z + int(r.gz) * HouseKit.U, n * HouseKit.U, n * HouseKit.U))
+	return out
+
+## SPEC/Farm: interior volumes (world AABBs, inside the walls) of a plot's house.
+func get_house_bounds(pid: int) -> Array:
+	var out := []
+	var v := view(pid)
+	if v:
+		for r in v.rooms.values(): out.append(r.interior_aabb())
+	return out
+
+## True if a world position is inside any house (any plot).
+func is_inside(pos: Vector3) -> bool:
+	for v in views.values():
+		if v.contains(pos): return true
+	return false
+
+## Plot id whose house contains pos, or -1.
+func house_at(pos: Vector3) -> int:
+	for pid in views:
+		if views[pid].contains(pos): return pid
+	return -1
+
+## True if a ground rect (world XZ) overlaps a house footprint (incl. a little porch room) — Farm uses this.
+func blocks_rect(pid: int, r: Rect2) -> bool:
+	for hr in house_rects(pid):
+		if (hr as Rect2).grow(0.4).intersects(r): return true
+	var d := get_house_door(pid)
+	if d != Vector3.ZERO and Rect2(d.x - 0.9, d.z - 0.9, 1.8, 1.8).intersects(r): return true
+	return false
+
+## NPC team: world point just outside the front door (on the step), facing out. Vector3.ZERO if no house.
+func get_house_door(pid: int) -> Vector3:
+	var h := house_data(pid)
+	var front := String(h.get("front", ""))
+	if front == "": return Vector3.ZERO
+	var xz := front.split(",")
+	var mid := Vector2(float(xz[0]) * 0.5, float(xz[1]) * 0.5)
+	var out := _front_out(h, front)
+	var o := HouseView.origin_of(pid)
+	return o + Vector3(mid.x + out.x * 0.8, 0, mid.y + out.y * 0.8) * HouseKit.U
+
+func _front_out(h: Dictionary, key: String) -> Vector2:
+	for rid in h.get("rooms", {}):
+		var r: Dictionary = h.rooms[rid]
+		for side in HouseKit.SIDES:
+			for i in int(r.size):
+				var e := HouseRoom.segment_edge(r, side, i)
+				if e.key == key: return Vector2(e.out)
+	return Vector2(0, 1)
+
+## UI: blueprint catalogue.
+func catalogue() -> Array:
+	var out := []
+	for b in HouseKit.BLUEPRINTS:
+		var cost: Dictionary = b.cost.duplicate()
+		out.append({"id": b.id, "name": b.name, "size": int(b.size), "cost": cost, "price": int(b.price),
+			"desc": b.desc, "model_preview": HouseKit.DIR + "room_%d_preview.glb" % int(b.size),
+			"icon": HouseKit.icon_path(b.id)})
+	return out
+
+## Free connectors on a plot's house: [{key, mid: Vector2, out: Vector2i, rid}]
+func free_connectors(pid: int) -> Array:
+	var out := []
+	var h := house_data(pid)
+	if h.is_empty(): return out
+	var rooms: Dictionary = h.rooms
+	var doors: Array = h.get("doors", [])
+	for rid in rooms:
+		var r: Dictionary = rooms[rid]
+		var n := int(r.size)
+		for side in HouseKit.SIDES:
+			for i in range(1, n - 1):
+				var e := HouseRoom.segment_edge(r, side, i)
+				if e.key in doors or e.key == String(h.get("front", "")): continue
+				var b: Vector2 = e.beyond
+				if HouseRoom.room_at_cell(rooms, floori(b.x), floori(b.y)) != "": continue
+				out.append({"key": e.key, "mid": e.mid, "out": e.out, "rid": rid})
+	return out
+
+## Placement check for a new room (grid coords). "" = OK.
+func check_attach(pid: int, n: int, gx: int, gz: int, who: String) -> String:
+	if pid < 0: return "Claim a plot first."
+	if plot_owner(pid) != who: return "You can only build on your own plot."
+	var h := house_data(pid)
+	var rooms: Dictionary = h.get("rooms", {})
+	var gr := Rect2i(gx, gz, n, n)
+	for rid in rooms:
+		var r: Dictionary = rooms[rid]
+		if gr.intersects(Rect2i(int(r.gx), int(r.gz), int(r.size), int(r.size))): return "Overlaps your house"
+	var o := HouseView.origin_of(pid)
+	var wr := Rect2(o.x + gx * HouseKit.U, o.z + gz * HouseKit.U, n * HouseKit.U, n * HouseKit.U)
+	if not Layout.plot_rect(pid).encloses(wr.grow(0.55)): return "Must stay inside your plot"
+	var f := farm()
+	if f and f.has_method("plot_data"):
+		var pd: Dictionary = f.plot_data(pid)
+		var test := wr.grow(0.3)
+		for key in pd.get("tiles", {}):
+			var xz: PackedStringArray = String(key).split(",")
+			var c := Layout.tile_center(pid, int(xz[0]), int(xz[1]))
+			if Rect2(c.x - Layout.TILE * 0.5, c.z - Layout.TILE * 0.5, Layout.TILE, Layout.TILE).intersects(test):
+				return "Your farm soil is in the way"
+		if f.has_method("building_rect"):
+			for uid in pd.get("buildings", {}):
+				var b: Dictionary = pd.buildings[uid]
+				var br: Rect2 = f.building_rect(String(b.id), Vector3(float(b.x), 0, float(b.z)), float(b.get("rot", 0.0)))
+				if br.grow(-0.05).intersects(test): return "Something's in the way"
+	return ""
+
+## Removal check. "" = OK.
+func check_remove(pid: int, rid: String, who: String) -> String:
+	if plot_owner(pid) != who: return "Only the owner can change this house."
+	var h := house_data(pid)
+	var rooms: Dictionary = h.get("rooms", {})
+	if not rooms.has(rid): return "Nothing to remove."
+	if rooms.size() <= 1: return "Your house needs at least one room."
+	if _room_has_front(h, rid): return "The front door room keeps your house standing."
+	# remaining rooms must stay connected through doorways
+	var rest := rooms.keys().filter(func(r): return r != rid)
+	var adj := _adjacency(h, rid)
+	var seen := {rest[0]: true}
+	var stack := [rest[0]]
+	while not stack.is_empty():
+		var cur = stack.pop_back()
+		for nb in adj.get(cur, []):
+			if not seen.has(nb):
+				seen[nb] = true
+				stack.append(nb)
+	if seen.size() < rest.size(): return "Other rooms are only reachable through this one."
+	return ""
+
+func _room_has_front(h: Dictionary, rid: String) -> bool:
+	var r: Dictionary = h.rooms[rid]
+	for side in HouseKit.SIDES:
+		for i in int(r.size):
+			if HouseRoom.segment_edge(r, side, i).key == String(h.get("front", "")): return true
+	return false
+
+## rid -> [rid...] linked by doorway edges (excluding `skip`).
+func _adjacency(h: Dictionary, skip := "") -> Dictionary:
+	var edge_rooms := {}
+	for rid in h.rooms:
+		if rid == skip: continue
+		var r: Dictionary = h.rooms[rid]
+		for side in HouseKit.SIDES:
+			for i in int(r.size):
+				var k: String = HouseRoom.segment_edge(r, side, i).key
+				if k in h.get("doors", []):
+					if not edge_rooms.has(k): edge_rooms[k] = []
+					edge_rooms[k].append(rid)
+	var adj := {}
+	for k in edge_rooms:
+		var l: Array = edge_rooms[k]
+		if l.size() == 2:
+			adj[l[0]] = adj.get(l[0], []) + [l[1]]
+			adj[l[1]] = adj.get(l[1], []) + [l[0]]
+	return adj
+
+# ================================================================= UI / attach API
+func enter_attach_mode(blueprint_id: String) -> bool:
+	var f := farm()
+	if f and f.has_method("exit_build_mode"): f.exit_build_mode()
+	return attach.enter(blueprint_id)
+
+func enter_remove_mode() -> bool:
+	var f := farm()
+	if f and f.has_method("exit_build_mode"): f.exit_build_mode()
+	return attach.enter_remove()
+
+func exit_attach_mode() -> void:
+	attach.exit()
+
+func is_attach_mode_active() -> bool:
+	return attach.active
+
+func _on_use_item(item_id: String, player) -> void:
+	if not HouseKit.is_blueprint(item_id): return
+	if player and player.has_method("is_local") and not player.is_local(): return
+	if attach.active: return
+	enter_attach_mode(item_id)
+
+## Hammer swing for the local player (awaitable): uses Player.play_tool_swing when available.
+func swing_hammer(at: Vector3) -> void:
+	var me := local_player()
+	if me == null: return
+	if me.has_method("face_towards"): me.face_towards(at)
+	var hammer := "res://assets/custom/tools/hammer.glb"
+	var it := ItemDB.get_item("hammer")
+	if String(it.get("model", "")) != "": hammer = String(it.model)
+	var done := [false]
+	var run := func():
+		if me.has_method("play_tool_swing"):
+			await me.play_tool_swing("hammer", at)
+		elif me.has_method("play_action"):
+			await me.play_action("1H_Melee_Attack_Chop", -1, hammer if ResourceLoader.exists(hammer) else "")
+		done[0] = true
+	run.call()
+	await get_tree().create_timer(0.42).timeout
+	HouseFx.sound("chop", at)
+	HouseFx.dust(self, Vector3(at.x, 0, at.z), 1.2, 8)
+	var t := 0.0
+	while not done[0] and t < 2.5:
+		await get_tree().process_frame
+		t += get_process_delta_time()
+
+# ================================================================= networking
+func _sender() -> int:
+	var s := multiplayer.get_remote_sender_id()
+	return s if s != 0 else Net.my_id()
+
+func _send(method: String, args: Array) -> void:
+	if Net.is_host():
+		callv(method, args)
+	else:
+		callv("rpc_id", [1, method] + args)
+
+func request_attach(pid: int, bp: String, gx: int, gz: int, rot: int, style: int, door_key: String) -> void:
+	_send("_rq_attach", [pid, bp, gx, gz, rot, style, door_key])
+
+func request_remove(pid: int, rid: String) -> void:
+	_send("_rq_remove", [pid, rid])
+
+@rpc("any_peer", "call_remote", "reliable")
+func _rq_attach(pid: int, bp: String, gx: int, gz: int, rot: int, style: int, door_key: String) -> void:
+	if not Net.is_host(): return
+	var peer := _sender()
+	var who := peer_name(peer)
+	var b := HouseKit.blueprint(bp)
+	if b.is_empty(): return
+	var n := int(b.size)
+	var why := check_attach(pid, n, gx, gz, who)
+	if why == "":
+		# the doorway must be a free connector touching the new room
+		var ok := false
+		for c in free_connectors(pid):
+			if c.key == door_key:
+				var beyond: Vector2 = c.mid + Vector2(c.out) * 0.5
+				ok = Rect2(gx, gz, n, n).has_point(beyond)
+		if not ok: why = "That doorway is taken."
+	if why != "":
+		_grant(peer, {"fail": why})
+		return
+	var h := house_data(pid)
+	var rid := "r%d" % int(h.get("next", 2))
+	h["next"] = int(h.get("next", 2)) + 1
+	var room := {"size": n, "gx": gx, "gz": gz, "rot": posmod(rot, 4), "style": posmod(style, HouseKit.STYLES.size())}
+	h.rooms[rid] = room
+	h.doors.append(door_key)
+	_apply_room.rpc(pid, rid, room, door_key)
+	var remove: Dictionary = {bp: 1}
+	for k in b.cost: remove[k] = int(b.cost[k])
+	_grant(peer, {"remove": remove, "xp": {"building": int(b.xp)}, "toast": "Your %s is built!" % b.name.replace(" Blueprint", "")})
+
+@rpc("authority", "call_local", "reliable")
+func _apply_room(pid: int, rid: String, room: Dictionary, door_key: String) -> void:
+	var h := house_data(pid)
+	if h.is_empty(): return
+	if not Net.is_host():
+		h.rooms[rid] = room
+		if not door_key in h.doors: h.doors.append(door_key)
+		var nx := int(rid.substr(1)) + 1
+		h["next"] = maxi(int(h.get("next", 2)), nx)
+	views[pid].rebuild(h, rid)
+	_refresh_inside()
+
+@rpc("any_peer", "call_remote", "reliable")
+func _rq_remove(pid: int, rid: String) -> void:
+	if not Net.is_host(): return
+	var peer := _sender()
+	var why := check_remove(pid, rid, peer_name(peer))
+	if why != "":
+		_grant(peer, {"fail": why})
+		return
+	var h := house_data(pid)
+	var n := int(h.rooms[rid].size)
+	var gone := _remove_room(h, rid)
+	_apply_remove.rpc(pid, rid, gone)
+	var b := HouseKit.blueprint_for_size(n)
+	var add: Dictionary = {String(b.id): 1}
+	for k in b.cost: add[k] = int(b.cost[k])
+	_grant(peer, {"add": add, "toast": "Room taken down — blueprint and materials returned."})
+
+func _remove_room(h: Dictionary, rid: String) -> Array:
+	var r: Dictionary = h.rooms[rid]
+	var gone := []
+	for side in HouseKit.SIDES:
+		for i in int(r.size):
+			var k: String = HouseRoom.segment_edge(r, side, i).key
+			if k in h.doors:
+				h.doors.erase(k)
+				gone.append(k)
+	h.rooms.erase(rid)
+	return gone
+
+@rpc("authority", "call_local", "reliable")
+func _apply_remove(pid: int, rid: String, _gone: Array) -> void:
+	var h := house_data(pid)
+	if h.is_empty(): return
+	if not Net.is_host() and h.rooms.has(rid):
+		_remove_room(h, rid)
+	var v := views[pid] as HouseView
+	if v.rooms.has(rid):
+		HouseFx.dust(self, v.rooms[rid].global_position, v.rooms[rid].size * HouseKit.U * 0.5, 18)
+	v.rebuild(h)
+	_refresh_inside()
+
+@rpc("authority", "call_local", "reliable")
+func _apply_house(pid: int, h: Dictionary, fx: String) -> void:
+	_set_house(pid, h)
+	views[pid].rebuild(h, "r1" if fx == "build" else "")
+	_refresh_inside()
+
+func _grant(peer: int, payload: Dictionary) -> void:
+	if peer == Net.my_id() or peer == 0:
+		_apply_grant(payload)
+	else:
+		_apply_grant.rpc_id(peer, payload)
+
+@rpc("authority", "call_remote", "reliable")
+func _apply_grant(p: Dictionary) -> void:
+	if p.has("fail"):
+		Events.toast.emit(String(p.fail), "warn")
+	for id in p.get("remove", {}):
+		Inventory.remove(id, int(p.remove[id]))
+	for id in p.get("add", {}):
+		Inventory.add(id, int(p.add[id]))
+	for s in p.get("xp", {}):
+		Skills.add_xp(s, int(p.xp[s]))
+	if p.has("toast"):
+		Events.toast.emit(String(p.toast), "good")
+		HouseFx.sound("level")
+
+# ================================================================= per frame: inside / cut-away / night
+func _process(delta: float) -> void:
+	_night_cd -= delta
+	if _night_cd <= 0.0:
+		_night_cd = 1.0
+		_update_night(false)
+	var me := local_player()
+	var now: HouseView = null
+	if me:
+		for v in views.values():
+			if v.contains(me.global_position, 0.1 if v == _inside_view else -0.1):
+				now = v
+				break
+	if now != _inside_view:
+		_set_inside(now)
+	var cam := get_viewport().get_camera_3d()
+	for v in views.values():
+		v.update_cutaway(delta, cam)
+
+func _refresh_inside() -> void:
+	var v := _inside_view
+	_set_inside(null)
+	_set_inside(v)
+
+func _set_inside(v: HouseView) -> void:
+	if _inside_view and is_instance_valid(_inside_view):
+		_inside_view.inside = false
+	var arm := _camera_arm()
+	for rid in _excluded:
+		if arm: arm.remove_excluded_object(rid)
+	_excluded.clear()
+	_inside_view = v
+	if v:
+		v.inside = true
+		if arm:
+			for b in v.bodies():
+				var r: RID = b.get_rid()
+				arm.add_excluded_object(r)
+				_excluded.append(r)
+
+func _camera_arm() -> SpringArm3D:
+	var me := local_player()
+	if me == null: return null
+	var cam = me.get("camera")
+	if cam == null: return null
+	var arm = cam.get("arm")
+	return arm as SpringArm3D
+
+func _update_night(_force: bool) -> void:
+	var h := GameState.hour_float()
+	var n := clampf(smoothstep(17.6, 19.4, h) + (1.0 - smoothstep(5.4, 7.0, h)), 0.0, 1.0)
+	var w := get_node_or_null("../World")
+	if w and w.has_method("is_night") and n < 0.05 and w.is_night():
+		n = 1.0
+	HouseKit.set_night(n)
+	for v in views.values():
+		v.set_night(n)

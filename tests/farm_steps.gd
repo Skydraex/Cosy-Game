@@ -16,6 +16,10 @@ static func run(tree: SceneTree) -> void:
 	for k in ["log", "plank", "stone", "fiber", "copper_bar", "iron_bar", "crystal"]:
 		Inventory.add(k, 400)
 	Skills.add_xp("building", 200000)
+	Skills.add_xp("farming", 200000)
+	Inventory.add("garden_bed", 6)
+	Inventory.add("quality_bed", 3)
+	Inventory.add("garden_plot", 6)
 	var crops := ["carrot", "potato", "onion", "wheat", "tomato", "strawberry", "corn", "pumpkin"]
 	for c in crops: Inventory.add("seed_" + c, 40)
 	GameState.set_time(GameState.day(), 10 * 60)
@@ -38,6 +42,14 @@ static func run(tree: SceneTree) -> void:
 	farm.claim_plot(pid)
 	await tree.process_frame
 
+	# soil: 4 garden beds (rows 2..7) + 2 quality beds (rows 8..10), single garden plots on row 12
+	for bc in [Vector2i(10, 3), Vector2i(13, 3), Vector2i(10, 6), Vector2i(13, 6)]:
+		farm.place_building(pid, "garden_bed", Layout.tile_center(pid, bc.x, bc.y), 0, true)
+	for bc in [Vector2i(10, 9), Vector2i(13, 9)]:
+		farm.place_building(pid, "quality_bed", Layout.tile_center(pid, bc.x, bc.y), 0, true)
+	for x in 4:
+		farm.place_building(pid, "garden_plot", Layout.tile_center(pid, 9 + x, 12), 0, true)
+	await tree.process_frame
 	# field: 8 rows (one per crop) x 6 tiles, planted on staggered days so we see every stage
 	for row in 8:
 		for col in 6:
@@ -63,15 +75,14 @@ static func run(tree: SceneTree) -> void:
 	for row in 8:
 		for col in 3:
 			farm.water(pid, 9 + col, 2 + row)
-	# a few freshly tilled tiles
-	for col in 4:
-		farm.till(pid, 9 + col, 11)
+	# two of the single plots tilled, two left raw
+	for col in 2:
+		farm.till(pid, 9 + col, 12)
 	await tree.process_frame
 
 	# homestead
 	var P := func(dx: float, dz: float) -> Vector3: return c + Vector3(dx, 0, dz)
-	farm.place_building(pid, "house_cottage", P.call(-9.0, -9.0), 0, false)
-	farm.place_building(pid, "well", P.call(-2.0, -12.0), 0, false)
+	farm.place_building(pid, "well", P.call(-8.0, -12.0), 0, false)
 	farm.place_building(pid, "windmill", P.call(-10.0, 10.0), 90, false)
 	farm.place_building(pid, "chest", P.call(-4.0, -5.5), 0, false)
 	farm.place_building(pid, "workbench", P.call(-1.5, -5.5), 0, false)
@@ -97,7 +108,7 @@ static func run(tree: SceneTree) -> void:
 		farm.place_building(pid, "fence" if absf(x - (fx0 + fx1) * 0.5) > 1.2 else "fence_gate", Vector3(x, 0, fz0), 0, false)
 		x += 1.98
 	var z := fz0 + 0.99
-	while z < r.position.y + 12 * 2.0:
+	while z < r.position.y + 13.5 * 2.0:
 		farm.place_building(pid, "fence", Vector3(fx0, 0, z), 90, false)
 		farm.place_building(pid, "fence", Vector3(fx1, 0, z), 90, false)
 		z += 1.98

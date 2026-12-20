@@ -92,6 +92,10 @@ func refresh() -> void:
 			s.accepts_drop = false
 			s.set_item(String(it.id), 1)
 			s.show_price = UiGp.buy_price(String(it.id))
+			var req := UiStyle.requirement(it)
+			s.locked = not req.is_empty() and not req.met
+			s.dim = s.locked
+			s.set_item(String(it.id), 1)
 			s.selected = String(it.id) == _sel_id
 			s.clicked.connect(func(sl: UiSlot, _b: int): _select_buy(sl.item_id))
 			_grid.add_child(s)
@@ -140,7 +144,14 @@ func _build_cats() -> void:
 			if d.is_empty(): continue
 			var cat = ItemDB.get_item(d.id).get("category", "")
 			if UiGp.sell_price(String(d.id)) > 0 and not cat in cats: cats.append(cat)
-	cats.sort()
+	var pref := ["seed", "soil", "tool", "bait", "blueprint", "furniture", "building", "decor"]
+	cats.sort_custom(func(a, b):
+		var ia := pref.find(a)
+		var ib := pref.find(b)
+		if ia == -1: ia = 99
+		if ib == -1: ib = 99
+		if ia != ib: return ia < ib
+		return String(a) < String(b))
 	var g := ButtonGroup.new()
 	for c in ["all"] + cats:
 		var b := UiStyle.button("All" if c == "all" else UiStyle.CATEGORY_NAMES.get(c, String(c).capitalize()), "TabButton")
@@ -204,6 +215,11 @@ func _detail_for(id: String, verb: String) -> void:
 	var owned := UiStyle.label("You have %d" % Inventory.count(id), 15, UiStyle.INK_SOFT, "bold")
 	owned.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_detail.add_child(owned)
+	var req := UiStyle.requirement(it)
+	if not req.is_empty():
+		var badge := UiStyle.req_badge(UiStyle.requirement_text(it), req.met, 15)
+		badge.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		_detail.add_child(badge)
 	_detail.add_child(UiStyle.expander())
 	# quantity picker
 	var q := UiStyle.hbox(8)
@@ -247,10 +263,12 @@ func _update_total() -> void:
 		var cost := UiGp.buy_price(_sel_id) * _qty
 		_total_label.text = "Total: %s coins" % UiStyle.format_num(cost)
 		var ok := cost <= Inventory.coins
+		var req := UiStyle.requirement(ItemDB.get_item(_sel_id))
+		var gated: bool = not req.is_empty() and not req.met and ItemDB.get_item(_sel_id).get("category", "") == "seed"
 		_total_label.add_theme_color_override("font_color", UiStyle.WOOD_DARK if ok else UiStyle.BERRY_DARK)
 		if _action_btn and is_instance_valid(_action_btn):
-			_action_btn.disabled = not ok
-			_action_btn.text = "Buy" if ok else "Not enough coins"
+			_action_btn.disabled = not ok or gated
+			_action_btn.text = UiStyle.requirement_text(ItemDB.get_item(_sel_id)) if gated else ("Buy" if ok else "Not enough coins")
 	else:
 		_total_label.text = "You get: %s coins" % UiStyle.format_num(UiGp.sell_price(_sel_id) * _qty)
 

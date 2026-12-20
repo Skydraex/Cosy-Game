@@ -114,6 +114,8 @@ func get_interact_text(player) -> String:
 			return "Cook" if farm.can_help(plot_id, who) else ""
 		"sit":
 			return "Sit"
+		"well":
+			return "Refill Watering Can" if farm.water_capacity() != 0 else ""
 	return ""
 
 func interact(player) -> void:
@@ -127,6 +129,8 @@ func interact(player) -> void:
 			Events.open_panel.emit("crafting", {"station": "workbench"})
 		"cooking":
 			Events.open_panel.emit("crafting", {"station": "cooking"})
+		"well":
+			await farm.refill_with(player)
 		"sit":
 			if player and player.has_method("face_towards"):
 				player.face_towards(global_position)

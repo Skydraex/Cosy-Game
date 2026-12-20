@@ -7,6 +7,19 @@ extends Node3D
 var gen: TerrainGen
 var sky: SkyCycle
 var spawns: WorldSpawns
+var terrain: TerrainChunks
+var scenery: WorldScenery
+var nav: NavigationRegion3D
+var _markers := {}
+var _yaws := {}
+
+## Local player walked into a secret area (once per session per secret).
+signal secret_found(secret_id: String)
+## NPC navmesh finished baking.
+signal nav_baked
+var _player_light: OmniLight3D
+## True once the NPC navigation mesh has finished baking (NavigationRegion3D "Navigation").
+var nav_ready := false
 var _built := false
 
 func _ready() -> void:
@@ -26,7 +39,7 @@ func _ensure_built() -> void:
 	spawns.generate()
 	var t2 := Time.get_ticks_msec()
 
-	var terrain := TerrainChunks.new()
+	terrain = TerrainChunks.new()
 	add_child(terrain)
 	terrain.build(gen)
 	var t3 := Time.get_ticks_msec()
@@ -38,7 +51,7 @@ func _ensure_built() -> void:
 	add_child(water)
 	water.build(gen)
 
-	var scenery := WorldScenery.new()
+	scenery = WorldScenery.new()
 	add_child(scenery)
 	scenery.build(gen, spawns, sky)
 	var t4 := Time.get_ticks_msec()
@@ -48,6 +61,9 @@ func _ensure_built() -> void:
 	fx.setup(gen, sky)
 
 	_build_edge_walls()
+	_build_markers()
+	_build_player_light()
+	_build_navigation()
 	if OS.is_debug_build() and OS.get_cmdline_user_args().has("--world-timing"):
 		print("[world] terrain %d ms, spawns %d ms, mesh %d ms, scenery %d ms" % [t1 - t0, t2 - t1, t3 - t2, t4 - t3])
 
@@ -80,6 +96,238 @@ func night_factor() -> float:
 func normal_at(x: float, z: float) -> Vector3:
 	_ensure_built()
 	return gen.normal_at(x, z)
+
+## Named place (see team/MARKERS.md). Returns Vector3.ZERO (and warns) for unknown names.
+func get_marker(marker_name: String) -> Vector3:
+	_ensure_built()
+	if _markers.has(marker_name):
+		return _markers[marker_name]
+	push_warning("World.get_marker: unknown marker '%s'" % marker_name)
+	return Vector3.ZERO
+
+## All named places: {name: Vector3}.
+func markers() -> Dictionary:
+	_ensure_built()
+	return _markers.duplicate()
+
+## Weather hook (Weather team). Keys, all 0..1 unless noted:
+##   cloudiness, wetness, fog, wind, rain, storm, lightning (flash strength; decays by itself).
+func set_weather(params: Dictionary) -> void:
+	_ensure_built()
+	sky.set_weather(params)
+	if params.has("wetness"):
+		terrain.material.set_shader_parameter("wetness", clampf(float(params.wetness), 0.0, 1.0))
+	if params.has("wind"):
+		var wv := clampf(float(params.wind), 0.0, 1.0)
+		scenery.set_wind(wv)
+
+## Weather team's per-frame hook (their key names). See team/inbox/weather.md.
+func apply_weather(p: Dictionary) -> void:
+	var q := {}
+	if p.has("cloud"): q["cloudiness"] = p.cloud
+	if p.has("rain"): q["rain"] = p.rain
+	if p.has("storm"): q["storm"] = p.storm
+	if p.has("wet"): q["wetness"] = p.wet
+	if p.has("fog"): q["fog"] = p.fog
+	if p.has("wind"): q["wind"] = p.wind
+	if p.has("flash"): q["lightning"] = p.flash
+	set_weather(q)
+
+## Which weather channels World applies itself (Weather skips its fallbacks for these).
+func weather_features() -> PackedStringArray:
+	return PackedStringArray(["sky", "light", "fog", "wetness", "wind", "flash"])
+
+func is_nav_ready() -> bool:
+	return nav_ready
+
+func get_weather() -> Dictionary:
+	return sky.weather.duplicate()
+
+# ------------------------------------------------------------------------------------------ markers
+func _m(n: String, x: float, z: float, lift := 0.0) -> void:
+	_markers[n] = Vector3(x, gen.height_at(x, z) + lift, z)
+
+## Villager -> home (Narrative's mapping). home_<id> = that building's door.
+const HOMES := {"maple": "bakery", "pip": "bakery", "brann": "smithy", "marigold": "tavern_back_door", "fennick": "market",
+	"barnaby": "lake_cottage", "posy": "home_1", "juniper": "home_2", "rowan": "home_3", "orrin": "library"}
+## Villager -> workplace marker.
+const WORK := {"maple": "bakery_counter", "brann": "smithy_anvil", "posy": "wardrobe", "fennick": "market_stall",
+	"barnaby": "pier_end", "juniper": "herb_garden", "rowan": "carpenter_yard", "orrin": "observatory_deck",
+	"pip": "playground", "marigold": "tavern_bar"}
+
+func _build_markers() -> void:
+	_m("well", 0, 2.6)
+	_m("spawn", Layout.SPAWN.x, Layout.SPAWN.z)
+	_m("market_stall", Layout.SHOP.x, Layout.SHOP.z + 2.0)
+	_m("shop", Layout.SHOP.x, Layout.SHOP.z + 2.0)
+	_m("wardrobe", Layout.WARDROBE.x - 1.5, Layout.WARDROBE.z)
+	_m("workbench", Layout.WORKBENCH.x + 1.5, Layout.WORKBENCH.z)
+	_m("cooking_station", Layout.COOKING.x + 1.5, Layout.COOKING.z)
+	_m("notice_board", Layout.NOTICE_BOARD.x, Layout.NOTICE_BOARD.z - 1.8)
+	var v := scenery.village
+	for k in v.markers:
+		_markers[k] = v.markers[k]
+		_yaws[k] = v.yaws.get(k, 0.0)
+	for k in scenery.extra_markers:
+		var e: Vector3 = scenery.extra_markers[k]
+		_m(k, e.x, e.z)
+	for villager in HOMES:
+		var door_name: String = HOMES[villager]
+		if not door_name.ends_with("_door"):
+			door_name += "_door"
+		if _markers.has(door_name):
+			_markers["home_" + villager] = _markers[door_name]
+			var inside := door_name.replace("_door", "_inside")
+			var ins: Vector3 = _markers.get(inside, _markers[door_name])
+			_markers["inside_" + villager] = ins
+			_markers["bed_" + villager] = ins
+	for villager in WORK:
+		if _markers.has(WORK[villager]):
+			_markers["work_" + villager] = _markers[WORK[villager]]
+	var bridge := scenery.get_node_or_null("Bridge") as Node3D
+	if bridge:
+		_markers["river_bridge"] = bridge.to_global(Vector3(0, 1.8, 7.0))
+	_m("lake_shore_west", -96, 84)
+	_m("lake_shore_east", -82, 112)
+	_m("lake_shore_south", -118, 160)
+	var paths := TerrainGen.PATHS
+	var fp: Array = paths["forest"]
+	_m("forest_gate", fp[fp.size() - 2].x, fp[fp.size() - 2].y)
+	var qp: Array = paths["quarry"]
+	_m("quarry_entrance", qp[qp.size() - 2].x, qp[qp.size() - 2].y)
+	_m("meadow_hill", Layout.MEADOW.center.x - 6.0, Layout.MEADOW.center.z - 6.0)
+	_m("windmill_field", 52, -2)
+	var pond_names := ["pond_forest", "pond_village", "pond_meadow"]
+	for i in WorldFeatures.PONDS.size():
+		var pc: Vector2 = WorldFeatures.PONDS[i][0]
+		var pr: float = WorldFeatures.PONDS[i][1]
+		_m("pond_%d" % (i + 1), pc.x + pr + 2.0, pc.y)
+		_markers[pond_names[i]] = _markers["pond_%d" % (i + 1)]
+	_m("secret_tunnel_entrance", WorldFeatures.TUNNEL_B.x, WorldFeatures.TUNNEL_B.y)
+	_markers["secret_hill_tunnel"] = _markers["secret_tunnel_entrance"]
+	_m("secret_glade", WorldFeatures.GLADE.x + 3.0, WorldFeatures.GLADE.z)
+	_markers["secret_hidden_glade"] = _markers["secret_glade"]
+	_m("waterfall", WorldFeatures.FALLS_POOL.x + 6.0, WorldFeatures.FALLS_POOL.z + 9.0)
+	_m("waterfall_pool", WorldFeatures.FALLS_POOL.x + 4.0, WorldFeatures.FALLS_POOL.z + 7.5)
+	_m("secret_waterfall_cave", WorldFeatures.CAVE_B.x + 2.0, WorldFeatures.CAVE_B.y)
+	_m("secret_sunken_garden", WorldFeatures.SUNKEN.x + 4.0, WorldFeatures.SUNKEN.z)
+	_m("sunken_garden_stairs", WorldFeatures.STAIR_B.x, WorldFeatures.STAIR_B.y)
+	for i in Layout.PLOTS.size():
+		var c: Vector3 = Layout.PLOTS[i]
+		_m("plot_%d_centre" % i, c.x, c.z)
+
+## Facing (yaw, radians; 0 = looking along -Z) for seats/spots that have one, else 0.
+func get_marker_yaw(marker_name: String) -> float:
+	return _yaws.get(marker_name, 0.0)
+
+## Fish tables per water body: "lake" | "river" | "pond" | "waterfall" | "" (not water).
+func water_kind_at(x: float, z: float) -> String:
+	if not is_water(x, z):
+		return ""
+	if Vector2(x - WorldFeatures.FALLS.x, z - WorldFeatures.FALLS.z).length() < 14.0:
+		return "waterfall"
+	if WorldFeatures.pond_sd(x, z, gen._n_shape) < 1.0:
+		return "pond"
+	if Vector2(x - Layout.LAKE.center.x, z - Layout.LAKE.center.z).length() < Layout.LAKE.radius * 1.3:
+		return "lake"
+	return "river"
+
+# Main-quest hooks
+func set_hearth_level(level: float) -> void:
+	scenery.village.set_hearth_level(clampf(level, 0.0, 1.0))
+
+func set_waystone_lit(stone_name: String, lit: bool) -> void:
+	scenery.village.set_waystone_lit(stone_name, lit)
+
+# ------------------------------------------------------------------------------------------ secrets
+var _found_secrets := {}
+var _secret_accum := 0.0
+const SECRET_RADIUS := 6.0
+const SECRETS := ["secret_waterfall_cave", "secret_hill_tunnel", "secret_hidden_glade", "secret_sunken_garden",
+	"secret_hollow_oak", "secret_starfall_ruin"]
+
+func _check_secrets(delta: float) -> void:
+	_secret_accum += delta
+	if _secret_accum < 0.5:
+		return
+	_secret_accum = 0.0
+	var lp := get_tree().get_first_node_in_group("local_player") as Node3D
+	if lp == null:
+		return
+	for sname in SECRETS:
+		if _found_secrets.has(sname) or not _markers.has(sname):
+			continue
+		if lp.global_position.distance_to(_markers[sname]) < SECRET_RADIUS:
+			_found_secrets[sname] = true
+			secret_found.emit(sname)
+
+# ------------------------------------------------------------------------------------------ night light
+## A soft warm light that follows the local player at night so the world stays readable.
+func _build_player_light() -> void:
+	_player_light = OmniLight3D.new()
+	_player_light.name = "PlayerNightLight"
+	_player_light.light_color = Color(0.75, 0.8, 1.0)
+	_player_light.omni_range = 9.0
+	_player_light.omni_attenuation = 1.6
+	_player_light.light_energy = 0.0
+	_player_light.shadow_enabled = false
+	_player_light.light_specular = 0.1
+	add_child(_player_light)
+
+func _process(delta: float) -> void:
+	if _player_light == null:
+		return
+	_check_secrets(delta)
+	var nf := sky.night_factor
+	var target: Node3D = null
+	var lp := get_tree().get_first_node_in_group("local_player")
+	if lp is Node3D:
+		target = lp
+	else:
+		var cam := get_viewport().get_camera_3d()
+		target = cam
+	if target and nf > 0.02:
+		_player_light.visible = true
+		_player_light.global_position = target.global_position + Vector3(0, 2.6, 0)
+		_player_light.light_energy = nf * 0.7
+	else:
+		_player_light.visible = false
+
+# ------------------------------------------------------------------------------------------ navigation
+## Navigation mesh for NPCs over the village, plots area and paths (baked on a thread at load).
+func _build_navigation() -> void:
+	nav = NavigationRegion3D.new()
+	nav.name = "Navigation"
+	var nm := NavigationMesh.new()
+	nm.cell_size = 0.5
+	nm.cell_height = 0.25
+	nm.agent_radius = 0.5
+	nm.agent_height = 2.0
+	nm.agent_max_climb = 0.5
+	nm.agent_max_slope = 38.0
+	nm.region_min_size = 4.0
+	nm.geometry_parsed_geometry_type = NavigationMesh.PARSED_GEOMETRY_STATIC_COLLIDERS
+	nm.geometry_source_geometry_mode = NavigationMesh.SOURCE_GEOMETRY_GROUPS_WITH_CHILDREN
+	nm.geometry_source_group_name = &"world_nav_source"
+
+	nm.geometry_collision_mask = 1
+	nm.filter_baking_aabb = AABB(Vector3(-178, -6, -178), Vector3(356, 50, 356))
+	nav.navigation_mesh = nm
+	add_child(nav)
+	add_to_group("world_nav_source")
+	var t0 := Time.get_ticks_msec()
+	nav.add_to_group("navmesh")
+	nav.bake_finished.connect(func():
+		nav_ready = true
+		nav_baked.emit()
+		if OS.get_cmdline_user_args().has("--world-timing"):
+			print("[world] navmesh baked in %d ms, %d polygons" % [Time.get_ticks_msec() - t0, nav.navigation_mesh.get_polygon_count()]))
+	var map := get_world_3d().navigation_map
+	NavigationServer3D.map_set_cell_size(map, nm.cell_size)
+	NavigationServer3D.map_set_cell_height(map, nm.cell_height)
+	if DisplayServer.get_name() == "headless" and not OS.get_cmdline_user_args().has("--bake-nav"):
+		return
+	nav.bake_navigation_mesh(true)
 
 # ------------------------------------------------------------------------------------------ edges
 func _build_edge_walls() -> void:

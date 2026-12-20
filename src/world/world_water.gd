@@ -12,12 +12,16 @@ func build(gen: TerrainGen) -> void:
 	name = "Water"
 	material = ShaderMaterial.new()
 	material.shader = WATER_SHADER
-	# bounds: lake + river corridor
-	var lo := Vector2(-180, 60)
-	var hi := Vector2(224, 224)
+	# bounds: lake + river corridor, then each pond
+	_build_area(gen, Vector2(-180, 60), Vector2(224, 224))
+	for pd in WorldFeatures.PONDS:
+		var c: Vector2 = pd[0]
+		var r: float = pd[1] * 1.4 + 4.0
+		_build_area(gen, (c - Vector2(r, r)).snapped(Vector2(STEP, STEP)), (c + Vector2(r, r)).snapped(Vector2(STEP, STEP)))
+
+func _build_area(gen: TerrainGen, lo: Vector2, hi: Vector2) -> void:
 	var nx := int((hi.x - lo.x) / STEP)
 	var nz := int((hi.y - lo.y) / STEP)
-	# split into chunks of 32 cells for culling
 	var cs := 32
 	for cz in range(0, nz, cs):
 		for cx in range(0, nx, cs):

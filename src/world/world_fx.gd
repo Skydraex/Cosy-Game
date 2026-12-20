@@ -111,6 +111,9 @@ func _leaf_mat() -> StandardMaterial3D:
 	return m
 
 func _ramp(cols: Array) -> GradientTexture1D:
+	return _ramp_tex(cols)
+
+static func _ramp_tex(cols: Array) -> GradientTexture1D:
 	var g := Gradient.new()
 	var offs := PackedFloat32Array()
 	var cs := PackedColorArray()

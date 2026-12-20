@@ -36,7 +36,8 @@ static func run(tree: SceneTree) -> void:
 	# ---- catalogue
 	var ids := []
 	for e in BuildCatalogue.all(): ids.append(e.id)
-	for want in ["house_cottage", "house_farmhouse", "windmill", "well", "fence", "fence_gate", "chest", "workbench",
+	check(not BuildCatalogue.has("house_cottage"), "houses moved to Housing")
+	for want in ["garden_plot", "garden_bed", "quality_bed", "windmill", "well", "fence", "fence_gate", "chest", "workbench",
 			"cooking_station", "scarecrow", "lamp_post", "bed", "chair", "table", "couch", "rug", "shelf", "lamp",
 			"potted_plant", "barrel", "crate", "flag", "tent", "wheelbarrow"]:
 		check(want in ids, "catalogue has " + want)
@@ -59,6 +60,23 @@ static func run(tree: SceneTree) -> void:
 	GameState.world.plots["0"].help = false
 	check(farm.check_tile("water", 0, Vector2i(1, 1), me) != "", "help flag off blocks watering")
 	GameState.world.plots["0"] = {"owner": "", "help": true, "tiles": {}, "buildings": {}}
+	# ---- soil beds
+	Skills.add_xp("farming", 5000)
+	Skills.add_xp("building", 200000)
+	check(farm.check_tile("till", 1, Vector2i(3, 3), me) != "", "can't till bare ground")
+	Inventory.add("garden_bed", 2)
+	Inventory.add("garden_plot", 3)
+	Inventory.add("quality_bed", 1)
+	farm.place_building(1, "garden_bed", Layout.tile_center(1, 3, 3), 0, true)
+	await tree.process_frame
+	check(farm.plot_data(1).tiles.size() == 9 and not farm.get_tile(1, 2, 2).is_empty(), "garden bed makes 9 soil tiles")
+	check(farm.check_place(1, "garden_plot", Layout.tile_center(1, 4, 4), 0, me) != "", "soil can't overlap soil")
+	check(farm.check_place(1, "chest", Layout.tile_center(1, 3, 3), 0, me) != "", "can't build on soil")
+	check(farm.check_place(1, "garden_plot", Layout.tile_center(1, 7, 0), 0, me) != "", "house area at north-centre kept free")
+	check(farm.check_place(1, "garden_bed", Layout.tile_center(1, 10, 10), 0, me) == "", "second bed spot valid")
+	farm.place_building(1, "quality_bed", Layout.tile_center(1, 12, 12), 0, true)
+	await tree.process_frame
+	check(float(farm.get_tile(1, 12, 12).get("q", 0)) > 0.2, "quality bed tiles carry the bonus")
 	# ---- farming
 	Inventory.add("seed_carrot", 5)
 	var seeds0 := Inventory.count("seed_carrot")
@@ -66,9 +84,9 @@ static func run(tree: SceneTree) -> void:
 	farm.till(1, 2, 2)
 	farm.till(1, 3, 2)
 	await tree.process_frame
-	check(not farm.get_tile(1, 2, 2).is_empty(), "tilled tile")
+	check(farm.get_tile(1, 2, 2).tilled == true, "tilled tile")
 	check(farm.check_tile("till", 1, Vector2i(2, 2), me) != "", "can't till twice")
-	check(farm.check_tile("plant", 1, Vector2i(5, 5), me, "carrot") != "", "can't plant on untilled")
+	check(farm.check_tile("plant", 1, Vector2i(4, 4), me, "carrot") != "", "can't plant on untilled")
 	farm.plant(1, 2, 2, "carrot")
 	farm.plant(1, 3, 2, "tomato")
 	await tree.process_frame
@@ -93,7 +111,7 @@ static func run(tree: SceneTree) -> void:
 	farm.harvest(1, 2, 2)
 	await tree.process_frame
 	check(Inventory.count("carrot") > before, "harvest gives carrots")
-	check(farm.get_tile(1, 2, 2).crop == "", "carrot removed after harvest")
+	check(farm.get_tile(1, 2, 2).crop == "" and farm.get_tile(1, 2, 2).tilled == false, "harvest clears crop and needs re-till")
 	check(Skills.xp.farming > 0, "farming xp gained")
 	# tomato regrows
 	for d in 2:
@@ -105,24 +123,50 @@ static func run(tree: SceneTree) -> void:
 	farm.harvest(1, 3, 2)
 	await tree.process_frame
 	check(farm.get_tile(1, 3, 2).crop == "tomato" and int(farm.get_tile(1, 3, 2).days) == 2, "tomato regrows")
+	# quality bed: 25% faster (pumpkin 6 days -> ripe after 5 watered days)
+	Inventory.add("seed_pumpkin", 2)
+	farm.till(1, 12, 12)
+	await tree.process_frame
+	farm.plant(1, 12, 12, "pumpkin")
+	await tree.process_frame
+	for d in 5:
+		farm.water(1, 12, 12)
+		await tree.process_frame
+		GameState.set_time(GameState.day() + 1, 360)
+		await tree.process_frame
+	check(CropData.is_ripe("pumpkin", float(farm.get_tile(1, 12, 12).days)), "quality bed pumpkin ripe in 5 days")
+	farm.remove_building(1, farm.get_tile(1, 12, 12).soil)
+	await tree.process_frame
+	check(not farm.get_tile(1, 12, 12).is_empty(), "bed with crops can't be picked up")
+	# rain + blessing
+	farm.till(1, 4, 4)
+	await tree.process_frame
+	farm.water_all_outdoor_soil()
+	check(farm.get_tile(1, 4, 4).watered == true, "rain waters tilled soil")
+	check(farm.get_tile(1, 4, 3).get("watered", false) == false, "rain skips untilled soil")
+	farm.plant(1, 4, 4, "carrot")
+	await tree.process_frame
+	check(farm.bless_crops(1.0) >= 1 and float(farm.get_tile(1, 4, 4).days) >= 1.0, "bless_crops grows crops")
+	# tool patterns
+	check(CropData.pattern_offsets("sq5").size() == 25 and CropData.pattern_offsets("row3").size() == 3, "tool patterns")
 	# ---- building
 	for k in ["log", "plank", "stone", "fiber", "copper_bar"]: Inventory.add(k, 99)
 	var c: Vector3 = Layout.PLOTS[1]
-	var hp := c + Vector3(-8, 0, 8)
-	check(farm.check_place(1, "house_cottage", hp, 0, me) == "", "cottage placement valid")
-	check(farm.check_place(1, "house_cottage", c + Vector3(-16, 0, 0), 0, me) != "", "outside plot invalid")
-	check(farm.check_place(1, "chest", Layout.tile_center(1, 2, 2), 0, me) != "", "can't build on tilled soil")
+	var hp := c + Vector3(-9, 0, 9)
+	check(farm.check_place(1, "windmill", hp, 0, me) == "", "windmill placement valid")
+	check(farm.check_place(1, "windmill", c + Vector3(-16, 0, 0), 0, me) != "", "outside plot invalid")
 	check(farm.check_place(0, "chest", Layout.PLOTS[0], 0, me) != "", "can't build on another plot")
 	var planks := Inventory.count("plank")
-	farm.place_building(1, "house_cottage", hp, 0, false)
+	var nb: int = farm.plot_data(1).buildings.size()
+	farm.place_building(1, "windmill", hp, 0, false)
 	await tree.process_frame
-	check(Inventory.count("plank") == planks - 40, "materials consumed")
-	check(farm.plot_data(1).buildings.size() == 1, "cottage placed")
+	check(Inventory.count("plank") == planks - 60, "materials consumed")
+	check(farm.plot_data(1).buildings.size() == nb + 1, "windmill placed")
 	check(farm.check_place(1, "chest", hp, 0, me) != "", "overlap invalid")
-	check(farm.check_place(1, "rug", c + Vector3(6, 0, 6), 0, me) == "", "rug valid")
-	farm.place_building(1, "rug", c + Vector3(6, 0, 6), 0, false)
+	check(farm.check_place(1, "rug", c + Vector3(6, 0, -6), 0, me) == "", "rug valid")
+	farm.place_building(1, "rug", c + Vector3(6, 0, -6), 0, false)
 	await tree.process_frame
-	check(farm.check_place(1, "table", c + Vector3(6, 0, 6), 0, me) == "", "table may stand on a rug")
+	check(farm.check_place(1, "table", c + Vector3(6, 0, -6), 0, me) == "", "table may stand on a rug")
 	# chest storage
 	farm.place_building(1, "chest", c + Vector3(10, 0, -10), 0, false)
 	await tree.process_frame
@@ -155,18 +199,20 @@ static func run(tree: SceneTree) -> void:
 	await tree.process_frame
 	check(Inventory.count("plank") == fence_n - 2, "fence placed")
 	# ---- save/load round trip (JSON makes ints floats)
+	GameState.set_time(GameState.day() + 1, 360)   # clears today's rain
+	await tree.process_frame
 	GameState.save_world()
 	var saved := JSON.stringify(GameState.world)
 	GameState.load_world("SmokeTest")
 	for p in farm.plot_nodes: p.rebuild()
 	check(farm.my_plot_id() == 1, "plot owner survives save/load")
-	check(farm.plot_nodes[1].tiles.has("3,2") and farm.plot_nodes[1].buildings.size() >= 3, "tiles + buildings rebuilt after load")
+	check(farm.plot_nodes[1].tiles.has("3,2") and farm.plot_nodes[1].buildings.size() >= 5, "tiles + buildings rebuilt after load")
 	check(farm.check_tile("water", 1, Vector2i(3, 2), me) == "", "tile logic works on JSON-loaded data")
 	farm.water(1, 3, 2)
 	await tree.process_frame
 	GameState.set_time(GameState.day() + 1, 360)
 	await tree.process_frame
-	check(int(farm.get_tile(1, 3, 2).days) == 3, "growth continues after load")
+	check(int(float(farm.get_tile(1, 3, 2).days)) == 4, "growth continues after load")
 	check(saved.length() > 100, "world serialises")
 	# ---- sleep
 	GameState.set_time(GameState.day(), 22 * 60)

@@ -1,0 +1,17 @@
+{
+ "label": "Painter's Beret",
+ "colours": {
+  "primary": "Beret",
+  "secondary": "Band"
+ },
+ "slot": "hat",
+ "id": "beret",
+ "tris": 4656,
+ "materials": [
+  "primary",
+  "secondary"
+ ],
+ "hides": [
+  "HairTop"
+ ]
+}

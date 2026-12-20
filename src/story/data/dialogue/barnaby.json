@@ -1,0 +1,163 @@
+{
+  "greetings": {
+    "morning": [
+      "Morning, young sprat. Dawn bite's the best bite.",
+      "Ahh, {player}. Sit, sit. The lake's just waking up.",
+      "You're up early. Fish like early folk. Lazy ones too, mind."
+    ],
+    "afternoon": [
+      "Afternoon. Caught nothing. Perfect day.",
+      "There's a trout down there laughing at me. I can hear it.",
+      "Pull up a plank, young sprat."
+    ],
+    "evening": [
+      "Evening's when the big ones come up to look at the sky.",
+      "Sun's setting. Best colours on the water all day.",
+      "Off to the tavern soon. Got a story ready. It's about a pike. It's very long."
+    ],
+    "night": [
+      "Moonfish come up at night. If you're very quiet. And very lucky.",
+      "Can't sleep? Me neither. Not for sixty years.",
+      "Look at the stars on the water. Twice as many stars down there."
+    ]
+  },
+  "weather": {
+    "clear": [
+      "Clear sky, clear water. Fish can see you, mind. Keep your shadow off the water."
+    ],
+    "cloudy": [
+      "Clouds make the fish brave. Go on."
+    ],
+    "rain": [
+      "Best weather there is! The fish come up to see the rain!",
+      "Wet? You're a fisher. You're meant to be wet."
+    ],
+    "storm": [
+      "Even I'm not daft enough for this. Go on home, sprat."
+    ],
+    "fog": [
+      "Hear that? That's the fish talking. Or my knees."
+    ],
+    "windy": [
+      "Heavier weight today, sprat. Once saw a kite catch a trout on a day like this."
+    ],
+    "rainbow": [
+      "Rainbow over the lake means the pools'll bubble. Mark my words."
+    ]
+  },
+  "friendship": {
+    "1": [
+      "Barnaby Reedsong. Fished this lake sixty years.",
+      "Bubbling water means fish are gathering. Cast right in. Trust me.",
+      "Better bait, better fish. Worms for minnows. Crickets for trout. Fancy stuff for fancy fish."
+    ],
+    "2": [
+      "Wren painted all those boats in the tavern. Every one's a boat I owned. She said it was cheaper than buying them.",
+      "Patience isn't waiting, sprat. Patience is enjoying the waiting.",
+      "Old Silverjaw. Saw him once, when I was a boy. Silver as the moon, big as a door."
+    ],
+    "3": [
+      "There's a cave behind the falls. I was nine. Never told anyone but Wren.",
+      "Night fish want glowing bait. Juniper knows where the glow grubs live.",
+      "I don't sell fish anymore. I just say hello to them."
+    ],
+    "4": [
+      "Wren used to sit right where you are. Said I talked too much to the fish.",
+      "Starsteel rod, moonbait, a pool at midnight. That's what you'd need for him.",
+      "I'm not lonely out here, sprat. Not anymore."
+    ],
+    "5": [
+      "I don't need to catch Silverjaw anymore. I just want to see him once more. With you beside me.",
+      "When I'm gone, the bench is yours. Fish'll know.",
+      "Sixty years, sprat. Best catch was a friend."
+    ]
+  },
+  "idle": [
+    "Come on, come on... nope.",
+    "*whistles a slow tune*",
+    "Hmm. Moved the float. Nobody tell the fish.",
+    "There was a carp in '52 the size of a wheelbarrow..."
+  ],
+  "gift": {
+    "love": [
+      "Well I'll be! Now that's a proper gift. Thank you, sprat.",
+      "Oh ho! Look at this! You've made an old man very happy."
+    ],
+    "like": [
+      "Ahh, lovely. That'll do nicely.",
+      "Good stuff. You know your fish, sprat."
+    ],
+    "neutral": [
+      "Hm. Thank you kindly.",
+      "Well now. That's... a thing. Thank you."
+    ],
+    "dislike": [
+      "Shiny thing. Scares the fish. Keep it, sprat.",
+      "Bless you, but what's an old fisher to do with that?"
+    ]
+  },
+  "farewell": [
+    "Tight lines, sprat.",
+    "Off you go. Lake'll be here."
+  ],
+  "events": {
+    "starfall": [
+      "Star on the water, fish in the net. Old saying. Made it up just now."
+    ],
+    "merchant": [
+      "Merchant's got glow grubs sometimes. Worth a look."
+    ],
+    "golden_shoal": [
+      "Golden shoal! Not since I was a lad! Cast into the gold, sprat! GO!"
+    ],
+    "firefly_bloom": [
+      "Fireflies over the water. Wren loved nights like this."
+    ],
+    "butterfly_migration": [
+      "Butterflies on the water. Fish jump at them. Don't blame 'em."
+    ],
+    "lost_pet": [
+      "Biscuit's lost? Check the pier. He likes to sniff my bait tin."
+    ],
+    "plaza_picnic": [
+      "Brought smoked trout. Nobody ever eats it. More for me."
+    ],
+    "music_night": [
+      "I'll do 'The Pike That Wouldn't'. All eleven verses."
+    ],
+    "mushroom_ring": [
+      "Never eat a glowing mushroom, sprat. Learned that one the hard way. Hiccuped light for a week."
+    ],
+    "grand_oak": [
+      "Grand Old Oak. My grandad carved his name in it. Still there, if you look."
+    ],
+    "ore_surge": [
+      "Crystal glints make good lures. Bring me a chip."
+    ],
+    "rainbow_bloom": [
+      "Rainbow after rain. Told you. Flowers today, pools tonight."
+    ],
+    "giant_crop": [
+      "Big as a boat, that is. Bigger than the Sprat."
+    ],
+    "lantern_night": [
+      "Every year I wish for one more year. Sixty times it's worked."
+    ],
+    "kite_day": [
+      "Kite's just a fishing line for the sky. Same skills."
+    ],
+    "frog_chorus": [
+      "Hear 'em? Frogs know when the fish are biting. Shh. Listen."
+    ],
+    "duck_parade": [
+      "Ducks always know the best fishing spots. Follow the ducks, sprat."
+    ],
+    "wisp_chase": [
+      "Wisps used to lead fishers home in the Hush fog. Follow it, sprat. Wisps don't lie."
+    ]
+  },
+  "forecast": [
+    "My knees say {forecast} tomorrow, sprat. My knees are never wrong. Twice, they were wrong.",
+    "Tomorrow? {forecast}. Felt it in the old bones this morning."
+  ]
+}

@@ -114,8 +114,12 @@ func _process(delta: float) -> void:
 func _update(delta := 1.0) -> void:
 	cursor = _compute_cursor()
 	if bid != "":
-		if BuildCatalogue.get_entry(bid).get("fence", false):
+		var e := BuildCatalogue.get_entry(bid)
+		if e.get("fence", false):
 			cursor = _snap_fence(cursor)
+		if int(e.get("soil", 0)) > 0:
+			cursor = _snap_tile(cursor)
+			rot = 0.0
 		_ghost_pos = _ghost_pos.lerp(cursor, clampf(delta * 18.0, 0.0, 1.0)) if _ghost_pos.distance_to(cursor) < 6.0 else cursor
 		_ghost.position = _ghost_pos
 		_ghost.rotation.y = deg_to_rad(rot)
@@ -139,6 +143,8 @@ func _check() -> String:
 		return "Needs Building level %d" % int(e.level)
 	if from_item:
 		if not Inventory.has(bid): return "You don't have one"
+	elif e.get("item_only", false):
+		return "Buy a %s at the shop first" % e.name
 	elif not _can_afford_materials():
 		return "Not enough materials"
 	var me := farm.local_player()
@@ -188,6 +194,17 @@ func _ray_point() -> Vector3:
 	var pid: int = farm.my_plot_id()
 	return Layout.PLOTS[maxi(pid, 0)]
 
+## Soil beds sit exactly on the 2 m farm tile grid (centre on a tile centre).
+func _snap_tile(p: Vector3) -> Vector3:
+	var pid: int = farm.my_plot_id()
+	if pid < 0: return p
+	var t := Layout.tile_at(pid, p)
+	var n := int(BuildCatalogue.get_entry(bid).get("soil", 1))
+	var lo := n / 2
+	t.x = clampi(t.x, lo, int(Layout.PLOT_SIZE / Layout.TILE) - 1 - (n - 1 - lo))
+	t.y = clampi(t.y, lo, int(Layout.PLOT_SIZE / Layout.TILE) - 1 - (n - 1 - lo))
+	return Layout.tile_center(pid, t.x, t.y)
+
 ## Pull a fence ghost so one of its ends meets a nearby fence end.
 func _snap_fence(p: Vector3) -> Vector3:
 	var pid: int = farm.my_plot_id()
@@ -236,7 +253,7 @@ func _hint_text() -> Dictionary:
 	if bid != "":
 		var e := BuildCatalogue.get_entry(bid)
 		title = e.name
-		if from_item:
+		if from_item or e.get("item_only", false):
 			lines.append("From your bag (x%d)" % Inventory.count(bid))
 		else:
 			for k in e.cost:
@@ -251,7 +268,23 @@ func _hint_text() -> Dictionary:
 
 # ---------------------------------------------------------------- actions
 func rotate_by(deg: float) -> void:
+	if bid != "" and int(BuildCatalogue.get_entry(bid).get("soil", 0)) > 0: return
 	rot = fposmod(rot + deg, 360.0)
+
+## Reusable ghost look for other teams (e.g. Housing): tints every mesh under `n` green/red.
+static func style_ghost(n: Node, ok: bool) -> void:
+	var m := StandardMaterial3D.new()
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_ALWAYS
+	m.albedo_color = Color(0.45, 1.0, 0.55, 0.45) if ok else Color(1.0, 0.35, 0.3, 0.45)
+	var stack: Array[Node] = [n]
+	while not stack.is_empty():
+		var c: Node = stack.pop_back()
+		if c is GeometryInstance3D:
+			(c as GeometryInstance3D).material_override = m
+			(c as GeometryInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		stack.append_array(c.get_children())
 
 func try_place() -> void:
 	if _busy or bid == "": return
@@ -265,7 +298,18 @@ func try_place() -> void:
 	var place_bid := bid
 	var use_item := from_item
 	var me := farm.local_player()
-	if me and me.has_method("play_action"):
+	if me and me.has_method("play_tool_swing") and me.has_signal("tool_impact"):
+		var fired := [false]
+		var hit := func(_a = null, _b = null):
+			if not fired[0]:
+				fired[0] = true
+				farm.place_building(farm.my_plot_id(), place_bid, place_at, place_rot, use_item)
+		me.connect("tool_impact", hit, CONNECT_ONE_SHOT)
+		await me.play_tool_swing("hammer", place_at)
+		if not fired[0]:
+			if me.is_connected("tool_impact", hit): me.disconnect("tool_impact", hit)
+			hit.call()
+	elif me and me.has_method("play_action"):
 		me.face_towards(place_at)
 		var done := [false]
 		var f := func():

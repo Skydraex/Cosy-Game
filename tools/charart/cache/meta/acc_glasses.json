@@ -1,0 +1,13 @@
+{
+ "label": "Round Glasses",
+ "colours": {
+  "primary": "Frames"
+ },
+ "slot": "acc",
+ "id": "glasses",
+ "tris": 2000,
+ "materials": [
+  "primary"
+ ],
+ "hides": []
+}

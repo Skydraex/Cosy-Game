@@ -28,7 +28,7 @@ static func sort() -> void:
 		if s.is_empty(): continue
 		items[s.id] = int(items.get(s.id, 0)) + int(s.qty)
 		Inventory.slots[i] = {}
-	var order := ["tool", "seed", "crop", "food", "fish", "bug", "forage", "resource", "ore", "furniture", "building", "decor"]
+	var order := ["tool", "seed", "soil", "bait", "crop", "food", "fish", "bug", "forage", "resource", "ore", "furniture", "building", "decor"]
 	var ids := items.keys()
 	ids.sort_custom(func(x, y):
 		var cx := order.find(String(ItemDB.get_item(x).get("category", "")))
@@ -56,7 +56,7 @@ static func use_slot(index: int) -> bool:
 	if cat == "food" or int(it.get("energy", 0)) > 0:
 		Events.use_item.emit(String(s.id), me)
 		return false
-	if cat in ["furniture", "building", "decor"] or String(it.get("buildable", "")) != "":
+	if cat in ["furniture", "building", "decor", "soil"] or String(it.get("buildable", "")) != "":
 		var f := farm()
 		if f and f.has_method("enter_build_mode"):
 			Events.use_item.emit(String(s.id), me)

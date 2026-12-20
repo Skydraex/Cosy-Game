@@ -22,6 +22,7 @@ var draggable := true
 var accepts_drop := true
 var dim := false
 var show_price := 0       # shop: price tag under the icon
+var locked := false       # draws a padlock badge (level-gated)
 var _icon: UiItemIcon
 var _pop := 0.0
 
@@ -119,6 +120,12 @@ func _draw() -> void:
 		var p2 := Vector2(size.x * 0.11, size.y * 0.27)
 		draw_string_outline(f2, p2, hotkey, HORIZONTAL_ALIGNMENT_LEFT, -1, fs2, 5, Color(1, 1, 1, 0.9))
 		draw_string(f2, p2, hotkey, HORIZONTAL_ALIGNMENT_LEFT, -1, fs2, UiStyle.INK_SOFT)
+	if locked:
+		var lc := Vector2(size.x * 0.2, size.y * 0.78)
+		var u := size.x / 80.0
+		draw_circle(lc, 12 * u, UiStyle.BERRY)
+		draw_arc(lc + Vector2(0, -5) * u, 4.5 * u, PI, TAU, 12, Color.WHITE, 2.2 * u, true)
+		draw_rect(Rect2(lc + Vector2(-6, -4) * u, Vector2(12, 9) * u), Color.WHITE)
 	if show_price > 0:
 		var f3 := UiStyle.font("bold")
 		var fs3 := int(size.y * 0.2)

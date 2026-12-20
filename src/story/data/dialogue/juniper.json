@@ -1,0 +1,163 @@
+{
+  "greetings": {
+    "morning": [
+      "Oh, good morning. The dew's still on everything. Isn't it lovely?",
+      "Morning, {player}. The bees are up. So am I. Just about.",
+      "Shh, the poppies haven't opened yet. Morning."
+    ],
+    "afternoon": [
+      "Hello. The mint was just asking about you.",
+      "Afternoon. Careful where you step, there's a beetle having a nap.",
+      "Oh. Hi. Sorry, I've got soil on my nose, haven't I."
+    ],
+    "evening": [
+      "Evening. The moonflowers will open soon. Want to watch?",
+      "The light's going golden. Plants love this hour.",
+      "Hello. I'm just tucking the seedlings in."
+    ],
+    "night": [
+      "Night-blooms are out. They smell best when no one's looking.",
+      "Shh. Moths. Over there. Aren't they soft?",
+      "You're out late too. The garden's different at night. Quieter. Kinder."
+    ]
+  },
+  "weather": {
+    "clear": [
+      "Sunshine. Everything's stretching."
+    ],
+    "cloudy": [
+      "Soft grey light. The ferns like it."
+    ],
+    "rain": [
+      "Rain! Everyone's drinking! Listen to them!",
+      "I don't mind getting wet. I'm basically a plant."
+    ],
+    "storm": [
+      "I covered the seedlings. I hope they're not frightened."
+    ],
+    "fog": [
+      "Mushroom weather. They come up to see the fog."
+    ],
+    "windy": [
+      "The wind's bringing seeds from far away. I'll plant them and see who they are."
+    ],
+    "rainbow": [
+      "Rainbows are how flowers say thank you to the rain."
+    ]
+  },
+  "friendship": {
+    "1": [
+      "Juniper. I grow things. Herbs, mostly. And flowers. And opinions about compost.",
+      "If you forage, take a little from each patch and leave the rest. Then it comes back.",
+      "Ladybugs eat the aphids. Butterflies like the purple flowers. Moths like lanterns."
+    ],
+    "2": [
+      "I talk to plants. They don't talk back. Well. Sometimes they lean.",
+      "My family grew the festival herbs, once. Great-great-grandma's garden went to sleep under the hedgerows.",
+      "Crowds are hard. Two people is a nice number. Like now."
+    ],
+    "3": [
+      "I press flowers in great-grandma's notebook. Some of her drawings have faded. I fill them in.",
+      "Moonpetal only grows where the Hearthlight is strong. I've never seen a real one.",
+      "You're easy to be quiet with. That's a compliment. The best one I have."
+    ],
+    "4": [
+      "I used to think I was shy. Maybe I was just waiting for the right garden.",
+      "Posy says I should wear brighter colours. I said I'll wear a sunflower. She's thinking about it.",
+      "Thank you for the Sunken Garden. Thank you so much."
+    ],
+    "5": [
+      "Tend the garden and the garden tends you. I understand that now.",
+      "I'd plant a whole meadow for you. I might, actually. Don't stop me.",
+      "You're my favourite thing that grows in Hearthvale, {player}. Sorry. That was a lot. It's true though."
+    ]
+  },
+  "idle": [
+    "There you go, little one. Drink up.",
+    "Hmm, a bit of yellow on the leaf... more sun for you.",
+    "*hums to the tomatoes*",
+    "Oh, a ladybug. Hello. You're doing great."
+  ],
+  "gift": {
+    "love": [
+      "Oh! Oh, it's perfect. I'm going to press it. Or plant it. Or both. Thank you!",
+      "You remembered. You actually remembered. Thank you, {player}."
+    ],
+    "like": [
+      "That's lovely. Thank you. I know just where it'll go.",
+      "Oh, how nice. The garden will like that."
+    ],
+    "neutral": [
+      "Thank you. That's very kind.",
+      "Oh. Thank you. I'll find it a nice spot."
+    ],
+    "dislike": [
+      "Oh. Um. It's a bit... clanky. For a garden. Thank you though.",
+      "Oh dear. Poor fishy. I'll... bury it under the roses. They'll like it."
+    ]
+  },
+  "farewell": [
+    "Bye. Mind the beetles.",
+    "Take care. Drink water. You're a plant too, sort of."
+  ],
+  "events": {
+    "starfall": [
+      "Great-great-grandma wrote that moonpetal seeds fall with the stars. I've never believed it till now."
+    ],
+    "merchant": [
+      "Merchants sometimes have seeds from far away. I'm almost brave enough to go and ask."
+    ],
+    "golden_shoal": [
+      "All that gold in the water. The lake's showing off."
+    ],
+    "firefly_bloom": [
+      "Fireflies are just tiny gardeners with lanterns. Checking on everything."
+    ],
+    "butterfly_migration": [
+      "Plant purple flowers, they stop for a rest. I've planted lots. Look!"
+    ],
+    "lost_pet": [
+      "Biscuit likes the smell of mint. Try the herb beds. Gently, he's probably asleep in them."
+    ],
+    "plaza_picnic": [
+      "I brought a salad. It's mostly flowers. They're edible. Mostly."
+    ],
+    "music_night": [
+      "I'll sit at the back and listen. That's my favourite place to listen."
+    ],
+    "mushroom_ring": [
+      "A fairy ring! Don't step inside. Well. Step inside very politely."
+    ],
+    "grand_oak": [
+      "The old oak woke up. Say thank you before you chop. It's listening."
+    ],
+    "ore_surge": [
+      "Crystals grow like flowers, you know. Just very, very slowly. And today, very fast."
+    ],
+    "rainbow_bloom": [
+      "Rainbow flowers only bloom when the rain says thank you. Pick gently, leave the roots."
+    ],
+    "giant_crop": [
+      "Something on a farm grew enormous. I can hear it from here. It's very proud of itself."
+    ],
+    "lantern_night": [
+      "I'm wishing for a garden big enough for everyone."
+    ],
+    "kite_day": [
+      "I don't fly kites. I lie in the grass and watch everyone else's."
+    ],
+    "frog_chorus": [
+      "The frogs are singing for the rain. I'm singing for the frogs."
+    ],
+    "duck_parade": [
+      "Ducklings! Oh, the little one at the back! Keep up, little one!"
+    ],
+    "wisp_chase": [
+      "Shh. It's giggling at the daisies. Follow it gently, it's very shy."
+    ]
+  },
+  "forecast": [
+    "The clover's folding its leaves. I think tomorrow will be {forecast}.",
+    "The bees went home early. {forecast} tomorrow, I'd guess."
+  ]
+}

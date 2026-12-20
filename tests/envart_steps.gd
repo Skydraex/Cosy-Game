@@ -1,0 +1,191 @@
+extends RefCounted
+## Look-dev turntable/contact-sheet for the environment art team.
+## tools/godot.sh --shot /tmp/env.png 4 --script=res://tests/envart_steps.gd
+## Env vars:  ENVART_SET=trees|stumps|rocks|buildings|decor|village|custom   ENVART_FILES=a.glb,b.glb (custom)
+##            ENVART_RAW=1 (skip Lookdev.apply, to compare)   ENVART_NIGHT=1
+
+const ENV := "res://assets/custom/environment/"
+
+static func _set_files(set_name: String) -> Array:
+	var out := []
+	match set_name:
+		"trees":
+			for s in ["birch", "oak", "maple", "elder", "starwood"]:
+				out.append(ENV + "trees/%s.glb" % s)
+		"deco_trees":
+			for s in ["blossom_tree", "willow", "fir", "oak"]:
+				out.append(ENV + "trees/%s.glb" % s)
+		"stumps":
+			for s in ["birch", "oak", "maple", "elder", "starwood"]:
+				out.append(ENV + "trees/%s_stump.glb" % s)
+			for s in ["birch", "oak", "maple", "elder", "starwood"]:
+				out.append(ENV + "trees/%s_fallen.glb" % s)
+		"rocks":
+			for s in ["stone", "copper", "iron", "gold", "crystal", "starstone"]:
+				out.append(ENV + "rocks/%s.glb" % s)
+			for s in ["stone", "copper", "iron", "gold", "crystal", "starstone"]:
+				out.append(ENV + "rocks/%s_depleted.glb" % s)
+		_:
+			var dir := set_name
+			if set_name == "custom":
+				for f in OS.get_environment("ENVART_FILES").split(","):
+					out.append(ENV + f)
+				return out
+			var d := DirAccess.open(ENV + dir)
+			if d:
+				var files := d.get_files()
+				files.sort()
+				for f in files:
+					if f.ends_with(".glb"):
+						out.append(ENV + dir + "/" + f)
+	return out
+
+static func run(tree: SceneTree) -> void:
+	var sets := OS.get_environment("ENVART_SET").split(",", false)
+	if sets.is_empty():
+		sets = PackedStringArray(["trees"])
+	for i in sets.size():
+		await _run_set(tree, sets[i], i == sets.size() - 1)
+
+static func _run_set(tree: SceneTree, set_name: String, last: bool) -> void:
+	var old := tree.root.get_node_or_null("EnvartStage")
+	if old:
+		old.name = "EnvartStageOld"
+		old.queue_free()
+		await tree.process_frame
+	var raw := OS.get_environment("ENVART_RAW") == "1"
+	var night := OS.get_environment("ENVART_NIGHT") == "1"
+	var root := tree.root
+	var main := root.get_node_or_null("Main")
+	# --- studio: silence the game world, keep only our stage
+	var world := root.get_node_or_null("Main/WorldRoot/World")
+	if set_name != "village" and world:
+		world.process_mode = Node.PROCESS_MODE_DISABLED
+		for n in world.find_children("*", "Node3D", true, false):
+			if n.get_parent() == world:
+				n.visible = false
+		for n in world.find_children("*", "DirectionalLight3D", true, false):
+			n.visible = false
+	var wr := root.get_node_or_null("Main/WorldRoot")
+	if wr and set_name != "village":
+		for n in wr.get_children():
+			if n is Node3D:
+				n.visible = false
+			elif n is CanvasLayer:
+				n.visible = false
+	var hud := root.get_node_or_null("Main/WorldRoot/HUD")
+	if hud and hud is CanvasLayer:
+		hud.visible = false
+	var stage := Node3D.new()
+	stage.name = "EnvartStage"
+	root.add_child(stage)
+	if set_name != "village":
+		var env := Lookdev.environment()
+		if night:
+			env.ambient_light_energy = 0.35
+			env.adjustment_brightness = 0.8
+		for we in root.find_children("*", "WorldEnvironment", true, false):
+			we.environment = env
+		var sun := DirectionalLight3D.new()
+		Lookdev.setup_sun(sun)
+		sun.rotation_degrees = Vector3(-38, -35, 0)
+		if night:
+			sun.light_color = Color(0.55, 0.65, 1.0)
+			sun.light_energy = 0.25
+		stage.add_child(sun)
+		var ground := MeshInstance3D.new()
+		var pm := PlaneMesh.new()
+		pm.size = Vector2(400, 400)
+		ground.mesh = pm
+		ground.material_override = Lookdev.material("toon", {"albedo": Color(0.42, 0.62, 0.27), "noise_strength": 0.12, "noise_scale": 0.15})
+		stage.add_child(ground)
+	var files := _set_files(set_name)
+	# place in a row (wrap into rows of 6), knight for scale
+	var x := 0.0
+	var row_z := 0.0
+	var row_depth := 0.0
+	var count := 0
+	var max_x := 0.0
+	var max_h := 0.0
+	var per_row := int(OS.get_environment("ENVART_ROW")) if OS.get_environment("ENVART_ROW") != "" else 6
+	for f in files:
+		var ps: PackedScene = load(f)
+		if ps == null:
+			push_warning("envart: missing " + f)
+			continue
+		var n: Node3D = ps.instantiate()
+		stage.add_child(n)
+		if not raw:
+			Lookdev.apply(n, "default")
+		var aabb := _aabb(n)
+		x += -aabb.position.x
+		n.position = Vector3(x, 0, row_z)
+		x += aabb.end.x + 1.2
+		max_x = maxf(max_x, x)
+		max_h = maxf(max_h, aabb.size.y)
+		row_depth = maxf(row_depth, aabb.size.z)
+		var lbl := Label3D.new()
+		lbl.text = f.get_file().get_basename()
+		lbl.pixel_size = 0.004 * clampf(aabb.size.x, 1.5, 8.0)
+		lbl.position = n.position + Vector3((aabb.position.x + aabb.end.x) * 0.5, -0.05, aabb.end.z + 0.6)
+		lbl.rotation_degrees.x = -60
+		lbl.modulate = Color(0.2, 0.15, 0.1)
+		lbl.outline_size = 0
+		stage.add_child(lbl)
+		count += 1
+		if count % per_row == 0:
+			x = 0.0
+			row_z += row_depth + 2.5
+			row_depth = 0.0
+	if set_name != "village" and OS.get_environment("ENVART_NOKNIGHT") != "1":
+		var kp: PackedScene = load("res://assets/kaykit/characters/Knight.glb")
+		var k: Node3D = kp.instantiate()
+		stage.add_child(k)
+		k.position = Vector3(-1.4, 0, 0)
+		k.rotation_degrees.y = 20
+		for mi in k.find_children("*", "MeshInstance3D", true, false):
+			var nm := String(mi.name)
+			if "Sword" in nm or "Shield" in nm or "Icosphere" in nm or "Helmet" in nm or "Cape" in nm:
+				mi.visible = false
+		var ap := k.find_children("*", "AnimationPlayer", true, false)
+		if ap.size() > 0:
+			(ap[0] as AnimationPlayer).play("Idle")
+	var cam := Camera3D.new()
+	stage.add_child(cam)
+	cam.fov = 40
+	var w := maxf(max_x, 4.0)
+	var depth := row_z + row_depth
+	var span := maxf(w, depth * 1.6)
+	var dist := span * 0.62 + max_h * 0.7
+	var target := Vector3(w * 0.5 - 1.0, max_h * 0.32, depth * 0.35)
+	var cv := OS.get_environment("ENVART_CAM")
+	if cv != "":
+		var p := cv.split(",")
+		cam.position = Vector3(float(p[0]), float(p[1]), float(p[2]))
+		target = Vector3(float(p[3]), float(p[4]), float(p[5]))
+	else:
+		cam.position = target + Vector3(-0.1, 0.32, 1.0).normalized() * dist
+	cam.look_at(target)
+	cam.far = 1000
+	cam.current = true
+	await tree.create_timer(1.0).timeout
+	await root.get_node("SmokeTest").snap("/tmp/env_%s.png" % set_name)
+	var extra := OS.get_environment("ENVART_SHOT2")
+	if extra != "":
+		await root.get_node("SmokeTest").snap(extra.replace(".png", "_a.png"))
+		cam.position = target + Vector3(0.5, 0.15, 1.0).normalized() * dist * 0.5
+		cam.look_at(target)
+		await tree.create_timer(0.3).timeout
+
+static func _aabb(n: Node3D) -> AABB:
+	var out := AABB()
+	var first := true
+	for mi in n.find_children("*", "MeshInstance3D", true, false):
+		var m := mi as MeshInstance3D
+		if m.mesh == null:
+			continue
+		var t := n.global_transform.affine_inverse() * m.global_transform
+		var a := t * m.mesh.get_aabb()
+		out = a if first else out.merge(a)
+		first = false
+	return out

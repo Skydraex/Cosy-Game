@@ -30,7 +30,26 @@ const MIX := {
 	"sparkle": [-10.0, 0.05], "bug_flutter": [-18.0, 0.1], "chirp": [-20.0, 0.15],
 }
 
+const AUDIO_PATH := "res://src/audio/audio.gd"
+static var _audio_checked := false
+static var _audio: Script = null
+
+## Delegates to the Audio team's `Audio.play(name, pos)` once src/audio/audio.gd exists
+## (and has a static play); otherwise uses the built-in synthesiser below.
 static func play(sound: String, pos = null, volume_db := 0.0, pitch := 1.0) -> void:
+	if not _audio_checked:
+		_audio_checked = true
+		if ResourceLoader.exists(AUDIO_PATH):
+			var sc := load(AUDIO_PATH) as Script
+			if sc:
+				for m in sc.get_script_method_list():
+					if m.name == "play" and (int(m.flags) & METHOD_FLAG_STATIC):
+						_audio = sc
+	if _audio:
+		if pos is Node3D:
+			pos = (pos as Node3D).global_position
+		_audio.call("play", sound, pos)
+		return
 	var s := _get_instance()
 	if s == null:
 		return

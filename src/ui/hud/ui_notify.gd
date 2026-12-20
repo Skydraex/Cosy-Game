@@ -24,7 +24,7 @@ func _ready() -> void:
 	_feed = UiStyle.vbox(6)
 	_feed.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_feed.alignment = BoxContainer.ALIGNMENT_END
-	_box(_feed, 1.0, 1.0, 0.3, 0.66, -380, -24, 0, 0)
+	_box(_feed, 0.0, 0.0, 0.3, 0.7, 24, 400, 0, 0)
 	add_child(_feed)
 	_xp = UiStyle.vbox(8)
 	_xp.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -114,7 +114,7 @@ func item_gained(item_id: String, qty: int) -> void:
 	sb.content_margin_right = 18
 	p.add_theme_stylebox_override("panel", sb)
 	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	p.size_flags_horizontal = Control.SIZE_SHRINK_END
+	p.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	var h := UiStyle.hbox(8)
 	p.add_child(h)
 	var ic := UiItemIcon.new(item_id)
@@ -126,7 +126,6 @@ func item_gained(item_id: String, qty: int) -> void:
 	_feed.add_child(p)
 	_feed_rows[item_id] = {"node": p, "qty": qty, "label": l, "t": 0.0}
 	p.modulate.a = 0.0
-	p.position.x += 40
 	var tw := p.create_tween().set_parallel()
 	tw.tween_property(p, "modulate:a", 1.0, 0.2)
 	while _feed.get_child_count() > 6:

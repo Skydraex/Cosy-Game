@@ -1,0 +1,159 @@
+{
+  "greetings": {
+    "morning": [
+      "Morning! I've already found three beetles and a button! Biscuit found a sock!",
+      "{player}! Explorers' Club meeting! It's now! You're late! It's fine!",
+      "Auntie Maple gave me the burnt roll. The burnt rolls are the BEST rolls."
+    ],
+    "afternoon": [
+      "Hi! I'm on a secret mission. I can't tell you. ...It's frogs.",
+      "Biscuit, say hello! He said hello. In dog.",
+      "Have you found any secrets today? I have. I can't say. I'm bursting."
+    ],
+    "evening": [
+      "I have to go home soon. Auntie Maple says 'by seven'. It's 6:59. I'm fine.",
+      "The sky's going pink! Like a strawberry! Biscuit, look! He's not looking.",
+      "Evening, Explorer! Report your findings!"
+    ],
+    "night": [
+      "I'm not scared of the dark. I'm just staying near the lantern. For reasons.",
+      "Shh! Auntie thinks I'm asleep. I'm on a night mission.",
+      "Fireflies! Do you think they have names? I named one Gerald."
+    ]
+  },
+  "weather": {
+    "clear": [
+      "Sunny! Perfect exploring weather!"
+    ],
+    "cloudy": [
+      "Clouds mean beetles come out. Beetles are my favourite. Today."
+    ],
+    "rain": [
+      "PUDDLES! Biscuit, come on! SPLASH!",
+      "I'm wearing my yellow wellies. They're my best ones. I've only got them."
+    ],
+    "storm": [
+      "I'm not scared of thunder. I'm guarding the bakery from under a table."
+    ],
+    "fog": [
+      "Hide and seek in the fog! Biscuit always wins. He cheats with his nose."
+    ],
+    "windy": [
+      "Kite day! My kite's called Captain Whiskers!"
+    ],
+    "rainbow": [
+      "A RAINBOW! I'm going to the end of it! This time I'll make it!"
+    ]
+  },
+  "friendship": {
+    "1": [
+      "I'm Pip. This is Biscuit. We're the Secret Explorers' Club. There's two of us. Three if you count the snail.",
+      "My map has lots of question marks. Question marks mean secrets.",
+      "Biscuit can sniff out anything. Except my socks. He pretends."
+    ],
+    "2": [
+      "My mum and dad are on a ship. A big one. They write me letters. I read them to Biscuit.",
+      "Did you know there's a door in the big oak tree? I'm not saying which oak. I'm saying it.",
+      "Mister Orrin says the old Hearthkeepers dug tunnels. TUNNELS."
+    ],
+    "3": [
+      "Here's your Explorer's badge. It's a dog. Not a potato.",
+      "Sometimes I miss home. But don't tell Auntie. She'll make muffins and cry.",
+      "Brann made me a trowel instead of a sword. It's actually really good for digging. Don't tell him."
+    ],
+    "4": [
+      "I wrote to Mum and Dad about you. I said you're my best grown-up friend.",
+      "Being brave isn't not being scared. It's being scared and going anyway. Biscuit taught me that.",
+      "You can borrow my magnifying glass. ONE day. Then it's back."
+    ],
+    "5": [
+      "You're Vice President of the Explorers' Club. Forever. Biscuit voted. It was unanimous.",
+      "I don't think I need the map anymore. I know where everything is now. Especially home.",
+      "When I grow up I want to be like you. But with a dog. You can have a dog too. Share Biscuit."
+    ]
+  },
+  "idle": [
+    "Biscuit! Drop it! What IS that?",
+    "Hmm, footprints... they're mine.",
+    "*squints through magnifying glass*",
+    "One beetle, two beetle, red beetle, YOU beetle!"
+  ],
+  "gift": {
+    "love": [
+      "WHOA! For ME? This is the best thing EVER! Biscuit, LOOK!",
+      "This is going in my treasure box! The special one! Under the bed!"
+    ],
+    "like": [
+      "Cool! Thanks! That's really cool!",
+      "Ooh! Biscuit, sniff it! He likes it."
+    ],
+    "neutral": [
+      "Oh. Thanks! I'll put it in the 'stuff' pile.",
+      "Okay! Thanks! What does it do?"
+    ],
+    "dislike": [
+      "Bleurgh. Onion. Sorry. Bleurgh.",
+      "Is this... soup? Auntie makes me eat soup. Not more soup!"
+    ]
+  },
+  "farewell": [
+    "Bye! Explorers' honour!",
+    "See you, Explorer! Biscuit says bye! In dog!"
+  ],
+  "events": {
+    "starfall": [
+      "I'm going to catch one! In my bug jar! Mister Orrin says I can't but I'm going to TRY."
+    ],
+    "merchant": [
+      "A merchant! Do they have dog treats? Biscuit needs dog treats! It's urgent!"
+    ],
+    "golden_shoal": [
+      "The lake's full of GOLD fish! Not goldfish. GOLD fish. Different!"
+    ],
+    "firefly_bloom": [
+      "Gerald brought his friends! ALL of his friends!"
+    ],
+    "butterfly_migration": [
+      "I'm not catching them. I'm just saying hello. With a net. Gently."
+    ],
+    "lost_pet": [
+      "Biscuit's gone! He's never gone this long! Please help me find him? Please?"
+    ],
+    "plaza_picnic": [
+      "I made jam sandwiches! I ate two on the way. There's still lots."
+    ],
+    "music_night": [
+      "I'm allowed to stay up for music night! Till NINE!"
+    ],
+    "mushroom_ring": [
+      "A fairy ring! If I stand in it will I turn into a fairy? Can Biscuit be a fairy?"
+    ],
+    "grand_oak": [
+      "The giant oak is AWAKE! Does it have a face? I bet it has a face!"
+    ],
+    "ore_surge": [
+      "Shiny rocks! The quarry's full of treasure today! Explorers, ASSEMBLE!"
+    ],
+    "rainbow_bloom": [
+      "Rainbow flowers! I'm picking one for Mum and Dad! I'll press it and post it!"
+    ],
+    "giant_crop": [
+      "It's the BIGGEST vegetable in the WORLD! Can I sit on it? I'm sitting on it."
+    ],
+    "lantern_night": [
+      "I'm wishing for Mum and Dad to see it. Maybe from the ship. It's really bright."
+    ],
+    "kite_day": [
+      "Captain Whiskers is going to fly SO high! Higher than Rowan's flying room!"
+    ],
+    "frog_chorus": [
+      "Ribbit! I'm joining in! RIBBIT!"
+    ],
+    "duck_parade": [
+      "DUCKS! Biscuit, sit! SIT! Good boy. Don't chase. DON'T."
+    ],
+    "wisp_chase": [
+      "A WISP! Biscuit, chase it! No, don't EAT it! Follow it!"
+    ]
+  }
+}

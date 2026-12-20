@@ -1,0 +1,3709 @@
+{
+  "chapters": [
+    {
+      "chapter": 1,
+      "title": "A Spark in the Hearth",
+      "blurb": "A letter, a road, and a village of ten stubborn souls. Put down roots in Hearthvale and give the last ember something to burn for."
+    },
+    {
+      "chapter": 2,
+      "title": "Roots and Branches",
+      "blurb": "Copper, timber and a room of your own. Brann and Rowan show you how a valley is built, one swing at a time."
+    },
+    {
+      "chapter": 3,
+      "title": "What the Water Remembers",
+      "blurb": "Barnaby's lake is full of stories: better bait, bubbling pools, and a cave behind the falls where it all began."
+    },
+    {
+      "chapter": 4,
+      "title": "Lanterns in the Dark",
+      "blurb": "Four ancient waystones wait to carry the light. Follow Orrin's star-map and Pip's brave little map into the valley's secret places."
+    },
+    {
+      "chapter": 5,
+      "title": "The Great Rekindling",
+      "blurb": "A garden wakes, a forge sings, a feast is cooked and a song is sung. Bring the whole valley home to the Great Hearth."
+    }
+  ],
+  "npc_names": {
+    "maple": "Maple",
+    "brann": "Brann",
+    "posy": "Posy",
+    "fennick": "Fennick",
+    "barnaby": "Barnaby",
+    "juniper": "Juniper",
+    "rowan": "Rowan",
+    "orrin": "Orrin",
+    "pip": "Pip",
+    "marigold": "Marigold"
+  },
+  "quests": [
+    {
+      "id": "mq1_1",
+      "kind": "main",
+      "chapter": 1,
+      "title": "To Whoever Finds This Letter",
+      "summary": "A letter sealed with warm golden wax brought you to Hearthvale. Find the Great Hearth, and the person who wrote to you.",
+      "giver": "",
+      "turn_in": "orrin",
+      "requires": [],
+      "objectives": [
+        {
+          "type": "visit",
+          "target": "hearth_shrine",
+          "text": "Find the Great Hearth in the village plaza"
+        },
+        {
+          "type": "talk_to",
+          "target": "orrin",
+          "text": "Meet Orrin, the letter-writer"
+        }
+      ],
+      "rewards": {
+        "coins": 100,
+        "items": {
+          "hearth_ember": 1,
+          "garden_plot": 4,
+          "seed_carrot": 8
+        },
+        "friendship": {
+          "orrin": 30
+        }
+      },
+      "dialogue": {
+        "offer": [
+          "The ember in the Great Hearth gives a bright little pop as you step into the plaza."
+        ],
+        "progress": [
+          "The Great Hearth is in the middle of the plaza. You can't miss it. Well, you can, it's been very dim lately."
+        ],
+        "complete": [
+          "You came! You actually came! Four hundred and twelve letters, and you're the one who answered!",
+          "Did you see the Hearth flicker when you arrived? It hasn't done that in thirty years.",
+          "Here. Hold out your hand. This is a spark of it. A Hearthspark. Keep it safe, and let's see if we can't make it grow.",
+          "First things first, though: every Hearthvaler needs a patch of earth. Take these soil plots and seeds. The old Valley Gardens are just down the path."
+        ]
+      }
+    },
+    {
+      "id": "mq1_2",
+      "kind": "main",
+      "chapter": 1,
+      "title": "A Plot to Call Home",
+      "summary": "The old Valley Gardens are waiting. Claim a plot, lay down some soil and make it yours.",
+      "giver": "orrin",
+      "turn_in": "",
+      "requires": [
+        "mq1_1"
+      ],
+      "objectives": [
+        {
+          "type": "visit",
+          "target": "plots_path",
+          "text": "Follow the path to the Valley Gardens"
+        },
+        {
+          "type": "build",
+          "target": "garden_plot",
+          "count": 2,
+          "text": "Place 2 soil plots on your plot (Build menu, B)"
+        }
+      ],
+      "rewards": {
+        "coins": 50,
+        "xp": {
+          "farming": 20
+        }
+      },
+      "dialogue": {
+        "offer": [
+          "The plots used to look like a patchwork quilt from my tower. Gold and green and pumpkin-orange.",
+          "Pick any plot with a blank sign. Lay your soil down, then come and tell Maple. She'll want to feed you. She'll want to feed you regardless."
+        ],
+        "progress": [
+          "Soil first, seeds second, patience third. That's all farming is, really."
+        ],
+        "complete": [
+          "The ground seems to sigh happily as the soil settles in."
+        ]
+      }
+    },
+    {
+      "id": "mq1_3",
+      "kind": "main",
+      "chapter": 1,
+      "title": "First Seeds",
+      "summary": "Maple has strong opinions about carrots. Till your soil, plant your seeds and water them.",
+      "giver": "maple",
+      "turn_in": "",
+      "requires": [
+        "mq1_2"
+      ],
+      "objectives": [
+        {
+          "type": "talk_to",
+          "target": "maple",
+          "text": "Say hello to Maple at the bakery"
+        },
+        {
+          "type": "plant",
+          "target": "carrot",
+          "count": 6,
+          "text": "Till your soil and plant 6 carrot seeds"
+        }
+      ],
+      "rewards": {
+        "coins": 60,
+        "items": {
+          "seed_potato": 6
+        },
+        "xp": {
+          "farming": 30
+        },
+        "friendship": {
+          "maple": 30
+        }
+      },
+      "dialogue": {
+        "offer": [
+          "Oh! A new face! Sit, sit. Are you hungry? You look hungry.",
+          "Orrin's letter worked? Bless his ink-stained heart. Right then, love: carrots. Hoe the soil, pop the seeds in, give them a drink every morning.",
+          "Carrots are forgiving. Like me. Mostly."
+        ],
+        "progress": [
+          "Till, plant, water! Every morning. The carrots can tell if you skip a day. They sulk."
+        ],
+        "complete": [
+          "Look at those neat little rows! Like soldiers! Grandma Hazel would've approved."
+        ]
+      }
+    },
+    {
+      "id": "mq1_4",
+      "kind": "main",
+      "chapter": 1,
+      "title": "Something Worth Sharing",
+      "summary": "Grow your first harvest, and share some with the woman who has fed this village for thirty years.",
+      "giver": "maple",
+      "turn_in": "maple",
+      "requires": [
+        "mq1_3"
+      ],
+      "objectives": [
+        {
+          "type": "harvest",
+          "target": "carrot",
+          "count": 5,
+          "text": "Harvest 5 carrots"
+        },
+        {
+          "type": "deliver",
+          "target": "carrot",
+          "count": 3,
+          "npc": "maple",
+          "text": "Bring 3 carrots to Maple"
+        }
+      ],
+      "rewards": {
+        "coins": 80,
+        "items": {
+          "berry_pie": 1,
+          "seed_onion": 4
+        },
+        "xp": {
+          "farming": 40
+        },
+        "friendship": {
+          "maple": 40
+        }
+      },
+      "dialogue": {
+        "offer": [
+          "When they're ready, bring me a few. First harvest in the old Gardens in thirty years! That deserves a carrot cake."
+        ],
+        "progress": [
+          "Patience, love. Carrots grow at carrot speed."
+        ],
+        "complete": [
+          "Oh, they're perfect. Sweet as anything. You know what Grandma used to say? The Hearth burns warmest when the table is full.",
+          "Here, a berry pie. No, don't argue. Take it to the Snug Lantern tonight, Marigold's been dying to meet you."
+        ]
+      }
+    },
+    {
+      "id": "mq1_5",
+      "kind": "main",
+      "chapter": 1,
+      "title": "Supper at the Snug Lantern",
+      "summary": "Marigold wants to put on a welcome supper. Forage what the forest offers and cook something to share.",
+      "giver": "marigold",
+      "turn_in": "orrin",
+      "requires": [
+        "mq1_4"
+      ],
+      "objectives": [
+        {
+          "type": "talk_to",
+          "target": "marigold",
+          "text": "Meet Marigold at the Snug Lantern"
+        },
+        {
+          "type": "gather",
+          "target": "mushroom",
+          "count": 3,
+          "text": "Forage 3 mushrooms near Whisperwood"
+        },
+        {
+          "type": "gather",
+          "target": "sweet_herb",
+          "count": 1,
+          "text": "Forage a sweet herb"
+        },
+        {
+          "type": "craft",
+          "target": "mushroom_soup",
+          "count": 1,
+          "text": "Cook Mushroom Soup at the cooking station"
+        },
+        {
+          "type": "visit",
+          "target": "hearth_shrine",
+          "text": "Bring the soup to the Great Hearth and meet Orrin"
+        }
+      ],
+      "rewards": {
+        "coins": 150,
+        "items": {
+          "potted_plant": 1,
+          "rug": 1
+        },
+        "recipes": [
+          "berry_pie"
+        ],
+        "xp": {
+          "cooking": 40
+        },
+        "friendship": {
+          "marigold": 40,
+          "orrin": 20
+        }
+      },
+      "dialogue": {
+        "offer": [
+          "Welcome to the Snug Lantern, love! First drink's on the house. Second one too. We're not big on money here.",
+          "Tell you what: we'll have a welcome supper at the Great Hearth tonight, like the old days. Everybody brings something.",
+          "Mushrooms grow by the forest gate. Grab a sweet herb too, and cook us a soup at the stove by the plaza."
+        ],
+        "progress": [
+          "Mushrooms by the forest gate, love. The plump ones. Not the glowing ones."
+        ],
+        "complete": [
+          "Everyone gathers round the Great Hearth with bowls and bread and far too many pies.",
+          "Orrin: Look. LOOK at the ember. It's glowing. Properly glowing! Thirty years, and it's never glowed like this.",
+          "Orrin: The Hearthkeepers wrote that the light grows from people doing kind, ordinary things together. I thought it was poetry. It's not poetry, is it?",
+          "Orrin: Welcome home, {player}."
+        ]
+      }
+    },
+    {
+      "id": "mq2_1",
+      "kind": "main",
+      "chapter": 2,
+      "title": "The Smith's Fire",
+      "summary": "Brann's forge rings from dawn to dusk. He'll teach you copper, if you can bring him ore and wood.",
+      "giver": "brann",
+      "turn_in": "brann",
+      "requires": [
+        "mq1_5"
+      ],
+      "objectives": [
+        {
+          "type": "talk_to",
+          "target": "brann",
+          "text": "Visit Brann at Ironbell Smithy"
+        },
+        {
+          "type": "gather",
+          "target": "copper_ore",
+          "count": 6,
+          "text": "Mine 6 copper ore at Tumblestone Quarry"
+        },
+        {
+          "type": "gather",
+          "target": "log",
+          "count": 6,
+          "text": "Chop 6 birch logs"
+        }
+      ],
+      "rewards": {
+        "coins": 100,
+        "items": {
+          "copper_bar": 1
+        },
+        "xp": {
+          "mining": 40,
+          "woodcutting": 30
+        },
+        "friendship": {
+          "brann": 40
+        }
+      },
+      "dialogue": {
+        "offer": [
+          "Hm. New. Mind the sparks.",
+          "Orrin says the Hearth's brighter. Says it's you. ...Good.",
+          "Tools wear out. Better tools come from better metal. Copper first. Quarry's north-east. Bring ore. Bring wood. I'll show you."
+        ],
+        "progress": [
+          "Copper's the orange stuff. Birch is the white trees. Go on."
+        ],
+        "complete": [
+          "Good ore. Good wood. You swing well. Keep the elbow in."
+        ]
+      }
+    },
+    {
+      "id": "mq2_2",
+      "kind": "main",
+      "chapter": 2,
+      "title": "Copper and Courage",
+      "summary": "Smelt your ore into bars at the workbench and forge your first copper tool.",
+      "giver": "brann",
+      "turn_in": "brann",
+      "requires": [
+        "mq2_1"
+      ],
+      "objectives": [
+        {
+          "type": "craft",
+          "target": "copper_bar",
+          "count": 3,
+          "text": "Smelt 3 copper bars at a workbench"
+        },
+        {
+          "type": "craft",
+          "target": "axe_copper",
+          "count": 1,
+          "text": "Craft a Copper Axe"
+        }
+      ],
+      "rewards": {
+        "coins": 120,
+        "items": {
+          "copper_bar": 2
+        },
+        "xp": {
+          "building": 40
+        },
+        "friendship": {
+          "brann": 40
+        }
+      },
+      "dialogue": {
+        "offer": [
+          "Ore's no good as ore. Smelt it. Three to a bar, plus wood for the fire.",
+          "Then make an axe. Copper axe bites oak. Birch is for beginners."
+        ],
+        "progress": [
+          "Workbench. Ore in, bar out. Then the axe."
+        ],
+        "complete": [
+          "...That's a good axe. You made that. Hm. Father would have liked you.",
+          "Oak grows deeper in Whisperwood. Needs a copper edge and some practice. Go."
+        ]
+      }
+    },
+    {
+      "id": "mq2_3",
+      "kind": "main",
+      "chapter": 2,
+      "title": "Into Whisperwood",
+      "summary": "Oak trees grow deeper in the forest and need a stronger axe and a steadier arm.",
+      "giver": "brann",
+      "turn_in": "rowan",
+      "requires": [
+        "mq2_2"
+      ],
+      "objectives": [
+        {
+          "type": "reach_skill_level",
+          "target": "woodcutting",
+          "count": 3,
+          "text": "Reach Woodcutting level 3"
+        },
+        {
+          "type": "gather",
+          "target": "oak_log",
+          "count": 5,
+          "text": "Chop 5 oak logs in Whisperwood"
+        },
+        {
+          "type": "talk_to",
+          "target": "rowan",
+          "text": "Take the oak to Rowan at Birchwell Woodworks"
+        }
+      ],
+      "rewards": {
+        "coins": 150,
+        "items": {
+          "plank": 10
+        },
+        "blueprints": [
+          "blueprint_room_3x3"
+        ],
+        "xp": {
+          "woodcutting": 60
+        },
+        "friendship": {
+          "rowan": 40
+        }
+      },
+      "dialogue": {
+        "offer": [
+          "Oak's stubborn. Like iron. Practise on birch till your arms know the swing. Then oak.",
+          "Rowan wants good timber. Take it to them. They'll talk a lot. Let them."
+        ],
+        "progress": [
+          "Oak has dark bark and a wide crown. Deeper in the wood."
+        ],
+        "complete": [
+          "Rowan: Hi! You're new! Is that OAK? For ME? Look at the GRAIN!",
+          "Rowan: Okay okay okay. You know what this means? You've got a house, right? A starter cottage? It needs a ROOM. Everyone's house needs another room.",
+          "Rowan: Here's a blueprint. Three by three. Cosy! Attach it to a doorway on your cottage. Read the notes on the back. Please read the notes."
+        ]
+      }
+    },
+    {
+      "id": "mq2_4",
+      "kind": "main",
+      "chapter": 2,
+      "title": "A Room of One's Own",
+      "summary": "Rowan's blueprint snaps onto your cottage's doorways. Build your first new room.",
+      "giver": "rowan",
+      "turn_in": "rowan",
+      "requires": [
+        "mq2_3"
+      ],
+      "objectives": [
+        {
+          "type": "build",
+          "target": "room",
+          "count": 1,
+          "text": "Attach and build a new room on your house"
+        },
+        {
+          "type": "build",
+          "target": "chair",
+          "count": 1,
+          "text": "Place a chair inside your home"
+        }
+      ],
+      "rewards": {
+        "coins": 150,
+        "items": {
+          "table": 1,
+          "lamp": 1
+        },
+        "xp": {
+          "building": 60
+        },
+        "friendship": {
+          "rowan": 40
+        }
+      },
+      "dialogue": {
+        "offer": [
+          "Open the build menu at home, pick the blueprint, and slide it up to a doorway. It'll click. You'll feel the click. It's the best feeling in the world.",
+          "Then put a chair in it. A room without a chair is just a hallway with ambition."
+        ],
+        "progress": [
+          "Doorways glow when the blueprint's lined up! Then click! Then chair!"
+        ],
+        "complete": [
+          "You BUILT a room! It's beautiful! It's slightly wonky! That's called character!"
+        ]
+      }
+    },
+    {
+      "id": "mq2_5",
+      "kind": "main",
+      "chapter": 2,
+      "title": "Housewarming",
+      "summary": "A new room deserves a party. Rowan has invited half the village to your house. The other half is coming anyway.",
+      "giver": "rowan",
+      "turn_in": "",
+      "requires": [
+        "mq2_4"
+      ],
+      "objectives": [
+        {
+          "type": "talk_to",
+          "target": "posy",
+          "text": "Ask Posy what to wear to your own housewarming"
+        },
+        {
+          "type": "talk_to",
+          "target": "fennick",
+          "text": "Pick up 'housewarming supplies' from Fennick"
+        },
+        {
+          "type": "talk_to",
+          "target": "orrin",
+          "text": "Tell Orrin how the Hearth looked tonight"
+        }
+      ],
+      "rewards": {
+        "coins": 200,
+        "items": {
+          "couch": 1,
+          "flag": 1,
+          "fence": 10
+        },
+        "blueprints": [
+          "blueprint_room_5x5"
+        ],
+        "friendship": {
+          "posy": 30,
+          "fennick": 30,
+          "rowan": 30
+        }
+      },
+      "dialogue": {
+        "offer": [
+          "I may have invited everyone to your house. Is that okay? It's okay. Posy will want to dress you. Fennick's bringing 'supplies'. I don't know what that means either."
+        ],
+        "progress": [
+          "Posy, Fennick, then Orrin! Party! Your house! Tonight!"
+        ],
+        "complete": [
+          "Orrin: The ember climbed again tonight, did you see? A whole finger's width! I measured!",
+          "Orrin: The light likes a full house. So do I, it turns out.",
+          "Orrin: Rowan asked me to give you this. Another blueprint. 'For when the party gets bigger,' they said."
+        ]
+      }
+    },
+    {
+      "id": "mq3_1",
+      "kind": "main",
+      "chapter": 3,
+      "title": "The Old Man and the Pier",
+      "summary": "Barnaby has fished Glimmerwater Lake for sixty years. He might teach you, if you sit a while.",
+      "giver": "orrin",
+      "turn_in": "barnaby",
+      "requires": [
+        "mq2_5"
+      ],
+      "objectives": [
+        {
+          "type": "talk_to",
+          "target": "barnaby",
+          "text": "Find Barnaby at the end of the pier"
+        },
+        {
+          "type": "catch_fish",
+          "target": "any",
+          "count": 3,
+          "text": "Catch 3 fish in Glimmerwater Lake"
+        }
+      ],
+      "rewards": {
+        "coins": 100,
+        "items": {
+          "worm": 10,
+          "cricket": 5
+        },
+        "xp": {
+          "fishing": 40
+        },
+        "friendship": {
+          "barnaby": 40
+        }
+      },
+      "dialogue": {
+        "offer": [
+          "Orrin: The Hearthkeepers set a waystone by the lake, and Barnaby's the only one who knows that water. Go and sit with him. Take a rod.",
+          "Barnaby: Ahh, a young sprat. Sit a while. The fish aren't going anywhere. Neither am I.",
+          "Barnaby: Cast where the water ripples. Wait for the tug. Don't rush. Patience isn't waiting, sprat. It's enjoying the waiting."
+        ],
+        "progress": [
+          "Easy does it. Let the float settle. Watch for the dip."
+        ],
+        "complete": [
+          "Three! You've got patient hands. Fish can tell, you know.",
+          "Here, worms and crickets. Better bait, better fish. Worms for the little ones. Crickets for trout and bass, once you've a better rod."
+        ]
+      }
+    },
+    {
+      "id": "mq3_2",
+      "kind": "main",
+      "chapter": 3,
+      "title": "Better Bait",
+      "summary": "Every fish has its favourite. Learn what the lake's regulars like to bite on.",
+      "giver": "barnaby",
+      "turn_in": "barnaby",
+      "requires": [
+        "mq3_1"
+      ],
+      "objectives": [
+        {
+          "type": "catch_fish",
+          "target": "perch",
+          "count": 1,
+          "text": "Catch a perch (worms help)"
+        },
+        {
+          "type": "catch_fish",
+          "target": "carp",
+          "count": 1,
+          "text": "Catch a carp in the still lake water"
+        },
+        {
+          "type": "reach_skill_level",
+          "target": "fishing",
+          "count": 3,
+          "text": "Reach Fishing level 3"
+        }
+      ],
+      "rewards": {
+        "coins": 150,
+        "items": {
+          "glow_grub": 3
+        },
+        "xp": {
+          "fishing": 60
+        },
+        "friendship": {
+          "barnaby": 40
+        }
+      },
+      "dialogue": {
+        "offer": [
+          "Perch run in little gangs by the reeds. Carp sit in the still water and think about life.",
+          "Put a worm on. Worms for the little ones, crickets for the middling, glow grubs for the night fish. Star lures and moonbait for the fancy lot. You'll get there."
+        ],
+        "progress": [
+          "Reeds for perch. Still water for carp. And don't go stamping on the pier, they can hear you."
+        ],
+        "complete": [
+          "A perch AND a carp. You're a proper fisher now, sprat. Near enough.",
+          "Now. Have you seen the water bubble?"
+        ]
+      }
+    },
+    {
+      "id": "mq3_3",
+      "kind": "main",
+      "chapter": 3,
+      "title": "Bubbles on the Water",
+      "summary": "Rare bubbling pools drift across the lake and river. Cast into one and the finest fish come to you.",
+      "giver": "barnaby",
+      "turn_in": "barnaby",
+      "requires": [
+        "mq3_2"
+      ],
+      "objectives": [
+        {
+          "type": "catch_fish",
+          "target": "pool",
+          "count": 1,
+          "text": "Catch a fish from a rare bubbling pool"
+        }
+      ],
+      "rewards": {
+        "coins": 200,
+        "items": {
+          "cricket": 10,
+          "glow_grub": 3
+        },
+        "xp": {
+          "fishing": 80
+        },
+        "friendship": {
+          "barnaby": 40
+        }
+      },
+      "dialogue": {
+        "offer": [
+          "Bubbling water means the fish are gathering. The pools drift about the lake and river. Here one hour, gone the next.",
+          "Cast right into the middle and you'll pull up something special. Rarer fish, bigger fish. Better bait still helps, mind."
+        ],
+        "progress": [
+          "Watch the surface, sprat. Look for the fizz. Like a kettle just before it sings."
+        ],
+        "complete": [
+          "Ha! Look at that! Not many pools these last thirty years. Fish only gather where the water's happy.",
+          "When I was nine, I saw the biggest pool of all. In the cave behind the waterfall. Never told anyone but Wren."
+        ]
+      }
+    },
+    {
+      "id": "mq3_4",
+      "kind": "main",
+      "chapter": 3,
+      "title": "Behind the Falls",
+      "summary": "Barnaby's oldest secret: a dry patch behind the waterfall where a dry patch shouldn't be.",
+      "giver": "barnaby",
+      "turn_in": "orrin",
+      "requires": [
+        "mq3_3"
+      ],
+      "objectives": [
+        {
+          "type": "visit",
+          "target": "waterfall",
+          "text": "Go to the waterfall that feeds the lake"
+        },
+        {
+          "type": "find_secret",
+          "target": "secret_waterfall_cave",
+          "text": "Find the way behind the falling water"
+        },
+        {
+          "type": "talk_to",
+          "target": "orrin",
+          "text": "Tell Orrin what you found"
+        }
+      ],
+      "rewards": {
+        "coins": 250,
+        "items": {
+          "mural_rubbing": 1,
+          "crystal": 1
+        },
+        "xp": {
+          "fishing": 60,
+          "foraging": 40
+        },
+        "friendship": {
+          "orrin": 40,
+          "barnaby": 30
+        }
+      },
+      "dialogue": {
+        "offer": [
+          "Walk the slick stones at the bottom of the falls. Keep left. There's a dry patch where a dry patch shouldn't be.",
+          "There's a pool in there. Glittering. That's where I saw Old Silverjaw. Silver as the moon, big as a door."
+        ],
+        "progress": [
+          "Keep left on the stones, sprat. Mind your footing."
+        ],
+        "complete": [
+          "Orrin: A mural? Of figures round a fire, holding hands? Oh. Oh my.",
+          "Orrin: That's the First Fire. The blizzard, the travellers, the shelter before the star. It's been behind the waterfall the whole time, and I've been reading books!",
+          "Orrin: The waystone by the lake will remember this. I think it's time we woke them all."
+        ]
+      }
+    },
+    {
+      "id": "mq3_5",
+      "kind": "main",
+      "chapter": 3,
+      "title": "Ripples",
+      "summary": "Barnaby has been fishing alone for ten years. Cook him supper and sit with him while the sun goes down.",
+      "giver": "barnaby",
+      "turn_in": "barnaby",
+      "requires": [
+        "mq3_4"
+      ],
+      "objectives": [
+        {
+          "type": "craft",
+          "target": "grilled_fish",
+          "count": 1,
+          "text": "Cook a Grilled Fish"
+        },
+        {
+          "type": "deliver",
+          "target": "grilled_fish",
+          "count": 1,
+          "npc": "barnaby",
+          "text": "Share it with Barnaby on the pier"
+        }
+      ],
+      "rewards": {
+        "coins": 250,
+        "items": {
+          "fishing_rod_copper": 1,
+          "star_lure": 2
+        },
+        "xp": {
+          "fishing": 80,
+          "cooking": 40
+        },
+        "friendship": {
+          "barnaby": 60
+        }
+      },
+      "dialogue": {
+        "offer": [
+          "All this talk of the old days has made me hungry, sprat. Grill us a fish? Bring it to the bench."
+        ],
+        "progress": [
+          "A fish, a herb and a bit of fire. Simplest supper there is."
+        ],
+        "complete": [
+          "Wren used to sit right where you are. Said I talked too much to the fish.",
+          "...Look at the water, sprat. The pools. Three of them. Four. All across the lake.",
+          "Sixty years and I've never seen it bubble like this. The light's in the water again.",
+          "Here. My old copper rod. I've got Wren's. You have mine."
+        ]
+      }
+    },
+    {
+      "id": "mq4_1",
+      "kind": "main",
+      "chapter": 4,
+      "title": "The Starfall Ruin",
+      "summary": "Orrin has spent thirty years wondering why a ring of broken pillars lines up with the waystones. Go and see it at night.",
+      "giver": "orrin",
+      "turn_in": "orrin",
+      "requires": [
+        "mq3_5"
+      ],
+      "objectives": [
+        {
+          "type": "visit",
+          "target": "meadow_hill",
+          "text": "Climb Meadow Hill"
+        },
+        {
+          "type": "find_secret",
+          "target": "secret_starfall_ruin",
+          "text": "Find the ring of white pillars hidden in the grass"
+        },
+        {
+          "type": "talk_to",
+          "target": "orrin",
+          "text": "Report to Orrin"
+        }
+      ],
+      "rewards": {
+        "coins": 200,
+        "items": {
+          "star_chart": 1
+        },
+        "xp": {
+          "foraging": 40
+        },
+        "friendship": {
+          "orrin": 50
+        }
+      },
+      "dialogue": {
+        "offer": [
+          "On the crown of Meadow Hill there's a ring of broken pillars. The first observatory. It glows, faintly, on clear nights.",
+          "The pillars point at the four waystones and the Great Hearth. Thirty years I've stared at it. Go and stand in it. Tell me what happens."
+        ],
+        "progress": [
+          "The pillars hide in the long grass on top of Meadow Hill. Clear nights are best."
+        ],
+        "complete": [
+          "The stones glowed in the shape of a STAR? With you in the middle? Oh, splendid, splendid!",
+          "It's not a telescope at all. It's a map! A star with five points: four waystones and the Hearth.",
+          "The Hearthkeepers carried the light out to the waystones, and the waystones carried it to the whole valley. We need to rekindle them. All four."
+        ]
+      }
+    },
+    {
+      "id": "mq4_2",
+      "kind": "main",
+      "chapter": 4,
+      "title": "Lanterns for the Waystones",
+      "summary": "Each waystone needs a lantern to carry a spark of Hearthlight. Light them with dragonfly-glass and copper.",
+      "giver": "orrin",
+      "turn_in": "brann",
+      "requires": [
+        "mq4_1"
+      ],
+      "objectives": [
+        {
+          "type": "catch_bug",
+          "target": "dragonfly",
+          "count": 2,
+          "text": "Catch 2 dragonflies by the water (their wings make lantern-glass)"
+        },
+        {
+          "type": "craft",
+          "target": "hearth_lantern",
+          "count": 4,
+          "text": "Craft 4 Hearth Lanterns at a workbench"
+        },
+        {
+          "type": "talk_to",
+          "target": "brann",
+          "text": "Ask Brann to temper the lanterns in his forge"
+        }
+      ],
+      "rewards": {
+        "coins": 250,
+        "recipes": [
+          "hearth_lantern"
+        ],
+        "xp": {
+          "bug_catching": 60,
+          "building": 40
+        },
+        "friendship": {
+          "brann": 40,
+          "juniper": 20
+        }
+      },
+      "dialogue": {
+        "offer": [
+          "The old records say each waystone held a Hearth Lantern: copper, timber and dragonfly glass. Juniper says the dragonflies are out by the water.",
+          "Brann's forge can temper them. He'll pretend to be busy. He isn't."
+        ],
+        "progress": [
+          "Dragonflies hum over the lake shore on sunny days. A gentle net, now."
+        ],
+        "complete": [
+          "Brann: Hm. Good lanterns. Into the fire. ...There. They'll hold a spark now. Won't go out.",
+          "Brann: Father had one of these. Kept it by his bed. ...Go on. Waystones."
+        ]
+      }
+    },
+    {
+      "id": "mq4_3",
+      "kind": "main",
+      "chapter": 4,
+      "title": "The Rootstone and the Bloomstone",
+      "summary": "Carry the light to the forest and the meadow waystones.",
+      "giver": "brann",
+      "turn_in": "",
+      "requires": [
+        "mq4_2"
+      ],
+      "objectives": [
+        {
+          "type": "visit",
+          "target": "waystone_forest",
+          "text": "Light the Rootstone in Whisperwood"
+        },
+        {
+          "type": "visit",
+          "target": "waystone_meadow",
+          "text": "Light the Bloomstone in Honeyhill Meadow"
+        }
+      ],
+      "rewards": {
+        "coins": 150,
+        "items": {
+          "wildflower": 5,
+          "sweet_herb": 5
+        },
+        "xp": {
+          "foraging": 60
+        },
+        "friendship": {
+          "juniper": 30
+        }
+      },
+      "dialogue": {
+        "offer": [
+          "Set a lantern in each ember socket. The Hearthspark you carry will do the rest."
+        ],
+        "progress": [
+          "The Rootstone is carved with acorns. The Bloomstone has a ring of flowers around it."
+        ],
+        "complete": [
+          "As the lantern settles into the Bloomstone, every flower in the ring opens at once."
+        ]
+      }
+    },
+    {
+      "id": "mq4_4",
+      "kind": "main",
+      "chapter": 4,
+      "title": "The Anvilstone and the Ripplestone",
+      "summary": "Carry the light to the quarry and the lake waystones.",
+      "giver": "",
+      "turn_in": "",
+      "requires": [
+        "mq4_3"
+      ],
+      "objectives": [
+        {
+          "type": "visit",
+          "target": "waystone_quarry",
+          "text": "Light the Anvilstone at Tumblestone Quarry"
+        },
+        {
+          "type": "visit",
+          "target": "waystone_lake",
+          "text": "Light the Ripplestone by Glimmerwater Lake"
+        }
+      ],
+      "rewards": {
+        "coins": 150,
+        "items": {
+          "iron_ore": 6,
+          "glow_grub": 5
+        },
+        "xp": {
+          "mining": 60,
+          "fishing": 40
+        },
+        "friendship": {
+          "brann": 20,
+          "barnaby": 20
+        }
+      },
+      "dialogue": {
+        "offer": [
+          "Two more stones. Then all four corners of the star are lit."
+        ],
+        "progress": [
+          "The Anvilstone is warm even in the rain. The Ripplestone hums when the lake is calm."
+        ],
+        "complete": [
+          "The Ripplestone hums, and across the lake, every bubbling pool glows gold for a moment."
+        ]
+      }
+    },
+    {
+      "id": "mq4_5",
+      "kind": "main",
+      "chapter": 4,
+      "title": "Pip's Tunnel",
+      "summary": "Pip has found something under a hill, and she's not scared, but she'd like you to come anyway.",
+      "giver": "pip",
+      "turn_in": "pip",
+      "requires": [
+        "mq4_4"
+      ],
+      "objectives": [
+        {
+          "type": "talk_to",
+          "target": "pip",
+          "text": "Talk to Pip"
+        },
+        {
+          "type": "find_secret",
+          "target": "secret_hill_tunnel",
+          "text": "Find the ivy-hidden tunnel under the hill"
+        },
+        {
+          "type": "find_secret",
+          "target": "secret_hidden_glade",
+          "text": "Follow the Rootway to the end"
+        },
+        {
+          "type": "talk_to",
+          "target": "pip",
+          "text": "Talk to Pip in the glade"
+        }
+      ],
+      "rewards": {
+        "coins": 200,
+        "items": {
+          "explorers_badge": 1,
+          "moonpetal": 2
+        },
+        "xp": {
+          "foraging": 60
+        },
+        "friendship": {
+          "pip": 60,
+          "maple": 20
+        }
+      },
+      "dialogue": {
+        "offer": [
+          "Psst. Explorer. I found a TUNNEL. Biscuit found it. We both found it.",
+          "It's dark in there. I'm not scared. I just think it'd be more... official. If you came. For the Club."
+        ],
+        "progress": [
+          "It's behind the ivy on the side of the hill! Biscuit's waiting! He's not scared either!"
+        ],
+        "complete": [
+          "Pip: It's a whole secret GLADE! With white flowers! And the biggest stump in the world!",
+          "Pip: Mister Orrin says these are moonpetals. They only grow where the Hearthlight is strong. They didn't grow here before. Now they do.",
+          "Pip: I was a bit scared in the tunnel. A little bit. Being brave is being scared and going anyway. Biscuit taught me that.",
+          "Pip: You're a Full Explorer now. Here's your badge. It's a dog. Not a potato."
+        ]
+      }
+    },
+    {
+      "id": "mq4_6",
+      "kind": "main",
+      "chapter": 4,
+      "title": "A Night to Remember",
+      "summary": "With the waystones lit, the valley is stirring. Something wonderful is bound to happen. Be there for it.",
+      "giver": "orrin",
+      "turn_in": "orrin",
+      "requires": [
+        "mq4_5"
+      ],
+      "objectives": [
+        {
+          "type": "attend_event",
+          "target": "any",
+          "text": "Join in a valley event (watch for announcements)"
+        },
+        {
+          "type": "talk_to",
+          "target": "orrin",
+          "text": "Talk to Orrin at the Great Hearth"
+        }
+      ],
+      "rewards": {
+        "coins": 300,
+        "blueprints": [
+          "blueprint_room_5x5"
+        ],
+        "xp": {
+          "foraging": 40,
+          "fishing": 40,
+          "mining": 40
+        },
+        "friendship": {
+          "orrin": 40
+        }
+      },
+      "dialogue": {
+        "offer": [
+          "The waystones are lit! Can you feel it? The valley's waking up. Strange and lovely things will start happening. Stars falling, wisps giggling, oaks waking up.",
+          "When something happens, go! Join in! Bring friends! That's the whole trick of the Hearthlight."
+        ],
+        "progress": [
+          "Keep an eye out for announcements. And an ear. And a nose, if Maple's involved."
+        ],
+        "complete": [
+          "Look at the Hearth, {player}. It's not an ember anymore. It's a fire. A small one. A shy one. But a fire.",
+          "There's one more thing the records mention. The Lantern Festival. When the whole valley gathered and the Hearth blazed up to the sky.",
+          "Thirty years since the last one. I think it's time, don't you?"
+        ]
+      }
+    },
+    {
+      "id": "mq5_1",
+      "kind": "main",
+      "chapter": 5,
+      "title": "The Festival Council",
+      "summary": "A Lantern Festival needs food, finery and a song. Gather the village's planners.",
+      "giver": "orrin",
+      "turn_in": "marigold",
+      "requires": [
+        "mq4_6"
+      ],
+      "objectives": [
+        {
+          "type": "talk_to",
+          "target": "maple",
+          "text": "Ask Maple about the festival feast"
+        },
+        {
+          "type": "talk_to",
+          "target": "posy",
+          "text": "Ask Posy about festival finery"
+        },
+        {
+          "type": "talk_to",
+          "target": "marigold",
+          "text": "Meet the festival council at the Snug Lantern"
+        }
+      ],
+      "rewards": {
+        "coins": 150,
+        "friendship": {
+          "maple": 20,
+          "posy": 20,
+          "marigold": 20
+        }
+      },
+      "dialogue": {
+        "offer": [
+          "Marigold's calling a Festival Council at the Snug Lantern. Which is to say, a lot of people talking at once with pie."
+        ],
+        "progress": [
+          "Maple, Posy, then Marigold at the tavern."
+        ],
+        "complete": [
+          "Marigold: Right. Lantern Festival. Who's doing what?",
+          "Maple: Food. All of it. Don't argue.",
+          "Posy: Costumes! Ribbons on EVERYTHING!",
+          "Marigold: And I'll sing the Lantern Song. Juniper's family grew the feast herbs, Brann's family forged the Hearth grate. We'll need everyone, love. Everyone."
+        ]
+      }
+    },
+    {
+      "id": "mq5_2",
+      "kind": "main",
+      "chapter": 5,
+      "title": "A Garden Asleep",
+      "summary": "The feast herbs always came from the Fernsby garden. Juniper's family says it 'went to sleep under the hedgerows'.",
+      "giver": "juniper",
+      "turn_in": "juniper",
+      "requires": [
+        "mq5_1"
+      ],
+      "objectives": [
+        {
+          "type": "talk_to",
+          "target": "juniper",
+          "text": "Talk to Juniper at the greenhouse"
+        },
+        {
+          "type": "find_secret",
+          "target": "secret_sunken_garden",
+          "text": "Find the garden sleeping under the hedgerows east of the village"
+        },
+        {
+          "type": "deliver",
+          "target": "wildflower",
+          "count": 5,
+          "npc": "juniper",
+          "text": "Bring Juniper 5 wildflowers to replant"
+        }
+      ],
+      "rewards": {
+        "coins": 250,
+        "items": {
+          "seed_strawberry": 8,
+          "seed_pumpkin": 4
+        },
+        "recipes": [
+          "starlight_tea"
+        ],
+        "xp": {
+          "foraging": 80,
+          "farming": 60
+        },
+        "friendship": {
+          "juniper": 60
+        }
+      },
+      "dialogue": {
+        "offer": [
+          "The festival herbs came from great-great-grandma's garden. Family stories say it went to sleep under the hedgerows.",
+          "With the waystones lit... I think I can almost hear it. Somewhere east of the village. Behind a hedge nobody's trimmed in thirty years. Would you look? I'm not good at... finding things that might not be there."
+        ],
+        "progress": [
+          "East of the village. An overgrown hedge, and a stair going down behind it."
+        ],
+        "complete": [
+          "A stone gardener holding out a seedling? That's her. That's great-great-grandma. They made a statue of her.",
+          "Tend the garden and the garden tends you. That's what she wrote. I'll wake it up. With your flowers. And mine. Thank you, {player}. Really."
+        ]
+      }
+    },
+    {
+      "id": "mq5_3",
+      "kind": "main",
+      "chapter": 5,
+      "title": "A Grate for the Great Hearth",
+      "summary": "The Hearth's old iron grate cracked in the Long Hush. Brann wants to forge a new one, as his father once did.",
+      "giver": "brann",
+      "turn_in": "brann",
+      "requires": [
+        "mq5_1"
+      ],
+      "objectives": [
+        {
+          "type": "deliver",
+          "target": "iron_bar",
+          "count": 4,
+          "npc": "brann",
+          "text": "Bring Brann 4 iron bars"
+        },
+        {
+          "type": "deliver",
+          "target": "gold_bar",
+          "count": 1,
+          "npc": "brann",
+          "text": "Bring Brann a gold bar for the filigree"
+        },
+        {
+          "type": "deliver",
+          "target": "maple_log",
+          "count": 2,
+          "npc": "brann",
+          "text": "Bring Brann 2 maple logs to fire the forge hot enough"
+        }
+      ],
+      "rewards": {
+        "coins": 400,
+        "items": {
+          "pickaxe_iron": 1
+        },
+        "xp": {
+          "mining": 100,
+          "building": 60
+        },
+        "friendship": {
+          "brann": 60
+        }
+      },
+      "dialogue": {
+        "offer": [
+          "Hearth grate cracked. In the Hush. Father forged it. I... want to make the new one.",
+          "Need iron. Gold for the leaves. Maple wood for the fire. Burns sweet and hot."
+        ],
+        "progress": [
+          "Iron, gold, maple. Then we work."
+        ],
+        "complete": [
+          "...There. Leaves and fish and stars and hands, all round the edge. Like the stones.",
+          "Thought a fire was something you kept alone. Wrong. Took me forty years. Thank you."
+        ]
+      }
+    },
+    {
+      "id": "mq5_4",
+      "kind": "main",
+      "chapter": 5,
+      "title": "A Feast for the Valley",
+      "summary": "Maple is planning a feast for two hundred. There are about twelve of you. She's not changing the plan.",
+      "giver": "maple",
+      "turn_in": "marigold",
+      "requires": [
+        "mq5_2",
+        "mq5_3"
+      ],
+      "objectives": [
+        {
+          "type": "harvest",
+          "target": "any",
+          "count": 20,
+          "text": "Harvest 20 crops for the feast"
+        },
+        {
+          "type": "craft",
+          "target": "berry_pie",
+          "count": 2,
+          "text": "Bake 2 berry pies"
+        },
+        {
+          "type": "deliver",
+          "target": "berry_pie",
+          "count": 2,
+          "npc": "marigold",
+          "text": "Bring the pies to Marigold"
+        },
+        {
+          "type": "deliver",
+          "target": "veggie_stew",
+          "count": 1,
+          "npc": "marigold",
+          "text": "Bring Marigold a pot of Veggie Stew"
+        }
+      ],
+      "rewards": {
+        "coins": 400,
+        "items": {
+          "cooking_station": 1
+        },
+        "xp": {
+          "farming": 100,
+          "cooking": 100
+        },
+        "friendship": {
+          "maple": 50,
+          "marigold": 50
+        }
+      },
+      "dialogue": {
+        "offer": [
+          "I used to bake for two hundred at the Festival. Two HUNDRED. I'm baking for two hundred again. I don't care how many come.",
+          "Grow everything you can, love. Bake pies. Make stew. Take it all to Marigold, she's doing the tables."
+        ],
+        "progress": [
+          "More! The table's never full enough!"
+        ],
+        "complete": [
+          "Marigold: That's the most food I've seen in one room since Grandad's day. Maple's crying into a tea towel. Happy crying.",
+          "Marigold: Everything's ready, love. Lanterns, food, finery. All we need is the night."
+        ]
+      }
+    },
+    {
+      "id": "mq5_5",
+      "kind": "main",
+      "chapter": 5,
+      "title": "The Lantern Festival",
+      "summary": "On Lantern Night, the whole valley gathers in the plaza to light lanterns and let them drift up to the stars.",
+      "giver": "marigold",
+      "turn_in": "",
+      "requires": [
+        "mq5_4"
+      ],
+      "objectives": [
+        {
+          "type": "attend_event",
+          "target": "lantern_night",
+          "text": "Join Lantern Night in the plaza (every seventh evening)"
+        }
+      ],
+      "rewards": {
+        "coins": 300,
+        "items": {
+          "sky_lantern": 3
+        },
+        "friendship": {
+          "marigold": 30,
+          "orrin": 30,
+          "maple": 30,
+          "pip": 30
+        }
+      },
+      "dialogue": {
+        "offer": [
+          "Lantern Night comes round at the end of the week. Light a lantern, make a wish, let it go. And stay for the song."
+        ],
+        "progress": [
+          "Lantern Night's at the end of the week, in the plaza. Bring everyone. Bring yourself especially."
+        ],
+        "complete": [
+          "Hundreds of lanterns drift up from the plaza. Marigold starts to sing, and one by one, the whole valley joins in."
+        ]
+      }
+    },
+    {
+      "id": "mq5_6",
+      "kind": "main",
+      "chapter": 5,
+      "title": "Rekindling the Hearthlight",
+      "summary": "You've carried a spark since the day you arrived. It's time to give it back to the Great Hearth.",
+      "giver": "orrin",
+      "turn_in": "orrin",
+      "requires": [
+        "mq5_5"
+      ],
+      "objectives": [
+        {
+          "type": "visit",
+          "target": "hearth_shrine",
+          "text": "Go to the Great Hearth, where the village is gathering"
+        },
+        {
+          "type": "deliver",
+          "target": "hearth_ember",
+          "count": 1,
+          "npc": "orrin",
+          "text": "Give your Hearthspark back to the Great Hearth"
+        }
+      ],
+      "rewards": {
+        "coins": 1000,
+        "items": {
+          "hearthkeeper_sash": 1,
+          "hearth_cake": 2
+        },
+        "recipes": [
+          "hearth_cake"
+        ],
+        "blueprints": [
+          "blueprint_room_10x10"
+        ],
+        "xp": {
+          "farming": 100,
+          "fishing": 100,
+          "mining": 100,
+          "woodcutting": 100,
+          "foraging": 100,
+          "bug_catching": 100,
+          "cooking": 100,
+          "building": 100
+        },
+        "friendship": {
+          "maple": 50,
+          "brann": 50,
+          "posy": 50,
+          "fennick": 50,
+          "barnaby": 50,
+          "juniper": 50,
+          "rowan": 50,
+          "orrin": 50,
+          "pip": 50,
+          "marigold": 50
+        }
+      },
+      "dialogue": {
+        "offer": [
+          "Everyone's here, {player}. Every single soul in Hearthvale, around the Hearth. Even Inkwell.",
+          "You've carried that spark since your very first day. I think it's grown, hasn't it? I think we all have."
+        ],
+        "progress": [
+          "The Hearth is waiting. So are we. No rush. Well. A little rush. Pip is VERY excited."
+        ],
+        "complete": [
+          "You set the Hearthspark into the new grate. For a heartbeat, nothing. Then the Great Hearth blazes up, gold and warm and tall as the library tower, and the light runs out along the old paths to all four waystones at once.",
+          "Maple: Oh. Oh, Grandma, look.",
+          "Barnaby: Every pool on the lake just lit up, sprat. Every one.",
+          "Pip: Biscuit! BISCUIT! It's like the sun came to visit!",
+          "Orrin: A Hearthkeeper isn't a title anyone gives you, {player}. You just become one. And you have.",
+          "Orrin: Welcome home. Properly, this time. Welcome home."
+        ]
+      }
+    },
+    {
+      "id": "sq_maple_1",
+      "kind": "side",
+      "title": "Berries for Breakfast",
+      "summary": "Maple's run out of berries for her morning tarts. Pip ate them. Pip denies it.",
+      "giver": "maple",
+      "turn_in": "maple",
+      "requires": [
+        "mq1_3"
+      ],
+      "min_friendship": {
+        "maple": 2
+      },
+      "objectives": [
+        {
+          "type": "deliver",
+          "target": "wild_berries",
+          "count": 6,
+          "npc": "maple",
+          "text": "Bring Maple 6 wild berries"
+        }
+      ],
+      "rewards": {
+        "coins": 80,
+        "items": {
+          "berry_pie": 2
+        },
+        "friendship": {
+          "maple": 40
+        }
+      },
+      "dialogue": {
+        "offer": [
+          "Somebody ate all my tart berries. Somebody small. With a dog. Could you pick me some, love? Bushes by the forest gate."
+        ],
+        "progress": [
+          "Wild berries! The red ones! Not the ones Biscuit's been sniffing."
+        ],
+        "complete": [
+          "Perfect! Tarts tomorrow. And one for you. And one for Pip, because I'm a soft touch."
+        ]
+      }
+    },
+    {
+      "id": "sq_maple_2",
+      "kind": "side",
+      "title": "Grandma Hazel's Recipe",
+      "summary": "Maple's grandmother's Sunrise Loaf recipe was lost in the Long Hush. Orrin might know where to look.",
+      "giver": "maple",
+      "turn_in": "maple",
+      "requires": [
+        "sq_maple_1"
+      ],
+      "min_friendship": {
+        "maple": 3
+      },
+      "objectives": [
+        {
+          "type": "talk_to",
+          "target": "orrin",
+          "text": "Ask Orrin about Grandma Hazel's recipe"
+        },
+        {
+          "type": "find_secret",
+          "target": "secret_hollow_oak",
+          "text": "Search the Hollow Oak in Whisperwood"
+        },
+        {
+          "type": "talk_to",
+          "target": "maple",
+          "text": "Bring the news to Maple"
+        }
+      ],
+      "rewards": {
+        "coins": 150,
+        "items": {
+          "grandmas_recipe_card": 1
+        },
+        "recipes": [
+          "sunrise_loaf"
+        ],
+        "friendship": {
+          "maple": 60
+        }
+      },
+      "dialogue": {
+        "offer": [
+          "Grandma Hazel baked a Sunrise Loaf every Lantern Festival. Golden, braided, a jam stain shaped like a heart on the card. It's been gone thirty years.",
+          "Orrin keeps every scrap of paper in this valley. Ask him?"
+        ],
+        "progress": [
+          "Did Orrin know anything? He usually knows something. Usually about owls."
+        ],
+        "complete": [
+          "Orrin said children used to leave thank-you notes in the Hollow Oak... and Grandma tucked her recipe in there? As a thank-you to the forest, for the wheat?",
+          "Look. The jam stain. Shaped like a heart. Oh, {player}. Oh, I'm going to cry on it. Hold it for me so I don't cry on it."
+        ]
+      }
+    },
+    {
+      "id": "sq_maple_3",
+      "kind": "side",
+      "title": "The Sunrise Loaf",
+      "summary": "Bake Grandma Hazel's Sunrise Loaf, and share it the way she always did.",
+      "giver": "maple",
+      "turn_in": "maple",
+      "requires": [
+        "sq_maple_2"
+      ],
+      "min_friendship": {
+        "maple": 4
+      },
+      "objectives": [
+        {
+          "type": "harvest",
+          "target": "wheat",
+          "count": 6,
+          "text": "Harvest 6 wheat"
+        },
+        {
+          "type": "craft",
+          "target": "sunrise_loaf",
+          "count": 2,
+          "text": "Bake 2 Sunrise Loaves"
+        },
+        {
+          "type": "deliver",
+          "target": "sunrise_loaf",
+          "count": 1,
+          "npc": "orrin",
+          "text": "Share a loaf with Orrin"
+        },
+        {
+          "type": "deliver",
+          "target": "sunrise_loaf",
+          "count": 1,
+          "npc": "maple",
+          "text": "Bring the other to Maple"
+        }
+      ],
+      "rewards": {
+        "coins": 300,
+        "items": {
+          "sunrise_loaf": 2,
+          "seed_wheat": 10
+        },
+        "xp": {
+          "cooking": 80
+        },
+        "friendship": {
+          "maple": 80,
+          "orrin": 30
+        }
+      },
+      "dialogue": {
+        "offer": [
+          "Wheat, berries, a sweet herb and a lot of love. Bake two. One for us. One for whoever needs it most. That's the rule. Grandma's rule."
+        ],
+        "progress": [
+          "Plaited like a sunbeam, golden as morning. You'll know it when it's right."
+        ],
+        "complete": [
+          "It tastes like being six. Like Grandma's kitchen and the Festival and the Hearth all at once.",
+          "Orrin said it made the ember jump when he took a bite. Daft old man. I believe him."
+        ]
+      }
+    },
+    {
+      "id": "sq_maple_4",
+      "kind": "side",
+      "title": "Growing Up",
+      "summary": "Pip wants to camp out under the stars with the Explorers' Club. Maple is... adjusting.",
+      "giver": "maple",
+      "turn_in": "maple",
+      "requires": [
+        "sq_maple_3"
+      ],
+      "min_friendship": {
+        "maple": 5
+      },
+      "objectives": [
+        {
+          "type": "talk_to",
+          "target": "pip",
+          "text": "Hear Pip's camping plan"
+        },
+        {
+          "type": "build",
+          "target": "tent",
+          "count": 1,
+          "text": "Pitch a tent on your plot for the campout"
+        },
+        {
+          "type": "talk_to",
+          "target": "maple",
+          "text": "Tell Maple everything's ready (and safe)"
+        }
+      ],
+      "rewards": {
+        "coins": 400,
+        "recipes": [
+          "hearth_cake"
+        ],
+        "items": {
+          "hearth_cake": 1
+        },
+        "friendship": {
+          "maple": 80,
+          "pip": 40
+        }
+      },
+      "dialogue": {
+        "offer": [
+          "Pip wants to camp out. Overnight. Outside. With the bugs and the dark and the... outside.",
+          "She's ten. When I was ten I did the same thing. Grandma sat up all night by the window. Will you... help make it a good one? And a safe one?"
+        ],
+        "progress": [
+          "A tent. A lantern. Extra blankets. Extra extra blankets."
+        ],
+        "complete": [
+          "She'll be fine. Won't she? Course she will. She's got you, and the dog, and the whole valley watching out.",
+          "Here. Grandma's Hearth Cake. For sharing round the campfire. And for the one sitting up by the window, too. That's me. Obviously."
+        ]
+      }
+    },
+    {
+      "id": "sq_brann_1",
+      "kind": "side",
+      "title": "Hedgehog Business",
+      "summary": "Brann needs copper for 'a project'. It is definitely not tiny hedgehogs.",
+      "giver": "brann",
+      "turn_in": "brann",
+      "requires": [
+        "mq2_1"
+      ],
+      "min_friendship": {
+        "brann": 2
+      },
+      "objectives": [
+        {
+          "type": "deliver",
+          "target": "copper_bar",
+          "count": 2,
+          "npc": "brann",
+          "text": "Bring Brann 2 copper bars"
+        }
+      ],
+      "rewards": {
+        "coins": 120,
+        "items": {
+          "iron_ore": 5
+        },
+        "friendship": {
+          "brann": 40
+        }
+      },
+      "dialogue": {
+        "offer": [
+          "Need copper. Two bars. For a project.",
+          "...Not hedgehogs."
+        ],
+        "progress": [
+          "Two bars. Copper."
+        ],
+        "complete": [
+          "Good. Thanks. ...It's a hedgehog. Don't tell Maple. She already knows. Don't tell her anyway."
+        ]
+      }
+    },
+    {
+      "id": "sq_brann_2",
+      "kind": "side",
+      "title": "Never Cold Again",
+      "summary": "Brann wants a woodpile big enough that the forge never goes cold, even in a storm.",
+      "giver": "brann",
+      "turn_in": "brann",
+      "requires": [
+        "sq_brann_1"
+      ],
+      "min_friendship": {
+        "brann": 3
+      },
+      "objectives": [
+        {
+          "type": "deliver",
+          "target": "log",
+          "count": 15,
+          "npc": "brann",
+          "text": "Bring Brann 15 logs"
+        },
+        {
+          "type": "deliver",
+          "target": "stone",
+          "count": 10,
+          "npc": "brann",
+          "text": "Bring Brann 10 stone for a new firewall"
+        }
+      ],
+      "rewards": {
+        "coins": 200,
+        "items": {
+          "lamp_post": 2
+        },
+        "friendship": {
+          "brann": 60
+        }
+      },
+      "dialogue": {
+        "offer": [
+          "Forge went cold once. Whole winter. After Father.",
+          "Never again. Need a woodpile. Big one. And a stone wall to keep the wind off."
+        ],
+        "progress": [
+          "Logs. Stone. Lots."
+        ],
+        "complete": [
+          "That's a winter's worth. Two winters. ...Thank you. Means a lot. That's all I'm saying."
+        ]
+      }
+    },
+    {
+      "id": "sq_brann_3",
+      "kind": "side",
+      "title": "Father's Notebook",
+      "summary": "Torvald Ironbell could work starstone. His notes might be in the library, if Orrin can find them under everything else.",
+      "giver": "brann",
+      "turn_in": "brann",
+      "requires": [
+        "sq_brann_2"
+      ],
+      "min_friendship": {
+        "brann": 4
+      },
+      "objectives": [
+        {
+          "type": "talk_to",
+          "target": "orrin",
+          "text": "Ask Orrin about Torvald Ironbell's notes"
+        },
+        {
+          "type": "visit",
+          "target": "quarry_entrance",
+          "text": "Check the quarry seam the notes describe"
+        },
+        {
+          "type": "gather",
+          "target": "gold_ore",
+          "count": 3,
+          "text": "Mine 3 gold ore"
+        }
+      ],
+      "rewards": {
+        "coins": 300,
+        "items": {
+          "fathers_notebook": 1,
+          "gold_bar": 1
+        },
+        "friendship": {
+          "brann": 70,
+          "orrin": 20
+        }
+      },
+      "dialogue": {
+        "offer": [
+          "Father worked starstone. Never showed me. Thought there was time.",
+          "Orrin keeps everything. Maybe he kept Father's notes."
+        ],
+        "progress": [
+          "Orrin. Then the quarry."
+        ],
+        "complete": [
+          "'Starstone needs gold to sing and a friend to hold the tongs.' ...That's his writing.",
+          "Friend to hold the tongs. Hm. Never had one. Have one now."
+        ]
+      }
+    },
+    {
+      "id": "sq_brann_4",
+      "kind": "side",
+      "title": "Starsteel",
+      "summary": "With Torvald's notes and a friend at the tongs, Brann is ready to work starsteel.",
+      "giver": "brann",
+      "turn_in": "brann",
+      "requires": [
+        "sq_brann_3"
+      ],
+      "min_friendship": {
+        "brann": 5
+      },
+      "objectives": [
+        {
+          "type": "gather",
+          "target": "starsteel_ore",
+          "count": 3,
+          "text": "Mine 3 starsteel ore from fallen starstones"
+        },
+        {
+          "type": "deliver",
+          "target": "starsteel_ore",
+          "count": 3,
+          "npc": "brann",
+          "text": "Hold the tongs for Brann"
+        }
+      ],
+      "rewards": {
+        "coins": 800,
+        "items": {
+          "starsteel_bar": 2
+        },
+        "xp": {
+          "mining": 150
+        },
+        "friendship": {
+          "brann": 100
+        }
+      },
+      "dialogue": {
+        "offer": [
+          "Ready. Bring starstone. You hold the tongs. I hammer.",
+          "Like Father said."
+        ],
+        "progress": [
+          "Starstone falls with the shooting stars. Quarry. Deep."
+        ],
+        "complete": [
+          "...It's singing. Blue. Like he said.",
+          "The forge doesn't scare me anymore. Not with friends around it. That's a lot of words. Done now."
+        ]
+      }
+    },
+    {
+      "id": "sq_posy_1",
+      "kind": "side",
+      "title": "A Splash of Colour",
+      "summary": "Posy needs fresh petals for her new dye vats.",
+      "giver": "posy",
+      "turn_in": "posy",
+      "requires": [
+        "mq1_3"
+      ],
+      "min_friendship": {
+        "posy": 2
+      },
+      "objectives": [
+        {
+          "type": "deliver",
+          "target": "wildflower",
+          "count": 5,
+          "npc": "posy",
+          "text": "Bring Posy 5 wildflowers"
+        }
+      ],
+      "rewards": {
+        "coins": 100,
+        "items": {
+          "rug": 1,
+          "flag": 1
+        },
+        "friendship": {
+          "posy": 40
+        }
+      },
+      "dialogue": {
+        "offer": [
+          "Darling! Petals! I need petals! The meadow is FULL of colours nobody is wearing!"
+        ],
+        "progress": [
+          "Bright ones, petal. The brighter the better."
+        ],
+        "complete": [
+          "Look at that pink! I'm going to dye a cape and name it after you. 'Muddy Boots Rose'. Very chic."
+        ]
+      }
+    },
+    {
+      "id": "sq_posy_2",
+      "kind": "side",
+      "title": "Softest Silk",
+      "summary": "Moths drawn to lantern light leave the softest silk in the valley. Posy wants some. Juniper insists you're gentle.",
+      "giver": "posy",
+      "turn_in": "posy",
+      "requires": [
+        "sq_posy_1"
+      ],
+      "min_friendship": {
+        "posy": 3
+      },
+      "objectives": [
+        {
+          "type": "catch_bug",
+          "target": "moth",
+          "count": 3,
+          "text": "Catch 3 moths near lanterns at night"
+        },
+        {
+          "type": "talk_to",
+          "target": "juniper",
+          "text": "Ask Juniper how to collect silk without harming them"
+        },
+        {
+          "type": "talk_to",
+          "target": "posy",
+          "text": "Bring the silk to Posy"
+        }
+      ],
+      "rewards": {
+        "coins": 200,
+        "items": {
+          "festival_ribbon": 3
+        },
+        "xp": {
+          "bug_catching": 60
+        },
+        "friendship": {
+          "posy": 60,
+          "juniper": 20
+        }
+      },
+      "dialogue": {
+        "offer": [
+          "Moth silk, darling. Softer than a cloud's sigh. Moths come to the lanterns at night. Be gentle, Juniper will KILL me otherwise. Gently."
+        ],
+        "progress": [
+          "Lanterns at night, petal. Moths adore a lantern."
+        ],
+        "complete": [
+          "Juniper says they leave their silk on the lanterns when they're happy, and then you let them go? That's the most beautiful thing I've ever heard. I'm crying. Hand me a hanky. Silk one."
+        ]
+      }
+    },
+    {
+      "id": "sq_posy_3",
+      "kind": "side",
+      "title": "Buttons of Starlight",
+      "summary": "Posy is designing festival outfits and needs something that sparkles.",
+      "giver": "posy",
+      "turn_in": "posy",
+      "requires": [
+        "sq_posy_2"
+      ],
+      "min_friendship": {
+        "posy": 4
+      },
+      "objectives": [
+        {
+          "type": "deliver",
+          "target": "gold_ore",
+          "count": 2,
+          "npc": "posy",
+          "text": "Bring Posy 2 gold ore for thread"
+        },
+        {
+          "type": "catch_bug",
+          "target": "dragonfly",
+          "count": 2,
+          "text": "Catch 2 dragonflies so Posy can sketch their wings"
+        },
+        {
+          "type": "talk_to",
+          "target": "posy",
+          "text": "Show Posy the dragonflies (then let them go)"
+        }
+      ],
+      "rewards": {
+        "coins": 300,
+        "items": {
+          "festival_ribbon": 5
+        },
+        "friendship": {
+          "posy": 70
+        }
+      },
+      "dialogue": {
+        "offer": [
+          "The festival parade needs SPARKLE. Gold thread! And a wing pattern, like a dragonfly's. Iridescent, darling. It means shimmery. And expensive."
+        ],
+        "progress": [
+          "Gold and dragonflies. My two favourite things. After hats."
+        ],
+        "complete": [
+          "Look at them shimmer! I've sketched forty-two designs. Forty-three. I took the sign down, you know. 'Back In The City Soon.' The ivy took it. I let it."
+        ]
+      }
+    },
+    {
+      "id": "sq_posy_4",
+      "kind": "side",
+      "title": "The Parade",
+      "summary": "Posy's first fashion parade in thirty years. She needs a model. She's looking at you.",
+      "giver": "posy",
+      "turn_in": "posy",
+      "requires": [
+        "sq_posy_3"
+      ],
+      "min_friendship": {
+        "posy": 5
+      },
+      "objectives": [
+        {
+          "type": "talk_to",
+          "target": "marigold",
+          "text": "Ask Marigold to clear the plaza for a parade"
+        },
+        {
+          "type": "attend_event",
+          "target": "any",
+          "text": "Walk the parade at the next valley event"
+        },
+        {
+          "type": "talk_to",
+          "target": "posy",
+          "text": "Take a bow with Posy"
+        }
+      ],
+      "rewards": {
+        "coins": 500,
+        "items": {
+          "festival_ribbon": 5,
+          "flag": 2
+        },
+        "friendship": {
+          "posy": 100
+        }
+      },
+      "dialogue": {
+        "offer": [
+          "A parade, darling. At the next big to-do. And you're walking it. No, don't argue, you have the walk. Everyone has the walk, they just need a cape."
+        ],
+        "progress": [
+          "Marigold first, then the parade, then the bow. Chin up! Shoulders back! Cape forward!"
+        ],
+        "complete": [
+          "In the city I dressed strangers. Here I dress friends. It turns out that's the whole difference.",
+          "I'm not going back, darling. I'm home. There. I said it out loud. To you."
+        ]
+      }
+    },
+    {
+      "id": "sq_fennick_1",
+      "kind": "side",
+      "title": "Stocktake",
+      "summary": "Fennick's veg crates are looking sad. He'd like some home-grown stock.",
+      "giver": "fennick",
+      "turn_in": "fennick",
+      "requires": [
+        "mq1_4"
+      ],
+      "min_friendship": {
+        "fennick": 2
+      },
+      "objectives": [
+        {
+          "type": "deliver",
+          "target": "carrot",
+          "count": 5,
+          "npc": "fennick",
+          "text": "Bring Fennick 5 carrots"
+        },
+        {
+          "type": "deliver",
+          "target": "potato",
+          "count": 5,
+          "npc": "fennick",
+          "text": "Bring Fennick 5 potatoes"
+        }
+      ],
+      "rewards": {
+        "coins": 200,
+        "items": {
+          "seed_tomato": 6
+        },
+        "friendship": {
+          "fennick": 40
+        }
+      },
+      "dialogue": {
+        "offer": [
+          "Customers love local produce! Well, Marigold does. She's most of my customers. Carrots? Potatoes? I'll pay handsomely! Reasonably! I'll pay!"
+        ],
+        "progress": [
+          "Five and five! Fresh from the Valley Gardens! I'm making a sign!"
+        ],
+        "complete": [
+          "LOCAL! FRESH! GROWN BY A FRIEND! That's what the sign says. It's a big sign."
+        ]
+      }
+    },
+    {
+      "id": "sq_fennick_2",
+      "kind": "side",
+      "title": "The Curiosities Shelf",
+      "summary": "Fennick's 'curiosities' shelf needs new specimens, each with a fun fact.",
+      "giver": "fennick",
+      "turn_in": "fennick",
+      "requires": [
+        "sq_fennick_1"
+      ],
+      "min_friendship": {
+        "fennick": 3
+      },
+      "objectives": [
+        {
+          "type": "deliver",
+          "target": "ladybug",
+          "count": 1,
+          "npc": "fennick",
+          "text": "A ladybug (fun fact: a group is a 'loveliness')"
+        },
+        {
+          "type": "deliver",
+          "target": "minnow",
+          "count": 1,
+          "npc": "fennick",
+          "text": "A minnow (fun fact: everyone's first catch)"
+        },
+        {
+          "type": "deliver",
+          "target": "mushroom",
+          "count": 1,
+          "npc": "fennick",
+          "text": "A mushroom (fun fact: ask Juniper)"
+        }
+      ],
+      "rewards": {
+        "coins": 250,
+        "items": {
+          "shelf": 1
+        },
+        "friendship": {
+          "fennick": 60
+        }
+      },
+      "dialogue": {
+        "offer": [
+          "Every curiosity needs a fun fact! I've got the facts. I need the curiosities."
+        ],
+        "progress": [
+          "Ladybug, minnow, mushroom! The trinity of fascinating!"
+        ],
+        "complete": [
+          "Behold! The Pennywhistle Curiosities Shelf! Juniper says the ladybug can go home after the grand opening. The grand opening was just now. Off you go, ladybug!"
+        ]
+      }
+    },
+    {
+      "id": "sq_fennick_3",
+      "kind": "side",
+      "title": "The Old Trade Road",
+      "summary": "Fennick's compass has pointed east for thirty years. Help him walk the old road and see what it needs.",
+      "giver": "fennick",
+      "turn_in": "fennick",
+      "requires": [
+        "sq_fennick_2"
+      ],
+      "min_friendship": {
+        "fennick": 4
+      },
+      "objectives": [
+        {
+          "type": "visit",
+          "target": "village_gate",
+          "text": "Walk to the village gate where the old road begins"
+        },
+        {
+          "type": "visit",
+          "target": "river_bridge",
+          "text": "Check the bridge over the Murmur"
+        },
+        {
+          "type": "talk_to",
+          "target": "rowan",
+          "text": "Ask Rowan whether a wagon could cross the bridge"
+        },
+        {
+          "type": "talk_to",
+          "target": "fennick",
+          "text": "Report back to Fennick"
+        }
+      ],
+      "rewards": {
+        "coins": 300,
+        "items": {
+          "trade_road_map": 1
+        },
+        "friendship": {
+          "fennick": 60,
+          "rowan": 20
+        }
+      },
+      "dialogue": {
+        "offer": [
+          "My compass always points east, to the old road. I think it's time someone actually walked it. Not me alone. I'd get distracted. Fun facts."
+        ],
+        "progress": [
+          "Gate, bridge, Rowan! Let's see if the road can come home."
+        ],
+        "complete": [
+          "Rowan says the bridge needs fixing, but a wagon could make it! A WAGON! If the merchants come back...",
+          "I've drawn a map. It's mostly arrows saying 'THIS WAY, FRIENDS!'. I'll send it with Orrin's next bottle."
+        ]
+      }
+    },
+    {
+      "id": "sq_fennick_4",
+      "kind": "side",
+      "title": "Welcome, Wanderers",
+      "summary": "The first wandering merchant in thirty years is due. Fennick wants the welcome to be perfect.",
+      "giver": "fennick",
+      "turn_in": "fennick",
+      "requires": [
+        "sq_fennick_3"
+      ],
+      "min_friendship": {
+        "fennick": 5
+      },
+      "objectives": [
+        {
+          "type": "attend_event",
+          "target": "merchant",
+          "text": "Greet the Wandering Wagon when it rolls in"
+        },
+        {
+          "type": "talk_to",
+          "target": "fennick",
+          "text": "Celebrate with Fennick"
+        }
+      ],
+      "rewards": {
+        "coins": 600,
+        "items": {
+          "lamp_post": 2
+        },
+        "friendship": {
+          "fennick": 100
+        }
+      },
+      "dialogue": {
+        "offer": [
+          "When the next wagon comes, I want to be standing at the gate with a sign and a cake and a fun fact. Will you stand with me?"
+        ],
+        "progress": [
+          "Any day now! Any day! I've been saying that for thirty years but now I mean it!"
+        ],
+        "complete": [
+          "It had stars painted on the side. Like Grandma's. I cried on a merchant. She was very nice about it.",
+          "All my life I thought home was at the end of the road. It was the stall. And you lot."
+        ]
+      }
+    },
+    {
+      "id": "sq_barnaby_1",
+      "kind": "side",
+      "title": "Three Kinds of Wet",
+      "summary": "Barnaby wants to see if you know your little fish.",
+      "giver": "barnaby",
+      "turn_in": "barnaby",
+      "requires": [
+        "mq3_1"
+      ],
+      "min_friendship": {
+        "barnaby": 2
+      },
+      "objectives": [
+        {
+          "type": "catch_fish",
+          "target": "minnow",
+          "count": 1,
+          "text": "Catch a minnow"
+        },
+        {
+          "type": "catch_fish",
+          "target": "perch",
+          "count": 1,
+          "text": "Catch a perch"
+        },
+        {
+          "type": "catch_fish",
+          "target": "carp",
+          "count": 1,
+          "text": "Catch a carp"
+        }
+      ],
+      "rewards": {
+        "coins": 120,
+        "items": {
+          "worm": 15
+        },
+        "friendship": {
+          "barnaby": 40
+        }
+      },
+      "dialogue": {
+        "offer": [
+          "A minnow, a perch and a carp. Three kinds of little. Every fisher's first lesson."
+        ],
+        "progress": [
+          "Minnows anywhere. Perch by reeds. Carp in still water."
+        ],
+        "complete": [
+          "That's my sprat! Here, have a tin of worms. They're not secret worms. They're just worms. But they're mine."
+        ]
+      }
+    },
+    {
+      "id": "sq_barnaby_2",
+      "kind": "side",
+      "title": "Night Fishing",
+      "summary": "Some fish only come out after dark, and they only bite on glow grubs.",
+      "giver": "barnaby",
+      "turn_in": "barnaby",
+      "requires": [
+        "sq_barnaby_1"
+      ],
+      "min_friendship": {
+        "barnaby": 3
+      },
+      "objectives": [
+        {
+          "type": "talk_to",
+          "target": "juniper",
+          "text": "Ask Juniper where glow grubs live"
+        },
+        {
+          "type": "catch_fish",
+          "target": "catfish",
+          "count": 1,
+          "text": "Catch a catfish (night, glow grubs)"
+        },
+        {
+          "type": "catch_fish",
+          "target": "salmon",
+          "count": 1,
+          "text": "Catch a salmon in the river or by the falls"
+        }
+      ],
+      "rewards": {
+        "coins": 300,
+        "items": {
+          "glow_grub": 10
+        },
+        "xp": {
+          "fishing": 100
+        },
+        "friendship": {
+          "barnaby": 60
+        }
+      },
+      "dialogue": {
+        "offer": [
+          "Night fish want glowing bait. Juniper knows where the glow grubs live. Catfish at night, salmon upstream. Off you go."
+        ],
+        "progress": [
+          "Patience after dark, sprat. Stars on the water, fish in the deep."
+        ],
+        "complete": [
+          "Catfish AND salmon. You'll be after Silverjaw next. Ha! Don't let me catch you trying. Not without me."
+        ]
+      }
+    },
+    {
+      "id": "sq_barnaby_3",
+      "kind": "side",
+      "title": "Wren's Boats",
+      "summary": "Barnaby's late wife Wren painted a little boat for every boat he owned. He'd like to paint one for her.",
+      "giver": "barnaby",
+      "turn_in": "barnaby",
+      "requires": [
+        "sq_barnaby_2"
+      ],
+      "min_friendship": {
+        "barnaby": 4
+      },
+      "objectives": [
+        {
+          "type": "deliver",
+          "target": "plank",
+          "count": 5,
+          "npc": "rowan",
+          "text": "Ask Rowan to carve a little boat (bring 5 planks)"
+        },
+        {
+          "type": "deliver",
+          "target": "wildflower",
+          "count": 3,
+          "npc": "posy",
+          "text": "Ask Posy to mix paint from 3 wildflowers"
+        },
+        {
+          "type": "talk_to",
+          "target": "barnaby",
+          "text": "Bring the boat and paint to Barnaby"
+        }
+      ],
+      "rewards": {
+        "coins": 300,
+        "items": {
+          "star_lure": 3
+        },
+        "friendship": {
+          "barnaby": 80,
+          "rowan": 20,
+          "posy": 20
+        }
+      },
+      "dialogue": {
+        "offer": [
+          "Wren painted a little boat for every boat I ever owned. Hung 'em in the tavern. I never painted one for her.",
+          "Not much of a painter. Rowan could carve one. Posy knows colours. Would you help an old man?"
+        ],
+        "progress": [
+          "Rowan for the boat. Posy for the paint."
+        ],
+        "complete": [
+          "I'll call her the Wren. Blue, like her eyes. Marigold says she'll hang it right in the middle.",
+          "Wren would have painted you a boat too, sprat. She painted boats for people she liked."
+        ]
+      }
+    },
+    {
+      "id": "sq_barnaby_4",
+      "kind": "side",
+      "title": "Old Silverjaw",
+      "summary": "Sixty years. One fish. A moonfish from a pool, at night, with a friend on the pier.",
+      "giver": "barnaby",
+      "turn_in": "barnaby",
+      "requires": [
+        "sq_barnaby_3"
+      ],
+      "min_friendship": {
+        "barnaby": 5
+      },
+      "objectives": [
+        {
+          "type": "reach_skill_level",
+          "target": "fishing",
+          "count": 15,
+          "text": "Reach Fishing level 15"
+        },
+        {
+          "type": "catch_fish",
+          "target": "moonfish",
+          "count": 1,
+          "text": "Catch a moonfish at night with moonbait"
+        },
+        {
+          "type": "talk_to",
+          "target": "barnaby",
+          "text": "Show Barnaby on the pier"
+        }
+      ],
+      "rewards": {
+        "coins": 1000,
+        "items": {
+          "moonbait": 10,
+          "wrens_lure": 1
+        },
+        "xp": {
+          "fishing": 300
+        },
+        "friendship": {
+          "barnaby": 120
+        }
+      },
+      "dialogue": {
+        "offer": [
+          "Starsteel rod, moonbait, a pool at midnight. That's what you'd need for him.",
+          "I don't need to catch Silverjaw anymore, sprat. I just want to see him once more. With you beside me."
+        ],
+        "progress": [
+          "Midnight. A pool. Moonbait. And a friend on the bench. That's the recipe."
+        ],
+        "complete": [
+          "...That's him. Silver as the moon. Big as a door. A small door.",
+          "Let him go, sprat. Gently. ...There he goes.",
+          "Sixty years. Best catch was a friend. Here. Wren's lure. She'd want you to have it."
+        ]
+      }
+    },
+    {
+      "id": "sq_juniper_1",
+      "kind": "side",
+      "title": "Herb Walk",
+      "summary": "Juniper would like company on her forage walk. Quiet company.",
+      "giver": "juniper",
+      "turn_in": "juniper",
+      "requires": [
+        "mq1_5"
+      ],
+      "min_friendship": {
+        "juniper": 2
+      },
+      "objectives": [
+        {
+          "type": "gather",
+          "target": "sweet_herb",
+          "count": 3,
+          "text": "Forage 3 sweet herbs"
+        },
+        {
+          "type": "gather",
+          "target": "mushroom",
+          "count": 3,
+          "text": "Forage 3 mushrooms"
+        },
+        {
+          "type": "talk_to",
+          "target": "juniper",
+          "text": "Show Juniper your basket"
+        }
+      ],
+      "rewards": {
+        "coins": 100,
+        "items": {
+          "potted_plant": 1,
+          "seed_strawberry": 4
+        },
+        "xp": {
+          "foraging": 40
+        },
+        "friendship": {
+          "juniper": 40
+        }
+      },
+      "dialogue": {
+        "offer": [
+          "Would you... walk with me? Not talking. Just foraging. Take a little from each patch and leave the rest. Then it comes back."
+        ],
+        "progress": [
+          "Herbs smell sweet when you brush them. Mushrooms like the shade."
+        ],
+        "complete": [
+          "You left some in every patch. The forest noticed. So did I. Thank you."
+        ]
+      }
+    },
+    {
+      "id": "sq_juniper_2",
+      "kind": "side",
+      "title": "Pollinators",
+      "summary": "The greenhouse is too quiet. Juniper needs a few gentle helpers for the blossoms.",
+      "giver": "juniper",
+      "turn_in": "juniper",
+      "requires": [
+        "sq_juniper_1"
+      ],
+      "min_friendship": {
+        "juniper": 3
+      },
+      "objectives": [
+        {
+          "type": "deliver",
+          "target": "butterfly",
+          "count": 2,
+          "npc": "juniper",
+          "text": "Bring Juniper 2 butterflies for the greenhouse"
+        },
+        {
+          "type": "deliver",
+          "target": "ladybug",
+          "count": 2,
+          "npc": "juniper",
+          "text": "Bring Juniper 2 ladybugs for the aphids"
+        }
+      ],
+      "rewards": {
+        "coins": 200,
+        "recipes": [
+          "starlight_tea"
+        ],
+        "friendship": {
+          "juniper": 60
+        }
+      },
+      "dialogue": {
+        "offer": [
+          "The greenhouse needs pollinators. Butterflies for the flowers, ladybugs for the aphids. Gently. Please. They're helping, not trapped."
+        ],
+        "progress": [
+          "Butterflies on sunny flowers. Ladybugs on leaves. Soft net."
+        ],
+        "complete": [
+          "Look, the butterfly found the lavender straight away. And the ladybugs have gone to work. Here, my tea recipe. It's for evenings. And for friends."
+        ]
+      }
+    },
+    {
+      "id": "sq_juniper_3",
+      "kind": "side",
+      "title": "Great-Grandma's Notebook",
+      "summary": "The faded drawings in Juniper's family notebook show plants that don't grow in Hearthvale anymore. Or do they?",
+      "giver": "juniper",
+      "turn_in": "juniper",
+      "requires": [
+        "sq_juniper_2"
+      ],
+      "min_friendship": {
+        "juniper": 4
+      },
+      "objectives": [
+        {
+          "type": "find_secret",
+          "target": "secret_sunken_garden",
+          "text": "Visit the Sunken Garden"
+        },
+        {
+          "type": "gather",
+          "target": "wildflower",
+          "count": 5,
+          "text": "Gather 5 wildflowers to compare with the drawings"
+        },
+        {
+          "type": "talk_to",
+          "target": "juniper",
+          "text": "Fill in the notebook with Juniper"
+        }
+      ],
+      "rewards": {
+        "coins": 300,
+        "items": {
+          "pressed_flower_book": 1,
+          "seed_pumpkin": 4
+        },
+        "xp": {
+          "foraging": 100
+        },
+        "friendship": {
+          "juniper": 70
+        }
+      },
+      "dialogue": {
+        "offer": [
+          "Great-grandma's drawings have faded. I fill them in from memory, but some plants I've never seen. I think they're in the Sunken Garden. Would you come?"
+        ],
+        "progress": [
+          "Every flower has a page. I'll draw. You find."
+        ],
+        "complete": [
+          "Thirty-one pages filled. Thirty-one! I used to think I was shy. Maybe I was just waiting for the right garden."
+        ]
+      }
+    },
+    {
+      "id": "sq_juniper_4",
+      "kind": "side",
+      "title": "Moonpetals",
+      "summary": "Moonpetals only grow where the Hearthlight is strong. Juniper wants to plant them in the village, so everyone can see them.",
+      "giver": "juniper",
+      "turn_in": "juniper",
+      "requires": [
+        "sq_juniper_3"
+      ],
+      "min_friendship": {
+        "juniper": 5
+      },
+      "objectives": [
+        {
+          "type": "find_secret",
+          "target": "secret_hidden_glade",
+          "text": "Visit the Hidden Glade"
+        },
+        {
+          "type": "gather",
+          "target": "moonpetal",
+          "count": 3,
+          "text": "Pick 3 moonpetals (leave the rest)"
+        },
+        {
+          "type": "deliver",
+          "target": "moonpetal",
+          "count": 3,
+          "npc": "juniper",
+          "text": "Plant them with Juniper at the Great Hearth"
+        }
+      ],
+      "rewards": {
+        "coins": 600,
+        "recipes": [
+          "quality_bed"
+        ],
+        "items": {
+          "quality_bed": 1
+        },
+        "friendship": {
+          "juniper": 100
+        }
+      },
+      "dialogue": {
+        "offer": [
+          "Moonpetals. In the village. Round the Great Hearth, where everyone can see. Do you think they'd grow?"
+        ],
+        "progress": [
+          "Take three. Only three. Thank the glade."
+        ],
+        "complete": [
+          "They're opening. Right here in the plaza. The Hearthlight's strong enough now.",
+          "Tend the garden and the garden tends you. I understand that now. You're my favourite thing that grows in Hearthvale. Sorry. That was a lot. It's true."
+        ]
+      }
+    },
+    {
+      "id": "sq_rowan_1",
+      "kind": "side",
+      "title": "Measure Twice",
+      "summary": "Rowan's plank pile is running low. This is, apparently, an emergency.",
+      "giver": "rowan",
+      "turn_in": "rowan",
+      "requires": [
+        "mq2_3"
+      ],
+      "min_friendship": {
+        "rowan": 2
+      },
+      "objectives": [
+        {
+          "type": "deliver",
+          "target": "plank",
+          "count": 10,
+          "npc": "rowan",
+          "text": "Bring Rowan 10 planks"
+        }
+      ],
+      "rewards": {
+        "coins": 150,
+        "items": {
+          "fence": 12,
+          "fence_gate": 1
+        },
+        "friendship": {
+          "rowan": 40
+        }
+      },
+      "dialogue": {
+        "offer": [
+          "EMERGENCY. Plank emergency. I've got eleven projects and nine planks. Could you plane me some? Ten? Ten's a good number."
+        ],
+        "progress": [
+          "Logs into planks at the workbench! Smooth side up!"
+        ],
+        "complete": [
+          "You actually read the blueprint notes AND brought planks? I could cry. Have some fencing. I made too much fencing."
+        ]
+      }
+    },
+    {
+      "id": "sq_rowan_2",
+      "kind": "side",
+      "title": "A Bridge in a Major Key",
+      "summary": "The bridge over the Murmur has creaked sadly for seventy years. Rowan is going to fix it in a major key.",
+      "giver": "rowan",
+      "turn_in": "rowan",
+      "requires": [
+        "sq_rowan_1"
+      ],
+      "min_friendship": {
+        "rowan": 3
+      },
+      "objectives": [
+        {
+          "type": "deliver",
+          "target": "plank",
+          "count": 20,
+          "npc": "rowan",
+          "text": "Bring Rowan 20 planks"
+        },
+        {
+          "type": "deliver",
+          "target": "iron_bar",
+          "count": 2,
+          "npc": "rowan",
+          "text": "Bring Rowan 2 iron bars for brackets"
+        },
+        {
+          "type": "visit",
+          "target": "river_bridge",
+          "text": "Meet Rowan at the bridge"
+        }
+      ],
+      "rewards": {
+        "coins": 300,
+        "blueprints": [
+          "blueprint_room_5x5"
+        ],
+        "xp": {
+          "building": 100
+        },
+        "friendship": {
+          "rowan": 60,
+          "fennick": 20
+        }
+      },
+      "dialogue": {
+        "offer": [
+          "Hear that creak? Minor key. Sad bridge. Seventy years of sad. I'm fixing it. In a MAJOR key."
+        ],
+        "progress": [
+          "Planks! Iron! Bridge! Major key!"
+        ],
+        "complete": [
+          "Listen. LISTEN. ...It creaks in C major now. A happy creak. Barnaby says it's singing.",
+          "Fennick says a wagon could cross it now. He did a little dance. Don't mention the dance."
+        ]
+      }
+    },
+    {
+      "id": "sq_rowan_3",
+      "kind": "side",
+      "title": "The Festival Pavilion",
+      "summary": "Rowan has found the old Festival Pavilion's foundations by the lake. Time to rebuild.",
+      "giver": "rowan",
+      "turn_in": "rowan",
+      "requires": [
+        "sq_rowan_2"
+      ],
+      "min_friendship": {
+        "rowan": 4
+      },
+      "objectives": [
+        {
+          "type": "deliver",
+          "target": "oak_log",
+          "count": 10,
+          "npc": "rowan",
+          "text": "Bring Rowan 10 oak logs"
+        },
+        {
+          "type": "deliver",
+          "target": "stone",
+          "count": 20,
+          "npc": "rowan",
+          "text": "Bring Rowan 20 stone"
+        },
+        {
+          "type": "deliver",
+          "target": "copper_bar",
+          "count": 4,
+          "npc": "rowan",
+          "text": "Bring Rowan 4 copper bars for the lanterns"
+        }
+      ],
+      "rewards": {
+        "coins": 500,
+        "items": {
+          "hearth_lantern": 2
+        },
+        "xp": {
+          "building": 150
+        },
+        "friendship": {
+          "rowan": 70
+        }
+      },
+      "dialogue": {
+        "offer": [
+          "I found the old pavilion foundations by the lake! Round! With little stone steps! Help me build it back?"
+        ],
+        "progress": [
+          "Oak, stone, copper. Round roof. Lanterns on every post."
+        ],
+        "complete": [
+          "It's up! It's round! It's got lanterns! Marigold's already planning a dance on it. Brann says he won't dance. Brann will dance."
+        ]
+      }
+    },
+    {
+      "id": "sq_rowan_4",
+      "kind": "side",
+      "title": "The Third Wall",
+      "summary": "Rowan has fixed everyone's home but their own. It's time.",
+      "giver": "rowan",
+      "turn_in": "rowan",
+      "requires": [
+        "sq_rowan_3"
+      ],
+      "min_friendship": {
+        "rowan": 5
+      },
+      "objectives": [
+        {
+          "type": "deliver",
+          "target": "maple_log",
+          "count": 10,
+          "npc": "rowan",
+          "text": "Bring Rowan 10 maple logs"
+        },
+        {
+          "type": "talk_to",
+          "target": "maple",
+          "text": "Ask Maple to bake for Rowan's housewarming"
+        },
+        {
+          "type": "talk_to",
+          "target": "rowan",
+          "text": "Celebrate Rowan's finished house"
+        }
+      ],
+      "rewards": {
+        "coins": 800,
+        "blueprints": [
+          "blueprint_room_10x10"
+        ],
+        "friendship": {
+          "rowan": 100
+        }
+      },
+      "dialogue": {
+        "offer": [
+          "I always fixed a place and left. Never stayed long enough to see people live in what I built.",
+          "I'm staying. So my house needs a third wall. And a fourth. Maple logs. The good stuff."
+        ],
+        "progress": [
+          "Maple logs from deep in Whisperwood! Then a party! At MY house!"
+        ],
+        "complete": [
+          "Four walls. A roof. A doormat. I'm a person with a doormat.",
+          "Best thing I ever built wasn't a thing. It was this. Us. You're cutting the ribbon. I built you scissors."
+        ]
+      }
+    },
+    {
+      "id": "sq_orrin_1",
+      "kind": "side",
+      "title": "Overdue",
+      "summary": "Orrin's library books are scattered all over the valley. Some have been overdue for thirty years.",
+      "giver": "orrin",
+      "turn_in": "orrin",
+      "requires": [
+        "mq1_5"
+      ],
+      "min_friendship": {
+        "orrin": 2
+      },
+      "objectives": [
+        {
+          "type": "talk_to",
+          "target": "barnaby",
+          "text": "Collect 'Tall Tales of the Deep' from Barnaby"
+        },
+        {
+          "type": "talk_to",
+          "target": "posy",
+          "text": "Collect 'A History of Hats' from Posy"
+        },
+        {
+          "type": "talk_to",
+          "target": "rowan",
+          "text": "Collect 'Bridges and How To Love Them' from Rowan"
+        },
+        {
+          "type": "talk_to",
+          "target": "orrin",
+          "text": "Return the books to Orrin"
+        }
+      ],
+      "rewards": {
+        "coins": 150,
+        "items": {
+          "shelf": 1
+        },
+        "friendship": {
+          "orrin": 40,
+          "barnaby": 10,
+          "posy": 10,
+          "rowan": 10
+        }
+      },
+      "dialogue": {
+        "offer": [
+          "A few books are a smidge overdue. Barnaby's is thirty-one years overdue. I'm not cross. I'm curious about the fine. It's enormous."
+        ],
+        "progress": [
+          "Barnaby, Posy, Rowan. Tell them there's no fine. There is a fine. I'll waive it."
+        ],
+        "complete": [
+          "Ah! 'Bridges and How To Love Them' has been annotated. Extensively. In capitals. Splendid."
+        ]
+      }
+    },
+    {
+      "id": "sq_orrin_2",
+      "kind": "side",
+      "title": "Night Sky Survey",
+      "summary": "Orrin needs an assistant for a night survey. Bring a net: the moths and fireflies are part of the data.",
+      "giver": "orrin",
+      "turn_in": "orrin",
+      "requires": [
+        "sq_orrin_1"
+      ],
+      "min_friendship": {
+        "orrin": 3
+      },
+      "objectives": [
+        {
+          "type": "visit",
+          "target": "observatory_deck",
+          "text": "Join Orrin on the observatory deck at night"
+        },
+        {
+          "type": "catch_bug",
+          "target": "moth",
+          "count": 1,
+          "text": "Catch a moth"
+        },
+        {
+          "type": "catch_bug",
+          "target": "firefly",
+          "count": 1,
+          "text": "Catch a firefly"
+        },
+        {
+          "type": "talk_to",
+          "target": "orrin",
+          "text": "Report your findings"
+        }
+      ],
+      "rewards": {
+        "coins": 250,
+        "items": {
+          "stardust": 3
+        },
+        "xp": {
+          "bug_catching": 80
+        },
+        "friendship": {
+          "orrin": 60
+        }
+      },
+      "dialogue": {
+        "offer": [
+          "A night survey! You'll count the stars, I'll count the fireflies, Inkwell will count the moths. No, I'll count the moths, Inkwell eats the moths."
+        ],
+        "progress": [
+          "The deck at night! Then the bugs! Then tea!"
+        ],
+        "complete": [
+          "Excellent data! Inkwell sat on your shoulder the entire time. He has NEVER. I'm writing that down."
+        ]
+      }
+    },
+    {
+      "id": "sq_orrin_3",
+      "kind": "side",
+      "title": "A Map of Falling Stars",
+      "summary": "Orrin wants to chart a real starfall for the Records, but he needs someone fast enough to gather the stardust.",
+      "giver": "orrin",
+      "turn_in": "orrin",
+      "requires": [
+        "sq_orrin_2",
+        "mq4_1"
+      ],
+      "min_friendship": {
+        "orrin": 4
+      },
+      "objectives": [
+        {
+          "type": "attend_event",
+          "target": "starfall",
+          "text": "Be out during a Starfall Shower"
+        },
+        {
+          "type": "deliver",
+          "target": "stardust",
+          "count": 3,
+          "npc": "orrin",
+          "text": "Bring Orrin 3 stardust"
+        }
+      ],
+      "rewards": {
+        "coins": 400,
+        "recipes": [
+          "star_telescope"
+        ],
+        "friendship": {
+          "orrin": 70
+        }
+      },
+      "dialogue": {
+        "offer": [
+          "When the stars fall, I'll chart where. You gather the dust. Between us, we'll have the first proper starfall map in thirty years!"
+        ],
+        "progress": [
+          "Watch the night sky! When they fall, run!"
+        ],
+        "complete": [
+          "Look at this map! Five clusters, each one over a waystone and the Hearth! The stars fall where the light is!",
+          "Here: plans for a telescope. Build it on your plot. Then we can both look up at the same time."
+        ]
+      }
+    },
+    {
+      "id": "sq_orrin_4",
+      "kind": "side",
+      "title": "The Last Letter",
+      "summary": "Orrin has one more letter to write. He'd like you to be there when he does.",
+      "giver": "orrin",
+      "turn_in": "orrin",
+      "requires": [
+        "sq_orrin_3",
+        "mq5_6"
+      ],
+      "min_friendship": {
+        "orrin": 5
+      },
+      "objectives": [
+        {
+          "type": "visit",
+          "target": "hearth_shrine",
+          "text": "Meet Orrin at the Great Hearth at night"
+        },
+        {
+          "type": "talk_to",
+          "target": "orrin",
+          "text": "Listen to Orrin's letter"
+        }
+      ],
+      "rewards": {
+        "coins": 500,
+        "items": {
+          "valley_records": 1
+        },
+        "friendship": {
+          "orrin": 100
+        }
+      },
+      "dialogue": {
+        "offer": [
+          "Four hundred and twelve letters. I think there's one more to write. Would you sit with me while I do?"
+        ],
+        "progress": [
+          "At the Hearth, after dark. Bring nothing. Well, perhaps tea."
+        ],
+        "complete": [
+          "'To whoever finds this letter, in a hundred years: the valley is warm. The table is full. Come home.'",
+          "I'll put it in the Records. The Records are yours, after me. Keep writing. Write the good days especially."
+        ]
+      }
+    },
+    {
+      "id": "sq_pip_1",
+      "kind": "side",
+      "title": "Junior Explorer (Probation)",
+      "summary": "Pip will let you into the Secret Explorers' Club. After a test.",
+      "giver": "pip",
+      "turn_in": "pip",
+      "requires": [
+        "mq1_3"
+      ],
+      "min_friendship": {
+        "pip": 2
+      },
+      "objectives": [
+        {
+          "type": "catch_bug",
+          "target": "ladybug",
+          "count": 2,
+          "text": "Catch 2 ladybugs (Explorers must be gentle)"
+        },
+        {
+          "type": "gather",
+          "target": "wild_berries",
+          "count": 3,
+          "text": "Gather 3 wild berries (explorer snacks)"
+        },
+        {
+          "type": "talk_to",
+          "target": "pip",
+          "text": "Report to Pip"
+        }
+      ],
+      "rewards": {
+        "coins": 80,
+        "items": {
+          "wild_berries": 3
+        },
+        "friendship": {
+          "pip": 40
+        }
+      },
+      "dialogue": {
+        "offer": [
+          "You can be a Junior Explorer. On probation. Probation means I'm watching you.",
+          "Test one: catch two ladybugs, GENTLY. Test two: snacks. Explorers need snacks."
+        ],
+        "progress": [
+          "Ladybugs on leaves! Berries on bushes! Biscuit's watching you too!"
+        ],
+        "complete": [
+          "You passed! Biscuit says you passed. He wagged. A wag is a pass."
+        ]
+      }
+    },
+    {
+      "id": "sq_pip_2",
+      "kind": "side",
+      "title": "Question Marks",
+      "summary": "Pip's map is covered in question marks. Help her check some.",
+      "giver": "pip",
+      "turn_in": "pip",
+      "requires": [
+        "sq_pip_1"
+      ],
+      "min_friendship": {
+        "pip": 3
+      },
+      "objectives": [
+        {
+          "type": "visit",
+          "target": "forest_gate",
+          "text": "Check question mark #1: the forest gate"
+        },
+        {
+          "type": "visit",
+          "target": "quarry_entrance",
+          "text": "Check question mark #2: the quarry entrance"
+        },
+        {
+          "type": "visit",
+          "target": "lake_shore_east",
+          "text": "Check question mark #3: the east lake shore"
+        },
+        {
+          "type": "talk_to",
+          "target": "pip",
+          "text": "Report to Pip"
+        }
+      ],
+      "rewards": {
+        "coins": 150,
+        "items": {
+          "explorers_badge": 1
+        },
+        "friendship": {
+          "pip": 60
+        }
+      },
+      "dialogue": {
+        "offer": [
+          "My map has LOTS of question marks. Question marks mean secrets. Or that I couldn't spell something. Check these three?"
+        ],
+        "progress": [
+          "Forest! Quarry! Lake! Report back, Explorer!"
+        ],
+        "complete": [
+          "So the forest one was a big mushroom, the quarry one was an echo, and the lake one was a frog. All very important.",
+          "You're a Full Explorer now. Here's your badge. That's a dog, not a potato."
+        ]
+      }
+    },
+    {
+      "id": "sq_pip_3",
+      "kind": "side",
+      "title": "The Door in the Oak",
+      "summary": "Pip swears there's a door in one of the big oak trees. She just can't reach the handle. There isn't a handle.",
+      "giver": "pip",
+      "turn_in": "pip",
+      "requires": [
+        "sq_pip_2"
+      ],
+      "min_friendship": {
+        "pip": 4
+      },
+      "objectives": [
+        {
+          "type": "find_secret",
+          "target": "secret_hollow_oak",
+          "text": "Find the doorway in the great oak"
+        },
+        {
+          "type": "talk_to",
+          "target": "pip",
+          "text": "Tell Pip what's inside"
+        }
+      ],
+      "rewards": {
+        "coins": 200,
+        "items": {
+          "firefly": 1
+        },
+        "friendship": {
+          "pip": 70
+        }
+      },
+      "dialogue": {
+        "offer": [
+          "There's a door in the biggest oak. On the side away from the path. I went in once but it was dark and I'm not scared of dark I just came out again."
+        ],
+        "progress": [
+          "The BIGGEST oak. North side!"
+        ],
+        "complete": [
+          "Thank-you notes? From kids? From a hundred years ago?",
+          "I'm going to write one. For the forest. And one for Mum and Dad. ...I don't miss home so much when we go exploring. Don't tell Auntie."
+        ]
+      }
+    },
+    {
+      "id": "sq_pip_4",
+      "kind": "side",
+      "title": "A Letter Across the Sea",
+      "summary": "Pip wants to send her parents something from Hearthvale that they've never seen before.",
+      "giver": "pip",
+      "turn_in": "maple",
+      "requires": [
+        "sq_pip_3",
+        "mq4_5"
+      ],
+      "min_friendship": {
+        "pip": 5
+      },
+      "objectives": [
+        {
+          "type": "gather",
+          "target": "moonpetal",
+          "count": 1,
+          "text": "Pick a moonpetal from the Hidden Glade"
+        },
+        {
+          "type": "deliver",
+          "target": "moonpetal",
+          "count": 1,
+          "npc": "pip",
+          "text": "Give Pip the moonpetal to press"
+        },
+        {
+          "type": "talk_to",
+          "target": "maple",
+          "text": "Help Pip post her letter at the bakery"
+        }
+      ],
+      "rewards": {
+        "coins": 300,
+        "friendship": {
+          "pip": 100,
+          "maple": 40
+        }
+      },
+      "dialogue": {
+        "offer": [
+          "I want to send Mum and Dad something they've never seen. Something only Hearthvale has.",
+          "A moonpetal! They only grow where it's warm and happy. So they'll know I'm okay."
+        ],
+        "progress": [
+          "The glade! Through the tunnel! I'll get the pressing book ready!"
+        ],
+        "complete": [
+          "Maple: She wrote 'I'm happy here, and I miss you, and both are true.' ...Where's my tea towel.",
+          "Maple: You've been very good to her. To us. Vice President of the Explorers' Club, she says. Forever."
+        ]
+      }
+    },
+    {
+      "id": "sq_marigold_1",
+      "kind": "side",
+      "title": "Soup Week",
+      "summary": "Marigold has declared it Soup Week. Her pantry disagrees.",
+      "giver": "marigold",
+      "turn_in": "marigold",
+      "requires": [
+        "mq1_5"
+      ],
+      "min_friendship": {
+        "marigold": 2
+      },
+      "objectives": [
+        {
+          "type": "deliver",
+          "target": "onion",
+          "count": 3,
+          "npc": "marigold",
+          "text": "Bring Marigold 3 onions"
+        },
+        {
+          "type": "deliver",
+          "target": "potato",
+          "count": 3,
+          "npc": "marigold",
+          "text": "Bring Marigold 3 potatoes"
+        },
+        {
+          "type": "deliver",
+          "target": "carrot",
+          "count": 3,
+          "npc": "marigold",
+          "text": "Bring Marigold 3 carrots"
+        }
+      ],
+      "rewards": {
+        "coins": 200,
+        "items": {
+          "veggie_stew": 2
+        },
+        "friendship": {
+          "marigold": 40
+        }
+      },
+      "dialogue": {
+        "offer": [
+          "It's Soup Week, love. I've declared it. Fennick's out of onions, because I bought all of them. I need MORE."
+        ],
+        "progress": [
+          "Onions, potatoes, carrots. The holy trinity of soup."
+        ],
+        "complete": [
+          "That's a week of soup and then some. Here, two bowls of stew. One for you, one for whoever looks hungriest."
+        ]
+      }
+    },
+    {
+      "id": "sq_marigold_2",
+      "kind": "side",
+      "title": "Verses from the Village",
+      "summary": "The old Lantern Song was never written down. The elders remember a verse each, if you ask nicely.",
+      "giver": "marigold",
+      "turn_in": "marigold",
+      "requires": [
+        "sq_marigold_1"
+      ],
+      "min_friendship": {
+        "marigold": 3
+      },
+      "objectives": [
+        {
+          "type": "talk_to",
+          "target": "barnaby",
+          "text": "Ask Barnaby for his verse"
+        },
+        {
+          "type": "talk_to",
+          "target": "maple",
+          "text": "Ask Maple for Grandma Hazel's verse"
+        },
+        {
+          "type": "talk_to",
+          "target": "orrin",
+          "text": "Ask Orrin what the Records say"
+        },
+        {
+          "type": "talk_to",
+          "target": "marigold",
+          "text": "Bring the verses to Marigold"
+        }
+      ],
+      "rewards": {
+        "coins": 250,
+        "items": {
+          "songbook_page": 1
+        },
+        "friendship": {
+          "marigold": 60,
+          "barnaby": 10,
+          "maple": 10,
+          "orrin": 10
+        }
+      },
+      "dialogue": {
+        "offer": [
+          "The Lantern Song had six verses. Grandad sang them all. I've got two. Barnaby hums one when he thinks no one's listening. Maple sings one to the bread."
+        ],
+        "progress": [
+          "Barnaby, Maple, Orrin. Catch them in a good mood. Barnaby's always in a good mood. Orrin's always distracted."
+        ],
+        "complete": [
+          "Four verses! 'Light the way and light the hearth, and bring them home again...' Oh, I've got goosebumps.",
+          "Two more. Grandad said they were 'where the first fire was, and where the first tree fell'. I never knew what he meant."
+        ]
+      }
+    },
+    {
+      "id": "sq_marigold_3",
+      "kind": "side",
+      "title": "The Lost Verses",
+      "summary": "'Where the first fire was, and where the first tree fell.' The last two verses are hidden somewhere in the valley.",
+      "giver": "marigold",
+      "turn_in": "marigold",
+      "requires": [
+        "sq_marigold_2",
+        "mq4_5"
+      ],
+      "min_friendship": {
+        "marigold": 4
+      },
+      "objectives": [
+        {
+          "type": "find_secret",
+          "target": "secret_waterfall_cave",
+          "text": "Find 'where the first fire was'"
+        },
+        {
+          "type": "find_secret",
+          "target": "secret_hidden_glade",
+          "text": "Find 'where the first tree fell'"
+        },
+        {
+          "type": "talk_to",
+          "target": "marigold",
+          "text": "Bring the last verses to Marigold"
+        }
+      ],
+      "rewards": {
+        "coins": 400,
+        "items": {
+          "songbook_page": 2
+        },
+        "friendship": {
+          "marigold": 70
+        }
+      },
+      "dialogue": {
+        "offer": [
+          "The first fire and the first tree. Orrin says the mural's in the waterfall cave and the great stump's in the glade. The verses might be carved there. Would you look, love?"
+        ],
+        "progress": [
+          "Look for words carved in stone and wood. Old-fashioned spelling. Lots of 'thee'."
+        ],
+        "complete": [
+          "Both verses. All six. Grandad's song, whole again.",
+          "I don't get lonely. I just get quiet. You've made it a lot less quiet, {player}."
+        ]
+      }
+    },
+    {
+      "id": "sq_marigold_4",
+      "kind": "side",
+      "title": "The Lantern Song",
+      "summary": "All six verses, sung together, on Lantern Night. Marigold would like you to sing the last one with her.",
+      "giver": "marigold",
+      "turn_in": "marigold",
+      "requires": [
+        "sq_marigold_3"
+      ],
+      "min_friendship": {
+        "marigold": 5
+      },
+      "objectives": [
+        {
+          "type": "attend_event",
+          "target": "lantern_night",
+          "text": "Sing at Lantern Night"
+        },
+        {
+          "type": "talk_to",
+          "target": "marigold",
+          "text": "Talk to Marigold after the song"
+        }
+      ],
+      "rewards": {
+        "coins": 600,
+        "items": {
+          "hearth_cake": 2,
+          "songbook_page": 1
+        },
+        "friendship": {
+          "marigold": 100
+        }
+      },
+      "dialogue": {
+        "offer": [
+          "Lantern Night. All six verses. The whole valley. And you, love, on the last one. With me. Don't say you can't sing. Brann can't sing and he's doing the harmony."
+        ],
+        "progress": [
+          "End of the week, in the plaza. Warm up your voice. Or don't. It's about the together, not the tune."
+        ],
+        "complete": [
+          "Thirty years of keeping the lantern lit for whoever might come. Worth every single night.",
+          "You've got a seat at this bar till the end of time. It's got your name carved under it. Rowan did it."
+        ]
+      }
+    }
+  ]
+}

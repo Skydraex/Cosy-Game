@@ -64,14 +64,29 @@ func refresh() -> void:
 	for b in _tabs.get_buttons(): b.set_pressed_no_signal(b.get_meta("station") == _station)
 	UiStyle.clear(_list)
 	var rs := UiGp.recipes().filter(func(r): return String(r.get("station", "")) == _station)
-	rs.sort_custom(func(a, b): return int(a.get("level", 1)) < int(b.get("level", 1)))
+	var first_seen := {}
+	for r in rs:
+		var gname0 := String(r.get("group", ""))
+		if not first_seen.has(gname0): first_seen[gname0] = first_seen.size()
+	first_seen["Tools"] = -1
+	rs.sort_custom(func(a, b):
+		var ga: int = first_seen.get(String(a.get("group", "")), 99)
+		var gb: int = first_seen.get(String(b.get("group", "")), 99)
+		if ga != gb: return ga < gb
+		return int(a.get("level", 1)) < int(b.get("level", 1)))
 	if rs.is_empty():
 		var l := UiStyle.label("No recipes here yet.", 18, UiStyle.INK_SOFT, "text")
 		_list.add_child(l)
 		UiStyle.clear(_detail)
 		return
 	var group := ButtonGroup.new()
+	var last_group := "~"
 	for r in rs:
+		var gname := String(r.get("group", ""))
+		if gname != last_group and gname != "":
+			last_group = gname
+			var gl := UiStyle.label("Tool upgrades" if gname == "Tools" else gname, 17, UiStyle.WOOD, "head")
+			_list.add_child(gl)
 		_list.add_child(_row(r, group))
 	if _sel == "" or rs.filter(func(r): return r.id == _sel).is_empty():
 		_sel = String(rs[0].id)
@@ -125,18 +140,53 @@ func _row(r: Dictionary, group: ButtonGroup) -> Button:
 		sub = "Ready to make!"
 	else:
 		sub = "Missing ingredients"
-	var sl := UiStyle.label(sub, 14, UiStyle.LEAF_DARK if _can_make(r) else UiStyle.INK_SOFT, "text")
-	sl.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	v.add_child(sl)
+	if _locked(r):
+		v.add_child(UiStyle.req_badge(_req_text(r), false, 13))
+	else:
+		var sl := UiStyle.label(sub, 14, UiStyle.LEAF_DARK if _can_make(r) else UiStyle.INK_SOFT, "text")
+		sl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		v.add_child(sl)
 	b.pressed.connect(func():
 		_sel = String(r.id)
 		_show(r))
 	return b
 
+func _req_text(r: Dictionary) -> String:
+	var skill := String(r.get("skill", "building"))
+	return "Requires %s %d" % [Skills.SKILLS.get(skill, {}).get("name", skill.capitalize()), int(r.get("level", 1))]
+
+## The tool this recipe upgrades from (an input that is itself a tool), or "".
+func _upgrade_source(r: Dictionary) -> String:
+	var inputs: Dictionary = r.get("inputs", {})
+	for k in inputs:
+		if String(ItemDB.get_item(k).get("category", "")) == "tool": return String(k)
+	return ""
+
+func _tier_card(id: String, caption: String) -> Control:
+	var it := ItemDB.get_item(id)
+	var c := UiStyle.vbox(2)
+	c.alignment = BoxContainer.ALIGNMENT_CENTER
+	var ic := UiItemIcon.new(id)
+	ic.custom_minimum_size = Vector2(86, 86)
+	ic.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	c.add_child(ic)
+	var n := UiStyle.label(String(it.get("name", id)), 18, UiStyle.INK, "head")
+	n.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	c.add_child(n)
+	var tn := String(it.get("tier_name", ""))
+	var t := UiStyle.label("%s  •  Tier %d%s" % [caption, int(it.get("tier", 1)), (" " + tn) if tn != "" else ""], 14, UiStyle.INK_SOFT, "bold")
+	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	c.add_child(t)
+	return c
+
 func _show(r: Dictionary) -> void:
 	UiStyle.clear(_detail)
 	var out: Dictionary = r.get("output", {})
 	var oid := String(out.get("item", r.id))
+	var src := _upgrade_source(r)
+	if src != "":
+		_show_upgrade(r, src, oid)
+		return
 	var top := UiStyle.hbox(16)
 	var big := UiItemIcon.new(oid)
 	big.custom_minimum_size = Vector2(100, 100)
@@ -178,3 +228,64 @@ func _show(r: Dictionary) -> void:
 			UiStyle.sfx("craft")
 		refresh())
 	_detail.add_child(btn)
+
+func _show_upgrade(r: Dictionary, src: String, oid: String) -> void:
+	_detail.add_child(UiStyle.label("Tool upgrade", 24, UiStyle.INK, "head"))
+	var strip := PanelContainer.new()
+	strip.add_theme_stylebox_override("panel", UiStyle.box(Color("fff4d9"), 18, Color("efd59a"), 2, 0, 12))
+	var h := UiStyle.hbox(18)
+	h.alignment = BoxContainer.ALIGNMENT_CENTER
+	strip.add_child(h)
+	h.add_child(_tier_card(src, "Current"))
+	var arrow := UiArrow.new()
+	arrow.custom_minimum_size = Vector2(64, 40)
+	arrow.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	h.add_child(arrow)
+	h.add_child(_tier_card(oid, "Next"))
+	_detail.add_child(strip)
+	var it := ItemDB.get_item(oid)
+	var d := UiStyle.label(String(it.get("desc", "")), 16, UiStyle.INK_SOFT, "text")
+	d.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_detail.add_child(d)
+	var use_req := UiStyle.requirement(it)
+	if not use_req.is_empty():
+		var b := UiStyle.req_badge("Use: " + UiStyle.requirement_text(it), use_req.met, 14)
+		b.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+		_detail.add_child(b)
+	_detail.add_child(UiStyle.label("Materials", 19, UiStyle.INK, "head"))
+	var inputs: Dictionary = r.get("inputs", {})
+	var flow := HFlowContainer.new()
+	flow.add_theme_constant_override("h_separation", 10)
+	flow.add_theme_constant_override("v_separation", 8)
+	for k in inputs:
+		if String(k) == src: continue
+		flow.add_child(_mat_chip(String(k), int(inputs[k])))
+	_detail.add_child(flow)
+	_detail.add_child(UiStyle.expander())
+	if _locked(r):
+		var lb := UiStyle.req_badge("Craft: " + _req_text(r), false, 15)
+		lb.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+		_detail.add_child(lb)
+	var btn := UiStyle.button("Upgrade!", "AccentButton")
+	btn.disabled = not _can_make(r)
+	if _locked(r): btn.text = "Locked"
+	elif Inventory.count(src) < 1: btn.text = "Needs your %s" % ItemDB.display_name(src)
+	btn.pressed.connect(func():
+		if UiGp.craft(String(r.id)):
+			UiStyle.sfx("craft")
+			Events.toast.emit("Upgraded to %s!" % ItemDB.display_name(oid), "good")
+		refresh())
+	_detail.add_child(btn)
+
+func _mat_chip(id: String, need: int) -> Control:
+	var have := Inventory.count(id)
+	var ok := have >= need
+	var p := UiStyle.panel(UiStyle.box(Color("fffdf7"), 14, UiStyle.LEAF if ok else Color(UiStyle.BERRY, 0.7), 2, 0, 6))
+	var h := UiStyle.hbox(6)
+	p.add_child(h)
+	var ic := UiItemIcon.new(id)
+	ic.custom_minimum_size = Vector2(34, 34)
+	h.add_child(ic)
+	h.add_child(UiStyle.label(ItemDB.display_name(id), 16, UiStyle.INK, "body"))
+	h.add_child(UiStyle.label("%d/%d" % [have, need], 16, UiStyle.LEAF_DARK if ok else UiStyle.BERRY_DARK, "bold"))
+	return p

@@ -37,6 +37,12 @@ func _ready() -> void:
 		m.position = Vector3((i - 2.5) * 1.9, 0, 0)
 		var ap := CharacterModel.random_appearance() if i > 0 else CharacterModel.default_appearance()
 		if args.has("app"): ap = JSON.parse_string(args.app)
+		if args.has("story"):
+			var o := CharacterModel.get_options()
+			for c in o.categories:
+				if c.id in ["body", "face", "hair"]:
+					var ca: Array = c.options.filter(func(x): return String(x.id).begins_with("ca_"))
+					if not ca.is_empty(): ap[c.id] = ca[(i + (1 if c.id == "face" else 0)) % ca.size()].id
 		m.set_appearance(ap)
 		if args.has("loco"):
 			m.play_locomotion()

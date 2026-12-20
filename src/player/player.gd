@@ -4,6 +4,10 @@ extends CharacterBody3D
 ## authority = owning peer. See src/player/README.md and SPEC.md "Player API".
 
 signal action_ended
+## Emitted on every peer at the impact frame of play_tool_swing (gatherables react to this, not to timers).
+signal tool_impact(kind: String, target_pos: Vector3)
+## Emitted on every peer each stride while walking/running on the ground (audio: footsteps).
+signal footstep(pos: Vector3, sprinting: bool)
 
 # ---------------------------------------------------------------- tuning
 const MODEL_SCALE := 1.0
@@ -21,6 +25,21 @@ const DEEP_WATER := 0.9          # metres below the water surface that you can't
 const INTERACT_DEFAULT_RADIUS := 2.6
 const NAME_TAG_HEIGHT := 2.75
 const SYNC_INTERVAL := 0.05
+const HIT_STOP := 0.065
+
+## Tool swing per kind: Animation-team clip if delivered (first that exists), else the KayKit clip.
+## impact = normalized time of the hit (sidecar metadata overrides).
+const SWINGS := {
+	"axe": {"clips": ["hv/axe_chop_2h", "hv/axe_chop_1h"], "kaykit": "1H_Melee_Attack_Chop", "impact": 0.6},
+	"pickaxe": {"clips": ["hv/pickaxe_strike"], "kaykit": "2H_Melee_Attack_Chop", "impact": 0.55},
+	"hoe": {"clips": ["hv/hoe_till"], "kaykit": "2H_Melee_Attack_Chop", "impact": 0.55},
+	"hammer": {"clips": ["hv/hammer_tap"], "kaykit": "1H_Melee_Attack_Chop", "impact": 0.6},
+	"bug_net": {"clips": ["hv/net_swoop"], "kaykit": "1H_Melee_Attack_Slice_Horizontal", "impact": 0.3},
+	"watering_can": {"clips": ["hv/water_pour"], "kaykit": "Use_Item", "impact": 0.45},
+	"fishing_rod": {"clips": ["hv/fish_cast"], "kaykit": "1H_Ranged_Shoot", "impact": 0.8},
+}
+const ITEM_TOOL_KIND := {"fishing_rod": "rod", "bug_net": "net"}   # ItemDB "tool" field per swing kind
+const KIND_ALIASES := {"net": "bug_net", "rod": "fishing_rod", "can": "watering_can", "watering": "watering_can"}
 
 # ---------------------------------------------------------------- public state
 var peer_id: int = 1
@@ -60,6 +79,8 @@ var _name_tag: Label3D
 var _world: Node = null
 var _spawn_pos := Vector3.ZERO
 var _sprinting := false
+var _stride_accum := 0.0
+var _night_light: OmniLight3D
 
 func _enter_tree() -> void:
 	set_multiplayer_authority(peer_id)
@@ -113,6 +134,7 @@ func _ready() -> void:
 		camera.attach(self)
 		Events.ui_panel_toggled.connect(_on_ui_panel_toggled)
 		_restore_position.call_deferred()
+		_make_night_light()
 	else:
 		_make_name_tag()
 	Events.player_spawned.emit(peer_id, self)
@@ -135,6 +157,12 @@ func is_local() -> bool:
 ## Awaitable: returns when the action ends (duration elapsed, cancelled, or replaced by another action).
 ## duration -1 = clip length; loops the clip when duration is longer than the clip.
 func play_action(anim: String, duration: float = -1.0, held_model: String = "", lock_move := true) -> void:
+	# Animation-team clips authored to replace this KayKit clip for this tool are used automatically
+	if held_model != "" and not ("/" in anim):
+		var held_kind := held_model.get_file().get_basename()
+		for t in ["_copper", "_iron", "_gold", "_starsteel"]: held_kind = held_kind.trim_suffix(t)
+		var rep := CharacterModel.find_replacement(anim, held_kind)
+		if rep != "": anim = rep
 	var clip_len := CharacterModel.anim_length(anim)
 	if duration <= 0.0: duration = clip_len
 	var loop := duration > clip_len + 0.05
@@ -145,6 +173,81 @@ func play_action(anim: String, duration: float = -1.0, held_model: String = "", 
 		if _action_token == token: _end_action(), CONNECT_ONE_SHOT)
 	while _busy and _action_token == token:
 		await action_ended
+
+## Faces target_pos and plays the swing for a tool kind (axe, pickaxe, hoe, hammer, bug_net/net,
+## watering_can, fishing_rod) with anticipation → fast strike → hit-stop → follow-through, holding the
+## best tool of that kind from the bag (or held_model). Emits tool_impact at the impact frame. Awaitable.
+func play_tool_swing(kind: String, target_pos: Vector3, held_model: String = "") -> void:
+	kind = KIND_ALIASES.get(kind, kind)
+	var speed := 1.0
+	if held_model == "":
+		var it: Dictionary = Inventory.best_tool(ITEM_TOOL_KIND.get(kind, kind)) if is_local() else {}
+		held_model = String(it.get("model", ""))
+		speed = 1.0 + 0.08 * (int(it.get("tier", 1)) - 1)
+		if held_model == "" or not ResourceLoader.exists(held_model):
+			held_model = "res://assets/custom/tools/%s.glb" % kind
+	if target_pos != Vector3.INF:
+		face_towards(target_pos)
+		_yaw = lerp_angle(_yaw, _target_yaw, 0.6)
+	if is_local() and _net_active():
+		_rpc_swing.rpc(kind, target_pos, held_model, speed)
+	await _run_swing(kind, target_pos, held_model, speed)
+
+@rpc("authority", "call_remote", "reliable")
+func _rpc_swing(kind: String, target_pos: Vector3, held_model: String, speed: float) -> void:
+	_run_swing(kind, target_pos, held_model, speed)
+
+static func swing_clip(kind: String) -> String:
+	var sw: Dictionary = SWINGS.get(KIND_ALIASES.get(kind, kind), SWINGS.axe)
+	for c in sw.clips:
+		if CharacterModel.has_animation(c): return c
+	return sw.kaykit
+
+func _run_swing(kind: String, target_pos: Vector3, held_model: String, speed: float) -> void:
+	var sw: Dictionary = SWINGS.get(kind, SWINGS.axe)
+	var clip := swing_clip(kind)
+	var length := CharacterModel.anim_length(clip)
+	var impact_n: float = float(CharacterModel.anim_meta(clip).get("impact", sw.impact if clip == sw.kaykit else 0.45))
+	var t_imp := length * impact_n
+	var strike := minf(0.16, t_imp * 0.45)
+	var windup_spd := 0.8 * speed
+	var strike_spd := 1.6 * speed
+	var follow_spd := 1.05 * speed
+	var token := _start_action(clip, false, held_model, true)
+	var still := func() -> bool: return _busy and _action_token == token and is_inside_tree()
+	model.set_action_speed(windup_spd)
+	if target_pos != Vector3.INF: model.look_at_point(target_pos)
+	await get_tree().create_timer(maxf(0.0, t_imp - strike) / windup_spd).timeout
+	if not still.call():
+		_swing_cleanup()
+		return
+	model.set_action_speed(strike_spd)
+	model.trail(true)
+	await get_tree().create_timer(strike / strike_spd).timeout
+	if not still.call():
+		_swing_cleanup()
+		return
+	# impact: hit-stop, camera kick, signal
+	model.set_action_speed(0.02)
+	tool_impact.emit(kind, target_pos)
+	if camera: camera.kick(0.14 if kind in ["axe", "pickaxe", "hammer", "hoe"] else 0.07)
+	if kind in ["fishing_rod", "bug_net"]: model.whip_held(30.0 if kind == "fishing_rod" else 18.0)
+	elif kind == "watering_can": model.tilt_held(55.0, 0.5)
+	await get_tree().create_timer(HIT_STOP).timeout
+	if not still.call():
+		_swing_cleanup()
+		return
+	model.trail(false)
+	model.set_action_speed(follow_spd)
+	await get_tree().create_timer(maxf(0.05, length * 0.94 - t_imp) / follow_spd).timeout
+	_swing_cleanup()
+	if _action_token == token: _end_action(false)
+
+func _swing_cleanup() -> void:
+	if model:
+		model.trail(false)
+		model.set_action_speed(1.0)
+		model.look_at_point(null)
 
 func is_busy() -> bool:
 	return _busy
@@ -198,6 +301,10 @@ func emote(emote_name: String) -> void:
 		"sit":
 			if _sitting: _stand_up()
 			elif is_on_floor() and not _busy: _sit_down()
+
+## The held tool/item node (or null).
+func get_held_node() -> Node3D:
+	return model.get_held_node() if model else null
 
 func get_forward() -> Vector3:
 	return _forward()
@@ -295,6 +402,7 @@ func _local_physics(delta: float) -> void:
 		if can_move and not _input_locked and Input.is_action_just_pressed("jump") and not wading:
 			velocity.y = JUMP_VELOCITY
 			floor_snap_length = 0.0
+			if model: model.squash(-0.1)
 			if _busy and not _action_lock_move: cancel_action()
 	else:
 		velocity.y -= GRAVITY * delta
@@ -396,6 +504,17 @@ func _update_animation(delta: float) -> void:
 	if speed > RUN_SPEED + 0.2: scale_t = speed / RUN_SPEED
 	elif speed > 0.05 and speed < 2.2: scale_t = lerpf(0.7, 1.0, speed / 2.2)
 	model.set_locomotion(blend, scale_t)
+	model._idle_weight_target = 1.0 if speed < 0.1 else 0.0
+	# footsteps
+	if not air and not sitting and speed > 0.6:
+		_stride_accum += speed * delta
+		var stride := 1.05 if speed < 3.0 else 1.45
+		if _stride_accum >= stride:
+			_stride_accum = 0.0
+			footstep.emit(global_position, speed > RUN_SPEED + 0.5)
+	else:
+		_stride_accum = 0.6
+	if _night_light: _update_night_light(delta)
 
 	if sitting or (_busy and not _action_upper):
 		_was_air_vis = air
@@ -403,6 +522,7 @@ func _update_animation(delta: float) -> void:
 	if air and not _was_air_vis:
 		model.play_air()
 	elif not air and _was_air_vis:
+		model.squash(0.16)
 		if speed < 1.0:
 			model.play("Jump_Land", false)
 			_land_timer = 0.25
@@ -537,6 +657,28 @@ func _forward() -> Vector3:
 
 func _on_ui_panel_toggled(_panel: String, _open: bool) -> void:
 	if camera: camera.on_panel_toggled(_panel, _open)
+
+## A soft warm light around the local player at night so you can always see (fades with the world's night factor).
+func _make_night_light() -> void:
+	_night_light = OmniLight3D.new()
+	_night_light.name = "NightGlow"
+	_night_light.position = Vector3(0, 2.6, 0.4)
+	_night_light.omni_range = 9.0
+	_night_light.omni_attenuation = 1.2
+	_night_light.light_color = Color(1.0, 0.86, 0.62)
+	_night_light.light_energy = 0.0
+	_night_light.shadow_enabled = false
+	_night_light.light_specular = 0.1
+	_night_light.visible = false
+	add_child(_night_light)
+
+func _update_night_light(delta: float) -> void:
+	var f := 0.0
+	if _world and _world.has_method("night_factor"): f = float(_world.night_factor())
+	elif _world and _world.has_method("is_night"): f = 1.0 if _world.is_night() else 0.0
+	var target := f * 0.9
+	_night_light.light_energy = move_toward(_night_light.light_energy, target, delta * 0.5)
+	_night_light.visible = _night_light.light_energy > 0.01
 
 func _make_name_tag() -> void:
 	_name_tag = Label3D.new()

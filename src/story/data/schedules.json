@@ -1,0 +1,1495 @@
+{
+ "_doc": "Per-villager day plans. Each entry runs from game hour `at` until the next entry (wraps at 24). `do` is the NPC runtime verb (work|sit|idle|chat|sleep|eat|fish|stroll|sweep); `activity` is the richer verb for flavour/animation; `bubble` is an optional ambient line shown on arrival. Pick list: storm (if present and weather==storm) > rain (weather rain/storm) > restday (weekday == villager.rest_day) > workday. weekday = (day-1) % 7.",
+ "week": {
+  "days": [
+   "Dawnday",
+   "Rootsday",
+   "Mistday",
+   "Hearthday",
+   "Starday",
+   "Bloomday",
+   "Restday"
+  ],
+  "market_day": 3,
+  "music_night": 4
+ },
+ "villagers": {
+  "maple": {
+   "workday": [
+    {
+     "at": 0,
+     "place": "home_maple",
+     "do": "sleep",
+     "activity": "sleep"
+    },
+    {
+     "at": 4.5,
+     "place": "bakery_door",
+     "do": "work",
+     "activity": "bake",
+     "bubble": "Ovens on. Up you get, little loaves."
+    },
+    {
+     "at": 6.5,
+     "place": "bakery_counter",
+     "do": "work",
+     "activity": "sell",
+     "bubble": "Fresh bread! Still warm!"
+    },
+    {
+     "at": 9.0,
+     "place": "hearth_shrine",
+     "do": "idle",
+     "activity": "tend",
+     "bubble": "Morning, old Hearth. Brought you a crumb."
+    },
+    {
+     "at": 9.5,
+     "place": "bakery_counter",
+     "do": "work",
+     "activity": "sell"
+    },
+    {
+     "at": 12.5,
+     "place": "plaza_bench_1",
+     "do": "eat",
+     "activity": "eat",
+     "bubble": "Five minutes off my feet. Five."
+    },
+    {
+     "at": 13.5,
+     "place": "bakery_counter",
+     "do": "work",
+     "activity": "bake"
+    },
+    {
+     "at": 17.0,
+     "place": "playground",
+     "do": "chat",
+     "activity": "fetch_pip",
+     "bubble": "Pip! Tea time! Bring the dog!"
+    },
+    {
+     "at": 17.5,
+     "place": "market_stall",
+     "do": "chat",
+     "activity": "browse"
+    },
+    {
+     "at": 18.0,
+     "place": "tavern_inside",
+     "do": "eat",
+     "activity": "eat",
+     "bubble": "Somebody else's cooking. Bliss."
+    },
+    {
+     "at": 20.5,
+     "place": "home_maple",
+     "do": "sleep",
+     "activity": "sleep"
+    }
+   ],
+   "restday": [
+    {
+     "at": 0,
+     "place": "home_maple",
+     "do": "sleep",
+     "activity": "sleep"
+    },
+    {
+     "at": 7.0,
+     "place": "bakery_counter",
+     "do": "work",
+     "activity": "bake",
+     "bubble": "Just one batch. It's a rest day, not a famine."
+    },
+    {
+     "at": 10.0,
+     "place": "picnic_lawn",
+     "do": "sit",
+     "activity": "picnic",
+     "bubble": "Pip, sun cream! Biscuit, not the pie!"
+    },
+    {
+     "at": 13.0,
+     "place": "herb_garden",
+     "do": "chat",
+     "activity": "browse"
+    },
+    {
+     "at": 15.0,
+     "place": "pier_bench",
+     "do": "sit",
+     "activity": "watch",
+     "bubble": "Barnaby, I brought you a scone. Don't tell me about the fish."
+    },
+    {
+     "at": 17.0,
+     "place": "tavern_patio",
+     "do": "chat",
+     "activity": "chat"
+    },
+    {
+     "at": 21.0,
+     "place": "home_maple",
+     "do": "sleep",
+     "activity": "sleep"
+    }
+   ],
+   "rain": [
+    {
+     "at": 0,
+     "place": "home_maple",
+     "do": "sleep",
+     "activity": "sleep"
+    },
+    {
+     "at": 4.5,
+     "place": "bakery_door",
+     "do": "work",
+     "activity": "bake"
+    },
+    {
+     "at": 6.5,
+     "place": "bakery_counter",
+     "do": "work",
+     "activity": "sell",
+     "bubble": "Come in out of the wet, love!"
+    },
+    {
+     "at": 18.0,
+     "place": "tavern_hearth",
+     "do": "sit",
+     "activity": "warm_up"
+    },
+    {
+     "at": 20.5,
+     "place": "home_maple",
+     "do": "sleep",
+     "activity": "sleep"
+    }
+   ]
+  },
+  "brann": {
+   "workday": [
+    {
+     "at": 0,
+     "place": "home_brann",
+     "do": "sleep",
+     "activity": "sleep"
+    },
+    {
+     "at": 6.0,
+     "place": "smithy_forge",
+     "do": "work",
+     "activity": "stoke",
+     "bubble": "Morning, fire."
+    },
+    {
+     "at": 7.0,
+     "place": "smithy_anvil",
+     "do": "work",
+     "activity": "forge"
+    },
+    {
+     "at": 12.0,
+     "place": "bakery_counter",
+     "do": "eat",
+     "activity": "buy_lunch",
+     "bubble": "Usual. Two. ...Three."
+    },
+    {
+     "at": 12.75,
+     "place": "plaza_bench_2",
+     "do": "eat",
+     "activity": "eat"
+    },
+    {
+     "at": 13.5,
+     "place": "smithy_anvil",
+     "do": "work",
+     "activity": "forge"
+    },
+    {
+     "at": 16.0,
+     "place": "quarry_entrance",
+     "do": "work",
+     "activity": "survey_ore",
+     "bubble": "Good seam. Good."
+    },
+    {
+     "at": 17.5,
+     "place": "smithy_forge",
+     "do": "work",
+     "activity": "bank_fire"
+    },
+    {
+     "at": 19.0,
+     "place": "tavern_bar",
+     "do": "sit",
+     "activity": "drink"
+    },
+    {
+     "at": 22.0,
+     "place": "home_brann",
+     "do": "sleep",
+     "activity": "sleep"
+    }
+   ],
+   "restday": [
+    {
+     "at": 0,
+     "place": "home_brann",
+     "do": "sleep",
+     "activity": "sleep"
+    },
+    {
+     "at": 8.0,
+     "place": "smithy_forge",
+     "do": "work",
+     "activity": "tinker",
+     "bubble": "Not working. Just... tinkering."
+    },
+    {
+     "at": 11.0,
+     "place": "lake_shore_east",
+     "do": "stroll",
+     "activity": "skip_stones"
+    },
+    {
+     "at": 13.0,
+     "place": "pier_bench",
+     "do": "sit",
+     "activity": "fish_with_barnaby"
+    },
+    {
+     "at": 16.0,
+     "place": "playground",
+     "do": "chat",
+     "activity": "fix_swing",
+     "bubble": "Hold still, swing."
+    },
+    {
+     "at": 19.0,
+     "place": "tavern_bar",
+     "do": "sit",
+     "activity": "drink"
+    },
+    {
+     "at": 22.0,
+     "place": "home_brann",
+     "do": "sleep",
+     "activity": "sleep"
+    }
+   ],
+   "rain": [
+    {
+     "at": 0,
+     "place": "home_brann",
+     "do": "sleep",
+     "activity": "sleep"
+    },
+    {
+     "at": 6.0,
+     "place": "smithy_forge",
+     "do": "work",
+     "activity": "stoke",
+     "bubble": "Rain's good for quenching."
+    },
+    {
+     "at": 7.0,
+     "place": "smithy_anvil",
+     "do": "work",
+     "activity": "forge"
+    },
+    {
+     "at": 19.0,
+     "place": "tavern_hearth",
+     "do": "sit",
+     "activity": "drink"
+    },
+    {
+     "at": 22.0,
+     "place": "home_brann",
+     "do": "sleep",
+     "activity": "sleep"
+    }
+   ]
+  },
+  "posy": {
+   "workday": [
+    {
+     "at": 0,
+     "place": "home_posy",
+     "do": "sleep",
+     "activity": "sleep"
+    },
+    {
+     "at": 8.0,
+     "place": "bakery_counter",
+     "do": "eat",
+     "activity": "breakfast",
+     "bubble": "A croissant, darling, and make it fabulous."
+    },
+    {
+     "at": 8.75,
+     "place": "wardrobe",
+     "do": "work",
+     "activity": "sew",
+     "bubble": "Thimble and Thread is OPEN!"
+    },
+    {
+     "at": 12.5,
+     "place": "plaza_bench_3",
+     "do": "eat",
+     "activity": "people_watch",
+     "bubble": "Ooh, who's wearing teal today?"
+    },
+    {
+     "at": 13.5,
+     "place": "wardrobe",
+     "do": "work",
+     "activity": "sew"
+    },
+    {
+     "at": 16.5,
+     "place": "meadow_hill",
+     "do": "stroll",
+     "activity": "collect_colours",
+     "bubble": "That poppy is EXACTLY the red I need."
+    },
+    {
+     "at": 18.5,
+     "place": "tavern_inside",
+     "do": "chat",
+     "activity": "gossip"
+    },
+    {
+     "at": 23.0,
+     "place": "home_posy",
+     "do": "sleep",
+     "activity": "sleep"
+    }
+   ],
+   "restday": [
+    {
+     "at": 0,
+     "place": "home_posy",
+     "do": "sleep",
+     "activity": "sleep"
+    },
+    {
+     "at": 10.0,
+     "place": "herb_garden",
+     "do": "chat",
+     "activity": "dye_shopping",
+     "bubble": "Juniper, darling, I need something in 'sunset'."
+    },
+    {
+     "at": 12.0,
+     "place": "picnic_lawn",
+     "do": "sit",
+     "activity": "sketch"
+    },
+    {
+     "at": 15.0,
+     "place": "lake_shore_west",
+     "do": "stroll",
+     "activity": "sketch"
+    },
+    {
+     "at": 18.0,
+     "place": "tavern_inside",
+     "do": "chat",
+     "activity": "gossip"
+    },
+    {
+     "at": 23.0,
+     "place": "home_posy",
+     "do": "sleep",
+     "activity": "sleep"
+    }
+   ],
+   "rain": [
+    {
+     "at": 0,
+     "place": "home_posy",
+     "do": "sleep",
+     "activity": "sleep"
+    },
+    {
+     "at": 9.0,
+     "place": "wardrobe",
+     "do": "work",
+     "activity": "sew",
+     "bubble": "The umbrella matches the coat. Obviously."
+    },
+    {
+     "at": 16.0,
+     "place": "tavern_inside",
+     "do": "chat",
+     "activity": "gossip"
+    },
+    {
+     "at": 23.0,
+     "place": "home_posy",
+     "do": "sleep",
+     "activity": "sleep"
+    }
+   ],
+   "storm": [
+    {
+     "at": 0,
+     "place": "home_posy",
+     "do": "sleep",
+     "activity": "sleep"
+    },
+    {
+     "at": 9.0,
+     "place": "tavern_hearth",
+     "do": "sit",
+     "activity": "shelter",
+     "bubble": "Three shawls. I am wearing THREE shawls."
+    },
+    {
+     "at": 23.0,
+     "place": "home_posy",
+     "do": "sleep",
+     "activity": "sleep"
+    }
+   ]
+  },
+  "fennick": {
+   "workday": [
+    {
+     "at": 0,
+     "place": "home_fennick",
+     "do": "sleep",
+     "activity": "sleep"
+    },
+    {
+     "at": 6.5,
+     "place": "market_stall",
+     "do": "work",
+     "activity": "set_up",
+     "bubble": "Awning up! Prices down! Well, the same."
+    },
+    {
+     "at": 7.0,
+     "place": "market_stall",
+     "do": "work",
+     "activity": "sell"
+    },
+    {
+     "at": 12.0,
+     "place": "notice_board",
+     "do": "idle",
+     "activity": "read_notices",
+     "bubble": "Hmm. Who's selling a 'slightly haunted' spoon?"
+    },
+    {
+     "at": 12.5,
+     "place": "bakery_counter",
+     "do": "eat",
+     "activity": "buy_lunch"
+    },
+    {
+     "at": 13.0,
+     "place": "market_stall",
+     "do": "work",
+     "activity": "sell"
+    },
+    {
+     "at": 17.0,
+     "place": "village_gate",
+     "do": "idle",
+     "activity": "check_compass",
+     "bubble": "Still pointing east. Still waiting."
+    },
+    {
+     "at": 18.0,
+     "place": "tavern_bar",
+     "do": "chat",
+     "activity": "trade_stories"
+    },
+    {
+     "at": 22.5,
+     "place": "home_fennick",
+     "do": "sleep",
+     "activity": "sleep"
+    }
+   ],
+   "restday": [
+    {
+     "at": 0,
+     "place": "home_fennick",
+     "do": "sleep",
+     "activity": "sleep"
+    },
+    {
+     "at": 8.0,
+     "place": "village_gate",
+     "do": "stroll",
+     "activity": "walk_old_road",
+     "bubble": "Hello, road. Anyone coming today?"
+    },
+    {
+     "at": 11.0,
+     "place": "river_bridge",
+     "do": "idle",
+     "activity": "count_boats"
+    },
+    {
+     "at": 13.0,
+     "place": "library_door",
+     "do": "chat",
+     "activity": "trade_maps"
+    },
+    {
+     "at": 16.0,
+     "place": "smithy_anvil",
+     "do": "chat",
+     "activity": "haggle"
+    },
+    {
+     "at": 18.0,
+     "place": "tavern_bar",
+     "do": "chat",
+     "activity": "trade_stories"
+    },
+    {
+     "at": 22.5,
+     "place": "home_fennick",
+     "do": "sleep",
+     "activity": "sleep"
+    }
+   ],
+   "rain": [
+    {
+     "at": 0,
+     "place": "home_fennick",
+     "do": "sleep",
+     "activity": "sleep"
+    },
+    {
+     "at": 7.0,
+     "place": "market_stall",
+     "do": "work",
+     "activity": "sell",
+     "bubble": "Rainy day sale! Everything's... damp!"
+    },
+    {
+     "at": 17.0,
+     "place": "tavern_bar",
+     "do": "chat",
+     "activity": "trade_stories"
+    },
+    {
+     "at": 22.5,
+     "place": "home_fennick",
+     "do": "sleep",
+     "activity": "sleep"
+    }
+   ]
+  },
+  "barnaby": {
+   "workday": [
+    {
+     "at": 0,
+     "place": "home_barnaby",
+     "do": "sleep",
+     "activity": "sleep"
+    },
+    {
+     "at": 5.0,
+     "place": "pier_end",
+     "do": "fish",
+     "activity": "fish",
+     "bubble": "Dawn bite's the best bite."
+    },
+    {
+     "at": 11.0,
+     "place": "pier_bench",
+     "do": "sit",
+     "activity": "nap"
+    },
+    {
+     "at": 12.0,
+     "place": "bakery_counter",
+     "do": "eat",
+     "activity": "buy_lunch",
+     "bubble": "Something with fish in it, Maple. ...Fine, a bun."
+    },
+    {
+     "at": 13.0,
+     "place": "lake_shore_west",
+     "do": "fish",
+     "activity": "fish"
+    },
+    {
+     "at": 16.0,
+     "place": "pier_end",
+     "do": "fish",
+     "activity": "fish"
+    },
+    {
+     "at": 19.0,
+     "place": "tavern_hearth",
+     "do": "sit",
+     "activity": "tell_tales",
+     "bubble": "Did I ever tell you about the trout that stole my hat?"
+    },
+    {
+     "at": 21.5,
+     "place": "home_barnaby",
+     "do": "sleep",
+     "activity": "sleep"
+    }
+   ],
+   "restday": [
+    {
+     "at": 0,
+     "place": "home_barnaby",
+     "do": "sleep",
+     "activity": "sleep"
+    },
+    {
+     "at": 6.0,
+     "place": "river_bridge",
+     "do": "fish",
+     "activity": "fish",
+     "bubble": "River fish on Restday. Tradition."
+    },
+    {
+     "at": 11.0,
+     "place": "plaza_bench_4",
+     "do": "sit",
+     "activity": "feed_ducks"
+    },
+    {
+     "at": 14.0,
+     "place": "pier_end",
+     "do": "fish",
+     "activity": "fish"
+    },
+    {
+     "at": 19.0,
+     "place": "tavern_hearth",
+     "do": "sit",
+     "activity": "tell_tales"
+    },
+    {
+     "at": 21.5,
+     "place": "home_barnaby",
+     "do": "sleep",
+     "activity": "sleep"
+    }
+   ],
+   "rain": [
+    {
+     "at": 0,
+     "place": "home_barnaby",
+     "do": "sleep",
+     "activity": "sleep"
+    },
+    {
+     "at": 5.0,
+     "place": "pier_end",
+     "do": "fish",
+     "activity": "fish",
+     "bubble": "Best weather there is!"
+    },
+    {
+     "at": 19.0,
+     "place": "tavern_hearth",
+     "do": "sit",
+     "activity": "tell_tales"
+    },
+    {
+     "at": 21.5,
+     "place": "home_barnaby",
+     "do": "sleep",
+     "activity": "sleep"
+    }
+   ],
+   "storm": [
+    {
+     "at": 0,
+     "place": "home_barnaby",
+     "do": "sleep",
+     "activity": "sleep"
+    },
+    {
+     "at": 7.0,
+     "place": "home_barnaby",
+     "do": "idle",
+     "activity": "watch_lake",
+     "bubble": "Even I'm not daft enough for this."
+    },
+    {
+     "at": 17.0,
+     "place": "tavern_hearth",
+     "do": "sit",
+     "activity": "tell_tales"
+    },
+    {
+     "at": 21.5,
+     "place": "home_barnaby",
+     "do": "sleep",
+     "activity": "sleep"
+    }
+   ]
+  },
+  "juniper": {
+   "workday": [
+    {
+     "at": 0,
+     "place": "home_juniper",
+     "do": "sleep",
+     "activity": "sleep"
+    },
+    {
+     "at": 5.5,
+     "place": "herb_garden",
+     "do": "work",
+     "activity": "water",
+     "bubble": "Good morning, everyone. Yes, you too, rosemary."
+    },
+    {
+     "at": 9.0,
+     "place": "forest_gate",
+     "do": "work",
+     "activity": "forage",
+     "bubble": "Let's see who's sprouted overnight."
+    },
+    {
+     "at": 11.5,
+     "place": "herb_garden",
+     "do": "work",
+     "activity": "garden"
+    },
+    {
+     "at": 13.0,
+     "place": "picnic_lawn",
+     "do": "eat",
+     "activity": "eat_outside"
+    },
+    {
+     "at": 14.0,
+     "place": "herb_garden",
+     "do": "work",
+     "activity": "garden"
+    },
+    {
+     "at": 17.0,
+     "place": "meadow_hill",
+     "do": "stroll",
+     "activity": "watch_bees"
+    },
+    {
+     "at": 19.0,
+     "place": "tavern_patio",
+     "do": "sit",
+     "activity": "tea"
+    },
+    {
+     "at": 21.0,
+     "place": "home_juniper",
+     "do": "sleep",
+     "activity": "sleep"
+    }
+   ],
+   "restday": [
+    {
+     "at": 0,
+     "place": "home_juniper",
+     "do": "sleep",
+     "activity": "sleep"
+    },
+    {
+     "at": 6.0,
+     "place": "herb_garden",
+     "do": "work",
+     "activity": "water"
+    },
+    {
+     "at": 8.0,
+     "place": "forest_gate",
+     "do": "stroll",
+     "activity": "forage"
+    },
+    {
+     "at": 12.0,
+     "place": "lake_shore_east",
+     "do": "sit",
+     "activity": "press_flowers"
+    },
+    {
+     "at": 15.0,
+     "place": "playground",
+     "do": "chat",
+     "activity": "bug_hunt_with_pip",
+     "bubble": "Gently, Pip. Ladybugs are very shy."
+    },
+    {
+     "at": 18.0,
+     "place": "tavern_patio",
+     "do": "sit",
+     "activity": "tea"
+    },
+    {
+     "at": 21.0,
+     "place": "home_juniper",
+     "do": "sleep",
+     "activity": "sleep"
+    }
+   ],
+   "rain": [
+    {
+     "at": 0,
+     "place": "home_juniper",
+     "do": "sleep",
+     "activity": "sleep"
+    },
+    {
+     "at": 6.0,
+     "place": "herb_garden",
+     "do": "work",
+     "activity": "dance_in_rain",
+     "bubble": "Drink up, everyone!"
+    },
+    {
+     "at": 12.0,
+     "place": "herb_garden",
+     "do": "work",
+     "activity": "repot"
+    },
+    {
+     "at": 18.0,
+     "place": "tavern_inside",
+     "do": "sit",
+     "activity": "tea"
+    },
+    {
+     "at": 21.0,
+     "place": "home_juniper",
+     "do": "sleep",
+     "activity": "sleep"
+    }
+   ],
+   "storm": [
+    {
+     "at": 0,
+     "place": "home_juniper",
+     "do": "sleep",
+     "activity": "sleep"
+    },
+    {
+     "at": 6.0,
+     "place": "herb_garden",
+     "do": "work",
+     "activity": "cover_plants",
+     "bubble": "Hold on, little ones!"
+    },
+    {
+     "at": 9.0,
+     "place": "home_juniper",
+     "do": "idle",
+     "activity": "shelter"
+    },
+    {
+     "at": 21.0,
+     "place": "home_juniper",
+     "do": "sleep",
+     "activity": "sleep"
+    }
+   ]
+  },
+  "rowan": {
+   "workday": [
+    {
+     "at": 0,
+     "place": "home_rowan",
+     "do": "sleep",
+     "activity": "sleep"
+    },
+    {
+     "at": 6.0,
+     "place": "carpenter_yard",
+     "do": "work",
+     "activity": "saw",
+     "bubble": "Measure twice! Cut once! Measure again, just in case!"
+    },
+    {
+     "at": 10.0,
+     "place": "plots_path",
+     "do": "work",
+     "activity": "fix_fence",
+     "bubble": "This fence has been leaning for thirty years. Not on my watch."
+    },
+    {
+     "at": 12.0,
+     "place": "tavern_patio",
+     "do": "eat",
+     "activity": "lunch"
+    },
+    {
+     "at": 13.0,
+     "place": "carpenter_yard",
+     "do": "work",
+     "activity": "plane"
+    },
+    {
+     "at": 16.0,
+     "place": "river_bridge",
+     "do": "work",
+     "activity": "inspect_bridge",
+     "bubble": "Creaky. Very creaky. I love it. I'm going to fix it."
+    },
+    {
+     "at": 18.0,
+     "place": "carpenter_yard",
+     "do": "work",
+     "activity": "sketch_plans"
+    },
+    {
+     "at": 19.5,
+     "place": "tavern_inside",
+     "do": "chat",
+     "activity": "play_games"
+    },
+    {
+     "at": 23.0,
+     "place": "home_rowan",
+     "do": "sleep",
+     "activity": "sleep"
+    }
+   ],
+   "restday": [
+    {
+     "at": 0,
+     "place": "home_rowan",
+     "do": "sleep",
+     "activity": "sleep"
+    },
+    {
+     "at": 8.0,
+     "place": "home_rowan",
+     "do": "work",
+     "activity": "build_own_house",
+     "bubble": "Wall three. Today's the day. Probably."
+    },
+    {
+     "at": 12.0,
+     "place": "meadow_hill",
+     "do": "stroll",
+     "activity": "kite_test"
+    },
+    {
+     "at": 15.0,
+     "place": "lake_shore_east",
+     "do": "idle",
+     "activity": "survey_pavilion_site"
+    },
+    {
+     "at": 19.5,
+     "place": "tavern_inside",
+     "do": "chat",
+     "activity": "play_games"
+    },
+    {
+     "at": 23.0,
+     "place": "home_rowan",
+     "do": "sleep",
+     "activity": "sleep"
+    }
+   ],
+   "rain": [
+    {
+     "at": 0,
+     "place": "home_rowan",
+     "do": "sleep",
+     "activity": "sleep"
+    },
+    {
+     "at": 6.0,
+     "place": "carpenter_yard",
+     "do": "work",
+     "activity": "sand",
+     "bubble": "Under the lean-to! Sanding is a rain job."
+    },
+    {
+     "at": 17.0,
+     "place": "tavern_inside",
+     "do": "chat",
+     "activity": "play_games"
+    },
+    {
+     "at": 23.0,
+     "place": "home_rowan",
+     "do": "sleep",
+     "activity": "sleep"
+    }
+   ],
+   "storm": [
+    {
+     "at": 0,
+     "place": "home_rowan",
+     "do": "sleep",
+     "activity": "sleep"
+    },
+    {
+     "at": 7.0,
+     "place": "plaza_centre",
+     "do": "work",
+     "activity": "check_roofs",
+     "bubble": "Everyone's shutters holding? Shout if not!"
+    },
+    {
+     "at": 10.0,
+     "place": "tavern_inside",
+     "do": "chat",
+     "activity": "play_games"
+    },
+    {
+     "at": 23.0,
+     "place": "home_rowan",
+     "do": "sleep",
+     "activity": "sleep"
+    }
+   ]
+  },
+  "orrin": {
+   "workday": [
+    {
+     "at": 0,
+     "place": "observatory_deck",
+     "do": "work",
+     "activity": "stargaze"
+    },
+    {
+     "at": 2.0,
+     "place": "home_orrin",
+     "do": "sleep",
+     "activity": "sleep"
+    },
+    {
+     "at": 9.0,
+     "place": "library_door",
+     "do": "work",
+     "activity": "read",
+     "bubble": "Library's open! Mind the stack by the door. And the other stack."
+    },
+    {
+     "at": 12.0,
+     "place": "hearth_shrine",
+     "do": "idle",
+     "activity": "take_notes",
+     "bubble": "Ember brightness: a smidge better than yesterday."
+    },
+    {
+     "at": 12.5,
+     "place": "bakery_counter",
+     "do": "eat",
+     "activity": "buy_lunch"
+    },
+    {
+     "at": 13.0,
+     "place": "plaza_bench_4",
+     "do": "sit",
+     "activity": "read"
+    },
+    {
+     "at": 14.0,
+     "place": "library_door",
+     "do": "work",
+     "activity": "catalogue"
+    },
+    {
+     "at": 18.0,
+     "place": "tavern_hearth",
+     "do": "eat",
+     "activity": "supper"
+    },
+    {
+     "at": 20.0,
+     "place": "observatory_deck",
+     "do": "work",
+     "activity": "stargaze",
+     "bubble": "Come out, come out, little stars."
+    }
+   ],
+   "restday": [
+    {
+     "at": 0,
+     "place": "observatory_deck",
+     "do": "work",
+     "activity": "stargaze"
+    },
+    {
+     "at": 2.0,
+     "place": "home_orrin",
+     "do": "sleep",
+     "activity": "sleep"
+    },
+    {
+     "at": 10.0,
+     "place": "meadow_hill",
+     "do": "stroll",
+     "activity": "survey_ruin",
+     "bubble": "Pillar four is still pointing at the lake. Curious."
+    },
+    {
+     "at": 13.0,
+     "place": "pier_bench",
+     "do": "sit",
+     "activity": "chat_barnaby"
+    },
+    {
+     "at": 16.0,
+     "place": "library_door",
+     "do": "work",
+     "activity": "write_letters"
+    },
+    {
+     "at": 18.0,
+     "place": "tavern_hearth",
+     "do": "eat",
+     "activity": "supper"
+    },
+    {
+     "at": 20.0,
+     "place": "observatory_deck",
+     "do": "work",
+     "activity": "stargaze"
+    }
+   ],
+   "rain": [
+    {
+     "at": 0,
+     "place": "home_orrin",
+     "do": "sleep",
+     "activity": "sleep"
+    },
+    {
+     "at": 9.0,
+     "place": "library_door",
+     "do": "work",
+     "activity": "read",
+     "bubble": "A perfect reading day!"
+    },
+    {
+     "at": 18.0,
+     "place": "tavern_hearth",
+     "do": "eat",
+     "activity": "supper"
+    },
+    {
+     "at": 21.0,
+     "place": "home_orrin",
+     "do": "sleep",
+     "activity": "sleep"
+    }
+   ]
+  },
+  "pip": {
+   "workday": [
+    {
+     "at": 0,
+     "place": "home_maple",
+     "do": "sleep",
+     "activity": "sleep"
+    },
+    {
+     "at": 7.0,
+     "place": "bakery_counter",
+     "do": "eat",
+     "activity": "breakfast",
+     "bubble": "Can I have the burnt one? The burnt ones are the best ones."
+    },
+    {
+     "at": 8.0,
+     "place": "playground",
+     "do": "idle",
+     "activity": "play",
+     "bubble": "Biscuit! Fetch! ...Bring it BACK!"
+    },
+    {
+     "at": 9.25,
+     "place": "library_door",
+     "do": "idle",
+     "activity": "lessons",
+     "bubble": "Mister Orrin, is a whale a fish? ...Are you SURE?"
+    },
+    {
+     "at": 11.0,
+     "place": "playground",
+     "do": "idle",
+     "activity": "play"
+    },
+    {
+     "at": 12.5,
+     "place": "bakery_counter",
+     "do": "eat",
+     "activity": "lunch"
+    },
+    {
+     "at": 13.5,
+     "place": "forest_gate",
+     "do": "stroll",
+     "activity": "explore",
+     "bubble": "Explorers' Club, move out! Biscuit, heel! ...Biscuit!"
+    },
+    {
+     "at": 15.5,
+     "place": "lake_shore_east",
+     "do": "idle",
+     "activity": "catch_frogs"
+    },
+    {
+     "at": 17.0,
+     "place": "playground",
+     "do": "idle",
+     "activity": "play"
+    },
+    {
+     "at": 18.0,
+     "place": "tavern_inside",
+     "do": "eat",
+     "activity": "supper"
+    },
+    {
+     "at": 19.5,
+     "place": "home_maple",
+     "do": "sleep",
+     "activity": "sleep"
+    }
+   ],
+   "restday": [
+    {
+     "at": 0,
+     "place": "home_maple",
+     "do": "sleep",
+     "activity": "sleep"
+    },
+    {
+     "at": 8.0,
+     "place": "playground",
+     "do": "idle",
+     "activity": "play"
+    },
+    {
+     "at": 10.0,
+     "place": "picnic_lawn",
+     "do": "idle",
+     "activity": "picnic"
+    },
+    {
+     "at": 13.0,
+     "place": "meadow_hill",
+     "do": "stroll",
+     "activity": "kite"
+    },
+    {
+     "at": 15.0,
+     "place": "playground",
+     "do": "chat",
+     "activity": "bug_hunt"
+    },
+    {
+     "at": 17.0,
+     "place": "tavern_patio",
+     "do": "idle",
+     "activity": "play"
+    },
+    {
+     "at": 19.5,
+     "place": "home_maple",
+     "do": "sleep",
+     "activity": "sleep"
+    }
+   ],
+   "rain": [
+    {
+     "at": 0,
+     "place": "home_maple",
+     "do": "sleep",
+     "activity": "sleep"
+    },
+    {
+     "at": 7.0,
+     "place": "bakery_counter",
+     "do": "eat",
+     "activity": "breakfast"
+    },
+    {
+     "at": 9.0,
+     "place": "plaza_centre",
+     "do": "stroll",
+     "activity": "puddle_jump",
+     "bubble": "SPLASH! Biscuit, that one was a ten!"
+    },
+    {
+     "at": 12.0,
+     "place": "library_door",
+     "do": "idle",
+     "activity": "read"
+    },
+    {
+     "at": 17.0,
+     "place": "tavern_inside",
+     "do": "eat",
+     "activity": "supper"
+    },
+    {
+     "at": 19.5,
+     "place": "home_maple",
+     "do": "sleep",
+     "activity": "sleep"
+    }
+   ],
+   "storm": [
+    {
+     "at": 0,
+     "place": "home_maple",
+     "do": "sleep",
+     "activity": "sleep"
+    },
+    {
+     "at": 7.0,
+     "place": "bakery_counter",
+     "do": "idle",
+     "activity": "read_under_table",
+     "bubble": "I'm not scared. I'm guarding the bakery."
+    },
+    {
+     "at": 19.5,
+     "place": "home_maple",
+     "do": "sleep",
+     "activity": "sleep"
+    }
+   ]
+  },
+  "marigold": {
+   "workday": [
+    {
+     "at": 0,
+     "place": "tavern_bar",
+     "do": "work",
+     "activity": "close_up",
+     "bubble": "Last orders were an hour ago, Brann. Go home."
+    },
+    {
+     "at": 1.0,
+     "place": "home_marigold",
+     "do": "sleep",
+     "activity": "sleep"
+    },
+    {
+     "at": 9.0,
+     "place": "market_stall",
+     "do": "chat",
+     "activity": "buy_supplies",
+     "bubble": "Fennick, I need onions. All of them."
+    },
+    {
+     "at": 10.0,
+     "place": "tavern_door",
+     "do": "sweep",
+     "activity": "sweep"
+    },
+    {
+     "at": 11.0,
+     "place": "tavern_bar",
+     "do": "work",
+     "activity": "serve",
+     "bubble": "Kitchen's open!"
+    },
+    {
+     "at": 15.0,
+     "place": "plaza_centre",
+     "do": "chat",
+     "activity": "gossip_round"
+    },
+    {
+     "at": 16.0,
+     "place": "tavern_patio",
+     "do": "work",
+     "activity": "serve"
+    },
+    {
+     "at": 18.0,
+     "place": "tavern_bar",
+     "do": "work",
+     "activity": "serve"
+    }
+   ],
+   "restday": [
+    {
+     "at": 0,
+     "place": "tavern_bar",
+     "do": "work",
+     "activity": "close_up"
+    },
+    {
+     "at": 1.0,
+     "place": "home_marigold",
+     "do": "sleep",
+     "activity": "sleep"
+    },
+    {
+     "at": 10.0,
+     "place": "pier_bench",
+     "do": "sit",
+     "activity": "collect_songs",
+     "bubble": "Barnaby, hum me that one again. The one about the boat."
+    },
+    {
+     "at": 13.0,
+     "place": "herb_garden",
+     "do": "chat",
+     "activity": "tea"
+    },
+    {
+     "at": 15.0,
+     "place": "plaza_bench_1",
+     "do": "sit",
+     "activity": "write_songs"
+    },
+    {
+     "at": 17.0,
+     "place": "tavern_bar",
+     "do": "work",
+     "activity": "serve"
+    }
+   ],
+   "rain": [
+    {
+     "at": 0,
+     "place": "tavern_bar",
+     "do": "work",
+     "activity": "close_up"
+    },
+    {
+     "at": 1.0,
+     "place": "home_marigold",
+     "do": "sleep",
+     "activity": "sleep"
+    },
+    {
+     "at": 9.0,
+     "place": "tavern_hearth",
+     "do": "work",
+     "activity": "build_fire",
+     "bubble": "Soup's on. Big pot. Bigger than usual."
+    },
+    {
+     "at": 11.0,
+     "place": "tavern_bar",
+     "do": "work",
+     "activity": "serve"
+    }
+   ]
+  }
+ }
+}

@@ -1,0 +1,17 @@
+{
+ "label": "Rounded Slip-ons",
+ "hides": [
+  "Body_Feet"
+ ],
+ "colours": {
+  "primary": "Shoes",
+  "secondary": "Toe cap & sole"
+ },
+ "slot": "shoes",
+ "id": "slip_ons",
+ "tris": 3991,
+ "materials": [
+  "primary",
+  "secondary"
+ ]
+}

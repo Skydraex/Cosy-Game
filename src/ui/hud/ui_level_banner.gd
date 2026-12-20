@@ -58,7 +58,13 @@ func _draw() -> void:
 	draw_circle(bc, 40, Color(col, a))
 	draw_circle(bc, 33, Color(col.lightened(0.2), a))
 	var tex := UiItemIcon.icon_for(UiStyle.SKILL_ICON_ITEMS.get(skill, ""))
-	if tex: draw_texture_rect(tex, Rect2(bc - Vector2(26, 26), Vector2(52, 52)), false, Color(1, 1, 1, a))
+	if tex:
+		draw_texture_rect(tex, Rect2(bc - Vector2(26, 26), Vector2(52, 52)), false, Color(1, 1, 1, a))
+	else:
+		var ini := String(Skills.SKILLS.get(skill, {}).get("name", skill)).left(1)
+		var iw := f.get_string_size(ini, HORIZONTAL_ALIGNMENT_LEFT, -1, 40).x
+		draw_string_outline(f, bc + Vector2(-iw * 0.5, 14), ini, HORIZONTAL_ALIGNMENT_LEFT, -1, 40, 8, Color(col.darkened(0.45), a))
+		draw_string(f, bc + Vector2(-iw * 0.5, 14), ini, HORIZONTAL_ALIGNMENT_LEFT, -1, 40, Color(1, 1, 1, a))
 	var sub := "Keep it up!"
 	var sf := UiStyle.font("head")
 	var sw := sf.get_string_size(sub, HORIZONTAL_ALIGNMENT_LEFT, -1, 20).x

@@ -1,0 +1,124 @@
+# Audio (src/audio, assets/audio, tools/audio)
+
+Every sound, music track and ambience bed in Hearthvale. Every one of them is original: synthesised or composed
+by us. Sources and licences are listed in `assets/audio/LICENSES.md`.
+
+## Use it (static, callable from anywhere, menu or world, host or client)
+```gdscript
+Audio.play("chop_oak", hit_pos)            # 3D one-shot (Vector3 or Node3D). Random variant + pitch, voice pool
+Audio.play("coin")                         # 2D one-shot (pos null)
+Audio.play("quack", pos, -3.0, 1.1)        # optional volume trim (dB) and pitch multiplier
+Audio.play_ui("ui_click")                  # UI bus, never positional
+Audio.stinger("quest_complete")            # jingle; ducks the music while it plays
+Audio.footstep("grass", foot_pos)          # grass|dirt|stone|wood|sand|water. "" = auto-detect from the ground
+Audio.music("menu") / Audio.music_auto()   # force a track / go back to automatic choice (time + weather)
+Audio.ambience("tavern", 0.8)              # manually drive a 2D bed (0..1). The world already drives the usual ones
+Audio.emitter("fire", hearth_node)         # looping positional sound parented to a node (free the node to stop it)
+Audio.thunder(delay_sec, strength)         # rolling thunder after a delay
+Audio.set_indoors(true)                    # muffles outdoor beds, adds a small-room reverb, switches rain to roof patter
+Audio.set_space("cave")                    # "outdoor" | "indoor" | "cave" reverb character
+Audio.wire_buttons(panel)                  # every BaseButton under panel gets a hover tick + click
+Audio.has_sound(name) / Audio.stream(name) / Audio.sound_names()
+```
+Gameplay's `Sfx.play(name, pos)` forwards to `Audio.play`, so older calls still work. Unknown names do
+nothing, and a call made before the director exists is queued.
+
+Volume trims are already balanced per category in the bank, so pass 0 dB unless you want something quieter
+or louder than normal.
+
+## Available sound names (variants in brackets are picked at random, never the same one twice in a row)
+- **Woodcutting** (one per tree tier): `chop_birch` `chop_oak` `chop_maple` `chop_elder` `chop_starwood` [3 each], `tree_fall` [2], `leaf_rustle` [4]
+- **Mining** (one per rock tier): `mine_stone` `mine_copper` `mine_iron` `mine_gold` `mine_crystal` `mine_starstone` [3 each], `rock_break` [3]
+- **Footsteps**: `step_grass` `step_dirt` `step_stone` `step_wood` `step_sand` `step_water` [4 each], `jump` [2], `land` [2]
+- **Rewards**: `pickup` [3], `coin` [3], `coins_many` (selling), `sparkle` [2], `magic_poof` [2], `gift`, `friendship_up`, `friendship_down`, `quest_accept`
+- **Jingles** (use `Audio.stinger` for these): `level_up`, `quest_complete`, `event_announce`, `catch`, `catch_rare`, `rainbow`
+- **UI**: `ui_click` [3], `ui_hover` [2], `ui_open`, `ui_close`, `ui_tab` [2], `ui_error`, `notify`, `page_turn` [2]
+- **Fishing**: `cast` [2], `plop` [3], `bite` [2], `reel` (one ratchet loop, about 0.9 s; raise the pitch with progress), `splash` [3], `fish_jump` [3], `line_snap`, `rare_pool` [2], plus the looping bed `pool`
+- **Bugs**: `net` [3] (swoosh), `bug_catch` [2], `bug_flutter` [2]
+- **Farming**: `till` [3], `plant` [2], `watering` [2], `refill`, `harvest` [3]
+- **Building and home**: `build_hammer` [3], `build_pop` [2] (placed), `build_remove`, `door_open` [2], `door_close` [2], `chest_open`, `chest_close`
+- **Food and crafting**: `eat` [3], `drink`, `craft` [2], `cook` [2], `fire_whoosh`
+- **Critters**: `chirp` [6], `quack` [3], `quack_small` [3], `croak` [3], `owl` [2], `squeak` [3], `caw` [3], `fox_yip` [2], `deer_snort` [2], `rabbit_hop` [2], `wing_flap` [2], `cricket` [3], `water_plop` [3]
+- **World**: `thunder` [3], `village_bell` [2], `wind_chime` [2]
+- **Voices**: `talk` [6]. Soft, muffled vowel blips for NPC dialogue babble. Play one every 70–110 ms while
+  text types out, and give each villager their own pitch (0.8–1.3).
+- **Aliases** (legacy and convenience names): chop→chop_birch, mine→mine_stone, rustle, step, level, fail/error→ui_error,
+  hoot→owl, thump→rabbit_hop, duck, frog, bird, squirrel, hedgehog, bobber, escape, sell, buy, place/build,
+  remove, door, chest, toast, bell, heart, poof, and `fishing_cast|bite|splash|reel|catch|catch_rare|fail|plop|ui_click|sparkle|pool|jump`.
+  See `ALIASES` in `sound_bank.gd`.
+
+## Music (assets/audio/music, Music bus, looping, crossfaded)
+| track | title | feel | instruments |
+|---|---|---|---|
+| `morning` | Dewdrop Morning | D major, 84 bpm | nylon guitar, flute, celesta, strings, pizzicato |
+| `day` | Market Square Stroll | G major, 104 bpm, light swing | ukulele, tin whistle, pizzicato, glockenspiel, clarinet, brushes |
+| `evening` | Lanterns at Dusk | F major waltz, 90 bpm | harp, clarinet, cello, flute, guitar, accordion |
+| `night` | Fireflies & Moonlight | C lydian, 66 bpm | soft piano, music box, celesta, flute, strings |
+| `rain` | Raindrops on the Roof | E minor, 72 bpm | piano, cello, English horn, harp, kalimba |
+| `menu` | Hearthvale (main theme) | C major, 92 bpm | strings, harp, flute & oboe, violin, horns, glockenspiel |
+
+Automatic selection:
+- **Times**: morning 05–10, day 10–17, evening 17–20:30, night after that. Rain or a storm switches to `rain`.
+- **Breaks**: after one or two loops the music rests for 25–55 s and the ambience carries on.
+- **Menu**: outside a world the `menu` theme plays.
+- **Overriding**: `Audio.music(track)` overrides all of this until `Audio.music_auto()` is called. Events and
+  festivals can use it.
+
+## Ambience (assets/audio/ambience, Ambience bus, seamless loops)
+- **2D beds** (driven by the world `Audio` node):
+  - `birds`: by day, with a dawn chorus, quieter in rain and fog.
+  - `crickets`: at night, with frogs, quieter in rain and storms.
+  - `rain_light` and `rain_heavy`: follow the rain and storm intensity.
+  - `rain_roof`: replaces outdoor rain when you're indoors.
+  - `wind` and `leaves`: follow the wind and storm intensity.
+  - `village`: a murmur that depends on how far you are from the plaza and how busy that hour is.
+  - `cave`: plays near any marker whose name contains cave, tunnel or grotto.
+- **Positional**:
+  - `river`: a moving emitter at the closest point on `Layout.RIVER`.
+  - `lake`: a moving emitter at the closest point on the shore.
+  - `waterfall`, `fire` and `tavern`: placed automatically at World markers whose names contain
+    waterfall, campfire, hearth, forge, bonfire or tavern_inside.
+  - `pool`: placed on every rare fishing pool from `Fishing.get_pools()`.
+- **Life sprinkles**:
+  - Songbird chirps come from the trees around you by day.
+  - At night you hear an owl or a distant fox now and then.
+  - Wind chimes sound in the village.
+  - The village bell rings at 08:00 and 18:00.
+
+## Buses and settings
+- **Buses**: `Master` ← `Music`, `SFX`, `Ambience`, `UI`. `SFX` has a gentle reverb (`set_space` changes it),
+  `Ambience` has a low-pass for indoors and `Master` has a hard limiter at -0.5 dB.
+- **Settings**: volumes come from `user://settings.cfg` `[audio] master, music, sfx` (UI team). Optional
+  `ambience` and `ui` keys are honoured; without them those buses follow the `sfx` slider live.
+  `Audio.reload_settings()` re-reads the file.
+- **Weather hooks**: reads `Weather.get_intensity("rain"|"storm"|"wind"|"fog")`, plays rolling thunder on
+  the `Weather.thunder(delay, strength)` signal and the `rainbow` jingle on `weather_changed("rainbow")`.
+
+## Files
+- `audio.gd` — `class_name Audio`, the static facade.
+- `audio_director.gd` — `class_name AudioDirector`, the persistent node at `/root/AudioDirector`. It holds the
+  pools, buses, music, beds and emitters.
+- `audio_manager.gd` — the world node `Audio` under WorldRoot. It drives music, ambience and emitters from
+  time, weather and position, and offers `play_sfx(name, pos, db, pitch)` for Fishing.
+- `sound_bank.gd` — generated: names → files plus mix data.
+
+## Regenerate (tools/audio)
+```
+python3 tools/audio/gen_sfx.py [prefixes]     # SFX -> assets/audio/sfx + tools/audio/sfx_bank.json
+python3 tools/audio/compose.py [tracks]        # music (needs pip: tinysoundfont; fetches GeneralUser GS)
+python3 tools/audio/gen_ambience.py [beds]     # ambience
+python3 tools/audio/build_bank.py              # -> src/audio/sound_bank.gd
+python3 tools/audio/plot_check.py out.png assets/audio/sfx       # waveform/spectrogram sheet + peak/clip report
+python3 tools/audio/music_check.py out.png assets/audio/music/*.ogg  # loudness curve, LUFS, loop-seam check
+tools/godot.sh --headless -s res://tools/audio/audio_test.gd     # loads everything + exercises the API
+```
+Python deps: `pip install --break-system-packages numpy scipy soundfile pyloudnorm matplotlib` and
+`pip install --break-system-packages --no-deps tinysoundfont`.
+
+## Known gaps
+- Footstep detection works best when colliders carry `set_meta("surface", "wood")` or are in a
+  `surface_<kind>` group, or when World implements `surface_at(x, z)`. Without those it falls back to layout
+  heuristics: the plaza is stone, plots are grass and the village edge is dirt.
+- The director is created on first use. Until core autoloads it or the main menu calls `Audio.music_auto()`,
+  the menu theme starts on the first UI sound.
+- No dedicated tavern or festival music yet. Events can use `Audio.music("day")` or a jingle for now.

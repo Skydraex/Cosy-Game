@@ -23,7 +23,8 @@ def split_pred(bm, pred):
     return out
 
 
-def fish(name, L, H, W, body, belly, fin, patterns=(), tail="fork", dorsal="round", lips=None, whiskers=False, dorsal_len=0.45):
+def fish(name, L, H, W, body, belly, fin, patterns=(), tail="fork", dorsal="round", lips=None, whiskers=False, dorsal_len=0.45,
+         body_mat="matte", scutes=None, snout=0.0):
     """L length, H body height, W body width."""
     m = Model(name)
     W *= 1.3
@@ -59,11 +60,22 @@ def fish(name, L, H, W, body, belly, fin, patterns=(), tail="fork", dorsal="roun
             band = split_pred(bm, lambda c: any(((c - cc) * Vector((0, 1, 1.3))).length < L * 0.15 for cc in centres) and c.z > zc - H * 0.1)
             if band:
                 m.add(band, col, smooth=False)
+        elif kind == "dots":       # small spots, optional material (moonfish glow)
+            rnd = random.Random(pat[2])
+            rad = pat[4]
+            centres = [Vector((0, rnd.uniform(-0.38, 0.32) * L, zc + rnd.uniform(-0.15, 0.4) * H)) for _ in range(pat[3])]
+            band = split_pred(bm, lambda c: any(((c - cc) * Vector((0, 1, 1.0))).length < L * rad for cc in centres) and c.z > zc - H * 0.2)
+            if band:
+                m.add(band, col, mat=pat[5] if len(pat) > 5 else "matte", smooth=False)
         elif kind == "bars":       # vertical bars (bass-like)
             band = split_pred(bm, lambda c, n_=pat[2]: (math.sin((c.y / L) * math.pi * n_) > 0.55) and c.z > zc - H * 0.05 and abs(c.y) < L * 0.38)
             if band:
                 m.add(band, col, smooth=False)
-    m.add(bm, body, smooth=True, sharp=70)
+    m.add(bm, body, mat=body_mat, smooth=True, sharp=70)
+    if scutes:  # bony plates along the back (sturgeon)
+        for k in range(7):
+            y = -L * 0.35 + k * L * 0.1
+            m.add(lathe([(0.0, 0), (H * 0.09, 0.0), (0, H * 0.12)], 4, loc=(0, y, zc + H * 0.45 * (1 - abs(y / L) * 0.9))), scutes, smooth=False)
     if bel:
         m.add(bel, belly, smooth=True, sharp=70)
     nose_y = L * 0.5
@@ -102,6 +114,8 @@ def fish(name, L, H, W, body, belly, fin, patterns=(), tail="fork", dorsal="roun
     for sx in (-1, 1):
         arc = [(sx * W * H * 0.5 * 0.86 * math.cos(a * 0.6), L * 0.22 + math.sin(a) * 0.01, zc + H * 0.32 * math.sin(a)) for a in [-1.2 + 2.4 * i / 5 for i in range(6)]]
         m.add(tube(arc, radius=H * 0.014, segs=4), fin)
+    if snout:
+        m.add(cyl(H * 0.12, H * 0.02, L * snout, segs=6, rot=(-90, 0, 0), loc=(0, nose_y - L * 0.04, zc + H * 0.02)), body)
     if lips:
         m.add(sphere(H * 0.1, 8, 4, loc=(0, nose_y - L * 0.01, zc - H * 0.05), scale=(1.2, 0.7, 0.8)), lips)
     if whiskers:
@@ -135,6 +149,16 @@ FISH = {
                            [("back", "iron_dark", 0.3), ("stripe", "salmon_red", -0.05, 0.13)], tail="fork"),
     "koi": lambda: fish("koi", 0.8, 0.26, 0.46, "koi_white", "koi_white", "fin_red",
                         [("patches", "koi_orange", 4, 4), ("patches", "koi_black", 11, 2)], tail="flow", whiskers=True),
+    "perch": lambda: fish("perch", 0.5, 0.2, 0.5, "perch", "fish_belly", "fin_red",
+                          [("bars", "perch_bar", 6)], tail="fork", dorsal="spiky"),
+    "catfish": lambda: fish("catfish", 0.9, 0.24, 0.75, "catfish", "sand", "catfish",
+                            [("back", "elder_bark", 0.2)], tail="round", whiskers=True, lips="elder_bark", dorsal_len=0.25),
+    "sturgeon": lambda: fish("sturgeon", 1.15, 0.24, 0.55, "sturgeon", "fish_belly", "fin_grey",
+                             [("back", "iron_dark", 0.3)], tail="fork", whiskers=True, scutes="stone_light", snout=0.12, dorsal_len=0.2),
+    "moonfish": lambda: fish("moonfish", 0.6, 0.38, 0.4, "moonfish", "fish_belly", "starglow",
+                             [("dots", "star_blue", 7, 9, 0.06, "glow")], tail="flow", body_mat="shine"),
+    "sunscale": lambda: fish("sunscale", 0.7, 0.3, 0.45, "sunscale", "gold_hi", "fin_red",
+                             [("back", "koi_orange", 0.3), ("dots", "gold_hi", 9, 6, 0.07, "glow")], tail="flow", dorsal="spiky", body_mat="shine"),
 }
 
 if __name__ == "__main__":

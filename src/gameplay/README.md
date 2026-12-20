@@ -1,0 +1,86 @@
+# Gameplay (src/gameplay/)
+
+Items, tool tiers, gathering nodes, bugs, village stations, shop, crafting, cooking, eating, sfx fallback.
+Entry point: `resource_manager.gd` → node `/root/Main/WorldRoot/Resources`.
+
+## Files
+| file | what |
+|---|---|
+| `item_data.gd` | full item table (129 items) loaded by ItemDB. Models from `tools/art/item_models.json` override `MODELS`; tiered tools pick `assets/custom/tools/<id>.glb` when it exists. |
+| `tiers.gd` (`GameplayTiers`) | 5 tool tiers, `best_usable(kind)`, `usable_tier(kind)`, `requirement_text(kind, tier)`, `tool_id/tool_name`. |
+| `starting_kit.gd` (`StartingKit`) | `give()`: 7 tools, 15 carrot + 10 potato seeds, 10 worms, 200 coins. |
+| `node_defs.gd` (`GameplayNodeDefs`) | species table for trees/rocks/forage (tier, level, hp, xp, drops, respawn, model paths). |
+| `resource_node.gd` (`ResourceNode`) + `node_tree.gd`, `node_rock.gd`, `node_forage.gd` | gatherables (interaction contract, swing loop, juice). |
+| `resource_manager.gd` | spawns nodes / fish spots / bugs / stations, host-authoritative depletion RPCs, respawns, eating, left-click net/rod. |
+| `stations.gd`, `station.gd` (`GameplayStation`) | market stall, wardrobe booth, workbench, cooking stove, notice board (how-to-play). |
+| `bug_spawner.gd` (`BugSpawner`), `bug_critter.gd` (`BugCritter`) | local cosmetic bugs, flee/sneak, net swing + catch. |
+| `shop.gd` (`Shop`), `recipes.gd` (`Recipes`), `crafting.gd` (`Crafting`) | economy. |
+| `buffs.gd` (`GameplayBuffs`) | Well-Fed buff (+25% gathering damage, easier fishing). |
+| `sfx.gd` (`Sfx`) | `Sfx.play(name, pos)`; delegates to `Audio.play` when `src/audio/audio.gd` exists, else procedural synth. |
+| `ambience.gd` | procedural music loop + birds + crickets (disabled once the Audio team's audio.gd exists). |
+| `fx.gd` (`GameplayFx`), `gp_assets.gd` (`GameplayAssets`) | particles, popups, ripples, shake; model loading with fallbacks. |
+| `fishing_*.gd`, `catch_card.gd` | v1 fishing — **owned by the Fishing team now** (handover in team/inbox/fishing.md). |
+
+## Public API
+- `StartingKit.give()`
+- `Shop.stock()`, `Shop.stock_in(cat)`, `Shop.CATEGORIES`, `Shop.buy(id, qty) -> bool`, `Shop.sell_slot(slot, qty) -> bool` (qty<=0 = whole stack),
+  `Shop.sell_item(id, qty)`, `Shop.sell_all(category) -> int`, `Shop.buy_price(id)`, `Shop.sell_price(id)`, `Shop.is_locked(id)`, `Shop.lock_reason(id)`.
+- `Recipes.all()`, `Recipes.for_station("workbench"|"cooking")`, `Recipes.get_recipe(id)` — `{id, station, inputs, output{item,qty}, skill, xp, level, group, name, time}`.
+- `Crafting.craft(id) -> bool`, `Crafting.can_craft(id)`, `Crafting.missing(id)`, `Crafting.level_ok(id)`, `Crafting.max_crafts(id)`.
+- `GameplayTiers.best_usable(kind)` — use instead of `Inventory.best_tool` (respects level gates).
+- `Sfx.play(name, pos = null)`.
+- Resources node: `nodes{id: ResourceNode}`, `send_hit(id, dmg)`, `eat(item_id, player)`, `bugs` (BugSpawner), `stations`, `spawn_points(kind)`.
+- Stations emit `Events.open_panel("shop" | "wardrobe" | "crafting" {station} | "notice" {text, title})`.
+
+## Tool tiers (use + craft gate)
+| tier | name | level | craft materials (+ previous-tier tool) |
+|---|---|---|---|
+| 1 | Worn | 1 | shop |
+| 2 | Copper | 3 | 3 copper_bar, 6 log |
+| 3 | Iron | 6 | 4 iron_bar, 5 oak_log |
+| 4 | Gold | 10 | 5 gold_bar, 5 maple_log, 2 maple_sap |
+| 5 | Starsteel | 15 | 4 gold_bar, 6 crystal, 6 elder_log |
+Rods and nets add 4×tier fiber. Recipes use the tool's own skill (axe → Woodcutting). The chain is deadlock-free:
+each tier only needs materials the previous tier can gather (SPEC's indicative table had circular needs, e.g. starsteel pickaxe ← starsteel ore).
+
+Damage per swing = (1 + 0.6·(tier−1)) · (1 + 0.03·(level−1)) · 1.25 if Well-Fed. Every tier above the node's tier adds a 35% chance of +1 main drop; skill adds 2%/level.
+
+## Nodes
+| node | tool tier / level | hp | xp | drops | respawn |
+|---|---|---|---|---|---|
+| birch | axe 1 / WC 1 | 4 | 15 | log 2–3, fiber 30% | 2 days |
+| oak | axe 2 / WC 3 | 6 | 28 | oak_log 2–3, log 40% | 2 days |
+| maple | axe 3 / WC 6 | 8 | 45 | maple_log 2–3, maple_sap 60% | 2 days |
+| elder | axe 4 / WC 10 | 10 | 70 | elder_log 2–3, fiber | 3 days |
+| starwood | axe 5 / WC 15 | 12 | 110 | starwood_log 1–2, crystal 20% | 3 days |
+| stone | pick 1 / M 1 | 4 | 12 | stone 2–4 | 1 day |
+| copper | pick 1 / M 1 | 5 | 18 | copper_ore 1–2 | 1 day |
+| iron | pick 2 / M 3 | 7 | 30 | iron_ore 1–2 | 1 day |
+| gold | pick 3 / M 6 | 9 | 48 | gold_ore 1–2 | 1 day |
+| crystal | pick 4 / M 10 | 11 | 75 | crystal 1–2 | 1 day |
+| starstone | pick 5 / M 15 | 13 | 120 | starsteel_ore 1–2, crystal 25% | 1 day |
+| berry bush / mushroom / flower / herb / fiber | hands | 1 | 6–10 | 1–4 | next 6am / 1 day |
+Matching tier = 4 hits on every tree; a tier higher ≈ 3.
+Bugs by net tier: 1 ladybug, butterfly · 2 beetle, dragonfly · 3 moth, firefly (night) · 4 jewel_beetle · 5 starwing (night).
+
+## Economy (sell / buy)
+Seeds buy 8–40 (sell half); crops 16–95. Logs 4/9/16/30/70, sap 20; ores 10/18/35/80, crystal 60; bars 36/62/125/280 (smelting 3 ore + fuel is always ≥ value of inputs).
+Fish 12–280, bugs 14–220. Meals 58–165 (always worth more than ingredients). Furniture buy 25–150. Soil plot 25, bed 120. Blueprints 400 / 1500 / 6000.
+Bait: worm 4, cricket 10 (shop); glow grub, star lure, moonbait crafted. No item can be bought for less than it sells for (tested).
+
+## Networking
+Depletion is host-authoritative: `send_hit` → host `request_hit` RPC (or direct on host) → host accumulates damage per node
+(heals after 30 s idle) → `apply_hit` (others' juice) / `apply_deplete(id, respawn_minute, contributors, finisher)` broadcast
+with `call_local`. Every contributor grants itself drops + XP (inventories are client-owned). `GameState.world.nodes[id] = respawn_total_minute`
+is saved with the world and in the late-join snapshot; the host checks respawns every 5 game minutes → `apply_respawn`.
+Offline (OfflineMultiplayerPeer) calls are made locally. Bugs/fishing are per-client, so no double rewards.
+
+## Tests
+- `tools/godot.sh --headless res://tests/gameplay_logic_test.tscn` — 782 checks: items, tiers, shop, locks, recipes value-add, crafting gates, buffs, fishing table, depletion/respawn/snapshot.
+- `tools/godot.sh --shot /tmp/g.png 4 --script=res://tests/gameplay_steps.gd --only=village|tree|rock|forage|fish|bugs|eat` — screenshot tour (`/tmp/g_*.png`).
+  `tests/gameplay_fallback.gd` adds a test-only player/ground only when the real ones are missing.
+
+## Known gaps
+- Tree/rock species use KayKit / assets/custom/nodes fallbacks until Look-dev's species models land.
+- Bug net uses play_action (not play_tool_swing("net")) until the Player team confirms net support.
+- Fishing still the v1 version (Fishing team replacing it; bait has no effect in v1).

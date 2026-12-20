@@ -49,11 +49,13 @@ const CATEGORY_COLORS := {
 	"tool": Color("8d97a8"), "seed": Color("a5c262"), "crop": Color("ef9a4a"), "resource": Color("b08458"),
 	"ore": Color("9b8f87"), "fish": Color("5ea8d6"), "bug": Color("e0a43c"), "forage": Color("8cc063"),
 	"food": Color("e0775e"), "furniture": Color("c4925f"), "building": Color("b9804a"), "decor": Color("c58fd0"),
+	"soil": Color("9c7350"), "blueprint": Color("5f8fc4"), "bait": Color("c9a24d"), "quest": Color("e0b14a"),
 }
 const CATEGORY_NAMES := {
 	"tool": "Tools", "seed": "Seeds", "crop": "Crops", "resource": "Materials", "ore": "Ores",
 	"fish": "Fish", "bug": "Bugs", "forage": "Forage", "food": "Food", "furniture": "Furniture",
-	"building": "Buildings", "decor": "Decor",
+	"building": "Buildings", "decor": "Decor", "soil": "Soil", "blueprint": "Blueprints", "bait": "Bait",
+	"housing": "Housing",
 }
 
 static var _font_cache := {}
@@ -271,3 +273,72 @@ static func clear(n: Node) -> void:
 	for c in n.get_children():
 		n.remove_child(c)
 		c.queue_free()
+
+
+# ------------------------------------------------------------------ requirements (tiers / level gates)
+## {skill, level, met} for an item that has "skill" + "level" fields (tools, seeds…), or {} if none.
+static func requirement(item: Dictionary) -> Dictionary:
+	var lvl := int(item.get("level", 0))
+	var skill := String(item.get("skill", ""))
+	if lvl <= 1 or skill == "" or not Skills.SKILLS.has(skill): return {}
+	return {"skill": skill, "level": lvl, "met": Skills.level(skill) >= lvl}
+
+## "Requires Mining 6" (or "" when there is no gate).
+static func requirement_text(item: Dictionary) -> String:
+	var r := requirement(item)
+	if r.is_empty(): return ""
+	return "Requires %s %d" % [Skills.SKILLS[r.skill].name, r.level]
+
+## Small rounded badge: "Requires Mining 6" (berry when unmet, leaf when met).
+static func req_badge(text: String, met: bool, size: int = 14) -> PanelContainer:
+	var col := LEAF_DARK if met else BERRY
+	var p := panel(box(Color(col, 0.14), 10, Color(col, 0.6), 2, 0, 3))
+	var st: StyleBoxFlat = p.get_theme_stylebox("panel")
+	st.content_margin_left = 8
+	st.content_margin_right = 8
+	var l := label(text, size, col.darkened(0.15), "bold")
+	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	p.add_child(l)
+	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	p.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	return p
+
+# ------------------------------------------------------------------ public API for other teams' UIs
+## A full framed window (wood ribbon title + optional close button). Put content in .body.
+static func window(title: String, show_close := true, min_size := Vector2.ZERO) -> UiWindow:
+	return UiWindow.new(title, show_close, min_size)
+
+## Cream card panel (rounded, soft shadow) — the standard content card.
+static func card(pad: int = 14) -> PanelContainer:
+	return panel(box(Color("fffbf2"), 18, Color("efdfc2"), 2, 4, pad))
+
+## Translucent cream HUD panel for on-screen widgets (trackers, banners).
+static func hud_panel(alpha: float = 0.93, radius: int = 18) -> PanelContainer:
+	return panel(hud_box(alpha, radius))
+
+## Inset (sunken) panel for lists and grids.
+static func inset() -> PanelContainer:
+	var p := PanelContainer.new()
+	p.theme_type_variation = "InsetPanel"
+	return p
+
+## Wood ribbon label (titles on banners).
+static func ribbon(text: String, size: int = 26) -> PanelContainer:
+	var p := PanelContainer.new()
+	p.theme_type_variation = "RibbonPanel"
+	var l := outlined(label(text, size, CREAM, "head"), WOOD_DARK, 4)
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	p.add_child(l)
+	return p
+
+## Themed progress bar in any colour.
+static func progress(color: Color = LEAF, height: int = 14) -> ProgressBar:
+	var b := ProgressBar.new()
+	b.show_percentage = false
+	b.custom_minimum_size = Vector2(0, height)
+	var fill := box(color, height / 2, Color.TRANSPARENT, 0, 0, 0)
+	fill.border_color = Color(1, 1, 1, 0.3)
+	fill.border_width_top = 2
+	b.add_theme_stylebox_override("fill", fill)
+	b.add_theme_stylebox_override("background", box(Color("e9d8b8"), height / 2, Color.TRANSPARENT, 0, 0, 0))
+	return b

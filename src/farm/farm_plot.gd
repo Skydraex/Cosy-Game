@@ -45,7 +45,7 @@ func _place_sign() -> void:
 	sign_node.setup(farm, plot_id)
 	var out := _facing_dir()
 	var side := Vector3(-out.z, 0, out.x)
-	var p := center() + out * (Layout.PLOT_SIZE * 0.5 + 0.9) + side * 3.2
+	var p := center() + out * (Layout.PLOT_SIZE * 0.5 + 0.9) + side * 6.5
 	p.y = farm.ground_height(p.x, p.z)
 	sign_node.position = p
 	# model faces -Z: point its front outwards (towards visitors)
@@ -90,7 +90,7 @@ func set_tile(key: String, d: Dictionary, fx: String) -> void:
 		t.position = Layout.tile_center(plot_id, t.tx, t.tz) + Vector3(0, 0.005, 0)
 		_tiles_root.add_child(t)
 		tiles[key] = t
-		if fx == "till":
+		if fx == "soil":
 			t.scale = Vector3(0.6, 0.2, 0.6)
 			var tw := t.create_tween()
 			tw.tween_property(t, "scale", Vector3.ONE, 0.35).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
@@ -98,6 +98,8 @@ func set_tile(key: String, d: Dictionary, fx: String) -> void:
 	match fx:
 		"till":
 			FarmFx.dirt_puff(_tiles_root, t.global_position)
+		"soil":
+			FarmFx.dust(_tiles_root, t.global_position, 0.7, Color(0.7, 0.55, 0.4, 0.5))
 		"plant":
 			FarmFx.pop(_tiles_root, t.global_position, Color(0.55, 0.85, 0.35))
 		"harvest":

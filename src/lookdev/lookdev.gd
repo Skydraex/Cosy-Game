@@ -35,6 +35,8 @@ const PRESETS := {
 }
 
 static var _cache := {}
+static var _wind_mult := 1.0
+static var _wind_speed := 1.0
 
 # ================================================================== public API
 
@@ -132,9 +134,9 @@ static func environment(sky := true) -> Environment:
 	e.fog_light_color = Color(0.74, 0.82, 0.93)
 	e.fog_light_energy = 1.0
 	e.fog_sun_scatter = 0.18
-	e.fog_density = 0.0032
-	e.fog_aerial_perspective = 0.45
-	e.fog_sky_affect = 0.25
+	e.fog_density = 0.0011
+	e.fog_aerial_perspective = 0.3
+	e.fog_sky_affect = 0.1
 	# warm, slightly saturated grade
 	e.adjustment_enabled = true
 	e.adjustment_brightness = 1.02
@@ -156,6 +158,17 @@ static func setup_sun(light: DirectionalLight3D) -> void:
 	light.directional_shadow_max_distance = 90.0
 	light.directional_shadow_blend_splits = true
 	light.light_angular_distance = 1.5     # softer shadow edges in Forward+
+
+## Scales wind on every foliage material Lookdev has made (1.0 = calm default, ~3 = stormy).
+## Weather/World can call this whenever the wind changes; new conversions pick it up too.
+static func set_wind(multiplier: float, speed := 1.0) -> void:
+	_wind_mult = multiplier
+	_wind_speed = speed
+	for m in _cache.values():
+		var sm := m as ShaderMaterial
+		if sm and sm.shader == FOLIAGE_SHADER:
+			sm.set_shader_parameter("wind_strength", float(sm.get_meta("base_wind", 0.06)) * multiplier)
+			sm.set_shader_parameter("wind_speed", speed)
 
 ## Clears the material cache (e.g. after changing PRESETS at runtime).
 static func clear_cache() -> void:
@@ -282,4 +295,7 @@ static func _set_canopy_params(m: ShaderMaterial, aabb: AABB, proxy_blend: float
 	m.set_shader_parameter("sway_base", base)
 	m.set_shader_parameter("sway_height", maxf(aabb.end.y - base, 0.5))
 	# bigger trees sway a little more, small bushes barely move
-	m.set_shader_parameter("wind_strength", clampf(aabb.end.y * 0.012, 0.015, 0.12))
+	var w := clampf(aabb.end.y * 0.012, 0.015, 0.12)
+	m.set_meta("base_wind", w)
+	m.set_shader_parameter("wind_strength", w * _wind_mult)
+	m.set_shader_parameter("wind_speed", _wind_speed)

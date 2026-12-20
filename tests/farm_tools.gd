@@ -18,6 +18,11 @@ static func run(tree: SceneTree) -> void:
 	GameState.set_time(GameState.day(), 11 * 60)
 	var pid := 3
 	farm.claim_plot(pid)
+	Skills.add_xp("farming", 200000)
+	Inventory.add("garden_bed", 2)
+	await tree.process_frame
+	farm.place_building(pid, "garden_bed", Layout.tile_center(pid, 4, 7), 0, true)
+	farm.place_building(pid, "garden_bed", Layout.tile_center(pid, 7, 7), 0, true)
 	await tree.process_frame
 	# stand facing a tile row
 	var start := Layout.tile_center(pid, 4, 8) + Vector3(0, 0, 1.6)
@@ -64,6 +69,29 @@ static func run(tree: SceneTree) -> void:
 	for i in 3:
 		me.global_position += Vector3(2, 0, 0)
 		await farm.use_tool_with(me, "hoe", true)
-	print("[farm_tools] row tilled: ", farm.plot_data(pid).tiles.size())
+	var tilled := 0
+	for k in farm.plot_data(pid).tiles:
+		if farm.plot_data(pid).tiles[k].tilled: tilled += 1
+	print("[farm_tools] tilled tiles after walking: ", tilled)
+	# iron tools: 3x3 till + 3x3 water on the second bed
+	Inventory.add("hoe_iron", 1)
+	Inventory.add("watering_can_iron", 1)
+	me.global_position = Layout.tile_center(pid, 7, 8) + Vector3(0, 0, 1.6)
+	me.face_towards(me.global_position + Vector3(0, 0, -5))
+	cam.look_at_from_position(me.global_position + Vector3(4.5, 4.5, 4.0), me.global_position + Vector3(0, 0.5, -2.5))
+	sel.call("hoe_iron")
+	await tree.create_timer(0.3).timeout
+	await smoke.snap("/tmp/farm_tools_cursor3x3.png")
+	await farm.use_tool_with(me, "hoe_iron", false)
+	sel.call("watering_can_iron")
+	var w0 := farm.water_level()
+	Events.use_item.emit("watering_can_iron", me)
+	await tree.create_timer(0.4).timeout
+	await smoke.snap("/tmp/farm_tools_water3x3.png")
+	await tree.create_timer(1.5).timeout
+	var wet := 0
+	for k in farm.plot_data(pid).tiles:
+		if farm.plot_data(pid).tiles[k].watered: wet += 1
+	print("[farm_tools] 3x3: water before=%d after=%d wet tiles=%d" % [w0, farm.water_level(), wet])
 	cam.look_at_from_position(me.global_position + Vector3(2, 4, 5), me.global_position + Vector3(-3, 0, -1.5))
 	await tree.create_timer(0.3).timeout

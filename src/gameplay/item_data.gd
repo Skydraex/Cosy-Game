@@ -63,18 +63,30 @@ const MODELS := {
 	"wheelbarrow": "res://assets/kaykit/medieval/decoration/props/wheelbarrow.gltf",
 }
 
-## Tool tiers: base id, display name, Skills tool kind, buy price of tier 1.
+## Tools: base id, display noun, ItemDB tool kind, description, tier-1 shop price.
+## Tiers 2-5 (Copper/Iron/Gold/Starsteel) are crafted at the workbench; see GameplayTiers.
 const TOOLS := [
 	["axe", "Axe", "axe", "Fells trees for logs. Swing true, and mind your toes.", 60],
 	["pickaxe", "Pickaxe", "pickaxe", "Cracks boulders and ore veins in the quarry.", 60],
-	["hoe", "Hoe", "hoe", "Turns tired ground into soft, seed-ready soil.", 40],
-	["watering_can", "Watering Can", "watering_can", "A dented old can that never seems to run dry.", 40],
+	["hoe", "Hoe", "hoe", "Turns soft soil into neat, seed-ready rows.", 40],
+	["watering_can", "Watering Can", "watering_can", "A dented old can. Refill it at the well or any water.", 40],
 	["fishing_rod", "Fishing Rod", "rod", "Cast near rippling water and wait for a nibble.", 80],
 	["bug_net", "Bug Net", "net", "A soft mesh net for catching critters gently.", 50],
-	["hammer", "Hammer", "hammer", "Builds, places and tidies things on your plot.", 50],
 ]
-const TIER_NAMES := {2: "Copper", 3: "Iron"}
-const TIER_DESC := {2: "Copper-banded: works noticeably faster.", 3: "Iron-forged: a seasoned gatherer's favourite."}
+const TIER_DESC := {
+	2: "Copper-banded and quicker to work with. Needs level 3.",
+	3: "Iron-forged and sturdy. Needs level 6.",
+	4: "Gilded and gleaming; handles almost anything. Needs level 10.",
+	5: "Starsteel hums with faint starlight. Needs level 15.",
+}
+## Farming tool reach per tier (for the Farm team): hoe tiles / watering pattern + can capacity.
+const FARM_TIER := {
+	1: {"area": "1", "capacity": 10}, 2: {"area": "3 in a row", "capacity": 20}, 3: {"area": "3x3", "capacity": 40},
+	4: {"area": "3x3 fast", "capacity": 80}, 5: {"area": "5x5", "capacity": -1},
+}
+
+## Farming level needed to buy each seed (SPEC DESIGN v2 §C).
+const SEED_LEVEL := {"carrot": 1, "potato": 1, "onion": 2, "wheat": 2, "tomato": 4, "strawberry": 6, "corn": 8, "pumpkin": 10}
 
 ## [crop id, name, seed buy, crop sell, seed desc, crop desc]
 const CROPS := [
@@ -99,28 +111,47 @@ static func items() -> Array:
 			d.model = models.get(id, "")
 		out.append(d)
 
-	# ---------------------------------------------------------------- tools (3 tiers)
+	# ---------------------------------------------------------------- tools (5 tiers)
 	for t in TOOLS:
 		var base: String = t[0]
-		add.call({"id": base, "name": t[1], "category": "tool", "tool": t[2], "tier": 1, "desc": t[3],
-			"buy": t[4], "sell": int(t[4] / 5), "stack": 1})
-		for tier in [2, 3]:
-			add.call({"id": "%s_%s" % [base, TIER_NAMES[tier].to_lower()], "name": "%s %s" % [TIER_NAMES[tier], t[1]],
-				"category": "tool", "tool": t[2], "tier": tier, "desc": t[3] + " " + TIER_DESC[tier],
-				"buy": 0, "sell": int(t[4] / 5) * (tier * 2), "stack": 1,
-				"icon": ICON_DIR + base + ".png", "model": models.get(base, ""), "base_tool": base})
+		var skill: String = GameplayTiers.TOOLS[base][2]
+		for tier in range(1, 6):
+			var ti := GameplayTiers.info(tier)
+			var id := GameplayTiers.tool_id(base, tier)
+			var model := "res://assets/custom/tools/%s.glb" % id
+			if not ResourceLoader.exists(model):
+				model = models.get(id, models.get(base, ""))
+				if not ResourceLoader.exists(model):
+					model = models.get(base, "")
+			var icon := ICON_DIR + id + ".png"
+			if tier > 1 and not ResourceLoader.exists(icon):
+				icon = ICON_DIR + base + ".png"
+			add.call({"id": id, "name": GameplayTiers.tool_name(base, tier), "category": "tool", "tool": t[2],
+				"tier": tier, "level": ti.level, "skill": skill, "base_tool": base, "tier_name": ti.name,
+				"desc": t[3] + ("" if tier == 1 else " " + TIER_DESC[tier]),
+				"buy": t[4] if tier == 1 else 0, "sell": int(t[4] / 5) if tier == 1 else int(t[4] / 5) * tier * tier,
+				"stack": 1, "icon": icon, "model": model})
+	add.call({"id": "hammer", "name": "Hammer", "category": "tool", "tool": "hammer", "tier": 1, "level": 1,
+		"skill": "building", "base_tool": "hammer", "desc": "Builds, places and tidies things on your plot.",
+		"buy": 50, "sell": 10, "stack": 1})
 
 	# ---------------------------------------------------------------- seeds + crops
 	for c in CROPS:
 		var cid: String = c[0]
 		add.call({"id": "seed_" + cid, "name": "%s Seeds" % c[1], "category": "seed", "crop": cid,
-			"desc": c[4], "buy": c[2], "sell": max(1, int(c[2] / 2)), "stack": 99})
+			"desc": c[4], "buy": c[2], "sell": max(1, int(c[2] / 2)), "stack": 99,
+			"skill": "farming", "level": SEED_LEVEL.get(cid, 1)})
 		add.call({"id": cid, "name": c[1], "category": "crop", "desc": c[5], "sell": c[3], "stack": 99,
 			"energy": 1 if cid in ["strawberry", "carrot", "tomato"] else 0})
 
 	# ---------------------------------------------------------------- resources
 	var res := [
-		["log", "Log", "resource", 4, "A sturdy length of timber. Smells like the forest."],
+		["log", "Birch Log", "resource", 4, "Pale, papery birch. Light and easy to work."],
+		["oak_log", "Oak Log", "resource", 9, "Dense, honey-coloured oak. A builder's favourite."],
+		["maple_log", "Maple Log", "resource", 16, "Warm red maple with a lovely grain."],
+		["maple_sap", "Maple Sap", "resource", 20, "Sticky, sweet and amber. Cooks love it."],
+		["elder_log", "Elder Log", "resource", 30, "Ancient elderwood, dark and fragrant."],
+		["starwood_log", "Starwood Log", "resource", 70, "Faintly glowing wood from the hidden glade."],
 		["plank", "Plank", "resource", 10, "Planed smooth and ready for building."],
 		["stone", "Stone", "resource", 3, "Good honest rock. Builders always need more."],
 		["fiber", "Plant Fiber", "resource", 2, "Tough grassy strands for twine and thatch."],
@@ -128,9 +159,11 @@ static func items() -> Array:
 		["iron_ore", "Iron Ore", "ore", 18, "Heavy, rust-flecked ore from deeper seams."],
 		["gold_ore", "Gold Ore", "ore", 35, "It glints even in the shade."],
 		["crystal", "Crystal", "ore", 60, "A clear shard humming with quiet light."],
+		["starsteel_ore", "Starsteel Ore", "ore", 80, "A cold, glittering ore that fell from the night sky."],
 		["copper_bar", "Copper Bar", "resource", 36, "Smelted copper, bright as a sunrise."],
 		["iron_bar", "Iron Bar", "resource", 62, "A dense, dark bar of worked iron."],
 		["gold_bar", "Gold Bar", "resource", 125, "Gleaming and heavier than it looks."],
+		["starsteel_bar", "Starsteel Bar", "resource", 280, "Starlight, folded into metal. Hums when you hold it."],
 	]
 	for r in res:
 		add.call({"id": r[0], "name": r[1], "category": r[2], "sell": r[3], "desc": r[4], "stack": 99})
@@ -149,11 +182,16 @@ static func items() -> Array:
 	# ---------------------------------------------------------------- fish
 	var fish := [
 		["minnow", "Minnow", 12, "common", "A tiny silver darter. Everyone's first catch."],
+		["perch", "Perch", 16, "common", "Striped and curious, it nibbles at anything."],
 		["trout", "Trout", 28, "common", "Speckled and quick, loves cool running water."],
 		["carp", "Carp", 30, "uncommon", "A whiskered old soul of the still lake."],
 		["bass", "Bass", 34, "uncommon", "Big-mouthed and bold. Puts up a fight."],
 		["salmon", "Salmon", 60, "rare", "Strong swimmer from the river's upper reaches."],
-		["koi", "Koi", 150, "epic", "Painted in sunset colours. Said to bring luck."],
+		["catfish", "Catfish", 55, "uncommon", "A whiskery bottom-dweller with a grumpy face."],
+		["koi", "Koi", 150, "rare", "Painted in sunset colours. Said to bring luck."],
+		["sturgeon", "Sturgeon", 130, "rare", "An armoured giant, older than the village."],
+		["moonfish", "Moonfish", 200, "epic", "Glows silver on moonlit nights."],
+		["sunscale", "Sunscale", 280, "legendary", "Golden scales that shimmer like noon light."],
 	]
 	for f in fish:
 		add.call({"id": f[0], "name": f[1], "category": "fish", "sell": f[2], "rarity": f[3], "desc": f[4], "stack": 30})
@@ -165,7 +203,9 @@ static func items() -> Array:
 		["beetle", "Beetle", 14, "common", "A shiny little armoured trundler of the forest floor."],
 		["dragonfly", "Dragonfly", 30, "uncommon", "Glittering wings that hum over the water."],
 		["moth", "Moth", 22, "uncommon", "A soft, dusky flier drawn to lantern light."],
-		["firefly", "Firefly", 26, "rare", "Carries its own little lantern through the night."],
+		["firefly", "Firefly", 26, "uncommon", "Carries its own little lantern through the night."],
+		["jewel_beetle", "Jewel Beetle", 90, "rare", "Its shell flashes emerald and violet in the light."],
+		["starwing", "Starwing", 220, "epic", "A shimmering moth-like wonder trailing stardust."],
 	]
 	for b in bugs:
 		add.call({"id": b[0], "name": b[1], "category": "bug", "sell": b[2], "rarity": b[3], "desc": b[4], "stack": 30})
@@ -182,6 +222,35 @@ static func items() -> Array:
 	]
 	for f in food:
 		add.call({"id": f[0], "name": f[1], "category": "food", "sell": f[2], "energy": f[3], "desc": f[4], "stack": 20})
+
+	# ---------------------------------------------------------------- soil (Farm team places these)
+	add.call({"id": "garden_plot", "name": "Garden Plot", "category": "soil", "buildable": "garden_plot",
+		"buy": 25, "sell": 5, "stack": 99, "footprint": [1, 1], "desc": "A 1×1 patch of rich soil. Place it on your plot to plant in."})
+	add.call({"id": "garden_bed", "name": "Garden Bed", "category": "soil", "buildable": "garden_bed",
+		"buy": 120, "sell": 24, "stack": 20, "footprint": [3, 3], "desc": "A 3×3 raised wooden bed full of soft soil."})
+	add.call({"id": "quality_bed", "name": "Quality Bed", "category": "soil", "buildable": "quality_bed",
+		"buy": 0, "sell": 60, "stack": 20, "footprint": [3, 3], "grow_bonus": 0.25,
+		"desc": "A 3×3 maple bed with composted soil. Crops grow 25% faster."})
+
+	# ---------------------------------------------------------------- house blueprints (Housing team)
+	add.call({"id": "blueprint_room_3x3", "name": "Cosy Room Blueprint (3×3)", "category": "blueprint",
+		"buy": 400, "sell": 0, "stack": 10, "room": "3x3", "desc": "Plans for a snug 3×3 room to attach to your house."})
+	add.call({"id": "blueprint_room_5x5", "name": "Family Room Blueprint (5×5)", "category": "blueprint",
+		"buy": 1500, "sell": 0, "stack": 10, "room": "5x5", "desc": "Plans for a roomy 5×5 room with space to decorate."})
+	add.call({"id": "blueprint_room_10x10", "name": "Grand Hall Blueprint (10×10)", "category": "blueprint",
+		"buy": 6000, "sell": 0, "stack": 10, "room": "10x10", "desc": "Plans for a grand 10×10 hall. Dream big!"})
+
+	# ---------------------------------------------------------------- bait (Fishing team defines effects)
+	var bait := [
+		["worm", "Worm", 1, 4, 1, "A wriggly garden worm. Fish can't resist."],
+		["cricket", "Cricket", 2, 10, 3, "A chirpy cricket. Tempts bigger fish."],
+		["glow_grub", "Glow Grub", 3, 0, 8, "A softly glowing grub that lures deep-water fish."],
+		["star_lure", "Star Lure", 4, 0, 18, "A hand-tied lure with a starsteel glint."],
+		["moonbait", "Moonbait", 5, 0, 35, "Shimmering bait said to call fish from moonlit depths."],
+	]
+	for b in bait:
+		add.call({"id": b[0], "name": b[1], "category": "bait", "bait_tier": b[2], "buy": b[3], "sell": b[4],
+			"stack": 99, "desc": b[5]})
 
 	# ---------------------------------------------------------------- buildables
 	# [id, name, category, buy (0 = craft/build only), sell, stack, desc]

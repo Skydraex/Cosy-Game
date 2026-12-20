@@ -4,6 +4,8 @@ render_mode diffuse_burley, specular_schlick_ggx;
 
 #include "res://src/world/shaders/world_common.gdshaderinc"
 
+uniform float wind_mul = 1.0;   // driven by weather
+
 uniform sampler2D albedo_tex : source_color, filter_linear_mipmap;
 uniform vec4 tint : source_color = vec4(1.0);
 uniform float sway_start = 0.25;
@@ -16,7 +18,7 @@ void vertex() {
 	vec3 origin = MODEL_MATRIX[3].xyz;
 	cust = INSTANCE_CUSTOM;
 	float h = max(VERTEX.y - sway_start, 0.0);
-	vec2 w = hv_wind(origin.xz, TIME) * sway_amount * h * h;
+	vec2 w = hv_wind(origin.xz, TIME) * wind_mul * sway_amount * h * h;
 	float flutter = sin(TIME * 3.1 + VERTEX.x * 9.0 + VERTEX.z * 7.0 + origin.x) * 0.15;
 	VERTEX.xz += w * (1.0 + flutter);
 }

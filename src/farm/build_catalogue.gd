@@ -8,10 +8,14 @@ extends RefCounted
 ##   level: int           — Building skill level needed
 ##   scale: float         — uniform model scale (KayKit medieval kit is tiny; furniture is 1:1)
 ##   xp: int              — Building XP when placed
-##   use: String          — "" | "sleep" | "chest" | "workbench" | "cooking" | "sit"
+##   use: String          — "" | "sleep" | "chest" | "workbench" | "cooking" | "sit" | "well"
+## Houses are NOT here: they come from the Housing team's blueprint rooms (SPEC v2 D).
 ##   collide: bool        — gets a collision box (rugs don't)
 ##   floor: bool          — flat item that may sit under furniture (rugs)
 ##   fence: bool          — fence piece, ends snap to other fences
+##   soil: int            — soil bed size in tiles (1 or 3); creates plantable tiles. Snaps to the tile grid.
+##   item_only: bool      — can only be placed from the bag (shop/crafted items), never from materials
+##   grow_bonus: float    — extra growth per watered day for crops in this bed (quality_bed 0.25)
 ##   desc: String
 
 const MED := "res://assets/kaykit/medieval/buildings/"
@@ -53,14 +57,18 @@ static func _build() -> void:
 	_by_id = {}
 	var c := HOUSE_COLOUR
 	# --- buildings -----------------------------------------------------------------------
-	_add("house_cottage", "Cottage", "building", {"log": 30, "plank": 40, "stone": 25}, MED + "%s/building_home_A_%s.gltf" % [c, c],
-		Vector2i(7, 7), 2, {"scale": 8.0, "xp": 220, "use": "sleep", "desc": "A snug first home. Sleep here to skip the night."})
-	_add("house_farmhouse", "Farmhouse", "building", {"log": 50, "plank": 80, "stone": 60, "iron_bar": 6}, MED + "%s/building_home_B_%s.gltf" % [c, c],
-		Vector2i(7, 9), 5, {"scale": 8.0, "xp": 480, "use": "sleep", "desc": "A roomy two-storey farmhouse."})
+	# --- soil (bought at the shop / crafted; placed from the bag, snapped to the 2 m tile grid) ---
+	_add("garden_plot", "Garden Plot", "soil", {}, "", Vector2i(2, 2), 1,
+		{"xp": 4, "soil": 1, "item_only": true, "collide": false, "desc": "A 1×1 patch of soil to plant in."})
+	_add("garden_bed", "Garden Bed", "soil", {}, "", Vector2i(6, 6), 1,
+		{"xp": 15, "soil": 3, "item_only": true, "collide": false, "desc": "A 3×3 raised wooden bed."})
+	_add("quality_bed", "Quality Bed", "soil", {}, "", Vector2i(6, 6), 1,
+		{"xp": 30, "soil": 3, "item_only": true, "collide": false, "grow_bonus": 0.25,
+		"desc": "A 3×3 bed of composted soil: crops grow 25% faster."})
 	_add("windmill", "Windmill", "building", {"log": 40, "plank": 60, "stone": 40, "copper_bar": 8}, MED + "%s/building_windmill_%s.gltf" % [c, c],
 		Vector2i(7, 6), 6, {"scale": 7.0, "xp": 420, "desc": "A proud landmark for any farm."})
 	_add("well", "Well", "building", {"stone": 30, "plank": 10, "copper_bar": 2}, MED + "%s/building_well_%s.gltf" % [c, c],
-		Vector2i(3, 3), 3, {"scale": 4.5, "xp": 90, "desc": "A stone well with a little roof."})
+		Vector2i(3, 3), 3, {"scale": 4.5, "xp": 90, "use": "well", "desc": "A stone well with a little roof. Refill your watering can here."})
 	# --- farm structures (custom models) -----------------------------------------------------
 	_add("fence", "Wooden Fence", "building", {"plank": 2}, CUSTOM + "fence.glb",
 		Vector2i(2, 1), 1, {"xp": 6, "fence": true, "desc": "Fence pieces snap together end to end."})
@@ -110,6 +118,8 @@ static func _build() -> void:
 static func item_defs() -> Array:
 	var out := []
 	for e in all():
+		if e.category == "soil":
+			continue  # soil items are defined by Gameplay (shop) — see item_data.gd
 		var value := 0
 		for k in e.cost:
 			value += int(e.cost[k]) * 3

@@ -1,0 +1,18 @@
+{
+ "label": "Wide-brim Witchy Hat",
+ "colours": {
+  "primary": "Hat",
+  "secondary": "Band"
+ },
+ "slot": "hat",
+ "id": "witch_hat",
+ "tris": 4357,
+ "materials": [
+  "fixed_brass",
+  "primary",
+  "secondary"
+ ],
+ "hides": [
+  "HairTop"
+ ]
+}

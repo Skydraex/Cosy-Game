@@ -65,7 +65,7 @@ func _fallback_points(kind: String) -> Array:
 				continue
 			var too_close := false
 			for q in out:
-				if Vector2(q.x, q.z).distance_to(Vector2(p.x, p.z)) < (3.5 if kind == "tree" else 1.8):
+				if Vector2(q.x, q.z).distance_to(Vector2(p.x, p.z)) < (3.5 if kind.begins_with("tree") else 1.8):
 					too_close = true
 					break
 			if too_close:

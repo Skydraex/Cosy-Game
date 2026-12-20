@@ -30,9 +30,10 @@ var _time_sync_accum := 0.0
 
 func _ready() -> void:
 	for p in PARTS:
-		var script = load(p[1])
-		if script == null:
-			push_error("Missing world part: %s" % p[1])
+		var script = load(p[1]) if ResourceLoader.exists(p[1]) else null
+		if script == null or not (script is Script) or not script.can_instantiate():
+			# A team's work-in-progress must never take the whole session down.
+			push_warning("World part unavailable (missing or failing to parse): %s" % p[1])
 			continue
 		var n: Node = script.new()
 		n.name = p[0]

@@ -1,0 +1,17 @@
+{
+ "label": "Polka Bandana",
+ "colours": {
+  "primary": "Bandana",
+  "secondary": "Dots"
+ },
+ "slot": "hat",
+ "id": "bandana",
+ "tris": 4058,
+ "materials": [
+  "primary",
+  "secondary"
+ ],
+ "hides": [
+  "HairTop"
+ ]
+}

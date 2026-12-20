@@ -15,6 +15,9 @@ var _music_data: PackedFloat32Array
 var _night_w := 0.0
 
 func _ready() -> void:
+	if ResourceLoader.exists("res://src/audio/audio.gd"):
+		set_process(false)   # the Audio team's music/ambience takes over
+		return
 	var bus := "Master"
 	for b in ["Music", "Ambience", "Ambient"]:
 		if AudioServer.get_bus_index(b) >= 0:

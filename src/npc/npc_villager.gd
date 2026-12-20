@@ -1,0 +1,742 @@
+class_name NpcVillager
+extends Node3D
+## One villager: CharacterModel body, path following with eased turns and speed-matched gait,
+## activities (work / sit / eat / fish / idle / chat / stroll / sleep / cheer), speech bubble,
+## name tag, quest marker, interactable ("Talk to Mara").
+##
+## Host simulates (NpcManager drives it); clients only interpolate the replicated net_* fields.
+## Facing convention: yaw 0 = looking along +Z (CharacterModel's forward).
+
+const WALK_SPEED := 1.85
+const STROLL_SPEED := 1.25
+const RUN_SPEED := 4.4
+const WALK_REF := 2.2              # speed at which Walking_A's feet don't slide (Player team's tuning)
+const RUN_REF := 5.2
+const ACCEL := 3.2
+const DECEL := 4.5
+const TURN_RATE := 6.5
+const LOOKAHEAD := 1.5
+const ARRIVE_DIST := 0.3
+const TALK_RADIUS := 2.8
+const NAME_TAG_DIST := 9.0
+const LOD_NEAR := 40.0
+const LOD_FAR := 75.0
+const LOD_CULL := 130.0
+
+var id := ""
+var data: Dictionary = {}
+var index := 0
+var manager: Node                     # NpcManager
+
+var body: Node3D                      # yaw pivot
+var model: CharacterModel
+var bubble: NpcBubble
+var _tag: Label3D
+var _tag_title: Label3D
+var _marker: Label3D
+var _marker_kind := ""
+var _umbrella: Node3D
+var _collider: AnimatableBody3D
+var _height := 2.0
+
+# ---- replicated (host writes, MultiplayerSynchronizer carries to clients)
+var net_pos := Vector3.ZERO
+var net_yaw := 0.0
+var net_speed := 0.0
+var net_anim := "loco"                # "loco" | "Anim" (looped) | "!Anim" (once, holds last frame)
+var net_hidden := false
+var net_held := ""
+var net_umbrella := false
+var net_gesture := ""                 # "Anim#n": upper-body overlay, n bumps each time
+
+# ---- host simulation
+var entry: Dictionary = {}            # the schedule entry being followed (or an override)
+var place = ""                        # marker name / Vector3 of the entry
+var dest := Vector3.ZERO
+var dest_yaw := NAN
+var state := "idle"                   # travel | settle | act | hidden | standup
+var holders: Dictionary = {}          # peer_id -> Vector3 (players talking to us)
+var in_convo := false
+var convo_face := NAN
+var _path := PackedVector3Array()
+var _path_i := 0
+var _prev_pt := Vector3.ZERO
+var _speed := 0.0
+var _max_speed := WALK_SPEED
+var _yaw := 0.0
+var _act_t := 0.0
+var _act_phase := 0
+var _gesture_n := 0
+var _stroll: Array = []
+var _stroll_i := 0
+var _stroll_centre := Vector3.ZERO
+var _pending: Array = []              # [entry, place, dest, yaw, hurry] queued behind a stand-up
+var _sitting := false
+
+# ---- presentation (all peers)
+var _applied_anim := ""
+var _applied_gesture := ""
+var _applied_hidden := false
+var _shown := true
+var _lod_stride := 1
+var _lod_frame := 0
+var _anim_accum := 0.0
+var _vis_speed := 0.0
+
+func setup(p_id: String, p_data: Dictionary, p_index: int, p_manager: Node) -> void:
+	id = p_id
+	data = p_data
+	index = p_index
+	manager = p_manager
+	name = p_id
+	_lod_frame = p_index
+
+func _ready() -> void:
+	add_to_group("interactable")
+	add_to_group("npc")
+	body = Node3D.new()
+	body.name = "Body"
+	add_child(body)
+	model = CharacterModel.new()
+	model.name = "Model"
+	body.add_child(model)
+	model.set_appearance(data.get("appearance", {}))
+	model.anim_tree.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
+	model.play_locomotion()
+	model.set_locomotion(0.0, 1.0)
+	_build_collider()
+	bubble = NpcBubble.new()
+	bubble.name = "Bubble"
+	add_child(bubble)
+	_build_tag()
+	_build_marker()
+	_place_overhead()
+
+# =================================================================== host API (NpcManager)
+## Walk to a new activity. `hurry` = run (late for something far away).
+func go(p_entry: Dictionary, p_place, p_dest: Vector3, p_yaw: float, hurry := false) -> void:
+	if _sitting and state != "standup":
+		_pending = [p_entry, p_place, p_dest, p_yaw, hurry]
+		_stand_up()
+		return
+	entry = p_entry
+	place = p_place
+	dest = p_dest
+	dest_yaw = p_yaw
+	_stroll = []
+	_stroll_centre = p_dest
+	_set_held("")
+	net_umbrella = manager.raining() and _has_umbrella() and not _is_indoor_entry()
+	if net_hidden:
+		_unhide()
+	_path = manager.places.route(global_position, dest)
+	_path_i = 0
+	_prev_pt = global_position
+	_max_speed = RUN_SPEED if hurry else (STROLL_SPEED if entry.get("do", "") == "stroll" else WALK_SPEED)
+	_max_speed *= float(data.get("walk_speed", 1.0))
+	state = "travel"
+	net_anim = "loco"
+
+## Appear directly at an activity (world load, time skip).
+func place_at(p_entry: Dictionary, p_place, p_dest: Vector3, p_yaw: float) -> void:
+	entry = p_entry
+	place = p_place
+	dest = p_dest
+	dest_yaw = p_yaw
+	_stroll = []
+	_stroll_centre = p_dest
+	_pending = []
+	_sitting = false
+	_speed = 0.0
+	global_position = p_dest
+	if not is_nan(p_yaw): _yaw = p_yaw
+	body.rotation.y = _yaw
+	net_hidden = false
+	_applied_hidden = false
+	_set_visible_body(true)
+	_begin_activity()
+
+func is_settled() -> bool:
+	return state == "act" and not net_hidden
+
+func is_available_for_chat() -> bool:
+	return is_settled() and not in_convo and holders.is_empty()
+
+func activity() -> String:
+	return String(entry.get("do", "idle"))
+
+## Upper-body gesture (talk, wave, laugh) on every peer.
+func gesture(anim: String) -> void:
+	_gesture_n += 1
+	net_gesture = "%s#%d" % [anim, _gesture_n]
+
+func face_yaw(y: float) -> void:
+	convo_face = y
+
+# =================================================================== frame
+func _process(delta: float) -> void:
+	if Net.is_host():
+		_host_tick(delta)
+		net_pos = global_position
+		net_yaw = _yaw
+		net_speed = _speed
+	else:
+		_client_tick(delta)
+	_present(delta)
+
+func _host_tick(delta: float) -> void:
+	if not holders.is_empty() and state != "hidden":
+		# someone is talking to us: stop and turn towards them
+		_speed = move_toward(_speed, 0.0, DECEL * delta * 2.0)
+		var p: Vector3 = holders.values()[0]
+		_turn_towards(atan2(p.x - global_position.x, p.z - global_position.z), delta, 0.8)
+		if state == "travel" and net_anim != "loco": net_anim = "loco"
+		if _speed > 0.01: global_position += _fwd() * _speed * delta
+		return
+	match state:
+		"travel": _follow(delta)
+		"settle": _settle(delta)
+		"standup":
+			_act_t -= delta
+			if _act_t <= 0.0:
+				_sitting = false
+				state = "idle"
+				if not _pending.is_empty():
+					var q := _pending
+					_pending = []
+					go(q[0], q[1], q[2], q[3], q[4])
+		"act": _activity(delta)
+		_: pass
+
+func _follow(delta: float) -> void:
+	if _path.is_empty():
+		state = "settle"
+		return
+	var pos := global_position
+	# pure pursuit: aim at the first path point further than LOOKAHEAD
+	while _path_i < _path.size() - 1 and _flat(_path[_path_i] - pos).length() < LOOKAHEAD:
+		_prev_pt = _path[_path_i]
+		_path_i += 1
+	var target := _path[_path_i]
+	var to := _flat(target - pos)
+	var final_d := _flat(_path[_path.size() - 1] - pos).length()
+	var at_last := _path_i == _path.size() - 1
+	if at_last and final_d < ARRIVE_DIST + _speed * 0.05:
+		_speed = 0.0
+		state = "settle"
+		return
+	var want := atan2(to.x, to.z)
+	var diff := absf(wrapf(want - _yaw, -PI, PI))
+	_turn_towards(want, delta, 1.0)
+	# slow into sharp turns and the final stop; ease out of starts
+	var target_speed := _max_speed * clampf(cos(diff) * 1.25, 0.15, 1.0)
+	if at_last: target_speed = minf(target_speed, 0.35 + final_d * 1.1)
+	var rate := ACCEL if target_speed > _speed else DECEL
+	_speed = move_toward(_speed, target_speed, rate * delta)
+	# move along our facing (turns become arcs, feet never slide sideways)
+	var step := _fwd() * _speed * delta
+	if at_last and step.length() > final_d: step = step.normalized() * final_d
+	pos += step
+	pos.y = _ground_y(pos)
+	global_position = pos
+
+func _settle(delta: float) -> void:
+	_speed = move_toward(_speed, 0.0, DECEL * delta)
+	# glide the last few centimetres onto the spot
+	var pos := global_position.lerp(dest, 1.0 - exp(-8.0 * delta))
+	pos.y = _ground_y(pos) if not _is_elevated(dest) else dest.y
+	global_position = pos
+	var aligned := true
+	if not is_nan(dest_yaw):
+		_turn_towards(dest_yaw, delta, 1.0)
+		aligned = absf(wrapf(dest_yaw - _yaw, -PI, PI)) < 0.12
+	if aligned and _flat(dest - global_position).length() < 0.06:
+		_begin_activity()
+
+func _begin_activity() -> void:
+	state = "act"
+	_act_t = 0.0
+	_act_phase = 0
+	_speed = 0.0
+	var d := activity()
+	if d == "sleep" or d == "inside" or manager.places.is_indoor_place(place):
+		_hide()
+		return
+	net_umbrella = manager.raining() and _has_umbrella()
+	match d:
+		"sit", "eat":
+			_sitting = true
+			net_anim = "!Sit_Chair_Down"
+			_act_t = CharacterModel.anim_length("Sit_Chair_Down")
+			if d == "eat":
+				_set_held(String(entry.get("held", "")))
+		"work", "sweep":
+			_set_held(String(entry.get("held", "")))
+			net_anim = _work_anim()
+			_act_t = randf_range(6.0, 11.0)
+		"fish":
+			_set_held("res://assets/custom/tools/fishing_rod.glb")
+			net_anim = "!1H_Ranged_Shoot"
+			_act_t = CharacterModel.anim_length("1H_Ranged_Shoot")
+		"cheer":
+			net_anim = "Cheer"
+			_act_t = randf_range(3.0, 6.0)
+		"stroll":
+			_build_stroll()
+			net_anim = "Idle"
+			_act_t = randf_range(2.0, 4.0)
+		_:
+			net_anim = "Idle"
+			_act_t = randf_range(5.0, 12.0)
+
+func _activity(delta: float) -> void:
+	var d := activity()
+	_act_t -= delta
+	if not is_nan(convo_face) and in_convo:
+		_turn_towards(convo_face, delta, 0.7)
+	elif not is_nan(dest_yaw) and not _sitting:
+		_turn_towards(dest_yaw, delta, 0.5)
+	match d:
+		"sit", "eat":
+			if _act_phase == 0 and _act_t <= 0.0:
+				_act_phase = 1
+				net_anim = "Sit_Chair_Idle"
+				_act_t = randf_range(6.0, 12.0)
+			elif _act_phase == 1 and _act_t <= 0.0:
+				_act_t = randf_range(7.0, 14.0)
+				if d == "eat" and not in_convo: gesture("Use_Item")
+		"work", "sweep":
+			if _act_t <= 0.0:
+				# alternate busy stretches with a breather (stretch, look around)
+				if net_anim == "Idle":
+					net_anim = _work_anim()
+					_act_t = randf_range(7.0, 12.0)
+				else:
+					net_anim = "Idle"
+					_act_t = randf_range(2.0, 3.5)
+					if randf() < 0.35: gesture("Cheer" if randf() < 0.3 else "Interact")
+		"fish":
+			if _act_t <= 0.0:
+				match _act_phase:
+					0:
+						_act_phase = 1
+						net_anim = "1H_Ranged_Aiming"
+						_act_t = randf_range(12.0, 26.0)
+					1:
+						_act_phase = 2
+						net_anim = "!1H_Ranged_Reload"
+						_act_t = CharacterModel.anim_length("1H_Ranged_Reload")
+					2:
+						if randf() < 0.45:
+							_act_phase = 3
+							net_anim = "!Cheer"
+							_act_t = CharacterModel.anim_length("Cheer")
+						else:
+							_act_phase = 0
+							net_anim = "!1H_Ranged_Shoot"
+							_act_t = CharacterModel.anim_length("1H_Ranged_Shoot")
+					_:
+						_act_phase = 0
+						net_anim = "!1H_Ranged_Shoot"
+						_act_t = CharacterModel.anim_length("1H_Ranged_Shoot")
+		"stroll":
+			if _act_t <= 0.0 and not in_convo and not _stroll.is_empty():
+				_stroll_i = (_stroll_i + 1) % _stroll.size()
+				dest = _stroll[_stroll_i]
+				dest_yaw = NAN
+				_path = manager.places.route(global_position, dest)
+				_path_i = 0
+				_prev_pt = global_position
+				_max_speed = STROLL_SPEED * float(data.get("walk_speed", 1.0))
+				state = "travel"
+				net_anim = "loco"
+		"cheer":
+			if _act_t <= 0.0:
+				net_anim = "Idle" if net_anim == "Cheer" else "Cheer"
+				_act_t = randf_range(2.0, 5.0)
+		_:
+			if _act_t <= 0.0 and not in_convo:
+				# idle life: glance around now and then
+				_act_t = randf_range(6.0, 14.0)
+				if is_nan(dest_yaw) or randf() < 0.5:
+					dest_yaw = _yaw + randf_range(-0.9, 0.9)
+				if randf() < 0.2: gesture("Interact")
+
+func _build_stroll() -> void:
+	if not _stroll.is_empty(): return
+	var c := _stroll_centre
+	for i in 4:
+		var a := TAU * (float(i) / 4.0) + index
+		var r := 3.0 + float((index + i) % 3)
+		var p := c + Vector3(cos(a) * r, 0, sin(a) * r)
+		p.y = _ground_y(p)
+		if manager.world and manager.world.has_method("is_water") and manager.world.is_water(p.x, p.z):
+			continue
+		_stroll.append(p)
+	if _stroll.is_empty(): _stroll.append(c)
+
+func _stand_up() -> void:
+	state = "standup"
+	net_anim = "!Sit_Chair_StandUp"
+	_act_t = CharacterModel.anim_length("Sit_Chair_StandUp") * 0.85
+	_set_held("")
+
+func _hide() -> void:
+	state = "hidden"
+	net_hidden = true
+	_set_held("")
+	net_umbrella = false
+
+func _unhide() -> void:
+	net_hidden = false
+	state = "idle"
+
+func _work_anim() -> String:
+	var a := String(entry.get("anim", ""))
+	return a if a != "" else "Interact"
+
+func _set_held(path: String) -> void:
+	net_held = path
+
+func _has_umbrella() -> bool:
+	return String(data.get("umbrella", "")) != ""
+
+func _is_indoor_entry() -> bool:
+	var d := activity()
+	return d == "sleep" or d == "inside" or manager.places.is_indoor_place(place)
+
+func _turn_towards(want: float, delta: float, rate_mul: float) -> void:
+	_yaw = lerp_angle(_yaw, want, 1.0 - exp(-TURN_RATE * rate_mul * delta))
+
+func _fwd() -> Vector3:
+	return Vector3(sin(_yaw), 0, cos(_yaw))
+
+static func _flat(v: Vector3) -> Vector3:
+	return Vector3(v.x, 0, v.z)
+
+func _is_elevated(p: Vector3) -> bool:
+	return p.y > manager.places.ground_y(p.x, p.z, p.y) + 0.25
+
+## Ground height, following raised walkways (pier deck, bridge) between path points.
+func _ground_y(p: Vector3) -> float:
+	var g := manager.places.ground_y(p.x, p.z, p.y)
+	if state == "travel" and not _path.is_empty():
+		var a := _prev_pt
+		var b := _path[_path_i]
+		if _is_elevated(b) or _is_elevated(a):
+			var ab := _flat(b - a)
+			var t := clampf(_flat(p - a).dot(ab) / maxf(ab.length_squared(), 0.001), 0.0, 1.0)
+			g = maxf(g, lerpf(a.y, b.y, t))
+	elif state != "travel" and _is_elevated(dest) and _flat(dest - p).length() < 1.5:
+		g = maxf(g, dest.y)
+	return g
+
+# =================================================================== clients
+func _client_tick(delta: float) -> void:
+	var k := 1.0 - exp(-7.0 * delta)
+	if global_position.distance_to(net_pos) > 12.0:
+		global_position = net_pos
+	else:
+		global_position = global_position.lerp(net_pos, k)
+	_yaw = lerp_angle(_yaw, net_yaw, k)
+	_speed = lerpf(_speed, net_speed, k)
+
+# =================================================================== presentation (every peer)
+func _present(delta: float) -> void:
+	body.rotation.y = _yaw
+	# visibility (sleeping indoors) with a little poof
+	if net_hidden != _applied_hidden:
+		_applied_hidden = net_hidden
+		_set_visible_body(not net_hidden)
+	# animations
+	if net_anim != _applied_anim:
+		_applied_anim = net_anim
+		if net_anim == "loco":
+			model.play_locomotion()
+		elif net_anim.begins_with("!"):
+			model.play(net_anim.substr(1), false)
+		else:
+			model.play(net_anim, true)
+	if net_gesture != _applied_gesture:
+		_applied_gesture = net_gesture
+		if net_gesture != "":
+			model.play_upper(net_gesture.get_slice("#", 0), false)
+			_gesture_left = CharacterModel.anim_length(net_gesture.get_slice("#", 0))
+	if _gesture_left > 0.0:
+		_gesture_left -= delta
+		if _gesture_left <= 0.0: model.stop_upper()
+	if model.get_held() != net_held:
+		model.set_held(net_held)
+	if (_umbrella != null and _umbrella.visible) != net_umbrella:
+		_show_umbrella(net_umbrella)
+	# locomotion blend from actual speed (0 idle, 1 walk, 2 run) with gait speed matched to ground speed
+	_vis_speed = lerpf(_vis_speed, _speed, 1.0 - exp(-12.0 * delta))
+	var s := _vis_speed
+	var blend := 0.0
+	var scale_t := 1.0
+	if s > 0.03:
+		if s <= WALK_REF:
+			blend = clampf(s / 0.9, 0.0, 1.0)          # reach the full walk cycle quickly...
+			scale_t = clampf(s / WALK_REF, 0.45, 1.0)  # ...and slow its playback to match the ground
+		else:
+			blend = 1.0 + clampf((s - WALK_REF) / (RUN_REF - WALK_REF), 0.0, 1.0)
+			scale_t = lerpf(1.0, s / RUN_REF, clampf((s - WALK_REF) / (RUN_REF - WALK_REF), 0.0, 1.0)) if s < RUN_REF else s / RUN_REF
+	model.set_locomotion(blend, scale_t)
+	_update_lod(delta)
+	_update_overhead(delta)
+	if _collider:
+		_collider.global_position = global_position + Vector3(0, 0.9, 0)
+
+var _gesture_left := 0.0
+
+func _update_lod(delta: float) -> void:
+	var cam := get_viewport().get_camera_3d()
+	var d := 0.0
+	if cam: d = cam.global_position.distance_to(global_position)
+	var cull := d > LOD_CULL or net_hidden
+	if model.visible == cull and not net_hidden:
+		model.visible = not cull
+	_lod_stride = 1 if d < LOD_NEAR else (2 if d < LOD_FAR else 4)
+	_anim_accum += delta
+	_lod_frame += 1
+	if model.visible and _lod_frame % _lod_stride == 0:
+		model.anim_tree.advance(_anim_accum)
+		_anim_accum = 0.0
+	elif not model.visible:
+		_anim_accum = 0.0
+
+func _set_visible_body(on: bool) -> void:
+	if _collider:
+		_collider.process_mode = Node.PROCESS_MODE_INHERIT if on else Node.PROCESS_MODE_DISABLED
+		(_collider.get_child(0) as CollisionShape3D).disabled = not on
+	var tw := create_tween()
+	if on:
+		body.visible = true
+		body.scale = Vector3(0.7, 0.7, 0.7)
+		tw.tween_property(body, "scale", Vector3.ONE, 0.45).set_trans(Tween.TRANS_ELASTIC).set_ease(Tween.EASE_OUT)
+	else:
+		bubble.hide_now()
+		tw.tween_property(body, "scale", Vector3(1.15, 0.8, 1.15), 0.08)
+		tw.tween_property(body, "scale", Vector3(0.01, 0.01, 0.01), 0.16).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_IN)
+		tw.tween_callback(func(): body.visible = false)
+
+# =================================================================== overhead: bubble, name tag, quest marker
+func _build_tag() -> void:
+	_tag = Label3D.new()
+	_tag.name = "NameTag"
+	_tag.text = String(data.get("name", id))
+	_tag.font = UiStyle.font("head")
+	_tag.font_size = 40
+	_tag.pixel_size = 0.0045
+	_tag.modulate = UiStyle.CREAM
+	_tag.outline_modulate = UiStyle.WOOD_DARK
+	_tag.outline_size = 12
+	_tag.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	_tag.no_depth_test = false
+	_tag.render_priority = 3
+	_tag.outline_render_priority = 2
+	_tag.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(_tag)
+	_tag_title = Label3D.new()
+	_tag_title.name = "Title"
+	_tag_title.text = String(data.get("title", ""))
+	_tag_title.font = UiStyle.font("body")
+	_tag_title.font_size = 28
+	_tag_title.pixel_size = 0.0045
+	_tag_title.modulate = Color(UiStyle.CREAM_2, 1.0)
+	_tag_title.outline_modulate = UiStyle.WOOD_DARK
+	_tag_title.outline_size = 10
+	_tag_title.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	_tag_title.render_priority = 3
+	_tag_title.outline_render_priority = 2
+	_tag_title.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(_tag_title)
+	_tag.modulate.a = 0.0
+	_tag.outline_modulate.a = 0.0
+	_tag_title.modulate.a = 0.0
+	_tag_title.outline_modulate.a = 0.0
+
+func _build_marker() -> void:
+	_marker = Label3D.new()
+	_marker.name = "QuestMarker"
+	_marker.font = UiStyle.font("bold")
+	_marker.font_size = 110
+	_marker.pixel_size = 0.005
+	_marker.outline_size = 22
+	_marker.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	_marker.no_depth_test = true
+	_marker.render_priority = 4
+	_marker.outline_render_priority = 3
+	_marker.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_marker.visible = false
+	add_child(_marker)
+
+## kind: "" (none) | "available" | "progress" | "turn_in" | "main"
+func set_quest_marker(kind: String) -> void:
+	_marker_kind = kind
+	match kind:
+		"available":
+			_marker.text = "!"
+			_marker.modulate = UiStyle.GOLD
+			_marker.outline_modulate = UiStyle.WOOD_DARK
+		"turn_in":
+			_marker.text = "?"
+			_marker.modulate = UiStyle.GOLD
+			_marker.outline_modulate = UiStyle.WOOD_DARK
+		"progress":
+			_marker.text = "?"
+			_marker.modulate = Color("d8d2c8")
+			_marker.outline_modulate = Color("6d6359")
+		"main":
+			_marker.text = "!"
+			_marker.modulate = Color("c8a6ff")
+			_marker.outline_modulate = Color("4b2f7a")
+		_:
+			_marker.visible = false
+			return
+	_marker.visible = true
+
+func _place_overhead() -> void:
+	_tag.position = Vector3(0, _height + 0.55, 0)
+	_tag_title.position = Vector3(0, _height + 0.33, 0)
+	bubble.position = Vector3(0, _height + 0.62, 0)
+	_marker.position = Vector3(0, _height + 1.05, 0)
+
+var _bob_t := 0.0
+var _height_known := false
+
+func _update_overhead(delta: float) -> void:
+	if not _height_known and model.is_inside_tree() and body.visible and body.scale.y > 0.99:
+		var h := model.head_position().y - global_position.y
+		if h > 0.6 and h < 4.0:
+			_height = h + 0.35
+			_height_known = true
+			_place_overhead()
+	# name tag fades in near the local player (hidden while a bubble is up)
+	var me := Net.local_player()
+	var near := false
+	if me and not net_hidden:
+		near = me.global_position.distance_to(global_position) < NAME_TAG_DIST
+	var a_target := 1.0 if near and not bubble.visible else 0.0
+	var a := move_toward(_tag.modulate.a, a_target, delta * 4.0)
+	_tag.modulate.a = a
+	_tag.outline_modulate.a = a
+	_tag_title.modulate.a = a * 0.95
+	_tag_title.outline_modulate.a = a * 0.95
+	_tag.visible = a > 0.01
+	_tag_title.visible = a > 0.01 and _tag_title.text != ""
+	if _marker.visible or _marker_kind != "":
+		_marker.visible = _marker_kind != "" and not net_hidden
+		_bob_t += delta
+		var lift := 0.0 if not bubble.visible else 0.45
+		_marker.position.y = _height + 0.95 + lift + sin(_bob_t * 2.6) * 0.09
+		var sq := 1.0 + sin(_bob_t * 5.2) * 0.04
+		_marker.scale = Vector3(sq, 2.0 - sq, 1.0)
+
+func _build_collider() -> void:
+	_collider = AnimatableBody3D.new()
+	_collider.name = "Collider"
+	_collider.top_level = true
+	_collider.sync_to_physics = false
+	var cs := CollisionShape3D.new()
+	var cap := CapsuleShape3D.new()
+	cap.radius = 0.32
+	cap.height = 1.8
+	cs.shape = cap
+	_collider.add_child(cs)
+	add_child(_collider)
+
+func _show_umbrella(on: bool) -> void:
+	if on and _umbrella == null:
+		_umbrella = _make_umbrella(Color(String(data.get("umbrella", "#e07a8a"))))
+		body.add_child(_umbrella)
+	if _umbrella:
+		_umbrella.visible = on
+		if on:
+			_umbrella.scale = Vector3(0.3, 0.3, 0.3)
+			create_tween().tween_property(_umbrella, "scale", Vector3.ONE, 0.4).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+
+## A soft, scalloped umbrella (canopy + ribs + handle) held just over the shoulder.
+func _make_umbrella(col: Color) -> Node3D:
+	var root := Node3D.new()
+	root.name = "Umbrella"
+	root.position = Vector3(0.22, 0, 0.05)
+	root.rotation_degrees = Vector3(-6, 0, -8)
+	var cloth := StandardMaterial3D.new()
+	cloth.albedo_color = col
+	cloth.roughness = 0.8
+	cloth.cull_mode = BaseMaterial3D.CULL_DISABLED
+	var trim := StandardMaterial3D.new()
+	trim.albedo_color = col.lightened(0.45)
+	trim.roughness = 0.8
+	var wood := StandardMaterial3D.new()
+	wood.albedo_color = Color("6b4529")
+	var top := _height + 0.35
+	var pole := MeshInstance3D.new()
+	var cyl := CylinderMesh.new()
+	cyl.top_radius = 0.022
+	cyl.bottom_radius = 0.022
+	cyl.height = top - 1.05
+	cyl.radial_segments = 8
+	pole.mesh = cyl
+	pole.material_override = wood
+	pole.position = Vector3(0, 1.05 + cyl.height * 0.5, 0)
+	root.add_child(pole)
+	var canopy := MeshInstance3D.new()
+	var dome := SphereMesh.new()
+	dome.radius = 0.78
+	dome.height = 0.78
+	dome.is_hemisphere = true
+	dome.radial_segments = 16
+	dome.rings = 6
+	canopy.mesh = dome
+	canopy.material_override = cloth
+	canopy.scale = Vector3(1.0, 0.62, 1.0)
+	canopy.position = Vector3(0, top, 0)
+	root.add_child(canopy)
+	# scalloped rim: little puffs around the edge
+	for i in 8:
+		var a := TAU * i / 8.0
+		var puff := MeshInstance3D.new()
+		var sm := SphereMesh.new()
+		sm.radius = 0.12
+		sm.height = 0.16
+		sm.radial_segments = 8
+		sm.rings = 4
+		puff.mesh = sm
+		puff.material_override = trim if i % 2 == 0 else cloth
+		puff.position = Vector3(cos(a) * 0.72, top + 0.02, sin(a) * 0.72)
+		root.add_child(puff)
+	var knob := MeshInstance3D.new()
+	var ks := SphereMesh.new()
+	ks.radius = 0.06
+	ks.height = 0.12
+	knob.mesh = ks
+	knob.material_override = trim
+	knob.position = Vector3(0, top + 0.5, 0)
+	root.add_child(knob)
+	var hook := MeshInstance3D.new()
+	var tor := TorusMesh.new()
+	tor.inner_radius = 0.04
+	tor.outer_radius = 0.075
+	hook.mesh = tor
+	hook.material_override = wood
+	hook.rotation_degrees = Vector3(0, 0, 90)
+	hook.position = Vector3(0, 1.02, 0.05)
+	root.add_child(hook)
+	return root
+
+# =================================================================== interactable contract
+func get_interact_text(_player) -> String:
+	if net_hidden or not body.visible: return ""
+	if manager and manager.has_method("can_talk") and not manager.can_talk(id): return ""
+	return "Talk to %s" % String(data.get("name", id))
+
+func interact(player) -> void:
+	if manager: manager.open_talk(id, player)
+
+func get_interact_position() -> Vector3:
+	return global_position
+
+func interact_radius() -> float:
+	return TALK_RADIUS

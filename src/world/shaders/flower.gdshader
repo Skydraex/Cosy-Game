@@ -4,6 +4,8 @@ render_mode cull_disabled, diffuse_burley, specular_disabled;
 
 #include "res://src/world/shaders/world_common.gdshaderinc"
 
+uniform float wind_mul = 1.0;   // driven by weather
+
 varying vec4 cust;
 varying vec4 vcol;
 varying float hgt;
@@ -13,7 +15,7 @@ void vertex() {
 	cust = INSTANCE_CUSTOM;
 	vcol = COLOR;
 	hgt = UV.y;
-	vec2 w = hv_wind(origin.xz, TIME) * 0.12 * hgt * hgt;
+	vec2 w = hv_wind(origin.xz, TIME) * wind_mul * 0.12 * hgt * hgt;
 	VERTEX += inverse(mat3(MODEL_MATRIX)) * vec3(w.x, 0.0, w.y);
 }
 

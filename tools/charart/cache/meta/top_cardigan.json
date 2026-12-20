@@ -1,0 +1,20 @@
+{
+ "label": "Snug Cardigan",
+ "hides": [
+  "Body_Torso",
+  "Body_UpperArms",
+  "Body_Forearms"
+ ],
+ "colours": {
+  "primary": "Cardigan",
+  "secondary": "Under-top"
+ },
+ "slot": "top",
+ "id": "cardigan",
+ "tris": 8972,
+ "materials": [
+  "fixed_wood",
+  "primary",
+  "secondary"
+ ]
+}

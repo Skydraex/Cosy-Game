@@ -6,11 +6,14 @@ extends RefCounted
 ## Tabs for the UI, in display order.
 const CATEGORIES := [
 	{"id": "seed", "name": "Seeds"},
+	{"id": "soil", "name": "Soil"},
 	{"id": "tool", "name": "Tools"},
+	{"id": "bait", "name": "Bait"},
+	{"id": "blueprint", "name": "Blueprints"},
 	{"id": "furniture", "name": "Furniture"},
 	{"id": "building", "name": "Building"},
 ]
-const _ORDER := {"seed": 0, "tool": 1, "furniture": 2, "building": 3}
+const _ORDER := {"seed": 0, "soil": 1, "tool": 2, "bait": 3, "blueprint": 4, "furniture": 5, "building": 6}
 
 ## Everything the stall sells, sorted by tab then price.
 static func stock() -> Array:
@@ -33,11 +36,31 @@ static func sell_price(item_id: String) -> int:
 
 static func can_buy(item_id: String, qty := 1) -> bool:
 	var p := buy_price(item_id)
-	return p > 0 and qty > 0 and Inventory.coins >= p * qty
+	return p > 0 and qty > 0 and Inventory.coins >= p * qty and not is_locked(item_id)
+
+## Seeds are locked behind Farming levels (item fields "skill" + "level"); tools are always buyable.
+static func is_locked(item_id: String) -> bool:
+	return lock_reason(item_id) != ""
+
+## "" or e.g. "Farming 4".
+static func lock_reason(item_id: String) -> String:
+	var it := ItemDB.get_item(item_id)
+	if it.get("category", "") == "tool":
+		return ""
+	var skill: String = it.get("skill", "")
+	var lvl: int = int(it.get("level", 1))
+	if skill != "" and Skills.level(skill) < lvl:
+		return "%s %d" % [Skills.SKILLS.get(skill, {}).get("name", skill), lvl]
+	return ""
 
 static func buy(item_id: String, qty: int = 1) -> bool:
 	var price := buy_price(item_id)
 	if price <= 0 or qty <= 0:
+		return false
+	var lock := lock_reason(item_id)
+	if lock != "":
+		Events.toast.emit("Unlocks at %s." % lock, "warn")
+		Sfx.play("fail")
 		return false
 	if Inventory.coins < price * qty:
 		Events.toast.emit("Not enough coins.", "warn")

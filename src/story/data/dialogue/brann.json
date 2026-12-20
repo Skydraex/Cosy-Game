@@ -1,0 +1,160 @@
+{
+  "greetings": {
+    "morning": [
+      "Morning. Fire's hot.",
+      "Up early. Good. Ore doesn't mine itself.",
+      "{player}. Mm. Tea's on the anvil. Don't touch the anvil."
+    ],
+    "afternoon": [
+      "Afternoon. Need something mended?",
+      "Hm. You've got soot on you. Suits you.",
+      "Back again. Good."
+    ],
+    "evening": [
+      "Banking the fire. Long day.",
+      "Evening. Tavern soon. You coming? ...You can come.",
+      "Sky's going orange. Like hot iron."
+    ],
+    "night": [
+      "Late. Go home. Sleep. Mine tomorrow.",
+      "Can't sleep either? Forge is warm. Sit.",
+      "Stars are out. Orrin'll be up his tower, muttering."
+    ]
+  },
+  "weather": {
+    "clear": [
+      "Good day for the quarry."
+    ],
+    "cloudy": [
+      "Grey. Fine. Iron doesn't mind grey."
+    ],
+    "rain": [
+      "Rain's good for quenching.",
+      "Wet? Stand by the forge. Dry in a minute."
+    ],
+    "storm": [
+      "Forge stays lit. Anyone lost, they come here.",
+      "Storm. Stay in. Or stay here. Warm here."
+    ],
+    "fog": [
+      "Can't see. Follow the hammer sound. Clang. Like that."
+    ],
+    "windy": [
+      "Wind's stealing my heat. Rude."
+    ],
+    "rainbow": [
+      "...It's fine. As rainbows go. Fine."
+    ]
+  },
+  "friendship": {
+    "1": [
+      "Brann. Smith. Bring ore, I'll make bars.",
+      "Want a better axe? Copper. Then iron. Then we'll see.",
+      "Don't touch anything orange. It's hot. Everything orange is hot."
+    ],
+    "2": [
+      "You swing well. Wrists are good. Keep the elbow in.",
+      "Father built that anvil. Still rings true.",
+      "Copper's friendly. Iron's stubborn. Gold's vain. Starsteel... different."
+    ],
+    "3": [
+      "The hedgehogs? Who told you. ...Maple. Course it was Maple.",
+      "Pip asked for a sword. Made her a trowel. She's still cross.",
+      "Forge went cold once. Whole winter. Never again."
+    ],
+    "4": [
+      "Father could work starstone. Never showed me. Thought there was time.",
+      "You make the place louder. Good loud.",
+      "Made Barnaby a new hook. Don't tell him. He'll cry. Then I'll cry."
+    ],
+    "5": [
+      "You're the only one I'd trust with the forge. Mean that.",
+      "Thought a fire was something you keep alone. Wrong. Took me forty years.",
+      "If you ever need anything. Anything. You come here. That's it. That's the speech."
+    ]
+  },
+  "idle": [
+    "Clang. Clang. Hmph.",
+    "Needs more heat.",
+    "...Little ears. Little nose. There. Hedgehog.",
+    "Hm."
+  ],
+  "gift": {
+    "love": [
+      "...That's. Hm. That's very good. Thank you. Very. Good.",
+      "You know what this is? This is perfect. Don't look at me. I'm fine. Soot in my eye."
+    ],
+    "like": [
+      "Useful. Thanks.",
+      "Good. I'll use this."
+    ],
+    "neutral": [
+      "Hm. Thanks.",
+      "...Thank you. I think."
+    ],
+    "dislike": [
+      "Flowers. At a forge. They'll wilt. ...Thanks anyway.",
+      "What am I meant to do with this? Hm."
+    ]
+  },
+  "farewell": [
+    "Go on.",
+    "Mind your fingers."
+  ],
+  "events": {
+    "starfall": [
+      "Starstone falls with those. Father used to say. Keep your eyes on the quarry."
+    ],
+    "merchant": [
+      "Merchant's got good flux. Getting some. Don't tell Fennick."
+    ],
+    "golden_shoal": [
+      "Barnaby's running. Barnaby never runs. Must be serious."
+    ],
+    "firefly_bloom": [
+      "...Pretty. Fine. They're pretty."
+    ],
+    "butterfly_migration": [
+      "One landed on my hammer. Couldn't swing for an hour. Didn't want to."
+    ],
+    "lost_pet": [
+      "Dog's gone? I'll check the quarry. He likes the echo."
+    ],
+    "plaza_picnic": [
+      "Brought potatoes. Baked them in the forge. Best way."
+    ],
+    "music_night": [
+      "Not dancing. ...Maybe one. Not dancing."
+    ],
+    "mushroom_ring": [
+      "Mushrooms that glow. Not natural. Not complaining."
+    ],
+    "grand_oak": [
+      "Grand Oak's up. Elder wood. Starwood if you're lucky. Bring me some. Burns hot."
+    ],
+    "ore_surge": [
+      "Quarry's singing. Veins burst open. Go. Now. Bring a good pick."
+    ],
+    "rainbow_bloom": [
+      "Flowers. Lots. ...Pip'll want one. Pick her one."
+    ],
+    "giant_crop": [
+      "Big vegetable. Need a big pot. Making one."
+    ],
+    "lantern_night": [
+      "Made the lantern frames myself. Wished on one. Not telling."
+    ],
+    "kite_day": [
+      "Pip's kite. Iron frame. Won't fly. Made her a better one. Copper."
+    ],
+    "frog_chorus": [
+      "Frogs. Loud. Like the tavern."
+    ],
+    "duck_parade": [
+      "Stopped work. Ducks. Can't hammer with ducks about."
+    ],
+    "wisp_chase": [
+      "Wisp. In the forge. Wanted to warm its hands. ...Let it."
+    ]
+  }
+}

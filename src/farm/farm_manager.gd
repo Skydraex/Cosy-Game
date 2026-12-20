@@ -13,6 +13,10 @@ extends Node3D
 ##   b    = {"id": buildable_id, "x": float, "z": float, "rot": float(deg), "owner": String, ["store": Array(18)]}
 
 signal chest_changed(uid: String)
+signal water_changed(current: int, capacity: int)   # watering can (local); capacity -1 = unlimited
+signal crop_planted(crop_id: String)                # local player's actions only (for Quests)
+signal crop_harvested(crop_id: String, qty: int)
+signal building_placed(buildable_id: String)
 
 const TILES := 16
 const CHEST_SLOTS := 18
@@ -27,6 +31,8 @@ var build_mode: BuildMode = null
 var overlay: FarmOverlay = null
 var _tile_cursor: MeshInstance3D = null
 var _cursor_mat: ShaderMaterial = null
+var _cursor_bad_mat: ShaderMaterial = null
+var _cursors: Array[MeshInstance3D] = []
 var _working := false
 var _hold_item := ""
 var _warn_cd := 0.0
@@ -103,6 +109,10 @@ func _make_tile_cursor() -> void:
 	_tile_cursor.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_tile_cursor.visible = false
 	add_child(_tile_cursor)
+	_cursors.append(_tile_cursor)
+	_cursor_mat.set_shader_parameter("tint", Color(1.0, 0.96, 0.75, 0.95))
+	_cursor_bad_mat = _cursor_mat.duplicate()
+	_cursor_bad_mat.set_shader_parameter("tint", Color(1.0, 0.45, 0.38, 0.6))
 
 # ================================================================= identity & access
 func my_name() -> String:
@@ -211,6 +221,12 @@ func _apply_grant(p: Dictionary) -> void:
 		Skills.add_xp(s, int(p.xp[s]))
 	if p.has("toast"):
 		Events.toast.emit(String(p.toast), String(p.get("toast_kind", "good")))
+	if p.has("signal"):
+		var sg: Array = p.signal
+		match String(sg[0]):
+			"crop_planted": crop_planted.emit(String(sg[1]))
+			"crop_harvested": crop_harvested.emit(String(sg[1]), int(sg[2]))
+			"building_placed": building_placed.emit(String(sg[1]))
 
 # ================================================================= claiming
 ## SPEC API: ask the host to give this plot to the local character.
@@ -286,113 +302,130 @@ func target_tile(player) -> Dictionary:
 	if t.x < 0 or t.y < 0 or t.x >= TILES or t.y >= TILES: return {"pid": -1}
 	return {"pid": pid, "tile": t, "pos": Layout.tile_center(pid, t.x, t.y)}
 
-func _tile_blocked(pid: int, tx: int, tz: int) -> bool:
-	var c := Layout.tile_center(pid, tx, tz)
-	var tr := Rect2(c.x - Layout.TILE * 0.5, c.z - Layout.TILE * 0.5, Layout.TILE, Layout.TILE).grow(-0.08)
-	for uid in plot_data(pid).buildings:
-		var b: Dictionary = plot_data(pid).buildings[uid]
-		if building_rect(String(b.id), Vector3(float(b.x), 0, float(b.z)), float(b.rot)).intersects(tr):
-			return true
-	return false
-
 ## Validates a tile action. Returns "" when allowed, else a friendly reason.
+## Tiles only exist inside soil the owner placed (garden_plot / garden_bed / quality_bed).
 func check_tile(action: String, pid: int, t: Vector2i, who: String, arg := "") -> String:
 	if pid < 0 or pid >= Layout.PLOTS.size(): return "That's not farmland."
 	if t.x < 0 or t.y < 0 or t.x >= TILES or t.y >= TILES: return "That's not farmland."
 	var owner_name := plot_owner(pid)
 	var tile := get_tile(pid, t.x, t.y)
+	var no_soil := "Place a garden plot or bed first — crops only grow in soil."
 	match action:
-		"till", "plant":
+		"till", "plant", "clear":
 			if owner_name == "": return "Claim this plot first."
 			if owner_name != who: return "Only %s can do that here." % owner_name
+			if tile.is_empty(): return no_soil
 			if action == "till":
-				if not tile.is_empty(): return "Already tilled."
-				if _tile_blocked(pid, t.x, t.y): return "Something's in the way."
-			else:
-				if tile.is_empty(): return "Till the soil first."
+				if String(tile.get("crop", "")) != "": return "Something is growing here."
+				if bool(tile.get("tilled", false)): return "Already tilled."
+			elif action == "plant":
+				if not bool(tile.get("tilled", false)): return "Till the soil first."
 				if String(tile.get("crop", "")) != "": return "Something is already growing here."
 				if not CropData.has(arg): return "Those aren't seeds."
+			else:
+				if String(tile.get("crop", "")) == "": return "Nothing to clear."
 		"water":
-			if not can_help(pid, who): return "%s hasn't asked for help." % owner_name if owner_name != "" else "Nothing to water here."
-			if tile.is_empty(): return "Nothing to water here."
+			if owner_name == "" or tile.is_empty(): return "Nothing to water here."
+			if not can_help(pid, who): return "%s hasn't asked for help." % owner_name
+			if not bool(tile.get("tilled", false)) and String(tile.get("crop", "")) == "": return "Till the soil before watering."
 			if bool(tile.get("watered", false)): return "Already watered today."
 		"harvest":
 			if not can_help(pid, who): return "That's not your crop."
-			if not CropData.is_ripe(String(tile.get("crop", "")), int(tile.get("days", 0))): return "It isn't ready yet."
-		"clear":
-			if owner_name != who: return "Only %s can do that here." % owner_name
-			if tile.is_empty(): return "Nothing to clear."
+			if not CropData.is_ripe(String(tile.get("crop", "")), float(tile.get("days", 0))): return "It isn't ready yet."
 		_:
 			return "?"
 	return ""
 
 ## Public helpers (go through the host). Gameplay code normally uses the *_with(player) versions.
-func till(pid: int, tx: int, tz: int) -> void: _send("_rq_tile", [pid, tx, tz, "till", ""])
-func plant(pid: int, tx: int, tz: int, crop: String) -> void: _send("_rq_tile", [pid, tx, tz, "plant", crop])
-func water(pid: int, tx: int, tz: int) -> void: _send("_rq_tile", [pid, tx, tz, "water", ""])
-func harvest(pid: int, tx: int, tz: int) -> void: _send("_rq_tile", [pid, tx, tz, "harvest", ""])
-func clear_tile(pid: int, tx: int, tz: int) -> void: _send("_rq_tile", [pid, tx, tz, "clear", ""])
+func till(pid: int, tx: int, tz: int) -> void: _send("_rq_tiles", [pid, [tx, tz], "till", ""])
+func plant(pid: int, tx: int, tz: int, crop: String) -> void: _send("_rq_tiles", [pid, [tx, tz], "plant", crop])
+func water(pid: int, tx: int, tz: int) -> void: _send("_rq_tiles", [pid, [tx, tz], "water", ""])
+func harvest(pid: int, tx: int, tz: int) -> void: _send("_rq_tiles", [pid, [tx, tz], "harvest", ""])
+func clear_tile(pid: int, tx: int, tz: int) -> void: _send("_rq_tiles", [pid, [tx, tz], "clear", ""])
 
+## Host: apply one action to many tiles. coords = flat [x0, z0, x1, z1, ...].
+## Invalid tiles are skipped; only if none succeed does the actor get a warning.
 @rpc("any_peer", "call_remote", "reliable")
-func _rq_tile(pid: int, tx: int, tz: int, action: String, arg: String) -> void:
+func _rq_tiles(pid: int, coords: Array, action: String, arg: String) -> void:
 	if not Net.is_host(): return
 	var peer := _sender()
 	var who := peer_name(peer)
-	var err := check_tile(action, pid, Vector2i(tx, tz), who, arg)
-	if err != "":
-		_grant(peer, {"fail": err})
+	var tiles: Dictionary = plot_data(pid).tiles if pid >= 0 and pid < Layout.PLOTS.size() else {}
+	var changes := {}
+	var grant := {"xp": {}, "add": {}, "remove": {}}
+	var first_err := ""
+	var i := 0
+	while i + 1 < coords.size():
+		var t := Vector2i(int(coords[i]), int(coords[i + 1]))
+		i += 2
+		var err := check_tile(action, pid, t, who, arg)
+		if err != "":
+			if first_err == "": first_err = err
+			continue
+		var key := tile_key(t.x, t.y)
+		var d: Dictionary = tiles[key]
+		match action:
+			"till":
+				d.tilled = true
+				_add_to(grant.xp, "farming", CropData.XP_TILL)
+			"plant":
+				d.crop = arg
+				d.days = 0.0
+				_add_to(grant.remove, CropData.seed_for(arg), 1)
+				_add_to(grant.xp, "farming", CropData.XP_PLANT)
+				grant["signal"] = ["crop_planted", arg]
+			"water":
+				d.watered = true
+				_add_to(grant.xp, "farming", CropData.XP_WATER)
+			"harvest":
+				var crop := String(d.crop)
+				var c := CropData.get_crop(crop)
+				var qty := randi_range(int(c["yield"][0]), int(c["yield"][1]))
+				var lvl := int(arg) if arg.is_valid_int() else 1
+				_add_to(grant.add, crop, qty)
+				if randf() < float(c.get("seed_chance", 0.1)) + 0.01 * lvl:
+					_add_to(grant.add, CropData.seed_for(crop), 1)
+				_add_to(grant.xp, "farming", int(c.xp))
+				grant["signal"] = ["crop_harvested", crop, qty]
+				var back := CropData.days_after_harvest(crop)
+				if back < 0:
+					d.crop = ""
+					d.days = 0.0
+					d.tilled = false   # re-till after harvest (SPEC v2 C)
+				else:
+					d.days = back
+			"clear":
+				d.crop = ""
+				d.days = 0.0
+		changes[key] = d
+	if changes.is_empty():
+		if first_err != "": _grant(peer, {"fail": first_err})
 		return
-	var tiles: Dictionary = plot_data(pid).tiles
-	var key := tile_key(tx, tz)
-	var grant := {}
-	match action:
-		"till":
-			tiles[key] = {"crop": "", "days": 0, "watered": false}
-			grant = {"xp": {"farming": CropData.XP_TILL}}
-		"plant":
-			var t: Dictionary = tiles[key]
-			t.crop = arg
-			t.days = 0
-			grant = {"remove": {CropData.seed_for(arg): 1}, "xp": {"farming": CropData.XP_PLANT}}
-		"water":
-			tiles[key].watered = true
-			grant = {"xp": {"farming": CropData.XP_WATER}}
-		"harvest":
-			var t: Dictionary = tiles[key]
-			var crop := String(t.crop)
-			var c := CropData.get_crop(crop)
-			var qty := randi_range(int(c["yield"][0]), int(c["yield"][1]))
-			var add := {crop: qty}
-			var lvl := int(arg) if arg.is_valid_int() else 1
-			if randf() < float(c.get("seed_chance", 0.1)) + 0.01 * lvl:
-				add[CropData.seed_for(crop)] = 1
-			grant = {"add": add, "xp": {"farming": int(c.xp)}}
-			var back := CropData.days_after_harvest(crop)
-			if back < 0:
-				t.crop = ""
-				t.days = 0
-			else:
-				t.days = back
-		"clear":
-			tiles.erase(key)
-	_apply_tile.rpc(pid, key, tiles.get(key, {}), action, peer)
+	_apply_tile_changes.rpc(pid, changes, action, peer)
 	_grant(peer, grant)
 
+static func _add_to(d: Dictionary, k: String, n: int) -> void:
+	d[k] = int(d.get(k, 0)) + n
+
 @rpc("authority", "call_local", "reliable")
-func _apply_tile(pid: int, key: String, d: Dictionary, fx: String, peer: int) -> void:
+func _apply_tile_changes(pid: int, changes: Dictionary, fx: String, peer: int) -> void:
 	var tiles: Dictionary = plot_data(pid).tiles
-	if d.is_empty(): tiles.erase(key)
-	else: tiles[key] = d
-	plot_nodes[pid].set_tile(key, d, fx)
-	if fx == "water":
-		var xz := key.split(",")
-		var to := Layout.tile_center(pid, int(xz[0]), int(xz[1]))
-		var pl: Node3D = Net.player_nodes.get(peer, null)
-		var from := to + Vector3(0, 1.2, 1.0)
-		if pl:
-			var fwd := (to - pl.global_position) * Vector3(1, 0, 1)
-			from = pl.global_position + fwd.normalized() * 0.7 + Vector3(0, 1.1, 0)
-		FarmFx.water_arc(self, from, to + Vector3(0, 0.1, 0))
+	var pl: Node3D = Net.player_nodes.get(peer, null)
+	var n := 0
+	for key in changes:
+		var d: Dictionary = changes[key]
+		if d.is_empty(): tiles.erase(key)
+		else: tiles[key] = d
+		plot_nodes[pid].set_tile(key, d, fx)
+		if fx == "water" and n < 9:
+			n += 1
+			var xz: PackedStringArray = String(key).split(",")
+			var to := Layout.tile_center(pid, int(xz[0]), int(xz[1]))
+			var from := to + Vector3(0, 1.2, 1.0)
+			if pl:
+				var fwd := (to - pl.global_position) * Vector3(1, 0, 1)
+				from = pl.global_position + fwd.normalized() * 0.7 + Vector3(0, 1.1, 0)
+			FarmFx.water_arc(self, from, to + Vector3(0, 0.1, 0))
 
 # ---------------------------------------------------------------- daily growth (host)
 func _on_new_day(_day: int) -> void:
@@ -405,13 +438,14 @@ func _on_new_day(_day: int) -> void:
 		_apply_tiles.rpc(pid, tiles)
 
 ## Advance one day of growth on a tiles dict (pure; used by tests too).
+## Watered crops grow 1 day (+ the bed's grow bonus, e.g. quality_bed 0.25).
 static func grow_tiles(tiles: Dictionary) -> void:
 	for k in tiles:
 		var t: Dictionary = tiles[k]
 		var crop := String(t.get("crop", ""))
-		var d := int(t.get("days", 0))
+		var d := float(t.get("days", 0.0))
 		if crop != "" and bool(t.get("watered", false)) and not CropData.is_ripe(crop, d):
-			d += 1
+			d = minf(d + 1.0 + float(t.get("q", 0.0)), float(CropData.get_crop(crop).days))
 		t["days"] = d
 		t["watered"] = false
 
@@ -420,23 +454,128 @@ func _apply_tiles(pid: int, tiles: Dictionary) -> void:
 	plot_data(pid).tiles = tiles
 	plot_nodes[pid].sync_tiles(tiles)
 
-# ---------------------------------------------------------------- player-facing tool use
+## Host API for Weather: rain waters every tilled/planted soil tile on every plot.
+func water_all_outdoor_soil() -> void:
+	if not Net.is_host(): return
+	for pid in Layout.PLOTS.size():
+		var tiles: Dictionary = plot_data(pid).tiles
+		var any := false
+		for k in tiles:
+			var t: Dictionary = tiles[k]
+			if (bool(t.get("tilled", false)) or String(t.get("crop", "")) != "") and not bool(t.get("watered", false)):
+				t["watered"] = true
+				any = true
+		if any: _apply_tiles.rpc(pid, tiles)
+
+## Host API for Events ("harvest blessing"): every planted crop grows `days` (default 1) right now.
+## only_pid = -1 → all plots.
+func bless_crops(days := 1.0, only_pid := -1) -> int:
+	if not Net.is_host(): return 0
+	var grown := 0
+	for pid in Layout.PLOTS.size():
+		if only_pid >= 0 and pid != only_pid: continue
+		var tiles: Dictionary = plot_data(pid).tiles
+		var any := false
+		for k in tiles:
+			var t: Dictionary = tiles[k]
+			var crop := String(t.get("crop", ""))
+			if crop == "" or CropData.is_ripe(crop, float(t.get("days", 0))): continue
+			t["days"] = minf(float(t.get("days", 0)) + days, float(CropData.get_crop(crop).days))
+			any = true
+			grown += 1
+		if any:
+			_apply_tiles.rpc(pid, tiles)
+			for k in tiles:
+				if String(tiles[k].get("crop", "")) != "":
+					var xz: PackedStringArray = String(k).split(",")
+					_fx_pop.rpc(Layout.tile_center(pid, int(xz[0]), int(xz[1])))
+	return grown
+
+@rpc("authority", "call_local", "reliable")
+func _fx_pop(pos: Vector3) -> void:
+	FarmFx.pop(self, pos, Color(1.0, 0.9, 0.5))
+
+# ---------------------------------------------------------------- tools, tiers, water
 func tool_kind(item_id: String) -> String:
 	if item_id == "": return ""
 	var it := ItemDB.get_item(item_id)
 	var tool := String(it.get("tool", ""))
-	if tool == "hoe" or item_id == "hoe": return "till"
-	if tool == "watering_can" or item_id == "watering_can": return "water"
+	var base := String(it.get("base_tool", item_id))
+	if tool == "hoe" or base == "hoe" or item_id.begins_with("hoe"): return "till"
+	if tool == "watering_can" or base == "watering_can" or item_id.begins_with("watering_can"): return "water"
 	if tool == "hammer" or item_id == "hammer": return "hammer"
 	if CropData.crop_for_seed(item_id) != "": return "plant"
 	if BuildCatalogue.has(String(it.get("buildable", item_id))): return "place"
 	return ""
 
-func tool_model(kind: String) -> String:
-	var path: String = TOOL_PATHS.get(kind, "")
-	var it := ItemDB.get_item(kind)
-	if String(it.get("model", "")) != "": path = it.model
+## Tier 1..5 of a tool item (ItemDB `tier`, else from the id suffix).
+func tool_tier(item_id: String) -> int:
+	var it := ItemDB.get_item(item_id)
+	if it.has("tier"): return clampi(int(it.tier), 1, 5)
+	for i in ["_copper", "_iron", "_gold", "_starsteel"].size():
+		if item_id.ends_with(["_copper", "_iron", "_gold", "_starsteel"][i]): return i + 2
+	return 1
+
+func tool_model(item_id: String) -> String:
+	var it := ItemDB.get_item(item_id)
+	var path := String(it.get("model", ""))
+	if path == "" or not ResourceLoader.exists(path):
+		path = TOOL_PATHS.get(String(it.get("base_tool", item_id)), TOOL_PATHS.get(item_id, ""))
 	return path if ResourceLoader.exists(path) else ""
+
+## Watering can: current water and capacity (-1 = unlimited) for the best can in the bag.
+func water_capacity() -> int:
+	var best := 0
+	for s in Inventory.slots:
+		if s is Dictionary and not s.is_empty() and tool_kind(String(s.id)) == "water":
+			best = maxi(best, tool_tier(String(s.id)))
+	return CropData.CAN_CAPACITY[best] if best > 0 else 0
+
+func water_level() -> int:
+	var cap := water_capacity()
+	if cap < 0: return -1
+	return clampi(int(GameState.profile.get("farm_water", cap)), 0, cap)
+
+func _set_water(n: int) -> void:
+	GameState.profile["farm_water"] = n
+	water_changed.emit(water_level(), water_capacity())
+
+## True if the player is aiming at water or standing by a well (village well or a placed one).
+func can_refill_at(player) -> bool:
+	if player == null: return false
+	var aim: Vector3 = player.get_aim_point() if player.has_method("get_aim_point") else player.global_position
+	var w := get_node_or_null("../World")
+	if w and w.has_method("is_water"):
+		for p in [aim, aim + (aim - player.global_position) * 0.8]:
+			if w.is_water(p.x, p.z): return true
+	if w and w.has_method("get_marker"):
+		var wp = w.get_marker("well")
+		if wp is Vector3 and wp != Vector3.ZERO and wp.distance_to(player.global_position) < 4.0: return true
+	for p in plot_nodes:
+		for b in p.buildings.values():
+			if b.bid == "well" and b.global_position.distance_to(player.global_position) < 4.5: return true
+	return false
+
+func refill_with(player) -> void:
+	var cap := water_capacity()
+	if cap == 0: return
+	if cap > 0 and water_level() >= cap:
+		Events.toast.emit("Your watering can is already full.", "info")
+		return
+	_working = true
+	await _act(player, player.get_aim_point() if player.has_method("get_aim_point") else player.global_position,
+		"Interact", tool_model(_best_can()), 0.4, 0.9, func(): pass)
+	_set_water(cap if cap > 0 else 0)
+	FarmFx.splash(self, player.get_aim_point() if player.has_method("get_aim_point") else player.global_position)
+	Events.toast.emit("Watering can filled (%s)." % ("∞" if cap < 0 else "%d/%d" % [cap, cap]), "good")
+	_working = false
+
+func _best_can() -> String:
+	var best := ""
+	for s in Inventory.slots:
+		if s is Dictionary and not s.is_empty() and tool_kind(String(s.id)) == "water":
+			if best == "" or tool_tier(String(s.id)) > tool_tier(best): best = String(s.id)
+	return best
 
 func _is_local(player) -> bool:
 	if player == null: return false
@@ -455,42 +594,116 @@ func _on_use_item(item_id: String, player) -> void:
 		"hammer":
 			Events.open_panel.emit("build", {})
 
-## Do the selected tool's action on the tile in front of `player` (animation + host request).
+## Tiles (Vector2i) a tool item covers when `player` aims, in work order.
+func pattern_tiles(player, item_id: String) -> Array:
+	var tgt := target_tile(player)
+	if int(tgt.get("pid", -1)) < 0: return []
+	var kind := tool_kind(item_id)
+	var tier := tool_tier(item_id)
+	var pattern := "1"
+	if kind == "till": pattern = CropData.HOE_PATTERN[tier]
+	elif kind == "water": pattern = CropData.CAN_PATTERN[tier]
+	var origin: Vector2i = tgt.tile
+	var fwd := Vector2i(0, -1)
+	if player:
+		var f: Vector3 = Vector3(tgt.pos) - player.global_position
+		if f.length() < 0.2: f = -player.global_transform.basis.z
+		fwd = Vector2i(int(signf(f.x)), 0) if absf(f.x) > absf(f.z) else Vector2i(0, int(signf(f.z)))
+	var right := Vector2i(-fwd.y, fwd.x)
+	var out := []
+	for o in CropData.pattern_offsets(pattern):
+		var t: Vector2i = origin + right * o.x + fwd * o.y
+		if t.x >= 0 and t.y >= 0 and t.x < TILES and t.y < TILES: out.append(t)
+	return out
+
+## Do the selected tool's action on the tile(s) in front of `player` (animation + host request).
 func use_tool_with(player, item_id: String, silent: bool) -> bool:
 	if _working: return false
 	var kind := tool_kind(item_id)
 	var tgt := target_tile(player)
 	var who := name_of(player)
 	var arg := ""
+	var warn := func(msg: String):
+		if not silent and _warn_cd <= 0.0:
+			_warn_cd = 1.2
+			Events.toast.emit(msg, "warn")
+	var it := ItemDB.get_item(item_id)
+	if kind in ["till", "water"]:
+		var need := int(it.get("level", CropData.TIER_LEVEL[tool_tier(item_id)]))
+		if Skills.level("farming") < need:
+			warn.call("You need Farming %d to use the %s." % [need, it.get("name", item_id)])
+			return false
+	if kind == "water" and can_refill_at(player):
+		if silent: return false
+		await refill_with(player)
+		return true
 	if kind == "plant":
 		arg = CropData.crop_for_seed(item_id)
-		if not Inventory.has(item_id):
+		if not Inventory.has(item_id): return false
+		if Skills.level("farming") < CropData.level_for(arg):
+			warn.call("You need Farming %d to plant %s." % [CropData.level_for(arg), CropData.get_crop(arg).name])
 			return false
 	var pid: int = tgt.get("pid", -1)
-	var err := check_tile(kind, pid, tgt.get("tile", Vector2i(-1, -1)), who, arg)
-	if err != "":
-		if not silent and pid >= 0 and _warn_cd <= 0.0:
-			_warn_cd = 1.2
-			Events.toast.emit(err, "warn")
+	if pid < 0: return false
+	var tiles := pattern_tiles(player, item_id) if kind != "plant" else [tgt.tile]
+	var ok := []
+	var first_err := ""
+	for t in tiles:
+		var err := check_tile(kind, pid, t, who, arg)
+		if err == "": ok.append(t)
+		elif first_err == "": first_err = err
+	if kind == "water" and not ok.is_empty():
+		var lvl := water_level()
+		if lvl == 0:
+			warn.call("Your watering can is empty — refill it at the well or any water.")
+			return false
+		if lvl > 0 and ok.size() > lvl: ok.resize(lvl)
+	if ok.is_empty():
+		if pid >= 0: warn.call(first_err)
 		return false
 	_working = true
 	_hold_item = item_id
-	var t: Vector2i = tgt.tile
+	var coords := []
+	for t in ok: coords.append_array([t.x, t.y])
+	var tier := tool_tier(item_id)
+	var speed: float = CropData.TOOL_SPEED[tier] if kind != "plant" else 1.0
 	var anim: String = {"till": "2H_Melee_Attack_Chop", "water": "Use_Item", "plant": "Interact"}[kind]
-	var held: String = {"till": tool_model("hoe"), "water": tool_model("watering_can"),
-		"plant": FarmModels.seed_bag_path() if ResourceLoader.exists(FarmModels.seed_bag_path()) else ""}[kind]
+	var held: String = tool_model(item_id) if kind != "plant" else (FarmModels.seed_bag_path() if ResourceLoader.exists(FarmModels.seed_bag_path()) else "")
 	var impact: float = {"till": 0.5, "water": 0.3, "plant": 0.45}[kind]
-	await _act(player, tgt.pos, anim, held, impact, func(): _send("_rq_tile", [pid, t.x, t.y, kind, arg]))
+	var send := func():
+		if kind == "water" and water_level() > 0:
+			_set_water(water_level() - ok.size())
+		_send("_rq_tiles", [pid, coords, kind, arg])
+	var centre := Vector3.ZERO
+	for t in ok: centre += Layout.tile_center(pid, t.x, t.y)
+	centre /= ok.size()
+	if kind == "till" and player and player.has_method("play_tool_swing") and player.has_signal("tool_impact"):
+		var fired := [false]
+		var on_hit := func(_a = null, _b = null):
+			if not fired[0]:
+				fired[0] = true
+				send.call()
+		player.connect("tool_impact", on_hit, CONNECT_ONE_SHOT)
+		await player.play_tool_swing("hoe", Layout.tile_center(pid, ok[0].x, ok[0].y))
+		if not fired[0]:
+			if player.is_connected("tool_impact", on_hit): player.disconnect("tool_impact", on_hit)
+			on_hit.call()
+	else:
+		await _act(player, centre, anim, held, impact * speed, speed, send)
 	_working = false
 	return true
 
 ## Plays `anim` on the player and fires `on_impact` part-way through. Awaitable.
-func _act(player, at: Vector3, anim: String, held: String, impact: float, on_impact: Callable) -> void:
+## speed < 1 plays a shorter action (higher tool tiers).
+func _act(player, at: Vector3, anim: String, held: String, impact: float, speed: float, on_impact: Callable) -> void:
 	if player and player.has_method("play_action"):
 		if player.has_method("face_towards"): player.face_towards(at)
 		var state := [false]
+		var dur := -1.0
+		if speed < 0.99:
+			dur = _anim_length(anim) * speed
 		var run := func():
-			await player.play_action(anim, -1, held)
+			await player.play_action(anim, dur, held)
 			state[0] = true
 		run.call()
 		await get_tree().create_timer(impact).timeout
@@ -503,6 +716,14 @@ func _act(player, at: Vector3, anim: String, held: String, impact: float, on_imp
 		on_impact.call()
 		await get_tree().process_frame
 
+func _anim_length(anim: String) -> float:
+	var path := "res://src/player/character_model.gd"
+	if ResourceLoader.exists(path):
+		var sc = load(path)
+		if sc and sc.has_method("anim_length"):
+			return float(sc.anim_length(anim))
+	return 1.0
+
 ## Harvest (called by a ripe CropTile's interact()).
 func harvest_with(player, pid: int, tx: int, tz: int) -> void:
 	var err := check_tile("harvest", pid, Vector2i(tx, tz), name_of(player))
@@ -510,8 +731,8 @@ func harvest_with(player, pid: int, tx: int, tz: int) -> void:
 		Events.toast.emit(err, "warn")
 		return
 	var lvl := str(Skills.level("farming"))
-	await _act(player, Layout.tile_center(pid, tx, tz), "PickUp", "", 0.45,
-		func(): _send("_rq_tile", [pid, tx, tz, "harvest", lvl]))
+	await _act(player, Layout.tile_center(pid, tx, tz), "PickUp", "", 0.45, 1.0,
+		func(): _send("_rq_tiles", [pid, [tx, tz], "harvest", lvl]))
 
 # ================================================================= per-frame (hold-to-work, tile cursor, lights)
 func _process(delta: float) -> void:
@@ -532,19 +753,31 @@ func _process(delta: float) -> void:
 
 func _update_tile_cursor(me, sel: String) -> void:
 	var kind := tool_kind(sel)
-	if me == null or build_mode.active or not kind in ["till", "water", "plant"]:
-		_tile_cursor.visible = false
-		return
-	var tgt := target_tile(me)
-	var pid: int = tgt.get("pid", -1)
-	var who := my_name()
-	if pid < 0 or not (is_owner(pid, who) or (kind == "water" and can_help(pid, who))):
-		_tile_cursor.visible = false
-		return
-	var err := check_tile(kind, pid, tgt.tile, who, CropData.crop_for_seed(sel))
-	_tile_cursor.visible = true
-	_tile_cursor.global_position = tgt.pos + Vector3(0, 0.09, 0)
-	_cursor_mat.set_shader_parameter("tint", Color(1.0, 0.96, 0.75, 0.95) if err == "" else Color(1.0, 0.45, 0.38, 0.7))
+	var shown := 0
+	if me != null and not build_mode.active and kind in ["till", "water", "plant"] and not (kind == "water" and can_refill_at(me)):
+		var tgt := target_tile(me)
+		var pid: int = tgt.get("pid", -1)
+		var who := my_name()
+		if pid >= 0 and (is_owner(pid, who) or (kind == "water" and can_help(pid, who))):
+			var tiles: Array = pattern_tiles(me, sel) if kind != "plant" else [tgt.tile]
+			var crop := CropData.crop_for_seed(sel)
+			for t in tiles:
+				if get_tile(pid, t.x, t.y).is_empty() and tiles.size() > 1: continue
+				var err := check_tile(kind, pid, t, who, crop)
+				var c := _cursor(shown)
+				c.visible = true
+				c.global_position = Layout.tile_center(pid, t.x, t.y) + Vector3(0, 0.22, 0)
+				c.material_override = _cursor_mat if err == "" else _cursor_bad_mat
+				shown += 1
+	for i in range(shown, _cursors.size()):
+		_cursors[i].visible = false
+
+func _cursor(i: int) -> MeshInstance3D:
+	while _cursors.size() <= i:
+		var c: MeshInstance3D = _tile_cursor.duplicate()
+		add_child(c)
+		_cursors.append(c)
+	return _cursors[i]
 
 # ================================================================= building
 ## Footprint rect on the ground (world XZ) for a buildable at pos/rot(deg).
@@ -569,23 +802,48 @@ func check_place(pid: int, id: String, pos: Vector3, rot_deg: float, who: String
 	if not Layout.plot_rect(pid).grow(0.01).encloses(r): return "Must be inside your plot"
 	var e := BuildCatalogue.get_entry(id)
 	var test := r.grow(-0.12)
+	if house_reserve_rect(pid).intersects(test): return "That spot is kept free for your house"
+	var housing := get_node_or_null("../Housing")
+	if housing and housing.has_method("is_area_blocked") and housing.is_area_blocked(pid, test):
+		return "Your house is in the way"
+	var soil := int(e.get("soil", 0)) > 0
 	for uid in plot_data(pid).buildings:
 		if uid == ignore_uid: continue
 		var b: Dictionary = plot_data(pid).buildings[uid]
 		var be := BuildCatalogue.get_entry(String(b.id))
-		if bool(be.get("floor", false)) != bool(e.get("floor", false)):
+		if not soil and int(be.get("soil", 0)) == 0 and bool(be.get("floor", false)) != bool(e.get("floor", false)):
 			continue  # rugs can go under/over furniture
 		var t2 := test
 		if bool(be.get("fence", false)) and bool(e.get("fence", false)):
 			t2 = r.grow(-0.3)  # fence pieces may overlap at their posts
 		if building_rect(String(b.id), Vector3(float(b.x), 0, float(b.z)), float(b.rot)).intersects(t2):
 			return "Something's in the way"
-	for key in plot_data(pid).tiles:
-		var xz: PackedStringArray = key.split(",")
-		var c := Layout.tile_center(pid, int(xz[0]), int(xz[1]))
-		if Rect2(c.x - 1.0, c.z - 1.0, 2.0, 2.0).intersects(test):
-			return "Can't build on tilled soil"
 	return ""
+
+## 7×7 m area at the plot's north-centre kept free for the Housing team's starter house.
+func house_reserve_rect(pid: int) -> Rect2:
+	var r := Layout.plot_rect(pid)
+	return Rect2(r.get_center().x - 3.5, r.position.y, 7.0, 7.0)
+
+## For Housing / others: is this world-XZ rect free of farm objects on the plot?
+func is_area_free(pid: int, rect: Rect2) -> bool:
+	for uid in plot_data(pid).buildings:
+		var b: Dictionary = plot_data(pid).buildings[uid]
+		if building_rect(String(b.id), Vector3(float(b.x), 0, float(b.z)), float(b.rot)).intersects(rect):
+			return false
+	return true
+
+## Tile keys a soil buildable covers at (x, z).
+func soil_tile_keys(pid: int, id: String, x: float, z: float) -> Array:
+	var n := int(BuildCatalogue.get_entry(id).get("soil", 0))
+	var out := []
+	if n <= 0: return out
+	var c := Layout.tile_at(pid, Vector3(x, 0, z))
+	var h := n / 2
+	for dx in range(-h, n - h):
+		for dz in range(-h, n - h):
+			out.append(tile_key(c.x + dx, c.y + dz))
+	return out
 
 ## SPEC API. Enter build mode for a buildable (uses one from the bag if you carry it, else materials).
 ## id "" = move/remove mode.
@@ -610,6 +868,9 @@ func _rq_place(pid: int, id: String, x: float, z: float, rot_deg: float, from_it
 	if err != "":
 		_grant(peer, {"fail": err})
 		return
+	if BuildCatalogue.get_entry(id).get("item_only", false) and not from_item:
+		_grant(peer, {"fail": "You need a %s from the shop." % BuildCatalogue.get_entry(id).name})
+		return
 	var flags: Dictionary = GameState.world.get("flags", {})
 	var n := int(flags.get("farm_uid", 0)) + 1
 	flags["farm_uid"] = n
@@ -625,6 +886,7 @@ func _rq_place(pid: int, id: String, x: float, z: float, rot_deg: float, from_it
 	var e := BuildCatalogue.get_entry(id)
 	var grant := {"xp": {"building": int(e.get("xp", 10))}}
 	grant["remove"] = {id: 1} if from_item else e.cost.duplicate()
+	grant["signal"] = ["building_placed", id]
 	_grant(peer, grant)
 
 func remove_building(pid: int, uid: String) -> void:
@@ -641,16 +903,32 @@ func _rq_remove(pid: int, uid: String) -> void:
 		if s is Dictionary and not s.is_empty():
 			_grant(peer, {"fail": "Empty the chest first."})
 			return
-	plot_data(pid).buildings.erase(uid)
-	_apply_building.rpc(pid, uid, {}, "remove")
+	for k in soil_tile_keys(pid, String(b.id), float(b.x), float(b.z)):
+		if String(plot_data(pid).tiles.get(k, {}).get("crop", "")) != "":
+			_grant(peer, {"fail": "Harvest the crops in it first."})
+			return
+	_apply_building.rpc(pid, uid, {}, "remove")  # (apply erases it and its soil tiles)
 	_grant(peer, {"add": {String(b.id): 1}})
 
 @rpc("authority", "call_local", "reliable")
 func _apply_building(pid: int, uid: String, b: Dictionary, fx: String) -> void:
 	var blds: Dictionary = plot_data(pid).buildings
+	var old: Dictionary = blds.get(uid, {})
 	if b.is_empty(): blds.erase(uid)
 	else: blds[uid] = b
 	plot_nodes[pid].set_building(uid, b, fx)
+	# soil beds own their tiles
+	var tiles: Dictionary = plot_data(pid).tiles
+	if b.is_empty() and not old.is_empty():
+		for k in soil_tile_keys(pid, String(old.id), float(old.x), float(old.z)):
+			tiles.erase(k)
+			plot_nodes[pid].set_tile(k, {}, "")
+	elif not b.is_empty():
+		var bonus := float(BuildCatalogue.get_entry(String(b.id)).get("grow_bonus", 0.0))
+		for k in soil_tile_keys(pid, String(b.id), float(b.x), float(b.z)):
+			if not tiles.has(k):
+				tiles[k] = {"soil": uid, "tilled": false, "crop": "", "days": 0.0, "watered": false, "q": bonus}
+			plot_nodes[pid].set_tile(k, tiles[k], "soil" if fx == "place" else "")
 
 # ================================================================= chests
 func _find_building(uid: String) -> Array:

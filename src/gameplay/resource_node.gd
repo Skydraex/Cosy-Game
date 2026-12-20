@@ -42,14 +42,22 @@ func display_name() -> String:
 func get_interact_text(_player) -> String:
 	if depleted:
 		return ""
-	var verb: String = def.get("verb", "Gather")
+	var why := blocked_requirement()
+	if why != "":
+		return "%s  ·  needs %s" % [display_name(), why]
+	return "%s %s" % [def.get("verb", "Gather"), display_name()]
+
+## "" when the local player can gather this; otherwise e.g. "Copper Axe (Woodcutting 3)".
+func blocked_requirement() -> String:
 	var tool: String = def.get("tool", "")
-	if tool != "" and Inventory.best_tool(tool).is_empty():
-		return "%s %s  (needs %s)" % [verb, display_name(), def.get("tool_name", tool.capitalize())]
-	var lvl: int = def.get("level", 1)
-	if Skills.level(def.skill) < lvl:
-		return "%s %s  (%s %d)" % [verb, display_name(), Skills.SKILLS[def.skill].name, lvl]
-	return "%s %s" % [verb, display_name()]
+	var tier: int = int(def.get("tier", 1))
+	var lvl: int = int(def.get("level", 1))
+	if tool != "":
+		if GameplayTiers.usable_tier(tool) < tier or Skills.level(def.skill) < lvl:
+			return GameplayTiers.requirement_text(tool, tier)
+	elif Skills.level(def.skill) < lvl:
+		return "%s %d" % [Skills.SKILLS[def.skill].name, lvl]
+	return ""
 
 func get_interact_position() -> Vector3:
 	return global_position + Vector3(0, 0.6, 0)
@@ -64,34 +72,54 @@ func interact(player) -> void:
 		Sfx.play("fail")
 		return
 	_working = true
-	if player and player.has_method("face_towards"):
-		player.face_towards(global_position)
-	var anim: String = def.get("anim", "PickUp")
-	var held := _held_model()
-	var impact: float = def.get("impact", 0.5)
 	var swings := 0
 	while not depleted and is_instance_valid(player) and swings < 40:
 		swings += 1
 		var t0 := Time.get_ticks_msec()
-		_impact_after(impact, player)
-		await _act(player, anim, held)
+		await _swing_once(player)
 		var took := (Time.get_ticks_msec() - t0) / 1000.0
-		if took < impact + 0.05:     # action was cancelled (player moved away / opened a panel)
+		if took < float(def.get("impact", 0.5)) + 0.05:   # cancelled (player moved / opened a panel)
 			break
 		if def.get("hp", 1.0) <= 1.0:  # single-pick nodes
+			break
+		if not _check_requirements(false):
 			break
 		if is_instance_valid(player) and player.global_position.distance_to(global_position) > interact_radius() + 1.5:
 			break
 	_working = false
 
-func _impact_after(delay: float, player) -> void:
-	await get_tree().create_timer(delay).timeout
-	if depleted or not is_inside_tree():
+var _swing_token := 0
+
+## One swing/pick. Uses Player.play_tool_swing + its tool_impact signal when the player has them
+## (impact lands exactly on the animation's hit frame), else play_action + a timed impact.
+func _swing_once(player) -> void:
+	var tool: String = def.get("tool", "")
+	_swing_token += 1
+	var token := _swing_token
+	if tool != "" and player and player.has_method("play_tool_swing") and player.has_signal("tool_impact"):
+		var nargs := 0
+		for sig in player.get_signal_list():
+			if sig.name == "tool_impact":
+				nargs = sig.args.size()
+		var cb := Callable(self, "_on_tool_impact").bind(player, token).unbind(nargs)
+		player.connect("tool_impact", cb, CONNECT_ONE_SHOT)
+		await player.play_tool_swing(tool, get_interact_position())
+		if player.is_connected("tool_impact", cb):
+			player.disconnect("tool_impact", cb)
 		return
-	var dmg := hit_damage()
+	if player and player.has_method("face_towards"):
+		player.face_towards(global_position)
+	var delay: float = def.get("impact", 0.5)
+	get_tree().create_timer(delay).timeout.connect(_on_tool_impact.bind(player, token))
+	await _act(player, def.get("anim", "PickUp"), _held_model())
+
+func _on_tool_impact(player, token: int) -> void:
+	if token != _swing_token or depleted or not is_inside_tree():
+		return
+	_swing_token += 1    # one impact per swing
 	_on_hit_fx(player, true)
 	if manager:
-		manager.send_hit(node_id, dmg)
+		manager.send_hit(node_id, hit_damage())
 
 func _act(player, anim: String, held: String) -> void:
 	if player and player.has_method("play_action"):
@@ -102,21 +130,22 @@ func _act(player, anim: String, held: String) -> void:
 func _held_model() -> String:
 	var tool: String = def.get("tool", "")
 	if tool != "":
-		var t := Inventory.best_tool(tool)
+		var t := GameplayTiers.best_usable(tool)
 		if t.get("model", "") != "":
 			return t.model
 	return def.get("held", "")
 
 func _check_requirements(notify: bool) -> bool:
-	var tool: String = def.get("tool", "")
-	if tool != "" and Inventory.best_tool(tool).is_empty():
-		if notify: Events.toast.emit("You need %s to do that." % _a(def.get("tool_name", tool)), "warn")
-		return false
-	var lvl: int = def.get("level", 1)
-	if Skills.level(def.skill) < lvl:
-		if notify: Events.toast.emit("Requires %s level %d." % [Skills.SKILLS[def.skill].name, lvl], "warn")
-		return false
-	return true
+	var why := blocked_requirement()
+	if why == "":
+		return true
+	if notify:
+		var tool: String = def.get("tool", "")
+		if tool != "":
+			Events.toast.emit("You need %s for %s." % [_a(why), def.get("species", display_name()).capitalize()], "warn")
+		else:
+			Events.toast.emit("Requires %s." % why, "warn")
+	return false
 
 static func _a(noun: String) -> String:
 	return ("an " if noun.substr(0, 1).to_lower() in ["a", "e", "i", "o", "u"] else "a ") + noun
@@ -126,20 +155,29 @@ func hit_damage() -> float:
 	var tier := 1
 	var tool: String = def.get("tool", "")
 	if tool != "":
-		tier = int(Inventory.best_tool(tool).get("tier", 1))
+		tier = maxi(1, GameplayTiers.usable_tier(tool))
 	var lvl := Skills.level(def.skill)
-	return (1.0 + (tier - 1) * 0.5) * (1.0 + (lvl - 1) * 0.04) * GameplayBuffs.gather_mult()
+	return (1.0 + (tier - 1) * 0.6) * (1.0 + (lvl - 1) * 0.03) * GameplayBuffs.gather_mult()
 
-## Rolls drops for the local player. Skill level adds a chance of +1 on guaranteed drops.
+## Rolls drops for the local player. Skill level and every tool tier above the node's tier add
+## chances of +1 on the main drop.
 func roll_drops() -> Array:
 	var out := []
 	var lvl := Skills.level(def.skill)
+	var over := 0
+	var tool: String = def.get("tool", "")
+	if tool != "":
+		over = maxi(0, GameplayTiers.usable_tier(tool) - int(def.get("tier", 1)))
 	for d in def.get("drops", []):
 		if randf() > float(d[3]):
 			continue
 		var q := randi_range(int(d[1]), int(d[2]))
-		if float(d[3]) >= 1.0 and randf() < (lvl - 1) * 0.03:
-			q += 1
+		if float(d[3]) >= 1.0:
+			if randf() < (lvl - 1) * 0.02:
+				q += 1
+			for i in over:
+				if randf() < 0.35:
+					q += 1
 		if q > 0:
 			out.append([d[0], q])
 	return out

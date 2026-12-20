@@ -13,7 +13,7 @@ var _soil: Node3D = null
 var _crop: Node3D = null
 var _crop_key := ""
 var _sparkle: CPUParticles3D = null
-var _watered := false
+var _soil_state := ""
 var _hash := 0
 
 static var _wet_mat: StandardMaterial3D = null
@@ -34,10 +34,7 @@ func setup(f: FarmManager, pid: int, x: int, z: int) -> void:
 	tz = z
 	name = "Tile_%d_%d" % [x, z]
 	_hash = hash("%d:%d:%d" % [pid, x, z])
-	_soil = FarmModels.soil()
-	_soil.name = "Soil"
-	_soil.rotation.y = (_hash % 4) * PI * 0.5
-	add_child(_soil)
+
 
 func key() -> String:
 	return "%d,%d" % [tx, tz]
@@ -45,8 +42,8 @@ func key() -> String:
 func crop_id() -> String:
 	return String(data.get("crop", ""))
 
-func days() -> int:
-	return int(data.get("days", 0))
+func days() -> float:
+	return float(data.get("days", 0.0))
 
 func is_ripe() -> bool:
 	return crop_id() != "" and CropData.is_ripe(crop_id(), days())
@@ -55,17 +52,21 @@ func is_ripe() -> bool:
 func apply(d: Dictionary, animate := false) -> void:
 	data = d
 	var wet := bool(d.get("watered", false))
-	if wet != _watered:
-		_watered = wet
-		if FarmModels.has_wet_soil():
-			var rot_y := _soil.rotation.y
-			_soil.queue_free()
-			_soil = FarmModels.soil(wet)
-			_soil.name = "Soil"
-			_soil.rotation.y = rot_y
-			add_child(_soil)
-		else:
-			_set_overlay(_soil, wet_material() if wet else null)
+	var tilled := bool(d.get("tilled", true)) or crop_id() != ""
+	var state := "raw" if not tilled else ("wet" if wet else "dry")
+	if state != _soil_state:
+		_soil_state = state
+		if _soil: _soil.queue_free()
+		_soil = FarmModels.soil_raw() if state == "raw" else FarmModels.soil(wet)
+		_soil.name = "Soil"
+		_soil.rotation.y = (_hash % 4) * PI * 0.5
+		add_child(_soil)
+		if wet and not FarmModels.has_wet_soil():
+			_set_overlay(_soil, wet_material())
+		if animate and state != "wet":
+			_soil.scale = Vector3(0.8, 0.3, 0.8)
+			var stw := create_tween()
+			stw.tween_property(_soil, "scale", Vector3.ONE, 0.3).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	var c := crop_id()
 	var stage := CropData.stage_for(c, days()) if c != "" else -1
 	var ck := "%s:%d" % [c, stage] if c != "" else ""

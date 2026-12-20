@@ -30,6 +30,9 @@ var night_factor := 0.0          # 0 day .. 1 full night (smooth)
 var cloud_tint := Color.WHITE
 var horizon := Color.WHITE
 var _forced_hour := -1.0
+## Weather inputs (Weather team drives these through World.set_weather). All 0..1.
+var weather := {"cloudiness": 0.35, "wetness": 0.0, "fog": 0.0, "wind": 0.35, "rain": 0.0, "storm": 0.0}
+var lightning := 0.0             # set >0 briefly for a flash (decays automatically)
 
 func _ready() -> void:
 	name = "SkyCycle"
@@ -102,7 +105,16 @@ func current_hour() -> float:
 		return GameState.hour_float()
 	return 10.0
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
+	lightning = maxf(lightning - delta * 4.0, 0.0)
+	update_now()
+
+func set_weather(params: Dictionary) -> void:
+	for k in params:
+		if k == "lightning":
+			lightning = float(params[k])
+		elif weather.has(k):
+			weather[k] = clampf(float(params[k]), 0.0, 1.0)
 	update_now()
 
 static func _sample(h: float) -> Dictionary:
@@ -152,35 +164,42 @@ func update_now() -> void:
 		energy = 0.38 * moon_in
 	# DirectionalLight shines along -Z of its basis: point -Z from sky towards ground
 	sun.global_basis = Basis.looking_at(-dir, Vector3.UP if absf(dir.y) < 0.99 else Vector3.FORWARD)
-	sun.light_color = k.light
-	sun.light_energy = energy
-	sun.shadow_opacity = lerpf(0.9, 0.6, night_factor)
+	var cloud: float = weather.cloudiness
+	var gloom: float = clampf(maxf(cloud - 0.35, 0.0) / 0.65 + weather.rain * 0.3 + weather.storm * 0.4, 0.0, 1.0)
+	var grey := Color(0.55, 0.6, 0.68).lerp(Color(0.12, 0.14, 0.2), night_factor)
+	sun.light_color = (k.light as Color).lerp(Color(0.85, 0.88, 0.95), gloom * 0.6)
+	sun.light_energy = energy * lerpf(1.0, 0.35, gloom) + lightning * 3.0
+	sun.shadow_opacity = lerpf(0.9, 0.6, night_factor) * lerpf(1.0, 0.4, gloom)
 
-	horizon = k.hor
-	env.ambient_light_color = k.amb
-	env.ambient_light_energy = k.amb_e
-	env.fog_light_color = k.fog
+	horizon = (k.hor as Color).lerp(grey, gloom * 0.7)
+	env.ambient_light_color = (k.amb as Color).lerp(grey.lightened(0.2), gloom * 0.5)
+	env.ambient_light_energy = k.amb_e * lerpf(1.0, 1.1, gloom) + lightning * 0.8
+	env.fog_light_color = (k.fog as Color).lerp(grey.lightened(0.15), gloom * 0.7)
 	env.fog_light_energy = 1.0
+	env.fog_density = 0.0014 + weather.fog * 0.02 + weather.rain * 0.004
+	env.fog_sky_affect = weather.fog * 0.8
 	env.glow_intensity = lerpf(0.5, 0.9, night_factor)
-	env.adjustment_saturation = lerpf(1.06, 0.72, night_factor)
-	cloud_tint = k.cloud
-	sky_mat.set_shader_parameter("top_color", Vector3(k.top.r, k.top.g, k.top.b))
-	sky_mat.set_shader_parameter("horizon_color", Vector3(k.hor.r, k.hor.g, k.hor.b))
-	var ground: Color = k.hor.lerp(Color(0.3, 0.36, 0.3), 0.5)
+	env.adjustment_saturation = lerpf(1.06, 0.72, night_factor) * lerpf(1.0, 0.8, gloom)
+	cloud_tint = (k.cloud as Color).lerp(grey, gloom * 0.8)
+	var top: Color = (k.top as Color).lerp(grey.darkened(0.15), gloom * 0.85)
+	sky_mat.set_shader_parameter("top_color", Vector3(top.r, top.g, top.b))
+	sky_mat.set_shader_parameter("horizon_color", Vector3(horizon.r, horizon.g, horizon.b))
+	var ground: Color = horizon.lerp(Color(0.3, 0.36, 0.3), 0.5)
 	sky_mat.set_shader_parameter("ground_color", Vector3(ground.r, ground.g, ground.b))
 	sky_mat.set_shader_parameter("is_moon", 1.0 if is_moon else 0.0)
 	if is_moon:
-		sky_mat.set_shader_parameter("disc_color", Vector3(0.85, 0.9, 1.0))
+		sky_mat.set_shader_parameter("disc_color", Vector3(0.85, 0.9, 1.0) * (1.0 - gloom * 0.8))
 		sky_mat.set_shader_parameter("disc_size", 0.045)
 	else:
 		var lc: Color = k.light
-		sky_mat.set_shader_parameter("disc_color", Vector3(lc.r, lc.g, lc.b * 0.9))
+		sky_mat.set_shader_parameter("disc_color", Vector3(lc.r, lc.g, lc.b * 0.9) * (1.0 - gloom * 0.85))
 		sky_mat.set_shader_parameter("disc_size", 0.04)
-	sky_mat.set_shader_parameter("stars", night_factor)
-	sky_mat.set_shader_parameter("cloud_color", Vector3(k.cloud.r, k.cloud.g, k.cloud.b))
-	var cs: Color = k.cloud.lerp(k.top, 0.45)
+	sky_mat.set_shader_parameter("stars", night_factor * (1.0 - cloud))
+	sky_mat.set_shader_parameter("cloud_color", Vector3(cloud_tint.r, cloud_tint.g, cloud_tint.b))
+	var cs: Color = cloud_tint.lerp(top, 0.45).darkened(gloom * 0.3)
 	sky_mat.set_shader_parameter("cloud_shade", Vector3(cs.r, cs.g, cs.b))
-	sky_mat.set_shader_parameter("glow_amount", 1.0 - night_factor)
+	sky_mat.set_shader_parameter("cloud_cover", lerpf(0.3, 0.98, cloud))
+	sky_mat.set_shader_parameter("glow_amount", (1.0 - night_factor) * (1.0 - gloom))
 
 static func _dir(elev: float, az: float) -> Vector3:
 	# az 0 = east (+X), 90deg = south (+Z)

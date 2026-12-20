@@ -1,0 +1,413 @@
+"""Trees: birch, oak, maple, elder, starwood (+ stump/fallen) and decorative blossom, willow, fir.
+Run:  source /home/claude/tools/bpyenv/bin/activate && python tools/envart/gen_trees.py [species...]
+"""
+import sys, os, math, random
+sys.path.insert(0, os.path.dirname(__file__))
+from envlib import *
+
+
+# ---------------------------------------------------------------------------------- trunk helpers
+def spine(height, bend=(0.0, 0.0), n=12, wiggle=0.15, seed=0, start=-0.3):
+    pts = []
+    for i in range(n):
+        t = i / (n - 1)
+        z = start + (height - start) * t
+        x = bend[0] * t * t + wiggle * noise.noise(Vector((t * 2.5, seed * 1.7, 0.3)))
+        y = bend[1] * t * t + wiggle * noise.noise(Vector((seed * 2.3, t * 2.5, 0.7)))
+        pts.append(Vector((x, y, z)))
+    return pts
+
+
+def trunk_radii(n, r0, r1, flare=0.6, flare_pow=5):
+    return [(r0 + (r1 - r0) * (i / (n - 1))) * (1 + flare * (1 - i / (n - 1)) ** flare_pow) for i in range(n)]
+
+
+def add_roots(a, mat, r0, count=5, length=1.2, seed=0, rr=0.45, height=0.7):
+    rnd = random.Random(seed)
+    for k in range(count):
+        ang = 2 * math.pi * k / count + rnd.uniform(-0.35, 0.35)
+        L = length * rnd.uniform(0.75, 1.15)
+        d = Vector((math.cos(ang), math.sin(ang), 0))
+        pts = [d * r0 * 0.2 + Vector((0, 0, height)), d * (r0 * 0.8) + Vector((0, 0, height * 0.45)),
+               d * (r0 + L * 0.5) + Vector((0, 0, 0.06)), d * (r0 + L) + Vector((0, 0, -0.3))]
+        rad = [r0 * rr, r0 * rr * 0.85, r0 * rr * 0.6, r0 * rr * 0.38]
+        a.add(subsurf(tube(pts, rad, sides=8), 1), mat)
+
+
+def add_branch(a, mat, p0, p1, r0, r1, bend=(0, 0, 0.4), seed=0, sides=8, obj="Body"):
+    pts = curve_pts(p0, p1, bend, n=7, noise_amp=0.12, seed=seed)
+    rad = [r0 + (r1 - r0) * i / 6 for i in range(7)]
+    a.add(tube(pts, rad, sides=sides), mat, obj=obj)
+
+
+def add_leaves(a, center, radii, mats, count, size, seed=0, obj="Canopy", weights=None, bvh=None):
+    """Small flat leaf tufts on the canopy surface, tilted outwards: breaks the silhouette into a leafy edge."""
+    rnd = random.Random(seed + 777)
+    c = Vector(center)
+    for i in range(count):
+        el = rnd.uniform(-0.45, 1.0)
+        az = rnd.uniform(0, 2 * math.pi)
+        d = Vector((math.cos(az) * (1 - el * el) ** 0.5, math.sin(az) * (1 - el * el) ** 0.5, el))
+        p = c + Vector((d.x * radii[0], d.y * radii[1], d.z * radii[2])) * rnd.uniform(0.9, 1.04)
+        if bvh is not None:
+            start = c + d * (max(radii) * 3.0)
+            hit = bvh.ray_cast(start, -d, max(radii) * 3.0)
+            if hit[0] is not None:
+                p = hit[0] - d * size * 0.15
+                d = (d * 0.5 + hit[1] * 0.5).normalized()
+        s = size * rnd.uniform(0.75, 1.25)
+        bm = sphere(1.0, 6, 3, scale=(s * 1.0, s * 0.55, s * 0.16))
+        R = d.to_track_quat("Z", "Y").to_matrix().to_4x4() @ Matrix.Rotation(rnd.uniform(0, 6.28), 4, "Z") @ Matrix.Rotation(math.radians(rnd.uniform(40, 70)), 4, "X")
+        bmesh.ops.transform(bm, matrix=Matrix.Translation(p) @ R @ Matrix.Translation(Vector((0, s * 0.6, 0))), verts=bm.verts)
+        m = rnd.choices(mats, weights=weights)[0] if weights else mats[i % len(mats)]
+        j = rnd.uniform(-0.05, 0.05)
+        a.add(bm, m, obj=obj, sharp=None, tint=(1 + j, 1 + j * 0.8, 1 + j * 0.4))
+
+
+def add_canopy(a, center, radii, mats, n=16, blob_r=(0.45, 0.7), seed=0, amp=0.18, shell=0.75, blend=0.85,
+               obj="Canopy", flat_bottom=0.35, sub=2, weights=None, leaves=None, leaf_size=0.27):
+    """Blobs on an ellipsoid, each with a material from mats (weighted), plus leafy edge tufts."""
+    rnd = random.Random(seed)
+    if leaves is None:
+        leaves = int(16 * (radii[0] * radii[1] + radii[1] * radii[2] + radii[0] * radii[2]) / 3)
+    start_idx = len(a.parts.get(obj, []))
+    cx, cy, cz = center
+    rx, ry, rz = radii
+    for i in range(n):
+        k = (i + 0.5) / n
+        z = 1 - 2 * k * (1 - flat_bottom * 0.5)
+        z = max(-0.65, min(1.0, z))
+        rr = math.sqrt(max(0.0, 1 - z * z))
+        ang = i * 2.39996 + rnd.uniform(-0.3, 0.3)
+        sh = rnd.uniform(shell, 1.0)
+        pos = (cx + math.cos(ang) * rr * rx * sh, cy + math.sin(ang) * rr * ry * sh, cz + z * rz * sh)
+        br = rnd.uniform(*blob_r) * min(rx, ry, rz)
+        sub = 3 if br > 0.75 else 2
+        m = rnd.choices(mats, weights=weights)[0] if weights else mats[i % len(mats)]
+        j = rnd.uniform(-0.025, 0.025)
+        a.add(blob(br, loc=pos, sub=sub, amp=amp, freq=1.8, seed=seed * 31 + i,
+                   scale=(1, 1, rnd.uniform(0.8, 0.95))), m, obj=obj, sharp=None, tint=(1 + j, 1 + j, 1 + j * 0.5))
+    a.add(blob(1.0, loc=center, scale=(rx * 0.82, ry * 0.82, rz * 0.78), sub=sub, amp=0.1, seed=seed + 99),
+          mats[0], obj=obj, sharp=None, tint=(0.97, 0.97, 0.97))
+    if leaves:
+        from mathutils.bvhtree import BVHTree
+        bvh = BVHTree.FromBMesh(merge(*[p[0] for p in a.parts[obj][start_idx:]]))
+        add_leaves(a, center, radii, mats, leaves, leaf_size, seed, obj, weights, bvh=bvh)
+
+
+def bark_set(a, pts, radii, mat, sides=14, sub=True):
+    bm = tube(pts, radii, sides=sides)
+    if sub:
+        bm = subsurf(bm, 1)
+    a.add(bm, mat)
+
+
+def stump_and_fallen(species, bark, r_cut, cut_h, log_len, log_r_end, root_mat=None, roots=5, root_len=1.0,
+                     seed=0, extra=None, leaf_mats=None):
+    # ---- stump
+    a = Asset(species + "_stump", seed)
+    pts = spine(cut_h, (0, 0), n=5, wiggle=0.03, seed=seed, start=-0.25)
+    rad = trunk_radii(5, r_cut * 1.05, r_cut, 0.35, 3)
+    bark_set(a, pts, rad, bark)
+    top = pts[-1]
+    a.add(cyl(r_cut * 0.93, r_cut * 0.9, 0.05, 20, loc=(top.x, top.y, top.z - 0.02), bev=0.015), "log_end")
+    for k, rr in enumerate((0.3, 0.55, 0.78)):
+        a.add(torus(r_cut * rr, 0.012, 24, 4, loc=(top.x, top.y, top.z + 0.03)), "log_ring")
+    add_roots(a, root_mat or bark, r_cut, roots, root_len, seed)
+    if extra:
+        extra(a, "stump")
+    a.export("trees")
+    # ---- fallen trunk: lies along +X from the cut, origin at the cut base
+    a = Asset(species + "_fallen", seed + 1)
+    n = 9
+    pts = []
+    for i in range(n):
+        t = i / (n - 1)
+        pts.append(Vector((0.15 + log_len * t, 0.15 * noise.noise(Vector((t * 2, seed, 0))), 0)))
+    rad = [r_cut * 0.95 + (log_r_end - r_cut * 0.95) * (i / (n - 1)) for i in range(n)]
+    for i, p in enumerate(pts):
+        p.z = rad[i] * 0.92
+    bm = tube(pts, rad, sides=18)
+    a.add(bm, bark, sharp=60)
+    a.add(cyl(rad[0] * 0.9, rad[0] * 0.9, 0.04, 24, loc=(0.17, pts[0].y, rad[0] * 0.92), rot=(0, -90, 0)), "log_end")
+    for rr in (0.3, 0.6):
+        a.add(torus(rad[0] * rr, 0.012, 24, 4, loc=(0.125, pts[0].y, rad[0] * 0.92), rot=(0, 90, 0)), "log_ring")
+    rnd = random.Random(seed)
+    for k in range(3):
+        t = 0.35 + 0.22 * k
+        p = pts[int(t * (n - 1))]
+        side = 1 if k % 2 else -1
+        r = rad[int(t * (n - 1))]
+        p0 = p + Vector((0, side * r * 0.5, r * 0.4))
+        p1 = p0 + Vector((rnd.uniform(0.4, 0.8), side * rnd.uniform(0.6, 1.1), rnd.uniform(0.3, 0.7)))
+        add_branch(a, bark, p0, p1, r * 0.3, r * 0.1, bend=(0, 0, 0.1), seed=seed + k)
+        if leaf_mats:
+            a.add(blob(0.35 + r * 0.4, loc=p1, sub=2, amp=0.2, seed=k), leaf_mats[k % len(leaf_mats)], obj="Leaves", sharp=None)
+    if leaf_mats:
+        end = pts[-1]
+        for k in range(3):
+            a.add(blob(0.5 + log_r_end, loc=end + Vector((0.3 + k * 0.25, (k - 1) * 0.45, 0.25 + 0.1 * k)), sub=2,
+                       amp=0.2, seed=10 + k), leaf_mats[k % len(leaf_mats)], obj="Leaves", sharp=None)
+    if extra:
+        extra(a, "fallen")
+    a.export("trees")
+
+
+# ---------------------------------------------------------------------------------- species
+def birch():
+    a = Asset("birch", 11)
+    H = 6.2
+    pts = spine(H, (0.25, -0.1), 12, 0.12, seed=3)
+    rad = trunk_radii(12, 0.24, 0.09, 0.35, 4)
+    bark_set(a, pts, rad, "bark_birch")
+    rnd = random.Random(5)
+    # dark birch marks wrapping the bark
+    for k in range(26):
+        i = rnd.randint(1, 9)
+        t = rnd.random()
+        p = pts[i].lerp(pts[i + 1], t)
+        r = rad[i] + (rad[i + 1] - rad[i]) * t
+        ang = rnd.uniform(0, 2 * math.pi)
+        d = Vector((math.cos(ang), math.sin(ang), 0))
+        a.add(sphere(1.0, 10, 6, loc=p + d * r * 0.92, scale=(r * rnd.uniform(0.35, 0.7), 0.025, 0.022 + rnd.random() * 0.02),
+                     rot=(0, 0, math.degrees(ang) + 90)), "bark_birch_mark", sharp=None)
+    add_roots(a, "bark_birch", 0.24, 4, 0.5, 3, rr=0.4, height=0.4)
+    # branches up into the clumps
+    for k, (p1, h0) in enumerate(((Vector((1.0, 0.3, 4.6)), 3.2), (Vector((-0.8, -0.4, 5.3)), 3.8), (Vector((0.4, 0.9, 6.3)), 4.6))):
+        i = int(h0 / H * 11)
+        add_branch(a, "bark_birch", pts[i], p1, rad[i] * 0.45, 0.04, bend=(0, 0, 0.25), seed=k)
+    # light, airy canopy of a few separate clumps
+    clumps = [((0.9, 0.3, 4.6), (1.15, 1.1, 1.0)), ((-0.75, -0.35, 5.4), (1.2, 1.15, 1.05)),
+              ((0.45, 0.65, 6.5), (1.1, 1.05, 1.0)), ((0.2, -0.3, 7.3), (0.85, 0.85, 0.8))]
+    for k, (c, r) in enumerate(clumps):
+        add_canopy(a, c, r, ["leaf_birch"], n=7, blob_r=(0.5, 0.75), seed=20 + k, amp=0.2)
+    a.set_proxy("Canopy", (Vector((0.25, 0.1, 5.8)), Vector((2.0, 1.9, 2.4)), 0.7))
+    a.export("trees")
+    stump_and_fallen("birch", "bark_birch", 0.22, 0.6, 5.0, 0.08, seed=11, leaf_mats=["leaf_birch"])
+
+
+def oak():
+    a = Asset("oak", 21)
+    pts = spine(3.4, (0.1, 0.15), 8, 0.1, seed=7)
+    rad = trunk_radii(8, 0.58, 0.42, 0.55, 4)
+    bark_set(a, pts, rad, "bark")
+    add_roots(a, "bark", 0.58, 6, 1.1, 21, rr=0.5, height=0.8)
+    top = pts[-1]
+    rnd = random.Random(2)
+    ends = []
+    for k in range(5):
+        ang = 2 * math.pi * k / 5 + 0.3
+        p1 = Vector((math.cos(ang) * 2.4, math.sin(ang) * 2.2, 5.0 + rnd.uniform(-0.4, 0.6)))
+        add_branch(a, "bark", top - Vector((0, 0, 0.4)), p1, 0.3, 0.1, bend=(0, 0, 0.5), seed=k)
+        ends.append(p1)
+    add_branch(a, "bark", top, Vector((0.2, 0, 6.6)), 0.32, 0.1, bend=(0.2, 0, 0), seed=9)
+    add_canopy(a, (0.1, 0.1, 6.0), (3.9, 3.7, 2.6), ["leaf_oak"], n=26, blob_r=(0.42, 0.62), seed=31, shell=0.8)
+    # a few lower drooping clumps for a fluffy, generous silhouette
+    for k, e in enumerate(ends[:4]):
+        add_canopy(a, (e.x * 1.25, e.y * 1.25, 4.6), (1.25, 1.25, 0.95), ["leaf_oak"], n=5, seed=40 + k, amp=0.22)
+    a.set_proxy("Canopy", (Vector((0.1, 0.1, 5.7)), Vector((4.4, 4.2, 2.9)), 0.85))
+    a.export("trees")
+    stump_and_fallen("oak", "bark", 0.5, 0.75, 4.6, 0.3, roots=6, root_len=1.0, seed=21, leaf_mats=["leaf_oak"])
+
+
+def maple():
+    a = Asset("maple", 31)
+    pts = spine(3.6, (-0.2, 0.1), 9, 0.14, seed=11)
+    rad = trunk_radii(9, 0.4, 0.26, 0.5, 4)
+    bark_set(a, pts, rad, "bark_maple")
+    add_roots(a, "bark_maple", 0.4, 5, 0.9, 31, rr=0.45, height=0.6)
+    top = pts[-1]
+    for k in range(4):
+        ang = 2 * math.pi * k / 4 + 0.8
+        p1 = Vector((math.cos(ang) * 1.7, math.sin(ang) * 1.7, 5.4))
+        add_branch(a, "bark_maple", top - Vector((0, 0, 0.3)), p1, 0.2, 0.06, bend=(0, 0, 0.4), seed=k + 4)
+    # layered, slightly tall-round crown in reds and oranges
+    add_canopy(a, (-0.2, 0.1, 6.0), (2.9, 2.8, 2.9), ["leaf_maple", "leaf_maple_b"], n=26, blob_r=(0.4, 0.6),
+               seed=51, shell=0.78, weights=[0.62, 0.38])
+    add_canopy(a, (-0.3, 0.2, 8.4), (1.5, 1.5, 1.1), ["leaf_maple_b", "leaf_maple"], n=6, seed=52)
+    a.set_proxy("Canopy", (Vector((-0.2, 0.1, 6.5)), Vector((3.2, 3.1, 3.4)), 0.85))
+    a.export("trees")
+    stump_and_fallen("maple", "bark_maple", 0.36, 0.65, 5.2, 0.14, seed=31, leaf_mats=["leaf_maple", "leaf_maple_b"])
+
+
+def elder_extra(a, which):
+    rnd = random.Random(7)
+    for k in range(6 if which == "stump" else 5):
+        if which == "stump":
+            ang = rnd.uniform(0, 2 * math.pi)
+            p = (math.cos(ang) * 0.9, math.sin(ang) * 0.9, rnd.uniform(0.3, 0.9))
+        else:
+            p = (rnd.uniform(0.5, 6.0), rnd.uniform(-0.3, 0.3), 1.6)
+        a.add(blob(0.35, loc=p, scale=(1.2, 1.2, 0.45), sub=2, amp=0.25, seed=k), "bark_moss", sharp=None)
+
+
+def elder():
+    a = Asset("elder", 41)
+    a.ao_height = 1.2
+    # three twisted strands spiralling around each other make a gnarled ancient trunk
+    H = 7.5
+    for s in range(3):
+        pts = []
+        for i in range(14):
+            t = i / 13
+            ang = s * 2 * math.pi / 3 + t * 2.6
+            rr = 0.55 * (1 - 0.35 * t)
+            pts.append(Vector((math.cos(ang) * rr + 0.3 * t * t, math.sin(ang) * rr, -0.3 + (H + 0.3) * t)))
+        rad = [0.85 * (1 - 0.45 * i / 13) * (1 + 0.5 * (1 - i / 13) ** 4) for i in range(14)]
+        bark_set(a, pts, rad, "bark_elder", sides=12)
+    a.add(subsurf(tube(spine(H - 1, (0.2, 0), 8, 0.1, seed=1), trunk_radii(8, 1.2, 0.8, 0.4, 3), sides=14), 1), "bark_elder")
+    # big buttress roots
+    add_roots(a, "bark_elder", 1.3, 7, 2.4, 41, rr=0.55, height=1.6)
+    # mossy patches
+    rnd = random.Random(3)
+    for k in range(9):
+        ang = rnd.uniform(0, 2 * math.pi)
+        z = rnd.uniform(0.4, 5.5)
+        r = 1.25 * (1 - 0.35 * z / H)
+        a.add(blob(0.42, loc=(math.cos(ang) * r, math.sin(ang) * r, z), scale=(1.1, 1.1, 0.6), sub=2, amp=0.3, seed=k),
+              "bark_moss", sharp=None)
+    # great arms reaching out to separate cloud-like lobes
+    lobes = [((4.2, 1.0, 10.0), (3.2, 3.0, 2.3)), ((-3.6, 2.4, 10.8), (3.0, 2.9, 2.3)), ((-0.6, -3.9, 10.2), (3.1, 2.9, 2.2)),
+             ((0.6, 0.4, 13.0), (3.4, 3.3, 2.4)), ((2.2, -2.2, 12.0), (2.4, 2.4, 1.9))]
+    for k, (c, r) in enumerate(lobes):
+        p0 = Vector((0.3, 0, H - 1.2))
+        p1 = Vector(c) - Vector((0, 0, r[2] * 0.4))
+        add_branch(a, "bark_elder", p0, p1, 0.55, 0.18, bend=(0, 0, 1.0), seed=k + 20, sides=10)
+        add_canopy(a, c, r, ["leaf_elder"], n=14, blob_r=(0.45, 0.65), seed=60 + k, shell=0.8)
+    a.set_proxy("Canopy", (Vector((0.4, 0.0, 11.0)), Vector((7.0, 6.5, 4.0)), 0.75))
+    a.export("trees")
+    stump_and_fallen("elder", "bark_elder", 1.25, 1.1, 8.0, 0.55, roots=7, root_len=2.0, seed=41, extra=elder_extra,
+                     leaf_mats=["leaf_elder"])
+
+
+def star_shape(r_out, r_in, th, loc=(0, 0, 0), rot=(0, 0, 0), points=5):
+    prof = []
+    for i in range(points * 2):
+        ang = math.pi / 2 + math.pi * i / points
+        r = r_out if i % 2 == 0 else r_in
+        prof.append((math.cos(ang) * r, math.sin(ang) * r))
+    bm = prism(prof, th, axis="y")
+    bevel(bm, th * 0.35, 2)
+    xf(bm, loc=loc, rot=rot)
+    return bm
+
+
+def starwood_extra(a, which):
+    rnd = random.Random(9)
+    for k in range(5):
+        if which == "stump":
+            ang = rnd.uniform(0, 2 * math.pi)
+            p = (math.cos(ang) * 0.75, math.sin(ang) * 0.75, 0.15)
+        else:
+            p = (rnd.uniform(0.6, 5.5), rnd.choice((-0.45, 0.45)), 0.12)
+        a.add(crystal(0.35, 0.07, loc=p, rot=(rnd.uniform(-25, 25), rnd.uniform(-25, 25), 0)), "starstone_glow", sharp=30)
+
+
+def starwood():
+    a = Asset("starwood", 51)
+    H = 6.0
+    for s in range(2):
+        pts = []
+        for i in range(14):
+            t = i / 13
+            ang = s * math.pi + t * 4.0
+            rr = 0.16 * (1 - 0.3 * t)
+            pts.append(Vector((math.cos(ang) * rr - 0.4 * t * t, math.sin(ang) * rr + 0.2 * t, -0.3 + (H + 0.3) * t)))
+        rad = [0.26 * (1 - 0.5 * i / 13) * (1 + 0.6 * (1 - i / 13) ** 4) for i in range(14)]
+        bark_set(a, pts, rad, "bark_star", sides=10)
+    add_roots(a, "bark_star", 0.35, 5, 0.9, 51, rr=0.45, height=0.5)
+    top = Vector((-0.4, 0.2, H))
+    for k in range(4):
+        ang = 2 * math.pi * k / 4 + 0.4
+        p1 = Vector((math.cos(ang) * 1.6 - 0.4, math.sin(ang) * 1.6 + 0.2, 7.0 + 0.4 * (k % 2)))
+        add_branch(a, "bark_star", top - Vector((0, 0, 0.6)), p1, 0.13, 0.04, bend=(0, 0, 0.5), seed=k + 70)
+    # swirly, teardrop crown of glowing violet-blue leaves
+    add_canopy(a, (-0.4, 0.2, 7.4), (2.4, 2.4, 2.2), ["leaf_star"], n=20, blob_r=(0.42, 0.6), seed=81, shell=0.8)
+    add_canopy(a, (-0.5, 0.25, 9.4), (1.2, 1.2, 1.0), ["leaf_star"], n=6, seed=82)
+    # hanging star fruit (sway with the canopy)
+    rnd = random.Random(4)
+    for k in range(7):
+        ang = 2 * math.pi * k / 7 + rnd.uniform(-0.2, 0.2)
+        rr = rnd.uniform(1.6, 2.3)
+        base = Vector((-0.4 + math.cos(ang) * rr, 0.2 + math.sin(ang) * rr, 6.3 + rnd.uniform(-0.2, 0.3)))
+        drop = rnd.uniform(0.4, 0.8)
+        a.add(tube([base, base - Vector((0, 0, drop))], 0.012, sides=4), "bark_star", obj="Canopy")
+        a.add(star_shape(0.17, 0.08, 0.07, loc=base - Vector((0, 0, drop + 0.15)), rot=(0, 0, math.degrees(ang))),
+              "star_glow", obj="Canopy", sharp=60)
+    starwood_extra(a, "tree")
+    a.set_proxy("Canopy", (Vector((-0.4, 0.2, 7.9)), Vector((2.6, 2.6, 2.6)), 0.8))
+    a.export("trees")
+    stump_and_fallen("starwood", "bark_star", 0.3, 0.6, 5.5, 0.1, seed=51, extra=starwood_extra, leaf_mats=["leaf_star"])
+
+
+# ---------------------------------------------------------------------------------- decorative
+def blossom():
+    a = Asset("blossom_tree", 61)
+    pts = spine(2.8, (0.4, 0.0), 8, 0.12, seed=21)
+    rad = trunk_radii(8, 0.32, 0.2, 0.5, 4)
+    bark_set(a, pts, rad, "bark_dark")
+    add_roots(a, "bark_dark", 0.32, 5, 0.8, 61, rr=0.45, height=0.5)
+    top = pts[-1]
+    for k in range(4):
+        ang = 2 * math.pi * k / 4 + 0.2
+        p1 = Vector((math.cos(ang) * 2.0 + 0.4, math.sin(ang) * 1.8, 4.2))
+        add_branch(a, "bark_dark", top - Vector((0, 0, 0.2)), p1, 0.16, 0.05, bend=(0, 0, 0.3), seed=k + 90)
+    add_canopy(a, (0.4, 0.0, 4.6), (3.0, 2.8, 1.8), ["leaf_blossom", "petal_white"], n=24, blob_r=(0.42, 0.62), seed=91,
+               weights=[0.85, 0.15])
+    a.set_proxy("Canopy", (Vector((0.4, 0.0, 4.5)), Vector((3.3, 3.1, 2.1)), 0.85))
+    a.export("trees")
+
+
+def willow():
+    a = Asset("willow", 71)
+    pts = spine(3.4, (-0.3, 0.2), 9, 0.2, seed=31)
+    rad = trunk_radii(9, 0.5, 0.3, 0.6, 4)
+    bark_set(a, pts, rad, "bark_willow")
+    add_roots(a, "bark_willow", 0.5, 6, 1.1, 71, rr=0.5, height=0.7)
+    top = pts[-1]
+    add_canopy(a, (-0.3, 0.2, 5.4), (3.0, 3.0, 1.8), ["leaf_willow"], n=18, blob_r=(0.42, 0.6), seed=101, flat_bottom=0.8)
+    rnd = random.Random(8)
+    # long drooping curtains of leaves
+    for k in range(34):
+        ang = 2 * math.pi * k / 34 + rnd.uniform(-0.08, 0.08)
+        rr = rnd.uniform(2.3, 3.3)
+        p0 = Vector((-0.3 + math.cos(ang) * rr, 0.2 + math.sin(ang) * rr, 5.2 + rnd.uniform(-0.3, 0.3)))
+        out = Vector((math.cos(ang), math.sin(ang), 0)) * rnd.uniform(0.3, 0.6)
+        L = rnd.uniform(2.6, 4.0)
+        ptsw = [p0, p0 + out * 0.8 - Vector((0, 0, L * 0.35)), p0 + out - Vector((0, 0, L * 0.7)), p0 + out * 1.05 - Vector((0, 0, L))]
+        rw = [0.32, 0.26, 0.2, 0.06]
+        bm = subsurf(tube(ptsw, rw, sides=6), 1)
+        xf(bm, loc=(0, 0, 0))
+        a.add(bm, "leaf_willow", obj="Canopy", sharp=None)
+    a.set_proxy("Canopy", (Vector((-0.3, 0.2, 4.4)), Vector((3.6, 3.6, 3.2)), 0.6))
+    a.export("trees")
+
+
+def fir():
+    a = Asset("fir", 81)
+    pts = spine(6.5, (0, 0), 8, 0.05, seed=41)
+    bark_set(a, pts, trunk_radii(8, 0.3, 0.06, 0.4, 4), "bark")
+    add_roots(a, "bark", 0.3, 5, 0.6, 81, rr=0.4, height=0.4)
+    # stacked soft tiers that droop at the edges
+    tiers = [(1.6, 2.4, 1.1), (2.9, 1.95, 1.0), (4.1, 1.5, 0.9), (5.2, 1.05, 0.8), (6.2, 0.62, 0.7)]
+    for k, (z, r, h) in enumerate(tiers):
+        bm = cyl(r, r * 0.25, h * 1.4, 18, loc=(0, 0, z - h * 0.2))
+        for v in bm.verts:
+            d = math.hypot(v.co.x, v.co.y)
+            v.co.z -= 0.3 * (d / r) ** 2
+        bm = subsurf(bm, 2)
+        wobble(bm, 0.08, 1.6, k)
+        a.add(bm, "leaf_hedge", obj="Canopy", sharp=None)
+    a.add(blob(0.35, loc=(0, 0, 7.0), scale=(1, 1, 1.3), seed=3), "leaf_hedge", obj="Canopy", sharp=None)
+    a.set_proxy("Canopy", (Vector((0, 0, 3.9)), Vector((2.4, 2.4, 3.6)), 0.55))
+    a.export("trees")
+
+
+ALL = {"birch": birch, "oak": oak, "maple": maple, "elder": elder, "starwood": starwood,
+       "blossom": blossom, "willow": willow, "fir": fir}
+
+if __name__ == "__main__":
+    want = [x for x in sys.argv[1:] if x in ALL] or list(ALL)
+    for w in want:
+        reset()
+        ALL[w]()

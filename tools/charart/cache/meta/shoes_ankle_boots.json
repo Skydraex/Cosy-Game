@@ -1,0 +1,17 @@
+{
+ "label": "Lace-up Ankle Boots",
+ "hides": [
+  "Body_Feet"
+ ],
+ "colours": {
+  "primary": "Boots",
+  "secondary": "Sole"
+ },
+ "slot": "shoes",
+ "id": "ankle_boots",
+ "tris": 3997,
+ "materials": [
+  "primary",
+  "secondary"
+ ]
+}

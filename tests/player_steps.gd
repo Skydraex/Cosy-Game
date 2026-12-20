@@ -9,6 +9,8 @@ static func run(tree: SceneTree) -> void:
 		return
 	print("[player_steps] player at ", p.global_position, " on_floor=", p.is_on_floor())
 	await smoke.snap("/tmp/p_0_idle.png")
+	var at: AnimationTree = p.model.anim_tree
+	print("[player_steps] state=", at.get("parameters/state/current_state"), " blend=", at.get("parameters/loco/blend_position"), " upper=", at.get("parameters/upper/blend_amount"), " air=", p.net_air, " act=", p.model.current_action(), " active=", at.active, " cb=", at.callback_mode_process)
 	Input.action_press("move_forward")
 	await tree.create_timer(0.8).timeout
 	print("[player_steps] after walk ", p.global_position, " speed=", p.net_speed)

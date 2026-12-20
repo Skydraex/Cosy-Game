@@ -32,6 +32,13 @@ var _clouds: Array = []          # Node3D
 var _cloud_mat: ShaderMaterial
 var _fans: Array = []            # windmill fan nodes
 var _water: WorldWater
+var features: WorldFeatures
+var village: WorldVillage
+var wind := 0.35
+## Village/outlying buildings: [{role, model, pos: Vector3, face: float, depth: float}]
+var buildings: Array = []
+## Named places contributed by scenery (bench seats, patio spots...)
+var extra_markers := {}
 
 func build(g: TerrainGen, s: WorldSpawns, sk: SkyCycle) -> void:
 	name = "Scenery"
@@ -39,14 +46,19 @@ func build(g: TerrainGen, s: WorldSpawns, sk: SkyCycle) -> void:
 	spawns = s
 	sky = sk
 	_rng.seed = Layout.SEED + 101
-	_build_village()
-	_build_dock()
+	village = WorldVillage.new()
+	village.build(self, self)
+	buildings = village.buildings
 	_build_bridge()
 	_build_trees()
 	_build_boulders()
 	_build_mountains()
 	_build_water_plants()
 	_build_foliage()
+	features = WorldFeatures.new()
+	add_child(features)
+	features.build(gen, self)
+	_build_plot_surrounds()
 	_flush_batches()
 	_build_clouds()
 	_water = get_parent().get_node_or_null("Water") as WorldWater
@@ -73,10 +85,12 @@ func _process(delta: float) -> void:
 		n.position.x += delta * n.get_meta("speed", 1.0)
 		if n.position.x > 340.0:
 			n.position.x = -340.0
-	for f in _fans:
-		(f as Node3D).rotate_object_local(Vector3(0, 0, 1), delta * 0.6)
+	if village:
+		village.update(nf, delta, wind)
 	if _water:
 		_water.set_look(sky.horizon, nf)
+	if features:
+		features.set_night(nf)
 
 # ================================================================================ model helpers
 func _load_mesh(path: String) -> Array:
@@ -207,132 +221,91 @@ func _ground(x: float, z: float) -> Vector3:
 	return Vector3(x, gen.height_at(x, z), z)
 
 # ================================================================================ village
-## Buildings around the plaza edge: [angle_deg (atan2 z,x), radius, model, scale]
-const VILLAGE_BUILDINGS := [
-	[34.0, 34.0, "building_home_A", 7.0],
-	[56.0, 34.0, "building_home_B", 7.0],
-	[75.0, 35.0, "building_home_A", 7.0],
-	[113.0, 34.0, "building_home_B", 7.0],
-	[139.0, 34.0, "building_tavern", 7.0],
-	[196.0, 33.0, "building_blacksmith", 7.0],
-	[250.0, 34.0, "building_home_A", 7.0],
-	[272.0, 31.0, "building_market", 6.5],
-	[294.0, 34.0, "building_home_B", 7.0],
-	[334.0, 34.0, "building_home_A", 7.0],
-]
-const BUILDING_COLOURS := ["yellow", "blue", "green", "red"]
+## Outlying cottages: [role, position, model, colour]
+const COTTAGES := [["forest_cabin", Vector3(-48, 0, -80), "cottage_tall", "green"]]
 
-func _bld(model: String, colour: String) -> String:
-	return "%s%s/%s_%s.gltf" % [BLD, colour, model, colour]
+## Lookdev models override KayKit ones when present: assets/custom/environment/buildings/<role|model>.glb
+const ENV_DIR := "res://assets/custom/environment/"
 
-func _build_village() -> void:
-	var v := Node3D.new()
-	v.name = "Village"
-	add_child(v)
-	var colours := ["yellow", "blue", "yellow", "green", "yellow", "red", "blue", "yellow", "green", "blue"]
-	for i in VILLAGE_BUILDINGS.size():
-		var b: Array = VILLAGE_BUILDINGS[i]
-		var a := deg_to_rad(b[0])
-		var pos := Vector3(cos(a) * b[1], 0, sin(a) * b[1])
-		var face := atan2(-pos.x, -pos.z)          # +Z of model towards plaza centre
-		var n := _place(_bld(b[2], colours[i]), pos, face, b[3], true, v)
-		_register_clear(pos, 6.0)
-		_building_props(pos, face, b[3])
-	# centre well
-	_place(_bld("building_well", "yellow"), Vector3(0, 0, 0), 0.3, 6.5, true, v)
-	_register_clear(Vector3.ZERO, 3.0)
-	# windmill just outside the ring with a spinning fan
-	var wpos := Vector3(cos(deg_to_rad(-14.0)) * 40.0, 0, sin(deg_to_rad(-14.0)) * 40.0)
-	var wm := _place(_bld("building_windmill", "yellow"), wpos, atan2(-wpos.x, -wpos.z) + PI * 0.15, 7.5, true, v)
-	if wm:
-		for f in wm.find_children("*fan*", "Node3D", true, false):
-			_fans.append(f)
-	_register_clear(wpos, 6.0)
-	# flags at road entrances
-	var flags := ["flag_red", "flag_yellow", "flag_blue", "flag_green"]
-	var fi := 0
-	for key in TerrainGen.PATHS:
-		var pts: Array = TerrainGen.PATHS[key]
-		var p0: Vector2 = pts[0]
-		var p1: Vector2 = pts[1]
-		var dir := (p1 - p0).normalized()
-		var side := Vector2(-dir.y, dir.x)
-		var base := p0 + dir * 5.0
-		for s in [-1.0, 1.0]:
-			var fp: Vector2 = base + side * 4.2 * s
-			_place(PROPS + flags[fi % flags.size()] + ".gltf", Vector3(fp.x, 0, fp.y), atan2(dir.x, dir.y), 5.0, false, v)
-			_add_cylinder(Vector3(fp.x, 0, fp.y), 0.25, 4.0)
-		fi += 1
-	# lamp posts around the plaza and along the roads
-	_lantern_mat = StandardMaterial3D.new()
-	_lantern_mat.albedo_color = Color(1.0, 0.85, 0.55)
-	_lantern_mat.emission_enabled = true
-	_lantern_mat.emission = Color(1.0, 0.72, 0.38)
-	_lantern_mat.emission_energy_multiplier = 0.4
-	for ang in [40.0, 72.0, 118.0, 150.0, 205.0, 255.0, 290.0, 342.0]:
-		var a := deg_to_rad(ang)
-		_lamp_post(Vector3(cos(a) * 22.0, 0, sin(a) * 22.0), true, v)
-	for key in TerrainGen.PATHS:
-		var pts: Array = TerrainGen.PATHS[key]
-		var poly: PackedVector2Array = gen.path_polylines[TerrainGen.PATHS.keys().find(key)]
-		var at := mini(poly.size() - 2, 14)
-		var p := poly[at]
-		var dir := (poly[at + 1] - poly[at - 1]).normalized()
-		var lp := p + Vector2(-dir.y, dir.x) * 3.4
-		_lamp_post(_ground(lp.x, lp.y), true, v)
-	# benches and planters around the well
-	for ang in [20.0, 200.0]:
-		var a := deg_to_rad(ang)
-		_bench(Vector3(cos(a) * 6.0, 0, sin(a) * 6.0), a + PI * 0.5, v)
-	for ang in [65.0, 155.0, 245.0, 335.0]:
-		var a := deg_to_rad(ang)
-		_planter(Vector3(cos(a) * 5.2, 0, sin(a) * 5.2), v)
-	# a cart and crates by the market, lumber by the blacksmith, a tent behind the tavern
-	_place(PROPS + "wheelbarrow.gltf", Vector3(9, 0, -27), 0.8, 5.0, true, v)
-	_place(PROPS + "resource_lumber.gltf", Vector3(-34, 0, -16), 0.3, 5.0, true, v)
-	_place(PROPS + "resource_stone.gltf", Vector3(-30, 0, -20), 1.1, 5.0, true, v)
-	_place(PROPS + "tent.gltf", Vector3(-30, 0, 33), 2.4, 5.5, true, v)
+static func env_model(sub: String, names: Array) -> String:
+	for n in names:
+		for ext in [".glb", ".gltf", ".tscn"]:
+			var p := "%s%s/%s%s" % [ENV_DIR, sub, n, ext]
+			if ResourceLoader.exists(p):
+				return p
+	return ""
+
+## Gate (road-facing edge midpoint) of each plot.
+static func plot_gate(i: int) -> Vector3:
+	var c: Vector3 = Layout.PLOTS[i]
+	var h := Layout.PLOT_SIZE * 0.5
+	match i:
+		0: return Vector3(c.x, 0, c.z - h)
+		1: return Vector3(c.x, 0, c.z + h)
+		2: return Vector3(c.x + h, 0, c.z)
+		_: return Vector3(c.x - h, 0, c.z)
+
+## Plots area dressing: lanterns at each gate, flower borders and hedges just outside the plot edge.
+func _build_plot_surrounds() -> void:
+	var root := Node3D.new()
+	root.name = "PlotSurrounds"
+	add_child(root)
+	var fm := _flower_mat()
+	var fl := WorldMeshes.flower()
+	var bushes := [WorldMeshes.bush(0), WorldMeshes.bush(1), WorldMeshes.bush(2)]
+	for i in Layout.PLOTS.size():
+		var c: Vector3 = Layout.PLOTS[i]
+		var gate := plot_gate(i)
+		var out := (gate - c).normalized()
+		var along := Vector3(-out.z, 0, out.x)
+		extra_markers["plot_%d_gate" % i] = gate + out * 2.0
+		for s: float in [-1.0, 1.0]:
+			village.lamp(gate + out * 1.2 + along * 4.5 * s, s > 0.0, root)
+		# flower border along all four edges (outside the plot), with a gap at the gate
+		var h := Layout.PLOT_SIZE * 0.5 + 1.4
+		for e in 4:
+			var n := Vector3([0, 0, 1, -1][e], 0, [1, -1, 0, 0][e])
+			var t := Vector3(-n.z, 0, n.x)
+			for k in 46:
+				var u := _rng.randf_range(-h, h)
+				var p := c + n * (h + _rng.randf_range(-0.4, 0.6)) + t * u
+				if p.distance_to(gate) < 6.0:
+					continue
+				var y := gen.height_at(p.x, p.z)
+				if n.dot(out) < -0.5 and k % 3 == 0:
+					# hedge along the back edge
+					var xf := Transform3D(Basis(Vector3.UP, _rng.randf() * TAU).scaled(Vector3(1.3, 1.0, 1.3)), Vector3(p.x, y - 0.1, p.z) + n * 0.8)
+					_add_inst("bush%d" % (k % 3), bushes[k % 3], _bush_material(), xf, Color(1, 1, 1, 1), 160.0, true)
+				else:
+					var fxf := Transform3D(Basis(Vector3.UP, _rng.randf() * TAU).scaled(Vector3.ONE * _rng.randf_range(1.0, 1.5)), Vector3(p.x, y - 0.02, p.z))
+					_add_inst("flower", fl, fm, fxf, _flower_colour(), 80.0, false, 32.0)
 
 func _register_clear(pos: Vector3, r: float) -> void:
 	spawns.occupy(pos.x, pos.y, pos.z, r)
-
-func _building_props(pos: Vector3, face: float, scale: float) -> void:
-	var choices := ["barrel", "crate_A_big", "crate_B_small", "sack", "crate_open", "bucket_water", "pallet"]
-	var basis := Basis(Vector3.UP, face)
-	var right := basis.x
-	var fwd := basis.z
-	for s in [-1.0, 1.0]:
-		if _rng.randf() < 0.25:
-			continue
-		var count := _rng.randi_range(1, 3)
-		var anchor: Vector3 = pos + right * s * (scale * 0.55 + 1.6) + fwd * _rng.randf_range(-1.0, 2.0)
-		for k in count:
-			var p: Vector3 = anchor + Vector3(_rng.randf_range(-1.2, 1.2), 0, _rng.randf_range(-1.2, 1.2))
-			if Vector2(p.x, p.z).length() < 24.0:
-				continue
-			var m: String = choices[_rng.randi() % choices.size()]
-			_place(PROPS + m + ".gltf", p, _rng.randf() * TAU, 5.0, true)
 
 func _lamp_post(pos: Vector3, with_light: bool, parent: Node) -> void:
 	var root := Node3D.new()
 	root.position = pos
 	parent.add_child(root)
-	var wood := WorldMeshes.mat(Color(0.33, 0.22, 0.14))
-	var iron := WorldMeshes.mat(Color(0.18, 0.17, 0.17), 0.5)
-	var parts := [
-		[WorldMeshes.box(Vector3(0.5, 0.35, 0.5), WorldMeshes.mat(Color(0.55, 0.53, 0.5))), Vector3(0, 0.17, 0)],
-		[WorldMeshes.box(Vector3(0.22, 3.3, 0.22), wood), Vector3(0, 1.85, 0)],
-		[WorldMeshes.box(Vector3(0.9, 0.14, 0.14), wood), Vector3(0.35, 3.35, 0)],
-		[WorldMeshes.box(Vector3(0.42, 0.08, 0.42), iron), Vector3(0.7, 3.05, 0)],
-		[WorldMeshes.box(Vector3(0.3, 0.42, 0.3), _lantern_mat), Vector3(0.7, 2.8, 0)],
-		[WorldMeshes.box(Vector3(0.38, 0.06, 0.38), iron), Vector3(0.7, 2.56, 0)],
-		[WorldMeshes.box(Vector3(0.05, 0.25, 0.05), iron), Vector3(0.7, 3.2, 0)],
-	]
-	for p in parts:
-		var mi := MeshInstance3D.new()
-		mi.mesh = p[0]
-		mi.position = p[1]
-		root.add_child(mi)
+	var wood := WorldMeshes.mat(Color(0.36, 0.24, 0.15))
+	var iron := WorldMeshes.mat(Color(0.2, 0.19, 0.2), 0.5)
+	var stone := _stone_mat(0.5)
+	_round_part(root, _cyl(0.32, 0.4, 0.4, 12), stone, Vector3(0, 0.2, 0))
+	_round_part(root, _cyl(0.09, 0.12, 3.3, 10), wood, Vector3(0, 1.85, 0))
+	var arm := _round_part(root, _cyl(0.05, 0.05, 0.85, 8), wood, Vector3(0.35, 3.35, 0))
+	arm.rotation.z = PI * 0.5
+	_round_part(root, _cyl(0.03, 0.22, 0.16, 10), iron, Vector3(0.72, 3.06, 0))
+	var glass := SphereMesh.new()
+	glass.radius = 0.17
+	glass.height = 0.38
+	glass.radial_segments = 12
+	glass.rings = 6
+	_round_part(root, glass, _lantern_mat, Vector3(0.72, 2.8, 0))
+	_round_part(root, _cyl(0.14, 0.05, 0.08, 10), iron, Vector3(0.72, 2.58, 0))
+	var finial := SphereMesh.new()
+	finial.radius = 0.1
+	finial.height = 0.2
+	_round_part(root, finial, wood, Vector3(0, 3.55, 0))
 	root.rotation.y = atan2(pos.x, pos.z) + PI * 0.5
 	_add_cylinder(pos, 0.3, 3.5)
 	_register_clear(pos, 1.0)
@@ -351,34 +324,47 @@ func _lamp_post(pos: Vector3, with_light: bool, parent: Node) -> void:
 		root.add_child(l)
 		_lamps.append(l)
 
+func _cyl(top: float, bottom: float, h: float, segs: int) -> CylinderMesh:
+	var c := CylinderMesh.new()
+	c.top_radius = top
+	c.bottom_radius = bottom
+	c.height = h
+	c.radial_segments = segs
+	c.rings = 1
+	return c
+
+func _round_part(parent: Node3D, mesh: Mesh, mat: Material, pos: Vector3) -> MeshInstance3D:
+	var mi := MeshInstance3D.new()
+	mi.mesh = mesh
+	mi.material_override = mat
+	mi.position = pos
+	parent.add_child(mi)
+	return mi
+
 func _bench(pos: Vector3, rot: float, parent: Node) -> void:
 	var root := Node3D.new()
 	root.position = pos
 	root.rotation.y = rot
 	parent.add_child(root)
-	var wood := WorldMeshes.mat(Color(0.55, 0.37, 0.22))
-	var dark := WorldMeshes.mat(Color(0.36, 0.24, 0.15))
-	for p in [
-		[Vector3(2.0, 0.12, 0.55), wood, Vector3(0, 0.55, 0)],
-		[Vector3(2.0, 0.45, 0.1), wood, Vector3(0, 0.95, -0.3)],
-		[Vector3(0.14, 0.55, 0.5), dark, Vector3(-0.85, 0.27, 0)],
-		[Vector3(0.14, 0.55, 0.5), dark, Vector3(0.85, 0.27, 0)],
-	]:
-		var mi := MeshInstance3D.new()
-		mi.mesh = WorldMeshes.box(p[0], p[1])
-		mi.position = p[2]
-		root.add_child(mi)
+	var wood := WorldMeshes.mat(Color(0.6, 0.41, 0.25))
+	var dark := WorldMeshes.mat(Color(0.4, 0.27, 0.17))
+	var seat := _round_part(root, _cyl(0.2, 0.2, 2.1, 12), wood, Vector3(0, 0.52, 0))
+	seat.rotation.z = PI * 0.5
+	seat.scale = Vector3(1.0, 1.0, 1.4)
+	var back := _round_part(root, _cyl(0.12, 0.12, 2.0, 10), wood, Vector3(0, 0.95, -0.28))
+	back.rotation.z = PI * 0.5
+	for x: float in [-0.8, 0.8]:
+		_round_part(root, _cyl(0.08, 0.1, 0.5, 8), dark, Vector3(x, 0.25, 0.08))
+		_round_part(root, _cyl(0.06, 0.07, 0.75, 8), dark, Vector3(x, 0.62, -0.28))
 	_add_box(root.transform, AABB(Vector3(-1.0, 0, -0.35), Vector3(2.0, 0.7, 0.7)), 1.0)
 
 func _planter(pos: Vector3, parent: Node) -> void:
-	var mi := MeshInstance3D.new()
-	mi.mesh = WorldMeshes.box(Vector3(1.4, 0.5, 1.4), WorldMeshes.mat(Color(0.5, 0.34, 0.2)))
-	mi.position = pos + Vector3(0, 0.25, 0)
-	parent.add_child(mi)
-	var soil := MeshInstance3D.new()
-	soil.mesh = WorldMeshes.box(Vector3(1.2, 0.05, 1.2), WorldMeshes.mat(Color(0.3, 0.2, 0.12)))
-	soil.position = pos + Vector3(0, 0.5, 0)
-	parent.add_child(soil)
+	var holder := Node3D.new()
+	holder.position = pos
+	parent.add_child(holder)
+	_round_part(holder, _cyl(0.75, 0.6, 0.55, 16), WorldMeshes.mat(Color(0.62, 0.42, 0.26)), Vector3(0, 0.27, 0))
+	_round_part(holder, _cyl(0.78, 0.78, 0.08, 16), WorldMeshes.mat(Color(0.45, 0.3, 0.18)), Vector3(0, 0.52, 0))
+	_round_part(holder, _cyl(0.68, 0.68, 0.04, 16), WorldMeshes.mat(Color(0.3, 0.2, 0.12)), Vector3(0, 0.54, 0))
 	var fm := _flower_mat()
 	for k in 7:
 		var p := pos + Vector3(_rng.randf_range(-0.45, 0.45), 0.5, _rng.randf_range(-0.45, 0.45))
@@ -417,12 +403,12 @@ func _build_dock() -> void:
 	for i in n:
 		_wood_plank(root, Vector3(2.8, 0.12, 0.56), Vector3(0, 0, i * 0.62), cols[i % 3])
 	for i in range(0, n + 1, 4):
-		for s in [-1.3, 1.3]:
+		for s: float in [-1.3, 1.3]:
 			_wood_plank(root, Vector3(0.22, 2.2, 0.22), Vector3(s, -0.95, i * 0.62), Color(0.38, 0.26, 0.16))
 	_wood_plank(root, Vector3(0.14, 0.14, length), Vector3(-1.3, 0.55, length * 0.5 - 0.3), Color(0.42, 0.29, 0.18))
 	_wood_plank(root, Vector3(0.14, 0.14, length), Vector3(1.3, 0.55, length * 0.5 - 0.3), Color(0.42, 0.29, 0.18))
 	for i in range(0, n + 1, 4):
-		for s in [-1.3, 1.3]:
+		for s: float in [-1.3, 1.3]:
 			_wood_plank(root, Vector3(0.14, 0.6, 0.14), Vector3(s, 0.3, i * 0.62), Color(0.38, 0.26, 0.16))
 	var body := StaticBody3D.new()
 	root.add_child(body)
@@ -432,7 +418,7 @@ func _build_dock() -> void:
 	cs.shape = sh
 	cs.position = Vector3(0, -0.14, length * 0.5 - 0.3)
 	body.add_child(cs)
-	for s in [-1.36, 1.36]:
+	for s: float in [-1.36, 1.36]:
 		var rc := CollisionShape3D.new()
 		var rs := BoxShape3D.new()
 		rs.size = Vector3(0.12, 1.2, length)
@@ -484,7 +470,7 @@ func _build_bridge() -> void:
 		var z := t * length
 		_wood_plank(root, Vector3(3.2, 0.14, 0.5), Vector3(0, y, z), cols[i % 3])
 		if i % 5 == 0:
-			for s in [-1.55, 1.55]:
+			for s: float in [-1.55, 1.55]:
 				_wood_plank(root, Vector3(0.2, 1.0, 0.2), Vector3(s, y + 0.5, z), Color(0.4, 0.27, 0.17))
 		var cur := Vector3(0, y, z)
 		if i > 0:
@@ -497,7 +483,7 @@ func _build_bridge() -> void:
 			cs.position = mid - Vector3(0, 0.08, 0)
 			cs.rotation.x = -atan2(seg.y, seg.z)
 			body.add_child(cs)
-			for s in [-1.6, 1.6]:
+			for s: float in [-1.6, 1.6]:
 				var rc := CollisionShape3D.new()
 				var rs := BoxShape3D.new()
 				rs.size = Vector3(0.15, 1.4, seg.length() + 0.05)
@@ -508,7 +494,7 @@ func _build_bridge() -> void:
 			# railing
 			var rail := MeshInstance3D.new()
 			rail.mesh = WorldMeshes.box(Vector3(0.12, 0.12, seg.length() + 0.04), WorldMeshes.mat(Color(0.45, 0.31, 0.19)))
-			for s in [-1.55, 1.55]:
+			for s: float in [-1.55, 1.55]:
 				var r2 := rail.duplicate() as MeshInstance3D
 				r2.position = mid + Vector3(s, 1.0, 0)
 				r2.rotation.x = -atan2(seg.y, seg.z)
@@ -582,9 +568,18 @@ func _build_trees() -> void:
 			var clear := 4.5 if clump else 2.2
 			if not _tree_ok(px, pz, clear):
 				continue
-			if broad:
-				_broadleaf_at(px, pz, Vector2(px, pz).length() < 110.0)
-				continue
+			if not clump and dd < 172.0:
+				var near_lake := lake_d > Layout.LAKE.radius * 1.05 and lake_d < Layout.LAKE.radius * 1.6
+				var r := _rng.randf()
+				if near_lake and r < 0.55 and _decor_tree(px, pz, "willow"):
+					continue
+				if Vector2(px, pz).length() < 120.0 and r > 0.82 and _decor_tree(px, pz, "blossom_tree"):
+					continue
+				if m.g > 0.25 and r < 0.6 and _decor_tree(px, pz, "fir"):
+					continue
+				if broad or not near_lake:
+					_broadleaf_at(px, pz, Vector2(px, pz).length() < 110.0)
+					continue
 			var path := NAT + model + ".gltf"
 			var md := _load_mesh(path)
 			if md.is_empty():
@@ -602,6 +597,50 @@ func _build_trees() -> void:
 				_add_cylinder(Vector3(px, y, pz), 0.05 * s + 0.1, 5.0)
 		z += step
 
+## Lookdev decorative species (fir, willow, blossom_tree) as MultiMesh parts. Returns false if unavailable.
+func _decor_tree(px: float, pz: float, species: String) -> bool:
+	var parts := _scene_parts("res://assets/custom/environment/trees/%s.glb" % species, "nature")
+	if parts.is_empty():
+		return false
+	var s := _rng.randf_range(0.85, 1.25)
+	var y := gen.height_at(px, pz) - 0.1
+	var xf := Transform3D(Basis(Vector3.UP, _rng.randf() * TAU).scaled(Vector3.ONE * s), Vector3(px, y, pz))
+	for i in parts.size():
+		_add_inst("lt:%s:%d" % [species, i], parts[i][0], null, xf * (parts[i][1] as Transform3D), Color(1, 1, 1, 1), 0.0, true)
+	spawns.occupy(px, y, pz, 2.4)
+	_add_cylinder(Vector3(px, y, pz), 0.4 * s, 5.0)
+	return true
+
+var _parts_cache := {}
+## Meshes of a scene with Lookdev materials baked into surface materials, + their local transforms.
+func _scene_parts(path: String, preset: String) -> Array:
+	if _parts_cache.has(path):
+		return _parts_cache[path]
+	var out := []
+	if ResourceLoader.exists(path):
+		var n: Node = (load(path) as PackedScene).instantiate()
+		Lookdev.apply(n, preset)
+		for mi in n.find_children("*", "MeshInstance3D", true, false):
+			var m := mi as MeshInstance3D
+			if m.mesh == null:
+				continue
+			var xf := Transform3D.IDENTITY
+			var p: Node = m
+			while p != n and p is Node3D:
+				xf = (p as Node3D).transform * xf
+				p = p.get_parent()
+			var mesh := m.mesh.duplicate() as Mesh
+			for si in mesh.get_surface_count():
+				var mat: Material = m.material_override
+				if mat == null:
+					mat = m.get_surface_override_material(si)
+				if mat and mesh is ArrayMesh:
+					(mesh as ArrayMesh).surface_set_material(si, mat)
+			out.append([mesh, xf])
+		n.free()
+	_parts_cache[path] = out
+	return out
+
 func _broadleaf_at(px: float, pz: float, near_village: bool) -> void:
 	var r := _rng.randf()
 	var variant := 0 if r < 0.5 else 1
@@ -616,6 +655,48 @@ func _broadleaf_at(px: float, pz: float, near_village: bool) -> void:
 	_add_inst("broadleaf%d" % variant, WorldMeshes.broadleaf(variant), _bush_material(), xf, tint, 0.0, true)
 	spawns.occupy(px, y, pz, 2.0)
 	_add_cylinder(Vector3(px, y, pz), 0.07 * s, 5.0)
+
+var _bush_plain: StandardMaterial3D
+## Vertex-coloured material for single (non-MultiMesh) foliage nodes.
+func _bush_material_plain() -> StandardMaterial3D:
+	if _bush_plain == null:
+		_bush_plain = StandardMaterial3D.new()
+		_bush_plain.vertex_color_use_as_albedo = true
+		_bush_plain.roughness = 0.9
+	return _bush_plain
+
+var _lt_wind_base := {}
+## Weather wind 0..1: scales sway on our foliage shaders and Lookdev foliage (wind_strength).
+func set_wind(w: float) -> void:
+	if absf(w - wind) < 0.01:
+		return
+	wind = w
+	var mul := lerpf(0.6, 3.2, w)
+	for m in wind_materials():
+		(m as ShaderMaterial).set_shader_parameter("wind_mul", mul)
+	for path in _parts_cache:
+		for part in _parts_cache[path]:
+			var mesh: Mesh = part[0]
+			for si in mesh.get_surface_count():
+				var mat := mesh.surface_get_material(si) as ShaderMaterial
+				if mat == null:
+					continue
+				var base = mat.get_shader_parameter("wind_strength")
+				if base == null:
+					continue
+				if not _lt_wind_base.has(mat):
+					_lt_wind_base[mat] = float(base)
+				mat.set_shader_parameter("wind_strength", _lt_wind_base[mat] * mul)
+
+## Every material with a `wind_mul` uniform (weather wind).
+func wind_materials() -> Array:
+	var out: Array = []
+	for m in [_grass_mat, _flower_mat_c, _bush_mat]:
+		if m:
+			out.append(m)
+	for k in _sway_mats:
+		out.append(_sway_mats[k])
+	return out
 
 func _bush_material() -> ShaderMaterial:
 	if _bush_mat == null:

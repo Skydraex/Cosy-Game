@@ -19,6 +19,14 @@ const VIEWS := {
 	"river": [Vector3(30, 9, 118), Vector3(0, -1, 146), 14.0],
 	"river_end": [Vector3(130, 30, 125), Vector3(195, 2, 172), 11.0],
 	"ground": [Vector3(-46, 1.8, -50), Vector3(-80, 2, -90), 10.5],
+	"glade": [Vector3(-108, 9, -124), Vector3(-124, 3, -140), 21.5],
+	"glade_day": [Vector3(-110, 8, -126), Vector3(-124, 3, -140), 12.0],
+	"tunnel": [Vector3(-86, 4.5, -106), Vector3(-98, 3, -117), 11.0],
+	"waterfall": [Vector3(-130, 6, 112), Vector3(-158, 5, 110), 15.0],
+	"cave": [Vector3(-162, 1.0, 110.5), Vector3(-180, 0.5, 108), 15.0],
+	"garden": [Vector3(112, 9, 32), Vector3(128, -0.5, 18), 16.0],
+	"ponds": [Vector3(70, 8, 95), Vector3(56, -1, 80), 10.0],
+	"plots_close": [Vector3(-40, 9, 22), Vector3(-70, 0, 20), 9.5],
 }
 
 static func run(tree: SceneTree) -> void:
@@ -46,3 +54,17 @@ static func run(tree: SceneTree) -> void:
 			await tree.process_frame
 		await tree.root.get_node("SmokeTest").snap("/tmp/w_%s.png" % key)
 	world.sky.force_hour(-1.0)
+	if OS.get_cmdline_user_args().has("--dump-markers"):
+		var f := FileAccess.open("/tmp/world_markers.txt", FileAccess.WRITE)
+		var m: Dictionary = world.markers()
+		var keys := m.keys()
+		keys.sort()
+		for k in keys:
+			var v: Vector3 = m[k]
+			f.store_line("%s|%.1f|%.1f|%.1f" % [k, v.x, v.y, v.z])
+		f.close()
+	var t := 0
+	while not world.nav_ready and t < 600:
+		await tree.process_frame
+		t += 1
+	print("[world_steps] nav_ready=%s polys=%d" % [world.nav_ready, world.nav.navigation_mesh.get_polygon_count()])

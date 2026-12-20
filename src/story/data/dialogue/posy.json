@@ -1,0 +1,160 @@
+{
+  "greetings": {
+    "morning": [
+      "Good morning, sunshine! Bold choice of outfit today. I respect it.",
+      "Darling! You're up! I'm up! The world is UP!",
+      "Morning, {player}! I dreamed in chartreuse. Is that a sign?"
+    ],
+    "afternoon": [
+      "Afternoon, petal! Fancy a new look? I've got a cape that will make you weep.",
+      "{player}! Stop! Turn! ...Yes. Yes, that's a good angle.",
+      "Ah, my favourite muse! Don't tell the others."
+    ],
+    "evening": [
+      "Evening light is the most flattering light. Stand there. Glorious.",
+      "Off to the Snug Lantern? Wear the scarf. Trust me.",
+      "The sunset is wearing pink and gold. Very on-trend."
+    ],
+    "night": [
+      "Out at night? Moody. Mysterious. I love it.",
+      "Darling, it's late. Even fashion sleeps. Briefly.",
+      "Starlight is just sequins for the sky, you know."
+    ]
+  },
+  "weather": {
+    "clear": [
+      "Sunshine! Everyone's colours look true today."
+    ],
+    "cloudy": [
+      "Overcast is perfect pastel weather, darling."
+    ],
+    "rain": [
+      "Rain is just the sky asking for a better raincoat.",
+      "My umbrella matches my coat. Obviously."
+    ],
+    "storm": [
+      "I am NOT going out in that. My hat would end up in the next kingdom."
+    ],
+    "fog": [
+      "Fog! How terribly romantic. I feel like a heroine in a novel."
+    ],
+    "windy": [
+      "My HAT! Somebody catch my HAT!",
+      "Wind is nature's way of saying 'too many layers'."
+    ],
+    "rainbow": [
+      "Quick, quick, I need to sketch it before it fades! Seven colours, zero clashing!"
+    ]
+  },
+  "friendship": {
+    "1": [
+      "Posy Thimblewick, Thimble and Thread. Clothes, colours, compliments.",
+      "I'm only here for a little while, then it's back to the city. Eleven years now. Any day.",
+      "Step into the booth, darling, and let's find out who you really are."
+    ],
+    "2": [
+      "You know what I miss about the city? Nothing. Don't tell anyone.",
+      "Fennick asked me to design a 'sales waistcoat'. I gave him teal. He's never been happier.",
+      "Every outfit tells a story. Yours says 'I fell in a pond and enjoyed it'."
+    ],
+    "3": [
+      "Moth silk is the softest thing in the world. Juniper says moths are shy. So am I, secretly.",
+      "Lumenreach was all glitter and no glow. This place is the opposite.",
+      "I've started a fashion parade sketchbook. For the Festival. If there's a Festival."
+    ],
+    "4": [
+      "I cried at Juniper's flowers this morning. They were just very purple.",
+      "Marigold says I can host the parade in the plaza. A real parade, darling!",
+      "You don't need to dress to impress. Dress to be yourself. Then everyone's impressed."
+    ],
+    "5": [
+      "I'm not going back to the city. There. Said it. To you. Out loud.",
+      "You're my favourite person to dress, and my favourite person to sit with. In that order. No, other order.",
+      "Hearthvale is my best design, you know. I just added the hats."
+    ]
+  },
+  "idle": [
+    "Hmm, more ruffle? Less ruffle? MORE ruffle.",
+    "Thread, needle, sparkle, done.",
+    "If I had a button for every... oh, I do. I have a button for every.",
+    "Who wore stripes with spots today? I'm not angry. I'm inspired."
+  ],
+  "gift": {
+    "love": [
+      "DARLING! This is exquisite! I'm going to faint. Catch me. Thank you!",
+      "Oh my stars. Oh my STARS. I'll make you a hat out of gratitude!"
+    ],
+    "like": [
+      "How lovely! Very tasteful. You have an eye, petal.",
+      "Oh, that's charming! Into the inspiration basket it goes."
+    ],
+    "neutral": [
+      "How... practical! Thank you, darling.",
+      "Oh! A gift! I adore gifts. Even this one."
+    ],
+    "dislike": [
+      "Is that... a mushroom? In my booth? With the silk? Darling, no.",
+      "Oh dear. That smells like a pond. A brave choice. Not for me."
+    ]
+  },
+  "farewell": [
+    "Ciao, darling! Stay fabulous!",
+    "Off you go, petal! Hold your head high!"
+  ],
+  "events": {
+    "starfall": [
+      "A shower of stars! I'm going to make a cape that looks exactly like tonight."
+    ],
+    "merchant": [
+      "Fabrics from the far kingdoms! Hold my pincushion, I'm going in."
+    ],
+    "golden_shoal": [
+      "Golden fish! Shimmering scales! I want to WEAR them. Not the fish. The idea of them."
+    ],
+    "firefly_bloom": [
+      "Living sequins! The whole valley is dressed for a ball tonight."
+    ],
+    "butterfly_migration": [
+      "Look at their wings, darling. Nature is the best tailor."
+    ],
+    "lost_pet": [
+      "Biscuit's missing? Poor Pip! I'll check under every table. Dogs love fabric."
+    ],
+    "plaza_picnic": [
+      "I brought a tablecloth. It's gingham. It's iconic."
+    ],
+    "music_night": [
+      "I've been practising my twirl for weeks. Prepare to be twirled at."
+    ],
+    "mushroom_ring": [
+      "Glowing mushrooms! Ugh. Gorgeous. I hate that they're gorgeous."
+    ],
+    "grand_oak": [
+      "An ancient oak, darling! Bark like crushed velvet. I need a sketch."
+    ],
+    "ore_surge": [
+      "Glittering veins! Bring me a pocketful for buttons. Please, please, please."
+    ],
+    "rainbow_bloom": [
+      "Rainbow petals! Seven colours, zero clashing! Bring me every one!"
+    ],
+    "giant_crop": [
+      "A giant vegetable. Is it chic? It's chic. Rustic chic."
+    ],
+    "lantern_night": [
+      "I'm wishing for a parade. And for nobody to step on my train."
+    ],
+    "kite_day": [
+      "My kite is a silk scarf on a string. It flies terribly. It looks amazing."
+    ],
+    "frog_chorus": [
+      "Those frogs are in perfect harmony. Better than Marigold's lute, frankly."
+    ],
+    "duck_parade": [
+      "A PARADE! Look at them strut! Ducks understand runway."
+    ],
+    "wisp_chase": [
+      "A wisp! It's wearing nothing but light and it looks INCREDIBLE."
+    ]
+  }
+}

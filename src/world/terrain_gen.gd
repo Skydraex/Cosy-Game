@@ -181,6 +181,16 @@ func _raster_water() -> void:
 			var sd := tmp[i] - hw
 			if sd < river_sd[i]:
 				river_sd[i] = sd
+	# ponds
+	for pd in WorldFeatures.PONDS:
+		var c: Vector2 = pd[0]
+		var rr: float = pd[1] + band
+		for iz in range(clampi(int((c.y - rr + EXTENT) / CELL), 0, N - 1), clampi(int((c.y + rr + EXTENT) / CELL), 0, N - 1) + 1):
+			for ix in range(clampi(int((c.x - rr + EXTENT) / CELL), 0, N - 1), clampi(int((c.x + rr + EXTENT) / CELL), 0, N - 1) + 1):
+				var i := iz * N + ix
+				var sd := WorldFeatures.pond_sd(-EXTENT + ix * CELL, -EXTENT + iz * CELL, _n_shape)
+				if sd < river_sd[i]:
+					river_sd[i] = sd
 
 var river_polyline := PackedVector2Array()
 
@@ -245,11 +255,15 @@ func _height(x: float, z: float, wsd: float) -> float:
 		var target: float
 		if wsd < 0.0:
 			var maxd := LAKE_DEPTH if _lake_dist(x, z) < Layout.LAKE.radius * 1.25 else RIVER_DEPTH
+			if WorldFeatures.pond_sd(x, z, _n_shape) < 0.5:
+				maxd = 1.3
 			target = Layout.WATER_Y - 0.05 - maxd * (1.0 - exp(wsd * 0.35))
 			h = target
 		else:
 			target = Layout.WATER_Y - 0.05 + wsd * 0.2 + pow(maxf(wsd - 7.0, 0.0), 2.0) * 0.07
 			h = _smin(h, target, 0.8)
+	# landmarks & secrets (glade, tunnel, waterfall cliff + cave, sunken garden)
+	h = WorldFeatures.shape(x, z, h)
 	# flat play areas (exactly 0)
 	var f := _flat_w(x, z)
 	if f > 0.0:

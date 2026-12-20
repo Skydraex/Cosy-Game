@@ -1,0 +1,160 @@
+{
+  "greetings": {
+    "morning": [
+      "Morning, {player}! There's a roll with your name on it. Literally, I iced it on.",
+      "You're up with the bread! Good. Early risers get the crusty ends.",
+      "Mind the step, love, it's floury. Everything's floury. I'm floury."
+    ],
+    "afternoon": [
+      "Afternoon! Have you eaten? Don't lie to me, I can tell.",
+      "There she is! Or he is! Or they are! Whoever you are, you're welcome!",
+      "Just pulled a tray of honey buns. Timing, {player}. You've got it."
+    ],
+    "evening": [
+      "Evening, love. Long day? Sit by the fire at Marigold's, you've earned it.",
+      "Ovens are cooling. Best time of day. Smells like cinnamon and done-for-today.",
+      "Have you seen Pip? If she's out past seven, she's grounded. Lovingly."
+    ],
+    "night": [
+      "Out late, {player}? Take a bun for the walk home.",
+      "Shh, Pip's asleep. Finally. That girl runs on jam.",
+      "The Hearth looks brighter at night these days. Have you noticed?"
+    ]
+  },
+  "weather": {
+    "clear": [
+      "Lovely day for drying tea towels. And for farming, I suppose."
+    ],
+    "cloudy": [
+      "Grey skies just mean the bakery's the brightest thing in town."
+    ],
+    "rain": [
+      "Come in, come in, you're dripping! Here, a warm bun for each hand.",
+      "Rain's good for the wheat. Bad for my hair. Worth it."
+    ],
+    "storm": [
+      "Stay safe out there, love. If the wind takes you, aim for the tavern.",
+      "I've counted Pip three times. She's here. Biscuit's here. Good."
+    ],
+    "fog": [
+      "Follow the smell of cinnamon, that's how you find me in this fog."
+    ],
+    "windy": [
+      "If you see a pink tea towel flying over the plots, it's mine."
+    ],
+    "rainbow": [
+      "Pip! PIP! Rainbow! Bring your aunt a wish!"
+    ]
+  },
+  "friendship": {
+    "1": [
+      "I'm Maple. I bake. If you're hungry, that's my problem now.",
+      "Grandma Hazel ran this bakery before me. She'd have liked a new face.",
+      "The niece is Pip, the dog is Biscuit, the flour is everywhere."
+    ],
+    "2": [
+      "You've got good bread hands. Strong. Patient. Have you ever kneaded dough?",
+      "Pip says you're a 'Junior Explorer'. That's high praise. I'm only 'Supplies Officer'.",
+      "The secret to good bread is time. The secret to good people is the same."
+    ],
+    "3": [
+      "I used to bake for two hundred at the Lantern Festival. Two hundred! Now I bake for ten. Eleven. You count.",
+      "Some mornings I talk to the Hearth while the ovens warm. Does that sound daft?",
+      "Pip asked if her mum and dad will come back. I said yes. I hope I'm right."
+    ],
+    "4": [
+      "You know why the Hearth likes bread? Because nobody ever bakes it just for themselves.",
+      "Grandma's recipe card had a jam stain shaped like a heart. I'd know it anywhere.",
+      "I'm glad you came, {player}. I don't say it enough. I'm saying it now. With a scone."
+    ],
+    "5": [
+      "When I'm old and floury and forgetful, you make sure Pip still gets the burnt ends, yes?",
+      "There's a key to the bakery under the third flowerpot. You're family now. Family gets the key.",
+      "Hearthvale feels like it did when I was small. Loud and warm and full. That's you, love."
+    ]
+  },
+  "idle": [
+    "Hmm hmm hmmm... where did I put the rolling pin...",
+    "Pip! Not with muddy boots!",
+    "Needs more cinnamon. Everything needs more cinnamon.",
+    "Up, little loaves, up you rise."
+  ],
+  "gift": {
+    "love": [
+      "Oh, {player}! This is perfect! I'm going to bake something ridiculous with it!",
+      "You darling! Come here, you're getting a floury hug whether you like it or not."
+    ],
+    "like": [
+      "Ooh, lovely! That'll go in something tasty, mark my words.",
+      "Thank you, love! You've got a good eye."
+    ],
+    "neutral": [
+      "Oh! For me? Well, thank you. I'll find a use for it.",
+      "How thoughtful! I'll put it... somewhere. Thank you."
+    ],
+    "dislike": [
+      "Oh. Hm. It's... very... Not for the bakery, love. Bit gritty.",
+      "Bless you, but if that goes anywhere near my dough I'll cry."
+    ]
+  },
+  "farewell": [
+    "Off you go! Wrap up warm!",
+    "Bye, love! Come back hungry!"
+  ],
+  "events": {
+    "starfall": [
+      "Make a wish, love. I wished for a bigger oven. And for Pip. Mostly for Pip."
+    ],
+    "merchant": [
+      "A merchant! Do you think they have proper vanilla? I'd trade Brann for proper vanilla."
+    ],
+    "golden_shoal": [
+      "Golden fish in the lake! Bring me one and I'll bake it a crust fit for a king. Barnaby will pretend to hate it."
+    ],
+    "firefly_bloom": [
+      "Look at them all! Like the Lantern Festival when I was a girl."
+    ],
+    "butterfly_migration": [
+      "Pip's been out since dawn with a net and no shoes. Send her home if you see her."
+    ],
+    "lost_pet": [
+      "Biscuit's gone again? That dog follows his nose to the end of the earth. Check anywhere that smells of sausages."
+    ],
+    "plaza_picnic": [
+      "I brought four pies, two loaves and a cake. Is that too much? It's not enough, is it."
+    ],
+    "music_night": [
+      "I'll dance if Brann dances. Brann never dances. So. Safe."
+    ],
+    "mushroom_ring": [
+      "Juniper says don't eat the glowing ones. I wasn't going to. I was going to bake with them."
+    ],
+    "grand_oak": [
+      "The Grand Old Oak's awake! Grandma said its acorns made the best flour in a hungry winter."
+    ],
+    "ore_surge": [
+      "The quarry's rumbling! Shiny rocks again. Bring Pip one, she'll love you forever."
+    ],
+    "rainbow_bloom": [
+      "Rainbow flowers in the meadow! Pick me a few for the bakery window, love."
+    ],
+    "giant_crop": [
+      "Did you SEE that thing on the farm? I could make a hundred pies out of it!"
+    ],
+    "lantern_night": [
+      "I always wish for the same thing. A full table. Look at that, it came true."
+    ],
+    "kite_day": [
+      "Pip's kite is held together with jam and hope. Keep an eye on it for me?"
+    ],
+    "frog_chorus": [
+      "Listen to them sing! Rain and frogs, the valley's oldest song."
+    ],
+    "duck_parade": [
+      "Out of the way, everyone, ducklings coming through! Have some crumbs, little ones!"
+    ],
+    "wisp_chase": [
+      "A giggling wisp stole a bun right off my tray! Cheeky little light. Follow it, love, it'll lead you somewhere good."
+    ]
+  }
+}

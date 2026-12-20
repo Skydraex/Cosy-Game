@@ -1,0 +1,159 @@
+{
+  "greetings": {
+    "morning": [
+      "Good morning, valued customer! Today's fun fact: carrots were once purple!",
+      "Ah, {player}! Early bird gets the seeds! I have seeds. Buy seeds.",
+      "Morning! The awning's up, the prices are fair, and I've had two coffees!"
+    ],
+    "afternoon": [
+      "Afternoon! Did you know a group of ladybugs is called a loveliness? True story. Probably.",
+      "Welcome back to Pennywhistle Provisions, where the customer is always... here!",
+      "{player}! My favourite regular! Don't tell Brann, he thinks he's my favourite regular."
+    ],
+    "evening": [
+      "Closing up soon! Last chance for... everything!",
+      "Evening! The compass still points east. Like every evening.",
+      "Heading to the Snug Lantern? I've got a new story. It's mostly true."
+    ],
+    "night": [
+      "Stall's closed, but my heart's open. That's a slogan. I'm workshopping it.",
+      "Can't sleep? Me neither. I count coins instead of sheep.",
+      "Fun fact for the night: owls can't move their eyes! Inkwell is furious about it."
+    ]
+  },
+  "weather": {
+    "clear": [
+      "Sunny day specials! They're the regular prices, but sunnier!"
+    ],
+    "cloudy": [
+      "Cloudy day specials! Same as the sunny ones. Shh."
+    ],
+    "rain": [
+      "Rainy day sale! Everything is slightly damp and very discounted.",
+      "Duck under the awning! Ducks welcome too."
+    ],
+    "storm": [
+      "Stall's battened down! Let's go swap stories at the tavern."
+    ],
+    "fog": [
+      "Can't see the stall? Follow my voice! SEEEEEDS!"
+    ],
+    "windy": [
+      "Hold on to your seed packets! One just went to the next valley."
+    ],
+    "rainbow": [
+      "Pot of gold at the end! I sell maps! They're mostly blank! Adventure included!"
+    ]
+  },
+  "friendship": {
+    "1": [
+      "Fennick Pennywhistle! Seeds, soil, tools, blueprints, curiosities. Mostly curiosities.",
+      "I grew up in a caravan wagon on the Old Trade Road. Then the road closed. Now I've got a stall.",
+      "Want to buy a fun fact? First one's free. They're all free."
+    ],
+    "2": [
+      "My compass always points to the old road. Even indoors. Even upside down.",
+      "I've read every notice on that board forty times. I'm the notice board's biggest fan.",
+      "Haggling tip: ask me twice. I always give in the second time. Don't tell anyone."
+    ],
+    "3": [
+      "My grandmother had a wagon painted with stars. We'd roll into a new town and everyone would cheer.",
+      "Merchants used to come every week. Spices! Silks! Stories! Now it's just me and the stories.",
+      "I keep a little lantern lit by the gate. In case anyone's coming. Silly, really."
+    ],
+    "4": [
+      "If the road reopened, I'd still stay. Who'd run the stall? Who'd tell you about carrots?",
+      "You've got a merchant's heart, {player}. You trade kindness and never count the change.",
+      "Here, I've been saving this. It's a button from my grandmother's wagon. For luck."
+    ],
+    "5": [
+      "Home's not where you park the wagon. It's who waves when you come back.",
+      "I'd give you a lifetime discount but I've already given you a lifetime of fun facts. That's better.",
+      "Fun fact: you're my best friend. That's not a fun fact. That's just a fact. It's also fun."
+    ]
+  },
+  "idle": [
+    "Seeds! Get your seeds! Get your... well, mostly seeds!",
+    "Hmm, twelve copper plus four... carry the turnip...",
+    "Still east. Always east.",
+    "Did you know honey never goes off? I've got a jar from my grandad. Don't eat it."
+  ],
+  "gift": {
+    "love": [
+      "Oh my goodness, {player}! That's going in the display case! Not for sale! Ever!",
+      "Is this for me? For ME? I'm writing this down in the ledger under 'best day'."
+    ],
+    "like": [
+      "Ooh! Excellent quality! I could sell this. I won't. But I could.",
+      "Thank you kindly! A fine addition to the Pennywhistle collection."
+    ],
+    "neutral": [
+      "Oh, a gift! I'll find it a good home. Maybe on the shelf. Maybe in a drawer.",
+      "Thank you! Every item has a story. This one's story is 'nice'."
+    ],
+    "dislike": [
+      "Ah. Fibre. I've got eleven crates of fibre. Eleven. But thank you!",
+      "Oh. Hmm. I'll... put it with the 'curiosities'. It's curious."
+    ]
+  },
+  "farewell": [
+    "Come back soon! Bring friends! Bring coins!",
+    "Safe travels, valued customer!"
+  ],
+  "events": {
+    "starfall": [
+      "Fun fact: stars are just very far away lanterns. Probably. I made that up."
+    ],
+    "merchant": [
+      "A MERCHANT! On the road! Is it happening? Is the road coming back? I need to sit down."
+    ],
+    "golden_shoal": [
+      "Fish prices are about to crash and I don't even care, look at them shimmer!"
+    ],
+    "firefly_bloom": [
+      "If I could bottle fireflies I'd be rich. But I wouldn't. They'd be sad."
+    ],
+    "butterfly_migration": [
+      "They follow the old trade road, you know! The butterflies remember even if the maps forgot!"
+    ],
+    "lost_pet": [
+      "Biscuit's lost? I'll put a notice up! 'LOST: one dog, very good, smells of biscuits.'"
+    ],
+    "plaza_picnic": [
+      "I brought a bit of everything from the stall. It's a sampler. It's marketing."
+    ],
+    "music_night": [
+      "I play the spoons! I'm terrible! It's tremendous fun!"
+    ],
+    "mushroom_ring": [
+      "Glowing mushrooms! Rare goods! Ah, but Juniper would never forgive me for selling them."
+    ],
+    "grand_oak": [
+      "Elder logs! Starwood! Do you know what those are worth? No? Me neither! A lot!"
+    ],
+    "ore_surge": [
+      "Ore surge! Get your pickaxes! I sell pickaxes! Tier one, but full of heart!"
+    ],
+    "rainbow_bloom": [
+      "Rainbow roses! I've got vases! They're cracked! They're CHARMING!"
+    ],
+    "giant_crop": [
+      "Biggest vegetable in Cindermere! I'm making a sign! I'm charging admission! I'm not charging admission."
+    ],
+    "lantern_night": [
+      "I'm wishing for the road to reopen. I always wish that. One day it'll listen."
+    ],
+    "kite_day": [
+      "Kites! Two for one! ...I don't have kites. I have string. Lots of string."
+    ],
+    "frog_chorus": [
+      "Fun fact: frogs drink through their skin! Don't try it."
+    ],
+    "duck_parade": [
+      "Everybody freeze! Ducklings have right of way! It's in the bylaws!"
+    ],
+    "wisp_chase": [
+      "Fun fact: wisps always lead to treasure! Unverified fact: they also like jokes. I'm testing that."
+    ]
+  }
+}

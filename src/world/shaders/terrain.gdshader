@@ -7,6 +7,7 @@ render_mode diffuse_burley, specular_schlick_ggx;
 
 uniform float water_y = -1.2;
 uniform float plaza_radius = 20.5;
+uniform float wetness = 0.0;      // 0 dry .. 1 soaked (weather)
 
 varying vec3 wpos;
 varying vec3 wnorm;
@@ -92,7 +93,10 @@ void fragment() {
 	rockc = mix(rockc, vec3(0.47, 0.45, 0.44), smoothstep(0.6, 0.9, n2) * 0.5);
 	col = mix(col, rockc, rock * (1.0 - plaza));
 
+	// rain: darker, glossier ground; puddle sheen on paths and cobbles
+	float soak = wetness * (0.55 + 0.45 * max(path, plaza));
+	col *= mix(1.0, 0.72, wetness);
 	ALBEDO = col;
-	ROUGHNESS = mix(0.95, 0.6, wet);
-	SPECULAR = 0.25;
+	ROUGHNESS = mix(mix(0.95, 0.6, wet), 0.25, soak);
+	SPECULAR = mix(0.25, 0.6, soak);
 }

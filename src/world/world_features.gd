@@ -1,0 +1,552 @@
+class_name WorldFeatures
+extends Node3D
+## Hand-authored landmarks and secrets:
+##  - Starwood glade: a hidden clearing ringed by steep hills, reached only through a hill tunnel.
+##  - Waterfall cave: a cascade pouring into the lake from the western cliffs, with a cave behind it.
+##  - Sunken garden: an overgrown walled hollow east of the village, entered down hidden steps.
+##  - Ponds: small lily ponds (fishable water).
+## Static functions shape the terrain (called by TerrainGen); build() adds the meshes.
+
+const GLADE := Vector3(-122, 0, -138)
+const GLADE_FLOOR := 3.0
+const GLADE_R := 14.0
+const GLADE_WALL := 11.0
+const TUNNEL_A := Vector2(-111.0, -128.0)      # inside the glade
+const TUNNEL_B := Vector2(-94.0, -113.0)       # forest side entrance
+const TUNNEL_HW := 2.6
+
+const FALLS := Vector3(-158, 0, 110)           # where the curtain falls (in front of the cave mouth)
+const FALLS_POOL := Vector3(-152, 0, 110)      # plunge pool (joins the lake)
+const FALLS_POOL_R := 6.5
+const CAVE_A := Vector2(-160.5, 110.0)         # cave mouth (behind the falls)
+const CAVE_B := Vector2(-182.0, 108.0)         # back of the cave
+const CAVE_HW := 2.8
+const CAVE_FLOOR := -0.75
+const CLIFF_TOP := 13.0
+
+const SUNKEN := Vector3(128, 0, 18)
+const SUNKEN_R := 10.0
+const SUNKEN_FLOOR := -0.3
+const SUNKEN_WALL := 3.6
+const STAIR_A := Vector2(119.0, 23.0)          # bottom of the hidden stair (inside)
+const STAIR_B := Vector2(110.0, 28.0)          # top (outside, behind the hedge)
+
+const PONDS := [[Vector2(-108, -42), 8.0], [Vector2(56, 80), 6.0], [Vector2(118, 112), 7.0]]
+
+# ------------------------------------------------------------------------------------------ terrain
+static func _seg_dist(p: Vector2, a: Vector2, b: Vector2) -> Array:
+	var ab := b - a
+	var t := clampf((p - a).dot(ab) / maxf(ab.length_squared(), 0.0001), 0.0, 1.0)
+	return [p.distance_to(a + ab * t), t]
+
+## Signed distance to pond water (negative inside), for TerrainGen's water carve.
+static func pond_sd(x: float, z: float, noise: FastNoiseLite) -> float:
+	var best := 1.0e6
+	for pd in PONDS:
+		var c: Vector2 = pd[0]
+		var d := Vector2(x, z).distance_to(c)
+		if d > pd[1] + 50.0:
+			continue
+		var ang := atan2(z - c.y, x - c.x)
+		var r: float = pd[1] * (1.0 + 0.15 * noise.get_noise_2d(cos(ang) * 30.0 + c.x, sin(ang) * 30.0))
+		best = minf(best, d - r)
+	return best
+
+## Applied after the base terrain + water carve, before village/plot flattening.
+static func shape(x: float, z: float, h: float) -> float:
+	var p := Vector2(x, z)
+	# --- glade: bowl floor + steep ring of hills, opened only by the tunnel
+	var gd := p.distance_to(Vector2(GLADE.x, GLADE.z))
+	if gd < 46.0:
+		var ring := smoothstep(GLADE_R, GLADE_R + 5.0, gd) * (1.0 - smoothstep(30.0, 44.0, gd))
+		var top := GLADE_FLOOR + GLADE_WALL + sin(atan2(z - GLADE.z, x - GLADE.x) * 5.0) * 1.5
+		var hr := lerpf(GLADE_FLOOR, top, smoothstep(GLADE_R, GLADE_R + 6.0, gd))
+		if gd < GLADE_R + 6.0:
+			h = lerpf(GLADE_FLOOR, hr, smoothstep(GLADE_R, GLADE_R + 6.0, gd))
+		else:
+			h = maxf(h, lerpf(h, hr, ring))
+		var td: Array = _seg_dist(p, TUNNEL_A, TUNNEL_B)
+		var tw := 1.0 - smoothstep(TUNNEL_HW, TUNNEL_HW + 1.2, td[0])
+		if tw > 0.0:
+			h = lerpf(h, lerpf(GLADE_FLOOR, GLADE_FLOOR + 0.6, td[1]), tw)
+	# --- waterfall cliff + cave corridor
+	var fd := p.distance_to(Vector2(FALLS.x, FALLS.z))
+	if fd < 40.0:
+		# raise a rounded cliff west of the falls so the water has something to tumble from
+		var behind := smoothstep(FALLS.x - 1.5, FALLS.x - 7.0, x) * (1.0 - smoothstep(14.0, 30.0, absf(z - FALLS.z)))
+		h = maxf(h, lerpf(h, CLIFF_TOP + (1.0 - absf(z - FALLS.z) / 30.0) * 3.0, behind))
+		# plunge pool
+		var pd := p.distance_to(Vector2(FALLS_POOL.x, FALLS_POOL.z)) - FALLS_POOL_R
+		if pd < 4.0:
+			var pool_h := Layout.WATER_Y - 0.05 - 1.6 * (1.0 - exp(minf(pd, 0.0) * 0.5)) + maxf(pd, 0.0) * 0.4
+			h = minf(h, pool_h)
+		var cd: Array = _seg_dist(p, CAVE_A, CAVE_B)
+		var chamber := p.distance_to(CAVE_B) - 5.5
+		var cwd := minf(cd[0] - CAVE_HW, chamber)
+		var cw := 1.0 - smoothstep(0.0, 1.2, cwd)
+		if cw > 0.0:
+			h = lerpf(h, CAVE_FLOOR + cd[1] * 0.4, cw)
+	# --- level pads under the outlying cottages
+	for ct in WorldScenery.COTTAGES:
+		var cp: Vector3 = ct[1]
+		var cd2 := p.distance_to(Vector2(cp.x, cp.z))
+		if cd2 < 16.0:
+			h = lerpf(h, 0.6, 1.0 - smoothstep(6.0, 15.0, cd2))
+	# --- sunken garden: walled hollow + hidden stair ramp
+	var sd := p.distance_to(Vector2(SUNKEN.x, SUNKEN.z))
+	if sd < 36.0:
+		var wall_top := maxf(h, 1.0) + SUNKEN_WALL
+		var rim := smoothstep(SUNKEN_R - 0.5, SUNKEN_R + 1.5, sd) * (1.0 - smoothstep(SUNKEN_R + 4.0, SUNKEN_R + 14.0, sd))
+		if sd < SUNKEN_R + 1.5:
+			h = lerpf(SUNKEN_FLOOR, wall_top, smoothstep(SUNKEN_R - 0.5, SUNKEN_R + 1.5, sd))
+		else:
+			h = lerpf(h, wall_top, rim)
+		var st: Array = _seg_dist(p, STAIR_A, STAIR_B)
+		var sw := 1.0 - smoothstep(1.6, 2.6, st[0])
+		if sw > 0.0:
+			h = lerpf(h, lerpf(SUNKEN_FLOOR, 1.2, st[1]), sw)
+	return h
+
+## No decorative trees/boulders here (keeps secret spaces open). `clear` grows the zones.
+static func in_reserved(x: float, z: float, clear: float) -> bool:
+	var p := Vector2(x, z)
+	if p.distance_to(Vector2(GLADE.x, GLADE.z)) < GLADE_R + 3.0 + clear:
+		return true
+	if (_seg_dist(p, TUNNEL_A, TUNNEL_B)[0] as float) < TUNNEL_HW + 3.0 + clear:
+		return true
+	if p.distance_to(TUNNEL_B) < 8.0 + clear:
+		return true
+	if (_seg_dist(p, CAVE_A, CAVE_B)[0] as float) < 8.0 + clear or p.distance_to(Vector2(FALLS.x, FALLS.z)) < 8.0 + clear:
+		return true
+	if p.distance_to(Vector2(SUNKEN.x, SUNKEN.z)) < SUNKEN_R + 4.0 + clear:
+		return true
+	if (_seg_dist(p, STAIR_A, STAIR_B)[0] as float) < 2.5 + clear:
+		return true
+	return false
+
+## Spawns (gatherables) avoid secrets' structures and outlying cottages, but may sit inside the glade.
+static func blocks_spawns(x: float, z: float) -> bool:
+	var p := Vector2(x, z)
+	if (_seg_dist(p, TUNNEL_A, TUNNEL_B)[0] as float) < TUNNEL_HW + 3.0 or p.distance_to(TUNNEL_B) < 7.0:
+		return true
+	if (_seg_dist(p, CAVE_A, CAVE_B)[0] as float) < 9.0 or p.distance_to(Vector2(FALLS.x, FALLS.z)) < 9.0:
+		return true
+	if p.distance_to(Vector2(FALLS_POOL.x, FALLS_POOL.z)) < FALLS_POOL_R + 3.0:
+		return true
+	if p.distance_to(Vector2(SUNKEN.x, SUNKEN.z)) < SUNKEN_R + 5.0 or (_seg_dist(p, STAIR_A, STAIR_B)[0] as float) < 5.0:
+		return true
+	for ct in WorldScenery.COTTAGES:
+		var cp: Vector3 = ct[1]
+		if p.distance_to(Vector2(cp.x, cp.z)) < 10.0:
+			return true
+	if p.distance_to(Vector2(WorldVillage.HOLLOW_OAK.x, WorldVillage.HOLLOW_OAK.z)) < 8.0:
+		return true
+	if p.distance_to(Vector2(WorldVillage.STARFALL.x, WorldVillage.STARFALL.z)) < 10.0:
+		return true
+	for k in WorldVillage.WAYSTONES:
+		var w: Vector3 = WorldVillage.WAYSTONES[k]
+		if p.distance_to(Vector2(w.x, w.z)) < 3.5:
+			return true
+	if p.distance_to(Vector2(-95, 79)) < 14.0:      # fishing hut + pier at the west path's lake end
+		return true
+	if p.distance_to(Vector2(42, 34)) < 6.0:        # playground tree
+		return true
+	return false
+
+## No grass at all (floors of tunnel/cave).
+static func in_hard_reserved(x: float, z: float) -> bool:
+	var p := Vector2(x, z)
+	if (_seg_dist(p, TUNNEL_A, TUNNEL_B)[0] as float) < TUNNEL_HW + 0.5:
+		return true
+	if (_seg_dist(p, CAVE_A, CAVE_B)[0] as float) < CAVE_HW + 0.5 or p.distance_to(CAVE_B) < 6.0:
+		return true
+	if (_seg_dist(p, STAIR_A, STAIR_B)[0] as float) < 1.8:
+		return true
+	return false
+
+# ------------------------------------------------------------------------------------------ meshes
+var gen: TerrainGen
+var scenery: WorldScenery
+var _rng := RandomNumberGenerator.new()
+var _glow_mats: Array[StandardMaterial3D] = []
+var _glow_lights: Array[OmniLight3D] = []
+var _falls_mat: ShaderMaterial
+
+func build(g: TerrainGen, sc: WorldScenery) -> void:
+	name = "Features"
+	gen = g
+	scenery = sc
+	_rng.seed = Layout.SEED + 303
+	_build_tunnel()
+	_build_glade()
+	_build_waterfall()
+	_build_cave()
+	_build_sunken_garden()
+
+func set_night(nf: float) -> void:
+	for m in _glow_mats:
+		m.emission_energy_multiplier = 0.6 + nf * 2.4
+	for l in _glow_lights:
+		l.light_energy = 0.3 + nf * 1.4
+
+func _y(x: float, z: float) -> float:
+	return gen.height_at(x, z)
+
+func _rock(pos: Vector3, scale: Vector3, rot: float, moss: float, collide := true) -> void:
+	var mi := MeshInstance3D.new()
+	mi.mesh = WorldMeshes.boulder(_rng.randi() % 4)
+	mi.material_override = scenery._stone_mat(moss)
+	mi.position = pos
+	mi.rotation.y = rot
+	mi.scale = scale
+	add_child(mi)
+	if collide:
+		var body := StaticBody3D.new()
+		body.collision_mask = 0
+		body.position = pos
+		body.rotation.y = rot
+		var cs := CollisionShape3D.new()
+		var sh := BoxShape3D.new()
+		sh.size = Vector3(scale.x * 0.8, scale.y * 0.62, scale.z * 0.8)
+		cs.shape = sh
+		cs.position = Vector3(0, scale.y * 0.33, 0)
+		body.add_child(cs)
+		add_child(body)
+
+## Rocky arch segments along a corridor: two wall rows + overlapping roof boulders.
+func _arch(a: Vector2, b: Vector2, hw: float, floor_a: float, floor_b: float, height: float, moss: float) -> void:
+	var len := a.distance_to(b)
+	var dir := (b - a).normalized()
+	var side := Vector2(-dir.y, dir.x)
+	var n := int(len / 2.6) + 1
+	for i in n + 1:
+		var t := float(i) / n
+		var c := a.lerp(b, t)
+		var fy := lerpf(floor_a, floor_b, t)
+		for s: float in [-1.0, 1.0]:
+			var wp := c + side * (hw + 0.9) * s
+			_rock(Vector3(wp.x, fy - 0.3, wp.y), Vector3(3.2, height * 1.15, 3.4), _rng.randf() * TAU, moss)
+		var rp := c + side * _rng.randf_range(-0.4, 0.4)
+		_rock(Vector3(rp.x, fy + height - 0.4, rp.y), Vector3(hw * 2.0 + 3.4, 2.6, 3.6), atan2(dir.x, dir.y), moss * 1.2, false)
+	# ceiling collider so players can't jump out through gaps
+	var body := StaticBody3D.new()
+	body.collision_mask = 0
+	var cs := CollisionShape3D.new()
+	var bx := BoxShape3D.new()
+	bx.size = Vector3(hw * 2.0 + 2.0, 1.0, len)
+	cs.shape = bx
+	var mid := (a + b) * 0.5
+	cs.position = Vector3(mid.x, (floor_a + floor_b) * 0.5 + height + 0.3, mid.y)
+	cs.rotation.y = atan2(dir.x, dir.y)
+	body.add_child(cs)
+	add_child(body)
+
+func _lantern(pos: Vector3, col: Color, with_light: bool) -> void:
+	var m := StandardMaterial3D.new()
+	m.albedo_color = col
+	m.emission_enabled = true
+	m.emission = col
+	m.emission_energy_multiplier = 1.5
+	_glow_mats.append(m)
+	var orb := MeshInstance3D.new()
+	var sm := SphereMesh.new()
+	sm.radius = 0.16
+	sm.height = 0.32
+	sm.material = m
+	orb.mesh = sm
+	orb.position = pos
+	add_child(orb)
+	if with_light:
+		var l := OmniLight3D.new()
+		l.light_color = col
+		l.omni_range = 9.0
+		l.light_energy = 0.8
+		l.position = pos
+		l.distance_fade_enabled = true
+		l.distance_fade_begin = 60.0
+		l.distance_fade_length = 15.0
+		add_child(l)
+		_glow_lights.append(l)
+
+func _glow_mushroom(pos: Vector3, s: float, col: Color) -> void:
+	var cap_m := StandardMaterial3D.new()
+	cap_m.albedo_color = col
+	cap_m.emission_enabled = true
+	cap_m.emission = col
+	cap_m.emission_energy_multiplier = 1.0
+	_glow_mats.append(cap_m)
+	var root := Node3D.new()
+	root.position = pos
+	root.scale = Vector3.ONE * s
+	root.rotation = Vector3(_rng.randf_range(-0.15, 0.15), _rng.randf() * TAU, _rng.randf_range(-0.15, 0.15))
+	add_child(root)
+	var stem := MeshInstance3D.new()
+	var cm := CylinderMesh.new()
+	cm.top_radius = 0.05
+	cm.bottom_radius = 0.08
+	cm.height = 0.35
+	cm.radial_segments = 10
+	cm.material = WorldMeshes.mat(Color(0.95, 0.92, 0.85))
+	stem.mesh = cm
+	stem.position = Vector3(0, 0.175, 0)
+	root.add_child(stem)
+	var cap := MeshInstance3D.new()
+	var sp := SphereMesh.new()
+	sp.radius = 0.2
+	sp.height = 0.2
+	sp.is_hemisphere = true
+	sp.radial_segments = 14
+	sp.rings = 5
+	sp.material = cap_m
+	cap.mesh = sp
+	cap.position = Vector3(0, 0.33, 0)
+	root.add_child(cap)
+
+func _build_tunnel() -> void:
+	var fa := _y(TUNNEL_A.x, TUNNEL_A.y)
+	var fb := _y(TUNNEL_B.x, TUNNEL_B.y)
+	_arch(TUNNEL_A, TUNNEL_B, TUNNEL_HW, fa, fb, 4.2, 0.9)
+	# ivy-draped entrance: a curtain of bushes beside the forest-side mouth, plus a little lantern
+	var dir := (TUNNEL_B - TUNNEL_A).normalized()
+	var side := Vector2(-dir.y, dir.x)
+	for i in 6:
+		var p := TUNNEL_B + dir * _rng.randf_range(0.5, 3.0) + side * (TUNNEL_HW + _rng.randf_range(0.8, 3.0)) * (1.0 if i % 2 == 0 else -1.0)
+		var bm := MeshInstance3D.new()
+		bm.mesh = WorldMeshes.bush(i % 3)
+		bm.material_override = scenery._bush_material_plain()
+		bm.position = Vector3(p.x, _y(p.x, p.y) - 0.1, p.y)
+		bm.scale = Vector3.ONE * _rng.randf_range(1.4, 2.2)
+		add_child(bm)
+	var lp := TUNNEL_A.lerp(TUNNEL_B, 0.5)
+	_lantern(Vector3(lp.x, (fa + fb) * 0.5 + 3.2, lp.y), Color(0.6, 0.85, 1.0), true)
+
+func _build_glade() -> void:
+	var cols := [Color(0.45, 0.8, 1.0), Color(0.75, 0.55, 1.0), Color(0.5, 1.0, 0.85)]
+	for i in 26:
+		var a := _rng.randf() * TAU
+		var r := _rng.randf_range(3.0, GLADE_R - 1.0)
+		var x := GLADE.x + cos(a) * r
+		var z := GLADE.z + sin(a) * r
+		_glow_mushroom(Vector3(x, _y(x, z), z), _rng.randf_range(1.2, 2.6), cols[i % cols.size()])
+	# a ring of standing stones and floating light motes
+	for i in 7:
+		var a := TAU * i / 7.0 + 0.3
+		var x := GLADE.x + cos(a) * (GLADE_R - 2.0)
+		var z := GLADE.z + sin(a) * (GLADE_R - 2.0)
+		_rock(Vector3(x, _y(x, z) - 0.2, z), Vector3(1.1, 3.4, 1.0), a, 0.8)
+	_lantern(Vector3(GLADE.x, GLADE_FLOOR + 3.5, GLADE.z), Color(0.55, 0.75, 1.0), true)
+	var fx := GPUParticles3D.new()
+	fx.amount = 70
+	fx.lifetime = 6.0
+	fx.preprocess = 6.0
+	fx.position = Vector3(GLADE.x, GLADE_FLOOR + 1.5, GLADE.z)
+	fx.visibility_aabb = AABB(Vector3(-20, -5, -20), Vector3(40, 15, 40))
+	var pm := ParticleProcessMaterial.new()
+	pm.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX
+	pm.emission_box_extents = Vector3(GLADE_R, 1.5, GLADE_R)
+	pm.gravity = Vector3(0, 0.05, 0)
+	pm.initial_velocity_min = 0.1
+	pm.initial_velocity_max = 0.4
+	pm.spread = 180.0
+	fx.process_material = pm
+	var q := QuadMesh.new()
+	q.size = Vector2(0.14, 0.14)
+	var qm := StandardMaterial3D.new()
+	qm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	qm.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+	qm.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	qm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	qm.albedo_color = Color(0.6, 0.85, 1.0) * 3.0
+	qm.albedo_texture = WorldFx._dot_texture()
+	q.material = qm
+	fx.draw_pass_1 = q
+	add_child(fx)
+
+func _build_waterfall() -> void:
+	# falling sheet: a curved ribbon from the cliff lip down to the lake, scrolling foam shader
+	var top := Vector3(FALLS.x - 0.9, CLIFF_TOP + 0.5, FALLS.z)
+	var bottom := Vector3(FALLS.x + 0.9, Layout.WATER_Y, FALLS.z)
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var rows := 14
+	var width := 6.0
+	var pts := []
+	for r in rows + 1:
+		var t := float(r) / rows
+		var x := lerpf(top.x, bottom.x, 1.0 - pow(1.0 - t, 2.0))
+		var y := lerpf(top.y, bottom.y, t * t * 0.5 + t * 0.5)
+		pts.append(Vector3(x, y, 0))
+	for r in rows:
+		var a: Vector3 = pts[r]
+		var b: Vector3 = pts[r + 1]
+		var t0 := float(r) / rows
+		var t1 := float(r + 1) / rows
+		var w0 := width * (1.0 + t0 * 0.25) * 0.5
+		var w1 := width * (1.0 + t1 * 0.25) * 0.5
+		var v := [[Vector3(a.x, a.y, FALLS.z - w0), Vector2(0, t0)], [Vector3(a.x, a.y, FALLS.z + w0), Vector2(1, t0)],
+			[Vector3(b.x, b.y, FALLS.z + w1), Vector2(1, t1)], [Vector3(b.x, b.y, FALLS.z - w1), Vector2(0, t1)]]
+		for idx in [0, 1, 2, 0, 2, 3]:
+			st.set_uv(v[idx][1])
+			st.set_normal(Vector3(1, 0.2, 0).normalized())
+			st.add_vertex(v[idx][0])
+	_falls_mat = ShaderMaterial.new()
+	_falls_mat.shader = preload("res://src/world/shaders/waterfall.gdshader")
+	var mi := MeshInstance3D.new()
+	mi.mesh = st.commit()
+	mi.material_override = _falls_mat
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(mi)
+	# rocks framing the fall + the rock face above the cave mouth (the lip the water pours over)
+	for sgn: float in [-1.0, 1.0]:
+		for k in 4:
+			_rock(Vector3(FALLS.x - 1.8 - k * 0.6, CLIFF_TOP - 1.5 - k * 3.6, FALLS.z + sgn * (width * 0.5 + 1.6)), Vector3(3.4, 4.0, 3.0), _rng.randf() * TAU, 0.7, false)
+	for k in 3:
+		_rock(Vector3(FALLS.x - 2.2, 4.6 + k * 3.0, FALLS.z), Vector3(3.2, 3.6, width + 1.0), 0.0, 0.6, false)
+	_rock(Vector3(FALLS.x - 1.6, CLIFF_TOP - 0.6, FALLS.z), Vector3(4.0, 1.4, width + 2.0), 0.0, 0.9, false)
+	# mist + splash at the bottom
+	var fx := GPUParticles3D.new()
+	fx.amount = 60
+	fx.lifetime = 2.2
+	fx.position = bottom + Vector3(0.5, 0.2, 0)
+	fx.visibility_aabb = AABB(Vector3(-10, -2, -10), Vector3(20, 12, 20))
+	var pm := ParticleProcessMaterial.new()
+	pm.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX
+	pm.emission_box_extents = Vector3(1.0, 0.2, width * 0.5)
+	pm.direction = Vector3(0.4, 1, 0)
+	pm.spread = 35.0
+	pm.initial_velocity_min = 1.0
+	pm.initial_velocity_max = 2.6
+	pm.gravity = Vector3(0, -1.2, 0)
+	pm.scale_min = 1.0
+	pm.scale_max = 2.4
+	pm.color_ramp = WorldFx._ramp_tex([Color(1, 1, 1, 0.0), Color(1, 1, 1, 0.55), Color(1, 1, 1, 0.0)])
+	fx.process_material = pm
+	var q := QuadMesh.new()
+	q.size = Vector2(1.2, 1.2)
+	var qm := StandardMaterial3D.new()
+	qm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	qm.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+	qm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	qm.vertex_color_use_as_albedo = true
+	qm.albedo_texture = WorldFx._dot_texture()
+	q.material = qm
+	fx.draw_pass_1 = q
+	add_child(fx)
+
+func _build_cave() -> void:
+	_arch(CAVE_A, CAVE_B, CAVE_HW, CAVE_FLOOR, CAVE_FLOOR + 0.4, 3.8, 0.5)
+	# back chamber: a dome of rocks with crystals
+	for i in 9:
+		var a := TAU * i / 9.0
+		var p := CAVE_B + Vector2(cos(a), sin(a)) * 6.3
+		_rock(Vector3(p.x, CAVE_FLOOR - 0.4, p.y), Vector3(3.6, 5.0, 3.6), a, 0.3)
+	_rock(Vector3(CAVE_B.x, CAVE_FLOOR + 4.0, CAVE_B.y), Vector3(15.0, 3.0, 15.0), 0.0, 0.4, false)
+	var cm := StandardMaterial3D.new()
+	cm.albedo_color = Color(0.55, 0.7, 1.0)
+	cm.emission_enabled = true
+	cm.emission = Color(0.45, 0.65, 1.0)
+	cm.emission_energy_multiplier = 1.5
+	cm.roughness = 0.2
+	_glow_mats.append(cm)
+	for i in 10:
+		var a := _rng.randf() * TAU
+		var r := _rng.randf_range(2.5, 4.8)
+		var cr := MeshInstance3D.new()
+		var pm := PrismMesh.new()
+		pm.size = Vector3(0.35, _rng.randf_range(0.8, 1.8), 0.35)
+		pm.material = cm
+		cr.mesh = pm
+		cr.position = Vector3(CAVE_B.x + cos(a) * r, CAVE_FLOOR + 0.5, CAVE_B.y + sin(a) * r)
+		cr.rotation = Vector3(_rng.randf_range(-0.4, 0.4), _rng.randf() * TAU, _rng.randf_range(-0.4, 0.4))
+		add_child(cr)
+	_lantern(Vector3(CAVE_B.x, CAVE_FLOOR + 2.5, CAVE_B.y), Color(0.5, 0.7, 1.0), true)
+
+func _build_sunken_garden() -> void:
+	var c := SUNKEN
+	var fy := SUNKEN_FLOOR
+	# ruined columns around the edge
+	var stone := scenery._stone_mat(0.75)
+	for i in 8:
+		var a := TAU * i / 8.0 + 0.2
+		var p := Vector3(c.x + cos(a) * (SUNKEN_R - 1.6), fy, c.z + sin(a) * (SUNKEN_R - 1.6))
+		var col := MeshInstance3D.new()
+		var cy := CylinderMesh.new()
+		cy.top_radius = 0.42
+		cy.bottom_radius = 0.5
+		cy.height = 3.6 - (i % 3) * 1.0
+		cy.radial_segments = 14
+		col.mesh = cy
+		col.material_override = stone
+		col.position = p + Vector3(0, cy.height * 0.5, 0)
+		col.rotation = Vector3(_rng.randf_range(-0.05, 0.05), 0, _rng.randf_range(-0.05, 0.05))
+		add_child(col)
+		scenery._add_cylinder(p, 0.5, cy.height)
+	# central fountain basin with water
+	var basin := MeshInstance3D.new()
+	var bm := CylinderMesh.new()
+	bm.top_radius = 2.4
+	bm.bottom_radius = 2.6
+	bm.height = 0.7
+	bm.radial_segments = 24
+	basin.mesh = bm
+	basin.material_override = stone
+	basin.position = Vector3(c.x, fy + 0.35, c.z)
+	add_child(basin)
+	scenery._add_cylinder(Vector3(c.x, fy, c.z), 2.5, 0.7)
+	var water := MeshInstance3D.new()
+	var wm := CylinderMesh.new()
+	wm.top_radius = 2.15
+	wm.bottom_radius = 2.15
+	wm.height = 0.05
+	wm.radial_segments = 24
+	var wmat := StandardMaterial3D.new()
+	wmat.albedo_color = Color(0.3, 0.7, 0.75, 0.85)
+	wmat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	wmat.roughness = 0.05
+	wm.material = wmat
+	water.mesh = wm
+	water.position = Vector3(c.x, fy + 0.62, c.z)
+	add_child(water)
+	var statue := MeshInstance3D.new()
+	var sc := CylinderMesh.new()
+	sc.top_radius = 0.25
+	sc.bottom_radius = 0.35
+	sc.height = 1.6
+	statue.mesh = sc
+	statue.material_override = stone
+	statue.position = Vector3(c.x, fy + 1.4, c.z)
+	add_child(statue)
+	_lantern(Vector3(c.x, fy + 2.4, c.z), Color(1.0, 0.8, 0.5), true)
+	# flower beds and glowing blooms
+	var fm := scenery._flower_mat()
+	for i in 160:
+		var a := _rng.randf() * TAU
+		var r := _rng.randf_range(3.0, SUNKEN_R - 1.0)
+		var x := c.x + cos(a) * r
+		var z := c.z + sin(a) * r
+		var xf := Transform3D(Basis(Vector3.UP, _rng.randf() * TAU).scaled(Vector3.ONE * _rng.randf_range(1.0, 1.6)), Vector3(x, _y(x, z) - 0.02, z))
+		scenery._add_inst("flower", WorldMeshes.flower(), fm, xf, scenery._flower_colour(), 80.0, false, 32.0)
+	for i in 8:
+		var a := _rng.randf() * TAU
+		var x := c.x + cos(a) * 6.0
+		var z := c.z + sin(a) * 6.0
+		_glow_mushroom(Vector3(x, _y(x, z), z), 1.6, Color(1.0, 0.6, 0.85))
+	# stair planks down the hidden ramp + a hedge hiding the top
+	var steps := 9
+	for i in steps:
+		var t := (i + 0.5) / steps
+		var p := STAIR_A.lerp(STAIR_B, t)
+		var mi := MeshInstance3D.new()
+		mi.mesh = WorldMeshes.box(Vector3(2.4, 0.18, 0.55), WorldMeshes.mat(Color(0.62, 0.6, 0.56)))
+		mi.position = Vector3(p.x, _y(p.x, p.y) + 0.06, p.y)
+		mi.rotation.y = atan2((STAIR_B - STAIR_A).x, (STAIR_B - STAIR_A).y)
+		add_child(mi)
+	var dir := (STAIR_B - STAIR_A).normalized()
+	for k in 5:
+		var p := STAIR_B + dir * 3.2 + Vector2(-dir.y, dir.x) * (k - 2) * 1.6
+		var bm2 := MeshInstance3D.new()
+		bm2.mesh = WorldMeshes.bush(k % 3)
+		bm2.material_override = scenery._bush_material_plain()
+		bm2.position = Vector3(p.x, _y(p.x, p.y) - 0.15, p.y)
+		bm2.scale = Vector3(2.0, 1.6, 2.0)
+		add_child(bm2)

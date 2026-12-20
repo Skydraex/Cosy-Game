@@ -43,13 +43,21 @@ func _habitat(p: Vector3) -> String:
 		return "forest"
 	return "meadow"
 
+const MIX := {
+	"night": [["firefly", 0.45], ["moth", 0.4], ["starwing", 0.15]],
+	"water": [["dragonfly", 0.6], ["butterfly", 0.4]],
+	"forest": [["beetle", 0.4], ["ladybug", 0.3], ["jewel_beetle", 0.15], ["butterfly", 0.15]],
+	"meadow": [["butterfly", 0.55], ["ladybug", 0.35], ["dragonfly", 0.1]],
+}
+
 func _species_for(i: int, night: bool) -> String:
-	if night:
-		return "firefly" if randf() < 0.65 else "moth"
-	match habitats[i]:
-		"water": return "dragonfly" if randf() < 0.7 else "butterfly"
-		"forest": return "beetle" if randf() < 0.55 else "ladybug"
-		_: return "butterfly" if randf() < 0.7 else "ladybug"
+	var mix: Array = MIX["night"] if night else MIX[habitats[i]]
+	var r := randf()
+	for e in mix:
+		r -= e[1]
+		if r <= 0.0:
+			return e[0]
+	return mix[0][0]
 
 func _center() -> Vector3:
 	var me := Net.local_player()
@@ -141,10 +149,16 @@ func nearest_bug(pos: Vector3, max_dist: float) -> BugCritter:
 func swing(player: Node3D, target: BugCritter = null) -> void:
 	if _swinging or player == null:
 		return
-	var net := Inventory.best_tool("net")
+	var net := GameplayTiers.best_usable("net")
 	if net.is_empty():
 		Events.toast.emit("You need a Bug Net to catch bugs.", "warn")
 		return
+	if target:
+		var need: int = BugCritter.SPECIES[target.species].get("tier", 1)
+		if int(net.get("tier", 1)) < need:
+			Events.toast.emit("You need %s for %s." % [ResourceNode._a(GameplayTiers.requirement_text("net", need)), ItemDB.display_name(target.species)], "warn")
+			Sfx.play("fail")
+			return
 	_swinging = true
 	var tier: int = int(net.get("tier", 1))
 	var reach := REACH + (tier - 1) * 0.3
@@ -181,6 +195,9 @@ func _resolve(player: Node3D, target: BugCritter, reach: float) -> void:
 		GameplayFx.burst(target.global_position, "leaves", Color(1, 1, 1, 0.5), 3, 0.3)
 		return
 	var sp := target.species
+	if int(BugCritter.SPECIES[sp].get("tier", 1)) > GameplayTiers.usable_tier("net"):
+		target.startle(player.global_position)
+		return
 	var xp: int = BugCritter.SPECIES[sp].xp
 	target.caught(player)
 	_cooldown[target.point_index] = GameState.total_minutes() + COOLDOWN_MIN

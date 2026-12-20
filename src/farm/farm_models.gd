@@ -14,15 +14,43 @@ static func instance(path: String) -> Node3D:
 	var s = load(path)
 	if s is PackedScene:
 		var n = s.instantiate()
-		if n is Node3D: return n
+		if n is Node3D:
+			stylise(n, "kaykit" if path.begins_with("res://assets/kaykit") else "default")
+			return n
 		if n: n.free()
 	return null
 
-static func mat(key: String, col: Color, rough := 0.85) -> StandardMaterial3D:
+const LOOKDEV := "res://src/lookdev/lookdev.gd"
+static var _lookdev = null
+static var _lookdev_checked := false
+
+## Shared look-dev helper script (Lookdev team) or null if it's missing/broken.
+static func lookdev():
+	if not _lookdev_checked:
+		_lookdev_checked = true
+		if ResourceLoader.exists(LOOKDEV):
+			var sc = load(LOOKDEV)
+			if sc is GDScript and sc.can_instantiate():
+				_lookdev = sc
+	return _lookdev
+
+## Stylise an imported model with the shared storybook shader (no-op if Lookdev is missing).
+static func stylise(n: Node, preset := "default") -> void:
+	var ld = lookdev()
+	if ld and n: ld.apply(n, preset)
+
+## Cached material for procedural pieces (storybook toon shader when available).
+static func mat(key: String, col: Color, rough := 0.85) -> Material:
 	if _mats.has(key): return _mats[key]
-	var m := StandardMaterial3D.new()
-	m.albedo_color = col
-	m.roughness = rough
+	var m: Material
+	var ld = lookdev()
+	if ld:
+		m = ld.toon_material(col)
+	else:
+		var sm := StandardMaterial3D.new()
+		sm.albedo_color = col
+		sm.roughness = rough
+		m = sm
 	_mats[key] = m
 	return m
 
@@ -104,6 +132,102 @@ static func soil(wet := false) -> Node3D:
 		r.scale = Vector3(1, 1, 1)
 	return root
 
+## Soft, untilled soil mound filling one 2 m tile (procedural: rounded, hand-made look).
+static func soil_raw() -> Node3D:
+	var root := Node3D.new()
+	root.name = "SoilRaw"
+	var dirt := mat("soil_raw", Color(0.5, 0.34, 0.22), 0.95)
+	var mound := _sphere(root, 0.93, Vector3(0, 0.0, 0), dirt, 0.13)
+	mound.scale = Vector3(1.0, 1.0, 1.0)
+	var pebble := mat("pebble", Color(0.72, 0.68, 0.6))
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 7
+	for i in 4:
+		var a := rng.randf() * TAU
+		var r := rng.randf_range(0.3, 0.7)
+		_sphere(root, rng.randf_range(0.05, 0.09), Vector3(cos(a) * r, 0.08, sin(a) * r), pebble, 0.6)
+	for i in 3:
+		var a := rng.randf() * TAU
+		var tuft := _sphere(root, 0.08, Vector3(cos(a) * 0.75, 0.06, sin(a) * 0.75), mat("tuft", Color(0.45, 0.7, 0.32)), 1.4)
+		tuft.name = "Tuft%d" % i
+	return root
+
+static func _capsule(parent: Node3D, r: float, h: float, pos: Vector3, m: Material, rot := Vector3.ZERO) -> MeshInstance3D:
+	var mi := MeshInstance3D.new()
+	var cm := CapsuleMesh.new()
+	cm.radius = r
+	cm.height = maxf(h, r * 2.0)
+	cm.radial_segments = 10
+	cm.rings = 3
+	mi.mesh = cm
+	mi.material_override = m
+	mi.position = pos
+	mi.rotation_degrees = rot
+	parent.add_child(mi)
+	return mi
+
+## Frame/border for a soil buildable (the tiles inside draw the soil itself).
+static func soil_frame(bid: String) -> Node3D:
+	var root := Node3D.new()
+	root.name = "SoilFrame"
+	var e := BuildCatalogue.get_entry(bid)
+	var n: int = int(e.get("soil", 1))
+	var half := n * Layout.TILE * 0.5 + 0.08
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash(bid)
+	if n == 1:
+		# a ring of rounded field stones
+		var stone := mat("field_stone", Color(0.78, 0.74, 0.66))
+		var stone2 := mat("field_stone2", Color(0.66, 0.66, 0.6))
+		var count := 16
+		for i in count:
+			var t := float(i) / count
+			var p := _square_point(t, half - 0.02)
+			var s := _sphere(root, rng.randf_range(0.13, 0.19), Vector3(p.x, 0.05, p.y), stone if i % 3 else stone2, 0.6)
+			s.rotation.y = rng.randf() * TAU
+			s.scale = Vector3(rng.randf_range(1.0, 1.4), 1, rng.randf_range(0.9, 1.2))
+		return root
+	var quality := float(e.get("grow_bonus", 0.0)) > 0.0
+	var wood := mat("bed_wood_q" if quality else "bed_wood", Color(0.56, 0.36, 0.22) if quality else Color(0.74, 0.52, 0.3))
+	var wood_dark := mat("bed_post_q" if quality else "bed_post", Color(0.42, 0.27, 0.16) if quality else Color(0.58, 0.39, 0.22))
+	var side_len := half * 2.0
+	for side in 4:
+		var horizontal := side % 2 == 0
+		var sgn := -1.0 if side < 2 else 1.0
+		for layer in 2:
+			var y := 0.12 + layer * 0.2
+			var wob := rng.randf_range(-1.5, 1.5)
+			var pos := Vector3(0, y, sgn * half) if horizontal else Vector3(sgn * half, y, 0)
+			var rot := Vector3(wob, 0 if horizontal else 90, 90)
+			_capsule(root, 0.12, side_len - 0.1, pos, wood, rot)
+	for cx in [-1.0, 1.0]:
+		for cz in [-1.0, 1.0]:
+			var post := _capsule(root, 0.15, 0.75, Vector3(cx * half, 0.3, cz * half), wood_dark, Vector3(rng.randf_range(-3, 3), 0, rng.randf_range(-3, 3)))
+			post.name = "Post"
+			_sphere(root, 0.12, Vector3(cx * half, 0.68, cz * half), wood_dark, 0.7)
+	if quality:
+		# little flower clumps on the corners + moss
+		var petals := [Color(0.96, 0.62, 0.72), Color(0.98, 0.85, 0.4), Color(0.75, 0.62, 0.95), Color(1, 1, 0.95)]
+		for i in 4:
+			var cx: float = [-1.0, 1.0, 1.0, -1.0][i] * (half - 0.45)
+			var cz: float = [-1.0, -1.0, 1.0, 1.0][i] * (half + 0.0)
+			for j in 3:
+				var o := Vector3(rng.randf_range(-0.25, 0.25), 0, rng.randf_range(-0.12, 0.12))
+				_sphere(root, 0.1, Vector3(cx, 0.52, cz) + o, mat("petal%d" % ((i + j) % 4), petals[(i + j) % 4]), 0.8)
+			_sphere(root, 0.2, Vector3(cx, 0.45, cz), mat("moss", Color(0.42, 0.62, 0.3)), 0.5)
+	return root
+
+## Point along the perimeter of a square of half-size h, t in 0..1.
+static func _square_point(t: float, h: float) -> Vector2:
+	var d := t * 8.0 * h
+	var side := int(d / (2.0 * h))
+	var along := fmod(d, 2.0 * h) - h
+	match side:
+		0: return Vector2(along, -h)
+		1: return Vector2(h, along)
+		2: return Vector2(-along, h)
+		_: return Vector2(-h, -along)
+
 static func crop(crop_id: String, stage: int) -> Node3D:
 	var n := instance(CropData.model_path(crop_id, stage))
 	if n: return n
@@ -165,6 +289,8 @@ static func seed_bag_path() -> String:
 ## Model for a buildable (already scaled). Never null.
 static func building(bid: String) -> Node3D:
 	var e := BuildCatalogue.get_entry(bid)
+	if int(e.get("soil", 0)) > 0:
+		return soil_frame(bid)
 	var n := instance(e.get("model", ""))
 	if n:
 		var s: float = e.get("scale", 1.0)
@@ -243,6 +369,9 @@ static func footprint_m(bid: String) -> Vector2:
 ## Footprint rect in the model's local XZ plane (centre may be offset from the origin).
 static func footprint_local(bid: String) -> Rect2:
 	var e := BuildCatalogue.get_entry(bid)
+	if int(e.get("soil", 0)) > 0:
+		var sz := float(int(e.soil)) * Layout.TILE
+		return Rect2(-sz * 0.5, -sz * 0.5, sz, sz)
 	var a := building_aabb(bid)
 	if a.size.x <= 0.01:
 		var fp := Vector2(e.get("footprint", Vector2i(1, 1)))

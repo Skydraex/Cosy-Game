@@ -1,0 +1,15 @@
+{
+ "label": "Knitted Scarf",
+ "hides": [],
+ "colours": {
+  "primary": "Scarf",
+  "secondary": "Stripes"
+ },
+ "slot": "acc",
+ "id": "scarf",
+ "tris": 2971,
+ "materials": [
+  "primary",
+  "secondary"
+ ]
+}

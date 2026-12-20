@@ -1,0 +1,19 @@
+{
+ "label": "Vest & Shirt",
+ "hides": [
+  "Body_Torso",
+  "Body_UpperArms"
+ ],
+ "colours": {
+  "primary": "Vest",
+  "secondary": "Shirt"
+ },
+ "slot": "top",
+ "id": "vest_shirt",
+ "tris": 8972,
+ "materials": [
+  "fixed_brass",
+  "primary",
+  "secondary"
+ ]
+}

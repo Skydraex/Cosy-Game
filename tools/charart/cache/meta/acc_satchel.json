@@ -1,0 +1,17 @@
+{
+ "label": "Forager's Satchel",
+ "hides": [],
+ "colours": {
+  "primary": "Bag",
+  "secondary": "Flap"
+ },
+ "slot": "acc",
+ "id": "satchel",
+ "tris": 2995,
+ "materials": [
+  "fixed_brass",
+  "fixed_leather",
+  "primary",
+  "secondary"
+ ]
+}

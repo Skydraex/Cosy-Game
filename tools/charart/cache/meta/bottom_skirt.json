@@ -1,0 +1,17 @@
+{
+ "label": "Twirl Skirt",
+ "hides": [
+  "Body_Pelvis"
+ ],
+ "colours": {
+  "primary": "Skirt",
+  "secondary": "Band & hem"
+ },
+ "slot": "bottom",
+ "id": "skirt",
+ "tris": 8982,
+ "materials": [
+  "primary",
+  "secondary"
+ ]
+}

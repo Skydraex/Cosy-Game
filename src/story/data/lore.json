@@ -1,0 +1,87 @@
+{
+  "valley": {
+    "name": "Hearthvale",
+    "tagline": "A little valley that forgot to be forgotten.",
+    "overview": "Hearthvale is a green bowl of a valley folded between soft hills, a sleepy lake and a river that hums to itself. Long ago it was the warmest place in the whole of the Kingdom of Cindermere: travellers swore that the bread tasted better here, that the fish jumped higher, that even the rain fell more politely. The reason was the Hearthlight.",
+    "geography": [
+      {"place": "The Village", "text": "A cobbled plaza ringed by timber-framed cottages, with the Great Hearth at its heart. Bakery, smithy, tavern, market stall, tailor's booth, a carpenter's yard and a crooked stone library-tower."},
+      {"place": "The Plots", "text": "Gentle green terraces outside the village, once the Valley Gardens, where every family grew a little of everything. The old boundary stones still stand."},
+      {"place": "Glimmerwater Lake", "text": "A wide, clear lake in the south-west fed by a tumbling waterfall. Barnaby's pier pokes out into it. Bubbling pools drift across its surface on lucky days."},
+      {"place": "The Murmur", "text": "The river that winds east from the lake. It murmurs, people say, because it is gossiping about everything it has floated past."},
+      {"place": "Whisperwood", "text": "An old forest to the north-west. Birch at the edges, great oaks and maples deeper in, and elder trees older than anyone's grandmother. Mushrooms, herbs and the Hollow Oak."},
+      {"place": "Tumblestone Quarry", "text": "Craggy hills to the north-east, striped with copper, iron and gold. Crystals hum in the deepest seams. A few starstones fell here long ago."},
+      {"place": "Honeyhill Meadow", "text": "Rolling wildflower meadows to the south-east, alive with butterflies and bees, crowned by Meadow Hill and the Starfall Ruin."}
+    ]
+  },
+  "hearthlight": {
+    "name": "The Hearthlight",
+    "summary": "The gentle magic of Hearthvale: a warm, golden glow that lives in the Great Hearth and spreads through the valley along old waystones, roots and streams. It is not cast like a spell. It grows from people doing kind, ordinary things together: sharing a meal, tending a garden, mending a fence for a neighbour, singing too loudly at the tavern.",
+    "effects": [
+      "Crops grow plumper and fruit trees blush earlier.",
+      "Lanterns stay lit a little longer than their oil should allow.",
+      "Fish rise to bubbling pools, and fireflies gather in great glowing clouds.",
+      "Lost things have a habit of turning up where you would look first.",
+      "People feel, without quite knowing why, that they are home."
+    ],
+    "fading": "The Hearthlight is fed by togetherness, so it fades when people drift apart. It never truly goes out; it sinks to a single stubborn ember, waiting.",
+    "returning": "Every new friendship, every harvest shared and every lantern lit gives the ember a little more to burn. When the waystones are rekindled and the whole valley gathers at the Great Hearth, it blazes back to life."
+  },
+  "history": [
+    {"era": "The First Fire", "text": "The first settlers were weary travellers caught in a blizzard. They found a hollow in the hills where a fallen star still glowed warm. They built a ring of stones around it, cooked their supper on it and shared it with each other. That was the first Hearth, and the star's warmth became the Hearthlight."},
+    {"era": "The Hearthkeepers", "text": "For generations, a circle of Hearthkeepers tended the flame. They were not wizards. They were bakers, fishers, carpenters and gardeners who simply made sure nobody in the valley was ever left out in the cold. They set four carved waystones around the valley to carry the light to the forest, quarry, meadow and lake."},
+    {"era": "The Golden Years", "text": "Hearthvale's Lantern Festival drew visitors from across Cindermere. Caravans came over the Old Trade Road. The library-tower was built to map the stars that fell each autumn."},
+    {"era": "The Long Hush", "text": "Then came a winter that would not end. Snow buried the trade road, the caravans stopped, and family after family left for the bright cities to the east. With fewer people to share it, the Hearthlight dimmed. A soft silver mist, the Hush, settled over the valley's edges, and slowly the maps stopped showing Hearthvale at all."},
+    {"era": "The Ember Years", "text": "A handful stayed. Maple kept the ovens warm, Brann kept the forge ringing, Barnaby kept fishing even when the fish stopped biting. Orrin kept the records. For thirty years they kept a single ember alive in the Great Hearth, and waited for someone, anyone, to find their way back."},
+    {"era": "Now", "text": "This spring, the mist thinned. A letter sealed with warm golden wax found its way into your hands. You followed the road, and the ember flickered."}
+  ],
+  "player_arrival": {
+    "letter_from": "orrin",
+    "letter_subject": "To Whoever Finds This Letter",
+    "letter_body": "Dear Friend (for you are one, even if we have not met),\n\nIf this letter has reached you, the Hush has lifted a little, and the road is open. Hearthvale has fields going to seed, a lake full of curious fish, a forest full of secrets, and a village of ten very stubborn souls who could use a neighbour.\n\nThere is a plot of land waiting with your name on it (well, with a blank space where your name goes. Bring a pencil).\n\nCome soon. The Hearth is waiting.\n\nWith warm regards and slightly ink-stained fingers,\nOrrin Quillfeather, Keeper of Records",
+    "why_you": "Hearthkeeper legend says the Hearthlight calls to people with 'an open hand and a hungry heart'. Orrin sent dozens of letters over the years, tucked into bottles, tied to kites, slipped under the wings of migrating geese. Yours is the first to be answered.",
+    "first_moment": "As you step through the village gate, the ember in the Great Hearth gives a single bright pop, and every villager in the plaza turns to look at you."
+  },
+  "calendar": {
+    "days_per_week": 7,
+    "weekday_names": ["Dawnday", "Rootsday", "Mistday", "Hearthday", "Starday", "Bloomday", "Restday"],
+    "weekday_formula": "weekday = (GameState.day() - 1) % 7",
+    "notes": "Hearthday is market day (Fennick's stall has extra stock). Starday evenings are music night at the tavern. Restday is when most villagers take it easy."
+  },
+  "places": {
+    "great_hearth": {"name": "The Great Hearth", "marker": "hearth_shrine", "text": "A wide, round hearth of mossy fieldstone at the centre of the plaza, carved with leaves, fish, stars and hands. It holds the valley's last ember. Children are told to say 'good morning' to it, and most adults still do."},
+    "snug_lantern": {"name": "The Snug Lantern", "marker": "tavern_door", "text": "Marigold's tavern: low beams, mismatched chairs, a fireplace big enough to sit in, and a menu that changes depending on what everyone brought in that day."},
+    "hearth_and_crumb": {"name": "Hearth & Crumb Bakery", "marker": "bakery_counter", "text": "Maple's bakery. The smell of cinnamon reaches the plots on a good wind."},
+    "ironbell_smithy": {"name": "Ironbell Smithy", "marker": "smithy_anvil", "text": "Brann's forge. There is a tiny iron hedgehog on every windowsill, and no one is allowed to mention them."},
+    "thimble_and_thread": {"name": "Thimble & Thread", "marker": "wardrobe", "text": "Posy's tailor booth, draped in bolts of fabric, ribbons and an alarming number of hats."},
+    "pennywhistle_provisions": {"name": "Pennywhistle Provisions", "marker": "market_stall", "text": "Fennick's market stall under a striped awning. Seeds, tools, soil, blueprints and 'curiosities'."},
+    "birchwell_woodworks": {"name": "Birchwell Woodworks", "marker": "carpenter_yard", "text": "Rowan's open-air workshop, all sawdust and half-finished birdhouses. Sells room blueprints."},
+    "quillfeather_library": {"name": "The Quillfeather Library & Observatory", "marker": "library_door", "text": "A crooked stone tower stuffed with books, maps and a brass telescope that squeaks. Orrin lives on the middle floors."},
+    "fernsby_greenhouse": {"name": "Fernsby Greenhouse", "marker": "herb_garden", "text": "Juniper's glasshouse and herb beds, humid and green and humming with bees."},
+    "barnabys_pier": {"name": "Barnaby's Pier", "marker": "pier_end", "text": "A long, slightly wobbly pier into Glimmerwater Lake, with a bench worn smooth by decades of patient sitting."}
+  },
+  "waystones": {
+    "summary": "Four knee-high standing stones carved by the first Hearthkeepers. Each has a little hollow, an ember socket, where a spark of Hearthlight can be set to carry the glow into that part of the valley.",
+    "list": [
+      {"id": "waystone_forest", "name": "The Rootstone", "text": "Carved with twisting roots and acorns. Moss has grown into the shape of a smiling face."},
+      {"id": "waystone_quarry", "name": "The Anvilstone", "text": "Carved with hammers and little stars. Warm to the touch even in the rain."},
+      {"id": "waystone_meadow", "name": "The Bloomstone", "text": "Carved with petals and bees. Wildflowers grow in a perfect ring around it."},
+      {"id": "waystone_lake", "name": "The Ripplestone", "text": "Carved with waves and fish. It hums when the lake is calm."}
+    ]
+  },
+  "secrets": [
+    {"id": "secret_waterfall_cave", "name": "The Cave Behind the Falls", "how_to_find": "Walk along the slick stones at the base of the waterfall. Barnaby swears there's 'a dry patch where a dry patch shouldn't be'.", "history": "The first Hearthkeepers sheltered here during the blizzard before they found the fallen star. Their mural still covers the back wall: tiny painted figures around a fire, holding hands. A glittering pool in the cave is where Barnaby, as a boy, saw Old Silverjaw for the first time.", "discovery_text": "Behind the roar of the water, the cave opens up, cool and glittering. On the far wall, faded paint shows a ring of tiny figures around a fire."},
+    {"id": "secret_hill_tunnel", "name": "The Rootway", "how_to_find": "Ivy hides a round, root-lined tunnel mouth in the side of a hill. Pip found it chasing Biscuit.", "history": "Dug by the Hearthkeepers so that children could reach the hidden glade during the Lantern Festival without being seen and spoil the surprise. Lantern hooks still line the walls.", "discovery_text": "You push the ivy aside. A tunnel, lined with old roots and rusty lantern hooks, leads into the hill."},
+    {"id": "secret_hidden_glade", "name": "The Hidden Glade", "how_to_find": "At the far end of the Rootway.", "history": "A sunlit clearing ringed by white moonpetal flowers, where the Hearthkeepers held their quiet ceremonies. The great stump in the middle is all that remains of the very first elder tree; it is said the Great Hearth's first logs came from it, given freely when it fell.", "discovery_text": "Sunlight spills into a perfect round glade. White flowers nod around an enormous, sleeping stump."},
+    {"id": "secret_sunken_garden", "name": "The Sunken Garden", "how_to_find": "East of the village, behind an overgrown hedge, a hidden stair leads down into a hollow in the ground. Juniper's family called it 'the garden that went to sleep under the hedgerows'.", "history": "Juniper's great-great-grandmother's garden, where the Hearthkeepers grew rare herbs for the festival feast. When the Long Hush came the garden flooded and sank into the soft ground. The statue fountain in its centre is of a gardener holding out a seedling.", "discovery_text": "Below the forest floor, a whole garden is hiding: overgrown beds, a cracked fountain and a stone gardener holding out a seedling to you."},
+    {"id": "secret_hollow_oak", "name": "The Hollow Oak", "how_to_find": "The largest oak in Whisperwood has a door-shaped gap on its north side, facing away from the path.", "history": "A tiny shrine where valley folk once left thank-you notes for the forest. Some notes are still there, tucked into the bark, written in children's handwriting.", "discovery_text": "Inside the great oak, the air is still and smells of honey. Tiny shelves in the bark hold candle stubs and folded, faded notes."},
+    {"id": "secret_starfall_ruin", "name": "The Starfall Ruin", "how_to_find": "On the crown of Meadow Hill, a ring of broken pillars hides in the long grass. It glows faintly on clear nights.", "history": "The original observatory, built where the falling star was first seen. The pillars line up with the four waystones and the Great Hearth. Orrin has been trying to work out why for thirty years.", "discovery_text": "Broken white pillars stand in a ring in the grass. As you step inside, the stones begin to glow, very softly, in the shape of a star."}
+  ],
+  "glossary": {
+    "Hearthlight": "The warm magic of the valley, fed by togetherness.",
+    "The Hush": "The silver mist that hid Hearthvale during the Long Hush.",
+    "Hearthkeeper": "Someone who makes sure no one in the valley is left out in the cold. Not a title anyone gives you; you just become one.",
+    "Starsteel": "Metal smelted from starstone ore, which fell with the first star. It glows a soft blue-violet.",
+    "Moonpetal": "White flowers that grow only where the Hearthlight is strong.",
+    "Old Silverjaw": "A legendary moonfish that Barnaby has been trying to catch for sixty years."
+  }
+}

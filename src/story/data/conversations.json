@@ -1,0 +1,2123 @@
+{
+  "_doc": "NPC-to-NPC speech-bubble chats. Fields: id, with (villager ids; 'biscuit' may speak as Pip's dog), place (marker, optional: if set they must be near it), hours [from,to] (game hours; to < from wraps midnight), weather (optional: one weather id or list), days (optional weekday ints 0-6), event (optional: only while that event is active), min_chapter (optional: main-quest chapter the host has reached), once (optional: play only once per world), weight (pick weight, default 1), lines [{who, text}].",
+  "conversations": [
+    {
+      "id": "c_bread_and_iron",
+      "with": [
+        "maple",
+        "brann"
+      ],
+      "place": "bakery_counter",
+      "hours": [
+        11.5,
+        13.0
+      ],
+      "lines": [
+        {
+          "who": "brann",
+          "text": "Usual."
+        },
+        {
+          "who": "maple",
+          "text": "Two cheese rolls and a honey bun. And?"
+        },
+        {
+          "who": "brann",
+          "text": "...And a third roll."
+        },
+        {
+          "who": "maple",
+          "text": "For the hedgehogs?"
+        },
+        {
+          "who": "brann",
+          "text": "There are no hedgehogs."
+        }
+      ]
+    },
+    {
+      "id": "c_burnt_ones",
+      "with": [
+        "maple",
+        "pip"
+      ],
+      "place": "bakery_counter",
+      "hours": [
+        6.5,
+        8.0
+      ],
+      "lines": [
+        {
+          "who": "pip",
+          "text": "Can I have the burnt one?"
+        },
+        {
+          "who": "maple",
+          "text": "There isn't a burnt one, I'm a professional."
+        },
+        {
+          "who": "pip",
+          "text": "...Can you burn one?"
+        },
+        {
+          "who": "maple",
+          "text": "Just this once. Don't tell anyone."
+        }
+      ]
+    },
+    {
+      "id": "c_croissant_couture",
+      "with": [
+        "posy",
+        "maple"
+      ],
+      "place": "bakery_counter",
+      "hours": [
+        7.5,
+        9.0
+      ],
+      "lines": [
+        {
+          "who": "posy",
+          "text": "Maple, darling, that croissant is a work of art."
+        },
+        {
+          "who": "maple",
+          "text": "It's a croissant, Posy."
+        },
+        {
+          "who": "posy",
+          "text": "Those layers! That sheen! I want a jacket that looks like that."
+        },
+        {
+          "who": "maple",
+          "text": "I'm not buttering your jacket."
+        }
+      ]
+    },
+    {
+      "id": "c_fish_for_lunch",
+      "with": [
+        "barnaby",
+        "maple"
+      ],
+      "place": "bakery_counter",
+      "hours": [
+        11.5,
+        13.0
+      ],
+      "lines": [
+        {
+          "who": "barnaby",
+          "text": "Anything with fish in it today, Maple?"
+        },
+        {
+          "who": "maple",
+          "text": "It's a bakery, Barnaby."
+        },
+        {
+          "who": "barnaby",
+          "text": "Fish pie's baked."
+        },
+        {
+          "who": "maple",
+          "text": "...Tomorrow. One fish pie. Don't tell Juniper."
+        }
+      ]
+    },
+    {
+      "id": "c_whale_fish",
+      "with": [
+        "pip",
+        "orrin"
+      ],
+      "place": "library_door",
+      "hours": [
+        9.0,
+        11.0
+      ],
+      "lines": [
+        {
+          "who": "pip",
+          "text": "Mister Orrin, is a whale a fish?"
+        },
+        {
+          "who": "orrin",
+          "text": "No, my dear, it's a mammal, like you and me."
+        },
+        {
+          "who": "pip",
+          "text": "Is Biscuit a mammal?"
+        },
+        {
+          "who": "orrin",
+          "text": "Indeed he is."
+        },
+        {
+          "who": "pip",
+          "text": "So Biscuit is a whale."
+        },
+        {
+          "who": "orrin",
+          "text": "I... need to rethink my teaching methods."
+        }
+      ]
+    },
+    {
+      "id": "c_compass_east",
+      "with": [
+        "fennick",
+        "orrin"
+      ],
+      "hours": [
+        12.0,
+        14.0
+      ],
+      "lines": [
+        {
+          "who": "fennick",
+          "text": "Still east, Orrin. Thirty years and the compass still says east."
+        },
+        {
+          "who": "orrin",
+          "text": "The Old Trade Road ran east. Perhaps the compass is simply homesick."
+        },
+        {
+          "who": "fennick",
+          "text": "For a road?"
+        },
+        {
+          "who": "orrin",
+          "text": "For what came down it, I'd imagine."
+        }
+      ]
+    },
+    {
+      "id": "c_onions_all_of_them",
+      "with": [
+        "marigold",
+        "fennick"
+      ],
+      "place": "market_stall",
+      "hours": [
+        8.5,
+        10.0
+      ],
+      "lines": [
+        {
+          "who": "marigold",
+          "text": "Fennick, I need onions."
+        },
+        {
+          "who": "fennick",
+          "text": "How many?"
+        },
+        {
+          "who": "marigold",
+          "text": "All of them."
+        },
+        {
+          "who": "fennick",
+          "text": "Soup night?"
+        },
+        {
+          "who": "marigold",
+          "text": "Soup WEEK."
+        }
+      ]
+    },
+    {
+      "id": "c_haggle_fail",
+      "with": [
+        "fennick",
+        "brann"
+      ],
+      "hours": [
+        8.0,
+        18.0
+      ],
+      "lines": [
+        {
+          "who": "fennick",
+          "text": "Ten copper for the nails. Final offer."
+        },
+        {
+          "who": "brann",
+          "text": "Eight."
+        },
+        {
+          "who": "fennick",
+          "text": "Nine and a fun fact."
+        },
+        {
+          "who": "brann",
+          "text": "Eight. No fact."
+        },
+        {
+          "who": "fennick",
+          "text": "Eight it is. Did you know snails have teeth?"
+        },
+        {
+          "who": "brann",
+          "text": "...Hm. Didn't know that."
+        }
+      ]
+    },
+    {
+      "id": "c_pike_story",
+      "with": [
+        "barnaby",
+        "marigold"
+      ],
+      "place": "tavern_hearth",
+      "hours": [
+        19.0,
+        22.0
+      ],
+      "lines": [
+        {
+          "who": "barnaby",
+          "text": "Did I ever tell you about the pike that wouldn't?"
+        },
+        {
+          "who": "marigold",
+          "text": "Four hundred times, love."
+        },
+        {
+          "who": "barnaby",
+          "text": "Wouldn't what, you ask?"
+        },
+        {
+          "who": "marigold",
+          "text": "I didn't ask."
+        },
+        {
+          "who": "barnaby",
+          "text": "Wouldn't BITE. For eleven years."
+        },
+        {
+          "who": "marigold",
+          "text": "Go on then. From the top."
+        }
+      ]
+    },
+    {
+      "id": "c_milk_secret",
+      "with": [
+        "brann",
+        "marigold"
+      ],
+      "place": "tavern_bar",
+      "hours": [
+        19.0,
+        23.0
+      ],
+      "lines": [
+        {
+          "who": "brann",
+          "text": "Usual."
+        },
+        {
+          "who": "marigold",
+          "text": "One very manly, very strong..."
+        },
+        {
+          "who": "brann",
+          "text": "Don't."
+        },
+        {
+          "who": "marigold",
+          "text": "...warm milk with honey."
+        },
+        {
+          "who": "brann",
+          "text": "Quietly. Say it quietly."
+        }
+      ]
+    },
+    {
+      "id": "c_board_game_loser",
+      "with": [
+        "rowan",
+        "fennick"
+      ],
+      "place": "tavern_inside",
+      "hours": [
+        19.5,
+        23.0
+      ],
+      "lines": [
+        {
+          "who": "fennick",
+          "text": "And that's my castle on your bridge. I win!"
+        },
+        {
+          "who": "rowan",
+          "text": "NO. No. That's... fine. That's fine. Good game."
+        },
+        {
+          "who": "fennick",
+          "text": "You're gripping the table."
+        },
+        {
+          "who": "rowan",
+          "text": "I'm admiring the joinery. Rematch?"
+        }
+      ]
+    },
+    {
+      "id": "c_posy_hat_wind",
+      "with": [
+        "posy",
+        "rowan"
+      ],
+      "weather": "windy",
+      "hours": [
+        8.0,
+        19.0
+      ],
+      "lines": [
+        {
+          "who": "posy",
+          "text": "My HAT! Rowan, my hat!"
+        },
+        {
+          "who": "rowan",
+          "text": "Got it! ...Nope, it's on the roof."
+        },
+        {
+          "who": "posy",
+          "text": "Leave it. It's living its best life now."
+        },
+        {
+          "who": "rowan",
+          "text": "I'll build you a hat with a chin strap."
+        },
+        {
+          "who": "posy",
+          "text": "Over my dead body. ...Make it lavender."
+        }
+      ]
+    },
+    {
+      "id": "c_juniper_rain_dance",
+      "with": [
+        "juniper",
+        "posy"
+      ],
+      "weather": [
+        "rain"
+      ],
+      "hours": [
+        6.0,
+        18.0
+      ],
+      "lines": [
+        {
+          "who": "posy",
+          "text": "Juniper, darling, you're barefoot in a puddle."
+        },
+        {
+          "who": "juniper",
+          "text": "The rosemary asked me to."
+        },
+        {
+          "who": "posy",
+          "text": "Did the rosemary say anything about pneumonia?"
+        },
+        {
+          "who": "juniper",
+          "text": "It said 'join me'."
+        },
+        {
+          "who": "posy",
+          "text": "...Oh, fine. Hold my umbrella."
+        }
+      ]
+    },
+    {
+      "id": "c_dye_shopping",
+      "with": [
+        "posy",
+        "juniper"
+      ],
+      "place": "herb_garden",
+      "hours": [
+        9.5,
+        13.0
+      ],
+      "lines": [
+        {
+          "who": "posy",
+          "text": "Juniper, I need something in 'sunset'."
+        },
+        {
+          "who": "juniper",
+          "text": "Madder root for red. Marigold petals for gold. Blackberries for that purple bit at the top."
+        },
+        {
+          "who": "posy",
+          "text": "You're a genius."
+        },
+        {
+          "who": "juniper",
+          "text": "I just listen to the plants."
+        },
+        {
+          "who": "posy",
+          "text": "Then the plants are geniuses. And you're their agent."
+        }
+      ]
+    },
+    {
+      "id": "c_ladybug_gently",
+      "with": [
+        "juniper",
+        "pip"
+      ],
+      "hours": [
+        14.0,
+        18.0
+      ],
+      "lines": [
+        {
+          "who": "pip",
+          "text": "I caught a ladybug! In my HAND!"
+        },
+        {
+          "who": "juniper",
+          "text": "Gently. Ladybugs are very shy."
+        },
+        {
+          "who": "pip",
+          "text": "She's walking on my finger! She's called Duchess."
+        },
+        {
+          "who": "juniper",
+          "text": "That's a very good name. Now let Duchess go home."
+        },
+        {
+          "who": "pip",
+          "text": "Bye, Duchess! Write to me!"
+        }
+      ]
+    },
+    {
+      "id": "c_trowel_not_sword",
+      "with": [
+        "pip",
+        "brann"
+      ],
+      "hours": [
+        8.0,
+        19.0
+      ],
+      "lines": [
+        {
+          "who": "pip",
+          "text": "Brann, I still want a sword."
+        },
+        {
+          "who": "brann",
+          "text": "Trowel's better."
+        },
+        {
+          "who": "pip",
+          "text": "A trowel can't fight a dragon."
+        },
+        {
+          "who": "brann",
+          "text": "No dragons. Lots of dirt."
+        },
+        {
+          "who": "pip",
+          "text": "...Fine. But I'm calling it Dragonbane."
+        },
+        {
+          "who": "brann",
+          "text": "Good name."
+        }
+      ]
+    },
+    {
+      "id": "c_swing_fix",
+      "with": [
+        "brann",
+        "pip"
+      ],
+      "place": "playground",
+      "hours": [
+        15.0,
+        18.0
+      ],
+      "lines": [
+        {
+          "who": "pip",
+          "text": "The swing's squeaking again."
+        },
+        {
+          "who": "brann",
+          "text": "Hold still, swing."
+        },
+        {
+          "who": "biscuit",
+          "text": "Woof!"
+        },
+        {
+          "who": "brann",
+          "text": "You too."
+        },
+        {
+          "who": "pip",
+          "text": "Can you make it go higher?"
+        },
+        {
+          "who": "brann",
+          "text": "No."
+        }
+      ]
+    },
+    {
+      "id": "c_kite_test",
+      "with": [
+        "rowan",
+        "pip"
+      ],
+      "place": "meadow_hill",
+      "weather": [
+        "windy",
+        "clear"
+      ],
+      "hours": [
+        11.0,
+        17.0
+      ],
+      "lines": [
+        {
+          "who": "rowan",
+          "text": "Behold! The box kite! A flying room!"
+        },
+        {
+          "who": "pip",
+          "text": "Captain Whiskers is going to beat it."
+        },
+        {
+          "who": "rowan",
+          "text": "Captain Whiskers is a paper bag with a face."
+        },
+        {
+          "who": "pip",
+          "text": "A FAST paper bag."
+        },
+        {
+          "who": "rowan",
+          "text": "...You're on."
+        }
+      ]
+    },
+    {
+      "id": "c_old_silverjaw",
+      "with": [
+        "barnaby",
+        "pip"
+      ],
+      "hours": [
+        13.0,
+        18.0
+      ],
+      "lines": [
+        {
+          "who": "pip",
+          "text": "Barnaby, is Old Silverjaw real?"
+        },
+        {
+          "who": "barnaby",
+          "text": "Silver as the moon. Big as a door."
+        },
+        {
+          "who": "pip",
+          "text": "Big as a DOOR?"
+        },
+        {
+          "who": "barnaby",
+          "text": "A small door. A cupboard door. Still big."
+        },
+        {
+          "who": "pip",
+          "text": "I'm going to catch him."
+        },
+        {
+          "who": "barnaby",
+          "text": "Get in line, sprat. It's a sixty-year line."
+        }
+      ]
+    },
+    {
+      "id": "c_scone_no_fish",
+      "with": [
+        "maple",
+        "barnaby"
+      ],
+      "place": "pier_bench",
+      "hours": [
+        14.0,
+        18.0
+      ],
+      "days": [
+        6
+      ],
+      "lines": [
+        {
+          "who": "maple",
+          "text": "Brought you a scone. Don't tell me about the fish."
+        },
+        {
+          "who": "barnaby",
+          "text": "There was a bass this big..."
+        },
+        {
+          "who": "maple",
+          "text": "Barnaby."
+        },
+        {
+          "who": "barnaby",
+          "text": "...Lovely scone."
+        }
+      ]
+    },
+    {
+      "id": "c_wren_boats",
+      "with": [
+        "barnaby",
+        "marigold"
+      ],
+      "place": "tavern_hearth",
+      "hours": [
+        19.0,
+        22.0
+      ],
+      "weight": 0.6,
+      "lines": [
+        {
+          "who": "marigold",
+          "text": "I dusted Wren's boats today. The blue one's still my favourite."
+        },
+        {
+          "who": "barnaby",
+          "text": "The Sprat. First boat I ever had. Sank on the first day."
+        },
+        {
+          "who": "marigold",
+          "text": "She painted it anyway?"
+        },
+        {
+          "who": "barnaby",
+          "text": "Said it deserved to be remembered for trying."
+        }
+      ]
+    },
+    {
+      "id": "c_stars_and_stew",
+      "with": [
+        "orrin",
+        "marigold"
+      ],
+      "place": "tavern_hearth",
+      "hours": [
+        18.0,
+        20.5
+      ],
+      "lines": [
+        {
+          "who": "orrin",
+          "text": "Marigold, the Lantern Cluster rises tonight!"
+        },
+        {
+          "who": "marigold",
+          "text": "Lovely. Eat your stew first."
+        },
+        {
+          "who": "orrin",
+          "text": "It only rises in spring!"
+        },
+        {
+          "who": "marigold",
+          "text": "And the stew only stays hot for ten minutes. Spoon."
+        }
+      ]
+    },
+    {
+      "id": "c_third_wall",
+      "with": [
+        "rowan",
+        "maple"
+      ],
+      "hours": [
+        8.0,
+        20.0
+      ],
+      "lines": [
+        {
+          "who": "maple",
+          "text": "Rowan, love, how many walls does your house have now?"
+        },
+        {
+          "who": "rowan",
+          "text": "Two! And a half! The half's a door!"
+        },
+        {
+          "who": "maple",
+          "text": "It's going to rain."
+        },
+        {
+          "who": "rowan",
+          "text": "That's why it's a very good door."
+        }
+      ]
+    },
+    {
+      "id": "c_bridge_minor_key",
+      "with": [
+        "rowan",
+        "barnaby"
+      ],
+      "place": "river_bridge",
+      "hours": [
+        6.0,
+        18.0
+      ],
+      "lines": [
+        {
+          "who": "rowan",
+          "text": "Hear that creak? Minor key. This bridge is sad."
+        },
+        {
+          "who": "barnaby",
+          "text": "Bridge has creaked like that since I was a boy."
+        },
+        {
+          "who": "rowan",
+          "text": "So it's been sad for seventy years!"
+        },
+        {
+          "who": "barnaby",
+          "text": "Or it's singing."
+        },
+        {
+          "who": "rowan",
+          "text": "...I'll fix it in a major key."
+        }
+      ]
+    },
+    {
+      "id": "c_nails_art",
+      "with": [
+        "rowan",
+        "brann"
+      ],
+      "hours": [
+        7.0,
+        17.0
+      ],
+      "lines": [
+        {
+          "who": "rowan",
+          "text": "Brann! These nails are PERFECT. Every single one!"
+        },
+        {
+          "who": "brann",
+          "text": "They're nails."
+        },
+        {
+          "who": "rowan",
+          "text": "They're tiny iron poems."
+        },
+        {
+          "who": "brann",
+          "text": "...Go away. Thank you. Go away."
+        }
+      ]
+    },
+    {
+      "id": "c_posy_teal_waistcoat",
+      "with": [
+        "posy",
+        "fennick"
+      ],
+      "hours": [
+        9.0,
+        17.0
+      ],
+      "lines": [
+        {
+          "who": "fennick",
+          "text": "Posy, customers say my waistcoat is 'very teal'."
+        },
+        {
+          "who": "posy",
+          "text": "That's a compliment, darling."
+        },
+        {
+          "who": "fennick",
+          "text": "Is it?"
+        },
+        {
+          "who": "posy",
+          "text": "Teal is confidence. Teal is commerce. Teal is you."
+        },
+        {
+          "who": "fennick",
+          "text": "Teal is me! I'm putting that on a sign!"
+        }
+      ]
+    },
+    {
+      "id": "c_back_to_city",
+      "with": [
+        "posy",
+        "marigold"
+      ],
+      "place": "tavern_inside",
+      "hours": [
+        18.5,
+        23.0
+      ],
+      "lines": [
+        {
+          "who": "marigold",
+          "text": "Back to the city soon, Posy?"
+        },
+        {
+          "who": "posy",
+          "text": "Any day now, darling."
+        },
+        {
+          "who": "marigold",
+          "text": "You said that last year."
+        },
+        {
+          "who": "posy",
+          "text": "And I meant it last year too. Another cider, please."
+        }
+      ]
+    },
+    {
+      "id": "c_mint_opinion",
+      "with": [
+        "juniper",
+        "marigold"
+      ],
+      "place": "herb_garden",
+      "hours": [
+        12.0,
+        16.0
+      ],
+      "lines": [
+        {
+          "who": "marigold",
+          "text": "Can I take some mint for tonight's tea?"
+        },
+        {
+          "who": "juniper",
+          "text": "Let me ask."
+        },
+        {
+          "who": "marigold",
+          "text": "...Did it say yes?"
+        },
+        {
+          "who": "juniper",
+          "text": "It said 'only the top bits'."
+        },
+        {
+          "who": "marigold",
+          "text": "Fair. I'll take the top bits."
+        }
+      ]
+    },
+    {
+      "id": "c_ember_check",
+      "with": [
+        "orrin",
+        "maple"
+      ],
+      "place": "hearth_shrine",
+      "hours": [
+        8.5,
+        12.5
+      ],
+      "lines": [
+        {
+          "who": "maple",
+          "text": "Morning, old Hearth. Brought you a crumb."
+        },
+        {
+          "who": "orrin",
+          "text": "You talk to it too?"
+        },
+        {
+          "who": "maple",
+          "text": "Every morning since I was six."
+        },
+        {
+          "who": "orrin",
+          "text": "I take its temperature. We're both a bit daft, aren't we?"
+        },
+        {
+          "who": "maple",
+          "text": "It's looking brighter, Orrin."
+        },
+        {
+          "who": "orrin",
+          "text": "Yes. Yes, it rather is."
+        }
+      ]
+    },
+    {
+      "id": "c_storm_party",
+      "with": [
+        "marigold",
+        "rowan",
+        "posy"
+      ],
+      "weather": "storm",
+      "hours": [
+        9.0,
+        23.0
+      ],
+      "lines": [
+        {
+          "who": "marigold",
+          "text": "Storm party! Everybody in!"
+        },
+        {
+          "who": "rowan",
+          "text": "All the roofs are holding! I checked twice!"
+        },
+        {
+          "who": "posy",
+          "text": "I'm wearing three shawls and I've never felt more glamorous."
+        },
+        {
+          "who": "marigold",
+          "text": "Rowan, games. Posy, you're on cocoa duty."
+        },
+        {
+          "who": "rowan",
+          "text": "I won't lose this time."
+        }
+      ]
+    },
+    {
+      "id": "c_fog_hush",
+      "with": [
+        "orrin",
+        "barnaby"
+      ],
+      "weather": "fog",
+      "hours": [
+        6.0,
+        20.0
+      ],
+      "lines": [
+        {
+          "who": "orrin",
+          "text": "The Hush looked rather like this, you know."
+        },
+        {
+          "who": "barnaby",
+          "text": "I remember. Couldn't see the end of the pier for a year."
+        },
+        {
+          "who": "orrin",
+          "text": "Do you think it'll come back?"
+        },
+        {
+          "who": "barnaby",
+          "text": "Not with all this noise in the village. Fog doesn't like company."
+        }
+      ]
+    },
+    {
+      "id": "c_rainbow_bell",
+      "with": [
+        "marigold",
+        "pip"
+      ],
+      "weather": "rainbow",
+      "lines": [
+        {
+          "who": "pip",
+          "text": "RAINBOW! I saw it first!"
+        },
+        {
+          "who": "marigold",
+          "text": "Did you now? Then that's a free pie for Pip!"
+        },
+        {
+          "who": "pip",
+          "text": "Can Biscuit have half?"
+        },
+        {
+          "who": "biscuit",
+          "text": "Woof!"
+        },
+        {
+          "who": "marigold",
+          "text": "Biscuit can have a quarter. Dogs and pie, love."
+        }
+      ]
+    },
+    {
+      "id": "c_rainbow_refraction",
+      "with": [
+        "orrin",
+        "rowan"
+      ],
+      "weather": "rainbow",
+      "lines": [
+        {
+          "who": "orrin",
+          "text": "Refraction! Light bending through droplets!"
+        },
+        {
+          "who": "rowan",
+          "text": "It's an arch. A perfect load-bearing arch."
+        },
+        {
+          "who": "orrin",
+          "text": "It bears no load, it's light."
+        },
+        {
+          "who": "rowan",
+          "text": "It bears the load of being BEAUTIFUL, Orrin."
+        }
+      ]
+    },
+    {
+      "id": "c_mail_from_ship",
+      "with": [
+        "pip",
+        "maple"
+      ],
+      "hours": [
+        17.0,
+        20.0
+      ],
+      "weight": 0.5,
+      "lines": [
+        {
+          "who": "pip",
+          "text": "There's a letter from Mum and Dad!"
+        },
+        {
+          "who": "maple",
+          "text": "What does it say, sweetheart?"
+        },
+        {
+          "who": "pip",
+          "text": "They saw a whale. A real one. And they miss me."
+        },
+        {
+          "who": "maple",
+          "text": "Of course they do."
+        },
+        {
+          "who": "pip",
+          "text": "I'm going to tell them about the whale I saw. It was Biscuit."
+        }
+      ]
+    },
+    {
+      "id": "c_lute_tuning",
+      "with": [
+        "marigold",
+        "fennick"
+      ],
+      "place": "tavern_inside",
+      "hours": [
+        18.0,
+        23.0
+      ],
+      "days": [
+        4
+      ],
+      "lines": [
+        {
+          "who": "marigold",
+          "text": "Music night! Fennick, are you on spoons?"
+        },
+        {
+          "who": "fennick",
+          "text": "I was born on spoons."
+        },
+        {
+          "who": "marigold",
+          "text": "Your lute's out of tune, by the way. Oh, wait. That's mine."
+        },
+        {
+          "who": "fennick",
+          "text": "Music night has begun!"
+        }
+      ]
+    },
+    {
+      "id": "c_market_day_rush",
+      "with": [
+        "fennick",
+        "maple"
+      ],
+      "place": "market_stall",
+      "hours": [
+        16.5,
+        18.5
+      ],
+      "days": [
+        3
+      ],
+      "lines": [
+        {
+          "who": "fennick",
+          "text": "Market day! Maple, I have vanilla!"
+        },
+        {
+          "who": "maple",
+          "text": "Real vanilla?"
+        },
+        {
+          "who": "fennick",
+          "text": "Seventy percent real."
+        },
+        {
+          "who": "maple",
+          "text": "And the other thirty?"
+        },
+        {
+          "who": "fennick",
+          "text": "Enthusiasm."
+        }
+      ]
+    },
+    {
+      "id": "c_quarry_seam",
+      "with": [
+        "brann",
+        "rowan"
+      ],
+      "place": "quarry_entrance",
+      "hours": [
+        15.5,
+        18.0
+      ],
+      "lines": [
+        {
+          "who": "rowan",
+          "text": "Brann! What are you staring at?"
+        },
+        {
+          "who": "brann",
+          "text": "Seam. Good iron."
+        },
+        {
+          "who": "rowan",
+          "text": "How can you tell?"
+        },
+        {
+          "who": "brann",
+          "text": "It looks at you back."
+        },
+        {
+          "who": "rowan",
+          "text": "...I'm going to need you to explain that."
+        },
+        {
+          "who": "brann",
+          "text": "No."
+        }
+      ]
+    },
+    {
+      "id": "c_bees_and_bees",
+      "with": [
+        "juniper",
+        "posy"
+      ],
+      "place": "meadow_hill",
+      "hours": [
+        16.5,
+        19.0
+      ],
+      "lines": [
+        {
+          "who": "posy",
+          "text": "Juniper, that bee has pollen trousers."
+        },
+        {
+          "who": "juniper",
+          "text": "They're called pollen baskets."
+        },
+        {
+          "who": "posy",
+          "text": "They're TROUSERS, darling, and they're gorgeous."
+        },
+        {
+          "who": "juniper",
+          "text": "...They are quite gorgeous."
+        }
+      ]
+    },
+    {
+      "id": "c_records_page",
+      "with": [
+        "orrin",
+        "fennick"
+      ],
+      "place": "library_door",
+      "hours": [
+        12.0,
+        18.0
+      ],
+      "lines": [
+        {
+          "who": "fennick",
+          "text": "Orrin! Has the newcomer got a page in the Records yet?"
+        },
+        {
+          "who": "orrin",
+          "text": "Several! The newcomer is very productive."
+        },
+        {
+          "who": "fennick",
+          "text": "Do I have a page?"
+        },
+        {
+          "who": "orrin",
+          "text": "You have a volume, Fennick. It's mostly fun facts."
+        }
+      ]
+    },
+    {
+      "id": "c_newcomer_buzz",
+      "with": [
+        "maple",
+        "marigold"
+      ],
+      "hours": [
+        8.0,
+        22.0
+      ],
+      "min_chapter": 1,
+      "once": false,
+      "weight": 1.5,
+      "lines": [
+        {
+          "who": "marigold",
+          "text": "Have you seen what the newcomer's done with their plot?"
+        },
+        {
+          "who": "maple",
+          "text": "Carrots! Rows of them! Like soldiers!"
+        },
+        {
+          "who": "marigold",
+          "text": "Grandad said the plots used to look like patchwork quilts."
+        },
+        {
+          "who": "maple",
+          "text": "They will again. Mark me."
+        }
+      ]
+    },
+    {
+      "id": "c_hearth_brighter",
+      "with": [
+        "orrin",
+        "brann"
+      ],
+      "place": "hearth_shrine",
+      "hours": [
+        8.0,
+        20.0
+      ],
+      "min_chapter": 2,
+      "lines": [
+        {
+          "who": "orrin",
+          "text": "Brann, look at the ember. Brighter, wouldn't you say?"
+        },
+        {
+          "who": "brann",
+          "text": "Hm. Hotter, too."
+        },
+        {
+          "who": "orrin",
+          "text": "The newcomer's doing, I think."
+        },
+        {
+          "who": "brann",
+          "text": "...Good. Good worker. Good."
+        }
+      ]
+    },
+    {
+      "id": "c_pools_back",
+      "with": [
+        "barnaby",
+        "fennick"
+      ],
+      "hours": [
+        10.0,
+        20.0
+      ],
+      "min_chapter": 3,
+      "lines": [
+        {
+          "who": "barnaby",
+          "text": "Pools are bubbling again, Fennick. All over the lake."
+        },
+        {
+          "who": "fennick",
+          "text": "Is that good for business?"
+        },
+        {
+          "who": "barnaby",
+          "text": "It's good for everything."
+        },
+        {
+          "who": "fennick",
+          "text": "I'll put the bait prices up!"
+        },
+        {
+          "who": "barnaby",
+          "text": "You'll put them DOWN."
+        },
+        {
+          "who": "fennick",
+          "text": "I'll put them down."
+        }
+      ]
+    },
+    {
+      "id": "c_waystones_glow",
+      "with": [
+        "orrin",
+        "juniper"
+      ],
+      "hours": [
+        9.0,
+        20.0
+      ],
+      "min_chapter": 4,
+      "lines": [
+        {
+          "who": "juniper",
+          "text": "The flowers round the Bloomstone opened at midnight."
+        },
+        {
+          "who": "orrin",
+          "text": "The waystones are waking! The light's travelling the old paths!"
+        },
+        {
+          "who": "juniper",
+          "text": "The bees felt it first. They always do."
+        },
+        {
+          "who": "orrin",
+          "text": "I must write that down. Bees: first. Orrin: second."
+        }
+      ]
+    },
+    {
+      "id": "c_festival_plans",
+      "with": [
+        "marigold",
+        "posy",
+        "maple"
+      ],
+      "place": "tavern_inside",
+      "hours": [
+        18.0,
+        23.0
+      ],
+      "min_chapter": 5,
+      "lines": [
+        {
+          "who": "marigold",
+          "text": "Right. Lantern Festival. Who's doing what?"
+        },
+        {
+          "who": "maple",
+          "text": "Food. All of it. Don't argue."
+        },
+        {
+          "who": "posy",
+          "text": "Costumes! A parade! Ribbons on EVERYTHING!"
+        },
+        {
+          "who": "marigold",
+          "text": "And I'll do the songs. All six verses, if we find them."
+        },
+        {
+          "who": "maple",
+          "text": "Thirty years, Goldie."
+        },
+        {
+          "who": "marigold",
+          "text": "Thirty years. Pass the tissues."
+        }
+      ]
+    },
+    {
+      "id": "c_pip_explorers_recruit",
+      "with": [
+        "pip",
+        "rowan"
+      ],
+      "hours": [
+        13.0,
+        18.0
+      ],
+      "lines": [
+        {
+          "who": "pip",
+          "text": "Rowan, do you want to join the Secret Explorers' Club?"
+        },
+        {
+          "who": "rowan",
+          "text": "YES. What do I do?"
+        },
+        {
+          "who": "pip",
+          "text": "You have to find a secret."
+        },
+        {
+          "who": "rowan",
+          "text": "I have a secret! I'm scared of geese!"
+        },
+        {
+          "who": "pip",
+          "text": "...That counts. You're in."
+        }
+      ]
+    },
+    {
+      "id": "c_biscuit_bait",
+      "with": [
+        "barnaby",
+        "pip"
+      ],
+      "place": "pier_end",
+      "hours": [
+        6.0,
+        19.0
+      ],
+      "lines": [
+        {
+          "who": "biscuit",
+          "text": "Sniff sniff sniff."
+        },
+        {
+          "who": "barnaby",
+          "text": "Oi! That's my bait tin, you hairy thief."
+        },
+        {
+          "who": "pip",
+          "text": "He thinks worms are spaghetti."
+        },
+        {
+          "who": "barnaby",
+          "text": "So did I, once. Long story. Ask me at the tavern."
+        }
+      ]
+    },
+    {
+      "id": "c_quiet_tea",
+      "with": [
+        "juniper",
+        "marigold"
+      ],
+      "place": "tavern_patio",
+      "hours": [
+        19.0,
+        21.0
+      ],
+      "lines": [
+        {
+          "who": "marigold",
+          "text": "Mint tea, love? On the house."
+        },
+        {
+          "who": "juniper",
+          "text": "Thank you. It's a lovely evening."
+        },
+        {
+          "who": "marigold",
+          "text": "You can come inside, you know. It's warm."
+        },
+        {
+          "who": "juniper",
+          "text": "I like hearing it from out here. It sounds happy."
+        }
+      ]
+    },
+    {
+      "id": "c_brann_dance",
+      "with": [
+        "maple",
+        "brann"
+      ],
+      "place": "tavern_inside",
+      "hours": [
+        19.0,
+        23.0
+      ],
+      "days": [
+        4
+      ],
+      "lines": [
+        {
+          "who": "maple",
+          "text": "Brann Ironbell. Dance with me."
+        },
+        {
+          "who": "brann",
+          "text": "No."
+        },
+        {
+          "who": "maple",
+          "text": "One dance."
+        },
+        {
+          "who": "brann",
+          "text": "...One."
+        },
+        {
+          "who": "maple",
+          "text": "Everyone look! Brann's dancing!"
+        },
+        {
+          "who": "brann",
+          "text": "Nobody look."
+        }
+      ]
+    },
+    {
+      "id": "c_ev_shooting_stars",
+      "with": [
+        "orrin",
+        "pip"
+      ],
+      "event": "starfall",
+      "lines": [
+        {
+          "who": "pip",
+          "text": "Mister Orrin! The sky's falling!"
+        },
+        {
+          "who": "orrin",
+          "text": "Stars, my dear! A starfall! Like the very first night!"
+        },
+        {
+          "who": "pip",
+          "text": "Can I catch one in my bug jar?"
+        },
+        {
+          "who": "orrin",
+          "text": "You may certainly try. And I shall write down how it goes."
+        }
+      ]
+    },
+    {
+      "id": "c_ev_merchant",
+      "with": [
+        "fennick",
+        "marigold"
+      ],
+      "event": "merchant",
+      "lines": [
+        {
+          "who": "fennick",
+          "text": "A wagon! On the road! A real merchant wagon!"
+        },
+        {
+          "who": "marigold",
+          "text": "Breathe, love."
+        },
+        {
+          "who": "fennick",
+          "text": "It's got stars painted on the side, Goldie. Like Grandma's."
+        },
+        {
+          "who": "marigold",
+          "text": "Go on then. Go and say hello."
+        }
+      ]
+    },
+    {
+      "id": "c_ev_fish_frenzy",
+      "with": [
+        "barnaby",
+        "brann"
+      ],
+      "event": "golden_shoal",
+      "lines": [
+        {
+          "who": "barnaby",
+          "text": "The water's gone GOLD, Brann! A golden shoal!"
+        },
+        {
+          "who": "brann",
+          "text": "You're running."
+        },
+        {
+          "who": "barnaby",
+          "text": "I am NOT running. I'm walking with enthusiasm."
+        },
+        {
+          "who": "brann",
+          "text": "...I'll carry your tackle box."
+        }
+      ]
+    },
+    {
+      "id": "c_ev_lost_pet",
+      "with": [
+        "pip",
+        "maple"
+      ],
+      "event": "lost_pet",
+      "lines": [
+        {
+          "who": "pip",
+          "text": "Auntie, Biscuit's gone! I've looked everywhere!"
+        },
+        {
+          "who": "maple",
+          "text": "Shh, sweetheart. He always comes back. He loves your cooking."
+        },
+        {
+          "who": "pip",
+          "text": "I've never cooked."
+        },
+        {
+          "who": "maple",
+          "text": "He loves MY cooking, then. Let's ask our new friend to help."
+        }
+      ]
+    },
+    {
+      "id": "c_ev_picnic",
+      "with": [
+        "maple",
+        "rowan",
+        "juniper"
+      ],
+      "event": "plaza_picnic",
+      "lines": [
+        {
+          "who": "rowan",
+          "text": "I built the tables! Sit! Test them!"
+        },
+        {
+          "who": "maple",
+          "text": "Four pies, two loaves, one cake. Is it enough?"
+        },
+        {
+          "who": "juniper",
+          "text": "I brought a flower salad."
+        },
+        {
+          "who": "maple",
+          "text": "...Can you eat the flowers?"
+        },
+        {
+          "who": "juniper",
+          "text": "Most of them."
+        }
+      ]
+    },
+    {
+      "id": "c_ev_music_night",
+      "with": [
+        "marigold",
+        "barnaby",
+        "fennick"
+      ],
+      "event": "music_night",
+      "lines": [
+        {
+          "who": "marigold",
+          "text": "Ready? A-one, a-two..."
+        },
+        {
+          "who": "barnaby",
+          "text": "Is this the pike song?"
+        },
+        {
+          "who": "marigold",
+          "text": "It is NOT the pike song."
+        },
+        {
+          "who": "fennick",
+          "text": "*spoons intensifying*"
+        },
+        {
+          "who": "barnaby",
+          "text": "It's turning into the pike song."
+        }
+      ]
+    },
+    {
+      "id": "c_ev_fairy_ring",
+      "with": [
+        "juniper",
+        "pip"
+      ],
+      "event": "mushroom_ring",
+      "lines": [
+        {
+          "who": "pip",
+          "text": "Can I stand in it?"
+        },
+        {
+          "who": "juniper",
+          "text": "Only if you ask politely."
+        },
+        {
+          "who": "pip",
+          "text": "Dear fairies. May I please stand in your ring. Love, Pip."
+        },
+        {
+          "who": "juniper",
+          "text": "I think that'll do nicely."
+        }
+      ]
+    },
+    {
+      "id": "c_ev_golden_tree",
+      "with": [
+        "rowan",
+        "brann"
+      ],
+      "event": "grand_oak",
+      "lines": [
+        {
+          "who": "rowan",
+          "text": "Elder wood, Brann! From the Grand Old Oak!"
+        },
+        {
+          "who": "brann",
+          "text": "Burns hot. Good for the forge."
+        },
+        {
+          "who": "rowan",
+          "text": "You can't BURN it, it's for a table!"
+        },
+        {
+          "who": "brann",
+          "text": "...Half each."
+        }
+      ]
+    },
+    {
+      "id": "c_ev_crystal_bloom",
+      "with": [
+        "brann",
+        "posy"
+      ],
+      "event": "ore_surge",
+      "lines": [
+        {
+          "who": "posy",
+          "text": "Brann, darling, is the quarry ready?"
+        },
+        {
+          "who": "brann",
+          "text": "Veins burst open. Listen."
+        },
+        {
+          "who": "posy",
+          "text": "Oh... it's singing."
+        },
+        {
+          "who": "brann",
+          "text": "Pink crystal's Marigold's. She called it."
+        }
+      ]
+    },
+    {
+      "id": "c_ev_wishing_lanterns",
+      "with": [
+        "marigold",
+        "orrin",
+        "maple"
+      ],
+      "event": "lantern_night",
+      "lines": [
+        {
+          "who": "orrin",
+          "text": "The lanterns are all lit. Thirty years since we last did this."
+        },
+        {
+          "who": "maple",
+          "text": "What are you wishing for, Orrin?"
+        },
+        {
+          "who": "orrin",
+          "text": "I've always wished for someone to come. Tonight, I think, I'll just say thank you."
+        },
+        {
+          "who": "marigold",
+          "text": "*softly* Light the way and light the hearth..."
+        },
+        {
+          "who": "maple",
+          "text": "...and bring them home again."
+        }
+      ]
+    },
+    {
+      "id": "c_ev_kite_day",
+      "with": [
+        "pip",
+        "rowan",
+        "brann"
+      ],
+      "event": "kite_day",
+      "lines": [
+        {
+          "who": "pip",
+          "text": "Captain Whiskers is flying!"
+        },
+        {
+          "who": "rowan",
+          "text": "My flying room is flying!"
+        },
+        {
+          "who": "brann",
+          "text": "Copper kite. Flies better."
+        },
+        {
+          "who": "pip",
+          "text": "You MADE a kite?"
+        },
+        {
+          "who": "brann",
+          "text": "...It was there. I don't know."
+        }
+      ]
+    },
+    {
+      "id": "c_ev_frog_chorus",
+      "with": [
+        "barnaby",
+        "juniper"
+      ],
+      "event": "frog_chorus",
+      "lines": [
+        {
+          "who": "juniper",
+          "text": "Listen to them. All in harmony."
+        },
+        {
+          "who": "barnaby",
+          "text": "Frogs know when the fish are biting."
+        },
+        {
+          "who": "juniper",
+          "text": "Are they biting?"
+        },
+        {
+          "who": "barnaby",
+          "text": "No. The frogs are just showing off."
+        }
+      ]
+    },
+    {
+      "id": "c_ev_duck_parade",
+      "with": [
+        "fennick",
+        "posy"
+      ],
+      "event": "duck_parade",
+      "lines": [
+        {
+          "who": "fennick",
+          "text": "Everybody freeze! Ducklings have right of way! It's in the bylaws!"
+        },
+        {
+          "who": "posy",
+          "text": "Look at the little one at the back. The waddle. The confidence."
+        },
+        {
+          "who": "fennick",
+          "text": "Fourteen ducklings! Fifteen! Oh, that's a leaf."
+        },
+        {
+          "who": "posy",
+          "text": "That leaf is walking with real conviction."
+        }
+      ]
+    },
+    {
+      "id": "c_ev_firefly_bloom",
+      "with": [
+        "pip",
+        "juniper"
+      ],
+      "event": "firefly_bloom",
+      "lines": [
+        {
+          "who": "pip",
+          "text": "Gerald brought all his friends!"
+        },
+        {
+          "who": "juniper",
+          "text": "Who's Gerald?"
+        },
+        {
+          "who": "pip",
+          "text": "That one. No, that one. They're all Gerald now."
+        },
+        {
+          "who": "juniper",
+          "text": "Hello, Geralds."
+        }
+      ]
+    },
+    {
+      "id": "c_ev_butterflies",
+      "with": [
+        "posy",
+        "orrin"
+      ],
+      "event": "butterfly_migration",
+      "lines": [
+        {
+          "who": "posy",
+          "text": "Orrin, darling, there's a butterfly on your hat."
+        },
+        {
+          "who": "orrin",
+          "text": "Is there? Don't move it. I'm being a flower."
+        },
+        {
+          "who": "posy",
+          "text": "You look divine."
+        },
+        {
+          "who": "orrin",
+          "text": "Write that down, someone. Orrin: divine."
+        }
+      ]
+    },
+    {
+      "id": "c_ev_rainbow_treasure",
+      "with": [
+        "pip",
+        "fennick"
+      ],
+      "event": "rainbow_bloom",
+      "lines": [
+        {
+          "who": "pip",
+          "text": "Fennick! There are RAINBOW flowers in the meadow!"
+        },
+        {
+          "who": "fennick",
+          "text": "Rainbow roses! Rarer than a quiet day at my stall!"
+        },
+        {
+          "who": "pip",
+          "text": "Can I sell you one?"
+        },
+        {
+          "who": "fennick",
+          "text": "You drive a hard bargain. Two coppers and a fun fact."
+        },
+        {
+          "who": "pip",
+          "text": "Fun fact: Biscuit ate one."
+        }
+      ]
+    },
+    {
+      "id": "c_ev_harvest_blessing",
+      "with": [
+        "juniper",
+        "maple"
+      ],
+      "event": "giant_crop",
+      "lines": [
+        {
+          "who": "maple",
+          "text": "Juniper, have you seen it? That vegetable on the farm is the size of my oven!"
+        },
+        {
+          "who": "juniper",
+          "text": "It grew all night. I could hear it."
+        },
+        {
+          "who": "maple",
+          "text": "It's the Hearthlight, isn't it?"
+        },
+        {
+          "who": "juniper",
+          "text": "I think the whole valley's waking up."
+        }
+      ]
+    },
+    {
+      "id": "c_ev_wisp_chase",
+      "with": [
+        "orrin",
+        "pip"
+      ],
+      "event": "wisp_chase",
+      "lines": [
+        {
+          "who": "pip",
+          "text": "Mister Orrin, there's a giggling light!"
+        },
+        {
+          "who": "orrin",
+          "text": "A hearthspark! A wisp! They lead to lost things, you know."
+        },
+        {
+          "who": "pip",
+          "text": "Can it find Mum and Dad's ship?"
+        },
+        {
+          "who": "orrin",
+          "text": "Perhaps not that far, my dear. But let's see what it finds here."
+        }
+      ]
+    },
+    {
+      "id": "c_ev_grand_oak_juniper",
+      "with": [
+        "juniper",
+        "rowan"
+      ],
+      "event": "grand_oak",
+      "lines": [
+        {
+          "who": "juniper",
+          "text": "The old oak woke up. It's offering its wood."
+        },
+        {
+          "who": "rowan",
+          "text": "Can we just... take it?"
+        },
+        {
+          "who": "juniper",
+          "text": "Say thank you first. Then take only what falls."
+        },
+        {
+          "who": "rowan",
+          "text": "Thank you, tree! ...It rustled! Did you see it rustle?"
+        }
+      ]
+    }
+  ]
+}

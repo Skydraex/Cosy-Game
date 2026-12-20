@@ -2,6 +2,8 @@
 // Cells listed in a slot (cell index = row * 8 + col, -1 = unused) are replaced by the slot colour,
 // keeping the original shading: texel luminance relative to the reference cell's mean luminance.
 // (Plain float/int uniforms proved unreliable on the GL Compatibility renderer, so everything is packed in vec4s.)
+#include "res://src/lookdev/shaders/lookdev_common.gdshaderinc"
+
 uniform sampler2D albedo_tex : source_color, filter_linear_mipmap, repeat_disable;
 uniform vec4 cells_main = vec4(-1.0);
 uniform vec4 col_main : source_color = vec4(1.0);
@@ -44,10 +46,16 @@ void fragment() {
 	} else if (in_cells(cell, cells_hair)) {
 		col = retint(t.rgb, col_hair);
 	}
+	// gentle saturation lift (storybook palette), then optional UI/interaction highlight
+	float gl = dot(col, vec3(0.299, 0.587, 0.114));
+	col = max(mix(vec3(gl), col, 1.08), vec3(0.0));
 	ALBEDO = mix(col, highlight.rgb, highlight.a);
-	ROUGHNESS = 0.82;
-	SPECULAR = 0.35;
-	// soft rim light for the cosy stylised look
-	float rim = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 3.0);
-	EMISSION = col * rim * 0.12;
+	ROUGHNESS = 0.8;
+	SPECULAR = 0.25;
+}
+
+void light() {
+	// shared Hearthvale painterly ramp + warm rim + cool shadow fill (src/lookdev)
+	ld_light(NORMAL, LIGHT, VIEW, LIGHT_COLOR, ATTENUATION, LIGHT_IS_DIRECTIONAL,
+			0.15, 0.0, vec3(0.0), 1.15, DIFFUSE_LIGHT, SPECULAR_LIGHT);
 }

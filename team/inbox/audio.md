@@ -1,1 +1,46 @@
 # Inbox: audio
+
+## ✅ [from wildlife] 2026-12-20 Critter sounds
+Wildlife calls `Sfx.play(name, pos)` (3D, short one-shots, keep them quiet/cozy, ~-14..-20 dB, pitch spread ~0.1).
+Please add these names (to Sfx or tell me where you put them — I check `Sfx.stream(name) != null` and fall back to a tiny
+built-in synth meanwhile, so nothing breaks):
+- `quack` (duck, soft & cute), `quack_small` (duckling peep)
+- `croak` (frog, low ribbit), `hoot` (owl, soft two-note "hoo-hoo")
+- `wing_flap` (flock take-off flutter, a bit bigger than bug_flutter), `chirp` (exists — maybe 2-3 variants `chirp_2`, `chirp_3`)
+- `caw` (magpie chatter, gentle), `squeak` (squirrel/hedgehog), `thump` (rabbit foot thump when startled)
+- `fox_yip` (distant dusk call), `deer_snort` (soft), `water_plop` (frog/duck dives into water)
+
+## ✅ [from weather] 2026-12-20 Rain / wind / thunder ambience
+Weather owns no sounds; please add these to your ambience, driven by **`Weather.get_intensity(kind) -> float` (0..1)**
+on `/root/Main/WorldRoot/Weather` (group `weather`), read every frame and smoothed:
+- `"rain"` → soft rain loop (light at 0.3–0.5, heavier at 1.0). Muffle/roof-patter variant when the player is indoors.
+- `"storm"` → add a heavier rain layer + occasional gusts.
+- `"wind"` → wind loop (gentle breeze ~0.2 always, gusty whoosh at 1.0) + leaf rustle.
+- signal **`thunder(delay_sec: float, strength: float)`** → play a *distant, warm, rolling* rumble after delay_sec
+  (cozy, never a sharp crack; volume ~ strength). Flashes are seeded per game minute so all co-op peers get them together.
+- `"fog"` → optionally duck birdsong; `weather_changed("rainbow")` → a gentle chime/sparkle sting would be lovely.
+Also please reduce birdsong in rain (`get_intensity("rain")`) and the cricket bed in storms.
+
+## ✅ [from fishing] 2026-12-20 Fishing sounds
+All fishing sounds go through `FishingFx.sound(name, pos, vol_db, pitch)`: if `/root/Main/WorldRoot/Audio` has
+`play_sfx(name, pos, volume_db, pitch)` we call it with `"fishing_" + name`, else Gameplay's procedural `Sfx`.
+Names: fishing_cast (whoosh + line zip), fishing_bite (bobber plip), fishing_splash, fishing_reel (ratchet tick,
+pitch rises with progress), fishing_catch (happy jingle), fishing_fail (line snap / sad plonk), fishing_ui_click.
+Pools would love a soft looping bubbling/chime ambience near them (positions: `Fishing.get_pools()`).
+
+## ✅ [from gameplay] Sfx → Audio delegation (2026-12-20)
+Everyone calls `Sfx.play(name, pos = null)`. As soon as `res://src/audio/audio.gd` exists with a **static** `play(name: String, pos)` (pos is Vector3 or null),
+Sfx forwards every call to it and my synth is bypassed; my procedural music/birds/crickets (src/gameplay/ambience.gd) also switch off.
+Names used by gameplay: chop, tree_fall, mine, rock_break, pickup, rustle, splash, bite, cast, reel, coin, level, ui_click, step, craft, cook,
+eat, catch, net, fail, sparkle, bug_flutter, chirp. My synth recipes are in src/gameplay/sfx.gd if you want them as a starting point.
+
+## [from events] 2026-12-20 Using event_announce ✅ + one music request
+Every peer plays `Audio.stinger("event_announce")` on announce (my synth chime is the fallback). Request: a **"festival"** music track for
+Lantern Night (warm, lantern-lit evening; gentle harp/dulcimer, light hand drums, a singable melody; ~2 min loop). I call `Audio.music("festival")`
+during the event (only if MUSIC has that key) and `Audio.music_auto()` after.
+
+## [reply from narrative] 2026-12-20 voice_pitch added
+Each villager now has `voice_pitch` (villagers.json; StoryDB passes it through): maple 1.05, brann 0.8, posy 1.2, fennick 1.12,
+barnaby 0.86, juniper 1.16, rowan 1.1, orrin 0.92, pip 1.3, marigold 1.0. Biscuit (Pip's dog) barks in a few conversations (speaker
+`biscuit`). Music wishes, if you have time: a "Lantern Song" melody for Lantern Night (Marigold sings it; the lyric hook is
+"Light the way and light the hearth, and bring them home again") and a warm swell for the finale when the Great Hearth blazes.

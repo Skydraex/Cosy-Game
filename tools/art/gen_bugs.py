@@ -58,8 +58,8 @@ def segmented_body(m, y0, y1, r, col, z, n=3, taper=0.6):
         m.add(sphere(rr, 10, 6, loc=(0, y, z), scale=(1, 1.1, 1)), col)
 
 
-def butterfly():
-    m = Model("butterfly")
+def butterfly(name="butterfly", wing="wing_blue", spots=("white", "white", "black"), body="bug_black", glow=False):
+    m = Model(name)
     z = 0.12
     m.add(cyl(0.03, 0.015, 0.22, segs=8, rot=(90, 0, 0), loc=(0, 0.05, z)), "bug_black")  # abdomen pointing back
     m.add(sphere(0.035, 8, 5, loc=(0, 0.06, z)), "bug_black")
@@ -67,8 +67,13 @@ def butterfly():
     eyes(m, 0.13, z + 0.025, 0.018, 0.028)
     antennae(m, 0.13, z + 0.04, 0.12)
     shape = [(0, 0.02), (0.08, 0.13), (0.2, 0.2), (0.27, 0.16), (0.24, 0.06), (0.12, 0.0), (0.2, -0.06), (0.21, -0.15), (0.14, -0.2), (0.06, -0.15), (0, -0.04)]
-    wing_pair(m, shape, "wing_blue", (0.025, 0.05, z + 0.01), tilt=25,
-              extra=[(0.2, 0.15, 0.03, "white"), (0.15, -0.13, 0.025, "white"), (0.12, 0.08, 0.035, "black")])
+    wing_pair(m, shape, wing, (0.025, 0.05, z + 0.01), tilt=25, mat="shine" if glow else "matte",
+              extra=[(0.2, 0.15, 0.03, spots[0]), (0.15, -0.13, 0.025, spots[1]), (0.12, 0.08, 0.035, spots[2])])
+    if glow:  # glowing star sparkles on the wing tips
+        for side, g in ((RIGHT, "WingR"), (LEFT, "WingL")):
+            st = lathe([(0, -0.03), (0.022, 0), (0, 0.03)], 4)
+            xf(st, rot=(90, 0, 0), loc=(side * 0.27, 0.2, z + 0.13))
+            m.add(st, "starglow", mat="glow", group=g, grad=False, smooth=False)
     legs(m, z - 0.02, 0.07, 0.03)
     return m
 
@@ -88,12 +93,12 @@ def moth():
     return m
 
 
-def beetle():
-    m = Model("beetle")
+def beetle(name="beetle", shell="beetle_green", thorax="beetle_green", spot="beetle_shell", gold=False):
+    m = Model(name)
     z = 0.08
     # body under shell
     m.add(sphere(0.1, 10, 6, loc=(0, -0.02, z), scale=(0.8, 1.2, 0.55)), "bug_black")
-    m.add(sphere(0.06, 10, 6, loc=(0, 0.13, z + 0.01), scale=(1.15, 0.9, 0.75)), "beetle_green", mat="gloss")  # thorax
+    m.add(sphere(0.06, 10, 6, loc=(0, 0.13, z + 0.01), scale=(1.15, 0.9, 0.75)), thorax, mat="gloss")  # thorax
     m.add(sphere(0.04, 8, 5, loc=(0, 0.19, z)), "bug_black")
     # horn
     m.add(tube([(0, 0.21, z + 0.01), (0, 0.27, z + 0.06), (0, 0.27, z + 0.13)], radii=[0.025, 0.016, 0.004], segs=6), "bug_black")
@@ -104,8 +109,11 @@ def beetle():
         sh = sphere(0.11, 12, 7, scale=(0.9, 1.3, 0.72))
         sh = split_keep(sh, lambda c: c.z > -0.01 and side * c.x > -0.002)
         xf(sh, loc=(side * 0.003, -0.03, z + 0.01))
-        m.add(sh, "beetle_green", mat="gloss", group=g)
-        m.add(xf(sphere(0.02, 6, 4, scale=(1, 1.6, 0.5)), loc=(side * 0.05, -0.02, z + 0.085)), "beetle_shell", mat="gloss", group=g)
+        m.add(sh, shell, mat="shine" if gold else "gloss", group=g)
+        m.add(xf(sphere(0.02, 6, 4, scale=(1, 1.6, 0.5)), loc=(side * 0.05, -0.02, z + 0.085)), spot, mat="shine" if gold else "gloss", group=g)
+        if gold:
+            m.add(xf(sphere(0.012, 6, 4), loc=(side * 0.04, 0.04, z + 0.08)), "gold_hi", mat="metal", group=g)
+            m.add(xf(sphere(0.012, 6, 4), loc=(side * 0.055, -0.08, z + 0.07)), "gold_hi", mat="metal", group=g)
         m.pivot(g, (side * 0.004, 0.08, z + 0.06))
     legs(m, z - 0.02, 0.02, 0.07)
     return m
@@ -187,7 +195,9 @@ def firefly():
     return m
 
 
-BUGS = {"butterfly": butterfly, "beetle": beetle, "dragonfly": dragonfly, "ladybug": ladybug, "firefly": firefly, "moth": moth}
+BUGS = {"jewel_beetle": lambda: beetle("jewel_beetle", "jewel_teal", "jewel_violet", "jewel_violet", gold=True),
+        "starwing": lambda: butterfly("starwing", "starsteel", ("starglow", "star_blue", "starglow"), "jewel_violet", glow=True),
+"butterfly": butterfly, "beetle": beetle, "dragonfly": dragonfly, "ladybug": ladybug, "firefly": firefly, "moth": moth}
 
 if __name__ == "__main__":
     for k, fn in BUGS.items():

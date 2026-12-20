@@ -1,0 +1,160 @@
+{
+  "_doc": "Flavour for the Events team's ids (src/events/event_defs.gd). announce = banner/toast when it starts; description = journal/board text; end = toast when it ends; tips = optional extra hint lines; villager reaction lines live in dialogue/<id>.json under events.<event_id>. 'proposed' holds ideas not yet in event_defs.",
+  "events": {
+    "starfall": {
+      "name": "Starfall Shower",
+      "announce": "Shooting stars are streaking over Hearthvale! Where they land, starstones glow.",
+      "description": "On clear nights the sky over the valley sometimes remembers the very first star. Orrin rushes to his tower; everyone else rushes outside. Starstones land in soft, glowing craters: mine them for stardust and starstone shards.",
+      "end": "The last star fades. Somewhere, Orrin is still writing.",
+      "tips": [
+        "Starstones cool quickly. Mine them while they glow.",
+        "Make a wish. Pip insists it's the rules."
+      ]
+    },
+    "grand_oak": {
+      "name": "The Grand Old Oak",
+      "announce": "The Grand Old Oak has woken at the edge of Whisperwood, and it's offering its wood.",
+      "description": "Once in a long while, an ancient oak stirs, shakes the moss from its branches and lets its oldest boughs go. Say thank you first (Juniper insists), then chop together for elder and starwood logs.",
+      "end": "The Grand Old Oak settles back to sleep with a creak like a contented sigh.",
+      "tips": [
+        "More axes, more logs. Bring friends."
+      ]
+    },
+    "golden_shoal": {
+      "name": "Golden Shoal",
+      "announce": "The water's gone gold! A shimmering shoal has surfaced in Glimmerwater Lake.",
+      "description": "When the lake is happy, a school of golden fish rises to bask. Cast into the golden water for rare catches and golden scales. Barnaby has been known to run.",
+      "end": "The shoal sinks back into the deep, leaving a few last sparkles on the water.",
+      "tips": [
+        "Better bait still catches better fish, even in the gold."
+      ]
+    },
+    "wisp_chase": {
+      "name": "Wisp Chase",
+      "announce": "A giggling little light is bobbing about near the village... It wants you to follow.",
+      "description": "Wisps, or hearthsparks as the old records call them, are bits of Hearthlight that got bored of sitting still. They love games, lost things and being chased. Follow one, and it may lead you to something wonderful.",
+      "end": "The wisp gives one last giggle and pops into a shower of golden sparks.",
+      "tips": [
+        "Wisps hide behind things. Listen for giggling."
+      ]
+    },
+    "merchant": {
+      "name": "The Wandering Wagon",
+      "announce": "A Wandering Wagon has rolled in along the Old Trade Road!",
+      "description": "For thirty years the Old Trade Road lay empty. Now, now and then, a painted wagon creaks over the Murmur bridge, piled with rare seeds, bait and curiosities from across Cindermere. Fennick is beside himself.",
+      "end": "The Wandering Wagon rattles off east, bells jingling. Fennick waves until it's out of sight.",
+      "merchant_name": "Madame Saffi Lanternwick",
+      "merchant_lines": [
+        "Hello, hello, Hearthvale! Spices, seeds and secrets, darlings!",
+        "From the salt markets of the south and the moon gardens of the north. Today only!",
+        "Your shopkeeper cried on me. Lovely man. Very damp."
+      ],
+      "tips": [
+        "Today only. The wagon never stays the night."
+      ]
+    },
+    "rainbow_bloom": {
+      "name": "Rainbow Bloom",
+      "announce": "The rain has passed, and rainbow roses are blooming in Honeyhill Meadow!",
+      "description": "Juniper says rainbows are how flowers say thank you to the rain. Sometimes the meadow says it back: petals in every colour of the arc, which fade by evening.",
+      "end": "The rainbow roses close their petals and fade, as quietly as they came.",
+      "tips": [
+        "Leave the roots. They'll bloom again after the next rain."
+      ]
+    },
+    "lantern_night": {
+      "name": "Lantern Night",
+      "announce": "It's Lantern Night! The village is gathering in the plaza to light lanterns under the stars.",
+      "description": "The oldest tradition in Hearthvale: at the end of the week, everyone brings a lantern to the Great Hearth, lights it from the flame, makes a wish and lets it drift up into the sky. Marigold sings. Maple brings too much food. Everyone stays late.",
+      "end": "The last lanterns drift away over the hills like slow, golden stars. Goodnight, Hearthvale.",
+      "tips": [
+        "Swap a gift with someone. It's tradition.",
+        "Stand near the Great Hearth when the song starts."
+      ]
+    },
+    "giant_crop": {
+      "name": "Giant Crop",
+      "announce": "Something on a farm grew ENORMOUS overnight!",
+      "description": "The Hearthlight has been busy in the Valley Gardens. One crop has swollen to the size of a wheelbarrow, and it'll take several pairs of hands to harvest.",
+      "end": "The giant crop has been harvested. Maple is already planning pies.",
+      "tips": [
+        "Every helper adds to the haul."
+      ]
+    },
+    "ore_surge": {
+      "name": "Ore Vein Surge",
+      "announce": "Tumblestone Quarry rumbles... glittering veins have burst open!",
+      "description": "When the waystone in the quarry hums, the old rock shifts and fresh veins of ore and crystal glitter at the surface. Brann says you can hear them ring when they're ready.",
+      "end": "The quarry settles with a sleepy rumble. The glittering veins sink back into stone.",
+      "tips": [
+        "Higher-tier pickaxes reach the richer veins."
+      ]
+    },
+    "mushroom_ring": {
+      "name": "Fairy Ring",
+      "announce": "A ring of glowing mushrooms has appeared in Whisperwood.",
+      "description": "Old valley lore: if you dance in a fairy ring, you'll dance for a hundred years. Marigold says that sounds like music night. Step in politely, dance a little, and the ring gives back glowcaps and fairy dust.",
+      "end": "The fairy ring dims, mushroom by mushroom, until only moss remains.",
+      "tips": [
+        "More dancers, more magic.",
+        "Ask the ring politely first. Pip does."
+      ]
+    },
+    "lost_pet": {
+      "name": "Lost Pup",
+      "aka": [
+        "lost_kitten"
+      ],
+      "announce": "Biscuit has wandered off again! Pip is very worried.",
+      "description": "Pip's fluffy golden dog follows his nose to the ends of the earth, usually towards sausages. Listen for happy barks and bring Biscuit home to Pip.",
+      "end": "Biscuit is home, wagging, and absolutely not sorry. Pip hugs him for a full minute.",
+      "tips": [
+        "Biscuit loves mint beds, bait tins and anywhere that smells of baking."
+      ]
+    }
+  },
+  "proposed": {
+    "firefly_bloom": {
+      "name": "Firefly Bloom",
+      "announce": "The fireflies are out in their thousands tonight!",
+      "description": "On warm nights after the waystones are lit, fireflies gather in great glowing clouds over the lake and meadow. Perfect for catching, or just for watching.",
+      "end": "The firefly clouds drift apart into the dark, one little light at a time."
+    },
+    "butterfly_migration": {
+      "name": "Butterfly Migration",
+      "announce": "Butterflies are pouring over the hills into Honeyhill Meadow!",
+      "description": "Once a season, butterflies follow the old ley of the waystones across the valley. Rare ones ride along with the common.",
+      "end": "The last butterflies flutter on over the eastern hills."
+    },
+    "plaza_picnic": {
+      "name": "Plaza Picnic",
+      "announce": "Picnic on the plaza lawn! Bring something to share.",
+      "description": "Rowan builds the tables, Maple brings too many pies, and everyone sits in the sun. Sharing food warms the Hearth.",
+      "end": "Crumbs, blankets and happy, full villagers. The picnic's over."
+    },
+    "music_night": {
+      "name": "Music Night",
+      "announce": "It's music night at the Snug Lantern! Tables cleared, lutes tuned, spoons ready.",
+      "description": "Starday evenings the tavern fills with music. Marigold sings, Barnaby plays spoons, Fennick plays spoons louder, and Brann does not dance (Brann dances).",
+      "end": "The last song ends with everyone singing the chorus slightly wrong."
+    },
+    "kite_day": {
+      "name": "Kite Day",
+      "announce": "The wind's up! Kites are flying on Meadow Hill!",
+      "description": "On windy afternoons, half the village drags homemade kites up Meadow Hill. Pip's is called Captain Whiskers. Rowan's is a flying room.",
+      "end": "The wind drops and the kites come home, tangled and triumphant."
+    },
+    "frog_chorus": {
+      "name": "Frog Chorus",
+      "announce": "The frogs of Glimmerwater are singing for the rain!",
+      "description": "Rainy evenings bring the lake frogs out to sing in perfect fifths. Fish bite better during the chorus. Or so Barnaby claims.",
+      "end": "The frogs take a bow, or at least go quiet."
+    },
+    "duck_parade": {
+      "name": "Duck Parade",
+      "announce": "Ducklings crossing! A duck family is parading through the plaza!",
+      "description": "Mother duck leads her ducklings from the pond, through the plaza and down to the lake. Everybody stops. It's in the bylaws.",
+      "end": "The ducklings reach the lake to a round of applause."
+    }
+  }
+}

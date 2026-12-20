@@ -17,13 +17,18 @@ func _build_visual() -> void:
 	visual.name = "Visual"
 	add_child(visual)
 	var vein: Color = def.get("vein", ROCK_COL)
-	var m := GameplayAssets.instance(def.get("model", ""))
+	var species: String = def.get("species", "stone")
+	var m := GameplayAssets.instance([def.get("model", ""), def.get("fallback", "")])
 	var s := rng.randf_range(0.9, 1.15)
+	if species == "starstone" and not GameplayAssets.exists(def.get("model", "")):
+		# no dedicated model yet: tint the crystal fallback starsteel-violet
+		if m: _tint(m, vein)
+		s *= 1.2
 	if m == null:
-		if kind == "rock":
+		if species == "stone":
 			m = GameplayAssets.instance(GameplayAssets.KK_NATURE + STONE_FALLBACKS[rng.randi() % STONE_FALLBACKS.size()])
 			if m: s *= 6.5
-		elif kind == "ore_crystal":
+		elif species in ["crystal", "starstone"]:
 			m = GameplayAssets.build_crystal_cluster(vein)
 		else:
 			m = GameplayAssets.build_ore(vein, 1.0)
@@ -37,7 +42,7 @@ func _build_visual() -> void:
 	_base_scale = visual.scale
 	GameplayAssets.set_visibility_range(visual, 220.0)
 	add_collision(_size * 0.8, _top * 0.9)
-	if kind == "ore_crystal":
+	if def.get("species", "") in ["crystal", "starstone"]:
 		var light := OmniLight3D.new()
 		light.light_color = vein
 		light.light_energy = 0.6
@@ -89,11 +94,11 @@ func _on_hit_fx(player, _local: bool) -> void:
 	var d := dir_from(player)
 	var hit := global_position + Vector3(0, _top * 0.6, 0) - d * _size * 0.7
 	var vein: Color = def.get("vein", ROCK_COL)
-	GameplayFx.burst(hit, "sparks", Color(1.0, 0.9, 0.55) if kind == "rock" else vein.lightened(0.3), 12, 1.0)
-	GameplayFx.burst(hit, "stone", ROCK_COL if kind == "rock" else vein.darkened(0.1), 6, 0.9)
+	GameplayFx.burst(hit, "sparks", Color(1.0, 0.9, 0.55) if _is_stone() else vein.lightened(0.3), 12, 1.0)
+	GameplayFx.burst(hit, "stone", ROCK_COL if _is_stone() else vein.darkened(0.1), 6, 0.9)
 	GameplayFx.punch_scale(visual, 0.05, 0.22)
 	Sfx.play("mine", hit)
-	if kind == "ore_crystal":
+	if def.get("species", "") in ["crystal", "starstone"]:
 		Sfx.play("sparkle", hit, -4.0)
 
 func _on_deplete_fx(instant: bool, _peer: int) -> void:
@@ -114,7 +119,7 @@ func _on_deplete_fx(instant: bool, _peer: int) -> void:
 	tw.tween_callback(func() -> void:
 		visual.visible = false
 		visual.scale = _base_scale)
-	if kind != "rock":
+	if not _is_stone():
 		GameplayFx.burst(centre, "sparkle", vein.lightened(0.4), 10, 1.0)
 
 ## Flying low-poly fragments with simple ballistic motion.
@@ -122,7 +127,7 @@ func _shatter(centre: Vector3, vein: Color) -> void:
 	var parent := get_parent()
 	for i in 9:
 		var mi := GameplayAssets.mesh_node(GameplayAssets._sphere(randf_range(0.14, 0.28) * _size, randf_range(0.2, 0.4) * _size, 5, 2),
-			vein if (kind != "rock" and i % 3 == 0) else ROCK_COL.lerp(Color("6f6a64"), randf()))
+			vein if (not _is_stone() and i % 3 == 0) else ROCK_COL.lerp(Color("6f6a64"), randf()))
 		parent.add_child(mi)
 		mi.global_position = centre
 		var a := randf() * TAU
@@ -147,3 +152,16 @@ func _on_respawn_fx(instant: bool) -> void:
 	if not instant:
 		grow_in(visual, 1.0)
 		GameplayFx.burst(global_position + Vector3(0, 0.3, 0), "dust", Color(0.82, 0.78, 0.72, 0.6), 10, 1.2)
+
+func _is_stone() -> bool:
+	return def.get("species", "stone") == "stone"
+
+## Overlay a translucent emissive tint on every mesh (fallback look for starstone).
+func _tint(n: Node, c: Color) -> void:
+	var m := StandardMaterial3D.new()
+	m.albedo_color = Color(c, 0.45)
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.emission_enabled = true
+	m.emission = c
+	m.emission_energy_multiplier = 0.6
+	_apply_overlay(n, m)

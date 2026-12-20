@@ -1,0 +1,18 @@
+{
+ "label": "Tall Boots",
+ "hides": [
+  "Body_Feet",
+  "Body_Shins"
+ ],
+ "colours": {
+  "primary": "Leather",
+  "secondary": "Sole & cuff"
+ },
+ "slot": "shoes",
+ "id": "boots",
+ "tris": 3995,
+ "materials": [
+  "primary",
+  "secondary"
+ ]
+}

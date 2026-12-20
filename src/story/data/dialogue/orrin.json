@@ -1,0 +1,159 @@
+{
+  "greetings": {
+    "morning": [
+      "Ah, good morning! Did you know the dawn star is, in fact, a lamp left on by... no, wait, that's a story. Good morning!",
+      "{player}! Splendid! I've been up all night, and you've just been up! We're a perfect pair.",
+      "Morning! Inkwell says hello. Inkwell does not say hello. I say it on his behalf."
+    ],
+    "afternoon": [
+      "Good afternoon! Mind the books. All of them. Everywhere.",
+      "Ah, my favourite correspondent! Well, the only one who replied. Still my favourite!",
+      "Hello, hello! Have you seen my spectacles? ...Oh. Face. Yes."
+    ],
+    "evening": [
+      "Evening! The first stars are coming out to say hello.",
+      "The sky is tuning up for tonight. Like an orchestra, but with fewer violins.",
+      "Off to the tower soon. Do come up if you like stars. Everyone likes stars."
+    ],
+    "night": [
+      "Look up, {player}! Look up! That's the Lantern Cluster! It only rises in spring!",
+      "Shh, Inkwell is hunting. Or napping. Hard to tell with owls.",
+      "The ember in the Hearth matches the brightest star tonight. Coincidence? Almost certainly. Maybe."
+    ]
+  },
+  "weather": {
+    "clear": [
+      "Clear skies tonight! Splendid seeing!"
+    ],
+    "cloudy": [
+      "Clouds, clouds, go away, come again another... no, actually, go away."
+    ],
+    "rain": [
+      "A perfect reading day! I've made tea. I've made a lot of tea.",
+      "Did you know rain is just very shy clouds? I've written a paper. Nobody's read it."
+    ],
+    "storm": [
+      "Seven seconds between lightning and thunder! Splendid! Write that down! Someone!"
+    ],
+    "fog": [
+      "The Hush looked rather like this, you know. ...Never mind. It's just fog. Just fog."
+    ],
+    "windy": [
+      "My notes! My NOTES! Catch page forty-two, it's the important one!"
+    ],
+    "rainbow": [
+      "Ah! Refraction! Light, bending through water, splitting into... you're walking away. Fair."
+    ]
+  },
+  "friendship": {
+    "1": [
+      "Orrin Quillfeather, Keeper of Records. I wrote you the letter! Well, I wrote everyone a letter. You came!",
+      "The Great Hearth has been an ember for thirty years. Since you arrived it has been... livelier.",
+      "This is Inkwell. He's an owl. He disapproves of you. He disapproves of everyone. It's fine."
+    ],
+    "2": [
+      "I've sent four hundred and twelve letters. In bottles, on kites, under geese.",
+      "The Starfall Ruin lines up with all four waystones and the Hearth. Thirty years I've wondered why.",
+      "The Hearthkeepers weren't wizards, you know. They were just people who showed up."
+    ],
+    "3": [
+      "Your page in the Valley Records is getting long. I need a new ink pot.",
+      "I was a young man when the Hush came. I watched the caravans leave. I counted them.",
+      "Pip asks me forty questions a day. I answer thirty. The other ten I research."
+    ],
+    "4": [
+      "I've stopped writing letters. I don't need to anymore, do I?",
+      "Every evening I check the ember. Every evening it's a little brighter. That's you.",
+      "Inkwell sat on your shoulder today. He has never. Ever. I'm writing that down."
+    ],
+    "5": [
+      "A Hearthkeeper isn't a title, {player}. You just become one. And you have.",
+      "When I'm gone, the Records are yours. Keep writing. Write the good days especially.",
+      "I spent thirty years looking at stars for an answer. It was here in the plaza all along."
+    ]
+  },
+  "idle": [
+    "Hmm. Hmm hmm. Fascinating. Where was I?",
+    "Page forty-two... no... page forty-TWO...",
+    "Inkwell, please don't eat the bookmarks.",
+    "If the ruin's fourth pillar points west then... oh. Oh!"
+  ],
+  "gift": {
+    "love": [
+      "Oh, my word! Oh, this is splendid! Inkwell, LOOK! He's not looking. I'm looking. Thank you!",
+      "Remarkable! Simply remarkable! This is going in the Records with a gold star!"
+    ],
+    "like": [
+      "How very thoughtful! Thank you, {player}.",
+      "Ah, lovely! I shall catalogue it at once. Eventually. Soon-ish."
+    ],
+    "neutral": [
+      "Oh, thank you! I'm sure it's fascinating. I'll look it up.",
+      "A gift! How kind. I'll put it with the other... things."
+    ],
+    "dislike": [
+      "An onion. Ah. My eyes are watering. That's the onion. Not emotion. Thank you.",
+      "Oh dear, Inkwell's glaring. He doesn't like beetles. Nor do I, much."
+    ]
+  },
+  "farewell": [
+    "Farewell, farewell! Look up tonight!",
+    "Off you go! Mind the books on the step!"
+  ],
+  "events": {
+    "starfall": [
+      "THE STARFALL! It's happening! Oh, it's beautiful, it's exactly like the old drawings! Pick up the stardust, quickly!"
+    ],
+    "merchant": [
+      "The merchants used to bring me books from every corner of Cindermere. Do you think... oh, I hope they have books."
+    ],
+    "golden_shoal": [
+      "A golden shoal! The pools follow the moon, Barnaby says. Go and catch some data!"
+    ],
+    "firefly_bloom": [
+      "The old records mention 'nights of a thousand lanterns'. I thought they meant the festival. They meant this!"
+    ],
+    "butterfly_migration": [
+      "They're following the ley of the old waystones! I'm almost sure! Pass me my notebook!"
+    ],
+    "lost_pet": [
+      "Biscuit is missing? Inkwell can see a mouse at a hundred paces. A dog should be easy. Inkwell. Inkwell, wake up."
+    ],
+    "plaza_picnic": [
+      "I brought sandwiches! I forgot the filling. They're bread sandwiches."
+    ],
+    "music_night": [
+      "I know the words to every old valley song. I simply can't sing any of them."
+    ],
+    "mushroom_ring": [
+      "Mycelium luminescence! Or magic! Possibly both! Don't eat them!"
+    ],
+    "grand_oak": [
+      "The Grand Old Oak! The records say it wakes when the Hearthlight is near! I'm almost certain they say that!"
+    ],
+    "ore_surge": [
+      "The crystals resonate with starlight, you know. That's why they burst like this. Probably."
+    ],
+    "rainbow_bloom": [
+      "Rainbow roses! Refraction made botanical! Splendid!"
+    ],
+    "giant_crop": [
+      "The Hearthlight is reaching the fields! Look at the size of it! Splendid, splendid!"
+    ],
+    "lantern_night": [
+      "Thirty years I've wished for someone to come. Tonight I'll wish for something new."
+    ],
+    "kite_day": [
+      "I sent many letters by kite. I wonder if one of them reached you."
+    ],
+    "frog_chorus": [
+      "A Glimmerwater frog chorus! Do you know, they sing in a perfect fifth?"
+    ],
+    "duck_parade": [
+      "Stop the presses! Ducks! Write it down! Fourteen ducklings! No, fifteen!"
+    ],
+    "wisp_chase": [
+      "A wisp! The records call them 'little hearthsparks'. Bits of Hearthlight that got bored of sitting still!"
+    ]
+  }
+}

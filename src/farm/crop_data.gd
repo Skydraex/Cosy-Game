@@ -9,15 +9,44 @@ extends RefCounted
 ## seed_chance: base chance of an extra seed on harvest (+1% per Farming level)
 
 const CROPS := {
-	"carrot":     {"name": "Carrot",     "days": 2, "regrow": 0, "yield": [1, 2], "xp": 10, "seed_chance": 0.20},
-	"potato":     {"name": "Potato",     "days": 3, "regrow": 0, "yield": [1, 3], "xp": 14, "seed_chance": 0.20},
-	"onion":      {"name": "Onion",      "days": 3, "regrow": 0, "yield": [1, 2], "xp": 14, "seed_chance": 0.20},
-	"wheat":      {"name": "Wheat",      "days": 3, "regrow": 0, "yield": [2, 3], "xp": 12, "seed_chance": 0.25},
-	"tomato":     {"name": "Tomato",     "days": 4, "regrow": 2, "yield": [2, 3], "xp": 18, "seed_chance": 0.10},
-	"strawberry": {"name": "Strawberry", "days": 4, "regrow": 2, "yield": [2, 4], "xp": 18, "seed_chance": 0.10},
-	"corn":       {"name": "Corn",       "days": 5, "regrow": 3, "yield": [1, 2], "xp": 24, "seed_chance": 0.10},
-	"pumpkin":    {"name": "Pumpkin",    "days": 6, "regrow": 0, "yield": [1, 1], "xp": 45, "seed_chance": 0.25},
+	"carrot":     {"name": "Carrot",     "days": 2, "regrow": 0, "yield": [1, 2], "xp": 10, "seed_chance": 0.20, "level": 1},
+	"potato":     {"name": "Potato",     "days": 3, "regrow": 0, "yield": [1, 3], "xp": 14, "seed_chance": 0.20, "level": 1},
+	"onion":      {"name": "Onion",      "days": 3, "regrow": 0, "yield": [1, 2], "xp": 14, "seed_chance": 0.20, "level": 2},
+	"wheat":      {"name": "Wheat",      "days": 3, "regrow": 0, "yield": [2, 3], "xp": 12, "seed_chance": 0.25, "level": 2},
+	"tomato":     {"name": "Tomato",     "days": 4, "regrow": 2, "yield": [2, 3], "xp": 18, "seed_chance": 0.10, "level": 4},
+	"strawberry": {"name": "Strawberry", "days": 4, "regrow": 2, "yield": [2, 4], "xp": 20, "seed_chance": 0.10, "level": 6},
+	"corn":       {"name": "Corn",       "days": 5, "regrow": 3, "yield": [1, 2], "xp": 26, "seed_chance": 0.10, "level": 8},
+	"pumpkin":    {"name": "Pumpkin",    "days": 6, "regrow": 0, "yield": [1, 1], "xp": 45, "seed_chance": 0.25, "level": 10},
 }
+
+## Farming tool tiers (index = tier 1..5). Pattern = area shape in front of the player.
+##   "1" single tile, "row3" three tiles in a line, "sq3" 3x3, "sq5" 5x5
+const HOE_PATTERN := ["", "1", "row3", "sq3", "sq3", "sq5"]
+const CAN_PATTERN := ["", "1", "row3", "sq3", "sq5", "sq5"]
+const CAN_CAPACITY := [0, 10, 20, 40, 80, -1]           # -1 = never runs dry
+const TOOL_SPEED := [1.0, 1.0, 0.85, 0.72, 0.55, 0.45]  # animation time multiplier per tier
+const TIER_LEVEL := [0, 1, 3, 6, 10, 15]                 # Farming level to use the tier (SPEC v2 B)
+
+## Seed's Farming level requirement.
+static func level_for(crop: String) -> int:
+	return int(CROPS.get(crop, {}).get("level", 1))
+
+## Tiles (relative to the aimed tile, in "forward / right" units) covered by a pattern.
+## Rows extend away from the player; squares start at the aimed tile and grow forward.
+static func pattern_offsets(pattern: String) -> Array:
+	var out := []
+	match pattern:
+		"row3":
+			for f in 3: out.append(Vector2i(0, f))
+		"sq3":
+			for f in 3:
+				for r in range(-1, 2): out.append(Vector2i(r, f))
+		"sq5":
+			for f in 5:
+				for r in range(-2, 3): out.append(Vector2i(r, f))
+		_:
+			out.append(Vector2i.ZERO)
+	return out
 
 const XP_TILL := 2
 const XP_PLANT := 3
@@ -40,20 +69,20 @@ static func crop_for_seed(item_id: String) -> String:
 		c = item_id.substr(5)
 	return c if CROPS.has(c) else ""
 
-## Visual stage 0..3 for a crop that has `days` of growth. 3 = ripe.
-static func stage_for(crop: String, days: int) -> int:
-	var total: int = CROPS.get(crop, {}).get("days", 1)
-	if days >= total: return 3
-	return clampi(int(floor(float(days) / float(total) * 3.0)), 0, 2)
+## Visual stage 0..3 for a crop that has `days` of growth (float: quality beds add 1.25/day). 3 = ripe.
+static func stage_for(crop: String, days: float) -> int:
+	var total := float(CROPS.get(crop, {}).get("days", 1))
+	if days >= total - 0.001: return 3
+	return clampi(int(floor(days / total * 3.0)), 0, 2)
 
-static func is_ripe(crop: String, days: int) -> bool:
-	return CROPS.has(crop) and days >= int(CROPS[crop].days)
+static func is_ripe(crop: String, days: float) -> bool:
+	return CROPS.has(crop) and days >= float(CROPS[crop].days) - 0.001
 
 ## Days value a crop goes back to after harvest (-1 = remove the crop).
-static func days_after_harvest(crop: String) -> int:
+static func days_after_harvest(crop: String) -> float:
 	var c: Dictionary = CROPS.get(crop, {})
 	if int(c.get("regrow", 0)) <= 0: return -1
-	return max(0, int(c.days) - int(c.regrow))
+	return float(max(0, int(c.days) - int(c.regrow)))
 
 static func model_path(crop: String, stage: int) -> String:
 	return "res://assets/custom/crops/%s_stage%d.glb" % [crop, clampi(stage, 0, 3)]

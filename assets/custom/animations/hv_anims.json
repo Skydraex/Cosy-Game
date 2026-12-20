@@ -1,0 +1,405 @@
+{
+  "Fishing_Cast": {
+    "alias_of": "fish_cast"
+  },
+  "Fishing_Idle": {
+    "alias_of": "fish_wait"
+  },
+  "Fishing_Land": {
+    "alias_of": "fish_catch"
+  },
+  "Fishing_Reel": {
+    "alias_of": "fish_reel"
+  },
+  "Fishing_Show": {
+    "alias_of": "fish_show"
+  },
+  "axe_chop_1h": {
+    "held": "axe",
+    "impact": 0.508,
+    "length": 0.866666674613953,
+    "loop": false,
+    "notes": "Lighter one-handed diagonal chop (higher tiers / quick hits). Loop per hit.",
+    "replaces": "1H_Melee_Attack_Chop"
+  },
+  "axe_chop_2h": {
+    "held": "axe",
+    "impact": 0.525,
+    "length": 1.06666672229767,
+    "loop": false,
+    "notes": "Two-handed horizontal chop into a trunk in front (~0.8 m high, ~1.2 m away). Loop it per hit.",
+    "replaces": "1H_Melee_Attack_Chop"
+  },
+  "bed_get_in": {
+    "events": {
+      "on_bed": 0.292
+    },
+    "held": "",
+    "length": 2.40000009536743,
+    "loop": false,
+    "notes": "Sit on the bed edge, swing the legs up and flop onto the pillow. Ends in bed_sleep.",
+    "replaces": "Lie_Down"
+  },
+  "bed_get_out": {
+    "held": "",
+    "length": 2.20000004768372,
+    "loop": false,
+    "notes": "Reverse of bed_get_in with a stretch: sit up, swing legs down, hop off the bed.",
+    "replaces": "Lie_StandUp"
+  },
+  "bed_sleep": {
+    "held": "",
+    "length": 4.40000009536743,
+    "loop": true,
+    "notes": "Loop: asleep on the back, slow breathing, head turned on the pillow. See README for bed placement convention.",
+    "replaces": "Lie_Idle"
+  },
+  "cook_stir": {
+    "held": "",
+    "length": 1.20000004768372,
+    "loop": true,
+    "notes": "Loop: stirring a pot in front (spoon/ladle in the right hand, optional), hand on hip, swaying.",
+    "replaces": ""
+  },
+  "craft_bench": {
+    "events": {
+      "tap1": 0.05,
+      "tap2": 0.181,
+      "tap3": 0.313
+    },
+    "held": "",
+    "impact": 0.05,
+    "length": 3.20000004768372,
+    "loop": true,
+    "notes": "Loop at a workbench: three taps, fiddly two-hand twisting, holds it up to inspect.",
+    "replaces": "Interact"
+  },
+  "drink": {
+    "events": {
+      "sip": 0.165
+    },
+    "held": "",
+    "impact": 0.165,
+    "length": 2.29999995231628,
+    "loop": false,
+    "notes": "Mug up, head back, three gulps, refreshed 'ahh!'.",
+    "replaces": ""
+  },
+  "eat": {
+    "events": {
+      "bite": 0.204
+    },
+    "held": "",
+    "impact": 0.204,
+    "length": 2.20000004768372,
+    "loop": false,
+    "notes": "Lift the food, chomp, happy chewing wiggle, 'mmm!' tummy pat with a little heel lift.",
+    "replaces": "Use_Item"
+  },
+  "emote_clap": {
+    "held": "",
+    "impact": 0.5,
+    "length": 0.433333337306976,
+    "loop": true,
+    "notes": "Loop: one enthusiastic clap per cycle (impact = hands meet).",
+    "replaces": ""
+  },
+  "emote_dance": {
+    "events": {
+      "beat": 0.0
+    },
+    "held": "",
+    "length": 1.60000002384186,
+    "loop": true,
+    "notes": "Loop: bouncy 4-beat happy dance (100 bpm-ish): fist up, jazz arms, other fist, spirit fingers.",
+    "replaces": ""
+  },
+  "emote_laugh": {
+    "events": {
+      "slap": 0.61
+    },
+    "held": "",
+    "length": 2.06666660308838,
+    "loop": false,
+    "notes": "Big belly laugh: rocks back holding the tummy with quick chuckles, then knee slaps.",
+    "replaces": ""
+  },
+  "emote_shrug": {
+    "held": "",
+    "length": 1.5,
+    "loop": false,
+    "notes": "Dip, then palms-up shrug with a head tilt, hold, relax.",
+    "replaces": ""
+  },
+  "emote_think": {
+    "held": "",
+    "length": 3.20000004768372,
+    "loop": true,
+    "notes": "Loop: hand on chin, head tilted, finger taps, eyes drift.",
+    "replaces": ""
+  },
+  "emote_wave": {
+    "held": "",
+    "length": 1.86666667461395,
+    "loop": false,
+    "notes": "Bright friendly wave: dip, hand pops up beside the head, five waves with a bob, hand on hip.",
+    "replaces": "Cheer"
+  },
+  "emote_yawn": {
+    "held": "",
+    "length": 3.40000009536743,
+    "loop": false,
+    "notes": "Big stretch-yawn with arms up and head back, then a droopy eye rub.",
+    "replaces": ""
+  },
+  "fish_cast": {
+    "events": {
+      "release": 0.4
+    },
+    "held": "fishing_rod",
+    "impact": 0.4,
+    "length": 1.20000004768372,
+    "loop": false,
+    "notes": "Wind the rod back behind the head, whip forward, line released at 'release'; settles into fish_wait.",
+    "replaces": "1H_Ranged_Shoot"
+  },
+  "fish_catch": {
+    "events": {
+      "fish_out": 0.291
+    },
+    "held": "fishing_rod",
+    "impact": 0.291,
+    "length": 1.10000002384186,
+    "loop": false,
+    "notes": "Dip then yank the rod up over the shoulder with a hop; fish leaves the water at 'fish_out'.",
+    "replaces": "1H_Ranged_Reload"
+  },
+  "fish_reel": {
+    "held": "fishing_rod",
+    "length": 0.5,
+    "loop": true,
+    "notes": "Loop: leaning back against the fish, left hand cranks, rod tip twitches.",
+    "replaces": "1H_Ranged_Reload"
+  },
+  "fish_show": {
+    "events": {
+      "pose": 0.227
+    },
+    "held": "",
+    "length": 2.20000004768372,
+    "loop": false,
+    "notes": "Proudly hoists the catch (held model in the right hand) with a happy bounce; ends holding the pose.",
+    "replaces": ""
+  },
+  "fish_wait": {
+    "held": "fishing_rod",
+    "length": 3.20000004768372,
+    "loop": true,
+    "notes": "Loop: patient rod bob, slow breathing, glance at the water.",
+    "replaces": "1H_Ranged_Aiming"
+  },
+  "hammer_tap": {
+    "held": "hammer",
+    "impact": 0.323,
+    "length": 0.633333325386047,
+    "loop": true,
+    "notes": "Looping build/repair taps aimed at waist height ~0.6 m in front; left hand steadies the work.",
+    "replaces": "1H_Melee_Attack_Chop"
+  },
+  "harvest_pull": {
+    "events": {
+      "pop": 0.526
+    },
+    "held": "",
+    "impact": 0.526,
+    "length": 1.89999997615814,
+    "loop": false,
+    "notes": "Crouch, grab with both hands, two tugs, pops the crop out overhead with a little hop, admires it.",
+    "replaces": "PickUp"
+  },
+  "hoe_till": {
+    "events": {
+      "pull_end": 0.65
+    },
+    "held": "hoe",
+    "impact": 0.417,
+    "length": 1.20000004768372,
+    "loop": false,
+    "notes": "Raise, chop the blade into the soil ~1 m in front, drag it back towards the feet, recover.",
+    "replaces": "2H_Melee_Attack_Chop"
+  },
+  "jog": {
+    "events": {
+      "step_l": 0.0,
+      "step_r": 0.5
+    },
+    "held": "",
+    "length": 0.533333361148834,
+    "loop": true,
+    "notes": "Springy jog with a flight phase and pumping arms (in place).",
+    "replaces": "Running_A",
+    "speed": 1.92
+  },
+  "listen": {
+    "held": "",
+    "length": 3.59999990463257,
+    "loop": true,
+    "notes": "NPC listen loop: hands clasped, weight shift, small attentive nod.",
+    "replaces": ""
+  },
+  "net_swoop": {
+    "held": "bug_net",
+    "impact": 0.41,
+    "length": 1.26666665077209,
+    "loop": false,
+    "notes": "Wind-up to the right, lunge step forward, net sweeps right-to-left and claps down over the bug.",
+    "replaces": "1H_Melee_Attack_Slice_Horizontal"
+  },
+  "nod": {
+    "held": "",
+    "length": 1.10000002384186,
+    "loop": false,
+    "notes": "Two friendly nods ('yes!').",
+    "replaces": ""
+  },
+  "pickaxe_strike": {
+    "held": "pickaxe",
+    "impact": 0.527,
+    "length": 1.10000002384186,
+    "loop": false,
+    "notes": "Overhead pick strike at a rock in front (ground..0.6 m high), springy bounce-back. Loop per hit.",
+    "replaces": "2H_Melee_Attack_Chop"
+  },
+  "plant_seed": {
+    "events": {
+      "pat": 0.675,
+      "pat2": 0.767,
+      "seed_drop": 0.542
+    },
+    "held": "seed_bag",
+    "impact": 0.675,
+    "length": 2.40000009536743,
+    "loop": false,
+    "notes": "Crouch, left hand scoops a hole, right drops a seed, two pats, proud little stand. Held: seed bag.",
+    "replaces": "Interact"
+  },
+  "sit_bench_down": {
+    "events": {
+      "seated": 0.55
+    },
+    "held": "",
+    "length": 1.0,
+    "loop": false,
+    "notes": "Glance back, reach for the seat, plop down with a bounce. Ends in sit_bench_idle.",
+    "replaces": "Sit_Chair_Down"
+  },
+  "sit_bench_idle": {
+    "held": "",
+    "length": 4.80000019073486,
+    "loop": true,
+    "notes": "Loop: seated on a bench/chair (seat 0.5 m, same placement as Sit_Chair_Idle), legs swinging, hands on the seat, looking around.",
+    "replaces": "Sit_Chair_Idle"
+  },
+  "sit_bench_up": {
+    "held": "",
+    "length": 0.800000011920929,
+    "loop": false,
+    "notes": "Lean, push off the seat, hop up to standing.",
+    "replaces": "Sit_Chair_StandUp"
+  },
+  "sit_ground_down": {
+    "events": {
+      "seated": 0.564
+    },
+    "held": "",
+    "length": 1.10000002384186,
+    "loop": false,
+    "notes": "Squat and plop onto the ground; ends in sit_ground_idle.",
+    "replaces": "Sit_Floor_Down"
+  },
+  "sit_ground_idle": {
+    "held": "",
+    "length": 5.0,
+    "loop": true,
+    "notes": "Loop: sitting on the grass leaning back on the hands, toes wiggling, gazing about.",
+    "replaces": "Sit_Floor_Idle"
+  },
+  "sit_ground_up": {
+    "held": "",
+    "length": 1.10000002384186,
+    "loop": false,
+    "notes": "Rock forward onto the hands and pop back up.",
+    "replaces": "Sit_Floor_StandUp"
+  },
+  "talk_1": {
+    "held": "",
+    "length": 2.79999995231628,
+    "loop": true,
+    "notes": "NPC talk loop: explaining with open-palm offers.",
+    "replaces": ""
+  },
+  "talk_2": {
+    "held": "",
+    "length": 2.59999990463257,
+    "loop": true,
+    "notes": "NPC talk loop: animated storytelling, 'it was THIS big!'.",
+    "replaces": ""
+  },
+  "talk_3": {
+    "held": "",
+    "length": 3.0,
+    "loop": true,
+    "notes": "NPC talk loop: points off to the side, then turns back to you.",
+    "replaces": ""
+  },
+  "talk_4": {
+    "held": "",
+    "length": 2.79999995231628,
+    "loop": true,
+    "notes": "NPC talk loop: hands on hips, sassy head bobs, a hand flick for emphasis.",
+    "replaces": ""
+  },
+  "talk_laugh": {
+    "held": "",
+    "length": 1.70000004768372,
+    "loop": false,
+    "notes": "Giggle behind a hand with shaking shoulders.",
+    "replaces": ""
+  },
+  "walk_carry": {
+    "events": {
+      "step_l": 0.0,
+      "step_r": 0.5
+    },
+    "held": "",
+    "length": 0.899999976158142,
+    "loop": true,
+    "notes": "Carrying something in both hands in front of the chest (attach the item between the palms / chest).",
+    "replaces": "",
+    "speed": 0.48
+  },
+  "walk_happy": {
+    "events": {
+      "step_l": 0.0,
+      "step_r": 0.5
+    },
+    "held": "",
+    "length": 0.833333313465118,
+    "loop": true,
+    "notes": "Bouncy happy walk (in place). Natural ground speed in 'speed'.",
+    "replaces": "Walking_A",
+    "speed": 0.64
+  },
+  "water_pour": {
+    "events": {
+      "pour_end": 0.722,
+      "pour_start": 0.289
+    },
+    "held": "watering_can",
+    "impact": 0.289,
+    "length": 1.79999995231628,
+    "loop": false,
+    "notes": "Lift, tilt and sweep the spout right-to-left over the tile(s) in front, tip back.",
+    "replaces": "Use_Item"
+  }
+}

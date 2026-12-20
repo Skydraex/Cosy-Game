@@ -29,6 +29,8 @@ var cam: Camera3D
 var _locked := false
 var _open_panels: Dictionary = {}
 var _alt_held := false
+var _kick := 0.0
+var _kick_t := 0.0
 
 func _ready() -> void:
 	top_level = true
@@ -70,6 +72,29 @@ func snap() -> void:
 
 func get_yaw() -> float:
 	return yaw
+
+var _interior_rids: Array = []
+var _saved_zoom := -1.0
+
+## Inside houses: exclude the house colliders from the spring arm and pull the camera in a little.
+func set_interior(on: bool, exclude: Array = []) -> void:
+	for r in _interior_rids: arm.remove_excluded_object(r)
+	_interior_rids.clear()
+	if on:
+		for r in exclude:
+			arm.add_excluded_object(r)
+			_interior_rids.append(r)
+		if _saved_zoom < 0.0: _saved_zoom = _zoom_target
+		_zoom_target = minf(_zoom_target, 6.0)
+		pitch = minf(pitch, deg_to_rad(-24.0))
+	elif _saved_zoom > 0.0:
+		_zoom_target = _saved_zoom
+		_saved_zoom = -1.0
+
+## Small camera punch on tool impacts.
+func kick(strength := 0.12) -> void:
+	_kick = maxf(_kick, strength)
+	_kick_t = 0.0
 
 func get_camera() -> Camera3D:
 	return cam
@@ -134,7 +159,14 @@ func _apply_transform(delta: float) -> void:
 	var goal := target.global_position + Vector3.UP * PIVOT_HEIGHT
 	global_position = global_position.lerp(goal, 1.0 - exp(-FOLLOW_SHARPNESS * delta))
 	zoom = lerpf(zoom, _zoom_target, 1.0 - exp(-10.0 * delta))
-	rotation = Vector3(pitch, yaw, 0)
+	var kick_off := Vector3.ZERO
+	if _kick > 0.001:
+		_kick_t += delta
+		var k := _kick * exp(-_kick_t * 14.0) * sin(_kick_t * 55.0)
+		kick_off = Vector3(k * 0.35, -absf(k) * 0.25, 0)
+		if _kick_t > 0.35: _kick = 0.0
+	rotation = Vector3(pitch + kick_off.y * 0.2, yaw + kick_off.x * 0.1, 0)
+	global_position += kick_off * 0.3
 	arm.spring_length = zoom
 	# shoulder offset shrinks as you zoom in so the character stays framed
 	cam.h_offset = SHOULDER * clampf(zoom / DEFAULT_ZOOM, 0.4, 1.0)

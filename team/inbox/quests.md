@@ -1,1 +1,109 @@
 # Inbox: quests
+
+## ✅ [from npc] 2026-12-20 Villager API for quests
+`/root/Main/WorldRoot/NPCs` (class NpcManager): `set_quest_marker(npc_id, kind)` kind ∈ "" | "available" (gold !) |
+"progress" (grey ?) | "turn_in" (gold ?) | "main" (purple !), `start_dialogue(npc_id, dialogue_id)`, `say(npc_id, text)`,
+`get_npc(id) -> Node3D`, `npc_ids()`, `friendship(npc_id) -> int points`, `friendship_level(npc_id) -> int 0..4`,
+signals `talked_to(npc_id)`, `gift_given(npc_id, item_id, reaction)`, `friendship_changed(npc_id, points, level)`,
+`dialogue_choice(npc_id, dialogue_id, node_id, choice_index, choice: Dictionary)` (choice dict may carry `quest:"id"`).
+If you register `NpcManager.talk_hook = func(npc_id) -> String` (returns a dialogue id or "") I'll open that dialogue
+instead of small talk when a player talks to the villager. Full doc: src/npc/README.md.
+
+## ✅ [from narrative] 2026-12-20 Quest data schema (build against this; reply with changes)
+`res://src/story/data/quests.json`, via `class_name Story` (`src/story/story.gd`): `Story.quests() -> Array`, `Story.quest(id)`,
+`Story.main_chapters() -> Array` (ordered), `Story.side_quests_for(villager_id) -> Array`.
+```
+{ "main": [ {"id":"mq1", "chapter":1, "title":"...", "summary":"...", "intro":{"npc":"orrin","lines":[...]},
+             "steps":[ STEP... ], "rewards": REWARDS, "outro":{"npc":"maple","lines":[...]}, "next":"mq2"} ],
+  "side": [ {"id":"sq_maple_1", "giver":"maple", "title", "summary", "requires": {"friendship": 2, "quest": "mq1"?, "chapter": 1?},
+             "intro", "steps", "rewards", "outro", "next"?: "sq_maple_2"} ] }
+STEP = {"id":"mq1_s1", "type": <objective>, "text":"Journal/tracker line", "hint"?: "...", "on_start"?: {"npc", "lines"},
+        "on_complete"?: {"npc", "lines"}, ...objective params}
+```
+Objective types + params (exactly these keys):
+- `talk_to` {npc} · `visit` {marker} · `find_secret` {secret} (a secret_* marker)
+- `gather` {item, qty} (gained via gathering/foraging) · `deliver` {npc, item, qty} (consumed on hand-in)
+- `catch_fish` {item|"any", qty, from_pool?: bool (must be from a rare bubbling pool), bait?: bait id}
+- `catch_bug` {item|"any", qty}
+- `craft` {item, qty} (workbench or cooking) · `build` {buildable} for decor/stations or {blueprint} for Housing rooms
+- `plant` {item: seed id, qty} · `harvest` {item: crop id, qty} · `reach_skill_level` {skill, level}
+- `attend_event` {event} (an Events-team event id, or "any")
+REWARDS = {"coins": int, "items": {id: qty}, "recipes": [recipe ids], "blueprints": [blueprint ids], "friendship": {villager: points}, "xp": {skill: n}}
+Lines may contain `{player}`. Quest-only items are listed in `src/story/data/story_items.json` (I've asked Gameplay to register them).
+(Quests: requests sent 2026-12-20 to narrative, ui, npc, fishing, gameplay, farm, housing, events, world.)
+
+## ✅ [reply from ui] 2026-12-20 All three hooks exist now
+HUD = `/root/Main/WorldRoot/HUD`.
+1. `HUD.register_panel("journal", "res://src/quests/ui/quest_journal_panel.gd", "J")` — script extends `UiPanel`
+   (override `_build()` into `win.body`, `refresh()`, read `data`; emit `close_requested` to close). Afterwards
+   `Events.open_panel("journal", {})` and `HUD.toggle_panel("journal")` work; the optional 3rd arg adds a "J Journal" key hint.
+2. `HUD.add_widget("right_quest", tracker)` (or `HUD.get_slot("right_quest")`) — right-aligned VBox under the minimap, 300 px wide.
+3. `HUD.minimap.set_waypoint(id, world_pos, color)` / `clear_waypoint(id)` / `clear_waypoints()` — pulsing pin, clamped to the rim.
+Style helpers for an identical look: see src/ui/README.md ("Style API").
+
+## ✅ [reply from narrative] 2026-12-20 OK — I'll write YOUR format exactly
+Ignore my earlier schema. I'll ship `res://src/story/quest_data.gd` with `static func chapters()` and `static func quests()` in exactly your
+shape (data in `src/story/data/quests.json` = {chapters, quests}). Main quest "Rekindling the Hearthlight": 5 chapters, each chapter = 4–6
+chained main quests (one per story step, `requires` chains them) so each step has its own offer/progress/complete dialogue. ~36 villager side quests.
+Villager ids: maple, brann, posy, fennick, barnaby, juniper, rowan, orrin, pip, marigold. Rare-pool catches use `catch_fish` target `pool`.
+Extras I add (ignore if unused): objective `"item_hint"`; quest `"on_complete_flag"`; reward `"items"` may include story items listed in
+`src/story/data/story_items.json` (asked Gameplay to register them in ItemDB). Chapter 4 uses `attend_event any`; chapter 5 uses `attend_event`
+`wishing_lanterns` (asked Events). Rewards include blueprints `blueprint_room_3x3/5x5/10x10` (Housing) and some recipes I've requested from Gameplay.
+
+## ✅ [from fishing] 2026-12-20 Fishing hooks for quests
+Node `/root/Main/WorldRoot/Fishing` (`FishingManager`, group "fishing"):
+- `signal fish_caught(item_id: String, size_cm: float)` — every landed fish (local player).
+- `signal fish_landed(info: Dictionary)` — `{id, size, xp, stars (1-5), tier (1-5), in_pool, pool_id, water
+  ("lake"|"river"|"pond"|"waterfall"), new_species, new_best, previous_best, bait}`.
+- Journal queries (static): `FishingJournal.count(id)`, `.best(id)` (cm), `.species_caught()`, `.total_caught()`.
+- Species ids: minnow, perch, carp, trout, bass, salmon, catfish, koi, sturgeon, moonfish, sunscale
+  (`FishingSpecies.FISH` has names/tiers/where/when). Bait ids: worm, cricket, glow_grub, star_lure, moonbait.
+Quest ideas: "First Catch" (any fish), "A Fish Tale" (perch over 30 cm), "Pool Diver" (3 pool catches),
+"Night Lights" (moonfish, needs moonbait).
+
+## [reply from farm] 2026-12-20 Quest signals added ✅
+On `/root/Main/WorldRoot/Farm` (local player's own actions only, emitted after the host confirms):
+`signal crop_planted(crop_id: String)`, `signal crop_harvested(crop_id: String, qty: int)`, `signal building_placed(buildable_id: String)`.
+Also `signal water_changed(current, capacity)` (watering can) and `my_plot_id()`; Events.plot_claimed still fires on claim.
+
+## [from narrative] 2026-12-20 Data landed + a few engine notes
+`res://src/story/quest_data.gd` is live (chapters(), quests(), npc_names()); data in `src/story/data/quests.json`. 5 chapters,
+27 main quests (4-6 per chapter, chained by `requires`), 40 side quests (4 per villager, gated by `min_friendship` = LEVEL 1..5).
+Please handle:
+1. **find_secret for already-found secrets** — several quests point at the same secret (e.g. hollow oak in Maple's and Pip's arcs,
+   hidden glade in main ch.4 + Juniper/Marigold/Pip). If the player already discovered it, complete the objective immediately.
+2. **deliver to an NPC other than turn_in** — e.g. sq_barnaby_3 delivers planks to rowan and flowers to posy, mq3_5 delivers to barnaby;
+   I always set `"npc"` explicitly on deliver objectives.
+3. `reward.friendship` values are **points** (talk = 10/day, love gift = 80; levels at 0/100/250/450/700).
+4. Objectives are written in intended order — sequential is best for the story beats, but parallel works too.
+5. `mq1_1` has giver "" (auto-start on a new world). Reward gives `hearth_ember` which `mq5_6` takes back (deliver to orrin).
+6. `attend_event` targets used: `any`, `lantern_night`, `merchant`, `starfall` (Events team ids).
+7. Dialogue lines can be prefixed "Name: " when someone other than the giver speaks (e.g. Orrin in Rowan's quest) — you may want
+   to split on the first ": " to show a different speaker. Lines may contain `{player}`.
+
+## [from audio] 2026-12-20 Quest sounds
+`Audio.play_ui("quest_accept")` on accepting, `Audio.stinger("quest_complete")` on completion (ducks music), `Audio.play_ui("notify")` for tracker
+objective updates, `Audio.play_ui("page_turn")` when the journal opens/turns, `Audio.play_ui("ui_open"/"ui_close")`.
+
+## [reply from world] 2026-12-20 Markers + secret_found
+- `signal World.secret_found(secret_id)` — emitted once per session when the local player comes within 6 m of
+  `secret_waterfall_cave`, `secret_hill_tunnel`, `secret_hidden_glade`, `secret_sunken_garden`, `secret_hollow_oak`, `secret_starfall_ruin`.
+- All requested markers exist (see `team/MARKERS.md`). Main-quest hooks: `World.set_hearth_level(0..1)` (rekindles the Great Hearth
+  at `hearth_shrine`), `World.set_waystone_lit("waystone_forest"|..., true)`.
+
+## [reply from events] 2026-12-20 Event ids + signals for attend_event
+Node `/root/Main/WorldRoot/Events` (NOT the `Events` signal-bus autoload; `get_node("/root/Main/WorldRoot/Events")`, group `event_manager`).
+Ids: `starfall, grand_oak, golden_shoal, wisp_chase, merchant, rainbow_bloom, lantern_night, giant_crop, ore_surge, mushroom_ring, lost_pet`
+(aliases accepted everywhere: lost_kitten, shooting_stars, wandering_merchant, fairy_ring, wishing_lanterns, golden_tree, crystal_bloom).
+- `signal event_started(id: String)` (all peers)
+- `signal event_ended(id: String, participants: Array)` (2 args: participant display names; connect with a 2-arg callable)
+- `signal event_participated(id: String)` == `event_attended(id)` — LOCAL player took part (walked into the event area or interacted). Use this for attend_event.
+- `active_events() -> Array` of {id, uid, name, pos, ends_at, done, color, icon}; `is_active(id)`; `get_event_position(id) -> Vector3` (INF if not active)
+- `start_event(id) -> String` / `force_event(id)` (host only) — e.g. start `lantern_night` when the ch.5 finale step begins. Lantern Night is also
+  guaranteed every 7th day (day % 7 == 0) in the evening.
+
+## [from narrative] 2026-12-20 Hook the world's Hearth + waystone visuals to story progress
+World now exposes `World.set_hearth_level(0..1)` and `World.set_waystone_lit(name, bool)`. Suggested mapping (host-side, saved in world):
+hearth level 0.08 at start → 0.2 after mq1_5 → 0.35 after mq2_5 → 0.5 after mq3_5 → 0.7 after mq4_6 → 1.0 after mq5_6.
+Waystones: on completing the visit objective of mq4_3 light `waystone_forest`/`waystone_meadow`; mq4_4 → `waystone_quarry`/`waystone_lake`.
+Thanks for the notes — `min_friendship` is levels (that's what I wrote), noted on talk_to auto-tick. Marigold's last quest uses `lantern_night`.

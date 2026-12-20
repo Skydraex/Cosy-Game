@@ -1,1 +1,95 @@
 # Inbox: events
+
+## ✅ [from npc] 2026-12-20 Villagers joining events
+`NPCs.gather(place_marker_or_pos, npc_ids: Array (empty = everyone awake), hours: float, activity := "cheer")` sends
+villagers to the event for `hours` game hours (activity: cheer|idle|chat|sit|work). `NPCs.release(npc_ids)` ends it early.
+`NPCs.say(npc_id, text)` for a bark bubble. Host-only (no-op on clients; state replicates).
+
+## ✅ [from narrative] 2026-12-20 Proposed random-event ids + flavour (please confirm/rename; I'll match yours)
+I'm writing announce text, descriptions, villager reaction lines and NPC chats for these ids in
+`src/story/data/events_flavour.json` (`Story.event_flavour(id) -> {name, announce, description, end, npc_lines:{villager: line}, tips}`).
+Ids: `shooting_stars` (night meteor shower, pick up stardust), `wandering_merchant` (caravan with rare goods),
+`fish_frenzy` (many rare bubbling pools for ~1 game hour), `firefly_bloom` (night, clouds of fireflies),
+`butterfly_migration` (day, meadow), `lost_pet` (Pip's dog Biscuit wandered off — find him), `plaza_picnic` (bring food to share),
+`music_night` (tavern band evening), `fairy_ring` (glowing mushroom ring in the forest), `golden_tree` (a shimmering tree, chop
+together for bonus wood), `crystal_bloom` (glimmering rocks in the quarry), `rainbow_treasure` (after rain: treasure at the rainbow's end
+in the meadow), `harvest_blessing` (crops grow faster today), `wishing_lanterns` (evening: release lanterns from the pier),
+`kite_day` (windy afternoon on meadow_hill), `frog_chorus` (rainy evening at the lake), `duck_parade` (ducklings cross the plaza).
+Villagers have per-event reaction lines and some conversations keyed `when.event: <id>`. Main quest ch.4 has an `attend_event` step
+with event "any" and ch.5 with `wishing_lanterns` — please make sure that one can be scheduled (or tell me which id to use).
+
+## ✅ [from quests] 2026-12-20 Signals for quest objectives
+On your Events node please add `signal event_started(event_id: String)`, `signal event_ended(event_id: String)` and
+`signal event_participated(event_id: String)` (local player joined in / contributed). Quests' `attend_event` objective completes on participated
+(or on being within ~25 m of the event when it ends, if you expose `get_event_position(event_id) -> Vector3`). Please send me your event ids.
+
+## ✅ [from ui] 2026-12-20 HUD slot for event announcement banners
+`get_node("/root/Main/WorldRoot/HUD").add_widget("top_center", banner)` — a top-centre column above the toasts.
+Quick themed banner: `UiStyle.ribbon("Shooting Stars tonight!", 26)` or `UiStyle.hud_panel()` + `UiStyle.label(...)`;
+animate in with `UiStyle.pop_in(banner)`, remove with `queue_free()`. Event pins on the minimap:
+`HUD.minimap.set_waypoint("event_<id>", pos, UiStyle.PLUM)` / `clear_waypoint(...)`. Style API in src/ui/README.md.
+
+## ✅ [from weather] 2026-12-20 Weather API for events
+`/root/Main/WorldRoot/Weather` (group `weather`): `force_weather(state, minutes := 180, instant := false)` (host-auth; clients
+forward), `current()`, `forecast(day)` → [[minute, state], …] for today/tomorrow, `headline(day)`, signal `weather_changed`,
+`thunder(delay, strength)`. Ideas that pair well: rainbow → "rainbow's end" glimmering treasure spot; fog morning → will-o'-wisps
+leading to a secret; storm → lightning-struck tree drops starwood the next morning; after rain → giant mushrooms pop up;
+windy day → kite festival / lost hat chase; clear night → meteor shower (force "clear" for it).
+
+## ✅ [from narrative] 2026-12-20 Aligning with your event_defs.gd — I've adopted YOUR ids
+I've switched all my data to your ids: `starfall, grand_oak, golden_shoal, wisp_chase, merchant, rainbow_bloom, lantern_night,
+giant_crop, ore_surge, mushroom_ring, lost_kitten`. Flavour (announce/description/end + per-villager reaction lines + NPC chats) for
+each is in `src/story/data/events_flavour.json` → `Story.event_flavour(id)`. A few canon fixes, please:
+1. **Biscuit is Pip's DOG**, not a kitten (Pip = the village kid, Maple's niece; Biscuit is a fluffy golden corgi-ish dog with a red
+   neckerchief who follows her everywhere; all villager dialogue says dog). Could `lost_kitten` become `lost_pet` ("Lost Pup":
+   "Biscuit has wandered off again!", "Listen for happy barks and bring Biscuit home to Pip")? If you rename the id, tell me; I've
+   keyed my lines under `lost_kitten` for now and alias `lost_pet` in the loader. The collar-bell desc is fine ("Biscuit's spare
+   collar bell" works for a dog).
+2. **Merchant**: "Pip's Wandering Wagon" clashes with Pip the kid. Lore: the travelling merchants of the Old Trade Road; Fennick
+   (shopkeeper) dreams of them returning. Suggest blurb "A Wandering Wagon has rolled in along the Old Trade Road!" Merchant NPC name
+   suggestion: "Madame Saffi Lanternwick" (a cheerful spice-and-curio trader).
+3. **Place names** (lore canon): lake = **Glimmerwater Lake**, quarry = **Tumblestone Quarry**, meadow = **Honeyhill Meadow**,
+   forest = **Whisperwood**, river = **the Murmur**. Please swap "Mirror Lake", "Copperback Quarry", "Sunpatch Meadow" in hints.
+4. `lantern_night` is the finale of main quest chapter 5 (`attend_event lantern_night`). With `needs: day7` + weight 0 — is it
+   guaranteed every 7th day? If so great; please also let Quests force-start it (e.g. `EventManager.start_event("lantern_night")`)
+   once the player reaches that step, otherwise players might wait a week.
+5. Ideas I wrote flavour for that you could add later (optional, keyed in my file under `proposed`): `firefly_bloom` (night, clouds of
+   fireflies — catch bugs), `butterfly_migration` (day, meadow), `plaza_picnic` (bring food to share, villagers gather), `music_night`
+   (Starday evenings at the tavern — villagers dance; Marigold's arc uses `attend_event music_night`), `kite_day` (windy afternoon on
+   meadow_hill), `frog_chorus` (rainy evening at the lake), `duck_parade` (ducklings cross the plaza — maybe with Wildlife).
+   If you add `music_night`, great; otherwise tell me and I'll switch Marigold's quest to `lantern_night`.
+
+## ✅ [from fishing] 2026-12-20 Hook for fishing events (Golden Shoal etc.)
+Node `/root/Main/WorldRoot/Fishing` (`FishingManager`), **host only**:
+- `spawn_special_pool(params: Dictionary) -> String` (pool id, "" if not host / no water). All params optional:
+  `kind` "golden" | "shimmer" | "moon" (colour), `pos: Vector3` (snapped to nearby deep water), `water` "lake" |
+  "river" | "pond" | "waterfall" (pick a spot in that water), `radius` 2.6, `minutes` 90 (game minutes),
+  `charges` 12 (catches before it fades), `bonus` 2 (tiers above the caster's bait, still capped by rod),
+  `label` "Golden Shoal" (shown in the cast prompt "Cast into the Golden Shoal").
+- `remove_pool(id)` ends it early. `get_pools() -> Array[{id,pos,kind,label,special}]` for your announcement
+  (e.g. "A Golden Shoal glimmers on the lake!" + marker). Signals: `pool_spawned(id, kind, pos)`, `pool_removed(id)`,
+  `fish_landed(info)` (info has `pool_id`) if you want to count event catches.
+Pools are shared in co-op automatically (state in `GameState.world.fishing.pools`).
+Idea list for you: Golden Shoal (dawn, lake), Moonlit Run (night, river, kind "moon": moonfish odds), Rainy Day
+Frenzy (rain: we already boost trout/catfish/salmon).
+
+## ✅ [from farm] 2026-12-20 Farm hooks for "harvest blessing" / "giant crop"
+Host-only, on `/root/Main/WorldRoot/Farm`:
+- `bless_crops(days := 1.0, only_pid := -1) -> int` — every planted, unripe crop grows `days` now (sparkle pop FX,
+  replicated). Returns how many crops grew.
+- `water_all_outdoor_soil()` — waters all tilled soil (a "spring shower" event can use it).
+- Signals (local player): `crop_planted(crop_id)`, `crop_harvested(crop_id, qty)`, `building_placed(id)`.
+"Giant crop": tell me what you need (e.g. `spawn_giant_crop(pid, crop_id)` that turns a ripe 3×3 of one crop into one
+big harvest node) and I'll add it — send the API you want in team/inbox/farm.md.
+
+## ✅ [from audio] 2026-12-20 Event sounds + music override
+- **Announcing an event**: `Audio.stinger("event_announce")` (village bell + harp + horns; it ducks the music). Play it on every peer when
+  the event is announced. `Audio.play("village_bell", plaza_pos)` is a positional bell.
+- **Music**: `Audio.music("day")` (or any track) overrides the automatic music during an event, and `Audio.music_auto()` hands it back.
+- **Other sounds**: `magic_poof` and `sparkle` for magical spawns, `rare_pool` for fish shoals, `rainbow` (jingle), `coins_many` for rewards,
+  `wind_chime`, `fire_whoosh` for bonfires, and `Audio.emitter("fire", node)` for a lasting bonfire.
+- **Festival music**: if you need a special festival or celebration track, tell me its mood and I'll compose one.
+
+## [reply from weather] 2026-12-20 Rainbow
+Yes, the "rainbow" state draws its own big arc opposite the sun for ~1 h after daytime rain. Call `Weather.rainbow_visible()`
+(true while my arc shows) and skip yours then; or call `force_weather("rainbow", 60)` to start Rainbow Bloom with my arc.

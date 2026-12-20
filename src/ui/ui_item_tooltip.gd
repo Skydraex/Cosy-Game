@@ -29,17 +29,22 @@ static func make(id: String, qty: int = 0, source: String = "bag") -> Control:
 		v.add_child(d)
 	var facts := PackedStringArray()
 	if int(it.get("energy", 0)) > 0: facts.append("Restores %d energy" % int(it.energy))
-	if int(it.get("tier", 0)) > 0 and cat == "tool": facts.append("Tier %d" % int(it.tier))
+	if int(it.get("tier", 0)) > 0 and cat == "tool":
+		var tn := String(it.get("tier_name", ""))
+		facts.append(("Tier %d • %s" % [int(it.tier), tn]) if tn != "" else "Tier %d" % int(it.tier))
 	var sell := int(it.get("sell", 0))
 	if sell > 0:
 		facts.append("Sells for %d coins%s" % [sell, (" (x%d = %d)" % [qty, sell * qty]) if qty > 1 else ""])
 	if facts.size() > 0:
 		var f := UiStyle.label("  •  ".join(facts), 15, UiStyle.WOOD, "bold")
 		v.add_child(f)
+	var req := UiStyle.requirement(it)
+	if not req.is_empty():
+		v.add_child(UiStyle.req_badge(UiStyle.requirement_text(it), req.met))
 	var hint := ""
 	if source == "bag":
 		if cat == "food": hint = "Right-click to eat"
-		elif cat in ["furniture", "building", "decor"]: hint = "Right-click to place"
+		elif cat in ["furniture", "building", "decor", "soil"]: hint = "Right-click to place"
 		elif cat in ["tool", "seed"]: hint = "Right-click to equip"
 	if hint != "":
 		v.add_child(UiStyle.label(hint, 14, Color(UiStyle.INK_SOFT, 0.8), "text"))

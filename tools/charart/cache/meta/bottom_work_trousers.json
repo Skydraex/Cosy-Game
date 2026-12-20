@@ -1,0 +1,21 @@
+{
+ "label": "Patched Work Trousers",
+ "hides": [
+  "Body_Pelvis",
+  "Body_Thighs",
+  "Body_Shins"
+ ],
+ "colours": {
+  "primary": "Trousers",
+  "secondary": "Knee patches"
+ },
+ "slot": "bottom",
+ "id": "work_trousers",
+ "tris": 8996,
+ "materials": [
+  "fixed_brass",
+  "fixed_leather",
+  "primary",
+  "secondary"
+ ]
+}

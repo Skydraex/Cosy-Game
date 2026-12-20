@@ -108,8 +108,8 @@ func _make_synchronizer(p: Player) -> MultiplayerSynchronizer:
 	return sync
 
 func _visible_to(peer: int) -> bool:
-	# 0 = broadcast check; only send to peers whose world (and our spawner) exists
-	return peer == 0 or ready_peers.has(peer)
+	# only send to peers whose world (and our spawner) exists; never "broadcast to all" (peer 0)
+	return peer != 0 and ready_peers.has(peer)
 
 ## Local player node or null.
 func local_player() -> Player:

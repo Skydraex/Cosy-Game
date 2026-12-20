@@ -1,0 +1,21 @@
+{
+  "_doc": "Generic two-person NPC chats for any pair (NPC team format): 'a' and 'b' are replaced by whichever villagers are chatting; {b} = b's name, {a} = a's name.",
+  "smalltalk": [
+    [{"who": "a", "text": "Morning, {b}! Sleep well?"}, {"who": "b", "text": "Like a log. A very happy log."}],
+    [{"who": "a", "text": "Have you seen what the newcomer's growing?"}, {"who": "b", "text": "Rows and rows of it! The Gardens look alive again."}],
+    [{"who": "a", "text": "The Hearth looks brighter today."}, {"who": "b", "text": "I said good morning to it. It crackled back."}, {"who": "a", "text": "It does that now, doesn't it?"}],
+    [{"who": "a", "text": "Did you hear the Snug Lantern's doing soup again?"}, {"who": "b", "text": "Marigold's always doing soup."}, {"who": "a", "text": "That's why I asked."}],
+    [{"who": "a", "text": "My feet are tired, {b}."}, {"who": "b", "text": "Sit a while. The bench is free. Benches are always free in Hearthvale."}],
+    [{"who": "a", "text": "Biscuit stole my sandwich again."}, {"who": "b", "text": "He stole mine yesterday. He's very fair about it."}],
+    [{"who": "a", "text": "Lovely day, isn't it?"}, {"who": "b", "text": "Every day's lovely if you squint."}],
+    [{"who": "a", "text": "How's your day going, {b}?"}, {"who": "b", "text": "Busy! But the good kind of busy."}, {"who": "a", "text": "The best kind."}],
+    [{"who": "a", "text": "I heard a fish jump in the lake this morning. A big one."}, {"who": "b", "text": "Don't tell Barnaby. He'll be there till midnight."}],
+    [{"who": "a", "text": "Orrin lost his spectacles again."}, {"who": "b", "text": "Were they on his face?"}, {"who": "a", "text": "They were on his face."}],
+    [{"who": "a", "text": "I smell cinnamon."}, {"who": "b", "text": "You always smell cinnamon near the bakery."}, {"who": "a", "text": "And I'm always grateful."}],
+    [{"who": "a", "text": "Do you remember when the plaza was this busy?"}, {"who": "b", "text": "Barely. It's nice to hear footsteps again."}],
+    [{"who": "a", "text": "Rowan fixed my gate."}, {"who": "b", "text": "Rowan fixed my gate too. And my shutters. And my chair. I didn't ask."}],
+    [{"who": "a", "text": "Fun fact: Fennick told me a fun fact."}, {"who": "b", "text": "That's not a fun fact. That's just Tuesday."}, {"who": "a", "text": "We don't have Tuesdays."}],
+    [{"who": "a", "text": "The fireflies were out last night."}, {"who": "b", "text": "Every night by the water. Magical."}],
+    [{"who": "a", "text": "Posy complimented my scarf."}, {"who": "b", "text": "Was it a compliment, or 'a brave choice'?"}, {"who": "a", "text": "...I'm choosing to believe it was a compliment."}]
+  ]
+}

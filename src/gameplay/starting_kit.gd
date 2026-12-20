@@ -4,7 +4,7 @@ extends RefCounted
 
 const KIT := [
 	["axe", 1], ["pickaxe", 1], ["hoe", 1], ["watering_can", 1], ["fishing_rod", 1],
-	["bug_net", 1], ["hammer", 1], ["seed_carrot", 15], ["seed_potato", 10],
+	["bug_net", 1], ["hammer", 1], ["seed_carrot", 15], ["seed_potato", 10], ["worm", 10],
 ]
 const COINS := 200
 
