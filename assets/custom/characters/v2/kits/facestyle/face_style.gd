@@ -164,7 +164,7 @@ const PRESETS := [
 		"blush_color": "#f2a0a0", "blush_amt": 0.8, "lip_color": "#e88aa0", "lip_amt": 0.85, "lip_gloss": 0.9, "pupil": 0.6,
 		"face_shape": "round"}},
 	{"id": "willow", "label": "Willow", "skin": "#e6d2ac", "eye_color": "#4e2e1a",         # soft glam: apricot-to-rose gradient, wing, blotted rose
-		"face": {"eye_shape": "monolid", "brow": "straight", "lashes": "wispy", "liner": "soft_wing",
+		"face": {"eye_shape": "monolid", "brow": "straight", "brow_thick": 0.3, "lashes": "wispy", "liner": "soft_wing",
 		"shadow": "gradient", "shadow_color": "#f0b080", "shadow_color2": "#d8707e", "shadow_amt": 0.85, "blush": "low",
 		"blush_color": "#e59ab0", "blush_amt": 0.7, "lip_color": "#d8647e", "lip_amt": 0.8, "lip_style": "blotted", "lip_gloss": 0.6,
 		"face_shape": "oval"}},
@@ -484,7 +484,7 @@ static func _face_uniforms(f: Dictionary, skin: Color, fr: Dictionary, hair := C
 	u.mark_pos = MARKS.get(f.mark, Vector2.ZERO)
 	u.paint_style = _idx("paint", f.paint)
 	u.paint_col = _hex(f.paint_color, Color("f2a6c0"))
-	u.lip_natural = natural_lip(skin)
+	u.lip_natural = skin.lerp(natural_lip(skin), 0.72)      # bare lips: a soft tint of the skin, not lipstick
 	u.lip_col = _hex(f.lip_color, Color("d8647e"))
 	u.lip_amt = float(f.lip_amt)
 	u.lip_gloss = float(f.lip_gloss)
@@ -496,7 +496,7 @@ static func _face_uniforms(f: Dictionary, skin: Color, fr: Dictionary, hair := C
 		u.brow_size = fr.brow_size
 		u.brow_tilt = fr.brow_tilt
 		u.brow_shape_i = _idx("brow", f.brow)
-		u.brow_thick = float(f.brow_thick) * 0.5 - 0.55   # strip is tall (room for the arch), so the stroke is a thin share of it
+		u.brow_thick = float(f.brow_thick) * 0.5 - 0.68   # strip is tall (room for the arch), so the stroke is a thin share of it
 		u.brow_opacity = float(f.brow_opacity)
 		u.brow_col = _hex(f.brow_color, hair.darkened(0.4))
 	u.lash_on = 1.0 if fr.get("paint_lash", false) else 0.0

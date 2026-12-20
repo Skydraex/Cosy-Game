@@ -25,7 +25,7 @@ void face_light(vec3 N, vec3 L, vec3 V, vec3 lc, float att, float rough, float s
 	dl += c * sss_color.rgb * band * sss_amount * 0.45 * mix(0.5, 1.0, att);     // warm terminator
 	vec3 H = normalize(L + V);
 	float g = mix(60.0, 8.0, clamp(rough * 1.4, 0.0, 1.0));                      // broad and soft; glossy lips get a tighter lobe
-	float pk = mix(0.55, spec_soft, smoothstep(0.12, 0.45, rough));
+	float pk = mix(0.30, spec_soft, smoothstep(0.12, 0.45, rough));
 	// skin sheen takes the skin's own hue (no white plastic patches on deep tones); glossy lips keep a clean highlight
 	vec3 tint = mix(vec3(1.0), alb / max(max(alb.r, max(alb.g, alb.b)), 0.05), sheen_tint * smoothstep(0.12, 0.45, rough));
 	sl += c * tint * pow(max(dot(N, H), 0.0), g) * pk * spec * 2.0 * lit;

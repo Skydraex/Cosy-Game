@@ -197,7 +197,7 @@ func _variants(V: Array, preset: String, hair: String, cols: int, cell: float, s
 func _sheet_makeup() -> void:
 	var hairs := _hairs()
 	var hair: String = hairs[0] if not hairs.is_empty() else ""
-	var off := {"shadow": "none", "liner": "tight", "lip_amt": 0.0, "lashes": "natural"}
+	var off := {"shadow": "none", "liner": "tight", "lip_amt": 0.0, "lashes": "natural", "shimmer": 0.0, "shadow_amt": 0.7, "blush_amt": 0.6}
 	var E := [   # eyes: shadow styles, liner, lashes
 		["Soft wash", {"shadow": "soft", "shadow_color": "#c98a8e", "shadow_amt": 0.7}],
 		["Winged (outer V)", {"shadow": "outer_v", "shadow_color": "#8a4a5a", "shadow_amt": 0.7, "liner": "soft_wing"}],

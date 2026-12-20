@@ -2,7 +2,7 @@
 // fun pupil shapes, soft limbal ring, brighter lower crescent with a little emission, two soft catch-lights (same side in both eyes).
 // Works on a radial iris disc (kit_iris, UV centre 0.5) and on the v2 body's planar-UV `eye` surface (uv_c / uv_r set by FaceStyle).
 shader_type spatial;
-render_mode blend_mix, depth_draw_opaque, cull_back;
+render_mode blend_mix, depth_draw_opaque, cull_disabled;   // kit iris discs are concave / double-sided
 
 uniform sampler2D iris_mask : hint_default_white, filter_linear_mipmap, repeat_disable;
 uniform vec4 iris_outer : source_color = vec4(0.094, 0.227, 0.149, 1.0);

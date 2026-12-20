@@ -81,7 +81,7 @@ func _build_stage() -> void:
 	env.background_mode = Environment.BG_CLEAR_COLOR
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	env.ambient_light_color = Color("d9d2ee")
-	env.ambient_light_energy = 0.30
+	env.ambient_light_energy = 0.24
 	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
 	env.tonemap_exposure = 0.80
 	var we := WorldEnvironment.new()
@@ -89,7 +89,7 @@ func _build_stage() -> void:
 	root.add_child(we)
 	var key := DirectionalLight3D.new()
 	key.light_color = Color("ffe2b8")
-	key.light_energy = 0.90
+	key.light_energy = 0.62
 	key.rotation_degrees = Vector3(-38, 35, 0)
 	key.shadow_enabled = true
 	key.shadow_blur = 2.0
@@ -97,12 +97,12 @@ func _build_stage() -> void:
 	root.add_child(key)
 	var fill := DirectionalLight3D.new()
 	fill.light_color = Color("b9b2e6")       # lavender fill (review-sheet lighting)
-	fill.light_energy = 0.35
+	fill.light_energy = 0.26
 	fill.rotation_degrees = Vector3(-15, -140, 0)
 	root.add_child(fill)
 	var rim := OmniLight3D.new()
 	rim.light_color = Color("ffd7a0")
-	rim.light_energy = 0.35
+	rim.light_energy = 0.25
 	rim.omni_range = 8
 	rim.position = Vector3(-1.5, 3.0, -2.5)
 	root.add_child(rim)

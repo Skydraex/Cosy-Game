@@ -279,8 +279,8 @@ void face_makeup(vec2 p, inout vec3 col, inout float shine, inout vec3 emit) {
 float lip_mask(vec2 q) {
 	float x = abs(q.x);
 	float e = sqrt(max(1.0 - pow(x / 1.06, 2.0), 0.0));
-	float yu = 0.42 * pow(e, 0.85) * (1.0 - 0.17 * exp(-pow(q.x / 0.17, 2.0))) + 0.05 * x * x;
-	float yl = -0.52 * pow(e, 0.75) + 0.05 * x * x;
+	float yu = 0.35 * pow(e, 0.85) * (1.0 - 0.17 * exp(-pow(q.x / 0.17, 2.0))) + 0.05 * x * x;
+	float yl = -0.45 * pow(e, 0.75) + 0.05 * x * x;
 	float d = min(yu - q.y, q.y - yl);
 	return smoothstep(0.0, 0.07, d) * step(x, 1.06);
 }
@@ -294,10 +294,10 @@ vec3 lip_colour(vec2 q, vec3 natural) {
 	c = mix(c, lc, a);
 	if (lip_style == 3) c = mix(c, lip_col.rgb * 0.62, smoothstep(0.72, 0.98, r) * lip_amt * 0.8);
 	c *= 1.0 - 0.10 * exp(-pow((q.y - 0.02) / 0.06, 2.0)) * (1.0 - smoothstep(0.8, 1.05, abs(q.x)));   // mouth line
-	c *= 1.0 + 0.07 * exp(-(pow(q.x / 0.45, 2.0) + pow((q.y + 0.28) / 0.16, 2.0)));                     // lower-lip centre
+	c *= 1.0 + 0.07 * exp(-(pow(q.x / 0.45, 2.0) + pow((q.y + 0.24) / 0.14, 2.0)));                     // lower-lip centre
 	return c;
 }
 float lip_rough(vec2 q) {
-	float ov = exp(-(pow(q.x / 0.34, 2.0) + pow((q.y + 0.27) / 0.11, 2.0)));       // soft gloss oval on the lower lip
+	float ov = exp(-(pow(q.x / 0.34, 2.0) + pow((q.y + 0.23) / 0.10, 2.0)));       // soft gloss oval on the lower lip
 	return clamp(mix(0.55, 0.16, lip_gloss) - 0.12 * ov * lip_gloss, 0.06, 0.7);
 }
