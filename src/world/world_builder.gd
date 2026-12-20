@@ -288,6 +288,72 @@ func water_kind_at(x: float, z: float) -> String:
 func set_hearth_level(level: float) -> void:
 	scenery.village.set_hearth_level(clampf(level, 0.0, 1.0))
 
+# ------------------------------------------------------------------------------------------ restorations (SPEC v9.1)
+## Restoration id -> marker it happens at, glow colour.
+const RESTORATIONS := {
+	"plaza_fountain": ["fountain", Color(0.7, 0.95, 1.0)], "murmur_bridge": ["river_bridge", Color(1.0, 0.8, 0.5)],
+	"boathouse": ["pier_start", Color(0.6, 0.8, 1.0)], "observatory": ["observatory_deck", Color(0.8, 0.85, 1.0)],
+	"hearth_crown": ["hearth_shrine", Color(1.0, 0.85, 0.45)]}
+var _restored := {}
+var _restoration_nodes := {}
+
+## Client-side visuals for the LOCAL player's Hearthlight Ledger restorations (nothing is saved or replicated).
+## v1 visuals: a soft coloured light and rising sparkles at the restored place; the hearth also burns at full height.
+func set_restoration(id: String, on: bool) -> void:
+	_ensure_built()
+	_restored[id] = on
+	if id == "hearth_crown" and on:
+		set_hearth_level(1.0)
+	if not RESTORATIONS.has(id) or not _markers.has(RESTORATIONS[id][0]):
+		return
+	if not _restoration_nodes.has(id):
+		if not on:
+			return
+		_restoration_nodes[id] = _restoration_glow(id)
+	(_restoration_nodes[id] as Node3D).visible = on
+
+func is_restored(id: String) -> bool:
+	return bool(_restored.get(id, false))
+
+func _restoration_glow(id: String) -> Node3D:
+	var col: Color = RESTORATIONS[id][1]
+	var holder := Node3D.new()
+	holder.name = "Restoration_" + id
+	holder.position = (_markers[RESTORATIONS[id][0]] as Vector3) + Vector3(0, 2.0, 0)
+	add_child(holder)
+	var l := OmniLight3D.new()
+	l.light_color = col
+	l.omni_range = 9.0
+	l.light_energy = 1.1
+	l.shadow_enabled = false
+	holder.add_child(l)
+	var fx := GPUParticles3D.new()
+	fx.amount = 24
+	fx.lifetime = 3.0
+	fx.visibility_aabb = AABB(Vector3(-4, -3, -4), Vector3(8, 8, 8))
+	var pm := ParticleProcessMaterial.new()
+	pm.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_SPHERE
+	pm.emission_sphere_radius = 2.2
+	pm.direction = Vector3(0, 1, 0)
+	pm.spread = 25.0
+	pm.initial_velocity_min = 0.2
+	pm.initial_velocity_max = 0.6
+	pm.gravity = Vector3(0, 0.15, 0)
+	pm.color_ramp = WorldFx._ramp_tex([Color(col.r, col.g, col.b, 0.0), Color(col.r, col.g, col.b, 1.0), Color(col.r, col.g, col.b, 0.0)])
+	fx.process_material = pm
+	var q := QuadMesh.new()
+	q.size = Vector2(0.07, 0.07)
+	var qm := StandardMaterial3D.new()
+	qm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	qm.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+	qm.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	qm.vertex_color_use_as_albedo = true
+	qm.albedo_color = Color(2.5, 2.5, 2.5)
+	q.material = qm
+	fx.draw_pass_1 = q
+	holder.add_child(fx)
+	return holder
+
 func set_waystone_lit(stone_name: String, lit: bool) -> void:
 	scenery.village.set_waystone_lit(stone_name, lit)
 

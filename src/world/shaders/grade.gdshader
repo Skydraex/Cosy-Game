@@ -11,7 +11,7 @@ void fragment() {
 	vec3 c = texture(screen_tex, SCREEN_UV).rgb;
 	float l = dot(c, vec3(0.299, 0.587, 0.114));
 	c = mix(c * shadow_tint, c * high_tint, smoothstep(0.15, 0.75, l));
-	c = mix(vec3(l), c, 1.12);   // a touch more colour
+	c = mix(vec3(l), c, mix(1.12, 0.78, night));   // a touch more colour by day; capped at night (no neon roofs)
 	c = (c - 0.5) * 1.06 + 0.5;
 	c = c * (1.0 - lift) + lift * mix(vec3(0.55, 0.6, 0.85), vec3(0.3, 0.35, 0.6), night);
 	vec2 v = SCREEN_UV - 0.5;

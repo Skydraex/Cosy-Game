@@ -16,9 +16,10 @@ varying vec2 flow;
 varying vec3 wpos;
 
 float wave_h(vec2 p, vec2 f) {
-	float a = hv_vnoise(p * 0.55 + vec2(TIME * 0.09, TIME * 0.05) - f);
-	float b = hv_vnoise(p * 1.3 - vec2(TIME * 0.12, -TIME * 0.07) - f * 1.6);
-	return a * 0.6 + b * 0.4;
+	// v3 (AD round 15): broader, calmer ripples - twice the scale, gentler mix
+	float a = hv_vnoise(p * 0.27 + vec2(TIME * 0.06, TIME * 0.035) - f);
+	float b = hv_vnoise(p * 0.65 - vec2(TIME * 0.08, -TIME * 0.05) - f * 1.6);
+	return a * 0.65 + b * 0.35;
 }
 
 void vertex() {
@@ -36,7 +37,7 @@ void fragment() {
 	float h0 = wave_h(p, f);
 	float hx = wave_h(p + vec2(e, 0.0), f);
 	float hz = wave_h(p + vec2(0.0, e), f);
-	vec3 nw = normalize(vec3((h0 - hx) * 2.2, e * 4.0, (h0 - hz) * 2.2));
+	vec3 nw = normalize(vec3((h0 - hx) * 1.1, e * 4.0, (h0 - hz) * 1.1));   // half the old normal strength
 	NORMAL = normalize((VIEW_MATRIX * vec4(nw, 0.0)).xyz);
 
 	float fres = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 3.0);
