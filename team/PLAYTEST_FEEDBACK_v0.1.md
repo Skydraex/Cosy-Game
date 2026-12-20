@@ -20,3 +20,16 @@ Overall: "for a first rough draft, kind of okay... needs a hell of a lot more wo
 | P14 | Gazebo by the wardrobe/tailor is far too small. Its mirror reflects nothing and you can walk through it. You can walk through the Hearthlight Ledger. | World + Lookdev (scale, mirror) + Systems (ledger collision) |
 | P15 | Village centre: wants a big, beautiful fountain and a really cozy feel. | World + Lookdev |
 | P16 | General art uplift, especially character, movement, clothing. | all art teams |
+
+## Second message from the owner (19:40)
+Overall: "at the moment looks like a really, really bare-bones game that's made at a school, which is not what I'm looking for. I'm looking for a fully polished game at the end of all of it." Lighting "does look fine"; smoke effects "look okay". Goal: cozy, visually appealing, "a breathable area that people would like to look at".
+
+| # | Issue | Owner team |
+|---|---|---|
+| P17 | Creator: the character bounces up and down (breathing idle) so much it is hard to see what you are editing. Wants it still. (Extends P3.) | UI + Movement |
+| P18 | Station signs: floating text ("Cooking", "Workbench") on the front and back of signs looks bad. No floating world text; use a proper painted/carved sign with an icon, and the interact prompt only when near. | Systems (gameplay stations) + Lookdev + UI |
+| P19 | SCALE: lots of things are out of proportion to the character; buildings are about the character's height, so it does not feel like walking into a real village. Buildings must read as buildings: doors taller than the 1.86 m player, upper storeys, roofs well above head height. Everything correctly scaled. | World + Lookdev (+ Housing, Props) — see team/review/ENV_BRIEF.md when it lands |
+| P20 | Terrain needs a lot of work. | World |
+| P21 | Grass does not look nice: very bare bones. | World + Lookdev |
+| P22 | Overall polish and density: village and valley must feel lush, full and cozy, not sparse. | all environment teams |
+Research note from the owner: look at how Palia and Dreamlight Valley do it — release notes, dev logs, images — as references; do not copy. (Producer: public sources only; we do not open or extract their game files.)
