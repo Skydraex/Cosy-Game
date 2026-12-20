@@ -87,6 +87,18 @@ flower clusters, stone-bordered flower beds + topiary in the plaza. Review shots
   textures 764 MB -> see team/inbox/producer.md for the measured after value.
 - New markers: `help_board`, `community_board`, `trading_post`, `plaza_unlock_1..5`, `hearth_ledger`, `fountain`, `tree_bench`.
 
+## v0.2 start (owner playtest + ENV_BRIEF, 20 Dec evening)
+- Plaza: `PLAZA_R` 14 m (brief target 12-13 once stations move into shops); the **fountain is the centre** (`decor/fountain_grand.glb` at
+  scale 1 when imported, else `fountain` x1.45; child `Water` hidden = dry state via `set_restoration("plaza_fountain", false)`);
+  Great Hearth x1.8 at `WorldVillage.HEARTH_POS`. No `Label3D` text in the world.
+- `World.set_restoration(id, on)` / `is_restored(id)`, `World.nearest_land(pos)` (unstuck / out of water), markers `home_gate`,
+  `home_gate_arrive` (design v12 Home Gate on the west road).
+- Scenery trees x1.5-2.2 (14-20 m), firs replace every KayKit pine; lamp light pools (`WorldScenery.light_pool`).
+- Owner P4 mitigations (not verified under Forward+ on this box): volumetric fog off, SSAO 0.55, cloud-band seam removed, no
+  derivative normals on cliffs, distant range lit from the front. Water depth is per pixel from a baked height texture.
+- Open against the brief: street plan (ring is still a ring, fronts ~26 m from the centre), terraced village terrain, LOD-ring grass
+  at 10x density, height-blended terrain splats, sunk/three-band paths, rock-mesh cliffs.
+
 ## Tests
 `tools/godot.sh --shot /tmp/world.png 3 --script=res://tests/world_steps.gd --views=village,lake,night` (full game), or the
 low-memory World-only tour: `xvfb-run -a godot --path . --rendering-method gl_compatibility -s res://tests/world_shots.gd -- --views=...`
