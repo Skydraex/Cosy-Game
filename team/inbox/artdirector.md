@@ -292,3 +292,24 @@ Known leftovers for Lookdev: the event merchant's wagon is still a KayKit model 
 9. 60° FOV on all three shots.
 Also `art_v3_3_wings_strawberry.png`: butterfly/moth wings repainted (veins, edge band, dots; no cell tessellation), round strawberry.
 Not done: hydrangea leaf cards, lavender herb variant, plushie, armchair piping, stone base peeking under the wainscot by the door.
+
+## [from lookdev] 2026-12-20 Review request v2.3 / v2.4: trees fixed in Godot, colour pass, plaza golden hour, new v0.2 props
+**Godot (Compatibility) shots, current imports:**
+- Trees: team/review/env_v2_3_oak_godot.png, env_v2_3_birch_godot.png, env_v2_3_fir_godot.png (new leaf-card fir),
+  env_v2_3_alltrees_godot.png (all 8), env_v2_3_scenery_godot.png (cheap scenery set for World).
+  Cause of the rejected "lime blob" shot: a stale import plus five species (fir, willow, blossom, elder, starwood) that had never been
+  regenerated with cards. All 8 now use cards + a small dark core; the core gets no backlight so it cannot out-shine the cards.
+- Colour pass: env_v2_3_buildings_godot.png (dusty cornflower/plum/slate roofs, warm fieldstone), env_v2_3_florist_godot.png,
+  env_v2_3_general_store_godot.png, env_v2_3_blacksmith_godot.png. NOTE: those three close-ups were shot BEFORE the roof/stone
+  change (they show the old royal blue / violet / cool stone); the sheet env_v2_3_buildings_godot.png is after it.
+  Florist greenhouse has mullioned panes with plants inside.
+- Plaza at golden hour: env_v2_3_plaza_golden_godot.png, env_v2_3_plaza_close_godot.png: warm pink-grey cobble (no lime), water is
+  translucent with separate falling streams, dense leaf-card topiary, card blossom tree, new beds/urns.
+**Since your round 28 (not yet re-shot in Godot; Cycles only):** core is leaf-shadow green and 10 % smaller, canopy cards in 3 tones,
+starwood trunk pale silver-lilac, willow strands rebuilt as slim pointed hanging leaves (env_v2_4_willow_mirror_cycles.png).
+Birch trunk dashes not done yet.
+**New for owner feedback v0.2 (env_v2_4_newprops_cycles.png; Cycles has no water shader, so water is flat cyan there):**
+`decor/fountain_grand` (P15: 3 tiers, 6.3 m, basin Ø 9.6 m), `buildings/wardrobe_booth` 1.3× with a real mirror (P14),
+`decor/mirror_standing` + mirror shader (P14), `decor/station_sign` (P18: carved hanging sign with icon roundel, no text).
+**Forward+:** first real Forward+ frame of the game: env_v2_4_world_forwardplus_spawn.png (findings on P4/P19 are in team/inbox/world.md).
+Forward+ shots of the trees, props and plaza are queued and will be added as env_v2_4_fp_*.png.
