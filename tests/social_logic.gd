@@ -571,7 +571,7 @@ func sim2_rewind_ben(sim: Sim) -> void:
 	ben.remove("carrot", 5)
 	ben.money -= 40
 	ben.remove("log", 0)
-	var tx_ids := sim.state.tx.keys().filter(func(t): return sim.state.tx[t].by == "Ben" and sim.state.tx[t].kind == "trade")
+	var tx_ids: Array = sim.state.tx.keys().filter(func(t): return sim.state.tx[t].by == "Ben" and sim.state.tx[t].kind == "trade")
 	sim.journals["Ben"].pending[tx_ids[0]] = {"w": "W", "kind": "trade", "items": {"log": 7}, "coins": 0, "t": 0}
 	sim.journals["Ben"].applied.clear()
 	# host still has the grant parked (as if the ack never came)

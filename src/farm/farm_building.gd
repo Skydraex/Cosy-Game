@@ -54,7 +54,9 @@ func setup(f: FarmManager, pid: int, id: String, d: Dictionary) -> void:
 		_shows_root.name = "Shows"
 		add_child(_shows_root)
 		refresh_display()
-	if bid == "lamp_post" or bid == "lamp" or bid == "hearth_lantern":
+	if String(entry.get("display", "")) in ["fish", "bug"] and FarmModels.exists(String(entry.get("model", ""))):
+		_add_glass(String(entry.display))
+	if bid == "lamp_post" or bid == "lamp" or bid == "hearth_lantern" or bool(entry.get("glow_at_night", false)):
 		_light = OmniLight3D.new()
 		_light.light_color = Color(1.0, 0.78, 0.48)
 		_light.light_energy = 1.6
@@ -63,6 +65,27 @@ func setup(f: FarmManager, pid: int, id: String, d: Dictionary) -> void:
 		_light.position = Vector3(_aabb.get_center().x, _aabb.end.y - 0.35, _aabb.get_center().z)
 		add_child(_light)
 		update_light()
+
+## Art's displays have no glass (no alpha in their pipeline): add a soft glass front / water tint in code.
+func _add_glass(kind: String) -> void:
+	var a := _aabb
+	var m := StandardMaterial3D.new()
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.albedo_color = Color(0.55, 0.8, 0.95, 0.18) if kind == "fish" else Color(0.88, 0.96, 0.9, 0.12)
+	m.roughness = 0.05
+	m.metallic_specular = 1.0
+	m.cull_mode = BaseMaterial3D.CULL_DISABLED
+	var g := MeshInstance3D.new()
+	g.name = "Glass"
+	var bm := BoxMesh.new()
+	var floor_y := a.position.y + 0.5
+	var top_y := minf(a.end.y - 0.05, 1.25) if kind == "fish" else a.end.y - 0.1
+	bm.size = Vector3(a.size.x * 0.92, maxf(0.2, top_y - floor_y), a.size.z * 0.85)
+	g.mesh = bm
+	g.material_override = m
+	g.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	g.position = Vector3(a.get_center().x, (floor_y + top_y) * 0.5, a.get_center().z)
+	add_child(g)
 
 ## Rebuild the one-of-each item models shown in a collector display.
 func refresh_display() -> void:

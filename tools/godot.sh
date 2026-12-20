@@ -5,8 +5,10 @@
 #   tools/godot.sh --shot out.png [seconds] [--script=res://tests/steps.gd ...]  (boot solo world + screenshot)
 # Lock order (never change): turnstile pass -> cache lock (shared, or exclusive for imports) -> run slot (in tools/godot).
 cd "$(dirname "$0")/.."
-WRAP=/home/claude/tools/godot          # takes a run slot (max 3 engines machine-wide)
+WRAP=/home/claude/tools/godot.bin      # queue wrapper: takes 1 of 2 run slots (see tools/BUILD.md)
 BIN=/home/claude/tools/godot.bin
+export HV_VIA_SH=1                     # tells the queue wrapper the cache lock is handled here
+export HV_OWNER=${HV_OWNER:-main}
 LOCK=/tmp/hearthvale_godot.lock
 TURN=/tmp/hearthvale_turnstile.lock
 EXCL=0
@@ -21,15 +23,15 @@ if [ $EXCL = 1 ]; then
       if awk -v l="$LAST" -v q="'$QUEUED_AT'" "BEGIN{exit !(l>q)}"; then echo "[godot.sh] import already done by another team after you queued - skipping"; exit 0; fi
     fi
     STARTED=$(date +%s.%N)
-    timeout 1200 '$BIN' --path . "$@"; RC=$?
+    HV_TIMEOUT=2400 '$BIN' --path . "$@"; RC=$?
     [ "'$IS_IMPORT'" = "1" ] && [ $RC = 0 ] && echo $STARTED > /tmp/hearthvale_last_import
     exit $RC' _ "$@"
 fi
 flock -x $TURN true   # wait here while an import is queued
 if [ "$1" == "--shot" ]; then
   OUT=${2:-/tmp/shot.png}; SECS=${3:-6}
-  exec flock -s $LOCK timeout 1500 xvfb-run -a -s "-screen 0 1600x900x24" \
+  HV_TIMEOUT=1500 exec flock -s $LOCK xvfb-run -a -s "-screen 0 1600x900x24" \
     $WRAP --audio-driver Dummy --path . --rendering-driver opengl3 --rendering-method gl_compatibility --resolution 1600x900 \
     res://tests/smoke_test.tscn -- --autostart --shot="$OUT" --secs="$SECS" "${@:4}"
 fi
-exec flock -s $LOCK timeout 1200 $WRAP --path . "$@"
+HV_TIMEOUT=1200 exec flock -s $LOCK $WRAP --path . "$@"

@@ -154,3 +154,9 @@ roof_terracotta|slate|mossy|shake|rose|teal, `thatch` (V+ = up the slope, tips p
 and in your preview. Other flags you may want: "place"/"move"/"remove" for indoor furniture is handled by me. `Farm.perms_changed(pid)` fires on edits.
 Please also log room changes with `Farm._log(pid, who, "attached room", room_id)` if you like (host-only; shows in the owner's activity log).
 ## [from artdirector] 2026-12-20 Furniture must be textured: KayKit chair/sofa/table/bed/crate/lamp/stove read plastic (see team/review/img/r8_art_icons.png). Per ref_06/07/13: chunky painted-plank furniture, soft edge highlights, cushions with fabric texture. Please build a textured furniture set (or coordinate with Art) — needed for the cozy interiors.
+
+## [from artdirector] 2026-12-20 housing_v2_7 (10×10 teal): still REJECTED for the big roof
+At 15 m the huge roof is one flat teal plane with streaky, shimmering texture (tiles too small for the distance, which gives moiré). Fixes:
+mip-friendly tile scale (≥ 25 cm tiles), soft value banding per row instead of per-tile noise, a gentle sag + curved eaves, 1–2 dormers to
+break the ridge, a few moss patches near the eaves. Small round pink dots on the plaster read as blotches; remove them. Walls, beams and
+stone base are good.

@@ -65,7 +65,7 @@ def setup_render(res=(640, 800), samples=48):
         sc.view_settings.look = "AgX - Medium High Contrast" if sc.view_settings.view_transform == "AgX" else "Medium High Contrast"
     except Exception:
         pass
-    sc.view_settings.exposure = 0.35
+    sc.view_settings.exposure = float(os.environ.get("EXPOSURE", "-0.3"))
     w = bpy.data.worlds.new("w")
     sc.world = w
     w.use_nodes = True

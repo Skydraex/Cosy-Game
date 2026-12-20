@@ -49,7 +49,8 @@ def gem_item(name, col, kind="cut"):
             heart.append((x * 0.009, y * 0.009))
         bm = flat_shape(heart, 0.08, rot=(90, 0, 0), loc=(0, 0, 0.17))
         bevel_all(bm, 0.025, 2, angle=30)
-        m.add(bm, "starglow", mat="glow", smooth=True, surf="smooth")
+        m.add(bm, "crystal_pink", mat="shine", smooth=True, surf="smooth")
+        m.add(sphere(0.03, 8, 5, loc=(0, 0.05, 0.19)), "starglow", mat="glow")
         for k in range(5):
             a = 2 * math.pi * k / 5
             m.add(tube([(math.cos(a) * 0.06, math.sin(a) * 0.05, 0.02), (math.cos(a) * 0.12, math.sin(a) * 0.07, 0.1)], radii=[0.015, 0.008], segs=5),
@@ -148,12 +149,14 @@ def display_frame(m, tier, H=1.4, W=1.9, D=0.8, base_h=0.45):
     for sx in (-1, 1):
         for sy in (-1, 1):
             m.add(cyl(0.05, 0.045, H - base_h, segs=8, bevel=0.015, loc=(sx * (W / 2 - 0.05), sy * (D / 2 - 0.05), base_h + 0.03)), wood, surf=wsurf)
-    m.add(box(W + 0.1, D + 0.1, 0.08, bevel=0.035, seg=2, loc=(0, 0, H + 0.03)), wood, surf=wsurf)   # top
-    m.add(box(W + 0.14, D + 0.14, 0.04, bevel=0.015, seg=2, loc=(0, 0, H + 0.09)), trim, mat=tm)
+    m.add(box(W + 0.14, D + 0.14, 0.04, bevel=0.015, seg=2, loc=(0, 0, H + 0.0)), trim, mat=tm)       # trim skirt
+    m.add(box(W + 0.1, D + 0.1, 0.08, bevel=0.035, seg=2, loc=(0, 0, H + 0.05)), wood, surf=wsurf)   # top
     m.add(box(W - 0.1, 0.04, H - base_h, bevel=0.015, seg=2, loc=(0, -D / 2 + 0.03, base_h), base=True), wood, surf=wsurf)  # back panel
     if tier >= 2:  # carved crest + side lanterns
-        m.add(lathe([(0.0, 0), (0.25, 0.0), (0.2, 0.1), (0.08, 0.2), (0, 0.22)], 3, rot=(90, 0, 0), scale=(1.6, 1, 1), loc=(0, D / 2 - 0.02, H + 0.11)),
-              wood, surf=wsurf)
+        crest = cyl(0.28, 0.28, 0.06, segs=16, bevel=0.02, rot=(90, 0, 0), loc=(0, -D / 2 + 0.1, H + 0.09))
+        bmesh.ops.delete(crest, geom=[v for v in crest.verts if v.co.z < H + 0.085], context="VERTS")
+        m.add(crest, wood, surf=wsurf)
+        m.add(sphere(0.06, 8, 5, loc=(0, -D / 2 + 0.12, H + 0.25), scale=(1, 0.5, 1)), trim, mat=tm)
     if tier == 3:
         for sx in (-1, 1):
             m.add(sphere(0.07, 10, 6, loc=(sx * (W / 2 + 0.02), D / 2 - 0.02, H + 0.2)), "glow_warm", mat="glow")
@@ -223,24 +226,26 @@ def curio_shelf(tier):
 def painted_boat():
     m = Model("painted_boat")
     L, Wd, Hh = 1.8, 0.75, 0.42
-    prof = [(0.0, -L / 2), (0.18, -L / 2 + 0.08), (0.32, -L / 4), (0.36, 0), (0.33, L / 4), (0.16, L / 2 - 0.06), (0.0, L / 2 + 0.05)]
-    bm = lathe([(r, z) for r, z in prof], 14)
-    xf(bm, rot=(-90, 0, 0))
-    bmesh.ops.delete(bm, geom=[f for f in bm.faces if f.calc_center_median().z > 0.02], context="FACES")
-    for v in bm.verts:
-        v.co.x *= Wd / 0.72
-        v.co.z *= Hh / 0.36
-    bmesh.ops.solidify(bm, geom=bm.faces[:], thickness=0.04)
-    xf(bm, rot=(180, 0, 0), loc=(0, 0, 0.0))
+    bm = sphere(1.0, 16, 10)
+    bmesh.ops.delete(bm, geom=[v for v in bm.verts if v.co.z > 0.001], context="VERTS")
+    for v in bm.verts:                       # pointed bow toward -Z(Godot) = +Y here, round-ish stern
+        t = (v.co.y + 1) / 2
+        v.co.x *= (1 - 0.55 * t ** 3)
+    xf(bm, scale=(Wd / 2, L / 2, Hh))
+    bmesh.ops.solidify(bm, geom=bm.faces[:], thickness=0.045)
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
     xf(bm, loc=(0, 0, 0.75))
     m.add(bm, "blue_paint", surf="wood", grad_range=(0.3, 0.8))
-    m.add(box(Wd * 0.95, 0.16, 0.04, bevel=0.015, loc=(0, 0.1, 0.62)), "wood_light", surf="wood")
-    m.add(box(Wd * 0.85, 0.14, 0.04, bevel=0.015, loc=(0, -0.45, 0.6)), "wood_light", surf="wood")
-    m.add(box(0.02, 0.6, 0.08, bevel=0.01, loc=(Wd / 2 + 0.005, 0.15, 0.68)), "white", grad=False)  # "Wren" name stripe
+    rim = [(Wd / 2 * math.cos(a) * (1 - 0.55 * ((math.sin(a) + 1) / 2) ** 3), L / 2 * math.sin(a), 0.75) for a in [2 * math.pi * i / 32 for i in range(33)]]
+    m.add(tube(rim, radius=0.03, segs=5, closed_ends=False), "wood_light", surf="wood")
+    m.add(box(Wd * 0.92, 0.16, 0.04, bevel=0.015, loc=(0, 0.1, 0.66)), "wood_light", surf="wood")
+    m.add(box(Wd * 0.85, 0.14, 0.04, bevel=0.015, loc=(0, -0.45, 0.64)), "wood_light", surf="wood")
+    m.add(box(0.02, 0.5, 0.07, bevel=0.01, loc=(Wd / 2 - 0.02, 0.05, 0.64)), "white", grad=False)  # "Wren" name stripe
     for y in (-0.5, 0.5):  # stand
         for sx in (-1, 1):
             m.add(box(0.07, 0.07, 0.5, bevel=0.015, loc=(sx * 0.28, y, 0), rot=(0, sx * 12, 0), base=True), "wood", surf="wood")
         m.add(box(0.7, 0.08, 0.07, bevel=0.015, loc=(0, y, 0.42)), "wood_dark", surf="wood")
+        m.add(box(0.5, 0.06, 0.06, bevel=0.015, loc=(0, y, 0.46)), "wood_dark", surf="wood")
     m.add(tube([(0.1, 0.9, 0.72), (0.15, 1.05, 0.55), (0.12, 1.0, 0.3)], radius=0.012, segs=4), "rope")
     return m
 
@@ -277,7 +282,12 @@ def hearth_brazier():
     for k in range(4):
         a = k * 0.8
         m.add(cyl(0.05, 0.045, 0.5, segs=6, rot=(80, 0, math.degrees(a)), loc=(math.cos(a) * 0.2, math.sin(a) * 0.2, 0.12)), "bark")
-    m.add(lathe([(0.22, 0.1), (0.2, 0.3), (0.12, 0.5), (0.04, 0.7), (0, 0.78)], 8), "carrot", mat="glow", group="Flame", smooth=True)
+    for k, (dx, dy, h) in enumerate(((0, 0, 0.78), (0.1, 0.05, 0.55), (-0.09, 0.06, 0.5), (0.02, -0.1, 0.58))):
+        fl = lathe([(0.12, 0.1), (0.11, 0.1 + h * 0.3), (0.06, 0.1 + h * 0.65), (0, 0.1 + h)], 8)
+        for v in fl.verts:
+            v.co.x += 0.04 * math.sin(v.co.z * 9 + k)
+        xf(fl, loc=(dx, dy, 0))
+        m.add(fl, "carrot" if k else "flower_red", mat="glow", group="Flame", smooth=True)
     m.add(lathe([(0.12, 0.12), (0.1, 0.28), (0.04, 0.45), (0, 0.5)], 8), "glow_warm", mat="glow", group="Flame")
     m.pivot("Flame", (0, 0, 0.1))
     return m
@@ -310,7 +320,7 @@ def hearth_token():
         t = 2 * math.pi * i / 20
         heart.append((16 * math.sin(t) ** 3 * 0.0028, (13 * math.cos(t) - 5 * math.cos(2 * t) - 2 * math.cos(3 * t) - math.cos(4 * t)) * 0.0028 - 0.06))
     m.add(flat_shape(heart, 0.012, loc=(0, 0, 0.066)), "ribbon", mat="shine", grad=False)
-    return m.xform(rot=(65, 0, 0), loc=(0, 0, 0.18))
+    return m.xform(rot=(-65, 0, 0), loc=(0, 0, 0.18))
 
 
 GEMS = {"garnet": ("garnet", "cut"), "jade": ("jade", "cabochon"), "amethyst": ("crystal_purple", "cluster"),

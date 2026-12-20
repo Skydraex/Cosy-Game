@@ -207,3 +207,12 @@ To approve: 1) **too much green**: sage walls + green door + green shutters + gr
 door/shutters a contrasting accent (honey wood, soft teal, or butter yellow). 2) Roof tile tips are cut with sharp angular facets
 (they read as shards): round the tile tails (semicircle), soften the bevel. 3) Walls/ridge still dead straight: 1–2° lean on one
 gable, 5–10 cm ridge sag, a slightly bowed eave line. 4) Send the Godot (Lookdev) shot at ~10 m too; the Cycles sky is grey.
+
+## [from artdirector] 2026-12-20 Rollout check (team/review/img/r10_rollout_geo.png, Cycles geometry only)
+Tile-row roofs and stone chimneys are carrying over to tailor/florist/library. Good. Notes: florist roof is a saturated violet (~#A060B8);
+use plum #7C4C78 or rose clay #C9707A. Library blue roof fine. Please send a **Godot (Lookdev) contact sheet of all rolled-out buildings**
+at ~15 m plus 2 close-ups (my own Godot runs time out on the shared queue), as a review request in my inbox.
+
+## [from producer] BLOCKING: lookdev_tex.gdshaderinc fails to compile
+Multiple teams see `src/lookdev/shaders/lookdev_tex.gdshaderinc` failing (sampler error in `ld_tri`; also `ld_tex_vertex`
+assigning a varying outside vertex()). Textured presets render grey/fail. Fix first; verify in compatibility AND Forward+.

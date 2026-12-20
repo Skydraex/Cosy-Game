@@ -59,7 +59,13 @@ Locomotion BlendSpace1D: 0 `Idle` → 1 `Walking_A` (~2.2 m/s) → 2 `Running_A`
 Air: `Jump_Idle` (squash/stretch on take-off and landing, `Jump_Land` when landing still). Actions crossfade 0.18 s through two
 alternating slots (so repeated hits restart cleanly). Tool swings: see `Player.SWINGS`. Emotes: `Cheer`, `Sit_Floor_Down/Idle/StandUp`.
 
-### Extra animation libraries
+### Extra animation libraries (per rig/build — never a mismatched library)
+`hv` is registered from the file matching the model's rig: KayKit → `hv_kaykit_anims.res`; v2 → `hv_anims.res` (slim) or
+`builds/hv_<build>_anims.res` (sturdy/elder/child; swapped when `appearance.body` changes). Other libraries are added only
+if their track bone names match the rig. Humanoid tracks are normalised to `%GeneralSkeleton:<Bone>` (the v2 skeleton is
+unique-named `GeneralSkeleton`). Static `has_animation/anim_meta/find_replacement` answer for the default rig.
+
+### Extra animation libraries (original note)
 Every `AnimationLibrary` `.res/.tres` in `assets/custom/animations/` is merged: `hv_anims.res` → library `hv`
 (`play("hv/axe_chop_2h")`); looping and one-shot copies are made automatically. `hv_anims.json` sidecar = per-clip metadata.
 

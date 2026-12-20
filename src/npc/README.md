@@ -46,6 +46,9 @@ Entry point: `npc_manager.gd` (`class_name NpcManager`) → node **`/root/Main/W
   read/watch→`hv/emote_think`, garden→`hv/harvest_pull`, water→`hv/water_pour`, play→`hv/emote_dance`…) with breathers;
   sit/eat on benches (`hv/sit_bench_*`, `hv/eat`); fishing loop (`hv/fish_cast → fish_wait → fish_catch → fish_show`);
   idle glances; stroll loops around a spot; cheer; worried. KayKit clips are the fallback for every hv clip.
+  Clip choice is rig-safe: `NpcVillager.model_has(model, clip)` asks the villager's own AnimationTree, where CharacterModel
+  registers only the library matching that body's rig (`hv_kaykit` for KayKit bodies, `hv` builds for v2 humanoids), so
+  villagers never play a clip whose tracks don't match their skeleton. Looks stay data-driven (appearance dicts), so v2 bodies drop in.
 - **Conversations** (host): Narrative's scripted chats when all participants are free and within 5 m (honours places, hours,
   weather, weekday, event, `once`, `weight`; cooldown ~a day), else generic small talk between hanging-out pairs.
   Speaker plays `hv/talk_1..4`, listeners `hv/listen` and turn their heads (`look_at_point`); bubbles + positional voice blips.

@@ -116,6 +116,8 @@ func _process(delta: float) -> void:
 	if active: _update(delta)
 
 func _update(_delta: float) -> void:
+	if not active or (mode == "attach" and HouseKit.blueprint(bp_id).is_empty()):
+		return
 	cursor = _compute_cursor()
 	if mode == "attach":
 		cand = compute_candidate(cursor)

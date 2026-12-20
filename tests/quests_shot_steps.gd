@@ -2,7 +2,7 @@ extends RefCounted
 ## Screenshot steps for the quest UI, using the live story data (Narrative) when present.
 ##   tools/godot.sh --shot /tmp/q_end.png 6 --script=res://tests/quests_shot_steps.gd --qout=/tmp/q
 ## Writes <qout>_newquest.png, _fanfare.png, _tracker.png, _journal_main.png, _journal_side.png,
-## _journal_done.png, _chapter.png
+## _journal_done.png, _ledger.png, _chapter.png
 
 static func _arg(k: String, d: String) -> String:
 	for a in OS.get_cmdline_user_args():
@@ -93,7 +93,23 @@ static func run(tree: SceneTree) -> void:
 	await wait(tree, 0.7)
 	await snap(tree, out + "_journal_done.png")
 	q.close_journal()
-	# 5) chapter title card
+	# 5) the Hearthlight Ledger with some baskets filled
+	var bun: QuestBundles = q.bundles
+	if bun and bun.is_group_unlocked("g1"):
+		for it in [["carrot", 5], ["wheat", 2], ["minnow", 3], ["mushroom", 3]]:
+			Inventory.add(it[0], it[1])
+		bun.donate_all("b1_furrows")
+		bun.donate_all("b1_ripples")
+		Inventory.add("fiber", 10); Inventory.add("wild_berries", 5); Inventory.add("sweet_herb", 3)
+		bun.donate_all("b1_hedgerow")
+		_clear_fx(q)
+		Inventory.add("potato", 5)
+	q.open_ledger({"group": "g1"})
+	await wait(tree, 0.9)
+	await snap(tree, out + "_ledger.png")
+	var hud = q._hud
+	if hud and hud.has_method("close_panel"): hud.close_panel()
+	# 6) chapter title card
 	q._show_chapter_banner(2, q.db.chapter_info(2).title)
 	await wait(tree, 0.9)
 	await snap(tree, out + "_chapter.png")

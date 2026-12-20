@@ -53,6 +53,7 @@ COL = {
     "flower_red": "#ff7a6a", "leaf": "#6fae4a", "leaf2": "#88c25a", "soil": "#6a4429",
     "door": "#b5733f", "door2": "#a5683a", "door_dark": "#7c4a2a",
     "step": "#bdb2a4", "chimney_pot": "#c9744a",
+    "rope": "#c9a46a", "stem": "#6f9a4a", "herb": "#7fb07a", "leaf_dark": "#4f8a46",
 }
 
 
@@ -79,7 +80,8 @@ KEYMAT = {
 }
 # textured materials get near-white vertex colour (texture carries the colour); keep this much of the palette hue
 TEXTURED_KEEP = {"hs_timber": 0.0, "hs_wood": 0.0, "hs_plaster": 0.0, "hs_stone": 0.18, "hs_floor": 0.0, "hs_door": 0.12,
-                 "hs_metal": 0.0, "hs_brass": 0.0, "hs_thatch": 0.0, "hs_roof": 0.0, "hs_paint": 0.0}
+                 "hs_metal": 0.0, "hs_brass": 0.0, "hs_thatch": 0.0, "hs_roof": 0.0, "hs_paint": 0.0,
+                 "hs_cloth": 1.0, "hs_rope": 0.0, "hs_copper": 0.0}
 
 
 # ------------------------------------------------------------------ bmesh primitives (Godot space)
@@ -355,8 +357,9 @@ class Piece:
         k = 1.0 + rnd.uniform(-jitter, jitter)
         if mat in TEXTURED_KEEP:
             keep = TEXTURED_KEEP[mat]
-            mx = max(col[0], col[1], col[2], 1e-4)
-            col = [1.0 + (col[i] / mx - 1.0) * keep for i in range(3)] + [col[3]]
+            if keep < 1.0:   # keep >= 1: vertex colour used as-is (fabrics coloured per piece)
+                mx = max(col[0], col[1], col[2], 1e-4)
+                col = [1.0 + (col[i] / mx - 1.0) * keep for i in range(3)] + [col[3]]
         if uv is None:
             uv = "src" if src.loops.layers.uv.get("UVMap") is not None else "box"
         src_uv = src.loops.layers.uv.get("UVMap") if uv == "src" else None

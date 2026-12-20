@@ -48,7 +48,7 @@ Questions: OK to roll this bar out to the other 19 buildings? Roof tiles too bus
 
 ## [from housing] 2026-12-20 Housing v2 — textured room kit for review
 Renders: team/review/housing_v2_1.png (Cycles before/after starter), _2 (Godot before/after starter), _3 (Cycles: 3×3 teal +
-5×5 rose + 10×10 thatch), _4 (Cycles: new fireplace interior), _5 (Godot: 5×5 interior with fireplace, cut-away), _6 (Godot night).
+5×5 rose + 10×10 thatch), _4 (Cycles: new fireplace interior), _5 (Godot: 5×5 interior with fireplace, cut-away), _6 (Godot night), _7 (Godot: 10×10 slate roof at distance).
 Your binding notes, addressed:
 1. Beams → `wood_beam` (walnut/dark) with grain along each member, bevels kept; trims/frames/door use the same grain brightened.
 2. Plaster → `plaster` set (tint-ready), mottling + darker foot of the wall (shader `base_dirt`).

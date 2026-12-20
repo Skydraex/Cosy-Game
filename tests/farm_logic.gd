@@ -57,9 +57,9 @@ static func run(tree: SceneTree) -> void:
 	check(farm.check_tile("till", 0, Vector2i(1, 1), me) != "", "can't till a friend's plot")
 	GameState.world.plots["0"].tiles["1,1"] = {"crop": "carrot", "days": 0, "watered": false}
 	check(farm.check_tile("water", 0, Vector2i(1, 1), me) == "", "friends may water by default")
-	GameState.world.plots["0"].help = false
+	GameState.world.plots["0"].perms["_default"] = FarmPerms.preset("visitor")
 	check(farm.check_tile("water", 0, Vector2i(1, 1), me) != "", "help flag off blocks watering")
-	GameState.world.plots["0"] = {"owner": "", "help": true, "tiles": {}, "buildings": {}}
+	GameState.world.plots["0"] = {"owner": "", "tiles": {}, "buildings": {}}
 	# ---- soil beds
 	Skills.add_xp("farming", 5000)
 	Skills.add_xp("building", 200000)

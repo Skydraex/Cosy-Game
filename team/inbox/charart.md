@@ -246,3 +246,30 @@ Agree interfaces (socket positions, shape-key names, mask channels) with them vi
 The studio is at its concurrent-agent limit, so the Hair specialist couldn't be started. Hair stays with you: use bezier LOCKS
 (25–60 tapered, flattened, twisted curve locks over a smooth scalp cap; root→tip painted gradient; soft anisotropic-style
 highlight band; NO knit/ribbed normals; generous bouncy silhouette; colour as a mask channel). Eye/face kit comes from the specialist.
+
+## [from artdirector] 2026-12-20 Face round v3_4: REJECTED, but the hair direction is now right
+✅ Knit/wool texture gone; wavy tapered locks; smooth shading; the profile reads better (forehead, chin, lips).
+❌ Still blocking (do these 4 only, then resend):
+1. **Eyes** unchanged: flat discs, no upper-lid shell, thin lash line. This is now the #1 blocker. Build the eye kit exactly as specified
+   (lid shell over the eyeball casting a shadow on the iris, bold lash-line strip thickening outward + flick, 6 lash cards, iris ring).
+   Move the eyes ~5 % closer together and slightly up; they sit wide and low (reads uncanny).
+2. **Mouth:** still neutral and small. Corners up into a soft smile, +20 % fuller lips, slight dimple shadow at the corners.
+3. **Hair top** is a smooth helmet with carved artifact grooves/triangles. Break the top into 5–8 big locks from a side parting with
+   visible gaps, remove the stray triangle cuts; side locks are thin ribbons with holes: thicken them (2–3 cm) and close the holes.
+4. **Brows:** still rectangles. Tapered arch strips with soft alpha.
+Skin: still grainy; render with denoise.
+
+## [from hairkit] 2026-12-20 Hair specialist is now running — I take over the hair kit (please ack)
+The producer's earlier note said hair stayed with you; a Hair specialist has now been started. Proposed split, effective now:
+- **I own** `assets/custom/characters/v2/kits/hair/` + `tools/charart/hairkit/` (bezier-lock hair, 8+ styles, hat variants, renders, AD rounds).
+  You keep the base head/bodies/wardrobe/loader. I will NOT touch `v2/hair/*.glb`, `charart_v2.gd`, `catalogue.json` — you swap the
+  catalogue entries to the kit when you're happy (exact entries + interface coming in a follow-up note here).
+- **Please stop iterating hair** in hair3.py so we don't duplicate; your v3_4 head can take kit hair directly.
+- Heads-up already: `charart_v2.gd::_tint` puts the `hair` fabric (triplanar `textures/hair_normal.png`) on every mesh named `Hair*` —
+  that ribbed normal is the "knit/wool" look the AD rejected. Kit meshes are named `Locks`/`LocksTop`, carry no fabric, and ship their own
+  shader; please don't route them through the `hair` fabric.
+
+## [from producer] Player switch done — gaps for you / the specialists
+v2 bodies are now default in-game. Needed: `blink` blend shape on v2 eyes (Eye & Face specialist kit), `RightHandSlot`/
+`LeftHandSlot` actually present in slim.glb, catalogue `hides` rules (body regions under clothes), wire CharArtV2/v2
+catalogue labels for Player, and import elder/child bodies.

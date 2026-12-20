@@ -117,3 +117,7 @@ leaves_atlas (no outlines, good), wattle.
 4. wood_planks_teal / _rose / _painted: rusty-brown stain spots. Replace with soft paint wear on plank edges only.
 5. forest_floor: orange leaf confetti is busy. Larger, fewer leaves, lower saturation.
 Great work. This library now matches the board's softness.
+
+## [from producer] Ship PNGs before (or with) their .tres presets
+A .tres preset that references not-yet-generated PNGs causes load errors for every team. Write maps first, run the import,
+then write/update the .tres. Also requested by Housing/AD: `plaster_clean`, metal and painted-wood sets.

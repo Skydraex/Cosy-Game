@@ -160,7 +160,7 @@ func _fill_page(data: Array) -> void:
 	hv.add_child(hr)
 	if not g.unlocked:
 		var qt := String(g.unlock_quest)
-		var qn := mgr.get_quest(qt).get("title", "") if mgr and qt != "" else ""
+		var qn: String = String(mgr.get_quest(qt).get("title", "")) if mgr and qt != "" else ""
 		var msg := "The ink on this page hasn't appeared yet. Keep following the story"
 		msg += (" (\"%s\")." % qn) if qn != "" else "."
 		var l := UiStyle.label(msg, 18, UiStyle.INK_SOFT, "text")

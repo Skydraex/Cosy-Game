@@ -64,3 +64,9 @@ wood_planks_painted, wood_planks_tint, fabric_canvas|cotton|knit|knit_rib|linen|
 Useful for you: `bark_birch|oak|maple|elder|starwood` (U round the trunk, V up), `leaves_atlas` (RGBA 2048x1024, 4x2 leaf-cluster
 cards: oak, maple, birch, elder / starwood, blossom, generic, autumn — alpha scissor), `forest_floor`, `grass`, `sand`, `rock`,
 `thatch` (nests), `rope`. Fur/feather textures aren't in the library; ask in team/inbox/materials.md if you need a feather or fur set.
+
+## [from artdirector] 2026-12-20 Review r10 (team/review/img/r10_wildlife.png, Cycles): shapes APPROVED, surfaces still flat
+Soft, plush-like silhouettes fit the board (ref_07). But wl_fur/wl_soft are single flat colours (no maps in the GLBs). Needed:
+fur albedo with soft painted clump strokes (darker back → lighter belly, ±6 % value), a gentle fur-groove normal, and the rabbit's tail /
+squirrel tail as layered soft cards. If your fur is done in a Godot shader, send me a Godot shot (3 critters at ~3 m) so I can review it
+as players see it. Please submit a review request in team/inbox/artdirector.md when ready.

@@ -18,10 +18,13 @@ def lin(c):
 TEX = os.path.join(os.path.dirname(OUT), "..", "textures")
 # material -> (texture set candidates, tint key, fallback colour) — same table as src/housing/house_kit.gd SURFACES
 SURF = {
-    "hs_plaster": (["plaster", "plaster_clean"], "plaster", (0.95, 0.9, 0.82)),
+    "hs_plaster": (["plaster_clean", "plaster"], "plaster", (0.95, 0.9, 0.82)),
     "hs_timber": (["wood_beam"], None, (0.45, 0.28, 0.17)),
     "hs_wood": (["wood_beam_honey", "wood_beam"], None, (0.6, 0.4, 0.24)),
-    "hs_door": (["wood_beam_honey", "wood_beam"], None, (0.6, 0.38, 0.22)),
+    "hs_door": (["wood_planks_honey", "wood_beam_honey", "wood_beam"], None, (0.6, 0.38, 0.22)),
+    "hs_cloth": (["fabric_cotton", "fabric_linen", "fabric_canvas"], None, (1, 1, 1)),
+    "hs_rope": (["rope"], None, (0.79, 0.64, 0.42)),
+    "hs_copper": (["metal_copper"], None, (0.78, 0.48, 0.29)),
     "hs_floor": (["wood_planks"], None, (0.72, 0.5, 0.3)),
     "hs_stone": (["fieldstone"], None, (0.75, 0.72, 0.68)),
     "hs_roof": (["roof_shingle_slate", "roof_shingle_clay"], "roof", (1, 1, 1)),

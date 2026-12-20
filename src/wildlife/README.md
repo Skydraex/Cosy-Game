@@ -28,7 +28,7 @@ Fireflies, moths and butterflies are not ours. Gameplay owns the catchable bugs 
 - `wl_critter.gd` (`WildCritter`): the ground critter state machine and procedural animation (hop/trot gaits, squash on landing, blinks, ear twitches, tail flicks, look-around).
 - `wl_bird.gd` (`WildBird`) and `wl_flock.gd` (`WildFlock`): flight steering, finch-style bounding flight, owl glides, landing flare, perched life, and the flock modes `local`, `owl` and `passage`.
 - `wl_duck.gd` (`WildDuck`), `wl_frog.gd` (`WildFrog`), `wl_ripples.gd` (`WildRipples`, one MultiMesh of ripple rings), `wl_ripple.gdshader`.
-- `wl_rig.gd` (`WildRig`): poses named model parts on top of their rest transforms. `wl_assets.gd` (`WildAssets`): model cache plus the Look-dev toon material driven by vertex colours. `wl_species.gd` (`WildSpecies`): tuning table.
+- `wl_rig.gd` (`WildRig`): poses named model parts on top of their rest transforms. `wl_assets.gd` (`WildAssets`): model cache plus the critter material (`wl_critter.gdshader`: Look-dev's shared light ramp from `lookdev_common`, applied to vertex colours). `wl_species.gd` (`WildSpecies`): tuning table.
 - `wl_sfx.gd` (`WildSfx`): critter sounds via `Audio.play` (Audio team bank), else `Sfx`, else a tiny built-in synth.
 
 Perches are found at runtime. The manager raycasts the collision world over the village and plots, then snaps each hit onto the visible mesh below it (`TriangleMesh.intersect_ray`), so birds sit on the real roof surface rather than on the collision box. Plaza, plot and meadow ground groups are added on top.
@@ -45,6 +45,9 @@ Perches are found at runtime. The manager raycasts the collision world over the 
 Node names the code animates: `Body > Head > EarL/EarR, EyeL/EyeR, Throat`; `Body > LegFL/LegFR/LegBL/LegBR, FootL/FootR, WingL/WingR, Tail`. Each part's origin is on its joint.
 
 ## Tests
+- `tests/wildlife_sim_test.gd` (headless, fake world): `tools/godot.sh --headless -s res://tests/wildlife_sim_test.gd`. Runs 5 scenarios and prints timings and counts.
+- `tests/wildlife_render.gd` (standalone render with a fake valley, independent of other teams): `xvfb-run -a -s "-screen 0 1600x900x24" tools/godot.sh --rendering-driver opengl3 --rendering-method gl_compatibility --resolution 1600x900 -s res://tests/wildlife_render.gd` saves `/tmp/wl/r_*.png`.
+- Full game:
 `tools/godot.sh --shot /tmp/wl/x.png 5 --script=res://tests/wildlife_steps.gd --views=lineup,meadow,village,lake,frogs,night,sky`
 saves `/tmp/wl/<view>.png`.
 

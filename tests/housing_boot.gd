@@ -9,7 +9,11 @@ static func run(tree: SceneTree) -> void:
 	var farm = wr.get_node_or_null("Farm") if wr else null
 	print("[housing_boot] housing=", housing != null, " farm=", farm != null)
 	if housing == null: return
-	if farm and farm.has_method("claim_plot"): farm.claim_plot(0)
+	if farm and farm.has_method("claim_plot"):
+		farm.claim_plot(0)
+	else:
+		GameState.world.plots["0"] = {"owner": GameState.profile.name, "help": true, "tiles": {}, "buildings": {}}
+		Events.plot_claimed.emit(0, GameState.profile.name)
 	await tree.create_timer(1.0, true).timeout
 	var o: Vector3 = HouseView.origin_of(0)
 	print("[housing_boot] house rooms=", housing.house_data(0).get("rooms", {}).keys(), " door=", housing.get_house_door(0))

@@ -48,16 +48,16 @@
 
 | id | file | label | colour roles | fabric | hides / replaces | builds |
 |---|---|---|---|---|---|---|
-| ca2_apron_dress | top/apron_dress.glb | Apron Dress | primary=Dress, secondary=Apron | primary:linen, secondary:linen | Body_Torso / replaces bottom | slim |
-| ca2_blouse | top/blouse.glb | Puffy-Sleeve Blouse | primary=Blouse, secondary=Bodice | primary:linen, secondary:felt | Body_Torso | slim |
-| ca2_cardigan | top/cardigan.glb | Snug Cardigan | primary=Cardigan, secondary=Under-top | primary:knit, secondary:linen | Body_Torso, Body_Arms | slim |
-| ca2_hooded_cloak | top/hooded_cloak.glb | Hooded Cloak | primary=Cloak, secondary=Shirt | primary:felt, secondary:linen | Body_Torso, Body_Arms | slim |
-| ca2_overalls | top/overalls.glb | Farmer Overalls | primary=Denim, secondary=Shirt | primary:denim, secondary:linen | Body_Torso, Body_Legs / replaces bottom | slim |
+| ca2_apron_dress | top/apron_dress.glb | Apron Dress | primary=Dress, secondary=Apron | primary:linen, secondary:linen | Body_Torso / replaces bottom | slim, sturdy |
+| ca2_blouse | top/blouse.glb | Puffy-Sleeve Blouse | primary=Blouse, secondary=Bodice | primary:linen, secondary:felt | Body_Torso | slim, sturdy |
+| ca2_cardigan | top/cardigan.glb | Snug Cardigan | primary=Cardigan, secondary=Under-top | primary:knit, secondary:linen | Body_Torso, Body_Arms | slim, sturdy |
+| ca2_hooded_cloak | top/hooded_cloak.glb | Hooded Cloak | primary=Cloak, secondary=Shirt | primary:felt, secondary:linen | Body_Torso, Body_Arms | slim, sturdy |
+| ca2_overalls | top/overalls.glb | Farmer Overalls | primary=Denim, secondary=Shirt | primary:denim, secondary:linen | Body_Torso, Body_Legs / replaces bottom | slim, sturdy |
 | ca2_raincoat | top/raincoat.glb | Puddle Raincoat | primary=Coat, secondary=Toggles | primary:felt, secondary:leather | Body_Torso, Body_Arms | slim |
 | ca2_sweater | top/sweater.glb | Cosy Sweater | primary=Knit, secondary=Ribbing & stripe | primary:knit, secondary:knit | Body_Torso, Body_Arms | slim, sturdy |
 | ca2_tshirt | top/tshirt.glb | Comfy Tee | primary=Shirt, secondary=Trim | primary:linen, secondary:linen | Body_Torso | slim, sturdy |
 | ca2_tunic | top/tunic.glb | Adventurer Tunic | primary=Tunic, secondary=Belt & cuffs | primary:linen, secondary:leather | Body_Torso, Body_Arms | slim, sturdy |
-| ca2_vest_shirt | top/vest_shirt.glb | Vest & Shirt | primary=Vest, secondary=Shirt | primary:felt, secondary:linen | Body_Torso | slim |
+| ca2_vest_shirt | top/vest_shirt.glb | Vest & Shirt | primary=Vest, secondary=Shirt | primary:felt, secondary:linen | Body_Torso | slim, sturdy |
 
 ### bottom (6)
 

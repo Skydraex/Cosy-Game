@@ -15,6 +15,14 @@ const FURN := {
 	"shelf": {"path": "res://assets/kaykit/furniture/shelf_B_large_decorated.gltf", "scale": 0.7},
 	"plant": {"path": "res://assets/kaykit/furniture/cactus_medium_A.gltf", "scale": 0.7},
 	"books": {"path": "res://assets/kaykit/furniture/book_set.gltf", "scale": 0.6},
+	# Housing decor kit (tools/housing/build_decor.py) — textured through HouseKit like the walls
+	"shelf_books": {"kit": "decor_shelf_books", "light": Vector3(0.3, 1.72, -0.12)},
+	"herbs": {"kit": "decor_herbs"},
+	"frame_a": {"kit": "decor_frame_a"},
+	"frame_b": {"kit": "decor_frame_b"},
+	"rug_pattern": {"kit": "decor_rug"},
+	"hydrangea_blue": {"kit": "decor_hydrangea_blue", "box": Vector3(0.9, 0.7, 0.9), "ground": true},
+	"hydrangea_pink": {"kit": "decor_hydrangea_pink", "box": Vector3(0.9, 0.7, 0.9), "ground": true},
 }
 
 var rid := ""
@@ -291,15 +299,22 @@ func _build_furniture(list: Array) -> void:
 	for f in list:
 		var id := String(f.get("m", ""))
 		var def: Dictionary = FURN.get(id, {})
-		if def.is_empty() or not ResourceLoader.exists(def.path): continue
+		if def.is_empty(): continue
+		var kit := String(def.get("kit", ""))
+		if kit == "" and not ResourceLoader.exists(String(def.get("path", ""))): continue
 		var holder: Node3D = HouseBed.new() if def.get("use", "") == "sleep" else Node3D.new()
 		holder.name = id.capitalize()
-		holder.position = Vector3(float(f.x), HouseKit.FLOOR_Y, float(f.z))
+		holder.position = Vector3(float(f.x), 0.0 if def.get("ground", false) else HouseKit.FLOOR_Y, float(f.z))
 		holder.rotation.y = deg_to_rad(float(f.get("r", 0.0)))
-		var m: Node3D = load(def.path).instantiate()
-		m.scale = Vector3.ONE * float(def.scale)
+		var m: Node3D = HouseKit.piece(kit) if kit != "" else load(def.path).instantiate()
+		if m == null: continue
+		if kit == "":
+			m.scale = Vector3.ONE * float(def.scale)
 		holder.add_child(m)
-		HouseRoom._lookdev(m)
+		if kit == "":
+			HouseRoom._lookdev(m)
+		else:
+			HouseKit.set_tints(m, HouseKit.style(style_i).roof, HouseKit.style(style_i).plaster)
 		if def.has("box"):
 			var sb := StaticBody3D.new()
 			sb.collision_mask = 0
@@ -316,7 +331,11 @@ func _build_furniture(list: Array) -> void:
 			l.light_color = Color(1.0, 0.75, 0.45)
 			l.omni_range = 4.5
 			l.light_energy = 0.0
-			l.position.y = float(def.light)
+			if def.light is Vector3:
+				l.position = def.light
+				l.omni_range = 2.6
+			else:
+				l.position.y = float(def.light)
 			holder.add_child(l)
 		furniture.add_child(holder)
 

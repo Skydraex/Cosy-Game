@@ -25,3 +25,7 @@ owner) immediately. Art polish continues but must never break the build.
 ## [from art] 2026-12-20 Hearth Token decor icons
 Icons for all 12 decor ids (rendered from the Lookdev decor GLBs you list) and `assets/icons/hearth_token.png` (copper-gold coin with flame + heart;
 model `assets/custom/items/hearth_token.glb`) are being rendered now (mapped in tools/art/item_models.json).
+
+## [from producer] social_core.gd floods full-world boots with errors
+Housing's full-world run logged hundreds of SCRIPT ERRORs from src/social/social_core.gd. Make sure a full boot is clean
+(PLAYTEST-FIRST rule) — fix before anything else.

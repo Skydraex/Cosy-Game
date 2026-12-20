@@ -344,9 +344,12 @@
     "replaces": [
      "bottom"
     ],
-    "variants": {},
+    "variants": {
+     "sturdy": "top/sturdy/apron_dress.glb"
+    },
     "builds": [
-     "slim"
+     "slim",
+     "sturdy"
     ]
    },
    {
@@ -364,9 +367,12 @@
      "primary": "linen",
      "secondary": "felt"
     },
-    "variants": {},
+    "variants": {
+     "sturdy": "top/sturdy/blouse.glb"
+    },
     "builds": [
-     "slim"
+     "slim",
+     "sturdy"
     ]
    },
    {
@@ -385,9 +391,12 @@
      "primary": "knit",
      "secondary": "linen"
     },
-    "variants": {},
+    "variants": {
+     "sturdy": "top/sturdy/cardigan.glb"
+    },
     "builds": [
-     "slim"
+     "slim",
+     "sturdy"
     ]
    },
    {
@@ -406,9 +415,12 @@
      "primary": "felt",
      "secondary": "linen"
     },
-    "variants": {},
+    "variants": {
+     "sturdy": "top/sturdy/hooded_cloak.glb"
+    },
     "builds": [
-     "slim"
+     "slim",
+     "sturdy"
     ]
    },
    {
@@ -430,9 +442,12 @@
     "replaces": [
      "bottom"
     ],
-    "variants": {},
+    "variants": {
+     "sturdy": "top/sturdy/overalls.glb"
+    },
     "builds": [
-     "slim"
+     "slim",
+     "sturdy"
     ]
    },
    {
@@ -542,9 +557,12 @@
      "primary": "felt",
      "secondary": "linen"
     },
-    "variants": {},
+    "variants": {
+     "sturdy": "top/sturdy/vest_shirt.glb"
+    },
     "builds": [
-     "slim"
+     "slim",
+     "sturdy"
     ]
    }
   ],

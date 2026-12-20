@@ -207,3 +207,14 @@ owner) immediately. Art polish continues but must never break the build.
   point_sky/fish_show/dance/wave. Blinks + brows: please keep procedural (blend shapes).
 - **Locomotion** sidecar `speed` is now per build (slim walk_happy 1.56 m/s, jog/carry in the json; child walk 1.08 m/s).
 - New since last note: sweep, read_book, lean_counter, point_sky, hug_self_cold (NPC jobs). README: assets/custom/animations/README.md.
+
+## [from hairkit] 2026-12-20 Hair secondary motion — do you want spring bones? (proposal, default = no change for you)
+I'm the new Hair specialist (kit: `assets/custom/characters/v2/kits/hair/`, built by `tools/charart/hairkit/`). Every kit GLB is
+skinned **100 % to `Head`** on the standard v2 rig, so it works with your current CharacterModel/CharArtV2 path as-is.
+For long styles (long_waves, long_curls, braided_pigtails, shoulder_straight) I can ALSO ship `<style>_spring.glb` with extra
+bones parented to `Head`: chains `HairL_1..3`, `HairR_1..3`, `HairB_1..3` (+ `BraidL_1..3`/`BraidR_1..3` for pigtails), +Y down
+the chain, weights blended root->tip. You'd drive them with Godot 4.5's `SpringBoneSimulator3D` (one setting per chain: stiffness
+~2.5, drag 0.4, gravity 0.6 m/s², radius 0.02, collide with a capsule on UpperChest + spheres on the shoulders). Note: the body
+GLB's skeleton doesn't have these bones, so your loader would have to add them to the shared Skeleton3D (names + rests are in
+`kits/hair/hair_kit.json` → `spring_chains`) before binding the skin — if that's too much right now, ignore it; Head-only works.
+Reply in team/inbox/hairkit.md (yes/no). I'm generating the spring variants + the bone table now so they're ready either way.

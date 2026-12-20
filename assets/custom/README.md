@@ -47,6 +47,12 @@ Re-generate all of it with `tools/art/build_all.sh`, then `tools/godot.sh --head
 | `items/` | `log, oak_log, maple_log, elder_log, starwood_log, maple_sap, plank, stone, copper_ore, iron_ore, gold_ore, crystal, starsteel_ore, copper_bar, iron_bar, gold_bar, starsteel_bar, fiber, mushroom, wild_berries, wildflower, sweet_herb, blueprint` | pickup size, resting on the ground. `blueprint` = rolled blueprint scroll (used for all `blueprint_room_*` ids). |
 | `items/quest/` | story: `hearth_ember, mural_rubbing, star_chart, explorers_badge, grandmas_recipe_card, fathers_notebook, trade_road_map, wrens_lure, pressed_flower_book, valley_records, songbook_page, hearthkeeper_sash, festival_ribbon, moonpetal, sunrise_loaf, hearth_cake, starlight_tea, fishermans_stew`; events: `starstone_shard, stardust, elder_acorn, golden_scale, bottled_wisplight, rainbow_petal, rainbow_rose, sky_lantern, lantern_charm, prize_ribbon, glowcap, fairy_dust, silver_bell` | small keepsakes, mainly for icons (`gen_quest.py`) |
 | `farm/` (placeables) | `hearth_lantern` (~1.8 m, child `Light`), `star_telescope` (~1.7 m, points toward -Z) | narrative placeables |
+| `items/gems/` | `garnet, jade, amethyst, topaz, sapphire, starheart` | v7.3 mining gems (cut gem on matrix, jade cabochon, amethyst cluster, starheart glowing heart in a starsteel claw) |
+| `items/finds/` | `bird_nest, amber, golden_acorn, maple_sugar, heartwood_knot, star_sap` | v7.3 woodcutting finds |
+| `farm/` (chest tiers) | `chest, chest_sturdy, chest_ironbound, chest_grand, chest_starlight` | each has a `Lid` child; scale 1.0 → 1.4; bands iron → steel caps → gold + feet + gem → starsteel + glowing star |
+| `farm/displays/` | `bug_terrarium, aquarium, gem_cabinet, curio_shelf` × (``, `_t2`, `_t3`) | 1.9 × 0.8 m, open front; display floor ~0.45–0.6 m; no glass panes (add in code) |
+| `farm/decor/` | `painted_boat, star_globe` (child `Ring`), `hearth_brazier` (child `Flame`), `hearth_ledger` | v9 bundle rewards |
+| `items/hearth_token` | coin (UI currency glyph) | icon only |
 | `food/` | `grilled_fish, baked_potato, berry_pie, mushroom_soup, pumpkin_soup` | `veggie_stew` uses KayKit `restaurant/stew_bowl.gltf`. |
 
 ### Child nodes code can animate
@@ -77,7 +83,7 @@ New item ids with no model in the json fall back to the item's own `model` field
 
 ## Tools (`tools/art/`)
 `gen_textures.py` (surface textures), `hvlib.py` (palette, surfaces/UVs/vertex colours, primitives: box/cyl/lathe/leaf/tube/rock…, Model assembly, GLB export + fix-up),
-`gen_tools.py`, `gen_crops.py`, `gen_nodes.py`, `gen_farm.py`, `gen_fish.py`, `gen_bugs.py`, `gen_items.py`, `gen_quest.py`,
+`gen_tools.py`, `gen_crops.py`, `gen_nodes.py`, `gen_farm.py`, `gen_fish.py`, `gen_bugs.py`, `gen_items.py`, `gen_quest.py`, `gen_collect.py`, `adopt_library.py`,
 `preview.py` (Cycles contact sheet: `python tools/art/preview.py out.png [--fit] [--cols N] files…`),
 `render_icons.gd`, `item_models.json`, `build_all.sh`.
 

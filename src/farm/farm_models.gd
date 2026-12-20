@@ -268,6 +268,8 @@ static func soil(wet := false) -> Node3D:
 
 ## Soft, untilled soil mound filling one 2 m tile (procedural: rounded, hand-made look).
 static func soil_raw() -> Node3D:
+	var art := instance("res://assets/custom/farm/soil_raw.glb")
+	if art: return art
 	var root := Node3D.new()
 	root.name = "SoilRaw"
 	var dirt := mat("soil_raw", Color(0.44, 0.29, 0.18), 0.95)
@@ -424,8 +426,11 @@ static func seed_bag_path() -> String:
 static func building(bid: String) -> Node3D:
 	var e := BuildCatalogue.get_entry(bid)
 	if int(e.get("soil", 0)) > 0:
-		return soil_frame(bid)
+		var sm := instance(String(e.get("model", "")))
+		return sm if sm else soil_frame(bid)
 	var n := instance(e.get("model", ""))
+	if n == null and String(e.get("use", "")) == "chest":
+		n = instance("res://assets/custom/farm/chest.glb")   # tier model not imported yet
 	if n:
 		var s: float = e.get("scale", 1.0)
 		if not is_equal_approx(s, 1.0):

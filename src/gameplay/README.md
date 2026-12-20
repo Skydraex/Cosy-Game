@@ -109,7 +109,7 @@ Host closes windows → `apply_despawn(id, respawn_minute)`; later `apply_respaw
 Offline (OfflineMultiplayerPeer) calls are made locally. Bugs/fishing are per-client, so no double rewards.
 
 ## Tests
-- `tools/godot.sh --headless res://tests/gameplay_logic_test.tscn` — 816 checks: items, tiers, shop, locks, recipes value-add, crafting gates, buffs, fishing table, grace window/shares/despawn/respawn timers/player-blocking/snapshot.
+- `tools/godot.sh --headless res://tests/gameplay_logic_test.tscn` — 991 checks: items, tiers, shop, locks, recipes value-add, crafting gates, buffs, fishing table, grace window/shares/despawn/respawn timers/player-blocking/snapshot.
 - `tools/godot.sh --shot /tmp/g.png 4 --script=res://tests/gameplay_steps.gd --only=village|tree|rock|forage|bugs|eat` — screenshot tour (`/tmp/g_*.png`).
   `tests/gameplay_fallback.gd` adds a test-only player/ground only when the real ones are missing.
 

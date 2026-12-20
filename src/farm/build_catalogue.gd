@@ -60,11 +60,11 @@ static func _build() -> void:
 	var c := HOUSE_COLOUR
 	# --- buildings -----------------------------------------------------------------------
 	# --- soil (bought at the shop / crafted; placed from the bag, snapped to the 2 m tile grid) ---
-	_add("garden_plot", "Garden Plot", "soil", {}, "", Vector2i(2, 2), 1,
+	_add("garden_plot", "Garden Plot", "soil", {}, CUSTOM + "garden_plot.glb", Vector2i(2, 2), 1,
 		{"xp": 4, "soil": 1, "item_only": true, "collide": false, "desc": "A 1×1 patch of soil to plant in."})
-	_add("garden_bed", "Garden Bed", "soil", {}, "", Vector2i(6, 6), 1,
+	_add("garden_bed", "Garden Bed", "soil", {}, CUSTOM + "garden_bed.glb", Vector2i(6, 6), 1,
 		{"xp": 15, "soil": 3, "item_only": true, "collide": false, "desc": "A 3×3 raised wooden bed."})
-	_add("quality_bed", "Quality Bed", "soil", {}, "", Vector2i(6, 6), 1,
+	_add("quality_bed", "Quality Bed", "soil", {}, CUSTOM + "quality_bed.glb", Vector2i(6, 6), 1,
 		{"xp": 30, "soil": 3, "item_only": true, "collide": false, "grow_bonus": 0.25,
 		"desc": "A 3×3 bed of composted soil: crops grow 25% faster."})
 	_add("windmill", "Windmill", "building", {"log": 40, "plank": 60, "stone": 40, "copper_bar": 8}, MED + "%s/building_windmill_%s.gltf" % [c, c],
@@ -79,14 +79,14 @@ static func _build() -> void:
 	# chests = storage access points + capacity (stack slots) for the placer's personal pool (SPEC v7.2)
 	_add("chest", "Small Chest", "furniture", {"plank": 8, "log": 2}, CUSTOM + "chest.glb",
 		Vector2i(1, 1), 1, {"xp": 20, "use": "chest", "capacity": 40, "desc": "Opens your storage. +40 storage slots (each holds 999 of one item) when placed on your plot."})
-	_add("chest_sturdy", "Sturdy Chest", "furniture", {"plank": 10, "copper_bar": 3}, CUSTOM + "chest.glb",
-		Vector2i(1, 1), 3, {"xp": 35, "use": "chest", "capacity": 80, "scale": 1.08, "desc": "Copper-banded. +80 storage slots."})
-	_add("chest_ironbound", "Ironbound Chest", "furniture", {"plank": 12, "iron_bar": 4}, CUSTOM + "chest.glb",
-		Vector2i(1, 1), 6, {"xp": 60, "use": "chest", "capacity": 150, "scale": 1.15, "desc": "Iron-bound oak. +150 storage slots."})
-	_add("chest_grand", "Grand Chest", "furniture", {"plank": 16, "gold_bar": 4, "crystal": 1}, CUSTOM + "chest.glb",
-		Vector2i(2, 1), 10, {"xp": 100, "use": "chest", "capacity": 250, "scale": 1.25, "desc": "A gilded heirloom. +250 storage slots."})
-	_add("chest_starlight", "Starlight Chest", "furniture", {"plank": 20, "starsteel_bar": 4, "crystal": 3}, CUSTOM + "chest.glb",
-		Vector2i(2, 1), 15, {"xp": 160, "use": "chest", "capacity": 400, "scale": 1.32, "desc": "Glimmers with starlight. +400 storage slots."})
+	_add("chest_sturdy", "Sturdy Chest", "furniture", {"plank": 10, "copper_bar": 3}, CUSTOM + "chest_sturdy.glb",
+		Vector2i(1, 1), 3, {"xp": 35, "use": "chest", "capacity": 80, "desc": "Copper-banded. +80 storage slots."})
+	_add("chest_ironbound", "Ironbound Chest", "furniture", {"plank": 12, "iron_bar": 4}, CUSTOM + "chest_ironbound.glb",
+		Vector2i(1, 1), 6, {"xp": 60, "use": "chest", "capacity": 150, "desc": "Iron-bound oak. +150 storage slots."})
+	_add("chest_grand", "Grand Chest", "furniture", {"plank": 16, "gold_bar": 4, "crystal": 1}, CUSTOM + "chest_grand.glb",
+		Vector2i(2, 1), 10, {"xp": 100, "use": "chest", "capacity": 250, "desc": "A gilded heirloom. +250 storage slots."})
+	_add("chest_starlight", "Starlight Chest", "furniture", {"plank": 20, "starsteel_bar": 4, "crystal": 3}, CUSTOM + "chest_starlight.glb",
+		Vector2i(2, 1), 15, {"xp": 160, "use": "chest", "capacity": 400, "desc": "Glimmers with starlight. +400 storage slots."})
 	# collector displays (SPEC v7.3): store their own category outside main storage and show one of each item
 	var disp := [["bug_terrarium", "Bug Terrarium", "bug", "A glass terrarium where your bugs flutter about.", {"plank": 6, "crystal": 1}],
 		["aquarium", "Aquarium", "fish", "A bubbling tank for your favourite catches.", {"plank": 6, "crystal": 2}],
@@ -97,8 +97,8 @@ static func _build() -> void:
 		for t in tiers:
 			var cost := {}
 			for k in d[4]: cost[k] = int(d[4][k]) * (1 + tiers.find(t) * 2)
-			_add(d[0] + t[0], t[1] + d[1], "decor", cost, CUSTOM + d[0] + t[0] + ".glb",
-				Vector2i(2, 1), t[3], {"xp": 30 * (1 + tiers.find(t)), "display": d[2], "types": t[2], "scale": t[4],
+			_add(d[0] + t[0], t[1] + d[1], "decor", cost, CUSTOM + "displays/" + d[0] + t[0] + ".glb",
+				Vector2i(2, 1), t[3], {"xp": 30 * (1 + tiers.find(t)), "display": d[2], "types": t[2],
 				"desc": "%s Holds %d kinds (999 each), outside your main storage." % [d[3], t[2]]})
 	_add("workbench", "Workbench", "building", {"log": 6, "plank": 10, "stone": 4}, CUSTOM + "workbench.glb",
 		Vector2i(2, 1), 1, {"xp": 30, "use": "workbench", "desc": "Craft tools and furniture at home."})
@@ -140,6 +140,34 @@ static func _build() -> void:
 		Vector2i(4, 4), 3, {"xp": 35, "scale": 7.0})
 	_add("wheelbarrow", "Wheelbarrow", "decor", {"plank": 6, "iron_bar": 1}, PROPS + "wheelbarrow.gltf",
 		Vector2i(2, 3), 2, {"xp": 15, "scale": 5.0})
+	_add_external()
+
+## Placeables owned by other teams' data (added if their scripts/items exist).
+static func _add_external() -> void:
+	for x in [["painted_boat", "Painted Boat", "A little rowing boat, freshly painted.", false],
+			["star_globe", "Star Globe", "A brass globe of the night sky. Glows after dark.", true],
+			["hearth_brazier", "Hearth Brazier", "A crackling brazier for chilly evenings.", true]]:
+		if ItemDB.has(x[0]) and not _by_id.has(x[0]):
+			var it := ItemDB.get_item(x[0])
+			var model := String(it.get("model", ""))
+			if model == "" or not ResourceLoader.exists(model): model = CUSTOM + x[0] + ".glb"
+			_add(x[0], String(it.get("name", x[1])), "decor", {}, model, Vector2i(1, 1), 1,
+				{"xp": 15, "item_only": true, "desc": x[2], "glow_at_night": x[3]})
+	var social := "res://src/social/social_items.gd"
+	if ResourceLoader.exists(social):
+		var sc = load(social)
+		if sc and sc.has_method("buildables"):
+			for e in sc.buildables():
+				if e is Dictionary and e.has("id") and not _by_id.has(e.id):
+					var full := {"id": e.id, "name": e.get("name", e.id), "category": e.get("category", "decor"), "cost": e.get("cost", {}),
+						"model": e.get("model", ""), "footprint": e.get("footprint", Vector2i(1, 1)), "level": int(e.get("level", 1)),
+						"scale": 1.0, "xp": 5, "use": "", "collide": true, "floor": false, "fence": false, "desc": ""}
+					full.merge(e, true)
+					if not (full.footprint is Vector2i):
+						var fpa = full.footprint
+						full.footprint = Vector2i(int(fpa[0]), int(fpa[1])) if fpa is Array and fpa.size() >= 2 else Vector2i(1, 1)
+					_cache.append(full)
+					_by_id[full.id] = full
 
 ## Item definitions for every buildable (ItemDB field format). Gameplay's item table may include
 ## these directly: `items.append_array(BuildCatalogue.item_defs())`. Farm registers any missing.

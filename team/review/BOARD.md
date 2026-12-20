@@ -15,10 +15,17 @@ Status: REJECTED → IN PROGRESS → APPROVED. Images in team/review/img/ (r0 = 
 | Props: axe, pickaxe, chest, fence_gate, workbench, sign, lamp_post, scarecrow, logs, pie, potato, plank, ladybug | art | **APPROVED** | r4_art_v2_1.png, r4_art_v2_2.png | textured, planks/bands/nails |
 | Props: watering_can, bug_net, fishing_rod, crops, fish, bars, butterfly, soil | art | IN PROGRESS | r4_art_v2_*.png | faceted / unfinished, fix list sent |
 | Characters — player (HERO) | charart | IN PROGRESS (v2) | r4_charart_lineup_v2.png | proportions APPROVED (6.2–6.5 heads); faces semi-real, helmet hair, broken trim bands, floating collars |
-| Characters — faces v3 (owner rejected v2) | charart | REJECTED (round 3, regression) | r9_charart_faces_v3_3.png | cap hair, narrow faces, sticker eyes; pipeline change ordered (MH base + eye kit + bezier hair) |
+| Characters — faces v3 (owner rejected v2) | charart | REJECTED (round 4) | r10_charart_faces_v3_4.png | hair direction now right; eyes (no lid/lash kit), neutral mouth, helmet top, box brows remain |
 | Wildlife | wildlife | IN PROGRESS | r1_wildlife.png | shapes pass; needs fur/feather texture |
 | World: lake shore (HERO), plaza, terrain | world | REJECTED | r0_w_village.png | flat ground colour, haze |
 
 **20 Dec re-brief:** the owner's reference board (team/review/references, STYLE_GUIDE §0) is now the bar. Earlier approvals of textures
 and props stand for *geometry/form* only; their textures must pass a **softness** re-check (no ink outlines, ±5–10 % variation,
 soft highlights) before final approval.
+
+## Snapshot at end of AD run 1 (20 Dec, ~16:05)
+APPROVED: texture library (bar 5 small fixes) · plaza decor (lamp_globe, topiaries, railing, raised bed, urn) · roof-tile construction ·
+props (axe, pickaxe, chest, gate, workbench, sign, lamp post, scarecrow, logs, pie, potato, plank, ladybug, watering cans, bug nets) ·
+icon set · character body proportions (6.2–6.5 heads).
+IN PROGRESS (near): bakery, cottage_rose, trees, housing exterior. IN PROGRESS: building rollout, housing interiors/big roof, wildlife fur,
+crops/fish/bars, fountain water. REJECTED: faces (round 4: eyes/mouth/brows/hair top), world plaza+lake (no submission yet).

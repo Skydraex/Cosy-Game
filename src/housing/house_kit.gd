@@ -77,10 +77,10 @@ static func icon_path(id: String) -> String:
 ## tint (0 none, 1 plaster, 2 roof), base colour (fallback, or multiplier for tint-ready sets) and extras.
 const TEX_DIR := "res://assets/textures/"
 const SURFACES := {
-	"hs_plaster": {"sets": ["plaster", "plaster_clean"], "tint": 1, "color": Color(1, 1, 1), "fallback": Color("#f2e7d3"), "base_dirt": 1.0, "normal": 0.7},
+	"hs_plaster": {"sets": ["plaster_clean", "plaster"], "tint": 1, "color": Color(1, 1, 1), "fallback": Color("#f2e7d3"), "base_dirt": 1.0, "normal": 0.7},
 	"hs_timber": {"sets": ["wood_beam"], "color": Color(1, 1, 1), "fallback": Color("#5e3a24")},
-	"hs_wood": {"sets": ["wood_beam_honey", "wood_beam"], "color": Color(1.3, 1.18, 1.02), "fallback": Color("#8c5a36")},
-	"hs_door": {"sets": ["wood_beam_honey", "wood_beam"], "color": Color(1.45, 1.12, 0.88), "fallback": Color("#a5683a")},
+	"hs_wood": {"sets": ["wood_beam_honey", "wood_beam"], "color": Color(1.0, 1.0, 1.0), "fallback": Color("#8c5a36")},
+	"hs_door": {"sets": ["wood_planks_honey", "wood_beam_honey", "wood_beam"], "color": Color(1.05, 0.97, 0.9), "fallback": Color("#a5683a")},
 	"hs_floor": {"sets": ["wood_planks"], "color": Color(1, 1, 1), "fallback": Color("#b9824a")},
 	"hs_stone": {"sets": ["fieldstone", "stone_foundation", "cobble"], "color": Color(1, 1, 1), "fallback": Color("#c2b4a0")},
 	"hs_roof": {"sets": ["roof_shingle_slate", "roof_shingle_clay", "roof_slate"], "tint": 2, "color": Color(1, 1, 1), "fallback": Color(1, 1, 1), "moss": 0.5},
@@ -88,6 +88,9 @@ const SURFACES := {
 	"hs_paint": {"sets": ["wood_planks_painted"], "tint": 2, "color": Color(1, 1, 1), "fallback": Color(1, 1, 1)},
 	"hs_metal": {"sets": ["metal_iron"], "color": Color(1, 1, 1), "fallback": Color("#4b4450"), "metallic": 0.5, "rough": 0.45},
 	"hs_brass": {"sets": ["metal_brass"], "color": Color(1, 1, 1), "fallback": Color("#e0b550"), "metallic": 0.7, "rough": 0.35},
+	"hs_cloth": {"sets": ["fabric_cotton", "fabric_linen", "fabric_canvas"], "color": Color(1, 1, 1), "fallback": Color(1, 1, 1)},
+	"hs_rope": {"sets": ["rope"], "color": Color(1, 1, 1), "fallback": Color("#c9a46a")},
+	"hs_copper": {"sets": ["metal_copper"], "color": Color(1, 1, 1), "fallback": Color("#c87a4a"), "metallic": 0.6, "rough": 0.4},
 	"hs_main": {"sets": [], "color": Color(1, 1, 1)},
 }
 
@@ -137,7 +140,8 @@ static func surface_material(mname: String) -> ShaderMaterial:
 	var got := false
 	for set_name in d.get("sets", []):
 		var tres := TEX_DIR + "%s/%s.tres" % [set_name, set_name]
-		if not ResourceLoader.exists(tres): continue
+		# skip sets the Materials team hasn't finished (preset present but its maps not imported yet)
+		if not ResourceLoader.exists(tres) or not ResourceLoader.exists(TEX_DIR + "%s/%s_albedo.png" % [set_name, set_name]): continue
 		var sm := load(tres) as StandardMaterial3D
 		if sm == null or sm.albedo_texture == null: continue
 		m.set_shader_parameter("albedo_tex", sm.albedo_texture)
