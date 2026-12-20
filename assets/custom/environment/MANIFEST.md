@@ -15,13 +15,18 @@ Trees (gatherable species + decorative). `<species>_stump` = cut stump; `<specie
 - `trees/elder.glb` — Tier-4 tree: huge gnarled ancient elder — three twisted trunk strands, buttress roots, moss, five cloud lobes. 16.3 m, Ø 16 m.
 - `trees/elder_fallen.glb` — fallen elder trunk lying along +X (for the topple).
 - `trees/elder_stump.glb` — cut stump of the elder tree (log-end rings on top).
-- `trees/fir.glb` — Decorative soft fir with drooping tiers (forest edges). 7.4 m.
+- `trees/fir.glb` — Decorative fir with drooping leaf-card boughs (forest edges). 7.4 m, 2.0k tris.
 - `trees/maple.glb` — Tier-3 tree: tall-round red/orange maple crown. 9.8 m.
 - `trees/maple_fallen.glb` — fallen maple trunk lying along +X (for the topple).
 - `trees/maple_stump.glb` — cut stump of the maple tree (log-end rings on top).
 - `trees/oak.glb` — Tier-2 tree: broad, round, fluffy oak, thick trunk & root flare. 9.3 m, canopy Ø 9.5 m.
 - `trees/oak_fallen.glb` — fallen oak trunk lying along +X (for the topple).
 - `trees/oak_stump.glb` — cut stump of the oak tree (log-end rings on top).
+- `trees/scenery_autumn.glb` — SCENERY (cheap): golden-orange autumn broadleaf, 1.3k tris, ~8 m.
+- `trees/scenery_broadleaf_a.glb` — SCENERY (cheap, MultiMesh-friendly): round oak-leaf broadleaf, 1.2k tris, ~7.5 m.
+- `trees/scenery_broadleaf_b.glb` — SCENERY (cheap): taller oval broadleaf, generic leaf, 1.2k tris, ~9 m.
+- `trees/scenery_broadleaf_c.glb` — SCENERY (cheap): light birch-leaf broadleaf with pale trunk, 0.9k tris, ~7.5 m.
+- `trees/scenery_fir.glb` — SCENERY (cheap): 5-tier leaf-card fir, 0.4k tris, ~7 m. Use this (not fir.glb) for mass forest / far rim.
 - `trees/starwood.glb` — Tier-5 tree: twisting lavender trunk, glowing violet-blue canopy, hanging glowing star fruit (in Canopy). 10.7 m.
 - `trees/starwood_fallen.glb` — fallen starwood trunk lying along +X (for the topple).
 - `trees/starwood_stump.glb` — cut stump of the starwood tree (log-end rings on top).

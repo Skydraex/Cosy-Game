@@ -14,7 +14,12 @@ D = {
     "starwood": "Tier-5 tree: twisting lavender trunk, glowing violet-blue canopy, hanging glowing star fruit (in Canopy). 10.7 m.",
     "blossom_tree": "Decorative pink cherry-blossom tree (plaza, gardens). 7 m.",
     "willow": "Decorative weeping willow with leaf curtains, for the lake/river banks. 7.8 m.",
-    "fir": "Decorative soft fir with drooping tiers (forest edges). 7.4 m.",
+    "fir": "Decorative fir with drooping leaf-card boughs (forest edges). 7.4 m, 2.0k tris.",
+    "scenery_broadleaf_a": "SCENERY (cheap, MultiMesh-friendly): round oak-leaf broadleaf, 1.2k tris, ~7.5 m.",
+    "scenery_broadleaf_b": "SCENERY (cheap): taller oval broadleaf, generic leaf, 1.2k tris, ~9 m.",
+    "scenery_broadleaf_c": "SCENERY (cheap): light birch-leaf broadleaf with pale trunk, 0.9k tris, ~7.5 m.",
+    "scenery_autumn": "SCENERY (cheap): golden-orange autumn broadleaf, 1.3k tris, ~8 m.",
+    "scenery_fir": "SCENERY (cheap): 5-tier leaf-card fir, 0.4k tris, ~7 m. Use this (not fir.glb) for mass forest / far rim.",
     # rocks
     "stone": "Mining t1: chunky mossy boulder cluster -> stone.",
     "copper": "Mining t1: warm rock with copper veins and nuggets.",
