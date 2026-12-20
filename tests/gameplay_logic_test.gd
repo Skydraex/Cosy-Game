@@ -90,6 +90,10 @@ func _run() -> void:
 	Inv.add("log", 6)
 	ok(not Crafting.craft("axe_copper"), "copper axe locked below Woodcutting 3")
 	SkillsN.add_xp("woodcutting", SkillsN.xp_for_level(3))
+	# v13: tool tiers also need the smith's manual (ToolWear); a worn tool is weaker
+	ok(not Crafting.craft("axe_copper"), "copper axe locked without Brann's Copper Toolmaking manual")
+	Inv.add_coins(300)
+	ok(ToolWear.buy_manual(2), "buy the Copper Toolmaking manual")
 	ok(Crafting.craft("axe_copper"), "craft copper axe")
 	ok(Inv.count("axe") == 0 and Inv.count("axe_copper") == 1 and GameplayTiers.usable_tier("axe") == 2, "axe upgraded")
 	# every tool has 5 tiers + a recipe chain
