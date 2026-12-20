@@ -14,7 +14,7 @@ sys.path.insert(0, os.path.dirname(HERE))
 import mhbase as M
 
 # per build: youth = blend of the head towards the MakeHuman child head (0..1)
-YOUTH = {"soft": 0.42, "slim": 0.42, "sturdy": 0.30, "elder": 0.20, "child": 0.0}
+YOUTH = {"soft": 0.48, "slim": 0.48, "sturdy": 0.30, "elder": 0.20, "child": 0.0}
 _cache = {}
 
 

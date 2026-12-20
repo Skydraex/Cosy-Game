@@ -16,7 +16,7 @@ FACE_T = ROOT + "/face/textures"
 IRIS = {
     "brown": ("#3A2216", "#7A4A26", "#C88A4A"),
     "hazel": ("#3B3118", "#7C6A2E", "#C9A24E"),
-    "green": ("#1B3A2A", "#4A8459", "#A9C97E"),
+    "green": ("#173D2A", "#479A5A", "#B2D87C"),
     "blue":  ("#1A2C5A", "#3D72B8", "#8EC4EE"),
     "grey":  ("#2E3644", "#6E7E94", "#B8C6D6"),
     "amber": ("#4A2A0E", "#B8701E", "#F2B850"),
@@ -232,7 +232,7 @@ def paint_facepaint(n=1024):
     save(np.clip(img, 0, 1), FACE_T + "/facepaint.png", "RGBA")
 
 
-LIP_UP, LIP_LO = 5.6, 6.6      # vermilion border in edge rings from the mouth line (must match facekit.FACE lip_up / lip_lo)
+LIP_UP, LIP_LO = 5.0, 6.2      # vermilion border in edge rings from the mouth line (must match facekit.FACE lip_up / lip_lo)
 
 
 def paint_lips(n=512):

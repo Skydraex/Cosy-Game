@@ -36,8 +36,8 @@ EYE = dict(
     R=0.0330,          # eyeball radius (m): a large, flat-ish ball behind the opening (stylised)
     half_ipd=0.047,    # eyeball centre |x| (m) -> inner-corner gap ~1.05 E
     raise_=0.004,      # eye region moved up (m) -> eye line ~0.53 H
-    iris=28.0,         # iris angular radius (deg)
-    A_in=42.5, A_out=43.5,   # opening half-widths (deg) towards the nose / the temple
+    iris=28.5,         # iris angular radius (deg)
+    A_in=43.5, A_out=44.5,   # opening half-widths (deg) towards the nose / the temple
     b_in=0.0, b_out=4.0,     # corner heights (deg): outer corner lifted = +3..4 deg tilt
     Hu=24.0, Hl=25.5,        # upper / lower lid heights above/below the corner line (deg): lid covers ~12 % of the iris, lower lid touches it
     pu=0.86, pl=1.08,        # peak position shaping (upper peak slightly inward, lower slightly outward)
@@ -49,8 +49,8 @@ EYE = dict(
 FACE = dict(WH=0.70, face_w=1.05, chin_fwd=0.0025,     # face width / head height target -> lower-face compress; cheek-level widening
             jaw_fill=0.0, chin_fill=0.0, cheeks=0.002, chin_taper=0.14, toe_in=2.0, ear=0.80,
             nose_proj=0.66, nose_w=0.80, nose_turn=11.0, nose_tip_r=0.0060, nose_up=0.0,
-            muzzle_back=0.0025, lip_keep=0.75, upper_v=1.25, lower_v=1.2, upper_back=0.0030, lower_back=0.0015, corners=0.0016, smile_curve=0.0034, mouth_w=1.30,
-            lip_up=5.6, lip_lo=6.6)      # vermilion border in edge rings from the mouth line (upper / lower)
+            muzzle_back=0.0040, lip_keep=0.75, upper_v=1.08, lower_v=1.1, upper_back=0.0030, lower_back=0.0015, corners=0.0016, smile_curve=0.0034, mouth_w=1.22,
+            lip_up=5.0, lip_lo=6.2)      # vermilion border in edge rings from the mouth line (upper / lower)
 _EYE0, _FACE0 = dict(EYE), dict(FACE)
 # per-build presets (deltas on the defaults above); child = FACE_BRIEF 2.1 child column
 PRESETS = {
@@ -960,7 +960,7 @@ def build_lid_shadow(F, mat):
 
 
 # ------------------------------------------------------------------------------------------------ brows
-BROW = dict(x0=-0.74, x1=1.16, z_in=0.90, z_peak=1.14, z_tail=0.95, peak_t=0.63, w_in=0.28, w_tail=0.08)
+BROW = dict(x0=-0.74, x1=1.16, z_in=0.90, z_peak=1.14, z_tail=0.95, peak_t=0.63, w_in=0.32, w_tail=0.09)
 
 
 def brow_curve(F, bvh, raise_=0.0, furrow=0.0, bp=BROW):
