@@ -17,6 +17,8 @@ const PANELS := {
 	"plot_permissions": "res://src/ui/panels/ui_plot_perms_panel.gd",
 	"display": "res://src/ui/panels/ui_display_panel.gd",
 	"collection": "res://src/ui/panels/ui_collection_panel.gd",
+	"visiting_board": "res://src/ui/panels/ui_visit_board_panel.gd",
+	"friends": "res://src/ui/panels/ui_visit_board_panel.gd",
 }
 const ALIASES := {"bag": "inventory", "cooking": "crafting", "workbench": "crafting", "settings": "pause", "menu": "pause", "help": "controls"}
 

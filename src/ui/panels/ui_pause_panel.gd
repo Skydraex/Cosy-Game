@@ -36,6 +36,11 @@ func _build() -> void:
 		var f := UiBag.farm()
 		if h and f and f.has_method("my_plot_id"): h.open_panel("plot_permissions", {"plot_id": int(f.my_plot_id())}))
 	_main.add_child(mp)
+	var fr := UiStyle.button("Friends", "BigCreamButton")
+	fr.pressed.connect(func():
+		var h := hud()
+		if h: h.open_panel("friends", {}))
+	_main.add_child(fr)
 	var cj := UiStyle.button("Collection journal", "BigCreamButton")
 	cj.pressed.connect(func():
 		var h := hud()
