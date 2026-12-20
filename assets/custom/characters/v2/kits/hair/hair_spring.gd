@@ -134,6 +134,8 @@ func _setup(sk: Skeleton3D) -> void:
 	var defs: Array = [
 		["Head", head_rest.origin + Vector3(0, 0.085, 0.012) * u, 0.108 * u],     # skull
 		["Head", head_rest.origin + Vector3(0, 0.02, 0.03) * u, 0.085 * u],       # jaw / cheeks
+		["Head", head_rest.origin + Vector3(0, 0.055, 0.075) * u, 0.07 * u],      # face: hair never swings across it
+		["Head", head_rest.origin + Vector3(0, 0.0, 0.07) * u, 0.06 * u],         # mouth / chin
 		["Neck", neck_o.lerp(head_rest.origin, 0.4), 0.052 * u],
 	]
 	var la := sk.find_bone("LeftUpperArm")

@@ -12,12 +12,12 @@ inertia        0..1 share of the body's travel the hair feels (run/jump trail); 
 max_out        m per segment a point may flare outward from the head axis beyond its styled place (far-side lift cap)
 """
 SPRING_TUNING = {
-    "long_waves":        {"stiffness": 1.5, "drag": 0.40, "gravity": 1.0, "radius": 0.025, "max_angle_deg": 34,
+    "long_waves":        {"stiffness": 1.5, "drag": 0.40, "gravity": 2.0, "radius": 0.025, "max_angle_deg": 30,
                           "stiffness_scale": [1.0, 0.65, 0.40], "drag_scale": [1.0, 0.8, 0.6],
-                          "hang": [0.1, 0.25, 0.4], "inertia": 0.2, "max_out": 0.022},
-    "long_curls":        {"stiffness": 1.2, "drag": 0.34, "gravity": 1.1, "radius": 0.03, "max_angle_deg": 34,
+                          "hang": [0.1, 0.25, 0.4], "inertia": 0.13, "max_out": 0.022},
+    "long_curls":        {"stiffness": 1.2, "drag": 0.34, "gravity": 2.2, "radius": 0.03, "max_angle_deg": 30,
                           "stiffness_scale": [1.0, 0.6, 0.30], "drag_scale": [1.0, 0.75, 0.5],
-                          "hang": [0.1, 0.25, 0.4], "inertia": 0.2, "max_out": 0.018},
+                          "hang": [0.1, 0.25, 0.4], "inertia": 0.13, "max_out": 0.018},
     "braided_pigtails":  {"stiffness": 1.0, "drag": 0.28, "gravity": 1.3, "radius": 0.02, "max_angle_deg": 55,
                           "stiffness_scale": [1.0, 0.65, 0.42], "drag_scale": [1.0, 0.8, 0.62],
                           "hang": [0.3, 0.6, 0.75], "inertia": 0.25, "max_out": 0.06},

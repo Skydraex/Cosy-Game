@@ -145,9 +145,9 @@
    "spring_tuning": {
     "stiffness": 1.5,
     "drag": 0.4,
-    "gravity": 1.0,
+    "gravity": 2.0,
     "radius": 0.025,
-    "max_angle_deg": 34,
+    "max_angle_deg": 30,
     "stiffness_scale": [
      1.0,
      0.65,
@@ -163,7 +163,7 @@
      0.25,
      0.4
     ],
-    "inertia": 0.2,
+    "inertia": 0.13,
     "max_out": 0.022
    },
    "spring_default": true
@@ -297,9 +297,9 @@
    "spring_tuning": {
     "stiffness": 1.2,
     "drag": 0.34,
-    "gravity": 1.1,
+    "gravity": 2.2,
     "radius": 0.03,
-    "max_angle_deg": 34,
+    "max_angle_deg": 30,
     "stiffness_scale": [
      1.0,
      0.6,
@@ -315,7 +315,7 @@
      0.25,
      0.4
     ],
-    "inertia": 0.2,
+    "inertia": 0.13,
     "max_out": 0.018
    },
    "spring_default": true

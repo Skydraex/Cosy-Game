@@ -19,6 +19,13 @@ const FaceStyle := preload("res://assets/custom/characters/v2/kits/facestyle/fac
 const HairKit := preload("res://assets/custom/characters/v2/kits/hair/hair_kit.gd")
 const HairSpring := preload("res://assets/custom/characters/v2/kits/hair/hair_spring.gd")
 const HAIR_KIT_PREFIX := "ca_hk_"
+const HAIR_KIT_ALIAS := {"ca_bob": "bob_fringe", "ca_braids": "braided_pigtails", "ca_pigtails": "braided_pigtails",
+	"ca_curly_puff": "curly_crop", "ca_long_wavy": "long_waves", "ca_man_bun": "messy_bun", "ca_ponytail": "shoulder_straight",
+	"ca_short_spiky": "swept_undercut", "ca_tousled": "swept_undercut", "ca_undercut": "swept_undercut",
+	# KayKit-era ids still used by villagers.json / NPC sample looks
+	"short": "swept_undercut", "long": "long_curls", "neat": "bob_fringe", "beard": "curly_crop", "hood": "shoulder_straight"}
+## Hats that are only a band or a wreath: the hair keeps its full shape (and its sway) under them.
+const HAIR_OPEN_HATS := ["ca_flower_crown"]
 const CHAR_DIR := "res://assets/kaykit/characters/"
 const BASE_MODEL := "Knight"
 const RECOLOR_SHADER := preload("res://src/player/recolor.gdshader")
@@ -299,6 +306,8 @@ static func sanitize(d: Dictionary) -> Dictionary:
 	var opts := get_options()
 	for cat in opts.categories:
 		var v = d.get(cat.id, null)
+		if cat.id == "hair" and v is String and HAIR_KIT_ALIAS.has(v) and _option_exists(cat, HAIR_KIT_PREFIX + String(HAIR_KIT_ALIAS[v])):
+			v = HAIR_KIT_PREFIX + String(HAIR_KIT_ALIAS[v])      # hairkit: retired v2/hair id -> closest kit style
 		if v is String and _option_exists(cat, v):
 			out[cat.id] = v
 		elif not out.has(cat.id) and not (cat.options as Array).is_empty():
@@ -417,8 +426,10 @@ static func _scan_charart() -> void:
 			var kp := HairKit.DIR + String(st.get("file", ""))
 			if sid == "" or not ResourceLoader.exists(kp): continue
 			kit.append({"id": HAIR_KIT_PREFIX + sid, "label": String(st.get("label", sid.capitalize())), "path": kp})
+		# Only the kit styles are offered: the older v2/hair meshes have no scalp cap (bald patches) and no hat
+		# variant (they poke through hats). Old ids in saves / NPC looks are mapped by HAIR_KIT_ALIAS in sanitize().
 		if not kit.is_empty():
-			_charart["hair"] = kit + (_charart.get("hair", []) as Array)
+			_charart["hair"] = kit
 		return
 	for slot in CHARART_SLOTS:
 		var d := DirAccess.open(CHARART_DIR + slot)
@@ -474,7 +485,7 @@ func set_appearance(d: Dictionary) -> void:
 		var redo: bool = mode_changed or _appearance.get(id, "") != a[id] or not _part_nodes.has(id)
 		# hairkit: putting a hat on / taking it off swaps the hair file (pressed crown under the hat)
 		if not redo and id == "hair" and String(a[id]).begins_with(HAIR_KIT_PREFIX) \
-				and (String(a.get("hat", "none")) == "none") != (String(_appearance.get("hat", "none")) == "none"):
+				and _hat_presses_hair(a) != _hat_presses_hair(_appearance):
 			redo = true
 		if redo:
 			_set_part(id, a[id], a)
@@ -1187,8 +1198,7 @@ func _set_part(category: String, id: String, a: Dictionary = {}) -> void:
 		if category == "body":
 			nodes = _apply_build(id)
 		elif category == "hair" and id.begins_with(HAIR_KIT_PREFIX):
-			nodes = _attach_hair_kit(id.trim_prefix(HAIR_KIT_PREFIX), String(a.get("body", _build_name)),
-				String(a.get("hat", "none")) != "none")
+			nodes = _attach_hair_kit(id.trim_prefix(HAIR_KIT_PREFIX), String(a.get("body", _build_name)), _hat_presses_hair(a))
 		elif id.begins_with("ca_"):
 			var path := _v2_part_path(category, id, String(a.get("body", _build_name)))
 			if path != "": nodes = _attach_charart(path)
@@ -1304,6 +1314,11 @@ func _attach_hair_kit(style_id: String, build: String, hat: bool) -> Array:
 		_hair_spring = HairSpring.attach(skeleton, st.get("spring_tuning", {}), bones)
 		_hair_spring.active = secondary_motion
 	return out
+
+## True when the worn hat covers the crown, so the pressed "_hat" hair file is needed.
+static func _hat_presses_hair(a: Dictionary) -> bool:
+	var h := String(a.get("hat", "none"))
+	return h != "none" and h != "" and not (h in HAIR_OPEN_HATS)
 
 func _hair_hex() -> String:
 	return String(_appearance.get("hair_color", HUMANOID_DEFAULTS.hair_color))
