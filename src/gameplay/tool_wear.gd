@@ -18,7 +18,8 @@ const REPAIR_MAT := ["stone", "copper_bar", "iron_bar", "gold_bar", "starsteel_b
 const WORN := 0.5
 const BAD := 0.2
 
-static func is_tool(id: String) -> bool:
+## True for tools that wear (axe, pickaxe, rod, net, hoe, watering can). Not named is_tool: that is Script.is_tool().
+static func wears(id: String) -> bool:
 	if id == "" or not ItemDB.has(id): return false
 	var it := ItemDB.get_item(id)
 	return String(it.get("category", "")) == "tool" and GameplayTiers.KIND_BASE.has(String(it.get("tool", "")))
@@ -40,7 +41,7 @@ static func uses(id: String) -> int:
 	return int(_store().get(id, 0))
 
 static func condition(id: String) -> float:
-	if not is_tool(id): return 1.0
+	if not wears(id): return 1.0
 	return clampf(1.0 - float(uses(id)) / float(max_uses(id)), 0.0, 1.0)
 
 static func state_name(id: String) -> String:
@@ -51,7 +52,7 @@ static func state_name(id: String) -> String:
 	return "Good"
 
 static func power(id: String) -> float:
-	if not is_tool(id): return 1.0
+	if not wears(id): return 1.0
 	var c := condition(id)
 	if c <= 0.0: return 0.55
 	if c < BAD: return 0.7
@@ -69,7 +70,7 @@ static func use_kind(kind: String, n := 1) -> void:
 
 ## One use. Tells the player once when a tool crosses into worn / badly worn / blunt.
 static func use(id: String, n := 1) -> void:
-	if not is_tool(id) or n <= 0: return
+	if not wears(id) or n <= 0: return
 	var before := state_name(id)
 	var st := _store()
 	st[id] = mini(max_uses(id), int(st.get(id, 0)) + n)
@@ -90,7 +91,7 @@ static func reset(id: String) -> void:
 
 ## {coins: int, item: String ("" = none), qty: int}. Coins scale with the missing condition.
 static func repair_cost(id: String) -> Dictionary:
-	if not is_tool(id) or uses(id) <= 0: return {"coins": 0, "item": "", "qty": 0}
+	if not wears(id) or uses(id) <= 0: return {"coins": 0, "item": "", "qty": 0}
 	var t := tier(id)
 	var missing := 1.0 - condition(id)
 	var need_mat := condition(id) < WORN and ItemDB.has(REPAIR_MAT[t - 1])
@@ -114,7 +115,7 @@ static func worn_tools() -> Array:
 	var out: Array = []
 	for s in Inventory.slots:
 		var id := String(s.get("id", ""))
-		if id != "" and is_tool(id) and uses(id) > 0 and not id in out: out.append(id)
+		if id != "" and wears(id) and uses(id) > 0 and not id in out: out.append(id)
 	out.sort_custom(func(a, b): return condition(a) < condition(b))
 	return out
 
@@ -123,7 +124,7 @@ static func bag_tools() -> Array:
 	var out: Array = []
 	for s in Inventory.slots:
 		var id := String(s.get("id", ""))
-		if id != "" and is_tool(id) and not id in out: out.append(id)
+		if id != "" and wears(id) and not id in out: out.append(id)
 	return out
 
 # ------------------------------------------------------------------ tool manuals (tier recipes sold by the smith)

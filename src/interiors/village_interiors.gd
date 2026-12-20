@@ -62,7 +62,7 @@ const SITES := {
 	},
 	# ------------------------------------------------------------------------------------------ The Snug Lantern + Lantern Kitchen
 	"tavern": {
-		"name": "The Snug Lantern", "front_r": 26.5, "sign": "hearth_lantern", "sign2": ["dining", "veggie_stew"],
+		"name": "The Snug Lantern", "front_r": 25.0, "sign": "hearth_lantern", "sign2": ["dining", "veggie_stew"],
 		"roof": Color("#d9a86a"), "plaster": Color("#fbf0dc"), "style": 2,
 		"rooms": {
 			"hall": {"size": 10, "gx": 0, "gz": 0},

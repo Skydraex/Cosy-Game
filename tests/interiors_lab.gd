@@ -143,7 +143,9 @@ func _logic() -> void:
 			var p: Vector3 = wm[k][0]
 			if b.locked: continue
 			ok(b.contains(p), "%s marker %s inside" % [id, k])
-			ok(not _in_collider(b, p), "%s marker %s is clear of furniture" % [id, k])
+			var seat: bool = k.contains("seat") or k.contains("stool") or k.contains("dice") or k == "tavern_hearth"
+			if not seat:     # seats sit on their chair / stool / bench on purpose
+				ok(not _in_collider(b, p), "%s marker %s is clear of furniture" % [id, k])
 		# stations: reachable (a free standing spot within the station radius) and labelled
 		for st in b.stations:
 			ok(st.label != "" and st.panel != "", "%s station has label + panel" % id)
@@ -207,7 +209,7 @@ func _logic_wear() -> void:
 	Skills.reset()
 	Inventory.add("axe", 1)
 	Inventory.add_coins(5000)
-	ok(ToolWear.is_tool("axe") and not ToolWear.is_tool("carrot"), "is_tool")
+	ok(ToolWear.wears("axe") and not ToolWear.wears("carrot"), "is_tool")
 	ok(is_equal_approx(ToolWear.condition("axe"), 1.0) and ToolWear.power("axe") == 1.0, "new tool is perfect")
 	ok(int(ToolWear.repair_cost("axe").coins) == 0 and not ToolWear.can_repair("axe"), "nothing to repair on a new tool")
 	ToolWear.use("axe", 70)

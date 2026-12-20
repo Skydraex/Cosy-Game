@@ -68,7 +68,7 @@ static func craft(recipe_id: String) -> bool:
 			Inventory.add(item, int(r.inputs[item]))
 		Events.toast.emit("Make some room in your bag first.", "warn")
 		return false
-	if ToolWear.is_tool(out_item):
+	if ToolWear.wears(out_item):
 		ToolWear.reset(out_item)   # v13: a freshly made tool is in perfect condition
 	Skills.add_xp(r.skill, int(r.xp))
 	var cooking: bool = r.station == "cooking"

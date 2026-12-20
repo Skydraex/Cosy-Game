@@ -58,7 +58,10 @@ func _register_panels() -> void:
 	_panels_done = true
 
 func local_player() -> Node3D:
-	return Net.local_player() as Node3D
+	var me := Net.local_player() as Node3D
+	if me == null:   # labs and tests: a stand-in in group local_player
+		me = get_tree().get_first_node_in_group("local_player") as Node3D
+	return me
 
 func is_inside(pos: Vector3) -> bool:
 	return VillageInteriors.building_at(pos) != null
