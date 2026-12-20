@@ -236,18 +236,47 @@ func _resolve(player: Node3D, target, reach: float) -> void:
 		target.startle(player.global_position)
 		return
 	var xp: int = BugCritter.SPECIES[sp].xp
+	var first_time := not (GameState.profile.get("collection", {}) is Dictionary and (GameState.profile.get("collection", {}) as Dictionary).has(sp))
 	target.caught(player)
 	_cooldown[target.point_index] = GameState.total_minutes() + COOLDOWN_MIN
 	var left := Inventory.add(sp, 1)
 	if left > 0:
 		return
 	Skills.add_xp("bug_catching", xp)
-	GameplayFx.popup(player.global_position + Vector3(0, 2.6, 0), "+1 %s" % ItemDB.display_name(sp))
+	GameplayFx.burst(target.global_position, "leaves", Color(0.75, 0.9, 0.55, 0.8), 4, 0.4)
 	GameplayFx.burst(target.global_position, "sparkle", Color("fff0a8"), 10, 0.8)
 	Sfx.play("bug_catch", target.global_position)
 	var res := get_parent()
 	if res and res.has_signal("bug_caught"):
 		res.emit_signal("bug_caught", sp)
-	var rarity: String = ItemDB.get_item(sp).get("rarity", "common")
-	if rarity != "common":
-		BugCatchCard.show_item(sp, xp, "bug_catching", BugCritter.SPECIES[sp].color)
+	if first_time:
+		_show_new_species.call_deferred(player, sp)     # DESIGN v14: a short show-the-catch beat, no card
+	else:
+		GameplayFx.popup(player.global_position + Vector3(0, 2.6, 0), "+1 %s" % ItemDB.display_name(sp))
+
+const RARITY_STARS := {"common": 1, "uncommon": 2, "rare": 3, "epic": 4, "legendary": 5}
+const CatchShowcase := preload("res://src/fishing/fishing_showcase.gd")
+
+## First catch of a species: once the swing has finished, the character cups the bug in both hands and holds it
+## up for a moment with a small caption. Skippable; nothing else is blocked.
+func _show_new_species(player: Node3D, sp: String) -> void:
+	var guard := 0.0
+	while _swinging and guard < 2.5:
+		await get_tree().process_frame
+		guard += get_process_delta_time()
+	if not is_instance_valid(player) or not is_inside_tree():
+		return
+	var it := ItemDB.get_item(sp)
+	var spec: Dictionary = BugCritter.SPECIES.get(sp, {})
+	var m := GameplayAssets.instance(it.get("model", ""))
+	if m == null:
+		m = GameplayAssets.build_bug(spec.get("color", Color("c0392b")), spec.get("wing", Color.WHITE))
+	var bb := GameplayAssets.local_aabb(m)
+	var biggest := maxf(0.01, maxf(bb.size.x, maxf(bb.size.y, bb.size.z)))
+	m.scale *= 0.2 / biggest            # bugs are shown a little larger than life so they read
+	var rarity := String(it.get("rarity", "common"))
+	var stars := int(RARITY_STARS.get(rarity, 1))
+	CatchShowcase.start(self, player, {"custom": true, "id": sp, "model": m, "name": ItemDB.display_name(sp), "stars": stars,
+		"rarity": rarity.capitalize(), "badge": "New!", "camera": false,
+		"times": {"lift": 0.3, "present": 0.55, "hold": 1.0 + 0.3 * (stars - 1), "tuck": 0.45}})
+	Sfx.play("sparkle", player.global_position, -4.0)

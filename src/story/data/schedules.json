@@ -77,7 +77,7 @@
     },
     {
      "at": 18.0,
-     "place": "tavern_inside",
+     "place": "tavern_seat_8",
      "do": "eat",
      "activity": "eat",
      "bubble": "Somebody else's cooking. Bliss."
@@ -158,7 +158,7 @@
     },
     {
      "at": 18.0,
-     "place": "tavern_hearth",
+     "place": "tavern_seat_4",
      "do": "sit",
      "activity": "warm_up"
     },
@@ -225,7 +225,7 @@
     },
     {
      "at": 19.0,
-     "place": "tavern_bar",
+     "place": "tavern_stool_1",
      "do": "sit",
      "activity": "drink"
     },
@@ -271,7 +271,7 @@
     },
     {
      "at": 19.0,
-     "place": "tavern_bar",
+     "place": "tavern_stool_1",
      "do": "sit",
      "activity": "drink"
     },
@@ -304,7 +304,7 @@
     },
     {
      "at": 19.0,
-     "place": "tavern_hearth",
+     "place": "tavern_stool_2",
      "do": "sit",
      "activity": "drink"
     },
@@ -360,8 +360,8 @@
     },
     {
      "at": 18.5,
-     "place": "tavern_inside",
-     "do": "chat",
+     "place": "tavern_dice_2",
+     "do": "sit",
      "activity": "gossip"
     },
     {
@@ -399,8 +399,8 @@
     },
     {
      "at": 18.0,
-     "place": "tavern_inside",
-     "do": "chat",
+     "place": "tavern_dice_2",
+     "do": "sit",
      "activity": "gossip"
     },
     {
@@ -426,8 +426,8 @@
     },
     {
      "at": 16.0,
-     "place": "tavern_inside",
-     "do": "chat",
+     "place": "tavern_dice_2",
+     "do": "sit",
      "activity": "gossip"
     },
     {
@@ -508,8 +508,8 @@
     },
     {
      "at": 18.0,
-     "place": "tavern_bar",
-     "do": "chat",
+     "place": "tavern_dice_3",
+     "do": "sit",
      "activity": "trade_stories"
     },
     {
@@ -553,8 +553,8 @@
     },
     {
      "at": 18.0,
-     "place": "tavern_bar",
-     "do": "chat",
+     "place": "tavern_dice_3",
+     "do": "sit",
      "activity": "trade_stories"
     },
     {
@@ -580,8 +580,8 @@
     },
     {
      "at": 17.0,
-     "place": "tavern_bar",
-     "do": "chat",
+     "place": "tavern_dice_3",
+     "do": "sit",
      "activity": "trade_stories"
     },
     {
@@ -866,7 +866,7 @@
     },
     {
      "at": 18.0,
-     "place": "tavern_inside",
+     "place": "tavern_seat_3",
      "do": "sit",
      "activity": "tea"
     },
@@ -954,8 +954,8 @@
     },
     {
      "at": 19.5,
-     "place": "tavern_inside",
-     "do": "chat",
+     "place": "tavern_dice_1",
+     "do": "sit",
      "activity": "play_games"
     },
     {
@@ -993,8 +993,8 @@
     },
     {
      "at": 19.5,
-     "place": "tavern_inside",
-     "do": "chat",
+     "place": "tavern_dice_1",
+     "do": "sit",
      "activity": "play_games"
     },
     {
@@ -1020,8 +1020,8 @@
     },
     {
      "at": 17.0,
-     "place": "tavern_inside",
-     "do": "chat",
+     "place": "tavern_dice_1",
+     "do": "sit",
      "activity": "play_games"
     },
     {
@@ -1047,8 +1047,8 @@
     },
     {
      "at": 10.0,
-     "place": "tavern_inside",
-     "do": "chat",
+     "place": "tavern_dice_1",
+     "do": "sit",
      "activity": "play_games"
     },
     {
@@ -1107,7 +1107,7 @@
     },
     {
      "at": 18.0,
-     "place": "tavern_hearth",
+     "place": "tavern_seat_7",
      "do": "eat",
      "activity": "supper"
     },
@@ -1153,7 +1153,7 @@
     },
     {
      "at": 18.0,
-     "place": "tavern_hearth",
+     "place": "tavern_seat_7",
      "do": "eat",
      "activity": "supper"
     },
@@ -1180,7 +1180,7 @@
     },
     {
      "at": 18.0,
-     "place": "tavern_hearth",
+     "place": "tavern_seat_7",
      "do": "eat",
      "activity": "supper"
     },
@@ -1254,7 +1254,7 @@
     },
     {
      "at": 18.0,
-     "place": "tavern_inside",
+     "place": "tavern_seat_1",
      "do": "eat",
      "activity": "supper"
     },
@@ -1337,7 +1337,7 @@
     },
     {
      "at": 17.0,
-     "place": "tavern_inside",
+     "place": "tavern_seat_1",
      "do": "eat",
      "activity": "supper"
     },
@@ -1488,6 +1488,149 @@
      "place": "tavern_bar",
      "do": "work",
      "activity": "serve"
+    }
+   ]
+  },
+  "tansy": {
+   "workday": [
+    {
+     "at": 0,
+     "place": "tavern_inside",
+     "do": "sleep",
+     "activity": "sleep"
+    },
+    {
+     "at": 7.5,
+     "place": "bakery_counter",
+     "do": "chat",
+     "activity": "buy_bread",
+     "bubble": "Two loaves, Maple. The crusty ones."
+    },
+    {
+     "at": 8.5,
+     "place": "market_stall",
+     "do": "chat",
+     "activity": "buy_supplies",
+     "bubble": "Onions. Marigold took them all again, didn't she."
+    },
+    {
+     "at": 9.5,
+     "place": "kitchen_range",
+     "do": "work",
+     "activity": "cook",
+     "bubble": "Stock on. Nobody touch the stock."
+    },
+    {
+     "at": 11.0,
+     "place": "kitchen_pass",
+     "do": "work",
+     "activity": "serve",
+     "bubble": "Kitchen is open!"
+    },
+    {
+     "at": 14.5,
+     "place": "herb_garden",
+     "do": "stroll",
+     "activity": "pick_herbs"
+    },
+    {
+     "at": 15.5,
+     "place": "kitchen_range",
+     "do": "work",
+     "activity": "cook"
+    },
+    {
+     "at": 17.0,
+     "place": "kitchen_pass",
+     "do": "work",
+     "activity": "serve",
+     "bubble": "Supper is up. Come and learn a dish while it is quiet."
+    },
+    {
+     "at": 21.5,
+     "place": "tavern_seat_2",
+     "do": "sit",
+     "activity": "rest",
+     "bubble": "Feet up. Ten minutes. Then the pans."
+    },
+    {
+     "at": 22.5,
+     "place": "tavern_inside",
+     "do": "sleep",
+     "activity": "sleep"
+    }
+   ],
+   "restday": [
+    {
+     "at": 0,
+     "place": "tavern_inside",
+     "do": "sleep",
+     "activity": "sleep"
+    },
+    {
+     "at": 9.0,
+     "place": "herb_garden",
+     "do": "chat",
+     "activity": "herbs_with_juniper",
+     "bubble": "Juniper, what is THIS one? Can I eat it?"
+    },
+    {
+     "at": 11.5,
+     "place": "pier_bench",
+     "do": "sit",
+     "activity": "watch_the_water"
+    },
+    {
+     "at": 14.0,
+     "place": "kitchen_pass",
+     "do": "work",
+     "activity": "serve",
+     "bubble": "Rest day. I am only here for an hour. Or four."
+    },
+    {
+     "at": 18.0,
+     "place": "tavern_seat_2",
+     "do": "eat",
+     "activity": "supper"
+    },
+    {
+     "at": 22.0,
+     "place": "tavern_inside",
+     "do": "sleep",
+     "activity": "sleep"
+    }
+   ],
+   "rain": [
+    {
+     "at": 0,
+     "place": "tavern_inside",
+     "do": "sleep",
+     "activity": "sleep"
+    },
+    {
+     "at": 8.5,
+     "place": "kitchen_range",
+     "do": "work",
+     "activity": "cook",
+     "bubble": "Soup weather. Double the pot."
+    },
+    {
+     "at": 11.0,
+     "place": "kitchen_pass",
+     "do": "work",
+     "activity": "serve"
+    },
+    {
+     "at": 21.5,
+     "place": "tavern_seat_2",
+     "do": "sit",
+     "activity": "rest"
+    },
+    {
+     "at": 22.5,
+     "place": "tavern_inside",
+     "do": "sleep",
+     "activity": "sleep"
     }
    ]
   }

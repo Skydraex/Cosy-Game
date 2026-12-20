@@ -3,15 +3,16 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://b68p80pen3t6q"
-path="res://.godot/imported/brick_height.png-3aa066c33887b5fee4dc05b327c3d544.ctex"
+path.s3tc="res://.godot/imported/brick_height.png-3aa066c33887b5fee4dc05b327c3d544.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/textures/brick/brick_height.png"
-dest_files=["res://.godot/imported/brick_height.png-3aa066c33887b5fee4dc05b327c3d544.ctex"]
+dest_files=["res://.godot/imported/brick_height.png-3aa066c33887b5fee4dc05b327c3d544.s3tc.ctex"]
 
 [params]
 

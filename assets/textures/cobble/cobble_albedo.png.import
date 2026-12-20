@@ -3,15 +3,16 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://dv02k1djimaei"
-path="res://.godot/imported/cobble_albedo.png-f4d6744a4737b8f3801e878873387427.ctex"
+path.s3tc="res://.godot/imported/cobble_albedo.png-f4d6744a4737b8f3801e878873387427.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/textures/cobble/cobble_albedo.png"
-dest_files=["res://.godot/imported/cobble_albedo.png-f4d6744a4737b8f3801e878873387427.ctex"]
+dest_files=["res://.godot/imported/cobble_albedo.png-f4d6744a4737b8f3801e878873387427.s3tc.ctex"]
 
 [params]
 

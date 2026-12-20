@@ -1,0 +1,891 @@
+"""Wardrobe v3: clean-topology clothing for the v2 humanoid bodies (replaces the voxel garments of clothing2.py for the
+pieces listed in REGISTRY).
+
+Why: the voxel garments had ragged material borders, no thickness and nearest-body weights (legs through skirts).
+How:
+  * fitted pieces (bodice, sweater, tee, trousers) are cut out of the body's own quad mesh with plane cuts (straight hems),
+    pushed off the body, relaxed, then given thickness (solidify) and a small hem bevel. They inherit the body's skin
+    weights exactly, so they follow every pose like the skin does.
+  * hanging pieces (skirt, apron, waistband, straps) are lofted grids with analytic weights (hips -> thighs -> a little shin).
+  * every piece writes `mask` zones (convex regions in rest space) = the skin it covers; the game removes those body
+    triangles (assets/custom/characters/v2/wardrobe.gd), so covered skin can never poke through.
+  * UVs are in metres/0.2 (one Materials-library fabric tile = 0.2 m), so fabric_* textures tile without stretching.
+
+Run:  python tools/charart/wardrobe.py <build|all> [id ...]     (builds: slim sturdy soft elder child)
+Out:  assets/custom/characters/v2/<slot>/[<build>/]<id>.glb + tools/charart/cache/meta3/<build>_<slot>_<id>.json
+"""
+import sys
+import os
+import json
+import math
+import numpy as np
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import bpy
+import bmesh
+from mathutils import Vector
+import cc
+import fit2
+
+OUT2 = cc.OUT + "/v2"
+META = cc.ROOT + "/tools/charart/cache/meta3"
+TILE = 0.2
+BUILDS = ("slim", "sturdy", "soft", "elder", "child")
+
+
+def sm(x):
+    x = np.clip(x, 0, 1)
+    return x * x * (3 - 2 * x)
+
+
+def unit(v):
+    v = np.asarray(v, np.float64)
+    return v / (np.linalg.norm(v) + 1e-12)
+
+
+# ====================================================================== context
+class Ctx:
+    def __init__(self, build):
+        self.build = build
+        self.arm, self.body = fit2.open_body(build)
+        self.L = fit2.landmarks(self.arm)
+        self.sdf = fit2.body_sdf(self.body)
+        self.co = cc.vcoords(self.body)
+        L = self.L
+        self.h = float(self.co[:, 2].max())
+        self.k = self.h / 1.8686           # size factor relative to slim: distances are "slim metres" x k
+        self.sx = abs(float(L["shoulder"][0]))
+        self.cy = float(L["chest"][1])
+        self.mask = []
+        # natural waist = narrowest torso slice between hips and chest
+        zs = np.linspace(L["spine"][2] + 0.01, L["chest"][2] + 0.04, 24)
+        ws = [self.half_width(z) for z in zs]
+        self.waist_z = float(zs[int(np.argmin(ws))])
+
+    def half_width(self, z, band=0.012):
+        s = self.co[(np.abs(self.co[:, 2] - z) < band) & (np.abs(self.co[:, 0]) < self.sx * 0.98)]
+        return float(np.abs(s[:, 0]).max()) if len(s) else 0.15
+
+    def grad(self, P, e=0.003):
+        g = np.zeros_like(P, dtype=np.float64)
+        for a in range(3):
+            d = np.zeros(3)
+            d[a] = e
+            g[:, a] = self.sdf((P + d).astype(np.float32)) - self.sdf((P - d).astype(np.float32))
+        return g / (np.linalg.norm(g, axis=1, keepdims=True) + 1e-9)
+
+    def ring(self, z, clear, n=64, c=None, rmax=0.5):
+        """Outer envelope of the body slice at height z (+clear): radii (n,) around centre c, angle 0 = front (-Y)."""
+        c = c or (0.0, self.cy)
+        th = np.linspace(0, 2 * np.pi, n, endpoint=False)
+        dx, dy = np.sin(th), -np.cos(th)
+        rs = np.linspace(rmax, 0.0, 126)
+        P = np.stack([c[0] + rs[None, :] * dx[:, None], c[1] + rs[None, :] * dy[:, None], np.full((n, len(rs)), z)], -1)
+        d = self.sdf(P.astype(np.float32)) - clear
+        inside = d < 0
+        first = np.argmax(inside, axis=1)
+        none = ~inside.any(1)
+        r = np.zeros(n)
+        for i in range(n):
+            j = first[i]
+            if none[i]:
+                continue                      # ray misses the body (gap between the legs)
+            if j == 0:
+                r[i] = rs[0]
+                continue
+            d0, d1 = d[i, j - 1], d[i, j]
+            r[i] = rs[j - 1] + (rs[j] - rs[j - 1]) * float(np.clip(d0 / (d0 - d1 + 1e-9), 0, 1))
+        return r
+
+    def front_y(self, x, z, clear):
+        ys = np.linspace(-0.45, self.cy, 160)
+        P = np.stack([np.full_like(ys, x), ys, np.full_like(ys, z)], -1).astype(np.float32)
+        d = self.sdf(P) - clear
+        j = int(np.argmax(d < 0))
+        if j == 0:
+            return float(ys[-1])
+        return float(ys[j - 1] + (ys[j] - ys[j - 1]) * (d[j - 1] / (d[j - 1] - d[j] + 1e-9)))
+
+    # mask zones: list of planes (nx, ny, nz, d) with inside = n.p + d < 0
+    def mask_box(self, lo, hi, extra=()):
+        pl = []
+        for a in range(3):
+            if lo[a] is not None:
+                n = [0, 0, 0]
+                n[a] = -1
+                pl.append((*n, lo[a]))
+            if hi[a] is not None:
+                n = [0, 0, 0]
+                n[a] = 1
+                pl.append((*n, -hi[a]))
+        self.mask.append([[round(float(x), 5) for x in p] for p in (*pl, *extra)])
+
+
+def plane(co, no):
+    no = unit(no)
+    return (*no, -float(np.dot(no, co)))
+
+
+# ====================================================================== mesh helpers
+def new_object(name, verts, faces):
+    me = bpy.data.meshes.new(name)
+    me.from_pydata([tuple(map(float, v)) for v in verts], [], faces)
+    me.update()
+    ob = bpy.data.objects.new(name, me)
+    bpy.context.scene.collection.objects.link(ob)
+    return ob
+
+
+def shell_from_body(cx, name, broad, cuts):
+    """Copy of the body faces inside `broad`, trimmed by plane cuts.
+    cuts: dicts {co, no, within(center)->bool (optional), clear (default True)}; the +normal side is removed."""
+    src = cx.body
+    ob = src.copy()
+    ob.data = src.data.copy()
+    ob.name = name
+    if ob.name not in bpy.context.scene.collection.objects:
+        bpy.context.scene.collection.objects.link(ob)
+    ob.data.materials.clear()
+    bm = bmesh.new()
+    bm.from_mesh(ob.data)
+    dead = [f for f in bm.faces if not broad(np.array(f.calc_center_median()))]
+    bmesh.ops.delete(bm, geom=dead, context="FACES")
+    for c in cuts:
+        within = c.get("within")
+        faces = [f for f in bm.faces if within is None or within(np.array(f.calc_center_median()))]
+        geom = set(faces)
+        for f in faces:
+            geom.update(f.edges)
+            geom.update(f.verts)
+        bmesh.ops.bisect_plane(bm, geom=list(geom), dist=1e-5, plane_co=Vector(c["co"]), plane_no=Vector(unit(c["no"])),
+                               clear_outer=c.get("clear", True), clear_inner=False)
+    for c in cuts:
+        if c.get("purge") is not None:
+            dead = [f for f in bm.faces if c["purge"](np.array(f.calc_center_median()))]
+            bmesh.ops.delete(bm, geom=dead, context="FACES")
+    # drop small islands (fingers, head bits left behind by the cuts)
+    bm.verts.index_update()
+    seen = set()
+    islands = []
+    for v in bm.verts:
+        if v.index in seen:
+            continue
+        stack = [v]
+        isl = []
+        seen.add(v.index)
+        while stack:
+            a = stack.pop()
+            isl.append(a)
+            for e in a.link_edges:
+                b = e.other_vert(a)
+                if b.index not in seen:
+                    seen.add(b.index)
+                    stack.append(b)
+        islands.append(isl)
+    big = max(len(i) for i in islands)
+    for isl in islands:
+        if len(isl) < big * 0.12:
+            bmesh.ops.delete(bm, geom=isl, context="VERTS")
+    bm.to_mesh(ob.data)
+    bm.free()
+    ob.data.update()
+    return ob
+
+
+def adjacency(ob):
+    me = ob.data
+    ev = np.zeros(len(me.edges) * 2, np.int32)
+    me.edges.foreach_get("vertices", ev)
+    ev = ev.reshape(-1, 2)
+    cnt = {}
+    for p in me.polygons:
+        for k in p.edge_keys:
+            cnt[k] = cnt.get(k, 0) + 1
+    border = np.zeros(len(me.vertices), bool)
+    bedges = []
+    for (a, b), c in cnt.items():
+        if c == 1:
+            border[a] = border[b] = True
+            bedges.append((a, b))
+    return ev, border, np.array(bedges, np.int32).reshape(-1, 2)
+
+
+def relax(co, ev, border, bedges, f=0.5):
+    n = len(co)
+    acc = np.zeros_like(co)
+    cnt = np.zeros(n)
+    for a, b in ((0, 1), (1, 0)):
+        np.add.at(acc, ev[:, a], co[ev[:, b]])
+        np.add.at(cnt, ev[:, a], 1)
+    avg = acc / np.maximum(cnt, 1)[:, None]
+    if len(bedges):
+        accb = np.zeros_like(co)
+        cntb = np.zeros(n)
+        for a, b in ((0, 1), (1, 0)):
+            np.add.at(accb, bedges[:, a], co[bedges[:, b]])
+            np.add.at(cntb, bedges[:, a], 1)
+        avg[border] = (accb / np.maximum(cntb, 1)[:, None])[border]
+    return co + (avg - co) * f
+
+
+def fit_off_body(cx, ob, tfun, iters=14, snaps=()):
+    """Push the shell off the body to clearance tfun(rest co) and relax it into a smooth draped surface.
+    snaps: planes (co, no) whose border verts stay on the plane (straight hems)."""
+    co = cc.vcoords(ob).astype(np.float64)
+    nn = cc.vnormals(ob).astype(np.float64)
+    ev, border, bedges = adjacency(ob)
+    onp = []
+    for pc, pn in snaps:
+        pn = unit(pn)
+        d = (co - np.asarray(pc, np.float64)) @ pn
+        onp.append((np.abs(d) < 2e-4, np.asarray(pc, np.float64), pn))
+    t = tfun(co)
+    co = co + nn * t[:, None]
+    for it in range(iters):
+        co = relax(co, ev, border, bedges, 0.5)
+        for _ in range(2):
+            d = cx.sdf(co.astype(np.float32)).astype(np.float64)
+            lack = np.clip(t - d, 0, 0.03)
+            co = co + cx.grad(co) * lack[:, None]
+        for m, pc, pn in onp:
+            d = (co[m] - pc) @ pn
+            co[m] -= d[:, None] * pn[None, :]
+    cc.set_vcoords(ob, co.astype(np.float32))
+    return ob
+
+
+def raise_band(ob, pred, amount):
+    """Step a trim band (cuff, rib, collar) outwards along the normals; pred(co)->bool for verts inside the band."""
+    co = cc.vcoords(ob)
+    nn = cc.vnormals(ob)
+    m = pred(co)
+    co[m] += nn[m] * amount
+    cc.set_vcoords(ob, co)
+
+
+def set_mats(ob, fn):
+    """fn(face centres (N,3)) -> array of role names."""
+    me = ob.data
+    n = len(me.polygons)
+    c = np.zeros(n * 3, np.float32)
+    me.polygons.foreach_get("center", c)
+    roles = np.asarray(fn(c.reshape(-1, 3)), dtype=object)
+    names = []
+    for r in roles:
+        if r not in names:
+            names.append(r)
+    me.materials.clear()
+    for r in names:
+        me.materials.append(cc.material(r))
+    me.polygons.foreach_set("material_index", np.array([names.index(r) for r in roles], np.int32))
+    me.update()
+
+
+def one_mat(ob, role):
+    set_mats(ob, lambda c: np.full(len(c), role, dtype=object))
+
+
+def thicken(ob, thickness=0.004, bevel=0.0012):
+    m = ob.modifiers.new("solid", "SOLIDIFY")
+    m.thickness = thickness
+    m.offset = 1.0
+    m.use_rim = True
+    m.use_even_offset = True
+    if bevel > 0:
+        b = ob.modifiers.new("bevel", "BEVEL")
+        b.width = bevel
+        b.segments = 2
+        b.limit_method = "ANGLE"
+        b.angle_limit = math.radians(55)
+    cc.select_only(ob)
+    for m in list(ob.modifiers):
+        if m.type != "ARMATURE":
+            bpy.ops.object.modifier_apply(modifier=m.name)
+    cc.shade_smooth(ob)
+
+
+def grid(name, P, closed_u=False):
+    """Quad grid from points P (rows, cols, 3); closed_u joins the last column to the first."""
+    r, c, _ = P.shape
+    faces = []
+    cu = c if closed_u else c - 1
+    for i in range(r - 1):
+        for j in range(cu):
+            a = i * c + j
+            b = i * c + (j + 1) % c
+            faces.append((a, b, b + c, a + c))
+    return new_object(name, P.reshape(-1, 3), faces)
+
+
+def face_outward(ob, centre):
+    """Flip all faces if they point towards `centre` on average."""
+    me = ob.data
+    n = len(me.polygons)
+    c = np.zeros(n * 3, np.float32)
+    me.polygons.foreach_get("center", c)
+    nn = np.zeros(n * 3, np.float32)
+    me.polygons.foreach_get("normal", nn)
+    if np.sum((c.reshape(-1, 3) - np.asarray(centre, np.float32)) * nn.reshape(-1, 3)) < 0:
+        me.flip_normals()
+        me.update()
+
+
+def join(obs, name):
+    ob = cc.join(obs, name)
+    ob.name = name
+    return ob
+
+
+# ====================================================================== UVs + shading
+def write_uvs(cx, ob):
+    """Per-face cylindrical UVs in fabric tiles: torso around the vertical axis, sleeves around the arm, legs around each leg."""
+    me = ob.data
+    L = cx.L
+    while me.uv_layers:
+        me.uv_layers.remove(me.uv_layers[0])
+    uv = me.uv_layers.new(name="UVMap")
+    co = cc.vcoords(ob).astype(np.float64)
+    hipz = float(L["hip"][2])
+    armz, army = float(L["shoulder"][2]), float(L["shoulder"][1])
+    legx = abs(float(L["knee"][0]))
+    legs = bool(ob.get("wr_legs", False))
+    out = np.zeros((len(me.loops), 2), np.float32)
+    for p in me.polygons:
+        c = np.array(p.center)
+        vs = co[list(p.vertices)]
+        torso = False
+        if abs(c[0]) > cx.sx + 0.035 * cx.k and abs(c[2] - armz) < 0.2 * cx.k:
+            ang = np.arctan2(vs[:, 2] - armz, vs[:, 1] - army)
+            rad, v = 0.06, np.abs(vs[:, 0])
+        elif legs and c[2] < hipz - 0.04 * cx.k:
+            s = 1.0 if c[0] >= 0 else -1.0
+            ang = np.arctan2(vs[:, 0] - s * legx, -(vs[:, 1] - float(L["knee"][1])))
+            rad, v = 0.085, vs[:, 2]
+        else:
+            ang = np.arctan2(vs[:, 0], -(vs[:, 1] - cx.cy))
+            rad, v = 0.17, vs[:, 2]
+            torso = True
+        ang = ang - ang[0]
+        ang = (ang + np.pi) % (2 * np.pi) - np.pi
+        a0 = np.arctan2(vs[0, 0], -(vs[0, 1] - cx.cy)) if torso else 0.0
+        li = list(p.loop_indices)
+        out[li, 0] = (ang + a0) * rad / TILE
+        out[li, 1] = v / TILE
+    uv.data.foreach_set("uv", out.reshape(-1))
+
+
+def paint(cx, ob, ao=0.32):
+    """Soft painterly vertex shading: cavity darkening, lighter towards the top, shaded undersides."""
+    cc.shade_colors(ob, ao=ao, grad=(0.9, 1.0), zr=(0.0, cx.h))
+
+
+# ====================================================================== weights
+def skirt_weights(cx, ob, z_top, top_blend=0.07):
+    """Hanging cloth below the waist: the waist ring follows the body (transferred weights), then hips, then mostly the
+    thighs with a soft left/right split, and a little shin below the knee so a bent knee pushes the hem back."""
+    L = cx.L
+    co = cc.vcoords(ob)
+    W = cc.get_weights(ob)
+    n = len(co)
+    for kn in ("Hips", "LeftUpperLeg", "RightUpperLeg", "LeftLowerLeg", "RightLowerLeg"):
+        W.setdefault(kn, np.zeros(n, np.float32))
+    z = co[:, 2]
+    hz, kz = float(L["hip"][2]), float(L["knee"][2])
+    k = cx.k
+    f = sm((z_top - z) / (top_blend * k))
+    leg = 0.86 * sm((hz + 0.04 * k - z) / (0.24 * k))
+    shin = 0.34 * sm((kz + 0.03 * k - z) / (0.16 * k))
+    side = sm((co[:, 0] + 0.075 * k) / (0.15 * k))
+    A = {"Hips": 1 - leg, "LeftUpperLeg": leg * side * (1 - shin), "RightUpperLeg": leg * (1 - side) * (1 - shin),
+         "LeftLowerLeg": leg * side * shin, "RightLowerLeg": leg * (1 - side) * shin}
+    for kn in W:
+        W[kn] = W[kn] * (1 - f) + A.get(kn, 0.0) * f
+    cc.set_weights(ob, cx.arm, W)
+    cc.tidy_weights(ob)
+
+
+# ====================================================================== shared cuts
+def neck_cut(cx, drop=0.03, dz=0.0, width=0.0):
+    """Crew/scoop neckline: a tilted plane through the neck base, lower at the front. It sits on the shoulders and
+    collarbones (identical on the old head and on the slimmer Eye&Face-kit neck), not on the neck column."""
+    L, k = cx.L, cx.k
+    co = np.array([0.0, L["neck"][1], L["neck"][2] + (0.006 + dz) * k])
+    no = unit([0.0, -drop / 0.09, 1.0])
+    r = (0.15 + width) * k
+    return dict(co=co, no=no, within=lambda c: (c[0] ** 2 + (c[1] - co[1]) ** 2) < r * r and c[2] > co[2] - 0.12 * k,
+                purge=lambda c: float((c - co) @ no) > 0 and abs(c[0]) < 0.14 * k and c[2] > co[2] - 0.11 * k)
+
+
+def in_collar(cx, nc, w):
+    ncn = unit(nc["no"])
+    k = cx.k
+    return lambda co: ((co - nc["co"]) @ ncn > -w - 1e-4) & ((co[:, 0] ** 2 + (co[:, 1] - nc["co"][1]) ** 2) < (0.17 * k) ** 2) \
+        & (co[:, 2] > nc["co"][2] - 0.13 * k)
+
+
+def sleeve_cut(cx, x):
+    """Planes across both arms at distance x from the centre line, perpendicular to the arm."""
+    L = cx.L
+    out = []
+    for s in (1, -1):
+        if x > abs(L["elbow"][0]):
+            d = unit(L["wrist"] - L["elbow"])
+            base = np.array(L["elbow"], np.float64)
+        else:
+            d = unit(L["elbow"] - L["shoulder"])
+            base = np.array(L["shoulder"], np.float64)
+        co = base + d * ((x - abs(base[0])) / abs(d[0]))
+        out.append(dict(co=co * np.array([s, 1, 1]), no=d * np.array([s, 1, 1]), within=(lambda c, s=s: c[0] * s > cx.sx * 0.5)))
+    return out
+
+
+# ====================================================================== garments
+def top_sweater(cx):
+    L, k = cx.L, cx.k
+    hem = float(L["hips"][2]) - 0.035 * k
+    wr = abs(float(L["wrist"][0])) - 0.012 * k
+    nc = neck_cut(cx, drop=0.028)
+    ncn = unit(nc["no"])
+    rib_h, cuff_w, col_w = 0.05 * k, 0.05 * k, 0.024 * k
+    cuts = [dict(co=(0, 0, hem), no=(0, 0, -1)), nc] + sleeve_cut(cx, wr)
+    loops = [dict(co=(0, 0, hem + rib_h), no=(0, 0, -1), clear=False),
+             dict(co=nc["co"] - ncn * col_w, no=ncn, clear=False, within=nc["within"])]
+    for c in sleeve_cut(cx, wr - cuff_w):
+        c["clear"] = False
+        loops.append(c)
+    ob = shell_from_body(cx, "Top", lambda c: c[2] > hem - 0.05 and c[2] < L["head"][2] and abs(c[0]) < wr + 0.06, cuts + loops)
+
+    def tfun(co):
+        x = np.abs(co[:, 0])
+        t = np.full(len(co), 0.016 * k)
+        t += 0.012 * k * np.exp(-((co[:, 2] - cx.waist_z) / (0.13 * k)) ** 2) * (x < cx.sx)
+        t += 0.006 * k * sm((x - cx.sx) / (0.08 * k))
+        t += 0.009 * k * sm((hem + 0.10 * k - co[:, 2]) / (0.10 * k)) * (x < cx.sx + 0.02)
+        return t
+    snaps = [((0, 0, hem), (0, 0, 1))] + [(c["co"], c["no"]) for c in sleeve_cut(cx, wr)] + [(nc["co"], nc["no"])]
+    fit_off_body(cx, ob, tfun, iters=16, snaps=snaps)
+    col = in_collar(cx, nc, col_w)
+    in_rib = lambda co: co[:, 2] < hem + rib_h + 1e-4
+    in_cuff = lambda co: np.abs(co[:, 0]) > wr - cuff_w - 1e-4
+    raise_band(ob, lambda co: in_rib(co) | in_cuff(co), 0.0035 * k)
+    raise_band(ob, col, 0.004 * k)
+    set_mats(ob, lambda c: np.where((c[:, 2] < hem + rib_h) | (np.abs(c[:, 0]) > wr - cuff_w) | col(c), "secondary", "primary"))
+    thicken(ob, 0.0045 * k, 0.0014 * k)
+    cx.mask_box((-(wr - 0.035 * k), None, hem + 0.03 * k), (wr - 0.035 * k, None, None), extra=[plane(nc["co"] - ncn * 0.03 * k, ncn)])
+    return [ob], dict(label="Cosy Sweater", colours={"primary": "Knit", "secondary": "Ribbing"},
+                      fabric={"primary": "fabric_knit", "secondary": "fabric_knit_rib"})
+
+
+def top_tee(cx):
+    L, k = cx.L, cx.k
+    hem = float(L["hips"][2]) - 0.01 * k
+    sl = cx.sx + 0.15 * k
+    nc = neck_cut(cx, drop=0.04)
+    ncn = unit(nc["no"])
+    cuts = [dict(co=(0, 0, hem), no=(0, 0, -1)), nc] + sleeve_cut(cx, sl)
+    loops = [dict(co=nc["co"] - ncn * 0.016 * k, no=ncn, clear=False, within=nc["within"]),
+             dict(co=(0, 0, hem + 0.018 * k), no=(0, 0, -1), clear=False)]
+    for c in sleeve_cut(cx, sl - 0.022 * k):
+        c["clear"] = False
+        loops.append(c)
+    ob = shell_from_body(cx, "Top", lambda c: c[2] > hem - 0.05 and c[2] < L["head"][2] and abs(c[0]) < sl + 0.06, cuts + loops)
+
+    def tfun(co):
+        x = np.abs(co[:, 0])
+        t = np.full(len(co), 0.012 * k)
+        t += 0.010 * k * np.exp(-((co[:, 2] - cx.waist_z) / (0.12 * k)) ** 2) * (x < cx.sx)
+        t += 0.010 * k * sm((x - cx.sx) / (0.10 * k))
+        t += 0.011 * k * sm((hem + 0.10 * k - co[:, 2]) / (0.10 * k)) * (x < cx.sx + 0.02)
+        return t
+    snaps = [((0, 0, hem), (0, 0, 1))] + [(c["co"], c["no"]) for c in sleeve_cut(cx, sl)] + [(nc["co"], nc["no"])]
+    fit_off_body(cx, ob, tfun, iters=14, snaps=snaps)
+    col = in_collar(cx, nc, 0.016 * k)
+    in_trim = lambda co: col(co) | (np.abs(co[:, 0]) > sl - 0.022 * k - 1e-4) | (co[:, 2] < hem + 0.018 * k + 1e-4)
+    raise_band(ob, in_trim, 0.002 * k)
+    set_mats(ob, lambda c: np.where(col(c) | (np.abs(c[:, 0]) > sl - 0.022 * k), "secondary", "primary"))
+    thicken(ob, 0.0035 * k, 0.0011 * k)
+    cx.mask_box((-(sl - 0.03 * k), None, hem + 0.03 * k), (sl - 0.03 * k, None, None), extra=[plane(nc["co"] - ncn * 0.028 * k, ncn)])
+    return [ob], dict(label="Linen Tee", colours={"primary": "Shirt", "secondary": "Trim"},
+                      fabric={"primary": "fabric_cotton", "secondary": "fabric_cotton"})
+
+
+def bot_trousers(cx):
+    L, k = cx.L, cx.k
+    top = min(cx.waist_z - 0.02 * k, float(L["spine"][2]) + 0.07 * k)
+    hem = float(L["ankle"][2]) + 0.085 * k
+    band_h, turn = 0.035 * k, 0.04 * k
+    cuts = [dict(co=(0, 0, hem), no=(0, 0, -1)), dict(co=(0, 0, top), no=(0, 0, 1))]
+    loops = [dict(co=(0, 0, top - band_h), no=(0, 0, 1), clear=False), dict(co=(0, 0, hem + turn), no=(0, 0, -1), clear=False)]
+    ob = shell_from_body(cx, "Bottom", lambda c: hem - 0.05 < c[2] < top + 0.05 and abs(c[0]) < cx.sx + 0.08, cuts + loops)
+    kz = float(L["knee"][2])
+
+    def tfun(co):
+        z = co[:, 2]
+        t = np.full(len(co), 0.010 * k)
+        t += 0.008 * k * sm((kz + 0.15 * k - z) / (0.3 * k))
+        t += 0.004 * k * np.exp(-((z - L["hip"][2]) / (0.1 * k)) ** 2)
+        return t
+    fit_off_body(cx, ob, tfun, iters=12, snaps=[((0, 0, hem), (0, 0, 1)), ((0, 0, top), (0, 0, 1))])
+    raise_band(ob, lambda co: (co[:, 2] > top - band_h - 1e-4) | (co[:, 2] < hem + turn + 1e-4), 0.0028 * k)
+    set_mats(ob, lambda c: np.where(c[:, 2] > top - band_h, "secondary", "primary"))
+    ob["wr_legs"] = True
+    thicken(ob, 0.004 * k, 0.0012 * k)
+    cx.mask_box((None, None, hem + 0.035 * k), (None, None, top - 0.03 * k))
+    return [ob], dict(label="Comfy Trousers", colours={"primary": "Trousers", "secondary": "Waistband"},
+                      fabric={"primary": "fabric_corduroy", "secondary": "fabric_cotton"})
+
+
+def smooth_ring(r, it=2):
+    for _ in range(it):
+        r = (np.roll(r, 1) + 2 * r + np.roll(r, -1)) / 4
+    return r
+
+
+def skirt_surface(cx, z_top, z_hem, n=72, rows=26, flare=(0.165, 0.185), wave=0.042, nwave=9, clear=0.012, extra=0.0, start=None):
+    """A-line skirt: at every height the larger of (body envelope + clear) and an ellipse growing from the waist ring;
+    soft wide folds that grow towards the hem. Returns points (rows, n, 3), angle 0 = front."""
+    k = cx.k
+    th = np.linspace(0, 2 * np.pi, n, endpoint=False)
+    r0 = smooth_ring(cx.ring(z_top, clear * k, n), 3)
+    a0 = float(np.mean([r0[n // 4], r0[3 * n // 4]]))
+    b0 = float(np.mean([r0[0], r0[n // 2]]))
+    ts = np.linspace(0, 1, rows) ** 0.9
+    P = np.zeros((rows, n, 3))
+    prev = r0
+    for i, t in enumerate(ts):
+        z = z_top + (z_hem - z_top) * t
+        if start is not None:           # stay close to the body down to `start` (under a top's hem), flare below it
+            t = float(np.clip((start - z) / (start - z_hem), 0, 1))
+        a = a0 + flare[0] * k * (t ** 0.8)
+        b = b0 + flare[1] * k * (t ** 0.8)
+        ell = a * b / np.sqrt((b * np.sin(th)) ** 2 + (a * np.cos(th)) ** 2)
+        tight = start is not None and t <= 0.0
+        rb = smooth_ring(cx.ring(z, (clear + 0.012 * t) * k, n), 1 if tight else 3)
+        if tight:                        # hugging zone under a top: follow the body exactly
+            r = rb
+        else:
+            base = r0 * (1 - sm(t / 0.25)) + ell * sm(t / 0.25)
+            r = np.maximum(base, rb)
+            r = np.maximum(r, prev - 0.004 * k)
+            r = smooth_ring(r, 2)
+        prev = r
+        fold = 1 + wave * (t ** 1.4) * (np.sin(th * nwave + 0.6) + 0.35 * np.sin(th * (2 * nwave + 1) + 1.9))
+        r = r * fold + extra * k
+        P[i, :, 0] = np.sin(th) * r
+        P[i, :, 1] = cx.cy - np.cos(th) * r
+        P[i, :, 2] = z
+    return P, th
+
+
+def top_apron_dress(cx):
+    L, k = cx.L, cx.k
+    wz = cx.waist_z
+    sl = cx.sx + 0.135 * k                     # short puff sleeve
+    hem = float(L["knee"][2]) - 0.13 * k       # midi: below the knee
+    nc = neck_cut(cx, drop=0.055, dz=-0.012, width=0.01)
+    ncn = unit(nc["no"])
+    # ---- bodice (from the body mesh)
+    cuts = [dict(co=(0, 0, wz - 0.012 * k), no=(0, 0, -1)), nc] + sleeve_cut(cx, sl)
+    loops = [dict(co=nc["co"] - ncn * 0.014 * k, no=ncn, clear=False, within=nc["within"])]
+    for c in sleeve_cut(cx, sl - 0.028 * k):
+        c["clear"] = False
+        loops.append(c)
+    bod = shell_from_body(cx, "Top", lambda c: c[2] > wz - 0.06 and c[2] < L["head"][2] and abs(c[0]) < sl + 0.06, cuts + loops)
+
+    def tfun(co):
+        x = np.abs(co[:, 0])
+        t = np.full(len(co), 0.010 * k)
+        puff = np.exp(-((x - (cx.sx + 0.065 * k)) / (0.05 * k)) ** 2)
+        t += 0.026 * k * puff * (x > cx.sx - 0.02 * k)
+        t += 0.004 * k * sm((wz + 0.06 * k - co[:, 2]) / (0.06 * k)) * (x < cx.sx)
+        return t
+    snaps = [((0, 0, wz - 0.012 * k), (0, 0, 1))] + [(c["co"], c["no"]) for c in sleeve_cut(cx, sl)] + [(nc["co"], nc["no"])]
+    fit_off_body(cx, bod, tfun, iters=12, snaps=snaps)
+    col = in_collar(cx, nc, 0.014 * k)
+    in_cuff = lambda co: np.abs(co[:, 0]) > sl - 0.028 * k - 1e-4
+    raise_band(bod, lambda co: col(co) | in_cuff(co), 0.003 * k)
+    set_mats(bod, lambda c: np.where(col(c) | in_cuff(c), "secondary", "primary"))
+    thicken(bod, 0.004 * k, 0.0012 * k)
+
+    # ---- skirt (lofted), its top ring hidden under the waistband
+    P, th = skirt_surface(cx, wz, hem, clear=0.012)
+    sk = grid("Skirt", P, closed_u=True)
+    face_outward(sk, (0, cx.cy, (wz + hem) / 2))
+    one_mat(sk, "primary")
+    thicken(sk, 0.005 * k, 0.0016 * k)
+
+    # ---- waistband (apron tie): a raised ring over the join
+    wb_rows = np.array([0.026, 0.02, 0.0, -0.02, -0.026]) * k
+    wb_out = np.array([0.008, 0.0155, 0.0175, 0.0155, 0.008]) * k
+    rw = smooth_ring(cx.ring(wz, 0.012 * k, 72), 3)
+    WB = np.zeros((5, 72, 3))
+    for i in range(5):
+        rr = smooth_ring(cx.ring(wz + wb_rows[i], 0.012 * k, 72), 3)
+        rr = np.maximum(rr, rw - 0.004 * k) + wb_out[i]
+        WB[i, :, 0] = np.sin(th) * rr
+        WB[i, :, 1] = cx.cy - np.cos(th) * rr
+        WB[i, :, 2] = wz + wb_rows[i]
+    wb = grid("Band", WB, closed_u=True)
+    face_outward(wb, (0, cx.cy, wz))
+    one_mat(wb, "secondary")
+
+    # ---- apron skirt panel: a front sector of the skirt surface, 8 mm proud, rounded lower corners
+    ap_bot = hem + 0.085 * k
+    AP, _ = skirt_surface(cx, wz, ap_bot, clear=0.012, extra=0.0085)
+    n = AP.shape[1]
+    half = 0.32 * np.pi
+    cols = 25
+    us = np.linspace(-1, 1, cols)
+    rows = AP.shape[0]
+    A = np.zeros((rows, cols, 3))
+    for i in range(rows):
+        v = i / (rows - 1)
+        wfac = (0.62 + 0.38 * sm(v / 0.22)) * (1 - 0.30 * sm((v - 0.80) / 0.20) ** 2)
+        idx = ((us * half * wfac) % (2 * np.pi)) / (2 * np.pi) * n
+        i0 = np.floor(idx).astype(int) % n
+        f = (idx - np.floor(idx))[:, None]
+        A[i] = AP[i, i0] * (1 - f) + AP[i, (i0 + 1) % n] * f
+    A[:, :, 2] += (np.abs(us)[None, :] ** 3) * sm((np.linspace(0, 1, rows)[:, None] - 0.75) / 0.25) * 0.03 * k
+    apron = grid("ApronSkirt", A)
+    face_outward(apron, (0, cx.cy, (wz + hem) / 2))
+    one_mat(apron, "secondary")
+    thicken(apron, 0.004 * k, 0.0013 * k)
+
+    # ---- bib: front patch on the bodice, rounded top
+    zb0, zb1 = wz + 0.012 * k, float(L["upper_chest"][2]) + 0.035 * k
+    rows_b, cols_b = 14, 13
+    B = np.zeros((rows_b, cols_b, 3))
+    for i in range(rows_b):
+        v = i / (rows_b - 1)
+        z = zb0 + (zb1 - zb0) * v
+        hw = (0.105 - 0.03 * v) * k * (1 - 0.18 * sm((v - 0.8) / 0.2) ** 2)
+        for j in range(cols_b):
+            x = hw * (j / (cols_b - 1) * 2 - 1)
+            B[i, j] = (x, cx.front_y(x, z, 0.0205 * k), z)
+    for _ in range(3):      # bridge the chest instead of shrink-wrapping it
+        B[1:-1, :, 1] = np.minimum(B[1:-1, :, 1], (B[:-2, :, 1] + B[2:, :, 1]) / 2)
+        B[:, 1:-1, 1] = np.minimum(B[:, 1:-1, 1], (B[:, :-2, 1] + B[:, 2:, 1]) / 2)
+    bib = grid("Bib", B)
+    face_outward(bib, (0, cx.cy, (zb0 + zb1) / 2))
+    one_mat(bib, "secondary")
+    thicken(bib, 0.004 * k, 0.0013 * k)
+
+    # ---- straps: from the bib's top corners over the shoulders down to the back of the waistband
+    straps = []
+    xs_top = 0.075 * k * 0.82
+    zc = float(L["chest"][2]) + 0.03 * k
+    for s in (1, -1):
+        segs = 30
+        pts = []
+        a0 = math.atan2(zb1 - 0.012 * k - zc, 0.2)
+        a1 = math.pi - math.atan2(wz + 0.01 * k - zc, 0.2)
+        for q in range(segs + 1):
+            f = q / segs
+            a = a0 + (a1 - a0) * f
+            x = s * (xs_top * 0.9 + 0.062 * k * sm(f / 0.3) * (1 - sm((f - 0.5) / 0.5)) - sm((f - 0.5) / 0.5) * 0.012 * k)
+            d = np.array([0.0, -math.cos(a), math.sin(a)])
+            rs = np.linspace(0.34 * k, 0.0, 120)
+            Pp = np.array([x, cx.cy, zc])[None, :] + rs[:, None] * d[None, :]
+            dd = cx.sdf(Pp.astype(np.float32)) - 0.0195 * k
+            j = int(np.argmax(dd < 0))
+            r = rs[j - 1] + (rs[j] - rs[j - 1]) * (dd[j - 1] / (dd[j - 1] - dd[j] + 1e-9)) if j > 0 else rs[0]
+            pts.append(np.array([x, cx.cy - math.cos(a) * r, zc + math.sin(a) * r]))
+        pts = np.array(pts)
+        for _ in range(4):
+            pts[1:-1] = (pts[:-2] + 2 * pts[1:-1] + pts[2:]) / 4
+        hwid = 0.016 * k
+        st = grid("Strap", np.stack([pts + np.array([-hwid, 0, 0]), pts, pts + np.array([hwid, 0, 0])], 1))
+        face_outward(st, (s * 0.05, cx.cy, zc))
+        one_mat(st, "secondary")
+        thicken(st, 0.0035 * k, 0.001 * k)
+        straps.append(st)
+
+    # ---- bow at the back of the band
+    yb = cx.cy + float(rw[len(rw) // 2]) + 0.03 * k
+    bows = []
+
+    def blob(loc, scale, roty):
+        bpy.ops.mesh.primitive_uv_sphere_add(segments=14, ring_count=8, radius=1.0, location=loc)
+        o = bpy.context.active_object
+        o.scale = scale
+        o.rotation_euler = (0, math.radians(roty), 0)
+        cc.select_only(o)
+        bpy.ops.object.transform_apply(location=False, rotation=True, scale=True)
+        one_mat(o, "secondary")
+        bows.append(o)
+    for s in (1, -1):
+        blob((s * 0.052 * k, yb, wz + 0.004 * k), (0.05 * k, 0.014 * k, 0.03 * k), -18 * s)
+        blob((s * 0.03 * k, yb + 0.002 * k, wz - 0.07 * k), (0.02 * k, 0.008 * k, 0.07 * k), 14 * s)
+    blob((0, yb + 0.004 * k, wz + 0.002 * k), (0.018 * k, 0.016 * k, 0.02 * k), 0)
+    bow = join(bows, "Bow")
+    cc.shade_smooth(bow)
+
+    # ---- weights
+    for o in (sk, apron, wb, bib, bow, *straps):
+        cc.transfer_weights(cx.body, o, cx.arm)
+    skirt_weights(cx, sk, wz)
+    skirt_weights(cx, apron, wz)
+    apr = join([apron, wb, bib, bow, *straps], "Apron")
+    dress = join([bod, sk], "Top")
+    cx.mask_box((-(sl - 0.035 * k), None, wz - 0.05 * k), (sl - 0.035 * k, None, None), extra=[plane(nc["co"] - ncn * 0.03 * k, ncn)])
+    cx.mask_box((None, None, max(hem + 0.075 * k, float(L["knee"][2]) + 0.10 * k)), (None, None, wz + 0.02 * k))
+    return [dress, apr], dict(label="Apron Dress", replaces=["bottom"], colours={"primary": "Dress", "secondary": "Apron"},
+                              fabric={"primary": "fabric_cotton", "secondary": "fabric_linen"})
+
+
+def top_blouse(cx):
+    L, k = cx.L, cx.k
+    hem = float(L["hips"][2]) + 0.005 * k
+    sl = cx.sx + 0.16 * k
+    nc = neck_cut(cx, drop=0.05, dz=-0.008, width=0.01)
+    ncn = unit(nc["no"])
+    cuts = [dict(co=(0, 0, hem), no=(0, 0, -1)), nc] + sleeve_cut(cx, sl)
+    loops = [dict(co=nc["co"] - ncn * 0.014 * k, no=ncn, clear=False, within=nc["within"]),
+             dict(co=(0, 0, hem + 0.02 * k), no=(0, 0, -1), clear=False)]
+    for c in sleeve_cut(cx, sl - 0.03 * k):
+        c["clear"] = False
+        loops.append(c)
+    ob = shell_from_body(cx, "Top", lambda c: c[2] > hem - 0.05 and c[2] < L["head"][2] and abs(c[0]) < sl + 0.06, cuts + loops)
+
+    def tfun(co):
+        x = np.abs(co[:, 0])
+        t = np.full(len(co), 0.011 * k)
+        t += 0.030 * k * np.exp(-((x - (cx.sx + 0.08 * k)) / (0.055 * k)) ** 2) * (x > cx.sx - 0.02 * k)     # puff sleeve
+        t += 0.008 * k * np.exp(-((co[:, 2] - cx.waist_z) / (0.10 * k)) ** 2) * (x < cx.sx)
+        t += 0.012 * k * sm((hem + 0.10 * k - co[:, 2]) / (0.10 * k)) * (x < cx.sx + 0.02)
+        return t
+    snaps = [((0, 0, hem), (0, 0, 1))] + [(c["co"], c["no"]) for c in sleeve_cut(cx, sl)] + [(nc["co"], nc["no"])]
+    fit_off_body(cx, ob, tfun, iters=13, snaps=snaps)
+    col = in_collar(cx, nc, 0.014 * k)
+    in_cuff = lambda co: np.abs(co[:, 0]) > sl - 0.03 * k - 1e-4
+    raise_band(ob, lambda co: col(co) | in_cuff(co) | (co[:, 2] < hem + 0.02 * k + 1e-4), 0.0028 * k)
+    set_mats(ob, lambda c: np.where(col(c) | in_cuff(c), "secondary", "primary"))
+    thicken(ob, 0.0035 * k, 0.0011 * k)
+    cx.mask_box((-(sl - 0.035 * k), None, hem + 0.03 * k), (sl - 0.035 * k, None, None), extra=[plane(nc["co"] - ncn * 0.03 * k, ncn)])
+    return [ob], dict(label="Puff-Sleeve Blouse", colours={"primary": "Blouse", "secondary": "Trim"},
+                      fabric={"primary": "fabric_linen", "secondary": "fabric_cotton"})
+
+
+def bot_shorts(cx):
+    L, k = cx.L, cx.k
+    top = min(cx.waist_z - 0.02 * k, float(L["spine"][2]) + 0.07 * k)
+    hem = float(L["hip"][2]) - 0.21 * k
+    band_h, turn = 0.035 * k, 0.035 * k
+    cuts = [dict(co=(0, 0, hem), no=(0, 0, -1)), dict(co=(0, 0, top), no=(0, 0, 1))]
+    loops = [dict(co=(0, 0, top - band_h), no=(0, 0, 1), clear=False), dict(co=(0, 0, hem + turn), no=(0, 0, -1), clear=False)]
+    ob = shell_from_body(cx, "Bottom", lambda c: hem - 0.05 < c[2] < top + 0.05 and abs(c[0]) < cx.sx + 0.08, cuts + loops)
+    fit_off_body(cx, ob, lambda co: 0.010 * k + 0.007 * k * sm((L["hip"][2] - co[:, 2]) / (0.2 * k)), iters=12,
+                 snaps=[((0, 0, hem), (0, 0, 1)), ((0, 0, top), (0, 0, 1))])
+    in_turn = lambda co: co[:, 2] < hem + turn + 1e-4
+    raise_band(ob, lambda co: (co[:, 2] > top - band_h - 1e-4) | in_turn(co), 0.003 * k)
+    set_mats(ob, lambda c: np.where((c[:, 2] > top - band_h) | (c[:, 2] < hem + turn), "secondary", "primary"))
+    ob["wr_legs"] = True
+    thicken(ob, 0.004 * k, 0.0012 * k)
+    cx.mask_box((None, None, hem + 0.035 * k), (None, None, top - 0.03 * k))
+    return [ob], dict(label="Turn-up Shorts", colours={"primary": "Shorts", "secondary": "Turn-ups"},
+                      fabric={"primary": "fabric_canvas", "secondary": "fabric_canvas"})
+
+
+def _skirt_bottom(cx, hem, flare, wave, nwave, tier=None):
+    L, k = cx.L, cx.k
+    top = cx.waist_z
+    n, rows = 72, 24
+    P, th = skirt_surface(cx, top, hem, n=n, rows=rows, flare=flare, wave=wave, nwave=nwave, clear=0.004,
+                          start=float(L["hips"][2]) - 0.055 * k)
+    sk = grid("Bottom", P, closed_u=True)
+    face_outward(sk, (0, cx.cy, (top + hem) / 2))
+    me = sk.data
+    me.materials.append(cc.material("primary"))
+    me.materials.append(cc.material("secondary"))
+    band_rows = 2
+    idx = np.array([1 if (i // n) < band_rows or (tier is not None and (i // n) >= rows - 1 - tier) else 0
+                    for i in range(len(me.polygons))], np.int32)
+    me.polygons.foreach_set("material_index", idx)
+    thicken(sk, 0.004 * k, 0.0014 * k)
+    cc.transfer_weights(cx.body, sk, cx.arm)
+    skirt_weights(cx, sk, top)
+    # knee-length: keep the knees (seen when sitting); maxi: the shins are under cloth, hide them down to a hand above the hem
+    long = hem < float(L["knee"][2]) - 0.2 * k
+    cx.mask_box((None, None, hem + 0.075 * k if long else max(hem + 0.075 * k, float(L["knee"][2]) + 0.10 * k)), (None, None, top - 0.03 * k))
+    return sk
+
+
+def bot_skirt(cx):
+    sk = _skirt_bottom(cx, float(cx.L["knee"][2]) + 0.03 * cx.k, (0.15, 0.17), 0.05, 10)
+    return [sk], dict(label="Twirl Skirt", colours={"primary": "Skirt", "secondary": "Waistband"},
+                      fabric={"primary": "fabric_cotton", "secondary": "fabric_cotton"})
+
+
+def bot_long_skirt(cx):
+    sk = _skirt_bottom(cx, float(cx.L["ankle"][2]) + 0.14 * cx.k, (0.17, 0.19), 0.04, 9, tier=2)
+    return [sk], dict(label="Meadow Maxi Skirt", colours={"primary": "Skirt", "secondary": "Band & hem"},
+                      fabric={"primary": "fabric_linen", "secondary": "fabric_linen"})
+
+
+REGISTRY = {"top": {"apron_dress": top_apron_dress, "sweater": top_sweater, "tshirt": top_tee, "blouse": top_blouse},
+            "bottom": {"trousers": bot_trousers, "shorts": bot_shorts, "skirt": bot_skirt, "long_skirt": bot_long_skirt}}
+
+
+def out_path(slot, pid, build):
+    return f"{OUT2}/{slot}/{pid}.glb" if build == "slim" else f"{OUT2}/{slot}/{build}/{pid}.glb"
+
+
+def export(path, arm, obs):
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    cc.rest_pose(arm)
+    bpy.ops.object.select_all(action="DESELECT")
+    arm.select_set(True)
+    for o in obs:
+        o.select_set(True)
+    bpy.context.view_layer.objects.active = arm
+    bpy.ops.export_scene.gltf(
+        filepath=path, use_selection=True, export_animations=False, export_skins=True,
+        export_vertex_color="ACTIVE", export_all_vertex_colors=False, export_morph=False, export_tangents=True,
+        export_influence_nb=4, export_yup=True, export_apply=False, export_materials="EXPORT", export_image_format="NONE")
+
+
+def build(slot, pid, build_name, out=None):
+    cx = Ctx(build_name)
+    obs, meta = REGISTRY[slot][pid](cx)
+    for o in obs:
+        if o.parent != cx.arm:
+            cc.parent_empty(o, cx.arm)
+        if not any(m.type == "ARMATURE" for m in o.modifiers):
+            m = o.modifiers.new("Armature", "ARMATURE")
+            m.object = cx.arm
+        if "_smooth" in o.vertex_groups:
+            o.vertex_groups.remove(o.vertex_groups["_smooth"])
+        cc.tidy_weights(o)
+        tm = o.modifiers.new("tri", "TRIANGULATE")
+        tm.min_vertices = 5
+        cc.apply_mods(o)
+        write_uvs(cx, o)
+        paint(cx, o)
+    path = out or out_path(slot, pid, build_name)
+    export(path, cx.arm, obs)
+    # mask zones are stored in glTF space (Y up): blender (x, y, z) -> (x, z, -y)
+    zones = [[[p[0], p[2], -p[1], p[3]] for p in zone] for zone in cx.mask]
+    meta.update(slot=slot, id=pid, build=build_name, tris=cc.mesh_stats(obs), mask=zones,
+                materials=sorted({m.name.split(".")[0] for o in obs for m in o.data.materials}))
+    meta.setdefault("hides", [])
+    os.makedirs(META, exist_ok=True)
+    json.dump(meta, open(f"{META}/{build_name}_{slot}_{pid}.json", "w"), indent=1)
+    bpy.ops.wm.save_as_mainfile(filepath=f"{cc.ROOT}/tools/charart/cache/w3_{build_name}_{pid}.blend", compress=True)
+    print("wardrobe built", slot, pid, build_name, meta["tris"], "tris")
+
+
+if __name__ == "__main__":
+    args = sys.argv[1:]
+    builds = [args[0]] if args and args[0] in BUILDS else (BUILDS if args and args[0] == "all" else ["slim"])
+    if args and (args[0] in BUILDS or args[0] == "all"):
+        args = args[1:]
+    for b in builds:
+        for slot, items in REGISTRY.items():
+            for pid in items:
+                if not args or pid in args:
+                    try:
+                        build(slot, pid, b)
+                    except Exception:
+                        import traceback
+                        traceback.print_exc()
+    cc.finish()

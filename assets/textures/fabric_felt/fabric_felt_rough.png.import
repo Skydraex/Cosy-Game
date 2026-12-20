@@ -3,15 +3,16 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://btrmoa2xf041b"
-path="res://.godot/imported/fabric_felt_rough.png-1a7076054576e44c818a9889a7721445.ctex"
+path.s3tc="res://.godot/imported/fabric_felt_rough.png-1a7076054576e44c818a9889a7721445.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/textures/fabric_felt/fabric_felt_rough.png"
-dest_files=["res://.godot/imported/fabric_felt_rough.png-1a7076054576e44c818a9889a7721445.ctex"]
+dest_files=["res://.godot/imported/fabric_felt_rough.png-1a7076054576e44c818a9889a7721445.s3tc.ctex"]
 
 [params]
 

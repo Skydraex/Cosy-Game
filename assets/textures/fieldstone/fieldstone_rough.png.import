@@ -3,15 +3,16 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://breitfhfcxcnj"
-path="res://.godot/imported/fieldstone_rough.png-f21b23ebc23678a620b779900c552b07.ctex"
+path.s3tc="res://.godot/imported/fieldstone_rough.png-f21b23ebc23678a620b779900c552b07.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/textures/fieldstone/fieldstone_rough.png"
-dest_files=["res://.godot/imported/fieldstone_rough.png-f21b23ebc23678a620b779900c552b07.ctex"]
+dest_files=["res://.godot/imported/fieldstone_rough.png-f21b23ebc23678a620b779900c552b07.s3tc.ctex"]
 
 [params]
 

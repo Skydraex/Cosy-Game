@@ -3,15 +3,16 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://ddlkbxp46pdl6"
-path="res://.godot/imported/plaster_white_height.png-11b1cb2102d030701c27f7ec73adefe8.ctex"
+path.s3tc="res://.godot/imported/plaster_white_height.png-11b1cb2102d030701c27f7ec73adefe8.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/textures/plaster_white/plaster_white_height.png"
-dest_files=["res://.godot/imported/plaster_white_height.png-11b1cb2102d030701c27f7ec73adefe8.ctex"]
+dest_files=["res://.godot/imported/plaster_white_height.png-11b1cb2102d030701c27f7ec73adefe8.s3tc.ctex"]
 
 [params]
 

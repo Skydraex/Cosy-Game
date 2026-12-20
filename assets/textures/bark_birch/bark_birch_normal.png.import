@@ -3,15 +3,16 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://c1uwxesmxppf4"
-path="res://.godot/imported/bark_birch_normal.png-81b8ea3f6dced31af264f3dbe97fb6d2.ctex"
+path.s3tc="res://.godot/imported/bark_birch_normal.png-81b8ea3f6dced31af264f3dbe97fb6d2.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/textures/bark_birch/bark_birch_normal.png"
-dest_files=["res://.godot/imported/bark_birch_normal.png-81b8ea3f6dced31af264f3dbe97fb6d2.ctex"]
+dest_files=["res://.godot/imported/bark_birch_normal.png-81b8ea3f6dced31af264f3dbe97fb6d2.s3tc.ctex"]
 
 [params]
 

@@ -13,7 +13,7 @@
  },
  "slot": "shoes",
  "id": "slippers",
- "tris": 5000,
+ "tris": 4999,
  "materials": [
   "primary",
   "secondary"

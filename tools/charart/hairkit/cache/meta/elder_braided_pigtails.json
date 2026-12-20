@@ -3,7 +3,7 @@
  "label": "Braided Pigtails",
  "long": true,
  "locks": 46,
- "tris": 25600,
+ "tris": 25599,
  "file": "elder/braided_pigtails.glb",
  "hat_file": "elder/braided_pigtails_hat.glb",
  "spring_file": "elder/braided_pigtails_spring.glb",
@@ -17,8 +17,8 @@
    ],
    "joints_blender": [
     [
-     0.1015,
-     -0.0064,
+     0.1016,
+     -0.0065,
      1.5234
     ],
     [
@@ -28,7 +28,7 @@
     ],
     [
      0.1129,
-     -0.0983,
+     -0.0984,
      1.3617
     ],
     [
@@ -49,11 +49,11 @@
    "joints_blender": [
     [
      -0.0996,
-     -0.0069,
+     -0.0068,
      1.5234
     ],
     [
-     -0.1049,
+     -0.105,
      -0.0361,
      1.4425
     ],
@@ -63,12 +63,37 @@
      1.3617
     ],
     [
-     -0.1219,
-     -0.1379,
+     -0.1218,
+     -0.1381,
      1.2808
     ]
    ],
    "parent": "Head"
   }
- ]
+ ],
+ "spring_tuning": {
+  "stiffness": 1.0,
+  "drag": 0.28,
+  "gravity": 1.3,
+  "radius": 0.02,
+  "max_angle_deg": 55,
+  "stiffness_scale": [
+   1.0,
+   0.65,
+   0.42
+  ],
+  "drag_scale": [
+   1.0,
+   0.8,
+   0.62
+  ],
+  "hang": [
+   0.5,
+   0.8,
+   0.9
+  ],
+  "inertia": 0.4,
+  "max_out": 0.06
+ },
+ "spring_default": true
 }

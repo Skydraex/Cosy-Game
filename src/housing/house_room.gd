@@ -122,7 +122,7 @@ func build(room_id: String, d: Dictionary, ctx: Dictionary) -> void:
 			sn.add_child(cp)
 			corners.append(cp)
 
-	if n >= 5:
+	if n >= 5 and bool(d.get("fireplace", true)):   # v13 interiors hook: village rooms can opt out (forge, kitchen)
 		_add_fireplace(n, h)
 
 	if not ghost:

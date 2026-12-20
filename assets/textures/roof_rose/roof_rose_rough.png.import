@@ -3,15 +3,16 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://clxgxdt76r25f"
-path="res://.godot/imported/roof_rose_rough.png-71e3b01ef70ecb88b62e2f2237442d7a.ctex"
+path.s3tc="res://.godot/imported/roof_rose_rough.png-71e3b01ef70ecb88b62e2f2237442d7a.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/textures/roof_rose/roof_rose_rough.png"
-dest_files=["res://.godot/imported/roof_rose_rough.png-71e3b01ef70ecb88b62e2f2237442d7a.ctex"]
+dest_files=["res://.godot/imported/roof_rose_rough.png-71e3b01ef70ecb88b62e2f2237442d7a.s3tc.ctex"]
 
 [params]
 

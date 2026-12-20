@@ -14,7 +14,7 @@ const _S := preload("res://src/story/story.gd")
 
 const PORTRAIT_COLORS := {
 	"maple": "#e07a8a", "brann": "#c4622d", "posy": "#a48ad6", "fennick": "#2e8b8b", "barnaby": "#2f4170",
-	"juniper": "#4f9a48", "rowan": "#d9a42b", "orrin": "#6fa8dc", "pip": "#f08cb4", "marigold": "#e8c473",
+	"juniper": "#4f9a48", "rowan": "#d9a42b", "orrin": "#6fa8dc", "pip": "#f08cb4", "marigold": "#e8c473", "tansy": "#7fb3ad",
 }
 const CHARART_DIR := "res://assets/custom/characters/"
 

@@ -3,15 +3,16 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://c7sro5ty5a31l"
-path="res://.godot/imported/metal_copper_albedo.png-ef4d52e07f7feb59fa30c4093130af33.ctex"
+path.s3tc="res://.godot/imported/metal_copper_albedo.png-ef4d52e07f7feb59fa30c4093130af33.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/textures/metal_copper/metal_copper_albedo.png"
-dest_files=["res://.godot/imported/metal_copper_albedo.png-ef4d52e07f7feb59fa30c4093130af33.ctex"]
+dest_files=["res://.godot/imported/metal_copper_albedo.png-ef4d52e07f7feb59fa30c4093130af33.s3tc.ctex"]
 
 [params]
 

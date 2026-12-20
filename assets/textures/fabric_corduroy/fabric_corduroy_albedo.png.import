@@ -3,15 +3,16 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://bv0yp6gqpf1lt"
-path="res://.godot/imported/fabric_corduroy_albedo.png-ccca3b476e63ea540e4a5fe6b57a4cdd.ctex"
+path.s3tc="res://.godot/imported/fabric_corduroy_albedo.png-ccca3b476e63ea540e4a5fe6b57a4cdd.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/textures/fabric_corduroy/fabric_corduroy_albedo.png"
-dest_files=["res://.godot/imported/fabric_corduroy_albedo.png-ccca3b476e63ea540e4a5fe6b57a4cdd.ctex"]
+dest_files=["res://.godot/imported/fabric_corduroy_albedo.png-ccca3b476e63ea540e4a5fe6b57a4cdd.s3tc.ctex"]
 
 [params]
 

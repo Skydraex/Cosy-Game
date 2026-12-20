@@ -1,16 +1,62 @@
 extends ResourceNode
-## Boulders, ore veins and crystal clusters. Sparks + chips per hit, chunks break off as it weakens,
-## then it shatters into flying fragments and leaves a little rubble until it respawns.
+## Boulders, ore veins and crystal clusters (DESIGN v14 mining feel).
+## Per hit: sparks and stone chips from the strike point, a 1 cm jolt, and cracks that spread from that point in
+## stages and stay (ore colour glows inside them). At 2/3 and 1/3 health a chunk splits off and tumbles away.
+## Final hit: the rock bursts into chunks that land and fade; a rubble pile with glinting ore stays for the shared
+## harvest window (DESIGN v5), then plain rubble until it regrows. The rock never shrinks or squashes.
 
 const ROCK_COL := Color("8f8a84")
 const STONE_FALLBACKS := ["rock_single_C.gltf", "rock_single_D.gltf", "rock_single_E.gltf", "rock_single_B.gltf"]
+const CRACK_SHADER := """
+shader_type spatial;
+render_mode blend_mix, depth_draw_never, cull_back, shadows_disabled;
+// Crack web that spreads from the first strike point. World-space cellular pattern, so it needs no UVs.
+uniform vec3 origin_w = vec3(0.0);
+uniform float reach = 0.0;          // metres the cracks have spread from origin_w
+uniform float cell = 0.42;          // crack cell size (m)
+uniform vec4 glow : source_color = vec4(0.0);   // ore colour inside the cracks (alpha = strength)
+varying vec3 wpos;
+vec3 hash3(vec3 p) {
+	p = vec3(dot(p, vec3(127.1, 311.7, 74.7)), dot(p, vec3(269.5, 183.3, 246.1)), dot(p, vec3(113.5, 271.9, 124.6)));
+	return fract(sin(p) * 43758.5453);
+}
+void vertex() { wpos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; }
+void fragment() {
+	vec3 p = wpos / cell;
+	vec3 ip = floor(p);
+	float f1 = 8.0;
+	float f2 = 8.0;
+	for (int x = -1; x <= 1; x++) for (int y = -1; y <= 1; y++) for (int z = -1; z <= 1; z++) {
+		vec3 g = vec3(float(x), float(y), float(z));
+		vec3 o = hash3(ip + g);
+		float d = length(g + o - (p - ip));
+		if (d < f1) { f2 = f1; f1 = d; } else if (d < f2) { f2 = d; }
+	}
+	float edge = f2 - f1;
+	float dist = length(wpos - origin_w) + (hash3(ip).x - 0.5) * cell * 0.9;
+	float inside = smoothstep(reach, reach * 0.55, dist) * step(0.001, reach);
+	float width = mix(0.035, 0.11, inside);
+	float line = (1.0 - smoothstep(width * 0.35, width, edge)) * inside;
+	float core = (1.0 - smoothstep(0.0, width * 0.4, edge)) * inside;
+	ALBEDO = mix(vec3(0.10, 0.085, 0.075), glow.rgb, core * glow.a * 0.6);
+	EMISSION = glow.rgb * core * glow.a * 2.2;
+	ROUGHNESS = 1.0;
+	ALPHA = line * 0.92;
+}
+"""
+
+static var _crack_shader: Shader
+static var _chunk_meshes: Array = []
 
 var _rubble: Node3D
+var _glint: Node3D              # ore nuggets + twinkle on the rubble during the harvest window
 var _size := 1.0
 var _top := 1.0
 var _frac := 1.0
 var _base_scale := Vector3.ONE
-var _crack_mat: StandardMaterial3D
+var _crack_mat: ShaderMaterial
+var _crack_tw: Tween
+var _crack_reach := 0.0
 
 func _build_visual() -> void:
 	var rng := node_rng()
@@ -77,115 +123,284 @@ func _build_visual() -> void:
 	GameplayAssets.set_visibility_range(_rubble, 120.0)
 
 func get_interact_position() -> Vector3:
-	return global_position + Vector3(0, _top * 0.5, 0)
+	return global_position + Vector3(0, (0.3 if state == GRACE else _top * 0.5), 0)
 
 func interact_radius() -> float:
 	return _size * 0.8 + 2.2
 
-func hp_changed(frac: float) -> void:
-	# a chunk breaks off as the rock passes 2/3 and 1/3 health
-	for th in [0.66, 0.33]:
-		if _frac > th and frac <= th:
-			_break_chunk()
-	_frac = frac
-	if visual and state == READY:
-		visual.scale = _base_scale * lerpf(0.86, 1.0, frac)
+func bar_height() -> float:
+	return clampf(_top + 0.75, 1.5, 3.2)
 
-func _break_chunk() -> void:
-	var p := global_position + Vector3(randf_range(-0.3, 0.3), _top * 0.7, randf_range(-0.3, 0.3))
-	GameplayFx.burst(p, "stone", ROCK_COL.darkened(0.05), 8, 1.2)
-	GameplayFx.burst(p, "dust", Color(0.8, 0.76, 0.7, 0.6), 6, 1.0)
+# ------------------------------------------------------------------ per hit
+func _strike_point(d: Vector3) -> Vector3:
+	return global_position + Vector3(0, _top * 0.62, 0) - d * _size * 0.62
 
 func _on_hit_fx(player, _local: bool) -> void:
-	_flash(0.5)
 	var d := dir_from(player)
-	var hit := global_position + Vector3(0, _top * 0.6, 0) - d * _size * 0.7
+	var hit := _strike_point(d)
 	var vein: Color = def.get("vein", ROCK_COL)
-	GameplayFx.burst(hit, "sparks", Color(1.0, 0.9, 0.55) if _is_stone() else vein.lightened(0.3), 12, 1.0)
-	GameplayFx.burst(hit, "stone", ROCK_COL if _is_stone() else vein.darkened(0.1), 6, 0.9)
-	GameplayFx.punch_scale(visual, 0.05, 0.22)
+	_flash(0.28)
+	GameplayFx.burst(hit, "sparks", Color(1.0, 0.9, 0.55) if _is_stone() else vein.lightened(0.35), 12, 1.0, -d + Vector3(0, 0.7, 0), 38.0)
+	GameplayFx.burst(hit, "stone", ROCK_COL, 6, 0.9, -d + Vector3(0, 0.9, 0), 42.0)
+	GameplayFx.burst(hit, "dust", Color(0.82, 0.78, 0.72, 0.45), 3, 0.5)
+	GameplayFx.jolt(visual, d * 0.012 + Vector3(0, -0.008, 0), 0.13)
 	Sfx.play("mine_" + String(def.get("species", "stone")), hit)
-	if def.get("species", "") in ["crystal", "starstone"]:
-		Sfx.play("sparkle", hit, -4.0)
+	if not _is_stone() and hp_frac < 0.75:
+		# the ore is showing: it glints when struck
+		GameplayFx.burst(hit + Vector3(0, 0.15, 0), "sparkle", vein.lightened(0.45), 5, 0.7)
+		if def.get("species", "") in ["crystal", "starstone"]:
+			Sfx.play("sparkle", hit, -6.0)
 
-## Broken open: a cracked, sunken rock stays for the shared harvest window.
+func _on_weak_hit_fx(player) -> void:
+	var d := dir_from(player)
+	var hit := _strike_point(d)
+	GameplayFx.burst(hit, "sparks", Color(1.0, 0.9, 0.6), 3, 0.6, -d + Vector3(0, 0.7, 0), 30.0)
+	Sfx.play("mine_" + String(def.get("species", "stone")), hit, -9.0, 1.35)
+
+## Health changed (every peer): cracks spread in stages from the first strike point; chunks split off.
+func hp_changed(frac: float) -> void:
+	super.hp_changed(frac)
+	if state != READY:
+		_frac = frac
+		return
+	for th in [0.66, 0.33]:
+		if _frac > th and frac <= th and frac > 0.0:
+			_break_chunk()
+	_frac = frac
+	if frac > 0.0 and frac < 1.0:
+		_grow_cracks(frac)
+
+static func crack_stage(frac: float) -> int:
+	var n := int(GameplayNodeDefs.TUNING.crack_stages)
+	return clampi(int(ceil((1.0 - frac) * n - 0.001)), 0, n)
+
+func _grow_cracks(frac: float) -> void:
+	if _crack_mat == null:
+		if _crack_shader == null:
+			_crack_shader = Shader.new()
+			_crack_shader.code = CRACK_SHADER
+		_crack_mat = ShaderMaterial.new()
+		_crack_mat.shader = _crack_shader
+		var d := hitter_dir()
+		_crack_mat.set_shader_parameter("origin_w", _strike_point(d if d != Vector3.ZERO else Vector3(0, 0, -1)))
+		_crack_mat.set_shader_parameter("cell", clampf(_size * 0.36, 0.22, 0.6))
+		var vein: Color = def.get("vein", ROCK_COL)
+		_crack_mat.set_shader_parameter("glow", Color(vein.r, vein.g, vein.b, 0.0 if _is_stone() else 1.0))
+		_crack_reach = 0.0
+		_apply_overlay(visual, _crack_mat)
+		_flash_mat = null          # the overlay slot now carries the cracks
+	var n := float(GameplayNodeDefs.TUNING.crack_stages)
+	var target := (0.35 + 2.1 * float(crack_stage(frac)) / n) * _size
+	if _crack_tw: _crack_tw.kill()
+	_crack_tw = create_tween()
+	_crack_tw.tween_method(func(r: float) -> void:
+		_crack_reach = r
+		_crack_mat.set_shader_parameter("reach", r), _crack_reach, target, 0.14).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+
+## White hit flash; while cracks own the overlay slot the flash is skipped (the cracks growing is the feedback).
+func _flash(strength := 0.45) -> void:
+	if _crack_mat != null:
+		return
+	super._flash(strength)
+
+func _clear_cracks() -> void:
+	if _crack_tw: _crack_tw.kill()
+	_crack_mat = null
+	_crack_reach = 0.0
+	_flash_mat = null
+	_apply_overlay(visual, null)
+
+func _break_chunk() -> void:
+	var d := hitter_dir()
+	if d == Vector3.ZERO: d = Vector3(0, 0, -1)
+	var p := _strike_point(d) + Vector3(0, 0.1, 0)
+	var vein: Color = def.get("vein", ROCK_COL)
+	GameplayFx.burst(p, "dust", Color(0.8, 0.76, 0.7, 0.6), 6, 1.0)
+	for i in 2:
+		var side := d.cross(Vector3.UP) * (1.0 if i == 0 else -1.0)
+		_fling(p, (-d * 1.6 + side * randf_range(0.6, 1.6) + Vector3(0, randf_range(2.2, 3.2), 0)), randf_range(0.16, 0.24) * _size,
+			vein if (not _is_stone() and i == 0) else ROCK_COL.lerp(Color("6f6a64"), float(randi() % 4) / 3.0))
+
+# ------------------------------------------------------------------ chunks
+static func chunk_mesh(i: int) -> ArrayMesh:
+	if _chunk_meshes.is_empty():
+		var rng := RandomNumberGenerator.new()
+		rng.seed = 7741
+		var t := (1.0 + sqrt(5.0)) / 2.0
+		var base := [Vector3(-1, t, 0), Vector3(1, t, 0), Vector3(-1, -t, 0), Vector3(1, -t, 0), Vector3(0, -1, t), Vector3(0, 1, t),
+			Vector3(0, -1, -t), Vector3(0, 1, -t), Vector3(t, 0, -1), Vector3(t, 0, 1), Vector3(-t, 0, -1), Vector3(-t, 0, 1)]
+		var faces := [[0, 11, 5], [0, 5, 1], [0, 1, 7], [0, 7, 10], [0, 10, 11], [1, 5, 9], [5, 11, 4], [11, 10, 2], [10, 7, 6], [7, 1, 8],
+			[3, 9, 4], [3, 4, 2], [3, 2, 6], [3, 6, 8], [3, 8, 9], [4, 9, 5], [2, 4, 11], [6, 2, 10], [8, 6, 7], [9, 8, 1]]
+		for v in 4:
+			var pts := []
+			for b in base:
+				pts.append((b as Vector3).normalized() * Vector3(rng.randf_range(0.7, 1.15), rng.randf_range(0.5, 0.9), rng.randf_range(0.7, 1.15)))
+			var st := SurfaceTool.new()
+			st.begin(Mesh.PRIMITIVE_TRIANGLES)
+			for f in faces:
+				var a: Vector3 = pts[f[0]]
+				var b2: Vector3 = pts[f[1]]
+				var c: Vector3 = pts[f[2]]
+				var nrm := (c - a).cross(b2 - a).normalized()
+				for p in [a, b2, c]:
+					st.set_normal(nrm)      # flat facets: reads as broken stone
+					st.add_vertex(p)
+			_chunk_meshes.append(st.commit())
+	return _chunk_meshes[i % _chunk_meshes.size()]
+
+## One rock chunk on a ballistic arc: it lands, skids a little, rests, then sinks away.
+func _fling(from: Vector3, vel: Vector3, radius: float, color: Color, emissive := 0.0) -> void:
+	var parent := get_parent()
+	if parent == null:
+		return
+	var mi := MeshInstance3D.new()
+	mi.mesh = chunk_mesh(randi())
+	mi.material_override = GameplayAssets.mat(color, 0.9, emissive)
+	mi.scale = Vector3.ONE * radius
+	parent.add_child(mi)
+	mi.global_position = from
+	var ground := GameplayAssets.ground_y(from.x, from.z, global_position.y) + radius * 0.45
+	# time of flight until it meets the ground
+	var g := 12.0
+	var h := maxf(0.0, from.y - ground)
+	var t_land := (vel.y + sqrt(vel.y * vel.y + 2.0 * g * h)) / g
+	var spin := Vector3(randf_range(-7, 7), randf_range(-7, 7), randf_range(-7, 7))
+	var land := from + Vector3(vel.x, 0, vel.z) * t_land
+	land.y = ground
+	var skid := Vector3(vel.x, 0, vel.z) * 0.12
+	var tw := mi.create_tween()
+	tw.tween_method(func(t: float) -> void:
+		mi.global_position = from + vel * t + Vector3(0, -g, 0) * t * t * 0.5
+		mi.rotation = spin * t, 0.0, t_land, t_land)
+	tw.tween_callback(func() -> void:
+		GameplayFx.burst(land, "dust", Color(0.82, 0.78, 0.72, 0.4), 2, 0.5))
+	tw.tween_property(mi, "global_position", land + skid, 0.22).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	tw.parallel().tween_property(mi, "rotation", spin * t_land + spin.normalized() * 0.5, 0.22).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	tw.tween_interval(randf_range(1.4, 2.2))
+	tw.tween_property(mi, "scale", Vector3.ONE * 0.01, 0.35).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN)
+	tw.tween_callback(mi.queue_free)
+
+func _shatter(centre: Vector3, vein: Color) -> void:
+	var away := hitter_dir()
+	for i in 11:
+		var a := randf() * TAU
+		var out := Vector3(cos(a), 0, sin(a))
+		if away != Vector3.ZERO and out.dot(away) < -0.3:
+			out = -out            # most pieces fly away from the miner, not into their face
+		var ore := not _is_stone() and i % 3 == 0
+		_fling(centre + out * _size * 0.3 + Vector3(0, randf_range(-0.2, 0.25) * _top, 0),
+			out * randf_range(1.6, 3.6) + Vector3(0, randf_range(2.4, 4.6), 0), randf_range(0.14, 0.3) * _size,
+			vein if ore else ROCK_COL.lerp(Color("6f6a64"), float(randi() % 4) / 3.0), 0.5 if ore else 0.0)
+
+# ------------------------------------------------------------------ broken / harvest window
+## Ore nuggets and a slow twinkle on the rubble while it can still be gathered.
+func _set_glint(on: bool) -> void:
+	if not on:
+		if _glint:
+			_glint.queue_free()
+			_glint = null
+		return
+	if _glint or _is_stone():
+		return
+	var vein: Color = def.get("vein", ROCK_COL)
+	_glint = Node3D.new()
+	_glint.name = "OreGlint"
+	add_child(_glint)
+	var rng := node_rng()
+	for i in 5:
+		var mi := MeshInstance3D.new()
+		mi.mesh = chunk_mesh(i)
+		mi.material_override = GameplayAssets.mat(vein, 0.35, 0.9, 0.4)
+		var a := rng.randf() * TAU
+		mi.position = Vector3(cos(a), 0, sin(a)) * rng.randf_range(0.1, _size * 0.55) + Vector3(0, 0.12 + rng.randf() * 0.14, 0)
+		mi.rotation = Vector3(rng.randf(), rng.randf(), rng.randf()) * TAU
+		mi.scale = Vector3.ONE * rng.randf_range(0.07, 0.12) * clampf(_size, 0.7, 1.4)
+		_glint.add_child(mi)
+	var p := CPUParticles3D.new()
+	p.amount = 5
+	p.lifetime = 1.3
+	p.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
+	p.emission_box_extents = Vector3(_size * 0.55, 0.12, _size * 0.55)
+	p.position = Vector3(0, 0.3, 0)
+	p.gravity = Vector3(0, 0.15, 0)
+	p.initial_velocity_max = 0.05
+	var q := QuadMesh.new()
+	q.size = Vector2(0.2, 0.2)
+	p.mesh = q
+	var m := StandardMaterial3D.new()
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	m.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+	m.vertex_color_use_as_albedo = true
+	m.albedo_texture = GameplayFx.soft_texture()
+	p.material_override = m
+	var gr := Gradient.new()
+	var c := vein.lightened(0.5)
+	gr.set_color(0, Color(c, 0.0))
+	gr.add_point(0.3, Color(c, 0.95))
+	gr.set_color(gr.get_point_count() - 1, Color(c, 0.0))
+	p.color_ramp = gr
+	var sc := Curve.new()
+	sc.add_point(Vector2(0, 0.2))
+	sc.add_point(Vector2(0.3, 1.0))
+	sc.add_point(Vector2(1, 0.1))
+	p.scale_amount_curve = sc
+	_glint.add_child(p)
+
+## Broken open on the last hit: the rock bursts into chunks; rubble with glinting ore stays for the harvest window.
 func _on_grace_fx(instant: bool, _peer: int) -> void:
 	_frac = 1.0
-	if _crack_mat == null:
-		_crack_mat = StandardMaterial3D.new()
-		_crack_mat.albedo_color = Color(0.18, 0.15, 0.13, 0.35)
-		_crack_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-		_crack_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	_apply_overlay(visual, _crack_mat)
-	_flash_mat = null   # overlay slot now holds the crack tint
-	var cracked := _base_scale * Vector3(1.06, 0.72, 1.06)
+	_clear_cracks()
+	_set_collision(false)
+	visual.visible = false
+	visual.scale = _base_scale
+	_rubble.visible = true
+	_set_glint(true)
 	if instant:
-		visual.scale = cracked
 		return
 	var vein: Color = def.get("vein", ROCK_COL)
 	var centre := global_position + Vector3(0, _top * 0.5, 0)
 	Sfx.play("rock_break", centre)
-	GameplayFx.burst(centre, "stone", ROCK_COL.lerp(vein, 0.3), 14, 1.4)
-	GameplayFx.burst(centre, "dust", Color(0.82, 0.78, 0.72, 0.7), 12, 1.4)
-	var tw := create_tween()
-	tw.tween_property(visual, "scale", cracked, 0.25).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	GameplayFx.burst(centre, "dust", Color(0.82, 0.78, 0.72, 0.75), 16, 1.7)
+	GameplayFx.burst(centre, "sparks", Color(1.0, 0.9, 0.55) if _is_stone() else vein.lightened(0.3), 16, 1.3)
+	_shatter(centre, vein)
+	GameplayFx.kick_near(centre, 0.16, 14.0)
+	if not _is_stone():
+		GameplayFx.burst(centre, "sparkle", vein.lightened(0.45), 12, 1.0)
+		Sfx.play("sparkle", centre, -5.0)
+	# the rubble pile rises out of the dust: eased, no overshoot
+	var rest := _rubble.scale
+	_rubble.scale = rest * Vector3(1.0, 0.3, 1.0)
+	_rubble.create_tween().tween_property(_rubble, "scale", rest, 0.2).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 
 func grace_label() -> String:
 	return "Gather from Broken %s" % display_name()
 
 func _on_grace_hit_fx(player) -> void:
-	var hit := global_position + Vector3(0, _top * 0.4, 0) - dir_from(player) * _size * 0.6
-	GameplayFx.burst(hit, "stone", ROCK_COL, 8, 0.9)
+	var d := dir_from(player)
+	var hit := global_position + Vector3(0, 0.3, 0) - d * _size * 0.4
+	GameplayFx.burst(hit, "stone", ROCK_COL, 8, 0.9, -d + Vector3(0, 1, 0), 45.0)
+	if not _is_stone():
+		GameplayFx.burst(hit, "sparkle", Color(def.get("vein", ROCK_COL)).lightened(0.4), 6, 0.8)
 	Sfx.play("mine_" + String(def.get("species", "stone")), hit)
 
-## Grace over: the cracked rock shatters away and leaves rubble until it regrows.
+## Grace over: the ore is gone; plain rubble stays until the rock regrows.
 func _on_despawn_fx(instant: bool) -> void:
 	_set_collision(false)
+	_clear_cracks()
 	_rubble.visible = true
+	visual.visible = false
+	visual.scale = _base_scale
 	_frac = 1.0
-	_apply_overlay(visual, null)
+	_set_glint(false)
 	if instant:
-		visual.visible = false
-		visual.scale = _base_scale
 		return
-	var vein: Color = def.get("vein", ROCK_COL)
-	var centre := global_position + Vector3(0, _top * 0.5, 0)
-	Sfx.play("rock_break", centre)
-	GameplayFx.burst(centre, "dust", Color(0.82, 0.78, 0.72, 0.75), 18, 1.8)
-	GameplayFx.burst(centre, "sparks", vein.lightened(0.3), 16, 1.4)
-	_shatter(centre, vein)
-	var tw := create_tween()
-	tw.tween_property(visual, "scale", _base_scale * 0.2, 0.12).set_ease(Tween.EASE_IN)
-	tw.tween_callback(func() -> void:
-		visual.visible = false
-		visual.scale = _base_scale)
-	if not _is_stone():
-		GameplayFx.burst(centre, "sparkle", vein.lightened(0.4), 10, 1.0)
-
-## Flying low-poly fragments with simple ballistic motion.
-func _shatter(centre: Vector3, vein: Color) -> void:
-	var parent := get_parent()
-	for i in 9:
-		var mi := GameplayAssets.mesh_node(GameplayAssets._sphere(randf_range(0.14, 0.28) * _size, randf_range(0.2, 0.4) * _size, 5, 2),
-			vein if (not _is_stone() and i % 3 == 0) else ROCK_COL.lerp(Color("6f6a64"), randf()))
-		parent.add_child(mi)
-		mi.global_position = centre
-		var a := randf() * TAU
-		var v := Vector3(cos(a) * randf_range(2.0, 4.0), randf_range(3.0, 6.0), sin(a) * randf_range(2.0, 4.0))
-		var spin := Vector3(randf_range(-9, 9), randf_range(-9, 9), randf_range(-9, 9))
-		var ground := global_position.y + 0.1
-		var tw := mi.create_tween()
-		tw.tween_method(func(t: float) -> void:
-			var p := centre + v * t + Vector3(0, -9.8, 0) * t * t * 0.5
-			p.y = maxf(p.y, ground)
-			mi.global_position = p
-			mi.rotation = spin * t, 0.0, 0.9, 0.9)
-		tw.tween_property(mi, "scale", Vector3.ONE * 0.01, 0.6).set_delay(0.4)
-		tw.tween_callback(mi.queue_free)
+	GameplayFx.burst(global_position + Vector3(0, 0.3, 0), "dust", Color(0.82, 0.78, 0.72, 0.6), 8, 1.2)
 
 func _on_respawn_fx(instant: bool) -> void:
-	_apply_overlay(visual, null)
-	_flash_mat = null
+	_clear_cracks()
+	_set_glint(false)
 	_rubble.visible = false
 	visual.scale = _base_scale
 	visual.visible = true

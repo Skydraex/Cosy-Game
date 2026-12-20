@@ -206,7 +206,7 @@ func _build_markers() -> void:
 	_m("quarry_entrance", qp[qp.size() - 2].x, qp[qp.size() - 2].y)
 	_m("meadow_hill", Layout.MEADOW.center.x - 6.0, Layout.MEADOW.center.z - 6.0)
 	_m("windmill_field", 52, -2)
-	var pond_names := ["pond_forest", "pond_village", "pond_meadow"]
+	var pond_names := ["pond_forest", "pond_village", "pond_meadow", "pond_garden"]
 	for i in WorldFeatures.PONDS.size():
 		var pc: Vector2 = WorldFeatures.PONDS[i][0]
 		var pr: float = WorldFeatures.PONDS[i][1]

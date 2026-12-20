@@ -8,6 +8,9 @@ var _tabs := ButtonGroup.new()
 var _list: VBoxContainer
 var _detail: VBoxContainer
 var _sel := ""
+var _groups: Array = []      # v13 interiors hook: only these recipe groups (Forge = Smelting, Anvil = Tools)
+var _fixed_title := ""
+var _tab_row: Control
 
 func _init() -> void:
 	super()
@@ -16,6 +19,7 @@ func _init() -> void:
 
 func _build() -> void:
 	var tabs := UiStyle.hbox(8)
+	_tab_row = tabs
 	win.body.add_child(tabs)
 	for t in [["workbench", "Workbench"], ["cooking", "Cooking"]]:
 		var b := UiStyle.button(t[1], "TabButton", 150)
@@ -56,14 +60,26 @@ func open(p_data: Dictionary) -> void:
 	if st != "" and st != _station:
 		_station = st
 		_sel = ""
+	# v13 interiors hook: the smithy's Forge and Anvil open with a group filter and their own title
+	var g = p_data.get("groups", [])
+	_groups = (g as Array).duplicate() if g is Array else []
+	_fixed_title = String(p_data.get("title", ""))
+	if _tab_row: _tab_row.visible = _groups.is_empty()
+	_sel = "" if not _groups.is_empty() else _sel
 	super(p_data)
 
 func refresh() -> void:
 	if _list == null: return
-	set_title("Cooking" if _station == "cooking" else "Crafting")
+	set_title(_fixed_title if _fixed_title != "" else ("Cooking" if _station == "cooking" else "Crafting"))
 	for b in _tabs.get_buttons(): b.set_pressed_no_signal(b.get_meta("station") == _station)
 	UiStyle.clear(_list)
 	var rs := UiGp.recipes().filter(func(r): return String(r.get("station", "")) == _station)
+	# v13: bars are smelted at the Forge and tools made at the Anvil in the smithy, not at a plain workbench
+	var smithy: Array = Recipes.SMITHY_GROUPS if VillageInteriors.replaces_outdoor_stations() else []
+	if not _groups.is_empty():
+		rs = rs.filter(func(r): return String(r.get("group", "")) in _groups)
+	elif _station == "workbench" and not smithy.is_empty():
+		rs = rs.filter(func(r): return not (String(r.get("group", "")) in smithy))
 	var first_seen := {}
 	for r in rs:
 		var gname0 := String(r.get("group", ""))

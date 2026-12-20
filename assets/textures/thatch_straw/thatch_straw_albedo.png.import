@@ -3,15 +3,16 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://dnlraki25eqlh"
-path="res://.godot/imported/thatch_straw_albedo.png-ffe4b8ee3213ca594be9791b2db670b7.ctex"
+path.s3tc="res://.godot/imported/thatch_straw_albedo.png-ffe4b8ee3213ca594be9791b2db670b7.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/textures/thatch_straw/thatch_straw_albedo.png"
-dest_files=["res://.godot/imported/thatch_straw_albedo.png-ffe4b8ee3213ca594be9791b2db670b7.ctex"]
+dest_files=["res://.godot/imported/thatch_straw_albedo.png-ffe4b8ee3213ca594be9791b2db670b7.s3tc.ctex"]
 
 [params]
 

@@ -3,15 +3,16 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://c7ou7ulyn2ubn"
-path="res://.godot/imported/roof_shake_rough.png-8b8ad7d6b66c7c14eff48b9acc1893b1.ctex"
+path.s3tc="res://.godot/imported/roof_shake_rough.png-8b8ad7d6b66c7c14eff48b9acc1893b1.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/textures/roof_shake/roof_shake_rough.png"
-dest_files=["res://.godot/imported/roof_shake_rough.png-8b8ad7d6b66c7c14eff48b9acc1893b1.ctex"]
+dest_files=["res://.godot/imported/roof_shake_rough.png-8b8ad7d6b66c7c14eff48b9acc1893b1.s3tc.ctex"]
 
 [params]
 

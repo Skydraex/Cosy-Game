@@ -1,0 +1,308 @@
+extends Node3D
+## Movement-feel test (Movement specialist, playtest P5/P6/P23). Real input actions drive one local Player on a small
+## course: walk -> run (over a step) -> turn -> jump -> land -> stop, then pose locks, water rescue, Unstuck, boxed-in,
+## fall-out and remote-player smoothness. Prints "[mv] PASS/FAIL ..." lines; exit code 1 on any FAIL.
+##   headless (logic only):  tools/godot.sh --headless --fixed-fps 30 res://tests/movement_feel.tscn
+##   with frames (local):    ... --fixed-fps 30 res://tests/movement_feel.tscn -- --out=/tmp/mv   (PNG frames + mv_log.csv)
+const WORLD_STUB := "extends Node\nfunc height_at(x: float, _z: float) -> float:\n\treturn 0.0 if x < 20.0 else -3.0\nfunc is_water(x: float, _z: float) -> bool:\n\treturn x > 20.0\n"
+var player: Player
+var out_dir := ""
+var fails := 0
+var t := 0.0
+var rows: Array = []
+
+func _ready() -> void:
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--out="): out_dir = a.trim_prefix("--out=")
+	if out_dir != "": DirAccess.make_dir_recursive_absolute(out_dir)
+	var env := WorldEnvironment.new()
+	env.environment = Environment.new()
+	env.environment.background_mode = Environment.BG_COLOR
+	env.environment.background_color = Color(0.72, 0.84, 0.93)
+	env.environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	env.environment.ambient_light_color = Color(0.8, 0.8, 0.85)
+	env.environment.ambient_light_energy = 0.7
+	add_child(env)
+	var sun := DirectionalLight3D.new()
+	sun.rotation_degrees = Vector3(-50, 30, 0)
+	add_child(sun)
+	_box(Vector3(-10, -0.5, 0), Vector3(60, 1, 80), Color(0.55, 0.72, 0.42))      # ground: x -40..20
+	_box(Vector3(30, -3.5, 0), Vector3(20, 1, 80), Color(0.3, 0.45, 0.6))         # lake bed at y = -3: x 20..40
+	_box(Vector3(0, 0.15, -6), Vector3(6, 0.3, 2), Color(0.7, 0.6, 0.5))          # 0.3 m step across the run
+	for i in 12:                                                                    # height reference posts (1 m bands)
+		_post(Vector3(-1.6, 0, -float(i) * 2.0))
+		_post(Vector3(1.0 + float(i) * 2.0, 0, -16.0))
+	player = Player.new()
+	player.setup({"peer_id": 1, "name": "Mover", "appearance": CharacterModel.default_appearance(), "position": Vector3(0, 0.05, 0)})
+	add_child(player)
+	await get_tree().create_timer(0.6).timeout
+	await _run()
+	print("[mv] DONE fails=%d" % fails)
+	get_tree().quit(1 if fails > 0 else 0)
+
+func _check(ok: bool, what: String) -> void:
+	if not ok: fails += 1
+	print("[mv] %s %s" % ["PASS" if ok else "FAIL", what])
+
+func _frames(secs: float, shots: Array = [], tag := "") -> void:
+	var n := maxi(1, int(round(secs * 30.0)))
+	for i in n:
+		await get_tree().process_frame
+		t += 1.0 / 30.0
+		var m := player.model
+		var hips := m.skeleton.find_bone("Hips" if m.rig_kind == "humanoid" else "hips")
+		var head := m.skeleton.find_bone("Head" if m.rig_kind == "humanoid" else "head")
+		var hy: float = (m.skeleton.global_transform * m.skeleton.get_bone_global_pose(hips)).origin.y
+		var hdy: float = (m.skeleton.global_transform * m.skeleton.get_bone_global_pose(head)).origin.y
+		var vp := player.visual_position()
+		rows.append({"t": t, "tag": tag, "x": vp.x, "y": vp.y, "z": vp.z, "body_y": player.global_position.y, "hips": hy - vp.y, "head": hdy - vp.y,
+			"speed": player.net_speed, "air": player.net_air, "cam_y": player.camera.global_position.y, "yaw": player._yaw,
+			"roll": m._lean.x, "scale_y": m._base.scale.y})
+		if out_dir != "":
+			for s in shots:
+				if absf(float(i) / 30.0 - float(s)) < 0.5 / 30.0:
+					await RenderingServer.frame_post_draw
+					get_viewport().get_texture().get_image().save_png("%s/f_%05.2f_%s.png" % [out_dir, t, tag])
+
+func _seg(tag: String, from := 0.0) -> Array:
+	var out: Array = []
+	var t0 := INF
+	for r in rows:
+		if r.tag == tag:
+			if t0 == INF: t0 = r.t
+			if r.t - t0 >= from: out.append(r)
+	return out
+
+func _range(rs: Array, key: String) -> float:
+	var lo := INF
+	var hi := -INF
+	for r in rs:
+		lo = minf(lo, r[key])
+		hi = maxf(hi, r[key])
+	return hi - lo if hi >= lo else 0.0
+
+func _run() -> void:
+	var p := player
+	var tune: Resource = p.tune
+	p.camera.yaw = 0.0
+	p.camera.pitch = deg_to_rad(-9.0)
+	print("[mv] rig=", p.model.rig_kind, " loco clips=", p.model.loco_clips(), " natural=", p.model.loco_speeds())
+	for k in CharacterModel.level_report:
+		var r: Dictionary = CharacterModel.level_report[k]
+		print("[mv] hips travel %-28s %.3f m -> %.3f m" % [k, r.before, r.after])
+	# ------------------------------------------------------------ the course
+	await _frames(0.6, [0.3], "idle")
+	Input.action_press("move_forward", 0.5)
+	await _frames(1.5, [0.7, 1.0, 1.3], "walk")
+	Input.action_press("move_forward", 1.0)
+	await _frames(2.0, [0.5, 0.63, 0.76, 1.5, 1.63, 1.76], "run")
+	Input.action_release("move_forward")
+	Input.action_press("move_right")
+	await _frames(1.2, [0.1, 0.25, 0.45, 0.9], "turn")
+	Input.action_press("jump")
+	await _frames(0.07, [], "jump")
+	Input.action_release("jump")
+	await _frames(1.1, [0.1, 0.22, 0.34, 0.46, 0.6, 0.75], "jump")
+	var stop_from := p.global_position
+	Input.action_release("move_right")
+	await _frames(1.0, [0.15, 0.8], "stop")
+	var stop_dist := p.global_position.distance_to(stop_from)
+
+	var walk := _seg("walk", 0.7)
+	var run_flat := _seg("run", 1.3)            # past the step
+	var run_all := _seg("run")
+	var jump := _seg("jump")
+	var idle := _seg("idle")
+	print("[mv] walk speed %.2f  run speed %.2f" % [walk[-1].speed, run_flat[-1].speed])
+	print("[mv] hips vertical travel: idle %.3f  walk %.3f  run %.3f m   head: walk %.3f run %.3f" % [_range(idle, "hips"), _range(walk, "hips"), _range(run_flat, "hips"), _range(walk, "head"), _range(run_flat, "head")])
+	_check(_range(walk, "hips") < 0.045, "walk: hips stay level (< 4.5 cm travel)")
+	_check(_range(run_flat, "hips") < 0.05, "run: hips stay level (< 5 cm travel)")
+	_check(_range(idle, "hips") < 0.02, "idle: body holds still (< 2 cm)")
+	_check(_range(run_flat, "cam_y") < 0.02, "run: camera height does not bob (%.3f m)" % _range(run_flat, "cam_y"))
+	_check(absf(run_flat[-1].speed - float(tune.run_speed)) < 0.15, "run speed is steady at tune.run_speed")
+	var max_dy := 0.0
+	var max_body_dy := 0.0
+	for i in range(1, run_all.size()):
+		max_dy = maxf(max_dy, absf(run_all[i].y - run_all[i - 1].y))
+		max_body_dy = maxf(max_body_dy, absf(run_all[i].body_y - run_all[i - 1].body_y))
+	print("[mv] 0.3 m step: collider moved up to %.3f m in one frame, drawn body at most %.3f m" % [max_body_dy, max_dy])
+	_check(max_dy < 0.16, "step-up is eased for the drawn body")
+	var apex := 0.0
+	var air_frames := 0
+	var min_scale := 1.0
+	var y_ground: float = jump[0].y
+	for r in jump:
+		apex = maxf(apex, r.y - y_ground)
+		if r.air == 1: air_frames += 1
+		min_scale = minf(min_scale, r.scale_y)
+	print("[mv] jump: apex %.2f m, air time %.2f s, deepest landing squash %.1f %%, camera travel %.2f m" % [apex, air_frames / 30.0, (1.0 - min_scale) * 100.0, _range(jump, "cam_y")])
+	_check(apex > 0.5 and apex < 1.0, "jump is low and soft (0.5 .. 1.0 m)")
+	_check(air_frames / 30.0 < 0.75, "jump settles quickly (< 0.75 s in the air)")
+	_check(min_scale > 0.95, "no squash-and-stretch pogo on landing")
+	var turn := _seg("turn")
+	var max_roll := 0.0
+	for r in turn: max_roll = maxf(max_roll, absf(rad_to_deg(r.roll)))
+	print("[mv] turn: max lean %.1f deg; stop distance %.2f m" % [max_roll, stop_dist])
+	_check(max_roll > 1.0 and max_roll <= float(tune.lean_turn_deg) + 0.5, "body leans into the turn, gently")
+	_check(stop_dist > 0.15 and stop_dist < 0.9, "stops with a short glide, no slide")
+	if out_dir != "":
+		var f := FileAccess.open(out_dir + "/mv_log.csv", FileAccess.WRITE)
+		f.store_line("t,tag,x,y,z,body_y,hips,head,speed,air,cam_y,roll_deg")
+		for r in rows:
+			f.store_line("%.3f,%s,%.3f,%.3f,%.3f,%.3f,%.4f,%.4f,%.2f,%d,%.3f,%.2f" % [r.t, r.tag, r.x, r.y, r.z, r.body_y, r.hips, r.head, r.speed, r.air, r.cam_y, rad_to_deg(r.roll)])
+		f.close()
+
+	# ------------------------------------------------------------ poses: no travelling while lying / sitting
+	var pinged := [0]
+	p.move_intent_while_posed.connect(func(): pinged[0] += 1)
+	var lie_clip := "hv/bed_sleep" if CharacterModel.has_animation("hv/bed_sleep") else "Lie_Idle"
+	p.play_action(lie_clip, 30.0, "", true)
+	await _frames(0.3, [], "lie")
+	var at := p.global_position
+	Input.action_press("move_forward")
+	await _frames(0.8, [], "lie")
+	Input.action_press("jump")
+	await _frames(0.2, [], "lie")
+	Input.action_release("jump")
+	_check(p.global_position.distance_to(at) < 0.01, "lying: move / jump input does not move the body")
+	_check(pinged[0] > 0, "lying: move input raises move_intent_while_posed (get-up request)")
+	p.cancel_action()
+	await _frames(0.5, [], "lie")
+	_check(p.global_position.distance_to(at) > 0.5, "after getting up you can move again")
+	Input.action_release("move_forward")
+	await _frames(0.6, [], "sit")
+	p.emote("sit")
+	await _frames(1.2, [], "sit")
+	at = p.global_position
+	Input.action_press("move_forward")
+	await _frames(0.4, [], "sit")
+	_check(p.global_position.distance_to(at) < 0.01, "sitting: input stands you up first (no sliding in the pose)")
+	await _frames(0.9, [], "sit")
+	_check(p.global_position.distance_to(at) > 0.5, "after standing up you move")
+	Input.action_release("move_forward")
+	await _frames(0.5, [], "sit")
+
+	# ------------------------------------------------------------ water, Unstuck, fall-out (stub world: lake at x > 20)
+	var ws := GDScript.new()
+	ws.source_code = WORLD_STUB
+	ws.reload()
+	var world := Node.new()
+	world.set_script(ws)
+	add_child(world)
+	p._world = world
+	var reasons: Array = []
+	p.rescued.connect(func(r): reasons.append(r))
+	p.teleport_to(Vector3(12, 0.05, 0))
+	await _frames(0.3, [], "water")
+	# real input: sprint at the lake and jump in
+	Input.action_press("move_right")
+	Input.action_press("sprint")
+	var jumped := false
+	for i in 120:
+		await _frames(1.0 / 30.0, [], "water")
+		if not jumped and p.global_position.x > 17.6:
+			jumped = true
+			Input.action_press("jump")
+		elif jumped:
+			Input.action_release("jump")
+		if not reasons.is_empty(): break
+	Input.action_release("move_right")
+	Input.action_release("sprint")
+	Input.action_release("jump")
+	await _frames(1.0, [], "water")
+	print("[mv] sprint-jump at the lake: rescued=", reasons, " ended at ", p.global_position)
+	_check(p.global_position.x < 20.0 and p.global_position.y > -0.2, "after jumping at the lake you end up standing on the shore")
+	# fell in (as in the playtest)
+	reasons.clear()
+	p.teleport_to(Vector3(26, -2.9, 3))
+	await _frames(1.2, [], "water")
+	_check("water" in reasons, "deep water: automatic rescue")
+	_check(p.global_position.x < 20.0 and p.global_position.x > 17.0 and absf(p.global_position.z - 3.0) < 3.0 and p.is_on_floor(), "rescue lands on the NEAREST shore, standing (%s)" % str(p.global_position))
+	await _frames(0.4, [], "water")
+	_check(not p._rescue_busy and p.global_position.x < 20.0, "no rescue loop on the shore")
+	# Unstuck
+	reasons.clear()
+	Input.action_press("move_left")
+	await _frames(1.5, [], "unstuck")
+	Input.action_release("move_left")
+	await _frames(0.4, [], "unstuck")
+	at = p.global_position
+	p.unstuck()
+	await _frames(1.0, [], "unstuck")
+	_check("unstuck" in reasons and p.global_position.distance_to(at) > 2.0 and p.global_position.distance_to(at) < 12.0 and p.is_on_floor(), "Unstuck moves you to a nearby safe spot (%.1f m away)" % p.global_position.distance_to(at))
+	# boxed in by geometry: four walls tight around the player -> automatic rescue while trying to move
+	reasons.clear()
+	at = p.global_position
+	for o in [Vector3(0.6, 0, 0), Vector3(-0.6, 0, 0), Vector3(0, 0, 0.6), Vector3(0, 0, -0.6)]:
+		_box(at + o + Vector3(0, 1.0, 0), Vector3(0.4, 2.0, 1.6) if o.x != 0.0 else Vector3(1.6, 2.0, 0.4), Color(0.5, 0.4, 0.3))
+	Input.action_press("move_forward")
+	await _frames(float(tune.stuck_seconds) + 2.0, [], "boxed")
+	Input.action_release("move_forward")
+	await _frames(0.5, [], "boxed")
+	_check("stuck" in reasons and p.global_position.distance_to(at) > 1.5, "boxed in by geometry: automatic rescue (%s)" % str(reasons))
+	# fell out of the world
+	reasons.clear()
+	p.teleport_to(Vector3(0, -80, 0))
+	await _frames(1.2, [], "fell")
+	_check("fell" in reasons and p.global_position.y > -0.5 and p.is_on_floor(), "fall out of the world: back on the ground")
+
+	# ------------------------------------------------------------ co-op: a remote player fed at 20 Hz is drawn evenly
+	var remote := Player.new()
+	remote.setup({"peer_id": 2, "name": "Friend", "appearance": CharacterModel.default_appearance(), "position": Vector3(-20, 0.05, 10)})
+	add_child(remote)
+	var speeds: Array = []
+	var clock := 0.0
+	var feed := 0.0
+	var prev := remote.global_position
+	for i in 120:
+		clock += 1.0 / 30.0
+		feed += 1.0 / 30.0
+		if feed >= 0.05 - 0.0001:
+			feed -= 0.05
+			remote.net_pos = Vector3(-20.0 + 4.8 * clock, 0.05, 10.0)
+			remote.net_yaw = -PI / 2.0
+			remote.net_speed = 4.8
+		await get_tree().process_frame
+		var sp := remote.global_position.distance_to(prev) * 30.0
+		prev = remote.global_position
+		if i > 30: speeds.append(sp)
+	var lo := INF
+	var hi := -INF
+	for s in speeds:
+		lo = minf(lo, s)
+		hi = maxf(hi, s)
+	var rb := float(remote.model.anim_tree.get("parameters/loco/blend_position"))
+	print("[mv] remote player drawn speed at 4.8 m/s fed at 20 Hz: min %.2f max %.2f m/s; gait blend %.2f" % [lo, hi, rb])
+	_check(not remote.is_local(), "second player is a remote one")
+	_check(lo > 4.3 and hi < 5.3, "remote player moves at an even speed (no 20 Hz pulsing)")
+	_check(rb > 1.8, "remote player shows the run gait")
+
+func _box(pos: Vector3, size: Vector3, col: Color) -> void:
+	var body := StaticBody3D.new()
+	body.position = pos
+	var cs := CollisionShape3D.new()
+	var bs := BoxShape3D.new()
+	bs.size = size
+	cs.shape = bs
+	body.add_child(cs)
+	var mi := MeshInstance3D.new()
+	var bm := BoxMesh.new()
+	bm.size = size
+	mi.mesh = bm
+	var m := StandardMaterial3D.new()
+	m.albedo_color = col
+	mi.material_override = m
+	body.add_child(mi)
+	add_child(body)
+
+func _post(pos: Vector3) -> void:
+	for k in 2:
+		var mi := MeshInstance3D.new()
+		var bm := BoxMesh.new()
+		bm.size = Vector3(0.08, 1.0, 0.08)
+		mi.mesh = bm
+		var m := StandardMaterial3D.new()
+		m.albedo_color = Color(0.95, 0.95, 0.9) if k == 0 else Color(0.85, 0.3, 0.25)
+		mi.material_override = m
+		mi.position = pos + Vector3(0, 0.5 + float(k), 0)
+		add_child(mi)

@@ -1,0 +1,120 @@
+{
+ "greetings": {
+  "morning": [
+   "Morning! Stock is on. Do not lift that lid.",
+   "Early! Good. The bread is still warm. Take the end piece.",
+   "Morning. Have you eaten? That was not a question."
+  ],
+  "afternoon": [
+   "Afternoon! Taste this. No, the other spoon.",
+   "Kitchen is open. Sit in the dining room, I will bring something.",
+   "You look like someone who skipped lunch. Fix that."
+  ],
+  "evening": [
+   "Evening! Supper is up. The stew is nearly there.",
+   "Busy tonight. Mind the hot pans and come round to the pass.",
+   "Marigold has the hall singing. I have the kitchen humming. Good night for it."
+  ],
+  "night": [
+   "Still up? There is soup on the back of the range. Help yourself.",
+   "Kitchen is closed. The kettle is not.",
+   "Go to bed. Take a pasty with you."
+  ]
+ },
+ "weather": {
+  "clear": [
+   "Pies on the sill today. If one goes missing I will know it was Pip."
+  ],
+  "cloudy": [
+   "Grey sky, bright soup. That is the rule."
+  ],
+  "rain": [
+   "Rain on the roof and onions in the pan. Best sound there is.",
+   "Soup weather! Bring me anything green."
+  ],
+  "storm": [
+   "Everyone is sheltering in the hall. Good. Captive diners."
+  ],
+  "fog": [
+   "Could not see the herb garden this morning. Picked by smell."
+  ],
+  "windy": [
+   "Hold the door! My flour!"
+  ],
+  "rainbow": [
+   "A rainbow! Right, pudding for everyone."
+  ]
+ },
+ "friendship": {
+  "1": [
+   "Tansy. This is my kitchen. Those are my ranges. You may use them if you clean as you go.",
+   "A dish is a promise you make with your hands.",
+   "The pass is where I teach. Bring coins, an appetite and a little patience."
+  ],
+  "2": [
+   "You stir like you mean it now. Good.",
+   "I cooked on a barge once. The galley was a cupboard. I miss nothing about it but the river.",
+   "Ask Juniper for her sweet herb. Then ask me what to do with it."
+  ],
+  "3": [
+   "I keep a ledger of the old festival dishes. Half the pages are guesses.",
+   "Marigold says a tavern is a kitchen with more chairs. She is right and I will never tell her.",
+   "When you cook for someone, watch their shoulders. They drop when it is good."
+  ],
+  "4": [
+   "I followed the smell of onion soup into this valley. I have been trying to make one as good ever since.",
+   "You have a cook's hands. Burned in two places and happy about it.",
+   "There is a stool by the range for you. Sit. Taste. Tell me the truth."
+  ],
+  "5": [
+   "Nearly there. That is what I say about every dish. About this valley too. Nearly there, and getting closer.",
+   "The last page of the ledger is blank. I think we write that one together.",
+   "You made the kitchen feel like a home. I only made it smell like one."
+  ]
+ },
+ "idle": [
+  "Nearly there...",
+  "More thyme. No. Yes. More thyme.",
+  "Hm-hm, bubble bubble...",
+  "Who moved my ladle?"
+ ],
+ "gift": {
+  "love": [
+   "Oh, look at that! That is going straight into tonight's special.",
+   "Perfect. You have an eye. Stay for supper."
+  ],
+  "like": [
+   "Lovely. I will find it a good pot.",
+   "Thank you! The stew will be glad of it."
+  ],
+  "neutral": [
+   "Thank you. I am sure it will be useful.",
+   "Kind of you. On the shelf it goes."
+  ],
+  "dislike": [
+   "In my kitchen? No, no. Outside with that.",
+   "I cannot cook that. I have tried. We do not speak of it."
+  ]
+ },
+ "farewell": [
+  "Eat something!",
+  "Mind the step, and come back hungry."
+ ],
+ "events": {
+  "plaza_picnic": [
+   "Picnic! I have six pies and no patience. Carry these."
+  ],
+  "music_night": [
+   "Music night means late suppers. I will keep the stew warm."
+  ],
+  "giant_crop": [
+   "A giant crop! Bring it to my kitchen. All of it."
+  ],
+  "merchant": [
+   "A merchant! If they have pepper, do not let them leave."
+  ],
+  "lantern_night": [
+   "Lantern night. I have made the old festival buns. Nearly right, this year."
+  ]
+ }
+}

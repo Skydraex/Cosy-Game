@@ -3,15 +3,16 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://bad7617v27j7r"
-path="res://.godot/imported/plaster_butter_rough.png-ff089fb6046c02a3929358ed459ed1ee.ctex"
+path.s3tc="res://.godot/imported/plaster_butter_rough.png-ff089fb6046c02a3929358ed459ed1ee.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/textures/plaster_butter/plaster_butter_rough.png"
-dest_files=["res://.godot/imported/plaster_butter_rough.png-ff089fb6046c02a3929358ed459ed1ee.ctex"]
+dest_files=["res://.godot/imported/plaster_butter_rough.png-ff089fb6046c02a3929358ed459ed1ee.s3tc.ctex"]
 
 [params]
 

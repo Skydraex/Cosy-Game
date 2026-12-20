@@ -3,15 +3,16 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://dovvorrmictnk"
-path="res://.godot/imported/bark_maple_normal.png-dda51e64e2a130ab031442edcf93a00a.ctex"
+path.s3tc="res://.godot/imported/bark_maple_normal.png-dda51e64e2a130ab031442edcf93a00a.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/textures/bark_maple/bark_maple_normal.png"
-dest_files=["res://.godot/imported/bark_maple_normal.png-dda51e64e2a130ab031442edcf93a00a.ctex"]
+dest_files=["res://.godot/imported/bark_maple_normal.png-dda51e64e2a130ab031442edcf93a00a.s3tc.ctex"]
 
 [params]
 

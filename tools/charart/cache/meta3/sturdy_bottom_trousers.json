@@ -1,0 +1,36 @@
+{
+ "label": "Comfy Trousers",
+ "colours": {
+  "primary": "Trousers",
+  "secondary": "Waistband"
+ },
+ "fabric": {
+  "primary": "fabric_corduroy",
+  "secondary": "fabric_cotton"
+ },
+ "slot": "bottom",
+ "id": "trousers",
+ "build": "sturdy",
+ "tris": 7422,
+ "mask": [
+  [
+   [
+    0.0,
+    -1.0,
+    -0.0,
+    0.18986
+   ],
+   [
+    0.0,
+    1.0,
+    -0.0,
+    -1.1313
+   ]
+  ]
+ ],
+ "materials": [
+  "primary",
+  "secondary"
+ ],
+ "hides": []
+}

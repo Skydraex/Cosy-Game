@@ -3,15 +3,16 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://bifaodbjmhj65"
-path="res://.godot/imported/roof_teal_rough.png-e9d2a61fcc728b9b9ed8aa69ac906b0d.ctex"
+path.s3tc="res://.godot/imported/roof_teal_rough.png-e9d2a61fcc728b9b9ed8aa69ac906b0d.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/textures/roof_teal/roof_teal_rough.png"
-dest_files=["res://.godot/imported/roof_teal_rough.png-e9d2a61fcc728b9b9ed8aa69ac906b0d.ctex"]
+dest_files=["res://.godot/imported/roof_teal_rough.png-e9d2a61fcc728b9b9ed8aa69ac906b0d.s3tc.ctex"]
 
 [params]
 

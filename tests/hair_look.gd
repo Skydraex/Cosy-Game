@@ -24,28 +24,31 @@ func _ready() -> void:
 	sun.light_energy = 1.1
 	add_child(sun)
 	var n := styles.size()
-	for row in 2:
-		for i in n:
-			var m := CharacterModel.new()
-			add_child(m)
-			var ap := CharacterModel.default_appearance()
-			ap["hair"] = "ca_hk_" + styles[i]
-			ap["hair_color"] = colors[i % colors.size()]
-			if ap.has("hat"): ap["hat"] = "none"
-			m.set_appearance(ap)
-			m.secondary_motion = false
-			m.position = Vector3((i - (n - 1) * 0.5) * 0.53, -row * 0.62, 0)
-			m.rotation.y = deg_to_rad(-22.0 if row == 0 else 158.0)
-			print("HAIRLOOK ", styles[i], " -> ", m.get_appearance().get("hair"))
+	var models: Array = []
+	for i in n:
+		var m := CharacterModel.new()
+		add_child(m)
+		var ap := CharacterModel.default_appearance()
+		ap["hair"] = "ca_hk_" + styles[i]
+		ap["hair_color"] = colors[i % colors.size()]
+		if ap.has("hat"): ap["hat"] = "none"
+		m.set_appearance(ap)
+		m.secondary_motion = false
+		m.position = Vector3((i - (n - 1) * 0.5) * 0.4, 0, 0)
+		models.append(m)
+		print("HAIRLOOK ", styles[i], " -> ", m.get_appearance().get("hair"))
 	var cam := Camera3D.new()
 	add_child(cam)
 	cam.projection = Camera3D.PROJECTION_ORTHOGONAL
-	cam.size = 1.24
-	cam.position = Vector3(0, 1.5 - 0.31, 4.0)
+	cam.size = 0.9
+	cam.position = Vector3(0, 1.47, 4.0)
 	cam.current = true
 	print("HAIRLOOK renderer=", RenderingServer.get_current_rendering_method())
-	await get_tree().create_timer(0.6).timeout
-	await RenderingServer.frame_post_draw
-	get_viewport().get_texture().get_image().save_png(String(args.get("out", "/tmp/hair_look.png")))
+	var out := String(args.get("out", "/tmp/hair_look.png")).get_basename()
+	for view in [["front", -20.0], ["side", 90.0], ["back", 160.0]]:
+		for m in models: m.rotation.y = deg_to_rad(view[1])
+		await get_tree().create_timer(0.5).timeout
+		await RenderingServer.frame_post_draw
+		get_viewport().get_texture().get_image().save_png("%s_%s.png" % [out, view[0]])
 	print("HAIRLOOK saved")
 	get_tree().quit()

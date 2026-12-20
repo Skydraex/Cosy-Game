@@ -3,15 +3,16 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://by0he2qtpe15n"
-path="res://.godot/imported/bark_maple_albedo.png-14878b65aca300486edb1f995044ebce.ctex"
+path.s3tc="res://.godot/imported/bark_maple_albedo.png-14878b65aca300486edb1f995044ebce.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/textures/bark_maple/bark_maple_albedo.png"
-dest_files=["res://.godot/imported/bark_maple_albedo.png-14878b65aca300486edb1f995044ebce.ctex"]
+dest_files=["res://.godot/imported/bark_maple_albedo.png-14878b65aca300486edb1f995044ebce.s3tc.ctex"]
 
 [params]
 

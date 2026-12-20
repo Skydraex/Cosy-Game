@@ -3,15 +3,16 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://bbk35o1gynaft"
-path="res://.godot/imported/metal_gold_rough.png-577a8b7ee5195708d40db945a411ef41.ctex"
+path.s3tc="res://.godot/imported/metal_gold_rough.png-577a8b7ee5195708d40db945a411ef41.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/textures/metal_gold/metal_gold_rough.png"
-dest_files=["res://.godot/imported/metal_gold_rough.png-577a8b7ee5195708d40db945a411ef41.ctex"]
+dest_files=["res://.godot/imported/metal_gold_rough.png-577a8b7ee5195708d40db945a411ef41.s3tc.ctex"]
 
 [params]
 

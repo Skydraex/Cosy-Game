@@ -21,10 +21,16 @@ static func get_recipe(id: String) -> Dictionary:
 ## GameState.profile.unlocks.recipes (Quests team).
 static func is_learned(id: String) -> bool:
 	var r := get_recipe(id)
-	if r.get("unlock", "") != "quest":
+	var tag := String(r.get("unlock", ""))
+	if tag == "":
 		return true
+	# v13 interiors hook: "quest" / "chef" recipes are learned by id; "tooltier_N" needs the smith's manual (ToolWear)
+	var key := id if tag in ["quest", "chef"] else tag
 	var unl = GameState.profile.get("unlocks", {})
-	return unl is Dictionary and id in Array(unl.get("recipes", []))
+	return unl is Dictionary and key in Array(unl.get("recipes", []))
+
+## Recipe groups that are made in the smithy (Forge / Anvil), not at a plain workbench (v13).
+const SMITHY_GROUPS := ["Smelting", "Tools"]
 
 static func for_station(station: String) -> Array:
 	return all().filter(func(r): return r.station == station)
@@ -113,6 +119,8 @@ static func _build() -> void:
 				inputs["fiber"] = 4 * tier
 			var id := GameplayTiers.tool_id(base, tier)
 			_r(id, "workbench", inputs, id, 1, GameplayTiers.level_for(tier), xp_by_tier[tier], "Tools", 2.2, skill)
+			if _by_id.has(id):
+				_by_id[id]["unlock"] = ToolWear.manual_key(tier)   # v13: needs Brann's manual for the tier
 	# ---------------------------------------------------------- soil + bait
 	_r("quality_bed", "workbench", {"maple_log": 4, "plank": 6, "stone": 6}, "quality_bed", 1, 4, 30, "Farm", 1.4, "", true)
 	_r("star_lure", "workbench", {"gold_bar": 1, "crystal": 1}, "star_lure", 3, 8, 20, "Bait", 1.4, "fishing")
@@ -130,6 +138,9 @@ static func _build() -> void:
 	_r("berry_pie", "cooking", {"wild_berries": 4, "wheat": 2}, "berry_pie", 1, 3, 16, "Meals")
 	_r("veggie_stew", "cooking", {"carrot": 2, "potato": 1, "onion": 1}, "veggie_stew", 1, 4, 20, "Meals")
 	_r("pumpkin_soup", "cooking", {"pumpkin": 1, "onion": 1, "sweet_herb": 1}, "pumpkin_soup", 1, 5, 30, "Meals")
+	for cid in ToolWear.CHEF_RECIPES:   # v13: taught by the chef at the kitchen pass
+		if _by_id.has(cid):
+			_by_id[cid]["unlock"] = "chef"
 	_r("starlight_tea", "cooking", {"sweet_herb": 2, "wildflower": 1}, "starlight_tea", 1, 2, 10, "Meals", 1.4, "", true)
 	_r("sunrise_loaf", "cooking", {"wheat": 3, "wild_berries": 2, "sweet_herb": 1}, "sunrise_loaf", 1, 3, 16, "Meals", 1.4, "", true)
 	_r("fishermans_stew", "cooking", {"bass": 1, "potato": 1, "onion": 1}, "fishermans_stew", 1, 4, 20, "Meals", 1.4, "", true)

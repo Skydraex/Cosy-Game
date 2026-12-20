@@ -19,6 +19,8 @@ const FaceStyle := preload("res://assets/custom/characters/v2/kits/facestyle/fac
 const HairKit := preload("res://assets/custom/characters/v2/kits/hair/hair_kit.gd")
 const HairSpring := preload("res://assets/custom/characters/v2/kits/hair/hair_spring.gd")
 const HAIR_KIT_PREFIX := "ca_hk_"
+const Wardrobe := preload("res://assets/custom/characters/v2/wardrobe.gd")   # wardrobe: creator list, per-build files, body mask, fabric
+const MT := preload("res://src/player/movement_tuning.gd")   # movement: every feel number lives there
 const HAIR_KIT_ALIAS := {"ca_bob": "bob_fringe", "ca_braids": "braided_pigtails", "ca_pigtails": "braided_pigtails",
 	"ca_curly_puff": "curly_crop", "ca_long_wavy": "long_waves", "ca_man_bun": "messy_bun", "ca_ponytail": "shoulder_straight",
 	"ca_short_spiky": "swept_undercut", "ca_tousled": "swept_undercut", "ca_undercut": "swept_undercut",
@@ -241,6 +243,9 @@ var _eyes: Array = []                  # meshes with a "blink" blend shape
 var _blink_t := 2.0
 ## Enable/disable procedural secondary motion (capes/hats), breathing and look-around.
 var secondary_motion := true
+var _loco_clips: Array = ["Idle", "Walking_A", "Running_A"]   # movement: logical clips of the idle/walk/run blend
+var _lean := Vector2.ZERO                   # movement: x = roll into turns, y = pitch (radians), eased
+var _lean_goal := Vector2.ZERO
 var _hair_spring = null                     # hairkit sway: HairSpring SkeletonModifier3D (null for rigid styles / hats)
 
 func _init() -> void:
@@ -379,8 +384,9 @@ static func _humanoid_options() -> Dictionary:
 	var labels := {"hair": "Hair", "top": "Top", "legs": "Bottoms", "shoes": "Shoes", "hat": "Hat", "acc": "Accessory"}
 	for cat in ["hair", "top", "legs", "shoes", "hat", "acc"]:
 		var opts: Array = []
-		if cat in ["shoes", "hat", "acc"] or (cat == "hair" and false): opts.append({"id": "none", "label": "None"})
+		if cat in ["hat", "acc"]: opts.append({"id": "none", "label": "None"})
 		for e in _charart.get(cat, []): opts.append({"id": e.id, "label": e.label})
+		if cat == "shoes": opts.append({"id": "none", "label": "Barefoot"})   # wardrobe: shoes on by default, barefoot is a choice
 		if opts.is_empty(): continue
 		cats.append({"id": cat, "label": labels[cat], "options": opts})
 	var cols: Array = [
@@ -418,7 +424,7 @@ static func _scan_charart() -> void:
 				list.append({"id": id, "label": f.get_basename().replace("_", " ").capitalize(), "path": V2_DIR + slot + "/" + f})
 			if not list.is_empty():
 				list.sort_custom(func(a, b): return a.id < b.id)
-				_charart[V2_SLOTS[slot]] = list
+				_charart[V2_SLOTS[slot]] = Wardrobe.creator_list(V2_SLOTS[slot], list)   # wardrobe: audited parts only, default first
 		# hairkit: the lock-built styles come first (the first one is the default hair); ids "ca_hk_<style>"
 		var kit: Array = []
 		for st in HairKit.styles():
@@ -467,6 +473,8 @@ static func _charart_path_for(category: String, id: String, build: String) -> St
 static func _v2_part_path(category: String, id: String, build: String) -> String:
 	var base := _charart_path(category, id)
 	if base == "": return ""
+	if not Wardrobe.entry(category, id).is_empty():
+		return Wardrobe.path_for(category, id, build)      # wardrobe: never a mesh fitted to another build's skeleton
 	var variant := base.get_base_dir() + "/" + build + "/" + base.get_file()
 	return variant if ResourceLoader.exists(variant) else base
 
@@ -529,15 +537,22 @@ func natural_speed(clip: String) -> float:
 	if _loco_speed_cache.has(key): return _loco_speed_cache[key]
 	var lib := _h_lib if rig_kind == "humanoid" else _anim_lib
 	var v := 0.0
-	if lib and lib.has_animation(clip):
+	if "/" in clip:
+		# Animation-team clip: the sidecar carries the authored ground speed for this build
+		var lk := _pick(clip.get_slice("/", 0), rig_kind, _build_name)
+		var cn := clip.get_slice("/", 1)
+		v = float(_meta_by_key.get(lk, {}).get(cn, {}).get("speed", 0.0))
+		if v <= 0.05 and lk != "" and (_extra_libs[lk][0] as AnimationLibrary).has_animation(cn):
+			v = _measure_speed((_extra_libs[lk][0] as AnimationLibrary).get_animation(cn), cn)
+	elif lib and lib.has_animation(clip):
 		v = _measure_speed(lib.get_animation(clip), clip)
-	if v <= 0.05: v = 2.2 if "Walk" in clip else 5.2
+	if v <= 0.05: v = 2.2 if ("Walk" in clip or "walk" in clip) else 5.2
 	_loco_speed_cache[key] = v
 	return v
 
 ## {walk, run} natural speeds of the locomotion blend points (for foot-locked playback speed).
 func loco_speeds() -> Dictionary:
-	return {"walk": natural_speed(LOCO_ANIMS[1]), "run": natural_speed(LOCO_ANIMS[2])}
+	return {"walk": natural_speed(_loco_clips[1]), "run": natural_speed(_loco_clips[2])}
 
 func _measure_speed(a: Animation, clip := "") -> float:
 	var feet := [skeleton.find_bone("LeftFoot" if rig_kind == "humanoid" else "foot.l"),
@@ -573,8 +588,8 @@ func _measure_speed(a: Animation, clip := "") -> float:
 
 ## Convenience for NPCs: drive idle/walk/run from a horizontal speed in m/s.
 func set_move_speed(mps: float, walk_speed := -1.0, run_speed := -1.0) -> void:
-	if walk_speed < 0.0: walk_speed = natural_speed(LOCO_ANIMS[1])
-	if run_speed < 0.0: run_speed = natural_speed(LOCO_ANIMS[2])
+	if walk_speed < 0.0: walk_speed = natural_speed(_loco_clips[1])
+	if run_speed < 0.0: run_speed = natural_speed(_loco_clips[2])
 	var blend := 0.0
 	var ts := 1.0
 	if mps > 0.05:
@@ -739,6 +754,7 @@ static func _load_retargeted() -> void:
 		var o: Animation = a.duplicate(true)
 		_to_unique_paths(o)
 		o.loop_mode = Animation.LOOP_NONE
+		_level_clip(n, o, "slim", false)
 		_h_lib.add_animation(n, o)
 		var l: Animation = o.duplicate(true)
 		l.loop_mode = Animation.LOOP_LINEAR
@@ -774,7 +790,9 @@ static func _load_extra_anim_libs() -> void:
 			for n in (lib as AnimationLibrary).get_animation_list():
 				var src: Animation = lib.get_animation(n)
 				var o: Animation = src.duplicate(true)
-				if rig == "humanoid": _to_unique_paths(o)
+				if rig == "humanoid":
+					_to_unique_paths(o)
+					_level_clip(n, o, build if build != "" else "slim", build != "" and build != "slim")
 				o.loop_mode = Animation.LOOP_NONE
 				once.add_animation(n, o)
 				var l: Animation = o.duplicate(true)
@@ -909,6 +927,7 @@ func _build() -> void:
 	_life.name = "Life"
 	_life.head_bone = _bone_head
 	_life.chest_bone = _bone_chest
+	_life.breath_scale = float(MT.current().idle_breath)
 	skeleton.add_child(_life)
 
 	anim_tree = AnimationTree.new()
@@ -1032,9 +1051,10 @@ func _make_tree() -> AnimationNodeBlendTree:
 	loco.min_space = 0.0
 	loco.max_space = 2.0
 	loco.sync = true
-	for i in LOCO_ANIMS.size():
+	_pick_loco_clips()
+	for i in _loco_clips.size():
 		var a := AnimationNodeAnimation.new()
-		a.animation = "loop/" + LOCO_ANIMS[i]
+		a.animation = _resolve(_loco_clips[i], true)
 		loco.add_blend_point(a, float(i))
 	bt.add_node("loco", loco, Vector2(0, 0))
 	bt.add_node("loco_speed", AnimationNodeTimeScale.new(), Vector2(200, 0))
@@ -1051,7 +1071,7 @@ func _make_tree() -> AnimationNodeBlendTree:
 		bt.connect_node(slot + "_ts", 0, slot)
 
 	var tr := AnimationNodeTransition.new()
-	tr.xfade_time = XFADE
+	tr.xfade_time = float(MT.current().xfade)
 	for input_name in ["loco", "air", "act_a", "act_b"]:
 		tr.add_input(input_name)
 	bt.add_node("state", tr, Vector2(400, 150))
@@ -1079,6 +1099,11 @@ func _process(delta: float) -> void:
 	if not is_equal_approx(_upper_amount, _upper_target):
 		_upper_amount = move_toward(_upper_amount, _upper_target, delta / XFADE)
 		anim_tree.set("parameters/upper/blend_amount", _upper_amount)
+	if _lean != _lean_goal or _lean != Vector2.ZERO:
+		_lean = _lean.lerp(_lean_goal, 1.0 - exp(-float(MT.current().lean_sharpness) * delta))
+		if _lean.length() < 0.0005 and _lean_goal == Vector2.ZERO: _lean = Vector2.ZERO
+		# model faces +Z: forward pitch = +X rotation, roll to its right (-X side) = +Z rotation
+		_base.rotation = Vector3(_lean.y, 0.0, _lean.x)
 	var in_loco := _current_action == ""
 	_life.idle_weight = (_idle_weight_target if in_loco and _upper_target == 0.0 else 0.0) if secondary_motion else 0.0
 	if _hair_spring and is_instance_valid(_hair_spring) and _hair_spring.active != secondary_motion:
@@ -1099,13 +1124,23 @@ func _process(delta: float) -> void:
 func look_at_point(world_pos) -> void:
 	_life.look_target = world_pos
 
-## Squash & stretch: amount > 0 squashes (landing), < 0 stretches (take-off).
-func squash(amount := 0.14) -> void:
+## Squash & stretch: amount > 0 squashes (landing), < 0 stretches (take-off). Soft cushion and ease back, never
+## elastic (playtest P6: the old elastic rebound read as a pogo bounce). settle = seconds to return to rest.
+func squash(amount := 0.035, settle := -1.0) -> void:
 	if _squash_tween: _squash_tween.kill()
-	var a := amount
+	var a := clampf(amount, -0.12, 0.12)
+	if absf(a) < 0.002:
+		_base.scale = Vector3.ONE
+		return
+	if settle <= 0.0: settle = float(MT.current().land_settle_time)
 	_squash_tween = create_tween()
-	_squash_tween.tween_property(_base, "scale", Vector3(1.0 + a * 0.6, 1.0 - a, 1.0 + a * 0.6), 0.07).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
-	_squash_tween.tween_property(_base, "scale", Vector3.ONE, 0.38).set_trans(Tween.TRANS_ELASTIC).set_ease(Tween.EASE_OUT)
+	_squash_tween.tween_property(_base, "scale", Vector3(1.0 + a * 0.5, 1.0 - a, 1.0 + a * 0.5), 0.06).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+	_squash_tween.tween_property(_base, "scale", Vector3.ONE, settle).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+
+## Whole-body lean (radians), eased: roll > 0 tips towards the character's right, pitch > 0 tips forward.
+## Pivot is at the feet, so they stay planted. Player drives it from turn rate and acceleration.
+func set_lean(roll: float, pitch: float) -> void:
+	_lean_goal = Vector2(roll, pitch)
 
 ## Swing trail behind the held tool's head (Disney-style smear).
 func trail(on: bool) -> void:
@@ -1331,7 +1366,7 @@ func reset_hair() -> void:
 func _update_body_visibility() -> void:
 	var hidden := {}
 	var story := is_storybook(_appearance)
-	if story:
+	if story and rig_kind != "humanoid":       # v2 humanoid: Wardrobe.apply below (wardrobe.json, per-triangle body mask)
 		for cat in ["top", "arms", "legs", "hat", "shoes", "acc", "hair"]:
 			var id := String(_appearance.get(cat, ""))
 			if id.begins_with("ca_"):
@@ -1351,6 +1386,8 @@ func _update_body_visibility() -> void:
 			elif n.has_meta("charart") or cat == "body": n.visible = not hidden.has(String(n.name))
 	for n in _part_nodes.get("hat", []):
 		if String(_appearance.get("hair", "")) == "hood": n.visible = false
+	if rig_kind == "humanoid":
+		Wardrobe.apply(_part_nodes, _appearance, _build_name)   # wardrobe: one-piece replaces bottoms, skin under cloth removed
 
 func _tint_charart(mi: MeshInstance3D, category: String) -> void:
 	if mi.has_meta("hairkit"):      # hairkit shader: just the colour (FaceStyle adds ombre / roots afterwards)
@@ -1372,6 +1409,10 @@ func _tint_charart(mi: MeshInstance3D, category: String) -> void:
 			mi.set_surface_override_material(si, null)
 			continue
 		var c := Color.html(String(_appearance.get(key, "#ffffff")))
+		if rig_kind == "humanoid" and mname == "secondary" and category in ["hat", "shoes", "acc"]:
+			# wardrobe: trim of hats/shoes/accessories = a tone of the piece's own colour (was the hair colour)
+			c = Color.html(String(_appearance.get(String(slot_col.get(category, "hat_color")), "#ffffff")))
+			c = c.darkened(0.4) if category == "shoes" else c.lerp(Color("f6ecd6"), 0.62)
 		# Own material per surface: a copy of the part's material (keeps its textures/vertex colours) with the
 		# role colour as albedo. Works on every renderer (no dependency on the Look-dev shader compiling).
 		var cur := mi.get_surface_override_material(si)
@@ -1385,6 +1426,8 @@ func _tint_charart(mi: MeshInstance3D, category: String) -> void:
 			mi.set_surface_override_material(si, cur)
 		if cur is BaseMaterial3D:
 			(cur as BaseMaterial3D).albedo_color = c
+			if rig_kind == "humanoid" and mname in ["primary", "secondary"]:      # wardrobe: Materials-library fabric
+				Wardrobe.apply_fabric(cur as BaseMaterial3D, category, String(_appearance.get(category, "")), mname)
 		continue
 
 
@@ -1463,3 +1506,204 @@ static func _warn_once(key: String, msg: String) -> void:
 	if _warned.has(key): return
 	_warned[key] = true
 	push_warning(msg)
+
+# ================================================================== movement feel (Movement specialist, playtest P6)
+## Chooses the walk / run clips of the locomotion blend from MovementTuning (first candidate this rig/build has).
+func _pick_loco_clips() -> void:
+	var t := MT.current()
+	_loco_clips = ["Idle", _first_clip(t.walk_clips, "Walking_A"), _first_clip(t.run_clips, "Running_A")]
+
+func _first_clip(candidates: PackedStringArray, fallback: String) -> String:
+	var base := _h_lib if rig_kind == "humanoid" else _anim_lib
+	for c in candidates:
+		if "/" in c:
+			var key := _pick(c.get_slice("/", 0), rig_kind, _build_name)
+			if key != "" and (_extra_libs[key][0] as AnimationLibrary).has_animation(c.get_slice("/", 1)): return c
+		elif base and base.has_animation(c):
+			return c
+	return fallback
+
+## Logical names of the idle / walk / run clips in use.
+func loco_clips() -> Array:
+	return _loco_clips.duplicate()
+
+const _LEVEL_WALK := ["Walking_A", "Walking_B", "Walking_C", "walk_happy", "walk_carry"]
+const _LEVEL_RUN := ["Running_A", "Running_B", "jog"]
+const _LEVEL_SWING := ["axe_chop_2h", "axe_chop_1h", "pickaxe_strike", "hoe_till", "hammer_tap", "net_swoop", "water_pour", "fish_cast"]
+const _LEG_CHAINS := [["LeftUpperLeg", "LeftLowerLeg", "LeftFoot"], ["RightUpperLeg", "RightLowerLeg", "RightFoot"]]
+static var _rest_cache: Dictionary = {}     # build -> {bone: [parent name, rest Transform3D]}
+## Per clip, what the leveller did: "<build>/<clip>" -> {before, after} vertical hip travel in metres (tests, report).
+static var level_report: Dictionary = {}
+
+static func _build_rest(build: String) -> Dictionary:
+	if _rest_cache.has(build): return _rest_cache[build]
+	var out := {}
+	var path := V2_DIR + "body/%s.glb" % build
+	if not ResourceLoader.exists(path): path = V2_DIR + "body/slim.glb"
+	if ResourceLoader.exists(path):
+		var inst: Node = load(path).instantiate()
+		var sks := inst.find_children("*", "Skeleton3D", true, false)
+		if sks.size() > 0:
+			var sk := sks[0] as Skeleton3D
+			for i in sk.get_bone_count():
+				var pi := sk.get_bone_parent(i)
+				out[sk.get_bone_name(i)] = [sk.get_bone_name(pi) if pi >= 0 else "", sk.get_bone_rest(i)]
+		inst.free()
+	_rest_cache[build] = out
+	return out
+
+static func _rest_hips_y(rest: Dictionary) -> float:
+	if not rest.has("Hips"): return 0.0
+	var g: Transform3D = rest["Hips"][1]
+	var p: String = rest["Hips"][0]
+	while p != "" and rest.has(p):
+		g = (rest[p][1] as Transform3D) * g
+		p = rest[p][0]
+	return g.origin.y
+
+## Applies the hip levelling that MovementTuning asks for to one clip (by clip name). scaled = the clip plays on a
+## skeleton whose motion_scale is not 1 (per-build libraries on non-slim builds).
+static func _level_clip(clip: String, a: Animation, build: String, scaled: bool) -> void:
+	var t := MT.current()
+	var keep := 1.0
+	var cap := -1.0
+	var mode := "cycle"
+	if clip in _LEVEL_WALK:
+		keep = t.hips_keep_walk
+		cap = t.hips_max_travel
+	elif clip in _LEVEL_RUN:
+		keep = t.hips_keep_run
+		cap = t.hips_max_travel
+	elif clip == "Idle":
+		keep = t.hips_keep_idle
+	elif clip == "Jump_Land":
+		keep = t.hips_keep_land
+		mode = "end"
+	elif clip in _LEVEL_SWING:
+		keep = t.hips_keep_swing
+		mode = "start"
+	if keep >= 0.999: return
+	var rest := _build_rest(build)
+	if rest.is_empty(): return
+	var ms := 1.0
+	if scaled:
+		var slim_y := _rest_hips_y(_build_rest("slim"))
+		if slim_y > 0.01: ms = _rest_hips_y(rest) / slim_y
+	var r := level_hips(a, rest, keep, float(t.hips_level), cap, mode, ms)
+	if not r.is_empty(): level_report["%s/%s" % [build, clip]] = r
+
+static func _arc(u: Vector3, v: Vector3) -> Basis:
+	var d := u.dot(v)
+	if d > 0.999999 or d < -0.999999: return Basis.IDENTITY
+	return Basis(u.cross(v).normalized(), acos(clampf(d, -1.0, 1.0)))
+
+## Flattens the vertical travel of the hips in a humanoid clip to `keep` × authored (optionally capped at max_travel
+## metres) and re-solves both legs (two-bone IK, knee direction kept) so the ankles stay exactly where the clip put
+## them: feet stay planted, only the body stops bobbing. mode: "cycle" levels around a point `level` (0 lowest .. 1
+## highest) of the cycle; "start" / "end" keep that frame's height. Returns {before, after} hip travel, or {}.
+static func level_hips(a: Animation, rest: Dictionary, keep: float, level := 0.35, max_travel := -1.0, mode := "cycle", motion_scale := 1.0) -> Dictionary:
+	if a == null or a.has_meta("hv_levelled") or not rest.has("Hips"): return {}
+	var tracks := {}
+	var prefix := ""
+	for ti in a.get_track_count():
+		var path := String(a.track_get_path(ti))
+		var bone := path.get_slice(":", 1)
+		tracks[[bone, a.track_get_type(ti)]] = ti
+		if bone == "Hips": prefix = path.get_slice(":", 0)
+		if a.track_is_compressed(ti): return {}
+	if not tracks.has(["Hips", Animation.TYPE_POSITION_3D]): return {}
+	for chain in _LEG_CHAINS:
+		for b in chain:
+			if not rest.has(b): return {}
+	var local := func(bone: String, time: float) -> Transform3D:
+		var rt: Transform3D = rest[bone][1]
+		var bs := rt.basis
+		var org := rt.origin
+		if tracks.has([bone, Animation.TYPE_ROTATION_3D]): bs = Basis(a.rotation_track_interpolate(tracks[[bone, Animation.TYPE_ROTATION_3D]], time))
+		if tracks.has([bone, Animation.TYPE_POSITION_3D]): org = a.position_track_interpolate(tracks[[bone, Animation.TYPE_POSITION_3D]], time) * motion_scale
+		return Transform3D(bs, org)
+	var parent_global := func(bone: String, time: float) -> Transform3D:
+		var g := Transform3D.IDENTITY
+		var p: String = rest[bone][0]
+		while p != "" and rest.has(p):
+			g = (local.call(p, time) as Transform3D) * g
+			p = rest[p][0]
+		return g
+	var n := maxi(2, int(ceil(a.length * 30.0))) + 1
+	var times: Array = []
+	var ys: Array = []
+	var ymin := INF
+	var ymax := -INF
+	for k in n:
+		var time := a.length * float(k) / float(n - 1)
+		times.append(time)
+		var y: float = ((parent_global.call("Hips", time) as Transform3D) * (local.call("Hips", time) as Transform3D)).origin.y
+		ys.append(y)
+		ymin = minf(ymin, y)
+		ymax = maxf(ymax, y)
+	var travel := ymax - ymin
+	if travel < 0.004: return {}
+	var k_keep := clampf(keep, 0.0, 1.0)
+	if max_travel > 0.0 and travel * k_keep > max_travel: k_keep = max_travel / travel
+	var y_ref := lerpf(ymin, ymax, clampf(level, 0.0, 1.0))
+	if mode == "start": y_ref = ys[0]
+	elif mode == "end": y_ref = ys[n - 1]
+	var hips_pos: Array = []
+	var rots := {}
+	for chain in _LEG_CHAINS:
+		for b in chain: rots[b] = []
+	for k in n:
+		var time: float = times[k]
+		var gp: Transform3D = parent_global.call("Hips", time)
+		var gh: Transform3D = gp * (local.call("Hips", time) as Transform3D)
+		var d := Vector3(0.0, (y_ref + (gh.origin.y - y_ref) * k_keep) - gh.origin.y, 0.0)
+		hips_pos.append((gp.affine_inverse() * (gh.origin + d)) / motion_scale)
+		var hips_basis := gh.basis.orthonormalized()
+		for chain in _LEG_CHAINS:
+			var gu: Transform3D = gh * (local.call(chain[0], time) as Transform3D)
+			var gl: Transform3D = gu * (local.call(chain[1], time) as Transform3D)
+			var gf: Transform3D = gl * (local.call(chain[2], time) as Transform3D)
+			var hip := gu.origin + d
+			var knee := gl.origin + d
+			var ankle_old := gf.origin + d
+			var la := (knee - hip).length()
+			var lb := (ankle_old - knee).length()
+			var to := gf.origin - hip
+			var c := clampf(to.length(), absf(la - lb) + 0.0005, (la + lb) * 0.9995)
+			var bu := gu.basis.orthonormalized()
+			var bl := gl.basis.orthonormalized()
+			var bf := gf.basis.orthonormalized()
+			if la > 0.001 and lb > 0.001 and to.length() > 0.001 and (ankle_old - hip).length() > 0.001:
+				var dir0 := (ankle_old - hip).normalized()
+				var that := to.normalized()
+				var pole := (knee - hip) - dir0 * (knee - hip).dot(dir0)
+				if pole.length() < 0.0005: pole = Vector3(0, 0, 1) - dir0 * dir0.z      # straight leg: knees bend forward (+Z)
+				pole = _arc(dir0, that) * pole
+				pole = (pole - that * pole.dot(that)).normalized()
+				var x := (la * la - lb * lb + c * c) / (2.0 * c)
+				var y := sqrt(maxf(la * la - x * x, 0.0))
+				var knee_new := hip + that * x + pole * y
+				var ankle_new := hip + that * c
+				var r1 := _arc((knee - hip).normalized(), (knee_new - hip).normalized())
+				bu = (r1 * bu).orthonormalized()
+				var low_dir := (r1 * (ankle_old - knee).normalized()).normalized()
+				var r2 := _arc(low_dir, (ankle_new - knee_new).normalized())
+				bl = (r2 * r1 * bl).orthonormalized()
+			rots[chain[0]].append((hips_basis.inverse() * bu).orthonormalized().get_rotation_quaternion())
+			rots[chain[1]].append((bu.inverse() * bl).orthonormalized().get_rotation_quaternion())
+			rots[chain[2]].append((bl.inverse() * bf).orthonormalized().get_rotation_quaternion())
+	# write back (30 fps keys on the hips position and the six leg rotations; every other track is untouched)
+	var ht: int = tracks[["Hips", Animation.TYPE_POSITION_3D]]
+	while a.track_get_key_count(ht) > 0: a.track_remove_key(ht, 0)
+	for k in n: a.position_track_insert_key(ht, times[k], hips_pos[k])
+	for b in rots:
+		var rt: int
+		if tracks.has([b, Animation.TYPE_ROTATION_3D]):
+			rt = tracks[[b, Animation.TYPE_ROTATION_3D]]
+			while a.track_get_key_count(rt) > 0: a.track_remove_key(rt, 0)
+		else:
+			rt = a.add_track(Animation.TYPE_ROTATION_3D)
+			a.track_set_path(rt, NodePath(prefix + ":" + b))
+		for k in n: a.rotation_track_insert_key(rt, times[k], rots[b][k])
+	a.set_meta("hv_levelled", true)
+	return {"before": travel, "after": travel * k_keep}

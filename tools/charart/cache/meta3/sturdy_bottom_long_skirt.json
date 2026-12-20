@@ -1,0 +1,36 @@
+{
+ "label": "Meadow Maxi Skirt",
+ "colours": {
+  "primary": "Skirt",
+  "secondary": "Band & hem"
+ },
+ "fabric": {
+  "primary": "fabric_linen",
+  "secondary": "fabric_linen"
+ },
+ "slot": "bottom",
+ "id": "long_skirt",
+ "build": "sturdy",
+ "tris": 8096,
+ "mask": [
+  [
+   [
+    0.0,
+    -1.0,
+    -0.0,
+    0.28588
+   ],
+   [
+    0.0,
+    1.0,
+    -0.0,
+    -1.16616
+   ]
+  ]
+ ],
+ "materials": [
+  "primary",
+  "secondary"
+ ],
+ "hides": []
+}

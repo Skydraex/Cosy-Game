@@ -9,8 +9,9 @@ Took over the v1 fishing from Gameplay (their spot/minigame/catch card/data), re
   front of you. Facing a rare pool shows `Cast into the Shimmering Pool` even if the rod isn't selected.
 - Flow (`FishingSession`): rod whip (`Player.play_tool_swing("fishing_rod")`, bobber launches on `tool_impact`)
   → bobber arc + splash → wait with 1–3 nibbles → **BITE** (dip, splash, "!", `[E] Hook it!`, ~1.2–1.6 s window)
-  → reel minigame (`FishingReel`) → fish leaps to you, you hold it up, **catch reveal** (`FishingReveal`: 3D fish,
-  name, rarity stars, size, personal best, XP, journal count). Move/jump/Esc/right-click reels in; hooking too
+  → reel minigame (`FishingReel`) → fish leaps into your hands → **catch showcase** (`fishing_showcase.gd`, DESIGN v14, no card):
+  you turn to the camera holding the real fish (sized by the catch, rarity effects on the fish itself), the camera eases in, a small
+  caption (name, stars, size, "New!"/"Best!"), tuck away, and only then the fish is in the bag. Click / E / Space / Esc skips after 0.6 s. Move/jump/Esc/right-click reels in; hooking too
   early or missing the bite costs nothing.
 - **Rods** `fishing_rod`, `_copper`, `_iron`, `_gold`, `_starsteel` = tier 1–5 (Fishing 1/3/6/10/15 to use).
   Rod tier caps the fish tier, widens the catch zone, reels faster, drains slower, casts further.
@@ -31,6 +32,20 @@ Took over the v1 fishing from Gameplay (their spot/minigame/catch card/data), re
 - Ambient: fish leap and splash near you (more at dawn/dusk), ripple rings over fish spots.
 - **Fishing Journal** (**F**): all species, silhouettes, where/when, needed bait, count, best size.
 - Tackle chip (rod tier + bait + count + [Q]) while a rod is selected.
+
+## Catch showcase + fight feel (DESIGN v14)
+- `FishingManager.prepare_catch(id, bait, pool, water) -> info` rolls the catch without granting; `grant_catch(info)` grants once
+  (idempotent, `info.granted`); `complete_catch(...)` = both (tests, scripts). The session prepares when the reel succeeds and the
+  showcase grants when it ends; `FishingSession._finish` grants if anything interrupts first. The showcase also grants if it is skipped
+  or freed. So a landed fish is never lost and never doubled.
+- `fishing_showcase.gd` (no class_name, `preload` it): timings and camera numbers in its `TUNING`; `fx_for(stars)` is the rarity table
+  (1★ wet sheen, 2★ shimmer sweep, 3★ rim glow, 4★ + sparkles and a light, 5★ + light rays). Uses its own temporary camera.
+  Friends see the pose and the fish with its effects (`cosmetic("show", [id, size])`), no camera or caption.
+- The fight in the water follows the meter: `FishingReelSim.tension()`, `FishingLine.fight_side/tension/dart/progress` (fed by the
+  session every frame): fish shadow under the surface, splashes on darts, wake, a taut humming line that reddens near the limit, and a
+  real rod bend (`fishing_rod_bend.gd` re-shapes the held rod mesh; original restored afterwards).
+- Species dart differently (`FishingReelSim.PATTERNS`: jitter, lazy, zigzag, lunge, sweep, feint). Rules of the minigame are unchanged.
+- `fishing_reveal.gd` (`FishingReveal`) is no longer used.
 
 ## Public API (FishingManager)
 | member | notes |

@@ -3,15 +3,16 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://dtrpyskk8bfs1"
-path="res://.godot/imported/roof_shake_albedo.png-3c36ee42203f72d2f3885c8ba849199c.ctex"
+path.s3tc="res://.godot/imported/roof_shake_albedo.png-3c36ee42203f72d2f3885c8ba849199c.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/textures/roof_shake/roof_shake_albedo.png"
-dest_files=["res://.godot/imported/roof_shake_albedo.png-3c36ee42203f72d2f3885c8ba849199c.ctex"]
+dest_files=["res://.godot/imported/roof_shake_albedo.png-3c36ee42203f72d2f3885c8ba849199c.s3tc.ctex"]
 
 [params]
 

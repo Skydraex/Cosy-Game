@@ -3,15 +3,16 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://dacl8qj1jrcu6"
-path="res://.godot/imported/fabric_burlap_height.png-746c11e86546c0b5016a4c9b9d04f670.ctex"
+path.s3tc="res://.godot/imported/fabric_burlap_height.png-746c11e86546c0b5016a4c9b9d04f670.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/textures/fabric_burlap/fabric_burlap_height.png"
-dest_files=["res://.godot/imported/fabric_burlap_height.png-746c11e86546c0b5016a4c9b9d04f670.ctex"]
+dest_files=["res://.godot/imported/fabric_burlap_height.png-746c11e86546c0b5016a4c9b9d04f670.s3tc.ctex"]
 
 [params]
 

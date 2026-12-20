@@ -3,15 +3,16 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://cjqa2yjfom0kd"
-path="res://.godot/imported/fabric_linen_rough.png-74223372c4fdb5352a8b6f1a75431e09.ctex"
+path.s3tc="res://.godot/imported/fabric_linen_rough.png-74223372c4fdb5352a8b6f1a75431e09.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/textures/fabric_linen/fabric_linen_rough.png"
-dest_files=["res://.godot/imported/fabric_linen_rough.png-74223372c4fdb5352a8b6f1a75431e09.ctex"]
+dest_files=["res://.godot/imported/fabric_linen_rough.png-74223372c4fdb5352a8b6f1a75431e09.s3tc.ctex"]
 
 [params]
 

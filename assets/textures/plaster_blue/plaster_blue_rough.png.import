@@ -3,15 +3,16 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://daa3nmr26yhes"
-path="res://.godot/imported/plaster_blue_rough.png-0a31fe8e133802d9a04e19f5737fa55b.ctex"
+path.s3tc="res://.godot/imported/plaster_blue_rough.png-0a31fe8e133802d9a04e19f5737fa55b.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/textures/plaster_blue/plaster_blue_rough.png"
-dest_files=["res://.godot/imported/plaster_blue_rough.png-0a31fe8e133802d9a04e19f5737fa55b.ctex"]
+dest_files=["res://.godot/imported/plaster_blue_rough.png-0a31fe8e133802d9a04e19f5737fa55b.s3tc.ctex"]
 
 [params]
 

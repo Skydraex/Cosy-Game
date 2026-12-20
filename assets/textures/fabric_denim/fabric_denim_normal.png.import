@@ -3,15 +3,16 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://dfre650rar470"
-path="res://.godot/imported/fabric_denim_normal.png-036c703b2898fe1253483f3ebcf7e93b.ctex"
+path.s3tc="res://.godot/imported/fabric_denim_normal.png-036c703b2898fe1253483f3ebcf7e93b.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/textures/fabric_denim/fabric_denim_normal.png"
-dest_files=["res://.godot/imported/fabric_denim_normal.png-036c703b2898fe1253483f3ebcf7e93b.ctex"]
+dest_files=["res://.godot/imported/fabric_denim_normal.png-036c703b2898fe1253483f3ebcf7e93b.s3tc.ctex"]
 
 [params]
 

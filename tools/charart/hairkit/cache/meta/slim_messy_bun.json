@@ -79,13 +79,13 @@
    ],
    "joints_blender": [
     [
-     -0.0015,
-     0.0328,
+     -0.0003,
+     0.0381,
      1.6378
     ],
     [
-     0.0001,
-     0.0332,
+     0.0019,
+     0.0336,
      1.6001
     ],
     [
@@ -104,20 +104,27 @@
  ],
  "spring_tuning": {
   "stiffness": 2.0,
-  "drag": 0.48,
+  "drag": 0.46,
   "gravity": 0.9,
   "radius": 0.01,
-  "max_angle_deg": 25,
+  "max_angle_deg": 26,
   "stiffness_scale": [
    1.0,
    0.75,
-   0.55
+   0.5
   ],
   "drag_scale": [
    1.0,
    0.9,
-   0.8
-  ]
+   0.75
+  ],
+  "hang": [
+   0.2,
+   0.4,
+   0.6
+  ],
+  "inertia": 0.25,
+  "max_out": 0.015
  },
  "spring_default": true
 }

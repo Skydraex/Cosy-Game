@@ -3,15 +3,16 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://dbfnlqkfrjaiq"
-path="res://.godot/imported/wood_beam_ao.png-9df099dae9c8b7966b5f104bd1cc6269.ctex"
+path.s3tc="res://.godot/imported/wood_beam_ao.png-9df099dae9c8b7966b5f104bd1cc6269.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/textures/wood_beam/wood_beam_ao.png"
-dest_files=["res://.godot/imported/wood_beam_ao.png-9df099dae9c8b7966b5f104bd1cc6269.ctex"]
+dest_files=["res://.godot/imported/wood_beam_ao.png-9df099dae9c8b7966b5f104bd1cc6269.s3tc.ctex"]
 
 [params]
 

@@ -6,10 +6,13 @@
 | `player.gd` | `class_name Player` (CharacterBody3D): controller, actions, tool swings, interaction, emotes, net sync. |
 | `player_camera.gd` | `class_name PlayerCamera`: orbit camera on a SpringArm3D, mouse capture rules, zoom, kick, interiors. |
 | `character_model.gd` | `class_name CharacterModel` (Node3D): mix-and-match KayKit outfit on one skeleton, recolour, AnimationTree, held items, secondary motion, trail. Usable standalone (UI previews, NPCs). |
+| `movement_tuning.gd` | **Every movement / camera / animation-feel number** (a Resource; `MT.current()`). Target feel + diagnosis: `MOVEMENT_BRIEF.md`. |
 | `character_life.gd` | SkeletonModifier3D: idle breathing, look-around, head look-at. Added by CharacterModel. |
 | `recolor*.gdshader*` | Palette-cell recolour shader on the KayKit atlases + the Look-dev painterly light model. |
 
-Tests: `tests/player_lineup.tscn` (6 random outfits; `-- --shot=/tmp/x.png [--loco] [--back] [--seed=N]`),
+Tests: `tests/movement_feel.tscn` (real-input course: walk → run → turn → jump → land, pose locks, water rescue, Unstuck,
+boxed-in, fall-out, remote smoothness; PASS/FAIL lines; `--fixed-fps 30 [-- --out=/tmp/mv]`), `tests/movement_world_steps.gd`
+(camera before/after + lake rescue in the real world), `tests/player_lineup.tscn` (6 random outfits; `-- --shot=/tmp/x.png [--loco] [--back] [--seed=N]`),
 `tests/player_sandbox.tscn` (flat ground + step, no world; `-- --shot=.. --steps=res://tests/player_sb_swing.gd`),
 `tests/player_steps.gd` (in the real world via `tools/godot.sh --shot`), `tests/player_coop.tscn` (two-process host/client).
 
@@ -28,14 +31,28 @@ Tests: `tests/player_lineup.tscn` (6 random outfits; `-- --shot=/tmp/x.png [--lo
 - `set_appearance(dict)` (applies, syncs to everyone incl. late joiners, saves into `GameState.profile`), `get_appearance()`
 - `emote("wave"|"sit")` (G / X keys); sitting ends when you move.
 - `get_held_node()`, `get_forward()`, `get_focus()`, `set_display_name()`
-- signals: `action_ended`, `tool_impact(kind, pos)`, `footstep(pos, sprinting)` (every stride, all peers — for Audio)
-- Controls: WASD camera-relative, Shift sprint, Space jump, E / LMB interact, LMB with no focus → `Events.use_item`,
+- **Movement / safety (v0.2):** `visual_position()` (smoothed draw position; cameras and effects should follow this, not
+  `global_position`), `is_airborne()`, `is_posed()`, `teleport_to(pos)` (use this instead of setting `global_position` for
+  jumps over ~3 m: resets camera, hair and smoothing), `unstuck()` (Esc menu button), `nearest_standable(from, min_radius=0)`.
+- **Poses:** while a movement-locking action plays (`play_action(..., lock_move=true)`: lying, bench sitting) the body cannot
+  travel; move / jump input emits `move_intent_while_posed` (≤ 4×/s) so the pose owner starts its get-up. Floor sitting (X)
+  stands up first (0.55 s) and only then moves.
+- **Never trapped:** deep water (bed > 0.9 m under `Layout.WATER_Y`) → short fade and back to the nearest shore
+  (`World.nearest_shore_point` is used when the Water team ships it, else a ring search on `height_at` / `is_water` plus a
+  capsule check); wading without headway for 3.5 s → same; wedged in geometry for 3.5 s while trying to move → nearest free
+  spot / last breadcrumb; below y = -40 or off the map → back on the ground. Signal `rescued(reason)`.
+- signals: `action_ended`, `tool_impact(kind, pos)`, `footstep(pos, sprinting)` (every stride, all peers — for Audio),
+  `move_intent_while_posed`, `rescued(reason)`
+- Controls: WASD camera-relative (jog 4.8 m/s), Shift sprint (6.5 m/s), Space jump (low, 0.85 m), E / LMB interact, LMB with no focus → `Events.use_item`,
   1–9 and mouse wheel → `Inventory.select`, Ctrl+wheel zoom, Alt frees the cursor, first click recaptures it.
 - Water: wades at half speed in shallow water, can't walk into deep water (> 0.9 m below `Layout.WATER_Y`).
 - Never falls through terrain (clamped to `World.height_at`), respawns at `Layout.SPAWN` if below -60.
 - Local player carries a soft warm `NightGlow` OmniLight that fades in with `World.night_factor()`.
 
 ## PlayerCamera
+Default view: pitch -9°, 5.5 m, FOV 58 (shoulder height, so buildings tower over you; ENV_BRIEF 2.1); Ctrl+wheel 2.2–14 m;
+`set_interior(true, rids)` pulls in to 3.4 m. Follows `Player.visual_position()` with separate horizontal / vertical
+smoothing (no bobbing; nearly level through a jump); the boom shortens at once when blocked and eases back out.
 `get_yaw()`, `get_camera()`, `snap()`, `kick(strength)`, `set_locked(bool)`, `set_interior(on, exclude_rids)` (Housing),
 settings from `user://settings.cfg` `[controls] mouse_sensitivity` (multiplier 0.1–3, default 1) and `invert_y`
 (re-read whenever a UI panel closes). Mouse is captured during play; any open panel (`Events.ui_panel_toggled`), input lock or
@@ -62,8 +79,14 @@ held Alt frees it.
   Test: `tests/hair_sway.tscn` (`--fixed-fps 30 -- --all [--out=/tmp/dir] [--hair=<style>] [--body=<build>]`).
 
 ### Animation mapping
-Locomotion BlendSpace1D: 0 `Idle` → 1 `Walking_A` (~2.2 m/s) → 2 `Running_A` (5.2 m/s), time-scaled above that (sprint 8 m/s).
-Air: `Jump_Idle` (squash/stretch on take-off and landing, `Jump_Land` when landing still). Actions crossfade 0.18 s through two
+Locomotion BlendSpace1D: 0 `Idle` → 1 walk → 2 run. Clips come from `MovementTuning.walk_clips / run_clips` (first that the
+rig has): v2 uses the native `hv/walk_happy` (1.56 m/s) and `hv/jog` (4.69 m/s), else `Walking_A` / `Running_A`;
+`loco_clips()`, `loco_speeds()` tell which and how fast. Playback speed follows ground speed (run ×1.02, sprint ×1.39).
+**Hip leveller:** when the libraries load, `level_hips()` flattens the vertical hip travel of idle / walk / run / `Jump_Land`
+/ tool-swing clips (per `hips_keep_*`, capped at `hips_max_travel`) and re-solves the legs (two-bone IK) so the ankles
+stay where they were authored; `CharacterModel.level_report` lists before / after per clip. `set_lean(roll, pitch)` tilts
+the body from the feet (Player: into turns and acceleration). `squash()` is a small non-elastic cushion now.
+Air: `Jump_Idle` (`Jump_Land` when landing still). Actions crossfade 0.18 s through two
 alternating slots (so repeated hits restart cleanly). Tool swings: see `Player.SWINGS`. Emotes: `Cheer`, `Sit_Floor_Down/Idle/StandUp`.
 
 ### Extra animation libraries (per rig/build — never a mismatched library)
@@ -87,7 +110,8 @@ in-shader so it is correct on both Forward+ and Compatibility) and uses the Look
 - `MultiplayerSynchronizer` "Sync": `net_pos, net_yaw, net_speed, net_air` (always, 20 Hz) + `net_appearance` (on change).
   Visibility filter = host's list of world-ready peers (pushed to ready peers by RPC), so nothing is sent before a peer's
   world (and our spawner) exists; late joiners receive everyone.
-- Remote players are smoothed (exponential interpolation, snap if > 6 m). Actions / swings / sit / appearance go by reliable RPC.
+- Remote players are drawn 0.11 s in the past and interpolated between received states (even speed, short coast on a late
+  packet, snap if > 6 m); their gait blend and lean use the same smoothed values as the local player. Actions / swings / sit / appearance go by reliable RPC.
 - The owning client moves itself to `GameState.last_position` after spawning (if on land), so saved positions work for clients.
 
 ## v2 humanoid rig (Charart's Dreamlight-style bodies) — default when present

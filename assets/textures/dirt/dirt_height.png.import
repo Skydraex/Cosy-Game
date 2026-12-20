@@ -3,15 +3,16 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://bj02h4u1fnrqy"
-path="res://.godot/imported/dirt_height.png-7e2494994f36974dd664d782676a8c3e.ctex"
+path.s3tc="res://.godot/imported/dirt_height.png-7e2494994f36974dd664d782676a8c3e.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/textures/dirt/dirt_height.png"
-dest_files=["res://.godot/imported/dirt_height.png-7e2494994f36974dd664d782676a8c3e.ctex"]
+dest_files=["res://.godot/imported/dirt_height.png-7e2494994f36974dd664d782676a8c3e.s3tc.ctex"]
 
 [params]
 

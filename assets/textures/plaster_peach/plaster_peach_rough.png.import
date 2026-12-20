@@ -3,15 +3,16 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://iiiyavae3aad"
-path="res://.godot/imported/plaster_peach_rough.png-cb18064bda06d603b51e8c25cfc1db07.ctex"
+path.s3tc="res://.godot/imported/plaster_peach_rough.png-cb18064bda06d603b51e8c25cfc1db07.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/textures/plaster_peach/plaster_peach_rough.png"
-dest_files=["res://.godot/imported/plaster_peach_rough.png-cb18064bda06d603b51e8c25cfc1db07.ctex"]
+dest_files=["res://.godot/imported/plaster_peach_rough.png-cb18064bda06d603b51e8c25cfc1db07.s3tc.ctex"]
 
 [params]
 

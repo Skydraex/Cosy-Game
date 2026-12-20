@@ -25,6 +25,9 @@ var fish: Dictionary = {}
 var _hook_pressed := false
 var _cancel := false
 var _locked := false
+var showcase = null             # catch showcase while state == "showcase"
+var catch_info: Dictionary = {} # prepared catch; granted by the showcase (or by _finish if it never got to run)
+const FishingShowcase := preload("res://src/fishing/fishing_showcase.gd")
 
 func rod_model() -> String:
 	return FishingModels.rod_model(rod_id)
@@ -43,6 +46,15 @@ func _input(e: InputEvent) -> void:
 		if hook:
 			_hook_pressed = true
 			get_viewport().set_input_as_handled()
+
+## While reeling, the water shows what the meter shows: fish position, strain, darts, progress.
+func _process(_delta: float) -> void:
+	if state == "reel" and reel and is_instance_valid(reel) and line and is_instance_valid(line):
+		var sim: FishingReelSim = reel.sim
+		line.fight_side = (sim.fish_pos() - 0.5) * 2.0
+		line.fight_tension = sim.tension()
+		line.fight_dart = sim.darting
+		line.fight_progress = sim.progress
 
 func _wants_cancel() -> bool:
 	if _cancel: return true
@@ -149,7 +161,10 @@ func run() -> void:
 	reel = FishingReel.new()
 	reel.configure(FishingSpecies.reel_difficulty(fish), int(fish.tier), rod_tier, Skills.level("fishing"),
 		GameplayBuffs.well_fed(), in_pool, manager.pool_color(pool_id))
+	reel.sim.pattern = FishingReelSim.pattern_for(String(fish.id))
 	get_tree().root.add_child(reel)
+	line.fight_driven = true
+	line.fight_tier = int(fish.tier)
 	var success: bool = await reel.finished
 	reel = null
 	if _locked and is_instance_valid(player):
@@ -165,18 +180,27 @@ func run() -> void:
 		return
 	# ------------------------------------------------------------------ landed!
 	state = "landed"
+	# The catch is decided here; it is granted when the showcase ends, or by _finish if anything interrupts.
+	catch_info = manager.prepare_catch(String(fish.id), bait_id, pool_id, water)
 	var from := line.bobber.global_position
 	manager.cosmetic("catch", [String(fish.id)])
 	_play(manager.anim("land"), -1.0)
 	line.reel_in(0.5)
 	await manager.leap_fish_to(player, from, String(fish.id))
-	if not _alive():
-		_finish("cancelled")
+	if not is_inside_tree() or state == "done":
 		return
-	var info: Dictionary = manager.complete_catch(String(fish.id), bait_id, pool_id, water)
-	_play(manager.anim("show"), 1.7, FishingModels.fish_model_path(String(fish.id)))
-	FishingReveal.show_catch(info)
-	await get_tree().create_timer(1.7).timeout
+	if not is_instance_valid(player):
+		_finish("caught")
+		return
+	# DESIGN v14: no card. Turn to the camera, hold the fish up, then it goes into the bag.
+	state = "showcase"
+	if line and is_instance_valid(line):
+		line.queue_free()
+		line = null
+	manager.cosmetic("show", [String(fish.id), float(catch_info["size"])])
+	showcase = FishingShowcase.start(manager, player, catch_info)
+	if showcase:
+		await showcase.finished
 	_finish("caught")
 
 func _play(anim: String, dur: float, held := "") -> void:
@@ -185,6 +209,13 @@ func _play(anim: String, dur: float, held := "") -> void:
 
 func _alive() -> bool:
 	return is_inside_tree() and is_instance_valid(player) and state != "done"
+
+## The catch is the player's from the moment the reel succeeds: whatever interrupts the showcase, it is granted.
+func _settle_catch() -> void:
+	if showcase and is_instance_valid(showcase) and not showcase.done:
+		showcase.finish_now()
+	if not catch_info.is_empty() and not bool(catch_info.get("granted", false)):
+		manager.grant_catch(catch_info)
 
 func _reel_back(result: String) -> void:
 	if is_instance_valid(player) and player.has_method("cancel_action"):
@@ -197,6 +228,7 @@ func _reel_back(result: String) -> void:
 func _finish(result: String) -> void:
 	if state == "done": return
 	state = "done"
+	_settle_catch()
 	Events.interact_prompt.emit("")
 	if reel and is_instance_valid(reel):
 		reel.queue_free()

@@ -3,15 +3,16 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://du6r51re0nmtj"
-path="res://.godot/imported/roof_mossy_ao.png-26691e953d880c0a85c05eae5280782a.ctex"
+path.s3tc="res://.godot/imported/roof_mossy_ao.png-26691e953d880c0a85c05eae5280782a.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/textures/roof_mossy/roof_mossy_ao.png"
-dest_files=["res://.godot/imported/roof_mossy_ao.png-26691e953d880c0a85c05eae5280782a.ctex"]
+dest_files=["res://.godot/imported/roof_mossy_ao.png-26691e953d880c0a85c05eae5280782a.s3tc.ctex"]
 
 [params]
 

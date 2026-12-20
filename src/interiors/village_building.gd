@@ -1,0 +1,467 @@
+class_name VillageBuilding
+extends HouseView
+## One walk-in village building (DESIGN v13): rooms from the Housing kit (HouseRoom), furnished from a
+## VillageInteriors.SITES entry. Reuses HouseView's cut-away (roof off, camera-side walls dithered) and adds: inside test in
+## the building's own frame (buildings face the plaza at any angle), fixtures with colliders, stations, warm lights,
+## animated forge / range / steam, the hanging sign and named markers.
+## Local frame: origin = front-door threshold on the ground, +Z = out of the door (toward the plaza), -Z = into the building.
+
+var site_id := ""
+var site: Dictionary = {}
+var display_name := ""
+var locked := false
+var fixtures_root: Node3D
+var stations: Array = []                 # InteriorStation
+var fixture_nodes: Dictionary = {}       # "model#n" -> Node3D
+var markers_local: Dictionary = {}       # name -> [Vector3 local pos, Vector2 local facing (x, z)]
+var door_out := Vector3(0, 0, 1.6)       # local: a step outside the front door
+var door_in := Vector3(0, 0.2, -1.1)     # local: a step inside
+var _origin := Vector3.ZERO
+var _lights: Array = []                  # [OmniLight3D, base energy, flicker]
+var _fx_time := 0.0
+var _extra_bodies: Array = []
+var _pulse: Array = []                   # [Node3D, speed, amount] gently scaled (fire tongues, bellows lung)
+var _open_arches: Array = []             # local points of open exterior archways (extra entrances)
+
+func origin() -> Vector3:
+	return _origin
+
+## Build from a site entry. Call after the node is in the tree and placed.
+func build_site(id: String, s: Dictionary) -> void:
+	site_id = id
+	site = s
+	display_name = String(s.get("name", id))
+	locked = bool(s.get("locked", false))
+	var rooms_d := {}
+	for rid in s.rooms:
+		var rd: Dictionary = (s.rooms[rid] as Dictionary).duplicate()
+		rd["rot"] = 0
+		if not rd.has("style"): rd["style"] = int(s.get("style", 0))
+		rooms_d[rid] = rd
+	var fr: Array = s.front
+	var fe: Dictionary = HouseRoom.segment_edge(rooms_d[fr[0]], String(fr[1]), int(fr[2]))
+	var doors: Array = []
+	for a in s.get("arches", []):
+		doors.append(String(HouseRoom.segment_edge(rooms_d[a[0]], String(a[1]), int(a[2])).key))
+	# put the front door threshold at the local origin
+	var mid: Vector2 = fe.mid
+	_origin = Vector3(-mid.x * HouseKit.U, 0.0, -mid.y * HouseKit.U)
+	rebuild({"rooms": rooms_d, "doors": doors, "front": String(fe.key)})
+	for a in s.get("arches", []):      # open archways to the street (no room beyond): extra entrances
+		var e: Dictionary = HouseRoom.segment_edge(rooms_d[a[0]], String(a[1]), int(a[2]))
+		var beyond: Vector2 = e.beyond
+		if HouseRoom.room_at_cell(rooms_d, int(floor(beyond.x)), int(floor(beyond.y)), "") == "":
+			var m: Vector2 = e.mid
+			_open_arches.append([_origin + Vector3(m.x * HouseKit.U, 0, m.y * HouseKit.U), Vector3(e.out.x, 0, e.out.y)])
+	var roof_c: Color = s.get("roof", Color("#4ea6a3"))
+	var plaster_c: Color = s.get("plaster", Color("#fff6e4"))
+	for r in rooms.values():
+		HouseKit.set_tints(r, roof_c, plaster_c)
+		if r.door and r.door.has_method("set"):
+			r.door.set("npc_opens", true)
+	fixtures_root = Node3D.new()
+	fixtures_root.name = "Fixtures"
+	add_child(fixtures_root)
+	var n := 0
+	for f in s.get("fixtures", []):
+		_add_fixture(f, n, roof_c, plaster_c)
+		n += 1
+	for l in s.get("lights", []):
+		_add_room_light(l)
+	for mk in s.get("markers", {}):
+		var md: Array = s.markers[mk]
+		var c: Vector3 = room_centre(String(md[0]))
+		var lift: float = float(md[4]) if md.size() > 4 else 0.0
+		markers_local[mk] = [c + Vector3(float(md[1]), HouseKit.FLOOR_Y + lift, float(md[2])), md[3]]
+	_add_sign(String(s.get("sign", "")), String(fr[0]), 1.55)
+	if s.has("sign2"):
+		for arch in _open_arches:
+			_hang_sign(String(s.sign2[1]), (arch[0] as Vector3) + (arch[1] as Vector3) * 0.02 + Vector3(1.45, 3.0, 0), arch[1])
+	if locked:
+		_lock_front()
+	set_night(0.0)
+
+## Room centre in building-local space (on the ground).
+func room_centre(rid: String) -> Vector3:
+	var r: HouseRoom = rooms.get(rid)
+	return r.position if r else Vector3.ZERO
+
+func room_half(rid: String) -> float:
+	var r: HouseRoom = rooms.get(rid)
+	return HouseKit.half(r.size) - HouseKit.T if r else 1.0
+
+# ------------------------------------------------------------------ inside test (building-local)
+func contains(pos: Vector3, grow := 0.0) -> bool:
+	if locked or not is_inside_tree(): return false
+	var p := to_local(pos)
+	if p.y < -0.8 or p.y > HouseKit.WALL_H + 0.5: return false
+	for r in rooms.values():
+		var h: float = HouseKit.half(r.size) - HouseKit.T + grow
+		var c: Vector3 = r.position
+		if absf(p.x - c.x) <= h and absf(p.z - c.z) <= h: return true
+	return false
+
+func footprint_corners() -> Array:
+	var out: Array = []
+	for r in rooms.values():
+		var h: float = HouseKit.half(r.size) + 0.6
+		var c: Vector3 = r.position
+		out.append([to_global(c + Vector3(-h, 0, -h)), to_global(c + Vector3(h, 0, -h)), to_global(c + Vector3(h, 0, h)), to_global(c + Vector3(-h, 0, h))])
+	return out
+
+## Footprint radius around the building centre (for World's spawn keep-outs).
+func centre_and_radius() -> Array:
+	var mn := Vector3(INF, 0, INF)
+	var mx := Vector3(-INF, 0, -INF)
+	for r in rooms.values():
+		var h: float = HouseKit.half(r.size) + 0.6
+		mn.x = minf(mn.x, r.position.x - h); mn.z = minf(mn.z, r.position.z - h)
+		mx.x = maxf(mx.x, r.position.x + h); mx.z = maxf(mx.z, r.position.z + h)
+	var c := (mn + mx) * 0.5
+	return [to_global(c), (mx - mn).length() * 0.5, mx.z - mn.z]
+
+func bodies() -> Array:
+	var out: Array = super()
+	out.append_array(_extra_bodies)
+	return out
+
+## World positions + facing yaw (NPC convention: forward = (sin yaw, cos yaw)) of this building's markers.
+func world_markers() -> Dictionary:
+	var out := {}
+	for k in markers_local:
+		var e: Array = markers_local[k]
+		var d: Vector3 = global_transform.basis * Vector3((e[1] as Vector2).x, 0, (e[1] as Vector2).y)
+		out[k] = [to_global(e[0]), atan2(d.x, d.z)]
+	return out
+
+func door_out_world() -> Vector3:
+	return to_global(door_out)
+
+func door_in_world() -> Vector3:
+	return to_global(door_in)
+
+## Door waypoints to walk from outside to `inside_pos` (world): [outside the nearest entrance, just inside it].
+func entry_points(inside_pos: Vector3) -> Array:
+	var best_out := door_out_world()
+	var best_in := door_in_world()
+	var bd := best_in.distance_to(inside_pos)
+	for a in _open_arches:
+		var o: Vector3 = to_global((a[0] as Vector3) + (a[1] as Vector3) * 1.6)
+		var i: Vector3 = to_global((a[0] as Vector3) - (a[1] as Vector3) * 1.1 + Vector3(0, HouseKit.FLOOR_Y, 0))
+		if i.distance_to(inside_pos) < bd:
+			bd = i.distance_to(inside_pos)
+			best_out = o
+			best_in = i
+	return [best_out, best_in]
+
+# ------------------------------------------------------------------ fixtures
+func _add_fixture(f: Dictionary, idx: int, roof_c: Color, plaster_c: Color) -> void:
+	var rid := String(f.get("room", ""))
+	var c := room_centre(rid)
+	var hi := room_half(rid)
+	var model := String(f.get("m", ""))
+	var n: Node3D = VillageInteriors.fixture(model) if model != "" else HouseKit.piece(String(f.get("k", "")))
+	if n == null:
+		return
+	var holder := Node3D.new()
+	holder.name = (model if model != "" else String(f.get("k", ""))).capitalize().replace(" ", "") + str(idx)
+	var pos := Vector3(float(f.get("x", 0.0)), float(f.get("y", HouseKit.FLOOR_Y)), float(f.get("z", 0.0)))
+	var rot := float(f.get("r", 0.0))
+	if f.has("wall"):
+		var t := float(f.get("t", 0.0))
+		match String(f.wall):
+			"N": pos = Vector3(t, pos.y, -hi); rot = 180.0
+			"S": pos = Vector3(t, pos.y, hi); rot = 0.0
+			"W": pos = Vector3(-hi, pos.y, t); rot = -90.0
+			"E": pos = Vector3(hi, pos.y, t); rot = 90.0
+	if bool(f.get("outside", false)): pos.y = 0.0
+	holder.position = c + pos
+	holder.rotation.y = deg_to_rad(rot)
+	if f.has("s"): n.scale = Vector3.ONE * float(f.s)
+	holder.add_child(n)
+	fixtures_root.add_child(holder)
+	fixture_nodes["%s#%d" % [model if model != "" else String(f.get("k", "")), idx]] = holder
+	HouseKit.set_tints(n, f.get("paint", Color("#7fb3ad")) if model != "" else roof_c, plaster_c)
+	_fix_special_meshes(n)
+	var hanging := pos.y > 2.0
+	var default_solid := not hanging
+	if f.has("wall") and (model == "" or model == "tool_rack"): default_solid = false   # frames, shelves of books, racks
+	if bool(f.get("solid", default_solid)):
+		_add_collider(holder, n, f.get("box", Vector3.ZERO))
+	if f.has("light"):
+		var l := OmniLight3D.new()
+		l.name = "Glow"
+		l.light_color = Color(1.0, 0.74, 0.44)
+		l.omni_range = 5.5 if hanging else 4.0
+		l.omni_attenuation = 1.1
+		l.shadow_enabled = false
+		var bulb := n.find_child("Bulb*", true, false) as Node3D
+		l.position = (bulb.position + Vector3(0, -0.45 if hanging else 0.5, 0)) if bulb and hanging else Vector3(0, -0.5 if hanging else 1.2, 0)
+		holder.add_child(l)
+		_lights.append([l, float(f.light), 0.06])
+	match String(f.get("fx", "")):
+		"forge": _fx_forge(holder, n)
+		"bellows": _fx_bellows(n)
+		"steam": _fx_steam(holder, Vector3(0, 0.55, 0), 6, 0.5)
+		"range": _fx_range(holder, n)
+		"mirror": holder.set_meta("mirror", true)
+		"soon": _fx_soon_board(n)
+		"dice": holder.set_meta("dice_table", true)
+	if f.has("station"):
+		var sd: Dictionary = f.station
+		var st := InteriorStation.new()
+		st.label = String(sd.get("label", "Use"))
+		st.panel = String(sd.get("panel", ""))
+		st.panel_data = (sd.get("data", {}) as Dictionary).duplicate(true)
+		st.radius = float(sd.get("radius", 2.0))
+		st.focus_offset = sd.get("focus", Vector3(0, 1.0, 0))
+		st.building = self
+		st.name = "Station_" + holder.name
+		holder.add_child(st)
+		stations.append(st)
+
+## Water and mirror glass must not use the window-glow glass material.
+func _fix_special_meshes(n: Node) -> void:
+	for mi in n.find_children("*", "MeshInstance3D", true, false):
+		var nm := String(mi.name)
+		if nm.begins_with("Water"):
+			var m := StandardMaterial3D.new()
+			m.albedo_color = Color(0.2, 0.36, 0.44, 0.92)
+			m.roughness = 0.08
+			m.metallic = 0.3
+			(mi as MeshInstance3D).material_override = m
+		elif nm.begins_with("Glass"):
+			var m2 := StandardMaterial3D.new()
+			m2.albedo_color = Color(0.74, 0.86, 0.92)
+			m2.roughness = 0.06
+			m2.metallic = 0.85
+			(mi as MeshInstance3D).material_override = m2
+		elif nm.begins_with("Bulb") or nm.begins_with("Flame") or nm.begins_with("Coals") or nm.begins_with("Fire"):
+			(mi as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+
+func _add_collider(holder: Node3D, n: Node3D, box := Vector3.ZERO) -> void:
+	var bb := GameplayAssets.local_aabb(n)
+	if box != Vector3.ZERO:      # explicit footprint (centred on the origin), e.g. the low stage platform
+		bb = AABB(Vector3(-box.x * 0.5, 0, -box.z * 0.5), box)
+	if bb.size.x <= 0.01 or bb.size.z <= 0.01: return
+	bb.position *= n.scale
+	bb.size *= n.scale
+	var h := minf(bb.size.y, 2.2)
+	if bb.position.y > 1.6: return           # hanging things never block
+	var sb := StaticBody3D.new()
+	sb.collision_layer = 1
+	sb.collision_mask = 0
+	sb.set_meta("surface", "wood")
+	var cs := CollisionShape3D.new()
+	var bs := BoxShape3D.new()
+	bs.size = Vector3(maxf(0.2, bb.size.x - 0.12), h, maxf(0.2, bb.size.z - 0.12))
+	cs.shape = bs
+	cs.position = Vector3(bb.position.x + bb.size.x * 0.5, maxf(bb.position.y, 0.0) + h * 0.5, bb.position.z + bb.size.z * 0.5)
+	sb.add_child(cs)
+	holder.add_child(sb)
+	_extra_bodies.append(sb)
+
+func _add_room_light(l: Array) -> void:
+	var o := OmniLight3D.new()
+	o.name = "RoomLight"
+	o.light_color = Color(1.0, 0.8, 0.56)
+	o.omni_range = float(l[5])
+	o.omni_attenuation = 0.9
+	o.shadow_enabled = false
+	o.position = room_centre(String(l[0])) + Vector3(float(l[1]), float(l[2]), float(l[3]))
+	add_child(o)
+	_lights.append([o, float(l[4]), 0.0])
+
+# ------------------------------------------------------------------ night / lights
+func set_night(v: float) -> void:
+	super(v)
+	_night_v = v
+	_apply_lights()
+
+var _night_v := 0.0
+
+func _apply_lights() -> void:
+	for e in _lights:
+		var l: OmniLight3D = e[0]
+		if not is_instance_valid(l): continue
+		# interiors are lit all day (lamps are burning); a little brighter after dark
+		l.light_energy = float(e[1]) * (0.75 + 0.55 * _night_v) * (1.0 + float(e[2]) * sin(_fx_time * 7.0 + l.position.x * 3.0))
+
+func _process(delta: float) -> void:
+	_fx_time += delta
+	if not _pulse.is_empty():
+		for e in _pulse:
+			var nd: Node3D = e[0]
+			if not is_instance_valid(nd): continue
+			var k: float = sin(_fx_time * float(e[1])) * sin(_fx_time * float(e[1]) * 0.43 + 1.3)
+			if String(e[3]) == "y": nd.scale = Vector3(1.0, 1.0 + float(e[2]) * k, 1.0)
+			else: nd.scale = Vector3.ONE * (1.0 + float(e[2]) * k)
+	if Engine.get_process_frames() % 3 == 0:
+		_apply_lights()
+
+# ------------------------------------------------------------------ effects
+func _soft_particles(amount: int, life: float, col_a: Color, col_b: Color, size: float) -> CPUParticles3D:
+	var p := CPUParticles3D.new()
+	p.amount = amount
+	p.lifetime = life
+	var q := QuadMesh.new()
+	q.size = Vector2(size, size)
+	p.mesh = q
+	var m := StandardMaterial3D.new()
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+	m.vertex_color_use_as_albedo = true
+	m.albedo_texture = GameplayFx.soft_texture()
+	p.material_override = m
+	p.direction = Vector3.UP
+	var g := Gradient.new()
+	g.set_color(0, Color(col_a, 0.0))
+	g.add_point(0.15, col_a)
+	g.set_color(g.get_point_count() - 1, Color(col_b, 0.0))
+	p.color_ramp = g
+	p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	return p
+
+func _fx_forge(holder: Node3D, model: Node3D) -> void:
+	var fire := model.find_child("Fire*", true, false) as Node3D
+	if fire: _pulse.append([fire, 9.0, 0.22, "y"])
+	var coals := model.find_child("Coals*", true, false) as Node3D
+	if coals: _pulse.append([coals, 3.1, 0.03, "all"])
+	var l := OmniLight3D.new()
+	l.name = "ForgeLight"
+	l.light_color = Color(1.0, 0.52, 0.2)
+	l.omni_range = 6.5
+	l.omni_attenuation = 1.2
+	l.shadow_enabled = false
+	l.position = Vector3(0, 1.35, 0)
+	holder.add_child(l)
+	_lights.append([l, 2.4, 0.22])
+	# embers rising into the hood
+	var e := _soft_particles(22, 1.6, Color(1.0, 0.72, 0.25, 0.95), Color(1.0, 0.3, 0.05), 0.07)
+	e.position = Vector3(0, 1.0, 0)
+	e.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
+	e.emission_sphere_radius = 0.32
+	e.spread = 14.0
+	e.gravity = Vector3(0, 0.6, 0)
+	e.initial_velocity_min = 0.5
+	e.initial_velocity_max = 1.1
+	e.scale_amount_min = 0.5
+	e.scale_amount_max = 1.2
+	holder.add_child(e)
+	# thin smoke drawn up the hood
+	var s := _soft_particles(10, 2.2, Color(0.55, 0.52, 0.5, 0.28), Color(0.5, 0.48, 0.46), 0.6)
+	s.position = Vector3(0, 1.25, 0)
+	s.spread = 6.0
+	s.gravity = Vector3(0, 0.15, 0)
+	s.initial_velocity_min = 0.45
+	s.initial_velocity_max = 0.7
+	holder.add_child(s)
+	# and out of the flue above the roof
+	var top := _soft_particles(12, 4.0, Color(0.7, 0.68, 0.66, 0.35), Color(0.75, 0.73, 0.72), 1.1)
+	top.position = Vector3(0, 7.4, 0)
+	top.spread = 10.0
+	top.gravity = Vector3(0.12, 0.2, 0.05)
+	top.initial_velocity_min = 0.4
+	top.initial_velocity_max = 0.8
+	holder.add_child(top)
+	HouseFx.audio("emitter", ["fire", holder, Vector3(0, 1.0, 0), -4.0, 16.0])
+
+func _fx_bellows(model: Node3D) -> void:
+	var lung := model.find_child("Lung*", true, false) as Node3D
+	if lung: _pulse.append([lung, 1.6, 0.05, "y"])
+
+func _fx_steam(holder: Node3D, at: Vector3, amount: int, size: float) -> void:
+	var s := _soft_particles(amount, 2.4, Color(1, 1, 1, 0.22), Color(1, 1, 1), size)
+	s.position = at
+	s.spread = 12.0
+	s.gravity = Vector3(0, 0.2, 0)
+	s.initial_velocity_min = 0.2
+	s.initial_velocity_max = 0.45
+	holder.add_child(s)
+
+func _fx_range(holder: Node3D, model: Node3D) -> void:
+	var fire := model.find_child("Fire*", true, false) as Node3D
+	if fire: _pulse.append([fire, 6.0, 0.04, "all"])
+	_fx_steam(holder, Vector3(-0.4, 1.3, -0.42), 7, 0.45)
+	var l := OmniLight3D.new()
+	l.light_color = Color(1.0, 0.55, 0.25)
+	l.omni_range = 2.6
+	l.shadow_enabled = false
+	l.position = Vector3(-0.4, 0.4, -1.1)
+	holder.add_child(l)
+	_lights.append([l, 0.9, 0.18])
+
+## "Opening soon" is painted onto the easel board as a texture (a sign you read, not floating text).
+func _fx_soon_board(model: Node3D) -> void:
+	var board := model.find_child("Board*", true, false) as MeshInstance3D
+	if board == null: return
+	var vp := SubViewport.new()
+	vp.size = Vector2i(256, 340)
+	vp.transparent_bg = false
+	vp.render_target_update_mode = SubViewport.UPDATE_ONCE
+	var bg := ColorRect.new()
+	bg.color = Color("#f6efe0")
+	bg.size = Vector2(256, 340)
+	vp.add_child(bg)
+	var l := Label.new()
+	l.text = "Opening\nsoon"
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	l.size = Vector2(256, 340)
+	l.add_theme_font_size_override("font_size", 58)
+	l.add_theme_color_override("font_color", Color("#7a5a86"))
+	var f := GameplayAssets.ui_font()
+	if f: l.add_theme_font_override("font", f)
+	vp.add_child(l)
+	add_child(vp)
+	var q := MeshInstance3D.new()
+	var qm := QuadMesh.new()
+	qm.size = Vector2(0.5, 0.66)
+	q.mesh = qm
+	var m := StandardMaterial3D.new()
+	m.albedo_texture = vp.get_texture()
+	m.roughness = 0.9
+	q.material_override = m
+	q.position = Vector3(0, 0.72, -0.062)
+	q.rotation = Vector3(deg_to_rad(8), PI, 0)
+	q.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	model.add_child(q)
+
+# ------------------------------------------------------------------ signs / locked door
+## Hanging painted sign on the front wall beside the door of room `rid` (dx metres along the wall from the door).
+func _add_sign(icon: String, _rid: String, dx: float) -> void:
+	if icon == "": return
+	_hang_sign(icon, Vector3(dx, 3.0, 0.02), Vector3(0, 0, 1))
+
+## at: local point on the wall face; out: local outward direction of that wall.
+func _hang_sign(icon: String, at: Vector3, out: Vector3) -> void:
+	var s := VillageInteriors.fixture("hanging_sign")
+	if s == null: return
+	s.name = "Sign_" + icon
+	s.position = at
+	s.rotation.y = atan2(-out.x, -out.z)      # the bracket reaches along the model's -Z
+	add_child(s)
+	HouseKit.set_tints(s, Color("#f3e8cf"), Color.WHITE)
+	var board := s.find_child("Board*", true, false) as Node3D
+	var host: Node3D = board if board else s
+	for side in [1.0, -1.0]:
+		var q := GameplayAssets.icon_quad(icon, 0.46)
+		q.position = Vector3(0.028 * side, -0.55, -0.65)
+		q.rotation.y = PI * 0.5 * side
+		host.add_child(q)
+
+func _lock_front() -> void:
+	for r in rooms.values():
+		if r.door:
+			r.door.set_process(false)
+			if r.door.has_method("set_open"): r.door.set_open(false, true)
+			var sb := StaticBody3D.new()
+			sb.collision_mask = 0
+			var cs := CollisionShape3D.new()
+			var bs := BoxShape3D.new()
+			bs.size = Vector3(HouseKit.OPEN_HALF * 2.0 + 0.2, 3.2, 0.3)
+			cs.shape = bs
+			cs.position = Vector3(HouseKit.OPEN_HALF, 1.6, 0)
+			sb.add_child(cs)
+			r.door.add_child(sb)

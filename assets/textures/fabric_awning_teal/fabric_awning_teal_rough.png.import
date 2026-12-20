@@ -3,15 +3,16 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://cujwr7snr7eyi"
-path="res://.godot/imported/fabric_awning_teal_rough.png-c14aadfb8c74442fd3c0be15762d1378.ctex"
+path.s3tc="res://.godot/imported/fabric_awning_teal_rough.png-c14aadfb8c74442fd3c0be15762d1378.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/textures/fabric_awning_teal/fabric_awning_teal_rough.png"
-dest_files=["res://.godot/imported/fabric_awning_teal_rough.png-c14aadfb8c74442fd3c0be15762d1378.ctex"]
+dest_files=["res://.godot/imported/fabric_awning_teal_rough.png-c14aadfb8c74442fd3c0be15762d1378.s3tc.ctex"]
 
 [params]
 

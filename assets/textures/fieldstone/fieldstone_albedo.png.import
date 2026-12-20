@@ -3,15 +3,16 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://cbdyut2ypfqd2"
-path="res://.godot/imported/fieldstone_albedo.png-c4e9f73c30d6505be8c77d9dc777af04.ctex"
+path.s3tc="res://.godot/imported/fieldstone_albedo.png-c4e9f73c30d6505be8c77d9dc777af04.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/textures/fieldstone/fieldstone_albedo.png"
-dest_files=["res://.godot/imported/fieldstone_albedo.png-c4e9f73c30d6505be8c77d9dc777af04.ctex"]
+dest_files=["res://.godot/imported/fieldstone_albedo.png-c4e9f73c30d6505be8c77d9dc777af04.s3tc.ctex"]
 
 [params]
 

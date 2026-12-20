@@ -1,0 +1,36 @@
+{
+ "label": "Turn-up Shorts",
+ "colours": {
+  "primary": "Shorts",
+  "secondary": "Turn-ups"
+ },
+ "fabric": {
+  "primary": "fabric_canvas",
+  "secondary": "fabric_canvas"
+ },
+ "slot": "bottom",
+ "id": "shorts",
+ "build": "soft",
+ "tris": 4492,
+ "mask": [
+  [
+   [
+    0.0,
+    -1.0,
+    -0.0,
+    0.76789
+   ],
+   [
+    0.0,
+    1.0,
+    -0.0,
+    -1.06132
+   ]
+  ]
+ ],
+ "materials": [
+  "primary",
+  "secondary"
+ ],
+ "hides": []
+}

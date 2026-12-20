@@ -3,15 +3,16 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://blsbrr2vhpxu6"
-path="res://.godot/imported/plaster_pink_normal.png-26e18066841a80e51d91d3da5dbf1cfe.ctex"
+path.s3tc="res://.godot/imported/plaster_pink_normal.png-26e18066841a80e51d91d3da5dbf1cfe.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/textures/plaster_pink/plaster_pink_normal.png"
-dest_files=["res://.godot/imported/plaster_pink_normal.png-26e18066841a80e51d91d3da5dbf1cfe.ctex"]
+dest_files=["res://.godot/imported/plaster_pink_normal.png-26e18066841a80e51d91d3da5dbf1cfe.s3tc.ctex"]
 
 [params]
 

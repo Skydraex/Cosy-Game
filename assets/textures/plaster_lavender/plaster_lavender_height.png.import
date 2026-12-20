@@ -3,15 +3,16 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://r8qapmq5kdhe"
-path="res://.godot/imported/plaster_lavender_height.png-28a09a475f081d24a73e01003dedb8ee.ctex"
+path.s3tc="res://.godot/imported/plaster_lavender_height.png-28a09a475f081d24a73e01003dedb8ee.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/textures/plaster_lavender/plaster_lavender_height.png"
-dest_files=["res://.godot/imported/plaster_lavender_height.png-28a09a475f081d24a73e01003dedb8ee.ctex"]
+dest_files=["res://.godot/imported/plaster_lavender_height.png-28a09a475f081d24a73e01003dedb8ee.s3tc.ctex"]
 
 [params]
 

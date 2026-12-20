@@ -3,15 +3,16 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://c50vcyprb2050"
-path="res://.godot/imported/fieldstone_ao.png-34ba24df73062282006f36aaa278608f.ctex"
+path.s3tc="res://.godot/imported/fieldstone_ao.png-34ba24df73062282006f36aaa278608f.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/textures/fieldstone/fieldstone_ao.png"
-dest_files=["res://.godot/imported/fieldstone_ao.png-34ba24df73062282006f36aaa278608f.ctex"]
+dest_files=["res://.godot/imported/fieldstone_ao.png-34ba24df73062282006f36aaa278608f.s3tc.ctex"]
 
 [params]
 

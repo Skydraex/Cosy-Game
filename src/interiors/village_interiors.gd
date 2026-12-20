@@ -1,0 +1,312 @@
+class_name VillageInteriors
+extends RefCounted
+## DESIGN v13: walk-in village buildings. Site table (rooms, fixtures, stations, markers) + the builder WorldVillage calls.
+## Plan and floor plans: team/INTERIORS_V13_PLAN.md. Runtime (inside detection, cut-away, panels): interiors_manager.gd.
+##
+## Coordinates in a site are per room, relative to the ROOM CENTRE on the floor: +x is the building's local +X (your left as
+## you walk in through the front door), -z is toward the back wall, +z toward the plaza (the front).
+## Interior half-width of a room = size * 0.75 - 0.3 (3.45 m for 5, 7.2 m for 10, 1.95 m for 3).
+## Fixture models face -Z (the side a customer stands on); "wall": "N|E|S|W" + "t" (metres along that wall from its
+## centre) puts a wall piece flat on that wall.
+
+const DIR := "res://assets/custom/interiors/"
+
+## Lookdev model name in WorldVillage.RING -> site id.
+const MODEL_SITE := {"blacksmith": "smithy", "tavern": "tavern", "general_store": "store", "tailor": "tailor", "cottage_rose": "boutique"}
+
+## Stages can be switched off here while they are being built.
+const ENABLED := {"smithy": true, "tavern": true, "store": true, "tailor": true, "boutique": true}
+
+const SITES := {
+	# ------------------------------------------------------------------------------------------ Ironbell Smithy
+	"smithy": {
+		"name": "Ironbell Smithy", "front_r": 27.5, "sign": "hammer",
+		"roof": Color("#a8574a"), "plaster": Color("#f3e6cf"), "style": 0,
+		"rooms": {
+			"forge": {"size": 5, "gx": 0, "gz": 0, "fireplace": false},
+			"store": {"size": 3, "gx": 5, "gz": 1},
+		},
+		"front": ["forge", "S", 2],
+		"arches": [["store", "W", 1]],
+		"fixtures": [
+			{"m": "forge", "room": "forge", "x": 0.0, "z": -0.4, "fx": "forge",
+				"station": {"label": "Smelt at the Forge", "panel": "crafting", "data": {"station": "workbench", "groups": ["Smelting"], "title": "Forge"}, "radius": 2.1, "focus": Vector3(0, 1.0, 0)}},
+			{"m": "bellows", "room": "forge", "x": -1.85, "z": -0.4, "fx": "bellows"},
+			{"m": "anvil", "room": "forge", "x": 1.55, "z": 1.0, "r": 20,
+				"station": {"label": "Make Tools at the Anvil", "panel": "crafting", "data": {"station": "workbench", "groups": ["Tools"], "title": "Anvil"}, "radius": 1.7, "focus": Vector3(0, 0.9, 0)}},
+			{"m": "quench_trough", "room": "forge", "x": 2.3, "z": -2.9, "fx": "steam"},
+			{"m": "counter_smith", "room": "forge", "x": -2.45, "z": 1.7, "r": -90,
+				"station": {"label": "Tool Repairs and Manuals", "panel": "smith", "radius": 1.9, "focus": Vector3(0, 1.1, -0.5)}},
+			{"m": "tool_rack", "room": "forge", "wall": "N", "t": -1.9},
+			{"m": "tool_rack", "room": "forge", "wall": "W", "t": -1.6},
+			{"m": "coal_bin", "room": "forge", "x": -2.75, "z": -2.85},
+			{"m": "ore_crates", "room": "forge", "x": 2.55, "z": 2.7, "r": 180},
+			{"m": "cask_stack", "room": "forge", "x": -2.6, "z": 3.0, "s": 0.8},
+			{"m": "lantern", "room": "forge", "x": -1.9, "z": 1.9, "y": 3.3, "light": 1.0},
+			{"m": "lantern", "room": "forge", "x": 1.9, "z": -1.9, "y": 3.3, "light": 1.0},
+			{"m": "workbench_smith", "room": "store", "x": 1.5, "z": 0.0, "r": 90,
+				"station": {"label": "Craft at the Workbench", "panel": "crafting", "data": {"station": "workbench"}, "radius": 1.7, "focus": Vector3(0, 1.0, 0)}},
+			{"m": "tool_rack", "room": "store", "wall": "N", "t": 0.0},
+			{"m": "sack_pile", "room": "store", "x": -0.6, "z": 1.35, "s": 0.8},
+			{"m": "lantern", "room": "store", "x": 0.0, "z": 0.0, "y": 3.3, "light": 0.9},
+			{"k": "decor_rug", "room": "store", "x": -0.3, "z": -0.2, "s": 0.8, "solid": false},
+		],
+		"markers": {
+			"smithy_anvil": ["forge", 1.65, 0.05, Vector2(0, 1)],
+			"smithy_forge": ["forge", 0.0, 1.2, Vector2(0, -1)],
+			"smithy_counter": ["forge", -3.08, 1.7, Vector2(1, 0)],
+			"workbench": ["store", 0.6, 0.0, Vector2(1, 0)],
+		},
+		"lights": [["forge", 0.0, 2.6, 1.6, 0.9, 7.5], ["store", 0.0, 2.6, 0.0, 0.7, 5.0]],
+	},
+	# ------------------------------------------------------------------------------------------ The Snug Lantern + Lantern Kitchen
+	"tavern": {
+		"name": "The Snug Lantern", "front_r": 26.5, "sign": "hearth_lantern", "sign2": ["dining", "veggie_stew"],
+		"roof": Color("#d9a86a"), "plaster": Color("#fbf0dc"), "style": 2,
+		"rooms": {
+			"hall": {"size": 10, "gx": 0, "gz": 0},
+			"dining": {"size": 5, "gx": 10, "gz": 5, "style": 0},
+			"kitchen": {"size": 5, "gx": 10, "gz": 0, "fireplace": false, "style": 0},
+		},
+		"front": ["hall", "S", 4],
+		"arches": [["dining", "W", 2], ["dining", "N", 2], ["kitchen", "W", 2], ["dining", "S", 2]],
+		"fixtures": [
+			# --- hall: bar along the west wall
+			{"m": "backbar", "room": "hall", "wall": "W", "t": -2.5},
+			{"m": "bar", "room": "hall", "x": -5.25, "z": -2.5, "r": -90},
+			{"m": "stool", "room": "hall", "x": -4.35, "z": -4.0}, {"m": "stool", "room": "hall", "x": -4.35, "z": -3.0},
+			{"m": "stool", "room": "hall", "x": -4.35, "z": -2.0}, {"m": "stool", "room": "hall", "x": -4.35, "z": -1.0},
+			{"m": "cask_stack", "room": "hall", "x": -6.35, "z": -6.3},
+			{"m": "cask_stack", "room": "hall", "x": -6.3, "z": 6.2, "r": 90},
+			# --- hearth corner (the kit fireplace sits on the back wall at x = 0.75)
+			{"k": "decor_rug", "room": "hall", "x": 0.75, "z": -5.1, "s": 1.5, "solid": false},
+			{"k": "furn_armchair", "room": "hall", "x": -0.75, "z": -5.3, "r": 150},
+			{"k": "furn_armchair", "room": "hall", "x": 2.25, "z": -5.3, "r": 210},
+			{"k": "decor_basket", "room": "hall", "x": 2.3, "z": -6.6},
+			# --- trestle tables with benches
+			{"m": "trestle_table", "room": "hall", "x": 4.0, "z": -2.2},
+			{"m": "bench", "room": "hall", "x": 4.0, "z": -2.98}, {"m": "bench", "room": "hall", "x": 4.0, "z": -1.42},
+			{"m": "trestle_table_b", "room": "hall", "x": 4.0, "z": 1.9},
+			{"m": "bench", "room": "hall", "x": 4.0, "z": 1.12}, {"m": "bench", "room": "hall", "x": 4.0, "z": 2.68},
+			{"m": "trestle_table_b", "room": "hall", "x": -4.4, "z": 3.3, "r": 90},
+			{"m": "bench", "room": "hall", "x": -5.18, "z": 3.3, "r": 90}, {"m": "bench", "room": "hall", "x": -3.62, "z": 3.3, "r": 90},
+			# --- dice table in the middle of the room
+			{"m": "dice_table", "room": "hall", "x": 0.7, "z": 0.3, "fx": "dice",
+				"station": {"label": "Join the Dice Table", "panel": "dice", "radius": 1.9, "focus": Vector3(0, 0.9, 0)}},
+			{"m": "stool", "room": "hall", "x": 0.7, "z": -0.75, "s": 0.7}, {"m": "stool", "room": "hall", "x": 1.75, "z": 0.3, "s": 0.7},
+			{"m": "stool", "room": "hall", "x": -0.35, "z": 0.3, "s": 0.7}, {"m": "stool", "room": "hall", "x": 0.7, "z": 1.35, "s": 0.7},
+			{"k": "decor_rug", "room": "hall", "x": 0.7, "z": 0.3, "s": 1.7, "r": 90, "solid": false},
+			# --- stage corner
+			{"m": "stage", "room": "hall", "x": 5.9, "z": -5.85, "r": 90, "light": 0.6, "box": Vector3(2.6, 0.28, 2.2)},
+			# --- lights and wall clutter
+			{"m": "chandelier", "room": "hall", "x": 0.7, "z": 0.3, "y": 3.34, "light": 1.5},
+			{"m": "chandelier", "room": "hall", "x": 4.0, "z": -0.2, "y": 3.34, "light": 1.3},
+			{"m": "chandelier", "room": "hall", "x": -4.2, "z": 2.6, "y": 3.34, "light": 1.3},
+			{"m": "lantern", "room": "hall", "x": -5.9, "z": -2.5, "y": 3.3, "light": 1.0},
+			{"m": "lantern", "room": "hall", "x": -0.75, "z": 6.0, "y": 3.3, "light": 0.9},
+			{"k": "decor_frame_a", "room": "hall", "wall": "N", "t": -3.75}, {"k": "decor_frame_b", "room": "hall", "wall": "N", "t": 3.75},
+			{"k": "decor_shelf_books", "room": "hall", "wall": "E", "t": -0.75}, {"k": "decor_clock", "room": "hall", "wall": "S", "t": -3.75},
+			{"k": "decor_frame_b", "room": "hall", "wall": "S", "t": 3.75}, {"k": "decor_herbs", "room": "hall", "wall": "W", "t": 0.75},
+			{"k": "decor_frame_a", "room": "hall", "wall": "W", "t": 6.75}, {"k": "decor_plant", "room": "hall", "x": 6.6, "z": 6.6},
+			{"k": "decor_plant", "room": "hall", "x": -1.9, "z": 6.7},
+			# --- dining room
+			{"m": "dining_table", "room": "dining", "x": -1.9, "z": 1.85}, {"m": "dining_table", "room": "dining", "x": 1.9, "z": 1.85},
+			{"m": "dining_table", "room": "dining", "x": 1.9, "z": -1.75},
+			{"k": "furn_chair", "room": "dining", "x": -2.75, "z": 1.85, "r": 90}, {"k": "furn_chair", "room": "dining", "x": -1.05, "z": 1.85, "r": -90},
+			{"k": "furn_chair", "room": "dining", "x": 1.05, "z": 1.85, "r": 90}, {"k": "furn_chair", "room": "dining", "x": 2.75, "z": 1.85, "r": -90},
+			{"k": "furn_chair", "room": "dining", "x": 1.9, "z": -2.6, "r": 0}, {"k": "furn_chair", "room": "dining", "x": 1.9, "z": -0.9, "r": 180},
+			{"m": "sideboard", "room": "dining", "wall": "E", "t": 0.0, "paint": Color("#f1e6d0")},
+			{"k": "decor_rug", "room": "dining", "x": -1.5, "z": -1.9, "s": 1.0, "solid": false},
+			{"k": "furn_armchair", "room": "dining", "x": -2.6, "z": -1.3, "r": 110},
+			{"m": "lantern", "room": "dining", "x": 0.0, "z": 0.0, "y": 3.3, "light": 1.2},
+			{"k": "decor_frame_a", "room": "dining", "wall": "W", "t": 2.6}, {"k": "decor_plant", "room": "dining", "x": 3.0, "z": 3.0},
+			# --- kitchen
+			{"m": "range", "room": "kitchen", "wall": "N", "t": 0.0, "fx": "range", "light": 0.5,
+				"station": {"label": "Cook at the Range", "panel": "crafting", "data": {"station": "cooking"}, "radius": 1.9, "focus": Vector3(0, 1.0, -0.6)}},
+			{"m": "range", "room": "kitchen", "wall": "E", "t": 0.0, "fx": "range", "light": 0.5,
+				"station": {"label": "Cook at the Range", "panel": "crafting", "data": {"station": "cooking"}, "radius": 1.9, "focus": Vector3(0, 1.0, -0.6)}},
+			{"m": "pantry_shelf", "room": "kitchen", "wall": "N", "t": 2.6},
+			{"m": "sink", "room": "kitchen", "wall": "N", "t": -2.75},
+			{"m": "prep_table", "room": "kitchen", "x": 1.2, "z": 0.75, "r": 90},
+			{"m": "pot_rack", "room": "kitchen", "x": 1.2, "z": 0.75, "y": 3.34, "r": 90, "solid": false},
+			{"m": "counter_pass", "room": "kitchen", "x": -2.1, "z": 2.1, "r": -90,
+				"station": {"label": "Learn Recipes from the Chef", "panel": "chef", "radius": 1.9, "focus": Vector3(0, 1.1, -0.5)}},
+			{"m": "sack_pile", "room": "kitchen", "x": 2.5, "z": 2.75, "s": 0.75, "r": 180},
+			{"m": "lantern", "room": "kitchen", "x": -1.2, "z": -0.6, "y": 3.3, "light": 1.2},
+			{"k": "decor_herbs", "room": "kitchen", "wall": "W", "t": -2.4}, {"k": "decor_shelf_books", "room": "kitchen", "wall": "W", "t": 2.3},
+		],
+		"markers": {
+			"tavern_bar": ["hall", -6.15, -2.5, Vector2(1, 0)],
+			"tavern_hearth": ["hall", -0.75, -5.3, Vector2(0.5, -0.87)],
+			"tavern_inside_spot": ["hall", -1.5, 4.5, Vector2(0, -1)],
+			"tavern_seat_1": ["hall", 3.5, -2.98, Vector2(0, 1)], "tavern_seat_2": ["hall", 4.6, -1.42, Vector2(0, -1)],
+			"tavern_seat_3": ["hall", 3.5, 1.12, Vector2(0, 1)], "tavern_seat_4": ["hall", 4.6, 2.68, Vector2(0, -1)],
+			"tavern_seat_5": ["hall", -5.18, 2.8, Vector2(1, 0)], "tavern_seat_6": ["hall", -3.62, 3.8, Vector2(-1, 0)],
+			"tavern_seat_7": ["hall", 2.25, -5.3, Vector2(-0.5, -0.87)], "tavern_seat_8": ["hall", 4.6, -2.98, Vector2(0, 1)],
+			"tavern_dice_1": ["hall", 0.7, -0.75, Vector2(0, 1)], "tavern_dice_2": ["hall", 1.75, 0.3, Vector2(-1, 0)],
+			"tavern_dice_3": ["hall", -0.35, 0.3, Vector2(1, 0)], "tavern_dice_seat": ["hall", 0.7, 1.35, Vector2(0, -1)],
+			"tavern_stool_1": ["hall", -4.35, -3.0, Vector2(-1, 0)], "tavern_stool_2": ["hall", -4.35, -1.0, Vector2(-1, 0)],
+			"tavern_stage": ["hall", 5.7, -5.85, Vector2(-1, 0), 0.28],
+			"kitchen_range": ["kitchen", 0.0, -2.1, Vector2(0, -1)],
+			"cooking_station": ["kitchen", 0.0, -2.1, Vector2(0, -1)],
+			"kitchen_pass": ["kitchen", -2.85, 2.1, Vector2(1, 0)],
+			"dining_seat_1": ["dining", -2.75, 1.85, Vector2(1, 0)], "dining_seat_2": ["dining", 2.75, 1.85, Vector2(-1, 0)],
+		},
+		"lights": [["hall", -2.5, 2.7, -3.0, 0.9, 9.0], ["hall", 3.5, 2.7, 3.5, 0.8, 9.0], ["dining", 0.0, 2.6, 0.0, 0.8, 7.0], ["kitchen", 0.0, 2.6, 0.5, 0.9, 7.0]],
+	},
+	# ------------------------------------------------------------------------------------------ Pennywhistle Provisions
+	"store": {
+		"name": "Pennywhistle Provisions", "front_r": 28.0, "sign": "seed_carrot",
+		"roof": Color("#4ea6a3"), "plaster": Color("#fff6e4"), "style": 0,
+		"rooms": {"shop": {"size": 5, "gx": 0, "gz": 0, "fireplace": false}},
+		"front": ["shop", "S", 2],
+		"arches": [],
+		"fixtures": [
+			{"m": "goods_shelf", "room": "shop", "wall": "N", "t": 0.0},
+			{"m": "counter_shop", "room": "shop", "x": 0.0, "z": -1.9, "r": 180,
+				"station": {"label": "Buy and Sell", "panel": "shop", "radius": 2.1, "focus": Vector3(0, 1.1, -0.5)}},
+			{"m": "seed_rack", "room": "shop", "wall": "W", "t": 0.0},
+			{"m": "goods_shelf_b", "room": "shop", "wall": "E", "t": 0.0},
+			{"m": "produce_stand", "room": "shop", "x": -2.35, "z": 3.4},
+			{"m": "sack_pile", "room": "shop", "x": 2.3, "z": 2.75, "s": 0.85, "r": 180},
+			{"m": "cask_stack", "room": "shop", "x": 2.75, "z": -2.8, "s": 0.8},
+			{"m": "ore_crates", "room": "shop", "x": -2.75, "z": -2.8, "s": 0.8},
+			{"k": "decor_rug", "room": "shop", "x": 0.0, "z": 0.7, "s": 1.25, "solid": false},
+			{"k": "decor_basket", "room": "shop", "x": 1.9, "z": -1.7},
+			{"m": "lantern", "room": "shop", "x": -1.5, "z": 0.6, "y": 3.3, "light": 1.1},
+			{"m": "lantern", "room": "shop", "x": 1.5, "z": 0.6, "y": 3.3, "light": 1.1},
+			{"k": "decor_herbs", "room": "shop", "wall": "S", "t": 3.0}, {"k": "decor_clock", "room": "shop", "wall": "E", "t": 2.9},
+			{"k": "decor_frame_b", "room": "shop", "wall": "W", "t": -2.9},
+		],
+		"markers": {
+			"market_stall": ["shop", 0.0, -2.62, Vector2(0, 1)],
+			"shop": ["shop", 0.0, -2.62, Vector2(0, 1)],
+			"store_counter": ["shop", 0.0, -0.9, Vector2(0, -1)],
+		},
+		"lights": [["shop", 0.0, 2.6, 0.0, 1.0, 7.5]],
+	},
+	# ------------------------------------------------------------------------------------------ Thimble & Thread
+	"tailor": {
+		"name": "Thimble & Thread", "front_r": 26.5, "sign": "hearthkeeper_sash",
+		"roof": Color("#d48c8c"), "plaster": Color("#fffaf2"), "style": 1,
+		"rooms": {"shop": {"size": 5, "gx": 0, "gz": 0}},
+		"front": ["shop", "S", 2],
+		"arches": [],
+		"fixtures": [
+			{"m": "mirror", "room": "shop", "x": -3.0, "z": 0.0, "r": -90, "fx": "mirror",
+				"station": {"label": "Change Outfit at the Mirror", "panel": "wardrobe", "radius": 2.2, "focus": Vector3(0, 1.2, -0.6)}},
+			{"k": "decor_rug", "room": "shop", "x": -1.6, "z": 0.0, "s": 1.0, "solid": false},
+			{"m": "fabric_shelf", "room": "shop", "wall": "E", "t": 0.0},
+			{"m": "counter_tailor", "room": "shop", "x": 2.0, "z": 0.0, "r": 90},
+			{"m": "sewing_table", "room": "shop", "x": 2.3, "z": -2.75, "r": 180},
+			{"m": "stool", "room": "shop", "x": 2.3, "z": -2.0, "s": 0.65},
+			{"m": "mannequin", "room": "shop", "x": -1.5, "z": 2.9, "r": 180},
+			{"m": "mannequin_b", "room": "shop", "x": 1.5, "z": 2.9, "r": 180},
+			{"m": "changing_screen", "room": "shop", "x": -2.3, "z": -2.5, "r": 150},
+			{"m": "hat_stand", "room": "shop", "x": -2.9, "z": 2.9},
+			{"k": "furn_armchair", "room": "shop", "x": 0.75, "z": -1.7, "r": 200},
+			{"k": "decor_basket", "room": "shop", "x": -1.0, "z": -2.9},
+			{"m": "lantern", "room": "shop", "x": -1.2, "z": 0.8, "y": 3.3, "light": 1.2},
+			{"m": "lantern", "room": "shop", "x": 1.0, "z": 1.6, "y": 3.3, "light": 1.0},
+			{"k": "decor_frame_a", "room": "shop", "wall": "W", "t": -2.9}, {"k": "decor_frame_b", "room": "shop", "wall": "W", "t": 2.9},
+			{"k": "decor_curtains", "room": "shop", "wall": "S", "t": -1.5}, {"k": "decor_curtains", "room": "shop", "wall": "S", "t": 1.5},
+		],
+		"markers": {
+			"wardrobe": ["shop", 2.85, 0.0, Vector2(-1, 0)],
+			"tailor_mirror": ["shop", -1.8, 0.0, Vector2(-1, 0)],
+		},
+		"lights": [["shop", 0.0, 2.6, 0.3, 1.0, 7.5]],
+	},
+	# ------------------------------------------------------------------------------------------ boutique (closed)
+	"boutique": {
+		"name": "Boutique (opening soon)", "front_r": 27.0, "sign": "starheart", "locked": true,
+		"roof": Color("#a892d6"), "plaster": Color("#fff8f0"), "style": 1,
+		"rooms": {"shop": {"size": 3, "gx": 0, "gz": 0}},
+		"front": ["shop", "S", 1],
+		"arches": [],
+		"fixtures": [
+			{"m": "mannequin_b", "room": "shop", "x": -1.1, "z": 1.2, "r": 180},
+			{"m": "lantern", "room": "shop", "x": 0.0, "z": 0.6, "y": 3.3, "light": 0.8},
+			{"m": "easel_sign", "room": "shop", "x": 1.55, "z": 3.3, "r": 195, "outside": true, "fx": "soon"},
+		],
+		"markers": {"boutique_door": ["shop", 0.0, 3.6, Vector2(0, -1), -0.2]},
+		"lights": [["shop", 0.0, 2.4, 0.0, 0.6, 4.5]],
+	},
+}
+
+## Buildings built for the current world (VillageBuilding nodes). Cleared when a new village is built.
+static var buildings: Array = []
+static var _scenes: Dictionary = {}
+
+static func site_for_model(model: String) -> String:
+	var id := String(MODEL_SITE.get(model, ""))
+	return id if id != "" and bool(ENABLED.get(id, false)) and SITES.has(id) else ""
+
+static func handles(model: String) -> bool:
+	return site_for_model(model) != "" and ResourceLoader.exists("res://assets/custom/housing/wall_plain_a.glb")
+
+static func reset() -> void:
+	buildings.clear()
+
+## True when the outdoor stall / booth / workbench / stove are replaced by buildings in this world (stage 5).
+static func replaces_outdoor_stations() -> bool:
+	for id in ["smithy", "tavern", "store", "tailor"]:
+		if not bool(ENABLED.get(id, false)): return false
+	return ResourceLoader.exists("res://assets/custom/housing/wall_plain_a.glb") and ResourceLoader.exists(DIR + "forge.glb")
+
+## Builds the site for a ring building. `angle` = ring angle (radians, atan2(z, x)); the front door faces the plaza centre.
+## Returns the VillageBuilding (already in the tree under `parent`).
+static func build_site(model: String, angle: float, parent: Node3D, ground_y := 0.0) -> Node3D:
+	var id := site_for_model(model)
+	var site: Dictionary = SITES[id]
+	var b: Node3D = load("res://src/interiors/village_building.gd").new()
+	b.name = "Interior_" + id
+	var r: float = float(site.front_r)
+	var to_c := -Vector3(cos(angle), 0, sin(angle))
+	b.position = Vector3(cos(angle) * r, ground_y, sin(angle) * r)
+	b.rotation.y = atan2(to_c.x, to_c.z)        # local +Z looks at the plaza centre
+	parent.add_child(b)
+	b.call("build_site", id, site)
+	buildings.append(b)
+	return b
+
+static func building(site_id: String) -> Node3D:
+	for b in buildings:
+		if is_instance_valid(b) and String(b.get("site_id")) == site_id: return b
+	return null
+
+## The building whose interior contains a world position (null if none).
+static func building_at(pos: Vector3, grow := 0.0) -> Node3D:
+	for b in buildings:
+		if is_instance_valid(b) and b.is_inside_tree() and bool(b.call("contains", pos, grow)): return b
+	return null
+
+## Floor height at a world position: the interior floor inside a building, else -INF.
+static func floor_y(x: float, z: float) -> float:
+	for b in buildings:
+		if is_instance_valid(b) and b.is_inside_tree():
+			var p: Vector3 = b.global_position
+			if absf(x - p.x) > 30.0 or absf(z - p.z) > 30.0: continue
+			if bool(b.call("contains", Vector3(x, p.y + 1.0, z), 0.25)): return p.y + HouseKit.FLOOR_Y
+	return -INF
+
+## World-space footprint corner lists (4 corners per room), for scenery keep-outs.
+static func footprints() -> Array:
+	var out: Array = []
+	for b in buildings:
+		if is_instance_valid(b): out.append_array(b.call("footprint_corners"))
+	return out
+
+## Instance a fixture: `m` names assets/custom/interiors/<m>.glb (materials bound through HouseKit), null if missing.
+static func fixture(model: String) -> Node3D:
+	var path := DIR + model + ".glb"
+	if not _scenes.has(path):
+		var ps: PackedScene = load(path) if ResourceLoader.exists(path) else null
+		_scenes[path] = ps
+		if ps:
+			var probe: Node = ps.instantiate()
+			HouseKit._ensure_mats()
+			HouseKit._swap_materials(probe)     # meshes are shared resources: binding once covers every instance
+			probe.free()
+	var s: PackedScene = _scenes[path]
+	return s.instantiate() as Node3D if s else null

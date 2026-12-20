@@ -3,15 +3,16 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://dwv2nont7oqem"
-path="res://.godot/imported/fabric_awning_blue_ao.png-1522d2d1e70438f62e47b36baed8c7ee.ctex"
+path.s3tc="res://.godot/imported/fabric_awning_blue_ao.png-1522d2d1e70438f62e47b36baed8c7ee.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/textures/fabric_awning_blue/fabric_awning_blue_ao.png"
-dest_files=["res://.godot/imported/fabric_awning_blue_ao.png-1522d2d1e70438f62e47b36baed8c7ee.ctex"]
+dest_files=["res://.godot/imported/fabric_awning_blue_ao.png-1522d2d1e70438f62e47b36baed8c7ee.s3tc.ctex"]
 
 [params]
 

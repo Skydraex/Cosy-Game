@@ -3,15 +3,16 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://det4y671qnsp"
-path="res://.godot/imported/roof_shingle_clay_albedo.png-228f6ff4a72ed19b56ba1c6531c0a80a.ctex"
+path.s3tc="res://.godot/imported/roof_shingle_clay_albedo.png-228f6ff4a72ed19b56ba1c6531c0a80a.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/textures/roof_shingle_clay/roof_shingle_clay_albedo.png"
-dest_files=["res://.godot/imported/roof_shingle_clay_albedo.png-228f6ff4a72ed19b56ba1c6531c0a80a.ctex"]
+dest_files=["res://.godot/imported/roof_shingle_clay_albedo.png-228f6ff4a72ed19b56ba1c6531c0a80a.s3tc.ctex"]
 
 [params]
 

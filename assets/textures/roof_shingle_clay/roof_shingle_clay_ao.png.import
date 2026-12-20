@@ -3,15 +3,16 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://dfbxd10e1fg74"
-path="res://.godot/imported/roof_shingle_clay_ao.png-8bf05dae6204b660855fbaa5d20cc04a.ctex"
+path.s3tc="res://.godot/imported/roof_shingle_clay_ao.png-8bf05dae6204b660855fbaa5d20cc04a.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/textures/roof_shingle_clay/roof_shingle_clay_ao.png"
-dest_files=["res://.godot/imported/roof_shingle_clay_ao.png-8bf05dae6204b660855fbaa5d20cc04a.ctex"]
+dest_files=["res://.godot/imported/roof_shingle_clay_ao.png-8bf05dae6204b660855fbaa5d20cc04a.s3tc.ctex"]
 
 [params]
 

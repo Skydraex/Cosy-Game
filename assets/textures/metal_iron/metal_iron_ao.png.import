@@ -3,15 +3,16 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://s821pyxqyucy"
-path="res://.godot/imported/metal_iron_ao.png-c95475163811435ee51c824a6480ce0c.ctex"
+path.s3tc="res://.godot/imported/metal_iron_ao.png-c95475163811435ee51c824a6480ce0c.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/textures/metal_iron/metal_iron_ao.png"
-dest_files=["res://.godot/imported/metal_iron_ao.png-c95475163811435ee51c824a6480ce0c.ctex"]
+dest_files=["res://.godot/imported/metal_iron_ao.png-c95475163811435ee51c824a6480ce0c.s3tc.ctex"]
 
 [params]
 

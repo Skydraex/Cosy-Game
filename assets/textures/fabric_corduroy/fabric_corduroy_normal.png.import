@@ -3,15 +3,16 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://l2nlec1e7cn8"
-path="res://.godot/imported/fabric_corduroy_normal.png-3202b9519d3e5ebeabed3cd312a7f0b5.ctex"
+path.s3tc="res://.godot/imported/fabric_corduroy_normal.png-3202b9519d3e5ebeabed3cd312a7f0b5.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/textures/fabric_corduroy/fabric_corduroy_normal.png"
-dest_files=["res://.godot/imported/fabric_corduroy_normal.png-3202b9519d3e5ebeabed3cd312a7f0b5.ctex"]
+dest_files=["res://.godot/imported/fabric_corduroy_normal.png-3202b9519d3e5ebeabed3cd312a7f0b5.s3tc.ctex"]
 
 [params]
 

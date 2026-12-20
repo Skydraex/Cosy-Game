@@ -3,15 +3,16 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://bw0x6fp1dbkbs"
-path="res://.godot/imported/brick_ao.png-c7fdc19f7fc8bc2a5b1e8af21ef4ad00.ctex"
+path.s3tc="res://.godot/imported/brick_ao.png-c7fdc19f7fc8bc2a5b1e8af21ef4ad00.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/textures/brick/brick_ao.png"
-dest_files=["res://.godot/imported/brick_ao.png-c7fdc19f7fc8bc2a5b1e8af21ef4ad00.ctex"]
+dest_files=["res://.godot/imported/brick_ao.png-c7fdc19f7fc8bc2a5b1e8af21ef4ad00.s3tc.ctex"]
 
 [params]
 

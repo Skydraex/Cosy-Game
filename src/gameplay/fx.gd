@@ -57,7 +57,8 @@ static func _pmat(kind: String) -> StandardMaterial3D:
 	return m
 
 ## kind: chips (wood), leaves, stone, sparks, dust, splash, petals, sparkle
-static func burst(pos: Vector3, kind: String, color: Color, amount := 14, scale := 1.0) -> void:
+## dir/spread (optional): throw the particles in a cone, e.g. wood chips back toward the chopper.
+static func burst(pos: Vector3, kind: String, color: Color, amount := 14, scale := 1.0, dir := Vector3.ZERO, spread := -1.0) -> void:
 	var parent := _parent()
 	if parent == null: return
 	var p := CPUParticles3D.new()
@@ -147,6 +148,10 @@ static func burst(pos: Vector3, kind: String, color: Color, amount := 14, scale 
 			p.initial_velocity_min = 2.5 * scale
 			p.initial_velocity_max = 4.5 * scale
 			p.lifetime = 0.8
+	if dir != Vector3.ZERO:
+		p.direction = dir.normalized()
+	if spread >= 0.0:
+		p.spread = spread
 	p.material_override = _pmat(kind)
 	parent.add_child(p)
 	p.global_position = pos
@@ -227,3 +232,46 @@ static func punch_scale(n: Node3D, amount := 0.08, secs := 0.25) -> void:
 	var tw := n.create_tween()
 	tw.tween_property(n, "scale", base * Vector3(1.0 + amount, 1.0 - amount, 1.0 + amount), secs * 0.35)
 	tw.tween_property(n, "scale", base, secs * 0.65).set_trans(Tween.TRANS_ELASTIC).set_ease(Tween.EASE_OUT)
+
+
+## A short push away and back (no rotation, no scale): the struck thing takes the blow and is still again.
+## Critically damped feel: fast out, eased return, nothing left over.
+static func jolt(n: Node3D, offset: Vector3, secs := 0.16) -> void:
+	if n == null or not n.is_inside_tree(): return
+	var base: Vector3 = n.get_meta("jolt_base") if n.has_meta("jolt_base") else n.position
+	n.set_meta("jolt_base", base)
+	if n.has_meta("jolt_tw"):
+		var old = n.get_meta("jolt_tw")
+		if old is Tween and (old as Tween).is_valid(): (old as Tween).kill()
+	n.position = base
+	var tw := n.create_tween()
+	tw.tween_property(n, "position", base + offset, secs * 0.22).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	tw.tween_property(n, "position", base, secs * 0.78).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	n.set_meta("jolt_tw", tw)
+
+## Quick damped shiver about the node's rest rotation (leaf canopies, bushes). Settles within `secs`.
+static func shiver(n: Node3D, strength := 0.02, secs := 0.3, axis := Vector3(1, 0, 0.6)) -> void:
+	if n == null or not n.is_inside_tree(): return
+	var base: Vector3 = n.get_meta("shiver_base") if n.has_meta("shiver_base") else n.rotation
+	n.set_meta("shiver_base", base)
+	if n.has_meta("shiver_tw"):
+		var old = n.get_meta("shiver_tw")
+		if old is Tween and (old as Tween).is_valid(): (old as Tween).kill()
+	n.rotation = base
+	var tw := n.create_tween()
+	var steps := 4
+	for i in steps:
+		var k := strength * pow(0.45, i) * (1.0 if i % 2 == 0 else -1.0)
+		tw.tween_property(n, "rotation", base + axis * k, secs / (steps + 1)).set_trans(Tween.TRANS_SINE)
+	tw.tween_property(n, "rotation", base, secs / (steps + 1)).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+	n.set_meta("shiver_tw", tw)
+
+## Camera kick for the local player if they are within `radius` of `pos` (falls off with distance).
+static func kick_near(pos: Vector3, strength := 0.16, radius := 22.0) -> void:
+	var me = Net.local_player()
+	if me == null or not is_instance_valid(me): return
+	var d: float = (me as Node3D).global_position.distance_to(pos)
+	if d > radius: return
+	var cam = me.get("camera")
+	if cam and cam.has_method("kick"):
+		cam.kick(strength * (1.0 - d / radius))

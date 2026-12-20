@@ -3,15 +3,16 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://cr34kaar5burv"
-path="res://.godot/imported/fabric_awning_red_albedo.png-668cd87f84123eef82a744913301e0ac.ctex"
+path.s3tc="res://.godot/imported/fabric_awning_red_albedo.png-668cd87f84123eef82a744913301e0ac.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/textures/fabric_awning_red/fabric_awning_red_albedo.png"
-dest_files=["res://.godot/imported/fabric_awning_red_albedo.png-668cd87f84123eef82a744913301e0ac.ctex"]
+dest_files=["res://.godot/imported/fabric_awning_red_albedo.png-668cd87f84123eef82a744913301e0ac.s3tc.ctex"]
 
 [params]
 

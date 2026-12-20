@@ -8,19 +8,20 @@ signal action_ended
 signal tool_impact(kind: String, target_pos: Vector3)
 ## Emitted on every peer each stride while walking/running on the ground (audio: footsteps).
 signal footstep(pos: Vector3, sprinting: bool)
+## Local only: move / jump input arrived while a movement-locking pose plays (lying on a bed, sitting on a chair).
+## The pose owner (Farm / Housing) should start its get-up; the body never moves while the pose is held.
+signal move_intent_while_posed
+## Local only: the player was put back on safe ground (reason: "water", "stuck", "fell", "unstuck").
+signal rescued(reason: String)
 
 # ---------------------------------------------------------------- tuning
+## Every movement / camera / animation-feel number lives in src/player/movement_tuning.gd (see MOVEMENT_BRIEF.md).
+## The constants below are kept only as the defaults other code and tests may still read.
+const MT := preload("res://src/player/movement_tuning.gd")
 const MODEL_SCALE := 1.0
-const RUN_SPEED := 5.2           # default jog (Palia-style: you run by default)
-const SPRINT_SPEED := 8.0
-const WADE_FACTOR := 0.5
-const ACCEL := 32.0
-const DECEL := 26.0
-const AIR_CONTROL := 0.45
-const TURN_SPEED := 12.0         # rad/s-ish smoothing for body yaw
-const JUMP_VELOCITY := 7.2
-const GRAVITY := 22.0
-const STEP_HEIGHT := 0.45
+const RUN_SPEED := 4.8           # default jog (Palia-style: you run by default) — live value: tune.run_speed
+const SPRINT_SPEED := 6.5        # modest sprint — live value: tune.sprint_speed
+const STEP_HEIGHT := 0.42
 const DEEP_WATER := 0.9          # metres below the water surface that you can't walk into
 const INTERACT_DEFAULT_RADIUS := 2.6
 const NAME_TAG_HEIGHT := 2.75
@@ -48,7 +49,10 @@ var model: CharacterModel
 var camera: PlayerCamera
 
 # Replicated (see PlayerManager._make_synchronizer)
-var net_pos := Vector3.ZERO
+var net_pos := Vector3.ZERO:
+	set(v):
+		net_pos = v
+		_net_dirty = true
 var net_yaw := 0.0
 var net_speed := 0.0             # horizontal speed, drives the locomotion blend on remotes
 var net_air := 0                 # 0 grounded, 1 airborne, 2 sitting
@@ -87,6 +91,30 @@ var _tag_height := NAME_TAG_HEIGHT
 var _pivot_height := 1.85
 var _stride_accum := 0.0
 var _night_light: OmniLight3D
+var tune: Resource = MT.current()
+var _capsule: CapsuleShape3D
+var _vis_prev := Vector3.ZERO     # body position at the previous / latest physics tick (drawn in between)
+var _vis_cur := Vector3.ZERO
+var _vis_pos := Vector3.ZERO      # where the body is drawn this frame
+var _vis_off_y := 0.0             # eases step-ups: the drawn body lags the collider vertically for a moment
+var _coyote := 0.0
+var _jump_buf := 0.0
+var _jumped := false
+var _anim_speed := 0.0            # smoothed speed that drives the idle/walk/run blend (the blend time)
+var _turn_rate := 0.0             # rad/s, + = turning left
+var _fwd_accel := 0.0             # m/s², along the travel direction
+var _getup_lock := 0.0            # seconds left of a stand-up: no movement until it has played
+var _pose_ping := 0.0
+var _net_dirty := false
+var _net_clock := 0.0
+var _snaps: Array = []            # remote: [[time, pos, yaw]] received states, drawn slightly in the past
+var _rescue_busy := false
+var _embedded_t := 0.0
+var _water_stall_t := 0.0
+var _water_stall_from := Vector3.INF
+var _safety_accum := 0.0
+var _crumbs: Array = []           # recent places we were running about freely (newest last) — Unstuck goes back there
+var _fade_rect: ColorRect
 
 func _enter_tree() -> void:
 	set_multiplayer_authority(peer_id)
@@ -107,8 +135,8 @@ func _ready() -> void:
 	add_to_group("player")
 	collision_layer = 2           # players don't block each other
 	collision_mask = 1            # world, scenery, buildings
-	floor_max_angle = deg_to_rad(50.0)
-	floor_snap_length = 0.7
+	floor_max_angle = deg_to_rad(float(tune.floor_max_angle_deg))
+	floor_snap_length = float(tune.floor_snap)
 	floor_constant_speed = true
 	floor_stop_on_slope = true
 	safe_margin = 0.02
@@ -119,6 +147,7 @@ func _ready() -> void:
 	cs.shape = shape
 	cs.position.y = 1.0
 	add_child(cs)
+	_capsule = shape
 
 	model = CharacterModel.new()
 	model.name = "Model"
@@ -138,6 +167,7 @@ func _ready() -> void:
 		if d is Dictionary: model.set_appearance(d)
 	rotation.y = _yaw
 	_world = get_node_or_null("/root/Main/WorldRoot/World")
+	_sync_visual()
 
 	Net.register_player_node(peer_id, self)
 	if is_local():
@@ -317,7 +347,7 @@ func emote(emote_name: String) -> void:
 			if not _sitting: play_action("Cheer", -1.0, "", true)
 		"sit":
 			if _sitting: _stand_up()
-			elif is_on_floor() and not _busy: _sit_down()
+			elif is_on_floor() and not _busy and _getup_lock <= 0.0: _sit_down()
 
 ## The held tool/item node (or null).
 func get_held_node() -> Node3D:
@@ -325,6 +355,49 @@ func get_held_node() -> Node3D:
 
 func get_forward() -> Vector3:
 	return _forward()
+
+## Where the body is drawn this frame (smoothed between physics ticks and over step-ups). Cameras follow this.
+func visual_position() -> Vector3:
+	return _vis_pos if is_local() else global_position
+
+func is_airborne() -> bool:
+	return net_air == 1
+
+## True while a movement-locking pose or action holds the body (lying, sitting, tool swing, getting up).
+func is_posed() -> bool:
+	return _sitting or _getup_lock > 0.0 or (_busy and _action_lock_move)
+
+## Instantly move the player (no easing trail; camera and hair are reset).
+func teleport_to(pos: Vector3) -> void:
+	global_position = pos
+	velocity = Vector3.ZERO
+	net_pos = pos
+	_sync_visual()
+	if camera: camera.snap()
+	if model and model.has_method("reset_hair"): model.reset_hair()
+
+## Esc menu "Unstuck": short fade, then back to the closest place you can actually stand (works anywhere).
+func unstuck() -> void:
+	_rescue("unstuck")
+
+## Closest dry, level, collision-free spot to `from` (shore points from the Water team are used when they exist).
+func nearest_standable(from: Vector3, min_radius := 0.0) -> Vector3:
+	if _world == null:
+		return Vector3(from.x, 0.0, from.z)
+	if min_radius <= 0.0 and _world.has_method("nearest_shore_point") and _world.has_method("is_water") and _world.is_water(from.x, from.z):
+		var sp = _world.nearest_shore_point(from)
+		if sp is Vector3 and _standable(sp):
+			return Vector3(sp.x, _ground_height(sp, sp.y) + 0.05, sp.z)
+	var r := min_radius
+	while r <= 120.0:
+		var n := 1 if r < 0.01 else clampi(int(r * 5.0), 8, 48)
+		for i in n:
+			var a := TAU * float(i) / float(n) + r * 0.37
+			var c := Vector3(from.x + cos(a) * r, 0.0, from.z + sin(a) * r)
+			if _standable(c):
+				return Vector3(c.x, _ground_height(c, 0.0) + 0.05, c.z)
+		r += 0.75 if r < 12.0 else 2.0
+	return _safe_spawn()
 
 # ================================================================= networking
 func _net_active() -> bool:
@@ -375,104 +448,182 @@ func _end_action(broadcast := true) -> void:
 
 # ================================================================= per-frame
 func _physics_process(delta: float) -> void:
+	if not is_local(): return
+	_local_physics(delta)
+	_scan_accum += delta
+	if _scan_accum >= 0.1:
+		_scan_accum = 0.0
+		_scan_interactables()
+
+func _process(delta: float) -> void:
 	if is_local():
-		_local_physics(delta)
-		_scan_accum += delta
-		if _scan_accum >= 0.1:
-			_scan_accum = 0.0
-			_scan_interactables()
+		_update_visual(delta)
 	else:
-		_remote_update(delta)
+		_remote_frame(delta)
 	_update_animation(delta)
 
 func _local_physics(delta: float) -> void:
+	var t := tune
+	if _rescue_busy:
+		velocity = Vector3.ZERO
+		_publish_state(false)
+		return
 	var input := Vector2.ZERO
-	var can_move := not _input_locked and not (_busy and _action_lock_move)
+	var wants_jump := false
 	if not _input_locked:
 		input = Input.get_vector("move_left", "move_right", "move_forward", "move_back")
-	if _sitting and input.length() > 0.2:
+		wants_jump = Input.is_action_just_pressed("jump")
+	var wants_move := input.length() > 0.2 or wants_jump
+	# poses: any move / jump input first gets you up; the body never travels in a sitting or lying pose
+	if _getup_lock > 0.0: _getup_lock -= delta
+	if _sitting and wants_move:
 		_stand_up()
-	if _sitting: can_move = false
-	_sprinting = can_move and Input.is_action_pressed("sprint") and not _input_locked
+		wants_jump = false
+	var posed := _busy and _action_lock_move
+	_pose_ping -= delta
+	if posed and wants_move and _pose_ping <= 0.0:
+		_pose_ping = 0.25
+		move_intent_while_posed.emit()
+	var can_move := not _input_locked and not posed and not _sitting and _getup_lock <= 0.0
 
 	var cam_yaw := camera.get_yaw() if camera else _yaw
 	var dir := Vector3(input.x, 0, input.y).rotated(Vector3.UP, cam_yaw)
 	if not can_move: dir = Vector3.ZERO
-	var speed := SPRINT_SPEED if _sprinting else RUN_SPEED
-	speed *= minf(1.0, dir.length())
-	if dir.length() > 0.01: dir = dir.normalized()
+	var amount := minf(1.0, dir.length())
+	dir = dir.normalized() if amount > 0.01 else Vector3.ZERO
+	_sprinting = can_move and amount > 0.1 and Input.is_action_pressed("sprint")
+	var speed: float = (float(t.sprint_speed) if _sprinting else float(t.run_speed)) * amount
 
-	# shallow water: wade; deep water: blocked
+	# shallow water: wade. Deep water: you cannot walk in (and if you end up in it you are put back on the shore).
 	var wading := _is_wading(global_position)
-	if wading: speed *= WADE_FACTOR
-	var target_h := dir * speed
-	if dir != Vector3.ZERO and _is_deep_water(global_position + dir * 0.8):
-		target_h = Vector3.ZERO
+	if wading: speed *= float(t.wade_factor)
 
 	var hv := Vector3(velocity.x, 0, velocity.z)
-	var rate := (ACCEL if target_h.length() > hv.length() else DECEL) * (1.0 if is_on_floor() else AIR_CONTROL)
-	hv = hv.move_toward(target_h, rate * delta)
+	var hs := hv.length()
+	var move_dir := dir
+	if dir != Vector3.ZERO:
+		_target_yaw = atan2(-dir.x, -dir.z)
+		# at speed the body carries you through a turn in a short arc instead of snapping sideways
+		var fwd := _forward()
+		var ang := fwd.signed_angle_to(dir, Vector3.UP)
+		var slip := lerpf(1.0, float(t.strafe_slip), clampf((hs - 1.0) / 2.0, 0.0, 1.0))
+		move_dir = fwd.rotated(Vector3.UP, ang * slip)
+		speed *= lerpf(1.0, 0.7, clampf(absf(ang) / PI, 0.0, 1.0))
+	var target_h := move_dir * speed
+	if dir != Vector3.ZERO and not _in_deep_water(global_position) and _is_deep_water(global_position + move_dir * 0.8):
+		target_h = Vector3.ZERO
+
+	# speed changes: quick to respond, eased into the final speed / into the stop
+	if posed or _sitting:
+		hv = Vector3.ZERO
+	else:
+		var speeding := target_h.length() > hs + 0.01
+		var top: float = float(t.accel) if speeding else float(t.decel)
+		var ease_k: float = float(t.accel_ease) if speeding else float(t.decel_ease)
+		if not is_on_floor():
+			top *= float(t.air_control)
+			ease_k *= float(t.air_control)
+		var diff := target_h - hv
+		var dl := diff.length()
+		if dl > 0.0001:
+			var step := minf(dl, minf(top * delta, maxf(dl * (1.0 - exp(-ease_k * delta)), 1.5 * delta)))
+			hv += diff / dl * step
+	_fwd_accel = (hv.length() - hs) / maxf(delta, 0.0001)
 	velocity.x = hv.x
 	velocity.z = hv.z
 
-	if is_on_floor():
-		if can_move and not _input_locked and Input.is_action_just_pressed("jump") and not wading:
-			velocity.y = JUMP_VELOCITY
-			floor_snap_length = 0.0
-			if model: model.squash(-0.1)
-			var au = _audio()
-			if au: au.play("jump", global_position)
-			if _busy and not _action_lock_move: cancel_action()
-	else:
-		velocity.y -= GRAVITY * delta
-		velocity.y = maxf(velocity.y, -40.0)
-
-	if dir != Vector3.ZERO:
-		_target_yaw = atan2(-dir.x, -dir.z)
+	# jump: low and soft, with a little forgiveness either side of the edge / the landing
+	var on_floor := is_on_floor()
+	_coyote = float(t.coyote_time) if on_floor else _coyote - delta
+	_jump_buf = float(t.jump_buffer) if (wants_jump and can_move) else _jump_buf - delta
+	if on_floor: _jumped = false
+	if _jump_buf > 0.0 and _coyote > 0.0 and can_move and not _jumped:
+		velocity.y = t.jump_velocity() * (0.8 if wading else 1.0)
+		_jump_buf = 0.0
+		_coyote = 0.0
+		_jumped = true
+		floor_snap_length = 0.0
+		if model and float(t.takeoff_stretch) > 0.0: model.squash(-float(t.takeoff_stretch))
+		var au = _audio()
+		if au: au.play("jump", global_position)
+		if _busy and not _action_lock_move: cancel_action()
+	elif not on_floor:
+		var g: float = float(t.gravity_up) if velocity.y > 0.0 else float(t.gravity_down)
+		velocity.y = maxf(velocity.y - g * delta, -float(t.max_fall_speed))
 
 	var pre_vel := velocity
 	move_and_slide()
 	if is_on_floor():
-		floor_snap_length = 0.7
-	# step up small ledges (fences' bases, rocks, stairs)
+		floor_snap_length = float(t.floor_snap)
+	# step up small ledges (fences' bases, rocks, stairs); the drawn body eases up instead of popping
 	if is_on_floor() and is_on_wall() and target_h.length() > 0.5:
+		var y0 := global_position.y
 		_try_step(Vector3(pre_vel.x, 0, pre_vel.z) * delta * 2.0)
+		_vis_off_y -= global_position.y - y0
 	_ground_safety()
+	_safety_watch(delta, dir != Vector3.ZERO)
 
-	_yaw = lerp_angle(_yaw, _target_yaw, 1.0 - exp(-TURN_SPEED * delta))
+	# body turn: smoothed and rate-limited
+	var want := lerp_angle(_yaw, _target_yaw, 1.0 - exp(-float(t.turn_sharpness) * delta))
+	var max_step := deg_to_rad(float(t.turn_max_deg)) * delta
+	var dyaw := clampf(angle_difference(_yaw, want), -max_step, max_step)
+	_yaw = wrapf(_yaw + dyaw, -PI, PI)
+	_turn_rate = dyaw / maxf(delta, 0.0001)
 	rotation.y = _yaw
 
-	# air state + landing
 	var air := not is_on_floor()
-	if air: _air_time += delta
+	_air_time = _air_time + delta if air else 0.0
 	_was_air = air
-	if not air: _air_time = 0.0
+	_publish_state(air)
 
+func _publish_state(air: bool) -> void:
+	if (global_position - _vis_cur).length() > 3.0:
+		_vis_cur = global_position       # teleported: nothing to draw in between
+		_vis_off_y = 0.0
+	_vis_prev = _vis_cur
+	_vis_cur = global_position
 	net_pos = global_position
 	net_yaw = _yaw
 	net_speed = Vector2(velocity.x, velocity.z).length()
-	net_air = 2 if _sitting else (1 if (air and (velocity.y > 0.5 or _air_time > 0.18)) else 0)
+	net_air = 2 if _sitting else (1 if (air and (_jumped or _air_time > float(tune.air_pose_delay))) else 0)
+
+func _sync_visual() -> void:
+	_vis_prev = global_position
+	_vis_cur = global_position
+	_vis_pos = global_position
+	_vis_off_y = 0.0
+	if model: model.position = Vector3.ZERO
+
+## Draw the body between the last two physics ticks (smooth at any frame rate) and ease out step-ups.
+func _update_visual(delta: float) -> void:
+	var f := clampf(Engine.get_physics_interpolation_fraction(), 0.0, 1.0)
+	_vis_off_y = clampf(_vis_off_y, -0.6, 0.6) * exp(-3.0 * delta / maxf(float(tune.step_smooth_time), 0.01))
+	if absf(_vis_off_y) < 0.001: _vis_off_y = 0.0
+	_vis_pos = _vis_prev.lerp(_vis_cur, f) + Vector3.UP * _vis_off_y
+	if model: model.global_position = _vis_pos
 
 func _try_step(motion: Vector3) -> void:
 	if motion.length() < 0.01: return
 	var xf := global_transform
-	var up := Vector3.UP * STEP_HEIGHT
+	var step_h := float(tune.step_height)
+	var up := Vector3.UP * step_h
 	if test_move(xf, up): return
 	xf.origin += up
 	var m := motion.normalized() * maxf(motion.length(), 0.12)
 	if test_move(xf, m): return
 	xf.origin += m
 	var col := KinematicCollision3D.new()
-	if test_move(xf, Vector3.DOWN * STEP_HEIGHT * 1.5, col):
+	if test_move(xf, Vector3.DOWN * step_h * 1.5, col):
 		if col.get_normal().y > 0.7:
 			global_position = xf.origin + col.get_travel()
 
-## Never fall through or below the terrain; respawn if we somehow left the world.
+## Never fall through or below the terrain; put back on safe ground if we somehow left the world.
 func _ground_safety() -> void:
 	var p := global_position
-	if p.y < -60.0:
-		global_position = _safe_spawn()
+	var out_of_bounds := absf(p.x) > Layout.WORLD_HALF + 30.0 or absf(p.z) > Layout.WORLD_HALF + 30.0
+	if p.y < float(tune.fall_out_y) or (_world != null and out_of_bounds):
 		velocity = Vector3.ZERO
+		_rescue("fell")
 		return
 	var h := _ground_height(p, INF)
 	if h != INF and p.y < h - 0.6:
@@ -482,6 +633,123 @@ func _ground_safety() -> void:
 		# No world (tests / stub): treat y=0 as the floor.
 		global_position.y = 0.0
 		velocity.y = 0.0
+
+## Watches for the three ways a player can be trapped and gets them out without being asked:
+##  - in deep water (no swimming yet): back to the nearest shore at once
+##  - wading but making no headway for a few seconds (bank too steep): back to the nearest shore
+##  - wedged inside geometry (cannot move a step in any direction): to the nearest free spot
+func _safety_watch(delta: float, trying: bool) -> void:
+	if _rescue_busy: return
+	var p := global_position
+	if _in_deep_water(p):
+		_rescue("water")
+		return
+	var limit := float(tune.stuck_seconds)
+	if trying and _is_wading(p):
+		if _water_stall_from == Vector3.INF or p.distance_to(_water_stall_from) > 0.6:
+			_water_stall_from = p
+			_water_stall_t = 0.0
+		_water_stall_t += delta
+		if _water_stall_t > limit:
+			_water_stall_t = 0.0
+			_water_stall_from = Vector3.INF
+			_rescue("water")
+			return
+	else:
+		_water_stall_from = Vector3.INF
+		_water_stall_t = 0.0
+	_safety_accum += delta
+	if _safety_accum < 0.5: return
+	var dt := _safety_accum
+	_safety_accum = 0.0
+	var flat_speed := Vector2(velocity.x, velocity.z).length()
+	# breadcrumbs: places where we were moving about freely on dry ground
+	if is_on_floor() and flat_speed > 2.0 and not _is_wading(p) and (_crumbs.is_empty() or p.distance_to(_crumbs[-1]) > 2.0):
+		_crumbs.append(p)
+		if _crumbs.size() > 24: _crumbs.pop_front()
+	if trying and flat_speed < 0.3 and _is_embedded():
+		_embedded_t += dt
+		if _embedded_t > limit:
+			_embedded_t = 0.0
+			_rescue("stuck")
+	else:
+		_embedded_t = 0.0
+
+## True when the capsule cannot move a short step in any direction (boxed in / inside a collider).
+func _is_embedded() -> bool:
+	var xf := global_transform
+	for i in 8:
+		var a := TAU * float(i) / 8.0
+		if not test_move(xf, Vector3(cos(a), 0, sin(a)) * 0.3): return false
+	return true
+
+func _standable(c: Vector3) -> bool:
+	if _world == null: return true
+	if not _is_land(c): return false
+	var h := _ground_height(c, 0.0)
+	if h < Layout.WATER_Y + 0.05: return false
+	for o in [Vector3(0.45, 0, 0), Vector3(-0.45, 0, 0), Vector3(0, 0, 0.45), Vector3(0, 0, -0.45)]:
+		var q: Vector3 = c + o
+		if absf(_ground_height(q, h) - h) > 0.45: return false       # too steep to stand on
+		if _world.has_method("is_water") and _world.is_water(q.x, q.z): return false
+	if _capsule and is_inside_tree():
+		var prm := PhysicsShapeQueryParameters3D.new()
+		prm.shape = _capsule
+		prm.transform = Transform3D(Basis.IDENTITY, Vector3(c.x, h + _capsule.height * 0.5 + 0.12, c.z))
+		prm.collision_mask = collision_mask
+		prm.exclude = [get_rid()]
+		if not get_world_3d().direct_space_state.intersect_shape(prm, 1).is_empty(): return false
+	return true
+
+func _rescue(reason: String) -> void:
+	if _rescue_busy or not is_local(): return
+	_rescue_busy = true
+	velocity = Vector3.ZERO
+	if _busy: cancel_action()
+	if _sitting:
+		_sitting = false
+		if model: model.play_locomotion()
+	await _fade_to(1.0)
+	if not is_inside_tree(): return
+	var dest := Vector3.INF
+	if reason == "unstuck" or reason == "stuck":
+		# back to where we were last running about freely (newest first), else the nearest free spot a few steps away
+		for i in range(_crumbs.size() - 1, -1, -1):
+			var c: Vector3 = _crumbs[i]
+			if c.distance_to(global_position) > 2.5 and _standable(c):
+				dest = Vector3(c.x, _ground_height(c, c.y) + 0.05, c.z)
+				break
+		if dest == Vector3.INF: dest = nearest_standable(global_position, 2.5 if _standable(global_position) else 0.0)
+	else:
+		var from := global_position
+		if absf(from.x) > Layout.WORLD_HALF or absf(from.z) > Layout.WORLD_HALF or from.y < float(tune.fall_out_y):
+			from = Vector3(clampf(from.x, -Layout.WORLD_HALF + 10.0, Layout.WORLD_HALF - 10.0), 0.0, clampf(from.z, -Layout.WORLD_HALF + 10.0, Layout.WORLD_HALF - 10.0))
+		dest = nearest_standable(from)
+	teleport_to(dest)
+	_target_yaw = _yaw
+	rescued.emit(reason)
+	match reason:
+		"water": Events.toast.emit("The water is too deep here. You're back on the shore.", "info")
+		"unstuck": Events.toast.emit("Moved you to the nearest safe spot.", "info")
+		_: Events.toast.emit("Whoops! Set you back on safe ground.", "info")
+	await _fade_to(0.0)
+	_rescue_busy = false
+
+func _fade_to(alpha: float) -> void:
+	if _fade_rect == null:
+		var layer := CanvasLayer.new()
+		layer.name = "RescueFade"
+		layer.layer = 90
+		add_child(layer)
+		_fade_rect = ColorRect.new()
+		_fade_rect.color = Color(0.06, 0.05, 0.04, 0.0)
+		_fade_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_fade_rect.set_anchors_preset(Control.PRESET_FULL_RECT)
+		layer.add_child(_fade_rect)
+	var tw := create_tween()
+	tw.set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
+	tw.tween_property(_fade_rect, "color:a", alpha, maxf(float(tune.rescue_fade), 0.01))
+	await tw.finished
 
 func _ground_height(p: Vector3, fallback: float) -> float:
 	if _world and _world.has_method("height_at"):
@@ -495,27 +763,75 @@ func _is_wading(p: Vector3) -> bool:
 func _is_deep_water(p: Vector3) -> bool:
 	if _world == null or not _world.has_method("is_water") or not _world.has_method("height_at"): return false
 	if not _world.is_water(p.x, p.z): return false
-	return _world.height_at(p.x, p.z) < Layout.WATER_Y - DEEP_WATER
+	return _world.height_at(p.x, p.z) < Layout.WATER_Y - float(tune.deep_water)
 
-func _remote_update(delta: float) -> void:
-	var d := net_pos - global_position
-	if d.length() > 6.0:
-		global_position = net_pos
+## Actually in deep water: over a deep bed and sunk below the surface (jumping across above it does not count).
+func _in_deep_water(p: Vector3) -> bool:
+	return p.y < Layout.WATER_Y - 0.35 and _is_deep_water(p)
+
+## Remote players: drawn a moment in the past, interpolated between the states we received (even speed, no
+## 20 Hz pulsing), coasting briefly on the last velocity if a packet is late. Runs every rendered frame.
+func _remote_frame(delta: float) -> void:
+	_net_clock += delta
+	var now := _net_clock
+	if _net_dirty:
+		_net_dirty = false
+		if _snaps.is_empty() or net_pos.distance_to(_snaps[-1][1]) > float(tune.net_snap_distance):
+			_snaps = [[now, net_pos, net_yaw]]
+			global_position = net_pos
+			_yaw = net_yaw
+		elif now - float(_snaps[-1][0]) > 0.001:
+			_snaps.append([now, net_pos, net_yaw])
+			if _snaps.size() > 24: _snaps.pop_front()
+	if _snaps.is_empty(): return
+	var rt := now - float(tune.net_delay)
+	var pos: Vector3 = _snaps[-1][1]
+	var yaw: float = _snaps[-1][2]
+	var last: Array = _snaps[-1]
+	if rt >= float(last[0]):
+		if _snaps.size() >= 2:
+			var prev: Array = _snaps[-2]
+			var span := maxf(float(last[0]) - float(prev[0]), 0.001)
+			var vel: Vector3 = ((last[1] as Vector3) - (prev[1] as Vector3)) / span
+			var ext := maxf(float(tune.net_extrapolate), 0.001)
+			var e := rt - float(last[0])
+			# coast on the last velocity, then ease back onto the last known spot if nothing more arrives
+			pos += vel * (minf(e, ext) * clampf(1.0 - (e - ext) / ext, 0.0, 1.0))
+	elif rt <= float(_snaps[0][0]):
+		pos = _snaps[0][1]
+		yaw = _snaps[0][2]
 	else:
-		global_position = global_position.lerp(net_pos, 1.0 - exp(-14.0 * delta))
-	_yaw = lerp_angle(_yaw, net_yaw, 1.0 - exp(-14.0 * delta))
+		for i in range(_snaps.size() - 1, 0, -1):
+			var a: Array = _snaps[i - 1]
+			if rt >= float(a[0]):
+				var b: Array = _snaps[i]
+				var f := clampf((rt - float(a[0])) / maxf(float(b[0]) - float(a[0]), 0.001), 0.0, 1.0)
+				pos = (a[1] as Vector3).lerp(b[1], f)
+				yaw = lerp_angle(a[2], b[2], f)
+				break
+	var k := 1.0 - exp(-28.0 * delta)
+	global_position = pos if global_position.distance_to(pos) > float(tune.net_snap_distance) else global_position.lerp(pos, k)
+	var prev_yaw := _yaw
+	_yaw = lerp_angle(_yaw, yaw, k)
+	_turn_rate = lerpf(_turn_rate, angle_difference(prev_yaw, _yaw) / maxf(delta, 0.0001), 1.0 - exp(-10.0 * delta))
 	rotation.y = _yaw
 
 func _update_animation(delta: float) -> void:
 	if model == null: return
-	var speed := net_speed
+	var t := tune
 	var air := net_air == 1
 	var sitting := net_air == 2
 	if _land_timer > 0.0:
 		_land_timer -= delta
 		if _land_timer <= 0.0 and not _busy and not sitting:
 			model.play_locomotion()
-	# locomotion blend: 0 idle, 1 walk, 2 run; playback speed keeps the planted foot locked to the ground
+	# idle / walk / run blend follows a smoothed speed (that smoothing IS the blend time between gaits);
+	# playback speed follows ground speed so the planted foot does not slide
+	var prev_speed := _anim_speed
+	_anim_speed = lerpf(_anim_speed, net_speed, 1.0 - exp(-float(t.blend_sharpness) * delta))
+	if net_speed < 0.05 and _anim_speed < 0.05: _anim_speed = 0.0
+	if not is_local(): _fwd_accel = lerpf(_fwd_accel, (_anim_speed - prev_speed) / maxf(delta, 0.0001), 1.0 - exp(-8.0 * delta))
+	var speed := _anim_speed
 	if _loco_nat.is_empty(): _loco_nat = model.loco_speeds()
 	var w: float = _loco_nat.walk
 	var r: float = maxf(_loco_nat.run, w + 0.1)
@@ -524,20 +840,28 @@ func _update_animation(delta: float) -> void:
 	if speed > 0.05:
 		if speed < w:
 			blend = speed / w
-			scale_t = lerpf(0.75, 1.0, blend)
+			scale_t = lerpf(0.85, 1.0, blend)
 		else:
 			var f := clampf((speed - w) / (r - w), 0.0, 1.0)
 			blend = 1.0 + f
-			scale_t = clampf(speed / lerpf(w, r, f), 0.6, 1.8)
+			scale_t = clampf(speed / lerpf(w, r, f), float(t.gait_scale_min), float(t.gait_scale_max))
 	model.set_locomotion(blend, scale_t)
 	model._idle_weight_target = 1.0 if speed < 0.1 else 0.0
+	# lean into turns and (a little) into speeding up / braking; upright in the air, in poses and during actions
+	if air or sitting or (_busy and not _action_upper) or _getup_lock > 0.0:
+		model.set_lean(0.0, 0.0)
+	else:
+		var frac := clampf(speed / maxf(float(t.run_speed), 0.1), 0.0, 1.3)
+		var roll := clampf(-rad_to_deg(_turn_rate) * float(t.lean_turn_gain) * frac, -float(t.lean_turn_deg), float(t.lean_turn_deg))
+		var pitch := clampf(_fwd_accel / maxf(float(t.accel), 1.0), -1.0, 1.0) * float(t.lean_accel_deg)
+		model.set_lean(deg_to_rad(roll), deg_to_rad(pitch))
 	# footsteps
 	if not air and not sitting and speed > 0.6:
 		_stride_accum += speed * delta
 		var stride := 1.05 if speed < 3.0 else 1.45
 		if _stride_accum >= stride:
 			_stride_accum = 0.0
-			footstep.emit(global_position, speed > RUN_SPEED + 0.5)
+			footstep.emit(global_position, speed > float(t.run_speed) + 0.5)
 			var au = _audio()
 			if au: au.footstep("", global_position, 0.0 if is_local() else -4.0)
 	else:
@@ -550,7 +874,7 @@ func _update_animation(delta: float) -> void:
 	if air and not _was_air_vis:
 		model.play_air()
 	elif not air and _was_air_vis:
-		model.squash(0.16)
+		if float(t.land_squash) > 0.0: model.squash(float(t.land_squash))
 		var au = _audio()
 		if au: au.play("land", global_position)
 		if speed < 1.0:
@@ -572,6 +896,7 @@ func _stand_up() -> void:
 	_sitting = false
 	if model: model.play("Sit_Floor_StandUp", false)
 	_land_timer = 0.55
+	_getup_lock = 0.55        # stand up first, then move (no sliding out of the sitting pose)
 	if _net_active() and is_local(): _rpc_sit.rpc(false)
 
 func _start_sit_anim() -> void:
@@ -739,7 +1064,7 @@ func _make_name_tag() -> void:
 	_name_tag.modulate = Color(1.0, 0.98, 0.92)
 	_name_tag.outline_modulate = Color(0.22, 0.16, 0.1, 0.85)
 	_name_tag.position = Vector3(0, _tag_height * MODEL_SCALE, 0)
-	var font_path := "res://src/ui/fonts/Fredoka-SemiBold.ttf"
+	var font_path := "res://src/ui/fonts/fredoka-latin-600-normal.woff2"
 	if ResourceLoader.exists(font_path): _name_tag.font = load(font_path)
 	add_child(_name_tag)
 
@@ -756,6 +1081,7 @@ func _restore_position() -> void:
 	else:
 		global_position = _safe_spawn_near(global_position)
 	net_pos = global_position
+	_sync_visual()
 	if camera: camera.snap()
 
 func _is_land(p: Vector3) -> bool:

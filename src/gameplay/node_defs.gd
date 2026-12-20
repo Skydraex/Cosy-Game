@@ -15,7 +15,37 @@ const TUNING := {
 	"respawn_clearance": 1.2,     # m beyond the node's radius that must be free of players before it regrows
 	"respawn_check_minutes": 2,   # host re-checks respawns every N game minutes
 	"hit_heal_ms": 30000,         # a partially chopped node heals after this long untouched
+	# ---- DESIGN v14: damage per hit + the node health bar ----
+	"tier_damage_step": 0.6,      # +60% damage per tool tier above Worn (worn 1.0, copper 1.6, iron 2.2, gold 2.8, starsteel 3.4)
+	"level_damage_step": 0.03,    # +3% damage per skill level above 1
+	"weak_tool_damage": 0.0,      # damage of a tool below the node's tier (0 = a thunk and a hint, no progress)
+	"bar_hold_seconds": 3.0,      # the bar stays this long after the last hit, then fades
+	"bar_fade_seconds": 0.45,
+	"bar_chunk_delay": 0.28,      # the removed chunk stays white this long before it drains away
+	"bar_max_distance": 30.0,     # m; further away the bar is not drawn
+	# ---- chopping / mining feel ----
+	"fell_lean_seconds": 0.38,    # creak: slow lean before the tree lets go
+	"fell_lean_degrees": 7.0,
+	"fell_fall_seconds": 1.05,    # accelerating fall to the ground
+	"crack_stages": 4,            # crack growth steps between full health and broken
 }
+
+## Damage of one hit (DESIGN v14). A tool below the node's tier does `weak_tool_damage`.
+static func hit_damage(tool_tier: int, node_tier: int, level: int, buff := 1.0) -> float:
+	if tool_tier < node_tier:
+		return float(TUNING.weak_tool_damage)
+	return (1.0 + (maxi(1, tool_tier) - 1) * float(TUNING.tier_damage_step)) \
+		* (1.0 + (maxi(1, level) - 1) * float(TUNING.level_damage_step)) * buff
+
+## Hits still needed to empty `hp_left` at `dmg` per hit (-1 = this tool can't do it).
+static func hits_left(hp_left: float, dmg: float) -> int:
+	if dmg <= 0.0:
+		return -1
+	return maxi(0, int(ceil(hp_left / dmg - 0.0005)))
+
+## Fraction of the bar one hit removes (0..1).
+static func chunk_fraction(kind: String, dmg: float) -> float:
+	return clampf(dmg / maxf(0.001, float(DEFS.get(kind, {}).get("hp", 1.0))), 0.0, 1.0)
 ## Respawn after despawn, in game minutes (-1 = 6am next morning).
 const RESPAWN := {
 	"tree_birch": 1440, "tree_oak": 1800, "tree_maple": 2160, "tree_elder": 2880, "tree_starwood": 4320,

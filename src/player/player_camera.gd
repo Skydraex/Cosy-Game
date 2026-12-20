@@ -10,18 +10,20 @@ const SETTINGS_PATH := "user://settings.cfg"
 const BASE_SENS := 0.0032          # radians per pixel at sensitivity 1.0
 const PIVOT_HEIGHT := 1.85
 const SHOULDER := 0.45
-const MIN_ZOOM := 2.6
+const INTERIOR_ZOOM := 3.4
+const MIN_ZOOM := 2.2
 const MAX_ZOOM := 14.0
-const DEFAULT_ZOOM := 7.5
+const DEFAULT_ZOOM := 5.5          # ENV_BRIEF 2.1: near shoulder height, so buildings tower over you (was 7.5)
 const PITCH_MIN := -72.0
-const PITCH_MAX := 38.0
-const FOLLOW_SHARPNESS := 14.0
+const PITCH_MAX := 45.0
+const FOLLOW_SHARPNESS := 14.0     # legacy; the live values are in MovementTuning (cam_*)
+const MT := preload("res://src/player/movement_tuning.gd")
 
 var target: Node3D
 ## Height of the orbit pivot above the feet (set from the character's head height by Player).
 var pivot_height := PIVOT_HEIGHT
 var yaw := 0.0
-var pitch := deg_to_rad(-18.0)
+var pitch := deg_to_rad(-9.0)     # was -18: the old view sat 4.3 m up, above the eaves
 var zoom := DEFAULT_ZOOM
 var _zoom_target := DEFAULT_ZOOM
 var sensitivity := 1.0
@@ -33,6 +35,9 @@ var _open_panels: Dictionary = {}
 var _alt_held := false
 var _kick := 0.0
 var _kick_t := 0.0
+var _follow := Vector3.ZERO      # smoothed pivot position (without the impact kick)
+var _arm_len := DEFAULT_ZOOM     # current boom length: pulls in fast when blocked, eases back out
+var _has_follow := false
 
 func _ready() -> void:
 	top_level = true
@@ -46,7 +51,7 @@ func _ready() -> void:
 	add_child(arm)
 	cam = Camera3D.new()
 	cam.name = "Camera3D"
-	cam.fov = 62.0
+	cam.fov = 58.0          # ENV_BRIEF 2.1 (was 62)
 	cam.near = 0.1
 	cam.far = 900.0
 	arm.add_child(cam)
@@ -70,7 +75,15 @@ func _enter_tree() -> void:
 ## Jump straight to the target (after teleports/spawn).
 func snap() -> void:
 	if target and is_inside_tree():
-		global_position = target.global_position + Vector3.UP * pivot_height
+		_follow = _target_pos() + Vector3.UP * pivot_height
+		_has_follow = true
+		global_position = _follow
+		_arm_len = minf(_arm_len, zoom)
+
+## The followed point: the player's smoothed visual position (render-rate interpolated), else the node position.
+func _target_pos() -> Vector3:
+	if target.has_method("visual_position"): return target.visual_position()
+	return target.global_position
 
 func get_yaw() -> float:
 	return yaw
@@ -87,15 +100,15 @@ func set_interior(on: bool, exclude: Array = []) -> void:
 			arm.add_excluded_object(r)
 			_interior_rids.append(r)
 		if _saved_zoom < 0.0: _saved_zoom = _zoom_target
-		_zoom_target = minf(_zoom_target, 6.0)
-		pitch = minf(pitch, deg_to_rad(-24.0))
+		_zoom_target = minf(_zoom_target, INTERIOR_ZOOM)      # close and level indoors; the boom still collides with
+		pitch = clampf(pitch, deg_to_rad(-20.0), deg_to_rad(-6.0))   # everything that is not in `exclude`
 	elif _saved_zoom > 0.0:
 		_zoom_target = _saved_zoom
 		_saved_zoom = -1.0
 
 ## Small camera punch on tool impacts.
 func kick(strength := 0.12) -> void:
-	_kick = maxf(_kick, strength)
+	_kick = maxf(_kick, strength * float(MT.current().cam_kick_scale))
 	_kick_t = 0.0
 
 func get_camera() -> Camera3D:
@@ -158,9 +171,22 @@ func _process(delta: float) -> void:
 
 func _apply_transform(delta: float) -> void:
 	if target == null or not is_instance_valid(target): return
-	var goal := target.global_position + Vector3.UP * pivot_height
-	global_position = global_position.lerp(goal, 1.0 - exp(-FOLLOW_SHARPNESS * delta))
-	zoom = lerpf(zoom, _zoom_target, 1.0 - exp(-10.0 * delta))
+	var t := MT.current()
+	var goal := _target_pos() + Vector3.UP * pivot_height
+	if not _has_follow:
+		_follow = goal
+		_has_follow = true
+	# Sideways / forward: tight follow with a little lag. Height: slower, so steps, slopes and landings never bob the
+	# view; during a jump the camera mostly stays level and only catches up if you leave a comfortable band.
+	var kh := 1.0 - exp(-float(t.cam_follow) * delta)
+	_follow.x = lerpf(_follow.x, goal.x, kh)
+	_follow.z = lerpf(_follow.z, goal.z, kh)
+	var v_rate := float(t.cam_follow_vertical)
+	if target.has_method("is_airborne") and target.is_airborne() and absf(goal.y - _follow.y) < float(t.cam_air_band):
+		v_rate = float(t.cam_air_follow)
+	_follow.y = lerpf(_follow.y, goal.y, 1.0 - exp(-v_rate * delta))
+	if _follow.distance_to(goal) > 12.0: _follow = goal           # teleport
+	zoom = lerpf(zoom, _zoom_target, 1.0 - exp(-float(t.cam_zoom_sharpness) * delta))
 	var kick_off := Vector3.ZERO
 	if _kick > 0.001:
 		_kick_t += delta
@@ -168,8 +194,14 @@ func _apply_transform(delta: float) -> void:
 		kick_off = Vector3(k * 0.35, -absf(k) * 0.25, 0)
 		if _kick_t > 0.35: _kick = 0.0
 	rotation = Vector3(pitch + kick_off.y * 0.2, yaw + kick_off.x * 0.1, 0)
-	global_position += kick_off * 0.3
-	arm.spring_length = zoom
+	global_position = _follow + kick_off * 0.3
+	# boom: the spring arm shortens at once when something is in the way; ease back out slowly so it never pumps
+	var hit := arm.get_hit_length()
+	if hit < _arm_len - 0.02:
+		_arm_len = lerpf(_arm_len, hit, 1.0 - exp(-float(t.cam_collide_in) * delta))
+	else:
+		_arm_len = lerpf(_arm_len, zoom, 1.0 - exp(-float(t.cam_collide_out) * delta)) if _arm_len < zoom else zoom
+	arm.spring_length = maxf(_arm_len, 0.6)
 	# shoulder offset shrinks as you zoom in so the character stays framed
 	cam.h_offset = SHOULDER * clampf(zoom / DEFAULT_ZOOM, 0.4, 1.0)
 

@@ -40,7 +40,13 @@ const ANIMS := {
 	"reel": ["hv/fish_reel", "hv/Fishing_Reel", "Fishing_Reel", "1H_Ranged_Aiming"],
 	"land": ["hv/fish_catch", "hv/Fishing_Land", "Fishing_Land", "1H_Ranged_Reload"],
 	"show": ["hv/fish_show", "hv/Fishing_Show", "Fishing_Show", "Cheer"],
-}
+	# catch showcase (DESIGN v14): gather the fish in, turn and present it in both hands, hold, tuck it away
+	"lift": ["hv/fish_lift", "hv/fish_show", "Cheer"],
+	"present": ["hv/fish_present", "hv/fish_show", "Cheer"],
+	"hold": ["hv/fish_present_hold", "hv/fish_show", "Cheer"],
+	"tuck": ["hv/fish_tuck", "Interact", "Idle"],
+}   # (the showcase keeps its own copy of the last four in FishingShowcase.CLIPS)
+const FishingShowcase := preload("res://src/fishing/fishing_showcase.gd")
 
 var session: FishingSession
 var cast_target: FishingCastTarget
@@ -382,30 +388,52 @@ func roll_fish(water: String, rod_tier: int, bait_tier: int, pool_bonus: int) ->
 	return FishingSpecies.roll({"water": water, "hour": GameState.hour_float(), "weather": current_weather(),
 		"rod_tier": rod_tier, "bait_tier": bait_tier, "pool_bonus": pool_bonus, "weather_mult": _weather_fish_mults()}, _rng)
 
-## Grants the catch to the local player. Returns the reveal info.
-func complete_catch(id: String, bait_id: String, pool_id: String, water: String) -> Dictionary:
+## Rolls the catch (size, XP, new species / personal best) WITHOUT granting anything. The catch showcase shows
+## this, then grant_catch(info) puts it in the bag when the showcase ends (also when skipped or interrupted).
+func prepare_catch(id: String, bait_id: String, pool_id: String, water: String) -> Dictionary:
 	var sp := FishingSpecies.get_fish(id)
 	var in_pool := pool_id != ""
 	var size := FishingSpecies.roll_size(sp, FishingSpecies.bait_tier(bait_id), in_pool, _rng)
 	var xp := FishingSpecies.xp_for(sp, size, in_pool)
+	var prev := FishingJournal.best(id)
+	var new_species := FishingJournal.count(id) == 0
+	return {"id": id, "size": size, "xp": xp, "stars": int(sp.stars), "tier": int(sp.tier), "in_pool": in_pool,
+		"pool_id": pool_id, "water": water, "new_species": new_species, "new_best": size > prev and not new_species,
+		"previous_best": prev, "bait": bait_id, "granted": false}
+
+## Puts a prepared catch into the local player's bag: item, bait use, XP, journal, pool charge, signals.
+## Idempotent per info dictionary (info.granted). Returns the info.
+func grant_catch(info: Dictionary) -> Dictionary:
+	if bool(info.get("granted", false)):
+		return info
+	info["granted"] = true
+	var id := String(info.id)
+	var bait_id := String(info.get("bait", ""))
+	var pool_id := String(info.get("pool_id", ""))
+	var in_pool := bool(info.get("in_pool", false))
 	Inventory.add(id, 1)
 	if bait_id != "": Inventory.remove(bait_id, 1)
-	Skills.add_xp("fishing", xp)
-	var rec := FishingJournal.record(id, size)
-	FishingFx.sound("catch_rare" if (in_pool or int(sp.stars) >= 3) else "catch")
+	Skills.add_xp("fishing", int(info.xp))
+	var rec := FishingJournal.record(id, float(info["size"]))
+	info["new_species"] = rec.new_species
+	info["new_best"] = rec.new_best
+	info["previous_best"] = rec.previous_best
 	if in_pool:
 		if Net.is_host(): _host_pool_catch(pool_id)
 		elif _net_active(): _req_pool_catch.rpc_id(1, pool_id)
-	var info := {"id": id, "size": size, "xp": xp, "stars": int(sp.stars), "tier": int(sp.tier), "in_pool": in_pool,
-		"pool_id": pool_id, "water": water, "new_species": rec.new_species, "new_best": rec.new_best,
-		"previous_best": rec.previous_best, "bait": bait_id}
 	if bait_id != "" and Inventory.count(bait_id) == 0:
 		Events.toast.emit("That was your last %s." % ItemDB.display_name(bait_id), "warn")
-	fish_caught.emit(id, size)
+	fish_caught.emit(id, float(info["size"]))
 	quest_fish_caught.emit(id, in_pool, bait_id)
 	fish_landed.emit(info)
 	if hud: hud.refresh()
 	return info
+
+## Rolls and grants in one go (no showcase): tests and scripted catches. Returns the info.
+func complete_catch(id: String, bait_id: String, pool_id: String, water: String) -> Dictionary:
+	var info := prepare_catch(id, bait_id, pool_id, water)
+	FishingFx.sound("catch_rare" if (bool(info.in_pool) or int(info.stars) >= 3) else "catch")
+	return grant_catch(info)
 
 ## The hooked fish leaps from the water into the player's arms. Awaitable.
 func leap_fish_to(player: Node3D, from: Vector3, id: String) -> void:
@@ -419,17 +447,17 @@ func leap_fish_to(player: Node3D, from: Vector3, id: String) -> void:
 	var tw := m.create_tween()
 	tw.tween_method(func(t: float) -> void:
 		if not is_instance_valid(player) or not is_instance_valid(m): return
-		var to := player.global_position + Vector3(0, 1.9, 0)
+		var fwd: Vector3 = player.get_forward() if player.has_method("get_forward") else Vector3.ZERO
+		var to := player.global_position + Vector3(0, 1.15, 0) + fwd * 0.35      # into the waiting hands
 		var p := from.lerp(to, t)
-		p.y += 2.2 * 4.0 * t * (1.0 - t)
+		p.y += 1.9 * 4.0 * t * (1.0 - t)
 		m.global_position = p
-		m.rotation.y += 0.22
-		m.rotation.z = sin(t * 20.0) * 0.3, 0.0, 1.0, 0.7).set_trans(Tween.TRANS_SINE)
-	tw.tween_property(m, "scale", Vector3.ONE * 0.05, 0.16).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_IN)
-	tw.tween_callback(m.queue_free)
+		m.rotation.y += 0.16 * (1.0 - t)
+		m.rotation.z = sin(t * 20.0) * 0.3 * (1.0 - t * 0.6), 0.0, 1.0, 0.62).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+	tw.tween_callback(m.queue_free)      # the catch showcase shows the fish from here on
 	await tw.finished
 	if is_instance_valid(player):
-		FishingFx.sparkle(player.global_position + Vector3(0, 2.0, 0), Color("ffe08a"), 12, 1.0)
+		FishingFx.splash(player.global_position + Vector3(0, 1.15, 0), 6, 0.5)
 
 # ======================================================================================== items used
 func _on_use_item(item_id: String, player: Node3D) -> void:
@@ -729,6 +757,8 @@ func _show_cosmetic(peer_id: int, kind: String, args: Array) -> void:
 				var from := line.bobber.global_position
 				line.reel_in(0.5)
 				leap_fish_to(p, from, String(args[0]))
+		"show":   # a friend presents their catch: the fish in their hands with its effects, no camera or caption for us
+			FishingShowcase.start(self, p, {"id": String(args[0]), "size": float(args[1])}, true)
 		"end":
 			if line and is_instance_valid(line):
 				var l := line

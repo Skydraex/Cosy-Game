@@ -3,15 +3,16 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://ddjernwkddd70"
-path="res://.godot/imported/grass_flowers_normal.png-d0258bc0401d4c6e54bd5ea855ab7162.ctex"
+path.s3tc="res://.godot/imported/grass_flowers_normal.png-d0258bc0401d4c6e54bd5ea855ab7162.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/textures/grass_flowers/grass_flowers_normal.png"
-dest_files=["res://.godot/imported/grass_flowers_normal.png-d0258bc0401d4c6e54bd5ea855ab7162.ctex"]
+dest_files=["res://.godot/imported/grass_flowers_normal.png-d0258bc0401d4c6e54bd5ea855ab7162.s3tc.ctex"]
 
 [params]
 

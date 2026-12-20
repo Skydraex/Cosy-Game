@@ -3,15 +3,16 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://cgo8migfp2bus"
-path="res://.godot/imported/sand_height.png-2f5112f46b828bf4a6624c22368b35e0.ctex"
+path.s3tc="res://.godot/imported/sand_height.png-2f5112f46b828bf4a6624c22368b35e0.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/textures/sand/sand_height.png"
-dest_files=["res://.godot/imported/sand_height.png-2f5112f46b828bf4a6624c22368b35e0.ctex"]
+dest_files=["res://.godot/imported/sand_height.png-2f5112f46b828bf4a6624c22368b35e0.s3tc.ctex"]
 
 [params]
 

@@ -3,15 +3,16 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://d0oey3bl5ofmm"
-path="res://.godot/imported/fieldstone_height.png-85ec5b9ce3eb15af86d24fa175c031c8.ctex"
+path.s3tc="res://.godot/imported/fieldstone_height.png-85ec5b9ce3eb15af86d24fa175c031c8.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/textures/fieldstone/fieldstone_height.png"
-dest_files=["res://.godot/imported/fieldstone_height.png-85ec5b9ce3eb15af86d24fa175c031c8.ctex"]
+dest_files=["res://.godot/imported/fieldstone_height.png-85ec5b9ce3eb15af86d24fa175c031c8.s3tc.ctex"]
 
 [params]
 

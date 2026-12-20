@@ -3,15 +3,16 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://csq7nmoo7c0gf"
-path="res://.godot/imported/wood_trim_height.png-1961048f45cbeddeaf84c515d557aea7.ctex"
+path.s3tc="res://.godot/imported/wood_trim_height.png-1961048f45cbeddeaf84c515d557aea7.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/textures/wood_trim/wood_trim_height.png"
-dest_files=["res://.godot/imported/wood_trim_height.png-1961048f45cbeddeaf84c515d557aea7.ctex"]
+dest_files=["res://.godot/imported/wood_trim_height.png-1961048f45cbeddeaf84c515d557aea7.s3tc.ctex"]
 
 [params]
 

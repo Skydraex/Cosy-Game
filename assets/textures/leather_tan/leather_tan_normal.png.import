@@ -3,15 +3,16 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://cvqhwvc0pfcxx"
-path="res://.godot/imported/leather_tan_normal.png-5a7bc72e5ce3b231cc366b60f0594f43.ctex"
+path.s3tc="res://.godot/imported/leather_tan_normal.png-5a7bc72e5ce3b231cc366b60f0594f43.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/textures/leather_tan/leather_tan_normal.png"
-dest_files=["res://.godot/imported/leather_tan_normal.png-5a7bc72e5ce3b231cc366b60f0594f43.ctex"]
+dest_files=["res://.godot/imported/leather_tan_normal.png-5a7bc72e5ce3b231cc366b60f0594f43.s3tc.ctex"]
 
 [params]
 

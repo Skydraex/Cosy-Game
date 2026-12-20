@@ -16,6 +16,7 @@ const PARTS := [
 	["Home", "res://src/home/home_plots.gd"],        # instanced home plots (v12): before Farm + Housing
 	["Farm", "res://src/farm/farm_manager.gd"],
 	["Housing", "res://src/housing/housing_manager.gd"],
+	["Interiors", "res://src/interiors/interiors_manager.gd"],   # walk-in village buildings (v13): before NPCs
 	["Weather", "res://src/weather/weather_manager.gd"],
 	["Fishing", "res://src/fishing/fishing_manager.gd"],
 	["Wildlife", "res://src/wildlife/wildlife_manager.gd"],

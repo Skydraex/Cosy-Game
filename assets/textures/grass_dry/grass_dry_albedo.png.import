@@ -3,15 +3,16 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://ntpaloril12b"
-path="res://.godot/imported/grass_dry_albedo.png-879e2f9bf5ac2449362be0b1fbe4a1bd.ctex"
+path.s3tc="res://.godot/imported/grass_dry_albedo.png-879e2f9bf5ac2449362be0b1fbe4a1bd.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/textures/grass_dry/grass_dry_albedo.png"
-dest_files=["res://.godot/imported/grass_dry_albedo.png-879e2f9bf5ac2449362be0b1fbe4a1bd.ctex"]
+dest_files=["res://.godot/imported/grass_dry_albedo.png-879e2f9bf5ac2449362be0b1fbe4a1bd.s3tc.ctex"]
 
 [params]
 

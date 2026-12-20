@@ -3,15 +3,16 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://dq3w0p57pwdqr"
-path="res://.godot/imported/leather_dark_normal.png-60052f39501ceddb0e12a3bf607f5044.ctex"
+path.s3tc="res://.godot/imported/leather_dark_normal.png-60052f39501ceddb0e12a3bf607f5044.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/textures/leather_dark/leather_dark_normal.png"
-dest_files=["res://.godot/imported/leather_dark_normal.png-60052f39501ceddb0e12a3bf607f5044.ctex"]
+dest_files=["res://.godot/imported/leather_dark_normal.png-60052f39501ceddb0e12a3bf607f5044.s3tc.ctex"]
 
 [params]
 

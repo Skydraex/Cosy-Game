@@ -1,0 +1,48 @@
+{
+ "label": "Cosy Sweater",
+ "colours": {
+  "primary": "Knit",
+  "secondary": "Ribbing"
+ },
+ "fabric": {
+  "primary": "fabric_knit",
+  "secondary": "fabric_knit_rib"
+ },
+ "slot": "top",
+ "id": "sweater",
+ "build": "slim",
+ "tris": 12180,
+ "mask": [
+  [
+   [
+    -1.0,
+    0.0,
+    -0.0,
+    -0.59721
+   ],
+   [
+    1.0,
+    0.0,
+    -0.0,
+    -0.59721
+   ],
+   [
+    0.0,
+    -1.0,
+    -0.0,
+    0.98264
+   ],
+   [
+    0.0,
+    0.95486,
+    0.29707,
+    -1.43586
+   ]
+  ]
+ ],
+ "materials": [
+  "primary",
+  "secondary"
+ ],
+ "hides": []
+}

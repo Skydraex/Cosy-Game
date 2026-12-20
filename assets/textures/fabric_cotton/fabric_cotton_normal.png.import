@@ -3,15 +3,16 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://878eclwh1n3t"
-path="res://.godot/imported/fabric_cotton_normal.png-7124dfe6565ef24fd4a0c791d99cfaf0.ctex"
+path.s3tc="res://.godot/imported/fabric_cotton_normal.png-7124dfe6565ef24fd4a0c791d99cfaf0.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/textures/fabric_cotton/fabric_cotton_normal.png"
-dest_files=["res://.godot/imported/fabric_cotton_normal.png-7124dfe6565ef24fd4a0c791d99cfaf0.ctex"]
+dest_files=["res://.godot/imported/fabric_cotton_normal.png-7124dfe6565ef24fd4a0c791d99cfaf0.s3tc.ctex"]
 
 [params]
 

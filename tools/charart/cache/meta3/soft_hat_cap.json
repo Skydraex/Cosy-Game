@@ -1,0 +1,22 @@
+{
+ "label": "Brimmed Cap",
+ "colours": {
+  "primary": "Cap",
+  "secondary": "Brim & band"
+ },
+ "fabric": {
+  "primary": "fabric_canvas",
+  "secondary": "fabric_canvas"
+ },
+ "slot": "hat",
+ "id": "cap",
+ "build": "soft",
+ "tris": 5416,
+ "mask": [],
+ "hides": [],
+ "hair_out": 0,
+ "materials": [
+  "primary",
+  "secondary"
+ ]
+}

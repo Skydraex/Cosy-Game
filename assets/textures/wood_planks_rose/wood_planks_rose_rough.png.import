@@ -3,15 +3,16 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://cyniatacn5km7"
-path="res://.godot/imported/wood_planks_rose_rough.png-7b3d92952e2a798eccaf32a71b50428b.ctex"
+path.s3tc="res://.godot/imported/wood_planks_rose_rough.png-7b3d92952e2a798eccaf32a71b50428b.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/textures/wood_planks_rose/wood_planks_rose_rough.png"
-dest_files=["res://.godot/imported/wood_planks_rose_rough.png-7b3d92952e2a798eccaf32a71b50428b.ctex"]
+dest_files=["res://.godot/imported/wood_planks_rose_rough.png-7b3d92952e2a798eccaf32a71b50428b.s3tc.ctex"]
 
 [params]
 

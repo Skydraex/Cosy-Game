@@ -3,15 +3,16 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://cqrq18ylmknk7"
-path="res://.godot/imported/fabric_knit_rib_albedo.png-b8ed23a0440a6c94a1df598a74ab38c3.ctex"
+path.s3tc="res://.godot/imported/fabric_knit_rib_albedo.png-b8ed23a0440a6c94a1df598a74ab38c3.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/textures/fabric_knit_rib/fabric_knit_rib_albedo.png"
-dest_files=["res://.godot/imported/fabric_knit_rib_albedo.png-b8ed23a0440a6c94a1df598a74ab38c3.ctex"]
+dest_files=["res://.godot/imported/fabric_knit_rib_albedo.png-b8ed23a0440a6c94a1df598a74ab38c3.s3tc.ctex"]
 
 [params]
 

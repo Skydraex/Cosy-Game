@@ -3,15 +3,16 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://tw0hijai2xjo"
-path="res://.godot/imported/plaster_mint_height.png-0976a84de9265449fb8c7ec9b4424381.ctex"
+path.s3tc="res://.godot/imported/plaster_mint_height.png-0976a84de9265449fb8c7ec9b4424381.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/textures/plaster_mint/plaster_mint_height.png"
-dest_files=["res://.godot/imported/plaster_mint_height.png-0976a84de9265449fb8c7ec9b4424381.ctex"]
+dest_files=["res://.godot/imported/plaster_mint_height.png-0976a84de9265449fb8c7ec9b4424381.s3tc.ctex"]
 
 [params]
 

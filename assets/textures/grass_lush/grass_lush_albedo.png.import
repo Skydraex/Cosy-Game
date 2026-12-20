@@ -3,15 +3,16 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://ckrrthudgajb4"
-path="res://.godot/imported/grass_lush_albedo.png-bf6c447f0ecb8d13f117efad1c53d1df.ctex"
+path.s3tc="res://.godot/imported/grass_lush_albedo.png-bf6c447f0ecb8d13f117efad1c53d1df.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/textures/grass_lush/grass_lush_albedo.png"
-dest_files=["res://.godot/imported/grass_lush_albedo.png-bf6c447f0ecb8d13f117efad1c53d1df.ctex"]
+dest_files=["res://.godot/imported/grass_lush_albedo.png-bf6c447f0ecb8d13f117efad1c53d1df.s3tc.ctex"]
 
 [params]
 

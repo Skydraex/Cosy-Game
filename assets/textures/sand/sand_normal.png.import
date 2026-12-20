@@ -3,15 +3,16 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://byvv1uph20s1i"
-path="res://.godot/imported/sand_normal.png-d0848598339bb0f115c4fdf6d2ad3863.ctex"
+path.s3tc="res://.godot/imported/sand_normal.png-d0848598339bb0f115c4fdf6d2ad3863.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/textures/sand/sand_normal.png"
-dest_files=["res://.godot/imported/sand_normal.png-d0848598339bb0f115c4fdf6d2ad3863.ctex"]
+dest_files=["res://.godot/imported/sand_normal.png-d0848598339bb0f115c4fdf6d2ad3863.s3tc.ctex"]
 
 [params]
 

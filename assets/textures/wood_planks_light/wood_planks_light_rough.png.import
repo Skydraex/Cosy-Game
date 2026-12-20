@@ -3,15 +3,16 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://1kmosxaf0quv"
-path="res://.godot/imported/wood_planks_light_rough.png-498c179c7fc84a9edbdd4f49418d7299.ctex"
+path.s3tc="res://.godot/imported/wood_planks_light_rough.png-498c179c7fc84a9edbdd4f49418d7299.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/textures/wood_planks_light/wood_planks_light_rough.png"
-dest_files=["res://.godot/imported/wood_planks_light_rough.png-498c179c7fc84a9edbdd4f49418d7299.ctex"]
+dest_files=["res://.godot/imported/wood_planks_light_rough.png-498c179c7fc84a9edbdd4f49418d7299.s3tc.ctex"]
 
 [params]
 

@@ -3,15 +3,16 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://1whhk3u8a3dt"
-path="res://.godot/imported/props_trim_metal.png-b8c715aa9d820f1e12d8eeed82b5a4be.ctex"
+path.s3tc="res://.godot/imported/props_trim_metal.png-b8c715aa9d820f1e12d8eeed82b5a4be.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/textures/props_trim/props_trim_metal.png"
-dest_files=["res://.godot/imported/props_trim_metal.png-b8c715aa9d820f1e12d8eeed82b5a4be.ctex"]
+dest_files=["res://.godot/imported/props_trim_metal.png-b8c715aa9d820f1e12d8eeed82b5a4be.s3tc.ctex"]
 
 [params]
 

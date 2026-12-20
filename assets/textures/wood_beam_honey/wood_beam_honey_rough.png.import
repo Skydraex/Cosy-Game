@@ -3,15 +3,16 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://bp3u6t70v2uwa"
-path="res://.godot/imported/wood_beam_honey_rough.png-89b3bc94a3bf3894e33230c59061a53c.ctex"
+path.s3tc="res://.godot/imported/wood_beam_honey_rough.png-89b3bc94a3bf3894e33230c59061a53c.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/textures/wood_beam_honey/wood_beam_honey_rough.png"
-dest_files=["res://.godot/imported/wood_beam_honey_rough.png-89b3bc94a3bf3894e33230c59061a53c.ctex"]
+dest_files=["res://.godot/imported/wood_beam_honey_rough.png-89b3bc94a3bf3894e33230c59061a53c.s3tc.ctex"]
 
 [params]
 

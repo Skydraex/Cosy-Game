@@ -3,15 +3,16 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://b4n4sqjwefjn3"
-path="res://.godot/imported/thatch_albedo.png-63eb5eda59f7f6e6de07a5c4a8ebc58d.ctex"
+path.s3tc="res://.godot/imported/thatch_albedo.png-63eb5eda59f7f6e6de07a5c4a8ebc58d.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/textures/thatch/thatch_albedo.png"
-dest_files=["res://.godot/imported/thatch_albedo.png-63eb5eda59f7f6e6de07a5c4a8ebc58d.ctex"]
+dest_files=["res://.godot/imported/thatch_albedo.png-63eb5eda59f7f6e6de07a5c4a8ebc58d.s3tc.ctex"]
 
 [params]
 

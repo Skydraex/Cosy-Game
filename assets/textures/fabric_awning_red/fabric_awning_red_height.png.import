@@ -3,15 +3,16 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://cxkdqjyrtqxf3"
-path="res://.godot/imported/fabric_awning_red_height.png-ed032c476dde1641586b809ff486735b.ctex"
+path.s3tc="res://.godot/imported/fabric_awning_red_height.png-ed032c476dde1641586b809ff486735b.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/textures/fabric_awning_red/fabric_awning_red_height.png"
-dest_files=["res://.godot/imported/fabric_awning_red_height.png-ed032c476dde1641586b809ff486735b.ctex"]
+dest_files=["res://.godot/imported/fabric_awning_red_height.png-ed032c476dde1641586b809ff486735b.s3tc.ctex"]
 
 [params]
 

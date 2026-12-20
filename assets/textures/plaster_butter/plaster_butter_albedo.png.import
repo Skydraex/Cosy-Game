@@ -3,15 +3,16 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://dnyv6hd7kj35v"
-path="res://.godot/imported/plaster_butter_albedo.png-76187b29e0599e5c7f0fb2021d6bbd54.ctex"
+path.s3tc="res://.godot/imported/plaster_butter_albedo.png-76187b29e0599e5c7f0fb2021d6bbd54.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/textures/plaster_butter/plaster_butter_albedo.png"
-dest_files=["res://.godot/imported/plaster_butter_albedo.png-76187b29e0599e5c7f0fb2021d6bbd54.ctex"]
+dest_files=["res://.godot/imported/plaster_butter_albedo.png-76187b29e0599e5c7f0fb2021d6bbd54.s3tc.ctex"]
 
 [params]
 

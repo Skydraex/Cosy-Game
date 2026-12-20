@@ -1201,6 +1201,102 @@
         "rainbow": "Rings the tavern bell. Tradition: first person to see a rainbow gets a free pie."
       },
       "voice_pitch": 1.0
+    },
+    {
+      "id": "tansy",
+      "name": "Tansy Butterworth",
+      "title": "Head Cook",
+      "role": "Runs the Lantern Kitchen beside the Snug Lantern: cooks for the whole valley and teaches recipes at the kitchen pass as your Cooking and friendship grow.",
+      "age_group": "adult",
+      "personality": "Brisk, warm, exacting about food and soft about people. Tastes everything twice. Calls every dish 'nearly there' until someone cries happy tears.",
+      "bio": "Tansy learned to cook on a river barge kitchen the size of a cupboard, then walked into Hearthvale one autumn following the smell of Marigold's onion soup and never left. She keeps a battered ledger of every dish the valley used to serve at the Lantern Festival, and she is cooking her way back through it one recipe at a time.",
+      "home": "tavern",
+      "workplace": "kitchen_pass",
+      "rest_day": 2,
+      "look": {
+        "appearance": {
+          "hair": "neat",
+          "hat": "none",
+          "top": "mage",
+          "arms": "mage",
+          "legs": "mage",
+          "cape": "none",
+          "skin": "#c98a5e",
+          "hair_color": "#3a2a26",
+          "top_color": "#f4ead6",
+          "legs_color": "#7fb3ad",
+          "cape_color": "#f4ead6",
+          "hat_color": "#f4ead6"
+        },
+        "body": "Short and sturdy, strong forearms, flour to the elbows, dark hair pinned up under a kerchief.",
+        "outfit": "Cream cook's jacket with rolled sleeves, teal apron with a wooden spoon in the pocket, sensible boots.",
+        "colours": "Cream, teal, copper, a touch of saffron yellow.",
+        "accessories": "Wooden tasting spoon, kerchief, a copper ladle on her belt.",
+        "notes_for_charart": "Idle: tastes from a spoon and nods, or wipes hands on her apron. Never stands quite still."
+      },
+      "gifts": {
+        "loves": [
+          "sweet_herb",
+          "pumpkin",
+          "trout",
+          "bass",
+          "wheat"
+        ],
+        "likes": [
+          "carrot",
+          "potato",
+          "onion",
+          "tomato",
+          "mushroom",
+          "wild_berries",
+          "maple_sap"
+        ],
+        "dislikes": [
+          "stone",
+          "copper_ore",
+          "beetle",
+          "fiber"
+        ]
+      },
+      "friendship": {
+        "levels": [
+          {
+            "level": 1,
+            "title": "Stranger",
+            "unlock_line": "New hands in the valley! Good. Wash them. Then come and learn something."
+          },
+          {
+            "level": 2,
+            "title": "Acquaintance",
+            "unlock_line": "You came back and you did not burn anything. I will show you the stew. The real one."
+          },
+          {
+            "level": 3,
+            "title": "Friend",
+            "unlock_line": "You taste before you season now. I saw. I am saying nothing. I am very proud."
+          },
+          {
+            "level": 4,
+            "title": "Good Friend",
+            "unlock_line": "There is a stool by the range with your name on it. Not literally. I cannot carve. Rowan is on it."
+          },
+          {
+            "level": 5,
+            "title": "Kindred Spirit",
+            "unlock_line": "The ledger has a blank page at the back. I have been saving it. I think the dish on it is yours."
+          }
+        ]
+      },
+      "arc": {
+        "summary": "Tansy is cooking back through the old Lantern Festival menu. Each recipe she teaches is one more page of the ledger restored.",
+        "quests": []
+      },
+      "weather_behaviour": {
+        "clear": "Props the kitchen door open and cools pies on the sill.",
+        "rain": "Makes a double batch of soup for the tavern.",
+        "storm": "Feeds everyone sheltering in the Snug Lantern."
+      },
+      "voice_pitch": 1.08
     }
   ]
 }

@@ -3,15 +3,16 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://bliy3d4xr3n7"
-path="res://.godot/imported/metal_iron_height.png-8f53359e345bd77faa4d7167bf10dd36.ctex"
+path.s3tc="res://.godot/imported/metal_iron_height.png-8f53359e345bd77faa4d7167bf10dd36.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/textures/metal_iron/metal_iron_height.png"
-dest_files=["res://.godot/imported/metal_iron_height.png-8f53359e345bd77faa4d7167bf10dd36.ctex"]
+dest_files=["res://.godot/imported/metal_iron_height.png-8f53359e345bd77faa4d7167bf10dd36.s3tc.ctex"]
 
 [params]
 

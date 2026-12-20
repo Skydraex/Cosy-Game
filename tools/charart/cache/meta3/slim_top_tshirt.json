@@ -1,0 +1,48 @@
+{
+ "label": "Linen Tee",
+ "colours": {
+  "primary": "Shirt",
+  "secondary": "Trim"
+ },
+ "fabric": {
+  "primary": "fabric_cotton",
+  "secondary": "fabric_cotton"
+ },
+ "slot": "top",
+ "id": "tshirt",
+ "build": "slim",
+ "tris": 9540,
+ "mask": [
+  [
+   [
+    -1.0,
+    0.0,
+    -0.0,
+    -0.28962
+   ],
+   [
+    1.0,
+    0.0,
+    -0.0,
+    -0.28962
+   ],
+   [
+    0.0,
+    -1.0,
+    -0.0,
+    1.00764
+   ],
+   [
+    0.0,
+    0.91381,
+    0.40614,
+    -1.37486
+   ]
+  ]
+ ],
+ "materials": [
+  "primary",
+  "secondary"
+ ],
+ "hides": []
+}

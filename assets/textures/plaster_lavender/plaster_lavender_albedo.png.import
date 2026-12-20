@@ -3,15 +3,16 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://bb0s08bqprgi5"
-path="res://.godot/imported/plaster_lavender_albedo.png-49603545fa6e7322649ea0eaa10884b2.ctex"
+path.s3tc="res://.godot/imported/plaster_lavender_albedo.png-49603545fa6e7322649ea0eaa10884b2.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/textures/plaster_lavender/plaster_lavender_albedo.png"
-dest_files=["res://.godot/imported/plaster_lavender_albedo.png-49603545fa6e7322649ea0eaa10884b2.ctex"]
+dest_files=["res://.godot/imported/plaster_lavender_albedo.png-49603545fa6e7322649ea0eaa10884b2.s3tc.ctex"]
 
 [params]
 

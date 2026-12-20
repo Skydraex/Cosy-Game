@@ -3,15 +3,16 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://prkw5smf1a4h"
-path="res://.godot/imported/metal_starsteel_height.png-81691102a29d468f00fa4bec87693d18.ctex"
+path.s3tc="res://.godot/imported/metal_starsteel_height.png-81691102a29d468f00fa4bec87693d18.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/textures/metal_starsteel/metal_starsteel_height.png"
-dest_files=["res://.godot/imported/metal_starsteel_height.png-81691102a29d468f00fa4bec87693d18.ctex"]
+dest_files=["res://.godot/imported/metal_starsteel_height.png-81691102a29d468f00fa4bec87693d18.s3tc.ctex"]
 
 [params]
 

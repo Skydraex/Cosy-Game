@@ -1,0 +1,48 @@
+{
+ "label": "Puff-Sleeve Blouse",
+ "colours": {
+  "primary": "Blouse",
+  "secondary": "Trim"
+ },
+ "fabric": {
+  "primary": "fabric_linen",
+  "secondary": "fabric_cotton"
+ },
+ "slot": "top",
+ "id": "blouse",
+ "build": "soft",
+ "tris": 9500,
+ "mask": [
+  [
+   [
+    -1.0,
+    0.0,
+    -0.0,
+    -0.29308
+   ],
+   [
+    1.0,
+    0.0,
+    -0.0,
+    -0.29308
+   ],
+   [
+    0.0,
+    -1.0,
+    -0.0,
+    0.98118
+   ],
+   [
+    0.0,
+    0.87416,
+    0.48564,
+    -1.26005
+   ]
+  ]
+ ],
+ "materials": [
+  "primary",
+  "secondary"
+ ],
+ "hides": []
+}

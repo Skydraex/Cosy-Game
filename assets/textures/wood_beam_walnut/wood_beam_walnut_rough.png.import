@@ -3,15 +3,16 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://d08731c1roodq"
-path="res://.godot/imported/wood_beam_walnut_rough.png-a294259de120a230e5e941b8d549f8b0.ctex"
+path.s3tc="res://.godot/imported/wood_beam_walnut_rough.png-a294259de120a230e5e941b8d549f8b0.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/textures/wood_beam_walnut/wood_beam_walnut_rough.png"
-dest_files=["res://.godot/imported/wood_beam_walnut_rough.png-a294259de120a230e5e941b8d549f8b0.ctex"]
+dest_files=["res://.godot/imported/wood_beam_walnut_rough.png-a294259de120a230e5e941b8d549f8b0.s3tc.ctex"]
 
 [params]
 

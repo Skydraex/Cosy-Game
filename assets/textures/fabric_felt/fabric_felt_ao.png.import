@@ -3,15 +3,16 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://kefjbarv7a1a"
-path="res://.godot/imported/fabric_felt_ao.png-f8d9b5a4ce09d6f833625d4ecde408fb.ctex"
+path.s3tc="res://.godot/imported/fabric_felt_ao.png-f8d9b5a4ce09d6f833625d4ecde408fb.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/textures/fabric_felt/fabric_felt_ao.png"
-dest_files=["res://.godot/imported/fabric_felt_ao.png-f8d9b5a4ce09d6f833625d4ecde408fb.ctex"]
+dest_files=["res://.godot/imported/fabric_felt_ao.png-f8d9b5a4ce09d6f833625d4ecde408fb.s3tc.ctex"]
 
 [params]
 

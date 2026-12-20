@@ -3,15 +3,16 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://stllffe3cj6"
-path="res://.godot/imported/wattle_ao.png-561a6b5572b68c1b3c6e9cc7abe95740.ctex"
+path.s3tc="res://.godot/imported/wattle_ao.png-561a6b5572b68c1b3c6e9cc7abe95740.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/textures/wattle/wattle_ao.png"
-dest_files=["res://.godot/imported/wattle_ao.png-561a6b5572b68c1b3c6e9cc7abe95740.ctex"]
+dest_files=["res://.godot/imported/wattle_ao.png-561a6b5572b68c1b3c6e9cc7abe95740.s3tc.ctex"]
 
 [params]
 

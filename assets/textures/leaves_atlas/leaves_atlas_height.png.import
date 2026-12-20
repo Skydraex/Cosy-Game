@@ -3,15 +3,16 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://k6xpcgknle54"
-path="res://.godot/imported/leaves_atlas_height.png-f8beca3f0f3d8dfd4451286dea28097d.ctex"
+path.s3tc="res://.godot/imported/leaves_atlas_height.png-f8beca3f0f3d8dfd4451286dea28097d.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/textures/leaves_atlas/leaves_atlas_height.png"
-dest_files=["res://.godot/imported/leaves_atlas_height.png-f8beca3f0f3d8dfd4451286dea28097d.ctex"]
+dest_files=["res://.godot/imported/leaves_atlas_height.png-f8beca3f0f3d8dfd4451286dea28097d.s3tc.ctex"]
 
 [params]
 

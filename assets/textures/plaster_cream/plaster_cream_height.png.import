@@ -3,15 +3,16 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://c8nyrb8wt4ydm"
-path="res://.godot/imported/plaster_cream_height.png-cb54fa9cc31e23c57852ae5609049b2c.ctex"
+path.s3tc="res://.godot/imported/plaster_cream_height.png-cb54fa9cc31e23c57852ae5609049b2c.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/textures/plaster_cream/plaster_cream_height.png"
-dest_files=["res://.godot/imported/plaster_cream_height.png-cb54fa9cc31e23c57852ae5609049b2c.ctex"]
+dest_files=["res://.godot/imported/plaster_cream_height.png-cb54fa9cc31e23c57852ae5609049b2c.s3tc.ctex"]
 
 [params]
 

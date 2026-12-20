@@ -3,15 +3,16 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://d028gf04wqrv0"
-path="res://.godot/imported/wood_beam_walnut_albedo.png-befb7baa9ed6e3fed19fb9a1efb5f9ab.ctex"
+path.s3tc="res://.godot/imported/wood_beam_walnut_albedo.png-befb7baa9ed6e3fed19fb9a1efb5f9ab.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/textures/wood_beam_walnut/wood_beam_walnut_albedo.png"
-dest_files=["res://.godot/imported/wood_beam_walnut_albedo.png-befb7baa9ed6e3fed19fb9a1efb5f9ab.ctex"]
+dest_files=["res://.godot/imported/wood_beam_walnut_albedo.png-befb7baa9ed6e3fed19fb9a1efb5f9ab.s3tc.ctex"]
 
 [params]
 

@@ -3,15 +3,16 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://b5toh1efh26ix"
-path="res://.godot/imported/wood_beam_walnut_height.png-c8c2d9f5f2551d1d558d5eac5a947906.ctex"
+path.s3tc="res://.godot/imported/wood_beam_walnut_height.png-c8c2d9f5f2551d1d558d5eac5a947906.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/textures/wood_beam_walnut/wood_beam_walnut_height.png"
-dest_files=["res://.godot/imported/wood_beam_walnut_height.png-c8c2d9f5f2551d1d558d5eac5a947906.ctex"]
+dest_files=["res://.godot/imported/wood_beam_walnut_height.png-c8c2d9f5f2551d1d558d5eac5a947906.s3tc.ctex"]
 
 [params]
 

@@ -3,15 +3,16 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://c8pf8eow0fl48"
-path="res://.godot/imported/roof_terracotta_height.png-ed6716233904ff602ead61e79255487f.ctex"
+path.s3tc="res://.godot/imported/roof_terracotta_height.png-ed6716233904ff602ead61e79255487f.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/textures/roof_terracotta/roof_terracotta_height.png"
-dest_files=["res://.godot/imported/roof_terracotta_height.png-ed6716233904ff602ead61e79255487f.ctex"]
+dest_files=["res://.godot/imported/roof_terracotta_height.png-ed6716233904ff602ead61e79255487f.s3tc.ctex"]
 
 [params]
 

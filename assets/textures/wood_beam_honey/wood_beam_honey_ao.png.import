@@ -3,15 +3,16 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://dmxuuhgt7173p"
-path="res://.godot/imported/wood_beam_honey_ao.png-084a12b894a8f8ed570034153c7bbef1.ctex"
+path.s3tc="res://.godot/imported/wood_beam_honey_ao.png-084a12b894a8f8ed570034153c7bbef1.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/textures/wood_beam_honey/wood_beam_honey_ao.png"
-dest_files=["res://.godot/imported/wood_beam_honey_ao.png-084a12b894a8f8ed570034153c7bbef1.ctex"]
+dest_files=["res://.godot/imported/wood_beam_honey_ao.png-084a12b894a8f8ed570034153c7bbef1.s3tc.ctex"]
 
 [params]
 

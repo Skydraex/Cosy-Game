@@ -3,15 +3,16 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://chxmdom5odhar"
-path="res://.godot/imported/fieldstone_normal.png-78ce96ba2d38678ee0ead58c8e21ac1b.ctex"
+path.s3tc="res://.godot/imported/fieldstone_normal.png-78ce96ba2d38678ee0ead58c8e21ac1b.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/textures/fieldstone/fieldstone_normal.png"
-dest_files=["res://.godot/imported/fieldstone_normal.png-78ce96ba2d38678ee0ead58c8e21ac1b.ctex"]
+dest_files=["res://.godot/imported/fieldstone_normal.png-78ce96ba2d38678ee0ead58c8e21ac1b.s3tc.ctex"]
 
 [params]
 

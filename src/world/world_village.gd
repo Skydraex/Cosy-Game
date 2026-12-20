@@ -176,6 +176,9 @@ func _ring() -> void:
 	for b in RING:
 		var a := deg_to_rad(b[0])
 		var pos := Vector3(cos(a) * b[1], 0, sin(a) * b[1])
+		if VillageInteriors.handles(b[2]):   # v13 interiors hook: walk-in building instead of the closed shell
+			_interior_site(b, a)
+			continue
 		var n := _building(b[2], b[4], pos, Vector3.ZERO)
 		var aabb := _scene_aabb(n)
 		var depth := aabb.size.z * n.scale.z
@@ -187,16 +190,16 @@ func _ring() -> void:
 		_mark(role + "_inside", pos + to_c * (depth * 0.25))
 		sc.spawns.occupy(pos.x, 0, pos.z, 7.0)
 		_props_beside(pos, to_c, aabb.size.x * n.scale.x * 0.5)
-	# role-specific spots
+	# role-specific spots (walk-in buildings bring their own, see _interior_site)
 	var t: Dictionary = _b("tavern")
-	if not t.is_empty():
+	if not t.is_empty() and not t.has("interior"):
 		var to_c: Vector3 = -(t.pos as Vector3).normalized()
 		var side := Vector3(to_c.z, 0, -to_c.x)
 		_mark("tavern_bar", t.pos + to_c * 1.0)
 		_mark("tavern_hearth", t.pos - to_c * 1.5 + side * 2.0)
 		_mark("tavern_back_door", t.pos - to_c * (float(t.depth) * 0.5 + 1.2))
 	var s: Dictionary = _b("smithy")
-	if not s.is_empty():
+	if not s.is_empty() and not s.has("interior"):
 		var to_c2: Vector3 = -(s.pos as Vector3).normalized()
 		var side2 := Vector3(to_c2.z, 0, -to_c2.x)
 		_mark("smithy_anvil", s.pos + to_c2 * (float(s.depth) * 0.5 + 2.4))
@@ -212,6 +215,30 @@ func _ring() -> void:
 		var tower: Vector3 = lib.pos + side3 * -4.5
 		markers["observatory_deck"] = Vector3(tower.x, gen.height_at(tower.x, tower.z) + 8.5, tower.z)
 		yaws["observatory_deck"] = 0.0
+
+## v13 interiors hook: a walk-in building (src/interiors) on a ring slot. Keeps the same `buildings` entry and
+## `<role>_door` / `<role>_inside` markers as a shell, and adds the building's own indoor markers.
+func _interior_site(b: Array, a: float) -> void:
+	if buildings.is_empty():
+		VillageInteriors.reset()
+	var vb: Node3D = VillageInteriors.build_site(b[2], a, root)
+	var cr: Array = vb.centre_and_radius()
+	var to_c := -Vector3(cos(a), 0, sin(a))
+	var depth: float = cr[2]
+	var door: Vector3 = vb.door_out_world()
+	var role: String = b[3]
+	buildings.append({"role": role, "model": b[2], "pos": door - to_c * (depth * 0.5 + 1.2), "face": atan2(to_c.x, to_c.z),
+		"depth": depth, "interior": vb})
+	_mark(role + "_door", door, atan2(-to_c.x, -to_c.z))
+	_mark(role + "_inside", vb.door_in_world(), 0.0, true)
+	if role == "tavern":
+		_mark("tavern_back_door", door, atan2(-to_c.x, -to_c.z))
+	var wm: Dictionary = vb.world_markers()
+	for k in wm:
+		markers[k] = wm[k][0]
+		yaws[k] = wm[k][1]
+	var c: Vector3 = cr[0]
+	sc.spawns.occupy(c.x, 0, c.z, float(cr[1]) + 1.0)
 
 func _b(role: String) -> Dictionary:
 	for b in buildings:
@@ -525,8 +552,11 @@ func _plaza_fill() -> void:
 	_awning_stand(_polar(284.0, 21.5), Color("5fa8a0"), ["flower_pot_yellow", "pumpkin", "basket_apples"], ["crate", "sack_pile", "bucket"])
 	_awning_stand(_polar(190.0, 21.5), Color("e2b04a"), ["basket_apples", "crate_produce", "pumpkin"], ["barrel_water", "crate_stack", "hay_bale"])
 	# working clutter behind the public stations (outward side, so the fronts stay clear)
-	for st in [[Layout.WORKBENCH, ["log_pile", "crate_stack", "barrel", "sawhorse"]], [Layout.COOKING, ["barrel_water", "sack_pile", "crate_produce", "pumpkin_pile"]],
-			[Layout.WARDROBE, ["crate", "basket_apples", "flower_pot", "flower_pot_yellow"]]]:
+	var station_clutter: Array = [[Layout.WORKBENCH, ["log_pile", "crate_stack", "barrel", "sawhorse"]], [Layout.COOKING, ["barrel_water", "sack_pile", "crate_produce", "pumpkin_pile"]],
+			[Layout.WARDROBE, ["crate", "basket_apples", "flower_pot", "flower_pot_yellow"]]]
+	if VillageInteriors.replaces_outdoor_stations():   # v13 interiors hook: those stations moved into buildings
+		station_clutter = []
+	for st in station_clutter:
 		var sp: Vector3 = st[0]
 		var out := sp.normalized()
 		var side := Vector3(-out.z, 0, out.x)
@@ -982,21 +1012,43 @@ func _home_gate() -> void:
 	var side := Vector2(-dir.y, dir.x)
 	var c := Vector3(p.x, gen.height_at(p.x, p.y), p.y)
 	var yaw := atan2(-dir.x, -dir.y)
-	# a tall rose arch over the road (3.4 m model scaled to 5.1 m so it clears riders and reads as a gate), stone piers,
-	# lantern posts with night lights, a signpost and short picket runs either side
-	decor("garden_arch", c, yaw, false, null, 1.5)
+	# the landmark every player uses to go home: a tall rose arch over the road (3.4 m model at x1.9 = 6.5 m, 4.6 m wide),
+	# stone piers, clipped cones and raised beds flanking it, globe lamps, bunting above and hedges running out to each side
+	decor("garden_arch", c, yaw, false, null, 1.9)
+	decor("bunting", c - Vector3(dir.x, 0, dir.y) * 2.2 + Vector3(0, 2.6, 0), yaw, false, null, 1.0)
+	var along := Vector3(dir.x, 0, dir.y)
+	var across := Vector3(side.x, 0, side.y)
 	for sgn: float in [-1.0, 1.0]:
-		var pp := c + Vector3(side.x, 0, side.y) * 2.3 * sgn
+		var pp := c + across * 3.0 * sgn
 		pp.y = gen.height_at(pp.x, pp.z)
-		decor("stone_bollard", pp, 0.0, true, null, 1.6)
-		var lp := c + Vector3(side.x, 0, side.y) * 3.4 * sgn + Vector3(dir.x, 0, dir.y) * -1.2
+		decor("stone_bollard", pp, 0.0, true, null, 1.8)
+		var tp := c + across * 4.3 * sgn - along * 1.4
+		tp.y = gen.height_at(tp.x, tp.z)
+		decor("topiary_cone", tp, 0.0, true, null, 1.35)
+		var rb := c + across * 5.2 * sgn - along * 3.6
+		rb.y = gen.height_at(rb.x, rb.z)
+		decor("raised_bed" if sgn > 0.0 else "raised_bed_warm", rb, yaw + PI * 0.5, true)
+		var lp := c + across * 3.6 * sgn - along * 5.6
 		lp.y = gen.height_at(lp.x, lp.z)
-		lamp(lp, true, root)
-		for k in 3:
-			var fp := c + Vector3(side.x, 0, side.y) * (4.6 + k * 2.0) * sgn
+		var g := decor("lamp_globe", lp, yaw, false)
+		if g:
+			sc._add_cylinder(lp, 0.25, 3.0)
+			sc.light_pool(lp, 4.0)
+			var gl := OmniLight3D.new()
+			gl.light_color = Color(1.0, 0.78, 0.5)
+			gl.omni_range = 9.0
+			gl.light_energy = 0.0
+			gl.visible = false
+			var lan := g.find_child("Lantern", true, false) as Node3D
+			(lan if lan else g).add_child(gl)
+			if lan == null:
+				gl.position = Vector3(0, 3.0, 0)
+			sc._lamps.append(gl)
+		for k in 4:
+			var fp := c + across * (5.6 + k * 2.0) * sgn
 			fp.y = gen.height_at(fp.x, fp.z)
-			decor("fence_picket", fp, yaw, false)
-		var bp := c + Vector3(side.x, 0, side.y) * 4.2 * sgn + Vector3(dir.x, 0, dir.y) * -2.4
+			decor("hedge", fp, yaw, true)
+		var bp := c + across * 4.6 * sgn + along * 1.8
 		bp.y = gen.height_at(bp.x, bp.z)
 		decor("bush_hydrangea" if sgn > 0.0 else "bush_flowering", bp, _rng.randf() * TAU, false, null, 1.2)
 	var sp := c + Vector3(side.x, 0, side.y) * 3.0 - Vector3(dir.x, 0, dir.y) * 3.4
@@ -1121,6 +1173,26 @@ func _dress_hut(n: Node3D) -> void:
 			p.y = Layout.WATER_Y + 0.03
 			decor("lily_pads", p, _rng.randf() * TAU, false, null, _rng.randf_range(0.9, 1.4))
 		placed += 1
+
+## The Visiting Board for home plots (design v12): a notice board dressed with a lantern, a mailbox and flowers.
+## Home team: `var b := WorldVillage.build_visiting_board(); parent.add_child(b)`; origin at the base, front faces -Z.
+static func build_visiting_board() -> Node3D:
+	var holder := Node3D.new()
+	holder.name = "VisitingBoard"
+	var pieces := [[ENV + "notice_board.glb", Vector3.ZERO, 0.0, 1.15], [DECOR + "lantern_post.glb", Vector3(-2.3, 0, 0.1), 0.0, 1.5],
+		[DECOR + "mailbox.glb", Vector3(2.2, 0, -0.1), 0.0, 1.0], [DECOR + "flower_pot.glb", Vector3(-1.4, 0, -0.7), 0.6, 1.0],
+		[DECOR + "flower_pot_yellow.glb", Vector3(1.4, 0, -0.75), 1.9, 1.0], [DECOR + "flowers_wild.glb", Vector3(0, 0, 0.9), 0.0, 1.2],
+		[DECOR + "stepping_stones.glb", Vector3(0, 0, -2.4), 0.0, 1.0]]
+	for pc in pieces:
+		if not ResourceLoader.exists(pc[0]):
+			continue
+		var n: Node3D = (load(pc[0]) as PackedScene).instantiate()
+		n.position = pc[1]
+		n.rotation.y = pc[2]
+		n.scale = Vector3.ONE * float(pc[3])
+		holder.add_child(n)
+		Lookdev.apply(n, "default")
+	return holder
 
 func _forest_cabin() -> void:
 	var cp := FOREST_CABIN

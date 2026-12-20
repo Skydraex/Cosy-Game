@@ -1,0 +1,354 @@
+extends Node
+## Village interiors lab (DESIGN v13): the real VillageInteriors sites + InteriorsManager on a lawn, no full world.
+## Logic checks print "[interiors] PASS/FAIL ..."; with a display it also saves review shots.
+##   headless logic:  tools/godot.sh --headless res://tests/interiors_lab.tscn
+##   shots (xvfb):    ... res://tests/interiors_lab.tscn -- --shots [--only=smithy,tavern] [--out=/tmp/int]
+## The stand-in player is the real CharacterModel (1.86 m build) in group local_player.
+
+var mgr: Node
+var cam: Camera3D
+var me: Node3D
+var wr: Node3D
+var fails := 0
+var checks := 0
+var out_dir := "/tmp/int"
+
+func ok(cond: bool, what: String) -> void:
+	checks += 1
+	if not cond:
+		fails += 1
+		print("[interiors] FAIL ", what)
+
+func _arg(key: String, def: String) -> String:
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--" + key + "="): return a.get_slice("=", 1)
+	return def
+
+func _ready() -> void:
+	GameState.profile = {"name": "Tester", "appearance": {}}
+	GameState.in_game = false
+	out_dir = _arg("out", out_dir)
+	var main := Node.new()
+	main.name = "Main"
+	get_tree().root.add_child.call_deferred(main)
+	await get_tree().process_frame
+	wr = Node3D.new()
+	wr.name = "WorldRoot"
+	main.add_child(wr)
+	_env()
+	VillageInteriors.reset()
+	var village := Node3D.new()
+	village.name = "Village"
+	wr.add_child(village)
+	for b in WorldVillage.RING:
+		if VillageInteriors.handles(b[2]):
+			VillageInteriors.build_site(b[2], deg_to_rad(b[0]), village)
+	mgr = load("res://src/interiors/interiors_manager.gd").new()
+	mgr.name = "Interiors"
+	wr.add_child(mgr)
+	cam = Camera3D.new()
+	cam.fov = 55
+	wr.add_child(cam)
+	cam.current = true
+	me = _stand_in()
+	wr.add_child(me)
+	await get_tree().process_frame
+	await get_tree().process_frame
+	_logic()
+	if DisplayServer.get_name() != "headless" and OS.get_cmdline_user_args().has("--shots"):
+		await _shots()
+	print("[interiors] %s %d/%d checks" % ["PASS" if fails == 0 else "FAILED", checks - fails, checks])
+	get_tree().quit(1 if fails > 0 else 0)
+
+func _stand_in() -> Node3D:
+	var holder := Node3D.new()
+	holder.name = "StandIn"
+	holder.add_to_group("local_player")
+	holder.add_to_group("player")
+	var m := CharacterModel.new()
+	holder.add_child(m)
+	m.set_appearance(CharacterModel.default_appearance())
+	m.play("Idle", true)
+	return holder
+
+func _env() -> void:
+	var we := WorldEnvironment.new()
+	var e := Environment.new()
+	var sky := Sky.new()
+	var sm := ProceduralSkyMaterial.new()
+	sm.sky_top_color = Color(0.45, 0.65, 0.95)
+	sm.sky_horizon_color = Color(0.95, 0.85, 0.75)
+	sm.ground_horizon_color = Color(0.7, 0.75, 0.6)
+	sky.sky_material = sm
+	e.background_mode = Environment.BG_SKY
+	e.sky = sky
+	e.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
+	e.ambient_light_energy = 0.9
+	e.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+	e.glow_enabled = true
+	we.environment = e
+	if ResourceLoader.exists("res://src/lookdev/lookdev.gd"):
+		var ld: Script = load("res://src/lookdev/lookdev.gd")
+		if ld.get_script_method_list().any(func(m): return m.name == "environment"):
+			we.environment = ld.call("environment")
+	wr.add_child(we)
+	var sun := DirectionalLight3D.new()
+	sun.name = "Sun"
+	sun.light_color = Color(1.0, 0.9, 0.75)
+	sun.light_energy = 1.3
+	sun.shadow_enabled = true
+	sun.rotation_degrees = Vector3(-40, -35, 0)
+	wr.add_child(sun)
+	var g := MeshInstance3D.new()
+	var pm := PlaneMesh.new()
+	pm.size = Vector2(400, 400)
+	g.mesh = pm
+	var gm := StandardMaterial3D.new()
+	gm.albedo_color = Color(0.42, 0.62, 0.3)
+	g.material_override = gm
+	wr.add_child(g)
+
+# ------------------------------------------------------------------ logic
+func _logic() -> void:
+	var bs: Array = VillageInteriors.buildings
+	ok(bs.size() == 5, "five sites built (got %d)" % bs.size())
+	# no two buildings overlap (rooms + 0.6 m eave margin, world space)
+	var polys: Array = []
+	for b in bs:
+		for c in b.footprint_corners():
+			polys.append([b.site_id, PackedVector2Array([Vector2(c[0].x, c[0].z), Vector2(c[1].x, c[1].z), Vector2(c[2].x, c[2].z), Vector2(c[3].x, c[3].z)])])
+	for i in polys.size():
+		for j in range(i + 1, polys.size()):
+			if polys[i][0] == polys[j][0]: continue
+			ok(Geometry2D.intersect_polygons(polys[i][1], polys[j][1]).is_empty(), "footprints %s / %s do not overlap" % [polys[i][0], polys[j][0]])
+	for b in bs:
+		var id: String = b.site_id
+		for c in b.footprint_corners():
+			for p in c:
+				ok(Vector2(p.x, p.z).length() < TerrainGen.VILLAGE_FLAT, "%s corner inside the flat village pad (%.1f m)" % [id, Vector2(p.x, p.z).length()])
+		# scale rules: door clear >= 1.2 x 2.3, ceiling >= 3.2
+		ok(HouseKit.OPEN_HALF * 2.0 >= 1.2 and HouseKit.ARCH_SPRING + HouseKit.OPEN_HALF >= 2.3, "door size")
+		ok(HouseKit.WALL_H - 0.25 >= 3.2, "ceiling height")
+		# door: just inside is inside, just outside is not (locked boutique: never inside)
+		if b.locked:
+			ok(not b.contains(b.door_in_world()), "%s is locked" % id)
+		else:
+			ok(b.contains(b.door_in_world()), "%s door_in is inside" % id)
+			ok(not b.contains(b.door_out_world()), "%s door_out is outside" % id)
+			ok(VillageInteriors.building_at(b.door_in_world()) == b, "%s building_at" % id)
+			ok(absf(VillageInteriors.floor_y(b.door_in_world().x, b.door_in_world().z) - HouseKit.FLOOR_Y) < 0.01, "%s floor height" % id)
+		# every marker is inside its building (or just outside for *_door) and not inside a fixture collider
+		var wm: Dictionary = b.world_markers()
+		for k in wm:
+			var p: Vector3 = wm[k][0]
+			if b.locked: continue
+			ok(b.contains(p), "%s marker %s inside" % [id, k])
+			ok(not _in_collider(b, p), "%s marker %s is clear of furniture" % [id, k])
+		# stations: reachable (a free standing spot within the station radius) and labelled
+		for st in b.stations:
+			ok(st.label != "" and st.panel != "", "%s station has label + panel" % id)
+			ok(_reachable(b, st), "%s station '%s' reachable" % [id, st.label])
+		# entrances lead inside
+		if not b.locked:
+			for k in wm:
+				var e: Array = b.entry_points(wm[k][0])
+				ok(b.contains(e[1]) and not b.contains(e[0]), "%s entry for %s" % [id, k])
+	# required markers exist
+	var all := {}
+	for b in bs: all.merge(b.world_markers())
+	for k in ["smithy_anvil", "smithy_forge", "smithy_counter", "workbench", "tavern_bar", "tavern_hearth", "tavern_dice_1", "tavern_dice_2",
+			"tavern_dice_3", "tavern_seat_1", "tavern_seat_8", "tavern_stage", "kitchen_range", "kitchen_pass", "cooking_station",
+			"market_stall", "shop", "store_counter", "wardrobe", "tailor_mirror", "boutique_door"]:
+		ok(all.has(k), "marker " + k)
+	# required stations
+	var panels := {}
+	for b in bs:
+		for st in b.stations: panels["%s/%s/%s" % [b.site_id, st.panel, ",".join(PackedStringArray(st.panel_data.get("groups", [])))]] = true
+	for k in ["smithy/crafting/Smelting", "smithy/crafting/Tools", "smithy/smith/", "smithy/crafting/", "tavern/dice/", "tavern/crafting/", "tavern/chef/", "store/shop/", "tailor/wardrobe/"]:
+		ok(panels.has(k), "station " + k)
+	# NPC door routing
+	var sm: Node3D = VillageInteriors.building("smithy")
+	var route: PackedVector3Array = mgr._portal(Vector3(0, 0, 0), sm.world_markers()["smithy_anvil"][0])
+	ok(route.size() == 3 and not sm.contains(route[0]) and sm.contains(route[1]), "route into the smithy goes through the door")
+	route = mgr._portal(sm.world_markers()["smithy_anvil"][0], Vector3(0, 0, 0))
+	ok(route.size() == 3 and sm.contains(route[0]) and not sm.contains(route[1]), "route out of the smithy goes through the door")
+	ok(mgr._portal(Vector3(0, 0, 0), Vector3(5, 0, 5)).is_empty(), "outdoor routes are untouched")
+	# inside detection drives the cut-away
+	me.global_position = sm.door_in_world()
+	mgr._process(0.1)
+	ok(mgr.current == sm and sm.inside, "standing inside sets the current building")
+	me.global_position = Vector3(0, 0, 0)
+	mgr._process(0.1)
+	ok(mgr.current == null and not sm.inside, "leaving clears it")
+	_logic_wear()
+	_logic_dice()
+
+func _in_collider(b: Node3D, p: Vector3) -> bool:
+	for body in b._extra_bodies:
+		var cs: CollisionShape3D = body.get_child(0)
+		var bs: BoxShape3D = cs.shape
+		var l: Vector3 = cs.global_transform.affine_inverse() * (p + Vector3(0, 0.5, 0))
+		if absf(l.x) < bs.size.x * 0.5 - 0.02 and absf(l.z) < bs.size.z * 0.5 - 0.02 and absf(l.y) < bs.size.y * 0.5: return true
+	return false
+
+func _reachable(b: Node3D, st: Node3D) -> bool:
+	var c: Vector3 = st.get_interact_position()
+	for i in 16:
+		var a := TAU * i / 16.0
+		for r in [0.9, 1.3, st.radius - 0.2]:
+			var p: Vector3 = c + Vector3(cos(a), 0, sin(a)) * r
+			p.y = b.global_position.y + HouseKit.FLOOR_Y
+			if b.contains(p, -0.3) and not _in_collider(b, p): return true
+	return false
+
+func _logic_wear() -> void:
+	GameState.profile = {"name": "Tester", "appearance": {}}
+	Inventory.clear()
+	Skills.reset()
+	Inventory.add("axe", 1)
+	Inventory.add_coins(5000)
+	ok(ToolWear.is_tool("axe") and not ToolWear.is_tool("carrot"), "is_tool")
+	ok(is_equal_approx(ToolWear.condition("axe"), 1.0) and ToolWear.power("axe") == 1.0, "new tool is perfect")
+	ok(int(ToolWear.repair_cost("axe").coins) == 0 and not ToolWear.can_repair("axe"), "nothing to repair on a new tool")
+	ToolWear.use("axe", 70)
+	ok(ToolWear.state_name("axe") == "Worn" and is_equal_approx(ToolWear.power("axe"), 0.85), "worn below 50%")
+	ToolWear.use("axe", 30)
+	ok(ToolWear.state_name("axe") == "Badly worn" and is_equal_approx(ToolWear.power("axe"), 0.7), "badly worn below 20%")
+	ToolWear.use("axe", 500)
+	ok(ToolWear.condition("axe") == 0.0 and is_equal_approx(ToolWear.power("axe"), 0.55), "blunt at 0% but still works")
+	ok(Inventory.has("axe"), "a blunt tool is never lost")
+	ok(is_equal_approx(ToolWear.power_for_kind("axe"), 0.55), "power_for_kind follows the tool in the bag")
+	var cost: Dictionary = ToolWear.repair_cost("axe")
+	ok(int(cost.coins) == 20 and String(cost.item) == "stone", "full repair of a tier-1 tool costs 20 coins + 1 stone")
+	ok(not ToolWear.can_repair("axe"), "cannot repair without the material")
+	Inventory.add("stone", 2)
+	var coins0 := Inventory.coins
+	ok(ToolWear.repair("axe") and ToolWear.uses("axe") == 0 and Inventory.coins == coins0 - 20 and Inventory.count("stone") == 1, "repair restores the tool and charges")
+	# saved with the character profile
+	ToolWear.use("axe", 10)
+	var saved: Dictionary = JSON.parse_string(JSON.stringify(GameState.profile))
+	ok(int(saved.get("tool_wear", {}).get("axe", 0)) == 10, "wear is in the saved profile")
+	# manuals gate tool tiers
+	Skills.add_xp("woodcutting", 100000)
+	ok(not Recipes.is_learned("axe_copper"), "copper axe recipe needs the manual")
+	ok(Crafting.lock_reason("axe_copper").contains("Copper Toolmaking"), "lock reason names the manual")
+	ok(ToolWear.manual_block(3) != "", "iron manual needs copper first")
+	ok(ToolWear.buy_manual(2) and Recipes.is_learned("axe_copper") and Recipes.is_learned("pickaxe_copper"), "buying the copper manual unlocks copper tools")
+	ok(not Recipes.is_learned("axe_iron"), "iron still locked")
+	ok(Recipes.is_learned("copper_bar") and Recipes.is_learned("plank"), "bars and planks need no manual")
+	# crafting a tool gives a fresh one
+	Inventory.add("copper_bar", 3); Inventory.add("log", 6)
+	ok(Crafting.craft("axe_copper") and ToolWear.uses("axe_copper") == 0, "a crafted tool is new")
+	# chef recipes
+	Skills.reset()
+	ok(not Recipes.is_learned("berry_pie") and Recipes.is_learned("baked_potato"), "berry pie is taught by the chef, baked potato is a starter")
+	ok(ToolWear.chef_block("berry_pie", 5).begins_with("Cooking"), "chef recipe needs the Cooking level")
+	Skills.add_xp("cooking", 100000)
+	ok(ToolWear.chef_block("veggie_stew", 1).begins_with("Friendship"), "chef recipe needs friendship")
+	ok(ToolWear.learn_recipe("berry_pie", 1) and Recipes.is_learned("berry_pie"), "learning from the chef unlocks the recipe")
+	ok(ToolWear.chef_block("berry_pie", 1) == "Known", "known recipes are not sold twice")
+
+func _logic_dice() -> void:
+	var g := LanternDice.new(7)
+	g.add_player("a", "A", false)
+	g.add_player("b", "B", true, 14)
+	ok(g.roll(Vector2i(3, 4)) == "roll" and g.pot == 7 and g.turn == 0, "a roll feeds the pot")
+	ok(g.roll(Vector2i(6, 6)) == "roll" and g.pot == 19, "rolling again adds")
+	ok(g.bank() == "bank" and int(g.players[0].score) == 19 and g.turn == 1 and g.pot == 0, "bank keeps the pot and passes the turn")
+	ok(g.roll(Vector2i(1, 5)) == "gust" and g.pot == 0 and g.turn == 0 and int(g.players[1].score) == 0, "a single 1 loses the pot")
+	ok(g.roll(Vector2i(1, 1)) == "lights_out" and int(g.players[0].score) == 0 and g.turn == 1, "double 1 clears the bank")
+	g.players[1].score = 45
+	g.roll(Vector2i(2, 3))
+	ok(not g.ai_wants_roll(), "the AI banks when it can win")
+	ok(g.bank() == "win" and g.winner == 1 and g.is_over(), "reaching the target wins")
+	# a full AI-vs-AI game always ends
+	var g2 := LanternDice.new(11)
+	g2.add_player("a", "A", true, 12)
+	g2.add_player("b", "B", true, 20)
+	var steps := 0
+	while not g2.is_over() and steps < 5000:
+		steps += 1
+		if g2.ai_wants_roll(): g2.roll()
+		else: g2.bank()
+	ok(g2.is_over(), "an AI game finishes (%d steps)" % steps)
+
+# ------------------------------------------------------------------ shots
+func snap(name: String) -> void:
+	await get_tree().process_frame
+	await get_tree().process_frame
+	await RenderingServer.frame_post_draw
+	DirAccess.make_dir_recursive_absolute(out_dir)
+	get_viewport().get_texture().get_image().save_png("%s/%s.png" % [out_dir, name])
+	print("[interiors] saved %s/%s.png" % [out_dir, name])
+
+func wait(s: float) -> void:
+	await get_tree().create_timer(s, true).timeout
+
+## Place the stand-in at a building-local point (relative to a room centre) and the camera at another, like the
+## in-game third-person camera would sit (inside the room, looking down a little).
+func frame(b: Node3D, room: String, player_at: Vector3, yaw_deg: float, cam_at: Vector3, look_at_: Vector3) -> void:
+	var c: Vector3 = b.room_centre(room)
+	me.global_position = b.to_global(c + Vector3(player_at.x, HouseKit.FLOOR_Y + player_at.y, player_at.z))
+	me.global_rotation.y = b.global_rotation.y + deg_to_rad(yaw_deg)
+	cam.global_position = b.to_global(c + cam_at)
+	cam.look_at(b.to_global(c + look_at_), Vector3.UP)
+
+func _shots() -> void:
+	var only := _arg("only", "")
+	var hour := float(_arg("hour", "19.5"))
+	GameState.set_time(GameState.day(), int(hour * 60.0))
+	var sun := wr.get_node("Sun") as DirectionalLight3D
+	if hour >= 18.0 or hour < 7.0:
+		sun.light_energy = 0.35
+		sun.light_color = Color(1.0, 0.72, 0.5)
+		sun.rotation_degrees = Vector3(-16, -120, 0)
+	mgr._night_cd = 0.0
+	var plan := {
+		"smithy": [
+			["forge", Vector3(-0.6, 0, 2.3), 200, Vector3(-2.6, 3.0, 3.2), Vector3(0.4, 1.0, -0.3), 62],
+			["forge", Vector3(2.6, 0, 0.6), 110, Vector3(3.0, 2.6, 3.0), Vector3(0.5, 1.0, 0.0), 62],
+			["store", Vector3(0.2, 0, 0.3), 270, Vector3(-1.6, 2.5, 1.7), Vector3(1.2, 1.0, -0.2), 66],
+		],
+		"tavern": [
+			["hall", Vector3(-1.5, 0, 4.6), 180, Vector3(-2.2, 3.6, 7.0), Vector3(0.5, 1.0, -1.5), 66],
+			["hall", Vector3(-3.4, 0, -2.5), 90, Vector3(0.3, 2.6, -3.2), Vector3(-6.0, 1.1, -2.5), 62],
+			["hall", Vector3(1.5, 0, -2.6), 20, Vector3(-2.2, 2.7, -1.2), Vector3(3.6, 1.0, -5.2), 62],
+			["hall", Vector3(0.7, 0, 1.9), 180, Vector3(1.6, 2.4, 3.6), Vector3(0.6, 0.9, 0.0), 60],
+			["dining", Vector3(0.0, 0, 0.6), 30, Vector3(-2.6, 2.6, 3.0), Vector3(1.2, 0.9, -0.6), 66],
+			["kitchen", Vector3(-0.3, 0, -0.9), 160, Vector3(-2.9, 2.7, 3.0), Vector3(0.9, 1.0, -1.2), 66],
+		],
+		"store": [
+			["shop", Vector3(0.3, 0, 0.2), 180, Vector3(-2.2, 2.8, 3.2), Vector3(0.3, 1.1, -1.6), 64],
+			["shop", Vector3(-0.8, 0, 0.9), 250, Vector3(2.9, 2.5, 2.9), Vector3(-1.5, 1.0, -0.6), 64],
+		],
+		"tailor": [
+			["shop", Vector3(-1.5, 0, 0.0), 270, Vector3(1.7, 2.4, 2.4), Vector3(-2.6, 1.1, -0.2), 62],
+			["shop", Vector3(0.2, 0, 1.2), 150, Vector3(-2.8, 2.7, 3.1), Vector3(1.4, 1.0, -0.8), 66],
+		],
+	}
+	for id in plan:
+		if only != "" and not id in only.split(","): continue
+		var b: Node3D = VillageInteriors.building(id)
+		if b == null: continue
+		var n := 0
+		for f in plan[id]:
+			n += 1
+			cam.fov = float(f[5])
+			frame(b, f[0], f[1], f[2], f[3], f[4])
+			for i in 40:      # let the cut-away settle and particles start
+				mgr._process(0.05)
+				await get_tree().process_frame
+			await snap("interiors_%s_%d" % [id, n])
+	# exteriors: player at each front door, camera on the plaza side
+	for b in VillageInteriors.buildings:
+		if only != "" and not String(b.site_id) in only.split(","): continue
+		me.global_position = b.to_global(Vector3(0.9, 0, 2.2))
+		me.global_rotation.y = b.global_rotation.y + PI
+		cam.fov = 55
+		var wide: float = 9.0 if b.site_id != "tavern" else 17.0
+		cam.global_position = b.to_global(Vector3(3.5 if b.site_id != "tavern" else 7.0, 2.4, 4.5 + wide))
+		cam.look_at(b.to_global(Vector3(1.0 if b.site_id != "tavern" else 4.5, 2.6, -1.0)), Vector3.UP)
+		for i in 30:
+			mgr._process(0.05)
+			await get_tree().process_frame
+		await snap("interiors_%s_ext" % b.site_id)

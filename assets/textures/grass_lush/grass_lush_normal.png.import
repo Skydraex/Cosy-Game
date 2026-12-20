@@ -3,15 +3,16 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://bj2e13bh3c57d"
-path="res://.godot/imported/grass_lush_normal.png-2c6463caf433da14e3d2586ca1d83922.ctex"
+path.s3tc="res://.godot/imported/grass_lush_normal.png-2c6463caf433da14e3d2586ca1d83922.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/textures/grass_lush/grass_lush_normal.png"
-dest_files=["res://.godot/imported/grass_lush_normal.png-2c6463caf433da14e3d2586ca1d83922.ctex"]
+dest_files=["res://.godot/imported/grass_lush_normal.png-2c6463caf433da14e3d2586ca1d83922.s3tc.ctex"]
 
 [params]
 

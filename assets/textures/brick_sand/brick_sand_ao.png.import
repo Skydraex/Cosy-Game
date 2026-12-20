@@ -3,15 +3,16 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://big7wr55yyp3q"
-path="res://.godot/imported/brick_sand_ao.png-450606fdd8faca83b956c0bb73cfc0eb.ctex"
+path.s3tc="res://.godot/imported/brick_sand_ao.png-450606fdd8faca83b956c0bb73cfc0eb.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/textures/brick_sand/brick_sand_ao.png"
-dest_files=["res://.godot/imported/brick_sand_ao.png-450606fdd8faca83b956c0bb73cfc0eb.ctex"]
+dest_files=["res://.godot/imported/brick_sand_ao.png-450606fdd8faca83b956c0bb73cfc0eb.s3tc.ctex"]
 
 [params]
 

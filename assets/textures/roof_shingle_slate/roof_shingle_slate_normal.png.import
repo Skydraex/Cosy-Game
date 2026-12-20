@@ -3,15 +3,16 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://v320mocjjrde"
-path="res://.godot/imported/roof_shingle_slate_normal.png-385443c72a551cf57fc6fc3fdb7cb049.ctex"
+path.s3tc="res://.godot/imported/roof_shingle_slate_normal.png-385443c72a551cf57fc6fc3fdb7cb049.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/textures/roof_shingle_slate/roof_shingle_slate_normal.png"
-dest_files=["res://.godot/imported/roof_shingle_slate_normal.png-385443c72a551cf57fc6fc3fdb7cb049.ctex"]
+dest_files=["res://.godot/imported/roof_shingle_slate_normal.png-385443c72a551cf57fc6fc3fdb7cb049.s3tc.ctex"]
 
 [params]
 

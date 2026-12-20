@@ -3,15 +3,16 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://dkil0i4b6meyn"
-path="res://.godot/imported/thatch_straw_ao.png-b53504c24c2569eb5c6df2412d906863.ctex"
+path.s3tc="res://.godot/imported/thatch_straw_ao.png-b53504c24c2569eb5c6df2412d906863.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/textures/thatch_straw/thatch_straw_ao.png"
-dest_files=["res://.godot/imported/thatch_straw_ao.png-b53504c24c2569eb5c6df2412d906863.ctex"]
+dest_files=["res://.godot/imported/thatch_straw_ao.png-b53504c24c2569eb5c6df2412d906863.s3tc.ctex"]
 
 [params]
 

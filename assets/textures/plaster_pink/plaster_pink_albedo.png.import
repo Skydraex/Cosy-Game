@@ -3,15 +3,16 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://ch3qot6sm2n4"
-path="res://.godot/imported/plaster_pink_albedo.png-c81553818462ff6ff8b68e2afbe7715c.ctex"
+path.s3tc="res://.godot/imported/plaster_pink_albedo.png-c81553818462ff6ff8b68e2afbe7715c.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/textures/plaster_pink/plaster_pink_albedo.png"
-dest_files=["res://.godot/imported/plaster_pink_albedo.png-c81553818462ff6ff8b68e2afbe7715c.ctex"]
+dest_files=["res://.godot/imported/plaster_pink_albedo.png-c81553818462ff6ff8b68e2afbe7715c.s3tc.ctex"]
 
 [params]
 

@@ -25,6 +25,10 @@ var body: StaticBody3D        # blocks the player (trees/rocks/bushes)
 var _working := false         # local player is in a gather loop on this node
 var _radius := 0.6            # collision radius estimate (m)
 var _flash_mat: StandardMaterial3D
+const NodeHealthBar := preload("res://src/gameplay/node_health_bar.gd")
+var last_hitter := 0          # peer id of the most recent hit (set before hp_changed / the hit reaction)
+var hp_frac := 1.0            # last health fraction the host told us (1 = untouched); drives the health bar
+var _hp_ms := 0               # when hp_frac last changed (the host heals a node left alone, see TUNING.hit_heal_ms)
 
 func setup(id: String, k: String, d: Dictionary, mgr: Node) -> void:
 	node_id = id
@@ -91,7 +95,13 @@ func interact_radius() -> float:
 func interact(player) -> void:
 	if _working or state == GONE:
 		return
-	if not _check_requirements(true):
+	if not _check_requirements(false):
+		if state == READY and can_weak_swing():
+			_working = true
+			await _swing_once(player)   # v14: a too-weak tool may still swing: thunk, tiny chip, bar hint, no damage
+			_working = false
+			return
+		_check_requirements(true)
 		Sfx.play("fail")
 		return
 	if state == GRACE:
@@ -147,6 +157,9 @@ func _on_tool_impact(player, token: int) -> void:
 	if token != _swing_token or state == GONE or not is_inside_tree():
 		return
 	_swing_token += 1    # one impact per swing
+	if String(def.get("tool", "")) != "":
+		ToolWear.use_kind(String(def.get("tool", "")))   # v13 interiors hook: each landed swing wears the tool
+	last_hitter = Net.my_id()
 	if state == GRACE:
 		if Net.my_id() in harvested_by:
 			return
@@ -154,9 +167,52 @@ func _on_tool_impact(player, token: int) -> void:
 		if manager:
 			manager.send_grace_harvest(node_id)
 		return
+	if blocked_requirement() != "":
+		_on_weak_hit_fx(player)
+		show_health_bar(current_frac(), "Needs " + blocked_requirement())
+		if float(GameplayNodeDefs.TUNING.weak_tool_damage) > 0.0 and manager:
+			manager.send_hit(node_id, float(GameplayNodeDefs.TUNING.weak_tool_damage))
+		return
 	_on_hit_fx(player, true)
 	if manager:
 		manager.send_hit(node_id, hit_damage())
+
+## v14: the player holds a tool of the right kind, just not a good enough one (or lacks the skill level).
+func can_weak_swing() -> bool:
+	var tool: String = def.get("tool", "")
+	return tool != "" and not Inventory.best_tool(tool).is_empty()
+
+# ------------------------------------------------------------------ health bar (DESIGN v14)
+## Health fraction as last reported by the host, reset once the host's idle-heal has passed.
+func current_frac() -> float:
+	if hp_frac < 1.0 and Time.get_ticks_msec() - _hp_ms > int(GameplayNodeDefs.TUNING.hit_heal_ms):
+		hp_frac = 1.0
+	return hp_frac
+
+## Called on every peer when the host applies a hit (ResourceManager.apply_hit / apply_deplete).
+func hp_changed(frac: float) -> void:
+	hp_frac = clampf(frac, 0.0, 1.0)
+	_hp_ms = Time.get_ticks_msec()
+	if float(def.get("hp", 1.0)) > 1.0:
+		show_health_bar(hp_frac)
+
+func bar_height() -> float:
+	return 2.2
+
+## Fraction of the bar one hit of the local player's tool removes.
+func chunk_fraction() -> float:
+	return clampf(hit_damage() / maxf(0.001, float(def.get("hp", 1.0))), 0.0, 1.0)
+
+func show_health_bar(frac: float, hint := "") -> void:
+	if not is_inside_tree():
+		return
+	NodeHealthBar.show_for(self, bar_height(), frac, 0.0 if hint != "" else chunk_fraction(), hint)
+
+## Feedback for a swing with a tool that is too weak: no flash, one small chip, a dull knock.
+func _on_weak_hit_fx(player) -> void:
+	var hit := get_interact_position() - dir_from(player) * _radius * 0.8
+	GameplayFx.burst(hit, "dust", Color(0.85, 0.8, 0.7, 0.5), 3, 0.5)
+	Sfx.play("fail", hit, -8.0)
 
 func _act(player, anim: String, held: String) -> void:
 	if player and player.has_method("play_action"):
@@ -190,11 +246,13 @@ static func _a(noun: String) -> String:
 # ------------------------------------------------------------------ balancing
 func hit_damage() -> float:
 	var tier := 1
+	var node_tier := 1
 	var tool: String = def.get("tool", "")
 	if tool != "":
 		tier = maxi(1, GameplayTiers.usable_tier(tool))
-	var lvl := Skills.level(def.skill)
-	return (1.0 + (tier - 1) * 0.6) * (1.0 + (lvl - 1) * 0.03) * GameplayBuffs.gather_mult()
+		node_tier = int(def.get("tier", 1))
+	# v13 interiors hook: worn tools hit weaker (never break); see ToolWear
+	return GameplayNodeDefs.hit_damage(tier, node_tier, Skills.level(def.skill), GameplayBuffs.gather_mult()) * (ToolWear.power_for_kind(tool) if tool != "" else 1.0)
 
 ## Rolls drops for the local player. Skill level and every tool tier above the node's tier add
 ## chances of +1 on the main drop.
@@ -265,6 +323,11 @@ func set_state(new_state: int, instant := false, finisher_peer := 0) -> void:
 	state = new_state
 	depleted = state != READY
 	_set_cue(false)
+	if state != READY:
+		hp_frac = 0.0
+	else:
+		hp_frac = 1.0
+		NodeHealthBar.hide_for(self)
 	match state:
 		GRACE:
 			_on_grace_fx(instant, finisher_peer)
@@ -286,6 +349,15 @@ func set_depleted(v: bool, instant := false, finisher_peer := 0) -> void:
 func grace_taken(peer: int) -> void:
 	if peer != Net.my_id():
 		_on_grace_hit_fx(Net.player_nodes.get(peer))
+
+## Direction from the most recent hitter to this node (XZ), Vector3.ZERO if unknown.
+func hitter_dir() -> Vector3:
+	var p = Net.player_nodes.get(last_hitter)
+	if p == null and last_hitter == Net.my_id():
+		p = Net.local_player()
+	if p is Node3D and is_instance_valid(p):
+		return dir_from(p)
+	return Vector3.ZERO
 
 func footprint_radius() -> float:
 	return _radius
@@ -403,7 +475,7 @@ func grow_in(n: Node3D, secs := 0.9) -> void:
 	var target := n.scale
 	n.scale = target * 0.05
 	var tw := n.create_tween()
-	tw.tween_property(n, "scale", target, secs).set_trans(Tween.TRANS_ELASTIC).set_ease(Tween.EASE_OUT)
+	tw.tween_property(n, "scale", target, secs * 0.6).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 
 ## Returns the facing direction from a player to this node on the XZ plane.
 func dir_from(player) -> Vector3:

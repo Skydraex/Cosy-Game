@@ -3,15 +3,16 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://c36t5w0rutvfr"
-path="res://.godot/imported/roof_shingle_wood_rough.png-b2357b7b4060a29a368b307e2e1382e7.ctex"
+path.s3tc="res://.godot/imported/roof_shingle_wood_rough.png-b2357b7b4060a29a368b307e2e1382e7.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/textures/roof_shingle_wood/roof_shingle_wood_rough.png"
-dest_files=["res://.godot/imported/roof_shingle_wood_rough.png-b2357b7b4060a29a368b307e2e1382e7.ctex"]
+dest_files=["res://.godot/imported/roof_shingle_wood_rough.png-b2357b7b4060a29a368b307e2e1382e7.s3tc.ctex"]
 
 [params]
 

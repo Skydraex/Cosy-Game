@@ -28,10 +28,13 @@ Press B for the build menu to place fences, furniture and even a house.
 I opens your bag, K shows your skills, Enter opens chat. Have a cosy time!"""
 
 func _ready() -> void:
-	_market()
-	_wardrobe()
-	_workbench()
-	_cooking()
+	# v13 interiors hook: the stall, booth, workbench and stove (and their signposts) are replaced by walk-in buildings:
+	# Pennywhistle Provisions, Thimble & Thread, Ironbell Smithy and the Lantern Kitchen (src/interiors).
+	if not VillageInteriors.replaces_outdoor_stations():
+		_market()
+		_wardrobe()
+		_workbench()
+		_cooking()
 	_notice_board()
 
 func _station(pos: Vector3, label: String, panel: String, data := {}) -> GameplayStation:

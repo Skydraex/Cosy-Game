@@ -14,7 +14,9 @@ class Ctx:
 
 # Default hand shapes (engine.HANDS) where a clip doesn't key fingers itself. Tool grips are automatic ("fist").
 FINGERS = {
-    "eat": {"r": "hold"}, "drink": {"r": "hold"}, "fish_show": {"r": "hold"}, "plant_seed": {"r": "hold", "l": "cup"},
+    "eat": {"r": "hold"}, "drink": {"r": "hold"}, "fish_show": {"r": "hold"},
+    "fish_lift": {"l": "cup", "r": "cup"}, "fish_present": {"l": "cup", "r": "cup"},
+    "fish_present_hold": {"l": "cup", "r": "cup"}, "fish_tuck": {"l": "cup", "r": "relaxed"}, "plant_seed": {"r": "hold", "l": "cup"},
     "walk_carry": {"l": "flat", "r": "flat"}, "jog": {"l": "cup", "r": "cup"},
     "emote_wave": {"r": "open"}, "emote_clap": {"l": "flat", "r": "flat"}, "emote_shrug": {"l": "open", "r": "open"},
     "emote_yawn": {"l": "open", "r": "open"}, "emote_laugh": {"r": "flat", "l": "open"},

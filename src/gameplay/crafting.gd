@@ -21,7 +21,11 @@ static func level_ok(recipe_id: String) -> bool:
 static func lock_reason(recipe_id: String) -> String:
 	var r := Recipes.get_recipe(recipe_id)
 	if r.is_empty(): return "Unknown recipe"
-	if not Recipes.is_learned(recipe_id): return "Learned from a quest"
+	if not Recipes.is_learned(recipe_id):
+		var tag := String(r.get("unlock", ""))   # v13 interiors hook
+		if tag.begins_with("tooltier_"): return "Needs %s (Brann, at the smithy)" % ToolWear.MANUALS[int(tag.trim_prefix("tooltier_"))].name
+		if tag == "chef": return "Taught by the chef in the Lantern Kitchen"
+		return "Learned from a quest"
 	if Skills.level(r.skill) < int(r.level):
 		return "%s %d" % [Skills.SKILLS[r.skill].name, r.level]
 	return ""
@@ -64,6 +68,8 @@ static func craft(recipe_id: String) -> bool:
 			Inventory.add(item, int(r.inputs[item]))
 		Events.toast.emit("Make some room in your bag first.", "warn")
 		return false
+	if ToolWear.is_tool(out_item):
+		ToolWear.reset(out_item)   # v13: a freshly made tool is in perfect condition
 	Skills.add_xp(r.skill, int(r.xp))
 	var cooking: bool = r.station == "cooking"
 	Sfx.play("cook" if cooking else "craft")

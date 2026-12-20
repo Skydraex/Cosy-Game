@@ -3,15 +3,16 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://dt1ucwummllau"
-path="res://.godot/imported/wood_planks_light_albedo.png-4c1b6e31afca0491f0555e59ef87607c.ctex"
+path.s3tc="res://.godot/imported/wood_planks_light_albedo.png-4c1b6e31afca0491f0555e59ef87607c.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/textures/wood_planks_light/wood_planks_light_albedo.png"
-dest_files=["res://.godot/imported/wood_planks_light_albedo.png-4c1b6e31afca0491f0555e59ef87607c.ctex"]
+dest_files=["res://.godot/imported/wood_planks_light_albedo.png-4c1b6e31afca0491f0555e59ef87607c.s3tc.ctex"]
 
 [params]
 

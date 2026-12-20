@@ -3,15 +3,16 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://llcdrm64j70o"
-path="res://.godot/imported/bark_maple_rough.png-49c1ebbb061cd76e1ae893a83f661610.ctex"
+path.s3tc="res://.godot/imported/bark_maple_rough.png-49c1ebbb061cd76e1ae893a83f661610.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/textures/bark_maple/bark_maple_rough.png"
-dest_files=["res://.godot/imported/bark_maple_rough.png-49c1ebbb061cd76e1ae893a83f661610.ctex"]
+dest_files=["res://.godot/imported/bark_maple_rough.png-49c1ebbb061cd76e1ae893a83f661610.s3tc.ctex"]
 
 [params]
 

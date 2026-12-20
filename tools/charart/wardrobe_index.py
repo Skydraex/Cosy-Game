@@ -1,0 +1,78 @@
+"""Writes assets/custom/characters/v2/wardrobe.json from tools/charart/cache/meta3/*.json (+ legacy catalogue entries).
+Run with system python after wardrobe.py / wardrobe_hats.py:  python3 tools/charart/wardrobe_index.py"""
+import json
+import glob
+import os
+
+ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+V2 = ROOT + "/assets/custom/characters/v2"
+TEX = "res://assets/textures"
+BUILDS = ["slim", "sturdy", "soft", "elder", "child"]
+
+# What the creator offers, in order. The FIRST entry of top / bottom / shoes is the default outfit.
+# Only pieces that passed the pose audit (tools/charart/wardrobe_check.py) and exist for every body build are listed.
+CREATOR = {
+    "top": ["sweater", "blouse", "tshirt", "apron_dress"],
+    "bottom": ["trousers", "skirt", "long_skirt", "shorts"],
+    "shoes": ["ankle_boots", "boots", "slip_ons", "clogs", "slippers"],
+    "hat": ["beanie", "cap", "straw_hat", "bandana", "bear_hat"],
+    "acc": ["glasses", "scarf", "satchel"],
+}
+# Legacy (voxel) pieces kept on disk for NPC looks but not offered: ragged trim / no fit for every build / hair pokes
+# through (hats). See team/inbox/artdirector.md "Wardrobe 1".
+RETIRED = {
+    "top": ["cardigan", "hooded_cloak", "overalls", "raincoat", "tunic", "vest_shirt"],
+    "bottom": ["bloomers", "work_trousers"],
+    "shoes": ["wellies"],
+    "hat": ["beret", "rain_hat", "witch_hat", "flower_crown"],
+    "acc": ["beard"],
+}
+FABRICS = {}
+for f, (ns, rough) in {"fabric_knit": (0.9, 0.95), "fabric_knit_rib": (0.9, 0.95), "fabric_linen": (0.6, 0.9),
+                       "fabric_cotton": (0.5, 0.88), "fabric_canvas": (0.6, 0.9), "fabric_corduroy": (0.8, 0.92),
+                       "fabric_felt": (0.4, 0.95), "fabric_denim": (0.7, 0.88)}.items():
+    FABRICS[f] = {"albedo": f"{TEX}/{f}/{f}_albedo.png", "normal": f"{TEX}/{f}/{f}_normal.png", "normal_scale": ns,
+                  "roughness": rough, "uv_scale": 1.0}
+# denim's library albedo is blue (not tint-ready): use the neutral cotton albedo with the denim twill normal
+FABRICS["fabric_denim"]["albedo"] = f"{TEX}/fabric_cotton/fabric_cotton_albedo.png"
+
+parts = {}
+for path in sorted(glob.glob(ROOT + "/tools/charart/cache/meta3/*.json")):
+    m = json.load(open(path))
+    k = f"{m['slot']}/{m['id']}"
+    e = parts.setdefault(k, {"label": m["label"], "v": 3, "builds": [], "mask": {}, "hides": m.get("hides", []),
+                             "replaces": m.get("replaces", []), "fabric": m.get("fabric", {}), "colours": m.get("colours", {}),
+                             "tris": {}})
+    b = m["build"]
+    sub = "" if b == "slim" else b + "/"
+    if not os.path.exists(f"{V2}/{m['slot']}/{sub}{m['id']}.glb"):
+        continue
+    e["builds"].append(b)
+    e["tris"][b] = m["tris"]
+    if m.get("mask"):
+        e["mask"][b] = m["mask"]
+
+cat = json.load(open(V2 + "/catalogue.json"))
+for slot, entries in cat["parts"].items():
+    if slot in ("body", "hair"):
+        continue
+    for e in entries:
+        pid = e["id"].replace("ca2_", "")
+        k = f"{slot}/{pid}"
+        if k in parts:
+            continue
+        builds = [b for b in BUILDS if os.path.exists(f"{V2}/{slot}/{'' if b == 'slim' else b + '/'}{pid}.glb")]
+        parts[k] = {"label": e.get("label", pid), "v": 2, "builds": builds, "mask": {}, "replaces": e.get("replaces", []),
+                    "hides": [h for h in e.get("hides", []) if h != "HairTop"], "fabric": {}, "colours": e.get("colours", {})}
+
+missing = []
+for slot, ids in CREATOR.items():
+    for pid in ids:
+        p = parts.get(f"{slot}/{pid}")
+        if p is None or (slot != "acc" and sorted(p["builds"]) != sorted(BUILDS)):
+            missing.append((slot, pid, p and p["builds"]))
+out = {"version": 3, "owner": "wardrobe (tools/charart/wardrobe.py, wardrobe_hats.py, wardrobe_index.py)",
+       "notes": "mask zones are in mesh space (Y up); see wardrobe.gd. creator = offered parts in order, first = default.",
+       "creator": CREATOR, "retired": RETIRED, "fabrics": FABRICS, "parts": parts}
+json.dump(out, open(V2 + "/wardrobe.json", "w"), indent=1)
+print("wardrobe.json:", len(parts), "parts;", "creator parts missing a build:", missing or "none")

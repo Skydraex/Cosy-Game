@@ -3,15 +3,16 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://couen5kjbtbfc"
-path="res://.godot/imported/wood_trim_albedo.png-53fef447d3f45d443881336231c4bac3.ctex"
+path.s3tc="res://.godot/imported/wood_trim_albedo.png-53fef447d3f45d443881336231c4bac3.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/textures/wood_trim/wood_trim_albedo.png"
-dest_files=["res://.godot/imported/wood_trim_albedo.png-53fef447d3f45d443881336231c4bac3.ctex"]
+dest_files=["res://.godot/imported/wood_trim_albedo.png-53fef447d3f45d443881336231c4bac3.s3tc.ctex"]
 
 [params]
 

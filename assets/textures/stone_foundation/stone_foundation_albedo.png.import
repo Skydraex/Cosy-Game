@@ -3,15 +3,16 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://mbf4eluded3b"
-path="res://.godot/imported/stone_foundation_albedo.png-43b213e0b1ab596265c42389694f0c6e.ctex"
+path.s3tc="res://.godot/imported/stone_foundation_albedo.png-43b213e0b1ab596265c42389694f0c6e.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/textures/stone_foundation/stone_foundation_albedo.png"
-dest_files=["res://.godot/imported/stone_foundation_albedo.png-43b213e0b1ab596265c42389694f0c6e.ctex"]
+dest_files=["res://.godot/imported/stone_foundation_albedo.png-43b213e0b1ab596265c42389694f0c6e.s3tc.ctex"]
 
 [params]
 

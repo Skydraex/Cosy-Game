@@ -3,15 +3,16 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://vj3i5cp8ci6d"
-path="res://.godot/imported/wood_planks_sage_rough.png-54c17ad11670d95796b59da59f2ff50e.ctex"
+path.s3tc="res://.godot/imported/wood_planks_sage_rough.png-54c17ad11670d95796b59da59f2ff50e.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/textures/wood_planks_sage/wood_planks_sage_rough.png"
-dest_files=["res://.godot/imported/wood_planks_sage_rough.png-54c17ad11670d95796b59da59f2ff50e.ctex"]
+dest_files=["res://.godot/imported/wood_planks_sage_rough.png-54c17ad11670d95796b59da59f2ff50e.s3tc.ctex"]
 
 [params]
 

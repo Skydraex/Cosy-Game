@@ -3,15 +3,16 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://bb2d8n6y8hegf"
-path="res://.godot/imported/rope_rough.png-bc838d1effe55e41223a1ce6df861899.ctex"
+path.s3tc="res://.godot/imported/rope_rough.png-bc838d1effe55e41223a1ce6df861899.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/textures/rope/rope_rough.png"
-dest_files=["res://.godot/imported/rope_rough.png-bc838d1effe55e41223a1ce6df861899.ctex"]
+dest_files=["res://.godot/imported/rope_rough.png-bc838d1effe55e41223a1ce6df861899.s3tc.ctex"]
 
 [params]
 

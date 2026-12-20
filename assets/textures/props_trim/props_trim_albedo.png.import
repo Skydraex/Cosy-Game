@@ -3,15 +3,16 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://lk7eh315fudh"
-path="res://.godot/imported/props_trim_albedo.png-9f504066609b69cefb0453592e230085.ctex"
+path.s3tc="res://.godot/imported/props_trim_albedo.png-9f504066609b69cefb0453592e230085.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/textures/props_trim/props_trim_albedo.png"
-dest_files=["res://.godot/imported/props_trim_albedo.png-9f504066609b69cefb0453592e230085.ctex"]
+dest_files=["res://.godot/imported/props_trim_albedo.png-9f504066609b69cefb0453592e230085.s3tc.ctex"]
 
 [params]
 

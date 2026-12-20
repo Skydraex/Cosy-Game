@@ -1,0 +1,65 @@
+{
+ "label": "Apron Dress",
+ "replaces": [
+  "bottom"
+ ],
+ "colours": {
+  "primary": "Dress",
+  "secondary": "Apron"
+ },
+ "fabric": {
+  "primary": "fabric_cotton",
+  "secondary": "fabric_linen"
+ },
+ "slot": "top",
+ "id": "apron_dress",
+ "build": "child",
+ "tris": 23980,
+ "mask": [
+  [
+   [
+    -1.0,
+    0.0,
+    -0.0,
+    -0.20136
+   ],
+   [
+    1.0,
+    0.0,
+    -0.0,
+    -0.20136
+   ],
+   [
+    0.0,
+    -1.0,
+    -0.0,
+    0.78787
+   ],
+   [
+    0.0,
+    0.85328,
+    0.52145,
+    -0.90488
+   ]
+  ],
+  [
+   [
+    0.0,
+    -1.0,
+    -0.0,
+    0.44251
+   ],
+   [
+    0.0,
+    1.0,
+    -0.0,
+    -0.83777
+   ]
+  ]
+ ],
+ "materials": [
+  "primary",
+  "secondary"
+ ],
+ "hides": []
+}

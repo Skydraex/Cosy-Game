@@ -121,6 +121,9 @@ func _ground(p: Vector3) -> Vector3:
 	return p
 
 func ground_y(x: float, z: float, fallback: float) -> float:
+	if floor_hook.is_valid():   # v13 interiors hook: stand on the floor of walk-in buildings
+		var fy: float = floor_hook.call(x, z)
+		if fy > -1000.0: return fy
 	if world and world.has_method("height_at"):
 		return world.height_at(x, z)
 	return fallback
@@ -131,6 +134,22 @@ static func _yaw_to(from: Vector3, to: Vector3) -> float:
 # ------------------------------------------------------------------ routes
 ## A walkable route from a to b (inclusive of b). Uses the navmesh when available.
 func route(a: Vector3, b: Vector3) -> PackedVector3Array:
+	if portal_hook.is_valid():   # v13 interiors hook: go through the door of a walk-in building, not through its wall
+		var via = portal_hook.call(a, b)
+		if via is PackedVector3Array and via.size() >= 2:
+			var first: PackedVector3Array = _route_plain(a, via[0])
+			for i in range(1, via.size()): first.append(via[i])
+			return first
+	return _route_plain(a, b)
+
+## v13 interiors hooks (set by src/interiors/interiors_manager.gd).
+##  portal_hook(a, b) -> PackedVector3Array: [] for a normal route, else the points to pass (the first is reached by a
+##  normal route, the rest are walked in a straight line; the last is b).
+##  floor_hook(x, z) -> float: floor height inside a building, or -INF.
+static var portal_hook: Callable
+static var floor_hook: Callable
+
+func _route_plain(a: Vector3, b: Vector3) -> PackedVector3Array:
 	var out := PackedVector3Array()
 	var flat := Vector2(b.x - a.x, b.z - a.z).length()
 	if flat < DIRECT_DIST:

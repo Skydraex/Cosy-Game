@@ -3,15 +3,16 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://dqwbr710onqmb"
-path="res://.godot/imported/metal_copper_height.png-dc1ee5c27bbe3b9277243b41f2a46c33.ctex"
+path.s3tc="res://.godot/imported/metal_copper_height.png-dc1ee5c27bbe3b9277243b41f2a46c33.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/textures/metal_copper/metal_copper_height.png"
-dest_files=["res://.godot/imported/metal_copper_height.png-dc1ee5c27bbe3b9277243b41f2a46c33.ctex"]
+dest_files=["res://.godot/imported/metal_copper_height.png-dc1ee5c27bbe3b9277243b41f2a46c33.s3tc.ctex"]
 
 [params]
 

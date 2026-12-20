@@ -3,15 +3,16 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://d4fjmlv70hqbm"
-path="res://.godot/imported/plaster_mint_albedo.png-ff631cb2e221806188e1ad2c75058e8b.ctex"
+path.s3tc="res://.godot/imported/plaster_mint_albedo.png-ff631cb2e221806188e1ad2c75058e8b.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/textures/plaster_mint/plaster_mint_albedo.png"
-dest_files=["res://.godot/imported/plaster_mint_albedo.png-ff631cb2e221806188e1ad2c75058e8b.ctex"]
+dest_files=["res://.godot/imported/plaster_mint_albedo.png-ff631cb2e221806188e1ad2c75058e8b.s3tc.ctex"]
 
 [params]
 

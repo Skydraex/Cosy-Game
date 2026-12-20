@@ -3,15 +3,16 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://cp5a321n36abi"
-path="res://.godot/imported/wood_planks_sage_height.png-2bc2c1b7a6f3ba8afa3363cfa3113574.ctex"
+path.s3tc="res://.godot/imported/wood_planks_sage_height.png-2bc2c1b7a6f3ba8afa3363cfa3113574.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/textures/wood_planks_sage/wood_planks_sage_height.png"
-dest_files=["res://.godot/imported/wood_planks_sage_height.png-2bc2c1b7a6f3ba8afa3363cfa3113574.ctex"]
+dest_files=["res://.godot/imported/wood_planks_sage_height.png-2bc2c1b7a6f3ba8afa3363cfa3113574.s3tc.ctex"]
 
 [params]
 

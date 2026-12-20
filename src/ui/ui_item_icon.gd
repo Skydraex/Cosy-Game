@@ -67,6 +67,7 @@ static func bundle_names(id: String) -> PackedStringArray:
 ## Shared icon decorator: every item-icon draw calls this after drawing the icon into `r`.
 ## Draws a small basket badge in the top-right corner while the item is needed for a bundle.
 static func decorate(ci: CanvasItem, id: String, r: Rect2, mod: Color = Color.WHITE) -> void:
+	_wear_bar(ci, id, r, mod)
 	if not bundle_needed(id): return
 	var u := maxf(r.size.x, 24.0) / 48.0
 	var c := r.position + Vector2(r.size.x - 8.0 * u, 8.0 * u)
@@ -141,3 +142,14 @@ static func draw_fallback(ci: CanvasItem, id: String, r: Rect2, mod: Color = Col
 	var pos := r.position + Vector2((r.size.x - tw.x) * 0.5, r.size.y * 0.5 + fs * 0.36)
 	ci.draw_string_outline(f, pos, txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, maxi(2, fs / 6), col.darkened(0.45) * mod)
 	ci.draw_string(f, pos, txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color(1, 1, 1, mod.a))
+
+## v13 interiors hook: condition bar under a tool's icon once it has any wear (green -> amber -> red; tools never break).
+static func _wear_bar(ci: CanvasItem, id: String, r: Rect2, mod: Color) -> void:
+	if id == "" or not ToolWear.is_tool(id) or ToolWear.uses(id) <= 0: return
+	var c := ToolWear.condition(id)
+	var u := maxf(r.size.x, 24.0) / 48.0
+	var w := r.size.x - 10.0 * u
+	var bar := Rect2(r.position + Vector2(5.0 * u, r.size.y - 8.0 * u), Vector2(w, 5.0 * u))
+	ci.draw_rect(bar.grow(1.0 * u), Color(UiStyle.WOOD_DARK, 0.9 * mod.a))
+	var col := Color("7ccf5a") if c >= ToolWear.WORN else (Color("f2b441") if c >= ToolWear.BAD else Color("e2564a"))
+	ci.draw_rect(Rect2(bar.position, Vector2(maxf(w * c, 1.5 * u), bar.size.y)), Color(col, mod.a))

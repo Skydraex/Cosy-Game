@@ -3,15 +3,16 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://b7c326vweiks3"
-path="res://.godot/imported/fabric_knit_rib_height.png-080d6ef752c28843d00ecd88d55ab997.ctex"
+path.s3tc="res://.godot/imported/fabric_knit_rib_height.png-080d6ef752c28843d00ecd88d55ab997.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/textures/fabric_knit_rib/fabric_knit_rib_height.png"
-dest_files=["res://.godot/imported/fabric_knit_rib_height.png-080d6ef752c28843d00ecd88d55ab997.ctex"]
+dest_files=["res://.godot/imported/fabric_knit_rib_height.png-080d6ef752c28843d00ecd88d55ab997.s3tc.ctex"]
 
 [params]
 

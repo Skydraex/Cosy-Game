@@ -3,15 +3,16 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://df5op8n1lq2et"
-path="res://.godot/imported/brick_sand_rough.png-1ac0e38b9c6d1f3e54ac3a63fc5ea597.ctex"
+path.s3tc="res://.godot/imported/brick_sand_rough.png-1ac0e38b9c6d1f3e54ac3a63fc5ea597.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/textures/brick_sand/brick_sand_rough.png"
-dest_files=["res://.godot/imported/brick_sand_rough.png-1ac0e38b9c6d1f3e54ac3a63fc5ea597.ctex"]
+dest_files=["res://.godot/imported/brick_sand_rough.png-1ac0e38b9c6d1f3e54ac3a63fc5ea597.s3tc.ctex"]
 
 [params]
 

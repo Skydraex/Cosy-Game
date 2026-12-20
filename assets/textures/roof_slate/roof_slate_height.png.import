@@ -3,15 +3,16 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://cve78r6xpd8ku"
-path="res://.godot/imported/roof_slate_height.png-347aa04fbdcda73bb23cf266006f49d1.ctex"
+path.s3tc="res://.godot/imported/roof_slate_height.png-347aa04fbdcda73bb23cf266006f49d1.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/textures/roof_slate/roof_slate_height.png"
-dest_files=["res://.godot/imported/roof_slate_height.png-347aa04fbdcda73bb23cf266006f49d1.ctex"]
+dest_files=["res://.godot/imported/roof_slate_height.png-347aa04fbdcda73bb23cf266006f49d1.s3tc.ctex"]
 
 [params]
 

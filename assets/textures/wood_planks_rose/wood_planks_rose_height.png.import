@@ -3,15 +3,16 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://di7dfxqn7lvnb"
-path="res://.godot/imported/wood_planks_rose_height.png-408ba463528c80d65db4b00cb80be843.ctex"
+path.s3tc="res://.godot/imported/wood_planks_rose_height.png-408ba463528c80d65db4b00cb80be843.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/textures/wood_planks_rose/wood_planks_rose_height.png"
-dest_files=["res://.godot/imported/wood_planks_rose_height.png-408ba463528c80d65db4b00cb80be843.ctex"]
+dest_files=["res://.godot/imported/wood_planks_rose_height.png-408ba463528c80d65db4b00cb80be843.s3tc.ctex"]
 
 [params]
 

@@ -6,6 +6,7 @@ extends SkeletonModifier3D
 
 var head_bone := "head"
 var chest_bone := "chest"
+var breath_scale := 1.0           # MovementTuning.idle_breath (1 = full)
 var idle_weight := 0.0            # 0..1, set by CharacterModel (1 = standing idle)
 var look_target = null            # world-space Vector3 or null
 var _w := 0.0
@@ -52,8 +53,8 @@ func _process_modification() -> void:
 	var breath := sin(_t * 1.7)
 	if _w > 0.01:
 		var c := sk.get_bone_global_pose(_chest)
-		c.basis = Basis(Vector3.RIGHT, breath * 0.025 * _w) * c.basis
-		c.basis = c.basis.scaled(Vector3(1.0, 1.0 + breath * 0.012 * _w, 1.0 + breath * 0.008 * _w))
+		c.basis = Basis(Vector3.RIGHT, breath * 0.025 * _w * breath_scale) * c.basis
+		c.basis = c.basis.scaled(Vector3(1.0, 1.0 + breath * 0.012 * _w * breath_scale, 1.0 + breath * 0.008 * _w * breath_scale))
 		sk.set_bone_global_pose(_chest, c)
 	if look_w > 0.01 and _look.length() > 0.001:
 		var h := sk.get_bone_global_pose(_head)

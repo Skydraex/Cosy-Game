@@ -3,15 +3,16 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://ctgooubggkou8"
-path="res://.godot/imported/metal_gold_height.png-10228eba9d2f2bb1f9cf02b12e73d359.ctex"
+path.s3tc="res://.godot/imported/metal_gold_height.png-10228eba9d2f2bb1f9cf02b12e73d359.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/textures/metal_gold/metal_gold_height.png"
-dest_files=["res://.godot/imported/metal_gold_height.png-10228eba9d2f2bb1f9cf02b12e73d359.ctex"]
+dest_files=["res://.godot/imported/metal_gold_height.png-10228eba9d2f2bb1f9cf02b12e73d359.s3tc.ctex"]
 
 [params]
 

@@ -79,8 +79,9 @@ def make(c):
     yank0 = merge(rb, hand_r=rod(P(0.10, 0.34, 0.86), D(0.4, 0.6, 0.68)), hand_l=L)
     dip = merge(rb, hips_loc=P(0, -0.02, -0.12), chest=R(fwd=4, turn=4), head=R(fwd=8),
                 hand_r=rod(P(0.08, 0.40, 0.80), D(0.15, 0.85, 0.5)), hand_l=L)
-    yank = merge(base, hop, hips=R(fwd=-8), spine=R(fwd=-8), chest=R(fwd=-16, turn=6), head=R(fwd=-10, turn=-4),
-                 hips_loc=P(0, -0.06, 0.06),
+    # DESIGN v14: feet stay planted (no hop). The yank is carried by the hips rocking back onto the rear foot.
+    yank = merge(base, hips=R(fwd=-8), spine=R(fwd=-8), chest=R(fwd=-16, turn=6), head=R(fwd=-10, turn=-4),
+                 hips_loc=P(0, -0.08, 0.015),
                  hand_r=rod(P(0.30, 0.10, 1.30), D(0.45, -0.5, 0.75)), hand_l=L,
                  elbow_r=P(0.9, -0.2, 1.4), elbow_l=P(-0.9, -0.2, 1.3))
     land = merge(base, hips_loc=P(0, -0.02, -0.08), chest=R(fwd=0, turn=4), head=R(fwd=0),
@@ -92,7 +93,7 @@ def make(c):
         Key(0.62, land, "in"),
         Key(1.1, merge(land, hips_loc=P(0, 0, -0.03), chest=R(fwd=-2)), "inout", stop=True),
     ], tool="fishing_rod", impact=0.32 / 1.1, events={"fish_out": 0.32 / 1.1}, replaces="1H_Ranged_Reload",
-        notes="Dip then yank the rod up over the shoulder with a hop; fish leaves the water at 'fish_out'."))
+        notes="Dip then yank the rod up over the shoulder, weight rocking onto the back foot (feet planted); fish leaves the water at 'fish_out'."))
 
     # ------------------------------------------------------------------ show off the fish (held in right hand)
     hold_lo = merge(idle, hips_loc=P(0, 0, -0.06), chest=R(fwd=4), head=R(fwd=10),
@@ -114,4 +115,58 @@ def make(c):
         Key(2.2, hold_up, "inout", stop=True),
     ], tool="", events={"pose": 0.5 / 2.2}, replaces="",
         notes="Proudly hoists the catch (held model in the right hand) with a happy bounce; ends holding the pose."))
+    # ------------------------------------------------------------------ catch showcase (DESIGN v14)
+    # The fish is held ACROSS the body in both palms (the game places the fish model between the hand slots),
+    # so the camera sees its whole side. Feet stay planted through all four clips; the turn to the camera is
+    # the player's own yaw, not part of the clip.
+    def cradle(fwd, up, spread=0.17, tilt=0.0):
+        # palms up, fingers forward and a little inward, right hand slightly higher when tilt > 0
+        return {"hand_r": Hand(P(spread, fwd, up + tilt), D(-0.22, 0.92, 0.12), D(0.18, 0.0, -1.0)),
+                "hand_l": Hand(P(-spread, fwd, up - tilt), D(0.22, 0.92, 0.12), D(-0.18, 0.0, -1.0)),
+                "elbow_r": P(0.75, -0.1, 0.9), "elbow_l": P(-0.75, -0.1, 0.9)}
+
+    reach = merge(idle, cradle(0.46, 1.02, 0.19), hips_loc=P(0, 0.01, -0.05), chest=R(fwd=8), spine=R(fwd=4), head=R(fwd=10))
+    give = merge(idle, cradle(0.42, 0.86, 0.17), hips_loc=P(0, 0.0, -0.13), chest=R(fwd=14), spine=R(fwd=6), head=R(fwd=16))
+    gather = merge(idle, cradle(0.33, 1.04, 0.16), hips_loc=P(0, 0, -0.03), chest=R(fwd=3), head=R(fwd=14))
+    out.append(Clip("fish_lift", 0.55, [
+        Key(0.0, reach, stop=True),
+        Key(0.16, give, "in"),                       # the fish lands in the hands: they give under its weight
+        Key(0.55, gather, "out", stop=True),         # gathered in against the chest, looking down at it
+    ], tool="", impact=0.16 / 0.55, events={"catch": 0.16 / 0.55}, replaces="",
+        notes="Catch showcase 1/4: both hands reach out, the leaping fish lands in the palms (they dip under its "
+              "weight at 'catch'), gathered in to the chest. Fish model sits between the hand slots."))
+
+    dip = merge(idle, cradle(0.31, 0.98, 0.16), hips_loc=P(0, 0, -0.07), chest=R(fwd=7), head=R(fwd=12))
+    show = merge(idle, cradle(0.42, 1.21, 0.18, tilt=0.015), hips_loc=P(0, -0.01, 0.0), hips=R(fwd=-2),
+                 spine=R(fwd=-4), chest=R(fwd=-9), head=R(fwd=-7, side=5))
+    out.append(Clip("fish_present", 0.65, [
+        Key(0.0, gather, stop=True),
+        Key(0.17, dip, "inout", stop=True),          # anticipation: a small dip before the lift
+        Key(0.48, show, "back"),                     # up and out toward the camera, chest proud, chin up
+        Key(0.65, show, "inout", stop=True),
+    ], tool="", events={"pose": 0.48 / 0.65}, replaces="",
+        notes="Catch showcase 2/4: small dip, then the fish is raised and offered toward the camera with a proud "
+              "lean back; ends in fish_present_hold. The player node turns to the camera while this plays."))
+
+    look = merge(show, cradle(0.42, 1.20, 0.18, tilt=0.02), chest=R(fwd=-7), head=R(fwd=9, side=-3), hips_loc=P(0.01, -0.01, -0.01))
+    proud = merge(show, cradle(0.43, 1.225, 0.18, tilt=0.01), chest=R(fwd=-10), head=R(fwd=-8, side=6), hips_loc=P(-0.01, -0.01, 0.0))
+    out.append(Clip("fish_present_hold", 2.4, [
+        Key(0.0, show), Key(0.7, look), Key(1.3, look), Key(1.9, proud),
+    ], loop=True, tool="", replaces="",
+        notes="Catch showcase 3/4 (loop): holding the fish out, glances down to admire it, then back up at the "
+              "camera with a proud breath. No bounce."))
+
+    stow = merge(idle, hips=R(turn=-10), spine=R(turn=-6), chest=R(fwd=6, turn=-14), head=R(fwd=16, turn=-24, side=-4),
+                 hips_loc=P(0.01, 0, -0.05),
+                 hand_r=Hand(P(0.27, 0.06, 0.95), D(-0.1, 0.5, -0.85), D(0.9, 0.3, 0.1)),
+                 hand_l=Hand(P(0.10, 0.24, 1.00), D(0.75, 0.4, -0.5), D(-0.3, 0.8, 0.5)))
+    pat = merge(stow, hand_r=Hand(P(0.29, 0.03, 0.90), D(-0.1, 0.4, -0.9), D(0.9, 0.3, 0.1)),
+                hand_l=Hand(P(-0.12, 0.20, 0.98), D(0.3, 0.8, -0.5), D(-0.7, 0.2, 0.6)), head=R(fwd=12, turn=-18))
+    out.append(Clip("fish_tuck", 0.6, [
+        Key(0.0, show, stop=True),
+        Key(0.30, stow, "inout"),                    # lowered to the bag on the right hip
+        Key(0.40, pat, "out"),                       # a pat: it's in
+        Key(0.60, idle, "inout", stop=True),
+    ], tool="", events={"stow": 0.30 / 0.6}, replaces="",
+        notes="Catch showcase 4/4: the fish is lowered to the bag on the right hip ('stow'), a pat, back to idle."))
     return out

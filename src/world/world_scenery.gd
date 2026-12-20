@@ -50,6 +50,7 @@ func build(g: TerrainGen, s: WorldSpawns, sk: SkyCycle) -> void:
 	village.build(self, self)
 	buildings = village.buildings
 	_build_bridge()
+	_build_old_plot_land()
 	_build_trees()
 	_build_boulders()
 	_build_mountains()
@@ -562,6 +563,115 @@ func _build_bridge() -> void:
 			rail.queue_free()
 		prev = cur
 	spawns.occupy((a.x + b.x) * 0.5, ha, (a.y + b.y) * 0.5, length * 0.5 + 2.0)
+
+# ================================================================================ former plot land (design v12)
+## The four shared-map plots are retired (homes are instanced now). Their land becomes scenery: a blossom orchard, a
+## wildflower meadow, a pond garden and a village green with a pumpkin patch. Positions come from Layout.LEGACY_PLOTS.
+func _build_old_plot_land() -> void:
+	var spots: Array = Layout.LEGACY_PLOTS
+	if spots.size() < 4:
+		return
+	var root := Node3D.new()
+	root.name = "OldPlotLand"
+	add_child(root)
+	_orchard(spots[0], root)
+	_flower_meadow(spots[1], root)
+	_pond_garden(spots[2], root)
+	_village_green(spots[3], root)
+
+func _land_ok(x: float, z: float, clear := 1.0) -> bool:
+	return gen.water_sd_at(x, z) > 1.0 + clear and gen.path_dist_at(x, z) > 2.6 + clear and gen.normal_at(x, z).y > 0.8 \
+		and not spawns.is_occupied(x, z, clear)
+
+func _prop(item: String, x: float, z: float, yaw: float, parent: Node3D, scale := 1.0, collide := true, clear := 0.8) -> bool:
+	if not _land_ok(x, z, clear * 0.5):
+		return false
+	if village.decor(item, Vector3(x, gen.height_at(x, z) - 0.02, z), yaw, collide, parent, scale) == null:
+		return false
+	spawns.occupy(x, 0, z, clear)
+	return true
+
+## Rows of blossom trees with a picnic table, ladders of crates and a low picket fence along the road side.
+func _orchard(c: Vector3, root: Node3D) -> void:
+	for ix in 4:
+		for iz in 4:
+			var x := c.x + (ix - 1.5) * 7.5 + _rng.randf_range(-0.8, 0.8)
+			var z := c.z + (iz - 1.5) * 7.5 + _rng.randf_range(-0.8, 0.8)
+			if ix in [1, 2] and iz in [1, 2] and (ix + iz) % 2 == 0:
+				continue          # a clearing in the middle
+			if _land_ok(x, z, 2.0):
+				_decor_tree(x, z, "blossom_tree" if (ix + iz) % 3 != 0 else "scenery_broadleaf_c", 0.75)
+	_prop("picnic_table", c.x, c.z, 0.4, root, 1.0, true, 2.0)
+	_prop("picnic_blanket", c.x + 3.2, c.z + 2.4, 1.1, root, 1.0, false)
+	for it in [["crate_produce", -2.6, 1.4], ["basket_apples", -2.0, 2.3], ["basket_apples", 2.4, -2.2], ["crate_stack", -3.4, -1.8],
+			["barrel", 3.6, -1.0], ["birdhouse", -4.6, 4.0], ["hay_bale", 5.0, 3.6], ["sack_pile", 4.2, 4.6]]:
+		_prop(it[0], c.x + float(it[1]), c.z + float(it[2]), _rng.randf() * TAU, root)
+	for k in 7:
+		_prop("fence_picket", c.x - 6.0 + k * 2.0, c.z - 15.5, 0.0, root, 1.0, false, 0.5)
+	for k in 40:
+		var fx := c.x + _rng.randf_range(-15, 15)
+		var fz := c.z + _rng.randf_range(-15, 15)
+		if _land_ok(fx, fz, 0.2):
+			_flower_cluster(fx, fz, false)
+
+## Drifts of lupins and small flowers, hay rolls, a bench under a big tree and bird houses.
+func _flower_meadow(c: Vector3, root: Node3D) -> void:
+	for k in 150:
+		var a := _rng.randf() * TAU
+		var r := sqrt(_rng.randf()) * 17.0
+		var fx := c.x + cos(a) * r
+		var fz := c.z + sin(a) * r
+		if _land_ok(fx, fz, 0.2):
+			_flower_cluster(fx, fz, k % 3 != 0)
+	if _land_ok(c.x - 3.0, c.z + 2.0, 2.0):
+		_decor_tree(c.x - 3.0, c.z + 2.0, "scenery_broadleaf_a", 1.5)
+	_prop("bench", c.x - 0.6, c.z + 3.2, 2.2, root)
+	for it in [["hay_round", 7.0, -5.0], ["hay_round", 9.2, -3.4], ["hay_round", -8.5, -7.0], ["birdhouse", 4.0, 7.5], ["birdhouse", -9.0, 5.0],
+			["bush_flowering", 10.5, 6.0], ["bush_hydrangea", -6.5, 10.5], ["bush_flowering", -11.0, -2.0], ["rock_cluster", 2.5, -10.0],
+			["flowers_wild", 1.5, 5.0], ["flowers_wild", -5.0, -4.0], ["flowers_tulips", 6.0, 1.5], ["flowers_tulips", -2.0, -8.0]]:
+		_prop(it[0], c.x + float(it[1]), c.z + float(it[2]), _rng.randf() * TAU, root, _rng.randf_range(0.9, 1.3), String(it[0]) != "flowers_wild")
+
+## A garden around the lily pond (WorldFeatures.PONDS): benches facing the water, stepping stones, arch, hydrangeas.
+func _pond_garden(c: Vector3, root: Node3D) -> void:
+	for k in 6:
+		var a := TAU * k / 6.0 + 0.5
+		var r := 13.5
+		var x := c.x + cos(a) * r
+		var z := c.z + sin(a) * r
+		if k % 3 == 0:
+			_prop("bench", x, z, WorldVillage.face_yaw(Vector3(x, 0, z), c), root, 1.0, true, 1.4)
+		elif _land_ok(x, z, 2.0):
+			_decor_tree(x, z, "scenery_broadleaf_b" if k % 2 == 0 else "scenery_autumn", 0.9)
+	for k in 14:
+		var a := _rng.randf() * TAU
+		var r := _rng.randf_range(10.0, 16.0)
+		var kinds := ["bush_hydrangea", "bush_flowering", "flowers_blue", "flowers_white", "flowers_pink", "rock_small", "rock_cluster"]
+		_prop(kinds[k % kinds.size()], c.x + cos(a) * r, c.z + sin(a) * r, _rng.randf() * TAU, root, _rng.randf_range(0.9, 1.3), false, 0.7)
+	_prop("garden_arch", c.x + 12.0, c.z - 9.5, 0.9, root, 1.3, false, 1.5)
+	_prop("stepping_stones", c.x + 10.0, c.z - 7.8, 0.9, root, 1.2, false, 0.3)
+	_prop("lantern_post", c.x + 9.0, c.z + 9.5, 0.0, root, 1.4, true, 0.6)
+
+## A green with a ring of big trees, a pumpkin patch with a cart, hay bales to sit on and bunting between two poles.
+func _village_green(c: Vector3, root: Node3D) -> void:
+	for k in 7:
+		var a := TAU * k / 7.0 + 0.2
+		var x := c.x + cos(a) * 14.0
+		var z := c.z + sin(a) * 14.0
+		if _land_ok(x, z, 2.0):
+			_decor_tree(x, z, ["scenery_broadleaf_a", "scenery_autumn", "scenery_broadleaf_b"][k % 3], 1.1)
+	_prop("cart", c.x + 4.5, c.z - 3.0, 0.7, root, 1.0, true, 2.0)
+	for k in 9:
+		var px := c.x + 1.0 + (k % 3) * 1.9 + _rng.randf_range(-0.4, 0.4)
+		var pz := c.z + 1.0 + (k / 3) * 1.9 + _rng.randf_range(-0.4, 0.4)
+		_prop("pumpkin_pile" if k % 4 == 0 else "pumpkin", px, pz, _rng.randf() * TAU, root, _rng.randf_range(0.9, 1.4), false, 0.5)
+	for it in [["hay_bale", -4.0, 2.0], ["hay_bale", -5.4, 0.4], ["hay_bale", -3.2, -1.4], ["picnic_table", -7.5, -5.0], ["barrel", 6.6, -1.0],
+			["crate_stack", 6.0, -5.0], ["signpost", -9.5, 3.0], ["bunting", -1.0, -7.5], ["bush_round", 8.5, 6.5], ["bush_flowering", -9.0, 8.0]]:
+		_prop(it[0], c.x + float(it[1]), c.z + float(it[2]), _rng.randf() * TAU if it[0] != "bunting" else 0.3, root, 1.0, it[0] != "bunting", 1.0)
+	for k in 30:
+		var fx := c.x + _rng.randf_range(-15, 15)
+		var fz := c.z + _rng.randf_range(-15, 15)
+		if _land_ok(fx, fz, 0.2):
+			_flower_cluster(fx, fz, k % 4 == 0)
 
 # ================================================================================ trees & rocks
 const SINGLES := ["tree_single_A", "tree_single_B"]

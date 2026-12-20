@@ -9,7 +9,9 @@ Entry point: `resource_manager.gd` → node `/root/Main/WorldRoot/Resources`.
 | `item_data.gd` | full item table (~162 items incl. partner items appended from src/fishing, src/events and src/story/data/story_items.json) loaded by ItemDB. Models from `tools/art/item_models.json` override `MODELS`; tiered tools pick `assets/custom/tools/<id>.glb` when it exists. |
 | `tiers.gd` (`GameplayTiers`) | 5 tool tiers, `best_usable(kind)`, `usable_tier(kind)`, `requirement_text(kind, tier)`, `tool_id/tool_name`. |
 | `starting_kit.gd` (`StartingKit`) | `give()`: 7 tools, 15 carrot + 10 potato seeds, 10 worms, 200 coins. |
-| `bug_catch_card.gd` (`BugCatchCard`) | "You caught a …!" card with the spinning 3D model (uncommon+ bugs). |
+| `bug_catch_card.gd` (`BugCatchCard`) | UNUSED since DESIGN v14 (no catch cards). First catch of a bug species now plays a short show-the-catch beat (`bug_spawner._show_new_species`, shared with fishing's `fishing_showcase.gd`). |
+| `node_health_bar.gd` | DESIGN v14 world-anchored health bar over a node (no class_name: `preload`). `show_for(node, height, frac, chunk, hint)`. |
+| `SKILL_FEEL_BRIEF.md` | One-page target for how chopping, mining, fishing, bugs and foraging should feel. |
 | `node_defs.gd` (`GameplayNodeDefs`) | species table for trees/rocks/forage (tier, level, hp, xp, drops, respawn, model paths). |
 | `resource_node.gd` (`ResourceNode`) + `node_tree.gd`, `node_rock.gd`, `node_forage.gd` | gatherables (interaction contract, swing loop, juice). |
 | `resource_manager.gd` | spawns nodes / bugs / stations, host-authoritative depletion RPCs, respawns, eating, left-click net. Signals `bug_caught(bug_id)`, `crafted(recipe_id, item_id, qty)` for Quests. |
@@ -20,6 +22,14 @@ Entry point: `resource_manager.gd` → node `/root/Main/WorldRoot/Resources`.
 | `sfx.gd` (`Sfx`) | `Sfx.play(name, pos)`; delegates to `Audio.play` when `src/audio/audio.gd` exists, else procedural synth. |
 | `ambience.gd` | procedural music loop + birds + crickets (disabled once the Audio team's audio.gd exists). |
 | `fx.gd` (`GameplayFx`), `gp_assets.gd` (`GameplayAssets`) | particles, popups, ripples, shake; model loading with fallbacks. |
+
+## Station rules after the v0.1 playtest (P14, P18, P19)
+- Signs: Lookdev's `decor/station_sign.glb` (carved post, hanging board) with the station's ICON painted on both faces
+  (`GameplayAssets.icon_quad / icon_plaque / build_sign(icon)`); no Label3D text on any station. The HUD prompt names it when near.
+- Market = Lookdev `market_stall.glb` at file size; Wardrobe = Lookdev `wardrobe_booth.glb` at file size (front −Z; pavilion,
+  mirror and dress form are solid). No KayKit buildings for visible structures.
+- Worktops are 0.92 m (`WORKTOP`): stove and kitchen table are scaled to it; `workbench.glb` already has its top at 0.95 m (the
+  1.80 m in the audit is its tool rack).
 
 ## Public API
 - `StartingKit.give()`
@@ -44,7 +54,8 @@ Entry point: `resource_manager.gd` → node `/root/Main/WorldRoot/Resources`.
 Rods and nets add 4×tier fiber. Recipes use the tool's own skill (axe → Woodcutting). The chain is deadlock-free:
 each tier only needs materials the previous tier can gather (SPEC's indicative table had circular needs, e.g. starsteel pickaxe ← starsteel ore).
 
-Damage per swing = (1 + 0.6·(tier−1)) · (1 + 0.03·(level−1)) · 1.25 if Well-Fed. Every tier above the node's tier adds a 35% chance of +1 main drop; skill adds 2%/level.
+Damage per swing = `GameplayNodeDefs.hit_damage(tool tier, node tier, level, buff)` = (1 + 0.6·(tier−1)) · (1 + 0.03·(level−1)) · 1.25 if Well-Fed
+(steps in `TUNING.tier_damage_step` / `level_damage_step`; a tool below the node's tier does `TUNING.weak_tool_damage`, 0 by default). Every tier above the node's tier adds a 35% chance of +1 main drop; skill adds 2%/level.
 
 ## Nodes
 | node | tool tier / level | hp | xp | drops | respawn |
@@ -81,6 +92,22 @@ READY → (hp 0) **GRACE** → **GONE** → READY.
   when no player is within its radius + `respawn_clearance` (1.2 m).
 - Only spawned gatherables are `interactable`; World's scenery trees have no prompt. Gatherable trees/rocks within 16 m of you show a faint golden glint.
 
+## Gathering feel (DESIGN v14) — numbers in `node_defs.gd` `TUNING`
+- **Health bar** (`node_health_bar.gd`): appears over the node on a hit, the removed chunk flashes white then drains, tick marks show
+  the hits you still need with YOUR tool, fades `bar_hold_seconds` (3 s) after the last hit. One shared value per node: the host's
+  `apply_hit(id, frac, peer)` drives `ResourceNode.hp_changed(frac)` on every peer.
+- **Too-weak tool**: if you hold a tool of the right kind but below the node's tier (or lack the level), you may still swing:
+  dull thunk, one small chip, the bar shakes and shows "Needs Copper Axe (Woodcutting 3)", no damage. With no tool at all: toast as before.
+- **Trees** (`node_tree.gd`): chips fly back at the chopper, 2–3 cm trunk jolt, short canopy shiver, a pale notch grows on the chopped
+  side at stump height. Final hit: lean (`fell_lean_seconds`), accelerating fall hinged at the cut (`fell_fall_seconds`), the stump stays
+  (the falling trunk uses a copy of the mesh with everything below the cut flattened), thud with dust and leaves, then the lookdev
+  `<species>_fallen.glb` log lies there for the harvest window. No wobble, no bounce.
+- **Rocks** (`node_rock.gd`): sparks and chips from the strike point, cracks spread from it in `crack_stages` (overlay shader, works in
+  Forward+ and Compatibility; ore colour glows inside), chunks split off at 2/3 and 1/3, the last hit bursts the rock into tumbling
+  chunks and leaves the `_depleted.glb` rubble with glinting ore nuggets for the harvest window. The rock never shrinks.
+- **Forage** (`node_forage.gd`): the plant bends toward the hand, snaps (leaves/petals), springs back upright, then looks picked.
+- Helpers in `fx.gd`: `burst(..., dir, spread)`, `jolt(node, offset)`, `shiver(node)`, `kick_near(pos)`.
+
 ## Rare finds + storage items (DESIGN v7.3) — tables in `node_defs.gd` `RARE`
 Each harvesting player rolls independently (contributors on fell/break and each grace-window share), in `ResourceNode.grant_rewards()`.
 chance = base × (1 + 0.04·(level−1)) × (1 + 0.25·tool tiers above the node), capped at 35%. Hit → "Rare find! X" golden pop + sparkle + toast.
@@ -112,6 +139,9 @@ Offline (OfflineMultiplayerPeer) calls are made locally. Bugs/fishing are per-cl
 - `tools/godot.sh --headless res://tests/gameplay_logic_test.tscn` — 991 checks: items, tiers, shop, locks, recipes value-add, crafting gates, buffs, fishing table, grace window/shares/despawn/respawn timers/player-blocking/snapshot.
 - `tools/godot.sh --shot /tmp/g.png 4 --script=res://tests/gameplay_steps.gd --only=village|tree|rock|forage|bugs|eat` — screenshot tour (`/tmp/g_*.png`).
   `tests/gameplay_fallback.gd` adds a test-only player/ground only when the real ones are missing.
+
+- `tools/godot.sh --headless res://tests/skillfeel_logic_test.tscn` — DESIGN v14: damage maths, bar behaviour, weak tool, cracks, catch showcase flow.
+- `tests/skillfeel_lab.tscn` (Forward+, `--fixed-fps 30`, see the header of `tests/skillfeel_lab.gd`) — contact sheets of a chop, a mine and a catch.
 
 ## Known gaps
 - Tree/rock species use KayKit / assets/custom/nodes fallbacks until Look-dev's species models land.

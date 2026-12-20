@@ -3,15 +3,16 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://ujmnow2p16qq"
-path="res://.godot/imported/stone_foundation_height.png-2ebc0e6da95ee703c26a59f92c339880.ctex"
+path.s3tc="res://.godot/imported/stone_foundation_height.png-2ebc0e6da95ee703c26a59f92c339880.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/textures/stone_foundation/stone_foundation_height.png"
-dest_files=["res://.godot/imported/stone_foundation_height.png-2ebc0e6da95ee703c26a59f92c339880.ctex"]
+dest_files=["res://.godot/imported/stone_foundation_height.png-2ebc0e6da95ee703c26a59f92c339880.s3tc.ctex"]
 
 [params]
 

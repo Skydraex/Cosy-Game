@@ -66,12 +66,16 @@ No root motion (all in place).
 | `emote_wave` | 1.87 | once | – | – | – | Cheer | Bright friendly wave: dip, hand pops up beside the head, five waves with a bob, hand on hip. |
 | `emote_yawn` | 3.40 | once | – | – | – | – | Big stretch-yawn with arms up and head back, then a droopy eye rub. |
 | `fish_cast` | 1.20 | once | 0.400 (0.48s, f14) | release 0.400 | fishing_rod | 1H_Ranged_Shoot | Wind the rod back behind the head, whip forward, line released at 'release'; settles into fish_wait. |
-| `fish_catch` | 1.10 | once | 0.291 (0.32s, f10) | fish_out 0.291 | fishing_rod | 1H_Ranged_Reload | Dip then yank the rod up over the shoulder with a hop; fish leaves the water at 'fish_out'. |
+| `fish_catch` | 1.10 | once | 0.291 (0.32s, f10) | fish_out 0.291 | fishing_rod | 1H_Ranged_Reload | Dip then yank the rod up over the shoulder, weight rocking onto the back foot (feet planted, v14); fish leaves the water at 'fish_out'. |
+| `fish_lift` | 0.55 | once | 0.291 (0.16s, f5) | catch 0.291 | – | – | Catch showcase 1/4: both hands reach out, the fish lands in the palms (dip under its weight), gathered in to the chest. |
+| `fish_present` | 0.65 | once | – | pose 0.738 | – | – | Catch showcase 2/4: small dip, then the fish is raised and offered to the camera, proud lean back. Player node turns to the camera meanwhile. |
+| `fish_present_hold` | 2.40 | loop | – | – | – | – | Catch showcase 3/4: holding the fish out in both palms, glance down to admire it, back up at the camera. No bounce. |
+| `fish_tuck` | 0.60 | once | – | stow 0.500 | – | – | Catch showcase 4/4: lowered to the bag on the right hip, a pat, back to idle. |
 | `fish_reel` | 0.50 | loop | – | – | fishing_rod | 1H_Ranged_Reload | Loop: leaning back against the fish, left hand cranks, rod tip twitches. |
 | `fish_show` | 2.20 | once | – | pose 0.227 | – | – | Proudly hoists the catch (held model in the right hand) with a happy bounce; ends holding the pose. |
 | `fish_wait` | 3.20 | loop | – | – | fishing_rod | 1H_Ranged_Aiming | Loop: patient rod bob, slow breathing, glance at the water. |
 | `hammer_tap` | 0.63 | loop | 0.323 (0.20s, f6) | – | hammer | 1H_Melee_Attack_Chop | Looping build/repair taps aimed at waist height ~0.6 m in front; left hand steadies the work. |
-| `harvest_pull` | 1.90 | once | 0.526 (1.00s, f30) | pop 0.526 | – | PickUp | Crouch, grab with both hands, two tugs, pops the crop out overhead with a little hop, admires it. |
+| `harvest_pull` | 1.90 | once | 0.526 (1.00s, f30) | pop 0.526 | – | PickUp | Crouch, grab with both hands, two tugs, pops the crop out overhead rising onto the toes (feet stay down, v14), admires it. |
 | `hoe_till` | 1.20 | once | 0.417 (0.50s, f15) | pull_end 0.650 | hoe | 2H_Melee_Attack_Chop | Raise, chop the blade into the soil ~1 m in front, drag it back towards the feet, recover. |
 | `hug_self_cold` | 1.60 | loop | – | – | – | – | Loop: hugging yourself against the cold/rain, hunched, quick shivers then a still moment. |
 | `jog` | 0.53 | loop | – | step_l 0.000, step_r 0.500 | – | Running_A | 4.69 m/s Springy jog with a flight phase and pumping arms (in place). |
@@ -132,6 +136,11 @@ world surfaces (`Hand(world=True)`: seat, counter) stay put; strides × leg leng
   --out=res://assets/custom/animations/hv_anims.res` (the JSON carries rest poses, bone names, skeleton path
   `HV_SKEL_PATH`). Verified end-to-end on a 1.82 m stand-in (`tools/anim/testrig/`, output in `tools/anim/out/`).
 - Blinks: recommended procedurally in Player (random timer on the `Eyes` `blink` blend shape); clips don't key eyes yet.
+
+## Catch showcase clips (DESIGN v14, Skill-feel)
+`fish_lift` → `fish_present` → `fish_present_hold` → `fish_tuck`: the fish model is not a held item; the game places it between the
+two hand slots each frame (`src/fishing/fishing_showcase.gd`), lying across the body so the camera sees its side. All four keep the
+feet planted. Rule for every skill clip since v14: anticipation ≥ 30% of the clip, strike ≤ 0.16 s, feet planted (no hops).
 
 ## Known gaps
 - Face: only the Jaw is keyed; brows/eyes/blinks are blend shapes → procedural in Player.

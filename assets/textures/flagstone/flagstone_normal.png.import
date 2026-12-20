@@ -3,15 +3,16 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://bxuuu67hfx4gr"
-path="res://.godot/imported/flagstone_normal.png-8c074a80b1d93dfa06af346b80bbf990.ctex"
+path.s3tc="res://.godot/imported/flagstone_normal.png-8c074a80b1d93dfa06af346b80bbf990.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/textures/flagstone/flagstone_normal.png"
-dest_files=["res://.godot/imported/flagstone_normal.png-8c074a80b1d93dfa06af346b80bbf990.ctex"]
+dest_files=["res://.godot/imported/flagstone_normal.png-8c074a80b1d93dfa06af346b80bbf990.s3tc.ctex"]
 
 [params]
 

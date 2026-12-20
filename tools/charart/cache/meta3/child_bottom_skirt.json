@@ -1,0 +1,36 @@
+{
+ "label": "Twirl Skirt",
+ "colours": {
+  "primary": "Skirt",
+  "secondary": "Waistband"
+ },
+ "fabric": {
+  "primary": "fabric_cotton",
+  "secondary": "fabric_cotton"
+ },
+ "slot": "bottom",
+ "id": "skirt",
+ "build": "child",
+ "tris": 8176,
+ "mask": [
+  [
+   [
+    0.0,
+    -1.0,
+    -0.0,
+    0.44607
+   ],
+   [
+    0.0,
+    1.0,
+    -0.0,
+    -0.80213
+   ]
+  ]
+ ],
+ "materials": [
+  "primary",
+  "secondary"
+ ],
+ "hides": []
+}

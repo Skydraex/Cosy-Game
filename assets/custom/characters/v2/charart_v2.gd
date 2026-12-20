@@ -13,6 +13,7 @@ extends RefCounted
 const DIR := "res://assets/custom/characters/v2/"
 const SHADER := preload("res://assets/custom/characters/v2/charart_v2.gdshader")
 const ORDER := ["hair", "bottom", "top", "shoes", "hat", "acc"]
+const Wardrobe := preload("res://assets/custom/characters/v2/wardrobe.gd")
 
 static var _cat: Dictionary = {}
 static var _scenes: Dictionary = {}
@@ -41,6 +42,8 @@ static func build_of(look_: Dictionary) -> String:
 static func part_path(slot: String, id: String, build: String) -> String:
 	var e := part(slot, id)
 	if e.is_empty(): return ""
+	if not Wardrobe.entry(slot, id).is_empty():       # wardrobe: rebuilt parts have one file per build (wardrobe.json)
+		return Wardrobe.path_for(slot, id, build)
 	if build == "slim": return DIR + String(e.file)
 	var v: Dictionary = e.get("variants", {})
 	return DIR + String(v[build]) if v.has(build) else ""
@@ -219,6 +222,11 @@ static func dress(sk: Skeleton3D, look_: Dictionary) -> Dictionary:
 		for c in sk.get_children():
 			if c is MeshInstance3D and not c.has_meta("face_kit") and not c.has_meta("charart_part") and replaced_by_face_kit(c.name):
 				c.visible = false
+	# wardrobe: body mask (skin under rebuilt clothing removed) + one-piece outfits drop the bottoms
+	var acc_one := ""
+	if look_.get("acc") is Array and not (look_.acc as Array).is_empty(): acc_one = String(look_.acc[0])
+	Wardrobe.apply({"body": nodes.body, "legs": nodes.get("bottom", [])}, {"top": look_.get("top", "none"),
+		"legs": look_.get("bottom", "none"), "shoes": look_.get("shoes", "none"), "hat": look_.get("hat", "none"), "acc": acc_one}, build)
 	return nodes
 
 static func _tint(mi: MeshInstance3D, slot: String, look_: Dictionary, entry: Dictionary) -> void:

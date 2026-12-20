@@ -22,7 +22,7 @@ extends RefCounted
 ##   Story.weekday(day) -> int           Story.weekday_name(day) -> String
 
 const DATA_DIR := "res://src/story/data/"
-const VILLAGER_IDS := ["maple", "brann", "posy", "fennick", "barnaby", "juniper", "rowan", "orrin", "pip", "marigold"]
+const VILLAGER_IDS := ["maple", "brann", "posy", "fennick", "barnaby", "juniper", "rowan", "orrin", "pip", "marigold", "tansy"]
 const EVENT_ALIASES := {"lost_kitten": "lost_pet", "shooting_stars": "starfall", "wandering_merchant": "merchant",
 	"fairy_ring": "mushroom_ring", "wishing_lanterns": "lantern_night"}
 

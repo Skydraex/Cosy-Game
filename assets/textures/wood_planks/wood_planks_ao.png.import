@@ -3,15 +3,16 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://cwm6rfcrnms0g"
-path="res://.godot/imported/wood_planks_ao.png-54de2f93d4ccb6140e1a0a458329ac2e.ctex"
+path.s3tc="res://.godot/imported/wood_planks_ao.png-54de2f93d4ccb6140e1a0a458329ac2e.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/textures/wood_planks/wood_planks_ao.png"
-dest_files=["res://.godot/imported/wood_planks_ao.png-54de2f93d4ccb6140e1a0a458329ac2e.ctex"]
+dest_files=["res://.godot/imported/wood_planks_ao.png-54de2f93d4ccb6140e1a0a458329ac2e.s3tc.ctex"]
 
 [params]
 

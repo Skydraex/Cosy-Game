@@ -3,15 +3,16 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://c0ucetgidag6h"
-path="res://.godot/imported/wattle_albedo.png-2cf157135020f10762f69bbc4e9e2033.ctex"
+path.s3tc="res://.godot/imported/wattle_albedo.png-2cf157135020f10762f69bbc4e9e2033.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/textures/wattle/wattle_albedo.png"
-dest_files=["res://.godot/imported/wattle_albedo.png-2cf157135020f10762f69bbc4e9e2033.ctex"]
+dest_files=["res://.godot/imported/wattle_albedo.png-2cf157135020f10762f69bbc4e9e2033.s3tc.ctex"]
 
 [params]
 

@@ -99,8 +99,9 @@ def make(c):
                 hand_r=Hand(P(0.08, 0.32, 0.38), D(-0.2, 0.4, -1), D(0.6, 0.6, 0.2), ground=True),
                 hand_l=Hand(P(-0.08, 0.32, 0.38), D(0.2, 0.4, -1), D(-0.6, 0.6, 0.2), ground=True))
     tug2 = merge(tug, head=R(fwd=4, side=8), chest=R(fwd=4, side=6))
-    hop_feet = {"foot_l": Foot(P(0, 0, 0.10), R(fwd=20)), "foot_r": Foot(P(0, 0, 0.10), R(fwd=20))}
-    pop = merge(idle, hop_feet, hips_loc=P(0, -0.02, 0.12), chest=R(fwd=-12), spine=R(fwd=-6), head=R(fwd=-14),
+    # DESIGN v14: no hop. The feet stay on the ground; the pop is a rise onto the toes (heels lift a little).
+    hop_feet = {"foot_l": Foot(P(0, 0, 0.0), R(fwd=14)), "foot_r": Foot(P(0, 0, 0.0), R(fwd=14))}
+    pop = merge(idle, hop_feet, hips_loc=P(0, -0.02, 0.035), chest=R(fwd=-12), spine=R(fwd=-6), head=R(fwd=-14),
                 hand_r=Hand(P(0.40, 0.12, 1.62), D(0.3, 0.1, 1), D(0.6, -0.8, 0)),
                 hand_l=Hand(P(-0.40, 0.12, 1.62), D(-0.3, 0.1, 1), D(-0.6, -0.8, 0)),
                 elbow_r=P(1.0, 0, 1.0), elbow_l=P(-1.0, 0, 1.0))
@@ -123,5 +124,5 @@ def make(c):
         Key(1.45, show, "out", stop=True),
         Key(1.9, idle, "inout", stop=True),
     ], tool="", impact=1.0 / 1.9, events={"pop": 1.0 / 1.9},
-        replaces="PickUp", notes="Crouch, grab with both hands, two tugs, pops the crop out overhead with a little hop, admires it."))
+        replaces="PickUp", notes="Crouch, grab with both hands, two tugs, pops the crop out overhead rising onto the toes (feet stay down), admires it."))
     return out

@@ -3,15 +3,16 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://bx4l7vnejfd8c"
-path="res://.godot/imported/bark_starwood_rough.png-06ec820cfddad826302831e7434a6448.ctex"
+path.s3tc="res://.godot/imported/bark_starwood_rough.png-06ec820cfddad826302831e7434a6448.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/textures/bark_starwood/bark_starwood_rough.png"
-dest_files=["res://.godot/imported/bark_starwood_rough.png-06ec820cfddad826302831e7434a6448.ctex"]
+dest_files=["res://.godot/imported/bark_starwood_rough.png-06ec820cfddad826302831e7434a6448.s3tc.ctex"]
 
 [params]
 

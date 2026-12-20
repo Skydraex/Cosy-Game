@@ -3,15 +3,16 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://bkkrlt1j5c6kq"
-path="res://.godot/imported/grass_flowers_albedo.png-aa7bdd73122c763f039fc3953e4d943d.ctex"
+path.s3tc="res://.godot/imported/grass_flowers_albedo.png-aa7bdd73122c763f039fc3953e4d943d.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/textures/grass_flowers/grass_flowers_albedo.png"
-dest_files=["res://.godot/imported/grass_flowers_albedo.png-aa7bdd73122c763f039fc3953e4d943d.ctex"]
+dest_files=["res://.godot/imported/grass_flowers_albedo.png-aa7bdd73122c763f039fc3953e4d943d.s3tc.ctex"]
 
 [params]
 

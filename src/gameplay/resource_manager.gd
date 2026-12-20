@@ -243,17 +243,17 @@ func _is_offline() -> bool:
 func apply_hit(id: String, frac: float, peer: int) -> void:
 	var n: ResourceNode = nodes.get(id)
 	if n == null: return
+	n.last_hitter = peer
+	n.hp_changed(frac)          # before the hit reaction, so notch / cracks know the new health
 	n.remote_hit(frac, peer)
-	if n.has_method("hp_changed"):
-		n.hp_changed(frac)
 
 @rpc("authority", "call_local", "reliable")
 func apply_deplete(id: String, grace_until: int, who: Array, finisher: int) -> void:
 	grace()[id] = {"until": grace_until, "who": who.duplicate()}
 	var n: ResourceNode = nodes.get(id)
 	if n == null: return
-	if n.has_method("hp_changed"):
-		n.hp_changed(0.0)
+	n.last_hitter = finisher
+	n.hp_changed(0.0)
 	n.harvested_by = who.duplicate()
 	n.set_state(ResourceNode.GRACE, false, finisher)
 	if Net.my_id() in who:

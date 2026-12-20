@@ -3,15 +3,16 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://jdv10mr5vc5q"
-path="res://.godot/imported/thatch_rough.png-bc936164d260d189173fb2a5e29e6b9a.ctex"
+path.s3tc="res://.godot/imported/thatch_rough.png-bc936164d260d189173fb2a5e29e6b9a.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/textures/thatch/thatch_rough.png"
-dest_files=["res://.godot/imported/thatch_rough.png-bc936164d260d189173fb2a5e29e6b9a.ctex"]
+dest_files=["res://.godot/imported/thatch_rough.png-bc936164d260d189173fb2a5e29e6b9a.s3tc.ctex"]
 
 [params]
 

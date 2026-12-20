@@ -3,15 +3,16 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://bqebktk1fkkd"
-path="res://.godot/imported/metal_copper_normal.png-676506f304b98f04f03b6a1bd2075fac.ctex"
+path.s3tc="res://.godot/imported/metal_copper_normal.png-676506f304b98f04f03b6a1bd2075fac.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/textures/metal_copper/metal_copper_normal.png"
-dest_files=["res://.godot/imported/metal_copper_normal.png-676506f304b98f04f03b6a1bd2075fac.ctex"]
+dest_files=["res://.godot/imported/metal_copper_normal.png-676506f304b98f04f03b6a1bd2075fac.s3tc.ctex"]
 
 [params]
 

@@ -1,6 +1,6 @@
 class_name UiPausePanel
 extends UiPanel
-## Esc menu: Resume, Settings, Controls, Invite friends (LAN IPs + port), Save & quit to menu.
+## Esc menu: Resume, Unstuck, Settings, Controls, Invite friends (LAN IPs + port), Save & quit to menu.
 
 var _main: VBoxContainer
 var _settings: UiSettingsView
@@ -52,6 +52,15 @@ func _build() -> void:
 		close_requested.emit()
 		if h: h.open_photo.call_deferred())
 	_main.add_child(ph)
+	# Movement specialist (owner request): put the player on the closest spot they can stand, anywhere in the world
+	var us := UiStyle.button("Unstuck", "BigCreamButton")
+	us.name = "Unstuck"
+	us.tooltip_text = "Stuck somewhere? Moves you to the nearest safe spot."
+	us.pressed.connect(func():
+		var lp = Net.local_player()
+		close_requested.emit()
+		if lp and lp.has_method("unstuck"): lp.unstuck.call_deferred())
+	_main.add_child(us)
 	var st := UiStyle.button("Settings", "BigCreamButton")
 	st.pressed.connect(_show_settings)
 	_main.add_child(st)

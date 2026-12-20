@@ -66,12 +66,30 @@ func get_interact_position() -> Vector3:
 func interact_radius() -> float:
 	return _radius + 2.0
 
-func _on_hit_fx(_player, _local: bool) -> void:
+var _bend_tw: Tween
+var _base_basis := Basis()
+
+## Picked (DESIGN v14): the plant is pulled toward the hand, snaps, and springs back upright with nothing left
+## over. No wobble, no squash.
+func _on_hit_fx(player, _local: bool) -> void:
 	var c: Color = def.get("fx", Color("8cc063"))
 	var p := global_position + Vector3(0, 0.45, 0)
-	GameplayFx.burst(p, "petals" if kind == "flower" else "leaves", c, 10, 0.8)
+	var d := dir_from(player)                    # from the picker to the plant
+	var axis := Vector3.UP.cross(-d).normalized()
+	if axis.length() < 0.5:
+		axis = Vector3.RIGHT
+	if _bend_tw: _bend_tw.kill()
+	else: _base_basis = visual.transform.basis
+	var base := _base_basis
+	var set_bend := func(a: float) -> void:
+		visual.transform.basis = Basis(axis, a) * base
+	_bend_tw = create_tween()
+	_bend_tw.tween_method(set_bend, 0.0, 0.30, 0.10).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)      # pulled toward the hand
+	_bend_tw.tween_callback(func() -> void:                                                                     # snap
+		GameplayFx.burst(p, "petals" if kind == "flower" else "leaves", c, 9, 0.7, -d + Vector3(0, 1.4, 0), 40.0)
+		Sfx.play("pickup", p, -8.0, 1.5))
+	_bend_tw.tween_method(set_bend, 0.30, 0.0, 0.16).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)     # released: back upright
 	Sfx.play("leaf_rustle", p)
-	GameplayFx.shake(visual, 0.12, 0.3)
 
 ## Picked: the patch looks picked-over (smaller) but others can still take their share.
 func _on_grace_fx(instant: bool, _peer: int) -> void:
@@ -80,22 +98,22 @@ func _on_grace_fx(instant: bool, _peer: int) -> void:
 		visual.scale = picked
 		return
 	var tw := create_tween()
-	tw.tween_property(visual, "scale", picked, 0.25).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tw.tween_interval(0.10)          # on the snap
+	tw.tween_property(visual, "scale", picked, 0.16).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 
 func _on_despawn_fx(instant: bool) -> void:
 	if _empty:
 		_empty.visible = true
 		visual.visible = false
 		if not instant:
-			GameplayFx.punch_scale(_empty, 0.12, 0.35)
+			GameplayFx.shiver(_empty, 0.03, 0.3)
 			GameplayFx.burst(global_position + Vector3(0, 0.7, 0), "leaves", Color("5f9e3e"), 8, 0.8)
 		return
 	if instant:
 		visual.visible = false
 		return
 	var tw := create_tween()
-	tw.tween_property(visual, "scale", _base_scale * Vector3(1.25, 0.6, 1.25), 0.08)
-	tw.tween_property(visual, "scale", _base_scale * 0.01, 0.22).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_IN)
+	tw.tween_property(visual, "scale", _base_scale * 0.01, 0.28).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN)
 	tw.tween_callback(func() -> void:
 		visual.visible = false
 		visual.scale = _base_scale)

@@ -3,15 +3,16 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://deai07mb7e20l"
-path="res://.godot/imported/rock_cool_height.png-23f5473365f7e7a18f94765b69d2592b.ctex"
+path.s3tc="res://.godot/imported/rock_cool_height.png-23f5473365f7e7a18f94765b69d2592b.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/textures/rock_cool/rock_cool_height.png"
-dest_files=["res://.godot/imported/rock_cool_height.png-23f5473365f7e7a18f94765b69d2592b.ctex"]
+dest_files=["res://.godot/imported/rock_cool_height.png-23f5473365f7e7a18f94765b69d2592b.s3tc.ctex"]
 
 [params]
 

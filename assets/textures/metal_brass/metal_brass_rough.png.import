@@ -3,15 +3,16 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://gc2y4nyh6hp8"
-path="res://.godot/imported/metal_brass_rough.png-faf352a6f413fa084cc77296bb4fe1d6.ctex"
+path.s3tc="res://.godot/imported/metal_brass_rough.png-faf352a6f413fa084cc77296bb4fe1d6.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/textures/metal_brass/metal_brass_rough.png"
-dest_files=["res://.godot/imported/metal_brass_rough.png-faf352a6f413fa084cc77296bb4fe1d6.ctex"]
+dest_files=["res://.godot/imported/metal_brass_rough.png-faf352a6f413fa084cc77296bb4fe1d6.s3tc.ctex"]
 
 [params]
 

@@ -3,15 +3,16 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://swlx3nxdxa1l"
-path="res://.godot/imported/rock_cool_ao.png-fa5beaf0cb2cc42614e25268733f0af8.ctex"
+path.s3tc="res://.godot/imported/rock_cool_ao.png-fa5beaf0cb2cc42614e25268733f0af8.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/textures/rock_cool/rock_cool_ao.png"
-dest_files=["res://.godot/imported/rock_cool_ao.png-fa5beaf0cb2cc42614e25268733f0af8.ctex"]
+dest_files=["res://.godot/imported/rock_cool_ao.png-fa5beaf0cb2cc42614e25268733f0af8.s3tc.ctex"]
 
 [params]
 

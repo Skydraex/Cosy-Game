@@ -3,15 +3,16 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://bns8rrvjlwbh0"
-path="res://.godot/imported/wood_trim_rough.png-a712473afe350a9cb2263537196a7d9a.ctex"
+path.s3tc="res://.godot/imported/wood_trim_rough.png-a712473afe350a9cb2263537196a7d9a.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/textures/wood_trim/wood_trim_rough.png"
-dest_files=["res://.godot/imported/wood_trim_rough.png-a712473afe350a9cb2263537196a7d9a.ctex"]
+dest_files=["res://.godot/imported/wood_trim_rough.png-a712473afe350a9cb2263537196a7d9a.s3tc.ctex"]
 
 [params]
 

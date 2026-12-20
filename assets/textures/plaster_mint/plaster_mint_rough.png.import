@@ -3,15 +3,16 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://bn3xrcs28iakj"
-path="res://.godot/imported/plaster_mint_rough.png-2a61733a5524dfc1dfd0b64dc9e1382a.ctex"
+path.s3tc="res://.godot/imported/plaster_mint_rough.png-2a61733a5524dfc1dfd0b64dc9e1382a.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/textures/plaster_mint/plaster_mint_rough.png"
-dest_files=["res://.godot/imported/plaster_mint_rough.png-2a61733a5524dfc1dfd0b64dc9e1382a.ctex"]
+dest_files=["res://.godot/imported/plaster_mint_rough.png-2a61733a5524dfc1dfd0b64dc9e1382a.s3tc.ctex"]
 
 [params]
 

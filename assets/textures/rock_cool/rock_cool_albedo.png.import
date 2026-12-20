@@ -3,15 +3,16 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://lhcn8ns4aqgv"
-path="res://.godot/imported/rock_cool_albedo.png-247b1c31cca7b4b9c3c3129ecc0080ce.ctex"
+path.s3tc="res://.godot/imported/rock_cool_albedo.png-247b1c31cca7b4b9c3c3129ecc0080ce.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/textures/rock_cool/rock_cool_albedo.png"
-dest_files=["res://.godot/imported/rock_cool_albedo.png-247b1c31cca7b4b9c3c3129ecc0080ce.ctex"]
+dest_files=["res://.godot/imported/rock_cool_albedo.png-247b1c31cca7b4b9c3c3129ecc0080ce.s3tc.ctex"]
 
 [params]
 

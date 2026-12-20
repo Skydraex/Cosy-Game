@@ -3,15 +3,16 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://cqiy7m2pc4fxv"
-path="res://.godot/imported/roof_terracotta_albedo.png-c4f007ec5bb27e7b5af830f1b789f94f.ctex"
+path.s3tc="res://.godot/imported/roof_terracotta_albedo.png-c4f007ec5bb27e7b5af830f1b789f94f.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/textures/roof_terracotta/roof_terracotta_albedo.png"
-dest_files=["res://.godot/imported/roof_terracotta_albedo.png-c4f007ec5bb27e7b5af830f1b789f94f.ctex"]
+dest_files=["res://.godot/imported/roof_terracotta_albedo.png-c4f007ec5bb27e7b5af830f1b789f94f.s3tc.ctex"]
 
 [params]
 

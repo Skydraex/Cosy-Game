@@ -34,7 +34,7 @@ const STAIR_B := Vector2(110.0, 28.0)          # top (outside, behind the hedge)
 ## Open clearings kept free of trees/rocks for world events: name -> [centre, radius]
 const CLEARINGS := {"grand_oak_glade": [Vector2(-42, -102), 12.0], "fairy_glade": [Vector2(-104, -72), 6.0]}
 
-const PONDS := [[Vector2(-108, -42), 8.0], [Vector2(56, 80), 6.0], [Vector2(118, 112), 7.0]]
+const PONDS := [[Vector2(-108, -42), 8.0], [Vector2(56, 80), 6.0], [Vector2(118, 112), 7.0], [Vector2(-30, 70), 7.5]]   # last: garden pond on a retired plot (v12)
 
 # ------------------------------------------------------------------------------------------ terrain
 static func _seg_dist(p: Vector2, a: Vector2, b: Vector2) -> Array:

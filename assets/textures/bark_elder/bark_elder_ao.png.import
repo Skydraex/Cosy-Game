@@ -3,15 +3,16 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://bgofdo7bydh6k"
-path="res://.godot/imported/bark_elder_ao.png-ea25a90a76bdcb56be9ff5e0903faa70.ctex"
+path.s3tc="res://.godot/imported/bark_elder_ao.png-ea25a90a76bdcb56be9ff5e0903faa70.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/textures/bark_elder/bark_elder_ao.png"
-dest_files=["res://.godot/imported/bark_elder_ao.png-ea25a90a76bdcb56be9ff5e0903faa70.ctex"]
+dest_files=["res://.godot/imported/bark_elder_ao.png-ea25a90a76bdcb56be9ff5e0903faa70.s3tc.ctex"]
 
 [params]
 

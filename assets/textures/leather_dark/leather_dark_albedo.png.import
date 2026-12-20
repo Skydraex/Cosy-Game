@@ -3,15 +3,16 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://ofxyvyndumpb"
-path="res://.godot/imported/leather_dark_albedo.png-cdefa1a87821a11847c1008cae5441e5.ctex"
+path.s3tc="res://.godot/imported/leather_dark_albedo.png-cdefa1a87821a11847c1008cae5441e5.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/textures/leather_dark/leather_dark_albedo.png"
-dest_files=["res://.godot/imported/leather_dark_albedo.png-cdefa1a87821a11847c1008cae5441e5.ctex"]
+dest_files=["res://.godot/imported/leather_dark_albedo.png-cdefa1a87821a11847c1008cae5441e5.s3tc.ctex"]
 
 [params]
 

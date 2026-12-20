@@ -7,6 +7,7 @@ const OPEN_ANGLE := -1.75     # radians around the hinge (inward)
 const NEAR := 2.7
 const CHECK := 0.12
 
+var npc_opens := false         # v13 interiors hook: village doors also open for villagers
 var leaf: Node3D = null
 var is_open := false
 var _t := 0.0
@@ -31,6 +32,11 @@ func _process(delta: float) -> void:
 		if p is Node3D and (p as Node3D).global_position.distance_to(c) < NEAR:
 			near = true
 			break
+	if npc_opens and not near:
+		for v in get_tree().get_nodes_in_group("npc"):
+			if v is Node3D and (v as Node3D).visible and (v as Node3D).global_position.distance_to(c) < NEAR * 0.8:
+				near = true
+				break
 	if near != is_open:
 		set_open(near)
 

@@ -3,15 +3,16 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://lffmmf5c5r58"
-path="res://.godot/imported/wood_planks_grey_height.png-8d45e27df64a0426638f3365a1ad3cfe.ctex"
+path.s3tc="res://.godot/imported/wood_planks_grey_height.png-8d45e27df64a0426638f3365a1ad3cfe.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/textures/wood_planks_grey/wood_planks_grey_height.png"
-dest_files=["res://.godot/imported/wood_planks_grey_height.png-8d45e27df64a0426638f3365a1ad3cfe.ctex"]
+dest_files=["res://.godot/imported/wood_planks_grey_height.png-8d45e27df64a0426638f3365a1ad3cfe.s3tc.ctex"]
 
 [params]
 

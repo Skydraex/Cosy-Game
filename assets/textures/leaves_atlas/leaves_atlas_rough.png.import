@@ -3,15 +3,16 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://2f87w8ikyybo"
-path="res://.godot/imported/leaves_atlas_rough.png-c2c257ce1075ff95daf9d45cef809bd4.ctex"
+path.s3tc="res://.godot/imported/leaves_atlas_rough.png-c2c257ce1075ff95daf9d45cef809bd4.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/textures/leaves_atlas/leaves_atlas_rough.png"
-dest_files=["res://.godot/imported/leaves_atlas_rough.png-c2c257ce1075ff95daf9d45cef809bd4.ctex"]
+dest_files=["res://.godot/imported/leaves_atlas_rough.png-c2c257ce1075ff95daf9d45cef809bd4.s3tc.ctex"]
 
 [params]
 

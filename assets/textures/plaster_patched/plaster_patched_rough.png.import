@@ -3,15 +3,16 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://ddvp24d5m2w6a"
-path="res://.godot/imported/plaster_patched_rough.png-73ec65d35cbf185809ab912baf4bc652.ctex"
+path.s3tc="res://.godot/imported/plaster_patched_rough.png-73ec65d35cbf185809ab912baf4bc652.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/textures/plaster_patched/plaster_patched_rough.png"
-dest_files=["res://.godot/imported/plaster_patched_rough.png-73ec65d35cbf185809ab912baf4bc652.ctex"]
+dest_files=["res://.godot/imported/plaster_patched_rough.png-73ec65d35cbf185809ab912baf4bc652.s3tc.ctex"]
 
 [params]
 

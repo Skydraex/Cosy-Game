@@ -3,15 +3,16 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://6utvc1rppg3q"
-path="res://.godot/imported/roof_teal_albedo.png-00b5e64d6a07afb4e2409bcddef4a29f.ctex"
+path.s3tc="res://.godot/imported/roof_teal_albedo.png-00b5e64d6a07afb4e2409bcddef4a29f.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/textures/roof_teal/roof_teal_albedo.png"
-dest_files=["res://.godot/imported/roof_teal_albedo.png-00b5e64d6a07afb4e2409bcddef4a29f.ctex"]
+dest_files=["res://.godot/imported/roof_teal_albedo.png-00b5e64d6a07afb4e2409bcddef4a29f.s3tc.ctex"]
 
 [params]
 

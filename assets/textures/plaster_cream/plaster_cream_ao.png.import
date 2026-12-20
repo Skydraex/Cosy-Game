@@ -3,15 +3,16 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://or5pinvu5b2d"
-path="res://.godot/imported/plaster_cream_ao.png-0160c576dc6a8f310c18178f5670997a.ctex"
+path.s3tc="res://.godot/imported/plaster_cream_ao.png-0160c576dc6a8f310c18178f5670997a.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/textures/plaster_cream/plaster_cream_ao.png"
-dest_files=["res://.godot/imported/plaster_cream_ao.png-0160c576dc6a8f310c18178f5670997a.ctex"]
+dest_files=["res://.godot/imported/plaster_cream_ao.png-0160c576dc6a8f310c18178f5670997a.s3tc.ctex"]
 
 [params]
 

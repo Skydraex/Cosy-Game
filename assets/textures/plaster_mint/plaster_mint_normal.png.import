@@ -3,15 +3,16 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://c5qcu5rdxh8yr"
-path="res://.godot/imported/plaster_mint_normal.png-ab73b0832a23a8f3614bdde611c69e59.ctex"
+path.s3tc="res://.godot/imported/plaster_mint_normal.png-ab73b0832a23a8f3614bdde611c69e59.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/textures/plaster_mint/plaster_mint_normal.png"
-dest_files=["res://.godot/imported/plaster_mint_normal.png-ab73b0832a23a8f3614bdde611c69e59.ctex"]
+dest_files=["res://.godot/imported/plaster_mint_normal.png-ab73b0832a23a8f3614bdde611c69e59.s3tc.ctex"]
 
 [params]
 
