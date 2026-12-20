@@ -81,7 +81,7 @@ KEYMAT = {
 # textured materials get near-white vertex colour (texture carries the colour); keep this much of the palette hue
 TEXTURED_KEEP = {"hs_timber": 0.0, "hs_wood": 0.0, "hs_plaster": 0.0, "hs_stone": 0.18, "hs_floor": 0.0, "hs_door": 0.12,
                  "hs_metal": 0.0, "hs_brass": 0.0, "hs_thatch": 0.0, "hs_roof": 0.0, "hs_paint": 0.0,
-                 "hs_cloth": 1.0, "hs_rope": 0.0, "hs_copper": 0.0}
+                 "hs_cloth": 1.0, "hs_rope": 0.0, "hs_copper": 0.0, "hs_pine": 0.0}
 
 
 # ------------------------------------------------------------------ bmesh primitives (Godot space)

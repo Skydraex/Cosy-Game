@@ -103,7 +103,7 @@ def build_herbs(seed=5):
 def painting(p, w, h, yc, scene, seed):
     """A little painted scene on the canvas: vertex-coloured bands on a subdivided plane."""
     rnd = R(seed)
-    nx, ny = 64, 48
+    nx, ny = 96, 96
     bm = bmesh.new()
     vs = [[bm.verts.new((-w / 2 + w * i / nx, yc - h / 2 + h * j / ny, -0.035)) for j in range(ny + 1)] for i in range(nx + 1)]
     for i in range(nx):
@@ -115,24 +115,51 @@ def painting(p, w, h, yc, scene, seed):
         if f.normal.z > 0:
             f.normal_flip()
 
+    def ss(e0, e1, x):
+        t = min(1.0, max(0.0, (x - e0) / (e1 - e0)))
+        return t * t * (3 - 2 * t)
+
+    def mixc(a, b2, t):
+        return [a[k] + (b2[k] - a[k]) * t for k in range(3)]
+
+    def wob(u, v, f=9.0):   # brushy wobble so no edge is a straight line
+        return 0.012 * math.sin(u * f * 2.3 + v * f) + 0.008 * math.sin(v * f * 3.1 - u * f * 1.7)
+
     def colour(u, v):
+        w = wob(u, v)
         if scene == "hills":
-            sky = lin("#a9d4ef") if v > 0.6 else lin("#f6d9a8")
-            c = [sky[k] * (1 - (v - 0.4) * 0.3) for k in range(3)]
-            if (u - 0.75) ** 2 + (v - 0.78) ** 2 < 0.012:
-                c = lin("#fff1b0")
-            h1 = 0.42 + 0.12 * math.sin(u * 5.0 + 0.6)
-            h2 = 0.28 + 0.1 * math.sin(u * 7.0 + 2.0)
-            if v < h1: c = lin("#8fbf6a")
-            if v < h2: c = lin("#5e9a50")
-            if 0.18 < u < 0.26 and v < h1 + 0.12 and v > h2: c = lin("#6c4a34") if v < h1 + 0.02 else lin("#4f8a46")
+            c = mixc(lin("#f3dcb6"), lin("#a9cfe6"), ss(0.42, 0.95, v + w))             # warm horizon into soft blue
+            c = mixc(c, lin("#fdf3cf"), 0.85 * (1 - ss(0.0, 0.11, math.hypot(u - 0.74, (v - 0.78) * 0.8))))  # hazy sun
+            for cu, cv, r in ((0.3, 0.84, 0.1), (0.42, 0.8, 0.07)):                         # cloud puffs
+                c = mixc(c, lin("#fbf6ee"), 0.7 * (1 - ss(r * 0.4, r, math.hypot(u - cu, (v - cv) * 1.8))))
+            far = 0.5 + 0.07 * math.sin(u * 4.2 + 0.4) + w
+            c = mixc(c, lin("#a9c7a4"), 1 - ss(far - 0.02, far + 0.02, v))                  # far hills, misty
+            mid = 0.38 + 0.09 * math.sin(u * 5.6 + 2.2) + w
+            c = mixc(c, lin("#86b274"), 1 - ss(mid - 0.02, mid + 0.02, v))
+            near = 0.2 + 0.07 * math.sin(u * 3.1 + 4.0) + w
+            c = mixc(c, lin("#6a9c5c"), 1 - ss(near - 0.02, near + 0.02, v))
+            c = mixc(c, lin("#e6cf9a"), 0.8 * (1 - ss(0.012, 0.03, abs(u - (0.55 + 0.25 * (0.4 - v) + 0.05 * math.sin(v * 14))))) * (1 - ss(0.3, 0.4, v)))  # lane
+            c = mixc(c, lin("#4f8551"), 1 - ss(0.05, 0.085, math.hypot((u - 0.22) * 1.0, (v - 0.56) * 0.75)))   # round tree
+            c = mixc(c, lin("#7a5a40"), (1 - ss(0.008, 0.016, abs(u - 0.22))) * (1 - ss(0.47, 0.5, v)) * ss(0.38, 0.41, v))
+            c = mixc(c, lin("#f4e6d0"), (1 - ss(0.03, 0.05, max(abs(u - 0.66), abs(v - 0.43) * 1.3))))          # tiny cottage
+            c = mixc(c, lin("#c9736a"), (1 - ss(0.0, 0.02, abs(u - 0.66) + (v - 0.47) * 1.2 - 0.045)) * ss(0.455, 0.47, v))
             return c
-        # flower still life
-        c = lin("#e9dcc4")
-        if (u - 0.5) ** 2 / 0.04 + (v - 0.18) ** 2 / 0.02 < 1 and v < 0.32: c = lin("#5b84a8")
-        for (fu, fv, fc) in ((0.38, 0.6, "#e46a8a"), (0.55, 0.7, "#f0c34a"), (0.64, 0.55, "#b88ee0"), (0.47, 0.5, "#fff5ea")):
-            if (u - fu) ** 2 + (v - fv) ** 2 < 0.006: c = lin(fc)
-        if abs(u - 0.5) < 0.015 and 0.3 < v < 0.55: c = lin("#5e9a50")
+        # flower still life: soft backdrop, round jug, loose blooms
+        c = mixc(lin("#efe3cc"), lin("#dcc9b4"), ss(0.2, 0.9, v + w))
+        c = mixc(c, lin("#c9b08c"), 1 - ss(0.16, 0.2, v + w))                               # table
+        for (fu, fv, fc, r) in ((0.36, 0.62, "#e58aa0", 0.1), (0.56, 0.72, "#f0cc6a", 0.09), (0.66, 0.56, "#b99ce0", 0.095),
+                                (0.47, 0.52, "#fbf1e4", 0.085), (0.28, 0.48, "#f0a48a", 0.07), (0.6, 0.86, "#e58aa0", 0.06)):
+            st = 1 - ss(0.006, 0.02, abs(u - (0.5 + (fu - 0.5) * (v - 0.3) / max(0.05, fv - 0.3)))) if 0.3 < v < fv else 0.0
+            c = mixc(c, lin("#6f9a5e"), st)
+            d = math.hypot(u - fu, (v - fv) * 0.78) + w * 0.6
+            pet = r * (0.82 + 0.18 * math.sin(math.atan2(v - fv, u - fu) * 6))
+            c = mixc(c, lin(fc), 1 - ss(pet * 0.75, pet, d))
+            c = mixc(c, lin("#e2a53c"), 1 - ss(r * 0.18, r * 0.3, d))
+        for (lu, lv) in ((0.22, 0.36), (0.76, 0.4), (0.7, 0.3)):
+            c = mixc(c, lin("#6f9a5e"), 1 - ss(0.05, 0.08, math.hypot((u - lu) * 0.8, (v - lv) * 1.6)))
+        jug = math.hypot((u - 0.5) / 0.17, (v - 0.19) / 0.14)
+        c = mixc(c, mixc(lin("#5f88ac"), lin("#8fb2cf"), ss(0.3, 0.7, u)), 1 - ss(0.9, 1.05, jug + w * 2))
+        c = mixc(c, lin("#5f88ac"), (1 - ss(0.07, 0.085, abs(u - 0.5))) * ss(0.26, 0.28, v) * (1 - ss(0.32, 0.34, v)))
         return c
     n0 = len(p.bm.faces)
     p.add(bm, [1, 1, 1, 0], mat="hs_main", jitter=0.0, vary=None)
@@ -171,8 +198,8 @@ def build_frame(kind="a", seed=7):
 # ------------------------------------------------------------------ patterned oval rug
 def build_rug(seed=11):
     p = Piece("decor_rug")
-    rx, rz = 1.15, 0.8
-    rings, segs = 12, 48
+    rx, rz = 1.25, 0.9
+    rings, segs = 40, 96
     bm = bmesh.new()
     centre = bm.verts.new((0, 0.025, 0))
     ring_vs = []
@@ -181,16 +208,14 @@ def build_rug(seed=11):
         row = []
         for k in range(segs):
             a = 2 * math.pi * k / segs
-            wob = 1.0 + 0.015 * math.sin(a * 5)
             y = 0.025 if r < rings else 0.012
-            row.append(bm.verts.new((math.cos(a) * rx * t * wob, y, math.sin(a) * rz * t * wob)))
+            row.append(bm.verts.new((math.cos(a) * rx * t, y, math.sin(a) * rz * t)))
         ring_vs.append(row)
     for k in range(segs):
         bm.faces.new((centre, ring_vs[0][(k + 1) % segs], ring_vs[0][k]))
     for r in range(rings - 1):
         for k in range(segs):
             bm.faces.new((ring_vs[r][k], ring_vs[r][(k + 1) % segs], ring_vs[r + 1][(k + 1) % segs], ring_vs[r + 1][k]))
-    # underside
     last = ring_vs[-1]
     bc = bm.verts.new((0, 0.002, 0))
     low = [bm.verts.new((v.co.x, 0.002, v.co.z)) for v in last]
@@ -198,28 +223,39 @@ def build_rug(seed=11):
         bm.faces.new((last[k], last[(k + 1) % segs], low[(k + 1) % segs], low[k]))
         bm.faces.new((bc, low[k], low[(k + 1) % segs]))
     bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:])
-    p.add(bm, [1, 1, 1, 0], mat="hs_cloth", jitter=0.0, uv="box")
-    pal = [lin("#c9584a"), lin("#f2e3c2"), lin("#3f7f86"), lin("#e8b24a"), lin("#f2e3c2"), lin("#a64a52")]
+    p.add(bm, [1, 1, 1, 0], mat="hs_cloth", jitter=0.0, uv="box", uv_scale=2.0)
+
+    def ss(e0, e1, x):
+        t = min(1.0, max(0.0, (x - e0) / (e1 - e0)))
+        return t * t * (3 - 2 * t)
+
+    def mixc(a, b2, t):
+        return [a[k] + (b2[k] - a[k]) * t for k in range(3)]
+    cream, rose, teal, ochre, plum = lin("#efe2c8"), lin("#c98a80"), lin("#7fa9a4"), lin("#dcb878"), lin("#96626a")
     for f in p.bm.faces:
         for lp in f.loops:
             x, z = lp.vert.co.x / rx, lp.vert.co.z / rz
             rr = math.sqrt(x * x + z * z)
             a = math.atan2(z, x)
-            band = int(rr * 6.0)
-            c = pal[band % len(pal)]
-            if 0.55 < rr < 0.68 and math.sin(a * 10) > 0.3:   # diamond motif ring
-                c = lin("#e8b24a")
-            if rr < 0.2 and math.sin(a * 6 + rr * 20) > 0.6:   # flower in the middle
-                c = lin("#f6efe0")
-            if rr > 0.94:
-                c = lin("#7a3a3a")
+            c = cream
+            petal = 0.2 + 0.07 * math.cos(a * 8)                      # eight-petal flower in the middle
+            c = mixc(c, rose, 1 - ss(petal - 0.015, petal + 0.015, rr))
+            c = mixc(c, ochre, 1 - ss(0.05, 0.07, rr))
+            c = mixc(c, teal, ss(0.36, 0.385, rr) * (1 - ss(0.44, 0.465, rr)))          # thin teal band
+            sc = 0.62 + 0.035 * math.cos(a * 16)                      # scalloped ochre band
+            c = mixc(c, ochre, ss(sc - 0.07, sc - 0.05, rr) * (1 - ss(sc + 0.03, sc + 0.05, rr)))
+            for k in range(16):                                         # soft rose dots between the bands
+                da = (a - (k + 0.5) * math.pi / 8 + math.pi) % (2 * math.pi) - math.pi
+                c = mixc(c, rose, 1 - ss(0.022, 0.034, math.hypot(da * 0.52, rr - 0.52)))
+            c = mixc(c, teal, ss(0.76, 0.785, rr) * (1 - ss(0.86, 0.885, rr)))
+            c = mixc(c, plum, ss(0.92, 0.945, rr))
             lp[p.cl] = (c[0], c[1], c[2], 1.0)
-    # little tassels at the ends
-    for s in (-1, 1):
-        for k in range(-4, 5):
-            z = k * 0.06
-            x = s * (rx * math.sqrt(max(0.0, 1 - (z / rz) ** 2)))
-            p.add(cyl((x, 0.008, z), (x + s * 0.06, 0.006, z), 0.008, segs=4), rgb("#f2e3c2"), mat="hs_cloth", jitter=0.03)
+    for k in range(120):                                               # fringe all the way round
+        a = 2 * math.pi * k / 120
+        x, z = math.cos(a) * rx, math.sin(a) * rz
+        n = Vector((math.cos(a) / rx, 0, math.sin(a) / rz)).normalized()
+        L = 0.07 + 0.012 * math.sin(k * 7.3)
+        p.add(cyl((x - n.x * 0.01, 0.008, z - n.z * 0.01), (x + n.x * L, 0.005, z + n.z * L), 0.007, 0.004, segs=4), rgb("#efe2c8"), mat="hs_cloth", jitter=0.05)
     return p
 
 
@@ -269,7 +305,7 @@ def turned_leg(p, x, z, y0, y1, r=0.045, col=None):
     prof = [(0.0, 0.8), (0.08, 1.0), (0.14, 1.25), (0.22, 0.85), (0.5, 0.8), (0.72, 1.05), (0.82, 0.8), (0.9, 1.15), (1.0, 1.0)]
     path = [(x, y0 + (y1 - y0) * t, z) for t, _ in prof]
     radii = [r * k for _, k in prof]
-    p.add(tube(path, radii, 10, True, up=(1, 0, 0)), col, mat="hs_wood", jitter=0.04)
+    p.add(tube(path, radii, 10, True, up=(1, 0, 0)), col, mat="hs_pine", jitter=0.04)
 
 
 def build_bed(seed=21):
@@ -280,22 +316,22 @@ def build_bed(seed=21):
     hz, fz = -L / 2, L / 2
     for x in (-W / 2 + 0.06, W / 2 - 0.06):          # corner posts with ball finials
         for z, top in ((hz + 0.06, 1.15), (fz - 0.06, 0.78)):
-            p.add(rbox((0.11, top, 0.11), (x, top / 2, z), 0.03, 2), C("timber_light"), mat="hs_wood", uv="long", jitter=0.04)
-            p.add(blob((x, top + 0.05, z), (0.07, 0.07, 0.07), 2), C("timber_light"), mat="hs_wood", jitter=0.03)
+            p.add(rbox((0.11, top, 0.11), (x, top / 2, z), 0.03, 2), C("timber_light"), mat="hs_pine", uv="long", jitter=0.04)
+            p.add(blob((x, top + 0.05, z), (0.07, 0.07, 0.07), 2), C("timber_light"), mat="hs_pine", jitter=0.03)
     # arched headboard + lower footboard panels
     for z, y0, y1, arch in ((hz + 0.05, 0.35, 1.0, 0.14), (fz - 0.05, 0.35, 0.68, 0.06)):
         pts = [(-W / 2 + 0.1, y0)] + [(-W / 2 + 0.1 + (W - 0.2) * i / 12, y1 + arch * math.sin(math.pi * i / 12)) for i in range(13)] + [(W / 2 - 0.1, y0)]
         pts.reverse()
         bm = prism(pts, z - 0.03, z + 0.03)
         bevel(bm, 0.015, 1)
-        p.add(bm, C("timber_light"), mat="hs_wood", jitter=0.04)
+        p.add(bm, C("timber_light"), mat="hs_pine", jitter=0.04)
         # heart cut-out look on the headboard: a painted heart
         if arch > 0.1:
             for dx in (-0.045, 0.045):
-                p.add(blob((dx, 0.84, z - 0.035), (0.06, 0.06, 0.012), 2), rgb("#c9584a"), mat="hs_paint", jitter=0.0)
-            p.add(cyl((0, 0.8, z - 0.035), (0, 0.72, z - 0.035), 0.075, 0.005, 4), rgb("#c9584a"), mat="hs_paint", jitter=0.0)
+                p.add(blob((dx, 0.84, z - 0.035), (0.06, 0.06, 0.012), 2), rgb("#cf8f84"), mat="hs_paint", jitter=0.0)
+            p.add(cyl((0, 0.8, z - 0.035), (0, 0.72, z - 0.035), 0.075, 0.005, 4), rgb("#cf8f84"), mat="hs_paint", jitter=0.0)
     for x in (-W / 2 + 0.06, W / 2 - 0.06):          # side rails
-        p.add(beam((x, 0.3, hz + 0.1), (x, 0.3, fz - 0.1), 0.07, 0.12, 0.02), C("timber_light"), mat="hs_wood", jitter=0.04)
+        p.add(beam((x, 0.3, hz + 0.1), (x, 0.3, fz - 0.1), 0.07, 0.12, 0.02), C("timber_light"), mat="hs_pine", jitter=0.04)
     # mattress
     p.add(rbox((W - 0.16, 0.2, L - 0.2), (0, 0.42, 0), 0.07, 3), rgb("#f4ead6"), mat="hs_cloth", jitter=0.0)
     # patchwork quilt over the lower two thirds: one flat-coloured, slightly puffed square per patch, draped down the sides
@@ -336,8 +372,8 @@ def build_table(seed=23):
     p = Piece("furn_table")
     w, d, h = 0.9, 0.9, 0.76
     top = rbox((w, 0.06, d), (0, h - 0.03, 0), 0.025, 2)
-    p.add(top, C("timber_light"), mat="hs_wood", uv="long", jitter=0.03)
-    p.add(rbox((w - 0.12, 0.08, d - 0.12), (0, h - 0.1, 0), 0.02, 1), C("timber"), mat="hs_wood", jitter=0.03)
+    p.add(top, C("timber_light"), mat="hs_pine", uv="long", jitter=0.03)
+    p.add(rbox((w - 0.12, 0.08, d - 0.12), (0, h - 0.1, 0), 0.02, 1), C("timber"), mat="hs_pine", jitter=0.03)
     for x in (-w / 2 + 0.09, w / 2 - 0.09):
         for z in (-d / 2 + 0.09, d / 2 - 0.09):
             turned_leg(p, x, z, 0.0, h - 0.06)
@@ -354,20 +390,20 @@ def build_chair(seed=25):
     """Chair (built facing -Z, exported turned to face +Z like the KayKit chair). Seat 0.5 m (hv/sit_bench_* clips)."""
     p = Piece("furn_chair")
     sw, sd, sy = 0.48, 0.46, 0.46
-    p.add(rbox((sw, 0.05, sd), (0, sy, 0), 0.02, 2), C("timber_light"), mat="hs_wood", uv="long", jitter=0.03)
+    p.add(rbox((sw, 0.05, sd), (0, sy, 0), 0.02, 2), C("timber_light"), mat="hs_pine", uv="long", jitter=0.03)
     for x in (-sw / 2 + 0.05, sw / 2 - 0.05):
         for z in (-sd / 2 + 0.05, sd / 2 - 0.05):
             turned_leg(p, x, z, 0.0, sy - 0.02, 0.03)
-        p.add(rbox((0.05, 0.6, 0.05), (x, sy + 0.3, sd / 2 - 0.04), 0.015, 2, rot=(-6, 0, 0)), C("timber_light"), mat="hs_wood", uv="long", jitter=0.03)
+        p.add(rbox((0.05, 0.6, 0.05), (x, sy + 0.3, sd / 2 - 0.04), 0.015, 2, rot=(-6, 0, 0)), C("timber_light"), mat="hs_pine", uv="long", jitter=0.03)
     # curved back rail with a round cut-out look
     pts = [(-sw / 2 + 0.03, sy + 0.42)] + [(-sw / 2 + 0.03 + (sw - 0.06) * i / 10, sy + 0.58 + 0.06 * math.sin(math.pi * i / 10)) for i in range(11)] + [(sw / 2 - 0.03, sy + 0.42)]
     pts.reverse()
     bm = prism(pts, sd / 2 - 0.065, sd / 2 - 0.02)
     bevel(bm, 0.012, 1)
-    p.add(bm, C("timber_light"), mat="hs_wood", jitter=0.03)
-    p.add(cyl((0, sy + 0.52, sd / 2 - 0.07), (0, sy + 0.52, sd / 2 - 0.015), 0.045, segs=16), C("timber"), mat="hs_wood", jitter=0.0)
+    p.add(bm, C("timber_light"), mat="hs_pine", jitter=0.03)
+    p.add(cyl((0, sy + 0.52, sd / 2 - 0.07), (0, sy + 0.52, sd / 2 - 0.015), 0.045, segs=16), C("timber"), mat="hs_pine", jitter=0.0)
     # tied seat cushion
-    p.add(blob((0, sy + 0.05, 0.0), (sw / 2 - 0.02, 0.04, sd / 2 - 0.03), 3, 0.02, 2), rgb("#c9584a"), mat="hs_cloth", jitter=0.0)
+    p.add(blob((0, sy + 0.05, 0.0), (sw / 2 - 0.02, 0.04, sd / 2 - 0.03), 3, 0.02, 2), rgb("#cf8f84"), mat="hs_cloth", jitter=0.0)
     return p
 
 
@@ -380,11 +416,11 @@ def build_lamp(seed=27):
         p.add(blob((0, y, 0), (0.04, 0.03, 0.04), 1), C("brass"), mat="hs_brass", jitter=0.0)
     p.child("Bulb").add(blob((0, 1.5, 0), (0.06, 0.08, 0.06), 3), C("glow"), mat="hs_fire", jitter=0.0)
     shade = cyl((0, 1.38, 0), (0, 1.72, 0), 0.3, 0.17, 24, cap=False)
-    p.add(shade, rgb("#f2c98a"), mat="hs_cloth", jitter=0.0)
-    p.add(cyl((0, 1.38, 0), (0, 1.72, 0), 0.29, 0.16, 24, cap=False), rgb("#f2c98a"), mat="hs_cloth", jitter=0.0)
+    p.add(shade, rgb("#f1dcb4"), mat="hs_cloth", jitter=0.0)
+    p.add(cyl((0, 1.38, 0), (0, 1.72, 0), 0.29, 0.16, 24, cap=False), rgb("#f1dcb4"), mat="hs_cloth", jitter=0.0)
     for k in range(24):   # scalloped trim
         a = 2 * math.pi * k / 24
-        p.add(blob((math.cos(a) * 0.3, 1.36, math.sin(a) * 0.3), (0.035, 0.03, 0.035), 1), rgb("#c9584a"), mat="hs_cloth", jitter=0.0)
+        p.add(blob((math.cos(a) * 0.3, 1.36, math.sin(a) * 0.3), (0.035, 0.03, 0.035), 1), rgb("#cf8f84"), mat="hs_cloth", jitter=0.0)
     return p
 
 
@@ -393,10 +429,10 @@ def build_dresser(seed=29):
     p = Piece("furn_dresser")
     w, d, h = 1.0, 0.45, 0.92
     p.add(rbox((w, h - 0.1, d), (0, (h - 0.1) / 2 + 0.08, 0), 0.03, 2), [0.85, 0.85, 0.85, 0], mat="hs_paint", jitter=0.0)
-    p.add(rbox((w + 0.06, 0.05, d + 0.05), (0, h, -0.01), 0.02, 2), C("timber_light"), mat="hs_wood", uv="long", jitter=0.03)
+    p.add(rbox((w + 0.06, 0.05, d + 0.05), (0, h, -0.01), 0.02, 2), C("timber_light"), mat="hs_pine", uv="long", jitter=0.03)
     for x in (-w / 2 + 0.07, w / 2 - 0.07):
         for z in (-d / 2 + 0.07, d / 2 - 0.07):
-            p.add(blob((x, 0.05, z), (0.05, 0.06, 0.05), 2), C("timber_light"), mat="hs_wood", jitter=0.03)
+            p.add(blob((x, 0.05, z), (0.05, 0.06, 0.05), 2), C("timber_light"), mat="hs_pine", jitter=0.03)
     for i, y in enumerate((0.27, 0.51, 0.75)):
         p.add(rbox((w - 0.1, 0.2, 0.03), (0, y, -d / 2 - 0.005), 0.02, 2), [1, 1, 1, 0], mat="hs_paint", jitter=0.0)
         for x in ((-0.22, 0.22) if i else (0.0,)):
@@ -405,14 +441,22 @@ def build_dresser(seed=29):
     my = h + 0.42
     ring = [(math.cos(2 * math.pi * k / 28) * 0.24, my + math.sin(2 * math.pi * k / 28) * 0.32) for k in range(28)]
     inner = [(math.cos(2 * math.pi * k / 28) * 0.2, my + math.sin(2 * math.pi * k / 28) * 0.28) for k in range(28)]
-    p.add(panel_hole(ring, inner, d / 2 - 0.1, d / 2 - 0.06, True, 1, 0.0, 28), C("timber_light"), mat="hs_wood", jitter=0.0)
+    p.add(panel_hole(ring, inner, d / 2 - 0.1, d / 2 - 0.06, True, 1, 0.0, 28), C("timber_light"), mat="hs_pine", jitter=0.0)
     disc = cyl((0, my, d / 2 - 0.085), (0, my, d / 2 - 0.075), 0.2, segs=28)
     for v in disc.verts:
         v.co.y = my + (v.co.y - my) * 1.4
     p.add(disc, rgb("#cfe3ea"), mat="hs_glass", jitter=0.0)
     for x in (-0.22, 0.22):
-        p.add(cyl((x, h + 0.02, d / 2 - 0.08), (x, my, d / 2 - 0.08), 0.018, segs=8), C("timber_light"), mat="hs_wood", jitter=0.0)
+        p.add(cyl((x, h + 0.02, d / 2 - 0.08), (x, my, d / 2 - 0.08), 0.018, segs=8), C("timber_light"), mat="hs_pine", jitter=0.0)
     p.add(blob((-0.35, h + 0.08, 0.0), (0.07, 0.06, 0.07), 2), rgb("#8fae74"), mat="hs_main", jitter=0.0)   # little plant
+    # dressing: trinket box with a brass clasp, a perfume bottle, a folded cloth
+    p.add(rbox((0.2, 0.09, 0.13), (0.3, h + 0.07, -0.08), 0.02, 2, rot=(0, 12, 0)), rgb("#d9a9a4"), mat="hs_main", jitter=0.0)
+    p.add(rbox((0.21, 0.03, 0.14), (0.3, h + 0.125, -0.08), 0.012, 2, rot=(0, 12, 0)), rgb("#c58f8c"), mat="hs_main", jitter=0.0)
+    p.add(blob((0.3, h + 0.085, -0.15), (0.015, 0.02, 0.01), 1), C("brass"), mat="hs_brass", jitter=0.0)
+    p.add(cyl((0.08, h + 0.025, -0.12), (0.08, h + 0.12, -0.12), 0.035, 0.028, 12), rgb("#a9cfd6"), mat="hs_main", jitter=0.0)
+    p.add(blob((0.08, h + 0.145, -0.12), (0.018, 0.022, 0.018), 2), C("brass"), mat="hs_brass", jitter=0.0)
+    p.add(rbox((0.2, 0.035, 0.15), (-0.12, h + 0.04, -0.1), 0.014, 2, rot=(0, -8, 0)), rgb("#f1e6d2"), mat="hs_cloth", jitter=0.0)
+    p.add(rbox((0.19, 0.03, 0.14), (-0.12, h + 0.072, -0.1), 0.014, 2, rot=(0, -3, 0)), rgb("#a9c4b4"), mat="hs_cloth", jitter=0.0)
     p.add(cyl((-0.35, h + 0.02, 0.0), (-0.35, h + 0.08, 0.0), 0.06, 0.05, 10), C("chimney_pot"), mat="hs_main", jitter=0.0)
     return p
 
@@ -427,8 +471,139 @@ def build_armchair(seed=31):
         p.add(tube([(x, 0.62, -0.38), (x, 0.66, 0.0), (x, 0.66, 0.32)], 0.12, 12, True), col, mat="hs_cloth", jitter=0.0, uv_scale=3.5)   # fine weave (AD r23: big weave moires)
     for x in (-0.38, 0.38):
         for z in (-0.32, 0.32):
-            p.add(cyl((x, 0.0, z), (x, 0.14, z), 0.04, 0.05, 10), C("timber_light"), mat="hs_wood", jitter=0.0)
+            p.add(cyl((x, 0.0, z), (x, 0.14, z), 0.04, 0.05, 10), C("timber_light"), mat="hs_pine", jitter=0.0)
     p.add(blob((0.15, 0.72, 0.12), (0.2, 0.16, 0.08), 3, 0.05, 3), rgb("#f2cc7a"), mat="hs_cloth", jitter=0.0, uv_scale=3.5)   # fine weave (AD r23: big weave moires)   # cushion
+    return p
+
+
+# ================================================================== clutter round two
+def build_curtains(seed=41):
+    """Wall piece for a window segment: brass rod, valance and two tied-back panels (linen, dusty-rose hem band)."""
+    p = Piece("decor_curtains")
+    W, yt, yb, zf = 0.7, 2.86, 1.2, -0.11
+    p.add(cyl((-W - 0.06, yt, zf), (W + 0.06, yt, zf), 0.016, segs=8), C("brass"), mat="hs_brass", jitter=0.0)
+    for sx in (-1, 1):
+        p.add(blob((sx * (W + 0.08), yt, zf), (0.035, 0.035, 0.035), 2), C("brass"), mat="hs_brass", jitter=0.0)
+        p.add(cyl((sx * (W - 0.02), yt, 0.0), (sx * (W - 0.02), yt, zf), 0.01, segs=6), C("brass"), mat="hs_brass", jitter=0.0)
+        nu, nv = 12, 22
+        tie = 1.72
+        for layer in (0, 1):
+            bm = bmesh.new()
+            g = []
+            for i in range(nu + 1):
+                col = []
+                for j in range(nv + 1):
+                    u, y = i / nu, yt - (yt - yb) * j / nv
+                    d = abs(y - tie)
+                    wdt = 0.3 - 0.17 * math.exp(-(d / 0.3) ** 2) + (0.03 if y < tie else 0.0)      # gathered at the tie-back
+                    x = sx * (W - wdt * u)
+                    z = zf - 0.012 + 0.03 * math.sin(u * math.pi * 4.0) * (0.5 + 0.5 * min(1.0, d / 0.4)) - 0.012 * layer
+                    col.append(bm.verts.new((x, y, z)))
+                g.append(col)
+            for i in range(nu):
+                for j in range(nv):
+                    q = (g[i][j], g[i][j + 1], g[i + 1][j + 1], g[i + 1][j])
+                    bm.faces.new(q if (layer == 0) == (sx > 0) else tuple(reversed(q)))
+            n0 = len(p.bm.faces)
+            p.add(bm, [1, 1, 1, 0], mat="hs_cloth", jitter=0.0, sharp=80.0, uv_scale=2.5)
+            cream, hem = lin("#f3e9d6"), lin("#d7a39c")
+            recolour_new(p, n0, lambda co: hem if (yb + 0.1 < co.y < yb + 0.2 or yb + 0.24 < co.y < yb + 0.27) else cream)
+        p.add(tube([(sx * (W + 0.0), tie + 0.02, zf + 0.02), (sx * (W - 0.07), tie - 0.02, zf - 0.06), (sx * (W - 0.14), tie + 0.02, zf + 0.02)], 0.012, 6, True),
+              C("rope"), mat="hs_rope", jitter=0.0)
+    # scalloped valance
+    for k in range(7):
+        x = -W + (k + 0.5) * 2 * W / 7
+        p.add(rbox((2 * W / 7 + 0.01, 0.2, 0.035), (x, yt - 0.07, zf - 0.03), 0.015, 2), rgb("#f3e9d6"), mat="hs_cloth", jitter=0.02, uv_scale=2.5)
+        p.add(blob((x, yt - 0.18, zf - 0.03), (W / 7, 0.06, 0.02), 2), rgb("#d7a39c"), mat="hs_cloth", jitter=0.0, uv_scale=2.5)
+    return p
+
+
+def build_plant(seed=43):
+    """Floor plant: terracotta pot with a saucer and long arching blade leaves (flat tapered blades, not blobs)."""
+    rnd = R(seed)
+    p = Piece("decor_plant")
+    pot = rgb("#c98866")
+    p.add(cyl((0, 0.0, 0), (0, 0.025, 0), 0.2, 0.21, 20), pot, mat="hs_main", jitter=0.0)
+    p.add(cyl((0, 0.02, 0), (0, 0.3, 0), 0.14, 0.19, 20), pot, mat="hs_main", jitter=0.03)
+    p.add(tube([(math.cos(a) * 0.19, 0.3, math.sin(a) * 0.19) for a in [2 * math.pi * k / 20 for k in range(21)]], 0.022, 6, False), pot, mat="hs_main", jitter=0.0)
+    p.add(cyl((0, 0.27, 0), (0, 0.29, 0), 0.175, 0.175, 16), C("soil"), mat="hs_main", jitter=0.0)
+    for k in range(13):
+        a = 2 * math.pi * k / 13 + rnd.uniform(-0.2, 0.2)
+        L = rnd.uniform(0.5, 0.85) * (1.0 if k % 3 else 0.65)
+        lean = rnd.uniform(0.25, 0.75)
+        d = Vector((math.cos(a), 0, math.sin(a)))
+        path, radii = [], []
+        for i in range(9):
+            t = i / 8
+            out = lean * L * (t ** 1.6)
+            up = L * (t - 0.42 * lean * t * t * 1.4)
+            path.append((d.x * (0.04 + out), 0.28 + up, d.z * (0.04 + out)))
+            radii.append(0.012 + 0.05 * math.sin(math.pi * min(1.0, t * 1.15)) ** 0.8 * (1 - 0.6 * t))
+        col = C("leaf_dark") if k % 3 == 0 else C("leaf")
+        n0 = len(p.bm.faces)
+        p.add(tube(path, radii, 6, True, flat=0.16, up=(d.x, 0.6, d.z)), col, mat="hs_main", jitter=0.07)
+        base = lin(COL["leaf_dark"] if k % 3 == 0 else COL["leaf"]); tip = lin("#a9cf7a")
+        recolour_new(p, n0, lambda co, L=L: [base[i] + (tip[i] - base[i]) * min(1.0, max(0.0, (co.y - 0.3) / L)) * 0.55 for i in range(3)])
+    return p
+
+
+def build_basket(seed=45):
+    """Woven basket with rolled blankets and two balls of yarn."""
+    p = Piece("decor_basket")
+    wv = rgb("#d6b98a")
+    p.add(cyl((0, 0.0, 0), (0, 0.3, 0), 0.2, 0.26, 24), wv, mat="hs_rope", jitter=0.0, uv_scale=1.0)
+    for y, r in ((0.02, 0.205), (0.3, 0.262)):
+        p.add(tube([(math.cos(a) * r, y, math.sin(a) * r) for a in [2 * math.pi * k / 24 for k in range(25)]], 0.02, 6, False), C("rope"), mat="hs_rope", jitter=0.0)
+    for sx in (-1, 1):
+        p.add(tube([(sx * 0.25, 0.28, -0.07), (sx * 0.31, 0.36, -0.04), (sx * 0.31, 0.36, 0.04), (sx * 0.25, 0.28, 0.07)], 0.014, 6, True), C("rope"), mat="hs_rope", jitter=0.0)
+    for (x, z, c, r, tilt) in ((-0.07, -0.03, "#a9c4b4", 0.075, 12), (0.08, 0.02, "#d7a39c", 0.07, -18), (0.0, 0.1, "#f1e6d2", 0.06, 30)):
+        p.add(tube([(x, 0.2, z), (x + math.sin(math.radians(tilt)) * 0.25, 0.47, z + 0.02)], r, 12, True), rgb(c), mat="hs_cloth", jitter=0.0, uv_scale=2.5)
+    for (x, z, c) in ((0.13, -0.12, "#dcb878"), (-0.14, 0.1, "#96626a")):
+        p.add(blob((x, 0.34, z), (0.065, 0.065, 0.065), 3), rgb(c), mat="hs_cloth", jitter=0.0, uv_scale=4.0)
+    return p
+
+
+def build_clock(seed=47):
+    """Round wall clock with a pine rim, brass hands and a little pendulum."""
+    p = Piece("decor_clock")
+    yc, r = 2.25, 0.2
+    ring = [(math.cos(2 * math.pi * k / 32) * (r + 0.045), yc + math.sin(2 * math.pi * k / 32) * (r + 0.045)) for k in range(32)]
+    inner = [(math.cos(2 * math.pi * k / 32) * r, yc + math.sin(2 * math.pi * k / 32) * r) for k in range(32)]
+    fr = panel_hole(ring, inner, -0.07, -0.005, True, 1, 0.0, 32)
+    bevel(fr, 0.012, 2)
+    p.add(fr, C("timber_light"), mat="hs_pine", jitter=0.0)
+    p.add(cyl((0, yc, -0.03), (0, yc, -0.005), r + 0.005, segs=32), rgb("#f6eedc"), mat="hs_main", jitter=0.0)
+    for k in range(12):
+        a = 2 * math.pi * k / 12
+        s2 = 0.016 if k % 3 == 0 else 0.009
+        p.add(blob((math.sin(a) * r * 0.8, yc + math.cos(a) * r * 0.8, -0.032), (s2, s2, 0.004), 1), rgb("#7a5a40"), mat="hs_main", jitter=0.0)
+    for ang, L, w in ((-55, 0.1, 0.012), (40, 0.15, 0.009)):
+        a = math.radians(ang)
+        p.add(beam((0, yc, -0.04), (math.sin(a) * L, yc + math.cos(a) * L, -0.04), 0.006, w, 0.002, up=(0, 0, 1)), C("iron"), jitter=0.0)
+    p.add(blob((0, yc, -0.045), (0.014, 0.014, 0.008), 1), C("brass"), mat="hs_brass", jitter=0.0)
+    p.add(rbox((0.12, 0.2, 0.05), (0, yc - r - 0.12, -0.035), 0.02, 2), C("timber_light"), mat="hs_pine", jitter=0.0)
+    p.add(cyl((0, yc - r - 0.04, -0.065), (0.02, yc - r - 0.17, -0.065), 0.004, segs=4), C("brass"), mat="hs_brass", jitter=0.0)
+    p.add(blob((0.02, yc - r - 0.18, -0.065), (0.025, 0.025, 0.008), 2), C("brass"), mat="hs_brass", jitter=0.0)
+    return p
+
+
+def build_bedside(seed=49):
+    """Little round bedside table: candle in a brass chamberstick, a book and a mug."""
+    p = Piece("decor_bedside")
+    h = 0.52
+    p.add(cyl((0, h - 0.04, 0), (0, h, 0), 0.25, 0.26, 24), C("timber_light"), mat="hs_pine", jitter=0.0)
+    p.add(cyl((0, h - 0.09, 0), (0, h - 0.04, 0), 0.2, 0.22, 20), C("timber_light"), mat="hs_pine", jitter=0.03)
+    for k in range(3):
+        a = 2 * math.pi * k / 3 + 0.5
+        turned_leg(p, math.cos(a) * 0.16, math.sin(a) * 0.16, 0.0, h - 0.08, 0.026)
+    p.add(rbox((0.2, 0.035, 0.15), (-0.06, h + 0.018, 0.06), 0.01, 1, rot=(0, 20, 0)), rgb("#7f9fb4"), mat="hs_cloth", jitter=0.0)
+    p.add(rbox((0.18, 0.012, 0.135), (-0.06, h + 0.02, 0.06), 0.004, 1, rot=(0, 20, 0)), rgb("#f6ecd6"), mat="hs_main", jitter=0.0)
+    cx, cz, y = 0.08, -0.07, h
+    p.add(cyl((cx, y, cz), (cx, y + 0.02, cz), 0.065, 0.06, 14), C("brass"), mat="hs_brass", jitter=0.0)
+    p.add(cyl((cx, y + 0.02, cz), (cx, y + 0.14, cz), 0.02, 0.019, 10), rgb("#f7efdc"), mat="hs_main", jitter=0.0)
+    p.child("Flame").add(blob((cx, y + 0.17, cz), (0.012, 0.028, 0.012), 1), C("glow"), mat="hs_fire", jitter=0.0)
+    p.add(cyl((-0.12, h, -0.1), (-0.12, h + 0.08, -0.1), 0.038, 0.042, 12), rgb("#d7a39c"), mat="hs_main", jitter=0.0)
+    p.add(tube([(-0.08, h + 0.065, -0.1), (-0.055, h + 0.05, -0.1), (-0.08, h + 0.02, -0.1)], 0.008, 5, True), rgb("#d7a39c"), mat="hs_main", jitter=0.0)
     return p
 
 
@@ -454,6 +629,8 @@ def all_jobs():
         "decor_hydrangea_pink": lambda: build_hydrangea(17, "pink"),
         "furn_bed": build_bed, "furn_table": build_table, "furn_chair": flipped(build_chair), "furn_lamp": build_lamp,
         "furn_dresser": flipped(build_dresser), "furn_armchair": flipped(build_armchair),
+        "decor_curtains": build_curtains, "decor_plant": build_plant, "decor_basket": build_basket,
+        "decor_clock": build_clock, "decor_bedside": build_bedside,
     }
 
 

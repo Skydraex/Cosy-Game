@@ -166,8 +166,10 @@ def window_dressing(p, seed):
     p.add(panel_hole(fo, fi, T * 0.55, T + 0.05, True, 1, 0.0, 40), C("timber_light"), jitter=0.03)
     # glass + mullions
     gz = T * 0.5
-    glass = prism([(x, y) for x, y in reversed(fi)], gz - 0.008, gz + 0.008)
+    glass = prism([(x, y) for x, y in reversed(fi)], gz - 0.008, gz)
     p.add(glass, C("glass"), mat="hs_glass", jitter=0.0)
+    # room side of the pane: its own material so Godot can paint a soft sky/garden view instead of the night glow
+    p.add(prism([(x, y) for x, y in reversed(fi)], gz, gz + 0.008), C("glass"), mat="hs_glassin", jitter=0.0)
     p.add(span_box(-0.025, 0.025, WIN_SILL, WIN_SPRING + hw - 0.01, gz - 0.035, gz + 0.035, 0.012, 1), C("timber_light"), jitter=0.02)
     p.add(span_box(-hw, hw, WIN_SPRING - 0.02, WIN_SPRING + 0.03, gz - 0.035, gz + 0.035, 0.012, 1), C("timber_light"), jitter=0.02)
     # sills
@@ -298,12 +300,46 @@ def build_corner(seed=3):
 
 
 # ================================================================== floor
+def rgb_floor_groove():
+    c = Col(lin("#8f6a48") + [0.0])
+    return c
+
+
+def build_ceiling(n, seed=31):
+    """Plank ceiling with dark cross beams, origin at the room centre. Hidden by the cut-away only when the camera is above it."""
+    rnd = R(seed + n)
+    h = n * U / 2
+    hi = h - T + 0.03
+    p = Piece("ceil_%d" % n)
+    y0 = 3.42
+    p.add(span_box(-hi, hi, y0 + 0.03, y0 + 0.09, -hi, hi, 0.0), Col(lin("#6e5238") + [0.0]), jitter=0.0)
+    bw = 0.3
+    z = -hi
+    while z < hi - 0.01:
+        x = -hi - rnd.uniform(0, 1.5)
+        while x < hi:
+            L = rnd.uniform(1.6, 3.2)
+            xa, xb = max(x, -hi), min(x + L, hi)
+            if xb - xa > 0.15:
+                p.add(span_box(xa + 0.003, xb - 0.003, y0 + rnd.uniform(-0.003, 0.003), y0 + 0.05, z + 0.003, min(z + bw, hi) - 0.003, 0.008, 1),
+                      C("door"), jitter=0.05, uv="long", uv_off=(rnd.uniform(0, 1.2), rnd.uniform(0, 1.0)))
+            x += L
+        z += bw
+    k = 0
+    zc = -h + 0.75
+    while zc < h:
+        p.add(beam((-hi, y0 - 0.1, zc), (hi, y0 - 0.1, zc), 0.2, 0.22, 0.03, sag=0.02), C("timber_dark"), jitter=0.04, seed=seed + k)
+        zc += 1.5
+        k += 1
+    return p
+
+
 def build_floor(n, seed=11):
     """Individual 20 cm boards; each board's UVs land exactly on one board row of the wood_planks texture."""
     rnd = R(seed + n)
     h = n * U / 2
     p = Piece("floor_%d" % n)
-    p.add(span_box(-h, h, -0.16, 0.13, -h, h, 0.03), C("plank_gap"), jitter=0.0)
+    p.add(span_box(-h, h, -0.16, 0.185, -h, h, 0.03), rgb_floor_groove(), jitter=0.0)   # shallow warm grooves, not black holes
     bw = 0.2
     z = -h
     while z < h - 0.01:
@@ -313,7 +349,7 @@ def build_floor(n, seed=11):
             xa, xb = max(x, -h), min(x + L, h)
             if xb - xa > 0.15:
                 row = rnd.randint(0, 5)
-                p.add(span_box(xa + 0.006, xb - 0.006, 0.12, FLOOR_Y + rnd.uniform(-0.004, 0.004), z + 0.006, min(z + bw, h) - 0.006, 0.012, 1),
+                p.add(span_box(xa + 0.003, xb - 0.003, 0.12, FLOOR_Y + rnd.uniform(-0.003, 0.003), z + 0.003, min(z + bw, h) - 0.003, 0.008, 1),
                       C("plank"), jitter=0.06, uv="box", uv_off=(rnd.uniform(0, 1.2), row * bw - z))
             x += L
         z += bw
@@ -792,6 +828,7 @@ def all_jobs():
     jobs["corner"] = build_corner
     for n in (3, 5, 10):
         jobs["floor_%d" % n] = (lambda n=n: build_floor(n))
+        jobs["ceil_%d" % n] = (lambda n=n: build_ceiling(n))
         for st in ("shingle", "thatch"):
             jobs["roof_%d_%s" % (n, st)] = (lambda n=n, st=st: build_roof(n, st, seed=21 + n))
     jobs["door_leaf"] = build_door_leaf

@@ -21,6 +21,7 @@ SURF = {
     "hs_plaster": (["plaster_clean", "plaster"], "plaster", (0.95, 0.9, 0.82)),
     "hs_timber": (["wood_beam"], None, (0.45, 0.28, 0.17)),
     "hs_wood": (["wood_beam_honey", "wood_beam"], None, (0.6, 0.4, 0.24)),
+    "hs_pine": (["wood_beam_honey", "wood_beam"], None, (0.75, 0.55, 0.36)),
     "hs_door": (["wood_planks_honey", "wood_beam_honey", "wood_beam"], None, (0.6, 0.38, 0.22)),
     "hs_cloth": (["fabric_cotton", "fabric_linen", "fabric_canvas"], None, (1, 1, 1)),
     "hs_rope": (["rope"], None, (0.79, 0.64, 0.42)),
