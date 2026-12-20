@@ -219,10 +219,10 @@ def paint_facepaint(n=1024):
         u = (X - cx) * np.cos(a) + (Z - cz) * np.sin(a)
         v = -(X - cx) * np.sin(a) + (Z - cz) * np.cos(a)
         return np.exp(-((u / rx) ** 2 + (v / rz) ** 2))
-    blush = sum(tblob(sx * 0.054, -0.032, 0.024, 0.016, sx * 10) for sx in (1, -1)) * 0.28   # apples, tilted up/out, feathered
-    blush += blob(0.0, -0.046, 0.009, 0.007) * 0.12      # nose tip
-    lid = sum(blob(sx * 0.042, 0.020, 0.022, 0.008, 1.2) for sx in (1, -1)) * 0.12
-    hi = blob(0.0, -0.040 + 0.004, 0.004, 0.004) * 0.55 + blob(0.0, -0.012, 0.0025, 0.018) * 0.22
+    blush = sum(tblob(sx * 0.057, -0.043, 0.030, 0.019, sx * 10) for sx in (1, -1)) * 0.26   # apples, tilted up/out, feathered
+    blush += blob(0.0, -0.051, 0.010, 0.008) * 0.12      # nose tip
+    lid = sum(blob(sx * 0.045, 0.021, 0.022, 0.008, 1.2) for sx in (1, -1)) * 0.12
+    hi = blob(-0.0015, -0.0485, 0.0035, 0.003) * 0.5 + blob(0.0, -0.016, 0.003, 0.014) * 0.10
     for c, w in ((blush_c, blush), (shadow_c, lid), (hi_c, hi)):
         w = np.clip(w, 0, 1)
         tot = a + w * (1 - a)
@@ -232,37 +232,38 @@ def paint_facepaint(n=1024):
     save(np.clip(img, 0, 1), FACE_T + "/facepaint.png", "RGBA")
 
 
+LIP_UP, LIP_LO = 4.8, 6.3      # vermilion border in edge rings from the mouth line (must match facekit.FACE lip_up / lip_lo)
+
+
 def paint_lips(n=512):
-    """Lip shell colour + alpha (front planar, U = x in [-0.035, 0.035], V = z rel. mouth line in [-0.035, 0.035]).
-    The alpha carries the lip SHAPE: defined cupid's bow, full lower lip, soft outer edge; inner gloss highlight band."""
+    """Lip colour + alpha in CANONICAL lip space (the Lips mesh is the head's own lip rings, so colour always sits on the
+    real lip geometry): U = 0.5 + x / (2.5 * mouth half-width)  ->  t = |x| / half-width = |U - 0.5| * 2.5
+                        V = 0.5 +- ring / 20 (upper lip above 0.5, lower lip below; ring = edge loops from the mouth line).
+    Soft border (fades over ~1 ring), cupid's bow, darker inner line, lighter lower-lip centre."""
     y, x = np.mgrid[0:n, 0:n].astype(np.float32)
-    X = ((x + 0.5) / n) * 0.09 - 0.045
-    Z = (1 - (y + 0.5) / n) * 0.09 - 0.045
-    W = 0.035                               # half-width (corner): under the inner half of the iris
-    t = np.clip(np.abs(X) / W, 0, 1)
-    # upper lip outline: two peaks (cupid's bow) at |x| ~ 0.0055 with a dip at the centre, falling to the corner
-    up = 0.0098 * (1 - t ** 2.2) ** 0.75 + 0.0016 * np.exp(-((np.abs(X) - 0.0085) / 0.0045) ** 2) - 0.0016 * np.exp(-(X / 0.0032) ** 2)
-    lo = -0.0135 * (1 - t ** 2.0) ** 0.7
-    lo = lo - 0.0012 * np.exp(-(X / 0.009) ** 2)
-    smile = 0.0032 * t ** 2.2                        # the rest mouth line rises to the lifted corners
-    up = up + smile
-    lo = lo + smile
-    Zl = Z - smile
-    inside = np.minimum(up - Z, Z - lo)
-    a = sstep(-0.0010, 0.0012, inside) * 0.92 * (np.abs(X) < W * 1.02)
-    base = hexf("#CC6670")
-    dark = hexf("#A8485A")
+    U = (x + 0.5) / n
+    V = 1 - (y + 0.5) / n
+    t = np.abs(U - 0.5) * 2.5
+    ring = np.abs(V - 0.5) * 20
+    up = V >= 0.5
+    tc = np.clip(t, 0, 1)
+    b_up = LIP_UP * (1 - tc ** 2.2) ** 0.8 - 0.5 * np.exp(-(t / 0.09) ** 2) + 0.3 * np.exp(-((t - 0.24) / 0.10) ** 2)
+    b_lo = LIP_LO * (1 - tc ** 2.0) ** 0.9
+    border = np.where(up, b_up, b_lo)
+    a = (1 - sstep(border - 0.9, border + 0.5, ring)) * (1 - sstep(0.86, 0.99, t)) * 0.9
+    base = hexf("#C96D72")
+    dark = hexf("#A34E5C")
+    light = hexf("#E48E90")
     col = base[None, None, :] * np.ones((n, n, 1), np.float32)
-    # slightly deeper colour at the mouth line and upper lip, lighter centre of the lower lip
-    line = np.exp(-(Zl / 0.0018) ** 2)
-    col = col * (1 - 0.45 * line[..., None]) + dark * 0.45 * line[..., None]
-    col = col * (1 - 0.18 * (Z > 0)[..., None]) + dark * 0.18 * (Z > 0)[..., None]
-    lower_c = np.exp(-((X / 0.012) ** 2 + ((Z + 0.0075) / 0.0035) ** 2))
-    col = col + (hexf("#E88A90") - col) * (0.30 * lower_c[..., None])
+    line = np.exp(-(ring / 1.3) ** 2)
+    col = col + (dark - col) * (0.45 * line[..., None])
+    col = col + (dark - col) * (0.10 * up[..., None])
+    lower_c = np.exp(-((t / 0.42) ** 2 + ((ring - 3.2) / 1.6) ** 2)) * (~up)
+    col = col + (light - col) * (0.35 * lower_c[..., None])
     img = np.concatenate([col, a[..., None]], -1)
     save(np.clip(img, 0, 1), FACE_T + "/lips.png", "RGBA")
-    # roughness map for the gloss (R channel): 0.22 on the lower-lip highlight band, 0.38 elsewhere
-    rough = 0.36 - 0.10 * lower_c - 0.04 * np.exp(-((X / 0.010) ** 2 + ((Z - 0.005) / 0.0025) ** 2))
+    upper_c = np.exp(-((t / 0.35) ** 2 + ((ring - 3.0) / 1.2) ** 2)) * up
+    rough = 0.40 - 0.14 * lower_c - 0.05 * upper_c
     save(np.stack([rough, rough, rough], -1), FACE_T + "/lips_rough.png", "RGB")
 
 

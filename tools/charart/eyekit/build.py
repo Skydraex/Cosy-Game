@@ -18,82 +18,130 @@ import kitscene as K
 import facekit as FK
 
 
+def head_weights(body, names=("Head", "Jaw", "LeftEye", "RightEye")):
+    n = len(body.data.vertices)
+    w = np.zeros(n)
+    gi = {g.index: g.name for g in body.vertex_groups}
+    for v in body.data.vertices:
+        for e in v.groups:
+            if gi[e.group] in names:
+                w[v.index] += e.weight
+    return w
+
+
 def build_kit(build="soft", iris="green", skin=(0.82, 0.44, 0.31), hair=(0.16, 0.08, 0.05), cut=True):
+    import pickle
+    import cleanhead as CH
+    from mathutils import Vector
+    FK.apply_preset(build)
+    f = FK.FACE
     arm, body = K.load_head(build, cut_z=None)
-    L = FK.landmarks(arm, body, build)
-    frames = [FK.EyeFrame(L["eyes"][s], s) for s in ("Left", "Right")]
-    co = FK.vco(body)
+    co_c = FK.vco(body)
     faces = FK.poly_array(body)
-    # ---- head stylisation (baked)
+    ex = pickle.load(open(f"{FK.ROOT}/tools/charart/cache/v2_{build}_extra.pkl", "rb"))
+    hy = np.array(arm.data.bones["Head"].head_local)
+    # ---- clean MakeHuman head fitted on the cached cranium (hair still fits), cached neck/body kept
+    fd = CH.fit(build, co_c, ex["eyes"][0][1][2], head_weights(body))
+    co = fd["co"]
+    jp = CH.joints(fd)
+    he = CH.helper_eyes(fd)
+    eyez0 = he["Left"][0][2]
+    mid = np.abs(co[:, 0]) < 0.004
+    crown = co[mid & (co[:, 2] > eyez0), 2].max()
+    mo0 = np.array([0.0, jp("oris01")[1], (jp("oris01")[2] + jp("oris05")[2]) / 2])
+    chin0 = co[mid & (co[:, 1] < mo0[1] + 0.03) & (co[:, 2] < mo0[2]), 2].min()
+    wf = FK.sstep(hy[1] + 0.02, hy[1] - 0.05, co[:, 1]) * FK.sstep(eyez0 + 0.06, eyez0 + 0.005, co[:, 2]) * FK.sstep(chin0 - 0.03, chin0 + 0.03, co[:, 2])
+    co[:, 0] *= 1 + (f["face_w"] - 1) * wf
+    W0 = max(2 * np.abs(co[(np.abs(co[:, 2] - z) < 0.002) & (co[:, 1] < hy[1] - 0.04), 0]).max() for z in np.linspace(eyez0 - 0.04, eyez0, 9))
+    chin_t = crown - W0 / f["WH"]
+    neck_z = float(arm.data.bones["Neck"].head_local[2])
+    co, cz, k = CH.lower_face_compress(co, eyez0 - 0.014, chin0, max(chin_t, chin0), neck_z, fd["w"])
+    print("COMPRESS k", round(k, 3), "chin", round(chin0, 4), "->", round(chin_t, 4), "W0", round(W0, 4), "s", round(fd["s"], 3))
+    # ---- landmarks
+    eyes, eyes_old = {}, {}
+    for side in ("Left", "Right"):
+        c, rr = he[side]
+        C = np.array([c[0], c[1] - rr[1] + FK.EYE["R"], c[2]])
+        eyes_old[side] = C.copy()
+        if FK.EYE["half_ipd"] > 0:
+            C[0] = np.sign(c[0]) * FK.EYE["half_ipd"]
+        C[2] += FK.EYE["raise_"]
+        eyes[side] = C
+    L = dict(eyes=eyes, eyes_old=eyes_old, mouth=cz(mo0), head=hy, jaw=cz(jp("jaw")))
+    L["helper"] = {sd: (he[sd][0] + (eyes[sd] - eyes_old[sd]), he[sd][1] * 1.0) for sd in he}
+    frames = [FK.EyeFrame(L["eyes"][s], s) for s in ("Left", "Right")]
+    jw = CH.true_jaw_weights()
+    # ---- face shaping
+    co = co + FK.eye_move_delta(co, L)
     L["mouth"] = FK.find_mouth_line(co, L["mouth"], faces)
-    sty = FK.stylise_deltas(co, L)
-    for k in os.environ.get("NOKEY", "").split(","):
-        if k in sty:
-            sty[k] = sty[k] * 0
-    co1 = co + sum(sty.values())
-    co1 = co1 + FK.eye_move_delta(co1, L)
-    co1 = co1 + FK.nose_delta(co1, faces, L)
-    # landmarks move with the stylisation (eyes are outside every hv_ region, so only the mouth may shift)
-    L["mouth"] = FK.find_mouth_line(co1, L["mouth"], faces)
-    sock = FK.socket_delta(co1, frames) * (0 if os.environ.get("NOSOCK") else 1)
-    mask = np.zeros(len(co), bool)
-    for F in frames:
-        a, b, r, yf = F.ab(co1)
-        mask |= (r < 1.9) & (r > 0.95) & (yf > 0.1)
-    if os.environ.get("SOCKSMOOTH", "0") == "1":
-        sock = FK.laplacian_smooth_delta(co1, faces, sock, mask, iters=3, lam=0.45)
-    co_def = co1 + sock
+    ring, upper, hw, hidden = FK.lip_rings(co, faces, L["mouth"], jw)
+    L["mouth_hw"] = hw
+    L["mouth"][2] = float(co[(ring == 0) & (np.abs(co[:, 0]) < 0.006), 2].mean())
+    if os.environ.get("NOSHAPE") is None:
+        co = FK.mouth_shape(co, faces, ring, upper, hidden, L)
+        co = co + FK.nose_delta3(co, faces, L)
+        co = co + FK.cheek_delta(co, L)
+        co = co + FK.nostril_fill(co, faces, L)[0]
+    sock = FK.socket_delta(co, frames, helper=L["helper"], faces=faces) * (0 if os.environ.get("NOSOCK") else 1)
+    co_def = co + sock
     if os.environ.get("NOORBIT") is None:
         co_def = co_def + FK.orbit_smooth_delta(co_def, faces, frames)
-        co_def = co_def + FK.nose_smooth_delta(co_def, faces, L)
-        co_def = co_def + FK.face_smooth_delta(co_def, faces, L, frames)
+        co_def = co_def + FK.face_smooth3(co_def, faces, L, frames, ring)
     FK.set_co(body, co_def)
-    print("MEASURE", FK.measure(co_def, L, frames))
+    L["mouth_hw"] = float(np.abs(co_def[ring == 0, 0]).max())
+    L["mouth"][2] = float(co_def[(ring == 0) & (np.abs(co_def[:, 0]) < 0.006), 2].mean())
+    L["mouth"][1] = float(co_def[(ring >= 0) & (ring <= 8), 1].min())
+    L["ring"], L["upper"] = ring, upper
+    MS = FK.measure(co_def, L, frames)
+    MS["mouth_w_over_iris"] = round(L["mouth_hw"] / abs(frames[0].C[0]), 2)
+    print("MEASURE", {k: float(v) for k, v in MS.items()})
+    L["measure"] = MS
     # ---- expressions
-    jw = FK.jaw_weights(body)
-    expr = FK.expression_deltas(co_def, L, jw)
-    for k, d in expr.items():
-        FK.add_key(body, k, co_def + d)
-    # ---- head vertex colour: AO-ish neutral + dark mouth interior
+    expr = FK.expression_deltas3(co_def, L, jw, ring, upper, hidden)
+    for kname, d in expr.items():
+        FK.add_key(body, kname, co_def + d)
+    # ---- head vertex colour: neutral + dark mouth interior
     col = np.ones((len(co_def), 3))
-    mo = L["mouth"]
-    box = np.nonzero((np.abs(co_def[:, 0]) < 0.032) & (np.abs(co_def[:, 2] - mo[2]) < 0.02) & (co_def[:, 1] < mo[1] + 0.07))[0]
-    bvh0 = BVHTree.FromPolygons([tuple(v) for v in co_def], faces)
-    from mathutils import Vector
-    for i in box:
-        p0 = Vector(co_def[i]) + Vector((0, -0.0004, 0))
-        hit = bvh0.ray_cast(p0, Vector((0, -1, 0)), 0.08)
-        if hit[0] is not None:
-            col[i] = (0.40, 0.15, 0.17)          # mouth interior (hidden when closed, dark when open)
+    bag = hidden & (np.abs(co_def[:, 2] - L["mouth"][2]) < 0.02) & (np.abs(co_def[:, 0]) < L["mouth_hw"] * 0.97) & (ring < 0)
+    col[bag] = (0.40, 0.15, 0.17)
     FK.set_col(body, col)
     M = FK.kit_materials(skin, hair, iris)
     body.data.materials.clear()
     body.data.materials.append(M["skin"])
+    try:
+        body.cycles.shadow_terminator_offset = 0.25
+    except Exception:
+        pass
     # ---- overlays (FacePaint, Lips) share every head key
     eyez = (L["eyes"]["Left"][2] + L["eyes"]["Right"][2]) / 2
     fr = FK.FACEPAINT_FRAME
-    hy = L["head"][1]
 
     def fp_pred(c, n):
-        return abs(c[0]) < 0.105 and fr["z0"] + 0.005 < c[2] - eyez < fr["z1"] - 0.005 and c[1] < hy - 0.035 and n[1] < -0.15
+        return abs(c[0]) < 0.105 and fr["z0"] + 0.005 < c[2] - eyez < fr["z1"] - 0.005 and c[1] < hy[1] - 0.035 and n[1] < -0.15
+
+    # canonical face space: eyes at x = +-0.045, eye line 0, nose tip -0.052, mouth line -0.085, chin -0.128 (so one paint
+    # texture fits every build)
+    tipz = float(FK.nose_landmarks(co_def, L)[2] - eyez)
+    moz = float(L["mouth"][2] - eyez)
+    chz = float(-MS["H"] * (1 - MS["eye_line"]))
+    kx = 0.045 / abs(frames[0].C[0])
+    L["canon"] = dict(z_actual=[chz - 0.03, chz, moz, tipz, 0.0, 0.09], z_canon=[-0.158, -0.128, -0.085, -0.052, 0.0, 0.09], kx=kx)
 
     def fp_uv(P):
-        return np.stack([(P[:, 0] - fr["x0"]) / (fr["x1"] - fr["x0"]), (P[:, 2] - eyez - fr["z0"]) / (fr["z1"] - fr["z0"])], 1)
+        zc = np.interp(P[:, 2] - eyez, L["canon"]["z_actual"], L["canon"]["z_canon"])
+        return np.stack([(P[:, 0] * kx - fr["x0"]) / (fr["x1"] - fr["x0"]), (zc - fr["z0"]) / (fr["z1"] - fr["z0"])], 1)
     keys = {k: d for k, d in expr.items()}
     paint, _ = FK.overlay_from(body, co_def, keys, "FacePaint", fp_pred, fp_uv, 0.00025, M["facepaint"])
-    h = FK.LIPS_FRAME["half"]
+    # Lips: the vermilion rings themselves (UV: u = x across the mouth, v = 0.5 +- ring / 20 -> canonical lip space)
+    lipset = (ring >= 0) & (ring <= 9)
+    lip_faces = {i for i, fc in enumerate(faces) if all(lipset[v] for v in fc)}
+    rv = np.where(upper, 1.0, -1.0) * np.clip(ring, 0, 10) / 20.0
+    hw = L["mouth_hw"]
 
-    bvh_l = BVHTree.FromPolygons([tuple(v) for v in co_def], faces)
-    from mathutils import Vector as _V
-
-    def lip_pred(c, n):
-        if not (abs(c[0]) < 0.042 and abs(c[2] - mo[2]) < 0.026 and c[1] < mo[1] + 0.03 and n[1] < -0.02):
-            return False
-        return bvh_l.ray_cast(_V(c) + _V((0, -0.0004, 0)), _V((0, -1, 0)), 0.1)[0] is None    # visible from the front
-
-    def lip_uv(P):
-        return np.stack([(P[:, 0] + h) / (2 * h), (P[:, 2] - mo[2] + h) / (2 * h)], 1)
-    lips, _ = FK.overlay_from(body, co_def, keys, "Lips", lip_pred, lip_uv, 0.00012, M["lips"])
+    def lip_uv_idx(used):
+        used = np.array(used)
+        return np.stack([0.5 + co_def[used, 0] / (2 * hw * 1.25), 0.5 + rv[used]], 1)
+    lips, _ = FK.overlay_from(body, co_def, keys, "Lips", None, None, 0.00012, M["lips"], face_idx=lip_faces, uv_idx=lip_uv_idx)
     # ---- eyes
     obs = {"Head": body, "FacePaint": paint, "Lips": lips}
     bvh = BVHTree.FromPolygons([tuple(v) for v in co_def], faces)
