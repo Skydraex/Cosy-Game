@@ -72,6 +72,24 @@ def leaf_card(p, d, s, cell, rnd):
     return bm
 
 
+def strip_card(p, w, h, cell, rnd, yaw):
+    """Narrow hanging leaf card: a vertical strip from the middle of an atlas cell (long drooping leaves)."""
+    bm = bmesh.new()
+    uvl = bm.loops.layers.uv.verify()
+    bm.faces.layers.int.new("lockuv")
+    vs = [bm.verts.new((x * w, 0, y * h)) for x, y in ((-0.5, -1.0), (0.5, -1.0), (0.5, 0.0), (-0.5, 0.0))]
+    f = bm.faces.new(vs)
+    cu, cv = cell
+    uc = cu / 4 + 0.125 + rnd.uniform(-0.03, 0.03)
+    u0, u1 = uc - 0.04, uc + 0.04
+    v1, v0 = 1 - cv / 2 - 0.02, 1 - (cv + 1) / 2 + 0.25
+    for l, (uu, vv) in zip(f.loops, ((u0, v0), (u1, v0), (u1, v1), (u0, v1))):
+        l[uvl].uv = (uu, vv)
+    R = Matrix.Rotation(yaw, 4, "Z") @ Matrix.Rotation(math.radians(rnd.uniform(-12, 12)), 4, "X")
+    bmesh.ops.transform(bm, matrix=Matrix.Translation(p) @ R, verts=bm.verts)
+    return bm
+
+
 def add_leaves(a, center, radii, mats, count, size, seed=0, obj="Canopy", weights=None, bvh=None):
     """Small flat leaf tufts on the canopy surface, tilted outwards: breaks the silhouette into a leafy edge."""
     rnd = random.Random(seed + 777)
@@ -97,7 +115,7 @@ def add_leaves(a, center, radii, mats, count, size, seed=0, obj="Canopy", weight
 
 def add_canopy(a, center, radii, mats, n=16, blob_r=(0.45, 0.7), seed=0, amp=0.18, shell=0.75, blend=0.85,
                obj="Canopy", flat_bottom=0.35, sub=2, weights=None, leaves=None, leaf_size=None, density=1.0,
-               core=0.5, inner=0.66, card_scale=1.0, base_tint=(1, 1, 1), min_cards=10):
+               core=0.45, inner=0.6, card_scale=1.0, base_tint=(1, 1, 1), min_cards=10):
     """Painted-leaf crown (DESIGN v4 / refs): n CLUMPS on an ellipsoid shell, each a dense cluster of alpha-cut
     leaf cards from the leaves atlas around a small dark core, plus a dark inner volume that fills the gaps.
     Inner cards are darker, outer/top cards lighter, so each clump reads as a soft painted ball of leaves."""
@@ -133,9 +151,12 @@ def add_canopy(a, center, radii, mats, n=16, blob_r=(0.45, 0.7), seed=0, amp=0.1
             top = max(0.0, min(1.0, (p.z - (cz - rz)) / (2 * rz)))
             # broad light/shadow masses: sunlit top/outer cards lighter + warmer, under/inner darker + cooler
             lit = max(0.0, min(1.0, 0.55 * top + 0.45 * rd + 0.25 * max(0.0, dlocal.z)))
-            v = 0.55 + 0.5 * lit + rnd.uniform(-0.03, 0.03)
-            warm = lit - 0.5
-            a.add(bm, "leafcard", obj=obj, sharp=None, tint=(v * (1 + 0.08 * warm) * base_tint[0], v * base_tint[1],
+            # three clear tones (AD round 28): deep inner/underside, mid, sunlit warm-yellow top
+            tone = 0.0 if lit < 0.36 else (0.5 if lit < 0.68 else 1.0)
+            lit = 0.45 * lit + 0.55 * tone
+            v = 0.5 + 0.56 * lit + rnd.uniform(-0.03, 0.03)
+            warm = (lit - 0.45) * 1.6
+            a.add(bm, "leafcard", obj=obj, sharp=None, tint=(v * (1 + 0.09 * warm) * base_tint[0], v * base_tint[1],
                                                            v * (1 - 0.14 * warm) * base_tint[2]))
     # dark inner volume so no sky shows through the crown
     if inner > 0:
@@ -417,21 +438,20 @@ def willow():
                base_tint=(1.0, 1.0, 0.72), density=1.1, inner=0.6)
     rnd = random.Random(8)
     # long drooping curtains of leaves
-    for k in range(34):
-        ang = 2 * math.pi * k / 34 + rnd.uniform(-0.08, 0.08)
-        rr = rnd.uniform(2.3, 3.3)
-        p0 = Vector((-0.3 + math.cos(ang) * rr, 0.2 + math.sin(ang) * rr, 5.2 + rnd.uniform(-0.3, 0.3)))
-        out = Vector((math.cos(ang), math.sin(ang), 0)) * rnd.uniform(0.3, 0.6)
-        L = rnd.uniform(2.6, 4.0)
-        nseg = int(L / 0.42)
+    for k in range(72):
+        ang = 2 * math.pi * k / 72 + rnd.uniform(-0.08, 0.08)
+        rr = rnd.uniform(1.6, 3.3)
+        p0 = Vector((-0.3 + math.cos(ang) * rr, 0.2 + math.sin(ang) * rr, 5.25 + rnd.uniform(-0.3, 0.3)))
+        out = Vector((math.cos(ang), math.sin(ang), 0)) * rnd.uniform(0.25, 0.6)
+        L = rnd.uniform(1.6, 4.2)
+        nseg = max(3, int(L / 0.5))
         for q in range(nseg):
-            t = (q + 0.5) / nseg
+            t = q / nseg
             pc = p0 + out * (1 - (1 - t) ** 2) - Vector((0, 0, L * t))
-            sz = (0.95 - 0.45 * t) * rnd.uniform(0.85, 1.1)
-            d = (Vector((math.cos(ang), math.sin(ang), 0)) + Vector((rnd.uniform(-.3, .3), rnd.uniform(-.3, .3), 0.15))).normalized()
-            v = 0.72 + 0.3 * (1 - t) + rnd.uniform(-0.04, 0.04)
-            a.add(leaf_card(pc, d, sz, ATLAS_CELL["leaf_willow"], rnd), "leafcard", obj="Canopy", sharp=None,
-                  tint=(v * 1.0, v * 1.0, v * 0.72))
+            v = 0.7 + 0.34 * (1 - t) + rnd.uniform(-0.04, 0.04)
+            for yaw in (ang + rnd.uniform(-0.5, 0.5), ang + 1.57 + rnd.uniform(-0.5, 0.5)):
+                a.add(strip_card(pc + Vector((rnd.uniform(-.06, .06), rnd.uniform(-.06, .06), 0)), 0.3 * (1 - 0.4 * t), L / nseg * 1.35,
+                                 ATLAS_CELL["leaf_willow"], rnd, yaw), "leafcard", obj="Canopy", sharp=None, tint=(v, v, v * 0.7))
     a.set_proxy("Canopy", (Vector((-0.3, 0.2, 4.4)), Vector((3.6, 3.6, 3.2)), 0.6))
     a.export("trees")
 

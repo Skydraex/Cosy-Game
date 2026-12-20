@@ -28,7 +28,7 @@ MATS = {
     # barks
     "bark": ("#86603f", 0.9), "bark_dark": ("#5f4330", 0.9), "bark_birch": ("#f1ece0", 0.85),
     "bark_birch_mark": ("#3e3632", 0.9), "bark_maple": ("#7b5038", 0.9), "bark_elder": ("#6a5a48", 0.9),
-    "bark_star": ("#b8a8d8", 0.7), "bark_moss": ("#7f9a48", 0.95), "bark_willow": ("#7a6a4a", 0.9),
+    "bark_star": ("#DDD6EA", 0.7), "bark_moss": ("#7f9a48", 0.95), "bark_willow": ("#7a6a4a", 0.9),
     # leaves (foliage shader)
     "leaf_birch": ("#A5C955", 0.9), "leaf_oak": ("#5C9C3A", 0.9), "leaf_maple": ("#B8432F", 0.9),
     "leaf_maple_b": ("#D9822F", 0.9), "leaf_elder": ("#3F7E55", 0.9), "leaf_star": ("#6a74e0", 0.6, "#5a4cff", 0.22),

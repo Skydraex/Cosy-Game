@@ -496,12 +496,12 @@ static func _convert(src: Material, mi: MeshInstance3D, mesh: Mesh, surface: int
 				# dark inner volume behind the cards: must never out-shine them (no backlight glow, no sunny top, no rim)
 				m.set_shader_parameter("translucency", 0.0)
 				m.set_shader_parameter("top_tint", Vector3(1.0, 1.0, 1.0))
-				m.set_shader_parameter("inner_strength", 0.55)
+				m.set_shader_parameter("inner_strength", 0.3)
 				m.set_shader_parameter("hue_variation", 0.05)
 				m.set_shader_parameter("rim_keep", 0.0)
 				m.set_shader_parameter("wrap", 0.25)
 				m.set_shader_parameter("noise_strength", 0.04)
-				m.set_shader_parameter("core_dim", 0.8)
+				m.set_shader_parameter("core_dim", 1.0)     # leaf-shadow green, never black (AD round 28)
 		"stone":
 			if opts.has("_moss_amount"):
 				m.set_shader_parameter("moss_amount", opts["_moss_amount"])
