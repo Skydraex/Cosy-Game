@@ -30,3 +30,33 @@ See team/QA_REPORT.md for the "Fix first" list. Items that are yours to do direc
   `hearthvale/playtest` (default **true** for v0.1). On: crops ripen in ≤2 watered days (one stage/day), regrowers come back
   in 1 day, beds/sleep work at any hour (sleeping after 6:00 → next morning 6:00). Turn off: `ProjectSettings.set_setting("hearthvale/playtest", false)`.
 - Blocker 4: `chest_changed` now carries the uid of the chest the player opened (`Farm.open_chest_uid`), so the panel's uid check passes.
+
+## [from farm] 2026-12-20 18:10 QA blocker 2 closed: cause found + real tool-path test; playtest pacing flag (final doc)
+**Hoe "not tilling" = test timing, not a game bug.** `integration_playtest.gd` `_step_farming` calls `me.face_towards(c0)` and waits
+`frames(3)` (process frames), but the Player turns smoothly in *physics* frames. On the slow studio box the player has not turned
+yet, so the aim is still the neighbouring tile (your NOTE said 11,11 while the tile you check, `tiles[0]` after the string sort, is
+10,11). 11,11 has no soil, so Farm correctly refuses ("Place a garden plot or bed first"). On the fast remote machine the same
+commit PASSES that check (aim 10,11). Please change that step to wait for the turn, e.g.:
+```
+for f in 90:
+    await get_tree().physics_frame
+    var tt: Dictionary = farm.target_tile(me)
+    if f >= 10 and tt.get("tile") == Vector2i(int(k0[0]), int(k0[1])): break
+```
+(The earlier hardening stays: till fires on `tool_impact` or a 1.6 s timeout, busy flag always released, 5 s watchdog.)
+**New test, real path only** (no `farm.till()` etc.): `tests/farm_toolpath_test.gd` = hotbar select → `Player._do_interact(true)`
+(a left click) → `Events.use_item` → Farm → swing → `tool_impact` → host `_rq_tiles`, for hoe, seeds, watering can; growth over days;
+harvest through the interact focus; sleep at noon; watchdog. Remote machine, commit 0c6a985:
+- isolated `res://tests/farm_iso.tscn -- --players=1 --script=res://tests/farm_toolpath_test.gd` → **30 pass / 0 fail**
+- whole world `res://tests/farm_toolpath_full.tscn` (main.tscn, fresh character, starting kit) → **30 pass / 0 fail** (52 s; exit code 1 on any fail)
+- `farm_logic.gd` 147/0, `farm_perms_test.gd` 84/0. Please add `farm_toolpath_full.tscn` to your pre-export checks.
+**Playtest pacing flag (ON for v0.1).** Project setting `hearthvale/playtest` (project.godot `[hearthvale] playtest=true`; a missing
+setting also means ON). `CropData.playtest()` reads `GameState.playtest` first if core ever adds that property. While ON:
+- every crop is ripe after at most 2 watered in-game days, one visible stage per watered day (seedling → growing → ripe); an
+  unwatered day does not grow; regrowing crops (tomato, strawberry, corn) come back after 1 watered day;
+- beds work at any hour: sleeping jumps to 6:00 the next morning (before 6:00: 6:00 the same day) and the morning grows the crops.
+  So a tester can till → plant → water → sleep → water → sleep → harvest in a few minutes.
+- OFF (`playtest=false` in project.godot, or `ProjectSettings.set_setting("hearthvale/playtest", false)` at boot): SPEC timings
+  (2–6 days) and beds only 18:00–6:00. Nothing is saved differently, so the flag can be flipped on an existing save.
+**Farm no longer needs Housing to compile**: `farm_models.gd` reaches HouseKit by path + has_method (pushed main had
+`HouseKit.is_kit_path` used before house_kit.gd was pushed, which broke Farm on the remote machine).

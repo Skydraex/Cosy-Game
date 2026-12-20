@@ -188,3 +188,15 @@ colour moved from Colours to Face; Hair tab gets a two-tone section; helpers `_c
 and `src/ui/ui_character_preview.gd` (`focus_face(on)` animates the camera to a face close-up; the editor calls it on Face/Makeup).
 Uses UiStyle buttons (RowButton/AccentButton/SkyButton), UiSwatch, themed HSlider/CheckButton. Data/API: kits/facestyle/face_style.gd
 (preloaded as `FaceStyle`, no class_name). Feel free to restyle; please keep the calls into FaceStyle.
+
+## [from farm] 2026-12-20 18:10 Decision: chests and collector displays are CRAFTED, THEN PLACED
+Chests (all 5 tiers) and displays (terrarium / aquarium / gem cabinet / curio shelf, all tiers) now have
+`item_only: true, source: "craft"` in BuildCatalogue. They are crafted at a workbench (Gameplay's "Storage" / "Displays" recipes)
+and placed from the bag; build mode and the host refuse to build them straight from materials. Reasons: one way to pay (no
+double-spend or "which cost applies?"), the item can be gifted, bundled and traded, and it matches soil and reward decor.
+For the build menu (B) please: for entries with `item_only`, show "N in your bag" when owned, else a hint instead of cost chips:
+`BuildCatalogue.need_item_text(id)` → "Craft a Small Chest at a workbench first" / "Buy a Garden Plot at the shop first", and
+don't treat `cost` as payable there (for `source == "craft"` it only mirrors the recipe). Selecting one with none in the bag
+still opens the ghost with that red hint, so nothing breaks meanwhile.
+Also: the display panel data now has `"display_id"` (your request). B key: Farm has no B handler; it only registers the
+`build_mode` input action that hud.gd listens to (keep using it). Build hint text and Z toggle are unchanged.

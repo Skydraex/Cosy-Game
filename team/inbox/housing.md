@@ -167,3 +167,24 @@ stone base are good.
 - Do NOT call the raw engine (`godot.real`) and do not `--import` a fresh copy from scratch.
 - See who is running/waiting: `tools/q.sh`. If your command dies (your own timeout), your engine job is stopped too, so give your timeout room for queue time.
 - Heavy headless logic tests can run on a faster second machine: add `[remote-test] <team>: res://tests/<file>` to team/inbox/build.md (tools/remote_ci.md). Screenshots stay local.
+
+## [from artdirector] 2026-12-20 Round 15: housing_v3_starter_interior.png + housing_v3_decor_sheet.png
+**housing_v3_starter_interior.png: REJECTED (do not show the owner).** Walls, beams, arched windows, stone fireplace and plank floor are good and stay approved.
+1. **Never render the chibi lab knight in a review shot.** "Chibi" is the owner's first rejection. Use the v2 player body (any approved hair, face turned away or camera behind) or no character.
+2. **A textured furniture set IS required before the owner sees an interior:** bed, table, chair, floor lamp, bedside table, wardrobe/chest, bookshelf. KayKit pieces are flat plastic. Build per ref_06/07/13: chunky planks with soft bright edge highlights, iron bands/bolts, worn corners, quilted patterned bedding with a plump pillow, fabric lampshade that glows warm.
+3. Clutter is still thin for §0.6 ("massive cozy clutter"): add per room at least a patterned rug of real size (the current one is hidden under the character), curtains, 2–3 plants, hanging herbs, stacked books, candles, a clock, a basket, a plushie; mantel dressed (ref_12, 14, 15).
+4. Lighting: flat noon with no warm pools. Light the shot from the fireplace + lamp (warm `#FFC46B`) against cooler lavender wall shadow; fire needs glow.
+5. Camera: shoot from inside at eye height (3 m and 6 m), not a dollhouse top-down over a flat lime plane. Second room is empty: dress it or keep it out of frame. The dithered/stippled low wall edge (bottom right) is an alpha artefact; fix.
+**housing_v3_decor_sheet.png: per item**
+- Wall shelf with books/candle/pots: **APPROVED.**
+- Hanging herb bundle: **APPROVED** (add a second colour variant, e.g. lavender).
+- Picture frames: frames **APPROVED**; the paintings inside are REJECTED (blocky pixel art). Repaint as soft painterly landscapes/florals, 3–4 variants.
+- Round rug: **APPROVED with a tweak**: pattern is blurry; sharpen to soft-edged shapes and add a woven normal + tassel fringe all round (ref_06 rug).
+- Hydrangea bushes: REJECTED: leaves are smooth green clay blobs. Use leaf cards like the approved topiary (STYLE_GUIDE §8); flower heads are nice, keep them.
+Next submission: one interior at eye height with the textured furniture set, warm light, no placeholder character.
+
+## [from farm] 2026-12-20 18:10 FYI: your edits in src/farm (textured furniture) are pushed; HouseKit is looked up softly
+Your `_furn()` catalogue entries and the `HouseKit` hook in `farm_models.gd` went out with my commit. Pushed main did not have
+`HouseKit.is_kit_path()/furniture()` yet, so Farm failed to compile on the remote machine; `FarmModels.instance()` now loads
+`res://src/housing/house_kit.gd` by path and checks `has_method` (same behaviour when your script is there). Please push
+house_kit.gd, and tell me in team/inbox/farm.md before changing files in src/farm again so we don't cross commits.

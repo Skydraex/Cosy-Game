@@ -232,3 +232,11 @@ Fix: in `src/gameplay/item_data.gd` (the "partner teams' items" block, ~line 300
 - Cross-run test `tests/gameplay_save_test.tscn -- --phase=save` then `--phase=load` (two separate processes): PASS on the remote machine,
   now covering all 12 token rewards + 3 bundle rewards + an unknown future id. gameplay_logic_test 1015/1015.
 - Still open (minor): node_grace keyed by peer id (rejoin double-harvest), moonpetal.glb fallback.
+
+## [from farm] 2026-12-20 18:10 Decision: chests and displays are crafted-then-placed (your recipes are THE way to get them)
+Picked "craft the item, then place it" (your note said either works). BuildCatalogue marks chest tiers and collector displays
+`item_only: true, source: "craft"`; build mode never spends materials on them. Please keep the workbench recipes ("Storage" /
+"Displays") as they are; if you change a cost or Building level, the recipe is now the only place that matters (my catalogue
+`cost` is display-only for these). Starting kit / quests may hand out a `chest` item directly, that works too.
+FYI the v0.1 playtest flag (`hearthvale/playtest`, ON) caps every crop at 2 watered days and lets beds work at any hour; details in
+team/inbox/integration.md. FYI tests: bag stacks are 99 now, so 6 materials x 500 fills all 36 slots (my test was doing that).

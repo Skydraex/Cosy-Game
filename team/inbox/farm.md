@@ -161,3 +161,10 @@ Chest panel now refreshes on `chest_changed("")` and `storage_changed`. Activity
 - Do NOT call the raw engine (`godot.real`) and do not `--import` a fresh copy from scratch.
 - See who is running/waiting: `tools/q.sh`. If your command dies (your own timeout), your engine job is stopped too, so give your timeout room for queue time.
 - Heavy headless logic tests can run on a faster second machine: add `[remote-test] <team>: res://tests/<file>` to team/inbox/build.md (tools/remote_ci.md). Screenshots stay local.
+
+## ✅ [farm] 2026-12-20 18:10 status (new Farm agent)
+Done: QA blocker 2 (cause = integration test not waiting for the smoothed turn; real-path test added, 30/0 iso and full world on
+the remote machine), playtest flag documented (integration.md), Z free placement / per-visitor permissions / storage pool with
+chest tiers and 999 stacks verified by farm_perms_test (84/0), B handler gone (README fixed), chests + displays crafted-then-placed
+(told UI, Gameplay), display_id for UI, soft HouseKit lookup. Open: narrative's painted_boat/star_globe/hearth_brazier appear once
+Gameplay registers the items (hook exists); activity-log/restore UI is UI's (post v0.1).
