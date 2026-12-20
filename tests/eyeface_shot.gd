@@ -40,6 +40,7 @@ func _ready() -> void:
 	ground.material_override = gm
 	add_child(ground)
 	var ok := true
+	CharArtV2.use_face_kit = true
 	print("[eyeface] kit slim=", CharArtV2.has_face_kit("slim"), " soft=", CharArtV2.has_face_kit("soft"))
 	var model = CharacterModel.new()
 	add_child(model)
