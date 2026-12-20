@@ -380,6 +380,17 @@ func _step_fishing() -> void:
 	if fm == null or w == null: return skip("no Fishing/World")
 	var spots: Array = w.get_spawn_points("fish_spot") if w.has_method("get_spawn_points") else []
 	check(spots.size() > 0, "world has fish spots (%d)" % spots.size())
+	# open water only offers a cast while the rod is the selected hotbar item (as in play): select it
+	for i in Inventory.slots.size():
+		var sl = Inventory.slots[i]
+		if sl is Dictionary and ItemDB.get_item(String(sl.get("id", ""))).get("tool", "") == "rod":
+			if i >= Inventory.HOTBAR:
+				Inventory.slots[i] = Inventory.slots[0]
+				Inventory.slots[0] = sl
+				i = 0
+			Inventory.select(i)
+			break
+	check(fm.holding_rod(), "fishing rod selected on the hotbar")
 	var cast := {}
 	for sp in spots.slice(0, 12):
 		# walk from the spot toward the village until we're on land, then face the water
