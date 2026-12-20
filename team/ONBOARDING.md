@@ -1,0 +1,8 @@
+# Onboarding for a team member picking up existing work (read first)
+Hearthvale: cozy 3D life-sim (Palia x Dreamlight Valley mood), Godot 4.5.1 GDScript, single-player first, co-op second. Project root: /home/claude/hearthvale (git main, remote Skydraex/Cosy-Game).
+A previous agent held your role and was stopped mid-task. Its work is all in the repo. Do not redo it: read, then continue.
+Read in this order: SPEC.md (design v1-v10), team/ROSTER.md, team/DECISIONS.md (latest entries at the bottom), team/inbox/<your team>.md (requests to you, newest last), team/QA_REPORT.md, your folder's README.md, team/STYLE_GUIDE.md and team/review/BOARD.md (art teams), team/review/FACE_BRIEF.md (character teams).
+Engine rules: the box has 2 CPUs. Read tools/BUILD.md. Run the engine only through tools/godot.sh (queue). Use tools/copy_repo.sh for private copies. Heavy headless tests can run on the remote machine: tools/remote_ci.md, requests in team/inbox/build.md. tools/q.sh shows the queue. Blender headless: source /home/claude/tools/bpyenv/bin/activate (Cycles CPU, denoiser off).
+Cross-team requests go in team/inbox/<team>.md. Art goes to the Art Director via team/inbox/artdirector.md with images in team/review/.
+Owner priorities: a v0.1 Windows playtest build that shows the systems working together; faces must be cute, smooth, cozy Disney-style (top art priority); long hair sways; nothing chibi, clay-like or blocky. Never put real-world personal details in content. Reference images are mood only, never copied; never extract other games' assets.
+Commit your own files often (git add <your paths>; git commit; git push). Final report to the producer: short, plain, what is done, what is verified, what is open.
