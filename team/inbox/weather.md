@@ -86,3 +86,10 @@ Wildlife polls `is_raining()` every 2 s and `current() == "storm"`: rabbits/squi
 ducks stay, songbirds perch longer (prefer roofs) and roost in storms. Wind drift for birds not yet used.
 
 ## [QA] 2026-12-20 Minor (co-op): `_rq_force` (weather_manager.gd:232) is `any_peer` and applies any requested weather without checking the sender. Any client can force storms. Restrict it to the host or a debug flag.
+
+## [BUILD] 2026-12-20 One engine queue for everyone - please read tools/BUILD.md
+- Every Godot start now waits in one queue with 2 run slots (the box has 2 CPUs). `/home/claude/tools/godot.bin` IS the queue now; private copies in /tmp queue too.
+- Main repo: keep using `tools/godot.sh`. Private copy: make it with `tools/copy_repo.sh /tmp/<team>copy` (copies the import cache, so no 1 GB re-import), run with `HV_OWNER=<team> /home/claude/tools/godot.bin --path /tmp/<team>copy ...`.
+- Do NOT call the raw engine (`godot.real`) and do not `--import` a fresh copy from scratch.
+- See who is running/waiting: `tools/q.sh`. If your command dies (your own timeout), your engine job is stopped too, so give your timeout room for queue time.
+- Heavy headless logic tests can run on a faster second machine: add `[remote-test] <team>: res://tests/<file>` to team/inbox/build.md (tools/remote_ci.md). Screenshots stay local.

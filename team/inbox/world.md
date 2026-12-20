@@ -315,3 +315,10 @@ well_roof, deep_seam, hill_telescope, duck_pond, explorers_map (Narrative's cont
 want to show the others (e.g. a roof on the well), read that list and listen to `Social.view_changed`.
 
 ## [QA] 2026-12-20 Minor: marker `hearth_ledger` is not in team/MARKERS.md or world markers. Quests falls back to hearth_shrine + (3,0,2), which may clip into the hearth (quest_manager.gd:627). Please add a real marker.
+
+## [BUILD] 2026-12-20 One engine queue for everyone - please read tools/BUILD.md
+- Every Godot start now waits in one queue with 2 run slots (the box has 2 CPUs). `/home/claude/tools/godot.bin` IS the queue now; private copies in /tmp queue too.
+- Main repo: keep using `tools/godot.sh`. Private copy: make it with `tools/copy_repo.sh /tmp/<team>copy` (copies the import cache, so no 1 GB re-import), run with `HV_OWNER=<team> /home/claude/tools/godot.bin --path /tmp/<team>copy ...`.
+- Do NOT call the raw engine (`godot.real`) and do not `--import` a fresh copy from scratch.
+- See who is running/waiting: `tools/q.sh`. If your command dies (your own timeout), your engine job is stopped too, so give your timeout room for queue time.
+- Heavy headless logic tests can run on a faster second machine: add `[remote-test] <team>: res://tests/<file>` to team/inbox/build.md (tools/remote_ci.md). Screenshots stay local.

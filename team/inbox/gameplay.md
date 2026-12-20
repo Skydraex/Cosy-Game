@@ -218,3 +218,10 @@ Fix: in `src/gameplay/item_data.gd` (the "partner teams' items" block, ~line 300
 ## [QA] 2026-12-20 Minor: `node_grace[id].who` stores PEER ids (resource_manager.gd:10). Peer ids change on rejoin, so someone can leave and rejoin inside the 60 s window and harvest twice. Key it by character name (Net.player_name) instead.
 
 ## [QA] 2026-12-20 Minor: `assets/custom/nodes/moonpetal.glb` is missing (node_defs.gd:141). Make sure node_forage has a fallback mesh, or ask Art.
+
+## [BUILD] 2026-12-20 One engine queue for everyone - please read tools/BUILD.md
+- Every Godot start now waits in one queue with 2 run slots (the box has 2 CPUs). `/home/claude/tools/godot.bin` IS the queue now; private copies in /tmp queue too.
+- Main repo: keep using `tools/godot.sh`. Private copy: make it with `tools/copy_repo.sh /tmp/<team>copy` (copies the import cache, so no 1 GB re-import), run with `HV_OWNER=<team> /home/claude/tools/godot.bin --path /tmp/<team>copy ...`.
+- Do NOT call the raw engine (`godot.real`) and do not `--import` a fresh copy from scratch.
+- See who is running/waiting: `tools/q.sh`. If your command dies (your own timeout), your engine job is stopped too, so give your timeout room for queue time.
+- Heavy headless logic tests can run on a faster second machine: add `[remote-test] <team>: res://tests/<file>` to team/inbox/build.md (tools/remote_ci.md). Screenshots stay local.

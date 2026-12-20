@@ -5,7 +5,8 @@
 #  - Each job is registered in /tmp/hv_jobs/<pid> so tools/q.sh can show it.
 #  - Main-repo runs that did not come via tools/godot.sh are re-routed through it (cache lock).
 #  - A private-copy --import first seeds the copy's .godot cache from main (no 1 GB re-import).
-#  - HV_TIMEOUT (seconds) is a run timeout that starts AFTER the slot is taken (queue time is free).
+#  - HV_TIMEOUT (seconds, default 2400) is a run timeout that starts AFTER the slot is taken (queue time is free).
+#  - If the caller dies (its own timeout fired, agent gave up), the engine is stopped: no orphans hold slots.
 REAL=/home/claude/tools/godot.real
 MAIN=/home/claude/hearthvale
 SLOTS=${HV_SLOTS:-2}
@@ -55,22 +56,43 @@ mkdir -p $JOBS
 OWNER=${HV_OWNER:-$(basename "$PROJ")}
 DESC="$*"; DESC=${DESC:0:200}
 reg() { printf 'state=%s\nowner=%s\nproj=%s\nqueued=%s\nstarted=%s\nargs=%s\n' "$1" "$OWNER" "$PROJ" "$Q" "$2" "$DESC" > $JOBS/$$; }
-Q=$(date +%s); reg queued ""
+Q=$(date +%s); reg queued ""; CALLER0=$PPID
 
-# Take the gate (one waiter at a time hunts for a slot -> roughly first come first served).
-exec 8>$GATE
-flock 8
+# Main-repo import/export = priority: skips the gate, and normal waiters hold back while it waits.
+PRIO=0
+if [ "$PROJ" = "$MAIN" ]; then for a in "$@"; do case "$a" in --import|--export-release|--export-debug|--export-pack) PRIO=1;; esac; done; fi
+prio_waiting() { for f in $JOBS/prio.*; do [ -e "$f" ] || continue; kill -0 ${f##*.} 2>/dev/null && return 0; rm -f "$f"; done; return 1; }
+if [ $PRIO = 1 ]; then touch $JOBS/prio.$$; else
+  # Take the gate (one waiter at a time hunts for a slot -> roughly first come first served).
+  exec 8>$GATE
+  flock 8
+fi
 while true; do
+  if [ $PRIO = 0 ] && prio_waiting; then sleep 2; continue; fi
   for i in $(seq 1 $SLOTS); do
     exec 9>/tmp/hearthvale_slot$i
     if flock -n 9; then
-      exec 8>&-                 # release gate for the next waiter
+      exec 8>&-; rm -f $JOBS/prio.$$   # release gate / priority mark for the next waiter
       export HV_SLOT_HELD=$i
       reg "running(slot$i)" "$(date +%s)"
-      if [ -n "$HV_TIMEOUT" ]; then exec timeout -k 15 "$HV_TIMEOUT" $REAL "$@"; fi
-      exec $REAL "$@"
+      # Run as a child and watch the caller: if whoever started us dies (e.g. their own `timeout`
+      # killed flock/godot.sh), stop the engine so orphans never hold a slot.
+      CALLER=$PPID
+      timeout -k 15 "${HV_TIMEOUT:-2400}" $REAL "$@" &
+      CHILD=$!
+      trap 'kill -TERM $CHILD 2>/dev/null; wait $CHILD; exit 143' TERM INT HUP
+      while kill -0 $CHILD 2>/dev/null; do
+        if ! kill -0 $CALLER 2>/dev/null || [ "$(ps -o ppid= -p $$ | tr -d ' ')" != "$CALLER" ]; then
+          echo "[godot.bin] caller $CALLER gone - stopping orphaned engine job" >&2
+          kill -TERM $CHILD 2>/dev/null; sleep 5; kill -KILL $CHILD 2>/dev/null; rm -f $JOBS/$$; exit 143
+        fi
+        sleep 3 & wait $!
+      done
+      wait $CHILD; RC=$?; rm -f $JOBS/$$; exit $RC
     fi
     exec 9>&-
   done
+  if ! kill -0 $CALLER0 2>/dev/null || [ "$(ps -o ppid= -p $$ | tr -d ' ')" != "$CALLER0" ]; then
+    echo "[godot.bin] caller gone while queued - leaving queue" >&2; rm -f $JOBS/$$ $JOBS/prio.$$; exit 143; fi
   sleep 2
 done

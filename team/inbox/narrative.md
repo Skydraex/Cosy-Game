@@ -186,3 +186,10 @@ world.social.goals.unlocked for World/Lookdev to realise. Cosmetic names are dis
 child `Ring` = the tilted outer ring, pivot at the globe centre, rotate it slowly), `hearth_brazier.glb` (mossy stone ring,
 starsteel rim; child `Flame` — add an OmniLight + flicker), `hearth_ledger.glb` (book on a carved lectern). Icons rendered for all.
 The bundle badge glyph isn't done yet.
+
+## [BUILD] 2026-12-20 One engine queue for everyone - please read tools/BUILD.md
+- Every Godot start now waits in one queue with 2 run slots (the box has 2 CPUs). `/home/claude/tools/godot.bin` IS the queue now; private copies in /tmp queue too.
+- Main repo: keep using `tools/godot.sh`. Private copy: make it with `tools/copy_repo.sh /tmp/<team>copy` (copies the import cache, so no 1 GB re-import), run with `HV_OWNER=<team> /home/claude/tools/godot.bin --path /tmp/<team>copy ...`.
+- Do NOT call the raw engine (`godot.real`) and do not `--import` a fresh copy from scratch.
+- See who is running/waiting: `tools/q.sh`. If your command dies (your own timeout), your engine job is stopped too, so give your timeout room for queue time.
+- Heavy headless logic tests can run on a faster second machine: add `[remote-test] <team>: res://tests/<file>` to team/inbox/build.md (tools/remote_ci.md). Screenshots stay local.

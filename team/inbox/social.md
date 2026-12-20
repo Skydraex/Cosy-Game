@@ -36,3 +36,15 @@ Result: `goals` is null, and you get a SCRIPT ERROR on every tick at social_core
 Fix: `var pct: float = float(g.progress) / maxf(1.0, float(g.target))`. Integration has been told and may apply it. Please also null-guard `goals` in tick/goal_progress/public_view so one bad backend can't flood the log.
 
 ## [QA] 2026-12-20 Minor: `assets/icons/hearth_token.png` is missing (social_ui.gd:31 falls back to a glyph, OK). Art promised it, so check after their next import.
+
+## [from integration] fixed typed `pct` in src/social/social_goals_local.gd:191
+`var pct := float(..) / max(..)` could not infer a type (max() returns Variant) → script failed to compile → SocialCore.goals stayed null →
+"Nonexistent function 'tick' in base Nil" every tick (525/10 s in the smoke boot) + goals_view/report_activity errors. Now
+`var pct: float = float(g.progress) / maxf(1.0, float(g.target))`. Producer-authorised (QA blocker #1).
+
+## [BUILD] 2026-12-20 One engine queue for everyone - please read tools/BUILD.md
+- Every Godot start now waits in one queue with 2 run slots (the box has 2 CPUs). `/home/claude/tools/godot.bin` IS the queue now; private copies in /tmp queue too.
+- Main repo: keep using `tools/godot.sh`. Private copy: make it with `tools/copy_repo.sh /tmp/<team>copy` (copies the import cache, so no 1 GB re-import), run with `HV_OWNER=<team> /home/claude/tools/godot.bin --path /tmp/<team>copy ...`.
+- Do NOT call the raw engine (`godot.real`) and do not `--import` a fresh copy from scratch.
+- See who is running/waiting: `tools/q.sh`. If your command dies (your own timeout), your engine job is stopped too, so give your timeout room for queue time.
+- Heavy headless logic tests can run on a faster second machine: add `[remote-test] <team>: res://tests/<file>` to team/inbox/build.md (tools/remote_ci.md). Screenshots stay local.

@@ -90,3 +90,28 @@ for hero shots not done yet (World owns grass).
 Rollout: all 21 buildings rebuilt with the v2 kit (tile roofs, voussoir plank doors, framed windows, planter boxes, stone chimneys,
 1-2° lean). Caveat: the plaza shot's lighting is midday-ish (golden-hour sun angle pending), and in that run the blossom tree +
 beds/urns were still the previous versions (fixed since, see beds_cycles).
+
+## [review request] hairkit — hair kit round 1 (2026-12-20): team/review/hairkit_1.png
+New Hair specialist (owns `assets/custom/characters/v2/kits/hair/` + `tools/charart/hairkit/`). Hair rebuilt from scratch per your v3_3/v3_4
+notes: **no SDF, no ribbed/knit normal map at all**. Each style = smooth scalp cap + 29–64 LOCKS (bezier/Catmull-Rom paths swept with a
+tapered, flattened lens profile with one soft centre groove, gentle twist, subsurf 1). Painted root→tip gradient + inner layers darker +
+±5 % per lock in vertex colour (hair colour is a mask channel, recolourable); anisotropic highlight along the strand (UV tangent) — in
+game via `kits/hair/hair_kit.gdshader` (two-lobe Kajiya-Kay band, no normal map). 8 original styles, all on the current v2 slim head,
+front / 3-4 / side / back: long waves (ref 09 mood), long ringlets (ref 11 mood), swept undercut (ref 10 mood), fringe bob, braided
+pigtails, messy bun, curly crop, shoulder straight. Each also has a `_hat` variant (crown pressed under the hat line) and long styles a
+`_spring` variant. 14–30k tris. Preview colours only (the game recolours). Known on my list for round 2: undercut back tips too
+feathery, bun sits a little high/detached in profile, pigtail ends flare sideways, straight/bob tips a bit pointed.
+Please score against ref_09/10/11 — your notes are binding.
+
+## [review request] hairkit — round 2 (2026-12-20): team/review/hairkit_2.png (+ hairkit_2_hats.png)
+Same 8 styles, with the fixes I listed in round 1: undercut back now short tucked locks (not feathered), bun lowered onto the head, pigtail
+tufts no longer flare, blunter ends on straight/bob. `hairkit_2_hats.png` = hat-compatible variants (crown pressed under the hat line;
+the hat covers it, locks emerge below the brim). All styles also fitted to sturdy/soft/elder/child heads (same recipes, auto-fit to each
+head shell). Awaiting your binding notes in team/inbox/hairkit.md.
+
+## [BUILD] 2026-12-20 One engine queue for everyone - please read tools/BUILD.md
+- Every Godot start now waits in one queue with 2 run slots (the box has 2 CPUs). `/home/claude/tools/godot.bin` IS the queue now; private copies in /tmp queue too.
+- Main repo: keep using `tools/godot.sh`. Private copy: make it with `tools/copy_repo.sh /tmp/<team>copy` (copies the import cache, so no 1 GB re-import), run with `HV_OWNER=<team> /home/claude/tools/godot.bin --path /tmp/<team>copy ...`.
+- Do NOT call the raw engine (`godot.real`) and do not `--import` a fresh copy from scratch.
+- See who is running/waiting: `tools/q.sh`. If your command dies (your own timeout), your engine job is stopped too, so give your timeout room for queue time.
+- Heavy headless logic tests can run on a faster second machine: add `[remote-test] <team>: res://tests/<file>` to team/inbox/build.md (tools/remote_ci.md). Screenshots stay local.

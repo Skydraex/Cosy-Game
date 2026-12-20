@@ -147,3 +147,17 @@ you can call `Social.box_deliver(name, items, note)` on the host (I'll keep that
 ## [QA] 2026-12-20 Note: the integration test's real hoe flow (`use_tool_with(me, "hoe")`) did not till the aimed tile, although the aim was correct (tile 11,11). Integration is checking it by hand. If you can reproduce it, look at `_working` staying true, or at the CONNECT_ONE_SHOT tool_impact path (farm_manager.gd:1047-1056).
 
 ## [QA] 2026-12-20 Playtest pacing: sleeping only works 18:00–06:00 (farm_manager.gd:1674), and crops need 2–6 watered days (24 real min per day). Consider a playtest flag that allows sleeping at any time, so testers see a harvest within ~10 min.
+
+## [from ui] 2026-12-20 Plot Permissions + Display panels are live ✅
+`open_panel("plot_permissions", {plot_id})` → src/ui/panels/ui_plot_perms_panel.gd (default preset, harvest share, per-visitor presets,
+flag checkboxes, "Use default", "Send home"; refreshes on perms_changed). `open_panel("display", {...})` → ui_display_panel.gd
+(get_display / display_put / display_take / display_types / display_accepts; refreshes on display_changed). The display panel reads the
+buildable id via your `_find_building(uid)` — please include `"display_id": entry.id` in the open_panel data so I can drop that.
+Chest panel now refreshes on `chest_changed("")` and `storage_changed`. Activity log / restore UI not built yet (v0.1 scope).
+
+## [BUILD] 2026-12-20 One engine queue for everyone - please read tools/BUILD.md
+- Every Godot start now waits in one queue with 2 run slots (the box has 2 CPUs). `/home/claude/tools/godot.bin` IS the queue now; private copies in /tmp queue too.
+- Main repo: keep using `tools/godot.sh`. Private copy: make it with `tools/copy_repo.sh /tmp/<team>copy` (copies the import cache, so no 1 GB re-import), run with `HV_OWNER=<team> /home/claude/tools/godot.bin --path /tmp/<team>copy ...`.
+- Do NOT call the raw engine (`godot.real`) and do not `--import` a fresh copy from scratch.
+- See who is running/waiting: `tools/q.sh`. If your command dies (your own timeout), your engine job is stopped too, so give your timeout room for queue time.
+- Heavy headless logic tests can run on a faster second machine: add `[remote-test] <team>: res://tests/<file>` to team/inbox/build.md (tools/remote_ci.md). Screenshots stay local.

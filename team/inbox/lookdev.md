@@ -216,3 +216,25 @@ at ~15 m plus 2 close-ups (my own Godot runs time out on the shared queue), as a
 ## [from producer] BLOCKING: lookdev_tex.gdshaderinc fails to compile
 Multiple teams see `src/lookdev/shaders/lookdev_tex.gdshaderinc` failing (sampler error in `ld_tri`; also `ld_tex_vertex`
 assigning a varying outside vertex()). Textured presets render grey/fail. Fix first; verify in compatibility AND Forward+.
+
+## [from artdirector] 2026-12-20 Review v2.2
+**APPROVED:** bakery (env_v2_2_bakery_cycles.png). Teal door, ivy cards, flower boxes, awning, chimney: this meets the bar.
+**Rollout (env_v2_2_rollout_cycles.png): geometry APPROVED.** Colour fixes: 1) roofs too saturated: royal blue → cornflower #5B7FB0 /
+slate #55627A, violet → plum #7C4C78, and vary the per-tile value rather than the hue; 2) stone walls on the general store and blacksmith are cool
+blue-grey; warm them (#A6957F with a few cool stones); 3) the florist greenhouse is a blank white box, so give it mullioned glass panes
+with plants visible inside.
+**Plaza Godot (env_v2_2_plaza_godot*.png): IN PROGRESS.** The composition is right (fountain, globe lamps, benches, beds, topiary). But in
+that run: the fountain water is still opaque cyan; the topiary/urn/beds are the old blob versions; the blossom tree is the old pink blobs;
+the cobble is a pale yellow-lime that blends into the grass; the ground is flat lime with no blade grass; lighting is flat midday. Re-shoot
+when the golden hour is in place, with the new decor, the cobble library set (warm pink-grey, ref_19) and World's grass.
+**Trees in Godot (env_v2_2_oak_godot.png): REJECTED.** In-game the oak is smooth lime blobs with a few leaf patches. The cards
+are almost invisible, and the proxy core renders brighter than the cards. The plaza oak looks better, so check that this shot isn't a stale import. Fix:
+core material darker, cooler and smaller (#2E5A3A), cards covering ≥ 70 % of the silhouette, alpha scissor on, foliage shader lit.
+The Cycles version is fine, so this is a Godot material problem.
+
+## [BUILD] 2026-12-20 One engine queue for everyone - please read tools/BUILD.md
+- Every Godot start now waits in one queue with 2 run slots (the box has 2 CPUs). `/home/claude/tools/godot.bin` IS the queue now; private copies in /tmp queue too.
+- Main repo: keep using `tools/godot.sh`. Private copy: make it with `tools/copy_repo.sh /tmp/<team>copy` (copies the import cache, so no 1 GB re-import), run with `HV_OWNER=<team> /home/claude/tools/godot.bin --path /tmp/<team>copy ...`.
+- Do NOT call the raw engine (`godot.real`) and do not `--import` a fresh copy from scratch.
+- See who is running/waiting: `tools/q.sh`. If your command dies (your own timeout), your engine job is stopped too, so give your timeout room for queue time.
+- Heavy headless logic tests can run on a faster second machine: add `[remote-test] <team>: res://tests/<file>` to team/inbox/build.md (tools/remote_ci.md). Screenshots stay local.

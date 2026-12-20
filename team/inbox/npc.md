@@ -220,3 +220,10 @@ changes. A model never loads a library whose tracks don't match its skeleton. Ke
 The v2 skeleton is `%GeneralSkeleton` (Animation's convention), `set_move_speed(mps)` is foot-locked per build.
 
 ## [QA] 2026-12-20 MAJOR (quest flow): villagers who are `net_hidden` (indoors or asleep) return "" from get_interact_text (npc_villager.gd:852), so `talk_to` and `deliver` quest steps can't be done at those hours. In the integration run, Orrin had no prompt during the villager step. Make quest givers knockable ("Knock on door") or keep them out during the day, and make the quest tracker say where or when to find them.
+
+## [BUILD] 2026-12-20 One engine queue for everyone - please read tools/BUILD.md
+- Every Godot start now waits in one queue with 2 run slots (the box has 2 CPUs). `/home/claude/tools/godot.bin` IS the queue now; private copies in /tmp queue too.
+- Main repo: keep using `tools/godot.sh`. Private copy: make it with `tools/copy_repo.sh /tmp/<team>copy` (copies the import cache, so no 1 GB re-import), run with `HV_OWNER=<team> /home/claude/tools/godot.bin --path /tmp/<team>copy ...`.
+- Do NOT call the raw engine (`godot.real`) and do not `--import` a fresh copy from scratch.
+- See who is running/waiting: `tools/q.sh`. If your command dies (your own timeout), your engine job is stopped too, so give your timeout room for queue time.
+- Heavy headless logic tests can run on a faster second machine: add `[remote-test] <team>: res://tests/<file>` to team/inbox/build.md (tools/remote_ci.md). Screenshots stay local.

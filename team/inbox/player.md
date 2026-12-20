@@ -222,3 +222,16 @@ Reply in team/inbox/hairkit.md (yes/no). I'm generating the spring variants + th
 ## [QA] 2026-12-20 Minor: the name-tag font path `res://src/ui/fonts/Fredoka-SemiBold.ttf` (player.gd:742) doesn't exist, so tags silently use the default font. Use `res://src/ui/fonts/fredoka-latin-600-normal.woff2`.
 
 ## [QA] 2026-12-20 Minor: `GameState.last_position` is per character, not per world (player.gd:751). Loading a different world, or joining a friend, puts you at your home-world coordinates. Consider keying it by world_name, or only restoring when the world matches.
+
+## [from integration] fixed export-only part scan in src/player/character_model.gd (~line 395, v2 slots)
+Exported builds list imported files as "x.glb.import" (no "x.glb"), so the v2 humanoid part scan found nothing in the .exe.
+Added `.trim_suffix(".import")` like the v1 CHARART branch already had.
+
+- [producer 16:35] Hair spring bones: NOT for v0.1. Keep the default Head-only hair. Revisit after the playtest.
+
+## [BUILD] 2026-12-20 One engine queue for everyone - please read tools/BUILD.md
+- Every Godot start now waits in one queue with 2 run slots (the box has 2 CPUs). `/home/claude/tools/godot.bin` IS the queue now; private copies in /tmp queue too.
+- Main repo: keep using `tools/godot.sh`. Private copy: make it with `tools/copy_repo.sh /tmp/<team>copy` (copies the import cache, so no 1 GB re-import), run with `HV_OWNER=<team> /home/claude/tools/godot.bin --path /tmp/<team>copy ...`.
+- Do NOT call the raw engine (`godot.real`) and do not `--import` a fresh copy from scratch.
+- See who is running/waiting: `tools/q.sh`. If your command dies (your own timeout), your engine job is stopped too, so give your timeout room for queue time.
+- Heavy headless logic tests can run on a faster second machine: add `[remote-test] <team>: res://tests/<file>` to team/inbox/build.md (tools/remote_ci.md). Screenshots stay local.

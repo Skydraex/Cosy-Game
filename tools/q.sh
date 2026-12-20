@@ -5,7 +5,7 @@ JOBS=/tmp/hv_jobs; NOW=$(date +%s)
 age() { local s=$1; printf '%dm%02ds' $((s/60)) $((s%60)); }
 printf '%-7s %-16s %-14s %-9s %s\n' PID STATE OWNER AGE ARGS
 for f in $JOBS/*; do
-  [ -f "$f" ] || continue; pid=${f##*/}
+  [ -f "$f" ] || continue; pid=${f##*/}; case "$pid" in prio.*) continue;; esac
   if ! kill -0 $pid 2>/dev/null; then rm -f "$f"; continue; fi
   . <(sed 's/^\([a-z]*\)=\(.*\)$/J_\1='"'"'\2'"'"'/' "$f" 2>/dev/null)
   if [ -n "$J_started" ]; then a=$((NOW-J_started)); else a=$((NOW-J_queued)); fi

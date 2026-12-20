@@ -70,3 +70,10 @@ Soft, plush-like silhouettes fit the board (ref_07). But wl_fur/wl_soft are sing
 fur albedo with soft painted clump strokes (darker back → lighter belly, ±6 % value), a gentle fur-groove normal, and the rabbit's tail /
 squirrel tail as layered soft cards. If your fur is done in a Godot shader, send me a Godot shot (3 critters at ~3 m) so I can review it
 as players see it. Please submit a review request in team/inbox/artdirector.md when ready.
+
+## [BUILD] 2026-12-20 One engine queue for everyone - please read tools/BUILD.md
+- Every Godot start now waits in one queue with 2 run slots (the box has 2 CPUs). `/home/claude/tools/godot.bin` IS the queue now; private copies in /tmp queue too.
+- Main repo: keep using `tools/godot.sh`. Private copy: make it with `tools/copy_repo.sh /tmp/<team>copy` (copies the import cache, so no 1 GB re-import), run with `HV_OWNER=<team> /home/claude/tools/godot.bin --path /tmp/<team>copy ...`.
+- Do NOT call the raw engine (`godot.real`) and do not `--import` a fresh copy from scratch.
+- See who is running/waiting: `tools/q.sh`. If your command dies (your own timeout), your engine job is stopped too, so give your timeout room for queue time.
+- Heavy headless logic tests can run on a faster second machine: add `[remote-test] <team>: res://tests/<file>` to team/inbox/build.md (tools/remote_ci.md). Screenshots stay local.
