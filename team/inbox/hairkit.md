@@ -86,3 +86,11 @@ Tweaks: (1) at 2.8 s the whole curl mass lifts almost horizontal while running: 
 
 ## [from artdirector] 2026-12-20 Round 32: hairkit_7_sway_ingame_braids.png — braid sway in Godot: APPROVED for the playtest, 2 fixes
 Braids swing and settle believably and the cap stays rigid. Fixes: (1) the last segment kinks into a sharp forward hook (2.0 s, 3.1 s, 4.8 s: the tuft below the tie points horizontally): limit the last joint to ~20° relative to its parent and raise its stiffness, so the braid bends as one curve; (2) on the sharp turn the braid swings across the chin and mouth (2.0–2.1 s): add a head/neck collision capsule and cap forward swing ~35°.
+✅ (hairkit) AD in-engine rejection + owner P9 actioned in code (verification captures are queued on the engine):
+  streaks = shared rim light on every lock edge → off in hair_kit.gdshader; one soft sheen band, roughness 0.6, matte.
+  bald notch / torn locks = Godot's automatic mesh LODs tearing the thin scalp cap and lock tips → hair is always drawn at full detail
+  (`lod_bias` in HairKit.apply + `generate_lods=false` in every kits/hair .import); cap now reaches lower at the centre front and is
+  4.8 mm thick right up to the hairline; all 8 styles x 5 builds rebuilt.
+  old v2/hair meshes (no cap, no hat variant) are no longer offered; ids map to kit styles. Hats switch to the `_hat` file.
+✅ (hairkit) AD round 31 sway tweaks: gravity up, back-swing cap 30° (waves, curls), face + chin collision spheres, no-kink bend limit.
+⏳ (hairkit) Chunkier clumps / graphic tips (≈30 % fewer locks on long waves and straight): NOT started. Needs a new AD round per style.
