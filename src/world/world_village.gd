@@ -25,6 +25,9 @@ const RING := [
 ]
 ## Radius of the cobbled plaza (terrain shader, foliage keep-out and footstep surface all read this).
 const PLAZA_R := 17.0
+## v0.2 (owner P15): the big fountain is the heart of the plaza; the Great Hearth stands beside it (south-west).
+const FOUNTAIN_SCALE := 1.45
+const HEARTH_POS := Vector3(-6.9, 0, 9.8)
 const WINDMILL_POS := Vector3(38.8, 0, -9.7)
 const WELL_POS := Vector3(-7.0, 0, 17.0)
 const HOLLOW_OAK := Vector3(-56, 0, -128)
@@ -248,17 +251,22 @@ func _windmill() -> void:
 var hearth_flame: Node3D
 
 func _hearth() -> void:
-	var c := Vector3.ZERO
+	var c := HEARTH_POS
+	var to_centre := (Vector3.ZERO - c).normalized()
 	var hs := decor("hearth_shrine", c, 0.0, false)
 	if hs:
 		hearth_flame = hs.find_child("Flame", true, false) as Node3D
 		_hearth_fx()
 		sc._add_cylinder(c, 1.9, 0.9)
-		sc.spawns.occupy(0, 0, 0, 3.0)
-		_mark("hearth_shrine", Vector3(0, 0, 2.8), PI)
-		_mark("great_hearth", Vector3(0, 0, 2.8), PI)
-		_mark("plaza_centre", Vector3(0, 0, 4.5))
-		_mark("lantern_gathering", Vector3(0, 0, 4.5))
+		sc.spawns.occupy(c.x, 0, c.z, 3.0)
+		_take(c, 2.6)
+		_mark("hearth_shrine", c + to_centre * 2.8, face_yaw(c + to_centre * 2.8, c))
+		_mark("great_hearth", c + to_centre * 2.8, face_yaw(c + to_centre * 2.8, c))
+		_mark("plaza_centre", Vector3(0, 0, 6.6))
+		_mark("lantern_gathering", Vector3(0, 0, 6.6))
+		var ledger := c + Vector3(2.9, 0, 1.6)
+		_mark("hearth_ledger", ledger, face_yaw(ledger, ledger + (ledger - c)))
+		_take(ledger, 1.4)
 		return
 	var stone := sc._stone_mat(0.55)
 	for i in 12:
@@ -293,12 +301,12 @@ func _hearth_fx() -> void:
 	hearth_light.light_color = Color(1.0, 0.55, 0.25)
 	hearth_light.omni_range = 7.0
 	hearth_light.light_energy = 0.4
-	hearth_light.position = Vector3(0, 1.4, 0)
+	hearth_light.position = HEARTH_POS + Vector3(0, 1.4, 0)
 	root.add_child(hearth_light)
 	var sparks := GPUParticles3D.new()
 	sparks.amount = 18
 	sparks.lifetime = 2.2
-	sparks.position = Vector3(0, 0.9, 0)
+	sparks.position = HEARTH_POS + Vector3(0, 0.9, 0)
 	sparks.visibility_aabb = AABB(Vector3(-3, -1, -3), Vector3(6, 6, 6))
 	var pm := ParticleProcessMaterial.new()
 	pm.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_SPHERE
@@ -403,9 +411,9 @@ func _plaza_reserve() -> void:
 		_take(st[0], st[1])
 	for key in TerrainGen.PATHS:
 		var p0: Vector2 = TerrainGen.PATHS[key][0]
-		_lanes.append([p0.normalized() * 7.5, p0, 2.3])
-	_lanes.append([Vector2(0, 3.5), Vector2(-1, 24), 2.3])       # hearth -> spawn -> south road
-	_lanes.append([Vector2(0, -3.5), Vector2(0, -9.5), 2.0])     # hearth -> shop
+		_lanes.append([p0.normalized() * 6.0, p0, 2.3])
+	_lanes.append([Vector2(0, 6.0), Vector2(-1, 24), 2.3])       # fountain -> spawn -> south road
+	_lanes.append([Vector2(0, -6.0), Vector2(0, -9.5), 2.0])     # fountain -> shop
 	# Social: boards on the south side, the Trading Post pavilion on the east lawn (clear 6 m), goal-unlock spots on the verge
 	var boards := {"help_board": Vector3(9.0, 0, 15.4), "community_board": Vector3(-11.0, 0, 14.0)}
 	for k in boards:
@@ -422,10 +430,6 @@ func _plaza_reserve() -> void:
 		_mark("plaza_unlock_%d" % (i + 1), up, face_yaw(up, Vector3.ZERO))
 		_take(up, 1.6)
 		sc.spawns.occupy(up.x, 0, up.z, 1.5)
-	# Quests: the Hearthlight Ledger lectern beside the Great Hearth (front faces away from the fire)
-	var ledger := Vector3(3.0, 0, 2.0)
-	_mark("hearth_ledger", ledger, face_yaw(ledger, ledger * 2.0))
-	_take(ledger, 1.5)
 	for cs in CHAT_SPOTS:
 		_take(cs, 1.2)
 	for ang in [45.0, 135.0, 225.0, 315.0]:
@@ -434,24 +438,20 @@ func _plaza_reserve() -> void:
 		_take(_polar(ang, 8.5), 1.6)
 
 func _plaza_fill() -> void:
-	# secondary centrepiece: the fountain (SW, between the south road and the cooking station)
-	var fp := _polar(125.0, 12.0)
-	if decor("fountain", fp, 0.0, false):
-		sc._add_cylinder(fp, 2.4, 1.2)
-		sc.spawns.occupy(fp.x, 0, fp.z, 3.5)
-		_take(fp, 3.3)
-		_mark("fountain", fp + (Vector3.ZERO - fp).normalized() * 3.2)
-		for k in 4:
-			var a := TAU * k / 4.0 + 0.4
-			var tp2 := fp + Vector3(cos(a), 0, sin(a)) * 4.2
-			if _free(tp2, 0.7):
-				_topiary_kind("topiary_cone", tp2, 1.0)
-				_take(tp2, 0.7)
-		# two benches looking at the water
-		for a2: float in [deg_to_rad(205.0), deg_to_rad(75.0)]:
-			var bp2 := fp + Vector3(cos(a2), 0, sin(a2)) * 4.6
-			if _free(bp2, 1.1) and decor("bench", bp2, face_yaw(bp2, fp), true):
-				_take(bp2, 1.2)
+	# the heart of the plaza: Lookdev's tiered fountain, scaled up into a real centrepiece (benches at r 6.8 and the
+	# raised beds at r 8.5 ring it); cone topiaries stand around the Great Hearth beside it
+	var fp := Vector3.ZERO
+	if decor("fountain", fp, 0.0, false, null, FOUNTAIN_SCALE):
+		sc._add_cylinder(fp, 2.45 * FOUNTAIN_SCALE, 1.2)
+		sc.spawns.occupy(0, 0, 0, 5.0)
+		_take(fp, 3.2 * FOUNTAIN_SCALE)
+		_mark("fountain", Vector3(0, 0, 5.6), PI)
+	for k in 4:
+		var a := TAU * k / 4.0 + 0.4
+		var tp2 := HEARTH_POS + Vector3(cos(a), 0, sin(a)) * 3.3
+		if _free(tp2, 0.7):
+			_topiary_kind("topiary_cone", tp2, 1.0)
+			_take(tp2, 0.7)
 	# blossom tree with a ring bench (NE, near the notice board side)
 	var tp := _polar(33.0, 12.5)
 	var tree_path := "res://assets/custom/environment/trees/blossom_tree.glb"
@@ -680,7 +680,6 @@ func _awning_stand(pos: Vector3, stripe: Color, goods: Array, clutter: Array) ->
 	# goods on the table, hanging lantern, clutter beside
 	for i in goods.size():
 		decor(goods[i], Vector3((i - (goods.size() - 1) * 0.5) * 0.85, 0.92, -0.12), _rng.randf() * TAU, false, holder, 0.62)
-	decor("lantern", Vector3(0.9, 1.72, -0.7), 0.0, false, holder, 0.8)
 	for i in clutter.size():
 		var cp := pos + holder.basis * Vector3(-2.1 + i * 0.75 if i < 2 else 2.05, 0, 0.5 - (i % 2) * 0.8)
 		cp.y = gen.height_at(cp.x, cp.z)
@@ -990,6 +989,46 @@ func _village_gate() -> void:
 	root.add_child(label2)
 	_mark("village_gate", Vector3(p.x, 0, p.y) + Vector3(dir.x, 0, dir.y) * 2.0)
 	_mark("plots_path", Vector3(-44, 0, 7.5))
+	_home_gate()
+
+## DESIGN v12: the Home Gate on the west road at the village edge. Walking through it takes a player to their own
+## instanced home plot (Home-plots team hooks the trigger to marker `home_gate`; yaw = direction of travel through it).
+func _home_gate() -> void:
+	var poly: PackedVector2Array = gen.path_polylines[TerrainGen.PATHS.keys().find("west")]
+	var at := 0
+	for i in poly.size():
+		if poly[i].x < -47.0:
+			at = i
+			break
+	var p := poly[at]
+	var dir := (poly[at + 1] - poly[at - 1]).normalized()
+	var side := Vector2(-dir.y, dir.x)
+	var c := Vector3(p.x, gen.height_at(p.x, p.y), p.y)
+	var yaw := atan2(-dir.x, -dir.y)
+	# a tall rose arch over the road (3.4 m model scaled to 5.1 m so it clears riders and reads as a gate), stone piers,
+	# lantern posts with night lights, a signpost and short picket runs either side
+	decor("garden_arch", c, yaw, false, null, 1.5)
+	for sgn: float in [-1.0, 1.0]:
+		var pp := c + Vector3(side.x, 0, side.y) * 2.3 * sgn
+		pp.y = gen.height_at(pp.x, pp.z)
+		decor("stone_bollard", pp, 0.0, true, null, 1.6)
+		var lp := c + Vector3(side.x, 0, side.y) * 3.4 * sgn + Vector3(dir.x, 0, dir.y) * -1.2
+		lp.y = gen.height_at(lp.x, lp.z)
+		lamp(lp, true, root)
+		for k in 3:
+			var fp := c + Vector3(side.x, 0, side.y) * (4.6 + k * 2.0) * sgn
+			fp.y = gen.height_at(fp.x, fp.z)
+			decor("fence_picket", fp, yaw, false)
+		var bp := c + Vector3(side.x, 0, side.y) * 4.2 * sgn + Vector3(dir.x, 0, dir.y) * -2.4
+		bp.y = gen.height_at(bp.x, bp.z)
+		decor("bush_hydrangea" if sgn > 0.0 else "bush_flowering", bp, _rng.randf() * TAU, false, null, 1.2)
+	var sp := c + Vector3(side.x, 0, side.y) * 3.0 - Vector3(dir.x, 0, dir.y) * 3.4
+	sp.y = gen.height_at(sp.x, sp.z)
+	decor("signpost", sp, yaw + 0.5, true)
+	sc.spawns.occupy(c.x, 0, c.z, 6.0)
+	markers["home_gate"] = c
+	yaws["home_gate"] = yaw
+	_mark("home_gate_arrive", c - Vector3(dir.x, 0, dir.y) * 3.0, yaw + PI)
 
 func _fishing_hut() -> void:
 	var pts: Array = TerrainGen.PATHS["west"]

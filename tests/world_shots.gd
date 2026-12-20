@@ -9,6 +9,21 @@ func _initialize() -> void:
 func _run() -> void:
 	var w = load("res://src/world/world_builder.gd").new()
 	root.add_child(w)
+	# 1.86 m scale figures (the player's height) so shots show buildings and props against a person
+	for spot in [["fountain", Vector3(1.6, 0, 1.2)], ["bakery_door", Vector3.ZERO], ["home_gate", Vector3(1.0, 0, 0.6)], ["lake_cottage_door", Vector3(1.2, 0, 1.5)], ["tavern_door", Vector3.ZERO]]:
+		if not w.markers().has(spot[0]):
+			continue
+		var fig := MeshInstance3D.new()
+		var cap := CapsuleMesh.new()
+		cap.radius = 0.23
+		cap.height = 1.86
+		var fm := StandardMaterial3D.new()
+		fm.albedo_color = Color(0.93, 0.45, 0.4)
+		cap.material = fm
+		fig.mesh = cap
+		var fp: Vector3 = w.get_marker(spot[0]) + spot[1]
+		fig.position = Vector3(fp.x, w.height_at(fp.x, fp.z) + 0.93, fp.z)
+		root.add_child(fig)
 	var only: PackedStringArray = []
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--views="):

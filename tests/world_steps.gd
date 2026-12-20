@@ -25,6 +25,8 @@ const VIEWS := {
 	"glade": [Vector3(-114.5, 6.2, -131.4), Vector3(-126, 4.0, -136.5), 21.5],
 	"glade_day": [Vector3(-114.5, 6.2, -131.4), Vector3(-126, 4.0, -136.5), 12.0],
 	"hut": [Vector3(-85, 4.0, 68), Vector3(-96, 1.5, 81), 16.5],
+	"door": [Vector3(-4.5, 1.7, 17.5), Vector3(-11.0, 3.6, 26.0), 14.0],                    # scale check: 1.86 m figure at the bakery door
+	"home_gate": [Vector3(-38.0, 2.0, 10.0), Vector3(-49.0, 2.8, 7.2), 15.5],
 	"plaza_n": [Vector3(-9, 2.6, -24), Vector3(2, 1.6, 0), 16.0],
 	"tunnel": [Vector3(-86, 4.5, -106), Vector3(-98, 3, -117), 11.0],
 	"waterfall": [Vector3(-130, 6, 112), Vector3(-158, 5, 110), 15.0],

@@ -57,9 +57,10 @@ func _ready() -> void:
 	env.glow_hdr_threshold = 1.1
 	env.glow_blend_mode = Environment.GLOW_BLEND_MODE_SOFTLIGHT
 	env.ssao_enabled = RenderingServer.get_current_rendering_method() == "forward_plus"
-	env.ssao_radius = 1.0
-	env.ssao_intensity = 1.4
-	env.ssao_power = 1.3
+	# owner P4 ("sketch lines around everything" in the Forward+ build): AO kept very gentle
+	env.ssao_radius = 0.6
+	env.ssao_intensity = 0.55
+	env.ssao_power = 1.0
 	env.ssao_light_affect = 0.15
 	env.fog_enabled = true
 	env.fog_mode = Environment.FOG_MODE_EXPONENTIAL
@@ -73,7 +74,7 @@ func _ready() -> void:
 	env.adjustment_saturation = 1.1
 	# light shafts through volumetric fog (Forward+ only)
 	if RenderingServer.get_current_rendering_method() == "forward_plus":
-		env.volumetric_fog_enabled = true
+		env.volumetric_fog_enabled = false     # owner P4: shadowed shafts drew dark lines from the sun; off until verified on a GPU
 		env.volumetric_fog_density = 0.006
 		env.volumetric_fog_anisotropy = 0.65
 		env.volumetric_fog_length = 80.0

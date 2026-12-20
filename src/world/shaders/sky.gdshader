@@ -84,9 +84,11 @@ void sky() {
 		float el = asin(clamp(y, -1.0, 1.0));
 		float drift = TIME * 0.0025;
 		// height profile of the cloud bank at this azimuth: big rounded mounds
-		float tops = 0.10 + 0.26 * s_fbm(vec2(az * 1.6 + drift * 0.7, 3.0)) + 0.10 * s_noise(vec2(az * 6.0 + drift, 7.0));
+		// sampled on the compass circle (not on the raw angle), so there is no seam line where the angle wraps
+		vec2 cz = normalize(d.xz + vec2(0.00001));
+		float tops = 0.10 + 0.26 * s_fbm(cz * 1.5 + vec2(drift * 0.7, 3.0)) + 0.10 * s_noise(cz * 4.5 + vec2(drift, 7.0));
 		tops *= cloud_cover * 1.7;
-		float puff = s_fbm(vec2(az * 9.0 + drift * 3.0, el * 9.0));
+		float puff = s_fbm(cz * 6.5 + vec2(el * 9.0 + drift * 3.0, -el * 5.0));
 		float bank = smoothstep(tops + 0.012, tops - 0.012, el + (puff - 0.5) * 0.07) * smoothstep(-0.02, 0.02, el);
 		// overhead puffs
 		vec2 uv = d.xz / (max(y, 0.0) + 0.25) * 0.8 + vec2(TIME * 0.004, TIME * 0.0016);
