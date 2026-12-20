@@ -13,9 +13,11 @@ const VIEWS := {
 	"meadow": [Vector3(60, 8, 50), Vector3(110, 1, 100), 12.0],
 	"overview": [Vector3(0, 190, 260), Vector3(0, 0, -10), 12.0],
 	"sunset": [Vector3(-30, 9, 20), Vector3(-130, 6, 40), 18.6],
-	"night": [Vector3(18, 6, 28), Vector3(0, 2, 0), 22.5],
+	"night": [Vector3(-3, 6, 24), Vector3(0, 2, -8), 22.5],
+	"night_meadow": [Vector3(80, 4, 70), Vector3(105, 1, 95), 23.0],
 	"dawn": [Vector3(60, 14, 40), Vector3(120, 8, -20), 5.9],
-	"river": [Vector3(20, 8, 110), Vector3(0, -1, 145), 14.0],
+	"river": [Vector3(30, 9, 118), Vector3(0, -1, 146), 14.0],
+	"river_end": [Vector3(130, 30, 125), Vector3(195, 2, 172), 11.0],
 	"ground": [Vector3(-46, 1.8, -50), Vector3(-80, 2, -90), 10.5],
 }
 

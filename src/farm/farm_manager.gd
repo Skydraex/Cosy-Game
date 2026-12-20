@@ -575,7 +575,10 @@ func check_place(pid: int, id: String, pos: Vector3, rot_deg: float, who: String
 		var be := BuildCatalogue.get_entry(String(b.id))
 		if bool(be.get("floor", false)) != bool(e.get("floor", false)):
 			continue  # rugs can go under/over furniture
-		if building_rect(String(b.id), Vector3(float(b.x), 0, float(b.z)), float(b.rot)).intersects(test):
+		var t2 := test
+		if bool(be.get("fence", false)) and bool(e.get("fence", false)):
+			t2 = r.grow(-0.3)  # fence pieces may overlap at their posts
+		if building_rect(String(b.id), Vector3(float(b.x), 0, float(b.z)), float(b.rot)).intersects(t2):
 			return "Something's in the way"
 	for key in plot_data(pid).tiles:
 		var xz: PackedStringArray = key.split(",")

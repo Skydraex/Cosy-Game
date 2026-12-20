@@ -524,6 +524,8 @@ const CLUMPS := ["trees_A_large", "trees_B_large", "trees_A_medium", "trees_B_me
 func _tree_ok(x: float, z: float, clear: float) -> bool:
 	if absf(x) > 216.0 or absf(z) > 216.0:
 		return false
+	if WorldFeatures.in_reserved(x, z, clear):
+		return false
 	if Vector2(x, z).length() < 58.0:
 		return false
 	var half := Layout.PLOT_SIZE * 0.5 + 8.0
@@ -621,16 +623,39 @@ func _bush_material() -> ShaderMaterial:
 		_bush_mat.shader = BUSH_SHADER
 	return _bush_mat
 
+const STONE_MOSS := "res://src/lookdev/shaders/stone_moss.gdshader"
+var _stone_mats := {}
+
+## Mossy stone material (Lookdev's stone_moss shader when available).
+func _stone_mat(moss: float) -> Material:
+	var key := snappedf(moss, 0.1)
+	if _stone_mats.has(key):
+		return _stone_mats[key]
+	var m: Material
+	if ResourceLoader.exists(STONE_MOSS):
+		var sm := ShaderMaterial.new()
+		sm.shader = load(STONE_MOSS)
+		sm.set_shader_parameter("use_vertex_color", true)
+		sm.set_shader_parameter("albedo", Color(1, 1, 1, 1))
+		sm.set_shader_parameter("moss_amount", moss)
+		m = sm
+	else:
+		var st := StandardMaterial3D.new()
+		st.vertex_color_use_as_albedo = true
+		st.roughness = 0.9
+		m = st
+	_stone_mats[key] = m
+	return m
+
 func _build_boulders() -> void:
-	var rocks := ["rock_single_A", "rock_single_B", "rock_single_C", "rock_single_D", "rock_single_E"]
 	var Q: Dictionary = Layout.QUARRY
 	var areas := [
-		# centre, rmin, rmax, count, scale range
-		[Q.center, Q.radius * 0.6, Q.radius * 1.2, 34, Vector2(8, 16)],
-		[Layout.FOREST.center, 0.0, Layout.FOREST.radius * 1.1, 18, Vector2(6, 12)],
-		[Layout.MEADOW.center, 0.0, Layout.MEADOW.radius * 1.1, 6, Vector2(6, 10)],
-		[Layout.LAKE.center, Layout.LAKE.radius * 1.05, Layout.LAKE.radius * 1.5, 8, Vector2(6, 11)],
-		[Vector3.ZERO, 60.0, 175.0, 22, Vector2(7, 14)],
+		# centre, rmin, rmax, count, scale range, moss
+		[Q.center, Q.radius * 0.62, Q.radius * 1.2, 30, Vector2(2.5, 5.0), 0.35],
+		[Layout.FOREST.center, 0.0, Layout.FOREST.radius * 1.1, 26, Vector2(1.8, 4.0), 0.9],
+		[Layout.MEADOW.center, 0.0, Layout.MEADOW.radius * 1.1, 8, Vector2(1.6, 3.2), 0.6],
+		[Layout.LAKE.center, Layout.LAKE.radius * 1.05, Layout.LAKE.radius * 1.5, 12, Vector2(1.6, 3.5), 0.7],
+		[Vector3.ZERO, 60.0, 175.0, 26, Vector2(2.0, 4.5), 0.6],
 	]
 	for ar in areas:
 		var placed := 0
@@ -645,19 +670,10 @@ func _build_boulders() -> void:
 				continue
 			if not _tree_ok(x, z, 2.5):
 				continue
-			var model: String = rocks[_rng.randi() % rocks.size()]
-			var path := NAT + model + ".gltf"
-			var md := _load_mesh(path)
-			if md.is_empty():
-				continue
-			var s := _rng.randf_range(ar[4].x, ar[4].y)
-			var basis := Basis(Vector3.UP, _rng.randf() * TAU).scaled(Vector3(s, s * _rng.randf_range(1.0, 2.2), s))
-			var xf := Transform3D(basis, Vector3(x, gen.height_at(x, z) - 0.2, z))
-			_add_inst("rock:" + model, md[0], null, xf, Color.WHITE, 260.0, true)
-			_add_box(xf, md[2], 0.8)
-			spawns.occupy(x, 0, z, 2.0)
+			var s: float = _rng.randf_range(ar[4].x, ar[4].y)
+			_boulder_at(Vector3(x, gen.height_at(x, z) - 0.25 * s * 0.3, z), s, ar[5], true)
 			placed += 1
-	# pebbles (no collision): quarry floor + path edges + scattered
+	# pebbles (no collision)
 	for k in 900:
 		var x := _rng.randf_range(-185, 185)
 		var z := _rng.randf_range(-185, 185)
@@ -667,15 +683,19 @@ func _build_boulders() -> void:
 			continue
 		if gen.water_sd_at(x, z) < 0.5 or gen.path_dist_at(x, z) < 2.2 or Vector2(x, z).length() < 24.0:
 			continue
-		if Layout.plot_at(Vector3(x, 0, z)) >= 0:
+		if Layout.plot_at(Vector3(x, 0, z)) >= 0 or spawns.is_occupied(x, z, 0.5):
 			continue
-		if spawns.is_occupied(x, z, 0.5):
-			continue
-		var model: String = rocks[_rng.randi() % rocks.size()]
-		var md := _load_mesh(NAT + model + ".gltf")
-		var s := _rng.randf_range(1.6, 3.6)
-		var xf := Transform3D(Basis(Vector3.UP, _rng.randf() * TAU).scaled(Vector3(s, s * 1.6, s)), Vector3(x, gen.height_at(x, z) - 0.05, z))
-		_add_inst("pebble:" + model, md[0], null, xf, Color.WHITE, 90.0, false)
+		_boulder_at(Vector3(x, gen.height_at(x, z) - 0.05, z), _rng.randf_range(0.35, 0.9), 0.5, false)
+
+func _boulder_at(pos: Vector3, s: float, moss: float, collide: bool) -> void:
+	var v := _rng.randi() % 4
+	var basis := Basis(Vector3.UP, _rng.randf() * TAU).scaled(Vector3(s * _rng.randf_range(0.9, 1.3), s * _rng.randf_range(0.8, 1.2), s))
+	var xf := Transform3D(basis, pos)
+	var tint := Color(1, 1, 1, 1)
+	_add_inst("boulder%d_%s" % [v, snappedf(moss, 0.1)], WorldMeshes.boulder(v), _stone_mat(moss), xf, tint, 140.0 if not collide else 300.0, collide)
+	if collide:
+		_add_box(xf, AABB(Vector3(-0.45, 0, -0.45), Vector3(0.9, 0.7, 0.9)), 0.9)
+		spawns.occupy(pos.x, pos.y, pos.z, s * 0.6)
 
 ## Distant snow-capped range: one ring mesh around the valley with rounded peaks, rock colour
 ## variation, snow caps and baked atmospheric tint (bluer/lighter with distance).
@@ -813,6 +833,8 @@ func _flower_colour() -> Color:
 
 func _foliage_ground_ok(x: float, z: float) -> bool:
 	if Vector2(x, z).length() < 22.0:
+		return false
+	if WorldFeatures.in_hard_reserved(x, z):
 		return false
 	if gen.path_dist_at(x, z) < 2.3:
 		return false

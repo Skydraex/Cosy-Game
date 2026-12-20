@@ -173,6 +173,63 @@ static func _prism(st: SurfaceTool, a: Vector3, b: Vector3, ra: float, rb: float
 			st.set_uv(Vector2(0.5, 0.0))
 			st.add_vertex(v)
 
+## Smooth, rounded boulder (subdivided icosphere, noise-displaced, smooth normals). ~1 unit wide.
+## Vertex colour carries a subtle stone variation (use with a stone/moss shader).
+static func boulder(variant: int) -> ArrayMesh:
+	var key := "boulder%d" % variant
+	if _cache.has(key):
+		return _cache[key]
+	var noise := FastNoiseLite.new()
+	noise.seed = 300 + variant * 17
+	noise.frequency = 1.4
+	var t := (1.0 + sqrt(5.0)) / 2.0
+	var verts: Array = [Vector3(-1, t, 0), Vector3(1, t, 0), Vector3(-1, -t, 0), Vector3(1, -t, 0),
+		Vector3(0, -1, t), Vector3(0, 1, t), Vector3(0, -1, -t), Vector3(0, 1, -t),
+		Vector3(t, 0, -1), Vector3(t, 0, 1), Vector3(-t, 0, -1), Vector3(-t, 0, 1)]
+	for i in verts.size():
+		verts[i] = (verts[i] as Vector3).normalized()
+	var faces: Array = [[0, 11, 5], [0, 5, 1], [0, 1, 7], [0, 7, 10], [0, 10, 11], [1, 5, 9], [5, 11, 4], [11, 10, 2], [10, 7, 6], [7, 1, 8],
+		[3, 9, 4], [3, 4, 2], [3, 2, 6], [3, 6, 8], [3, 8, 9], [4, 9, 5], [2, 4, 11], [6, 2, 10], [8, 6, 7], [9, 8, 1]]
+	for sub in 2:
+		var mids := {}
+		var nf: Array = []
+		for f in faces:
+			var m := []
+			for e in [[f[0], f[1]], [f[1], f[2]], [f[2], f[0]]]:
+				var k := Vector2i(mini(e[0], e[1]), maxi(e[0], e[1]))
+				if not mids.has(k):
+					mids[k] = verts.size()
+					verts.append(((verts[e[0]] as Vector3) + (verts[e[1]] as Vector3)).normalized())
+				m.append(mids[k])
+			nf.append([f[0], m[0], m[2]])
+			nf.append([f[1], m[1], m[0]])
+			nf.append([f[2], m[2], m[1]])
+			nf.append([m[0], m[1], m[2]])
+		faces = nf
+	var squash: Vector3 = [Vector3(1.0, 0.62, 0.85), Vector3(0.9, 0.8, 1.0), Vector3(1.1, 0.5, 0.9), Vector3(0.8, 1.0, 0.8)][variant % 4]
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var pos: Array = []
+	for v in verts:
+		var d: Vector3 = v
+		var r := 1.0 + noise.get_noise_3dv(d) * 0.22
+		var p := Vector3(d.x * squash.x, d.y * squash.y, d.z * squash.z) * r * 0.5
+		p.y = maxf(p.y, -0.06) + 0.06
+		pos.append(p)
+	for f in faces:
+		for k in [0, 2, 1]:
+			var p: Vector3 = pos[f[k]]
+			var shade := 0.92 + noise.get_noise_3dv(p * 3.0) * 0.12
+			st.set_smooth_group(0)
+			st.set_color(Color(0.74 * shade, 0.71 * shade, 0.68 * shade))
+			st.set_uv(Vector2(p.x + 0.5, p.z + 0.5))
+			st.add_vertex(p)
+	st.index()
+	st.generate_normals()
+	var mesh := st.commit()
+	_cache[key] = mesh
+	return mesh
+
 ## Unit box with given colour (for planks, posts) — returns a BoxMesh with a material.
 static func box(size: Vector3, mat: Material) -> BoxMesh:
 	var b := BoxMesh.new()

@@ -73,21 +73,24 @@ func _sign(parent: Node3D, text: String, pos: Vector3, width := 2.0, rot_y := 0.
 	if s:
 		s.position = pos
 		s.rotation.y = rot_y
+		s.scale = Vector3.ONE * 1.4
 		parent.add_child(s)
-		var l := Label3D.new()
-		l.text = text
-		l.font_size = 64
-		l.pixel_size = 0.004
-		l.outline_size = 10
-		l.modulate = Color("fff6df")
-		l.outline_modulate = Color("4a2e17")
-		var f := A.ui_font()
-		if f: l.font = f
 		var bb := A.local_aabb(s)
-		l.position = Vector3(0, bb.end.y * 0.78, -bb.end.z - 0.02 if bb.end.z > 0 else -0.08)
-		l.rotation.y = PI
-		l.billboard = BaseMaterial3D.BILLBOARD_FIXED_Y
-		s.add_child(l)
+		for side in [1.0, -1.0]:
+			var l := Label3D.new()
+			l.text = text
+			l.font_size = 56
+			l.pixel_size = 0.0032
+			l.outline_size = 8
+			l.modulate = Color("fff6df")
+			l.outline_modulate = Color("4a2e17")
+			l.width = 300
+			l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			var f := A.ui_font()
+			if f: l.font = f
+			l.position = Vector3(0, bb.end.y * 0.8, (bb.end.z + 0.015) if side > 0 else (bb.position.z - 0.015))
+			l.rotation.y = 0.0 if side > 0 else PI
+			s.add_child(l)
 	else:
 		var b := A.build_sign(text, width)
 		b.position = pos
@@ -117,14 +120,67 @@ func _wardrobe() -> void:
 	s.focus_offset = Vector3(0, 1.0, -1.2)
 	_add(s, A.KK_PROPS + "tent.gltf", Vector3(0, 0, 1.0), A.MED_SCALE * 1.25, PI)
 	_collider(s, Vector3(3.2, 2.6, 3.2), Vector3(0, 0, 1.0))
-	var mirror := _add(s, A.KK_FURN + "pictureframe_standing_B.gltf", Vector3(-2.4, 0, -0.6), 2.6, PI + 0.5)
-	if mirror == null:
-		_add(s, A.KK_FURN + "pictureframe_standing_A.gltf", Vector3(-2.4, 0, -0.6), 2.6, PI + 0.5)
-	_add(s, A.KK_FURN + "cabinet_medium_decorated.gltf", Vector3(2.6, 0, 0.0), 1.1, PI - 0.4)
-	for i in 3:
-		var colors := ["flag_red.gltf", "flag_blue.gltf", "flag_yellow.gltf"]
-		_add(s, A.KK_PROPS + colors[i], Vector3(-1.4 + i * 1.4, 2.4, 1.0), 3.2, PI)
-	_sign(s, "Wardrobe", Vector3(1.9, 0, -2.0), 2.0, PI)
+	s.add_child(_mirror(Vector3(-2.5, 0, 0.2), 0.45))
+	s.add_child(_clothes_rack(Vector3(0, 0, 1.4)))
+	_add(s, A.KK_FURN + "cabinet_medium.gltf", Vector3(2.5, 0, 0.6), 1.1, PI - 0.35)
+	_add(s, A.KK_FURN + "chair_stool_wood.gltf", Vector3(1.4, 0, -0.8), 1.0, 0.4)
+	_sign(s, "Wardrobe", Vector3(2.4, 0, -1.6), 2.0, 0.0)
+
+## Tall standing mirror: wooden frame + glossy glass.
+func _mirror(pos: Vector3, rot_y: float) -> Node3D:
+	var m := Node3D.new()
+	m.position = pos
+	m.rotation.y = rot_y
+	var wood := Color("9a6a43")
+	var frame := BoxMesh.new()
+	frame.size = Vector3(1.0, 2.0, 0.12)
+	m.add_child(A.mesh_node(frame, wood, Vector3(0, 1.25, 0)))
+	var glass := MeshInstance3D.new()
+	var gm := BoxMesh.new()
+	gm.size = Vector3(0.82, 1.82, 0.02)
+	glass.mesh = gm
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = Color("cfe6f2")
+	mat.metallic = 0.9
+	mat.roughness = 0.08
+	glass.material_override = mat
+	glass.position = Vector3(0, 1.25, -0.065)
+	m.add_child(glass)
+	for x in [-0.35, 0.35]:
+		var foot := BoxMesh.new()
+		foot.size = Vector3(0.12, 0.08, 0.7)
+		m.add_child(A.mesh_node(foot, wood.darkened(0.15), Vector3(x, 0.04, 0)))
+	var cs := BoxMesh.new()
+	cs.size = Vector3(0.1, 0.3, 0.1)
+	m.add_child(A.mesh_node(cs, wood.darkened(0.15), Vector3(0, 2.32, 0)))
+	return m
+
+## Clothes rail with colourful shirts hanging on it.
+func _clothes_rack(pos: Vector3) -> Node3D:
+	var r := Node3D.new()
+	r.position = pos
+	var wood := Color("6b4529")
+	for x in [-1.1, 1.1]:
+		r.add_child(A.mesh_node(A._cyl(0.05, 0.06, 1.9, 6), wood, Vector3(x, 0.95, 0)))
+		var foot := BoxMesh.new()
+		foot.size = Vector3(0.12, 0.08, 0.7)
+		r.add_child(A.mesh_node(foot, wood, Vector3(x, 0.04, 0)))
+	var bar := A.mesh_node(A._cyl(0.03, 0.03, 2.3, 6), Color("c4925f"), Vector3(0, 1.85, 0))
+	bar.rotation.z = PI / 2
+	r.add_child(bar)
+	var cols := [Color("e2725b"), Color("72b04f"), Color("f3bb45"), Color("6fb6dc"), Color("9a78c9"), Color("fff7e8")]
+	for i in cols.size():
+		var shirt := Node3D.new()
+		shirt.position = Vector3(-0.85 + i * 0.34, 1.82, 0)
+		shirt.rotation.y = PI / 2 + randf_range(-0.15, 0.15)
+		var body := BoxMesh.new()
+		body.size = Vector3(0.5, 0.62, 0.06)
+		shirt.add_child(A.mesh_node(body, cols[i], Vector3(0, -0.38, 0)))
+		var sleeves := BoxMesh.new()
+		sleeves.size = Vector3(0.78, 0.16, 0.05)
+		shirt.add_child(A.mesh_node(sleeves, cols[i].darkened(0.06), Vector3(0, -0.15, 0)))
+		r.add_child(shirt)
+	return r
 
 # ------------------------------------------------------------------ workbench
 func _workbench() -> void:
@@ -167,13 +223,14 @@ func _add_steam(parent: Node3D, pos: Vector3) -> void:
 	p.lifetime = 2.2
 	p.position = pos
 	var q := QuadMesh.new()
-	q.size = Vector2(0.35, 0.35)
+	q.size = Vector2(0.6, 0.6)
 	p.mesh = q
 	var m := StandardMaterial3D.new()
 	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	m.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
 	m.vertex_color_use_as_albedo = true
+	m.albedo_texture = GameplayFx.soft_texture()
 	p.material_override = m
 	p.direction = Vector3.UP
 	p.spread = 12.0

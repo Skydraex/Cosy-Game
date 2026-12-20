@@ -8,9 +8,9 @@ const K := "res://assets/kaykit/medieval/"
 var camera: Camera3D
 var _t := 0.0
 var orbit_speed := 0.035
-var radius := 8.0
-var height := 2.6
-var focus := Vector3(0, 0.6, 0)
+var radius := 6.4
+var height := 1.9
+var focus := Vector3(0, 0.2, 0)
 
 func _ready() -> void:
 	_env()
@@ -39,13 +39,14 @@ func _env() -> void:
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
 	env.ambient_light_energy = 0.45
 	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
-	env.tonemap_exposure = 1.05
-	env.glow_enabled = true
+	env.tonemap_exposure = 0.92
+	env.glow_enabled = false
 	env.glow_intensity = 0.25
 	env.glow_bloom = 0.08
 	env.fog_enabled = true
-	env.fog_light_color = Color("f6d8b0")
-	env.fog_density = 0.006
+	env.fog_light_color = Color("e9cfa8")
+	env.fog_aerial_perspective = 0.4
+	env.fog_density = 0.018
 	env.fog_sky_affect = 0.0
 	env.adjustment_enabled = true
 	env.adjustment_saturation = 1.12
@@ -75,7 +76,7 @@ func _ground() -> void:
 	# a dirt path patch in the middle
 	var p := MeshInstance3D.new()
 	var pm := CylinderMesh.new()
-	pm.top_radius = 2.2; pm.bottom_radius = 2.2; pm.height = 0.02; pm.radial_segments = 40
+	pm.top_radius = 1.3; pm.bottom_radius = 1.3; pm.height = 0.02; pm.radial_segments = 40
 	p.mesh = pm
 	var pmat := StandardMaterial3D.new()
 	pmat.albedo_color = Color("d9b98a")
@@ -130,7 +131,7 @@ func _props() -> void:
 	_place("decoration/props/flag_yellow.gltf", Vector3(0.2, 0, 2.6), 0)
 	for i in 6:
 		var c := _place("decoration/nature/cloud_big.gltf" if i % 2 == 0 else "decoration/nature/cloud_small.gltf",
-			Vector3(cos(i * 1.1) * 16, 7.5 + (i % 3), sin(i * 1.1) * 16 - 6), i * 40.0, 1.8)
+			Vector3(cos(i * 1.1) * 22, 9.0 + (i % 3), sin(i * 1.1) * 22 - 8), i * 40.0, 1.6)
 		if c: c.set_meta("cloud", i)
 	# flowers scattered on the meadow
 	var rng := RandomNumberGenerator.new()
@@ -168,4 +169,4 @@ func _update_cam() -> void:
 	if camera == null: return
 	var bob := sin(_t * 7.0) * 0.12
 	camera.position = focus + Vector3(cos(_t) * radius, height + bob, sin(_t) * radius)
-	camera.look_at(focus + Vector3(0, 0.9, 0))
+	camera.look_at(focus + Vector3(0, 0.75, 0))

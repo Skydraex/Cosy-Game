@@ -4,11 +4,21 @@ extends RefCounted
 ## Land points sit exactly on the terrain surface; fish spots sit on the water surface.
 ## Also keeps a spatial hash of everything handed out so decorative scenery can avoid it.
 
-const KINDS := ["tree", "rock", "ore_copper", "ore_iron", "ore_gold", "ore_crystal", "berry_bush",
-	"mushroom", "flower", "herb", "fiber", "fish_spot", "bug"]
+const KINDS := ["tree_birch", "tree_oak", "tree_maple", "tree_elder", "tree_starwood",
+	"rock_stone", "rock_copper", "rock_iron", "rock_gold", "rock_crystal", "rock_starstone",
+	"berry_bush", "mushroom", "flower", "herb", "fiber", "fish_spot", "bug"]
+
+## Legacy kinds (v1 spec) map onto the tier-1/equivalent v2 kinds.
+const ALIASES := {"tree": "tree_birch", "rock": "rock_stone", "ore_copper": "rock_copper", "ore_iron": "rock_iron",
+	"ore_gold": "rock_gold", "ore_crystal": "rock_crystal"}
+
+## Magical starwood glade: a clearing deep in the forest (no decorative trees inside).
+const GLADE_CENTER := Vector3(-122, 0, -138)
+const GLADE_RADIUS := 14.0
 
 ## Clearance radius (m) each kind keeps from other spawns and from decorative scenery.
-const CLEAR := {"tree": 3.2, "rock": 2.2, "ore_copper": 2.2, "ore_iron": 2.2, "ore_gold": 2.2, "ore_crystal": 2.2,
+const CLEAR := {"tree_birch": 3.2, "tree_oak": 3.4, "tree_maple": 3.4, "tree_elder": 3.8, "tree_starwood": 3.6,
+	"rock_stone": 2.2, "rock_copper": 2.2, "rock_iron": 2.2, "rock_gold": 2.2, "rock_crystal": 2.2, "rock_starstone": 2.4,
 	"berry_bush": 1.8, "mushroom": 1.2, "flower": 1.2, "herb": 1.2, "fiber": 1.2, "fish_spot": 3.0, "bug": 1.5}
 
 const HASH_CELL := 8.0
@@ -23,6 +33,7 @@ func _init(g: TerrainGen) -> void:
 
 func get_points(kind: String) -> Array[Vector3]:
 	var out: Array[Vector3] = []
+	kind = ALIASES.get(kind, kind)
 	if points.has(kind):
 		out.assign(points[kind])
 	else:
@@ -37,21 +48,29 @@ func generate() -> void:
 	var F: Dictionary = Layout.FOREST
 	var M: Dictionary = Layout.MEADOW
 	var L: Dictionary = Layout.LAKE
-	# quarry ores: rarest/deepest first so they get the best spots
-	_scatter("ore_crystal", 4, Q.center, 0.0, Q.radius * 0.3, 0.93)
-	_scatter("ore_gold", 5, Q.center, 0.0, Q.radius * 0.45, 0.93)
-	_scatter("ore_iron", 9, Q.center, 0.0, Q.radius * 0.56, 0.92)
-	_scatter("ore_copper", 14, Q.center, 0.0, Q.radius * 0.64, 0.9)
-	_scatter("rock", 14, Q.center, 0.0, Q.radius * 0.66, 0.88)
-	_scatter("rock", 4, F.center, F.radius * 0.3, F.radius * 1.1, 0.88)
-	_scatter("rock", 4, M.center, M.radius * 0.5, M.radius * 1.15, 0.9)
-	_scatter("rock", 3, Vector3(40, 0, -60), 0.0, 30.0, 0.9)
-	# trees: dense forest + scattered groves
-	_scatter("tree", 42, F.center, 0.0, F.radius * 0.95, 0.84)
-	_scatter("tree", 6, L.center, L.radius * 1.15, L.radius * 1.7, 0.86)
-	_scatter("tree", 6, M.center, M.radius * 0.85, M.radius * 1.25, 0.86)
-	_scatter("tree", 4, Vector3(-40, 0, 105), 0.0, 22.0, 0.86)
-	_scatter("tree", 4, Vector3(60, 0, -15), 0.0, 25.0, 0.86)
+	# quarry: higher tiers sit deeper (closer to the quarry centre); rarest first so they get the best spots
+	_scatter("rock_starstone", 3, Q.center, 0.0, Q.radius * 0.2, 0.93)
+	_scatter("rock_crystal", 4, Q.center, 0.0, Q.radius * 0.32, 0.93)
+	_scatter("rock_gold", 5, Q.center, Q.radius * 0.12, Q.radius * 0.45, 0.93)
+	_scatter("rock_iron", 9, Q.center, Q.radius * 0.25, Q.radius * 0.56, 0.92)
+	_scatter("rock_copper", 14, Q.center, Q.radius * 0.35, Q.radius * 0.66, 0.9)
+	_scatter("rock_stone", 12, Q.center, Q.radius * 0.4, Q.radius * 0.68, 0.88)
+	_scatter("rock_stone", 4, F.center, F.radius * 0.3, F.radius * 1.1, 0.88)
+	_scatter("rock_stone", 4, M.center, M.radius * 0.5, M.radius * 1.15, 0.9)
+	_scatter("rock_stone", 3, Vector3(40, 0, -60), 0.0, 30.0, 0.9)
+	# trees: starwood in the glade, elder in the old-growth heart, maple deeper in, oak around the edge,
+	# birch everywhere else (groves by the lake, meadow, plots and village outskirts)
+	_scatter("tree_starwood", 4, GLADE_CENTER, 4.0, GLADE_RADIUS * 0.8, 0.84)
+	_scatter("tree_elder", 8, F.center, 0.0, F.radius * 0.3, 0.84)
+	_scatter("tree_maple", 14, F.center, F.radius * 0.3, F.radius * 0.65, 0.84)
+	_scatter("tree_oak", 18, F.center, F.radius * 0.65, F.radius * 1.05, 0.84)
+	_scatter("tree_birch", 8, F.center, F.radius * 0.95, F.radius * 1.3, 0.85)
+	_scatter("tree_birch", 6, L.center, L.radius * 1.15, L.radius * 1.7, 0.86)
+	_scatter("tree_birch", 6, M.center, M.radius * 0.85, M.radius * 1.25, 0.86)
+	_scatter("tree_birch", 5, Vector3(-40, 0, 105), 0.0, 22.0, 0.86)
+	_scatter("tree_birch", 5, Vector3(60, 0, -15), 0.0, 25.0, 0.86)
+	_scatter("tree_birch", 4, Vector3(-115, 0, -20), 0.0, 22.0, 0.86)
+	_scatter("tree_oak", 4, Vector3(50, 0, 40), 0.0, 20.0, 0.86)
 	# forage
 	_scatter("mushroom", 14, F.center, 0.0, F.radius * 0.9, 0.84)
 	_scatter("berry_bush", 8, F.center, F.radius * 0.55, F.radius * 1.15, 0.86)

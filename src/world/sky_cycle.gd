@@ -162,6 +162,7 @@ func update_now() -> void:
 	env.fog_light_color = k.fog
 	env.fog_light_energy = 1.0
 	env.glow_intensity = lerpf(0.5, 0.9, night_factor)
+	env.adjustment_saturation = lerpf(1.06, 0.72, night_factor)
 	cloud_tint = k.cloud
 	sky_mat.set_shader_parameter("top_color", Vector3(k.top.r, k.top.g, k.top.b))
 	sky_mat.set_shader_parameter("horizon_color", Vector3(k.hor.r, k.hor.g, k.hor.b))

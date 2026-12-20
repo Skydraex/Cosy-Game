@@ -71,6 +71,16 @@ PAL = {
     "ladybug": ("#ff3a3a", "#d82020"), "dragonfly": ("#3ad0c8", "#2a9aa0"), "firefly_body": ("#5a4a3a", "#3a2e24"),
     "moth_body": ("#c8b89a", "#a8987a"), "bug_black": ("#2e2a34", "#1e1a22"),
     "rust": ("#c86a3a", "#9a4a26"), "plum": ("#8a4a8a", "#5f2e5f"),
+    # v2 additions (tiers, new species, soil beds, bait)
+    "starsteel": ("#a89cff", "#5f5ad8"), "starglow": ("#e6dcff", "#b9a6ff"), "star_blue": ("#8fd8ff", "#5aa0f0"),
+    "gold_hi": ("#fff3b0", "#ffe07a"), "perch": ("#d8d060", "#a8a83a"), "perch_bar": ("#5a6a2a", "#44521e"),
+    "catfish": ("#8a8a7a", "#5e5e52"), "sturgeon": ("#8a96a2", "#5e6a76"), "moonfish": ("#d8e6ff", "#a0b4e8"),
+    "sunscale": ("#ffd04a", "#ff9a2a"), "jewel_teal": ("#3ae0c8", "#2a8ab8"), "jewel_violet": ("#c070ff", "#7a3ad8"),
+    "oak_bark": ("#9a7048", "#6e4c2e"), "maple_bark": ("#a45a3a", "#7a3e26"), "maple_leaf": ("#ff7a3a", "#e0482a"),
+    "elder_bark": ("#5e5048", "#3e342e"), "starwood_bark": ("#e8e0f4", "#b8acd8"), "amber": ("#ffb84a", "#e0841a"),
+    "blueprint": ("#6aa8e8", "#3e78c0"), "ribbon": ("#ff6a7a", "#d8405a"), "plank_paint": ("#e8dcc0", "#c8b896"),
+    "rose": ("#f0a0b0", "#d07890"), "sage": ("#a8c890", "#7ea068"), "teal_paint": ("#5ab8b0", "#3a8a88"),
+    "worm": ("#f0a0a0", "#d07a80"), "cricket": ("#7a8a3a", "#5a6a2a"), "grub_glow": ("#d8ff8a", "#9ae05a"),
 }
 _PAL_KEYS = list(PAL.keys())
 CELL = 32

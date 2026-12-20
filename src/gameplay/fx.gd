@@ -15,6 +15,25 @@ static func _parent() -> Node:
 	if r: return r
 	return tree.current_scene if tree.current_scene else tree.root
 
+static var _soft: Texture2D
+
+## Soft round particle sprite (radial gradient), shared by dust/steam/splash/sparks.
+static func soft_texture() -> Texture2D:
+	if _soft == null:
+		var g := Gradient.new()
+		g.set_color(0, Color(1, 1, 1, 1))
+		g.add_point(0.45, Color(1, 1, 1, 0.75))
+		g.set_color(g.get_point_count() - 1, Color(1, 1, 1, 0))
+		var t := GradientTexture2D.new()
+		t.gradient = g
+		t.fill = GradientTexture2D.FILL_RADIAL
+		t.fill_from = Vector2(0.5, 0.5)
+		t.fill_to = Vector2(1.0, 0.5)
+		t.width = 64
+		t.height = 64
+		_soft = t
+	return _soft
+
 static func _pmat(kind: String) -> StandardMaterial3D:
 	if _mats.has(kind):
 		return _mats[kind]
@@ -28,6 +47,10 @@ static func _pmat(kind: String) -> StandardMaterial3D:
 	elif kind in ["splash", "dust"]:
 		m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 		m.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+	if kind in ["sparks", "sparkle", "glow", "splash", "dust"]:
+		m.albedo_texture = soft_texture()
+		if kind != "dust":
+			m.blend_mode = BaseMaterial3D.BLEND_MODE_ADD if kind != "splash" else BaseMaterial3D.BLEND_MODE_MIX
 	else:
 		m.cull_mode = BaseMaterial3D.CULL_DISABLED
 	_mats[kind] = m
@@ -88,7 +111,7 @@ static func burst(pos: Vector3, kind: String, color: Color, amount := 14, scale 
 			p.initial_velocity_max = 3.0 * scale
 		"sparks", "sparkle":
 			var qm := QuadMesh.new()
-			qm.size = Vector2(0.07, 0.07)
+			qm.size = Vector2(0.16, 0.16)
 			p.mesh = qm
 			p.gravity = Vector3(0, -6.0 if kind == "sparks" else 0.5, 0)
 			p.lifetime = 0.55 if kind == "sparks" else 1.2
@@ -102,7 +125,7 @@ static func burst(pos: Vector3, kind: String, color: Color, amount := 14, scale 
 				p.spread = 180.0
 		"dust":
 			var qm2 := QuadMesh.new()
-			qm2.size = Vector2(0.5, 0.5)
+			qm2.size = Vector2(0.8, 0.8)
 			p.mesh = qm2
 			p.gravity = Vector3(0, 0.3, 0)
 			p.spread = 90.0
@@ -118,7 +141,7 @@ static func burst(pos: Vector3, kind: String, color: Color, amount := 14, scale 
 			p.scale_amount_curve = c2
 		"splash":
 			var qm3 := QuadMesh.new()
-			qm3.size = Vector2(0.13, 0.13)
+			qm3.size = Vector2(0.22, 0.22)
 			p.mesh = qm3
 			p.spread = 25.0
 			p.initial_velocity_min = 2.5 * scale

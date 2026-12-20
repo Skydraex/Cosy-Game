@@ -216,10 +216,99 @@ def seed_bag(name, crop_col=None, label_col="paper"):
 SEED_COL = {"carrot": "carrot", "tomato": "tomato", "potato": "potato", "wheat": "wheat", "pumpkin": "pumpkin",
             "strawberry": "strawberry", "corn": "corn", "onion": "onion_purple"}
 
+TIERS = ["worn", "copper", "iron", "gold", "starsteel"]
+TIER_SWAP = {
+    "worn": {"cloth_red": "burlap_dark"},
+    "copper": {"iron": "copper", "iron_dark": "copper_dark", "steel_hi": "gold_hi", "cloth_red": "carrot",
+               "green_paint": "copper", "brass": "carrot", "copper": "copper_dark"},
+    "iron": {"iron": "iron", "iron_dark": "sturgeon", "steel_hi": "steel_hi", "cloth_red": "cloth_blue",
+             "green_paint": "blue_paint", "copper": "iron", "brass": "iron_dark", "wood": "wood_dark"},
+    "gold": {"iron": "gold", "iron_dark": "gold_dark", "steel_hi": "gold_hi", "cloth_red": "cloth_purple",
+             "green_paint": "white", "copper": "gold", "brass": "gold_hi", "wood": "wood_red"},
+    "starsteel": {"iron": "starsteel", "iron_dark": "jewel_violet", "steel_hi": "starglow", "cloth_red": "star_blue",
+                  "green_paint": "starsteel", "copper": "starglow", "brass": "starglow", "wood": "elder_bark",
+                  "wood_dark": "starsteel", "cloth_cream": "starglow"},
+}
+# anchor points for tier ornaments: (position, outward normal) per tool, both sides
+ANCHORS = {
+    "axe": [((-0.22, 0.062, 0.93), (0, 1, 0)), ((-0.22, -0.062, 0.93), (0, -1, 0))],
+    "pickaxe": [((0, 0.08, 0.98), (0, 1, 0)), ((0, -0.08, 0.98), (0, -1, 0))],
+    "hoe": [((-0.265, 0.0, 1.13), (-1, 0, 0)), ((-0.215, 0.0, 1.13), (1, 0, 0))],
+    "watering_can": [((0, 0.285, -0.36), (0, 1, 0)), ((0, -0.285, -0.36), (0, -1, 0))],
+    "fishing_rod": [((-0.1, 0.0, 0.32), (-1, 0, 0)), ((0.0, 0.07, 0.05), (0, 1, 0))],
+    "bug_net": [((0, 0.05, 1.2), (0, 1, 0)), ((0, -0.05, 1.2), (0, -1, 0))],
+    "hammer": [((0, 0.08, 0.64), (0, 1, 0)), ((0, -0.08, 0.64), (0, -1, 0))],
+}
+
+
+def orient(bm, normal, loc):
+    q = Vector((0, 0, 1)).rotation_difference(Vector(normal))
+    bmesh.ops.transform(bm, matrix=q.to_matrix().to_4x4(), verts=bm.verts)
+    return xf(bm, loc=loc)
+
+
+def filigree(m, pos, nrm, col="gold_hi"):
+    """Little curled scroll-work on a surface (two mirrored spirals + bead)."""
+    for side in (-1, 1):
+        pts = []
+        for i in range(9):
+            t = i / 8
+            a = t * 3.6
+            r = 0.055 * (1 - t * 0.8)
+            pts.append((side * (0.02 + r * math.cos(a)), r * math.sin(a) - 0.01, 0.004))
+        bm = tube(pts, radius=0.008, segs=4)
+        m.add(orient(bm, nrm, pos), col, mat="metal", grad=False)
+    m.add(orient(sphere(0.016, 6, 4), nrm, pos), col, mat="metal", grad=False)
+
+
+def gem(m, pos, nrm, col, mat="shine", r=0.035):
+    bm = lathe([(0, -r * 0.4), (r, 0), (r * 0.6, r * 0.5), (0, r * 0.6)], 6)
+    m.add(orient(bm, nrm, pos), col, mat=mat, smooth=False, grad=False)
+
+
+def tiered(fn, tier):
+    m = fn()
+    base = fn.__name__
+    if tier != "worn":
+        m.name = f"{base}_{tier}"
+    sw = TIER_SWAP[tier]
+    for p in m.parts:
+        p["col"] = sw.get(p["col"], p["col"])
+        if tier == "starsteel" and p["col"] == "starglow":
+            p["mat"] = "glow"
+        if tier == "starsteel" and p["col"] in ("starsteel", "jewel_violet"):
+            p["mat"] = "shine"
+    anchors = ANCHORS[base]
+    if tier == "copper":
+        for pos, nrm in anchors[:1]:
+            m.add(orient(cyl(0.03, 0.03, 0.012, segs=8), nrm, pos), "gold_hi", mat="metal", grad=False)
+    elif tier == "iron":
+        for pos, nrm in anchors:
+            m.add(orient(cyl(0.032, 0.032, 0.014, segs=6), nrm, pos), "steel_hi", mat="metal", grad=False)
+    elif tier == "gold":
+        for pos, nrm in anchors:
+            filigree(m, pos, nrm)
+            gem(m, Vector(pos) + Vector(nrm) * 0.006, nrm, "ribbon", r=0.028)
+    elif tier == "starsteel":
+        for pos, nrm in anchors:
+            gem(m, Vector(pos) + Vector(nrm) * 0.004, nrm, "crystal", mat="glow", r=0.04)
+        # a floating star shard near the head
+        top = max((v.co for p in m.parts for v in p["bm"].verts), key=lambda c: c.z)
+        st = lathe([(0, -0.05), (0.03, 0), (0, 0.05)], 4)
+        m.add(xf(st, loc=(top.x, top.y, top.z + 0.08)), "starglow", mat="glow", smooth=False, grad=False)
+    return m
+
+
+TIERED_TOOLS = ("axe", "pickaxe", "hoe", "watering_can", "fishing_rod", "bug_net")
+
 if __name__ == "__main__":
     build_palette_png()
-    for fn in (axe, pickaxe, hoe, watering_can, fishing_rod, bug_net, hammer):
-        export(fn(), "tools/" + fn.__name__)
+    fns = {f.__name__: f for f in (axe, pickaxe, hoe, watering_can, fishing_rod, bug_net, hammer)}
+    for name, fn in fns.items():
+        export(tiered(fn, "worn"), "tools/" + name)
+        if name in TIERED_TOOLS:
+            for tier in TIERS[1:]:
+                export(tiered(fn, tier), f"tools/{name}_{tier}")
     export(seed_bag("seed_bag", "leaf_dark"), "farm/seed_bag")
     for c, col in SEED_COL.items():
         export(seed_bag("seed_" + c, col), "farm/seed_" + c)

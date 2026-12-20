@@ -26,6 +26,7 @@ def split_pred(bm, pred):
 def fish(name, L, H, W, body, belly, fin, patterns=(), tail="fork", dorsal="round", lips=None, whiskers=False, dorsal_len=0.45):
     """L length, H body height, W body width."""
     m = Model(name)
+    W *= 1.3
     # profile along the body axis (t: 0 = tail end, 1 = nose)
     prof = [(0.0, 0.0), (0.12, 0.02), (0.22, 0.06), (0.42, 0.25), (0.5, 0.45), (0.48, 0.62), (0.42, 0.75), (0.32, 0.86),
             (0.18, 0.95), (0.0, 1.0)]
@@ -100,7 +101,7 @@ def fish(name, L, H, W, body, belly, fin, patterns=(), tail="fork", dorsal="roun
     # gill line
     for sx in (-1, 1):
         arc = [(sx * W * H * 0.5 * 0.86 * math.cos(a * 0.6), L * 0.22 + math.sin(a) * 0.01, zc + H * 0.32 * math.sin(a)) for a in [-1.2 + 2.4 * i / 5 for i in range(6)]]
-        m.add(tube(arc, radius=H * 0.018, segs=4), belly if body != belly else fin)
+        m.add(tube(arc, radius=H * 0.014, segs=4), fin)
     if lips:
         m.add(sphere(H * 0.1, 8, 4, loc=(0, nose_y - L * 0.01, zc - H * 0.05), scale=(1.2, 0.7, 0.8)), lips)
     if whiskers:

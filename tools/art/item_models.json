@@ -78,5 +78,19 @@
  "crate": "res://assets/kaykit/medieval/decoration/props/crate_A_big.gltf",
  "flag": "res://assets/kaykit/medieval/decoration/props/flag_green.gltf",
  "tent": "res://assets/kaykit/medieval/decoration/props/tent.gltf",
- "wheelbarrow": "res://assets/kaykit/medieval/decoration/props/wheelbarrow.gltf"
+ "wheelbarrow": "res://assets/kaykit/medieval/decoration/props/wheelbarrow.gltf",
+ "axe_copper": "res://assets/custom/tools/axe_copper.glb",
+ "axe_iron": "res://assets/custom/tools/axe_iron.glb",
+ "pickaxe_copper": "res://assets/custom/tools/pickaxe_copper.glb",
+ "pickaxe_iron": "res://assets/custom/tools/pickaxe_iron.glb",
+ "hoe_copper": "res://assets/custom/tools/hoe_copper.glb",
+ "hoe_iron": "res://assets/custom/tools/hoe_iron.glb",
+ "watering_can_copper": "res://assets/custom/tools/watering_can_copper.glb",
+ "watering_can_iron": "res://assets/custom/tools/watering_can_iron.glb",
+ "fishing_rod_copper": "res://assets/custom/tools/fishing_rod_copper.glb",
+ "fishing_rod_iron": "res://assets/custom/tools/fishing_rod_iron.glb",
+ "bug_net_copper": "res://assets/custom/tools/bug_net_copper.glb",
+ "bug_net_iron": "res://assets/custom/tools/bug_net_iron.glb",
+ "hammer_copper": "res://assets/custom/tools/hammer_copper.glb",
+ "hammer_iron": "res://assets/custom/tools/hammer_iron.glb"
 }

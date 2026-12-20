@@ -183,3 +183,96 @@ Food models: reuse `assets/kaykit/restaurant/*` (e.g. food_stew, stew_bowl) wher
 Palia-like: soft, warm, saturated, stylised. Golden-hour light, soft shadows, SSAO, gentle fog, glow.
 UI font: use a rounded friendly font (bundle a free one from Google Fonts via npm if needed, e.g. `@fontsource/fredoka`;
 the npm registry is reachable, most other sites are not). Cream/wood/leaf palette, rounded panels.
+
+---
+# DESIGN v2 — owner's direction (overrides anything above that conflicts)
+
+Target feel: **a mix of Palia and Disney Dreamlight Valley**. Cozy, stylised, fluid, *not realistic*.
+First result needn't be fully polished, but these are requirements.
+
+## A. Animation feel (Player team owns; everyone uses it)
+- Disney-like: fluid, exaggerated, readable. Every tool action has **anticipation → fast strike → impact → follow-through/settle**.
+  Use AnimationTree time-scale curves (slow wind-up, fast strike), 0.15–0.25 s crossfades, a ~60 ms **hit-stop** on impact,
+  a small camera kick, and a tool swing trail. Squash/stretch on jump landings; secondary motion on capes/hats/hair
+  (SpringBoneSimulator3D is in Godot 4.5) and an idle-breathing/look-around layer.
+- The **tool must sit correctly in the hand and travel with the swing**: the axe head arcs into the trunk, the pickaxe
+  point strikes the rock, the rod whips forward on cast. Per-tool grip offsets/rotations, verified in screenshots mid-swing.
+- New API on Player: `play_tool_swing(kind: String, target_pos: Vector3) -> void` (awaitable): faces the target, plays the
+  right swing for kind (axe/pickaxe/hoe/hammer/net), emits signal `tool_impact` at the impact frame (gatherables spawn
+  chips/sparks/damage on that signal, not on a timer). Keep `play_action` for everything else.
+
+## B. Tiered progression (Gameplay team owns data + nodes; Art team makes the models)
+Five tool tiers. Tier N needs the skill level below to **craft** (workbench) and to **use**:
+| tier | name | skill level | materials (indicative) |
+|---|---|---|---|
+| 1 | Worn (starter) | 1 | — |
+| 2 | Copper | 3 | copper_bar, oak_log |
+| 3 | Iron | 6 | iron_bar, maple_log |
+| 4 | Gold | 10 | gold_bar, elder_log, crystal |
+| 5 | Starsteel | 15 | starsteel_bar, elder_log, crystal |
+Item ids: `<tool>` (tier 1) then `<tool>_copper`, `<tool>_iron`, `<tool>_gold`, `<tool>_starsteel` for each of
+`axe, pickaxe, fishing_rod, bug_net, watering_can, hoe` (hammer stays single). Each tier has its **own model look**
+(Art team: distinct heads/colours/trim per tier — copper orange, iron grey-blue, gold, starsteel glowing blue-violet).
+Higher tiers: faster swings (fewer hits), better yields, and unlock harder nodes.
+- **Trees** (Woodcutting): birch (tier1, L1 → `log`), oak (tier2, L3 → `oak_log`), maple (tier3, L6 → `maple_log` + `maple_sap`),
+  elder (tier4, L10 → `elder_log`), starwood (tier5, L15 → `starwood_log`, rare, glowing). Visually distinct species.
+- **Rocks** (Mining): stone (t1 → stone), copper (t1, L1 → copper_ore), iron (t2, L3), gold (t3, L6), crystal (t4, L10),
+  starstone (t5, L15 → starsteel_ore). Smelt bars at the workbench (or a furnace): copper_bar, iron_bar, gold_bar, starsteel_bar.
+- **Fish** by rod tier: t1 minnow, carp, perch; t2 trout, bass; t3 salmon, catfish; t4 koi, sturgeon; t5 moonfish (night), sunscale (rare).
+- **Bugs** by net tier: t1 ladybug, butterfly; t2 beetle, dragonfly; t3 moth (night), firefly (night); t4 jewel_beetle; t5 starwing.
+- Trying a node above your tool tier → friendly toast "You need a Copper Axe (Woodcutting 3) for Oak".
+- Shop sells tier-1 tools + seeds + soil + blueprints; higher tiers are **crafted** at the workbench (recipe unlocks at the level).
+
+## C. Farming tiers + soil (Farm team)
+- You can **only plant in soil you place**. Buy `garden_plot` (1×1 tile soil patch) and `garden_bed` (3×3 raised bed) at the
+  shop (and craft `quality_bed` 3×3 later: grows 25% faster). Place them on your plot in build mode (grid-snapped).
+- Tiles in soil must be tilled before planting and re-tilled after harvest. Hoe tiers till 1 / 3 / 3×3 / 3×3 fast / 5×5 tiles.
+- Watering can tiers water 1 / 3 in a row / 3×3 / 5×5 / 5×5 instant, with fewer refills needed (can capacity 10/20/40/80/∞;
+  refill at water or the well). Shorter animation per tier.
+- Farming level gates seed types (shop shows locked seeds): carrot/potato L1, onion/wheat L2, tomato L4, strawberry L6, corn L8, pumpkin L10.
+
+## D. Housing = blueprints (NEW Housing team, `src/housing/` + `assets/custom/housing/`)
+- Every newly claimed plot already has a **basic starter house** (a cozy furnished 3×3 room with a door).
+- Players buy **room blueprints** at the shop: `blueprint_room_3x3`, `blueprint_room_5x5`, `blueprint_room_10x10`
+  (+ coins/materials to construct), and **attach** them to existing rooms at doorway connectors (snap preview, like Palia).
+  No wall-by-wall building. House grid unit = 1.5 m (3×3 → 4.5 m square, 10×10 → 15 m).
+- Rooms are hand-designed modular kits that look decorative and well-built (timber frame, stone base, plaster, shingled
+  roof, windows with flower boxes, chimney, porch light), with a few style/colour variants per room.
+- Houses are **enterable**: real interior floors/walls, the roof and camera-facing walls fade/cut away when you're inside,
+  and furniture can be placed indoors. Doors open on approach.
+- Farm team's build mode keeps decor/furniture/fences/soil/stations; **houses come only from Housing**.
+
+## E. Art direction — "semi-Disney fantasy", never blocky (everyone)
+Palia × Dreamlight Valley: soft, rounded, whimsical fantasy. Nice to spend hours in. Not realistic, not boxy.
+- **Shapes:** rounded, organic silhouettes; generous bevels and subdivision; gentle curves and slight asymmetry/"hand-made"
+  wobble (leaning chimneys, curved rooflines, bulging timber, round doors and windows). No hard cubes or flat-sided slabs.
+  Assets that read as blocky (incl. some KayKit pieces) get replaced or softened.
+- **Foliage:** fluffy, clumpy canopies built from overlapping blobs with **normals transferred from a sphere/proxy**
+  (the soft "painted tree" look), with a foliage shader (wind sway, subsurface-ish backlight, colour variation).
+  Lush grass, flowers, ivy and moss on stone.
+- **Materials:** soft stylised shading. A shared toon/painterly ramp shader (Look-dev team: `src/lookdev/`) with
+  gentle 2–3-band diffuse ramp, warm rim light, subtle painted noise and gradient tints. Saturated but harmonious palette:
+  warm creams, honey woods, sage and moss greens, dusty rose and teal roofs, sky blues; no muddy greys.
+- **Light:** golden, warm key light; soft cool shadows; bloom on emissive things (lanterns, crystals, starsteel);
+  light depth fog and aerial perspective; gorgeous sunsets; magical blue nights with fireflies.
+- **Buildings and decor** feel like a fantasy storybook village: timber frame and plaster, mossy stone bases, shingle
+  or thatch roofs with curves, round windows, flower boxes, hanging lanterns, banners, crooked fences, wells with
+  little roofs, market stalls with striped awnings.
+
+---
+# DESIGN v3 — a living world (owner's direction)
+Read `team/ROSTER.md` (who owns what + inbox rules) and `team/MARKERS.md`.
+- **Map scope now:** the plots area, the village hub and the waters are finished start-to-finish and beautiful.
+  Forest/quarry/meadow are playable and pretty but can be lighter for now. Include **secret passages** (e.g. a cave
+  behind a waterfall, a tunnel under a hill to a hidden glade, a sunken garden) and quest locations.
+- **Fishing:** bait tiers (worm → cricket → glow grub → star lure → moonbait) needed for higher-tier fish; **rare
+  bubbling pools** appear and move around the waters — casting into one gives higher-tier/rare fish by default.
+- **Villagers (8–10)** with personal stories, homes, jobs, daily schedules by game hour (work, lunch, tavern evenings,
+  sleep), routes on paths, NPC-to-NPC conversations with speech bubbles, reactions to weather/events, friendship levels,
+  gifts. Never random wandering.
+- **Main quest line** (chapters) + side quests from villagers; journal + tracker.
+- **Random world events** that fit a cozy valley (host-driven, announced, co-op friendly).
+- **Weather:** clear, cloudy, rain, storm, fog, windy, rainbow after rain; affects fish/bugs/NPCs. The **sun visibly arcs**
+  across the sky; nights are dark and moody but the player can always see (moonlight, lanterns, a soft light near the player).
+- **Ambient life:** bugs flying, critters on the ground (rabbits, squirrels, hedgehogs, frogs, ducks), birds flying over
+  and landing, fish jumping. It must feel alive even when you're alone.

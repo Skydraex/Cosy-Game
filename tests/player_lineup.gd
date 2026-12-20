@@ -38,7 +38,11 @@ func _ready() -> void:
 		var ap := CharacterModel.random_appearance() if i > 0 else CharacterModel.default_appearance()
 		if args.has("app"): ap = JSON.parse_string(args.app)
 		m.set_appearance(ap)
-		m.play(ANIMS[i][0], ANIMS[i][1])
+		if args.has("loco"):
+			m.play_locomotion()
+			m.set_locomotion(i * 0.4)
+		else:
+			m.play(ANIMS[i][0], ANIMS[i][1])
 		if held[i] != "": m.set_held(held[i])
 		print("[lineup] ", i, " ", ap)
 	if args.has("raw"):

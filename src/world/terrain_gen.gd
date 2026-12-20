@@ -165,7 +165,6 @@ func _raster_water() -> void:
 			poly.append(_catmull(Vector2(p0.x, p0.z), Vector2(p1.x, p1.z), Vector2(p2.x, p2.z), Vector2(p3.x, p3.z), k / 8.0))
 	var last: Vector3 = pts[pts.size() - 1]
 	poly.append(Vector2(last.x, last.z))
-	poly.append(Vector2(last.x + 40.0, last.z + 6.0))   # run out past the rim
 	river_polyline = poly
 	for j in poly.size() - 1:
 		_raster_segment(tmp, poly[j], poly[j + 1], band, 0.0)
@@ -175,6 +174,9 @@ func _raster_water() -> void:
 			var iz := i / N
 			var px := -EXTENT + ix * CELL
 			var pz := -EXTENT + iz * CELL
+			# the river disappears into the eastern rim (no gorge through the mountains)
+			var fade := smoothstep(150.0, 200.0, maxf(absf(px), absf(pz)))
+			tmp[i] += fade * fade * 40.0
 			var hw := RIVER_HALF_WIDTH + 1.6 * _n_shape.get_noise_2d(px * 0.5, pz * 0.5)
 			var sd := tmp[i] - hw
 			if sd < river_sd[i]:
