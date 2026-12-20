@@ -29,6 +29,18 @@ func _build() -> void:
 	_invite.add_theme_stylebox_override("panel", UiStyle.box(Color("fff4d4"), 14, UiStyle.GOLD, 2, 0, 14))
 	_invite.visible = false
 	_main.add_child(_invite)
+	var mp := UiStyle.button("My plot: permissions", "BigCreamButton")
+	mp.name = "MyPlot"
+	mp.pressed.connect(func():
+		var h := hud()
+		var f := UiBag.farm()
+		if h and f and f.has_method("my_plot_id"): h.open_panel("plot_permissions", {"plot_id": int(f.my_plot_id())}))
+	_main.add_child(mp)
+	var cj := UiStyle.button("Collection journal", "BigCreamButton")
+	cj.pressed.connect(func():
+		var h := hud()
+		if h: h.open_panel("collection", {}))
+	_main.add_child(cj)
 	var ph := UiStyle.button("Photo mode", "BigCreamButton")
 	ph.pressed.connect(func():
 		var h := hud()
@@ -61,6 +73,8 @@ func refresh() -> void:
 	_main.visible = true
 	set_title("Paused")
 	(_main.get_node("World") as Label).text = GameState.world_name
+	var pf := UiBag.farm()
+	(_main.get_node("MyPlot") as Button).visible = pf != null and pf.has_method("my_plot_id") and int(pf.my_plot_id()) >= 0
 	if data.get("settings", false): _show_settings.call_deferred()
 	UiStyle.clear(_invite)
 	var v := UiStyle.vbox(4)

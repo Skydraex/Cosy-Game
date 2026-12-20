@@ -50,12 +50,13 @@ const CATEGORY_COLORS := {
 	"ore": Color("9b8f87"), "fish": Color("5ea8d6"), "bug": Color("e0a43c"), "forage": Color("8cc063"),
 	"food": Color("e0775e"), "furniture": Color("c4925f"), "building": Color("b9804a"), "decor": Color("c58fd0"),
 	"soil": Color("9c7350"), "blueprint": Color("5f8fc4"), "bait": Color("c9a24d"), "quest": Color("e0b14a"),
+	"gem": Color("9a7fd6"), "curio": Color("d6a06a"),
 }
 const CATEGORY_NAMES := {
 	"tool": "Tools", "seed": "Seeds", "crop": "Crops", "resource": "Materials", "ore": "Ores",
 	"fish": "Fish", "bug": "Bugs", "forage": "Forage", "food": "Food", "furniture": "Furniture",
 	"building": "Buildings", "decor": "Decor", "soil": "Soil", "blueprint": "Blueprints", "bait": "Bait",
-	"housing": "Housing",
+	"housing": "Housing", "gem": "Gems", "curio": "Curios",
 }
 
 static var _font_cache := {}

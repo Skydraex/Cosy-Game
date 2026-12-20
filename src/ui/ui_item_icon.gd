@@ -15,10 +15,68 @@ var dim := false:
 		dim = v
 		queue_redraw()
 
+## Bundle badge (SPEC v9): shown while the item is still needed by an unlocked, unfilled bundle slot.
+var show_bundle_badge := true:
+	set(v):
+		show_bundle_badge = v
+		queue_redraw()
+var _bundles_hooked: Node = null
+
 func _init(id: String = "") -> void:
 	item_id = id
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	custom_minimum_size = Vector2(48, 48)
+
+func _enter_tree() -> void:
+	_hook_bundles()
+
+func _exit_tree() -> void:
+	if _bundles_hooked != null and is_instance_valid(_bundles_hooked) and _bundles_hooked.is_connected("bundles_changed", queue_redraw):
+		_bundles_hooked.disconnect("bundles_changed", queue_redraw)
+	_bundles_hooked = null
+
+func _hook_bundles() -> void:
+	if _bundles_hooked != null and is_instance_valid(_bundles_hooked): return
+	var b := get_tree().get_first_node_in_group("bundles")
+	if b != null and b.has_signal("bundles_changed"):
+		b.connect("bundles_changed", queue_redraw)
+		_bundles_hooked = b
+
+## True while `id` is still wanted by one of the local character's unlocked, unfinished bundles.
+static func bundle_needed(id: String) -> bool:
+	if id == "": return false
+	var t := Engine.get_main_loop() as SceneTree
+	var b := t.get_first_node_in_group("bundles") if t else null
+	return b != null and b.has_method("is_item_needed") and bool(b.is_item_needed(id))
+
+## Names of the bundles that still want `id` (for tooltips and the sell confirm).
+static func bundle_names(id: String) -> PackedStringArray:
+	var out := PackedStringArray()
+	var t := Engine.get_main_loop() as SceneTree
+	var b := t.get_first_node_in_group("bundles") if t else null
+	if b == null or not b.has_method("slots_needing"): return out
+	for e in b.slots_needing(id):
+		var bid := String(e.get("bundle", "")) if e is Dictionary else ""
+		var nm := bid
+		if b.has_method("get_bundle"):
+			var bd = b.get_bundle(bid)
+			if bd is Dictionary: nm = String(bd.get("name", bid))
+		if nm != "" and not nm in out: out.append(nm)
+	return out
+
+## Shared icon decorator: every item-icon draw calls this after drawing the icon into `r`.
+## Draws a small basket badge in the top-right corner while the item is needed for a bundle.
+static func decorate(ci: CanvasItem, id: String, r: Rect2, mod: Color = Color.WHITE) -> void:
+	if not bundle_needed(id): return
+	var u := maxf(r.size.x, 24.0) / 48.0
+	var c := r.position + Vector2(r.size.x - 8.0 * u, 8.0 * u)
+	var a := mod.a
+	ci.draw_circle(c, 9.5 * u, Color(UiStyle.WOOD_DARK, a))
+	ci.draw_circle(c, 8.0 * u, Color(UiStyle.GOLD, a))
+	# little basket: handle arc + body
+	ci.draw_arc(c + Vector2(0, -0.5) * u, 3.6 * u, PI, TAU, 10, Color(UiStyle.WOOD_DARK, a), 1.5 * u, true)
+	ci.draw_rect(Rect2(c + Vector2(-4.4, -0.5) * u, Vector2(8.8, 4.6) * u), Color(UiStyle.WOOD_DARK, a))
+	ci.draw_rect(Rect2(c + Vector2(-3.2, 0.7) * u, Vector2(6.4, 1.2) * u), Color(1, 1, 1, 0.85 * a))
 
 static func icon_for(id: String) -> Texture2D:
 	if id == "": return null
@@ -53,8 +111,11 @@ func _draw() -> void:
 		var s := minf(size.x, size.y)
 		var rr := Rect2((size - Vector2(s, s)) * 0.5, Vector2(s, s))
 		draw_texture_rect(tex, rr, false, mod)
-		return
-	draw_fallback(self, item_id, r.grow(-size.x * 0.06), mod)
+	else:
+		draw_fallback(self, item_id, r.grow(-size.x * 0.06), mod)
+	if show_bundle_badge:
+		if _bundles_hooked == null and is_inside_tree(): _hook_bundles()
+		decorate(self, item_id, r, mod)
 
 ## Fallback tile drawing, also used by other widgets.
 static func draw_fallback(ci: CanvasItem, id: String, r: Rect2, mod: Color = Color.WHITE) -> void:

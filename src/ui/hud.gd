@@ -16,6 +16,7 @@ const PANELS := {
 	"controls": "res://src/ui/panels/ui_controls_panel.gd",
 	"plot_permissions": "res://src/ui/panels/ui_plot_perms_panel.gd",
 	"display": "res://src/ui/panels/ui_display_panel.gd",
+	"collection": "res://src/ui/panels/ui_collection_panel.gd",
 }
 const ALIASES := {"bag": "inventory", "cooking": "crafting", "workbench": "crafting", "settings": "pause", "menu": "pause", "help": "controls"}
 
@@ -61,6 +62,10 @@ func _ready() -> void:
 	Events.ui_panel_toggled.connect(_on_any_panel_toggled)
 	Events.build_mode_changed.connect(_on_build_mode)
 	Events.local_player_spawned.connect(func(_p): _apply_lock())
+	Events.item_gained.connect(_on_item_collected)
+	for sl in Inventory.slots:   # things already in the bag count as discovered
+		if sl is Dictionary and not sl.is_empty() and not UiCollection.found(String(sl.id)):
+			UiCollection.record(String(sl.id), int(sl.qty))
 	get_tree().node_added.connect(_on_node_added)
 	_ensure_actions()
 	if not bool(UiSettings.get_value("ui", "seen_controls")) and not OS.get_cmdline_user_args().has("--autostart"):
@@ -70,7 +75,21 @@ func _ready() -> void:
 func _on_node_added(n: Node) -> void:
 	UiStyle.maybe_juice(_panel_layer, n)
 
+func _on_item_collected(id: String, qty: int) -> void:
+	var before := UiCollection.percent()
+	if not UiCollection.record(id, qty): return
+	Events.toast.emit("New in your Collection Journal: %s" % ItemDB.display_name(id), "good")
+	var after := UiCollection.percent()
+	for m in UiCollection.MILESTONES:
+		if before < m and after >= m:
+			Events.toast.emit("Collection milestone: %d%% discovered!" % m, "good")
+
 func _ensure_actions() -> void:
+	if not InputMap.has_action("collection_journal"):
+		InputMap.add_action("collection_journal")
+		var ce := InputEventKey.new()
+		ce.physical_keycode = KEY_N
+		InputMap.action_add_event("collection_journal", ce)
 	if not InputMap.has_action("photo_mode"):
 		InputMap.add_action("photo_mode")
 		var pe := InputEventKey.new()
@@ -373,7 +392,7 @@ func _on_build_mode(active: bool) -> void:
 			_build_hint.add_theme_stylebox_override("panel", UiStyle.hud_box(0.95, 18))
 			var h := UiStyle.hbox(14)
 			_build_hint.add_child(h)
-			for k in [["LMB", "Place"], ["R", "Rotate"], ["RMB", "Pick up"], ["Esc", "Done"]]:
+			for k in [["LMB", "Place"], ["R", "Rotate"], ["Z", "Grid / Free"], ["RMB", "Pick up"], ["Esc", "Done"]]:
 				h.add_child(UiStyle.key_cap(k[0], 15))
 				h.add_child(UiStyle.label(k[1], 18, UiStyle.INK, "body"))
 			_build_hint.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
@@ -432,6 +451,9 @@ func _input(e: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 	elif e.is_action_pressed("build_mode"):
 		toggle_panel("build")
+		get_viewport().set_input_as_handled()
+	elif e.is_action_pressed("collection_journal"):
+		toggle_panel("collection")
 		get_viewport().set_input_as_handled()
 
 func _on_any_panel_toggled(panel: String, open: bool) -> void:

@@ -7,7 +7,12 @@ const KEYS := [
 	[["E", "Click"], "Interact / use tool"], [["1", "–", "9"], "Pick hotbar slot"], [["Tab"], "Bag"],
 	[["K"], "Skills"], [["B"], "Build on your plot"], [["Enter"], "Chat"],
 	[["G"], "Wave"], [["X"], "Sit"], [["F"], "Fishing journal"], [["Q"], "Change bait (rod held)"],
-	[["J"], "Quest journal"], [["P"], "Photo mode"], [["Esc"], "Menu"], [["RMB"], "Orbit camera"],
+	[["J"], "Quest journal"], [["N"], "Collection journal"], [["P"], "Photo mode"], [["Esc"], "Menu"], [["RMB"], "Orbit camera"],
+]
+
+const BUILD_KEYS := [
+	[["LMB"], "Place / carry & drop"], [["R"], "Turn 90°"], [["Wheel"], "Fine turn (Shift = 1°)"],
+	[["Z"], "Grid ⇄ Free placement"], [["X", "RMB"], "Pick up"], [["Esc", "B"], "Leave build mode"],
 ]
 
 func _init() -> void:
@@ -36,6 +41,21 @@ func _build() -> void:
 		row.add_child(keys)
 		row.add_child(UiStyle.label(k[1], 19, UiStyle.INK, "body"))
 		grid.add_child(row)
+	win.body.add_child(UiStyle.label("Build mode", 20, UiStyle.INK, "head"))
+	var bgrid := GridContainer.new()
+	bgrid.columns = 2
+	bgrid.add_theme_constant_override("h_separation", 40)
+	bgrid.add_theme_constant_override("v_separation", 10)
+	win.body.add_child(bgrid)
+	for k in BUILD_KEYS:
+		var brow := UiStyle.hbox(6)
+		brow.custom_minimum_size.x = 380
+		var bkeys := UiStyle.hbox(4)
+		bkeys.custom_minimum_size.x = 170
+		for cap in k[0]: bkeys.add_child(UiStyle.key_cap(cap, 16))
+		brow.add_child(bkeys)
+		brow.add_child(UiStyle.label(k[1], 18, UiStyle.INK, "body"))
+		bgrid.add_child(brow)
 	var ok := UiStyle.button("Let's go!", "PrimaryButton", 220)
 	ok.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	ok.pressed.connect(func(): close_requested.emit())

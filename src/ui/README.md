@@ -54,7 +54,16 @@ calls `Net.local_player().set_input_locked(true)` (if present); closing restores
 - Build: `BuildCatalogue.all()` cards with costs and level locks → `Farm.enter_build_mode(id)`;
   "Move / remove things" → `enter_build_mode("")`. Farm's own FarmOverlay shows the in-mode hint
   (the HUD shows a fallback hint only if FarmOverlay is absent).
-- Chest: `Farm.get_chest/chest_put/chest_take`, refreshes on `Farm.chest_changed`.
+- Chest = **Your Storage** (`chest`, {chest_uid}): the opener's personal pool from any chest. Capacity bar (used / total slots,
+  full / over-capacity states), search, category filter, sort (A–Z, type, most, newest). Click = whole stack, right-click = one.
+  `Farm.storage_view/storage_put/storage_take/storage_capacity/storage_used`; refreshes on `storage_changed` and `chest_changed`.
+- Plot Permissions (`plot_permissions`, {plot_id}; from the owner's sign or Pause → My plot): default preset for new visitors,
+  harvest share, per-visitor presets + six flag toggles, Use default, Send home; Activity log tab with Restore; Collect returned items.
+- Display (`display`, {uid, kind, types, owner, can_edit}): on-show grid + fitting bag items (`Farm.display_put/take`).
+- Collection Journal (`collection`, key **N** or Pause): discovered fish/bugs/crops/forage/gems/ores/curios/food with completion %,
+  rarity stars, milestone markers (25/50/75/100 %). Data in `UiCollection` (`GameState.profile.collection`, saved per character;
+  recorded by the HUD on `Events.item_gained`). Milestone *rewards* are not granted yet (needs Quests/Gameplay).
+- Photo mode (key **P** or Pause): `hud/ui_photo_mode.gd`.
 - Wardrobe: editor in wardrobe mode → `Net.local_player().set_appearance(d)`.
 - Pause: Resume, Invite friends (LAN IPs + port / solo or visitor notes), Settings, Controls, Save & quit
   (`/root/Main.leave_to_menu()`).
@@ -103,7 +112,16 @@ is_host, DEFAULT_PORT. Sfx.play("ui_click"/"coin"/"level"/"craft"/"fail"/"pickup
   `Events.open_panel("blueprints")` opens that tab (unless Housing registers its own "blueprints" panel).
 - Water meter above the hotbar when a watering can is selected (`Farm.get_water()` if present).
 
+## Bundle badge (SPEC v9)
+`UiItemIcon` draws a small gold basket badge on any item still needed by one of the local character's unlocked bundles, so it
+appears everywhere a UiItemIcon/UiSlot is used (hotbar, bag, storage, shop, displays, tooltips). Other teams drawing their own
+icons call the shared decorator `UiItemIcon.decorate(canvas_item, item_id, rect)` after drawing. Helpers:
+`UiItemIcon.bundle_needed(id)`, `bundle_names(id)`; `show_bundle_badge = false` turns it off on one icon. Icons redraw on
+`bundles_changed`. Tooltips add "Needed for: <bundle>". Shop → Sell asks "Needed for a bundle, sell anyway?" first.
+
 ## Tests
+- `tools/godot.sh --headless res://tests/farm_iso.tscn -- --script=res://tests/ui_panels_test.gd` — headless logic test:
+  storage, permissions, display, collection panels, bundle badge, sell confirm (prints `[ui_test] pass=N fail=M`).
 - `tests/ui_menu_shot.sh [/tmp/prefix]` — boots scenes/main.tscn, walks every menu screen, saves PNGs.
 - `tools/godot.sh --shot /tmp/u.png 5 --script=res://tests/ui_steps.gd --uiout=/tmp/ui` — HUD + every panel.
 

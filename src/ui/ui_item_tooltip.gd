@@ -41,6 +41,9 @@ static func make(id: String, qty: int = 0, source: String = "bag") -> Control:
 	var req := UiStyle.requirement(it)
 	if not req.is_empty():
 		v.add_child(UiStyle.req_badge(UiStyle.requirement_text(it), req.met))
+	var bn := UiItemIcon.bundle_names(id)
+	if UiItemIcon.bundle_needed(id):
+		v.add_child(UiStyle.label("Needed for: " + (", ".join(bn) if bn.size() > 0 else "a bundle"), 15, UiStyle.GOLD_DARK, "bold"))
 	var hint := ""
 	if source == "bag":
 		if cat == "food": hint = "Right-click to eat"

@@ -289,8 +289,22 @@ func _do_action() -> void:
 	else:
 		var id := _sel_id
 		var n := _qty
+		if UiItemIcon.bundle_needed(id):
+			var bn := UiItemIcon.bundle_names(id)
+			var dlg = UiDialog.open(self, "Needed for a bundle", "%s is still needed for %s.\nSell anyway?" % [ItemDB.display_name(id), (", ".join(bn) if bn.size() > 0 else "a bundle")],
+				[["Sell anyway", "DangerButton"], ["Keep it", "PrimaryButton"]])
+			dlg.cancel_index = 1
+			var choice = await dlg.chosen
+			if not is_inside_tree(): return
+			if not _sell_confirmed(choice): return
+			if _sel_slot < 0 or Inventory.slots[_sel_slot].is_empty() or String(Inventory.slots[_sel_slot].id) != id: return
+			n = mini(n, int(Inventory.slots[_sel_slot].qty))
 		var earned := UiGp.sell_price(id) * n
 		if UiGp.sell_slot(_sel_slot, n):
 			UiStyle.sfx("coin")
 			Events.toast.emit("Sold %d %s for %d coins" % [n, ItemDB.display_name(id), earned], "good")
 		refresh()
+
+## Button 0 of the bundle confirm is "Sell anyway".
+func _sell_confirmed(choice) -> bool:
+	return (choice is int and choice == 0) or (choice is String and choice.to_lower().begins_with("sell"))
