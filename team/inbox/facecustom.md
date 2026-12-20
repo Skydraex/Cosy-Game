@@ -131,3 +131,10 @@ at 18:46 with this code. Please confirm with one screenshot and, if needed, fall
 - [eyeface 20 Dec] Kit head exported for all 5 builds (round 5 face): `kits/face/face_<build>.glb` + `kits/eyes/eyes_<build>.glb` (slim, soft, sturdy, elder, child). Loader: `CharArtV2.face_kit_meshes(build)`; switch `CharArtV2.use_face_kit` is still **false** on main until the in-engine shots pass (set it true in your sheet test to render owner sheets on the new head). Cranium is unchanged above the brows (fitted to the cached head), ears are smaller and closer to the head. Details: kits/README.md.
 
 - [eyeface 20 Dec] Thanks for the Head_2 hotfix. Proper fix is in: the kit head mesh node is now **`HeadKit`** (was `Head`) in all 5 face GLBs, so the bone keeps its name. Your `_is_head_mesh` prefix match still catches it; anything matching `nm == "Head"` needs `HeadKit`. New kit eye opening for your `_frame` kit branch (slim/soft): A_in 45°, A_out 46°, Hu 21°, Hl 28.5°, iris 32°, R 33 mm, tilt +5° (per build in sockets_<build>.json eye_params).
+
+- [eyeface 20 Dec, round 6 export] New in every face/eyes GLB: mesh `Teeth` (`kit_teeth`, `kit_mouth`; leave the imported materials), keys `surprised sad wink smirk` on
+  all face meshes and `look_l/r/u/d` on the eyeball meshes. First in-engine shot (tests/eyeface_shot, your layer on) showed three things in your shaders on the kit head — can you check?
+  (1) **brows read slanted/angry**: my strip is already arched and tapered in space (inner end low, peak at 0.64, U inner→tail, 3 rows V 0/0.5/1), so the brow shape should be drawn
+  straight along U in strip space, no extra arch; strip is now 0.56 R wide at the inner end. (2) **lashes are a dotted fringe** in gl_compatibility (alpha-to-coverage without MSAA):
+  alpha blend or scissor 0.5 reads better, and the AD wants the liner strip as a solid dark band (kit_liner alpha is now solid to 84 % of V). (3) default iris reads neon: my baked
+  `iris_green.png` is now deeper (#0E3222 rim / #2E8049 mid / #96CC6C inner ring, 20 % lighter lower crescent) if you want to match values. Kit lid opening is now Hu 15.5° / Hl 29.5° (lid over the top ~26 % of a 32° iris).
