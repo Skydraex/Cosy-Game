@@ -14,10 +14,9 @@ func _ready() -> void:
 			if not f.ends_with(".gd"): continue
 			n += 1
 			var s = load(dir + "/" + f)
-			if s == null or not (s is GDScript) or not s.can_instantiate() and not s.has_source_code():
-				bad += 1
-				print("[parse] BAD ", dir + "/" + f)
-			elif s is GDScript and s.reload() != OK:
+			# can_instantiate() is false for a script that failed to compile. Do not call s.reload():
+			# it fails on live autoloads and is shadowed by scripts with their own static reload() (story.gd).
+			if s == null or not (s is GDScript) or not s.can_instantiate():
 				bad += 1
 				print("[parse] BAD ", dir + "/" + f)
 	print("[parse] scripts=%d bad=%d" % [n, bad])

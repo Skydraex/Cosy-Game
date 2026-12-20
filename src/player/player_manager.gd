@@ -35,10 +35,7 @@ func _on_peer_ready(id: int) -> void:
 			"position": _spawn_point(id),
 		})
 	# refresh visibility so the newcomer receives every existing player (and vice versa)
-	for p in get_children():
-		if p is Player:
-			var sync := p.get_node_or_null("Sync") as MultiplayerSynchronizer
-			if sync: sync.update_visibility()
+	_refresh_visibility()
 
 func _broadcast_ready() -> void:
 	if Net.offline: return
@@ -51,10 +48,14 @@ func _broadcast_ready() -> void:
 func _set_ready_peers(ids: Array) -> void:
 	ready_peers.clear()
 	for i in ids: ready_peers[int(i)] = true
+	_refresh_visibility()
+
+func _refresh_visibility() -> void:
 	for p in get_children():
 		if p is Player:
-			var sync := p.get_node_or_null("Sync") as MultiplayerSynchronizer
-			if sync: sync.update_visibility()
+			for n in ["Sync", "SpawnVis"]:
+				var sync := p.get_node_or_null(n) as MultiplayerSynchronizer
+				if sync: sync.update_visibility()
 
 func _on_peer_disconnected(id: int) -> void:
 	ready_peers.erase(id)
@@ -84,6 +85,18 @@ func _spawn_player(data: Variant) -> Node:
 	var p: Player = PLAYER_SCRIPT.new()
 	p.setup(data)
 	p.add_child(_make_synchronizer(p))
+	# Spawn visibility is decided only by synchronizers the HOST owns. "Sync" belongs to the player's own peer,
+	# so without a host-owned one a client's character was spawned to every connected peer at once, including
+	# a late joiner whose world scene did not exist yet ("Spawner not found", character never appears).
+	var vis := MultiplayerSynchronizer.new()
+	vis.name = "SpawnVis"
+	vis.replication_config = SceneReplicationConfig.new()
+	vis.public_visibility = true
+	vis.add_visibility_filter(_visible_to)
+	vis.root_path = NodePath("..")
+	p.add_child(vis)
+	# Player._enter_tree hands the whole subtree to its peer; give this one back to the host right after.
+	p.tree_entered.connect(func(): vis.set_multiplayer_authority(1))
 	return p
 
 func _make_synchronizer(p: Player) -> MultiplayerSynchronizer:
