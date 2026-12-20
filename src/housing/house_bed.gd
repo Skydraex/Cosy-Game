@@ -43,3 +43,8 @@ func interact(player) -> void:
 	if player and player.has_method("play_action"):
 		if player.has_method("face_towards"): player.face_towards(global_position)
 		await player.play_action("Sit_Chair_Down", -1)
+
+## Floor point beside the bed's long side (+X, head towards the player's left) for the hv/bed_* clips —
+## same contract as FarmBuilding.bed_side_point(), sized for furn_bed (1.15 m wide).
+func bed_side_point() -> Vector3:
+	return global_transform * Vector3(0.575 + 0.3, 0, 0)
