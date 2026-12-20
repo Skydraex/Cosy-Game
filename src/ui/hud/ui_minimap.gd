@@ -36,6 +36,8 @@ var _waypoints := {}   # id -> {pos: Vector3, color: Color}
 var _pulse := 0.0
 
 ## Public (Quests/Events): a soft pulsing pin; clamped to the rim when off-map.
+var _station_pins: Dictionary = {}
+
 func set_waypoint(id: String, world_pos: Vector3, color: Color = UiStyle.GOLD) -> void:
 	_waypoints[id] = {"pos": world_pos, "color": color}
 
@@ -204,6 +206,15 @@ func _process(delta: float) -> void:
 	if cam:
 		var f := -cam.global_transform.basis.z
 		_heading = atan2(f.x, -f.z)
+	# v12: inside an instanced home plot the valley map means nothing (the plot is far outside it): show a Home card
+	_home = _home_info()
+	_map.visible = _home.is_empty()
+	if not _home.is_empty():
+		_label.text = _home.title
+		_label.size.x = size.x
+		_label.position = Vector2(0, size.y - 6)
+		_marks.queue_redraw()
+		return
 	var half := Layout.WORLD_HALF
 	_mat.set_shader_parameter("center_uv", Vector2((_player_pos.x + half) / (half * 2), (_player_pos.z + half) / (half * 2)))
 	_mat.set_shader_parameter("span", view_m / (half * 2))
@@ -211,6 +222,63 @@ func _process(delta: float) -> void:
 	_label.size.x = size.x
 	_label.position = Vector2(0, size.y - 6)
 	_marks.queue_redraw()
+
+var _home: Dictionary = {}
+
+## {} in the valley; inside a home plot {pid, owner, title, center: Vector3, half: float, mine: bool, node}.
+func _home_info() -> Dictionary:
+	if not is_inside_tree(): return {}
+	var hp := get_tree().get_first_node_in_group("home_plots")
+	if hp == null or not hp.has_method("current_pid"): return {}
+	var pid := int(hp.current_pid())
+	if pid < 0: return {}
+	var owner := String(hp.plot_owner(pid)) if hp.has_method("plot_owner") else ""
+	var me := String(GameState.profile.get("name", ""))
+	var c: Vector3 = hp.plot_center(pid) if hp.has_method("plot_center") else _player_pos
+	return {"pid": pid, "owner": owner, "mine": owner == me and owner != "", "center": c, "half": Layout.PLOT_SIZE * 0.5,
+		"title": "Your Home" if owner == me and owner != "" else (("%s's Home" % owner) if owner != "" else "Home Plot"), "node": hp}
+
+## Home card: a soft parchment disc with the plot square, a house badge, everyone who is in this plot and your arrow.
+func _draw_home() -> void:
+	var ci := _marks
+	var c := size * 0.5
+	var r := size.x * 0.5
+	ci.draw_circle(c, r - 2, Color("f3e6c6"))
+	ci.draw_circle(c, r - 2, Color(UiStyle.LEAF_LIGHT, 0.35))
+	var half: float = float(_home.half)
+	var sc := (r * 0.62) / maxf(half, 1.0)          # plot square fits inside the disc
+	var sq := Rect2(c - Vector2(half, half) * sc, Vector2(half, half) * 2.0 * sc)
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Color("a9d08a")
+	sb.set_corner_radius_all(10)
+	sb.border_color = UiStyle.GOLD if _home.mine else UiStyle.WOOD_LIGHT
+	sb.set_border_width_all(3)
+	ci.draw_style_box(sb, sq)
+	# entrance (south edge) and the house badge at the top
+	ci.draw_rect(Rect2(Vector2(c.x - 7, sq.end.y - 3), Vector2(14, 8)), UiStyle.WOOD)
+	_pin(ci, Vector2(c.x, sq.position.y + 14), UiStyle.GOLD if _home.mine else UiStyle.WOOD_LIGHT, "home")
+	var centre: Vector3 = _home.center
+	var to_card := func(p: Vector3) -> Vector2:
+		var v := c + Vector2(p.x - centre.x, p.z - centre.z) * sc
+		if v.distance_to(c) > r - 12: v = c + (v - c).normalized() * (r - 12)
+		return v
+	var hp: Node = _home.node
+	var my_id := Net.my_id()
+	for pid in Net.player_nodes:
+		if pid == my_id: continue
+		if hp and hp.has_method("same_instance") and not hp.same_instance(pid, my_id): continue
+		var n: Node3D = Net.player_nodes[pid]
+		if is_instance_valid(n): _dot(ci, to_card.call(n.global_position), _peer_color(pid), 6.0)
+	var mp: Vector2 = to_card.call(_player_pos)
+	var fwd := Vector2(sin(_heading), -cos(_heading))
+	var side := Vector2(-fwd.y, fwd.x)
+	var pts := PackedVector2Array([mp + fwd * 11, mp - fwd * 7 + side * 8, mp - fwd * 2.5, mp - fwd * 7 - side * 8])
+	var outline := PackedVector2Array()
+	for p in pts: outline.append(mp + (p - mp) * 1.3)
+	ci.draw_colored_polygon(outline, Color.WHITE)
+	ci.draw_colored_polygon(pts, UiStyle.BERRY)
+	ci.draw_arc(c, r - 3, 0, TAU, 64, UiStyle.CREAM, 7.0, true)
+	ci.draw_arc(c, r - 0.5, 0, TAU, 64, UiStyle.WOOD, 2.5, true)
 
 func _area_name(p: Vector3) -> String:
 	var v := Vector2(p.x, p.z)
@@ -231,6 +299,9 @@ func _inside(m: Vector2, margin: float = 6.0) -> bool:
 	return m.distance_to(size * 0.5) < size.x * 0.5 - margin
 
 func _draw_marks() -> void:
+	if not _home.is_empty():
+		_draw_home()
+		return
 	var ci := _marks
 	var c := size * 0.5
 	var r := size.x * 0.5
@@ -250,7 +321,14 @@ func _draw_marks() -> void:
 	# stations
 	for s in [[Layout.SHOP, UiStyle.GOLD, "shop"], [Layout.WARDROBE, UiStyle.PLUM, "wardrobe"], [Layout.WORKBENCH, UiStyle.WOOD, "bench"],
 			[Layout.COOKING, UiStyle.BERRY, "cook"], [Layout.NOTICE_BOARD, UiStyle.SKY, "notice"]]:
-		var m2 := _to_map(s[0])
+		var sp: Vector3 = s[0]
+		# v13 interiors hook: stations live inside village buildings now; pin their markers instead of the old plaza spots
+		var mk: String = {"shop": "market_stall", "wardrobe": "wardrobe", "bench": "smithy_anvil", "cook": "cooking_station"}.get(s[2], "")
+		var w := get_node_or_null("/root/Main/WorldRoot/World")
+		if mk != "" and w and w.has_method("markers") and VillageInteriors.replaces_outdoor_stations():
+			if _station_pins.is_empty(): _station_pins = w.markers()
+			sp = _station_pins.get(mk, sp)
+		var m2 := _to_map(sp)
 		if _inside(m2): _dot(ci, m2, s[1], 6.0)
 	# other players
 	var my_id := Net.my_id()

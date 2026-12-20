@@ -8,6 +8,9 @@ extends UiPanel
 ##   visit(owner_name: String)                  travel to that player's plot
 ##   go_home()                                  back to your own plot
 ##   current_plot_owner() -> String             whose plot you are standing in ("" = the valley)
+##   visit_block_reason(owner_name) -> String   why a visit is refused ("" = allowed), shown under the name
+##   leave()                                    back to the valley
+##   current_pid() / visit_policy(pid) / set_visit_policy("everyone"|"friends"|"nobody")   owner's rule, on your own plot
 ## and redraws on its `plots_changed` signal (optional) and on Net.players_changed.
 
 const Friends := preload("res://src/ui/ui_friends.gd")
@@ -18,6 +21,8 @@ var _list: VBoxContainer
 var _add_row: HBoxContainer
 var _name_edit: LineEdit
 var _status: Label
+var _policy_row: HBoxContainer
+const POLICY_NAMES := [["everyone", "Everyone"], ["friends", "Friends"], ["nobody", "Nobody"]]
 
 func _init() -> void:
 	super()
@@ -32,6 +37,9 @@ func _build() -> void:
 	win.body.add_child(_tabs)
 	_status = UiStyle.label("", 16, UiStyle.INK_SOFT, "text")
 	win.body.add_child(_status)
+	_policy_row = UiStyle.hbox(8)
+	_policy_row.name = "PolicyRow"
+	win.body.add_child(_policy_row)
 	_add_row = UiStyle.hbox(8)
 	win.body.add_child(_add_row)
 	_name_edit = LineEdit.new()
@@ -80,13 +88,16 @@ func refresh() -> void:
 	_add_row.visible = _tab == "friends"
 	UiStyle.clear(_list)
 	var hp := _plots()
+	_fill_policy(hp)
 	var online := Friends.online_names()
 	if _tab == "board":
 		var here := String(hp.current_plot_owner()) if hp and hp.has_method("current_plot_owner") else ""
 		var me := String(GameState.profile.get("name", ""))
 		_status.text = "Pick someone to visit their home plot." if hp else "Travel isn't available here yet."
 		if hp and hp.has_method("go_home") and here != "" and here != me:
-			_list.add_child(_row("Your home", "Go back to your own plot", true, "Go home", func(): hp.go_home()))
+			_list.add_child(_row("Your home", "Go back to your own plot", true, "Go home", func(): _travel("go_home")))
+		if hp and hp.has_method("leave") and here != "":
+			_list.add_child(_row("The valley", "Leave to the village, by the Home Gate", true, "Leave", func(): _travel("leave"), "SkyButton"))
 		var names := online.duplicate()
 		for f in Friends.list():
 			if not f in names: names.append(f)
@@ -96,7 +107,12 @@ func refresh() -> void:
 			var is_on: bool = n in online
 			var ok: bool = hp != null and hp.has_method("visit") and (not hp.has_method("can_visit") or bool(hp.can_visit(n)))
 			var sub := ("On this server" if is_on else "Friend, away") + ("  •  friend" if is_on and Friends.is_friend(n) else "")
+			var why := ""
+			if hp and hp.has_method("visit_block_reason"):
+				why = String(hp.visit_block_reason(n))
+				if why != "": ok = false
 			if n == here: sub += "  •  you are here"
+			elif why != "": sub = why
 			_list.add_child(_row(n, sub, is_on, "Visit", (func(): _visit(n)) if ok and n != here else Callable()))
 	else:
 		_status.text = "Friends are saved with this character. Add them by character name."
@@ -111,6 +127,33 @@ func refresh() -> void:
 				_list.add_child(_row(n, "On this server", true, "Add friend", func():
 					Friends.add(n)
 					refresh.call_deferred(), "AccentButton"))
+
+## Owner-only row on your own plot: who may visit.
+func _fill_policy(hp: Node) -> void:
+	UiStyle.clear(_policy_row)
+	var mine: bool = _tab == "board" and hp != null and hp.has_method("set_visit_policy") and hp.has_method("visit_policy") \
+		and hp.has_method("current_pid") and hp.has_method("current_plot_owner") \
+		and String(hp.current_plot_owner()) != "" and String(hp.current_plot_owner()) == String(GameState.profile.get("name", ""))
+	_policy_row.visible = mine
+	if not mine: return
+	_policy_row.add_child(UiStyle.label("Visitors allowed:", 18, UiStyle.INK, "body"))
+	var cur := String(hp.visit_policy(int(hp.current_pid())))
+	for pn in POLICY_NAMES:
+		var b := UiStyle.button(pn[1], "TabButton")
+		b.name = "Policy_" + pn[0]
+		b.toggle_mode = true
+		b.button_pressed = pn[0] == cur
+		b.add_theme_font_size_override("font_size", 16)
+		b.pressed.connect(func():
+			hp.set_visit_policy(pn[0])
+			refresh.call_deferred())
+		_policy_row.add_child(b)
+
+func _travel(method: String) -> void:
+	var hp := _plots()
+	if hp == null or not hp.has_method(method): return
+	close_requested.emit()
+	hp.call_deferred(method)
 
 func _visit(who: String) -> void:
 	var hp := _plots()
