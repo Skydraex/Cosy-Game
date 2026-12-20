@@ -203,11 +203,12 @@ static func run(tree: SceneTree) -> void:
 	await tree.process_frame
 	GameState.save_world()
 	var saved := JSON.stringify(GameState.world)
-	GameState.load_world("SmokeTest")
+	GameState.load_world(GameState.world_name)
 	for p in farm.plot_nodes: p.rebuild()
 	check(farm.my_plot_id() == 1, "plot owner survives save/load")
 	check(farm.plot_nodes[1].tiles.has("3,2") and farm.plot_nodes[1].buildings.size() >= 5, "tiles + buildings rebuilt after load")
-	check(farm.check_tile("water", 1, Vector2i(3, 2), me) == "", "tile logic works on JSON-loaded data")
+	var jerr := farm.check_tile("water", 1, Vector2i(3, 2), me)
+	check(jerr == "", "tile logic works on JSON-loaded data " + jerr + " " + str(farm.get_tile(1, 3, 2)))
 	farm.water(1, 3, 2)
 	await tree.process_frame
 	GameState.set_time(GameState.day() + 1, 360)

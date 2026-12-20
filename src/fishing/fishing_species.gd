@@ -140,7 +140,7 @@ static func normalize_weather(w: String) -> String:
 	if w in ["rain", "rainy", "drizzle", "showers"]: return "rain"
 	if w in ["storm", "stormy", "thunderstorm", "thunder"]: return "storm"
 	if w in ["fog", "foggy", "mist", "misty"]: return "fog"
-	if w in ["cloudy", "overcast", "clouds"]: return "cloudy"
+	if w in ["cloudy", "overcast", "clouds", "partly_cloudy", "partlycloudy"]: return "cloudy"
 	if w in ["windy", "wind", "breezy"]: return "windy"
 	if w in ["rainbow"]: return "rainbow"
 	return "clear"
@@ -169,6 +169,7 @@ static func odds(ctx: Dictionary) -> Dictionary:
 	var cap := tier_cap(rod_t, bait_t, pool)
 	var rare_bias: float = float(bait(BAITS[clampi(bait_t - 1, 0, 4)].id).rare) if bait_t > 0 else 0.0
 	var floor_t := maxi(1, cap - 1) if pool > 0 else 1
+	var ext: Dictionary = ctx.get("weather_mult", {})     # Weather team's per-fish multipliers (replace ours)
 	var cands := available(water, bucket, weather).filter(func(f): return int(f.tier) <= cap)
 	if pool > 0:
 		var high := cands.filter(func(f): return int(f.tier) >= floor_t)
@@ -177,7 +178,8 @@ static func odds(ctx: Dictionary) -> Dictionary:
 	for f in cands:
 		var w: float = float(f.weight) * float(TIER_WEIGHT[int(f.tier)])
 		var pref: Dictionary = f.pref
-		w *= float(pref.get(bucket, 1.0)) * float(pref.get(weather, 1.0)) * float(pref.get(water, 1.0))
+		var wm: float = float(ext.get(f.id, 1.0)) if not ext.is_empty() else float(pref.get(weather, 1.0))
+		w *= float(pref.get(bucket, 1.0)) * wm * float(pref.get(water, 1.0))
 		w *= 1.0 + rare_bias * (int(f.tier) - 1)
 		if pool > 0 and int(f.stars) >= 4: w *= 1.5
 		weights.append([f.id, w])

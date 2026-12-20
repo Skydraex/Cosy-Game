@@ -8,13 +8,26 @@ from hvlib import *
 
 def handle(m, length, r=0.06, bottom=-0.18, wrap=True, col="wood", knob=True):
     """Tapered wooden shaft from z=bottom to z=bottom+length, with leather wrap at the grip."""
-    bm = cyl(r * 1.05, r * 0.92, length, segs=8, loc=(0, 0, bottom))
+    bm = cyl(r * 1.05, r * 0.92, length, segs=10, loc=(0, 0, bottom))
     m.add(bm, col, grad_range=(bottom, bottom + length))
     if knob:
         m.add(lathe([(0, bottom - 0.05), (r * 1.25, bottom - 0.04), (r * 1.4, bottom + 0.0), (r * 1.1, bottom + 0.04)], 8), "wood_dark")
     if wrap:
-        for k in range(3):
-            m.add(cyl(r * 1.22, r * 1.22, 0.07, segs=8, bevel=0.012, loc=(0, 0, -0.1 + k * 0.085)), "cloth_red")
+        # leather strap spiralling round the grip, with a tied-off end
+        pts = []
+        turns, z0, z1 = 4.6, -0.15, 0.17
+        for i in range(40):
+            t = i / 39
+            a = t * turns * 2 * math.pi
+            pts.append((math.cos(a) * r * 1.08, math.sin(a) * r * 1.08, z0 + (z1 - z0) * t))
+        strap = tube(pts, radius=r * 0.44, segs=6)
+        for v in strap.verts:  # flatten the strap against the handle
+            d = Vector((v.co.x, v.co.y, 0))
+            if d.length > 1e-6:
+                v.co.x, v.co.y = (d.normalized() * (r * 1.06 + (d.length - r * 1.08) * 0.3))[:2]
+        m.add(strap, "cloth_red", surf="leather", sharp=60)
+        m.add(cyl(r * 1.16, r * 1.16, 0.035, segs=10, bevel=0.01, loc=(0, 0, z1 - 0.005)), "cloth_red", surf="leather")
+        m.add(cyl(r * 1.16, r * 1.16, 0.035, segs=10, bevel=0.01, loc=(0, 0, z0 - 0.03)), "cloth_red", surf="leather")
 
 
 def axe():

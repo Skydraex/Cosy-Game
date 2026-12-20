@@ -32,8 +32,8 @@ static func pick(rng: RandomNumberGenerator, _mgr) -> Dictionary:
 func build() -> void:
 	linger = 9.0
 	# soft magical glade under the tree
-	add_child(EvFx.ground_glow(9.0, Color(0.6, 0.85, 0.4, 0.35), null, 1.0))
-	var runes := EvFx.ground_glow(6.5, Color(1.0, 0.88, 0.5, 0.55), EvFx.ring_tex(), 1.0)
+	add_child(EvFx.ground_glow(9.0, Color(0.5, 0.75, 0.3, 0.18), null, 1.0))
+	var runes := EvFx.ground_glow(6.0, Color(1.0, 0.8, 0.4, 0.3), EvFx.ring_tex(), 1.0)
 	runes.name = "Runes"
 	add_child(runes)
 	_pivot = Node3D.new()
@@ -67,10 +67,10 @@ func build() -> void:
 	_bar = EvBar.new()
 	_bar.width = 3.2
 	_bar.color = Color("8fd06a")
-	_bar.position = Vector3(0, 5.6, 0)
+	_bar.position = Vector3(0, 3.6, 0)
 	add_child(_bar)
 	_title = EvFx.title_label("The Grand Old Oak")
-	_title.position = Vector3(0, 6.3, 0)
+	_title.position = Vector3(0, 4.2, 0)
 	add_child(_title)
 	for k in 4:
 		var a := TAU * k / 4.0 + 0.4

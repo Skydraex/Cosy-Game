@@ -4,20 +4,27 @@ extends RefCounted
 ## Saves /tmp/fishing_*.png: pool close-up, cast at a pool, mid-minigame, catch reveal, HUD chip,
 ## journal, and a night pool.
 
-static func _shore_near(m: Node, water: Vector3, dist: float) -> Dictionary:
-	# Find dry ground `dist`-ish metres from the water point, return {pos, dir(to water)}.
+static func _shore_near(m: Node, water: Vector3, _dist: float) -> Dictionary:
+	# March out from the water point; the nearest walkable bank 3-9 m away wins.
 	var best := {}
-	for i in 32:
-		var a := i * TAU / 32.0
+	var best_r := INF
+	for i in 24:
+		var a := i * TAU / 24.0
 		var d := Vector3(cos(a), 0, sin(a))
-		for r in [dist, dist - 1.0, dist + 1.0, dist - 2.0, dist + 2.0]:
+		var r := 1.0
+		while r < 10.0:
 			var p: Vector3 = water + d * r
-			if not m.is_water(p.x, p.z) and m.world_height(p.x, p.z) > Layout.WATER_Y + 0.15 and m.world_height(p.x, p.z) < Layout.WATER_Y + 2.2:
-				var q := p - d * 0.8
-				if not m.is_water(q.x, q.z):
-					continue   # want the shoreline right in front
-				p.y = m.world_height(p.x, p.z)
-				return {"pos": p, "dir": -d}
+			if not m.is_water(p.x, p.z) and m.world_height(p.x, p.z) > Layout.WATER_Y + 0.05:
+				break
+			r += 0.5
+		if r < 3.0 or r >= 9.5: continue
+		var q: Vector3 = water + d * (r + 0.8)
+		var h: float = m.world_height(q.x, q.z)
+		if h > Layout.WATER_Y + 3.0 or m.is_water(q.x, q.z): continue
+		if r < best_r:
+			best_r = r
+			q.y = h
+			best = {"pos": q, "dir": -d}
 	return best
 
 static func _aim_camera(me: Node3D, to: Vector3, side := 0.35, pitch_deg := -16.0, zoom := 6.5) -> void:
@@ -74,12 +81,24 @@ static func run(tree: SceneTree) -> void:
 		print("[fish] no pools!")
 		return
 	# choose a lake pool if possible
-	var pool: Dictionary = pools[0]
+	var pool: Dictionary = {}
+	var shore := {}
 	for p in pools:
-		if m.water_kind_at(p.pos.x, p.pos.z) == "lake": pool = p
-	var shore := _shore_near(m, pool.pos, 5.0)
+		var sh := _shore_near(m, p.pos, 5.0)
+		if not sh.is_empty() and (shore.is_empty() or m.water_kind_at(p.pos.x, p.pos.z) == "lake"):
+			pool = p
+			shore = sh
 	if shore.is_empty():
-		shore = _shore_near(m, pool.pos, 7.0)
+		# no pool near a bank: make one right off the nearest fish spot's shore
+		for sp in m.spots:
+			var sh2 := _shore_near(m, sp, 5.0)
+			if not sh2.is_empty():
+				var id: String = m.spawn_special_pool({"kind": "shimmer", "pos": sp, "radius": 1.8, "bonus": 1, "charges": 5, "label": "Shimmering Pool"})
+				await tree.create_timer(0.3).timeout
+				for p in m.get_pools():
+					if p.id == id: pool = p
+				shore = _shore_near(m, pool.pos, 5.0) if not pool.is_empty() else {}
+				if not shore.is_empty(): break
 	print("[fish] pool ", pool.id, " at ", pool.pos, " (", m.water_kind_at(pool.pos.x, pool.pos.z), ") shore ", shore)
 	if shore.is_empty():
 		return

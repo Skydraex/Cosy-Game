@@ -12,7 +12,7 @@ def setup(res=(1200, 700), samples=24, bg=(0.93, 0.89, 0.80)):
     sc.render.engine = "CYCLES"
     sc.cycles.device = "CPU"
     sc.cycles.samples = samples
-    sc.cycles.use_denoising = True
+    sc.cycles.use_denoising = os.environ.get("DENOISE", "0") == "1"
     try:
         sc.cycles.denoiser = "OPENIMAGEDENOISE"
     except Exception:

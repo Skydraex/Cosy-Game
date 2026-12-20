@@ -58,6 +58,7 @@ static func run(tree: SceneTree) -> void:
 	await smoke.snap("/tmp/farm_tools_plant.png")
 	await tree.create_timer(1.5).timeout
 	print("[farm_tools] planted: ", farm.get_tile(pid, 4, 8).get("crop", ""))
+	while farm._working: await tree.process_frame
 	sel.call("watering_can")
 	Events.use_item.emit("watering_can", me)
 	await tree.create_timer(0.55).timeout
@@ -83,6 +84,8 @@ static func run(tree: SceneTree) -> void:
 	await tree.create_timer(0.3).timeout
 	await smoke.snap("/tmp/farm_tools_cursor3x3.png")
 	await farm.use_tool_with(me, "hoe_iron", false)
+	me.face_towards(me.global_position + Vector3(0, 0, -5))
+	await tree.create_timer(0.4).timeout
 	sel.call("watering_can_iron")
 	var w0 := farm.water_level()
 	Events.use_item.emit("watering_can_iron", me)

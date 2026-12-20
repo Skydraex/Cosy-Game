@@ -77,6 +77,28 @@ in-shader so it is correct on both Forward+ and Compatibility) and uses the Look
 - Remote players are smoothed (exponential interpolation, snap if > 6 m). Actions / swings / sit / appearance go by reliable RPC.
 - The owning client moves itself to `GameState.last_position` after spawning (if on land), so saved positions work for clients.
 
+## Humanoid rig (new Disney-style body) — retargeting
+- `src/player/retarget/kaykit_bonemap.tres`: BoneMap KayKit → `SkeletonProfileHumanoid` (root, hips, spine, chest, head,
+  upperarm/lowerarm/hand, upperleg/lowerleg/foot/toes; wrist/handslot/IK bones are leftovers).
+- `src/player/retarget/kaykit_anims.glb` (+ `.import`): a copy of Knight.glb imported with Godot's retargeter
+  (bone map, rename bones, unique skeleton `GeneralSkeleton`, rest fixer: overwrite axis, normalize position tracks,
+  remove unmapped tracks). Result: all 76 KayKit clips with tracks `%GeneralSkeleton:<HumanoidBone>`.
+- CharacterModel picks the rig at creation: if a Charart body GLB whose skeleton has a `Hips` bone exists in
+  `assets/custom/characters/body/`, `rig_kind = "humanoid"`: skeleton copied from that body (named `GeneralSkeleton`,
+  unique), the retargeted KayKit library + any extra library whose tracks start with `%` (Animation's re-baked hv),
+  sockets `RightHandSlot` → `handslot.r` → `RightHand` (+ `HUMANOID_HAND_OFFSET`), life layer on `Head`/`Chest`,
+  upper-body filter built from the humanoid bone names, only `ca_` parts. Otherwise the KayKit rig (fallback).
+- Player adapts framing to the rig: camera pivot = head height + 0.12, name tag = head + 0.55, capsule from head height.
+- New body import settings to use (Charart): bone_map = identity SkeletonProfileHumanoid, rename bones, unique node
+  `GeneralSkeleton`, rest fixer as above. Agreed rig spec: team/inbox/charart.md "[from player] new humanoid rig".
+- Test without the new body: `CharacterModel.humanoid_body_override = CharacterModel.RETARGET_GLB` (mock), e.g.
+  `tests/player_lineup.tscn -- --humanoid` and `tests/player_sandbox.tscn -- --humanoid --steps=res://tests/player_sb_rig.gd`.
+  (The mock's skins still use KayKit bind names; they are renamed at attach time — the mock prints harmless skin-bind
+  errors while the import is instanced.)
+
 ## Known gaps
 - Hair is part of the KayKit head meshes (no separate hair styles beyond the five heads).
-- Charart custom bodies/heads/hair (assets/custom/characters) are not wired yet — see team/inbox/charart.md.
+- Charart parts: wired via `get_options()` (ids `ca_<file>`, body ≠ classic = storybook mode) + catalogue hides/variants;
+  labels still come from file names (catalogue labels TODO). UI must call `CharacterModel.get_options()` instead of reading
+  the OPTIONS constant to see them.
+- Humanoid mode can only be fully judged once Charart's new body exists (foot sliding / grips verified on the mock only).

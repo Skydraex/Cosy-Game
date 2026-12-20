@@ -115,7 +115,9 @@ Decor props (origin base centre, front -Z).
 - `decor/mushrooms_brown.glb` — Brown mushroom cluster.
 - `decor/mushrooms_glow.glb` — Glowing violet mushrooms (night / secret spots).
 - `decor/mushrooms_red.glb` — Red spotted mushroom cluster.
+- `decor/patio_table.glb` — Round patio table with a flower pot.
 - `decor/pebbles.glb` — Scattered pebbles.
+- `decor/picnic_blanket.glb` — Checked picnic blanket with basket.
 - `decor/picnic_table.glb` — Picnic table with checked cloth.
 - `decor/planter.glb` — Wooden planter box with flowers.
 - `decor/pumpkin.glb` — Pumpkin.
@@ -126,8 +128,11 @@ Decor props (origin base centre, front -Z).
 - `decor/ruin_arch.glb` — Crumbling mossy stone arch with ivy (starfall ruin / sunken garden). 3 m opening along Z.
 - `decor/sack.glb` — Grain sack.
 - `decor/sack_pile.glb` — Pile of three sacks.
+- `decor/sawhorse.glb` — Sawhorse with a log.
 - `decor/signpost.glb` — Direction signpost with three arrow boards.
 - `decor/stepping_stones.glb` — Five stepping stones (path/garden/stream), along Z.
+- `decor/stool.glb` — Wooden stool.
+- `decor/string_lights.glb` — 6 m string of warm glowing bulbs between two poles (child 'Bulbs').
 - `decor/swing.glb` — Playground swing for Pip; child 'Seat' pivots at the top bar (rotate around X).
 - `decor/trough.glb` — Water trough.
 - `decor/waystone.glb` — Main-quest waystone: tall mossy standing stone with a glowing star rune.

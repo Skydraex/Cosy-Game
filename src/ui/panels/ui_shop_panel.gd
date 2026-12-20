@@ -93,7 +93,7 @@ func refresh() -> void:
 			s.set_item(String(it.id), 1)
 			s.show_price = UiGp.buy_price(String(it.id))
 			var req := UiStyle.requirement(it)
-			s.locked = not req.is_empty() and not req.met
+			s.locked = _shop_locked(String(it.id)) if UiGp.has("shop", "is_locked") else (not req.is_empty() and not req.met)
 			s.dim = s.locked
 			s.set_item(String(it.id), 1)
 			s.selected = String(it.id) == _sel_id
@@ -127,6 +127,9 @@ func refresh() -> void:
 			_select_sell(_first_sell_slot())
 		else:
 			_select_sell(_sel_slot)
+
+func _shop_locked(id: String) -> bool:
+	return bool(UiGp.call_static("shop", "is_locked", [id]))
 
 func _first_sell_slot() -> int:
 	for c in _grid.get_children():
@@ -265,10 +268,13 @@ func _update_total() -> void:
 		var ok := cost <= Inventory.coins
 		var req := UiStyle.requirement(ItemDB.get_item(_sel_id))
 		var gated: bool = not req.is_empty() and not req.met and ItemDB.get_item(_sel_id).get("category", "") == "seed"
+		if UiGp.has("shop", "is_locked"): gated = _shop_locked(_sel_id)
 		_total_label.add_theme_color_override("font_color", UiStyle.WOOD_DARK if ok else UiStyle.BERRY_DARK)
 		if _action_btn and is_instance_valid(_action_btn):
 			_action_btn.disabled = not ok or gated
-			_action_btn.text = UiStyle.requirement_text(ItemDB.get_item(_sel_id)) if gated else ("Buy" if ok else "Not enough coins")
+			var why := UiStyle.requirement_text(ItemDB.get_item(_sel_id))
+			if gated and UiGp.has("shop", "lock_reason"): why = "Requires " + String(UiGp.call_static("shop", "lock_reason", [_sel_id]))
+			_action_btn.text = why if gated else ("Buy" if ok else "Not enough coins")
 	else:
 		_total_label.text = "You get: %s coins" % UiStyle.format_num(UiGp.sell_price(_sel_id) * _qty)
 

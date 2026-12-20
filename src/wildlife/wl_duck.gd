@@ -74,7 +74,8 @@ func tick(dt: float, full_anim: bool) -> void:
 		if scared and state != "flee":
 			_set_state("flee", rng.randf_range(3.0, 5.0))
 			mgr.sfx("quack", position)
-			var away := position - th.pos
+			var tp: Vector3 = th.pos
+			var away := position - tp
 			away.y = 0
 			target = _water_point_toward(away.normalized(), 6.0)
 		match state:

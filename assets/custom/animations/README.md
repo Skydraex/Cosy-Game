@@ -5,7 +5,7 @@ New Disney-style clips authored on the **KayKit Rig_Medium skeleton** (same bone
 
 | file | what |
 |---|---|
-| `hv_anims.res` | `AnimationLibrary` → add as library **`hv`** (`play("hv/axe_chop_2h")`). 44 clips + 5 fishing aliases. |
+| `hv_anims.res` | `AnimationLibrary` → add as library **`hv`** (`play("hv/axe_chop_2h")`). 49 clips + 5 fishing aliases. |
 | `hv_anims.json` | sidecar: per clip `length`, `loop`, `impact` (normalized 0..1), `events` (normalized), `held`, `replaces`, `speed`, `notes`. Aliases are `{"alias_of": clip}`. |
 
 Tracks: `Rig/Skeleton3D:<bone>` rotation tracks for all 23 deform bones, position tracks for `root`/`hips`,
@@ -64,18 +64,23 @@ No root motion (all in place).
 | `hammer_tap` | 0.63 | loop | 0.323 (0.20s, f6) | – | hammer | 1H_Melee_Attack_Chop | Looping build/repair taps aimed at waist height ~0.6 m in front; left hand steadies the work. |
 | `harvest_pull` | 1.90 | once | 0.526 (1.00s, f30) | pop 0.526 | – | PickUp | Crouch, grab with both hands, two tugs, pops the crop out overhead with a little hop, admires it. |
 | `hoe_till` | 1.20 | once | 0.417 (0.50s, f15) | pull_end 0.650 | hoe | 2H_Melee_Attack_Chop | Raise, chop the blade into the soil ~1 m in front, drag it back towards the feet, recover. |
+| `hug_self_cold` | 1.60 | loop | – | – | – | – | Loop: hugging yourself against the cold/rain, hunched, quick shivers then a still moment. |
 | `jog` | 0.53 | loop | – | step_l 0.000, step_r 0.500 | – | Running_A | 1.92 m/s Springy jog with a flight phase and pumping arms (in place). |
+| `lean_counter` | 4.00 | loop | – | – | – | – | Loop: leaning on a counter (top at 1.0 m, front edge ~0.45 m ahead), weight on the hands, one heel kicked up, idly looking about. |
 | `listen` | 3.60 | loop | – | – | – | – | NPC listen loop: hands clasped, weight shift, small attentive nod. |
 | `net_swoop` | 1.27 | once | 0.410 (0.52s, f16) | – | bug_net | 1H_Melee_Attack_Slice_Horizontal | Wind-up to the right, lunge step forward, net sweeps right-to-left and claps down over the bug. |
 | `nod` | 1.10 | once | – | – | – | – | Two friendly nods ('yes!'). |
 | `pickaxe_strike` | 1.10 | once | 0.527 (0.58s, f17) | – | pickaxe | 2H_Melee_Attack_Chop | Overhead pick strike at a rock in front (ground..0.6 m high), springy bounce-back. Loop per hit. |
 | `plant_seed` | 2.40 | once | 0.675 (1.62s, f49) | seed_drop 0.542, pat 0.675, pat2 0.767 | seed_bag | Interact | Crouch, left hand scoops a hole, right drops a seed, two pats, proud little stand. Held: seed bag. |
+| `point_sky` | 2.60 | once | – | point 0.238 | – | – | Looks up, points at the sky ('look, a rainbow!'), sweeps the finger, relaxes. |
+| `read_book` | 5.00 | loop | – | page_turn 0.680 | – | – | Loop: reading a book held open in the left hand (attach to the LEFT hand socket), turns a page. |
 | `sit_bench_down` | 1.00 | once | – | seated 0.550 | – | Sit_Chair_Down | Glance back, reach for the seat, plop down with a bounce. Ends in sit_bench_idle. |
 | `sit_bench_idle` | 4.80 | loop | – | – | – | Sit_Chair_Idle | Loop: seated on a bench/chair (seat 0.5 m, same placement as Sit_Chair_Idle), legs swinging, hands on the seat, looking around. |
 | `sit_bench_up` | 0.80 | once | – | – | – | Sit_Chair_StandUp | Lean, push off the seat, hop up to standing. |
 | `sit_ground_down` | 1.10 | once | – | seated 0.564 | – | Sit_Floor_Down | Squat and plop onto the ground; ends in sit_ground_idle. |
 | `sit_ground_idle` | 5.00 | loop | – | – | – | Sit_Floor_Idle | Loop: sitting on the grass leaning back on the hands, toes wiggling, gazing about. |
 | `sit_ground_up` | 1.10 | once | – | – | – | Sit_Floor_StandUp | Rock forward onto the hands and pop back up. |
+| `sweep` | 1.40 | loop | – | – | – | – | Loop: sweeping with a broom held in both hands (right hand on top, broom head on the ground ~0.9 m in front), swishing right-to-left. Attach the broom like a tool (origin at the top grip). |
 | `talk_1` | 2.80 | loop | – | – | – | – | NPC talk loop: explaining with open-palm offers. |
 | `talk_2` | 2.60 | loop | – | – | – | – | NPC talk loop: animated storytelling, 'it was THIS big!'. |
 | `talk_3` | 3.00 | loop | – | – | – | – | NPC talk loop: points off to the side, then turns back to you. |
@@ -100,7 +105,26 @@ Aliases (same Animation resource, for the Fishing team's lookup): `Fishing_Cast`
   Cycles contact sheet (with the Art team's tool GLB in the hand, impact frame marked red) to `/tmp/hvprev/<clip>.png`.
 - Godot check: `tests/anim_lineup.tscn -- --shot=/tmp/a.png --clips=axe_chop_2h@0.53,pickaxe_strike@0.5 --held=axe,pickaxe`.
 
+## New adult humanoid rig (Disney-style bodies) — re-bake path, ready
+The clip definitions are rig-independent. `tools/anim/hvanim/profiles.py` maps the KayKit "logical" bones onto Godot
+`SkeletonProfileHumanoid` names (Chest→Chest+UpperChest, head→Neck+Head, wrist→Hand, fingers), and
+`hvanim/remap.py` re-fits every target to the new proportions: hands/tools relative to the *posed* shoulder (hips+spine+chest
+rotation) × arm-length ratio; face contacts (`Hand(face=True)`: mouth, chin, eye rub) relative to the head × head size;
+world surfaces (`Hand(world=True)`: seat, counter) stay put; strides × leg length, hops gentler; seated keys
+(`_seated`: bench, ground, bed) keep absolute furniture heights. IK poles are auto-calibrated per rig.
+- **Fingers**: when the rig has finger bones every clip gets hand shapes (`engine.HANDS`: relaxed, fist, hold, point,
+  open, flat, cup): automatic fist on tool handles (both hands on 2H tools), `point` in talk_3/point_sky, open waves and
+  shrugs, flat palms on seats/clap, cupped book/listen, "hold" for food/mugs/fish/seed bag.
+- **Held-item socket** on the humanoid (if Character art gives no `RightHandSlot` bone): on `RightHand`, palm centre =
+  0.45 × hand length along the fingers and 0.022 m towards the palm; basis X = finger direction (left hand: −finger),
+  Z = back of hand, Y = Z × X. Same semantics as KayKit `handslot.r`, so the current GRIPS still apply.
+- Re-bake: `HV_RIG=humanoid HV_RIG_GLB=/abs/path/body.glb python tools/anim/build.py` → `tools/anim/baked_humanoid/`,
+  then `tools/godot.sh --headless -s res://tools/anim/make_library.gd -- --src=res://tools/anim/baked_humanoid/
+  --out=res://assets/custom/animations/hv_anims.res` (the JSON carries rest poses, bone names, skeleton path
+  `HV_SKEL_PATH`). Verified end-to-end on a 1.82 m stand-in (`tools/anim/testrig/`, output in `tools/anim/out/`).
+- Blinks: recommended procedurally in Player (random timer on the `Eyes` `blink` blend shape); clips don't key eyes yet.
+
 ## Known gaps
-- KayKit hands are mittens: no finger posing (pointing/thumbs-up read through the arm only).
+- KayKit hands are mittens (finger shapes only apply on rigs with finger bones).
 - No facial animation (the rig has no face bones) — expressions come from head/body.
 - Bed clips assume the KayKit bed height (0.55 m); other beds need the model offset vertically.

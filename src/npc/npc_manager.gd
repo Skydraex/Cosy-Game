@@ -15,9 +15,9 @@ signal dialogue_closed(npc_id: String)
 signal conversation_started(convo_id: String, npc_ids: Array)
 signal _box_result(r: int)
 
-const LEVEL_POINTS := [0, 100, 300, 600, 1000]          # level 1..5 thresholds
+const LEVEL_POINTS := [0, 100, 250, 450, 700]           # level 1..5 thresholds (Narrative's rules)
 const LEVEL_NAMES := ["Stranger", "Acquaintance", "Friend", "Close Friend", "Best Friend"]
-const GIFT_POINTS := {"love": 80, "like": 40, "neutral": 15, "dislike": -25}
+const GIFT_POINTS := {"love": 80, "like": 40, "neutral": 15, "dislike": -20}
 const TALK_POINTS := 10
 const GIFT_DEFAULT_LINES := {"love": "I love it! Thank you so much!", "like": "Oh, that's lovely. Thank you!",
 	"neutral": "Thank you!", "dislike": "Oh... um. Thanks, I suppose."}
@@ -31,6 +31,8 @@ const HURRY_DIST := 55.0
 const BARK_RANGE := 4.5
 const BARK_COOLDOWN_MS := 70000
 const TIME_JUMP_MIN := 30
+const PET_ID := "biscuit"
+const PET_SCRIPT := preload("res://src/npc/npc_pet.gd")
 const OUTDOOR_LEISURE := ["sit", "eat", "idle", "stroll", "chat", "cheer", "fish"]
 
 ## Quests team hook: func(npc_id: String) -> String (dialogue id to open instead of small talk, or "").
@@ -57,6 +59,10 @@ var _convo_cd: Dictionary = {}        # convo id -> total minute allowed again
 var _pair_cd: Dictionary = {}         # "a|b" -> total minute allowed again
 var _bark_cd: Dictionary = {}         # id -> msec allowed again
 var _last_line: Dictionary = {}       # id -> last small-talk line (avoid repeats)
+var _played_once: Dictionary = {}
+var pet                               # NpcPet (Pip's dog)
+var _pending_unlock_line := ""
+var _weather_seen := ""
 
 func _ready() -> void:
 	name = "NPCs"
@@ -75,8 +81,20 @@ func _ready() -> void:
 		if not Net.offline:
 			_add_sync(n)
 		i += 1
+	for id in _order:
+		var pd = data.by_id[id].get("pet", null)
+		if pd is Dictionary and pet == null:
+			pet = PET_SCRIPT.new()
+			pet.setup(id, villagers[id], Color(String(pd.get("colour", pd.get("color", "#d9a05b")))))
+			add_child(pet)
 	_raining = _poll_rain()
+	_weather_seen = weather_state()
 	_resync()
+	if pet: pet.global_position = villagers[pet.owner_id].global_position + Vector3(0.9, 0, 0)
+	var ev := get_node_or_null("../Events")
+	if ev:
+		if ev.has_signal("event_started"): ev.event_started.connect(_on_event_started)
+		if ev.has_signal("event_ended"): ev.event_ended.connect(_on_event_ended)
 	if Net.is_host() and not Net.peer_ready.is_connected(_on_peer_ready):
 		Net.peer_ready.connect(_on_peer_ready)
 	_box = NpcDialogueBox.new()
@@ -138,10 +156,17 @@ func add_friendship(npc_id: String, amount: int) -> void:
 	r.points = clampi(int(r.get("points", 0)) + amount, 0, LEVEL_POINTS[LEVEL_POINTS.size() - 1])
 	var lvl := _level_for(r.points)
 	friendship_changed.emit(npc_id, r.points, lvl)
+	Audio.play("friendship_up" if amount > 0 else "friendship_down")
 	if _box and _box.is_open and _talking_id == npc_id:
 		_box.set_hearts(lvl, _level_progress(r.points))
 	if lvl > before:
-		Events.toast.emit("%s now sees you as a %s!" % [villagers[npc_id].data.name, LEVEL_NAMES[lvl - 1]], "good")
+		var title: String = LEVEL_NAMES[lvl - 1]
+		for fl in villagers[npc_id].data.get("friendship_levels", []):
+			if fl is Dictionary and int(fl.get("level", 0)) == lvl:
+				title = String(fl.get("title", title))
+				var ul := String(fl.get("unlock_line", ""))
+				if ul != "": _pending_unlock_line = _fmt(ul)
+		Events.toast.emit("%s now sees you as a %s!" % [villagers[npc_id].data.name, title], "good")
 
 ## Events team: send villagers somewhere for a while. place: marker name or Vector3. ids empty = everyone.
 func gather(place, npc_ids: Array = [], hours := 2.0, activity := "cheer") -> void:
@@ -150,7 +175,7 @@ func gather(place, npc_ids: Array = [], hours := 2.0, activity := "cheer") -> vo
 	var until := GameState.total_minutes() + int(hours * 60.0)
 	for id in ids:
 		if villagers.has(id):
-			_overrides[id] = {"place": place, "do": activity, "anim": "", "held": "", "until": until, "at": -1.0}
+			_overrides[id] = {"place": place, "do": activity, "activity": activity, "anim": "", "held": "", "bubble": "", "until": until, "at": -1.0}
 	_update_schedules()
 
 func release(npc_ids: Array = []) -> void:
@@ -179,8 +204,11 @@ func _process(delta: float) -> void:
 	if _weather_t <= 0.0:
 		_weather_t = WEATHER_TICK
 		var r := _poll_rain()
-		if r != _raining:
+		var ws := weather_state()
+		if r != _raining or ws != _weather_seen:
 			_raining = r
+			_weather_seen = ws
+			_sched_cache.clear()
 			if Net.is_host(): _on_rain_changed()
 	if Net.is_host():
 		var total := GameState.total_minutes()
@@ -230,14 +258,44 @@ func _entry_for(id: String) -> Dictionary:
 	if _overrides.has(id): return _overrides[id]
 	var d: Dictionary = data.by_id[id]
 	var h := GameState.hour_float()
-	var sched: Array = d.rain_schedule if _raining and not d.rain_schedule.is_empty() else d.schedule
+	var w := weather_state()
+	var sched := _schedule(id, d, w)
 	var e := NpcData.entry_at(sched, h)
-	if _raining and d.rain_schedule.is_empty() and String(d.get("umbrella", "")) == "" and OUTDOOR_LEISURE.has(String(e.do)):
-		# no umbrella: shelter indoors until it clears
+	var has_rain_variant: bool = not d.rain_schedule.is_empty() or data.story_db != null
+	if _raining and not has_rain_variant and not _has_umbrella(d) and OUTDOOR_LEISURE.has(String(e.do)):
+		# no umbrella and nothing planned for rain: shelter indoors until it clears
 		e = e.duplicate()
 		e.place = d.home
 		e.do = "inside"
 	return e
+
+var _sched_cache: Dictionary = {}
+
+func _schedule(id: String, d: Dictionary, w: String) -> Array:
+	var key := "%s|%d|%s" % [id, GameState.day(), w]
+	if _sched_cache.has(key): return _sched_cache[key]
+	var out: Array = []
+	var story = data.story("schedule_for", [id, GameState.day(), w], null)
+	if story is Array and not story.is_empty():
+		out = NpcData._norm_schedule(story)
+	else:
+		var weekday := (GameState.day() - 1) % 7
+		if w in ["storm", "thunderstorm"] and not d.get("storm_schedule", []).is_empty(): out = d.storm_schedule
+		elif _raining and not d.rain_schedule.is_empty(): out = d.rain_schedule
+		elif weekday == int(d.get("rest_day", -1)) and not d.get("restday_schedule", []).is_empty(): out = d.restday_schedule
+		else: out = d.schedule
+	if _sched_cache.size() > 200: _sched_cache.clear()
+	_sched_cache[key] = out
+	return out
+
+static func _has_umbrella(d: Dictionary) -> bool:
+	return String(d.get("umbrella", d.get("portrait_color", ""))) != ""
+
+## Weather team's state id ("clear", "rain", "storm", "rainbow"...), or a guess from rain.
+func weather_state() -> String:
+	var w := get_node_or_null("../Weather")
+	if w and w.has_method("current"): return String(w.current())
+	return "rain" if _raining else "clear"
 
 ## Resolve every villager's current entry to a concrete spot, spreading groups around shared places.
 func _plan_all() -> Dictionary:
@@ -250,9 +308,12 @@ func _plan_all() -> Dictionary:
 		var place = e.get("place", "plaza_centre")
 		var act := String(e.get("do", "idle"))
 		if place is String:
-			if place == d.home or place.begins_with("home_") or act == "sleep" or act == "inside":
-				if place == d.home or place == "home_" + id or act == "sleep" or act == "inside":
-					place = places.home_door(id, d.home, i)
+			if (place == d.home or place == "home_" + id or act == "sleep" or act == "inside") and not places.has_marker(place):
+				place = places.home_door(id, d.home, i)
+			if (act == "sleep" or act == "inside") and not places.is_indoor_place(place):
+				e = e.duplicate()
+				e.do = "inside"
+				act = "inside"
 		var gkey: String = str(place) + "|" + ("seat" if act in ["sit", "eat"] else ("stand" if act in ["chat", "idle", "cheer", "stroll"] else act))
 		raw[id] = {"entry": e, "place": place, "act": act, "gkey": gkey}
 		if not groups.has(gkey): groups[gkey] = []
@@ -260,7 +321,7 @@ func _plan_all() -> Dictionary:
 	var out := {}
 	for id in _order:
 		var r: Dictionary = raw[id]
-		var base := places.pos(r.place)
+		var base := places.entry_pos(r.place)
 		var dest := base
 		var yaw := places.facing(r.place, base)
 		var grp: Array = groups[r.gkey]
@@ -299,9 +360,38 @@ func _on_rain_changed() -> void:
 	for id in _order:
 		var v: NpcVillager = villagers[id]
 		v.net_umbrella = _raining and v._has_umbrella() and v.state != "hidden" and not v._is_indoor_entry()
-		if _raining and randf() < 0.5 and not v.net_hidden:
-			say(id, ["Oh! Rain!", "Here it comes...", "Better find some cover!", "Lovely weather for ducks."][randi() % 4], 2.5)
+		if v.net_hidden or randf() > 0.45: continue
+		var wl: Dictionary = v.data.get("weather_lines", {})
+		var line = wl.get(_weather_seen, wl.get("rain" if _raining else "clear", ""))
+		if line is Array: line = line[randi() % line.size()] if not line.is_empty() else ""
+		if String(line) == "" and _raining:
+			line = ["Oh! Rain!", "Here it comes...", "Better find some cover!", "Lovely weather for ducks."][randi() % 4]
+		if String(line) != "": say(id, _fmt(String(line)), 3.0)
+		if _weather_seen == "rainbow" and v.is_settled() and v.talks_with_body():
+			v.gesture("Cheer")
 	_update_schedules()
+
+# =================================================================== world events
+func _on_event_started(ev_id: String) -> void:
+	if ev_id.contains("lost_pet") and pet:
+		pet.set_hidden(true)
+		if Net.is_host() and villagers.has(pet.owner_id):
+			gather(places.home_door(pet.owner_id, String(data.by_id[pet.owner_id].home), _order.find(pet.owner_id)), [pet.owner_id], 3.0, "worried")
+	if not Net.is_host(): return
+	for id in _order:
+		var v: NpcVillager = villagers[id]
+		var el: Dictionary = v.data.get("event_lines", {})
+		var line = el.get(ev_id, "")
+		if line is Array: line = line[randi() % line.size()] if not line.is_empty() else ""
+		if String(line) != "" and not v.net_hidden and randf() < 0.6:
+			say(id, _fmt(String(line)), 3.5)
+
+func _on_event_ended(ev_id: String, _participants: Array = []) -> void:
+	if ev_id.contains("lost_pet") and pet:
+		pet.set_hidden(false)
+		if Net.is_host() and villagers.has(pet.owner_id):
+			release([pet.owner_id])
+			villagers[pet.owner_id].gesture("Cheer")
 
 func _poll_rain() -> bool:
 	var w := get_node_or_null("../Weather")
@@ -325,19 +415,27 @@ func _try_conversations() -> void:
 	scripted.sort_custom(func(a, b): return a.with.size() > b.with.size())
 	var h := GameState.hour_float()
 	for c in scripted:
-		if now < int(_convo_cd.get(c.id, -1)): continue
+		if now < int(_convo_cd.get(c.id, -1)) or now < int(_convo_cd.get(c.group, -1)): continue
 		var ok := true
 		for w in c.with:
+			if w == PET_ID: continue
 			if not avail.has(w):
 				ok = false
 				break
-		if not ok or c.with.size() < 2: continue
-		if not _close_together(c.with): continue
+		var people: Array = c.with.filter(func(x): return x != PET_ID)
+		if not ok or people.size() < 2 and not (people.size() == 1 and c.with.has(PET_ID)): continue
+		if people.size() < 1 or not _close_together(people): continue
 		if c.hours.size() >= 2 and not _in_hours(h, float(c.hours[0]), float(c.hours[1])): continue
-		if c.weather != "" and ((c.weather == "rain") != _raining): continue
-		if c.place != "" and not _all_at_place(c.with, c.place): continue
+		if not _weather_ok(String(c.weather)): continue
+		if not c.days.is_empty() and not c.days.has((GameState.day() - 1) % 7): continue
+		if c.event != "" and not _event_active(c.event): continue
+		if c.once and _played_once.has(c.group): continue
+		if not c.places.is_empty() and not _at_any_place(c.with, c.places): continue
+		if c.weight < 1.0 and randf() > c.weight: continue
 		_convo_cd[c.id] = now + SCRIPTED_COOLDOWN_MIN
-		_run_convo(c.id, c.with, c.lines)
+		_convo_cd[c.group] = now + SCRIPTED_COOLDOWN_MIN
+		if c.once: _played_once[c.group] = true
+		_run_convo(c.id, people, c.lines)
 		return
 	# otherwise small talk between two villagers who are hanging out together
 	for i in avail.size():
@@ -373,12 +471,16 @@ func _run_convo(cid: String, ids: Array, lines: Array) -> void:
 	for id in ids:
 		var v: NpcVillager = villagers[id]
 		v.face_yaw(atan2(centre.x - v.global_position.x, centre.z - v.global_position.z))
+		v.convo_role("listen")
 	conversation_started.emit(cid, ids)
 	var names := {}
 	for id in ids: names[id] = String(data.by_id[id].name)
 	for l in lines:
 		var who := String(l.who)
-		if not villagers.has(who) or not ids.has(who): continue
+		var is_pet := who == PET_ID
+		if is_pet:
+			if pet == null or not ids.has(pet.owner_id): continue
+		elif not villagers.has(who) or not ids.has(who): continue
 		# everyone still here?
 		var broken := false
 		for id in ids:
@@ -388,19 +490,26 @@ func _run_convo(cid: String, ids: Array, lines: Array) -> void:
 		var text := String(l.text)
 		if ids.size() >= 2:
 			text = text.replace("{a}", names[ids[0]]).replace("{b}", names[ids[1]])
-		text = text.replace("{player}", "friend")
+		text = text.replace("{player}", "friend").replace("{pet}", "Biscuit")
 		var secs := clampf(2.0 + text.length() * 0.055, 2.4, 7.0)
-		# listeners turn towards the speaker
-		var sp: NpcVillager = villagers[who]
-		for id in ids:
-			if id == who: continue
-			var lv: NpcVillager = villagers[id]
-			lv.face_yaw(atan2(sp.global_position.x - lv.global_position.x, sp.global_position.z - lv.global_position.z))
-		var other: NpcVillager = villagers[ids[0] if ids[0] != who else ids[1]]
-		sp.face_yaw(atan2(other.global_position.x - sp.global_position.x, other.global_position.z - sp.global_position.z))
-		var g := _gesture_for(text)
-		if Net.offline: _rpc_line(who, text, secs, g)
-		else: _rpc_line.rpc(who, text, secs, g)
+		var g := ""
+		if not is_pet:
+			var sp: NpcVillager = villagers[who]
+			for id in ids:
+				if id == who: continue
+				var lv: NpcVillager = villagers[id]
+				lv.face_yaw(atan2(sp.global_position.x - lv.global_position.x, sp.global_position.z - lv.global_position.z))
+				lv.convo_role("listen")
+			if ids.size() >= 2:
+				var other: NpcVillager = villagers[ids[0] if ids[0] != who else ids[1]]
+				sp.face_yaw(atan2(other.global_position.x - sp.global_position.x, other.global_position.z - sp.global_position.z))
+			if sp.talks_with_body():
+				sp.convo_role("talk")
+				if text.strip_edges().ends_with("!") and randf() < 0.25: g = NpcVillager.A("hv/talk_laugh", "Cheer")
+			else:
+				g = _gesture_for(text)
+		if Net.offline: _rpc_line(who, text, secs, g, ids)
+		else: _rpc_line.rpc(who, text, secs, g, ids)
 		await get_tree().create_timer(secs + 0.35).timeout
 		if not is_inside_tree(): return
 	for id in ids:
@@ -408,6 +517,9 @@ func _run_convo(cid: String, ids: Array, lines: Array) -> void:
 		if v:
 			v.in_convo = false
 			v.convo_face = NAN
+			v.convo_role("")
+	if Net.offline: _rpc_convo_end(ids)
+	else: _rpc_convo_end.rpc(ids)
 
 static func _gesture_for(text: String) -> String:
 	var t := text.strip_edges()
@@ -415,13 +527,34 @@ static func _gesture_for(text: String) -> String:
 	if t.begins_with("...") or t.ends_with("..."): return ""
 	return ["Interact", "Interact", "Use_Item", ""][randi() % 4]
 
+## Every peer: show the bubble, voice blips, heads turn towards the speaker.
 @rpc("authority", "call_local", "reliable")
-func _rpc_line(npc_id: String, text: String, secs: float, gesture: String) -> void:
+func _rpc_line(npc_id: String, text: String, secs: float, gesture: String, listeners: Array = []) -> void:
+	if npc_id == PET_ID:
+		if pet: pet.bark(text, secs)
+		return
 	var v: NpcVillager = villagers.get(npc_id)
 	if v == null: return
 	v.bubble.show_text(text, secs)
-	if gesture != "": v.model.play_upper(gesture, false)
-	v._gesture_left = CharacterModel.anim_length(gesture) if gesture != "" else 0.0
+	v.speak_voice(text)
+	if gesture != "":
+		v.model.play_upper(gesture, false)
+		v._gesture_left = CharacterModel.anim_length(gesture)
+	for lid in listeners:
+		var lv: NpcVillager = villagers.get(lid)
+		if lv == null: continue
+		if lid == npc_id:
+			var other_id = listeners[0] if listeners[0] != npc_id else (listeners[1] if listeners.size() > 1 else null)
+			if other_id != null and villagers.has(other_id):
+				v.model.look_at_point(villagers[other_id].head_point())
+		else:
+			lv.model.look_at_point(v.head_point())
+
+@rpc("authority", "call_local", "reliable")
+func _rpc_convo_end(ids: Array) -> void:
+	for id in ids:
+		var v: NpcVillager = villagers.get(id)
+		if v: v.model.look_at_point(null)
 
 func _close_together(ids: Array) -> bool:
 	for i in ids.size():
@@ -430,11 +563,30 @@ func _close_together(ids: Array) -> bool:
 				return false
 	return true
 
-func _all_at_place(ids: Array, place: String) -> bool:
-	var p := places.pos(place)
-	for id in ids:
-		if villagers[id].global_position.distance_to(p) > CONVO_RANGE + 2.0: return false
-	return true
+func _at_any_place(ids: Array, plist: Array) -> bool:
+	for place in plist:
+		var p := places.pos(place)
+		var ok := true
+		for id in ids:
+			if villagers[id].global_position.distance_to(p) > CONVO_RANGE + 3.0:
+				ok = false
+				break
+		if ok: return true
+	return false
+
+func _weather_ok(w: String) -> bool:
+	if w == "": return true
+	var cur := weather_state()
+	for x in w.split(","):
+		var t := x.strip_edges()
+		if t == cur: return true
+		if t == "rain" and _raining: return true
+		if t == "cloudy" and cur in ["partly_cloudy", "overcast", "cloudy"]: return true
+	return false
+
+func _event_active(ev: String) -> bool:
+	var e := get_node_or_null("../Events")
+	return e != null and e.has_method("is_active") and bool(e.is_active(ev))
 
 static func _in_hours(h: float, a: float, b: float) -> bool:
 	return (h >= a and h < b) if a <= b else (h >= a or h < b)
@@ -467,9 +619,30 @@ func open_talk(npc_id: String, player: Node) -> void:
 		if r is String: did = r
 	if did != "" and data.dialogues.has(did):
 		await _run_dialogue(npc_id, did)
+	elif not bool(_rec(npc_id).get("met", false)) and data.dialogues.has("meet_" + npc_id):
+		_rec(npc_id).met = true
+		await _run_dialogue(npc_id, "meet_" + npc_id)
 	else:
 		await _small_talk(npc_id)
+	_farewell(npc_id)
 	_end_talk()
+
+## A goodbye bubble over the villager after the box closes (local).
+func _farewell(npc_id: String) -> void:
+	if _abort_talk: return
+	var v: NpcVillager = villagers.get(npc_id)
+	var lines: Array = v.data.get("farewell", []) if v else []
+	if v and not lines.is_empty():
+		v.bubble.show_text(_fmt(String(lines[randi() % lines.size()])), 2.6)
+		v.speak_voice("bye")
+
+## Quests: add/replace a node-graph dialogue at runtime.
+func register_dialogue(dialogue_id: String, dialogue: Dictionary) -> void:
+	data.dialogues[dialogue_id] = dialogue
+
+func get_npc_position(npc_id: String) -> Vector3:
+	var v: NpcVillager = villagers.get(npc_id)
+	return v.global_position if v else Vector3.ZERO
 
 func _begin_talk(npc_id: String, player: Node) -> void:
 	_talking_id = npc_id
@@ -478,6 +651,7 @@ func _begin_talk(npc_id: String, player: Node) -> void:
 	var v: NpcVillager = villagers[npc_id]
 	if player and player.has_method("set_input_locked"): player.set_input_locked(true)
 	if player and player.has_method("face_towards"): player.face_towards(v.global_position)
+	if player is Node3D: v.model.look_at_point((player as Node3D).global_position + Vector3(0, 1.5, 0))
 	Events.interact_prompt.emit("")
 	Events.ui_panel_toggled.emit("dialogue", true)
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
@@ -496,6 +670,8 @@ func _end_talk() -> void:
 	if id == "": return
 	_box.close()
 	_set_hold(id, false, Vector3.ZERO)
+	var v: NpcVillager = villagers.get(id)
+	if v: v.model.look_at_point(null)
 	_talking_id = ""
 	var p := _talk_player
 	_talk_player = null
@@ -518,6 +694,9 @@ func _small_talk(npc_id: String) -> void:
 		line = String(lines[randi() % lines.size()])
 		if lines.size() > 1 and line == _last_line.get(npc_id, ""):
 			line = String(lines[(lines.find(line) + 1) % lines.size()])
+		var greet = data.story("greeting", [npc_id, GameState.hour_float(), weather_state(), lvl], "")
+		if greet is String and greet != "" and randf() < 0.5:
+			line = greet
 	_last_line[npc_id] = line
 	var text := _fmt(line)
 	var asked_about := false
@@ -533,16 +712,23 @@ func _small_talk(npc_id: String) -> void:
 			acts.append("about")
 		opts.append("Goodbye!")
 		acts.append("bye")
+		if _pending_unlock_line != "":
+			_box.show_line(_pending_unlock_line, [], NpcVillager.A("hv/emote_wave", "Cheer"))
+			_pending_unlock_line = ""
+			if await _box_result == -2: return
 		_box.show_line(text, opts)
 		var res: int = await _box_result
 		if res < 0: return
 		match acts[res]:
 			"gift":
-				var reaction := _give_gift(npc_id, held)
+				var gr := _give_gift(npc_id, held)
+				var reaction: String = gr[0]
 				if reaction == "": continue
 				var gl: Dictionary = d.get("gift_lines", {})
-				text = _fmt(String(gl.get(reaction, GIFT_DEFAULT_LINES[reaction])))
-				var g: String = {"love": "Cheer", "like": "", "neutral": "", "dislike": "Hit_B"}[reaction]
+				text = _fmt(String(gr[1]) if String(gr[1]) != "" else String(gl.get(reaction, GIFT_DEFAULT_LINES[reaction])))
+				if text.strip_edges() == "": text = GIFT_DEFAULT_LINES[reaction]
+				var g: String = {"love": NpcVillager.A("hv/emote_dance", "Cheer"), "like": NpcVillager.A("hv/nod", ""),
+					"neutral": "", "dislike": NpcVillager.A("hv/emote_shrug", "Hit_B")}[reaction]
 				_box.show_line(text, [], g)
 				if g != "":
 					v.model.play_upper(g, false)
@@ -581,16 +767,24 @@ func _run_dialogue(npc_id: String, did: String) -> void:
 			dialogue_choice.emit(npc_id, did, node_id, res, c)
 			node_id = String(c.get("next", ""))
 
-func _give_gift(npc_id: String, item_id: String) -> String:
-	if not Inventory.has(item_id, 1): return ""
-	if not Inventory.remove(item_id, 1): return ""
+## Returns [reaction ("" = failed), line from Narrative ("" = use gift_lines)].
+func _give_gift(npc_id: String, item_id: String) -> Array:
+	if not Inventory.has(item_id, 1): return ["", ""]
+	if not Inventory.remove(item_id, 1): return ["", ""]
 	var d: Dictionary = data.by_id[npc_id]
 	var reaction := NpcData.gift_reaction(d, item_id)
+	var line := ""
+	var pts: int = GIFT_POINTS[reaction]
+	var sr = data.story("gift_reaction", [npc_id, item_id], null)
+	if sr is Dictionary and GIFT_POINTS.has(String(sr.get("tier", ""))):
+		reaction = String(sr.tier)
+		line = String(sr.get("line", ""))
+		pts = int(sr.get("points", GIFT_POINTS[reaction]))
 	_rec(npc_id).gift_day = GameState.day()
-	add_friendship(npc_id, int(GIFT_POINTS[reaction]))
+	Audio.play("gift")
+	add_friendship(npc_id, pts)
 	gift_given.emit(npc_id, item_id, reaction)
-	UiStyle.sfx("coin" if reaction in ["love", "like"] else "ui_click")
-	return reaction
+	return [reaction, line]
 
 func _giftable(item_id: String) -> bool:
 	var it := ItemDB.get_item(item_id)

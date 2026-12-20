@@ -9,7 +9,7 @@ func _farm() -> Node:
 	return get_node_or_null("/root/Main/WorldRoot/Farm")
 
 func _bedtime() -> bool:
-	var f := _farm()
+	var f: Node = _farm()
 	if f and f.has_method("is_bedtime"): return f.is_bedtime()
 	var m := GameState.minute()
 	return m >= 18 * 60 or m < 6 * 60
@@ -20,11 +20,15 @@ func get_interact_text(_player) -> String:
 func get_interact_position() -> Vector3:
 	return global_position
 
+## Farm.sleep_with stands the player here (back to the bed, headboard — local -Z — on their left) for hv/bed_* clips.
+func bed_side_point() -> Vector3:
+	return global_transform * Vector3(0.8, 0.0, 0.15)
+
 func interact_radius() -> float:
 	return 2.2
 
 func interact(player) -> void:
-	var f := _farm()
+	var f: Node = _farm()
 	if _bedtime() and f and f.has_method("sleep_with"):
 		await f.sleep_with(player, self)
 		return

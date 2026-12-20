@@ -46,6 +46,7 @@ func _ready() -> void:
 	add_to_group("world_event")
 	add_to_group("minimap_poi")
 	build()
+	EvFx.unshadow_glow(self)
 	var d: Dictionary = state.get("data", {})
 	for k in d.keys():
 		on_data(k, d[k])
@@ -135,6 +136,10 @@ func player_of(peer: int) -> Node3D:
 
 func remaining_minutes() -> int:
 	return int(state.get("end", 0)) - GameState.total_minutes()
+
+func add_child_glow(n: Node) -> void:
+	add_child(n)
+	EvFx.unshadow_glow(n)
 
 func spawn_interact(pos: Vector3, text_fn: Callable, act_fn: Callable, radius := 2.6, tag := "") -> Node3D:
 	var n: Node3D = EvInteract.new()

@@ -1,0 +1,8 @@
+{
+ "tile_m": 1.2,
+ "size": 2048,
+ "group": "wood",
+ "tint_ready": false,
+ "notes": "honey oak boards, 6 per tile (20 cm), seams horizontal (along U)",
+ "source": "procedural (tools/materials), Hearthvale original"
+}

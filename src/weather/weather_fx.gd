@@ -14,7 +14,7 @@ const FOG_DRAW := preload("res://src/weather/shaders/fog_draw.gdshader")
 const BEAM := preload("res://src/weather/shaders/beam.gdshader")
 const RAINBOW := preload("res://src/weather/shaders/rainbow.gdshader")
 
-const RAIN_MAX := 6000
+const RAIN_MAX := 8000
 const BEAM_COUNT := 9
 
 var world: Node
@@ -325,11 +325,11 @@ func update(p: Dictionary, wet: float, flash: float, wind_dir: Vector2, wind: Ve
 	var cloud := clampf((float(p.cloud) - 0.4) / 0.6, 0.0, 1.0)
 
 	# overall scene brightness, so particles never glow at night
-	var bright := lerpf(1.0, 0.28, night) * (1.0 - 0.25 * cloud) + flash * 0.6
+	var bright := lerpf(1.0, 0.42, night) * (1.0 - 0.2 * cloud) + flash * 0.6
 	var amb := Color(0.82, 0.87, 0.96)
 	if sky and sky.get("env"):
 		amb = (sky.env as Environment).ambient_light_color
-	var tint := Color(0.78, 0.84, 0.95).lerp(amb, 0.35) * bright
+	var tint := Color(0.9, 0.94, 1.0).lerp(amb, 0.2) * clampf(bright * 1.15, 0.45, 1.05)
 
 	# shelter test (4x a second): something solid overhead?
 	_shelter_accum -= delta
@@ -351,10 +351,10 @@ func update(p: Dictionary, wet: float, flash: float, wind_dir: Vector2, wind: Ve
 	var rpm := _rain.process_material as ShaderMaterial
 	rpm.set_shader_parameter("wind", wind * (0.5 + 0.4 * storm))
 	rpm.set_shader_parameter("fall_speed", lerpf(15.0, 21.0, storm))
-	rpm.set_shader_parameter("drop_len", lerpf(0.75, 1.15, storm))
+	rpm.set_shader_parameter("drop_len", lerpf(1.0, 1.35, storm))
 	var rdm := (_rain.draw_pass_1 as QuadMesh).material as ShaderMaterial
 	rdm.set_shader_parameter("tint", Vector3(tint.r, tint.g, tint.b))
-	rdm.set_shader_parameter("opacity", lerpf(0.26, 0.38, storm))
+	rdm.set_shader_parameter("opacity", lerpf(0.6, 0.8, storm))
 	_splash.global_position = focus
 	_splash.amount_ratio = clampf(rain * (1.0 - _shelter), 0.0, 1.0)
 	_splash.emitting = rain > 0.02
@@ -427,12 +427,12 @@ func update(p: Dictionary, wet: float, flash: float, wind_dir: Vector2, wind: Ve
 		var low_sun := 1.0 - smoothstep(0.35, 0.85, sd.y)   # beams read best with a lower sun
 		for i in BEAM_COUNT:
 			var s: Array = _beam_seed[i]
-			var off := Vector3(cos(s[0]), 0, sin(s[0])) * s[1]
-			var ground := focus + off
+			var off: Vector3 = Vector3(cos(s[0]), 0, sin(s[0])) * float(s[1])
+			var ground: Vector3 = focus + off
 			ground.y = focus.y - 1.0
 			var length: float = s[3]
-			var origin := ground + sd * length * 0.5
-			var b := Basis(side * s[2], sd * length, sd.cross(side))
+			var origin: Vector3 = ground + sd * length * 0.5
+			var b := Basis(side * float(s[2]), sd * length, sd.cross(side))
 			mm.set_instance_transform(i, Transform3D(b, origin))
 		var sc: Color = (sky.sun as DirectionalLight3D).light_color if sky and sky.get("sun") else Color(1, 0.92, 0.7)
 		_beam_mat.set_shader_parameter("tint", Vector3(sc.r, sc.g * 0.96, sc.b * 0.85))

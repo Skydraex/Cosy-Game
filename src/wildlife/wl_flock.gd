@@ -78,7 +78,8 @@ func _tick_local(dt: float) -> void:
 		fly_t = 0.0
 		state = "roost"
 	if state == "roost":
-		var far := center + (center - mgr.player_center()).normalized() * 90.0
+		var pcen: Vector3 = mgr.player_center()
+		var far := center + (center - pcen).normalized() * 90.0
 		far.y = mgr.ground(far.x, far.z) + 30.0
 		for i in birds.size():
 			birds[i].goal = far + offsets[i]

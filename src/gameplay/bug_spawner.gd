@@ -50,14 +50,34 @@ const MIX := {
 	"meadow": [["butterfly", 0.55], ["ladybug", 0.35], ["dragonfly", 0.1]],
 }
 
+func _weather() -> Node:
+	var w := get_node_or_null("/root/Main/WorldRoot/Weather")
+	return w
+
+## Weighted pick, with the Weather team's per-bug multipliers (rain → beetles, rainbow → starwings …).
 func _species_for(i: int, night: bool) -> String:
 	var mix: Array = MIX["night"] if night else MIX[habitats[i]]
-	var r := randf()
+	var w := _weather()
+	var weights: Array = []
+	var total := 0.0
 	for e in mix:
-		r -= e[1]
+		var k: float = e[1]
+		if w and w.has_method("bug_weight"):
+			k *= float(w.bug_weight(e[0]))
+		weights.append(k)
+		total += k
+	var r := randf() * total
+	for j in mix.size():
+		r -= weights[j]
 		if r <= 0.0:
-			return e[0]
+			return mix[j][0]
 	return mix[0][0]
+
+func _bug_count_mult() -> float:
+	var w := _weather()
+	if w and w.has_method("spawn_mult"):
+		return float(w.spawn_mult("bugs"))
+	return 1.0
 
 func _center() -> Vector3:
 	var me := Net.local_player()
@@ -101,6 +121,10 @@ func _process(delta: float) -> void:
 func _spawn(i: int, night: bool) -> void:
 	var list: Array = []
 	var n := 2 if (night or randf() < 0.5) else 1
+	var m := _bug_count_mult()
+	if m < 1.0 and randf() > m:
+		_cooldown[i] = GameState.total_minutes() + 60   # bad weather: this spot stays quiet for an hour
+		return
 	for k in n:
 		var b := BugCritter.new()
 		b.species = _species_for(i, night)
@@ -174,27 +198,40 @@ func swing(player: Node3D, target: BugCritter = null) -> void:
 		get_tree().create_timer(0.15).timeout.connect(func() -> void:
 			if is_instance_valid(target): target.startle(player.global_position))
 	Sfx.play("net", player.global_position)
-	get_tree().create_timer(0.4).timeout.connect(_resolve.bind(player, target, reach))
-	if player.has_method("play_action"):
-		await player.play_action("1H_Melee_Attack_Slice_Horizontal", -1, net.get("model", ""))
+	var aim: Vector3 = target.global_position if target else player.global_position - player.global_transform.basis.z * 2.0
+	if player.has_method("play_tool_swing") and player.has_signal("tool_impact"):
+		# resolve exactly on the swing's impact frame
+		var nargs := 0
+		for sig in player.get_signal_list():
+			if sig.name == "tool_impact":
+				nargs = sig.args.size()
+		var cb := Callable(self, "_resolve").bind(player, target, reach).unbind(nargs)
+		player.connect("tool_impact", cb, CONNECT_ONE_SHOT)
+		await player.play_tool_swing("net", aim, net.get("model", ""))
+		if player.is_connected("tool_impact", cb):
+			player.disconnect("tool_impact", cb)
 	else:
-		await get_tree().create_timer(1.07).timeout
+		get_tree().create_timer(0.4).timeout.connect(_resolve.bind(player, target, reach))
+		if player.has_method("play_action"):
+			await player.play_action("1H_Melee_Attack_Slice_Horizontal", -1, net.get("model", ""))
+		else:
+			await get_tree().create_timer(1.07).timeout
 	_swinging = false
 
-func _resolve(player: Node3D, target: BugCritter, reach: float) -> void:
+func _resolve(player: Node3D, target, reach: float) -> void:
 	if not is_instance_valid(player):
 		return
 	var front := player.global_position + Vector3(0, 1.0, 0)
-	if target == null or not is_instance_valid(target) or target.is_caught():
+	if not is_instance_valid(target) or target.is_caught():
 		target = nearest_bug(front, reach)
-	if target == null or not is_instance_valid(target):
+	if not is_instance_valid(target):
 		return
-	var d := target.global_position - player.global_position
+	var d: Vector3 = target.global_position - player.global_position
 	var flat := Vector2(d.x, d.z).length()
 	if flat > reach or d.y > 3.0:
 		GameplayFx.burst(target.global_position, "leaves", Color(1, 1, 1, 0.5), 3, 0.3)
 		return
-	var sp := target.species
+	var sp: String = target.species
 	if int(BugCritter.SPECIES[sp].get("tier", 1)) > GameplayTiers.usable_tier("net"):
 		target.startle(player.global_position)
 		return
@@ -207,7 +244,10 @@ func _resolve(player: Node3D, target: BugCritter, reach: float) -> void:
 	Skills.add_xp("bug_catching", xp)
 	GameplayFx.popup(player.global_position + Vector3(0, 2.6, 0), "+1 %s" % ItemDB.display_name(sp))
 	GameplayFx.burst(target.global_position, "sparkle", Color("fff0a8"), 10, 0.8)
-	Sfx.play("catch", null, -4.0)
+	Sfx.play("bug_catch", target.global_position)
+	var res := get_parent()
+	if res and res.has_signal("bug_caught"):
+		res.emit_signal("bug_caught", sp)
 	var rarity: String = ItemDB.get_item(sp).get("rarity", "common")
 	if rarity != "common":
-		FishingCatchCard.show_item(sp, xp, "bug_catching", BugCritter.SPECIES[sp].color)
+		BugCatchCard.show_item(sp, xp, "bug_catching", BugCritter.SPECIES[sp].color)

@@ -36,6 +36,7 @@ func _build_visual() -> void:
 		m.scale = Vector3.ONE * s
 		m.rotation.y = rng.randf() * TAU
 		visual.add_child(m)
+		GameplayAssets.lookdev(m)
 		var bb := GameplayAssets.local_aabb(visual)
 		_size = maxf(0.4, maxf(bb.size.x, bb.size.z) * 0.5)
 		_top = maxf(0.4, bb.end.y)
@@ -57,7 +58,12 @@ func _build_visual() -> void:
 	_rubble = Node3D.new()
 	_rubble.visible = false
 	add_child(_rubble)
-	for i in 3:
+	var dep := GameplayAssets.instance(String(def.get("model", "")).replace(".glb", "_depleted.glb"))
+	if dep:
+		dep.rotation.y = rng.randf() * TAU
+		_rubble.add_child(dep)
+		GameplayAssets.lookdev(dep)
+	for i in (0 if dep else 3):
 		var p := GameplayAssets.instance(GameplayAssets.KK_NATURE + "rock_single_A.gltf")
 		if p == null:
 			p = GameplayAssets.mesh_node(GameplayAssets._sphere(0.25, 0.25, 6, 3), ROCK_COL)
@@ -97,7 +103,7 @@ func _on_hit_fx(player, _local: bool) -> void:
 	GameplayFx.burst(hit, "sparks", Color(1.0, 0.9, 0.55) if _is_stone() else vein.lightened(0.3), 12, 1.0)
 	GameplayFx.burst(hit, "stone", ROCK_COL if _is_stone() else vein.darkened(0.1), 6, 0.9)
 	GameplayFx.punch_scale(visual, 0.05, 0.22)
-	Sfx.play("mine", hit)
+	Sfx.play("mine_" + String(def.get("species", "stone")), hit)
 	if def.get("species", "") in ["crystal", "starstone"]:
 		Sfx.play("sparkle", hit, -4.0)
 

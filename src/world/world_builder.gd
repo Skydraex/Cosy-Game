@@ -215,6 +215,52 @@ func _build_markers() -> void:
 	for i in Layout.PLOTS.size():
 		var c: Vector3 = Layout.PLOTS[i]
 		_m("plot_%d_centre" % i, c.x, c.z)
+	# event spots (Events team)
+	_m("starfall_field", 88, 112)
+	for k in WorldFeatures.CLEARINGS:
+		var cc: Vector2 = WorldFeatures.CLEARINGS[k][0]
+		_m(k, cc.x, cc.y)
+	_markers["golden_shoal"] = Vector3(Layout.LAKE.center.x, Layout.WATER_Y, Layout.LAKE.center.z)
+	_m("caravan_spot", 17, -17)
+	_m("quarry_floor", Layout.QUARRY.center.x - 8.0, Layout.QUARRY.center.z + 8.0)
+	_m("pet_hide_1", WorldVillage.WINDMILL_POS.x + 4.0, WorldVillage.WINDMILL_POS.z - 3.0)
+	_m("pet_hide_2", 44, 37)
+	_m("pet_hide_3", WorldVillage.WELL_POS.x - 2.0, WorldVillage.WELL_POS.z + 2.0)
+	if _markers.has("herb_garden"):
+		var hg: Vector3 = _markers["herb_garden"]
+		_m("pet_hide_4", hg.x + 2.5, hg.z + 2.5)
+	if _markers.has("observatory_deck"):
+		_markers["observatory"] = _markers["observatory_deck"]
+	_m("cave_inside", WorldFeatures.CAVE_B.x, WorldFeatures.CAVE_B.y)
+	_m("tunnel_inside", (WorldFeatures.TUNNEL_A.x + WorldFeatures.TUNNEL_B.x) * 0.5, (WorldFeatures.TUNNEL_A.y + WorldFeatures.TUNNEL_B.y) * 0.5)
+	var fs: Vector3 = scenery.features.first_stump
+	_m("first_tree_stump", fs.x + 2.2, fs.z)
+
+## Lake/river/pond surface height.
+func water_level() -> float:
+	return Layout.WATER_Y
+
+## Footstep surface: "stone" | "wood" | "dirt" | "sand" | "grass" (Audio team).
+func surface_at(x: float, z: float) -> String:
+	_ensure_built()
+	var p := Vector2(x, z)
+	if p.length() < 20.5:
+		return "stone"
+	for key in ["pier_start", "pier_end", "river_bridge"]:
+		if _markers.has(key):
+			var mv: Vector3 = _markers[key]
+			if p.distance_to(Vector2(mv.x, mv.z)) < 5.5:
+				return "wood"
+	if gen.path_dist_at(x, z) < TerrainGen.PATH_HALF_WIDTH + 0.4:
+		return "dirt"
+	var h := gen.height_at(x, z)
+	if h < Layout.WATER_Y + 1.0 and gen.water_sd_at(x, z) < 8.0:
+		return "sand"
+	if gen.mask_at(x, z).a > 0.5 or gen.normal_at(x, z).y < 0.7:
+		return "stone"
+	if WorldFeatures.in_hard_reserved(x, z):
+		return "stone"
+	return "grass"
 
 ## Facing (yaw, radians; 0 = looking along -Z) for seats/spots that have one, else 0.
 func get_marker_yaw(marker_name: String) -> float:

@@ -66,7 +66,7 @@ func cast_to(to: Vector3, secs := 0.6) -> void:
 	state = "float"
 	FishingFx.splash(to + Vector3(0, 0.05, 0), 7, 0.45)
 	FishingFx.ripple(to + Vector3(0, 0.03, 0), 1.0, 1.2, 0.6)
-	FishingFx.sound("bite", to, -10.0, 1.2)
+	FishingFx.sound("plop", to, -6.0)
 	var st := create_tween()
 	st.tween_property(self, "_slack", 1.0, 0.5)
 

@@ -32,7 +32,7 @@ def make(c):
     idle = c.idle
     # ------------------------------------------------------------------ watering
     carry = merge(idle, chest=R(fwd=2), head=R(fwd=6), hand_l=HIP_HAND_L,
-                  hand_r=Tool(P(0.50, 0.20, 0.76), D(0.15, 0, 1), D(0.1, 1, 0)))
+                  hand_r=Tool(P(0.56, 0.26, 0.76), D(0.2, 0, 1), D(0.1, 1, 0)))
     lift = merge(carry, hips_loc=P(0, -0.02, -0.06), chest=R(fwd=-6, turn=6), head=R(fwd=0, turn=-4),
                  hand_r=Tool(P(0.44, 0.34, 0.98), D(0.1, -0.3, 0.95), D(0.1, 0.95, 0.3)))
     pour_r = merge(carry, hips=R(turn=10), chest=R(fwd=10, turn=12, side=2), head=R(fwd=14, turn=8),

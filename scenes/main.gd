@@ -30,6 +30,9 @@ func show_menu(message: String = "") -> void:
 	if _menu and message != "" and _menu.has_method("show_message"):
 		_menu.show_message(message)
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	if ResourceLoader.exists("res://src/audio/audio.gd"):
+		var audio = load("res://src/audio/audio.gd")
+		if audio and audio.can_instantiate(): audio.music_auto()
 
 ## Solo or hosted play. world_name: existing save to load, or a new world name.
 func start_host(open_to_friends: bool, world_name: String, load_existing: bool) -> void:

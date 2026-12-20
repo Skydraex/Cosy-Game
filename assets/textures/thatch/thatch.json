@@ -1,0 +1,8 @@
+{
+ "tile_m": 1.5,
+ "size": 2048,
+ "group": "roof",
+ "tint_ready": true,
+ "notes": "bundled straw, 14 bundles per tile (~11 cm); tint-ready (warm)",
+ "source": "procedural (tools/materials), Hearthvale original"
+}

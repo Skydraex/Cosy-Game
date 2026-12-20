@@ -56,7 +56,7 @@ func build() -> void:
 	for i in 4:
 		var a := TAU * i / 4.0
 		add_child(EvFx.omni(Color("ffc07a"), 1.2, 10.0, Vector3(cos(a) * 8.0, 3.5, sin(a) * 8.0)))
-	add_child(EvFx.ground_glow(RING_R + 2.0, Color(1.0, 0.7, 0.35, 0.22), null, 1.0))
+	add_child(EvFx.ground_glow(RING_R + 2.0, Color(1.0, 0.7, 0.35, 0.22), null, 1.0, true))
 	add_child(EvFx.motes(Color(1.0, 0.8, 0.45), 30, RING_R * 0.8, 2.0, 0.16))
 	_build_basket()
 	spawn_interact(Vector3(2.2, 0, 0), _release_text, _release, 6.0, "release")
@@ -170,8 +170,8 @@ func _process(dt: float) -> void:
 			l.queue_free()
 
 func _spawn_sky_lantern(progress: float, from := Vector3.INF) -> Node3D:
-	var l := _paper_lantern(PAPER[randi() % PAPER.size()], randf_range(0.22, 0.3))
-	add_child(l)
+	var l := _paper_lantern(PAPER[randi() % PAPER.size()], randf_range(0.26, 0.36))
+	add_child_glow(l)
 	if from == Vector3.INF:
 		var a := randf() * TAU
 		var r := randf_range(2.0, RING_R + 14.0)

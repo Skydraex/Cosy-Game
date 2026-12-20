@@ -140,7 +140,15 @@ func _my_public_profile() -> Dictionary:
 	return {"name": GameState.profile.get("name", "Traveller"), "appearance": GameState.profile.get("appearance", {})}
 
 func _on_connected_to_server() -> void:
+	_relax_timeout(1)
 	_register.rpc_id(1, PROTOCOL, _my_public_profile())
+
+## A joiner's world build can block its main thread for a minute on slow PCs; don't drop it meanwhile.
+func _relax_timeout(peer_id: int) -> void:
+	var p := multiplayer.multiplayer_peer
+	if p is ENetMultiplayerPeer:
+		var pp: ENetPacketPeer = p.get_peer(peer_id)
+		if pp: pp.set_timeout(0, 120000, 240000)
 
 @rpc("any_peer", "call_remote", "reliable")
 func _register(protocol: int, info: Dictionary) -> void:
@@ -176,8 +184,8 @@ func _receive_world(name: String, w: Dictionary) -> void:
 	GameState.load_world_snapshot(w)
 	connected_ok.emit()
 
-func _on_peer_connected(_id: int) -> void:
-	pass  # wait for _register
+func _on_peer_connected(id: int) -> void:
+	_relax_timeout(id)  # then wait for _register
 
 func _on_peer_disconnected(id: int) -> void:
 	if players.has(id):

@@ -15,7 +15,16 @@ static func missing(recipe_id: String) -> Dictionary:
 
 static func level_ok(recipe_id: String) -> bool:
 	var r := Recipes.get_recipe(recipe_id)
-	return not r.is_empty() and Skills.level(r.skill) >= int(r.level)
+	return not r.is_empty() and Skills.level(r.skill) >= int(r.level) and Recipes.is_learned(recipe_id)
+
+## "" or why it's locked: "Learned from a quest" / "Woodcutting 3".
+static func lock_reason(recipe_id: String) -> String:
+	var r := Recipes.get_recipe(recipe_id)
+	if r.is_empty(): return "Unknown recipe"
+	if not Recipes.is_learned(recipe_id): return "Learned from a quest"
+	if Skills.level(r.skill) < int(r.level):
+		return "%s %d" % [Skills.SKILLS[r.skill].name, r.level]
+	return ""
 
 static func can_craft(recipe_id: String) -> bool:
 	return level_ok(recipe_id) and missing(recipe_id).is_empty()
@@ -35,7 +44,7 @@ static func craft(recipe_id: String) -> bool:
 	if r.is_empty():
 		return false
 	if not level_ok(recipe_id):
-		Events.toast.emit("Requires %s level %d." % [Skills.SKILLS[r.skill].name, r.level], "warn")
+		Events.toast.emit("Locked: %s." % lock_reason(recipe_id), "warn")
 		Sfx.play("fail")
 		return false
 	if not missing(recipe_id).is_empty():
@@ -61,6 +70,9 @@ static func craft(recipe_id: String) -> bool:
 	var label := ItemDB.display_name(out_item) + ("" if out_qty == 1 else " ×%d" % out_qty)
 	Events.toast.emit(("Cooked %s!" if cooking else "Crafted %s!") % label, "good")
 	_animate(float(r.get("time", 1.4)), out_item, out_qty)
+	var res := (Engine.get_main_loop() as SceneTree).root.get_node_or_null("/root/Main/WorldRoot/Resources")
+	if res and res.has_signal("crafted"):
+		res.emit_signal("crafted", recipe_id, out_item, out_qty)
 	return true
 
 static func _animate(secs: float, _item: String, _qty: int) -> void:

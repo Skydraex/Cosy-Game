@@ -79,6 +79,8 @@ var _name_tag: Label3D
 var _world: Node = null
 var _spawn_pos := Vector3.ZERO
 var _sprinting := false
+var _tag_height := NAME_TAG_HEIGHT
+var _pivot_height := 1.85
 var _stride_accum := 0.0
 var _night_light: OmniLight3D
 
@@ -119,6 +121,14 @@ func _ready() -> void:
 	model.rotation.y = PI       # KayKit faces +Z, Godot forward is -Z
 	model.scale = Vector3.ONE * MODEL_SCALE
 	add_child(model)
+	# rig-dependent framing: KayKit chibi (big head, 2.35 m) vs humanoid storybook body (~1.85 m)
+	var head_y := _head_rest_height()
+	if model.rig_kind == "humanoid":
+		_tag_height = head_y + 0.55
+		_pivot_height = head_y + 0.12
+		shape.height = clampf(head_y + 0.3, 1.4, 2.2)
+		shape.radius = 0.34
+		cs.position.y = shape.height * 0.5
 	if net_appearance != "":
 		var d = JSON.parse_string(net_appearance)
 		if d is Dictionary: model.set_appearance(d)
@@ -131,6 +141,7 @@ func _ready() -> void:
 		camera = PlayerCamera.new()
 		camera.name = "Camera"
 		add_child(camera)
+		camera.pivot_height = _pivot_height
 		camera.attach(self)
 		Events.ui_panel_toggled.connect(_on_ui_panel_toggled)
 		_restore_position.call_deferred()
@@ -403,6 +414,8 @@ func _local_physics(delta: float) -> void:
 			velocity.y = JUMP_VELOCITY
 			floor_snap_length = 0.0
 			if model: model.squash(-0.1)
+			var au = _audio()
+			if au: au.play("jump", global_position)
 			if _busy and not _action_lock_move: cancel_action()
 	else:
 		velocity.y -= GRAVITY * delta
@@ -512,6 +525,8 @@ func _update_animation(delta: float) -> void:
 		if _stride_accum >= stride:
 			_stride_accum = 0.0
 			footstep.emit(global_position, speed > RUN_SPEED + 0.5)
+			var au = _audio()
+			if au: au.footstep("", global_position, 0.0 if is_local() else -4.0)
 	else:
 		_stride_accum = 0.6
 	if _night_light: _update_night_light(delta)
@@ -523,6 +538,8 @@ func _update_animation(delta: float) -> void:
 		model.play_air()
 	elif not air and _was_air_vis:
 		model.squash(0.16)
+		var au = _audio()
+		if au: au.play("land", global_position)
 		if speed < 1.0:
 			model.play("Jump_Land", false)
 			_land_timer = 0.25
@@ -659,6 +676,11 @@ func _on_ui_panel_toggled(_panel: String, _open: bool) -> void:
 	if camera: camera.on_panel_toggled(_panel, _open)
 
 ## A soft warm light around the local player at night so you can always see (fades with the world's night factor).
+func _head_rest_height() -> float:
+	var sk := model.skeleton
+	var hb := sk.find_bone("Head" if model.rig_kind == "humanoid" else "head")
+	return sk.get_bone_global_rest(hb).origin.y * MODEL_SCALE if hb >= 0 else 1.24
+
 func _make_night_light() -> void:
 	_night_light = OmniLight3D.new()
 	_night_light.name = "NightGlow"
@@ -680,6 +702,15 @@ func _update_night_light(delta: float) -> void:
 	_night_light.light_energy = move_toward(_night_light.light_energy, target, delta * 0.5)
 	_night_light.visible = _night_light.light_energy > 0.01
 
+static var _audio_script = null
+static var _audio_checked := false
+## Audio team's static Audio class (src/audio/audio.gd), or null if absent.
+static func _audio():
+	if not _audio_checked:
+		_audio_checked = true
+		if ResourceLoader.exists("res://src/audio/audio.gd"): _audio_script = load("res://src/audio/audio.gd")
+	return _audio_script
+
 func _make_name_tag() -> void:
 	_name_tag = Label3D.new()
 	_name_tag.name = "NameTag"
@@ -692,7 +723,7 @@ func _make_name_tag() -> void:
 	_name_tag.outline_size = 18
 	_name_tag.modulate = Color(1.0, 0.98, 0.92)
 	_name_tag.outline_modulate = Color(0.22, 0.16, 0.1, 0.85)
-	_name_tag.position = Vector3(0, NAME_TAG_HEIGHT * MODEL_SCALE, 0)
+	_name_tag.position = Vector3(0, _tag_height * MODEL_SCALE, 0)
 	var font_path := "res://src/ui/fonts/Fredoka-SemiBold.ttf"
 	if ResourceLoader.exists(font_path): _name_tag.font = load(font_path)
 	add_child(_name_tag)

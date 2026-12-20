@@ -97,6 +97,7 @@ func _audio_page() -> Control:
 	_slider(p, "Master volume", "audio", "master", 0, 1, 0.01, pct)
 	_slider(p, "Music", "audio", "music", 0, 1, 0.01, pct)
 	_slider(p, "Sound effects", "audio", "sfx", 0, 1, 0.01, pct)
+	_slider(p, "Ambience", "audio", "ambience", 0, 1, 0.01, pct)
 	return p
 
 func _video_page() -> Control:

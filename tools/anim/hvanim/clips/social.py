@@ -49,7 +49,7 @@ def make(c):
     # talk_3: pointing off to the side ("over there, by the mill"), then back
     point = merge(tb, hips=R(turn=-6), chest=R(fwd=0, turn=-18, side=-3), head=R(fwd=-2, turn=-28, side=-4),
                   hand_r=Hand(P(-0.10, 0.62, 1.10), D(-0.6, 0.8, 0.15), D(0, 0, 1)), elbow_r=P(0.6, -0.3, 0.8),
-                  hand_l=HIP_L)
+                  hand_l=HIP_L, fingers_r="point")
     point2 = merge(point, hand_r=Hand(P(-0.12, 0.62, 1.14), D(-0.6, 0.8, 0.2), D(0, 0, 1)), head=R(fwd=-4, turn=-24, side=-2))
     back = merge(tb, chest=R(fwd=3, turn=4), head=R(fwd=2, side=5, turn=6),
                  hand_r=palm_up("r", P(0.30, 0.34, 0.82)), hand_l=HIP_L)
@@ -92,7 +92,7 @@ def make(c):
 
     # talk_laugh: giggle behind a hand
     giggle = merge(idle, chest=R(fwd=6, turn=-6), head=R(fwd=8, side=-8, turn=-6), hips_loc=P(0, 0, -0.03),
-                   hand_r=Hand(P(0.06, 0.40, 1.30), D(-0.6, 0.2, 0.7), D(0.2, 1, 0.1)), elbow_r=P(0.7, -0.2, 0.6),
+                   hand_r=Hand(P(0.06, 0.40, 1.30), D(-0.6, 0.2, 0.7), D(0.2, 1, 0.1), face=True), elbow_r=P(0.7, -0.2, 0.6),
                    hand_l=Hand(P(-0.10, 0.28, 0.80), D(0.6, 0.4, -0.2), D(-0.2, 1, 0)))
     keys = [Key(0.0, idle, stop=True), Key(0.3, giggle, "out")]
     for i in range(5):
@@ -106,8 +106,9 @@ def make(c):
     sc = kaykit_pose(rig, "Sit_Chair_Idle", 0, with_feet=True)
     hl = Vector(sc["hips_loc"])
     seat_y = hl.y  # how far back the hips sit (armature y)
-    seat_hand = lambda sx, f=0.0: Hand(Vector((sx * 0.30, seat_y - 0.02 - f, 0.53)), D(sx * 0.1, 0.5, -1), D(sx * 1, 0, 0.2))
-    sit = merge(sc, hand_r=seat_hand(-1), hand_l=seat_hand(1), legik=0.0)
+    seat_hand = lambda sx, f=0.0: Hand(Vector((sx * 0.30, seat_y - 0.02 - f, 0.53)), D(sx * 0.1, 0.5, -1), D(sx * 1, 0, 0.2),
+                                       world=True)
+    sit = merge(sc, hand_r=seat_hand(-1), hand_l=seat_hand(1), legik=0.0, _seated=True)
     del sit["foot_l"], sit["foot_r"]
     def legs(sw):
         return {"upperleg.l": R(fwd=-80 - 6 * sw), "lowerleg.l": R(fwd=70 + 22 * sw), "foot.l": R(fwd=-10 + 10 * sw),
@@ -145,7 +146,7 @@ def make(c):
     sf = kaykit_pose(rig, "Sit_Floor_Idle", 0, with_feet=True)
     fl = Vector(sf["hips_loc"])
     gh = lambda sx, f: Hand(Vector((sx * 0.30, fl.y + 0.22 + f, 0.10)), D(sx * 0.3, 0.7, -0.6), D(sx * 0.5, -0.3, 0.8))
-    g0 = merge(sf, hips=R(fwd=-12), spine=R(fwd=-4), chest=R(fwd=2), head=R(fwd=4), hand_r=gh(-1, 0), hand_l=gh(1, 0))
+    g0 = merge(sf, _seated=True, hips=R(fwd=-12), spine=R(fwd=-4), chest=R(fwd=2), head=R(fwd=4), hand_r=gh(-1, 0), hand_l=gh(1, 0))
     g1 = merge(g0, head=R(fwd=0, side=6, turn=12), chest=R(fwd=0, side=2, turn=4),
                foot_l=Foot(Vector(sf["foot_l"].off) + P(0, 0, 0.02), R(fwd=12)))
     g2 = merge(g0, head=R(fwd=-6, side=-4, turn=-10), chest=R(fwd=1, side=-2, turn=-3),
@@ -185,7 +186,7 @@ def make(c):
     straight = {"upperleg.l": R(fwd=-4, side=-3), "lowerleg.l": R(fwd=4), "foot.l": R(fwd=-20),
                 "upperleg.r": R(fwd=-2, side=3), "lowerleg.r": R(fwd=6), "foot.r": R(fwd=-24)}
     def sleep_pose(breath, turn):
-        d = merge(idle, straight, legik=0.0, hips=lie_rot, hips_loc=lie_loc, spine=R(fwd=-breath), chest=R(fwd=-2 * breath),
+        d = merge(idle, straight, legik=0.0, _seated=True, hips=lie_rot, hips_loc=lie_loc, spine=R(fwd=-breath), chest=R(fwd=-2 * breath),
                   head=R(fwd=-6, turn=turn, side=4),
                   hand_r=lying(P(0.16, 0.26, 0.78 + 0.01 * breath), D(-0.9, 0.2, 0.1), D(0, 1, 0.2)),
                   hand_l=lying(P(-0.36, 0.0, 1.30), D(-0.2, 0.2, 1), D(0, 1, 0)),
@@ -200,7 +201,7 @@ def make(c):
     ], loop=True, props=[(FURN % "bed_single_A", (-0.2, 0.85, 0), -90)], replaces="Lie_Idle", notes="Loop: asleep on the back, slow breathing, head turned on the pillow. "
                                              "See README for bed placement convention."))
     edge_loc = P(0, -0.30, 0.17)
-    edge = merge(idle, legik=0.0, hips_loc=edge_loc, chest=R(fwd=4), head=R(fwd=2),
+    edge = merge(idle, legik=0.0, _seated=True, hips_loc=edge_loc, chest=R(fwd=4), head=R(fwd=2),
                  hand_r=Hand(edge_loc + P(0.30, 0.02, 0.56), D(0.1, 0.5, -1), D(1, 0, 0.2)),
                  hand_l=Hand(edge_loc + P(-0.30, 0.02, 0.56), D(-0.1, 0.5, -1), D(-1, 0, 0.2)))
     edge.update(legs(0))
@@ -225,10 +226,10 @@ def make(c):
 
     # ================================================================== eat / drink (held item in the right hand)
     low = merge(idle, hand_r=Hand(P(0.22, 0.34, 0.80), D(-0.3, 0.6, 0.5), D(0.7, -0.4, 0.5)), head=R(fwd=6))
-    mouth = merge(idle, chest=R(fwd=-3), head=R(fwd=-4), hand_r=Hand(P(0.10, 0.40, 1.26), D(-0.6, 0.4, 0.6), D(0.6, -0.4, 0.6)),
+    mouth = merge(idle, chest=R(fwd=-3), head=R(fwd=-4), hand_r=Hand(P(0.10, 0.40, 1.26), D(-0.6, 0.4, 0.6), D(0.6, -0.4, 0.6), face=True),
                   elbow_r=P(0.8, -0.2, 0.6))
     bite = merge(mouth, chest=R(fwd=3), head=R(fwd=10), hips_loc=P(0, 0.01, -0.02),
-                 hand_r=Hand(P(0.10, 0.42, 1.22), D(-0.6, 0.4, 0.6), D(0.6, -0.4, 0.6)))
+                 hand_r=Hand(P(0.10, 0.42, 1.22), D(-0.6, 0.4, 0.6), D(0.6, -0.4, 0.6), face=True))
     chewa = merge(idle, head=R(fwd=2, side=6), chest=R(fwd=0, side=2), hand_r=Hand(P(0.20, 0.36, 0.98), D(-0.4, 0.5, 0.6), D(0.7, -0.4, 0.4)),
                   hand_l=Hand(P(-0.16, 0.30, 0.78), D(0.5, 0.4, -0.4), D(-0.3, 1, 0)))
     chewb = merge(chewa, head=R(fwd=6, side=-6), chest=R(fwd=2, side=-2), hips_loc=P(0, 0, -0.02))
@@ -241,7 +242,7 @@ def make(c):
     ], tool="", impact=0.45 / 2.2, events={"bite": 0.45 / 2.2}, replaces="Use_Item",
         notes="Lift the food, chomp, happy chewing wiggle, 'mmm!' tummy pat with a little heel lift."))
     sip = merge(idle, chest=R(fwd=-6), spine=R(fwd=-3), head=R(fwd=-16),
-                hand_r=Hand(P(0.10, 0.36, 1.32), D(-0.7, 0.5, 0.2), D(0.3, -0.2, 0.9)), elbow_r=P(0.9, -0.2, 0.9),
+                hand_r=Hand(P(0.10, 0.36, 1.32), D(-0.7, 0.5, 0.2), D(0.3, -0.2, 0.9), face=True), elbow_r=P(0.9, -0.2, 0.9),
                 hand_l=Hand(P(-0.16, 0.28, 0.80), D(0.6, 0.4, -0.2), D(-0.3, 1, 0)))
     gulp = merge(sip, head=R(fwd=-20), hips_loc=P(0, 0, -0.015))
     ahh = merge(idle, chest=R(fwd=-8), head=R(fwd=-12, side=8), hips_loc=P(0, -0.01, 0.0),

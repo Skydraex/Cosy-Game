@@ -14,7 +14,9 @@ from hvanim.engine import Engine, frames_to_json, baked_from_json
 from hvanim import preview
 from hvanim import clips as clipdefs
 
-BAKED = os.path.join(os.path.dirname(os.path.abspath(__file__)), "baked")
+from hvanim.profiles import current as _profile
+_P = _profile()["name"]
+BAKED = os.path.join(os.path.dirname(os.path.abspath(__file__)), "baked" if _P == "kaykit" else "baked_" + _P)
 
 
 def main(argv):
@@ -36,7 +38,7 @@ def main(argv):
             frames = baked_from_json(d)
         else:
             frames = eng.bake(clip)
-            d = frames_to_json(clip, frames)
+            d = frames_to_json(clip, frames, rig)
             with open(os.path.join(BAKED, n + ".json"), "w") as f:
                 json.dump(d, f, separators=(",", ":"))
         print("BAKED %s  %d frames  %.1fs" % (n, len(frames), time.time() - t0))

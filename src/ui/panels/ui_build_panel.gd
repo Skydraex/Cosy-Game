@@ -56,7 +56,7 @@ func refresh() -> void:
 	var cats := []
 	for e in entries:
 		if not e.get("category", "") in cats: cats.append(e.get("category", ""))
-	var blueprints := ItemDB.by_category("blueprint")
+	var blueprints := _housing_catalogue()
 	if blueprints.size() > 0 or get_node_or_null(HOUSING) != null:
 		cats.append("housing")
 	var g := ButtonGroup.new()
@@ -149,6 +149,13 @@ func _enter(id: String) -> void:
 	if f and f.has_method("enter_build_mode"):
 		f.enter_build_mode.call_deferred(id)
 
+func _housing_catalogue() -> Array:
+	var h := get_node_or_null(HOUSING)
+	if h and h.has_method("catalogue"):
+		var c = h.catalogue()
+		if c is Array: return c
+	return ItemDB.by_category("blueprint")
+
 func _blueprint_card(it: Dictionary, has_plot: bool) -> Control:
 	var id := String(it.id)
 	var owned := Inventory.count(id)
@@ -171,10 +178,28 @@ func _blueprint_card(it: Dictionary, has_plot: bool) -> Control:
 	n.clip_text = true
 	n.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	v.add_child(n)
-	var l := UiStyle.label(("%d owned" % owned) if owned > 0 else "Buy at the market", 15, UiStyle.LEAF_DARK if owned > 0 else UiStyle.INK_SOFT, "bold")
+	var sub := ""
+	if owned > 0: sub = "%d owned" % owned
+	elif it.has("size"): sub = "%s room" % str(it.size)
+	if int(it.get("price", 0)) > 0: sub += ("  •  " if sub != "" else "") + "%d coins" % int(it.price)
+	var l := UiStyle.label(sub, 15, UiStyle.LEAF_DARK if owned > 0 else UiStyle.INK_SOFT, "bold")
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	v.add_child(l)
+	var cost: Dictionary = it.get("cost", {})
+	if not cost.is_empty():
+		var costs := HFlowContainer.new()
+		costs.alignment = FlowContainer.ALIGNMENT_CENTER
+		costs.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		for k in cost:
+			var chip := UiStyle.hbox(2)
+			chip.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			var ci := UiItemIcon.new(String(k))
+			ci.custom_minimum_size = Vector2(24, 24)
+			chip.add_child(ci)
+			chip.add_child(UiStyle.label(str(int(cost[k])), 15, UiStyle.INK if Inventory.count(k) >= int(cost[k]) else UiStyle.BERRY_DARK, "bold"))
+			costs.add_child(chip)
+		v.add_child(costs)
 	b.pressed.connect(func():
 		var h := get_node_or_null(HOUSING)
 		close_requested.emit()

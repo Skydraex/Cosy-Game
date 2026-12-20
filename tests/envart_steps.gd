@@ -100,6 +100,9 @@ static func _run_set(tree: SceneTree, set_name: String, last: bool) -> void:
 		ground.material_override = Lookdev.material("toon", {"albedo": Color(0.42, 0.62, 0.27), "noise_strength": 0.12, "noise_scale": 0.15})
 		stage.add_child(ground)
 	var files := _set_files(set_name)
+	if OS.get_environment("ENVART_HERO") == "1":
+		await _hero_shots(tree, stage, files, raw)
+		return
 	# place in a row (wrap into rows of 6), knight for scale
 	var x := 0.0
 	var row_z := 0.0
@@ -189,3 +192,38 @@ static func _aabb(n: Node3D) -> AABB:
 		out = a if first else out.merge(a)
 		first = false
 	return out
+
+
+## Hero review shots: each model alone, from the front (-Z) at gameplay distance (~10 m) and a 3 m close-up,
+## plus a 3/4 view. Saves /tmp/env_hero_<name>_{far,close,side}.png
+static func _hero_shots(tree: SceneTree, stage: Node3D, files: Array, raw: bool) -> void:
+	var root := tree.root
+	var cam := Camera3D.new()
+	stage.add_child(cam)
+	cam.fov = 50
+	cam.far = 800
+	cam.current = true
+	for f in files:
+		var ps: PackedScene = load(f)
+		if ps == null:
+			continue
+		var n: Node3D = ps.instantiate()
+		stage.add_child(n)
+		if not raw:
+			Lookdev.apply(n, "building")
+		var a := _aabb(n)
+		var c := a.get_center()
+		var h := a.size.y
+		var nm: String = String(f).get_file().get_basename()
+		var views := {
+			"far": [Vector3(c.x + 3.5, 1.9 + h * 0.25, a.position.z - maxf(10.0, h * 1.3)), Vector3(c.x, h * 0.42, c.z)],
+			"close": [Vector3(c.x + 1.2, 2.0, a.position.z - 3.2), Vector3(c.x - 0.2, 1.7, a.position.z + 0.5)],
+			"side": [Vector3(a.end.x + h * 0.7, h * 0.55, a.position.z - h * 0.75), Vector3(c.x, h * 0.38, c.z)],
+		}
+		for v in views:
+			cam.position = views[v][0]
+			cam.look_at(views[v][1])
+			await tree.create_timer(0.5).timeout
+			await root.get_node("SmokeTest").snap("/tmp/env_hero_%s_%s.png" % [nm, v])
+		n.queue_free()
+		await tree.process_frame

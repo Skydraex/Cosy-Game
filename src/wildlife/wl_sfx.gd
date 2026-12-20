@@ -1,6 +1,6 @@
 class_name WildSfx
 extends Node3D
-## Critter sounds. Prefers the shared Sfx bank (Audio/Gameplay teams) when it knows the name;
+## Critter sounds. Prefers the Audio team's bank (Audio.has_sound/Audio.play), then Gameplay's Sfx;
 ## otherwise uses a tiny built-in synth so the valley is never silent. All quiet and cozy.
 
 const RATE := 22050
@@ -35,11 +35,20 @@ func play(nm: String, pos: Vector3, vol_db := 0.0) -> void:
 	if nm == "":
 		return
 	if not _use_shared.has(nm):
-		# only borrow the shared bank for names it actually provides (non-null stream)
-		_use_shared[nm] = Sfx.stream(nm) != null
-	if _use_shared[nm]:
-		Sfx.play(nm, pos, vol_db)
-		return
+		# the Audio team's bank (pre-levelled) first; Gameplay's Sfx synths second; own synth last
+		if Audio.has_sound(nm):
+			_use_shared[nm] = "audio"
+		elif Sfx.stream(nm) != null:
+			_use_shared[nm] = "sfx"
+		else:
+			_use_shared[nm] = ""
+	match _use_shared[nm]:
+		"audio":
+			Audio.play(nm, pos, vol_db)
+			return
+		"sfx":
+			Sfx.play(nm, pos, vol_db)
+			return
 	var st := _stream(nm)
 	if st == null:
 		return

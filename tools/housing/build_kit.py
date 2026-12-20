@@ -22,31 +22,28 @@ R = random.Random
 
 # ================================================================== wall parts
 def stone_base(p, x0, x1, seed, moss=0.4, y0=-0.14, y1=STONE_TOP):
+    """Fieldstone-textured plinth (mortar is in the texture) + a few chunky stones breaking the silhouette + moss."""
     rnd = R(seed)
-    p.add(span_box(x0, x1, y0, y1 - 0.02, 0.03, T - 0.02, 0.02), C("mortar"), jitter=0.02)
-    courses = [(y0, 0.18), (0.18, 0.52), (0.52, y1)]
-    for ci, (cy0, cy1) in enumerate(courses):
-        x = x0 + (rnd.uniform(-0.18, 0.0) if ci % 2 else 0.0)
-        while x < x1 - 0.06:
-            w = rnd.uniform(0.26, 0.48)
-            xa, xb = max(x, x0), min(x + w, x1)
-            if xb - xa > 0.08:
-                h = cy1 - cy0
-                cx, cy = (xa + xb) / 2, (cy0 + cy1) / 2
-                depth = rnd.uniform(0.16, 0.22)
-                zf = -rnd.uniform(0.05, 0.09)
-                col = C(rnd.choice(["stone", "stone", "stone2", "stone3", "stone_lav"]))
-                st = rbox((xb - xa - 0.035, h - 0.035, depth), (cx, cy + rnd.uniform(-0.01, 0.01), zf + depth / 2),
-                          bev=min(0.07, (h - 0.04) * 0.45), seg=2, rot=(0, rnd.uniform(-3, 3), rnd.uniform(-2.5, 2.5)))
-                p.add(st, col, jitter=0.07, ao=(y0, 0.35, 0.78))
-                if ci == len(courses) - 1 and rnd.random() < moss:
-                    mw = (xb - xa) * rnd.uniform(0.4, 0.8)
-                    p.add(blob((cx + rnd.uniform(-0.05, 0.05), cy1 - 0.005, zf + 0.08), (mw / 2, 0.035, 0.09), 1, 0.25, rnd.randint(0, 999)),
-                          C(rnd.choice(["moss", "moss2"])), jitter=0.08)
-                if ci == 0 and rnd.random() < moss * 0.6:
-                    p.add(blob((cx, y0 + 0.06, zf - 0.01), ((xb - xa) * 0.35, 0.07, 0.05), 1, 0.3, rnd.randint(0, 999)),
-                          C("moss_dark"), jitter=0.08)
-            x += w
+    base = slab(x0, x1, y0, y1 - 0.02, -0.07, T - 0.02, bulge=0.025, cuts=4)
+    bevel(base, 0.035, 2)
+    p.add(base, C("stone"), jitter=0.03, ao=(y0, 0.4, 0.82))
+    for _ in range(rnd.randint(1, 3)):
+        w = rnd.uniform(0.28, 0.42)
+        h = rnd.uniform(0.2, 0.28)
+        cx = rnd.uniform(x0 + w / 2, x1 - w / 2)
+        cy = rnd.choice([0.05, 0.35, 0.62])
+        p.add(rbox((w, h, 0.2), (cx, cy, -0.1), 0.07, 2, rot=(0, rnd.uniform(-4, 4), rnd.uniform(-3, 3))),
+              C(rnd.choice(["stone", "stone3", "stone_lav"])), jitter=0.05, uv_scale=0.6, uv_off=(rnd.random() * 2, rnd.random() * 2))
+    # moss along the top lip and a little at the foot
+    x = x0
+    while x < x1 - 0.1:
+        w = rnd.uniform(0.2, 0.5)
+        if rnd.random() < moss:
+            p.add(blob((x + w / 2, y1 - 0.02, -0.02), (w / 2, 0.035, 0.08), 1, 0.25, rnd.randint(0, 999)),
+                  C(rnd.choice(["moss", "moss2"])), jitter=0.08)
+        if rnd.random() < moss * 0.5:
+            p.add(blob((x + w / 2, y0 + 0.05, -0.09), (w * 0.4, 0.06, 0.05), 1, 0.3, rnd.randint(0, 999)), C("moss_dark"), jitter=0.08)
+        x += w
 
 
 def wainscot(p, x0, x1, seed):
@@ -55,7 +52,7 @@ def wainscot(p, x0, x1, seed):
     while x < x1 - 0.02:
         w = min(0.19, x1 - x)
         p.add(span_box(x + 0.006, x + w - 0.006, FLOOR_Y, 1.02, T - 0.01, T + 0.035, 0.008, 1),
-              C(rnd.choice(["plank", "plank2", "plank3"])), jitter=0.05, ao=(FLOOR_Y, 0.6, 0.8))
+              C("timber_light"), jitter=0.07, ao=(FLOOR_Y, 0.6, 0.8), uv="long", uv_off=(rnd.random(), rnd.random()))
         x += w
     p.add(span_box(x0, x1, 1.0, 1.08, T - 0.01, T + 0.06, 0.015, 1), C("timber_light"), jitter=0.02)
 
@@ -78,7 +75,7 @@ def slab(x0, x1, y0, y1, z0, z1, bulge=0.018, cuts=5):
 def post(p, x, y0, y1, seed, w=POST_W):
     rnd = R(seed)
     p.add(rbox((w, y1 - y0, T + 0.1), (x, (y0 + y1) / 2, T / 2), 0.04, 2, rot=(rnd.uniform(-0.6, 0.6), 0, rnd.uniform(-0.9, 0.9))),
-          C("timber"), jitter=0.06)
+          C("timber"), jitter=0.06, uv="long", uv_off=(rnd.random(), rnd.random()))
 
 
 def sill_and_plate(p, seed, sill=True, x0=-0.75, x1=0.75):
@@ -185,9 +182,14 @@ def window_dressing(p, seed):
             poly = [(x0, WIN_SILL - 0.05), (x1, WIN_SILL - 0.05), (x1, top), ((x0 + x1) / 2 + s * 0.03, top + 0.12), (x0, top)]
         sh = prism(poly, -0.10, -0.06)
         bevel(sh, 0.012, 1)
-        p.add(sh, [0.85, 0.85, 0.85, 1.0], jitter=0.04)
+        local_uv(sh)
+        for f in sh.faces:   # vertical boards: grain up
+            for lp in f.loops:
+                u, v = lp[sh.loops.layers.uv["UVMap"]].uv
+                lp[sh.loops.layers.uv["UVMap"]].uv = (v, u)
+        p.add(sh, [1.0, 1.0, 1.0, 0.0], mat="hs_paint", jitter=0.06)
         for yy in (WIN_SILL + 0.15, top - 0.12):
-            p.add(span_box(x0 + 0.02, x1 - 0.02, yy, yy + 0.05, -0.115, -0.095, 0.01, 1), [0.55, 0.55, 0.55, 1.0], jitter=0.02)
+            p.add(span_box(x0 + 0.02, x1 - 0.02, yy, yy + 0.05, -0.115, -0.095, 0.01, 1), C("iron"), jitter=0.02)
         # tiny heart cut-out look: a dark dot
         p.add(blob(((x0 + x1) / 2, (WIN_SILL + top) / 2 + 0.05, -0.105), (0.03, 0.035, 0.01), 1), C("timber_dark"), jitter=0.0)
     # flower box
@@ -277,7 +279,7 @@ def build_corner(seed=3):
     p = Piece("corner")
     a0, a1 = -0.13, T + 0.09
     p.add(rbox((a1 - a0, WALL_H + 0.06 - STONE_TOP, a1 - a0), ((a0 + a1) / 2, (STONE_TOP + WALL_H + 0.06) / 2, (a0 + a1) / 2), 0.055, 2,
-               rot=(0, rnd.uniform(-2, 2), 0)), C("timber"), jitter=0.04)
+               rot=(0, rnd.uniform(-2, 2), 0)), C("timber"), jitter=0.04, uv="long")
     # quoins: alternating long blocks
     y = -0.14
     i = 0
@@ -297,11 +299,12 @@ def build_corner(seed=3):
 
 # ================================================================== floor
 def build_floor(n, seed=11):
+    """Individual 20 cm boards; each board's UVs land exactly on one board row of the wood_planks texture."""
     rnd = R(seed + n)
     h = n * U / 2
     p = Piece("floor_%d" % n)
     p.add(span_box(-h, h, -0.16, 0.13, -h, h, 0.03), C("plank_gap"), jitter=0.0)
-    bw = 0.25
+    bw = 0.2
     z = -h
     while z < h - 0.01:
         x = -h - rnd.uniform(0, 1.2)
@@ -309,9 +312,9 @@ def build_floor(n, seed=11):
             L = rnd.uniform(1.1, 2.6)
             xa, xb = max(x, -h), min(x + L, h)
             if xb - xa > 0.15:
-                col = C(rnd.choice(["plank", "plank", "plank2", "plank3"]))
-                p.add(span_box(xa + 0.008, xb - 0.008, 0.12, FLOOR_Y + rnd.uniform(-0.004, 0.004), z + 0.008, min(z + bw, h) - 0.008, 0.012, 1),
-                      col, jitter=0.07)
+                row = rnd.randint(0, 5)
+                p.add(span_box(xa + 0.006, xb - 0.006, 0.12, FLOOR_Y + rnd.uniform(-0.004, 0.004), z + 0.006, min(z + bw, h) - 0.006, 0.012, 1),
+                      C("plank"), jitter=0.06, uv="box", uv_off=(rnd.uniform(0, 1.2), row * bw - z))
             x += L
         z += bw
     return p
@@ -448,139 +451,130 @@ def barge_boards(p, h, rise, col, rad=0.085):
             p.add(tube(full, rad, 6, True, flat=1.3, up=(0, 1, 0)), col, jitter=0.03)
 
 
-def shingles(p, h, rise, seed):
+def roof_surface(p, h, rise, thick, col, mat, lift=0.0):
+    """Curved roof deck, both slopes. Top surface UVs: U = x (m), V = metres up the slope from the eave
+    (shingle/thatch textures: image-up = up the slope)."""
+    pts, L = slope_profile(h, rise)
+    xs = h + GABLE_O
+    for side in (-1, 1):
+        bm = bmesh.new()
+        uvl = bm.loops.layers.uv.new("UVMap")
+        top, bot = [], []
+        for (d, y) in pts:
+            top.append((bm.verts.new((-xs, y + lift, side * d)), bm.verts.new((xs, y + lift, side * d))))
+            bot.append((bm.verts.new((-xs, y - thick, side * d)), bm.verts.new((xs, y - thick, side * d))))
+        faces = []
+        n = len(pts)
+        for i in range(n - 1):
+            f = bm.faces.new((top[i][0], top[i][1], top[i + 1][1], top[i + 1][0]))
+            for lp in f.loops:
+                j = 0 if lp.vert in (top[i][0], top[i + 1][0]) else 1
+                ii = i if lp.vert in top[i] else i + 1
+                lp[uvl].uv = ((-xs if j == 0 else xs), L[ii])
+            faces.append(f)
+            g = bm.faces.new((bot[i][0], bot[i + 1][0], bot[i + 1][1], bot[i][1]))
+            e0 = bm.faces.new((top[i][0], top[i + 1][0], bot[i + 1][0], bot[i][0]))
+            e1 = bm.faces.new((top[i][1], bot[i][1], bot[i + 1][1], top[i + 1][1]))
+            for ff in (g, e0, e1):
+                for lp in ff.loops:
+                    co = lp.vert.co
+                    lp[uvl].uv = (co.z if ff is not g else co.x, co.y if ff is not g else co.z)
+        for a, b in ((0, 0), (n - 1, n - 1)):
+            ff = bm.faces.new((top[a][0], bot[a][0], bot[a][1], top[a][1]))
+            for lp in ff.loops:
+                lp[uvl].uv = (lp.vert.co.x, lp.vert.co.y)
+        bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:])
+        p.add(bm, col, mat=mat, jitter=0.0, sharp=50, uv="src")
+
+
+def eave_tabs(p, h, rise, seed, rows=2):
+    """Modelled shingle tabs along the eaves (silhouette + chipped, jittered tips); the texture carries the rest."""
     rnd = R(seed)
     pts, L = slope_profile(h, rise)
     xs = h + GABLE_O
-    TW, TL, ROW = 0.36, 0.44, 0.23
+    TW, TL, ROW = 0.3, 0.36, 0.2
     for side in (-1, 1):
         bm = bmesh.new()
         cols = []
-        a = 0.02
-        row = 0
-        while a < L[-1] - 0.05:
+        for row in range(rows):
+            a = 0.0 + row * ROW
             off = (TW / 2) if row % 2 else 0.0
-            x = -xs + off - TW * 0.2
-            while x < xs:
-                cx = x + TW / 2 + rnd.uniform(-0.015, 0.015)
-                if -xs + 0.05 < cx < xs - 0.05:
-                    w = TW * rnd.uniform(0.92, 1.0)
-                    outline = [(w / 2, TL), (-w / 2, TL)]
-                    for k in range(9):
-                        an = math.pi + math.pi * k / 8
-                        outline.append((math.cos(an) * w / 2 * -1 * -1, w / 2 + math.sin(an) * w / 2 * 1.0))
-                    # outline: top-right, top-left, then half circle from left (-w/2, w/2) down through (0, 0) to right
-                    outline = [(w / 2, TL), (-w / 2, TL)] + [(-math.cos(math.pi * k / 6) * w / 2, w / 2 - math.sin(math.pi * k / 6) * w / 2) for k in range(7)]
-                    lift = rnd.uniform(0.0, 0.02)
-                    top_v, bot_v = [], []
-                    for (ox, ov) in outline:
-                        d, y, td, ty = at_arc(pts, L, a + ov)
-                        nd, ny = -ty, td          # normal pointing up/out of the roof in (d, y)
-                        if ny < 0:
-                            nd, ny = -nd, -ny
-                        rise_off = 0.02 + 0.045 * (1 - ov / TL) + lift
-                        pz = side * (d + nd * rise_off)
-                        py = y + ny * rise_off
-                        top_v.append(bm.verts.new((cx + ox, py, pz)))
-                        bot_v.append(bm.verts.new((cx + ox, py - ny * 0.045, side * (d + nd * (rise_off - 0.045)))))
-                    nverts = len(outline)
-                    fs = [bm.faces.new(top_v)]
-                    for i in range(nverts):
-                        j = (i + 1) % nverts
-                        fs.append(bm.faces.new((top_v[i], bot_v[i], bot_v[j], top_v[j])))
-                    r = rnd.random()
-                    if r < 0.02:
-                        c = C("moss_dark")
-                    else:
-                        g = rnd.uniform(0.78, 1.0) if r > 0.1 else rnd.uniform(0.62, 0.72)
-                        c = [g, g, g, 1.0]
-                    cols.append((fs, c, ov))
+            x = -xs + off
+            while x < xs - TW * 0.4:
+                cx = x + TW / 2 + rnd.uniform(-0.012, 0.012)
+                w = TW * rnd.uniform(0.92, 0.99)
+                chip = rnd.random() < 0.25
+                outline = [(w / 2, TL), (-w / 2, TL)] + [(-math.cos(math.pi * k / 6) * w / 2,
+                            w / 2 - math.sin(math.pi * k / 6) * w / 2 * (0.75 if chip and k in (2, 3) else 1.0)) for k in range(7)]
+                top_v, bot_v = [], []
+                for (ox, ov) in outline:
+                    d, y, td, ty = at_arc(pts, L, a + ov)
+                    nd, ny = -ty, td
+                    if ny < 0:
+                        nd, ny = -nd, -ny
+                    ro = 0.025 + 0.05 * (1 - ov / TL)
+                    top_v.append(bm.verts.new((cx + ox, y + ny * ro, side * (d + nd * ro))))
+                    bot_v.append(bm.verts.new((cx + ox, y + ny * (ro - 0.04), side * (d + nd * (ro - 0.04)))))
+                fs = [bm.faces.new(top_v)]
+                nv = len(outline)
+                for i in range(nv):
+                    j = (i + 1) % nv
+                    fs.append(bm.faces.new((top_v[i], bot_v[i], bot_v[j], top_v[j])))
+                g = rnd.uniform(0.9, 1.1)
+                cols.append((fs, [g, g, g, 1.0], (cx + rnd.random(), a)))
                 x += TW
-            a += ROW
-            row += 1
         bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:])
-        # write via Piece.add with per-face colours: add each tab's faces in one go using a colour map
-        cmap = {}
-        for fs, c, _ in cols:
+        if "hs_roof" not in p.mats:
+            p.mats.append("hs_roof")
+        mi = p.mats.index("hs_roof")
+        vmap = {v: p.bm.verts.new(v.co) for v in bm.verts}
+        for fs, c, (u0, v0) in cols:
             for f in fs:
-                cmap[f.index if False else id(f)] = c
-        _add_with_face_colours(p, bm, cols)
-
-
-def _add_with_face_colours(p, bm, cols):
-    """Merge a bmesh whose faces carry individual colours (list of (faces, colour))."""
-    if "hs_main" not in p.mats:
-        p.mats.append("hs_main")
-    mi = p.mats.index("hs_main")
-    vmap = {}
-    for v in bm.verts:
-        vmap[v] = p.bm.verts.new(v.co)
-    for fs, c, _ in cols:
-        for f in fs:
-            nf = p.bm.faces.new([vmap[v] for v in f.verts])
-            nf.material_index = mi
-            nf.smooth = True
-            for lp in nf.loops:
-                lp[p.cl] = (c[0], c[1], c[2], 1.0)
-                lp[p.uv].uv = (c[3], 0.0)
-    bm.free()
+                nf = p.bm.faces.new([vmap[v] for v in f.verts])
+                nf.material_index = mi
+                nf.smooth = True
+                for lp in nf.loops:
+                    lp[p.cl] = (c[0], c[1], c[2], 1.0)
+                    lp[p.uv].uv = (lp.vert.co.x, v0 + lp.vert.co.y * 0.3)
+        bm.free()
 
 
 def thatch(p, h, rise, seed):
+    """Thick thatch: textured deck + fat rolled eaves, ridge and gable edges (thatch texture runs across the rolls)."""
     rnd = R(seed)
+    roof_surface(p, h, rise, 0.34, C("thatch"), "hs_thatch", lift=0.12)
     pts, L = slope_profile(h, rise)
     xs = h + GABLE_O + 0.06
     for side in (-1, 1):
-        a = 0.12
-        row = 0
-        while a < L[-1] - 0.1:
+        for k, (a, r) in enumerate(((0.06, 0.22), (0.55, 0.13))):
             d, y, td, ty = at_arc(pts, L, a)
-            nd, ny = -ty, td
-            if ny < 0:
-                nd, ny = -nd, -ny
-            path, radii = [], []
-            n = max(8, int(xs * 2 / 0.22))
-            ph = rnd.uniform(0, 6.28)
-            for i in range(n + 1):
-                x = -xs + 2 * xs * i / n
-                wob = 0.02 * math.sin(x * 2.3 + row * 1.7) + rnd.uniform(-0.012, 0.012)
-                path.append((x, y + ny * (0.1 + wob), side * (d + nd * (0.1 + wob))))
-                radii.append(0.15 * (0.86 + 0.14 * abs(math.sin(x * 4.4 + ph)) + rnd.uniform(-0.03, 0.03)))
-            col = C(rnd.choice(["thatch", "thatch", "thatch2", "thatch3"]))
-            p.add(tube(path, radii, 8, True, flat=0.62, up=(0, ny, side * nd)), col, jitter=0.04, sharp=80,
-                  vary=lambda co, ph=ph: 0.9 + 0.1 * math.sin(co.x * 23.0 + ph))
-            a += 0.2
-            row += 1
-        # thick eave roll
-        d, y, td, ty = at_arc(pts, L, 0.05)
-        path = [(-xs - 0.04 + 2 * (xs + 0.04) * i / 12, y + 0.02 + 0.015 * math.sin(i * 1.3), side * (d + 0.02)) for i in range(13)]
-        p.add(tube(path, 0.2, 9, True, flat=0.8), C("thatch2"), jitter=0.03, sharp=70)
-    # ridge roll + gable edge rolls
+            path = [(-xs - 0.04 + 2 * (xs + 0.04) * i / 16, y + 0.12 + 0.012 * math.sin(i * 1.3 + k), side * (d + 0.02)) for i in range(17)]
+            p.add(tube(path, r, 10, True, flat=0.75), C("thatch2" if k == 0 else "thatch"), jitter=0.03, sharp=70)
     yr = roof_y(0, h, rise)
-    path = [(-xs - 0.08 + 2 * (xs + 0.08) * i / 12, yr + 0.12 - 0.04 * math.sin(math.pi * i / 12), 0) for i in range(13)]
-    p.add(tube(path, 0.27, 10, True, flat=0.85), C("thatch_dark"), jitter=0.03, sharp=70)
+    path = [(-xs - 0.1 + 2 * (xs + 0.1) * i / 16, yr + 0.2 - 0.04 * math.sin(math.pi * i / 16), 0) for i in range(17)]
+    p.add(tube(path, 0.3, 12, True, flat=0.85), C("thatch_dark"), jitter=0.03, sharp=70)
     for i in range(int(xs * 2 / 0.6) + 1):   # spar pegs across the ridge
         x = -xs + 0.3 + i * 0.6
         if x > xs - 0.2:
             break
-        for s in (-1, 1):
-            p.add(beam((x, yr + 0.1, s * 0.05), (x + 0.12, yr + 0.02, s * 0.3), 0.035, 0.035, 0.01), C("timber_light"), jitter=0.04)
+        for s_ in (-1, 1):
+            p.add(beam((x, yr + 0.22, s_ * 0.05), (x + 0.12, yr + 0.12, s_ * 0.34), 0.035, 0.035, 0.01), C("timber_light"), jitter=0.04)
     for gside in (-1, 1):
-        for s in (-1, 1):
+        for s_ in (-1, 1):
             path = []
             for i in range(21):
                 d = (h + EAVE_O) * (1 - i / 20)
-                path.append((gside * (xs + 0.02), roof_y(d, h, rise) + 0.08, s * d))
-            p.add(tube(path, 0.16, 8, True, flat=0.9), C("thatch2"), jitter=0.03, sharp=70)
+                path.append((gside * (xs + 0.02), roof_y(d, h, rise) + 0.16, s_ * d))
+            p.add(tube(path, 0.18, 9, True, flat=0.9), C("thatch2"), jitter=0.03, sharp=70)
 
 
 def ridge_cap(p, h, rise):
     xs = h + GABLE_O + 0.06
     yr = roof_y(0, h, rise)
     path = [(-xs + 2 * xs * i / 16, yr + 0.06 - 0.035 * math.sin(math.pi * i / 16), 0) for i in range(17)]
-    p.add(tube(path, 0.14, 10, True, flat=0.85), [0.62, 0.62, 0.62, 1.0], jitter=0.0, sharp=70)
+    p.add(tube(path, 0.14, 10, True, flat=0.85), [0.8, 0.8, 0.8, 0.0], mat="hs_roof", jitter=0.0, sharp=70)
     for s in (-1, 1):
-        p.add(blob((s * (xs + 0.02), yr + 0.16, 0), (0.13, 0.15, 0.13), 2), [0.55, 0.55, 0.55, 1.0], jitter=0.0)
+        p.add(blob((s * (xs + 0.02), yr + 0.16, 0), (0.13, 0.15, 0.13), 2), [0.75, 0.75, 0.75, 0.0], mat="hs_paint", jitter=0.0)
         p.add(cyl((s * (xs + 0.02), yr + 0.28, 0), (s * (xs + 0.02), yr + 0.5, 0), 0.03, 0.01, 6), C("iron"), jitter=0.0)
 
 
@@ -632,12 +626,11 @@ def build_roof(n, style, seed=21):
     p = Piece("roof_%d_%s" % (n, style))
     gables(p, h, rise, seed)
     if style == "shingle":
-        deck(p, h, rise, 0.16, C("timber_light"))
-        shingles(p, h, rise, seed + 1)
+        roof_surface(p, h, rise, 0.18, [1.0, 1.0, 1.0, 0.0], "hs_roof", lift=0.04)
+        eave_tabs(p, h, rise, seed + 1)
         barge_boards(p, h, rise, C("timber"))
         ridge_cap(p, h, rise)
     else:
-        deck(p, h, rise, 0.2, C("thatch_dark"))
         thatch(p, h, rise, seed + 1)
     chimney(p, h, rise, seed + 2)
     return p
@@ -666,7 +659,7 @@ def build_door_leaf(seed=5):
         bm = prism(poly, -th / 2, th / 2)
         bevel(bm, 0.012, 1)
         tx(bm, loc=(hw, 0, 0))
-        p.add(bm, C(rnd.choice(["door", "door", "door2"])), jitter=0.05)
+        p.add(bm, C(rnd.choice(["door", "door", "door2"])), jitter=0.05, uv="long", uv_off=(rnd.random(), rnd.random()))
     # cross battens on the inside face
     for yy in (0.75, 1.95):
         p.add(span_box(0.08, 2 * hw - 0.08, yy, yy + 0.16, th / 2 - 0.005, th / 2 + 0.035, 0.015), C("door_dark"), jitter=0.03)
@@ -725,6 +718,72 @@ def build_porch_light():
     return p
 
 
+
+# ================================================================== fireplace
+def build_fireplace(seed=9):
+    """Stone hearth for a room's inner wall. Wall-segment frame: x along the wall (-0.75..0.75 + a bit), the wall's inner
+    face at z = T, the fireplace stands inside the room (z > T). Child "Fire" holds the flames (hs_fire)."""
+    rnd = R(seed)
+    p = Piece("fireplace")
+    z0, z1 = T, T + 0.62
+    hw = 0.78
+    # lower breast with an arched firebox
+    outer = [(-hw, FLOOR_Y), (-hw, 1.38), (hw, 1.38), (hw, FLOOR_Y)]
+    inner = arch_pts(0.42, 0.78, 12, FLOOR_Y + 0.08)
+    p.add(panel_hole(outer, inner, z0 + 0.02, z1, False, 2, 0.0, 40), C("stone3"), jitter=0.03, ao=(FLOOR_Y, 0.7, 0.85))
+    # firebox back (sooty) + floor
+    p.add(span_box(-0.46, 0.46, FLOOR_Y, 1.25, z0, z0 + 0.06, 0.02), [0.2, 0.17, 0.16, 0.0], mat="hs_main", jitter=0.0)
+    p.add(span_box(-0.46, 0.46, FLOOR_Y, FLOOR_Y + 0.08, z0, z1, 0.02), [0.25, 0.21, 0.19, 0.0], mat="hs_main", jitter=0.0)
+    # voussoir arch stones around the opening
+    n = 7
+    for i in range(n):
+        a0, a1 = math.pi * i / n, math.pi * (i + 1) / n
+        r0, r1 = 0.43, 0.6
+        pts = [(math.cos(a0) * r0, math.sin(a0) * r0), (math.cos(a0) * r1, math.sin(a0) * r1),
+               (math.cos(a1) * r1, math.sin(a1) * r1), (math.cos(a1) * r0, math.sin(a1) * r0)]
+        pts = [(-x, y + 0.78) for x, y in pts]
+        pts.reverse()
+        st = prism(pts, z1 - 0.01, z1 + 0.07)
+        bevel(st, 0.02, 2)
+        p.add(st, C(rnd.choice(["stone", "stone_lav", "stone2"])), jitter=0.05, uv_off=(rnd.random(), rnd.random()))
+    # mantel beam + corbels
+    p.add(beam((-hw - 0.12, 1.45, z0 + 0.4), (hw + 0.12, 1.45, z0 + 0.4), 0.8, 0.16, 0.03), C("timber"), jitter=0.04)
+    for sx in (-1, 1):
+        p.add(beam((sx * (hw - 0.08), 1.12, z1 + 0.02), (sx * (hw - 0.08), 1.37, z1 + 0.02), 0.14, 0.14, 0.03), C("timber"), jitter=0.04)
+    # chimney breast up to the wall top, slightly tapered
+    p.add(span_box(-0.6, 0.6, 1.53, WALL_H, z0 + 0.02, z0 + 0.46, 0.03), C("stone3"), jitter=0.03)
+    p.add(span_box(-0.66, 0.66, 1.53, 1.62, z0 + 0.02, z0 + 0.5, 0.02), C("timber_dark"), jitter=0.03)
+    # hearth slab
+    poly = [(math.cos(math.pi * i / 12) * 1.0, math.sin(math.pi * i / 12) * 0.55) for i in range(13)]
+    hs = prism([(x, z) for x, z in reversed(poly)], 0, 1)
+    for v in hs.verts:
+        x, zz, e = v.co
+        v.co = Vector((x, FLOOR_Y - 0.02 + e * 0.08, z1 + zz * 0.85 - 0.25))
+    bmesh.ops.recalc_face_normals(hs, faces=hs.faces[:])
+    bevel(hs, 0.03, 2)
+    p.add(hs, C("step"), jitter=0.03)
+    # logs
+    for i, (x, r) in enumerate(((-0.17, 0.0), (0.15, 0.3), (0.0, -0.2))):
+        y = FLOOR_Y + 0.14 + (0.1 if i == 2 else 0.0)
+        p.add(cyl((x - 0.2, y, z0 + 0.3 + r * 0.2), (x + 0.2, y + 0.02, z0 + 0.32 - r * 0.2), 0.065, segs=8), C("timber"), jitter=0.05)
+    # mantel dressing: candles + a little jar of flowers
+    for x in (-0.6, -0.48, 0.55):
+        hgt = rnd.uniform(0.12, 0.2)
+        p.add(cyl((x, 1.53, z0 + 0.55), (x, 1.53 + hgt, z0 + 0.55), 0.03, segs=8), C("plaster_in"), mat="hs_main", jitter=0.02)
+        p.add(blob((x, 1.56 + hgt, z0 + 0.55), (0.018, 0.035, 0.018), 1), C("glow"), mat="hs_fire", jitter=0.0)
+    p.add(cyl((0.25, 1.53, z0 + 0.52), (0.25, 1.68, z0 + 0.52), 0.06, 0.05, 10), C("chimney_pot"), mat="hs_main", jitter=0.02)
+    for k in range(5):
+        a = k * 1.25
+        p.add(blob((0.25 + math.cos(a) * 0.05, 1.74, z0 + 0.52 + math.sin(a) * 0.05), (0.035, 0.03, 0.035), 1),
+              C(["flower_pink", "flower_yellow", "flower_white"][k % 3]), jitter=0.02)
+    # flames (child so Godot can animate them)
+    f = p.child("Fire")
+    for i, (x, hgt, r) in enumerate(((-0.12, 0.42, 0.11), (0.1, 0.34, 0.09), (0.0, 0.52, 0.12), (0.2, 0.26, 0.07), (-0.24, 0.28, 0.07))):
+        cone = cyl((x, FLOOR_Y + 0.15, z0 + 0.3), (x, FLOOR_Y + 0.15 + hgt, z0 + 0.3), r, 0.005, 8)
+        f.add(cone, C("glow"), mat="hs_fire", jitter=0.0)
+    return p
+
+
 # ================================================================== main
 def all_jobs():
     jobs = {}
@@ -737,6 +796,7 @@ def all_jobs():
             jobs["roof_%d_%s" % (n, st)] = (lambda n=n, st=st: build_roof(n, st, seed=21 + n))
     jobs["door_leaf"] = build_door_leaf
     jobs["porch_light"] = build_porch_light
+    jobs["fireplace"] = build_fireplace
     return jobs
 
 

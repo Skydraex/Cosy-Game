@@ -7,7 +7,7 @@ extends "res://src/events/event_base.gd"
 ## normal crop under the giant one (optional; the giant model covers it anyway).
 
 const CROP_DIR := "res://assets/custom/crops/"
-const SIZE := 3.4
+const SIZE := 3.2
 
 var _giant: Node3D
 var _bar: Node3D
@@ -46,10 +46,11 @@ func build() -> void:
 		m.add_child(EvFx.sphere(0.45, EvFx.toon(Color("f29a3a")), Vector3(0, 0.4, 0), Vector3(1.2, 0.85, 1.2)))
 	_giant.add_child(m)
 	var b := EvFx.aabb_of(m)
-	var big := maxf(b.size.y, maxf(b.size.x, b.size.z))
-	var k := SIZE / maxf(big, 0.05)
+	# giant = about 2.8 m tall, but never wider than ~5.5 m (leafy crops)
+	var k := 2.8 / maxf(b.size.y, 0.05)
+	k = minf(k, 5.5 / maxf(maxf(b.size.x, b.size.z), 0.05))
 	m.scale = Vector3.ONE * k
-	EvFx.overlay(m, Color(1.0, 0.95, 0.7), 0.25, 0.12)
+	EvFx.overlay(m, Color(1.0, 0.95, 0.75), 0.12, 0.08)
 	# blue-ribbon rosette staked in front + glowy soil mound
 	add_child(EvFx.sphere(1.3, EvFx.toon(Color("6b4a33")), Vector3(0, -0.15, 0), Vector3(1.4, 0.3, 1.4)))
 	add_child(EvFx.ground_glow(3.2, Color(0.85, 1.0, 0.5, 0.4), null, 1.0))
@@ -64,11 +65,13 @@ func build() -> void:
 	_bar = preload("res://src/events/ev_bar.gd").new()
 	_bar.width = 2.4
 	_bar.color = Color("f3bb45")
-	_bar.position = Vector3(0, SIZE + 0.9, 0)
+	_bar.position = Vector3(0, SIZE + 0.6, 0)
+	_bar.value = 0.0
+	_bar.visible = false
 	add_child(_bar)
 	var name_ := ItemDB.display_name(crop) if ItemDB.has(crop) else crop.capitalize()
 	var t := EvFx.title_label("Giant %s!" % name_, Color("fff3c9"), 44)
-	t.position = Vector3(0, SIZE + 1.5, 0)
+	t.position = Vector3(0, SIZE + 1.3, 0)
 	add_child(t)
 	var body := StaticBody3D.new()
 	var cs := CollisionShape3D.new()
@@ -162,7 +165,10 @@ func host_request(peer: int, action: String, _args: Array) -> void:
 func on_data(key: String, value) -> void:
 	match key:
 		"hp":
-			if _bar: _bar.set_value(1.0 - float(value) / maxf(1.0, float(data("max_hp", 1))))
+			if _bar:
+				var f := 1.0 - float(value) / maxf(1.0, float(data("max_hp", 1)))
+				_bar.set_value(f)
+				_bar.visible = f > 0.0 and not _popped
 		"popped":
 			if bool(value) and not _popped:
 				_pop(fresh() and is_inside_tree())

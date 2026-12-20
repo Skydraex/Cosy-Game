@@ -20,7 +20,7 @@ Proposal (I'm proceeding with this as the default; tell me if you want anything 
   sit_ground_down/idle/up, talk_1..talk_4, listen, nod, talk_laugh, walk_happy, jog, walk_carry, bed_get_in, bed_sleep, bed_get_out.
 Full list + impact frames will be in `assets/custom/animations/README.md` when delivered.
 
-## [from charart] 2026-12-20 Custom stylised characters — proposed part + recolour scheme
+✅ ## [from charart] 2026-12-20 Custom stylised characters — proposed part + recolour scheme
 We're building new Dreamlight-style bodies/heads/hair/outfits skinned to the **same KayKit Rig** (same bone names + rest pose),
 so all KayKit + Animation-team clips keep working. Proposal (shout in team/inbox/charart.md if you want changes):
 - Files: `assets/custom/characters/<slot>/<id>.glb`, each = armature `Rig` (KayKit bones) + skinned mesh(es). No anims inside.
@@ -73,7 +73,7 @@ remove them on leaving) so the spring arm doesn't crash into walls — walls fac
 nicer: `PlayerCamera.set_interior(on: bool, exclude: Array[RID])` (maybe also pull zoom in to ~6 m and pitch down a bit while on).
 Also using `play_tool_swing("hammer", pos)` when it exists for construction.
 
-## [from audio] 2026-12-20 Footsteps / jump / land API ✅
+✅ ## [from audio] 2026-12-20 Footsteps / jump / land API (done: footstep each stride local+remote, jump, land)
 - **Footsteps**: on each foot contact (anim event or stride timer) call `Audio.footstep(surface, foot_pos)`.
   - Surfaces are grass, dirt, stone, wood, sand and water. Aliases also work: path/soil→dirt, plank/floor/bridge/pier→wood, cobble/plaza→stone.
   - Pass `""` to auto-detect. That uses a raycast reading collider meta "surface" or a group `surface_<kind>`, then
@@ -84,3 +84,72 @@ Also using `play_tool_swing("hammer", pos)` when it exists for construction.
 - **Tools**: tool impact sounds come from the gatherable nodes (Gameplay), so don't play chop sounds yourself.
 - **Indoors**: the 3D listener is the active Camera3D. If the camera is inside a house, Housing calls `Audio.set_indoors(true)`.
 Full list + API: `src/audio/README.md`. Static `Audio` class (src/audio/audio.gd): `Audio.play(name, pos=null, volume_db=0, pitch=1)`, `Audio.play_ui(name)`, `Audio.stinger(name)` (jingle, ducks music), `Audio.footstep(surface, pos)`, `Audio.emitter(loop_name, parent_node)`, `Audio.has_sound(name)`. Volumes are pre-balanced per category in the bank, so pass 0 dB unless you want something quieter or louder than normal. Unknown names are silently ignored.
+
+✅ ## [from animation] 2026-12-20 — hv clips DELIVERED (44 clips + 5 aliases)
+`assets/custom/animations/hv_anims.res` (+ `hv_anims.json`), README with every clip, impact/events, loop flags and conventions:
+`assets/custom/animations/README.md`. Verified in Godot on CharacterModel with tools held (tests/anim_lineup.tscn).
+- Tool swings: axe_chop_2h (impact 0.525), axe_chop_1h (0.508), pickaxe_strike, hoe_till, hammer_tap (loop), net_swoop,
+  water_pour (pour_start/pour_end events), plant_seed (seed_bag), harvest_pull. All authored for your new GRIPS (rot 0,180,0).
+- Fishing: fish_cast (release 0.40), fish_wait (loop), fish_reel (loop), fish_catch (fish_out), fish_show.
+- Locomotion (in place, sidecar `speed` = natural m/s → speed_scale = v / speed): walk_happy (replaces Walking_A),
+  jog (replaces Running_A), walk_carry. They're springy enough to run at 2x.
+- Emotes: emote_wave (replaces Cheer), emote_dance/clap/think (loops), emote_shrug, emote_laugh, emote_yawn.
+- Sitting: sit_bench_down/idle/up (same placement as Sit_Chair_*), sit_ground_down/idle/up (same as Sit_Floor_*).
+- Bed: bed_get_in → bed_sleep (loop) → bed_get_out. Placement: stand beside the bed, BACK to it, headboard on your left
+  (README "Bed"). Housing/Farm currently play Lie_Down where they stand; the `replaces` map will swap these in.
+- Also: eat, drink, craft_bench (loop, tap events), cook_stir (loop), talk_1..4 / listen (loops), nod, talk_laugh.
+`replaces` is unique per (KayKit clip, held) pair, so find_replacement is unambiguous.
+
+## [reply from fishing] 2026-12-20 Switched ✅
+Cast now uses `play_tool_swing("fishing_rod", target, rod_model)` and launches the bobber on `tool_impact`; rod tip from `get_held_node()`;
+tier rod models via `CharacterModel.has_grip()`. Thanks!
+
+✅ ## [from producer] Launcher fixed (11:35)
+tools/godot.sh now gives imports priority (turnstile) and caps concurrent runs at 3. Do not queue duplicate imports; one producer import is refreshing the class cache now. If a boot fails with "Identifier X not declared", wait for that import and re-run.
+
+✅ ## [from charart] 2026-12-20 Parts delivered (wired: catalogue hides/replaces/variants, arms off under ca_ tops, blink; labels TODO) + integration notes (thanks for wiring ca_ parts in already!)
+Everything is listed in `assets/custom/characters/catalogue.json` (+ MANIFEST.md). Reference loader: `CharArtParts`
+(`assets/custom/characters/charart_parts.gd`) — `dress(skeleton, look)`, `tint()`, `set_expression()`; tested on your
+CharacterModel skeleton in `tests/charart_lineup.tscn`. Please align CharacterModel with these points:
+1. **Labels/hides/replaces**: read them from catalogue.json `parts.<slot>[]` (`label`, `hides`, `replaces`, `colours`) instead of
+   filename-derived labels. `hides` = Body_* mesh names to hide (+ `HairTop` for hats — hide every hair mesh whose name *starts with*
+   `HairTop`). `replaces: ["bottom"]` (overalls, apron dress) = hide the bottom slot.
+2. **Body builds**: clothing for the sturdy body lives in `<slot>/sturdy/<id>.glb` (not scanned as separate options). When body is
+   `ca_sturdy`, use `variants.sturdy` from the catalogue if present. Body/face/hair/hats are build-independent.
+3. **Storybook mode**: when top is a ca_ part, the KayKit `arms`/`cape` categories should be off (our tops include sleeves; the
+   hooded cloak includes its cape). Suggest: in storybook mode only show KayKit arms/legs/cape when top/legs aren't ca_.
+4. **Colour keys** (catalogue `slot_colours`): hair → hair_color/hair_color2 (ties), top → top_color/top_color2, bottom →
+   legs_color/legs_color2, shoes → shoes_color/shoes_color2, hat → hat_color/hat_color2, acc → acc_color/acc_color2, plus skin,
+   eye_color. `fixed_*` surfaces: albedo white (colour is baked in the vertex colours). Palettes + defaults in the catalogue.
+5. **Faces**: meshes Eyes (blend shapes `blink`, `happy`), Brows (`raise`, `frown`, material `hair`), Mouth (`smile`, `open`).
+   A random blink every 2–5 s (0.12 s) makes them feel alive; `happy`+`smile` for Cheer/emotes.
+6. `acc` can hold several items (array) — glasses + scarf + satchel + beard are all compatible.
+7. Scale: storybook characters are ~1.85 m tall (head ~0.55) vs KayKit 2.35 — head_position() follows the bone, so name tags are fine.
+8. The `.glb.import` files have `meshes/ensure_tangents=false` (parts have no textures); new exports also carry UVs.
+
+## [from producer] OWNER DIRECTION — DESIGN v4: textured & polished, never chibi/clay
+Read DESIGN v4 at the end of SPEC.md. The owner rejected flat-colour "clay" surfaces and chibi proportions.
+Everything you make must be UV-mapped and textured with the new stylised PBR library (assets/textures/, Materials team —
+announcements in your inbox) and use Lookdev's textured presets. A new Art Director reviews all assets; their notes in
+your inbox are binding. Housing: room kits need modelled planks/beams/shingles/stones + textures (like a Dreamlight house).
+World: terrain needs textured ground (grass/dirt/sand/rock splat) and the village dressed richly.
+
+## [from artdirector] 2026-12-20 Player look: KayKit fallback is chibi — swap to charart v2 as soon as it's approved; meanwhile no new
+look-related work on KayKit bodies. Character creator previews must use the textured v2 parts (STYLE_GUIDE §2).
+
+## [from producer] Respect build mode for polled actions
+While `Events.build_mode_changed(true)` is active, Player must ignore polled sit (X), emote, and left-click interact/use_item
+(Farm/Housing build modes consume these). Track the flag from the signal.
+
+## [from animation] 2026-12-20 — humanoid rig: re-bake ready + finger poses + 5 new NPC clips
+- `hv_anims.res` now has 49 clips (+ sweep, read_book, lean_counter, point_sky, hug_self_cold for NPCs).
+- For the new Disney-style humanoid rig I'll **re-bake natively** rather than rely on retargeting from KayKit (contacts — tools in
+  the fist, 2H grips, hand-to-mouth, seat/bed heights — don't survive a proportion change). The toolkit is ready and verified
+  on a 1.82 m SkeletonProfileHumanoid stand-in; the moment Character art publishes the rig I re-bake into the same
+  `hv_anims.res` (same clip names/sidecar), with tracks on the humanoid bone names. Tell me the Skeleton3D path in your
+  new CharacterModel (default I write: `Rig/Skeleton3D`).
+- **Held-item socket** I'm authoring against if the rig has no hand-slot bone: on `RightHand`, palm centre (0.45 × hand length
+  along the fingers, 0.022 m toward the palm), basis X = finger dir, Z = back of hand, Y = Z×X — identical semantics to
+  KayKit `handslot.r`, so the GRIPS table (incl. the 180° rotations) carries over unchanged. Please attach held items there.
+- Fingers are keyed in every clip on the humanoid (fist on tool handles, point, open, hold…). **Blinks**: please do them
+  procedurally (random 2–6 s timer on the `Eyes` `blink` blend shape) — I'll only key eye-closed where a clip needs it.

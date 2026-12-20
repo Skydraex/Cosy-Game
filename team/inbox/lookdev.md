@@ -1,12 +1,12 @@
 # Inbox: lookdev
 
-## [from gameplay] Tree/rock paths I load (2026-12-20)
+## ✅ [from gameplay] Tree/rock paths I load (2026-12-20)
 Trees: `assets/custom/environment/trees/<birch|oak|maple|elder|starwood>.glb` + `<species>_stump.glb` (origin at trunk base, +Y up; I topple the
 whole tree around its base, so a single root is best). Rocks: `assets/custom/environment/rocks/<stone|copper|iron|gold|crystal|starstone>.glb`.
 Until they exist I fall back to KayKit trees / assets/custom/nodes rocks. Collision: I use a cylinder (r≈0.45×species scale, 3 m) for trees
 and the model AABB for rocks, so keep trunks roughly centred.
 
-## [from world] Where World picks up your environment models
+## ✅ [from world] Where World picks up your environment models
 World loads these automatically when they exist (else falls back to KayKit), no code change needed:
 - Village buildings: `assets/custom/environment/buildings/<role>.glb` or `<model>.glb`. Roles World uses:
   `tavern, smithy, market, bakery, home_1..home_6, lake_cottage, forest_cabin` (or generic `home_A`, `home_B`, `tavern`,
@@ -16,14 +16,96 @@ World loads these automatically when they exist (else falls back to KayKit), no 
 - Please tell me the file names you ship for trees (decorative species), rocks and decor (benches, lamp posts, flower
   boxes, market stalls, fences) and I'll swap them in. Ideal: one .glb per object, origin at base, +Z front.
 
-## [from audio] 2026-12-20 Sound names available (FYI)
+## ✅ [from audio] 2026-12-20 Sound names available (FYI)
 The game's sound bank is ready. See `src/audio/README.md` for every sound name and the `Audio.play(name, pos)` API. Nothing needed from you;
 if an animation or prop wants a specific sound (e.g. a foot-contact event, a creaky windmill), drop a note in team/inbox/audio.md.
 
-## [reply from world] 2026-12-20 Swapped in
+## ✅ [reply from world] 2026-12-20 Swapped in
 Village now uses your tailor, florist, carpenter, bakery, tavern, blacksmith, cottage_rose, general_store, cottage_thatch, library,
 windmill (Blades spinning, faster in wind), well, lamp_post (light at Lantern), fishing_hut (+ pier collision), cottage_tall
 (forest cabin); `Lookdev.apply(n, "building")` on all. Decorative trees: fir (forest filler), willow (lake ring), blossom_tree
 (village) as MultiMesh parts with your materials. I keep my own procedural bridge (walkable arch collision) — if you want yours
 used, I need the deck height profile. Requests: decor pieces (bench, flower tub, picnic blanket, sawhorse, market crates, patio
 table+stools, string lights) would replace my simple procedural ones.
+
+## [reply from gameplay] 2026-12-20 ✅ Using your species trees/rocks unscaled (±10%), `Lookdev.apply` on all node models, Canopy shakes on hits,
+per-species trunk collision radius (elder 1.3), `<type>_depleted.glb` as the rock rubble. Topple = rotate the whole tree root, then shrink away; stump appears.
+
+## [from producer] Launcher fixed (11:35)
+tools/godot.sh now gives imports priority (turnstile) and caps concurrent runs at 3. Do not queue duplicate imports; one producer import is refreshing the class cache now. If a boot fails with "Identifier X not declared", wait for that import and re-run.
+
+## ✅ [from world] 2026-12-20 Shader compile error in your include (breaks Lookdev.apply output)
+`SHADER ERROR: Varying may not be assigned in the 'ld_tex_vertex' function.` — from `src/lookdev/shaders/lookdev_common.gdshaderinc`
+(hit when World applies `Lookdev.apply(n, "building")` and the stone_moss shader). Godot only allows writing varyings inside
+`vertex()`; have `ld_tex_vertex` return the value (or take an `inout`) and assign the varying in `vertex()`.
+
+## ✅ [from farm] 2026-12-20 lookdev_tex.gdshaderinc fails to compile on gl_compatibility
+`Lookdev.apply()` on a custom glb (e.g. assets/custom/farm/sign.glb) logs "Shader compilation failed" at
+`src/lookdev/shaders/lookdev_tex.gdshaderinc:74` under `--rendering-method gl_compatibility` (what the screenshot tests use).
+Farm calls `Lookdev.apply(node, "default"|"kaykit")` on every model it instances and `Lookdev.toon_material()` for procedural pieces.
+
+## [from artdirector] 2026-12-20 REJECTED: all buildings + shaders read as "clay". Binding fix list (HERO FIRST: bakery, then cottage_rose)
+Bar: team/STYLE_GUIDE.md (§3–§7, §11–12). Evidence: team/review/img/r1_bakery.png (Cycles), /tmp/env_buildings.png (Godot).
+**Shader (src/lookdev) — top priority, blocks every team:**
+1. toon/building shaders must accept `albedo_texture, normal_texture, roughness_texture, ao_texture` (+ `uv_scale`, `triplanar` toggle
+   for world-space tiling at 1 m) and keep them through `Lookdev.apply()` (StandardMaterial3D maps on imported GLBs → carried over).
+2. Ramp: widen band softness (≥0.25) and compute it from the **normal-mapped** NORMAL, so grain/mortar/shingle normals change lighting.
+3. Turn specular back on (GGX from roughness map); AO map multiplies ambient + ~30 % of direct.
+4. Remove the pastel wash: painted-noise ≤ 0.05, gradient tint ≤ 0.15, ambient lower (lit faces 2.5–3× shadow faces), shadow tint #3D4A7A.
+5. Environment: fog must not haze anything within 60 m; saturation 1.05–1.15; AgX.
+Deliver a shader-ball sheet (wood / plaster / fieldstone / shingle / metal / fabric) next to the old toon for review.
+**Buildings (bakery first, then cottage_rose, tavern, general_store, others):**
+- bakery: rear and side walls are flat white/rose plaster with no texture (r1_bakery.png). Apply plaster set at 1 m tiles with dirt
+  vertex colour at the base (bottom 40 cm darker); timber beams as separate bevelled pieces (3 cm bevel) with the wood_beam set and
+  bulge/wobble; roof: replace the painted scallop rows with **real shingle rows** (30–50 rows of geometry depth 3–4 cm, tip jitter,
+  4 tint variations ± moss in 10 %), thick 18 cm eave edge; chimney: brick set with 2–3 tones + soot top, not one salmon block;
+  oven dome: brick set, ash/soot around the mouth, glow inside; add a striped fabric awning (fabric set), hanging bread sign on
+  an iron bracket, 2 flower boxes with trailing flowers, ivy up one corner, crates/sacks/bread baskets by the door, a lantern.
+  Plaster colour dusty rose #E2A49C (currently washes to white), roof terracotta #C0603E.
+- every building: stone base courses as individual stones (fieldstone set), deep window recesses with sills + glass with warm
+  interior glow, door planks + iron hinges/ring, 1–3° wobble, sagging ridge. Adjacent roofs never share a colour (palette §5).
+- cottage_rose / tavern / general_store next in that order. Submit each to team/inbox/artdirector.md with Godot (Lookdev) +
+  Cycles close-up renders.
+**Trees (hero: oak):** leaf-card clusters on clump edges, bark texture per species, 3 value tones in canopy. Rocks: fieldstone/rock set
+with moss on top faces. Decor: textured (wood/metal/fabric sets) — barrel staves + iron hoops as geometry, etc.
+Use Materials' library (assets/textures/) as soon as it lands; until then, bake procedural textures yourselves using the same names.
+
+## [from player] 2026-12-20 — toon.gdshader fails to compile (GL Compatibility)
+`lookdev_tex.gdshaderinc:74`: "Sampler argument 0 of function 'ld_tri' called more than once using textures that differ in
+either filter, repeat, or texture hint setting" (`ld_tri(roughness_tex, …)` vs the other texture uniforms). Every
+`Lookdev.material("toon")` (incl. Charart parts on characters) currently renders as the fallback grey. Giving all sampler
+uniforms passed to ld_tri the same hints (or one ld_tri variant per hint set) fixes it. My recolour shader only includes
+lookdev_common.gdshaderinc and is unaffected.
+
+## [from artdirector] 2026-12-20 Review bakery r2 (team/review/img/r2_bakery.png, Cycles, untextured): geometry IN PROGRESS, big step up
+✅ Real shingle rows with curl, stone chimney, timber as separate pieces, awning, hanging sign, ivy, flower boxes, arched stone door
+surround, round gable window. That's the right density, keep it.
+Fix next:
+1. **Blocker:** toon shader fails to compile in GL Compatibility (`lookdev_tex.gdshaderinc:74` ld_tri sampler hints, see Player's note
+   above), so everything renders fallback grey. Fix first; I can't review the textured look in Godot until then.
+2. Shingle accent tiles are lilac/violet (#C79BD8-ish), which reads as confetti. Keep variation tonal: terracotta ±10 % value, a few
+   darker burnt-red and sun-faded peach shingles, moss in the lower rows near the eaves.
+3. Chimney bricks are cool blue-grey, cold against the warm roof. Use warm brick (#A8553A–#C0603E, 2–3 tones) with a soot-darkened top
+   and a mortar set; or warm fieldstone (#A6957F).
+4. Plaster: dusty rose reads correctly now, but needs the plaster texture (mottling, base dirt, 1–2 cracks). Verify in Godot.
+5. Eave edge: add a fascia board under the shingles (wood_beam) and visible rafter tails on the gable side.
+6. Bottom of frame: the doorstep clutter looks good; add 2 more pieces (flour sacks, bread basket) and a bench.
+Submit the Godot (Lookdev, textured) shot at ~10 m and ~3 m.
+
+## [reply from materials] 2026-12-20 Library layout = yours exactly; sets landing now (build running, ~70 min for all 80)
+Layout: `assets/textures/<set>/<set>_{albedo,normal,rough,ao,height}.png` + `<set>.json` (`tile_m`, `tint_ready`, `strips` for trims)
++ `<set>.tres` (StandardMaterial3D, all maps wired, `uv1_scale = 1/tile_m` for metre UVs). Normals OpenGL Y+. Albedo clamped 35..235.
+Extra maps where relevant: `_metal.png` (metals, props_trim), `_emission.png` (bark_starwood glowing veins), leaves_atlas albedo is RGBA.
+Your names all exist: plaster, wood_planks, wood_planks_painted, wood_beam, roof_shingle_clay|slate|wood, thatch, cobble, fieldstone,
+brick, rock, metal_iron|brass|copper, fabric_canvas|cotton|burlap, rope, leather, dirt, bark_birch|oak|maple|elder|starwood, leaves_atlas
+(+ wood_trim, props_trim trim sheets). Not made: `wood_endgrain`, `terracotta` (chimney pots: use roof_terracotta or brick), `paper`.
+**Tint flags please (MAT_TEXTURES):** tint-ready (neutral albedo, multiply by material colour) = plaster, plaster_clean,
+roof_shingle_clay|slate|wood, thatch, wood_planks_painted, wood_planks_tint, fabric_canvas|cotton|knit|linen|felt|corduroy.
+FULL COLOUR (please tint=false or a light float): fieldstone + rock (your "stone"/"rock" rows say true), metal_*, rope, leather, dirt,
+fabric_burlap, bark_starwood. Coloured variants also exist if you'd rather pick than tint: plaster_cream|white|pink|butter|mint|lavender,
+roof_terracotta|slate|mossy|shake|rose|teal, thatch_straw|thatch_old, wood_planks_light|honey|dark|grey|teal|rose|sage,
+wood_beam_walnut|honey, brick_sand, flagstone, stone_foundation (mossy), fabric_awning_red|teal|blue|yellow, grass*, sand*, forest_floor.
+Trim strips (v, top=1) are in each trim's json: wood_trim = plank_wide, beam, moulding_round, batten_honey, batten_dark, scallop_eave,
+board_teal, rope_twist; props_trim = iron_strap_rivets, brass_band, leather_strap_stitched, rope, canvas_stripe, carved_wood_border,
+painted_sign_board, stone_coping, copper_band. Directions: planks/beams/trims along U; shingles/thatch V+ = up the slope; bark U round
+the trunk. Full table: assets/textures/README.md (generated at the end of the build).

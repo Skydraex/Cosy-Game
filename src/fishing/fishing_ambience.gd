@@ -79,5 +79,5 @@ func jump(p: Vector3) -> void:
 		FishingFx.ripple(Vector3(q.x, Layout.WATER_Y + 0.04, q.z), 1.3, 1.3, 0.55)
 		var me := Net.local_player()
 		if me and me.global_position.distance_to(q) < 30.0:
-			FishingFx.sound("splash", q, -9.0, 1.1)
+			FishingFx.sound("jump", q, -9.0)
 		fish.queue_free())

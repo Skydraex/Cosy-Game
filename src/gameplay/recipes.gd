@@ -17,16 +17,32 @@ static func get_recipe(id: String) -> Dictionary:
 		_build()
 	return _by_id.get(id, {})
 
+## Recipes marked "unlock": "quest" are learned when a quest adds their id to
+## GameState.profile.unlocks.recipes (Quests team).
+static func is_learned(id: String) -> bool:
+	var r := get_recipe(id)
+	if r.get("unlock", "") != "quest":
+		return true
+	var unl = GameState.profile.get("unlocks", {})
+	return unl is Dictionary and id in Array(unl.get("recipes", []))
+
 static func for_station(station: String) -> Array:
 	return all().filter(func(r): return r.station == station)
 
 static func _r(id: String, station: String, inputs: Dictionary, out_item: String, out_qty: int,
-		level: int, xp: int, group: String, time := 1.4, skill := "") -> void:
+		level: int, xp: int, group: String, time := 1.4, skill := "", quest := false) -> void:
+	if not ItemDB.has(out_item):
+		return   # partner item not in this build
+	for k in inputs:
+		if not ItemDB.has(k):
+			return
 	if skill == "":
 		skill = "cooking" if station == "cooking" else "building"
 	var r := {"id": id, "station": station, "inputs": inputs, "output": {"item": out_item, "qty": out_qty},
 		"skill": skill, "xp": xp, "level": level, "group": group, "time": time,
 		"name": ItemDB.display_name(out_item)}
+	if quest:
+		r["unlock"] = "quest"
 	_all.append(r)
 	_by_id[id] = r
 
@@ -81,10 +97,14 @@ static func _build() -> void:
 			var id := GameplayTiers.tool_id(base, tier)
 			_r(id, "workbench", inputs, id, 1, GameplayTiers.level_for(tier), xp_by_tier[tier], "Tools", 2.2, skill)
 	# ---------------------------------------------------------- soil + bait
-	_r("quality_bed", "workbench", {"maple_log": 4, "plank": 6, "stone": 6}, "quality_bed", 1, 4, 30, "Farm")
-	_r("glow_grub", "workbench", {"worm": 3, "mushroom": 1}, "glow_grub", 3, 6, 12, "Bait", 1.2, "fishing")
-	_r("star_lure", "workbench", {"fiber": 2, "copper_bar": 1, "crystal": 1}, "star_lure", 3, 10, 20, "Bait", 1.4, "fishing")
-	_r("moonbait", "workbench", {"glow_grub": 3, "starsteel_bar": 1}, "moonbait", 5, 15, 35, "Bait", 1.6, "fishing")
+	_r("quality_bed", "workbench", {"maple_log": 4, "plank": 6, "stone": 6}, "quality_bed", 1, 4, 30, "Farm", 1.4, "", true)
+	_r("star_lure", "workbench", {"gold_bar": 1, "crystal": 1}, "star_lure", 3, 8, 20, "Bait", 1.4, "fishing")
+	_r("moonbait", "workbench", {"glow_grub": 2, "crystal": 1, "firefly": 1}, "moonbait", 2, 12, 35, "Bait", 1.6, "fishing")
+	# ---------------------------------------------------------- story recipes (Narrative), learned from quests
+	_r("hearth_lantern", "workbench", {"plank": 1, "copper_bar": 1, "fiber": 2}, "hearth_lantern", 1, 2, 12, "Furniture", 1.6, "", true)
+	_r("star_telescope", "workbench", {"copper_bar": 3, "crystal": 1, "plank": 2}, "star_telescope", 1, 6, 40, "Furniture", 2.0, "", true)
+	# ---------------------------------------------------------- event materials (Events)
+	_r("starsteel_bar_shards", "workbench", {"starsteel_ore": 2, "starstone_shard": 2, "maple_log": 1}, "starsteel_bar", 1, 15, 60, "Smelting", 1.8, "mining")
 	# ---------------------------------------------------------- cooking
 	_r("baked_potato", "cooking", {"potato": 2}, "baked_potato", 1, 1, 8, "Meals")
 	_r("mushroom_soup", "cooking", {"mushroom": 3, "sweet_herb": 1}, "mushroom_soup", 1, 1, 10, "Meals")
@@ -93,3 +113,7 @@ static func _build() -> void:
 	_r("berry_pie", "cooking", {"wild_berries": 4, "wheat": 2}, "berry_pie", 1, 3, 16, "Meals")
 	_r("veggie_stew", "cooking", {"carrot": 2, "potato": 1, "onion": 1}, "veggie_stew", 1, 4, 20, "Meals")
 	_r("pumpkin_soup", "cooking", {"pumpkin": 1, "onion": 1, "sweet_herb": 1}, "pumpkin_soup", 1, 5, 30, "Meals")
+	_r("starlight_tea", "cooking", {"sweet_herb": 2, "wildflower": 1}, "starlight_tea", 1, 2, 10, "Meals", 1.4, "", true)
+	_r("sunrise_loaf", "cooking", {"wheat": 3, "wild_berries": 2, "sweet_herb": 1}, "sunrise_loaf", 1, 3, 16, "Meals", 1.4, "", true)
+	_r("fishermans_stew", "cooking", {"bass": 1, "potato": 1, "onion": 1}, "fishermans_stew", 1, 4, 20, "Meals", 1.4, "", true)
+	_r("hearth_cake", "cooking", {"wheat": 2, "strawberry": 3, "maple_sap": 1}, "hearth_cake", 1, 6, 34, "Meals", 1.6, "", true)

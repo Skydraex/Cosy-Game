@@ -18,6 +18,8 @@ const PITCH_MAX := 38.0
 const FOLLOW_SHARPNESS := 14.0
 
 var target: Node3D
+## Height of the orbit pivot above the feet (set from the character's head height by Player).
+var pivot_height := PIVOT_HEIGHT
 var yaw := 0.0
 var pitch := deg_to_rad(-18.0)
 var zoom := DEFAULT_ZOOM
@@ -68,7 +70,7 @@ func _enter_tree() -> void:
 ## Jump straight to the target (after teleports/spawn).
 func snap() -> void:
 	if target and is_inside_tree():
-		global_position = target.global_position + Vector3.UP * PIVOT_HEIGHT
+		global_position = target.global_position + Vector3.UP * pivot_height
 
 func get_yaw() -> float:
 	return yaw
@@ -156,7 +158,7 @@ func _process(delta: float) -> void:
 
 func _apply_transform(delta: float) -> void:
 	if target == null or not is_instance_valid(target): return
-	var goal := target.global_position + Vector3.UP * PIVOT_HEIGHT
+	var goal := target.global_position + Vector3.UP * pivot_height
 	global_position = global_position.lerp(goal, 1.0 - exp(-FOLLOW_SHARPNESS * delta))
 	zoom = lerpf(zoom, _zoom_target, 1.0 - exp(-10.0 * delta))
 	var kick_off := Vector3.ZERO

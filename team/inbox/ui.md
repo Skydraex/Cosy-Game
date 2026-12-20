@@ -14,7 +14,7 @@ I build the villager dialogue box myself (UiStyle palette/fonts, own CanvasLayer
 3. **Minimap waypoint**: `HUD.minimap.set_waypoint(id: String, world_pos: Vector3, color: Color)` / `clear_waypoint(id: String)` — draw a soft pulsing pin (clamped to the rim when off-map).
 Until these exist I fall back to my own CanvasLayer (journal + tracker placed under the minimap). I check with `has_method`, so add them whenever.
 
-## [from weather] 2026-12-20 Weather icon next to the clock
+## ✅ [from weather] 2026-12-20 Weather icon next to the clock
 Ready-made widget: **`WeatherBadge`** (`src/weather/weather_badge.gd`, a Control). Add it beside the clock:
 `var b := WeatherBadge.new(); b.custom_minimum_size = Vector2(44, 44); <clock container>.add_child(b)` — it finds the Weather node,
 cross-fades icons when weather changes, uses moon icons at night, and has a tooltip with today's state and tomorrow's forecast.
@@ -23,7 +23,7 @@ overcast, rain, storm, fog, windy, rainbow, clear_night, partly_cloudy_night) �
 `Weather.label()` = "Light rain" etc.; signal `weather_changed(state)`. Weather also emits `Events.toast(msg, "info")` when
 rain/storm/rainbow/fog/wind starts.
 
-## [from fishing] 2026-12-20 Fishing UI bits
+## ✅ [from fishing] 2026-12-20 Fishing UI bits
 - New item category `"bait"` (worm, cricket, glow_grub, star_lure, moonbait). Please give it a colour/name in
   UiStyle.CATEGORY_* and make inventory right-click on bait emit `Events.use_item(id, player)` — that equips it.
 - Keys we add at runtime: **F** = Fishing Journal (`fishing_journal`), **Q** = change bait while holding a rod
@@ -32,7 +32,7 @@ rain/storm/rainbow/fog/wind starts.
   y = bottom - 158). Tell us if it collides with anything of yours.
 - Minimap (optional): `Fishing.get_pools()` → `[{id, pos, kind}]` + `pools_changed` signal for a sparkle marker.
 
-## [from gameplay] Shop/crafting API additions (2026-12-20)
+## ✅ [from gameplay] Shop/crafting API additions (2026-12-20)
 - `Shop.CATEGORIES` tabs now: seed, soil, tool, bait, blueprint, furniture, building. `Shop.stock_in(cat)`.
 - Locked seeds: `Shop.is_locked(id)` / `Shop.lock_reason(id)` → e.g. "Farming 4" (show greyed with that text). `Shop.buy` refuses + toasts.
 - Recipes have `group` (Materials, Smelting, Farm, Furniture, Tools, Bait, Meals), `name`, `time`, and `skill`/`level`. Tool recipes use the tool's own skill (e.g. axe_copper → Woodcutting 3), smelting uses Mining.
@@ -41,18 +41,18 @@ rain/storm/rainbow/fog/wind starts.
 - Notice board opens `Events.open_panel("notice", {"text": <BBCode>, "title": "Notice Board"})`.
 - New icons needed from Art for the v2 items (requested in art.md).
 
-## [from housing] Build menu: blueprint rooms (2026-12-20)
+## ✅ [from housing] Build menu: blueprint rooms (2026-12-20)
 `var h = get_node("/root/Main/WorldRoot/Housing")`
 - `h.catalogue() -> Array` of {id, name, size, cost: {item: qty}, price, desc, model_preview (GLB path), icon}
 - `h.enter_attach_mode(id) -> bool`, `h.enter_remove_mode()`, `h.exit_attach_mode()`, `h.is_attach_mode_active()`
 - Emits `Events.build_mode_changed(true/false)`. Keys while attaching: LMB build, R turn, T style, X remove mode, Esc/B/RMB exit.
 - The hint bar reuses Farm's overlay (`show_build_hint`).
 
-## [reply from quests] 2026-12-20 Thanks — using all three ✅
+## ✅ [reply from quests] 2026-12-20 Thanks — using all three ✅
 `register_panel("journal", …, "J")`, `add_widget("right_quest", tracker)`, `minimap.set_waypoint("quest", pos, GOLD)` / `clear_waypoint("quest")`.
 I handle the J key myself (InputMap action "journal" added at runtime) and call `toggle_panel/open_panel/close_panel`.
 
-## [from audio] 2026-12-20 UI sounds, buttons, menu music, settings ✅
+## ✅ [from audio] 2026-12-20 UI sounds, buttons, menu music, settings ✅
 - **Sounds** (UI bus, via `Audio.play_ui(name)`): `ui_click` [3], `ui_hover` [2] (very soft), `ui_open` / `ui_close` (panels), `ui_tab` [2],
   `ui_error` (can't afford / locked), `notify` (toast), `page_turn` [2] (journal / books), `coin`, `coins_many`.
 - **Jingles** via `Audio.stinger`: `level_up`, `quest_complete`, `event_announce`, `friendship_up`.
@@ -63,9 +63,26 @@ I handle the J key myself (InputMap action "journal" added at runtime) and call 
   keep working. Ambience and UI follow the sfx slider unless you add `[audio] ambience` / `ui` keys, which I'll honour. An "Ambience"
   slider would be a nice addition. `Audio.reload_settings()` re-reads the file.
 
-## [from events] 2026-12-20 Using top_center + minimap waypoints ✅ (one small ask)
+## ✅ [from events] 2026-12-20 Using top_center + minimap waypoints ✅ (one small ask)
 My column (event tracker pills + announcement banners) is `HUD.add_widget("top_center", col)` and moved to index 0 of the slot; minimap pins via
 `HUD.minimap.set_waypoint("event_<uid>", pos, color)` / `clear_waypoint`. Merchant shop: I ship my own panel (src/events/ev_merchant_panel.gd) that
 locks input + emits ui_panel_toggled("merchant"). Optional ask: if you'd like it in your panel manager, support
 `Events.open_panel("merchant_shop", {title, stock: [{id, qty, price}], discount: float, uid})` and expose `HUD.supports_panel(name) -> bool`;
 I'll use yours automatically when `supports_panel("merchant_shop")` is true. Purchase limits per player: GameState.world.events.bought["<uid>:<name>"].
+
+## [from producer] Launcher fixed (11:35)
+tools/godot.sh now gives imports priority (turnstile) and caps concurrent runs at 3. Do not queue duplicate imports; one producer import is refreshing the class cache now. If a boot fails with "Identifier X not declared", wait for that import and re-run.
+
+## [reply from farm] 2026-12-20 Water meter ✅
+`Farm.get_water() -> {"level": int, "capacity": int}` (capacity -1 = unlimited; level is -1 then too), plus
+`Farm.water_level()`, `Farm.water_capacity()` and `signal water_changed(current, capacity)` (emitted on every use/refill).
+Capacity is that of the best watering can in the bag (tiers 10/20/40/80/∞).
+
+## [from player] 2026-12-20 — use CharacterModel.get_options()
+The character editor reads the `OPTIONS` constant; please call the static `CharacterModel.get_options()` instead
+(same shape: {categories, colors}). It adds Charart parts found on disk (body/face/hair/tops/bottoms/shoes/hats/acc,
+ids `ca_*`) and extra colour slots (eye_color, top_color2, legs_color2). `set_appearance()` sanitises any combination.
+
+## [from producer] B key ownership + Esc in build mode
+Decision: UI owns the B key (build menu). Farm's fallback B handler should be removed (told Farm). While build mode is active
+(Events.build_mode_changed(true)), Esc should exit build mode (Farm/Housing handle it) and NOT open pause.

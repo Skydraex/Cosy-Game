@@ -26,11 +26,17 @@ sleeping in beds, home crafting stations. Houses are **not** here (Housing team,
 - `get_chest(uid) -> Array[18]`, `chest_put(uid, inv_slot, qty := -1) -> bool`, `chest_take(uid, chest_slot, qty := -1) -> bool`,
   `can_use_chest(uid)`, signal `chest_changed(uid)`. Chests open with `Events.open_panel("chest", {"chest_uid", "plot_id"})`.
 - Tools: `use_tool_with(player, item_id, silent)`, `harvest_with(player, pid, tx, tz)`, `pattern_tiles(player, item_id)`,
-  `tool_tier(item_id)`, `water_level()`, `water_capacity()`, `refill_with(player)`, signal `water_changed(cur, cap)`.
-- Host hooks: `water_all_outdoor_soil()` (Weather: rain), `bless_crops(days := 1.0, only_pid := -1)` (Events), `skip_night()`.
+  `tool_tier(item_id)`, `water_level()`, `water_capacity()`, `get_water() -> {level, capacity}` (HUD), `refill_with(player)`,
+  signal `water_changed(cur, cap)`.
+- Beds/seats: `sleep_with(player, bed)` (also used by Housing's starter bed), `is_bedtime()`, `sit_with(player, seat)`
+  — use the Animation team's `hv/bed_get_in → hv/bed_sleep → hv/bed_get_out` and `hv/sit_bench_*` clips.
+- Host hooks: `water_all_outdoor_soil()` (Weather: rain), `bless_crops(days := 1.0, only_pid := -1)` (Events),
+  `giant_crop_done(pid, tx, tz)` (Events; small crop hidden while `world.events.giant["pid:x,z"]` exists), `skip_night()`.
 - Quest signals (local player): `crop_planted(crop)`, `crop_harvested(crop, qty)`, `building_placed(id)`.
 - Housing: `house_reserve_rect(pid)` (7×7 m at plot north-centre kept free), `is_area_free(pid, rect)`;
-  if `Housing.is_area_blocked(pid, rect)` exists, placement respects it.
+  placement respects `Housing.blocks_rect / is_area_blocked`; furniture may go inside a house (`Housing.is_inside`) at
+  `Housing.floor_height(pos)`.
+- Sounds via the Audio team's `Audio.play` (till, plant, watering, harvest, refill, build_pop, build_remove), soft-fail if missing.
 - Low level (through host): `till/plant/water/harvest/clear_tile(pid, tx, tz[, crop])`, `place_building(...)`, `remove_building(pid, uid)`.
 - `Events.plot_claimed`, `Events.build_mode_changed` are emitted.
 
@@ -69,9 +75,9 @@ or `1H_Melee_Attack_Chop` with the hammer. Hold the mouse to keep working as you
 tool will hit (cream = will work, red = won't).
 
 ## Build catalogue
-Soil (bag only): garden_plot, garden_bed, quality_bed. Stations: workbench, cooking_station (KayKit stove), chest (18 slots),
+Soil (bag only): garden_plot, garden_bed, quality_bed (soft procedural log/stone frames, raw soil mounds). Stations: workbench, cooking_station (KayKit stove), chest (18 slots),
 well (refill). Decor: windmill, scarecrow, lamp_post (lights at night), barrel, crate, flag, tent, wheelbarrow, fence,
-fence_gate. Furniture: bed (sleep), chair/couch (sit), table, rug (can sit under furniture), shelf, lamp, potted_plant.
+fence_gate, hearth_lantern (lights at night), star_telescope. Furniture: bed (sleep), chair/couch (sit), table, rug (can sit under furniture), shelf, lamp, potted_plant.
 Each entry has cost, footprint (metres), Building level, xp; footprints are re-measured from the real model.
 Build mode: B (when no build menu UI opens) / hammer → build menu / selecting a placeable item; LMB place, R rotate 90°,
 wheel ±15°, X or RMB pick up (in move mode the picked object becomes the ghost → move), Esc/B exit. Fence ends snap together.
@@ -88,11 +94,16 @@ Beds: "Sleep" from 18:00–6:00. The host sleeping (or everyone in the session) 
 announce "X is ready for bed".
 
 ## Tests
+Fast isolated harness (only Farm, optional real Player — immune to other teams' in-progress breakage):
+`tools/godot.sh --headless res://tests/farm_iso.tscn -- --script=res://tests/farm_logic.gd`;
+screenshots: `xvfb-run -a tools/godot.sh --rendering-driver opengl3 --rendering-method gl_compatibility --resolution 1600x900
+res://tests/farm_iso.tscn -- [--players=1] --script=res://tests/farm_steps.gd --shot=/tmp/x.png`.
 `tests/farm_logic.gd` (claims, permissions, soil, growth, quality beds, regrow, rain, blessing, building, chests, fences,
 save/load, sleep — ~110 checks), `tests/farm_steps.gd` (screenshots of a whole homestead + ghosts + night),
 `tests/farm_tools.gd` (use_item → animation → tiles via the real Player, or `tests/farm_mock_player.gd` if missing).
 
 ## Known gaps
 - Furniture is placed on the plot ground only (no indoor placement until Housing exposes floors).
-- Giant crops event: hook not built yet (waiting for Events' API request).
-- Watering-can level has no HUD widget yet (UI can listen to `water_changed`).
+- hearth_lantern / star_telescope / soil_raw models pending from Art (procedural stand-ins in use).
+- Chair sitting is a fixed 8 s loop then stand-up (Player has no "sit until you move" API for arbitrary seats yet).
+- Water capacity uses the best can in the bag even if its Farming level is too high to use it.

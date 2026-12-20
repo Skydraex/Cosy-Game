@@ -2,7 +2,7 @@
 
 Pure data (JSON in `data/`) plus small static GDScript loaders. No gameplay code.
 Validate after every edit: `python3 src/story/tools/validate.py` (JSON parses, every villager/marker/item/event/quest reference
-resolves or is on the requested lists). Godot check: `tools/godot.sh --headless --script=res://src/story/tools/story_check.gd`.
+resolves or is on the requested lists). Godot parse check: `godot --headless --check-only --script res://src/story/story.gd` (also story_db.gd, quest_data.gd). `tools/story_check.gd` exercises the loaders but `--script` runs currently stall at boot in the shared environment (before any script code runs).
 
 ## Files
 | file | what |

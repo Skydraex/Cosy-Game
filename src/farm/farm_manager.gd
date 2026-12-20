@@ -177,14 +177,18 @@ func ui_blocking() -> bool:
 func _on_panel_toggled(panel: String, open: bool) -> void:
 	_open_panels[panel] = open
 
-## B with no build menu UI → move/remove mode. (If the UI opens its build menu on B we stay out.)
-func _unhandled_input(event: InputEvent) -> void:
-	if build_mode == null or build_mode.active or ui_blocking(): return
-	if event is InputEventKey and event.pressed and not event.echo and event.is_action_pressed("build_mode"):
-		await get_tree().process_frame
-		await get_tree().process_frame
-		if build_mode.active or ui_blocking() or local_player() == null: return
-		enter_build_mode("")
+## (The B key belongs to the UI build menu, which calls enter_build_mode(); producer decision.)
+
+## Plays a sound through the Audio team's bank if it exists (silently does nothing otherwise).
+static var _audio = null
+static var _audio_checked := false
+static func sfx(sound: String, pos = null) -> void:
+	if not _audio_checked:
+		_audio_checked = true
+		if ResourceLoader.exists("res://src/audio/audio.gd"):
+			var sc = load("res://src/audio/audio.gd")
+			if sc is GDScript and sc.can_instantiate(): _audio = sc
+	if _audio: _audio.play(sound, pos)
 
 # ================================================================= RPC plumbing
 func _sender() -> int:
@@ -417,6 +421,14 @@ func _apply_tile_changes(pid: int, changes: Dictionary, fx: String, peer: int) -
 		if d.is_empty(): tiles.erase(key)
 		else: tiles[key] = d
 		plot_nodes[pid].set_tile(key, d, fx)
+		if n == 0:
+			var kxz: PackedStringArray = String(key).split(",")
+			var sp := Layout.tile_center(pid, int(kxz[0]), int(kxz[1]))
+			match fx:
+				"till": sfx("till", sp)
+				"plant": sfx("plant", sp)
+				"water": sfx("watering", sp)
+				"harvest": sfx("harvest", sp)
 		if fx == "water" and n < 9:
 			n += 1
 			var xz: PackedStringArray = String(key).split(",")
@@ -491,6 +503,22 @@ func bless_crops(days := 1.0, only_pid := -1) -> int:
 					_fx_pop.rpc(Layout.tile_center(pid, int(xz[0]), int(xz[1])))
 	return grown
 
+## Host API for Events: the giant crop on this tile was harvested (Events paid the haul) — clear the small crop.
+func giant_crop_done(pid: int, tx: int, tz: int) -> void:
+	if not Net.is_host(): return
+	var key := tile_key(tx, tz)
+	var t: Dictionary = plot_data(pid).tiles.get(key, {})
+	if t.is_empty(): return
+	t.crop = ""
+	t.days = 0.0
+	t.tilled = false
+	_apply_tile_changes.rpc(pid, {key: t}, "harvest", 1)
+
+## True while Events has a giant crop sitting on this tile (its small crop model is hidden).
+func has_giant(pid: int, key: String) -> bool:
+	var ev = GameState.world.get("events", {})
+	return ev is Dictionary and ev.get("giant", {}) is Dictionary and ev.get("giant", {}).has("%d:%s" % [pid, key])
+
 @rpc("authority", "call_local", "reliable")
 func _fx_pop(pos: Vector3) -> void:
 	FarmFx.pop(self, pos, Color(1.0, 0.9, 0.5))
@@ -525,11 +553,27 @@ func tool_model(item_id: String) -> String:
 
 ## Watering can: current water and capacity (-1 = unlimited) for the best can in the bag.
 func water_capacity() -> int:
-	var best := 0
-	for s in Inventory.slots:
-		if s is Dictionary and not s.is_empty() and tool_kind(String(s.id)) == "water":
-			best = maxi(best, tool_tier(String(s.id)))
-	return CropData.CAN_CAPACITY[best] if best > 0 else 0
+	var can := best_usable_tool("watering_can")
+	if can == "": return 0
+	return CropData.CAN_CAPACITY[tool_tier(can)]
+
+## Best tool of a kind ("hoe" / "watering_can") the player may use (Gameplay's level gates).
+func best_usable_tool(kind: String) -> String:
+	var tiers_path := "res://src/gameplay/tiers.gd"
+	if ResourceLoader.exists(tiers_path):
+		var gt = load(tiers_path)
+		if gt and gt.has_method("best_usable"):
+			return String(gt.best_usable(kind).get("id", ""))
+	var best := ""
+	for sl in Inventory.slots:
+		if sl is Dictionary and not sl.is_empty() and tool_kind(String(sl.id)) == ("till" if kind == "hoe" else "water"):
+			var t := tool_tier(String(sl.id))
+			if Skills.level("farming") >= CropData.TIER_LEVEL[t] and (best == "" or t > tool_tier(best)): best = String(sl.id)
+	return best
+
+## For the HUD water meter: {"level", "capacity"} (capacity -1 = unlimited, level -1 then too).
+func get_water() -> Dictionary:
+	return {"level": water_level(), "capacity": water_capacity()}
 
 func water_level() -> int:
 	var cap := water_capacity()
@@ -566,16 +610,13 @@ func refill_with(player) -> void:
 	await _act(player, player.get_aim_point() if player.has_method("get_aim_point") else player.global_position,
 		"Interact", tool_model(_best_can()), 0.4, 0.9, func(): pass)
 	_set_water(cap if cap > 0 else 0)
+	sfx("refill", player.global_position)
 	FarmFx.splash(self, player.get_aim_point() if player.has_method("get_aim_point") else player.global_position)
 	Events.toast.emit("Watering can filled (%s)." % ("∞" if cap < 0 else "%d/%d" % [cap, cap]), "good")
 	_working = false
 
 func _best_can() -> String:
-	var best := ""
-	for s in Inventory.slots:
-		if s is Dictionary and not s.is_empty() and tool_kind(String(s.id)) == "water":
-			if best == "" or tool_tier(String(s.id)) > tool_tier(best): best = String(s.id)
-	return best
+	return best_usable_tool("watering_can")
 
 func _is_local(player) -> bool:
 	if player == null: return false
@@ -619,6 +660,7 @@ func pattern_tiles(player, item_id: String) -> Array:
 ## Do the selected tool's action on the tile(s) in front of `player` (animation + host request).
 func use_tool_with(player, item_id: String, silent: bool) -> bool:
 	if _working: return false
+	var selected_id := item_id
 	var kind := tool_kind(item_id)
 	var tgt := target_tile(player)
 	var who := name_of(player)
@@ -631,8 +673,16 @@ func use_tool_with(player, item_id: String, silent: bool) -> bool:
 	if kind in ["till", "water"]:
 		var need := int(it.get("level", CropData.TIER_LEVEL[tool_tier(item_id)]))
 		if Skills.level("farming") < need:
-			warn.call("You need Farming %d to use the %s." % [need, it.get("name", item_id)])
-			return false
+			# too advanced: fall back to the best tier this player can use (Gameplay level gates)
+			var fallback := best_usable_tool("hoe" if kind == "till" else "watering_can")
+			if fallback == "":
+				warn.call("You need Farming %d to use the %s." % [need, it.get("name", item_id)])
+				return false
+			if not silent and _warn_cd <= 0.0:
+				_warn_cd = 3.0
+				Events.toast.emit("Farming %d needed for the %s — using your %s." % [need, it.get("name", item_id), ItemDB.display_name(fallback)], "info")
+			item_id = fallback
+			it = ItemDB.get_item(item_id)
 	if kind == "water" and can_refill_at(player):
 		if silent: return false
 		await refill_with(player)
@@ -662,7 +712,7 @@ func use_tool_with(player, item_id: String, silent: bool) -> bool:
 		if pid >= 0: warn.call(first_err)
 		return false
 	_working = true
-	_hold_item = item_id
+	_hold_item = selected_id
 	var coords := []
 	for t in ok: coords.append_array([t.x, t.y])
 	var tier := tool_tier(item_id)
@@ -674,9 +724,6 @@ func use_tool_with(player, item_id: String, silent: bool) -> bool:
 		if kind == "water" and water_level() > 0:
 			_set_water(water_level() - ok.size())
 		_send("_rq_tiles", [pid, coords, kind, arg])
-	var centre := Vector3.ZERO
-	for t in ok: centre += Layout.tile_center(pid, t.x, t.y)
-	centre /= ok.size()
 	if kind == "till" and player and player.has_method("play_tool_swing") and player.has_signal("tool_impact"):
 		var fired := [false]
 		var on_hit := func(_a = null, _b = null):
@@ -684,12 +731,13 @@ func use_tool_with(player, item_id: String, silent: bool) -> bool:
 				fired[0] = true
 				send.call()
 		player.connect("tool_impact", on_hit, CONNECT_ONE_SHOT)
-		await player.play_tool_swing("hoe", Layout.tile_center(pid, ok[0].x, ok[0].y))
+		await player.play_tool_swing("hoe", tgt.pos)
 		if not fired[0]:
 			if player.is_connected("tool_impact", on_hit): player.disconnect("tool_impact", on_hit)
 			on_hit.call()
 	else:
-		await _act(player, centre, anim, held, impact * speed, speed, send)
+		# face the aimed tile (not the pattern centre) so the player's aim doesn't drift between uses
+		await _act(player, tgt.pos, anim, held, impact * speed, speed, send)
 	_working = false
 	return true
 
@@ -740,7 +788,10 @@ func _process(delta: float) -> void:
 	_light_cd -= delta
 	if _light_cd <= 0.0:
 		_light_cd = 2.0
-		for p in plot_nodes: p.update_lights()
+		for p in plot_nodes:
+			p.update_lights()
+			for t in p.tiles.values():
+				if t.crop_id() != "": t.refresh_giant()
 	var me := local_player()
 	var sel := Inventory.selected_id()
 	# hold the mouse to keep working along tiles
@@ -802,10 +853,15 @@ func check_place(pid: int, id: String, pos: Vector3, rot_deg: float, who: String
 	if not Layout.plot_rect(pid).grow(0.01).encloses(r): return "Must be inside your plot"
 	var e := BuildCatalogue.get_entry(id)
 	var test := r.grow(-0.12)
-	if house_reserve_rect(pid).intersects(test): return "That spot is kept free for your house"
 	var housing := get_node_or_null("../Housing")
-	if housing and housing.has_method("is_area_blocked") and housing.is_area_blocked(pid, test):
-		return "Your house is in the way"
+	var indoors: bool = e.get("category", "") == "furniture" and housing != null and housing.has_method("is_inside") and housing.is_inside(pos)
+	if not indoors:
+		if house_reserve_rect(pid).intersects(test) and not (housing and housing.has_method("blocks_rect")):
+			return "That spot is kept free for your house"
+		if housing and housing.has_method("blocks_rect") and housing.blocks_rect(pid, test):
+			return "Your house is in the way"
+		if housing and housing.has_method("is_area_blocked") and housing.is_area_blocked(pid, test):
+			return "Your house is in the way"
 	var soil := int(e.get("soil", 0)) > 0
 	for uid in plot_data(pid).buildings:
 		if uid == ignore_uid: continue
@@ -815,7 +871,8 @@ func check_place(pid: int, id: String, pos: Vector3, rot_deg: float, who: String
 			continue  # rugs can go under/over furniture
 		var t2 := test
 		if bool(be.get("fence", false)) and bool(e.get("fence", false)):
-			t2 = r.grow(-0.3)  # fence pieces may overlap at their posts
+			# fence pieces may overlap at their posts (shrink along the length only)
+			t2 = r.grow_individual(-0.35, -0.12, -0.35, -0.12) if r.size.x >= r.size.y else r.grow_individual(-0.12, -0.35, -0.12, -0.35)
 		if building_rect(String(b.id), Vector3(float(b.x), 0, float(b.z)), float(b.rot)).intersects(t2):
 			return "Something's in the way"
 	return ""
@@ -917,6 +974,8 @@ func _apply_building(pid: int, uid: String, b: Dictionary, fx: String) -> void:
 	if b.is_empty(): blds.erase(uid)
 	else: blds[uid] = b
 	plot_nodes[pid].set_building(uid, b, fx)
+	if fx == "place": sfx("build_pop", Vector3(float(b.x), 0, float(b.z)))
+	elif fx == "remove" and not old.is_empty(): sfx("build_remove", Vector3(float(old.x), 0, float(old.z)))
 	# soil beds own their tiles
 	var tiles: Dictionary = plot_data(pid).tiles
 	if b.is_empty() and not old.is_empty():
@@ -1029,20 +1088,37 @@ func is_bedtime() -> bool:
 	var m := GameState.minute()
 	return m >= 18 * 60 or m < 6 * 60
 
-## Local player goes to bed (house / bed interact).
+## Local player goes to bed (bed interact; Housing's starter bed calls this too).
+## Uses the Animation team's hv/bed_* clips: stand beside the bed, back to it, headboard on the left.
 func sleep_with(player, bed: Node3D) -> void:
 	if not is_bedtime():
 		Events.toast.emit("You're not tired yet — come back in the evening.", "info")
 		return
 	_sleeping_local = true
-	if player and player.has_method("play_action"):
-		if bed and player.has_method("face_towards"): player.face_towards(bed.global_position)
-		await player.play_action("Lie_Down", -1)
+	var acts: bool = player != null and player.has_method("play_action")
+	if acts and bed:
+		var side: Vector3 = bed.bed_side_point() if bed.has_method("bed_side_point") else bed.global_position + bed.global_transform.basis.x * 1.8
+		var away := side + (side - bed.global_position) * Vector3(1, 0, 1)
+		player.global_position = Vector3(side.x, player.global_position.y, side.z)
+		if player.has_method("face_towards"): player.face_towards(away)
+	if acts:
+		await player.play_action("hv/bed_get_in", -1)
 	_send("_rq_sleep", [])
-	if player and player.has_method("play_action"):
-		await player.play_action("Lie_Idle", 2.2)
-		await player.play_action("Lie_StandUp", -1)
+	if acts:
+		await player.play_action("hv/bed_sleep", 2.6)
+		await player.play_action("hv/bed_get_out", -1)
 	_sleeping_local = false
+
+## Sit on a chair/couch with the hv/sit_bench_* clips (back to the seat).
+func sit_with(player, seat: Node3D) -> void:
+	if player == null or not player.has_method("play_action"): return
+	var front: Vector3 = seat.seat_front_point() if seat.has_method("seat_front_point") else seat.global_position
+	player.global_position = Vector3(front.x, player.global_position.y, front.z)
+	if player.has_method("face_towards"):
+		player.face_towards(front + (front - seat.global_position) * Vector3(1, 0, 1))
+	await player.play_action("hv/sit_bench_down", -1)
+	await player.play_action("hv/sit_bench_idle", 8.0, "", false)
+	await player.play_action("hv/sit_bench_up", -1)
 
 @rpc("any_peer", "call_remote", "reliable")
 func _rq_sleep() -> void:

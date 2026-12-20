@@ -15,11 +15,11 @@ const STATES := ["clear", "partly_cloudy", "overcast", "rain", "storm", "fog", "
 ##  beams   sunbeams through the clouds
 const PARAMS := {
 	"clear":         {"cloud": 0.36, "rain": 0.0, "storm": 0.0, "fog": 0.0,  "wind": 0.18, "rainbow": 0.0, "beams": 0.0},
-	"partly_cloudy": {"cloud": 0.58, "rain": 0.0, "storm": 0.0, "fog": 0.0,  "wind": 0.28, "rainbow": 0.0, "beams": 0.55},
+	"partly_cloudy": {"cloud": 0.5,  "rain": 0.0, "storm": 0.0, "fog": 0.0,  "wind": 0.28, "rainbow": 0.0, "beams": 0.55},
 	"overcast":      {"cloud": 0.86, "rain": 0.0, "storm": 0.0, "fog": 0.12, "wind": 0.32, "rainbow": 0.0, "beams": 0.0},
-	"rain":          {"cloud": 0.92, "rain": 0.45, "storm": 0.0, "fog": 0.18, "wind": 0.35, "rainbow": 0.0, "beams": 0.0},
+	"rain":          {"cloud": 0.9,  "rain": 0.55, "storm": 0.0, "fog": 0.18, "wind": 0.35, "rainbow": 0.0, "beams": 0.0},
 	"storm":         {"cloud": 1.0,  "rain": 1.0, "storm": 1.0, "fog": 0.25, "wind": 0.75, "rainbow": 0.0, "beams": 0.0},
-	"fog":           {"cloud": 0.62, "rain": 0.0, "storm": 0.0, "fog": 1.0,  "wind": 0.06, "rainbow": 0.0, "beams": 0.25},
+	"fog":           {"cloud": 0.62, "rain": 0.0, "storm": 0.0, "fog": 0.75, "wind": 0.06, "rainbow": 0.0, "beams": 0.25},
 	"windy":         {"cloud": 0.55, "rain": 0.0, "storm": 0.0, "fog": 0.0,  "wind": 1.0,  "rainbow": 0.0, "beams": 0.3},
 	"rainbow":       {"cloud": 0.5,  "rain": 0.0, "storm": 0.0, "fog": 0.05, "wind": 0.2,  "rainbow": 1.0, "beams": 1.0},
 }
@@ -135,19 +135,19 @@ static func generate_day(seed: int, day: int, prev_state: String) -> Array:
 			out.append([j.call(16.0, 1.0), "partly_cloudy"])
 			out.append([j.call(21.0, 1.0), "clear"])
 		"showers":
-			var rain_at := j.call(rng.randf_range(9.0, 14.5), 0.2)
+			var rain_at: int = j.call(rng.randf_range(9.0, 14.5), 0.2)
 			var rain_len := rng.randi_range(80, 200)
 			out.append([j.call(4.5, 0.5), "partly_cloudy"])
 			out.append([maxi(rain_at - 70, 330), "overcast"])
 			out.append([rain_at, "rain"])
 			_after_rain(rng, out, rain_at + rain_len)
 		"storm":
-			var st := j.call(rng.randf_range(11.0, 16.0), 0.2)
+			var st: int = j.call(rng.randf_range(11.0, 16.0), 0.2)
 			out.append([j.call(4.5, 0.5), "partly_cloudy"])
 			out.append([st - 90, "overcast"])
 			out.append([st - 25, "rain"])
 			out.append([st, "storm"])
-			var st_end := st + rng.randi_range(90, 150)
+			var st_end: int = st + rng.randi_range(90, 150)
 			out.append([st_end, "rain"])
 			_after_rain(rng, out, st_end + rng.randi_range(40, 70))
 		"windy":

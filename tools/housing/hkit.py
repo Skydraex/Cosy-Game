@@ -3,12 +3,10 @@
 All geometry is authored in GODOT space (x east, y up, z south = toward the viewer) in metres and
 converted to Blender space (x, -z, y) right before export, so the glTF comes out exactly as written.
 
-Colours live in a float vertex-colour attribute (linear RGB). UV.x is a paint mask read by
-src/housing/house.gdshader (glTF drops vertex-colour alpha):
-    a = 0.0  -> fixed colour
-    a = 0.5  -> multiplied by the room's plaster tint
-    a = 1.0  -> multiplied by the room's roof tint (shingles, shutters, ridge)
-Materials (by name, replaced in Godot): hs_main (opaque), hs_glass (window glass, glows at night).
+Colours live in a float vertex-colour attribute (linear RGB). UVs are in metres (box-projected per part, U along the grain for timber).
+Each surface type has its own glTF material (hs_plaster, hs_timber, hs_wood, hs_floor, hs_stone, hs_roof, hs_thatch, hs_paint,
+hs_door, hs_metal, hs_brass, hs_glass, hs_fire, hs_main); src/housing/house_kit.gd binds the stylised PBR texture sets from
+assets/textures/ to them (tint-ready sets are multiplied by the room's plaster/roof colour).
 """
 import bpy, bmesh, math, random, os
 from mathutils import Vector, Matrix, Euler
@@ -58,8 +56,30 @@ COL = {
 }
 
 
+class Col(list):
+    """Linear RGBA colour that remembers its palette key (used to pick the surface material)."""
+    key = ""
+
+
 def C(name, a=0.0):
-    return lin(COL[name]) + [a]
+    c = Col(lin(COL[name]) + [a])
+    c.key = name
+    return c
+
+
+# palette key -> glTF material (surface type). Godot binds texture sets per material (src/housing/house_kit.gd).
+KEYMAT = {
+    "timber": "hs_timber", "timber_dark": "hs_timber", "timber_light": "hs_wood",
+    "plaster": "hs_plaster", "plaster_in": "hs_plaster",
+    "stone": "hs_stone", "stone2": "hs_stone", "stone3": "hs_stone", "stone_lav": "hs_stone", "mortar": "hs_stone", "step": "hs_stone",
+    "plank": "hs_floor", "plank2": "hs_floor", "plank3": "hs_floor",
+    "door": "hs_door", "door2": "hs_door", "door_dark": "hs_door",
+    "iron": "hs_metal", "brass": "hs_brass",
+    "thatch": "hs_thatch", "thatch2": "hs_thatch", "thatch3": "hs_thatch", "thatch_dark": "hs_thatch",
+}
+# textured materials get near-white vertex colour (texture carries the colour); keep this much of the palette hue
+TEXTURED_KEEP = {"hs_timber": 0.0, "hs_wood": 0.0, "hs_plaster": 0.0, "hs_stone": 0.18, "hs_floor": 0.0, "hs_door": 0.12,
+                 "hs_metal": 0.0, "hs_brass": 0.0, "hs_thatch": 0.0, "hs_roof": 0.0, "hs_paint": 0.0}
 
 
 # ------------------------------------------------------------------ bmesh primitives (Godot space)
@@ -96,6 +116,20 @@ def span_box(x0, x1, y0, y1, z0, z1, bev=0.03, seg=2):
     return rbox((x1 - x0, y1 - y0, z1 - z0), ((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2), bev, seg)
 
 
+def local_uv(bm, scale=1.0):
+    """Box-project UVs (metres) in the bmesh's current frame with U along X where possible (grain along the part)."""
+    uvl = bm.loops.layers.uv.get("UVMap") or bm.loops.layers.uv.new("UVMap")
+    bm.normal_update()
+    for f in bm.faces:
+        n = f.normal
+        ax = max(range(3), key=lambda i: abs(n[i]))
+        pair = {0: (2, 1), 1: (0, 2), 2: (0, 1)}[ax]
+        for lp in f.loops:
+            co = lp.vert.co
+            lp[uvl].uv = (co[pair[0]] * scale, co[pair[1]] * scale)
+    return bm
+
+
 def blob(center, radii, subdiv=2, noise=0.0, seed=0):
     bm = bmesh.new()
     bmesh.ops.create_icosphere(bm, subdivisions=subdiv, radius=1.0)
@@ -113,6 +147,7 @@ def beam(p0, p1, w, h, bev=0.025, up=(0, 1, 0), sag=0.0, segs=1):
     d = p1 - p0
     L = d.length
     bm = rbox((L, h, w), (0, 0, 0), bev, 2)
+    local_uv(bm)
     if segs > 1 or sag:
         # bend: lower the middle by `sag`
         for v in bm.verts:
@@ -180,6 +215,24 @@ def tube(path, radii, segs=8, cap=True, flat=1.0, up=(0, 1, 0)):
         bm.faces.new(list(reversed(rings[0])))
         bm.faces.new(rings[-1])
     bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:])
+    # UVs: U = length along the path (m), V = around the circumference (m)
+    uvl = bm.loops.layers.uv.new("UVMap")
+    L = [0.0]
+    for i in range(1, len(P)):
+        L.append(L[-1] + (P[i] - P[i - 1]).length)
+    circ = 2 * math.pi * (sum(radii) / len(radii))
+    idx = {}
+    for i, ring in enumerate(rings):
+        for kk, v in enumerate(ring):
+            idx[v] = (i, kk)
+    for f in bm.faces:
+        ks = [idx[v][1] for v in f.verts]
+        wrap = max(ks) - min(ks) > segs // 2
+        for lp in f.loops:
+            i, kk = idx[lp.vert]
+            if wrap and kk < segs // 2:
+                kk += segs
+            lp[uvl].uv = (L[i], circ * kk / segs)
     return bm
 
 
@@ -281,19 +334,37 @@ class Piece:
         self.name = name
         self.bm = bmesh.new()
         self.cl = self.bm.loops.layers.float_color.new("Color")
-        self.uv = self.bm.loops.layers.uv.new("UVMap")   # u = paint mask (0 fixed, .5 plaster, 1 roof)
+        self.uv = self.bm.loops.layers.uv.new("UVMap")   # texture UVs in metres (1 unit = 1 m)
         self.mats = []
         self.children = []   # (name, Piece)
 
-    def add(self, src, col, mat="hs_main", jitter=0.06, ao=None, seed=None, sharp=38.0, vary=None):
-        """Merge bmesh `src` with colour `col` (RGBA linear list).
+    def add(self, src, col, mat=None, jitter=0.06, ao=None, seed=None, sharp=38.0, vary=None, uv=None, uv_off=(0.0, 0.0),
+            uv_scale=1.0):
+        """Merge bmesh `src` with colour `col`.
+        mat: glTF material (default: from the colour's palette key, else hs_main).
+        uv: "box" (metres, world box projection) | "long" (box projection, U along the part's longest axis = grain)
+            | "src" (keep the src bmesh's own UVMap layer).
         jitter: random brightness per primitive; ao: (y0, y1, dark) darkens verts below y1;
         vary: per-vertex callback (co) -> multiplier."""
+        if mat is None:
+            mat = KEYMAT.get(getattr(col, "key", ""), "hs_main")
         if mat not in self.mats:
             self.mats.append(mat)
         mi = self.mats.index(mat)
         rnd = random.Random(seed if seed is not None else random.random())
         k = 1.0 + rnd.uniform(-jitter, jitter)
+        if mat in TEXTURED_KEEP:
+            keep = TEXTURED_KEEP[mat]
+            mx = max(col[0], col[1], col[2], 1e-4)
+            col = [1.0 + (col[i] / mx - 1.0) * keep for i in range(3)] + [col[3]]
+        if uv is None:
+            uv = "src" if src.loops.layers.uv.get("UVMap") is not None else "box"
+        src_uv = src.loops.layers.uv.get("UVMap") if uv == "src" else None
+        ext = None
+        if uv == "long" and src.verts:
+            mn = Vector((min(v.co.x for v in src.verts), min(v.co.y for v in src.verts), min(v.co.z for v in src.verts)))
+            mxv = Vector((max(v.co.x for v in src.verts), max(v.co.y for v in src.verts), max(v.co.z for v in src.verts)))
+            ext = mxv - mn
         vmap = {}
         for v in src.verts:
             vmap[v] = self.bm.verts.new(v.co)
@@ -306,8 +377,15 @@ class Piece:
             nf.material_index = mi
             nf.smooth = True
             newf.append((nf, f))
-        for nf, _ in newf:
-            for lp in nf.loops:
+        for nf, f in newf:
+            n = f.normal
+            ax = max(range(3), key=lambda i: abs(n[i]))
+            pair = {0: (2, 1), 1: (0, 2), 2: (0, 1)}[ax]
+            if ext is not None:
+                a, b = pair
+                if ext[b] > ext[a]:
+                    pair = (b, a)
+            for lp, slp in zip(nf.loops, f.loops):
                 co = lp.vert.co
                 m = k
                 if ao:
@@ -317,8 +395,10 @@ class Piece:
                 if vary:
                     m *= vary(co)
                 lp[self.cl] = (col[0] * m, col[1] * m, col[2] * m, 1.0)
-                lp[self.uv].uv = (col[3], 0.0)
-        # sharp edges by angle
+                if src_uv is not None:
+                    lp[self.uv].uv = tuple(slp[src_uv].uv)
+                else:
+                    lp[self.uv].uv = (co[pair[0]] * uv_scale + uv_off[0], co[pair[1]] * uv_scale + uv_off[1])
         thr = math.radians(sharp)
         for nf, _ in newf:
             for e in nf.edges:

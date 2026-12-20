@@ -1,17 +1,14 @@
-// Hearthvale stylised material: soft 3-band painterly ramp, warm rim, cool shadows,
-// subtle painted noise and a vertical gradient tint. Emission for lanterns/crystals/windows.
+// Hearthvale stylised PBR material: textured (albedo / normal / roughness / AO, UV or triplanar) with the
+// soft painterly light — 3-band ramp, warm rim, cool shadows — plus painted variation and emission.
 shader_type spatial;
 render_mode blend_mix, depth_draw_opaque, cull_back;
 
 #include "res://src/lookdev/shaders/lookdev_common.gdshaderinc"
+#include "res://src/lookdev/shaders/lookdev_tex.gdshaderinc"
 
 group_uniforms Surface;
 uniform vec4 albedo : source_color = vec4(1.0);
-uniform sampler2D albedo_tex : source_color, filter_linear_mipmap, repeat_enable;
-uniform bool use_albedo_tex = false;
 uniform bool use_vertex_color = false;
-uniform vec3 uv1_scale = vec3(1.0);
-uniform vec3 uv1_offset = vec3(0.0);
 uniform float roughness : hint_range(0.0, 1.0) = 0.85;
 uniform float metallic : hint_range(0.0, 1.0) = 0.0;
 uniform float alpha_scissor : hint_range(0.0, 1.0) = 0.0;
@@ -33,21 +30,17 @@ uniform float saturation : hint_range(0.0, 2.0) = 1.05;
 group_uniforms;
 
 varying vec3 v_obj;
-varying vec3 v_world;
 varying vec4 v_col;
 
 void vertex() {
-	UV = UV * uv1_scale.xy + uv1_offset.xy;
 	v_obj = VERTEX;
-	v_world = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	v_col = COLOR;
+	LD_TEX_VERTEX
 }
 
 void fragment() {
-	vec4 base = albedo;
-	if (use_albedo_tex) {
-		base *= texture(albedo_tex, UV);
-	}
+	LdTex t = ld_tex_sample(UV, ld_wpos, ld_wnrm);
+	vec4 base = albedo * vec4(t.albedo, t.alpha);
 	if (use_vertex_color) {
 		base *= v_col;
 	}
@@ -57,20 +50,30 @@ void fragment() {
 	vec3 c = base.rgb;
 	float g = clamp((v_obj.y - grad_bottom) / max(grad_top - grad_bottom, 0.001), 0.0, 1.0);
 	c *= mix(vec3(1.0), mix(bottom_tint, top_tint, smoothstep(0.0, 1.0, g)), grad_strength);
-	float n = ld_fbm3(v_world * noise_scale);
+	float n = ld_fbm3(ld_wpos * noise_scale);
 	c *= 1.0 + (n - 0.5) * 2.0 * noise_strength;
 	float l = dot(c, vec3(0.299, 0.587, 0.114));
 	c = max(mix(vec3(l), c, saturation), vec3(0.0));
 	ALBEDO = c;
-	ROUGHNESS = roughness;
+	ROUGHNESS = t.rough >= 0.0 ? t.rough : roughness;
 	METALLIC = metallic;
-	SPECULAR = 0.25;
+	SPECULAR = 0.3;
+	AO = t.ao;
+	AO_LIGHT_AFFECT = 0.35;
+	if (use_normal_tex) {
+		if (use_triplanar) {
+			NORMAL = normalize((VIEW_MATRIX * vec4(t.wnormal, 0.0)).xyz);
+		} else {
+			NORMAL_MAP = t.nmap;
+			NORMAL_MAP_DEPTH = normal_strength;
+		}
+	}
 	vec3 e = emission.rgb * emission_energy;
 	if (use_emission_tex) {
 		e *= texture(emission_tex, UV).rgb;
 	}
 	if (emission_pulse > 0.0) {
-		e *= 1.0 + emission_pulse * sin(TIME * 1.7 + dot(v_world, vec3(0.7, 0.4, 0.9)));
+		e *= 1.0 + emission_pulse * sin(TIME * 1.7 + dot(ld_wpos, vec3(0.7, 0.4, 0.9)));
 	}
 	EMISSION = e;
 }
@@ -78,4 +81,10 @@ void fragment() {
 void light() {
 	ld_light(NORMAL, LIGHT, VIEW, LIGHT_COLOR, ATTENUATION, LIGHT_IS_DIRECTIONAL,
 			0.0, 0.0, vec3(0.0), 1.0, DIFFUSE_LIGHT, SPECULAR_LIGHT);
+	// roughness-aware sheen so polished metal/glass glint and rough plaster doesn't
+	float r = clamp(ROUGHNESS, 0.05, 1.0);
+	vec3 H = normalize(LIGHT + VIEW);
+	float ndh = clamp(dot(NORMAL, H), 0.0, 1.0);
+	float spec = pow(ndh, mix(256.0, 8.0, r)) * (1.0 - r) * 1.2;
+	SPECULAR_LIGHT += LIGHT_COLOR / PI * smoothstep(0.2, 0.6, spec) * ATTENUATION * (1.0 - r);
 }

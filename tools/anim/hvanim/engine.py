@@ -46,9 +46,30 @@ class R:
 
 
 class Q:
-    """Raw basis quaternion (already in bone-local rest-relative space)."""
+    """Raw basis quaternion (already in bone-local rest-relative space) - KayKit rig only."""
     def __init__(self, q):
         self.q = Quaternion(q)
+
+
+class RQ:
+    """Rotation of a bone in its parent-at-rest space, as an armature-space delta quaternion (rig independent)."""
+    def __init__(self, q):
+        self.q = Quaternion(q)
+
+    def quat(self):
+        return self.q.copy()
+
+
+# finger poses: curl per finger (thumb, index, middle, ring, little) 0..1, spread 0..1
+HANDS = {
+    "relaxed": (0.25, 0.25, 0.32, 0.38, 0.45, 0.15),
+    "fist": (0.8, 0.9, 0.95, 0.95, 0.95, 0.0),      # gripping a tool handle
+    "hold": (0.55, 0.6, 0.65, 0.7, 0.75, 0.05),     # holding food / a mug / a fish
+    "point": (0.7, 0.0, 0.95, 0.95, 0.95, 0.0),
+    "open": (0.05, 0.0, 0.02, 0.04, 0.06, 0.8),
+    "flat": (0.1, 0.02, 0.02, 0.02, 0.02, 0.1),     # clap, pat, palms on a seat
+    "cup": (0.35, 0.4, 0.45, 0.5, 0.55, 0.1),
+}
 
 
 def _frame(y, z_hint):
@@ -63,8 +84,11 @@ def _frame(y, z_hint):
 
 
 class Hand:
-    def __init__(self, pos, fingers=None, back=None, rot=None):
+    """face=True: the target touches the face (mouth, chin, eyes) and is remapped relative to the head."""
+    def __init__(self, pos, fingers=None, back=None, rot=None, face=False, world=False):
         self.pos = Vector(pos)
+        self.face = face
+        self.world = world   # world-fixed surface (counter top, seat): no proportion remap
         self.fingers = Vector(fingers) if fingers is not None else None
         self.back = Vector(back) if back is not None else None
         self.rot = rot  # raw wrist rotation (armature space) if given
@@ -125,7 +149,7 @@ ARM_FK = ["upperarm.l", "lowerarm.l", "wrist.l", "hand.l", "upperarm.r", "lowera
 
 class Clip:
     def __init__(self, name, length, keys, loop=False, tool="", impact=None, events=None, delay=None,
-                 replaces="", notes="", held_l="", hips_lead=True, props=None):
+                 replaces="", notes="", held_l="", hips_lead=True, props=None, fingers=None):
         if loop:
             # loops must be a whole number of frames so the last baked frame == the first
             snapped = max(1, round(length * FPS)) / FPS
@@ -138,6 +162,7 @@ class Clip:
         if delay:
             self.delay.update(delay)
         self.replaces, self.notes = replaces, notes
+        self.fingers = fingers or {}   # default hand shapes per side, e.g. {"r": "hold"}
         self.props = props or []   # preview only: [(gltf path, (x, y, z) armature, rot_z_deg)]
 
 
@@ -148,6 +173,8 @@ class Engine:
         self.grip_y = 0.0
         self.tool_front = (-1, 0, 0)
         self._cur_hips = Vector()
+        from .remap import Remap
+        self.remap = Remap(rig)
         self.B = rig.B
         # default pole positions
         self.default_poles = {
@@ -156,16 +183,17 @@ class Engine:
 
     # ------------------------------------------------------------ resolve specs -> numeric
     def fk_quat(self, bone, spec):
+        """-> armature-space delta rotation (in parent-at-rest space)."""
         if isinstance(spec, Q):
-            return spec.q.copy()
-        Bq = self.B[bone].to_quaternion()
-        return Bq.inverted() @ spec.quat() @ Bq
+            Bq = self.B[bone].to_quaternion()
+            return Bq @ spec.q @ Bq.inverted()
+        return spec.quat()
 
     def hand_value(self, side, spec):
         """-> (wrist_head_pos, wrist_rot) armature space"""
         rel = self.rig.slot_rel[side]
         if isinstance(spec, Tool) and spec.auto:
-            sh = self.B["upperarm." + side].to_translation() + Vector(self._cur_hips)
+            sh = self.remap.shoulder(side)
             y = Vector(spec.shaft).normalized()
             best = None
             for a in range(-int(spec.auto), int(spec.auto) + 1, 10):
@@ -188,7 +216,7 @@ class Engine:
             T = (wb @ tb.inverted()).to_quaternion()
             H = T @ Quaternion((0, 1, 0), math.radians(self.grip_y)).inverted()
             W = H @ rel.to_quaternion().inverted()
-            wpos = spec.pos - W @ rel.to_translation()
+            wpos = self.remap.hand(side, spec.pos) - W @ rel.to_translation()
             return (wpos, W)
         if isinstance(spec, Hand):
             if spec.rot is not None:
@@ -199,7 +227,9 @@ class Engine:
                 z = (zb - y * zb.dot(y)).normalized()
                 x = y.cross(z).normalized()
                 W = Matrix((x, y, z)).transposed().to_quaternion()
-            wpos = spec.pos - W @ rel.to_translation()
+            W = W @ self.rig.hand_c[side]
+            tgt = spec.pos if spec.world else self.remap.hand(side, spec.pos, spec.face)
+            wpos = tgt - W @ rel.to_translation()
             return (wpos, W)
         raise TypeError(spec)
 
@@ -207,16 +237,29 @@ class Engine:
         b = "foot." + side
         base = self.B[b].to_translation()
         rot = spec.rot.quat() @ self.B[b].to_quaternion()
-        return (base + spec.off, rot)
+        if self.remap.on and self.remap.seated:
+            return (self.remap.foot_world(side, spec.off), rot)
+        return (base + self.remap.foot_off(spec.off), rot)
 
     def resolve(self, ch, spec, pose=None):
         if pose is not None:
             hl = pose.get("hips_loc")
             self._cur_hips = Vector(hl) if hl is not None and not isinstance(hl, R) else Vector()
+            def _q(n):
+                sp = pose.get(n)
+                return self.fk_quat(n, sp) if sp is not None else Quaternion()
+            self.remap.set_pose(self._cur_hips, _q("hips"), pose.get("_seated", False), _q("spine"), _q("chest"), _q("head"))
+        if ch in ("fingers_l", "fingers_r"):
+            v = HANDS[spec] if isinstance(spec, str) else spec
+            return ("v", Vector(v))
         if ch in ("legik",):
             return ("v", Vector((float(spec), 0.0, 0.0)))
-        if ch in ("hips_loc",) or ch.startswith("elbow_") or ch.startswith("knee_"):
-            return ("v", Vector(spec))
+        if ch == "hips_loc":
+            return ("v", self.remap.hips_loc(Vector(spec)))
+        if ch.startswith("elbow_"):
+            return ("v", self.remap.hand(ch[-1], Vector(spec)))
+        if ch.startswith("knee_"):
+            return ("v", self.remap.knee(Vector(spec)))
         if ch in ("hand_l", "hand_r"):
             if isinstance(spec, OnTool):
                 return ("ontool", spec)
@@ -224,6 +267,13 @@ class Engine:
         if ch in ("foot_l", "foot_r"):
             return ("pr",) + self.foot_value(ch[-1], spec)
         return ("q", self.fk_quat(ch, spec))
+
+    def auto_fingers(self, clip, side, pose):
+        h = pose.get("hand_" + side)
+        if isinstance(h, (Tool, OnTool)):
+            return "fist"
+        fd = getattr(clip, "fingers", None) or {}
+        return fd.get(side, "relaxed")
 
     def default_spec(self, c):
         """Neutral value for a channel a key doesn't mention."""
@@ -247,8 +297,12 @@ class Engine:
         chans = []
         for k in clip.keys:
             for c in k.pose:
-                if c not in chans:
+                if c not in chans and not c.startswith("_"):
                     chans.append(c)
+        if self.rig.has_fingers():
+            for s_ in "lr":
+                if "fingers_" + s_ not in chans:
+                    chans.append("fingers_" + s_)
         keys = list(clip.keys)
         if clip.loop and abs(keys[-1].t - clip.length) > 1e-6:
             keys.append(Key(clip.length, keys[0].pose, keys[0].ease, keys[0].stop))
@@ -256,7 +310,10 @@ class Engine:
         for c in chans:
             pts = []
             for k in keys:
-                spec = k.pose[c] if c in k.pose else self.default_spec(c)
+                if c.startswith("fingers_") and c not in k.pose:
+                    spec = self.auto_fingers(clip, c[-1], k.pose)
+                else:
+                    spec = k.pose[c] if c in k.pose else self.default_spec(c)
                 if spec is None:
                     continue
                 pts.append((k.t, self.resolve(c, spec, k.pose), k.ease, k.stop))
@@ -363,17 +420,19 @@ class Engine:
         arm_ik = {"l": "hand_l" in tracks, "r": "hand_r" in tracks}
         self.rig.set_ik(arm_ik["l"], arm_ik["r"], True)
         for s_ in "lr":
-            pb["lowerleg." + s_].constraints["IK"].influence = 1.0
-            pb["foot." + s_].constraints["ROT"].influence = 1.0
+            pb[self.rig.actual("lowerleg." + s_)].constraints["IK"].influence = 1.0
+            pb[self.rig.actual("foot." + s_)].constraints["ROT"].influence = 1.0
         E = self.rig.empties
         # defaults
+        self.remap.set_pose(Vector(), Quaternion(), False)
         for s in "lr":
             fv = self.foot_value(s, Foot())
             E["T_foot_" + s].location = fv[0]
             E["T_foot_" + s].rotation_quaternion = fv[1]
-            E["P_knee_" + s].location = self.default_poles["knee_" + s] + Vector((0, 0, 0))
-            E["P_elbow_" + s].location = self.default_poles["elbow_" + s]
+            E["P_knee_" + s].location = self.remap.knee(self.default_poles["knee_" + s])
+            E["P_elbow_" + s].location = self.remap.hand(s, self.default_poles["elbow_" + s])
         ontool = None
+        rig = self.rig
         for c, pts in tracks.items():
             dl = clip.delay.get(c, 0.0)
             tt = t - dl
@@ -381,15 +440,21 @@ class Engine:
                 tt = min(max(tt, 0.0), clip.length)
             v = self.sample(pts, tt, clip.loop, clip.length)
             if v[0] == "q":
-                pb[c].rotation_quaternion = v[1]
+                for bn, w in rig.parts(c):
+                    q = Quaternion().slerp(v[1], w) if w < 0.999 else v[1]
+                    Bq = rig.Bact[bn].to_quaternion()
+                    pb[bn].rotation_quaternion = Bq.inverted() @ q @ Bq
+            elif c in ("fingers_l", "fingers_r"):
+                self.apply_fingers(c[-1], v[1])
             elif c == "legik":
                 w = min(1.0, max(0.0, v[1].x))
                 for s_ in "lr":
-                    pb["lowerleg." + s_].constraints["IK"].influence = w
-                    pb["foot." + s_].constraints["ROT"].influence = w
+                    pb[rig.actual("lowerleg." + s_)].constraints["IK"].influence = w
+                    pb[rig.actual("foot." + s_)].constraints["ROT"].influence = w
             elif c == "hips_loc":
-                Bq = self.B["hips"].to_quaternion()
-                pb["hips"].location = Bq.inverted() @ v[1]
+                hb = rig.actual("hips")
+                Bq = rig.Bact[hb].to_quaternion()
+                pb[hb].location = Bq.inverted() @ v[1]
             elif c.startswith("elbow_") or c.startswith("knee_"):
                 key = ("P_elbow_" if c.startswith("elbow") else "P_knee_") + c[-1]
                 E[key].location = v[1]
@@ -406,7 +471,7 @@ class Engine:
         if ontool:
             side, spec = ontool
             # right handslot evaluated frame
-            M = A.pose.bones["handslot.r"].matrix
+            M = self.rig.slot_matrix("r")
             H = M.to_quaternion()
             y = H @ Vector((0, 1, 0))
             Hl = H
@@ -416,14 +481,15 @@ class Engine:
                 Hl = Quaternion(y, math.radians(spec.roll)) @ Hl
             rel = self.rig.slot_rel["l"]
             W = Hl @ rel.to_quaternion().inverted()
-            sh = A.pose.bones["upperarm.l"].head
+            sh = A.pose.bones[self.rig.actual("upperarm.l")].head
+            reach = self.remap.arm_reach("l")
             # slide the left hand along the shaft (nearest to the authored spot) until it is reachable
             best = None
             for k in range(0, 13):
                 for sgn in ((1,) if k == 0 else (1, -1)):
                     sv = spec.s + sgn * k * 0.02
                     wp = M.to_translation() + y * sv - W @ rel.to_translation()
-                    if (wp - sh).length <= 0.485:
+                    if (wp - sh).length <= reach:
                         best = wp
                         break
                 if best is not None:
@@ -434,14 +500,28 @@ class Engine:
             E["T_hand_l"].rotation_quaternion = W
             bpy.context.view_layer.update()
 
+    def apply_fingers(self, side, v):
+        pb = self.arm.pose.bones
+        curl_ang = {0: 70.0, 1: 90.0, 2: 60.0}
+        thumb_ang = {0: 30.0, 1: 40.0, 2: 45.0}
+        order = {"Thumb": 0, "Index": 1, "Middle": 2, "Ring": 3, "Little": 4}
+        spread_sign = {"Index": 1.0, "Middle": 0.2, "Ring": -0.6, "Little": -1.0, "Thumb": 1.2}
+        for b, fi, k, axis, back in self.rig.fingers[side]:
+            c = v[order[fi]]
+            ang = (thumb_ang if fi == "Thumb" else curl_ang)[k] * c
+            q = Quaternion(axis, math.radians(ang))
+            if k == 0 and len(v) > 5:
+                sp = spread_sign[fi] * v[5] * 9.0 * (1 if side == "l" else -1)
+                q = Quaternion(back, math.radians(sp)) @ q
+            Bq = self.rig.Bact[b].to_quaternion()
+            pb[b].rotation_quaternion = Bq.inverted() @ q @ Bq
+
     def read_basis(self):
         """Evaluated pose (with constraints) -> per-bone (loc, quat) basis."""
         A = self.arm
         out = {}
         mats = {b.name: b.matrix.copy() for b in A.pose.bones}
         for b in A.data.bones:
-            if b.name not in DEFORM_SET:
-                continue
             M = mats[b.name]
             if b.parent:
                 base = mats[b.parent.name] @ self.rig.rest_rel[b.name]
@@ -462,7 +542,8 @@ class Engine:
             t = min(f / FPS, clip.length)
             self.apply(clip, tracks, t)
             for s in "lr":
-                for ch, bone, emp in (("hand_" + s, "wrist." + s, "T_hand_" + s), ("foot_" + s, "foot." + s, "T_foot_" + s)):
+                for ch, bone, emp in (("hand_" + s, self.rig.actual("wrist." + s), "T_hand_" + s),
+                                      ("foot_" + s, self.rig.actual("foot." + s), "T_foot_" + s)):
                     if ch in tracks or (ch.startswith("foot") and "legik" not in tracks):
                         err = (pb[bone].head - self.rig.empties[emp].location).length
                         if err > worst.get(ch, (0, 0))[0]:
@@ -485,7 +566,7 @@ class Engine:
         bpy.context.view_layer.update()
 
 
-from .rig import DEFORM
+from .rig import LOGICAL as DEFORM
 DEFORM_SET = set(DEFORM)
 
 
@@ -501,9 +582,9 @@ def reverse_keys(keys, length):
     return out
 
 
-def frames_to_json(clip, frames):
+def frames_to_json(clip, frames, rig=None):
     bones = {}
-    for name in DEFORM:
+    for name in frames[0].keys():
         rot = []
         loc = []
         for fr in frames:
@@ -520,7 +601,22 @@ def frames_to_json(clip, frames):
     events = {e: round(v * k, 4) for e, v in (clip.events or {}).items()}
     return {"name": clip.name, "fps": FPS, "length": real, "loop": clip.loop, "frames": len(frames),
             "impact": impact, "events": events, "held": clip.tool, "replaces": clip.replaces,
-            "notes": clip.notes, "speed": getattr(clip, "speed", None), "bones": bones}
+            "notes": clip.notes, "speed": getattr(clip, "speed", None), "bones": bones,
+            "rig": rig.p["name"] if rig else "kaykit", "skel_path": rig.p["skel_path"] if rig else "Rig/Skeleton3D",
+            "pos_bones": [n for n in (rig.actual("root"), rig.actual("hips")) if n] if rig else ["root", "hips"],
+            "rest": _rest_json(rig) if rig else None}
+
+
+def _rest_json(rig):
+    """Godot-space local rest per bone (parentless bones get the Blender Z-up -> glTF Y-up conversion)."""
+    import math as _m
+    C = Matrix.Rotation(_m.radians(-90), 4, 'X')
+    out = {}
+    for b in rig.arm.data.bones:
+        M = rig.rest_rel[b.name] if b.parent else C @ b.matrix_local
+        loc, q, _ = M.decompose()
+        out[b.name] = [[round(v, 6) for v in loc], [round(q.w, 6), round(q.x, 6), round(q.y, 6), round(q.z, 6)]]
+    return out
 
 
 def baked_from_json(d):

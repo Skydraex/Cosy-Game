@@ -34,6 +34,8 @@ var _appear_tw: Tween
 var _frame_t := 0.0
 var _talk_t := 0.0
 var _last_choices: Array = []
+var _voice_t := 0.0
+var voice_pitch := 1.0
 
 func _ready() -> void:
 	layer = 12
@@ -44,6 +46,7 @@ func _ready() -> void:
 # ------------------------------------------------------------------ public
 func open_for(v: Dictionary, hearts_level: int, hearts_progress: float) -> void:
 	_name.text = String(v.get("name", "?"))
+	voice_pitch = float(v.get("voice_pitch", 1.0))
 	_title.text = String(v.get("title", ""))
 	_title.visible = _title.text != ""
 	var pc := Color(String(v.get("portrait_color", "#c4925f")))
@@ -153,9 +156,7 @@ func _input(e: InputEvent) -> void:
 			close_requested.emit()
 		elif k.physical_keycode == KEY_E or k.keycode == KEY_SPACE or k.keycode == KEY_ENTER or k.keycode == KEY_KP_ENTER:
 			var fo := get_viewport().gui_get_focus_owner()
-			if _choice_count > 0 and not _typing and fo is Button and _choices.is_ancestor_of(fo) and k.physical_keycode != KEY_E:
-				(fo as Button).pressed.emit()
-			elif _choice_count > 0 and not _typing and k.physical_keycode == KEY_E and fo is Button and _choices.is_ancestor_of(fo):
+			if _choice_count > 0 and not _typing and fo is Button and _choices.is_ancestor_of(fo):
 				(fo as Button).pressed.emit()
 			else:
 				_skip_or_advance()
@@ -181,6 +182,11 @@ func _on_catcher_input(e: InputEvent) -> void:
 func _process(delta: float) -> void:
 	if not is_open: return
 	_frame_t += delta
+	if _typing:
+		_voice_t -= delta
+		if _voice_t <= 0.0:
+			_voice_t = randf_range(0.075, 0.105)
+			Audio.play("talk", null, -5.0, voice_pitch * randf_range(0.95, 1.06))
 	# portrait: gentle idle sway so the bust feels alive
 	if _model:
 		_model.rotation.y = sin(_frame_t * 0.6) * 0.12

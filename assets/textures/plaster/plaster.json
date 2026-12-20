@@ -1,0 +1,8 @@
+{
+ "tile_m": 2.0,
+ "size": 2048,
+ "group": "plaster",
+ "tint_ready": true,
+ "notes": "tint-ready warm white plaster, cracks, brick peeking through",
+ "source": "procedural (tools/materials), Hearthvale original"
+}

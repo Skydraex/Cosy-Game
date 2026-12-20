@@ -32,6 +32,9 @@ var porch_light: OmniLight3D = null
 var interior_light: OmniLight3D = null
 var body: StaticBody3D = null
 var furniture: Node3D = null
+var fireplace: Node3D = null
+var fire_light: OmniLight3D = null
+var _fire_t := 0.0
 var _parts_in_order: Array = []
 
 ## ctx: {origin: Vector3, rooms: Dictionary rid->data, doors: Dictionary key->true, front: String, ghost: bool}
@@ -43,11 +46,11 @@ func build(room_id: String, d: Dictionary, ctx: Dictionary) -> void:
 	ghost = bool(ctx.get("ghost", false))
 	name = ("Ghost_" if ghost else "Room_") + rid
 	var n := size
-	var h := HouseKit.half(n)
+	var h: float = HouseKit.half(n)
 	var origin: Vector3 = ctx.origin
 	position = origin + Vector3((int(d.gx) + n * 0.5) * HouseKit.U, 0.0, (int(d.gz) + n * 0.5) * HouseKit.U)
 	rotation.y = -int(d.get("rot", 0)) * PI * 0.5
-	var st := HouseKit.style(style_i)
+	var st: Dictionary = HouseKit.style(style_i)
 
 	floor_node = HouseKit.piece("floor_%d" % n)
 	if floor_node:
@@ -60,6 +63,8 @@ func build(room_id: String, d: Dictionary, ctx: Dictionary) -> void:
 		body.name = "Body"
 		body.collision_layer = 1
 		body.collision_mask = 0
+		body.set_meta("surface", "wood")
+		body.add_to_group("surface_wood")
 		add_child(body)
 		_box(Vector3(n * HouseKit.U, 0.36, n * HouseKit.U), Vector3(0, HouseKit.FLOOR_Y - 0.18, 0), Basis.IDENTITY)
 
@@ -71,12 +76,12 @@ func build(room_id: String, d: Dictionary, ctx: Dictionary) -> void:
 		add_child(sn)
 		sides[side] = sn
 		for i in n:
-			var lx := -h + HouseKit.U * (i + 0.5)
-			var info := edge_info(side, i, ctx)
+			var lx: float = -h + HouseKit.U * (i + 0.5)
+			var info: Dictionary = edge_info(side, i, ctx)
 			var kind: String = info.kind
 			segment_kind[side + str(i)] = kind
 			var piece_name := "wall_" + ("plain_a" if kind == "plain" and (i + si) % 2 == 0 else ("plain_b" if kind == "plain" else kind))
-			var seg := HouseKit.piece(piece_name)
+			var seg: Node3D = HouseKit.piece(piece_name)
 			if seg:
 				seg.name = "Seg%d" % i
 				seg.position = Vector3(lx, 0, -h)
@@ -93,18 +98,21 @@ func build(room_id: String, d: Dictionary, ctx: Dictionary) -> void:
 				_segment_collision(sn, lx, h, kind)
 			if kind == "door":
 				_add_front_door(sn, lx, h)
-		var cp := HouseKit.piece("corner")
+		var cp: Node3D = HouseKit.piece("corner")
 		if cp:
 			cp.name = "Corner"
 			cp.position = Vector3(-h, 0, -h)
 			sn.add_child(cp)
 			corners.append(cp)
 
+	if n >= 5:
+		_add_fireplace(n, h)
+
 	roof = HouseKit.piece("roof_%d_%s" % [n, st.kind])
 	if roof:
 		roof.name = "Roof"
 		add_child(roof)
-		var ch := roof.find_child("Chimney*", true, false)
+		var ch: Node = roof.find_child("Chimney*", true, false)
 		if ch: ch.visible = bool(st.chimney)
 		_parts_in_order.append(roof)
 	HouseKit.set_tints(self, st.roof, st.plaster)
@@ -123,10 +131,10 @@ func build(room_id: String, d: Dictionary, ctx: Dictionary) -> void:
 
 ## What a wall segment should be. Returns {kind, key, free (connector with nothing attached)}.
 func edge_info(side: String, i: int, ctx: Dictionary) -> Dictionary:
-	var e := HouseRoom.segment_edge(data, side, i)
+	var e: Dictionary = HouseRoom.segment_edge(data, side, i)
 	var key: String = e.key
 	var beyond: Vector2 = e.beyond
-	var neighbour := HouseRoom.room_at_cell(ctx.rooms, int(floor(beyond.x)), int(floor(beyond.y)), rid) != ""
+	var neighbour: bool = HouseRoom.room_at_cell(ctx.rooms, int(floor(beyond.x)), int(floor(beyond.y)), rid) != ""
 	var kind := "plain"
 	if ctx.doors.has(key):
 		kind = "arch"
@@ -150,8 +158,8 @@ static func segment_edge(d: Dictionary, side: String, i: int) -> Dictionary:
 	var c := Vector2(int(d.gx) + n * 0.5, int(d.gz) + n * 0.5)
 	var local := Vector2(-n * 0.5 + i + 0.5, -n * 0.5)
 	var yaw: float = HouseKit.SIDE_YAW[side] - int(d.get("rot", 0)) * PI * 0.5
-	var p := _rot(local, yaw)
-	var o := _rot(Vector2(0, -1), yaw)
+	var p: Vector2 = _rot(local, yaw)
+	var o: Vector2 = _rot(Vector2(0, -1), yaw)
 	var out := Vector2i(roundi(o.x), roundi(o.y))
 	var mid := c + p
 	return {"key": "%d,%d" % [roundi(mid.x * 2.0), roundi(mid.y * 2.0)], "mid": mid, "out": out,
@@ -180,13 +188,13 @@ func _box(sz: Vector3, pos: Vector3, basis: Basis) -> void:
 
 func _segment_collision(sn: Node3D, lx: float, h: float, kind: String) -> void:
 	var B := Basis(Vector3.UP, sn.rotation.y)
-	var zc := -h + HouseKit.T * 0.5
-	var H := HouseKit.WALL_H
+	var zc: float = -h + HouseKit.T * 0.5
+	var H: float = HouseKit.WALL_H
 	if kind == "arch" or kind == "door":
-		var jw := 0.75 - HouseKit.OPEN_HALF
+		var jw: float = 0.75 - HouseKit.OPEN_HALF
 		for s in [-1.0, 1.0]:
 			_box(Vector3(jw, H, HouseKit.T + 0.1), B * Vector3(lx + s * (HouseKit.OPEN_HALF + jw * 0.5), H * 0.5, zc), B)
-		var ly := HouseKit.ARCH_SPRING + 0.4
+		var ly: float = HouseKit.ARCH_SPRING + 0.4
 		_box(Vector3(HouseKit.U, H - ly, HouseKit.T + 0.1), B * Vector3(lx, (ly + H) * 0.5, zc), B)
 	else:
 		_box(Vector3(HouseKit.U, H + 0.3, HouseKit.T + 0.1), B * Vector3(lx, H * 0.5 - 0.15, zc), B)
@@ -194,7 +202,7 @@ func _segment_collision(sn: Node3D, lx: float, h: float, kind: String) -> void:
 # ------------------------------------------------------------------ front door + lights
 func _add_front_door(sn: Node3D, lx: float, h: float) -> void:
 	if ghost:
-		var leaf := HouseKit.piece("door_leaf")
+		var leaf: Node3D = HouseKit.piece("door_leaf")
 		if leaf:
 			leaf.position = Vector3(lx - HouseKit.OPEN_HALF + 0.025, 0, -h + HouseKit.T * 0.5)
 			sn.add_child(leaf)
@@ -203,7 +211,7 @@ func _add_front_door(sn: Node3D, lx: float, h: float) -> void:
 	door.name = "FrontDoor"
 	door.position = Vector3(lx - HouseKit.OPEN_HALF + 0.025, 0, -h + HouseKit.T * 0.5)
 	sn.add_child(door)
-	var lamp := HouseKit.piece("porch_light")
+	var lamp: Node3D = HouseKit.piece("porch_light")
 	if lamp:
 		lamp.name = "PorchLight"
 		lamp.position = Vector3(lx - 0.75, 0, -h - 0.05)
@@ -216,6 +224,7 @@ func _add_front_door(sn: Node3D, lx: float, h: float) -> void:
 		lamp.add_child(porch_light)
 
 func set_night(v: float) -> void:
+	_night = v
 	if interior_light:
 		interior_light.light_energy = 1.7 * v
 		interior_light.visible = v > 0.01
@@ -228,6 +237,50 @@ func set_night(v: float) -> void:
 			if l:
 				l.light_energy = 1.3 * v
 				l.visible = v > 0.01
+
+# ------------------------------------------------------------------ fireplace
+## A stone hearth against the first plain inner wall segment near the middle of a side (N, W, E, S order).
+func _add_fireplace(n: int, h: float) -> void:
+	var mid := n / 2
+	for side in ["N", "W", "E", "S"]:
+		for off in [0, -1, 1, -2, 2]:
+			var i: int = mid + off
+			if i < 1 or i > n - 2: continue
+			if segment_kind.get(side + str(i), "") != "plain": continue
+			if segment_kind.get(side + str(i - 1), "") == "door" or segment_kind.get(side + str(i + 1), "") == "door": continue
+			var fp: Node3D = HouseKit.piece("fireplace")
+			if fp == null: return
+			var sn: Node3D = sides[side]
+			var lx: float = -h + HouseKit.U * (i + 0.5)
+			fp.name = "Fireplace"
+			fp.position = Vector3(lx, 0, -h)
+			sn.add_child(fp)
+			fireplace = fp
+			_parts_in_order.append(fp)
+			if ghost: return
+			var B := Basis(Vector3.UP, sn.rotation.y)
+			_box(Vector3(1.6, HouseKit.WALL_H, 0.62), B * Vector3(lx, HouseKit.WALL_H * 0.5, -h + HouseKit.T + 0.31), B)
+			fire_light = OmniLight3D.new()
+			fire_light.name = "FireLight"
+			fire_light.light_color = Color(1.0, 0.6, 0.3)
+			fire_light.light_energy = 1.4
+			fire_light.omni_range = 5.5
+			fire_light.position = Vector3(0, 0.6, HouseKit.T + 0.75)
+			fp.add_child(fire_light)
+			HouseFx.audio("emitter", ["fire", fp, Vector3(0, 0.5, HouseKit.T + 0.4), -6.0, 18.0])
+			set_process(true)
+			return
+
+func _process(delta: float) -> void:
+	if fire_light == null: return
+	_fire_t += delta
+	var f := 0.85 + 0.15 * sin(_fire_t * 11.0) * sin(_fire_t * 6.3 + 1.7) + randf_range(-0.04, 0.04)
+	fire_light.light_energy = (1.1 + _night * 1.2) * f
+	var fire := fireplace.find_child("Fire", true, false) as Node3D
+	if fire:
+		fire.scale = Vector3(1.0, 0.9 + 0.15 * sin(_fire_t * 9.0) * sin(_fire_t * 4.1), 1.0)
+
+var _night := 0.0
 
 # ------------------------------------------------------------------ furniture
 func _build_furniture(list: Array) -> void:
@@ -246,6 +299,7 @@ func _build_furniture(list: Array) -> void:
 		var m: Node3D = load(def.path).instantiate()
 		m.scale = Vector3.ONE * float(def.scale)
 		holder.add_child(m)
+		HouseRoom._lookdev(m)
 		if def.has("box"):
 			var sb := StaticBody3D.new()
 			sb.collision_mask = 0
@@ -266,11 +320,25 @@ func _build_furniture(list: Array) -> void:
 			holder.add_child(l)
 		furniture.add_child(holder)
 
+static var _ld = null
+
+## Lookdev's stylised conversion for KayKit furniture (textures by material name), if Lookdev is present.
+static func _lookdev(n: Node) -> void:
+	if _ld == null:
+		_ld = false
+		var path := "res://src/lookdev/lookdev.gd"
+		if ResourceLoader.exists(path):
+			var s: Script = load(path)
+			if s and s.get_script_method_list().any(func(m): return m.name == "apply"):
+				_ld = s
+	if _ld is Script:
+		_ld.call("apply", n, "kaykit")
+
 # ------------------------------------------------------------------ cut-away / ghost / fx
 ## All geometry belonging to a side (its segments + the two corners touching it).
 func side_geoms(side: String) -> Array:
-	var out := HouseKit.geoms(sides[side])
-	var si := HouseKit.SIDES.find(side)
+	var out: Array = HouseKit.geoms(sides[side])
+	var si: int = HouseKit.SIDES.find(side)
 	# corner of the next side sits at this side's +X end
 	var nxt: Node3D = corners[(si + 1) % 4] if corners.size() == 4 else null
 	if nxt: HouseKit.geoms(nxt, out)
@@ -310,7 +378,7 @@ func play_build_anim() -> void:
 			get_tree().create_timer(land).timeout.connect(func():
 				if is_inside_tree():
 					HouseFx.dust(get_parent(), global_position, size * HouseKit.U * 0.55)
-					HouseFx.sound("craft", global_position))
+					HouseFx.sound("build_pop", global_position))
 		else:
 			var target := node.scale
 			node.scale = Vector3(target.x * 0.05, target.y * 0.05, target.z * 0.05)
@@ -326,11 +394,11 @@ func play_build_anim() -> void:
 
 ## Interior footprint (world AABB) — inside the walls, floor to wall top.
 func interior_aabb() -> AABB:
-	var h := HouseKit.half(size) - HouseKit.T
+	var h: float = HouseKit.half(size) - HouseKit.T
 	var c := global_position
 	return AABB(Vector3(c.x - h, c.y + HouseKit.FLOOR_Y, c.z - h), Vector3(h * 2.0, HouseKit.WALL_H - HouseKit.FLOOR_Y, h * 2.0))
 
 ## Full footprint rect on the ground (XZ, world), boundary to boundary.
 func footprint() -> Rect2:
-	var h := HouseKit.half(size)
+	var h: float = HouseKit.half(size)
 	return Rect2(global_position.x - h, global_position.z - h, h * 2.0, h * 2.0)

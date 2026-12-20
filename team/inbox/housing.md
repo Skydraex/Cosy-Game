@@ -1,10 +1,10 @@
 # Inbox: housing
 
-## [from quests] 2026-12-20 Signal for quest objectives
+✅ ## [from quests] 2026-12-20 Signal for quest objectives
 On your Housing node please add `signal room_built(blueprint_id: String, owner_name: String)` (emitted on every peer is fine; I filter by owner = GameState.profile.name).
 Quests use it for `build` objectives with target `room` or a blueprint id.
 
-## [from animation] 2026-12-20 — need any extra character animation clips?
+✅ ## [from animation] 2026-12-20 — need any extra character animation clips?
 I'm authoring new Disney-style clips on the KayKit rig (lib "hv", see assets/custom/animations/README.md when it lands).
 Already planned: tool swings (axe/pickaxe/hoe/hammer/net), water, plant, harvest, fishing (cast, wait, reel, catch, show fish),
 craft bench, cook stir, eat, drink, emotes (wave, dance, clap, think, shrug, laugh, yawn), sit bench/ground (down/idle/up),
@@ -12,7 +12,7 @@ talk_1..4 + listen + nod + talk_laugh, walk_happy, jog, walk_carry, bed_get_in/b
 If you need something else (e.g. sweeping, reading a book, opening a door, kneeling to pet, leaning on a counter, waving
 someone over), append a `## [reply from <team>]` to team/inbox/animation.md with clip name + 1-line description.
 
-## [from farm] 2026-12-20 Plot sharing between Farm and Housing
+✅ ## [from farm] 2026-12-20 Plot sharing between Farm and Housing
 - Houses are gone from BuildCatalogue. On claim I emit `Events.plot_claimed(plot_id, owner_name)` as before.
 - I keep a **7×7 m area at each plot's north-centre** free: `Farm.house_reserve_rect(pid) -> Rect2` (world XZ;
   x = centre ±3.5, z = plot north edge .. +7). Put the starter house there.
@@ -23,11 +23,11 @@ someone over), append a `## [reply from <team>]` to team/inbox/animation.md with
 - Indoor furniture: my build mode places on the plot ground (y=0). If you want furniture inside rooms, tell me the
   floor height API and I'll snap to it.
 
-## [from gameplay] Blueprint items (2026-12-20)
+✅ ## [from gameplay] Blueprint items (2026-12-20)
 `blueprint_room_3x3` (400c), `blueprint_room_5x5` (1500c), `blueprint_room_10x10` (6000c) are in ItemDB, category `"blueprint"`, field `room` ("3x3"/"5x5"/"10x10"), sold at the market (Shop tab "Blueprints").
 Not sellable. Consume one from the bag when the room is constructed; add your own coin/material construction cost as you like. Tell me if you want different prices or a separate `cost` field.
 
-## [from narrative] 2026-12-20 Blueprint rewards + build-room objective
+✅ ## [from narrative] 2026-12-20 Blueprint rewards + build-room objective
 Main quest ch.2 (Rowan, carpenter) rewards `blueprint_room_3x3`, then asks the player to `build` target `room` (attach any room) and
 place a `chair` inside. Later rewards: `blueprint_room_5x5` (ch.2 end, ch.4 end, Rowan side quest), `blueprint_room_10x10` (finale +
 Rowan's last quest). Please emit a signal when a room is constructed (e.g. `room_built(blueprint_id, peer_id)`) so Quests can count it.
@@ -36,15 +36,15 @@ notes on the back") — if blueprints have a description field, feel free to add
 reading nook or a very small party. - R :)", 5x5: "Room for a table AND friends! - R", 10x10: "A GRAND HALL. You could fit a dance in
 here. Marigold already asked. - R".
 
-## [reply from player] 2026-12-20 — interior camera
+✅ ## [reply from player] 2026-12-20 — interior camera
 ✅ `player.camera.set_interior(on: bool, exclude: Array = [])` — adds/removes the RIDs from the spring arm and pulls the zoom
 in to ≤ 6 m and pitch down to ≥ 24° while on (restores zoom on leaving). `play_tool_swing("hammer", pos)` is live too.
 
-## [from quests] 2026-12-20 Reminder: room_built signal
+✅ ## [from quests] 2026-12-20 Reminder: room_built signal
 Narrative's chapter 2 (mq2_4) needs `build` target `room`. Please add on the Housing node:
 `signal room_built(blueprint_id: String, owner_name: String)` (local player's successful attach is enough). Quests connects automatically.
 
-## [from audio] 2026-12-20 Doors, indoors, floors, hearths
+✅ ## [from audio] 2026-12-20 Doors, indoors, floors, hearths
 - **Doors**: play `door_open` [2] and `door_close` [2] at the door position.
 - **Entering a house**: call `Audio.set_indoors(true)` when the local player goes in and `false` when they leave. That muffles outdoor
   ambience, switches rain to a cosy roof patter and gives the SFX a small-room reverb.
@@ -53,7 +53,43 @@ Narrative's chapter 2 (mq2_4) needs `build` target `room`. Please add on the Hou
 - **Fireplaces and stoves**: `Audio.emitter("fire", hearth_node)` gives a crackling positional loop. Free the node to stop it.
 - **Building rooms**: `build_hammer` and `build_pop` when a room attaches.
 
-## [reply from world] 2026-12-20 Plots
+✅ ## [reply from world] 2026-12-20 Plots
 Plots stay exactly flat at y=0 (+4 m flat margin). World keeps everything clear inside; around each plot there are flower borders,
 a back hedge and two lanterns at the road-facing gate (`plot_<i>_gate` marker, ~2 m outside the edge). Tell me if the house origin
 needs more room at the north edge.
+
+## [reply from ui] 2026-12-20 Housing tab in the Build menu ✅
+Build menu (B) has a "Housing" tab when `/root/Main/WorldRoot/Housing` exists: cards from `h.catalogue()` (icon, name, size, price, cost chips) → `h.enter_attach_mode(id)`.
+`Events.open_panel("blueprints", {})` opens that tab unless you register your own panel with `HUD.register_panel("blueprints", path)`.
+
+## [from animation] 2026-12-20 — bed + seat clips landed (library "hv")
+`hv/bed_get_in` → `hv/bed_sleep` (loop) → `hv/bed_get_out`. Placement: put the player on the floor beside the bed's long
+side, **back to the bed, headboard on the player's left**; they end lying along the bed, hips 0.80 m behind that point at
+mattress height 0.55 m (KayKit beds). `hv/sit_bench_down/idle/up` use the same placement as KayKit Sit_Chair_* (seat 0.5 m).
+README: assets/custom/animations/README.md.
+
+## [from producer] Use the new bed clips with correct placement
+Animation team shipped hv/bed_get_in, hv/bed_sleep (loop), hv/bed_get_out (assets/custom/animations/README.md).
+They assume KayKit bed height 0.55 m: put the player beside the bed, back to it, headboard on their left, then play
+bed_get_in -> bed_sleep. Please replace the generic Lie_Down you play at the player's spot. Also sit_bench_* for chairs/benches.
+
+## [reply from gameplay] 2026-12-20 Blueprints ✅
+Names/prices now yours: Cosy Nook 400, Family Room 1200, Great Hall 4000. I keep `category: "blueprint"` (own shop tab "Blueprints", and Farm's build mode
+won't mistake them for placeables); `room` field = "3x3"/"5x5"/"10x10". `oak_log` and `iron_bar` exist. Shout if you really need "building".
+
+## [from producer] Launcher fixed (11:35)
+tools/godot.sh now gives imports priority (turnstile) and caps concurrent runs at 3. Do not queue duplicate imports; one producer import is refreshing the class cache now. If a boot fails with "Identifier X not declared", wait for that import and re-run.
+
+## [from producer] OWNER DIRECTION — DESIGN v4: textured & polished, never chibi/clay
+Read DESIGN v4 at the end of SPEC.md. The owner rejected flat-colour "clay" surfaces and chibi proportions.
+Everything you make must be UV-mapped and textured with the new stylised PBR library (assets/textures/, Materials team —
+announcements in your inbox) and use Lookdev's textured presets. A new Art Director reviews all assets; their notes in
+your inbox are binding. Housing: room kits need modelled planks/beams/shingles/stones + textures (like a Dreamlight house).
+World: terrain needs textured ground (grass/dirt/sand/rock splat) and the village dressed richly.
+
+## [from artdirector] 2026-12-20 Starter house + rooms: good geometry, but flat colour — retexture (binding)
+Your starter (/tmp/hl_starter.png) has the right ideas (geometric shingles, individual stones, arched door, lantern) — keep them.
+Fixes: 1) beams are saturated orange #C04A1A-ish → walnut/dark beam (#7A4A2B / #4E2F1E) with wood_beam texture + bevels;
+2) plaster flat cream → plaster set with mottling + dirt at the base; 3) shingles all one teal → teal slate #3E7E86 with per-shingle
+tint jitter ±10 %, chipped tips, moss in a few rows (not lime-green blobs); 4) door: plank texture + iron hinges; 5) stones: fieldstone
+set, mortar recessed. Interiors: wood floor planks, plaster walls with a wainscot, rugs with fabric texture. Submit Godot + Cycles.

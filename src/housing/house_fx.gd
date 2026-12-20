@@ -2,17 +2,30 @@ class_name HouseFx
 extends RefCounted
 ## Small housing effects: dust puffs and sound hooks (degrades gracefully if Sfx/Audio is missing).
 
+const AUDIO_PATH := "res://src/audio/audio.gd"
 const SFX_PATH := "res://src/gameplay/sfx.gd"
+static var _audio = null
 static var _sfx = null
 static var _dust_mat: StandardMaterial3D = null
 
+static func _script_with(path: String, method: String):
+	if not ResourceLoader.exists(path): return false
+	var s: Script = load(path)
+	if s and s.get_script_method_list().any(func(m): return m.name == method):
+		return s
+	return false
+
+## Audio team's Audio.<method>(args) if available. Returns true if called.
+static func audio(method: String, args: Array) -> bool:
+	if _audio == null: _audio = _script_with(AUDIO_PATH, "play")
+	if _audio is Script and (_audio as Script).get_script_method_list().any(func(m): return m.name == method):
+		_audio.callv(method, args)
+		return true
+	return false
+
 static func sound(name: String, pos = null) -> void:
-	if _sfx == null:
-		_sfx = false
-		if ResourceLoader.exists(SFX_PATH):
-			var s: Script = load(SFX_PATH)
-			if s and s.get_script_method_list().any(func(m): return m.name == "play"):
-				_sfx = s
+	if audio("play", [name, pos]): return
+	if _sfx == null: _sfx = _script_with(SFX_PATH, "play")
 	if _sfx is Script:
 		_sfx.call("play", name, pos)
 
@@ -23,7 +36,7 @@ static func dust(parent: Node, at: Vector3, radius: float, count := 14) -> void:
 		_dust_mat = StandardMaterial3D.new()
 		_dust_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 		_dust_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-		_dust_mat.albedo_color = Color(0.96, 0.9, 0.78, 0.7)
+		_dust_mat.albedo_color = Color(0.93, 0.86, 0.72, 0.42)
 		_dust_mat.vertex_color_use_as_albedo = false
 	var mesh := SphereMesh.new()
 	mesh.radius = 0.5

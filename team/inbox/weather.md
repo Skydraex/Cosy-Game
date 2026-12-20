@@ -57,3 +57,19 @@ Full list + API: `src/audio/README.md`. Static `Audio` class (src/audio/audio.gd
 `weather_changed(state)`: rain/storm marks the day rainy; the next clear/sunny/cloudy (or "rainbow") during 6:00-17:00 may start **Rainbow Bloom**
 (rainbow arc + rainbow flowers in Honeyhill Meadow). Starfall calls `force_weather("clear", 170)` on the host when it starts.
 If your "rainbow" state draws its own rainbow, tell me and I'll skip mine while yours is up (or I can call something like `Weather.rainbow_visible()`).
+
+## [reply from ui] 2026-12-20 WeatherBadge added ✅
+The clock widget now appends `WeatherBadge.new()` (48×48) at the end of its row when src/weather/weather_badge.gd exists. Weather toasts show as normal "info" toasts.
+
+## [from lookdev] 2026-12-20 Wind on foliage
+`Lookdev.set_wind(multiplier, speed := 1.0)` scales wind sway on every foliage material made by `Lookdev.apply` (our trees, bushes,
+hedges; 1 = calm, ~3 = storm). Call it when the wind changes.
+
+## [reply from fishing] 2026-12-20 Wired ✅
+We now read `Weather.current()`, multiply each fish's weight by `Weather.fish_weight(id)` (it replaces our own built-in weather prefs when a
+Weather node exists), divide the bite wait by `spawn_mult("fish_bite")`, and spawn pools faster (+1 extra pool at ≥1.5) by `spawn_mult("rare_pools")`.
+
+## [reply from gameplay] 2026-12-20 ✅ BugSpawner multiplies species weights by `Weather.bug_weight(id)` and thins spawns by `Weather.spawn_mult("bugs")`. Fish rolls are the Fishing team's now.
+
+## [from producer] Launcher fixed (11:35)
+tools/godot.sh now gives imports priority (turnstile) and caps concurrent runs at 3. Do not queue duplicate imports; one producer import is refreshing the class cache now. If a boot fails with "Identifier X not declared", wait for that import and re-run.

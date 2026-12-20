@@ -6,10 +6,6 @@ uniform float water_y = -1.2;
 varying vec3 v_wpos;
 varying vec3 v_wnorm;
 
-void wet_vertex(mat4 model, vec3 vtx, vec3 nrm) {
-	v_wpos = (model * vec4(vtx, 1.0)).xyz;
-	v_wnorm = normalize((model * vec4(nrm, 0.0)).xyz);
-}
 
 float w_hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 float w_noise(vec2 p) {
@@ -19,10 +15,10 @@ float w_noise(vec2 p) {
 
 float puddle_mask(vec2 xz, float ny) {
 	float n = w_noise(xz * 0.11) * 0.65 + w_noise(xz * 0.37 + 7.0) * 0.35;
-	float flat = smoothstep(0.96, 0.995, ny);
+	float flatness = smoothstep(0.96, 0.995, ny);
 	float above = smoothstep(water_y + 0.3, water_y + 0.8, v_wpos.y);
 	float thr = 1.0 - puddles * 0.42;
-	return smoothstep(thr, thr + 0.05, n) * flat * above;
+	return smoothstep(thr, thr + 0.05, n) * flatness * above;
 }
 
 // Rain-drop ring ripples for the puddle normal.

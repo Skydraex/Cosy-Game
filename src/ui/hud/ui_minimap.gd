@@ -187,8 +187,16 @@ static func _river_dist(x: float, z: float) -> float:
 	return minf(best, lake)
 
 # ------------------------------------------------------------------ live
+var _pools: Array = []
+var _pool_t := 0.0
+
 func _process(delta: float) -> void:
 	_pulse += delta
+	_pool_t -= delta
+	if _pool_t <= 0.0:
+		_pool_t = 1.0
+		var fm := get_node_or_null("/root/Main/WorldRoot/Fishing")
+		_pools = fm.get_pools() if fm and fm.has_method("get_pools") else []
 	var me := Net.local_player()
 	if me:
 		_player_pos = me.global_position
@@ -254,6 +262,17 @@ func _draw_marks() -> void:
 		if not _inside(m3):
 			m3 = c + (m3 - c).normalized() * (r - 8)
 		_dot(ci, m3, _peer_color(pid), 7.0)
+	# rare fishing pools (sparkles)
+	for pool in _pools:
+		var pm := _to_map(pool.get("pos", Vector3.ZERO))
+		if not _inside(pm, 8): continue
+		var pc: Color = UiStyle.GOLD if pool.get("kind", "") == "golden" else (UiStyle.PLUM if pool.get("kind", "") == "moon" else Color("bfefff"))
+		var tw := 0.6 + 0.4 * sin(_pulse * 5.0 + pm.x)
+		ci.draw_circle(pm, 7.0, Color(pc, 0.35 * tw))
+		for k in 4:
+			var a := k * PI * 0.5 + _pulse
+			ci.draw_line(pm, pm + Vector2(cos(a), sin(a)) * 6.0 * tw, Color.WHITE, 2.0, true)
+		ci.draw_circle(pm, 2.5, pc)
 	# waypoints
 	for wid in _waypoints:
 		var wp: Dictionary = _waypoints[wid]

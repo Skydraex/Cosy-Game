@@ -31,14 +31,14 @@ or louder than normal.
 - **Mining** (one per rock tier): `mine_stone` `mine_copper` `mine_iron` `mine_gold` `mine_crystal` `mine_starstone` [3 each], `rock_break` [3]
 - **Footsteps**: `step_grass` `step_dirt` `step_stone` `step_wood` `step_sand` `step_water` [4 each], `jump` [2], `land` [2]
 - **Rewards**: `pickup` [3], `coin` [3], `coins_many` (selling), `sparkle` [2], `magic_poof` [2], `gift`, `friendship_up`, `friendship_down`, `quest_accept`
-- **Jingles** (use `Audio.stinger` for these): `level_up`, `quest_complete`, `event_announce`, `catch`, `catch_rare`, `rainbow`
+- **Jingles** (use `Audio.stinger` for these): `level_up`, `quest_complete`, `event_announce`, `catch`, `catch_rare`, `rainbow`, `hearth_blaze` (about 7 s finale swell for the Great Hearth)
 - **UI**: `ui_click` [3], `ui_hover` [2], `ui_open`, `ui_close`, `ui_tab` [2], `ui_error`, `notify`, `page_turn` [2]
 - **Fishing**: `cast` [2], `plop` [3], `bite` [2], `reel` (one ratchet loop, about 0.9 s; raise the pitch with progress), `splash` [3], `fish_jump` [3], `line_snap`, `rare_pool` [2], plus the looping bed `pool`
 - **Bugs**: `net` [3] (swoosh), `bug_catch` [2], `bug_flutter` [2]
 - **Farming**: `till` [3], `plant` [2], `watering` [2], `refill`, `harvest` [3]
 - **Building and home**: `build_hammer` [3], `build_pop` [2] (placed), `build_remove`, `door_open` [2], `door_close` [2], `chest_open`, `chest_close`
 - **Food and crafting**: `eat` [3], `drink`, `craft` [2], `cook` [2], `fire_whoosh`
-- **Critters**: `chirp` [6], `quack` [3], `quack_small` [3], `croak` [3], `owl` [2], `squeak` [3], `caw` [3], `fox_yip` [2], `deer_snort` [2], `rabbit_hop` [2], `wing_flap` [2], `cricket` [3], `water_plop` [3]
+- **Critters**: `chirp` [6], `quack` [3], `quack_small` [3], `croak` [3], `owl` [2], `squeak` [3], `caw` [3], `fox_yip` [2], `deer_snort` [2], `rabbit_hop` [2], `bark` [3], `wing_flap` [2], `cricket` [3], `water_plop` [3]
 - **World**: `thunder` [3], `village_bell` [2], `wind_chime` [2]
 - **Voices**: `talk` [6]. Soft, muffled vowel blips for NPC dialogue babble. Play one every 70–110 ms while
   text types out, and give each villager their own pitch (0.8–1.3).
@@ -55,6 +55,7 @@ or louder than normal.
 | `evening` | Lanterns at Dusk | F major waltz, 90 bpm | harp, clarinet, cello, flute, guitar, accordion |
 | `night` | Fireflies & Moonlight | C lydian, 66 bpm | soft piano, music box, celesta, flute, strings |
 | `rain` | Raindrops on the Roof | E minor, 72 bpm | piano, cello, English horn, harp, kalimba |
+| `festival` | Lantern Night (the Lantern Song) | G major, 96 bpm, light swing | dulcimer, hand drums, tin whistle, flute, violin, strings |
 | `menu` | Hearthvale (main theme) | C major, 92 bpm | strings, harp, flute & oboe, violin, horns, glockenspiel |
 
 Automatic selection:
@@ -121,4 +122,4 @@ Python deps: `pip install --break-system-packages numpy scipy soundfile pyloudno
   heuristics: the plaza is stone, plots are grass and the village edge is dirt.
 - The director is created on first use. Until core autoloads it or the main menu calls `Audio.music_auto()`,
   the menu theme starts on the first UI sound.
-- No dedicated tavern or festival music yet. Events can use `Audio.music("day")` or a jingle for now.
+- No dedicated tavern music yet. The `tavern` ambience bed plays at `tavern_inside` markers.

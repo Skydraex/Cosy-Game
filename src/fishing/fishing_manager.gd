@@ -12,7 +12,8 @@ extends Node3D
 ## - Ambient fish jumps + spot ripples, a bait HUD chip, and the Fishing Journal (F).
 
 signal fish_caught(item_id: String, size_cm: float)
-signal fish_landed(info: Dictionary)          # full detail: {id, size, xp, stars, tier, pool, water, new_species, new_best}
+signal fish_landed(info: Dictionary)
+signal quest_fish_caught(fish_id: String, from_pool: bool, bait_id: String)   # Quests' requested shape          # full detail: {id, size, xp, stars, tier, pool, water, new_species, new_best}
 signal pools_changed
 signal pool_spawned(pool_id: String, kind: String, pos: Vector3)
 signal pool_removed(pool_id: String)
@@ -28,11 +29,11 @@ const POOL_MAX_MINUTES := 120.0
 const POOL_CHARGES := 5
 const POOL_SPACING := 16.0
 const ANIMS := {
-	"cast": ["Fishing_Cast", "Fish_Cast", "1H_Ranged_Shoot"],
-	"wait": ["Fishing_Idle", "Fish_Idle", "1H_Ranged_Aiming"],
-	"reel": ["Fishing_Reel", "Fish_Reel", "1H_Ranged_Aiming"],
-	"land": ["Fishing_Land", "Fish_Land", "1H_Ranged_Reload"],
-	"show": ["Fishing_Show", "Fish_Show", "Cheer"],
+	"cast": ["hv/fish_cast", "hv/Fishing_Cast", "Fishing_Cast", "1H_Ranged_Shoot"],
+	"wait": ["hv/fish_wait", "hv/Fishing_Idle", "Fishing_Idle", "1H_Ranged_Aiming"],
+	"reel": ["hv/fish_reel", "hv/Fishing_Reel", "Fishing_Reel", "1H_Ranged_Aiming"],
+	"land": ["hv/fish_catch", "hv/Fishing_Land", "Fishing_Land", "1H_Ranged_Reload"],
+	"show": ["hv/fish_show", "hv/Fishing_Show", "Fishing_Show", "Cheer"],
 }
 
 var session: FishingSession
@@ -155,7 +156,7 @@ func water_kind_at(x: float, z: float) -> String:
 func current_weather() -> String:
 	var w := get_node_or_null("../Weather")
 	if w:
-		for m in ["get_weather", "current_weather", "get_state"]:
+		for m in ["current", "get_weather", "current_weather", "get_state"]:
 			if w.has_method(m): return FishingSpecies.normalize_weather(String(w.call(m)))
 		if "state" in w and w.state is String: return FishingSpecies.normalize_weather(w.state)
 	var gw = GameState.world.get("weather", null)
@@ -163,17 +164,27 @@ func current_weather() -> String:
 	if gw is Dictionary: return FishingSpecies.normalize_weather(String(gw.get("state", gw.get("current", "clear"))))
 	return "clear"
 
+## Weather team's spawn multipliers: "fish_bite", "rare_pools" (1.0 when there is no Weather node).
+func weather_mult(kind: String) -> float:
+	var w := get_node_or_null("../Weather")
+	if w and w.has_method("spawn_mult"): return float(w.spawn_mult(kind))
+	return 1.0
+
+func _weather_fish_mults() -> Dictionary:
+	var w := get_node_or_null("../Weather")
+	if w == null or not w.has_method("fish_weight"): return {}
+	var out := {}
+	for id in FishingSpecies.ids(): out[id] = float(w.fish_weight(id))
+	return out
+
 func anim(kind: String) -> String:
 	var list: Array = ANIMS.get(kind, ["Idle"])
 	if not _anim_cache.has(kind):
 		_anim_cache[kind] = list[list.size() - 1]
-		CharacterModel.anim_length("Idle")          # makes sure the shared library is built
-		var lib: AnimationLibrary = CharacterModel._anim_lib
-		if lib:
-			for a in list:
-				if lib.has_animation(a):
-					_anim_cache[kind] = a
-					break
+		for a in list:
+			if CharacterModel.has_animation(a):
+				_anim_cache[kind] = a
+				break
 	return _anim_cache[kind]
 
 # ======================================================================================== rods + bait
@@ -361,7 +372,7 @@ func _near_spot(p: Vector3) -> bool:
 
 func roll_fish(water: String, rod_tier: int, bait_tier: int, pool_bonus: int) -> Dictionary:
 	return FishingSpecies.roll({"water": water, "hour": GameState.hour_float(), "weather": current_weather(),
-		"rod_tier": rod_tier, "bait_tier": bait_tier, "pool_bonus": pool_bonus}, _rng)
+		"rod_tier": rod_tier, "bait_tier": bait_tier, "pool_bonus": pool_bonus, "weather_mult": _weather_fish_mults()}, _rng)
 
 ## Grants the catch to the local player. Returns the reveal info.
 func complete_catch(id: String, bait_id: String, pool_id: String, water: String) -> Dictionary:
@@ -373,7 +384,7 @@ func complete_catch(id: String, bait_id: String, pool_id: String, water: String)
 	if bait_id != "": Inventory.remove(bait_id, 1)
 	Skills.add_xp("fishing", xp)
 	var rec := FishingJournal.record(id, size)
-	FishingFx.sound("catch")
+	FishingFx.sound("catch_rare" if (in_pool or int(sp.stars) >= 3) else "catch")
 	if in_pool:
 		if Net.is_host(): _host_pool_catch(pool_id)
 		elif _net_active(): _req_pool_catch.rpc_id(1, pool_id)
@@ -383,6 +394,7 @@ func complete_catch(id: String, bait_id: String, pool_id: String, water: String)
 	if bait_id != "" and Inventory.count(bait_id) == 0:
 		Events.toast.emit("That was your last %s." % ItemDB.display_name(bait_id), "warn")
 	fish_caught.emit(id, size)
+	quest_fish_caught.emit(id, in_pool, bait_id)
 	fish_landed.emit(info)
 	if hud: hud.refresh()
 	return info
@@ -448,6 +460,9 @@ func pool_contains(id: String, p: Vector3) -> bool:
 
 func pool_bonus(id: String) -> int:
 	return int(_pools().get(id, {}).get("bonus", 1)) if _pools().has(id) else 0
+
+func pool_is_special(id: String) -> bool:
+	return bool(_pools().get(id, {}).get("special", false))
 
 func pool_color(id: String) -> Color:
 	var k := String(_pools().get(id, {}).get("kind", "shimmer"))
@@ -531,7 +546,9 @@ func _host_tick() -> void:
 	for id in _pools():
 		if not _pools()[id].get("special", false): normal += 1
 	var first_fill := normal == 0 and float(fs.get("next_spawn", 0.0)) == 0.0
-	while normal < mini(POOL_COUNT, spots.size()) and now >= float(fs.get("next_spawn", 0.0)):
+	var rate := weather_mult("rare_pools")
+	var want := mini(POOL_COUNT + (1 if rate >= 1.5 else 0), spots.size())
+	while normal < want and now >= float(fs.get("next_spawn", 0.0)):
 		var d := _make_pool(null, POOL_RADIUS)
 		if d.is_empty(): break
 		if first_fill:   # stagger lifetimes so they don't all move at once
@@ -540,7 +557,7 @@ func _host_tick() -> void:
 		normal += 1
 		changed = true
 		if not first_fill:
-			fs.next_spawn = now + _rng.randf_range(3.0, 12.0)
+			fs.next_spawn = now + _rng.randf_range(3.0, 12.0) / maxf(0.5, rate)
 	if first_fill: fs.next_spawn = now
 	if changed: _broadcast_pools()
 
@@ -550,7 +567,7 @@ func _host_pool_catch(id: String) -> void:
 	d.charges = int(d.get("charges", 1)) - 1
 	if int(d.charges) <= 0:
 		_pools().erase(id)
-		GameState.world.fishing.next_spawn = _now() + _rng.randf_range(8.0, 20.0)
+		GameState.world.fishing.next_spawn = _now() + _rng.randf_range(8.0, 20.0) / maxf(0.5, weather_mult("rare_pools"))
 	_broadcast_pools(id)
 
 @rpc("any_peer", "call_remote", "reliable")
@@ -606,6 +623,7 @@ func _on_time_changed(_day: int, _minute: int) -> void:
 	if Net.is_host(): _host_tick()
 
 func _on_peer_ready(peer_id: int) -> void:
+	if peer_id == Net.my_id() or peer_id == multiplayer.get_unique_id(): return
 	_ready_peers[peer_id] = true
 	_rpc_pools.rpc_id(peer_id, JSON.stringify(_pools()), "")
 

@@ -1,19 +1,33 @@
+// Hearthvale housing: stylised PBR (Lookdev light model + texture-library maps) with per-room tints and the
+// dithered cut-away used when the local player is inside. UVs on the kit are in metres (uv1_scale = 1 / tile_m).
 shader_type spatial;
-// Hearthvale housing: vertex-coloured storybook shading + per-instance tints + dither cut-away.
-// UV.x of the kit meshes is a paint mask: 0 fixed colour, 0.5 plaster tint, 1 roof tint.
-render_mode cull_back, depth_draw_opaque, diffuse_burley, specular_schlick_ggx;
+render_mode blend_mix, depth_draw_opaque, cull_back;
 
-instance uniform vec4 roof_tint = vec4(0.09, 0.37, 0.36, 1.0);   // linear
-instance uniform vec4 plaster_tint = vec4(1.0, 0.94, 0.8, 1.0);  // linear
+#include "res://src/lookdev/shaders/lookdev_common.gdshaderinc"
+#include "res://src/lookdev/shaders/lookdev_tex.gdshaderinc"
+
+instance uniform vec4 roof_tint = vec4(0.05, 0.2, 0.24, 1.0);    // linear
+instance uniform vec4 plaster_tint = vec4(0.92, 0.84, 0.7, 1.0); // linear
 instance uniform float fade = 0.0;                                // 0 solid .. 1 cut away
 instance uniform float cut_y = -1000.0;                           // world height kept below the cut
 
+group_uniforms Surface;
+uniform vec4 albedo : source_color = vec4(1.0);  // base colour (fallback when no texture set, or fixed tint)
+uniform int tint_mode = 0;                       // 0 none, 1 plaster tint, 2 roof tint
+uniform float roughness : hint_range(0.0, 1.0) = 0.85;
+uniform float metallic : hint_range(0.0, 1.0) = 0.0;
+uniform float base_dirt : hint_range(0.0, 1.0) = 0.0;   // darken toward the wall foot (object-space y 0.9 .. 1.6)
+uniform float moss_amount : hint_range(0.0, 1.0) = 0.0; // roofs: moss creeping up from the eaves (UV.y = metres up the slope)
+uniform vec3 moss_color : source_color = vec3(0.42, 0.5, 0.24);
+uniform float saturation : hint_range(0.0, 2.0) = 1.06;
+group_uniforms Glow;
 uniform bool is_glass = false;
-uniform float night = 0.0;                                        // 0 day .. 1 night (window glow)
+uniform float night = 0.0;
 uniform vec3 glow_color : source_color = vec3(1.0, 0.72, 0.38);
-uniform float rim_strength = 0.18;
+group_uniforms;
 
-varying vec3 wpos;
+varying vec3 v_obj;
+varying vec4 v_col;
 
 float bayer4(vec2 p) {
 	ivec2 i = ivec2(mod(p, 4.0));
@@ -22,51 +36,66 @@ float bayer4(vec2 p) {
 	return (m[idx] + 0.5) / 16.0;
 }
 
-float hash(vec3 p) {
-	p = fract(p * 0.3183099 + 0.1);
-	p *= 17.0;
-	return fract(p.x * p.y * p.z * (p.x + p.y + p.z));
-}
-
-float vnoise(vec3 x) {
-	vec3 i = floor(x);
-	vec3 f = fract(x);
-	f = f * f * (3.0 - 2.0 * f);
-	return mix(mix(mix(hash(i), hash(i + vec3(1, 0, 0)), f.x), mix(hash(i + vec3(0, 1, 0)), hash(i + vec3(1, 1, 0)), f.x), f.y),
-		mix(mix(hash(i + vec3(0, 0, 1)), hash(i + vec3(1, 0, 1)), f.x), mix(hash(i + vec3(0, 1, 1)), hash(i + vec3(1, 1, 1)), f.x), f.y), f.z);
-}
-
 void vertex() {
-	wpos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	v_obj = VERTEX;
+	v_col = COLOR;
+	LD_TEX_VERTEX
 }
 
 void fragment() {
-	if (fade > 0.001 && wpos.y > cut_y) {
-		// soften the cut edge a little: fragments just above the cut fade less
-		float f = fade * smoothstep(0.0, 0.35, wpos.y - cut_y);
+	if (fade > 0.001 && ld_wpos.y > cut_y) {
+		float f = fade * smoothstep(0.0, 0.35, ld_wpos.y - cut_y);
 		if (f >= 0.999 || bayer4(FRAGCOORD.xy) < f) {
 			discard;
 		}
 	}
-	float m = UV.x;
-	vec3 tint = mix(vec3(1.0), plaster_tint.rgb, clamp(m * 2.0, 0.0, 1.0));
-	tint = mix(tint, roof_tint.rgb, clamp(m * 2.0 - 1.0, 0.0, 1.0));
-	vec3 c = COLOR.rgb * tint;
-	// soft painted variation so large surfaces never look flat
-	float n = vnoise(wpos * 1.7) * 0.6 + vnoise(wpos * 5.3) * 0.4;
-	c *= 0.94 + 0.12 * n;
+	LdTex t = ld_tex_sample(UV, ld_wpos, ld_wnrm);
+	vec3 c = albedo.rgb * t.albedo * v_col.rgb;
+	if (tint_mode == 1) {
+		c *= plaster_tint.rgb;
+	} else if (tint_mode == 2) {
+		c *= roof_tint.rgb;
+	}
+	if (base_dirt > 0.0) {
+		c *= 1.0 - base_dirt * (1.0 - smoothstep(0.9, 1.6, v_obj.y)) * 0.35;
+	}
+	if (moss_amount > 0.0) {
+		float creep = 1.0 - smoothstep(0.25, 1.4 + moss_amount, 1.0 - UV.y); // glTF flips V: 1 - UV.y = metres up the slope
+		float n = ld_fbm3(ld_wpos * 1.3);
+		float m = smoothstep(0.55, 0.75, n * creep * (0.6 + moss_amount));
+		c = mix(c, moss_color * (0.8 + 0.4 * t.albedo.g), m * 0.85);
+	}
+	// painted large-scale variation + a touch of saturation
+	float n2 = ld_fbm3(ld_wpos * 0.9);
+	c *= 0.95 + 0.1 * n2;
+	float l = dot(c, vec3(0.299, 0.587, 0.114));
+	c = max(mix(vec3(l), c, saturation), vec3(0.0));
 	if (is_glass) {
 		float fres = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 2.0);
-		vec3 day = c * 0.55 + vec3(0.25, 0.3, 0.35) * fres;
-		ALBEDO = mix(day, c * 0.2, night);
-		EMISSION = glow_color * night * (1.6 + 0.25 * sin(TIME * 2.3 + wpos.x * 1.3 + wpos.z));
+		ALBEDO = mix(c * 0.55 + vec3(0.2, 0.25, 0.3) * fres, c * 0.15, night);
+		EMISSION = glow_color * night * (1.6 + 0.25 * sin(TIME * 2.3 + ld_wpos.x * 1.3 + ld_wpos.z));
 		ROUGHNESS = 0.12;
 		SPECULAR = 0.6;
 	} else {
 		ALBEDO = c;
-		ROUGHNESS = 0.86;
-		SPECULAR = 0.22;
-		RIM = rim_strength;
-		RIM_TINT = 0.6;
+		ROUGHNESS = t.rough >= 0.0 ? t.rough : roughness;
+		METALLIC = metallic;
+		SPECULAR = 0.3;
+		AO = t.ao;
+		AO_LIGHT_AFFECT = 0.35;
+		if (use_normal_tex) {
+			NORMAL_MAP = t.nmap;
+			NORMAL_MAP_DEPTH = normal_strength;
+		}
 	}
+}
+
+void light() {
+	ld_light(NORMAL, LIGHT, VIEW, LIGHT_COLOR, ATTENUATION, LIGHT_IS_DIRECTIONAL,
+			0.0, 0.0, vec3(0.0), 1.0, DIFFUSE_LIGHT, SPECULAR_LIGHT);
+	float r = clamp(ROUGHNESS, 0.05, 1.0);
+	vec3 H = normalize(LIGHT + VIEW);
+	float ndh = clamp(dot(NORMAL, H), 0.0, 1.0);
+	float spec = pow(ndh, mix(256.0, 8.0, r)) * (1.0 - r) * 1.2;
+	SPECULAR_LIGHT += LIGHT_COLOR / PI * smoothstep(0.2, 0.6, spec) * ATTENUATION * (1.0 - r);
 }

@@ -88,9 +88,15 @@ static func dress(skeleton: Skeleton3D, look: Dictionary) -> Dictionary:
 			(nodes[slot] as Array).append_array(ns)
 	for slot in nodes:
 		for mi in nodes[slot]:
-			if hidden.has("slot:" + slot) or hidden.has(String(mi.name)):
+			if hidden.has("slot:" + slot) or _is_hidden(String(mi.name), hidden):
 				mi.visible = false
 	return nodes
+
+## A hides entry hides meshes with that exact name or that name as prefix ("HairTop" -> HairTop, HairTopCap).
+static func _is_hidden(mesh_name: String, hidden: Dictionary) -> bool:
+	for h in hidden:
+		if mesh_name == h or mesh_name.begins_with(String(h)): return true
+	return false
 
 ## Recolour one part instance (per-instance override materials on the shared mesh).
 static func tint(mi: MeshInstance3D, slot: String, look: Dictionary) -> void:

@@ -16,3 +16,26 @@ Full list + API: `src/audio/README.md`. Static `Audio` class (src/audio/audio.gd
 
 ## [reply from weather] 2026-12-20 Done ✅
 `signal weather_changed(state)`, `is_raining()`, `current()`/`current_state()`, `wind_strength()` (0..1) and `wind_vector()` (m/s) are all live.
+
+## [from producer] Launcher fixed (11:35)
+tools/godot.sh now gives imports priority (turnstile) and caps concurrent runs at 3. Do not queue duplicate imports; one producer import is refreshing the class cache now. If a boot fails with "Identifier X not declared", wait for that import and re-run.
+
+## [from producer] OWNER DIRECTION — DESIGN v4: textured & polished, never chibi/clay
+Read DESIGN v4 at the end of SPEC.md. The owner rejected flat-colour "clay" surfaces and chibi proportions.
+Everything you make must be UV-mapped and textured with the new stylised PBR library (assets/textures/, Materials team —
+announcements in your inbox) and use Lookdev's textured presets. A new Art Director reviews all assets; their notes in
+your inbox are binding. Housing: room kits need modelled planks/beams/shingles/stones + textures (like a Dreamlight house).
+World: terrain needs textured ground (grass/dirt/sand/rock splat) and the village dressed richly.
+
+## [from producer] "WildFrog" errors in integrated runs
+Other teams' logs are full of WildFrog script errors from your code. Please fix and check a full boot is clean of src/wildlife errors.
+
+## [from artdirector] 2026-12-20 Critters must be textured too (binding)
+Spec: team/STYLE_GUIDE.md. Fur/feather albedo with painted clumps, lighter belly, darker back; fur-groove normals; eyes with gloss +
+catch-light; stylised but not chibi-blob (readable anatomy: rabbit ears/hind legs, duck bill, squirrel tail fluff as clumped cards).
+Submit a Cycles sheet of all critters at 2 m.
+
+## [from artdirector] 2026-12-20 Review r1 (team/review/img/r1_wildlife.png)
+Shapes/anatomy are appealing (rabbits, fox, deer read well; not blobs), so that passes. Surfaces are flat fills: add a fur/feather value map
+(darker back, lighter belly, painted clump strokes), fur-groove normals and glossy eyes with catch-lights. Duck: feather-row pattern on
+wings. Frog: wet roughness 0.35 + spots. Hedgehog spines: 2-tone tipped. Status: IN PROGRESS.

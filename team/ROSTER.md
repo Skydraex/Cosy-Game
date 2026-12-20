@@ -32,4 +32,6 @@ Every team owns only its folders. Cross-team needs go through **inboxes**:
 | events | src/events/ — random world events | events.md |
 | weather | src/weather/ — weather states, rain/fog/wind/storms/rainbows, ambient light mood | weather.md |
 | wildlife | src/wildlife/, assets/custom/wildlife/ — critters, birds, ambient life | wildlife.md |
+| artdirector | team/review/, team/STYLE_GUIDE.md — reviews every asset, binding feedback via inboxes | artdirector.md |
+| materials | assets/textures/, tools/materials/ — stylised PBR texture library + trim sheets | materials.md |
 | audio | src/audio/, assets/audio/ — SFX, music, ambience, footsteps | audio.md |

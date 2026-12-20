@@ -39,6 +39,8 @@ func build() -> void:
 		add_child(root)
 		root.global_position = Vector3(float(p[0]), float(p[1]), float(p[2]))
 		pop_in(root, 0.08 * i, 0.7)
+		var gl := EvFx.ground_glow(0.9, Color(HUES[i % HUES.size()].r, HUES[i % HUES.size()].g, HUES[i % HUES.size()].b, 0.45))
+		root.add_child(gl)
 		var inter := spawn_interact(root.position, _text.bind(i), _pick.bind(i), 2.2, "bloom:%d" % i)
 		inter.aim_offset = Vector3(0, 0.4, 0)
 		_flowers.append({"root": root, "inter": inter, "picked": false})
@@ -59,7 +61,14 @@ func build() -> void:
 	add_child(mo)
 	add_child(EvFx.omni(Color(1.0, 0.92, 0.85), 1.0, 22.0, Vector3(0, 4, 0)))
 
+## Where the arc stands (for cameras/tests): far side of the meadow as seen from the village.
+func arc_centre() -> Vector3:
+	return _arc.global_position if _arc else global_position
+
 func _build_rainbow() -> void:
+	var w := EvFx.part("Weather")
+	if w and w.has_method("rainbow_visible") and bool(w.rainbow_visible()):
+		return   # Weather is already drawing its own arc
 	var to_village := (Layout.VILLAGE - global_position)
 	to_village.y = 0
 	to_village = to_village.normalized() if to_village.length() > 1.0 else Vector3.BACK
@@ -90,11 +99,10 @@ func _build_rainbow() -> void:
 	var m := StandardMaterial3D.new()
 	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	m.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
 	m.cull_mode = BaseMaterial3D.CULL_DISABLED
 	m.vertex_color_use_as_albedo = true
 	m.albedo_texture = EvFx.rainbow_tex()
-	m.albedo_color = Color(1, 1, 1, 0.75)
+	m.albedo_color = Color(1, 1, 1, 0.8)
 	m.disable_receive_shadows = true
 	m.disable_fog = true
 	_arc = MeshInstance3D.new()
@@ -151,6 +159,7 @@ func _flower(i: int) -> Node3D:
 	sp.position = Vector3(0, 0.2, 0)
 	head.add_child(sp)
 	root.rotation.y = r.randf() * TAU
+	root.scale = Vector3.ONE * r.randf_range(1.5, 1.9)
 	return root
 
 func _paper_butterfly(col: Color) -> Node3D:
@@ -175,17 +184,17 @@ func _process(dt: float) -> void:
 	for b in _flies:
 		var home_i: int = b.get_meta("home")
 		if home_i >= _flowers.size(): continue
-		var home: Vector3 = _flowers[home_i].root.position
+		var home: Vector3 = (_flowers[home_i].root as Node3D).position
 		var ph: float = b.get_meta("phase") + t * float(b.get_meta("speed"))
 		var pos := home + Vector3(sin(ph) * 1.4, 0.9 + sin(ph * 2.3) * 0.35, sin(ph * 2.0) * 0.8)
-		var prev := b.position
+		var prev: Vector3 = b.position
 		b.position = pos
-		var d := pos - prev
+		var d: Vector3 = pos - prev
 		if d.length() > 0.0001:
 			b.rotation.y = atan2(d.x, d.z)
 		var flap := sin(t * 22.0 + ph) * 0.9
-		var wl := b.find_child("WingL", true, false)
-		var wr := b.find_child("WingR", true, false)
+		var wl: Node = b.find_child("WingL", true, false)
+		var wr: Node = b.find_child("WingR", true, false)
 		if wl: wl.rotation.z = flap
 		if wr: wr.rotation.z = -flap
 		if randf() < dt * 0.08:
@@ -244,6 +253,7 @@ func ending() -> void:
 	tw.set_parallel(true)
 	if _arc:
 		tw.tween_property(_arc, "transparency", 1.0, 2.0)
+	tw.tween_interval(0.1)
 	for f in _flowers:
 		if not f.picked:
 			tw.tween_property(f.root, "scale", Vector3(0.01, 0.01, 0.01), 1.2).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_IN)

@@ -33,6 +33,7 @@ Objective types: `talk_to` npc · `gather` item / `cat:<category>` (gains after 
 Rules:
 - Main chapters unlock in order (all main quests of earlier chapters done). Inside a chapter, `requires` chains quests.
 - `talk_to` / `deliver` objectives open only after every earlier objective is done (so "report back" lines come last).
+- `find_secret` remembers discovered secrets in `profile.quests.secrets`; later quests about the same secret tick immediately.
 - Accepting a quest from a villager auto-ticks leading "talk to <that villager>" objectives.
 - A quest with `turn_in` waits for you to talk to that villager; otherwise it completes the moment the last objective ticks.
 
@@ -58,12 +59,14 @@ items are also added to the bag when ItemDB has them.
 |---|---|---|
 | `NPCs`: `NpcManager.talk_hook` (static) → we return a generated dialogue id (`quest__<npc>`) built from quest lines; offers end with "I'll help!" / "Maybe later." choices (`dialogue_choice` → accept). `set_quest_marker(id, ""/available/main/progress/turn_in)`, `get_npc`, `npc_data`, `friendship_level`, `add_friendship` | talk_to, deliver, offers, turn-ins, markers | `talked_to(npc_id)` → `npc_interact` + toast |
 | `Fishing.fish_landed(info)` (`in_pool`) / `fish_caught(id, size)` | catch_fish | fish-category `item_gained` |
-| `Resources.bug_caught(id)`, `Resources.crafted(recipe, item, qty)` | catch_bug, craft | bug `item_gained`; craft = recipe output gained + its skill XP in the same frame |
+| `Resources.bug_caught(id)`, `Resources.crafted(recipe, item, qty)` (both live) | catch_bug, craft | bug `item_gained`; craft = recipe output gained + its skill XP in the same frame |
 | `Farm.crop_planted / crop_harvested / building_placed` | plant, harvest, build | seed removed + farming XP same frame; crop gained + farming XP; polling `GameState.world.plots[*].buildings` owned by me |
-| `Housing.room_built(blueprint_id, owner)` | build `room` | — (requested) |
+| `Housing.room_built(blueprint_id, owner)` | build `room` | — (live) |
 | `Events.event_attended(id)` | attend_event | — |
-| `World.secret_found(id)`, `World.markers()/get_marker()` | find_secret, visit, waypoints | polling distance to markers; Layout-based fallback positions |
+| `World.secret_found(id)` (live), `World.markers()` (cached 5 s) | find_secret, visit, waypoints | polling distance to markers; Layout-based fallback positions |
 | `HUD.register_panel / add_widget("right_quest") / minimap.set_waypoint` | journal, tracker, minimap pin | own CanvasLayer journal + tracker following the minimap |
+| `Audio.play_ui("quest_accept"/"notify"/"page_turn")`, `Audio.stinger("quest_complete")` | sounds | gameplay `Sfx` |
+| `World.set_hearth_level(0..1)`, `World.set_waystone_lit(name, true)` (host) | Great Hearth brightens after mq1_5/2_5/3_5/4_6/5_6 (0.2→1.0); waystones light in mq4_3/mq4_4 | — |
 Events bus: `item_gained`, `xp_gained`, `level_up`, `inventory_changed`, `new_day`, `player_spawned/despawned`, `ui_panel_toggled`, `build_mode_changed`.
 
 ## Co-op

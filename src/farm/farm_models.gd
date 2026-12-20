@@ -39,9 +39,126 @@ static func stylise(n: Node, preset := "default") -> void:
 	var ld = lookdev()
 	if ld and n: ld.apply(n, preset)
 
-## Cached material for procedural pieces (storybook toon shader when available).
+# ------------------------------------------------------------------ texture library (SPEC v4)
+## Material roles → candidate texture sets in assets/textures (first that exists wins; re-checked each run,
+## so new sets from the Materials team are picked up automatically).
+const TEX_ROLES := {
+	"wood": ["wood_planks_honey", "wood_planks_light", "wood_planks"],
+	"wood_dark": ["wood_planks_dark", "wood_beam", "wood_beams_dark", "wood_planks"],
+	"bark": ["bark_oak", "bark", "wood_planks_dark"],
+	"stone": ["fieldstone", "stone_field", "cobble", "stone_cobble", "rock", "stone"],
+	"soil": ["dirt", "soil", "ground_dirt", "dirt_path", "earth"],
+	"metal": ["metal_hammered", "copper", "metal", "iron"],
+	"fabric": ["fabric_linen", "fabric", "burlap", "canvas"],
+	"rope": ["rope"],
+}
+static var _tex_index: Dictionary = {}   # set name -> res path of its .tres material (or "" if pngs only)
+static var _tex_indexed := false
+
+static func _index_textures() -> void:
+	if _tex_indexed: return
+	_tex_indexed = true
+	var stack := ["res://assets/textures"]
+	while not stack.is_empty():
+		var dir: String = stack.pop_back()
+		var d := DirAccess.open(dir)
+		if d == null: continue
+		for sub in d.get_directories(): stack.append(dir + "/" + sub)
+		for f in d.get_files():
+			var fn := f.trim_suffix(".remap")
+			if fn.ends_with(".tres"):
+				# only sets whose textures are imported already (the library is being filled in live)
+				var albedo := dir + "/" + fn.get_basename() + "_albedo.png"
+				if FileAccess.file_exists(albedo + ".import") or not FileAccess.file_exists(albedo):
+					_tex_index[fn.get_basename()] = dir + "/" + fn
+
+## Textured material for a role ("wood", "wood_dark", "stone", "soil", "metal", "fabric", "rope"), tinted by
+## `tint`, triplanar-mapped (procedural meshes need no UVs). null if the library has no set for that role yet.
+static func tex_mat(role: String, tint := Color.WHITE, uv_scale := 0.6) -> Material:
+	var key := "tex:%s:%s:%.2f" % [role, tint.to_html(), uv_scale]
+	if _mats.has(key): return _mats[key]
+	_index_textures()
+	var m: Material = null
+	for set_name in TEX_ROLES.get(role, [role]):
+		if _tex_index.has(set_name):
+			var base = load(_tex_index[set_name])
+			if base is StandardMaterial3D:
+				var sm: StandardMaterial3D = base.duplicate()
+				sm.albedo_color = tint
+				sm.uv1_triplanar = true
+				sm.uv1_world_triplanar = false
+				sm.uv1_scale = Vector3.ONE * uv_scale
+				sm.uv1_triplanar_sharpness = 4.0
+				m = sm
+				break
+		var ld = lookdev()
+		if ld and ld.has_method("has_texture_set") and ld.has_texture_set(set_name):
+			m = ld.textured(set_name, uv_scale, tint, true)
+			break
+	_mats[key] = m
+	return m
+
+## Stop-gap painted texture (noise albedo + normal) for roles the library doesn't cover yet,
+## so nothing reads as flat clay. Replaced automatically once the Materials team ships a set.
+static func _noise_mat(role: String, col: Color) -> StandardMaterial3D:
+	var n := FastNoiseLite.new()
+	n.noise_type = FastNoiseLite.TYPE_CELLULAR if role == "stone" else FastNoiseLite.TYPE_SIMPLEX_SMOOTH
+	n.frequency = 0.03 if role == "stone" else 0.06
+	n.fractal_octaves = 4
+	n.seed = hash(role)
+	var ramp := Gradient.new()
+	ramp.set_color(0, col.darkened(0.28))
+	ramp.set_color(1, col.lightened(0.18))
+	ramp.add_point(0.55, col)
+	var alb := NoiseTexture2D.new()
+	alb.width = 256
+	alb.height = 256
+	alb.seamless = true
+	alb.noise = n
+	alb.color_ramp = ramp
+	var nrm := NoiseTexture2D.new()
+	nrm.width = 256
+	nrm.height = 256
+	nrm.seamless = true
+	nrm.noise = n
+	nrm.as_normal_map = true
+	nrm.bump_strength = 6.0 if role == "stone" else 3.0
+	var m := StandardMaterial3D.new()
+	m.albedo_texture = alb
+	m.normal_enabled = true
+	m.normal_texture = nrm
+	m.normal_scale = 0.8
+	m.roughness = 0.92
+	m.uv1_triplanar = true
+	m.uv1_scale = Vector3.ONE * (1.2 if role == "stone" else 0.7)
+	return m
+
+## Which texture role a procedural material key belongs to.
+static func _role_for(key: String) -> String:
+	if key.contains("bed_post") or key.contains("_q") or key.contains("dark") or key == "post": return "wood_dark"
+	if key.contains("wood") or key.contains("sign"): return "wood"
+	if key.contains("stone") or key.contains("pebble"): return "stone"
+	if key.contains("soil") or key.contains("dirt"): return "soil"
+	if key.contains("metal") or key.contains("copper") or key.contains("brass"): return "metal"
+	if key.contains("rope"): return "rope"
+	if key.contains("shirt") or key.contains("sack"): return "fabric"
+	return ""
+
+## Cached material for procedural pieces: textured from the library when a set exists for the key's role
+## (wood grain, stone, soil…), else the storybook toon shader, else plain StandardMaterial3D.
 static func mat(key: String, col: Color, rough := 0.85) -> Material:
 	if _mats.has(key): return _mats[key]
+	var role := _role_for(key)
+	if role != "":
+		# keep the texture's own painted colour, nudged toward the intended hue
+		var tm := tex_mat(role, Color.WHITE.lerp(col, 0.35).lightened(0.1), 0.55)
+		if tm:
+			_mats[key] = tm
+			return tm
+	if role in ["stone", "soil", "fabric"]:
+		var nm := _noise_mat(role, col)
+		_mats[key] = nm
+		return nm
 	var m: Material
 	var ld = lookdev()
 	if ld:
@@ -50,6 +167,23 @@ static func mat(key: String, col: Color, rough := 0.85) -> Material:
 		var sm := StandardMaterial3D.new()
 		sm.albedo_color = col
 		sm.roughness = rough
+		m = sm
+	_mats[key] = m
+	return m
+
+## Emissive storybook material (lanterns etc.).
+static func ld_mat(key: String, col: Color, emit: Color, energy: float) -> Material:
+	if _mats.has(key): return _mats[key]
+	var m: Material
+	var ld = lookdev()
+	if ld:
+		m = ld.toon_material(col, emit, energy)
+	else:
+		var sm := StandardMaterial3D.new()
+		sm.albedo_color = col
+		sm.emission_enabled = true
+		sm.emission = emit
+		sm.emission_energy_multiplier = energy
 		m = sm
 	_mats[key] = m
 	return m
@@ -84,8 +218,8 @@ static func _sphere(parent: Node3D, r: float, pos: Vector3, m: Material, squash 
 	var sm := SphereMesh.new()
 	sm.radius = r
 	sm.height = r * 2.0 * squash
-	sm.radial_segments = 12
-	sm.rings = 6
+	sm.radial_segments = 20
+	sm.rings = 10
 	mi.mesh = sm
 	mi.material_override = m
 	mi.position = pos
@@ -136,8 +270,8 @@ static func soil(wet := false) -> Node3D:
 static func soil_raw() -> Node3D:
 	var root := Node3D.new()
 	root.name = "SoilRaw"
-	var dirt := mat("soil_raw", Color(0.5, 0.34, 0.22), 0.95)
-	var mound := _sphere(root, 0.93, Vector3(0, 0.0, 0), dirt, 0.13)
+	var dirt := mat("soil_raw", Color(0.44, 0.29, 0.18), 0.95)
+	var mound := _sphere(root, 0.93, Vector3(0, -0.02, 0), dirt, 0.2)
 	mound.scale = Vector3(1.0, 1.0, 1.0)
 	var pebble := mat("pebble", Color(0.72, 0.68, 0.6))
 	var rng := RandomNumberGenerator.new()
@@ -345,6 +479,23 @@ static func _building_fallback(bid: String, e: Dictionary) -> Node3D:
 			_cyl(root, 0.25, 0.15, Vector3(0, 0.07, 0), metal, 0.18, 8)
 			_box(root, Vector3(0.36, 0.4, 0.36), Vector3(0, 2.75, 0), mat("lampglass", Color(1.0, 0.85, 0.5), 0.3))
 			_cyl(root, 0.3, 0.18, Vector3(0, 3.02, 0), metal, 0.05, 4)
+		"hearth_lantern":
+			var copper := mat("copper", Color(0.85, 0.5, 0.28), 0.45)
+			_capsule(root, 0.07, 1.9, Vector3(0, 0.95, 0), wood_dark)
+			_sphere(root, 0.2, Vector3(0, 0.06, 0), wood_dark, 0.5)
+			_capsule(root, 0.05, 0.5, Vector3(0.2, 1.85, 0), copper, Vector3(0, 0, 90))
+			var glass := ld_mat("lantern_glass", Color(1.0, 0.82, 0.45), Color(1.0, 0.7, 0.3), 2.5)
+			_sphere(root, 0.2, Vector3(0.38, 1.55, 0), glass, 1.2)
+			_cyl(root, 0.24, 0.1, Vector3(0.38, 1.8, 0), copper, 0.08, 12)
+			_cyl(root, 0.2, 0.06, Vector3(0.38, 1.3, 0), copper, 0.2, 12)
+		"star_telescope":
+			var brass := mat("brass", Color(0.86, 0.68, 0.32), 0.35)
+			for i in 3:
+				var a := TAU * i / 3.0
+				_capsule(root, 0.04, 1.3, Vector3(cos(a) * 0.3, 0.6, sin(a) * 0.3), wood_dark, Vector3(sin(a) * 18, 0, -cos(a) * 18))
+			var tube := _capsule(root, 0.11, 1.2, Vector3(0, 1.35, 0), brass, Vector3(55, 0, 0))
+			tube.name = "Tube"
+			_sphere(root, 0.13, Vector3(0, 1.84, -0.35), mat("lens", Color(0.55, 0.75, 0.95), 0.2), 0.6)
 		_:
 			var fp: Vector2i = e.get("footprint", Vector2i(1, 1))
 			var h: float = 0.8 if e.get("category", "") == "furniture" else 2.0

@@ -4,11 +4,10 @@ shader_type spatial;
 render_mode blend_mix, depth_draw_opaque, cull_back;
 
 #include "res://src/lookdev/shaders/lookdev_common.gdshaderinc"
+#include "res://src/lookdev/shaders/lookdev_tex.gdshaderinc"
 
 group_uniforms Stone;
 uniform vec4 albedo : source_color = vec4(0.70, 0.68, 0.66, 1.0);
-uniform sampler2D albedo_tex : source_color, filter_linear_mipmap, repeat_enable;
-uniform bool use_albedo_tex = false;
 uniform bool use_vertex_color = false;
 uniform vec3 stone_warm = vec3(1.04, 0.99, 0.92);
 uniform vec3 stone_cool = vec3(0.86, 0.90, 1.02);
@@ -32,16 +31,15 @@ varying vec3 v_wnormal;
 varying vec4 v_col;
 
 void vertex() {
+	LD_TEX_VERTEX
 	v_world = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	v_wnormal = normalize((MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz);
 	v_col = COLOR;
 }
 
 void fragment() {
-	vec4 base = albedo;
-	if (use_albedo_tex) {
-		base *= texture(albedo_tex, UV);
-	}
+	LdTex t = ld_tex_sample(UV, ld_wpos, ld_wnrm);
+	vec4 base = albedo * vec4(t.albedo, 1.0);
 	if (use_vertex_color) {
 		base *= v_col;
 	}
@@ -55,7 +53,17 @@ void fragment() {
 	vec3 mc = mix(moss_color.rgb, moss_color_b.rgb, ld_noise3(v_world * moss_noise_scale * 2.3));
 	c = mix(c, mc, clamp(moss, 0.0, 1.0));
 	ALBEDO = c;
-	ROUGHNESS = mix(0.8, 0.95, moss);
+	ROUGHNESS = mix(t.rough >= 0.0 ? t.rough : 0.8, 0.95, moss);
+	AO = t.ao;
+	AO_LIGHT_AFFECT = 0.35;
+	if (use_normal_tex) {
+		if (use_triplanar) {
+			NORMAL = normalize((VIEW_MATRIX * vec4(normalize(mix(t.wnormal, v_wnormal, moss * 0.7)), 0.0)).xyz);
+		} else {
+			NORMAL_MAP = t.nmap;
+			NORMAL_MAP_DEPTH = normal_strength * (1.0 - moss * 0.7);
+		}
+	}
 	SPECULAR = 0.2;
 	vec3 e = emission.rgb * emission_energy;
 	if (emission_pulse > 0.0) {

@@ -48,6 +48,14 @@ func days() -> float:
 func is_ripe() -> bool:
 	return crop_id() != "" and CropData.is_ripe(crop_id(), days())
 
+## Hide the small crop while an Events giant crop sits on this tile.
+func refresh_giant() -> void:
+	if _crop == null or farm == null: return
+	var g := farm.has_giant(plot_id, key())
+	if _crop.visible == g:
+		_crop.visible = not g
+		if _sparkle: _sparkle.visible = not g
+
 ## Apply tile state. animate = play a little pop when the crop stage changes.
 func apply(d: Dictionary, animate := false) -> void:
 	data = d
@@ -86,7 +94,8 @@ func apply(d: Dictionary, animate := false) -> void:
 				_crop.scale = Vector3(s * 0.4, s * 0.2, s * 0.4)
 				var tw := create_tween()
 				tw.tween_property(_crop, "scale", Vector3.ONE * s, 0.45).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-	var ripe := is_ripe()
+	if _crop and farm: _crop.visible = not farm.has_giant(plot_id, key())
+	var ripe := is_ripe() and (farm == null or not farm.has_giant(plot_id, key()))
 	if ripe and _sparkle == null:
 		_sparkle = FarmFx.sparkle()
 		add_child(_sparkle)

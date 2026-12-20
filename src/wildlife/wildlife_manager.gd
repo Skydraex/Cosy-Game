@@ -65,14 +65,22 @@ func _ready() -> void:
 	if world == null:
 		push_warning("Wildlife: no World node; wildlife disabled")
 		return
+	var t0 := Time.get_ticks_msec()
 	_build_homes()
+	var t1 := Time.get_ticks_msec()
 	_build_water_life()
+	var t2 := Time.get_ticks_msec()
 	# perches need the physics world populated (scenery bodies) — wait a couple of physics frames
 	await get_tree().physics_frame
 	await get_tree().physics_frame
+	var t3 := Time.get_ticks_msec()
 	_build_perches()
+	var t4 := Time.get_ticks_msec()
 	_build_flocks()
+	var t5 := Time.get_ticks_msec()
 	ready_done = true
+	if OS.get_cmdline_user_args().has("--wl-timing"):
+		print("[wildlife] homes %d ms, water %d ms, perches %d ms, flocks %d ms" % [t1 - t0, t2 - t1, t4 - t3, t5 - t4])
 
 # ============================================================================================ API
 func ground(x: float, z: float) -> float:
@@ -94,6 +102,8 @@ func raining() -> bool:
 
 func is_storm() -> bool:
 	var w := get_node_or_null("../Weather")
+	if w and w.has_method("current"):
+		return str(w.current()) == "storm"
 	if w and w.has_method("current_state"):
 		return str(w.current_state()) == "storm"
 	if w and "state" in w:
@@ -174,9 +184,27 @@ func counts() -> Dictionary:
 	return c
 
 # ============================================================================================ frame
+var _perf_us := 0
+var _trace := 0
+var _perf_n := 0
+var _perf_t := 0.0
+
 func _process(delta: float) -> void:
 	if world == null:
 		return
+	var t_start := Time.get_ticks_usec()
+	_process_inner(delta)
+	if OS.get_cmdline_user_args().has("--wl-timing"):
+		_perf_us += Time.get_ticks_usec() - t_start
+		_perf_n += 1
+		_perf_t += delta
+		if _perf_t > 3.0:
+			printerr("[wildlife] fps %d, wildlife %.2f ms/frame, active %s" % [Engine.get_frames_per_second(), _perf_us / 1000.0 / _perf_n, counts()])
+			_perf_us = 0
+			_perf_n = 0
+			_perf_t = 0.0
+
+func _process_inner(delta: float) -> void:
 	_frame += 1
 	_update_center()
 	_update_threats(delta)
@@ -186,6 +214,11 @@ func _process(delta: float) -> void:
 		_rain = _poll_rain()
 	if not ready_done:
 		return
+	var tr := _trace < 4 and OS.get_cmdline_user_args().has("--wl-timing")
+	var ts := Time.get_ticks_usec()
+	if tr:
+		_trace += 1
+		printerr("[wildlife] trace frame ", _frame, " start")
 	var day := GameState.day()
 	if day != _day:
 		_day = day
@@ -193,7 +226,7 @@ func _process(delta: float) -> void:
 	if _spawn_t <= 0.0:
 		_spawn_t = 0.5
 		_update_spawns()
-	# ground critters: full animation near, 1/3 rate far
+	if tr: printerr("[wildlife]  spawns ", Time.get_ticks_usec() - ts, " us, active ", active.size()): full animation near, 1/3 rate far
 	for i in range(active.size() - 1, -1, -1):
 		var c: WildCritter = active[i]
 		var d := c.position.distance_to(_center)
@@ -201,6 +234,7 @@ func _process(delta: float) -> void:
 			c.tick(delta, true)
 		elif (_frame + i) % 3 == 0:
 			c.tick(delta * 3.0, true)
+	if tr: printerr("[wildlife]  critters ", Time.get_ticks_usec() - ts)
 	for i in flocks.size():
 		var f := flocks[i]
 		var d := f.center.distance_to(_center)
@@ -209,6 +243,7 @@ func _process(delta: float) -> void:
 	for f in owls:
 		f.tick(delta, true)
 	_tick_passage(delta)
+	if tr: printerr("[wildlife]  birds ", Time.get_ticks_usec() - ts)
 	for i in ducks.size():
 		var dk := ducks[i]
 		var d := dk.position.distance_to(_center)
@@ -223,10 +258,11 @@ func _process(delta: float) -> void:
 		fr.visible = d < 90.0
 		if d < 60.0:
 			fr.tick(delta, d < 35.0)
+	if tr: printerr("[wildlife]  water ", Time.get_ticks_usec() - ts)
 
 func _update_center() -> void:
 	_cam = get_viewport().get_camera_3d()
-	var me := Net.local_player() if Net.has_method("local_player") else null
+	var me: Node3D = Net.local_player()
 	if me and is_instance_valid(me):
 		_center = me.global_position
 	elif _cam:
@@ -587,12 +623,23 @@ func _visual_meshes() -> Array:
 			if ab.size.y < 0.6 or ab.size.x > 60.0 or ab.size.z > 60.0:
 				continue
 			out.append({"mi": mi, "aabb": ab, "tm": null})
-	return out
+	# bucket by 8 m cells so each perch lookup only tests nearby meshes
+	var grid := {}
+	for m in out:
+		var ab: AABB = m.aabb
+		for cx in range(floori(ab.position.x / 8.0), floori(ab.end.x / 8.0) + 1):
+			for cz in range(floori(ab.position.z / 8.0), floori(ab.end.z / 8.0) + 1):
+				var k := Vector2i(cx, cz)
+				if not grid.has(k):
+					grid[k] = []
+				grid[k].append(m)
+	return [grid]
 
 func _refine_on_mesh(p: Vector3, meshes: Array) -> Vector3:
 	var best := Vector3.INF
 	var g: float = world.height_at(p.x, p.z)
-	for m in meshes:
+	var grid: Dictionary = meshes[0]
+	for m in grid.get(Vector2i(floori(p.x / 8.0), floori(p.z / 8.0)), []):
 		var ab: AABB = m.aabb
 		if p.x < ab.position.x or p.x > ab.end.x or p.z < ab.position.z or p.z > ab.end.z:
 			continue

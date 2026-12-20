@@ -49,7 +49,8 @@ func _ready() -> void:
 func _layout() -> void:
 	var vs := get_viewport().get_visible_rect().size
 	_chip.reset_size()
-	_chip.position = Vector2((vs.x - _chip.size.x) / 2.0, vs.y - 158.0)
+	# UI team: share the watering-can meter's spot (centre+125, bottom-126); they're never shown together.
+	_chip.position = Vector2(vs.x / 2.0 + 125.0, vs.y - 126.0 - _chip.size.y * 0.5)
 
 func refresh() -> void:
 	if manager == null: return

@@ -8,7 +8,7 @@ extends RefCounted
 
 const PATH := "user://settings.cfg"
 const DEFAULTS := {
-	"audio": {"master": 0.8, "music": 0.7, "sfx": 0.8},
+	"audio": {"master": 0.8, "music": 0.7, "sfx": 0.8, "ambience": 0.8},
 	"controls": {"mouse_sensitivity": 1.0, "invert_y": false},
 	"video": {"fullscreen": false, "vsync": true, "render_scale": 1.0, "shadows": 2},
 	"ui": {"seen_controls": false},
@@ -52,6 +52,7 @@ static func apply_one(section: String, key: String) -> void:
 		"audio/master": _set_bus("Master", v)
 		"audio/music": _set_bus("Music", v)
 		"audio/sfx": _set_bus("SFX", v)
+		"audio/ambience": _set_bus("Ambience", v)
 		"video/fullscreen":
 			if DisplayServer.get_name() == "headless": return
 			var want := DisplayServer.WINDOW_MODE_FULLSCREEN if v else DisplayServer.WINDOW_MODE_WINDOWED

@@ -67,7 +67,7 @@ func _overlay(c: Color) -> StandardMaterial3D:
 
 # ------------------------------------------------------------------ enter / exit
 func enter(id: String) -> bool:
-	var bp := HouseKit.blueprint(id)
+	var bp: Dictionary = HouseKit.blueprint(id)
 	if bp.is_empty(): return false
 	if mgr.my_plot_id() < 0:
 		Events.toast.emit("Claim a farm plot first — your blueprints attach to your house there.", "warn")
@@ -130,7 +130,7 @@ func compute_candidate(at: Vector3) -> Dictionary:
 	var out := {"pid": pid, "valid": false, "reason": "No free doorway nearby"}
 	var view: HouseView = mgr.view(pid)
 	if view == null or view.house.is_empty(): return out
-	var origin := view.origin()
+	var origin: Vector3 = view.origin()
 	var best: Dictionary = {}
 	var best_d := INF
 	for c in mgr.free_connectors(pid):
@@ -194,7 +194,7 @@ func _update_ghost() -> void:
 		add_child(_ghost)
 		_ghost.build("ghost", d, view.ctx({"ghost": d}, [cand.door]).merged({"ghost": true}, true))
 	_ghost.apply_ghost(_mat_ok if cand.valid else _mat_bad)
-	var fp := _ghost.footprint()
+	var fp: Rect2 = _ghost.footprint()
 	_decal.visible = true
 	_decal.position = Vector3(fp.get_center().x, 0.06, fp.get_center().y)
 	_decal.scale = Vector3(fp.size.x + 0.3, 1, fp.size.y + 0.3)
@@ -255,7 +255,7 @@ func try_build() -> void:
 		HouseFx.sound("fail")
 		return
 	_busy = true
-	var c := cand.duplicate()
+	var c: Dictionary = cand.duplicate()
 	var centre: Vector3 = _ghost.global_position if _ghost else cursor
 	await mgr.swing_hammer(centre)
 	mgr.request_attach(c.pid, bp_id, c.gx, c.gz, c.rot, c.style, c.door)
@@ -313,7 +313,7 @@ func _hint_data() -> Dictionary:
 			status = why if why != "" else "Take down this room (refunds blueprint + materials)"
 		return {"title": "Remove a Room", "cost": "", "status": status, "keys": "[LMB] Remove   [X] Back to building   [Esc] Exit",
 			"valid": hover_rid != "" and mgr.check_remove(mgr.my_plot_id(), hover_rid, mgr.my_name()) == ""}
-	var bp := HouseKit.blueprint(bp_id)
+	var bp: Dictionary = HouseKit.blueprint(bp_id)
 	var lines := ["Blueprint %d" % Inventory.count(bp_id)]
 	for k in bp.cost:
 		lines.append("%s %d/%d" % [ItemDB.display_name(k), Inventory.count(k), int(bp.cost[k])])

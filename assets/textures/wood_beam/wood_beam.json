@@ -1,0 +1,8 @@
+{
+ "tile_m": 0.6,
+ "size": 2048,
+ "group": "wood",
+ "tint_ready": false,
+ "notes": "one hand-hewn timber face, grain along U; 0.6 m tile",
+ "source": "procedural (tools/materials), Hearthvale original"
+}

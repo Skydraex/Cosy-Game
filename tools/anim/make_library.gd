@@ -2,6 +2,8 @@ extends SceneTree
 ## Converts tools/anim/baked/*.json (Blender bakes) into the Godot AnimationLibrary
 ## res://assets/custom/animations/hv_anims.res  (+ sidecar hv_anims.json).
 ## Run:  tools/godot.sh --headless -s res://tools/anim/make_library.gd
+##   other rigs:  ... -- --src=res://tools/anim/baked_humanoid/ --out=res://assets/custom/animations/hv_anims.res
+##   (rest poses + skeleton path + root/hips names come from the JSON when the bake carries them)
 ## Tracks are written for the KayKit skeleton exactly as CharacterModel builds it ("Rig/Skeleton3D:<bone>"),
 ## pose = KayKit rest * baked rest-relative basis (bone frames are identical to Blender's).
 
@@ -16,7 +18,16 @@ const ALIASES := {
 }
 const POS_BONES := ["root", "hips"]
 
+var BAKED_DIR := BAKED
+var OUT_LIB_PATH := OUT_LIB
+var OUT_META_PATH := OUT_META
+
 func _init() -> void:
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--src="): BAKED_DIR = a.substr(6)
+		elif a.begins_with("--out="):
+			OUT_LIB_PATH = a.substr(6)
+			OUT_META_PATH = OUT_LIB_PATH.get_basename() + ".json"
 	var inst: Node = load("res://assets/kaykit/characters/Knight.glb").instantiate()
 	var sk: Skeleton3D = inst.find_children("*", "Skeleton3D", true, false)[0]
 	var rest := {}
@@ -26,12 +37,12 @@ func _init() -> void:
 
 	var lib := AnimationLibrary.new()
 	var meta := {}
-	var files := DirAccess.get_files_at(BAKED)
+	var files := DirAccess.get_files_at(BAKED_DIR)
 	files.sort()
 	var count := 0
 	for f in files:
 		if not f.ends_with(".json") or f.begins_with("test_"): continue
-		var d: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(BAKED + f))
+		var d: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(BAKED_DIR + f))
 		var anim := _make(d, rest)
 		lib.add_animation(d.name, anim)
 		var m := {"length": anim.length, "loop": d.loop, "held": d.get("held", ""),
@@ -50,15 +61,24 @@ func _init() -> void:
 		if lib.has_animation(target):
 			lib.add_animation(alias, lib.get_animation(target))
 			meta[alias] = {"alias_of": target}
-	var err := ResourceSaver.save(lib, OUT_LIB)
-	var fa := FileAccess.open(OUT_META, FileAccess.WRITE)
+	var err := ResourceSaver.save(lib, OUT_LIB_PATH)
+	var fa := FileAccess.open(OUT_META_PATH, FileAccess.WRITE)
 	fa.store_string(JSON.stringify(meta, "  ", true))
 	fa.close()
-	print("[anim] wrote %d clips (+%d aliases) -> %s (err %d)" % [count, ALIASES.size(), OUT_LIB, err])
+	print("[anim] wrote %d clips (+%d aliases) -> %s (err %d)" % [count, ALIASES.size(), OUT_LIB_PATH, err])
 	quit()
 
-func _make(d: Dictionary, rest: Dictionary) -> Animation:
+func _make(d: Dictionary, rest_kk: Dictionary) -> Animation:
 	var a := Animation.new()
+	var rest := rest_kk
+	var skel: String = d.get("skel_path", SKEL_PATH)
+	var pos_bones: Array = d.get("pos_bones", POS_BONES)
+	if d.get("rest") != null:
+		rest = {}
+		for bn in d.rest:
+			var r: Array = d.rest[bn]
+			var q: Array = r[1]
+			rest[bn] = Transform3D(Basis(Quaternion(q[1], q[2], q[3], q[0])), Vector3(r[0][0], r[0][1], r[0][2]))
 	var fps := float(d.fps)
 	var n := int(d.frames)
 	a.length = float(n - 1) / fps
@@ -70,7 +90,7 @@ func _make(d: Dictionary, rest: Dictionary) -> Animation:
 		var r: Transform3D = rest[bone]
 		var rq := r.basis.get_rotation_quaternion()
 		var b: Dictionary = bones[bone]
-		var path := NodePath("%s:%s" % [SKEL_PATH, bone])
+		var path := NodePath("%s:%s" % [skel, bone])
 		var rt := a.add_track(Animation.TYPE_ROTATION_3D)
 		a.track_set_path(rt, path)
 		a.track_set_interpolation_type(rt, Animation.INTERPOLATION_LINEAR)
@@ -80,7 +100,7 @@ func _make(d: Dictionary, rest: Dictionary) -> Animation:
 			var q: Array = rots[i]
 			var bq := Quaternion(q[1], q[2], q[3], q[0]).normalized()
 			a.rotation_track_insert_key(rt, float(i) / fps, (rq * bq).normalized())
-		if bone in POS_BONES:
+		if bone in pos_bones:
 			var pt := a.add_track(Animation.TYPE_POSITION_3D)
 			a.track_set_path(pt, path)
 			a.track_set_interpolation_loop_wrap(pt, d.loop)

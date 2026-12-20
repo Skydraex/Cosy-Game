@@ -658,7 +658,64 @@ def hollow_oak():
     a.export("decor")
 
 
+def picnic_blanket():
+    """2 × 1.6 m checked picnic blanket with a basket (sits flat on the ground)."""
+    a = A("picnic_blanket", 130, ao=0.0)
+    for i in range(8):
+        for j in range(6):
+            m = "cloth_red" if (i + j) % 2 else "cloth_cream"
+            bm = rbox(0.25, 0.27, 0.02, bev=0.005, loc=(-0.875 + i * 0.25, -0.675 + j * 0.27, 0.012 + 0.004 * math.sin(i * 1.3 + j)))
+            a.add(bm, m, sharp=None)
+    basket(a, Matrix.Translation(Vector((0.55, 0.3, 0.02))), 0.22, 0.2, fill="apple", seed=5)
+    a.add(cyl(0.07, 0.07, 0.22, 10, loc=(-0.5, -0.2, 0.02)), "glass")
+    a.export("decor")
+
+
+def sawhorse():
+    a = A("sawhorse", 131)
+    for k in (-0.6, 0.6):
+        for sgn in (-1, 1):
+            a.add(rbox(0.08, 0.08, 1.0, bev=0.02, loc=(k, sgn * 0.2, 0.45), rot=(sgn * 18, 0, 0)), "wood")
+    a.add(rbox(1.6, 0.12, 0.12, bev=0.03, loc=(0, 0, 0.9)), "wood")
+    a.add(cyl(0.22, 0.22, 1.4, 14, loc=(-0.7, 0, 1.12), rot=(0, 90, 0), bev=0.03), "bark")
+    a.add(cyl(0.2, 0.2, 0.02, 14, loc=(0.71, 0, 1.12), rot=(0, 90, 0)), "log_end")
+    a.export("decor")
+
+
+def patio():
+    a = A("patio_table", 132)
+    a.add(cyl(0.6, 0.6, 0.07, 20, loc=(0, 0, 0.78), bev=0.025), "wood_honey")
+    a.add(tube([(0, 0, 0.05), (0, 0, 0.4), (0, 0, 0.78)], [0.07, 0.05, 0.06], sides=8), "iron_black", sharp=None)
+    for k in range(3):
+        ang = k * 2.09
+        a.add(tube([(0, 0, 0.15), (math.cos(ang) * 0.35, math.sin(ang) * 0.35, 0.02)], 0.03, sides=5), "iron_black", sharp=None)
+    flower_pot_m = Matrix.Translation(Vector((0, 0, 0.85)))
+    put(a, cyl(0.08, 0.1, 0.15, 10), "chimney_pot", flower_pot_m.copy())
+    put(a, blob(0.1, loc=(0, 0, 0.2), sub=1, amp=0.2), "petal_yellow", flower_pot_m.copy(), sharp=None)
+    a.export("decor")
+    a = A("stool", 133)
+    a.add(cyl(0.22, 0.22, 0.08, 16, loc=(0, 0, 0.5), bev=0.03), "wood_honey")
+    for k in range(3):
+        ang = k * 2.09
+        a.add(tube([(math.cos(ang) * 0.14, math.sin(ang) * 0.14, 0.5), (math.cos(ang) * 0.2, math.sin(ang) * 0.2, 0.0)], 0.03, sides=6), "wood", sharp=None)
+    a.export("decor")
+
+
+def string_lights():
+    """6 m string of warm glowing bulbs between two poles at x=±3 (child 'Bulbs')."""
+    a = A("string_lights", 134)
+    for x in (-3, 3):
+        post(a, x, 0, 3.2, r=0.08, mat="wood", seed=x + 20)
+    zf = lambda x: 3.0 - 0.55 * (1 - (x / 3) ** 2)
+    a.add(tube([Vector((x, 0, zf(x))) for x in [-3 + 6 * k / 20 for k in range(21)]], 0.012, sides=4), "iron_black", sharp=None)
+    for i in range(14):
+        x = -2.75 + i * 5.5 / 13
+        a.add(sphere(0.07, 8, 6, loc=(x, 0, zf(x) - 0.1), scale=(1, 1, 1.25)), "lantern_glow", obj="Bulbs", sharp=None)
+    a.export("decor")
+
+
 ALL = {
+    "picnic_blanket": picnic_blanket, "sawhorse": sawhorse, "patio": patio, "string_lights": string_lights,
     "fence": fence, "fence_post": fence_post, "fence_gate": fence_gate, "fence_picket": fence_picket, "hedge": hedge,
     "flowers": lambda: [flower_cluster("flowers_pink", ["petal_pink", "petal_white"], seed=21),
                         flower_cluster("flowers_yellow", ["petal_yellow", "petal_orange"], seed=22),

@@ -1,0 +1,17 @@
+{
+ "label": "Sou'wester Rain Hat",
+ "colours": {
+  "primary": "Oilskin",
+  "secondary": "Band"
+ },
+ "slot": "hat",
+ "id": "rain_hat",
+ "tris": 4509,
+ "materials": [
+  "primary",
+  "secondary"
+ ],
+ "hides": [
+  "HairTop"
+ ]
+}

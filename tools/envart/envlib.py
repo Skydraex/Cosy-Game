@@ -22,22 +22,23 @@ ENV = os.path.join(ROOT, "assets", "custom", "environment")
 # stone/rock/cobble/moss -> stone with moss, water -> water; glow/star/crystal -> pulsing emission).
 MATS = {
     # woods
-    "wood": ("#b07a4c", 0.8), "wood_light": ("#d8a76c", 0.8), "wood_dark": ("#7a4e30", 0.85),
-    "wood_honey": ("#c98f52", 0.8), "wood_red": ("#a65a3c", 0.8), "wood_grey": ("#9c8f80", 0.85),
-    "timber": ("#6e4630", 0.85), "plank": ("#c4935e", 0.8), "log_end": ("#eccb8e", 0.8), "log_ring": ("#c48f55", 0.8),
+    "wood": ("#B9824A", 0.8), "wood_light": ("#D3A262", 0.8), "wood_dark": ("#7A4A2B", 0.85),
+    "wood_honey": ("#C98F52", 0.8), "wood_red": ("#a65a3c", 0.8), "wood_grey": ("#9c8f80", 0.85),
+    "timber": ("#4E2F1E", 0.85), "plank": ("#D3A262", 0.8), "log_end": ("#eccb8e", 0.8), "log_ring": ("#c48f55", 0.8),
     # barks
     "bark": ("#86603f", 0.9), "bark_dark": ("#5f4330", 0.9), "bark_birch": ("#f1ece0", 0.85),
     "bark_birch_mark": ("#3e3632", 0.9), "bark_maple": ("#7b5038", 0.9), "bark_elder": ("#6a5a48", 0.9),
     "bark_star": ("#b8a8d8", 0.7), "bark_moss": ("#7f9a48", 0.95), "bark_willow": ("#7a6a4a", 0.9),
     # leaves (foliage shader)
-    "leaf_birch": ("#b7d860", 0.9), "leaf_oak": ("#6fb446", 0.9), "leaf_maple": ("#ec6a2c", 0.9),
-    "leaf_maple_b": ("#f6a03a", 0.9), "leaf_elder": ("#3f8a63", 0.9), "leaf_star": ("#6a74e0", 0.6, "#5a4cff", 0.22),
+    "leaf_birch": ("#A5C955", 0.9), "leaf_oak": ("#5C9C3A", 0.9), "leaf_maple": ("#B8432F", 0.9),
+    "leaf_maple_b": ("#D9822F", 0.9), "leaf_elder": ("#3F7E55", 0.9), "leaf_star": ("#6a74e0", 0.6, "#5a4cff", 0.22),
     "leaf_bush": ("#5ea845", 0.9), "leaf_bush_dark": ("#3f8a45", 0.9), "leaf_willow": ("#9ccc5a", 0.9),
-    "leaf_blossom": ("#ffb3cf", 0.9), "leaf_ivy": ("#4f9a40", 0.9), "leaf_hedge": ("#4c9a48", 0.9),
-    "grass_tuft": ("#7fbf4a", 0.9),
+    "leaf_blossom": ("#F1A6B9", 0.9), "leaf_ivy": ("#4f9a40", 0.9), "leaf_hedge": ("#4c9a48", 0.9),
+    "leafcard": ("#ffffff", 0.9),
+    "grass_tuft": ("#79AE48", 0.9),
     # stones (stone shader adds moss on top)
-    "stone": ("#b4aea6", 0.9), "stone_warm": ("#c2a990", 0.9), "stone_cool": ("#9ea6b0", 0.9),
-    "stone_dark": ("#7d7a80", 0.9), "cobble": ("#bfb3a2", 0.9), "stone_path": ("#cdbfa8", 0.9),
+    "stone": ("#A6957F", 0.9), "stone_warm": ("#C9B18A", 0.9), "stone_cool": ("#8B8FA0", 0.9),
+    "stone_dark": ("#7d7a80", 0.9), "cobble": ("#A6957F", 0.9), "stone_path": ("#C9B18A", 0.9),
     "rock_copper": ("#a6907e", 0.9), "rock_iron": ("#8f97a3", 0.9), "rock_gold": ("#b8a184", 0.9),
     "rock_crystal": ("#a9a3c2", 0.9), "rock_starstone": ("#4b4470", 0.85),
     "moss": ("#7fa845", 0.95),
@@ -47,22 +48,22 @@ MATS = {
     "crystal_pink_glow": ("#ffb8f0", 0.15, "#ff8ae6", 0.8), "starstone_glow": ("#d8c8ff", 0.1, "#a98aff", 3.0),
     "star_glow": ("#fff2b8", 0.2, "#ffe08a", 3.5),
     # building surfaces
-    "plaster": ("#f4e6cc", 0.9), "plaster_pink": ("#f6d6c8", 0.9), "plaster_yellow": ("#f6e2a8", 0.9),
-    "plaster_blue": ("#d8e4ea", 0.9), "plaster_green": ("#dfe8c8", 0.9),
-    "roof_teal": ("#4f9a9a", 0.8), "roof_rose": ("#c8716a", 0.8), "roof_blue": ("#5a7fb8", 0.8),
-    "roof_plum": ("#8a5a86", 0.8), "roof_moss": ("#6f9a5a", 0.8), "roof_terracotta": ("#d07a4a", 0.8),
-    "roof_slate": ("#5f6478", 0.8), "thatch": ("#e0b860", 0.95), "thatch_dark": ("#b88c40", 0.95),
-    "door_green": ("#5a8a5a", 0.8), "door_blue": ("#4f78a8", 0.8), "door_red": ("#b0503a", 0.8),
-    "door_teal": ("#3f8a86", 0.8), "door_wood": ("#8a5a36", 0.8),
+    "plaster": ("#F0DFBE", 0.9), "plaster_pink": ("#E2A49C", 0.9), "plaster_yellow": ("#F2D38A", 0.9),
+    "plaster_blue": ("#BCD3DE", 0.9), "plaster_green": ("#B7C79D", 0.9),
+    "roof_teal": ("#3E7E86", 0.8), "roof_rose": ("#C9707A", 0.8), "roof_blue": ("#5B7FB0", 0.8),
+    "roof_plum": ("#7C4C78", 0.8), "roof_moss": ("#6E8B4A", 0.8), "roof_terracotta": ("#C0603E", 0.8),
+    "roof_slate": ("#55627A", 0.8), "thatch": ("#C7A057", 0.95), "thatch_dark": ("#b88c40", 0.95),
+    "door_green": ("#5C9C3A", 0.8), "door_blue": ("#3E6FB6", 0.8), "door_red": ("#D9483B", 0.8),
+    "door_teal": ("#3E7E86", 0.8), "door_wood": ("#8a5a36", 0.8),
     "window_glow": ("#ffe2a0", 0.3, "#ffbf5a", 0.6), "glass": ("#bfe4f2", 0.2),
-    "iron_black": ("#3a3640", 0.5), "brass": ("#e0b44a", 0.35), "copper_metal": ("#d0804a", 0.4),
+    "iron_black": ("#3F434D", 0.5), "brass": ("#C79B43", 0.35), "copper_metal": ("#C06E3B", 0.4),
     "lantern_glow": ("#fff0c0", 0.3, "#ffc060", 4.0), "fire_glow": ("#ffb050", 0.4, "#ff7a20", 5.0),
-    "brick": ("#c8765a", 0.9), "chimney_pot": ("#b8603e", 0.85),
+    "brick": ("#c8765a", 0.9), "fieldstone": ("#A6957F", 0.9), "black_board": ("#2f3a36", 0.9), "chimney_pot": ("#b8603e", 0.85),
     # fabrics & paint
     "cloth_red": ("#e0584a", 0.9), "cloth_cream": ("#f8eed6", 0.9), "cloth_teal": ("#4aa6a0", 0.9),
     "cloth_yellow": ("#f2c64a", 0.9), "cloth_blue": ("#5a8ad8", 0.9), "cloth_pink": ("#ef8ab0", 0.9),
     "cloth_purple": ("#9a72c8", 0.9), "cloth_green": ("#6ab85a", 0.9), "burlap": ("#d9bb84", 0.95),
-    "rope": ("#d6b47a", 0.9), "paper": ("#fbf3df", 0.9), "paint_white": ("#f8f4ec", 0.8),
+    "rope": ("#d6b47a", 0.9), "paper": ("#fbf3df", 0.9), "paint_white": ("#F0DFBE", 0.8),
     "sign_paint": ("#3f6a8a", 0.8), "gold_paint": ("#e8c050", 0.5),
     # flora & food
     "petal_pink": ("#ff9ac8", 0.9), "petal_yellow": ("#ffd84a", 0.9), "petal_white": ("#fffaf0", 0.9),
@@ -71,7 +72,7 @@ MATS = {
     "mush_red": ("#f0503e", 0.7), "mush_brown": ("#c58a55", 0.8), "mush_stem": ("#fff2dc", 0.8),
     "mush_spot": ("#fffaf0", 0.8), "mush_glow": ("#b8a0ff", 0.5, "#9a80ff", 1.5),
     "pumpkin": ("#ff9a34", 0.7), "pumpkin_stem": ("#7a8a3a", 0.8), "hay": ("#ecc866", 0.95),
-    "apple": ("#e8443a", 0.5), "bread": ("#e0a860", 0.8), "soil": ("#7a5233", 0.95),
+    "apple": ("#e8443a", 0.5), "bread": ("#e0a860", 0.8), "soil": ("#8C6A48", 0.95),
     "water": ("#4aa6c8", 0.1), "snow": ("#ffffff", 0.9),
 }
 
@@ -572,6 +573,36 @@ def thatch_roof(w, d, h, overhang=0.6, th=0.45, seed=0, **kw):
     return out, ridge
 
 
+# ---------------------------------------------------------------------------------- UVs
+def box_uv(bm, scale=1.0, seed=None):
+    """Box-projected UVs in metres (1 UV unit = 1 m) unless the part already has UVs.
+    The part's longest bounding-box axis becomes U wherever possible, so wood grain / plank / shingle
+    rows run along the piece. A random per-part offset keeps neighbouring pieces from repeating."""
+    if bm.faces.layers.int.get("lockuv") is not None:
+        return
+    uv = bm.loops.layers.uv.verify()
+    if not bm.verts:
+        return
+    xs = [v.co.x for v in bm.verts]; ys = [v.co.y for v in bm.verts]; zs = [v.co.z for v in bm.verts]
+    ext = [max(xs) - min(xs), max(ys) - min(ys), max(zs) - min(zs)]
+    long_ax = ext.index(max(ext))
+    rnd = random.Random(hash((round(sum(xs), 3), round(sum(zs), 3))) if seed is None else seed)
+    ou, ov = rnd.random() * 4.0, rnd.random() * 4.0
+    for f in bm.faces:
+        n = f.normal
+        ax = max(range(3), key=lambda i: abs(n[i]))
+        plane = [i for i in range(3) if i != ax]       # the two axes we project onto
+        if long_ax in plane:
+            ua = long_ax
+            va = plane[0] if plane[1] == long_ax else plane[1]
+        else:
+            # end grain / top faces of vertical pieces: keep Z as V where possible
+            ua, va = plane[0], plane[1]
+        for l in f.loops:
+            co = l.vert.co
+            l[uv].uv = (co[ua] * scale + ou, co[va] * scale + ov)
+
+
 # ---------------------------------------------------------------------------------- asset
 class Asset:
     def __init__(self, name, seed=0):
@@ -618,6 +649,7 @@ class Asset:
                 idx = mats.index(m)
                 for f in bm.faces:
                     f.material_index = idx
+                box_uv(bm)
                 bm.to_mesh(tmp)
                 before = len(big.verts)
                 big.from_mesh(tmp)
@@ -639,7 +671,7 @@ class Asset:
                     if proxy:
                         c, r, _ = proxy
                         rel = Vector(((co.x - c.x) / r.x, (co.y - c.y) / r.y, (co.z - c.z) / r.z))
-                        ao *= 0.55 + 0.45 * min(1.0, rel.length ** 1.5)
+                        ao *= 0.78 + 0.22 * min(1.0, rel.length ** 2)
                         ao *= 0.9 + 0.1 * max(0.0, min(1.0, rel.z * 0.5 + 0.5))
                     vals[vi * 4:vi * 4 + 4] = [min(1.0, tint[0] * ao), min(1.0, tint[1] * ao), min(1.0, tint[2] * ao), 1.0]
             ca.data.foreach_set("color", vals)

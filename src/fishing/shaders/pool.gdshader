@@ -4,7 +4,7 @@ shader_type spatial;
 render_mode unshaded, blend_add, depth_draw_never, cull_disabled, shadows_disabled;
 
 uniform vec4 tint : source_color = vec4(0.45, 0.95, 1.0, 1.0);
-uniform float intensity = 1.0;
+uniform float intensity = 0.65;
 uniform float fade = 1.0;
 
 float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
@@ -21,19 +21,19 @@ void fragment() {
 	float t = TIME;
 	// outer ring, gently breathing
 	float ring_r = 0.78 + 0.03 * sin(t * 1.7);
-	float ring = exp(-pow((r - ring_r) * 11.0, 2.0));
+	float ring = exp(-pow((r - ring_r) * 15.0, 2.0));
 	// second, fainter ripple ring travelling outward
 	float wave_r = fract(t * 0.35) * 1.0;
 	float wave = exp(-pow((r - wave_r) * 16.0, 2.0)) * (1.0 - wave_r) * 0.7;
 	// swirling shimmer inside
 	float swirl = noise(vec2(a * 2.2 + t * 0.6 + r * 3.0, r * 4.0 - t * 0.9));
 	swirl = smoothstep(0.45, 0.95, swirl) * (1.0 - smoothstep(0.55, 0.85, r));
-	float core = (1.0 - smoothstep(0.0, 0.8, r)) * 0.28;
+	float core = (1.0 - smoothstep(0.0, 0.8, r)) * 0.18;
 	// sparkles
 	float sp = step(0.985, hash(floor(p * 14.0) + floor(t * 3.0))) * (1.0 - smoothstep(0.6, 0.9, r));
 	float v = ring * 0.95 + wave + swirl * 0.55 + core + sp * 1.2;
 	v *= 1.0 - smoothstep(0.92, 1.0, r);
-	vec3 col = mix(tint.rgb, vec3(1.0), clamp(ring * 0.35 + sp, 0.0, 1.0));
+	vec3 col = mix(tint.rgb, vec3(1.0), clamp(ring * 0.15 + sp * 0.6, 0.0, 1.0));
 	ALBEDO = col * v * intensity * fade;
 	ALPHA = clamp(v * fade, 0.0, 1.0);
 }

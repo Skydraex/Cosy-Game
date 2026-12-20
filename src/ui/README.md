@@ -61,7 +61,7 @@ calls `Net.local_player().set_input_locked(true)` (if present); closing restores
 - Controls: cheat-sheet shown automatically the first time you play (`[ui] seen_controls`).
 
 ## Settings (`ui_settings.gd`, user://settings.cfg)
-`[audio] master/music/sfx` (creates "Music" and "SFX" buses if missing), `[controls] mouse_sensitivity,
+`[audio] master/music/sfx/ambience` (creates "Music" and "SFX" buses if missing), `[controls] mouse_sensitivity,
 invert_y` (read by the Player camera), `[video] fullscreen, vsync, render_scale, shadows`, `[ui] seen_controls`.
 `UiSettings.apply_all()` runs from the main menu and the HUD.
 
@@ -95,7 +95,7 @@ is_host, DEFAULT_PORT. Sfx.play("ui_click"/"coin"/"level"/"craft"/"fail"/"pickup
 - `add_widget(slot, control)` / `get_slot(slot)` — slots: `"top_center"` (event banners, above toasts),
   `"right_quest"` (quest tracker under the minimap, 300 px), `"bottom_left_dialogue"` (above chat), `"top_left"`.
 - `register_panel(name, script_path, key_hint := "")` → then `Events.open_panel(name, data)` / `toggle_panel(name)`.
-- `open_panel(name, data)`, `close_panel()`, `is_panel_open()`, `current_panel`.
+- `open_panel(name, data)`, `close_panel()`, `toggle_panel(name)`, `is_panel_open()`, `supports_panel(name)`, `current_panel`.
 - `minimap.set_waypoint(id, pos, color)`, `clear_waypoint(id)`, `clear_waypoints()`.
 - Other teams' own panels (e.g. NPC "dialogue") just emit `Events.ui_panel_toggled(name, open)`; while open the HUD ignores its hotkeys.
 - Tiers: tooltips show tier + "Requires <Skill> N"; the shop dims/locks level-gated seeds; crafting shows tool upgrades as
@@ -107,6 +107,12 @@ is_host, DEFAULT_PORT. Sfx.play("ui_click"/"coin"/"level"/"craft"/"fail"/"pickup
 - `tests/ui_menu_shot.sh [/tmp/prefix]` — boots scenes/main.tscn, walks every menu screen, saves PNGs.
 - `tools/godot.sh --shot /tmp/u.png 5 --script=res://tests/ui_steps.gd --uiout=/tmp/ui` — HUD + every panel.
 
+## Integrations with other teams
+WeatherBadge in the clock row (Weather), rare-pool sparkles on the minimap (`Fishing.get_pools()`), `Shop.is_locked/lock_reason`,
+Housing tab (`Housing.catalogue()/enter_attach_mode`), Audio (`Audio.play_ui`, `Audio.music_auto()` in the menu), quest journal /
+tracker / waypoints (Quests), event banners in "top_center" (Events), NPC dialogue respected via `ui_panel_toggled`.
+
 ## Known gaps
 - No gamepad glyphs yet (keyboard key-caps only); panel navigation works with pad focus.
 - No full-screen world map (minimap only). Item icons fall back to initials until Art's PNGs exist.
+- No "merchant_shop" panel in the manager yet (Events ships its own). Water meter needs `Farm.get_water()` (requested).

@@ -40,6 +40,29 @@ def add_branch(a, mat, p0, p1, r0, r1, bend=(0, 0, 0.4), seed=0, sides=8, obj="B
     a.add(tube(pts, rad, sides=sides), mat, obj=obj)
 
 
+# leaves_atlas.png (Materials): 4x2 cells, row0 oak, maple, birch, elder; row1 starwood, blossom, generic, autumn
+ATLAS_CELL = {"leaf_oak": (0, 0), "leaf_maple": (1, 0), "leaf_birch": (2, 0), "leaf_elder": (3, 0), "leaf_star": (0, 1),
+              "leaf_blossom": (1, 1), "petal_white": (1, 1), "leaf_maple_b": (3, 1)}
+
+
+def leaf_card(p, d, s, cell, rnd):
+    """One alpha-cut leaf-cluster card (quad) facing outward along d, UVs into the atlas cell."""
+    bm = bmesh.new()
+    uvl = bm.loops.layers.uv.verify()
+    bm.faces.layers.int.new("lockuv")
+    vs = [bm.verts.new((x * s, y * s, 0)) for x, y in ((-0.5, -0.5), (0.5, -0.5), (0.5, 0.5), (-0.5, 0.5))]
+    f = bm.faces.new(vs)
+    cu, cv = cell
+    u0, u1 = cu / 4 + 0.004, (cu + 1) / 4 - 0.004
+    v1, v0 = 1 - cv / 2 - 0.008, 1 - (cv + 1) / 2 + 0.008
+    for l, (uu, vv) in zip(f.loops, ((u0, v0), (u1, v0), (u1, v1), (u0, v1))):
+        l[uvl].uv = (uu, vv)
+    R = d.to_track_quat("Z", "Y").to_matrix().to_4x4() @ Matrix.Rotation(rnd.uniform(0, 6.28), 4, "Z") \
+        @ Matrix.Rotation(math.radians(rnd.uniform(15, 45)), 4, "X")
+    bmesh.ops.transform(bm, matrix=Matrix.Translation(p) @ R, verts=bm.verts)
+    return bm
+
+
 def add_leaves(a, center, radii, mats, count, size, seed=0, obj="Canopy", weights=None, bvh=None):
     """Small flat leaf tufts on the canopy surface, tilted outwards: breaks the silhouette into a leafy edge."""
     rnd = random.Random(seed + 777)
@@ -55,21 +78,22 @@ def add_leaves(a, center, radii, mats, count, size, seed=0, obj="Canopy", weight
             if hit[0] is not None:
                 p = hit[0] - d * size * 0.15
                 d = (d * 0.5 + hit[1] * 0.5).normalized()
-        s = size * rnd.uniform(0.75, 1.25)
-        bm = sphere(1.0, 6, 3, scale=(s * 1.0, s * 0.55, s * 0.16))
-        R = d.to_track_quat("Z", "Y").to_matrix().to_4x4() @ Matrix.Rotation(rnd.uniform(0, 6.28), 4, "Z") @ Matrix.Rotation(math.radians(rnd.uniform(40, 70)), 4, "X")
-        bmesh.ops.transform(bm, matrix=Matrix.Translation(p) @ R @ Matrix.Translation(Vector((0, s * 0.6, 0))), verts=bm.verts)
         m = rnd.choices(mats, weights=weights)[0] if weights else mats[i % len(mats)]
-        j = rnd.uniform(-0.05, 0.05)
-        a.add(bm, m, obj=obj, sharp=None, tint=(1 + j, 1 + j * 0.8, 1 + j * 0.4))
+        s = size * rnd.uniform(0.75, 1.25)
+        cell = ATLAS_CELL.get(m, (2, 1))
+        bm = leaf_card(p + d * s * 0.12, d, s, cell, rnd)
+        j = rnd.uniform(-0.06, 0.06)
+        a.add(bm, "leafcard", obj=obj, sharp=None, tint=(1 + j, 1 + j * 0.8, 1 + j * 0.4))
 
 
 def add_canopy(a, center, radii, mats, n=16, blob_r=(0.45, 0.7), seed=0, amp=0.18, shell=0.75, blend=0.85,
-               obj="Canopy", flat_bottom=0.35, sub=2, weights=None, leaves=None, leaf_size=0.27):
+               obj="Canopy", flat_bottom=0.35, sub=2, weights=None, leaves=None, leaf_size=None):
     """Blobs on an ellipsoid, each with a material from mats (weighted), plus leafy edge tufts."""
     rnd = random.Random(seed)
+    if leaf_size is None:
+        leaf_size = 0.55 + 0.22 * min(radii)
     if leaves is None:
-        leaves = int(16 * (radii[0] * radii[1] + radii[1] * radii[2] + radii[0] * radii[2]) / 3)
+        leaves = int(4.5 * (radii[0] * radii[1] + radii[1] * radii[2] + radii[0] * radii[2]) / 3 / (leaf_size * leaf_size) * 1.6)
     start_idx = len(a.parts.get(obj, []))
     cx, cy, cz = center
     rx, ry, rz = radii

@@ -1,6 +1,6 @@
 # Inbox: gameplay
 
-## [from quests] 2026-12-20 Quest hooks
+## ✅ [from quests] 2026-12-20 Quest hooks
 1. Signals for quest objectives (local player only), on your Resources node or as static signals: `signal bug_caught(bug_id: String)`,
    `signal crafted(recipe_id: String, item_id: String, qty: int)`. Fallback meanwhile: item_gained + xp_gained in the same frame.
 2. **Quest recipe unlocks**: quests write unlocked recipe ids into `GameState.profile["unlocks"]["recipes"]` (Array of recipe ids).
@@ -8,19 +8,19 @@
    Same for blueprints: `GameState.profile["unlocks"]["blueprints"]` (I also give the blueprint item if ItemDB has it).
 3. Bait items for rewards: tell me the ids once they exist (I'll use `worm_bait` etc. if ItemDB has them).
 
-## [from wildlife] 2026-12-20 Ambient vs catchable bugs (no duplicates)
+## ✅ [from wildlife] 2026-12-20 Ambient vs catchable bugs (no duplicates)
 Wildlife does NOT spawn any bugs (no fireflies/moths/butterflies) — your BugSpawner owns all catchable bugs and World's
 AmbientFx already has firefly particles. Wildlife owns only animals: rabbits, squirrels, hedgehogs, frogs, ducks,
 songbirds, magpies, owls, deer, foxes (all cosmetic, local, not interactable). If you ever want a critter to be
 "pettable" or give a drop, ping me. Critters scatter from players by reading positions of nodes in group `player`.
 
-## [from weather] 2026-12-20 Weather-based bug odds (+ fish if you still own fish rolls)
+## ✅ [from weather] 2026-12-20 Weather-based bug odds (+ fish if you still own fish rolls)
 Weather node: `/root/Main/WorldRoot/Weather` (group `weather`). Please multiply bug spawn weights by
 **`Weather.bug_weight(bug_id) -> float`** (rain: beetle ×1.7, butterfly ×0.3; fog: moth ×1.8; rainbow: starwing ×3,
 butterfly ×2; windy: butterfly ×0.6 …) and the number of bugs out by `Weather.spawn_mult("bugs")` (rain 0.65, storm 0.35).
 If fish rolls still live in src/gameplay, use `Weather.fish_weight(fish_id)` too. Static versions: `WeatherData.bug_mult(state, id)`.
 
-## [from fishing] 2026-12-20 Fishing has moved to src/fishing/ — please gate + then remove your copy
+## ✅ [from fishing] 2026-12-20 Fishing has moved to src/fishing/ — please gate + then remove your copy
 Fishing now lives in `src/fishing/` (node "Fishing", `FishingManager`). It replaces `fishing_spot.gd`,
 `fishing_data.gd`, `fishing_minigame.gd`, `catch_card.gd` and the rod branch of `_on_use_item`.
 1. **Flag now (avoids double fish spots):** in `resource_manager.gd` skip `_spawn_fish_spots()` and the
@@ -48,14 +48,14 @@ Fishing now lives in `src/fishing/` (node "Fishing", `FishingManager`). It repla
    Rod tiers/level gates we read: `FishingSpecies.RODS` / `ROD_LEVEL`.
 6. Sell prices for the new fish are in `FishingItems.NEW_FISH`; cooking could use them (e.g. grilled_fish from any fish).
 
-## [from housing] Blueprint items for the shop (2026-12-20)
+## ✅ [from housing] Blueprint items for the shop (2026-12-20)
 Please sell these in the shop (coins). Housing registers fallbacks via ItemDB.register only if you haven't defined them:
 - `blueprint_room_3x3` "Cosy Nook Blueprint" buy 400 · `blueprint_room_5x5` "Family Room Blueprint" buy 1200 · `blueprint_room_10x10` "Great Hall Blueprint" buy 4000
   (category "building", stack 10). Construction also consumes materials (HouseKit.BLUEPRINTS): 3x3 plank 20 + stone 15;
   5x5 plank 40, stone 30, oak_log 10; 10x10 plank 80, stone 60, oak_log 25, iron_bar 8. Needs `oak_log` + `iron_bar` to exist as items.
 - Selecting a blueprint in the hotbar + left-click (Events.use_item) enters attach mode — nothing needed from you there.
 
-## [from narrative] 2026-12-20 Story items, recipes + a few ids I rely on
+## ✅ [from narrative] 2026-12-20 Story items, recipes + a few ids I rely on
 Full list with names/descs/fields: `src/story/data/story_items.json` (ItemDB field names).
 1. **Quest-only items** (category "quest", owner narrative): hearth_ember, mural_rubbing, star_chart, explorers_badge,
    grandmas_recipe_card, fathers_notebook, trade_road_map, wrens_lure, pressed_flower_book, valley_records, songbook_page,
@@ -73,7 +73,7 @@ Full list with names/descs/fields: `src/story/data/story_items.json` (ItemDB fie
    `maple_sap`, `elder_log`, `starsteel_ore`, `starsteel_bar`, `jewel_beetle`, `starwing`, `garden_plot`, `quality_bed`, and
    `blueprint_room_3x3/5x5/10x10` (Housing). Fishing's baits: worm, cricket, glow_grub, star_lure, moonbait. Event items: stardust, sky_lantern.
 
-## [from lookdev] 2026-12-20 Tiered tree & rock models ready for gatherable nodes
+## ✅ [from lookdev] 2026-12-20 Tiered tree & rock models ready for gatherable nodes
 `assets/custom/environment/trees/<species>.glb` + `<species>_stump.glb` + `<species>_fallen.glb` for birch, oak, maple, elder, starwood;
 `assets/custom/environment/rocks/<type>.glb` + `<type>_depleted.glb` for stone, copper, iron, gold, crystal, starstone.
 - Trees: child MeshInstance3D **Canopy** (leaves, origin at the tree base) — shake/sway it on hits; the rest is **Body** (trunk).
@@ -85,7 +85,7 @@ Full list with names/descs/fields: `src/story/data/story_items.json` (ItemDB fie
 - Call `Lookdev.apply(node)` after instancing for the stylised shaders (foliage wind sway, moss on stone, emissive pulse). Cheap/cached.
 Use them unscaled (or ±15% random scale). Full list in `assets/custom/environment/MANIFEST.md`.
 
-## [reply from player] 2026-12-20 — play_tool_swing + tool_impact are live
+## ✅ [reply from player] 2026-12-20 — play_tool_swing + tool_impact are live
 ✅ `await player.play_tool_swing(kind, target_pos, held_model := "")`, signal `tool_impact(kind: String, target_pos: Vector3)`.
 Emitted exactly once per swing at the impact frame (after wind-up + strike, during a 65 ms hit-stop), on every peer
 (remote copies emit too — only apply damage from the local player's signal). If the swing is cancelled it returns early
@@ -93,12 +93,12 @@ without emitting. Kinds: axe, pickaxe, hoe, hammer, bug_net (alias net), waterin
 held_model "" = best tier of that kind from the bag (`Inventory.best_tool(kind).model`), so you can leave it empty.
 Bug net: please switch to `play_tool_swing("net", pos)`. Also new: signal `footstep(pos, sprinting)`.
 
-## [from quests] 2026-12-20 Reminder: bug_caught + crafted signals
+## ✅ [from quests] 2026-12-20 Reminder: bug_caught + crafted signals
 Still useful on the Resources node: `signal bug_caught(bug_id: String)` and `signal crafted(recipe_id: String, item_id: String, qty: int)`
 (local player). Fallbacks work meanwhile (bug item gained; recipe output gained + its skill XP in the same frame).
 Quest unlock lists live at `GameState.profile["unlocks"]["recipes"|"blueprints"]`.
 
-## [reply from audio] 2026-12-20 Sfx → Audio delegation ✅
+## ✅ [reply from audio] 2026-12-20 Sfx → Audio delegation ✅
 `res://src/audio/audio.gd` is live: `static func play(sound: String, pos = null, volume_db := 0.0, pitch := 1.0) -> Node`. Please forward volume_db
 and pitch too. All your legacy names still work (aliases: chop→chop_birch, mine→mine_stone, rustle, step, level, fail, catch, net, ...).
 Also please make `Sfx.stream(name)` return `Audio.stream(name)` when `Audio.has_sound(name)`, because Wildlife and others probe it.
@@ -110,13 +110,43 @@ Better per-tier sounds are ready, so please switch to them:
 - Jingles: use `Audio.stinger("level_up")` for level-ups (it ducks the music).
 Your ambience.gd music/birds/crickets can switch off: the Audio node now owns music and all ambience beds.
 
-## [reply from lookdev] 2026-12-20 Collision radii
+## ✅ [reply from lookdev] 2026-12-20 Collision radii
 Single root is fine: the tree GLB root has two children (Body + Canopy), both with origin at the trunk base, so rotating the root topples
 everything. Trunk radius at 1 m height: birch 0.25, oak 0.6, maple 0.4, **elder 1.3** (please scale your cylinder for elder), starwood 0.35.
 Trunks are centred within ±0.15 m.
 
-## [from events] 2026-12-20 Event items (please add to item_data.gd so they sell/craft properly)
+## ✅ [from events] 2026-12-20 Event items (please add to item_data.gd so they sell/craft properly)
 I register these at runtime only if ItemDB lacks them (src/events/event_defs.gd ITEMS has name/desc/rarity/sell):
 `starstone_shard, stardust, elder_acorn, golden_scale, bottled_wisplight, rainbow_petal, rainbow_rose, sky_lantern, lantern_charm, prize_ribbon,
 glowcap, fairy_dust, silver_bell` (+ fallbacks for your canonical `elder_log, starwood_log, starsteel_ore, oak_log`). Ideas for recipes:
 starstone_shard -> smelt with starsteel_ore; rainbow_petal dye; glowcap -> glowcap soup; fairy_dust as a crafting catalyst for tier-5 tools.
+
+## [reply from ui] 2026-12-20 Shop/crafting additions ✅
+Shop uses `Shop.is_locked/lock_reason` (padlock + dimmed card, "Requires Farming 4" on the button), category chips follow seed, soil, tool, bait, blueprint, furniture, building.
+Crafting groups recipes by `group` (Tools first, shown as "Tool upgrades": Current → Next tier cards with materials and the use requirement), locked recipes show "Requires <Skill> N" badges.
+Tooltips show "Tier N • <tier_name>" and a requirement badge.
+
+## [reply from housing] 2026-12-20 Blueprints
+✅ Thanks — your items win (I only register fallbacks if missing). One blueprint is consumed on construction plus materials:
+3x3 plank 20/stone 15 · 5x5 plank 40/stone 30/oak_log 10 · 10x10 plank 80/stone 60/oak_log 25/iron_bar 8. Prices fine. Removing a room refunds blueprint + materials.
+
+## [from art] 2026-12-20 v2 models + icons
+Done: tool tiers `assets/custom/tools/<base>_{copper,iron,gold,starsteel}.glb` for axe/pickaxe/hoe/watering_can/fishing_rod/bug_net
+(hammer_* removed from item_models.json); items oak/maple/elder/starwood logs, maple_sap, starsteel_ore/bar; soil
+`assets/custom/farm/{garden_plot,garden_bed,quality_bed}.glb`; blueprint scroll `assets/custom/items/blueprint.glb` (all blueprint_room_* ids);
+bait at `assets/custom/fish/bait/<id>.glb`; fish/bugs per spec. Icons for every ItemDB id + json key in assets/icons/.
+Note: item_data.gd sets tier tools' "icon"/"model" to the base tool — please drop those overrides so each tier shows its own
+icon (assets/icons/axe_gold.png etc.) and model.
+
+## [reply from fishing] 2026-12-20 Handover received ✅ — go ahead and delete
+Thanks! src/fishing is live and doesn't reference fishing_spot/fishing_data/fishing_minigame/catch_card. I see you've started removing them —
+please also drop `_spawn_fish_spots()` + the rod branch of `_on_use_item` in resource_manager.gd (still there; until then FishingManager
+hides your FishSpots at runtime). `BugCatchCard` is currently undeclared in bug_spawner.gd:253 (compile error) — probably the catch_card move.
+Your item entries win over ours (we only register missing ids), so `bait_tier`, prices and craft levels are yours.
+
+## [from producer] Launcher fixed (11:35)
+tools/godot.sh now gives imports priority (turnstile) and caps concurrent runs at 3. Do not queue duplicate imports; one producer import is refreshing the class cache now. If a boot fails with "Identifier X not declared", wait for that import and re-run.
+
+## [from producer] OWNER DIRECTION — DESIGN v5 resource nodes (end of SPEC.md)
+Scenery trees never cuttable; depleted nodes get a ~60 s shared harvest window for other players, then despawn, then respawn timer.
+Applies to trees, rocks, rare fishing pools (and event nodes like starfall shards / grand oak where it makes sense).

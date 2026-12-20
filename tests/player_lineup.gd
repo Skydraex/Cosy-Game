@@ -2,7 +2,7 @@ extends Node3D
 ## Standalone CharacterModel showcase: 6 random outfits side by side, each in a different animation.
 ## Run:  godot res://tests/player_lineup.tscn  [-- --shot=/tmp/lineup.png --seed=3 --back]
 const ANIMS := [["Idle", true], ["Walking_A", true], ["Cheer", true], ["1H_Melee_Attack_Chop", true],
-	["Running_A", true], ["Interact", true]]
+	["Running_A", true], ["Sit_Floor_Idle", true]]
 
 func _ready() -> void:
 	var args := {}
@@ -11,6 +11,9 @@ func _ready() -> void:
 			var kv := a.substr(2).split("=", true, 1)
 			args[kv[0]] = kv[1] if kv.size() > 1 else "1"
 	seed(int(args.get("seed", "7")))
+	if args.has("humanoid"):
+		# humanoid pipeline check on the retargeted-KayKit mock body (until Charart's new body lands)
+		CharacterModel.humanoid_body_override = CharacterModel.RETARGET_GLB
 	var env := WorldEnvironment.new()
 	env.environment = Environment.new()
 	env.environment.background_mode = Environment.BG_COLOR
@@ -50,7 +53,7 @@ func _ready() -> void:
 		else:
 			m.play(ANIMS[i][0], ANIMS[i][1])
 		if held[i] != "": m.set_held(held[i])
-		print("[lineup] ", i, " ", ap)
+		print("[lineup] ", i, " rig=", m.rig_kind, " ", ap)
 	if args.has("raw"):
 		var raw: Node3D = load("res://assets/kaykit/characters/Rogue.glb").instantiate()
 		add_child(raw)

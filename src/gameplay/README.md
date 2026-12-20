@@ -6,12 +6,13 @@ Entry point: `resource_manager.gd` → node `/root/Main/WorldRoot/Resources`.
 ## Files
 | file | what |
 |---|---|
-| `item_data.gd` | full item table (129 items) loaded by ItemDB. Models from `tools/art/item_models.json` override `MODELS`; tiered tools pick `assets/custom/tools/<id>.glb` when it exists. |
+| `item_data.gd` | full item table (~162 items incl. partner items appended from src/fishing, src/events and src/story/data/story_items.json) loaded by ItemDB. Models from `tools/art/item_models.json` override `MODELS`; tiered tools pick `assets/custom/tools/<id>.glb` when it exists. |
 | `tiers.gd` (`GameplayTiers`) | 5 tool tiers, `best_usable(kind)`, `usable_tier(kind)`, `requirement_text(kind, tier)`, `tool_id/tool_name`. |
 | `starting_kit.gd` (`StartingKit`) | `give()`: 7 tools, 15 carrot + 10 potato seeds, 10 worms, 200 coins. |
+| `bug_catch_card.gd` (`BugCatchCard`) | "You caught a …!" card with the spinning 3D model (uncommon+ bugs). |
 | `node_defs.gd` (`GameplayNodeDefs`) | species table for trees/rocks/forage (tier, level, hp, xp, drops, respawn, model paths). |
 | `resource_node.gd` (`ResourceNode`) + `node_tree.gd`, `node_rock.gd`, `node_forage.gd` | gatherables (interaction contract, swing loop, juice). |
-| `resource_manager.gd` | spawns nodes / fish spots / bugs / stations, host-authoritative depletion RPCs, respawns, eating, left-click net/rod. |
+| `resource_manager.gd` | spawns nodes / bugs / stations, host-authoritative depletion RPCs, respawns, eating, left-click net. Signals `bug_caught(bug_id)`, `crafted(recipe_id, item_id, qty)` for Quests. |
 | `stations.gd`, `station.gd` (`GameplayStation`) | market stall, wardrobe booth, workbench, cooking stove, notice board (how-to-play). |
 | `bug_spawner.gd` (`BugSpawner`), `bug_critter.gd` (`BugCritter`) | local cosmetic bugs, flee/sneak, net swing + catch. |
 | `shop.gd` (`Shop`), `recipes.gd` (`Recipes`), `crafting.gd` (`Crafting`) | economy. |
@@ -19,14 +20,14 @@ Entry point: `resource_manager.gd` → node `/root/Main/WorldRoot/Resources`.
 | `sfx.gd` (`Sfx`) | `Sfx.play(name, pos)`; delegates to `Audio.play` when `src/audio/audio.gd` exists, else procedural synth. |
 | `ambience.gd` | procedural music loop + birds + crickets (disabled once the Audio team's audio.gd exists). |
 | `fx.gd` (`GameplayFx`), `gp_assets.gd` (`GameplayAssets`) | particles, popups, ripples, shake; model loading with fallbacks. |
-| `fishing_*.gd`, `catch_card.gd` | v1 fishing — **owned by the Fishing team now** (handover in team/inbox/fishing.md). |
 
 ## Public API
 - `StartingKit.give()`
 - `Shop.stock()`, `Shop.stock_in(cat)`, `Shop.CATEGORIES`, `Shop.buy(id, qty) -> bool`, `Shop.sell_slot(slot, qty) -> bool` (qty<=0 = whole stack),
   `Shop.sell_item(id, qty)`, `Shop.sell_all(category) -> int`, `Shop.buy_price(id)`, `Shop.sell_price(id)`, `Shop.is_locked(id)`, `Shop.lock_reason(id)`.
 - `Recipes.all()`, `Recipes.for_station("workbench"|"cooking")`, `Recipes.get_recipe(id)` — `{id, station, inputs, output{item,qty}, skill, xp, level, group, name, time}`.
-- `Crafting.craft(id) -> bool`, `Crafting.can_craft(id)`, `Crafting.missing(id)`, `Crafting.level_ok(id)`, `Crafting.max_crafts(id)`.
+- `Crafting.craft(id) -> bool`, `Crafting.can_craft(id)`, `Crafting.missing(id)`, `Crafting.level_ok(id)`, `Crafting.lock_reason(id)`, `Crafting.max_crafts(id)`.
+- `Recipes.is_learned(id)` — recipes with `"unlock": "quest"` need their id in `GameState.profile.unlocks.recipes`.
 - `GameplayTiers.best_usable(kind)` — use instead of `Inventory.best_tool` (respects level gates).
 - `Sfx.play(name, pos = null)`.
 - Resources node: `nodes{id: ResourceNode}`, `send_hit(id, dmg)`, `eat(item_id, player)`, `bugs` (BugSpawner), `stations`, `spawn_points(kind)`.
@@ -65,8 +66,8 @@ Bugs by net tier: 1 ladybug, butterfly · 2 beetle, dragonfly · 3 moth, firefly
 
 ## Economy (sell / buy)
 Seeds buy 8–40 (sell half); crops 16–95. Logs 4/9/16/30/70, sap 20; ores 10/18/35/80, crystal 60; bars 36/62/125/280 (smelting 3 ore + fuel is always ≥ value of inputs).
-Fish 12–280, bugs 14–220. Meals 58–165 (always worth more than ingredients). Furniture buy 25–150. Soil plot 25, bed 120. Blueprints 400 / 1500 / 6000.
-Bait: worm 4, cricket 10 (shop); glow grub, star lure, moonbait crafted. No item can be bought for less than it sells for (tested).
+Fish 12–280, bugs 14–220. Meals 58–165 (always worth more than ingredients). Furniture buy 25–150. Soil plot 25, bed 120. Blueprints 400 / 1200 / 4000 (Housing's prices).
+Bait (Fishing team's data): worm 4, cricket 10, glow grub 26 (Fishing 4), star lure 70 (Fishing 8) in the shop; star lure / moonbait also crafted. No item can be bought for less than it sells for (tested).
 
 ## Networking
 Depletion is host-authoritative: `send_hit` → host `request_hit` RPC (or direct on host) → host accumulates damage per node
@@ -76,11 +77,11 @@ is saved with the world and in the late-join snapshot; the host checks respawns 
 Offline (OfflineMultiplayerPeer) calls are made locally. Bugs/fishing are per-client, so no double rewards.
 
 ## Tests
-- `tools/godot.sh --headless res://tests/gameplay_logic_test.tscn` — 782 checks: items, tiers, shop, locks, recipes value-add, crafting gates, buffs, fishing table, depletion/respawn/snapshot.
-- `tools/godot.sh --shot /tmp/g.png 4 --script=res://tests/gameplay_steps.gd --only=village|tree|rock|forage|fish|bugs|eat` — screenshot tour (`/tmp/g_*.png`).
+- `tools/godot.sh --headless res://tests/gameplay_logic_test.tscn` — 803 checks: items, tiers, shop, locks, recipes value-add, crafting gates, buffs, fishing table, depletion/respawn/snapshot.
+- `tools/godot.sh --shot /tmp/g.png 4 --script=res://tests/gameplay_steps.gd --only=village|tree|rock|forage|bugs|eat` — screenshot tour (`/tmp/g_*.png`).
   `tests/gameplay_fallback.gd` adds a test-only player/ground only when the real ones are missing.
 
 ## Known gaps
 - Tree/rock species use KayKit / assets/custom/nodes fallbacks until Look-dev's species models land.
-- Bug net uses play_action (not play_tool_swing("net")) until the Player team confirms net support.
-- Fishing still the v1 version (Fishing team replacing it; bait has no effect in v1).
+- Fishing moved entirely to src/fishing (Fishing team); I only define rod tiers + spawn no fish spots.
+- Event recipes beyond starsteel smelting need output item ids from the Events team.

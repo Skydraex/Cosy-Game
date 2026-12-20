@@ -28,6 +28,7 @@ static func run(tree: SceneTree) -> void:
 	for id in list:
 		GameState.world.time.minute = int(HOURS.get(id, 12.0) * 60.0) % 1440
 		GameState.set_time(GameState.day(), GameState.world.time.minute)
+		_mood(tree, float(HOURS.get(id, 12.0)))
 		if id == "giant_crop":
 			_plant_test_crops(tree)
 		await tree.create_timer(0.6).timeout
@@ -40,6 +41,8 @@ static func run(tree: SceneTree) -> void:
 		var at: Vector3 = n.global_position
 		if n.has_method("tracker_pos"):
 			at = n.tracker_pos()
+		if n.has_method("pet_pos"):
+			at = n.pet_pos()
 		if me:
 			_place(me, at + Vector3(0, 0, 7.0))
 		var shot := _framing(id)
@@ -51,6 +54,12 @@ static func run(tree: SceneTree) -> void:
 		_look(tree, look_at, shot.get("offset", Vector3(0, 6, 14)))
 		await tree.create_timer(0.3).timeout
 		await st.snap("%s_%s.png" % [out, id])
+		if id == "rainbow_bloom" and n.has_method("arc_centre"):
+			var tv := (Layout.VILLAGE - at)
+			tv.y = 0
+			tv = tv.normalized()
+			shot["offset2"] = tv * 95.0 + Vector3(0, -17.0, 0)
+			shot["target2"] = (n.arc_centre() - at) * 0.6 + Vector3(0, 22, 0)
 		if shot.has("offset2"):
 			_look(tree, at + shot.get("target2", Vector3(0, 1.5, 0)), shot.offset2)
 			await tree.create_timer(0.3).timeout
@@ -83,6 +92,8 @@ static func _act(tree: SceneTree, st: Node, mgr: Node, n: Node3D, id: String, me
 	if inters.is_empty():
 		return
 	var t: Node3D = inters[0]
+	if id == "lost_pet" and inters.size() > 1:
+		t = inters.filter(func(c): return String(c.get("tag")) == "pet")[0]
 	_place(me, t.global_position + Vector3(0, 0, 1.6))
 	print("[ev] act ", id, ": ", t.get_interact_text(me))
 	t.interact(me)
@@ -156,3 +167,24 @@ static func _plant_test_crops(tree: SceneTree) -> void:
 			p.tiles["%d,%d" % [x, z]] = {"crop": "pumpkin", "days": 9, "watered": true}
 	if farm and farm.has_method("_apply_tiles"):
 		farm._apply_tiles(0, p.tiles)
+
+## In the lab (test-only fallback env) tint light/sky by hour so night events are judged at night.
+static func _mood(tree: SceneTree, h: float) -> void:
+	var env_node := tree.root.find_child("GameplayFallbackEnv", true, false)
+	if env_node == null: return
+	var night := h >= 20.0 or h < 5.5
+	var dusk := (h >= 17.5 and h < 20.0) or (h >= 5.5 and h < 7.5)
+	for c in env_node.get_children():
+		if c is DirectionalLight3D:
+			c.light_energy = 0.25 if night else (0.6 if dusk else 0.85)
+			c.light_color = Color("8fa6ff") if night else (Color("ffc08a") if dusk else Color("fff1d6"))
+		elif c is WorldEnvironment:
+			var e: Environment = c.environment
+			e.glow_enabled = true
+			e.glow_intensity = 0.8
+			e.glow_bloom = 0.1
+			var psm: ProceduralSkyMaterial = e.sky.sky_material
+			psm.sky_top_color = Color("101a3a") if night else (Color("6b6fb0") if dusk else Color("5aa7e0"))
+			psm.sky_horizon_color = Color("2a3566") if night else (Color("f2a27a") if dusk else Color("cfe6f2"))
+			psm.ground_horizon_color = psm.sky_horizon_color
+			e.ambient_light_energy = 0.35 if night else 0.55

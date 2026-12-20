@@ -91,16 +91,16 @@ def crown_ring(elev_front, elev_back, off):
 # ------------------------------------------------------------------ hats
 def hat_straw(h):
     def crown(P):
-        d = S.ellipsoid(P, (0, 0.01, 1.665), (0.262, 0.255, 0.19))
-        return S.smax(d, 1.6 - P[..., 2] - 0.06 * P[..., 1], 0.02)
+        d = S.ellipsoid(P, (0, 0.01, 1.64), (0.32, 0.31, 0.235))
+        return S.smax(d, 1.585 - P[..., 2] - 0.06 * P[..., 1], 0.02)
     h.layer("primary", crown)
-    h.layer("primary", lambda P: droop_disc(P, (0, 0.01, 1.6), 0.44, 0.017, 0.05, wave=0.015, tilt=0.12))
+    h.layer("primary", lambda P: droop_disc(P, (0, 0.01, 1.585), 0.5, 0.018, 0.055, wave=0.015, tilt=0.12))
 
     def band(P):
-        d = S.ellipsoid(P, (0, 0.01, 1.665), (0.27, 0.263, 0.198))
-        return S.smax(d, np.abs(P[..., 2] - 1.635 + 0.06 * P[..., 1]) - 0.025, 0.006)
+        d = S.ellipsoid(P, (0, 0.01, 1.64), (0.328, 0.318, 0.243))
+        return S.smax(d, np.abs(P[..., 2] - 1.62 + 0.06 * P[..., 1]) - 0.028, 0.006)
     h.layer("secondary", band)
-    fc = np.array([0.2, -0.17, 1.64], np.float32)
+    fc = np.array([0.23, -0.21, 1.63], np.float32)
     for i in range(5):
         a = i * 2 * math.pi / 5
         pc = fc + np.array([math.cos(a) * 0.028, -0.01, math.sin(a) * 0.028], np.float32)
@@ -117,9 +117,9 @@ def hat_straw(h):
 
 def hat_beret(h):
     rot = S.rot_y(-14) @ S.rot_x(6)
-    h.layer("primary", lambda P: S.ellipsoid(P, (0.05, 0.02, 1.715), (0.30, 0.29, 0.105), rot))
+    h.layer("primary", lambda P: S.ellipsoid(P, (0.05, 0.02, 1.73), (0.34, 0.33, 0.12), rot))
     h.layer("primary", lambda P: S.capsule(P, (0.02, 0.02, 1.79), (0.025, 0.02, 1.83), 0.014))
-    ring = crown_ring(44, 30, 0.045)
+    ring = crown_ring(44, 30, 0.08)
     h.layer("secondary", lambda P: _chain(P, ring, 0.02))
     return dict(label="Painter's Beret", colours={"primary": "Beret", "secondary": "Band"})
 
@@ -133,17 +133,17 @@ def _chain(P, pts, r):
 
 def hat_beanie(h):
     def dome(P):
-        d = H.head_env_noears(P) - 0.06 - 0.003 * np.sin(np.arctan2(P[..., 1], P[..., 0]) * 30)
+        d = H.head_env_noears(P) - 0.088 - 0.003 * np.sin(np.arctan2(P[..., 1], P[..., 0]) * 30)
         return S.smax(d, H.hairline_mask(front=1.6, temple=1.56, side=1.53, back=1.46)(P), 0.01)
     h.layer("primary", dome)
 
     def cuff(P):
-        d = H.head_env_noears(P) - 0.078 - 0.003 * np.sin(np.arctan2(P[..., 1], P[..., 0]) * 40)
+        d = H.head_env_noears(P) - 0.104 - 0.003 * np.sin(np.arctan2(P[..., 1], P[..., 0]) * 40)
         hl = H.hairline_mask(front=1.6, temple=1.56, side=1.53, back=1.46)
         band = np.maximum(hl(P), -(hl(P) + 0.065))
         return S.smax(d, band, 0.012)
     h.layer("secondary", cuff)
-    h.layer("secondary", lambda P: S.sphere(P, (0, 0.03, 1.835), 0.07) + 0.004 * S.noise3(P, 90))
+    h.layer("secondary", lambda P: S.sphere(P, (0, 0.03, 1.87), 0.075) + 0.004 * S.noise3(P, 90))
     return dict(label="Cosy Beanie", colours={"primary": "Knit", "secondary": "Cuff & pompom"})
 
 
@@ -199,8 +199,8 @@ def _basis(t):
 
 def hat_bandana(h):
     mask = H.hairline_mask(front=1.62, temple=1.58, side=1.54, back=1.47)
-    h.layer("primary", lambda P: S.smax(H.head_env_noears(P) - 0.052, mask(P), 0.01))
-    kc = H.surf(180, 18, 0.06)
+    h.layer("primary", lambda P: S.smax(H.head_env_noears(P) - 0.085, mask(P), 0.01))
+    kc = H.surf(180, 18, 0.095)
     h.layer("primary", lambda P: S.ellipsoid(P, kc, (0.045, 0.035, 0.035)))
     for s in (1, -1):
         tip = kc + np.array([s * 0.07, 0.04, -0.15], np.float32)
@@ -217,16 +217,70 @@ def hat_bandana(h):
 
 def hat_cap(h):
     def dome(P):
-        d = H.head_env_noears(P) - 0.058
-        d = S.smin(d, S.ellipsoid(P, (0, -0.02, 1.72), (0.3, 0.3, 0.12)), 0.05)
+        d = H.head_env_noears(P) - 0.085
+        d = S.smin(d, S.ellipsoid(P, (0, -0.03, 1.75), (0.33, 0.33, 0.13)), 0.05)
         return S.smax(d, H.hairline_mask(front=1.62, temple=1.6, side=1.56, back=1.5)(P), 0.012)
     h.layer("primary", dome)
-    h.layer("secondary", lambda P: S.smax(droop_disc(P, (0, -0.26, 1.615), 0.15, 0.014, 0.02), P[..., 1] + 0.2, 0.01))
-    h.layer("secondary", lambda P: S.sphere(P, (0, -0.02, 1.835), 0.022))
+    h.layer("secondary", lambda P: S.smax(droop_disc(P, (0, -0.3, 1.62), 0.17, 0.016, 0.02), P[..., 1] + 0.24, 0.01))
+    h.layer("secondary", lambda P: S.sphere(P, (0, -0.03, 1.875), 0.024))
     return dict(label="Newsboy Cap", colours={"primary": "Cap", "secondary": "Peak & button"})
 
 
-HATS = {"straw_hat": hat_straw, "beret": hat_beret, "beanie": hat_beanie, "witch_hat": hat_witch,
+def hat_bear(h):
+    mask = H.hairline_mask(front=1.6, temple=1.55, side=1.5, back=1.44)
+    h.layer("primary", lambda P: S.smax(H.head_env_noears(P) - 0.088, mask(P), 0.012))
+    for s_ in (1, -1):
+        c = H.surf(s_ * 58, 62, 0.11)
+        h.layer("primary", lambda P, c=c: S.ellipsoid(P, c, (0.065, 0.04, 0.065)))
+        ci = c + np.array([0, -0.03, -0.005], np.float32)
+        h.layer("secondary", lambda P, ci=ci: S.ellipsoid(P, ci, (0.04, 0.015, 0.04)))
+    return dict(label="Bear-ear Hat", colours={"primary": "Fur", "secondary": "Inner ears"})
+
+
+def hat_rain(h):
+    def dome(P):
+        d = S.ellipsoid(P, (0, 0.02, 1.64), (0.32, 0.32, 0.23))
+        return S.smax(d, 1.58 - P[..., 2], 0.02)
+    h.layer("primary", dome)
+
+    def brim(P):
+        q = P - np.array([0, 0.04, 1.585], np.float32)
+        r = np.sqrt(q[..., 0] ** 2 + q[..., 1] ** 2)
+        back = np.clip(q[..., 1] / 0.35, 0, 1)
+        z = q[..., 2] + 0.06 * (r / 0.36) ** 2 + 0.06 * back * (r / 0.36)
+        R = 0.4 + 0.07 * back
+        return np.maximum(r - R, np.abs(z) - 0.016) - 0.0
+    h.layer("primary", brim)
+    h.layer("secondary", lambda P: S.smax(S.ellipsoid(P, (0, 0.02, 1.64), (0.326, 0.326, 0.236)), np.abs(P[..., 2] - 1.6) - 0.018, 0.006))
+    return dict(label="Sou'wester Rain Hat", colours={"primary": "Oilskin", "secondary": "Band"})
+
+
+def acc_beard(h):
+    h.lo = np.array([-0.36, -0.42, 0.95], np.float32)
+    h.hi = np.array([0.36, 0.2, 1.55], np.float32)
+    rng = np.random.RandomState(9)
+
+    def jaw(P):
+        d = H.head_env_noears(P) - 0.03
+        mask = np.maximum(P[..., 2] - (1.30 + 0.12 * np.clip((np.abs(P[..., 0]) - 0.12) / 0.12, 0, 1)), P[..., 1] - 0.06)
+        return S.smax(d, mask, 0.015)
+    h.layer("hair", jaw)
+    for i in range(16):
+        a = rng.uniform(-70, 70)
+        z = rng.uniform(1.12, 1.28)
+        x = math.sin(math.radians(a)) * 0.16 * (z - 1.05) / 0.25
+        c = np.array([x, -0.2 + 0.05 * abs(math.sin(math.radians(a))), z], np.float32)
+        r = rng.uniform(0.06, 0.085)
+        h.layer("hair", lambda P, c=c, r=r: S.sphere(P, c, r))
+    h.layer("hair", lambda P: S.round_cone(P, (0, -0.2, 1.2), (0, -0.2, 1.03), 0.09, 0.035))
+    # moustache
+    for s_ in (1, -1):
+        h.layer("hair", lambda P, s_=s_: S.round_cone(P, (s_ * 0.01, -0.268, 1.345), (s_ * 0.085, -0.235, 1.32), 0.026, 0.014))
+    h.target = 4000
+    return dict(label="Bushy Beard", colours={"hair": "Beard (hair colour)"}, keeps_hair_top=True)
+
+
+HATS = {"bear_hat": hat_bear, "rain_hat": hat_rain, "straw_hat": hat_straw, "beret": hat_beret, "beanie": hat_beanie, "witch_hat": hat_witch,
         "flower_crown": hat_flower_crown, "bandana": hat_bandana, "cap": hat_cap}
 
 
@@ -271,4 +325,6 @@ if __name__ == "__main__":
             build(pid, fn, "hat")
     if not want or "glasses" in want:
         build("glasses", acc_glasses, "acc")
+    if not want or "beard" in want:
+        build("beard", acc_beard, "acc")
     cc.finish()

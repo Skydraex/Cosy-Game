@@ -37,18 +37,10 @@ static var _audio: Script = null
 ## Delegates to the Audio team's `Audio.play(name, pos)` once src/audio/audio.gd exists
 ## (and has a static play); otherwise uses the built-in synthesiser below.
 static func play(sound: String, pos = null, volume_db := 0.0, pitch := 1.0) -> void:
-	if not _audio_checked:
-		_audio_checked = true
-		if ResourceLoader.exists(AUDIO_PATH):
-			var sc := load(AUDIO_PATH) as Script
-			if sc:
-				for m in sc.get_script_method_list():
-					if m.name == "play" and (int(m.flags) & METHOD_FLAG_STATIC):
-						_audio = sc
-	if _audio:
+	if _audio_script():
 		if pos is Node3D:
 			pos = (pos as Node3D).global_position
-		_audio.call("play", sound, pos)
+		_audio.call("play", sound, pos, volume_db, pitch)
 		return
 	var s := _get_instance()
 	if s == null:
@@ -57,6 +49,17 @@ static func play(sound: String, pos = null, volume_db := 0.0, pitch := 1.0) -> v
 		s._pending.append([sound, pos, volume_db, pitch])
 		return
 	s._play(sound, pos, volume_db, pitch)
+
+static func _audio_script() -> Script:
+	if not _audio_checked:
+		_audio_checked = true
+		if ResourceLoader.exists(AUDIO_PATH):
+			var sc := load(AUDIO_PATH) as Script
+			if sc:
+				for m in sc.get_script_method_list():
+					if m.name == "play" and (int(m.flags) & METHOD_FLAG_STATIC):
+						_audio = sc
+	return _audio
 
 static func _get_instance() -> Sfx:
 	if _inst != null and is_instance_valid(_inst):
@@ -101,7 +104,8 @@ func _play(sound: String, pos, volume_db: float, pitch: float) -> void:
 	var st := stream(sound)
 	if st == null:
 		return
-	var mix: Array = MIX.get(sound, [-6.0, 0.05])
+	var key := "chop" if sound.begins_with("chop_") else ("mine" if sound.begins_with("mine_") else String(ALIASES.get(sound, sound)))
+	var mix: Array = MIX.get(key, [-6.0, 0.05])
 	var pitch_scale := pitch * (1.0 + randf_range(-mix[1], mix[1]))
 	if pos is Node3D:
 		pos = (pos as Node3D).global_position
@@ -122,7 +126,26 @@ func _play(sound: String, pos, volume_db: float, pitch: float) -> void:
 		p.play()
 
 # ====================================================================== synthesis
-static func stream(sound: String) -> AudioStreamWAV:
+## Audio team's stream when it has the sound, else our synthesised one.
+static func stream(sound: String) -> AudioStream:
+	var a := _audio_script()
+	if a:
+		var has := false
+		for m in a.get_script_method_list():
+			if m.name == "has_sound":
+				has = bool(a.call("has_sound", sound))
+		if has:
+			var st = a.call("stream", sound)
+			if st is AudioStream:
+				return st
+	return synth(sound)
+
+const ALIASES := {"leaf_rustle": "rustle", "coins_many": "coin", "bug_catch": "catch", "drink": "eat"}
+
+static func synth(sound: String) -> AudioStreamWAV:
+	if sound.begins_with("chop_"): sound = "chop"
+	elif sound.begins_with("mine_"): sound = "mine"
+	sound = ALIASES.get(sound, sound)
 	if _streams.has(sound):
 		return _streams[sound]
 	var data: PackedFloat32Array

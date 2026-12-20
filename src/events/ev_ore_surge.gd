@@ -32,7 +32,7 @@ static func pick(rng: RandomNumberGenerator, _mgr) -> Dictionary:
 				ok = false
 				break
 		if ok:
-			var kind := "crystal" if pts.size() == 0 else ["iron", "gold", "iron", "gold", "crystal"][rng.randi() % 5]
+			var kind: String = "crystal" if pts.size() == 0 else ["iron", "gold", "iron", "gold", "crystal"][rng.randi() % 5]
 			if pts.size() == 1: kind = "star"
 			pts.append([x, EvFx.ground(x, z), z, kind])
 	if pts.size() < 3: return {}
@@ -53,7 +53,7 @@ func build() -> void:
 		var m: Node3D
 		if kind == "star":
 			m = Node3D.new()
-			var gem := EvFx.gem(Color("a9b8ff"), 1.8)
+			var gem := EvFx.gem(Color("7f95ff"), 0.7)
 			for k in 5:
 				var c := EvFx.crystal(randf_range(0.8, 1.5), randf_range(0.16, 0.26), gem)
 				var a := TAU * k / 5.0
@@ -70,8 +70,8 @@ func build() -> void:
 			EvFx.overlay(m, col, 0.45, 0.22)
 		m.name = "Model"
 		root.add_child(m)
-		root.add_child(EvFx.ground_glow(1.6, Color(col.r, col.g, col.b, 0.55), null, 1.0))
-		var l := EvFx.omni(col, 1.5, 7.0, Vector3(0, 1.4, 0))
+		root.add_child(EvFx.ground_glow(1.6, Color(col.r, col.g, col.b, 0.4), null, 1.0))
+		var l := EvFx.omni(col, 0.9, 6.0, Vector3(0, 1.4, 0))
 		root.add_child(l)
 		var sp := EvFx.sparkles(col, 10, Vector3(0.6, 0.6, 0.6), 0.2, 0.6)
 		sp.position = Vector3(0, 1.1, 0)
@@ -150,7 +150,7 @@ func _process(_dt: float) -> void:
 	var t := Time.get_ticks_msec() * 0.001
 	for v in _veins:
 		if v.mined: continue
-		v.light.light_energy = 1.3 + sin(t * 2.0 + v.root.position.x) * 0.4
+		v.light.light_energy = 0.8 + sin(t * 2.0 + v.root.position.x) * 0.3
 
 func _text(_player, i: int) -> String:
 	if _veins[i].mined: return ""

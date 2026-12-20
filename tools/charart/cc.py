@@ -389,8 +389,23 @@ def transfer_weights(src, ob, arm, mode="POLYINTERP_NEAREST"):
 
 
 # ------------------------------------------------------------------ export
+def add_uvs(ob):
+    """Planar front UVs (x, z) so engines can build tangents; parts are vertex-coloured, not textured."""
+    me = ob.data
+    if me.uv_layers:
+        return
+    uv = me.uv_layers.new(name="UVMap")
+    li = np.zeros(len(me.loops), np.int32)
+    me.loops.foreach_get("vertex_index", li)
+    co = vcoords(ob)[li]
+    uvs = np.stack([co[:, 0] * 0.5 + 0.5, co[:, 2] * 0.5], 1).astype(np.float32)
+    uv.data.foreach_set("uv", uvs.reshape(-1))
+
+
 def export_glb(path, arm, obs):
     os.makedirs(os.path.dirname(path), exist_ok=True)
+    for o in obs:
+        add_uvs(o)
     rest_pose(arm)
     bpy.ops.object.select_all(action="DESELECT")
     arm.select_set(True)

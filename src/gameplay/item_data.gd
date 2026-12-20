@@ -182,16 +182,11 @@ static func items() -> Array:
 	# ---------------------------------------------------------------- fish
 	var fish := [
 		["minnow", "Minnow", 12, "common", "A tiny silver darter. Everyone's first catch."],
-		["perch", "Perch", 16, "common", "Striped and curious, it nibbles at anything."],
 		["trout", "Trout", 28, "common", "Speckled and quick, loves cool running water."],
 		["carp", "Carp", 30, "uncommon", "A whiskered old soul of the still lake."],
 		["bass", "Bass", 34, "uncommon", "Big-mouthed and bold. Puts up a fight."],
 		["salmon", "Salmon", 60, "rare", "Strong swimmer from the river's upper reaches."],
-		["catfish", "Catfish", 55, "uncommon", "A whiskery bottom-dweller with a grumpy face."],
-		["koi", "Koi", 150, "rare", "Painted in sunset colours. Said to bring luck."],
-		["sturgeon", "Sturgeon", 130, "rare", "An armoured giant, older than the village."],
-		["moonfish", "Moonfish", 200, "epic", "Glows silver on moonlit nights."],
-		["sunscale", "Sunscale", 280, "legendary", "Golden scales that shimmer like noon light."],
+		["koi", "Koi", 150, "epic", "Painted in sunset colours. Said to bring luck."],
 	]
 	for f in fish:
 		add.call({"id": f[0], "name": f[1], "category": "fish", "sell": f[2], "rarity": f[3], "desc": f[4], "stack": 30})
@@ -233,24 +228,12 @@ static func items() -> Array:
 		"desc": "A 3×3 maple bed with composted soil. Crops grow 25% faster."})
 
 	# ---------------------------------------------------------------- house blueprints (Housing team)
-	add.call({"id": "blueprint_room_3x3", "name": "Cosy Room Blueprint (3×3)", "category": "blueprint",
+	add.call({"id": "blueprint_room_3x3", "name": "Cosy Nook Blueprint (3×3)", "category": "blueprint",
 		"buy": 400, "sell": 0, "stack": 10, "room": "3x3", "desc": "Plans for a snug 3×3 room to attach to your house."})
 	add.call({"id": "blueprint_room_5x5", "name": "Family Room Blueprint (5×5)", "category": "blueprint",
-		"buy": 1500, "sell": 0, "stack": 10, "room": "5x5", "desc": "Plans for a roomy 5×5 room with space to decorate."})
-	add.call({"id": "blueprint_room_10x10", "name": "Grand Hall Blueprint (10×10)", "category": "blueprint",
-		"buy": 6000, "sell": 0, "stack": 10, "room": "10x10", "desc": "Plans for a grand 10×10 hall. Dream big!"})
-
-	# ---------------------------------------------------------------- bait (Fishing team defines effects)
-	var bait := [
-		["worm", "Worm", 1, 4, 1, "A wriggly garden worm. Fish can't resist."],
-		["cricket", "Cricket", 2, 10, 3, "A chirpy cricket. Tempts bigger fish."],
-		["glow_grub", "Glow Grub", 3, 0, 8, "A softly glowing grub that lures deep-water fish."],
-		["star_lure", "Star Lure", 4, 0, 18, "A hand-tied lure with a starsteel glint."],
-		["moonbait", "Moonbait", 5, 0, 35, "Shimmering bait said to call fish from moonlit depths."],
-	]
-	for b in bait:
-		add.call({"id": b[0], "name": b[1], "category": "bait", "bait_tier": b[2], "buy": b[3], "sell": b[4],
-			"stack": 99, "desc": b[5]})
+		"buy": 1200, "sell": 0, "stack": 10, "room": "5x5", "desc": "Plans for a roomy 5×5 room with space to decorate."})
+	add.call({"id": "blueprint_room_10x10", "name": "Great Hall Blueprint (10×10)", "category": "blueprint",
+		"buy": 4000, "sell": 0, "stack": 10, "room": "10x10", "desc": "Plans for a grand 10×10 hall. Dream big!"})
 
 	# ---------------------------------------------------------------- buildables
 	# [id, name, category, buy (0 = craft/build only), sell, stack, desc]
@@ -283,7 +266,47 @@ static func items() -> Array:
 	for b in builds:
 		add.call({"id": b[0], "name": b[1], "category": b[2], "buy": b[3], "sell": b[4], "stack": b[5],
 			"desc": b[6], "buildable": b[0]})
+
+	# ---------------------------------------------------------------- partner teams' items
+	# Loaded dynamically (not by class name) so a parse error elsewhere can never empty the item table.
+	var have := {}
+	for d in out:
+		have[d.id] = true
+	var extra: Array = []
+	var fish_s = load("res://src/fishing/fishing_items.gd") if ResourceLoader.exists("res://src/fishing/fishing_items.gd") else null
+	if fish_s and fish_s.has_method("items"):
+		extra.append_array(fish_s.items())            # baits, new fish (rod tiers: ours win)
+	var ev_s = load("res://src/events/event_defs.gd") if ResourceLoader.exists("res://src/events/event_defs.gd") else null
+	if ev_s:
+		extra.append_array(ev_s.get_script_constant_map().get("ITEMS", []))
+	extra.append_array(_story_items())
+	for d in extra:
+		if not (d is Dictionary) or not d.has("id") or have.has(d.id):
+			continue
+		var e: Dictionary = d.duplicate()
+		for k in ["owner", "status"]:
+			e.erase(k)
+		if e.get("category", "") == "quest":
+			e.sell = 0
+		if e.get("category", "") in ["furniture", "building"] and not e.has("buildable"):
+			e.buildable = e.id
+		if not e.has("icon") or e.icon == "":
+			e.icon = ICON_DIR + String(e.id) + ".png"
+		if not e.has("model"):
+			e.model = models.get(e.id, "")
+		have[e.id] = true
+		out.append(e)
 	return out
+
+## Narrative's story items (quest items, story foods, moonpetal, lantern/telescope decor).
+static func _story_items() -> Array:
+	var path := "res://src/story/data/story_items.json"
+	if not FileAccess.file_exists(path):
+		return []
+	var d = JSON.parse_string(FileAccess.get_file_as_string(path))
+	if not (d is Dictionary):
+		return []
+	return Array(d.get("items", [])).filter(func(i): return i is Dictionary and String(i.get("owner", "")) != "farm")
 
 static func _model_map() -> Dictionary:
 	var m: Dictionary = MODELS.duplicate()

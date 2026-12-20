@@ -199,6 +199,13 @@ static func format_num(n: int) -> String:
 
 # ------------------------------------------------------------------ sound + juice
 static func sfx(name: String) -> void:
+	# Audio team's facade first (UI bus), then the Gameplay Sfx fallback.
+	var audio := "res://src/audio/audio.gd"
+	if ResourceLoader.exists(audio):
+		var a = load(audio)
+		if a and a.has_method("play_ui"):
+			a.call("play_ui", name)
+			return
 	var path := "res://src/gameplay/sfx.gd"
 	if not ResourceLoader.exists(path): return
 	var s = load(path)
@@ -229,7 +236,7 @@ static func _center_pivot(b: Control) -> void:
 static func _on_hover(b: BaseButton, s: float, sound: bool) -> void:
 	if b.disabled: return
 	_tween_scale(b, s, 0.18)
-	if sound: pass
+	if sound: sfx("ui_hover")
 
 static func _on_up(b: BaseButton, s: float) -> void:
 	_tween_scale(b, s if b.is_hovered() else 1.0, 0.2)

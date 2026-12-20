@@ -12,10 +12,14 @@ group_uniforms Colour;
 uniform vec4 albedo : source_color = vec4(0.45, 0.72, 0.32, 1.0);
 uniform sampler2D albedo_tex : source_color, filter_linear_mipmap, repeat_enable;
 uniform bool use_albedo_tex = false;
+uniform sampler2D normal_tex : hint_normal, filter_linear_mipmap, repeat_enable;
+uniform bool use_normal_tex = false;
+uniform float normal_strength : hint_range(0.0, 2.0) = 0.8;
+uniform vec3 uv1_scale = vec3(1.0);
 uniform bool use_vertex_color = false;
 uniform vec3 top_tint = vec3(1.16, 1.12, 0.86);     // sun-kissed top
 uniform vec3 inner_tint = vec3(0.58, 0.70, 0.80);   // deep, cool inside/underside
-uniform float inner_strength : hint_range(0.0, 1.0) = 0.75;
+uniform float inner_strength : hint_range(0.0, 1.0) = 0.4;
 uniform float hue_variation : hint_range(0.0, 0.6) = 0.12;   // radians of hue shift per instance
 uniform float value_variation : hint_range(0.0, 0.5) = 0.12;
 uniform float noise_strength : hint_range(0.0, 0.5) = 0.10;
@@ -72,7 +76,7 @@ void vertex() {
 void fragment() {
 	vec4 base = albedo;
 	if (use_albedo_tex) {
-		base *= texture(albedo_tex, UV);
+		base *= texture(albedo_tex, UV * uv1_scale.xy);
 	}
 	if (use_vertex_color) {
 		base *= v_col;
@@ -85,7 +89,7 @@ void fragment() {
 	c = ld_hue_shift(c, (v_seed - 0.5) * 2.0 * hue_variation);
 	c *= 1.0 + (fract(v_seed * 7.13) - 0.5) * 2.0 * value_variation;
 	// inner/under darkness (fake canopy AO) and sunny top
-	float inner = 1.0 - smoothstep(0.35, 1.0, v_inner);
+	float inner = 1.0 - smoothstep(0.1, 1.15, v_inner);
 	c *= mix(vec3(1.0), inner_tint, inner * inner_strength);
 	c *= mix(vec3(1.0), top_tint, smoothstep(0.45, 1.0, v_top));
 	float n = ld_fbm3(v_world * noise_scale);
@@ -98,6 +102,10 @@ void fragment() {
 		e *= 1.0 + emission_pulse * sin(TIME * 1.3 + dot(v_world, vec3(0.9, 0.5, 0.7)));
 	}
 	EMISSION = e;
+	if (use_normal_tex) {
+		NORMAL_MAP = texture(normal_tex, UV * uv1_scale.xy).xyz;
+		NORMAL_MAP_DEPTH = normal_strength;
+	}
 	if (!FRONT_FACING) {
 		NORMAL = -NORMAL;
 	}

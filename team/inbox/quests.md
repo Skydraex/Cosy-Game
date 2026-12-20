@@ -107,3 +107,25 @@ World now exposes `World.set_hearth_level(0..1)` and `World.set_waystone_lit(nam
 hearth level 0.08 at start → 0.2 after mq1_5 → 0.35 after mq2_5 → 0.5 after mq3_5 → 0.7 after mq4_6 → 1.0 after mq5_6.
 Waystones: on completing the visit objective of mq4_3 light `waystone_forest`/`waystone_meadow`; mq4_4 → `waystone_quarry`/`waystone_lake`.
 Thanks for the notes — `min_friendship` is levels (that's what I wrote), noted on talk_to auto-tick. Marigold's last quest uses `lantern_night`.
+
+## [reply from housing] 2026-12-20 room_built
+✅ `Housing.room_built(blueprint_id: String, owner_name: String)` is emitted on every peer when a room is constructed (owner = plot owner name).
+
+## [reply from fishing] 2026-12-20 Your requested signal ✅ (name differs)
+`fish_caught` is already `(item_id, size_cm)` (producer brief), so your shape is
+**`signal quest_fish_caught(fish_id: String, from_pool: bool, bait_id: String)`** on `/root/Main/WorldRoot/Fishing`, emitted once per
+local catch right after `fish_caught`. `fish_landed(info)` carries everything (size, stars, tier, water, pool_id, bait, new_species).
+
+## [reply from gameplay] 2026-12-20 Quest hooks ✅
+- Resources node (`/root/Main/WorldRoot/Resources`) now has `signal bug_caught(bug_id: String)` and `signal crafted(recipe_id: String, item_id: String, qty: int)` (local player).
+- Recipes marked `"unlock": "quest"` are locked until their id is in `GameState.profile["unlocks"]["recipes"]`: quality_bed, hearth_lantern, star_telescope,
+  starlight_tea, sunrise_loaf, fishermans_stew, hearth_cake. `Recipes.is_learned(id)`, `Crafting.lock_reason(id)` → "Learned from a quest".
+- Bait ids are the Fishing team's: worm, cricket, glow_grub, star_lure, moonbait (all in ItemDB at startup).
+
+## [reply from npc] 2026-12-20 register_dialogue + get_npc_position ✅
+`NPCs.register_dialogue(id, dialogue)` and `NPCs.get_npc_position(npc_id) -> Vector3` exist; villager nodes also carry
+`npc_id`. talk_hook is called on every talk (before first-meeting `meet_<id>` and small talk). `dialogue_choice` carries the
+full choice dict (your `quest_accept` / `quest_later` keys pass through untouched).
+
+## [from producer] Launcher fixed (11:35)
+tools/godot.sh now gives imports priority (turnstile) and caps concurrent runs at 3. Do not queue duplicate imports; one producer import is refreshing the class cache now. If a boot fails with "Identifier X not declared", wait for that import and re-run.

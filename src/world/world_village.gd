@@ -115,6 +115,28 @@ func _building(model: String, fallback: String, pos: Vector3, toward: Vector3, c
 		sc._add_box(n.transform, aabb, 0.86)
 	return n
 
+const DECOR := "res://assets/custom/environment/decor/"
+
+## Lookdev decor piece (front -Z) facing `yaw` (radians, rotation.y). Null when the file is missing.
+func decor(item: String, pos: Vector3, yaw: float, collide := false, parent: Node3D = null, scale := 1.0) -> Node3D:
+	var path := DECOR + item + ".glb"
+	if not ResourceLoader.exists(path):
+		return null
+	var n: Node3D = (load(path) as PackedScene).instantiate()
+	n.position = pos
+	n.rotation.y = yaw
+	n.scale = Vector3.ONE * scale
+	(parent if parent else root).add_child(n)
+	Lookdev.apply(n, "default")
+	if collide:
+		sc._add_box(n.transform, _scene_aabb(n), 0.9)
+	return n
+
+## Yaw that points a -Z-front model at `target` from `pos`.
+static func face_yaw(pos: Vector3, target: Vector3) -> float:
+	var d := Vector3(target.x - pos.x, 0, target.z - pos.z)
+	return atan2(-d.x, -d.z)
+
 func _part(mesh: Mesh, mat: Material, pos: Vector3, parent: Node3D = null) -> MeshInstance3D:
 	var mi := MeshInstance3D.new()
 	mi.mesh = mesh
@@ -158,24 +180,24 @@ func _ring() -> void:
 		sc.spawns.occupy(pos.x, 0, pos.z, 7.0)
 		_props_beside(pos, to_c, aabb.size.x * n.scale.x * 0.5)
 	# role-specific spots
-	var t := _b("tavern")
-	if t:
+	var t: Dictionary = _b("tavern")
+	if not t.is_empty():
 		var to_c: Vector3 = -(t.pos as Vector3).normalized()
 		var side := Vector3(to_c.z, 0, -to_c.x)
 		_mark("tavern_bar", t.pos + to_c * 1.0)
 		_mark("tavern_hearth", t.pos - to_c * 1.5 + side * 2.0)
 		_mark("tavern_back_door", t.pos - to_c * (float(t.depth) * 0.5 + 1.2))
-	var s := _b("smithy")
-	if s:
+	var s: Dictionary = _b("smithy")
+	if not s.is_empty():
 		var to_c2: Vector3 = -(s.pos as Vector3).normalized()
 		var side2 := Vector3(to_c2.z, 0, -to_c2.x)
 		_mark("smithy_anvil", s.pos + to_c2 * (float(s.depth) * 0.5 + 2.4))
 		_mark("smithy_forge", s.pos + side2 * 5.5 + to_c2 * 1.0)
-	var bk := _b("bakery")
-	if bk:
+	var bk: Dictionary = _b("bakery")
+	if not bk.is_empty():
 		_mark("bakery_counter", bk.pos - (bk.pos as Vector3).normalized() * (float(bk.depth) * 0.5 + 1.6))
-	var lib := _b("library")
-	if lib:
+	var lib: Dictionary = _b("library")
+	if not lib.is_empty():
 		var to_c3: Vector3 = -(lib.pos as Vector3).normalized()
 		var side3 := Vector3(to_c3.z, 0, -to_c3.x)
 		# tower sits on the model's +X; balcony high up
@@ -183,25 +205,27 @@ func _ring() -> void:
 		markers["observatory_deck"] = Vector3(tower.x, gen.height_at(tower.x, tower.z) + 8.5, tower.z)
 		yaws["observatory_deck"] = 0.0
 
-func _b(role: String):
+func _b(role: String) -> Dictionary:
 	for b in buildings:
 		if b.role == role:
 			return b
-	return null
+	return {}
 
 func _props_beside(pos: Vector3, to_c: Vector3, half_w: float) -> void:
 	var side := Vector3(to_c.z, 0, -to_c.x)
-	var choices := ["barrel", "crate_A_small", "sack", "bucket_water"]
+	var choices := ["barrel", "crate", "sack", "crate_produce", "basket_apples", "bucket", "barrel_water", "crate_stack", "sack_pile", "flower_pot", "flower_pot_yellow"]
 	for s: float in [-1.0, 1.0]:
-		if _rng.randf() < 0.35:
+		if _rng.randf() < 0.3:
 			continue
-		var anchor := pos + side * s * (half_w + 1.6) + to_c * _rng.randf_range(0.5, 2.5)
-		for k in _rng.randi_range(1, 2):
-			var p := anchor + Vector3(_rng.randf_range(-0.8, 0.8), 0, _rng.randf_range(-0.8, 0.8))
+		var anchor := pos + side * s * (half_w + 1.4) + to_c * _rng.randf_range(0.5, 2.5)
+		for k in _rng.randi_range(1, 3):
+			var p := anchor + Vector3(_rng.randf_range(-0.9, 0.9), 0, _rng.randf_range(-0.9, 0.9))
+			p.y = gen.height_at(p.x, p.z)
 			var m: String = choices[_rng.randi() % choices.size()]
-			var n := sc._place(PROPS + m + ".gltf", p, _rng.randf() * TAU, 5.0, true, root)
-			if n:
-				Lookdev.apply(n, "kaykit")
+			if decor(m, p, _rng.randf() * TAU, true) == null:
+				var n := sc._place(PROPS + "barrel.gltf", p, _rng.randf() * TAU, 5.0, true, root)
+				if n:
+					Lookdev.apply(n, "kaykit")
 
 func _windmill() -> void:
 	var n := _building("windmill", "building_windmill_yellow", WINDMILL_POS, Vector3(0, 0, 0) + Vector3(10, 0, 10))
@@ -216,8 +240,21 @@ func _windmill() -> void:
 
 # ------------------------------------------------------------------------------------------ plaza
 ## The Great Hearth: a ring of mossy stones around an ember bowl at the heart of the plaza.
+var hearth_flame: Node3D
+
 func _hearth() -> void:
 	var c := Vector3.ZERO
+	var hs := decor("hearth_shrine", c, 0.0, false)
+	if hs:
+		hearth_flame = hs.find_child("Flame", true, false) as Node3D
+		_hearth_fx()
+		sc._add_cylinder(c, 1.9, 0.9)
+		sc.spawns.occupy(0, 0, 0, 3.0)
+		_mark("hearth_shrine", Vector3(0, 0, 2.8), PI)
+		_mark("great_hearth", Vector3(0, 0, 2.8), PI)
+		_mark("plaza_centre", Vector3(0, 0, 4.5))
+		_mark("lantern_gathering", Vector3(0, 0, 4.5))
+		return
 	var stone := sc._stone_mat(0.55)
 	for i in 12:
 		var a := TAU * i / 12.0
@@ -238,6 +275,15 @@ func _hearth() -> void:
 		coal.radial_segments = 8
 		coal.rings = 4
 		_part(coal, hearth_mat, Vector3(cos(a) * r, 0.72, sin(a) * r))
+	_hearth_fx()
+	sc._add_cylinder(c, 1.9, 0.9)
+	sc.spawns.occupy(0, 0, 0, 3.0)
+	_mark("hearth_shrine", Vector3(0, 0, 2.8), PI)
+	_mark("great_hearth", Vector3(0, 0, 2.8), PI)
+	_mark("plaza_centre", Vector3(0, 0, 4.5))
+	_mark("lantern_gathering", Vector3(0, 0, 4.5))
+
+func _hearth_fx() -> void:
 	hearth_light = OmniLight3D.new()
 	hearth_light.light_color = Color(1.0, 0.55, 0.25)
 	hearth_light.omni_range = 7.0
@@ -270,15 +316,13 @@ func _hearth() -> void:
 	q.material = qm
 	sparks.draw_pass_1 = q
 	root.add_child(sparks)
-	sc._add_cylinder(c, 1.9, 0.9)
-	sc.spawns.occupy(0, 0, 0, 3.0)
-	_mark("hearth_shrine", Vector3(0, 0, 2.8), PI)
-	_mark("plaza_centre", Vector3(0, 0, 4.5))
 
 ## Rekindle progress for the main quest: 0 = embers, 1 = roaring hearth.
 func set_hearth_level(level: float) -> void:
 	if hearth_mat:
 		hearth_mat.emission_energy_multiplier = lerpf(1.2, 5.0, level)
+	if hearth_flame:
+		hearth_flame.scale = Vector3.ONE * lerpf(0.6, 1.6, level)
 	if hearth_light:
 		hearth_light.light_energy = lerpf(0.4, 3.0, level)
 		hearth_light.omni_range = lerpf(7.0, 16.0, level)
@@ -295,14 +339,17 @@ func _benches() -> void:
 	for ang in [45.0, 135.0, 225.0, 315.0]:
 		var a := deg_to_rad(ang)
 		var p := Vector3(cos(a) * 6.8, 0, sin(a) * 6.8)
-		sc._bench(p, atan2(p.x, p.z) + PI, root)
+		if decor("bench", p, face_yaw(p, Vector3.ZERO), true) == null:
+			sc._bench(p, atan2(p.x, p.z) + PI, root)
 		var seat := p - p.normalized() * 0.15
 		_mark("plaza_bench_%d" % i, seat, atan2(-p.x, -p.z))
 		i += 1
 	# flower tubs around the cobble edge
 	for ang in [10.0, 100.0, 190.0, 260.0, 350.0]:
 		var a := deg_to_rad(ang)
-		sc._planter(Vector3(cos(a) * 18.5, 0, sin(a) * 18.5), root)
+		var pp := Vector3(cos(a) * 18.5, 0, sin(a) * 18.5)
+		if decor("planter", pp, face_yaw(pp, Vector3.ZERO), true) == null:
+			sc._planter(pp, root)
 
 func _lamps() -> void:
 	for ang in [40.0, 72.0, 118.0, 150.0, 205.0, 255.0, 290.0, 342.0]:
@@ -360,19 +407,23 @@ func _table(p: Vector3, parent: Node3D) -> void:
 	sc._add_cylinder(p, 0.85, 1.0)
 
 func _tavern_patio() -> void:
-	var t = _b("tavern")
-	if t == null:
+	var t: Dictionary = _b("tavern")
+	if t.is_empty():
 		return
 	var to_c: Vector3 = -(t.pos as Vector3).normalized()
 	var side := Vector3(to_c.z, 0, -to_c.x)
 	var door: Vector3 = t.pos + to_c * (float(t.depth) * 0.5 + 1.2)
 	for i in 3:
 		var p: Vector3 = door + to_c * 3.4 + side * (i - 1) * 3.6 + side * 1.0
-		_table(p, root)
+		if decor("picnic_table", p, face_yaw(p, door), true) == null:
+			_table(p, root)
 		_mark("tavern_table_%d" % (i + 1), p + to_c * 1.3, atan2(-to_c.x, -to_c.z))
 	_mark("tavern_patio", door + to_c * 2.0)
 	for i in 3:
 		markers["tavern_patio_%d" % (i + 1)] = markers["tavern_table_%d" % (i + 1)]
+	var bt := decor("bunting", door + to_c * 3.4 + side * 1.0, atan2(side.x, side.z) + PI * 0.5)
+	if bt:
+		return
 	# string of lanterns over the patio
 	var lm := _glow_mat(Color(1.0, 0.78, 0.45), 1.0)
 	night_mats.append(lm)
@@ -384,8 +435,8 @@ func _tavern_patio() -> void:
 		_part(orb, lm, p + Vector3(0, 3.0 - absf(i - 3) * -0.08, 0))
 
 func _herb_garden() -> void:
-	var f = _b("home_2")
-	if f == null:
+	var f: Dictionary = _b("home_2")
+	if f.is_empty():
 		return
 	var pos: Vector3 = f.pos
 	var to_c: Vector3 = -pos.normalized()
@@ -411,8 +462,8 @@ func _herb_garden() -> void:
 	sc.spawns.occupy(c.x, 0, c.z, 4.0)
 
 func _carpenter_yard() -> void:
-	var f = _b("home_3")
-	if f == null:
+	var f: Dictionary = _b("home_3")
+	if f.is_empty():
 		return
 	var pos: Vector3 = f.pos
 	var to_c: Vector3 = -pos.normalized()
@@ -445,6 +496,7 @@ func _carpenter_yard() -> void:
 func _picnic_and_playground() -> void:
 	# picnic blanket + basket on the lawn between the plaza and the homes
 	var pc := Vector3(17, 0, 21)
+	decor("basket_apples", pc + Vector3(1.6, 0, -0.8), 0.3)
 	var blanket := _part(BoxMesh.new(), _toon(Color(0.9, 0.42, 0.42)), pc + Vector3(0, 0.02, 0))
 	(blanket.mesh as BoxMesh).size = Vector3(2.4, 0.03, 1.8)
 	blanket.rotation.y = 0.5
@@ -466,8 +518,13 @@ func _picnic_and_playground() -> void:
 		var mi := _part(WorldMeshes.broadleaf(3), sc._bush_material_plain(), pg)
 		mi.scale = Vector3.ONE * 7.0
 	sc._add_cylinder(pg, 0.5, 4.0)
-	var rope := _toon(Color(0.82, 0.72, 0.5))
 	var swing := pg + Vector3(2.0, 0, 0)
+	if decor("swing", swing + Vector3(1.5, 0, 0), PI * 0.5, true):
+		_mark("playground", swing + Vector3(1.5, 0, 2.2), PI)
+		sc.spawns.occupy(pg.x, 0, pg.z, 5.0)
+		decor("birdhouse", pg + Vector3(-1.4, 0, 1.0), 0.6)
+		return
+	var rope := _toon(Color(0.82, 0.72, 0.5))
 	for s: float in [-0.4, 0.4]:
 		_part(sc._cyl(0.025, 0.025, trunk_top - 0.6, 6), rope, swing + Vector3(0, 0.6 + (trunk_top - 0.6) * 0.5, s))
 	var seat := _part(BoxMesh.new(), _toon(Color(0.6, 0.4, 0.25)), swing + Vector3(0, 0.6, 0))
@@ -597,9 +654,12 @@ func _waystones() -> void:
 	for key in WAYSTONES:
 		var p: Vector3 = WAYSTONES[key]
 		p.y = gen.height_at(p.x, p.z)
-		var mi := _part(WorldMeshes.boulder(1), stone, p)
-		mi.scale = Vector3(0.9, 1.6, 0.7)
-		mi.rotation.y = _rng.randf() * TAU
+		var ws := decor("waystone", p, _rng.randf() * TAU)
+		var mi: Node3D = ws
+		if ws == null:
+			mi = _part(WorldMeshes.boulder(1), stone, p)
+			mi.scale = Vector3(0.9, 1.6, 0.7)
+			mi.rotation.y = _rng.randf() * TAU
 		var m := _glow_mat(Color(1.0, 0.5, 0.2), 0.15)
 		var socket := SphereMesh.new()
 		socket.radius = 0.12
@@ -618,6 +678,18 @@ func set_waystone_lit(stone_name: String, lit: bool) -> void:
 func _hollow_oak() -> void:
 	var c := HOLLOW_OAK
 	c.y = gen.height_at(c.x, c.z)
+	var ho := decor("hollow_oak", c, face_yaw(c, c + Vector3(1, 0, 0)))
+	if ho:
+		# ring collider with an opening facing +X
+		for i in 10:
+			var a := TAU * i / 10.0
+			if absf(wrapf(a, -PI, PI)) < 0.5:
+				continue
+			sc._add_cylinder(c + Vector3(cos(a), 0, sin(a)) * 2.8, 0.7, 7.0)
+		_hollow_oak_candles(c)
+		_mark("secret_hollow_oak", c)
+		_mark("hollow_oak_entrance", c + Vector3(4.5, 0, 0))
+		return
 	var bark := _toon(Color(0.42, 0.3, 0.21))
 	for i in 9:
 		var a := TAU * i / 9.0
@@ -638,6 +710,11 @@ func _hollow_oak() -> void:
 		cm.scale = Vector3.ONE * _rng.randf_range(4.0, 5.5)
 	var top := _part(WorldMeshes.bush(1), fol, c + Vector3(0, 10.0, 0))
 	top.scale = Vector3.ONE * 6.0
+	_hollow_oak_candles(c)
+	_mark("secret_hollow_oak", c)
+	_mark("hollow_oak_entrance", c + Vector3(4.0, 0, 0))
+
+func _hollow_oak_candles(c: Vector3) -> void:
 	var cm2 := _glow_mat(Color(1.0, 0.8, 0.45), 2.0)
 	night_mats.append(cm2)
 	for k in 5:
@@ -653,8 +730,6 @@ func _hollow_oak() -> void:
 	l.light_energy = 0.8
 	l.position = c + Vector3(-0.8, 0.8, 0)
 	root.add_child(l)
-	_mark("secret_hollow_oak", c)
-	_mark("hollow_oak_entrance", c + Vector3(4.0, 0, 0))
 
 ## A ring of broken pillars on top of the meadow hill that glows faintly at night.
 func _starfall_ruin() -> void:
@@ -667,12 +742,13 @@ func _starfall_ruin() -> void:
 		var a := TAU * i / 9.0
 		var p := Vector3(c.x + cos(a) * 6.0, 0, c.z + sin(a) * 6.0)
 		p.y = gen.height_at(p.x, p.z)
-		var h := [3.2, 1.4, 2.6, 0.9, 3.4, 2.0, 1.2, 2.9, 1.7][i]
+		var h: float = [3.2, 1.4, 2.6, 0.9, 3.4, 2.0, 1.2, 2.9, 1.7][i]
 		var col := _part(sc._cyl(0.38, 0.45, h, 12), stone, p + Vector3(0, h * 0.5 - 0.1, 0))
 		col.rotation = Vector3(_rng.randf_range(-0.08, 0.08), 0, _rng.randf_range(-0.08, 0.08))
 		var band := _part(sc._cyl(0.47, 0.47, 0.12, 12), rune, p + Vector3(0, minf(h - 0.3, 1.2), 0))
 		band.name = "Rune"
 		sc._add_cylinder(p, 0.45, h)
+	decor("ruin_arch", c + Vector3(0, 0, -6.5), 0.0, true)
 	var slab := _part(WorldMeshes.boulder(2), stone, c)
 	slab.scale = Vector3(3.0, 0.6, 3.0)
 	var star := SphereMesh.new()

@@ -228,6 +228,13 @@
     "notes": "Raise, chop the blade into the soil ~1 m in front, drag it back towards the feet, recover.",
     "replaces": "2H_Melee_Attack_Chop"
   },
+  "hug_self_cold": {
+    "held": "",
+    "length": 1.60000002384186,
+    "loop": true,
+    "notes": "Loop: hugging yourself against the cold/rain, hunched, quick shivers then a still moment.",
+    "replaces": ""
+  },
   "jog": {
     "events": {
       "step_l": 0.0,
@@ -239,6 +246,13 @@
     "notes": "Springy jog with a flight phase and pumping arms (in place).",
     "replaces": "Running_A",
     "speed": 1.92
+  },
+  "lean_counter": {
+    "held": "",
+    "length": 4.0,
+    "loop": true,
+    "notes": "Loop: leaning on a counter (top at 1.0 m, front edge ~0.45 m ahead), weight on the hands, one heel kicked up, idly looking about.",
+    "replaces": ""
   },
   "listen": {
     "held": "",
@@ -282,6 +296,26 @@
     "loop": false,
     "notes": "Crouch, left hand scoops a hole, right drops a seed, two pats, proud little stand. Held: seed bag.",
     "replaces": "Interact"
+  },
+  "point_sky": {
+    "events": {
+      "point": 0.238
+    },
+    "held": "",
+    "length": 2.59999990463257,
+    "loop": false,
+    "notes": "Looks up, points at the sky ('look, a rainbow!'), sweeps the finger, relaxes.",
+    "replaces": ""
+  },
+  "read_book": {
+    "events": {
+      "page_turn": 0.68
+    },
+    "held": "",
+    "length": 5.0,
+    "loop": true,
+    "notes": "Loop: reading a book held open in the left hand (attach to the LEFT hand socket), turns a page.",
+    "replaces": ""
   },
   "sit_bench_down": {
     "events": {
@@ -330,6 +364,13 @@
     "loop": false,
     "notes": "Rock forward onto the hands and pop back up.",
     "replaces": "Sit_Floor_StandUp"
+  },
+  "sweep": {
+    "held": "",
+    "length": 1.39999997615814,
+    "loop": true,
+    "notes": "Loop: sweeping with a broom held in both hands (right hand on top, broom head on the ground ~0.9 m in front), swishing right-to-left. Attach the broom like a tool (origin at the top grip).",
+    "replaces": ""
   },
   "talk_1": {
     "held": "",

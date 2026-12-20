@@ -61,9 +61,9 @@ func pos(place) -> Vector3:
 ## Facing (yaw, model +Z forward) a villager should take at a place, or NAN if any facing is fine.
 func facing(place, at: Vector3) -> float:
 	var n := String(place) if place is String or place is StringName else ""
-	if world and world.has_method("get_marker_yaw") and _markers.has(n):
-		var y = world.get_marker_yaw(n)
-		if y is float and not is_nan(y): return y
+	var yaws = world.get("_yaws") if world else null
+	if yaws is Dictionary and yaws.has(n) and absf(float(yaws[n])) > 0.0001:
+		return float(yaws[n])
 	if n.begins_with("plaza_bench") or n.contains("bench") or n.contains("patio"):
 		return _yaw_to(at, Vector3(0, at.y, 0))      # benches face the well
 	if n.ends_with("_counter") or n.ends_with("_anvil") or n.ends_with("_stall") or n == "notice_board":
@@ -79,10 +79,18 @@ func seat(place, at: Vector3) -> Vector3:
 	var n := String(place) if place is String or place is StringName else ""
 	if n.begins_with("plaza_bench"):
 		var flat := Vector3(at.x, 0, at.z)
-		if flat.length() > 1.0:
+		if flat.length() > 7.0:      # old layout: marker sat 0.6 m behind the seat
 			var r := flat.length()
 			return at - flat / r * 0.6
 	return at
+
+## Where to walk for a place: indoor places (X_inside, inside_<id>, bed_<id>) resolve to their door.
+func entry_pos(place) -> Vector3:
+	if is_indoor_place(place):
+		var n := String(place)
+		for door in [_alias(n), n.trim_suffix("_inside") + "_door", "home_" + n.get_slice("_", 1)]:
+			if door != "" and _markers.has(door): return _markers[door]
+	return pos(place)
 
 func is_indoor_place(place) -> bool:
 	var n := String(place) if place is String or place is StringName else ""
@@ -99,7 +107,9 @@ func home_door(villager_id: String, home: String, index: int) -> String:
 	return pick
 
 func _alias(n: String) -> String:
-	if n.begins_with("inside_"): return "home_" + n.substr(7) + "_door"
+	if n.begins_with("inside_"):
+		return "home_" + n.substr(7) if _markers.has("home_" + n.substr(7)) else "home_" + n.substr(7) + "_door"
+	if n.begins_with("bed_"): return "home_" + n.substr(4)
 	if n.ends_with("_inside"): return n.trim_suffix("_inside") + "_door"
 	if not n.ends_with("_door") and _markers.has(n + "_door"): return n + "_door"
 	if n == "tavern_inside": return "tavern_door"

@@ -117,22 +117,6 @@ func _run() -> void:
 	ok(GameplayBuffs.well_fed_seconds_left() > 230, "buff duration")
 	GameplayBuffs.well_fed_until_ms = 0
 
-	# ---------------------------------------------------------- fishing table
-	for where in ["lake", "river"]:
-		for night in [false, true]:
-			for lvl in [1, 5, 10]:
-				var f := FishingData.roll(where, night, lvl)
-				ok(ItemDBn.has(f.id), "fish roll %s %s %d" % [where, night, lvl])
-	var koi := 0
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 1
-	for i in 2000:
-		if FishingData.roll("lake", true, 10, rng).id == "koi": koi += 1
-	ok(koi > 20 and koi < 600, "koi rare but possible (%d/2000)" % koi)
-	var day_koi := 0
-	for i in 300:
-		if FishingData.roll("lake", false, 10, rng).id == "koi": day_koi += 1
-	ok(day_koi == 0, "no koi by day")
 	# ---------------------------------------------------------- depletion + respawn
 	GS.new_world("LogicTest")
 	var mgr: Node3D = load("res://src/gameplay/resource_manager.gd").new()
@@ -140,7 +124,6 @@ func _run() -> void:
 	get_tree().root.add_child(mgr)
 	await get_tree().process_frame
 	ok(mgr.nodes.size() > 100, "spawned %d nodes (fallback scatter)" % mgr.nodes.size())
-	ok(mgr.fish_spots.size() > 0, "fish spots")
 	ok(mgr.nodes.has("tree_birch_0") and mgr.nodes.has("rock_crystal_0") and mgr.nodes.has("berry_bush_0"), "node ids")
 	var oak = mgr.nodes["tree_oak_0"]
 	ok(oak.blocked_requirement() == "", "oak choppable with copper axe at Woodcutting 3")

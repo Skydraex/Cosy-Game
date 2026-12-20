@@ -1,0 +1,8 @@
+{
+ "tile_m": 2.0,
+ "size": 2048,
+ "group": "stone",
+ "tint_ready": false,
+ "notes": "mortared fieldstone wall, 28x50 cm stones",
+ "source": "procedural (tools/materials), Hearthvale original"
+}

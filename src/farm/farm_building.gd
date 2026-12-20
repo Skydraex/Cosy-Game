@@ -24,6 +24,10 @@ func setup(f: FarmManager, pid: int, id: String, d: Dictionary) -> void:
 	entry = BuildCatalogue.get_entry(bid)
 	name = "B_" + uid
 	position = Vector3(float(d.get("x", 0.0)), 0.0, float(d.get("z", 0.0)))
+	# indoor furniture stands on the house floor (Housing: floor at y = 0.2)
+	var housing := f.get_node_or_null("../Housing")
+	if entry.get("category", "") == "furniture" and housing and housing.has_method("is_inside") and housing.is_inside(position):
+		position.y = float(housing.floor_height(position)) if housing.has_method("floor_height") else 0.2
 	rotation.y = deg_to_rad(float(d.get("rot", 0.0)))
 	model = FarmModels.building(bid)
 	add_child(model)
@@ -41,7 +45,7 @@ func setup(f: FarmManager, pid: int, id: String, d: Dictionary) -> void:
 		add_child(body)
 	if String(entry.get("use", "")) != "":
 		add_to_group("interactable")
-	if bid == "lamp_post" or bid == "lamp":
+	if bid == "lamp_post" or bid == "lamp" or bid == "hearth_lantern":
 		_light = OmniLight3D.new()
 		_light.light_color = Color(1.0, 0.78, 0.48)
 		_light.light_energy = 1.6
@@ -99,6 +103,14 @@ func update_light() -> void:
 func local_aabb() -> AABB:
 	return _aabb
 
+## Floor point beside a bed's long side (+X), for the hv/bed_* clips (head towards the player's left).
+func bed_side_point() -> Vector3:
+	return global_transform * Vector3(_aabb.end.x + 0.3, 0, _aabb.get_center().z)
+
+## Floor point in front of a seat (+Z), for hv/sit_bench_* (player stands with their back to it).
+func seat_front_point() -> Vector3:
+	return global_transform * Vector3(_aabb.get_center().x, 0, _aabb.end.z + 0.05)
+
 # ---------------------------------------------------------------- interactable contract
 func get_interact_text(player) -> String:
 	if farm == null: return ""
@@ -132,10 +144,7 @@ func interact(player) -> void:
 		"well":
 			await farm.refill_with(player)
 		"sit":
-			if player and player.has_method("face_towards"):
-				player.face_towards(global_position)
-			if player and player.has_method("emote"):
-				player.emote("sit")
+			await farm.sit_with(player, self)
 
 func get_interact_position() -> Vector3:
 	if String(entry.get("use", "")) == "sleep" and entry.get("category", "") == "building":

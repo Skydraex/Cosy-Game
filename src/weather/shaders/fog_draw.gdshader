@@ -1,5 +1,5 @@
 shader_type spatial;
-render_mode unshaded, blend_mix, depth_draw_never, cull_disabled, shadows_disabled;
+render_mode unshaded, skip_vertex_transform, blend_mix, depth_draw_never, cull_disabled, shadows_disabled;
 // Soft painterly fog puff, camera-facing. Fades where it meets geometry (soft particle) and near the camera.
 uniform vec3 tint : source_color = vec3(0.9, 0.92, 0.95);
 uniform float opacity = 0.35;
@@ -7,9 +7,12 @@ uniform sampler2D depth_tex : hint_depth_texture, filter_nearest;
 
 varying float v_seed;
 void vertex() {
-	mat4 mv = VIEW_MATRIX * MODEL_MATRIX;
+	vec3 origin = MODEL_MATRIX[3].xyz;
 	float sc = length(MODEL_MATRIX[0].xyz);
-	MODELVIEW_MATRIX = mat4(vec4(sc * 1.6, 0, 0, 0), vec4(0, sc * 0.6, 0, 0), vec4(0, 0, sc, 0), mv[3]);
+	vec3 right = INV_VIEW_MATRIX[0].xyz;
+	vec3 up = INV_VIEW_MATRIX[1].xyz;
+	vec3 world = origin + right * VERTEX.x * sc * 1.6 + up * VERTEX.y * sc * 0.6;
+	VERTEX = (VIEW_MATRIX * vec4(world, 1.0)).xyz;
 	v_seed = INSTANCE_CUSTOM.x;
 }
 
@@ -27,7 +30,12 @@ void fragment() {
 	a *= smoothstep(-1.0, -0.2, p.y + n * 0.3) * 0.8 + 0.2;   // flatter, denser bottom
 	// soft intersection with the ground / props
 	float depth = texture(depth_tex, SCREEN_UV).r;
-	vec4 upos = INV_PROJECTION_MATRIX * vec4(SCREEN_UV * 2.0 - 1.0, depth, 1.0);
+#if CURRENT_RENDERER == RENDERER_COMPATIBILITY
+	vec3 ndc = vec3(SCREEN_UV, depth) * 2.0 - 1.0;
+#else
+	vec3 ndc = vec3(SCREEN_UV * 2.0 - 1.0, depth);
+#endif
+	vec4 upos = INV_PROJECTION_MATRIX * vec4(ndc, 1.0);
 	float scene_z = -upos.z / upos.w;
 	float frag_z = -VERTEX.z;
 	a *= clamp((scene_z - frag_z) / 3.0, 0.0, 1.0);

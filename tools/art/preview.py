@@ -44,6 +44,24 @@ for f in files:
 
 bpy.context.view_layer.update()
 
+# show vertex colours (COLOR_0 multiplies base colour per glTF; Blender's importer doesn't wire it)
+for mat in bpy.data.materials:
+    if not mat.use_nodes or getattr(mat, "_hv_done", False):
+        continue
+    nt = mat.node_tree
+    bsdf = next((n for n in nt.nodes if n.type == "BSDF_PRINCIPLED"), None)
+    if not bsdf or not bsdf.inputs["Base Color"].is_linked:
+        continue
+    src = bsdf.inputs["Base Color"].links[0].from_socket
+    if src.node.type == "MIX":
+        continue
+    vc = nt.nodes.new("ShaderNodeVertexColor")
+    vc.layer_name = "Color"
+    mix = nt.nodes.new("ShaderNodeMix"); mix.data_type = "RGBA"; mix.blend_type = "MULTIPLY"
+    mix.inputs[0].default_value = 1.0
+    nt.links.new(src, mix.inputs[6]); nt.links.new(vc.outputs["Color"], mix.inputs[7])
+    nt.links.new(mix.outputs[2], bsdf.inputs["Base Color"])
+
 
 def bounds(meshes):
     dg = bpy.context.evaluated_depsgraph_get()
@@ -113,7 +131,7 @@ w.node_tree.nodes["Background"].inputs["Strength"].default_value = 0.9
 
 sc.render.engine = "CYCLES"
 sc.cycles.device = "CPU"
-sc.cycles.samples = 24
+sc.cycles.samples = int(os.environ.get("HV_SAMPLES", "10"))
 sc.cycles.use_denoising = True
 try:
     sc.cycles.denoiser = "OPENIMAGEDENOISE"

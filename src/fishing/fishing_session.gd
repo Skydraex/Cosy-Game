@@ -57,9 +57,22 @@ func run() -> void:
 	line.setup(player)
 	manager.add_child(line)
 	FishingFx.sound("cast", player.global_position)
-	_play(manager.anim("cast"), -1.0)
 	manager.cosmetic("cast", [target.x, target.y, target.z])
-	await get_tree().create_timer(0.42).timeout
+	if player.has_method("play_tool_swing") and player.has_signal("tool_impact"):
+		# Player's swing: wind-up -> whip (rod flick) -> tool_impact at the release frame.
+		var released := [false]
+		var on_imp := func(_k, _p): released[0] = true
+		player.tool_impact.connect(on_imp)
+		player.play_tool_swing("fishing_rod", target, rod_model())
+		var tw := 0.0
+		while not released[0] and tw < 1.6 and _alive():
+			await get_tree().process_frame
+			tw += get_process_delta_time()
+		if is_instance_valid(player) and player.tool_impact.is_connected(on_imp):
+			player.tool_impact.disconnect(on_imp)
+	else:
+		_play(manager.anim("cast"), -1.0)
+		await get_tree().create_timer(0.42).timeout
 	if not _alive():
 		_finish("cancelled")
 		return
@@ -75,6 +88,8 @@ func run() -> void:
 	var in_pool := pool_id != ""
 	var wait := randf_range(2.6, 6.5) * FishingSpecies.bite_multiplier(rod_tier, bait_tier, in_pool, at_spot)
 	if GameplayBuffs.well_fed(): wait *= 0.85
+	wait /= maxf(0.5, manager.weather_mult("fish_bite"))
+	if in_pool and manager.pool_is_special(pool_id): wait *= 0.7    # event fish are eager
 	if manager.debug_fast: wait = 1.2
 	var nibbles: Array = []
 	for i in randi_range(1, 3):

@@ -1,0 +1,19 @@
+{
+ "label": "Adventurer Tunic",
+ "hides": [
+  "Body_Torso",
+  "Body_Arms"
+ ],
+ "colours": {
+  "primary": "Tunic",
+  "secondary": "Belt & cuffs"
+ },
+ "slot": "top",
+ "id": "tunic",
+ "tris": 11982,
+ "materials": [
+  "fixed_brass",
+  "primary",
+  "secondary"
+ ]
+}

@@ -44,6 +44,18 @@ static func instance_or(paths, builder: Callable) -> Node3D:
 		n = builder.call()
 	return n
 
+static var _lookdev: Script = null
+static var _lookdev_checked := false
+
+## Apply the Look-dev team's stylised materials (Lookdev.apply) if available.
+static func lookdev(n: Node, preset := "default") -> void:
+	if not _lookdev_checked:
+		_lookdev_checked = true
+		if ResourceLoader.exists("res://src/lookdev/lookdev.gd"):
+			_lookdev = load("res://src/lookdev/lookdev.gd") as Script
+	if _lookdev and n:
+		_lookdev.call("apply", n, preset)
+
 static func world() -> Node:
 	var tree := Engine.get_main_loop() as SceneTree
 	if tree == null: return null

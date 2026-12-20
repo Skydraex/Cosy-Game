@@ -41,16 +41,19 @@ def make(c):
                   foot_l=Foot(P(-0.04, 0.02, 0.05 if side < 0 else 0.0), R(fwd=-25 if side < 0 else 0)),
                   foot_r=Foot(P(0.04, 0.02, 0.05 if side > 0 else 0.0), R(fwd=-25 if side > 0 else 0)))
         if i == 0:
-            d.update(hand_r=Hand(P(0.40, 0.10, 1.52), D(0.3, 0, 1), D(1, -0.3, 0)), hand_l=HIP_L, elbow_r=P(1, 0, 0.8))
+            d.update(hand_r=Hand(P(0.40, 0.10, 1.52), D(0.3, 0, 1), D(1, -0.3, 0)), hand_l=HIP_L, elbow_r=P(1, 0, 0.8),
+                     fingers_r="fist", fingers_l="relaxed")
         elif i == 1:
             d.update(hand_r=Hand(P(0.30, 0.30, 0.90), D(0.3, 0.6, 0.3), D(0.4, -0.4, 0.8)),
-                     hand_l=Hand(P(-0.30, 0.30, 0.90), D(-0.3, 0.6, 0.3), D(-0.4, -0.4, 0.8)))
+                     hand_l=Hand(P(-0.30, 0.30, 0.90), D(-0.3, 0.6, 0.3), D(-0.4, -0.4, 0.8)),
+                     fingers_l="open", fingers_r="open")
         elif i == 2:
-            d.update(hand_l=Hand(P(-0.40, 0.10, 1.52), D(-0.3, 0, 1), D(-1, -0.3, 0)), hand_r=HIP_R, elbow_l=P(-1, 0, 0.8))
+            d.update(hand_l=Hand(P(-0.40, 0.10, 1.52), D(-0.3, 0, 1), D(-1, -0.3, 0)), hand_r=HIP_R, elbow_l=P(-1, 0, 0.8),
+                     fingers_l="fist", fingers_r="relaxed")
         else:
             d.update(hand_r=Hand(P(0.50, 0.24, 1.02), D(0.6, 0.2, 0.6), D(0, -1, 0)),
                      hand_l=Hand(P(-0.50, 0.24, 1.02), D(-0.6, 0.2, 0.6), D(0, -1, 0)),
-                     elbow_r=P(1, -0.3, 0.6), elbow_l=P(-1, -0.3, 0.6))
+                     elbow_r=P(1, -0.3, 0.6), elbow_l=P(-1, -0.3, 0.6), fingers_l="open", fingers_r="open")
         return d
     def lift(i):
         side = 1 if i % 2 == 0 else -1
@@ -77,14 +80,14 @@ def make(c):
     ], loop=True, impact=0.5, replaces="", notes="Loop: one enthusiastic clap per cycle (impact = hands meet)."))
 
     # ------------------------------------------------------------------ think (loop)
-    chin = Hand(P(0.10, 0.36, 1.27), D(-0.2, 0.3, 1), D(0.8, -0.4, 0))
+    chin = Hand(P(0.10, 0.36, 1.27), D(-0.2, 0.3, 1), D(0.8, -0.4, 0), face=True)
     think = merge(idle, hips_loc=P(0.02, 0, -0.02), hips=R(side=-3), chest=R(fwd=2, side=-3, turn=-6),
                   head=R(fwd=-10, side=10, turn=12),
                   hand_r=chin, hand_l=Hand(P(0.10, 0.22, 0.86), D(1, 0.2, 0.1), D(0, 0.3, 1)),
                   elbow_r=P(0.6, -0.2, 0.6))
     think2 = merge(think, head=R(fwd=-12, side=12, turn=18), hips_loc=P(0.025, 0, -0.025),
-                   hand_r=Hand(P(0.10, 0.37, 1.30), D(-0.2, 0.3, 1), D(0.8, -0.4, 0)))
-    tap = merge(think2, hand_r=Hand(P(0.10, 0.37, 1.25), D(-0.2, 0.35, 1), D(0.8, -0.4, 0)))
+                   hand_r=Hand(P(0.10, 0.37, 1.30), D(-0.2, 0.3, 1), D(0.8, -0.4, 0), face=True))
+    tap = merge(think2, hand_r=Hand(P(0.10, 0.37, 1.25), D(-0.2, 0.35, 1), D(0.8, -0.4, 0), face=True))
     think3 = merge(think, head=R(fwd=-6, side=6, turn=4), chest=R(fwd=3, side=-2, turn=-3))
     out.append(Clip("emote_think", 3.2, [
         Key(0.0, think), Key(0.9, think2), Key(1.05, tap), Key(1.2, think2), Key(1.35, tap), Key(1.5, think2),
@@ -140,8 +143,8 @@ def make(c):
                     elbow_r=P(1, -0.2, 1.0), elbow_l=P(-1, -0.2, 1.0))
     stretch2 = merge(stretch, chest=R(fwd=-14, side=-3), head=R(fwd=-24, side=-4), hips_loc=P(0, -0.02, 0.03))
     droop = merge(idle, hips_loc=P(0, 0, -0.05), chest=R(fwd=6), spine=R(fwd=3), head=R(fwd=10, side=-10),
-                  hand_r=Hand(P(0.14, 0.38, 1.50), D(-0.5, 0.2, 0.8), D(0.4, -0.9, 0)), hand_l=DOWN_L)
-    rub = merge(droop, hand_r=Hand(P(0.10, 0.38, 1.54), D(-0.5, 0.2, 0.8), D(0.4, -0.9, 0)))
+                  hand_r=Hand(P(0.14, 0.38, 1.50), D(-0.5, 0.2, 0.8), D(0.4, -0.9, 0), face=True), hand_l=DOWN_L)
+    rub = merge(droop, hand_r=Hand(P(0.10, 0.38, 1.54), D(-0.5, 0.2, 0.8), D(0.4, -0.9, 0), face=True))
     out.append(Clip("emote_yawn", 3.4, [
         Key(0.0, idle, stop=True),
         Key(0.35, merge(idle, hips_loc=P(0, 0, -0.05), chest=R(fwd=8), head=R(fwd=10)), "inout", stop=True),

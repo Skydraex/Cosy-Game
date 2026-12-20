@@ -106,7 +106,7 @@ func _ready() -> void:
 	_build_tabs()
 	_title.text = "Create your villager" if mode == "create" else "Choose your look"
 	preview.set_appearance(appearance)
-	_select_tab("name" if mode == "create" else (_parts[0].key if _parts.size() > 0 else "colours"))
+	_select_tab("name" if mode == "create" else (String(_parts[0].key) if _parts.size() > 0 else "colours"))
 
 ## Load the editor with an existing character (wardrobe / editing).
 func setup(p_name: String, p_appearance: Dictionary) -> void:
@@ -118,6 +118,10 @@ func setup(p_name: String, p_appearance: Dictionary) -> void:
 # ------------------------------------------------------------------ options parsing
 func _options() -> Dictionary:
 	if _model_script == null: return {}
+	for m in _model_script.get_script_method_list():
+		if m.name == "get_options":
+			var got = _model_script.call("get_options")
+			if got is Dictionary: return got
 	var consts: Dictionary = _model_script.get_script_constant_map()
 	var o = consts.get("OPTIONS", {})
 	return o if o is Dictionary else {}
@@ -293,6 +297,7 @@ func _build_part_tab(p: Dictionary) -> void:
 	grid.add_theme_constant_override("v_separation", 10)
 	var group := ButtonGroup.new()
 	var cur = appearance.get(p.key, null)
+	if cur == null and p.options.size() > 0: cur = p.options[0].id
 	for o in p.options:
 		var b := Button.new()
 		b.theme_type_variation = "RowButton"

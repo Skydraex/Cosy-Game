@@ -290,11 +290,27 @@ static func torus(r_in: float, r_out: float, mat: Material, pos := Vector3.ZERO)
 	return mi(t, mat, pos)
 
 ## Flat ground decal-like quad (lies on XZ), additive glow.
-static func ground_glow(radius: float, color: Color, tex: Texture2D = null, energy := 1.0) -> MeshInstance3D:
+## Mix-blended by default so the tint reads on bright daytime grass; add=true for night glows.
+static func ground_glow(radius: float, color: Color, tex: Texture2D = null, energy := 1.0, add := false) -> MeshInstance3D:
 	var q := QuadMesh.new()
 	q.size = Vector2(radius * 2.0, radius * 2.0)
 	q.orientation = PlaneMesh.FACE_Y
-	var m := mi(q, additive(color, tex if tex else soft_tex(), false, energy), Vector3(0, 0.06, 0), false)
+	var mat: Material
+	if add:
+		mat = additive(color, tex if tex else soft_tex(), false, energy)
+	else:
+		var key := "gg_%s_%s" % [color.to_html(), str(tex.get_instance_id()) if tex else "soft"]
+		if not _cache.has(key):
+			var m2 := StandardMaterial3D.new()
+			m2.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+			m2.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+			m2.albedo_texture = tex if tex else soft_tex()
+			m2.albedo_color = color
+			m2.disable_receive_shadows = true
+			m2.render_priority = -1
+			_cache[key] = m2
+		mat = _cache[key]
+	var m := mi(q, mat, Vector3(0, 0.06, 0), false)
 	return m
 
 ## A faceted crystal: a hexagonal prism with a pointed tip. Returns Node3D pivoted at the base.
@@ -625,6 +641,19 @@ static func fit_height(n: Node3D, h: float) -> float:
 	n.scale = Vector3.ONE * k
 	return k
 
+## Glowing (unshaded) bits shouldn't cast shadows: a lantern or wisp casting a dark blob looks wrong.
+static func unshadow_glow(n: Node) -> void:
+	var stack: Array[Node] = [n]
+	while not stack.is_empty():
+		var c: Node = stack.pop_back()
+		if c is GeometryInstance3D:
+			var g := c as GeometryInstance3D
+			var m := g.material_override
+			if c is CPUParticles3D or c is Label3D or (m is StandardMaterial3D and (m as StandardMaterial3D).shading_mode == BaseMaterial3D.SHADING_MODE_UNSHADED):
+				g.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		for k in c.get_children():
+			stack.push_back(k)
+
 static func set_shadows(n: Node, on: bool) -> void:
 	var stack: Array[Node] = [n]
 	while not stack.is_empty():
@@ -639,7 +668,7 @@ static func title_label(text: String, color := Color("fff3c9"), size := 46) -> L
 	var l := Label3D.new()
 	l.text = text
 	l.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-	l.pixel_size = 0.006
+	l.pixel_size = 0.011
 	l.font_size = size
 	l.outline_size = 12
 	l.modulate = color

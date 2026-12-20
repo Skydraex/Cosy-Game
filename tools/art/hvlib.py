@@ -430,10 +430,13 @@ class Model:
         self.parts = []  # (bm, col, mat, group, grad, smooth)
         self.pivots = {}
 
-    def add(self, bm, col, mat="matte", group=None, grad=True, smooth=True, sharp=40.0, grad_range=None):
-        """grad: True = per-part vertical gradient, False = flat swatch middle, float = fixed t."""
+    def add(self, bm, col, mat="matte", group=None, grad=True, smooth=True, sharp=40.0, grad_range=None, surf=None):
+        """grad: True = per-part vertical gradient, False = flat (middle), float = fixed t.
+        surf: texture surface (see SURF); default inferred from the colour name."""
         assert col in PAL, col
-        self.parts.append(dict(bm=bm, col=col, mat=mat, group=group, grad=grad, smooth=smooth, sharp=sharp, gr=grad_range))
+        if surf:
+            assert surf in SURF, surf
+        self.parts.append(dict(bm=bm, col=col, mat=mat, group=group, grad=grad, smooth=smooth, sharp=sharp, gr=grad_range, surf=surf))
         return bm
 
     def xform(self, rot=(0, 0, 0), loc=(0, 0, 0), scale=(1, 1, 1)):
@@ -452,7 +455,8 @@ class Model:
         self.pivots[group] = Vector(loc)
 
     def build(self):
-        """Create Blender objects. Returns list of objects (main first)."""
+        """Create Blender objects (v4: UV-unwrapped, textured by surface type, vertex-colour tinted).
+        Returns list of objects (main first)."""
         groups = {}
         for p in self.parts:
             groups.setdefault(p["group"], []).append(p)
@@ -461,27 +465,25 @@ class Model:
             name = g or self.name
             out = bmesh.new()
             uv = out.loops.layers.uv.new("UVMap")
+            vc = out.loops.layers.float_color.new("Col")
             mats_used = []
             for p in parts:
                 bm = p["bm"]
                 bm.normal_update()
-                # sharp edges by angle on this part
                 for e in bm.edges:
-                    e.smooth = True
-                    if len(e.link_faces) == 2:
-                        if e.calc_face_angle(0) > math.radians(p["sharp"]):
-                            e.smooth = False
-                    else:
-                        e.smooth = False
-                zs = [v.co.z for v in bm.verts]
-                lo, hi = (p["gr"] if p["gr"] else (min(zs), max(zs)))
-                if p["mat"] not in mats_used:
-                    mats_used.append(p["mat"])
-                mi = mats_used.index(p["mat"])
-                vmap = {}
-                for v in bm.verts:
-                    vmap[v] = out.verts.new(v.co)
-                emap = {}
+                    e.smooth = len(e.link_faces) == 2 and e.calc_face_angle(0) <= math.radians(p["sharp"])
+                surf = p.get("surf") or surface_of(p["col"])
+                if SURF[surf][1] == "unit" and surf != "shell":
+                    _, _, ev = _pca(bm)
+                    if ev[2] > ev[0] * 0.02:  # not a thin sheet: leafy blob / chunky fin
+                        surf = {"leaf": "foliage", "fin": "smooth", "wing": "smooth"}[surf]
+                key = material_key(surf, p["mat"], p["col"])
+                if key not in mats_used:
+                    mats_used.append(key)
+                mi = mats_used.index(key)
+                uvs = part_uvs(bm, surf)
+                cols = part_colours(bm, p)
+                vmap = {v: out.verts.new(v.co) for v in bm.verts}
                 for f in bm.faces:
                     try:
                         nf = out.faces.new([vmap[v] for v in f.verts])
@@ -490,13 +492,8 @@ class Model:
                     nf.smooth = p["smooth"]
                     nf.material_index = mi
                     for l_src, l_dst in zip(f.loops, nf.loops):
-                        if p["grad"] is True:
-                            t = (l_src.vert.co.z - lo) / max(1e-6, hi - lo)
-                        elif p["grad"] is False:
-                            t = 0.5
-                        else:
-                            t = float(p["grad"])
-                        l_dst[uv].uv = swatch_uv(p["col"], max(0.0, min(1.0, t)))
+                        l_dst[uv].uv = uvs[l_src.index] if l_src.index in uvs else (0.0, 0.0)
+                        l_dst[vc] = cols[l_src.vert.index]
                 for e in bm.edges:
                     ne = out.edges.get([vmap[e.verts[0]], vmap[e.verts[1]]])
                     if ne:
@@ -506,7 +503,7 @@ class Model:
             out.to_mesh(me)
             out.free()
             for k in mats_used:
-                me.materials.append(material(k))
+                me.materials.append(surface_material(*k))
             ob = bpy.data.objects.new(name, me)
             bpy.context.scene.collection.objects.link(ob)
             if g in self.pivots:
@@ -515,6 +512,252 @@ class Model:
                 ob.location = pv
             objs.append(ob)
         return objs
+
+
+# ---------------------------------------------------------------- v4 surfaces: textures, UVs, vertex colours
+TEX_DIR = os.path.join(CUSTOM, "textures")
+# surface -> (tile size in metres, mapping)   mapping: tile | unit (one texture across the part, for leaves/wings)
+SURF = {
+    "wood": (0.55, "tile"), "endgrain": (0.0, "cap"), "bark": (0.7, "tile"), "metal": (0.35, "tile"),
+    "leather": (0.3, "tile"), "rope": (0.12, "tile"), "cloth": (0.5, "tile"), "burlap": (0.45, "tile"),
+    "leaf": (0.0, "unit"), "foliage": (0.6, "tile"), "skin": (0.5, "tile"), "scales": (0.45, "tile"),
+    "fin": (0.0, "unit"), "stone": (0.9, "tile"), "soil": (0.8, "tile"), "paper": (0.5, "tile"), "straw": (0.4, "tile"),
+    "smooth": (1.0, "tile"), "ceramic": (0.6, "tile"), "crust": (0.35, "tile"), "shell": (0.0, "unit"), "wing": (0.0, "unit"),
+}
+
+
+def surface_of(col):
+    """Default surface for a palette colour (parts can override with add(..., surf=))."""
+    c = col
+    if c in ("log_end", "ring"):
+        return "endgrain"
+    if c.endswith("bark") or c == "bark":
+        return "bark"
+    if c.startswith("wood") or c in ("plank_paint",):
+        return "wood"
+    if c in ("iron", "iron_dark", "steel_hi", "copper", "copper_dark", "gold", "gold_dark", "gold_hi", "brass", "starsteel", "rust", "sturgeon"):
+        return "metal"
+    if c.startswith("cloth") or c in ("ribbon", "blueprint"):
+        return "cloth"
+    if c.startswith("burlap"):
+        return "burlap"
+    if c == "rope":
+        return "rope"
+    if c in ("leaf", "leaf_dark", "leaf_light", "leaf_yellow", "grass", "herb", "moss", "corn_husk", "pine", "maple_leaf", "sage"):
+        return "leaf"
+    if c in ("stone", "stone_dark", "stone_light"):
+        return "stone"
+    if c.startswith("soil") or c == "sand":
+        return "soil"
+    if c in ("paper", "ink"):
+        return "paper"
+    if c in ("straw", "wheat_stalk", "wheat"):
+        return "straw"
+    if c in ("pie_crust", "grill", "char"):
+        return "crust"
+    if c in ("bowl", "plate"):
+        return "ceramic"
+    if c.startswith("fin"):
+        return "fin"
+    if c in ("fish_silver", "fish_belly", "minnow", "trout", "trout_pink", "bass", "bass_dark", "carp", "carp_dark", "salmon",
+             "salmon_red", "koi_white", "koi_orange", "koi_black", "perch", "perch_bar", "catfish", "moonfish", "sunscale"):
+        return "scales"
+    if c.startswith("wing"):
+        return "wing"
+    if c in ("beetle_green", "beetle_shell", "ladybug", "jewel_teal", "jewel_violet", "dragonfly"):
+        return "shell"
+    if c in ("glass", "crystal", "crystal_pink", "crystal_purple", "eye", "eye_hi", "white", "black", "glow_warm", "glow_green",
+             "starglow", "star_blue", "water", "grub_glow", "red_paint", "blue_paint", "green_paint", "teal_paint"):
+        return "smooth"
+    return "skin"
+
+
+def _lin(hexs):
+    h = hexs.lstrip("#")
+    c = [int(h[i:i + 2], 16) / 255.0 for i in (0, 2, 4)]
+    return [((x + 0.055) / 1.055) ** 2.4 if x > 0.04045 else x / 12.92 for x in c]
+
+
+def part_colours(bm, p):
+    """Per-vertex linear colour: palette gradient x curvature (edge highlight / crevice shade) x small jitter."""
+    top, bot = _lin(PAL[p["col"]][0]), _lin(PAL[p["col"]][1])
+    zs = [v.co.z for v in bm.verts]
+    lo, hi = (p["gr"] if p["gr"] else (min(zs), max(zs)))
+    rnd = random.Random(hash((p["col"], len(bm.verts), round(sum(zs), 3))) & 0xffff)
+    jit = 1.0 + rnd.uniform(-0.04, 0.04)
+    bm.verts.ensure_lookup_table()
+    out = {}
+    for v in bm.verts:
+        if p["grad"] is True:
+            t = (v.co.z - lo) / max(1e-6, hi - lo)
+        elif p["grad"] is False:
+            t = 0.5
+        else:
+            t = float(p["grad"])
+        t = max(0.0, min(1.0, t))
+        c = [bot[k] + (top[k] - bot[k]) * t for k in range(3)]
+        conv = 0.0
+        if v.link_edges:
+            n = v.normal
+            for e in v.link_edges:
+                o = e.other_vert(v)
+                d = o.co - v.co
+                if d.length > 1e-6:
+                    conv += d.normalized().dot(n)
+            conv /= len(v.link_edges)
+        # conv < 0: convex (edge) -> highlight ; conv > 0: concave -> shade
+        f = 1.0 + max(-0.25, min(0.3, -conv * 0.6)) * (0.6 if conv < 0 else 0.9)
+        f *= jit
+        out[v.index] = (c[0] * f, c[1] * f, c[2] * f, 1.0)
+    return out
+
+
+def _pca(bm):
+    pts = [v.co for v in bm.verts]
+    n = len(pts)
+    cen = sum(pts, Vector()) / n
+    cov = [[0.0] * 3 for _ in range(3)]
+    for p in pts:
+        d = p - cen
+        for a in range(3):
+            for b in range(3):
+                cov[a][b] += d[a] * d[b] / n
+    try:
+        import numpy as np
+        w, V = np.linalg.eigh(np.array(cov))
+        order = list(reversed(range(3)))
+        axes = [Vector(V[:, i]).normalized() for i in order]
+        ev = [float(w[i]) for i in order]
+    except Exception:
+        axes = [Vector((0, 0, 1)), Vector((1, 0, 0)), Vector((0, 1, 0))]
+        ev = [1, 1, 1]
+    # make it right-handed & stable
+    if axes[0].dot(Vector((0.1, 0.2, 1.0))) < 0:
+        axes[0] = -axes[0]
+    axes[2] = axes[0].cross(axes[1]).normalized()
+    return cen, axes, ev
+
+
+def part_uvs(bm, surf):
+    """loop index -> (u, v). Grain/length runs along u (the part's principal axis)."""
+    bm.verts.index_update()
+    li = 0
+    for f in bm.faces:
+        for l in f.loops:
+            l.index = li
+            li += 1
+    tile, mode = SURF[surf]
+    cen, (a, b, c), ev = _pca(bm)
+    uvs = {}
+    if mode == "unit" or (mode != "cap" and ev[2] < ev[0] * 0.004 and surf in ("leaf", "fin", "wing", "cloth", "paper")):
+        pa = [v.co.dot(a) for v in bm.verts]
+        pb = [v.co.dot(b) for v in bm.verts]
+        a0, a1, b0, b1 = min(pa), max(pa), min(pb), max(pb)
+        if mode != "unit":  # thin sheet of a tiled surface: planar tile mapping
+            for f in bm.faces:
+                for l in f.loops:
+                    uvs[l.index] = (l.vert.co.dot(a) / tile, l.vert.co.dot(b) / tile)
+            return uvs
+        for f in bm.faces:
+            for l in f.loops:
+                uvs[l.index] = ((l.vert.co.dot(a) - a0) / max(1e-6, a1 - a0), (l.vert.co.dot(b) - b0) / max(1e-6, b1 - b0))
+        return uvs
+    if mode == "cap":  # end grain: centred rings on the cut face
+        cen2 = sum((v.co for v in bm.verts), Vector()) / max(1, len(bm.verts))
+        rad = max(((v.co - cen2) - a * (v.co - cen2).dot(a)).length for v in bm.verts) or 1.0
+        for f in bm.faces:
+            n = f.normal
+            # cap faces: rings; side faces: plain wood-ish stretch
+            ax = a if abs(n.dot(a)) > 0.6 else (b if abs(n.dot(b)) > abs(n.dot(c)) else c)
+            p1 = ax.cross(Vector((0.3, 0.5, 0.8))).normalized()
+            p2 = ax.cross(p1).normalized()
+            for l in f.loops:
+                d = l.vert.co - cen2
+                uvs[l.index] = (0.5 + d.dot(p1) / (2.2 * rad), 0.5 + d.dot(p2) / (2.2 * rad))
+        return uvs
+    round_xs = ev[2] > ev[1] * 0.45
+    rmean = sum(math.sqrt(max(0.0, (v.co - cen).dot(b) ** 2 + (v.co - cen).dot(c) ** 2)) for v in bm.verts) / max(1, len(bm.verts))
+    for f in bm.faces:
+        n = f.normal
+        fc = f.calc_center_median() - cen
+        if abs(n.dot(a)) > 0.75:                      # end caps: planar across the axis
+            for l in f.loops:
+                d = l.vert.co - cen
+                uvs[l.index] = (d.dot(b) / tile + 0.37, d.dot(c) / tile + 0.61)
+            continue
+        if round_xs:                                   # cylindrical about the principal axis
+            th0 = math.atan2(fc.dot(c), fc.dot(b))
+            for l in f.loops:
+                d = l.vert.co - cen
+                th = math.atan2(d.dot(c), d.dot(b))
+                dth = (th - th0 + math.pi) % (2 * math.pi) - math.pi
+                uvs[l.index] = (d.dot(a) / tile, (th0 + dth) * max(rmean, 0.02) / tile)
+        else:                                          # boxy: planar per side, u along the axis
+            side = c if abs(n.dot(b)) > abs(n.dot(c)) else b
+            for l in f.loops:
+                d = l.vert.co - cen
+                uvs[l.index] = (d.dot(a) / tile, d.dot(side) / tile)
+    return uvs
+
+
+FINISH = {  # finish -> (metallic, roughness multiplier, emission strength)
+    "matte": (0.0, 1.0, 0.0), "metal": (0.75, 0.8, 0.0), "gloss": (0.0, 0.55, 0.0),
+    "shine": (0.0, 0.45, 0.3), "glow": (0.0, 0.8, 3.0),
+}
+
+
+def material_key(surf, finish, col):
+    if finish in ("shine", "glow"):
+        return (surf, finish, col)
+    return (surf, finish, None)
+
+
+_IMG = {}
+
+
+def _tex(name, noncolor):
+    path = os.path.join(TEX_DIR, name + ".png")
+    img = _IMG.get(path)
+    if img is None or img.name not in bpy.data.images:
+        img = bpy.data.images.load(path, check_existing=True)
+        img.colorspace_settings.name = "Non-Color" if noncolor else "sRGB"
+        _IMG[path] = img
+    return img
+
+
+def surface_material(surf, finish, col):
+    name = f"hv_{surf}_{finish}" + (f"_{col}" if col else "")
+    m = bpy.data.materials.get(name)
+    if m:
+        return m
+    metal, rmul, emis = FINISH[finish]
+    m = bpy.data.materials.new(name)
+    m.use_nodes = True
+    m.use_backface_culling = True
+    nt = m.node_tree
+    bsdf = nt.nodes["Principled BSDF"]
+    alb = nt.nodes.new("ShaderNodeTexImage"); alb.image = _tex(surf + "_albedo", False)
+    vcol = nt.nodes.new("ShaderNodeVertexColor"); vcol.layer_name = "Col"
+    mix = nt.nodes.new("ShaderNodeMix"); mix.data_type = "RGBA"; mix.blend_type = "MULTIPLY"
+    mix.inputs[0].default_value = 1.0
+    nt.links.new(alb.outputs["Color"], mix.inputs[6])
+    nt.links.new(vcol.outputs["Color"], mix.inputs[7])
+    nt.links.new(mix.outputs[2], bsdf.inputs["Base Color"])
+    nrm = nt.nodes.new("ShaderNodeTexImage"); nrm.image = _tex(surf + "_normal", True)
+    nmap = nt.nodes.new("ShaderNodeNormalMap")
+    nt.links.new(nrm.outputs["Color"], nmap.inputs["Color"])
+    nt.links.new(nmap.outputs["Normal"], bsdf.inputs["Normal"])
+    orm = nt.nodes.new("ShaderNodeTexImage"); orm.image = _tex(surf + "_orm", True)
+    sep = nt.nodes.new("ShaderNodeSeparateColor")
+    nt.links.new(orm.outputs["Color"], sep.inputs["Color"])
+    nt.links.new(sep.outputs["Green"], bsdf.inputs["Roughness"])
+    bsdf.inputs["Metallic"].default_value = metal
+    bsdf.inputs["Specular IOR Level"].default_value = 0.35 if finish in ("gloss", "shine", "metal") else 0.2
+    if emis:
+        c = _lin(PAL[col][0])
+        bsdf.inputs["Emission Color"].default_value = (c[0], c[1], c[2], 1.0)
+        bsdf.inputs["Emission Strength"].default_value = emis
+    return m
 
 
 def clear_scene():
@@ -537,6 +780,7 @@ def export(model, relpath):
     bpy.ops.export_scene.gltf(filepath=path, export_format="GLB", use_selection=True, export_yup=True,
                               export_apply=True, export_texcoords=True, export_normals=True,
                               export_materials="EXPORT", export_image_format="AUTO", export_keep_originals=True,
+                              export_vertex_color="ACTIVE", export_all_vertex_colors=False,
                               export_extras=False, export_cameras=False, export_lights=False, export_animations=False)
     fix_glb_image_uri(path)
     tris = sum(sum(len(p.vertices) - 2 for p in o.data.polygons) for o in objs)

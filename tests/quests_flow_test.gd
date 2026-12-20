@@ -207,6 +207,7 @@ func _craft(id: String) -> void:
 			break
 	var res := _team("Resources")
 	if q._exact.has("craft") and res and res.has_signal("crafted"):
+		if ItemDB.has(id): Inventory.add(id, 1)
 		res.crafted.emit(String(r.get("id", id)), id, 1)
 	else:
 		if ItemDB.has(id): Inventory.add(id, 1)

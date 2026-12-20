@@ -96,32 +96,40 @@ func _build_wagon(root: Node3D) -> void:
 	var wood := EvFx.toon(WOOD)
 	var wood_d := EvFx.toon(Color("7a4a2a"))
 	var trim := EvFx.toon(Color("f3c35a"))
-	var body := EvFx.capsule(1.05, 4.2, wood, Vector3(0, 1.85, 0))
-	body.rotation.z = PI / 2
-	body.scale = Vector3(1.0, 1.0, 1.25)
-	w.add_child(body)
-	# chassis boards
+	# wooden body (rounded corner posts) with a striped barrel roof whose lower half sits inside it
+	var box := MeshInstance3D.new()
+	var bxm := BoxMesh.new()
+	bxm.size = Vector3(4.0, 1.5, 2.36)
+	box.mesh = bxm
+	box.material_override = wood
+	box.position = Vector3(0, 1.72, 0)
+	w.add_child(box)
+	for cx in [-2.0, 2.0]:
+		for cz in [-1.18, 1.18]:
+			w.add_child(EvFx.cylinder(0.1, 0.1, 1.6, trim, Vector3(cx, 1.75, cz), 10))
+	for k in 5:
+		var plank := EvFx.cylinder(0.03, 0.03, 4.0, wood_d, Vector3(0, 1.1 + k * 0.3, 1.19), 6)
+		plank.rotation.z = PI / 2
+		w.add_child(plank)
 	var chassis := MeshInstance3D.new()
 	var bm := BoxMesh.new()
-	bm.size = Vector3(4.4, 0.18, 2.3)
+	bm.size = Vector3(4.4, 0.18, 2.5)
 	chassis.mesh = bm
 	chassis.material_override = wood_d
-	chassis.position = Vector3(0, 0.9, 0)
+	chassis.position = Vector3(0, 0.92, 0)
 	w.add_child(chassis)
-	# barrel roof: a half cylinder (stretched capsule) in stripes
 	for k in 7:
-		var stripe := EvFx.cylinder(1.35, 1.35, 0.62, EvFx.toon(PINK if k % 2 == 0 else CREAM), Vector3(-1.86 + k * 0.62, 2.55, 0), 24)
+		var stripe := EvFx.cylinder(1.17, 1.17, 0.6, EvFx.toon(PINK if k % 2 == 0 else CREAM), Vector3(-1.8 + k * 0.6, 2.45, 0), 28)
 		stripe.rotation.z = PI / 2
-		stripe.scale = Vector3(1, 1, 1.05)
 		w.add_child(stripe)
-	var ridge := EvFx.cylinder(0.08, 0.08, 4.6, trim, Vector3(0, 3.92, 0))
+	var ridge := EvFx.cylinder(0.07, 0.07, 4.4, trim, Vector3(0, 3.62, 0))
 	ridge.rotation.z = PI / 2
 	w.add_child(ridge)
 	# round window with warm light
-	var win := EvFx.torus(0.32, 0.42, trim, Vector3(0, 1.95, 1.33))
+	var win := EvFx.torus(0.32, 0.42, trim, Vector3(0, 1.85, 1.22))
 	win.rotation.x = PI / 2
 	w.add_child(win)
-	var glass := EvFx.cylinder(0.33, 0.33, 0.04, EvFx.glow(Color("ffd98a"), 1.6), Vector3(0, 1.95, 1.32))
+	var glass := EvFx.cylinder(0.33, 0.33, 0.04, EvFx.glow(Color("ffd98a"), 1.2), Vector3(0, 1.85, 1.2))
 	glass.rotation.x = PI / 2
 	w.add_child(glass)
 	# wheels
@@ -241,7 +249,7 @@ func _build_merchant(root: Node3D) -> void:
 	for n in ["Spellbook", "Spellbook_open", "1H_Wand", "2H_Staff"]:
 		var c := _merchant.find_child(n, true, false)
 		if c: c.visible = false
-	_merchant.position = Vector3(0.6, 0, 0.75)
+	_merchant.position = Vector3(0.6, 0, 0.95)
 	_merchant.rotation.y = 0.0
 	root.add_child(_merchant)
 	_anim = _merchant.find_child("AnimationPlayer", true, false)
@@ -249,7 +257,7 @@ func _build_merchant(root: Node3D) -> void:
 		_anim.get_animation("Idle").loop_mode = Animation.LOOP_LINEAR
 		_anim.play("Idle")
 	var nm := EvFx.title_label(MERCHANT, Color("fff6df"), 30)
-	nm.position = Vector3(0.6, 2.75, 0.75)
+	nm.position = Vector3(0.6, 2.75, 0.95)
 	root.add_child(nm)
 
 func _process(dt: float) -> void:
@@ -279,9 +287,10 @@ func _bark_line() -> void:
 	var l := EvFx.title_label("\"%s\"" % String(lines[randi() % lines.size()]), Color("4a3426"), 26)
 	l.outline_modulate = Color(1, 0.97, 0.9, 0.95)
 	l.modulate = Color("4a3426")
-	l.width = 900
+	l.pixel_size = 0.006
+	l.width = 700
 	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	l.position = Vector3(0.6, 3.25, 0.75)
+	l.position = Vector3(0.6, 3.25, 0.95)
 	get_node("Caravan").add_child(l)
 	var tw := l.create_tween()
 	tw.tween_interval(4.5)

@@ -74,14 +74,15 @@ func build() -> void:
 	_wisp = Node3D.new()
 	_wisp.name = "Wisp"
 	add_child(_wisp)
-	_core = EvFx.sphere(0.22, EvFx.glow(Color(0.85, 1.0, 1.0), 4.0))
+	_core = EvFx.sphere(0.22, EvFx.glow(Color(0.75, 0.98, 1.0), 1.6))
 	_wisp.add_child(_core)
-	_wisp.add_child(EvFx.halo(1.3, Color(0.55, 0.95, 1.0, 0.9), null, 1.2))
-	_wisp.add_child(EvFx.halo(2.8, Color(0.3, 0.7, 1.0, 0.45), null, 1.0))
+	_wisp.add_child(EvFx.halo(0.95, Color(0.45, 0.9, 1.0, 0.6), null, 1.0))
+	_wisp.add_child(EvFx.halo(2.0, Color(0.25, 0.6, 1.0, 0.25), null, 1.0))
 	# two tiny eyes so it reads as a character
 	for sx in [-0.07, 0.07]:
-		var eye := EvFx.sphere(0.035, EvFx.glow(Color(0.1, 0.25, 0.35), 0.3))
-		eye.position = Vector3(sx, 0.04, 0.2)
+		var eye := EvFx.sphere(0.04, EvFx.toon(Color(0.1, 0.2, 0.3)))
+		eye.position = Vector3(sx, 0.04, 0.205)
+		eye.scale = Vector3(1, 1.3, 0.6)
 		eye.name = "Eye"
 		_wisp.add_child(eye)
 	# orbiting sparks
@@ -93,9 +94,10 @@ func build() -> void:
 		s.position = Vector3(0.45, 0, 0)
 		o.add_child(s)
 		o.rotation = Vector3(randf() * TAU, randf() * TAU, 0)
-	_trail = EvFx.trail(Color(0.6, 1.0, 1.0, 0.95), 60, 0.3, 1.1)
+	_trail = EvFx.trail(Color(0.6, 1.0, 1.0, 0.95), 50, 0.22, 0.9)
+	_trail.emitting = false
 	_wisp.add_child(_trail)
-	_light = EvFx.omni(CYAN, 2.2, 9.0)
+	_light = EvFx.omni(CYAN, 1.2, 8.0)
 	_wisp.add_child(_light)
 	_wisp.global_position = _hop_pos(int(data("hop", 0))) + Vector3(0, 1.5, 0)
 	_hop_shown = int(data("hop", 0))
@@ -162,6 +164,7 @@ func _zip_to(h: int) -> void:
 		_wisp.global_position = _hop_pos(h) + Vector3(0, 1.5, 0)
 		return
 	_moving = true
+	_trail.emitting = true
 	var from := _wisp.global_position
 	var to := _hop_pos(h) + Vector3(0, 1.5, 0)
 	var mid := from.lerp(to, 0.5) + Vector3(0, 3.5, 0)
@@ -176,6 +179,7 @@ func _zip_to(h: int) -> void:
 		_wisp.global_position = a.lerp(b, k), 0.0, 1.0, dur).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 	await tw.finished
 	_moving = false
+	if is_instance_valid(_trail): _trail.emitting = false
 
 func _reveal_cache() -> void:
 	var at := _hop_pos(HOPS - 1)
@@ -191,13 +195,14 @@ func _reveal_cache() -> void:
 	chest.name = "Chest"
 	_cache.add_child(chest)
 	EvFx.overlay(chest, CYAN, 0.5, 0.25)
-	_cache.add_child(EvFx.ground_glow(2.2, Color(0.5, 0.95, 1.0, 0.6), EvFx.ring_tex(), 1.0))
+	_cache.add_child(EvFx.ground_glow(2.2, Color(0.5, 0.95, 1.0, 0.6), EvFx.ring_tex(), 1.0, true))
 	var sp := EvFx.sparkles(CYAN, 20, Vector3(0.8, 0.8, 0.8), 0.22, 0.8)
 	sp.position.y = 0.8
 	_cache.add_child(sp)
 	var beam := EvFx.beacon(CYAN, 12.0, 1.6)
 	_cache.add_child(beam)
 	_cache.add_child(EvFx.omni(CYAN, 2.0, 8.0, Vector3(0, 1.2, 0)))
+	EvFx.unshadow_glow(_cache)
 	spawn_interact(_cache.position, _cache_text, _open_cache, 2.6, "cache")
 	if fresh() and is_inside_tree():
 		# the wisp dives into the ground and the cache pops up

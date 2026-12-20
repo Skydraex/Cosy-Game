@@ -3,15 +3,15 @@
 
 // ---------------------------------------------------------------- shading controls
 group_uniforms Shading;
-uniform float ld_ramp_soft : hint_range(0.0, 0.5) = 0.11;      // softness of each band edge
-uniform float ld_ramp_mid : hint_range(0.0, 1.0) = 0.55;       // brightness of the middle band
+uniform float ld_ramp_soft : hint_range(0.0, 0.5) = 0.26;      // softness of each band edge
+uniform float ld_ramp_mid : hint_range(0.0, 1.0) = 0.62;       // brightness of the middle band
 uniform float ld_ramp_threshold : hint_range(-1.0, 1.0) = 0.02; // N.L where light starts
-uniform float ld_shadow_fill : hint_range(0.0, 1.0) = 0.16;     // cool bounce in sun shadow
-uniform vec3 ld_shadow_tint = vec3(0.62, 0.70, 1.0);            // colour of that bounce
+uniform float ld_shadow_fill : hint_range(0.0, 1.0) = 0.12;     // cool bounce in sun shadow
+uniform vec3 ld_shadow_tint = vec3(0.42, 0.52, 1.0);   // ~#3D4A7A family: coloured, never grey            // colour of that bounce
 uniform vec3 ld_rim_color = vec3(1.0, 0.86, 0.62);
 uniform float ld_rim_strength : hint_range(0.0, 2.0) = 0.32;
 uniform float ld_rim_power : hint_range(0.5, 8.0) = 3.2;
-uniform float ld_spec_strength : hint_range(0.0, 1.0) = 0.12;
+uniform float ld_spec_strength : hint_range(0.0, 1.0) = 0.0; // toon highlight (toon.gdshader uses roughness-driven spec instead)
 uniform float ld_spec_size : hint_range(0.0, 1.0) = 0.25;
 group_uniforms;
 

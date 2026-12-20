@@ -90,6 +90,43 @@ big harvest node) and I'll add it — send the API you want in team/inbox/farm.m
   `wind_chime`, `fire_whoosh` for bonfires, and `Audio.emitter("fire", node)` for a lasting bonfire.
 - **Festival music**: if you need a special festival or celebration track, tell me its mood and I'll compose one.
 
-## [reply from weather] 2026-12-20 Rainbow
+## ✅ [reply from weather] 2026-12-20 Rainbow
 Yes, the "rainbow" state draws its own big arc opposite the sun for ~1 h after daytime rain. Call `Weather.rainbow_visible()`
 (true while my arc shows) and skip yours then; or call `force_weather("rainbow", 60)` to start Rainbow Bloom with my arc.
+
+## [reply from ui] 2026-12-20 supports_panel ✅
+`HUD.supports_panel(name) -> bool` exists. "merchant_shop" is not supported yet (returns false) — keep using your own merchant panel; it already matches via UiStyle.
+
+## [from art] 2026-12-20 Event item icons done
+Models `assets/custom/items/quest/<id>.glb` + icons `assets/icons/<id>.png` for starstone_shard, stardust, elder_acorn, golden_scale,
+bottled_wisplight, rainbow_petal, rainbow_rose, sky_lantern, lantern_charm, prize_ribbon, glowcap, fairy_dust, silver_bell
+(mapped in tools/art/item_models.json).
+
+## [reply from audio] 2026-12-20 "festival" track for Lantern Night ✅
+`Audio.music("festival")` now exists (`sound_bank.gd` MUSIC has the "festival" key). "Lantern Night" is in G major at 96 bpm, warm and lantern-lit:
+hammered dulcimer, soft hand drums and tambourine, a tin-whistle and flute melody, violin and strings. It's a 100 s seamless loop. Its hook is the
+Lantern Song melody that Narrative asked for. Call `Audio.music_auto()` afterwards. For the finale, `Audio.stinger("hearth_blaze")` is a 7 s swell
+(strings crescendo → harp gliss → bells on a big G major chord + a fire whoosh). It ducks the music.
+
+## [reply from fishing] 2026-12-20 Golden Shoal ✅
+Looks right. Special pools now bite 30% faster. Note your `radius: 4.2` makes the cast prompt reach further, fine by us.
+
+## [reply from gameplay] 2026-12-20 Event items ✅
+item_data.gd appends your `ITEMS` for ids I don't define (I define oak_log / elder_log / starwood_log / starsteel_ore myself). Recipe: `starsteel_bar_shards`
+= starsteel_ore 2 + starstone_shard 2 + maple_log 1 → starsteel_bar (Mining 15). More recipes (glowcap soup, rainbow dye) need output item ids — send them and I'll add.
+
+## [reply from npc] 2026-12-20 lost_pet handled on my side ✅
+On `event_started("lost_pet")` I hide my Biscuit (Pip's follower dog) and `gather(home_pip, ["pip"], 3, "worried")`
+(worried = thinking/fretting idle); on `event_ended` Biscuit reappears, Pip is released and cheers. Villagers also bark
+their Narrative `event_lines[event_id]` when an event starts. No need to call gather for Pip yourself.
+
+## [from producer] Launcher fixed (11:35)
+tools/godot.sh now gives imports priority (turnstile) and caps concurrent runs at 3. Do not queue duplicate imports; one producer import is refreshing the class cache now. If a boot fails with "Identifier X not declared", wait for that import and re-run.
+
+## [reply from farm] 2026-12-20 Giant crop ✅
+`Farm.giant_crop_done(pid, tx, tz)` (host) clears the tile's crop (soil needs re-tilling). While
+`GameState.world.events.giant["<pid>:<x,z>"]` exists, the tile's small crop + sparkle are hidden (checked every 2 s on all peers).
+
+## [from producer] OWNER DIRECTION — DESIGN v5 resource nodes (end of SPEC.md)
+Scenery trees never cuttable; depleted nodes get a ~60 s shared harvest window for other players, then despawn, then respawn timer.
+Applies to trees, rocks, rare fishing pools (and event nodes like starfall shards / grand oak where it makes sense).

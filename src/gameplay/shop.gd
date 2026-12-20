@@ -42,6 +42,9 @@ static func can_buy(item_id: String, qty := 1) -> bool:
 static func is_locked(item_id: String) -> bool:
 	return lock_reason(item_id) != ""
 
+## Extra shop-only gates (Fishing team): item -> [skill, level].
+const SHOP_LOCKS := {"glow_grub": ["fishing", 4], "star_lure": ["fishing", 8]}
+
 ## "" or e.g. "Farming 4".
 static func lock_reason(item_id: String) -> String:
 	var it := ItemDB.get_item(item_id)
@@ -49,6 +52,9 @@ static func lock_reason(item_id: String) -> String:
 		return ""
 	var skill: String = it.get("skill", "")
 	var lvl: int = int(it.get("level", 1))
+	if SHOP_LOCKS.has(item_id):
+		skill = SHOP_LOCKS[item_id][0]
+		lvl = SHOP_LOCKS[item_id][1]
 	if skill != "" and Skills.level(skill) < lvl:
 		return "%s %d" % [Skills.SKILLS.get(skill, {}).get("name", skill), lvl]
 	return ""
@@ -90,7 +96,7 @@ static func sell_slot(slot_index: int, qty: int = 1) -> bool:
 	var n: int = s.qty if qty <= 0 else mini(qty, int(s.qty))
 	Inventory.remove_at(slot_index, n)
 	Inventory.add_coins(price * n)
-	Sfx.play("coin")
+	Sfx.play("coins_many")
 	return true
 
 static func sell_item(item_id: String, qty: int = 1) -> bool:
@@ -98,7 +104,7 @@ static func sell_item(item_id: String, qty: int = 1) -> bool:
 	if price <= 0 or qty <= 0 or not Inventory.remove(item_id, qty):
 		return false
 	Inventory.add_coins(price * qty)
-	Sfx.play("coin")
+	Sfx.play("coins_many")
 	return true
 
 ## Sell every item of a category (e.g. "fish"). Returns coins earned.
@@ -113,5 +119,5 @@ static func sell_all(category: String) -> int:
 			Inventory.remove_at(i, s.qty)
 	if earned > 0:
 		Inventory.add_coins(earned)
-		Sfx.play("coin")
+		Sfx.play("coins_many")
 	return earned

@@ -60,6 +60,9 @@ func tracker_pos() -> Vector3:
 	var s: Array = data("search", [0, 0])
 	return Vector3(float(s[0]), 0, float(s[1]))
 
+func pet_pos() -> Vector3:
+	return _pet.global_position if _pet else global_position
+
 func _owner_pos() -> Vector3:
 	if _owner_node and is_instance_valid(_owner_node): return _owner_node.global_position
 	return global_position
@@ -79,6 +82,7 @@ func build() -> void:
 	add_child(_pet)
 	_pet.global_position = _hide_pos()
 	_hint = EvFx.title_label("woof?", Color("fff3e6"), 30)
+	_hint.pixel_size = 0.005
 	_hint.position = Vector3(0, 1.0, 0)
 	_hint.visible = false
 	_pet.add_child(_hint)

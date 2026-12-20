@@ -51,10 +51,10 @@ static func _water_y() -> float:
 
 func build() -> void:
 	linger = 5.0
-	_glow = EvFx.ground_glow(RADIUS * 1.6, Color(1.0, 0.8, 0.3, 0.55), null, 1.0)
+	_glow = EvFx.ground_glow(RADIUS * 1.6, Color(1.0, 0.7, 0.15, 0.8), null, 1.0)
 	_glow.position.y = 0.05
 	add_child(_glow)
-	var ring := EvFx.ground_glow(RADIUS * 1.15, Color(1.0, 0.9, 0.55, 0.6), EvFx.ring_tex(), 1.0)
+	var ring := EvFx.ground_glow(RADIUS * 1.15, Color(1.0, 0.92, 0.6, 0.85), EvFx.ring_tex(), 1.0)
 	ring.name = "Ring"
 	ring.position.y = 0.07
 	add_child(ring)
@@ -99,7 +99,7 @@ func _fish() -> Node3D:
 		tail.rotation.x = PI / 2
 		f.add_child(tail)
 	else:
-		EvFx.fit_height(f, 0.32)
+		EvFx.fit_height(f, 0.45)
 	EvFx.overlay(f, GOLD, 0.9, 0.55)
 	return f
 
@@ -113,7 +113,7 @@ func _process(dt: float) -> void:
 		if not is_instance_valid(f) or f.get_meta("leaping", false): continue
 		var a: float = float(f.get_meta("a")) + t * float(f.get_meta("s"))
 		var r: float = f.get_meta("r")
-		f.position = Vector3(cos(a) * r, -0.12 + sin(t * 3.0 + r) * 0.05, sin(a) * r)
+		f.position = Vector3(cos(a) * r, 0.02 + sin(t * 3.0 + r) * 0.06, sin(a) * r)
 		f.rotation.y = -a + (PI if float(f.get_meta("s")) > 0 else 0.0)
 	var ring := get_node_or_null("Ring")
 	if ring: ring.rotation.y += dt * 0.3

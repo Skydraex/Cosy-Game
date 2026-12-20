@@ -4,8 +4,8 @@ extends RefCounted
 ## (World.weather_features() lists what it handles). Runs every frame AFTER SkyCycle has written its
 ## time-of-day values, and only nudges them (multiplies / lerps), so day-night stays World's.
 
-const WET_DARKEN := preload("res://src/weather/shaders/wet_darken.gdshader")
-const WET_SHEEN := preload("res://src/weather/shaders/wet_sheen.gdshader")
+const WET_DARKEN_PATH := "res://src/weather/shaders/wet_darken.gdshader"
+const WET_SHEEN_PATH := "res://src/weather/shaders/wet_sheen.gdshader"
 
 var world: Node
 var sky: Node
@@ -30,11 +30,13 @@ func setup(w: Node, s: Node, f: PackedStringArray) -> void:
 			if t:
 				for c in t.find_children("*", "MeshInstance3D", true, false):
 					_terrain_meshes.append(c)
+	if features.has("wetness"):
+		return
 	_wet_mat = ShaderMaterial.new()
-	_wet_mat.shader = WET_DARKEN
+	_wet_mat.shader = load(WET_DARKEN_PATH)
 	_wet_mat.render_priority = 1
 	var sheen := ShaderMaterial.new()
-	sheen.shader = WET_SHEEN
+	sheen.shader = load(WET_SHEEN_PATH)
 	sheen.render_priority = 2
 	_wet_mat.next_pass = sheen
 

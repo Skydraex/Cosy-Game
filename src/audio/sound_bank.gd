@@ -4,6 +4,7 @@ extends RefCounted
 ## spread), maxd (3D max distance m, 0 = always 2D), bus, cat, len (s)}.
 
 const SFX := {
+	"bark": {"paths": ["res://assets/audio/sfx/bark_1.ogg", "res://assets/audio/sfx/bark_2.ogg", "res://assets/audio/sfx/bark_3.ogg"], "vol": -11.3, "pitch": 0.07, "maxd": 45.0, "bus": "SFX", "cat": "critter", "len": 0.62},
 	"bite": {"paths": ["res://assets/audio/sfx/bite_1.ogg", "res://assets/audio/sfx/bite_2.ogg"], "vol": -4.0, "pitch": 0.05, "maxd": 30.0, "bus": "SFX", "cat": "action", "len": 0.62},
 	"bug_catch": {"paths": ["res://assets/audio/sfx/bug_catch_1.ogg", "res://assets/audio/sfx/bug_catch_2.ogg"], "vol": -8.3, "pitch": 0.0, "maxd": 25.0, "bus": "SFX", "cat": "reward", "len": 0.9},
 	"bug_flutter": {"paths": ["res://assets/audio/sfx/bug_flutter_1.ogg", "res://assets/audio/sfx/bug_flutter_2.ogg"], "vol": -9.1, "pitch": 0.08, "maxd": 20.0, "bus": "SFX", "cat": "soft", "len": 0.5},
@@ -41,6 +42,7 @@ const SFX := {
 	"friendship_up": {"paths": ["res://assets/audio/sfx/friendship_up.ogg"], "vol": -11.9, "pitch": 0.0, "maxd": 25.0, "bus": "SFX", "cat": "reward", "len": 2.25},
 	"gift": {"paths": ["res://assets/audio/sfx/gift.ogg"], "vol": -11.9, "pitch": 0.0, "maxd": 25.0, "bus": "SFX", "cat": "reward", "len": 1.82},
 	"harvest": {"paths": ["res://assets/audio/sfx/harvest_1.ogg", "res://assets/audio/sfx/harvest_2.ogg", "res://assets/audio/sfx/harvest_3.ogg"], "vol": -5.3, "pitch": 0.05, "maxd": 30.0, "bus": "SFX", "cat": "action", "len": 0.52},
+	"hearth_blaze": {"paths": ["res://assets/audio/sfx/hearth_blaze.ogg"], "vol": -5.6, "pitch": 0.0, "maxd": 30.0, "bus": "SFX", "cat": "jingle", "len": 7.68},
 	"jump": {"paths": ["res://assets/audio/sfx/jump_1.ogg", "res://assets/audio/sfx/jump_2.ogg"], "vol": -11.4, "pitch": 0.08, "maxd": 18.0, "bus": "SFX", "cat": "step", "len": 0.22},
 	"land": {"paths": ["res://assets/audio/sfx/land_1.ogg", "res://assets/audio/sfx/land_2.ogg"], "vol": -10.7, "pitch": 0.08, "maxd": 18.0, "bus": "SFX", "cat": "step", "len": 0.25},
 	"leaf_rustle": {"paths": ["res://assets/audio/sfx/leaf_rustle_1.ogg", "res://assets/audio/sfx/leaf_rustle_2.ogg", "res://assets/audio/sfx/leaf_rustle_3.ogg", "res://assets/audio/sfx/leaf_rustle_4.ogg"], "vol": -6.0, "pitch": 0.08, "maxd": 20.0, "bus": "SFX", "cat": "soft", "len": 0.69},
@@ -115,6 +117,7 @@ const ALIASES := {
 	"close": "ui_close",
 	"deer": "deer_snort",
 	"dive": "water_plop",
+	"dog": "bark",
 	"door": "door_open",
 	"duck": "quack",
 	"duckling": "quack_small",
@@ -164,11 +167,13 @@ const ALIASES := {
 	"thump": "rabbit_hop",
 	"toast": "notify",
 	"water": "watering",
+	"woof": "bark",
 }
 
 const MUSIC := {
 	"day": "res://assets/audio/music/day.ogg",
 	"evening": "res://assets/audio/music/evening.ogg",
+	"festival": "res://assets/audio/music/festival.ogg",
 	"menu": "res://assets/audio/music/menu.ogg",
 	"morning": "res://assets/audio/music/morning.ogg",
 	"night": "res://assets/audio/music/night.ogg",

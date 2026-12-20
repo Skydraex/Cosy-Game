@@ -4,6 +4,8 @@ extends SkeletonModifier3D
 ##  - optional look-at target (NPC chats, facing the thing you interact with)
 ## Weights are blended so it never fights tool swings or locomotion.
 
+var head_bone := "head"
+var chest_bone := "chest"
 var idle_weight := 0.0            # 0..1, set by CharacterModel (1 = standing idle)
 var look_target = null            # world-space Vector3 or null
 var _w := 0.0
@@ -19,8 +21,8 @@ func _process_modification() -> void:
 	var sk := get_skeleton()
 	if sk == null: return
 	if _head < 0:
-		_head = sk.find_bone("head")
-		_chest = sk.find_bone("chest")
+		_head = sk.find_bone(head_bone)
+		_chest = sk.find_bone(chest_bone)
 		if _head < 0 or _chest < 0: return
 	var now := Time.get_ticks_usec()
 	var dt := clampf((now - _last_us) / 1000000.0, 0.0, 0.1) if _last_us > 0 else 0.016

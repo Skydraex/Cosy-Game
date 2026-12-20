@@ -1,0 +1,20 @@
+{
+ "label": "Apron Dress",
+ "hides": [
+  "Body_Torso"
+ ],
+ "replaces": [
+  "bottom"
+ ],
+ "colours": {
+  "primary": "Dress",
+  "secondary": "Apron"
+ },
+ "slot": "top",
+ "id": "apron_dress",
+ "tris": 11996,
+ "materials": [
+  "primary",
+  "secondary"
+ ]
+}

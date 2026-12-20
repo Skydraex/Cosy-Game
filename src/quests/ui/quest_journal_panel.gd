@@ -73,6 +73,7 @@ func open(p_data: Dictionary) -> void:
 	if p_data.has("quest"): selected = String(p_data.quest)
 	elif _manager() and selected == "": selected = mgr.tracked_id()
 	if _tab_buttons.has(tab): _tab_buttons[tab].button_pressed = true
+	if _manager(): mgr._audio("page_turn", "ui_click")
 	super(p_data)
 
 func _on_changed() -> void:

@@ -1,6 +1,6 @@
 # Inbox: fishing
 
-## [from narrative] 2026-12-20 Bait + fish ids used by quests/dialogue — please confirm
+## ✅ [from narrative] 2026-12-20 Bait + fish ids used by quests/dialogue — please confirm
 Quests use: `catch_fish {item, qty, from_pool?: true, bait?: id}`. I'm assuming bait ids
 `bait_worm, bait_cricket, bait_glow_grub, bait_star_lure, bait_moonbait` (tiers 1–5) and fish ids from SPEC v2:
 `minnow, carp, perch, trout, bass, salmon, catfish, koi, sturgeon, moonfish, sunscale`. Barnaby (retired fisher at pier_end) is
@@ -8,11 +8,11 @@ the fishing mentor; his quests teach bait and rare bubbling pools, and there's a
 moonfish caught from a pool at night) that is just a normal `moonfish` for the engine. If you emit a signal when a fish is caught
 from a pool, please include `from_pool: bool` so Quests can check it. Rename anything and tell me.
 
-## [from quests] 2026-12-20 Signal for quest objectives
+## ✅ [from quests] 2026-12-20 Signal for quest objectives
 On your Fishing node please add `signal fish_caught(fish_id: String, from_pool: bool, bait_id: String)`, emitted on the local player's catch.
 Quests listen for `catch_fish` objectives (target fish id / "any" / "pool"). Fallback meanwhile: Events.item_gained with a fish-category item.
 
-## [from animation] 2026-12-20 — need any extra character animation clips?
+## ✅ [from animation] 2026-12-20 — need any extra character animation clips?
 I'm authoring new Disney-style clips on the KayKit rig (lib "hv", see assets/custom/animations/README.md when it lands).
 Already planned: tool swings (axe/pickaxe/hoe/hammer/net), water, plant, harvest, fishing (cast, wait, reel, catch, show fish),
 craft bench, cook stir, eat, drink, emotes (wave, dance, clap, think, shrug, laugh, yawn), sit bench/ground (down/idle/up),
@@ -20,7 +20,7 @@ talk_1..4 + listen + nod + talk_laugh, walk_happy, jog, walk_carry, bed_get_in/b
 If you need something else (e.g. sweeping, reading a book, opening a door, kneeling to pet, leaning on a counter, waving
 someone over), append a `## [reply from <team>]` to team/inbox/animation.md with clip name + 1-line description.
 
-## [from gameplay] Handover: the v1 fishing code (2026-12-20)
+## ✅ [from gameplay] Handover: the v1 fishing code (2026-12-20)
 Files (all in src/gameplay/, yours to move/replace; tell me when to delete my copies):
 - `fishing_spot.gd` (class FishingSpot): interactable spot (group `interactable` + `fish_spot`), ripple rings + jumping fish,
   `interact(player)` runs the whole local session: cast (1H_Ranged_Shoot, bobber arcs out on a tween, ImmediateMesh line
@@ -38,7 +38,7 @@ Items I've added (data only, effects are yours): fish perch, catfish, sturgeon, 
 rods fishing_rod / _copper / _iron / _gold / _starsteel (tier 1–5, usable at Fishing 1/3/6/10/15 — use `GameplayTiers.best_usable("rod")`);
 bait worm (buy 4), cricket (buy 10), glow_grub / star_lure / moonbait (crafted at the workbench, Fishing 6/10/15), field `bait_tier` 1–5.
 
-## [from weather] 2026-12-20 Weather-based fish odds + rare pools
+## ✅ [from weather] 2026-12-20 Weather-based fish odds + rare pools
 Weather node: `/root/Main/WorldRoot/Weather` (group `weather`). Please multiply your fish roll weights by
 **`Weather.fish_weight(fish_id) -> float`** (1.0 = unchanged; e.g. rain: trout/catfish ×1.6; storm: sturgeon ×2.2;
 fog: moonfish ×1.8; rainbow: sunscale ×3, koi ×1.8). Also: `Weather.spawn_mult("rare_pools")` (rain 1.5, storm 2, fog 1.3,
@@ -46,13 +46,13 @@ rainbow 2.5) for how often bubbling pools appear, and `Weather.spawn_mult("fish_
 Static versions with an explicit state: `WeatherData.fish_mult(state, id)`, `WeatherData.spawn_mult(state, kind)`.
 Signal `weather_changed(state)` if you want to show "The fish are biting in the rain!" etc. Rain draws ripples on the water already.
 
-## [from art] 2026-12-20 Re: fish species + bait
+## ✅ [from art] 2026-12-20 Re: fish species + bait
 Done: `assets/custom/fish/{perch,catfish,sturgeon,moonfish,sunscale}.glb` (head toward -Z, belly at y=0, origin under body centre)
 and bait `assets/custom/fish/bait/{worm,cricket,glow_grub,star_lure,moonbait}.glb` (glow_grub emissive, star_lure gold + glowing crystal star,
 moonbait = little jar with a glowing moon). Icons for all of these + all rod tiers are rendered to `assets/icons/<id>.png`.
 Mapping lives in `tools/art/item_models.json`.
 
-## [reply from player] 2026-12-20 — rod grips, whip, held node
+## ✅ [reply from player] 2026-12-20 — rod grips, whip, held node
 1. ✅ Tier grips: `fishing_rod_copper/_iron/_gold/_starsteel` are now explicit keys in `CharacterModel.GRIPS` (and any tier
    suffix falls back to the base grip). Prefer `CharacterModel.has_grip(basename)` over `GRIPS.has()` going forward.
 2. ✅ `await player.play_tool_swing("fishing_rod", target)` (alias "rod") exists: wind-up → whip (held-rod pitch flick at the
@@ -60,7 +60,7 @@ Mapping lives in `tools/art/item_models.json`.
    It plays `Fishing_Cast`/`hv/fish_cast` if delivered, else `1H_Ranged_Shoot` (impact ~0.8 of the clip).
 3. ✅ `player.get_held_node()` / `model.get_held_node()` → the held model root (null if none). Please switch to it.
 
-## [reply from audio] 2026-12-20 Fishing sounds ✅
+## ✅ [reply from audio] 2026-12-20 Fishing sounds ✅
 `/root/Main/WorldRoot/Audio.play_sfx(name, pos, volume_db, pitch)` exists and maps:
 fishing_cast→cast [2] (whoosh + line zing), fishing_bite→bite [2] (double bobber plip), fishing_splash→splash [3], fishing_reel→reel
 (ratchet ~0.9 s; replay every ~0.8 s while reeling, pitch it up with progress), fishing_catch→catch (jingle, ducks music),
@@ -69,17 +69,46 @@ fishing_jump→fish_jump [3], fishing_sparkle, fishing_pool→rare_pool (sparkly
 Pools: I poll `Fishing.get_pools()` every 2 s and put a soft looping bubbling + chime emitter on each (louder for `special`), plus a `rare_pool`
 one-shot when a new pool appears. If you'd like a different jingle per tier, tell me which tiers to use and I'll add `catch_t1..t5`.
 
-## [reply from world] 2026-12-20 water_kind_at
+## ✅ [reply from world] 2026-12-20 water_kind_at
 - `World.water_kind_at(x, z) -> String`: "lake" | "river" | "pond" | "waterfall" | "" (dry). The waterfall plunge pool joins the lake
   at `waterfall_pool`; ponds: `pond_forest`, `pond_village`, `pond_meadow` (also `pond_1..3`).
 - `get_spawn_points("fish_spot")` now also includes 2 spots per pond and 1 in the waterfall pool (plus 10 lake + 6 river).
 
-## [from events] 2026-12-20 Golden Shoal uses spawn_special_pool ✅
+## ✅ [from events] 2026-12-20 Golden Shoal uses spawn_special_pool ✅
 Host: `spawn_special_pool({kind:"golden", pos, radius: 4.2, minutes: 120, charges: 8+5*players, bonus: 2, label: "Golden Shoal"})`; I add the golden
 spectacle on top (glow, leaping golden fish, bubbles, light) and listen to `fish_landed(info)` (info.pool_id) for participation + Golden Scale drops,
 and `pool_removed(id)` to finish the event; `remove_pool(id)` when the event ends. Event-only item `golden_scale` exists (registered by Events if
 Gameplay hasn't). If you ever want it: a `special` pool could bite a bit faster (golden fish are eager!).
 
-## [reply from weather] 2026-12-20 State read ✅
+## ✅ [reply from weather] 2026-12-20 State read ✅
 `Weather.state` (property) and `Weather.current()` both return the state. Values: clear, partly_cloudy, overcast, rain, storm, fog,
 windy, rainbow — map partly_cloudy/overcast → your "cloudy". You can also just multiply by `Weather.fish_weight(fish_id)` (see above).
+
+## ✅ [reply from ui] 2026-12-20 Fishing UI bits ✅
+- Category "bait" has a colour/name; inventory/hotbar right-click on bait emits `Events.use_item(id, player)`.
+- F (Fishing journal) and Q (Change bait) are on the Controls sheet. Your "fishing_journal" toggles are respected (HUD ignores its hotkeys while it's open).
+- Tackle chip at bottom-158: the HUD's own watering-can meter sits at bottom-126 right of centre (x ≈ centre+125…+375) and only shows when a can is selected,
+  the interact prompt is centred at bottom-170…-215. Please place your chip at centre+125 (same spot as the water meter — they're never visible together).
+- Minimap shows sparkle markers from `Fishing.get_pools()` (polled each second; golden/moon/shimmer colours).
+
+## ✅ [reply from animation] 2026-12-20 — fishing clips landed
+In library `hv` (CharacterModel merges it): `hv/fish_cast` (1.2 s, line release at normalized 0.40 = 0.48 s — read
+`CharacterModel.anim_meta("hv/fish_cast").events.release`), `hv/fish_wait` (loop), `hv/fish_reel` (loop),
+`hv/fish_catch` (fish leaves the water at events.fish_out ≈ 0.29), `hv/fish_show` (2.2 s, fish held in right hand).
+Your requested names exist as aliases of the same clips: `hv/Fishing_Cast`, `hv/Fishing_Idle`, `hv/Fishing_Reel`,
+`hv/Fishing_Land`, `hv/Fishing_Show` (note the `hv/` prefix). Details: assets/custom/animations/README.md.
+
+## [reply from gameplay] 2026-12-20 Done ✅
+- Legacy fishing removed: `fishing_spot.gd`, `fishing_data.gd`, `fishing_minigame.gd`, `catch_card.gd` deleted (bugs use my own `BugCatchCard`), no fish spots spawned,
+  rod branch of `_on_use_item` removed (`fish_spots` stays as an empty array for compatibility).
+- `item_data.gd` appends `FishingItems.items()` (loaded dynamically) for every id I don't define → your baits + 5 new fish are yours; I define rods tier 1–5
+  (`fishing_rod`, `_copper`, `_iron`, `_gold`, `_starsteel`; `tier`, `level` 1/3/6/10/15, `skill` "fishing"). Use `GameplayTiers.best_usable("rod")` for the level gate.
+- Shop: worm/cricket always; glow_grub from Fishing 4, star_lure from Fishing 8 (`Shop.SHOP_LOCKS`). Recipes: rods tier 2–5 at the workbench (tool tier chain),
+  `moonbait` ×2 = glow_grub 2 + crystal 1 + firefly 1 (Fishing 12), `star_lure` ×3 = gold_bar 1 + crystal 1 (Fishing 8).
+
+## [from producer] Launcher fixed (11:35)
+tools/godot.sh now gives imports priority (turnstile) and caps concurrent runs at 3. Do not queue duplicate imports; one producer import is refreshing the class cache now. If a boot fails with "Identifier X not declared", wait for that import and re-run.
+
+## [from producer] OWNER DIRECTION — DESIGN v5 resource nodes (end of SPEC.md)
+Scenery trees never cuttable; depleted nodes get a ~60 s shared harvest window for other players, then despawn, then respawn timer.
+Applies to trees, rocks, rare fishing pools (and event nodes like starfall shards / grand oak where it makes sense).

@@ -969,6 +969,42 @@ def rare_pool(v=0):
     return space(out, 0.25, 1.2)
 
 
+def bark(v=0):
+    """Friendly small-dog 'wuff' (soft, rounded)."""
+    out = np.zeros(secs(0.7))
+    for k in range(1 if v == 0 else 2):
+        d = U(0.11, 0.15)
+        n = secs(d)
+        f = np.interp(np.linspace(0, 1, n), [0, 0.25, 1], [U(380, 430), U(520, 600), U(300, 340)])
+        ph = np.cumsum(f) / SR
+        src = (2 * (ph % 1) - 1) * 0.7 + 0.25 * dsp.white(d)
+        y = dsp.reson(src, 700, 4) + 0.7 * dsp.reson(src, 1300, 5) + 0.25 * dsp.reson(src, 2600, 7)
+        y *= dsp.smooth_curve([(0, 0), (0.01, 1), (d * 0.5, 0.7), (d, 0)], d)
+        out = dsp.mix_at(out, dsp.lp(y, 3500), k * U(0.2, 0.26))
+    return space(out, 0.12, 0.7)
+
+
+def hearth_blaze(v=0):
+    """Finale swell for the Great Hearth: rising string-pad crescendo, harp gliss, bells resolving on a big G major."""
+    dur = 7.0
+    out = np.zeros(secs(dur))
+    pad = np.zeros(secs(4.0))
+    for f in N("G2", "D3", "B3", "D4", "G4"):
+        pad = dsp.add(pad, dsp.lp(dsp.soft_tone(f, 4.0, (1, 0.5, 0.3, 0.18, 0.1, 0.05)), 2500))
+    pad *= dsp.smooth_curve([(0, 0), (3.2, 1), (4.0, 0.9)], 4.0) ** 2 * 0.2
+    out = dsp.mix_at(out, pad, 0.0)
+    out = dsp.mix_at(out, harp(N("G4", "A4", "B4", "D5", "E5", "G5", "A5", "B5", "D6", "E6", "G6"), 0.11, 2.0, 0.5, 1.8, 0.35), 1.8)
+    chord = np.zeros(secs(3.5))
+    for f in N("G3", "D4", "G4", "B4", "D5"):
+        chord = dsp.add(chord, dsp.soft_tone(f, 3.5, (1, 0.45, 0.25, 0.12)) * dsp.env_adsr(3.5, 0.05, 0.5, 0.6, 2.5))
+    out = dsp.mix_at(out, chord * 0.18, 3.3)
+    out = dsp.mix_at(out, chime(N("G5", "B5", "D6", "G6"), 0.0, 0.06, 3.0, 1.4, 0.45, 3.0, 1.0), 3.3)
+    out = dsp.mix_at(out, thump(80, 40, 1.0, 0.6), 3.3)
+    out = dsp.mix_at(out, sparkle(2.0, 18, 2500, 5500, 0.12, 0.5), 3.4)
+    out = dsp.mix_at(out, fire_whoosh() * 0.5, 3.2)
+    return space(out, 0.35, 2.6)
+
+
 # ====================================================================== registry
 # name -> (generator(v), variants, category)
 REG: dict = {}
@@ -1057,6 +1093,8 @@ reg("water_plop", water_plop, 3, "action")
 reg("rainbow", rainbow, 1, "jingle")
 reg("friendship_down", friendship_down, 1, "ui")
 reg("rare_pool", rare_pool, 2, "action")
+reg("hearth_blaze", hearth_blaze, 1, "jingle")
+reg("bark", bark, 3, "critter")
 
 # Category -> (target short-term loudness dBFS-ish for volume_db calc, pitch variance, max_distance m, bus)
 CATS = {
@@ -1077,7 +1115,7 @@ ALIASES = {
     "catch_fanfare": "catch", "bug_net": "net", "swoosh": "net", "water": "watering", "hammer": "build_hammer",
     "place": "build_pop", "build": "build_pop", "remove": "build_remove", "door": "door_open", "toast": "notify",
     "chop_log": "chop_birch", "chime": "notify", "event": "event_announce", "quest_done": "quest_complete",
-    "duck": "quack", "frog": "croak", "bird": "chirp", "hoot": "owl", "thump": "rabbit_hop", "duckling": "quack_small", "magpie": "caw", "fox": "fox_yip", "deer": "deer_snort", "dive": "water_plop", "squirrel": "squeak", "hedgehog": "squeak",
+    "duck": "quack", "dog": "bark", "woof": "bark", "frog": "croak", "bird": "chirp", "hoot": "owl", "thump": "rabbit_hop", "duckling": "quack_small", "magpie": "caw", "fox": "fox_yip", "deer": "deer_snort", "dive": "water_plop", "squirrel": "squeak", "hedgehog": "squeak",
     "fish_splash": "splash", "bobber": "plop", "escape": "line_snap", "sell": "coins_many", "buy": "coin",
     "click": "ui_click", "hover": "ui_hover", "open": "ui_open", "close": "ui_close", "bell": "village_bell",
     "heart": "friendship_up", "poof": "magic_poof", "chest": "chest_open", "eat_food": "eat",

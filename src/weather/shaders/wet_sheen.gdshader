@@ -3,7 +3,10 @@ render_mode blend_add, depth_draw_never, cull_back, shadows_disabled, fog_disabl
 // Wet ground, pass 2: additive glossy reflection (sky radiance + sun glints), mirror-like in puddles.
 #include "res://src/weather/shaders/wet_common.gdshaderinc"
 
-void vertex() { wet_vertex(MODEL_MATRIX, VERTEX, NORMAL); }
+void vertex() {
+	v_wpos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	v_wnorm = normalize((MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz);
+}
 
 void fragment() {
 	float pud = puddle_mask(v_wpos.xz, v_wnorm.y);

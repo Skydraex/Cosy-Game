@@ -12,7 +12,7 @@
  },
  "slot": "top",
  "id": "tunic",
- "tris": 8979,
+ "tris": 8969,
  "materials": [
   "fixed_brass",
   "fixed_leather",

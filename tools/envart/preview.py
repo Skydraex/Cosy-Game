@@ -43,6 +43,112 @@ for f in files:
         o.location.x += dx
     x += (mx.x - mn.x) + 1.0
     maxh = max(maxh, mx.z - mn.z)
+# ---- textured preview: mirror Lookdev's material-name -> texture-set mapping
+import json
+TEX = "/home/claude/hearthvale/assets/textures/"
+TABLE = [("plaster", ["plaster"], True), ("roof_slate", ["roof_slate", "roof_shingle_slate"], False),
+         ("roof_moss", ["roof_mossy", "roof_shingle_wood"], False), ("roof_terracotta", ["roof_terracotta", "roof_shingle_clay"], False),
+         ("roof", ["roof_shingle_clay"], True), ("thatch", ["thatch", "thatch_straw"], False), ("hay", ["thatch_straw", "thatch"], False),
+         ("timber", ["wood_beam", "wood_planks"], False), ("wood_dark", ["wood_beam", "wood_planks"], False),
+         ("wood_honey", ["wood_beam_honey", "wood_planks"], False), ("wood_light", ["wood_beam_honey", "wood_planks"], 0.5),
+         ("log_end", ["wood_endgrain"], False), ("door_green", ["wood_planks_sage", "wood_planks_painted", "wood_planks"], 0.6),
+         ("door_teal", ["wood_planks_teal", "wood_planks_painted", "wood_planks"], 0.6), ("door_red", ["wood_planks_rose", "wood_planks_painted", "wood_planks"], 0.6),
+         ("door", ["wood_planks_painted", "wood_planks"], 0.15), ("plank", ["wood_planks"], False), ("wood", ["wood_planks"], 0.55),
+         ("bark_birch", ["bark_birch"], False), ("bark_maple", ["bark_maple", "bark_oak"], False), ("bark_elder", ["bark_elder", "bark_oak"], False),
+         ("bark_star", ["bark_starwood"], True), ("bark", ["bark_oak"], False), ("brick", ["brick"], False), ("chimney_pot", ["terracotta", "brick"], True),
+         ("cobble", ["cobble", "fieldstone"], False), ("stone_path", ["flagstone", "cobble"], False), ("rock", ["rock", "fieldstone"], True),
+         ("stone", ["fieldstone", "cobble", "rock"], True), ("iron", ["metal_iron"], True), ("brass", ["metal_brass"], True),
+         ("burlap", ["fabric_burlap", "fabric_canvas"], True), ("rope", ["rope"], True), ("cloth_red", ["fabric_awning_red", "fabric_canvas"], True),
+         ("cloth", ["fabric_canvas"], True), ("soil", ["dirt"], True)]
+
+
+def tint_ready(c):
+    jp = TEX + c + "/" + c + ".json"
+    return json.load(open(jp)).get("tint_ready") if os.path.exists(jp) else None
+
+
+def find_set(mn):
+    if os.path.exists(TEX + mn + "/" + mn + "_albedo.png"):
+        return mn, bool(tint_ready(mn))
+    for key, cands, tint in TABLE:
+        if key in mn:
+            for c in cands:
+                if os.path.exists(TEX + c + "/" + c + "_albedo.png"):
+                    tr = tint_ready(c)
+                    if tr is not None:
+                        return c, (True if tr else (tint if isinstance(tint, float) else False))
+                    return c, tint
+            return None, None
+    return None, None
+
+
+def texture_materials():
+    for m in bpy.data.materials:
+        mn = m.name.split(".")[0].lower()
+        if mn == "leafcard":
+            sn, tint = "leaves_atlas", False
+            if not os.path.exists(TEX + sn + "/" + sn + "_albedo.png"):
+                continue
+            tile = 1.0
+        else:
+            sn, tint = find_set(mn)
+            if not sn:
+                continue
+            tile = 2.0
+            jp = TEX + sn + "/" + sn + ".json"
+            if os.path.exists(jp):
+                t = json.load(open(jp)).get("tile_m", 2.0)
+                tile = t[0] if isinstance(t, list) else t
+        nt = m.node_tree
+        b = [n for n in nt.nodes if n.type == "BSDF_PRINCIPLED"][0]
+        col = list(b.inputs["Base Color"].default_value)
+        uvn = nt.nodes.new("ShaderNodeTexCoord")
+        mp = nt.nodes.new("ShaderNodeMapping")
+        sc = 1.0 if mn == "leafcard" else 1.0 / tile
+        mp.inputs["Scale"].default_value = (sc, sc, 1)
+        nt.links.new(uvn.outputs["UV"], mp.inputs["Vector"])
+        def img(kind, non_color=False):
+            for suf in ([kind] if kind != "rough" else ["rough", "roughness"]):
+                path = TEX + sn + "/" + sn + "_" + suf + ".png"
+                if os.path.exists(path):
+                    t = nt.nodes.new("ShaderNodeTexImage")
+                    t.image = bpy.data.images.load(path, check_existing=True)
+                    if non_color:
+                        t.image.colorspace_settings.name = "Non-Color"
+                    nt.links.new(mp.outputs["Vector"], t.inputs["Vector"])
+                    return t
+            return None
+        a = img("albedo")
+        if a:
+            mul = nt.nodes.new("ShaderNodeMix"); mul.data_type = "RGBA"; mul.blend_type = "MULTIPLY"
+            mul.inputs[0].default_value = 1.0
+            if tint is False:
+                c = (1, 1, 1, 1)
+            elif tint is True:
+                c = col
+            else:
+                c = [col[i] + (1 - col[i]) * tint for i in range(3)] + [1]
+            mul.inputs[6].default_value = c
+            nt.links.new(a.outputs["Color"], mul.inputs[7])
+            # vertex colour (painted tint + AO)
+            vc = nt.nodes.new("ShaderNodeVertexColor")
+            mul2 = nt.nodes.new("ShaderNodeMix"); mul2.data_type = "RGBA"; mul2.blend_type = "MULTIPLY"
+            mul2.inputs[0].default_value = 1.0
+            nt.links.new(mul.outputs[2], mul2.inputs[6]); nt.links.new(vc.outputs["Color"], mul2.inputs[7])
+            nt.links.new(mul2.outputs[2], b.inputs["Base Color"])
+            if mn == "leafcard":
+                nt.links.new(a.outputs["Alpha"], b.inputs["Alpha"])
+                m.blend_method = "CLIP"
+        n = img("normal", True)
+        if n:
+            nm = nt.nodes.new("ShaderNodeNormalMap"); nm.inputs["Strength"].default_value = 0.9
+            nt.links.new(n.outputs["Color"], nm.inputs["Color"]); nt.links.new(nm.outputs["Normal"], b.inputs["Normal"])
+        r = img("rough", True)
+        if r:
+            nt.links.new(r.outputs["Color"], b.inputs["Roughness"])
+
+
+texture_materials()
 # knight for scale
 kn = "/home/claude/hearthvale/assets/kaykit/characters/Knight.glb"
 before = set(bpy.data.objects)

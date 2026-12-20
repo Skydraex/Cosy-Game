@@ -359,6 +359,30 @@ def weights_hair(ob, arm, long_hair):
     cc.set_weights(ob, arm, {"head": t, "chest": 1 - t})
 
 
+def hat_line(c):
+    q = c - C
+    th = np.abs(np.degrees(np.arctan2(q[:, 0], -q[:, 1])))
+    return np.interp(th, [0, 90, 180], [1.605, 1.555, 1.50])
+
+
+def hat_cut(ob):
+    """Split faces above the hat line into a separate object (returned)."""
+    ob.data.normals_split_custom_set_from_vertices([v.normal[:] for v in ob.data.vertices])
+    n = len(ob.data.polygons)
+    c = np.zeros(n * 3, np.float32)
+    ob.data.polygons.foreach_get("center", c)
+    c = c.reshape(-1, 3)
+    up = c[:, 2] > hat_line(c)
+    if not up.any():
+        return None
+    top = ob.copy()
+    top.data = ob.data.copy()
+    bpy.context.scene.collection.objects.link(top)
+    cc.delete_faces(top, lambda cc_: ~(cc_[:, 2] > hat_line(cc_)))
+    cc.delete_faces(ob, lambda cc_: cc_[:, 2] > hat_line(cc_))
+    return top
+
+
 def build(style):
     arm = cc.new_scene()
     label, fn = STYLES[style]
@@ -372,9 +396,18 @@ def build(style):
     cc.delete_faces(hair, lambda c: head_env_noears(c) < -0.012)
     cc.set_material(hair, "hair")
     shade_hair(hair)
+    # everything above the hat line goes to HairTop, which hats hide (so no hat ever has hair poking through)
+    cut = hat_cut(hair)
+    if cut is not None:
+        if T is None:
+            T = "split"
     weights_hair(hair, arm, style in LONG)
     obs.append(hair)
-    if T is not None:
+    if cut is not None:
+        cut.name = cut.data.name = "HairTopCap"
+        cc.rigid(cut, arm, "head")
+        obs.append(cut)
+    if T is not None and not isinstance(T, str):
         top = cc.grid_to_mesh("HairTop", T, target_faces=4000)
         # don't duplicate what the cap already covers
         cc.delete_faces(top, lambda c: head_env_noears(c) < 0.02)

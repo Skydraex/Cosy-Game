@@ -34,7 +34,60 @@ const PRESETS := {
 	"water": {"_kind": "water"},
 }
 
+## Texture library root (Materials team): res://assets/textures/<set>/<set>_albedo|normal|roughness|ao.png (+ <set>.json {"tile_m": 2.0})
+const TEX_ROOT := "res://assets/textures/"
+## Material name (as authored in our GLBs / KayKit) -> texture-set candidates (first that exists wins) and whether the
+## material's own colour tints the texture (true for near-neutral sets like plaster/roof/fabric; false for full-colour
+## sets; a float = tint by the colour lerped that far towards white, for full-colour sets that still need variety).
+const MAT_TEXTURES := [
+	["plaster", ["plaster"], true],
+	["roof_slate", ["roof_slate", "roof_shingle_slate", "roof_shingle_clay"], false],
+	["roof_moss", ["roof_mossy", "roof_shingle_wood", "roof_shingle_clay"], false],
+	["roof_terracotta", ["roof_terracotta", "roof_shingle_clay"], false],
+	["roof", ["roof_shingle_clay", "roof_shingles", "roof_shingle_wood"], true],
+	["thatch", ["thatch", "thatch_straw"], false],
+	["hay", ["thatch_straw", "thatch"], false],
+	["timber", ["wood_beam", "wood_planks"], false],
+	["wood_dark", ["wood_beam", "wood_planks"], false],
+	["wood_honey", ["wood_beam_honey", "wood_planks"], false],
+	["wood_light", ["wood_beam_honey", "wood_planks"], 0.5],
+	["log_end", ["wood_endgrain", "log_end"], false],
+	["door_green", ["wood_planks_sage", "wood_planks_painted", "wood_planks"], 0.6],
+	["door_teal", ["wood_planks_teal", "wood_planks_painted", "wood_planks"], 0.6],
+	["door_red", ["wood_planks_rose", "wood_planks_painted", "wood_planks"], 0.6],
+	["door", ["wood_planks_painted", "wood_planks"], 0.15],
+	["shutter", ["wood_planks_painted", "wood_planks"], 0.15],
+	["plank", ["wood_planks"], false],
+	["wood", ["wood_planks"], 0.55],
+	["bark_birch", ["bark_birch"], false],
+	["bark_maple", ["bark_maple", "bark_oak"], false],
+	["bark_elder", ["bark_elder", "bark_oak"], false],
+	["bark_star", ["bark_starwood", "bark_birch"], true],
+	["bark", ["bark_oak"], false],
+	["brick", ["brick"], false],
+	["chimney_pot", ["terracotta", "brick"], true],
+	["cobble", ["cobble", "fieldstone"], false],
+	["stone_path", ["cobble", "fieldstone"], false],
+	["rock_starstone", ["rock_cool", "rock"], true],
+	["rock", ["rock", "fieldstone"], true],
+	["stone_path", ["flagstone", "cobble"], false],
+	["stone", ["fieldstone", "cobble", "rock"], true],
+	["iron", ["metal_iron"], true],
+	["brass", ["metal_brass", "metal_iron"], true],
+	["gold_paint", ["metal_brass"], true],
+	["copper_metal", ["metal_copper", "metal_iron"], true],
+	["burlap", ["fabric_burlap", "fabric_canvas"], true],
+	["rope", ["rope"], true],
+	["cloth_red", ["fabric_awning_red", "fabric_canvas"], true],
+	["cloth_teal", ["fabric_awning_teal", "fabric_canvas"], true],
+	["cloth", ["fabric_canvas", "fabric_cotton"], true],
+	["paper", ["paper", "fabric_canvas"], true],
+	["leather", ["leather"], true],
+	["soil", ["dirt", "ground_dirt"], true],
+]
+
 static var _cache := {}
+static var _tex_sets := {}
 static var _wind_mult := 1.0
 static var _wind_speed := 1.0
 
@@ -81,6 +134,18 @@ static func foliage_material(color: Color, canopy_aabb := AABB(Vector3(-2.5, 2, 
 static func water_material(radius := 1.0) -> ShaderMaterial:
 	return material("water", {"radius": radius})
 
+## A stylised-PBR material from the texture library: `Lookdev.textured("plaster", 1.0, Color("#f6d6c8"))`.
+## uv_scale multiplies the set's natural repeat (UVs in metres -> 1 repeat per tile_m metres). triplanar = world-space
+## projection (terrain, rocks, anything without good UVs). Missing sets fall back to a flat-colour toon material.
+static func textured(set_name: String, uv_scale := 1.0, tint := Color.WHITE, triplanar := false, kind := "toon") -> ShaderMaterial:
+	var m := material(kind, {"albedo": tint})
+	_apply_set(m, set_name, uv_scale, triplanar)
+	return m
+
+## True if the texture set exists in the library.
+static func has_texture_set(set_name: String) -> bool:
+	return not _load_set(set_name).is_empty()
+
 ## Tuned WorldEnvironment preset: AgX tonemap, soft bloom, SSAO, light aerial fog, warm grade.
 ## `sky` = true gives a warm procedural sky; pass false to keep your own background/sky.
 static func environment(sky := true) -> Environment:
@@ -103,16 +168,16 @@ static func environment(sky := true) -> Environment:
 		e.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
 	else:
 		e.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	e.ambient_light_color = Color(0.62, 0.70, 0.88)    # cool fill -> soft, cool shadows
-	e.ambient_light_energy = 0.9
+	e.ambient_light_color = Color(0.55, 0.62, 0.86)    # cool fill -> soft, cool shadows
+	e.ambient_light_energy = 0.6
 	# AgX: gentle highlight roll-off, keeps saturated colours from clipping
 	e.tonemap_mode = Environment.TONE_MAPPER_AGX
-	e.tonemap_exposure = 1.1
+	e.tonemap_exposure = 1.0
 	_try_set(e, "tonemap_agx_contrast", 1.15)
 	# soft bloom on emissive things (lanterns, crystals, starwood, windows at night)
 	e.glow_enabled = true
 	e.glow_normalized = true
-	e.glow_intensity = 0.75
+	e.glow_intensity = 0.55
 	e.glow_strength = 1.0
 	e.glow_bloom = 0.04
 	e.glow_hdr_threshold = 0.95
@@ -131,16 +196,16 @@ static func environment(sky := true) -> Environment:
 	# light depth fog with aerial perspective (distant hills go soft and blue)
 	e.fog_enabled = true
 	e.fog_mode = Environment.FOG_MODE_EXPONENTIAL
-	e.fog_light_color = Color(0.74, 0.82, 0.93)
+	e.fog_light_color = Color(0.55, 0.72, 0.92)
 	e.fog_light_energy = 1.0
 	e.fog_sun_scatter = 0.18
-	e.fog_density = 0.0011
-	e.fog_aerial_perspective = 0.3
+	e.fog_density = 0.0006
+	e.fog_aerial_perspective = 0.6
 	e.fog_sky_affect = 0.1
 	# warm, slightly saturated grade
 	e.adjustment_enabled = true
 	e.adjustment_brightness = 1.02
-	e.adjustment_contrast = 1.04
+	e.adjustment_contrast = 1.08
 	e.adjustment_saturation = 1.12
 	return e
 
@@ -148,8 +213,8 @@ static func environment(sky := true) -> Environment:
 static func setup_sun(light: DirectionalLight3D) -> void:
 	if light == null:
 		return
-	light.light_color = Color(1.0, 0.89, 0.74)
-	light.light_energy = 1.25
+	light.light_color = Color("#FFE7C2")
+	light.light_energy = 1.7
 	light.shadow_enabled = true
 	light.shadow_blur = 2.0
 	light.shadow_bias = 0.04
@@ -175,6 +240,78 @@ static func clear_cache() -> void:
 	_cache.clear()
 
 # ================================================================== internals
+
+static func _load_set(set_name: String) -> Dictionary:
+	if _tex_sets.has(set_name):
+		return _tex_sets[set_name]
+	var d := {}
+	var base := TEX_ROOT + set_name + "/" + set_name
+	var slots := {"albedo": ["albedo", "basecolor", "diffuse", "color"], "normal": ["normal", "nrm", "normal_gl"],
+		"roughness": ["roughness", "rough"], "ao": ["ao", "occlusion"], "orm": ["orm"]}
+	for slot in slots:
+		for suf in slots[slot]:
+			var path := "%s_%s.png" % [base, suf]
+			if ResourceLoader.exists(path):
+				d[slot] = load(path)
+				break
+	if not d.is_empty():
+		d["tile_m"] = Vector2(2.0, 2.0)
+		var jp := base + ".json"
+		if FileAccess.file_exists(jp):
+			var j = JSON.parse_string(FileAccess.get_file_as_string(jp))
+			if j is Dictionary and j.has("tint_ready"):
+				d["tint_ready"] = bool(j["tint_ready"])
+			if j is Dictionary and j.has("tile_m"):
+				var t = j["tile_m"]
+				d["tile_m"] = Vector2(float(t[0]), float(t[1])) if t is Array else Vector2(float(t), float(t))
+	_tex_sets[set_name] = d
+	return d
+
+static func _apply_set(m: ShaderMaterial, set_name: String, uv_scale: float, triplanar: bool) -> bool:
+	var d := _load_set(set_name)
+	if d.is_empty():
+		return false
+	if d.has("albedo"):
+		m.set_shader_parameter("albedo_tex", d["albedo"])
+		m.set_shader_parameter("use_albedo_tex", true)
+	if d.has("normal"):
+		m.set_shader_parameter("normal_tex", d["normal"])
+		m.set_shader_parameter("use_normal_tex", true)
+	if d.has("roughness"):
+		m.set_shader_parameter("roughness_tex", d["roughness"])
+		m.set_shader_parameter("use_roughness_tex", true)
+	if d.has("ao"):
+		m.set_shader_parameter("ao_tex", d["ao"])
+		m.set_shader_parameter("use_ao_tex", true)
+	elif d.has("orm"):
+		m.set_shader_parameter("ao_tex", d["orm"])
+		m.set_shader_parameter("use_ao_tex", true)
+		m.set_shader_parameter("roughness_tex", d["orm"])
+		m.set_shader_parameter("use_roughness_tex", true)
+	var tile: Vector2 = d["tile_m"]
+	m.set_shader_parameter("uv1_scale", Vector3(uv_scale / tile.x, uv_scale / tile.y, 1.0))
+	m.set_shader_parameter("use_triplanar", triplanar)
+	m.set_shader_parameter("triplanar_scale", uv_scale / tile.x)
+	m.set_meta("texture_set", set_name)
+	return true
+
+## Looks up the texture set for a material name. Returns [set_name, tint_with_colour] or [] if none applies.
+static func _texture_for_material(mname: String) -> Array:
+	# a library set with exactly the material's name wins (roof_rose, roof_teal, brick, fieldstone, rope, ...)
+	var base := mname.get_slice(".", 0)
+	if has_texture_set(base):
+		return [base, bool(_load_set(base).get("tint_ready", false))]
+	for row in MAT_TEXTURES:
+		if String(row[0]) in mname:
+			for cand in row[1]:
+				if has_texture_set(cand):
+					# the library says whether a set is neutral (tint with our colour) or full-colour
+					var d := _load_set(cand)
+					if d.has("tint_ready"):
+						return [cand, true if d["tint_ready"] else (row[2] if row[2] is float else false)]
+					return [cand, row[2]]
+			return []
+	return []
 
 static func _shader_for(kind: String) -> Shader:
 	match kind:
@@ -253,6 +390,16 @@ static func _convert(src: Material, mi: MeshInstance3D, mesh: Mesh, surface: int
 			m.set_shader_parameter("uv1_offset", std.uv1_offset)
 			m.set_shader_parameter("roughness", std.roughness)
 			m.set_shader_parameter("metallic", std.metallic)
+		if std.normal_enabled and std.normal_texture:
+			m.set_shader_parameter("normal_tex", std.normal_texture)
+			m.set_shader_parameter("use_normal_tex", true)
+			m.set_shader_parameter("normal_strength", std.normal_scale)
+		if std.roughness_texture:
+			m.set_shader_parameter("roughness_tex", std.roughness_texture)
+			m.set_shader_parameter("use_roughness_tex", true)
+		if std.ao_enabled and std.ao_texture:
+			m.set_shader_parameter("ao_tex", std.ao_texture)
+			m.set_shader_parameter("use_ao_tex", true)
 		if std.vertex_color_use_as_albedo or has_vc:
 			m.set_shader_parameter("use_vertex_color", true)
 		if std.transparency == BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR:
@@ -267,6 +414,20 @@ static func _convert(src: Material, mi: MeshInstance3D, mesh: Mesh, surface: int
 				m.set_shader_parameter("emission_pulse", 0.25)
 	elif has_vc:
 		m.set_shader_parameter("use_vertex_color", true)
+	# texture library by material name (only for untextured sources: never override an authored texture)
+	if kind in ["toon", "stone"] and not opts.has("_no_textures") and (std == null or std.albedo_texture == null):
+		var tm := _texture_for_material(mname)
+		if not tm.is_empty():
+			_apply_set(m, tm[0], 1.0, kind == "stone" or bool(opts.get("_triplanar", false)))
+			if String(tm[0]).begins_with("metal_"):
+				m.set_shader_parameter("metallic", 0.85)
+			var tint = tm[1]
+			if tint is bool and not tint:
+				m.set_shader_parameter("albedo", Color(1, 1, 1))
+			elif tint is float:
+				var c: Color = std.albedo_color if std else Color.WHITE
+				m.set_shader_parameter("albedo", c.lerp(Color.WHITE, tint))
+			m.set_shader_parameter("noise_strength", 0.03)
 	match kind:
 		"toon":
 			# per-mesh painterly gradient over the mesh height
@@ -274,6 +435,19 @@ static func _convert(src: Material, mi: MeshInstance3D, mesh: Mesh, surface: int
 			m.set_shader_parameter("grad_top", aabb.end.y)
 		"foliage":
 			_set_canopy_params(m, aabb, float(opts.get("_foliage_proxy_blend", 0.0)))
+			if "leafcard" in mname:
+				# alpha-cut leaf-cluster cards: UVs point straight into the Materials team's leaves_atlas cells
+				var d := _load_set("leaves_atlas")
+				m.set_shader_parameter("albedo", Color(1, 1, 1))
+				m.set_shader_parameter("alpha_scissor", 0.45)
+				m.set_shader_parameter("uv1_scale", Vector3.ONE)
+				m.set_shader_parameter("hue_variation", 0.05)
+				if d.has("albedo"):
+					m.set_shader_parameter("albedo_tex", d["albedo"])
+					m.set_shader_parameter("use_albedo_tex", true)
+				if d.has("normal"):
+					m.set_shader_parameter("normal_tex", d["normal"])
+					m.set_shader_parameter("use_normal_tex", true)
 		"stone":
 			if opts.has("_moss_amount"):
 				m.set_shader_parameter("moss_amount", opts["_moss_amount"])

@@ -22,8 +22,50 @@ const NAME_TAG_DIST := 9.0
 const LOD_NEAR := 40.0
 const LOD_FAR := 75.0
 const LOD_CULL := 130.0
+const HAMMER := "res://assets/custom/tools/hammer.glb"
+const CAN := "res://assets/custom/tools/watering_can.glb"
+const ROD := "res://assets/custom/tools/fishing_rod.glb"
+## Narrative's richer activity verbs -> [preferred clip (Animation team "hv/"), KayKit fallback, held model]
+const VERB_ANIMS := {
+	"forge": ["hv/hammer_tap", "1H_Melee_Attack_Chop", HAMMER], "tinker": ["hv/hammer_tap", "1H_Melee_Attack_Chop", HAMMER],
+	"fix_fence": ["hv/hammer_tap", "1H_Melee_Attack_Chop", HAMMER], "fix_swing": ["hv/hammer_tap", "1H_Melee_Attack_Chop", HAMMER],
+	"build_own_house": ["hv/hammer_tap", "1H_Melee_Attack_Chop", HAMMER],
+	"bake": ["hv/cook_stir", "Interact", ""], "cook": ["hv/cook_stir", "Interact", ""], "stoke": ["hv/cook_stir", "Interact", ""],
+	"bank_fire": ["hv/cook_stir", "Interact", ""], "build_fire": ["hv/cook_stir", "Interact", ""],
+	"sell": ["hv/craft_bench", "Interact", ""], "serve": ["hv/craft_bench", "Interact", ""], "set_up": ["hv/craft_bench", "Interact", ""],
+	"close_up": ["hv/craft_bench", "Interact", ""], "haggle": ["hv/talk_4", "Interact", ""],
+	"sew": ["hv/craft_bench", "Interact", ""], "sketch": ["hv/craft_bench", "Interact", ""], "sketch_plans": ["hv/craft_bench", "Interact", ""],
+	"write_letters": ["hv/craft_bench", "Interact", ""], "write_songs": ["hv/craft_bench", "Interact", ""],
+	"take_notes": ["hv/craft_bench", "Interact", ""], "catalogue": ["hv/craft_bench", "Interact", ""],
+	"press_flowers": ["hv/craft_bench", "Interact", ""], "saw": ["hv/craft_bench", "Interact", ""], "plane": ["hv/craft_bench", "Interact", ""],
+	"sand": ["hv/craft_bench", "Interact", ""], "repot": ["hv/craft_bench", "Interact", ""],
+	"read": ["hv/emote_think", "Idle", ""], "read_notices": ["hv/emote_think", "Idle", ""], "check_compass": ["hv/emote_think", "Idle", ""],
+	"trade_maps": ["hv/talk_2", "Interact", ""], "stargaze": ["hv/emote_think", "Idle", ""], "watch": ["hv/emote_think", "Idle", ""],
+	"watch_lake": ["hv/emote_think", "Idle", ""], "watch_bees": ["hv/emote_think", "Idle", ""], "count_boats": ["hv/emote_think", "Idle", ""],
+	"survey_ore": ["hv/emote_think", "Idle", ""], "survey_ruin": ["hv/emote_think", "Idle", ""],
+	"survey_pavilion_site": ["hv/emote_think", "Idle", ""], "inspect_bridge": ["hv/emote_think", "Idle", ""],
+	"check_roofs": ["hv/emote_think", "Idle", ""], "worried": ["hv/emote_think", "Idle", ""],
+	"garden": ["hv/harvest_pull", "PickUp", ""], "forage": ["hv/harvest_pull", "PickUp", ""], "collect_colours": ["hv/harvest_pull", "PickUp", ""],
+	"cover_plants": ["hv/harvest_pull", "PickUp", ""], "water": ["hv/water_pour", "Use_Item", CAN],
+	"sweep": ["Use_Item", "Use_Item", ""],
+	"play": ["hv/emote_dance", "Cheer", ""], "play_games": ["hv/emote_dance", "Cheer", ""], "kite": ["Cheer", "Cheer", ""],
+	"kite_test": ["Cheer", "Cheer", ""], "puddle_jump": ["hv/emote_dance", "Cheer", ""], "dance_in_rain": ["hv/emote_dance", "Cheer", ""],
+	"catch_frogs": ["PickUp", "PickUp", ""], "skip_stones": ["Throw", "Throw", ""], "feed_ducks": ["Throw", "Throw", ""],
+	"drink": ["hv/drink", "Use_Item", ""], "tea": ["hv/drink", "Use_Item", ""],
+	"sing": ["hv/talk_2", "Interact", ""], "tell_tales": ["hv/talk_2", "Interact", ""], "lessons": ["hv/talk_1", "Interact", ""],
+	"gossip": ["hv/talk_4", "Interact", ""], "gossip_round": ["hv/talk_4", "Interact", ""], "trade_stories": ["hv/talk_2", "Interact", ""],
+}
+const TALK_CLIPS := ["hv/talk_1", "hv/talk_2", "hv/talk_3", "hv/talk_4"]
+
+## Preferred clip if it exists (Animation team's library may not be imported yet), else the fallback.
+static func A(pref: String, fallback: String) -> String:
+	return pref if CharacterModel.has_animation(pref) else fallback
 
 var id := ""
+var npc_id := ""                      # same as id (Quests team looks nodes up by this property)
+var _scale := 1.0
+var _voice_left := 0.0
+var _voice_t := 0.0
 var data: Dictionary = {}
 var index := 0
 var manager: Node                     # NpcManager
@@ -85,6 +127,7 @@ var _vis_speed := 0.0
 
 func setup(p_id: String, p_data: Dictionary, p_index: int, p_manager: Node) -> void:
 	id = p_id
+	npc_id = p_id
 	data = p_data
 	index = p_index
 	manager = p_manager
@@ -101,6 +144,9 @@ func _ready() -> void:
 	model.name = "Model"
 	body.add_child(model)
 	model.set_appearance(data.get("appearance", {}))
+	if String(data.get("age_group", "")) == "child":
+		_scale = 0.72
+		model.scale = Vector3.ONE * _scale
 	model.anim_tree.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
 	model.play_locomotion()
 	model.set_locomotion(0.0, 1.0)
@@ -169,6 +215,9 @@ func activity() -> String:
 func gesture(anim: String) -> void:
 	_gesture_n += 1
 	net_gesture = "%s#%d" % [anim, _gesture_n]
+
+func head_point() -> Vector3:
+	return global_position + Vector3(0, _height - 0.3, 0)
 
 func face_yaw(y: float) -> void:
 	convo_face = y
@@ -263,21 +312,26 @@ func _begin_activity() -> void:
 		_hide()
 		return
 	net_umbrella = manager.raining() and _has_umbrella()
+	var bub := String(entry.get("bubble", ""))
+	if bub != "" and manager.has_method("say"):
+		manager.say(id, bub)
 	match d:
 		"sit", "eat":
 			_sitting = true
-			net_anim = "!Sit_Chair_Down"
-			_act_t = CharacterModel.anim_length("Sit_Chair_Down")
+			var down := A("hv/sit_bench_down", "Sit_Chair_Down")
+			net_anim = "!" + down
+			_act_t = CharacterModel.anim_length(down)
 			if d == "eat":
 				_set_held(String(entry.get("held", "")))
 		"work", "sweep":
-			_set_held(String(entry.get("held", "")))
+			_set_held(_work_held())
 			net_anim = _work_anim()
 			_act_t = randf_range(6.0, 11.0)
 		"fish":
-			_set_held("res://assets/custom/tools/fishing_rod.glb")
-			net_anim = "!1H_Ranged_Shoot"
-			_act_t = CharacterModel.anim_length("1H_Ranged_Shoot")
+			_set_held(ROD)
+			var cast := A("hv/fish_cast", "1H_Ranged_Shoot")
+			net_anim = "!" + cast
+			_act_t = CharacterModel.anim_length(cast)
 		"cheer":
 			net_anim = "Cheer"
 			_act_t = randf_range(3.0, 6.0)
@@ -286,8 +340,32 @@ func _begin_activity() -> void:
 			net_anim = "Idle"
 			_act_t = randf_range(2.0, 4.0)
 		_:
-			net_anim = "Idle"
+			net_anim = _idle_anim()
 			_act_t = randf_range(5.0, 12.0)
+
+func _idle_anim() -> String:
+	var v := String(entry.get("activity", ""))
+	if VERB_ANIMS.has(v): return A(VERB_ANIMS[v][0], VERB_ANIMS[v][1])
+	return "Idle"
+
+## Conversation body language on the host: "talk" (speaking), "listen", "" (done).
+func convo_role(role: String) -> void:
+	if state != "act" or _sitting or net_hidden: return
+	var d := activity()
+	if d in ["work", "fish", "sweep"]: return          # keep working; the manager adds an upper-body gesture
+	match role:
+		"talk":
+			var avail: Array = []
+			for c in TALK_CLIPS:
+				if CharacterModel.has_animation(c): avail.append(c)
+			net_anim = avail[randi() % avail.size()] if not avail.is_empty() else "Idle"
+		"listen":
+			net_anim = A("hv/listen", "Idle")
+		_:
+			net_anim = "Cheer" if d == "cheer" else _idle_anim()
+
+func talks_with_body() -> bool:
+	return state == "act" and not _sitting and not (activity() in ["work", "fish", "sweep"])
 
 func _activity(delta: float) -> void:
 	var d := activity()
@@ -300,15 +378,15 @@ func _activity(delta: float) -> void:
 		"sit", "eat":
 			if _act_phase == 0 and _act_t <= 0.0:
 				_act_phase = 1
-				net_anim = "Sit_Chair_Idle"
+				net_anim = A("hv/sit_bench_idle", "Sit_Chair_Idle")
 				_act_t = randf_range(6.0, 12.0)
 			elif _act_phase == 1 and _act_t <= 0.0:
 				_act_t = randf_range(7.0, 14.0)
-				if d == "eat" and not in_convo: gesture("Use_Item")
+				if d == "eat" and not in_convo: gesture(A("hv/eat", "Use_Item"))
 		"work", "sweep":
 			if _act_t <= 0.0:
 				# alternate busy stretches with a breather (stretch, look around)
-				if net_anim == "Idle":
+				if net_anim == "Idle" or in_convo:
 					net_anim = _work_anim()
 					_act_t = randf_range(7.0, 12.0)
 				else:
@@ -320,25 +398,29 @@ func _activity(delta: float) -> void:
 				match _act_phase:
 					0:
 						_act_phase = 1
-						net_anim = "1H_Ranged_Aiming"
+						net_anim = A("hv/fish_wait", "1H_Ranged_Aiming")
 						_act_t = randf_range(12.0, 26.0)
 					1:
 						_act_phase = 2
-						net_anim = "!1H_Ranged_Reload"
-						_act_t = CharacterModel.anim_length("1H_Ranged_Reload")
+						var reel := A("hv/fish_catch", "1H_Ranged_Reload")
+						net_anim = "!" + reel
+						_act_t = CharacterModel.anim_length(reel)
 					2:
 						if randf() < 0.45:
 							_act_phase = 3
-							net_anim = "!Cheer"
-							_act_t = CharacterModel.anim_length("Cheer")
+							var show := A("hv/fish_show", "Cheer")
+							net_anim = "!" + show
+							_act_t = CharacterModel.anim_length(show)
 						else:
 							_act_phase = 0
-							net_anim = "!1H_Ranged_Shoot"
-							_act_t = CharacterModel.anim_length("1H_Ranged_Shoot")
+							var c1 := A("hv/fish_cast", "1H_Ranged_Shoot")
+							net_anim = "!" + c1
+							_act_t = CharacterModel.anim_length(c1)
 					_:
 						_act_phase = 0
-						net_anim = "!1H_Ranged_Shoot"
-						_act_t = CharacterModel.anim_length("1H_Ranged_Shoot")
+						var c2 := A("hv/fish_cast", "1H_Ranged_Shoot")
+						net_anim = "!" + c2
+						_act_t = CharacterModel.anim_length(c2)
 		"stroll":
 			if _act_t <= 0.0 and not in_convo and not _stroll.is_empty():
 				_stroll_i = (_stroll_i + 1) % _stroll.size()
@@ -377,8 +459,9 @@ func _build_stroll() -> void:
 
 func _stand_up() -> void:
 	state = "standup"
-	net_anim = "!Sit_Chair_StandUp"
-	_act_t = CharacterModel.anim_length("Sit_Chair_StandUp") * 0.85
+	var up := A("hv/sit_bench_up", "Sit_Chair_StandUp")
+	net_anim = "!" + up
+	_act_t = CharacterModel.anim_length(up) * 0.85
 	_set_held("")
 
 func _hide() -> void:
@@ -393,13 +476,23 @@ func _unhide() -> void:
 
 func _work_anim() -> String:
 	var a := String(entry.get("anim", ""))
-	return a if a != "" else "Interact"
+	if a != "" and CharacterModel.has_animation(a): return a
+	var v := String(entry.get("activity", ""))
+	if VERB_ANIMS.has(v): return A(VERB_ANIMS[v][0], VERB_ANIMS[v][1])
+	return "Interact"
+
+func _work_held() -> String:
+	var h := String(entry.get("held", ""))
+	if h != "": return h
+	var v := String(entry.get("activity", ""))
+	if VERB_ANIMS.has(v): return String(VERB_ANIMS[v][2])
+	return ""
 
 func _set_held(path: String) -> void:
 	net_held = path
 
 func _has_umbrella() -> bool:
-	return String(data.get("umbrella", "")) != ""
+	return String(data.get("umbrella", data.get("portrait_color", ""))) != ""
 
 func _is_indoor_entry() -> bool:
 	var d := activity()
@@ -419,7 +512,7 @@ func _is_elevated(p: Vector3) -> bool:
 
 ## Ground height, following raised walkways (pier deck, bridge) between path points.
 func _ground_y(p: Vector3) -> float:
-	var g := manager.places.ground_y(p.x, p.z, p.y)
+	var g: float = manager.places.ground_y(p.x, p.z, p.y)
 	if state == "travel" and not _path.is_empty():
 		var a := _prev_pt
 		var b := _path[_path_i]
@@ -471,7 +564,8 @@ func _present(delta: float) -> void:
 		_show_umbrella(net_umbrella)
 	# locomotion blend from actual speed (0 idle, 1 walk, 2 run) with gait speed matched to ground speed
 	_vis_speed = lerpf(_vis_speed, _speed, 1.0 - exp(-12.0 * delta))
-	var s := _vis_speed
+	var s := _vis_speed / _scale            # a child's shorter legs cycle faster for the same ground speed
+	model.set_move_speed(s)
 	var blend := 0.0
 	var scale_t := 1.0
 	if s > 0.03:
@@ -484,10 +578,26 @@ func _present(delta: float) -> void:
 	model.set_locomotion(blend, scale_t)
 	_update_lod(delta)
 	_update_overhead(delta)
+	_update_voice(delta)
 	if _collider:
 		_collider.global_position = global_position + Vector3(0, 0.9, 0)
 
 var _gesture_left := 0.0
+
+## Little "talk" blips while a speech bubble is fresh (Audio team's villager voice), pitched per villager.
+func speak_voice(text: String) -> void:
+	_voice_left = clampf(text.length() * 0.035, 0.4, 1.6)
+	_voice_t = 0.0
+
+func _update_voice(delta: float) -> void:
+	if _voice_left <= 0.0: return
+	_voice_left -= delta
+	_voice_t -= delta
+	if _voice_t <= 0.0:
+		_voice_t = randf_range(0.075, 0.11)
+		var cam := get_viewport().get_camera_3d()
+		if cam and cam.global_position.distance_to(global_position) < 22.0:
+			Audio.play("talk", global_position + Vector3(0, _height, 0), -4.0, float(data.get("voice_pitch", 1.0)) * randf_range(0.95, 1.05))
 
 func _update_lod(delta: float) -> void:
 	var cam := get_viewport().get_camera_3d()
@@ -648,7 +758,7 @@ func _build_collider() -> void:
 
 func _show_umbrella(on: bool) -> void:
 	if on and _umbrella == null:
-		_umbrella = _make_umbrella(Color(String(data.get("umbrella", "#e07a8a"))))
+		_umbrella = _make_umbrella(Color(String(data.get("umbrella", data.get("portrait_color", "#e07a8a")))).lightened(0.15))
 		body.add_child(_umbrella)
 	if _umbrella:
 		_umbrella.visible = on

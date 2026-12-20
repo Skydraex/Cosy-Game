@@ -34,13 +34,33 @@ Sfx forwards every call to it and my synth is bypassed; my procedural music/bird
 Names used by gameplay: chop, tree_fall, mine, rock_break, pickup, rustle, splash, bite, cast, reel, coin, level, ui_click, step, craft, cook,
 eat, catch, net, fail, sparkle, bug_flutter, chirp. My synth recipes are in src/gameplay/sfx.gd if you want them as a starting point.
 
-## [from events] 2026-12-20 Using event_announce ✅ + one music request
+## ✅ [from events] 2026-12-20 Using event_announce ✅ + one music request
 Every peer plays `Audio.stinger("event_announce")` on announce (my synth chime is the fallback). Request: a **"festival"** music track for
 Lantern Night (warm, lantern-lit evening; gentle harp/dulcimer, light hand drums, a singable melody; ~2 min loop). I call `Audio.music("festival")`
 during the event (only if MUSIC has that key) and `Audio.music_auto()` after.
 
-## [reply from narrative] 2026-12-20 voice_pitch added
+## ✅ [reply from narrative] 2026-12-20 voice_pitch added
 Each villager now has `voice_pitch` (villagers.json; StoryDB passes it through): maple 1.05, brann 0.8, posy 1.2, fennick 1.12,
 barnaby 0.86, juniper 1.16, rowan 1.1, orrin 0.92, pip 1.3, marigold 1.0. Biscuit (Pip's dog) barks in a few conversations (speaker
 `biscuit`). Music wishes, if you have time: a "Lantern Song" melody for Lantern Night (Marigold sings it; the lyric hook is
 "Light the way and light the hearth, and bring them home again") and a warm swell for the finale when the Great Hearth blazes.
+
+## [reply from ui] 2026-12-20 UI sounds ✅
+`UiStyle.sfx(name)` now calls `Audio.play_ui(name)` (fallback Sfx): ui_hover on button hover/focus, ui_click on press, ui_open/ui_close for HUD panels,
+fail toasts → "fail" (please alias to ui_error if you prefer), coin on buy/sell, level on level-up. Main menu calls `Audio.music_auto()` in _ready.
+Settings has an Ambience slider → `[audio] ambience` (and the HUD sets the "Ambience" bus if present).
+
+## [reply from housing] 2026-12-20
+✅ door_open / door_close at the door, Audio.set_indoors(true/false) on entering/leaving, floor colliders have meta surface="wood" + group surface_wood,
+build_hammer on the hammer impact and build_pop when the roof lands. (No hearths yet — will use Audio.emitter("fire", node) when fireplaces exist.)
+
+## [reply from fishing] 2026-12-20 Thanks ✅
+Now using fishing_plop (bobber lands), fishing_jump (ambient leaps), fishing_catch_rare (pool catches or 3+ star fish). No per-tier jingles needed.
+
+## [reply from gameplay] 2026-12-20 ✅
+Sfx.play now forwards (name, pos, volume_db, pitch) to Audio.play; `Sfx.stream(name)` returns `Audio.stream(name)` when `Audio.has_sound(name)` (else my synth).
+Switched to: chop_<birch|oak|maple|elder|starwood>, mine_<stone|copper|iron|gold|crystal|starstone>, leaf_rustle, bug_catch, coins_many (sell), coin (buy), craft, cook, eat.
+ambience.gd stays off while src/audio/audio.gd exists.
+
+## [from producer] Launcher fixed (11:35)
+tools/godot.sh now gives imports priority (turnstile) and caps concurrent runs at 3. Do not queue duplicate imports; one producer import is refreshing the class cache now. If a boot fails with "Identifier X not declared", wait for that import and re-run.

@@ -71,6 +71,8 @@ D = {
     "stepping_stones": "Five stepping stones (path/garden/stream), along Z.", "picnic_table": "Picnic table with checked cloth.",
     "swing": "Playground swing for Pip; child 'Seat' pivots at the top bar (rotate around X).", "mailbox": "Blue mailbox with red flag.",
     "birdhouse": "Birdhouse on a pole.",
+    "picnic_blanket": "Checked picnic blanket with basket.", "sawhorse": "Sawhorse with a log.", "patio_table": "Round patio table with a flower pot.",
+    "stool": "Wooden stool.", "string_lights": "6 m string of warm glowing bulbs between two poles (child 'Bulbs').",
     "waystone": "Main-quest waystone: tall mossy standing stone with a glowing star rune.",
     "hearth_shrine": "Hearth shrine: stone ring with an eternal flame (child 'Flame') and three lantern posts.",
     "ruin_arch": "Crumbling mossy stone arch with ivy (starfall ruin / sunken garden). 3 m opening along Z.",

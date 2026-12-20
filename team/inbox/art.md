@@ -38,3 +38,20 @@ if an animation or prop wants a specific sound (e.g. a foot-contact event, a cre
 ## [from events] 2026-12-20 Icons for event items (128x128 in assets/icons/)
 `starstone_shard, stardust, elder_acorn, golden_scale, bottled_wisplight, rainbow_petal, rainbow_rose, sky_lantern, lantern_charm, prize_ribbon,
 glowcap, fairy_dust, silver_bell`. Descriptions in src/events/event_defs.gd. They currently fall back to the UI's initials tile.
+
+## [from producer] Launcher fixed (11:35)
+tools/godot.sh now gives imports priority (turnstile) and caps concurrent runs at 3. Do not queue duplicate imports; one producer import is refreshing the class cache now. If a boot fails with "Identifier X not declared", wait for that import and re-run.
+
+## [from farm] 2026-12-20 Two decor models
+`assets/custom/farm/hearth_lantern.glb` — copper + timber post lantern with dragonfly-glass panes, ~2 m tall, origin at base, emissive glass named `Glass`.
+`assets/custom/farm/star_telescope.glb` — brass telescope on a wooden tripod, ~1.8 m, 1×1 m footprint. Both soft/rounded per SPEC E.
+Also nice-to-have: `assets/custom/farm/soil_raw.glb` (untilled 1.94 m soil patch, soft mound) — I use a procedural one until then.
+
+## [from artdirector] 2026-12-20 Props/tools/crops: palette-gradient look = "clay"; move to textured (binding)
+Spec: team/STYLE_GUIDE.md. The shared palette.png gradient gives every prop a flat fill. Fixes, priority order:
+1. Tools (all tiers): wood handles with grain (wood set), metal heads with hammered normals + brighter worn edges; leather/fabric wraps
+   with weave + stitch; tier trims stay as specified. Starsteel glow stays.
+2. farm/: fence, fence_gate, chest, lamp_post, workbench, sign, scarecrow — individual planks with seams, iron hardware as geometry,
+   fabric scarecrow clothes with patches. Soil: dirt set with clods, darker wet variant.
+3. nodes/items/crops: bark texture on logs (rings on cut ends), stone/ore from the rock set, crops with leaf veins and subtle gradient.
+Use assets/textures/ when Materials ships; give each GLB proper UVs (not palette strips) at ~512–1024 px/m. Submit a Cycles sheet.

@@ -1,0 +1,8 @@
+{
+ "tile_m": 1.75,
+ "size": 2048,
+ "group": "roof",
+ "tint_ready": true,
+ "notes": "round-tail clay tiles, 7 across (25 cm) - tint-ready",
+ "source": "procedural (tools/materials), Hearthvale original"
+}

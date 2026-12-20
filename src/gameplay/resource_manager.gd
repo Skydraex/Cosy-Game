@@ -7,8 +7,12 @@ const NodeDefs := preload("res://src/gameplay/node_defs.gd")
 const HIT_RESET_MS := 30000     # partially-chopped trees heal if left alone this long
 const MAX_DMG_PER_HIT := 4.0
 
+## Quest hooks (local player only).
+signal bug_caught(bug_id: String)
+signal crafted(recipe_id: String, item_id: String, qty: int)
+
 var nodes: Dictionary = {}      # node_id -> ResourceNode
-var fish_spots: Array = []
+var fish_spots: Array = []      # legacy; fishing is owned by src/fishing now
 var bugs: Node3D                # BugSpawner (local, cosmetic per client)
 var stations: Node3D
 var ambience: Node
@@ -20,7 +24,6 @@ var _used_fallback := false
 func _ready() -> void:
 	add_to_group("gameplay_resources")
 	_spawn_nodes()
-	_spawn_fish_spots()
 	_spawn_bugs()
 	_spawn_stations()
 	ambience = preload("res://src/gameplay/ambience.gd").new()
@@ -96,23 +99,6 @@ func _spawn_nodes() -> void:
 			holder.add_child(n)
 			nodes[id] = n
 
-func _spawn_fish_spots() -> void:
-	var holder := Node3D.new()
-	holder.name = "FishSpots"
-	add_child(holder)
-	var pts := spawn_points("fish_spot")
-	for i in pts.size():
-		var s := FishingSpot.new()
-		s.spot_id = "fish_spot_%d" % i
-		s.name = s.spot_id
-		var p: Vector3 = pts[i]
-		var w := GameplayAssets.world()
-		if not (w and w.has_method("get_spawn_points")):
-			p.y = Layout.WATER_Y
-		s.position = p
-		holder.add_child(s)
-		fish_spots.append(s)
-
 func _spawn_bugs() -> void:
 	bugs = BugSpawner.new()
 	bugs.name = "Bugs"
@@ -165,6 +151,10 @@ func _host_hit(id: String, dmg: float, peer: int) -> void:
 		_broadcast("apply_deplete", [id, respawn, st.who.keys(), peer])
 	else:
 		_broadcast("apply_hit", [id, st.hp / max_hp, peer])
+
+static func instance() -> Node:
+	var tree := Engine.get_main_loop() as SceneTree
+	return tree.root.get_node_or_null("/root/Main/WorldRoot/Resources") if tree else null
 
 static func respawn_time(def: Dictionary) -> int:
 	var r: int = def.get("respawn", 1440)
@@ -230,22 +220,6 @@ func _on_use_item(item_id: String, player: Node3D) -> void:
 		eat(item_id, player)
 	elif it.get("tool", "") == "net":
 		bugs.swing(player)
-	elif it.get("tool", "") == "rod":
-		var spot := nearest_fish_spot(player.global_position, 10.0)
-		if spot:
-			spot.interact(player)
-		else:
-			Events.toast.emit("Look for rippling water to cast your line.", "info")
-
-func nearest_fish_spot(pos: Vector3, max_dist: float) -> FishingSpot:
-	var best: FishingSpot = null
-	var bd := max_dist
-	for s in fish_spots:
-		var d: float = s.global_position.distance_to(pos)
-		if d < bd:
-			bd = d
-			best = s
-	return best
 
 ## Eat a food item: Use_Item animation holding the dish, then the Well-Fed buff.
 func eat(item_id: String, player: Node3D) -> void:

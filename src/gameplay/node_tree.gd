@@ -11,6 +11,7 @@ var _base_scale := Vector3.ONE
 var _fall_tw: Tween
 var _leaf := Color("5f9e3e")
 var _chip := CHIP
+var _canopy: Node3D
 
 func _build_visual() -> void:
 	var rng := node_rng()
@@ -31,12 +32,14 @@ func _build_visual() -> void:
 	if m:
 		m.rotation.y = rng.randf() * TAU
 		visual.add_child(m)
+		GameplayAssets.lookdev(m)
+		_canopy = m.find_child("Canopy", true, false) as Node3D
 	var bb := GameplayAssets.local_aabb(visual)
 	_height = maxf(2.0, bb.end.y)
 	_base_basis = visual.transform.basis
 	_base_scale = visual.scale
 	GameplayAssets.set_visibility_range(visual, 260.0)
-	add_collision(0.45 * float(def.get("scale", 1.0)), 3.0)
+	add_collision(float(def.get("trunk_r", 0.45)) + 0.1, 3.0)
 	if def.get("species", "") == "starwood":
 		var light := OmniLight3D.new()
 		light.light_color = _leaf
@@ -57,6 +60,7 @@ func _build_visual() -> void:
 	elif def.get("stump", "") == "" or not GameplayAssets.exists(def.stump):
 		_stump.scale *= float(def.get("scale", 1.0))
 	if _stump:
+		GameplayAssets.lookdev(_stump)
 		_stump.name = "Stump"
 		_stump.rotation.y = rng.randf() * TAU
 		_stump.visible = false
@@ -66,15 +70,20 @@ func _build_visual() -> void:
 func get_interact_position() -> Vector3:
 	return global_position + Vector3(0, 1.0, 0)
 
+func interact_radius() -> float:
+	return float(def.get("trunk_r", 0.45)) + 2.3
+
 func _on_hit_fx(player, _local: bool) -> void:
 	_flash(0.35)
 	var d := dir_from(player)
 	var hit := global_position + Vector3(0, 1.1, 0) - d * 0.45
 	GameplayFx.burst(hit, "chips", _chip, 10, 0.9)
 	GameplayFx.burst(global_position + Vector3(0, _height * 0.75, 0), "leaves", _leaf, 6, 0.8)
-	GameplayFx.shake(visual, 0.05, 0.4)
-	Sfx.play("chop", hit)
-	Sfx.play("rustle", hit, -6.0)
+	GameplayFx.shake(visual, 0.03, 0.35)
+	if _canopy:
+		GameplayFx.shake(_canopy, 0.07, 0.6)
+	Sfx.play("chop_" + String(def.get("species", "birch")), hit)
+	Sfx.play("leaf_rustle", hit, -6.0)
 
 func _on_deplete_fx(instant: bool, finisher_peer: int) -> void:
 	_set_collision(false)

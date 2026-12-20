@@ -25,7 +25,7 @@ func _process(delta: float) -> void:
 	_t -= delta
 	if _t > 0.0 or leaf == null: return
 	_t = CHECK
-	var c := centre()
+	var c: Vector3 = centre()
 	var near := false
 	for p in get_tree().get_nodes_in_group("player"):
 		if p is Node3D and (p as Node3D).global_position.distance_to(c) < NEAR:
@@ -48,7 +48,7 @@ func set_open(on: bool, instant := false) -> void:
 	else:
 		_tw.tween_property(leaf, "rotation:y", 0.06, 0.5).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 		_tw.tween_property(leaf, "rotation:y", 0.0, 0.12)
-	HouseFx.sound("ui_click", c_pos())
+	HouseFx.sound("door_open" if on else "door_close", c_pos())
 
 func c_pos() -> Vector3:
 	return centre()

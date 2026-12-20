@@ -188,12 +188,12 @@ func _make_cluster(root: Node3D, i: int, pop: bool) -> void:
 	var r := RandomNumberGenerator.new()
 	r.seed = int(state.seed) + i * 31
 	# scorched crater + soft glow on the ground
-	var crater := EvFx.ground_glow(2.4, Color(0.35, 0.4, 0.9, 0.7), EvFx.ring_tex(), 1.0)
+	var crater := EvFx.ground_glow(2.2, Color(0.35, 0.45, 1.0, 0.5), EvFx.ring_tex(), 1.0, true)
 	root.add_child(crater)
-	var glow := EvFx.ground_glow(3.5, Color(0.55, 0.6, 1.0, 0.45), null, 1.0)
+	var glow := EvFx.ground_glow(3.5, Color(0.45, 0.55, 1.0, 0.3), null, 1.0, true)
 	root.add_child(glow)
 	# meteorite rock bed (rounded, dusky violet stone)
-	var stone := EvFx.toon(Color("5d557a"))
+	var stone := EvFx.toon(Color("4d4863"))
 	for k in 5:
 		var a := TAU * k / 5.0 + r.randf() * 0.5
 		var rr := r.randf_range(0.5, 0.8)
@@ -203,8 +203,8 @@ func _make_cluster(root: Node3D, i: int, pop: bool) -> void:
 	var cluster := Node3D.new()
 	cluster.name = "Crystal"
 	root.add_child(cluster)
-	var gem := EvFx.gem(STAR_COL, 1.6)
-	var gem2 := EvFx.gem(Color("c7b4ff"), 1.3)
+	var gem := EvFx.gem(Color("7f95ff"), 0.75)
+	var gem2 := EvFx.gem(Color("b49cff"), 0.6)
 	var main := EvFx.crystal(r.randf_range(1.5, 1.9), 0.3, gem)
 	cluster.add_child(main)
 	main.rotation = Vector3(r.randf_range(-0.12, 0.12), 0, r.randf_range(-0.12, 0.12))
@@ -214,7 +214,7 @@ func _make_cluster(root: Node3D, i: int, pop: bool) -> void:
 		c.position = Vector3(cos(a) * 0.38, 0, sin(a) * 0.38)
 		c.rotation = Vector3(sin(a) * 0.55, r.randf() * TAU, -cos(a) * 0.55)
 		cluster.add_child(c)
-	var core := EvFx.halo(1.6, Color(1.0, 0.9, 0.6, 0.8), null, 1.0)
+	var core := EvFx.halo(1.3, Color(1.0, 0.85, 0.55, 0.45), null, 1.0)
 	core.position = Vector3(0, 0.9, 0)
 	cluster.add_child(core)
 	var light := EvFx.omni(STAR_COL, 1.8, 9.0, Vector3(0, 1.2, 0))

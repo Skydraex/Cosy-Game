@@ -209,6 +209,11 @@ func add_widget(slot: String, control: Control) -> void:
 			control.size_flags_horizontal = Control.SIZE_SHRINK_CENTER if slot == "top_center" else Control.SIZE_SHRINK_END
 	box.add_child(control)
 
+## True if open_panel(name) is handled by the HUD panel manager.
+func supports_panel(panel_name: String) -> bool:
+	var p: String = ALIASES.get(panel_name, panel_name)
+	return PANELS.has(p) or _extra_panels.has(p) or panel_name in ["chat", "settings", "blueprints"]
+
 ## Registers a panel script (must extend UiPanel) so it uses the panel manager:
 ## Events.open_panel(name) / toggle_panel(name) then work (dim, mouse release, input lock, Esc).
 func register_panel(panel_name: String, script_path: String, key_hint: String = "") -> void:
@@ -254,6 +259,7 @@ func open_panel(panel: String, data: Dictionary = {}) -> void:
 	p.visible = true
 	p.open(data)
 	current_panel = panel
+	UiStyle.sfx("ui_open")
 	if chat.typing: chat.close_input()
 	_set_hud_dim(true)
 	_lock(true)
@@ -274,6 +280,7 @@ func _close_current(unlock: bool) -> void:
 		_panels.erase(name_)
 		if p: p.queue_free()
 	Events.ui_panel_toggled.emit(name_, false)
+	UiStyle.sfx("ui_close")
 	if unlock:
 		_set_hud_dim(false)
 		_lock(false)
@@ -311,7 +318,10 @@ func _on_chat_typing(active: bool) -> void:
 	if current_panel == "":
 		_lock(active)
 
+var _build_active := false
+
 func _on_build_mode(active: bool) -> void:
+	_build_active = active
 	if active and current_panel != "":
 		_close_current(true)
 	hotbar.modulate.a = 0.5 if active else 1.0
@@ -388,5 +398,6 @@ func _has_dialog() -> bool:
 	return false
 
 func _build_mode_active() -> bool:
+	if _build_active: return true
 	var f := UiBag.farm()
 	return f != null and f.has_method("is_build_mode_active") and bool(f.is_build_mode_active())

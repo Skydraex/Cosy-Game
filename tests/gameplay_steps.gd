@@ -90,45 +90,6 @@ static func run(tree: SceneTree) -> void:
 		await tree.create_timer(1.0).timeout
 		await st.snap("/tmp/g_bush_empty.png")
 
-	# ---------------------------------------------------------- fishing
-	if only == "" or only == "fish":
-		var spot: Node3D = res.fish_spots[0]
-		var w := GameplayAssets.world()
-		var shore := spot.global_position
-		# walk out from the spot until we find dry ground
-		var dir := Vector3(1, 0, 0)
-		for a in 16:
-			var d := Vector3(cos(a * TAU / 16), 0, sin(a * TAU / 16))
-			var p := spot.global_position + d * 6.0
-			if w == null or not w.has_method("is_water") or not w.is_water(p.x, p.z):
-				dir = d
-				break
-		shore = spot.global_position + dir * 6.0
-		shore.y = GameplayAssets.ground_y(shore.x, shore.z, 0.0)
-		me.global_position = shore
-		me.face_towards(spot.global_position)
-		FB.look(tree, (shore + spot.global_position) * 0.5 + Vector3(0, 1, 0), dir.cross(Vector3.UP) * 9.0 + Vector3(0, 4, 0))
-		await tree.create_timer(0.3).timeout
-		spot.interact(me)
-		await tree.create_timer(0.8).timeout
-		await st.snap("/tmp/g_fish_cast.png")
-		await tree.create_timer(1.5).timeout
-		await st.snap("/tmp/g_fish_wait.png")
-		var game: Node = null
-		for i in 120:
-			await tree.create_timer(0.1).timeout
-			for c in tree.root.get_children():
-				if c is FishingMinigame: game = c
-			if game: break
-		if game:
-			await tree.create_timer(0.6).timeout
-			await st.snap("/tmp/g_fish_game.png")
-			game.progress = 0.99
-			await tree.create_timer(1.8).timeout
-			await st.snap("/tmp/g_fish_catch.png")
-		await tree.create_timer(2.0).timeout
-		print("[gp] fish in bag: ", Inventory.count("minnow") + Inventory.count("trout") + Inventory.count("carp") + Inventory.count("bass") + Inventory.count("salmon") + Inventory.count("koi"))
-
 	# ---------------------------------------------------------- bugs
 	if only == "" or only == "bugs":
 		var pts: Array = res.bugs.points

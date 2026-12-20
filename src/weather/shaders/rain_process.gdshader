@@ -3,12 +3,12 @@ shader_type particles;
 // its lifetime ends and it respawns at the top. Drops are oriented along their velocity (basis Y).
 #include "res://src/weather/shaders/weather_common.gdshaderinc"
 
-uniform vec3 box = vec3(24.0, 16.0, 24.0);   // half extents x/z, full height above the lowest spawn
+uniform vec3 box = vec3(20.0, 22.0, 20.0);   // half extents x/z, full height above the lowest spawn
 uniform float drop_below = 6.0;               // spawn band starts this far below the emitter
 uniform float fall_speed = 17.0;
 uniform vec3 wind = vec3(0.0);
-uniform float drop_len = 0.9;
-uniform float drop_width = 0.022;
+uniform float drop_len = 1.1;
+uniform float drop_width = 0.032;
 
 void start() {
 	if (RESTART_POSITION) {

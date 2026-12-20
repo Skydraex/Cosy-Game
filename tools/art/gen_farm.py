@@ -81,9 +81,18 @@ def fence_gate():
 def chest():
     m = Model("chest")
     W, D, H = 1.0, 0.66, 0.46
-    m.add(box(W, D, H, bevel=0.04, seg=2, base=True), "wood")
+    # body: three stacked planks with visible seams, plus iron bands studded with nails
+    rnd = random.Random(12)
+    for k in range(3):
+        ph = H / 3
+        m.add(box(W - 0.01 * k, D - 0.005 * (k % 2), ph - 0.012, bevel=0.025, seg=2, loc=(rnd.uniform(-0.006, 0.006), 0, k * ph + 0.006), base=True),
+              ("wood", "wood_light", "wood")[k])
+    m.add(box(W - 0.08, D - 0.08, H - 0.02, base=True, loc=(0, 0, 0.01)), "wood_dark")  # core fills the seams
     for x in (-W / 2 + 0.06, W / 2 - 0.06):
-        m.add(box(0.1, D + 0.03, H + 0.01, bevel=0.02, seg=1, loc=(x, 0, 0), base=True), "brass", mat="metal")
+        m.add(box(0.1, D + 0.03, H + 0.01, bevel=0.02, seg=1, loc=(x, 0, 0), base=True), "iron_dark", mat="metal")
+        for z in (0.1, H - 0.08):
+            for sy in (-1, 1):
+                m.add(sphere(0.018, 6, 3, loc=(x, sy * (D / 2 + 0.016), z), scale=(1, 0.5, 1)), "iron", mat="metal")
     m.add(box(W + 0.02, D + 0.02, 0.06, bevel=0.02, seg=1, loc=(0, 0, 0.0), base=True), "wood_dark")
     # lid (hinge at back top edge, y = -D/2)
     g = "Lid"
@@ -114,9 +123,13 @@ def chest():
         band.faces.new(rows[0])
         band.faces.new(list(reversed(rows[1])))
         bmesh.ops.recalc_face_normals(band, faces=band.faces)
-        m.add(band, "brass", mat="metal", group=g)
+        m.add(band, "iron_dark", mat="metal", group=g)
+        for (yy, zz) in ((D / 2 * 0.85, 0.06), (0.0, 0.21), (-D / 2 * 0.85, 0.06)):
+            m.add(sphere(0.018, 6, 3, loc=(x, yy * 1.04, H + zz * 1.08 + 0.012)), "iron", mat="metal", group=g)
     # lock plate on the front
     m.add(box(0.16, 0.05, 0.18, bevel=0.02, loc=(0, D / 2 + 0.01, H - 0.02)), "brass", mat="metal", group=g)
+    for sx in (-1, 1):
+        m.add(sphere(0.014, 6, 3, loc=(sx * 0.055, D / 2 + 0.035, H + 0.04)), "iron", mat="metal", group=g)
     m.add(cyl(0.025, 0.025, 0.02, segs=8, rot=(-90, 0, 0), loc=(0, D / 2 + 0.035, H - 0.04)), "black", group=g)
     m.pivot(g, (0, -D / 2, H))
     return m
@@ -197,6 +210,9 @@ def workbench():
     for k in range(3):
         y = -D / 2 + D / 6 + k * D / 3
         m.add(box(W, D / 3 - 0.02, 0.1, bevel=0.025, seg=1, loc=(0, y, H - 0.05)), "wood_light" if k != 1 else "wood")
+        for sx in (-1, 1):
+            for dy in (-0.07, 0.07):
+                m.add(sphere(0.014, 6, 3, loc=(sx * (W / 2 - 0.15), y + dy, H + 0.002), scale=(1, 1, 0.5)), "iron_dark", mat="metal")
     for sx in (-1, 1):
         for sy in (-1, 1):
             m.add(box(0.13, 0.13, H - 0.1, bevel=0.02, seg=1, loc=(sx * (W / 2 - 0.15), sy * (D / 2 - 0.12), 0), base=True), "wood")
@@ -240,8 +256,8 @@ def workbench():
 def sign():
     m = Model("sign")
     post(m, 0, 0, 1.55, w=0.13, col="wood_dark")
-    m.add(box(1.1, 0.09, 0.6, bevel=0.035, seg=2, loc=(0, 0.1, 1.15)), "wood_light")
-    m.add(box(1.0, 0.03, 0.5, bevel=0.01, loc=(0, 0.15, 1.15)), "wood_light", grad=0.85)
+    for k, z in enumerate((1.0, 1.29)):
+        m.add(box(1.1 - 0.04 * k, 0.09, 0.28, bevel=0.035, seg=2, loc=(0.01 * k, 0.1, z)), ("wood_light", "wood")[k])
     for sx in (-1, 1):
         m.add(cyl(0.025, 0.025, 0.02, segs=6, rot=(-90, 0, 0), loc=(sx * 0.45, 0.16, 1.38)), "iron_dark", mat="metal")
         m.add(cyl(0.025, 0.025, 0.02, segs=6, rot=(-90, 0, 0), loc=(sx * 0.45, 0.16, 0.92)), "iron_dark", mat="metal")

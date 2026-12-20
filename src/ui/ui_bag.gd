@@ -53,7 +53,7 @@ static func use_slot(index: int) -> bool:
 	var it := ItemDB.get_item(s.id)
 	var cat := String(it.get("category", ""))
 	var me := Net.local_player()
-	if cat == "food" or int(it.get("energy", 0)) > 0:
+	if cat == "food" or cat == "bait" or int(it.get("energy", 0)) > 0:
 		Events.use_item.emit(String(s.id), me)
 		return false
 	if cat in ["furniture", "building", "decor", "soil"] or String(it.get("buildable", "")) != "":

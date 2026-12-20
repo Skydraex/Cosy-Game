@@ -84,7 +84,8 @@ func activate(pos: Vector3, pop: bool) -> void:
 func leave() -> void:
 	if state != "leave":
 		_set_state("leave", 1.6)
-		var away := (position - mgr.player_center()).normalized()
+		var pc: Vector3 = mgr.player_center()
+		var away := (position - pc).normalized()
 		target = position + Vector3(away.x, 0, away.z) * 5.0
 
 func is_leaving() -> bool:

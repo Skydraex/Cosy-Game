@@ -31,6 +31,9 @@ const SUNKEN_WALL := 3.6
 const STAIR_A := Vector2(119.0, 23.0)          # bottom of the hidden stair (inside)
 const STAIR_B := Vector2(110.0, 28.0)          # top (outside, behind the hedge)
 
+## Open clearings kept free of trees/rocks for world events: name -> [centre, radius]
+const CLEARINGS := {"grand_oak_glade": [Vector2(-42, -102), 12.0], "fairy_glade": [Vector2(-104, -72), 6.0]}
+
 const PONDS := [[Vector2(-108, -42), 8.0], [Vector2(56, 80), 6.0], [Vector2(118, 112), 7.0]]
 
 # ------------------------------------------------------------------------------------------ terrain
@@ -122,6 +125,9 @@ static func in_reserved(x: float, z: float, clear: float) -> bool:
 		return true
 	if (_seg_dist(p, STAIR_A, STAIR_B)[0] as float) < 2.5 + clear:
 		return true
+	for k in CLEARINGS:
+		if p.distance_to(CLEARINGS[k][0]) < float(CLEARINGS[k][1]) + clear:
+			return true
 	return false
 
 ## Spawns (gatherables) avoid secrets' structures and outlying cottages, but may sit inside the glade.
@@ -151,6 +157,9 @@ static func blocks_spawns(x: float, z: float) -> bool:
 		return true
 	if p.distance_to(Vector2(42, 34)) < 6.0:        # playground tree
 		return true
+	for k in CLEARINGS:
+		if p.distance_to(CLEARINGS[k][0]) < float(CLEARINGS[k][1]) + 1.0:
+			return true
 	return false
 
 ## No grass at all (floors of tunnel/cave).
@@ -171,6 +180,7 @@ var _rng := RandomNumberGenerator.new()
 var _glow_mats: Array[StandardMaterial3D] = []
 var _glow_lights: Array[OmniLight3D] = []
 var _falls_mat: ShaderMaterial
+var first_stump := Vector3.ZERO
 
 func build(g: TerrainGen, sc: WorldScenery) -> void:
 	name = "Features"
@@ -335,6 +345,20 @@ func _build_glade() -> void:
 		var z := GLADE.z + sin(a) * (GLADE_R - 2.0)
 		_rock(Vector3(x, _y(x, z) - 0.2, z), Vector3(1.1, 3.4, 1.0), a, 0.8)
 	_lantern(Vector3(GLADE.x, GLADE_FLOOR + 3.5, GLADE.z), Color(0.55, 0.75, 1.0), true)
+	# "where the first tree fell": a huge mossy elder stump
+	var sp := "res://assets/custom/environment/trees/elder_stump.glb"
+	var stump_pos := Vector3(GLADE.x - 5.0, 0, GLADE.z + 4.0)
+	stump_pos.y = _y(stump_pos.x, stump_pos.z) - 0.1
+	if ResourceLoader.exists(sp):
+		var st: Node3D = (load(sp) as PackedScene).instantiate()
+		st.position = stump_pos
+		st.scale = Vector3.ONE * 2.6
+		add_child(st)
+		Lookdev.apply(st, "nature")
+	else:
+		_rock(stump_pos, Vector3(3.0, 1.6, 3.0), 0.0, 1.0, false)
+	scenery._add_cylinder(stump_pos, 1.4, 1.5)
+	first_stump = stump_pos
 	var fx := GPUParticles3D.new()
 	fx.amount = 70
 	fx.lifetime = 6.0

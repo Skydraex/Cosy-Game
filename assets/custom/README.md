@@ -7,11 +7,18 @@ Re-generate all of it with `tools/art/build_all.sh`, then `tools/godot.sh --head
 ## Style + technical conventions
 - KayKit-compatible stylised low poly, softened per DESIGN v2-E: bevelled/rounded parts, curved and slightly bowed shapes,
   gentle vertical colour gradients.
-- **One shared palette texture**: `assets/custom/palette.png` (32 px gradient swatches, defined in `tools/art/hvlib.py` `PAL`).
-  Every GLB references it by URI (`../palette.png`), so it's imported once and shared. Materials: `hv_matte`
-  (rough 0.9), `hv_metal` (metallic 0.55), `hv_gloss`, `hv_shine` (gloss + soft emission: crystals, starsteel, gold ore)
-  and `hv_glow` (emissive: lantern glass, firefly abdomen, starsteel edges, glowing bait). The Look-dev team can swap these
-  for the toon shader by material name.
+- **Textured (DESIGN v4).** Every part is UV-unwrapped by the generator and uses a hand-painted tileable surface set from
+  `assets/custom/textures/<surface>_{albedo,normal,orm}.png` (512 px, made by `tools/art/gen_textures.py`):
+  wood (grain + knots), endgrain (rings + crack), bark, metal (hammered dimples + scratches), leather, rope, cloth, burlap,
+  leaf (unit-mapped veins per leaf), foliage (leaf clusters), skin (produce), scales, fin (rays), stone, soil, paper, straw,
+  crust, ceramic, shell, wing (veins), smooth. Grain/length runs along each part's principal axis (PCA-based mapping;
+  cylindrical for round parts, planar-per-side for boxy ones).
+- **Colour = vertex colour (COLOR_0) × texture.** The near-white albedo carries the painted value detail; the vertex colour
+  carries the hue (palette in `hvlib.PAL`), a top-light gradient, **edge highlights on convex edges and shading in crevices**
+  (curvature-baked), plus slight per-part variation. Godot multiplies COLOR_0 into albedo on import.
+- Materials are shared per surface + finish: `hv_<surface>_<matte|metal|gloss>` and per colour for emissive
+  `hv_<surface>_<shine|glow>_<colour>`. glTF: baseColorTexture + normalTexture + metallicRoughnessTexture (ORM).
+  When the Materials team's library (`assets/textures/`) lands, point `hvlib.TEX_DIR`/`SURF` at it and rebuild.
 - **Axes**: +Y up, models **face -Z** (Godot forward). Origin at the base centre, resting on y = 0.
   Tools: origin at the grip, shaft along +Y, head pointing toward -X (same as KayKit `axe_1handed`).
 - **Scale** (measured with Blender from the KayKit packs):
@@ -36,6 +43,8 @@ Re-generate all of it with `tools/art/build_all.sh`, then `tools/godot.sh --head
 | `fish/bait/` | `worm, cricket, glow_grub, star_lure, moonbait` | glow_grub emissive; star_lure gold with glowing crystal star; moonbait a jar of moonlight. |
 | `bugs/` | `butterfly, beetle, dragonfly, ladybug, firefly, moth, jewel_beetle, starwing` | wings are separate meshes **`WingL` / `WingR`** |
 | `items/` | `log, oak_log, maple_log, elder_log, starwood_log, maple_sap, plank, stone, copper_ore, iron_ore, gold_ore, crystal, starsteel_ore, copper_bar, iron_bar, gold_bar, starsteel_bar, fiber, mushroom, wild_berries, wildflower, sweet_herb, blueprint` | pickup size, resting on the ground. `blueprint` = rolled blueprint scroll (used for all `blueprint_room_*` ids). |
+| `items/quest/` | story: `hearth_ember, mural_rubbing, star_chart, explorers_badge, grandmas_recipe_card, fathers_notebook, trade_road_map, wrens_lure, pressed_flower_book, valley_records, songbook_page, hearthkeeper_sash, festival_ribbon, moonpetal, sunrise_loaf, hearth_cake, starlight_tea, fishermans_stew`; events: `starstone_shard, stardust, elder_acorn, golden_scale, bottled_wisplight, rainbow_petal, rainbow_rose, sky_lantern, lantern_charm, prize_ribbon, glowcap, fairy_dust, silver_bell` | small keepsakes, mainly for icons (`gen_quest.py`) |
+| `farm/` (placeables) | `hearth_lantern` (~1.8 m, child `Light`), `star_telescope` (~1.7 m, points toward -Z) | narrative placeables |
 | `food/` | `grilled_fish, baked_potato, berry_pie, mushroom_soup, pumpkin_soup` | `veggie_stew` uses KayKit `restaurant/stew_bowl.gltf`. |
 
 ### Child nodes code can animate
@@ -65,13 +74,13 @@ flock /tmp/hearthvale_godot.lock xvfb-run -a -s "-screen 0 1280x720x24" /home/cl
 New item ids with no model in the json fall back to the item's own `model` field; ids with neither are listed as missing.
 
 ## Tools (`tools/art/`)
-`hvlib.py` (palette, primitives: box/cyl/lathe/leaf/tube/rock…, Model assembly with palette-gradient UVs, GLB export + fix-up),
-`gen_tools.py`, `gen_crops.py`, `gen_nodes.py`, `gen_farm.py`, `gen_fish.py`, `gen_bugs.py`, `gen_items.py`,
+`gen_textures.py` (surface textures), `hvlib.py` (palette, surfaces/UVs/vertex colours, primitives: box/cyl/lathe/leaf/tube/rock…, Model assembly, GLB export + fix-up),
+`gen_tools.py`, `gen_crops.py`, `gen_nodes.py`, `gen_farm.py`, `gen_fish.py`, `gen_bugs.py`, `gen_items.py`, `gen_quest.py`,
 `preview.py` (Cycles contact sheet: `python tools/art/preview.py out.png [--fit] [--cols N] files…`),
 `render_icons.gd`, `item_models.json`, `build_all.sh`.
 
 ## Known gaps
-- Shading is plain PBR + palette; the toon/painterly look comes from the Look-dev shader (not applied here).
+- Textures are our own 512 px procedural set until the Materials library lands; no unique per-object baked texture maps yet (detail comes from tiling textures + baked vertex colour).
 - No LODs authored (Godot's importer generates LODs automatically).
 - Ore/stone node rocks are faceted low poly (KayKit style) rather than the softer v2 look; Environment art owns their final form.
 - Crops/foliage leaves are solid geometry (no alpha cards, no wind vertex colours); a wind shader can use vertex height.

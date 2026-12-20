@@ -93,6 +93,10 @@ func _next() -> void:
 		return
 	_showing = true
 	var d: Dictionary = _queue.pop_front()
+	var mgr := get_parent()
+	if mgr and mgr.has_method("is_active") and d.has("id") and not mgr.is_active(String(d.id)):
+		_next()   # it already ended while queued
+		return
 	var col: Color = d.get("color", Color("ffd25e"))
 	var panel := PanelContainer.new()
 	panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -144,12 +148,21 @@ func _next() -> void:
 	tw.set_parallel(true)
 	tw.tween_property(panel, "scale", Vector2.ONE, 0.5).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	tw.tween_property(panel, "modulate:a", 1.0, 0.25)
-	tw.chain().tween_interval(7.0)
-	tw.chain().tween_property(panel, "modulate:a", 0.0, 0.45)
-	tw.parallel().tween_property(panel, "scale", Vector2(0.85, 0.85), 0.45).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_IN)
 	glyph.pulse()
-	await tw.finished
-	if is_instance_valid(panel): panel.queue_free()
+	# hold ~7.5 s, but drop early if the event already ended
+	var t := 0.0
+	while t < 7.5 and is_instance_valid(panel):
+		await get_tree().process_frame
+		t += get_process_delta_time()
+		if mgr and mgr.has_method("is_active") and d.has("id") and not mgr.is_active(String(d.id)):
+			break
+	if is_instance_valid(panel):
+		var out := panel.create_tween()
+		out.set_parallel(true)
+		out.tween_property(panel, "modulate:a", 0.0, 0.4)
+		out.tween_property(panel, "scale", Vector2(0.85, 0.85), 0.4).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_IN)
+		await get_tree().create_timer(0.45).timeout
+		if is_instance_valid(panel): panel.queue_free()
 	_next()
 
 # ============================================================ tracker

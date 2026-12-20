@@ -41,9 +41,9 @@ func rebuild(h: Dictionary, anim_rid := "") -> void:
 	_fade.clear()
 	_geo_cache.clear()
 	if house.is_empty(): return
-	var c := ctx()
+	var c: Dictionary = ctx()
 	for rid in house.get("rooms", {}):
-		var rm := HouseRoom.new()
+		var rm: HouseRoom = HouseRoom.new()
 		add_child(rm)
 		rm.build(String(rid), house.rooms[rid], c)
 		rooms[String(rid)] = rm
@@ -73,23 +73,26 @@ func bodies() -> Array:
 		if r.body: out.append(r.body)
 	return out
 
-## Cut-away: when inside, roofs vanish and walls facing the camera dither out above the stone base.
-func update_cutaway(delta: float, cam: Camera3D) -> void:
+## Cut-away: when inside, roofs vanish and walls dither out above the stone base if the camera is outside
+## them or they stand between the camera and the player.
+func update_cutaway(delta: float, cam: Camera3D, focus: Vector3) -> void:
 	if rooms.is_empty(): return
-	var fwd := Vector3.FORWARD
-	if cam:
-		fwd = -cam.global_transform.basis.z
-		fwd.y = 0.0
-		fwd = fwd.normalized() if fwd.length() > 0.01 else Vector3.FORWARD
-	var cut := global_position.y + HouseKit.CUT_KEEP
+	var cpos := cam.global_position if cam else focus + Vector3(0, 8, 8)
+	var cut: float = global_position.y + HouseKit.CUT_KEEP
 	for rid in rooms:
 		var rm: HouseRoom = rooms[rid]
 		_step(rid + "/roof", 1.0 if inside else 0.0, delta, func(): return rm.roof_geoms(), -1000.0)
+		var h: float = HouseKit.half(rm.size)
 		for side in HouseKit.SIDES:
 			var target := 0.0
 			if inside:
-				var out: Vector3 = rm.sides[side].global_transform.basis * Vector3(0, 0, -1)
-				if out.dot(-fwd) > 0.2: target = 1.0
+				var sn: Node3D = rm.sides[side]
+				var out: Vector3 = (sn.global_transform.basis * Vector3(0, 0, -1)).normalized()
+				var wall_pt: Vector3 = rm.global_position + out * h
+				var dc: float = (cpos - wall_pt).dot(out)
+				var dp: float = (focus - wall_pt).dot(out)
+				if dc > 0.0 or signf(dc) != signf(dp):
+					target = 1.0
 			_step(rid + "/" + side, target, delta, func(): return rm.side_geoms(side), cut)
 
 func _step(key: String, target: float, delta: float, getter: Callable, cut: float) -> void:

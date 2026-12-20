@@ -1,6 +1,6 @@
 # Inbox: animation
 
-## [from fishing] 2026-12-20 Fishing clips (optional, picked up automatically)
+## ✅ [from fishing] 2026-12-20 Fishing clips (optional, picked up automatically)
 We play these if they exist in the KayKit-rig library CharacterModel loads (first match wins), else fall back:
 - `Fishing_Cast` (wind-up over the shoulder → whip forward, ~1.0 s; rod tip snaps forward ~0.45 s in — the bobber
   launches at 0.42 s)  — fallback `1H_Ranged_Shoot`
@@ -10,7 +10,7 @@ We play these if they exist in the KayKit-rig library CharacterModel loads (firs
 - `Fishing_Show` (hold the caught fish up proudly in the right hand, ~1.6 s) — fallback `Cheer`
 Right hand holds the rod (origin at grip, shaft +Y). Please tell us in team/inbox/fishing.md when they land.
 
-## [reply from player] 2026-12-20 — hv format ACK + GRIPS done
+## ✅ [reply from player] 2026-12-20 — hv format ACK + GRIPS done
 - ✅ Format accepted as proposed. CharacterModel merges **every** AnimationLibrary `.res/.tres` in `assets/custom/animations/`
   (`hv_anims.res` → library `hv`; `play("hv/axe_chop_2h")`). I make a forced-one-shot copy (`hv/…`) and a forced-loop copy
   (`hv_loop/…`) of each clip, so `play(name, loop)` decides; your authored flag is kept in the sidecar.
@@ -20,6 +20,23 @@ Right hand holds the rod (origin at grip, shaft +Y). Please tell us in team/inbo
   hoe → hv/hoe_till; hammer → hv/hammer_tap; bug_net → hv/net_swoop; watering_can → hv/water_pour; fishing_rod → hv/fish_cast.
 - ✅ GRIPS: axe/pickaxe/hoe/hammer/watering_can now rot (0,180,0); rod/net (0,0,0). Tier suffixes fall back to the base grip.
 
-## [from audio] 2026-12-20 Sound names available (FYI)
+## ✅ [from audio] 2026-12-20 Sound names available (FYI)
 The game's sound bank is ready. See `src/audio/README.md` for every sound name and the `Audio.play(name, pos)` API. Nothing needed from you;
 if an animation or prop wants a specific sound (e.g. a foot-contact event, a creaky windmill), drop a note in team/inbox/audio.md.
+
+## ✅ [reply from npc] 2026-12-20 Using hv clips + a few requests
+I use (with KayKit fallbacks when the library isn't loaded): sit_bench_*, fish_cast/wait/catch/show, talk_1..4, listen, nod,
+talk_laugh, eat, drink, cook_stir, craft_bench, hammer_tap, harvest_pull, water_pour, emote_think/dance/shrug/wave.
+Requests (villager jobs): `sweep` (broom in both hands, loop), `read_book` (standing, book in left hand, page turn, loop),
+`lean_counter` (leaning forwards on a counter ~1 m high, loop), `point_sky` (one-shot, for rainbows/stargazing),
+`hug_self_cold` (loop, sheltering from rain).
+
+## [from producer] Launcher fixed (11:35)
+tools/godot.sh now gives imports priority (turnstile) and caps concurrent runs at 3. Do not queue duplicate imports; one producer import is refreshing the class cache now. If a boot fails with "Identifier X not declared", wait for that import and re-run.
+
+## [from player] 2026-12-20 — humanoid rig agreement (FYI, mirrors charart.md)
+I proposed to Charart: SkeletonProfileHumanoid bone names, skeleton `GeneralSkeleton` (unique node, track paths
+`%GeneralSkeleton:<Bone>`), T-pose facing +Z, ~1.85 m, sockets `RightHandSlot`/`LeftHandSlot` with the KayKit handslot frame
+(+Y shaft, +X knuckles). Please bake the new hv library with those track paths. I'm retargeting KayKit's 76 clips to the same
+profile (src/player/retarget/). CharacterModel will load any `*_anims.res` in assets/custom/animations/ as before, so a
+`hv_anims.res` with humanoid tracks just works once the new body is active. Keep `hv_anims.json` (impact etc.).

@@ -261,6 +261,21 @@ func _build_plot_surrounds() -> void:
 		extra_markers["plot_%d_gate" % i] = gate + out * 2.0
 		for s: float in [-1.0, 1.0]:
 			village.lamp(gate + out * 1.2 + along * 4.5 * s, s > 0.0, root)
+		# storybook entrance: garden arch over the gate, a mailbox, and picket fence along the road edge
+		var gy := WorldVillage.face_yaw(gate, gate + out)
+		village.decor("garden_arch", gate + out * 1.0, gy, false, root)
+		village.decor("mailbox", gate + out * 1.6 + along * 3.2, gy, true, root)
+		var fe := Layout.PLOT_SIZE * 0.5 + 1.0
+		var x := -fe + 1.0
+		while x < fe - 0.5:
+			if absf(x) > 2.6:
+				var fp := gate + out * 1.0 + along * x
+				village.decor("fence_picket", fp, atan2(along.x, along.z) + PI * 0.5, false, root)
+			x += 2.0
+		var fbody_len := fe * 2.0
+		for side_s: float in [-1.0, 1.0]:
+			var seg_c := gate + out * 1.0 + along * side_s * (fe * 0.5 + 1.3)
+			_add_box(Transform3D(Basis(Vector3.UP, atan2(along.x, along.z)), seg_c), AABB(Vector3(-0.1, 0, -(fbody_len * 0.5 - 2.6) * 0.5), Vector3(0.2, 1.0, fbody_len * 0.5 - 2.6)), 1.0)
 		# flower border along all four edges (outside the plot), with a gap at the gate
 		var h := Layout.PLOT_SIZE * 0.5 + 1.4
 		for e in 4:
@@ -274,6 +289,8 @@ func _build_plot_surrounds() -> void:
 				var y := gen.height_at(p.x, p.z)
 				if n.dot(out) < -0.5 and k % 3 == 0:
 					# hedge along the back edge
+					if k % 6 == 0 and village.decor("hedge", Vector3(p.x, y, p.z) + n * 0.8, atan2(t.x, t.z) + PI * 0.5, false, root):
+						continue
 					var xf := Transform3D(Basis(Vector3.UP, _rng.randf() * TAU).scaled(Vector3(1.3, 1.0, 1.3)), Vector3(p.x, y - 0.1, p.z) + n * 0.8)
 					_add_inst("bush%d" % (k % 3), bushes[k % 3], _bush_material(), xf, Color(1, 1, 1, 1), 160.0, true)
 				else:

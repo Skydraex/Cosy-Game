@@ -17,6 +17,7 @@ func _ready() -> void:
 	_dial = UiDial.new()
 	_dial.custom_minimum_size = Vector2(72, 72)
 	h.add_child(_dial)
+	_weather_holder = h
 	var v := UiStyle.vbox(0)
 	v.alignment = BoxContainer.ALIGNMENT_CENTER
 	h.add_child(v)
@@ -40,6 +41,20 @@ func _ready() -> void:
 	_shown_coins = Inventory.coins
 	_coins.text = UiStyle.format_num(Inventory.coins)
 	_update_time()
+	_add_weather_badge.call_deferred()
+
+var _weather_holder: HBoxContainer
+
+## Weather team's WeatherBadge (icon + forecast tooltip) at the end of the clock row, if present.
+func _add_weather_badge() -> void:
+	var p := "res://src/weather/weather_badge.gd"
+	if not ResourceLoader.exists(p): return
+	var s = load(p)
+	if s == null or not s.can_instantiate(): return
+	var b: Control = s.new()
+	b.custom_minimum_size = Vector2(48, 48)
+	b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_weather_holder.add_child(b)
 
 func _update_time() -> void:
 	var parts := GameState.clock_text().split("  ", false)

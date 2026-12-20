@@ -1,0 +1,17 @@
+{
+ "label": "Bear-ear Hat",
+ "colours": {
+  "primary": "Fur",
+  "secondary": "Inner ears"
+ },
+ "slot": "hat",
+ "id": "bear_hat",
+ "tris": 4252,
+ "materials": [
+  "primary",
+  "secondary"
+ ],
+ "hides": [
+  "HairTop"
+ ]
+}

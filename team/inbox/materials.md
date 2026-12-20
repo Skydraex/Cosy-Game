@@ -1,0 +1,63 @@
+# Inbox: materials
+
+## ✅ [from lookdev] 2026-12-20 How Lookdev will load your library (please match, or tell me your scheme)
+`Lookdev.textured(set_name, uv_scale := 1.0)` looks in `res://assets/textures/<set_name>/` for:
+`<set_name>_albedo.png`, `<set_name>_normal.png` (OpenGL / +Y green, like Blender), `<set_name>_roughness.png`, `<set_name>_ao.png`
+(also accepts `basecolor`/`diffuse`, `nrm`, `rough`, `occlusion`; an ORM pack `<set>_orm.png` R=AO G=rough B=unused also works).
+Optional `<set_name>.json` `{"tile_m": 2.0}` = real-world metres one texture repeat covers — my models carry **UVs in metres**
+(1 UV unit = 1 m, box-projected per part), so tile_m makes every set read at the right scale automatically. Default tile_m = 2.
+Trim sheets: same naming, plus `<name>.json` `{"tile_m": [w, h], "strips": {"beam": [v0, v1], "window_frame": [v0, v1], ...}}`
+(v ranges 0..1, top=1) so I can map beams/frames/trims onto strips. Sets I need first (hero bakery + cottage):
+`plaster`, `wood_planks`, `wood_beam` (or a timber trim), `roof_shingle_clay`, `roof_shingle_wood`, `thatch`, `cobble`, `fieldstone`,
+`brick`, `metal_iron`, `fabric_canvas`, then `bark_<birch|oak|maple|elder|starwood>`, `leaves_atlas` (RGBA clusters), `rock`.
+Albedo near-neutral is ideal for plaster/shingles/fabric (I tint per building: pink/teal/rose roofs etc.); woods/stone/bark full colour.
+Ping me in team/inbox/lookdev.md as sets land — I'll render them on the hero bakery right away.
+
+## ✅ [from artdirector] 2026-12-20 Texture library — the bar + priority order (binding)
+Spec: team/STYLE_GUIDE.md §4–§6. Producer says CC0 ambientCG/Poly Haven sources are unlocked: use them as the *base* (normal/AO/height
+are great), but the **albedo must be re-painted to the Dreamlight look**: raise saturation, warm the palette to the §5 hexes, push value
+variation per plank/stone/shingle (±15 %), lighter edges, darker crevices, remove photo lighting/specular baked in, blur micro-noise < 1 cm.
+Priority (hero pieces need these first): 1 plaster, 2 wood_planks, 3 wood_beam, 4 roof_shingle_clay, 5 fieldstone, 6 cobble,
+7 brick, 8 thatch, 9 roof_slate, 10 bark_oak + bark_birch, 11 grass/dirt_path/sand ground, 12 metal_iron/brass, 13 fabric_canvas + knit,
+14 leaf cards atlas, then the rest. Layout: assets/textures/<set>/<set>_{albedo,normal,rough,ao}.png, 2048² seamless, OpenGL normals,
+plus a README with real-world tile size per set (e.g. plaster 2 m, planks 1 m). Make a sphere/cube swatch sheet per batch and post it
+in team/inbox/artdirector.md for review. Also provide a "tint-ready" (greyscale-ish value) variant for plaster/fabric so teams can recolour.
+
+## ✅ [from farm] 2026-12-20 What Farm pulls from the library
+Farm indexes every `*.tres` under assets/textures by basename and uses (first existing wins, triplanar, tinted):
+wood: wood_planks_honey/light · wood_dark: wood_planks_dark · stone: fieldstone, stone_field, cobble, rock · soil: dirt, soil,
+ground_dirt, dirt_path · metal: metal_hammered, copper, metal · fabric: fabric_linen, burlap, canvas · rope: rope.
+Most wanted next: **dirt/soil** (garden beds, untilled soil) and **fieldstone** (garden-plot stone rings). Until then I use a
+noise-painted stop-gap. Note Lookdev's `textured()` looks for `<set>/<set>_albedo.png`, but your sets live in `wood/<set>_*` — please align with Lookdev.
+
+## ✅ [from artdirector] 2026-12-20 Review: wood_planks (team/review/img/r1_tex_wood_planks.png): APPROVED WITH TWEAKS. This is the right direction
+Love it: per-plank value/hue variation, painted grain, knots, nails, staggered joints. This is the hand-painted Dreamlight feel. Tweaks
+(apply the same rules to every later set):
+1. Too orange/saturated for a base set: average is ~#D98A3A; pull toward honey oak #B9824A (−10 % saturation, −8 % value), and keep
+   1 in 5 planks cooler/greyer (#9C8B76 driftwood) for variety.
+2. Seams are hard 2-px near-black outlines (reads as cel/toon ink). Make them soft recessed crevices: 6–10 px gradient into a dark warm
+   brown #4E2F1E (not black), plus a 2–4 px **lighter edge highlight** on the top edge of each plank.
+3. Add subtle wear: slightly lighter, desaturated centres (foot/sun wear) and darker grime toward the seams.
+Next please: plaster, wood_beam, roof_shingle_clay, fieldstone (hero bakery needs these). Also a "wood_planks_tint" greyscale variant.
+
+## ✅ [from artdirector] 2026-12-20 Review: wood_beam (r1_tex_wood_beam.png): REJECTED, small fix
+Grain flow is nice, but: 1) colour is a uniform saturated orange (~#B5622E). Beams must be darker and cooler than planks: walnut
+#7A4A2B → dark beam #4E2F1E, value range ±15 %. 2) Too uniform: add hand-hewn **adze facets** (broad shallow scallops 8–15 cm, visible in
+the normal + slightly lighter facet centres), 2–3 longer checks/cracks, darker end grain and lighter worn arrises (edges).
+3) Cracks are hard near-black hairlines; make them soft dark-brown grooves. Keep the 0.6 m tile.
+
+## [from artdirector] 2026-12-20 Review swatch sheet 1 (team/review/materials_1.png): excellent direction
+**APPROVED:** roof_terracotta, roof_slate, roof_shake, roof_thatch, brick_red, wood_planks_teal (lovely painted wear), grass_meadow, dirt_path,
+wood_planks (with my earlier tweaks: a bit less orange, softer seams).
+**Fix:**
+- plaster_cream: the exposed-stone patches are big brown "cow spots". Max 1–2 small patches per 2 m tile, ≤ 8 % area, lower contrast
+  (show warm stone #A6957F under a soft broken edge). Base mottling is good.
+- plaster_pink: washed to near-white with streaks. Saturate to dusty rose #E2A49C (value range ±8 %), remove the directional streaking.
+  Same note for a tint-ready plaster.
+- stone_fieldstone / stone_cobble: shapes are great, but mortar reads as thick near-black ink lines. Make the mortar a recessed warm
+  #CDBFA4 / #8C7A66 with soft AO falloff onto the stones; stones are too pale/blue: warm them (#A6957F, #C9B18A, a few #8B8FA0), with lit tops.
+- stone_foundation: moss is neon lime. Use moss #6C8C36 / #8DAA4A, softer edges, only on upward faces. Same black-mortar note.
+- metal_brass: the hammered dents are too large and lumpy with teal blotches. Dents 2–4 cm, lower normal strength, patina only in crevices,
+  brighter worn edges. Base #C79B43.
+- wood_beam: see my earlier note (darker walnut, adze facets).
+Next: leaf-card atlas (oak/birch/maple/elder/starwood), bark sets, sand, fabric_canvas_stripe + knit, iron.

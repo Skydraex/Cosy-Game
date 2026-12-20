@@ -84,6 +84,10 @@ static func _build() -> void:
 		Vector2i(1, 1), 2, {"xp": 15, "desc": "Keeps an eye on the crops."})
 	_add("lamp_post", "Lamp Post", "decor", {"log": 2, "copper_bar": 2, "crystal": 1}, CUSTOM + "lamp_post.glb",
 		Vector2i(1, 1), 2, {"xp": 20, "desc": "Glows warmly after dark."})
+	_add("hearth_lantern", "Hearth Lantern", "decor", {"copper_bar": 2, "plank": 3, "crystal": 1}, CUSTOM + "hearth_lantern.glb",
+		Vector2i(1, 1), 3, {"xp": 25, "desc": "Copper and timber lantern with dragonfly-glass panes. Glows warmly at night."})
+	_add("star_telescope", "Star Telescope", "decor", {"copper_bar": 4, "plank": 4, "crystal": 2}, CUSTOM + "star_telescope.glb",
+		Vector2i(1, 1), 5, {"xp": 40, "desc": "A brass telescope on a tripod, for counting stars on clear nights."})
 	# --- furniture (KayKit Furniture Bits, 1:1) --------------------------------------------
 	_add("bed", "Cosy Bed", "furniture", {"plank": 12, "fiber": 10}, FURN + "bed_double_A.gltf",
 		Vector2i(3, 3), 1, {"xp": 25, "use": "sleep", "desc": "Sleep here to skip the night."})

@@ -28,6 +28,10 @@ var _address_edit: LineEdit
 
 func _ready() -> void:
 	UiSettings.apply_all()
+	var audio := "res://src/audio/audio.gd"
+	if ResourceLoader.exists(audio):
+		var a = load(audio)
+		if a and a.has_method("music_auto"): a.call("music_auto")
 	backdrop = UiMenuBackdrop.new()
 	add_child(backdrop)
 	layer = CanvasLayer.new()

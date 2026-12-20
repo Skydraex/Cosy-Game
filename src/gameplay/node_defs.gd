@@ -14,7 +14,7 @@ const ROCK_DIR := "res://assets/custom/environment/rocks/"
 
 const DEFS := {
 	"tree_birch": {
-		"script": "res://src/gameplay/node_tree.gd", "species": "birch", "name": "Birch Tree", "skill": "woodcutting",
+		"script": "res://src/gameplay/node_tree.gd", "species": "birch", "trunk_r": 0.25, "name": "Birch Tree", "skill": "woodcutting",
 		"tool": "axe", "tier": 1, "level": 1, "verb": "Chop", "anim": "1H_Melee_Attack_Chop", "impact": 0.42,
 		"hp": 4.0, "xp": 15, "respawn": 2 * MINUTES_DAY, "scale": 0.95,
 		"model": TREE_DIR + "birch.glb", "stump": TREE_DIR + "birch_stump.glb", "fallback": "tree_single_B.gltf",
@@ -22,7 +22,7 @@ const DEFS := {
 		"drops": [["log", 2, 3, 1.0], ["fiber", 1, 1, 0.3]],
 	},
 	"tree_oak": {
-		"script": "res://src/gameplay/node_tree.gd", "species": "oak", "name": "Oak Tree", "skill": "woodcutting",
+		"script": "res://src/gameplay/node_tree.gd", "species": "oak", "trunk_r": 0.6, "name": "Oak Tree", "skill": "woodcutting",
 		"tool": "axe", "tier": 2, "level": 3, "verb": "Chop", "anim": "1H_Melee_Attack_Chop", "impact": 0.42,
 		"hp": 6.0, "xp": 28, "respawn": 2 * MINUTES_DAY, "scale": 1.15,
 		"model": TREE_DIR + "oak.glb", "stump": TREE_DIR + "oak_stump.glb", "fallback": "tree_single_A.gltf",
@@ -30,7 +30,7 @@ const DEFS := {
 		"drops": [["oak_log", 2, 3, 1.0], ["log", 1, 1, 0.4]],
 	},
 	"tree_maple": {
-		"script": "res://src/gameplay/node_tree.gd", "species": "maple", "name": "Maple Tree", "skill": "woodcutting",
+		"script": "res://src/gameplay/node_tree.gd", "species": "maple", "trunk_r": 0.4, "name": "Maple Tree", "skill": "woodcutting",
 		"tool": "axe", "tier": 3, "level": 6, "verb": "Chop", "anim": "1H_Melee_Attack_Chop", "impact": 0.42,
 		"hp": 8.0, "xp": 45, "respawn": 2 * MINUTES_DAY, "scale": 1.2,
 		"model": TREE_DIR + "maple.glb", "stump": TREE_DIR + "maple_stump.glb", "fallback": "tree_single_A.gltf",
@@ -38,7 +38,7 @@ const DEFS := {
 		"drops": [["maple_log", 2, 3, 1.0], ["maple_sap", 1, 1, 0.6]],
 	},
 	"tree_elder": {
-		"script": "res://src/gameplay/node_tree.gd", "species": "elder", "name": "Elder Tree", "skill": "woodcutting",
+		"script": "res://src/gameplay/node_tree.gd", "species": "elder", "trunk_r": 1.3, "name": "Elder Tree", "skill": "woodcutting",
 		"tool": "axe", "tier": 4, "level": 10, "verb": "Chop", "anim": "1H_Melee_Attack_Chop", "impact": 0.42,
 		"hp": 10.0, "xp": 70, "respawn": 3 * MINUTES_DAY, "scale": 1.45,
 		"model": TREE_DIR + "elder.glb", "stump": TREE_DIR + "elder_stump.glb", "fallback": "tree_single_A.gltf",
@@ -46,7 +46,7 @@ const DEFS := {
 		"drops": [["elder_log", 2, 3, 1.0], ["fiber", 1, 2, 0.4]],
 	},
 	"tree_starwood": {
-		"script": "res://src/gameplay/node_tree.gd", "species": "starwood", "name": "Starwood Tree", "skill": "woodcutting",
+		"script": "res://src/gameplay/node_tree.gd", "species": "starwood", "trunk_r": 0.35, "name": "Starwood Tree", "skill": "woodcutting",
 		"tool": "axe", "tier": 5, "level": 15, "verb": "Chop", "anim": "1H_Melee_Attack_Chop", "impact": 0.42,
 		"hp": 12.0, "xp": 110, "respawn": 3 * MINUTES_DAY, "scale": 1.25,
 		"model": TREE_DIR + "starwood.glb", "stump": TREE_DIR + "starwood_stump.glb", "fallback": "tree_single_B.gltf",
@@ -94,6 +94,12 @@ const DEFS := {
 		"hp": 13.0, "xp": 120, "respawn": MINUTES_DAY, "vein": Color("9b8cff"),
 		"model": ROCK_DIR + "starstone.glb", "fallback": "res://assets/custom/nodes/ore_crystal.glb",
 		"drops": [["starsteel_ore", 1, 2, 1.0], ["crystal", 1, 1, 0.25]],
+	},
+	"moonpetal": {
+		"script": "res://src/gameplay/node_forage.gd", "skill": "foraging", "tool": "", "verb": "Pick",
+		"name": "Moonpetal", "anim": "PickUp", "held": "", "impact": 0.6, "hp": 1.0, "xp": 30, "level": 1,
+		"respawn": 2 * MINUTES_DAY, "model": "res://assets/custom/nodes/moonpetal.glb", "fx": Color("e8f0ff"),
+		"glow": Color("cfe0ff"), "drops": [["moonpetal", 1, 1, 1.0]],
 	},
 	"berry_bush": {
 		"script": "res://src/gameplay/node_forage.gd", "skill": "foraging", "tool": "", "verb": "Pick",

@@ -6,7 +6,8 @@ const KEYS := [
 	[["W", "A", "S", "D"], "Move"], [["Shift"], "Sprint"], [["Space"], "Jump"],
 	[["E", "Click"], "Interact / use tool"], [["1", "–", "9"], "Pick hotbar slot"], [["Tab"], "Bag"],
 	[["K"], "Skills"], [["B"], "Build on your plot"], [["Enter"], "Chat"],
-	[["G"], "Wave"], [["X"], "Sit"], [["Esc"], "Menu"], [["RMB"], "Orbit camera"],
+	[["G"], "Wave"], [["X"], "Sit"], [["F"], "Fishing journal"], [["Q"], "Change bait (rod held)"],
+	[["J"], "Quest journal"], [["Esc"], "Menu"], [["RMB"], "Orbit camera"],
 ]
 
 func _init() -> void:

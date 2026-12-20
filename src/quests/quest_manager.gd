@@ -98,6 +98,7 @@ func _start() -> void:
 	_setup_ui()
 	_refresh_availability()
 	_update_waypoint()
+	get_tree().create_timer(2.0).timeout.connect(func(): if is_instance_valid(self): _apply_story_world())
 	_started = true
 	changed.emit()
 
@@ -263,6 +264,7 @@ func complete(qid: String) -> void:
 	if state().tracked == qid: state().tracked = ""
 	quest_completed.emit(qid)
 	_show_fanfare(q, granted)
+	_apply_story_world()
 	var ch_before: int = q.chapter
 	_refresh_availability()
 	if q.kind == "main" and chapter_done(ch_before):
@@ -276,6 +278,26 @@ func complete(qid: String) -> void:
 	_save()
 	_broadcast_coop()
 	changed.emit()
+
+## Story progress shown in the world (host only; World saves/syncs it): the Great Hearth brightens
+## as the main quest advances, and waystones light up (mapping from Narrative).
+const HEARTH_STEPS := [["mq1_5", 0.2], ["mq2_5", 0.35], ["mq3_5", 0.5], ["mq4_6", 0.7], ["mq5_6", 1.0]]
+const WAYSTONES := {"mq4_3": ["waystone_forest", "waystone_meadow"], "mq4_4": ["waystone_quarry", "waystone_lake"]}
+func _apply_story_world() -> void:
+	if not Net.is_host(): return
+	var w := _team("World")
+	if w == null: return
+	var sc = w.get("scenery")   # World builds its village lazily; skip until it exists
+	if sc == null or (sc is Object and sc.get("village") == null): return
+	if w.has_method("set_hearth_level"):
+		var lvl := 0.08
+		for st in HEARTH_STEPS:
+			if is_done(String(st[0])): lvl = maxf(lvl, float(st[1]))
+		w.set_hearth_level(lvl)
+	if w.has_method("set_waystone_lit"):
+		for qid in WAYSTONES:
+			if is_done(qid) or (is_active(qid) and objective_done(qid, 0)):
+				for stone in WAYSTONES[qid]: w.set_waystone_lit(stone, true)
 
 func _next_chapter(n: int) -> int:
 	for c in db.chapter_numbers():
@@ -333,7 +355,7 @@ func report(type: String, target: String = "any", qty: int = 1, extra: Dictionar
 			var p: Array = state().active[qid].p
 			p[i] = mini(int(p[i]) + qty, int(o.count))
 			touched = true
-			if p[i] >= o.count: _sfx("pickup")   # objective ticked (tracker pulses + checkmark pops)
+			if p[i] >= o.count: _audio("notify", "pickup")   # objective ticked (tracker pulses + checkmark pops)
 		if touched:
 			quest_progressed.emit(qid)
 			_after_change(qid)
@@ -354,6 +376,7 @@ func _matches(o: Dictionary, target: String, extra: Dictionary) -> bool:
 func _after_change(qid: String) -> void:
 	if qid != "" and is_active(qid):
 		_check_ready(qid)
+	if WAYSTONES.has(qid): _apply_story_world()
 	_push_npc_markers()
 	_update_waypoint()
 	_broadcast_coop()
@@ -1009,10 +1032,10 @@ func _show_fanfare(q: Dictionary, granted: Dictionary) -> void:
 	var f := QuestFanfare.new()
 	f.setup(q, granted, self)
 	fx_layer.add_child(f)
-	_sfx("level")
+	_audio("quest_complete", "level", true)
 
 func _show_new_quest(q: Dictionary, via_npc: String) -> void:
-	_sfx("pickup")
+	_audio("quest_accept", "pickup")
 	if fx_layer == null:
 		Events.toast.emit("New quest: %s" % q.title, "good")
 		return
@@ -1029,7 +1052,21 @@ func _show_chapter_banner(n: int, title: String) -> void:
 	var f := QuestFanfare.new()
 	f.setup_chapter(n, title, db.chapter_info(n).blurb)
 	fx_layer.add_child(f)
-	_sfx("level")
+	_audio("quest_complete", "level", true)
+
+## Audio team's sounds (Audio.play_ui / Audio.stinger) when present, else gameplay Sfx.
+const AUDIO_SCRIPT := "res://src/audio/audio.gd"
+static var _audio_script: Script = null
+func _audio(sound: String, fallback: String, stinger := false) -> void:
+	if _audio_script == null and ResourceLoader.exists(AUDIO_SCRIPT):
+		_audio_script = load(AUDIO_SCRIPT)
+	if _audio_script:
+		var ok := true
+		if _audio_script.has_method("has_sound"): ok = bool(_audio_script.call("has_sound", sound))
+		if ok:
+			_audio_script.call("stinger" if stinger else "play_ui", sound)
+			return
+	_sfx(fallback)
 
 func _sfx(n: String) -> void:
 	if ResourceLoader.exists("res://src/gameplay/sfx.gd"):

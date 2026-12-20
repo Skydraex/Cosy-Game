@@ -70,7 +70,7 @@ height above `sway_base` (0 for canopies whose AABB starts above 0.3 m). Per-ins
 ## Preview
 `tests/envart_steps.gd` makes contact sheets in Godot (`ENVART_SET=trees,rocks,buildings,decor tools/godot.sh --shot /tmp/x.png 2
 --script=res://tests/envart_steps.gd` → `/tmp/env_<set>.png`; `ENVART_RAW=1` skips Lookdev to compare; `ENVART_NIGHT=1`).
-`tools/envart/preview.py` renders a quick Cycles sheet without Godot. `tools/envart/shot.sh` = import + sheets.
+`tests/envart_preview.tscn` does the same without booting the game world (run via `xvfb-run -a tools/godot.sh --rendering-method gl_compatibility res://tests/envart_preview.tscn`, much faster). `tools/envart/preview.py` renders a quick Cycles sheet without Godot. `tools/envart/shot.sh` = import + sheets.
 
 ## Known gaps
 - Screenshots in this container use the Compatibility renderer (no SSAO, weaker glow); the game runs Forward+.

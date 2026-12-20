@@ -49,7 +49,7 @@ func _run() -> void:
 	for k in 5:
 		await process_frame
 	var d := AudioDirector.get_instance()
-	for s in ["mine_crystal", "tree_fall", "talk", "quack", "fishing_cast", "fail", "level", "hoot", "nonexistent_x"]:
+	for s in ["mine_crystal", "tree_fall", "talk", "bark", "hearth_blaze", "quack", "fishing_cast", "fail", "level", "hoot", "nonexistent_x"]:
 		var node = Audio.play(s, Vector3(1, 1, 1))
 		print("  play %-14s -> %s" % [s, "ok" if node != null else ("unknown" if not Audio.has_sound(s) else "null")])
 	for k in 60:

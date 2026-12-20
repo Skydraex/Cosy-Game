@@ -7,6 +7,7 @@ const OUT := "/tmp/wl/"
 
 static func _snap(tree: SceneTree, nm: String) -> void:
 	await tree.root.get_node("SmokeTest").snap(OUT + nm + ".png")
+	printerr("[wl] snap ", nm, " t=", Time.get_ticks_msec())
 
 static func _wait(tree: SceneTree, secs: float) -> void:
 	await tree.create_timer(secs).timeout
@@ -35,7 +36,7 @@ static func run(tree: SceneTree) -> void:
 	tree.root.add_child(cam)
 	cam.current = true
 	var want := func(k: String) -> bool: return only.is_empty() or only.has(k)
-	print("[wl] counts at start ", wl.counts(), " perches=", wl.perch_groups.size(), " high=", wl.high_perches.size(),
+	printerr("[wl] counts at start ", wl.counts(), " perches=", wl.perch_groups.size(), " high=", wl.high_perches.size(),
 		" frogs=", wl.frogs.size(), " ducks=", wl.ducks.size(), " flocks=", wl.flocks.size())
 
 	if want.call("lineup"):
@@ -76,7 +77,7 @@ static func run(tree: SceneTree) -> void:
 		_move_player(tree, c + Vector3(-30, 0, 0))
 		await _wait(tree, 3.0)
 		var best := _nearest_of(wl.active, c + Vector3(-30, 0, 0), ["rabbit", "deer", "squirrel"])
-		print("[wl] meadow ", wl.counts())
+		printerr("[wl] meadow ", wl.counts())
 		if best:
 			var p: Vector3 = best.position
 			cam.global_position = p + Vector3(3.5, 1.8, 3.5)
@@ -95,7 +96,7 @@ static func run(tree: SceneTree) -> void:
 		_move_player(tree, Vector3(0, 0, 18))
 		await _wait(tree, 3.0)
 		var fl = wl.flocks[0]
-		print("[wl] village flock state ", fl.state, " group ", fl.cur_group)
+		printerr("[wl] village flock state ", fl.state, " group ", fl.cur_group)
 		var bc: Vector3 = fl.birds[0].position
 		cam.global_position = bc + Vector3(4, 2.5, 5)
 		cam.look_at(bc, Vector3.UP)
@@ -144,7 +145,7 @@ static func run(tree: SceneTree) -> void:
 		world.sky.force_hour(23.0)
 		_move_player(tree, Vector3(0, 0, 18))
 		await _wait(tree, 3.0)
-		print("[wl] night ", wl.counts())
+		printerr("[wl] night ", wl.counts())
 		var shown := false
 		for o in wl.owls:
 			var b = o.birds[0]
@@ -173,7 +174,7 @@ static func run(tree: SceneTree) -> void:
 		await _snap(tree, "sky_passage")
 
 	world.sky.force_hour(-1.0)
-	print("[wl] done ", wl.counts())
+	printerr("[wl] done ", wl.counts())
 
 static func _nearest_of(arr: Array, p: Vector3, kinds: Array) -> Node3D:
 	var best: Node3D = null

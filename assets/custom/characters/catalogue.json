@@ -1,0 +1,1272 @@
+{
+ "version": 1,
+ "id_prefix": "ca_",
+ "parts": {
+  "body": [
+   {
+    "id": "ca_slim",
+    "file": "body/slim.glb",
+    "label": "Slim",
+    "hides": [],
+    "colours": {}
+   },
+   {
+    "id": "ca_sturdy",
+    "file": "body/sturdy.glb",
+    "label": "Sturdy",
+    "hides": [],
+    "colours": {}
+   }
+  ],
+  "face": [
+   {
+    "id": "ca_heart",
+    "file": "face/heart.glb",
+    "label": "Heart",
+    "hides": [],
+    "colours": {
+     "skin": "Skin",
+     "eye": "Eyes",
+     "hair": "Brows"
+    },
+    "blend_shapes": {
+     "Eyes": [
+      "blink",
+      "happy"
+     ],
+     "Brows": [
+      "raise",
+      "frown"
+     ],
+     "Mouth": [
+      "smile",
+      "open"
+     ]
+    }
+   },
+   {
+    "id": "ca_oval",
+    "file": "face/oval.glb",
+    "label": "Soft Oval",
+    "hides": [],
+    "colours": {
+     "skin": "Skin",
+     "eye": "Eyes",
+     "hair": "Brows"
+    },
+    "blend_shapes": {
+     "Eyes": [
+      "blink",
+      "happy"
+     ],
+     "Brows": [
+      "raise",
+      "frown"
+     ],
+     "Mouth": [
+      "smile",
+      "open"
+     ]
+    }
+   },
+   {
+    "id": "ca_round",
+    "file": "face/round.glb",
+    "label": "Round & Sweet",
+    "hides": [],
+    "colours": {
+     "skin": "Skin",
+     "eye": "Eyes",
+     "hair": "Brows"
+    },
+    "blend_shapes": {
+     "Eyes": [
+      "blink",
+      "happy"
+     ],
+     "Brows": [
+      "raise",
+      "frown"
+     ],
+     "Mouth": [
+      "smile",
+      "open"
+     ]
+    }
+   },
+   {
+    "id": "ca_square",
+    "file": "face/square.glb",
+    "label": "Strong Jaw",
+    "hides": [],
+    "colours": {
+     "skin": "Skin",
+     "eye": "Eyes",
+     "hair": "Brows"
+    },
+    "blend_shapes": {
+     "Eyes": [
+      "blink",
+      "happy"
+     ],
+     "Brows": [
+      "raise",
+      "frown"
+     ],
+     "Mouth": [
+      "smile",
+      "open"
+     ]
+    }
+   }
+  ],
+  "hair": [
+   {
+    "id": "ca_bob",
+    "file": "hair/bob.glb",
+    "label": "Chin Bob",
+    "hides": [],
+    "colours": {
+     "hair": "Hair",
+     "secondary": "Hair ties"
+    },
+    "has_top": true
+   },
+   {
+    "id": "ca_braids",
+    "file": "hair/braids.glb",
+    "label": "Twin Braids",
+    "hides": [],
+    "colours": {
+     "hair": "Hair",
+     "secondary": "Hair ties"
+    },
+    "has_top": true
+   },
+   {
+    "id": "ca_curly_puff",
+    "file": "hair/curly_puff.glb",
+    "label": "Curly Puff",
+    "hides": [],
+    "colours": {
+     "hair": "Hair",
+     "secondary": "Hair ties"
+    },
+    "has_top": true
+   },
+   {
+    "id": "ca_long_wavy",
+    "file": "hair/long_wavy.glb",
+    "label": "Long Waves",
+    "hides": [],
+    "colours": {
+     "hair": "Hair",
+     "secondary": "Hair ties"
+    },
+    "has_top": true
+   },
+   {
+    "id": "ca_man_bun",
+    "file": "hair/man_bun.glb",
+    "label": "Top-knot Bun",
+    "hides": [],
+    "colours": {
+     "hair": "Hair",
+     "secondary": "Hair ties"
+    },
+    "has_top": true
+   },
+   {
+    "id": "ca_pigtails",
+    "file": "hair/pigtails.glb",
+    "label": "Bunches",
+    "hides": [],
+    "colours": {
+     "hair": "Hair",
+     "secondary": "Hair ties"
+    },
+    "has_top": true
+   },
+   {
+    "id": "ca_ponytail",
+    "file": "hair/ponytail.glb",
+    "label": "High Ponytail",
+    "hides": [],
+    "colours": {
+     "hair": "Hair",
+     "secondary": "Hair ties"
+    },
+    "has_top": true
+   },
+   {
+    "id": "ca_short_spiky",
+    "file": "hair/short_spiky.glb",
+    "label": "Spiky Crop",
+    "hides": [],
+    "colours": {
+     "hair": "Hair",
+     "secondary": "Hair ties"
+    },
+    "has_top": true
+   },
+   {
+    "id": "ca_tousled",
+    "file": "hair/tousled.glb",
+    "label": "Tousled Mop",
+    "hides": [],
+    "colours": {
+     "hair": "Hair",
+     "secondary": "Hair ties"
+    },
+    "has_top": true
+   },
+   {
+    "id": "ca_undercut",
+    "file": "hair/undercut.glb",
+    "label": "Swoop Undercut",
+    "hides": [],
+    "colours": {
+     "hair": "Hair",
+     "secondary": "Hair ties"
+    },
+    "has_top": true
+   }
+  ],
+  "top": [
+   {
+    "id": "ca_apron_dress",
+    "file": "top/apron_dress.glb",
+    "label": "Apron Dress",
+    "hides": [
+     "Body_Torso",
+     "Body_Pelvis"
+    ],
+    "colours": {
+     "primary": "Dress",
+     "secondary": "Apron"
+    },
+    "materials": [
+     "primary",
+     "secondary"
+    ],
+    "replaces": [
+     "bottom"
+    ],
+    "variants": {
+     "sturdy": "top/sturdy/apron_dress.glb"
+    }
+   },
+   {
+    "id": "ca_blouse",
+    "file": "top/blouse.glb",
+    "label": "Puffy-Sleeve Blouse",
+    "hides": [
+     "Body_Torso"
+    ],
+    "colours": {
+     "primary": "Blouse",
+     "secondary": "Bodice"
+    },
+    "materials": [
+     "fixed_lace",
+     "primary",
+     "secondary"
+    ],
+    "variants": {
+     "sturdy": "top/sturdy/blouse.glb"
+    }
+   },
+   {
+    "id": "ca_cardigan",
+    "file": "top/cardigan.glb",
+    "label": "Snug Cardigan",
+    "hides": [
+     "Body_Torso",
+     "Body_UpperArms",
+     "Body_Forearms"
+    ],
+    "colours": {
+     "primary": "Cardigan",
+     "secondary": "Under-top"
+    },
+    "materials": [
+     "fixed_wood",
+     "primary",
+     "secondary"
+    ],
+    "variants": {
+     "sturdy": "top/sturdy/cardigan.glb"
+    }
+   },
+   {
+    "id": "ca_hooded_cloak",
+    "file": "top/hooded_cloak.glb",
+    "label": "Hooded Cloak",
+    "hides": [
+     "Body_Torso",
+     "Body_UpperArms",
+     "Body_Forearms"
+    ],
+    "colours": {
+     "primary": "Cloak",
+     "secondary": "Shirt"
+    },
+    "materials": [
+     "fixed_brass",
+     "primary",
+     "secondary"
+    ],
+    "variants": {
+     "sturdy": "top/sturdy/hooded_cloak.glb"
+    }
+   },
+   {
+    "id": "ca_overalls",
+    "file": "top/overalls.glb",
+    "label": "Farmer Overalls",
+    "hides": [
+     "Body_Torso",
+     "Body_Pelvis",
+     "Body_Thighs",
+     "Body_Shins"
+    ],
+    "colours": {
+     "primary": "Denim",
+     "secondary": "Shirt"
+    },
+    "materials": [
+     "fixed_brass",
+     "primary",
+     "secondary"
+    ],
+    "replaces": [
+     "bottom"
+    ],
+    "variants": {
+     "sturdy": "top/sturdy/overalls.glb"
+    }
+   },
+   {
+    "id": "ca_raincoat",
+    "file": "top/raincoat.glb",
+    "label": "Puddle Raincoat",
+    "hides": [
+     "Body_Torso",
+     "Body_UpperArms",
+     "Body_Forearms",
+     "Body_Pelvis"
+    ],
+    "colours": {
+     "primary": "Coat",
+     "secondary": "Toggles"
+    },
+    "materials": [
+     "primary",
+     "secondary"
+    ],
+    "variants": {
+     "sturdy": "top/sturdy/raincoat.glb"
+    }
+   },
+   {
+    "id": "ca_sweater",
+    "file": "top/sweater.glb",
+    "label": "Cosy Sweater",
+    "hides": [
+     "Body_Torso",
+     "Body_UpperArms",
+     "Body_Forearms"
+    ],
+    "colours": {
+     "primary": "Knit",
+     "secondary": "Ribbing & stripe"
+    },
+    "materials": [
+     "primary",
+     "secondary"
+    ],
+    "variants": {
+     "sturdy": "top/sturdy/sweater.glb"
+    }
+   },
+   {
+    "id": "ca_tshirt",
+    "file": "top/tshirt.glb",
+    "label": "Comfy Tee",
+    "hides": [
+     "Body_Torso"
+    ],
+    "colours": {
+     "primary": "Shirt",
+     "secondary": "Trim"
+    },
+    "materials": [
+     "primary",
+     "secondary"
+    ],
+    "variants": {
+     "sturdy": "top/sturdy/tshirt.glb"
+    }
+   },
+   {
+    "id": "ca_tunic",
+    "file": "top/tunic.glb",
+    "label": "Adventurer Tunic",
+    "hides": [
+     "Body_Torso",
+     "Body_UpperArms",
+     "Body_Forearms",
+     "Body_Pelvis"
+    ],
+    "colours": {
+     "primary": "Tunic",
+     "secondary": "Belt & cuffs"
+    },
+    "materials": [
+     "fixed_brass",
+     "fixed_leather",
+     "primary",
+     "secondary"
+    ],
+    "variants": {
+     "sturdy": "top/sturdy/tunic.glb"
+    }
+   },
+   {
+    "id": "ca_vest_shirt",
+    "file": "top/vest_shirt.glb",
+    "label": "Vest & Shirt",
+    "hides": [
+     "Body_Torso",
+     "Body_UpperArms"
+    ],
+    "colours": {
+     "primary": "Vest",
+     "secondary": "Shirt"
+    },
+    "materials": [
+     "fixed_brass",
+     "primary",
+     "secondary"
+    ],
+    "variants": {
+     "sturdy": "top/sturdy/vest_shirt.glb"
+    }
+   }
+  ],
+  "bottom": [
+   {
+    "id": "ca_bloomers",
+    "file": "bottom/bloomers.glb",
+    "label": "Puffy Pantaloons",
+    "hides": [
+     "Body_Pelvis",
+     "Body_Thighs",
+     "Body_Shins"
+    ],
+    "colours": {
+     "primary": "Pantaloons",
+     "secondary": "Cuffs"
+    },
+    "materials": [
+     "primary",
+     "secondary"
+    ],
+    "variants": {
+     "sturdy": "bottom/sturdy/bloomers.glb"
+    }
+   },
+   {
+    "id": "ca_long_skirt",
+    "file": "bottom/long_skirt.glb",
+    "label": "Meadow Maxi Skirt",
+    "hides": [
+     "Body_Pelvis",
+     "Body_Thighs"
+    ],
+    "colours": {
+     "primary": "Skirt",
+     "secondary": "Tiers"
+    },
+    "materials": [
+     "primary",
+     "secondary"
+    ],
+    "variants": {
+     "sturdy": "bottom/sturdy/long_skirt.glb"
+    }
+   },
+   {
+    "id": "ca_shorts",
+    "file": "bottom/shorts.glb",
+    "label": "Turn-up Shorts",
+    "hides": [
+     "Body_Pelvis"
+    ],
+    "colours": {
+     "primary": "Shorts",
+     "secondary": "Turn-ups"
+    },
+    "materials": [
+     "primary",
+     "secondary"
+    ],
+    "variants": {
+     "sturdy": "bottom/sturdy/shorts.glb"
+    }
+   },
+   {
+    "id": "ca_skirt",
+    "file": "bottom/skirt.glb",
+    "label": "Twirl Skirt",
+    "hides": [
+     "Body_Pelvis"
+    ],
+    "colours": {
+     "primary": "Skirt",
+     "secondary": "Band & hem"
+    },
+    "materials": [
+     "primary",
+     "secondary"
+    ],
+    "variants": {
+     "sturdy": "bottom/sturdy/skirt.glb"
+    }
+   },
+   {
+    "id": "ca_trousers",
+    "file": "bottom/trousers.glb",
+    "label": "Comfy Trousers",
+    "hides": [
+     "Body_Pelvis",
+     "Body_Thighs",
+     "Body_Shins"
+    ],
+    "colours": {
+     "primary": "Trousers",
+     "secondary": "Waistband"
+    },
+    "materials": [
+     "primary",
+     "secondary"
+    ],
+    "variants": {
+     "sturdy": "bottom/sturdy/trousers.glb"
+    }
+   },
+   {
+    "id": "ca_work_trousers",
+    "file": "bottom/work_trousers.glb",
+    "label": "Patched Work Trousers",
+    "hides": [
+     "Body_Pelvis",
+     "Body_Thighs",
+     "Body_Shins"
+    ],
+    "colours": {
+     "primary": "Trousers",
+     "secondary": "Knee patches"
+    },
+    "materials": [
+     "fixed_brass",
+     "fixed_leather",
+     "primary",
+     "secondary"
+    ],
+    "variants": {
+     "sturdy": "bottom/sturdy/work_trousers.glb"
+    }
+   }
+  ],
+  "shoes": [
+   {
+    "id": "ca_ankle_boots",
+    "file": "shoes/ankle_boots.glb",
+    "label": "Lace-up Ankle Boots",
+    "hides": [
+     "Body_Feet"
+    ],
+    "colours": {
+     "primary": "Boots",
+     "secondary": "Sole"
+    },
+    "materials": [
+     "primary",
+     "secondary"
+    ],
+    "variants": {
+     "sturdy": "shoes/sturdy/ankle_boots.glb"
+    }
+   },
+   {
+    "id": "ca_boots",
+    "file": "shoes/boots.glb",
+    "label": "Tall Boots",
+    "hides": [
+     "Body_Feet",
+     "Body_Shins"
+    ],
+    "colours": {
+     "primary": "Leather",
+     "secondary": "Sole & cuff"
+    },
+    "materials": [
+     "primary",
+     "secondary"
+    ],
+    "variants": {
+     "sturdy": "shoes/sturdy/boots.glb"
+    }
+   },
+   {
+    "id": "ca_clogs",
+    "file": "shoes/clogs.glb",
+    "label": "Wooden Clogs",
+    "hides": [
+     "Body_Feet"
+    ],
+    "colours": {
+     "primary": "Clog upper"
+    },
+    "materials": [
+     "fixed_wood",
+     "primary"
+    ],
+    "variants": {
+     "sturdy": "shoes/sturdy/clogs.glb"
+    }
+   },
+   {
+    "id": "ca_slip_ons",
+    "file": "shoes/slip_ons.glb",
+    "label": "Rounded Slip-ons",
+    "hides": [
+     "Body_Feet"
+    ],
+    "colours": {
+     "primary": "Shoes",
+     "secondary": "Toe cap & sole"
+    },
+    "materials": [
+     "primary",
+     "secondary"
+    ],
+    "variants": {
+     "sturdy": "shoes/sturdy/slip_ons.glb"
+    }
+   },
+   {
+    "id": "ca_slippers",
+    "file": "shoes/slippers.glb",
+    "label": "Fluffy Slippers",
+    "hides": [
+     "Body_Feet"
+    ],
+    "colours": {
+     "primary": "Fluff",
+     "secondary": "Pompom & sole"
+    },
+    "materials": [
+     "primary",
+     "secondary"
+    ],
+    "variants": {
+     "sturdy": "shoes/sturdy/slippers.glb"
+    }
+   },
+   {
+    "id": "ca_wellies",
+    "file": "shoes/wellies.glb",
+    "label": "Puddle Wellies",
+    "hides": [
+     "Body_Feet",
+     "Body_Shins"
+    ],
+    "colours": {
+     "primary": "Rubber",
+     "secondary": "Trim & sole"
+    },
+    "materials": [
+     "primary",
+     "secondary"
+    ],
+    "variants": {
+     "sturdy": "shoes/sturdy/wellies.glb"
+    }
+   }
+  ],
+  "hat": [
+   {
+    "id": "ca_bandana",
+    "file": "hat/bandana.glb",
+    "label": "Polka Bandana",
+    "hides": [
+     "HairTop"
+    ],
+    "colours": {
+     "primary": "Bandana",
+     "secondary": "Dots"
+    },
+    "materials": [
+     "primary",
+     "secondary"
+    ]
+   },
+   {
+    "id": "ca_beanie",
+    "file": "hat/beanie.glb",
+    "label": "Cosy Beanie",
+    "hides": [
+     "HairTop"
+    ],
+    "colours": {
+     "primary": "Knit",
+     "secondary": "Cuff & pompom"
+    },
+    "materials": [
+     "primary",
+     "secondary"
+    ]
+   },
+   {
+    "id": "ca_bear_hat",
+    "file": "hat/bear_hat.glb",
+    "label": "Bear-ear Hat",
+    "hides": [
+     "HairTop"
+    ],
+    "colours": {
+     "primary": "Fur",
+     "secondary": "Inner ears"
+    },
+    "materials": [
+     "primary",
+     "secondary"
+    ]
+   },
+   {
+    "id": "ca_beret",
+    "file": "hat/beret.glb",
+    "label": "Painter's Beret",
+    "hides": [
+     "HairTop"
+    ],
+    "colours": {
+     "primary": "Beret",
+     "secondary": "Band"
+    },
+    "materials": [
+     "primary",
+     "secondary"
+    ]
+   },
+   {
+    "id": "ca_cap",
+    "file": "hat/cap.glb",
+    "label": "Newsboy Cap",
+    "hides": [
+     "HairTop"
+    ],
+    "colours": {
+     "primary": "Cap",
+     "secondary": "Peak & button"
+    },
+    "materials": [
+     "primary",
+     "secondary"
+    ]
+   },
+   {
+    "id": "ca_flower_crown",
+    "file": "hat/flower_crown.glb",
+    "label": "Flower Crown",
+    "hides": [],
+    "colours": {
+     "primary": "Flowers A",
+     "secondary": "Flowers B"
+    },
+    "materials": [
+     "fixed_leaf",
+     "fixed_yellow",
+     "primary",
+     "secondary"
+    ]
+   },
+   {
+    "id": "ca_rain_hat",
+    "file": "hat/rain_hat.glb",
+    "label": "Sou'wester Rain Hat",
+    "hides": [
+     "HairTop"
+    ],
+    "colours": {
+     "primary": "Oilskin",
+     "secondary": "Band"
+    },
+    "materials": [
+     "primary",
+     "secondary"
+    ]
+   },
+   {
+    "id": "ca_straw_hat",
+    "file": "hat/straw_hat.glb",
+    "label": "Straw Sun Hat",
+    "hides": [
+     "HairTop"
+    ],
+    "colours": {
+     "primary": "Straw",
+     "secondary": "Ribbon"
+    },
+    "materials": [
+     "fixed_pink",
+     "fixed_yellow",
+     "primary",
+     "secondary"
+    ]
+   },
+   {
+    "id": "ca_witch_hat",
+    "file": "hat/witch_hat.glb",
+    "label": "Wide-brim Witchy Hat",
+    "hides": [
+     "HairTop"
+    ],
+    "colours": {
+     "primary": "Hat",
+     "secondary": "Band"
+    },
+    "materials": [
+     "fixed_brass",
+     "primary",
+     "secondary"
+    ]
+   }
+  ],
+  "acc": [
+   {
+    "id": "ca_beard",
+    "file": "acc/beard.glb",
+    "label": "Bushy Beard",
+    "hides": [],
+    "colours": {
+     "hair": "Beard (hair colour)"
+    },
+    "materials": [
+     "hair"
+    ]
+   },
+   {
+    "id": "ca_glasses",
+    "file": "acc/glasses.glb",
+    "label": "Round Glasses",
+    "hides": [],
+    "colours": {
+     "primary": "Frames"
+    },
+    "materials": [
+     "primary"
+    ]
+   },
+   {
+    "id": "ca_satchel",
+    "file": "acc/satchel.glb",
+    "label": "Forager's Satchel",
+    "hides": [],
+    "colours": {
+     "primary": "Bag",
+     "secondary": "Flap"
+    },
+    "materials": [
+     "fixed_brass",
+     "fixed_leather",
+     "primary",
+     "secondary"
+    ],
+    "variants": {
+     "sturdy": "acc/sturdy/satchel.glb"
+    }
+   },
+   {
+    "id": "ca_scarf",
+    "file": "acc/scarf.glb",
+    "label": "Knitted Scarf",
+    "hides": [],
+    "colours": {
+     "primary": "Scarf",
+     "secondary": "Stripes"
+    },
+    "materials": [
+     "primary",
+     "secondary"
+    ],
+    "variants": {
+     "sturdy": "acc/sturdy/scarf.glb"
+    }
+   }
+  ]
+ },
+ "slot_colours": {
+  "body": [
+   "skin",
+   "skin"
+  ],
+  "face": [
+   "skin",
+   "skin"
+  ],
+  "hair": [
+   "hair_color",
+   "hair_color2"
+  ],
+  "top": [
+   "top_color",
+   "top_color2"
+  ],
+  "bottom": [
+   "legs_color",
+   "legs_color2"
+  ],
+  "shoes": [
+   "shoes_color",
+   "shoes_color2"
+  ],
+  "hat": [
+   "hat_color",
+   "hat_color2"
+  ],
+  "acc": [
+   "acc_color",
+   "acc_color2"
+  ]
+ },
+ "defaults": {
+  "skin": "#f6c8a2",
+  "hair_color": "#7a4a2c",
+  "hair_color2": "#e07a8a",
+  "eye_color": "#4a7fbf",
+  "top_color": "#8fb07a",
+  "top_color2": "#f2e6c8",
+  "legs_color": "#6b4632",
+  "legs_color2": "#e2c17a",
+  "shoes_color": "#6b4632",
+  "shoes_color2": "#3d3d44",
+  "hat_color": "#e2c17a",
+  "hat_color2": "#a83a32",
+  "acc_color": "#a83a32",
+  "acc_color2": "#f2e6c8"
+ },
+ "palettes": {
+  "skin": [
+   "#ffe6d2",
+   "#fcd5b8",
+   "#f6c8a2",
+   "#eab48c",
+   "#d89c6e",
+   "#bf8258",
+   "#9c6440",
+   "#7a4a2e",
+   "#5a3622"
+  ],
+  "hair": [
+   "#2a2321",
+   "#4b3024",
+   "#7a4a2c",
+   "#a0472a",
+   "#d0702e",
+   "#e8c473",
+   "#f3e8c8",
+   "#9a9a9e",
+   "#f0f0f0",
+   "#f08cb4",
+   "#5a8ee0",
+   "#5fb06a",
+   "#8a5ac8",
+   "#2f8f8f"
+  ],
+  "eye": [
+   "#4a3426",
+   "#7a5432",
+   "#3f7fbf",
+   "#4f9a48",
+   "#2e8b8b",
+   "#6b6f7a",
+   "#8a5ac8",
+   "#c4622d"
+  ],
+  "cloth": [
+   "#f2e6c8",
+   "#e2c17a",
+   "#d9a42b",
+   "#c4622d",
+   "#a83a32",
+   "#e07a8a",
+   "#f4b6c2",
+   "#8e2f5a",
+   "#a48ad6",
+   "#5f3c7a",
+   "#2f4170",
+   "#6fa8dc",
+   "#2e8b8b",
+   "#8fb07a",
+   "#4f9a48",
+   "#2f5e3a",
+   "#6b7a3a",
+   "#6b4632",
+   "#3d3d44",
+   "#6f7b8a",
+   "#f4f4f0"
+  ]
+ },
+ "looks": {
+  "maple": {
+   "body": "ca_sturdy",
+   "face": "ca_round",
+   "hair": "ca_man_bun",
+   "top": "ca_apron_dress",
+   "bottom": "none",
+   "shoes": "ca_ankle_boots",
+   "hat": "none",
+   "acc": [],
+   "skin": "#eab48c",
+   "hair_color": "#a0472a",
+   "hair_color2": "#e2c17a",
+   "eye_color": "#7a5432",
+   "top_color": "#6b4632",
+   "top_color2": "#e07a8a",
+   "shoes_color": "#6b4632",
+   "shoes_color2": "#3d3d44",
+   "note": "Baker. Brown dress + big dusty-rose apron, auburn bun."
+  },
+  "brann": {
+   "body": "ca_sturdy",
+   "face": "ca_square",
+   "hair": "ca_undercut",
+   "top": "ca_vest_shirt",
+   "bottom": "ca_work_trousers",
+   "shoes": "ca_boots",
+   "hat": "none",
+   "acc": [
+    "ca_beard"
+   ],
+   "scale": 1.12,
+   "skin": "#9c6440",
+   "hair_color": "#2a2321",
+   "hair_color2": "#c4622d",
+   "eye_color": "#4a3426",
+   "top_color": "#6b4632",
+   "top_color2": "#f2e6c8",
+   "legs_color": "#3d3d44",
+   "legs_color2": "#6b4632",
+   "shoes_color": "#3d3d44",
+   "shoes_color2": "#2a2321",
+   "acc_color": "#2a2321",
+   "acc_color2": "#c4622d",
+   "note": "Blacksmith. Leather vest (apron stand-in) over shirt, charcoal patched trousers, braided black beard with copper beads."
+  },
+  "posy": {
+   "body": "ca_slim",
+   "face": "ca_heart",
+   "hair": "ca_long_wavy",
+   "top": "ca_blouse",
+   "bottom": "ca_trousers",
+   "shoes": "ca_slip_ons",
+   "hat": "ca_witch_hat",
+   "acc": [
+    "ca_glasses",
+    "ca_scarf"
+   ],
+   "skin": "#f6c8a2",
+   "hair_color": "#f08cb4",
+   "eye_color": "#8a5ac8",
+   "top_color": "#a48ad6",
+   "top_color2": "#5f3c7a",
+   "legs_color": "#5f3c7a",
+   "legs_color2": "#e2c17a",
+   "shoes_color": "#e07a8a",
+   "shoes_color2": "#5f3c7a",
+   "hat_color": "#a48ad6",
+   "hat_color2": "#e07a8a",
+   "acc_color": "#e2c17a",
+   "acc_color2": "#e07a8a",
+   "note": "Tailor. Lavender puff-sleeve blouse, plum trousers, floppy pointed hat, round specs, tape-measure scarf."
+  },
+  "fennick": {
+   "body": "ca_slim",
+   "face": "ca_oval",
+   "hair": "ca_short_spiky",
+   "top": "ca_vest_shirt",
+   "bottom": "ca_work_trousers",
+   "shoes": "ca_ankle_boots",
+   "hat": "none",
+   "acc": [
+    "ca_satchel"
+   ],
+   "skin": "#d89c6e",
+   "hair_color": "#d0702e",
+   "eye_color": "#2e8b8b",
+   "top_color": "#2e8b8b",
+   "top_color2": "#d9a42b",
+   "legs_color": "#6b4632",
+   "legs_color2": "#d9a42b",
+   "shoes_color": "#6b4632",
+   "shoes_color2": "#3d3d44",
+   "acc_color": "#d9a42b",
+   "acc_color2": "#6b4632",
+   "note": "Shopkeeper. Teal waistcoat over mustard shirt, pocket trousers, satchel, spiky ginger hair."
+  },
+  "barnaby": {
+   "body": "ca_slim",
+   "face": "ca_round",
+   "hair": "ca_tousled",
+   "top": "ca_sweater",
+   "bottom": "ca_trousers",
+   "shoes": "ca_wellies",
+   "hat": "ca_rain_hat",
+   "acc": [
+    "ca_beard"
+   ],
+   "scale": 0.92,
+   "skin": "#f6c8a2",
+   "hair_color": "#f0f0f0",
+   "eye_color": "#3f7fbf",
+   "top_color": "#2f4170",
+   "top_color2": "#6f7b8a",
+   "legs_color": "#6b7a3a",
+   "legs_color2": "#6b7a3a",
+   "shoes_color": "#6b7a3a",
+   "shoes_color2": "#3d3d44",
+   "hat_color": "#d9a42b",
+   "hat_color2": "#d9a42b",
+   "acc_color": "#f0f0f0",
+   "acc_color2": "#f0f0f0",
+   "note": "Old fisher. Navy jumper, olive waders (trousers + wellies), mustard rain hat, huge white beard."
+  },
+  "juniper": {
+   "body": "ca_slim",
+   "face": "ca_heart",
+   "hair": "ca_bob",
+   "top": "ca_hooded_cloak",
+   "bottom": "ca_trousers",
+   "shoes": "ca_boots",
+   "hat": "ca_flower_crown",
+   "acc": [
+    "ca_satchel"
+   ],
+   "scale": 0.92,
+   "skin": "#bf8258",
+   "hair_color": "#5fb06a",
+   "eye_color": "#4f9a48",
+   "top_color": "#4f9a48",
+   "top_color2": "#8fb07a",
+   "legs_color": "#6b4632",
+   "legs_color2": "#6b4632",
+   "shoes_color": "#6b4632",
+   "shoes_color2": "#3d3d44",
+   "hat_color": "#f4b6c2",
+   "hat_color2": "#f2e6c8",
+   "acc_color": "#e2c17a",
+   "acc_color2": "#8fb07a",
+   "note": "Herbalist. Moss cloak over sage shirt, mossy green bob, flower crown, herb satchel."
+  },
+  "rowan": {
+   "body": "ca_slim",
+   "face": "ca_square",
+   "hair": "ca_tousled",
+   "top": "ca_overalls",
+   "bottom": "none",
+   "shoes": "ca_boots",
+   "hat": "none",
+   "acc": [],
+   "skin": "#7a4a2e",
+   "hair_color": "#e8c473",
+   "eye_color": "#7a5432",
+   "top_color": "#2f5e3a",
+   "top_color2": "#c4622d",
+   "shoes_color": "#6b4632",
+   "shoes_color2": "#3d3d44",
+   "note": "Carpenter. Forest-green dungarees over burnt-orange shirt, honey-blond mop."
+  },
+  "orrin": {
+   "body": "ca_slim",
+   "face": "ca_oval",
+   "hair": "ca_long_wavy",
+   "top": "ca_hooded_cloak",
+   "bottom": "ca_trousers",
+   "shoes": "ca_slip_ons",
+   "hat": "ca_witch_hat",
+   "acc": [
+    "ca_glasses",
+    "ca_beard"
+   ],
+   "scale": 1.06,
+   "skin": "#ffe0c6",
+   "hair_color": "#9a9a9e",
+   "eye_color": "#6b6f7a",
+   "top_color": "#6fa8dc",
+   "top_color2": "#2f4170",
+   "legs_color": "#3d3d44",
+   "legs_color2": "#3d3d44",
+   "shoes_color": "#2f4170",
+   "shoes_color2": "#3d3d44",
+   "hat_color": "#2f4170",
+   "hat_color2": "#c0c4cc",
+   "acc_color": "#c0c4cc",
+   "acc_color2": "#9a9a9e",
+   "note": "Librarian/stargazer. Midnight coat (shirt) under sky-blue mantle, slouching pointed hat, specs, long grey beard."
+  },
+  "pip": {
+   "body": "ca_slim",
+   "face": "ca_round",
+   "hair": "ca_pigtails",
+   "top": "ca_tunic",
+   "bottom": "ca_shorts",
+   "shoes": "ca_ankle_boots",
+   "hat": "ca_bear_hat",
+   "acc": [
+    "ca_satchel"
+   ],
+   "scale": 0.74,
+   "skin": "#eab48c",
+   "hair_color": "#a0472a",
+   "hair_color2": "#d9a42b",
+   "eye_color": "#7a5432",
+   "top_color": "#e07a8a",
+   "top_color2": "#d9a42b",
+   "legs_color": "#6fa8dc",
+   "legs_color2": "#6fa8dc",
+   "shoes_color": "#6b4632",
+   "shoes_color2": "#3d3d44",
+   "hat_color": "#c4622d",
+   "hat_color2": "#f2e6c8",
+   "acc_color": "#d9a42b",
+   "acc_color2": "#6b4632",
+   "note": "Kid. Scale the whole model ~0.74 (head already large). Rose tunic, blue shorts, orange bear-ear hat, explorer satchel."
+  },
+  "marigold": {
+   "body": "ca_sturdy",
+   "face": "ca_heart",
+   "hair": "ca_curly_puff",
+   "top": "ca_blouse",
+   "bottom": "ca_long_skirt",
+   "shoes": "ca_ankle_boots",
+   "hat": "ca_bandana",
+   "acc": [],
+   "skin": "#55331f",
+   "hair_color": "#e8c473",
+   "eye_color": "#c4622d",
+   "top_color": "#d9a42b",
+   "top_color2": "#a83a32",
+   "legs_color": "#a83a32",
+   "legs_color2": "#f2e6c8",
+   "shoes_color": "#6b4632",
+   "shoes_color2": "#3d3d44",
+   "hat_color": "#a83a32",
+   "hat_color2": "#f2e6c8",
+   "note": "Tavern keeper. Marigold bodice blouse, deep red maxi skirt, red head-scarf over golden curls."
+  }
+ },
+ "notes": "material name of each surface = colour role (skin, hair, eye, primary, secondary, fixed_*); final colour = role colour x vertex colour COLOR_0. 'hides' lists Body_* meshes (and HairTop) to hide; 'replaces' lists slots to hide entirely; 'variants' maps a body build to its fitted file."
+}

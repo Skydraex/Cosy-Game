@@ -32,9 +32,9 @@ static func pick(rng: RandomNumberGenerator, _mgr) -> Dictionary:
 
 func build() -> void:
 	linger = 7.0
-	_glow = EvFx.ground_glow(R + 0.6, Color(0.7, 0.5, 1.0, 0.4), null, 1.0)
+	_glow = EvFx.ground_glow(R + 0.6, Color(0.55, 0.4, 0.95, 0.22), null, 1.0, true)
 	add_child(_glow)
-	var ring_line := EvFx.ground_glow(R + 0.3, Color(0.8, 0.65, 1.0, 0.7), EvFx.ring_tex(), 1.0)
+	var ring_line := EvFx.ground_glow(R + 0.3, Color(0.75, 0.6, 1.0, 0.45), EvFx.ring_tex(), 1.0, true)
 	ring_line.name = "RingLine"
 	add_child(ring_line)
 	_ring = Node3D.new()
@@ -69,6 +69,7 @@ func build() -> void:
 	_bar.color = Color("c59bff")
 	_bar.position = Vector3(0, 3.2, 0)
 	_bar.value = 0.0
+	_bar.visible = false
 	add_child(_bar)
 	var t := EvFx.title_label("Fairy Ring", Color("f3e6ff"), 44)
 	t.position = Vector3(0, 3.8, 0)
@@ -178,10 +179,13 @@ func on_fx(fx_name: String, args: Array) -> void:
 func on_data(key: String, value) -> void:
 	match key:
 		"magic":
-			if _bar: _bar.set_value(float(value))
+			if _bar:
+				_bar.set_value(float(value))
+				_bar.visible = float(value) > 0.0 and not _blessed
 		"blessed":
 			if bool(value) and not _blessed:
 				_blessed = true
+				if _bar: _bar.visible = false
 				if fresh() and is_inside_tree():
 					EvFx.burst(self, global_position + Vector3(0, 1.5, 0), Color("e6ccff"), 120, 8.0, 0.4)
 					EvFx.play("chime", global_position, 0.0, 1.1)

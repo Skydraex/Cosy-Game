@@ -19,13 +19,13 @@ const RIDGE := {3: 2.4, 5: 3.3, 10: 5.0}
 ## Blueprints (item id == blueprint id). cost = materials consumed on construction (plus the blueprint).
 const BLUEPRINTS := [
 	{"id": "blueprint_room_3x3", "name": "Cosy Nook Blueprint", "size": 3, "price": 400,
-		"cost": {"plank": 20, "stone": 15}, "xp": 60,
+		"cost": {"plank": 20, "stone": 15}, "xp": 60, "note": "Cosy! Perfect for a reading nook or a very small party. - R :)",
 		"desc": "A snug 3×3 room (4.5 m). Attach it to a doorway of your house."},
 	{"id": "blueprint_room_5x5", "name": "Family Room Blueprint", "size": 5, "price": 1200,
-		"cost": {"plank": 40, "stone": 30, "oak_log": 10}, "xp": 150,
+		"cost": {"plank": 40, "stone": 30, "oak_log": 10}, "xp": 150, "note": "Room for a table AND friends! - R",
 		"desc": "A roomy 5×5 room (7.5 m) with space for a proper kitchen or bedroom."},
 	{"id": "blueprint_room_10x10", "name": "Great Hall Blueprint", "size": 10, "price": 4000,
-		"cost": {"plank": 80, "stone": 60, "oak_log": 25, "iron_bar": 8}, "xp": 400,
+		"cost": {"plank": 80, "stone": 60, "oak_log": 25, "iron_bar": 8}, "xp": 400, "note": "A GRAND HALL. You could fit a dance in here. Marigold already asked. - R",
 		"desc": "A grand 10×10 hall (15 m) under a sweeping roof."},
 ]
 
@@ -38,7 +38,6 @@ const STYLES := [
 
 static var _scenes: Dictionary = {}
 static var _prepared: Dictionary = {}
-static var mat_main: ShaderMaterial = null
 static var mat_glass: ShaderMaterial = null
 
 static func blueprint(id: String) -> Dictionary:
@@ -74,14 +73,92 @@ static func icon_path(id: String) -> String:
 	return shared if ResourceLoader.exists(shared) else DIR + "icons/%s.png" % id
 
 # ------------------------------------------------------------------ materials
+## Surface table: glTF material name (from tools/housing) -> texture-set candidates (first one present wins),
+## tint (0 none, 1 plaster, 2 roof), base colour (fallback, or multiplier for tint-ready sets) and extras.
+const TEX_DIR := "res://assets/textures/"
+const SURFACES := {
+	"hs_plaster": {"sets": ["plaster", "plaster_clean"], "tint": 1, "color": Color(1, 1, 1), "fallback": Color("#f2e7d3"), "base_dirt": 1.0, "normal": 0.7},
+	"hs_timber": {"sets": ["wood_beam"], "color": Color(1, 1, 1), "fallback": Color("#5e3a24")},
+	"hs_wood": {"sets": ["wood_beam_honey", "wood_beam"], "color": Color(1.3, 1.18, 1.02), "fallback": Color("#8c5a36")},
+	"hs_door": {"sets": ["wood_beam_honey", "wood_beam"], "color": Color(1.45, 1.12, 0.88), "fallback": Color("#a5683a")},
+	"hs_floor": {"sets": ["wood_planks"], "color": Color(1, 1, 1), "fallback": Color("#b9824a")},
+	"hs_stone": {"sets": ["fieldstone", "stone_foundation", "cobble"], "color": Color(1, 1, 1), "fallback": Color("#c2b4a0")},
+	"hs_roof": {"sets": ["roof_shingle_slate", "roof_shingle_clay", "roof_slate"], "tint": 2, "color": Color(1, 1, 1), "fallback": Color(1, 1, 1), "moss": 0.5},
+	"hs_thatch": {"sets": ["thatch", "thatch_straw"], "color": Color("#e8c27c"), "fallback": Color("#d9b062"), "normal": 1.2},
+	"hs_paint": {"sets": ["wood_planks_painted"], "tint": 2, "color": Color(1, 1, 1), "fallback": Color(1, 1, 1)},
+	"hs_metal": {"sets": ["metal_iron"], "color": Color(1, 1, 1), "fallback": Color("#4b4450"), "metallic": 0.5, "rough": 0.45},
+	"hs_brass": {"sets": ["metal_brass"], "color": Color(1, 1, 1), "fallback": Color("#e0b550"), "metallic": 0.7, "rough": 0.35},
+	"hs_main": {"sets": [], "color": Color(1, 1, 1)},
+}
+
+static var _mats: Dictionary = {}
+static var mat_fire: ShaderMaterial = null
+static var _shader: Shader = null
+
 static func _ensure_mats() -> void:
-	if mat_main: return
-	var sh: Shader = load("res://src/housing/house.gdshader")
-	mat_main = ShaderMaterial.new()
-	mat_main.shader = sh
+	if _shader: return
+	_shader = load("res://src/housing/house.gdshader")
 	mat_glass = ShaderMaterial.new()
-	mat_glass.shader = sh
+	mat_glass.shader = _shader
 	mat_glass.set_shader_parameter("is_glass", true)
+	mat_fire = ShaderMaterial.new()
+	var fs := Shader.new()
+	fs.code = """shader_type spatial;
+render_mode unshaded, cull_disabled, shadows_disabled;
+varying vec3 wp;
+void vertex() { wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; }
+void fragment() {
+	float f = 0.75 + 0.25 * sin(TIME * 13.0 + wp.x * 9.0) * sin(TIME * 7.3 + wp.z * 5.0);
+	vec3 hot = vec3(1.0, 0.86, 0.45);
+	vec3 warm = vec3(1.0, 0.45, 0.12);
+	ALBEDO = mix(warm, hot, COLOR.g) * 2.2 * f;
+}"""
+	mat_fire.shader = fs
+
+## The ShaderMaterial for a kit surface (shared by every room).
+static func surface_material(mname: String) -> ShaderMaterial:
+	_ensure_mats()
+	var key := mname
+	for k in SURFACES:
+		if mname.begins_with(k): key = k
+	if mname.begins_with("hs_glass"): return mat_glass
+	if mname.begins_with("hs_fire"): return mat_fire
+	if _mats.has(key): return _mats[key]
+	var d: Dictionary = SURFACES.get(key, SURFACES.hs_main)
+	var m := ShaderMaterial.new()
+	m.shader = _shader
+	m.set_shader_parameter("tint_mode", int(d.get("tint", 0)))
+	m.set_shader_parameter("base_dirt", float(d.get("base_dirt", 0.0)))
+	m.set_shader_parameter("moss_amount", float(d.get("moss", 0.0)))
+	m.set_shader_parameter("metallic", float(d.get("metallic", 0.0)))
+	m.set_shader_parameter("roughness", float(d.get("rough", 0.85)))
+	var got := false
+	for set_name in d.get("sets", []):
+		var tres := TEX_DIR + "%s/%s.tres" % [set_name, set_name]
+		if not ResourceLoader.exists(tres): continue
+		var sm := load(tres) as StandardMaterial3D
+		if sm == null or sm.albedo_texture == null: continue
+		m.set_shader_parameter("albedo_tex", sm.albedo_texture)
+		m.set_shader_parameter("use_albedo_tex", true)
+		if sm.normal_texture:
+			m.set_shader_parameter("normal_tex", sm.normal_texture)
+			m.set_shader_parameter("use_normal_tex", true)
+			m.set_shader_parameter("normal_strength", float(d.get("normal", 0.9)))
+		if sm.roughness_texture:
+			m.set_shader_parameter("roughness_tex", sm.roughness_texture)
+			m.set_shader_parameter("use_roughness_tex", true)
+		if sm.ao_texture:
+			m.set_shader_parameter("ao_tex", sm.ao_texture)
+			m.set_shader_parameter("use_ao_tex", true)
+		m.set_shader_parameter("uv1_scale", sm.uv1_scale)
+		m.set_shader_parameter("tex_variation", 0.3)
+		m.set_shader_parameter("albedo", d.get("color", Color.WHITE))
+		got = true
+		break
+	if not got:
+		m.set_shader_parameter("albedo", d.get("fallback", d.get("color", Color.WHITE)))
+	_mats[key] = m
+	return m
 
 static func set_night(v: float) -> void:
 	_ensure_mats()
@@ -108,9 +185,9 @@ static func _swap_materials(n: Node) -> void:
 		var mesh: Mesh = (n as MeshInstance3D).mesh
 		if mesh:
 			for s in mesh.get_surface_count():
-				var m := mesh.surface_get_material(s)
-				var nm := String(m.resource_name) if m else ""
-				mesh.surface_set_material(s, mat_glass if nm.begins_with("hs_glass") else mat_main)
+				var m: Material = mesh.surface_get_material(s)
+				var nm := String(m.resource_name) if m else "hs_main"
+				mesh.surface_set_material(s, surface_material(nm))
 	for c in n.get_children():
 		_swap_materials(c)
 

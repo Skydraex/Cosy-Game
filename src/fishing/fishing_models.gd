@@ -200,13 +200,19 @@ static func rod_model(rod_id: String) -> String:
 	var base := ROD_DIR + "fishing_rod.glb"
 	if rod_id != "fishing_rod" and ResourceLoader.exists(p):
 		var cm = load("res://src/player/character_model.gd")
-		if cm and cm.get_script_constant_map().get("GRIPS", {}).has(rod_id):
+		if cm and cm.has_method("has_grip"):
+			if cm.has_grip(rod_id): return p
+		elif cm and cm.get_script_constant_map().get("GRIPS", {}).has(rod_id):
 			return p
 	return base
 
 ## World position of the rod tip if the player holds a rod model, else an estimate.
 static func rod_tip(player: Node3D) -> Vector3:
 	if player == null or not is_instance_valid(player): return Vector3.ZERO
+	if player.has_method("get_held_node"):
+		var h = player.get_held_node()
+		if h is Node3D and (h as Node3D).is_inside_tree():
+			return (h as Node3D).global_transform * Vector3(0, 2.45, 0)
 	var model = player.get("model")
 	if model is Node3D:
 		var held = model.get("_held_root")

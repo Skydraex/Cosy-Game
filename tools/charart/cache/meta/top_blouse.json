@@ -9,7 +9,7 @@
  },
  "slot": "top",
  "id": "blouse",
- "tris": 8958,
+ "tris": 8916,
  "materials": [
   "fixed_lace",
   "primary",

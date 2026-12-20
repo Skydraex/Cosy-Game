@@ -4,6 +4,9 @@ extends RefCounted
 ## offers play_sfx, else Gameplay's procedural Sfx), water ripples/splashes/popups (GameplayFx),
 ## and a few drawing helpers for the 2D overlays (stars).
 
+## Audio-team names without a procedural Sfx twin.
+const SFX_FALLBACK := {"plop": "bite", "jump": "splash", "catch_rare": "catch", "pool": "sparkle"}
+
 static func _audio() -> Node:
 	var tree := Engine.get_main_loop() as SceneTree
 	if tree == null: return null
@@ -15,7 +18,7 @@ static func sound(name: String, pos = null, volume_db := 0.0, pitch := 1.0) -> v
 	if a and a.has_method("play_sfx"):
 		a.play_sfx("fishing_" + name, pos, volume_db, pitch)
 		return
-	Sfx.play(name, pos, volume_db, pitch)
+	Sfx.play(SFX_FALLBACK.get(name, name), pos, volume_db, pitch)
 
 static func ripple(pos: Vector3, radius := 1.2, secs := 1.4, alpha := 0.55) -> void:
 	GameplayFx.ripple(pos, radius, secs, alpha)

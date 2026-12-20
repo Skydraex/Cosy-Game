@@ -18,6 +18,15 @@ func _build_visual() -> void:
 		m.scale *= s
 		m.rotation.y = rng.randf() * TAU
 		visual.add_child(m)
+	GameplayAssets.lookdev(visual)
+	if def.has("glow"):
+		var l := OmniLight3D.new()
+		l.light_color = def.glow
+		l.light_energy = 0.7
+		l.omni_range = 3.0
+		l.position = Vector3(0, 0.5, 0)
+		l.shadow_enabled = false
+		visual.add_child(l)
 	_base_scale = visual.scale
 	GameplayAssets.set_visibility_range(visual, 140.0 if kind == "berry_bush" else 90.0)
 	if kind != "berry_bush":
@@ -43,6 +52,12 @@ func _fallback(empty: bool) -> Node3D:
 		"mushroom": return GameplayAssets.build_mushrooms()
 		"flower": return GameplayAssets.build_flowers(Color("f2a6c8"))
 		"herb": return GameplayAssets.build_flowers(Color("b6e08a"))
+		"moonpetal":
+			var f := GameplayAssets.build_flowers(Color("eef4ff"))
+			for c in f.get_children():
+				if c is MeshInstance3D and (c as MeshInstance3D).mesh is SphereMesh:
+					c.material_override = GameplayAssets.mat(Color("eef4ff"), 0.4, 1.5)
+			return f
 		_: return GameplayAssets.build_grass()
 
 func get_interact_position() -> Vector3:
@@ -55,7 +70,7 @@ func _on_hit_fx(_player, _local: bool) -> void:
 	var c: Color = def.get("fx", Color("8cc063"))
 	var p := global_position + Vector3(0, 0.45, 0)
 	GameplayFx.burst(p, "petals" if kind == "flower" else "leaves", c, 10, 0.8)
-	Sfx.play("rustle", p)
+	Sfx.play("leaf_rustle", p)
 	GameplayFx.shake(visual, 0.12, 0.3)
 
 func _on_deplete_fx(instant: bool, _peer: int) -> void:

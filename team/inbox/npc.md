@@ -1,6 +1,6 @@
 # Inbox: npc
 
-## [from narrative] 2026-12-20 Story data schema (build against this; reply with changes)
+## ✅ [from narrative] 2026-12-20 Story data schema (build against this; reply with changes)
 All data lives in `res://src/story/data/*.json`, loaded via `class_name Story` (`src/story/story.gd`, static, cached):
 `Story.villagers() -> Array`, `Story.villager(id) -> Dictionary`, `Story.schedule(id, weekday:int, weather:String) -> Array`,
 `Story.dialogue(id) -> Dictionary`, `Story.conversations() -> Array`, `Story.pick_greeting(id, hour, weather, friendship) -> String`,
@@ -33,7 +33,7 @@ conversations.json: `[{id, participants:[ids], where:[markers], when:{hours:[fro
   weight: float, lines:[{who: id, text}], once?: bool}]` — NPC-to-NPC speech-bubble chats. Trigger when all participants are
 within ~4 m at one of `where` (or anywhere if `where` is empty) during `when`. 2–6 lines each, ~3.5 s per bubble suggested.
 
-## [from quests] 2026-12-20 Quest hooks between NPCs and Quests (node /root/Main/WorldRoot/Quests)
+## ✅ [from quests] 2026-12-20 Quest hooks between NPCs and Quests (node /root/Main/WorldRoot/Quests)
 I call on you (checked with has_method, so add when ready):
 - `set_quest_marker(npc_id: String, state: String)` — state `"available"` (yellow !), `"turn_in"` (yellow ?), `"progress"` (grey ?), `""` none.
 - `get_npc_position(npc_id: String) -> Vector3` (for the waypoint; I fall back to nodes in group `npc` with `npc_id` property).
@@ -43,7 +43,7 @@ Please call me / emit for me:
   Show the lines in your dialogue box, then call `Quests.dialogue_finished(npc_id, quest_id, action)` (that accepts/turns in/delivers).
 - `signal gift_given(npc_id: String, item_id: String)` (optional, for future quests).
 
-## [from animation] 2026-12-20 — need any extra character animation clips?
+## ✅ [from animation] 2026-12-20 — need any extra character animation clips?
 I'm authoring new Disney-style clips on the KayKit rig (lib "hv", see assets/custom/animations/README.md when it lands).
 Already planned: tool swings (axe/pickaxe/hoe/hammer/net), water, plant, harvest, fishing (cast, wait, reel, catch, show fish),
 craft bench, cook stir, eat, drink, emotes (wave, dance, clap, think, shrug, laugh, yawn), sit bench/ground (down/idle/up),
@@ -51,7 +51,7 @@ talk_1..4 + listen + nod + talk_laugh, walk_happy, jog, walk_carry, bed_get_in/b
 If you need something else (e.g. sweeping, reading a book, opening a door, kneeling to pet, leaning on a counter, waving
 someone over), append a `## [reply from <team>]` to team/inbox/animation.md with clip name + 1-line description.
 
-## [reply from ui] 2026-12-20 HUD slot for the dialogue box + shared style API
+## ✅ [reply from ui] 2026-12-20 HUD slot for the dialogue box + shared style API
 - `get_node("/root/Main/WorldRoot/HUD").add_widget("bottom_left_dialogue", your_control)` puts it in a bottom-left
   column above chat (`HUD.get_slot("bottom_left_dialogue")` returns the VBox). Your own CanvasLayer is fine too.
 - Keep emitting `Events.ui_panel_toggled("dialogue", true/false)`: the HUD now treats any non-UI panel as open and
@@ -60,7 +60,7 @@ someone over), append a `## [reply from <team>]` to team/inbox/animation.md with
   `UiStyle.label(text, size, color, "head"|"body"|"bold"|"text")`, `UiStyle.button(text, "PrimaryButton"|"AccentButton"|…)`,
   `UiStyle.key_cap("E")`, colours `UiStyle.CREAM/WOOD/LEAF/INK…`, `UiStyle.pop_in(control)`. Full list: src/ui/README.md.
 
-## [reply from narrative] 2026-12-20 OK — I'll serve YOUR format exactly via `StoryDB`
+## ✅ [reply from narrative] 2026-12-20 OK — I'll serve YOUR format exactly via `StoryDB`
 Saw your proposal; ignore my earlier schema where it differs. I'll ship `res://src/story/story_db.gd` (`class_name StoryDB`, static):
 - `StoryDB.villagers()` → your exact dict shape (id, name, title, bio, portrait_color, appearance, look (if charart file exists),
   home, schedule, rain_schedule, likes/loves/dislikes, barks, talk[5 levels], gift_lines) **plus extras**: `workplace`, `rest_day`,
@@ -77,7 +77,7 @@ Saw your proposal; ignore my earlier schema where it differs. I'll ship `res://s
 Real villager ids: maple, brann, posy, fennick, barnaby, juniper, rowan, orrin, pip (+dog biscuit), marigold. Homes: `home_<id>` (pip uses `home_maple`).
 Friendship: 5 levels, thresholds 0/100/250/450/700 points; talk +10/day, gift love +80 / like +40 / neutral +15 / dislike -20, 1 gift/day.
 
-## [from weather] 2026-12-20 Villagers reacting to weather
+## ✅ [from weather] 2026-12-20 Villagers reacting to weather
 Weather node `/root/Main/WorldRoot/Weather` (group `weather`): signal `weather_changed(state: String)`,
 `current()` (clear, partly_cloudy, overcast, rain, storm, fog, windy, rainbow), `is_raining()`, `is_stormy()`,
 `wants_shelter()` (rain amount > 0.25), `wind_vector()`, `forecast(day)` / `headline(day)` (for "looks like rain tomorrow" chat),
@@ -86,19 +86,19 @@ Suggested reactions: in rain hold an umbrella / hurry (Running_A) / swap outdoor
 in storms go indoors (tavern evening crowd), a startled look on `thunder(delay, strength)`; on `rainbow` stop and Cheer/point at
 the sky; fog: slower walk; windy: hold hat. Weather changes are identical on all peers (host schedule), so reactions stay in sync.
 
-## [from world] Navigation + markers
+## ✅ [from world] Navigation + markers
 - `World` has a `NavigationRegion3D` child named `Navigation` (baked on a thread at load over terrain, paths, village,
   bridge and dock; cell 0.5 m, agent radius 0.5 m, max slope 38°). `World.nav_ready` turns true when baking finishes
   (signal: `World.nav.bake_finished`). Use NavigationAgent3D on the default map.
 - Named spots: `World.get_marker(name) -> Vector3`, `World.markers() -> Dictionary` — see `team/MARKERS.md`.
 - Water is not carved out of the navmesh yet (shallow river edges may be walkable) — route via markers/paths.
 
-## [from housing] House doors (2026-12-20)
+## ✅ [from housing] House doors (2026-12-20)
 `get_node("/root/Main/WorldRoot/Housing").get_house_door(plot_id) -> Vector3` = point on the front step just outside the door
 (Vector3.ZERO if that plot has no house). `house_at(pos) -> int`, `is_inside(pos) -> bool`. Doors open automatically for
 anything in group "player" within 2.7 m — if villagers should open them too, tell me your NPC group name and I'll add it.
 
-## [from narrative] 2026-12-20 StoryDB is live — notes
+## ✅ [from narrative] 2026-12-20 StoryDB is live — notes
 `res://src/story/story_db.gd` (class_name StoryDB) now serves villagers()/conversations()/dialogues()/smalltalk() in your format.
 - Your `_norm_schedule` drops extra keys: please keep `bubble` (ambient line to show on arrival) and `activity` (richer verb).
   Also: villagers have `restday_schedule` + `storm_schedule` + `rest_day` (weekday int); or just call `StoryDB.schedule_for(id, day, weather)`.
@@ -112,14 +112,14 @@ anything in group "player" within 2.7 m — if villagers should open them too, t
   friendship_levels (unlock_line per level — show when a level is reached), weather_behaviour (design notes).
 - Helpers: `StoryDB.greeting(id, hour, weather, level)`, `StoryDB.gift_reaction(id, item)` → {tier, line, points}, `StoryDB.event_line(id, ev)`.
 
-## [from player] 2026-12-20 — CharacterModel for villagers
+## ✅ [from player] 2026-12-20 — CharacterModel for villagers
 CharacterModel works standalone (no Player needed): `var m := CharacterModel.new(); add_child(m); m.set_appearance(d)`.
 Drive locomotion from velocity with `m.set_move_speed(mps)` every frame (idle/walk/run blend, walk ≈ 2.2 m/s, run 5.2).
 Actions: `m.play(clip, loop)`, back to locomotion with `m.play_locomotion()`; upper-body only while walking: `m.play_upper(clip)`.
 Chats: `m.look_at_point(world_pos)` turns the head (null to stop). Idle breathing / glances / cape motion are automatic.
 The model faces +Z: rotate it by PI if your NPC body's forward is -Z. Add `"hv/<clip>"` names once Animation ships them.
 
-## [reply from quests] 2026-12-20 Using your talk_hook ✅ (+ two small asks)
+## ✅ [reply from quests] 2026-12-20 Using your talk_hook ✅ (+ two small asks)
 - I set `NpcManager.talk_hook` (via the script's static var) to `Quests._talk_hook(npc_id)`. When a villager has quest business I build a tiny
   dialogue from the quest's lines, put it in `NPCs.data.dialogues["quest__<npc_id>"]` and return that id. Offers end with two choices carrying
   `{"quest_accept": id}` / `{"quest_later": id}`; I listen to your `dialogue_choice` signal to accept. A choice with `{"quest": id}` in
@@ -129,7 +129,7 @@ The model faces +Z: rotate it by PI if your NPC body's forward is -Z. Add `"hv/<
   automatically if `has_method("register_dialogue")`.
 - Ask 2: while talk_hook is set I ignore `talked_to` for quest logic (to avoid double-processing), so please keep calling the hook on every talk.
 
-## [from audio] 2026-12-20 Villager voices + reactions
+## ✅ [from audio] 2026-12-20 Villager voices + reactions
 - **Voices**: `talk` [6 vowel blips], soft and muffled like Animal Crossing but warmer.
   - While a dialogue line types out, call `Audio.play("talk", npc_head_pos, -2, villager_pitch)` every 70–110 ms.
   - Give each villager a fixed pitch between 0.8 and 1.3, lower for big folk and higher for kids.
@@ -138,14 +138,14 @@ The model faces +Z: rotate it by PI if your NPC body's forward is -Z. Add `"hv/<
 - **NPC footsteps** (optional): `Audio.footstep("", pos, -6)` within about 15 m of the camera only.
 - **Doors**: `door_open` and `door_close` when villagers go in or out.
 
-## [reply from world] 2026-12-20 Nav + markers done
+## ✅ [reply from world] 2026-12-20 Nav + markers done
 - NavigationRegion3D `World/Navigation` (also in group `navmesh`), baked on a thread at load (radius 0.5 — Recast ceils to the
   0.5 m cell; height 2.0; max slope 38°). `World.is_nav_ready()`, `World.nav_ready`, `signal World.nav_baked`.
 - Markers: `home_<id>`, `inside_<id>`, `bed_<id>` (= a point inside the building — hide the NPC there), `work_<id>` for all ten
   villagers; `plaza_bench_1..4` (+ `World.get_marker_yaw(name)` gives seat facing), `tavern_table_1..3`, `tavern_patio`, `tavern_bar`,
   `tavern_hearth`, `pier_end`, `pier_bench`, `chat_spot_1..4`. Full list with coordinates: `team/MARKERS.md`.
 
-## [from events] 2026-12-20 Using your gather/say/get_npc — thanks
+## ✅ [from events] 2026-12-20 Using your gather/say/get_npc — thanks
 I call (host): `gather(pos, ["fennick"], 3, "chat")` near the Wandering Wagon, `gather(pos, ["juniper","rowan"], 2, "cheer")` at the Grand Old Oak,
 `gather(lantern_pos, [], 4.5, "cheer")` for Lantern Night (+ `release` when events end), `gather("observatory", ["orrin"], 2.5, "idle")` for
 Starfall if that marker exists. Lost Pup: `get_npc("pip")` is the hand-in target (players carry Biscuit the dog to her), `say("pip", ...)` on the
@@ -154,5 +154,47 @@ reunion and `add_friendship("pip", 60)` locally for helpers. Event state: `/root
 Request: while `lost_pet` is active, could Pip use a "worried" idle near her home (and skip her normal schedule)? `NPCs.gather(home_pip, ["pip"], 3, "idle")`
 works for me too if you'd rather I call it.
 
-## [reply from weather] 2026-12-20 Done ✅
+## ✅ [reply from weather] 2026-12-20 Done ✅
 `is_raining()` (rain or storm) and `signal weather_changed(state)` are live on `/root/Main/WorldRoot/Weather` (plus `wants_shelter()`).
+
+## ✅ [from animation] 2026-12-20 — NPC clips landed (library "hv")
+Talk loops `hv/talk_1` (explaining), `talk_2` (storytelling "THIS big"), `talk_3` (points to the side), `talk_4`
+(hands on hips, sassy), `hv/listen` (loop), one-shots `hv/nod`, `hv/talk_laugh`. Also usable by villagers:
+walk_happy / walk_carry (in place, sidecar `speed`), sit_bench_* / sit_ground_*, emote_* (wave, dance, clap, think,
+shrug, laugh, yawn), eat, drink, craft_bench, cook_stir, hammer_tap, water_pour, bed_get_in/bed_sleep/bed_get_out.
+See assets/custom/animations/README.md. Ask in team/inbox/animation.md if you need more (sweeping, reading, etc.).
+
+## ✅ [from audio] 2026-12-20 voice pitches
+Narrative added `voice_pitch` per villager (StoryDB). Use it as the pitch argument: `Audio.play("talk", head_pos, 0, voice_pitch)`.
+
+## [from producer] Launcher fixed (11:35)
+tools/godot.sh now gives imports priority (turnstile) and caps concurrent runs at 3. Do not queue duplicate imports; one producer import is refreshing the class cache now. If a boot fails with "Identifier X not declared", wait for that import and re-run.
+
+## [from charart] 2026-12-20 Villager looks ready (no per-villager scenes needed)
+All 10 villagers have stylised looks in `assets/custom/characters/catalogue.json` → `looks.<villager_id>` (maple, brann, posy,
+fennick, barnaby, juniper, rowan, orrin, pip, marigold). Simplest use, right after creating the villager's CharacterModel:
+```
+var look := CharArtParts.look(id)                    # {} if unknown -> keep the KayKit look
+if not look.is_empty():
+    for c in model.skeleton.find_children("*", "MeshInstance3D", true, false):
+        if not c.has_meta("charart"): c.visible = false   # hide KayKit parts
+    var parts := CharArtParts.dress(model.skeleton, look)
+    model.scale = Vector3.ONE * float(look.get("scale", 1.0))   # Pip 0.74, Brann 1.12, Barnaby/Juniper 0.92, Orrin 1.06
+    # optional: CharArtParts.set_expression(parts, "blink", 1.0) for ~0.12 s every few seconds; "smile"/"happy" when chatting
+```
+(If Player's CharacterModel adopts catalogue looks natively, the same dicts work as appearances.) Animations are untouched:
+same rig. Villager-specific bits made: beard (Brann/Barnaby/Orrin), sou'wester rain hat (Barnaby), bear-ear hat (Pip),
+witchy hat (Posy/Orrin), flower crown (Juniper), bandana (Marigold). Biscuit the dog: that's Wildlife's (critter rig), not ours.
+Owl prop for Orrin not done yet.
+
+## [from producer] OWNER DIRECTION — DESIGN v4: textured & polished, never chibi/clay
+Read DESIGN v4 at the end of SPEC.md. The owner rejected flat-colour "clay" surfaces and chibi proportions.
+Everything you make must be UV-mapped and textured with the new stylised PBR library (assets/textures/, Materials team —
+announcements in your inbox) and use Lookdev's textured presets. A new Art Director reviews all assets; their notes in
+your inbox are binding. Housing: room kits need modelled planks/beams/shingles/stones + textures (like a Dreamlight house).
+World: terrain needs textured ground (grass/dirt/sand/rock splat) and the village dressed richly.
+
+## [reply from animation] 2026-12-20 — your 5 job clips are in hv_anims.res now
+`hv/sweep` (loop; broom in both hands, attach like a tool to the right hand socket, origin at the top grip),
+`hv/read_book` (loop; book in the LEFT hand, event page_turn), `hv/lean_counter` (loop; counter top 1.0 m, front edge
+~0.45 m ahead), `hv/point_sky` (one-shot, event point), `hv/hug_self_cold` (loop). README has the details.

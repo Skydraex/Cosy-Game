@@ -717,8 +717,77 @@ def track_menu():
     return render_track("menu", sc, insts, bar * 4, -19.5)
 
 
+def pat_handdrums(sc, stem, bars, start_bar, vel=46):
+    for bi, b0, length, sym in iter_bars(sc, bars, start_bar):
+        for s_ in range(int(length * 2)):
+            t = b0 + s_ * 0.5
+            beat = s_ % 8
+            if beat == 0:
+                sc.add(stem, t, 0.5, 64, vel + 10)                 # low conga
+            elif beat in (3, 4, 7):
+                sc.add(stem, t, 0.3, 63 if beat == 4 else 62, vel + rng.normal(0, 4))   # open / muted conga
+            if beat in (2, 6):
+                sc.add(stem, t, 0.3, 54, vel - 10 + rng.normal(0, 3))   # tambourine, soft
+
+
+def track_festival():
+    """'Lantern Night' — G major, 96 bpm. The Lantern Song: whistle, dulcimer, harp, hand drums, flute, violin, strings.
+    Hook melody fits Marigold's lyric 'Light the way and light the hearth, and bring them home again'."""
+    sc = Score(96, swing=0.08)
+    intro = chords_to_bars("G | C | G | D")
+    A1 = chords_to_bars("G | C | G | D | Em | C | G/D D | G")
+    B = chords_to_bars("C | D | Bm | Em | Am | D | G C | D")
+    tag = chords_to_bars("C | D | G | G")
+    melA = parse_mel("""D5 1, G5 1, A5 .5, B5 .5, D6 1 | E6 1.5, D6 .5, C6 1, B5 1 | B5 1, A5 .5, G5 .5, A5 1, B5 1 | A5 3, r 1 |
+        B5 1, G5 .5, B5 .5, E6 1, D6 1 | C6 1.5, B5 .5, A5 1, G5 1 | B5 1, A5 .5, G5 .5, A5 1, F#5 1 | G5 3, r 1""")
+    melB = parse_mel("""E5 1.5, G5 .5, C6 2 | D6 1.5, C6 .5, A5 2 | B5 1, A5 .5, F#5 .5, D5 2 | E5 1, G5 1, B5 2 |
+        C6 1.5, B5 .5, A5 1, E5 1 | F#5 1, A5 1, D6 2 | B5 1, D6 1, E6 1, C6 1 | D6 2, C6 .5, B5 .5, A5 1""")
+    bar = 0
+    pat_harp(sc, "dulcimer", intro, bar, 55, 79, 54, 0.5)
+    pat_handdrums(sc, "drums", intro, bar, 40)
+    pat_bass(sc, "bass", intro, bar, 36, 64, "half")
+    bar += 4
+    plan = [(A1, melA, "whistle"), (A1, melA, "flute"), (B, melB, "violin"), (A1, melA, "tutti")]
+    for sec, mel, mode in plan:
+        pat_harp(sc, "dulcimer", sec, bar, 55, 79, 48, 0.5)
+        pat_handdrums(sc, "drums", sec, bar, 46)
+        pat_bass(sc, "bass", sec, bar, 36, 66, "walk" if mode != "violin" else "half")
+        pat_fingerpick(sc, "guitar", sec, bar, 52, 70, 40, 46)
+        if mode == "whistle":
+            place_melody(sc, "whistle", mel, bar * 4, 84)
+        elif mode == "flute":
+            place_melody(sc, "flute", mel, bar * 4, 84)
+            place_melody(sc, "whistle", harmony_line(mel, 7, MAJOR, -2), bar * 4, 60)
+            pat_pad(sc, "strings", sec, bar, 55, 74, 40)
+        elif mode == "violin":
+            place_melody(sc, "violin", mel, bar * 4, 84)
+            pat_counter(sc, "cello", sec, bar, 45, 57, 56)
+            pat_pad(sc, "strings", sec, bar, 55, 74, 44)
+        else:
+            place_melody(sc, "violin", mel, bar * 4, 86)
+            place_melody(sc, "whistle", mel, bar * 4, 72)
+            place_melody(sc, "glock", mel, bar * 4, 38, transpose=12)
+            pat_pad(sc, "strings", sec, bar, 55, 74, 50)
+            pat_counter(sc, "cello", sec, bar, 45, 57, 56)
+        bar += len(sec)
+    pat_harp(sc, "dulcimer", tag, bar, 55, 79, 50, 0.5)
+    pat_handdrums(sc, "drums", tag, bar, 40)
+    pat_bass(sc, "bass", tag, bar, 36, 62, "half")
+    pat_pad(sc, "strings", tag, bar, 55, 74, 42)
+    place_melody(sc, "flute", parse_mel("E6 2, C6 2 | D6 2, A5 2 | B5 4 | r 4"), bar * 4, 66)
+    bar += 4
+    swell(sc, "strings", 0, bar * 4, 70, 105)
+    insts = {
+        "dulcimer": Inst(0, 15, -5, -0.35, 0.35), "drums": Inst(0, 0, -6, 0.1, 0.2, True), "bass": Inst(0, 32, -3, 0.0, 0.12),
+        "guitar": Inst(0, 24, -8, 0.3, 0.2), "whistle": Inst(24, 75, -4, 0.15, 0.32), "flute": Inst(0, 73, -2, 0.2, 0.35),
+        "violin": Inst(0, 40, -2, 0.1, 0.4), "cello": Inst(0, 42, -5, -0.3, 0.35), "strings": Inst(0, 49, -7, 0.0, 0.5),
+        "glock": Inst(0, 9, -12, 0.4, 0.45),
+    }
+    return render_track("festival", sc, insts, bar * 4, -20.0)
+
+
 TRACKS = {"morning": track_morning, "day": track_day, "evening": track_evening, "night": track_night,
-          "rain": track_rain, "menu": track_menu}
+          "rain": track_rain, "menu": track_menu, "festival": track_festival}
 
 if __name__ == "__main__":
     os.makedirs(OUT, exist_ok=True)

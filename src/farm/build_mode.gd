@@ -376,6 +376,6 @@ func _input(event: InputEvent) -> void:
 		elif event.is_action_pressed("build_remove"):
 			try_remove()
 			get_viewport().set_input_as_handled()
-		elif event.keycode == KEY_ESCAPE or event.is_action_pressed("build_mode"):
+		elif event.keycode == KEY_ESCAPE:
 			exit()
 			get_viewport().set_input_as_handled()

@@ -14,6 +14,9 @@ extends Node3D
 ## Networking: client → _rq_*.rpc_id(1) (host calls directly) → host validates + mutates → _apply_*.rpc (call_local).
 ## Public API: see src/housing/README.md.
 
+## Emitted on every peer when a room is constructed (Quests: `build` objectives).
+signal room_built(blueprint_id: String, owner_name: String)
+
 var views: Dictionary = {}           # pid -> HouseView
 var attach: HousingAttachMode = null
 var _open_panels: Dictionary = {}
@@ -29,7 +32,7 @@ func _ready() -> void:
 	attach.mgr = self
 	add_child(attach)
 	for pid in Layout.PLOTS.size():
-		var v := HouseView.new()
+		var v: HouseView = HouseView.new()
 		v.setup(pid)
 		add_child(v)
 		views[pid] = v
@@ -54,13 +57,13 @@ func farm() -> Node:
 	return get_node_or_null("../Farm")
 
 func my_name() -> String:
-	var f := farm()
+	var f: Node = farm()
 	if f and f.has_method("my_name"): return f.my_name()
 	var n := String(Net.players.get(Net.my_id(), {}).get("name", ""))
 	return n if n != "" else String(GameState.profile.get("name", "Traveller"))
 
 func peer_name(peer: int) -> String:
-	var f := farm()
+	var f: Node = farm()
 	if f and f.has_method("peer_name"): return f.peer_name(peer)
 	if peer == Net.my_id() or peer == 0: return my_name()
 	return Net.player_name(peer)
@@ -71,7 +74,7 @@ func plot_owner(pid: int) -> String:
 	return String(p.get("owner", "")) if p is Dictionary else ""
 
 func my_plot_id() -> int:
-	var f := farm()
+	var f: Node = farm()
 	if f and f.has_method("my_plot_id"): return f.my_plot_id()
 	var me := my_name()
 	for i in Layout.PLOTS.size():
@@ -113,7 +116,7 @@ func _set_house(pid: int, h: Dictionary) -> void:
 func make_starter_house(pid: int) -> Dictionary:
 	var room := {"size": 3, "gx": 0, "gz": 0, "rot": 0, "style": default_style(pid), "furn": [
 		{"m": "rug", "x": 0.0, "z": 0.45, "r": 0.0},
-		{"m": "bed", "x": -1.28, "z": -0.82, "r": 180.0},
+		{"m": "bed", "x": -1.28, "z": -0.82, "r": 0.0},
 		{"m": "table", "x": 1.15, "z": -0.2, "r": 0.0},
 		{"m": "chair", "x": 1.15, "z": 0.62, "r": 180.0},
 		{"m": "lamp", "x": 1.5, "z": -1.5, "r": 0.0},
@@ -124,7 +127,7 @@ func make_starter_house(pid: int) -> Dictionary:
 
 func _on_plot_claimed(pid: int, owner_name: String) -> void:
 	if not Net.is_host() or owner_name == "" or not house_data(pid).is_empty(): return
-	var h := make_starter_house(pid)
+	var h: Dictionary = make_starter_house(pid)
 	_set_house(pid, h)
 	_apply_house.rpc(pid, h, "build")
 
@@ -132,8 +135,8 @@ func _on_plot_claimed(pid: int, owner_name: String) -> void:
 ## World rects (XZ) of each room's footprint on a plot.
 func house_rects(pid: int) -> Array:
 	var out := []
-	var h := house_data(pid)
-	var o := HouseView.origin_of(pid) if pid >= 0 else Vector3.ZERO
+	var h: Dictionary = house_data(pid)
+	var o: Vector3 = HouseView.origin_of(pid) if pid >= 0 else Vector3.ZERO
 	for rid in h.get("rooms", {}):
 		var r: Dictionary = h.rooms[rid]
 		var n := int(r.size)
@@ -143,7 +146,7 @@ func house_rects(pid: int) -> Array:
 ## SPEC/Farm: interior volumes (world AABBs, inside the walls) of a plot's house.
 func get_house_bounds(pid: int) -> Array:
 	var out := []
-	var v := view(pid)
+	var v: HouseView = view(pid)
 	if v:
 		for r in v.rooms.values(): out.append(r.interior_aabb())
 	return out
@@ -164,19 +167,27 @@ func house_at(pos: Vector3) -> int:
 func blocks_rect(pid: int, r: Rect2) -> bool:
 	for hr in house_rects(pid):
 		if (hr as Rect2).grow(0.4).intersects(r): return true
-	var d := get_house_door(pid)
+	var d: Vector3 = get_house_door(pid)
 	if d != Vector3.ZERO and Rect2(d.x - 0.9, d.z - 0.9, 1.8, 1.8).intersects(r): return true
 	return false
 
+## Farm calls this before placing soil/decor/fences (same as blocks_rect).
+func is_area_blocked(pid: int, r: Rect2) -> bool:
+	return blocks_rect(pid, r)
+
+## Height of the walkable floor at a world point (house floor inside, else 0). For indoor furniture.
+func floor_height(pos: Vector3) -> float:
+	return HouseKit.FLOOR_Y if is_inside(pos) else 0.0
+
 ## NPC team: world point just outside the front door (on the step), facing out. Vector3.ZERO if no house.
 func get_house_door(pid: int) -> Vector3:
-	var h := house_data(pid)
+	var h: Dictionary = house_data(pid)
 	var front := String(h.get("front", ""))
 	if front == "": return Vector3.ZERO
 	var xz := front.split(",")
 	var mid := Vector2(float(xz[0]) * 0.5, float(xz[1]) * 0.5)
-	var out := _front_out(h, front)
-	var o := HouseView.origin_of(pid)
+	var out: Vector2 = _front_out(h, front)
+	var o: Vector3 = HouseView.origin_of(pid)
 	return o + Vector3(mid.x + out.x * 0.8, 0, mid.y + out.y * 0.8) * HouseKit.U
 
 func _front_out(h: Dictionary, key: String) -> Vector2:
@@ -184,7 +195,7 @@ func _front_out(h: Dictionary, key: String) -> Vector2:
 		var r: Dictionary = h.rooms[rid]
 		for side in HouseKit.SIDES:
 			for i in int(r.size):
-				var e := HouseRoom.segment_edge(r, side, i)
+				var e: Dictionary = HouseRoom.segment_edge(r, side, i)
 				if e.key == key: return Vector2(e.out)
 	return Vector2(0, 1)
 
@@ -193,15 +204,16 @@ func catalogue() -> Array:
 	var out := []
 	for b in HouseKit.BLUEPRINTS:
 		var cost: Dictionary = b.cost.duplicate()
-		out.append({"id": b.id, "name": b.name, "size": int(b.size), "cost": cost, "price": int(b.price),
-			"desc": b.desc, "model_preview": HouseKit.DIR + "room_%d_preview.glb" % int(b.size),
+		var it: Dictionary = ItemDB.get_item(b.id)
+		out.append({"id": b.id, "name": String(it.get("name", b.name)), "size": int(b.size), "cost": cost,
+			"price": int(it.get("buy", b.price)), "desc": String(it.get("desc", b.desc)), "note": b.note, "model_preview": HouseKit.DIR + "room_%d_preview.glb" % int(b.size),
 			"icon": HouseKit.icon_path(b.id)})
 	return out
 
 ## Free connectors on a plot's house: [{key, mid: Vector2, out: Vector2i, rid}]
 func free_connectors(pid: int) -> Array:
 	var out := []
-	var h := house_data(pid)
+	var h: Dictionary = house_data(pid)
 	if h.is_empty(): return out
 	var rooms: Dictionary = h.rooms
 	var doors: Array = h.get("doors", [])
@@ -210,7 +222,7 @@ func free_connectors(pid: int) -> Array:
 		var n := int(r.size)
 		for side in HouseKit.SIDES:
 			for i in range(1, n - 1):
-				var e := HouseRoom.segment_edge(r, side, i)
+				var e: Dictionary = HouseRoom.segment_edge(r, side, i)
 				if e.key in doors or e.key == String(h.get("front", "")): continue
 				var b: Vector2 = e.beyond
 				if HouseRoom.room_at_cell(rooms, floori(b.x), floori(b.y)) != "": continue
@@ -221,17 +233,19 @@ func free_connectors(pid: int) -> Array:
 func check_attach(pid: int, n: int, gx: int, gz: int, who: String) -> String:
 	if pid < 0: return "Claim a plot first."
 	if plot_owner(pid) != who: return "You can only build on your own plot."
-	var h := house_data(pid)
+	var h: Dictionary = house_data(pid)
 	var rooms: Dictionary = h.get("rooms", {})
 	var gr := Rect2i(gx, gz, n, n)
 	for rid in rooms:
 		var r: Dictionary = rooms[rid]
 		if gr.intersects(Rect2i(int(r.gx), int(r.gz), int(r.size), int(r.size))): return "Overlaps your house"
-	var o := HouseView.origin_of(pid)
+	var o: Vector3 = HouseView.origin_of(pid)
 	var wr := Rect2(o.x + gx * HouseKit.U, o.z + gz * HouseKit.U, n * HouseKit.U, n * HouseKit.U)
 	if not Layout.plot_rect(pid).encloses(wr.grow(0.55)): return "Must stay inside your plot"
-	var f := farm()
-	if f and f.has_method("plot_data"):
+	var f: Node = farm()
+	if f and f.has_method("is_area_free"):
+		if not f.is_area_free(pid, wr.grow(0.3)): return "Something on your farm is in the way"
+	elif f and f.has_method("plot_data"):
 		var pd: Dictionary = f.plot_data(pid)
 		var test := wr.grow(0.3)
 		for key in pd.get("tiles", {}):
@@ -249,14 +263,14 @@ func check_attach(pid: int, n: int, gx: int, gz: int, who: String) -> String:
 ## Removal check. "" = OK.
 func check_remove(pid: int, rid: String, who: String) -> String:
 	if plot_owner(pid) != who: return "Only the owner can change this house."
-	var h := house_data(pid)
+	var h: Dictionary = house_data(pid)
 	var rooms: Dictionary = h.get("rooms", {})
 	if not rooms.has(rid): return "Nothing to remove."
 	if rooms.size() <= 1: return "Your house needs at least one room."
 	if _room_has_front(h, rid): return "The front door room keeps your house standing."
 	# remaining rooms must stay connected through doorways
 	var rest := rooms.keys().filter(func(r): return r != rid)
-	var adj := _adjacency(h, rid)
+	var adj: Dictionary = _adjacency(h, rid)
 	var seen := {rest[0]: true}
 	var stack := [rest[0]]
 	while not stack.is_empty():
@@ -297,12 +311,12 @@ func _adjacency(h: Dictionary, skip := "") -> Dictionary:
 
 # ================================================================= UI / attach API
 func enter_attach_mode(blueprint_id: String) -> bool:
-	var f := farm()
+	var f: Node = farm()
 	if f and f.has_method("exit_build_mode"): f.exit_build_mode()
 	return attach.enter(blueprint_id)
 
 func enter_remove_mode() -> bool:
-	var f := farm()
+	var f: Node = farm()
 	if f and f.has_method("exit_build_mode"): f.exit_build_mode()
 	return attach.enter_remove()
 
@@ -320,7 +334,7 @@ func _on_use_item(item_id: String, player) -> void:
 
 ## Hammer swing for the local player (awaitable): uses Player.play_tool_swing when available.
 func swing_hammer(at: Vector3) -> void:
-	var me := local_player()
+	var me: Node3D = local_player()
 	if me == null: return
 	if me.has_method("face_towards"): me.face_towards(at)
 	var hammer := "res://assets/custom/tools/hammer.glb"
@@ -335,7 +349,7 @@ func swing_hammer(at: Vector3) -> void:
 		done[0] = true
 	run.call()
 	await get_tree().create_timer(0.42).timeout
-	HouseFx.sound("chop", at)
+	HouseFx.sound("build_hammer", at)
 	HouseFx.dust(self, Vector3(at.x, 0, at.z), 1.2, 8)
 	var t := 0.0
 	while not done[0] and t < 2.5:
@@ -364,10 +378,10 @@ func _rq_attach(pid: int, bp: String, gx: int, gz: int, rot: int, style: int, do
 	if not Net.is_host(): return
 	var peer := _sender()
 	var who := peer_name(peer)
-	var b := HouseKit.blueprint(bp)
+	var b: Dictionary = HouseKit.blueprint(bp)
 	if b.is_empty(): return
 	var n := int(b.size)
-	var why := check_attach(pid, n, gx, gz, who)
+	var why: String = check_attach(pid, n, gx, gz, who)
 	if why == "":
 		# the doorway must be a free connector touching the new room
 		var ok := false
@@ -379,7 +393,7 @@ func _rq_attach(pid: int, bp: String, gx: int, gz: int, rot: int, style: int, do
 	if why != "":
 		_grant(peer, {"fail": why})
 		return
-	var h := house_data(pid)
+	var h: Dictionary = house_data(pid)
 	var rid := "r%d" % int(h.get("next", 2))
 	h["next"] = int(h.get("next", 2)) + 1
 	var room := {"size": n, "gx": gx, "gz": gz, "rot": posmod(rot, 4), "style": posmod(style, HouseKit.STYLES.size())}
@@ -392,7 +406,7 @@ func _rq_attach(pid: int, bp: String, gx: int, gz: int, rot: int, style: int, do
 
 @rpc("authority", "call_local", "reliable")
 func _apply_room(pid: int, rid: String, room: Dictionary, door_key: String) -> void:
-	var h := house_data(pid)
+	var h: Dictionary = house_data(pid)
 	if h.is_empty(): return
 	if not Net.is_host():
 		h.rooms[rid] = room
@@ -401,20 +415,21 @@ func _apply_room(pid: int, rid: String, room: Dictionary, door_key: String) -> v
 		h["next"] = maxi(int(h.get("next", 2)), nx)
 	views[pid].rebuild(h, rid)
 	_refresh_inside()
+	room_built.emit(String(HouseKit.blueprint_for_size(int(room.get("size", 3))).get("id", "")), plot_owner(pid))
 
 @rpc("any_peer", "call_remote", "reliable")
 func _rq_remove(pid: int, rid: String) -> void:
 	if not Net.is_host(): return
 	var peer := _sender()
-	var why := check_remove(pid, rid, peer_name(peer))
+	var why: String = check_remove(pid, rid, peer_name(peer))
 	if why != "":
 		_grant(peer, {"fail": why})
 		return
-	var h := house_data(pid)
+	var h: Dictionary = house_data(pid)
 	var n := int(h.rooms[rid].size)
-	var gone := _remove_room(h, rid)
+	var gone: Array = _remove_room(h, rid)
 	_apply_remove.rpc(pid, rid, gone)
-	var b := HouseKit.blueprint_for_size(n)
+	var b: Dictionary = HouseKit.blueprint_for_size(n)
 	var add: Dictionary = {String(b.id): 1}
 	for k in b.cost: add[k] = int(b.cost[k])
 	_grant(peer, {"add": add, "toast": "Room taken down — blueprint and materials returned."})
@@ -433,11 +448,11 @@ func _remove_room(h: Dictionary, rid: String) -> Array:
 
 @rpc("authority", "call_local", "reliable")
 func _apply_remove(pid: int, rid: String, _gone: Array) -> void:
-	var h := house_data(pid)
+	var h: Dictionary = house_data(pid)
 	if h.is_empty(): return
 	if not Net.is_host() and h.rooms.has(rid):
 		_remove_room(h, rid)
-	var v := views[pid] as HouseView
+	var v: HouseView = views[pid] as HouseView
 	if v.rooms.has(rid):
 		HouseFx.dust(self, v.rooms[rid].global_position, v.rooms[rid].size * HouseKit.U * 0.5, 18)
 	v.rebuild(h)
@@ -475,7 +490,7 @@ func _process(delta: float) -> void:
 	if _night_cd <= 0.0:
 		_night_cd = 1.0
 		_update_night(false)
-	var me := local_player()
+	var me: Node3D = local_player()
 	var now: HouseView = null
 	if me:
 		for v in views.values():
@@ -485,34 +500,48 @@ func _process(delta: float) -> void:
 	if now != _inside_view:
 		_set_inside(now)
 	var cam := get_viewport().get_camera_3d()
+	var focus: Vector3 = me.global_position + Vector3(0, 1.0, 0) if me else Vector3.ZERO
 	for v in views.values():
-		v.update_cutaway(delta, cam)
+		v.update_cutaway(delta, cam, focus)
 
 func _refresh_inside() -> void:
-	var v := _inside_view
+	var v: HouseView = _inside_view
 	_set_inside(null)
 	_set_inside(v)
 
 func _set_inside(v: HouseView) -> void:
 	if _inside_view and is_instance_valid(_inside_view):
 		_inside_view.inside = false
-	var arm := _camera_arm()
-	for rid in _excluded:
-		if arm: arm.remove_excluded_object(rid)
+	var was_inside := _inside_view != null
+	var cam = _player_camera()
+	var arm: SpringArm3D = _camera_arm()
+	if cam and cam.has_method("set_interior"):
+		if was_inside: cam.set_interior(false, _excluded)
+	else:
+		for rid in _excluded:
+			if arm: arm.remove_excluded_object(rid)
 	_excluded.clear()
 	_inside_view = v
+	if (v != null) != was_inside:
+		HouseFx.audio("set_indoors", [v != null])
 	if v:
 		v.inside = true
-		if arm:
+		if cam and cam.has_method("set_interior"):
+			for b in v.bodies(): _excluded.append((b as StaticBody3D).get_rid())
+			cam.set_interior(true, _excluded)
+		elif arm:
 			for b in v.bodies():
 				var r: RID = b.get_rid()
 				arm.add_excluded_object(r)
 				_excluded.append(r)
 
-func _camera_arm() -> SpringArm3D:
-	var me := local_player()
+func _player_camera() -> Node:
+	var me: Node3D = local_player()
 	if me == null: return null
-	var cam = me.get("camera")
+	return me.get("camera") as Node
+
+func _camera_arm() -> SpringArm3D:
+	var cam = _player_camera()
 	if cam == null: return null
 	var arm = cam.get("arm")
 	return arm as SpringArm3D

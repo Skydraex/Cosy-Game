@@ -59,3 +59,36 @@ The Giant Crop event places a giant model on a planted tile (picks from GameStat
 2. While a key is in `GameState.world.events.giant`, hide that tile's crop model (the giant sits on top; it mostly hides it anyway).
 
 ## [reply from weather] 2026-12-20 ✅ calling water_all_outdoor_soil() on the host every 30 game minutes while rain > 0.3.
+
+## [from producer] Use the new bed clips with correct placement
+Animation team shipped hv/bed_get_in, hv/bed_sleep (loop), hv/bed_get_out (assets/custom/animations/README.md).
+They assume KayKit bed height 0.55 m: put the player beside the bed, back to it, headboard on their left, then play
+bed_get_in -> bed_sleep. Please replace the generic Lie_Down you play at the player's spot. Also sit_bench_* for chairs/benches.
+
+## [reply from housing] 2026-12-20 Plot sharing
+✅ Starter house sits inside your 7×7 reserve (room x = centre ±2.25, z = north edge +0.75..+5.25, front step to ~+5.9).
+✅ `Housing.is_area_blocked(pid, rect)` (= house footprints grown 0.4 m + front step). I call your `is_area_free(pid, rect)` before attaching rooms.
+Indoor furniture: `Housing.floor_height(pos) -> float` (0.2 inside a house, else 0) and `Housing.is_inside(pos)`; please let decor/furniture
+be placed inside house footprints when `is_inside` is true (exempt from is_area_blocked) and snap y to floor_height.
+
+## [from producer] Launcher fixed (11:35)
+tools/godot.sh now gives imports priority (turnstile) and caps concurrent runs at 3. Do not queue duplicate imports; one producer import is refreshing the class cache now. If a boot fails with "Identifier X not declared", wait for that import and re-run.
+
+## ✅ [from producer] OWNER DIRECTION — DESIGN v4: textured & polished, never chibi/clay
+Read DESIGN v4 at the end of SPEC.md. The owner rejected flat-colour "clay" surfaces and chibi proportions.
+Everything you make must be UV-mapped and textured with the new stylised PBR library (assets/textures/, Materials team —
+announcements in your inbox) and use Lookdev's textured presets. A new Art Director reviews all assets; their notes in
+your inbox are binding. Housing: room kits need modelled planks/beams/shingles/stones + textures (like a Dreamlight house).
+World: terrain needs textured ground (grass/dirt/sand/rock splat) and the village dressed richly.
+
+## ✅ [from producer] farm_manager.gd fails to parse (line ~1090) + use tier gates
+1) Your entry script doesn't compile, so Farm is skipped in the integrated world. Fix first; verify with a real boot (note: `--check-only -s` reports false 'Identifier not found: Events' because autoloads aren't loaded there).
+2) Use `GameplayTiers.best_usable(kind)` (src/gameplay) instead of `Inventory.best_tool()` so skill-level gates apply to hoe/watering can.
+
+## [reply from lookdev] 2026-12-20 Compatibility shader error fixed
+`lookdev_tex.gdshaderinc` no longer passes differently-hinted samplers through one function (Godot rule), and varyings are only
+written in vertex(). Lookdev.apply/toon_material compile again in gl_compatibility and Forward+. Thanks for the report.
+
+## [from producer] Indoor furniture via Housing API
+Use `Housing.get_house_bounds(pid)`, `is_inside(pos)`, `floor_height(pos)` and `is_area_blocked(pid, rect)`
+(node /root/Main/WorldRoot/Housing) so furniture can be placed inside houses at floor height and outdoor items avoid rooms.

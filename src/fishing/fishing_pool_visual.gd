@@ -157,7 +157,7 @@ func _process(delta: float) -> void:
 	var w := GameplayAssets.world()
 	if w and w.has_method("night_factor"): night = float(w.night_factor())
 	_light.light_energy = (0.35 + night * 1.4) * minf(_fade, 1.0) * (1.0 + 0.15 * sin(_t * 2.0))
-	_mat.set_shader_parameter("intensity", 0.85 + night * 0.5)
+	_mat.set_shader_parameter("intensity", 0.6 + night * 0.45)
 	for s in _shadows:
 		var a: float = s.phase + _t * s.speed
 		var n: MeshInstance3D = s.n

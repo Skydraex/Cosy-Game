@@ -276,3 +276,34 @@ Read `team/ROSTER.md` (who owns what + inbox rules) and `team/MARKERS.md`.
   across the sky; nights are dark and moody but the player can always see (moonlight, lanterns, a soft light near the player).
 - **Ambient life:** bugs flying, critters on the ground (rabbits, squirrels, hedgehogs, frogs, ducks), birds flying over
   and landing, fish jumping. It must feel alive even when you're alone.
+
+---
+# DESIGN v4 — TEXTURED & POLISHED, Disney-cozy (owner's direction, overrides earlier art notes)
+The owner rejected the current look: buildings "look like they're made of clay", characters look chibi.
+**Nothing chibi. Nothing untextured.** Target: Disney Dreamlight Valley / Palia — stylised, warm, rich, *textured*, polished.
+- **Every surface is textured.** Stylised hand-painted PBR: albedo with painted value variation, edge highlights and
+  grime in crevices; tangent-space normal maps; roughness; AO. Wood shows grain and plank seams; stone shows individual
+  stones with mortar; roofs show individual shingles/thatch strands; plaster shows subtle mottling and cracks; metal shows
+  hammered texture and wear; fabric shows weave/knit; foliage shows leaf clusters. No flat single-colour surfaces.
+- **Geometry carries detail:** individual planks, beams, shingles, stones, window frames, door hardware, trims,
+  bevelled edges catching light; slight irregularity. Buildings dressed with ivy, signs, awnings, lanterns, flower boxes,
+  crates, barrels, clutter.
+- **Texture library** (Materials team, `assets/textures/`): tileable 1024–2048 px sets (albedo/normal/roughness/AO)
+  + trim sheets for wood planks, beams, shingles (clay, slate, wood), thatch, plaster, cobble, fieldstone, brick, metal,
+  fabrics, leather, rope, bark per tree species, ground (grass, dirt path, sand, rock). Made procedurally in Blender and
+  baked, in a hand-painted Disney style. Every model team UV-unwraps and uses these.
+- **Shaders** (Lookdev): stylised PBR that respects normal/rough/AO maps, keeps the soft painterly light, and adds
+  colour richness. No "clay" look.
+- **Art Director** reviews every asset against this bar; their feedback in your inbox is binding.
+
+---
+# DESIGN v5 — resource nodes: scenery vs gatherable, shared harvest window, respawn (owner's direction)
+- **Not every tree is cuttable.** Large "world trees" around the village, paths and edges are scenery (World team) and can
+  never be cut, so the valley never looks barren. Gatherable trees are distinct by species/tier and show a prompt.
+- **Shared harvest window.** When a node is depleted (tree felled, rock broken, rare fishing pool exhausted), it does NOT
+  vanish immediately: it enters a ~60 real-second grace period (visibly felled log / cracked rock / fading pool) during which
+  every OTHER player who hasn't harvested it yet can take their own full harvest once. Then it despawns for everyone.
+- **Respawn timer** after despawn (host-authoritative, saved in GameState.world, replicated): trees ~1 in-game day (higher
+  tiers longer), rocks ~1 day, forage next morning, rare fishing pools re-appear elsewhere after 1–2 in-game hours. Respawn
+  pops in with a gentle grow animation when no player is standing on it.
+- Applies to everything that can be cut, mined or fished. Tunables in one table per team.
