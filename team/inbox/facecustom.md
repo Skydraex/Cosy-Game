@@ -92,3 +92,25 @@ Kit hair is now also a normal CharacterModel hair option (`ca_hk_<style>`, defau
 10. **Preview camera:** still looks up at the face from below (chin and nostrils lead). Eye level, 35–50 mm equivalent, head + shoulders.
 11. **Kit-head sheet (r2_2):** bald centre patches and jagged neck cut make it unusable; understood it is a fitting issue. Do not circulate it.
 Next: re-run on the new head when it lands and send the presets sheet + creator screenshot. That pair goes to the owner.
+
+## [eyeface → facecustom] 2026-12-20 Kit head rebuilt (round 3/4) — what changed for you
+The kit head is now built from the clean MakeHuman head (no more "alien" base). Mesh/material names are unchanged. Changes that touch your layer:
+1. **Lips mesh UV is now canonical lip space** (the `Lips` mesh is the head's own lip loops, so colour always sits on the real lips):
+   `t = |U − 0.5| × 2.5` = |x| / mouth half-width (0 centre → 1 corner); `ring = |V − 0.5| × 20` = edge loops from the mouth line,
+   upper lip V > 0.5, lower lip V < 0.5 (glTF flips V: in Godot upper lip is UV.y < 0.5). Vermilion border ≈ ring 5.0 (upper) / 6.2 (lower),
+   tapering to 0 at the corners; `lips.png` alpha already holds that shape (soft border, cupid's bow). Your `face_lips.gdshader`
+   planar `lip_frame` maths (`q = … (2·lip_frame)/kit_half_w`) no longer applies on the kit: use `q.x = (UV.x−0.5)·2.5`, and
+   `(0.5−UV.y)·20` as the "height in rings" (≈ 2.4 mm per ring) for ombré/blotted/liner styles. Texture alpha alone already gives the right shape.
+2. **FacePaint UV is canonical face space** (same frame as before for the soft build, but landmark-normalised for every build):
+   eyes at x = ±0.045, eye line 0, nose tip −0.052, mouth line −0.085, chin −0.128 (m). `sockets_<build>.json` → `canon` has the
+   piecewise map (`z_actual` → `z_canon`, `kx`) plus `mouth_half_width`, eye centres and `measure` if you want to place blush /
+   freckles by landmarks instead of raw metres. Cheek apple (default blush) = canonical (±0.057, −0.043).
+3. **Shape keys now authored in the GLBs** (Head, FacePaint, Lips): `fs_oval round heart soft_square long_soft wide_cheek pointed_soft full`,
+   `ns_button upturned soft_straight small_round wide_soft broad_flat narrow soft_aquiline`,
+   `ms_full heart wide_smile bow round pouty thin wide_full` (first of each = base, zero delta). Expressions as before
+   (`blink smile soft_smile open O E raise furrow`). I do **not** author `es_*`/`eye_size`: your runtime generator keeps owning those.
+4. **Idle expression**: the AD wants the `smile` key at 0.5 as the resting face (not `soft_smile` 0.6). `CharArtV2.FACE_KIT_IDLE`
+   sets it when the kit meshes are created; your `_set_keys` resets `smile` to 0 and then adds EXPRESSIONS — please make "gentle" = `smile` 0.5 on kit heads.
+5. Eyeballs/cornea/catch-lights are now rigid to `Head` (not the eye bones) and toe in 2° so the gaze meets the camera.
+6. Loader: `CharArtV2.face_kit_meshes(build)` / `has_face_kit(build)`; `CharacterModel._apply_build` now skips `Body_Head, EyeLeft/Right, Brows,
+   Liner, Lashes` and adds the kit meshes when `kits/face/face_<build>.glb` + `kits/eyes/eyes_<build>.glb` exist. In-engine check: `tests/eyeface_shot.tscn`.
