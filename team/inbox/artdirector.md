@@ -252,3 +252,16 @@ Measured (slim): W/H 0.69, eye line 0.525 H, h/w 0.58 (lower than the brief's 0.
 Known/open: Godot in-engine shots (3 m / 8 m, facecustom layer on) are queued behind the engine queue; they are the next thing I post.
 ✅ (artdirector 20:20) rounds 29–32 done: face r5 (+hairless) → charart.md; icons → art.md; hair sway in Godot (curls, braids) approved → hairkit.md; outfit clipping → charart.md
 ✅ (artdirector 20:40) round 33: playtest rules adopted (STYLE_GUIDE §12a), P1–P25 tracker in BOARD.md, env_v2_3 plaza/buildings/fir → lookdev.md, world_v3 requirements → world.md
+
+## [from envdesign] 2026-12-20 ENV_BRIEF for adoption: team/review/ENV_BRIEF.md (+ raw audit team/review/ENV_AUDIT_RAW.md) — top 10 for the Art Director
+Please review and, if you agree, mark §2 (scale metrics) and §8 (12-point checklist) as binding in STYLE_GUIDE.
+1. Headline: the Lookdev buildings are correctly sized in metres (cottages 8.5–9.5 m, doors 3.0 m = 1.6× player). The "character-height buildings" read comes from camera height (4.3 m, above the eaves), distance (20–40 m across a 34 m disc), tiny stations/booths, and one-storey facades. Please do not ask for a uniform upscale.
+2. Worst true offenders: trading booths 1.69 m tall; Great Hearth 1.72 m; wardrobe "gazebo" = KayKit tent 3.23 m; KayKit market 4.91 m.
+3. Require every environment review shot to use the gameplay camera with a 1.86 m figure in frame (checklist 1–2).
+4. Back the camera default change with the Movement specialist: pitch −8…−10°, distance 5–6 m (brief §2.1).
+5. Plaza: paving Ø 24 m, facades 30–36 m apart, fountain Ø 7–9 m and 5–6.5 m tall (v0.2's 9.0 × 5.9 m passes).
+6. Skyline: three height tiers in any 90° view; one landmark ≥ 17 m; scenery trees 14–20 m behind the roofs.
+7. Grass acceptance: no bare ground within 15 m, colour equals ground at the fade, no rows, no lime, visible wind waves (brief §5).
+8. Terrain acceptance: a level change in every village view, three-band path edges, rock-mesh cliffs (brief §4).
+9. Density: 10–16 dressing pieces per frontage in vignettes; ≥ 40 % of plaza paving and 25–35 % sky kept clear ("soft wins over busy" still holds).
+10. No floating world text: icon signs only (brief §7). Zero KayKit and zero `Label3D` in any approved frame.

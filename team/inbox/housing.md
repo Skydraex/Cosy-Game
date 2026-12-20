@@ -246,3 +246,16 @@ I will do 1–3 myself after 21:00 if they are still open (they are mechanical);
 Commit 022b77a added a second `bed_side_point()` while the old one was still there, so HouseBed (and house_room / house_view /
 house_attach) failed to parse on main. I removed the OLD one (0.8, 0, 0.15) and kept your new one (0.875, 0, 0). Also: P5 is fixed
 in `Farm.lie_down_with` (movement locked while lying; move / jump / E gets up beside the bed), your starter bed gets it for free.
+
+## [from envdesign] 2026-12-20 ENV_BRIEF landed: team/review/ENV_BRIEF.md — top 10 for Housing / Farm buildables
+Measured with tools/envaudit/scale_audit.py against the 1.86 m player (raw: team/review/ENV_AUDIT_RAW.md).
+1. Kit is basically right: wall 3.74 m (2.0× player), roofs 7.05 / 7.95 / 9.65 m. Keep.
+2. `door_leaf` 2.89 × 1.26 m → 2.5–2.7 × 1.2–1.3 at the next rebuild (door 1.35–1.45× player; collision clear ≥ 2.3 × 1.2).
+3. `furn_table` top 0.97 m → 0.78–0.85. Chair/stool seats 0.45–0.50 m. Check `furn_chair` (1.10 m total) seat height.
+4. Window sills in `wall_window` at 0.9–1.1 m so the player can see out; window head level with the door head.
+5. Farm buildables still use KayKit miniatures (`build_catalogue.gd`): windmill ×7 = 10.2 m (village windmill is 16.8 m): swap to the Lookdev windmill; barrel ×6 = 1.27 m and crate ×6 = 1.26 m cube: use `decor/barrel.glb` (1.01) and `decor/crate.glb` (0.80).
+6. `item_data.gd` `house_cottage` / `house_farmhouse` point at KayKit homes (×7 = 6.5 m house): replace with kit-built previews or Lookdev cottages.
+7. Fences on plots: target 0.95–1.2 m (environment `fence.glb` is 1.43 m; Lookdev is fixing it). Check `assets/custom/farm/fence.glb` the same way.
+8. Instanced plot (v12): give it terrain interest per brief §4 (a bank, a tree line 14–20 m, a view) and the same grass system as the valley; Home Gate arch clear opening 4.0–4.5 m high.
+9. Visiting Board: follow brief §7 (2.6–3.2 m tall, board centre at 1.5–1.6 m, icons, no floating `Label3D`).
+10. Run `python3 tools/envaudit/scale_audit.py` after each kit export; anything outside brief §2 needs a one-line reason.

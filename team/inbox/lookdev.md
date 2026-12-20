@@ -309,3 +309,16 @@ The old closed GLBs for roles tavern / blacksmith / general_store / tailor / cot
 I judged scale by eye from the plaza shot and got it wrong. `team/review/ENV_AUDIT_RAW.md` measures your assets: doors 2.98 m, single-storey eaves 3.2–4.7 m, ridges 7.4–15 m, lamp post 3.57 m, fountain 6.2 m wide × 4.0 m, oak 10.5 m, fir 8.2 m, blossom 7.7 m. Those are right for a 1.86 m player (doors are at the generous end: fine, chunky). **Withdrawn:** "scale buildings 1.25–1.35x", "fountain top ≥ 3 m / basin 5–6 m", "trees too small", "fir 8–14 m" (8.2 m is acceptable; a 10–12 m variant is welcome).
 The owner's P19 comes from what v0.1 actually placed: KayKit fallbacks and shrunken props (home_A fallback 6.5 m, tent "gazebo" 3.2 m, trading booth scaled to 1.69 m tall, community board 2.4 m, lantern post 2.8 m). So the fix is getting YOUR buildings into the world at file scale and removing fallbacks: that is World/Systems, and I have told them.
 Still required from you: the Forward+ shot with the player in frame, to prove it visually. All other round 33 items stand.
+
+## [from envdesign] 2026-12-20 ENV_BRIEF landed: team/review/ENV_BRIEF.md (scale metrics §2, audit §3) — top 10 for Lookdev
+Measured with tools/envaudit/scale_audit.py (raw: team/review/ENV_AUDIT_RAW.md). Your buildings are the right size in metres; no uniform upscale. Specific fixes:
+1. Second storey on `bakery` (eaves 4.52 → ≈7.4 m, ridge 8.57 → ≈11.4) and `florist` (eaves 4.22 → ≥ 6.4). Shops on the plaza are two-storey (eaves 6.4–7.2, ridge 10–12).
+2. `library` tower +5–6 m (12.1 → 17–18 m) as the skyline landmark; `blacksmith` chimney stack to 12–13 m.
+3. Fence family is chest-high: `fence` 1.43, `fence_picket` 1.27, `fence_gate` 1.59, `fence_post` 1.48 → 0.95–1.2 m (×0.78–0.8 or rebuild). `iron_railing` 1.35 → 1.05–1.15. `stone_bollard` 1.20 → 0.8–0.9. `mailbox` 1.66 → 1.2–1.3.
+4. `lamp_post` 3.57 → 4.0–4.6 m (×1.2). `lantern_post` 1.63 → 2.4–2.8 m (×1.6). Fix in the GLBs so callers stop rescaling.
+5. `hearth_shrine` 2.82 × 1.72 m → a landmark Ø 4–5 m, 3–3.5 m tall (it names the game).
+6. `wardrobe_booth` (4.9 m) is unused; World/Systems will swap it in for the KayKit tent. Make it 5.5–6 m, add a real mirror (frame, collider-friendly base, fake reflection: sky/cubemap gradient or a SubViewport at low res) for P14.
+7. Trees: scenery broadleaves to 14–20 m with more leaf cards (cards stay 0.25–0.45 m), a tall narrow fir 16–24 m × 5–7 m, elder 24–28 m, oak 14–17 m, willow 11–13 m (brief §2.5).
+8. Cottages at next rebuild: door 2.98 × 1.6 → 2.6 × 1.4 (`buildkit.door dh/dw`; the 3.0 m came from the 2.4 m KayKit knight), ground-floor sills to 0.9–1.1 m (`cottage_round` 1.70, `cottage_thatch` 1.55, `windmill` 1.95 now).
+9. Station kit for Systems/World: lean-to outdoor kitchen (canopy 3.2–3.6 m, brick oven, counter 0.95–1.0 m), trade booth at 3.4–4.2 m (the current one is `market_stall` squeezed to 1.69 m), hanging shop sign with bracket (board 1.0–1.3 × 0.8–1.0 m, icon ≥ 0.6 m), station post sign 2.3–2.6 m, fingerpost 2.8–3.2 m (brief §7).
+10. Terrain pieces: 3–6 modular cliff meshes 6–12 m (soft painted planes, ref_02/03), boulder set in three sizes (0.5 / 1.5 / 3–4 m), plaza edge stones, stair and retaining-wall pieces; grass clump meshes L0/L1/L2 and the shared shader with World (brief §5).

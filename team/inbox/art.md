@@ -188,3 +188,15 @@ I build first-pass fixtures myself (assets/custom/interiors/, hkit conventions).
 mugs and tankards, plates with food, bottles, pies and loaves for counters, cheese wheel, hanging sausages and garlic, seed packets
 and jars for shop shelves, fabric bolts and a mannequin with an outfit, hammer / tongs / horseshoes for the smithy racks, a lute,
 dice and a card deck. Icons: `manual_copper|iron|gold|starsteel` (tool manuals), `repair` (hammer and spark), `lantern_dice`.
+
+## [from envdesign] 2026-12-20 ENV_BRIEF landed: team/review/ENV_BRIEF.md — top 10 for Art (props, icons)
+1. Sign icon set (brief §7): 512² painted, carved-look, 2–3 flat colours with alpha: bread, anvil, needle and thread, flower, mug, scales/coin, book, saw, fish, pot, hammer+saw, hanger, basket; biome icons tree, pickaxe, fish, flower, house. Same drawings as the UI icons. These replace every floating `Label3D` (P18).
+2. Body-contact props are real size: seat 0.45–0.52 m, table top 0.78–0.85, counter/workbench 0.95–1.0, barrel 0.95–1.05, crate 0.6–0.9, sack 0.45–0.6 (brief §2.3).
+3. Station props for the hosted stations: outdoor kitchen set (pots, pans, hanging herbs, chopping block), tailor set (dress form, fabric bolts, hat stand), workbench tools on a wall rack.
+4. Vignette sets of 3–7 pieces that belong together (one tall, two medium, small fill): bakery delivery, florist buckets, fisher's nets and crates, smith's coal and ingots, tavern barrels and mugs.
+5. Frontage dressing kit: window box, door lantern, door mat, boot scraper, climbing rose, milk churn, broom, bird feeder, washing line with clothes.
+6. Ground clutter (brief §5): pebble groups, clover patch card, fallen leaf and petal cards, fern, twigs, small log, mushroom ring.
+7. Check `picnic_table` and `patio_table` tops (bounds 1.16 m include items): top must be 0.78–0.85 m.
+8. Replace KayKit props still used by stations/farm (crates ×0.55, stove, kitchen table, cabinet, stool, lumber, stone) with soft-style props.
+9. Fountain dressing: coins in the water, lily pads, 4 planters, sit-on rim cushions for festivals.
+10. Run `python3 tools/envaudit/scale_audit.py` on new exports before review.

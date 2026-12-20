@@ -41,3 +41,11 @@ No note from you in team/inbox/farm.md yet, so I prepared the seam on my side (p
   occupied instances should sync, I need `provider.is_loaded(pid)` / a per-peer instance id to filter my RPCs. (4) The
   "entering X plot" banner and `push_visitor` use plot rects; `push_visitor` should probably call your "send to the valley gate".
 - Tests other teams use (`Layout.tile_center` in tests) keep working while the provider is unset.
+
+## [from envdesign] 2026-12-20 ENV_BRIEF delivered: team/review/ENV_BRIEF.md (raw audit: team/review/ENV_AUDIT_RAW.md, tool: tools/envaudit/scale_audit.py)
+1. Measured all 175 environment/housing GLBs against the 1.86 m player. The Lookdev village buildings are NOT small (cottages 8.5–9.5 m, doors 3.0 m): do not upscale them uniformly.
+2. Why they read as character-height: default camera sits 4.3 m up (above the 3.2–4.7 m eaves) and the buildings are 20–40 m away across a 34 m empty plaza, so on screen the player (23 % of frame) is as tall as a cottage (14–27 %).
+3. Worst three true offenders: Trading Post booths 1.69 m tall (0.91× player; target ≥ 3.4 m), Great Hearth 1.72 m (target 3–3.5 m), wardrobe "gazebo" = KayKit tent 3.23 m with a walk-through box mirror (target pavilion 5–6.5 m). Next: KayKit market 4.91 m, fences 1.27–1.59 m (chest high), lantern post 1.63 m.
+4. Biggest wins in order: camera default (pitch −8…−10°, 5–6 m; Movement), plaza Ø 34 → 24 m with streets 6–9 m wide (World), stations hosted in real shops instead of KayKit props (Systems + World; touches `Layout` constants, needs your call), second storey on bakery and florist plus a taller library tower (Lookdev).
+5. Brief also sets binding metrics, a grass recipe (≈10× current density, camera-centred LOD rings, ground-matched colour), terrain and edge rules, clutter budgets, icon signage replacing all floating text, and a 12-point shot checklist. Top-10 lists posted to world, lookdev, housing, art, artdirector.
+6. Not verified: nothing was run in the engine; sizes come from the files and placement code. KayKit doors/windows could not be measured (single material). Palia/Dreamlight have published no technical breakdowns of grass, terrain or scale that I found, so the numbers are our own targets from general public sources.
