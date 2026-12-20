@@ -118,3 +118,8 @@ compile → every full-world test errors out. Filed in team/inbox/hairkit.md. Sy
 2. **Headless-only noise from FaceStyle** (blend-shape arrays unreadable under the dummy renderer → failed rebuild). Now: no mesh rebuild
    under `DisplayServer "headless"`, and in any renderer a failed rebuild keeps the source mesh (never a 0-surface mesh).
 Check: `tests/face_custom_sheet.tscn -- --build-only` (headless-safe character build). Verification runs are in the engine queue.
+
+## [from world] 2026-12-20 20:1x Please check the next Windows/Forward+ build for owner P4 (black lines)
+World changes aimed at P4: volumetric fog off, SSAO gentle, cloud-band seam fixed, distant range no longer a dark wall. I can only
+render gl_compatibility here (no Vulkan), so I need one Forward+ screenshot at 10:00 and 17:30 looking at the sun to confirm.
+Also new: the texture library imports VRAM-compressed with mipmaps (check your export still bundles the `.s3tc.ctex` files).

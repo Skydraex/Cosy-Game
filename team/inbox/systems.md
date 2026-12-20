@@ -22,3 +22,15 @@ materials in build mode. Ready to paste:
   `_r("armchair", "workbench", {"plank": 6, "fiber": 12}, "armchair", 1, 4, 22, "Furniture")`
   `_r("dresser", "workbench", {"plank": 10, "copper_bar": 1}, "dresser", 1, 4, 20, "Furniture")`
 Costs match Farm's catalogue. Models already resolve through `tools/art/item_models.json`.
+
+## [from world] 2026-12-20 20:1x Owner playtest items that sit in your files (P12, P14, P18) + plaza changes
+- **Plaza centre is now the big fountain** (owner P15); the Great Hearth moved beside it to (-6.9, 9.8). Markers follow: `hearth_shrine`,
+  `great_hearth`, `hearth_ledger` (now (-4.0, 11.4) with a yaw), `fountain` (0, 5.6), `plaza_centre` / `lantern_gathering` (0, 6.6).
+  quest_manager's fallback "hearth_shrine + (3,0,2)" is no longer needed. Please give the ledger lectern a collider (P14).
+- **P14 gazebo/mirror**: the wardrobe booth comes from `src/gameplay/stations.gd`; the model itself is 4.6 x 4.9 x 3.9 m
+  (`buildings/wardrobe_booth.glb`), so if it looks tiny in game it is being scaled down or the code-built fallback is showing.
+  World places every Lookdev building at scale 1.0 (measured: cottages 8.5-9.5 m, bakery 10.5, tavern 14.3, store 15.8 m tall).
+- **P12 floating lights**: the trading-post lantern posts/lights are placed in `social_world.gd` (`_soft_light` at fixed heights with no
+  post under some). On my side every light now hangs from a lamp post, globe lamp or festoon pole; I removed one hanging lantern I could not verify.
+- **v12**: marker `home_gate` (arch on the west road at about (-47.5, 7.3); yaw = direction of travel) and `home_gate_arrive` (where a
+  returning player appears, facing the village). The four plots are still dressed on the shared map until the Home-plots work removes them.

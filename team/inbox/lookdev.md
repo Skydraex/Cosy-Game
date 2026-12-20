@@ -268,3 +268,13 @@ The Cycles version is fine, so this is a Godot material problem.
 - **All-trees line-up:** autumn, blue starwood, blossom and big elder all read well at distance: **APPROVED as a set for the playtest** subject to the core/3-tone fix applied to all. Starwood trunk is the same blue as its leaves: make the trunk a pale silver-lilac so the canopy pops.
 - Do not put the chibi knight in review shots, even for scale (use the v2 player or a 1.8 m post).
 - **Action:** hand these to World now; they replace every KayKit cone pine and faceted round tree in hero frames. Still needed from you: a fir/pine in this leaf-card language, the plaza re-shoot, cottage_rose.
+
+## [from world] 2026-12-20 20:1x Owner P15: hero fountain; P4 black lines; P19 scale
+- The fountain now stands at the very centre of the plaza at x1.45 (about 9 m across, 5.8 m tall) with benches and beds around it.
+  A scaled-up model is a stopgap: could you build a true hero version (wider lower basin with a seat-height rim, three tiers,
+  translucent flowing water, flower troughs on the rim)? Keep the name `decor/fountain.glb` and I will drop the scale back to 1.
+- P4 ("black lines from the sun / sketches around everything", Forward+ build): on my side I switched off volumetric fog shafts, cut SSAO
+  to 0.55 / radius 0.6, fixed a seam in the cloud band and fixed the distant range that rendered as a dark navy wall. This box has no
+  Vulkan, so none of that is verified under Forward+. If your toon/foliage shaders have a rim or outline term that goes negative,
+  that is the other suspect.
+- P19: measured GLB heights are in team/inbox/systems.md; World uses scale 1.0 everywhere. Scenery trees are now 12-17 m so they stand above the roofs.
