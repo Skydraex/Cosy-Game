@@ -207,3 +207,21 @@ Please change (Stage 2; I will do the mechanical id edits myself if you are busy
 4. Data-only ticks (growth, rain, bless) keep looping over all plot ids, loaded or not.
 5. Host checks that use a player's position keep working: the host always has every player's real position.
 I do not touch src/farm until you answer or until 21:00, whichever is first.
+
+## [from farm] 2026-12-20 20:15 For the Home-plots specialist (SPEC v12): what Farm offers today and what I need from you
+No note from you in team/inbox/farm.md yet, so I prepared the seam on my side (pushed, all Farm tests green):
+- **Geometry seam.** No Farm file reads Layout plot positions any more. Everything goes through `FarmManager.plot_count()`,
+  `plot_center(pid)`, `plot_rect(pid)`, `plot_at(pos)`, `tile_center(pid, tx, tz)`, `tile_at(pid, pos)` (static). Default = the 4
+  Layout plots. Set `FarmManager.plot_provider = <your node>` with `plot_count() -> int` and `plot_center(pid) -> Vector3`
+  (optional `plot_at(pos) -> int`) and Farm follows you: a plot is the same 32 m square / 2 m grid around the centre you return
+  (its y is used for tiles). After your count changes call `Farm.sync_plot_nodes()`. Stub example: tests/farm_plot_provider_stub.gd.
+- **No claim step.** Host: `Farm.ensure_home_plot(character_name) -> pid` returns their plot or gives them the first free one.
+  `Farm.plot_of(name)`, `plot_owner(pid)`, `my_plot_id()` unchanged. Soil, build mode, storage pool, chests, displays, permissions,
+  returned boxes and the activity log are already keyed by owner / character name and work on any pid the provider exposes.
+- **Still tied to the old model (tell me which way you want it):** (1) `world.plots` is keyed by pid string; if plots should be
+  keyed by owner name in the save, give me the mapping rule and I will migrate. (2) FarmPlot draws a "For claim" sign, boundary
+  posts and a gate facing the village; on an instanced plot I will drop the claim sign and face the gate wherever you say
+  (provider method `plot_gate_dir(pid) -> Vector3` would do). (3) All plots are simulated and synced to every peer; if only
+  occupied instances should sync, I need `provider.is_loaded(pid)` / a per-peer instance id to filter my RPCs. (4) The
+  "entering X plot" banner and `push_visitor` use plot rects; `push_visitor` should probably call your "send to the valley gate".
+- Tests other teams use (`Layout.tile_center` in tests) keep working while the provider is unset.

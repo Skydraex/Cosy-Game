@@ -121,6 +121,16 @@ Everything goes `_rq_*` (any_peer → host) → validate → mutate `GameState.w
 the snapshot. World data: `{owner, help, tiles: {"x,z": {soil, tilled, crop, days(float), watered, q}}, buildings: {uid: {id, x, z, rot, owner, [store]}}}`.
 JSON loads make ints floats — all readers cast.
 
+## Plots: geometry seam + no claim step (SPEC v12 preparation)
+Farm never reads Layout plot positions directly: `FarmManager.plot_count / plot_center / plot_rect / plot_at / tile_center / tile_at`
+(static). Default = the four Layout plots; the instanced home-plot system sets `FarmManager.plot_provider` (object with
+`plot_count()`, `plot_center(pid)`, optional `plot_at(pos)`) and calls `Farm.sync_plot_nodes()`. `Farm.ensure_home_plot(name)` (host)
+gives a character their plot without a claim step. Open points with the Home-plots specialist are listed in team/inbox/farm.md (20:15).
+
+## Beds: input while lying (playtest P5)
+While lying the Player action is movement-LOCKED. Farm watches move / jump / interact input (`_lie_watch_input`) and turns it into
+`get_up()`: the player is put back at the stand point beside the bed, plays the get-out clip, and only then can move.
+
 ## Growth tick (SPEC v11: shared MMO time, nobody can skip it)
 Host only, driven by `Events.time_changed`. `world.farm_tick.morning` remembers the last 6:00 that was processed, so the tick runs
 exactly once whenever the shared clock passes 6:00 (minute by minute or after a host time sync / load), never at midnight and never
