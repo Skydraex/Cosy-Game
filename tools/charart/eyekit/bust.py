@@ -8,7 +8,7 @@ out = sys.argv[1]; build = sys.argv[2] if len(sys.argv) > 2 else "slim"
 hair = sys.argv[3] if len(sys.argv) > 3 else "kits/hair/long_waves.glb"
 top = sys.argv[4] if len(sys.argv) > 4 else "top/blouse.glb"
 arm, body, obs, L, frames = B.build_kit(build, os.environ.get("IRIS", "green"))
-B.set_expr(obs, os.environ.get("EXPR", "soft_smile:0.6"))
+B.set_expr(obs, os.environ.get("EXPR", "smile:0.5"))
 hair_m = FK.principled("hairprev", K.srgb("#5A3220"), 0.42, vcol=True, coat=0.25, spec=0.5)
 top_cols = {"primary": K.srgb("#F2E6D6"), "secondary": K.srgb("#5C6FA8"), "fixed_lace": (1, 1, 1)}
 for path, kind in ((hair, "hair"), (top, "top")):
@@ -44,7 +44,7 @@ for v in os.environ.get("VIEWS", "front,34").split(","):
         if o.data.shape_keys:
             for kb in o.data.shape_keys.key_blocks[1:]:
                 kb.value = 0.0
-    B.set_expr(obs, "smile:1" if v.startswith("smile") else os.environ.get("EXPR", "soft_smile:0.6"))
+    B.set_expr(obs, "smile:1" if v.startswith("smile") else os.environ.get("EXPR", "smile:0.5"))
     cc_ = list(c)
     dd = dist
     if abs(vs[v]) >= 60:

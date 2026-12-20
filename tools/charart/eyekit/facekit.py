@@ -35,22 +35,22 @@ D2R = math.pi / 180
 EYE = dict(
     R=0.0330,          # eyeball radius (m): a large, flat-ish ball behind the opening (stylised)
     half_ipd=0.047,    # eyeball centre |x| (m) -> inner-corner gap ~1.05 E
-    raise_=0.006,      # eye region moved up (m) -> eye line ~0.53 H
-    iris=29.0,         # iris angular radius (deg)
-    A_in=44.0, A_out=45.0,   # opening half-widths (deg) towards the nose / the temple
+    raise_=0.004,      # eye region moved up (m) -> eye line ~0.53 H
+    iris=28.0,         # iris angular radius (deg)
+    A_in=42.5, A_out=43.5,   # opening half-widths (deg) towards the nose / the temple
     b_in=0.0, b_out=4.0,     # corner heights (deg): outer corner lifted = +3..4 deg tilt
-    Hu=23.5, Hl=28.0,        # upper / lower lid heights above/below the corner line (deg): lid covers ~12 % of the iris, lower lid touches it
+    Hu=24.0, Hl=25.5,        # upper / lower lid heights above/below the corner line (deg): lid covers ~12 % of the iris, lower lid touches it
     pu=0.86, pl=1.08,        # peak position shaping (upper peak slightly inward, lower slightly outward)
     th_u=0.085, th_l=0.050,  # lid margin thickness as a fraction of R (upper ~2.5 mm, lower ~1.5 mm)
     crease=7.0, under=2.5, corner=4.0,   # skin rim offsets beyond the lid margins (deg)
     rim_u=1.080, rim_l=1.042,            # skin rim radius (x R): upper crease depth / flush lower lid
 )
 # round 3+: the head is rebuilt from the clean MakeHuman head (cleanhead.py); these shape it (FACE_BRIEF 2.1/2.2)
-FACE = dict(WH=0.725, face_w=1.05,     # face width / head height target -> lower-face compress; cheek-level widening
-            jaw_fill=0.0, chin_fill=0.0, cheeks=0.002, chin_taper=0.10, toe_in=2.0, ear=0.80,
+FACE = dict(WH=0.70, face_w=1.05, chin_fwd=0.0025,     # face width / head height target -> lower-face compress; cheek-level widening
+            jaw_fill=0.0, chin_fill=0.0, cheeks=0.002, chin_taper=0.14, toe_in=2.0, ear=0.80,
             nose_proj=0.66, nose_w=0.80, nose_turn=11.0, nose_tip_r=0.0060, nose_up=0.0,
-            muzzle_back=0.0025, lip_keep=0.75, upper_v=1.0, lower_v=1.2, upper_back=0.0015, corners=0.0016, smile_curve=0.0034, mouth_w=1.18,
-            lip_up=4.8, lip_lo=6.3)      # vermilion border in edge rings from the mouth line (upper / lower)
+            muzzle_back=0.0025, lip_keep=0.75, upper_v=1.25, lower_v=1.2, upper_back=0.0030, lower_back=0.0015, corners=0.0016, smile_curve=0.0034, mouth_w=1.30,
+            lip_up=5.6, lip_lo=6.6)      # vermilion border in edge rings from the mouth line (upper / lower)
 _EYE0, _FACE0 = dict(EYE), dict(FACE)
 # per-build presets (deltas on the defaults above); child = FACE_BRIEF 2.1 child column
 PRESETS = {
@@ -305,6 +305,8 @@ def stylise_deltas(co, L, f=FACE):
     tz = sstep(mo[2] + 0.004, mo[2] - 0.034, co[:, 2]) * sstep(mo[2] - 0.085, mo[2] - 0.05, co[:, 2])
     fh = sstep(hc[1] + 0.03, hc[1] - 0.03, co[:, 1])
     d[:, 0] -= co[:, 0] * f["chin_taper"] * tz * fh
+    cw = np.exp(-((co[:, 0] / 0.03) ** 2 + ((co[:, 2] - (mo[2] - 0.036)) / 0.02) ** 2)) * sstep(hc[1] - 0.05, hc[1] - 0.09, co[:, 1])
+    d[:, 1] -= f["chin_fwd"] * cw
     side = sstep(0.012, 0.045, np.abs(co[:, 0]))
     zprof = np.interp(co[:, 2] - mo[2], [-0.075, -0.05, -0.03, 0.0, 0.025, 0.05], [0.0, f["chin_fill"], 0.008, f["jaw_fill"], 0.006, 0.0])
     front_half = sstep(hc[1] + 0.03, hc[1] - 0.02, co[:, 1])
@@ -958,7 +960,7 @@ def build_lid_shadow(F, mat):
 
 
 # ------------------------------------------------------------------------------------------------ brows
-BROW = dict(x0=-0.74, x1=1.16, z_in=0.90, z_peak=1.14, z_tail=0.95, peak_t=0.63, w_in=0.34, w_tail=0.09)
+BROW = dict(x0=-0.74, x1=1.16, z_in=0.90, z_peak=1.14, z_tail=0.95, peak_t=0.63, w_in=0.28, w_tail=0.08)
 
 
 def brow_curve(F, bvh, raise_=0.0, furrow=0.0, bp=BROW):
@@ -1111,6 +1113,8 @@ def cheek_delta(co, L, f=None):
     tz = sstep(mo[2] + 0.004, mo[2] - 0.034, co[:, 2]) * sstep(mo[2] - 0.085, mo[2] - 0.05, co[:, 2])
     fh = sstep(hc[1] + 0.03, hc[1] - 0.03, co[:, 1])
     d[:, 0] -= co[:, 0] * f["chin_taper"] * tz * fh
+    cw = np.exp(-((co[:, 0] / 0.03) ** 2 + ((co[:, 2] - (mo[2] - 0.036)) / 0.02) ** 2)) * sstep(hc[1] - 0.05, hc[1] - 0.09, co[:, 1])
+    d[:, 1] -= f["chin_fwd"] * cw
     side = sstep(0.012, 0.045, np.abs(co[:, 0]))
     zprof = np.interp(co[:, 2] - mo[2], [-0.075, -0.05, -0.03, 0.0, 0.025, 0.05], [0.0, f["chin_fill"], (f["chin_fill"] + f["jaw_fill"]) / 2, f["jaw_fill"], f["jaw_fill"] * 0.55, 0.0])
     front_half = sstep(hc[1] + 0.03, hc[1] - 0.02, co[:, 1])
@@ -1339,6 +1343,7 @@ def mouth_shape(co, faces, ring, upper, hidden, L, f=FACE):
     wl = lipv * sstep(10, 6, ring.astype(float)) * np.exp(-(P[:, 0] / (hw * 0.8)) ** 4)
     P[:, 2] += dz * (np.where(upper, f["upper_v"], f["lower_v"]) - 1) * wl
     P[:, 1] += f["upper_back"] * wl * upper * sstep(0.5, 3.0, ring.astype(float))
+    P[:, 1] += f["lower_back"] * wl * (~upper) * sstep(0.5, 3.0, ring.astype(float))
     # (4) the whole mouth line curves up to the corners (resting gentle smile), corners tucked in
     tt = np.clip(np.abs(P[:, 0]) / hw, 0, 1.15)
     wr = np.exp(-((P[:, 2] - mo[2]) / 0.024) ** 2) * sstep(1.9, 1.15, np.abs(P[:, 0]) / hw) * (P[:, 1] < mo[1] + 0.045)

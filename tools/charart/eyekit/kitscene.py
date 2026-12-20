@@ -107,7 +107,7 @@ def lights(center):
     """Soft warm key (camera-left, above), lavender fill (camera-right), warm rim from behind-right, soft top bounce."""
     c = Vector(center)
     out = []
-    out.append(add_light("key", "AREA", c + Vector((-0.9, -1.1, 0.75)), c, 120, srgb("#FFE2B8"), 1.1))
+    out.append(add_light("key", "AREA", c + Vector((-0.6, -1.28, 0.75)), c, 120, srgb("#FFE2B8"), 1.1))
     out.append(add_light("fill", "AREA", c + Vector((1.2, -0.9, 0.05)), c, 45, srgb("#AFA6E6"), 1.6))
     out.append(add_light("rim", "AREA", c + Vector((0.9, 0.9, 0.35)), c, 140, srgb("#FFD9A8"), 0.6))
     out.append(add_light("rim2", "AREA", c + Vector((-0.9, 0.8, 0.25)), c, 60, srgb("#C9C0FF"), 0.6))

@@ -16,7 +16,7 @@ FACE_T = ROOT + "/face/textures"
 IRIS = {
     "brown": ("#3A2216", "#7A4A26", "#C88A4A"),
     "hazel": ("#3B3118", "#7C6A2E", "#C9A24E"),
-    "green": ("#183A26", "#3F8A4E", "#9CCB6A"),
+    "green": ("#1B3A2A", "#4A8459", "#A9C97E"),
     "blue":  ("#1A2C5A", "#3D72B8", "#8EC4EE"),
     "grey":  ("#2E3644", "#6E7E94", "#B8C6D6"),
     "amber": ("#4A2A0E", "#B8701E", "#F2B850"),
@@ -62,9 +62,9 @@ def iris_masks(n=512, seed=7):
     streak = np.tanh(streak * 2.2)                                  # soft-ish fibres
     pupil = 1 - sstep(0.37, 0.43, r)                               # soft pupil edge
     inner = np.exp(-((r - 0.55) / 0.12) ** 2)                       # lighter inner ring (round the pupil)
-    limbal = sstep(0.82, 1.0, r)                                   # dark limbal ring
+    limbal = sstep(0.64, 1.0, r)                                   # dark limbal ring
     collar = np.exp(-((r - 0.62) / 0.035) ** 2)                     # faint collarette
-    val = 0.62 + 0.10 * streak * sstep(0.33, 0.45, r) * (1 - 0.6 * limbal) - 0.08 * collar
+    val = 0.62 + 0.17 * streak * sstep(0.33, 0.45, r) * (1 - 0.6 * limbal) - 0.08 * collar
     val = val * (1 - 0.42 * limbal) + 0.22 * inner
     val += 0.12 * sstep(0.1, -0.7, y) * sstep(0.4, 0.6, r) * (1 - limbal)   # brighter lower crescent
     # gentle top darkening (reads like the lid shadow even in flat viewers)
@@ -176,11 +176,11 @@ def paint_brow(w=512, h=128):
     y, x = np.mgrid[0:h, 0:w].astype(np.float32)
     u = (x + 0.5) / w
     v = 1 - (y + 0.5) / h
-    half = 0.40 * (1 - u) ** 0.75 + 0.07          # half-thickness in V units (strip is 0..1, centre 0.5)
+    half = (0.40 * (1 - u) ** 0.75 + 0.07) * (0.35 + 0.65 * sstep(-0.02, 0.2, u) ** 0.6)   # rounded inner end
     centre = 0.5
     d = np.abs(v - centre) / half
     body = 1 - sstep(0.55, 1.0, d)
-    body *= sstep(0.0, 0.06, u) * (1 - sstep(0.93, 1.0, u))
+    body *= sstep(0.0, 0.16, u) * (1 - sstep(0.90, 1.0, u))
     # hair strokes: short slanted strands (inner end more vertical, tail along the brow)
     strokes = np.zeros_like(u)
     for i in range(160):
@@ -219,7 +219,7 @@ def paint_facepaint(n=1024):
         u = (X - cx) * np.cos(a) + (Z - cz) * np.sin(a)
         v = -(X - cx) * np.sin(a) + (Z - cz) * np.cos(a)
         return np.exp(-((u / rx) ** 2 + (v / rz) ** 2))
-    blush = sum(tblob(sx * 0.057, -0.043, 0.030, 0.019, sx * 10) for sx in (1, -1)) * 0.30   # apples, tilted up/out, feathered
+    blush = sum(tblob(sx * 0.057, -0.043, 0.030, 0.019, sx * 10) for sx in (1, -1)) * 0.38   # apples, tilted up/out, feathered
     blush += blob(0.0, -0.051, 0.010, 0.008) * 0.12      # nose tip
     lid = sum(blob(sx * 0.045, 0.021, 0.022, 0.008, 1.2) for sx in (1, -1)) * 0.12
     hi = blob(-0.0015, -0.0485, 0.0035, 0.003) * 0.5 + blob(0.0, -0.016, 0.003, 0.014) * 0.10
@@ -232,7 +232,7 @@ def paint_facepaint(n=1024):
     save(np.clip(img, 0, 1), FACE_T + "/facepaint.png", "RGBA")
 
 
-LIP_UP, LIP_LO = 4.8, 6.3      # vermilion border in edge rings from the mouth line (must match facekit.FACE lip_up / lip_lo)
+LIP_UP, LIP_LO = 5.6, 6.6      # vermilion border in edge rings from the mouth line (must match facekit.FACE lip_up / lip_lo)
 
 
 def paint_lips(n=512):
@@ -247,23 +247,23 @@ def paint_lips(n=512):
     ring = np.abs(V - 0.5) * 20
     up = V >= 0.5
     tc = np.clip(t, 0, 1)
-    b_up = LIP_UP * (1 - tc ** 2.2) ** 0.8 - 0.5 * np.exp(-(t / 0.09) ** 2) + 0.3 * np.exp(-((t - 0.24) / 0.10) ** 2)
-    b_lo = LIP_LO * (1 - tc ** 2.0) ** 0.9
+    b_up = LIP_UP * (1 - tc ** 2.6) ** 0.65 - 0.45 * np.exp(-(t / 0.09) ** 2) + 0.3 * np.exp(-((t - 0.24) / 0.10) ** 2)
+    b_lo = LIP_LO * (1 - tc ** 3.2) ** 0.55
     border = np.where(up, b_up, b_lo)
     a = (1 - sstep(border - 0.9, border + 0.5, ring)) * (1 - sstep(0.86, 0.99, t)) * 0.9
-    base = hexf("#C96D72")
-    dark = hexf("#A34E5C")
+    base = hexf("#D4747A")
+    dark = hexf("#B45A66")
     light = hexf("#E48E90")
     col = base[None, None, :] * np.ones((n, n, 1), np.float32)
     line = np.exp(-(ring / 1.3) ** 2)
-    col = col + (dark - col) * (0.45 * line[..., None])
-    col = col + (dark - col) * (0.10 * up[..., None])
+    col = col + (dark - col) * (0.30 * line[..., None])
+    col = col + (light - col) * (0.18 * up[..., None])
     lower_c = np.exp(-((t / 0.42) ** 2 + ((ring - 3.2) / 1.6) ** 2)) * (~up)
     col = col + (light - col) * (0.35 * lower_c[..., None])
     img = np.concatenate([col, a[..., None]], -1)
     save(np.clip(img, 0, 1), FACE_T + "/lips.png", "RGBA")
     upper_c = np.exp(-((t / 0.35) ** 2 + ((ring - 3.0) / 1.2) ** 2)) * up
-    rough = 0.40 - 0.14 * lower_c - 0.05 * upper_c
+    rough = 0.40 - 0.18 * lower_c - 0.05 * upper_c
     save(np.stack([rough, rough, rough], -1), FACE_T + "/lips_rough.png", "RGB")
 
 
