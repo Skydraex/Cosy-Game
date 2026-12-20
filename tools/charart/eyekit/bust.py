@@ -33,7 +33,7 @@ for path, kind in ((hair, "hair"), (top, "top")):
         bpy.data.objects.remove(o, do_unlink=True)
 eyez = L["eyes"]["Left"][2]
 c = (0.0, -0.06, eyez - 0.07)
-vs = {"front": 0, "34": 35, "profile": 90}
+vs = {"front": 0, "34": 35, "profile": 90, "34r": -35, "profile_r": -90}
 views = [(vs[v], v) for v in os.environ.get("VIEWS", "front,34").split(",")]
 res = tuple(int(x) for x in os.environ.get("RES", "480x600").split("x"))
 K.render_views(c, out, views=views, res=res, samples=int(os.environ.get("SAMPLES", "28")), dist=float(os.environ.get("DIST", "1.15")), lens=85)

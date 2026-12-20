@@ -82,6 +82,7 @@ def build_kit(build="soft", iris="green", skin=(0.82, 0.44, 0.31), hair=(0.16, 0
         co = co + FK.nose_delta3(co, faces, L)
         co = co + FK.cheek_delta(co, L)
         co = co + FK.nostril_fill(co, faces, L)[0]
+        co = co + FK.ear_delta(co, faces, L)
     sock = FK.socket_delta(co, frames, helper=L["helper"], faces=faces) * (0 if os.environ.get("NOSOCK") else 1)
     co_def = co + sock
     if os.environ.get("NOORBIT") is None:

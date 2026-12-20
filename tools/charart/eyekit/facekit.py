@@ -47,7 +47,7 @@ EYE = dict(
 )
 # round 3+: the head is rebuilt from the clean MakeHuman head (cleanhead.py); these shape it (FACE_BRIEF 2.1/2.2)
 FACE = dict(WH=0.725, face_w=1.05,     # face width / head height target -> lower-face compress; cheek-level widening
-            jaw_fill=0.0, chin_fill=0.0, cheeks=0.002, chin_taper=0.10, toe_in=3.0,
+            jaw_fill=0.0, chin_fill=0.0, cheeks=0.002, chin_taper=0.10, toe_in=2.0, ear=0.80,
             nose_proj=0.66, nose_w=0.80, nose_turn=11.0, nose_tip_r=0.0060, nose_up=0.0,
             muzzle_back=0.0025, lip_keep=0.75, upper_v=1.0, lower_v=1.2, upper_back=0.0015, corners=0.0016, smile_curve=0.0034, mouth_w=1.18,
             lip_up=4.8, lip_lo=6.3)      # vermilion border in edge rings from the mouth line (upper / lower)
@@ -958,7 +958,7 @@ def build_lid_shadow(F, mat):
 
 
 # ------------------------------------------------------------------------------------------------ brows
-BROW = dict(x0=-0.74, x1=1.16, z_in=0.90, z_peak=1.14, z_tail=0.95, peak_t=0.63, w_in=0.30, w_tail=0.08)
+BROW = dict(x0=-0.74, x1=1.16, z_in=0.90, z_peak=1.14, z_tail=0.95, peak_t=0.63, w_in=0.34, w_tail=0.09)
 
 
 def brow_curve(F, bvh, raise_=0.0, furrow=0.0, bp=BROW):
@@ -1471,3 +1471,28 @@ def toe_in(obs, F, deg):
         P = vco(o) - F.C
         Q = np.stack([P[:, 0] * c + P[:, 1] * s_, -P[:, 0] * s_ + P[:, 1] * c, P[:, 2]], 1) + F.C
         set_co(o, Q)
+
+
+def ear_delta(co, faces, L, f=None):
+    """Smaller, simpler ears set closer to the head (helix + one soft bowl)."""
+    f = f or FACE
+    eyez = L["eyes"]["Left"][2]
+    hy = L["head"][1]
+    P = co.copy()
+    reg = (np.abs(P[:, 2] - (eyez - 0.022)) < 0.075) & (P[:, 1] > hy - 0.035) & (P[:, 1] < hy + 0.075)
+    ax = np.abs(P[:, 0])
+    side_x = np.percentile(ax[reg & (ax > 0.07)], 35) if (reg & (ax > 0.07)).any() else 0.1
+    w = sstep(side_x - 0.002, side_x + 0.010, ax) * reg
+    if w.max() <= 0:
+        return np.zeros_like(co)
+    for sx in (1, -1):
+        m = (w > 0.5) & (np.sign(P[:, 0]) == sx)
+        if not m.any():
+            continue
+        c = np.array([sx * side_x, P[m, 1].mean() - 0.004, P[m, 2].mean()])
+        ws = w * (np.sign(P[:, 0]) == sx)
+        q = P - c
+        q2 = q * np.array([0.62, f["ear"], f["ear"]])
+        P = P + (c + q2 - P) * ws[:, None]
+    P = taubin(P, edges_of(faces), np.clip(w * 0.9, 0, 0.9), 12)
+    return P - co

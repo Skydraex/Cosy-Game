@@ -219,7 +219,7 @@ def paint_facepaint(n=1024):
         u = (X - cx) * np.cos(a) + (Z - cz) * np.sin(a)
         v = -(X - cx) * np.sin(a) + (Z - cz) * np.cos(a)
         return np.exp(-((u / rx) ** 2 + (v / rz) ** 2))
-    blush = sum(tblob(sx * 0.057, -0.043, 0.030, 0.019, sx * 10) for sx in (1, -1)) * 0.26   # apples, tilted up/out, feathered
+    blush = sum(tblob(sx * 0.057, -0.043, 0.030, 0.019, sx * 10) for sx in (1, -1)) * 0.30   # apples, tilted up/out, feathered
     blush += blob(0.0, -0.051, 0.010, 0.008) * 0.12      # nose tip
     lid = sum(blob(sx * 0.045, 0.021, 0.022, 0.008, 1.2) for sx in (1, -1)) * 0.12
     hi = blob(-0.0015, -0.0485, 0.0035, 0.003) * 0.5 + blob(0.0, -0.016, 0.003, 0.014) * 0.10
