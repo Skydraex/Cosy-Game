@@ -94,6 +94,10 @@ const MAT_TEXTURES := [
 	["soil", ["dirt", "ground_dirt"], true],
 ]
 
+## Tint-ready roof sets: softer dusty tints than the raw palette (review v2.2: royal blue / violet were too loud in shade).
+const ROOF_TINTS := {"roof_blue": "#8C9DB8", "roof_plum": "#9C7488", "roof_slate": "#7E8696", "roof_moss": "#8B9A6C",
+	"roof": "#B98A78"}
+
 static var _cache := {}
 static var _tex_sets := {}
 static var _wind_mult := 1.0
@@ -444,6 +448,17 @@ static func _convert(src: Material, mi: MeshInstance3D, mesh: Mesh, surface: int
 				var c: Color = std.albedo_color if std else Color.WHITE
 				m.set_shader_parameter("albedo", c.lerp(Color.WHITE, tint))
 			m.set_shader_parameter("noise_strength", 0.03)
+			# AD colour pass: dusty roofs (the lavender shade pushes saturated blue/plum to royal/violet) and warm wall stone
+			if ROOF_TINTS.has(mname.get_slice(".", 0)) and tint is bool and tint:
+				m.set_shader_parameter("albedo", Color(ROOF_TINTS[mname.get_slice(".", 0)]))
+			elif mname.begins_with("roof") and String(tm[0]) in ["roof_teal", "roof_slate", "roof_rose", "roof_terracotta"]:
+				m.set_shader_parameter("tex_saturation", 0.8)
+			if String(tm[0]) == "fieldstone":
+				var a: Color = m.get_shader_parameter("albedo")
+				m.set_shader_parameter("albedo", Color(a.r * 1.10, a.g * 1.0, a.b * 0.84, a.a))
+				m.set_shader_parameter("tex_saturation", 0.7)
+				m.set_shader_parameter("tex_variation", 0.12)
+				m.set_shader_parameter("stone_cool", Vector3(0.97, 0.97, 0.98))
 	match kind:
 		"toon":
 			# per-mesh painterly gradient over the mesh height

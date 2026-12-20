@@ -17,6 +17,7 @@ uniform vec3 uv1_offset = vec3(0.0);
 uniform bool use_triplanar = false;            // world-space triplanar (terrain, rocks, anything without good UVs)
 uniform float triplanar_scale = 0.5;           // repeats per metre
 uniform float triplanar_sharpness : hint_range(1.0, 16.0) = 6.0;
+uniform float tex_saturation : hint_range(0.0, 2.0) = 1.0;  // <1 dusts down a full-colour set (roofs, cool stone)
 uniform float tex_variation : hint_range(0.0, 1.0) = 0.25; // breaks tiling with large-scale value/hue drift
 group_uniforms;
 
@@ -81,6 +82,9 @@ LdTex ld_tex_sample(vec2 uv, vec3 wpos, vec3 wnrm) {
 		if (use_normal_tex) { o.nmap = texture(normal_tex, t).xyz; }
 	}
 	o.ao = mix(1.0, o.ao, ao_strength);
+	if (tex_saturation != 1.0) {
+		o.albedo = mix(vec3(dot(o.albedo, vec3(0.299, 0.587, 0.114))), o.albedo, tex_saturation);
+	}
 	if (tex_variation > 0.0 && (use_albedo_tex)) {
 		// large-scale painted drift so repeats don't read as tiles
 		float v = ld_noise3(wpos * 0.23) - 0.5;
