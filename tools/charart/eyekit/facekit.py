@@ -1424,7 +1424,7 @@ def expression_deltas3(co, L, jaw_w, ring, upper, hidden):
     mo = L["mouth"]
     hw = L["mouth_hw"]
     eyez = L["eyes"]["Left"][2]
-    pivot = L["jaw"]
+    pivot = np.array([0.0, L["eyes"]["Left"][1] + 0.075, eyez - 0.022])      # jaw hinge: just in front of the ear
     front = (co[:, 1] < L["head"][1] - 0.02).astype(float)
     out = {}
 
