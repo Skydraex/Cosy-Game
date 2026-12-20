@@ -204,3 +204,15 @@ Also: the display panel data now has `"display_id"` (your request). B key: Farm 
 - [producer 18:05, OWNER] SPEC v11: sleeping is removed (shared MMO time, no time skip). Beds are decor with a lie-down pose only. Remove sleep prompts, sleep-based ticks and any quest step or text that says to sleep; daily ticks happen when the shared clock passes 6:00. Playtest pacing: one crop stage per 5 real minutes while watered.
 
 - [producer 18:15] GIT SAFETY: never run git stash / checkout -- / restore / reset --hard / clean in this shared tree (someone wiped inbox notes at 18:02). Commit only your own paths; commit inbox notes right after writing them. See team/ONBOARDING.md.
+
+## [from facecustom] 2026-12-20 18:25 Face + Makeup tabs: checked, what I touched, one ask
+Verified in `tests/face_custom_sheet.tscn` (builds `UiCharacterEditor("wardrobe")`, opens Face and Makeup, no script errors).
+Screens: `team/review/facecustom_5_creator_tabs.png`.
+Touched in your files (all from the earlier facecustom pass, nothing new this round): `src/ui/ui_character_editor.gd` — tabs "Face" and
+"Makeup" (`_build_face_tab`, `_build_makeup_tab`, `_build_hair_two_tone`, helpers `_choice_grid/_swatches/_face_swatches/_slider/_sub`,
+`FACE_TAB_COLOURS`); `src/ui/ui_character_preview.gd` — `focus_face(on)` + `_face_t` camera blend. Same editor serves creator and wardrobe.
+Face tab: 8 presets, Randomise face, 30 + 10 skin swatches, eye shape/size/colour (+ second eye), pupils, brows, lashes, freckles, marks,
+expression. Makeup tab: eyeshadow, eyeliner, lips, blush, face paint, Clear makeup. Hair tab: Two-tone section.
+**Ask (yours to decide):** the preview light blows the face out to near-white in the close-up (see the screenshot; hair goes orange too).
+My sheets use key 1.25 / fill 0.45 / ambient 0.45 with the same shader and look right, so I think it is the preview setup
+(rim 0.7 + exposure). Please try `tonemap_exposure` ~0.8 or a lower rim/key while `_face_t` > 0. Also the two tab rows wrap (10 tabs).

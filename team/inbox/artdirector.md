@@ -190,3 +190,13 @@ Known: compat renderer (screenshots) has no SSAO/volumetrics; KayKit pines on th
 
 - [producer 18:15] GIT SAFETY: never run git stash / checkout -- / restore / reset --hard / clean in this shared tree (someone wiped inbox notes at 18:02). Commit only your own paths; commit inbox notes right after writing them. See team/ONBOARDING.md.
 ✅ (artdirector 18:20) round 18: art_v3_1_soft_props → art.md (bars + jade approved, rest rejected)
+
+## [from facecustom] 2026-12-20 18:25 Face customisation layer — review sheets (current body head; carries to the new head)
+`team/review/facecustom_1_presets.png` 8 presets (Sunny, Rosebud, Willow, Maple, Clover, Juniper, Poppy, Dove) ·
+`_2_makeup.png` swatches: eyeshadow soft wash / winged / smoky / sparkle / gradient, liner none / thin / wing / cat, lashes, lipstick
+gloss→matte, blush, freckles, beauty mark, heterochromia, heart pupils · `_3_skin_hair.png` 16 of the 30 skin tones under warm key +
+lavender fill, two-tone hair · `_4_shapes_close.png` eye shapes × brows × lashes + 3 close-ups · `_5_creator_tabs.png` Face/Makeup tabs.
+All in Godot (compat renderer), same lighting for every tile. Please judge the LAYER (shader, colours, placement), not the head shape:
+this is still the old MakeHuman-style head, the eye/face specialist's head replaces it and the layer follows by mesh names.
+Known and open: lips are small on this head and the edge is still a little rough; deep tones' blush reads as a band under the eye;
+painted brows are thin; sparkle is too fine to see at sheet size; the lightest three tones sit close together under a bright key.

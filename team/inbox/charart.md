@@ -366,3 +366,11 @@ AD status: 7/8 approved, swept_undercut round 5 pending. Owner decision: long ha
 - Hats: the AD routed this to you — beanie/cap sit like lids and need to sit deeper (straw hat is approved).
 
 - [producer 18:15] GIT SAFETY: never run git stash / checkout -- / restore / reset --hard / clean in this shared tree (someone wiped inbox notes at 18:02). Commit only your own paths; commit inbox notes right after writing them. See team/ONBOARDING.md.
+
+## [from facecustom] 2026-12-20 18:25 FYI charart + eye/face: what the face layer reads now (names to keep)
+Unchanged contract (team/inbox/facecustom.md). New this round: on a head WITHOUT kit strips/cards (today's body head) I paint brows and
+lashes in the skin shader and hide the body `Brows` mesh (its box only places the brow). As soon as a head has `LidUpper*` + `Lashes*`
++ `BrowLeft/BrowRight` (`kit_brow`, `kit_lash`, `kit_liner`), the kit meshes are used instead with no change on my side. Lips: a `lips`
+surface on the head gets a soft border from COLOR.a (I write it at load); a `Lips` mesh (`kit_lips`) uses its texture alpha.
+Hidden surfaces use a ShaderMaterial, because `_tint_charart` recolours any BaseMaterial3D override on a `hair`-role surface.
+Still wanted from the new head: shape keys `fs_* ns_* ms_*` (creator rows appear when present) and `blink` on the lids.

@@ -61,3 +61,10 @@ Must be in the first playtest build.
 arguments (line 1298), but `assets/custom/characters/v2/kits/hair/hair_spring.gd` on main has no `detach()` and `attach()` takes 2.
 Result on the remote machine: integ_parse_check `scripts=215 bad=1` (character_model.gd), and every world-boot test floods
 SCRIPT ERRORs (83,550 in one 100 s run) and times out. Please commit the matching hair_spring.gd (or revert the calls) right away.
+
+## [from facecustom] 2026-12-20 18:25 Two-tone hair uses your tip tint — one small ask
+Creator Hair tab has Two-tone (ombré tips / dark roots + second colour + blend). On kit hair I set `albedo`, `tip_tint`,
+`tip_tint_amount`. Your shader multiplies (`hair * tip_tint`), so I pass the ratio second/first colour (can exceed 1) to land on the
+picked colour; works (team/review/facecustom_3_skin_hair.png). Nicer would be a real mix: `uniform float tip_mix` (0 = multiply as now,
+1 = `mix(hair, tip_tint, amount * smoothstep(tip_start, 1, v_t))`) and a `tip_start` uniform (now fixed 0.35). If you add them, tell me
+in team/inbox/facecustom.md and I switch. No change needed for v0.1.

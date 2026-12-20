@@ -25,11 +25,23 @@ face_shape / nose / mouth (drive kit `fs_*`/`ns_*`/`ms_*` keys when present), ha
   atlas and carries over to any head that has EyeLeft/EyeRight.
 - **Eye shapes**: the same rebuild adds blend shapes `es_round es_up es_down es_hooded es_mono es_wide eye_size` (soft frontal fields
   around each eye; eyeballs only get `eye_size`). Kit-authored keys of the same name win.
-- **Shaders**: `face_skin` (all skin: wrapped terminator, warm SSS band, lavender shadow lift, warm lit-side rim — FACE_BRIEF §4.1;
-  face layers + `lip_mode` for the body's lips surface), `face_lips` (kit Lips overlay), `face_iris` (kit iris_mask, pupil size/shape,
-  per-eye colour, lower crescent glow, 2 catch-lights), `face_brow` (12 shapes in the strip UV), `face_lash` (8 lash styles + liner strip).
-- Surfaces made invisible while active: kit `FacePaint`, `kit_catchlight*`, body `fixed_shine` (replaced by the layers above).
-- Hair two-tone uses the hair kit shader's tip tint (`hair_kit.gdshader`); old v2/hair GLBs (StandardMaterial) show one colour.
+- **Shaders**: `face_skin` (all skin; light model in `face_light.gdshaderinc`: wrapped soft terminator that still rolls off like Lambert,
+  warm SSS band, lavender shadow lift, skin-tinted broad sheen, warm lit-side rim; face layers + `lip_mode` for the body's lips surface),
+  `face_lips` (kit Lips overlay), `face_iris` (kit iris_mask, pupil size/shape, per-eye colour, lower crescent glow, 2 catch-lights),
+  `face_brow` (12 shapes in a kit brow strip; shapes shared via `face_brow_shape.gdshaderinc`), `face_lash` (kit lash cards + liner strip),
+  `face_hidden` (discard), `face_hair2` (two-tone fallback).
+- **Today's body head (no kit strips/cards)**: brows and lashes are PAINTED in face space by the skin shader (`brow_on`, `lash_on`), so
+  all 12 brow shapes and 8 lash styles read with soft edges. The body `Brows` mesh only gives the place (then hidden); the body `Liner`
+  strip keeps the liner band. Lips: `_lip_fade` writes COLOR.a = distance from the lip border, so lipstick fades into the skin.
+  With the eye/face kit (LidUpper*, Lashes*, BrowLeft/Right present) the kit strips/cards are used instead, no code change.
+- Hidden while active (ShaderMaterial `face_hidden`, so CharacterModel's role tint cannot recolour it): kit `FacePaint`,
+  `kit_catchlight*`, body `fixed_shine`, body `Brows`.
+- Skin tones: `_skin_albedo` keeps a little headroom on the lightest tones; deeper tones get a touch more sheen and less blush opacity.
+- **Hair two-tone** (`hair_pattern` none / ombre / roots, `hair_color2`, `hair_blend`): hair-kit hair uses `hair_kit.gdshader`'s tip tint
+  (it multiplies, so `_tint_ratio` passes the ratio that lands on the second colour); any other hair gets `face_hair2` with a
+  bind-pose height gradient baked into UV2.
 
 ## Review / test
-`tests/face_custom_sheet.tscn` (logic checks + sheets): see the header for the command.
+`tests/face_custom_sheet.tscn`: logic checks (old save -> defaults, sanitize, JSON round trip, palettes), builds the creator and opens
+the Face and Makeup tabs, and writes the sheets (presets, makeup eyes/lips, shapes, skin tones, hair, close-ups, creator tabs).
+Command is in the script header. Last sheets: team/review/facecustom_1..5_*.png.

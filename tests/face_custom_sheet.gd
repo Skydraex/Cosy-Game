@@ -126,7 +126,7 @@ func _sheet_presets() -> void:
 		a.hair_color = hc[i]
 		looks.append(a)
 		labels.append(p.label)
-	await _grid(looks, labels, 4, 0.34, out + "_presets.png", 0.86, 0.42)
+	await _grid(looks, labels, 4, 0.34, out + "_presets.png", 0.97, 0.42)
 
 func _variants(V: Array, preset: String, hair: String, cols: int, cell: float, size: float, path: String, row_h: float = 0.0) -> void:
 	var base := CharacterModel.default_appearance()
