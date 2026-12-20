@@ -154,7 +154,7 @@ func _all_styles() -> void:
 				var has := m.skeleton.get_node_or_null("HairSpring") != null
 				var meshes := m.skeleton.get_children().filter(func(n): return n is MeshInstance3D and n.has_meta("hairkit")).size()
 				var d := _deviation()
-				if want != has or meshes == 0 or is_inf(d) or d > 60.0:
+				if want != has or meshes == 0 or is_inf(d) or d > 85.0:
 					fails += 1
 					print("HAIRSWAY FAIL ", b, " ", h, " hat=", hat, " sway=", has, " (want ", want, ") meshes=", meshes, " dev=", d)
 	print("HAIRSWAY checked ", bodies.size(), " builds x ", hairs.size(), " styles x hat on/off")

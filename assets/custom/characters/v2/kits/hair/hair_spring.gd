@@ -148,7 +148,7 @@ func _setup(sk: Skeleton3D) -> void:
 		defs.append(["RightUpperArm", ro, half * 0.42])
 		defs.append([cb, mid.lerp(lo, 0.5) - Vector3(0, half * 0.12, 0), half * 0.5])     # shoulder slopes
 		defs.append([cb, mid.lerp(ro, 0.5) - Vector3(0, half * 0.12, 0), half * 0.5])
-		defs.append([cb, mid - Vector3(0, half * 0.45, 0), half * 0.72])                   # chest / upper back
+		defs.append([cb, mid - Vector3(0, half * 0.58, 0), half * 0.62])                   # chest / upper back
 	for d in defs:
 		var b := sk.find_bone(d[0])
 		if b >= 0:
@@ -328,7 +328,12 @@ func _process_modification() -> void:
 					p = cols[ci] + v * (r / vl)
 			cd = p - a
 			if cd.length_squared() > 1e-12:
-				p = a + cd.normalized() * L
+				cd = cd.normalized()
+				# a collider may bend a segment past max_angle, but never fold the hair right over
+				var ang2 := td.angle_to(cd)
+				if ang2 > max_angle * 1.5:
+					cd = td.slerp(cd, max_angle * 1.5 / ang2).normalized()
+				p = a + cd * L
 			if not p.is_finite():
 				p = tg[j]
 				prev[j] = p
