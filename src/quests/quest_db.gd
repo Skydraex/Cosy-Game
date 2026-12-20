@@ -9,7 +9,7 @@ const STORY_JSON := "res://src/story/quests.json"
 const SAMPLE := "res://src/quests/sample_quests.gd"
 
 const OBJECTIVE_TYPES := ["talk_to", "gather", "deliver", "visit", "catch_fish", "catch_bug", "craft", "build",
-	"plant", "harvest", "reach_skill_level", "attend_event", "find_secret"]
+	"plant", "harvest", "reach_skill_level", "attend_event", "find_secret", "complete_bundle"]
 
 var quests: Dictionary = {}     # id -> quest dict (normalised)
 var order: Array = []           # ids in data order
@@ -132,6 +132,7 @@ static func default_text(o: Dictionary) -> String:
 		"reach_skill_level": return "Reach %s level %d" % [String(Skills.SKILLS.get(tgt, {}).get("name", nice)), n]
 		"attend_event": return "Join %s" % ("a valley event" if tgt == "any" else nice)
 		"find_secret": return "Discover a hidden place"
+		"complete_bundle": return "Fill bundles in the Hearthlight Ledger"
 	return nice
 
 func get_quest(id: String) -> Dictionary:

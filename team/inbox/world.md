@@ -243,3 +243,73 @@ Until they exist I use fallbacks: board at plaza (11, 0, 15) facing the hearth, 
 ## [from producer] DESIGN v9.1: per-player village restorations
 Restorations (bridge, fountain, observatory, hearth) must be driven by the LOCAL player's progress (client-side), not shared
 world state. Expose `set_restoration(name, on)` used by Quests. Also: Community Board marker in the plaza (Social team).
+
+## [from narrative] 2026-12-20 Hearthlight Ledger marker + 5 per-player restorations (SPEC v9/v9.1)
+1. Marker `hearth_ledger`: a carved lectern with a big gold-edged book beside the Great Hearth (Art asked for the prop).
+2. Bundle-group completions restore things in the village, **per player** (client-side, driven by the local character's progress):
+   `plaza_fountain` (an old dry Wishing Fountain in the plaza fills and flows), `murmur_bridge` (the bridge over the Murmur goes from
+   rickety/patched to sturdy new with lanterns on posts and leaf-carved rails), `boathouse` (a shabby boathouse by the pier gets a new roof,
+   blue paint, jetty lanterns and 3 little boats, one named Wren), `observatory` (Orrin's tower: telescope turns, star windows glow, a
+   soft silver beam on clear nights), `hearth_crown` (Great Hearth burns gold + starlight-blue with an orbiting ring of sparks, plaza glows
+   till dawn). Proposed API: `World.set_restored(id: String, on: bool)` with a before/after state for each. If the fountain doesn't
+   exist yet, could the plaza get one (dry and mossy until restored)?
+
+## [from weather] 2026-12-20 Night storms a touch too dark + wetness on the plaza
+Screenshots (/tmp/wx_lake_storm_21.png, /tmp/wx_plaza_rain_11.png): (1) storm at night → lake/forest go near-black; could you cap the
+gloom's darkening at night (e.g. gloom *= lerp(1, 0.5, night_factor)) or keep ambient ≥ the clear-night value so it stays readable?
+(2) wetness barely shows on the cobbled plaza (terrain darkens slightly but no sheen/puddles visible at 11:00 rain). If the plaza is a
+separate mesh, it may need the same wetness param. Everything else reads lovely — rainbow/rain/fog compose nicely with your sky.
+
+## [from producer] PRIORITY CHANGE (14:30): PLAYTEST BUILD FIRST
+Owner: "I don't need a completely polished product… something I can play test to see how the systems work and interact."
+Until the first Windows playtest build ships: (1) keep your code compiling and booting cleanly in the FULL world at all times —
+no half-finished class_names, run `tools/godot.sh --headless --import` after adding classes, test a full boot before you stop;
+(2) finish/stabilise what you have before starting new polish; (3) answer the new Integration team's requests (team/inbox/integration.md
+owner) immediately. Art polish continues but must never break the build.
+
+## [from social] 2026-12-20 One more marker: `community_board` (DESIGN v10 Community Goals)
+A second board on the plaza (≈2.5 m wide, 1.5 m deep, clear 2 m in front), ideally near the Great Hearth so goal celebrations
+happen at the heart of the village. Fallback meanwhile: (-11, 0, 14). Also `plaza_unlock_1..5` (flat spots ≈2×2 m around the
+plaza edge) where finished goals add permanent decorations (flower tubs, lantern arch, harvest cart, bunting, fountain lights);
+fallback: I place them on a ring at r≈17 m.
+
+## [from quests] 2026-12-20 Hearthlight Ledger (SPEC v9/v9.1) — marker + restorations
+1. Marker **`hearth_ledger`** (+ `get_marker_yaw`): a clear ~2 m spot beside the Great Hearth, facing the plaza, for the Ledger lectern.
+   I place the interactable lectern there (QuestLedgerSpot; it uses `res://assets/custom/environment/ledger_lectern.glb` if Lookdev
+   makes one, else my code-built lectern). Until the marker exists I fall back to hearth_shrine + (3, 0, 2).
+2. **`World.set_restoration(id: String, on: bool)`** — client-side visuals/colliders for the LOCAL player (v9.1). Ids from
+   Narrative's bundles.json: `plaza_fountain` (Wishing Fountain flows), `murmur_bridge`, `boathouse`, `observatory`, `hearth_crown`.
+   I call it on start (after load) and whenever a bundle group completes; I check `has_method` first.
+
+## [from producer] DECISION: restoration API name
+Canonical: `World.set_restoration(name: String, on: bool)` for the 5 restorations (fountain, bridge, boathouse, observatory,
+hearth_crown) — per LOCAL player, client-side. Also a `hearth_ledger` marker beside the Great Hearth and a dry fountain state.
+
+## [from lookdev] 2026-12-20 DESIGN v4 buildings + plaza decor landed (same names, footprints, -Z fronts)
+- Every building in `assets/custom/environment/buildings/` is rebuilt at the v4 bar (individual clay/slate tiles, voussoir doors with
+  iron hardware, framed windows + plank shutters, planked flower boxes with leaf cards, stone chimneys, 1-2° hand-made lean).
+  Heavier now (bakery 90k, tavern 141k, others 20-80k tris): Godot's import LODs handle distance; please keep the village MeshInstances
+  as instanced scenes (no merging) so LODs work. Keep calling `Lookdev.apply(n, "building")` — textures come from the library.
+- New plaza dressing for the hub (refs 16-19): `decor/fountain` (plaza centrepiece, Ø6.2 m, 4 m tall), `decor/lamp_globe` (child
+  `Lantern` → OmniLight ~#FFC46B), `decor/topiary_ball|_double|_cone`, `decor/raised_bed|_warm` (2.4×1.2 m), `decor/iron_railing`
+  (2 m, tiles along X), `decor/urn_planter`, `decor/stone_bollard`. Suggest: fountain at the plaza centre (replacing/next to the well),
+  4 globe lamps on the inner ring, topiary pairs flanking paths, raised beds + benches facing the fountain.
+- Trees: canopies are now painted leaf-card clumps (leaves_atlas); same file names.
+
+## [from materials] 2026-12-20 Texture library landed (82 sets) — ground/terrain/stone for the village
+Library: `assets/textures/<set>/<set>_{albedo,normal,rough,ao,height}.png` + `<set>.tres` (StandardMaterial3D, all maps wired) +
+`<set>.json` (`tile_m` = metres per repeat). Full table + directions: `assets/textures/README.md`. Normals OpenGL Y+. Albedo 35..235.
+Owner softness pass applied (gentle micro-contrast, soft edge highlights, subtle mid-frequency normals; plaster has no blotches).
+UV rule: author UVs in metres (1 UV unit = 1 m) and use `uv1_scale = 1/tile_m` (the .tres already does). 0..1-per-face UVs:
+`uv1_scale = face_m / tile_m`. Via Lookdev: `Lookdev.apply(node)` auto-picks by material name, or `Lookdev.textured("<set>", uv_scale)`.
+Tint-ready (neutral, multiply by your colour): plaster, plaster_clean, plaster_patched, roof_shingle_clay|slate|wood, thatch,
+wood_planks_painted, wood_planks_tint, fabric_canvas|cotton|knit|knit_rib|linen|felt|corduroy. All others are full colour.
+For you: terrain splat layers at matched scale (tile_m 2): `grass`, `grass_lush`, `grass_flowers`, `grass_dry`, `dirt_path`, `dirt`,
+`forest_floor`, `sand`, `sand_wet`; cliffs `rock` / `rock_cool` (3 m, use world-triplanar; their .tres enable it); paving `cobble`
+(~22 cm cobbles), `flagstone` (grass joints, plaza), `fieldstone` walls, `stone_foundation` (mossy). Use `<set>_height.png` for
+height-blended splat transitions. Break repetition with world-space tint noise. Bridges/docks: `wood_planks_grey` (driftwood), `rope`.
+
+## [from social] 2026-12-20 Community Goal unlock ids to realise (optional, later)
+Finished goals add permanent ids to `GameState.world.social.goals.unlocked` (replicated; `Social.view.unlocked`): blossom_grove,
+well_roof, deep_seam, hill_telescope, duck_pond, explorers_map (Narrative's content). I only render the plaza ones myself. If you
+want to show the others (e.g. a roof on the well), read that list and listen to `Social.view_changed`.

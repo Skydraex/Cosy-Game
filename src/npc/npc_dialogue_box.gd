@@ -89,7 +89,7 @@ func show_line(text: String, choices: Array = [], gesture := "") -> void:
 	_tw.tween_property(_text, "visible_characters", n, maxf(0.15, n / CHARS_PER_SEC))
 	_tw.tween_callback(_finish_typing.bind(choices))
 	_talk_t = minf(2.5, n / CHARS_PER_SEC)
-	if gesture != "":
+	if gesture != "" and NpcVillager.model_has(_model, gesture):
 		_model.play(gesture, false)
 		get_tree().create_timer(CharacterModel.anim_length(gesture)).timeout.connect(func():
 			if is_open and _model.current_action() == gesture: _model.play_locomotion())

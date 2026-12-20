@@ -161,7 +161,7 @@ func _animate(dt: float, spd: float) -> void:
 	look = look.lerp(look_goal, 1.0 - exp(-4.0 * dt))
 	paddle_phase += dt * (4.0 + spd * 10.0)
 	# tip-up: rotate body around a point near the waterline so the tail pops up
-	var tip := dabble * 1.75
+	var tip := dabble * 1.35
 	var wiggle := sin(t * 14.0) * 0.12 * dabble
 	var pivot := Vector3(0, 0.1, 0)
 	var b := Basis(Vector3.RIGHT, -tip) * Basis(Vector3.BACK, wiggle)

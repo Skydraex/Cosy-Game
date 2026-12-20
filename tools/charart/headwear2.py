@@ -114,7 +114,7 @@ def build(pid, bname):
 
 if __name__ == "__main__":
     args = sys.argv[1:]
-    bname = args.pop(0) if args and args[0] in ("slim", "sturdy", "elder", "child") else "slim"
+    bname = args.pop(0) if args and args[0] in ("slim", "sturdy", "elder", "child", "soft") else "slim"
     for pid in args or (list(HW.HATS) + ["glasses", "beard"]):
         build(pid, bname)
     cc.finish()

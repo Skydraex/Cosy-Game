@@ -9,7 +9,18 @@ from buildkit import wall_mat, put, walls, gable, gable_timbers, stone_plinth, t
 from buildkit2 import *
 from gen_buildings import gable_height, em_bread
 
-ROOF_KW = {"sag": 0.16, "bow": 0.4, "kick": 0.42, "flare": 0.14}
+ROOF_KW = {"sag": 0.24, "bow": 0.4, "kick": 0.42, "flare": 0.14}
+
+
+def lean_building(a, deg_x=1.2, deg_y=0.6, z0=0.6):
+    """Hand-built charm: shear everything above the plinth by ~1-2 degrees."""
+    tx, ty = math.tan(math.radians(deg_x)), math.tan(math.radians(deg_y))
+    for plist in a.parts.values():
+        for bm, _, _ in plist:
+            for v in bm.verts:
+                h = max(0.0, v.co.z - z0)
+                v.co.x += tx * h
+                v.co.y += ty * h
 
 
 def gable_frame(a, w, d, z, gh, win_r=0.55, win_z=1.3, axis="x"):
@@ -103,7 +114,7 @@ def bakery():
     shell2(a, W, D, zt, 4.0, "plaster_pink", "roof_terracotta", seed=5, win_r=0.6, win_z=1.3,
            mats=[("roof_terracotta", 0.92), ("roof_rose", 0.08)])
     # gable front (+X): door, shop window with awning, round loft window, sign, lantern
-    plank_door(a, "right", W, D, -0.6, dw=1.6, dh=3.0, mat="door_blue", seed=5)
+    plank_door(a, "right", W, D, -0.6, dw=1.6, dh=3.0, mat="door_teal", seed=5)
     framed_window(a, "right", W, D, 1.9, 1.15, 1.5, 1.6, arched=False, shutters=None, flowers=True, seed=51, panes=(3, 2))
     # bread on the display shelf behind the glass
     M = wall_mat("right", W, D, 1.9, 0.0, 1.2)
@@ -120,13 +131,11 @@ def bakery():
     # long sides: framed windows with shutters + flower boxes, brick patches, ivy
     for side, us in (("front", (-1.6, 1.8)), ("back", (-1.6, 1.8))):
         for k, u in enumerate(us):
-            framed_window(a, side, W, D, u, 1.4, 1.0, 1.4, shutters="door_blue", seed=60 + k + (side == "back") * 5)
-    brick_patch(a, "front", W, D, 0.2, 2.9, seed=3)
-    brick_patch(a, "back", W, D, -0.1, 1.0, cols=2, seed=4)
-    brick_patch(a, "right", W, D, 0.8, 0.95, cols=2, rows=2, seed=6)
+            framed_window(a, side, W, D, u, 1.4, 1.0, 1.4, shutters="door_teal", seed=60 + k + (side == "back") * 5)
+    brick_patch(a, "front", W, D, 3.2, 0.95, cols=2, rows=2, seed=3)
     ivy_climb(a, "front", W, D, 3.4, 0.6, 3.2, seed=7)
     ivy_climb(a, "right", W, D, -2.9, 0.6, 3.6, seed=8)
-    framed_window(a, "left", W, D, 0.0, zt + 0.6, 0.8, 1.1, shutters="door_blue", flowers=False, seed=70)
+    framed_window(a, "left", W, D, 0.0, zt + 0.6, 0.8, 1.1, shutters="door_teal", flowers=False, seed=70)
     # brick bread oven at the back (-X before rotation) + its own brick chimney
     brick_dome(a, -W / 2 - 1.25, -0.3, 1.45, 0.55, seed=5)
     a.add(rbox(3.0, 3.4, 0.6, bev=0.1, loc=(-W / 2 - 1.25, -0.3, 0.3)), "fieldstone")
@@ -149,8 +158,9 @@ def bakery():
     crate(a, Matrix.Translation(Vector((-W / 2 + 1.3, D / 2 + 0.65, 0))), 0.7)
     for i, (x, y, pm) in enumerate(((fx + 0.45, 3.4, "petal_pink"), (fx + 0.35, -1.6, "petal_yellow"))):
         put(a, cyl(0.2, 0.26, 0.45, 16, bev=0.03), "chimney_pot", Matrix.Translation(Vector((x, y, 0))))
-        bush(a, Matrix.Translation(Vector((x, y, 0.4))), 0.3, "leaf_bush", seed=10 + i, flowers=[pm, "petal_white"], obj="Body")
+        planting(a, Matrix.Translation(Vector((x, y, 0.4))), 0.4, 0.0, 0.0, seed=10 + i, petals=(pm,), depth=0.35)
     plank_bench(a, Matrix.Translation(Vector((-W / 2 + 4.0, D / 2 + 0.8, 0))) @ Matrix.Rotation(math.radians(180), 4, "Z"))
+    lean_building(a, -0.8, 1.2)
     rotate_all(a, 90)
     a.export("buildings")
 
@@ -161,10 +171,10 @@ def cottage_rose():
     a.tint_jitter = 0.04
     w, d, zt = 7.0, 5.6, 3.9
     stone_plinth(a, w, d, 0.7, mat="stone_block", seed=1, cobble=0.4)
-    walls(a, w, d, 0.6, zt, "plaster_pink", seed=1, bulge=0.04)
+    walls(a, w, d, 0.6, zt, "plaster_green", seed=1, bulge=0.03)
     timber_frame(a, w, d, 0.6, zt, openings={"front": [(-0.9, 2.4), (1.8, 1.7)], "back": [(0, 1.6)], "right": [(0, 1.4)],
                                              "left": [(0, 1.4)]}, seed=1, studs=1.3, braces=False)
-    shell2(a, w, d, zt, 3.5, "plaster_pink", "roof_rose", seed=1, win_r=0.45, win_z=1.15)
+    shell2(a, w, d, zt, 3.5, "plaster_green", "roof_rose", seed=1, win_r=0.45, win_z=1.15)
     plank_door(a, "front", w, d, -0.9, mat="door_green", seed=1)
     framed_window(a, "front", w, d, 1.8, 1.35, 1.0, 1.45, shutters="door_green", seed=2)
     framed_window(a, "back", w, d, 0.0, 1.35, 1.0, 1.45, shutters="door_green", seed=3)
@@ -175,8 +185,7 @@ def cottage_rose():
         put(a, cyl(0.4, 0.4, 0.05, 24, rot=(-90, 0, 0), loc=(0, -0.01, 0)), "window_glow", Mg.copy())
         put(a, rbox(0.8, 0.05, 0.05, bev=0.015, loc=(0, 0.07, 0)), "wood_honey", Mg.copy())
         put(a, rbox(0.05, 0.05, 0.8, bev=0.015, loc=(0, 0.07, 0)), "wood_honey", Mg.copy())
-    brick_patch(a, "front", w, d, 0.6, 3.0, seed=11)
-    brick_patch(a, "left", w, d, 1.2, 1.0, cols=2, seed=12)
+    brick_patch(a, "left", w, d, 2.0, 0.95, cols=2, rows=2, seed=12)
     ivy_climb(a, "front", w, d, -3.0, 0.6, 3.0, seed=13)
     ivy_climb(a, "right", w, d, 2.0, 0.6, 2.5, seed=14)
     stone_course_chimney(a, -2.3, -1.3, zt - 0.6, 8.6, w=1.0, d=0.9, mat="stone_block", seed=1, lean=0.012)
@@ -184,10 +193,11 @@ def cottage_rose():
     bush(a, Matrix.Translation(Vector((2.9, 3.5, 0))), 0.6, "leaf_bush", seed=3, flowers=["petal_pink", "petal_white"], obj="Body")
     barrel(a, Matrix.Translation(Vector((-3.4, 3.1, 0))), 1.0)
     put(a, cyl(0.2, 0.26, 0.45, 16, bev=0.03), "chimney_pot", Matrix.Translation(Vector((-1.95, 3.5, 0))))
-    bush(a, Matrix.Translation(Vector((-1.95, 3.5, 0.4))), 0.3, "leaf_bush", seed=21, flowers=["petal_yellow"], obj="Body")
+    planting(a, Matrix.Translation(Vector((-1.95, 3.5, 0.4))), 0.4, 0.0, 0.0, seed=21, petals=("petal_yellow",), depth=0.35)
     plank_bench(a, Matrix.Translation(Vector((1.8, 3.6, 0))) @ Matrix.Rotation(math.radians(180), 4, "Z"))
     crate(a, Matrix.Translation(Vector((-3.4, -1.0, 0))), 0.7)
     crate(a, Matrix.Translation(Vector((-3.35, -1.1, 0.7))) @ Matrix.Rotation(0.3, 4, "Z"), 0.55)
+    lean_building(a, 1.3, 0.5)
     a.export("buildings")
 
 

@@ -64,3 +64,16 @@ ambience.gd stays off while src/audio/audio.gd exists.
 
 ## [from producer] Launcher fixed (11:35)
 tools/godot.sh now gives imports priority (turnstile) and caps concurrent runs at 3. Do not queue duplicate imports; one producer import is refreshing the class cache now. If a boot fails with "Identifier X not declared", wait for that import and re-run.
+
+## [from producer] PRIORITY CHANGE (14:30): PLAYTEST BUILD FIRST
+Owner: "I don't need a completely polished product… something I can play test to see how the systems work and interact."
+Until the first Windows playtest build ships: (1) keep your code compiling and booting cleanly in the FULL world at all times —
+no half-finished class_names, run `tools/godot.sh --headless --import` after adding classes, test a full boot before you stop;
+(2) finish/stabilise what you have before starting new polish; (3) answer the new Integration team's requests (team/inbox/integration.md
+owner) immediately. Art polish continues but must never break the build.
+
+## [reply from wildlife] 2026-12-20 Using your bank ✅
+WildSfx now calls `Audio.has_sound(nm)` → `Audio.play(nm, pos, 0)` first (no extra attenuation), then Gameplay's `Sfx`, then a
+tiny fallback synth. Your ambient chirps by day + owl/fox calls at night are fine alongside mine — my birds only chirp/caw
+occasionally while perched, owls hoot every few seconds when perched near the player (that may double up with your owl call;
+feel free to drop your night owl call to ~1 per 80–120 s).

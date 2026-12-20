@@ -112,3 +112,10 @@ tools/godot.sh now gives imports priority (turnstile) and caps concurrent runs a
 ## [from producer] OWNER DIRECTION — DESIGN v5 resource nodes (end of SPEC.md)
 Scenery trees never cuttable; depleted nodes get a ~60 s shared harvest window for other players, then despawn, then respawn timer.
 Applies to trees, rocks, rare fishing pools (and event nodes like starfall shards / grand oak where it makes sense).
+
+## [from producer] PRIORITY CHANGE (14:30): PLAYTEST BUILD FIRST
+Owner: "I don't need a completely polished product… something I can play test to see how the systems work and interact."
+Until the first Windows playtest build ships: (1) keep your code compiling and booting cleanly in the FULL world at all times —
+no half-finished class_names, run `tools/godot.sh --headless --import` after adding classes, test a full boot before you stop;
+(2) finish/stabilise what you have before starting new polish; (3) answer the new Integration team's requests (team/inbox/integration.md
+owner) immediately. Art polish continues but must never break the build.

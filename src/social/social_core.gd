@@ -51,10 +51,8 @@ func _init(state: Dictionary, p_now: Callable = Callable()) -> void:
 		s.goals = {}
 	set_goal_backend(SocialGoalsLocal.new(s.goals, func(): return now()))
 
-func set_goal_backend(b: SocialGoalBackend, defs_override = null) -> void:
+func set_goal_backend(b: SocialGoalBackend) -> void:
 	goals = b
-	if defs_override is Array and b is SocialGoalsLocal:
-		b.defs = defs_override
 	goals.goal_completed.connect(_on_goal_completed)
 	if goals.has_method("ensure_running"):
 		goals.ensure_running()
@@ -293,6 +291,7 @@ func _do_fulfil(who: String, p: Dictionary, items: Dictionary, coins: int) -> Di
 	r.tip_left = int(r.tip_left) - share
 	_box_add(r.by, {r.item: take}, 0, "%s brought you %s." % [who, qty_text(r.item, take)])
 	var aw := _award(who, String(r.by), String(r.item), take, completes)
+	goals.report_activity(who, "help_request", 1)
 	var back := {}
 	if n > take:
 		back[r.item] = n - take
@@ -355,11 +354,15 @@ func _do_goal_donate(who: String, p: Dictionary, items: Dictionary, coins: int) 
 	return {"ok": true, "give": {"items": back, "coins": 0}, "info": {"goal": gid, "title": title, "amount": took}}
 
 ## Client-reported activity (fish caught, crops planted...). Co-op trust, bounded per message.
+func player_seen(who: String) -> void:
+	if goals.has_method("seen"):
+		goals.seen(who)
+
 func goal_progress(who: String, acts) -> void:
 	if not (acts is Dictionary):
 		return
 	for a in acts:
-		if String(a) in SocialGoalsLocal.ACTIVITIES:
+		if String(a) in SocialGoalsLocal.ACTIVITIES and String(a) != "help_request":
 			var n := clampi(int(acts[a]), 0, ACTIVITY_REPORT_CAP)
 			if n > 0 and goals.report_activity(who, String(a), n) > 0:
 				_changed()
@@ -367,16 +370,21 @@ func goal_progress(who: String, acts) -> void:
 func _on_goal_completed(g: Dictionary, contributors: Dictionary) -> void:
 	var rw: Dictionary = g.get("reward", {})
 	var tokens := int(rw.get("tokens", 0))
+	var min_amount := int(ceil(float(rw.get("min_share", 0.0)) * int(g.get("base", 0))))
+	var items := clean_items(rw.get("items", {}))
 	for who in contributors:
+		if int(contributors[who]) < max(1, min_amount):
+			_toast(who, "\"%s\" is complete! Help a little more next time to earn the helper reward." % g.get("title", ""), "info")
+			continue
 		if tokens > 0:
 			var r := rep(who)
 			r.tokens = int(r.tokens) + tokens
 			r.earned = int(r.earned) + tokens
-		if String(rw.get("item", "")) != "" and ItemDB.has(String(rw.item)):
-			_grant(who, {String(rw.item): int(rw.get("qty", 1))}, 0, "goal")
+		if not items.is_empty():
+			_grant(who, items, 0, "goal")
 	effects.append(rw.duplicate(true))
 	_send("*", "goal_done", {"title": g.get("title", ""), "text": rw.get("text", ""), "type": rw.get("type", ""),
-		"tokens": tokens, "helpers": contributors.keys()})
+		"tokens": tokens, "helpers": contributors.keys(), "cosmetic": rw.get("cosmetic", "")})
 	_changed()
 
 # ------------------------------------------------------------------ requester actions
@@ -744,9 +752,9 @@ static func view_of(st: Dictionary, day: int) -> Dictionary:
 		var b: Dictionary = st.boxes[n]
 		boxes[n] = {"items": Dictionary(b.get("items", {})).duplicate(), "coins": int(b.get("coins", 0)),
 			"notes": Array(b.get("notes", [])).duplicate(true)}
-	var log: Array = Array(st.get("trade_log", [])).slice(0, 30)
+	var tlog: Array = Array(st.get("trade_log", [])).slice(0, 30)
 	return {"requests": Dictionary(st.get("requests", {})).duplicate(true), "boxes": boxes, "rep": reps,
-		"trade_log": log.duplicate(true), "goals": [], "goal_history": [],
+		"trade_log": tlog.duplicate(true), "goals": [], "goal_history": [],
 		"unlocked": Array(st.get("goals", {}).get("unlocked", [])).duplicate()}
 
 func booths_view() -> Dictionary:

@@ -100,6 +100,9 @@ static func _run_set(tree: SceneTree, set_name: String, last: bool) -> void:
 		ground.material_override = Lookdev.textured("grass", 1.0, Color.WHITE, true) if Lookdev.has_texture_set("grass") \
 				else Lookdev.material("toon", {"albedo": Color("#79AE48"), "noise_strength": 0.12, "noise_scale": 0.15})
 		stage.add_child(ground)
+	if set_name == "plaza":
+		await _plaza_scene(tree, stage)
+		return
 	var files := _set_files(set_name)
 	if OS.get_environment("ENVART_HERO") == "1":
 		await _hero_shots(tree, stage, files, raw)
@@ -228,3 +231,66 @@ static func _hero_shots(tree: SceneTree, stage: Node3D, files: Array, raw: bool)
 			await root.get_node("SmokeTest").snap("/tmp/env_hero_%s_%s.png" % [nm, v])
 		n.queue_free()
 		await tree.process_frame
+
+
+## Golden-hour plaza vignette for review: fountain, topiary, globe lamps, benches, raised beds, hero buildings.
+static func _plaza_scene(tree: SceneTree, stage: Node3D) -> void:
+	var root := tree.root
+	for c in stage.get_children():
+		if c is DirectionalLight3D:
+			c.rotation_degrees = Vector3(-17, -128, 0)
+			c.light_color = Color("#FFC48A")
+			c.light_energy = 1.8
+	var plaza := MeshInstance3D.new()
+	var cm := CylinderMesh.new()
+	cm.top_radius = 9.0
+	cm.bottom_radius = 9.0
+	cm.height = 0.04
+	cm.radial_segments = 64
+	plaza.mesh = cm
+	plaza.position.y = 0.01
+	plaza.material_override = Lookdev.textured("cobble", 1.0, Color.WHITE, true, "stone") if Lookdev.has_texture_set("cobble") \
+			else Lookdev.material("stone", {"albedo": Color("#B39C80")})
+	stage.add_child(plaza)
+	var E := "res://assets/custom/environment/"
+	var items := [
+		["decor/fountain.glb", Vector3(0, 0, 0), 0.0],
+		["decor/lamp_globe.glb", Vector3(-5.5, 0, -5.0), 0.0], ["decor/lamp_globe.glb", Vector3(5.5, 0, -5.0), 0.0],
+		["decor/lamp_globe.glb", Vector3(-5.5, 0, 5.0), 0.0], ["decor/lamp_globe.glb", Vector3(5.5, 0, 5.0), 0.0],
+		["decor/topiary_ball.glb", Vector3(-3.6, 0, -3.6), 0.0], ["decor/topiary_ball.glb", Vector3(3.6, 0, -3.6), 0.0],
+		["decor/topiary_cone.glb", Vector3(-3.6, 0, 3.6), 0.0], ["decor/topiary_double.glb", Vector3(3.6, 0, 3.6), 0.0],
+		["decor/bench.glb", Vector3(-6.8, 0, 0), PI * 0.5], ["decor/bench.glb", Vector3(6.8, 0, 0), -PI * 0.5],
+		["decor/raised_bed.glb", Vector3(-3.0, 0, -6.8), 0.0], ["decor/raised_bed_warm.glb", Vector3(3.0, 0, -6.8), 0.0],
+		["decor/urn_planter.glb", Vector3(-8.0, 0, -6.0), 0.0], ["decor/urn_planter.glb", Vector3(8.0, 0, -6.0), 0.0],
+		["buildings/bakery.glb", Vector3(-7.5, 0, 13.0), 0.0], ["buildings/cottage_rose.glb", Vector3(5.5, 0, 13.5), 0.0],
+		["trees/oak.glb", Vector3(-15.0, 0, 6.0), 0.0], ["trees/blossom_tree.glb", Vector3(13.5, 0, 5.0), 0.0],
+		["decor/flowers_pink.glb", Vector3(-9.2, 0, -2.0), 0.0], ["decor/flowers_yellow.glb", Vector3(9.4, 0, -1.5), 0.0],
+	]
+	for it in items:
+		var ps: PackedScene = load(E + String(it[0]))
+		if ps == null:
+			continue
+		var n: Node3D = ps.instantiate()
+		stage.add_child(n)
+		n.position = it[1]
+		n.rotation.y = it[2]
+		Lookdev.apply(n, "building" if String(it[0]).begins_with("buildings") else "default")
+		for lantern in n.find_children("Lantern", "Node3D", true, false):
+			var o := OmniLight3D.new()
+			o.light_color = Color("#FFC46B")
+			o.light_energy = 1.2
+			o.omni_range = 6.0
+			lantern.add_child(o)
+	var cam := Camera3D.new()
+	stage.add_child(cam)
+	cam.fov = 55
+	cam.far = 600
+	cam.current = true
+	cam.position = Vector3(7.5, 3.4, -13.0)
+	cam.look_at(Vector3(-0.5, 1.8, 3.0))
+	await tree.create_timer(1.0).timeout
+	await root.get_node("SmokeTest").snap("/tmp/env_plaza_golden.png")
+	cam.position = Vector3(-2.5, 1.9, -7.5)
+	cam.look_at(Vector3(0.5, 1.6, 2.0))
+	await tree.create_timer(0.4).timeout
+	await root.get_node("SmokeTest").snap("/tmp/env_plaza_close.png")

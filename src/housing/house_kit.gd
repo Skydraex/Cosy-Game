@@ -132,6 +132,8 @@ static func surface_material(mname: String) -> ShaderMaterial:
 	m.set_shader_parameter("moss_amount", float(d.get("moss", 0.0)))
 	m.set_shader_parameter("metallic", float(d.get("metallic", 0.0)))
 	m.set_shader_parameter("roughness", float(d.get("rough", 0.85)))
+	# big flat planes catch Lookdev's grazing rim as a white wash: keep it subtle (roofs almost none)
+	m.set_shader_parameter("ld_rim_strength", 0.04 if key in ["hs_roof", "hs_thatch"] else 0.14)
 	var got := false
 	for set_name in d.get("sets", []):
 		var tres := TEX_DIR + "%s/%s.tres" % [set_name, set_name]

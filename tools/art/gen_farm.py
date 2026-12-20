@@ -78,21 +78,32 @@ def fence_gate():
     return m
 
 
-def chest():
-    m = Model("chest")
+CHEST_TIERS = {
+    # name: (size scale, plank colours, lid colour, band colour, stud colour, lock colour, band material)
+    "chest": (1.0, ("wood", "wood_light", "wood"), "wood_light", "iron_dark", "iron", "brass", "metal"),
+    "chest_sturdy": (1.12, ("oak_bark", "wood", "oak_bark"), "wood", "iron_dark", "iron", "brass", "metal"),
+    "chest_ironbound": (1.22, ("wood_dark", "wood", "wood_dark"), "wood_dark", "iron", "steel_hi", "iron", "metal"),
+    "chest_grand": (1.32, ("wood_red", "maple_bark", "wood_red"), "wood_red", "gold", "gold_hi", "gold", "metal"),
+    "chest_starlight": (1.4, ("elder_bark", "wood_dark", "elder_bark"), "elder_bark", "starsteel", "starglow", "starsteel", "shine"),
+}
+
+
+def chest(name="chest"):
+    sc, planks, lidc, bandc, studc, lockc, bandm = CHEST_TIERS[name]
+    m = Model(name)
     W, D, H = 1.0, 0.66, 0.46
     # body: three stacked planks with visible seams, plus iron bands studded with nails
     rnd = random.Random(12)
     for k in range(3):
         ph = H / 3
         m.add(box(W - 0.01 * k, D - 0.005 * (k % 2), ph - 0.012, bevel=0.025, seg=2, loc=(rnd.uniform(-0.006, 0.006), 0, k * ph + 0.006), base=True),
-              ("wood", "wood_light", "wood")[k])
+              planks[k], surf="wood")
     m.add(box(W - 0.08, D - 0.08, H - 0.02, base=True, loc=(0, 0, 0.01)), "wood_dark")  # core fills the seams
     for x in (-W / 2 + 0.06, W / 2 - 0.06):
-        m.add(box(0.1, D + 0.03, H + 0.01, bevel=0.02, seg=1, loc=(x, 0, 0), base=True), "iron_dark", mat="metal")
+        m.add(box(0.1, D + 0.03, H + 0.01, bevel=0.02, seg=1, loc=(x, 0, 0), base=True), bandc, mat=bandm)
         for z in (0.1, H - 0.08):
             for sy in (-1, 1):
-                m.add(sphere(0.018, 6, 3, loc=(x, sy * (D / 2 + 0.016), z), scale=(1, 0.5, 1)), "iron", mat="metal")
+                m.add(sphere(0.018, 6, 3, loc=(x, sy * (D / 2 + 0.016), z), scale=(1, 0.5, 1)), studc, mat="metal")
     m.add(box(W + 0.02, D + 0.02, 0.06, bevel=0.02, seg=1, loc=(0, 0, 0.0), base=True), "wood_dark")
     # lid (hinge at back top edge, y = -D/2)
     g = "Lid"
@@ -112,7 +123,7 @@ def chest():
     bm.faces.new(list(reversed(rows[1])))
     bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
     bevel_all(bm, 0.03, 1, angle=60)
-    m.add(bm, "wood_light", group=g, grad_range=(H, H + 0.2))
+    m.add(bm, lidc, group=g, grad_range=(H, H + 0.2), surf="wood")
     for x in (-W / 2 + 0.06, W / 2 - 0.06):
         band = bmesh.new()
         rows = []
@@ -123,15 +134,33 @@ def chest():
         band.faces.new(rows[0])
         band.faces.new(list(reversed(rows[1])))
         bmesh.ops.recalc_face_normals(band, faces=band.faces)
-        m.add(band, "iron_dark", mat="metal", group=g)
+        m.add(band, bandc, mat=bandm, group=g)
         for (yy, zz) in ((D / 2 * 0.85, 0.06), (0.0, 0.21), (-D / 2 * 0.85, 0.06)):
-            m.add(sphere(0.018, 6, 3, loc=(x, yy * 1.04, H + zz * 1.08 + 0.012)), "iron", mat="metal", group=g)
+            m.add(sphere(0.018, 6, 3, loc=(x, yy * 1.04, H + zz * 1.08 + 0.012)), studc, mat="metal", group=g)
     # lock plate on the front
-    m.add(box(0.16, 0.05, 0.18, bevel=0.02, loc=(0, D / 2 + 0.01, H - 0.02)), "brass", mat="metal", group=g)
+    m.add(box(0.16, 0.05, 0.18, bevel=0.02, loc=(0, D / 2 + 0.01, H - 0.02)), lockc, mat="metal", group=g)
     for sx in (-1, 1):
-        m.add(sphere(0.014, 6, 3, loc=(sx * 0.055, D / 2 + 0.035, H + 0.04)), "iron", mat="metal", group=g)
+        m.add(sphere(0.014, 6, 3, loc=(sx * 0.055, D / 2 + 0.035, H + 0.04)), studc, mat="metal", group=g)
+    tier = list(CHEST_TIERS).index(name)
+    if tier >= 2:  # corner caps
+        for sx in (-1, 1):
+            for sy in (-1, 1):
+                m.add(box(0.1, 0.1, 0.14, bevel=0.025, seg=2, loc=(sx * (W / 2 - 0.02), sy * (D / 2 - 0.02), 0.0), base=True), bandc, mat=bandm)
+    if tier >= 3:  # little bun feet + gem on the lock
+        for sx in (-1, 1):
+            for sy in (-1, 1):
+                m.add(sphere(0.06, 8, 5, loc=(sx * (W / 2 - 0.08), sy * (D / 2 - 0.08), 0.02), scale=(1, 1, 0.7)), bandc, mat="metal")
+        m.add(lathe([(0, -0.012), (0.035, 0), (0.022, 0.015), (0, 0.02)], 6, rot=(-90, 0, 0), loc=(0, D / 2 + 0.04, H - 0.0)),
+              "ribbon" if tier == 3 else "crystal", mat="shine" if tier == 3 else "glow", group=g, smooth=False)
+    if tier == 4:  # star on the lid crown
+        st = flat_shape([(0.07 * math.cos(math.pi / 2 + math.pi * i / 5) * (1 if i % 2 == 0 else 0.45),
+                          0.07 * math.sin(math.pi / 2 + math.pi * i / 5) * (1 if i % 2 == 0 else 0.45)) for i in range(10)], 0.02,
+                        rot=(0, 0, 0), loc=(0, 0, H + 0.205))
+        m.add(st, "starglow", mat="glow", group=g, grad=False, smooth=False)
     m.add(cyl(0.025, 0.025, 0.02, segs=8, rot=(-90, 0, 0), loc=(0, D / 2 + 0.035, H - 0.04)), "black", group=g)
     m.pivot(g, (0, -D / 2, H))
+    if sc != 1.0:
+        m.xform(scale=sc)
     return m
 
 
@@ -341,7 +370,23 @@ def raised_bed(name, quality=False):
     return m
 
 
+def soil_raw():
+    """Untilled 1.94 m soil patch: a soft lumpy mound with clods (Farm: before tilling)."""
+    m = Model("soil_raw")
+    bm = soft_slab(1.94, 1.94, 0.09, 0.06, wobble=0.0, seed=5)
+    bmesh.ops.subdivide_edges(bm, edges=[e for e in bm.edges if e.calc_length() > 0.4], cuts=3, use_grid_fill=True)
+    rnd = random.Random(6)
+    for v in bm.verts:
+        if v.co.z > 0.05:
+            v.co.z += 0.025 * math.sin(v.co.x * 3.1 + 1) * math.cos(v.co.y * 2.7) + rnd.uniform(-0.008, 0.008)
+    m.add(bm, "soil", smooth=True, sharp=70, grad_range=(0, 0.12))
+    for k in range(12):
+        m.add(rock(0.055, 0, 0.3, 40 + k, loc=(rnd.uniform(-0.8, 0.8), rnd.uniform(-0.8, 0.8), 0.07)), "soil_dark", smooth=False)
+    return m
+
+
 if __name__ == "__main__":
+    export(soil_raw(), "farm/soil_raw")
     export(garden_plot(), "farm/garden_plot")
     export(raised_bed("garden_bed"), "farm/garden_bed")
     export(raised_bed("quality_bed", True), "farm/quality_bed")
@@ -349,7 +394,8 @@ if __name__ == "__main__":
     export(soil("soil_watered", "soil_wet", "soil_dark"), "farm/soil_watered")
     export(fence(), "farm/fence")
     export(fence_gate(), "farm/fence_gate")
-    export(chest(), "farm/chest")
+    for cname in CHEST_TIERS:
+        export(chest(cname), "farm/" + cname)
     export(scarecrow(), "farm/scarecrow")
     export(lamp_post(), "farm/lamp_post")
     export(workbench(), "farm/workbench")

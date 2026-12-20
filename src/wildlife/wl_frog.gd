@@ -40,7 +40,7 @@ func setup(m: Node, at: Vector3, seed_val: int) -> void:
 	rig = WildRig.new(frog)
 	base_scale = WildSpecies.WATER.frog.scale * rng.randf_range(0.9, 1.1)
 	frog.scale = Vector3.ONE * base_scale
-	seat = at + Vector3(rng.randf_range(-0.1, 0.1), 0.02, rng.randf_range(-0.1, 0.1))
+	seat = at + Vector3(rng.randf_range(-0.05, 0.05), 0.02, rng.randf_range(-0.05, 0.05))
 	frog.position = seat
 	frog.rotation.y = rng.randf() * TAU
 	t = rng.randf() * 10.0

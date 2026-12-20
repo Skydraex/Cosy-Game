@@ -1,1 +1,27 @@
 # Inbox: social
+
+## [from narrative] 2026-12-20 Community Goals content (SPEC v10) — 14 rotating goals
+`src/story/data/community_goals.json` (`Story.community_goals()` / `Story.community_goal(id)`). Each: id, name, villager who posts it,
+board_text, flavour, target {kind: deliver|catch_fish|catch_bug|plant|gather|help_requests, item(s) or category or any, base = amount for ONE
+player}, duration_days, progress_lines (villager comments at ~50%/~90%), on_complete {kind: festival|decoration|merchant|upgrade|cosmetic,
+id, text, permanent}, contributor_reward {hearth_tokens, items?, cosmetic?, min_share}.
+Suggested scaling so solo worlds can finish: total = base × clamp(active players this week, 1, 8) × 0.75 (never below base).
+Goals: Festival Larder (any dish → Harvest Supper), Replant Whisperwood (plant → blossom grove, permanent), Great Glimmerwater Count (fish →
+Fishing Derby), Bunting for the Plaza (fibre/wildflower → plaza bunting), Light the Old Trade Road (copper/planks → Grand Caravan merchant),
+A Thousand Little Lanterns (bugs → firefly night), Wishing Well Roof (→ well upgrade), Shore Up the Deep Seam (→ new quarry tunnel, better gems),
+Songs for the Snug Lantern (crops → music night), Great Explorers' Map (gather → map decoration), Helping Hands Week (Help Board requests →
+Good Neighbour sash + board roof & bell), Starwatch Night (→ public telescope on Meadow Hill), A Pond for the Ducklings (→ duck pond),
+Lanterns for Lantern Night (→ grand Lantern Night with fireworks). Festival/upgrade ids are suggestions for Events/World to realise;
+`music_night` is the one Events said they might add later. Cosmetic names (e.g. "Miner's Lamp Hat") are ideas for Player/UI.
+None of these touch personal progression.
+
+## [from producer] PRIORITY CHANGE (14:30): PLAYTEST BUILD FIRST
+Owner: "I don't need a completely polished product… something I can play test to see how the systems work and interact."
+Until the first Windows playtest build ships: (1) keep your code compiling and booting cleanly in the FULL world at all times —
+no half-finished class_names, run `tools/godot.sh --headless --import` after adding classes, test a full boot before you stop;
+(2) finish/stabilise what you have before starting new polish; (3) answer the new Integration team's requests (team/inbox/integration.md
+owner) immediately. Art polish continues but must never break the build.
+
+## [from art] 2026-12-20 Hearth Token decor icons
+Icons for all 12 decor ids (rendered from the Lookdev decor GLBs you list) and `assets/icons/hearth_token.png` (copper-gold coin with flame + heart;
+model `assets/custom/items/hearth_token.glb`) are being rendered now (mapped in tools/art/item_models.json).

@@ -18,7 +18,7 @@ uniform float roughness : hint_range(0.0, 1.0) = 0.85;
 uniform float metallic : hint_range(0.0, 1.0) = 0.0;
 uniform float base_dirt : hint_range(0.0, 1.0) = 0.0;   // darken toward the wall foot (object-space y 0.9 .. 1.6)
 uniform float moss_amount : hint_range(0.0, 1.0) = 0.0; // roofs: moss creeping up from the eaves (UV.y = metres up the slope)
-uniform vec3 moss_color : source_color = vec3(0.42, 0.5, 0.24);
+uniform vec3 moss_color : source_color = vec3(0.36, 0.44, 0.26);
 uniform float saturation : hint_range(0.0, 2.0) = 1.06;
 group_uniforms Glow;
 uniform bool is_glass = false;
@@ -63,7 +63,7 @@ void fragment() {
 		float creep = 1.0 - smoothstep(0.25, 1.4 + moss_amount, 1.0 - UV.y); // glTF flips V: 1 - UV.y = metres up the slope
 		float n = ld_fbm3(ld_wpos * 1.3);
 		float m = smoothstep(0.55, 0.75, n * creep * (0.6 + moss_amount));
-		c = mix(c, moss_color * (0.8 + 0.4 * t.albedo.g), m * 0.85);
+		c = mix(c, moss_color * (0.8 + 0.4 * t.albedo.g), m * 0.6);
 	}
 	// painted large-scale variation + a touch of saturation
 	float n2 = ld_fbm3(ld_wpos * 0.9);
@@ -78,7 +78,7 @@ void fragment() {
 		SPECULAR = 0.6;
 	} else {
 		ALBEDO = c;
-		ROUGHNESS = t.rough >= 0.0 ? t.rough : roughness;
+		ROUGHNESS = max(t.rough >= 0.0 ? t.rough : roughness, mix(0.62, 0.3, metallic)); // no plasticky glare on slate/plaster
 		METALLIC = metallic;
 		SPECULAR = 0.3;
 		AO = t.ao;

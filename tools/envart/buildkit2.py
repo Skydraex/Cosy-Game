@@ -111,7 +111,7 @@ def stone_course_chimney(a, x, y, z0, top, w=1.0, d=0.9, mat="stone_block", mort
                 else:
                     loc = (x + lx + side[1] * (w / 2 - 0.02), y + u, zz)
                     sc = (0.16, s * 1.1, row_h * 0.85)
-                bm = rbox(sc[0], sc[1], sc[2], bev=0.06, seg=2, loc=loc)
+                bm = rbox(sc[0], sc[1], sc[2], bev=0.06, seg=1, loc=loc)
                 wobble(bm, 0.015, 3.0, seed * 1000 + r * 50 + i)
                 unit(bm)
                 a.add(bm, mat, sharp=None, tint=tuple([1 + rnd.uniform(-0.1, 0.06)] * 3))
@@ -206,8 +206,8 @@ def plank_door(a, side, w, d, u, dw=1.6, dh=3.0, mat="door_green", frame_mat="st
         put(a, sphere(0.045, 8, 6, loc=(0.0, 0.19, dh * 0.62 + 0.1)), "brass", M.copy(), sharp=None)
     voussoir_arch(a, M.copy(), dw + 0.04, dh + 0.02, mat=frame_mat, seed=seed)
     if step:
-        put(a, rbox(dw + 0.7, 0.75, 0.18, bev=0.06, loc=(0, 0.42, 0.05)), frame_mat, M.copy())
-        put(a, rbox(dw + 0.3, 0.45, 0.14, bev=0.05, loc=(0, 0.95, -0.02)), frame_mat, M.copy())
+        put(a, rbox(dw + 0.7, 0.75, 0.16, bev=0.05, loc=(0, 0.42, 0.06)), "stone_path", M.copy())
+        put(a, rbox(dw + 0.3, 0.45, 0.12, bev=0.04, loc=(0, 0.95, 0.0)), "stone_path", M.copy())
     if lamp:
         put(a, tube([(0, 0, 0), (0, 0.3, 0.05), (0, 0.45, -0.05)], 0.03, sides=6), "iron_black", M @ Matrix.Translation(Vector((r + 0.6, 0, dh * 0.75))), sharp=None)
         lantern(a, M @ Matrix.Translation(Vector((r + 0.6, 0.45, dh * 0.75 - 0.45))), 0.5)
@@ -271,21 +271,56 @@ def planter_box(a, M, length, seed=0, petals=("petal_pink", "petal_yellow", "pet
         put(a, rbox(0.05, 0.36, 0.3, bev=0.012, loc=(sgn * length / 2, 0.14, 0.14)), "wood_honey", M.copy())
         put(a, tube([(sgn * length * 0.35, -0.02, 0.0), (sgn * length * 0.35, 0.2, -0.2), (sgn * length * 0.35, -0.02, -0.25)], 0.02, sides=5), "iron_black", M.copy(), sharp=None)
     put(a, rbox(length - 0.05, 0.3, 0.04, loc=(0, 0.14, 0.26)), "soil", M.copy())
-    n = max(3, int(length / 0.2))
+    planting(a, M, length, 0.14, 0.28, seed, petals)
+
+
+def planting(a, M, length, y, z, seed=0, petals=("petal_pink", "petal_yellow", "petal_white", "petal_red", "petal_purple"), depth=0.3):
+    """Leafy planting for boxes/pots: leaf cards in 3 tones, flower CLUSTERS of one colour (3-7 heads) spilling over the
+    front edge, trailing leaf-card stems down the front."""
+    rnd = random.Random(seed)
+    n = max(4, int(length / 0.12))
     for i in range(n):
-        x = -length / 2 + 0.1 + (length - 0.2) * (i + 0.5) / n
-        put(a, blob(0.12, loc=(x, 0.14 + rnd.uniform(-0.05, 0.05), 0.33), scale=(1, 1, 0.75), sub=2, amp=0.25, seed=seed + i), "leaf_bush", M.copy(), sharp=None)
-        if rnd.random() < 0.75:
-            pb, c, _ = flower((x + rnd.uniform(-0.04, 0.04), 0.12 + rnd.uniform(-0.04, 0.06), 0.45 + rnd.uniform(0, 0.08)), size=0.09,
-                              petals=5, tilt=(rnd.uniform(-25, 10), rnd.uniform(-15, 15), rnd.uniform(0, 70)))
-            put(a, pb, rnd.choice(petals), M.copy(), sharp=None)
-            put(a, c, "flower_center", M.copy(), sharp=None)
-    for i in range(int(length / 0.35)):
-        x = -length / 2 + 0.15 + i * 0.35 + rnd.uniform(-0.08, 0.08)
-        Lh = rnd.uniform(0.25, 0.6)
-        for k in range(int(Lh / 0.09)):
-            put(a, sphere(0.06, 6, 4, loc=(x + 0.03 * math.sin(k * 1.9), 0.33, 0.26 - k * 0.09), scale=(1, 0.4, 0.8), rot=(0, rnd.uniform(-40, 40), 0)),
-                "leaf_ivy", M.copy(), sharp=None)
+        x = -length / 2 + 0.06 + (length - 0.12) * (i + 0.5) / n
+        for _ in range(2):
+            d = Vector((rnd.uniform(-0.4, 0.4), rnd.uniform(-0.2, 0.9), 1.0)).normalized()
+            tone = rnd.choice((0.7, 0.85, 1.0))
+            p = Vector((x + rnd.uniform(-0.05, 0.05), y + rnd.uniform(-depth / 2, depth / 2), z + rnd.uniform(0.05, 0.16)))
+            card = _card(p, d, rnd.uniform(0.18, 0.26), rnd, (2, 1))
+            put(a, card, "leafcard", M.copy(), sharp=None)
+            a.parts["Body"][-1] = (a.parts["Body"][-1][0], "leafcard", (tone, tone, tone * 0.92))
+    ncl = max(1, int(length / 0.45))
+    for c in range(ncl):
+        cx = -length / 2 + length * (c + 0.5) / ncl + rnd.uniform(-0.06, 0.06)
+        col = petals[(seed + c) % len(petals)]
+        for _ in range(rnd.randint(3, 7)):
+            fy = y + rnd.uniform(-0.05, depth * 0.6)
+            pb, cc, _s = flower((cx + rnd.uniform(-0.12, 0.12), fy, z + 0.15 + rnd.uniform(0, 0.12)), size=0.08,
+                                petals=5, tilt=(rnd.uniform(-45, 0), rnd.uniform(-20, 20), rnd.uniform(0, 70)))
+            put(a, pb, col, M.copy(), sharp=None)
+            put(a, cc, "flower_center", M.copy(), sharp=None)
+    for i in range(int(length / 0.3)):
+        x = -length / 2 + 0.12 + i * 0.3 + rnd.uniform(-0.06, 0.06)
+        L = rnd.uniform(0.25, 0.55)
+        k = 0
+        while k * 0.1 < L:
+            put(a, ivy_card(Vector((x + 0.03 * math.sin(k * 1.9), y + depth / 2 + 0.03, z - k * 0.1)), 0.16, rnd, cell=(2, 1)), "leafcard", M.copy(), sharp=None)
+            k += 1
+
+
+def _card(p, d, s, rnd, cell):
+    bm = bmesh.new()
+    uvl = bm.loops.layers.uv.verify()
+    bm.faces.layers.int.new("lockuv")
+    vs = [bm.verts.new((x * s, y * s, 0)) for x, y in ((-0.5, -0.5), (0.5, -0.5), (0.5, 0.5), (-0.5, 0.5))]
+    f = bm.faces.new(vs)
+    cu, cv = cell
+    u0, u1 = cu / 4 + 0.004, (cu + 1) / 4 - 0.004
+    v1, v0 = 1 - cv / 2 - 0.008, 1 - (cv + 1) / 2 + 0.008
+    for l, (uu, vv) in zip(f.loops, ((u0, v0), (u1, v0), (u1, v1), (u0, v1))):
+        l[uvl].uv = (uu, vv)
+    R = d.to_track_quat("Z", "Y").to_matrix().to_4x4() @ Matrix.Rotation(rnd.uniform(0, 6.28), 4, "Z")
+    bmesh.ops.transform(bm, matrix=Matrix.Translation(p) @ R, verts=bm.verts)
+    return bm
 
 
 # ---------------------------------------------------------------------------------- dressing
@@ -322,9 +357,13 @@ def ivy_climb(a, side, w, d, u, z0, height, spread=0.9, seed=0):
         put(a, tube(pts, 0.018, sides=4), "wood_dark", M.copy(), sharp=None)
         for k, p in enumerate(pts):
             for sgn in (-1, 1):
-                if rnd.random() < 0.7:
-                    lp = p + Vector((sgn * rnd.uniform(0.05, 0.12), 0.05, rnd.uniform(-0.05, 0.05)))
-                    put(a, ivy_card(lp, 0.34 * rnd.uniform(0.8, 1.25), rnd), "leafcard", M.copy(), sharp=None)
+                dens = 1.0 - 0.6 * (k / max(1, len(pts) - 1))          # denser at the base, thinning upward
+                for _ in range(2):
+                    if rnd.random() < dens:
+                        lp = p + Vector((sgn * rnd.uniform(0.04, 0.16), 0.05 + rnd.uniform(0, 0.03), rnd.uniform(-0.08, 0.08)))
+                        tone = rnd.choice((0.7, 0.85, 1.0))
+                        put(a, ivy_card(lp, 0.3 * rnd.uniform(0.8, 1.2), rnd, cell=(2, 1)), "leafcard", M.copy(), sharp=None)
+                        a.parts["Body"][-1] = (a.parts["Body"][-1][0], "leafcard", (tone, tone, tone * 0.92))
 
 
 def plank_bench(a, M):

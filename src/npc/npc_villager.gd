@@ -57,9 +57,19 @@ const VERB_ANIMS := {
 }
 const TALK_CLIPS := ["hv/talk_1", "hv/talk_2", "hv/talk_3", "hv/talk_4"]
 
-## Preferred clip if it exists (Animation team's library may not be imported yet), else the fallback.
-static func A(pref: String, fallback: String) -> String:
-	return pref if CharacterModel.has_animation(pref) else fallback
+## Preferred clip if THIS model's AnimationTree has it (CharacterModel registers only the library that matches
+## the body's rig — KayKit or humanoid v2 — so a clip whose tracks don't fit the skeleton is never played).
+func A(pref: String, fallback: String) -> String:
+	return pref if NpcVillager.model_has(model, pref) else fallback
+
+func anim_or(pref: String, fallback: String) -> String:
+	return A(pref, fallback)
+
+static func model_has(m: CharacterModel, anim: String) -> bool:
+	if anim == "" or m == null or m.anim_tree == null: return false
+	if "/" in anim:
+		return m.anim_tree.has_animation(anim)
+	return CharacterModel.has_animation(anim)
 
 var id := ""
 var npc_id := ""                      # same as id (Quests team looks nodes up by this property)
@@ -357,7 +367,7 @@ func convo_role(role: String) -> void:
 		"talk":
 			var avail: Array = []
 			for c in TALK_CLIPS:
-				if CharacterModel.has_animation(c): avail.append(c)
+				if NpcVillager.model_has(model, c): avail.append(c)
 			net_anim = avail[randi() % avail.size()] if not avail.is_empty() else "Idle"
 		"listen":
 			net_anim = A("hv/listen", "Idle")
@@ -476,7 +486,7 @@ func _unhide() -> void:
 
 func _work_anim() -> String:
 	var a := String(entry.get("anim", ""))
-	if a != "" and CharacterModel.has_animation(a): return a
+	if a != "" and NpcVillager.model_has(model, a): return a
 	var v := String(entry.get("activity", ""))
 	if VERB_ANIMS.has(v): return A(VERB_ANIMS[v][0], VERB_ANIMS[v][1])
 	return "Interact"
@@ -544,15 +554,16 @@ func _present(delta: float) -> void:
 	# animations
 	if net_anim != _applied_anim:
 		_applied_anim = net_anim
-		if net_anim == "loco":
+		var clip := net_anim.trim_prefix("!")
+		if net_anim == "loco" or not NpcVillager.model_has(model, clip):
 			model.play_locomotion()
 		elif net_anim.begins_with("!"):
-			model.play(net_anim.substr(1), false)
+			model.play(clip, false)
 		else:
-			model.play(net_anim, true)
+			model.play(clip, true)
 	if net_gesture != _applied_gesture:
 		_applied_gesture = net_gesture
-		if net_gesture != "":
+		if net_gesture != "" and NpcVillager.model_has(model, net_gesture.get_slice("#", 0)):
 			model.play_upper(net_gesture.get_slice("#", 0), false)
 			_gesture_left = CharacterModel.anim_length(net_gesture.get_slice("#", 0))
 	if _gesture_left > 0.0:

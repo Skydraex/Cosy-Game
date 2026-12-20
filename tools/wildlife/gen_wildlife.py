@@ -447,14 +447,14 @@ def lily_pad():
             v.co.x *= 0.15
             v.co.y *= 0.15
     c.add("Body", pad, lambda co, n: mix(hexc("#4f9a45"), hexc("#86c95a"), smooth01(co.xy.length / 0.3)))
-    c.node("Flower", (-0.12, -0.08, 0.01))
+    c.node("Flower", (-0.17, -0.13, 0.01))
     for i in range(7):
         a = i / 7 * 360
         pet = egg(0.03, 0.06, 0.016, loc=(0, 0.045, 0.02), rot=(35, 0, 0))
         xf(pet, rot=(0, 0, a))
-        xf(pet, loc=(-0.12, -0.08, 0.01))
+        xf(pet, loc=(-0.17, -0.13, 0.01))
         c.add("Flower", pet, grad("#ffe0f0", "#f49ac4", 0.01, 0.06), mat="soft")
-    c.add("Flower", ball(0.022, loc=(-0.12, -0.08, 0.035)), "#ffd84a")
+    c.add("Flower", ball(0.022, loc=(-0.17, -0.13, 0.035)), "#ffd84a")
     return c
 
 

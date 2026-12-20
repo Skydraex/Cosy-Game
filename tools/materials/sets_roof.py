@@ -7,7 +7,7 @@ from sets_wood import grain_field
 ROOFS = {
     "terracotta": ["#7a3020", "#c0583a", "#dc7c55", "#f6b48a"],
     "slate":      ["#2c3a52", "#4d6283", "#6a82a6", "#a9c0dd"],
-    "green":      ["#2a4440", "#466b62", "#5f8a7c", "#a6cbb8"],
+    "green":      ["#3e5428", "#5a7440", "#6e8b4a", "#a4bc7c"],
     "shake":      ["#5a3820", "#8c5f39", "#ad7d4f", "#dcb27c"],
     "rose":       ["#7c3a45", "#b2606a", "#cd828a", "#f1bcbc"],
     "teal":       ["#1f4f55", "#3b7e82", "#5ea3a0", "#a5dcd2"],
@@ -108,8 +108,9 @@ def shingles(n=1024, kind="terracotta", shape="round", rows=8, cols=7, seed=5, m
         cl = fbm(n, 7, rng, 4)
         mm = smoothstep(0.5, 0.6, cl * 0.8 + (1 - thick) * 0.35 * moss + (1 - prof) * 0.2 + moss * 0.1)
         mtex = fbm(n, 60, rng, 2)
-        mcol = ramp(cl * 0.6 + mtex * 0.4, [(0, "#3f6a2a"), (0.5, "#6f9a3a"), (1, "#a9c95a")])
-        col = mix(col, mcol, mm)
+        mcol = ramp(cl * 0.6 + mtex * 0.4, [(0, "#4f7038"), (0.5, "#6e8b4a"), (1, "#94ac62")])
+        mm = blur(mm, 2 * k)
+        col = mix(col, mcol, mm * 0.85)
         h = h + mm * (0.08 + mtex * 0.05)
         rough = np.where(mm > 0.5, 0.95, rough)
     col, ao = finish(col, h, rng, hl=pal[3], grime=pal[0], hl_amt=0.45, grime_amt=1.1, grime_max=0.6,

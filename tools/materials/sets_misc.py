@@ -6,7 +6,7 @@ from sets_ground import draw_wrapped
 
 METALS = {
     #          dark       base       light      highlight   patina
-    "iron":   ["#25282f", "#3f434d", "#5c6270", "#a9b3c4", "#7a4a2e"],
+    "iron":   ["#353840", "#4a4e57", "#5e636d", "#9aa2b0", "#7a5a44"],
     "brass":  ["#6e5020", "#c79b43", "#dcb760", "#fff0b0", "#4f9a84"],
     "copper": ["#6a3018", "#c06e3b", "#d98c58", "#ffd0a8", "#4fa58e"],
     "gold":   ["#7a5a18", "#e6b84a", "#f2cf6a", "#fff4c0", "#a07a30"],
@@ -21,20 +21,20 @@ def metal(n=1024, kind="iron", seed=131, dents=7, patina=0.5):
     f1, f2, ids = voronoi(n, dents, rng, 0.9)
     r = n / dents
     dish = (f1 / r) ** 2  # concave hammer dents
-    h = np.clip(dish, 0, 1.2) * 0.5
-    h = blur(h, 3 * k) + fbm(n, 4, rng, 3) * 0.25
+    h = np.clip(dish, 0, 1.2) * 0.35
+    h = blur(h, 9 * k) + fbm(n, 4, rng, 3) * 0.25  # soft, gentle dents (no faceted disco-ball look)
     # every facet catches the light differently (painted): per-dent value, lighter dent rims
     facet = rand_per_label(ids, rng)
     big = fbm(n, 3, rng, 4)
     # painted: each dent is lit on its lower-right rim, shaded upper-left (concave dish under top light)
     gy = np.roll(h, -2, 0) - np.roll(h, 2, 0)
     dishlight = np.clip(0.5 + gy * 20 / k, 0, 1)
-    col = ramp(big * 0.55 + facet * 0.1 + dishlight * 0.35, [(0, P[0]), (0.35, P[1]), (0.75, P[2]), (1, P[3])])
+    col = ramp(big * 0.7 + facet * 0.05 + dishlight * 0.25, [(0, P[0]), (0.35, P[1]), (0.75, P[2]), (1, P[3])])
     rim = smoothstep(0.55, 0.95, (f2 - f1) < 3 * k) * 0
     ridge = blur(np.clip(1 - (f2 - f1) / (5 * k), 0, 1), 1.5 * k)
     col = mix(col, np.broadcast_to(hex2rgb(P[3]), col.shape), ridge * 0.12)
     metal_m = np.ones((n, n), np.float32)
-    rough = 0.38 + (1 - facet) * 0.12 + big * 0.05
+    rough = 0.45 + (1 - facet) * 0.05 + big * 0.1
     if patina > 0:
         hn = normalize(h)
         cav = 1 - ao_from_height(hn, gain=1.5)
@@ -153,7 +153,7 @@ def fabric(n=1024, seed=161, kind="canvas", base="#efe2c6", stripes=None, stripe
     return dict(albedo=col, height=h, rough=rough, ao=ao, nstr=2.5)
 
 
-def knit(n=1024, seed=171, stitches=16, base="#ece4d6", rows=None):
+def knit(n=1024, seed=171, stitches=32, base="#ece4d6", rows=None, rib=False):
     """Chunky stockinette: rows of V stitches (two slanted loops per stitch)."""
     rng = RNG(seed)
     rows = rows or int(stitches * 1.25)
@@ -176,12 +176,15 @@ def knit(n=1024, seed=171, stitches=16, base="#ece4d6", rows=None):
         h = np.maximum(h, loop)
     # yarn ply twist on top
     ply = np.sin((xx + yy * 0.6) / n * 2 * np.pi * stitches * 5) * 0.5 + 0.5
-    h = h * (0.9 + 0.1 * ply)
+    h = h * (0.95 + 0.05 * ply)
+    if rib:  # 2x2 rib: every other pair of columns recessed (purl)
+        col_i = np.floor(xx / cw).astype(int)
+        h = np.where((col_i // 2) % 2 == 1, h * 0.55, h)
     col = np.broadcast_to(hex2rgb(base), (n, n, 3)).copy()
-    col = col * (0.72 + 0.32 * h)[..., None] * (0.96 + 0.06 * ply)[..., None]
-    col = col * (0.95 + 0.1 * ((np.sin(j * 7.13) * 4375.85) % 1.0))[..., None]
-    col, ao = finish(col, h, rng, hl="#ffffff", grime="#4a3a2a", hl_amt=0.15, grime_amt=1.0, grime_max=0.45,
-                     dir_light=0.0, nstr=5.0, paint=0.0, brush=0.0, curv_r=1.5)
+    col = col * (0.8 + 0.22 * h)[..., None]
+    col = col * (0.975 + 0.05 * ((np.sin(j * 7.13) * 4375.85) % 1.0))[..., None]
+    col, ao = finish(col, h, rng, hl="#ffffff", grime="#4a3a2a", hl_amt=0.15, grime_amt=0.7, grime_max=0.3,
+                     dir_light=0.0, nstr=5.0, paint=0.0, brush=0.0, curv_r=1.5, detail=0.9)
     return dict(albedo=col, height=h, rough=np.full((n, n), 0.95, np.float32), ao=ao, nstr=5.0)
 
 
@@ -235,7 +238,7 @@ def bark(n=1024, species="oak", seed=201):
         h = base * 0.2 - dash * 0.25 - patch * 0.2 + peel * 0.2
         rough = np.full((n, n), 0.75, np.float32)
     elif species in ("oak", "elder", "maple"):
-        cfg = {"oak": dict(cells=(5, 12), asp=(0.22, 1.0), pal=["#2e2018", "#5e4532", "#7a5c43", "#a88866"], depth=0.9),
+        cfg = {"oak": dict(cells=(4, 10), asp=(0.13, 1.0), pal=["#4a382c", "#6a5040", "#7e624c", "#a08468"], depth=0.6),
                "elder": dict(cells=(7, 14), asp=(0.35, 1.0), pal=["#3a3226", "#6e6450", "#8a7f66", "#b8ad90"], depth=0.6),
                "maple": dict(cells=(8, 14), asp=(0.4, 1.0), pal=["#3a2e28", "#6e6058", "#8a7a70", "#b8a89a"], depth=0.45)}[species]
         P = cfg["pal"]
@@ -245,7 +248,8 @@ def bark(n=1024, species="oak", seed=201):
         ids_w = ids
         e = (f2 - f1)
         wob = fbm(n, 8, rng, 3)
-        plate = smoothstep(0, (10 + 10 * wob) * k, e)
+        plate = smoothstep(0, (14 + 14 * wob) * k, e)
+        plate = 0.25 + 0.75 * plate if species == "oak" else plate
         ridge = fbm(n, 10, rng, 3, aniso=(0.25, 1.5))
         h = plate * (0.6 + 0.4 * rand_per_label(ids, rng)) * cfg["depth"] + ridge * 0.25 * plate
         h = blur(h, 1.0 * k)
@@ -348,7 +352,7 @@ def leaf_atlas(n=2048, seed=211):
             a = ang + (rng.random() - 0.5) * 0.8
             shade = 0.55 + 0.45 * depth
             # leaf drawn in 3 concentric bands for a painted gradient (dark rim -> light centre-top)
-            for band, (scale, ci) in enumerate(((1.0, 0), (0.86, 1), (0.55, 2))):
+            for band, (scale, ci) in enumerate(((1.0, 0), (0.9, 1), (0.55, 2))):
                 pts = []
                 for t in np.linspace(0, 2 * np.pi, 40, endpoint=False):
                     rr = r * scale * leaf_shape(kind, r, t)
@@ -356,6 +360,8 @@ def leaf_atlas(n=2048, seed=211):
                     lx += r * 0.25 * (1 - scale) if band == 2 else 0  # highlight sits toward the tip
                     pts.append((px + lx * np.cos(a) - ly * np.sin(a), py + lx * np.sin(a) + ly * np.cos(a)))
                 c = np.array(hex2rgb(pal[ci])) * shade
+                if ci == 0:  # soft rim: a slightly darker shade of the leaf colour, not an ink outline
+                    c = np.array(hex2rgb(pal[1])) * shade * 0.82 + np.array(hex2rgb(pal[0])) * shade * 0.18
                 if ci == 2:
                     c = c * 0.85 + np.array(hex2rgb(pal[1])) * shade * 0.15
                 c = tuple(int(v * 255) for v in np.clip(c, 0, 1))

@@ -60,21 +60,22 @@ def blades_layer(n, rng, count, length, width, pal, bend=0.5, dir_bias=None, seg
 def grass(n=1024, seed=91, palette="meadow", flowers=0.0):
     rng = RNG(seed)
     k = n / 1024
-    P = {"meadow": ["#3f7a2c", "#6aa83a", "#8cc24a", "#c9e27a", "#2f5a22"],
-         "lush":   ["#2f6b33", "#4f9a3e", "#71b84a", "#b4de74", "#244f26"],
+    P = {"meadow": ["#4a7e34", "#5e9a3a", "#6fa844", "#9cc46a", "#457a32"],
+         "lush":   ["#3a7038", "#4f8e3c", "#62a046", "#94c066", "#386a34"],
          "dry":    ["#6a7a32", "#9aa848", "#b9c05c", "#e6dc8c", "#4e5a26"]}[palette]
-    clumps = fbm(n, 5, rng, 4)
-    base = ramp(clumps, [(0, P[4]), (0.45, P[0]), (0.8, P[1]), (1, P[2])])
+    clumps = fbm(n, 3, rng, 3)
+    base = ramp(clumps, [(0, P[4]), (0.5, P[0]), (1, P[1])])
     col = base.copy()
     h = clumps * 0.2
-    for i, (cnt, ln, wd) in enumerate([(5000, 26, 7), (4200, 34, 8), (2600, 44, 10)]):
+    for i, (cnt, ln, wd) in enumerate([(2600, 44, 9), (2000, 56, 10), (1200, 68, 12)]):
         c, hh, cv = blades_layer(n, rng, int(cnt * k * k), ln * k, wd * k, P[:4], bend=1.0)
         cv = blur(cv, 0.6)[..., None]
-        shade = 0.8 + 0.25 * i
+        shade = 0.92 + 0.06 * i
+        c = c * 0.45 + base * 0.55  # blades stay close in value to the ground: calm, ±6 %
         col = col * (1 - cv) + c * shade * cv
         h = np.maximum(h, (hh * (0.5 + 0.25 * i)) * cv[..., 0])
     # big painted light/shadow clumps on top for readability at distance
-    col = col * (0.85 + 0.3 * clumps)[..., None]
+    col = col * (0.94 + 0.12 * clumps)[..., None]
     if flowers > 0:
         fl = smoothstep(0.72, 0.76, fbm(n, 6, rng, 3)) * 0
         cnt = int(220 * flowers * k * k)
@@ -97,7 +98,7 @@ def grass(n=1024, seed=91, palette="meadow", flowers=0.0):
         h = np.maximum(h, fa_ * 1.0)
     h = blur(h, 0.8 * k)
     col, ao = finish(col, h, rng, hl=P[3], grime="#1f3a18", hl_amt=0.3, grime_amt=0.9, grime_max=0.5,
-                     dir_light=0.1, nstr=3.0, paint=0.5, stroke=2, brush=0.0, sat=1.1)
+                     dir_light=0.06, nstr=3.0, paint=0.5, stroke=3, brush=0.0, sat=1.0)
     rough = 0.9 - h * 0.1
     return dict(albedo=col, height=h, rough=np.clip(rough, 0, 1), ao=ao, nstr=3.0)
 
@@ -147,9 +148,12 @@ def dirt(n=1024, seed=101, kind="path"):
     cr = blur(cr, 0.8 * k)
     h = h - cr * 0.1
     col = mix(col, np.broadcast_to(hex2rgb(P[0]) * 0.8, col.shape), cr * 0.6)
-    pc, ph, pcv = pebbles(n, rng, int(260 * k * k * (1.6 if kind == "path" else 0.6)), 4, 13,
-                          ["#a89c8c", "#bcb09c", "#8f8a86", "#c8b89a", "#9a8a78"])
-    col = mix(col, pc, pcv)
+    pc, ph, pcv = pebbles(n, rng, int(90 * k * k * (1.0 if kind == "path" else 0.6)), 9, 22,
+                          ["#a8927a", "#b49e84", "#9a8a7c", "#b8a286", "#a08a74"])
+    pcv = blur(pcv, 1.5 * k)
+    col = mix(col, pc * 0.5 + col * 0.5, pcv * 0.8)
+    worn = smoothstep(0.55, 0.8, fbm(n, 3, rng, 3))
+    col = mix(col, shift_hsv(col, vmul=1.08, smul=0.9), worn * 0.6)
     h = np.maximum(h, 0.45 + ph * 0.4) * pcv + h * (1 - pcv)
     if kind == "forest":
         # leaf litter: small elliptical leaves in autumn tones

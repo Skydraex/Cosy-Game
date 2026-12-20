@@ -245,9 +245,9 @@ def scales():
     d = np.sqrt(fx ** 2 + (fy - 0.15) ** 2)
     sc = np.clip(1 - d * 1.6, 0, 1)
     rim = np.exp(-((d - 0.55) / 0.06) ** 2)
-    h = sc * 0.6 - rim * 0.3
-    alb = 0.86 + sc * 0.12 - rim * 0.08 + fbm(4, 2, seed=121) * 0.03
-    save("scales", tint(alb, (1.0, 1.0, 1.0), (0.96, 0.98, 1.0)), h, 0.38, nstrength=2.5)
+    h = sc * 0.35 - rim * 0.12
+    alb = 0.9 + sc * 0.07 - rim * 0.035 + fbm(4, 2, seed=121) * 0.03
+    save("scales", tint(alb, (1.0, 1.0, 1.0), (0.97, 0.99, 1.0)), h, 0.4, nstrength=1.4)
 
 
 def fin():

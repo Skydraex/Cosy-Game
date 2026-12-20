@@ -29,7 +29,8 @@ def setup(res=(1200, 700), samples=24, bg=(0.93, 0.89, 0.80)):
     w.node_tree.nodes["Background"].inputs[1].default_value = 0.55
     # warm key, cool fill
     for name, rot, energy, col in (("key", (50, 0, -35), 2.4, (1.0, 0.93, 0.82)),
-                                   ("fill", (70, 0, 140), 0.9, (0.75, 0.82, 1.0))):
+                                   ("fill", (70, 0, 140), 0.9, (0.75, 0.82, 1.0)),
+                                   ("rim", (65, 0, 165), 1.6 if os.environ.get("RIM") else 0.0, (1.0, 0.88, 0.75))):
         l = bpy.data.lights.new(name, "SUN")
         l.energy = energy
         l.color = col

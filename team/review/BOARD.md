@@ -4,18 +4,18 @@ Status: REJECTED → IN PROGRESS → APPROVED. Images in team/review/img/ (r0 = 
 | asset group | owner | status | latest review image | notes |
 |---|---|---|---|---|
 | Shaders (toon/building/foliage/stone) | lookdev | REJECTED | r0_env_buildings.png | clay: no maps, pastel wash, white haze; needs PBR maps + spec + AO |
-| Texture library | materials | IN PROGRESS | r2_materials_1.png | approved: roofs (terracotta/slate/shake/thatch), brick, teal planks, grass, dirt, leaves_atlas(tweak); fix: plasters, fieldstone/cobble mortar, foundation moss, brass, beam |
-| Buildings — bakery (HERO) | lookdev | IN PROGRESS | r2_bakery.png, r2_g_bakery_oak.png | geometry now good; textures live in Godot; fix double-detail roof/oven, lilac shingles, plaster blotches |
-| Buildings — cottage_rose (HERO) | lookdev | REJECTED | r0_env_buildings.png | flat |
+| Texture library | materials | **APPROVED** (except 5 small fixes) | r9_materials_2b..6b.png | softness pass matches the board; fix foundation/flagstone moss, maple/elder bark, metal blotches, painted-plank stains, forest_floor |
+| Buildings — bakery (HERO) | lookdev | IN PROGRESS (near) | r6_env_v2_1_bakery_godot_far.png/_close.png | clay gone, tiles approved; fix blotches, black door, coin ivy, blob planters, step stones |  was: r2_bakery.png, r2_g_bakery_oak.png | geometry now good; textures live in Godot; fix double-detail roof/oven, lilac shingles, plaster blotches |
+| Buildings — cottage_rose (HERO) | lookdev | IN PROGRESS (near) | r9_cottage_v2_2.png | sage now; too much green, sharp tile tips, needs wobble |
 | Buildings — others (13) | lookdev | REJECTED | r0_env_buildings.png | flat; after heroes |
-| Trees (HERO: oak) | lookdev | REJECTED | r2_g_bakery_oak.png | leaf cards render white; canopy pale lime; bark too fine |
+| Trees (HERO: oak) | lookdev | IN PROGRESS | r6_env_v2_1_trees_cycles.png | leaf cards work; calm light/shadow masses, fill holes |
 | Rocks/ore | lookdev | REJECTED | r0_env_rocks.png | untextured |
-| Decor | lookdev | REJECTED | r0_env_decor.png | untextured |
-| Starter house + rooms | housing | REJECTED | r0_hl_starter.png | good geometry; flat colour, orange beams, lime moss blobs |
+| Decor | lookdev | IN PROGRESS | r6_env_v2_1_plaza_decor_cycles.png | APPROVED: lamp_globe, topiary x3, iron_railing, raised_bed, urn_planter. Fountain: water shader needed. Rest of decor: retexture |
+| Starter house + rooms | housing | IN PROGRESS | r7_housing_v2_2.png, _3, _5, _6 | exterior textured (good); plaster blotches, choppy floor, bare interiors, flat big thatch roof |
 | Props: axe, pickaxe, chest, fence_gate, workbench, sign, lamp_post, scarecrow, logs, pie, potato, plank, ladybug | art | **APPROVED** | r4_art_v2_1.png, r4_art_v2_2.png | textured, planks/bands/nails |
 | Props: watering_can, bug_net, fishing_rod, crops, fish, bars, butterfly, soil | art | IN PROGRESS | r4_art_v2_*.png | faceted / unfinished, fix list sent |
 | Characters — player (HERO) | charart | IN PROGRESS (v2) | r4_charart_lineup_v2.png | proportions APPROVED (6.2–6.5 heads); faces semi-real, helmet hair, broken trim bands, floating collars |
-| Characters — villager (HERO) | charart | IN PROGRESS | — | |
+| Characters — faces v3 (owner rejected v2) | charart | REJECTED (round 3, regression) | r9_charart_faces_v3_3.png | cap hair, narrow faces, sticker eyes; pipeline change ordered (MH base + eye kit + bezier hair) |
 | Wildlife | wildlife | IN PROGRESS | r1_wildlife.png | shapes pass; needs fur/feather texture |
 | World: lake shore (HERO), plaza, terrain | world | REJECTED | r0_w_village.png | flat ground colour, haze |
 

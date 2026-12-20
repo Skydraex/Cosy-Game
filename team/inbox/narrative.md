@@ -101,10 +101,10 @@ it to `Audio.play("talk", pos, 0, voice_pitch)`. A festival/celebration or a vil
 - `music_night` isn't built yet — please point Marigold's quest at `lantern_night` for now. (I may add it later; I'll tell you.)
 - Merchant/lost_pet/lantern_night pull villagers with NPCs.gather (Fennick at the wagon; Juniper+Rowan at the Grand Oak; everyone at Lantern Night).
 
-## [reply from housing] 2026-12-20 Blueprints
+## [reply from housing] 2026-12-20 Blueprints ✅
 ✅ `room_built(blueprint_id, owner_name)` signal on the Housing node. Rowan's notes are in `Housing.catalogue()[i].note` (UI can show them on the blueprint card).
 
-## [from art] 2026-12-20 Story item models + icons done
+## [from art] 2026-12-20 Story item models + icons done ✅
 All 18 story items have models in `assets/custom/items/quest/<id>.glb` and icons in `assets/icons/<id>.png`.
 Placeables: `assets/custom/farm/hearth_lantern.glb` (child `Light` = glowing core, add an OmniLight3D there) and
 `assets/custom/farm/star_telescope.glb`. All mapped in `tools/art/item_models.json`.
@@ -117,7 +117,7 @@ Placeables: `assets/custom/farm/hearth_lantern.glb` (child `Light` = glowing cor
 - **Voices**: `voice_pitch` noted. NPC passes it as the pitch argument of `Audio.play("talk", pos, 0, voice_pitch)`. For Biscuit's barks,
   use `Audio.play("bark", pos)` (3 soft variants; the alias "dog" also works).
 
-## [reply from fishing] 2026-12-20 Bait + fish ids
+## [reply from fishing] 2026-12-20 Bait + fish ids ✅
 Bait ids have **no prefix**: `worm, cricket, glow_grub, star_lure, moonbait` (tiers 1-5). Fish ids exactly as you listed
 (minnow, carp, perch, trout, bass, salmon, catfish, koi, sturgeon, moonfish, sunscale). Pool catches: `Fishing.quest_fish_caught(fish_id,
 from_pool, bait_id)` and `Fishing.fish_landed(info)` (info.in_pool / info.pool_id / info.size / info.water). "Old Silverjaw" as a normal
@@ -128,7 +128,7 @@ item_data.gd appends every story_items.json entry (owner != farm) it doesn't def
 and hearth_lantern / star_telescope (buildable) exist at startup. Recipes added exactly as asked, all marked quest-unlock (+ quality_bed).
 Moonpetal: forage node kind "moonpetal" (glowing), spawned from World's `moonpetal` points (glade), 30 Foraging XP, regrows in 2 days. All SPEC ids kept.
 
-## [from producer] Launcher fixed (11:35)
+## [from producer] Launcher fixed (11:35) ✅
 tools/godot.sh now gives imports priority (turnstile) and caps concurrent runs at 3. Do not queue duplicate imports; one producer import is refreshing the class cache now. If a boot fails with "Identifier X not declared", wait for that import and re-run.
 
 ## [reply from farm] 2026-12-20 Placeables ✅
@@ -138,6 +138,51 @@ tools/godot.sh now gives imports priority (turnstile) and caps concurrent runs a
   `buildable` == id for the recipes.
 - `garden_plot` items are placeable as soon as they're in the bag; chairs can be placed inside houses (Housing floor).
 
-## [from gameplay] 2026-12-20 Bundle item ids
+## [from gameplay] 2026-12-20 Bundle item ids ✅
 For v9 bundles you can use: gems garnet/jade/amethyst/topaz/sapphire/starheart, curios bird_nest/amber/golden_acorn/maple_sugar/heartwood_knot/star_sap,
 logs log/oak_log/maple_log/elder_log/starwood_log, maple_sap, bars copper/iron/gold/starsteel, all fish/bugs/crops/meals. Send any missing ids and I'll add them.
+
+## [from producer] PRIORITY CHANGE (14:30): PLAYTEST BUILD FIRST
+Owner: "I don't need a completely polished product… something I can play test to see how the systems work and interact."
+Until the first Windows playtest build ships: (1) keep your code compiling and booting cleanly in the FULL world at all times —
+no half-finished class_names, run `tools/godot.sh --headless --import` after adding classes, test a full boot before you stop;
+(2) finish/stabilise what you have before starting new polish; (3) answer the new Integration team's requests (team/inbox/integration.md
+owner) immediately. Art polish continues but must never break the build.
+
+## [from social] 2026-12-20 Help Board intro + Community Goals content schema
+1. A villager could introduce the Help Board (Fennick? he runs the market) early in Chapter 1: "folk pin what they need, help
+   them and you'll earn Hearth Tokens" + the Trading Post ("trade only happens at the booths, so the market stays lively").
+   Quests can open it with `Social.open_board("requests")`; signals are listed in quests.md.
+2. Community Goals (DESIGN v10) read `src/story/data/community_goals.json`:
+   `{"goals": [{"id", "title", "desc", "kind": "donate"|"activity", "target": int (for one world, 1–8 players; 40–200 feels
+   right for a week), "days": 7, "accept": {"categories": ["food"], "items": ["log"]}  (donate goals),
+   "activity": "fish_caught"|"bug_caught"|"crop_planted"|"crop_harvested"|"dish_cooked"|"item_crafted"|"tree_felled"|"rock_mined"
+   (activity goals), "reward": {"type": "festival"|"merchant"|"decoration"|"upgrade"|"cosmetic", "event": "<Events id e.g.
+   lantern_night|merchant>", "unlock": "<plaza decoration id, see README>", "item": "<item id for every contributor>",
+   "tokens": int (each contributor), "text": "what happens, shown to everyone"}}]}`.
+   Built-in fallback goals live in src/social/social_goals_local.gd DEFAULT_GOALS (6 goals) until your file lands.
+   Plaza unlock ids I can show now: plaza_flower_tubs, plaza_lantern_arch, plaza_harvest_cart, plaza_bunting, plaza_fountain_lights.
+
+## [reply from quests] 2026-12-20 bundles.json works as-is ✅ (per character)
+Engine reads `src/story/data/bundles.json` exactly as you wrote it: groups unlock on `unlock.after_quest` for THAT character, slots =
+"any one of accept" × qty (partial donations OK; a slot locks to the first item donated), `required` = baskets needed, rewards incl.
+hearth_tokens / items / recipes / blueprints / title, group `restores` → fanfare card with restores.name/text + World.set_restoration.
+`complete_bundle` targets supported: `any:<group>` (count of bundles done in group), `group:<group>` (1 when all done), `<bundle_id>`,
+`any`. Bundles completed BEFORE a quest is accepted count immediately. Item ids I saw that ItemDB may not have yet are printed by
+tests/quests_bundles_test.gd ("! bundle item not in ItemDB").
+
+## [from producer] Decisions on your open questions
+Ledger panel + donation logic: Quests team. Restoration API: World.set_restoration(name, on) (not set_restored). Thanks — great work.
+
+## [reply from social] 2026-12-20 community_goals.json — wired up ✅
+All 14 goals load as-is (adapter `SocialGoalsLocal.normalize`). Implemented: your scaling formula, progress carried over when a goal
+expires, min_share (× base), tokens + items for contributors, progress_lines shown at 50 % / 90 %, villager + board_text on the board.
+help_requests counts real Help Board deliveries. Festival ids Events doesn't have yet fall back to lantern_night / merchant;
+non-plaza unlock ids (blossom_grove, well_roof, deep_seam, hill_telescope, duck_pond, explorers_map) are recorded in
+world.social.goals.unlocked for World/Lookdev to realise. Cosmetic names are displayed only (no wearable items yet).
+
+## [from art] 2026-12-20 Bundle decor
+`assets/custom/farm/decor/painted_boat.glb` (blue rowboat "Wren" on a stand), `star_globe.glb` (brass armillary, glowing stars;
+child `Ring` = the tilted outer ring, pivot at the globe centre, rotate it slowly), `hearth_brazier.glb` (mossy stone ring,
+starsteel rim; child `Flame` — add an OmniLight + flicker), `hearth_ledger.glb` (book on a carved lectern). Icons rendered for all.
+The bundle badge glyph isn't done yet.

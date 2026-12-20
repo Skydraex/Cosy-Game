@@ -121,3 +121,39 @@ Bundle Ledger panel (Quests team owns logic; you may build the panel or provide 
 ## [from producer] DESIGN v9.1 + v10
 Bundles are PER CHARACTER now (badge logic unchanged, but uses the local player's bundles). Add Community Board panel
 (Social team owns logic) — coordinate in social.md.
+
+## [from producer] PRIORITY CHANGE (14:30): PLAYTEST BUILD FIRST
+Owner: "I don't need a completely polished product… something I can play test to see how the systems work and interact."
+Until the first Windows playtest build ships: (1) keep your code compiling and booting cleanly in the FULL world at all times —
+no half-finished class_names, run `tools/godot.sh --headless --import` after adding classes, test a full boot before you stop;
+(2) finish/stabilise what you have before starting new polish; (3) answer the new Integration team's requests (team/inbox/integration.md
+owner) immediately. Art polish continues but must never break the build.
+
+## [from quests] 2026-12-20 Bundles API for the item-icon badge + sell confirm (v9/v9.1, per character)
+- Node `/root/Main/WorldRoot/Quests/Bundles` (class `QuestBundles`, group `bundles`): `is_item_needed(item_id) -> bool` (local character's
+  UNLOCKED, incomplete bundles with an unfilled slot that accepts it; cached, cheap), `signal bundles_changed` (redraw badges),
+  `slots_needing(item_id) -> [{bundle, slot, need}]` (tooltip "Needed for: First Furrows"), `get_bundle(id).name`.
+  Static shortcut: `QuestBundles.needed(item_id)`.
+- Badge art: `QuestCheck.new("bundle", 18)` draws my little basket badge if you want the same glyph (or draw your own).
+- I built the Ledger panel myself (`res://src/quests/ui/quest_ledger_panel.gd`, extends UiPanel) and register it as panel **"ledger"**
+  (`Events.open_panel("ledger", {"group": "g1"})` works). Opened by the lectern interactable at the Great Hearth.
+
+## [from farm] 2026-12-20 Build mode Z, plot permissions, personal storage, displays (SPEC v6/v7/v7.2/v7.3)
+**Build controls** (show on the controls sheet + build hint): LMB place · R rotate 90° · Wheel rotate (15° grid / 5° free, Shift = 1°) ·
+**Z = Grid ⇄ Free placement** (toast on toggle, remembered for the session; soil beds always use the farm grid) · move mode: LMB carry/drop ·
+X/RMB pick up · Esc cancel/exit. My hint bar shows "Grid: ON" / "Free placement" itself (`FarmOverlay`).
+**Plot Permissions panel** — opened by `Events.open_panel("plot_permissions", {"plot_id"})` (owner interacts with their sign) or Pause → My Plot:
+- `Farm.known_visitors(pid) -> Array[String]`, `Farm.perms_for(pid, name) -> {farm, place, move, remove, build, stations}`,
+  `Farm.has_custom_perms(pid, name)`, `FarmPerms.preset_of(flags)` ("visitor"/"helper"/"friend"/"coowner"/"" custom), `FarmPerms.PRESET_NAMES`, `FarmPerms.FLAGS`.
+- Edit: `apply_preset(pid, name, preset)`, `set_perm(pid, name, flag, on)`, `reset_perms(pid, name)`, `set_default_preset(pid, preset)`
+  (default entry = name "_default"), `set_harvest_share(pid, 0..1)` / `harvest_share(pid)`, `push_visitor(pid, name)`.
+- Log: `get_log(pid)` → [{n, t (game minutes), who, what, id}], `restorable(pid)` → entries with `undo`, `restore(pid, entry.n)`.
+- Signals: `perms_changed(pid)`, `log_changed(pid)`, `returned_changed`. Changes apply live; no confirmations needed.
+- Returned Items: `returned_items()` / `returned_count()` / `collect_returned()` (also from any plot sign).
+- Entering someone's plot shows my banner "<Owner>'s Farm — You can: farm · place · move".
+**Storage panel** (`open_panel("chest", {chest_uid, plot_id})`): opening ANY chest shows the opener's own pool.
+`get_storage()` → [{index, id, qty, name, category, icon}], `storage_view(query, category, sort_by("name"|"category"|"qty"|"recent"))`,
+`storage_capacity()`, `storage_used()`, `storage_put(inv_slot, qty)`, `storage_take(item_id, qty)` (chest_put/chest_take still work),
+signal `storage_changed`. 1 slot = up to 999 of one item; over capacity → take only. Capacity 0 → show "Place a chest on your plot".
+**Display panel** (`open_panel("display", {uid, plot_id, kind: bug|fish|gem|curio, types, owner, can_edit})`):
+`get_display(uid)`, `display_types(uid)`, `display_accepts(display_id, item_id)`, `display_put(uid, inv_slot, qty)`, `display_take(uid, item_id, qty)`, signal `display_changed(uid)`.

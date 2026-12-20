@@ -61,15 +61,26 @@ player light by up to ~1.7× under clouds, fog and storms so your character alwa
 
 ## Tests
 ```
+# full game (player + HUD), via the shared launcher:
 tools/godot.sh --shot /tmp/wx.png 4 --script=res://tests/weather_steps.gd --shots=plaza:rain:11,lake:storm:22
 tools/godot.sh --shot /tmp/wx.png 4 --script=res://tests/weather_steps.gd --transition=1
+# isolated World + Weather harness (much faster to boot; no players/UI):
+xvfb-run -a godot --path . --rendering-method gl_compatibility res://tests/weather_iso.tscn -- --shots=plaza:rain:11,rainbow:rainbow:16 [--transition]
 ```
-Views: plaza, lake, plots, wide. Shots go to `/tmp/wx_<view>_<state>_<hour>.png` (`/tmp/wx_tr_*.png` for transitions).
+Views: plaza, lake, plots, wide (+ `rainbow` in the iso harness, facing the antisolar side at 16:00).
+Shots go to `/tmp/wx_<view>_<state>_<hour>.png` (`/tmp/wx_tr_rain_<min>.png` for the partly-cloudy → rain transition).
+The iso harness sets `Engine.time_scale = 0.01` so GPU particles simulate sanely under very slow software-GL frames.
 
 ## Performance
-Rain ≤6000 GPU particles (scaled by `amount_ratio`), splashes 900, ripples 700, fog banks 70, leaves 110, all GPU-simulated
+Rain ≤8000 GPU particles (scaled by `amount_ratio`), splashes 900, ripples 700, fog banks 70, leaves 220, all GPU-simulated
 around the camera with no CPU per-particle work. Wet overlay only exists while the ground is wet. One raycast per 0.25 s for
 shelter. Forward+ adds a camera-following particle heightfield collider so rain stops at roofs and canopies.
+
+## Integrations (all wired by the owning teams)
+World `apply_weather` (sky/light/fog/wetness/wind/flash) · Lookdev `set_wind` (called by Weather) · Farm `water_all_outdoor_soil` ·
+Fishing `fish_weight` / `spawn_mult("rare_pools"|"fish_bite")` · Gameplay bugs `bug_weight` / `spawn_mult("bugs")` · Audio rain/wind/storm
+loops via `get_intensity` + rumble on `thunder` · UI `WeatherBadge` beside the clock · NPC/Wildlife `is_raining` + `weather_changed` ·
+Narrative lines keyed by state + `headline(day+1)` · Events Rainbow Bloom (`rainbow_visible()`), Starfall forces clear.
 
 ## Known gaps
 - Snow / seasons not yet. Indoors (Compatibility renderer) rain is thinned by a roof raycast instead of a collider.

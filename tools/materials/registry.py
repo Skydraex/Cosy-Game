@@ -48,10 +48,10 @@ reg("roof_shingle_wood", R.shingles, 1.75, dict(kind="shake", shape="shake", row
     post="neutral", group="roof", tint=True)
 reg("roof_terracotta", R.shingles, 1.75, dict(kind="terracotta", shape="round", seed=41), group="roof")
 reg("roof_slate", R.shingles, 1.75, dict(kind="slate", shape="slate", rows=9, cols=6, ext=0.3, seed=42), group="roof")
-reg("roof_mossy", R.shingles, 1.75, dict(kind="green", shape="round", seed=43, moss=0.8), group="roof")
+reg("roof_mossy", R.shingles, 1.75, dict(kind="green", shape="round", seed=43, moss=0.25), group="roof")
 reg("roof_shake", R.shingles, 1.75, dict(kind="shake", shape="shake", rows=7, cols=10, ext=0.3, seed=44), group="roof")
 reg("roof_rose", R.shingles, 1.75, dict(kind="rose", shape="pointed", rows=8, cols=7, seed=45), group="roof")
-reg("roof_teal", R.shingles, 1.75, dict(kind="teal", shape="round", seed=46, moss=0.25), group="roof")
+reg("roof_teal", R.shingles, 1.75, dict(kind="teal", shape="round", seed=46, moss=0.0), group="roof")
 reg("thatch", R.thatch, 1.5, dict(seed=47), n=HERO, post="neutral_soft", group="roof", tint=True,
     notes="bundled straw, 14 bundles per tile (~11 cm); tint-ready (warm)")
 reg("thatch_straw", R.thatch, 1.5, dict(seed=47), group="roof")
@@ -60,7 +60,7 @@ reg("thatch_old", R.thatch, 1.5, dict(seed=48, tone="old"), group="roof")
 # ---------------------------------------------------------------- 3. plaster / wattle
 reg("plaster", M.plaster, 2.0, dict(color="white", seed=50, chips=0.0), n=HERO, post="neutral_soft",
     group="plaster", tint=True, notes="tint-ready warm white plaster: soft mottling, faint hairline cracks, no chips")
-for i, c in enumerate(("cream", "white", "pink", "butter", "mint", "lavender")):
+for i, c in enumerate(("cream", "white", "pink", "butter", "mint", "lavender", "peach", "blue")):
     reg(f"plaster_{c}", M.plaster, 2.0, dict(color=c, seed=51 + i, chips=0.0), group="plaster")
 reg("plaster_patched", M.plaster, 2.0, dict(color="white", seed=60, chips=0.2, reveal="brick"), post="neutral_soft",
     group="plaster", tint=True, notes="tint-ready plaster with a few chips showing brick (use sparingly, e.g. old walls)")
@@ -72,8 +72,8 @@ reg("wattle", M.wattle, 1.0, dict(seed=81), group="plaster")
 reg("fieldstone", M.stones, 2.0, dict(seed=61, cells=(7, 4), aspect=(1.0, 0.55), bevel=40), n=HERO, group="stone",
     notes="mortared fieldstone wall, 28x50 cm stones")
 reg("cobble", M.stones, 2.0, dict(seed=62, cells=(9, 9), aspect=(1.0, 1.0), jitter=0.7, mortar=6,
-    bevel=36, mortar_col=("#8e8478", "#a89c8e"), grass_gaps=0.2,
-    palette=["#a69c90", "#b8ad9c", "#9a9690", "#b0a08a", "#98a0a4"]), n=HERO, group="stone")
+    bevel=36, mortar_col=("#9c8e80", "#ae9f8e"), grass_gaps=0.15,
+    palette=["#b09a8a", "#c2a890", "#a89a8c", "#bba48e", "#b4a08c", "#b8a096"]), n=HERO, group="stone")
 reg("stone_foundation", M.stones, 2.5, dict(seed=63, cells=(4, 3), aspect=(1.0, 0.6), jitter=0.6, mortar=7,
     bevel=60, top_moss=1.0, moss=0.6, mortar_col=("#857560", "#a8977c")), group="stone",
     notes="big mossy foundation stones")
@@ -103,9 +103,9 @@ for _n in ("rock", "rock_cool"):
 # ---------------------------------------------------------------- 6. metal, rope, leather, canvas
 import sets_misc as X
 reg("metal_iron", X.metal, 0.5, dict(kind="iron", seed=131), group="metal", metallic=1.0, notes="hammered wrought iron, rust in dents")
-reg("metal_brass", X.metal, 0.5, dict(kind="brass", seed=132), group="metal", metallic=1.0, notes="hammered brass, verdigris in dents")
-reg("metal_copper", X.metal, 0.5, dict(kind="copper", seed=133), group="metal", metallic=1.0)
-reg("metal_gold", X.metal, 0.5, dict(kind="gold", seed=134, patina=0.15), group="metal", metallic=1.0)
+reg("metal_brass", X.metal, 0.5, dict(kind="brass", dents=14, patina=0.2, seed=132), group="metal", metallic=1.0, notes="hammered brass, verdigris in dents")
+reg("metal_copper", X.metal, 0.5, dict(kind="copper", dents=14, patina=0.2, seed=133), group="metal", metallic=1.0)
+reg("metal_gold", X.metal, 0.5, dict(kind="gold", dents=14, seed=134, patina=0.15), group="metal", metallic=1.0)
 reg("metal_starsteel", X.metal, 0.5, dict(kind="starsteel", seed=135, patina=0.3), group="metal", metallic=1.0)
 reg("rope", X.rope, 0.25, dict(seed=141), group="metal", notes="rope along U; V wraps once round the rope (UV v 0..1 = circumference)")
 reg("leather", X.leather, 0.5, dict(seed=151, tone="brown"), group="metal")
@@ -120,7 +120,8 @@ reg("fabric_awning_teal", X.fabric, 1.0, dict(seed=165, kind="canvas", base="#f3
 reg("fabric_awning_blue", X.fabric, 1.0, dict(seed=166, kind="canvas", base="#f3e6cc", stripes=["#f3e6cc", "#3e6fb6"]), group="fabric")
 reg("fabric_awning_yellow", X.fabric, 1.0, dict(seed=167, kind="canvas", base="#f3e6cc", stripes=["#f3e6cc", "#e8b040"]), group="fabric")
 # 7. character fabrics (tint-ready except denim); tile_m is for 1 UV unit = 1 m bodies
-reg("fabric_knit", X.knit, 0.2, dict(seed=171), group="fabric", tint=True, notes="chunky stockinette, 16 stitches per tile")
+reg("fabric_knit", X.knit, 0.2, dict(seed=171), group="fabric", tint=True, notes="stockinette V-columns, 32 per tile (~6 mm)")
+reg("fabric_knit_rib", X.knit, 0.2, dict(seed=176, rib=True), group="fabric", tint=True, notes="2x2 rib knit (cuffs, hems, beanies)")
 reg("fabric_linen", X.fabric, 0.12, dict(seed=172, kind="linen", base="#efe7d8"), group="fabric", tint=True)
 reg("fabric_denim", X.fabric, 0.12, dict(seed=173, kind="denim"), group="fabric")
 reg("fabric_felt", X.felt, 0.2, dict(seed=174), group="fabric", tint=True)

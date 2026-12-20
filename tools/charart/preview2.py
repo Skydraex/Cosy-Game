@@ -33,7 +33,7 @@ def fabric_for(path, objname, slot):
     if slot in ("skin", "lips"):
         return "skin"
     if slot == "hair" and objname.startswith("Hair"):
-        return "hair"
+        return None   # v3 hair: smooth painted clumps, no strand texture
     parts = path.replace(".glb", "").split("/")
     if len(parts) >= 2:
         mp = f"{META2}/{parts[0]}_{parts[-1]}.json"
@@ -149,6 +149,9 @@ def main():
     bpy.ops.wm.read_factory_settings(use_empty=True)
     cc._MAT_CACHE.clear()
     R.setup(res=res, samples=int(os.environ.get("SAMPLES", "20")))
+    turn = os.environ.get("TURN")
+    if turn:
+        groups = [g for g in groups for _ in range(3)]
     n = len(groups)
     for i, g in enumerate(groups):
         scale = 1.0
@@ -163,9 +166,12 @@ def main():
             elif p:
                 parts.append(p)
         x = (i - (n - 1) / 2) * spacing
-        arm, obs = assemble(parts, (x, 0, 0), PREVIEW_COLORS[i % len(PREVIEW_COLORS)], scale, over)
+        arm, obs = assemble(parts, (x, 0, 0), PREVIEW_COLORS[(i // 3 if turn else i) % len(PREVIEW_COLORS)], scale, over)
         if os.environ.get("POSE", "relaxed") != "tpose":
             relaxed(arm, 1.0 if os.environ.get("POSE") == "walk" else 0.0)
+        if turn:
+            arm.rotation_mode = "XYZ"
+            arm.rotation_euler = (0, 0, math.radians((0, -35, -90)[i % 3]))
     asp = res[0] / res[1]
     width = n * spacing + 0.5
     ortho = max(width, 2.0 * asp)
@@ -178,7 +184,8 @@ def main():
         R.camera((12, 0, h), (0, 0, h), ortho=ortho)
     elif view == "face":
         fz = float(os.environ.get("FACEZ", "1.66"))
-        R.camera((-1.6 * float(os.environ.get("FACE34", "0")), -6, fz), (0, 0, fz), ortho=max(n * spacing * 0.95, 0.5 * asp))
+        R.camera((-1.6 * float(os.environ.get("FACE34", "0")), -6, fz), (0, 0, fz),
+                 ortho=float(os.environ.get("ORTHO", "0")) or max(n * spacing * 0.95, 0.5 * asp))
     else:
         R.camera((-3.5, -10.5, 2.4), (0, 0, 0.9), ortho=ortho)
     R.render(out)

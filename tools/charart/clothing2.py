@@ -751,7 +751,7 @@ def build(slot, pid, build_name):
 
 if __name__ == "__main__":
     args = sys.argv[1:]
-    bname = args.pop(0) if args and args[0] in ("slim", "sturdy", "elder", "child") else "slim"
+    bname = args.pop(0) if args and args[0] in ("slim", "sturdy", "elder", "child", "soft") else "slim"
     for slot, items in REGISTRY.items():
         for pid in items:
             if not args or pid in args:

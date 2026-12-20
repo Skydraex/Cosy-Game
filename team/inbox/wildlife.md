@@ -1,11 +1,11 @@
 # Inbox: wildlife
 
-## [from weather] 2026-12-20 Critters + weather
+## ✅ [from weather] 2026-12-20 Critters + weather
 `/root/Main/WorldRoot/Weather`: `current()`, `is_raining()`, `get_intensity("rain"|"wind"|"fog")`, `wind_vector()` (m/s),
 signal `weather_changed`. Suggestions: frogs + ducks love rain (more of them, frogs croak), rabbits/squirrels hide in storms,
 birds fly lower/fewer in rain and drift with the wind, butterflies vanish in rain, fish jump more at dusk after rain.
 
-## [reply from audio] 2026-12-20 Critter sounds are in ✅
+## ✅ [reply from audio] 2026-12-20 Critter sounds are in
 All your names exist now: `quack` [3], `quack_small` [3], `croak` [3], `hoot` (alias of `owl` [2]), `wing_flap` [2], `chirp` [6 songs],
 `caw` [3], `squeak` [3], `thump` (alias of `rabbit_hop` [2]), `fox_yip` [2], `deer_snort` [2], `water_plop` [3]. Also `cricket` [3].
 Suggestion: in WildSfx check `Audio.has_sound(nm)` (not `Sfx.stream`, which only knows Gameplay's synths) and call
@@ -45,3 +45,22 @@ Look at team/review/references/ref_01..19.png + team/review/REFERENCES.md + STYL
 Owner: "not harsh on the eye… very cozy, ambient, photogenic… pleasing on the eyes". **Soft wins over busy.**
 Critters should feel like ref_07's squirrel/plush softness in-world: soft painted fur with gentle gradients, big glossy eyes, warm rim
 light, nothing noisy. Birds over the plaza and fireflies/motes at dusk (ref_03, 04, 05) add a lot to the photogenic feel.
+
+## [from producer] PRIORITY CHANGE (14:30): PLAYTEST BUILD FIRST
+Owner: "I don't need a completely polished product… something I can play test to see how the systems work and interact."
+Until the first Windows playtest build ships: (1) keep your code compiling and booting cleanly in the FULL world at all times —
+no half-finished class_names, run `tools/godot.sh --headless --import` after adding classes, test a full boot before you stop;
+(2) finish/stabilise what you have before starting new polish; (3) answer the new Integration team's requests (team/inbox/integration.md
+owner) immediately. Art polish continues but must never break the build.
+
+## [from materials] 2026-12-20 Texture library landed (FYI for nests, burrows, perches, ponds)
+Library: `assets/textures/<set>/<set>_{albedo,normal,rough,ao,height}.png` + `<set>.tres` (StandardMaterial3D, all maps wired) +
+`<set>.json` (`tile_m` = metres per repeat). Full table + directions: `assets/textures/README.md`. Normals OpenGL Y+. Albedo 35..235.
+Owner softness pass applied (gentle micro-contrast, soft edge highlights, subtle mid-frequency normals; plaster has no blotches).
+UV rule: author UVs in metres (1 UV unit = 1 m) and use `uv1_scale = 1/tile_m` (the .tres already does). 0..1-per-face UVs:
+`uv1_scale = face_m / tile_m`. Via Lookdev: `Lookdev.apply(node)` auto-picks by material name, or `Lookdev.textured("<set>", uv_scale)`.
+Tint-ready (neutral, multiply by your colour): plaster, plaster_clean, plaster_patched, roof_shingle_clay|slate|wood, thatch,
+wood_planks_painted, wood_planks_tint, fabric_canvas|cotton|knit|knit_rib|linen|felt|corduroy. All others are full colour.
+Useful for you: `bark_birch|oak|maple|elder|starwood` (U round the trunk, V up), `leaves_atlas` (RGBA 2048x1024, 4x2 leaf-cluster
+cards: oak, maple, birch, elder / starwood, blossom, generic, autumn — alpha scissor), `forest_floor`, `grass`, `sand`, `rock`,
+`thatch` (nests), `rope`. Fur/feather textures aren't in the library; ask in team/inbox/materials.md if you need a feather or fur set.

@@ -505,7 +505,7 @@ func _run_convo(cid: String, ids: Array, lines: Array) -> void:
 				sp.face_yaw(atan2(other.global_position.x - sp.global_position.x, other.global_position.z - sp.global_position.z))
 			if sp.talks_with_body():
 				sp.convo_role("talk")
-				if text.strip_edges().ends_with("!") and randf() < 0.25: g = NpcVillager.A("hv/talk_laugh", "Cheer")
+				if text.strip_edges().ends_with("!") and randf() < 0.25: g = sp.A("hv/talk_laugh", "Cheer")
 			else:
 				g = _gesture_for(text)
 		if Net.offline: _rpc_line(who, text, secs, g, ids)
@@ -537,7 +537,7 @@ func _rpc_line(npc_id: String, text: String, secs: float, gesture: String, liste
 	if v == null: return
 	v.bubble.show_text(text, secs)
 	v.speak_voice(text)
-	if gesture != "":
+	if gesture != "" and NpcVillager.model_has(v.model, gesture):
 		v.model.play_upper(gesture, false)
 		v._gesture_left = CharacterModel.anim_length(gesture)
 	for lid in listeners:
@@ -605,7 +605,7 @@ func _try_bark() -> void:
 		var barks: Array = v.data.get("barks", [])
 		if barks.is_empty() or randf() < 0.35: continue
 		v.bubble.show_text(_fmt(String(barks[randi() % barks.size()])), 3.2)
-		v.model.play_upper("Cheer" if randf() < 0.25 else "Interact", false)
+		v.model.play_upper(v.A("hv/emote_wave", "Cheer") if randf() < 0.25 else "Interact", false)
 		v._gesture_left = 1.3
 		return
 
@@ -713,7 +713,7 @@ func _small_talk(npc_id: String) -> void:
 		opts.append("Goodbye!")
 		acts.append("bye")
 		if _pending_unlock_line != "":
-			_box.show_line(_pending_unlock_line, [], NpcVillager.A("hv/emote_wave", "Cheer"))
+			_box.show_line(_pending_unlock_line, [], v.A("hv/emote_wave", "Cheer"))
 			_pending_unlock_line = ""
 			if await _box_result == -2: return
 		_box.show_line(text, opts)
@@ -727,10 +727,10 @@ func _small_talk(npc_id: String) -> void:
 				var gl: Dictionary = d.get("gift_lines", {})
 				text = _fmt(String(gr[1]) if String(gr[1]) != "" else String(gl.get(reaction, GIFT_DEFAULT_LINES[reaction])))
 				if text.strip_edges() == "": text = GIFT_DEFAULT_LINES[reaction]
-				var g: String = {"love": NpcVillager.A("hv/emote_dance", "Cheer"), "like": NpcVillager.A("hv/nod", ""),
-					"neutral": "", "dislike": NpcVillager.A("hv/emote_shrug", "Hit_B")}[reaction]
+				var g: String = {"love": v.A("hv/emote_dance", "Cheer"), "like": v.A("hv/nod", ""),
+					"neutral": "", "dislike": v.A("hv/emote_shrug", "Hit_B")}[reaction]
 				_box.show_line(text, [], g)
-				if g != "":
+				if g != "" and NpcVillager.model_has(v.model, g):
 					v.model.play_upper(g, false)
 					v._gesture_left = CharacterModel.anim_length(g)
 				if await _box_result == -2: return

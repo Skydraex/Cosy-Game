@@ -188,13 +188,14 @@ func _key_hints() -> Control:
 	return h
 
 # ------------------------------------------------------------------ photo mode
-var photo: UiPhotoMode
+const PhotoMode := preload("res://src/ui/hud/ui_photo_mode.gd")
+var photo: Control
 
 func open_photo() -> void:
 	if photo != null: return
 	if current_panel != "": _close_current(false)
 	if chat.typing: chat.close_input()
-	photo = UiPhotoMode.new()
+	photo = PhotoMode.new()
 	photo.hud = self
 	root.add_child(photo)
 	photo.closed.connect(_on_photo_closed)

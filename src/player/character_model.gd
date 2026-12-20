@@ -152,7 +152,10 @@ const V2_BUILD_LABELS := {"slim": "Slim", "sturdy": "Sturdy", "elder": "Elder", 
 const V2_SLOTS := {"hair": "hair", "top": "top", "bottom": "legs", "shoes": "shoes", "hat": "hat", "acc": "acc"}
 ## KayKit clips baked onto the v2 rig (src/player/retarget/bake_kaykit_v2.gd).
 const RETARGET_LIB := "res://src/player/retarget/kaykit_v2.res"
+const HUMANOID_SKELETON := "GeneralSkeleton"
 const HUMANOID_HAND_SOCKETS := ["RightHandSlot", "RightHand"]
+## Tools are modelled for the 2.35 m KayKit characters; on the 1.74-1.86 m v2 bodies they're scaled down.
+const HUMANOID_TOOL_SCALE := 0.68
 const HUMANOID_SKIN := ["#ffe3cc", "#f8cfae", "#efbb92", "#dba27a", "#c58a62", "#a86d48", "#865235", "#633b26"]
 const UPPER_BONES := ["spine", "chest", "upperarm.l", "lowerarm.l", "wrist.l", "hand.l", "handslot.l",
 	"upperarm.r", "lowerarm.r", "wrist.r", "hand.r", "handslot.r", "head", "elbowIK.l", "handIK.l",
@@ -179,13 +182,13 @@ static var _anim_lib: AnimationLibrary
 static var _anim_lib_loop: AnimationLibrary
 static var _h_lib: AnimationLibrary         # KayKit clips retargeted to SkeletonProfileHumanoid (src/player/retarget/)
 static var _h_lib_loop: AnimationLibrary
-static var _extra_rig: Dictionary = {}      # extra lib name -> "kaykit" | "humanoid" (from its track paths)
+static var _extra_info: Dictionary = {}     # file key -> {name: logical lib name, rig, build}
+static var _meta_by_key: Dictionary = {}    # file key -> {clip: sidecar dict}
 static var _humanoid_body := "?"            # cached result of humanoid_body_path()
 ## Tests/tools can force a humanoid body (e.g. the retargeted KayKit mock "res://src/player/retarget/kaykit_anims.glb").
 static var force_rig := ""                   # tests: "kaykit" or "humanoid"
 static var _loco_speed_cache: Dictionary = {} # "rig/build/clip" -> natural ground speed (m/s)
-static var _extra_libs: Dictionary = {}   # lib name -> [once AnimationLibrary, looping AnimationLibrary]
-static var _anim_meta: Dictionary = {}    # "lib/clip" -> sidecar metadata (impact, events, held, replaces…)
+static var _extra_libs: Dictionary = {}   # file key -> [once AnimationLibrary, looping AnimationLibrary]
 static var _warned: Dictionary = {}
 static var _charart: Dictionary = {}       # category -> [{id, label, path}]
 static var _charart_scanned := false
@@ -389,7 +392,7 @@ static func _scan_charart() -> void:
 			if d == null: continue
 			var list: Array = []
 			for f in d.get_files():
-				f = f.trim_suffix(".remap")
+				f = f.trim_suffix(".remap").trim_suffix(".import")   # exported builds list "x.glb.import" only
 				if not f.ends_with(".glb") or not ResourceLoader.exists(V2_DIR + slot + "/" + f): continue
 				var id := "ca_" + f.get_basename()
 				if list.any(func(e): return e.id == id): continue
@@ -490,7 +493,7 @@ func natural_speed(clip: String) -> float:
 	var lib := _h_lib if rig_kind == "humanoid" else _anim_lib
 	var v := 0.0
 	if lib and lib.has_animation(clip):
-		v = _measure_speed(lib.get_animation(clip))
+		v = _measure_speed(lib.get_animation(clip), clip)
 	if v <= 0.05: v = 2.2 if "Walk" in clip else 5.2
 	_loco_speed_cache[key] = v
 	return v
@@ -499,7 +502,7 @@ func natural_speed(clip: String) -> float:
 func loco_speeds() -> Dictionary:
 	return {"walk": natural_speed(LOCO_ANIMS[1]), "run": natural_speed(LOCO_ANIMS[2])}
 
-func _measure_speed(a: Animation) -> float:
+func _measure_speed(a: Animation, clip := "") -> float:
 	var feet := [skeleton.find_bone("LeftFoot" if rig_kind == "humanoid" else "foot.l"),
 		skeleton.find_bone("RightFoot" if rig_kind == "humanoid" else "foot.r")]
 	if feet[0] < 0 or feet[1] < 0: return 0.0
@@ -508,9 +511,8 @@ func _measure_speed(a: Animation) -> float:
 		var b := skeleton.find_bone(String(a.track_get_path(t)).get_slice(":", 1))
 		if b >= 0: tracks[[b, a.track_get_type(t)]] = t
 	var n := 40
-	var prev := []
-	var sum := 0.0
-	var cnt := 0
+	var zmin := INF
+	var zmax := -INF
 	for k in n + 1:
 		var time := a.length * k / n
 		var g: Array = []
@@ -524,14 +526,13 @@ func _measure_speed(a: Animation) -> float:
 			var lt := Transform3D(basis, origin)
 			var pi := skeleton.get_bone_parent(i)
 			g[i] = (g[pi] * lt) if pi >= 0 else lt
-		var cur := [g[feet[0]].origin, g[feet[1]].origin]
-		if not prev.is_empty():
-			var planted := 0 if cur[0].y < cur[1].y else 1
-			var dz: float = prev[planted].z - cur[planted].z      # model faces +Z: planted foot slides back (-Z)
-			sum += dz / (a.length / n)
-			cnt += 1
-		prev = cur
-	return maxf(0.0, sum / maxi(cnt, 1))
+		var z: float = g[feet[0]].origin.z
+		zmin = minf(zmin, z)
+		zmax = maxf(zmax, z)
+	# one foot travels the stride backwards while planted (about half the cycle walking, ~40 % running)
+	var stance := 0.4 if ("Run" in clip or "jog" in clip) else 0.5
+	return (zmax - zmin) / maxf(a.length * stance, 0.01)
+
 
 ## Convenience for NPCs: drive idle/walk/run from a horizontal speed in m/s.
 func set_move_speed(mps: float, walk_speed := -1.0, run_speed := -1.0) -> void:
@@ -609,9 +610,10 @@ func set_held(model_path: String) -> void:
 		inst.scale = Vector3.ONE * s
 		inst.position = -aabb.get_center() * s + Vector3(0, 0.12, 0)
 	else:
-		inst.position = g.pos
+		var ts := float(g.scale) * (HUMANOID_TOOL_SCALE if rig_kind == "humanoid" else 1.0)
+		inst.position = g.pos * (HUMANOID_TOOL_SCALE if rig_kind == "humanoid" else 1.0)
 		inst.rotation_degrees = g.rot
-		inst.scale = Vector3.ONE * float(g.scale)
+		inst.scale = Vector3.ONE * ts
 	_held_root.add_child(inst)
 	var box := _scene_aabb(inst)
 	_held_len = maxf(0.3, (inst.transform * box).end.y)
@@ -698,52 +700,87 @@ static func _load_retargeted() -> void:
 	for n in (src as AnimationLibrary).get_animation_list():
 		var a: Animation = src.get_animation(n)
 		var o: Animation = a.duplicate(true)
+		_to_unique_paths(o)
 		o.loop_mode = Animation.LOOP_NONE
 		_h_lib.add_animation(n, o)
-		var l: Animation = a.duplicate(true)
+		var l: Animation = o.duplicate(true)
 		l.loop_mode = Animation.LOOP_LINEAR
 		_h_lib_loop.add_animation(n, l)
 
+## Loads every AnimationLibrary in EXTRA_ANIM_DIR (+ builds/). Each file gets a logical library name, rig and build:
+##   hv_anims.res            -> "hv" (humanoid v2, slim)       builds/hv_<build>_anims.res -> "hv" (humanoid, <build>)
+##   hv_kaykit_anims.res     -> "hv" (KayKit rig)              anything else -> its own name, rig from its tracks
+## A character only ever registers the file matching its rig (and build), so no track points at a missing bone.
+## Humanoid track paths are normalised to "%GeneralSkeleton:<Bone>".
 static func _load_extra_anim_libs() -> void:
-	var d := DirAccess.open(EXTRA_ANIM_DIR)
-	if d == null: return
-	for f in d.get_files():
-		f = f.trim_suffix(".remap")
-		if not (f.ends_with(".res") or f.ends_with(".tres")): continue
-		var path := EXTRA_ANIM_DIR + f
-		var lib = load(path)
-		if not (lib is AnimationLibrary): continue
-		var lib_name := f.get_basename().trim_suffix("_anims").validate_node_name().replace("/", "_")
-		if lib_name == "" or lib_name == "loop" or _extra_libs.has(lib_name): continue
-		var once := AnimationLibrary.new()
-		var looped := AnimationLibrary.new()
-		for n in (lib as AnimationLibrary).get_animation_list():
-			var a: Animation = lib.get_animation(n)
-			var o: Animation = a.duplicate(true)
-			o.loop_mode = Animation.LOOP_NONE
-			once.add_animation(n, o)
-			var l: Animation = a.duplicate(true)
-			l.loop_mode = Animation.LOOP_LINEAR
-			looped.add_animation(n, l)
-		_extra_libs[lib_name] = [once, looped]
-		_extra_rig[lib_name] = "kaykit"
-		for n in (lib as AnimationLibrary).get_animation_list():
-			var a: Animation = lib.get_animation(n)
-			if a.get_track_count() > 0:
-				var humanoid := false
-				for ti in a.get_track_count():
-					var bn := String(a.track_get_path(ti)).get_slice(":", 1)
-					if bn in ["Hips", "Spine", "LeftUpperArm", "RightUpperArm", "Head"]:
-						humanoid = true
-						break
-				_extra_rig[lib_name] = "humanoid" if humanoid else "kaykit"
-				break
-		var meta_path := path.get_basename() + ".json"
-		if FileAccess.file_exists(meta_path):
-			var j = JSON.parse_string(FileAccess.get_file_as_string(meta_path))
-			if j is Dictionary:
-				for clip in j:
-					if j[clip] is Dictionary: _anim_meta[lib_name + "/" + clip] = j[clip]
+	for dir_v in [EXTRA_ANIM_DIR, EXTRA_ANIM_DIR + "builds/"]:
+		var dir: String = dir_v
+		var d := DirAccess.open(dir)
+		if d == null: continue
+		for f in d.get_files():
+			f = f.trim_suffix(".remap")
+			if not (f.ends_with(".res") or f.ends_with(".tres")): continue
+			var key := f.get_basename().trim_suffix("_anims").validate_node_name().replace("/", "_")
+			if key == "" or key == "loop" or _extra_libs.has(key): continue
+			var lib = load(dir + f)
+			if not (lib is AnimationLibrary): continue
+			var rig := _lib_rig(lib)
+			var logical := key
+			var build := ""
+			if key == "hv_kaykit" and rig == "kaykit": logical = "hv"
+			elif key == "hv" and rig == "humanoid": build = "slim"
+			elif key.begins_with("hv_") and rig == "humanoid" and key.trim_prefix("hv_") in V2_BUILDS:
+				logical = "hv"
+				build = key.trim_prefix("hv_")
+			var once := AnimationLibrary.new()
+			var looped := AnimationLibrary.new()
+			for n in (lib as AnimationLibrary).get_animation_list():
+				var src: Animation = lib.get_animation(n)
+				var o: Animation = src.duplicate(true)
+				if rig == "humanoid": _to_unique_paths(o)
+				o.loop_mode = Animation.LOOP_NONE
+				once.add_animation(n, o)
+				var l: Animation = o.duplicate(true)
+				l.loop_mode = Animation.LOOP_LINEAR
+				looped.add_animation(n, l)
+			_extra_libs[key] = [once, looped]
+			_extra_info[key] = {"name": logical, "rig": rig, "build": build}
+			var meta := {}
+			var meta_path: String = (dir + f).get_basename() + ".json"
+			if FileAccess.file_exists(meta_path):
+				var j = JSON.parse_string(FileAccess.get_file_as_string(meta_path))
+				if j is Dictionary:
+					for clip in j:
+						if j[clip] is Dictionary: meta[clip] = j[clip]
+			_meta_by_key[key] = meta
+
+static func _lib_rig(lib: AnimationLibrary) -> String:
+	for n in lib.get_animation_list():
+		var a: Animation = lib.get_animation(n)
+		for ti in a.get_track_count():
+			var bn := String(a.track_get_path(ti)).get_slice(":", 1)
+			if bn in ["Hips", "Spine", "LeftUpperArm", "RightUpperArm", "Head"]: return "humanoid"
+			if bn in ["hips", "spine", "upperarm.l", "upperarm.r", "head"]: return "kaykit"
+	return "kaykit"
+
+static func _to_unique_paths(a: Animation) -> void:
+	for ti in a.get_track_count():
+		var p := String(a.track_get_path(ti))
+		if ":" in p and not p.begins_with("%" + HUMANOID_SKELETON + ":"):
+			a.track_set_path(ti, NodePath("%" + HUMANOID_SKELETON + ":" + p.get_slice(":", 1)))
+
+static func _default_rig() -> String:
+	return "humanoid" if humanoid_available() else "kaykit"
+
+## File key of the library to use for a logical name on a rig/build ("" if none).
+static func _pick(logical: String, rig: String, build := "slim") -> String:
+	var fallback := ""
+	for key in _extra_info:
+		var inf: Dictionary = _extra_info[key]
+		if inf.name != logical or inf.rig != rig: continue
+		if rig == "kaykit" or inf.build == build: return key
+		if inf.build == "slim" or fallback == "": fallback = key
+	return fallback
 
 ## True if a clip exists ("Idle", "hv/axe_chop_2h", ...).
 static func has_animation(anim: String) -> bool:
@@ -752,23 +789,28 @@ static func has_animation(anim: String) -> bool:
 
 static func _lib_for(anim: String) -> AnimationLibrary:
 	if "/" in anim:
-		var lib_name := anim.get_slice("/", 0)
-		if not _extra_libs.has(lib_name): return null
-		var l: AnimationLibrary = _extra_libs[lib_name][0]
+		var key := _pick(anim.get_slice("/", 0), _default_rig())
+		if key == "": return null
+		var l: AnimationLibrary = _extra_libs[key][0]
 		return l if l.has_animation(anim.get_slice("/", 1)) else null
 	return _anim_lib if _anim_lib and _anim_lib.has_animation(anim) else null
 
 ## Animation-team metadata for a clip ({} if none): impact (0..1), events, held, replaces, length, loop.
 static func anim_meta(anim: String) -> Dictionary:
 	_ensure_library()
-	return _anim_meta.get(anim, {})
+	if not ("/" in anim): return {}
+	var key := _pick(anim.get_slice("/", 0), _default_rig())
+	return _meta_by_key.get(key, {}).get(anim.get_slice("/", 1), {})
 
 ## All clips of an extra library whose metadata says they replace `kayKit_clip` (optionally for a held tool kind).
 static func find_replacement(kaykit_clip: String, held_kind: String = "") -> String:
 	_ensure_library()
 	var fallback := ""
-	for k in _anim_meta:
-		var m: Dictionary = _anim_meta[k]
+	var key := _pick("hv", _default_rig())
+	var metas: Dictionary = _meta_by_key.get(key, {})
+	for clip in metas:
+		var k := "hv/" + String(clip)
+		var m: Dictionary = metas[clip]
 		if String(m.get("replaces", "")) != kaykit_clip or _lib_for(k) == null: continue
 		if held_kind != "" and String(m.get("held", "")) == held_kind: return k
 		if fallback == "" and String(m.get("held", "")) in ["", held_kind]: fallback = k
@@ -800,9 +842,13 @@ func _build() -> void:
 	rig.name = "Rig"
 	_base.add_child(rig)
 	skeleton = Skeleton3D.new()
-	skeleton.name = "Skeleton3D"
+	skeleton.name = "Skeleton3D" if rig_kind == "kaykit" else HUMANOID_SKELETON
 	rig.add_child(skeleton)
 	if rig_kind == "humanoid":
+		# humanoid libraries address the skeleton as %GeneralSkeleton (Animation team's convention)
+		skeleton.owner = _base
+		skeleton.unique_name_in_owner = true
+		_track_prefix = "%" + HUMANOID_SKELETON
 		_copy_skeleton_from(humanoid_body_path("slim"))
 		_slim_hips_y = skeleton.get_bone_global_rest(skeleton.find_bone("Hips")).origin.y
 	else:
@@ -837,10 +883,7 @@ func _build() -> void:
 	if base_lib:
 		anim_tree.add_animation_library("", base_lib)
 		anim_tree.add_animation_library("loop", base_loop)
-	for lib_name in _extra_libs:
-		if _extra_rig.get(lib_name, "kaykit") != rig_kind: continue
-		anim_tree.add_animation_library(lib_name, _extra_libs[lib_name][0])
-		anim_tree.add_animation_library(lib_name + "_loop", _extra_libs[lib_name][1])
+	_register_extra_libs()
 	anim_tree.tree_root = _make_tree()
 	anim_tree.active = true
 	set_locomotion(0.0, 1.0)
@@ -863,6 +906,19 @@ func _copy_skeleton_from(path: String) -> void:
 	skeleton.transform = src.transform
 	(skeleton.get_parent() as Node3D).transform = (src.get_parent() as Node3D).transform
 	inst.free()
+
+## (Re)register the extra libraries matching this model's rig and build under their logical names.
+func _register_extra_libs() -> void:
+	var names := {}
+	for key in _extra_info: names[_extra_info[key].name] = true
+	for logical in names:
+		var key := _pick(logical, rig_kind, _build_name)
+		for suffix in ["", "_loop"]:
+			if anim_tree.has_animation_library(logical + suffix):
+				anim_tree.remove_animation_library(logical + suffix)
+		if key == "": continue
+		anim_tree.add_animation_library(logical, _extra_libs[key][0])
+		anim_tree.add_animation_library(logical + "_loop", _extra_libs[key][1])
 
 func _upper_bones() -> Array:
 	if rig_kind == "kaykit": return UPPER_BONES
@@ -914,6 +970,7 @@ func _apply_build(build: String) -> Array:
 		out.append(mi)
 	inst.free()
 	_build_name = build
+	if anim_tree: _register_extra_libs()
 	if _held_root and _hand_attach and _hand_attach.bone_name == "RightHand":
 		_held_rest = _palm_socket()
 		_held_root.transform = _held_rest
@@ -1206,7 +1263,7 @@ func _tint_charart(mi: MeshInstance3D, category: String) -> void:
 		"shoes": "shoes_color" if rig_kind == "humanoid" else "legs_color2", "acc": "acc_color" if rig_kind == "humanoid" else "hat_color"}
 	for si in mi.mesh.get_surface_count():
 		var src := mi.mesh.surface_get_material(si)
-		var mname := src.resource_name.to_lower() if src else ""
+		var mname := src.resource_name.to_lower().get_slice(".", 0) if src else ""
 		var key := ""
 		match mname:
 			"skin": key = "skin"
@@ -1218,26 +1275,21 @@ func _tint_charart(mi: MeshInstance3D, category: String) -> void:
 			mi.set_surface_override_material(si, null)
 			continue
 		var c := Color.html(String(_appearance.get(key, "#ffffff")))
+		# Own material per surface: a copy of the part's material (keeps its textures/vertex colours) with the
+		# role colour as albedo. Works on every renderer (no dependency on the Look-dev shader compiling).
 		var cur := mi.get_surface_override_material(si)
-		if cur is StandardMaterial3D:
-			(cur as StandardMaterial3D).albedo_color = c
-			continue
-		var mat := cur as ShaderMaterial
-		if mat == null:
-			mat = ShaderMaterial.new()
-			var sh = load("res://src/lookdev/shaders/toon.gdshader") if ResourceLoader.exists("res://src/lookdev/shaders/toon.gdshader") else null
-			if sh == null:
-				var sm := StandardMaterial3D.new()
-				sm.albedo_color = c
-				sm.vertex_color_use_as_albedo = true
-				mi.set_surface_override_material(si, sm)
-				continue
-			mat.shader = sh
-			mat.set_shader_parameter("use_vertex_color", true)
-			mat.set_shader_parameter("grad_strength", 0.0)
-			mat.set_shader_parameter("noise_strength", 0.02)
-			mi.set_surface_override_material(si, mat)
-		mat.set_shader_parameter("albedo", c)
+		if cur == null:
+			if src is BaseMaterial3D:
+				cur = (src as BaseMaterial3D).duplicate()
+			else:
+				cur = StandardMaterial3D.new()
+				(cur as StandardMaterial3D).vertex_color_use_as_albedo = true
+				(cur as StandardMaterial3D).roughness = 0.85
+			mi.set_surface_override_material(si, cur)
+		if cur is BaseMaterial3D:
+			(cur as BaseMaterial3D).albedo_color = c
+		continue
+
 
 func _apply_tints() -> void:
 	for cat in _part_nodes:

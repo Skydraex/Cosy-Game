@@ -99,6 +99,7 @@ Decor props (origin base centre, front -Z).
 - `decor/flowers_white.glb` — Ground daisy cluster.
 - `decor/flowers_wild.glb` — Wide mixed wildflower patch.
 - `decor/flowers_yellow.glb` — Ground flower cluster (yellow/orange).
+- `decor/fountain.glb` — Plaza centrepiece: tiered cream-stone fountain with gold trim, water bowls (water shader), spout jet, splash rings, lily pads.
 - `decor/garden_arch.glb` — Rose-covered white garden arch (walk through along Z).
 - `decor/grass_tuft.glb` — Grass tuft.
 - `decor/hay_bale.glb` — Square hay bale.
@@ -106,7 +107,9 @@ Decor props (origin base centre, front -Z).
 - `decor/hearth_shrine.glb` — Hearth shrine: stone ring with an eternal flame (child 'Flame') and three lantern posts.
 - `decor/hedge.glb` — 2 m soft hedge section (foliage shader).
 - `decor/hollow_oak.glb` — Huge hollow oak stump you can walk into (secret_hollow_oak); opening faces -Z, glowing mushrooms inside.
+- `decor/iron_railing.glb` — 2 m wrought-iron railing between stone posts with ball finials (tiles along X).
 - `decor/ivy_wall.glb` — Ivy patch for walls (hugs a wall facing -Z, 1.5×2.3 m).
+- `decor/lamp_globe.glb` — Wrought-iron plaza lamp with a glowing globe (child 'Lantern': add an OmniLight).
 - `decor/lantern.glb` — Hanging lantern (child 'Lantern', hang point at top).
 - `decor/lantern_post.glb` — Short wooden post with a hanging lantern.
 - `decor/lily_pads.glb` — Lily pads with a pink water lily (float at water level).
@@ -122,6 +125,8 @@ Decor props (origin base centre, front -Z).
 - `decor/planter.glb` — Wooden planter box with flowers.
 - `decor/pumpkin.glb` — Pumpkin.
 - `decor/pumpkin_pile.glb` — Pile of pumpkins with hay.
+- `decor/raised_bed.glb` — 2.4x1.2 m raised flower bed with coping stones; pink/purple/white clusters.
+- `decor/raised_bed_warm.glb` — Raised bed, yellow/orange/red clusters.
 - `decor/reeds.glb` — Cattails & reeds for water edges (base sinks 0.2 m).
 - `decor/rock_cluster.glb` — Rock cluster.
 - `decor/rock_small.glb` — Small rock.
@@ -131,8 +136,13 @@ Decor props (origin base centre, front -Z).
 - `decor/sawhorse.glb` — Sawhorse with a log.
 - `decor/signpost.glb` — Direction signpost with three arrow boards.
 - `decor/stepping_stones.glb` — Five stepping stones (path/garden/stream), along Z.
+- `decor/stone_bollard.glb` — Stone bollard with ball top and a moss patch.
 - `decor/stool.glb` — Wooden stool.
 - `decor/string_lights.glb` — 6 m string of warm glowing bulbs between two poles (child 'Bulbs').
 - `decor/swing.glb` — Playground swing for Pip; child 'Seat' pivots at the top bar (rotate around X).
+- `decor/topiary_ball.glb` — Clipped topiary ball in a stone planter (leaf cards).
+- `decor/topiary_cone.glb` — Cone topiary in a stone planter.
+- `decor/topiary_double.glb` — Two-ball topiary on a stem in a stone planter.
 - `decor/trough.glb` — Water trough.
+- `decor/urn_planter.glb` — Stone urn planter with flowers and trailing ivy.
 - `decor/waystone.glb` — Main-quest waystone: tall mossy standing stone with a glowing star rune.

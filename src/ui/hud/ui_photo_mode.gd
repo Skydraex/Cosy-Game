@@ -151,7 +151,7 @@ func _build_ui() -> void:
 	var v := UiStyle.vbox(12)
 	_card.add_child(v)
 	var head := UiStyle.hbox(10)
-	var cam_icon := UiCameraIcon.new()
+	var cam_icon: Control = preload("res://src/ui/hud/ui_camera_icon.gd").new()
 	cam_icon.custom_minimum_size = Vector2(38, 38)
 	head.add_child(cam_icon)
 	head.add_child(UiStyle.label("Photo Mode", 26, UiStyle.INK, "head"))

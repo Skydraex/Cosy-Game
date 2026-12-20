@@ -38,8 +38,9 @@ def stone_plinth(a, w, d, h=0.65, mat="cobble", seed=0, rows=2, cobble=0.36, out
                 if abs(u) > L / 2 - 0.1:
                     continue
                 s = cobble * rnd.uniform(0.75, 1.05)
-                bm = boulder(s * 0.55, loc=(0, 0, 0), scale=(1.25, 0.6, 0.85 * (h / rows) / (s * 0.9)), seed=seed * 1000 + r * 100 + i,
+                bm = boulder(s * 0.55, loc=(0, 0, 0), scale=(1.3, 0.42, 0.85 * (h / rows) / (s * 0.9)), seed=seed * 1000 + r * 100 + i,
                              sub=2, amp=0.18, sink=0.0)
+                bmesh.ops.delete(bm, geom=[f for f in bm.faces if f.normal.y < -0.6], context="FACES")   # back faces are buried
                 xf(bm, loc=(0, 0, -s * 0.2))
                 unit(bm)
                 put(a, bm, mat, wall_mat(side, w, d, u, out - 0.02, z), sharp=None)
@@ -48,7 +49,7 @@ def stone_plinth(a, w, d, h=0.65, mat="cobble", seed=0, rows=2, cobble=0.36, out
 def walls(a, w, d, z0, z1, mat, bulge=0.05, seed=0):
     bm = rbox(w, d, z1 - z0, bev=0.09, seg=3, loc=(0, 0, (z0 + z1) / 2))
     # subdivide a little so the wobble reads as hand-built plaster
-    bmesh.ops.subdivide_edges(bm, edges=bm.edges[:], cuts=3, use_grid_fill=True)
+    bmesh.ops.subdivide_edges(bm, edges=bm.edges[:], cuts=1, use_grid_fill=True)
     wobble(bm, bulge, 0.45, seed)
     a.add(bm, mat, sharp=50)
 
@@ -74,7 +75,7 @@ def timber_frame(a, w, d, z0, z1, mat="timber", openings=None, seed=0, braces=Tr
     for side in sides:
         L = w if side in ("front", "back") else d
         clear = openings.get(side, [])
-        M = lambda u, z: wall_mat(side, w, d, u, 0.02, z)
+        M = lambda u, z: wall_mat(side, w, d, u, 0.07, z)   # proud of the plaster bulge, never half-buried
         # plates
         for z in (z0 + tb / 2, z1 - tb / 2):
             bm = rbox(L + 0.1, tb * 1.1, tb, bev=0.05, loc=(0, 0, 0), rot=(0, rnd.uniform(-0.6, 0.6), 0))

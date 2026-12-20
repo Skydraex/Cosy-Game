@@ -69,7 +69,7 @@ func _overlay(c: Color) -> StandardMaterial3D:
 func enter(id: String) -> bool:
 	var bp: Dictionary = HouseKit.blueprint(id)
 	if bp.is_empty(): return false
-	if mgr.my_plot_id() < 0:
+	if mgr.target_plot_id() < 0:
 		Events.toast.emit("Claim a farm plot first — your blueprints attach to your house there.", "warn")
 		return false
 	var was := active
@@ -77,7 +77,7 @@ func enter(id: String) -> bool:
 	mode = "attach"
 	bp_id = id
 	size = int(bp.size)
-	style = mgr.default_style(mgr.my_plot_id())
+	style = mgr.default_style(mgr.target_plot_id())
 	_ghost_sig = ""
 	set_process(true)
 	if not was: Events.build_mode_changed.emit(true)
@@ -85,7 +85,7 @@ func enter(id: String) -> bool:
 	return true
 
 func enter_remove() -> bool:
-	if mgr.my_plot_id() < 0: return false
+	if mgr.target_plot_id() < 0: return false
 	var was := active
 	active = true
 	mode = "remove"
@@ -126,7 +126,7 @@ func _update(_delta: float) -> void:
 
 ## Best attach placement for a cursor position (pure, also used by tests).
 func compute_candidate(at: Vector3) -> Dictionary:
-	var pid: int = mgr.my_plot_id()
+	var pid: int = mgr.target_plot_id()
 	var out := {"pid": pid, "valid": false, "reason": "No free doorway nearby"}
 	var view: HouseView = mgr.view(pid)
 	if view == null or view.house.is_empty(): return out
@@ -201,7 +201,7 @@ func _update_ghost() -> void:
 	_decal.material_override = _mat_ok if cand.valid else _mat_bad
 
 func _room_under_cursor() -> String:
-	var pid: int = mgr.my_plot_id()
+	var pid: int = mgr.target_plot_id()
 	var view: HouseView = mgr.view(pid)
 	if view == null: return ""
 	for rid in view.rooms:
@@ -210,12 +210,12 @@ func _room_under_cursor() -> String:
 	return ""
 
 func _set_hover(rid: String) -> void:
-	var view: HouseView = mgr.view(mgr.my_plot_id())
+	var view: HouseView = mgr.view(mgr.target_plot_id())
 	if hover_rid != "" and view and view.rooms.has(hover_rid):
 		view.rooms[hover_rid].set_overlay(null)
 	hover_rid = rid
 	if rid != "" and view and view.rooms.has(rid):
-		var why: String = mgr.check_remove(mgr.my_plot_id(), rid, mgr.my_name())
+		var why: String = mgr.check_remove(mgr.target_plot_id(), rid, mgr.my_name())
 		view.rooms[rid].set_overlay(_hl_ok if why == "" else _hl_bad)
 
 # ------------------------------------------------------------------ cursor
@@ -265,16 +265,16 @@ func try_build() -> void:
 
 func try_remove() -> void:
 	if _busy or hover_rid == "": return
-	var why: String = mgr.check_remove(mgr.my_plot_id(), hover_rid, mgr.my_name())
+	var why: String = mgr.check_remove(mgr.target_plot_id(), hover_rid, mgr.my_name())
 	if why != "":
 		Events.toast.emit(why, "warn")
 		return
 	_busy = true
 	var rid := hover_rid
-	var view: HouseView = mgr.view(mgr.my_plot_id())
+	var view: HouseView = mgr.view(mgr.target_plot_id())
 	await mgr.swing_hammer(view.rooms[rid].global_position if view and view.rooms.has(rid) else cursor)
 	_set_hover("")
-	mgr.request_remove(mgr.my_plot_id(), rid)
+	mgr.request_remove(mgr.target_plot_id(), rid)
 	_busy = false
 
 # ------------------------------------------------------------------ input
@@ -298,6 +298,8 @@ func _input(event: InputEvent) -> void:
 			if mode == "attach": enter_remove()
 			elif bp_id != "" and Inventory.has(bp_id): enter(bp_id)
 			else: exit()
+		elif k == KEY_Z:
+			Events.toast.emit("Rooms always snap to doorways.", "info")
 		elif k == KEY_ESCAPE or k == KEY_B:
 			exit()
 		else:
@@ -309,10 +311,10 @@ func _hint_data() -> Dictionary:
 	if mode == "remove":
 		var status := "Aim at a room you built"
 		if hover_rid != "":
-			var why: String = mgr.check_remove(mgr.my_plot_id(), hover_rid, mgr.my_name())
+			var why: String = mgr.check_remove(mgr.target_plot_id(), hover_rid, mgr.my_name())
 			status = why if why != "" else "Take down this room (refunds blueprint + materials)"
 		return {"title": "Remove a Room", "cost": "", "status": status, "keys": "[LMB] Remove   [X] Back to building   [Esc] Exit",
-			"valid": hover_rid != "" and mgr.check_remove(mgr.my_plot_id(), hover_rid, mgr.my_name()) == ""}
+			"valid": hover_rid != "" and mgr.check_remove(mgr.target_plot_id(), hover_rid, mgr.my_name()) == ""}
 	var bp: Dictionary = HouseKit.blueprint(bp_id)
 	var lines := ["Blueprint %d" % Inventory.count(bp_id)]
 	for k in bp.cost:

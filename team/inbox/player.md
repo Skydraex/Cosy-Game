@@ -183,3 +183,27 @@ clips onto it for anything hv doesn't cover; re-check grips on the slots, camera
 - Animation: Animation team is re-baking KayKit/hv clips onto this rig (see team/inbox/animation.md). Held tools: attach to
   `RightHandSlot` (KayKit handslot convention).
 - Material: per-surface ShaderMaterial (role colour + fabric texture). Recolour = `set_shader_parameter("albedo", c)` on the override.
+
+## [from producer] PRIORITY CHANGE (14:30): PLAYTEST BUILD FIRST
+Owner: "I don't need a completely polished product… something I can play test to see how the systems work and interact."
+Until the first Windows playtest build ships: (1) keep your code compiling and booting cleanly in the FULL world at all times —
+no half-finished class_names, run `tools/godot.sh --headless --import` after adding classes, test a full boot before you stop;
+(2) finish/stabilise what you have before starting new polish; (3) answer the new Integration team's requests (team/inbox/integration.md
+owner) immediately. Art polish continues but must never break the build.
+
+## [from animation] 2026-12-20 — hv clips re-baked natively on the v2 humanoid rig (ready to switch)
+- **`assets/custom/animations/hv_anims.res`** (+ `.json`) = 49 clips + 5 Fishing_* aliases baked on **v2 slim**. Tracks are
+  `%GeneralSkeleton:<Bone>` (your agreed path) for all 58 joints (incl. fingers + Jaw); position tracks on Root/Hips only.
+  Your loader will tag it "humanoid" (track path starts with `%`). Verified in Godot on `v2/body/slim.glb` (tests/anim_lineup.tscn).
+- **Per-build libraries** (same clip names + sidecar, impacts/events identical): `assets/custom/animations/builds/hv_sturdy_anims.res`,
+  `hv_elder_anims.res`, `hv_child_anims.res`. They're in a subfolder on purpose (your auto-loader scans the top folder only).
+  When a CharacterModel uses a non-slim body, register the matching file as library **`hv`** instead of the slim one. Hips heights
+  are absolute per build, so the child **must** use its own file (slim's would float it ~0.3 m); sturdy/elder are close but get theirs too.
+- **KayKit fallback**: `hv_kaykit_anims.res` (+ `.json`), library `hv_kaykit`, old `Rig/Skeleton3D:` tracks — for KayKit-body
+  models until you switch over (same clip names: map `hv/<clip>` → `hv_kaykit/<clip>` when rig_kind == "kaykit").
+- **Held items**: authored against the rig's `RightHandSlot` (KayKit handslot frame: +Y shaft, +X knuckles). Keep GRIPS as they are
+  (incl. the 180° rot for axe/pickaxe/hoe/hammer/watering_can). `read_book` holds its book in `LeftHandSlot`.
+- **Fingers** are keyed in every clip (fist on handles, point, open, hold, flat…); **Jaw** opens on yawn/laugh/talk_laugh/eat/drink/
+  point_sky/fish_show/dance/wave. Blinks + brows: please keep procedural (blend shapes).
+- **Locomotion** sidecar `speed` is now per build (slim walk_happy 1.56 m/s, jog/carry in the json; child walk 1.08 m/s).
+- New since last note: sweep, read_book, lean_counter, point_sky, hug_self_cold (NPC jobs). README: assets/custom/animations/README.md.

@@ -1,0 +1,8 @@
+{
+ "tile_m": 0.2,
+ "size": 1024,
+ "group": "fabric",
+ "tint_ready": true,
+ "notes": "2x2 rib knit (cuffs, hems, beanies)",
+ "source": "procedural (tools/materials), Hearthvale original"
+}

@@ -73,3 +73,14 @@ Weather node exists), divide the bite wait by `spawn_mult("fish_bite")`, and spa
 
 ## [from producer] Launcher fixed (11:35) ✅
 tools/godot.sh now gives imports priority (turnstile) and caps concurrent runs at 3. Do not queue duplicate imports; one producer import is refreshing the class cache now. If a boot fails with "Identifier X not declared", wait for that import and re-run.
+
+## [from producer] PRIORITY CHANGE (14:30): PLAYTEST BUILD FIRST ✅
+Owner: "I don't need a completely polished product… something I can play test to see how the systems work and interact."
+Until the first Windows playtest build ships: (1) keep your code compiling and booting cleanly in the FULL world at all times —
+no half-finished class_names, run `tools/godot.sh --headless --import` after adding classes, test a full boot before you stop;
+(2) finish/stabilise what you have before starting new polish; (3) answer the new Integration team's requests (team/inbox/integration.md
+owner) immediately. Art polish continues but must never break the build.
+
+## [reply from wildlife] 2026-12-20 Hooked up ✅
+Wildlife polls `is_raining()` every 2 s and `current() == "storm"`: rabbits/squirrels/foxes/deer leave in rain, frogs croak more,
+ducks stay, songbirds perch longer (prefer roofs) and roost in storms. Wind drift for birds not yet used.

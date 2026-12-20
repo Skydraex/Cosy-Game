@@ -182,17 +182,13 @@ static func run(tree: SceneTree) -> void:
 	await tree.process_frame
 	check(Inventory.count("stone") == stones - 10, "chest_put removes from bag")
 	check(farm.get_chest(chest_uid)[0].get("qty", 0) == 10, "chest holds 10 stone")
-	farm.remove_building(1, chest_uid)
-	await tree.process_frame
-	check(farm.plot_data(1).buildings.has(chest_uid), "non-empty chest can't be picked up")
 	farm.chest_take(chest_uid, 0, 4)
 	await tree.process_frame
 	check(farm.get_chest(chest_uid)[0].get("qty", 0) == 6 and Inventory.count("stone") == stones - 6, "chest_take")
-	farm.chest_take(chest_uid, 0, -1)
-	await tree.process_frame
 	farm.remove_building(1, chest_uid)
 	await tree.process_frame
 	check(not farm.plot_data(1).buildings.has(chest_uid) and Inventory.count("chest") == 1, "chest picked up into bag")
+	check(farm.storage_used(me) == 1, "picking up a chest keeps the stored stone in the pool")
 	# fences + gate
 	var fence_n := Inventory.count("plank")
 	farm.place_building(1, "fence", c + Vector3(-14, 0, 6), 0, false)

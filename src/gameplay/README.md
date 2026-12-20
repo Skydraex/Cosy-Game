@@ -81,6 +81,26 @@ READY → (hp 0) **GRACE** → **GONE** → READY.
   when no player is within its radius + `respawn_clearance` (1.2 m).
 - Only spawned gatherables are `interactable`; World's scenery trees have no prompt. Gatherable trees/rocks within 16 m of you show a faint golden glint.
 
+## Rare finds + storage items (DESIGN v7.3) — tables in `node_defs.gd` `RARE`
+Each harvesting player rolls independently (contributors on fell/break and each grace-window share), in `ResourceNode.grant_rewards()`.
+chance = base × (1 + 0.04·(level−1)) × (1 + 0.25·tool tiers above the node), capped at 35%. Hit → "Rare find! X" golden pop + sparkle + toast.
+| node | finds (base chance) |
+|---|---|
+| birch | bird_nest 4% |
+| oak | bird_nest 3%, golden_acorn 2.5%, amber 1.5% |
+| maple | maple_sugar 3%, amber 2% |
+| elder | heartwood_knot 2.5%, amber 2% |
+| starwood | star_sap 2.5%, heartwood_knot 1% |
+| stone / copper | garnet 3% / 4% |
+| iron | jade 3.5%, garnet 2% |
+| gold | amethyst 3%, jade 2% |
+| crystal | topaz 3%, amethyst 2% |
+| starstone | sapphire 2.5%, starheart 0.6%, topaz 2% |
+Sell: garnet 60, jade 110, amethyst 180, topaz 300, sapphire 480, starheart 900; bird's nest 40, amber 90, golden acorn 140,
+maple sugar 160, heartwood knot 280, star sap 450. Gems are category `gem`, tree finds `curio` (matching Farm's display categories).
+Chests `chest`/`_sturdy`/`_ironbound`/`_grand`/`_starlight` (capacity 40/80/150/250/400 slots) and displays
+`bug_terrarium|aquarium|gem_cabinet|curio_shelf` (+`_t2`, `_t3`: 24/48/96 kinds) are items + workbench recipes with Farm's catalogue costs/levels.
+
 ## Networking
 Host-authoritative: `send_hit` → host `request_hit` → damage per node (heals after 30 s idle) → `apply_hit` (others' juice) /
 `apply_deplete(id, grace_until, contributors, finisher)`. Grace shares: `send_grace_harvest` → `request_grace_harvest` → `apply_grace_take(id, peer)`.

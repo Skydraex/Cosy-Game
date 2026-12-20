@@ -16,7 +16,7 @@ static func run(tree: SceneTree) -> void:
 	hud.close_panel()
 	hud.open_photo()
 	await tree.create_timer(0.8).timeout
-	var pm: UiPhotoMode = hud.photo
+	var pm = hud.photo
 	pm._reset_camera()
 	await tree.create_timer(0.3).timeout
 	await smoke.snap(out + "_photo_camera.png")

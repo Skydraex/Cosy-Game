@@ -58,7 +58,7 @@ MATS = {
     "window_glow": ("#ffe2a0", 0.3, "#ffbf5a", 0.6), "glass": ("#bfe4f2", 0.2),
     "iron_black": ("#3F434D", 0.5), "brass": ("#C79B43", 0.35), "copper_metal": ("#C06E3B", 0.4),
     "lantern_glow": ("#fff0c0", 0.3, "#ffc060", 4.0), "fire_glow": ("#ffb050", 0.4, "#ff7a20", 5.0),
-    "brick": ("#c8765a", 0.9), "fieldstone": ("#A6957F", 0.9), "stone_block": ("#C9B18A", 0.85), "black_board": ("#2f3a36", 0.9), "chimney_pot": ("#b8603e", 0.85),
+    "brick": ("#c8765a", 0.9), "fieldstone": ("#A6957F", 0.9), "stone_block": ("#B39C80", 0.85), "stone_cream": ("#E8D9B8", 0.7), "black_board": ("#2f3a36", 0.9), "chimney_pot": ("#b8603e", 0.85),
     # fabrics & paint
     "cloth_red": ("#e0584a", 0.9), "cloth_cream": ("#f8eed6", 0.9), "cloth_teal": ("#4aa6a0", 0.9),
     "cloth_yellow": ("#f2c64a", 0.9), "cloth_blue": ("#5a8ad8", 0.9), "cloth_pink": ("#ef8ab0", 0.9),
@@ -73,7 +73,7 @@ MATS = {
     "mush_spot": ("#fffaf0", 0.8), "mush_glow": ("#b8a0ff", 0.5, "#9a80ff", 1.5),
     "pumpkin": ("#ff9a34", 0.7), "pumpkin_stem": ("#7a8a3a", 0.8), "hay": ("#ecc866", 0.95),
     "apple": ("#e8443a", 0.5), "bread": ("#e0a860", 0.8), "soil": ("#8C6A48", 0.95),
-    "water": ("#2E9BAA", 0.1), "water_fall": ("#6CD0C5", 0.1), "snow": ("#ffffff", 0.9),
+    "water": ("#2E9BAA", 0.1), "water_fall": ("#6CD0C5", 0.1), "foam_white": ("#EAF7F2", 0.6), "snow": ("#ffffff", 0.9),
 }
 
 _mat_cache = {}
@@ -185,6 +185,8 @@ def rbox(sx, sy, sz, bev=0.05, seg=2, loc=(0, 0, 0), rot=(0, 0, 0), base=False):
     bmesh.ops.create_cube(bm, size=1.0)
     xf(bm, scale=(sx, sy, sz))
     if bev:
+        if seg >= 2 and min(sx, sy, sz) < 0.2:
+            seg = 1          # small parts: a single chamfer still catches the highlight, at a third of the cost
         bevel(bm, min(bev, min(sx, sy, sz) * 0.45), seg)
     if base:
         xf(bm, loc=(0, 0, sz / 2))
@@ -464,10 +466,10 @@ def flower(loc, petal_mat_unused=None, size=0.12, petals=5, tilt=(0, 0, 0)):
     pb = bmesh.new()
     for i in range(petals):
         a = 2 * math.pi * i / petals
-        p = sphere(size * 0.55, 8, 5, loc=(math.cos(a) * size * 0.6, math.sin(a) * size * 0.6, 0),
+        p = sphere(size * 0.55, 6, 3, loc=(math.cos(a) * size * 0.6, math.sin(a) * size * 0.6, 0),
                    scale=(1.0, 0.65, 0.3), rot=(0, 0, math.degrees(a)))
         pb = merge(pb, p)
-    c = sphere(size * 0.35, 8, 6, scale=(1, 1, 0.6))
+    c = sphere(size * 0.35, 6, 4, scale=(1, 1, 0.6))
     xf(pb, rot=tilt, loc=loc)
     xf(c, rot=tilt, loc=(loc[0], loc[1], loc[2] + size * 0.08))
     stem = tube([(loc[0], loc[1], 0), (loc[0] + 0.01, loc[1], loc[2] * 0.5), loc], size * 0.12, sides=5, cap=False)
@@ -732,7 +734,7 @@ class Asset:
 
     def export(self, subdir, fname=None):
         objs = self.build()
-        path = os.path.join(ENV, subdir, (fname or self.name) + ".glb")
+        path = os.path.join(os.environ.get("ENVART_OUT", ENV), subdir, (fname or self.name) + ".glb")
         os.makedirs(os.path.dirname(path), exist_ok=True)
         bpy.ops.object.select_all(action="DESELECT")
         for o in objs:

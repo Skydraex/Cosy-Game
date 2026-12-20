@@ -1,0 +1,8 @@
+{
+ "tile_m": 2.0,
+ "size": 1024,
+ "group": "plaster",
+ "tint_ready": true,
+ "notes": "tint-ready plaster with a few chips showing brick (use sparingly, e.g. old walls)",
+ "source": "procedural (tools/materials), Hearthvale original"
+}

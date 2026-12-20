@@ -1,10 +1,10 @@
 class_name WildAssets
 extends RefCounted
-## Loads critter models (assets/custom/wildlife/<name>.glb) and dresses them in the shared
-## Look-dev toon material driven by the models' vertex colours. Models are cached per name.
+## Loads critter models (assets/custom/wildlife/<name>.glb) and dresses them in the critter material
+## (Look-dev light ramp on vertex colours, src/wildlife/wl_critter.gdshader). Models are cached per name.
 
 const DIR := "res://assets/custom/wildlife/"
-const TOON := "res://src/lookdev/shaders/toon.gdshader"
+const SHADER := "res://src/wildlife/wl_critter.gdshader"
 
 static var _scenes := {}
 static var _mats := {}
@@ -42,34 +42,21 @@ static func _dress(n: Node) -> void:
 static func material(kind: String) -> Material:
 	if _mats.has(kind):
 		return _mats[kind]
-	var m: Material
-	if ResourceLoader.exists(TOON):
-		var sm := ShaderMaterial.new()
-		sm.shader = load(TOON)
-		sm.set_shader_parameter("use_vertex_color", true)
-		sm.set_shader_parameter("albedo", Color(1, 1, 1))
-		sm.set_shader_parameter("grad_bottom", 0.0)
-		sm.set_shader_parameter("grad_top", 0.45)
-		sm.set_shader_parameter("grad_strength", 0.35)
-		sm.set_shader_parameter("noise_strength", 0.03 if kind == "fur" else 0.0)
-		sm.set_shader_parameter("saturation", 1.08)
-		match kind:
-			"gloss":
-				sm.set_shader_parameter("roughness", 0.18)
-			"soft":
-				sm.set_shader_parameter("roughness", 0.6)
-				sm.set_shader_parameter("emission", Color(1.0, 0.75, 0.8))
-				sm.set_shader_parameter("emission_energy", 0.06)
-			_:
-				sm.set_shader_parameter("roughness", 0.9)
-		m = sm
-	else:
-		var st := StandardMaterial3D.new()
-		st.vertex_color_use_as_albedo = true
-		st.roughness = 0.2 if kind == "gloss" else 0.9
-		m = st
-	_mats[kind] = m
-	return m
+	var sm := ShaderMaterial.new()
+	sm.shader = load(SHADER)
+	match kind:
+		"gloss":
+			sm.set_shader_parameter("roughness", 0.15)
+			sm.set_shader_parameter("noise_strength", 0.0)
+		"soft":
+			sm.set_shader_parameter("roughness", 0.6)
+			sm.set_shader_parameter("noise_strength", 0.0)
+			sm.set_shader_parameter("emission", Color(1.0, 0.72, 0.78))
+			sm.set_shader_parameter("emission_energy", 0.08)
+		_:
+			sm.set_shader_parameter("roughness", 0.9)
+	_mats[kind] = sm
+	return sm
 
 ## Recursively find a node by name under root (first match).
 static func find(root: Node, nm: String) -> Node3D:

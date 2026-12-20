@@ -67,30 +67,14 @@ def join_all():
 
 def icon(path, n):
     sc = bpy.context.scene
-    # tint preview: teal roof via the same UV-mask trick as preview.py (simplified: vertex colour + mask)
-    for m in bpy.data.materials:
-        if not m.use_nodes:
-            continue
-        nt = m.node_tree
-        bsdf = nt.nodes.get("Principled BSDF")
-        if bsdf is None:
-            continue
-        ca = nt.nodes.new("ShaderNodeVertexColor"); ca.layer_name = "Color"
-        uvn = nt.nodes.new("ShaderNodeUVMap")
-        sep = nt.nodes.new("ShaderNodeSeparateXYZ"); nt.links.new(uvn.outputs["UV"], sep.inputs[0])
-        roofm = nt.nodes.new("ShaderNodeMath"); roofm.operation = "SUBTRACT"; roofm.inputs[1].default_value = 0.5
-        nt.links.new(sep.outputs["X"], roofm.inputs[0])
-        cl = nt.nodes.new("ShaderNodeClamp"); nt.links.new(roofm.outputs[0], cl.inputs[0])
-        m2 = nt.nodes.new("ShaderNodeMath"); m2.operation = "MULTIPLY"; m2.inputs[1].default_value = 2.0
-        nt.links.new(cl.outputs[0], m2.inputs[0])
-        mix = nt.nodes.new("ShaderNodeMix"); mix.data_type = "RGBA"
-        nt.links.new(m2.outputs[0], mix.inputs["Factor"])
-        mix.inputs[6].default_value = (1, 1, 1, 1)
-        mix.inputs[7].default_value = (0.08, 0.38, 0.36, 1)
-        mul = nt.nodes.new("ShaderNodeMix"); mul.data_type = "RGBA"; mul.blend_type = "MULTIPLY"; mul.inputs["Factor"].default_value = 1
-        nt.links.new(ca.outputs["Color"], mul.inputs[6]); nt.links.new(mix.outputs[2], mul.inputs[7])
-        nt.links.new(mul.outputs[2], bsdf.inputs["Base Color"])
-        bsdf.inputs["Roughness"].default_value = 0.8
+    import hmat
+    hmat._cache.clear()
+    tinted_mat = hmat.tinted_mat
+    for o in bpy.data.objects:
+        if o.type == "MESH":
+            for s in o.material_slots:
+                if s.material:
+                    s.material = tinted_mat(0, s.material.name)
     bpy.ops.object.light_add(type="SUN")
     sun = bpy.context.active_object
     sun.data.energy = 4.0

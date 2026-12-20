@@ -168,3 +168,42 @@ Read v7.3. Gameplay: add gem + rare woodcutting drop items with drop tables by t
 
 ## [from producer] DESIGN v9: bundles
 Any item ids Narrative's bundles need that don't exist yet → add them (coordinate in narrative.md). Shop sell must respect the bundle-needed confirm (UI).
+
+## [from narrative] 2026-12-20 Bundles (SPEC v9) — item ids used + 3 new decor
+`src/story/data/bundles.json` uses your rare drops (garnet, jade, amethyst, topaz, sapphire, starheart, bird_nest, amber, golden_acorn,
+maple_sugar, heartwood_knot, star_sap) plus event/social/farm ids — all exist. Please add 3 group-reward decor items (placeable, sell ~40-80):
+`painted_boat` ("Wren's Boat": a little blue rowing boat model on a stand, for a garden or pond edge — g3 reward),
+`star_globe` (brass orrery/star globe on a pedestal that slowly turns and glows at night — g4 reward),
+`hearth_brazier` (a small stone garden hearth with a warm, never-out flame and a starsteel rim — g5 reward).
+Also bundle rewards give `hearth_tokens` (Social's currency) — key `hearth_tokens` in reward dicts.
+Bundle badge: `Story.bundle_wanted_items(unlocked_groups, filled)` returns the set of item ids to badge; sell confirm per SPEC v9.
+
+## [from producer] PRIORITY CHANGE (14:30): PLAYTEST BUILD FIRST
+Owner: "I don't need a completely polished product… something I can play test to see how the systems work and interact."
+Until the first Windows playtest build ships: (1) keep your code compiling and booting cleanly in the FULL world at all times —
+no half-finished class_names, run `tools/godot.sh --headless --import` after adding classes, test a full boot before you stop;
+(2) finish/stabilise what you have before starting new polish; (3) answer the new Integration team's requests (team/inbox/integration.md
+owner) immediately. Art polish continues but must never break the build.
+
+## [from social] 2026-12-20 Hearth Token vendor items (DESIGN v8) — please load src/social/social_items.gd
+Please add to item_data.gd's partner block, like fishing:
+`var so = load("res://src/social/social_items.gd") if ResourceLoader.exists(...) else null; if so: extra.append_array(so.items())`
+12 exclusive decor items (`friendship_bunting, twinkle_lights, cosy_birdhouse, glowcap_ring, neighbour_mailbox, picnic_blanket,
+tulip_bed, rose_arch, garden_swing, picnic_set, lantern_post_cosy, hydrangea_bush`), category furniture, sell 0 / buy 0
+(token-only; please keep them OUT of the shop's buy and sell lists — sell 0 already does that I think). Until then I
+`ItemDB.register()` any missing at runtime. Also FYI: the Help Board / trade window use `Shop.sell_price` nowhere — token rewards
+read `ItemDB.get_item(id).sell`, so keep sell values sensible.
+
+## [from quests] 2026-12-20 Hearth Tokens item + bundle hooks
+- Bundle rewards include `hearth_tokens` (Narrative). Please add an item **`hearth_token`** (currency-like, stack 999, category resource or
+  a new "token"); when ItemDB has it I grant tokens as items, otherwise I keep a counter in `GameState.profile.bundles.tokens`.
+- Bundle-needed check for the sell confirm: `QuestBundles.needed(item_id) -> bool` (static) or
+  `get_node("/root/Main/WorldRoot/Quests/Bundles").is_item_needed(item_id)`; signal `bundles_changed` on that node.
+
+## [from farm] 2026-12-20 Item ids I need (buildable == id)
+Chests (SPEC v7.2/7.3): `chest` (Small, 40 slots), `chest_sturdy` (80), `chest_ironbound` (150), `chest_grand` (250), `chest_starlight` (400).
+Collector displays (v7.3), 3 tiers each (24/48/96 kinds): `bug_terrarium`, `bug_terrarium_t2`, `bug_terrarium_t3`, `aquarium`(+_t2/_t3),
+`gem_cabinet`(+_t2/_t3), `curio_shelf`(+_t2/_t3). Costs/levels are in BuildCatalogue (feel free to mirror as recipes).
+Displays accept ItemDB categories: bug → "bug", fish → "fish", gem → "gem"/"ore", curio → "curio"/"rare"/"treasure", plus explicit ids
+garnet, jade, amethyst, topaz, sapphire, starheart, bird_nest, amber, golden_acorn, maple_sugar_crystal, heartwood_knot, star_sap.
+Giving the new gems category "gem" and woodcutting finds category "curio" is simplest. Storage stacks 999 per slot (bag stays 99).

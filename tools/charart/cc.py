@@ -509,6 +509,9 @@ def fabric_material(slot, preview, fabric, rough=0.75):
     nt.links.new(ta.outputs[0], mul.inputs[7])
     nt.links.new(mul.outputs[2], bsdf.inputs["Base Color"])
     bsdf.inputs["Roughness"].default_value = rough
+    if fabric == "hair":
+        nm.inputs["Strength"].default_value = 0.3
+        mp.inputs["Scale"].default_value = (3.5, 3.5, 3.5)
     if fabric == "skin":
         nm.inputs["Strength"].default_value = 0.12
         bsdf.inputs["Subsurface Weight"].default_value = 0.2

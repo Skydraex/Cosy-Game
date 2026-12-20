@@ -98,7 +98,7 @@ def grain_field(n, rng, labels, line_freq=34, knots=3, waviness=1.0):
     return np.clip(lines, 0, 1).astype(np.float32), knot
 
 
-def planks(n=1024, wood="honey", paint=None, rows=6, seed=1, gap=2.5, bevel=16.0, worn=0.3):
+def planks(n=1024, wood="honey", paint=None, rows=6, seed=1, gap=2.5, bevel=16.0, worn=0.15):
     rng = RNG(seed)
     pal = WOODS[wood]
     k = n / 1024.0
@@ -128,7 +128,7 @@ def planks(n=1024, wood="honey", paint=None, rows=6, seed=1, gap=2.5, bevel=16.0
     valj = (rand_per_label(labels, rng) - 0.5) * 0.16
     streak = fbm(n, 6, rng, 4, aniso=(5, 0.4))
     base = shift_hsv(base, dh=huej, dv=valj + (streak - 0.5) * 0.14)
-    cool = (rand_per_label(labels, rng) < 0.2).astype(np.float32)
+    cool = (rand_per_label(labels, rng) < 0.2).astype(np.float32) * (1.0 if wood in ("honey", "light") else 0.0)
     drift = ramp(tone * 0.6 + 0.2, [(0, "#8a7a66"), (0.5, "#9c8b76"), (1, "#8a7a66")])
     base = mix(base, drift, cool * 0.55)
     dark = hex2rgb(pal[0])
@@ -140,7 +140,7 @@ def planks(n=1024, wood="honey", paint=None, rows=6, seed=1, gap=2.5, bevel=16.0
     col = col * (1.06 - 0.12 * v[..., None])
     # foot/sun wear: lighter, slightly desaturated plank centres
     centre = smoothstep(gap + bevel, gap + bevel * 3, d) * smoothstep(0.35, 0.75, fbm(n, 4, rng, 3))
-    col = mix(col, shift_hsv(col, smul=0.85, vmul=1.1), centre * 0.6)
+    col = mix(col, shift_hsv(col, smul=0.85, vmul=1.1), centre * (0.6 if wood != "dark" else 0.2))
     wood_col = col
     rough = 0.72 + lines * 0.1 - curv.clip(0, 1) * 0.12
     if paint:
@@ -154,7 +154,7 @@ def planks(n=1024, wood="honey", paint=None, rows=6, seed=1, gap=2.5, bevel=16.0
         # chipped paint: near edges + noise
         wear_n = fbm(n, 14, rng, 4)
         edge_near = 1 - smoothstep(gap, gap + bevel * 1.3, d)
-        chip = smoothstep(0.55, 0.6, wear_n * 0.7 + edge_near * 0.55 * worn + (fbm(n, 5, rng, 2) - 0.5) * 0.3)
+        chip = smoothstep(0.62, 0.66, wear_n * 0.7 + edge_near * 0.55 * worn + (fbm(n, 5, rng, 2) - 0.5) * 0.2)
         col = mix(pcol, wood_col, chip)
         # paint rim (slightly darker line around chips = paint thickness)
         rim = np.clip(smoothstep(0.45, 0.55, wear_n * 0.7 + edge_near * 0.55 * worn) - chip, 0, 1)
@@ -171,14 +171,14 @@ def planks(n=1024, wood="honey", paint=None, rows=6, seed=1, gap=2.5, bevel=16.0
     col = mix(col, np.broadcast_to(hex2rgb("#4e2f1e") if not paint else hex2rgb(PAINTS[paint][0]) * 0.6, col.shape), np.clip(grime * 1.1, 0, 0.6))
     # soft recessed seams: 6-10 px warm-brown gradient instead of an ink line
     seam = 1 - smoothstep(0, gap + 8 * k, d)
-    col = mix(col, np.broadcast_to(hex2rgb("#6a4632"), col.shape), seam * 0.5)
+    col = mix(col, np.broadcast_to(hex2rgb("#6a5068"), col.shape), seam * 0.4)  # AD: warm-violet soft groove
     # crisp lighter highlight along the top edge of each plank (2-4 px)
     topedge = (1 - smoothstep(gap + 1 * k, gap + 4 * k, d)) * (d >= gap) * (v < 0.3)
     col = mix(col, np.broadcast_to(hl * 1.0, col.shape), topedge * 0.55)
     nrm = normal_from_height(normalize(h), 5.0 * k)
     up = (nrm[..., 1] - 0.5) * 2
     col = col * (1 + np.clip(up, -1, 1)[..., None] * 0.22)
-    col = np.where((d < gap * 0.6)[..., None], hex2rgb("#5a3a28"), col)
+    col = mix(col, np.broadcast_to(hex2rgb("#5e4450"), col.shape), (d < gap * 0.6).astype(np.float32) * 0.6)
     nailc = ramp(nails, [(0, "#4a4440"), (0.6, "#6d665f"), (1, "#c9c2b5")])
     col = mix(col, nailc, smoothstep(0.02, 0.15, nails))
     rough = np.where(nails > 0.05, 0.45, rough)

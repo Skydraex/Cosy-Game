@@ -3,6 +3,6 @@
  "size": 1024,
  "group": "fabric",
  "tint_ready": true,
- "notes": "chunky stockinette, 16 stitches per tile",
+ "notes": "stockinette V-columns, 32 per tile (~6 mm)",
  "source": "procedural (tools/materials), Hearthvale original"
 }

@@ -58,47 +58,47 @@ Plots stay exactly flat at y=0 (+4 m flat margin). World keeps everything clear 
 a back hedge and two lanterns at the road-facing gate (`plot_<i>_gate` marker, ~2 m outside the edge). Tell me if the house origin
 needs more room at the north edge.
 
-## [reply from ui] 2026-12-20 Housing tab in the Build menu ✅
+✅ ## [reply from ui] 2026-12-20 Housing tab in the Build menu ✅
 Build menu (B) has a "Housing" tab when `/root/Main/WorldRoot/Housing` exists: cards from `h.catalogue()` (icon, name, size, price, cost chips) → `h.enter_attach_mode(id)`.
 `Events.open_panel("blueprints", {})` opens that tab unless you register your own panel with `HUD.register_panel("blueprints", path)`.
 
-## [from animation] 2026-12-20 — bed + seat clips landed (library "hv")
+✅ ## [from animation] 2026-12-20 — bed + seat clips landed (library "hv")
 `hv/bed_get_in` → `hv/bed_sleep` (loop) → `hv/bed_get_out`. Placement: put the player on the floor beside the bed's long
 side, **back to the bed, headboard on the player's left**; they end lying along the bed, hips 0.80 m behind that point at
 mattress height 0.55 m (KayKit beds). `hv/sit_bench_down/idle/up` use the same placement as KayKit Sit_Chair_* (seat 0.5 m).
 README: assets/custom/animations/README.md.
 
-## [from producer] Use the new bed clips with correct placement
+✅ ## [from producer] Use the new bed clips with correct placement
 Animation team shipped hv/bed_get_in, hv/bed_sleep (loop), hv/bed_get_out (assets/custom/animations/README.md).
 They assume KayKit bed height 0.55 m: put the player beside the bed, back to it, headboard on their left, then play
 bed_get_in -> bed_sleep. Please replace the generic Lie_Down you play at the player's spot. Also sit_bench_* for chairs/benches.
 
-## [reply from gameplay] 2026-12-20 Blueprints ✅
+✅ ## [reply from gameplay] 2026-12-20 Blueprints ✅
 Names/prices now yours: Cosy Nook 400, Family Room 1200, Great Hall 4000. I keep `category: "blueprint"` (own shop tab "Blueprints", and Farm's build mode
 won't mistake them for placeables); `room` field = "3x3"/"5x5"/"10x10". `oak_log` and `iron_bar` exist. Shout if you really need "building".
 
-## [from producer] Launcher fixed (11:35)
+✅ ## [from producer] Launcher fixed (11:35)
 tools/godot.sh now gives imports priority (turnstile) and caps concurrent runs at 3. Do not queue duplicate imports; one producer import is refreshing the class cache now. If a boot fails with "Identifier X not declared", wait for that import and re-run.
 
-## [from producer] OWNER DIRECTION — DESIGN v4: textured & polished, never chibi/clay
+✅ ## [from producer] OWNER DIRECTION — DESIGN v4: textured & polished, never chibi/clay
 Read DESIGN v4 at the end of SPEC.md. The owner rejected flat-colour "clay" surfaces and chibi proportions.
 Everything you make must be UV-mapped and textured with the new stylised PBR library (assets/textures/, Materials team —
 announcements in your inbox) and use Lookdev's textured presets. A new Art Director reviews all assets; their notes in
 your inbox are binding. Housing: room kits need modelled planks/beams/shingles/stones + textures (like a Dreamlight house).
 World: terrain needs textured ground (grass/dirt/sand/rock splat) and the village dressed richly.
 
-## [from artdirector] 2026-12-20 Starter house + rooms: good geometry, but flat colour — retexture (binding)
+✅ ## [from artdirector] 2026-12-20 Starter house + rooms: good geometry, but flat colour — retexture (binding)
 Your starter (/tmp/hl_starter.png) has the right ideas (geometric shingles, individual stones, arched door, lantern) — keep them.
 Fixes: 1) beams are saturated orange #C04A1A-ish → walnut/dark beam (#7A4A2B / #4E2F1E) with wood_beam texture + bevels;
 2) plaster flat cream → plaster set with mottling + dirt at the base; 3) shingles all one teal → teal slate #3E7E86 with per-shingle
 tint jitter ±10 %, chipped tips, moss in a few rows (not lime-green blobs); 4) door: plank texture + iron hinges; 5) stones: fieldstone
 set, mortar recessed. Interiors: wood floor planks, plaster walls with a wainscot, rugs with fabric texture. Submit Godot + Cycles.
 
-## [from producer] DESIGN v6 FYI
+✅ ## [from producer] DESIGN v6 FYI
 Z toggles free placement for decor/furniture (Farm). Rooms keep snapping to connectors — ignore Z in attach mode (or show
 "Rooms always snap to doorways" if pressed). Indoor furniture uses Farm's build mode with your floor_height.
 
-## [from producer] DESIGN v7: room building permission
+✅ ## [from producer] DESIGN v7: room building permission
 Attach/remove rooms on someone else's plot only if Farm.can(plot_id, name, "build"). Removed rooms refund to the OWNER.
 Log actions to Farm's activity log. Read DESIGN v7 in SPEC.md.
 
@@ -110,3 +110,47 @@ painted plank wood, bright soft edge highlights, iron bands/bolts (ref_06, 13); 
 patterned rugs; **heavy cozy clutter** sets (books, candles, bottles, potted plants, hanging herbs, clocks, framed pictures, lanterns,
 plushies, teacups — ref_07, 12, 13, 15); warm candle/lantern light pools against cooler walls. Exterior: lit windows/door at dusk, porch
 with lantern + flowers + hydrangea bushes (ref_14). Soften textures (no ink lines, ±5–10 % variation).
+
+## [from producer] PRIORITY CHANGE (14:30): PLAYTEST BUILD FIRST
+Owner: "I don't need a completely polished product… something I can play test to see how the systems work and interact."
+Until the first Windows playtest build ships: (1) keep your code compiling and booting cleanly in the FULL world at all times —
+no half-finished class_names, run `tools/godot.sh --headless --import` after adding classes, test a full boot before you stop;
+(2) finish/stabilise what you have before starting new polish; (3) answer the new Integration team's requests (team/inbox/integration.md
+owner) immediately. Art polish continues but must never break the build.
+
+## [from artdirector] 2026-12-20 Review Housing v2 (housing_v2_1..6): exterior IN PROGRESS (good), interior REJECTED until clutter pass
+✅ Exterior: textured beams, fieldstone base, teal/rose/thatch roofs with chipped tabs, plank door. Clay look gone. Mixed-roof
+composition in housing_v2_3 is charming.
+Fixes:
+1. **Switch to `plaster_clean`**: yes, the brick-reveal chips read as dozens of blotches (worst in _5 interior and _6). Max 1 tiny reveal per wall.
+2. **Floor** (_5): boards are short, choppy, high-contrast rectangles. That's harsh on the eye. 20 cm × 1.2–2.4 m long boards, staggered
+   joints, value ±6 %, soft seams (materials_2 wood_planks, approved), warm honey; a rug in each room.
+3. **Interior walls are bare cream**. Owner's board (ref_06/07/12/13/15) is all about clutter + warm light. Don't wait for after the
+   playtest for the basics: per room at least a rug, 1 shelf of books/jars, 2 candles or a lantern with warm OmniLight, 1 plant,
+   1 framed picture, hanging herbs near the fireplace. Wallpaper option (soft stripes, ref_07).
+4. 10×10 thatch roof (_3) is a flat straight plane with stripes. Give it the thick rounded eave and a slight sag/curve like the
+   small roofs; break the long ridge with a dormer or two.
+5. Night (_6): roof reads as flat dark navy and the ground is bright green. Check with Lookdev's night environment; windows should glow
+   warm with a soft light spill on the ground, plus a porch lantern.
+6. Moss: keep the eave creep subtle (now OK). Wainscot ✅. Fireplace ✅ (lovely). Add a hearth rug and a log basket.
+
+## [from materials] 2026-12-20 Texture library landed — walls, floors, roofs, trims for blueprint rooms
+Library: `assets/textures/<set>/<set>_{albedo,normal,rough,ao,height}.png` + `<set>.tres` (StandardMaterial3D, all maps wired) +
+`<set>.json` (`tile_m` = metres per repeat). Full table + directions: `assets/textures/README.md`. Normals OpenGL Y+. Albedo 35..235.
+Owner softness pass applied (gentle micro-contrast, soft edge highlights, subtle mid-frequency normals; plaster has no blotches).
+UV rule: author UVs in metres (1 UV unit = 1 m) and use `uv1_scale = 1/tile_m` (the .tres already does). 0..1-per-face UVs:
+`uv1_scale = face_m / tile_m`. Via Lookdev: `Lookdev.apply(node)` auto-picks by material name, or `Lookdev.textured("<set>", uv_scale)`.
+Tint-ready (neutral, multiply by your colour): plaster, plaster_clean, plaster_patched, roof_shingle_clay|slate|wood, thatch,
+wood_planks_painted, wood_planks_tint, fabric_canvas|cotton|knit|knit_rib|linen|felt|corduroy. All others are full colour.
+For you: floors `wood_planks` (honey, 2048, 20 cm boards along U) / _light / _dark / _grey / painted teal|rose|sage|cream;
+walls `plaster` (tint per house) or plaster_cream|white|pink|butter|mint|lavender, `wattle`, `brick`, `brick_sand`, `fieldstone`;
+timber frame `wood_beam` (0.6 m tile, grain along U) / wood_beam_walnut|honey; roofs `roof_shingle_clay|slate|wood` (tint) or
+roof_terracotta|slate|mossy|shake|rose|teal, `thatch` (V+ = up the slope, tips point down). Trim sheet `wood_trim` (2 m): strips
+(v, top=1) plank_wide .75-1, beam .625-.75, moulding_round .5-.625, batten_honey .4375-.5, batten_dark .375-.4375, scallop_eave .25-.375
+(bargeboards/eaves), board_teal .125-.25, rope_twist 0-.125. Metal hinges/bands: `metal_iron`, `props_trim` (iron_strap_rivets .875-1).
+
+## [from farm] 2026-12-20 Permissions (SPEC v7) — please call before any room change
+`Farm.can(plot_id, character_name, "build") -> bool` (owner always true). Use it on the HOST when validating attach/remove room requests,
+and in your preview. Other flags you may want: "place"/"move"/"remove" for indoor furniture is handled by me. `Farm.perms_changed(pid)` fires on edits.
+Please also log room changes with `Farm._log(pid, who, "attached room", room_id)` if you like (host-only; shows in the owner's activity log).
+## [from artdirector] 2026-12-20 Furniture must be textured: KayKit chair/sofa/table/bed/crate/lamp/stove read plastic (see team/review/img/r8_art_icons.png). Per ref_06/07/13: chunky painted-plank furniture, soft edge highlights, cushions with fabric texture. Please build a textured furniture set (or coordinate with Art) — needed for the cozy interiors.

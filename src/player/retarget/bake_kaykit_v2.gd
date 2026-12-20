@@ -14,6 +14,9 @@ const OUT := "res://src/player/retarget/kaykit_v2.res"
 const FPS := 30.0
 const FINGER_CURL := 32.0     # degrees per finger joint
 const THUMB_CURL := 14.0
+## KayKit's chibi torso is wide, so its idle arms stand far out; on adult proportions we lower the whole arm chain
+## by this much in the rest frame (applied to UpperArm, LowerArm and Hand so the elbow doesn't kink).
+const ARM_ADDUCT := 22.0
 
 func _init() -> void:
 	var src_scene: Node = load(SRC).instantiate()
@@ -48,6 +51,12 @@ func _init() -> void:
 			var rz := Basis(Vector3(0, 0, 1), deg_to_rad(curl) * sgn)
 			lr = lr * (t_rest_g[i].inverse() * rz * t_rest_g[i])
 		t_local.append(lr.orthonormalized())
+	var corr := {}
+	for side in ["Left", "Right"]:
+		var c := Basis(Vector3(0, 0, 1), deg_to_rad(ARM_ADDUCT) * (-1.0 if side == "Left" else 1.0))
+		for b in ["UpperArm", "LowerArm", "Hand"]:
+			var bi := T.find_bone(side + b)
+			if bi >= 0: corr[bi] = c
 	var s_rest_g: Array = []
 	for i in S.get_bone_count():
 		s_rest_g.append(S.get_bone_global_rest(i).basis.orthonormalized())
@@ -79,7 +88,7 @@ func _init() -> void:
 				if map.has(i):
 					var si: int = map[i]
 					var sg: Basis = (sgp[si] as Transform3D).basis.orthonormalized()
-					gb = (sg * s_rest_g[si].inverse() * t_rest_g[i]).orthonormalized()
+					gb = (sg * s_rest_g[si].inverse() * (corr.get(i, Basis.IDENTITY) as Basis) * t_rest_g[i]).orthonormalized()
 				else:
 					gb = (pg * t_local[i]).orthonormalized()
 				g[i] = gb
@@ -92,7 +101,6 @@ func _init() -> void:
 			out.position_track_insert_key(hips_tr, t, root_g.affine_inverse() * hips_g)
 		# drop constant tracks to keep the file small (but keep every deform bone keyed once)
 		lib.add_animation(clip, out)
-		print("[bake] ", clip, " ", Time.get_ticks_msec())
 	var err := ResourceSaver.save(lib, OUT, ResourceSaver.FLAG_COMPRESS)
 	print("[bake] saved ", OUT, " clips=", lib.get_animation_list().size(), " err=", err)
 	src_scene.free()

@@ -51,6 +51,7 @@ class Sim:
 		state = p_state
 		minute_ref = p_minute
 		core = SocialCore.new(state, func(): return minute_ref[0])
+		core.set_goal_backend(SocialGoalBackend.new())   # goals tested separately (_goal_sim)
 	func add_player(n: String, coins := 0, items := {}) -> void:
 		var b := FakeBag.new()
 		b.money = coins
@@ -733,3 +734,63 @@ func _test_goals() -> void:
 	ok(sim.core.public_view().goals[0].scope == "server", "view comes from the active backend")
 	# goals never touch personal progression: no tx/journal left behind, quests untouched by design
 	ok(sim.pending("Ann") == 0 and sim.pending("Ben") == 0, "donations fully settled")
+	_test_goal_content()
+
+func _test_goal_content() -> void:
+	print("-- community goal content (Narrative schema)")
+	var defs := SocialGoalsLocal.load_defs()
+	ok(defs.size() >= 6, "goal content loads (%d goals)" % defs.size())
+	for d in defs:
+		ok(d.kind == "donate" or String(d.activity) in SocialGoalsLocal.ACTIVITIES, "goal %s maps to a known activity (%s)" % [d.id, d.activity])
+		if d.kind == "donate":
+			var acc: Dictionary = d.accept
+			ok(Array(acc.items).size() + Array(acc.categories).size() > 0, "donate goal %s accepts something" % d.id)
+	var n := SocialGoalsLocal.normalize({"id": "x", "name": "X", "target": {"kind": "catch_fish", "any": true, "base": 40},
+		"duration_days": 5, "on_complete": {"kind": "festival", "id": "fishing_derby", "text": "Derby!"},
+		"contributor_reward": {"hearth_tokens": 15, "items": {"carrot": 2}, "min_share": 0.1}, "progress_lines": ["a", "b"]})
+	ok(n.kind == "activity" and n.activity == "fish_caught" and n.base == 40 and n.days == 5, "narrative target normalised")
+	ok(n.reward.event == "fishing_derby" and n.reward.tokens == 15 and n.reward.items.carrot == 2, "narrative reward normalised")
+	# scaling with active players + min_share + carry-over
+	var clock := [minute]
+	var g := {}
+	var be := SocialGoalsLocal.new(g, func(): return clock[0], [
+		{"id": "fishx", "name": "Fish", "target": {"kind": "catch_fish", "base": 40}, "duration_days": 2,
+			"on_complete": {"kind": "festival", "id": "lantern_night"}, "contributor_reward": {"hearth_tokens": 5, "min_share": 0.1}},
+		{"id": "potx", "name": "Pots", "target": {"kind": "deliver", "category": "crop", "base": 10}, "duration_days": 2,
+			"on_complete": {"kind": "upgrade", "id": "well_roof", "permanent": true}}])
+	for w in ["A", "B", "C", "D"]: be.seen(w)
+	be.st.active.clear()
+	be.ensure_running()
+	var fx := ""
+	for gid in g.active:
+		if g.active[gid].def == "fishx": fx = gid
+	ok(int(g.active[fx].target) == 120, "target scales: 40 × 4 players × 0.75 = 120 (%d)" % int(g.active[fx].target))
+	be.report_activity("A", "fish_caught", 30)
+	clock[0] += 2 * 1440
+	be.tick(clock[0])
+	var fx2 := ""
+	for gid in g.active:
+		if g.active[gid].def == "fishx": fx2 = gid
+	ok(fx2 == "" and g.carry.has("fishx") and int(g.carry.fishx.progress) == 30, "expired goal keeps its progress for next time")
+	var core := SocialCore.new({}, func(): return clock[0])
+	var g3 := {}
+	var be3 := SocialGoalsLocal.new(g3, func(): return clock[0], [
+		{"id": "f", "name": "F", "target": {"kind": "catch_fish", "base": 20}, "on_complete": {"kind": "festival", "id": "no_such_festival"},
+			"contributor_reward": {"hearth_tokens": 5, "items": {"carrot": 1}, "min_share": 0.25}}])
+	core.set_goal_backend(be3)
+	core.goal_progress("Big", {"fish_caught": 18})
+	core.goal_progress("Tiny", {"fish_caught": 2})
+	ok(int(core.rep("Big").tokens) == 5 and int(core.rep("Tiny").tokens) == 0, "min_share: tiny contributions don't earn the helper reward")
+	ok(core.effects.size() == 1 and core.effects[0].event == "no_such_festival", "festival effect queued (manager falls back if unknown)")
+	var help := SocialCore.new({}, func(): return clock[0])
+	var g4 := {}
+	help.set_goal_backend(SocialGoalsLocal.new(g4, func(): return clock[0], [
+		{"id": "h", "name": "Helping Hands", "target": {"kind": "help_requests", "base": 2}, "on_complete": {"kind": "cosmetic", "id": "neighbour_sash"},
+			"contributor_reward": {"hearth_tokens": 20, "cosmetic": "Good Neighbour Sash"}}]))
+	help.deposit("Req", "p1", "post", {"item": "carrot", "qty": 4}, {}, 0)
+	var rid: String = help.s.requests.keys()[0]
+	help.goal_progress("Hal", {"help_request": 9})
+	ok(int(g4.active.values()[0].progress) == 0, "help_request can't be self-reported")
+	help.deposit("Hal", "f1", "fulfil", {"rid": rid}, {"carrot": 1}, 0)
+	help.deposit("Hal", "f2", "fulfil", {"rid": rid}, {"carrot": 1}, 0)
+	ok(g4.history.size() == 1 and g4.history[0].done, "Help Board deliveries count for Helping Hands")

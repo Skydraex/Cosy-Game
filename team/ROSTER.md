@@ -35,4 +35,5 @@ Every team owns only its folders. Cross-team needs go through **inboxes**:
 | artdirector | team/review/, team/STYLE_GUIDE.md — reviews every asset, binding feedback via inboxes | artdirector.md |
 | materials | assets/textures/, tools/materials/ — stylised PBR texture library + trim sheets | materials.md |
 | social | src/social/ — Help Board requests, Hearth Tokens + token vendor, Trading Post booths & trade window | social.md |
+| integration | build health: cross-team fixes (minimal), full-world boot, co-op tests, Windows export — may touch any folder for blocking fixes | integration.md |
 | audio | src/audio/, assets/audio/ — SFX, music, ambience, footsteps | audio.md |

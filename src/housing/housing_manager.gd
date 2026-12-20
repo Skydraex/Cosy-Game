@@ -229,10 +229,32 @@ func free_connectors(pid: int) -> Array:
 				out.append({"key": e.key, "mid": e.mid, "out": e.out, "rid": rid})
 	return out
 
+## SPEC v7: owners always; visitors need the plot's "build" permission (Farm.can).
+func can_build(pid: int, who: String) -> bool:
+	if pid < 0 or who == "": return false
+	var o := plot_owner(pid)
+	if o == "": return false
+	if o == who: return true
+	var f: Node = farm()
+	return f != null and f.has_method("can") and bool(f.can(pid, who, "build"))
+
+## The plot the local player is building on: the one they stand on if allowed, else their own.
+func target_plot_id() -> int:
+	var me: Node3D = local_player()
+	if me:
+		var here := Layout.plot_at(me.global_position)
+		if here >= 0 and not house_data(here).is_empty() and can_build(here, my_name()): return here
+	return my_plot_id()
+
+func _log(pid: int, who: String, what: String, id: String) -> void:
+	var f: Node = farm()
+	if f and f.has_method("_log"): f._log(pid, who, what, id)
+
 ## Placement check for a new room (grid coords). "" = OK.
 func check_attach(pid: int, n: int, gx: int, gz: int, who: String) -> String:
 	if pid < 0: return "Claim a plot first."
-	if plot_owner(pid) != who: return "You can only build on your own plot."
+	if not can_build(pid, who):
+		return "%s hasn't given you permission to build here." % plot_owner(pid) if plot_owner(pid) != "" else "Claim a plot first."
 	var h: Dictionary = house_data(pid)
 	var rooms: Dictionary = h.get("rooms", {})
 	var gr := Rect2i(gx, gz, n, n)
@@ -262,7 +284,7 @@ func check_attach(pid: int, n: int, gx: int, gz: int, who: String) -> String:
 
 ## Removal check. "" = OK.
 func check_remove(pid: int, rid: String, who: String) -> String:
-	if plot_owner(pid) != who: return "Only the owner can change this house."
+	if not can_build(pid, who): return "You don't have permission to change this house."
 	var h: Dictionary = house_data(pid)
 	var rooms: Dictionary = h.get("rooms", {})
 	if not rooms.has(rid): return "Nothing to remove."
@@ -400,6 +422,7 @@ func _rq_attach(pid: int, bp: String, gx: int, gz: int, rot: int, style: int, do
 	h.rooms[rid] = room
 	h.doors.append(door_key)
 	_apply_room.rpc(pid, rid, room, door_key)
+	_log(pid, who, "built a room", bp)
 	var remove: Dictionary = {bp: 1}
 	for k in b.cost: remove[k] = int(b.cost[k])
 	_grant(peer, {"remove": remove, "xp": {"building": int(b.xp)}, "toast": "Your %s is built!" % b.name.replace(" Blueprint", "")})
@@ -432,7 +455,16 @@ func _rq_remove(pid: int, rid: String) -> void:
 	var b: Dictionary = HouseKit.blueprint_for_size(n)
 	var add: Dictionary = {String(b.id): 1}
 	for k in b.cost: add[k] = int(b.cost[k])
-	_grant(peer, {"add": add, "toast": "Room taken down — blueprint and materials returned."})
+	var who := peer_name(peer)
+	var owner := plot_owner(pid)
+	_log(pid, who, "removed a room", String(b.id))
+	var f: Node = farm()
+	if who != owner and f and f.has_method("_mail_add"):
+		# SPEC v7: what a visitor takes down goes back to the OWNER (Returned Items box), never the visitor's bag
+		for k in add: f._mail_add(owner, k, int(add[k]))
+		_grant(peer, {"toast": "Room taken down — materials sent to %s's Returned Items." % owner})
+	else:
+		_grant(peer, {"add": add, "toast": "Room taken down — blueprint and materials returned."})
 
 func _remove_room(h: Dictionary, rid: String) -> Array:
 	var r: Dictionary = h.rooms[rid]

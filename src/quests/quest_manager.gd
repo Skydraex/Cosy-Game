@@ -35,6 +35,8 @@ const TEAM_HOOKS := [
 ]
 
 var db: QuestDB
+var bundles: QuestBundles
+const LEDGER_SCRIPT := "res://src/quests/ui/quest_ledger_panel.gd"
 var coop: Dictionary = {}          # peer_id -> {name, chapter, chapter_title, quest_title, done_main, total_main}
 var _hooked: Dictionary = {}       # "Node.signal" -> true
 var _exact: Dictionary = {}        # objective kinds that have a real signal (fallbacks off)
@@ -66,6 +68,10 @@ func _ready() -> void:
 	db.load_all()
 	_ensure_state()
 	_ensure_action()
+	bundles = QuestBundles.new()
+	bundles.quests = self
+	add_child(bundles)
+	bundles.bundles_changed.connect(_refresh_bundle_objectives)
 	Events.item_gained.connect(_on_item_gained)
 	Events.xp_gained.connect(_on_xp_gained)
 	Events.level_up.connect(_on_level_up)
@@ -86,8 +92,11 @@ func _ready() -> void:
 ## Reload quest data (e.g. a test forcing QuestDB.SAMPLE). Clears this character's quest progress.
 func reload_data(force := "", clear_progress := true) -> void:
 	db.load_all(force)
-	if clear_progress: GameState.profile["quests"] = {}
+	if clear_progress:
+		GameState.profile["quests"] = {}
+		GameState.profile["bundles"] = {}
 	_ensure_state()
+	if bundles: bundles.profile_changed()
 	_npc_marks.clear()
 	_refresh_availability()
 	_update_waypoint()
@@ -96,6 +105,7 @@ func reload_data(force := "", clear_progress := true) -> void:
 func _start() -> void:
 	_hook_teams()
 	_setup_ui()
+	_spawn_ledger()
 	_refresh_availability()
 	_update_waypoint()
 	get_tree().create_timer(2.0).timeout.connect(func(): if is_instance_valid(self): _apply_story_world())
@@ -253,6 +263,25 @@ func _init_objective(qid: String, i: int) -> void:
 		state().active[qid].p[i] = mini(Skills.level(o.target), o.count)
 	elif o.type == "find_secret" and state().secrets.has(o.target):
 		state().active[qid].p[i] = o.count   # already discovered earlier
+	elif o.type == "complete_bundle" and bundles:
+		state().active[qid].p[i] = mini(bundles.objective_value(o.target), o.count)   # bundles filled earlier count
+
+## complete_bundle objectives follow the character's bundle state (recomputed on every bundles_changed).
+func _refresh_bundle_objectives() -> void:
+	if bundles == null: return
+	for qid in active_ids():
+		var q: Dictionary = db.quests[qid]
+		var touched := false
+		for i in q.objectives.size():
+			var o: Dictionary = q.objectives[i]
+			if o.type != "complete_bundle" or objective_done(qid, i): continue
+			var v := mini(bundles.objective_value(o.target), int(o.count))
+			if v != int(state().active[qid].p[i]):
+				state().active[qid].p[i] = v
+				touched = true
+		if touched:
+			quest_progressed.emit(qid)
+			_after_change(qid)
 
 ## Grants rewards and moves the quest to done. Called automatically (turn_in == "") or by npc_interact.
 func complete(qid: String) -> void:
@@ -595,6 +624,9 @@ func marker_position(m: String):
 
 func _fallback_marker(m: String):
 	match m:
+		"hearth_ledger":
+			var h = marker_position("hearth_shrine") if m != "hearth_shrine" else null
+			return (h + Vector3(3.0, 0, 2.0)) if h is Vector3 else Layout.VILLAGE + Vector3(3.0, 0, 2.0)
 		"plaza_centre", "plaza": return Layout.VILLAGE
 		"notice_board": return Layout.NOTICE_BOARD
 		"market_stall", "shop": return Layout.SHOP
@@ -950,6 +982,7 @@ func _setup_ui() -> void:
 		tracker.follow_minimap = true
 	if _hud and _hud.has_method("register_panel"):
 		_hud.register_panel("journal", JOURNAL_SCRIPT, "J")
+		_hud.register_panel("ledger", LEDGER_SCRIPT)
 	else:
 		# fallback: our own panel host, parented under HUD so our input runs before the HUD's
 		_journal_layer = CanvasLayer.new()
@@ -972,6 +1005,35 @@ func _setup_ui() -> void:
 func toggle_journal() -> void:
 	if is_journal_open(): close_journal()
 	else: open_journal()
+
+var ledger_spot: QuestLedgerSpot
+func _spawn_ledger() -> void:
+	var p = marker_position("hearth_ledger")
+	if not (p is Vector3): return
+	ledger_spot = QuestLedgerSpot.new()
+	ledger_spot.name = "HearthlightLedger"
+	ledger_spot.quests = self
+	add_child(ledger_spot)
+	var w := _team("World")
+	var y: float = p.y
+	if w and w.has_method("height_at"): y = maxf(y, float(w.height_at(p.x, p.z)))
+	ledger_spot.global_position = Vector3(p.x, y, p.z)
+	if w and w.has_method("get_marker_yaw"):
+		ledger_spot.rotation.y = float(w.get_marker_yaw("hearth_ledger"))
+
+## The Hearthlight Ledger (bundles) panel.
+func open_ledger(data: Dictionary = {}) -> void:
+	if _hud and _hud.has_method("register_panel"):
+		_hud.open_panel("ledger", data)
+
+func _show_bundle_fanfare(d: Dictionary, granted: Dictionary, is_group: bool) -> void:
+	if fx_layer == null:
+		Events.toast.emit(("%s restored!" if is_group else "Bundle complete: %s") % String(d.get("name", "")), "good")
+		return
+	var f := QuestFanfare.new()
+	f.setup_bundle(d, granted, self, is_group)
+	fx_layer.add_child(f)
+	_audio("quest_complete", "level", true)
 
 func open_journal(data: Dictionary = {}) -> void:
 	if _hud and _hud.has_method("register_panel"):

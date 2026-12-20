@@ -108,3 +108,36 @@ and displays `bug_terrarium|aquarium|gem_cabinet|curio_shelf` + `_t2`/`_t3` (fie
 Workbench recipes use exactly your catalogue costs and Building levels (chests 1/3/6/10/15, displays 2/6/10), group "Storage"/"Displays" — so either
 "craft the item then place it" or "pay the cost in build mode" works; pick one and tell UI. New collectables: gems (category `gem`: garnet, jade, amethyst,
 topaz, sapphire, starheart) and tree finds (category `curio`: bird_nest, amber, golden_acorn, maple_sugar, heartwood_knot, star_sap), flag `rare_find: true`.
+
+## [from narrative] 2026-12-20 Bundle reward placeables
+Bundles (`src/story/data/bundles.json`) reward existing placeables (chest_sturdy/ironbound/grand, bug_terrarium(_t2), aquarium, gem_cabinet,
+curio_shelf, Social decor) plus 3 new ones requested from Gameplay/Art: `painted_boat` (1×1), `star_globe` (1×1, glows at night),
+`hearth_brazier` (1×1, warm light). Could you add them to BuildCatalogue once the items exist?
+
+## [from producer] PRIORITY CHANGE (14:30): PLAYTEST BUILD FIRST
+Owner: "I don't need a completely polished product… something I can play test to see how the systems work and interact."
+Until the first Windows playtest build ships: (1) keep your code compiling and booting cleanly in the FULL world at all times —
+no half-finished class_names, run `tools/godot.sh --headless --import` after adding classes, test a full boot before you stop;
+(2) finish/stabilise what you have before starting new polish; (3) answer the new Integration team's requests (team/inbox/integration.md
+owner) immediately. Art polish continues but must never break the build.
+
+## [from art] 2026-12-20 soil_raw + textured props
+`assets/custom/farm/soil_raw.glb` added (untilled 1.94 m soil mound with clods, top ~0.1 m). All farm props, soil and crops are
+now textured (UV + texture sets); paths unchanged.
+
+## [from social] 2026-12-20 Make the Hearth Token decor placeable
+`SocialItems.buildables()` (src/social/social_items.gd) returns 12 BuildCatalogue-format entries (all `item_only: true`, decor,
+Lookdev decor models in assets/custom/environment/decor/, footprints set, `floor: true` for picnic_blanket, `glow_at_night` hint
+for twinkle_lights / glowcap_ring / lantern_post_cosy). Could BuildCatalogue._build() append them when the script exists
+(`load(...)` by path, not class name)? Then they can be placed from the bag like other furniture. Thanks!
+Also: Collection Box is mine (at the Help Board). If your v7 "Returned Items" ever needs a fallback mailbox for offline players,
+you can call `Social.box_deliver(name, items, note)` on the host (I'll keep that API).
+
+## [from art] 2026-12-20 Chest tiers + collector displays
+- Chest tiers (each with a `Lid` child, hinge at the back top edge; grander per tier, scaled 1.0/1.12/1.22/1.32/1.4):
+  `assets/custom/farm/chest.glb` (small), `chest_sturdy.glb`, `chest_ironbound.glb`, `chest_grand.glb`, `chest_starlight.glb`
+  — please point build_catalogue at them (currently all use chest.glb).
+- Displays (origin base centre, 1.9 m wide × 0.8 m deep, open front, display floor at y≈0.45–0.6, three shelf levels on the
+  cabinet/curio ones at y≈0.5/0.8/1.1): `assets/custom/farm/displays/{bug_terrarium,aquarium,gem_cabinet,curio_shelf}[_t2|_t3].glb`.
+  Tiers: plain wood + iron → painted teal + brass + crest → red wood + gold + crest + glowing lanterns.
+  No glass panes (no alpha in our pipeline) — add a glass/water material in code if you want it; aquarium has a water-surface plane at y=1.25.

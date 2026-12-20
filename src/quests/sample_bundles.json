@@ -1,0 +1,517 @@
+{
+ "ledger": {
+  "name": "The Hearthlight Ledger",
+  "marker": "hearth_ledger",
+  "keeper": "orrin",
+  "description": "A great leather-bound book on a carved lectern beside the Great Hearth. Each page is a 'room' of the old Hearthkeepers' gifts: baskets of the valley's best things, given freely so the light could grow. Orrin found it in the library under 'L, for Lost'. Every time you fill a basket, the ink on its page turns gold.",
+  "open_line": "Each page is a little basket of the valley's best things. Fill them, and watch the ink turn gold."
+ },
+ "groups": [
+  {
+   "id": "g1",
+   "order": 1,
+   "name": "The Hearthside Room",
+   "chapter": 1,
+   "unlock": {
+    "after_quest": "ch1_arrival"
+   },
+   "keeper": "maple",
+   "flavour": "The first page of the Ledger smells faintly of bread. Simple things: what grows, what swims, what you can build with your own two hands.",
+   "restores": {
+    "id": "plaza_fountain",
+    "name": "The Wishing Fountain flows again",
+    "text": "With a gurgle and a happy splash, the old Wishing Fountain in the plaza fills with clear water for the first time in thirty years. Pip immediately throws in a button."
+   },
+   "reward": {
+    "hearth_tokens": 20,
+    "items": {
+     "tulip_bed": 2,
+     "cosy_birdhouse": 1
+    }
+   },
+   "bundles": [
+    {
+     "id": "b1_furrows",
+     "name": "First Furrows",
+     "villager": "maple",
+     "flavour": "Grandma Hazel's first rule of farming: start with what's easy, then share it.",
+     "slots": [
+      {
+       "accept": [
+        "carrot"
+       ],
+       "qty": 5
+      },
+      {
+       "accept": [
+        "potato"
+       ],
+       "qty": 5
+      },
+      {
+       "accept": [
+        "onion",
+        "wheat"
+       ],
+       "qty": 5
+      },
+      {
+       "accept": [
+        "wildflower"
+       ],
+       "qty": 3
+      }
+     ],
+     "reward": {
+      "items": {
+       "seed_tomato": 6,
+       "garden_plot": 4
+      },
+      "hearth_tokens": 5
+     }
+    },
+    {
+     "id": "b1_hedgerow",
+     "name": "Hedgerow Gifts",
+     "villager": "juniper",
+     "flavour": "Take a little from each patch and leave the rest. Then put the little into a basket.",
+     "slots": [
+      {
+       "accept": [
+        "mushroom"
+       ],
+       "qty": 3
+      },
+      {
+       "accept": [
+        "wild_berries"
+       ],
+       "qty": 5
+      },
+      {
+       "accept": [
+        "sweet_herb"
+       ],
+       "qty": 3
+      },
+      {
+       "accept": [
+        "fiber"
+       ],
+       "qty": 10
+      }
+     ],
+     "reward": {
+      "items": {
+       "hydrangea_bush": 1,
+       "potted_plant": 1
+      },
+      "hearth_tokens": 5
+     }
+    },
+    {
+     "id": "b1_ripples",
+     "name": "Little Ripples",
+     "villager": "barnaby",
+     "flavour": "Three kinds of little. Every fisher's first lesson, and every fisher's first basket.",
+     "slots": [
+      {
+       "accept": [
+        "minnow"
+       ],
+       "qty": 3
+      },
+      {
+       "accept": [
+        "perch"
+       ],
+       "qty": 2
+      },
+      {
+       "accept": [
+        "carp"
+       ],
+       "qty": 1
+      }
+     ],
+     "reward": {
+      "items": {
+       "worm": 20,
+       "cricket": 10
+      },
+      "hearth_tokens": 5
+     }
+    },
+    {
+     "id": "b1_basics",
+     "name": "Builder's Basics",
+     "villager": "rowan",
+     "flavour": "Every grand house started as a pile of sticks and stones and a very excited carpenter.",
+     "required": 4,
+     "slots": [
+      {
+       "accept": [
+        "log"
+       ],
+       "qty": 20
+      },
+      {
+       "accept": [
+        "stone"
+       ],
+       "qty": 20
+      },
+      {
+       "accept": [
+        "plank"
+       ],
+       "qty": 10
+      },
+      {
+       "accept": [
+        "copper_ore"
+       ],
+       "qty": 10
+      },
+      {
+       "accept": [
+        "garnet"
+       ],
+       "qty": 1
+      }
+     ],
+     "reward": {
+      "items": {
+       "chest_sturdy": 1,
+       "copper_bar": 3
+      },
+      "hearth_tokens": 5
+     }
+    },
+    {
+     "id": "b1_supper",
+     "name": "A Simple Supper",
+     "villager": "marigold",
+     "flavour": "A tavern's just a kitchen with more chairs. Fill the kitchen first.",
+     "required": 2,
+     "slots": [
+      {
+       "accept": [
+        "baked_potato"
+       ],
+       "qty": 1
+      },
+      {
+       "accept": [
+        "mushroom_soup"
+       ],
+       "qty": 1
+      },
+      {
+       "accept": [
+        "grilled_fish"
+       ],
+       "qty": 1
+      }
+     ],
+     "reward": {
+      "items": {
+       "picnic_blanket": 1
+      },
+      "hearth_tokens": 8
+     }
+    },
+    {
+     "id": "b1_visitors",
+     "name": "Garden Visitors",
+     "villager": "pip",
+     "flavour": "Official Explorers' Club specimen collection. Gently caught, gently given.",
+     "required": 2,
+     "slots": [
+      {
+       "accept": [
+        "butterfly"
+       ],
+       "qty": 2
+      },
+      {
+       "accept": [
+        "ladybug"
+       ],
+       "qty": 2
+      },
+      {
+       "accept": [
+        "beetle"
+       ],
+       "qty": 1
+      }
+     ],
+     "reward": {
+      "items": {
+       "wild_berries": 10
+      },
+      "hearth_tokens": 8
+     }
+    }
+   ]
+  },
+  {
+   "id": "g2",
+   "order": 2,
+   "name": "The Timberwright's Room",
+   "chapter": 2,
+   "unlock": {
+    "after_quest": "ch1_lanterns"
+   },
+   "keeper": "rowan",
+   "flavour": "Sawdust is pressed between these pages. Someone has written 'MEASURE TWICE' in the margin, in capitals. It isn't Rowan's handwriting. It's older.",
+   "restores": {
+    "id": "murmur_bridge",
+    "name": "The Murmur Bridge is rebuilt",
+    "text": "Rowan and Brann work through the night. By morning the old bridge over the Murmur stands sturdy and new, with lanterns on every post and railings carved with leaves. It creaks, happily, in a major key."
+   },
+   "reward": {
+    "hearth_tokens": 30,
+    "items": {
+     "rose_arch": 1
+    }
+   },
+   "bundles": [
+    {
+     "id": "b2_timbers",
+     "name": "Woodland Timbers",
+     "villager": "rowan",
+     "flavour": "Birch for beginners, oak for the bold, and a little something the trees gave up on their own.",
+     "slots": [
+      {
+       "accept": [
+        "log"
+       ],
+       "qty": 20
+      },
+      {
+       "accept": [
+        "oak_log"
+       ],
+       "qty": 10
+      },
+      {
+       "accept": [
+        "plank"
+       ],
+       "qty": 20
+      },
+      {
+       "accept": [
+        "amber",
+        "golden_acorn",
+        "bird_nest"
+       ],
+       "qty": 1
+      }
+     ],
+     "reward": {
+      "blueprints": [
+       "blueprint_room_5x5"
+      ],
+      "hearth_tokens": 10
+     }
+    },
+    {
+     "id": "b2_forge",
+     "name": "The Copper Forge",
+     "villager": "brann",
+     "flavour": "Copper's friendly. Bring it in bars, bring it in ore, bring a pretty stone for luck.",
+     "required": 3,
+     "slots": [
+      {
+       "accept": [
+        "copper_bar"
+       ],
+       "qty": 5
+      },
+      {
+       "accept": [
+        "copper_ore"
+       ],
+       "qty": 15
+      },
+      {
+       "accept": [
+        "garnet"
+       ],
+       "qty": 1
+      },
+      {
+       "accept": [
+        "jade"
+       ],
+       "qty": 1
+      }
+     ],
+     "reward": {
+      "items": {
+       "iron_ore": 10,
+       "iron_bar": 2
+      },
+      "hearth_tokens": 10
+     }
+    },
+    {
+     "id": "b2_bark",
+     "name": "Treasures of the Bark",
+     "villager": "juniper",
+     "flavour": "Sometimes a tree gives you more than wood: a nest, a drop of old sunlight, an acorn that shines.",
+     "required": 3,
+     "slots": [
+      {
+       "accept": [
+        "amber"
+       ],
+       "qty": 1
+      },
+      {
+       "accept": [
+        "golden_acorn"
+       ],
+       "qty": 1
+      },
+      {
+       "accept": [
+        "bird_nest"
+       ],
+       "qty": 1
+      },
+      {
+       "accept": [
+        "mushroom"
+       ],
+       "qty": 5
+      }
+     ],
+     "reward": {
+      "items": {
+       "curio_shelf": 1
+      },
+      "hearth_tokens": 10
+     }
+    },
+    {
+     "id": "b2_sowing",
+     "name": "Second Sowing",
+     "villager": "maple",
+     "flavour": "A harvest for now, and seeds for next time. That's how a valley keeps going.",
+     "slots": [
+      {
+       "accept": [
+        "onion"
+       ],
+       "qty": 5
+      },
+      {
+       "accept": [
+        "wheat"
+       ],
+       "qty": 10
+      },
+      {
+       "accept": [
+        "seed_carrot",
+        "seed_potato"
+       ],
+       "qty": 10
+      },
+      {
+       "accept": [
+        "seed_onion",
+        "seed_wheat"
+       ],
+       "qty": 10
+      }
+     ],
+     "reward": {
+      "items": {
+       "garden_bed": 2,
+       "seed_strawberry": 6
+      },
+      "hearth_tokens": 10
+     }
+    },
+    {
+     "id": "b2_buzz",
+     "name": "Brook Buzz",
+     "villager": "pip",
+     "flavour": "Things that hum, things that click, things with shiny backs. Pip has labelled the jar 'DO NOT OPEN (GENTLY)'.",
+     "required": 3,
+     "slots": [
+      {
+       "accept": [
+        "dragonfly"
+       ],
+       "qty": 2
+      },
+      {
+       "accept": [
+        "beetle"
+       ],
+       "qty": 2
+      },
+      {
+       "accept": [
+        "butterfly"
+       ],
+       "qty": 3
+      },
+      {
+       "accept": [
+        "ladybug"
+       ],
+       "qty": 3
+      }
+     ],
+     "reward": {
+      "items": {
+       "bug_terrarium": 1
+      },
+      "hearth_tokens": 10
+     }
+    },
+    {
+     "id": "b2_bakehouse",
+     "name": "Bakehouse Basket",
+     "villager": "maple",
+     "flavour": "Something sweet, something warm, something you can eat with your hands on a long walk.",
+     "slots": [
+      {
+       "accept": [
+        "berry_pie"
+       ],
+       "qty": 2
+      },
+      {
+       "accept": [
+        "baked_potato"
+       ],
+       "qty": 2
+      },
+      {
+       "accept": [
+        "mushroom_soup",
+        "veggie_stew"
+       ],
+       "qty": 1
+      }
+     ],
+     "reward": {
+      "recipes": [
+       "fishermans_stew"
+      ],
+      "hearth_tokens": 10
+     }
+    }
+   ]
+  }
+ ],
+ "_doc": "Sample bundle data for tests (copy of Narrative groups 1-2, unlocks keyed to sample quests)."
+}

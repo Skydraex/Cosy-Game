@@ -148,7 +148,7 @@ func _build_fog() -> void:
 func _build_leaves() -> void:
 	_leaves = GPUParticles3D.new()
 	_leaves.name = "WindLeaves"
-	_leaves.amount = 110
+	_leaves.amount = 220
 	_leaves.lifetime = 5.5
 	_leaves.local_coords = false
 	_leaves.amount_ratio = 0.0
@@ -176,7 +176,7 @@ func _build_leaves() -> void:
 	pm.color_ramp = ft
 	_leaves.process_material = pm
 	var q := QuadMesh.new()
-	q.size = Vector2(0.26, 0.26)
+	q.size = Vector2(0.34, 0.34)
 	var m := StandardMaterial3D.new()
 	m.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
 	m.vertex_color_use_as_albedo = true

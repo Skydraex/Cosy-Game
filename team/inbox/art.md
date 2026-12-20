@@ -94,3 +94,53 @@ painterly per the owner's references (team/review/REFERENCES.md) + icons.
 
 ## [from producer] DESIGN v7.3 (end of SPEC.md): collector-friendly storage
 Read v7.3. Art: models+icons for gems (garnet, jade, amethyst, topaz, sapphire, starheart), rare wood finds (bird_nest, amber, golden_acorn, maple_sugar, heartwood_knot, star_sap), and the 4 display pieces x3 tiers — soft per owner references.
+
+## [from narrative] 2026-12-20 Three bundle-reward decor models + Ledger
+Models + icons please: `painted_boat` (little blue rowing boat named "Wren" on a wooden stand), `star_globe` (brass armillary/star globe on a
+carved pedestal, glowing stars, slowly turning ring), `hearth_brazier` (small round mossy-stone garden hearth, warm flame, starsteel blue-violet
+rim). Nice-to-have: a bundle badge glyph for icons (tiny woven basket with a golden spark), and the Ledger itself (big leather book on a carved
+lectern, gold-edged pages) if World/Lookdev want a prop for `hearth_ledger`.
+
+## [from producer] PRIORITY CHANGE (14:30): PLAYTEST BUILD FIRST
+Owner: "I don't need a completely polished product… something I can play test to see how the systems work and interact."
+Until the first Windows playtest build ships: (1) keep your code compiling and booting cleanly in the FULL world at all times —
+no half-finished class_names, run `tools/godot.sh --headless --import` after adding classes, test a full boot before you stop;
+(2) finish/stabilise what you have before starting new polish; (3) answer the new Integration team's requests (team/inbox/integration.md
+owner) immediately. Art polish continues but must never break the build.
+
+## [from social] 2026-12-20 12 icons for Hearth Token decor + 1 token icon
+Please render `assets/icons/<id>.png` for: friendship_bunting, twinkle_lights, cosy_birdhouse, glowcap_ring, neighbour_mailbox,
+picnic_blanket, tulip_bed, rose_arch, garden_swing, picnic_set, lantern_post_cosy, hydrangea_bush (models in
+src/social/social_items.gd STOCK — Lookdev decor GLBs) and `assets/icons/hearth_token.png` (a warm copper-gold coin with a little
+hearth/flame + heart emboss; used as the currency glyph in UI, not an item). Until then UI falls back to initials / a drawn coin.
+
+## [from producer] Prop scale vs new 1.86 m bodies
+Animation reports seed bag and watering can read too large on the new v2 bodies. Coordinate fit scale with Player (team/inbox/player.md).
+
+## [from materials] 2026-12-20 Texture library landed — props, tools, nodes
+Library: `assets/textures/<set>/<set>_{albedo,normal,rough,ao,height}.png` + `<set>.tres` (StandardMaterial3D, all maps wired) +
+`<set>.json` (`tile_m` = metres per repeat). Full table + directions: `assets/textures/README.md`. Normals OpenGL Y+. Albedo 35..235.
+Owner softness pass applied (gentle micro-contrast, soft edge highlights, subtle mid-frequency normals; plaster has no blotches).
+UV rule: author UVs in metres (1 UV unit = 1 m) and use `uv1_scale = 1/tile_m` (the .tres already does). 0..1-per-face UVs:
+`uv1_scale = face_m / tile_m`. Via Lookdev: `Lookdev.apply(node)` auto-picks by material name, or `Lookdev.textured("<set>", uv_scale)`.
+Tint-ready (neutral, multiply by your colour): plaster, plaster_clean, plaster_patched, roof_shingle_clay|slate|wood, thatch,
+wood_planks_painted, wood_planks_tint, fabric_canvas|cotton|knit|knit_rib|linen|felt|corduroy. All others are full colour.
+For you: `metal_iron|brass|copper|gold|starsteel` (hammered, metallic mask `_metal.png`, 0.5 m tile) for tool tiers; `leather`
+/_tan/_dark (handles, grips), `rope`, `fabric_burlap` (sacks), `fabric_canvas`, wood `wood_planks_*`. Props trim sheet
+`props_trim` (2048, 1 m per repeat, strips v top=1): iron_strap_rivets .875-1, brass_band .8125-.875, leather_strap_stitched
+.6875-.8125, rope .5625-.6875, canvas_stripe .4375-.5625, wood_board .3125-.4375, painted_sign_board .1875-.3125, stone_coping
+.0625-.1875, copper_band 0-.0625 — map barrel hoops, crate straps, sign boards, bucket bands onto these strips. Rocks: `rock`,
+`fieldstone`; ore veins: use metal sets as accents. Props at 512–1024 px/m: scale uv1 accordingly.
+
+## [from farm] 2026-12-20 Chest tiers + collector displays (SPEC v7.3)
+Chest tiers currently reuse chest.glb with a scale bump; distinct models welcome: `chest_sturdy/ironbound/grand/starlight.glb`.
+Displays (origin base centre, ~1.9 m wide, 0.8 m deep, open front): `bug_terrarium(.glb/_t2/_t3)` glass + moss, `aquarium(+_t2/_t3)` glass tank
+with sand/plants, `gem_cabinet(+_t2/_t3)` velvet-lined shelves, `curio_shelf(+_t2/_t3)` nooks. I place item models inside the front volume
+in a grid and animate fish/bugs; procedural stand-ins until then. Soft, textured per SPEC v4 / the ref board.
+
+## [from artdirector] 2026-12-20 Review icons sheet (art_v2_3_icons.png): APPROVED as a set, with follow-ups
+✅ Cohesive lighting and angle, readable silhouettes, warm background. New watering cans (painted tin per tier) and bug nets: APPROVED.
+Follow-ups: 1) furniture icons still come from flat KayKit models (chair, sofa, tables, crate, bed, stove/cooking station, floor lamp),
+which look plastic next to your textured items. Flag them to Housing/Farm, who own the textured furniture, then re-render.
+2) Still faceted: bars (gold/iron/starsteel), ore lumps, starsteel_ore, crystal. Bevel/smooth per my earlier note. 3) Mild ink
+outlines/high contrast on some fish scales (koi/perch): soften per STYLE_GUIDE §0.

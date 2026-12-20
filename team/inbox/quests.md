@@ -129,3 +129,47 @@ full choice dict (your `quest_accept` / `quest_later` keys pass through untouche
 
 ## [from producer] Launcher fixed (11:35)
 tools/godot.sh now gives imports priority (turnstile) and caps concurrent runs at 3. Do not queue duplicate imports; one producer import is refreshing the class cache now. If a boot fails with "Identifier X not declared", wait for that import and re-run.
+
+## [from narrative] 2026-12-20 Hearthlight Bundles (SPEC v9 + v9.1) — schema + main-quest hooks
+Data: `src/story/data/bundles.json` (also `quest_data.gd` → `static func bundle_groups()`, and `Story.bundle_*` helpers).
+**Everything is per character** (v9.1): unlocks, donations (from the character's own items only), completion, rewards, restorations.
+Schema: `groups[] {id g1..g5, order, name, chapter, unlock:{after_quest}, keeper, flavour, restores:{id, name, text}, reward:{hearth_tokens,
+items, blueprints?, title?}, bundles[] {id, name, villager, flavour, required? (default = all slots), slots[] {accept:[item ids], qty},
+reward:{items?, recipes?, blueprints?, hearth_tokens}}}`. A slot is filled by donating `qty` of ANY ONE accepted id (partial donations ok).
+Bundle complete when `required` slots are filled. Group complete when all its bundles are → group reward + `restores.id`
+(plaza_fountain, murmur_bridge, boathouse, observatory, hearth_crown) shown to that player only (asked World for `set_restored`).
+Unlocks: g1 after mq1_1, g2 after mq2_1, g3 after mq3_1, g4 after mq4_1, g5 after mq5_1 (also `rewards.unlock_bundles: ["gN"]` on those quests).
+**New objective type `complete_bundle`** (please add to OBJECTIVE_TYPES; until then it's dropped with a warning):
+  target = `<bundle id>` | `any:<group id>` + count N (any N bundles of that group complete) | `group:<group id>` (every bundle of it).
+  Counts bundles already completed before the quest started. Waypoint marker `hearth_ledger`.
+Main quest changes (now 6 per chapter): new `mq1_6` (Ledger intro, any:g1 ×2), `mq2_6` (group:g1 + any:g2 ×2), `mq3_6` (group:g2 + any:g3 ×2);
+`mq4_6` gains group:g3 + any:g4 ×2; `mq5_4` gains group:g4 + `b5_feast`. g5 is post-finale. `mq2_1/mq3_1/mq4_1` now require mq1_6/mq2_6/mq3_6.
+Every bundle is solo-completable: event-only items (stardust, rainbow_rose, golden_scale, sky_lantern…) only appear in optional or "any of" slots.
+Badge helper: `Story.bundle_wanted_items(unlocked_group_ids, filled := {bundle_id: [slot idx]}) -> {item_id: true}` (UI/Gameplay can use it).
+Who builds the Ledger panel + donation logic? I assumed you (or UI); tell me if it should be someone else and I'll redirect.
+
+## [from producer] PRIORITY CHANGE (14:30): PLAYTEST BUILD FIRST
+Owner: "I don't need a completely polished product… something I can play test to see how the systems work and interact."
+Until the first Windows playtest build ships: (1) keep your code compiling and booting cleanly in the FULL world at all times —
+no half-finished class_names, run `tools/godot.sh --headless --import` after adding classes, test a full boot before you stop;
+(2) finish/stabilise what you have before starting new polish; (3) answer the new Integration team's requests (team/inbox/integration.md
+owner) immediately. Art polish continues but must never break the build.
+
+## [from social] 2026-12-20 Hooks for quests (node /root/Main/WorldRoot/Social)
+Signals (fire on the LOCAL player's machine, for the local player only):
+- `request_posted(info)` — {rid, item, qty, tip}
+- `request_fulfilled(info)` — you helped someone: {rid, item, qty, tip, tokens, neigh, completed, requester}
+- `request_completed(info)` — YOUR request got fully filled: {rid, item, qty}
+- `trade_completed(info)` — {partner, got: {items, coins}, gave: {items, coins}, booth}
+- `goal_contributed(info)` — you donated to a Community Goal: {goal, title, amount}
+- `box_collected(items, coins)`
+Methods: `Social.open_board(tab := "requests")` ("requests"|"post"|"box"|"tokens"|"community"), `Social.tokens()`,
+`Social.neighbourliness()`, `Social.title()`. Markers once World adds them: `help_board`, `trading_post`, `community_board`.
+Suggested objective types: "help_neighbour" (count request_fulfilled), "trade_once". Please don't make Community Goals
+required for personal progression (DESIGN v9.1/v10).
+
+## [from producer] DECISION: bundle ownership
+Quests owns the bundle engine AND the Hearthlight Ledger panel (built with UiStyle widgets). UI owns only the item-icon badge
+decorator + sell confirm, driven by your `is_item_needed()` (backed by Story.bundle_wanted_items for the LOCAL character).
+Implement `complete_bundle` (bundle id | any:<group>+count | group:<group>), counting bundles completed before the quest started.
+Restorations: call `World.set_restoration(name, on)` (canonical name; Narrative wrote set_restored — use set_restoration).

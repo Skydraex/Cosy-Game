@@ -16,6 +16,7 @@ uniform sampler2D normal_tex : hint_normal, filter_linear_mipmap, repeat_enable;
 uniform bool use_normal_tex = false;
 uniform float normal_strength : hint_range(0.0, 2.0) = 0.8;
 uniform vec3 uv1_scale = vec3(1.0);
+uniform float tex_soften : hint_range(0.5, 1.0) = 0.8;
 uniform bool use_vertex_color = false;
 uniform vec3 top_tint = vec3(1.16, 1.12, 0.86);     // sun-kissed top
 uniform vec3 inner_tint = vec3(0.58, 0.70, 0.80);   // deep, cool inside/underside
@@ -76,7 +77,9 @@ void vertex() {
 void fragment() {
 	vec4 base = albedo;
 	if (use_albedo_tex) {
-		base *= texture(albedo_tex, UV * uv1_scale.xy);
+		vec4 tx = texture(albedo_tex, UV * uv1_scale.xy);
+		tx.rgb = pow(tx.rgb, vec3(tex_soften));          // lift dark veins: calm, painterly leaves
+		base *= tx;
 	}
 	if (use_vertex_color) {
 		base *= v_col;

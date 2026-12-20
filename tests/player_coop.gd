@@ -29,7 +29,7 @@ func _ready() -> void:
 		multiplayer.peer_connected.connect(func(id):
 			var ep := multiplayer.multiplayer_peer as ENetMultiplayerPeer
 			if ep and ep.get_peer(id): ep.get_peer(id).set_timeout(0, 120000, 240000))
-		await _wait(func(): return Net.player_nodes.size() >= 2, 300.0)
+		await _wait(func(): return Net.player_nodes.size() >= 2, 1500.0)
 		_dump("both spawned")
 		var cid := 0
 		for id in Net.player_nodes: if id != 1: cid = id

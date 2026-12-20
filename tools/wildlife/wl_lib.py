@@ -292,8 +292,8 @@ class Critter:
                     nf.smooth = True
                     nf.material_index = mi
                     for ls, ld in zip(f.loops, nf.loops):
+                        # byte colour layer: Blender stores sRGB and the glTF exporter linearises it
                         c = colfn(ls.vert.co, ls.vert.normal)
-                        c = srgb_to_lin(c)
                         ld[cl] = (c[0], c[1], c[2], 1.0)
                 bm.free()
             me = bpy.data.meshes.new(g)

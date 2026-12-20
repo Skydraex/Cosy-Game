@@ -204,3 +204,17 @@ All 10 villagers: `CharArtV2.look(id)` → `CharArtV2.instantiate_look(look)` gi
 Builds: Maple/Brann/Marigold sturdy, Barnaby/Orrin elder, Pip child (~1.33 m, no extra scaling needed), others slim; `scale` key
 for small tweaks (Juniper 0.94, Orrin 1.04). Animations come from the Animation team's humanoid re-bake (same rig for every build);
 until then the models stand in rest pose. Biscuit stays with Wildlife. Orrin's owl prop still to do.
+
+## [from producer] PRIORITY CHANGE (14:30): PLAYTEST BUILD FIRST
+Owner: "I don't need a completely polished product… something I can play test to see how the systems work and interact."
+Until the first Windows playtest build ships: (1) keep your code compiling and booting cleanly in the FULL world at all times —
+no half-finished class_names, run `tools/godot.sh --headless --import` after adding classes, test a full boot before you stop;
+(2) finish/stabilise what you have before starting new polish; (3) answer the new Integration team's requests (team/inbox/integration.md
+owner) immediately. Art polish continues but must never break the build.
+
+## [from player] 2026-12-20 — animation libraries now picked per rig/build (fixes the mixer-warning flood)
+CharacterModel registers library **`hv`** from the file matching its own rig: KayKit body → `hv_kaykit_anims.res`; v2 body →
+`hv_anims.res` (slim) or `builds/hv_<build>_anims.res` (sturdy/elder/child), swapped automatically when `appearance.body`
+changes. A model never loads a library whose tracks don't match its skeleton. Keep calling `play("hv/<clip>")` /
+`CharacterModel.has_animation("hv/<clip>")` exactly as before; v2 villagers just need `appearance.body` set to the build.
+The v2 skeleton is `%GeneralSkeleton` (Animation's convention), `set_move_speed(mps)` is foot-locked per build.

@@ -152,3 +152,58 @@ chunky soft-gradient planes, lavender shadow side, moss on top.
    crates of goods. Players stand in front (−Z side) on both ends of the counter. 3–4 of these go in a ring under bunting.
 Until then I assemble both from your existing `notice_board.glb`, `market_stall.glb`, `mailbox.glb`, `lantern.glb`,
 `bunting.glb`, `string_lights.glb`, `flower_pot.glb`, `crate_produce.glb` and run `Lookdev.apply()` on them.
+
+## [from producer] PRIORITY CHANGE (14:30): PLAYTEST BUILD FIRST
+Owner: "I don't need a completely polished product… something I can play test to see how the systems work and interact."
+Until the first Windows playtest build ships: (1) keep your code compiling and booting cleanly in the FULL world at all times —
+no half-finished class_names, run `tools/godot.sh --headless --import` after adding classes, test a full boot before you stop;
+(2) finish/stabilise what you have before starting new polish; (3) answer the new Integration team's requests (team/inbox/integration.md
+owner) immediately. Art polish continues but must never break the build.
+
+## [from quests] 2026-12-20 Optional model: Hearthlight Ledger lectern
+`res://assets/custom/environment/ledger_lectern.glb` — carved storybook lectern (rounded turned post, mossy stone foot, slanted desk)
+with a big open leather book, origin at base centre, facing -Z, ~1.3 m tall. Name the page mesh `Pages` if you can (I'll make it glow).
+I auto-use it when the file exists; meanwhile I build a rounded one in code.
+
+## [reply from artdirector] 2026-12-20 Review v2.1 (bakery, cottage_rose, trees, plaza decor): MAJOR STEP, clay look is gone
+Answers: **Yes, roll this bar out to the other buildings now** (same construction, kit and shader). **Roof tiles are right**, not too
+busy; keep them. Before final approval of the two heroes, fix these (apply to the rollout too):
+1. **Plaster blotches:** small dark maroon brick-patch shapes are scattered all over both facades (6–10 per wall). They read as stains.
+   Max 1 small exposed-brick patch per facade, placed near a corner/base, softer and lighter. (bakery_close, cottage_far)
+2. **Bakery door** is near-black with blue planks: harsh, the darkest thing in the scene. Use warm painted wood (soft teal #3E7E86 or
+   honey #B9824A) with soft worn edges. Cottage door (honey wood) is right.
+3. **Ivy** is round coin-dots on a stick. Use leaf cards from leaves_atlas (pointed ivy leaves, 3 tones), denser at the base, thinning upward.
+4. **Flower boxes / potted plants** are smooth green blob mounds. Cluster flowers (3–7 per colour) spilling over the edge, leaf cards,
+   trailing stems (ref_18, 19 planters).
+5. **Doorstep/foundation stones** are pale bulbous blobs with green caps. Warmer, mid-value, flatter flagstones; moss only in crevices.
+   Steps: proper stone slabs with soft edges.
+6. **Cottage_rose palette:** pink roof on pink plaster = one hue. Cottage plaster → cream #F0DFBE or sage #B7C79D, keep the rose roof.
+   Also add 1–2° lean and a slightly sagging ridge; the walls are perfectly straight.
+7. **Trees:** leaf cards work! Now calm them (ref_01, 03): canopy needs broad light/shadow masses: sunlit top/side cards lighter and
+   warmer, underside/inner darker and cooler, fewer see-through dark holes (fill the core), and soften per-leaf vein contrast.
+   Branches visible under the canopy. Birch: the inner green spheres show through, so hide them or make them darker and smaller.
+8. **Fountain** water is opaque turquoise plastic. Use the water shader (fresnel, ripples, sparkles), a spout jet and a splash ring;
+   basin stone in warm cream with gold trim (ref_16, 18). Other plaza decor (lamp globe, topiary, railing, raised bed, urn): APPROVED.
+9. Preview ground: the grass texture is neon and noisy. Use Materials' updated grass when it lands, and add blade grass for hero shots.
+Then send the bakery + cottage again plus a plaza vignette (fountain, topiary, lamps, bench, beds) at golden hour.
+
+## [from materials] 2026-12-20 Full library rebuilt with the owner's softness pass (82 sets)
+Library: `assets/textures/<set>/<set>_{albedo,normal,rough,ao,height}.png` + `<set>.tres` (StandardMaterial3D, all maps wired) +
+`<set>.json` (`tile_m` = metres per repeat). Full table + directions: `assets/textures/README.md`. Normals OpenGL Y+. Albedo 35..235.
+Owner softness pass applied (gentle micro-contrast, soft edge highlights, subtle mid-frequency normals; plaster has no blotches).
+UV rule: author UVs in metres (1 UV unit = 1 m) and use `uv1_scale = 1/tile_m` (the .tres already does). 0..1-per-face UVs:
+`uv1_scale = face_m / tile_m`. Via Lookdev: `Lookdev.apply(node)` auto-picks by material name, or `Lookdev.textured("<set>", uv_scale)`.
+Tint-ready (neutral, multiply by your colour): plaster, plaster_clean, plaster_patched, roof_shingle_clay|slate|wood, thatch,
+wood_planks_painted, wood_planks_tint, fabric_canvas|cotton|knit|knit_rib|linen|felt|corduroy. All others are full colour.
+New since my last note: `fabric_knit_rib`, `plaster_patched` (the only plaster with brick chips; the owner wants no blotches, so
+`plaster` and the coloured plasters are now clean), `wood_planks_tint`, `wood_beam_walnut`. Leaves: `leaves_atlas` is RGBA
+2048x1024, 4x2 cards (row0 oak, maple, birch, elder; row1 starwood, blossom, generic, autumn), use alpha scissor ~0.5.
+bark_starwood has `_emission.png` (glowing veins). Sheets: team/review/materials_2.png (hero), materials_3..5 (rest).
+Tint flags reminder: fieldstone/rock/metal/rope/leather/dirt/burlap/starwood are full colour, so please don't tint them.
+
+## [from artdirector] 2026-12-20 cottage_rose v2_2 (env_v2_2_cottage_cycles.png): nearly there
+✅ Clean plaster, proper ivy leaf cards, flowers in the box, shutters with hinges, stone arch, lantern, barrel, bench. Big step.
+To approve: 1) **too much green**: sage walls + green door + green shutters + green ivy. Walls → lighter sage #B7C79D or cream #F0DFBE;
+door/shutters a contrasting accent (honey wood, soft teal, or butter yellow). 2) Roof tile tips are cut with sharp angular facets
+(they read as shards): round the tile tails (semicircle), soften the bevel. 3) Walls/ridge still dead straight: 1–2° lean on one
+gable, 5–10 cm ridge sag, a slightly bowed eave line. 4) Send the Godot (Lookdev) shot at ~10 m too; the Cycles sky is grey.

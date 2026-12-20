@@ -4,6 +4,27 @@ Entry: `farm_manager.gd` (`class_name FarmManager`) → node **`Farm`** under `W
 Plot claiming, soil beds, farming (till / plant / water / harvest, daily growth), decor build mode, chests,
 sleeping in beds, home crafting stations. Houses are **not** here (Housing team, SPEC v2 D).
 
+## Co-op permissions (SPEC v7) — `farm_perms.gd`
+Owner-set, per visitor (by character name), saved in `plots[id].perms` (`"_default"` = everyone without an entry; starts as Helper).
+Flags: farm · place · move · remove · build · stations. Presets: Visitor (stations) · Helper (+farm) · Friend (+place, move) · Co-owner (all).
+`Farm.can(pid, name, action)` is THE check (Housing calls it with "build"); the host enforces it on every request.
+Anti-grief: removals by others go to the owner's Returned Items box (the remover never gets the item); placers may take back their own
+things; the owner "sends back" visitors' items to the placer's box; activity log (200 entries); owner restore/undo of removals and moves by
+others within one in-game day; owner gets a harvest share from helpers (default 50%, bonus seeds too) via their box; `push_visitor`;
+banner on entering someone's plot. Returned boxes: `world.farm_returned[name]`, collected at any plot sign.
+
+## Storage (SPEC v7.2 / v7.3)
+One personal pool per character (`world.farm_storage[name]`), shown by ANY chest. Capacity (slots) = chests the character placed on their
+own plot: Small 40 · Sturdy 80 · Ironbound 150 · Grand 250 · Starlight 400; each slot holds 999 of one item. Removing chests never
+touches items; over capacity → take only; no chest → no access. Collector displays (Bug Terrarium, Aquarium, Gem Cabinet, Curio Shelf,
+tiers holding 24/48/96 kinds, 999 each) store their category outside the pool, show one animated model per kind, are stocked only by
+their placer, and hand their contents to the placer's pool when picked up.
+
+## Build placement (SPEC v6)
+Grid by default (0.5 m; fence ends snap together; rugs under furniture). **Z** toggles free placement (continuous position, wheel 5° /
+Shift 1°), remembered for the session and shown in the hint. Soil beds always use the 2 m farm grid. Move mode: LMB carries an object, LMB
+drops it (`move_building`, needs "move"). Build mode works on friends' plots where you have place/move/remove.
+
 ## Files
 | file | what |
 |---|---|
@@ -13,6 +34,7 @@ sleeping in beds, home crafting stations. Houses are **not** here (Housing team,
 | `build_mode.gd` | `BuildMode`: ghost, snapping, rotate, place, pick up/move; `BuildMode.style_ghost(node, ok)` |
 | `farm_plot.gd` | `FarmPlot`: view of one plot — sign, boundary posts/rope, tiles, placed objects |
 | `crop_tile.gd` | `CropTile`: one 2 m soil tile (raw / tilled / watered soil + crop stage, ripe sparkle, harvest interactable) |
+| `farm_perms.gd` | `FarmPerms`: flags, presets, defaults, summaries |
 | `farm_building.gd` | `FarmBuilding`: placed object (model, collision, use: sleep/chest/workbench/cooking/sit/well, lamp light) |
 | `farm_sign.gd` | `FarmSign`: "For claim" / "<Name>'s Farm" signpost (claim, toggle friends-help) |
 | `farm_models.gd` | `FarmModels`: model loading + Lookdev stylising + soft procedural soil/bed frames + fallbacks |
@@ -23,8 +45,11 @@ sleeping in beds, home crafting stations. Houses are **not** here (Housing team,
 ## Public API (on the `Farm` node)
 - `my_plot_id() -> int`, `claim_plot(pid)`, `plot_owner(pid)`, `plot_help(pid)`, `set_plot_help(pid, on)`, `can_help(pid, name)`
 - `enter_build_mode(buildable_id := "") -> bool` ("" = move/remove mode), `exit_build_mode()`, `is_build_mode_active()`
-- `get_chest(uid) -> Array[18]`, `chest_put(uid, inv_slot, qty := -1) -> bool`, `chest_take(uid, chest_slot, qty := -1) -> bool`,
-  `can_use_chest(uid)`, signal `chest_changed(uid)`. Chests open with `Events.open_panel("chest", {"chest_uid", "plot_id"})`.
+- Storage: `get_storage()`, `storage_view(query, category, sort_by)`, `storage_capacity()`, `storage_used()`, `storage_put(inv_slot, qty)`,
+  `storage_take(item_id, qty)`; chest-panel wrappers `get_chest/chest_put/chest_take`; signals `storage_changed`, `chest_changed`.
+  Displays: `get_display`, `display_put`, `display_take`, `display_accepts`, `display_types`, signal `display_changed`.
+- Permissions: `can`, `perms_for`, `apply_preset`, `set_perm`, `reset_perms`, `set_default_preset`, `set_harvest_share`, `known_visitors`,
+  `get_log`, `restorable`, `restore`, `push_visitor`, `returned_items`, `collect_returned`; signals `perms_changed`, `log_changed`, `returned_changed`.
 - Tools: `use_tool_with(player, item_id, silent)`, `harvest_with(player, pid, tx, tz)`, `pattern_tiles(player, item_id)`,
   `tool_tier(item_id)`, `water_level()`, `water_capacity()`, `get_water() -> {level, capacity}` (HUD), `refill_with(player)`,
   signal `water_changed(cur, cap)`.
@@ -79,6 +104,8 @@ Soil (bag only): garden_plot, garden_bed, quality_bed (soft procedural log/stone
 well (refill). Decor: windmill, scarecrow, lamp_post (lights at night), barrel, crate, flag, tent, wheelbarrow, fence,
 fence_gate, hearth_lantern (lights at night), star_telescope. Furniture: bed (sleep), chair/couch (sit), table, rug (can sit under furniture), shelf, lamp, potted_plant.
 Each entry has cost, footprint (metres), Building level, xp; footprints are re-measured from the real model.
+Chest tiers: chest, chest_sturdy, chest_ironbound, chest_grand, chest_starlight. Displays: bug_terrarium, aquarium, gem_cabinet,
+curio_shelf (+ _t2, _t3).
 Build mode: B (when no build menu UI opens) / hammer → build menu / selecting a placeable item; LMB place, R rotate 90°,
 wheel ±15°, X or RMB pick up (in move mode the picked object becomes the ghost → move), Esc/B exit. Fence ends snap together.
 Placing uses the item from your bag if you carry one, else the materials.
@@ -94,6 +121,9 @@ Beds: "Sleep" from 18:00–6:00. The host sleeping (or everyone in the session) 
 announce "X is ready for bed".
 
 ## Tests
+`tests/farm_perms_test.gd` — 2–4 simulated players (Farm._test_names / as_peer): every flag, presets, default, owner-only edits,
+host enforcement, harvest share, move/remove/restore, returned boxes, log cap, undo window, push, storage pools (capacity sums, 999
+stacks, over-capacity, removal keeps items, visitor isolation), displays, Z free placement, save/load + late-join snapshot, old-save migration.
 Fast isolated harness (only Farm, optional real Player — immune to other teams' in-progress breakage):
 `tools/godot.sh --headless res://tests/farm_iso.tscn -- --script=res://tests/farm_logic.gd`;
 screenshots: `xvfb-run -a tools/godot.sh --rendering-driver opengl3 --rendering-method gl_compatibility --resolution 1600x900

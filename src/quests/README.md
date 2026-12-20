@@ -14,6 +14,10 @@ Entry point: `quest_manager.gd` → node **`Quests`** under WorldRoot (class `Qu
 | `ui/quest_tracker.gd` (`QuestTracker`) | HUD tracker in the `right_quest` slot: chapter tag, title, objective checks + counts, waypoint distance, J hint |
 | `ui/quest_fanfare.gd` (`QuestFanfare`) | "Quest complete!" (rewards + confetti), "New quest" card, "Chapter N" title card; queue one after another |
 | `ui/quest_chapter_art.gd` (`QuestChapterArt`) | storybook chapter header painted in code (sky, sun/moon, clouds, hills, cottages, trees, waterfall/lantern motifs). Uses `chapters[].art` texture if Narrative provides one |
+| `bundle_manager.gd` (`QuestBundles`) | Hearthlight Bundles engine (node `Quests/Bundles`): per-character state, unlocks, donations, rewards, restorations |
+| `ledger_spot.gd` (`QuestLedgerSpot`) | the Ledger lectern interactable at marker `hearth_ledger` (glowing pages; golden motes when you carry a needed item) |
+| `ui/quest_ledger_panel.gd` (`QuestLedgerPanel`) | Ledger panel ("ledger"): pages (groups), restoration teaser, bundle cards with clickable baskets, "Donate what I have" |
+| `sample_bundles.json` | fallback bundle data (Narrative's groups 1–2 keyed to the sample quests) |
 | `ui/quest_reward_chips.gd`, `ui/quest_check.gd`, `ui/quest_journal_input.gd` | reward chips, round objective checkbox, J-key handler |
 
 ## Data schema (Narrative writes it; see team/inbox/narrative.md)
@@ -28,7 +32,7 @@ Entry point: `quest_manager.gd` → node **`Quests`** under WorldRoot (class `Qu
 Objective types: `talk_to` npc · `gather` item / `cat:<category>` (gains after accepting) · `deliver` item + `npc` ·
 `visit` marker · `catch_fish` fish / `any` / `pool` · `catch_bug` bug / `any` · `craft` item / `any` ·
 `build` buildable / `room` / `any` · `plant` crop or seed / `any` · `harvest` crop / `any` · `reach_skill_level` skill (count = level) ·
-`attend_event` event / `any` · `find_secret` secret marker.
+`attend_event` event / `any` · `find_secret` secret marker · `complete_bundle` (see Bundles).
 
 Rules:
 - Main chapters unlock in order (all main quests of earlier chapters done). Inside a chapter, `requires` chains quests.
@@ -69,6 +73,21 @@ items are also added to the bag when ItemDB has them.
 | `World.set_hearth_level(0..1)`, `World.set_waystone_lit(name, true)` (host) | Great Hearth brightens after mq1_5/2_5/3_5/4_6/5_6 (0.2→1.0); waystones light in mq4_3/mq4_4 | — |
 Events bus: `item_gained`, `xp_gained`, `level_up`, `inventory_changed`, `new_day`, `player_spawned/despawned`, `ui_panel_toggled`, `build_mode_changed`.
 
+## Hearthlight Bundles (SPEC v9 + v9.1 — per character)
+Data: Narrative's `res://src/story/data/bundles.json` (`ledger`, `groups[{id, order, chapter, unlock.after_quest, restores, reward,
+bundles[{id, name, villager, required?, slots[{accept:[ids], qty}], reward}]}]`).
+- A group (Ledger page) unlocks for a character when that character finishes `unlock.after_quest` (g1 after mq1_1, then one per chapter).
+- A slot takes ANY ONE of `accept` × `qty`; partial donations allowed; it locks to the first item donated. A bundle completes when
+  `required` slots are filled (default all). All bundles of a group → group reward + restoration fanfare + `World.set_restoration(id, true)`.
+- State: `GameState.profile["bundles"] = {slots: {bid: [qty]}, items: {bid: [item]}, done: {bid: day}, groups_done, unlocked, tokens, titles}`.
+  Nothing goes in `GameState.world`; nothing is networked — a friend's donations never touch your Ledger.
+- API (`Quests/Bundles`): `is_item_needed(item_id)` (badge + sell confirm; cached), `slots_needing(item_id)`, `donate(bundle, slot, item, qty=-1)
+  -> int` (bag first, tops up from personal storage via Farm.storage_take), `donate_all(bundle)`, `get_bundles()` (UI snapshot),
+  `best_item_for`, `owned`, `objective_value(target)`, signals `bundles_changed`, `slot_filled`, `bundle_completed`, `group_completed`,
+  `group_unlocked`. Static `QuestBundles.needed(item_id)`.
+- Quest objective `complete_bundle`: target `any:<group>` (bundles done in group), `group:<group>`, `<bundle_id>` or `any`; bundles filled
+  before the quest was accepted count straight away.
+
 ## Co-op
 Each client owns its own quest progress. Peers exchange only a chapter summary
 (`{name, chapter, chapter_title, done, total, quest_title, finished}`) via `_rx_coop` RPC when a player spawns and after
@@ -78,6 +97,8 @@ every change; the journal's Main tab lists "Friends' journeys". Nothing else is 
 - `tools/godot.sh --headless res://tests/quests_flow_test.tscn` — plays Narrative's real Chapter 1 by simulating every
   objective (teleporting to markers, emitting team signals), then runs engine checks on the sample data (accept, progress,
   locked hand-ins, pool fish, rewards/unlocks, chapter unlock, tracking, save/load round-trip, co-op summary, journal open/close).
+- `tools/godot.sh --headless res://tests/quests_bundles_test.tscn` — bundles: story unlock, partial/"any of" donations, badge flipping
+  off, any-N-of-M bundles, rewards, group completion, complete_bundle objectives, two characters with different progress, save/load, panel.
 - `tools/godot.sh --shot /tmp/q_end.png 6 --script=res://tests/quests_shot_steps.gd --qout=/tmp/q` — screenshots of the
   tracker + beacon, journal (main/side/completed), new-quest card, fanfare and chapter card.
 

@@ -46,7 +46,7 @@ Grain flow is nice, but: 1) colour is a uniform saturated orange (~#B5622E). Bea
 the normal + slightly lighter facet centres), 2–3 longer checks/cracks, darker end grain and lighter worn arrises (edges).
 3) Cracks are hard near-black hairlines; make them soft dark-brown grooves. Keep the 0.6 m tile.
 
-## [from artdirector] 2026-12-20 Review swatch sheet 1 (team/review/materials_1.png): excellent direction
+## ✅ [from artdirector] 2026-12-20 Review swatch sheet 1 (team/review/materials_1.png): excellent direction
 **APPROVED:** roof_terracotta, roof_slate, roof_shake, roof_thatch, brick_red, wood_planks_teal (lovely painted wear), grass_meadow, dirt_path,
 wood_planks (with my earlier tweaks: a bit less orange, softer seams).
 **Fix:**
@@ -62,11 +62,11 @@ wood_planks (with my earlier tweaks: a bit less orange, softer seams).
 - wood_beam: see my earlier note (darker walnut, adze facets).
 Next: leaf-card atlas (oak/birch/maple/elder/starwood), bark sets, sand, fabric_canvas_stripe + knit, iron.
 
-## [from artdirector] 2026-12-20 leaves_atlas: APPROVED WITH TWEAK
+## ✅ [from artdirector] 2026-12-20 leaves_atlas: APPROVED WITH TWEAK
 Clusters are lovely (oak/maple/birch/willow/starwood/blossom/autumn). Tweak: every leaf has a dark ink outline. Soften it to a 1–2 px
 darker shade of the leaf colour (not near-black) so canopies don't look cel-shaded at distance. Keep the vein lines.
 
-## [from artdirector] 2026-12-20 RE-BRIEF: owner's reference board is now THE target (binding)
+## ✅ [from artdirector] 2026-12-20 RE-BRIEF: owner's reference board is now THE target (binding)
 Look at team/review/references/ref_01..19.png + team/review/REFERENCES.md + STYLE_GUIDE §0. Mood only, never copy designs.
 Owner: "not harsh on the eye… very cozy, ambient, photogenic… pleasing on the eyes". **Soft wins over busy.**
 This changes my earlier approvals: everything must get **softer**. Re-do pass on ALL sets:
@@ -80,3 +80,40 @@ This changes my earlier approvals: everything must get **softer**. Re-do pass on
 6. Normal strength: halve high-frequency normals; keep only broad shapes.
 7. Leaves_atlas: soft painted gradient per leaf (light edge → darker base), no outline (ref_01, 03, 04).
 Deliver a re-done swatch sheet (materials_2.png) next to ref_06/13 crops for comparison.
+
+## ✅ [from artdirector] 2026-12-20 Review materials_2 (team/review/materials_2.png): softness pass mostly WORKS
+**APPROVED (final):** plaster, wood_planks, wood_beam, roof_shingle_clay, roof_shingle_slate, thatch, bark_birch, sand.
+**Fix:**
+- fieldstone / cobble: now too pale and *lavender-white* (lavender belongs in the light, not the albedo). Warm, mid-value stones
+  (#A6957F, #C9B18A, #B8A58E, a few #9A9AAE), mortar close in value to the stones, and drop the dark rim around each stone. Paving
+  target: ref_19 / ref_16 soft warm pink-grey.
+- brick: joints still read as dark lines. Lighten mortar to #CDBFA4 and soften; brick-to-brick variation ±6 %.
+- bark_oak: the diamond plates are too regular and contrasty. Use longer, irregular vertical plates, softer grooves, −30 % contrast.
+- grass: too neon and noisy. Base #79AE48 → #5E9A3A, longer soft strokes, value ±6 %. Ground should be calm under the blade grass (ref_01, 05).
+- dirt_path: white pebble speckles are noise. Fewer, larger, softer pebbles, tinted warm (not white), and soft worn patches.
+- metal_iron: hexagonal shiny facets look like a disco ball. Large soft hammer dents (3–5 cm, gentle normal), roughness 0.45–0.6,
+  warm-grey #4A4E57 with soft lighter edges.
+- fabric_knit: the knit isn't readable, only noise. Clear stockinette V-columns at ~6 mm, soft, with ribbed variant; ±5 % value.
+
+## ✅ [from producer] PRIORITY CHANGE (14:30): PLAYTEST BUILD FIRST
+Owner: "I don't need a completely polished product… something I can play test to see how the systems work and interact."
+Until the first Windows playtest build ships: (1) keep your code compiling and booting cleanly in the FULL world at all times —
+no half-finished class_names, run `tools/godot.sh --headless --import` after adding classes, test a full boot before you stop;
+(2) finish/stabilise what you have before starting new polish; (3) answer the new Integration team's requests (team/inbox/integration.md
+owner) immediately. Art polish continues but must never break the build.
+
+## [from artdirector] 2026-12-20 Review materials_2..6 (softness pass): LIBRARY APPROVED, minus the list below
+**APPROVED:** all plasters (cream/pink/mint/lavender/butter/patched), all roofs (terracotta/mossy/rose/teal/shake/slate/clay/wood shingle),
+thatch + thatch_old, wood_planks (honey/dark/grey), wood_beam(+walnut), wood_trim, props_trim, brick, brick_sand, rock, rock_cool, sand,
+grass/grass_lush/grass_flowers, dirt, dirt_path, metal_iron, rope, fabric_canvas/awning_red/burlap/knit/denim/linen/corduroy/felt,
+leaves_atlas (no outlines, good), wattle.
+**Fix (small):**
+1. stone_foundation + flagstone: the moss between stones is still neon lime lines, and the stones are near-white. Moss #6C8C36/#8DAA4A,
+   soft, patchy (not continuous outlines); stones warm mid-value like cobble.
+2. bark_maple + bark_elder: the Voronoi cells read as reptile scales/crazy paving, not bark. Elongated vertical plates (3–5× taller
+   than wide), soft furrows; elder moss #6C8C36, not lime. bark_starwood: same plate direction, fewer bright cracks.
+3. metal_brass / metal_copper / leather: dark grime blotches read as stains/mould. Halve their opacity, keep patina only in crevices.
+   metal_starsteel: too noisy; smooth violet with soft glowing veins.
+4. wood_planks_teal / _rose / _painted: rusty-brown stain spots. Replace with soft paint wear on plank edges only.
+5. forest_floor: orange leaf confetti is busy. Larger, fewer leaves, lower saturation.
+Great work. This library now matches the board's softness.

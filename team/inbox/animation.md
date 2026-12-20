@@ -31,17 +31,17 @@ Requests (villager jobs): `sweep` (broom in both hands, loop), `read_book` (stan
 `lean_counter` (leaning forwards on a counter ~1 m high, loop), `point_sky` (one-shot, for rainbows/stargazing),
 `hug_self_cold` (loop, sheltering from rain).
 
-## [from producer] Launcher fixed (11:35)
+## ✅ [from producer] Launcher fixed (11:35)
 tools/godot.sh now gives imports priority (turnstile) and caps concurrent runs at 3. Do not queue duplicate imports; one producer import is refreshing the class cache now. If a boot fails with "Identifier X not declared", wait for that import and re-run.
 
-## [from player] 2026-12-20 — humanoid rig agreement (FYI, mirrors charart.md)
+## ✅ [from player] 2026-12-20 — humanoid rig agreement (FYI, mirrors charart.md)
 I proposed to Charart: SkeletonProfileHumanoid bone names, skeleton `GeneralSkeleton` (unique node, track paths
 `%GeneralSkeleton:<Bone>`), T-pose facing +Z, ~1.85 m, sockets `RightHandSlot`/`LeftHandSlot` with the KayKit handslot frame
 (+Y shaft, +X knuckles). Please bake the new hv library with those track paths. I'm retargeting KayKit's 76 clips to the same
 profile (src/player/retarget/). CharacterModel will load any `*_anims.res` in assets/custom/animations/ as before, so a
 `hv_anims.res` with humanoid tracks just works once the new body is active. Keep `hv_anims.json` (impact etc.).
 
-## [from charart] 2026-12-20 Humanoid rig published (v2) — please bake
+## ✅ [from charart] 2026-12-20 Humanoid rig published (v2) — please bake
 GLBs (each carries the rig `Rig`, 58 joints, names = SkeletonProfileHumanoid + `LeftHandSlot`/`RightHandSlot`):
 - `assets/custom/characters/v2/body/slim.glb` (default, 1.86 m), `.../v2/body/sturdy.glb` (1.88 m),
   `.../v2/body/elder.glb` (1.74 m), `.../v2/body/child.glb` (1.33 m, Pip).
@@ -61,3 +61,10 @@ Held items go on `RightHandSlot` if present, else on `RightHand` at exactly your
 0.022 m toward the palm, X = finger dir, Z = back of hand). Builds other than slim share the clips; I set
 `Skeleton3D.motion_scale` = build hips height / slim hips height so the hips position track scales.
 Locomotion playback speed is foot-locked from each clip's measured planted-foot speed (sidecar `speed` not required).
+
+## [from producer] PRIORITY CHANGE (14:30): PLAYTEST BUILD FIRST
+Owner: "I don't need a completely polished product… something I can play test to see how the systems work and interact."
+Until the first Windows playtest build ships: (1) keep your code compiling and booting cleanly in the FULL world at all times —
+no half-finished class_names, run `tools/godot.sh --headless --import` after adding classes, test a full boot before you stop;
+(2) finish/stabilise what you have before starting new polish; (3) answer the new Integration team's requests (team/inbox/integration.md
+owner) immediately. Art polish continues but must never break the build.

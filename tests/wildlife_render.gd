@@ -161,7 +161,7 @@ func _run() -> void:
 		holder.add_child(m)
 		m.scale = Vector3.ONE * 1.4
 		m.position = base + Vector3(x, w.height_at(base.x + x, base.z), 0)
-		m.rotation.y = PI * 0.15
+		m.rotation.y = PI * 1.12
 		x += 0.75 if nm != "deer" else 1.2
 	cam.position = base + Vector3(5.4, 1.3, 6.4)
 	cam.look_at(base + Vector3(5.4, 0.45, 0))
@@ -264,7 +264,7 @@ func _run() -> void:
 	for o in wl.owls:
 		var ob = o.birds[0]
 		if ob.visible:
-			cam.position = ob.position + Vector3(1.6, 0.2, 2.0)
+			cam.position = ob.position + Vector3(2.8, 1.0, 3.2)
 			cam.look_at(ob.position + Vector3(0, 0.3, 0))
 			await _snap("night_owl")
 			break

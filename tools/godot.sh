@@ -12,7 +12,18 @@ TURN=/tmp/hearthvale_turnstile.lock
 EXCL=0
 for a in "$@"; do case "$a" in --import|-e|--editor|--export-release|--export-debug|--export-pack) EXCL=1;; esac; done
 if [ $EXCL = 1 ]; then
-  exec flock -x $TURN flock -x $LOCK timeout 1200 $BIN --path . "$@"
+  # Coalesce: if a plain import STARTED (and succeeded) after we joined the queue, the cache is already fresh -> skip ours.
+  IS_IMPORT=0; for a in "$@"; do [ "$a" == "--import" ] && IS_IMPORT=1; done
+  QUEUED_AT=$(date +%s.%N)
+  exec flock -x $TURN flock -x $LOCK bash -c '
+    if [ "'$IS_IMPORT'" = "1" ] && [ -f /tmp/hearthvale_last_import ]; then
+      LAST=$(cat /tmp/hearthvale_last_import)
+      if awk -v l="$LAST" -v q="'$QUEUED_AT'" "BEGIN{exit !(l>q)}"; then echo "[godot.sh] import already done by another team after you queued - skipping"; exit 0; fi
+    fi
+    STARTED=$(date +%s.%N)
+    timeout 1200 '$BIN' --path . "$@"; RC=$?
+    [ "'$IS_IMPORT'" = "1" ] && [ $RC = 0 ] && echo $STARTED > /tmp/hearthvale_last_import
+    exit $RC' _ "$@"
 fi
 flock -x $TURN true   # wait here while an import is queued
 if [ "$1" == "--shot" ]; then

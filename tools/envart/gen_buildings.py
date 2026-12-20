@@ -361,6 +361,11 @@ if __name__ == "__main__":
     if os.path.exists(extra):
         import gen_buildings2
         ALL.update(gen_buildings2.ALL)
+    if "--v2" in sys.argv:
+        import v2patch
+        v2patch.apply()
+        for hero in ("bakery", "cottage_rose"):      # built by gen_hero.py
+            ALL.pop(hero, None)
     want = [x for x in sys.argv[1:] if x in ALL] or list(ALL)
     for w in want:
         reset()

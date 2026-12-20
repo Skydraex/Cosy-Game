@@ -17,10 +17,12 @@ resolves or is on the requested lists). Godot parse check: `godot --headless --c
 | `data/conversations.json` | 67 NPC-to-NPC chats (2–6 lines; place/hours/weather/days/event/min_chapter tags) |
 | `data/smalltalk.json` | generic a/b chats for any pair |
 | `data/dialogues.json` | branching first-meeting dialogues `meet_<id>` (NPC node format) |
-| `data/quests.json` | main quest "Rekindling the Hearthlight" (5 chapters, 27 steps) + 40 side quests |
+| `data/quests.json` | main quest "Rekindling the Hearthlight" (5 chapters, 30 steps) + 40 side quests |
 | `data/events_flavour.json` | announce/description/end/tips for each Events-team event id (+ `proposed` ideas) |
 | `data/notices.json` | notice-board posts (pinned, chapter/weather gated) |
 | `data/letters.json` | mail with triggers (new_game, day, quest_complete, friendship, weather) |
+| `data/bundles.json` | Hearthlight Ledger: 5 bundle groups (one per chapter), 29 bundles, per character (SPEC v9/v9.1) |
+| `data/community_goals.json` | 14 rotating shared Community Board goals for the Social team (SPEC v10) |
 | `data/story_items.json` | items the story needs beyond SPEC (quest items, new recipes/placeables) and who owns them |
 
 ## Villagers
@@ -51,8 +53,15 @@ Week: Dawnday, Rootsday, Mistday, Hearthday (market day), Starday (music night),
   spoken by that villager; `{player}` = player name.
 - No real people's names or personal details anywhere; all names are invented.
 
+## Bundles (per character, single-player first)
+Groups: g1 Hearthside Room (ch1, restores the plaza Wishing Fountain), g2 Timberwright's Room (ch2, Murmur bridge), g3 Lakeside Room
+(ch3, boathouse), g4 Starwatch Room (ch4, observatory lit), g5 Hearthkeepers' Room (ch5/post-game, the Great Hearth's Starlit Crown).
+Slot = any one of `accept` × `qty`; bundle needs `required` slots (default all). Event-only items only in optional/"any of" slots
+(validator enforces solo completability). Quest objective `complete_bundle`: `<bundle id>` | `any:<group>` + count | `group:<group>`.
+Badge: `Story.bundle_wanted_items(unlocked_groups, filled)`.
+
 ## Main quest — "Rekindling the Hearthlight"
-1. **A Spark in the Hearth** — arrive via Orrin's letter, get a Hearthspark, claim a plot, soil, carrots, share a harvest, cook a welcome supper; the ember glows.
+1. **A Spark in the Hearth** — arrive via Orrin's letter, get a Hearthspark, claim a plot, soil, carrots, share a harvest, cook a welcome supper; the ember glows; open the Hearthlight Ledger.
 2. **Roots and Branches** — Brann: copper ore, smelting, copper axe, oak; Rowan: first room blueprint, furniture, housewarming.
 3. **What the Water Remembers** — Barnaby: fishing, bait tiers, rare bubbling pools, the cave behind the waterfall (secret), supper on the pier.
 4. **Lanterns in the Dark** — the Starfall Ruin (secret), dragonflies + Hearth Lanterns, light the four waystones, Pip's Rootway tunnel to the Hidden Glade (secrets), attend an event.

@@ -29,6 +29,14 @@ func setup_new(q: Dictionary, line: String, mgr: QuestManager) -> void:
 	_mgr = mgr
 	_ch_blurb = line
 
+var _is_group := false
+func setup_bundle(d: Dictionary, granted: Dictionary, mgr: QuestManager, is_group: bool) -> void:
+	_mode = "bundle"
+	_q = d
+	_granted = granted
+	_mgr = mgr
+	_is_group = is_group
+
 func setup_chapter(n: int, title: String, blurb: String) -> void:
 	_mode = "chapter"
 	_ch = n
@@ -73,6 +81,7 @@ func _build() -> void:
 	var rtxt := "Quest complete!"
 	if _mode == "chapter": rtxt = "Chapter %d" % _ch
 	elif _mode == "new": rtxt = "New quest"
+	elif _mode == "bundle": rtxt = "Room restored!" if _is_group else "Bundle complete!"
 	var rt := UiStyle.label(rtxt, 30 if _mode == "new" else 40, UiStyle.CREAM, "bold")
 	UiStyle.outlined(rt, UiStyle.WOOD_DARK, 8)
 	rt.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -107,6 +116,27 @@ func _build() -> void:
 			b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 			b.custom_minimum_size.x = 400
 			v.add_child(b)
+	elif _mode == "bundle":
+		var k := UiStyle.label(("The Hearthlight Ledger" if not _is_group else String(_q.get("name", ""))).to_upper(), 15, UiStyle.GOLD_DARK, "bold")
+		k.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		v.add_child(k)
+		var title: String = String(_q.get("restores", {}).get("name", _q.get("name", ""))) if _is_group else String(_q.get("name", ""))
+		var t := UiStyle.label(title, 30, UiStyle.INK, "head")
+		t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		t.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		t.custom_minimum_size.x = 460
+		v.add_child(t)
+		var txt: String = String(_q.get("restores", {}).get("text", "")) if _is_group else ""
+		if txt != "":
+			var b := UiStyle.label(QuestManager.fmt(txt), 17, UiStyle.INK_SOFT, "text")
+			b.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			b.custom_minimum_size.x = 460
+			v.add_child(b)
+		var chips := QuestRewardChips.build(_granted, _mgr, true)
+		if chips.get_child_count() > 0:
+			chips.alignment = FlowContainer.ALIGNMENT_CENTER
+			v.add_child(chips)
 	elif _mode == "chapter":
 		var art := QuestChapterArt.make_header(_ch, 150)
 		v.add_child(art)

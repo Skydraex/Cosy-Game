@@ -126,7 +126,7 @@ def build(style, bname="slim"):
 
 if __name__ == "__main__":
     args = sys.argv[1:]
-    bname = args.pop(0) if args and args[0] in ("slim", "sturdy", "elder", "child") else "slim"
+    bname = args.pop(0) if args and args[0] in ("slim", "sturdy", "elder", "child", "soft") else "slim"
     for st in args or list(H.STYLES):
         build(st, bname)
     cc.finish()

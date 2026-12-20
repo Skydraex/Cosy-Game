@@ -72,7 +72,11 @@ const MAT_TEXTURES := [
 	["rock", ["rock", "fieldstone"], true],
 	["stone_path", ["flagstone", "cobble"], false],
 	["stone_block", ["rock", "stone_foundation", "flagstone"], true],
+	["stone_cream", ["flagstone", "rock"], true],
 	["stone", ["fieldstone", "cobble", "rock"], true],
+	["ore_copper", ["metal_copper"], false],
+	["ore_iron", ["metal_iron"], 0.4],
+	["ore_gold", ["metal_gold", "metal_brass"], false],
 	["iron", ["metal_iron"], true],
 	["brass", ["metal_brass", "metal_iron"], true],
 	["gold_paint", ["metal_brass"], true],
@@ -463,6 +467,10 @@ static func _convert(src: Material, mi: MeshInstance3D, mesh: Mesh, surface: int
 				m.set_shader_parameter("moss_amount", opts["_moss_amount"])
 			if "nomoss" in mname or "ore" in mname or "vein" in mname or "crystal" in mname:
 				m.set_shader_parameter("moss_amount", 0.0)
+			elif "stone_block" in mname or "stone_path" in mname or "stone_cream" in mname or "cobble" in mname:
+				# dressed building stone: moss only in the crevices, not caps
+				m.set_shader_parameter("moss_amount", 0.25)
+				m.set_shader_parameter("moss_threshold", 0.8)
 		"water":
 			m.set_shader_parameter("radius", maxf(aabb.size.x, aabb.size.z) * 0.5)
 	for k in opts:

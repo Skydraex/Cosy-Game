@@ -40,6 +40,19 @@ func _draw() -> void:
 			draw_polyline(pts, Color.WHITE, maxf(2.0, r * 0.28), true)
 		"locked":
 			draw_arc(c, r - 1, 0, TAU, 32, Color(UiStyle.INK_SOFT, 0.35), 2.0, true)
+		"ember":
+			# a little flame drop (Hearth Token)
+			draw_circle(c + Vector2(0, r * 0.28), r * 0.62, Color("f39b3a"))
+			draw_colored_polygon(PackedVector2Array([c + Vector2(-r * 0.58, r * 0.12), c + Vector2(0, -r * 0.98), c + Vector2(r * 0.58, r * 0.12)]), Color("f39b3a"))
+			draw_circle(c + Vector2(0, r * 0.38), r * 0.3, Color("ffe08a"))
+		"bundle":
+			# woven basket badge
+			draw_circle(c, r, Color("fff4d6"))
+			draw_arc(c, r - 1, 0, TAU, 28, UiStyle.GOLD_DARK, 2.0, true)
+			var bw := r * 1.1
+			draw_rect(Rect2(c + Vector2(-bw * 0.5, -r * 0.1), Vector2(bw, r * 0.6)), Color("c98b4a"))
+			draw_arc(c + Vector2(0, -r * 0.1), bw * 0.42, PI, TAU, 12, Color("8a5a36"), 2.0, true)
+			draw_line(c + Vector2(-bw * 0.5, r * 0.2), c + Vector2(bw * 0.5, r * 0.2), Color("8a5a36"), 1.2)
 		"heart":
 			var hp := PackedVector2Array()
 			for i in 33:

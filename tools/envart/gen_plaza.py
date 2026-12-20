@@ -49,29 +49,34 @@ def fountain():
     a = A("fountain", 300, ao=0.5)
     a.add(cyl(3.0, 3.1, 0.12, 40, loc=(0, 0, -0.06)), "stone_path")
     a.add(cyl(2.35, 2.35, 0.55, 40, loc=(0, 0, 0.0)), "fieldstone")
-    ring_stones(a, 2.45, 0.5, 22, 0.4, seed=1)
+    ring_stones(a, 2.45, 0.5, 22, 0.4, mat="stone_cream", seed=1)
     water_disc(a, 2.25, 0.42)
     # pedestal with carved rings
-    a.add(cyl(0.55, 0.42, 0.9, 20, loc=(0, 0, 0.4), bev=0.05), "stone_block")
+    a.add(cyl(0.55, 0.42, 0.9, 20, loc=(0, 0, 0.4), bev=0.05), "stone_cream")
     for z, r in ((0.45, 0.62), (1.25, 0.5)):
-        a.add(torus(r, 0.07, 24, 8, loc=(0, 0, z)), "stone_block", sharp=None)
+        a.add(torus(r, 0.07, 24, 8, loc=(0, 0, z)), "stone_cream", sharp=None)
     # lower bowl
     bowl = sphere(1.25, 32, 12, loc=(0, 0, 1.75), scale=(1, 1, 0.45))
     bmesh.ops.delete(bowl, geom=[v for v in bowl.verts if v.co.z > 1.74], context="VERTS")
     bmesh.ops.solidify(bowl, geom=bowl.faces[:], thickness=0.12)
-    a.add(bowl, "stone_block", sharp=None)
+    a.add(bowl, "stone_cream", sharp=None)
     a.add(torus(1.25, 0.08, 36, 8, loc=(0, 0, 1.74)), "gold_paint", sharp=None)
     water_disc(a, 1.17, 1.68)
-    a.add(cyl(0.3, 0.22, 0.8, 16, loc=(0, 0, 1.7), bev=0.04), "stone_block")
+    a.add(cyl(0.3, 0.22, 0.8, 16, loc=(0, 0, 1.7), bev=0.04), "stone_cream")
     bowl2 = sphere(0.7, 28, 10, loc=(0, 0, 2.75), scale=(1, 1, 0.45))
     bmesh.ops.delete(bowl2, geom=[v for v in bowl2.verts if v.co.z > 2.74], context="VERTS")
     bmesh.ops.solidify(bowl2, geom=bowl2.faces[:], thickness=0.1)
-    a.add(bowl2, "stone_block", sharp=None)
+    a.add(bowl2, "stone_cream", sharp=None)
     a.add(torus(0.7, 0.06, 28, 8, loc=(0, 0, 2.74)), "gold_paint", sharp=None)
     water_disc(a, 0.64, 2.69)
-    # finial + spout
+    # finial + spout jet + splash rings
     a.add(sphere(0.18, 14, 10, loc=(0, 0, 3.0)), "gold_paint", sharp=None)
-    a.add(cyl(0.06, 0.02, 0.35, 10, loc=(0, 0, 3.12)), "gold_paint")
+    a.add(cyl(0.06, 0.04, 0.2, 10, loc=(0, 0, 3.12)), "gold_paint")
+    jet = [Vector((0, 0, 3.3)), Vector((0, 0, 3.7)), Vector((0, 0, 3.95))]
+    a.add(tube(jet, [0.06, 0.045, 0.02], sides=10), "water_fall", sharp=None)
+    a.add(sphere(0.1, 10, 8, loc=(0, 0, 3.92), scale=(1.2, 1.2, 0.6)), "foam_white", sharp=None)
+    for r, z in ((0.66, 2.7), (1.2, 1.69), (1.6, 0.43), (1.75, 0.43)):
+        a.add(torus(r, 0.03, 40, 5, loc=(0, 0, z)), "foam_white", sharp=None)
     # falling water sheets (water accent shader animates them)
     for r_top, z_top, z_bot, n in ((0.72, 2.74, 1.7, 1), (1.28, 1.74, 0.45, 1)):
         P = []

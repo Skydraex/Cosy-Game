@@ -107,7 +107,7 @@ def add_canopy(a, center, radii, mats, n=16, blob_r=(0.45, 0.7), seed=0, amp=0.1
         m = rnd.choices(mats, weights=weights)[0] if weights else mats[i % len(mats)]
         cell = ATLAS_CELL.get(m, (2, 1))
         # dark core
-        a.add(blob(br * 0.62, loc=pos, sub=2, amp=0.2, seed=seed * 31 + i), m, obj=obj, sharp=None, tint=(0.5, 0.55, 0.6))
+        a.add(blob(br * 0.74, loc=pos, sub=2, amp=0.2, seed=seed * 31 + i), m, obj=obj, sharp=None, tint=(0.42, 0.48, 0.56))
         out_c = (pos - C).normalized() if (pos - C).length > 1e-3 else Vector((0, 0, 1))
         ncards = max(10, int(34 * density * (br / 0.8) ** 2))
         for c in range(ncards):
@@ -120,11 +120,14 @@ def add_canopy(a, center, radii, mats, n=16, blob_r=(0.45, 0.7), seed=0, amp=0.1
             s_ = br * rnd.uniform(0.62, 0.95)
             bm = leaf_card(p, facing, s_, cell, rnd)
             top = max(0.0, min(1.0, (p.z - (cz - rz)) / (2 * rz)))
-            v = 0.62 + 0.3 * rd + 0.18 * top + rnd.uniform(-0.05, 0.05)
-            a.add(bm, "leafcard", obj=obj, sharp=None, tint=(v * 1.02, v, v * 0.9))
+            # broad light/shadow masses: sunlit top/outer cards lighter + warmer, under/inner darker + cooler
+            lit = max(0.0, min(1.0, 0.55 * top + 0.45 * rd + 0.25 * max(0.0, dlocal.z)))
+            v = 0.55 + 0.5 * lit + rnd.uniform(-0.03, 0.03)
+            warm = lit - 0.5
+            a.add(bm, "leafcard", obj=obj, sharp=None, tint=(v * (1 + 0.08 * warm), v, v * (1 - 0.14 * warm)))
     # dark inner volume so no sky shows through the crown
-    a.add(blob(1.0, loc=center, scale=(rx * 0.62, ry * 0.62, rz * 0.6), sub=sub, amp=0.1, seed=seed + 99),
-          mats[0], obj=obj, sharp=None, tint=(0.45, 0.5, 0.55))
+    a.add(blob(1.0, loc=center, scale=(rx * 0.74, ry * 0.74, rz * 0.7), sub=sub, amp=0.1, seed=seed + 99),
+          mats[0], obj=obj, sharp=None, tint=(0.38, 0.44, 0.52))
 
 
 def bark_set(a, pts, radii, mat, sides=14, sub=True):

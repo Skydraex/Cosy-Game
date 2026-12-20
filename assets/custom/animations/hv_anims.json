@@ -245,7 +245,7 @@
     "loop": true,
     "notes": "Springy jog with a flight phase and pumping arms (in place).",
     "replaces": "Running_A",
-    "speed": 1.92
+    "speed": 4.69
   },
   "lean_counter": {
     "held": "",
@@ -417,7 +417,7 @@
     "loop": true,
     "notes": "Carrying something in both hands in front of the chest (attach the item between the palms / chest).",
     "replaces": "",
-    "speed": 0.48
+    "speed": 1.17
   },
   "walk_happy": {
     "events": {
@@ -429,7 +429,7 @@
     "loop": true,
     "notes": "Bouncy happy walk (in place). Natural ground speed in 'speed'.",
     "replaces": "Walking_A",
-    "speed": 0.64
+    "speed": 1.56
   },
   "water_pour": {
     "events": {

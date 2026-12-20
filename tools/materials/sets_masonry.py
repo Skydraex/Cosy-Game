@@ -3,15 +3,17 @@ import numpy as np
 from texlib import *
 from scipy import ndimage
 
-PLASTER = {
-    "cream":    ["#b59c78", "#e8d6b3", "#f3e6c8", "#fff8e6"],
-    "white":    ["#b7aa9a", "#ece3d4", "#f7f0e4", "#fffdf6"],
-    "pink":     ["#b88a86", "#ecc4bb", "#f5d6cc", "#fff0ea"],
-    "butter":   ["#bfa266", "#f1dc9c", "#f8e9b8", "#fffbe2"],
-    "mint":     ["#8aa892", "#c4e0c8", "#d8ecd8", "#f2fff2"],
-    "lavender": ["#9893b0", "#cfcbe6", "#e0dcf0", "#f8f6ff"],
+PLASTER = {  # pal[2] = style-guide swatch (section 5)
+    "cream":    ["#c4ab88", "#e6d2ae", "#f0dfbe", "#fbf0da"],
+    "white":    ["#c2b6a4", "#e9e0d0", "#f3ece0", "#fcf8f0"],
+    "pink":     ["#b87a72", "#d8968e", "#e2a49c", "#f0c4bc"],
+    "butter":   ["#c2a050", "#e8c878", "#f2d38a", "#fbe6b4"],
+    "mint":     ["#8a9c72", "#a8ba8e", "#b7c79d", "#d4e0bc"],
+    "lavender": ["#9a88aa", "#bba8cc", "#c9b6d8", "#e2d6ec"],
+    "peach":    ["#c48a62", "#e2aa80", "#edb98f", "#f8d6b8"],
+    "blue":     ["#8aa2ae", "#aec6d2", "#bcd3de", "#dceaf0"],
 }
-STONE_COLS = ["#b4aa9c", "#c2b6a2", "#aeaab0", "#c4b8a6", "#a8a6b6", "#cbbfa8", "#b8a894", "#aab0b6"]
+STONE_COLS = ["#a6957f", "#c9b18a", "#b8a58e", "#9a9aae", "#b09c84", "#c2ab88", "#ae9e8a", "#a8a2a8"]
 
 
 def cracks(n, rng, density=6, width=1.2, amount=0.5):
@@ -87,7 +89,7 @@ def stone_cells(n, rng, cells, aspect, jitter, mortar, bevel, chip=0.5):
 
 
 def stones(n=1024, seed=61, cells=(7, 4), aspect=(1.0, 0.55), jitter=0.8, mortar=8, bevel=40, palette=None,
-           mortar_col=("#a8988a", "#c4b6a2"), mortar_depth=0.0, moss=0.0, grass_gaps=0.0, top_moss=0.0,
+           mortar_col=("#a89a88", "#b8aa96"), mortar_depth=0.0, moss=0.0, grass_gaps=0.0, top_moss=0.0,
            pillow=0.9, hl="#fff3da", facet=0.25):
     rng = RNG(seed)
     k = n / 1024
@@ -111,7 +113,7 @@ def stones(n=1024, seed=61, cells=(7, 4), aspect=(1.0, 0.55), jitter=0.8, mortar
     rough = np.where(inside, 0.72 + blot * 0.12, 0.92)
     if grass_gaps > 0:
         g = smoothstep(0.45, 0.6, fbm(n, 10, rng, 3)) * (1 - inside) * grass_gaps
-        gc = ramp(fbm(n, 80, rng, 2), [(0, "#3d6b2a"), (1, "#8fbf4a")])
+        gc = ramp(fbm(n, 80, rng, 2), [(0, "#5a7a30"), (1, "#7e9a44")])
         col = mix(col, gc, np.clip(g * 1.5, 0, 1))
         h = h + g * 0.15
     if moss > 0 or top_moss > 0:
@@ -120,20 +122,21 @@ def stones(n=1024, seed=61, cells=(7, 4), aspect=(1.0, 0.55), jitter=0.8, mortar
         cl = fbm(n, 6, rng, 4)
         mm = smoothstep(0.6, 0.64, cl * 0.75 + upface * 0.35 * top_moss + (1 - inside) * 0.3 * moss + moss * 0.12)
         mtex = fbm(n, 70, rng, 2)
-        mcolr = ramp(mtex * 0.7 + cl * 0.3, [(0, "#2f5228"), (0.45, "#557f34"), (0.8, "#86a842"), (1, "#b9cf66")])
+        mcolr = ramp(mtex * 0.6 + cl * 0.4, [(0, "#5a7a30"), (0.5, "#6c8c36"), (1, "#8daa4a")])
+        mm = blur(mm, 2 * k)
         col = mix(col, mcolr, mm)
         h = h + mm * (0.06 + mtex * 0.06)
         rough = np.where(mm > 0.5, 0.95, rough)
     h = blur(h, 0.8 * k)
     # painted form shading per stone: lit crown, darker underside, dark outline into the mortar
     crown = smoothstep(0.2, 1.0, prof) * inside
-    col = col * (0.88 + 0.18 * crown)[..., None]
-    col, ao = finish(col, h, rng, hl=hl, grime="#5a4a44", hl_amt=0.45, grime_amt=1.0, grime_max=0.5,
-                     dir_light=0.22, nstr=11.0, stroke=5)
+    col = col * (0.93 + 0.1 * crown)[..., None]
+    col, ao = finish(col, h, rng, hl=hl, grime="#7a6656", hl_amt=0.4, grime_amt=0.45, grime_max=0.25,
+                     dir_light=0.18, nstr=11.0, stroke=5)
     return dict(albedo=col, height=h, rough=np.clip(rough, 0, 1), ao=ao, nstr=10.0)
 
 
-def brick(n=1024, seed=71, rows=12, per_row=4, raw=False, palette=None, mortar_col=("#c2b49c", "#dccfb6")):
+def brick(n=1024, seed=71, rows=12, per_row=4, raw=False, palette=None, mortar_col=("#c4b69a", "#d4c6ac")):
     rng = RNG(seed)
     k = n / 1024
     yy, xx = np.mgrid[0:n, 0:n].astype(np.float32)
@@ -145,14 +148,15 @@ def brick(n=1024, seed=71, rows=12, per_row=4, raw=False, palette=None, mortar_c
     ids = r * 100 + c
     d = edge_distance(ids)
     d = d + (fbm(n, 30, rng, 3) - 0.5) * 7 * k
-    mortar = 4 * k
+    mortar = 3.5 * k
     inside = d > mortar
     d = blur(d, 3 * k)
     prof = bevel_profile(np.maximum(d - mortar, 0), 16 * k)
     pal = palette or ["#a8503a", "#bd6447", "#c97353", "#9a4a3a", "#b86a4e", "#cf8a62"]
     cols = np.array([hex2rgb(x) for x in pal])
     base = cols[rng.integers(0, len(cols), ids.max() + 1)][ids]
-    base = shift_hsv(base, dv=(rand_per_label(ids, rng) - 0.5) * 0.14)
+    base = base * 0.5 + base.reshape(-1, 3).mean(0) * 0.5  # brick-to-brick ~6 %
+    base = shift_hsv(base, dv=(rand_per_label(ids, rng) - 0.5) * 0.06)
     blot = fbm(n, 14, rng, 3)
     base = shift_hsv(base, dv=(blot - 0.5) * 0.12)
     # fired-clay darker ends / burnt patches
@@ -167,7 +171,7 @@ def brick(n=1024, seed=71, rows=12, per_row=4, raw=False, palette=None, mortar_c
     if raw:
         return dict(albedo=col, height=h, rough=rough)
     col = col * (0.85 + 0.2 * smoothstep(0.2, 1, prof) * inside)[..., None]
-    col, ao = finish(col, h, rng, hl="#ffd5b0", grime="#6a3a2a", hl_amt=0.4, grime_amt=1.0, grime_max=0.5,
+    col, ao = finish(col, h, rng, hl="#ffd5b0", grime="#9a6a52", hl_amt=0.35, grime_amt=0.5, grime_max=0.25,
                      dir_light=0.25, nstr=8.0)
     return dict(albedo=col, height=h, rough=np.clip(rough, 0, 1), ao=ao, nstr=7.0)
 

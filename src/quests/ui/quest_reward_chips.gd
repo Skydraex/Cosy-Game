@@ -40,6 +40,14 @@ static func build(r: Dictionary, mgr: QuestManager, big := false) -> HFlowContai
 		ic.custom_minimum_size = Vector2(isz, isz)
 		var nm: String = mgr.blueprint_name(bp) if mgr else String(bp)
 		flow.add_child(_chip(ic, "Blueprint: %s" % nm, Color("eef7fd"), UiStyle.SKY.lightened(0.35), fs))
+	var tk := int(r.get("tokens", r.get("hearth_tokens", 0)))
+	if tk > 0:
+		var h := QuestCheck.new("ember", isz * 0.85)
+		flow.add_child(_chip(h, "+%d Hearth Tokens" % tk if big else "+%d" % tk, Color("fff4e0"), UiStyle.GOLD.lightened(0.2), fs, "Hearth Tokens"))
+	var title := String(r.get("title", ""))
+	if title != "":
+		var h := QuestCheck.new("star", isz * 0.8)
+		flow.add_child(_chip(h, "Title: %s" % title, Color("fdf0ff"), UiStyle.PLUM.lightened(0.4), fs))
 	for n in r.get("friendship", {}):
 		if int(r.friendship[n]) <= 0: continue
 		var h := QuestCheck.new("heart", isz * 0.8)

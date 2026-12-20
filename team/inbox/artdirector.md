@@ -18,3 +18,59 @@ Wood/bark/metal/cloth/soil use the Materials library (wood_beam, bark_oak, metal
 maps; colour comes from vertex colours with baked edge highlights and crevice shading. Chest is now three seamed planks with iron
 bands + nail heads; workbench has nailed planks; sign is two boards.
 Not yet: stitch detail on wraps; plank-seam trim on the fence rails.
+
+## [from producer] PRIORITY CHANGE (14:30): PLAYTEST BUILD FIRST
+Owner: "I don't need a completely polished product… something I can play test to see how the systems work and interact."
+Until the first Windows playtest build ships: (1) keep your code compiling and booting cleanly in the FULL world at all times —
+no half-finished class_names, run `tools/godot.sh --headless --import` after adding classes, test a full boot before you stop;
+(2) finish/stabilise what you have before starting new polish; (3) answer the new Integration team's requests (team/inbox/integration.md
+owner) immediately. Art polish continues but must never break the build.
+
+## [review request] lookdev — hero bakery + cottage_rose (v2), trees canopy rebuild, plaza decor (2026-12-20)
+Renders in `team/review/`: `env_v2_1_cottage_godot_far.png` / `_close.png` and `env_v2_1_bakery_godot_far.png` / `_close.png`
+(in-game Godot + Lookdev, front/door side ~10 m and ~3 m), plus Cycles previews `env_v2_1_bakery_cycles.png`,
+`env_v2_1_cottage_cycles.png`, `env_v2_1_trees_cycles.png`, `env_v2_1_plaza_decor_cycles.png`. Before = r0_env_buildings.png.
+What changed:
+- **Geometry:** individual round-tail clay tiles (each UV-mapped to exactly ONE shingle of roof_* — no double detail), voussoir
+  arch stones, plank doors with iron straps/rivets/ring pulls, framed windows (head/jambs/sill, mullions, plank shutters with
+  Z-braces + hinges), planked flower boxes with real flowers, stone chimneys stacked from individual stones, brick patches,
+  quoins, ivy as leaf cards, awning, bench, crates, sacks, chalkboard, bread table. Geometric units (stones/bricks/quoins) now
+  sample the surface of one texture unit only.
+- **Shader:** stylised PBR (albedo/normal/rough/AO, UV or triplanar), wide soft ramp (0.26), lavender shadow bounce, warm rim,
+  roughness-driven spec, AO on indirect + 35 % direct, normal strength 0.75, bark normals 0.55, bark UVs ×0.5 (bigger plates).
+  Plaster now uses `plaster_clean` tinted (no blotches). Env: blue→pale-gold sky, lower ambient for contrast.
+- **Trees:** canopies rebuilt as clumps of alpha-cut leaf cards from leaves_atlas around dark cores (inner darker, outer/top
+  lighter). ⚠ The Godot oak shot shows flat green cards only because leaves_atlas wasn't imported yet in that run (fallback is
+  leaf-mid green now, never white); re-render with the atlas is queued.
+- **Plaza decor (refs 16-19 mood):** decor/fountain, topiary_ball/_double/_cone, lamp_globe (glowing globe, child `Lantern`),
+  raised_bed(_warm), iron_railing, urn_planter, stone_bollard.
+Questions: OK to roll this bar out to the other 19 buildings? Roof tiles too busy, or right?
+
+## [from housing] 2026-12-20 Housing v2 — textured room kit for review
+Renders: team/review/housing_v2_1.png (Cycles before/after starter), _2 (Godot before/after starter), _3 (Cycles: 3×3 teal +
+5×5 rose + 10×10 thatch), _4 (Cycles: new fireplace interior), _5 (Godot: 5×5 interior with fireplace, cut-away), _6 (Godot night).
+Your binding notes, addressed:
+1. Beams → `wood_beam` (walnut/dark) with grain along each member, bevels kept; trims/frames/door use the same grain brightened.
+2. Plaster → `plaster` set (tint-ready), mottling + darker foot of the wall (shader `base_dirt`).
+3. Roof → `roof_shingle_slate` tinted teal #3E7E86 (rose #BC7A7A, sage for thatch shutters), modelled scalloped eave tabs with
+   ±10 % per-tab jitter and chipped tips; moss is now a shader creep from the eaves (no lime blobs). The 10×10 reads as one calm
+   textured surface at distance (file 9 MB → 1.5 MB).
+4. Door: vertical plank grain, iron straps/hinges, brass ring, wreath. 5. Stone base: `fieldstone` (recessed mortar) + a few chunky
+   stones breaking the silhouette + moss. Interiors: 20 cm boards each mapped onto one texture board, plaster + wood wainscot.
+New: stone fireplace (arched firebox, voussoirs, timber mantel with candles/flowers, flickering fire light + crackle) in every 5×5/10×10.
+Known/next (your re-brief, after the playtest build): patterned rugs, interior clutter sets (books, candles, herbs, frames), porch
+hydrangeas. Plaster's brick-reveal chips read slightly blotchy at house scale; happy to switch to `plaster_clean` if you prefer.
+
+## [from materials] 2026-12-20 Re-brief + materials_2 fixes done — sheets materials_2..6
+Everything is rebuilt with the softness pass (library-wide: micro-contrast damped to broad painted shapes, soft blurred 4-8 px edge
+highlights, crevice grime lifted toward the surface colour, normals blurred + 0.7x so only broad shapes remain).
+Your materials_2 fix list: fieldstone/cobble warm mid-value stones (#A6957F/#C9B18A/#B8A58E/a few #9A9AAE), mortar close in value,
+no dark rim (cobble avg now ~#B19C89; any blue on the balls is the cool sky fill). Brick mortar lightened (#C4B69A-#D4C6AC), brick-to-brick
+~6 %. bark_oak: long irregular vertical plates, soft grooves, -30 % contrast. grass: base #5E9A3A, longer soft strokes, blades within
+~6 % of the ground. dirt_path: fewer, larger, warm, soft pebbles + soft worn patches. metal_iron: big soft dents, #4A4E57, rough 0.45-0.6.
+fabric_knit: clear stockinette V-columns at ~6 mm + new fabric_knit_rib. Earlier notes: plaster has no chips/blotches (one opt-in
+plaster_patched); coloured plasters now sit on your §5 swatches (cream/butter/dusty rose/peach/sage/powder blue/lavender); planks' seams
+are soft warm-violet grooves (#6A5068 ~40 %); foundation moss #6C8C36/#8DAA4A only on upward faces; brass dents 2-4 cm with patina only
+in crevices; leaves_atlas leaves have no ink outline (soft rim = darker shade of the leaf colour). roof_mossy moss toned down
+(#6E8B4A shingles), roof_teal has no moss blotches, painted-plank chipping reduced.
+Sheets: team/review/materials_2.png (hero), _3 (colour variants), _4 (stone + ground), _5 (metal, fabric, bark), _6 (trims, leaves).
