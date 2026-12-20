@@ -40,6 +40,24 @@ var booths_dirty := false
 var goals: SocialGoalBackend           # Community Goals (DESIGN v10); swap for an online backend later
 var effects: Array = []               # host-side world effects for SocialManager: [{type, event|unlock, ...}]
 
+const TOKEN_CREDIT_MAX := 100         # Hearth Tokens one "token_credit" message may add (bundle rewards are 5-40)
+const VILLAGER_REQUESTS := 2          # villager requests kept on the board (solo worlds need someone to help)
+const VILLAGER_POSTERS := ["Maple", "Brann", "Posy", "Fennick", "Barnaby", "Juniper", "Rowan", "Marigold"]
+## [item, qty, thank-you line]
+const VILLAGER_WANTS := [
+	["carrot", 4, "These will make a lovely stew. Thank you!"],
+	["log", 8, "Just what the woodpile needed. You're a star."],
+	["potato", 4, "Perfect for tonight's supper. Bless you!"],
+	["stone", 8, "That path will be mended by morning, thanks to you."],
+	["fiber", 6, "Now I can finish that basket. Thank you, neighbour!"],
+	["mushroom", 3, "Oh, these smell wonderful. Thank you!"],
+	["copper_ore", 4, "The forge thanks you, and so do I."],
+	["plank", 5, "Straight and true. Much obliged!"],
+	["wheat", 5, "Fresh bread for everyone tomorrow. Thank you!"],
+	["sweet_herb", 3, "The whole kitchen smells better already."],
+]
+var villager_requests := false        # SocialManager turns this on for real worlds (unit sims keep exact conservation)
+
 const ACTIVITY_REPORT_CAP := 40       # max units of one activity a client may report per message (sanity)
 
 func _init(state: Dictionary, p_now: Callable = Callable()) -> void:
@@ -52,6 +70,12 @@ func _init(state: Dictionary, p_now: Callable = Callable()) -> void:
 	set_goal_backend(SocialGoalsLocal.new(s.goals, func(): return now()))
 
 func set_goal_backend(b: SocialGoalBackend) -> void:
+	if b == null:
+		# A backend that failed to load must never leave `goals` null (that flooded the log every tick): use the no-op base.
+		push_warning("Social: community goal backend missing, goals disabled")
+		b = SocialGoalBackend.new()
+	if goals and goals.goal_completed.is_connected(_on_goal_completed):
+		goals.goal_completed.disconnect(_on_goal_completed)
 	goals = b
 	goals.goal_completed.connect(_on_goal_completed)
 	if goals.has_method("ensure_running"):
@@ -113,6 +137,7 @@ func handle(who: String, kind: String, d: Dictionary) -> void:
 		"confirm": trade_confirm(who, int(d.get("rev", -1)))
 		"trade_fail": trade_fail(who, int(d.get("booth", -1)))
 		"goal_progress": goal_progress(who, d.get("acts", {}))
+		"token_credit": credit_tokens(who, int(d.get("n", 0)), String(d.get("why", "")))
 
 # ------------------------------------------------------------------ items
 static func item_ok(id: String) -> bool:
@@ -289,7 +314,9 @@ func _do_fulfil(who: String, p: Dictionary, items: Dictionary, coins: int) -> Di
 	var share := int(r.tip_left) if completes else int(int(r.tip) * take / int(r.qty))
 	share = clampi(share, 0, int(r.tip_left))
 	r.tip_left = int(r.tip_left) - share
-	_box_add(r.by, {r.item: take}, 0, "%s brought you %s." % [who, qty_text(r.item, take)])
+	var npc := bool(r.get("npc", false))
+	if not npc:
+		_box_add(r.by, {r.item: take}, 0, "%s brought you %s." % [who, qty_text(r.item, take)])
 	var aw := _award(who, String(r.by), String(r.item), take, completes)
 	goals.report_activity(who, "help_request", 1)
 	var back := {}
@@ -299,10 +326,14 @@ func _do_fulfil(who: String, p: Dictionary, items: Dictionary, coins: int) -> Di
 		"capped": aw.capped, "completed": completes, "requester": r.by}
 	if completes:
 		s.requests.erase(rid)
-		_toast(r.by, "Your request for %s is complete! Collect it at the Help Board." % qty_text(r.item, int(r.qty)), "good")
+	if npc:
+		if completes: _toast(who, "%s: \"%s\"" % [r.by, String(r.get("thanks", "Thank you, neighbour!"))], "good")
 	else:
-		_toast(r.by, "%s brought %s for your request. It's waiting in your Collection Box." % [who, qty_text(r.item, take)], "good")
-	_send(r.by, "delivered", {"rid": rid, "from": who, "item": r.item, "qty": take, "completed": completes})
+		if completes:
+			_toast(r.by, "Your request for %s is complete! Collect it at the Help Board." % qty_text(r.item, int(r.qty)), "good")
+		else:
+			_toast(r.by, "%s brought %s for your request. It's waiting in your Collection Box." % [who, qty_text(r.item, take)], "good")
+		_send(r.by, "delivered", {"rid": rid, "from": who, "item": r.item, "qty": take, "completed": completes})
 	_changed()
 	return {"ok": true, "give": {"items": back, "coins": share}, "info": info}
 
@@ -324,6 +355,51 @@ func _award(helper: String, requester: String, item: String, take: int, complete
 	if after != before:
 		_toast(helper, "New title: %s!" % after, "level")
 	return {"tokens": t, "neigh": nb, "capped": t < want}
+
+# ------------------------------------------------------------------ villager requests (DESIGN v9.1: never need another player)
+## The villagers pin small requests too, so the Help Board, Hearth Tokens and the Token Stall all work in a solo world.
+## Topped up to VILLAGER_REQUESTS once per in-game day. Delivered items simply go to the villager (no Collection Box);
+## the helper gets the villager's tip + the usual Hearth Tokens / Neighbourliness (same daily caps as player requests).
+func _villager_requests() -> void:
+	if not villager_requests or int(s.get("npc_day", -1)) == today():
+		return
+	s["npc_day"] = today()
+	var have := {}
+	var n := 0
+	for rid in s.requests:
+		if s.requests[rid].get("npc", false):
+			n += 1
+			have[String(s.requests[rid].by)] = true
+			have[String(s.requests[rid].item)] = true
+	var guard := 0
+	while n < VILLAGER_REQUESTS and guard < 40:
+		guard += 1
+		var seed_n: int = today() * 31 + int(s.seq) * 7 + guard * 13
+		var who: String = VILLAGER_POSTERS[seed_n % VILLAGER_POSTERS.size()]
+		var want: Array = VILLAGER_WANTS[(seed_n / 3) % VILLAGER_WANTS.size()]
+		var item := String(want[0])
+		if have.has(who) or have.has(item) or not item_ok(item):
+			continue
+		var qty := int(want[1])
+		var tip: int = max(5, int(sell_value(item) * qty * 1.5))
+		var rid := _id("r")
+		s.requests[rid] = {"id": rid, "by": who, "item": item, "qty": qty, "got": 0, "tip": tip, "tip_left": tip,
+			"posted": now(), "expires": now() + REQUEST_MINUTES, "helpers": {}, "npc": true, "thanks": String(want[2])}
+		have[who] = true
+		have[item] = true
+		n += 1
+		_changed()
+
+## Hearth Tokens earned outside the board (Hearthlight Bundle rewards). Co-op trust, bounded per message.
+func credit_tokens(who: String, n: int, why := "") -> void:
+	n = clampi(n, 0, TOKEN_CREDIT_MAX)
+	if n <= 0:
+		return
+	var r := rep(who)
+	r.tokens = int(r.tokens) + n
+	r.earned = int(r.earned) + n
+	_toast(who, "+%d Hearth Tokens%s" % [n, (" (" + why + ")") if why != "" else ""], "good")
+	_changed()
 
 # ------------------------------------------------------------------ community goals (DESIGN v10)
 func _do_goal_donate(who: String, p: Dictionary, items: Dictionary, coins: int) -> Dictionary:
@@ -405,6 +481,9 @@ func tick() -> void:
 		var r: Dictionary = s.requests[rid]
 		if t >= int(r.expires):
 			s.requests.erase(rid)
+			if r.get("npc", false):
+				_changed()
+				continue
 			var note := "Your request for %s expired" % qty_text(r.item, int(r.qty))
 			if int(r.got) > 0: note += " (%d delivered)" % int(r.got)
 			if int(r.tip_left) > 0: note += ". %d coins of tip returned." % int(r.tip_left)
@@ -414,6 +493,7 @@ func tick() -> void:
 	for txid in s.tx.keys():
 		if t - int(s.tx[txid].get("t", 0)) > TX_KEEP_MINUTES:
 			s.tx.erase(txid)
+	_villager_requests()
 	var before := JSON.stringify(s.goals)
 	goals.tick(t)
 	if JSON.stringify(s.goals) != before:

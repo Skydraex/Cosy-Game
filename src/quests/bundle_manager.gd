@@ -303,8 +303,11 @@ func _grant(r: Dictionary) -> Dictionary:
 	var tk := int(r.get("hearth_tokens", 0))
 	if tk > 0:
 		out.tokens = tk
-		if ItemDB.has("hearth_token"): Inventory.add("hearth_token", tk)
-		else: state().tokens = int(state().tokens) + tk
+		# Hearth Tokens are Social's per-world wallet (spent at the Token Stall). `tokens` = lifetime earned from bundles,
+		# `owed` = not yet paid into a wallet (no Social node yet); paid out as soon as one exists.
+		state().tokens = int(state().tokens) + tk
+		state()["owed"] = int(state().get("owed", 0)) + tk
+		_pay_tokens()
 	if not GameState.profile.has("unlocks") or not (GameState.profile.unlocks is Dictionary): GameState.profile["unlocks"] = {}
 	var un: Dictionary = GameState.profile.unlocks
 	for k in ["recipes", "blueprints"]:
@@ -350,7 +353,17 @@ func _check_unlocks(silent := false) -> void:
 			if not silent:
 				Events.toast.emit("A new page of the Hearthlight Ledger: %s" % String(g.get("name", g.id)), "good")
 	_apply_restorations()
+	_pay_tokens()
 	bundles_changed.emit()
+
+func _pay_tokens() -> void:
+	var owed := int(state().get("owed", 0))
+	if owed <= 0: return
+	var p := quests.get_parent() if quests else null
+	var so: Node = p.get_node_or_null("Social") if p else null
+	if so and so.has_method("credit_tokens") and so.get("client") != null:
+		state()["owed"] = 0
+		so.credit_tokens(owed, "Hearthlight Ledger")
 
 ## Client-side, LOCAL progress only (v9.1). World may add set_restoration later; we call it when present.
 func _apply_restorations() -> void:

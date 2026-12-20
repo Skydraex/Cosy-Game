@@ -48,3 +48,9 @@ Fix: `var pct: float = float(g.progress) / maxf(1.0, float(g.target))`. Integrat
 - Do NOT call the raw engine (`godot.real`) and do not `--import` a fresh copy from scratch.
 - See who is running/waiting: `tools/q.sh`. If your command dies (your own timeout), your engine job is stopped too, so give your timeout room for queue time.
 - Heavy headless logic tests can run on a faster second machine: add `[remote-test] <team>: res://tests/<file>` to team/inbox/build.md (tools/remote_ci.md). Screenshots stay local.
+
+## ✅ [systems] 2026-12-20 18:20 Social playtest pass (Systems team now owns src/social)
+- QA blocker 1: typed `pct` fix confirmed (now line 206); `set_goal_backend(null)` falls back to the no-op base so `goals` is never null.
+- New: villager requests (solo worlds can earn Hearth Tokens), `Social.credit_tokens` (bundle token rewards reach the Token Stall wallet).
+- Fixed: `site.refresh()` on a null site when the host flushed state during `_ready`.
+- Tests (remote machine): social_logic 200/200, systems_social_e2e solo 37/37, co-op host 19/19 + client 17/17, 0 script errors.

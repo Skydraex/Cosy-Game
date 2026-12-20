@@ -45,6 +45,8 @@ func _ready() -> void:
 		GameState.profile["social"] = {}
 	if Net.is_host():
 		core = SocialCore.new(GameState.world.social)
+		core.villager_requests = true
+		core.tick()
 		view = core.public_view()
 		booths = core.booths_view()
 		Net.peer_ready.connect(_on_peer_ready)
@@ -148,12 +150,12 @@ func _on_msg(kind: String, d: Dictionary) -> void:
 		"state":
 			view = d
 			view_changed.emit()
-			site.refresh()
+			if site: site.refresh()
 		"booths":
 			booths = {}
 			for k in d: booths[int(k)] = d[k]
 			booths_changed.emit()
-			site.refresh_booths()
+			if site: site.refresh_booths()
 			_auto_trade_panel()
 		"toast":
 			Events.toast.emit(String(d.get("text", "")), String(d.get("kind", "info")))
@@ -328,6 +330,9 @@ func fulfil(rid: String, item: String, qty: int) -> bool:
 func donate_goal(goal_id: String, items: Dictionary) -> bool:
 	return client.deposit("goal", {"goal": goal_id}, items, 0) != ""
 
+## Hearth Tokens earned elsewhere (Hearthlight Bundle rewards) go into this world's wallet so the Token Stall can spend them.
+func credit_tokens(n: int, why := "") -> void:
+	if n > 0: _send_to_host("token_credit", {"n": n, "why": why})
 func cancel_request(rid: String) -> void: _send_to_host("cancel", {"rid": rid})
 func collect_box() -> void: _send_to_host("collect", {})
 func vendor_buy(item: String, qty := 1) -> void: _send_to_host("vendor_buy", {"item": item, "qty": qty})

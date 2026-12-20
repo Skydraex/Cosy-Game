@@ -31,6 +31,12 @@ there. The owner can take a request down any time (same refund).
 **Anti-abuse:** can't fulfil your own request; per helper per in-game day: ≤ **20** tokens total, ≤ **8** tokens and ≤ 6
 Neighbourliness from any one requester (stops alt/friend farming). Tokens are a host-side wallet per character per world
 (not an item → can't be traded or duped). Deliveries beyond what's needed are handed back.
+**Villager requests (solo-friendly, SPEC v9.1).** The host keeps `VILLAGER_REQUESTS` (2) requests from villagers on the board,
+topped up once per in-game day (`SocialCore._villager_requests`, list `VILLAGER_WANTS`; flag `npc: true` on the request). You fulfil
+them like any request: the villager pays a tip (1.5 × sell value) and you earn Hearth Tokens + Neighbourliness under the same
+daily caps. Nothing goes to a Collection Box. This is how a solo player earns tokens. Off in unit sims (`core.villager_requests`).
+**Tokens from elsewhere.** `Social.credit_tokens(n, why)` (host message `token_credit`, ≤100 per message) pays Hearth Tokens into
+the wallet: Hearthlight Bundle rewards use it (`QuestBundles._pay_tokens`), so bundle tokens are spendable at the Token Stall.
 **Token Stall** (beside the board): 12 exclusive decor items for tokens (`SocialItems.STOCK`).
 **Trading Post.** 4 booths in a pavilion. Trading is only possible at a booth: the first player "opens" it (label
 "Occupied by X", bouncing "Come trade with me!" bubble, a toast invites everyone), the second joins → the trade window
@@ -124,6 +130,11 @@ Fallbacks: board (11,0,15), community board (-11,0,14), post (-17,0,-20), unlock
   commit, D: timeout), replayed messages, save/load (JSON round trip, parked grants, host crash), community goals (donate,
   activity caps, top contributors, completion rewards/effects/unlocks, expiry, rotation, save/load, swapped backend).
   Item and coin **conservation** is asserted after each scenario.
+- `tests/systems_social_e2e.tscn -- --role=solo|host|client` — the REAL Social node, HUD panels and Inventory in a booted world.
+  Solo (37 checks): panels, post/cancel/refund, villager request → tokens → Token Stall, goals (donate, activity, completion,
+  rotation), booth open/leave, saved world reload. Co-op (host 19 + client 17 checks, two processes on localhost): friend fulfils
+  my request, Collection Box, booth trade with lock / unlock-on-change / confirm / atomic swap, friend's goal donation.
+  Run both peers with `--audio-driver Dummy` (two headless engines without it hang on the audio device).
 - `tools/godot.sh --shot /tmp/s_end.png 5 --script=res://tests/social_steps.gd` → `/tmp/s_board3d.png, s_board_ui.png,
   s_community.png, s_tokens.png, s_post3d.png, s_trade_ui.png`.
 

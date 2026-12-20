@@ -88,7 +88,8 @@ func refresh() -> void:
 	var b := _bundles()
 	if b == null or _left == null: return
 	var data := b.get_bundles()
-	var tk := int(b.state().tokens) + (Inventory.count("hearth_token") if ItemDB.has("hearth_token") else 0)
+	var so := get_tree().get_first_node_in_group("social")
+	var tk: int = int(so.tokens()) + int(b.state().get("owed", 0)) if so and so.has_method("tokens") else int(b.state().tokens)
 	_tokens.text = str(tk)
 	if page == "" or not data.any(func(g): return g.id == page):
 		page = ""
