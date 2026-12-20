@@ -33,8 +33,27 @@ for path, kind in ((hair, "hair"), (top, "top")):
         bpy.data.objects.remove(o, do_unlink=True)
 eyez = L["eyes"]["Left"][2]
 c = (0.0, -0.06, eyez - 0.07)
-vs = {"front": 0, "34": 35, "profile": 90, "34r": -35, "profile_r": -90}
-views = [(vs[v], v) for v in os.environ.get("VIEWS", "front,34").split(",")]
+vs = {"front": 0, "34": 35, "profile": 90, "34r": -35, "profile_r": -90, "side": 68, "smile": 0, "smile34": -35}
 res = tuple(int(x) for x in os.environ.get("RES", "480x600").split("x"))
-K.render_views(c, out, views=views, res=res, samples=int(os.environ.get("SAMPLES", "28")), dist=float(os.environ.get("DIST", "1.15")), lens=85)
+K.setup_render(res, int(os.environ.get("SAMPLES", "28")))
+K.lights(c)
+tiles = []
+dist = float(os.environ.get("DIST", "1.15"))
+for v in os.environ.get("VIEWS", "front,34").split(","):
+    for o in obs.values():
+        if o.data.shape_keys:
+            for kb in o.data.shape_keys.key_blocks[1:]:
+                kb.value = 0.0
+    B.set_expr(obs, "smile:1" if v.startswith("smile") else os.environ.get("EXPR", "soft_smile:0.6"))
+    cc_ = list(c)
+    dd = dist
+    if abs(vs[v]) >= 60:
+        cc_[1] -= 0.02
+        dd = dist * 1.1
+    K.camera_at(cc_, vs[v], dd, 85)
+    pth = f"/tmp/eyekit_bust_{v}.png"
+    bpy.context.scene.render.filepath = pth
+    bpy.ops.render.render(write_still=True)
+    tiles.append(pth)
+K.stitch(tiles, out, label=os.environ.get("LABEL"))
 print("done"); sys.stdout.flush(); os._exit(0)
