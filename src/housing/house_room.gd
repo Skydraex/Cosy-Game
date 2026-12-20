@@ -7,11 +7,14 @@ extends Node3D
 ## Positioned at the room centre; rotation = -rot * 90°.
 
 const FURN := {
-	"bed": {"path": "res://assets/kaykit/furniture/bed_single_A.gltf", "scale": 0.72, "box": Vector3(1.15, 0.75, 2.16), "use": "sleep"},
-	"table": {"path": "res://assets/kaykit/furniture/table_small.gltf", "scale": 0.8, "box": Vector3(0.9, 0.8, 0.9)},
-	"chair": {"path": "res://assets/kaykit/furniture/chair_A_wood.gltf", "scale": 0.85, "box": Vector3(0.55, 0.6, 0.55)},
+	# Textured starter set (tools/housing/build_decor.py); "path" = KayKit fallback if the kit GLB is missing.
+	"bed": {"kit": "furn_bed", "path": "res://assets/kaykit/furniture/bed_single_A.gltf", "scale": 0.72, "box": Vector3(1.15, 0.75, 2.16), "use": "sleep"},
+	"table": {"kit": "furn_table", "path": "res://assets/kaykit/furniture/table_small.gltf", "scale": 0.8, "box": Vector3(0.9, 0.8, 0.9)},
+	"chair": {"kit": "furn_chair", "path": "res://assets/kaykit/furniture/chair_A_wood.gltf", "scale": 0.85, "box": Vector3(0.5, 0.6, 0.5)},
+	"dresser": {"kit": "furn_dresser", "box": Vector3(1.0, 0.95, 0.5)},
+	"armchair": {"kit": "furn_armchair", "path": "res://assets/kaykit/furniture/armchair_pillows.gltf", "scale": 0.8, "box": Vector3(0.95, 0.7, 0.85)},
 	"rug": {"path": "res://assets/kaykit/furniture/rug_oval_A.gltf", "scale": 0.78},
-	"lamp": {"path": "res://assets/kaykit/furniture/lamp_standing.gltf", "scale": 0.72, "box": Vector3(0.45, 1.8, 0.45), "light": 2.0},
+	"lamp": {"kit": "furn_lamp", "path": "res://assets/kaykit/furniture/lamp_standing.gltf", "scale": 0.72, "box": Vector3(0.45, 1.8, 0.45), "light": 1.5},
 	"shelf": {"path": "res://assets/kaykit/furniture/shelf_B_large_decorated.gltf", "scale": 0.7},
 	"plant": {"path": "res://assets/kaykit/furniture/cactus_medium_A.gltf", "scale": 0.7},
 	"books": {"path": "res://assets/kaykit/furniture/book_set.gltf", "scale": 0.6},
@@ -301,6 +304,8 @@ func _build_furniture(list: Array) -> void:
 		var def: Dictionary = FURN.get(id, {})
 		if def.is_empty(): continue
 		var kit := String(def.get("kit", ""))
+		if kit != "" and def.has("path") and not HouseKit.has_piece(kit):
+			kit = ""   # kit model missing -> KayKit fallback
 		if kit == "" and not ResourceLoader.exists(String(def.get("path", ""))): continue
 		var holder: Node3D = HouseBed.new() if def.get("use", "") == "sleep" else Node3D.new()
 		holder.name = id.capitalize()

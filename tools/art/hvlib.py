@@ -272,8 +272,8 @@ def ico(r=1.0, subdiv=1, loc=(0, 0, 0), rot=(0, 0, 0), scale=(1, 1, 1)):
     return xf(bm, loc=loc, rot=rot, scale=scale)
 
 
-def rock(r=1.0, subdiv=1, jitter=0.18, seed=1, flat_bottom=True, loc=(0, 0, 0), rot=(0, 0, 0), scale=(1, 1, 1)):
-    """Chunky faceted rock: jittered icosphere, optionally flattened base (sits on z=0)."""
+def rock(r=1.0, subdiv=1, jitter=0.18, seed=1, flat_bottom=True, loc=(0, 0, 0), rot=(0, 0, 0), scale=(1, 1, 1), soft=True):
+    """Chunky rounded rock: jittered icosphere, smooth-subdivided, optionally flattened base (sits on z=0)."""
     rnd = random.Random(seed)
     bm = ico(r, subdiv)
     for v in bm.verts:
@@ -284,6 +284,8 @@ def rock(r=1.0, subdiv=1, jitter=0.18, seed=1, flat_bottom=True, loc=(0, 0, 0), 
                 v.co.z = -0.35 * r
         xf(bm, loc=(0, 0, 0.35 * r))
     bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=0.001 * r)
+    if soft:   # rounded, hand-carved boulder instead of hard triangle facets (AD: nothing faceted)
+        bmesh.ops.subdivide_edges(bm, edges=bm.edges[:], cuts=1, use_grid_fill=True, smooth=0.9)
     return xf(bm, loc=loc, rot=rot, scale=scale)
 
 

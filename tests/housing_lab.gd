@@ -92,12 +92,46 @@ func look(from: Vector3, to: Vector3) -> void:
 func wait(s: float) -> void:
 	await get_tree().create_timer(s, true).timeout
 
+## Review shots of the furnished starter room from inside at eye height, evening light, no stand-in character:
+##   ... res://tests/housing_lab.tscn -- --interior   -> /tmp/hl_v4_a.png, /tmp/hl_v4_b.png
+func run_interior(pid: int, o: Vector3) -> void:
+	stand_in.visible = false
+	stand_in.global_position = o + Vector3(2.25, HouseKit.FLOOR_Y, 2.6)
+	cam.fov = 72
+	GameState.set_time(GameState.day(), 19 * 60 + 30)
+	var sun := get_tree().root.get_node("Main/WorldRoot/Sun") as DirectionalLight3D
+	sun.light_energy = 0.55
+	sun.light_color = Color(1.0, 0.72, 0.5)
+	sun.rotation_degrees = Vector3(-18, -120, 0)
+	var we := get_tree().root.find_child("WorldEnvironment", true, false) as WorldEnvironment
+	if we:
+		we.environment.ambient_light_energy = 0.55
+		we.environment.ambient_light_color = Color(0.72, 0.7, 0.9)
+	housing._update_night(true)
+	for v in [housing.view(pid)]:
+		v.set_night(0.85)
+	look(o + Vector3(3.3, 1.65, 3.95), o + Vector3(1.0, 0.8, 0.9))
+	await wait(1.5)
+	housing.view(pid).set_night(0.85)
+	await snap("/tmp/hl_v4_a.png")
+	look(o + Vector3(0.55, 1.7, 3.95), o + Vector3(3.3, 0.8, 1.1))
+	await wait(1.2)
+	housing.view(pid).set_night(0.85)
+	await snap("/tmp/hl_v4_b.png")
+	look(o + Vector3(3.2, 1.7, 1.2), o + Vector3(0.9, 0.7, 3.6))
+	await wait(1.2)
+	housing.view(pid).set_night(0.85)
+	await snap("/tmp/hl_v4_c.png")
+
 func run() -> void:
 	var pid := 0
 	GameState.world.plots[str(pid)] = {"owner": "Tester", "help": true, "tiles": {}, "buildings": {}}
 	Events.plot_claimed.emit(pid, "Tester")
 	await wait(1.2)
 	var o: Vector3 = HouseView.origin_of(pid)
+	if "--interior" in OS.get_cmdline_user_args():
+		await run_interior(pid, o)
+		return
 	print("[lab] house ", housing.house_data(pid).keys(), " my plot ", housing.my_plot_id())
 	stand_in.global_position = o + Vector3(3.6, 0, 7.2)
 	look(o + Vector3(-3.2, 3.0, 13.0), o + Vector3(2.25, 2.1, 2.5))

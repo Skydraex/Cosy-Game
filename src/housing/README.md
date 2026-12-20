@@ -27,6 +27,14 @@ inner plain wall (flickering light + `Audio.emitter("fire")`).
 two framed paintings, patterned oval rug, blue/pink porch hydrangeas. Furniture ids in `HouseRoom.FURN` (`shelf_books`,
 `herbs`, `frame_a`, `frame_b`, `rug_pattern`, `hydrangea_blue|pink`); the starter house is furnished with all of them
 (existing saves keep their old furniture list). Contact sheet: `python tools/housing/decor_sheet.py out.png`.
+**Starter furniture set** (same script → `assets/custom/housing/furn_*.glb`): `furn_bed` (turned posts, arched headboard,
+patchwork quilt + pillow in fabric_cotton), `furn_table` (turned legs, runner, teapot), `furn_chair` (cushion), `furn_lamp`
+(brass stem, fabric shade, `Bulb` child + warm OmniLight), `furn_dresser` (painted drawers, brass knobs, mirror), `furn_armchair`.
+Furniture faces **+Z** (same as the KayKit pieces it replaces). `HouseRoom.FURN` ids `bed/table/chair/lamp/dresser/armchair` use the
+kit model and fall back to the KayKit path when the GLB is missing. Other systems load them through
+`HouseKit.furniture(name_or_path)` (FarmModels.instance, GameplayAssets.instance and tools/art/render_icons.gd already route
+`res://assets/custom/housing/*` there, so the texture sets are bound). Sheet: `python tools/housing/decor_sheet.py out.png --furn`.
+Eye-height review shots of the starter room: `xvfb-run ... tools/godot.sh ... res://tests/housing_lab.tscn -- --interior` → `/tmp/hl_v4_{a,b,c}.png`.
 Surfaces now bind `plaster_clean` (default plaster), `metal_iron|brass|copper`, `wood_planks_painted` (shutters, tinted),
 `wood_planks_honey` (door), fabric (`hs_cloth`) and `rope`.
 

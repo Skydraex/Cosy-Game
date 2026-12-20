@@ -13,9 +13,10 @@ PAL.update({
 
 
 def cut_gem(r=0.12, col="garnet", segs=8, mat="gloss"):
-    """Brilliant cut: table, crown, girdle, pavilion — faceted on purpose (it's a cut gem), soft bevel on the girdle."""
+    """Brilliant cut: table, crown, girdle, pavilion, with every edge softly rounded."""
     prof = [(0, 0), (r * 0.55, r * 0.55), (r, r * 0.95), (r, r * 1.05), (r * 0.62, r * 1.38), (0, r * 1.38)]
     bm = lathe(prof, segs, phase=math.pi / segs)
+    bevel_all(bm, r * 0.16, 3)      # soft, tumbled edges: reads as a cosy polished gem, not hard low-poly
     return bm
 
 
@@ -24,9 +25,9 @@ def gem_item(name, col, kind="cut"):
     if kind == "cut":
         bm = cut_gem(0.13, col)
         xf(bm, rot=(0, 25, 0), loc=(0, 0, 0.06))
-        m.add(bm, col, mat="shine", smooth=False, surf="smooth")
+        m.add(bm, col, mat="shine", smooth=True, sharp=28, surf="smooth")
         # a little rough matrix rock it sits on
-        m.add(rock(0.09, 1, 0.12, hash(name) & 99, scale=(1.6, 1.2, 0.5)), "stone", smooth=True, sharp=70)
+        m.add(rock(0.09, 1, 0.12, sum(map(ord, name)) % 99, scale=(1.6, 1.2, 0.5)), "stone", smooth=True, sharp=85)
     elif kind == "cabochon":
         m.add(sphere(0.13, 14, 8, loc=(0, 0, 0.0), scale=(1.2, 0.9, 0.55)), col, mat="gloss", surf="smooth")
         m.add(lathe([(0.0, 0.0), (0.17, 0.0), (0.18, 0.03), (0.0, 0.03)], 14, scale=(1.15, 0.85, 1)), "gold", mat="metal")
@@ -35,10 +36,11 @@ def gem_item(name, col, kind="cut"):
         cols = [col, col, "crystal_pink"]
         for k, (dx, dy, h, r, t) in enumerate(((0, 0, 0.24, 0.06, (0, 0)), (0.07, 0.03, 0.17, 0.045, (14, 28)),
                                                (-0.07, 0.02, 0.15, 0.04, (12, -30)), (0.0, -0.07, 0.12, 0.035, (-30, 5)))):
-            bm = lathe([(r * 0.9, 0), (r, 0.02), (r * 0.95, h * 0.75), (0, h)], 6, phase=k * 0.5)
+            bm = lathe([(r * 0.9, 0), (r, 0.02), (r * 0.95, h * 0.75), (r * 0.3, h * 0.96), (0, h)], 6, phase=k * 0.5)
+            bevel_all(bm, r * 0.22, 3)
             xf(bm, rot=(t[0], t[1], 0), loc=(dx, dy, 0.02))
-            m.add(bm, cols[k % 3], mat="shine", smooth=False, surf="smooth")
-        m.add(rock(0.1, 1, 0.12, 4, scale=(1.4, 1.2, 0.5)), "stone_dark", smooth=True, sharp=70)
+            m.add(bm, cols[k % 3], mat="shine", smooth=True, sharp=28, surf="smooth")
+        m.add(rock(0.1, 1, 0.12, 4, scale=(1.4, 1.2, 0.5)), "stone_dark", smooth=True, sharp=85)
     elif kind == "star":
         # starheart: a glowing heart-shaped gem cradled in a starsteel claw setting
         heart = []
@@ -48,7 +50,7 @@ def gem_item(name, col, kind="cut"):
             y = 13 * math.cos(t) - 5 * math.cos(2 * t) - 2 * math.cos(3 * t) - math.cos(4 * t)
             heart.append((x * 0.009, y * 0.009))
         bm = flat_shape(heart, 0.08, rot=(90, 0, 0), loc=(0, 0, 0.17))
-        bevel_all(bm, 0.025, 2, angle=30)
+        bevel_all(bm, 0.034, 4, angle=30)
         m.add(bm, "crystal_pink", mat="shine", smooth=True, surf="smooth")
         m.add(sphere(0.03, 8, 5, loc=(0, 0.05, 0.19)), "starglow", mat="glow")
         for k in range(5):

@@ -66,13 +66,13 @@
  "cooking_station": "res://assets/kaykit/restaurant/stove_single.gltf",
  "scarecrow": "res://assets/custom/farm/scarecrow.glb",
  "lamp_post": "res://assets/custom/farm/lamp_post.glb",
- "bed": "res://assets/kaykit/furniture/bed_single_A.gltf",
- "chair": "res://assets/kaykit/furniture/chair_A_wood.gltf",
- "table": "res://assets/kaykit/furniture/table_medium.gltf",
+ "bed": "res://assets/custom/housing/furn_bed.glb",
+ "chair": "res://assets/custom/housing/furn_chair.glb",
+ "table": "res://assets/custom/housing/furn_table.glb",
  "couch": "res://assets/kaykit/furniture/couch_pillows.gltf",
  "rug": "res://assets/kaykit/furniture/rug_oval_A.gltf",
  "shelf": "res://assets/kaykit/furniture/shelf_B_large_decorated.gltf",
- "lamp": "res://assets/kaykit/furniture/lamp_standing.gltf",
+ "lamp": "res://assets/custom/housing/furn_lamp.glb",
  "potted_plant": "res://assets/kaykit/furniture/cactus_medium_A.gltf",
  "barrel": "res://assets/kaykit/medieval/decoration/props/barrel.gltf",
  "crate": "res://assets/kaykit/medieval/decoration/props/crate_A_big.gltf",
@@ -205,5 +205,7 @@
  "garden_swing": "res://assets/custom/environment/decor/swing.glb",
  "picnic_set": "res://assets/custom/environment/decor/picnic_table.glb",
  "lantern_post_cosy": "res://assets/custom/environment/decor/lantern_post.glb",
- "hydrangea_bush": "res://assets/custom/environment/decor/bush_hydrangea.glb"
+ "hydrangea_bush": "res://assets/custom/environment/decor/bush_hydrangea.glb",
+ "armchair": "res://assets/custom/housing/furn_armchair.glb",
+ "dresser": "res://assets/custom/housing/furn_dresser.glb"
 }

@@ -172,6 +172,20 @@ static func set_night(v: float) -> void:
 
 # ------------------------------------------------------------------ pieces
 ## Instantiate a kit piece (e.g. "wall_window", "roof_5_thatch"). Returns null if missing.
+static func has_piece(name: String) -> bool:
+	return ResourceLoader.exists(DIR + name + ".glb")
+
+## Kit furniture/decor for other systems (Farm build mode, shop previews, icons): textured like the house,
+## painted parts in the default teal. Accepts a kit name or a res:// path into the housing folder. null if missing.
+static func furniture(name_or_path: String, paint := Color(0.243, 0.494, 0.525), plaster := Color(0.96, 0.92, 0.84)) -> Node3D:
+	var n := piece(name_or_path.get_file().get_basename())
+	if n:
+		set_tints(n, paint, plaster)
+	return n
+
+static func is_kit_path(path: String) -> bool:
+	return path.begins_with(DIR)
+
 static func piece(name: String) -> Node3D:
 	_ensure_mats()
 	var path := DIR + name + ".glb"

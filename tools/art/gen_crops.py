@@ -145,7 +145,7 @@ def m_rot(m, rot, loc):
 # ================================================================== TOMATO
 def tomato_fruit(r=0.09, col="tomato", loc=(0, 0, 0)):
     m_parts = []
-    bm = ribbed_ball(r, ribs=6, depth=0.07, segs=12, rings=7, squash=0.85)
+    bm = ribbed_ball(r, ribs=6, depth=0.05, segs=24, rings=12, squash=0.85)
     xf(bm, loc=loc)
     m_parts.append((bm, col))
     star = []
@@ -389,7 +389,9 @@ def pumpkin_item():
 # ================================================================== STRAWBERRY
 def berry(m, s=0.07, loc=(0, 0, 0), col="strawberry", hang=True, seeds=False):
     prof = [(0, 0), (s * 0.35, s * 0.15), (s * 0.75, s * 0.6), (s * 0.95, s * 1.05), (s * 0.8, s * 1.35), (s * 0.4, s * 1.5), (0, s * 1.52)]
-    bm = lathe(prof, 10)
+    bm = lathe(prof, 12)
+    if s > 0.1:      # the bag/icon berry: round it properly
+        bmesh.ops.subdivide_edges(bm, edges=bm.edges[:], cuts=1, use_grid_fill=True, smooth=1.0)
     if hang:
         xf(bm, loc=(0, 0, -s * 1.5))
     xf(bm, loc=loc)
@@ -403,7 +405,7 @@ def berry(m, s=0.07, loc=(0, 0, 0), col="strawberry", hang=True, seeds=False):
             a = k * 2.4
             rr = s * (0.35 + 0.6 * math.sin(math.pi * t * 0.75)) * 0.98
             z = (loc[2] - s * 1.5 if hang else loc[2]) + s * 1.5 * t
-            m.add(sphere(s * 0.06, 4, 2, loc=(loc[0] + rr * math.cos(a), loc[1] + rr * math.sin(a), z), scale=(1, 1, 1.5)), "seedling", grad=False)
+            m.add(sphere(s * 0.06, 6, 4, loc=(loc[0] + rr * math.cos(a), loc[1] + rr * math.sin(a), z), scale=(1, 1, 1.5)), "seedling", grad=False)
 
 
 def trifoliate(m, base, yaw, L, pitch, col):

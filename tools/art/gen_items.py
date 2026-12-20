@@ -36,8 +36,8 @@ def plank_item():
 
 def stone_item():
     m = Model("stone")
-    m.add(rock(0.2, 1, 0.2, 12, scale=(1.2, 1, 0.8)), "stone", smooth=True, sharp=75)
-    m.add(rock(0.1, 1, 0.2, 13, loc=(0.2, 0.08, 0)), "stone_light", smooth=True, sharp=75)
+    m.add(rock(0.2, 1, 0.2, 12, scale=(1.2, 1, 0.8)), "stone", smooth=True, sharp=85)
+    m.add(rock(0.1, 1, 0.2, 13, loc=(0.2, 0.08, 0)), "stone_light", smooth=True, sharp=85)
     return m
 
 
@@ -46,9 +46,9 @@ def ore_item(name, col, col2, seed, mat="metal"):
     rnd = random.Random(seed)
     base = rock(0.19, 1, 0.18, seed, scale=(1.2, 1, 0.85))
     spots = N.face_spots(base, rnd, 4, min_nz=0.0, min_z=0.08)
-    m.add(base, "stone_dark", smooth=True, sharp=75)
+    m.add(base, "stone_dark", smooth=True, sharp=85)
     for k, (c, nrm) in enumerate(spots):
-        m.add(N.nugget(rnd.uniform(0.06, 0.08), seed * 7 + k, c, nrm), col if k % 2 == 0 else col2, mat=mat, smooth=True, sharp=70)
+        m.add(N.nugget(rnd.uniform(0.06, 0.08), seed * 7 + k, c, nrm), col if k % 2 == 0 else col2, mat=mat, smooth=True, sharp=85)
     return m
 
 
@@ -56,22 +56,23 @@ def crystal_item():
     m = Model("crystal")
     cols = ["crystal", "crystal_purple", "crystal_pink"]
     for k, (dx, dy, h, r, tilt) in enumerate(((0, 0, 0.26, 0.07, (0, 0)), (0.08, 0.03, 0.17, 0.05, (10, 25)), (-0.07, 0.04, 0.15, 0.045, (15, -25)), (0.0, -0.08, 0.12, 0.04, (-30, 5)))):
-        bm = lathe([(r * 0.9, 0), (r, 0.02), (r * 0.95, h * 0.75), (0, h)], 6, phase=k * 0.5)
+        bm = lathe([(r * 0.9, 0), (r, 0.02), (r * 0.95, h * 0.75), (r * 0.3, h * 0.96), (0, h)], 6, phase=k * 0.5)
+        bevel_all(bm, r * 0.22, 3)
         xf(bm, rot=(tilt[0], tilt[1], 0), loc=(dx, dy, 0))
-        m.add(bm, cols[k % 3] if k else "crystal", mat="shine", smooth=True, sharp=50)
-    m.add(rock(0.09, 1, 0.2, 4, scale=(1.4, 1.2, 0.5)), "stone_dark", smooth=True, sharp=75)
+        m.add(bm, cols[k % 3] if k else "crystal", mat="shine", smooth=True, sharp=28)
+    m.add(rock(0.09, 1, 0.2, 4, scale=(1.4, 1.2, 0.5)), "stone_dark", smooth=True, sharp=80)
     return m
 
 
 def bar_item(name, col, col_hi):
     m = Model(name)
     # trapezoid ingot
-    bm = box(0.42, 0.2, 0.11, bevel=0.025, seg=2, base=True)
+    bm = box(0.42, 0.2, 0.11, bevel=0.04, seg=4, base=True)
     for v in bm.verts:
         if v.co.z > 0.06:
             v.co.x *= 0.82
             v.co.y *= 0.75
-    m.add(bm, col, mat="shine" if col == "starsteel" else "metal", sharp=75)
+    m.add(bm, col, mat="shine" if col == "starsteel" else "metal", sharp=85, surf="smooth")   # polished cast ingot, no hammer cells
     m.add(box(0.2, 0.06, 0.012, bevel=0.004, loc=(0, 0, 0.112)), col_hi, mat="glow" if col_hi == "starglow" else "metal", grad=False)
     return m
 
@@ -252,9 +253,10 @@ def starsteel_ore():
     base = rock(0.19, 1, 0.18, 31, scale=(1.2, 1, 0.85))
     m.add(base, "elder_bark", smooth=True, sharp=75, surf="stone")
     for k, (dx, dy, h, r, t) in enumerate(((0, 0, 0.2, 0.05, (0, 0)), (0.09, 0.03, 0.13, 0.04, (15, 25)), (-0.08, 0.02, 0.12, 0.035, (10, -30)))):
-        bm = lathe([(r, 0), (r * 0.95, h * 0.7), (0, h)], 6, phase=k)
+        bm = lathe([(r, 0), (r * 0.95, h * 0.7), (r * 0.3, h * 0.96), (0, h)], 6, phase=k)
+        bevel_all(bm, r * 0.22, 3)
         xf(bm, rot=(t[0], t[1], 0), loc=(dx, dy, 0.18))
-        m.add(bm, "starsteel" if k else "starglow", mat="glow" if k == 0 else "shine", smooth=True, sharp=50)
+        m.add(bm, "starsteel" if k else "starglow", mat="glow" if k == 0 else "shine", smooth=True, sharp=28)
     return m
 
 

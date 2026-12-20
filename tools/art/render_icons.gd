@@ -95,7 +95,7 @@ func _aabb(n: Node, xform: Transform3D, acc: Array, pts: Array) -> void:
 
 func _pose_for(id: String, path: String) -> Basis:
 	## Orientation of the model inside the icon. Models face -Z (Godot); we show a 3/4 view.
-	var custom := "/custom/" in path
+	var custom := "/custom/" in path and not ("/custom/housing/" in path)   # housing furniture faces +Z like KayKit
 	var front := PI if custom else 0.0     # custom models face -Z, KayKit ones face +Z
 	var b := Basis(Vector3.UP, front + deg_to_rad(-35.0))
 	if "/tools/" in path:
@@ -118,7 +118,11 @@ func _render(id: String, path: String) -> Image:
 		return null
 	var inst := Node3D.new()
 	holder.add_child(inst)
-	var main: Node3D = (ps as PackedScene).instantiate()
+	var main: Node3D = null
+	if path.begins_with("res://assets/custom/housing/"):
+		main = HouseKit.furniture(path)   # textured furniture: HouseKit binds the texture sets
+	if main == null:
+		main = (ps as PackedScene).instantiate()
 	inst.add_child(main)
 	if id.begins_with("seed_"):
 		# seed packet + a little of the produce in front so each seed reads at a glance

@@ -298,16 +298,34 @@ def build_bed(seed=21):
         p.add(beam((x, 0.3, hz + 0.1), (x, 0.3, fz - 0.1), 0.07, 0.12, 0.02), C("timber_light"), mat="hs_wood", jitter=0.04)
     # mattress
     p.add(rbox((W - 0.16, 0.2, L - 0.2), (0, 0.42, 0), 0.07, 3), rgb("#f4ead6"), mat="hs_cloth", jitter=0.0)
-    # patchwork quilt draped over the lower two thirds, with a turned-down fold
+    # patchwork quilt over the lower two thirds: one flat-coloured, slightly puffed square per patch, draped down the sides
     n0 = len(p.bm.faces)
-    q = rbox((W - 0.08, 0.06, L * 0.66), (0, 0.55, fz - L * 0.33 - 0.06), 0.03, 2)
-    bmesh.ops.subdivide_edges(q, edges=q.edges[:], cuts=3, use_grid_fill=True)
-    for v in q.verts:   # drape down the sides
-        if abs(v.co.x) > W / 2 - 0.1:
-            v.co.y -= 0.12 * (abs(v.co.x) - (W / 2 - 0.1)) / 0.06
-    p.add(q, [1, 1, 1, 0], mat="hs_cloth", jitter=0.0)
-    patch = [lin("#c9584a"), lin("#f2e3c2"), lin("#3f7f86"), lin("#e8b24a"), lin("#8fae74"), lin("#f2e3c2")]
-    recolour_new(p, n0, lambda co: patch[(int((co.x + 1) / 0.19) + 2 * int((co.z + 3) / 0.19)) % len(patch)])
+    ps = 0.18                                   # patch size
+    nxp, nzp = 8, int(L * 0.66 / ps)
+    x0q, z0q = -nxp * ps / 2, fz - 0.04 - nzp * ps
+    q = bmesh.new()
+    def qv(i, j):                               # half-patch grid; odd,odd = patch centre (raised)
+        x, z = x0q + i * ps / 2, z0q + j * ps / 2
+        y = 0.545 + (0.016 if (i % 2 and j % 2) else 0.0)
+        over = abs(x) - (W / 2 - 0.06)
+        if over > 0:
+            y -= min(0.3, over * 2.4); x = math.copysign(W / 2 - 0.06 + over * 0.35, x)
+        return q.verts.new((x, y, z))
+    grid = [[qv(i, j) for j in range(nzp * 2 + 1)] for i in range(nxp * 2 + 1)]
+    for i in range(nxp * 2):
+        for j in range(nzp * 2):
+            q.faces.new((grid[i][j], grid[i][j + 1], grid[i + 1][j + 1], grid[i + 1][j]))
+    bmesh.ops.recalc_face_normals(q, faces=q.faces[:])
+    p.add(q, [1, 1, 1, 0], mat="hs_cloth", jitter=0.0, sharp=180.0)
+    patch = [lin("#dc7f6e"), lin("#f6ead0"), lin("#7fbcb8"), lin("#f0c670"), lin("#aecd94"), lin("#fbf3e2"), lin("#eab0a8")]   # soft pastels: the house shader deepens fabric tints
+    p.bm.faces.ensure_lookup_table()
+    for fi in range(n0, len(p.bm.faces)):
+        f = p.bm.faces[fi]
+        c0 = f.calc_center_median()
+        pi, pj = int((c0.x - x0q) / ps), int((c0.z - z0q) / ps)
+        c = patch[(pi * 3 + pj * 5 + (pi * pj) % 2) % len(patch)]
+        for lp in f.loops:
+            lp[p.cl] = (c[0], c[1], c[2], 1.0)
     p.add(tube([(-W / 2 + 0.03, 0.58, fz - L * 0.66), (W / 2 - 0.03, 0.58, fz - L * 0.66)], 0.05, 10, True, flat=0.7), rgb("#f2e3c2"), mat="hs_cloth", jitter=0.0)
     # puffy pillow
     p.add(blob((0, 0.62, hz + 0.32), (0.4, 0.08, 0.18), 3, 0.03, 4), rgb("#fbf6ec"), mat="hs_cloth", jitter=0.0)
@@ -333,7 +351,7 @@ def build_table(seed=23):
 
 
 def build_chair(seed=25):
-    """Chair facing -Z (sit with your back to +Z). Seat 0.5 m (hv/sit_bench_* clips)."""
+    """Chair (built facing -Z, exported turned to face +Z like the KayKit chair). Seat 0.5 m (hv/sit_bench_* clips)."""
     p = Piece("furn_chair")
     sw, sd, sy = 0.48, 0.46, 0.46
     p.add(rbox((sw, 0.05, sd), (0, sy, 0), 0.02, 2), C("timber_light"), mat="hs_wood", uv="long", jitter=0.03)
@@ -360,7 +378,7 @@ def build_lamp(seed=27):
     p.add(cyl((0, 0.05, 0), (0, 1.45, 0), 0.022, segs=10), C("brass"), mat="hs_brass", jitter=0.0)
     for y in (0.5, 1.0):
         p.add(blob((0, y, 0), (0.04, 0.03, 0.04), 1), C("brass"), mat="hs_brass", jitter=0.0)
-    p.child("Bulb").add(blob((0, 1.5, 0), (0.06, 0.08, 0.06), 2), C("glow"), mat="hs_fire", jitter=0.0)
+    p.child("Bulb").add(blob((0, 1.5, 0), (0.06, 0.08, 0.06), 3), C("glow"), mat="hs_fire", jitter=0.0)
     shade = cyl((0, 1.38, 0), (0, 1.72, 0), 0.3, 0.17, 24, cap=False)
     p.add(shade, rgb("#f2c98a"), mat="hs_cloth", jitter=0.0)
     p.add(cyl((0, 1.38, 0), (0, 1.72, 0), 0.29, 0.16, 24, cap=False), rgb("#f2c98a"), mat="hs_cloth", jitter=0.0)
@@ -401,17 +419,28 @@ def build_dresser(seed=29):
 
 def build_armchair(seed=31):
     p = Piece("furn_armchair")
-    col = rgb("#3f7f86")
+    col = rgb("#79b4b0")
     p.add(rbox((0.95, 0.32, 0.85), (0, 0.3, 0), 0.12, 3), col, mat="hs_cloth", jitter=0.0)                # base
-    p.add(rbox((0.75, 0.12, 0.68), (0, 0.5, -0.03), 0.06, 3), rgb("#5b9aa0"), mat="hs_cloth", jitter=0.0)    # seat cushion
+    p.add(rbox((0.75, 0.12, 0.68), (0, 0.5, -0.03), 0.06, 3), rgb("#9acbc4"), mat="hs_cloth", jitter=0.0)    # seat cushion
     p.add(rbox((0.92, 0.62, 0.22), (0, 0.78, 0.33), 0.12, 3, rot=(-8, 0, 0)), col, mat="hs_cloth", jitter=0.0)  # back
     for x in (-0.44, 0.44):
         p.add(tube([(x, 0.62, -0.38), (x, 0.66, 0.0), (x, 0.66, 0.32)], 0.12, 12, True), col, mat="hs_cloth", jitter=0.0)
     for x in (-0.38, 0.38):
         for z in (-0.32, 0.32):
             p.add(cyl((x, 0.0, z), (x, 0.14, z), 0.04, 0.05, 10), C("timber_light"), mat="hs_wood", jitter=0.0)
-    p.add(blob((0.15, 0.72, 0.12), (0.2, 0.16, 0.08), 3, 0.05, 3), rgb("#e8b24a"), mat="hs_cloth", jitter=0.0)   # cushion
+    p.add(blob((0.15, 0.72, 0.12), (0.2, 0.16, 0.08), 3, 0.05, 3), rgb("#f2cc7a"), mat="hs_cloth", jitter=0.0)   # cushion
     return p
+
+
+def flipped(fn):
+    """Turn a piece 180 deg about Y: catalogue furniture faces +Z like the KayKit set it replaces."""
+    def run():
+        p = fn()
+        for q in [p] + [c for _, c in [(0, c) for c in p.children]]:
+            for v in q.bm.verts:
+                v.co.x, v.co.z = -v.co.x, -v.co.z
+        return p
+    return run
 
 
 def all_jobs():
@@ -423,8 +452,8 @@ def all_jobs():
         "decor_rug": build_rug,
         "decor_hydrangea_blue": lambda: build_hydrangea(13, "blue"),
         "decor_hydrangea_pink": lambda: build_hydrangea(17, "pink"),
-        "furn_bed": build_bed, "furn_table": build_table, "furn_chair": build_chair, "furn_lamp": build_lamp,
-        "furn_dresser": build_dresser, "furn_armchair": build_armchair,
+        "furn_bed": build_bed, "furn_table": build_table, "furn_chair": flipped(build_chair), "furn_lamp": build_lamp,
+        "furn_dresser": flipped(build_dresser), "furn_armchair": flipped(build_armchair),
     }
 
 

@@ -115,12 +115,14 @@ func _set_house(pid: int, h: Dictionary) -> void:
 # ================================================================= starter house
 func make_starter_house(pid: int) -> Dictionary:
 	var room := {"size": 3, "gx": 0, "gz": 0, "rot": 0, "style": default_style(pid), "furn": [
-		{"m": "rug_pattern", "x": 0.15, "z": 0.55, "r": 0.0},
+		{"m": "rug_pattern", "x": 0.2, "z": 0.5, "r": 0.0},
 		{"m": "bed", "x": -1.28, "z": -0.82, "r": 0.0},
-		{"m": "table", "x": 1.15, "z": -0.2, "r": 0.0},
-		{"m": "chair", "x": 1.15, "z": 0.62, "r": 180.0},
-		{"m": "lamp", "x": 1.5, "z": -1.5, "r": 0.0},
-		{"m": "plant", "x": -1.5, "z": 1.55, "r": 30.0},
+		{"m": "dresser", "x": 0.05, "z": -1.66, "r": 0.0},
+		{"m": "table", "x": 1.2, "z": -0.35, "r": 0.0},
+		{"m": "chair", "x": 1.2, "z": 0.45, "r": 180.0},
+		{"m": "chair", "x": 0.42, "z": -0.35, "r": 90.0},
+		{"m": "lamp", "x": 1.6, "z": -1.6, "r": 0.0},
+		{"m": "armchair", "x": -1.3, "z": 1.2, "r": 135.0},
 		{"m": "shelf_books", "x": 1.95, "z": 1.25, "r": 90.0},
 		{"m": "herbs", "x": 1.5, "z": 1.95, "r": 0.0},
 		{"m": "frame_a", "x": -1.28, "z": -1.95, "r": 180.0},
