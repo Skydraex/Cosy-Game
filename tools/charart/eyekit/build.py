@@ -109,7 +109,8 @@ def build_kit(build="soft", iris="green", skin=(0.82, 0.44, 0.31), hair=(0.16, 0
     body.data.materials.clear()
     body.data.materials.append(M["skin"])
     try:
-        body.cycles.shadow_terminator_offset = 0.25
+        body.shadow_terminator_shading_offset = 0.35
+        body.shadow_terminator_geometry_offset = 0.3
     except Exception:
         pass
     # ---- overlays (FacePaint, Lips) share every head key
@@ -134,7 +135,10 @@ def build_kit(build="soft", iris="green", skin=(0.82, 0.44, 0.31), hair=(0.16, 0
     paint, _ = FK.overlay_from(body, co_def, keys, "FacePaint", fp_pred, fp_uv, 0.00025, M["facepaint"])
     # Lips: the vermilion rings themselves (UV: u = x across the mouth, v = 0.5 +- ring / 20 -> canonical lip space)
     lipset = (ring >= 0) & (ring <= 9)
-    lip_faces = {i for i, fc in enumerate(faces) if all(lipset[v] for v in fc)}
+    def _one_side(fc):
+        sides = {bool(upper[v]) for v in fc if ring[v] > 0}
+        return len(sides) <= 1
+    lip_faces = {i for i, fc in enumerate(faces) if all(lipset[v] for v in fc) and _one_side(fc)}
     rv = np.where(upper, 1.0, -1.0) * np.clip(ring, 0, 10) / 20.0
     hw = L["mouth_hw"]
 

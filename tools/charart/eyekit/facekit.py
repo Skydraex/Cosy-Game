@@ -39,17 +39,17 @@ EYE = dict(
     iris=29.0,         # iris angular radius (deg)
     A_in=44.0, A_out=45.0,   # opening half-widths (deg) towards the nose / the temple
     b_in=0.0, b_out=4.0,     # corner heights (deg): outer corner lifted = +3..4 deg tilt
-    Hu=22.5, Hl=28.0,        # upper / lower lid heights above/below the corner line (deg): lid covers ~12 % of the iris, lower lid touches it
+    Hu=23.5, Hl=28.0,        # upper / lower lid heights above/below the corner line (deg): lid covers ~12 % of the iris, lower lid touches it
     pu=0.86, pl=1.08,        # peak position shaping (upper peak slightly inward, lower slightly outward)
     th_u=0.085, th_l=0.050,  # lid margin thickness as a fraction of R (upper ~2.5 mm, lower ~1.5 mm)
-    crease=7.0, under=3.5, corner=5.0,   # skin rim offsets beyond the lid margins (deg)
-    rim_u=1.095, rim_l=1.065,            # skin rim radius (x R): upper crease depth / flush lower lid
+    crease=7.0, under=2.5, corner=4.0,   # skin rim offsets beyond the lid margins (deg)
+    rim_u=1.080, rim_l=1.042,            # skin rim radius (x R): upper crease depth / flush lower lid
 )
 # round 3+: the head is rebuilt from the clean MakeHuman head (cleanhead.py); these shape it (FACE_BRIEF 2.1/2.2)
 FACE = dict(WH=0.725, face_w=1.05,     # face width / head height target -> lower-face compress; cheek-level widening
             jaw_fill=0.0, chin_fill=0.0, cheeks=0.002,
             nose_proj=0.66, nose_w=0.80, nose_turn=11.0, nose_tip_r=0.0060, nose_up=0.0,
-            muzzle_back=0.0025, lip_keep=0.75, upper_v=1.0, lower_v=1.2, upper_back=0.0015, corners=0.0016, smile_curve=0.0034, mouth_w=1.12,
+            muzzle_back=0.0025, lip_keep=0.75, upper_v=1.0, lower_v=1.2, upper_back=0.0015, corners=0.0016, smile_curve=0.0034, mouth_w=1.18,
             lip_up=4.8, lip_lo=6.3)      # vermilion border in edge rings from the mouth line (upper / lower)
 _EYE0, _FACE0 = dict(EYE), dict(FACE)
 # per-build presets (deltas on the defaults above); child = FACE_BRIEF 2.1 child column
