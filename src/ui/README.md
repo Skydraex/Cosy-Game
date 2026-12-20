@@ -64,6 +64,13 @@ calls `Net.local_player().set_input_locked(true)` (if present); closing restores
   rarity stars, milestone markers (25/50/75/100 %). Data in `UiCollection` (`GameState.profile.collection`, saved per character;
   recorded by the HUD on `Events.item_gained`). Milestone *rewards* are not granted yet (needs Quests/Gameplay).
 - Photo mode (key **P** or Pause): `hud/ui_photo_mode.gd`.
+- Visiting Board / Friends (`visiting_board`, `friends`; SPEC v12): players on the server + your friends with a Visit button, and a
+  friends tab (add/remove by character name, `UiFriends`, saved in `GameState.profile.friends`). Travel is delegated to a node in group
+  `home_plots`: `visit(name)`, optional `can_visit(name)`, `go_home()`, `current_plot_owner()`, signal `plots_changed`.
+- **Window close button (P11):** `UiWindow`'s X sits in a Node2D holder added AFTER the card. Controls are hit-tested in tree order
+  (z_index is draw-only), so anything that overlaps a later sibling must come later in the tree or it never gets the click.
+- **Creator / wardrobe preview (P3/P17):** holds a still pose (Idle frozen at frame 0, no breathing/look-around/hair sway; blink only).
+  Idle and Cheer buttons play for a few seconds, then it settles again.
 - Wardrobe: editor in wardrobe mode → `Net.local_player().set_appearance(d)`.
 - Pause: Resume, Invite friends (LAN IPs + port / solo or visitor notes), Settings, Controls, Save & quit
   (`/root/Main.leave_to_menu()`).
@@ -120,6 +127,8 @@ icons call the shared decorator `UiItemIcon.decorate(canvas_item, item_id, rect)
 `bundles_changed`. Tooltips add "Needed for: <bundle>". Shop → Sell asks "Needed for a bundle, sell anyway?" first.
 
 ## Tests
+- `tools/godot.sh --headless res://tests/farm_iso.tscn -- --script=res://tests/ui_click_test.gd` — REAL mouse events: hit-tests every
+  on-screen button in every panel, clicks each panel's X, checks the preview holds still (`[ui_click] pass=N fail=M`).
 - `tools/godot.sh --headless res://tests/farm_iso.tscn -- --script=res://tests/ui_panels_test.gd` — headless logic test:
   storage, permissions, display, collection panels, bundle badge, sell confirm (prints `[ui_test] pass=N fail=M`).
 - `tests/ui_menu_shot.sh [/tmp/prefix]` — boots scenes/main.tscn, walks every menu screen, saves PNGs.

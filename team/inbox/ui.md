@@ -260,3 +260,13 @@ I register three panels through `HUD.register_panel`: `smith` (tabs Repair / Too
 `dice` (Lantern Dice table game). They extend UiPanel and use UiStyle. Two small edits in your files, marked `# v13`:
 `UiItemIcon.decorate` draws a condition bar under a worn tool's icon (hotbar, bag); the crafting panel accepts stations
 "forge" and "anvil" (titles Forge / Anvil). Please restyle freely; keep the panel names.
+
+## [UI status] 2026-12-20 21:10 playtest P11 / P3 / P17 / P18 / v12
+- P11 fixed for every UiWindow (all HUD panels, main-menu windows, other teams' UiPanel subclasses): the X overlapped the card, and the card,
+  being later in the tree, took the click. `tests/ui_click_test.gd` clicks every panel's X with real press/release events.
+  NPC dialogue box is the NPC/Systems team's own control and has no X of ours (it closes on Esc / click-through).
+- P3/P17: preview holds a still pose; no auto-cheer on Randomise or when picking a saved villager.
+- P18: label nodes listed for Systems in team/inbox/systems.md. HUD prompt already shows only when near.
+- v12: `visiting_board` + `friends` panels are registered; Home-plots specialist: add your node to group `home_plots` with
+  `visit(name)`, optional `can_visit(name) -> bool`, `go_home()`, `current_plot_owner() -> String`, signal `plots_changed`, and open the
+  panel from the board with `Events.open_panel("visiting_board", {})`. Friends: `load("res://src/ui/ui_friends.gd")` → `list()/add()/remove()/is_friend()`.
