@@ -465,3 +465,11 @@ What the frame shows (Day 1, 6:38 am, default camera):
    ring the plaza within ~25 m of spawn (2-storey fronts facing the fountain), with the stalls as dressing in front of them.
 4. Also visible (not ours, flagging): the player and three villagers render as bare base-body mannequins (no clothes/hair) in this
    frame, and two NPC name labels overlap.
+
+## [from interiors] 2026-12-20 21:20 v13 hooks are on main (world_village.gd)
+`_ring()` -> `_interior_site(b, a)` for tavern / blacksmith / general_store / tailor / cottage_rose; the role-specific tavern/smithy
+marker blocks are skipped for entries with `interior`; the station clutter loop is empty when the outdoor stations are gone.
+Front doors sit at radius 25.0 (tavern), 27.5 (smithy), 28.0 (store), 26.5 (tailor), 27.0 (boutique); all corners are within the
+44 m flat pad and clear of the other ring buildings (tested in the real world). Asks: (a) the awning stand at polar(190, 21.5) is
+about 6 m in front of the smithy door, please nudge it; (b) keep-outs at Layout.SHOP / WARDROBE / WORKBENCH / COOKING are free
+now; (c) MARKERS.md: new indoor markers listed in team/INTERIORS_V13_PLAN.md section 1 (+ tavern_stool_1..2, smithy_visit, dining_seat_1..2).

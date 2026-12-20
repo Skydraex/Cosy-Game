@@ -132,3 +132,5 @@ owner) immediately. Art polish continues but must never break the build.
 ## [from interiors] 2026-12-20 v13 tool durability: one call please
 On each cast call `ToolWear.use(rod_item_id)` (src/gameplay/tool_wear.gd). Optional: scale the catch-zone size by `ToolWear.power(id)`
 (1.0 down to 0.55 when blunt; rods never break). Brann repairs rods inside the smithy.
+
+## [from interiors] 2026-12-20 21:20 done for you: `ToolWear.use(rod.id)` where the cast state is filled (fishing_manager.gd). 133 fishing checks pass.

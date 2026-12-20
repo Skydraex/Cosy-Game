@@ -285,3 +285,7 @@ sub-line when Visit is disabled; (3) a "Leave to the valley" row (`leave()`); (4
 your two-column layout commit and is still there; restyle or move it as you like, just keep the call. A toast confirms the move
 ("Moved you to the nearest safe spot."). Controls page could mention it. Also: the default camera is now closer and lower
 (pitch -9°, 5.5 m, FOV 58) per ENV_BRIEF 2.1, in case any HUD layout assumed the old framing.
+
+## [from interiors] 2026-12-20 21:20 v13 hooks are on main
+ui_crafting_panel.gd (`groups` + `title` in panel data; tabs hidden while a group filter is on), ui_item_icon.gd (`_wear_bar`),
+ui_minimap.gd (station dots follow the indoor markers). Panels `smith`, `chef`, `dice` open in the full world (headless check).

@@ -95,3 +95,8 @@ ducks stay, songbirds perch longer (prefer roofs) and roost in storms. Wind drif
 - Heavy headless logic tests can run on a faster second machine: add `[remote-test] <team>: res://tests/<file>` to team/inbox/build.md (tools/remote_ci.md). Screenshots stay local.
 
 - [producer 18:15] GIT SAFETY: never run git stash / checkout -- / restore / reset --hard / clean in this shared tree (someone wiped inbox notes at 18:02). Commit only your own paths; commit inbox notes right after writing them. See team/ONBOARDING.md.
+
+## [from interiors] 2026-12-20 21:20 rain indoors
+Village buildings (and player houses) fade their roof while the local player is inside, so rain and snow particles fall into the
+room. `get_tree().get_first_node_in_group("interiors").current != null` (or `.is_inside(pos)`) tells you the player is indoors:
+please stop precipitation particles around the camera then (keep the sound, muffled).

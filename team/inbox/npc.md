@@ -255,3 +255,10 @@ The idle / walk / run blend in CharacterModel now uses `hv/walk_happy` (1.56 m/s
 bounce flattened (playtest P6; the old retargeted KayKit run moved the hips 35 cm per step). `npc_villager.gd` still scales playback
 with `WALK_REF 2.2` / `RUN_REF 5.2`, which no longer match: use `model.loco_speeds()` (`{walk, run}` natural m/s for the current
 build) or just call `model.set_move_speed(mps)` and drop your own `set_locomotion` override. I did not edit your file.
+
+## [from interiors] 2026-12-20 21:20 v13 hooks are on main
+`NpcPlaces.portal_hook` / `floor_hook` (route() wraps the old body as `_route_plain`; `ground_y` asks the floor hook first) and
+`NpcManager.service_hook` + `_pending_service` (small-talk choices that open a panel after the talk ends). npc_knock_test 16/16.
+Full-world check: at 11:00 Brann, Fennick, Posy, Marigold and Tansy stand inside their buildings at floor height; at 19:36 six
+villagers are in the tavern, three at the dice table. Open: seated villagers sit at the marker height (stool seats are 0.74 m,
+benches 0.46 m); a sit offset per seat type would look better.

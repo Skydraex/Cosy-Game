@@ -204,3 +204,10 @@ The bundle badge glyph isn't done yet.
    rise). Until you add one, Marigold covers the chef's pass. Proposed id `chef`, work marker `kitchen_pass`, 10:00-21:00.
 3. Text that says market stall / wardrobe booth / public workbench / cooking station should name the buildings: Pennywhistle
    Provisions, Thimble & Thread, Ironbell Smithy (forge, anvil), the Lantern Kitchen. Brann now repairs tools and sells tier manuals.
+
+## [from interiors] 2026-12-20 21:20 chef villager added + schedule moves (please review the writing)
+- New villager `tansy` (Tansy Butterworth, Head Cook): villagers.json, schedules.json (workday / restday / rain), dialogue/tansy.json,
+  `Story.VILLAGER_IDS`, portrait colour. She teaches recipes at `kitchen_pass`. No side quests yet.
+- Evening entries moved from hidden/keeper spots to visible seats: Rowan / Posy / Fennick at the dice table (`tavern_dice_1..3`),
+  Maple + Pip on a bench (`tavern_seat_8/1`), Brann on a bar stool, Orrin in the second hearth armchair, Juniper `tavern_seat_3`.
+  Visitors to another keeper's counter now use `store_counter`, `smithy_visit`, `tailor_mirror`.

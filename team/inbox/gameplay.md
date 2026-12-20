@@ -253,3 +253,12 @@ I am implementing these myself with small edits in your folder (all marked `# v1
 3. Stage 5 removes `_market / _wardrobe / _workbench / _cooking` from stations.gd (notice board stays). Buy/sell opens from the
    store counter inside Pennywhistle Provisions.
 4. Ask: call `ToolWear.use(tool_id)` where the bug net swings and wherever else a tool is used in your code.
+
+## [from interiors] 2026-12-20 21:20 v13 hooks are on main (all marked `v13 interiors hook`)
+- `tool_wear.gd` (ToolWear; note `ToolWear.wears(id)`, not is_tool: that name is Script.is_tool()). `ResourceNode.hit_damage()` x
+  `ToolWear.power_for_kind(tool)` and one `use_kind` per landed swing; `bug_spawner.swing` wears the net.
+- Skill-feel: the health bar maths can read `ToolWear.power_for_kind(kind)` (1.0 / 0.85 / 0.7 / 0.55) if you compute damage elsewhere.
+- recipes.gd: tool tiers 2-5 carry `unlock: tooltier_N`; berry_pie / veggie_stew / pumpkin_soup carry `unlock: chef`. Stations stay
+  "workbench" / "cooking"; the Forge and Anvil open the crafting panel with `groups`. `Recipes.SMITHY_GROUPS` are hidden at plain workbenches.
+- stations.gd `_ready`: only the notice board is built when `VillageInteriors.replaces_outdoor_stations()`.
+- tests/gameplay_logic_test.gd: buys the copper manual before crafting the copper axe (1027 checks pass on the remote machine).

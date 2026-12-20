@@ -14,3 +14,4 @@ Safe to delete `gitc_sys` (2.3 GB) whenever the disk is needed.
 [remote-test] skillfeel: res://tests/gameplay_logic_test.tscn - regression after v14 changes in resource_node / node_tree / node_rock / resource_manager.
 [remote-test] skillfeel: res://tests/fishing_logic_test.tscn - regression after prepare_catch / grant_catch split and reel-sim species patterns.
 [remote-test] skillfeel: res://tests/integ_parse_check.tscn - all scripts compile (new: node_health_bar.gd, fishing_showcase.gd, fishing_rod_bend.gd).
+[interiors 21:20] ran on the remote machine myself (ci.sh update / test): interiors_lab 253/253, smoke_test + interiors_steps 105/105, gameplay_logic_test PASS, npc_knock_test 16/16, quests_flow_test 80/80, fishing 133/133, parse bad=0 at 54f92a8. integration_playtest: 123 pass / 7 fail (quest_start, soil_build, farming, housing: v12 plots work in progress, none in interiors steps).

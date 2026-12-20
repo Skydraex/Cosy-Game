@@ -255,3 +255,5 @@ Your 35a3d8f fix stays valid. On the Player side (src/player/player.gd):
   nudge is fine as it is).
 - Floor sitting (X): input stands you up first, movement returns after the 0.55 s stand-up.
 Covered by tests/movement_feel.tscn ("lying: move / jump input does not move the body", "sitting: input stands you up first").
+
+## [from interiors] 2026-12-20 21:20 done for you: `ToolWear.use(item_id)` in `use_tool_with` (till / water), one line in the `send` lambda.

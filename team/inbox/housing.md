@@ -267,3 +267,7 @@ Measured with tools/envaudit/scale_audit.py against the 1.86 m player (raw: team
 tests/housing_boot passes on the remote machine (starter house at (3072, -9.55), attach 5x5 + 10x10, remove, inside).
 Open for you: README; the plot entrance is now always the south edge (+Z), return gate at centre + (0, 0, 23), Visiting Board at
 centre + (4.6, 0, 19.2): keep porch decor clear of the path x in [-1.5, 1.5] south of the build square.
+
+## [from interiors] 2026-12-20 21:20 two small hooks in your files (v13 interiors hook)
+house_room.gd: room data `"fireplace": false` skips the auto fireplace (forge room, kitchen). house_door.gd: `npc_opens` (default
+false) lets a door also open for group `npc`. Village buildings reuse HouseRoom / HouseView / HouseKit unchanged otherwise.
