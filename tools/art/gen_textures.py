@@ -322,13 +322,19 @@ def shell():
 
 
 def wing():
-    """Unit-mapped insect wing: branching veins + soft cells."""
-    d1, d2, _ = voronoi(40, 221)
-    veins = np.exp(-((d2 - d1) / 0.01) ** 2)
-    main = np.exp(-((Y - 0.5 - (X - 0.5) * 0.2) / 0.02) ** 2)
-    h = -veins * 0.3 - main * 0.3
-    alb = 0.95 - veins * 0.2 - main * 0.25 + fbm(3, 2, seed=222) * 0.03
-    save("wing", tint(alb), h, 0.4, nstrength=1.5)
+    """Unit-mapped butterfly/moth wing, painted: soft veins fanning from the middle, a pale heart, a darker scalloped
+    edge band with light dots. Radially symmetric so it reads the same whichever way the wing is mapped."""
+    dx, dy = X - 0.5, Y - 0.5
+    r = np.sqrt(dx * dx + dy * dy)
+    a = np.arctan2(dy, dx)
+    veins = np.exp(-((np.abs(((a * 9 / math.pi) % 1.0) - 0.5)) / 0.06) ** 2) * np.clip(r * 3.0, 0, 1) * np.clip((0.4 - r) * 6, 0, 1)
+    edge_r = 0.36 + 0.018 * np.cos(a * 18)
+    band = 1 / (1 + np.exp(-(r - edge_r) / 0.012))
+    dots = np.exp(-(((a * 9 / math.pi) % 1.0 - 0.5) ** 2) / 0.02) * np.exp(-((r - 0.43) / 0.018) ** 2)
+    heart = np.exp(-(r / 0.2) ** 2)
+    alb = 0.86 + heart * 0.1 - veins * 0.1 - band * 0.3 + dots * 0.4 + fbm(3, 2, seed=222) * 0.02
+    h = -veins * 0.12 - band * 0.05
+    save("wing", tint(alb), h, 0.45, nstrength=0.8)
 
 
 SURFACES = [wood, endgrain, bark, metal, leather, rope, cloth, burlap, leaf, foliage, skin, scales, fin, stone, soil,

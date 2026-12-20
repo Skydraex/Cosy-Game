@@ -388,14 +388,21 @@ def pumpkin_item():
 
 # ================================================================== STRAWBERRY
 def berry(m, s=0.07, loc=(0, 0, 0), col="strawberry", hang=True, seeds=False):
-    prof = [(0, 0), (s * 0.35, s * 0.15), (s * 0.75, s * 0.6), (s * 0.95, s * 1.05), (s * 0.8, s * 1.35), (s * 0.4, s * 1.5), (0, s * 1.52)]
-    bm = lathe(prof, 12)
-    if s > 0.1:      # the bag/icon berry: round it properly
-        bmesh.ops.subdivide_edges(bm, edges=bm.edges[:], cuts=1, use_grid_fill=True, smooth=1.0)
+    big = s > 0.1      # the bag/icon berry: a properly round, plump heart shape
+    if big:
+        prof = []
+        for i in range(15):
+            t = i / 14
+            rr = s * 1.0 * (math.sin(math.pi * t ** 0.62) ** 0.9) * (0.55 + 0.45 * t)
+            prof.append((0.0 if i in (0, 14) else rr, s * 1.5 * t))
+        bm = lathe(prof, 28)
+    else:
+        prof = [(0, 0), (s * 0.35, s * 0.15), (s * 0.75, s * 0.6), (s * 0.95, s * 1.05), (s * 0.8, s * 1.35), (s * 0.4, s * 1.5), (0, s * 1.52)]
+        bm = lathe(prof, 12)
     if hang:
         xf(bm, loc=(0, 0, -s * 1.5))
     xf(bm, loc=loc)
-    m.add(bm, col)
+    m.add(bm, col, sharp=85.0 if big else 40.0)
     top = (loc[0], loc[1], loc[2] if hang else loc[2] + s * 1.5)
     for i in range(5):
         m.add(leaf(s * 0.7, s * 0.4, 0.008, 2, bend=0, fold=0.1, rot=(-10, 0, i * 72), loc=top), "leaf_dark", grad=False)
@@ -404,6 +411,8 @@ def berry(m, s=0.07, loc=(0, 0, 0), col="strawberry", hang=True, seeds=False):
             t = 0.2 + 0.7 * ((k * 0.37) % 1)
             a = k * 2.4
             rr = s * (0.35 + 0.6 * math.sin(math.pi * t * 0.75)) * 0.98
+            if big:
+                rr = s * (math.sin(math.pi * t ** 0.62) ** 0.9) * (0.55 + 0.45 * t) * 0.99
             z = (loc[2] - s * 1.5 if hang else loc[2]) + s * 1.5 * t
             m.add(sphere(s * 0.06, 6, 4, loc=(loc[0] + rr * math.cos(a), loc[1] + rr * math.sin(a), z), scale=(1, 1, 1.5)), "seedling", grad=False)
 
