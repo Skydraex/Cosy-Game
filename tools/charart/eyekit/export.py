@@ -116,7 +116,7 @@ def export_all(build, arm, body, obs, L, frames):
         if o.data.shape_keys:
             for kb in o.data.shape_keys.key_blocks:
                 kb.value = 0.0
-    move_eye_bones(arm, frames)
+    # eyeballs are rigid to Head (the body skeleton's eye bones sit elsewhere; skins bind by bone name in the loader)
     # glTF has no transmission in Godot's importer path: ship the cornea as a faint glossy alpha shell
     cm = bpy.data.materials.get("kit_cornea")
     if cm:
@@ -132,8 +132,7 @@ def export_all(build, arm, body, obs, L, frames):
     eyes = []
     for name, o in obs.items():
         if name.startswith(("Eye", "Cornea", "Catchlights")):
-            side = "Left" if name.endswith("Left") else "Right"
-            FK.rigid_to(o, arm, side + "Eye")
+            FK.rigid_to(o, arm, "Head")
             eyes.append(o)
         elif name.startswith(("Lid", "Liner", "Lashes", "LashLower")):
             FK.rigid_to(o, arm, "Head")
@@ -163,7 +162,8 @@ def export_all(build, arm, body, obs, L, frames):
         coords="Blender (Z up, -Y forward); glTF/Godot: x, z, -y",
         eye_radius_m=FK.EYE["R"],
         eye_centres={F.side: [round(float(x), 5) for x in F.C] for F in frames},
-        eye_bone_heads_moved_to_centres=True,
+        eye_bone_heads_moved_to_centres=False, mouth_half_width=round(float(L["mouth_hw"]), 5),
+        measure={k: float(v) for k, v in L.get("measure", {}).items()}, canon=L.get("canon"),
         mouth_line=[round(float(x), 5) for x in L["mouth"]],
         eye_params=FK.EYE, face_params=FK.FACE, brow_params=FK.BROW,
         shape_keys=keys,
