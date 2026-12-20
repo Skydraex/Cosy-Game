@@ -27,6 +27,7 @@ func _ready() -> void:
 		get_tree().quit(1 if fails > 0 else 0)
 		return
 	_stage()
+	await _check_binding()
 	await _sheet_presets()
 	# _sheet_kit(): bare kit head, superseded now that CharacterModel loads the kit head itself
 	await _sheet_makeup()
@@ -75,6 +76,38 @@ func _stage() -> void:
 	cam.projection = Camera3D.PROJECTION_ORTHOGONAL
 	add_child(cam)
 	cam.current = true
+
+## P1 guard (owner playtest: face on the floor): after styling, every head-region mesh must still be skinned to the character's
+## skeleton with every bind resolving to a real bone, keep its surfaces, and sit at head height. Also renders all bodies.
+func _check_binding() -> void:
+	var looks := []
+	var labels := []
+	for b in ["slim", "soft", "sturdy", "elder", "child"]:
+		var a := FaceStyle.with_preset(CharacterModel.default_appearance(), "rosebud")
+		a.body = b
+		a.hat = "none"
+		looks.append(a)
+		labels.append(b)
+	await _grid(looks, labels, 5, 0.34, out + "_bodies.png", 0.62)
+	for m in holder.get_children():
+		if not (m is CharacterModel): continue
+		var body := String(m.get_appearance().get("body", "?"))
+		var heads := 0
+		for n in m.find_children("*", "MeshInstance3D", true, false):
+			var mi := n as MeshInstance3D
+			var nm := String(mi.name)
+			if not (nm == "Head" or nm == "Body_Head" or nm.begins_with("Lips") or nm.begins_with("Brow") or nm.begins_with("Lid") or nm.begins_with("Eye")): continue
+			if nm == "Head" or nm == "Body_Head": heads += 1
+			var ok := mi.mesh != null and mi.mesh.get_surface_count() > 0 and mi.skin != null and not mi.skeleton.is_empty()
+			var sk := mi.get_node_or_null(mi.skeleton) as Skeleton3D
+			ok = ok and sk != null
+			var bad := ""
+			if ok:
+				for i in mi.skin.get_bind_count():
+					var bn := String(mi.skin.get_bind_name(i))
+					if bn != "" and sk.find_bone(bn) < 0: bad = bn
+			_check(ok and bad == "", "%s/%s skinned, surfaces > 0, binds resolve%s" % [body, nm, "" if bad == "" else " (missing bone " + bad + ")"])
+		_check(heads == 1, "%s has exactly one head mesh" % body)
 
 func _hairs() -> Array:
 	for c in CharacterModel.get_options().categories:

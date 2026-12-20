@@ -811,8 +811,11 @@ static func _prepare(mi: MeshInstance3D, fr: Dictionary) -> void:
 	mi.set_meta("fc_src", src)
 	_swap_mesh(mi, out)
 
+## Kill switch: false = never touch a mesh (materials only; makeup/brow/eye-shape layers that need face coords stay off).
+static var rebuild_meshes := true
+
 static func _no_rebuild() -> bool:
-	return DisplayServer.get_name() == "headless"
+	return not rebuild_meshes or DisplayServer.get_name() == "headless"
 
 ## Swap the mesh but keep the instance's blend-shape weights (names are preserved; new keys are appended).
 static func _swap_mesh(mi: MeshInstance3D, mesh: Mesh) -> void:
