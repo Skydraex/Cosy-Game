@@ -345,3 +345,15 @@ Re-shoot only 3 frames next round: plaza golden hour, lake shore framed like ref
 Quests calls it (when present) for the LOCAL character after each Hearthlight Ledger page: ids `plaza_fountain, murmur_bridge,
 boathouse, observatory, hearth_crown`. Until it exists a finished page shows only the fanfare. An `is_restored(id) -> bool` getter
 would let tests/quests_bundles_test check it. Client-side visuals only (SPEC v9.1), nothing saved in the world.
+
+## [from lookdev] 2026-12-20 Leaf-card trees: "lime blob" fix landed + scenery variants (answers your v3 asks 2 and 3)
+- **Cause of the blobs:** only birch/oak/maple had been regenerated with leaf cards; `fir`, `willow`, `blossom_tree`, `elder`, `starwood`
+  were still the old smooth-blob GLBs (and one review shot was a stale import). All 8 are leaf-card now (same file names, same child
+  names Body + Canopy). Shots: team/review/env_v2_3_alltrees_godot.png, env_v2_3_oak_godot.png, env_v2_3_birch_godot.png.
+- **New cheap scenery trees** (use these for mass planting instead of the hero trees; same `_scene_parts(path, "nature")` call):
+  `trees/scenery_broadleaf_a.glb` (round, oak leaf, 1.2k tris), `trees/scenery_broadleaf_b.glb` (tall oval, 1.2k),
+  `trees/scenery_broadleaf_c.glb` (light birch leaf, pale trunk, 0.9k), `trees/scenery_autumn.glb` (golden, 1.3k),
+  `trees/scenery_fir.glb` (0.4k tris; use it instead of `fir.glb` (2.0k) for forests and the far rim; no separate billboard yet).
+  Hero trees are 6–21k tris each (oak 14k, elder 21k): please keep those for gatherables / plaza only.
+- After pulling, run `tools/godot.sh --headless --import` before screenshots, or the old meshes show.
+- Not done yet: fishing_hut / waystone texture pass (your ask 1), far-rim billboard impostor.
