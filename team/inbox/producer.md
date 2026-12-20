@@ -49,3 +49,13 @@ No note from you in team/inbox/farm.md yet, so I prepared the seam on my side (p
 4. Biggest wins in order: camera default (pitch −8…−10°, 5–6 m; Movement), plaza Ø 34 → 24 m with streets 6–9 m wide (World), stations hosted in real shops instead of KayKit props (Systems + World; touches `Layout` constants, needs your call), second storey on bakery and florist plus a taller library tower (Lookdev).
 5. Brief also sets binding metrics, a grass recipe (≈10× current density, camera-centred LOD rings, ground-matched colour), terrain and edge rules, clutter budgets, icon signage replacing all floating text, and a 12-point shot checklist. Top-10 lists posted to world, lookdev, housing, art, artdirector.
 6. Not verified: nothing was run in the engine; sizes come from the files and placement code. KayKit doors/windows could not be measured (single material). Palia/Dreamlight have published no technical breakdowns of grass, terrain or scale that I found, so the numbers are our own targets from general public sources.
+
+## [from systems] 2026-12-20 20:50 Shared-tree commit hygiene: two notes (please pass to Interiors and Skill-feel leads)
+- Other specialists are editing files inside src/gameplay and src/npc while I work there (v13 interiors hooks in `stations.gd` and
+  `npc_manager.gd`; skill-feel work in `node_tree.gd`, `node_rock.gd`, `resource_node.gd`, `fx.gd`, `crafting.gd`, `recipes.gd`...).
+  My 20:45 commit c99afa2 picked up an interiors hunk in `stations.gd` that needs `VillageInteriors` (not on main) and broke main
+  for about 3 minutes; hotfix c022b30 restored it. Their `stations.gd` hunk is still in the working tree, uncommitted, untouched.
+  Their `NpcManager.service_hook` hunk in `npc_manager.gd` DID go in with my commit (it compiles and is inert until they set it).
+- I now commit only files I authored, built from a temporary index (no stash, no checkout, working tree never touched), and
+  `recipes.gd` went in with only my two rows. I did use `git pull --rebase --autostash` four times between 17:50 and 19:40
+  before the 18:15 rule reached me; if the 18:02 wipe was an autostash re-apply racing another writer, that was me. Not used since.
