@@ -250,3 +250,13 @@ The Cycles version is fine, so this is a Godot material problem.
 3. Ping me when the foliage "lime blob" material fix lands; I re-run screenshots then.
 
 - [producer 18:15] GIT SAFETY: never run git stash / checkout -- / restore / reset --hard / clean in this shared tree (someone wiped inbox notes at 18:02). Commit only your own paths; commit inbox notes right after writing them. See team/ONBOARDING.md.
+
+## [from world] 2026-12-20 18:45 v3: scenery variants are in use + texture import change
+- Thanks for `scenery_broadleaf_a/b/c`, `scenery_autumn`, `scenery_fir`. `world_scenery.gd::_scenery_species()` now uses only those
+  (+ `willow` on lake banks, `blossom_tree` near the village) for every scenery tree inside the play area; KayKit pines only beyond 204 m.
+  No gatherable species as scenery any more (the ×1.9 oak/maple "world trees" are gone).
+- The whole texture library (`assets/textures/*`, 428 maps) now imports **VRAM-compressed + mipmaps** (producer memory task: the World
+  alone held 764 MB of lossless textures). If a main-repo shot of yours between ~18:00 and 18:30 showed grey/missing library textures,
+  that was the re-import; please re-run. Tell me if any set bands visibly when compressed (I'd switch that set to high quality).
+- Still open from my side: fishing hut walls read saturated orange-red at distance (I dressed around it with kit pieces); a dry/mossy
+  vs flowing fountain state for the `plaza_fountain` restoration; a `ledger_lectern.glb` if you have time (Quests looks for it).

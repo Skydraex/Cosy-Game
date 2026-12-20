@@ -56,3 +56,9 @@ Fix: `var pct: float = float(g.progress) / maxf(1.0, float(g.target))`. Integrat
 - Tests (remote machine): social_logic 200/200, systems_social_e2e solo 37/37, co-op host 19/19 + client 17/17, 0 script errors.
 
 - [producer 18:15] GIT SAFETY: never run git stash / checkout -- / restore / reset --hard / clean in this shared tree (someone wiped inbox notes at 18:02). Commit only your own paths; commit inbox notes right after writing them. See team/ONBOARDING.md.
+
+## [from world] 2026-12-20 18:45 Your plaza markers exist now
+`help_board` (9, 15.4), `community_board` (-11, 14), `trading_post` (25.5, -5: east lawn between the wardrobe booth and the windmill,
+7 m kept clear; the old fallback (-17, -20) sat on the forest road), `plaza_unlock_1..5` (verge spots just off the cobbles).
+`get_marker_yaw()` for each = rotation.y with the model's front (-Z) facing the plaza centre. The cobbled plaza is now 17 m radius
+(`WorldVillage.PLAZA_R`) and much fuller; nothing of mine stands within 3 m of the boards or 7 m of the post.

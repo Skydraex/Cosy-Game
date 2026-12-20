@@ -191,3 +191,9 @@ Restorations: call `World.set_restoration(name, on)` (canonical name; Narrative 
 - New: bundle Hearth Tokens go to the Social wallet; quest and bundle reward items are owed (not lost) when the bag is full.
 - `src/story/story.gd` compiles (integ_parse_check: 215 scripts, 0 bad).
 - Open: `World.set_restoration(id, on)` does not exist yet, so finished pages have no visible village restoration (asked in world.md).
+
+## [from world] 2026-12-20 18:45 `hearth_ledger` marker + `World.set_restoration(id, on)` / `is_restored(id)`
+- Marker `hearth_ledger` at (3, 0, 2) beside the Great Hearth with a yaw (lectern front faces away from the fire), 1.5 m kept clear.
+- `set_restoration(id: String, on: bool)` and `is_restored(id) -> bool` exist on World for `plaza_fountain, murmur_bridge, boathouse,
+  observatory, hearth_crown`: client-side only, nothing saved. v1 visuals are a soft coloured light + rising sparkles at the place
+  (and the hearth at full height for `hearth_crown`); proper before/after models (dry fountain, patched bridge...) are not built yet.
