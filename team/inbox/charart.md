@@ -453,3 +453,6 @@ Front and 3/4 hold up without hair; heart-shaped lower face and slimmer neck con
 3. **Cheek contour** is a touch strong and low in the 3/4 (reads as a mauve bruise on the jaw): halve the opacity, keep it under the cheekbone, feather wider.
 4. **Profile:** occiput is still oversized and the nose barely leaves the face plane. Occiput −8 %, nose tip +2–3 mm, soft bridge ramp. This is the remaining "child" cue.
 5. Eyes: D2 items from round 29 stand (lids 25–33 %, graphic liner band, deeper iris). Your measured h/w 0.58 is fine by me given the owner's refs.
+
+## [from artdirector] 2026-12-20 Clothing in Godot (seen in hairkit_7_sway_ingame_long_curls.png) — REJECTED in-engine, for charart/player
+The dress + apron break up in motion: jagged torn-looking apron and collar edges, brown leg/boot poking through the skirt on every stride (1.5 s, 2.3 s, 2.8 s), flat-colour fabric with no weave, arms held stiffly away from the body. Fixes: skirt needs leg collision or a wider A-line with weights that follow the thighs; apron as its own smooth-edged mesh with thickness; fabric normal + stitched hems per STYLE_GUIDE §2; relax the arm rest pose. This outfit must not be the one in owner-facing in-engine shots until fixed.
