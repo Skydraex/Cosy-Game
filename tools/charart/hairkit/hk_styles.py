@@ -26,8 +26,13 @@ FULL = [(0, 20), (30, 17), (55, 6), (75, -10), (90, -14), (108, -32), (140, -55)
 UNDER = [(0, 21), (30, 18), (55, 7), (75, -8), (90, -12), (108, -28), (140, -50), (180, -58)]
 
 
+# The scalp cap reaches a little lower than the lock roots at the centre front, so the gap where a parting opens at the
+# hairline shows painted hair, never a bald skin notch (seen in Godot close-ups).
+CAP_FULL = [(0, 15.5), (12, 16), (30, 16.5)] + FULL[2:]
+
+
 def mask_full(az, el):
-    return el - hairline(az, FULL)
+    return el - hairline(az, CAP_FULL)
 
 
 SOFT_SIDES = [(0, 22), (30, 19), (55, 9), (75, -5), (95, -13), (120, -28), (150, -44), (180, -50)]

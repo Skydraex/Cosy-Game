@@ -1,24 +1,26 @@
-// Hearthvale hair kit material (lock hair from tools/charart/hairkit).
+// Hearthvale hair kit material (lock hair from tools/charart/hairkit). Works in Compatibility and Forward+.
 // Painted look: COLOR.rgb = baked value (dark roots -> light tips, inner layers darker, +-5 % per lock),
 // COLOR.a = HAIR MASK (1 = recolour with `albedo` = the look's hair_color). UV.x runs root->tip along each lock,
-// so TANGENT = strand direction -> a soft two-lobe anisotropic highlight band (Kajiya-Kay), no strand/knit normal map.
+// so TANGENT = strand direction -> ONE soft sheen band across the locks (Kajiya-Kay), no strand/knit normal map.
+// No rim light and no sharp per-lock glints: those drew pale scratch lines along every lock edge.
 shader_type spatial;
 render_mode blend_mix, depth_draw_opaque, cull_back;
 
 #include "res://src/lookdev/shaders/lookdev_common.gdshaderinc"
 
 uniform vec4 albedo : source_color = vec4(0.48, 0.29, 0.17, 1.0);   // hair colour (recolour here)
-uniform vec4 tip_tint : source_color = vec4(1.0);                    // optional ombre at the tips
+uniform vec4 tip_tint : source_color = vec4(1.0);                    // second colour for ombre / dark roots
 uniform float tip_tint_amount : hint_range(0.0, 1.0) = 0.0;
-uniform float roughness : hint_range(0.0, 1.0) = 0.45;
-uniform float spec_primary : hint_range(0.0, 2.0) = 0.45;           // bright, slightly shifted toward the tip
-uniform float spec_secondary : hint_range(0.0, 2.0) = 0.35;         // broader, tinted by the hair colour
-uniform float shift_primary = 0.10;
-uniform float shift_secondary = -0.15;
-uniform float gloss_primary = 60.0;
-uniform float gloss_secondary = 14.0;
-uniform float wrap : hint_range(0.0, 1.0) = 0.3;
-uniform float sheen : hint_range(0.0, 1.0) = 0.15;
+uniform float tip_mix : hint_range(0.0, 1.0) = 0.0;                  // 0 = multiply by tip_tint (old), 1 = blend to tip_tint
+uniform float tip_start : hint_range(0.0, 0.9) = 0.35;               // where along the lock the second colour starts
+uniform float value_contrast : hint_range(0.0, 1.5) = 1.0;           // strength of the painted root->tip / layer value
+uniform float roughness : hint_range(0.0, 1.0) = 0.6;
+uniform float sheen_strength : hint_range(0.0, 2.0) = 0.55;          // the soft band
+uniform float sheen_width : hint_range(2.0, 60.0) = 9.0;             // higher = narrower band
+uniform float sheen_shift = 0.08;                                    // slides the band toward the tips (+) or roots (-)
+uniform float sheen_tint : hint_range(0.0, 1.0) = 0.65;              // 1 = band takes the hair colour, 0 = white
+uniform float back_glow : hint_range(0.0, 1.0) = 0.12;               // broad, hair-coloured second lobe (depth)
+uniform float wrap : hint_range(0.0, 1.0) = 0.35;
 
 varying vec3 v_tan;
 varying float v_t;
@@ -30,28 +32,28 @@ void vertex() {
 void fragment() {
 	float mask = COLOR.a;
 	vec3 hair = albedo.rgb;
-	hair = mix(hair, hair * tip_tint.rgb, tip_tint_amount * smoothstep(0.35, 1.0, v_t));
-	ALBEDO = mix(vec3(1.0), hair, mask) * COLOR.rgb;
+	float g = tip_tint_amount * smoothstep(tip_start, 1.0, v_t);
+	hair = mix(mix(hair, hair * tip_tint.rgb, g), mix(hair, tip_tint.rgb, g), tip_mix);
+	vec3 val = mix(vec3(1.0), COLOR.rgb, value_contrast);
+	ALBEDO = mix(vec3(1.0), hair, mask) * val;
 	ROUGHNESS = roughness;
-	SPECULAR = 0.25;
+	SPECULAR = 0.0;          // no engine specular: the sheen band below is the only highlight
 	v_tan = normalize(TANGENT);
 }
 
 void light() {
+	// soft wrapped diffuse from the shared painterly ramp, rim switched off (rim_mult = 0)
+	vec3 spec_unused = vec3(0.0);
 	ld_light(NORMAL, LIGHT, VIEW, LIGHT_COLOR, ATTENUATION, LIGHT_IS_DIRECTIONAL,
-			wrap, 0.0, vec3(0.0), 1.0, DIFFUSE_LIGHT, SPECULAR_LIGHT);
-	vec3 T = normalize(v_tan);
+			wrap, 0.0, vec3(0.0), 0.0, DIFFUSE_LIGHT, spec_unused);
+	vec3 T = normalize(v_tan + NORMAL * sheen_shift);
 	vec3 H = normalize(LIGHT + VIEW);
-	vec3 T1 = normalize(T + NORMAL * shift_primary);
-	vec3 T2 = normalize(T + NORMAL * shift_secondary);
-	float d1 = dot(T1, H);
-	float d2 = dot(T2, H);
-	float s1 = pow(sqrt(max(0.0, 1.0 - d1 * d1)), gloss_primary);
-	float s2 = pow(sqrt(max(0.0, 1.0 - d2 * d2)), gloss_secondary);
-	float lit = smoothstep(-0.05, 0.4, dot(NORMAL, LIGHT)) * ATTENUATION;
-	SPECULAR_LIGHT += LIGHT_COLOR / PI * (vec3(s1 * spec_primary) + s2 * spec_secondary * ALBEDO) * lit;
-	if (sheen > 0.0) {
-		float ndv = clamp(dot(NORMAL, VIEW), 0.0, 1.0);
-		SPECULAR_LIGHT += LIGHT_COLOR / PI * pow(1.0 - ndv, 4.0) * sheen * ATTENUATION * ALBEDO;
-	}
+	float th = dot(T, H);
+	float sin_th = sqrt(max(0.0, 1.0 - th * th));
+	float band = pow(sin_th, sheen_width);
+	float glow = pow(sin_th, max(2.0, sheen_width * 0.3));
+	// fade the band on faces turned from the light and at grazing view angles (lock edges): no streaks
+	float facing = smoothstep(0.0, 0.55, dot(NORMAL, LIGHT)) * smoothstep(0.1, 0.6, dot(NORMAL, VIEW));
+	vec3 band_col = mix(vec3(1.0), min(ALBEDO * 2.2 + 0.06, vec3(1.0)), sheen_tint);
+	SPECULAR_LIGHT += LIGHT_COLOR / PI * ATTENUATION * facing * (band * sheen_strength * band_col + glow * back_glow * ALBEDO);
 }
