@@ -18,6 +18,9 @@ for name, x, z in items:
     for o in [o for o in bpy.data.objects if o not in before]:
         if o.parent is None:
             o.location = (x, z, 0)
+            if name in ("furn_chair", "furn_dresser", "furn_armchair"):   # these face +Z (KayKit convention): turn to camera
+                o.rotation_mode = "XYZ"
+                o.rotation_euler = (o.rotation_euler[0], o.rotation_euler[1], math.pi)
         if o.type == "MESH":
             for s in o.material_slots:
                 if s.material:
