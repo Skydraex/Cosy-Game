@@ -46,12 +46,15 @@ static func visible_centre(c: Control, view: Rect2) -> Vector2:
 	return r.get_center()
 
 static func audit_buttons(root: Window, panel: Control, name: String) -> void:
-	var view := Rect2(Vector2.ZERO, Vector2(root.size))
+	var view := root.get_visible_rect()
+	if view.size.x < 100.0: view = Rect2(Vector2.ZERO, Vector2(1600, 900))
 	var total := 0
+	var seen := 0
 	var bad := []
 	for b in panel.find_children("*", "BaseButton", true, false):
 		var btn := b as BaseButton
 		if not btn.is_visible_in_tree() or btn.disabled or btn.mouse_filter == Control.MOUSE_FILTER_IGNORE: continue
+		seen += 1
 		var c := visible_centre(btn, view)
 		if c == Vector2.INF: continue
 		total += 1
@@ -60,7 +63,7 @@ static func audit_buttons(root: Window, panel: Control, name: String) -> void:
 		if over == null or not (over == btn or btn.is_ancestor_of(over)):
 			var label := String(btn.text) if btn is Button and String(btn.text) != "" else String(btn.name)
 			bad.append("%s (blocked by %s)" % [label, str(over.get_path()) if over else "nothing hovered"])
-	check(bad.is_empty(), "%s: all %d visible buttons take the mouse%s" % [name, total, "" if bad.is_empty() else " -> " + ", ".join(bad.slice(0, 6))])
+	check(bad.is_empty() and total > 0, "%s: all %d on-screen buttons take the mouse (%d enabled in the panel, view %s)%s" % [name, total, seen, str(view.size), "" if bad.is_empty() else " -> " + ", ".join(bad.slice(0, 6))])
 
 static func run(tree: SceneTree) -> void:
 	var root := tree.root
