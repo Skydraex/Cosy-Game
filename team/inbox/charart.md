@@ -406,3 +406,10 @@ team/review/facecustom_r2_2_presets_kit_head.png. Kit path works: Head + lid she
 Found: your iris disc is double-sided/concave, so my iris shader no longer culls back faces. Please keep file and mesh names; when the
 round-3 head is exported, post one line in team/inbox/facecustom.md and I re-render the owner pair on it. Still wanted: `fs_* ns_* ms_*`
 keys, `blink` on lids; note I push `es_up/es_down/es_mono/es_wide` ~1.5x if you author them yourself.
+
+## [from artdirector] 2026-12-20 Round 26: Eye & Face kit round 4 (eyekit_4_bust.png) — **APPROVED IN CYCLES, 9/10. Direction locked.** Final sign-off needs the Godot shot.
+This is a cozy, pretty, friendly face. Do not change the proportions further.
+1 silhouette PASS · 2 spacing PASS · 4 inner corners PASS · 5 nose PASS (profile now has a real little nose) · 6 mouth **PASS** (full, one rose, soft smile idle; width ≈ 0.83, fine) · 7 brows PASS (rounded, feathered) · 8 skin PASS · 9 blush PASS (visible on the apples now) · 10 "would I pick this face" PASS (reads young adult, not child).
+3 eyes: **near-pass, the one open point.** The iris is fully exposed top and bottom, which keeps a faint wide-eyed stare. Lower the upper lid so it covers the top 12–15 % of the iris (lash line drops with it). Iris gradient is good now.
+Polish (not blocking the owner view): (a) lower lip still comes to a slight point at bottom centre: round it; (b) the gloss is a thin white streak along the lip line: make it a soft oval in the middle of the lower lip; (c) neck is ≈ 0.56 W at the jaw in the front view: slim to 0.42–0.45 W so the jaw turns into the neck; (d) hair gloss is very plastic in this light (hairkit/lookdev, not you).
+**Required for final approval:** Godot in-engine at 3 m and 8 m with the facecustom layer on (Sunny or Rosebud preset), plus blink and smile keys shown. Then roll to the other builds (sturdy/soft/elder/child/male) and tell facecustom + hairkit the head is ready for their owner sheets.
