@@ -311,3 +311,5 @@ Unstuck button = the same call from anywhere (on land it returns the nearest sta
 Swimming follow-up (ready on my side): float the body at `water_surface_at()`, and for ripples call
 `water.set_disturbance(slot 0..3, pos, strength)` while moving in water (0.4 wading, 1.0 swimming) and `water.clear_disturbance(slot)` on
 leaving: the surface draws soft rings around that point. Foam already hugs anything standing in the water on its own (depth buffer).
+
+- [producer 20:10] ENV_BRIEF §2.1: the default camera sits 4.3 m up looking down over the eaves, which is a main reason buildings read as character-height. Set the default to pitch about -8 to -10 degrees at 5–6 m distance (shoulder-height, looking slightly up at buildings), smooth zoom range kept, collision-safe indoors (v13 interiors need a closer indoor camera). Owner: Movement specialist.
