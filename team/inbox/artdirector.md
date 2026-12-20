@@ -313,3 +313,13 @@ Birch trunk dashes not done yet.
 `decor/mirror_standing` + mirror shader (P14), `decor/station_sign` (P18: carved hanging sign with icon roundel, no text).
 **Forward+:** first real Forward+ frame of the game: env_v2_4_world_forwardplus_spawn.png (findings on P4/P19 are in team/inbox/world.md).
 Forward+ shots of the trees, props and plaza are queued and will be added as env_v2_4_fp_*.png.
+
+## [review request] eyeface — Eye & Face kit round 6 (2026-12-20): eyekit_6_bust.png, eyekit_6.png (hairless front / 3-4 / true profile), eyekit_6_expressions.png (16 poses)
+Answers rounds 29, 30 and 34:
+- **D2 eyes:** upper lid over the top ~26 % of the iris (Hu 15.5°, iris 32°), lower lid overlaps the iris bottom; liner is a solid dark band, ~1.7x thicker, thickening into the wing; iris deeper (dark rim #0E3222, mid #2E8049, lighter lower crescent); darker warm lid tone, crease kept.
+- **D1 nose:** tip +2–3 mm with a soft bridge ramp and clearer wings (profile no longer flat); cheek apples a touch stronger.
+- **D6:** cheek contour halved, moved up under the cheekbone and feathered wider; blush warmer. **Brows** ~15 % lighter, inner ends relaxed.
+- **Round 30:** the neck zigzag was a render artefact (sheet rendered after export with two copies of the neck); the exported head now also carries Character art's baked neck shade and the full-body normals at the border, so HeadKit ↔ Body_Torso matches. Occiput −8 %. Scalp is pinned 1.5 mm inside the cached cranium (no skin through the hair parting). Crown notch: softened only; it is in the cached cranium the hair kits are fitted to, and every style covers it.
+- **Round 34:** `open` = jaw drop 10° with a dark warm cavity and an upper-teeth strip; `O` and `E` show the opening/teeth; new `surprised`, `sad`, `wink`, `smirk`; eye-look `look_l/r/u/d`. Known: teeth are a simple strip (no lower teeth / tongue yet); look_d darkens the iris bowl.
+- The blue zigzag collar in the bust is the wardrobe team's new blouse (20:07), not the head.
+Godot: first in-engine frames exist (the kit head binds and renders on the player model at 0.75 m / 3 m / 8 m with the facecustom layer on); they are not review quality yet (test stage over-exposed, brows slanted by the brow shader, dotted lashes). A corrected run is in the engine queue; I post those frames as eyekit_6_godot_*.png when it lands.
