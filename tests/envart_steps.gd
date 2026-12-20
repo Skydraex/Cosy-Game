@@ -136,6 +136,7 @@ static func _run_set(tree: SceneTree, set_name: String, last: bool) -> void:
 		stage.add_child(n)
 		if not raw:
 			Lookdev.apply(n, "default")
+		_lod_report(n, f)
 		var aabb := _aabb(n)
 		x += -aabb.position.x
 		n.position = Vector3(x, 0, row_z)
@@ -195,6 +196,26 @@ static func _run_set(tree: SceneTree, set_name: String, last: bool) -> void:
 		cam.position = target + Vector3(0.5, 0.15, 1.0).normalized() * dist * 0.5
 		cam.look_at(target)
 		await tree.create_timer(0.3).timeout
+
+## Prints triangle count and the Godot import LOD chain per model (confirms LODs exist).
+static func _lod_report(n: Node3D, f: String) -> void:
+	var tris := 0
+	var low := 0
+	var lods := 0
+	for mi in n.find_children("*", "MeshInstance3D", true, false):
+		var m := (mi as MeshInstance3D).mesh as ArrayMesh
+		if m == null:
+			continue
+		for s in m.get_surface_count():
+			var t := m.surface_get_array_index_len(s) / 3
+			tris += t
+			var d: Dictionary = m.surface_get_lods(s)
+			lods = maxi(lods, d.size())
+			var mn := t
+			for k in d:
+				mn = mini(mn, (d[k] as PackedInt32Array).size() / 3)
+			low += mn
+	print("[envart-lod] %s tris %d, lod levels %d, lowest LOD %d tris" % [f.get_file(), tris, lods, low])
 
 static func _aabb(n: Node3D) -> AABB:
 	var out := AABB()
