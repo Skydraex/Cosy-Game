@@ -968,8 +968,8 @@ def brow_curve(F, bvh, raise_=0.0, furrow=0.0, bp=BROW):
     n = 36
     t = np.linspace(0, 1, n)
     x = F.C[0] + F.sx * R * (bp["x0"] + (bp["x1"] - bp["x0"]) * t)
-    arch = np.where(t < bp["peak_t"], np.sin(0.5 * np.pi * t / bp["peak_t"]) ** 1.1,
-                    np.cos(0.5 * np.pi * (t - bp["peak_t"]) / (1 - bp["peak_t"])) ** 1.3)
+    arch = np.where(t < bp["peak_t"], np.clip(np.sin(0.5 * np.pi * np.clip(t / bp["peak_t"], 0, 1)), 0, 1) ** 1.1,
+                    np.clip(np.cos(0.5 * np.pi * np.clip(t - bp["peak_t"], 0, 1) / (1 - bp["peak_t"])), 0, 1) ** 1.3)
     zc = bp["z_in"] + (bp["z_tail"] - bp["z_in"]) * t
     z = F.C[2] + R * (zc + (bp["z_peak"] - (bp["z_in"] + bp["z_tail"]) / 2) * arch * 1.25)
     z += R * raise_ * (0.30 + 0.25 * arch + 0.15 * (1 - t))
