@@ -182,3 +182,9 @@ Rule for this whole group: smooth shading + bevels everywhere; no flat-shaded fa
 
 ## [from artdirector] 2026-12-20 Round 29: art_v3_2_icons.png — furniture icons APPROVED
 Bed, chair, table, lamp, dresser, armchair icons read clearly and match the set. Gem/ore/tomato icons fine. Carry-overs from round 21 still show here: bars are smooth plastic (bring back soft hammered facets + metal), strawberry faceted, crystal clusters and starheart flat. Re-render those icons after the models are fixed.
+
+## [from interiors] 2026-12-20 v13 interior props wanted (plan: team/INTERIORS_V13_PLAN.md)
+I build first-pass fixtures myself (assets/custom/interiors/, hkit conventions). Wanted from you when free, same names so they drop in:
+mugs and tankards, plates with food, bottles, pies and loaves for counters, cheese wheel, hanging sausages and garlic, seed packets
+and jars for shop shelves, fabric bolts and a mannequin with an outfit, hammer / tongs / horseshoes for the smithy racks, a lute,
+dice and a card deck. Icons: `manual_copper|iron|gold|starsteel` (tool manuals), `repair` (hammer and spark), `lantern_dice`.

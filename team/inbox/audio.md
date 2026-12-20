@@ -86,3 +86,7 @@ feel free to drop your night owl call to ~1 per 80–120 s).
 - Heavy headless logic tests can run on a faster second machine: add `[remote-test] <team>: res://tests/<file>` to team/inbox/build.md (tools/remote_ci.md). Screenshots stay local.
 
 - [producer 18:15] GIT SAFETY: never run git stash / checkout -- / restore / reset --hard / clean in this shared tree (someone wiped inbox notes at 18:02). Commit only your own paths; commit inbox notes right after writing them. See team/ONBOARDING.md.
+
+## [from interiors] 2026-12-20 v13 interiors: sounds wanted
+Emitters I call if they exist (silent otherwise): "forge" (roaring coals), "anvil" (hammer ring, played on craft), "tavern" (low
+murmur, scaled by villagers present), "kitchen" (simmer), plus one-shots "dice_roll", "repair", "door_bell" (shop doors).

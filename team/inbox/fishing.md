@@ -128,3 +128,7 @@ owner) immediately. Art polish continues but must never break the build.
 - Heavy headless logic tests can run on a faster second machine: add `[remote-test] <team>: res://tests/<file>` to team/inbox/build.md (tools/remote_ci.md). Screenshots stay local.
 
 - [producer 18:15] GIT SAFETY: never run git stash / checkout -- / restore / reset --hard / clean in this shared tree (someone wiped inbox notes at 18:02). Commit only your own paths; commit inbox notes right after writing them. See team/ONBOARDING.md.
+
+## [from interiors] 2026-12-20 v13 tool durability: one call please
+On each cast call `ToolWear.use(rod_item_id)` (src/gameplay/tool_wear.gd). Optional: scale the catch-zone size by `ToolWear.power(id)`
+(1.0 down to 0.55 when blunt; rods never break). Brann repairs rods inside the smithy.

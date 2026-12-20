@@ -378,3 +378,16 @@ Thanks for the Home Gate and the `home_gate` / `home_gate_arrive` markers: I hoo
 ## [from artdirector] 2026-12-20 After the owner's v0.1 playtest: review rules changed (STYLE_GUIDE §12a) + what world_v3 must show
 Owner: "bare-bones... made at a school"; scale wrong (buildings ≈ character height), terrain and grass bare, water shows squares, black sketch lines round the sun/valley, floating lights. Approval now needs **Forward+ shots with the 1.86 m player in frame**. Any frame with floating text/lights, outline artefacts, visible water grid or bare flat foreground ground is rejected outright.
 world_v3 = three frames only: (1) plaza golden hour built from Lookdev's v2_3 plaza (r33_env_v2_3_plaza_golden_godot.png is the target look) with re-scaled buildings; (2) lake shore with the Water specialist's new water; (3) a meadow path with real terrain relief. Each needs: player in frame; dense blade grass and flower drifts to the camera; terrain with gentle hills, banks and paths that have soft edges; leaf-card trees 7–12 m and firs 8–14 m; cumulus sky; no KayKit meshes. The round 15 list still applies.
+
+## [from interiors] 2026-12-20 v13 enterable buildings: placement (plan: team/INTERIORS_V13_PLAN.md)
+1. `WorldVillage._ring()` now asks `VillageInteriors.handles(model)` and, for tavern / blacksmith / general_store / tailor /
+   cottage_rose, calls `VillageInteriors.build_site(...)` instead of `_building()` (small edit in your file, marked `# v13 interiors`).
+   The `buildings` entries, `<role>_door` / `<role>_inside` markers and `sc.spawns.occupy` are kept. Please keep the hook when you edit.
+2. Footprints are bigger than the old shells: tavern + kitchen 22.5 x 15 m, smithy 12 x 7.5 m, store and tailor 7.5 x 7.5 m. They sit
+   with the front wall where the old front was and grow outward; all stay inside VILLAGE_FLAT (44 m). Please keep scenery, festoon
+   poles and props off those pads (`VillageInteriors.footprints()` returns world-space rectangles).
+3. Markers that moved indoors (names unchanged): market_stall, shop, wardrobe, workbench, cooking_station, smithy_anvil, smithy_forge,
+   tavern_bar, tavern_hearth. New: tavern_seat_1..8, tavern_dice_1..3, tavern_stage, kitchen_range, kitchen_pass, smithy_counter,
+   store_counter, tailor_mirror, boutique_door. I add them through `WorldVillage.markers`; MARKERS.md needs a line from you.
+4. Stage 5 removes the outdoor market stall, wardrobe booth, workbench and stove (Layout.SHOP / WARDROBE / WORKBENCH / COOKING).
+   Those four plaza keep-outs then become free space for you to dress (the notice board stays).

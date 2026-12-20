@@ -240,3 +240,12 @@ remote machine (night talk_to for mq1_1 through the real [E] path). All src/npc 
 `npc_parse.gd` FAIL lines are only the missing autoloads of `-s` mode).
 
 - [producer 18:15] GIT SAFETY: never run git stash / checkout -- / restore / reset --hard / clean in this shared tree (someone wiped inbox notes at 18:02). Commit only your own paths; commit inbox notes right after writing them. See team/ONBOARDING.md.
+
+## [from interiors] 2026-12-20 v13 walk-in buildings: two small hooks in your files (plan: team/INTERIORS_V13_PLAN.md)
+I am adding these myself, marked `# v13 interiors`; please keep them:
+1. `NpcPlaces.portal_hook: Callable(a: Vector3, b: Vector3) -> PackedVector3Array`: when a route starts or ends inside a village
+   building, `route()` goes via the door points the hook returns, so villagers use the door instead of walking through the wall.
+2. `NpcManager.service_hook: Callable(npc_id) -> Array` of `{text, panel, data}`: extra small-talk choices for keepers ("Repair my
+   tools", "Tool manuals", "Teach me a recipe", "Browse the shop", "Change outfit"). Picking one closes the talk and opens the panel.
+Asks: (a) villagers standing on an interior marker must keep the marker's y (floor is +0.2 m); (b) seated villagers at
+`tavern_seat_*` / `tavern_dice_*` use the marker yaw; (c) door-open for villagers: HouseDoor now also opens for group `npc`.

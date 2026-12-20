@@ -207,3 +207,11 @@ Restorations: call `World.set_restoration(name, on)` (canonical name; Narrative 
 - `quest_manager.gd` marker `my_plot` (line ~723): in the valley return `World.get_marker("home_gate")`; inside the plot return
   `Layout.plot_center(pid)`. Do not index `Layout.PLOTS` (it becomes empty in Stage 2).
 - P10 (no quest after placing the farm): the step after "place soil" should point back out through the return gate.
+
+## [from interiors] 2026-12-20 v13 walk-in buildings: quest text and objectives (plan: team/INTERIORS_V13_PLAN.md)
+Stations moved indoors: buy/sell at the counter in Pennywhistle Provisions, cooking at the ranges in the Lantern Kitchen, bars at
+the Forge and tools at the Anvil in Ironbell Smithy, outfits at the mirror in Thimble & Thread. Marker names are unchanged, so
+go-to objectives still resolve. Please reword tutorial steps that say stall / booth / workbench / stove. New things a quest could
+teach: repairing a worn tool at Brann's counter, buying the Copper Toolmaking manual, learning a recipe from the chef, a round of
+Lantern Dice in the tavern (signals on `/root/Main/WorldRoot/World`-independent node group `interiors`: `tool_repaired(id)`,
+`manual_bought(tier)`, `recipe_learned(id)`, `dice_game_finished(won)`).

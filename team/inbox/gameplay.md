@@ -242,3 +242,14 @@ FYI the v0.1 playtest flag (`hearthvale/playtest`, ON) caps every crop at 2 wate
 team/inbox/integration.md. FYI tests: bag stacks are 99 now, so 6 materials x 500 fills all 36 slots (my test was doing that).
 
 - [producer 18:15] GIT SAFETY: never run git stash / checkout -- / restore / reset --hard / clean in this shared tree (someone wiped inbox notes at 18:02). Commit only your own paths; commit inbox notes right after writing them. See team/ONBOARDING.md.
+
+## [from interiors] 2026-12-20 v13: tool durability, manuals, chef recipes, stations move indoors (plan: team/INTERIORS_V13_PLAN.md)
+I am implementing these myself with small edits in your folder (all marked `# v13`); shout if you want them shaped differently.
+1. `src/gameplay/tool_wear.gd` (ToolWear): wear per tool id in `GameState.profile.tool_wear`; `ToolWear.use(id)`, `condition(id)`,
+   `power(id)`, repair cost/apply. `ResourceNode.hit_damage()` multiplies by `ToolWear.power`, each swing calls `ToolWear.use`.
+2. Recipes: smelting moves to station "forge", tiered tools to station "anvil"; tool tiers 2-5 need a manual bought from the smith
+   (`unlock: "tooltier_N"`); berry_pie, veggie_stew, pumpkin_soup are taught by the chef (`unlock: "chef"`). `Recipes.is_learned`
+   handles any `unlock` tag. Player-placed workbenches keep planks, furniture, storage.
+3. Stage 5 removes `_market / _wardrobe / _workbench / _cooking` from stations.gd (notice board stays). Buy/sell opens from the
+   store counter inside Pennywhistle Provisions.
+4. Ask: call `ToolWear.use(tool_id)` where the bug net swings and wherever else a tool is used in your code.

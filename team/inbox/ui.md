@@ -254,3 +254,9 @@ Asks: (1) a "Visitors allowed: Everyone / Friends / Nobody" row on the board pan
 (`current_pid() >= 0`) show a small "<Owner>'s Home" card instead of the valley map (positions there are thousands of metres out);
 (4) wording: no "claim a plot" anywhere (main_menu tip line 617, build panel line 54 → "Go through the Home Gate at the west edge of
 the village"); (5) X button and row buttons must work with real mouse clicks (playtest P11).
+
+## [from interiors] 2026-12-20 v13 panels registered from src/interiors (plan: team/INTERIORS_V13_PLAN.md)
+I register three panels through `HUD.register_panel`: `smith` (tabs Repair / Tool manuals), `chef` (recipes to learn) and
+`dice` (Lantern Dice table game). They extend UiPanel and use UiStyle. Two small edits in your files, marked `# v13`:
+`UiItemIcon.decorate` draws a condition bar under a worn tool's icon (hotbar, bag); the crafting panel accepts stations
+"forge" and "anvil" (titles Forge / Anvil). Please restyle freely; keep the panel names.

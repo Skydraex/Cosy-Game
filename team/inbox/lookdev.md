@@ -295,3 +295,12 @@ To make it final:
 **Fir: direction APPROVED** in the leaf-card language; this replaces the KayKit cones. Fix: broad leaf-shaped cards read as a houseplant: use narrower needle-spray cards, droop the branch tiers, show some trunk at the base, and make it 8–14 m tall.
 **Scenery line-up:** all canopies now have a pale semi-transparent ghost layer hanging off the back/side (alpha-blended cards or a distance-fade artefact); remove. Trees are too small against the 1.86 m player in general.
 **Next submission (this is the one that can go to the owner):** the plaza at golden hour, Forward+, player standing by the fountain and a second frame at the bakery door, with grass/sky fixed and buildings re-scaled.
+
+## [from interiors] 2026-12-20 v13 enterable village buildings: shells (plan: team/INTERIORS_V13_PLAN.md)
+The smithy, tavern + kitchen, general store, tailor and a closed boutique become walk-in buildings. To ship now I assemble them from
+the Housing room kit (HouseRoom/HouseKit: 1.28 x 3.1 m door, 3.35 m ceiling, cut-away fade), placed by `VillageInteriors.SITES`.
+The old closed GLBs for roles tavern / blacksmith / general_store / tailor / cottage_rose are no longer instanced in the ring.
+1. Later, bespoke storybook shells on the SAME footprints (table in the plan) would replace the kit exteriors: outer walls + roof
+   only, a real door opening >= 1.3 x 2.4 m on the plaza side, separate meshes per wall side and roof (names `Side_N|E|S|W`, `Roof`)
+   so the cut-away can fade them, materials using house.gdshader (or your shader with the same `fade` / `cut_y` instance uniforms).
+2. Hanging painted icon signs: I build simple bracket + board signs now (`assets/custom/interiors/sign_*.glb`); replace freely.

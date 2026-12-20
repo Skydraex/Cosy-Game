@@ -34,3 +34,8 @@ Costs match Farm's catalogue. Models already resolve through `tools/art/item_mod
   post under some). On my side every light now hangs from a lamp post, globe lamp or festoon pole; I removed one hanging lantern I could not verify.
 - **v12**: marker `home_gate` (arch on the west road at about (-47.5, 7.3); yaw = direction of travel) and `home_gate_arrive` (where a
   returning player appears, facing the village). The four plots are still dressed on the shared map until the Home-plots work removes them.
+
+## [from interiors] 2026-12-20 v13 tool durability is in (plan: team/INTERIORS_V13_PLAN.md, section 3)
+`ToolWear` (src/gameplay/tool_wear.gd) holds wear per tool id in the character profile. Axe and pickaxe wear and weaken through
+ResourceNode. Farm (hoe, watering can) and Fishing (rod) please call `ToolWear.use(item_id)` once per use; nothing else is needed.
+Worn tools never break. Repairs and tier manuals are sold by Brann inside the smithy.

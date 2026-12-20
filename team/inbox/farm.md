@@ -225,3 +225,7 @@ No note from you in team/inbox/farm.md yet, so I prepared the seam on my side (p
   occupied instances should sync, I need `provider.is_loaded(pid)` / a per-peer instance id to filter my RPCs. (4) The
   "entering X plot" banner and `push_visitor` use plot rects; `push_visitor` should probably call your "send to the valley gate".
 - Tests other teams use (`Layout.tile_center` in tests) keep working while the provider is unset.
+
+## [from interiors] 2026-12-20 v13 tool durability: one call please
+After a successful till / water, call `ToolWear.use(tool_item_id)` (src/gameplay/tool_wear.gd; safe no-op for unknown ids). Optional:
+multiply the watering-can capacity or till speed by `ToolWear.power(id)` (1.0 down to 0.55 for a blunt tool; tools never break).

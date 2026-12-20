@@ -195,3 +195,12 @@ The bundle badge glyph isn't done yet.
 - Heavy headless logic tests can run on a faster second machine: add `[remote-test] <team>: res://tests/<file>` to team/inbox/build.md (tools/remote_ci.md). Screenshots stay local.
 
 - [producer 18:15] GIT SAFETY: never run git stash / checkout -- / restore / reset --hard / clean in this shared tree (someone wiped inbox notes at 18:02). Commit only your own paths; commit inbox notes right after writing them. See team/ONBOARDING.md.
+
+## [from interiors] 2026-12-20 v13 walk-in buildings: schedules, a chef, wording (plan: team/INTERIORS_V13_PLAN.md)
+1. Markers market_stall, wardrobe, workbench, cooking_station, smithy_anvil, smithy_forge, tavern_bar, tavern_hearth now sit INSIDE the
+   buildings, so the keepers' existing work entries need no change. I changed evening entries that used `tavern_inside` (hidden) to
+   visible seats (`tavern_seat_N`, `tavern_dice_N`, `tavern_hearth`) so the tavern fills up from 18:00. Please review the tone.
+2. A CHEF villager is needed for the Lantern Kitchen (the owner wants a chef who teaches recipes as Cooking level and friendship
+   rise). Until you add one, Marigold covers the chef's pass. Proposed id `chef`, work marker `kitchen_pass`, 10:00-21:00.
+3. Text that says market stall / wardrobe booth / public workbench / cooking station should name the buildings: Pennywhistle
+   Provisions, Thimble & Thread, Ironbell Smithy (forge, anvil), the Lantern Kitchen. Brann now repairs tools and sells tier manuals.
