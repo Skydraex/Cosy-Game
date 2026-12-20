@@ -42,3 +42,4 @@ crops/fish/bars, fountain water. REJECTED: faces (round 4: eyes/mouth/brows/hair
 | Starter interior v4 (furnished, eye height) | housing | IN PROGRESS (near) | r23_housing_v4_starter_interior_2.png | cozy and chunky; fix: no ceiling, one-orange wood everywhere, hot saturation/blown windows, armchair moiré, floor gaps, pixel paintings |
 | Hair sway in Godot (long curls) | hairkit | **APPROVED in-engine** | r31_hairkit_7_sway_ingame_long_curls.png | cap back-swing, face collision; hair material reads matte here (good) |
 | Player outfit in Godot (dress + apron) | charart/player | REJECTED in-engine | r31_hairkit_7_sway_ingame_long_curls.png | leg clips through skirt, jagged apron/collar edges, flat fabric, stiff arms |
+| Hair sway in Godot (braided pigtails) | hairkit | APPROVED in-engine (2 fixes) | r32_hairkit_7_sway_ingame_braids.png | last-joint hook kink; braid crosses the face on sharp turns |
