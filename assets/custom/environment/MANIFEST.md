@@ -105,6 +105,7 @@ Decor props (origin base centre, front -Z).
 - `decor/flowers_wild.glb` — Wide mixed wildflower patch.
 - `decor/flowers_yellow.glb` — Ground flower cluster (yellow/orange).
 - `decor/fountain.glb` — Plaza centrepiece: tiered cream-stone fountain with gold trim, water bowls (water shader), spout jet, splash rings, lily pads.
+- `decor/fountain_grand.glb` — HERO plaza fountain (owner P15): 3 tiers, 6.3 m tall, basin Ø 9.6 m with sit-height coping, apron Ø 11 m. Children Body, Water (hide = dry state), Flowers. 25k tris.
 - `decor/garden_arch.glb` — Rose-covered white garden arch (walk through along Z).
 - `decor/grass_tuft.glb` — Grass tuft.
 - `decor/hay_bale.glb` — Square hay bale.
@@ -120,6 +121,7 @@ Decor props (origin base centre, front -Z).
 - `decor/lily_pads.glb` — Lily pads with a pink water lily (float at water level).
 - `decor/log_pile.glb` — Stacked log pile.
 - `decor/mailbox.glb` — Blue mailbox with red flag.
+- `decor/mirror_standing.glb` — Full-length standing mirror 1.0×2.15 m, glass faces -Z; material `mirror` -> Lookdev mirror shader.
 - `decor/mushrooms_brown.glb` — Brown mushroom cluster.
 - `decor/mushrooms_glow.glb` — Glowing violet mushrooms (night / secret spots).
 - `decor/mushrooms_red.glb` — Red spotted mushroom cluster.
@@ -140,6 +142,7 @@ Decor props (origin base centre, front -Z).
 - `decor/sack_pile.glb` — Pile of three sacks.
 - `decor/sawhorse.glb` — Sawhorse with a log.
 - `decor/signpost.glb` — Direction signpost with three arrow boards.
+- `decor/station_sign.glb` — Carved hanging station sign, 3.1 m post, board centre (0.62, 2.05, 0), icon roundel Ø 0.56 m on ±Z (child `Icon`). No text.
 - `decor/stepping_stones.glb` — Five stepping stones (path/garden/stream), along Z.
 - `decor/stone_bollard.glb` — Stone bollard with ball top and a moss patch.
 - `decor/stool.glb` — Wooden stool.

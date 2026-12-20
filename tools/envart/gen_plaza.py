@@ -214,6 +214,34 @@ def mirror_standing():
     a.export("decor")
 
 
+def station_sign():
+    """Carved station sign (owner P18: no floating text): turned post, iron bracket, hanging painted board with a
+    rope-edged frame and a cream icon roundel on both faces. Icon centre at (0.62, 2.05) m, faces +-Z, roundel 0.56 m:
+    put the station icon quad at z = +-0.062. Child `Icon` = the two cream roundels (hide or recolour)."""
+    a = A("station_sign", 430, ao=0.3)
+    a.add(cyl(0.2, 0.16, 0.22, 12, loc=(0, 0, 0), bev=0.03), "stone_block")
+    a.add(cyl(0.085, 0.07, 2.75, 10, loc=(0, 0, 0.15)), "wood_dark")
+    a.add(sphere(0.12, 12, 10, loc=(0, 0, 2.95), scale=(1, 1, 1.25)), "wood_honey", sharp=None)
+    a.add(torus(0.1, 0.03, 12, 6, loc=(0, 0, 0.6)), "wood_honey", sharp=None)
+    # iron bracket with a curl
+    a.add(tube([(0, 0, 2.62), (0.6, 0, 2.66), (1.12, 0, 2.6)], 0.025, sides=6), "iron_black", sharp=None)
+    a.add(tube([(0, 0, 2.2), (0.3, 0, 2.38), (0.55, 0, 2.62)], 0.02, sides=6), "iron_black", sharp=None)
+    a.add(torus(0.07, 0.018, 12, 5, loc=(1.16, 0, 2.56), rot=(90, 0, 0)), "iron_black", sharp=None)
+    for x in (0.34, 0.9):
+        a.add(tube([(x, 0, 2.62), (x, 0, 2.47)], 0.012, sides=5), "iron_black", sharp=None)
+    # board: shield-ish plank with frame
+    a.add(rbox(0.84, 0.07, 0.86, bev=0.03, loc=(0.62, 0, 2.05)), "wood_honey")
+    for z in (1.64, 2.46):
+        a.add(rbox(0.9, 0.1, 0.07, bev=0.025, loc=(0.62, 0, z)), "wood_dark")
+    for x in (0.2, 1.04):
+        a.add(rbox(0.07, 0.1, 0.86, bev=0.025, loc=(x, 0, 2.05)), "wood_dark")
+    for sy in (-1, 1):
+        a.add(torus(0.3, 0.022, 28, 6, loc=(0.62, sy * 0.045, 2.05), rot=(90, 0, 0)), "gold_paint", sharp=None)
+        a.add(cyl(0.28, 0.28, 0.012, 28, loc=(0.62, sy * 0.036 + (0.006 if sy < 0 else -0.006), 2.05), rot=(90 * sy, 0, 0)), "paint_white",
+              obj="Icon", tint=(1, 1, 1))
+    a.export("decor")
+
+
 def topiary():
     """Clipped topiary: ball, double ball on a stem and a cone, each in a square stone planter."""
     for name, kind, seed in (("topiary_ball", "ball", 310), ("topiary_double", "double", 311), ("topiary_cone", "cone", 312)):
@@ -358,7 +386,7 @@ def bollard():
     a.export("decor")
 
 
-ALL = {"fountain": fountain, "fountain_grand": fountain_grand, "mirror": mirror_standing, "topiary": topiary, "globe_lamp": globe_lamp, "raised_bed": raised_bed,
+ALL = {"fountain": fountain, "fountain_grand": fountain_grand, "mirror": mirror_standing, "station_sign": station_sign, "topiary": topiary, "globe_lamp": globe_lamp, "raised_bed": raised_bed,
        "iron_railing": iron_railing, "urn_planter": urn_planter, "bollard": bollard}
 
 if __name__ == "__main__":
