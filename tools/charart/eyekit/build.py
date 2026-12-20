@@ -49,6 +49,11 @@ def build_kit(build="soft", iris="green", skin=(0.82, 0.44, 0.31), hair=(0.105, 
     # ---- clean MakeHuman head fitted on the cached cranium (hair still fits), cached neck/body kept
     fd = CH.fit(build, co_c, ex["eyes"][0][1][2], head_weights(body))
     co = fd["co"]
+    # cranium = Character art's cached cranium exactly (hair / hat kits were fitted to it; a 2-5 mm fit residual let the scalp
+    # poke through the parting in Godot). The clean face blends into it across the upper forehead.
+    ez_c = ex["eyes"][0][1][2]
+    wcr = (FK.sstep(ez_c + 0.060, ez_c + 0.095, co_c[:, 2]) * fd["w"])[:, None]
+    co = co * (1 - wcr) + co_c * wcr
     # ---- normalised space: every build is shaped at the reference head size (soft: clean face width 0.2034 m) so the
     # kit's metric constants hold for small heads (child) too; everything is scaled back at the end
     piv = hy.copy()

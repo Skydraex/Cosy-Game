@@ -17,18 +17,18 @@ func _ready() -> void:
 	env.environment.background_color = Color("cfe0ea")
 	env.environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	env.environment.ambient_light_color = Color("c9c0e6")
-	env.environment.ambient_light_energy = 0.35
+	env.environment.ambient_light_energy = 0.28
 	env.environment.tonemap_mode = Environment.TONE_MAPPER_FILMIC
 	add_child(env)
 	var key := DirectionalLight3D.new()
 	key.light_color = Color("ffe2b0")
-	key.light_energy = 0.75
+	key.light_energy = 0.5
 	key.rotation_degrees = Vector3(-30, 25, 0)
 	key.shadow_enabled = true
 	add_child(key)
 	var fill := DirectionalLight3D.new()
 	fill.light_color = Color("8a86c0")
-	fill.light_energy = 0.2
+	fill.light_energy = 0.1
 	fill.rotation_degrees = Vector3(-10, -50, 0)
 	add_child(fill)
 	var ground := MeshInstance3D.new()
@@ -36,7 +36,7 @@ func _ready() -> void:
 	pm.size = Vector2(30, 30)
 	ground.mesh = pm
 	var gm := StandardMaterial3D.new()
-	gm.albedo_color = Color(0.56, 0.72, 0.45)
+	gm.albedo_color = Color(0.36, 0.5, 0.3)
 	ground.material_override = gm
 	add_child(ground)
 	var ok := true
@@ -76,7 +76,7 @@ func _ready() -> void:
 	var head_y := 1.60
 	var sk: Skeleton3D = model.skeleton
 	var hb := sk.find_bone("Head")
-	if hb >= 0: head_y = (sk.global_transform * sk.get_bone_global_pose(hb)).origin.y + 0.07
+	if hb >= 0: head_y = (sk.global_transform * sk.get_bone_global_pose(hb)).origin.y + 0.0
 	print("[eyeface] head_y ", head_y)
 	for shot in [["close", 0.75, 0.0], ["close34", 0.75, 35.0], ["3m", 3.0, 0.0], ["8m", 8.0, 0.0]]:
 		var d: float = shot[1]
