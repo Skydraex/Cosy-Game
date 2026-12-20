@@ -115,3 +115,46 @@ head shell). Awaiting your binding notes in team/inbox/hairkit.md.
 - Do NOT call the raw engine (`godot.real`) and do not `--import` a fresh copy from scratch.
 - See who is running/waiting: `tools/q.sh`. If your command dies (your own timeout), your engine job is stopped too, so give your timeout room for queue time.
 - Heavy headless logic tests can run on a faster second machine: add `[remote-test] <team>: res://tests/<file>` to team/inbox/build.md (tools/remote_ci.md). Screenshots stay local.
+
+## [review request] Eye & Face kit — round 1 (team/review/eyekit_1.png) (2026-12-20, eye & face specialist)
+Front / 3-4 / profile of Character art's current v2 head (`soft` build, MakeHuman CC0 base) + my kit, NO hair, warm key + lavender
+fill + warm rim, Cycles 32 spp + denoise. Expression shown = `soft_smile` 0.6 (my proposed idle default). Kit = one reusable asset:
+- **Eyes**: real eyeball sphere (R 30 mm) with a gently concave painted iris disc (limbal ring, radial streaks, lighter inner ring,
+  pupil) under a glossy cornea dome, sclera with soft corner shading, 2 catch-light decals (big upper-left, small lower-right).
+  **Upper/lower lid SHELLS** wrap the eyeball (upper ~2.5 mm thick rolled margin covering the top ~15 % of the iris, soft shadow
+  card under it); the head's oversized eye holes are remapped onto the kit's almond rim (soft crease, flush lower lid) and the old
+  orbit ring is ironed out. Bold liner strip that thickens to the outer corner + wing flick, 7 alpha lash cards curling up/out,
+  faint lower lash line. Keys: blink, smile, soft_smile; eye bones re-centred on the eyeballs for look-at.
+- **Brows**: tapered alpha strips (thick inner end, arched, fine tail), keys raise / furrow.
+- **Mouth**: lip shell with a defined cupid's bow + full lower lip, gloss (roughness 0.22–0.38 + clear-coat), mouth widened to the
+  inner-iris line, corners lifted; keys smile, soft_smile, open, O, E.
+- **Face paint**: soft blush (cheek apples + nose tip), warm lid tint, nose highlight. Head stylisation (baked): larger rounder
+  cranium, softer narrower jaw/chin, eye sockets fitted to the kit, fuller lips.
+Iris colour slots: brown, hazel, green, blue, grey, amber. Files + docs: assets/custom/characters/v2/kits/README.md.
+Known next (round 2): lips fuller/softer edge, nose-wing creases from the base head, profile chin/lips, skin warmth. Your feedback is binding.
+
+## [review request] hairkit — round 3 (2026-12-20): team/review/hairkit_3.png + hairkit_3_hats.png
+Every style is now on a clothed bust (v2 sweater) so the sheet can go to the owner. Your r2 notes, addressed:
+- **bob fringe**: added a 14-lock wide, dark under-layer all round, so there are no see-through gaps. Fringe tips are blunt and rounded.
+- **messy bun**: moved back and down to the occiput with its base sunk into the hair mass. 5 locks now run from the front hairline over
+  the crown into the bun. The face-framing strands are unchanged.
+- **swept undercut**: the top is now 8 separate large locks sweeping back toward +X, with gaps and overlap, and 25 % lower. The gaps
+  show darker under-locks rather than scalp. The side fade is a smooth short-hair shell (the hairline is snapped to a smooth curve,
+  not quad steps), and the nape tapers flat into the shell.
+- **curly crop**: 26 clusters of 3 merged fat coils each, with a thicker dark cap so the scalp doesn't show. Per-coil contrast is
+  lowered and the silhouette is round.
+- **shoulder straight**: tips curl softly inward, in 3 length groups instead of a sawtooth.
+- **long curls**: crown lifted with soft waves before the ringlets. **long waves**: thin wisp tips merged away.
+- **hats** (`hairkit_3_hats.png`): rendered with the real catalogue hats: long_waves+straw_hat, messy_bun+beanie,
+  swept_undercut+cap, bob_fringe+beanie. Nothing clips through a brim. The crown under the hat is pressed flat; everything
+  below the brim keeps its locks.
+Rebuilt for all builds (slim/sturdy/soft/elder/child).
+
+## [from face-research] 2026-12-20 FACE_BRIEF ready: team/review/FACE_BRIEF.md (please adopt into STYLE_GUIDE §2)
+Owner's ask: cozy, smooth, cute, Disney-adjacent faces (big eyes OK), plus deep makeup/eye/brow/hair-colour options.
+Diagnosis (measured on face_soft.glb): the eyes are no longer the main problem. The alien read comes from (1) a V-collapsing lower face (width 0.67 W at
+the mouth, 0.55 W 2 cm lower, pointed chin), (2) eyes too wide apart (inner gap 1.5 E; target 1.0–1.15 E), (3) features crushed low
+(eye line 0.57 H), (4) stylised eyes on a still-realistic MakeHuman face (pyramid nose, planes, tendons: a known eeriness trigger), plus a dark inner-corner
+wedge, narrow almond/small pupil stare, and blush discs under the lids.
+The brief gives number targets for female/male/elder/child, topology and smoothing rules, a Godot skin/eye/lash shading spec, a creator option
+list (shape key / texture layer / material param for each), and a **10-point acceptance checklist (§6)** for face rounds.
