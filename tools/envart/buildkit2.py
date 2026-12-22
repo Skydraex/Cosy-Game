@@ -27,10 +27,18 @@ def lock_tile_uv(bm, o, pu, pv, rnd, cell):
             l[uvl].uv = ((k + uu) * cu, (r + 1.0 - vv) * cv)
 
 
+# asset name -> (tile width, row height, segments per tile): roofs that cost > 50k tris at the default 0.44 / 0.36 / 6
+BIG_ROOFS = {"tavern": (0.58, 0.46, 4), "general_store": (0.58, 0.46, 4)}
+
+
 def tile_roof(a, w, d, z, h, mat, overhang=0.6, tile_w=0.44, row_h=0.36, th=0.07, seed=0, axis="x",
               ridge_mat="wood_dark", mats=None, cell=(0.25, 0.35), **kw):
     """Gable roof made of individual rounded-bottom tiles (each its own little bevelled slab), rows overlapping
     like real shingles, with jitter so it feels hand-laid. mats: optional list of (material, weight) for colour mixing."""
+    # performance: the biggest roofs use slightly larger tiles with fewer segments (same look at gameplay distance)
+    nseg = 6
+    if getattr(a, "name", "") in BIG_ROOFS:
+        tile_w, row_h, nseg = BIG_ROOFS[a.name]
     L = w if axis == "x" else d
     S = d if axis == "x" else w
     f = roof_surface(L, S, h, overhang, **kw)
@@ -55,8 +63,8 @@ def tile_roof(a, w, d, z, h, mat, overhang=0.6, tile_w=0.44, row_h=0.36, th=0.07
                 jt = rnd.uniform(-0.012, 0.012)
                 lift = 0.035 + 0.03 * ((r % 3) / 2) + rnd.uniform(0, 0.015)
                 P = []
-                for i in range(7):
-                    q = i / 6
+                for i in range(nseg + 1):
+                    q = i / nseg
                     u = u0c + (u1c - u0c) * q
                     xr = 2 * q - 1
                     tab = 0.26 / rows * (1 - math.sqrt(max(0.0, 1 - xr * xr * 0.98)))   # semicircular tail
