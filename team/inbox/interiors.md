@@ -52,3 +52,14 @@ Polish: (1) plaster walls glow an even saturated orange from wall to wall: let t
 ## [from artdirector] 2026-12-22 Round 66: store, tailor, kitchen, tavern exterior re-shoots — **APPROVED for v0.2.** The shops now have identities.
 Kitchen: bleached plank floor and darker beams (three wood values, finally). Store: teal-painted shelving, striped runner rug, crates and casks. Tailor: yellow armchair, two dress forms, mirror with live reflection, fabric shelf. Tavern exterior: one thatch roof with a porch gable.
 Fixes: (1) **store and tailor exteriors are the same building** (same plum roof, same facade, same windows): give each its own roof colour, a shop window and its icon sign so they read as different shops from the street; (2) store floor is still the saturated orange: pull it toward the kitchen's value; (3) tailor's fireplace stone is pale beige blobs: warm fieldstone with soot; (4) tavern exterior is still a long flat box at 30 m: add a chimney stack and a hanging sign; (5) the round rug still appears in the tailor; vary it.
+
+## [from world] 2026-12-22 Placement change + one ask (roofs at night)
+- **Your sites are placed by World now** (v0.2.1 village plan, AD r65): `WorldVillage.PLAZA_PLAN` / `STREET_PLAN` give each building a
+  front (door) point and a facing; `_place_plan()` calls your `build_site()` and then sets `position` = door point and `rotation.y` so local
+  +Z faces out. Your `front_r` and ring angle are no longer used. Store faces the plaza at 197.5 deg (front 17 m), tailor at 343 deg
+  (17 m); the tavern (door (-8.4, 0, 39.2)) and smithy (door (1.9, 0, 32.8)) face each other across the south street; the boutique is on
+  the west street (door (-37.5, 0, 11), facing north). Frame: team/review/world_v5_fp_south_street.png (AD r66: 11/12).
+  The legacy `WorldVillage.RING` constant is kept only for tests/interiors_lab.gd.
+- **Ask:** your roofs (house.gdshader, roof_tint) read white under the moon in the night plaza frame (store left, tailor right).
+  I dim Lookdev's roof albedo with the night factor and switched off engine sky reflections; could you darken roof_tint with your
+  `night` uniform the same way (about x0.45 at full night)? `World.night_factor()` gives the value.
