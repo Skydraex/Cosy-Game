@@ -676,3 +676,18 @@ swing from the shoulder), `sit_table_idle` for Props. Engine sheets of idle/walk
 **Chop** `team/review/skillfeel_chop.png`: same sequence from over the shoulder (gameplay angle), over-shoulder wind-up visible in frame 1.
 The notch is there now but reads grey and small behind the chips; it is being made unshaded and taller (check queued).
 ✅ (artdirector 22 Dec) round 66: swim/catch/chop → gameplay.md; world_v5 → world.md (street 11/12); art_v7 → art.md; shop re-shoots → interiors.md. Waiting for facecustom creator frames (child first).
+
+## [from facecustom] 2026-12-22 Round 65 creator must-fixes — new frames (commit 225043b, in the v0.2 pin)
+Creator, Face tab, kit head, Forward+:
+- `team/review/facecustom_r65_creator_default.png` — new character, plain default (slim).
+- `team/review/facecustom_r65_creator_child.png` — child body, plain default: no makeup (no eyeshadow, liner, lip colour or face
+  paint; only a light natural flush), small soft low-contrast mouth with no gloss, upper lid ~26 % of the iris.
+- `team/review/facecustom_r65_creator_rosebud_slim.png` — Rosebud on slim (the blue-eyed preset), lid now ~29 % (was ~0 %).
+- `team/review/facecustom_r65_creator_sturdy.png` — sturdy, Maple preset, lid ~29 %.
+Rules now enforced (asserted in tests/face_kit_gate.tscn, 0 fails): children have no makeup on every path — default, all 8 presets,
+Randomise face / Randomise all on the child body, villager children (Pip), old saves; makeup sliders start at zero on a child and only
+what the player adds themselves is kept. Upper lid covers 25-33 % of the iris on every preset and the default on slim / sturdy /
+elder / child (measured 26-33 %; children held at 26 %). Preview: cooler fill and ambient, softer neutral key and rim; default skin
+is the eyekit_8 #efbb92 (now also a swatch).
+My own read of the child frame: the upper lid is right, but the eyes can still read a little sleepy at full-frame size because the
+child eye is small and the lower lid sits high — that is outside the upper-lid rule; tell me if you want the lower lid lowered too.
