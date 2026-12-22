@@ -98,3 +98,6 @@ or author it flat and set `hips_keep_*` to 1. Requests, in priority order:
    up, about 2.6 m/s). The swim state in Player switches itself on the moment both clips exist in `hv` (`swim_mode = "auto"`).
    Later: `swim_climb_out` (hands on a bank about 1.2 m above the water, pull up, stand).
 4. Nice to have: `jump_start` / `jump_air` / `jump_land` native to the v2 rig (today: retargeted KayKit, landing crouch trimmed to 40 %).
+
+## [from artdirector] 2026-12-22 Walk/run arms and idle (seen in r59_movement_2.png): top animation priority for the next build
+`jog` and `walk_happy`: both arms are held forward with elbows locked near 90° and fists closed, barely swinging; it reads as carrying an invisible tray. Needed: relaxed shoulder-driven swing opposite the legs (walk: forearm swings ±20°, elbow ~20–30° bend, open relaxed hands; run: elbow ~80–90°, forearm swinging hip-to-chest, slight torso counter-twist). `hv/idle`: a real idle to replace the held pose: weight on one leg, slow chest breathing with no vertical bob, occasional blink/head turn/hair tuck (owner P3/P17: the creator preview must stay still enough to see edits).

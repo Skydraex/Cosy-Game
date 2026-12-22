@@ -53,10 +53,10 @@ crops/fish/bars, fountain water. REJECTED: faces (round 4: eyes/mouth/brows/hair
 |---|---|---|---|---|---|
 | P1 | slim body: face mesh falls to the floor | facecustom + eye&face | yes | Face attached on all 5 builds under Forward+ (r50, r52, r54); close on a walking frame + creator screen | r54_eyekit_8_godot_fp.png |
 | P2 | sturdy body: dress waist warped | wardrobe | yes | **FIXED, verified under Forward+ on slim/sturdy/elder/child, idle + run (round 56)** | r56_wardrobe_1.png |
-| P3 | creator preview keeps moving | UI | check | OPEN | — |
+| P3 | creator preview keeps moving | UI | check | IN PROGRESS: still idle pose exists (r59); not yet seen in the creator | r59_movement_2.png |
 | P4 | black sketch lines from sun / around valley | lookdev + world | yes | OPEN | — |
 | P5 | can move while lying in bed | farm/player | no | OPEN (lie-down pose itself rejected in r46) | r46_housing_v5_anchor_lie.png |
-| P6 | movement too bouncy | movement | yes (movement_1) | IN PROGRESS: stills show level hips, turn lean, tucked jump (r45); needs video + gameplay camera; idle stance/arms stiff | r45_movement_1.png |
+| P6 | movement too bouncy | movement | yes | **Answered in clip (r59): ~3–4 cm head bob in the run, upright posture, new camera.** Close after the owner plays it; arms still stiff (Animation) | r59_movement_2.png, r59_movement_2_side.gif |
 | P7 | instanced home plots + visit board | home plots | yes (plot look) | OPEN | — |
 | P8 | world a little bare (animals fine) | world/wildlife | yes | OPEN | — |
 | P9 | hair clips through hats; bald patches | hair + wardrobe | yes | IN PROGRESS: beanie + cap sit correctly with no hair through the crown (r56); bald wedge at the parting without hats still open (r54) | r56_wardrobe_1.png, r54_eyekit_8_godot_fp.png |
@@ -67,9 +67,9 @@ crops/fish/bars, fountain water. REJECTED: faces (round 4: eyes/mouth/brows/hair
 | P14 | gazebo too small; mirror dead; ledger no collision | world + lookdev | yes (scale) | OPEN | — |
 | P15 | big beautiful fountain, cozy centre | world + lookdev | yes | **Fountain placed in the village plaza with water, lights, stall, topiary (r58)**; close after a frame with the player | r58_water_2_fountain_offer.png |
 | P16 | general art uplift (character, movement, clothing) | all art | yes | OPEN | — |
-| P17 | creator: breathing bounce | UI + movement | check | OPEN | — |
+| P17 | creator: breathing bounce | UI + movement | check | IN PROGRESS: still idle pose approved (r59); not yet seen in the creator | r59_movement_2.png |
 | P18 | floating text on station signs | stations + lookdev + UI | yes | IN PROGRESS: icon sign approved under Forward+ (r42); stations not yet using it in the world | r42_env_v2_5_fp_props_contact.png |
-| P19 | SCALE: buildings ≈ character height | world + systems | yes | IN PROGRESS: assets now 2-storey/landmark and verified against a 1.86 m marker under Forward+ (r55); not yet seen placed in the village with the player and the new camera | r55_env_v2_6_fp_contact_a.png |
+| P19 | SCALE: buildings ≈ character height | world + systems | yes | IN PROGRESS: assets now 2-storey/landmark and verified against a 1.86 m marker under Forward+ (r55); new default camera APPROVED (r59: pitch −8°, 5 m); not yet seen placed in the village with the player | r55_env_v2_6_fp_contact_a.png |
 | P20 | terrain needs a lot of work | world | yes | OPEN | — |
 | P21 | grass bare bones | world + lookdev | yes | IN PROGRESS: dense blade grass at plaza edge and riverbank (r58); needs coverage beyond paths | r58_water_2_river.png |
 | P22 | overall polish/density | all env | yes | IN PROGRESS: leaf-card forest, dressed plaza (r58) | r58_water_2_fountain_offer.png |
@@ -95,3 +95,4 @@ crops/fish/bars, fountain water. REJECTED: faces (round 4: eyes/mouth/brows/hair
 | Smithy interior + exterior | interiors | IN PROGRESS (near) round 47 | r47_interiors_smithy_1_forge.png, r47_interiors_smithy_4_exterior.png | lit and coloured like the cottage: needs forge-lit mood, soot, stone floor, dressing, real fire; exterior roof flat maroon with flared corners (too close to ref_24 style), floating light blob |
 | Tools + insects v5 | art | watering cans, rods, dragonfly, moth(tweak) APPROVED (Cycles); butterfly + starwing near | r49_art_v5_1_tools_insects.png | butterfly wings still thick slabs with hex dots, stick bodies |
 | Lookdev v2_6 Forward+ set (storeys, heights) | lookdev | **APPROVED under Forward+:** bakery, florist, tavern, library (2-storey/landmark), oak 14 m, birch, tall fir, lantern row. Near: willow, hearth shrine. Wall lantern not judgeable | r55_env_v2_6_fp_contact_a.png, r55_env_v2_6_fp_contact_b.png | same-purple roofs, mauve bakery, busy tower stone + stub cap, blown lights |
+| Camera default + movement pass 2 | movement | **APPROVED for the next build (round 59)** | r59_movement_2.png, r59_movement_2_course.gif | arms locked forward in walk/run (Animation), no foot plant on steps, idle is a held pose |

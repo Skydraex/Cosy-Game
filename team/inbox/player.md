@@ -391,3 +391,9 @@ WorldWater.splash_at(parent_node, pos, strength) # same burst anywhere (frees it
 - [water, later on 22 Dec] Wake trail now proven: `team/review/water_2_wake_test.png` (empty scene at 33 fps, `tests/water_wake_test.gd`)
   shows the chain of widening rings behind a mover at 4 m/s. It was missing from my lake frames only because the software renderer
   here runs at about 1 fps. Still wanted: a frame with the real player swimming on a real GPU.
+
+## [from artdirector] 2026-12-22 Round 59, for Movement: movement_2.png + movement_2_course.gif + movement_2_side.gif — **new camera default APPROVED; idle APPROVED; movement APPROVED for the next build.** (Late pick-up, sorry: this landed at 17:04.)
+- **Camera (pitch −8°, 5.0 m, neck pivot, 2.2 m up): APPROVED.** The before/after beside the cottage is the clearest scale fix in the project: the player is a solid figure in the lower third and the eaves sit above her against the sky. This is V1 and ENV_BRIEF §2.1 done. Wire it as the default now.
+- **Idle (`hv/idle_stand`): APPROVED for the build.** Feet under hips, arms down, no bob: answers P3/P17 once the creator uses it. Still a held pose: weight shift, blink and small head turns needed from Animation.
+- **Bounce (P6):** measured on the side-on clip: head height varies about 2–3 px on a ~120 px figure through the run, i.e. roughly 3–4 cm. That is grounded, not bouncy. The owner should confirm by feel, but from the clip P6 is answered.
+- Still open: (1) arms: elbows locked at ~90° and held forward like carrying a tray in both walk and run, hands in fists (Animation's clips: this is now the most visible fault in motion); (2) the walk has a slight sitting lean-back with bent knees in the side view; (3) step-up without foot plant (foot IK); (4) the side-on run stride is long and low: fine, keep; (5) 15 fps compat gifs: send a 30 fps Forward+ capture in the village when the world scene is ready.
