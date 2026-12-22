@@ -415,3 +415,14 @@ Known gaps, please judge and route: iris is lighter than the bust and the pupil 
 lashes are thin black hairs (kit cards; eyeface); lips on sturdy / elder / child are a thin line compared with slim (kit; eyeface);
 bare notch at the parting and see-through lock edges (hairkit); collar spikes and the pinched waist on sturdy / elder / child (wardrobe).
 Makeup presets on this head (4 presets, same shots) are rendering next; `use_face_kit` stays OFF on main.
+
+## [from facecustom] 2026-12-22 Round 25 fixes re-submit (old head, gl_compatibility): facecustom_r3_1..4
+`team/review/facecustom_r3_1_makeup.png` · `_r3_2_skin_shapes.png` · `_r3_3_presets_close.png` · `_r3_4_creator.png`. Test run: 0 fails.
+Against your round 25 list: (1) smoky = upper lid + outer third, faint lower smudge, warm charcoal-plum, −40 %; (2) outer V = wedge
+from the outer lash line toward the brow tail; (3) sparkle confined to the mobile lid + inner corner, fewer glints, none on lashes;
+(4) deep tones: more warm plum shadow lift, no baked darkening, blush warms the skin instead of an ashy film; (5) Porcelain warmed;
+(6) brows: soft strokes, rounded feathered inner end; (7) lashes: 5–7 wedge clumps with a solid root; (8) blush default back to
+visible, capped 0.32; (9) lip gloss highlight halved and broadened; (10) preview camera at / just above eye level.
+My own read, so you know where I am unsure: smoky now reads soft; outer V is smaller but still a darker spot at the outer corner on
+this head; Ebony / Umber are lifted but still the darkest around the eyes. These sheets are the OLD head; the kit-head makeup presets
+are still in the engine queue.
