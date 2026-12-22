@@ -35,6 +35,7 @@ eye centres come from the MakeHuman helper eyes, the mouth line is detected on t
 Round 6 additions: `surprised`, `sad`, `wink`, `smirk` (wink/smirk = the character's left side; on Head, FacePaint, Lips, lids, liner, lashes, lid shadow, brows) and
 `look_l look_r look_u look_d` on EyeLeft/Right, Cornea*, Catchlights* (18° / 12.6°; eyeballs are rigid to Head, so gaze is a blend shape).
 `open` (jaw 10°), `O`, `E`, `surprised` reveal the `Teeth` mesh in face_<build>.glb (upper-teeth strip `kit_teeth` + dark cavity card `kit_mouth`, rigid to Head).
+Round 7: `Teeth` = 6-tooth upper arch (`kit_teeth`, shading in COLOR_0), dark cavity card (`kit_mouth`), tongue hint (`kit_tongue`); `look_u`/`look_d` are also on lids, liner, lashes and lid shadow (lids follow the gaze); the iris bowl is matte (a glossy concave iris changes the pupil's value with gaze).
 The head mesh node is `HeadKit` (never `Head`: a mesh node with a bone's name makes Godot rename the bind to `Head_2`).
 Talk: cycle `open` / `E` / `O` at 0.3–0.8 with a little `soft_smile` underneath.
 
