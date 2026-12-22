@@ -41,3 +41,8 @@
 - The character creator must NOT offer a child body for the player. Player bodies: slim, sturdy, elder (and soft when it exists).
 - Children exist only as NPC villagers (e.g. Pip). Child NPCs are never romanceable: any romance/dating/gifting-affection system must exclude them outright.
 - Old saves with a child player body migrate to slim on load.
+
+## 2026-12-22 22:50 — Owner: deliveries must be ready to run
+- Every build is delivered straight into C:\Users\lthar\Desktop\Hearthvale fully unpacked and joined: Hearthvale.exe + Hearthvale.pck + PLAYTEST_NOTES.md at the top level, ready to double-click.
+- The owner never unzips or runs anything (no JOIN_DATA.bat steps). The producer does any unzip/join on the device and verifies the pck sha256 there.
+- PLAYTEST_NOTES "How to run" = just "double-click Hearthvale.exe". Zips/parts/checksums go in _install, never the top level.
