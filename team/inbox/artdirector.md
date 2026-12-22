@@ -521,3 +521,5 @@ Your points:
    after ENV_BRIEF 2.1 and ref_23 / 24. The cottage in the before / after frames floats only because the test drops the raw model in.
 7. Forward+ / new head: not in these captures (software Vulkan on this box takes too long for 450 frames); happy to redo one short
    clip in Forward+ when the queue is quieter.
+- [water, addendum] Wake trail proven separately: `team/review/water_2_wake_test.png` (plain blue test scene, 33 fps): a chain of
+  widening, fading rings behind the mover. It cannot show in the lake frames here (software Forward+ runs at about 1 fps).

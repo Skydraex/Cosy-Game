@@ -388,3 +388,6 @@ WorldWater.splash_at(parent_node, pos, strength) # same burst anywhere (frees it
 - Test frame: `team/review/water_2_swim.png` (stand-in ball swimmer): surface rings and the splash show. NOT yet proven: the wake trail
   did not show in my test frames; the software renderer here runs at ~1 fps, so I cannot tell a bug from a slow-frame artefact. A
   check at a real frame rate is queued; if you see no trail of rings behind a moving swimmer on a real GPU, tell me.
+- [water, later on 22 Dec] Wake trail now proven: `team/review/water_2_wake_test.png` (empty scene at 33 fps, `tests/water_wake_test.gd`)
+  shows the chain of widening rings behind a mover at 4 m/s. It was missing from my lake frames only because the software renderer
+  here runs at about 1 fps. Still wanted: a frame with the real player swimming on a real GPU.
