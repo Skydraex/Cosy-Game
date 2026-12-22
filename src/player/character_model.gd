@@ -1435,7 +1435,7 @@ func _update_body_visibility() -> void:
 		if String(_appearance.get("hair", "")) == "hood": n.visible = false
 	if rig_kind == "humanoid":
 		Wardrobe.apply(_part_nodes, _appearance, _build_name)   # wardrobe: one-piece replaces bottoms, skin under cloth removed
-		Wardrobe.update_cloth_spring(skeleton, _part_nodes, secondary_motion)   # wardrobe: skirt / apron sway
+		Wardrobe.update_cloth_spring(skeleton, _part_nodes, true)   # wardrobe: skirt / apron sway (always on: the hanging cloth is partly weighted to it)
 
 func _tint_charart(mi: MeshInstance3D, category: String) -> void:
 	if mi.has_meta("hairkit"):      # hairkit shader: just the colour (FaceStyle adds ombre / roots afterwards)

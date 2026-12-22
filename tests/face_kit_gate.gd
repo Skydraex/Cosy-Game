@@ -74,6 +74,8 @@ func _creator() -> void:
 			await get_tree().create_timer(0.5).timeout
 			plain._select_tab("face")
 			await get_tree().create_timer(1.3).timeout
+			if plain.preview.model: plain.preview.model.set("_blink_t", 4.0)      # no blink in the still
+			await get_tree().create_timer(0.3).timeout
 			await _save(out + "_creator_default.png")
 			_check(String(plain.appearance.get("body", "")) == "slim", "creator starts on slim")
 			plain.queue_free()
@@ -81,6 +83,8 @@ func _creator() -> void:
 			await get_tree().process_frame
 		ed._select_tab("face")
 		await get_tree().create_timer(1.3).timeout
+		if ed.preview.model: ed.preview.model.set("_blink_t", 4.0)
+		await get_tree().create_timer(0.3).timeout
 		await _save(out + "_creator_%s.png" % BUILDS[i])
 		var m: Node = ed.preview.model
 		_check(m != null and _kit_ok(m, "creator " + BUILDS[i]), "creator %s shows a bound kit head" % BUILDS[i])
