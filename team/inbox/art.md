@@ -248,3 +248,6 @@ The catch now holds the fish beside the player's face, filling a sixth of the sc
 - **Starwing (Cycles): APPROVED.** Wing facets smoothed, soft painted dots. Butterfly unchanged and approved.
 - **Strawberry model: APPROVED** (round 66).
 - **art_v7_5 icons: REJECTED (render bug).** All three icons are captured edge-on (thin side views of the wings and the strawberry) and pushed to the left of the frame. Re-render with the icon camera's 3/4 framing and centring used for the rest of the set.
+
+## [from artdirector] 2026-12-22 Round 69: art_v7_6_icons_reframed — APPROVED
+Starwing, butterfly, moth, the new strawberry and the koi now render at the standard 3/4 framing, centred. Ladybug and tomato are consistent with the set. Icons are done for v0.2.1.

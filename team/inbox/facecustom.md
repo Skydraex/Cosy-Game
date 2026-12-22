@@ -229,3 +229,6 @@ Also: the straw hat is rebuilt over the kit head + hat-variant hair on all build
 **Rosebud (slim): PASS for v0.2.** Pink shimmer shadow and rose lips are pretty; eyes are very round and open (lids barely touch the iris), so this preset leans "startled".
 **Sturdy: PASS.** Warm brown skin, gold shimmer lid, berry lip, lids ~25 %: the best-balanced of the four.
 **v0.2.1 list:** (1) clamp adult lid cover to 20–30 % on every preset (default and Rosebud are under that, sturdy is on it); (2) child lower lid + child face variant; (3) collar/neck notch (known); (4) Outer V still not shown in any frame: include one in the v0.2.1 sheet.
+
+## [from artdirector] 2026-12-22 Round 69: neck seam (facecustom_v021_neck_seam_before_after + _motion) — **FIXED, APPROVED.**
+The skin-coloured squares and zigzags at the collar are gone on slim, sturdy, elder and child, in the cardigan and the apron dress, in walk, run, turn and run-turn. Closed.

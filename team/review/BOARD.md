@@ -59,18 +59,18 @@ crops/fish/bars, fountain water. REJECTED: faces (round 4: eyes/mouth/brows/hair
 | P6 | movement too bouncy | movement | yes | **Answered in clip (r59): ~3–4 cm head bob in the run, upright posture, new camera.** Close after the owner plays it; arms still stiff (Animation) | r59_movement_2.png, r59_movement_2_side.gif |
 | P7 | instanced home plots + visit board | home plots | yes (plot look) | OPEN | — |
 | P8 | world a little bare (animals fine) | world/wildlife | yes | OPEN | — |
-| P9 | hair clips through hats; bald patches | hair + wardrobe | yes | **CLOSED for v0.2.1 (r68): no bald wedge, beanie/cap/bear hat clean on slim/sturdy/elder/child.** Straw hat stays hidden (still floats) | r68_hairkit_11_grid_slim_fp.png |
+| P9 | hair clips through hats; bald patches | hair + wardrobe | yes | **CLOSED (r69): straw hat reseated and approved; all hats and builds clean.** Straw hat may show in the creator; needs a straw material | r69_hairkit_12_fp.png |
 | P10 | quests stop after farm placed | quests | no | OPEN | — |
 | P11 | X close button does nothing | UI | no | OPEN | — |
 | P12 | floating lights (trading post) | social + world | yes | OPEN | — |
 | P13 | chatting villagers overlap | NPC | no | OPEN | — |
 | P14 | gazebo too small; mirror dead; ledger no collision | world + lookdev | yes (scale) | IN PROGRESS: **mirror reflects the player in the tailor (r62)**; booth dropped for the tailor shop; ledger collision not seen | r61_interiors_store_tailor_tavern_kitchen_contact.png |
-| P15 | big beautiful fountain, cozy centre | world + lookdev | yes | IN PROGRESS, near: fountain is the focal point with the player in frame (r65, 9/12) | r65_world_v4_fp_plaza_golden.png |
+| P15 | big beautiful fountain, cozy centre | world + lookdev | yes | **CLOSED (r69): plaza golden + night approved with the player in frame** | r69_world_v5_fp_plaza_golden.png, r69_world_v5_fp_plaza_night.png |
 | P16 | general art uplift (character, movement, clothing) | all art | yes | OPEN | — |
 | P17 | creator: breathing bounce | UI + movement | check | IN PROGRESS: still idle pose approved (r59); not yet seen in the creator | r59_movement_2.png |
 | P18 | floating text on station signs | stations + lookdev + UI | yes | IN PROGRESS: icon sign approved under Forward+ (r42); stations not yet using it in the world | r42_env_v2_5_fp_props_contact.png |
 | P19 | SCALE: buildings ≈ character height | world + systems | yes | **Near close (r66): street with 2–3 storey facades towering over the player; plaza pulled in with tower landmark** | r66_world_v5_fp_south_street.png |
-| P20 | terrain needs a lot of work | world | yes | IN PROGRESS: real hills, third mountain plane, sunk paths (r63); village pad still flat; cliff kit rejected | r63_world_v4_fp_meadow.png |
+| P20 | terrain needs a lot of work | world | yes | IN PROGRESS, near: dais in the plaza, stone steps up from the street (r69) | r69_world_v5_fp_street_steps.png |
 | P21 | grass bare bones | world + lookdev | yes | IN PROGRESS: ground now covered (r63) but blades huge, pale and spiky | r63_world_v4_fp_meadow.png |
 | P22 | overall polish/density | all env | yes | IN PROGRESS, near: dressed street + plaza (r66) | r66_world_v5_fp_south_street.png |
 | P23 | stuck in water; unstuck button; auto shore teleport | movement + world + water | check | IN PROGRESS, near: **swimming live and approved for v0.2 (r66)**; needs real-lake shot with shore slope; rescue/Unstuck reported in code | r66_skillfeel_swim.png |
@@ -110,3 +110,7 @@ crops/fish/bars, fountain water. REJECTED: faces (round 4: eyes/mouth/brows/hair
 | Shops re-shoot (store, tailor, kitchen, tavern ext.) | interiors | **APPROVED for v0.2 (r66)** | r66_interiors_shops_contact.png | store and tailor exteriors identical; store floor orange |
 | Hair round 11 (all builds + short styles) | hairkit | **APPROVED (r68)**: grids on 4 builds; tousled crop, side part, pixie | r68_hairkit_11_short_styles_fp.png, r68_hairkit_11_grid_*_fp.png | straw hat floats; side part glossy; nape cut lines; blond straight washed out |
 | Starwing + icons v7_5 + housing v7 | art / housing | starwing APPROVED; v7_5 icons REJECTED (edge-on render bug); lie (4 builds) + sit APPROVED | r68_art_v7_4_starwing.png, r68_housing_v7_anchor_lie_top_4builds.png | re-render icons at 3/4 |
+| World v5 round 69 (plaza golden + night, street steps) | world | **plaza golden 11/12 + night 11/12 APPROVED**; steps approved, street-steps frame rejected (pole in centre) | r69_world_v5_fp_plaza_golden.png, r69_world_v5_fp_plaza_night.png | bare foreground cobble; blossom-tree plates; night hearth blob |
+| Neck seam v0.2.1 | facecustom | **FIXED (r69)** on all builds, idle + motion | r69_facecustom_v021_neck_seam_before_after.png | — |
+| Hair round 12 + straw hat | hairkit + wardrobe | **APPROVED (r69)**; straw hat may show in creator | r69_hairkit_12_fp.png | straw hat renders as blue cloth: needs woven straw material; undercut swim-cap |
+| Icons reframed | art | **APPROVED (r69)** | r69_art_v7_6_icons_reframed.png | — |

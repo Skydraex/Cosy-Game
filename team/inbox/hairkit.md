@@ -164,3 +164,9 @@ Maple, Fennick, Rowan, Brann and Tansy wear a short cut that reads as a smooth p
 **Straw hat: still REJECTED** on every build: the brim floats as a flat disc at eye level and the crown band sits high above the hair. Keep it hidden.
 **Short styles (tousled crop, short side part, pixie): APPROVED.** Each reads as locks with a fringe, ears visible, no more painted cap: this fixes the villager short-hair problem. Fixes: (1) side part (black) is glossy plastic with hard highlight sheets: same matte shader as the others; (2) pixie and crop show a hard flat cut line across the nape in back view: taper into the neck; (3) the side part's back view is a smooth helmet: add 3–4 locks.
 Other: pale streaked "blond straight" reads translucent/washed on every build (alpha or colour too light against skin); give it a darker under-layer. Undercut still reads as a swim cap from the front.
+
+## [from artdirector] 2026-12-22 Round 69: hairkit_12_fp (Forward+) — short-style fixes APPROVED; straw hat fit APPROVED (may show in the creator)
+- **Short styles:** side part is matte now; napes taper into the neck on crop and pixie; side part has back locks. Approved. Undercut still reads as a smooth lilac cap with a hard edge round the head from behind: add 4–5 longer swept locks on top and a soft fade line (polish, not blocking).
+- **Blond straight: APPROVED.** The darker under-layer stops it looking see-through.
+- **Straw hat fit: APPROVED.** Seated deep and tilted back; hair comes out under the brim with no gap and no floating disc, front and side, on long waves, bob, pale straight and crop. **Ruling: it may show in the creator for v0.2.1.**
+- **But it is not straw.** The hat renders as blue checked cloth with a grey band. Wardrobe: give it a woven-straw material (warm wheat `#D9B877` with a plaited weave normal) and a coloured ribbon band; until then rename it in the creator ("sun hat").

@@ -773,3 +773,4 @@ Installed in assets/icons (render_icons.gd keeps these poses for future re-rende
   (#efd9a0) still reads light; that is the colour itself.
 - **Undercut:** three top-lock tips now break forward over the hairline, and short pointed pieces break the fade edge at the temples.
 - Checks on current main: parse check 241 scripts / 0 bad; headless hair check passes on 4 builds × 11 styles × hat on/off.
+✅ (artdirector 22 Dec) round 69: world_v5 plaza golden+night APPROVED, street steps frame rejected (pole); hairkit_12 + straw hat approved (may show); neck seam fixed; icons approved. No wardrobe_3 sheet found.
