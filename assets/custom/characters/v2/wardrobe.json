@@ -125,11 +125,20 @@
    "uv_scale": 0.5
   },
   "straw": {
-   "albedo": "res://assets/textures/fabric_canvas/fabric_canvas_albedo.png",
-   "normal": "res://assets/textures/fabric_canvas/fabric_canvas_normal.png",
-   "normal_scale": 1.4,
-   "roughness": 0.85,
-   "uv_scale": 0.3
+   "albedo": "res://assets/custom/characters/v2/textures/straw_albedo.png",
+   "normal": "res://assets/custom/characters/v2/textures/straw_normal.png",
+   "normal_scale": 1.0,
+   "roughness": 0.8,
+   "uv_scale": 1.2,
+   "color": "#ffffff"
+  },
+  "ribbon": {
+   "albedo": "res://assets/textures/fabric_cotton/fabric_cotton_albedo.png",
+   "normal": "res://assets/textures/fabric_cotton/fabric_cotton_normal.png",
+   "normal_scale": 0.8,
+   "roughness": 0.55,
+   "uv_scale": 0.8,
+   "raw_trim": true
   }
  },
  "macro": {
@@ -790,18 +799,18 @@
    "replaces": [],
    "fabric": {
     "primary": "straw",
-    "secondary": "fabric_cotton"
+    "secondary": "ribbon"
    },
    "colours": {
     "primary": "Straw",
     "secondary": "Ribbon"
    },
    "tris": {
-    "child": 7392,
-    "elder": 7056,
-    "slim": 7228,
-    "soft": 7142,
-    "sturdy": 7156
+    "child": 7394,
+    "elder": 7086,
+    "slim": 7244,
+    "soft": 7164,
+    "sturdy": 7012
    }
   },
   "shoes/wellies": {
@@ -2381,11 +2390,183 @@
     "secondary": "Apron"
    },
    "tris": {
-    "child": 16596,
+    "child": 16592,
     "elder": 16832,
     "slim": 16760,
     "soft": 16812,
     "sturdy": 16888
+   },
+   "cover": {
+    "child": [
+     [
+      [
+       0.0,
+       0.0,
+       -0.9999999999989999,
+       0.019747173842343906
+      ],
+      [
+       0,
+       -1,
+       0,
+       0.44250665313360793
+      ],
+      [
+       0,
+       1,
+       0,
+       -0.7807371738821977
+      ],
+      [
+       1,
+       0,
+       0,
+       -0.06773133075276827
+      ],
+      [
+       -1,
+       0,
+       0,
+       -0.06773133075276827
+      ]
+     ]
+    ],
+    "elder": [
+     [
+      [
+       0.0,
+       0.0,
+       -0.9999999999989999,
+       0.011060227333840766
+      ],
+      [
+       0,
+       -1,
+       0,
+       0.6003878932176304
+      ],
+      [
+       0,
+       1,
+       0,
+       -1.0310723158522785
+      ],
+      [
+       1,
+       0,
+       0,
+       -0.08837447761787562
+      ],
+      [
+       -1,
+       0,
+       0,
+       -0.08837447761787562
+      ]
+     ]
+    ],
+    "slim": [
+     [
+      [
+       0.0,
+       0.0,
+       -0.9999999999989999,
+       0.034937221471141054
+      ],
+      [
+       0,
+       -1,
+       0,
+       0.643124850801976
+      ],
+      [
+       0,
+       1,
+       0,
+       -1.120577248778445
+      ],
+      [
+       1,
+       0,
+       0,
+       -0.0949981278198301
+      ],
+      [
+       -1,
+       0,
+       0,
+       -0.0949981278198301
+      ]
+     ]
+    ],
+    "soft": [
+     [
+      [
+       0.0,
+       0.0,
+       -0.9999999999989999,
+       0.025508585829634264
+      ],
+      [
+       0,
+       -1,
+       0,
+       0.6156174847123507
+      ],
+      [
+       0,
+       1,
+       0,
+       -1.0767668716320211
+      ],
+      [
+       1,
+       0,
+       0,
+       -0.09185377291894044
+      ],
+      [
+       -1,
+       0,
+       0,
+       -0.09185377291894044
+      ]
+     ]
+    ],
+    "sturdy": [
+     [
+      [
+       0.0,
+       0.0,
+       -0.9999999999989999,
+       0.00595739909910552
+      ],
+      [
+       0,
+       -1,
+       0,
+       0.6481442742514608
+      ],
+      [
+       0,
+       1,
+       0,
+       -1.1358435850084763
+      ],
+      [
+       1,
+       0,
+       0,
+       -0.09601611875689005
+      ],
+      [
+       -1,
+       0,
+       0,
+       -0.09601611875689005
+      ]
+     ]
+    ]
    }
   },
   "top/hooded_cloak": {

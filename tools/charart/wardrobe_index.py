@@ -42,8 +42,13 @@ FABRICS["fabric_denim"]["albedo"] = f"{TEX}/fabric_cotton/fabric_cotton_albedo.p
 FABRICS["leather"] = {"albedo": f"{TEX}/fabric_felt/fabric_felt_albedo.png", "normal": f"{TEX}/leather/leather_normal.png",
                       "normal_scale": 1.0, "roughness": 0.7, "uv_scale": 0.5}
 # straw hats: the canvas weave read as a coarse plait
-FABRICS["straw"] = {"albedo": f"{TEX}/fabric_canvas/fabric_canvas_albedo.png", "normal": f"{TEX}/fabric_canvas/fabric_canvas_normal.png",
-                    "normal_scale": 1.4, "roughness": 0.85, "uv_scale": 0.3}
+# straw: woven wheat plait with its colour baked in ("color" white = the hat colour does not tint it)
+V2T = "res://assets/custom/characters/v2/textures"
+FABRICS["straw"] = {"albedo": f"{V2T}/straw_albedo.png", "normal": f"{V2T}/straw_normal.png", "normal_scale": 1.0,
+                    "roughness": 0.8, "uv_scale": 1.2, "color": "#ffffff"}
+# ribbon band of a straw hat: the hat colour itself (not the pale trim tone other hats use)
+FABRICS["ribbon"] = {"albedo": f"{TEX}/fabric_cotton/fabric_cotton_albedo.png", "normal": f"{TEX}/fabric_cotton/fabric_cotton_normal.png",
+                     "normal_scale": 0.8, "roughness": 0.55, "uv_scale": 0.8, "raw_trim": True}
 
 parts = {}
 for path in sorted(glob.glob(ROOT + "/tools/charart/cache/meta3/*.json")):

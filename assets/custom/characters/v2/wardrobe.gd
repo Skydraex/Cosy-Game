@@ -187,6 +187,14 @@ static func apply_fabric(mat: BaseMaterial3D, category: String, id: String, role
 	var fab := String(entry(category, id).get("fabric", {}).get(role, ""))
 	var fd: Dictionary = data().get("fabrics", {}).get(fab, {})
 	if fd.is_empty(): return
+	if fd.has("color"):
+		mat.albedo_color = Color.html(String(fd.color))      # colour baked into the texture (straw)
+	elif bool(fd.get("raw_trim", false)):
+		# CharacterModel tints hat/shoe trims as slot colour.lerp(cream, 0.62); a ribbon wants the slot colour itself
+		var cream := Color("f6ecd6")
+		var a := mat.albedo_color
+		mat.albedo_color = Color(clampf((a.r - 0.62 * cream.r) / 0.38, 0, 1), clampf((a.g - 0.62 * cream.g) / 0.38, 0, 1),
+			clampf((a.b - 0.62 * cream.b) / 0.38, 0, 1))
 	mat.albedo_texture = _texture(String(fd.get("albedo", "")))
 	mat.normal_enabled = true
 	mat.normal_texture = _texture(String(fd.get("normal", "")))

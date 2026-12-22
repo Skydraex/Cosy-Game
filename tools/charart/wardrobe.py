@@ -919,17 +919,20 @@ def top_work_apron(cx):
     wz = cx.waist_z
     n = 72
     th = np.linspace(0, 2 * np.pi, n, endpoint=False)
-    wb, apron, bib, straps, bow, rw = make_apron(cx, wz, th, float(L["knee"][2]) - 0.02 * k, clear=0.046, extra=0.006,
+    wb, apron, bib, straps, bow, rw = make_apron(cx, wz, th, float(L["knee"][2]) - 0.02 * k, clear=0.058, extra=0.006,
                                                  flare=(0.10, 0.13), wave=0.012, lift=0.012, band_clear=0.03, bib_clear=0.031,
                                                  strap_clear=0.03, bib_w=0.115, bib_top=0.06, half_ang=0.36 * np.pi, with_bow=False)
     for o in (apron, wb, bib, *straps):
         cc.transfer_weights(cx.body, o, cx.arm)
     skirt_weights(cx, apron, wz)
-    P_ch, th_ch = skirt_surface(cx, wz, float(L["knee"][2]) - 0.02 * k, clear=0.046, flare=(0.10, 0.13), wave=0.012)
-    add_cloth_chains(cx, "work_apron", P_ch, th_ch, wz - 0.05 * k, float(L["knee"][2]) - 0.02 * k, [apron], share_max=0.95, ramp=0.35)
+    P_ch, th_ch = skirt_surface(cx, wz, float(L["knee"][2]) - 0.02 * k, clear=0.058, flare=(0.10, 0.13), wave=0.012)
+    add_cloth_chains(cx, "work_apron", P_ch, th_ch, wz - 0.05 * k, float(L["knee"][2]) - 0.02 * k, [apron], share_max=0.95, ramp=0.35, n_chains=24)
     apr = join([apron, wb, bib, *straps], "Apron")
-    # (a cover zone that hid the trouser front behind the apron was tried: when the apron swings aside it shows a hole.
-    #  Instead the apron hangs almost entirely on its sway chains, whose tips are pushed off the trouser legs.)
+    # cover zone, upper apron only: there the apron barely swings (near its waist pivot), so hiding the trouser front behind it
+    # never opens a visible hole, and the thigh can no longer push trouser cloth through the apron at full stride.
+    # (Down to the knee it opened holes when the apron swung aside.) The lower apron hangs on pushed sway chains.
+    cx.cover = [[plane((0, cx.cy - 0.03 * k, 0), (0, 1, 0)), (0, 0, -1, float(L["knee"][2]) + 0.10 * k), (0, 0, 1, -(wz - 0.06 * k)),
+                 (1, 0, 0, -0.095 * k), (-1, 0, 0, -0.095 * k)]]
     ncn = unit(nc["no"])
     cx.mask_box((-(sl - 0.03 * k), None, hem + 0.03 * k), (sl - 0.03 * k, None, None), extra=[plane(nc["co"] - ncn * 0.055 * k, ncn)])
     return [ob, apr], dict(label="Work Apron", colours={"primary": "Shirt", "secondary": "Apron"},

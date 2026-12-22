@@ -59,9 +59,11 @@ func _snap(label: String, m: CharacterModel, back: bool, head := false, dist := 
 	var h := m.head_position().y
 	var tgt := Vector3(0, h - 0.12, 0) if head else Vector3(0, h * 0.52, 0)
 	var d := 1.9 if head else 6.4
+	var fov0 := cam.fov
 	if dist > 0.0:
 		d = dist
-		tgt = Vector3(0, h * 0.62, 0)
+		tgt = Vector3(0, h * 0.5, 0)
+		cam.fov = 50.0          # roughly the game camera's field of view, so "3 m" reads as in play
 	var dir := Vector3(-0.45, 0.12, -1.0).normalized() if back else Vector3(0.5, 0.1, 1.0).normalized()
 	cam.global_position = tgt + dir * d
 	cam.look_at(tgt)
@@ -70,6 +72,7 @@ func _snap(label: String, m: CharacterModel, back: bool, head := false, dist := 
 	if args.has("out"):
 		get_viewport().get_texture().get_image().save_png("%s/f_%02d_%s.png" % [args.out, shot, label])
 	shot += 1
+	cam.fov = fov0
 
 func _wait(s: float) -> void:
 	await get_tree().create_timer(s).timeout
@@ -178,7 +181,12 @@ func _run() -> void:
 	# fabric read at 3 m (AD round 56 #4 / round 65 #5): the camera the game uses around villagers
 	for look in [{"body": "elder", "top": "ca_sweater", "legs": "ca_long_skirt", "top_color": "#2f4170", "legs_color": "#3d3d5a"},
 			{"top": "ca_cardigan", "legs": "ca_work_trousers", "top_color": "#c4622d", "legs_color": "#4a6a9a"},
-			{"top": "ca_apron_dress", "top_color": "#7fa37a", "top_color2": "#f4ecd8"}]:
+			{"top": "ca_apron_dress", "top_color": "#7fa37a", "top_color2": "#f4ecd8"},
+			{"top": "ca_blouse", "legs": "ca_skirt", "top_color": "#e8b33a", "legs_color": "#a83a32", "hat": "ca_straw_hat", "hat_color": "#c4622d"},
+			{"top": "ca_tunic", "legs": "ca_trousers", "top_color": "#8fb07a", "legs_color": "#6b4632"},
+			{"top": "ca_overalls", "shoes": "ca_wellies", "top_color": "#4a6a9a", "top_color2": "#f2e6c8"},
+			{"top": "ca_tshirt", "legs": "ca_shorts", "top_color": "#e07a8a", "legs_color": "#6fa8dc", "hat": "ca_cap"},
+			{"top": "ca_work_apron", "legs": "ca_work_trousers", "body": "sturdy", "top_color2": "#6b4632"}]:
 		var m := _look(look)
 		m.play_locomotion()
 		m.set_locomotion(0.0)

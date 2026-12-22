@@ -293,7 +293,7 @@ def straw_hat(H):
     W.thicken(brim, 0.006 * s, 0.002 * s)
     bow = sphere(P[1][int(n * 0.23)] + np.array([0.0, 0.0, 0.0]) + (P[1][int(n * 0.23)] - H.C) * np.array([0.12, 0.12, 0]), 0.018 * s, "secondary", 12)
     return W.join([ob, brim, bow], "Hat"), dict(label="Sun Hat", colours={"primary": "Straw", "secondary": "Ribbon"},
-                                                 fabric={"primary": "straw", "secondary": "fabric_cotton"})
+                                                 fabric={"primary": "straw", "secondary": "ribbon"})
 
 
 HATS = {"beanie": beanie, "cap": cap, "beret": beret, "straw_hat": straw_hat}

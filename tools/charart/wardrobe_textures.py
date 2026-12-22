@@ -37,3 +37,28 @@ nrm = np.stack([-gx * s, -gy * s, np.ones_like(h)], -1)
 nrm /= np.linalg.norm(nrm, axis=-1, keepdims=True)
 Image.fromarray(((nrm * 0.5 + 0.5) * 255).astype(np.uint8)).save(f"{OUT}/cloth_macro_normal.png")
 print("macro textures", OUT, "albedo range", round(float(val.min()), 3), round(float(val.max()), 3))
+
+# ---------------------------------------------------------------- straw plait (sun hat): wheat colours baked in (not tinted)
+S = 512
+y, x = np.mgrid[0:S, 0:S] / S
+n_str = 16                                   # strands per tile, each direction
+u = (x + y) * n_str                          # diagonal plait
+v = (x - y) * n_str
+fu, fv = np.floor(u), np.floor(v)
+over = ((fu + fv) % 2) == 0                  # which strand is on top
+tu, tv = u - fu, v - fv
+prof_u = np.sin(np.pi * tu)                  # strand cross-section
+prof_v = np.sin(np.pi * tv)
+hgt = np.where(over, 0.6 + 0.4 * prof_u * (0.6 + 0.4 * np.sin(np.pi * tv)), 0.6 + 0.4 * prof_v * (0.6 + 0.4 * np.sin(np.pi * tu)))
+streak = band_noise(20, 60, aniso=(1.0, 1.0)) * 0.02
+shade = 0.66 + 0.34 * hgt + streak
+wheat = np.array([0.89, 0.76, 0.47])
+pale = np.array([0.96, 0.88, 0.63])
+mixv = np.clip(0.5 + 0.18 * band_noise(3, 8), 0, 1)[..., None]
+col = (wheat * (1 - mixv) + pale * mixv) * shade[..., None]
+Image.fromarray((np.clip(col, 0, 1) * 255).astype(np.uint8)).save(f"{OUT}/straw_albedo.png")
+gy, gx = np.gradient(hgt)
+nrm = np.stack([-gx * 9.0, -gy * 9.0, np.ones_like(hgt)], -1)
+nrm /= np.linalg.norm(nrm, axis=-1, keepdims=True)
+Image.fromarray(((nrm * 0.5 + 0.5) * 255).astype(np.uint8)).save(f"{OUT}/straw_normal.png")
+print("straw textures", OUT)
