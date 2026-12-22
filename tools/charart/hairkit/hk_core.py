@@ -75,7 +75,51 @@ class Head:
         self.scale = (self.top - self.eye[2]) / 0.171     # 1.0 on v2 slim; styles scale with it
         head_faces = [p for p in polys if all(self.co[i, 2] > self.eye[2] - 0.16 for i in p)]
         self.hbvh = BVHTree.FromPolygons([tuple(v) for v in self.co], head_faces)
+        self._load_kit_head()
         self._build_shell()
+
+    def _load_kit_head(self):
+        """The in-game head is the eye/face kit head (kits/face/face_<build>.glb): its forehead and temples sit up to 1 cm
+        outside this cached body head. Hair is fitted to whichever is further out, so no scalp cap ends up under skin."""
+        self.kbvh = None
+        path = f"{ROOT}/assets/custom/characters/v2/kits/face/face_{self.build}.glb"
+        if not os.path.exists(path):
+            return
+        before = set(bpy.data.objects)
+        bpy.ops.import_scene.gltf(filepath=path)
+        new = [o for o in bpy.data.objects if o not in before]
+        vs, polys = [], []
+        for o in new:
+            if o.type == "MESH" and o.name.startswith("Head"):
+                base = len(vs)
+                mw = o.matrix_world
+                vs += [tuple(mw @ v.co) for v in o.data.vertices]
+                polys += [tuple(base + i for i in pl.vertices) for pl in o.data.polygons]
+        if vs:
+            self.kbvh = BVHTree.FromPolygons(vs, polys)
+        for o in new:
+            bpy.data.objects.remove(o, do_unlink=True)
+
+    def kit_radius(self, d):
+        """Distance from C to the kit head's outer surface along unit direction d (0 if no kit head / no hit)."""
+        if self.kbvh is None:
+            return 0.0
+        d = Vector(d)
+        hit = self.kbvh.ray_cast(Vector(self.C) + d * 0.6, -d, 0.6)
+        return 0.6 - hit[3] if hit[0] is not None else 0.0
+
+    def kit_clear(self, p, margin):
+        """p pushed radially outward so it is at least `margin` outside the kit head (above the neck only)."""
+        if self.kbvh is None:
+            return p
+        v = np.asarray(p, float) - self.C
+        r = float(np.linalg.norm(v))
+        if r < 1e-6 or v[2] / r < -0.35:
+            return p
+        kr = self.kit_radius(v / r)
+        if kr > 0 and r < kr + margin:
+            return self.C + v / r * (kr + margin)
+        return p
 
     # radius grid R(az, el) by ray casting from C, lightly smoothed
     def _build_shell(self):
@@ -88,6 +132,10 @@ class Head:
                 d = Vector(self.dirv(az, el))
                 hit = self.hbvh.ray_cast(C, d, 0.6)
                 R[i, j] = hit[3] if hit[0] is not None else np.nan
+                if el > -20:
+                    kr = self.kit_radius(d)
+                    if kr > 0 and not np.isnan(R[i, j]):
+                        R[i, j] = max(R[i, j], kr)
         # fill misses (open neck) by nearest valid along el
         for j in range(R.shape[1]):
             col = R[:, j]
@@ -149,6 +197,10 @@ class Head:
                 m = margin[i] if hasattr(margin, "__len__") else margin
                 if s < m:
                     P[i] = np.array(loc) + np.array(nrm) * m
+                    moved = True
+                q = self.kit_clear(P[i], m)
+                if q is not P[i]:
+                    P[i] = q
                     moved = True
             if not moved:
                 break
@@ -399,7 +451,7 @@ def build_cap(head, mask_fn, off=0.0045, name="Cap", relax=6):
         poly = head.polys[idx]
         nsm = head.nrm[list(poly)].mean(0)
         nsm /= np.linalg.norm(nsm) + 1e-9
-        v.co = Vector(loc) + Vector(nsm) * o
+        v.co = Vector(head.kit_clear(np.array(Vector(loc) + Vector(nsm) * o), max(o, 0.004)))
     me = bpy.data.meshes.new(name)
     bm.to_mesh(me)
     bm.free()
@@ -628,10 +680,10 @@ def ao_from_head(head, near=0.004, far=0.04, lo=0.70):
 def hat_plane_z(head, y):
     """Hat line: hats sit ~4 cm above the brow at the front, lower at the back."""
     s = head.scale
-    return head.C[2] + 0.022 * s - (y - head.C[1]) * 0.17
+    return head.C[2] + 0.010 * s - (y - head.C[1]) * 0.17
 
 
-def squash_for_hat(head, ob, keep_off=0.006, blend=0.025):
+def squash_for_hat(head, ob, keep_off=0.005, blend=0.03):
     """Hat-compatible variant: everything above the hat line is pressed onto the skull (hidden by the hat), with a soft
     blend below it so locks emerge from under the brim."""
     co = vco(ob).astype(np.float64)
