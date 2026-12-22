@@ -188,7 +188,8 @@ def path_length(P):
 # ---------------------------------------------------------------- locks
 class Lock:
     def __init__(self, pts, width, flat=0.5, twist=0.0, tip=1.6, groove=0.22, layer=1.0, tone=None,
-                 root_w=0.8, swell=0.0, spacing=0.02, collide=True, up=None, kind="lock", tie=False, tip_round=0.55):
+                 root_w=0.8, swell=0.0, spacing=0.02, collide=True, up=None, kind="lock", tie=False, tip_round=0.55,
+                 tip_min=0.0):
         self.pts = np.asarray(pts, np.float64)
         self.width, self.flat, self.twist, self.tip, self.groove = width, flat, twist, tip, groove
         self.layer = layer          # 0 inner (darker) .. 1 outer
@@ -196,6 +197,7 @@ class Lock:
         self.root_w, self.swell, self.spacing, self.collide, self.up = root_w, swell, spacing, collide, up
         self.kind = kind
         self.tip_round = tip_round
+        self.tip_min = tip_min      # blunt soft point: the lock keeps at least this width until its last 5 %
         self.tie = tie
 
 
@@ -213,6 +215,8 @@ def sweep(head, lk, rng, K=8):
     w = lk.width * (lk.root_w + (1 - lk.root_w) * np.clip(t / 0.15, 0, 1) ** 0.7)
     w *= 1 + lk.swell * np.sin(np.pi * np.clip(t, 0, 1)) ** 2
     w *= np.clip(1 - t ** lk.tip, 0, 1) ** lk.tip_round
+    if lk.tip_min > 0:
+        w = np.maximum(w, np.minimum(lk.tip_min, lk.width) * np.clip((1 - t) / 0.05, 0, 1) ** 0.5)
     w = np.maximum(w, 0.0008)
     h = w * lk.flat
     if lk.collide:
