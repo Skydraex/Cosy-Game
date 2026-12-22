@@ -276,6 +276,8 @@ static func _hero_shots(tree: SceneTree, stage: Node3D, files: Array, raw: bool)
 			"side": [Vector3(a.end.x + h * 0.7, h * 0.55, a.position.z - h * 0.75), Vector3(c.x, h * 0.38, c.z)],
 		}
 		var only := OS.get_environment("ENVART_HEROVIEWS")
+		if only == "" and RenderingServer.get_current_rendering_method() == "forward_plus":
+			only = "far"      # software Vulkan is slow: one view per model unless asked
 		# 1.86 m player-height figure beside every hero model
 		var fig := MeshInstance3D.new()
 		var cap := CapsuleMesh.new()
