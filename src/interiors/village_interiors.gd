@@ -26,7 +26,7 @@ const PAL_SMITHY := {
 	"furn": {"hs_wood": [Color(0.62, 0.56, 0.52), 0.7], "hs_pine": [Color(0.8, 0.74, 0.66), 0.65], "hs_timber": [Color(0.5, 0.45, 0.44), 0.7]},
 }
 const PAL_TAVERN := {
-	"floor": {"hs_floor": [Color(0.4, 0.33, 0.3), 0.7]},
+	"floor": {"hs_floor": [Color(0.5, 0.41, 0.36), 0.75]},
 	"ceil": {"hs_door": [Color(0.36, 0.32, 0.32), 0.55], "hs_timber": [Color(0.4, 0.35, 0.34), 0.7]},
 	"walls": {"hs_wood": [Color(0.46, 0.38, 0.34), 0.75], "hs_timber": [Color(0.5, 0.43, 0.41), 0.75]},
 	"furn": {"hs_wood": [Color(0.7, 0.58, 0.5), 0.8], "hs_pine": [Color(0.92, 0.82, 0.7), 0.7], "hs_timber": [Color(0.55, 0.46, 0.43), 0.75]},
@@ -44,7 +44,7 @@ const PAL_KITCHEN := {
 	"furn": {"hs_wood": [Color(0.95, 0.9, 0.82), 0.5], "hs_pine": [Color(1.15, 1.12, 1.05), 0.45], "hs_timber": [Color(0.7, 0.64, 0.6), 0.6]},
 }
 const PAL_STORE := {
-	"floor": {"hs_floor": [Color(0.82, 0.72, 0.6), 0.85]},
+	"floor": {"hs_floor": [Color(0.8, 0.75, 0.68), 0.5]},
 	"ceil": {"hs_door": [Color(0.56, 0.52, 0.5), 0.5], "hs_timber": [Color(0.52, 0.46, 0.44), 0.7]},
 	"walls": {"hs_wood": [Color(0.62, 0.78, 0.74), 0.7, "hs_paint"]},
 	"furn": {"hs_wood": [Color(0.6, 0.78, 0.74), 0.75, "hs_paint"], "hs_pine": [Color(1.05, 0.98, 0.86), 0.7], "hs_timber": [Color(0.42, 0.6, 0.58), 0.7, "hs_paint"]},
@@ -59,13 +59,13 @@ const PAL_TAILOR := {
 const CLOTH_RUST := {"hs_cloth": [Color(1.9, 0.62, 0.42), 0.85]}
 const CLOTH_MUSTARD := {"hs_cloth": [Color(1.95, 1.15, 0.38), 0.85]}
 const CLOTH_PLUM := {"hs_cloth": [Color(1.5, 0.62, 0.95), 0.8]}
-const WOOD_NATURAL := {"hs_wood": [Color(0.84, 0.74, 0.62), 0.8], "hs_timber": [Color(0.6, 0.5, 0.44), 0.75]}
+const WOOD_NATURAL := {"hs_wood": [Color(0.84, 0.74, 0.62), 0.8], "hs_timber": [Color(0.6, 0.5, 0.44), 0.75], "hs_pine": [Color(1.05, 0.96, 0.84), 0.7]}
 
 const SITES := {
 	# ------------------------------------------------------------------------------------------ Ironbell Smithy
 	"smithy": {
 		"name": "Ironbell Smithy", "front_r": 27.5, "sign": "hammer",
-		"roof": Color("#6d8fa8"), "plaster": Color("#c9b08c"), "style": 1,
+		"roof": Color("#6d8fa8"), "plaster": Color("#bfb09c"), "style": 1,
 		# mood: the forge is the key light, the room is dim and warm, cool daylight only at the windows
 		"ambient": 0.3, "palette": PAL_SMITHY,
 		"rooms": {
@@ -115,7 +115,8 @@ const SITES := {
 			"workbench": ["store", 0.6, 0.0, Vector2(1, 0)],
 		},
 		# [room, x, y, z, energy, range, (colour)]: weak warm fill + cool lavender daylight by the windows
-		"lights": [["forge", 0.0, 2.7, 2.4, 0.15, 6.0], ["forge", -2.9, 1.9, -1.5, 0.35, 3.2, Color(0.72, 0.74, 1.0)], ["forge", 2.9, 1.9, 1.5, 0.3, 3.2, Color(0.72, 0.74, 1.0)],
+		"lights": [["forge", 0.0, 2.7, 2.4, 0.15, 6.0], ["forge", -2.9, 1.9, -1.5, 0.4, 3.4, Color(0.68, 0.7, 1.0)], ["forge", 2.9, 1.9, 1.5, 0.35, 3.4, Color(0.68, 0.7, 1.0)],
+			["forge", -2.9, 2.2, 2.9, 0.22, 3.0, Color(0.66, 0.66, 0.95)], ["forge", 2.9, 2.2, -2.9, 0.22, 3.0, Color(0.66, 0.66, 0.95)],
 			["store", 0.0, 2.6, 0.0, 0.45, 4.5]],
 	},
 	# ------------------------------------------------------------------------------------------ The Snug Lantern + Lantern Kitchen
@@ -133,7 +134,7 @@ const SITES := {
 		"arches": [["dining", "W", 2], ["dining", "N", 2], ["kitchen", "W", 2], ["dining", "S", 2]],
 		"fixtures": [
 			# --- hall: bar along the west wall
-			{"m": "porch", "room": "hall", "outwall": "S", "t": -0.75, "solid": false, "paint": Color("#d9b77a")},
+			{"m": "porch", "room": "hall", "outwall": "S", "t": 0.75, "solid": false, "paint": Color("#d9b77a")},
 			{"m": "smithy_chimney", "room": "hall", "outwall": "W", "t": -4.5},
 			{"m": "backbar", "room": "hall", "wall": "W", "t": -2.5},
 			{"m": "bar", "room": "hall", "x": -5.25, "z": -2.5, "r": -90},
@@ -158,10 +159,10 @@ const SITES := {
 			# --- front half of the hall: a fourth table, wall benches, casks, a runner from the door
 			{"m": "trestle_table", "room": "hall", "x": 4.2, "z": 5.3},
 			{"m": "bench", "room": "hall", "x": 4.2, "z": 4.52}, {"m": "bench", "room": "hall", "x": 4.2, "z": 6.08},
-			{"m": "bench", "room": "hall", "x": -4.4, "z": 6.95}, {"m": "bench", "room": "hall", "x": 2.2, "z": 6.95, "s": 0.9},
+			{"m": "bench", "room": "hall", "x": -4.4, "z": 6.95}, {"m": "bench", "room": "hall", "x": 2.9, "z": 6.95, "s": 0.9},
 			{"m": "cask_stack", "room": "hall", "x": 6.45, "z": 2.0, "r": 90, "s": 0.9},
-			{"m": "hat_stand", "room": "hall", "x": 0.75, "z": 6.75},
-			{"m": "rush_mat", "room": "hall", "x": -0.75, "z": 5.6, "r": 90, "s": 1.5, "solid": false},
+			{"m": "hat_stand", "room": "hall", "x": -1.0, "z": 6.8},
+			{"m": "rush_mat", "room": "hall", "x": 0.75, "z": 5.6, "r": 90, "s": 1.5, "solid": false},
 			{"m": "rush_mat", "room": "hall", "x": -2.6, "z": -2.5, "r": 90, "s": 1.6, "solid": false},
 			{"m": "sideboard", "room": "hall", "wall": "E", "t": 0.2, "paint": Color("#8a5a3c")},
 			{"m": "lantern", "room": "hall", "x": 4.2, "z": 5.3, "y": 3.3, "light": 0.9},
@@ -178,12 +179,12 @@ const SITES := {
 			{"m": "chandelier", "room": "hall", "x": 4.0, "z": -0.2, "y": 3.34, "light": 0.95},
 			{"m": "chandelier", "room": "hall", "x": -4.2, "z": 2.6, "y": 3.34, "light": 0.95},
 			{"m": "lantern", "room": "hall", "x": -5.9, "z": -2.5, "y": 3.3, "light": 1.0},
-			{"m": "lantern", "room": "hall", "x": -0.75, "z": 6.0, "y": 3.3, "light": 0.9},
+			{"m": "lantern", "room": "hall", "x": 0.75, "z": 6.0, "y": 3.3, "light": 0.9},
 			{"k": "decor_frame_a", "room": "hall", "wall": "N", "t": -3.75}, {"k": "decor_frame_b", "room": "hall", "wall": "N", "t": 3.75},
 			{"k": "decor_shelf_books", "room": "hall", "wall": "E", "t": -6.2}, {"k": "decor_clock", "room": "hall", "wall": "S", "t": -3.75},
 			{"k": "decor_frame_b", "room": "hall", "wall": "S", "t": 3.75}, {"k": "decor_herbs", "room": "hall", "wall": "W", "t": 0.75},
 			{"k": "decor_frame_a", "room": "hall", "wall": "W", "t": 6.75}, {"k": "decor_plant", "room": "hall", "x": 6.6, "z": 6.6},
-			{"k": "decor_plant", "room": "hall", "x": -1.9, "z": 6.7},
+			{"k": "decor_plant", "room": "hall", "x": -2.2, "z": 6.7},
 			# --- dining room
 			{"m": "dining_table", "room": "dining", "x": -1.9, "z": 1.85}, {"m": "dining_table", "room": "dining", "x": 1.9, "z": 1.85},
 			{"m": "dining_table", "room": "dining", "x": 1.9, "z": -1.75},
@@ -232,27 +233,31 @@ const SITES := {
 	},
 	# ------------------------------------------------------------------------------------------ Pennywhistle Provisions
 	"store": {
-		"name": "Pennywhistle Provisions", "front_r": 28.0, "sign": "seed_carrot",
-		"roof": Color("#c9744a"), "plaster": Color("#fdf0cf"), "style": 0, "ambient": 0.8, "palette": PAL_STORE,
+		"name": "Pennywhistle Provisions", "front_r": 28.0, "sign": "seed_carrot", "sign_dx": 3.2,
+		"roof": Color("#c9744a"), "plaster": Color("#f7e2a6"), "style": 0, "ambient": 0.8, "palette": PAL_STORE,
 		"rooms": {"shop": {"size": 5, "gx": 0, "gz": 0, "fireplace": false, "upper": true}},
 		"front": ["shop", "S", 2],
 		"arches": [],
 		"fixtures": [
+			{"m": "awning", "room": "shop", "outwall": "S", "t": 1.6, "solid": false, "awn": [Color("#d9534a"), Color("#fbf3df")]},
+			{"m": "awning", "room": "shop", "outwall": "S", "t": -1.6, "solid": false, "awn": [Color("#d9534a"), Color("#fbf3df")]},
+			{"m": "produce_stand", "room": "shop", "outwall": "S", "t": -2.3, "pal": WOOD_NATURAL},
+			{"m": "cask_stack", "room": "shop", "outwall": "S", "t": 2.7, "out": 0.6, "s": 0.8, "pal": WOOD_NATURAL},
 			{"m": "goods_shelf", "room": "shop", "wall": "N", "t": 0.0},
 			{"m": "counter_shop", "room": "shop", "x": 0.0, "z": -1.9, "r": 180, "pal": WOOD_NATURAL,
 				"station": {"label": "Buy and Sell", "panel": "shop", "radius": 2.1, "focus": Vector3(0, 1.1, -0.5)}},
 			{"m": "seed_rack", "room": "shop", "wall": "W", "t": 0.0},
 			{"m": "goods_shelf_b", "room": "shop", "wall": "E", "t": 0.0},
-			{"m": "produce_stand", "room": "shop", "x": -2.35, "z": 3.4},
-			{"m": "sack_pile", "room": "shop", "x": 2.3, "z": 2.75, "s": 0.85, "r": 180},
-			{"m": "cask_stack", "room": "shop", "x": 2.75, "z": -2.8, "s": 0.8},
-			{"m": "ore_crates", "room": "shop", "x": -2.75, "z": -2.8, "s": 0.8},
+			{"m": "produce_stand", "room": "shop", "x": -2.35, "z": 3.4, "pal": WOOD_NATURAL},
+			{"m": "sack_pile", "room": "shop", "x": 2.3, "z": 2.75, "s": 0.85, "r": 180, "pal": WOOD_NATURAL},
+			{"m": "cask_stack", "room": "shop", "x": 2.75, "z": -2.8, "s": 0.8, "pal": WOOD_NATURAL},
+			{"m": "ore_crates", "room": "shop", "x": -2.75, "z": -2.8, "s": 0.8, "pal": WOOD_NATURAL},
 			{"m": "rug_store", "room": "shop", "x": 0.0, "z": 0.9, "s": 1.2, "solid": false},
 			{"k": "decor_basket", "room": "shop", "x": 1.9, "z": -1.7},
 			# cheerful clutter: goods stacked in front of the counter and along the walls, things to walk round
-			{"m": "ore_crates", "room": "shop", "x": -1.75, "z": -1.15, "s": 0.75, "r": 20},
-			{"m": "sack_pile", "room": "shop", "x": -2.7, "z": 1.35, "s": 0.7, "r": 90},
-			{"m": "cask_stack", "room": "shop", "x": 2.85, "z": 1.3, "s": 0.7, "r": 90},
+			{"m": "ore_crates", "room": "shop", "x": -1.75, "z": -1.15, "s": 0.75, "r": 20, "pal": WOOD_NATURAL},
+			{"m": "sack_pile", "room": "shop", "x": -2.7, "z": 1.35, "s": 0.7, "r": 90, "pal": WOOD_NATURAL},
+			{"m": "cask_stack", "room": "shop", "x": 2.85, "z": 1.3, "s": 0.7, "r": 90, "pal": WOOD_NATURAL},
 			{"m": "bucket_empty", "room": "shop", "x": 1.55, "z": -1.05, "s": 0.9}, {"m": "bucket", "room": "shop", "x": -0.95, "z": -1.0, "s": 0.8},
 			{"k": "decor_basket", "room": "shop", "x": -1.2, "z": 2.4}, {"k": "decor_plant", "room": "shop", "x": 0.95, "z": 3.0},
 			{"m": "apron_peg", "room": "shop", "wall": "S", "t": -3.0},
@@ -271,12 +276,14 @@ const SITES := {
 	},
 	# ------------------------------------------------------------------------------------------ Thimble & Thread
 	"tailor": {
-		"name": "Thimble & Thread", "front_r": 26.5, "sign": "hearthkeeper_sash",
-		"roof": Color("#c98a9a"), "plaster": Color("#fbeee6"), "style": 1, "ambient": 0.75, "palette": PAL_TAILOR,
+		"name": "Thimble & Thread", "front_r": 26.5, "sign": "hearthkeeper_sash", "sign_dx": 3.2,
+		"roof": Color("#8e7fc0"), "plaster": Color("#f6dcdc"), "style": 1, "ambient": 0.75, "palette": PAL_TAILOR,
 		"rooms": {"shop": {"size": 5, "gx": 0, "gz": 0, "upper": true}},
 		"front": ["shop", "S", 2],
 		"arches": [],
 		"fixtures": [
+			{"m": "awning", "room": "shop", "outwall": "S", "t": 1.6, "solid": false, "awn": [Color("#8e7fc0"), Color("#f6dcdc")], "scallop": true},
+			{"m": "mannequin", "room": "shop", "outwall": "S", "t": -2.5, "out": 0.7},
 			{"m": "mirror", "room": "shop", "x": -3.0, "z": 0.0, "r": -90, "fx": "mirror",
 				"station": {"label": "Change Outfit at the Mirror", "panel": "wardrobe", "radius": 2.2, "focus": Vector3(0, 1.2, -0.6)}},
 			{"k": "decor_rug", "room": "shop", "x": -1.6, "z": 0.0, "s": 1.0, "solid": false},
@@ -350,7 +357,9 @@ static func build_site(model: String, angle: float, parent: Node3D, ground_y := 
 	b.position = Vector3(cos(angle) * r, ground_y, sin(angle) * r)
 	b.rotation.y = atan2(to_c.x, to_c.z)        # local +Z looks at the plaza centre
 	parent.add_child(b)
+	begin_static_kit()
 	b.call("build_site", id, site)
+	end_static_kit()
 	buildings.append(b)
 	return b
 
@@ -416,6 +425,94 @@ static func variant_material(mname: String) -> ShaderMaterial:
 	_variant_mats[key] = m
 	return m
 
+## Fixtures never cut away, so they must not use house.gdshader's instance uniforms: every instance of a material with
+## instance uniforms takes a slot in a small engine buffer, and a village full of furniture overflowed it at world boot
+## ("Too many instances using shader instance variables"). This returns a twin of a kit material on a copy of the shader
+## where roof_tint / plaster_tint / fade / cut_y are ordinary uniforms, with the tints baked in. Cached per source + tint.
+static var _static_shader: Shader = null
+static var _static_mats: Dictionary = {}
+
+## `group`: materials made for a named group are private to it, so the group's owner can drive `fade` / `cut_y` / `night`
+## on them (a building fades one wall side, its roof or its upper storey by setting one uniform on a handful of materials).
+static func static_material(src: Material, roof: Color, plaster: Color, group := "") -> Material:
+	HouseKit._ensure_mats()
+	var sm := source_of(src) as ShaderMaterial      # a twin made earlier resolves to the kit material it came from
+	if sm == null or sm.shader != HouseKit._shader: return src
+	var tm = sm.get_shader_parameter("tint_mode")
+	var mode := int(tm) if tm != null else 0
+	var id := "%d/%s/%s" % [sm.get_instance_id(), roof.to_html() if mode == 2 else (plaster.to_html() if mode == 1 else ""), group]
+	if _static_mats.has(id): return _static_mats[id]
+	if _static_shader == null:
+		_static_shader = Shader.new()
+		_static_shader.code = HouseKit._shader.code.replace("instance uniform", "uniform")
+	var m := ShaderMaterial.new()
+	m.shader = _static_shader
+	for u in sm.shader.get_shader_uniform_list():
+		var v = sm.get_shader_parameter(String(u.name))
+		if v != null: m.set_shader_parameter(String(u.name), v)
+	m.set_shader_parameter("roof_tint", roof.srgb_to_linear())
+	m.set_shader_parameter("plaster_tint", plaster.srgb_to_linear())
+	m.set_shader_parameter("fade", 0.0)
+	m.set_shader_parameter("cut_y", -1000.0)
+	_static_mats[id] = m
+	_static_src[m] = sm
+	return m
+
+static var _static_src: Dictionary = {}      # twin -> the kit (instance-uniform) material it was made from
+
+static func source_of(m: Material) -> Material:
+	return _static_src.get(m, m)
+
+const DEFAULT_PAINT := Color("#7fb3ad")
+const DEFAULT_PLASTER := Color("#f5ebd6")
+
+## The engine gives a mesh instance its instance-uniform slot the moment it is created, from the mesh's own surface
+## materials, and there are only 256 slots in the whole game. So while a village building is being assembled the kit
+## meshes carry plain-uniform twins (begin_static_kit), and get their real materials back afterwards (end_static_kit)
+## for the player houses, which do use the per-instance cut-away. The building then overrides every surface it placed.
+static var _kit_swaps: Array = []        # [[Mesh, surface, original Material]]
+static var _kit_meshes: Dictionary = {}  # piece name -> Array of Mesh
+
+static func _kit_names() -> Array:
+	var names := ["wall_plain_a", "wall_plain_b", "wall_window", "wall_arch", "wall_door", "corner", "fireplace", "door_leaf", "porch_light"]
+	for n in [3, 5, 10]:
+		names.append("floor_%d" % n)
+		names.append("ceil_%d" % n)
+		names.append("roof_%d_shingle" % n)
+		names.append("roof_%d_thatch" % n)
+	for id in SITES:
+		for f in SITES[id].get("fixtures", []):
+			var k := String((f as Dictionary).get("k", ""))
+			if k != "" and not k in names: names.append(k)
+	return names
+
+static func begin_static_kit() -> void:
+	if not _kit_swaps.is_empty(): return
+	for nm in _kit_names():
+		if not _kit_meshes.has(nm):
+			var meshes: Array = []
+			var probe: Node3D = HouseKit.piece(nm)
+			if probe:
+				var mis: Array = probe.find_children("*", "MeshInstance3D", true, false)
+				if probe is MeshInstance3D: mis.append(probe)
+				for mi in mis:
+					var mesh: Mesh = (mi as MeshInstance3D).mesh
+					if mesh and not mesh in meshes: meshes.append(mesh)
+				probe.free()
+			_kit_meshes[nm] = meshes
+		for mesh in _kit_meshes[nm]:
+			for si in (mesh as Mesh).get_surface_count():
+				var orig: Material = (mesh as Mesh).surface_get_material(si)
+				var st := static_material(orig, DEFAULT_PAINT, DEFAULT_PLASTER)
+				if st != orig:
+					(mesh as Mesh).surface_set_material(si, st)
+					_kit_swaps.append([mesh, si, orig])
+
+static func end_static_kit() -> void:
+	for e in _kit_swaps:
+		(e[0] as Mesh).surface_set_material(int(e[1]), e[2])
+	_kit_swaps.clear()
+
 static func _bind(n: Node) -> void:
 	# remember the glTF material names, let HouseKit bind its surfaces, then put our variants on the "iv_" ones
 	var mine: Array = []
@@ -434,6 +531,15 @@ static func _bind(n: Node) -> void:
 	for e in mine:
 		var vm := variant_material(String(e[2]))
 		if vm: (e[0] as Mesh).surface_set_material(int(e[1]), vm)
+	# our models are only ever used in village buildings: give the shared meshes plain-uniform twins for good, so
+	# instancing one never takes an instance-uniform slot
+	for mi2 in mis:
+		var mesh2: Mesh = (mi2 as MeshInstance3D).mesh
+		if mesh2 == null: continue
+		for si2 in mesh2.get_surface_count():
+			var orig: Material = mesh2.surface_get_material(si2)
+			var st := static_material(orig, DEFAULT_PAINT, DEFAULT_PLASTER)
+			if st != orig: mesh2.surface_set_material(si2, st)
 
 ## Instance a fixture: `m` names assets/custom/interiors/<m>.glb (materials bound through HouseKit), null if missing.
 static func fixture(model: String) -> Node3D:

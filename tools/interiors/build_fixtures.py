@@ -1336,6 +1336,32 @@ def build_porch():
     return p
 
 
+def build_awning():
+    """Shop-front awning over one window: striped canvas on an iron frame with a scalloped valance. Wall at z = 0, reaches
+    1.2 m toward -Z, 1.9 m wide, fixed at 2.95 m. Stripes alternate two vertex-colour bands: Godot recolours the cloth by
+    which band a stripe belongs to (red channel 1 = main colour, 0 = second colour)."""
+    p = Piece("awning")
+    w, d, y0, y1 = 1.9, 1.2, 2.3, 2.95
+    n = 8
+    cv = p.child("Canvas")
+    for i in range(n):
+        x0 = -w / 2 + i * w / n
+        col = Col([1.0, 1.0, 1.0, 0.0]) if i % 2 == 0 else Col([0.0, 0.0, 0.0, 0.0])
+        strip = bmesh.new()
+        vs = [strip.verts.new((x0, y1, 0.0)), strip.verts.new((x0 + w / n, y1, 0.0)), strip.verts.new((x0 + w / n, y0, -d)), strip.verts.new((x0, y0, -d))]
+        strip.faces.new(vs)
+        bmesh.ops.solidify(strip, geom=strip.faces[:], thickness=0.02)
+        bmesh.ops.recalc_face_normals(strip, faces=strip.faces[:])
+        cv.add(strip, col, mat=PAINT, jitter=0.0)
+        cv.add(span_box(x0, x0 + w / n, y0 - 0.2, y0, -d - 0.012, -d + 0.012, 0.0), col, mat=PAINT, jitter=0.0)
+        cv.add(cyl((x0 + w / n / 2, y0 - 0.2, -d - 0.012), (x0 + w / n / 2, y0 - 0.2, -d + 0.012), w / n / 2, segs=10), col, mat=PAINT, jitter=0.0)
+    for sx in (-1, 1):
+        p.add(cyl((sx * w / 2, y1, 0.0), (sx * w / 2, y0, -d), 0.014, segs=6), C("iron"), mat=IRON, jitter=0.0)
+        p.add(cyl((sx * w / 2, y0 - 0.5, 0.0), (sx * w / 2, y0, -d), 0.012, segs=6), C("iron"), mat=IRON, jitter=0.0)
+    p.add(cyl((-w / 2, y0, -d), (w / 2, y0, -d), 0.014, segs=6), C("iron"), mat=IRON, jitter=0.0)
+    return p
+
+
 def all_jobs():
     return {
         "forge": build_forge, "anvil": build_anvil, "bellows": build_bellows, "quench_trough": build_quench,
@@ -1370,7 +1396,7 @@ def all_jobs():
         "rug_tavern": lambda: build_rug_woven("rug_tavern", "#8e3b32", "#c9a25a", "#3a2a28", 3.0, 1.8),
         "rug_store": lambda: build_rug_woven("rug_store", "#3f7f86", "#f1e4c4", "#c9744a", 2.4, 1.5),
         "rug_kitchen": lambda: build_rug_woven("rug_kitchen", "#f1e6d0", "#7fb3ad", "#5b84a8", 2.0, 0.9),
-        "porch": build_porch,
+        "porch": build_porch, "awning": build_awning,
     }
 
 

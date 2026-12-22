@@ -63,9 +63,8 @@ func build_site(id: String, s: Dictionary) -> void:
 	var room_plaster: Dictionary = s.get("room_plaster", {})
 	for rid3 in rooms:
 		var r3: HouseRoom = rooms[rid3]
-		HouseKit.set_tints(r3, roof_c, room_plaster.get(rid3, plaster_c))
 		_shop_door(r3)
-		_palette_room(r3)     # ground floor only: the upper storey hangs under its own "Upper" node
+		_shell_materials(r3, roof_c, room_plaster.get(rid3, plaster_c))
 	for r in rooms.values():
 		if r.fireplace: _fix_special_meshes(r.fireplace)     # warm flame instead of the kit's white-hot one
 		if r.door and r.door.has_method("set"):
@@ -84,7 +83,7 @@ func build_site(id: String, s: Dictionary) -> void:
 		var c: Vector3 = room_centre(String(md[0]))
 		var lift: float = float(md[4]) if md.size() > 4 else 0.0
 		markers_local[mk] = [c + Vector3(float(md[1]), HouseKit.FLOOR_Y + lift, float(md[2])), md[3]]
-	_add_sign(String(s.get("sign", "")), String(fr[0]), 1.55)
+	_add_sign(String(s.get("sign", "")), String(fr[0]), float(s.get("sign_dx", 1.55)))   # shops with awnings hang it at the corner
 	if s.has("sign2"):
 		for arch in _open_arches:
 			_hang_sign(String(s.sign2[1]), (arch[0] as Vector3) + (arch[1] as Vector3) * 0.02 + Vector3(1.45, 3.0, 0), arch[1])
@@ -110,6 +109,7 @@ static var _key_of: Dictionary = {}       # Material -> kit surface key
 
 static func _surface_key(m: Material) -> String:
 	if m == null: return ""
+	m = VillageInteriors.source_of(m)
 	if _key_of.is_empty() or not _key_of.has(m):
 		for k in HouseKit._mats: _key_of[HouseKit._mats[k]] = k
 	return String(_key_of.get(m, ""))
@@ -127,7 +127,7 @@ static func _pal_material(key: String, spec: Array) -> ShaderMaterial:
 	_pal_mats[id] = m
 	return m
 
-func _apply_palette(n: Node, pal: Dictionary) -> void:
+func _apply_palette(n: Node, pal: Dictionary, fixed := false) -> void:
 	if n == null or pal.is_empty(): return
 	for g in HouseKit.geoms(n):
 		var mi := g as MeshInstance3D
@@ -135,7 +135,76 @@ func _apply_palette(n: Node, pal: Dictionary) -> void:
 		for si in mi.mesh.get_surface_count():
 			var key := _surface_key(mi.mesh.surface_get_material(si))
 			if key != "" and pal.has(key):
-				mi.set_surface_override_material(si, _pal_material(key, pal[key]))
+				var pm: Material = _pal_material(key, pal[key])
+				if fixed: pm = VillageInteriors.static_material(pm, Color.WHITE, Color.WHITE)    # fixtures: no instance uniforms
+				mi.set_surface_override_material(si, pm)
+
+# ------------------------------------------------------------------ shell materials + cut-away without instance uniforms
+## Every shell part gets group-private twins of the kit materials with plain uniforms (VillageInteriors.static_material):
+## one group per wall side, ceiling, roof and upper storey of each room. The cut-away then sets `fade` / `cut_y` on a
+## group's few materials instead of on every mesh instance, so the buildings use no shader instance uniforms at all
+## (the engine's instance-uniform buffer overflowed at world boot). Tints and the room's wood palette are baked in.
+var _groups: Dictionary = {}      # key -> {mats: Array, fade: float, init: bool}
+
+func _group_static(n: Node, key: String, roof: Color, plaster: Color, pal: Dictionary = {}) -> void:
+	if n == null: return
+	if not _groups.has(key): _groups[key] = {"mats": [], "fade": 0.0, "init": false}
+	var g: Dictionary = _groups[key]
+	var gid := "%s/%s" % [name, key]
+	for geo in HouseKit.geoms(n):
+		var mi := geo as MeshInstance3D
+		if mi == null or mi.mesh == null: continue
+		for si in mi.mesh.get_surface_count():
+			var src: Material = mi.mesh.surface_get_material(si)
+			var k := _surface_key(src)
+			if k != "" and pal.has(k): src = _pal_material(k, pal[k])
+			var st := VillageInteriors.static_material(src, roof, plaster, gid)
+			if st is ShaderMaterial and VillageInteriors.source_of(st) != st:
+				mi.set_surface_override_material(si, st)
+				if not (st in g.mats): g.mats.append(st)
+
+func _shell_materials(rm: HouseRoom, roof: Color, plaster: Color) -> void:
+	var pal: Dictionary = _room_palette(rm.rid)
+	_group_static(rm.floor_node, rm.rid + "/floor", roof, plaster, pal.get("floor", {}))
+	_group_static(rm.ceiling, rm.rid + "/ceil", roof, plaster, pal.get("ceil", {}))
+	for side in rm.sides: _group_static(rm.sides[side], rm.rid + "/" + String(side), roof, plaster, pal.get("walls", {}))
+	_group_static(rm.roof, rm.rid + "/roof", roof, plaster)
+	if _uppers.has(rm.rid): _group_static(_uppers[rm.rid], rm.rid + "/upper", roof, plaster)
+
+func _gfade(key: String, target: float, delta: float, cut: float) -> void:
+	var g = _groups.get(key)
+	if g == null: return
+	if g.init and is_equal_approx(g.fade, target): return
+	g.fade = move_toward(g.fade, target, delta * FADE_SPEED) if g.init else target
+	g.init = true
+	for m in g.mats:
+		(m as ShaderMaterial).set_shader_parameter("fade", g.fade)
+		(m as ShaderMaterial).set_shader_parameter("cut_y", cut)
+
+## Same rules as HouseView.update_cutaway (roof and upper storey off when you are inside, ceiling off for a camera above
+## it, walls dithered above the stone base when they stand between the camera and you), driven per material group.
+func update_cutaway(delta: float, cam: Camera3D, focus: Vector3) -> void:
+	if rooms.is_empty(): return
+	var cpos := cam.global_position if cam else focus + Vector3(0, 8, 8)
+	var cut: float = global_position.y + HouseKit.CUT_KEEP
+	for rid in rooms:
+		var rm: HouseRoom = rooms[rid]
+		var open_top := 1.0 if inside else 0.0
+		_gfade(rid + "/roof", open_top, delta, -1000.0)
+		_gfade(rid + "/upper", open_top, delta, -1000.0)
+		var above: bool = cpos.y > rm.global_position.y + 3.3
+		_gfade(rid + "/ceil", 1.0 if (inside and above) else 0.0, delta, -1000.0)
+		var h: float = HouseKit.half(rm.size)
+		for side in HouseKit.SIDES:
+			var target := 0.0
+			if inside:
+				var sn: Node3D = rm.sides[side]
+				var out: Vector3 = (sn.global_transform.basis * Vector3(0, 0, -1)).normalized()
+				var wall_pt: Vector3 = rm.global_position + out * h
+				var dc: float = (cpos - wall_pt).dot(out)
+				var dp: float = (focus - wall_pt).dot(out)
+				if dc > 0.0 or signf(dc) != signf(dp): target = 1.0
+			_gfade(rid + "/" + String(side), target, delta, cut)
 
 func _room_palette(rid: String) -> Dictionary:
 	var per: Dictionary = site.get("room_palette", {})
@@ -263,12 +332,6 @@ func _add_upper(rm: HouseRoom, rooms_d: Dictionary) -> void:
 		rm.roof.position.y += UPPER_Y
 	_uppers[rm.rid] = up
 
-func update_cutaway(delta: float, cam: Camera3D, focus: Vector3) -> void:
-	super(delta, cam, focus)
-	for rid in _uppers:
-		var up: Node3D = _uppers[rid]
-		_step(rid + "/upper", 1.0 if inside else 0.0, delta, func(): return HouseKit.geoms(up), -1000.0)
-
 # ------------------------------------------------------------------ inside test (building-local)
 func contains(pos: Vector3, grow := 0.0) -> bool:
 	if locked or not is_inside_tree(): return false
@@ -355,7 +418,7 @@ func _add_fixture(f: Dictionary, idx: int, roof_c: Color, plaster_c: Color) -> v
 			"E": pos = Vector3(hi, pos.y, t); rot = 90.0
 	if bool(f.get("outside", false)): pos.y = 0.0
 	if f.has("outwall"):                 # stands outside against that wall of the room, facing away from the building
-		var ho: float = hi + HouseKit.T + 0.02
+		var ho: float = hi + HouseKit.T + 0.02 + float(f.get("out", 0.0))
 		var to: float = float(f.get("t", 0.0))
 		match String(f.outwall):
 			"N": pos = Vector3(to, 0.0, -ho); rot = 0.0
@@ -371,7 +434,7 @@ func _add_fixture(f: Dictionary, idx: int, roof_c: Color, plaster_c: Color) -> v
 	_tint_painted(n, f.get("paint", Color("#7fb3ad")) if model != "" else roof_c, plaster_c)
 	var fpal: Dictionary = (_room_palette(rid).get("furn", {}) as Dictionary).duplicate()
 	if f.has("pal"): fpal.merge(f.pal, true)       # per-fixture overrides, e.g. painted shelving or a recoloured armchair
-	_apply_palette(n, fpal)
+	_apply_palette(n, fpal, true)
 	_fix_special_meshes(n)
 	var hanging := pos.y > 2.0
 	var default_solid := not hanging
@@ -398,6 +461,8 @@ func _add_fixture(f: Dictionary, idx: int, roof_c: Color, plaster_c: Color) -> v
 		"mirror": holder.set_meta("mirror", true)
 		"soon": _fx_soon_board(n)
 		"dice": holder.set_meta("dice_table", true)
+	if f.has("awn"):
+		_awning_cloth(n, (f.awn as Array)[0], (f.awn as Array)[1])
 	if f.has("station"):
 		var sd: Dictionary = f.station
 		var st := InteriorStation.new()
@@ -411,22 +476,20 @@ func _add_fixture(f: Dictionary, idx: int, roof_c: Color, plaster_c: Color) -> v
 		holder.add_child(st)
 		stations.append(st)
 
-## Per-instance tints only on meshes that have a painted / plaster surface. Instance uniforms are a limited engine
-## buffer (World saw it overflow at boot when every fixture mesh took a slot), and fixtures never cut away.
-func _tint_painted(n: Node, paint: Color, plaster: Color) -> void:
+## Fixtures get instance-uniform-free twins of the kit materials as surface overrides, with the paint / plaster tint
+## baked in (see VillageInteriors.static_material). Only the shells (walls, roofs, jetty) keep the fading shader.
+func _make_static(n: Node, paint: Color, plaster: Color) -> void:
 	for g in HouseKit.geoms(n):
 		var mi := g as MeshInstance3D
 		if mi == null or mi.mesh == null: continue
-		var needs := false
 		for si in mi.mesh.get_surface_count():
-			var m := mi.mesh.surface_get_material(si) as ShaderMaterial
-			var tm = m.get_shader_parameter("tint_mode") if m else null
-			if tm != null and int(tm) > 0:
-				needs = true
-				break
-		if needs:
-			mi.set_instance_shader_parameter("roof_tint", paint.srgb_to_linear())
-			mi.set_instance_shader_parameter("plaster_tint", plaster.srgb_to_linear())
+			var base := mi.mesh.surface_get_material(si)
+			var st := VillageInteriors.static_material(base, paint, plaster)
+			# always as an override: kit meshes get their per-instance materials back after the building is assembled
+			if VillageInteriors.source_of(st) != st: mi.set_surface_override_material(si, st)
+
+func _tint_painted(n: Node, paint: Color, plaster: Color) -> void:
+	_make_static(n, paint, plaster)
 
 ## Water and mirror glass must not use the window-glow glass material.
 func _fix_special_meshes(n: Node) -> void:
@@ -511,6 +574,9 @@ func _add_room_light(l: Array) -> void:
 # ------------------------------------------------------------------ night / lights
 func set_night(v: float) -> void:
 	super(v)
+	if not is_equal_approx(v, _night_v) or v == 0.0:
+		for g in _groups.values():
+			for m in g.mats: (m as ShaderMaterial).set_shader_parameter("night", v)
 	_night_v = v
 	_apply_lights()
 
@@ -568,14 +634,14 @@ func _fx_forge(holder: Node3D, model: Node3D) -> void:
 	var l := OmniLight3D.new()
 	l.name = "ForgeLight"
 	l.light_color = Color("#FFB04A")
-	l.omni_range = 9.5
-	l.omni_attenuation = 1.0
+	l.omni_range = 6.2            # real falloff: the pool reaches the anvil and counter, the corners stay dim and cool (AD r65)
+	l.omni_attenuation = 2.2
 	l.shadow_enabled = true
 	l.shadow_bias = 0.08
 	l.light_specular = 0.4
 	l.position = Vector3(0, 1.45, 0)
 	holder.add_child(l)
-	_lights.append([l, 3.3, 0.2])
+	_lights.append([l, 5.0, 0.2])
 	var under := OmniLight3D.new()      # glow thrown up into the hood
 	under.light_color = Color(1.0, 0.5, 0.18)
 	under.omni_range = 2.4
@@ -656,6 +722,24 @@ func _fx_chimney(holder: Node3D) -> void:
 	sc.add_point(Vector2(1, 1.8))
 	top.scale_amount_curve = sc
 	holder.add_child(top)
+
+## Striped canvas: vertex red picks between the shop's two awning colours.
+func _awning_cloth(model: Node3D, a: Color, b: Color) -> void:
+	var m := ShaderMaterial.new()
+	var sh := Shader.new()
+	sh.code = """shader_type spatial;
+render_mode cull_disabled;
+uniform vec3 col_a : source_color = vec3(0.85, 0.3, 0.25);
+uniform vec3 col_b : source_color = vec3(0.98, 0.95, 0.87);
+void fragment() {
+	ALBEDO = mix(col_b, col_a, step(0.5, COLOR.r));
+	ROUGHNESS = 0.9;
+}"""
+	m.shader = sh
+	m.set_shader_parameter("col_a", a)
+	m.set_shader_parameter("col_b", b)
+	for mi in model.find_children("Canvas*", "MeshInstance3D", true, false):
+		(mi as MeshInstance3D).material_override = m
 
 func _fx_bellows(model: Node3D) -> void:
 	var lung := model.find_child("Lung*", true, false) as Node3D
