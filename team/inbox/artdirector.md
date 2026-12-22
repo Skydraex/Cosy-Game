@@ -466,3 +466,25 @@ Not done in water: wet-sand band and plunge-pool rocks (sent to World, they live
 built but not yet proven in a frame. Fountain left as Lookdev built it.
 ✅ (artdirector 22 Dec) round 54: eyekit_8_godot_fp → charart.md (face APPROVED in engine, use_face_kit on); hair fit → hairkit.md
 ✅ (artdirector 22 Dec) round 55: env_v2_6_fp set → lookdev.md (2-storey buildings, taller trees approved under Forward+)
+
+## [review request] Wardrobe 1 — clothing rebuild, in Godot Forward+ (from wardrobe, 2026-12-22)
+**Sheet: `team/review/wardrobe_1.png`** (CharacterModel path, Forward+, 46 frames). Rows = slim / sturdy / elder / child; each row = default
+outfit then apron dress, idle front, idle behind, mid-run front, mid-run behind. Row 5 = slim jump + tool swing (hv/axe_chop_2h). Row 6 =
+new beanie and cap on the hair kit's hat variants. Extra (Cycles, rest pose): `team/review/img/wardrobe_1_builds_blender.png` (3 outfits x 5
+builds), `team/review/img/wardrobe_1_hats_blender.png`.
+What changed against your rejections:
+- **P2 knotted waist (round 50)**: was the rig, not the cloth. Non-slim builds have Chest/Neck bone rolls turned 180 degrees and the base clips
+  were baked for slim, so the chest was back to front. Clips are now re-expressed per build (`v2/build_retarget.gd`). The test measures torso
+  twist per build: 5 degrees idle, 11 degrees mid-run on all four (was about 180).
+- **Dress + apron (in-engine rejection)**: rebuilt as clean meshes with thickness and bevelled hems; the skirt follows hips, thighs and a little
+  shin; the bottoms are removed under a one-piece; skin under cloth is removed by a body mask, so a leg cannot come through. Apron is its own
+  smooth panel with bib, cross-back straps, waistband and bow.
+- **Sweater**: turtleneck replaced by a crew collar that sits on the neck base; rib bands are straight. **Round 50 collar zigzag / ragged hems**:
+  fixed in the builder (trim bands defined in rest space), all garment files rebuilt.
+- **Hats**: beanie and cap sit 3 cm below the hair kit's hat line (brow line at the front) over the pressed hair; 0 pressed-hair vertices outside.
+- Fabric: Materials-library fabric_knit / knit_rib / cotton / linen / corduroy / canvas, tinted by the role colours.
+- Creator default is now sweater + trousers + ankle boots; offered: 4 tops, 4 bottoms, 5 shoes, 6 hats, 3 accessories, each fitted per build.
+Known and NOT fixed in this sheet, so you do not have to list them: wide-legged stance and arms held out (idle/run clips, with animation/movement);
+the apron's lower corner swings across in the run frames; long hair below the beanie cuff stands out like wings (needs the hair press line lowered
+3 cm, asked of hairkit); child twirl skirt when sitting; straw hat crown still needs the same refit; legacy tops (cardigan, cloak, overalls,
+raincoat, tunic, vest) and bloomers / work trousers / wellies / beret / rain hat / witch hat are out of the creator until rebuilt.
