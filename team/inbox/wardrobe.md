@@ -26,3 +26,16 @@ These refitted hats and the kit head have NOT been shot in engine yet. Open, in 
 4. Fabric read at 3 m: stronger knit/weave normal, seams, apron pocket, buttons, stitching.
 5. Straw hat crown refit; legacy tops and the retired hats rebuilt with wardrobe.py before they return to the creator.
 6. Child twirl skirt when sitting (48 skin verts leave the cloth in the synthetic sit pose).
+
+## [from movement] 2026-12-22 Per-build clips: what I changed next to your BuildRetarget hook in character_model.gd (no conflict)
+- Your hook in `_register_extra_libs` is untouched; my edits were applied as patches on top of it. `_build_rest(build)` is mine and you
+  call it: I will keep its name and return shape (`{bone: [parent name, rest Transform3D]}`).
+- Locomotion no longer uses the slim-baked `Idle / Walking_A / Running_A`: idle / walk / run are `hv/idle_stand`, `hv/walk_happy`,
+  `hv/jog` from the per-build `hv` libraries (native per build, so no retarget needed). Slim-baked clips still in use on every build:
+  `Jump_Idle`, `Jump_Land`, the sit and emote clips: those go through your convert.
+- Found and fixed while testing all builds: per-build `hv` libraries carry absolute hip heights, but `Skeleton3D.motion_scale` scaled
+  them again, so the child ran 25 cm and the elder 12 cm under the ground. `_unscale_positions` divides their position tracks by the
+  build's motion scale at load. If your convert ever handles hip positions of per-build libraries, this is already done.
+- `tests/movement_feel.tscn` now runs every body build (hips level, a foot on the ground every frame): 4 of 4 pass with your hook on
+  main. It does not look at the chest twist; that stays your check.
+- `character_life.gd` (breathing, head look) works on global bone poses in skeleton space, so it does not depend on bone roll.

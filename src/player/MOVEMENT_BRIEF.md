@@ -63,6 +63,20 @@ lives. Sources are public descriptions only (reviews, guides, engine docs); no g
   out, default view lowered to shoulder height (pitch -9°, 5.5 m; was -18°, 7.5 m) so buildings read as buildings,
   closer indoors (`set_interior`: 3.4 m).
 
+### Round 2 (22 Dec, after the Art Director's review and the owner's village references)
+- **Upright gait.** The native `hv/walk_happy` / `hv/jog` were authored 6–22 cm below standing height (a bent-knee "sneak").
+  The leveller now sets the ride height: hips 3 cm (walk) / 5.5 cm (run) under standing height, legs re-solved.
+- **Idle.** `hv/idle_stand` is generated at load from the opening pose of `nod` (feet under the hips), arms lowered to 12° from
+  vertical, held still; breathing is chest-only. `play("Idle")` (creator preview) uses it too. A hand-made `hv/idle` replaces it
+  the moment Animation ships one.
+- **Camera default** matches ref_23 / ref_24: pivot at the neck, pitch -8°, 5.0 m, tilted up 4° so the player sits low in the frame
+  and buildings rise over them (camera 2.2 m above the ground; v0.1 was 4.1 m up and 7.6 m away).
+- **Child / elder builds** ran 25 / 12 cm under the ground: per-build clips carry absolute hip heights but the skeleton scaled them
+  again (`motion_scale`). Undone at load (`_unscale_positions`).
+- **Swimming** (state only): afloat at the surface in deep water, calm 2.6 m/s stroke with a long glide, no jumping, automatic
+  climb-out onto any bank up to 1.35 m above the water. `swim_mode = "auto"` turns it on when `hv/swim_idle` and `hv/swim_forward`
+  exist; until then deep water still puts you back on the shore.
+
 ## 5. Tunables — `src/player/movement_tuning.gd`
 Change the defaults there, or save a copy as `src/player/movement_tuning.tres` and edit it in the inspector.
 
@@ -72,8 +86,9 @@ Change the defaults there, or save a copy as `src/player/movement_tuning.tres` a
 | Lean | `lean_turn_deg` 7, `lean_turn_gain`, `lean_accel_deg` 3, `lean_sharpness` |
 | Jump | `jump_height` 0.85, `gravity_up` 21, `gravity_down` 27, `max_fall_speed`, `coyote_time`, `jump_buffer`, `takeoff_stretch` 0, `land_squash` 0.035, `land_settle_time`, `air_pose_delay` |
 | Steps | `step_height`, `floor_snap`, `floor_max_angle_deg`, `step_smooth_time` |
-| Animation | `walk_clips`, `run_clips`, `hips_keep_walk/run/idle/land/swing`, `hips_max_travel` 3.5 cm, `hips_level`, `gait_scale_min/max`, `blend_sharpness`, `xfade`, `idle_breath` |
-| Camera | `cam_follow`, `cam_follow_vertical`, `cam_air_follow`, `cam_air_band`, `cam_zoom_sharpness`, `cam_collide_in/out`, `cam_kick_scale` |
+| Swimming | `swim_mode` ("auto" / "on" / "off"), `swim_speed` 2.6, `swim_sprint_speed`, `swim_accel`, `swim_ease`, `swim_float_depth` 1.25, `swim_climb_height` |
+| Animation | `idle_clips`, `idle_pose_from`, `idle_arm_angle_deg`, `hips_drop_walk` 3 cm, `hips_drop_run` 5.5 cm, `walk_clips`, `run_clips`, `hips_keep_walk/run/idle/land/swing`, `hips_max_travel` 3.5 cm, `hips_level`, `gait_scale_min/max`, `blend_sharpness`, `xfade`, `idle_breath` |
+| Camera | `cam_default_pitch_deg` -8, `cam_default_zoom` 5.0, `cam_pivot_below_head`, `cam_tilt_up_deg` 4, `cam_follow`, `cam_follow_vertical`, `cam_air_follow`, `cam_air_band`, `cam_zoom_sharpness`, `cam_collide_in/out`, `cam_kick_scale` |
 | Co-op | `net_delay` 0.11 s, `net_extrapolate`, `net_snap_distance` |
 | Safety | `deep_water`, `rescue_fade`, `stuck_seconds`, `fall_out_y` |
 
@@ -87,6 +102,9 @@ water rescue, Unstuck, boxed-in rescue, fall-out and remote-player smoothness; i
 `tests/movement_world_steps.gd` does the camera before / after frames and the lake rescue in the real world.
 
 ## 7. Next (not in this pass)
-- Real swimming with the Water specialist (calm swim, smooth enter / exit on any bank) replaces the shore rescue.
+- Swim clips from Animation (`swim_idle`, `swim_forward`, later `swim_climb_out`) switch swimming on; ripples through the Water
+  team's `set_disturbance`; then the shore rescue only remains as the stuck-safety net.
+- Runtime foot IK on steps and slopes (a foot plants on the step instead of the body gliding up it).
+- Hand-made `hv/idle` with a weight shift; jog arms closer to the body (requested from Animation).
 - Footsteps from the clips' `step_l` / `step_r` events instead of the stride timer.
 - A softer authored walk / jog from Animation (the leveller then only trims).

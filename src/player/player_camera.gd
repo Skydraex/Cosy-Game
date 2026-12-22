@@ -13,7 +13,7 @@ const SHOULDER := 0.45
 const INTERIOR_ZOOM := 3.4
 const MIN_ZOOM := 2.2
 const MAX_ZOOM := 14.0
-const DEFAULT_ZOOM := 5.5          # ENV_BRIEF 2.1: near shoulder height, so buildings tower over you (was 7.5)
+const DEFAULT_ZOOM := 5.0          # ENV_BRIEF 2.1: near shoulder height, so buildings tower over you (was 7.5)
 const PITCH_MIN := -72.0
 const PITCH_MAX := 45.0
 const FOLLOW_SHARPNESS := 14.0     # legacy; the live values are in MovementTuning (cam_*)
@@ -23,7 +23,7 @@ var target: Node3D
 ## Height of the orbit pivot above the feet (set from the character's head height by Player).
 var pivot_height := PIVOT_HEIGHT
 var yaw := 0.0
-var pitch := deg_to_rad(-9.0)     # was -18: the old view sat 4.3 m up, above the eaves
+var pitch := deg_to_rad(-8.0)     # was -18: the old view sat 4.3 m up, above the eaves
 var zoom := DEFAULT_ZOOM
 var _zoom_target := DEFAULT_ZOOM
 var sensitivity := 1.0
@@ -41,6 +41,10 @@ var _has_follow := false
 
 func _ready() -> void:
 	top_level = true
+	pitch = deg_to_rad(float(MT.current().cam_default_pitch_deg))
+	zoom = clampf(float(MT.current().cam_default_zoom), MIN_ZOOM, MAX_ZOOM)
+	_zoom_target = zoom
+	_arm_len = zoom
 	arm = SpringArm3D.new()
 	arm.name = "Arm"
 	arm.collision_mask = 1
@@ -204,6 +208,8 @@ func _apply_transform(delta: float) -> void:
 	arm.spring_length = maxf(_arm_len, 0.6)
 	# shoulder offset shrinks as you zoom in so the character stays framed
 	cam.h_offset = SHOULDER * clampf(zoom / DEFAULT_ZOOM, 0.4, 1.0)
+	# look a little above the boom line, so the player sits low in the frame and buildings rise over them
+	cam.rotation.x = deg_to_rad(float(t.cam_tilt_up_deg)) * clampf(zoom / DEFAULT_ZOOM, 0.5, 1.0)
 
 func _load_settings() -> void:
 	var cf := ConfigFile.new()

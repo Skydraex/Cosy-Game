@@ -55,7 +55,7 @@ var net_pos := Vector3.ZERO:
 		_net_dirty = true
 var net_yaw := 0.0
 var net_speed := 0.0             # horizontal speed, drives the locomotion blend on remotes
-var net_air := 0                 # 0 grounded, 1 airborne, 2 sitting
+var net_air := 0                 # 0 grounded, 1 airborne, 2 sitting, 3 swimming
 var net_appearance := "":        # JSON of the appearance dictionary (on-change, reliable)
 	set(v):
 		if v == net_appearance: return
@@ -115,6 +115,9 @@ var _water_stall_from := Vector3.INF
 var _safety_accum := 0.0
 var _crumbs: Array = []           # recent places we were running about freely (newest last) — Unstuck goes back there
 var _fade_rect: ColorRect
+var _swimming := false            # afloat in deep water (only when swimming is available, see _can_swim)
+var _swim_anim := ""
+var _swim_exit_t := 0.0
 
 func _enter_tree() -> void:
 	set_multiplayer_authority(peer_id)
@@ -158,7 +161,7 @@ func _ready() -> void:
 	var head_y := _head_rest_height()
 	if model.rig_kind == "humanoid":
 		_tag_height = head_y + 0.55
-		_pivot_height = head_y + 0.12
+		_pivot_height = head_y - float(tune.cam_pivot_below_head)
 		shape.height = clampf(head_y + 0.3, 1.4, 2.2)
 		shape.radius = 0.34
 		cs.position.y = shape.height * 0.5
@@ -363,6 +366,21 @@ func visual_position() -> Vector3:
 func is_airborne() -> bool:
 	return net_air == 1
 
+func is_swimming() -> bool:
+	return net_air == 3
+
+## Swimming is on when MovementTuning.swim_mode says so: "on", "off", or "auto" = only once the swim clips exist
+## (hv/swim_idle + hv/swim_forward). Without it, deep water puts you back on the shore.
+func _can_swim() -> bool:
+	var mode := String(tune.swim_mode)
+	if mode == "on": return true
+	if mode == "off": return false
+	return CharacterModel.has_animation("hv/swim_idle") and CharacterModel.has_animation("hv/swim_forward")
+
+func _water_surface(p: Vector3) -> float:
+	if _world and _world.has_method("water_surface_at"): return float(_world.water_surface_at(p.x, p.z))
+	return Layout.WATER_Y
+
 ## True while a movement-locking pose or action holds the body (lying, sitting, tool swing, getting up).
 func is_posed() -> bool:
 	return _sitting or _getup_lock > 0.0 or (_busy and _action_lock_move)
@@ -497,7 +515,11 @@ func _local_physics(delta: float) -> void:
 
 	# shallow water: wade. Deep water: you cannot walk in (and if you end up in it you are put back on the shore).
 	var wading := _is_wading(global_position)
-	if wading: speed *= float(t.wade_factor)
+	var can_swim := _can_swim()
+	_update_swim_state(can_swim)
+	if _swimming:
+		speed = (float(t.swim_sprint_speed) if _sprinting else float(t.swim_speed)) * amount
+	elif wading: speed *= float(t.wade_factor)
 
 	var hv := Vector3(velocity.x, 0, velocity.z)
 	var hs := hv.length()
@@ -511,7 +533,7 @@ func _local_physics(delta: float) -> void:
 		move_dir = fwd.rotated(Vector3.UP, ang * slip)
 		speed *= lerpf(1.0, 0.7, clampf(absf(ang) / PI, 0.0, 1.0))
 	var target_h := move_dir * speed
-	if dir != Vector3.ZERO and not _in_deep_water(global_position) and _is_deep_water(global_position + move_dir * 0.8):
+	if not can_swim and dir != Vector3.ZERO and not _in_deep_water(global_position) and _is_deep_water(global_position + move_dir * 0.8):
 		target_h = Vector3.ZERO
 
 	# speed changes: quick to respond, eased into the final speed / into the stop
@@ -521,7 +543,10 @@ func _local_physics(delta: float) -> void:
 		var speeding := target_h.length() > hs + 0.01
 		var top: float = float(t.accel) if speeding else float(t.decel)
 		var ease_k: float = float(t.accel_ease) if speeding else float(t.decel_ease)
-		if not is_on_floor():
+		if _swimming:
+			top = float(t.swim_accel)          # water: slow to get going, long glide
+			ease_k = float(t.swim_ease)
+		elif not is_on_floor():
 			top *= float(t.air_control)
 			ease_k *= float(t.air_control)
 		var diff := target_h - hv
@@ -538,7 +563,23 @@ func _local_physics(delta: float) -> void:
 	_coyote = float(t.coyote_time) if on_floor else _coyote - delta
 	_jump_buf = float(t.jump_buffer) if (wants_jump and can_move) else _jump_buf - delta
 	if on_floor: _jumped = false
-	if _jump_buf > 0.0 and _coyote > 0.0 and can_move and not _jumped:
+	if _swimming:
+		# afloat: no gravity, the body eases to the float line with a slow bob; no jumping
+		var float_y := _water_surface(global_position) - float(t.swim_float_depth) + sin(Time.get_ticks_msec() * 0.0021) * 0.025
+		velocity.y = clampf((float_y - global_position.y) * 5.0, -3.0, 2.0)
+		_jump_buf = 0.0
+		_jumped = false
+		floor_snap_length = 0.0
+		# climbing out: pushing against a bank that you could stand on hops you up onto it
+		if dir != Vector3.ZERO and is_on_wall():
+			var ahead := global_position + dir * 0.9
+			var gh := _ground_height(ahead, -INF)
+			if gh > -INF and gh - global_position.y < float(t.swim_climb_height) and not _is_deep_water(ahead) and _capsule_free_at(Vector3(ahead.x, gh, ahead.z)):
+				_swimming = false
+				_vis_off_y -= (gh + 0.05) - global_position.y
+				global_position = Vector3(ahead.x, gh + 0.05, ahead.z)
+				velocity = dir * 1.5
+	elif _jump_buf > 0.0 and _coyote > 0.0 and can_move and not _jumped:
 		velocity.y = t.jump_velocity() * (0.8 if wading else 1.0)
 		_jump_buf = 0.0
 		_coyote = 0.0
@@ -594,7 +635,7 @@ func _publish_state(air: bool) -> void:
 	net_pos = global_position
 	net_yaw = _yaw
 	net_speed = Vector2(velocity.x, velocity.z).length()
-	net_air = 2 if _sitting else (1 if (air and (_jumped or _air_time > float(tune.air_pose_delay))) else 0)
+	net_air = 2 if _sitting else (3 if _swimming else (1 if (air and (_jumped or _air_time > float(tune.air_pose_delay))) else 0))
 
 func _sync_visual() -> void:
 	_vis_prev = global_position
@@ -653,7 +694,8 @@ func _ground_safety() -> void:
 func _safety_watch(delta: float, trying: bool) -> void:
 	if _rescue_busy: return
 	var p := global_position
-	if _in_deep_water(p):
+	if _swimming: return
+	if _in_deep_water(p) and not _can_swim():
 		_rescue("water")
 		return
 	var limit := float(tune.stuck_seconds)
@@ -783,6 +825,28 @@ func _is_deep_water(p: Vector3) -> bool:
 	if not _world.is_water(p.x, p.z): return false
 	return _world.height_at(p.x, p.z) < Layout.WATER_Y - float(tune.deep_water)
 
+## Enter the swim state once the water carries you (bed too deep to stand, body down to the float line); leave it when
+## the bed comes up enough to stand on. A short hold stops flicker on the boundary.
+func _update_swim_state(can_swim: bool) -> void:
+	if not can_swim or _world == null or _sitting:
+		_swimming = false
+		return
+	var p := global_position
+	var surface := _water_surface(p)
+	var deep := _is_deep_water(p)
+	if not _swimming:
+		if deep and p.y <= surface - float(tune.swim_float_depth) + 0.12:
+			_swimming = true
+			_swim_exit_t = 0.0
+			if _busy: cancel_action()
+	else:
+		var bed := _ground_height(p, -INF)
+		if not deep or (bed > -INF and bed >= surface - float(tune.swim_float_depth) - 0.05):
+			_swim_exit_t += get_physics_process_delta_time()
+			if _swim_exit_t > 0.12: _swimming = false
+		else:
+			_swim_exit_t = 0.0
+
 ## Actually in deep water: over a deep bed and sunk below the surface (jumping across above it does not count).
 func _in_deep_water(p: Vector3) -> bool:
 	return p.y < Layout.WATER_Y - 0.35 and _is_deep_water(p)
@@ -839,6 +903,15 @@ func _update_animation(delta: float) -> void:
 	var t := tune
 	var air := net_air == 1
 	var sitting := net_air == 2
+	var swim := net_air == 3
+	if swim or _swim_anim != "":
+		# swim clips (Animation team): tread water when still, stroke when moving; back to locomotion on leaving
+		var want := ""
+		if swim: want = "hv/swim_forward" if net_speed > 0.4 else "hv/swim_idle"
+		if want != _swim_anim and not _busy:
+			_swim_anim = want
+			if want == "": model.play_locomotion()
+			elif CharacterModel.has_animation(want): model.play(want, true)
 	if _land_timer > 0.0:
 		_land_timer -= delta
 		if _land_timer <= 0.0 and not _busy and not sitting:
@@ -866,7 +939,7 @@ func _update_animation(delta: float) -> void:
 	model.set_locomotion(blend, scale_t)
 	model._idle_weight_target = 1.0 if speed < 0.1 else 0.0
 	# lean into turns and (a little) into speeding up / braking; upright in the air, in poses and during actions
-	if air or sitting or (_busy and not _action_upper) or _getup_lock > 0.0:
+	if air or sitting or swim or (_busy and not _action_upper) or _getup_lock > 0.0:
 		model.set_lean(0.0, 0.0)
 	else:
 		var frac := clampf(speed / maxf(float(t.run_speed), 0.1), 0.0, 1.3)
@@ -886,7 +959,7 @@ func _update_animation(delta: float) -> void:
 		_stride_accum = 0.6
 	if _night_light: _update_night_light(delta)
 
-	if sitting or (_busy and not _action_upper):
+	if sitting or swim or (_busy and not _action_upper):
 		_was_air_vis = air
 		return
 	if air and not _was_air_vis:

@@ -7,6 +7,8 @@ extends Node3D
 const WORLD_STUB := "extends Node\nfunc height_at(x: float, _z: float) -> float:\n\treturn 0.0 if x < 20.0 else -3.0\nfunc is_water(x: float, _z: float) -> bool:\n\treturn x > 20.0\n"
 var player: Player
 var out_dir := ""
+var clip_dir := ""           # --clip=<dir>: every frame of the course (gameplay camera) + a side-on walk / run pass
+var clip_n := 0
 var fails := 0
 var t := 0.0
 var rows: Array = []
@@ -14,6 +16,10 @@ var rows: Array = []
 func _ready() -> void:
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--out="): out_dir = a.trim_prefix("--out=")
+		if a.begins_with("--clip="): clip_dir = a.trim_prefix("--clip=")
+	if clip_dir != "":
+		DirAccess.make_dir_recursive_absolute(clip_dir + "/course")
+		DirAccess.make_dir_recursive_absolute(clip_dir + "/side")
 	if out_dir != "": DirAccess.make_dir_recursive_absolute(out_dir)
 	var env := WorldEnvironment.new()
 	env.environment = Environment.new()
@@ -32,6 +38,13 @@ func _ready() -> void:
 	for i in 12:                                                                    # height reference posts (1 m bands)
 		_post(Vector3(-1.6, 0, -float(i) * 2.0))
 		_post(Vector3(1.0 + float(i) * 2.0, 0, -16.0))
+	# a cottage beside the start, for the camera before / after frames (scale read: ENV_BRIEF 2.1)
+	var cpath := "res://assets/custom/environment/buildings/cottage_thatch.glb"
+	if ResourceLoader.exists(cpath):
+		var cottage: Node3D = (load(cpath) as PackedScene).instantiate()
+		cottage.position = Vector3(-9.0, 0.0, -9.0)
+		cottage.rotation.y = deg_to_rad(35.0)
+		add_child(cottage)
 	player = Player.new()
 	player.setup({"peer_id": 1, "name": "Mover", "appearance": CharacterModel.default_appearance(), "position": Vector3(0, 0.05, 0)})
 	add_child(player)
@@ -58,6 +71,11 @@ func _frames(secs: float, shots: Array = [], tag := "") -> void:
 		rows.append({"t": t, "tag": tag, "x": vp.x, "y": vp.y, "z": vp.z, "body_y": player.global_position.y, "hips": hy - vp.y, "head": hdy - vp.y,
 			"speed": player.net_speed, "air": player.net_air, "cam_y": player.camera.global_position.y, "yaw": player._yaw,
 			"roll": m._lean.x, "scale_y": m._base.scale.y})
+		if clip_dir != "" and tag in ["idle", "walk", "run", "turn", "jump", "stop", "side_walk", "side_run"]:
+			await RenderingServer.frame_post_draw
+			var sub := "side" if tag.begins_with("side") else "course"
+			get_viewport().get_texture().get_image().save_jpg("%s/%s/c_%04d.jpg" % [clip_dir, sub, clip_n], 0.85)
+			clip_n += 1
 		if out_dir != "":
 			for s in shots:
 				if absf(float(i) / 30.0 - float(s)) < 0.5 / 30.0:
@@ -85,7 +103,39 @@ func _run() -> void:
 	var p := player
 	var tune: Resource = p.tune
 	p.camera.yaw = 0.0
-	p.camera.pitch = deg_to_rad(-9.0)
+	# camera default: before (v0.1: pitch -18, 7.5 m, pivot above the head, FOV 62) and after, beside a cottage
+	if out_dir != "":
+		var cam: PlayerCamera = p.camera
+		var keep := [cam.pitch, cam.zoom, cam.pivot_height, cam.cam.fov, float(tune.cam_tilt_up_deg)]
+		p.teleport_to(Vector3(-3.0, 0.05, 2.0))
+		for view in ["before", "after"]:
+			if view == "before":
+				cam.pitch = deg_to_rad(-18.0)
+				cam.pivot_height = keep[2] + 0.24
+				cam.cam.fov = 62.0
+				tune.cam_tilt_up_deg = 0.0
+				cam.zoom = 7.5
+			else:
+				cam.pitch = keep[0]
+				cam.pivot_height = keep[2]
+				cam.cam.fov = keep[3]
+				tune.cam_tilt_up_deg = keep[4]
+				cam.zoom = keep[1]
+			cam._zoom_target = cam.zoom
+			cam._arm_len = cam.zoom
+			cam.yaw = deg_to_rad(40.0)
+			p._yaw = cam.yaw
+			p._target_yaw = cam.yaw
+			cam.snap()
+			await _frames(0.8, [], "cam")
+			print("[mv] camera %s: %.2f m above the feet, %.2f m from the player, pitch %.0f deg" % [view, cam.cam.global_position.y - p.global_position.y, cam.cam.global_position.distance_to(p.global_position + Vector3.UP * 1.3), rad_to_deg(cam.pitch)])
+			await RenderingServer.frame_post_draw
+			get_viewport().get_texture().get_image().save_png("%s/cam_%s.png" % [out_dir, view])
+		p.teleport_to(Vector3(0, 0.05, 0))
+		cam.yaw = 0.0
+		p._yaw = 0.0
+		p._target_yaw = 0.0
+		await _frames(0.5, [], "cam")
 	print("[mv] rig=", p.model.rig_kind, " loco clips=", p.model.loco_clips(), " natural=", p.model.loco_speeds())
 	for k in CharacterModel.level_report:
 		var r: Dictionary = CharacterModel.level_report[k]
@@ -246,6 +296,41 @@ func _run() -> void:
 	await _frames(1.2, [], "fell")
 	_check("fell" in reasons and p.global_position.y > -0.5 and p.is_on_floor(), "fall out of the world: back on the ground")
 
+	# ------------------------------------------------------------ swimming (forced on; "auto" waits for the swim clips)
+	reasons.clear()
+	var mode_keep := String(tune.swim_mode)
+	print("[mv] swim mode '%s' -> swimming available now: %s" % [mode_keep, str(p._can_swim())])
+	tune.swim_mode = "on"
+	p.teleport_to(Vector3(27, -1.0, -4))
+	await _frames(1.5, [], "swim")
+	var float_feet: float = p.global_position.y
+	_check(p.is_swimming() and absf(float_feet - (Layout.WATER_Y - float(tune.swim_float_depth))) < 0.1 and reasons.is_empty(), "swim: you float at the surface in deep water, no rescue (feet %.2f m)" % float_feet)
+	Input.action_press("move_right")
+	await _frames(1.5, [], "swim")
+	Input.action_release("move_right")
+	_check(p.is_swimming() and p.global_position.x > 28.5 and p.net_speed <= float(tune.swim_speed) + 0.1, "swim: calm stroke at swim speed (%.2f m/s)" % p.net_speed)
+	Input.action_press("move_left")
+	await _frames(6.0, [], "swim")
+	Input.action_release("move_left")
+	await _frames(0.6, [], "swim")
+	_check(not p.is_swimming() and p.global_position.x < 20.0 and p.is_on_floor() and reasons.is_empty(), "swim: you climb out onto the bank by swimming at it (%s)" % str(p.global_position))
+	tune.swim_mode = mode_keep
+	if clip_dir != "":
+		# side-on pass for the walk and run cycles
+		p._world = null
+		p.teleport_to(Vector3(-6, 0.05, 0))
+		p.camera.yaw = deg_to_rad(90.0)
+		p._yaw = 0.0
+		p._target_yaw = 0.0
+		await _frames(0.5, [], "side_pre")
+		Input.action_press("move_left", 0.5)
+		await _frames(3.0, [], "side_walk")
+		Input.action_press("move_left", 1.0)
+		await _frames(3.0, [], "side_run")
+		Input.action_release("move_left")
+		await _frames(0.8, [], "side_run")
+		p._world = world
+
 	# ------------------------------------------------------------ co-op: a remote player fed at 20 Hz is drawn evenly
 	var remote := Player.new()
 	remote.setup({"peer_id": 2, "name": "Friend", "appearance": CharacterModel.default_appearance(), "position": Vector3(-20, 0.05, 10)})
@@ -276,6 +361,50 @@ func _run() -> void:
 	_check(not remote.is_local(), "second player is a remote one")
 	_check(lo > 4.3 and hi < 5.3, "remote player moves at an even speed (no 20 Hz pulsing)")
 	_check(rb > 1.8, "remote player shows the run gait")
+
+	# ------------------------------------------------------------ every body build: run on each, feet on the ground
+	p._world = null
+	var builds: Array = []
+	for cat in CharacterModel.get_options().categories:
+		if cat.id == "body":
+			for o in cat.options: builds.append(String(o.id))
+	for b in builds:
+		var app: Dictionary = p.get_appearance()
+		app["body"] = b
+		p.set_appearance(app)
+		p.teleport_to(Vector3(-6, 0.05, 0))
+		p.camera.yaw = deg_to_rad(90.0)
+		await _frames(0.6, [], "build_pre")
+		var sk: Skeleton3D = p.model.skeleton
+		var lf := sk.find_bone("LeftFoot")
+		var rf := sk.find_bone("RightFoot")
+		var hb := sk.find_bone("Hips")
+		if lf < 0 or rf < 0 or hb < 0: continue
+		var ankle_rest: float = sk.get_bone_global_rest(lf).origin.y
+		var hips_rest: float = sk.get_bone_global_rest(hb).origin.y
+		Input.action_press("move_left")
+		await _frames(0.9, [], "build_pre")
+		var lo_min := INF
+		var lo_max := -INF
+		var h_min := INF
+		var h_max := -INF
+		for i in 30:
+			await _frames(1.0 / 30.0, [], "build_" + b)
+			var base: float = p.visual_position().y
+			var ly: float = (sk.global_transform * sk.get_bone_global_pose(lf)).origin.y - base
+			var ry: float = (sk.global_transform * sk.get_bone_global_pose(rf)).origin.y - base
+			var hy: float = (sk.global_transform * sk.get_bone_global_pose(hb)).origin.y - base
+			lo_min = minf(lo_min, minf(ly, ry) - ankle_rest)
+			lo_max = maxf(lo_max, minf(ly, ry) - ankle_rest)
+			h_min = minf(h_min, hy)
+			h_max = maxf(h_max, hy)
+			if i == 12 and out_dir != "":
+				await RenderingServer.frame_post_draw
+				get_viewport().get_texture().get_image().save_png("%s/build_%s.png" % [out_dir, b])
+		Input.action_release("move_left")
+		await _frames(0.5, [], "build_pre")
+		print("[mv] build %-7s run: hips %.2f..%.2f m (rest %.2f, travel %.3f), lower ankle vs standing height %.3f..%.3f m, clips %s" % [b, h_min, h_max, hips_rest, h_max - h_min, lo_min, lo_max, str(p.model.loco_clips())])
+		_check(h_max - h_min < 0.06 and lo_min > -0.07 and lo_max < 0.10 and h_min > hips_rest * 0.8, "build %s: level hips, upright, a foot on the ground every frame" % b)
 
 func _box(pos: Vector3, size: Vector3, col: Color) -> void:
 	var body := StaticBody3D.new()

@@ -60,6 +60,12 @@ extends Resource
 # ------------------------------------------------------------------ animation
 @export_group("Animation")
 ## Locomotion clips, first that exists wins (hv = Animation team's native clips, then retargeted KayKit).
+## Standing idle. "hv/idle_stand" is generated at load: the neutral standing pose that opens the clip named in
+## idle_pose_from, held still (breathing is added on the chest only; no vertical bob: playtest P3 / P17).
+@export var idle_clips: PackedStringArray = ["hv/idle", "hv/idle_stand", "Idle"]
+@export var idle_pose_from := "nod"
+## The generated idle lowers the arms to this angle from vertical (relaxed at the sides, not held out).
+@export var idle_arm_angle_deg := 12.0
 @export var walk_clips: PackedStringArray = ["hv/walk_happy", "Walking_A"]
 @export var run_clips: PackedStringArray = ["hv/jog", "Running_A"]
 ## Vertical hip travel kept from the authored clip (1 = as authored). Legs are re-solved so the feet stay planted.
@@ -73,6 +79,10 @@ extends Resource
 ## Where the levelled hips sit between the lowest (0) and highest (1) point of the authored cycle. High = upright,
 ## legs fairly straight at contact (a glide); low = a crouched, bent-knee gait.
 @export var hips_level := 0.8
+## Walk / run: how far below the standing (rest) height the levelled hips ride. Small = upright with long legs;
+## large = a crouched, bent-knee gait (the authored hv walk sat 6 to 22 cm low, which read as sneaking).
+@export var hips_drop_walk := 0.03
+@export var hips_drop_run := 0.055
 ## Gait playback follows ground speed (feet do not slide) within these limits.
 @export var gait_scale_min := 0.7
 @export var gait_scale_max := 1.45
@@ -86,6 +96,12 @@ extends Resource
 # ------------------------------------------------------------------ camera
 @export_group("Camera")
 ## Follow lag: sideways / forward and vertical are smoothed separately (vertical is slower, so no bobbing).
+## Default view (ENV_BRIEF 2.1, owner refs 23 / 24): close behind at shoulder height, nearly level, so buildings tower.
+## The orbit pivot sits this far below the head bone; the camera is tilted up a little so the player sits low in frame.
+@export var cam_pivot_below_head := 0.12
+@export var cam_default_pitch_deg := -8.0
+@export var cam_default_zoom := 5.0
+@export var cam_tilt_up_deg := 4.0
 @export var cam_follow := 16.0
 @export var cam_follow_vertical := 6.0
 ## While airborne the camera barely follows height (a jump does not bounce the view) unless you leave this band (m).
@@ -104,6 +120,20 @@ extends Resource
 ## How long a remote player may coast on its last velocity when a packet is late.
 @export var net_extrapolate := 0.15
 @export var net_snap_distance := 6.0
+
+# ------------------------------------------------------------------ swimming
+@export_group("Swimming")
+## "auto" = swim once the swim clips exist (hv/swim_idle, hv/swim_forward); "on" / "off" force it. While it is off,
+## deep water puts you back on the nearest shore.
+@export var swim_mode := "auto"
+@export var swim_speed := 2.6
+@export var swim_sprint_speed := 3.4
+@export var swim_accel := 6.0
+@export var swim_ease := 3.0
+## How far below the surface the feet float (the water line sits at the upper chest of a 1.74 m body).
+@export var swim_float_depth := 1.25
+## Highest bank (above the feet while afloat) you can climb out onto by swimming against it.
+@export var swim_climb_height := 2.6
 
 # ------------------------------------------------------------------ water / safety
 @export_group("Safety")

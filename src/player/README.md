@@ -37,6 +37,8 @@ boxed-in, fall-out, remote smoothness; PASS/FAIL lines; `--fixed-fps 30 [-- --ou
 - **Poses:** while a movement-locking action plays (`play_action(..., lock_move=true)`: lying, bench sitting) the body cannot
   travel; move / jump input emits `move_intent_while_posed` (≤ 4×/s) so the pose owner starts its get-up. Floor sitting (X)
   stands up first (0.55 s) and only then moves.
+- **Swimming:** `is_swimming()` (`net_air == 3`). State is built (float at the surface, calm stroke, climb out on any bank) and
+  switches on by itself when the `hv/swim_idle` + `hv/swim_forward` clips exist (`MovementTuning.swim_mode`).
 - **Never trapped:** deep water (bed > 0.9 m under `Layout.WATER_Y`) → short fade and back to the nearest shore
   (`World.nearest_shore_point` is used when the Water team ships it, else a ring search on `height_at` / `is_water` plus a
   capsule check); wading without headway for 3.5 s → same; wedged in geometry for 3.5 s while trying to move → nearest free
@@ -50,7 +52,8 @@ boxed-in, fall-out, remote smoothness; PASS/FAIL lines; `--fixed-fps 30 [-- --ou
 - Local player carries a soft warm `NightGlow` OmniLight that fades in with `World.night_factor()`.
 
 ## PlayerCamera
-Default view: pitch -9°, 5.5 m, FOV 58 (shoulder height, so buildings tower over you; ENV_BRIEF 2.1); Ctrl+wheel 2.2–14 m;
+Default view (ENV_BRIEF 2.1, owner refs 23 / 24): pivot at the neck, pitch -8°, 5.0 m, tilted up 4°, FOV 58: the camera sits
+2.2 m above the ground close behind the player, so buildings tower over you (`MovementTuning.cam_default_*`); Ctrl+wheel 2.2–14 m;
 `set_interior(true, rids)` pulls in to 3.4 m. Follows `Player.visual_position()` with separate horizontal / vertical
 smoothing (no bobbing; nearly level through a jump); the boom shortens at once when blocked and eases back out.
 `get_yaw()`, `get_camera()`, `snap()`, `kick(strength)`, `set_locked(bool)`, `set_interior(on, exclude_rids)` (Housing),
@@ -86,6 +89,9 @@ rig has): v2 uses the native `hv/walk_happy` (1.56 m/s) and `hv/jog` (4.69 m/s),
 / tool-swing clips (per `hips_keep_*`, capped at `hips_max_travel`) and re-solves the legs (two-bone IK) so the ankles
 stay where they were authored; `CharacterModel.level_report` lists before / after per clip. `set_lean(roll, pitch)` tilts
 the body from the feet (Player: into turns and acceleration). `squash()` is a small non-elastic cushion now.
+Idle = `MovementTuning.idle_clips` (`hv/idle_stand`: generated still standing pose, arms relaxed; `play("Idle")` maps to it).
+Walk / run hips ride 3 / 5.5 cm under standing height. Per-build `hv` libraries have their position tracks divided by the
+build's `motion_scale` at load (they are absolute per build). All four builds are checked by the feel test.
 Air: `Jump_Idle` (`Jump_Land` when landing still). Actions crossfade 0.18 s through two
 alternating slots (so repeated hits restart cleanly). Tool swings: see `Player.SWINGS`. Emotes: `Cheer`, `Sit_Floor_Down/Idle/StandUp`.
 

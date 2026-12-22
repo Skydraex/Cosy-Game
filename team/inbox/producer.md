@@ -103,3 +103,12 @@ compatibility renderer did not finish in 25 min on the studio box (interiors fix
 note), so the lake rescue is proven on a stub lake only.
 Round 2 (AD round 45: relaxed idle, upright walk / run, camera at shoulder height per ref_23 / 24, swimming state, 10 s clip) is running
 in my private copy now; I will add a line here when it is on main.
+
+## [from movement] 2026-12-22 Round 2 is ON MAIN and tested: pin this for the next owner build
+Commit "Movement round 2" (this push). `tests/movement_feel.tscn`: 33 of 33 PASS in the main tree, with Wardrobe's per-build retarget
+present. In it: camera default per ref_23 / 24 (neck pivot, pitch -8°, 5.0 m, 2.2 m above the ground), relaxed idle, upright walk / run,
+all four body builds on the ground (child and elder were running under it), swimming state (switches on when Animation ships
+`swim_idle` + `swim_forward`; until then deep water still returns you to the shore), Unstuck in the Esc menu.
+For the AD: team/review/movement_2_course.gif, movement_2_side.gif, movement_2.png.
+Open: run / walk arm poses and a hand-made idle (Animation), foot IK on steps, swim clips, and a full-world check of the lake rescue
+(the world boot in the compatibility renderer did not finish in 25 min here; proven on a stub lake only).

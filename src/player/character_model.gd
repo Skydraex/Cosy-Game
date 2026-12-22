@@ -515,6 +515,7 @@ func get_appearance() -> Dictionary:
 ## Play an animation on the whole body. loop=false: holds the last frame until the next call.
 ## Names are KayKit clip names (see SPEC). Locomotion names ("Idle", "Walking_A", "Running_A") are fine too.
 func play(anim: String, loop := true) -> void:
+	if anim == "Idle" and _loco_clips[0] != "Idle": anim = _loco_clips[0]      # the standing idle in use (creator preview etc.)
 	if not _has_anim(anim):
 		_warn_once("anim:" + anim, "CharacterModel: unknown animation '%s'" % anim)
 		return
@@ -793,12 +794,25 @@ static func _load_extra_anim_libs() -> void:
 				var o: Animation = src.duplicate(true)
 				if rig == "humanoid":
 					_to_unique_paths(o)
+					# Per-build libraries carry ABSOLUTE hip heights for their build, but the skeleton multiplies every
+					# position track by motion_scale (build hips / slim hips, needed for the slim-baked base clips). Undo it
+					# here, or the child ran 25 cm and the elder 12 cm under the ground.
+					if build != "" and build != "slim": _unscale_positions(o, _motion_scale_for(build))
 					_level_clip(n, o, build if build != "" else "slim", build != "" and build != "slim")
 				o.loop_mode = Animation.LOOP_NONE
 				once.add_animation(n, o)
 				var l: Animation = o.duplicate(true)
 				l.loop_mode = Animation.LOOP_LINEAR
 				looped.add_animation(n, l)
+			# movement: a still, relaxed standing idle from the opening pose of a native clip (feet under the hips)
+			var pose_src := String(MT.current().idle_pose_from)
+			if rig == "humanoid" and logical == "hv" and once.has_animation(pose_src) and not once.has_animation("idle_stand"):
+				var still := _still_from(once.get_animation(pose_src), 0.0, 4.0)
+				_relax_arms(still, _build_rest(build if build != "" else "slim"), float(MT.current().idle_arm_angle_deg))
+				once.add_animation("idle_stand", still)
+				var still_loop: Animation = still.duplicate(true)
+				still_loop.loop_mode = Animation.LOOP_LINEAR
+				looped.add_animation("idle_stand", still_loop)
 			_extra_libs[key] = [once, looped]
 			_extra_info[key] = {"name": logical, "rig": rig, "build": build}
 			var meta := {}
@@ -1319,6 +1333,7 @@ func _attach_charart(path: String) -> Array:
 		_charart_scenes[path] = ps
 	if ps == null: return out
 	var inst := ps.instantiate()
+	var cloth_bones := Wardrobe.add_cloth_bones(skeleton, inst)      # wardrobe: skirt/apron sway chains, before binding
 	for m in inst.find_children("*", "MeshInstance3D", true, false):
 		var src := m as MeshInstance3D
 		if src.skin and src.skin.get_bind_count() > 0 and skeleton.find_bone(String(src.skin.get_bind_name(0))) < 0:
@@ -1331,6 +1346,7 @@ func _attach_charart(path: String) -> Array:
 		skeleton.add_child(mi)
 		mi.skeleton = NodePath("..")
 		mi.set_meta("charart", true)
+		if not cloth_bones.is_empty(): mi.set_meta("cloth_bones", cloth_bones)
 		out.append(mi)
 	inst.free()
 	return out
@@ -1409,6 +1425,7 @@ func _update_body_visibility() -> void:
 		if String(_appearance.get("hair", "")) == "hood": n.visible = false
 	if rig_kind == "humanoid":
 		Wardrobe.apply(_part_nodes, _appearance, _build_name)   # wardrobe: one-piece replaces bottoms, skin under cloth removed
+		Wardrobe.update_cloth_spring(skeleton, _part_nodes, secondary_motion)   # wardrobe: skirt / apron sway
 
 func _tint_charart(mi: MeshInstance3D, category: String) -> void:
 	if mi.has_meta("hairkit"):      # hairkit shader: just the colour (FaceStyle adds ombre / roots afterwards)
@@ -1532,7 +1549,63 @@ static func _warn_once(key: String, msg: String) -> void:
 ## Chooses the walk / run clips of the locomotion blend from MovementTuning (first candidate this rig/build has).
 func _pick_loco_clips() -> void:
 	var t := MT.current()
-	_loco_clips = ["Idle", _first_clip(t.walk_clips, "Walking_A"), _first_clip(t.run_clips, "Running_A")]
+	_loco_clips = [_first_clip(t.idle_clips, "Idle"), _first_clip(t.walk_clips, "Walking_A"), _first_clip(t.run_clips, "Running_A")]
+
+## Lowers both upper arms of a still pose so they hang `angle_deg` from vertical (in the body's side plane).
+static func _relax_arms(a: Animation, rest: Dictionary, angle_deg: float) -> void:
+	var tracks := {}
+	var prefix := ""
+	for ti in a.get_track_count():
+		if a.track_get_type(ti) != Animation.TYPE_ROTATION_3D: continue
+		var path := String(a.track_get_path(ti))
+		tracks[path.get_slice(":", 1)] = ti
+		prefix = path.get_slice(":", 0)
+	var basis_of := func(bone: String) -> Basis:
+		if tracks.has(bone): return Basis(a.rotation_track_interpolate(tracks[bone], 0.0))
+		return (rest[bone][1] as Transform3D).basis
+	for side in ["Left", "Right"]:
+		var upper: String = side + "UpperArm"
+		var lower: String = side + "LowerArm"
+		if not rest.has(upper) or not rest.has(lower): continue
+		var pg := Basis.IDENTITY
+		var p: String = rest[upper][0]
+		while p != "" and rest.has(p):
+			pg = (basis_of.call(p) as Basis) * pg
+			p = rest[p][0]
+		var g: Basis = (pg * (basis_of.call(upper) as Basis)).orthonormalized()
+		var arm_dir: Vector3 = (g * (rest[lower][1] as Transform3D).origin).normalized()
+		var side_dir := Vector3(arm_dir.x, arm_dir.y, 0.0)          # model faces +Z: lower the arm in the X / Y plane
+		if side_dir.length() < 0.2: continue
+		var now := absf(atan2(side_dir.x, -side_dir.y))               # angle from straight down
+		var turn := now - deg_to_rad(angle_deg)
+		if turn <= 0.01: continue
+		var g2 := (Basis(Vector3(0, 0, 1), -turn if arm_dir.x > 0.0 else turn) * g).orthonormalized()
+		var q := (pg.orthonormalized().inverse() * g2).orthonormalized().get_rotation_quaternion()
+		var rt: int
+		if tracks.has(upper):
+			rt = tracks[upper]
+			while a.track_get_key_count(rt) > 0: a.track_remove_key(rt, 0)
+		else:
+			rt = a.add_track(Animation.TYPE_ROTATION_3D)
+			a.track_set_path(rt, NodePath(prefix + ":" + upper))
+		for kt in [0.0, a.length]: a.rotation_track_insert_key(rt, kt, q)
+
+## A clip that holds the pose `src` has at `time` (every bone track), `length` seconds long.
+static func _still_from(src: Animation, time: float, length: float) -> Animation:
+	var out := Animation.new()
+	out.length = length
+	out.loop_mode = Animation.LOOP_NONE
+	for ti in src.get_track_count():
+		var tt := src.track_get_type(ti)
+		if not tt in [Animation.TYPE_POSITION_3D, Animation.TYPE_ROTATION_3D, Animation.TYPE_SCALE_3D]: continue
+		var nt := out.add_track(tt)
+		out.track_set_path(nt, src.track_get_path(ti))
+		for kt in [0.0, length]:
+			match tt:
+				Animation.TYPE_POSITION_3D: out.position_track_insert_key(nt, kt, src.position_track_interpolate(ti, time))
+				Animation.TYPE_ROTATION_3D: out.rotation_track_insert_key(nt, kt, src.rotation_track_interpolate(ti, time))
+				Animation.TYPE_SCALE_3D: out.scale_track_insert_key(nt, kt, src.scale_track_interpolate(ti, time))
+	return out
 
 func _first_clip(candidates: PackedStringArray, fallback: String) -> String:
 	var base := _h_lib if rig_kind == "humanoid" else _anim_lib
@@ -1573,6 +1646,19 @@ static func _build_rest(build: String) -> Dictionary:
 	_rest_cache[build] = out
 	return out
 
+## Skeleton3D.motion_scale a build runs with (see _apply_build): its hip height over the slim one.
+static func _motion_scale_for(build: String) -> float:
+	var slim_y := _rest_hips_y(_build_rest("slim"))
+	var y := _rest_hips_y(_build_rest(build))
+	return y / slim_y if slim_y > 0.01 and y > 0.01 else 1.0
+
+static func _unscale_positions(a: Animation, ms: float) -> void:
+	if absf(ms - 1.0) < 0.0005 or ms <= 0.01: return
+	for ti in a.get_track_count():
+		if a.track_get_type(ti) != Animation.TYPE_POSITION_3D or a.track_is_compressed(ti): continue
+		for k in a.track_get_key_count(ti):
+			a.track_set_key_value(ti, k, (a.track_get_key_value(ti, k) as Vector3) / ms)
+
 static func _rest_hips_y(rest: Dictionary) -> float:
 	if not rest.has("Hips"): return 0.0
 	var g: Transform3D = rest["Hips"][1]
@@ -1589,12 +1675,15 @@ static func _level_clip(clip: String, a: Animation, build: String, scaled: bool)
 	var keep := 1.0
 	var cap := -1.0
 	var mode := "cycle"
+	var drop := -1.0
 	if clip in _LEVEL_WALK:
 		keep = t.hips_keep_walk
 		cap = t.hips_max_travel
+		drop = t.hips_drop_walk
 	elif clip in _LEVEL_RUN:
 		keep = t.hips_keep_run
 		cap = t.hips_max_travel
+		drop = t.hips_drop_run
 	elif clip == "Idle":
 		keep = t.hips_keep_idle
 	elif clip == "Jump_Land":
@@ -1610,7 +1699,9 @@ static func _level_clip(clip: String, a: Animation, build: String, scaled: bool)
 	if scaled:
 		var slim_y := _rest_hips_y(_build_rest("slim"))
 		if slim_y > 0.01: ms = _rest_hips_y(rest) / slim_y
-	var r := level_hips(a, rest, keep, float(t.hips_level), cap, mode, ms)
+	var ride := NAN
+	if drop >= 0.0: ride = _rest_hips_y(rest) - drop
+	var r := level_hips(a, rest, keep, float(t.hips_level), cap, mode, ms, ride)
 	if not r.is_empty(): level_report["%s/%s" % [build, clip]] = r
 
 static func _arc(u: Vector3, v: Vector3) -> Basis:
@@ -1622,7 +1713,7 @@ static func _arc(u: Vector3, v: Vector3) -> Basis:
 ## metres) and re-solves both legs (two-bone IK, knee direction kept) so the ankles stay exactly where the clip put
 ## them (a lifted foot follows a lowered body down to its contact height): feet stay planted, only the body stops bobbing. mode: "cycle" levels around a point `level` (0 lowest .. 1
 ## highest) of the cycle; "start" / "end" keep that frame's height. Returns {before, after} hip travel, or {}.
-static func level_hips(a: Animation, rest: Dictionary, keep: float, level := 0.35, max_travel := -1.0, mode := "cycle", motion_scale := 1.0) -> Dictionary:
+static func level_hips(a: Animation, rest: Dictionary, keep: float, level := 0.35, max_travel := -1.0, mode := "cycle", motion_scale := 1.0, ride_height := NAN) -> Dictionary:
 	if a == null or a.has_meta("hv_levelled") or not rest.has("Hips"): return {}
 	var tracks := {}
 	var prefix := ""
@@ -1675,6 +1766,12 @@ static func level_hips(a: Animation, rest: Dictionary, keep: float, level := 0.3
 	var y_ref := lerpf(ymin, ymax, clampf(level, 0.0, 1.0))
 	if mode == "start": y_ref = ys[0]
 	elif mode == "end": y_ref = ys[n - 1]
+	elif not is_nan(ride_height) and k_keep < 0.99:
+		# ride at a set height: the cycle's average hip height lands on ride_height (upright, legs long)
+		var y_mean := 0.0
+		for yv in ys: y_mean += float(yv)
+		y_mean /= float(n)
+		y_ref = (ride_height - k_keep * y_mean) / (1.0 - k_keep)
 	var hips_pos: Array = []
 	var rots := {}
 	for chain in _LEG_CHAINS:

@@ -503,3 +503,21 @@ Not followed, on purpose: "crash with a bounce" and "small proud bounce". SPEC v
 trunk lands and stays; only the crown compresses. Tell the producer if you want that reopened.
 Video: I cannot capture video on this box in reasonable time (software Vulkan, ~35 min per run). I am sending 15 fps frame sequences as gifs instead.
 ✅ (artdirector 22 Dec) round 57: skillfeel chop + mine re-shot → gameplay.md (both near; ok to wire into next build)
+
+## [from movement] 2026-12-22 Round 45 reply: movement_2 — clips, new camera default, idle, all builds (please review)
+Files: `team/review/movement_2_course.gif` (8.5 s, gameplay camera at the new default: idle > walk > run over a 0.3 m step > turn > jump >
+land > stop), `team/review/movement_2_side.gif` (6.8 s side-on walk then run), `team/review/movement_2.png` (stills: camera before / after
+beside a cottage, the course, side-on cycles, every body build mid-run). 15 fps gifs from 30 fps captures, compatibility renderer.
+Your points:
+1. Video: the two gifs above. Full 30 fps frames can be re-made with `tests/movement_feel.tscn -- --clip=<dir>`.
+2. Idle: new `hv/idle_stand` (feet under the hips, arms relaxed at 12° from vertical, no vertical bob, chest-only breathing). It is a
+   held pose, so no weight shift yet: a hand-made `hv/idle` is requested from Animation and replaces it automatically.
+3. Run / walk arms: NOT fixed by me. They are authored in Animation's `jog` / `walk_happy`; request is in team/inbox/animation.md.
+   What I did change is posture: the authored walk rode 6–22 cm below standing height (bent knees); hips now ride 3 cm (walk) and
+   5.5 cm (run) under standing height with the legs re-solved, so both read upright.
+4. Step-up: NOT fixed. The body is eased over the step (no pop) but no foot plants on it; runtime foot IK is the next movement task.
+5. Stop: there is no skid clip; that frame is the run-to-idle blend passing through the walk. With the upright walk it is shallower.
+6. Camera: new default is pivot at the neck, pitch -8°, 5.0 m, tilted up 4° (camera 2.2 m above the ground, was 4.1 m and 7.6 m away),
+   after ENV_BRIEF 2.1 and ref_23 / 24. The cottage in the before / after frames floats only because the test drops the raw model in.
+7. Forward+ / new head: not in these captures (software Vulkan on this box takes too long for 450 frames); happy to redo one short
+   clip in Forward+ when the queue is quieter.
