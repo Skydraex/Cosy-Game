@@ -56,10 +56,16 @@ func build_site(id: String, s: Dictionary) -> void:
 	var roof_c: Color = s.get("roof", Color("#4ea6a3"))
 	var plaster_c: Color = s.get("plaster", Color("#fff6e4"))
 	for rid2 in rooms:
+		_village_roof(rooms[rid2])
+		_shadow_shell(rooms[rid2])
 		if bool((s.rooms[rid2] as Dictionary).get("upper", false)):
 			_add_upper(rooms[rid2], rooms_d)
+	var room_plaster: Dictionary = s.get("room_plaster", {})
+	for rid3 in rooms:
+		var r3: HouseRoom = rooms[rid3]
+		HouseKit.set_tints(r3, roof_c, room_plaster.get(rid3, plaster_c))
+		_shop_door(r3)
 	for r in rooms.values():
-		HouseKit.set_tints(r, roof_c, plaster_c)
 		if r.door and r.door.has_method("set"):
 			r.door.set("npc_opens", true)
 	fixtures_root = Node3D.new()
@@ -92,6 +98,66 @@ func room_centre(rid: String) -> Vector3:
 func room_half(rid: String) -> float:
 	var r: HouseRoom = rooms.get(rid)
 	return HouseKit.half(r.size) - HouseKit.T if r else 1.0
+
+# ------------------------------------------------------------------ village roof, shop door, shadow shell
+## Straight-pitched village roof (shingle or thatch by the room's style) instead of the cottage kit's bell-cast roof.
+func _village_roof(rm: HouseRoom) -> void:
+	var st: Dictionary = HouseKit.style(rm.style_i)
+	var nr: Node3D = VillageInteriors.fixture("roof_%d_village_%s" % [rm.size, String(st.kind)])
+	if nr == null or rm.roof == null: return
+	var old := rm.roof
+	nr.name = "Roof"
+	rm.add_child(nr)
+	var ch: Node = nr.find_child("Chimney*", true, false)
+	if ch and ch is Node3D: (ch as Node3D).visible = bool(st.chimney)
+	rm.roof = nr
+	old.queue_free()
+
+## The kit door leaf has a cottage flower wreath: shops get the plain studded leaf.
+func _shop_door(rm: HouseRoom) -> void:
+	if rm.door == null or not ("leaf" in rm.door): return
+	var nl: Node3D = VillageInteriors.fixture("shop_door")
+	if nl == null: return
+	var old: Node3D = rm.door.leaf
+	nl.name = "Leaf"
+	rm.door.add_child(nl)
+	if old:
+		nl.transform = old.transform
+		old.queue_free()
+	rm.door.leaf = nl
+
+## Invisible shadow casters over the ceiling and along the walls: when the roof and camera-side walls fade for the
+## cut-away, the sun must still not pour into the room, or every interior is lit like a garden (AD round 47).
+func _shadow_shell(rm: HouseRoom) -> void:
+	var w: float = rm.size * HouseKit.U
+	var shell := Node3D.new()
+	shell.name = "ShadowShell"
+	rm.add_child(shell)
+	var parts := [[Vector3(w + 1.0, 0.1, w + 1.0), Vector3(0, HouseKit.WALL_H + 0.25, 0)]]
+	for sgn in [-1.0, 1.0]:
+		parts.append([Vector3(w, HouseKit.WALL_H, 0.1), Vector3(0, HouseKit.WALL_H * 0.5, sgn * (w * 0.5 - 0.15))])
+		parts.append([Vector3(0.1, HouseKit.WALL_H, w), Vector3(sgn * (w * 0.5 - 0.15), HouseKit.WALL_H * 0.5, 0)])
+	for pr in parts:
+		var mi := MeshInstance3D.new()
+		var bm := BoxMesh.new()
+		bm.size = pr[0]
+		mi.mesh = bm
+		mi.position = pr[1]
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
+		shell.add_child(mi)
+
+## How much of the outdoor ambient light this spot keeps (1 = as outside). Rooms can differ (bright kitchen, dim hall).
+func ambient_at(pos: Vector3) -> float:
+	var base := float(site.get("ambient", 1.0))
+	var per: Dictionary = site.get("room_ambient", {})
+	if per.is_empty(): return base
+	var p := to_local(pos)
+	for rid in rooms:
+		var r: HouseRoom = rooms[rid]
+		var h: float = HouseKit.half(r.size)
+		if absf(p.x - r.position.x) <= h and absf(p.z - r.position.z) <= h:
+			return float(per.get(rid, base))
+	return base
 
 # ------------------------------------------------------------------ upper storey (exterior only)
 const UPPER_Y := 3.55          # the stacked upper walls start here; eaves end up at 7.15 m (ENV_BRIEF: shops 6.4-7.2 m)
@@ -231,6 +297,9 @@ func _add_fixture(f: Dictionary, idx: int, roof_c: Color, plaster_c: Color) -> v
 			"W": pos = Vector3(-hi, pos.y, t); rot = -90.0
 			"E": pos = Vector3(hi, pos.y, t); rot = 90.0
 	if bool(f.get("outside", false)): pos.y = 0.0
+	if bool(f.get("back", false)):       # stands outside against the back (N) wall, facing away from the building
+		pos = Vector3(float(f.get("t", 0.0)), 0.0, -(hi + HouseKit.T) - 0.02)
+		rot = 0.0
 	holder.position = c + pos
 	holder.rotation.y = deg_to_rad(rot)
 	if f.has("s"): n.scale = Vector3.ONE * float(f.s)
@@ -259,6 +328,7 @@ func _add_fixture(f: Dictionary, idx: int, roof_c: Color, plaster_c: Color) -> v
 		"forge": _fx_forge(holder, n)
 		"bellows": _fx_bellows(n)
 		"steam": _fx_steam(holder, Vector3(0, 0.55, 0), 6, 0.5)
+		"chimney": _fx_chimney(holder)
 		"range": _fx_range(holder, n)
 		"mirror": holder.set_meta("mirror", true)
 		"soon": _fx_soon_board(n)
@@ -369,6 +439,7 @@ func _add_room_light(l: Array) -> void:
 	o.omni_attenuation = 0.9
 	o.shadow_enabled = false
 	o.position = room_centre(String(l[0])) + Vector3(float(l[1]), float(l[2]), float(l[3]))
+	if l.size() > 6: o.light_color = l[6]
 	add_child(o)
 	_lights.append([o, float(l[4]), 0.0])
 
@@ -425,47 +496,101 @@ func _soft_particles(amount: int, life: float, col_a: Color, col_b: Color, size:
 
 func _fx_forge(holder: Node3D, model: Node3D) -> void:
 	var fire := model.find_child("Fire*", true, false) as Node3D
-	if fire: _pulse.append([fire, 9.0, 0.22, "y"])
+	if fire: _pulse.append([fire, 7.0, 0.12, "all"])
 	var coals := model.find_child("Coals*", true, false) as Node3D
 	if coals: _pulse.append([coals, 3.1, 0.03, "all"])
+	# the forge is the key light of the room: deep orange, flickering, with shadows so the hood posts and anvil read
 	var l := OmniLight3D.new()
 	l.name = "ForgeLight"
-	l.light_color = Color(1.0, 0.52, 0.2)
-	l.omni_range = 6.5
-	l.omni_attenuation = 1.2
-	l.shadow_enabled = false
-	l.position = Vector3(0, 1.35, 0)
+	l.light_color = Color("#FFB04A")
+	l.omni_range = 9.5
+	l.omni_attenuation = 1.0
+	l.shadow_enabled = true
+	l.shadow_bias = 0.08
+	l.light_specular = 0.4
+	l.position = Vector3(0, 1.45, 0)
 	holder.add_child(l)
-	_lights.append([l, 2.4, 0.22])
-	# embers rising into the hood
-	var e := _soft_particles(22, 1.6, Color(1.0, 0.72, 0.25, 0.95), Color(1.0, 0.3, 0.05), 0.07)
-	e.position = Vector3(0, 1.0, 0)
+	_lights.append([l, 4.2, 0.2])
+	var under := OmniLight3D.new()      # glow thrown up into the hood
+	under.light_color = Color(1.0, 0.5, 0.18)
+	under.omni_range = 2.4
+	under.shadow_enabled = false
+	under.position = Vector3(0, 1.7, 0)
+	holder.add_child(under)
+	_lights.append([under, 2.2, 0.3])
+	# layered flame: soft additive tongues (wide and red at the base, narrow and yellow above)
+	for layer in [[26, 0.75, 0.34, Color(1.0, 0.36, 0.06, 0.55), Color(0.85, 0.12, 0.02), 0.26, 0.55],
+			[18, 0.6, 0.24, Color(1.0, 0.62, 0.14, 0.7), Color(1.0, 0.3, 0.04), 0.16, 0.8],
+			[10, 0.45, 0.14, Color(1.0, 0.9, 0.5, 0.8), Color(1.0, 0.55, 0.1), 0.08, 1.0]]:
+		var f := _soft_particles(int(layer[0]), float(layer[1]), layer[3], layer[4], float(layer[2]))
+		(f.material_override as StandardMaterial3D).blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+		f.position = Vector3(0, 0.98, 0)
+		f.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
+		f.emission_sphere_radius = float(layer[5])
+		f.spread = 8.0
+		f.gravity = Vector3(0, 0.9, 0)
+		f.initial_velocity_min = 0.35 * float(layer[6])
+		f.initial_velocity_max = 0.8 * float(layer[6])
+		f.scale_amount_min = 0.7
+		f.scale_amount_max = 1.3
+		var sc := Curve.new()
+		sc.add_point(Vector2(0, 1.0))
+		sc.add_point(Vector2(1, 0.25))
+		f.scale_amount_curve = sc
+		holder.add_child(f)
+	# sparks: small bright embers thrown up and drifting into the hood
+	var e := _soft_particles(34, 1.5, Color(1.0, 0.8, 0.35, 1.0), Color(1.0, 0.3, 0.05), 0.045)
+	(e.material_override as StandardMaterial3D).blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	e.position = Vector3(0, 1.05, 0)
 	e.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
-	e.emission_sphere_radius = 0.32
-	e.spread = 14.0
-	e.gravity = Vector3(0, 0.6, 0)
-	e.initial_velocity_min = 0.5
-	e.initial_velocity_max = 1.1
+	e.emission_sphere_radius = 0.3
+	e.spread = 24.0
+	e.gravity = Vector3(0, 0.5, 0)
+	e.initial_velocity_min = 0.6
+	e.initial_velocity_max = 1.5
 	e.scale_amount_min = 0.5
-	e.scale_amount_max = 1.2
+	e.scale_amount_max = 1.4
 	holder.add_child(e)
-	# thin smoke drawn up the hood
-	var s := _soft_particles(10, 2.2, Color(0.55, 0.52, 0.5, 0.28), Color(0.5, 0.48, 0.46), 0.6)
-	s.position = Vector3(0, 1.25, 0)
-	s.spread = 6.0
-	s.gravity = Vector3(0, 0.15, 0)
-	s.initial_velocity_min = 0.45
-	s.initial_velocity_max = 0.7
+	# smoke drawn up into the hood
+	var s := _soft_particles(14, 2.0, Color(0.34, 0.31, 0.3, 0.42), Color(0.3, 0.28, 0.27), 0.7)
+	s.position = Vector3(0, 1.35, 0)
+	s.spread = 5.0
+	s.gravity = Vector3(0, 0.2, 0)
+	s.initial_velocity_min = 0.4
+	s.initial_velocity_max = 0.6
 	holder.add_child(s)
-	# and out of the flue above the roof
-	var top := _soft_particles(12, 4.0, Color(0.7, 0.68, 0.66, 0.35), Color(0.75, 0.73, 0.72), 1.1)
-	top.position = Vector3(0, 7.4 + (UPPER_Y if not _uppers.is_empty() else 0.0), 0)
-	top.spread = 10.0
-	top.gravity = Vector3(0.12, 0.2, 0.05)
-	top.initial_velocity_min = 0.4
-	top.initial_velocity_max = 0.8
-	holder.add_child(top)
+	# soot on the ceiling above the hood and on the flags round the hearth
+	for sd in [[Vector3(0, 3.32, 0), 3.6, 0.5, true], [Vector3(0, 0.035, 0), 3.4, 0.42, false]]:
+		var q := MeshInstance3D.new()
+		var qm := QuadMesh.new()
+		qm.size = Vector2(float(sd[1]), float(sd[1]))
+		q.mesh = qm
+		var m := StandardMaterial3D.new()
+		m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		m.albedo_texture = GameplayFx.soft_texture()
+		m.albedo_color = Color(0.07, 0.05, 0.05, float(sd[2]))
+		m.cull_mode = BaseMaterial3D.CULL_DISABLED
+		q.material_override = m
+		q.position = sd[0]
+		q.rotation.x = PI * 0.5 if bool(sd[3]) else -PI * 0.5
+		q.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		holder.add_child(q)
 	HouseFx.audio("emitter", ["fire", holder, Vector3(0, 1.0, 0), -4.0, 16.0])
+
+## Smoke from the top of the smithy's outdoor chimney stack.
+func _fx_chimney(holder: Node3D) -> void:
+	var top := _soft_particles(16, 5.0, Color(0.62, 0.6, 0.6, 0.4), Color(0.72, 0.7, 0.7), 1.3)
+	top.position = Vector3(0, 12.9, -0.62)
+	top.spread = 9.0
+	top.gravity = Vector3(0.14, 0.22, 0.05)
+	top.initial_velocity_min = 0.5
+	top.initial_velocity_max = 0.9
+	var sc := Curve.new()
+	sc.add_point(Vector2(0, 0.5))
+	sc.add_point(Vector2(1, 1.8))
+	top.scale_amount_curve = sc
+	holder.add_child(top)
 
 func _fx_bellows(model: Node3D) -> void:
 	var lung := model.find_child("Lung*", true, false) as Node3D

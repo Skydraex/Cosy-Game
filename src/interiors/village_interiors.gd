@@ -21,7 +21,9 @@ const SITES := {
 	# ------------------------------------------------------------------------------------------ Ironbell Smithy
 	"smithy": {
 		"name": "Ironbell Smithy", "front_r": 27.5, "sign": "hammer",
-		"roof": Color("#a8574a"), "plaster": Color("#f3e6cf"), "style": 0,
+		"roof": Color("#6d8fa8"), "plaster": Color("#d9c3a2"), "style": 1,
+		# mood: the forge is the key light, the room is dim and warm, cool daylight only at the windows
+		"ambient": 0.45,
 		"rooms": {
 			"forge": {"size": 5, "gx": 0, "gz": 0, "fireplace": false, "upper": true},
 			"store": {"size": 3, "gx": 5, "gz": 1},
@@ -29,26 +31,37 @@ const SITES := {
 		"front": ["forge", "S", 2],
 		"arches": [["store", "W", 1]],
 		"fixtures": [
+			{"m": "forge_floor", "room": "forge", "x": 0.0, "z": 0.0, "solid": false},
 			{"m": "forge", "room": "forge", "x": 0.0, "z": -0.4, "fx": "forge",
 				"station": {"label": "Smelt at the Forge", "panel": "crafting", "data": {"station": "workbench", "groups": ["Smelting"], "title": "Forge"}, "radius": 2.1, "focus": Vector3(0, 1.0, 0)}},
 			{"m": "bellows", "room": "forge", "x": -1.85, "z": -0.4, "fx": "bellows"},
 			{"m": "anvil", "room": "forge", "x": 1.55, "z": 1.0, "r": 20,
 				"station": {"label": "Make Tools at the Anvil", "panel": "crafting", "data": {"station": "workbench", "groups": ["Tools"], "title": "Anvil"}, "radius": 1.7, "focus": Vector3(0, 0.9, 0)}},
-			{"m": "quench_trough", "room": "forge", "x": 2.3, "z": -2.9, "fx": "steam"},
+			{"m": "quench_trough", "room": "forge", "x": 2.2, "z": -2.95, "fx": "steam"},
+			{"m": "bucket", "room": "forge", "x": 2.45, "z": 0.1}, {"m": "bucket_empty", "room": "forge", "x": 0.95, "z": -2.9, "r": 40},
+			{"m": "grindstone", "room": "forge", "x": -0.6, "z": -2.85, "r": 90},
+			{"m": "ingot_stack", "room": "forge", "x": 2.75, "z": 1.9, "r": 90},
 			{"m": "counter_smith", "room": "forge", "x": -2.45, "z": 1.7, "r": -90,
 				"station": {"label": "Tool Repairs and Manuals", "panel": "smith", "radius": 1.9, "focus": Vector3(0, 1.1, -0.5)}},
+			{"m": "stool", "room": "forge", "x": -3.05, "z": 2.75, "s": 0.8},
 			{"m": "tool_rack", "room": "forge", "wall": "N", "t": 0.0},
 			{"m": "tool_rack", "room": "forge", "wall": "W", "t": -0.1},
+			{"m": "apron_peg", "room": "forge", "wall": "E", "t": -2.9},
+			{"m": "apron_peg", "room": "forge", "wall": "S", "t": 2.95},
 			{"m": "coal_bin", "room": "forge", "x": -2.75, "z": -2.85},
-			{"m": "ore_crates", "room": "forge", "x": 2.55, "z": 2.7, "r": 180},
-			{"m": "cask_stack", "room": "forge", "x": -2.6, "z": 3.0, "s": 0.8},
-			{"m": "lantern", "room": "forge", "x": -1.9, "z": 1.9, "y": 3.3, "light": 1.0},
-			{"m": "lantern", "room": "forge", "x": 1.9, "z": -1.9, "y": 3.3, "light": 1.0},
+			{"m": "ore_crates", "room": "forge", "x": 2.6, "z": 2.85, "r": 180},
+			{"m": "cask_stack", "room": "forge", "x": -2.7, "z": 3.05, "s": 0.75},
+			{"m": "rush_mat", "room": "forge", "x": 0.0, "z": 2.75, "solid": false},
+			{"m": "lantern", "room": "forge", "x": -2.2, "z": 1.9, "y": 3.3, "light": 0.8},
+			{"m": "lantern", "room": "forge", "x": 2.3, "z": 2.2, "y": 3.3, "light": 0.7},
+			{"m": "smithy_chimney", "room": "forge", "wall": "N", "t": 0.0, "outside": true, "back": true, "fx": "chimney", "solid": false},
 			{"m": "workbench_smith", "room": "store", "x": 1.5, "z": 0.0, "r": 90,
 				"station": {"label": "Craft at the Workbench", "panel": "crafting", "data": {"station": "workbench"}, "radius": 1.7, "focus": Vector3(0, 1.0, 0)}},
 			{"m": "sack_pile", "room": "store", "x": -0.6, "z": 1.35, "s": 0.8},
+			{"m": "ingot_stack", "room": "store", "x": -0.9, "z": -1.45, "s": 0.9},
+			{"m": "apron_peg", "room": "store", "wall": "N", "t": 1.3},
 			{"m": "lantern", "room": "store", "x": 0.0, "z": 0.0, "y": 3.3, "light": 0.9},
-			{"k": "decor_rug", "room": "store", "x": -0.3, "z": -0.2, "s": 0.8, "solid": false},
+			{"m": "rush_mat", "room": "store", "x": -0.2, "z": 0.0, "r": 90, "s": 0.9, "solid": false},
 		],
 		"markers": {
 			"smithy_anvil": ["forge", 1.65, 0.05, Vector2(0, 1)],
@@ -57,12 +70,16 @@ const SITES := {
 			"smithy_visit": ["forge", -1.35, 1.9, Vector2(-1, 0)],
 			"workbench": ["store", 0.6, 0.0, Vector2(1, 0)],
 		},
-		"lights": [["forge", 0.0, 2.6, 1.6, 0.9, 7.5], ["store", 0.0, 2.6, 0.0, 0.7, 5.0]],
+		# [room, x, y, z, energy, range, (colour)]: weak warm fill + cool lavender daylight by the windows
+		"lights": [["forge", 0.0, 2.7, 2.4, 0.3, 6.0], ["forge", -2.9, 1.9, -1.5, 0.35, 3.2, Color(0.72, 0.74, 1.0)], ["forge", 2.9, 1.9, 1.5, 0.3, 3.2, Color(0.72, 0.74, 1.0)],
+			["store", 0.0, 2.6, 0.0, 0.45, 4.5]],
 	},
 	# ------------------------------------------------------------------------------------------ The Snug Lantern + Lantern Kitchen
 	"tavern": {
 		"name": "The Snug Lantern", "front_r": 25.0, "sign": "hearth_lantern", "sign2": ["dining", "veggie_stew"],
-		"roof": Color("#d9a86a"), "plaster": Color("#fbf0dc"), "style": 2,
+		"roof": Color("#c77b52"), "plaster": Color("#ecd6ae"), "style": 2,
+		# mood: warm and dim in the hall (hearth, candles, lanterns); bright copper kitchen; soft dining room
+		"ambient": 0.5, "room_ambient": {"kitchen": 0.95, "dining": 0.7}, "room_plaster": {"kitchen": Color("#fff6e6"), "dining": Color("#f6e3c4")},
 		"rooms": {
 			"hall": {"size": 10, "gx": 0, "gz": 0, "upper": true},
 			"dining": {"size": 5, "gx": 10, "gz": 5, "style": 0, "upper": true},
@@ -153,12 +170,12 @@ const SITES := {
 			"kitchen_pass": ["kitchen", -2.85, 2.1, Vector2(1, 0)],
 			"dining_seat_1": ["dining", -2.75, 1.85, Vector2(1, 0)], "dining_seat_2": ["dining", 2.75, 1.85, Vector2(-1, 0)],
 		},
-		"lights": [["hall", -2.5, 2.7, -3.0, 0.9, 9.0], ["hall", 3.5, 2.7, 3.5, 0.8, 9.0], ["dining", 0.0, 2.6, 0.0, 0.8, 7.0], ["kitchen", 0.0, 2.6, 0.5, 0.9, 7.0]],
+		"lights": [["hall", -2.5, 2.7, -3.0, 0.3, 9.0], ["hall", 3.5, 2.7, 3.5, 0.3, 9.0], ["dining", 0.0, 2.6, 0.0, 0.6, 7.0], ["kitchen", 0.0, 2.6, 0.5, 1.3, 7.5, Color(1.0, 0.9, 0.74)]],
 	},
 	# ------------------------------------------------------------------------------------------ Pennywhistle Provisions
 	"store": {
 		"name": "Pennywhistle Provisions", "front_r": 28.0, "sign": "seed_carrot",
-		"roof": Color("#4ea6a3"), "plaster": Color("#fff6e4"), "style": 0,
+		"roof": Color("#c9744a"), "plaster": Color("#fdf0cf"), "style": 0, "ambient": 0.9,
 		"rooms": {"shop": {"size": 5, "gx": 0, "gz": 0, "fireplace": false, "upper": true}},
 		"front": ["shop", "S", 2],
 		"arches": [],
@@ -189,7 +206,7 @@ const SITES := {
 	# ------------------------------------------------------------------------------------------ Thimble & Thread
 	"tailor": {
 		"name": "Thimble & Thread", "front_r": 26.5, "sign": "hearthkeeper_sash",
-		"roof": Color("#d48c8c"), "plaster": Color("#fffaf2"), "style": 1,
+		"roof": Color("#c98a9a"), "plaster": Color("#fbeee6"), "style": 1, "ambient": 0.85,
 		"rooms": {"shop": {"size": 5, "gx": 0, "gz": 0, "upper": true}},
 		"front": ["shop", "S", 2],
 		"arches": [],
@@ -298,6 +315,60 @@ static func footprints() -> Array:
 		if is_instance_valid(b): out.append_array(b.call("footprint_corners"))
 	return out
 
+## Interior-only surface variants (glTF material names starting "iv_"): [HouseKit base surface, texture set ("" = keep), colour].
+const VARIANTS := {
+	"iv_hearth": ["hs_stone", "", Color(0.72, 0.64, 0.54)],        # warm fieldstone #A6957F-ish, soot comes from vertex colour
+	"iv_flag": ["hs_stone", "flagstone", Color(0.62, 0.58, 0.55)],  # forge-room flags
+	"iv_leather": ["hs_cloth", "leather_dark", Color(0.75, 0.62, 0.5)],
+}
+static var _variant_mats: Dictionary = {}
+
+static func variant_material(mname: String) -> ShaderMaterial:
+	var key := ""
+	for k in VARIANTS:
+		if mname.begins_with(k): key = k
+	if key == "": return null
+	if _variant_mats.has(key): return _variant_mats[key]
+	var d: Array = VARIANTS[key]
+	var m: ShaderMaterial = HouseKit.surface_material(String(d[0])).duplicate()
+	var set_name := String(d[1])
+	var tres := HouseKit.TEX_DIR + "%s/%s.tres" % [set_name, set_name]
+	if set_name != "" and ResourceLoader.exists(tres):
+		var sm := load(tres) as StandardMaterial3D
+		if sm and sm.albedo_texture:
+			m.set_shader_parameter("albedo_tex", sm.albedo_texture)
+			m.set_shader_parameter("use_albedo_tex", true)
+			m.set_shader_parameter("use_normal_tex", sm.normal_texture != null)
+			if sm.normal_texture: m.set_shader_parameter("normal_tex", sm.normal_texture)
+			m.set_shader_parameter("use_roughness_tex", sm.roughness_texture != null)
+			if sm.roughness_texture: m.set_shader_parameter("roughness_tex", sm.roughness_texture)
+			m.set_shader_parameter("use_ao_tex", sm.ao_texture != null)
+			if sm.ao_texture: m.set_shader_parameter("ao_tex", sm.ao_texture)
+			m.set_shader_parameter("uv1_scale", sm.uv1_scale)
+	m.set_shader_parameter("albedo", d[2])
+	m.set_shader_parameter("tint_mode", 0)
+	_variant_mats[key] = m
+	return m
+
+static func _bind(n: Node) -> void:
+	# remember the glTF material names, let HouseKit bind its surfaces, then put our variants on the "iv_" ones
+	var mine: Array = []
+	var mis: Array = []
+	if n is MeshInstance3D: mis.append(n)
+	for c in n.find_children("*", "MeshInstance3D", true, false): mis.append(c)
+	for mi in mis:
+		var mesh: Mesh = (mi as MeshInstance3D).mesh
+		if mesh == null: continue
+		for si in mesh.get_surface_count():
+			var mat := mesh.surface_get_material(si)
+			var nm := String(mat.resource_name) if mat else ""
+			if nm.begins_with("iv_"): mine.append([mesh, si, nm])
+	HouseKit._ensure_mats()
+	HouseKit._swap_materials(n)
+	for e in mine:
+		var vm := variant_material(String(e[2]))
+		if vm: (e[0] as Mesh).surface_set_material(int(e[1]), vm)
+
 ## Instance a fixture: `m` names assets/custom/interiors/<m>.glb (materials bound through HouseKit), null if missing.
 static func fixture(model: String) -> Node3D:
 	var path := DIR + model + ".glb"
@@ -306,8 +377,7 @@ static func fixture(model: String) -> Node3D:
 		_scenes[path] = ps
 		if ps:
 			var probe: Node = ps.instantiate()
-			HouseKit._ensure_mats()
-			HouseKit._swap_materials(probe)     # meshes are shared resources: binding once covers every instance
+			_bind(probe)     # meshes are shared resources: binding once covers every instance
 			probe.free()
 	var s: PackedScene = _scenes[path]
 	return s.instantiate() as Node3D if s else null

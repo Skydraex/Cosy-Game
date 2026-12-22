@@ -78,6 +78,7 @@ func _env() -> void:
 	var e := Environment.new()
 	var sky := Sky.new()
 	var sm := ProceduralSkyMaterial.new()
+	sm.sun_angle_max = 0.0          # no sun disc: at dusk it reads as a floating orange light in a lab frame
 	sm.sky_top_color = Color(0.45, 0.65, 0.95)
 	sm.sky_horizon_color = Color(0.95, 0.85, 0.75)
 	sm.ground_horizon_color = Color(0.7, 0.75, 0.6)
@@ -319,8 +320,9 @@ func frame(b: Node3D, room: String, player_at: Vector3, yaw_deg: float, cam_at: 
 	var c: Vector3 = b.room_centre(room)
 	me.global_position = b.to_global(c + Vector3(player_at.x, HouseKit.FLOOR_Y + player_at.y, player_at.z))
 	me.global_rotation.y = b.global_rotation.y + deg_to_rad(yaw_deg)
-	cam.global_position = b.to_global(c + cam_at)
-	cam.look_at(b.to_global(c + look_at_), Vector3.UP)
+	# gameplay camera: shoulder height behind the player, a slight downward pitch (ENV_BRIEF 2.1), never from the ceiling
+	cam.global_position = b.to_global(c + Vector3(cam_at.x, minf(cam_at.y, 2.15), cam_at.z))
+	cam.look_at(b.to_global(c + Vector3(look_at_.x, look_at_.y + 0.35, look_at_.z)), Vector3.UP)
 
 func _shots() -> void:
 	var only := _arg("only", "")
@@ -363,12 +365,15 @@ func _shots() -> void:
 		var n := 0
 		for f in plan[id]:
 			n += 1
-			cam.fov = float(f[5])
+			cam.fov = float(f[5]) + 6.0
 			frame(b, f[0], f[1], f[2], f[3], f[4])
 			for i in 22:      # let the cut-away settle and particles start
 				mgr._process(0.05)
 				await get_tree().process_frame
 			await snap("interiors_%s_%d" % [id, n])
+	sun.light_energy = 1.1
+	sun.light_color = Color(1.0, 0.82, 0.62)
+	sun.rotation_degrees = Vector3(-24, 150, 0)
 	# exteriors: player at each front door, camera on the plaza side at eye height (ENV_BRIEF: eaves above the horizon)
 	for b in VillageInteriors.buildings:
 		if only != "" and not String(b.site_id) in only.split(","): continue
@@ -376,8 +381,8 @@ func _shots() -> void:
 		me.global_rotation.y = b.global_rotation.y + PI
 		cam.fov = 60
 		var tav: bool = b.site_id == "tavern"
-		cam.global_position = b.to_global(Vector3(9.0 if tav else 4.0, 1.9, 24.0 if tav else 13.0))
-		cam.look_at(b.to_global(Vector3(4.5 if tav else 0.6, 4.2, -2.0)), Vector3.UP)
+		cam.global_position = b.to_global(Vector3(9.0 if tav else 4.5, 1.9, 26.0 if tav else 15.0))
+		cam.look_at(b.to_global(Vector3(4.5 if tav else 0.6, 5.4, -2.0)), Vector3.UP)
 		for i in 20:
 			mgr._process(0.05)
 			await get_tree().process_frame

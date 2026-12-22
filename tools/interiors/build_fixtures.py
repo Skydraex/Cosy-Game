@@ -22,6 +22,8 @@ def rgb(h):
 
 WOOD, PINE, DARK = "hs_wood", "hs_pine", "hs_timber"
 IRON, BRASS, COPPER, STONE, CLOTH, ROPE, FIRE, PAINT = "hs_metal", "hs_brass", "hs_copper", "hs_stone", "hs_cloth", "hs_rope", "hs_fire", "hs_main"
+# interior-only surface variants, bound by VillageInteriors (src/interiors): warm sooty hearth stone, flagstones, dark leather
+HEARTH, FLAG, LEATHER = "iv_hearth", "iv_flag", "iv_leather"
 W = lambda: C("timber_light")   # noqa: E731
 
 
@@ -152,16 +154,17 @@ def build_forge():
                 cx = (a + b) / 2
                 box = rbox((b - a, y1 - y0 - 0.015, d), (cx, (y0 + y1) / 2, -(s - inset) + d / 2), 0.035, 2)
                 tx(box, rot=(0, 90 * side, 0))
-                p.add(box, C(rnd.choice(["stone", "stone2", "stone3", "stone_lav"])), jitter=0.07)
-    p.add(span_box(-s + 0.2, s - 0.2, 0.05, 0.74, -s + 0.2, s - 0.2, 0.0), C("stone2"), jitter=0.0)
+                p.add(box, rgb(rnd.choice(["#e9dccb", "#d9c8b2", "#f1e6d6", "#cdbfb0"])), mat=HEARTH, jitter=0.07, ao=(0.0, 0.5, 0.8))
+    p.add(span_box(-s + 0.2, s - 0.2, 0.05, 0.74, -s + 0.2, s - 0.2, 0.0), rgb("#b8a998"), mat=HEARTH, jitter=0.0)
     for sx in (-1, 1):   # corner stones tie the courses together
         for sz in (-1, 1):
             for (y0, y1) in ((0.0, 0.3), (0.3, 0.56), (0.56, 0.8)):
-                p.add(rbox((0.4, y1 - y0 - 0.012, 0.4), (sx * (s - 0.19), (y0 + y1) / 2, sz * (s - 0.19)), 0.04, 2), C(rnd.choice(["stone", "stone3", "stone_lav"])), jitter=0.07)
+                p.add(rbox((0.4, y1 - y0 - 0.012, 0.4), (sx * (s - 0.19), (y0 + y1) / 2, sz * (s - 0.19)), 0.04, 2), rgb(rnd.choice(["#e9dccb", "#d9c8b2", "#f1e6d6"])), mat=HEARTH, jitter=0.07)
     for side in range(4):   # coping slabs with a lip
         box = rbox((2 * s + 0.1, 0.09, 0.4), (0, 0.845, -s + 0.15), 0.03, 2)
         tx(box, rot=(0, 90 * side, 0))
-        p.add(box, C("stone3"), jitter=0.04)
+        # coping: sooty toward the fire (inner edge)
+        p.add(box, rgb("#d9cbb8"), mat=HEARTH, jitter=0.04, vary=lambda co: 0.45 + 0.55 * min(1.0, max(0.0, (max(abs(co.x), abs(co.z)) - 0.55) / 0.3)))
     # fire bowl: dark iron pan, charcoal lumps, glowing coals + flame tongues (child meshes so Godot can pulse them)
     p.add(cyl((0, 0.8, 0), (0, 0.9, 0), 0.5, 0.58, 20), C("iron"), mat=IRON, jitter=0.0)
     for k in range(26):
@@ -172,17 +175,13 @@ def build_forge():
         a, r = rnd.uniform(0, TAU), rnd.uniform(0.0, 0.36)
         g = Col([1.0, rnd.uniform(0.25, 0.9), 0.1, 0.0])
         coals.add(blob((math.cos(a) * r, 0.955, math.sin(a) * r), (0.06, 0.045, 0.06), 1, 0.2, 100 + k), g, mat=FIRE, jitter=0.0)
-    fire = p.child("Fire")
-    for k in range(7):
-        a, r = TAU * k / 7, 0.16 if k else 0.0
-        h = rnd.uniform(0.22, 0.4)
-        fire.add(tube([(math.cos(a) * r, 0.95, math.sin(a) * r), (math.cos(a) * r * 0.9, 0.95 + h * 0.5, math.sin(a) * r * 0.9), (math.cos(a) * r * 0.6, 0.95 + h, math.sin(a) * r * 0.6)],
-                      [0.07, 0.05, 0.004], 6, True, up=(1, 0, 0)), Col([1.0, 0.75, 0.3, 0.0]), mat=FIRE, jitter=0.0)
+    fire = p.child("Fire")     # glowing heart of the fire: a low mound, the flames themselves are particles in Godot
+    fire.add(blob((0, 0.97, 0), (0.2, 0.07, 0.2), 2, 0.15, 7), Col([1.0, 0.8, 0.3, 0.0]), mat=FIRE, jitter=0.0)
     # hood: four iron posts, a flared copper skirt, riveted iron bands, round flue to the ceiling
     for sx in (-1, 1):
         for sz in (-1, 1):
             p.add(cyl((sx * 0.78, 0.89, sz * 0.78), (sx * 0.78, 2.05, sz * 0.78), 0.03, segs=8), C("iron"), mat=IRON, jitter=0.0)
-    prof = [(2.0, 0.98), (2.12, 0.96), (2.55, 0.5), (2.8, 0.3), (3.34, 0.27)]
+    prof = [(2.0, 0.98), (2.12, 0.96), (2.55, 0.5), (2.8, 0.3), (3.3, 0.27), (4.3, 0.27)]   # the flue carries on through the ceiling
     for i in range(len(prof) - 1):
         (y0, r0), (y1, r1) = prof[i], prof[i + 1]
         seg = bmesh.new()
@@ -197,7 +196,11 @@ def build_forge():
     for y, r in ((2.82, 0.31), (3.3, 0.285)):
         p.add(tube(ring(y, r, 16), 0.022, 6, False), C("iron"), mat=IRON, jitter=0.0)
     # underside of the hood (soot dark) so you can't see through it from below
-    p.add(cyl((0, 2.06, 0), (0, 2.07, 0), 1.1, segs=4), rgb("#2a2428"), mat=PAINT, jitter=0.0)
+    soot = cyl((0, 2.06, 0), (0, 2.07, 0), 1.1, segs=4)
+    tx(soot, rot=(0, 45, 0))
+    p.add(soot, rgb("#2a2428"), mat=PAINT, jitter=0.0)
+    # collar where the flue meets the ceiling boards
+    p.add(tube(ring(3.28, 0.36, 16), 0.05, 6, False, flat=0.5), C("iron"), mat=IRON, jitter=0.0)
     # poker + tongs leaning on the plinth, a shovel
     p.add(cyl((0.95, 0.0, -0.5), (0.88, 1.15, -0.62), 0.014, segs=6), C("iron"), mat=IRON, jitter=0.0)
     p.add(tube([(0.88, 1.15, -0.62), (0.875, 1.22, -0.63), (0.9, 1.25, -0.6), (0.92, 1.2, -0.6)], 0.012, 5, True), C("iron"), mat=IRON, jitter=0.0)
@@ -1127,6 +1130,158 @@ def build_jetty(corner=False):
     return p
 
 
+
+# ================================================================== SMITHY mood pass (AD round 47)
+def build_forge_floor():
+    """Flagstone floor for the forge room: one 6.84 m square of flags (texture carries the joints) 2.5 cm proud of the
+    planks, plus a raised kerb of bigger worn stones around the hearth with soot toward the fire."""
+    p = Piece("forge_floor")
+    hs = 3.42
+    p.add(span_box(-hs, hs, 0.0, 0.025, -hs, hs, 0.0), rgb("#ffffff"), mat=FLAG, jitter=0.0,
+          vary=lambda co: 0.5 + 0.5 * min(1.0, max(0.0, (math.hypot(co.x, co.z + 0.4) - 0.9) / 1.6)))
+    rnd = R(4)
+    for side in range(4):
+        x = -1.25
+        while x < 1.2:
+            w = rnd.uniform(0.4, 0.62)
+            box = rbox((w - 0.03, 0.07, 0.34), (x + w / 2, 0.035, -1.22), 0.03, 2)
+            tx(box, rot=(0, 90 * side, 0), loc=(0, 0, -0.4))
+            p.add(box, rgb(rnd.choice(["#8f8478", "#a39685", "#7c7268"])), mat=HEARTH, jitter=0.08)
+            x += w
+    return p
+
+
+def build_smithy_chimney():
+    """Tall smithy chimney that stands outside against the back wall: fieldstone stack 1.3 m square at the foot stepping in
+    to 0.9 m, 12.6 m tall, with a corbelled cap and two clay pots. Wall at z = 0, the stack stands on the -Z side."""
+    p = Piece("smithy_chimney")
+    rnd = R(6)
+    y = 0.0
+    for (y1, w) in ((1.4, 1.34), (4.2, 1.16), (4.5, 1.3), (11.6, 0.96), (11.95, 1.14), (12.25, 1.24)):
+        course = 0.42
+        while y < y1 - 0.01:
+            hh = min(course, y1 - y)
+            for k in range(2):      # two blocks per course per face reads as coursed stone at distance
+                ww = w / 2
+                for sx in (-1, 1):
+                    p.add(rbox((ww - 0.015, hh - 0.012, w), (sx * ww / 2, y + hh / 2, -w / 2 - 0.02), 0.03, 1, rot=(0, rnd.uniform(-1.5, 1.5), 0)),
+                          rgb(rnd.choice(["#e9dccb", "#d9c8b2", "#cdbfb0", "#f1e6d6"])), mat=HEARTH, jitter=0.07,
+                          vary=lambda co: 1.0 - 0.45 * min(1.0, max(0.0, (co.y - 9.5) / 3.0)))
+                break
+            y += hh
+    for sx in (-0.26, 0.26):
+        p.add(tube([(sx, 12.25, -0.62), (sx, 12.7, -0.62), (sx, 12.85, -0.62)], [0.2, 0.17, 0.19], 10, False, up=(1, 0, 0)), rgb("#c9744a"), mat=PAINT, jitter=0.05)
+    p.add(span_box(-0.5, 0.5, 12.2, 12.27, -1.1, -0.12, 0.0), rgb("#2a2428"), mat=PAINT, jitter=0.0)
+    return p
+
+
+def build_grindstone():
+    """Foot-treadle grindstone: sandstone wheel in an oak frame with a water trough and a crank."""
+    p = Piece("grindstone")
+    for x in (-0.22, 0.22):
+        for z in (-0.38, 0.38):
+            p.add(span_box(x - 0.035, x + 0.035, 0.0, 0.78, z - 0.035, z + 0.035, 0.012, 1), W(), mat=DARK, uv="long", jitter=0.04)
+        p.add(span_box(x - 0.035, x + 0.035, 0.7, 0.78, -0.42, 0.42, 0.012, 1), W(), mat=DARK, uv="long", jitter=0.04)
+        p.add(span_box(x - 0.03, x + 0.03, 0.16, 0.22, -0.38, 0.38, 0.01, 1), W(), mat=DARK, uv="long", jitter=0.04)
+    wheel = cyl((-0.08, 0.86, 0), (0.08, 0.86, 0), 0.36, segs=22)
+    p.add(wheel, rgb("#cdbfa6"), mat=HEARTH, jitter=0.0)
+    p.add(cyl((-0.3, 0.86, 0), (0.3, 0.86, 0), 0.025, segs=8), C("iron"), mat=IRON, jitter=0.0)
+    p.add(tube([(0.3, 0.86, 0), (0.36, 0.86, 0), (0.36, 0.7, 0.1), (0.46, 0.7, 0.1)], 0.014, 6, True), C("iron"), mat=IRON, jitter=0.0)
+    p.add(span_box(-0.16, 0.16, 0.36, 0.5, -0.3, 0.3, 0.015, 1), W(), mat=WOOD, jitter=0.04)
+    p.child("Water").add(span_box(-0.13, 0.13, 0.47, 0.49, -0.27, 0.27, 0.0), rgb("#3f6f86"), mat="hs_glass", jitter=0.0)
+    p.add(span_box(-0.12, 0.12, 0.03, 0.06, 0.1, 0.5, 0.008, 1), W(), mat=WOOD, jitter=0.04)   # treadle
+    return p
+
+
+def build_ingot_stack():
+    """Criss-cross stacks of copper, iron and gold ingots on a low pallet."""
+    p = Piece("ingot_stack")
+    p.add(span_box(-0.55, 0.55, 0.0, 0.08, -0.32, 0.32, 0.012, 1), W(), mat=DARK, uv="long", jitter=0.04)
+    for (cx, col, mat, n) in ((-0.33, "#c87a4a", COPPER, 4), (0.02, "#8f93a2", IRON, 5), (0.36, "#e0b550", BRASS, 2)):
+        for lvl in range(n):
+            for k in (-1, 1):
+                if lvl % 2 == 0:
+                    p.add(rbox((0.11, 0.06, 0.26), (cx + k * 0.07, 0.11 + lvl * 0.062, 0), 0.012, 1), rgb(col), mat=mat, jitter=0.04)
+                else:
+                    p.add(rbox((0.26, 0.06, 0.11), (cx, 0.11 + lvl * 0.062, k * 0.07), 0.012, 1), rgb(col), mat=mat, jitter=0.04)
+    return p
+
+
+def build_bucket(name="bucket", water=True):
+    p = Piece(name)
+    p.add(tube([(0, 0, 0), (0, 0.34, 0)], [0.15, 0.19], 14, False, up=(1, 0, 0)), W(), mat=WOOD, jitter=0.04)
+    p.add(cyl((0, 0.0, 0), (0, 0.03, 0), 0.15, segs=14), W(), mat=DARK, jitter=0.0)
+    for yy, r in ((0.07, 0.162), (0.28, 0.186)):
+        p.add(tube(ring(yy, r, 14), 0.012, 5, False, flat=0.5), C("iron"), mat=IRON, jitter=0.0)
+    p.add(tube([(-0.19, 0.33, 0), (-0.14, 0.5, 0), (0.0, 0.56, 0), (0.14, 0.5, 0), (0.19, 0.33, 0)], 0.009, 5, True), C("iron"), mat=IRON, jitter=0.0)
+    if water:
+        p.child("Water").add(cyl((0, 0.27, 0), (0, 0.285, 0), 0.172, segs=14), rgb("#3f6f86"), mat="hs_glass", jitter=0.0)
+    return p
+
+
+def build_apron_peg():
+    """Wall peg rail with a scorched leather apron, heavy gloves and a coil of rope. Wall at z = 0."""
+    p = Piece("apron_peg")
+    p.add(span_box(-0.6, 0.6, 1.72, 1.82, -0.04, 0.0, 0.012, 1), W(), mat=DARK, uv="long", jitter=0.04)
+    for x in (-0.42, 0.0, 0.42):
+        p.add(cyl((x, 1.77, -0.03), (x, 1.8, -0.13), 0.016, segs=6), C("iron"), mat=IRON, jitter=0.0)
+    ap = prism([(-0.26, 1.72), (-0.3, 0.78), (0.3, 0.78), (0.26, 1.72), (0.12, 1.76), (-0.12, 1.76)], -0.085, -0.06)
+    bevel(ap, 0.01, 1)
+    p.add(ap, rgb("#ffffff"), mat=LEATHER, jitter=0.0, vary=lambda co: 0.6 + 0.4 * min(1.0, max(0.0, (co.y - 0.78) / 0.5)))
+    p.add(tube([(-0.12, 1.76, -0.07), (0.0, 1.8, -0.12), (0.12, 1.76, -0.07)], 0.012, 5, True), rgb("#ffffff"), mat=LEATHER, jitter=0.0)
+    p.add(span_box(-0.18, 0.18, 1.12, 1.3, -0.1, -0.085, 0.01, 1), rgb("#cfcfcf"), mat=LEATHER, jitter=0.0)     # pocket
+    for dx in (-0.06, 0.06):   # gloves
+        p.add(blob((0.42 + dx, 1.56, -0.09), (0.07, 0.14, 0.04), 2), rgb("#d9d9d9"), mat=LEATHER, jitter=0.05)
+    for k in range(3):     # rope coil hanging on the left peg
+        coil = [(-0.42 + math.cos(TAU * i / 14) * (0.13 + k * 0.012), 1.6 + math.sin(TAU * i / 14) * 0.17, -0.07 - k * 0.022) for i in range(15)]
+        p.add(tube(coil, 0.018, 6, False), C("rope"), mat=ROPE, jitter=0.03)
+    return p
+
+
+def build_hide_mat():
+    """Rush mat: plaited straw-coloured rectangle with a darker bound edge (replaces pastel rugs in work rooms)."""
+    p = Piece("rush_mat")
+    w, d = 1.7, 1.1
+    for i in range(11):
+        x0 = -w / 2 + i * w / 11
+        p.add(span_box(x0 + 0.004, x0 + w / 11 - 0.004, 0.0, 0.018, -d / 2, d / 2, 0.006, 1), rgb("#cdb27a" if i % 2 else "#b99b62"), mat=ROPE, jitter=0.06)
+    for z in (-d / 2, d / 2):
+        p.add(span_box(-w / 2 - 0.02, w / 2 + 0.02, 0.0, 0.026, z - 0.035, z + 0.035, 0.008, 1), rgb("#7a5a3c"), mat=ROPE, jitter=0.03)
+    return p
+
+
+def build_shop_door():
+    """Village shop door leaf: the kit door (same hinge origin and size) without the cottage flower wreath."""
+    import build_kit
+    real = build_kit.blob
+    build_kit.blob = lambda *a, **k: bmesh.new()       # the wreath is the only blob work in the kit door
+    try:
+        p = build_kit.build_door_leaf()
+    finally:
+        build_kit.blob = real
+    p.name = "shop_door"
+    # iron knocker plate + studs instead
+    hw = hkit.OPEN_W / 2 - 0.025
+    for (x, y) in ((0.2, 1.2), (0.2, 2.5), (2 * hw - 0.2, 2.5), (hw, 1.2)):
+        p.add(blob((x, y, -0.05), (0.03, 0.03, 0.018), 1), C("iron"), mat=IRON, jitter=0.0)
+    return p
+
+
+def build_village_roof(n, style):
+    """Straight-pitched village roof for the walk-in buildings: the kit roof builder with a plain gable profile (no bell-cast
+    flare at the eaves), same shingle / thatch surfaces, tabs, barge boards, ridge and chimney."""
+    import build_kit
+    real = build_kit.roof_y
+    y0 = hkit.WALL_H + 0.12
+    build_kit.roof_y = lambda d, h, rise: y0 + rise * (1.0 - d / h)
+    try:
+        p = build_kit.build_roof(n, style)
+    finally:
+        build_kit.roof_y = real
+    p.name = "roof_%d_village_%s" % (n, style)
+    return p
+
+
 def all_jobs():
     return {
         "forge": build_forge, "anvil": build_anvil, "bellows": build_bellows, "quench_trough": build_quench,
@@ -1152,6 +1307,12 @@ def all_jobs():
         "sewing_table": build_sewing_table, "changing_screen": build_screen, "hat_stand": build_hat_stand,
         "hanging_sign": build_hanging_sign, "easel_sign": build_soon_sign,
         "jetty_seg": lambda: build_jetty(False), "jetty_corner": lambda: build_jetty(True),
+        "forge_floor": build_forge_floor, "smithy_chimney": build_smithy_chimney, "grindstone": build_grindstone,
+        "ingot_stack": build_ingot_stack, "bucket": lambda: build_bucket("bucket", True), "bucket_empty": lambda: build_bucket("bucket_empty", False),
+        "apron_peg": build_apron_peg, "rush_mat": build_hide_mat, "shop_door": build_shop_door,
+        "roof_3_village_shingle": lambda: build_village_roof(3, "shingle"), "roof_5_village_shingle": lambda: build_village_roof(5, "shingle"),
+        "roof_10_village_shingle": lambda: build_village_roof(10, "shingle"), "roof_10_village_thatch": lambda: build_village_roof(10, "thatch"),
+        "roof_5_village_thatch": lambda: build_village_roof(5, "thatch"),
     }
 
 

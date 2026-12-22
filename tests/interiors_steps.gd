@@ -139,10 +139,12 @@ static func _shots(tree: SceneTree, mgr, me: Node3D) -> void:
 	var cam := Camera3D.new()
 	tree.root.get_node("Main/WorldRoot").add_child(cam)
 	cam.current = true
+	var only := _arg("iw-only", "")
 	var plan := [
-		["smithy", "forge", Vector3(-0.6, 0, 2.3), 200, Vector3(-2.6, 3.0, 3.2), Vector3(0.4, 1.0, -0.3), 62],
-		["tavern", "hall", Vector3(-1.5, 0, 4.6), 180, Vector3(-2.2, 3.6, 7.0), Vector3(0.5, 1.0, -1.5), 66],
-		["tavern", "hall", Vector3(1.9, 0, 1.6), 200, Vector3(3.2, 2.6, 3.4), Vector3(0.6, 0.9, 0.0), 60],
+		["tavern", "hall", Vector3(-1.5, 0, 4.6), 180, Vector3(-2.2, 2.15, 7.0), Vector3(0.5, 1.3, -1.5), 72],
+		["tavern", "hall", Vector3(1.9, 0, 2.2), 200, Vector3(3.3, 2.1, 4.4), Vector3(0.5, 1.1, -0.4), 66],
+		["tavern", "hall", Vector3(-3.2, 0, -1.2), 100, Vector3(-0.2, 2.1, 0.6), Vector3(-6.0, 1.3, -2.6), 68],
+		["smithy", "forge", Vector3(-0.9, 0, 2.0), 200, Vector3(-1.9, 2.15, 3.3), Vector3(0.4, 1.3, -0.6), 72],
 		["tavern", "kitchen", Vector3(-0.3, 0, -0.9), 160, Vector3(-2.9, 2.7, 3.0), Vector3(0.9, 1.0, -1.2), 66],
 		["store", "shop", Vector3(0.3, 0, 0.2), 180, Vector3(-2.2, 2.8, 3.2), Vector3(0.3, 1.1, -1.6), 64],
 		["tailor", "shop", Vector3(-1.5, 0, 0.0), 270, Vector3(1.7, 2.4, 2.4), Vector3(-2.6, 1.1, -0.2), 62],
@@ -150,7 +152,7 @@ static func _shots(tree: SceneTree, mgr, me: Node3D) -> void:
 	var n := 0
 	for f in plan:
 		var b: Node3D = VillageInteriors.building(f[0])
-		if b == null: continue
+		if b == null or (only != "" and not String(f[0]) in only.split(",")): continue
 		n += 1
 		var c: Vector3 = b.room_centre(f[1])
 		if me:
@@ -165,16 +167,18 @@ static func _shots(tree: SceneTree, mgr, me: Node3D) -> void:
 		tree.root.get_viewport().get_texture().get_image().save_png("%s/world_%d_%s.png" % [out, n, f[0]])
 		print("[interiors_world] saved %s/world_%d_%s.png" % [out, n, f[0]])
 	# exteriors from the plaza
+	GameState.set_time(4, int(17.4 * 60.0))      # golden hour for the exteriors
+	await tree.create_timer(1.5, true).timeout
 	for id in ["smithy", "tavern", "store", "tailor", "boutique"]:
 		var b2: Node3D = VillageInteriors.building(id)
-		if b2 == null: continue
+		if b2 == null or (only != "" and not id in only.split(",")): continue
 		if me:
 			me.global_position = b2.to_global(Vector3(1.0, 0.1, 2.4))
 			me.global_rotation.y = b2.global_rotation.y + PI
-		var back: float = 20.0 if id == "tavern" else 11.0
-		cam.fov = 55
-		cam.global_position = b2.to_global(Vector3(6.0 if id == "tavern" else 3.0, 2.2, back))
-		cam.look_at(b2.to_global(Vector3(4.0 if id == "tavern" else 0.8, 2.8, -2.0)), Vector3.UP)
+		var back: float = 24.0 if id == "tavern" else 14.0
+		cam.fov = 60
+		cam.global_position = b2.to_global(Vector3(8.0 if id == "tavern" else 4.0, 1.9, back))
+		cam.look_at(b2.to_global(Vector3(4.5 if id == "tavern" else 0.6, 5.2, -2.0)), Vector3.UP)
 		await tree.create_timer(1.2, true).timeout
 		await RenderingServer.frame_post_draw
 		tree.root.get_viewport().get_texture().get_image().save_png("%s/world_ext_%s.png" % [out, id])

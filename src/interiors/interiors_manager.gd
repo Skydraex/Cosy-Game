@@ -94,8 +94,47 @@ func _process(delta: float) -> void:
 	for b in buildings():
 		if b == current or (me and b.global_position.distance_to(me.global_position) < NEAR):
 			b.update_cutaway(delta, cam, focus)
+	_update_mood(delta, me)
 	_update_mirror(me)
 	_update_dice(delta)
+
+## Interior mood: while the local player is inside, the outdoor ambient light is scaled down to the room's level so the
+## fire, lamps and candles carry the scene (smithy and tavern dim, kitchen bright). Restored on leaving. The sky cycle
+## rewrites the ambient energy as time passes, so we scale whatever value it last set.
+var _mood := 1.0
+var _amb_written := -1.0
+var _amb_base := -1.0
+
+var _env_cache: Environment = null
+
+func _environment() -> Environment:
+	if _env_cache: return _env_cache
+	var w := get_node_or_null("../World")
+	var sky = w.get("sky") if w else null
+	if sky and sky.get("env") is Environment:
+		_env_cache = sky.get("env")
+		return _env_cache
+	for we in get_tree().root.find_children("*", "WorldEnvironment", true, false):
+		if (we as WorldEnvironment).environment:
+			_env_cache = (we as WorldEnvironment).environment
+			return _env_cache
+	return null
+
+func _update_mood(delta: float, me: Node3D) -> void:
+	var want := 1.0
+	if current and me: want = float(current.ambient_at(me.global_position))
+	if is_equal_approx(_mood, 1.0) and is_equal_approx(want, 1.0) and _amb_written < 0.0: return
+	_mood = move_toward(_mood, want, delta * 0.9)
+	var env := _environment()
+	if env == null: return
+	if _amb_written < 0.0 or not is_equal_approx(env.ambient_light_energy, _amb_written):
+		_amb_base = env.ambient_light_energy          # someone else (sky cycle, weather) set a new value
+	if is_equal_approx(_mood, 1.0) and is_equal_approx(want, 1.0):
+		env.ambient_light_energy = _amb_base
+		_amb_written = -1.0
+		return
+	_amb_written = _amb_base * _mood
+	env.ambient_light_energy = _amb_written
 
 func _set_current(b: Node3D) -> void:
 	var old := current
@@ -124,6 +163,8 @@ func _update_night() -> void:
 	_night = clampf(smoothstep(17.6, 19.4, h) + (1.0 - smoothstep(5.4, 7.0, h)), 0.0, 1.0)
 	var w := get_node_or_null("../World")
 	if w and w.has_method("is_night") and _night < 0.05 and w.is_night(): _night = 1.0
+	if get_node_or_null("../Housing") == null:
+		HouseKit.set_night(_night)      # window glow (the Housing manager does this in the full world)
 	for b in buildings():
 		b.set_night(_night)
 
