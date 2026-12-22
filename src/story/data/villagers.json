@@ -41,7 +41,7 @@
       "look": {
         "appearance": {
           "body": "sturdy",
-          "hair": "ca_hk_messy_bun",
+          "hair": "ca_hk_pixie",
           "top": "ca_apron_dress",
           "legs": "ca_trousers",
           "shoes": "ca_ankle_boots",
@@ -160,7 +160,7 @@
       "look": {
         "appearance": {
           "body": "sturdy",
-          "hair": "ca_hk_swept_undercut",
+          "hair": "ca_hk_side_part",
           "top": "ca_work_apron",
           "legs": "ca_work_trousers",
           "shoes": "ca_boots",
@@ -398,7 +398,7 @@
       "look": {
         "appearance": {
           "body": "slim",
-          "hair": "ca_hk_swept_undercut",
+          "hair": "ca_hk_tousled_crop",
           "top": "ca_cardigan",
           "legs": "ca_trousers",
           "shoes": "ca_ankle_boots",
@@ -759,7 +759,7 @@
       "look": {
         "appearance": {
           "body": "slim",
-          "hair": "ca_hk_swept_undercut",
+          "hair": "ca_hk_tousled_crop",
           "top": "ca_overalls",
           "legs": "ca_trousers",
           "shoes": "ca_boots",
@@ -1245,7 +1245,7 @@
       "look": {
         "appearance": {
           "body": "sturdy",
-          "hair": "ca_hk_messy_bun",
+          "hair": "ca_hk_side_part",
           "top": "ca_apron_dress",
           "legs": "ca_trousers",
           "shoes": "ca_ankle_boots",
