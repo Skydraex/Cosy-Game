@@ -16,3 +16,13 @@ Owns: `tools/charart/wardrobe*.py`, `assets/custom/characters/v2/{top,bottom,hat
 - P2 (knotted waist on sturdy / elder / child) is a rig + clip problem, not a fit problem: see team/inbox/player.md. Fix = build_retarget.gd.
 - AD round 50 "dark zigzag at the collar, ragged hems": fixed in the garment builder (trim bands defined in rest space, sliver weld,
   edge smoothing); all 40 garment files rebuilt.
+
+## [from wardrobe] 2026-12-22 18:00 hand-over: state after AD round 56 (default outfit + apron dress APPROVED, P2 FIXED)
+Done after the review: beanie + cap refitted (all 5 builds) to hairkit's rebuilt hat-variant hair with the lower press line; audit 0 / 0.
+These refitted hats and the kit head have NOT been shot in engine yet. Open, in the AD's order (round 56, team/inbox/charart.md):
+1. Hats re-shoot on the kit head (with hairkit: long-wave lumps under the beanie brim, straight fringe line under the cap band, bare nape on messy bun).
+2. Closer sheet of the other tops / bottoms / shoes on all builds (blouse, tee, skirt, maxi skirt, shorts; only pose-audited in Blender so far).
+3. Dress motion: apron bends at the waist + a little secondary sway; skirt hem lifts and lags in the jump (needs skirt bones or a spring).
+4. Fabric read at 3 m: stronger knit/weave normal, seams, apron pocket, buttons, stitching.
+5. Straw hat crown refit; legacy tops and the retired hats rebuilt with wardrobe.py before they return to the creator.
+6. Child twirl skirt when sitting (48 skin verts leave the cloth in the synthetic sit pose).

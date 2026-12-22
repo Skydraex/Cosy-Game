@@ -582,11 +582,11 @@
     "secondary": "Cuff & bobble"
    },
    "tris": {
-    "child": 4774,
-    "elder": 4464,
-    "slim": 4304,
-    "soft": 4534,
-    "sturdy": 4476
+    "child": 4616,
+    "elder": 4388,
+    "slim": 4340,
+    "soft": 4402,
+    "sturdy": 4352
    }
   },
   "hat/cap": {
@@ -611,11 +611,11 @@
     "secondary": "Brim & band"
    },
    "tris": {
-    "child": 5772,
-    "elder": 5348,
-    "slim": 5282,
-    "soft": 5416,
-    "sturdy": 5364
+    "child": 5532,
+    "elder": 5222,
+    "slim": 5276,
+    "soft": 5398,
+    "sturdy": 5374
    }
   },
   "top/apron_dress": {
