@@ -874,7 +874,7 @@ func _dais() -> void:
 ## AD r69: the south-east cobbles between the help board and the south lane were bare in the plaza frames: a small seating
 ## vignette (bench facing the fountain, flower bed behind it, globe lamp, two pots).
 func _plaza_foreground() -> void:
-	var bp := Vector3(6.4, 0, 12.6)
+	var bp := Vector3(5.8, 0, 10.2)      # in the lower right of the plaza frames, clear of the south lane
 	if _free(bp, 1.0):
 		decor("bench", bp, face_yaw(bp, Vector3.ZERO), true)
 		_take(bp, 1.1)
@@ -883,7 +883,7 @@ func _plaza_foreground() -> void:
 	if _free(fb, 1.0):
 		decor("raised_bed", fb, face_yaw(fb, Vector3.ZERO) + PI * 0.5, true)
 		_take(fb, 1.2)
-	var lp := bp + Vector3(1.8, 0, -1.0)
+	var lp := bp + Vector3(1.9, 0, 0.6)
 	if _free(lp, 0.4):
 		_globe_lamp(lp)
 	for pp in [bp + Vector3(-1.4, 0, 0.6), bp + Vector3(1.3, 0, 0.9)]:
