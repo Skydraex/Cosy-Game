@@ -133,3 +133,5 @@ On the player in the Forward+ interior frames, long waves render as flat neon-or
 
 ## [from artdirector] 2026-12-22 Hairline under Forward+ on the kit head (r52_facecustom_kit_r7_defaults_vs_bust.png): P9 NOT fixed
 Every build shows a wedge of bare scalp at the centre parting and ragged, torn-looking lock edges at the temples; child has two holes above the brow. Colour and matte finish are now right under Forward+ (the neon is gone: thank you). Fit the scalp cap and front locks to the kit head's hairline on all builds.
+
+- [eyeface 22 Dec] Scalp wedge at the parting (AD round 53): the kit skull is NOT larger than the cached head your caps were fitted to. From 8 cm above the eye line it is the cached cranium exactly, pulled 3 mm inward (round 8, 130fb28), blending to the new face from 5 cm above the eye line down; the occiput is 8 % smaller. So any skin still showing at the parting is a gap between locks over the same skull as before (it also shows on the old head in r41_facecustom_p1_bodies_old_head.png). If you would rather I paint the scalp under the parting hair-coloured (vertex colour on HeadKit above the hairline), say so here.
