@@ -206,7 +206,7 @@ func _place_camera() -> void:
 	if _face_t > 0.0:
 		# facecustom (AD round 51-53): eye level, long lens (portrait), head + shoulders. Never from below.
 		var hy := _face_height()
-		var fpos := Vector3(0, hy + 0.02, 2.3 / zoom)
+		var fpos := Vector3(0, hy + 0.06, 2.3 / zoom)
 		var flook := Vector3(0, hy - 0.035, 0)
 		var t := smoothstep(0.0, 1.0, _face_t)
 		pos = pos.lerp(fpos, t)
@@ -215,7 +215,7 @@ func _place_camera() -> void:
 	camera.fov = fov
 	camera.position = pos
 	camera.look_at(look)
-	if _env: _env.tonemap_exposure = lerpf(0.80, 0.66, smoothstep(0.0, 1.0, _face_t))   # close-up: skin fills the frame, keep it off white
+	if _env: _env.tonemap_exposure = lerpf(0.80, 0.86, smoothstep(0.0, 1.0, _face_t))   # close-up: skin fills the frame, keep it off white
 
 ## Eye-line height of the previewed character (pivot space), for the face close-up: the eyeball meshes when present.
 func _face_height() -> float:
@@ -237,7 +237,7 @@ func focus_face(on: bool) -> void:
 	_face_tween.tween_method(_set_face_t, _face_t, 1.0 if on else 0.0, 0.45).set_trans(Tween.TRANS_SINE)
 	if on:   # turn to a gentle 3/4 front view for the close-up
 		_yaw_vel = 0.0
-		_face_tween.parallel().tween_property(self, "_yaw", 0.14, 0.45).set_trans(Tween.TRANS_SINE)
+		_face_tween.parallel().tween_property(self, "_yaw", 0.0, 0.45).set_trans(Tween.TRANS_SINE)
 
 func _set_face_t(v: float) -> void:
 	_face_t = v

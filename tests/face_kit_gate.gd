@@ -2,6 +2,7 @@ extends Node3D
 ## facecustom GATE for CharArtV2.use_face_kit (AD-approved kit head): creator on all four creator builds + the head in motion.
 ##   xvfb-run -a tools/godot.sh --rendering-driver vulkan --rendering-method forward_plus --resolution 1600x900 \
 ##     res://tests/face_kit_gate.tscn -- --out=/tmp/fc/gate
+## Keys sheet tiles: neutral / blink / smile (CharacterModel + face layer) / blink on the raw kit GLBs (control).
 ## Writes <out>_creator_<build>.png (Face tab, preset applied), <out>_creator_makeup.png, <out>_motion_<n>.png, <out>_keys.png.
 ## Asserts: one skinned HeadKit per character, every head-region bind resolves, eye bones stay put relative to the Head bone while
 ## walking / running / turning, blink + smile keys exist and take a weight. Exit code 1 on any failure.
@@ -176,7 +177,18 @@ func _motion() -> void:
 		await get_tree().create_timer(0.3).timeout
 		await RenderingServer.frame_post_draw
 		tiles.append(get_viewport().get_texture().get_image())
-	var sheet := Image.create(1600 * 3 / 2, 450, false, tiles[0].get_format())
+	# control: the raw kit scenes (no CharacterModel, no face layer) with blink = 1, to tell kit behaviour from layer behaviour
+	models[0].visible = false
+	var raw := Node3D.new()
+	add_child(raw)
+	raw.position = models[0].position
+	for pth in CharArt.face_kit_paths("slim"):
+		raw.add_child((load(pth) as PackedScene).instantiate())
+	CharArt.set_expression(raw, "blink", 1.0)
+	await get_tree().create_timer(0.3).timeout
+	await RenderingServer.frame_post_draw
+	tiles.append(get_viewport().get_texture().get_image())
+	var sheet := Image.create(800 * tiles.size(), 450, false, tiles[0].get_format())
 	for i in tiles.size():
 		var im: Image = tiles[i]
 		im.resize(800, 450)

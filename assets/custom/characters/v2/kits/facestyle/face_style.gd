@@ -458,11 +458,17 @@ static func apply(root: Node, appearance: Dictionary) -> void:
 						if fr.has("brow_c"): mi.set_surface_override_material(si, _invisible())   # brows are painted on the skin
 						else: _brow(mi, si, f, hair, true)
 				"fixed_lash", "kit_liner", "kit_lash", "kit_lash_lower":
-					if (role == "kit_liner" and nat.liner) or (role != "kit_liner" and role != "fixed_lash" and nat.lash):
-						mi.set_surface_override_material(si, null)
-						continue
-					if (role == "kit_liner" and f.liner == "none") or (role.begins_with("kit_lash") and f.lashes == "none"):
-						mi.set_surface_override_material(si, _invisible())
+					if role != "fixed_lash":
+						# Eye/face kit: the liner strip and lash cards always keep the kit's approved art (a restyle of them read as a
+						# black bar over the eye in the creator). Options: "none" hides them, colour tints them; wings are painted on the skin.
+						if (role == "kit_liner" and f.liner == "none") or (role != "kit_liner" and f.lashes == "none"):
+							mi.set_surface_override_material(si, _invisible())
+						elif role == "kit_liner" and not nat.liner and String(f.liner_color) != String(DEFAULTS.liner_color):
+							_native_tint(mi, si, src, _hex(f.liner_color, Color("2b1d1c")))
+						elif role != "kit_liner" and String(f.lash_color) != "":
+							_native_tint(mi, si, src, _hex(f.lash_color, Color("2b1d1c")))
+						else:
+							mi.set_surface_override_material(si, null)
 						continue
 					var sm := _mat(mi, si, LASH_SHADER)
 					var mode := 1 if role == "fixed_lash" else (2 if role == "kit_liner" else 0)
