@@ -99,6 +99,19 @@ flower clusters, stone-bordered flower beds + topiary in the plaza. Review shots
 - Open against the brief: street plan (ring is still a ring, fronts ~26 m from the centre), terraced village terrain, LOD-ring grass
   at 10x density, height-blended terrain splats, sunk/three-band paths, rock-mesh cliffs.
 
+## v0.2, 22 Dec (owner refs ref_23/24, ENV_BRIEF, AD rounds 36-42)
+- `world_grass.gd`: near-camera grass mat (16 m tiles around the camera, 12 clumps/m2, blades shrink to nothing at 22-29 m); the
+  valley-wide tufts in `WorldScenery` are the far ring. `scenery.grass.fill_now(pos)` for screenshots/teleports.
+- Home Gate = Lookdev's `buildings/home_gate.glb` at scale 1 at marker `home_gate` (no code-built gate, no fallback, by producer order).
+- Trees: Lookdev landmark models at scale 0.85-1.2; max 150 broadleaves within 130 m of the village, `scenery_fir` everywhere else.
+  Bushes and boulders are Lookdev GLBs (`decor/bush_*`, `rocks/boulder_s|m|l`) as MultiMesh parts.
+- Plaza paving 24 m (`PLAZA_R` 12) round `decor/fountain_grand.glb`; hearth at file size; retired plot land = orchard, flower meadow,
+  pond garden (`pond_garden`), village green (`_build_old_plot_land`). `world_backdrop.gd` dresses the instanced home plot.
+- Third far mountain plane; paths sunk 0.16 m; soft sand; lake wading shelf; low-sun shadows softened; `--no-nav` skips the navmesh bake.
+- Shot tour: `tests/world_shots.gd` gameplay views `gp_*` (camera behind the real CharacterModel). On this box Forward+ needs
+  `VK_ICD_FILENAMES=/usr/share/vulkan/icd.d/lvp_icd.json`, `--no-nav`, and a private copy with the texture library at 512 px (6 GB shared limit).
+- NOT done: street plan (still a ring), terraced village, height-blended splats, three-band path edges, rock-kit cliffs, cumulus clouds.
+
 ## Tests
 `tools/godot.sh --shot /tmp/world.png 3 --script=res://tests/world_steps.gd --views=village,lake,night` (full game), or the
 low-memory World-only tour: `xvfb-run -a godot --path . --rendering-method gl_compatibility -s res://tests/world_shots.gd -- --views=...`

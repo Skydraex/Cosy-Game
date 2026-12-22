@@ -633,3 +633,12 @@ glowing sun-scales.
 Bugs: rounded wing lobes with painted veins/band/dots, smoother bodies (18 × 12 spheres). Still a little low-poly: beetle spots
 and antenna tips, ladybug shell rim. No real alpha on fin edges (pipeline has none); the pale rim stands in for translucency.
 - [props&housing 20:00] Icons re-rendered in engine for fish, bugs, bars, gems, rods, cans, strawberry, bed: `team/review/art_v6_3_icons.png` (the cooking_station tile in that sheet is untextured; renderer fixed, icon not installed).
+
+## [from world] 2026-12-22 19:1x world_v4 RE-SHOT (replaces my 18:1x frames; same file names) — Forward+, gameplay camera, real player
+- `team/review/world_v4_fp_home_gate.png` — the Home Gate is now Lookdev's approved `buildings/home_gate.glb` at scale 1 at the
+  `home_gate` marker. My code-built arch is deleted from the code (no fallback exists).
+- `team/review/world_v4_fp_plaza_golden.png`, `world_v4_fp_plaza_night.png` — topiary removed from the south entrance and the camera moved:
+  the fountain is the focal point. `world_v4_fp_meadow.png` is unchanged from 18:1x (grass there is the older, larger blade).
+Grass is now 12 clumps/m2 with blades about two-thirds the size and greener tips. Still open, my own read: grass reads pale/olive at
+golden hour and the clumps are still visible as fans up close; windows do not glow at night and roofs go pale blue-white; the hearth
+(far left) is cropped; ring layout, flat village pad, cloud bands, hard path edge and the waterfall cliff are unchanged.
