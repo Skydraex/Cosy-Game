@@ -1,5 +1,5 @@
 """Render a contact sheet of GLB/glTF models with Cycles (CPU).
-usage: python tools/art/preview.py out.png [--fit] [--cols N] [--size 1400x900] [--view front|top|side] files...
+usage: python tools/art/preview.py out.png [--fit] [--cols N] [--yaw DEG] [--size 1400x900] [--view front|top|side] files...
 Models are laid out left->right in a grid; --fit normalises each to its cell, otherwise real scale.
 """
 import bpy, sys, os, math
@@ -11,6 +11,7 @@ fit = "--fit" in argv
 cols = 6
 size = (1400, 900)
 view = "front"
+yaw = None
 files = []
 i = 0
 while i < len(argv):
@@ -21,6 +22,8 @@ while i < len(argv):
         cols = int(argv[i + 1]); i += 1
     elif a == "--size":
         size = tuple(int(x) for x in argv[i + 1].split("x")); i += 1
+    elif a == "--yaw":
+        yaw = float(argv[i + 1]); i += 1
     elif a == "--view":
         view = argv[i + 1]; i += 1
     else:
@@ -87,7 +90,7 @@ for idx, (name, roots, meshes, mn, mx) in enumerate(infos):
     s = (0.8 / ext) if fit else 1.0
     centre = Vector(((mn.x + mx.x) / 2, (mn.y + mx.y) / 2, mn.z))
     for ro in roots:
-        ro.matrix_world = Matrix.Translation(Vector((-c * cell, r * cell * 1.5, 0))) @ Matrix.Rotation(math.radians(-30 if view == 'front' else 0), 4, 'Z') @ Matrix.Scale(s, 4) @ Matrix.Translation(-centre) @ ro.matrix_world
+        ro.matrix_world = Matrix.Translation(Vector((-c * cell, r * cell * 1.5, 0))) @ Matrix.Rotation(math.radians(yaw if yaw is not None else (-30 if view == 'front' else 0)), 4, 'Z') @ Matrix.Scale(s, 4) @ Matrix.Translation(-centre) @ ro.matrix_world
     t = bpy.data.curves.new("lbl", "FONT"); t.body = name.replace(".glb", "").replace(".gltf", ""); t.size = cell * 0.07
     t.align_x = "CENTER"
     to = bpy.data.objects.new("lbl", t); sc.collection.objects.link(to)

@@ -620,3 +620,15 @@ Camera pushes in to waist-up. Still a lab stage (flat water slab); a real-lake c
 comes with the swimming clip. Notch on the chop: third attempt (ray cast against the trunk mesh) is in the queue.
 ✅ (artdirector 22 Dec) round 63: world_v4_fp → world.md (meadow 9/12, plaza 8/12, gate stand-in rejected)
 ✅ (artdirector 22 Dec) round 64: fishing catch re-shot → gameplay.md (P27 design approved); fish models → art.md
+
+## [review request] Props — fish smooth pass for the catch show-beat + bugs (2026-12-22 19:30)
+`team/review/art_v6_1_fish.png` (all 11 species, Cycles) and `art_v6_2_fish_rare_bugs.png` (the four rare fish + all 8 bugs).
+Fish are rebuilt (`tools/art/gen_fish.py`): one smooth body per fish (28 × 34 rings, ~8k tris) with the pattern painted in vertex
+colour instead of split low-poly faces — back/belly gradient, lateral stripes, bars, koi patches with soft wobbling edges, speckles,
+a shimmer band; finer scale texture; fins and tails are lens-shaped meshes with rounded outlines that thin to a fine pale rim and
+carry fin rays; glossy eyes with iris ring and catch-light; soft gill crescent.
+Rare touches: **koi** veil tail + tricolour patches + glowing gold-dust scales; **sturgeon** pearl plates along back and flank,
+long snout, barbels; **moonfish** sail fin, glowing moon-spots and glowing veil fins; **sunscale** molten gold gradient, sail fin,
+glowing sun-scales.
+Bugs: rounded wing lobes with painted veins/band/dots, smoother bodies (18 × 12 spheres). Still a little low-poly: beetle spots
+and antenna tips, ladybug shell rim. No real alpha on fin edges (pipeline has none); the pale rim stands in for translucency.

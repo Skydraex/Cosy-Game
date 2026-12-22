@@ -55,6 +55,7 @@ PAL = {
     "glow_green": ("#e9ff9a", "#b8f05a"), "glass": ("#cfeeff", "#a6d6f2"), "water": ("#7fd0f0", "#4aa6d6"),
     "red_paint": ("#e04a3a", "#b8322a"), "blue_paint": ("#4a8ae0", "#2f62b0"), "green_paint": ("#5ab05a", "#3a8a3e"),
     # gems/crystals with a clear root-to-tip gradient (light core/tip, saturated root)
+    "fish_iris": ("#f2c86a", "#d89a3a"), "pearl": ("#f4f0e6", "#c9c4d6"), "fin_koi": ("#ffb08a", "#f07a4a"),
     "strawberry_seed": ("#f6c9a0", "#e89a7a"),
     "crystal_g": ("#d9f6ff", "#4f9fdc"), "crystal_pink_g": ("#ffd0ec", "#cf5aa8"), "crystal_purple_g": ("#dcc4ff", "#7446c8"),
     "starsteel_g": ("#cfc8ff", "#4f48c4"), "garnet_g": ("#ff8fa3", "#9c1f3a"), "topaz_g": ("#ffe08a", "#d67f22"),
@@ -437,13 +438,13 @@ class Model:
         self.parts = []  # (bm, col, mat, group, grad, smooth)
         self.pivots = {}
 
-    def add(self, bm, col, mat="matte", group=None, grad=True, smooth=True, sharp=40.0, grad_range=None, surf=None):
+    def add(self, bm, col, mat="matte", group=None, grad=True, smooth=True, sharp=40.0, grad_range=None, surf=None, paint=None):
         """grad: True = per-part vertical gradient, False = flat (middle), float = fixed t.
         surf: texture surface (see SURF); default inferred from the colour name."""
         assert col in PAL, col
         if surf:
             assert surf in SURF, surf
-        self.parts.append(dict(bm=bm, col=col, mat=mat, group=group, grad=grad, smooth=smooth, sharp=sharp, gr=grad_range, surf=surf))
+        self.parts.append(dict(bm=bm, col=col, mat=mat, group=group, grad=grad, smooth=smooth, sharp=sharp, gr=grad_range, surf=surf, paint=paint))
         return bm
 
     def xform(self, rot=(0, 0, 0), loc=(0, 0, 0), scale=(1, 1, 1)):
@@ -527,7 +528,7 @@ TEX_DIR = os.path.join(CUSTOM, "textures")
 SURF = {
     "wood": (0.6, "tile"), "endgrain": (0.0, "cap"), "bark": (1.0, "tile"), "metal": (0.4, "tile"), "metal_soft": (0.4, "tile"),
     "leather": (0.3, "tile"), "rope": (0.12, "tile"), "cloth": (0.5, "tile"), "burlap": (0.45, "tile"),
-    "leaf": (0.0, "unit"), "foliage": (0.6, "tile"), "skin": (0.5, "tile"), "scales": (0.45, "tile"),
+    "leaf": (0.0, "unit"), "foliage": (0.6, "tile"), "skin": (0.5, "tile"), "scales": (0.3, "tile"),
     "fin": (0.0, "unit"), "stone": (0.9, "tile"), "soil": (1.6, "tile"), "paper": (0.5, "tile"), "straw": (0.4, "tile"),
     "smooth": (1.0, "tile"), "ceramic": (0.6, "tile"), "crust": (0.35, "tile"), "shell": (0.0, "unit"), "wing": (0.0, "unit"),
 }
@@ -603,6 +604,9 @@ def part_colours(bm, p):
             t = float(p["grad"])
         t = max(0.0, min(1.0, t))
         c = [bot[k] + (top[k] - bot[k]) * t for k in range(3)]
+        pt = p.get("paint")          # painted pattern: callable(co) -> linear rgb, or {vertex index: linear rgb}
+        if pt is not None:
+            c = list(pt[v.index]) if isinstance(pt, dict) else list(pt(v.co))
         conv = 0.0
         if v.link_edges:
             n = v.normal
@@ -614,6 +618,8 @@ def part_colours(bm, p):
             conv /= len(v.link_edges)
         # conv < 0: convex (edge) -> highlight ; conv > 0: concave -> shade
         f = 1.0 + max(-0.25, min(0.3, -conv * 0.6)) * (0.6 if conv < 0 else 0.9)
+        if pt is not None:
+            f = 1.0 + (f - 1.0) * 0.35     # painted parts carry their own shading; keep only a hint of the edge light
         f *= jit
         out[v.index] = (c[0] * f, c[1] * f, c[2] * f, 1.0)
     return out

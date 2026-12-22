@@ -12,7 +12,7 @@ LEFT, RIGHT = -1, 1
 
 def eyes(m, y, z, r, sep, col="eye"):
     for sx in (-1, 1):
-        m.add(sphere(r, 10, 6, loc=(sx * sep, y, z)), col, mat="gloss", grad=False)
+        m.add(sphere(r, 18, 12, loc=(sx * sep, y, z)), col, mat="gloss", grad=False)
         m.add(sphere(r * 0.3, 6, 4, loc=(sx * sep + sx * r * 0.2, y + r * 0.75, z + r * 0.35)), "eye_hi", grad=False)
 
 
@@ -64,15 +64,15 @@ def segmented_body(m, y0, y1, r, col, z, n=3, taper=0.6):
         t = k / max(1, n - 1)
         y = y0 + (y1 - y0) * t
         rr = r * (1 - (1 - taper) * t)
-        m.add(sphere(rr, 10, 6, loc=(0, y, z), scale=(1, 1.1, 1)), col)
+        m.add(sphere(rr, 18, 12, loc=(0, y, z), scale=(1, 1.1, 1)), col)
 
 
 def butterfly(name="butterfly", wing="wing_blue", spots=("white", "white", "black"), body="bug_black", glow=False):
     m = Model(name)
     z = 0.12
-    m.add(cyl(0.03, 0.015, 0.22, segs=8, rot=(90, 0, 0), loc=(0, 0.05, z)), "bug_black")  # abdomen pointing back
-    m.add(sphere(0.035, 8, 5, loc=(0, 0.06, z)), "bug_black")
-    m.add(sphere(0.04, 8, 5, loc=(0, 0.11, z + 0.01)), "bug_black")
+    m.add(cyl(0.03, 0.015, 0.22, segs=16, rot=(90, 0, 0), loc=(0, 0.05, z)), "bug_black")  # abdomen pointing back
+    m.add(sphere(0.035, 18, 12, loc=(0, 0.06, z)), "bug_black")
+    m.add(sphere(0.04, 18, 12, loc=(0, 0.11, z + 0.01)), "bug_black")
     eyes(m, 0.13, z + 0.025, 0.018, 0.028)
     antennae(m, 0.13, z + 0.04, 0.12)
     shape = [(0, 0.02), (0.08, 0.13), (0.2, 0.2), (0.27, 0.16), (0.24, 0.06), (0.12, 0.0), (0.2, -0.06), (0.21, -0.15), (0.14, -0.2), (0.06, -0.15), (0, -0.04)]
@@ -91,8 +91,8 @@ def moth():
     m = Model("moth")
     z = 0.1
     segmented_body(m, 0.08, -0.1, 0.05, "moth_body", z, 3, 0.7)
-    m.add(sphere(0.045, 8, 5, loc=(0, 0.12, z + 0.01)), "moth_body")
-    m.add(sphere(0.055, 8, 5, loc=(0, 0.1, z - 0.005), scale=(1.1, 0.6, 0.9)), "white")  # fluffy collar
+    m.add(sphere(0.045, 18, 12, loc=(0, 0.12, z + 0.01)), "moth_body")
+    m.add(sphere(0.055, 18, 12, loc=(0, 0.1, z - 0.005), scale=(1.1, 0.6, 0.9)), "white")  # fluffy collar
     eyes(m, 0.155, z + 0.02, 0.02, 0.03)
     antennae(m, 0.14, z + 0.04, 0.1, knob=False, feathery=True)
     shape = [(0, 0.05), (0.12, 0.13), (0.27, 0.1), (0.26, -0.02), (0.18, -0.08), (0.17, -0.16), (0.08, -0.17), (0, -0.06)]
@@ -106,9 +106,9 @@ def beetle(name="beetle", shell="beetle_green", thorax="beetle_green", spot="bee
     m = Model(name)
     z = 0.08
     # body under shell
-    m.add(sphere(0.1, 10, 6, loc=(0, -0.02, z), scale=(0.8, 1.2, 0.55)), "bug_black")
-    m.add(sphere(0.06, 10, 6, loc=(0, 0.13, z + 0.01), scale=(1.15, 0.9, 0.75)), thorax, mat="gloss")  # thorax
-    m.add(sphere(0.04, 8, 5, loc=(0, 0.19, z)), "bug_black")
+    m.add(sphere(0.1, 18, 12, loc=(0, -0.02, z), scale=(0.8, 1.2, 0.55)), "bug_black")
+    m.add(sphere(0.06, 18, 12, loc=(0, 0.13, z + 0.01), scale=(1.15, 0.9, 0.75)), thorax, mat="gloss")  # thorax
+    m.add(sphere(0.04, 18, 12, loc=(0, 0.19, z)), "bug_black")
     # horn
     m.add(tube([(0, 0.21, z + 0.01), (0, 0.27, z + 0.06), (0, 0.27, z + 0.13)], radii=[0.025, 0.016, 0.004], segs=6), "bug_black")
     eyes(m, 0.205, z + 0.02, 0.016, 0.03)
@@ -140,8 +140,8 @@ def split_keep(bm, pred):
 def ladybug():
     m = Model("ladybug")
     z = 0.065
-    m.add(sphere(0.1, 10, 6, loc=(0, 0, z), scale=(1, 1.15, 0.55)), "bug_black")
-    m.add(sphere(0.055, 10, 6, loc=(0, 0.11, z + 0.005), scale=(1.1, 0.8, 0.8)), "bug_black")
+    m.add(sphere(0.1, 18, 12, loc=(0, 0, z), scale=(1, 1.15, 0.55)), "bug_black")
+    m.add(sphere(0.055, 18, 12, loc=(0, 0.11, z + 0.005), scale=(1.1, 0.8, 0.8)), "bug_black")
     for sx in (-1, 1):
         m.add(sphere(0.02, 6, 4, loc=(sx * 0.035, 0.145, z + 0.025)), "white", grad=False)
     eyes(m, 0.155, z + 0.01, 0.013, 0.022)
@@ -156,7 +156,7 @@ def ladybug():
             px, py = side * sx, sy
             pz = z + 0.01 + 0.0862 * math.sqrt(max(0.0, 1 - (px / 0.115) ** 2 - ((py + 0.01) / 0.1265) ** 2))
             nrm = Vector((px / 0.115 ** 2, (py + 0.01) / 0.1265 ** 2, (pz - z - 0.01) / 0.0862 ** 2)).normalized()
-            d = cyl(r, r, 0.008, segs=8)
+            d = cyl(r, r, 0.008, segs=16)
             q = Vector((0, 0, 1)).rotation_difference(nrm)
             bmesh.ops.transform(d, matrix=q.to_matrix().to_4x4(), verts=d.verts)
             xf(d, loc=(px, py, pz + 0.002))
@@ -171,9 +171,9 @@ def dragonfly():
     z = 0.1
     # long segmented abdomen toward -Y
     for k in range(7):
-        m.add(sphere(0.025 - k * 0.0015, 8, 5, loc=(0, -0.02 - k * 0.045, z + 0.005 * k), scale=(1, 1.4, 1)), "dragonfly" if k % 2 == 0 else "beetle_shell", mat="gloss")
-    m.add(sphere(0.045, 8, 5, loc=(0, 0.04, z), scale=(1, 1.2, 1)), "dragonfly", mat="gloss")
-    m.add(sphere(0.038, 8, 5, loc=(0, 0.1, z + 0.005)), "dragonfly")
+        m.add(sphere(0.025 - k * 0.0015, 18, 12, loc=(0, -0.02 - k * 0.045, z + 0.005 * k), scale=(1, 1.4, 1)), "dragonfly" if k % 2 == 0 else "beetle_shell", mat="gloss")
+    m.add(sphere(0.045, 18, 12, loc=(0, 0.04, z), scale=(1, 1.2, 1)), "dragonfly", mat="gloss")
+    m.add(sphere(0.038, 18, 12, loc=(0, 0.1, z + 0.005)), "dragonfly")
     eyes(m, 0.115, z + 0.02, 0.028, 0.03, col="beetle_shell")
     shape_f = [(0, 0.015), (0.1, 0.03), (0.3, 0.025), (0.33, 0.0), (0.3, -0.025), (0.1, -0.025), (0, -0.01)]
     for side, g in ((RIGHT, "WingR"), (LEFT, "WingL")):
@@ -191,12 +191,12 @@ def dragonfly():
 def firefly():
     m = Model("firefly")
     z = 0.09
-    m.add(sphere(0.04, 8, 5, loc=(0, 0.06, z + 0.01), scale=(1, 1, 0.9)), "firefly_body")
-    m.add(sphere(0.035, 8, 5, loc=(0, 0.11, z + 0.01)), "cloth_red")
+    m.add(sphere(0.04, 18, 12, loc=(0, 0.06, z + 0.01), scale=(1, 1, 0.9)), "firefly_body")
+    m.add(sphere(0.035, 18, 12, loc=(0, 0.11, z + 0.01)), "cloth_red")
     eyes(m, 0.13, z + 0.025, 0.017, 0.026)
     antennae(m, 0.125, z + 0.04, 0.08, sep=0.02, col="firefly_body")
     # glowing lantern abdomen
-    m.add(sphere(0.055, 10, 6, loc=(0, -0.02, z - 0.005), scale=(1, 1.35, 0.9)), "glow_green", mat="glow")
+    m.add(sphere(0.055, 18, 12, loc=(0, -0.02, z - 0.005), scale=(1, 1.35, 0.9)), "glow_green", mat="glow")
     m.add(cyl(0.05, 0.05, 0.015, segs=10, rot=(90, 0, 0), loc=(0, 0.03, z)), "firefly_body")
     shape = [(0, 0.02), (0.08, 0.03), (0.15, 0.0), (0.16, -0.06), (0.1, -0.1), (0.02, -0.05)]
     wing_pair(m, shape, "wing_clear", (0.02, 0.06, z + 0.04), tilt=15, mat="gloss")
