@@ -55,6 +55,7 @@ func _register_panels() -> void:
 	hud.register_panel("smith", "res://src/interiors/ui/ui_smith_panel.gd")
 	hud.register_panel("chef", "res://src/interiors/ui/ui_chef_panel.gd")
 	hud.register_panel("dice", "res://src/interiors/ui/ui_dice_panel.gd")
+	hud.register_panel("pairs", "res://src/interiors/ui/ui_pairs_panel.gd")
 	_panels_done = true
 
 func local_player() -> Node3D:
@@ -293,11 +294,22 @@ func dice_sit(on: bool) -> void:
 	_sitting = on
 	var me := local_player()
 	if me == null or _dice.is_empty(): return
+	var table: Node3D = _dice.table
 	if on:
-		var table: Node3D = _dice.table
-		if me.has_method("face_towards"): me.face_towards(table.global_position)
+		var tav := VillageInteriors.building("tavern")
+		var wm: Dictionary = tav.world_markers() if tav else {}
+		if wm.has("tavern_dice_seat") and me.has_method("sit_on_seat"):
+			me.sit_on_seat(wm["tavern_dice_seat"][0], table.global_position)
+		elif me.has_method("face_towards"):
+			me.face_towards(table.global_position)
+	elif me.has_method("is_sitting") and me.is_sitting() and me.has_method("_stand_up"):
+		me._stand_up()
 
 func dice_finished(won: bool, opponent_ids: Array) -> void:
+	table_game_finished(won, opponent_ids, "dice")
+
+## A table game ended (dice or pairs). The first finished game of the day warms the table to you; no stakes.
+func table_game_finished(won: bool, opponent_ids: Array, _game := "dice") -> void:
 	dice_game_finished.emit(won)
 	var today := GameState.day()
 	if int(GameState.profile.get("dice_day", -1)) == today:
@@ -312,6 +324,22 @@ func dice_finished(won: bool, opponent_ids: Array) -> void:
 	else:
 		Events.toast.emit("A good game. The table warms to you." if won else "They enjoyed the game. So did you.", "good")
 	GameState.save_character()
+
+## Villagers sitting at the card table (the west trestle table) right now: [{id, name, wits}].
+func pairs_opponents() -> Array:
+	var out: Array = []
+	var npcs := _npcs()
+	var tav := VillageInteriors.building("tavern")
+	if npcs == null or tav == null: return out
+	var wm: Dictionary = tav.world_markers()
+	if not wm.has("tavern_seat_5"): return out
+	var c: Vector3 = ((wm["tavern_seat_5"][0] as Vector3) + (wm["tavern_seat_6"][0] as Vector3)) * 0.5
+	for id in npcs.npc_ids():
+		var v: Node3D = npcs.get_npc(id)
+		if v and v.visible and v.global_position.distance_to(c) < 1.8:
+			var nd: Dictionary = npcs.npc_data(id)
+			out.append({"id": id, "name": String(nd.get("name", id)).get_slice(" ", 0), "wits": 0.45 + float(hash(id) % 40) / 100.0})
+	return out
 
 func _on_panel_toggled(panel: String, open: bool) -> void:
 	if panel == "dice" and not open:

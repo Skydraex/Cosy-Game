@@ -89,13 +89,14 @@ const SITES := {
 			{"m": "bench", "room": "hall", "x": 4.0, "z": -2.98}, {"m": "bench", "room": "hall", "x": 4.0, "z": -1.42},
 			{"m": "trestle_table_b", "room": "hall", "x": 4.0, "z": 1.9},
 			{"m": "bench", "room": "hall", "x": 4.0, "z": 1.12}, {"m": "bench", "room": "hall", "x": 4.0, "z": 2.68},
-			{"m": "trestle_table_b", "room": "hall", "x": -4.4, "z": 3.3, "r": 90},
+			{"m": "trestle_table_b", "room": "hall", "x": -4.4, "z": 3.3, "r": 90,
+				"station": {"label": "Play Lantern Pairs", "panel": "pairs", "radius": 1.9, "focus": Vector3(0, 0.9, 0)}},
 			{"m": "bench", "room": "hall", "x": -5.18, "z": 3.3, "r": 90}, {"m": "bench", "room": "hall", "x": -3.62, "z": 3.3, "r": 90},
 			# --- dice table in the middle of the room
 			{"m": "dice_table", "room": "hall", "x": 0.7, "z": 0.3, "fx": "dice",
 				"station": {"label": "Join the Dice Table", "panel": "dice", "radius": 1.9, "focus": Vector3(0, 0.9, 0)}},
-			{"m": "stool", "room": "hall", "x": 0.7, "z": -0.75, "s": 0.7}, {"m": "stool", "room": "hall", "x": 1.75, "z": 0.3, "s": 0.7},
-			{"m": "stool", "room": "hall", "x": -0.35, "z": 0.3, "s": 0.7}, {"m": "stool", "room": "hall", "x": 0.7, "z": 1.35, "s": 0.7},
+			{"m": "stool", "room": "hall", "x": 0.7, "z": -0.75, "s": 0.7, "solid": false}, {"m": "stool", "room": "hall", "x": 1.75, "z": 0.3, "s": 0.7, "solid": false},
+			{"m": "stool", "room": "hall", "x": -0.35, "z": 0.3, "s": 0.7, "solid": false}, {"m": "stool", "room": "hall", "x": 0.7, "z": 1.35, "s": 0.7, "solid": false},
 			{"k": "decor_rug", "room": "hall", "x": 0.7, "z": 0.3, "s": 1.7, "r": 90, "solid": false},
 			# --- stage corner
 			{"m": "stage", "room": "hall", "x": 5.9, "z": -5.85, "r": 90, "light": 0.6, "box": Vector3(2.6, 0.28, 2.2)},

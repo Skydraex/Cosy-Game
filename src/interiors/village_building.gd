@@ -181,7 +181,7 @@ func _add_fixture(f: Dictionary, idx: int, roof_c: Color, plaster_c: Color) -> v
 	holder.add_child(n)
 	fixtures_root.add_child(holder)
 	fixture_nodes["%s#%d" % [model if model != "" else String(f.get("k", "")), idx]] = holder
-	HouseKit.set_tints(n, f.get("paint", Color("#7fb3ad")) if model != "" else roof_c, plaster_c)
+	_tint_painted(n, f.get("paint", Color("#7fb3ad")) if model != "" else roof_c, plaster_c)
 	_fix_special_meshes(n)
 	var hanging := pos.y > 2.0
 	var default_solid := not hanging
@@ -219,6 +219,22 @@ func _add_fixture(f: Dictionary, idx: int, roof_c: Color, plaster_c: Color) -> v
 		st.name = "Station_" + holder.name
 		holder.add_child(st)
 		stations.append(st)
+
+## Per-instance tints only on meshes that have a painted / plaster surface. Instance uniforms are a limited engine
+## buffer (World saw it overflow at boot when every fixture mesh took a slot), and fixtures never cut away.
+func _tint_painted(n: Node, paint: Color, plaster: Color) -> void:
+	for g in HouseKit.geoms(n):
+		var mi := g as MeshInstance3D
+		if mi == null or mi.mesh == null: continue
+		var needs := false
+		for si in mi.mesh.get_surface_count():
+			var m := mi.mesh.surface_get_material(si) as ShaderMaterial
+			if m and int(m.get_shader_parameter("tint_mode")) > 0:
+				needs = true
+				break
+		if needs:
+			mi.set_instance_shader_parameter("roof_tint", paint.srgb_to_linear())
+			mi.set_instance_shader_parameter("plaster_tint", plaster.srgb_to_linear())
 
 ## Water and mirror glass must not use the window-glow glass material.
 func _fix_special_meshes(n: Node) -> void:
@@ -442,7 +458,7 @@ func _hang_sign(icon: String, at: Vector3, out: Vector3) -> void:
 	s.position = at
 	s.rotation.y = atan2(-out.x, -out.z)      # the bracket reaches along the model's -Z
 	add_child(s)
-	HouseKit.set_tints(s, Color("#f3e8cf"), Color.WHITE)
+	_tint_painted(s, Color("#f3e8cf"), Color.WHITE)
 	var board := s.find_child("Board*", true, false) as Node3D
 	var host: Node3D = board if board else s
 	for side in [1.0, -1.0]:

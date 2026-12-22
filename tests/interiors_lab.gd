@@ -166,7 +166,7 @@ func _logic() -> void:
 	var panels := {}
 	for b in bs:
 		for st in b.stations: panels["%s/%s/%s" % [b.site_id, st.panel, ",".join(PackedStringArray(st.panel_data.get("groups", [])))]] = true
-	for k in ["smithy/crafting/Smelting", "smithy/crafting/Tools", "smithy/smith/", "smithy/crafting/", "tavern/dice/", "tavern/crafting/", "tavern/chef/", "store/shop/", "tailor/wardrobe/"]:
+	for k in ["smithy/crafting/Smelting", "smithy/crafting/Tools", "smithy/smith/", "smithy/crafting/", "tavern/dice/", "tavern/pairs/", "tavern/crafting/", "tavern/chef/", "store/shop/", "tailor/wardrobe/"]:
 		ok(panels.has(k), "station " + k)
 	# NPC door routing
 	var sm: Node3D = VillageInteriors.building("smithy")
@@ -263,6 +263,31 @@ func _logic_dice() -> void:
 	g.roll(Vector2i(2, 3))
 	ok(not g.ai_wants_roll(), "the AI banks when it can win")
 	ok(g.bank() == "win" and g.winner == 1 and g.is_over(), "reaching the target wins")
+	# Lantern Pairs
+	var pg := LanternPairs.new(8, 5)
+	pg.add_player("a", "A", false)
+	pg.add_player("b", "B", true, 0.7)
+	ok(pg.cards.size() == 16 and pg.left() == 16, "pairs: 16 cards dealt")
+	var counts := {}
+	for c in pg.cards: counts[c] = int(counts.get(c, 0)) + 1
+	ok(counts.values().all(func(n): return n == 2), "pairs: every face appears exactly twice")
+	var a0 := 0
+	var a1: int = pg.cards.find(pg.cards[0], 1)
+	var other := 1 if a1 != 1 else 2
+	ok(pg.flip(a0) == "first" and pg.flip(a0) == "", "pairs: the same card cannot be flipped twice")
+	ok(pg.flip(other) == "miss" and pg.turn == 0 and not pg.can_flip(3), "pairs: a miss shows both cards and blocks flips")
+	pg.clear_miss()
+	ok(pg.turn == 1 and not pg.is_face_up(a0), "pairs: cards turn back and the turn passes")
+	pg.turn = 0
+	ok(pg.flip(a0) == "first" and pg.flip(a1) == "match" and int(pg.players[0].pairs) == 1 and pg.turn == 0, "pairs: a match scores and keeps the turn")
+	var guard := 0
+	while not pg.is_over() and guard < 2000:
+		guard += 1
+		if pg.second != -1:
+			pg.clear_miss()
+			continue
+		pg.flip(pg.ai_pick())
+	ok(pg.is_over() and int(pg.players[0].pairs) + int(pg.players[1].pairs) == 8, "pairs: a game finishes with all 8 pairs taken (%d steps)" % guard)
 	# a full AI-vs-AI game always ends
 	var g2 := LanternDice.new(11)
 	g2.add_player("a", "A", true, 12)
