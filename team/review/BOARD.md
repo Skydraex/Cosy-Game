@@ -17,7 +17,7 @@ Status: REJECTED → IN PROGRESS → APPROVED. Images in team/review/img/ (r0 = 
 | Characters — player (HERO) | charart | IN PROGRESS (v2) | r4_charart_lineup_v2.png | proportions APPROVED (6.2–6.5 heads); faces semi-real, helmet hair, broken trim bands, floating collars |
 | Characters — faces v3 (owner rejected v2) | charart | REJECTED (round 4) | r10_charart_faces_v3_4.png | hair direction now right; eyes (no lid/lash kit), neutral mouth, helmet top, box brows remain |
 | Wildlife | wildlife | IN PROGRESS | r1_wildlife.png | shapes pass; needs fur/feather texture |
-| World: lake shore (HERO), plaza, terrain | world | IN PROGRESS, big jump (round 58, seen in water_2 frames): plaza with fountain is the best in-game frame so far | r58_water_2_fountain_offer.png, r58_water_2_lake.png | no player/gameplay camera yet; purple scale waterfall mound; flat striped sand; cube bushes; cobble smear; no sky |
+| World: lake shore (HERO), plaza, terrain | world | **IN PROGRESS, near (round 63): meadow 9/12, plaza 8/12 with real player + close camera**; home-gate stand-in REJECTED (ref_24-like) | r63_world_v4_fp_meadow.png, r63_world_v4_fp_plaza_golden.png | grass blades huge/pale; hard path edge; topiary blocks fountain; flat pad; ring plan; hearth white blob |
 
 **20 Dec re-brief:** the owner's reference board (team/review/references, STYLE_GUIDE §0) is now the bar. Earlier approvals of textures
 and props stand for *geometry/form* only; their textures must pass a **softness** re-check (no ink outlines, ±5–10 % variation,
@@ -54,7 +54,7 @@ crops/fish/bars, fountain water. REJECTED: faces (round 4: eyes/mouth/brows/hair
 | P1 | slim body: face mesh falls to the floor | facecustom + eye&face | yes | Face attached on all 5 builds under Forward+ (r50, r52, r54); close on a walking frame + creator screen | r54_eyekit_8_godot_fp.png |
 | P2 | sturdy body: dress waist warped | wardrobe | yes | **FIXED, verified under Forward+ on slim/sturdy/elder/child, idle + run (round 56)** | r56_wardrobe_1.png |
 | P3 | creator preview keeps moving | UI | check | IN PROGRESS: still idle pose exists (r59); not yet seen in the creator | r59_movement_2.png |
-| P4 | black sketch lines from sun / around valley | lookdev + world | yes | OPEN | — |
+| P4 | black sketch lines from sun / around valley | lookdev + world | yes | No sketch lines visible in any r58/r63 Forward+ frame; close after the owner checks the build | r63_world_v4_fp_meadow.png |
 | P5 | can move while lying in bed | farm/player | no | OPEN (lie-down pose itself rejected in r46) | r46_housing_v5_anchor_lie.png |
 | P6 | movement too bouncy | movement | yes | **Answered in clip (r59): ~3–4 cm head bob in the run, upright posture, new camera.** Close after the owner plays it; arms still stiff (Animation) | r59_movement_2.png, r59_movement_2_side.gif |
 | P7 | instanced home plots + visit board | home plots | yes (plot look) | OPEN | — |
@@ -69,9 +69,9 @@ crops/fish/bars, fountain water. REJECTED: faces (round 4: eyes/mouth/brows/hair
 | P16 | general art uplift (character, movement, clothing) | all art | yes | OPEN | — |
 | P17 | creator: breathing bounce | UI + movement | check | IN PROGRESS: still idle pose approved (r59); not yet seen in the creator | r59_movement_2.png |
 | P18 | floating text on station signs | stations + lookdev + UI | yes | IN PROGRESS: icon sign approved under Forward+ (r42); stations not yet using it in the world | r42_env_v2_5_fp_props_contact.png |
-| P19 | SCALE: buildings ≈ character height | world + systems | yes | IN PROGRESS: assets now 2-storey/landmark and verified against a 1.86 m marker under Forward+ (r55); new default camera APPROVED (r59: pitch −8°, 5 m); not yet seen placed in the village with the player | r55_env_v2_6_fp_contact_a.png |
-| P20 | terrain needs a lot of work | world | yes | OPEN | — |
-| P21 | grass bare bones | world + lookdev | yes | IN PROGRESS: dense blade grass at plaza edge and riverbank (r58); needs coverage beyond paths | r58_water_2_river.png |
+| P19 | SCALE: buildings ≈ character height | world + systems | yes | IN PROGRESS, near: real player + close camera in the village (r63) reads right; street plan still a ring | r63_world_v4_fp_plaza_golden.png |
+| P20 | terrain needs a lot of work | world | yes | IN PROGRESS: real hills, third mountain plane, sunk paths (r63); village pad still flat; cliff kit rejected | r63_world_v4_fp_meadow.png |
+| P21 | grass bare bones | world + lookdev | yes | IN PROGRESS: ground now covered (r63) but blades huge, pale and spiky | r63_world_v4_fp_meadow.png |
 | P22 | overall polish/density | all env | yes | IN PROGRESS: leaf-card forest, dressed plaza (r58) | r58_water_2_fountain_offer.png |
 | P23 | stuck in water; unstuck button; auto shore teleport | movement + world + water | check (shore slopes) | IN PROGRESS: swim rings/wake shown (r58); rescue + Unstuck reported in code, not seen | r58_water_2_swim.png |
 | P24 | wisp path into water | events | no | OPEN | — |

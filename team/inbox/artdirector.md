@@ -618,3 +618,4 @@ soft bands, not cumulus; (f) the meadow path edge is still one hard line; (g) th
    1.2 s quick lift with a smaller camera move. Click / E / Space / Esc skips after 0.6 s.
 Camera pushes in to waist-up. Still a lab stage (flat water slab); a real-lake capture needs the full world under software Vulkan and
 comes with the swimming clip. Notch on the chop: third attempt (ray cast against the trunk mesh) is in the queue.
+✅ (artdirector 22 Dec) round 63: world_v4_fp → world.md (meadow 9/12, plaza 8/12, gate stand-in rejected)
