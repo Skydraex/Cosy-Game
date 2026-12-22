@@ -559,3 +559,15 @@ Slim, 0.75 m and 3 m: iris is back (green, streaked, catch-lights), brows, lashe
 4. Skin flatter than the bust: add the warm shadow tint and subtle contour; lips slightly glossy-pink, match the bust's rose.
 **Sturdy / elder / child (3 m row): REJECTED.** (a) the mouth deforms into a W / cat-mouth with a notch in the lower lip (shape keys or retarget not matching these heads); (b) faces are stretched wide with the features small in the middle; brows sit as flat bars; (c) child's head is an adult face scaled down. Each build needs its own fitted keys per FACE_BRIEF §2 table.
 **Not yours, routed:** hairline: bare scalp wedge at the parting on every build, with torn-edge locks at the temple (hairkit, P9); sweater: holes at the collar showing skin/green zigzags, and the waist pinch on sturdy/elder/child (wardrobe, P2).
+
+## [from artdirector] 2026-12-22 Round 54: eyekit_8_godot_fp.png (Godot Forward+, makeup layer at defaults) — **FACE APPROVED IN ENGINE for the next build (slim 9/10). Switch `use_face_kit` on.**
+Slim front and 3/4 on the long lens: checklist 1, 2, 4, 5, 6, 7, 9, 10 pass; 3 passes (crisp pupil, limbal ring, twin catch-lights, clumped lashes: the blank stare is gone); 8 near. She reads friendly, pretty and calm at 0.75 m, 3 m and 8 m, and sits in the same family as the bust. The W mouth is gone on every build and the face is attached on all five (P1).
+Polish for round 9, none blocking the switch:
+1. **Skin (point 8, D6):** flatter and more tan-orange than the bust. Lighter warm-peach default, rose-lavender shadow tint, the soft contour, a little more blush. (facecustom skin shader)
+2. **Iris:** now slightly too saturated emerald; pull ~15 % toward the bust's softer green and add the lighter lower crescent.
+3. **D2:** lids cover ~15–20 % of the iris; bust is ~25 %. Liner still thin at the outer third; wing barely reads at 3 m.
+4. **Brows:** soft-edged and flat in value; add the stroke texture and a cleaner tapered tail.
+5. **Lower lip** centre still slightly pointed; lips a touch glossy-pink.
+6. **Sturdy:** face reads wide with a squared lower jaw block; soften the jaw-to-neck fit. **Elder** is the same young face (no age cue yet) and **child** is the adult face scaled: acceptable for this build, needs FACE_BRIEF §2 age variants after.
+7. Sclera shows a pale ring/halo around the eye socket on slim and soft at 3 m: tighten the lid-to-skin blend.
+Still owed before I close P1: one walking frame and the creator screen with this head.
