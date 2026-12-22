@@ -521,7 +521,7 @@ def curly_crop(H, rng):
                             out=0.004 + 0.01 * top)
             L.append(Lock(pts, 0.062 * size, flat=0.8, layer=0.85 + 0.15 * top, tip=2.5, root_w=0.95, spacing=0.007,
                           tip_round=1.0, collide=False, tone=tone + jitter(rng, 0.15)))
-    return dict(locks=L, cap=mask_under, cap_off=0.026, cap_relax=24, budget=26000, root=0.9, tone_amp=0.025, ao_lo=0.93)
+    return dict(locks=L, cap=mask_under, cap_off=0.026, cap_relax=24, budget=34000, root=0.9, tone_amp=0.025, ao_lo=0.93)
 
 
 # ------------------------------------------------------------------ 8. shoulder-length straight

@@ -114,7 +114,7 @@ class Head:
             return p
         v = np.asarray(p, float) - self.C
         r = float(np.linalg.norm(v))
-        if r < 1e-6 or v[2] / r < -0.35:
+        if r < 1e-6 or v[2] / r < -0.62:          # down to ~38 deg below the cranium centre: covers the kit ears
             return p
         kr = self.kit_radius(v / r)
         if kr > 0 and r < kr + margin:
@@ -132,7 +132,7 @@ class Head:
                 d = Vector(self.dirv(az, el))
                 hit = self.hbvh.ray_cast(C, d, 0.6)
                 R[i, j] = hit[3] if hit[0] is not None else np.nan
-                if el > -20:
+                if el > -38:
                     kr = self.kit_radius(d)
                     if kr > 0 and not np.isnan(R[i, j]):
                         R[i, j] = max(R[i, j], kr)
