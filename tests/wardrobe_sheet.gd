@@ -2,6 +2,7 @@ extends Node3D
 ## Wardrobe contact sheet (wardrobe): default outfit + apron dress in run / jump / tool swing from front and behind,
 ## the same two outfits on the other body builds, and the hats on hat-variant hair. In-engine, CharacterModel path.
 ##   xvfb-run ... --fixed-fps 30 res://tests/wardrobe_sheet.tscn -- --out=/tmp/wardrobe_frames
+## Every build x (default outfit, apron dress): idle + mid-run, front + behind; slim jump + tool swing; hats; then every offered part on every build.
 ## Prints "WARDROBE ..." lines; ends with "WARDROBE ok" or "WARDROBE FAIL".
 var args := {}
 var cam: Camera3D
@@ -73,12 +74,6 @@ func _wait(s: float) -> void:
 func _poses(tag: String, a: Dictionary) -> void:
 	var m := _look(a)
 	_report(tag, m)
-	m.play_locomotion()
-	m.set_locomotion(2.0)
-	await _wait(0.72)
-	await _snap(tag + "_run_front", m, false)
-	await _wait(0.2)
-	await _snap(tag + "_run_back", m, true)
 	m.play_air()
 	await _wait(0.4)
 	await _snap(tag + "_jump_front", m, false)
@@ -97,6 +92,26 @@ func _poses(tag: String, a: Dictionary) -> void:
 	await _snap(tag + "_swing_back", m, true)
 	m.queue_free()
 	await get_tree().process_frame
+
+## Torso twist: how far each trunk bone is rotated in world space away from its own rest pose. A slim-baked clip on a build
+## with other bone rolls turns the chest back to front (about 180 deg) = the knotted waist. Idle / run stay well under 60.
+func _twist(tag: String, m: CharacterModel) -> void:
+	var sk := m.skeleton
+	var worst := 0.0
+	var who := ""
+	for bn in ["Spine", "Chest", "UpperChest", "Neck"]:
+		var i := sk.find_bone(bn)
+		if i < 0: continue
+		var d: Basis = sk.get_bone_global_pose(i).basis.orthonormalized() * sk.get_bone_global_rest(i).basis.orthonormalized().inverse()
+		var ang: float = rad_to_deg(d.get_rotation_quaternion().get_angle())
+		if ang > 180.0: ang = 360.0 - ang
+		if ang > worst:
+			worst = ang
+			who = bn
+	print("WARDROBE twist %s: %.0f deg (%s)" % [tag, worst, who])
+	if worst > 60.0:
+		print("WARDROBE FAIL torso twisted on ", tag)
+		fails += 1
 
 ## Counts what is on the skeleton: part meshes, masked body meshes, anything fitted to another build.
 func _report(tag: String, m: CharacterModel) -> void:
@@ -132,24 +147,30 @@ func _run() -> void:
 		var wr: Dictionary = BR.worst_roll(CharacterModel._build_rest("slim"), CharacterModel._build_rest(b))
 		print("WARDROBE rest of %s differs from slim by up to %.0f deg (%s): clips are re-expressed per build" % [b, wr.deg, wr.bone])
 	var dress := {"top": "ca_apron_dress", "shoes": "ca_ankle_boots", "top_color": "#7fa37a", "top_color2": "#f4ecd8", "hair": "ca_hk_long_curls"}
-	await _poses("default", {})
-	await _poses("dress", dress)
-	# other builds, idle, default + dress
-	for b in ["sturdy", "elder", "child"]:
+	# every build x (default, dress): idle and mid-run, front and behind  (owner P2: no knotted waist on any build)
+	for b in ["slim", "sturdy", "elder", "child"]:
 		for pair in [["default", {}], ["dress", dress]]:
 			var a: Dictionary = (pair[1] as Dictionary).duplicate()
 			a["body"] = b
 			var m := _look(a)
-			_report("%s_%s" % [b, pair[0]], m)
+			var tag := "%s_%s" % [b, pair[0]]
+			_report(tag, m)
 			m.play_locomotion()
 			m.set_locomotion(0.0)
 			await _wait(0.5)
-			await _snap("%s_%s_idle" % [b, pair[0]], m, false)
+			_twist(tag + " idle", m)
+			await _snap(tag + "_idle_front", m, false)
+			await _snap(tag + "_idle_back", m, true)
 			m.set_locomotion(2.0)
 			await _wait(0.72)
-			await _snap("%s_%s_run" % [b, pair[0]], m, pair[0] == "default")
+			_twist(tag + " run", m)
+			await _snap(tag + "_run_front", m, false)
+			await _wait(0.2)
+			await _snap(tag + "_run_back", m, true)
 			m.queue_free()
 			await get_tree().process_frame
+	await _poses("default", {})
+	await _poses("dress", dress)
 	# hats on hat-variant hair
 	for pair in [["beanie", "long_waves"], ["cap", "bob_fringe"], ["beanie", "messy_bun"]]:
 		var m := _look({"hat": "ca_" + pair[0], "hair": "ca_hk_" + pair[1], "hat_color": "#d9836a"})
