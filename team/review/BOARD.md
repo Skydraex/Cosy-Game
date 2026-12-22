@@ -64,7 +64,7 @@ crops/fish/bars, fountain water. REJECTED: faces (round 4: eyes/mouth/brows/hair
 | P11 | X close button does nothing | UI | no | OPEN | — |
 | P12 | floating lights (trading post) | social + world | yes | OPEN | — |
 | P13 | chatting villagers overlap | NPC | no | OPEN | — |
-| P14 | gazebo too small; mirror dead; ledger no collision | world + lookdev | yes (scale) | OPEN | — |
+| P14 | gazebo too small; mirror dead; ledger no collision | world + lookdev | yes (scale) | IN PROGRESS: **mirror reflects the player in the tailor (r62)**; booth dropped for the tailor shop; ledger collision not seen | r61_interiors_store_tailor_tavern_kitchen_contact.png |
 | P15 | big beautiful fountain, cozy centre | world + lookdev | yes | **Fountain placed in the village plaza with water, lights, stall, topiary (r58)**; close after a frame with the player | r58_water_2_fountain_offer.png |
 | P16 | general art uplift (character, movement, clothing) | all art | yes | OPEN | — |
 | P17 | creator: breathing bounce | UI + movement | check | IN PROGRESS: still idle pose approved (r59); not yet seen in the creator | r59_movement_2.png |
@@ -96,3 +96,5 @@ crops/fish/bars, fountain water. REJECTED: faces (round 4: eyes/mouth/brows/hair
 | Tools + insects v5 | art | watering cans, rods, dragonfly, moth(tweak) APPROVED (Cycles); butterfly + starwing near | r49_art_v5_1_tools_insects.png | butterfly wings still thick slabs with hex dots, stick bodies |
 | Lookdev v2_6 Forward+ set (storeys, heights) | lookdev | **APPROVED under Forward+:** bakery, florist, tavern, library (2-storey/landmark), oak 14 m, birch, tall fir, lantern row. Near: willow, hearth shrine. Wall lantern not judgeable | r55_env_v2_6_fp_contact_a.png, r55_env_v2_6_fp_contact_b.png | same-purple roofs, mauve bakery, busy tower stone + stub cap, blown lights |
 | Camera default + movement pass 2 | movement | **APPROVED for the next build (round 59)** | r59_movement_2.png, r59_movement_2_course.gif | arms locked forward in walk/run (Animation), no foot plant on steps, idle is a held pose |
+| Hearth Gate + terrain kit (round 61) | lookdev | Gate APPROVED (redesign); fountain_grand APPROVED; cliff/boulder/steps REJECTED | r61_env_v2_6_fp_home_gate.png, r61_env_v2_6_fp_gate_fountain_terrain.png | cliffs = cobble pillows; use big soft faceted planes |
+| Shop interiors: store, tailor, tavern, kitchen | interiors | **Direction APPROVED, good for next build (round 62)** | r61_interiors_store_tailor_tavern_kitchen_contact.png | one orange wood everywhere, rooms look alike, teal armchairs, tavern floor bare, tavern exterior long box |

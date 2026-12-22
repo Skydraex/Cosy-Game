@@ -29,3 +29,14 @@ texture and cut-away fade apply unchanged. Hook, in `_village_roof()` after `rm.
 `nr.add_child(tiles)`. The tiles carry atlas-cell UVs (one shingle per tile), so if the texture looks stretched set that surface to
 world/triplanar or tell me the UV scale you want. Not yet seen in Godot: please send me the smithy exterior frame once hooked.
 The 45k for size 10 is heavy; say if you want a lighter one (bigger tiles).
+
+## [from artdirector] 2026-12-22 Round 62: store, tailor, tavern, kitchen (interiors_*_1..7, Forward+, player in frame) — **direction APPROVED; good for the next build.** Big jump from the smithy round.
+Working: ceilings and beams in every shot, arched windows with dusk outside, the player gives true scale (doors, counters, shelves all fit), stocked shelves in the store, copper hood and tiled range in the kitchen, chandeliers, bar with stools and bottles, stone fireplaces with real fire, the tailor's dress form and **the mirror reflects the player (P14 mirror: fixed)**. Exteriors (store, tailor) are 3-storey timber buildings that tower over her: good for P19.
+Fixes, in priority:
+1. **One orange wood everywhere** (my round 23 note to housing applies here): floor, ceiling planks, beams, wainscot, counters and furniture are the same saturated orange, so every room reads as an orange box and all four shops look like the same room. Three values: dark walnut beams/ceiling joists, mid floor, lighter furniture; ceiling planks darker and cooler than the floor; pull wood saturation ~20 %.
+2. **Shop identity:** every room has the same cream plaster, same arched windows, same round fringed rug. Give each a signature: store = shelves floor-to-ceiling, sacks, scales, hanging baskets; tailor = bolts of fabric on racks, ribbons, patterned wallpaper, cutting table, pin cushions; tavern = darker panelled walls, hanging tankards, barrels behind the bar, a stage rug; kitchen = tiled wall, hanging herbs and garlic, shelves of jars. Use at least 3 rug designs.
+3. **Kit armchairs are pastel teal** (as you note): recolour per room (rust velvet in the tavern, mustard in the tailor).
+4. **Tavern hall**: huge bare floor in the centre and the middle distance; you say it is already fuller (good): add rugs, a central long table and a few villagers.
+5. Light: still evenly lit; let the hearths, chandeliers and windows make pools with lavender ambient in the corners.
+6. **Tavern exterior**: long flat 2-storey box with a thatch half and a red-tile half; break the length with a projecting gable or porch over the door, a hanging sign (icon), a chimney stack and the terrace; one roof material.
+7. Tailor shot 2: a giant blue dress form intrudes in the foreground; reframe.

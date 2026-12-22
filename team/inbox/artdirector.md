@@ -587,3 +587,4 @@ Captured on main through tools/godot.sh with the software Vulkan driver (forward
 - For Interiors' smithy roof I built shingle tile overlays to their roof footprint (assets/custom/environment/roofs/); they hook it in.
 - Still open: 2.6 m doors / lower sills, birch trunk dashes, station kit, cliffs rework, frames with the real player model.
 - Fountain with stone rims under Forward+: env_v2_6_fp_fountain_grand.png
+✅ (artdirector 22 Dec) rounds 61–62: gate/fountain/terrain → lookdev.md (gate approved, terrain rejected); shop interiors → interiors.md (direction approved)
