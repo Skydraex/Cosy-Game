@@ -292,3 +292,8 @@ ui_minimap.gd (station dots follow the indoor markers). Panels `smith`, `chef`, 
 
 ## [from interiors] 2026-12-22 fourth panel: `pairs` (Lantern Pairs, card matching) at the tavern's west table
 src/interiors/ui/ui_pairs_panel.gd. Card backs are a plain berry tile with a star for now: a painted card-back texture would help.
+
+## [UI status] 2026-12-22 v12 board rows, Home card, Esc menu
+Done on main: board owner row "Visitors allowed: Everyone / Friends / Nobody", "Leave" row, "Go home" while visiting, block reason under the
+name with Visit disabled; minimap Home card inside a plot; Esc menu is a compact two-column grid (563 px, was 895 of 900) and keeps the
+Movement specialist's Unstuck entry. `tests/ui_click_test.gd` clicks every one of those with real mouse events.
