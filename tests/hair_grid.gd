@@ -52,9 +52,14 @@ func _ready() -> void:
 	cam.position = Vector3(CELL * (hairs.size() - 1) * 0.5, -ROW * (hats.size() - 1) * 0.5 - 0.1, 9.0)
 	cam.current = true
 	var colors := ["#5a2f1c", "#8a4b2a", "#b9b9c2", "#4a2a1c", "#c8622a", "#b5482a", "#2b1a14", "#e3c27a"]
+	# One hat row at a time (8 characters in memory: the software Vulkan driver ran out of memory with 32+), rows stitched.
+	vp.size = Vector2i(200 * hairs.size(), 260)
+	cam.size = ROW
+	cam.position = Vector3(CELL * (hairs.size() - 1) * 0.5, -0.1, 9.0)
 	for b in bodies:
-		var models: Array = []
+		var sheets := {}
 		for r in hats.size():
+			var models: Array = []
 			for c in hairs.size():
 				var m := CharacterModel.new()
 				vp.add_child(m)
@@ -74,26 +79,32 @@ func _ready() -> void:
 				for cat in ["top", "legs", "shoes", "acc"]:
 					for n in m._part_nodes.get(cat, []):
 						if n is Node3D: n.visible = false
-				models.append([m, c, r])
-		await get_tree().process_frame
-		await get_tree().process_frame
-		for view in [["front", -25.0], ["back", 155.0]]:
-			for e in models:
-				var m: CharacterModel = e[0]
-				m.rotation.y = deg_to_rad(view[1])
-				m.position = Vector3.ZERO
+				models.append([m, c])
 			await get_tree().process_frame
 			await get_tree().process_frame
-			for e in models:
-				var m: CharacterModel = e[0]
-				var hp := m.head_position()
-				m.position = Vector3(CELL * e[1] - hp.x, -ROW * e[2] - (hp.y + 0.03), e[2] * 0.5 - hp.z)   # lower rows nearer: they draw over hair hanging from above
-			await get_tree().create_timer(0.4).timeout
-			await RenderingServer.frame_post_draw
-			vp.get_texture().get_image().save_png("%s/%s_%s.png" % [out, b, view[0]])
-			print("HAIRGRID saved ", b, " ", view[0])
-		for e in models: (e[0] as Node).queue_free()
-		await get_tree().process_frame
+			for view in [["front", -25.0], ["back", 155.0]]:
+				for e in models:
+					var m: CharacterModel = e[0]
+					m.rotation.y = deg_to_rad(view[1])
+					m.position = Vector3.ZERO
+				await get_tree().process_frame
+				await get_tree().process_frame
+				for e in models:
+					var m: CharacterModel = e[0]
+					var hp := m.head_position()
+					m.position = Vector3(CELL * e[1] - hp.x, -(hp.y + 0.03), -hp.z)
+				await get_tree().create_timer(0.4).timeout
+				await RenderingServer.frame_post_draw
+				var row_img := vp.get_texture().get_image()
+				if not sheets.has(view[0]):
+					sheets[view[0]] = Image.create(row_img.get_width(), row_img.get_height() * hats.size(), false, row_img.get_format())
+				(sheets[view[0]] as Image).blit_rect(row_img, Rect2i(Vector2i.ZERO, row_img.get_size()), Vector2i(0, row_img.get_height() * r))
+			for e in models: (e[0] as Node).queue_free()
+			await get_tree().process_frame
+			await get_tree().process_frame
+		for v in sheets:
+			(sheets[v] as Image).save_png("%s/%s_%s.png" % [out, b, v])
+			print("HAIRGRID saved ", b, " ", v)
 	print("HAIRGRID done")
 	_finish()
 
