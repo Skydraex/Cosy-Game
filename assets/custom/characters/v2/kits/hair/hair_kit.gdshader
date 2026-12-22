@@ -6,21 +6,21 @@
 shader_type spatial;
 render_mode blend_mix, depth_draw_opaque, cull_back;
 
-#include "res://src/lookdev/shaders/lookdev_common.gdshaderinc"
-
 uniform vec4 albedo : source_color = vec4(0.48, 0.29, 0.17, 1.0);   // hair colour (recolour here)
 uniform vec4 tip_tint : source_color = vec4(1.0);                    // second colour for ombre / dark roots
 uniform float tip_tint_amount : hint_range(0.0, 1.0) = 0.0;
 uniform float tip_mix : hint_range(0.0, 1.0) = 0.0;                  // 0 = multiply by tip_tint (old), 1 = blend to tip_tint
 uniform float tip_start : hint_range(0.0, 0.9) = 0.35;               // where along the lock the second colour starts
-uniform float value_contrast : hint_range(0.0, 1.5) = 1.0;           // strength of the painted root->tip / layer value
+uniform float value_contrast : hint_range(0.0, 1.5) = 0.75;           // strength of the painted root->tip / layer value
 uniform float roughness : hint_range(0.0, 1.0) = 0.6;
 uniform float sheen_strength : hint_range(0.0, 2.0) = 0.7;          // the soft band
 uniform float sheen_width : hint_range(2.0, 60.0) = 7.0;             // higher = narrower band
 uniform float sheen_shift = 0.08;                                    // slides the band toward the tips (+) or roots (-)
 uniform float sheen_tint : hint_range(0.0, 1.0) = 0.85;              // 1 = band takes the hair colour, 0 = white
 uniform float back_glow : hint_range(0.0, 1.0) = 0.12;               // broad, hair-coloured second lobe (depth)
-uniform float wrap : hint_range(0.0, 1.0) = 0.35;
+uniform float wrap : hint_range(0.0, 1.0) = 0.6;
+uniform vec4 shade_tint : source_color = vec4(0.62, 0.52, 0.95, 1.0);
+uniform float shade_fill : hint_range(0.0, 1.0) = 0.28;
 
 varying vec3 v_tan;
 varying float v_t;
@@ -42,10 +42,15 @@ void fragment() {
 }
 
 void light() {
-	// soft wrapped diffuse from the shared painterly ramp, rim switched off (rim_mult = 0)
-	vec3 spec_unused = vec3(0.0);
-	ld_light(NORMAL, LIGHT, VIEW, LIGHT_COLOR, ATTENUATION, LIGHT_IS_DIRECTIONAL,
-			wrap, 0.0, vec3(0.0), 0.0, DIFFUSE_LIGHT, spec_unused);
+	// Soft wrapped diffuse, one smooth falloff. The shared 3-band toon ramp is NOT used here: on thin lock tubes its
+	// band edges turned every lock into a hard light/dark blade. No rim either (pale streaks on lock edges).
+	float ndl = (dot(NORMAL, LIGHT) + wrap) / (1.0 + wrap);
+	float lit = smoothstep(0.0, 1.0, clamp(ndl, 0.0, 1.0)) * ATTENUATION;
+	vec3 lc = LIGHT_COLOR / PI;
+	DIFFUSE_LIGHT += lc * lit;
+	if (LIGHT_IS_DIRECTIONAL) {
+		DIFFUSE_LIGHT += lc * (1.0 - lit) * shade_tint.rgb * shade_fill;      // coloured bounce in the shade, never grey-black
+	}
 	vec3 T = normalize(v_tan + NORMAL * sheen_shift);
 	vec3 H = normalize(LIGHT + VIEW);
 	float th = dot(T, H);

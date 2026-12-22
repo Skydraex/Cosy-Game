@@ -28,7 +28,7 @@ UNDER = [(0, 21), (30, 18), (55, 7), (75, -8), (90, -12), (108, -28), (140, -50)
 
 # The scalp cap reaches a little lower than the lock roots at the centre front, so the gap where a parting opens at the
 # hairline shows painted hair, never a bald skin notch (seen in Godot close-ups).
-CAP_FULL = [(0, 15.5), (12, 16), (30, 16.5)] + FULL[2:]
+CAP_FULL = [(0, 11.5), (10, 12.5), (22, 15), (30, 16.5)] + FULL[2:]   # soft peak: closes the forehead 'window' between parted front locks
 
 
 def mask_full(az, el):
