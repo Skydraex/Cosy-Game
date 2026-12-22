@@ -66,6 +66,10 @@ void light() {
 	float facing = smoothstep(0.0, 0.55, dot(NORMAL, LIGHT)) * smoothstep(0.1, 0.6, dot(NORMAL, VIEW));
 	facing *= smoothstep(0.04, 0.22, v_t);      // none on the scalp cap and the lock roots (was a pale patch on the crown)
 	vec3 band_col = mix(vec3(1.0), min(ALBEDO * 2.2 + 0.06, vec3(1.0)), sheen_tint);
+	// dark hair: a grey band on near-black read as wet plastic sheets (AD round 68, black side part) -> weaker, softer band
+	float lum = dot(ALBEDO, vec3(0.299, 0.587, 0.114));
+	float dark_k = mix(0.3, 1.0, smoothstep(0.02, 0.2, lum));
+	band = mix(pow(sin_th, max(2.0, sheen_width * 0.45)), band, dark_k) * dark_k;
 	// the band is clamped per light so a lamp at arm's length cannot blow it out
 	SPECULAR_LIGHT += min(LIGHT_COLOR / PI * ATTENUATION, vec3(0.6)) * facing * (band * sheen_strength * band_col + glow * back_glow * ALBEDO);
 }

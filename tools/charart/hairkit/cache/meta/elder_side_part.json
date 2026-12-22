@@ -2,7 +2,7 @@
  "id": "side_part",
  "label": "Short Side Part",
  "long": false,
- "locks": 32,
+ "locks": 44,
  "tris": 20000,
  "file": "elder/side_part.glb",
  "hat_file": "elder/side_part_hat.glb"

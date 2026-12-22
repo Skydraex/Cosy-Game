@@ -2,8 +2,8 @@
  "id": "swept_undercut",
  "label": "Swept Undercut",
  "long": false,
- "locks": 16,
- "tris": 15998,
+ "locks": 47,
+ "tris": 16000,
  "file": "swept_undercut.glb",
  "hat_file": "swept_undercut_hat.glb"
 }

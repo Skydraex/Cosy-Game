@@ -282,7 +282,7 @@ const HUMANOID_DEFAULTS := {"skin": "#efbb92", "hair_color": "#7a4a2c", "eye_col
 	"hat_color": "#d9a42b", "acc_color": "#a83a32"}
 
 ## Options kept out of the creator / wardrobe lists and out of random looks until fixed (existing saves keep them).
-const CREATOR_HIDDEN := {"hat": ["straw"]}      # matched as a substring of the option id
+const CREATOR_HIDDEN := {"hat": ["straw"]}      # matched as a substring of the option id. Straw hat: AD round 68 still rejected (floats) -> hidden until it passes
 
 static func creator_hidden(category: String, id: String) -> bool:
 	for h in CREATOR_HIDDEN.get(category, []):

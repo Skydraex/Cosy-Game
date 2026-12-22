@@ -2,7 +2,7 @@
  "id": "swept_undercut",
  "label": "Swept Undercut",
  "long": false,
- "locks": 16,
+ "locks": 47,
  "tris": 16000,
  "file": "elder/swept_undercut.glb",
  "hat_file": "elder/swept_undercut_hat.glb"

@@ -2,8 +2,8 @@
  "id": "pixie",
  "label": "Pixie",
  "long": false,
- "locks": 33,
- "tris": 18000,
+ "locks": 41,
+ "tris": 20000,
  "file": "child/pixie.glb",
  "hat_file": "child/pixie_hat.glb"
 }

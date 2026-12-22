@@ -312,6 +312,15 @@ def swept_undercut(H, rng):
         keys = [sagp(H, 26, g, -0.003), sagp(H, 70, g + 3, 0.007), sagp(H, 125, g + 5, 0.006),
                 sagp(H, pe - 22, g + 6, 0.003), sagp(H, pe, g + 6, -0.0045)]
         L.append(Lock(keys, 0.085, flat=0.22, layer=0.35, tip=9.0, tone=-0.3, tip_round=0.4, groove=0.0, spacing=0.012))
+    # (AD round 68: "swim cap from the front") three tips of the top locks break forward over the hairline, and short
+    # pointed pieces break the fade's painted edge at the temples and sides
+    for j, (az, el) in enumerate(((-14, 12), (4, 15), (20, 11))):
+        ra, re = sag(30 + 6 * j, -30.0)
+        L.append(Lock([H.S(ra, re, -0.002), H.S(az * 0.7, 32, 0.022), H.S(az, el + 6, 0.02), H.S(az + 6, el, 0.012)], 0.05,
+                      flat=0.6, twist=0.4 * (1 if j % 2 else -1), layer=1.0, tip=2.2, tip_round=0.5, swell=0.15, groove=0.25,
+                      spacing=0.01))
+    L += _stubble_edge(H, rng, (-130, -40), lambda az: hairline(az, SOFT_SIDES), n=14)
+    L += _stubble_edge(H, rng, (40, 130), lambda az: hairline(az, SOFT_SIDES), n=14)
     return dict(locks=L, cap=mask_soft, cap_off=0.0045, cap_relax=30, budget=16000, root=0.55)
 
 
@@ -533,6 +542,13 @@ def shoulder_straight(H, rng):
         pts = arc(H, 180 + (u - 0.5) * 60, 55, 180 + (u - 0.5) * 180, -45, -0.003, 0.013, n=6, bulge=0.004)
         pts = fall(H, pts, 0.17, flare=0.1, k=0.45, curl_in=0.018)
         L.append(Lock(pts, 0.11, flat=0.5, layer=0.0, tip=5.0, twist=jitter(rng, 0.2), tip_round=0.45, groove=0.26))
+    # dark under-layer behind the side curtains: pale colours no longer read see-through against the skin (AD round 68)
+    for sgn in (-1, 1):
+        for i in range(3):
+            az = sgn * (95 + 28 * i)
+            pts = arc(H, sgn * 150, 40, az, -30, -0.003, 0.006, n=6, bulge=0.004)
+            pts = fall(H, pts, 0.13, flare=0.05, k=0.5, curl_in=0.012)
+            L.append(Lock(pts, 0.1, flat=0.45, layer=0.0, tip=5.0, tip_round=0.5, groove=0.0, tone=-0.9))
     for side, count, azs in ((-1, 6, (-70, -172)), (1, 6, (70, 172))):
         for i in range(count):
             u = i / (count - 1)
@@ -565,7 +581,7 @@ def _short_lock(H, root, tip, lift, width, rng, layer=1.0, flick=0.0, n=8, tone=
         if u > 0.65:
             off += flick * ((u - 0.65) / 0.35) ** 2
         pts.append(H.Sd(slerp(d0, d1, u), off))
-    return Lock(pts, width, flat=0.55, twist=twist if twist is not None else jitter(rng, 0.35), groove=0.16,
+    return Lock(pts, width, flat=0.68, twist=twist if twist is not None else jitter(rng, 0.35), groove=0.18,
                 layer=layer, tip=2.6, swell=0.2, root_w=0.85, tip_round=0.7, tip_min=0.007, spacing=0.011, tone=tone)
 
 
@@ -577,6 +593,33 @@ def _under_mass(H, rng, n=8, el_end=None):
         e1 = (el_end if el_end is not None else hairline(az, FULL)) + 4
         L.append(Lock(arc(H, 180, 70, az, e1, -0.003, 0.004, n=6, bulge=0.012), 0.11, flat=0.3, layer=0.1, tip=5.0,
                       tone=-0.5, tip_round=0.8, groove=0.0))
+    return L
+
+
+def _nape_taper(H, rng, n=9, span=(118, 242), drop=(10, 22), width=0.05):
+    """Pointed pieces that run down from the nape onto the neck, staggered lengths: the short cut tapers into the neck
+    instead of ending in a straight cut line (AD round 68)."""
+    L = []
+    for i in range(n):
+        az = span[0] + (span[1] - span[0]) * i / (n - 1) + jitter(rng, 4)
+        hl = hairline(az, FULL)
+        e_root = hl + 16
+        e_tip = hl - rng.uniform(*drop) * (1.0 - 0.45 * abs(((az - 180) / 62.0)))
+        pts = [H.S(az, e_root, -0.002), H.S(az, (e_root + e_tip) / 2, 0.006), H.S(az + jitter(rng, 3), e_tip, 0.0015)]
+        L.append(Lock(pts, width + jitter(rng, 0.006), flat=0.4, layer=0.55 + 0.2 * rng.random(), tip=1.2, tip_round=0.35,
+                      root_w=1.0, groove=0.1, spacing=0.008, tone=-0.15))
+    return L
+
+
+def _stubble_edge(H, rng, span, el_of, n=18, length=6.0, width=0.02):
+    """Short pointed pieces along a hairline (az range, el function): breaks a hard painted cap edge into hair."""
+    L = []
+    for i in range(n):
+        az = span[0] + (span[1] - span[0]) * (i + rng.random() * 0.6) / n
+        e = el_of(az)
+        pts = [H.S(az, e + 4, -0.001), H.S(az + jitter(rng, 2), e - length * (0.6 + 0.6 * rng.random()), 0.001)]
+        L.append(Lock(pts, width + jitter(rng, 0.004), flat=0.35, layer=0.4, tip=1.1, tip_round=0.3, root_w=1.0,
+                      groove=0.0, spacing=0.006, tone=-0.25))
     return L
 
 
@@ -596,6 +639,7 @@ def tousled_crop(H, rng):
         az = -160 + 320 * i / 8 + jitter(rng, 8)
         L.append(_short_lock(H, (whorl[0] + jitter(rng, 12), whorl[1] + jitter(rng, 4), -0.002),
                              (az, 30 + rng.uniform(-6, 8), 0.016), 0.03, 0.075, rng, layer=1.0, flick=0.01))
+    L += _nape_taper(H, rng)
     # broken fringe: 4 pieces of different length falling forward over the forehead
     for j, (az, el) in enumerate(((-22, 9), (-6, 4), (10, 11), (26, 7))):
         L.append(_short_lock(H, (az * 0.3, 52, -0.002), (az, el + jitter(rng, 2), 0.01), 0.02, 0.058, rng, layer=1.0,
@@ -632,6 +676,12 @@ def side_part(H, rng):
     # front swoop: the signature lock lifting off the parting over the forehead
     ra, re = sag(20, gam)
     L.append(_short_lock(H, (ra, re, -0.003), (42, 14, 0.016), 0.038, 0.085, rng, layer=1.0, twist=0.5))
+    # back: 4 locks from the crown down over the occiput so the back reads as hair, not a smooth helmet (AD round 68)
+    for i in range(4):
+        az = 150 + 20 * i + jitter(rng, 4)
+        L.append(_short_lock(H, (175 + jitter(rng, 8), 62, -0.002), (az, hairline(az, FULL) + 8 + jitter(rng, 3), 0.008),
+                             0.02, 0.07, rng, layer=1.0, flick=0.006))
+    L += _nape_taper(H, rng, n=8, drop=(6, 14))
     return dict(locks=L, cap=mask_full, budget=20000, root=0.58)
 
 
@@ -656,7 +706,8 @@ def pixie(H, rng):
     # sideburn points in front of the ears
     for sgn in (-1, 1):
         L.append(_short_lock(H, (sgn * 58, 22, -0.002), (sgn * 74, -10, 0.006), 0.006, 0.05, rng, layer=0.9))
-    return dict(locks=L, cap=mask_full, budget=18000, root=0.6)
+    L += _nape_taper(H, rng, n=8, drop=(8, 18))
+    return dict(locks=L, cap=mask_full, budget=20000, root=0.6)
 
 
 STYLES = {
