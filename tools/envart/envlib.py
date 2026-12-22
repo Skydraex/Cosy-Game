@@ -645,6 +645,12 @@ def unit(bm, s=0.25):
 
 
 # ---------------------------------------------------------------------------------- asset
+# ENV_BRIEF §2.3 (binding sizes vs the 1.86 m player): fences ~1.0 m, railing ~1.1 m, bollard ~0.87 m, mailbox ~1.25 m,
+# street lamp ~4.3 m, lantern post ~2.6 m.
+RESIZE = {"fence": 0.74, "fence_picket": 0.8, "fence_gate": 0.72, "fence_post": 0.74, "iron_railing": 0.82,
+          "stone_bollard": 0.72, "mailbox": 0.75, "lamp_post": 1.2, "lantern_post": 1.6}
+
+
 class Asset:
     def __init__(self, name, seed=0):
         self.name = name
@@ -738,6 +744,13 @@ class Asset:
         return objs
 
     def export(self, subdir, fname=None):
+        # ENV_BRIEF §2.3 binding prop sizes: resize at the source (before UVs are laid out, so texel density is kept)
+        k = RESIZE.get(fname or self.name)
+        if k:
+            for plist in self.parts.values():
+                for bm, _, _ in plist:
+                    bmesh.ops.scale(bm, vec=(k, k, k), verts=bm.verts)
+            self.origins = {o: v * k for o, v in self.origins.items()}
         objs = self.build()
         path = os.path.join(os.environ.get("ENVART_OUT", ENV), subdir, (fname or self.name) + ".glb")
         os.makedirs(os.path.dirname(path), exist_ok=True)

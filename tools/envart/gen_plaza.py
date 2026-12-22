@@ -138,7 +138,7 @@ def fountain_grand():
     """Hero plaza centrepiece (owner P15): three tiers, 6.3 m tall, basin 9.6 m across with a sit-height coping, flowing
     streams, foam, arc jets, lilies. Children: Body (stone), Water (everything wet: hide it for the dry state), Flowers."""
     a = A("fountain_grand", 400, ao=0.5)
-    R = 4.3
+    R = 4.0
     a.add(cyl(R + 1.1, R + 1.25, 0.14, 56, loc=(0, 0, -0.07)), "stone_path")           # paving apron
     a.add(cyl(R + 0.2, R + 0.28, 0.2, 56, loc=(0, 0, 0.0), bev=0.04), "stone_block")   # step
     a.add(cyl(R - 0.02, R - 0.02, 0.5, 56, loc=(0, 0, 0.0)), "fieldstone")             # basin wall
