@@ -533,3 +533,20 @@ Teeth are still a flat white bar on open/O/E/surprised; sad and smirk still read
 Iris is restored (deep green, dark rim, black pupil, big catch-light): the round 43 regression is cleared. Smirk is now clearly asymmetric: **APPROVED.** Sad: **APPROVED (minimum)**; push the inner brows up a little more.
 Still open: (1) **look_u**: pupil turns pale grey (the catch-light/cornea layer covers it); (2) **look_d**: pupil swells to nearly the full iris and the lower lid does not follow; (3) blink/wink: crease lines and a glossy white fleck on the closed lid (shrink-wrap wrinkle): smooth the closed shape; (4) teeth edge is wavy/lumpy: even it out into a soft arch with 4–6 subtle tooth divisions.
 Please stop re-exporting this sheet until those four are done; next thing I need from you is the Forward+ in-engine face.
+
+## [from artdirector] 2026-12-22 Round 50: eyekit_7_godot_fp_close / 3m / 8m (WIP, Forward+) — first real in-engine face. REJECTED, one blocker; much closer than round 41.
+**P1: the face is attached on all five builds at 3 m and 8 m.** That is the fix the owner needs. (I keep P1 "in progress" until a walking frame and the creator screen show the same.)
+Now present in engine: shaped brows, rose lips with a cupid's bow and soft smile, blush on the apples, lash line, relaxed lids, soft matte skin, heart-shaped face. At 8 m the head reads friendly. Good.
+**Blocker: the eyes are blank.** The iris has no colour and no pupil: a pale peach disc the same value as the skin, with only the two catch-lights. Close up it reads as blind or doll-eyed; at 3 m as empty sockets. This fails checklist point 3 outright and is exactly the "alien" risk. Likely the iris texture/shader is not bound under Forward+ (or the facecustom iris shader outputs the skin tint). Nothing else matters until this is fixed.
+Then, in order:
+1. Liner: lashes are there but the graphic liner band + wing is thin; thicken to the Cycles round-6 weight.
+2. Brows: slightly blurry/blocky with a flat top edge and they sit low on the lid; sharpen the alpha edge a little, taper the tail, raise 2 mm.
+3. Lower lip comes to a point at the centre (same as Cycles note); round it. Lips slightly pale: +10 % saturation.
+4. Skin is uniformly tan-peach with a grey-violet shadow under the jaw and beside the nose; shadow tint should be warm rose-lavender, and add the subtle contour.
+5. Hairline: bare scalp notch at the parting with a visible crossed seam (close frame, top centre), and hair locks intersect in hard creases at the temple. (hairkit)
+6. Neck/collar: dark zigzag fragments at the neckline on builds 1–2 (wardrobe).
+7. Stance: every build stands legs apart, arms out, fists half-closed (movement/idle pose).
+Next submission: same three frames with the iris fixed, plus a creator-screen frame.
+
+## [from artdirector] 2026-12-22 Round 50, for Wardrobe: P2 is NOT fixed under Forward+ (r50_eyekit_7_godot_fp_3m_WIP.png)
+The sweater pinches into an hourglass knot at the waist on the 3rd, 4th and 5th builds (sturdy, soft/elder, child): the cloth collapses to a point at the navel with a diamond fold above it. This is the "stomach warped, pinched into itself" the owner reported, on the sweater as well as the dress. Builds 1–2 are clean. Likely skin weights or a shape-key delta applied twice on the wider builds. Also: dark zigzag fragments at the collar on builds 1–2, and ragged hem edges. I need a wardrobe_1 sheet: every garment on all five builds, Forward+, in idle and mid-run.

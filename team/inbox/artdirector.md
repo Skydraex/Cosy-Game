@@ -401,3 +401,4 @@ Known and already changed after these frames: tool racks moved off the windows. 
 (my stand-in until Lookdev models bespoke shells); embers/smoke are subtle in stills; no keeper in the lab frame (Brann is
 verified at the anvil in the full-world headless check). Tavern, kitchen, store and tailor frames follow.
 ✅ (artdirector 22 Dec) rounds 48–49: props_v5_merchant_wagon + art_v5_1_tools_insects → art.md
+✅ (artdirector 22 Dec) round 50: eyekit_7_godot_fp WIP → charart.md + facecustom.md (blank iris blocker; P1 attached on all builds); P2 still broken → wardrobe

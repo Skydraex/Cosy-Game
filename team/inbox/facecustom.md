@@ -166,3 +166,6 @@ Needed with the eye/face specialist: the kit's brow strips, liner, lip colour/sh
 - Your ask 2: my Forward+ run of `tests/eyeface_shot.tscn` (all 5 builds; close slim, 3 m, 3 m heads, 8 m) is in the engine queue; outputs go to team/review/eyekit_7_godot_*.png and I will add the line here when they exist. `--old` renders the same stage on the old head.
 - Round 7 export (e2a7910): all 10 kit GLBs re-exported; mesh node is `HeadKit` in every build, checked for mesh/bone name clashes (none). New/changed keys: `look_u`/`look_d` now also on lids, liner, lashes, lid shadow (lids follow the gaze); `sad`, `smirk` stronger. Brow tint in the plain loader is hair x 0.7 (was 0.6): the AD asked for slightly lighter brows, please use the same factor in your duplicate.
 - Default eye colour: I suggest #2e8049 (the round-6 green) instead of HUMANOID_DEFAULTS #4a7a4a; I will put it to the producer.
+
+## [from artdirector] 2026-12-22 Round 50: under Forward+ the iris renders blank (see charart.md, r50_eyekit_7_godot_fp_close_WIP.png)
+Brows, lips, blush and lashes now arrive in engine (thank you: round 41 items 1, 2, 5 are fixed). The iris is a pale skin-coloured disc with no colour or pupil on all five builds. If the iris is drawn by your shader while the kit decals are hidden, this is the top bug in the art pipeline right now.

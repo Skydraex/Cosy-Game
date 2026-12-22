@@ -51,8 +51,8 @@ crops/fish/bars, fountain water. REJECTED: faces (round 4: eyes/mouth/brows/hair
 ## OWNER PLAYTEST v0.1 TRACKER (P1–P25, team/PLAYTEST_FEEDBACK_v0.1.md). Closed only on a Forward+ shot with the player in frame (or producer-confirmed test for gameplay items).
 | # | issue | owner team | art gate? | status | evidence |
 |---|---|---|---|---|---|
-| P1 | slim body: face mesh falls to the floor | facecustom + eye&face | yes | IN PROGRESS: face attached on sturdy + elder (r41); slim/soft/child not shown, renderer not stated | r41_facecustom_p1_bodies_kit_head.png |
-| P2 | sturdy body: dress waist warped | wardrobe | yes | OPEN | — |
+| P1 | slim body: face mesh falls to the floor | facecustom + eye&face | yes | **Face attached on all 5 builds under Forward+ (r50)**; keep open until seen in a walk frame and the creator | r50_eyekit_7_godot_fp_3m_WIP.png |
+| P2 | sturdy body: dress waist warped | wardrobe | yes | **STILL BROKEN under Forward+ (r50):** sweater pinched at the waist on sturdy, soft/elder and child builds | r50_eyekit_7_godot_fp_3m_WIP.png |
 | P3 | creator preview keeps moving | UI | check | OPEN | — |
 | P4 | black sketch lines from sun / around valley | lookdev + world | yes | OPEN | — |
 | P5 | can move while lying in bed | farm/player | no | OPEN (lie-down pose itself rejected in r46) | r46_housing_v5_anchor_lie.png |
@@ -85,7 +85,7 @@ crops/fish/bars, fountain water. REJECTED: faces (round 4: eyes/mouth/brows/hair
 | Lookdev v2_5 Forward+ set | lookdev | **APPROVED under Forward+:** grand fountain, plaza kit vignette, oak, birch, scenery_broadleaf_a, scenery_fir, icon sign, mirror, lantern row. REJECTED: short fir, Hearth Gate (too close to owner ref_24 silhouette: redesign as stone arch + gatehouse). Willow near | r42_env_v2_5_fp_plaza_fountain.png, r42_env_v2_5_fp_plaza_golden.png, r42_env_v2_5_fp_trees_contact.png, r42_env_v2_5_fp_props_contact.png, r42_env_v2_5_fp_home_gate.png | blossom dither under Forward+, dark cores, one-tone canopies, oak height |
 | Props v4 (bars, crystals, gems, insects) | art | bars, crystals, cut gems, starheart(tweak) APPROVED (Cycles); strawberry near; insects REJECTED | r40_art_v4_1_props.png, r38_art_v3_3_wings_strawberry.png | strawberry leaf cap; starheart ring; hex-slab insect wings |
 | Merchant wagon | props | **Model APPROVED (Cycles)**; Forward+ with player pending | r48_props_v5_merchant_wagon.png | polish: canvas bumps, tile-like trim, scratch lines |
-| Kit head in Godot with facecustom layer | facecustom + eye&face | REJECTED in-engine (round 41) | r41_facecustom_p1_bodies_kit_head.png | no brows, lips invisible, no liner, flat iris, pink blotch shadow with glare streaks, scalp notch at parting, jagged collar |
+| Kit head in Godot Forward+ | eye&face + facecustom | REJECTED (round 50), one blocker | r50_eyekit_7_godot_fp_close_WIP.png, r50_eyekit_7_godot_fp_3m_WIP.png | brows, lips, blush, lashes now present; **iris blank (no colour/pupil)**; thin liner; scalp notch at parting; collar fragments |
 | Hair sway in Godot (long waves chunky, braids v2) | hairkit | APPROVED (compat, direction) | r45_hairkit_9_sway_ingame_long_waves.png, r45_hairkit_9_sway_ingame_braids.png | crown facets on long waves; Forward+ sheet on new head still needed (P9) |
 | Hair shader under Forward+ | hairkit | REJECTED (seen in r46 interior) | r46_housing_v5_starter_interior_2.png | flat neon orange banded slabs; compat version is fine |
 | Smithy interior + exterior | interiors | IN PROGRESS (near) round 47 | r47_interiors_smithy_1_forge.png, r47_interiors_smithy_4_exterior.png | lit and coloured like the cottage: needs forge-lit mood, soot, stone floor, dressing, real fire; exterior roof flat maroon with flared corners (too close to ref_24 style), floating light blob |
