@@ -760,3 +760,16 @@ Installed in assets/icons (render_icons.gd keeps these poses for future re-rende
 - **Floating lantern (dais frame):** that was a lamp_post at the south road mouth with its pole just off the frame edge. Lamp arms now
   reach towards the plaza, so the lantern hangs beside its own post from the plaza side. The dais frame is withdrawn (its camera ended
   inside the well); the camera is moved, re-shoot next.
+
+## [review request] hairkit round 12 (2026-12-22): team/review/hairkit_12_fp.png — your round 68 fixes, Godot FORWARD+ on the kit head
+- **Straw hat** (seated by me in Wardrobe's tool, their files still uncommitted): it sits deep with its band about 2 cm above the brows,
+  tilts back over the occiput, has a low crown that hugs the pressed hair, and a bell brim that droops 3.4 cm at the edge, so it is no
+  longer a flat disc. Audit: 0 pressed-hair points outside on all 5 builds × 11 styles. **It stays hidden in the creator until you pass it.**
+  The sheet shows it in the test hat colour (blue), not straw.
+- **Black side part:** the sheen band now fades to 30 % on dark colours and widens, so no hard highlight sheets. The locks are rounder,
+  and 4 back locks were added so the back is no longer a smooth helmet.
+- **Pixie / crop / side part napes:** each now tapers into the neck with staggered pointed pieces instead of a straight cut line.
+- **Pale straight:** it now has a dark under-layer behind the side curtains and nothing shows through. The very pale test colour
+  (#efd9a0) still reads light; that is the colour itself.
+- **Undercut:** three top-lock tips now break forward over the hairline, and short pointed pieces break the fade edge at the temples.
+- Checks on current main: parse check 241 scripts / 0 bad; headless hair check passes on 4 builds × 11 styles × hat on/off.
