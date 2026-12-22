@@ -27,7 +27,7 @@ void vertex() {
 
 void fragment() {
 	vec3 base = hv_grass_color(origin.xz, cust.r, cust.g) * 1.08;
-	vec3 tip = base * vec3(1.25, 1.2, 0.95) + vec3(0.09, 0.08, 0.0);
+	vec3 tip = base * vec3(1.08, 1.16, 0.9) + vec3(0.02, 0.05, 0.0);   // greener, less yellow-white at the tips
 	vec3 col = mix(base * 0.86, tip, smoothstep(0.0, 1.0, hgt));   // roots sit close to the ground colour (no dark stubble)
 	col *= 0.9 + cust.b * 0.2;
 	ALBEDO = col;

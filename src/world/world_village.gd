@@ -569,11 +569,6 @@ func _plaza_fill() -> void:
 				_take(cp, 0.7)
 	# south entrance: bunting over the lane, topiary pair, signpost
 	decor("bunting", Vector3(-0.7, 0, 19.6), 0.0)
-	for sgn: float in [-1.0, 1.0]:
-		var gp2 := Vector3(-0.7 + sgn * 3.3, 0, 16.6)
-		if _free(gp2, 0.6):
-			_topiary_kind("topiary_double", gp2, 1.0)
-			_take(gp2, 0.7)
 	if decor("signpost", Vector3(2.6, 0, 21.6), 0.4, true):
 		_take(Vector3(2.6, 0, 21.6), 0.6)
 	# urn planters at every road mouth, just off the cobbles
@@ -1016,11 +1011,33 @@ func _home_gate() -> void:
 	var yaw := atan2(-dir.x, -dir.y)
 	# the landmark every player uses to go home: a tall rose arch over the road (3.4 m model at x1.9 = 6.5 m, 4.6 m wide),
 	# stone piers, clipped cones and raised beds flanking it, globe lamps, bunting above and hedges running out to each side
-	_home_gate_arch(c, yaw)
+	# Lookdev's approved Home Gate (fieldstone piers, brick arch, timber gatehouse) at scale 1; front (-Z) = way through.
+	# There is deliberately no code-built fallback: if the model is missing, only the setting is placed.
+	var gate_path := ENV + "home_gate.glb"
+	if ResourceLoader.exists(gate_path):
+		var gate: Node3D = (load(gate_path) as PackedScene).instantiate()
+		gate.name = "HomeGate"
+		gate.position = c
+		gate.rotation.y = yaw
+		root.add_child(gate)
+		Lookdev.apply(gate, "building")
+		for sx: float in [-1.0, 1.0]:
+			sc._add_box(Transform3D(Basis(Vector3.UP, yaw), c + Basis(Vector3.UP, yaw) * Vector3(2.75 * sx, 0, 0)), AABB(Vector3(-0.9, 0, -1.0), Vector3(1.8, 6.0, 2.0)), 1.0)
+			sc._add_box(Transform3D(Basis(Vector3.UP, yaw), c + Basis(Vector3.UP, yaw) * Vector3(5.8 * sx, 0, 0)), AABB(Vector3(-2.2, 0, -0.35), Vector3(4.4, 1.4, 0.7)), 1.0)
+			# one warm light per side for the globe lamps on the piers (lit at night with the village lamps)
+			var gl2 := OmniLight3D.new()
+			gl2.light_color = Color("ffb45a")
+			gl2.omni_range = 10.0
+			gl2.light_energy = 0.0
+			gl2.visible = false
+			gl2.position = Vector3(2.75 * sx, 3.6, -1.4)
+			gate.add_child(gl2)
+			sc._lamps.append(gl2)
+			sc.light_pool(c + Basis(Vector3.UP, yaw) * Vector3(2.75 * sx, 0, -2.2), 3.6)
 	var along := Vector3(dir.x, 0, dir.y)
 	var across := Vector3(side.x, 0, side.y)
 	for sgn: float in [-1.0, 1.0]:
-		var tp := c + across * 5.0 * sgn - along * 1.6
+		var tp := c + across * 5.4 * sgn - along * 2.2
 		tp.y = gen.height_at(tp.x, tp.z)
 		decor("topiary_cone", tp, 0.0, true, null, 1.35)
 		var rb := c + across * 5.6 * sgn - along * 4.0
@@ -1043,7 +1060,7 @@ func _home_gate() -> void:
 				gl.position = Vector3(0, 3.0, 0)
 			sc._lamps.append(gl)
 		for k in 4:
-			var fp := c + across * (6.2 + k * 2.0) * sgn
+			var fp := c + across * (9.0 + k * 2.0) * sgn
 			fp.y = gen.height_at(fp.x, fp.z)
 			decor("hedge", fp, yaw, true)
 		var bp := c + across * 4.6 * sgn + along * 1.8
@@ -1171,133 +1188,6 @@ func _dress_hut(n: Node3D) -> void:
 			p.y = Layout.WATER_Y + 0.03
 			decor("lily_pads", p, _rng.randf() * TAU, false, null, _rng.randf_range(0.9, 1.4))
 		placed += 1
-
-## The Home Gate: Hearthvale's own design (owner ref_24 = mood only: tall, warm, decorated). Two stout timber columns
-## on fieldstone plinths carry a tie beam, a bowed arch and a little rose-shingled roof, 8.3 m to the lintel (about
-## 4.5 player heights) over a 5.4 m opening. A carved home emblem hangs in a ring at the centre, cloth pennants hang from
-## the beam, and a lantern hangs from an iron bracket on each face of each column (lit at night). Front (-Z) = way through.
-func _home_gate_arch(c: Vector3, yaw: float) -> void:
-	var g := Node3D.new()
-	g.name = "HomeGate"
-	g.position = c
-	g.rotation.y = yaw
-	root.add_child(g)
-	var timber := _stand_mat("wood_beam", Color(1, 1, 1), Color(0.5, 0.34, 0.21))
-	var plank := _stand_mat("wood_planks", Color(1, 1, 1), Color(0.62, 0.43, 0.27))
-	var stone := _stand_mat("fieldstone", Color(1, 1, 1), Color(0.62, 0.58, 0.54))
-	var roof := _stand_mat("roof_shingle_clay", Color("c9707a"), Color("c9707a"))
-	var teal := _toon(Color("3f8f8a"))
-	var gold := _toon(Color("e2b04a"))
-	var cream := _toon(Color("f4e8cf"))
-	var iron := _toon(Color(0.2, 0.19, 0.22))
-	var glow := _glow_mat(Color(1.0, 0.78, 0.45), 1.0)
-	night_mats.append(glow)
-	var half := 3.2
-	for sgn: float in [-1.0, 1.0]:
-		var x := half * sgn
-		var pl := _part(BoxMesh.new(), stone, Vector3(x, 0.55, 0), g)
-		(pl.mesh as BoxMesh).size = Vector3(1.7, 1.3, 1.7)
-		var cap := _part(BoxMesh.new(), stone, Vector3(x, 1.26, 0), g)
-		(cap.mesh as BoxMesh).size = Vector3(1.95, 0.2, 1.95)
-		_part(sc._cyl(0.44, 0.52, 7.2, 16), timber, Vector3(x, 4.9, 0), g)
-		for by: float in [1.75, 2.15, 7.55]:
-			_part(sc._cyl(0.58, 0.58, 0.2, 16), teal if by > 2.0 else gold, Vector3(x, by, 0), g)
-		_part(sc._cyl(0.66, 0.5, 0.35, 16), timber, Vector3(x, 8.5, 0), g)
-		# iron brackets with hanging lanterns on both faces (attached: bracket arm -> chain -> lantern)
-		for face: float in [-1.0, 1.0]:
-			var arm := _part(BoxMesh.new(), iron, Vector3(x, 4.5, face * 0.95), g)
-			(arm.mesh as BoxMesh).size = Vector3(0.09, 0.09, 1.1)
-			var brace := _part(BoxMesh.new(), iron, Vector3(x, 4.2, face * 0.72), g)
-			(brace.mesh as BoxMesh).size = Vector3(0.06, 0.06, 0.8)
-			brace.rotation.x = face * 0.75
-			_part(sc._cyl(0.015, 0.015, 0.36, 5), iron, Vector3(x, 4.28, face * 1.38), g)
-			var lan := decor("lantern", Vector3(x, 4.1 - 0.37 * 2.4, face * 1.38), 0.0, false, g, 2.4)
-			if lan == null:
-				var orb := SphereMesh.new()
-				orb.radius = 0.22
-				orb.height = 0.5
-				_part(orb, glow, Vector3(x, 3.75, face * 1.38), g)
-			var l := OmniLight3D.new()
-			l.light_color = Color(1.0, 0.72, 0.42)
-			l.omni_range = 9.0
-			l.light_energy = 0.0
-			l.visible = false
-			l.position = Vector3(x, 3.7, face * 1.38)
-			g.add_child(l)
-			sc._lamps.append(l)
-		decor("ivy_wall", Vector3(x, 1.0, -0.56), 0.0, false, g, 1.5)
-		decor("ivy_wall", Vector3(x, 1.0, 0.56), PI, false, g, 1.5)
-		var wp := g.to_global(Vector3(x, 0, 0))
-		sc._add_cylinder(wp, 1.0, 8.0)
-		sc.light_pool(g.to_global(Vector3(x, 0, 1.6)), 3.6)
-		sc.light_pool(g.to_global(Vector3(x, 0, -1.6)), 3.6)
-	# beams
-	var tie := _part(BoxMesh.new(), timber, Vector3(0, 7.9, 0), g)
-	(tie.mesh as BoxMesh).size = Vector3(half * 2.0 + 2.4, 0.5, 0.56)
-	var lintel := _part(BoxMesh.new(), timber, Vector3(0, 8.95, 0), g)
-	(lintel.mesh as BoxMesh).size = Vector3(half * 2.0 + 3.6, 0.6, 0.72)
-	for ex: float in [-1.0, 1.0]:
-		for bx: float in [half * 0.45, half, half + 1.45]:
-			var strut := _part(BoxMesh.new(), timber, Vector3(ex * bx, 8.42, 0), g)
-			(strut.mesh as BoxMesh).size = Vector3(0.26, 0.6, 0.4)
-		var endcap := _part(BoxMesh.new(), teal, Vector3(ex * (half + 1.83), 8.95, 0), g)
-		(endcap.mesh as BoxMesh).size = Vector3(0.1, 0.66, 0.78)
-	# bowed arch under the tie beam (9 short segments)
-	var prev := Vector3(-half + 0.4, 6.1, 0)
-	for i in range(1, 10):
-		var t := i / 9.0
-		var cur := Vector3(lerpf(-half + 0.4, half - 0.4, t), 6.1 + sin(t * PI) * 1.35, 0)
-		var seg := _part(BoxMesh.new(), plank, (prev + cur) * 0.5, g)
-		(seg.mesh as BoxMesh).size = Vector3(prev.distance_to(cur) + 0.06, 0.3, 0.38)
-		seg.rotation.z = atan2(cur.y - prev.y, cur.x - prev.x)
-		prev = cur
-	# little shingled roof over the lintel
-	for face: float in [-1.0, 1.0]:
-		var slab := _part(BoxMesh.new(), roof, Vector3(0, 9.72, face * 0.62), g)
-		(slab.mesh as BoxMesh).size = Vector3(half * 2.0 + 4.4, 0.16, 1.6)
-		slab.rotation.x = face * 0.6
-	var ridge := _part(sc._cyl(0.14, 0.14, half * 2.0 + 4.6, 8), timber, Vector3(0, 10.2, 0), g)
-	ridge.rotation.z = PI * 0.5
-	for ex: float in [-1.0, 1.0]:
-		var fin := SphereMesh.new()
-		fin.radius = 0.2
-		fin.height = 0.4
-		_part(fin, gold, Vector3(ex * (half + 2.35), 10.2, 0), g)
-	# emblem: a carved home (house + heart of flame) in a golden ring, hung from the tie beam on both faces
-	var ring := TorusMesh.new()
-	ring.inner_radius = 0.66
-	ring.outer_radius = 0.84
-	var rm := _part(ring, gold, Vector3(0, 6.95, 0), g)
-	rm.rotation.x = PI * 0.5
-	var disc := _part(sc._cyl(0.66, 0.66, 0.1, 24), cream, Vector3(0, 6.95, 0), g)
-	disc.rotation.x = PI * 0.5
-	for face: float in [-1.0, 1.0]:
-		var hb := _part(BoxMesh.new(), teal, Vector3(0, 6.8, face * 0.08), g)
-		(hb.mesh as BoxMesh).size = Vector3(0.56, 0.4, 0.06)
-		var hr := PrismMesh.new()
-		hr.size = Vector3(0.78, 0.36, 0.06)
-		_part(hr, roof, Vector3(0, 7.18, face * 0.08), g)
-		var fl := SphereMesh.new()
-		fl.radius = 0.1
-		fl.height = 0.26
-		_part(fl, glow, Vector3(0, 6.76, face * 0.12), g)
-	for cx: float in [-0.3, 0.3]:
-		_part(sc._cyl(0.02, 0.02, 0.2, 5), iron, Vector3(cx, 7.72, 0), g)
-	# cloth pennants along the tie beam
-	var cols := [Color("d9737a"), Color("f4e8cf"), Color("5fa8a0"), Color("e2b04a")]
-	var k := 0
-	var px := -half + 0.75
-	while px < half - 0.7:
-		if absf(px) > 1.05:
-			var pn := PrismMesh.new()
-			pn.size = Vector3(0.34, 0.62, 0.03)
-			var pm := _part(pn, _toon(cols[k % cols.size()]), Vector3(px, 7.33 - (0.0 if k % 2 == 0 else 0.07), 0), g)
-			pm.rotation.z = PI
-			k += 1
-		px += 0.44
-	# flagstone apron through the gate
-	var apron := _part(BoxMesh.new(), _stand_mat("flagstone", Color(1, 1, 1), Color(0.7, 0.66, 0.6)), Vector3(0, -0.04, 0), g)
-	(apron.mesh as BoxMesh).size = Vector3(half * 2.0 - 1.9, 0.18, 7.0)
 
 ## The Visiting Board for home plots (design v12): a notice board dressed with a lantern, a mailbox and flowers.
 ## Home team: `var b := WorldVillage.build_visiting_board(); parent.add_child(b)`; origin at the base, front faces -Z.

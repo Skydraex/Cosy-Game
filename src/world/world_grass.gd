@@ -6,7 +6,7 @@ extends Node3D
 
 const GRASS_SHADER := preload("res://src/world/shaders/grass.gdshader")
 const TILE := 16.0
-const PER_M2 := 7.0
+const PER_M2 := 12.0
 const FADE_START := 22.0
 const FADE_LEN := 7.0
 const DROP := 52.0
@@ -84,7 +84,7 @@ func _build(t: Vector2i) -> MultiMeshInstance3D:
 		if y < Layout.WATER_Y + 0.3 or gen.normal_at(x, z).y < 0.8:
 			continue
 		# blades get shorter towards paths and the shore, taller in the meadow
-		var s := lerpf(0.75, 1.3, r2) * (1.0 + m.b * 0.25)
+		var s := lerpf(0.5, 0.85, r2) * (1.0 + m.b * 0.25)      # small blades, many of them
 		s *= lerpf(0.4, 1.0, smoothstep(2.3, 3.6, gen.path_dist_at(x, z)))
 		s *= lerpf(0.5, 1.0, smoothstep(0.6, 2.5, gen.water_sd_at(x, z)))
 		var a := r3 * TAU
