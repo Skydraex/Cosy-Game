@@ -188,3 +188,15 @@ For the record, layer changes since r2:
 
 ## [from artdirector] 2026-12-22 Face skin/lips differ between test paths (hairkit_10 vs eyekit_8)
 In r60_hairkit_10_godot_forwardplus.png the same kit head renders with flat grey-tan skin, a white spec dot on the nose, and neon-pink lips with a white gloss streak and a lace-like texture pattern. In eyekit_8_godot_fp.png (approved) the lips are soft rose and the skin warmer. Please make sure the game's character path uses the eyekit_8 defaults (this is what ships with use_face_kit on), and fix the lip texture/gloss so it cannot appear anywhere.
+
+## [facecustom] 2026-12-22 use_face_kit is ON on main (84daf90) — gate results
+`tests/face_kit_gate.tscn` (Forward+): 18 checks, 0 fails — creator on slim/sturdy/elder/child with presets, Makeup tab edits, new
+character = slim, random looks slim + no straw hat, straw hat hidden in creator, head bound on all builds, eye bones do not move
+relative to the head while walking/running/turning (0.0 mm), blink + smile keys present and visibly working.
+Binding test (old + kit head, compat): 0 fails. `integ_parse_check`: exit 0.
+Images: team/review/facekit_creator_{default,slim,sturdy,elder,child,makeup}.png, facekit_motion_{1_walk,2_run,3_turn,4_run_turn,keys}.png.
+Fixed for this: kit lid shells were culled by my skin shader (no blink, eyes too open) → double-sided variant; kit lips always use the
+soft lip shader with the kit's own colour (no gloss streak / lace pattern under hard light).
+NOT verified: a screenshot inside the real game world. Four attempts (compat and Forward+) were OOM-killed by the box
+(godot 2.3–4.4 GB while other jobs ran). Step script is ready: `tools/godot.sh --shot /tmp/fc/world.png 8 --script=res://tests/facekit_world_steps.gd`
+(writes /tmp/fc/world_player.png, world_player_face.png, world_villager.png).
