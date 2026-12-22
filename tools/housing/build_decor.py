@@ -371,7 +371,6 @@ def build_bed(seed=21):
         dx, dz = v.co.x / 0.39, (v.co.z - (hz + 0.36)) / 0.22
         v.co.y = 0.72 + (v.co.y - 0.72) * (1.0 - 0.55 * min(1.0, max(abs(dx), abs(dz)) ** 2.5)) * 1.15
     p.add(pil, rgb("#fbf6ec"), mat="hs_cloth", jitter=0.0, sharp=80.0)
-    p.add(rbox((0.4, 0.14, 0.3), (0.3, 0.8, hz + 0.2), 0.065, 3, rot=(20, 24, 0)), rgb("#e9c9c2"), mat="hs_cloth", jitter=0.0, sharp=80.0)
     return p
 
 

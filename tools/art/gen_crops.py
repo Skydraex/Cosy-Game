@@ -391,18 +391,18 @@ def berry(m, s=0.07, loc=(0, 0, 0), col="strawberry", hang=True, seeds=False):
     big = s > 0.1      # the bag/icon berry: a properly round, plump heart shape
     if big:
         prof = []
-        for i in range(15):
-            t = i / 14
+        for i in range(33):
+            t = i / 32
             rr = s * 1.08 * (math.sin(math.pi * t ** 0.58) ** 0.8) * (0.5 + 0.5 * t)
-            prof.append((0.0 if i in (0, 14) else rr, s * 1.5 * t))
-        bm = lathe(prof, 28)
+            prof.append((0.0 if i in (0, 32) else rr, s * 1.5 * t))
+        bm = lathe(prof, 48)
     else:
         prof = [(0, 0), (s * 0.35, s * 0.15), (s * 0.75, s * 0.6), (s * 0.95, s * 1.05), (s * 0.8, s * 1.35), (s * 0.4, s * 1.5), (0, s * 1.52)]
         bm = lathe(prof, 12)
     if hang:
         xf(bm, loc=(0, 0, -s * 1.5))
     xf(bm, loc=loc)
-    m.add(bm, col, sharp=85.0 if big else 40.0)
+    m.add(bm, col, mat="gloss" if big else "matte", sharp=89.0 if big else 40.0)
     top = (loc[0], loc[1], loc[2] if hang else loc[2] + s * 1.5)
     if big:      # leafy cap: two rings of soft curved sepals + a little stalk
         for i in range(7):

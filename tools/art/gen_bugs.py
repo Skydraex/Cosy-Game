@@ -16,24 +16,36 @@ def eyes(m, y, z, r, sep, col="eye"):
         m.add(sphere(r * 0.3, 6, 4, loc=(sx * sep + sx * r * 0.2, y + r * 0.75, z + r * 0.35)), "eye_hi", grad=False)
 
 
-def antennae(m, base_y, z, length, sep=0.03, col="bug_black", knob=True, feathery=False):
+def antennae(m, base_y, z, length, sep=0.03, col="bug_leg", knob=True, feathery=False):
+    if col == "bug_black":
+        col = "bug_leg"
     for sx in (-1, 1):
-        pts = [(sx * sep, base_y, z), (sx * (sep + length * 0.25), base_y + length * 0.45, z + length * 0.6), (sx * (sep + length * 0.5), base_y + length * 0.7, z + length * 0.85)]
-        m.add(tube(pts, radius=0.008, segs=4), col)
+        pts = [(sx * sep, base_y, z), (sx * (sep + length * 0.12), base_y + length * 0.25, z + length * 0.35),
+               (sx * (sep + length * 0.25), base_y + length * 0.45, z + length * 0.6), (sx * (sep + length * 0.38), base_y + length * 0.6, z + length * 0.76),
+               (sx * (sep + length * 0.5), base_y + length * 0.7, z + length * 0.85)]
+        m.add(tube(pts, radii=[0.0045, 0.0038, 0.0032, 0.0027, 0.0024], segs=8), col, sharp=80)      # tapered, half the old thickness
         if knob:
-            m.add(sphere(0.018, 6, 4, loc=pts[-1]), col)
+            m.add(sphere(0.011, 14, 9, loc=pts[-1], scale=(1, 1.3, 1)), col, mat="gloss")
         if feathery:
             m.add(leaf(length * 0.7, length * 0.35, 0.006, 3, bend=0, fold=0.0, rot=(60, 0, -sx * 25), loc=pts[0]), "moth_body")
 
 
-def legs(m, z, y0, spread, n=3, col="bug_black", r=0.008):
+def legs(m, z, y0, spread, n=3, col="bug_leg", r=0.008):
+    """Tapered, jointed legs: thick at the hip, a knee, fine at the foot (dark brown, not black rods)."""
+    if col == "bug_black":
+        col = "bug_leg"
+    r = r * 0.5
     for i in range(n):
         y = y0 + (i - 1) * spread
         for sx in (-1, 1):
-            m.add(tube([(sx * 0.02, y, z), (sx * 0.07, y + (i - 1) * 0.015, z + 0.02), (sx * 0.1, y + (i - 1) * 0.03, 0.0)], radius=r, segs=4), col)
+            hip, knee, foot = (sx * 0.02, y, z), (sx * 0.07, y + (i - 1) * 0.015, z + 0.02), (sx * 0.1, y + (i - 1) * 0.03, 0.0)
+            mid1 = tuple((hip[k] + knee[k]) / 2 for k in range(3))
+            mid2 = tuple((knee[k] * 0.45 + foot[k] * 0.55) for k in range(3))
+            m.add(tube([hip, mid1, knee, mid2, foot], radii=[r * 1.6, r * 1.3, r * 1.1, r * 0.75, r * 0.45], segs=8), col, sharp=80)
+            m.add(sphere(r * 1.15, 10, 6, loc=knee), col, grad=False)
 
 
-def wing_pair(m, shape_pts, col, hinge, tilt=10, thick=0.01, mat="matte", extra=None, scale=1.0):
+def wing_pair(m, shape_pts, col, hinge, tilt=10, thick=0.005, mat="matte", extra=None, scale=1.0):
     """shape_pts in 2D (x outward, y forward) for the RIGHT wing; mirrored for the left."""
     for side, g in ((RIGHT, "WingR"), (LEFT, "WingL")):
         sm = list(shape_pts)
@@ -52,7 +64,10 @@ def wing_pair(m, shape_pts, col, hinge, tilt=10, thick=0.01, mat="matte", extra=
         m.add(w, col, mat=mat, group=g, grad=False)
         if extra:
             for (cx, cy, r, c) in extra:
-                d = cyl(r * scale, r * scale, thick * 1.6, segs=18, rot=(0, -side * tilt, 0))
+                # soft painted-looking spot: a thin dome barely proud of the wing, white dots softened to a pale tint
+                r = r * 0.8
+                c = "wing_dot" if c == "white" else c
+                d = sphere(r * scale, 18, 10, scale=(1, 1, 0.12 * thick / max(r * scale, 1e-4) * 6), rot=(0, -side * tilt, 0))
                 xf(d, loc=(side * hinge[0] + side * cx * scale * math.cos(math.radians(tilt)), hinge[1] + cy * scale,
                            hinge[2] + cx * scale * math.sin(math.radians(tilt)) - thick * 0.3))
                 m.add(d, c, group=g, grad=False)

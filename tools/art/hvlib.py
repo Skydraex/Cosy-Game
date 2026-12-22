@@ -55,6 +55,7 @@ PAL = {
     "glow_green": ("#e9ff9a", "#b8f05a"), "glass": ("#cfeeff", "#a6d6f2"), "water": ("#7fd0f0", "#4aa6d6"),
     "red_paint": ("#e04a3a", "#b8322a"), "blue_paint": ("#4a8ae0", "#2f62b0"), "green_paint": ("#5ab05a", "#3a8a3e"),
     # gems/crystals with a clear root-to-tip gradient (light core/tip, saturated root)
+    "bug_leg": ("#5e4636", "#3f2e24"), "wing_dot": ("#f2f6ff", "#d9e3f4"), "fin_moon": ("#e4d8ff", "#a993e8"),
     "fish_iris": ("#f2c86a", "#d89a3a"), "pearl": ("#f4f0e6", "#c9c4d6"), "fin_koi": ("#ffb08a", "#f07a4a"),
     "strawberry_seed": ("#f6c9a0", "#e89a7a"),
     "crystal_g": ("#d9f6ff", "#4f9fdc"), "crystal_pink_g": ("#ffd0ec", "#cf5aa8"), "crystal_purple_g": ("#dcc4ff", "#7446c8"),
@@ -528,7 +529,7 @@ TEX_DIR = os.path.join(CUSTOM, "textures")
 SURF = {
     "wood": (0.6, "tile"), "endgrain": (0.0, "cap"), "bark": (1.0, "tile"), "metal": (0.4, "tile"), "metal_soft": (0.4, "tile"),
     "leather": (0.3, "tile"), "rope": (0.12, "tile"), "cloth": (0.5, "tile"), "burlap": (0.45, "tile"),
-    "leaf": (0.0, "unit"), "foliage": (0.6, "tile"), "skin": (0.5, "tile"), "scales": (0.3, "tile"),
+    "leaf": (0.0, "unit"), "foliage": (0.6, "tile"), "skin": (0.5, "tile"), "scales": (0.42, "tile"),
     "fin": (0.0, "unit"), "stone": (0.9, "tile"), "soil": (1.6, "tile"), "paper": (0.5, "tile"), "straw": (0.4, "tile"),
     "smooth": (1.0, "tile"), "ceramic": (0.6, "tile"), "crust": (0.35, "tile"), "shell": (0.0, "unit"), "wing": (0.0, "unit"),
 }

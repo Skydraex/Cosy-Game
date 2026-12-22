@@ -246,18 +246,19 @@ def skin():
 
 
 def scales():
-    rows = 22
+    """Soft overlapping scales: gentle rim shading, no bright dot per scale (AD r65: not bubble wrap)."""
+    rows = 16
     yy = Y * rows
     row = np.floor(yy)
     xx = X * rows * 0.75 + (row % 2) * 0.5
     fx = xx % 1.0 - 0.5
     fy = yy % 1.0
-    d = np.sqrt(fx ** 2 + (fy - 0.15) ** 2)
-    sc = np.clip(1 - d * 1.6, 0, 1)
-    rim = np.exp(-((d - 0.55) / 0.06) ** 2)
-    h = sc * 0.35 - rim * 0.12
-    alb = 0.9 + sc * 0.07 - rim * 0.035 + fbm(4, 2, seed=121) * 0.03
-    save("scales", tint(alb, (1.0, 1.0, 1.0), (0.97, 0.99, 1.0)), h, 0.4, nstrength=1.4)
+    d = np.sqrt(fx ** 2 + (fy - 0.2) ** 2)
+    rim = np.exp(-((d - 0.58) / 0.1) ** 2)
+    sc = np.clip(1 - d * 1.3, 0, 1) ** 2
+    h = sc * 0.12 - rim * 0.06 + fbm(6, 2, seed=122) * 0.02
+    alb = 0.95 + sc * 0.02 - rim * 0.025 + fbm(4, 2, seed=121) * 0.025
+    save("scales", tint(alb, (1.0, 1.0, 1.0), (0.97, 0.99, 1.0)), h, 0.4, nstrength=0.7)
 
 
 def fin():

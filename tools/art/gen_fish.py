@@ -178,6 +178,12 @@ def fish(name, L, H, W, body, belly, fin, patterns=(), tail="fork", dorsal="roun
         c = _mix(c_belly, c, _ss(-0.34, -0.06, zr))                           # soft pale belly
         if sheen is not None:
             c = _mix(c, sheen, 0.35 * math.exp(-((zr - 0.05) / 0.12) ** 2) * (1 - _ss(0.3, 0.45, abs(yr))))   # lateral shimmer
+        # gill cover: a soft curved shadow that follows the body, a lighter cheek in front of it
+        gy = 0.215 + 0.02 * math.cos(min(1.2, abs(zr) / 0.3 * 1.15))
+        if abs(zr) < 0.36:
+            fade = 1 - _ss(0.22, 0.36, abs(zr))
+            c = [x * (1 - 0.13 * fade * math.exp(-((yr - gy) / 0.012) ** 2)) for x in c]
+            c = _mix(c, [min(1.0, x * 1.1) for x in c], fade * _ss(gy, gy + 0.03, yr) * (1 - _ss(gy + 0.07, gy + 0.14, yr)))
         k = 0.93 + 0.1 * _ss(-0.5, 0.45, yr)                                  # a little brighter toward the head
         nose = _ss(0.4, 0.5, yr)
         c = _mix(c, [min(1.0, x * 1.08) for x in c], nose * 0.5)
@@ -216,7 +222,11 @@ def fish(name, L, H, W, body, belly, fin, patterns=(), tail="fork", dorsal="roun
                 m.add(sphere(H * 0.05, 8, 5, loc=tuple(co), scale=(0.4, 1.2, 0.8)), scutes, mat="gloss")
     nose_y = L * 0.5
     tail_y = -L * 0.5
-    c_fin, c_edge = _pc(fin), _mix(_pc(fin), [1.0, 1.0, 1.0], 0.55)
+    c_fin = _pc(fin)
+    lift = 0.25 if fin_mat in ("shine", "glow") else 0.5        # glowing fins: keep their colour so they don't blow out to white
+    c_edge = _mix(c_fin, [1.0, 1.0, 1.0], lift)
+    mx_ = max(c_edge)
+    c_edge = [min(1.0, mx_ - (mx_ - x) * 1.25) for x in c_edge]    # a touch more saturated at the rim: reads as light through the fin
     # tail fin
     if tail == "fork":
         pts = [(0, 0.07), (-0.2, 0.3), (-0.46, 0.56), (-0.5, 0.46), (-0.3, 0.12), (-0.24, 0.0), (-0.3, -0.12), (-0.5, -0.46), (-0.46, -0.56), (-0.2, -0.3), (0, -0.07)]
@@ -260,14 +270,7 @@ def fish(name, L, H, W, body, belly, fin, patterns=(), tail="fork", dorsal="roun
         m.add(sphere(er * 0.74, 16, 10, loc=(ex + sx * er * 0.2, L * 0.343, zc + H * 0.1), scale=(0.6, 1, 1)), "fish_iris", mat="gloss", grad=False)
         m.add(sphere(er * 0.5, 14, 8, loc=(ex + sx * er * 0.34, L * 0.345, zc + H * 0.1), scale=(0.55, 1, 1)), "eye", mat="gloss", grad=False)
         m.add(sphere(er * 0.2, 8, 6, loc=(ex + sx * er * 0.56, L * 0.36, zc + H * 0.155)), "eye_hi", mat="glow", grad=False)
-    # gill cover: a soft raised crescent
-    for sx in (-1, 1):
-        arc = []
-        for i in range(9):
-            a = -1.15 + 2.3 * i / 8
-            co, nr = surface_x(L * 0.215 + math.cos(a) * L * 0.02, zc + H * 0.3 * math.sin(a), sx)
-            arc.append(tuple(co + nr * H * 0.004))
-        m.add(tube(arc, radii=[H * 0.004] + [H * 0.013] * 7 + [H * 0.004], segs=6), body, mat=body_mat, grad=False)
+    # gill cover: painted into the body (soft shadow line + lighter cheek), so the fish reads as one piece
     if snout:
         sn = lathe([(H * 0.13, 0), (H * 0.11, L * snout * 0.5), (H * 0.06, L * snout * 0.9), (0, L * snout)], 14, rot=(-90, 0, 0), loc=(0, nose_y - L * 0.06, zc - H * 0.02))
         for v in sn.verts:
@@ -317,7 +320,7 @@ FISH = {
                              [("back", "iron_dark", 0.2), ("stripe", "fish_silver", -0.05, 0.07)], tail="fork", whiskers=True, scutes="pearl", snout=0.13, dorsal_len=0.2,
                              sheen=_pc("star_blue")),
     # rare: moonfish, pale shimmering body with glowing moon-spots and glowing veil fins
-    "moonfish": lambda: fish("moonfish", 0.6, 0.38, 0.4, "moonfish", "fish_belly", "starglow",
+    "moonfish": lambda: fish("moonfish", 0.6, 0.38, 0.4, "moonfish", "fish_belly", "fin_moon",
                              [("back", "starsteel", 0.3), ("dots", "star_blue", 7, 11, 0.06, "glow")], tail="flow", dorsal="sail", body_mat="shine", fin_mat="shine",
                              sheen=_pc("white")),
     # rare: sunscale, molten gold gradient with glowing sun-scales and a sail fin
