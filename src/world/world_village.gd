@@ -94,6 +94,7 @@ func build(scenery: WorldScenery, parent: Node3D) -> void:
 	_starfall_ruin()
 	_chat_spots()
 	_plaza_pockets()
+	_plaza_foreground()
 
 # ------------------------------------------------------------------------------------------ helpers
 func _mark(n: String, p: Vector3, yaw := 0.0, keep_y := false) -> void:
@@ -355,7 +356,7 @@ func _hearth() -> void:
 	var hs := decor("hearth_shrine", c, 0.0, false)     # Lookdev rebuilt it at landmark size (4.5 m wide, 3.4 m tall)
 	if hs:
 		hearth_flame = hs.find_child("Flame", true, false) as Node3D
-		_tame_glow(hs, 1.3)
+		_tame_glow(hs, 0.75)
 		_hearth_fx()
 		sc._add_cylinder(c, 2.3, 1.2)
 		sc.spawns.occupy(c.x, 0, c.z, 4.5)
@@ -398,7 +399,7 @@ func _hearth() -> void:
 
 func _hearth_fx() -> void:
 	hearth_light = OmniLight3D.new()
-	hearth_light.light_color = Color(1.0, 0.55, 0.25)
+	hearth_light.light_color = Color(1.0, 0.48, 0.18)
 	hearth_light.omni_range = 7.0
 	hearth_light.light_energy = 0.3
 	hearth_light.position = HEARTH_POS + Vector3(0, 1.4, 0)
@@ -870,6 +871,26 @@ func _dais() -> void:
 	body.add_child(cs)
 	body.add_to_group("world_nav_source")
 
+## AD r69: the south-east cobbles between the help board and the south lane were bare in the plaza frames: a small seating
+## vignette (bench facing the fountain, flower bed behind it, globe lamp, two pots).
+func _plaza_foreground() -> void:
+	var bp := Vector3(6.4, 0, 12.6)
+	if _free(bp, 1.0):
+		decor("bench", bp, face_yaw(bp, Vector3.ZERO), true)
+		_take(bp, 1.1)
+		_mark("plaza_bench_5", bp - bp.normalized() * 0.15, face_yaw(bp, Vector3.ZERO))
+	var fb := bp + bp.normalized() * 1.5
+	if _free(fb, 1.0):
+		decor("raised_bed", fb, face_yaw(fb, Vector3.ZERO) + PI * 0.5, true)
+		_take(fb, 1.2)
+	var lp := bp + Vector3(1.8, 0, -1.0)
+	if _free(lp, 0.4):
+		_globe_lamp(lp)
+	for pp in [bp + Vector3(-1.4, 0, 0.6), bp + Vector3(1.3, 0, 0.9)]:
+		if _free(pp, 0.4):
+			decor("flower_pot" if pp.x < bp.x else "flower_pot_yellow", pp, _rng.randf() * TAU, true)
+			_take(pp, 0.4)
+
 func _topiary_kind(kind: String, p: Vector3, s: float) -> void:
 	if decor(kind, p, _rng.randf() * TAU, true, null, s) == null:
 		_topiary(p, s)
@@ -998,7 +1019,7 @@ func _tavern_patio() -> void:
 	_mark("tavern_patio", door + f * 1.6)
 	for i in 3:
 		markers["tavern_patio_%d" % (i + 1)] = markers["tavern_table_%d" % (i + 1)]
-	decor("bunting", door + f * 2.6 + along * 3.0, atan2(along.x, along.z) + PI * 0.5)
+	# (no bunting across the patio: its pole stood in the middle of the south street, AD r69)
 
 func _herb_garden() -> void:
 	var f: Dictionary = _b("home_2")
