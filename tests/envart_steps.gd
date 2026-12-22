@@ -25,6 +25,10 @@ static func _set_files(set_name: String) -> Array:
 			out.append(ENV + "buildings/wardrobe_booth.glb")
 			out.append(ENV + "decor/mirror_standing.glb")
 			out.append(ENV + "decor/station_sign.glb")
+			out.append(ENV + "buildings/home_gate.glb")
+			out.append(ENV + "decor/lantern_row.glb")
+			out.append(ENV + "trees/scenery_broadleaf_a.glb")
+			out.append(ENV + "trees/scenery_fir.glb")
 		"hero_bld":
 			for s in ["florist", "general_store", "blacksmith"]:
 				out.append(ENV + "buildings/%s.glb" % s)
@@ -271,7 +275,19 @@ static func _hero_shots(tree: SceneTree, stage: Node3D, files: Array, raw: bool)
 			"close": [Vector3(c.x + 1.2, 2.0, a.position.z - 3.2), Vector3(c.x - 0.2, 1.7, a.position.z + 0.5)],
 			"side": [Vector3(a.end.x + h * 0.7, h * 0.55, a.position.z - h * 0.75), Vector3(c.x, h * 0.38, c.z)],
 		}
+		var only := OS.get_environment("ENVART_HEROVIEWS")
+		# 1.86 m player-height figure beside every hero model
+		var fig := MeshInstance3D.new()
+		var cap := CapsuleMesh.new()
+		cap.radius = 0.24
+		cap.height = 1.86
+		fig.mesh = cap
+		fig.material_override = Lookdev.toon_material(Color("#E9C9A8"))
+		fig.position = Vector3(a.position.x - 0.8, 0.93, a.position.z - 1.2)
+		n.add_child(fig)
 		for v in views:
+			if only != "" and not (v in only.split(",")):
+				continue
 			cam.position = views[v][0]
 			cam.look_at(views[v][1])
 			await tree.create_timer(0.5).timeout
