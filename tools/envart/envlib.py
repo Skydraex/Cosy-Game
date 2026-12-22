@@ -37,7 +37,7 @@ MATS = {
     "leafcard": ("#ffffff", 0.9), "leafcore_fir": ("#1F4A3A", 0.95), "leafcore_autumn": ("#7A4A1E", 0.95),
     "leafcore_willow": ("#44682E", 0.95), "leafcore": ("#2E5A3A", 0.95), "leafcore_birch": ("#4A6E33", 0.95),
     "leafcore_maple": ("#6E2E1E", 0.95), "leafcore_blossom": ("#A35A72", 0.95), "leafcore_star": ("#33307A", 0.95),
-    "grass_tuft": ("#79AE48", 0.9),
+    "grass_tuft": ("#79AE48", 0.9), "rock_cliff": ("#B7A28C", 0.9),
     # stones (stone shader adds moss on top)
     "stone": ("#A6957F", 0.9), "stone_warm": ("#C9B18A", 0.9), "stone_cool": ("#A6957F", 0.9),
     "stone_dark": ("#7d7a80", 0.9), "cobble": ("#A6957F", 0.9), "stone_path": ("#C9B18A", 0.9),

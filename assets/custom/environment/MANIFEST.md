@@ -36,6 +36,13 @@ Trees (gatherable species + decorative). `<species>_stump` = cut stump; `<specie
 ## rocks
 Rocks & ore nodes. `<type>_depleted` = low rubble left after mining.
 
+- `rocks/boulder_l.glb` — Scenery boulder cluster ~3.5 m.
+- `rocks/boulder_m.glb` — Scenery boulder cluster ~1.6 m.
+- `rocks/boulder_s.glb` — Scenery boulder ~0.6 m (rock_cliff material: stone shader + rock texture, moss on top).
+- `rocks/cliff_a.glb` — Modular cliff wall 8 × 6 m (chunky stepped strata, mossy top; back is meant to be buried in the slope).
+- `rocks/cliff_b.glb` — Modular cliff wall 10 × 9 m.
+- `rocks/cliff_c.glb` — Modular cliff wall 12 × 12 m.
+- `rocks/cliff_corner.glb` — Cliff outer-corner stack, ~7 m.
 - `rocks/copper.glb` — Mining t1: warm rock with copper veins and nuggets.
 - `rocks/copper_depleted.glb` — mined-out copper rubble.
 - `rocks/crystal.glb` — Mining t4: lavender rock with glowing cyan + pink crystals.
@@ -64,7 +71,7 @@ Village buildings & landmarks (origin base centre, door/front faces -Z, real sca
 - `buildings/fishing_hut.glb` — Barnaby's fishing hut on stilts + 9 m pier towards -Z over the water (floor +0.5, posts to y=-2.5), nets, buoy, lantern.
 - `buildings/florist.glb` — Juniper's flower shop: green plaster, plum roof, greenhouse on -X, tiered plant stand, climbing roses.
 - `buildings/general_store.glb` — Fennick's market hall: open stone arcade with stock, blue timber hall above, bell cupola, coin sign.
-- `buildings/home_gate.glb` — The Hearth Gate (grand arch to the home plots): clear opening 5.0 × 6.4 m, 9.9 m to ridge, 9.2 m wide + wing walls to ±7.3 m. Children Body, Lantern (5 hanging + 4 bracket lanterns: add warm OmniLights), Emblem. 39k tris.
+- `buildings/home_gate.glb` — The Hearth Gate (home-plot entrance): fieldstone piers, curved oak arch, timber-framed gatehouse with a front gable; clear opening 4.0 × 5.4 m, ~10.6 m to ridge, wing walls to ±8 m. Children Body, Lantern (4 globes).
 - `buildings/lamp_post.glb` — Curly iron lamp post with hanging lantern. Child 'Lantern' — put an OmniLight there (~(0.95, 2.6, 0)).
 - `buildings/library.glb` — Orrin's library + observatory tower (+X) with brass-ribbed dome, telescope and star finial. 12 m.
 - `buildings/market_stall.glb` — Shop stall (Layout.SHOP): striped red/cream awning with scalloped valance, baskets of produce, coin sign. Customers at -Z.
@@ -109,6 +116,10 @@ Decor props (origin base centre, front -Z).
 - `decor/fountain.glb` — Plaza centrepiece: tiered cream-stone fountain with gold trim, water bowls (water shader), spout jet, splash rings, lily pads.
 - `decor/fountain_grand.glb` — HERO plaza fountain (owner P15): 3 tiers, 6.3 m tall, basin Ø 8.6 m with sit-height coping, apron Ø 10.5 m. Children Body, Water (hide = dry state), Flowers. 25k tris.
 - `decor/garden_arch.glb` — Rose-covered white garden arch (walk through along Z).
+- `decor/grass_clump_l0.glb` — Grass clump near LOD: 28 blades, 0.9 m footprint, UV.y = blade height 0..1 (World's grass shader). Child Grass.
+- `decor/grass_clump_l1.glb` — Grass clump mid LOD: 12 wider blades.
+- `decor/grass_clump_l2.glb` — Grass clump far LOD: 5 wide blades.
+- `decor/grass_clump_tall.glb` — Tall seeded grass tuft (0.6–0.95 m) for path edges and meadows.
 - `decor/grass_tuft.glb` — Grass tuft.
 - `decor/hay_bale.glb` — Square hay bale.
 - `decor/hay_round.glb` — Round hay bale.
@@ -120,10 +131,10 @@ Decor props (origin base centre, front -Z).
 - `decor/lamp_globe.glb` — Wrought-iron plaza lamp with a glowing globe (child 'Lantern': add an OmniLight).
 - `decor/lantern.glb` — Hanging lantern (child 'Lantern', hang point at top).
 - `decor/lantern_post.glb` — Short wooden post with a hanging lantern.
-- `decor/lantern_row.glb` — 8 m row of 7 hanging paper lanterns between two 4.4 m posts (x = ±4). Children Body, Lantern.
-- `decor/lantern_swag.glb` — Same 8 m lantern rope without posts: span it between buildings/eaves (ends at x = ±4, y 4.2 m).
+- `decor/lantern_row.glb` — 8 m run of 5 globe lamps on a wrought-iron rail between two iron posts (x = ±4, 4.4 m). Children Body, Lantern.
 - `decor/lily_pads.glb` — Lily pads with a pink water lily (float at water level).
 - `decor/log_pile.glb` — Stacked log pile.
+- `decor/low_wall.glb` — Sit-on wall 3 × 0.5 m.
 - `decor/mailbox.glb` — Blue mailbox with red flag.
 - `decor/mirror_standing.glb` — Full-length standing mirror 1.0×2.15 m, glass faces -Z; material `mirror` -> Lookdev mirror shader.
 - `decor/mushrooms_brown.glb` — Brown mushroom cluster.
@@ -134,11 +145,14 @@ Decor props (origin base centre, front -Z).
 - `decor/picnic_blanket.glb` — Checked picnic blanket with basket.
 - `decor/picnic_table.glb` — Picnic table with checked cloth.
 - `decor/planter.glb` — Wooden planter box with flowers.
+- `decor/plaza_kerb.glb` — Straight 3 m kerb.
+- `decor/plaza_kerb_arc.glb` — 3 m arc of kerb stones for a radius-12 plaza (repeat every 14.3°).
 - `decor/pumpkin.glb` — Pumpkin.
 - `decor/pumpkin_pile.glb` — Pile of pumpkins with hay.
 - `decor/raised_bed.glb` — 2.4x1.2 m raised flower bed with coping stones; pink/purple/white clusters.
 - `decor/raised_bed_warm.glb` — Raised bed, yellow/orange/red clusters.
 - `decor/reeds.glb` — Cattails & reeds for water edges (base sinks 0.2 m).
+- `decor/retaining_wall.glb` — Fieldstone retaining wall 4 × 1.4 m with coping; tiles along X.
 - `decor/rock_cluster.glb` — Rock cluster.
 - `decor/rock_small.glb` — Small rock.
 - `decor/ruin_arch.glb` — Crumbling mossy stone arch with ivy (starfall ruin / sunken garden). 3 m opening along Z.
@@ -149,14 +163,14 @@ Decor props (origin base centre, front -Z).
 - `decor/station_sign.glb` — Carved hanging station sign, 3.1 m post, board centre (0.62, 2.05, 0), icon roundel Ø 0.56 m on ±Z (child `Icon`). No text.
 - `decor/stepping_stones.glb` — Five stepping stones (path/garden/stream), along Z.
 - `decor/stone_bollard.glb` — Stone bollard with ball top and a moss patch.
+- `decor/stone_steps.glb` — Stone steps 3 m wide, 5 risers of 0.17 m (0.85 m rise over 1.8 m), low side walls.
 - `decor/stool.glb` — Wooden stool.
 - `decor/string_lights.glb` — 6 m string of warm glowing bulbs between two poles (child 'Bulbs').
 - `decor/swing.glb` — Playground swing for Pip; child 'Seat' pivots at the top bar (rotate around X).
-- `decor/tassel_garland.glb` — 4 m rope garland with cloth tassels (ends x = ±2): hang under beams, eaves, stall fronts.
 - `decor/topiary_ball.glb` — Clipped topiary ball in a stone planter (leaf cards).
 - `decor/topiary_cone.glb` — Cone topiary in a stone planter.
 - `decor/topiary_double.glb` — Two-ball topiary on a stem in a stone planter.
 - `decor/trough.glb` — Water trough.
 - `decor/urn_planter.glb` — Stone urn planter with flowers and trailing ivy.
-- `decor/wall_lantern.glb` — Iron bracket + paper lantern for walls/posts: root at origin, arm to -Z. Mount at ~2.6–3.3 m. Child Lantern.
+- `decor/wall_lantern.glb` — Globe lamp on a wrought-iron scroll bracket: root at origin, arm to -Z; mount at 2.6–3.3 m. Child Lantern.
 - `decor/waystone.glb` — Main-quest waystone: tall mossy standing stone with a glowing star rune.
