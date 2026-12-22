@@ -239,7 +239,7 @@ static func _tint(mi: MeshInstance3D, slot: String, look_: Dictionary, entry: Di
 		if role.begins_with("kit_"):
 			if role == "kit_brow" and src is BaseMaterial3D:      # brows = hair colour darkened
 				var bm := (src as BaseMaterial3D).duplicate() as BaseMaterial3D
-				bm.albedo_color = Color.html(String(look_.get("hair_color", cat.get("defaults", {}).get("hair_color", "#7a4a2c")))) * 0.6
+				bm.albedo_color = Color.html(String(look_.get("hair_color", cat.get("defaults", {}).get("hair_color", "#7a4a2c")))) * 0.7
 				bm.albedo_color.a = 1.0
 				mi.set_surface_override_material(si, bm)
 			continue

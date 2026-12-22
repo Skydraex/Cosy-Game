@@ -29,7 +29,7 @@ def head_weights(body, names=("Head", "Jaw", "LeftEye", "RightEye")):
     return w
 
 
-def build_kit(build="soft", iris="green", skin=(0.82, 0.44, 0.31), hair=(0.105, 0.052, 0.034), cut=True):
+def build_kit(build="soft", iris="green", skin=(0.82, 0.44, 0.31), hair=(0.125, 0.064, 0.042), cut=True):
     import pickle
     import cleanhead as CH
     from mathutils import Vector
@@ -211,7 +211,7 @@ def build_kit(build="soft", iris="green", skin=(0.82, 0.44, 0.31), hair=(0.105, 
         obs["LashLower" + F.side] = FK.build_lower_lash(F, M["lash_lower"])
     for o in FK.build_brows(frames, bvh, M["brow"]):
         obs[o.name] = o
-    obs["Teeth"] = FK.build_teeth(co_def, L, [M["teeth"], M["mouth_in"]])
+    obs["Teeth"] = FK.build_teeth(co_def, L, [M["teeth"], M["mouth_in"], M["tongue"]])
     # ---- back to the build's real size
     un = lambda P: piv + (np.asarray(P, np.float64) - piv) / g
     for o in obs.values():

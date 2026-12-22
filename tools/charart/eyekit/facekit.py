@@ -807,6 +807,8 @@ def lid_keys(F):
         "soft_smile": (lambda t: up(t) - 1.2 * su(t), lambda t: lo(t) + 2.5 * sl(t), False),
         "surprised": (lambda t: up(t) + 6.0 * su(t), lambda t: lo(t) - 1.5 * sl(t), False),
         "sad": (lambda t: up(t) - 2.0 * su(t) - 2.0 * np.asarray(t), lambda t: lo(t) + 0.5 * sl(t), False),
+        "look_u": (lambda t: up(t) + 5.0 * su(t), lambda t: lo(t) + 2.0 * sl(t), False),
+        "look_d": (lambda t: up(t) - 7.0 * su(t), lambda t: lo(t) - 3.0 * sl(t), False),
         "wink": blink if left else rest,
         "smirk": (lambda t: up(t) - 1.0 * su(t), lambda t: lo(t) + 3.0 * sl(t), False) if left else rest,
     }
@@ -1217,7 +1219,7 @@ def kit_materials(skin=(0.93, 0.68, 0.55), hair=(0.30, 0.17, 0.10), iris="green"
     M["skin"] = principled("skin", skin, 0.62, vcol=True, sss=0.35, spec=0.30)
     M["eye_sclera"] = principled("kit_sclera", (1, 1, 1), 0.15, tex=EYE_T + "/sclera.png", spec=0.3)
     M["eye"] = principled("kit_iris", (1, 1, 1), 0.35, tex=EYE_T + f"/iris_{iris}.png", spec=0.2)
-    M["eye_cornea"] = principled("kit_cornea", (1, 1, 1), 0.0, transmission=1.0, ior=1.12, spec=0.6, alpha=1.0)
+    M["eye_cornea"] = principled("kit_cornea", (1, 1, 1), 0.03, spec=0.5, alpha=0.06)     # same faint glossy shell as in Godot (a refracting lens made the pupil change with gaze)
     M["eye_catchlight"] = principled("kit_catchlight", (1, 1, 1), 0.5, tex=EYE_T + "/catchlight_big.png", alpha_tex=True,
                                      emission=2.5)
     M["eye_catchlight2"] = principled("kit_catchlight_small", (1, 1, 1), 0.5, tex=EYE_T + "/catchlight_small.png", alpha_tex=True,
@@ -1228,7 +1230,8 @@ def kit_materials(skin=(0.93, 0.68, 0.55), hair=(0.30, 0.17, 0.10), iris="green"
     M["lash_lower"] = principled("kit_lash_lower", (1, 1, 1), 0.6, tex=EYE_T + "/lash_lower.png", alpha_tex=True, spec=0.1)
     M["brow"] = principled("kit_brow", hair, 0.7, tex=FACE_T + "/brow.png", alpha_tex=True, spec=0.15)
     M["facepaint"] = principled("kit_facepaint", (1, 1, 1), 0.5, tex=FACE_T + "/facepaint.png", alpha_tex=True, spec=0.45)
-    M["teeth"] = principled("kit_teeth", (0.93, 0.90, 0.86), 0.35, spec=0.4)
+    M["teeth"] = principled("kit_teeth", (0.90, 0.87, 0.82), 0.45, vcol=True, spec=0.3)
+    M["tongue"] = principled("kit_tongue", (0.62, 0.24, 0.26), 0.5, spec=0.3)
     M["mouth_in"] = principled("kit_mouth", (0.20, 0.045, 0.055), 0.6, spec=0.2)
     M["lips"] = principled("kit_lips", (1, 1, 1), 0.3, tex=FACE_T + "/lips.png", alpha_tex=True, spec=0.6,
                            rough_tex=FACE_T + "/lips_rough.png", coat=0.35)
@@ -1604,17 +1607,30 @@ def build_teeth(co, L, mats):
     ok = ~np.isnan(sy)
     sy = np.interp(xs, xs[ok], sy[ok])
     V, Fc, mi = [], [], []
-    # teeth: 3 rows (top, front bulge, biting edge), set 4.5 mm behind the lip seam, following the dental arch
-    arch = 0.010 * (xs / (0.8 * hw)) ** 2
-    rows = [(0.0065, 0.0060), (0.0010, 0.0045), (-0.0050, 0.0052)]
-    for dz_, dy_ in rows:
+    # upper teeth: a curved arch (dental arc in depth), rounded front (4 rows), scalloped biting edge = separate teeth,
+    # shaded darker toward the corners and the gum line by vertex colour; small: only the lower ~4 mm ever shows
+    nt = 8                                     # teeth across
+    xs = np.linspace(-0.74, 0.74, nt * 4 + 1) * hw
+    sy = np.interp(xs, np.linspace(-0.80, 0.80, 21) * hw, sy)
+    u = xs / (0.74 * hw)
+    arch = 0.013 * u ** 2
+    ph = (np.arange(len(xs)) % 4) / 4.0
+    scal = 0.0009 * np.abs(np.sin(np.pi * ph))              # gaps between teeth dip up 0.9 mm
+    groove = 0.0006 * (1 - np.abs(np.sin(np.pi * ph)))      # and sit a touch back
+    size = 1.0 - 0.35 * np.abs(u) ** 1.5                    # shorter toward the molars
+    rows = [(0.0060, 0.0064), (0.0015, 0.0044), (-0.0025, 0.0038), (-0.0058, 0.0046)]
+    tcol = []
+    for r_i, (dz_, dy_) in enumerate(rows):
         for i, x_ in enumerate(xs):
-            V.append((x_, sy[i] + dy_ + arch[i], mo[2] + dz_))
+            edge = (r_i == len(rows) - 1)
+            V.append((x_, sy[i] + dy_ + arch[i] + groove[i], mo[2] + 0.0005 + dz_ * size[i] + (scal[i] if edge else 0.0)))
+            sh = (1 - 0.30 * abs(u[i]) ** 2) * (0.80 if r_i == 0 else 1.0) * (1 - 0.25 * (1 - abs(np.sin(np.pi * ph[i]))))
+            tcol.append((sh, sh * 0.985, sh * 0.96))
     n = len(xs)
-    for j in range(2):
+    for j in range(len(rows) - 1):
         for i in range(n - 1):
-            a = j * n + i
-            Fc.append((a, a + n, a + n + 1, a + 1))
+            a_ = j * n + i
+            Fc.append((a_, a_ + n, a_ + n + 1, a_ + 1))
             mi.append(0)
     # back card (dark warm cavity) and tongue hint
     base = len(V)
@@ -1624,13 +1640,22 @@ def build_teeth(co, L, mats):
         V.append((kx_ * hw, yb - 0.006 * abs(kx_), mo[2] + z_))
     Fc.append(tuple(base + i for i in (0, 6, 5, 4, 3, 2, 1)))
     mi.append(1)
+    # tongue hint: a soft rose mound low in the cavity
+    tb = len(V)
+    for kx_, z_, y_ in ((-0.50, -0.014, 0.016), (0.50, -0.014, 0.016), (0.40, -0.023, 0.012), (0.0, -0.026, 0.010), (-0.40, -0.023, 0.012)):
+        V.append((kx_ * hw, float(np.nanmin(sy)) + y_ + 0.004, mo[2] + z_))
+    Fc.append(tuple(tb + i for i in (0, 4, 3, 2, 1)))
+    mi.append(2)
     o = mesh_obj("Teeth", np.array(V), Fc, None, mats, mi)
+    col = np.ones((len(V), 3))
+    col[:len(tcol)] = np.array(tcol)
+    set_col(o, col)
     return o
 
 
-def look_keys(obs, F, deg=18.0):
+def look_keys(obs, F, deg=16.0):
     """Eye-look keys on the eyeball parts (rigid to Head): look_l / look_r / look_u / look_d (character's left/right)."""
-    for name, (yaw, pitch) in {"look_l": (deg, 0), "look_r": (-deg, 0), "look_u": (0, deg * 0.7), "look_d": (0, -deg * 0.7)}.items():
+    for name, (yaw, pitch) in {"look_l": (deg, 0), "look_r": (-deg, 0), "look_u": (0, deg * 0.5), "look_d": (0, -deg * 0.6)}.items():
         ay, ap = math.radians(yaw), math.radians(pitch)
         for o in obs:
             P = vco(o) - F.C
