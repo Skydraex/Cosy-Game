@@ -101,6 +101,14 @@ def brick_dome(a, cx, cy, r, z0, seed=0):
 
 
 # ======================================================================================= bakery
+def _joists(a, w, d, z, side, mat="timber"):
+    L = w if side in ("front", "back") else d
+    n = int(L / 0.7)
+    for i in range(n):
+        u = -L / 2 + (i + 0.5) * L / n
+        put(a, rbox(0.18, 0.4, 0.18, bev=0.05, loc=(0, 0.05, 0)), mat, wall_mat(side, w, d, u, 0, z))
+
+
 def bakery():
     a = Asset("bakery", 104)
     a.tint_jitter = 0.04
@@ -111,7 +119,20 @@ def bakery():
     timber_frame(a, W, D, 0.65, zt, openings={"right": [(-0.6, 2.4), (1.9, 2.0)], "front": [(-1.6, 1.6), (1.8, 1.6)],
                                                "back": [(-1.6, 1.6), (1.8, 1.6)], "left": [(0, 1.4)]}, seed=5, studs=1.4, braces=False)
     quoins(a, W, D, 0.65, zt, mat="stone_block", seed=5)
-    shell2(a, W, D, zt, 4.0, "plaster_pink", "roof_terracotta", seed=5, win_r=0.6, win_z=1.3,
+    # ENV_BRIEF: plaza shops are two-storey (eaves 6.4-7.2 m, ridge 10-12 m): jettied upper floor on oak joists
+    z2 = zt + 3.0
+    W2, D2 = W + 0.5, D + 0.5
+    walls(a, W2, D2, zt, z2, "plaster_pink", seed=6, bulge=0.04)
+    for side in ("front", "back", "right"):
+        _joists(a, W2, D2, zt - 0.05, side)
+    timber_frame(a, W2, D2, zt, z2, openings={"right": [(-1.5, 1.5), (1.5, 1.5)], "front": [(-1.6, 1.5), (1.8, 1.5)],
+                                               "back": [(-1.6, 1.5), (1.8, 1.5)], "left": [(0, 1.4)]}, seed=6, studs=1.4, braces=True)
+    for u in (-1.5, 1.5):
+        framed_window(a, "right", W2, D2, u, zt + 0.85, 0.9, 1.25, shutters="door_teal", flowers=True, seed=90 + int(u))
+    for side in ("front", "back"):
+        for k, u in enumerate((-1.6, 1.8)):
+            framed_window(a, side, W2, D2, u, zt + 0.85, 0.85, 1.2, shutters="door_teal", flowers=(side == "front"), seed=94 + k)
+    shell2(a, W2, D2, z2, 4.0, "plaster_pink", "roof_terracotta", seed=5, win_r=0.6, win_z=1.3,
            mats=[("roof_terracotta", 0.92), ("roof_rose", 0.08)])
     # gable front (+X): door, shop window with awning, round loft window, sign, lantern
     plank_door(a, "right", W, D, -0.6, dw=1.6, dh=3.0, mat="door_teal", seed=5)
@@ -121,8 +142,8 @@ def bakery():
     for i in range(4):
         put(a, blob(0.13, loc=(-0.55 + i * 0.36, 0.0, 0.12), scale=(1.5, 0.8, 0.7), sub=2, amp=0.06, seed=i), "bread", M.copy(), sharp=None)
     striped_awning(a, wall_mat("right", W, D, 1.9, 0.0, 3.25), 2.2, depth=1.0, stripes=7, seed=5)
-    gz = zt + 1.3
-    Mg = wall_mat("right", W, D, 0.0, 0.0, gz)
+    gz = z2 + 1.3
+    Mg = wall_mat("right", W2, D2, 0.0, 0.0, gz)
     put(a, torus(0.55, 0.1, 28, 8, rot=(90, 0, 0), loc=(0, 0.08, 0)), "wood_honey", Mg.copy(), sharp=None)
     put(a, cyl(0.55, 0.55, 0.05, 28, rot=(-90, 0, 0), loc=(0, -0.01, 0)), "window_glow", Mg.copy())
     for ang in (0, 45, 90, 135):
@@ -135,12 +156,12 @@ def bakery():
     brick_patch(a, "front", W, D, 3.2, 0.95, cols=2, rows=2, seed=3)
     ivy_climb(a, "front", W, D, 3.4, 0.6, 3.2, seed=7)
     ivy_climb(a, "right", W, D, -2.9, 0.6, 3.6, seed=8)
-    framed_window(a, "left", W, D, 0.0, zt + 0.6, 0.8, 1.1, shutters="door_teal", flowers=False, seed=70)
+    framed_window(a, "left", W2, D2, 0.0, z2 + 0.6, 0.8, 1.1, shutters="door_teal", flowers=False, seed=70)
     # brick bread oven at the back (-X before rotation) + its own brick chimney
     brick_dome(a, -W / 2 - 1.25, -0.3, 1.45, 0.55, seed=5)
     a.add(rbox(3.0, 3.4, 0.6, bev=0.1, loc=(-W / 2 - 1.25, -0.3, 0.3)), "fieldstone")
     stone_course_chimney(a, -W / 2 - 1.25, -1.2, 1.4, 4.6, w=0.6, d=0.6, mat="brick", mortar="stone_dark", seed=9, lean=0.01)
-    stone_course_chimney(a, -1.6, -1.4, zt - 0.4, 9.6, w=1.0, d=0.9, mat="stone_block", seed=5, lean=0.012)
+    stone_course_chimney(a, -1.6, -1.4, zt - 0.4, 12.8, w=1.0, d=0.9, mat="stone_block", seed=5, lean=0.012)
     # dressing out front (+X side)
     fx = W / 2
     table = Matrix.Translation(Vector((fx + 1.4, 1.9, 0)))

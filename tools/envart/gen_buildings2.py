@@ -415,12 +415,25 @@ def florist():
     stone_plinth(a, w, d, 0.7, seed=12)
     walls(a, w, d, 0.6, zt, "plaster_green", seed=12)
     timber_frame(a, w, d, 0.6, zt, openings={"front": [(-1.2, 2.2), (1.6, 2.0)], "back": [(0, 1.4)]}, seed=12)
-    shell(a, w, d, zt, 3.3, "plaster_green", "roof_plum", seed=12)
+    # ENV_BRIEF: two-storey plaza shop (eaves >= 6.4 m): jettied upper floor on joists, upper window row
+    z2 = zt + 3.0
+    W2, D2 = w + 0.5, d + 0.5
+    walls(a, W2, D2, zt, z2, "plaster_green", seed=13)
+    for side in ("front", "back"):
+        L = W2
+        for i in range(int(L / 0.7)):
+            put(a, rbox(0.18, 0.4, 0.18, bev=0.05, loc=(0, 0.05, 0)), "timber", wall_mat(side, W2, D2, -L / 2 + (i + 0.5) * L / int(L / 0.7), 0, zt - 0.05))
+    timber_frame(a, W2, D2, zt, z2, openings={"front": [(-1.7, 1.4), (0.0, 1.4), (1.7, 1.4)], "back": [(-1.4, 1.4), (1.4, 1.4)]}, seed=13)
+    for k, u in enumerate((-1.7, 0.0, 1.7)):
+        window_arch(a, "front", W2, D2, u, zt + 0.85, 0.85, 1.2, shutters="door_teal", seed=180 + k)
+    for k, u in enumerate((-1.4, 1.4)):
+        window_arch(a, "back", W2, D2, u, zt + 0.85, 0.85, 1.2, shutters="door_teal", flowers=False, seed=184 + k)
+    shell(a, W2, D2, z2, 3.4, "plaster_green", "roof_plum", seed=12)
     door(a, "front", w, d, -1.2, mat="door_teal", seed=12)
     window_arch(a, "front", w, d, 1.6, 1.2, 1.6, 1.7, shutters=None, seed=80)
     window_arch(a, "back", w, d, 0.0, 1.3, 1.0, 1.4, shutters="door_teal", seed=81)
-    window_round(a, "right", w, d, 0, 4.9, 0.4, flowers=False)
-    chimney(a, 2.3, -1.4, 3.0, 8.0, seed=12)
+    window_round(a, "right", W2, D2, 0, z2 + 1.0, 0.4, flowers=False)
+    chimney(a, 2.3, -1.4, 3.0, 11.2, seed=12)
     # greenhouse lean-to on the left
     gx = -w / 2 - 1.5
     a.add(rbox(3.0, 4.2, 0.4, bev=0.08, loc=(gx, 0, 0.2)), "stone_warm")
