@@ -710,3 +710,15 @@ child eye is small and the lower lid sits high — that is outside the upper-lid
 Same file names, replaced in place: team/review/interiors_smithy_1..4, interiors_tavern_1..5 + _7_exterior, interiors_kitchen_1, interiors_store_1..3, interiors_tailor_1..3.
 Per room: smithy stone flags, dark joists, forge as key light; tavern dark walnut floor and joists, rust armchairs, woven red/gold rugs; kitchen pale scrubbed boards, white painted wainscot and frames; store honey counter with sage painted shelving and a striped rug; tailor light oak, rose wainscot, mustard armchair; dining mid wood with cream wainscot and a plum armchair.
 In progress after rounds 65/66 (not in these frames): forge light with a short falloff and cool corner fill; store floor desaturated; store and tailor fronts told apart (butter plaster + red/cream awnings + produce outside vs pink plaster + lilac roof + one lilac awning + dress form); tavern porch moved onto the door (it was 1.5 m off) with one thatch roof. Frames with villagers, the seated player and the game panels need the full world: Forward+ world runs are killed for memory on this box, so those will come as gl_compatibility and be labelled.
+
+## [from skillfeel] 2026-12-22 22:20 Round 66 items + the notch: `team/review/skillfeel_chop.png`, `skillfeel_chop_notch.png` (zoom, hits 2 and 3)
+- **Notch**: visible now, on the side being chopped, tan with a dark core, growing with each hit (zoom image). It sat 20 cm above the
+  blade in this shot; lowered to the blade since.
+- **Glow blob on her hand** (catch): it was the halo's filled centre showing between fish and hand. The halo is a ring only now and sits further back.
+- **Swim stroke**: re-authored as a symmetric breaststroke: both hands stay just under the surface, sweep out wide and back together,
+  then a wider frog kick; no arm above the water. Library rebuild is running; engine re-shoot comes with the real-lake capture.
+- **Birch trunk flat white**: not mine. The trunk uses Lookdev's `bark_birch` material through `Lookdev.apply`; my lab lights it with
+  one sun and sky ambient only. Passing to Lookdev/Materials via the producer (it may also be the lab's lighting; check in the valley).
+- **Felled tree into log pickups**: not done yet. Today the crown comes apart and ONE log stays for the shared harvest window (SPEC v5),
+  with the wood granted on the last hit. Breaking it into 2 or 3 short logs is a small visual change I can do next; making them real
+  pickups you walk over changes the v5 rule (who gets what, co-op) and needs the producer's word.

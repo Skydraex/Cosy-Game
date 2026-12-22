@@ -7,8 +7,8 @@ extends ResourceNode
 ## harvest window (DESIGN v5). No whole-tree wobble, no scale punches.
 
 const CHIP := Color("d7a56b")
-const FRESH_WOOD := Color("e9b571")   # cut wood: warm enough to read on pale birch bark as well as on dark oak
-const DEEP_WOOD := Color("7a4a26")
+const FRESH_WOOD := Color("dba45c")   # cut wood: warm enough to read on pale birch bark as well as on dark oak
+const DEEP_WOOD := Color("6b3f20")
 
 static var _trunk_cache: Dictionary = {}     # model path|cut -> {"c": Vector2 centre, "r": radius} in Body-mesh space
 static var _cut_mesh_cache: Dictionary = {}  # model path|cut -> ArrayMesh with everything below the cut flattened
@@ -178,7 +178,7 @@ func interact_radius() -> float:
 func _hit_point(d: Vector3) -> Vector3:
 	if _notch:
 		return global_position + _notch_c + Vector3(0, _notch_y, 0) + _notch_dir * _notch_r
-	return global_position + _trunk_c + Vector3(0, _cut_y + 0.3, 0) - d * _trunk_r
+	return global_position + _trunk_c + Vector3(0, _cut_y + 0.1, 0) - d * _trunk_r
 
 func _on_hit_fx(player, _local: bool) -> void:
 	var d := dir_from(player)
@@ -313,7 +313,7 @@ func _update_notch(depth: float) -> void:
 	if _notch == null:
 		var d := hitter_dir()
 		_notch_dir = -d if d != Vector3.ZERO else Vector3(0, 0, 1)
-		_notch_y = _cut_y + 0.3          # where the axe lands, above the root flare
+		_notch_y = _cut_y + 0.1          # where the axe lands (the shot showed +0.3 sat above the blade)
 		var surf := _surface_toward(_notch_dir, _notch_y)
 		_notch_c = surf.c
 		_notch_r = float(surf.r)
@@ -322,6 +322,7 @@ func _update_notch(depth: float) -> void:
 		add_child(_notch)
 		var mat := StandardMaterial3D.new()
 		mat.vertex_color_use_as_albedo = true
+		mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED    # the cut is painted light and shadow; in the trunk's own shade a lit patch went grey
 		mat.roughness = 0.85
 		mat.cull_mode = BaseMaterial3D.CULL_DISABLED
 		for mesh in notch_meshes():
@@ -335,7 +336,7 @@ func _update_notch(depth: float) -> void:
 		_notch.scale = Vector3(_notch_r * 1.02, 0.01, _notch_r * 1.02)
 	_notch.visible = true
 	# taller and wider with every hit; the dark core opens up as the cut gets deep
-	var h := lerpf(0.14, 0.5, depth) * clampf(_notch_r * 2.6, 0.6, 1.25)
+	var h := lerpf(0.2, 0.62, depth) * clampf(_notch_r * 2.6, 0.7, 1.25)
 	# radius stays just outside the bark on the chopped side; only the height grows
 	var rr := _notch_r * 1.02
 	var tw := _notch.create_tween()
