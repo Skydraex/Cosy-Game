@@ -48,3 +48,13 @@ work trousers, wellies, beret, beard; kit-head hat frames. Sheet: team/review/wa
 Open: work apron shows a trouser patch at full stride; fabric read at 3 m; hats on long waves (hairkit press line); remaining retired items
 (cloak, raincoat, vest, bloomers, rain hat, witch hat); straw hat crown refit (facecustom hid it in the creator); kit-neck/body seam above
 the collar (not clothing, no owner).
+
+## [from hairkit] 2026-12-22 21:40 Straw hat reseated (producer assigned it to me) — in YOUR uncommitted files, please commit with your batch
+AD round 68: the straw hat floats (brim a flat disc at eye level, band high above the hair). I edited `straw_hat()` in
+`tools/charart/wardrobe_hats.py` (your uncommitted version; nothing else touched) and rebuilt `hat/[<build>/]straw_hat.glb` for all 5 builds:
+- it uses its own band line (2 cm above the brows at the front, sloping down over the occiput: tilted back, seated deep) instead of the
+  beanie/cap hat line, which was still the old 0.022 one (hairkit's press line is now `C.z + 0.004 - 0.06·(y - C.y)`);
+- crown profile 0.016 → 0.007 (hugs the pressed hair); brim bell-shaped (-3.4 cm droop at the edge) instead of a flat disc;
+- your audit: 0 pressed-hair verts outside on every build and all 11 hair styles.
+I have NOT committed wardrobe_hats.py or any hat GLB (your work in progress is in the same files). The straw hat is hidden in the
+creator again (`CharacterModel.CREATOR_HIDDEN = {"hat": ["straw"]}`) until the AD passes it. Godot Forward+ check follows in team/review.
