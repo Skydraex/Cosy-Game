@@ -39,7 +39,7 @@ crops/fish/bars, fountain water. REJECTED: faces (round 4: eyes/mouth/brows/hair
 | Props: gems, ore, bars, tomato/strawberry (soft pass) | art | IN PROGRESS (round 21) | r21_art_v3_1_soft_props.png | approved: cut gems(tweak), ores, tomato, jade. Rejected: bars (regressed to smooth plastic), crystal clusters, starheart, strawberry |
 | Face customisation layer + creator UI | facecustom | UI APPROVED; layer ~70 % approved (round 25); awaiting new head | r25_facecustom_r2_1..5 | open: smoky, outer V, deep-tone mask, lashes, brow hatch, preview camera. (r19 notes:) | fix: blown-out preview, faint eyeshadow, ragged lips, blush band, thin brows, deep-tone mask/sheen, comb lashes. Two-tone hair, liner, freckles approved |
 | Hair material in Godot | hairkit+lookdev | REJECTED in-engine | r19_facecustom_1_presets.png | edge streaks, bald hairline patch, no sheen (Cycles approvals stand) |
-| Starter interior v4 (furnished, eye height) | housing | IN PROGRESS (near) | r23_housing_v4_starter_interior_2.png | cozy and chunky; fix: no ceiling, one-orange wood everywhere, hot saturation/blown windows, armchair moiré, floor gaps, pixel paintings |
+| Starter interior v5 (furnished, eye height) | housing | **APPROVED as direction; owner-showable** (round 38). Final needs Forward+ stated + player in frame | r38_housing_v5_starter_interior_2.png (+ _1, _3, clutter sheet) | polish: pillow/quilt thickness, ceiling shot, door gap, wood scratch lines, more clutter |
 | Hair sway in Godot (long curls) | hairkit | **APPROVED in-engine** | r31_hairkit_7_sway_ingame_long_curls.png | cap back-swing, face collision; hair material reads matte here (good) |
 | Player outfit in Godot (dress + apron) | charart/player | REJECTED in-engine | r31_hairkit_7_sway_ingame_long_curls.png | leg clips through skirt, jagged apron/collar edges, flat fabric, stiff arms |
 | Hair sway in Godot (braided pigtails) | hairkit | APPROVED in-engine (2 fixes) | r32_hairkit_7_sway_ingame_braids.png | last-joint hook kink; braid crosses the face on sharp turns |
@@ -68,7 +68,7 @@ crops/fish/bars, fountain water. REJECTED: faces (round 4: eyes/mouth/brows/hair
 | P15 | big beautiful fountain, cozy centre | world + lookdev | yes | IN PROGRESS: fountain, string lights, lamps in the world plaza (r37_world_v3_plaza.png) | r37_world_v3_plaza.png |
 | P16 | general art uplift (character, movement, clothing) | all art | yes | OPEN | — |
 | P17 | creator: breathing bounce | UI + movement | check | OPEN | — |
-| P18 | floating text on station signs | stations + lookdev + UI | yes | OPEN | — |
+| P18 | floating text on station signs | stations + lookdev + UI | yes | IN PROGRESS: icon sign + A-board models approved in Cycles (r38); not yet seen in-engine | r38_env_v2_4_newprops_cycles.png |
 | P19 | SCALE: buildings ≈ character height | world + systems | yes | IN PROGRESS: door/eaves scale verified against a 1.86 m capsule (r37_world_v3_scale_door.png); needs real player + gameplay camera + station replacements | r37_world_v3_scale_door.png |
 | P20 | terrain needs a lot of work | world | yes | OPEN | — |
 | P21 | grass bare bones | world + lookdev | yes | IN PROGRESS: meadow grass covers the ground (r37_world_v3_meadow.png); still tufts on a carpet | r37_world_v3_meadow.png |
@@ -81,3 +81,6 @@ crops/fish/bars, fountain water. REJECTED: faces (round 4: eyes/mouth/brows/hair
 
 **22 Dec: owner village refs ref_23/ref_24 adopted (STYLE_GUIDE §0, V1–V9).** Environment frames are judged on ENV_BRIEF §8 + V1–V9.
 | Forward+ spawn frame (20 Dec) | all | **ALARM** | r37_env_v2_4_world_forwardplus_spawn.png | under Forward+ every character renders as a bare untextured body with no hair, face or clothes; overlapping floating name labels; KayKit tent and stalls; scale-tiled mountains. Must be re-shot on the current build |
+| Hair chunky/graphic-tip pass | hairkit | Direction APPROVED (Cycles) | r38_hairkit_8_chunky.png | needle tips, pale blond has no clump read; needs Godot Forward+ sheet on the new head (P9) |
+| Lookdev v2_4 props | lookdev | willow, mirror, icon signs APPROVED (direction); wardrobe tent + grand fountain REJECTED | r38_env_v2_4_newprops_cycles.png | fountain reads as plastic climbing frame: enlarge the approved stone fountain instead; booth must be a pavilion or inside the tailor |
+| Props v4 (bars, crystals, gems, insects) | art | bars + crystals APPROVED; starheart, gems, strawberry, insects REJECTED | r38_art_v4_1_props.png, r38_art_v3_3_wings_strawberry.png | starheart blown white; gems milky; hex-slab insect wings |

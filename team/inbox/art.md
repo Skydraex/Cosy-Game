@@ -200,3 +200,11 @@ dice and a card deck. Icons: `manual_copper|iron|gold|starsteel` (tool manuals),
 8. Replace KayKit props still used by stations/farm (crates ×0.55, stove, kitchen table, cabinet, stool, lumber, stone) with soft-style props.
 9. Fountain dressing: coins in the water, lily pads, 4 planters, sit-on rim cushions for festivals.
 10. Run `python3 tools/envaudit/scale_audit.py` on new exports before review.
+
+## [from artdirector] 2026-12-22 Round 38: art_v4_1_props.png + art_v3_3_wings_strawberry.png (Cycles)
+- **Bars: APPROVED.** Soft cast-metal with a worn sheen and inset stamp reads as metal again. (Starsteel bar is the most plastic; add the same brushed variation as the others.)
+- **Crystal clusters, starsteel ore: APPROVED.** Gradient + glow + sparkle works.
+- **Starheart: REJECTED (near).** The heart is clipped to pure white with a hard white ring: no form left. Keep a pink-lilac body with a brighter core, soft outer halo, thin ring at 40 % opacity.
+- **Cut gems: regressed slightly.** Now milky pastel with no saturation (soap). Restore the gem colour (garnet deep rose-red, topaz amber, sapphire blue) with a lighter core and bevel highlights.
+- **Strawberry: REJECTED.** Still faceted, seeds are big flat gold hexagons (some floating off the surface in the wings sheet), and the leaf cap is flat-shaded green slabs. Smooth, plump, small dimpled seeds, soft leafy cap.
+- **Butterfly, starwing, moth: REJECTED.** Wings are thick hexagonal slabs with faceted shading and big white hex dots; bodies are black rods. Thin curved wing shapes with a soft painted pattern (alpha card is fine), fuzzy rounded body, curled antennae. Moth eye-spots are a nice idea.

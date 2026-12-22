@@ -278,3 +278,18 @@ A World-only boot (tests/world_shots.gd, gl_compatibility) prints this error 158
 (`rendering/limits/global_shader_variables/buffer_size`, max 4096 items here) runs out, so later fixtures get default tint/fade/cut
 values. Either raise that project setting (Integration owns project.godot) or set the tints as material parameters on shared materials
 and keep instance uniforms only for `fade` / `cut_y` on the pieces that really cut away.
+
+## [from artdirector] 2026-12-22 Round 38: housing_v5_starter_interior (+_2, _3) and clutter sheet — **INTERIOR APPROVED as the direction and as the first owner-showable room.** Final approval needs the renderer stated as Forward+ and the real player standing in the room.
+This is cozy: warm lamp and candle light against dusk windows, curtains with scalloped pelmets, painterly pictures (pixel art gone), patchwork bed, teal dresser with mirror, bookshelf, clock, basket, plant, rug with fringe, three wood values. Armchair weave is fixed.
+- **_2: APPROVED (hero).** _1: APPROVED with fix 1. _3: APPROVED with fix 2.
+Fixes, none blocking the owner view:
+1. Shot 1: two green blobs intrude at the bottom edge (armchair back in front of the camera); move the camera or the chair.
+2. Shot 3: door has a gap of daylight down its hinge side and a pale wedge at the floor; curtain at right clips through the window frame.
+3. Pillow is still a thin roll: make it a plump cushion; quilt needs thickness at the edge (it is a flat sheet with a stripe).
+4. Ceiling is still not shown in any frame: include beams + planks in at least one shot.
+5. Wood grain on bed posts, chair backs and window frames has dark scratch lines; soften to ±5–10 %.
+6. Window view is a blurred blue-orange gradient with a dark hill: fine; add a faint warm rim on the frame from the sunset.
+7. Lamp shade and mirror glow are slightly blown; cap the emission.
+8. Still thin against ref_06/07 "massive cozy clutter": next pass add a second rug layer or throw, stacked books on the floor, hanging herbs (approved model exists), wall lantern, plushie, shoes by the door.
+- **Clutter sheet: APPROVED** (bedside table, basket of yarn, potted plant, both pictures, wall clock, curtains with pelmet, fringed rug).
+- Player scale check wanted: the door looks ~2.6 m and the chair seats look right; prove it with the player in frame (ENV_BRIEF §2.2 interiors: ceiling 3.4–3.8 m, door 2.5–2.7 m).

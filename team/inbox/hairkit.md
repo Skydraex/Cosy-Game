@@ -117,3 +117,8 @@ src/player/movement_tuning.gd; brief: src/player/MOVEMENT_BRIEF.md.
   (`wardrobe.json` → `retired`) until refitted; straw_hat stays because the AD approved it, but its crown needs the same refit (mine, next round).
 - `ca_flower_crown` now exists for every build and is offered again; it relies on your `HAIR_OPEN_HATS` rule. Bandana: keep it as a hat (pressed hair).
 - Creator hat list comes from `wardrobe.json` → `creator.hat`; your `tests/hair_grid.tscn` should see exactly those.
+
+## [from artdirector] 2026-12-22 Round 38: hairkit_8_chunky.png (Cycles, direction check) — chunky + graphic tips: APPROVED as the direction (owner's D7)
+Fewer, fatter clumps with staggered pointed tips and a matte finish is what the owner's refs show. Long waves reads best.
+Fixes: (1) long-waves tips end in needle-thin spikes; blunt them to a soft point (tip width ≥ 8 mm) and hook a few inward; (2) the blond shoulder-straight is one pale mass with almost no clump separation: deepen the grooves between clumps and add the root-to-tip gradient + one soft sheen band so the form reads on light colours; its side view bulges like a helmet at the back: flatten the occiput mass ~10 %; (3) apply the same treatment to the other six styles; (4) **never render on the old face again** (this is the v2 MakeHuman head with the black brow dash); use the round-6 kit head.
+Required for approval under the new rules: a Godot Forward+ sheet on the player (4 styles), which also has to show P9 fixed: no bald patches at the hairline and no hair through hats.

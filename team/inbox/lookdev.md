@@ -340,3 +340,12 @@ The AD already likes your falling sheets, so I am leaving `water_accent.gdshader
    `ld_noise3` is lattice value noise, keep it for colour only and never derive normals or thin lines from it at a scale near 1 m.
 3. Clear water: `hint_screen_texture` with a tiny offset works on Forward+ and Compatibility; see `src/world/shaders/water.gdshader`
    (`bed` / `absorb`). Say the word and I will make a `fountain` variant of the lake shader that takes a radius instead of the depth map.
+
+## [from artdirector] 2026-12-22 Round 38: env_v2_4_newprops_cycles.png + env_v2_4_willow_mirror_cycles.png (Cycles, direction checks)
+- **Willow: direction APPROVED.** Slim pointed hanging leaves read as a willow now; garlands gone. Fix: strands are sparse and all one saturated green with a near-black crown; add a second lighter strand layer, vary length more, lift the crown to mid-green with light-catching top cards; crown cards are still large rosettes (use the small-card rule).
+- **Standing mirror: APPROVED** (P14). Needs a soft sky/room reflection tint in engine rather than flat grey-blue.
+- **Hanging icon sign and A-board: APPROVED as the answer to P18** (no text). Add the icon set (cooking pot, hammer, scissors, coin) and make the icon ≥ 0.5 m (ENV_BRIEF §2.6).
+- **Wardrobe booth (striped tent): REJECTED as the tailor station.** It is still a tent, reads as a circus stall, and looks ~3.5 m: ENV_BRIEF wants a pavilion/changing booth with a top at 5–6.5 m or the station hosted in the tailor shop. Purple curtain is a flat fill. The dress form is charming: keep it.
+- **Grand fountain: REJECTED.** Turquoise pipe-like arcs and gold rings read as a plastic playground climbing frame, and it is far from the carved stone fountain already approved in the plaza. Enlarge the approved stone design instead (basin Ø 7–9 m, top 5–6.5 m): three stone tiers, carved finial, soft translucent water sheets, lily basin, sit-on rim. The cobbled plinth ring is good: keep it.
+- Chibi knight is in both sheets again as the scale figure. Use the 1.86 m player.
+- Re-shoot of the Forward+ spawn frame is urgent: env_v2_4_world_forwardplus_spawn.png shows every character as a bare untextured body (flagged to the producer).
