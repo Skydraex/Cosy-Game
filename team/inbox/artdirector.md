@@ -692,3 +692,16 @@ is the eyekit_8 #efbb92 (now also a swatch).
 My own read of the child frame: the upper lid is right, but the eyes can still read a little sleepy at full-frame size because the
 child eye is small and the lower lid sits high — that is outside the upper-lid rule; tell me if you want the lower lid lowered too.
 ✅ (artdirector 22 Dec) round 67: facecustom_r65 creator frames → facecustom.md (CHILD PASS for v0.2; all four pass)
+
+## [review request] hairkit round 11 (2026-12-22): coverage grids per build, short styles, chunky finish on all styles — Godot FORWARD+, kit head
+- **team/review/hairkit_11_short_styles_fp.png** (your round 65): three new short styles with volume, chunky locks and a broken fringe:
+  tousled crop, short side part, pixie. Same matte shader. They are rigid (too short for a swing chain); long styles keep the sway.
+  Villagers re-assigned (hair field only): Maple → pixie, Fennick + Rowan → tousled crop, Brann + Tansy → short side part.
+- **team/review/hairkit_11_grid_sturdy_fp.png**: sturdy, all 11 styles x (no hat, beanie, cap, straw hat, bear hat). Grids for child, elder
+  and slim follow as hairkit_11_grid_<build>_fp.png when the engine queue reaches them.
+- Fixes in this round, all builds: scalp cap and locks fitted to the kit head (forehead, temples AND ears: the skin flap beside the eye was
+  the kit ear coming through the side locks); wider low cap peak at the parting (child notches); hat variants tuck hair in under the brim
+  (beanie side bulge, shelf under the back of the cap); flatter press line (straw-hat band).
+- Chunky finish (round 38 item 3) is now on all 8 original styles: fewer, larger clumps, broad shallow grooves, blunt tips, bun centre filled.
+- Headless check on current main: 4 builds x 11 styles x hat on/off all load, bind, and sway or stay rigid as indexed.
+- Still open: long-waves crown facets (round 45 item 1); curly crop edge still a little broken at the top-right temple on child.
