@@ -171,8 +171,36 @@
     "impact": 0.291,
     "length": 1.10000002384186,
     "loop": false,
-    "notes": "Dip then yank the rod up over the shoulder with a hop; fish leaves the water at 'fish_out'.",
+    "notes": "Dip then yank the rod up over the shoulder, weight rocking onto the back foot (feet planted); fish leaves the water at 'fish_out'.",
     "replaces": "1H_Ranged_Reload"
+  },
+  "fish_lift": {
+    "events": {
+      "catch": 0.3
+    },
+    "held": "",
+    "impact": 0.3,
+    "length": 0.533333361148834,
+    "loop": false,
+    "notes": "Catch showcase 1/4: both hands reach out, the leaping fish lands in the palms (they dip under its weight at 'catch'), gathered in to the chest. Fish model sits between the hand slots.",
+    "replaces": ""
+  },
+  "fish_present": {
+    "events": {
+      "pose": 0.72
+    },
+    "held": "",
+    "length": 0.666666686534882,
+    "loop": false,
+    "notes": "Catch showcase 2/4: small dip, then the fish is raised and offered toward the camera with a proud lean back; ends in fish_present_hold. The player node turns to the camera while this plays.",
+    "replaces": ""
+  },
+  "fish_present_hold": {
+    "held": "",
+    "length": 2.40000009536743,
+    "loop": true,
+    "notes": "Catch showcase 3/4 (loop): holding the fish out, glances down to admire it, then back up at the camera with a proud breath. No bounce.",
+    "replaces": ""
   },
   "fish_reel": {
     "held": "fishing_rod",
@@ -189,6 +217,16 @@
     "length": 2.20000004768372,
     "loop": false,
     "notes": "Proudly hoists the catch (held model in the right hand) with a happy bounce; ends holding the pose.",
+    "replaces": ""
+  },
+  "fish_tuck": {
+    "events": {
+      "stow": 0.5
+    },
+    "held": "",
+    "length": 0.600000023841858,
+    "loop": false,
+    "notes": "Catch showcase 4/4: the fish is lowered to the bag on the right hip ('stow'), a pat, back to idle.",
     "replaces": ""
   },
   "fish_wait": {
