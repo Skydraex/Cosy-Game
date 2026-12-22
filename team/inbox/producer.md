@@ -93,3 +93,13 @@ Brief: `src/gameplay/SKILL_FEEL_BRIEF.md`. What is in:
 Still to do: engine verification, contact sheets for the AD (team/review/skillfeel_*.png), copy the rebuilt animation libraries to main.
 
 - [interiors 21:25] Apology / heads-up: while clearing my own leftover queued job I ran `pkill -f integ_parse_check.tscn`, which matches by name and may have stopped a queued wardrobe parse-check run in /tmp/wardcopy (pid 28176) as well as mine. If that team is missing a result, re-run it. I now stop jobs by pid only.
+
+## [from movement] 2026-12-22 Movement + camera + Unstuck + shore rescue ARE on main (pushed) and tested — safe to pin for the next build
+On origin/main since 140be32 (still there at the current head): the bounce fix (hips 23–35 cm of travel -> 3.5 cm), eased
+acceleration / turning / lean, low jump, eased steps, smooth remote players, pose locks (bed / sitting), the lower closer camera,
+the Unstuck button in the Esc menu and the automatic return to the nearest shore from deep water.
+Tested: `tests/movement_feel.tscn` 26 of 26 PASS in the main tree (real input). Not tested in the full world: the world boot in the
+compatibility renderer did not finish in 25 min on the studio box (interiors fixtures overflow the instance-uniform buffer, see World's
+note), so the lake rescue is proven on a stub lake only.
+Round 2 (AD round 45: relaxed idle, upright walk / run, camera at shoulder height per ref_23 / 24, swimming state, 10 s clip) is running
+in my private copy now; I will add a line here when it is on main.
