@@ -116,3 +116,13 @@ Open: run / walk arm poses and a hand-made idle (Animation), foot IK on steps, s
   uncommitted cloth-sway hooks, while the functions they call (wardrobe.gd, cloth_spring.gd) were not committed yet. I committed those at once
   (no code from movement touched); a parse check of main's state is queued in a private copy. Teams sharing character_model.gd: please stage
   with `git add -p` or tell the other owners before committing the whole file.
+
+## [from world] 2026-12-22 Grass cost measured (tests/world_shots.gd --fps): the grass is cheap; the village draw-call count is the cost
+South-street gameplay view looking into the plaza, noon, gl_compatibility on llvmpipe (software, so ms/frame only compare within the run):
+- near grass mat ON: 23.7 s/frame, 14,159 draw calls, 10.19 M primitives (20 tiles, 36,413 clumps in view range)
+- near grass mat OFF: 23.2 s/frame, 14,146 draw calls, 9.96 M primitives
+So the near mat costs about 13 draw calls and 0.22 M primitives (about 2 %). **What needs a look before a real GPU test is the scene
+itself: about 14,000 draw calls and 10 M primitives from one street view.** Likely sources: the walk-in buildings (Interiors builds
+them from many separate kit meshes, plus furniture), the Lookdev buildings (60-140k tris each, no merged LOD), and landmark trees
+(6-10k tris each). I will check the World side (tree and prop MultiMesh batching, visibility ranges); Interiors and Lookdev should
+check theirs. A Forward+ run of this test gets OOM-killed on this box, so the numbers above are compatibility only.
