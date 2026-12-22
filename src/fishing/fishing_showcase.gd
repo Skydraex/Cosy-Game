@@ -32,11 +32,11 @@ const TUNING := {
 	"cam_out": 0.45,         # s camera ease back
 	"cam_distance": 2.0,     # m from the character: waist-up (plus a little for long fish)
 	"cam_fov": 38.0,
-	"cam_height": 0.76,      # focus height as a fraction of the character's height (the fish is held beside the head)
+	"cam_height": 0.72,      # focus height as a fraction of the character's height (the fish is held beside the head)
 	"min_length": 0.32,      # m: shown fish length = base_length + catch size * length_gain, clamped
-	"max_length": 1.15,
+	"max_length": 0.85,
 	"base_length": 0.30,
-	"length_gain": 0.75,
+	"length_gain": 0.5,
 }
 const FX_SHADER := """
 shader_type spatial;
@@ -428,8 +428,8 @@ func _update_camera(t_tuck: float, t_end: float) -> void:
 	var focus := _focus()
 	var side := _cam_dir.cross(Vector3.UP)
 	# `side` is the character's right once they face the camera: the fish is held on that side, so frame both
-	var pos := focus + _cam_dir * (float(TUNING.cam_distance) + _fish_len * 0.35) + Vector3(0, 0.04, 0) + side * 0.16
-	var target := Transform3D(Basis.IDENTITY, pos).looking_at(focus + side * 0.16, Vector3.UP)
+	var pos := focus + _cam_dir * (float(TUNING.cam_distance) + _fish_len * 0.35) + Vector3(0, 0.04, 0) + side * 0.22
+	var target := Transform3D(Basis.IDENTITY, pos).looking_at(focus + side * 0.22, Vector3.UP)
 	var live := _gcam.global_transform
 	_cam.global_transform = live.interpolate_with(target, w)
 	_cam.fov = lerpf(_gcam.fov, float(TUNING.cam_fov), w)

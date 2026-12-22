@@ -239,7 +239,7 @@ func _fishing() -> void:
 	ok(Showcase.total_seconds({"id": "sunscale"}) > Showcase.total_seconds({"id": "salmon"}), "legendary fish are held a little longer")
 	ok(Showcase.is_full({"id": "perch", "new_best": true}) and Showcase.is_full({"id": "perch", "in_pool": true}), "personal bests and pool catches get the full showcase")
 	near(Showcase.display_length(1.0), float(Showcase.TUNING.min_length), "tiny fish clamp")
-	ok(Showcase.display_length(60.0) > Showcase.display_length(30.0) + 0.15, "a bigger catch is shown bigger")
+	ok(Showcase.display_length(60.0) > Showcase.display_length(30.0) + 0.1, "a bigger catch is shown bigger")
 	near(Showcase.display_length(400.0), float(Showcase.TUNING.max_length), "huge fish clamp")
 	var last := {}
 	for st in range(1, 6):

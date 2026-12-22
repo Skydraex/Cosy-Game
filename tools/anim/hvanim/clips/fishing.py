@@ -138,8 +138,8 @@ def make(c):
               "weight at 'catch'), gathered in to the chest. Fish model sits between the hand slots."))
 
     dip = merge(idle, cradle(0.32, 0.89, 0.16), hips_loc=P(0, 0, -0.07), chest=R(fwd=7), head=R(fwd=12))
-    # held up beside the head at face height, broadside to the camera; chest proud, eyes to the camera
-    show = merge(idle, cradle(0.34, 1.44, 0.19, tilt=0.02, cx=0.33), hips_loc=P(0.01, -0.01, 0.0), hips=R(fwd=-2, turn=4),
+    # held up at the right shoulder, beside the head, broadside to the camera: both hands stay clear of the face
+    show = merge(idle, cradle(0.36, 1.25, 0.17, tilt=0.02, cx=0.42), hips_loc=P(0.01, -0.01, 0.0), hips=R(fwd=-2, turn=4),
                  spine=R(fwd=-4, turn=3), chest=R(fwd=-8, turn=6), head=R(fwd=-4, turn=6, side=6))
     out.append(Clip("fish_present", 0.65, [
         Key(0.0, gather, stop=True),
@@ -150,9 +150,9 @@ def make(c):
         notes="Catch showcase 2/4: small dip, then the fish is raised beside the head at face height, broadside to "
               "the camera; ends in fish_present_hold. The player node turns to the camera while this plays."))
 
-    look = merge(show, cradle(0.34, 1.43, 0.19, tilt=0.025, cx=0.33), chest=R(fwd=-6, turn=8), head=R(fwd=2, turn=30, side=-4),
+    look = merge(show, cradle(0.36, 1.24, 0.17, tilt=0.025, cx=0.42), chest=R(fwd=-6, turn=8), head=R(fwd=2, turn=30, side=-4),
                  hips_loc=P(0.015, -0.01, -0.01))                       # eyes to the fish
-    proud = merge(show, cradle(0.35, 1.46, 0.19, tilt=0.015, cx=0.33), chest=R(fwd=-10, turn=5), head=R(fwd=-6, turn=2, side=7),
+    proud = merge(show, cradle(0.37, 1.27, 0.17, tilt=0.015, cx=0.42), chest=R(fwd=-10, turn=5), head=R(fwd=-6, turn=2, side=7),
                   hips_loc=P(0.0, -0.01, 0.005))                        # then to the camera, a proud breath
     out.append(Clip("fish_present_hold", 2.4, [
         Key(0.0, show), Key(0.5, look), Key(0.95, look), Key(1.5, proud), Key(2.0, proud),

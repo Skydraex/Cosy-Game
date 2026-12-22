@@ -33,6 +33,9 @@ var _leaf := Color("5f9e3e")
 var _chip := CHIP
 var _fall_dir := Vector3(1, 0, 0)
 var _creaking := false
+var _notch_y := 0.9
+var _notch_c := Vector3.ZERO
+var _notch_r := 0.3
 var _canopy_scale := Vector3.ONE
 
 func _build_visual() -> void:
@@ -173,7 +176,9 @@ func interact_radius() -> float:
 
 # ------------------------------------------------------------------ per hit
 func _hit_point(d: Vector3) -> Vector3:
-	return global_position + _trunk_c + Vector3(0, _cut_y, 0) - d * _trunk_r
+	if _notch:
+		return global_position + _notch_c + Vector3(0, _notch_y, 0) + _notch_dir * _notch_r
+	return global_position + _trunk_c + Vector3(0, _cut_y + 0.3, 0) - d * _trunk_r
 
 func _on_hit_fx(player, _local: bool) -> void:
 	var d := dir_from(player)
@@ -236,7 +241,7 @@ static func _lens_mesh(height_k: float, radius: float, core: bool) -> ArrayMesh:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var segs := 14
-	var half := deg_to_rad(64.0)
+	var half := deg_to_rad(42.0)       # a narrow arc: it sits on the bark even where the trunk is not round
 	var rows := 4
 	for i in segs:
 		for j in rows:
@@ -259,12 +264,50 @@ static func _lens_mesh(height_k: float, radius: float, core: bool) -> ArrayMesh:
 				st.add_vertex(quad[k][0])
 	return st.commit()
 
+## Where the bark is on the side facing `dir` at height y: {"c": trunk axis (node space, y = 0), "r": distance from
+## the axis to the surface}. Trunks are not cylinders (root flare, knots, lean), so this reads the Body mesh: the axis
+## is the median of the vertices in a thin band, the surface is the farthest vertex within 30 degrees of `dir`.
+func _surface_toward(dir: Vector3, y: float) -> Dictionary:
+	var out := {"c": _trunk_c, "r": _trunk_r}
+	if _body_mesh == null:
+		return out
+	var rel := _body_rel()
+	var xs: Array = []
+	var zs: Array = []
+	var pts: Array = []
+	for i in _body_mesh.get_surface_count():
+		var verts: PackedVector3Array = _body_mesh.surface_get_arrays(i)[Mesh.ARRAY_VERTEX]
+		for v in verts:
+			var w := rel * v
+			if absf(w.y - y) < 0.16:
+				pts.append(w)
+				xs.append(w.x)
+				zs.append(w.z)
+	if pts.size() < 6:
+		return out
+	xs.sort()
+	zs.sort()
+	var c := Vector3(float(xs[xs.size() / 2]), 0, float(zs[zs.size() / 2]))
+	var best := 0.0
+	for w in pts:
+		var off := Vector3(w.x - c.x, 0, w.z - c.z)
+		var along := off.dot(dir)
+		if along > best and along > off.length() * 0.866:
+			best = along
+	if best > 0.03:
+		out = {"c": c, "r": best}
+	return out
+
 func _update_notch(depth: float) -> void:
 	if _body == null:
 		return
 	if _notch == null:
 		var d := hitter_dir()
 		_notch_dir = -d if d != Vector3.ZERO else Vector3(0, 0, 1)
+		_notch_y = _cut_y + 0.3          # where the axe lands, above the root flare
+		var surf := _surface_toward(_notch_dir, _notch_y)
+		_notch_c = surf.c
+		_notch_r = float(surf.r)
 		_notch = Node3D.new()
 		_notch.name = "Notch"
 		add_child(_notch)
@@ -278,14 +321,14 @@ func _update_notch(depth: float) -> void:
 			mi.material_override = mat
 			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			_notch.add_child(mi)
-		_notch.position = _trunk_c + Vector3(0, _cut_y, 0)
+		_notch.position = _notch_c + Vector3(0, _notch_y, 0)
 		_notch.rotation.y = atan2(_notch_dir.x, _notch_dir.z)
-		_notch.scale = Vector3(_trunk_r * 1.06, 0.01, _trunk_r * 1.06)
+		_notch.scale = Vector3(_notch_r * 1.02, 0.01, _notch_r * 1.02)
 	_notch.visible = true
 	# taller and wider with every hit; the dark core opens up as the cut gets deep
-	var h := lerpf(0.14, 0.5, depth) * clampf(_trunk_r * 2.6, 0.55, 1.25)
-	# radius stays just outside the bark (the measured radius is a mean, bark is bumpy: +6%); only the height grows
-	var rr := _trunk_r * 1.06
+	var h := lerpf(0.14, 0.5, depth) * clampf(_notch_r * 2.6, 0.6, 1.25)
+	# radius stays just outside the bark on the chopped side; only the height grows
+	var rr := _notch_r * 1.02
 	var tw := _notch.create_tween()
 	tw.tween_property(_notch, "scale", Vector3(rr, h, rr), 0.08).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 	var core := _notch.get_child(1) as Node3D
