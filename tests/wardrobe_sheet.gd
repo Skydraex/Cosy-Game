@@ -86,11 +86,12 @@ func _poses(tag: String, a: Dictionary) -> void:
 	m.play_locomotion()
 	m.set_locomotion(0.0)
 	await _wait(0.3)
-	for clip in ["chop", "hv/chop", "1H_Melee_Attack_Chop"]:
+	for clip in ["hv/axe_chop_2h", "hv/axe_chop_1h", "1H_Melee_Attack_Chop"]:
 		if CharacterModel.has_animation(clip):
 			m.play(clip, false)
+			print("WARDROBE ", tag, " swing clip ", clip)
 			break
-	await _wait(0.34)
+	await _wait(0.42)
 	await _snap(tag + "_swing_front", m, false)
 	await _wait(0.12)
 	await _snap(tag + "_swing_back", m, true)
@@ -126,6 +127,10 @@ func _run() -> void:
 	for c in opts.categories:
 		if String(c.id) in ["top", "legs", "shoes", "hat", "acc"]:
 			print("WARDROBE offered ", c.id, ": ", (c.options as Array).map(func(o): return o.id))
+	var BR = load("res://assets/custom/characters/v2/build_retarget.gd")
+	for b in ["sturdy", "elder", "child"]:
+		var wr: Dictionary = BR.worst_roll(CharacterModel._build_rest("slim"), CharacterModel._build_rest(b))
+		print("WARDROBE rest of %s differs from slim by up to %.0f deg (%s): clips are re-expressed per build" % [b, wr.deg, wr.bone])
 	var dress := {"top": "ca_apron_dress", "shoes": "ca_ankle_boots", "top_color": "#7fa37a", "top_color2": "#f4ecd8", "hair": "ca_hk_long_curls"}
 	await _poses("default", {})
 	await _poses("dress", dress)
@@ -140,6 +145,9 @@ func _run() -> void:
 			m.set_locomotion(0.0)
 			await _wait(0.5)
 			await _snap("%s_%s_idle" % [b, pair[0]], m, false)
+			m.set_locomotion(2.0)
+			await _wait(0.72)
+			await _snap("%s_%s_run" % [b, pair[0]], m, pair[0] == "default")
 			m.queue_free()
 			await get_tree().process_frame
 	# hats on hat-variant hair

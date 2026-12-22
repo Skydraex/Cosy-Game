@@ -460,7 +460,7 @@ def top_sweater(cx):
         t = np.full(len(co), 0.016 * k)
         t += 0.012 * k * np.exp(-((co[:, 2] - cx.waist_z) / (0.13 * k)) ** 2) * (x < cx.sx)
         t += 0.006 * k * sm((x - cx.sx) / (0.08 * k))
-        t += 0.009 * k * sm((hem + 0.10 * k - co[:, 2]) / (0.10 * k)) * (x < cx.sx + 0.02)
+        t += 0.014 * k * sm((hem + 0.10 * k - co[:, 2]) / (0.10 * k)) * (x < cx.sx + 0.02)
         return t
     snaps = [((0, 0, hem), (0, 0, 1))] + [(c["co"], c["no"]) for c in sleeve_cut(cx, wr)] + [(nc["co"], nc["no"])]
     fit_off_body(cx, ob, tfun, iters=16, snaps=snaps)
@@ -632,6 +632,11 @@ def top_apron_dress(cx):
     # ---- apron skirt panel: a front sector of the skirt surface, 8 mm proud, rounded lower corners
     ap_bot = hem + 0.085 * k
     AP, _ = skirt_surface(cx, wz, ap_bot, clear=0.012, extra=0.0085)
+    # stand further off the skirt towards the hem (8 -> 24 mm): the two layers never cross when the legs split them
+    for i in range(AP.shape[0]):
+        v = i / (AP.shape[0] - 1)
+        d = AP[i, :, :2] - np.array([0.0, cx.cy])
+        AP[i, :, :2] += d / (np.linalg.norm(d, axis=1, keepdims=True) + 1e-9) * 0.016 * k * v ** 1.5
     n = AP.shape[1]
     half = 0.32 * np.pi
     cols = 25

@@ -349,3 +349,16 @@ the swimmer. Foam already hugs a wading body by itself. Tell me what else swimmi
 `sit_on_seat(at, look_at_pos) -> bool`, `is_sitting()`, `_rpc_seat`: same `_sitting` state as the floor sit, but plays
 `hv/sit_bench_down / idle / up` (fallback `Sit_Chair_*`, then the floor clips). Used at the tavern dice table. Please keep it;
 if you have a better seated idle for the v2 body, change `_sit_clip`.
+
+## [from wardrobe] 2026-12-22 P2 root cause (sturdy/elder/child waist "warped into itself") — a small hook in character_model.gd is coming
+It is not the clothes. The v2 builds do not share bone rolls: Chest and Neck rest rotations are turned 180 degrees about the bone on
+sturdy / elder / child compared with slim (body GLBs; e.g. Chest slim (0.10,0,0,0.99) vs sturdy (0,-1.0,-0.09,0)). The base clips
+(`kaykit_v2.res`: Idle / Walking / Running / Jump..., and any `hv` library without a build file) hold local rotations baked for slim, so on
+the other builds the chest section is turned back to front between waist and neck. Fix: `assets/custom/characters/v2/build_retarget.gd`
+(`BuildRetarget.convert(lib, rest_slim, rest_build, build)`, cached) re-expresses a slim library so each bone gets the same world-space
+rotation away from its own rest; the hook is ~15 lines at the end of `_register_extra_libs()` (swaps "" / "loop" and slim-fallback
+libraries when `_build_name != "slim"`). It lands only after integ_parse_check passes in my copy. Movement: `level_hips` runs before it on
+the slim clip, nothing changes for slim. `character_life.gd` (breath / head look) adds local rotations on chest and head: please check it
+on a non-slim build, the roll flip may make it lean the wrong way there.
+Earlier wardrobe hooks already in the file (20 Dec): `Wardrobe.creator_list` in `_scan_charart`, `Wardrobe.path_for` in `_v2_part_path`,
+`Wardrobe.apply` at the end of `_update_body_visibility`, `Wardrobe.apply_fabric` + trim colour in `_tint_charart`, shoes "Barefoot" last.
