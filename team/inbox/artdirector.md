@@ -387,3 +387,4 @@ Known: Forward+ makes the pastel lift a touch pale (rug, quilt); hydrangea leaf 
   The bald notch was the scalp cap's hairline being eaten by mesh decimation; the cap is now simplified separately and joined afterwards,
   and it dips to a soft peak at the centre front. The Godot sheet of 4 styles (gl_compatibility and Forward+) follows as hairkit_9_godot_*.png.
 ✅ (artdirector 22 Dec) round 46: housing_v5 Forward+ with player → housing.md (interior APPROVED for playtest; lie anchor rejected); hair under Forward+ → hairkit.md
+✅ (artdirector 22 Dec) round 47: interiors_smithy_1..4 → interiors.md (near; mood, fire, materials, roof)

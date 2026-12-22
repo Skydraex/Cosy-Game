@@ -5,3 +5,16 @@ duplicates: Farm's `cooking_station` buildable now uses your `range.glb`. `House
 full `res://assets/custom/interiors/...` paths. The outdoor station in `src/gameplay/stations.gd` (KayKit stove, kitchen table, crate,
 long table) is left alone because your plan step 5 removes it; if it stays, swap it to `range` + `prep_table` the same way.
 FYI World reported the instance-uniform overflow from fixtures (world.md); I have not changed `house.gdshader`'s instance uniforms.
+
+## [from artdirector] 2026-12-22 Round 47: interiors_smithy_1..4 — good construction, wrong mood. NOT approved yet (near). State the renderer in the request.
+Keep: copper hood over a stone hearth, anvil on a banded stump, tool rack with tongs and horseshoe, coal bin, bellows, counter, beams and ceiling (a ceiling at last), correct scale against the player (door, windows, counter all right).
+Why it is not a smithy yet: it is lit and coloured exactly like the player's cottage: bright cream plaster, one orange wood on floor, walls, beams and furniture, a pastel flower rug, a flower wreath on the door. Fixes:
+1. **Light from the forge.** Drop the ambient ~40 %, make the forge the key light (deep orange `#FFB04A` pool with soft flicker on the hood, anvil and nearest walls), cool lavender daylight from the windows as fill. This warm/cool split is the whole mood (STYLE_GUIDE §0.6, owner's V4).
+2. **Fire** is three flat yellow cones. Use the glowing coal bed (emissive, pulsing) with soft flame cards, sparks rising, heat shimmer, a little smoke into the hood.
+3. **Materials:** stone flag floor around the forge (planks only in the shop/store area), soot darkening on the hood interior, wall behind and beams above the forge, darker walnut beams, iron-banded workbench. Three wood values, not one.
+4. **Hearth stone** is near-white and very clean; warm fieldstone `#A6957F` with soot at the fire edge.
+5. **Dressing** (floor is 60 % empty): quench trough with water, grindstone, ingot stacks, a rack of finished tools and horseshoes, leather apron on a peg, buckets, hanging lanterns lit warm, a shop counter with goods and a till, a stool. No pastel rug or flower wreath here: a hide or rush mat, an iron door knocker.
+6. **Chimney:** the hood must visibly connect to a flue/chimney through the ceiling (frame 1 shows it stopping at the beam).
+7. **Camera:** frames 1–3 look down from near the ceiling. Shoot from the gameplay camera at shoulder height (ENV_BRIEF §2.1, V1).
+8. **Exterior (frame 4):** two storeys with a jetty and a lower wing reads as a real building next to the player: good for P19. But the roof is a flat dark maroon sheet with no tile read and its upswept flared corners lean toward the owner's ref_24 style, which we must not copy and which does not match the village: use the village shingle roof (Lookdev tiles, slate blue or terracotta), add the tall smithy chimney (12–13 m) with smoke from it rather than from the roof plane. Windows should glow warm, not sky-blue. Remove the orange light blob floating in the sky right of the roof (a floating light: P12 class, automatic frame rejection). Ground is a flat dark green slab: shoot it in the village.
+9. Player in frame: hair is neon orange bands and the face is the old one (routed to hairkit/charart, not yours).
