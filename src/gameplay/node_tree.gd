@@ -7,12 +7,11 @@ extends ResourceNode
 ## harvest window (DESIGN v5). No whole-tree wobble, no scale punches.
 
 const CHIP := Color("d7a56b")
-const FRESH_WOOD := Color("dba45c")   # cut wood: warm enough to read on pale birch bark as well as on dark oak
-const DEEP_WOOD := Color("6b3f20")
+const FRESH_WOOD := Color("8a5530")   # the cut faces: warm brown, darker than any bark so it reads on birch   # cut wood: warm enough to read on pale birch bark as well as on dark oak
+const DEEP_WOOD := Color("3a2010")
 
 static var _trunk_cache: Dictionary = {}     # model path|cut -> {"c": Vector2 centre, "r": radius} in Body-mesh space
 static var _cut_mesh_cache: Dictionary = {}  # model path|cut -> ArrayMesh with everything below the cut flattened
-static var _notch_meshes: Array = []         # [pale lens, dark core] unit meshes
 
 var _stump: Node3D
 var _log: Node3D                 # felled trunk (lookdev's <species>_fallen.glb), shown during the harvest window
@@ -20,7 +19,7 @@ var _model: Node3D
 var _body: MeshInstance3D
 var _body_mesh: Mesh
 var _canopy: Node3D
-var _notch: Node3D
+var _notch: Node3D               # Decal
 var _notch_dir := Vector3.ZERO   # side the notch is on (unit, XZ, pointing from the trunk to the chopper)
 var _height := 6.0
 var _cut_y := 0.65               # cut height above the node origin (top of the stump)
@@ -33,9 +32,8 @@ var _leaf := Color("5f9e3e")
 var _chip := CHIP
 var _fall_dir := Vector3(1, 0, 0)
 var _creaking := false
+var _pieces: Array = []          # short logs the felled trunk is bucked into
 var _notch_y := 0.9
-var _notch_c := Vector3.ZERO
-var _notch_r := 0.3
 var _canopy_scale := Vector3.ONE
 
 func _build_visual() -> void:
@@ -177,7 +175,7 @@ func interact_radius() -> float:
 # ------------------------------------------------------------------ per hit
 func _hit_point(d: Vector3) -> Vector3:
 	if _notch:
-		return global_position + _notch_c + Vector3(0, _notch_y, 0) + _notch_dir * _notch_r
+		return global_position + _trunk_c + Vector3(0, _notch_y, 0) + _notch_dir * _trunk_r
 	return global_position + _trunk_c + Vector3(0, _cut_y + 0.1, 0) - d * _trunk_r
 
 func _on_hit_fx(player, _local: bool) -> void:
@@ -230,119 +228,81 @@ func hp_changed(frac: float) -> void:
 			_fall_tw = create_tween()
 			_fall_tw.tween_method(func(a: float) -> void: _set_fall(a, 0.0), 0.0, deg_to_rad(2.2), 0.5).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
 
-static func notch_meshes() -> Array:
-	if _notch_meshes.is_empty():
-		_notch_meshes = [_lens_mesh(1.0, 1.02, false), _lens_mesh(0.42, 1.03, true)]
-	return _notch_meshes
+const NOTCH_LAYER := 1 << 19        # render layer only the trunk meshes are on, so the notch decal never lands on players
+static var _notch_tex: ImageTexture
 
-## A lens-shaped patch wrapped round a unit cylinder (facing +Z): the painted shape of an axe cut.
-## Vertex colours shade it like a V-groove: pale fresh wood at the lips, darker toward the middle line.
-static func _lens_mesh(height_k: float, radius: float, core: bool) -> ArrayMesh:
-	var st := SurfaceTool.new()
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var segs := 14
-	var half := deg_to_rad(42.0)       # a narrow arc: it sits on the bark even where the trunk is not round
-	var rows := 4
-	for i in segs:
-		for j in rows:
-			var quad := []
-			for c in [[0, 0], [1, 0], [1, 1], [0, 1]]:
-				var u := float(i + c[0]) / segs            # 0..1 round the arc
-				var v := float(j + c[1]) / rows            # 0..1 bottom to top
-				var a := lerpf(-half, half, u)
-				var width := sqrt(maxf(0.0, 1.0 - pow(u * 2.0 - 1.0, 2.0)))   # lens: tall in the middle
-				var y := (v - 0.5) * width * height_k
-				var mid := 1.0 - absf(v - 0.5) * 2.0       # 1 on the centre line
-				var rr := radius - 0.035 * mid * width * (0.0 if core else 1.0)
-				var col := DEEP_WOOD.darkened(0.25) if core else FRESH_WOOD.lerp(DEEP_WOOD, pow(mid, 1.5) * 0.85)
-				if not core and v > 0.5:
-					col = col.lightened(0.08)              # the upper face catches the light
-				quad.append([Vector3(sin(a) * rr, y, cos(a) * rr), Vector3(sin(a), (0.5 - v) * 0.9, cos(a)).normalized(), col])
-			for k in [0, 1, 2, 0, 2, 3]:
-				st.set_normal(quad[k][1])
-				st.set_color(quad[k][2])
-				st.add_vertex(quad[k][0])
-	return st.commit()
+## The painted wedge (AD round 68): a lens cut into the bark. Dark warm-brown, the upper face of the cut in shade, the
+## lower face catching a little light, a near-black line where the two faces meet. Alpha = the lens shape.
+static func notch_texture() -> ImageTexture:
+	if _notch_tex:
+		return _notch_tex
+	var w := 128
+	var h := 64
+	var img := Image.create(w, h, false, Image.FORMAT_RGBA8)
+	for y in h:
+		for x in w:
+			var u := (x + 0.5) / w * 2.0 - 1.0          # -1..1 across
+			var v := (y + 0.5) / h * 2.0 - 1.0          # -1 top .. 1 bottom
+			var half := sqrt(maxf(0.0, 1.0 - u * u))     # lens: tall in the middle, pointed at the ends
+			var a := clampf((half - absf(v)) * 10.0, 0.0, 1.0)
+			if a <= 0.0:
+				img.set_pixel(x, y, Color(0, 0, 0, 0))
+				continue
+			var t := absf(v) / maxf(half, 0.001)        # 0 on the middle line .. 1 at the lip
+			var col: Color
+			if v < 0.0:
+				col = DEEP_WOOD.lerp(FRESH_WOOD.darkened(0.35), t)      # upper face, looking down: shade
+			else:
+				col = DEEP_WOOD.lerp(FRESH_WOOD, pow(t, 0.7))           # lower face, looking up: lit fresh wood
+			col = col.lerp(Color("1e1008"), clampf(1.0 - t * 4.0, 0.0, 1.0) * 0.9)   # the deepest line
+			if t > 0.86:
+				col = col.lerp(Color("c99a62"), (t - 0.86) / 0.14 * 0.6)  # thin bright lip where the bark was split
+			img.set_pixel(x, y, Color(col.r, col.g, col.b, a))
+	img.generate_mipmaps()
+	_notch_tex = ImageTexture.create_from_image(img)
+	return _notch_tex
 
-## Where the bark is on the side facing `dir` at height y: {"c": trunk centre (node space, y = 0), "r": radius}.
-## Trunks are not cylinders and their rings of vertices are far apart, so this casts two rays through the Body
-## mesh's triangles: one from the chopper's side, one from behind. The two hits give the centre and the radius.
-func _surface_toward(dir: Vector3, y: float) -> Dictionary:
-	var out := {"c": _trunk_c, "r": _trunk_r}
-	if _body_mesh == null:
-		return out
-	var rel := _body_rel()
-	var inv := rel.affine_inverse()
-	var axis := Vector3(_trunk_c.x, y, _trunk_c.z)
-	var hits: Array = []
-	for side in 2:
-		var sgn := 1.0 if side == 0 else -1.0
-		var from: Vector3 = inv * (axis + dir * 6.0 * sgn)
-		var to: Vector3 = inv * axis
-		var rd: Vector3 = (to - from).normalized()
-		var best := INF
-		for si in _body_mesh.get_surface_count():
-			var arr := _body_mesh.surface_get_arrays(si)
-			var verts: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
-			var idx = arr[Mesh.ARRAY_INDEX]
-			var n: int = idx.size() if idx != null and idx.size() > 0 else verts.size()
-			var k := 0
-			while k + 2 < n:
-				var a: Vector3 = verts[idx[k]] if idx != null and idx.size() > 0 else verts[k]
-				var b: Vector3 = verts[idx[k + 1]] if idx != null and idx.size() > 0 else verts[k + 1]
-				var c: Vector3 = verts[idx[k + 2]] if idx != null and idx.size() > 0 else verts[k + 2]
-				var hit = Geometry3D.ray_intersects_triangle(from, rd, a, b, c)
-				if hit != null:
-					var d: float = (hit as Vector3).distance_to(from)
-					if d < best:
-						best = d
-				k += 3
-		if best == INF:
-			return out
-		hits.append(rel * (from + rd * best))
-	var front: Vector3 = hits[0]
-	var back: Vector3 = hits[1]
-	var r := Vector2(front.x - back.x, front.z - back.z).length() * 0.5
-	if r > 0.03 and r < 3.0:
-		out = {"c": Vector3((front.x + back.x) * 0.5, 0, (front.z + back.z) * 0.5), "r": r}
-	return out
-
+## The notch is a decal projected onto the trunk from the chopper's side (it follows any bark shape, which a mesh
+## laid on a guessed radius could not). Decals need Forward+ / Mobile; in Compatibility there is no notch.
 func _update_notch(depth: float) -> void:
 	if _body == null:
 		return
 	if _notch == null:
 		var d := hitter_dir()
 		_notch_dir = -d if d != Vector3.ZERO else Vector3(0, 0, 1)
-		_notch_y = _cut_y + 0.1          # where the axe lands (the shot showed +0.3 sat above the blade)
-		var surf := _surface_toward(_notch_dir, _notch_y)
-		_notch_c = surf.c
-		_notch_r = float(surf.r)
-		_notch = Node3D.new()
-		_notch.name = "Notch"
-		add_child(_notch)
-		var mat := StandardMaterial3D.new()
-		mat.vertex_color_use_as_albedo = true
-		mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED    # the cut is painted light and shadow; in the trunk's own shade a lit patch went grey
-		mat.roughness = 0.85
-		mat.cull_mode = BaseMaterial3D.CULL_DISABLED
-		for mesh in notch_meshes():
-			var mi := MeshInstance3D.new()
-			mi.mesh = mesh
-			mi.material_override = mat
-			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-			_notch.add_child(mi)
-		_notch.position = _notch_c + Vector3(0, _notch_y, 0)
-		_notch.rotation.y = atan2(_notch_dir.x, _notch_dir.z)
-		_notch.scale = Vector3(_notch_r * 1.02, 0.01, _notch_r * 1.02)
+		_notch_y = _cut_y + 0.1          # where the axe lands
+		_set_layer(visual, NOTCH_LAYER)
+		var dec := Decal.new()
+		dec.name = "Notch"
+		dec.texture_albedo = notch_texture()
+		dec.cull_mask = NOTCH_LAYER
+		dec.normal_fade = 0.35            # no smearing round the sides of the trunk
+		dec.upper_fade = 0.0
+		dec.lower_fade = 0.0
+		dec.albedo_mix = 1.0
+		dec.distance_fade_enabled = true
+		dec.distance_fade_begin = 35.0
+		dec.distance_fade_length = 8.0
+		# the decal projects along its -Y: point +Y out of the trunk toward the chopper. Box from the trunk axis outward,
+		# so only the front half of the trunk receives it.
+		var y_axis := _notch_dir
+		var x_axis := Vector3.UP.cross(y_axis).normalized()
+		var z_axis := x_axis.cross(y_axis).normalized()
+		dec.transform = Transform3D(Basis(x_axis, y_axis, z_axis), _trunk_c + Vector3(0, _notch_y, 0) + _notch_dir * 0.8)
+		add_child(dec)
+		_notch = dec
 	_notch.visible = true
-	# taller and wider with every hit; the dark core opens up as the cut gets deep
-	var h := lerpf(0.2, 0.62, depth) * clampf(_notch_r * 2.6, 0.7, 1.25)
-	# radius stays just outside the bark on the chopped side; only the height grows
-	var rr := _notch_r * 1.02
-	var tw := _notch.create_tween()
-	tw.tween_property(_notch, "scale", Vector3(rr, h, rr), 0.08).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
-	var core := _notch.get_child(1) as Node3D
-	core.scale = Vector3(1, clampf(depth * 1.3, 0.05, 1.0), 1)
+	var dec2 := _notch as Decal
+	var wide := clampf(_trunk_r * 1.5, 0.22, 0.9)
+	var size := Vector3(wide * lerpf(0.55, 1.0, depth), 1.6, wide * lerpf(0.22, 0.5, depth))
+	var tw := dec2.create_tween()
+	tw.tween_property(dec2, "size", size, 0.08).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+
+func _set_layer(n: Node, bit: int) -> void:
+	if n is VisualInstance3D:
+		(n as VisualInstance3D).layers |= bit
+	for c in n.get_children():
+		_set_layer(c, bit)
 
 func _clear_notch() -> void:
 	if _notch:
@@ -454,12 +414,47 @@ func _land() -> void:
 		_fall_tw.tween_property(_canopy, "scale", _canopy_scale * 0.05, 0.32).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN)
 	_fall_tw.tween_callback(_show_felled)
 
+const LOG_PIECES := 3
+
+## The felled trunk is bucked into short logs (AD round 66): LOG_PIECES copies of the fallen-log model, each
+## a third of its length, lying where the trunk fell with small gaps and turns. They stay for the shared harvest
+## window; each harvest there carries one off to the player (see _on_grace_hit_fx).
+func _make_pieces() -> void:
+	if _log == null or _pieces.size() == LOG_PIECES:
+		return
+	for i in LOG_PIECES:
+		var piece: Node3D = _log.duplicate()
+		piece.name = "LogPiece%d" % i
+		piece.visible = false
+		add_child(piece)
+		_pieces.append(piece)
+
+func _piece_transforms() -> Array:
+	var out := []
+	var rng := node_rng()
+	var full := _log_transform()
+	# the fallen-log model lies along its local +X from the cut end at the origin
+	var log_len := maxf(0.5, GameplayAssets.local_aabb(_log).end.x / maxf(0.001, _log.scale.x)) * _log_scale.x
+	var piece_len := log_len / LOG_PIECES
+	for i in LOG_PIECES:
+		var along := _fall_dir * (piece_len * i + 0.18 * i)
+		var side := _fall_dir.cross(Vector3.UP).normalized() * rng.randf_range(-0.2, 0.2)
+		var b := Basis(full.basis.x * (1.0 / LOG_PIECES), full.basis.y, full.basis.z)
+		b = Basis(Vector3.UP, rng.randf_range(-0.3, 0.3)) * b
+		out.append(Transform3D(b, full.origin + along + side))
+	return out
+
 func _show_felled() -> void:
 	if _log:
 		visual.visible = false
 		_restore_tree_pose()
-		_log.transform = _log_transform()
-		_log.visible = true
+		_make_pieces()
+		var xs := _piece_transforms()
+		for i in _pieces.size():
+			var piece: Node3D = _pieces[i]
+			piece.transform = xs[i]
+			piece.visible = true
+		_log.visible = false
 	else:
 		_set_fall(PI * 0.5, 1.0)     # fallback trees without a log model: the trunk itself lies there
 
@@ -484,12 +479,19 @@ func _on_despawn_fx(instant: bool) -> void:
 		if _log:
 			_log.visible = false
 			_log.scale = _log_scale
+		for piece: Node3D in _pieces:
+			piece.visible = false
 	if instant:
 		gone.call()
 		return
 	var mid := global_position + _fall_dir * _height * 0.3 + Vector3(0, 0.4, 0)
 	GameplayFx.burst(mid, "dust", Color(0.9, 0.84, 0.72, 0.6), 16, 1.6)
 	GameplayFx.burst(mid, "chips", _chip, 10, 0.9)
+	for piece: Node3D in _pieces:
+		if piece.visible:
+			var ptw := piece.create_tween()
+			ptw.tween_property(piece, "scale", piece.scale * 0.02, 0.4).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN)
+			ptw.tween_callback(func() -> void: piece.visible = false)
 	var target: Node3D = _log if (_log and _log.visible) else visual
 	_fall_tw = create_tween()
 	_fall_tw.tween_property(target, "scale", target.scale * 0.02, 0.4).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN)
@@ -501,8 +503,23 @@ func grace_label() -> String:
 func _on_grace_hit_fx(player) -> void:
 	var p := global_position + _fall_dir * _height * 0.3 + Vector3(0, 0.5, 0)
 	GameplayFx.burst(p, "chips", _chip, 10, 0.9, -dir_from(player) + Vector3(0, 0.8, 0), 40.0)
-	if _log and _log.visible:
-		GameplayFx.jolt(_log, Vector3(0, -0.02, 0), 0.14)
+	# a log is carried off to whoever took this share (the last one stays until the window closes)
+	var left := _pieces.filter(func(pc): return pc.visible and not pc.has_meta("taken"))
+	if left.size() > 1 and player is Node3D and is_instance_valid(player):
+		var piece: Node3D = left[0]
+		piece.set_meta("taken", true)
+		var from := piece.global_position
+		var tw := piece.create_tween()
+		tw.tween_method(func(t: float) -> void:
+			if not is_instance_valid(player): return
+			var to: Vector3 = (player as Node3D).global_position + Vector3(0, 1.0, 0)
+			var pos := from.lerp(to, t)
+			pos.y += 1.2 * 4.0 * t * (1.0 - t)
+			piece.global_position = pos, 0.0, 1.0, 0.45).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
+		tw.parallel().tween_property(piece, "scale", piece.scale * 0.2, 0.45).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN)
+		tw.tween_callback(func() -> void: piece.visible = false)
+	elif left.size() > 0:
+		GameplayFx.jolt(left[0], Vector3(0, -0.02, 0), 0.14)
 	Sfx.play("chop_" + String(def.get("species", "birch")), p)
 
 func _on_respawn_fx(instant: bool) -> void:
@@ -514,6 +531,9 @@ func _on_respawn_fx(instant: bool) -> void:
 	if _log:
 		_log.visible = false
 		_log.scale = _log_scale
+	for piece: Node3D in _pieces:
+		piece.visible = false
+		piece.remove_meta("taken")
 	if _stump: _stump.visible = false
 	_set_collision(true)
 	if not instant:

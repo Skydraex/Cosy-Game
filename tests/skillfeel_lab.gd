@@ -257,6 +257,8 @@ func _run() -> void:
 		await _fish(out)
 	if "swim" in only:
 		await _swim(out)
+	if "notch" in only:
+		await _notch(out)
 	print("[lab] done")
 	get_tree().quit()
 
@@ -475,3 +477,36 @@ func _swim(out: String) -> void:
 			(f.img as Image).save_png(out + "/swim_frames/f%03d.png" % fi)
 			fi += 1
 	save_sheet([got_in - 0.5, got_in + 0.1, got_in + 0.9, got_in + 1.7, got_in + 2.5, go + 0.5, go + 1.0, go + 1.5, go + 2.0, go + 2.5, go + 3.2, go + 4.0], out + "/skillfeel_swim.png")
+
+# ------------------------------------------------------------------ notch close-up: no player in the way
+func _notch(out: String) -> void:
+	var shots: Array = []
+	var x := 20.0
+	for kind in ["tree_birch", "tree_oak"]:
+		var tree := _make_node(kind, Vector3(x, 0, 4))
+		await wait(0.3)
+		# the chopper stands on +Z; hit it twice (about half its health)
+		player.global_position = Vector3(x, 0.05, 6.5)
+		await wait(0.1)
+		var dmg := float(tree.def.hp) * 0.3
+		mgr.send_hit(tree.node_id, dmg)
+		await wait(0.2)
+		mgr.send_hit(tree.node_id, dmg)
+		player.global_position = Vector3(x + 30, 0.05, 30)     # out of the shot
+		await wait(0.4)
+		var r := float(tree.get("_trunk_r"))
+		print("[lab] notch %s: y=%.2f trunk r=%.2f decal=%s" % [kind, float(tree.get("_notch_y")), r, str(tree.get("_notch"))])
+		var aim: Vector3 = tree.global_position + Vector3(0, float(tree.get("_notch_y")), 0)
+		_view(aim + Vector3(0.9, 0.35, 2.4 + r), aim, 40.0)
+		await wait(0.2)
+		await RenderingServer.frame_post_draw
+		var img := get_viewport().get_texture().get_image()
+		img.resize(CELL.x, CELL.y, Image.INTERPOLATE_BILINEAR)
+		img.convert(Image.FORMAT_RGBA8)
+		shots.append(img)
+		x += 12.0
+	var sheet := Image.create(CELL.x * shots.size(), CELL.y, false, Image.FORMAT_RGBA8)
+	for i in shots.size():
+		sheet.blit_rect(shots[i], Rect2i(Vector2i.ZERO, CELL), Vector2i(i * CELL.x, 0))
+	sheet.save_png(out + "/skillfeel_notch.png")
+	print("[lab] saved notch sheet")

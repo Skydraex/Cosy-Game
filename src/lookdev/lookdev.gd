@@ -60,7 +60,8 @@ const MAT_TEXTURES := [
 	["shutter", ["wood_planks_painted", "wood_planks"], 0.15],
 	["plank", ["wood_planks"], false],
 	["wood", ["wood_planks"], 0.55],
-	["bark_birch", ["bark_birch"], false],
+	["bark_birch_mark", ["bark_birch"], true],     # the dark lenticel strips: tinted by their own near-black colour (they were matched as plain white bark)
+	["bark_birch", ["bark_birch"], true],             # tinted by the authored cream: the texture alone is near-white and read flat in sun
 	["bark_maple", ["bark_maple", "bark_oak"], false],
 	["bark_elder", ["bark_elder", "bark_oak"], false],
 	["bark_star", ["bark_starwood", "bark_birch"], true],

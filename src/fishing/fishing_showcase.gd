@@ -451,9 +451,9 @@ static func fx_shader() -> Shader:
 static func fx_for(stars: int) -> Dictionary:
 	stars = clampi(stars, 1, 5)
 	return {
-		"wet": 0.2,
-		"shimmer": [0.0, 0.25, 0.4, 0.55, 0.7][stars - 1],      # highlight band sweeping along the fish
-		"rim": [0.0, 0.0, 0.35, 0.55, 0.8][stars - 1],          # rarity-coloured edge light on the fish
+		"wet": 0.1,
+		"shimmer": [0.0, 0.15, 0.25, 0.35, 0.45][stars - 1],      # highlight band sweeping along the fish
+		"rim": [0.0, 0.0, 0.2, 0.3, 0.45][stars - 1],         # low: the fish keeps its own colours          # rarity-coloured edge light on the fish
 		"halo": [0.0, 0.35, 0.6, 0.85, 1.0][stars - 1],         # soft ring BEHIND the fish
 		"sparkles": [0, 0, 0, 8, 14][stars - 1],                # small, round the halo's edge
 		"rays": stars >= 5,                                     # slow rays in the halo
@@ -501,7 +501,7 @@ func _apply_rarity_fx() -> void:
 	_halo_root.top_level = true
 	var quad := MeshInstance3D.new()
 	var q := QuadMesh.new()
-	var sz := maxf(0.75, _fish_len * 1.9)
+	var sz := maxf(0.55, _fish_len * 1.45)
 	q.size = Vector2(sz, sz)
 	quad.mesh = q
 	_halo_mat = ShaderMaterial.new()
@@ -569,7 +569,11 @@ func _update_fx() -> void:
 		var cam := get_viewport().get_camera_3d()
 		if cam:
 			var to_cam := (cam.global_position - fish.global_position).normalized()
-			var hp := fish.global_position - to_cam * 0.4
+			# centred on the fish but nudged away from her body, so the ring never crosses her shoulder or hand
+			var out_dir := fish.global_position - player.global_position
+			out_dir.y = 0.0
+			out_dir = out_dir.normalized() if out_dir.length() > 0.01 else Vector3.ZERO
+			var hp := fish.global_position - to_cam * 0.4 + out_dir * _fish_len * 0.18
 			if hp.distance_to(cam.global_position) > 0.05:
 				_halo_root.global_transform = Transform3D(Basis.IDENTITY, hp).looking_at(cam.global_position, Vector3.UP)
 	for f in _fx_nodes:
