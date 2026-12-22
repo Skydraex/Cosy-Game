@@ -61,7 +61,7 @@ def wing_pair(m, shape_pts, col, hinge, tilt=10, thick=0.005, mat="matte", extra
         if side < 0:
             pts = list(reversed(pts))
         w = flat_shape(pts, thick, rot=(0, -side * tilt, 0), loc=(side * hinge[0], hinge[1], hinge[2]))
-        m.add(w, col, mat=mat, group=g, grad=False)
+        m.add(w, col, mat=mat, group=g, grad=False, surf="wing")   # always the painted wing texture (starsteel would pick hammered metal cells)
         if extra:
             for (cx, cy, r, c) in extra:
                 # soft painted-looking spot: a thin dome barely proud of the wing, white dots softened to a pale tint

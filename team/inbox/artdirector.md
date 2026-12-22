@@ -722,3 +722,15 @@ In progress after rounds 65/66 (not in these frames): forge light with a short f
 - **Felled tree into log pickups**: not done yet. Today the crown comes apart and ONE log stays for the shared harvest window (SPEC v5),
   with the wood granted on the last hit. Breaking it into 2 or 3 short logs is a small visual change I can do next; making them real
   pickups you walk over changes the v5 rule (who gets what, co-op) and needs the producer's word.
+
+## [review request] Props & Housing — v0.2.1 polish (rounds 65/66) (2026-12-22)
+New files only:
+- `art_v7_1_fish.png`: gill seam gone (gill cover painted into the body, one piece), softer and larger scales (no bubble-wrap
+  dots), moonfish fins pale lilac instead of blown white, fin rims paler and slightly more saturated.
+- `art_v7_2_bugs_strawberry.png`: legs and antennae dark brown, tapered, jointed, half the thickness; wings half as thick;
+  spots are thin soft domes in a pale tint. Strawberry: smooth glossy model.
+- `art_v7_4_starwing.png`: starwing wings no longer show facets (they were picking the hammered-metal texture; now the painted wing).
+- Icons in engine: `art_v7_3_icons.png` (cooking_station textured, fish, bugs, bed) and `art_v7_5_icons_starwing_strawberry.png`
+  (starwing, butterfly and strawberry re-rendered from the new models). Installed in assets/icons.
+- `housing_v7_anchor_lie_top_4builds.png`: floating cushion removed; the four builds at the anchor.
+- `housing_v7_anchor_sit.png`: sit shot re-framed from behind-left (no door hardware or slab across the frame).
