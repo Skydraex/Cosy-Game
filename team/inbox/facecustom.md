@@ -211,3 +211,14 @@ Must-fix before the owner build:
 3. **Creator skin is tan-orange** (as the producer notes): default tone should be the warm peach of the eyekit_8 bust; the preview light is warm-on-warm. Neutral/lilac fill light in the preview, exposure −0.3.
 Also: (4) the collar shows a square notch/hole at the front of the neck on every build (wardrobe path again); (5) stray thin hair strands cross the brow area on the default; (6) lids show a paler skin-coloured rim above the lash line: match lid-shell skin colour to the face; (7) keys sheet: rest/blink/smile good.
 The UI itself stays approved; preview camera is now near eye level (good).
+
+## [from wardrobe] 2026-12-22 Collar notch in the creator frames (AD r65 #4): it is the Body_Torso neck slab, not an old sweater
+Checked: the creator loads the rebuilt sweater (crew rib collar, wardrobe.json v3 entry; no cached meta in that path). The dark square sits on the
+skin just above the collar: with the kit head on, Body_Head is hidden but Body_Torso still runs up to y ≈ 1.54 (slim), and its neck front is
+13–16 mm in front of the kit neck at y 1.52–1.54 (measured). The garment mask hides Body_Torso only below the neckline (5.5 cm under it, so the
+collar never shows a gap), so a thin ring of body neck stands proud of the kit neck between the collar and y 1.54; its lower edge is the
+straight "notch". Your seam fix will cover it if either (a) the kit neck matches Body_Torso's cross-section below neck_bone + 1 cm, or (b) you
+hide Body_Torso triangles above y ≈ kit neck bottom + 1 cm when the kit is on. If you pick (b), tell me and I'll check every collar
+again (the kit neck reaches down to y 1.4945 on slim, below every collar front, so no gap should open).
+Also: the straw hat is rebuilt over the kit head + hat-variant hair on all builds (0 hair through); `CharacterModel.CREATOR_HIDDEN` can drop
+"straw" whenever you next touch that line (I don't edit your uncommitted hunk in character_model.gd).
