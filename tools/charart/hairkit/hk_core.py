@@ -678,9 +678,10 @@ def ao_from_head(head, near=0.004, far=0.04, lo=0.70):
 
 
 def hat_plane_z(head, y):
-    """Hat line: hats sit ~4 cm above the brow at the front, lower at the back."""
+    """Hat line: everything above it is pressed onto the skull under a hat. Nearly level (the straw hat's crown
+    comes down to ~1.3 cm above the cranium centre at the front; a sloped line left full-volume hair inside its band)."""
     s = head.scale
-    return head.C[2] + 0.010 * s - (y - head.C[1]) * 0.17
+    return head.C[2] + 0.004 * s - (y - head.C[1]) * 0.06
 
 
 def squash_for_hat(head, ob, keep_off=0.005, blend=0.03):
