@@ -100,5 +100,39 @@ func _ready() -> void:
 		for i in 6: await get_tree().process_frame
 		await RenderingServer.frame_post_draw
 		get_viewport().get_texture().get_image().save_png("%s_%s.png" % [out, shot[0]])
+	# ---- diagnosis shots (slim, close): what covers the eyeball? + the same head through the plain loader (no FaceStyle)
+	var m0: Node = models[0]
+	for m in m0.find_children("*", "MeshInstance3D", true, false):
+		var mi := m as MeshInstance3D
+		var nm := String(mi.name)
+		if nm.begins_with("Eye") or nm.begins_with("Cornea") or nm.begins_with("LidShadow") or nm.begins_with("Liner") or nm.begins_with("Catch"):
+			for si in mi.mesh.get_surface_count():
+				var ov := mi.get_surface_override_material(si)
+				var src := mi.mesh.surface_get_material(si)
+				var act: Material = ov if ov else src
+				var desc := "null"
+				if act is ShaderMaterial: desc = "Shader:" + (act as ShaderMaterial).shader.resource_path.get_file()
+				elif act is BaseMaterial3D: desc = "Std transp=%d albedo=%s tex=%s cull=%d" % [(act as BaseMaterial3D).transparency, (act as BaseMaterial3D).albedo_color, (act as BaseMaterial3D).albedo_texture != null, (act as BaseMaterial3D).cull_mode]
+				print("[eyeface] mat ", nm, "#", si, " src=", src.resource_name if src else "-", " override=", ov != null, " -> ", desc, " prio=", act.render_priority if act else 0, " vis=", mi.visible)
+	cam.fov = 12.0
+	var eye_t := Vector3(x0, heads[0] + 0.065, 0.1)
+	cam.position = eye_t + Vector3(0, 0.02, 0.75)
+	cam.look_at(eye_t)
+	for step in [["dbg0_all", ""], ["dbg1_nocornea", "Cornea"], ["dbg2_nolidshadow", "LidShadow"], ["dbg3_nocatch", "Catch"]]:
+		for m in m0.find_children("*", "MeshInstance3D", true, false):
+			if step[1] != "" and String(m.name).begins_with(step[1]): (m as MeshInstance3D).visible = false
+		for i in 4: await get_tree().process_frame
+		await RenderingServer.frame_post_draw
+		get_viewport().get_texture().get_image().save_png("%s_%s.png" % [out, step[0]])
+	var plain := CharArtV2.instantiate_look({"body": "ca2_slim", "skin": "#efbb92", "hair_color": "#7a4a2c"})
+	add_child(plain)
+	plain.position = Vector3(x0, 0, 3.0)
+	cam.fov = 30.0
+	var pt := Vector3(x0, heads[0] + 0.02, 3.0)
+	cam.position = pt + Vector3(0, 0.05, 0.75)
+	cam.look_at(pt)
+	for i in 6: await get_tree().process_frame
+	await RenderingServer.frame_post_draw
+	get_viewport().get_texture().get_image().save_png("%s_plain_close.png" % out)
 	print("[eyeface] done ok=", ok)
 	get_tree().quit(0 if ok else 1)
