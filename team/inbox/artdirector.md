@@ -705,3 +705,8 @@ child eye is small and the lower lid sits high — that is outside the upper-lid
 - Chunky finish (round 38 item 3) is now on all 8 original styles: fewer, larger clumps, broad shallow grooves, blunt tips, bun centre filled.
 - Headless check on current main: 4 builds x 11 styles x hat on/off all load, bind, and sway or stay rigid as indexed.
 - Still open: long-waves crown facets (round 45 item 1); curly crop edge still a little broken at the top-right temple on child.
+
+## [from interiors] 2026-12-22 REVIEW 3 (re-shoots after rounds 62/65): palettes per room — Vulkan Forward+ (llvmpipe), 1280x720, player in frame, lab scene
+Same file names, replaced in place: team/review/interiors_smithy_1..4, interiors_tavern_1..5 + _7_exterior, interiors_kitchen_1, interiors_store_1..3, interiors_tailor_1..3.
+Per room: smithy stone flags, dark joists, forge as key light; tavern dark walnut floor and joists, rust armchairs, woven red/gold rugs; kitchen pale scrubbed boards, white painted wainscot and frames; store honey counter with sage painted shelving and a striped rug; tailor light oak, rose wainscot, mustard armchair; dining mid wood with cream wainscot and a plum armchair.
+In progress after rounds 65/66 (not in these frames): forge light with a short falloff and cool corner fill; store floor desaturated; store and tailor fronts told apart (butter plaster + red/cream awnings + produce outside vs pink plaster + lilac roof + one lilac awning + dress form); tavern porch moved onto the door (it was 1.5 m off) with one thatch roof. Frames with villagers, the seated player and the game panels need the full world: Forward+ world runs are killed for memory on this box, so those will come as gl_compatibility and be labelled.
