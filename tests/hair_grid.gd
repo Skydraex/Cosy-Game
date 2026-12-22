@@ -3,6 +3,7 @@ extends Node3D
 ##   xvfb-run ... res://tests/hair_grid.tscn -- --out=/tmp/hair_grid [--builds=slim,sturdy,elder,child] [--kit_face]
 ## Saves <out>/<build>_front.png and <build>_back.png (1600 x 200*rows). Prints "HAIRGRID ..." lines.
 const CELL := 0.40
+const ROW := 0.52        # taller rows: long hair hangs below the head
 
 func _ready() -> void:
 	var args := {}
@@ -27,7 +28,7 @@ func _ready() -> void:
 	print("HAIRGRID hairs=", hairs)
 	print("HAIRGRID hats=", hats)
 	var vp := SubViewport.new()
-	vp.size = Vector2i(200 * hairs.size(), 200 * hats.size())
+	vp.size = Vector2i(200 * hairs.size(), 260 * hats.size())
 	vp.own_world_3d = true
 	vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	add_child(vp)
@@ -46,8 +47,8 @@ func _ready() -> void:
 	var cam := Camera3D.new()
 	vp.add_child(cam)
 	cam.projection = Camera3D.PROJECTION_ORTHOGONAL
-	cam.size = CELL * hats.size()
-	cam.position = Vector3(CELL * (hairs.size() - 1) * 0.5, -CELL * (hats.size() - 1) * 0.5, 6.0)
+	cam.size = ROW * hats.size()
+	cam.position = Vector3(CELL * (hairs.size() - 1) * 0.5, -ROW * (hats.size() - 1) * 0.5 - 0.1, 9.0)
 	cam.current = true
 	var colors := ["#5a2f1c", "#8a4b2a", "#b9b9c2", "#4a2a1c", "#c8622a", "#b5482a", "#2b1a14", "#e3c27a"]
 	for b in bodies:
@@ -85,7 +86,7 @@ func _ready() -> void:
 			for e in models:
 				var m: CharacterModel = e[0]
 				var hp := m.head_position()
-				m.position = Vector3(CELL * e[1] - hp.x, -CELL * e[2] - (hp.y + 0.03), -e[2] * 0.5 - hp.z)
+				m.position = Vector3(CELL * e[1] - hp.x, -ROW * e[2] - (hp.y + 0.03), e[2] * 0.5 - hp.z)   # lower rows nearer: they draw over hair hanging from above
 			await get_tree().create_timer(0.4).timeout
 			await RenderingServer.frame_post_draw
 			vp.get_texture().get_image().save_png("%s/%s_%s.png" % [out, b, view[0]])
