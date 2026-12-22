@@ -629,7 +629,10 @@ func _try_step(motion: Vector3) -> void:
 ## Never fall through or below the terrain; put back on safe ground if we somehow left the world.
 func _ground_safety() -> void:
 	var p := global_position
+	# home-plot instances (SPEC v12) live far outside the valley on purpose: only their own clearing counts as "in bounds" there
 	var out_of_bounds := absf(p.x) > Layout.WORLD_HALF + 30.0 or absf(p.z) > Layout.WORLD_HALF + 30.0
+	if Layout.in_home_space(p.x, p.z):
+		out_of_bounds = _home_offset(p).length() > Layout.HOME_WALK_RADIUS + 6.0
 	if p.y < float(tune.fall_out_y) or (_world != null and out_of_bounds):
 		velocity = Vector3.ZERO
 		_rescue("fell")
@@ -734,7 +737,10 @@ func _rescue(reason: String) -> void:
 		if dest == Vector3.INF: dest = nearest_standable(global_position, 2.5 if _standable(global_position) else 0.0)
 	else:
 		var from := global_position
-		if absf(from.x) > Layout.WORLD_HALF or absf(from.z) > Layout.WORLD_HALF or from.y < float(tune.fall_out_y):
+		if Layout.in_home_space(from.x, from.z):
+			# in a home plot: back to its entrance, never to the valley
+			from = Layout.plot_center(Layout.home_cell_at(from)) + Layout.HOME_ARRIVE
+		elif absf(from.x) > Layout.WORLD_HALF or absf(from.z) > Layout.WORLD_HALF or from.y < float(tune.fall_out_y):
 			from = Vector3(clampf(from.x, -Layout.WORLD_HALF + 10.0, Layout.WORLD_HALF - 10.0), 0.0, clampf(from.z, -Layout.WORLD_HALF + 10.0, Layout.WORLD_HALF - 10.0))
 		dest = nearest_standable(from)
 	teleport_to(dest)
@@ -1087,6 +1093,11 @@ func set_display_name(n: String) -> void:
 ## The owning client moves itself to its saved position (if valid), otherwise stays at the host's spawn.
 func _restore_position() -> void:
 	var p := GameState.last_position
+	if p != Vector3.ZERO and Layout.in_home_space(p.x, p.z):
+		# logged out inside a home plot (SPEC v12): every session starts in the valley, in front of the Home Gate
+		p = Vector3.ZERO
+		if _world and _world.has_method("markers") and _world.markers().has("home_gate_arrive"):
+			p = _world.get_marker("home_gate_arrive")
 	if p != Vector3.ZERO and _is_land(p):
 		p.y = _ground_height(p, p.y) + 0.05
 		global_position = p
@@ -1096,7 +1107,14 @@ func _restore_position() -> void:
 	_sync_visual()
 	if camera: camera.snap()
 
+## Offset of a point from the centre of the home-plot instance it lies in (SPEC v12).
+func _home_offset(p: Vector3) -> Vector3:
+	var c := Layout.plot_center(Layout.home_cell_at(p))
+	return Vector3(p.x - c.x, 0.0, p.z - c.z)
+
 func _is_land(p: Vector3) -> bool:
+	if Layout.in_home_space(p.x, p.z):
+		return Layout.home_cell_at(p) >= 0 and _home_offset(p).length() < Layout.HOME_WALK_RADIUS - 1.0
 	if absf(p.x) > Layout.WORLD_HALF - 8 or absf(p.z) > Layout.WORLD_HALF - 8: return false
 	if _world and _world.has_method("is_water") and _world.is_water(p.x, p.z): return false
 	return true

@@ -1,7 +1,7 @@
 extends Node
 ## INTEGRATION co-op test: one side of a localhost session (run by tests/coop_test.sh: host + client + late joiner).
 ##   --role=host|client|late  --name=X  --secs=N
-## Host: opens a world on Net.DEFAULT_PORT, claims plot 0, places soil, tills/plants, fells a tree.
+## Host: opens a world on Net.DEFAULT_PORT, gets its home plot (id 0, check text still says "claimed plot 0" for coop_test.sh), places soil, tills/plants, fells a tree.
 ## Client: joins, checks it sees the host + world state, checks plot permissions (default "Helper": may farm, may not place),
 ##         waters the host's crop through the host, tries to place on the host's plot (must be refused).
 ## Late: joins after the others have changed things and checks it received all of it in the snapshot.
@@ -53,7 +53,10 @@ func _run() -> void:
 	get_tree().quit(1 if fails else 0)
 
 func _host() -> void:
-	farm.claim_plot(0)
+	# SPEC v12: nothing is claimed. The Home part gives the host its instanced plot (first one in a new world = 0);
+	# this test only exercises plot data through the host, so nobody has to travel there.
+	var home := part("Home")
+	if home: home.debug_make_plot(farm.my_name())
 	await wait(1.0)
 	check(farm.my_plot_id() == 0, "claimed plot 0")
 	Inventory.add("garden_bed", 1)

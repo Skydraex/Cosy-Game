@@ -131,6 +131,14 @@ func plot_of(who: String) -> int:
 func center(pid: int) -> Vector3:
 	return Layout.plot_center(pid)
 
+## Where the return gate of a plot stands (quest markers route valley targets through it).
+func return_gate_position(pid: int) -> Vector3:
+	return center(pid) + Layout.HOME_RETURN_GATE
+
+## Where the Visiting Board of a plot stands.
+func board_position(pid: int) -> Vector3:
+	return center(pid) + Layout.HOME_BOARD
+
 func pid_of_peer(peer: int) -> int:
 	return int(where.get(peer, VALLEY))
 
