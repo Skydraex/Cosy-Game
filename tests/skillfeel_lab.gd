@@ -253,7 +253,7 @@ func _chop(out: String) -> void:
 		Inventory.add(String(args.axe), 1)
 	var tree := _make_node(kind, Vector3(0, 0, 4))
 	await _place_player(Vector3(0, 0.05, 4.0 + float(tree.def.get("trunk_r", 0.4)) + 1.25), tree.global_position)
-	_view(Vector3(3.6, 1.7, 7.4), Vector3(0.1, 1.25, 4.3), 50.0)
+	_view(Vector3(1.9, 1.9, 8.0), Vector3(0.0, 1.05, 4.0), 46.0)      # over the shoulder, like the gameplay camera: the notch faces us
 	await wait(0.4)
 	var hits := [0]
 	var ccb := func(_k, _p):

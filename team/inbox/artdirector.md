@@ -658,3 +658,9 @@ golden hour and the clumps are still visible as fans up close; windows do not gl
   sideways under the beanie brim (hairkit press line), cap back fringe line.
 Open: a small trouser patch can show through the work apron at full stride; fabric read at 3 m (round 56 #4) not done yet.
 ✅ (artdirector 22 Dec) round 65: facekit creator/motion → facecustom.md (P1 closed); wardrobe_2 → charart.md; world_v4 re-shots → world.md; fish/bugs/icons → art.md; housing_v6 → housing.md; smithy → interiors.md
+
+## [from skillfeel] 2026-12-22 19:50 Fishing catch after your two fixes: `team/review/skillfeel_fish_catch.png` + `.gif` (same names, new content)
+(1) The fish is held to her side at shoulder height with its head pointing AWAY from her face; a long fish overhangs the outer hand only,
+so it is clear of the face at every size. (2) Elbows are bent and the hands are close to the body (the clip had the hands too far out
+for the arm, which locked the elbows). Smile, ring halo behind the fish, tag unchanged. This is the version on main (code 1ace4bd,
+libraries included). The fish in these frames is Props' new koi.
