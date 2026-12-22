@@ -174,8 +174,8 @@ def make(c):
     # - kick (legs whip out and together while the arms shoot forward) - glide.
     def stroke(arm, leg, lift=0.0):
         # arm: (side out, forward, up) of the right hand, mirrored; leg: (side out, back, up, knee out) of the right foot
-        d = {"hips_loc": P(0.0, -0.05, 0.06 + lift), "hips": R(fwd=36), "spine": R(fwd=6), "chest": R(fwd=-10 - lift * 120),
-             "head": R(fwd=-34 - lift * 60)}
+        d = {"hips_loc": P(0.0, -0.05, 0.0 + lift), "hips": R(fwd=40), "spine": R(fwd=6), "chest": R(fwd=-10 - lift * 120),
+             "head": R(fwd=-38 - lift * 60)}
         for side, sx in (("r", 1), ("l", -1)):
             d["hand_" + side] = Hand(P(sx * arm[0], arm[1], arm[2]), D(sx * arm[3], 1.0, arm[4]), D(sx * arm[5], 0.25, 1.0))
             d["elbow_" + side] = P(sx * 0.9, 0.2, 1.0)
@@ -183,10 +183,10 @@ def make(c):
             d["knee_" + side] = P(sx * leg[3], 0.6, 0.2)
         return merge(c.idle, d)
     #                 hand: out   fwd   up    fingers-out fingers-up back-out      foot: out  back  up   knee-out toe-turn
-    glide = stroke((0.07, 0.86, 1.33, 0.0, 0.05, 0.0), (0.09, 0.80, 0.52, 0.15, 6))
-    sweep = stroke((0.50, 0.62, 1.27, 0.7, -0.10, -0.5), (0.10, 0.80, 0.52, 0.15, 6), lift=0.015)
-    insw = stroke((0.13, 0.36, 1.20, -0.3, 0.30, 0.3), (0.20, 0.42, 0.60, 0.55, 35), lift=0.03)       # hands under the chin, heels to the seat
-    kick = stroke((0.08, 0.66, 1.27, 0.0, 0.10, 0.0), (0.46, 0.60, 0.50, 0.50, 45), lift=0.01)        # legs whip out, arms shoot forward
+    glide = stroke((0.07, 0.80, 1.02, 0.0, 0.0, 0.0), (0.09, 0.80, 0.46, 0.15, 6))
+    sweep = stroke((0.62, 0.44, 0.98, 0.9, -0.10, -0.6), (0.10, 0.80, 0.46, 0.15, 6), lift=0.02)
+    insw = stroke((0.14, 0.30, 0.93, -0.3, 0.25, 0.3), (0.26, 0.40, 0.44, 0.70, 50), lift=0.03)       # hands under the chin, heels to the seat
+    kick = stroke((0.08, 0.62, 0.99, 0.0, 0.05, 0.0), (0.58, 0.62, 0.42, 0.55, 55), lift=0.01)        # legs whip out, arms shoot forward
     cl = Clip("swim_forward", 1.6, [
         Key(0.0, glide, stop=True),
         Key(0.28, glide, "inout", stop=True),

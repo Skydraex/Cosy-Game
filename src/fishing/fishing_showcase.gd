@@ -69,7 +69,7 @@ void fragment() {
 	float r = length(p);
 	float a = atan(p.y, p.x);
 	float ring = exp(-pow((r - 0.62) / 0.11, 2.0));
-	float fill = smoothstep(0.8, 0.0, r) * 0.28;
+	float fill = smoothstep(0.8, 0.0, r) * 0.05;      // almost none: a filled centre read as a glow blob on her hand
 	float ray = (pow(abs(sin(a * 6.0 + TIME * 0.45)), 6.0) * 0.6 + pow(abs(sin(a * 10.0 - TIME * 0.3)), 10.0) * 0.4) * smoothstep(1.0, 0.25, r) * rays;
 	ALBEDO = tint.rgb * (ring * 0.85 + fill + ray * 0.7) * strength;
 }
@@ -569,7 +569,7 @@ func _update_fx() -> void:
 		var cam := get_viewport().get_camera_3d()
 		if cam:
 			var to_cam := (cam.global_position - fish.global_position).normalized()
-			var hp := fish.global_position - to_cam * 0.22
+			var hp := fish.global_position - to_cam * 0.4
 			if hp.distance_to(cam.global_position) > 0.05:
 				_halo_root.global_transform = Transform3D(Basis.IDENTITY, hp).looking_at(cam.global_position, Vector3.UP)
 	for f in _fx_nodes:
