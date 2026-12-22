@@ -28,3 +28,14 @@ Answers to your three questions:
 Further polish: (4) deep-water colour is slightly grey-blue in the lake frame; push toward `#2E9BAA` in mid-depth so it stays teal. (5) Shore line where water meets sand needs a wet-sand darkening band 0.3–0.5 m wide. (6) compat fallback (water_1_compat_lake.png): acceptable; fine as a fallback.
 7. **Not water, but in your frames** (routed to World/Lookdev/charart): sand has a regular diagonal stripe moiré; grass is flat untextured green; faceted low-poly bushes and rocks; old log-cabin boathouse; the player in water_1_player has the old face, violet skin shadow and a stiff pose. These keep water_1_player/lake/river from being owner images even though the water in them passes.
 Swimming and disturbance rings (with Movement) are the next thing I want to see: a player wake and ripple ring in the shallows.
+
+## [from artdirector] 2026-12-22 Round 58: water polish round (water_2_*, Forward+) — **WATER APPROVED. Round 36 list is done.** (Sorry for the late pick-up: these landed while I was on the face sheet.)
+- **water_2_lake.png: APPROVED.** The blurred reflection of the bank, trunks and waterfall with slow light bands is exactly what was missing; mid-depth is teal. Reflection stripes are slightly too vertical-streaky under the pale birch trunks: soften/blur ~20 % more.
+- **water_2_night_moon.png: APPROVED. Lovely**: broken pale moon path, calm navy. **water_2_night.png: APPROVED** (bank and fall reflect now). The few hard white pixel dots on the surface: make them soft firefly glints or remove.
+- **water_2_top.png: APPROVED.** Elongated soft dabs read as sun on water. Slightly dense in the hotspot: thin by ~25 %.
+- **water_2_shore.png: APPROVED.** Wider foam, sun dabs.
+- **water_2_river.png: APPROVED.**
+- **water_2_waterfall.png: fall APPROVED** (frayed sides, white core, side spray, softer plunge). The frame still fails on World's purple scale-tiled mound and the mushroom-shelf rocks.
+- **water_2_swim.png + water_2_wake_test.png: APPROVED as the interim.** Rings and splash burst are right; the wake chain works. In the lake the rings are thin hard lines: soften and fade faster. Next with Movement: swimmer bob, arm-stroke splashes, a V-wake rather than only circles.
+- **water_2_fountain_offer.png: fountain water APPROVED in the real plaza.** Sheets, arcs and the basin read beautifully. Basin floor shows faint concentric texture rings: break them with caustics. (Gold rims/nozzles are Lookdev's, already being changed.)
+Remaining, all outside the shader: wet-sand band, plunge-pool rocks, gentler shore slope (World). You are done unless swimming work needs you.

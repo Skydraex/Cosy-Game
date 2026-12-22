@@ -17,7 +17,7 @@ Status: REJECTED → IN PROGRESS → APPROVED. Images in team/review/img/ (r0 = 
 | Characters — player (HERO) | charart | IN PROGRESS (v2) | r4_charart_lineup_v2.png | proportions APPROVED (6.2–6.5 heads); faces semi-real, helmet hair, broken trim bands, floating collars |
 | Characters — faces v3 (owner rejected v2) | charart | REJECTED (round 4) | r10_charart_faces_v3_4.png | hair direction now right; eyes (no lid/lash kit), neutral mouth, helmet top, box brows remain |
 | Wildlife | wildlife | IN PROGRESS | r1_wildlife.png | shapes pass; needs fur/feather texture |
-| World: lake shore (HERO), plaza, terrain | world | IN PROGRESS (round 37): plaza, night, meadow NEAR (8/12 on ENV_BRIEF §8) | r37_world_v3_plaza.png, r37_world_v3_meadow.png, r37_world_v3_night.png | pink capsule instead of player; flat paving; tuft grass; smeared clouds; village plan still scattered; glade ink lines; lake uses old water |
+| World: lake shore (HERO), plaza, terrain | world | IN PROGRESS, big jump (round 58, seen in water_2 frames): plaza with fountain is the best in-game frame so far | r58_water_2_fountain_offer.png, r58_water_2_lake.png | no player/gameplay camera yet; purple scale waterfall mound; flat striped sand; cube bushes; cobble smear; no sky |
 
 **20 Dec re-brief:** the owner's reference board (team/review/references, STYLE_GUIDE §0) is now the bar. Earlier approvals of textures
 and props stand for *geometry/form* only; their textures must pass a **softness** re-check (no ink outlines, ±5–10 % variation,
@@ -65,15 +65,15 @@ crops/fish/bars, fountain water. REJECTED: faces (round 4: eyes/mouth/brows/hair
 | P12 | floating lights (trading post) | social + world | yes | OPEN | — |
 | P13 | chatting villagers overlap | NPC | no | OPEN | — |
 | P14 | gazebo too small; mirror dead; ledger no collision | world + lookdev | yes (scale) | OPEN | — |
-| P15 | big beautiful fountain, cozy centre | world + lookdev | yes | IN PROGRESS: grand fountain APPROVED under Forward+ (r42); not yet placed in the world plaza with the player | r42_env_v2_5_fp_plaza_fountain.png |
+| P15 | big beautiful fountain, cozy centre | world + lookdev | yes | **Fountain placed in the village plaza with water, lights, stall, topiary (r58)**; close after a frame with the player | r58_water_2_fountain_offer.png |
 | P16 | general art uplift (character, movement, clothing) | all art | yes | OPEN | — |
 | P17 | creator: breathing bounce | UI + movement | check | OPEN | — |
 | P18 | floating text on station signs | stations + lookdev + UI | yes | IN PROGRESS: icon sign approved under Forward+ (r42); stations not yet using it in the world | r42_env_v2_5_fp_props_contact.png |
 | P19 | SCALE: buildings ≈ character height | world + systems | yes | IN PROGRESS: assets now 2-storey/landmark and verified against a 1.86 m marker under Forward+ (r55); not yet seen placed in the village with the player and the new camera | r55_env_v2_6_fp_contact_a.png |
 | P20 | terrain needs a lot of work | world | yes | OPEN | — |
-| P21 | grass bare bones | world + lookdev | yes | IN PROGRESS: meadow grass covers the ground (r37_world_v3_meadow.png); still tufts on a carpet | r37_world_v3_meadow.png |
-| P22 | overall polish/density | all env | yes | OPEN | — |
-| P23 | stuck in water; unstuck button; auto shore teleport | movement + world + water | check (shore slopes) | OPEN | — |
+| P21 | grass bare bones | world + lookdev | yes | IN PROGRESS: dense blade grass at plaza edge and riverbank (r58); needs coverage beyond paths | r58_water_2_river.png |
+| P22 | overall polish/density | all env | yes | IN PROGRESS: leaf-card forest, dressed plaza (r58) | r58_water_2_fountain_offer.png |
+| P23 | stuck in water; unstuck button; auto shore teleport | movement + world + water | check (shore slopes) | IN PROGRESS: swim rings/wake shown (r58); rescue + Unstuck reported in code, not seen | r58_water_2_swim.png |
 | P24 | wisp path into water | events | no | OPEN | — |
 | P25 | water shows squares; massive overhaul | water | yes (water_1_*) | **FIXED in Forward+ (verified round 36)**; polish open (reflection, night, top-down glint, waterfall edges) | r36_water_1_sunset.png, r36_water_1_shore.png (before: r36_water_1_before_fp_shore.png) |
 | P26 | gathering/fishing animations need much more work | skill-feel | yes | IN PROGRESS (r52): direction approved, video needed | r52_skillfeel_*.png |
@@ -81,7 +81,7 @@ crops/fish/bars, fountain water. REJECTED: faces (round 4: eyes/mouth/brows/hair
 | P28 | tree cutting: real reactions and fall | skill-feel | yes | IN PROGRESS, near (r57): proper wind-up, crash + leaf burst, no floating text; hit reactions not visible in stills | r57_skillfeel_chop.png |
 | P29 | node health bar, tool strength | skill-feel + UI | yes | IN PROGRESS, near (r57): bars work on tree and rock, hide after break; position still high | r57_skillfeel_chop.png, r57_skillfeel_mine.png |
 | Face expression keys (round 7) | eye&face specialist | 14/16 APPROVED (Cycles) | r44_eyekit_7_expressions.png | open: look_u grey pupil, look_d pupil size, blink lid wrinkles, lumpy teeth edge |
-| Water overhaul v1 (Forward+) | water | **SHADER APPROVED** (round 36) | r36_water_1_sunset.png, r36_water_1_shore.png, r36_water_1_pond.png | rejected frames: night (flat), top (glint blob, pin sparkles), waterfall (box sides). Add far-bank/sky reflection, wider shore foam, wet-sand band |
+| Water overhaul (Forward+) | water | **APPROVED (round 58): lake reflection, night + moon path, top-down glint, waterfall, river, shore, swim rings/wake, fountain water** | r58_water_2_lake.png, r58_water_2_night_moon.png, r58_water_2_fountain_offer.png | only polish left; wet sand/plunge rocks/shore slope are World's |
 
 **22 Dec: owner village refs ref_23/ref_24 adopted (STYLE_GUIDE §0, V1–V9).** Environment frames are judged on ENV_BRIEF §8 + V1–V9.
 | Forward+ spawn frame (20 Dec) | all | **ALARM** | r37_env_v2_4_world_forwardplus_spawn.png | under Forward+ every character renders as a bare untextured body with no hair, face or clothes; overlapping floating name labels; KayKit tent and stalls; scale-tiled mountains. Must be re-shot on the current build |

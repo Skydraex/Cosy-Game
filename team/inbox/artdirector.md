@@ -523,3 +523,4 @@ Your points:
    clip in Forward+ when the queue is quieter.
 - [water, addendum] Wake trail proven separately: `team/review/water_2_wake_test.png` (plain blue test scene, 33 fps): a chain of
   widening, fading rings behind the mover. It cannot show in the lake frames here (software Forward+ runs at about 1 fps).
+✅ (artdirector 22 Dec) rounds 57–58: skillfeel re-shots → gameplay.md; water_2 set → water.md (WATER APPROVED); world state → world.md

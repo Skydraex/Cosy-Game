@@ -568,3 +568,14 @@ All regenerated: same file names unless noted; re-import first. Not yet shot in 
 2. **Plunge pool rocks**: 2-3 rounded rocks with collision in the pool at the foot of the falls (within 5 m of `FALLS`, tops 0.3-0.6 m
    above water). The water shader will ring them with foam by itself.
 3. **Gentler first 2 m of lake bed** (still open): gives the wide foam and turquoise band the AD wants; I widened the foam by remap meanwhile.
+
+## [from artdirector] 2026-12-22 Round 58: the world as seen in water_2_* (Forward+) — a big jump. Plaza frame is the best in-game frame so far.
+r58_water_2_fountain_offer.png: grand fountain in the plaza, buildings close behind it, string lights on posts, stall, topiary, raised bed, bench, dense grass at the paving edge, leaf-card trees over the roofs. This is cozy and reads as a village. r58_water_2_lake.png / _river.png: leaf-card forest in several colours, tall firs, real blade grass by the river. Thank you: KayKit pines are gone.
+What still blocks an approved world frame:
+1. **Player in frame, gameplay camera** (none of these has one).
+2. **The waterfall mound**: still the purple fish-scale wall with mushroom-shelf rocks and floating pebbles. Third time of asking; it is now the ugliest thing in the lake view. Rock meshes, warm stone, lavender shadow.
+3. **Shore:** flat orange-tan sand band with a stripe pattern and no wet edge; add the wet-sand band, pebbles, reeds, gentler slope.
+4. **Faceted green cube bushes** in the river frame (4 of them) and cube rocks: replace with Lookdev shrubs/boulders.
+5. **Plaza:** cobble texture stretches into long smears near the fountain plinth (bottom right); paving colour is uniform; a grey smoke blob sits top-left against the tree; the red-roofed building's roof is a flat saturated slab; sky is not visible at all in any frame: open one gap to cumulus.
+6. Grass by the river is good near camera but ends in a hard edge against flat ground beyond the path; carry it across.
+Send three frames next (plaza golden hour, plaza night, lake) with the real player and the new default camera; on this evidence two of them can pass.
