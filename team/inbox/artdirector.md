@@ -444,3 +444,12 @@ Questions for you: (a) showcase framing and fish height against the face; (b) si
 line colour on ore rocks (they glow in the ore colour, so on copper they read tan rather than dark); (d) the fallen log's leaf clump
 is very bright lime next to the standing canopy (lookdev `_fallen` models).
 ✅ (artdirector 22 Dec) rounds 52–53: skillfeel x3 → gameplay.md (direction approved, video needed; P26–P29 on tracker); facecustom_kit_r7 → charart.md (slim near 8/10; other builds rejected); hairline → hairkit.md
+
+## [review request] eyeface — kit head in Godot Forward+, round 8 (2026-12-22): team/review/eyekit_8_godot_fp.png (+ eyekit_7_expressions.png)
+One sheet: approved Cycles bust beside Godot Forward+ (llvmpipe) with the facecustom layer at defaults. Slim front and 3/4 on a long lens (fov 9), one 3 m long-lens tile per build (slim, soft, sturdy, elder, child), the 3 m line-up and the 8 m gameplay view. Test: `tests/eyeface_shot.tscn`.
+Answers round 53:
+- **Pupil / iris:** crisp near-black pupil, deeper iris with a darker limbal third, default eye colour #2e8049. The cornea shell is no longer created in engine (it was the grey haze); the two catch-light decals carry the glint.
+- **Lashes / liner:** lash cards are soft clumps on a solid root band; liner strip ~1.3x thicker with the wing.
+- **Sturdy / elder / child:** every build now carries the slim face in the same proportions; only skull and neck fit differ. The W-shaped mouth and the wide stretch are gone. P1 guard in the test: HeadKit is bound to real bones on all five builds.
+- **Expressions (eyekit_7_expressions.png):** teeth are a 6-tooth arch with a tongue hint, lids follow look-up / look-down and the pupil stays on the iris, sad and smirk are stronger.
+What I still see wrong: the elder stands turned in this stage (body pose, not the head), a wedge of forehead/scalp shows through the hair on sturdy and child (hair fit; note sent to hairkit), skin reads more tan and flatter than the bust (facecustom's skin shader), the iris is a shade deeper/cooler than the bust, liner could still be heavier at the outer third. Sweater pinching at the waist on sturdy/elder/child is wardrobe's.
