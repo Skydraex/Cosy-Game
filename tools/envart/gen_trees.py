@@ -493,13 +493,14 @@ def fir_tiers(a, tiers, rnd, cards_per_m=7.0, core_seg=10, tint=(0.62, 0.86, 0.8
 
 
 def fir():
+    """Hero fir: tall and narrow (ENV_BRIEF: 16-24 m x 5-7 m), drooping leaf-card boughs, sculpted trunk with roots."""
     a = Asset("fir", 81)
-    pts = spine(6.5, (0, 0), 8, 0.05, seed=41)
-    bark_set(a, pts, trunk_radii(8, 0.3, 0.06, 0.4, 4), "bark", sides=10, sub=False)
-    add_roots(a, "bark", 0.3, 5, 0.6, 81, rr=0.4, height=0.4)
-    tiers = [(1.7, 2.4, 1.1), (2.7, 2.1, 1.0), (3.6, 1.75, 1.0), (4.5, 1.4, 0.9), (5.3, 1.05, 0.85), (6.1, 0.72, 0.8), (6.8, 0.42, 0.7)]
-    fir_tiers(a, tiers, random.Random(81))
-    a.set_proxy("Canopy", (Vector((0, 0, 3.9)), Vector((2.6, 2.6, 3.8)), 0.55))
+    pts = spine(16.0, (0.1, 0.05), 9, 0.08, seed=41)
+    bark_set(a, pts, trunk_radii(9, 0.5, 0.07, 0.45, 4), "bark", sides=10, sub=False)
+    add_roots(a, "bark", 0.5, 6, 1.0, 81, rr=0.45, height=0.6)
+    tiers = [(3.4 + 1.25 * k, 2.7 - 0.2 * k, 1.6 - 0.06 * k) for k in range(12)]
+    fir_tiers(a, tiers, random.Random(81), cards_per_m=8.0, max_card=1.25)
+    a.set_proxy("Canopy", (Vector((0, 0, 10.0)), Vector((3.0, 3.0, 8.5)), 0.55))
     a.export("trees")
 
 
@@ -548,6 +549,47 @@ def scenery_all():
     fir_tiers(a, tiers, random.Random(305), cards_per_m=5.0, core_seg=8, max_card=1.5)
     a.set_proxy("Canopy", (Vector((0, 0, 11.5)), Vector((3.2, 3.2, 9.5)), 0.55))
     a.export("trees")
+
+
+# ---------------------------------------------------------------------------------- ENV_BRIEF §2.5 hero tree heights
+# Trees are grown, not stretched: trunk, boughs and the dark core scale by K; leaf cards move out with the crown but only
+# grow by ~sqrt(K), and are doubled so the bigger crown stays covered (cards stay leaf-sized against the 1.86 m player).
+GROW = {"oak": 1.65, "birch": 1.42, "maple": 1.45, "elder": 1.6, "willow": 1.55, "starwood": 1.3, "blossom_tree": 1.35}
+_NO_DOUBLE = ("elder", "willow")
+_export0 = Asset.export
+
+
+def _export_grown(self, subdir, fname=None):
+    name = fname or self.name
+    base = name.replace("_stump", "").replace("_fallen", "")
+    K = GROW.get(base)
+    if K and subdir == "trees":
+        rnd = random.Random(hash(name) & 0xffff)
+        cs = math.sqrt(K) * 1.08
+        for obj, plist in self.parts.items():
+            for bm, mat, tint in plist:
+                if mat == "leafcard" and name == base:
+                    c = Vector((0, 0, 0))
+                    for v in bm.verts:
+                        c += v.co
+                    c /= max(1, len(bm.verts))
+                    for v in bm.verts:
+                        v.co = c * K + (v.co - c) * cs
+                    if base not in _NO_DOUBLE:
+                        bm.faces.ensure_lookup_table()
+                        n = bm.faces[0].normal.copy() if bm.faces else Vector((0, 0, 1))
+                        off = Vector((rnd.uniform(-1, 1), rnd.uniform(-1, 1), rnd.uniform(-1, 1))) * 0.45 + n * 0.12
+                        M = Matrix.Translation(c * K + off) @ Matrix.Rotation(rnd.uniform(0.6, 2.4), 4, n) @ Matrix.Translation(-c * K)
+                        dup = bmesh.ops.duplicate(bm, geom=bm.verts[:] + bm.edges[:] + bm.faces[:])
+                        bmesh.ops.transform(bm, matrix=M, verts=[g for g in dup["geom"] if isinstance(g, bmesh.types.BMVert)])
+                else:
+                    bmesh.ops.scale(bm, vec=(K, K, K), verts=bm.verts)
+        self.proxy = {o: (c * K, r * K, b) for o, (c, r, b) in self.proxy.items()}
+        self.origins = {o: v * K for o, v in self.origins.items()}
+    return _export0(self, subdir, fname)
+
+
+Asset.export = _export_grown
 
 
 ALL = {"birch": birch, "oak": oak, "maple": maple, "elder": elder, "starwood": starwood,
