@@ -40,8 +40,10 @@ func _ready() -> void:
 	var village := Node3D.new()
 	village.name = "Village"
 	wr.add_child(village)
+	var only_sites := _arg("only", "")
 	for b in WorldVillage.RING:
 		if VillageInteriors.handles(b[2]):
+			if only_sites != "" and not VillageInteriors.site_for_model(b[2]) in only_sites.split(","): continue   # shots: less memory
 			VillageInteriors.build_site(b[2], deg_to_rad(b[0]), village)
 	mgr = load("res://src/interiors/interiors_manager.gd").new()
 	mgr.name = "Interiors"
@@ -54,7 +56,7 @@ func _ready() -> void:
 	wr.add_child(me)
 	await get_tree().process_frame
 	await get_tree().process_frame
-	_logic()
+	if only_sites == "": _logic()
 	if DisplayServer.get_name() != "headless" and OS.get_cmdline_user_args().has("--shots"):
 		await _shots()
 	print("[interiors] %s %d/%d checks" % ["PASS" if fails == 0 else "FAILED", checks - fails, checks])
@@ -353,8 +355,9 @@ func _shots() -> void:
 			["shop", Vector3(0.2, 0, 1.2), 150, Vector3(-2.8, 2.7, 3.1), Vector3(1.4, 1.0, -0.8), 66],
 		],
 	}
+	var ext_only := OS.get_cmdline_user_args().has("--ext-only")
 	for id in plan:
-		if only != "" and not id in only.split(","): continue
+		if ext_only or (only != "" and not id in only.split(",")): continue
 		var b: Node3D = VillageInteriors.building(id)
 		if b == null: continue
 		var n := 0
@@ -366,16 +369,16 @@ func _shots() -> void:
 				mgr._process(0.05)
 				await get_tree().process_frame
 			await snap("interiors_%s_%d" % [id, n])
-	# exteriors: player at each front door, camera on the plaza side
+	# exteriors: player at each front door, camera on the plaza side at eye height (ENV_BRIEF: eaves above the horizon)
 	for b in VillageInteriors.buildings:
 		if only != "" and not String(b.site_id) in only.split(","): continue
 		me.global_position = b.to_global(Vector3(0.9, 0, 2.2))
 		me.global_rotation.y = b.global_rotation.y + PI
-		cam.fov = 55
-		var wide: float = 9.0 if b.site_id != "tavern" else 17.0
-		cam.global_position = b.to_global(Vector3(3.5 if b.site_id != "tavern" else 7.0, 2.4, 4.5 + wide))
-		cam.look_at(b.to_global(Vector3(1.0 if b.site_id != "tavern" else 4.5, 2.6, -1.0)), Vector3.UP)
-		for i in 30:
+		cam.fov = 60
+		var tav: bool = b.site_id == "tavern"
+		cam.global_position = b.to_global(Vector3(9.0 if tav else 4.0, 1.9, 24.0 if tav else 13.0))
+		cam.look_at(b.to_global(Vector3(4.5 if tav else 0.6, 4.2, -2.0)), Vector3.UP)
+		for i in 20:
 			mgr._process(0.05)
 			await get_tree().process_frame
 		await snap("interiors_%s_ext" % b.site_id)

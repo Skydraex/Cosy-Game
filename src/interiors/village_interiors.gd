@@ -23,7 +23,7 @@ const SITES := {
 		"name": "Ironbell Smithy", "front_r": 27.5, "sign": "hammer",
 		"roof": Color("#a8574a"), "plaster": Color("#f3e6cf"), "style": 0,
 		"rooms": {
-			"forge": {"size": 5, "gx": 0, "gz": 0, "fireplace": false},
+			"forge": {"size": 5, "gx": 0, "gz": 0, "fireplace": false, "upper": true},
 			"store": {"size": 3, "gx": 5, "gz": 1},
 		},
 		"front": ["forge", "S", 2],
@@ -65,8 +65,8 @@ const SITES := {
 		"name": "The Snug Lantern", "front_r": 25.0, "sign": "hearth_lantern", "sign2": ["dining", "veggie_stew"],
 		"roof": Color("#d9a86a"), "plaster": Color("#fbf0dc"), "style": 2,
 		"rooms": {
-			"hall": {"size": 10, "gx": 0, "gz": 0},
-			"dining": {"size": 5, "gx": 10, "gz": 5, "style": 0},
+			"hall": {"size": 10, "gx": 0, "gz": 0, "upper": true},
+			"dining": {"size": 5, "gx": 10, "gz": 5, "style": 0, "upper": true},
 			"kitchen": {"size": 5, "gx": 10, "gz": 0, "fireplace": false, "style": 0},
 		},
 		"front": ["hall", "S", 4],
@@ -160,7 +160,7 @@ const SITES := {
 	"store": {
 		"name": "Pennywhistle Provisions", "front_r": 28.0, "sign": "seed_carrot",
 		"roof": Color("#4ea6a3"), "plaster": Color("#fff6e4"), "style": 0,
-		"rooms": {"shop": {"size": 5, "gx": 0, "gz": 0, "fireplace": false}},
+		"rooms": {"shop": {"size": 5, "gx": 0, "gz": 0, "fireplace": false, "upper": true}},
 		"front": ["shop", "S", 2],
 		"arches": [],
 		"fixtures": [
@@ -191,7 +191,7 @@ const SITES := {
 	"tailor": {
 		"name": "Thimble & Thread", "front_r": 26.5, "sign": "hearthkeeper_sash",
 		"roof": Color("#d48c8c"), "plaster": Color("#fffaf2"), "style": 1,
-		"rooms": {"shop": {"size": 5, "gx": 0, "gz": 0}},
+		"rooms": {"shop": {"size": 5, "gx": 0, "gz": 0, "upper": true}},
 		"front": ["shop", "S", 2],
 		"arches": [],
 		"fixtures": [
@@ -223,7 +223,7 @@ const SITES := {
 	"boutique": {
 		"name": "Boutique (opening soon)", "front_r": 27.0, "sign": "starheart", "locked": true,
 		"roof": Color("#a892d6"), "plaster": Color("#fff8f0"), "style": 1,
-		"rooms": {"shop": {"size": 3, "gx": 0, "gz": 0}},
+		"rooms": {"shop": {"size": 3, "gx": 0, "gz": 0, "upper": true}},
 		"front": ["shop", "S", 1],
 		"arches": [],
 		"fixtures": [

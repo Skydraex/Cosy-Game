@@ -1099,6 +1099,34 @@ def build_soon_sign():
     return p
 
 
+# ================================================================== upper storey (exterior)
+def build_jetty(corner=False):
+    """Jetty band that hides the joint between the ground-floor walls and the stacked upper storey (kit wall pieces again).
+    Segment: 1.5 m along X, wall boundary at z = 0, outside is -Z; spans y 0..1.05 and sticks out 0.22 m. A moulded bressummer
+    beam on carved corbels with a row of little scallop boards under it. Corner: the block that turns the band."""
+    p = Piece("jetty_corner" if corner else "jetty_seg")
+    if corner:
+        p.add(span_box(-0.3, 0.06, 0.0, 1.05, -0.3, 0.06, 0.02, 1), W(), mat=DARK, uv="long", jitter=0.03)
+        p.add(span_box(-0.36, 0.06, 0.68, 0.98, -0.36, 0.06, 0.03, 2), W(), mat=DARK, uv="long", jitter=0.03)
+        p.add(blob((-0.3, 0.2, -0.3), (0.09, 0.14, 0.09), 2), W(), mat=DARK, jitter=0.0)
+        return p
+    p.add(span_box(-0.75, 0.75, 0.0, 1.05, -0.22, 0.06, 0.0), W(), mat=DARK, uv="long", jitter=0.03)
+    p.add(span_box(-0.75, 0.75, 0.68, 0.98, -0.31, 0.0, 0.035, 2), W(), mat=DARK, uv="long", jitter=0.04)       # bressummer
+    p.add(span_box(-0.75, 0.75, 0.98, 1.05, -0.26, 0.0, 0.015, 1), W(), mat=WOOD, uv="long", jitter=0.04)
+    for x in (-0.5, 0.0, 0.5):   # corbels
+        bm = prism([(-0.22, 0.68), (-0.31, 0.68), (-0.31, 0.58), (-0.26, 0.42), (-0.22, 0.3)], x - 0.06, x + 0.06)
+        for v in bm.verts:       # prism is (x, y) extruded along z: we want (z, y) extruded along x
+            v.co.x, v.co.z = v.co.z, v.co.x
+        bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:])
+        bevel(bm, 0.012, 1)
+        p.add(bm, W(), mat=WOOD, jitter=0.04)
+    for k in range(6):           # scallop boards (painted, tinted with the roof colour)
+        x = -0.625 + k * 0.25
+        p.add(span_box(x - 0.115, x + 0.115, 0.4, 0.68, -0.245, -0.22, 0.01, 1), rgb("#ffffff"), mat="hs_paint", jitter=0.05)
+        p.add(cyl((x, 0.4, -0.245), (x, 0.4, -0.22), 0.115, segs=12), rgb("#ffffff"), mat="hs_paint", jitter=0.05)
+    return p
+
+
 def all_jobs():
     return {
         "forge": build_forge, "anvil": build_anvil, "bellows": build_bellows, "quench_trough": build_quench,
@@ -1123,6 +1151,7 @@ def all_jobs():
         "mannequin_b": lambda: build_mannequin("mannequin_b", "#d98aa0", "#fff6ea"),
         "sewing_table": build_sewing_table, "changing_screen": build_screen, "hat_stand": build_hat_stand,
         "hanging_sign": build_hanging_sign, "easel_sign": build_soon_sign,
+        "jetty_seg": lambda: build_jetty(False), "jetty_corner": lambda: build_jetty(True),
     }
 
 

@@ -55,6 +55,9 @@ func build_site(id: String, s: Dictionary) -> void:
 			_open_arches.append([_origin + Vector3(m.x * HouseKit.U, 0, m.y * HouseKit.U), Vector3(e.out.x, 0, e.out.y)])
 	var roof_c: Color = s.get("roof", Color("#4ea6a3"))
 	var plaster_c: Color = s.get("plaster", Color("#fff6e4"))
+	for rid2 in rooms:
+		if bool((s.rooms[rid2] as Dictionary).get("upper", false)):
+			_add_upper(rooms[rid2], rooms_d)
 	for r in rooms.values():
 		HouseKit.set_tints(r, roof_c, plaster_c)
 		if r.door and r.door.has_method("set"):
@@ -89,6 +92,59 @@ func room_centre(rid: String) -> Vector3:
 func room_half(rid: String) -> float:
 	var r: HouseRoom = rooms.get(rid)
 	return HouseKit.half(r.size) - HouseKit.T if r else 1.0
+
+# ------------------------------------------------------------------ upper storey (exterior only)
+const UPPER_Y := 3.55          # the stacked upper walls start here; eaves end up at 7.15 m (ENV_BRIEF: shops 6.4-7.2 m)
+var _uppers: Dictionary = {}   # rid -> Node3D
+
+## Village shops are two storeys outside (ENV_BRIEF): a second ring of kit walls with windows on a jetty band, and the
+## room's roof lifted on top. There is no upper floor inside: the ceiling stays at 3.35 m and the upper shell fades with
+## the roof when you walk in. Sides that touch another two-storey room are left open (nobody can see them).
+func _add_upper(rm: HouseRoom, rooms_d: Dictionary) -> void:
+	var up := Node3D.new()
+	up.name = "Upper"
+	up.position.y = UPPER_Y
+	rm.add_child(up)
+	var n := rm.size
+	var h: float = HouseKit.half(n)
+	for si in 4:
+		var side: String = HouseKit.SIDES[si]
+		var sn := Node3D.new()
+		sn.name = "Up_" + side
+		sn.rotation.y = HouseKit.SIDE_YAW[side]
+		up.add_child(sn)
+		for i in n:
+			var e: Dictionary = HouseRoom.segment_edge(rooms_d[rm.rid], side, i)
+			var beyond: Vector2 = e.beyond
+			var nb: String = HouseRoom.room_at_cell(rooms_d, int(floor(beyond.x)), int(floor(beyond.y)), rm.rid)
+			if nb != "" and bool((site.rooms[nb] as Dictionary).get("upper", false)): continue
+			var lx: float = -h + HouseKit.U * (i + 0.5)
+			var kind := "window" if (nb == "" and HouseRoom.window_at(n, i)) else ("plain_a" if (i + si) % 2 == 0 else "plain_b")
+			var seg: Node3D = HouseKit.piece("wall_" + kind)
+			if seg:
+				seg.position = Vector3(lx, 0, -h)
+				sn.add_child(seg)
+			var j: Node3D = VillageInteriors.fixture("jetty_seg")
+			if j:
+				j.position = Vector3(lx, -0.16, -h)
+				sn.add_child(j)
+		var cp: Node3D = HouseKit.piece("corner")
+		if cp:
+			cp.position = Vector3(-h, 0, -h)
+			sn.add_child(cp)
+		var jc: Node3D = VillageInteriors.fixture("jetty_corner")
+		if jc:
+			jc.position = Vector3(-h, -0.16, -h)
+			sn.add_child(jc)
+	if rm.roof:
+		rm.roof.position.y += UPPER_Y
+	_uppers[rm.rid] = up
+
+func update_cutaway(delta: float, cam: Camera3D, focus: Vector3) -> void:
+	super(delta, cam, focus)
+	for rid in _uppers:
+		var up: Node3D = _uppers[rid]
+		_step(rid + "/upper", 1.0 if inside else 0.0, delta, func(): return HouseKit.geoms(up), -1000.0)
 
 # ------------------------------------------------------------------ inside test (building-local)
 func contains(pos: Vector3, grow := 0.0) -> bool:
@@ -255,6 +311,33 @@ func _fix_special_meshes(n: Node) -> void:
 			(mi as MeshInstance3D).material_override = m2
 		elif nm.begins_with("Bulb") or nm.begins_with("Flame") or nm.begins_with("Coals") or nm.begins_with("Fire"):
 			(mi as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			# warm, saturated glow that survives the tonemapper (the kit's fire material clips to white under Forward+)
+			var col := Color(1.0, 0.36, 0.07) if nm.begins_with("Coals") else (Color(1.0, 0.58, 0.14) if nm.begins_with("Fire") else Color(1.0, 0.78, 0.42))
+			(mi as MeshInstance3D).material_override = _glow_material(col, 1.25 if nm.begins_with("Bulb") or nm.begins_with("Flame") else 1.5)
+
+static var _glow_mats: Dictionary = {}
+
+static func _glow_material(col: Color, energy: float) -> ShaderMaterial:
+	var key := "%s/%.2f" % [col.to_html(), energy]
+	if _glow_mats.has(key): return _glow_mats[key]
+	var m := ShaderMaterial.new()
+	var sh := Shader.new()
+	sh.code = """shader_type spatial;
+render_mode unshaded, cull_disabled, shadows_disabled;
+uniform vec3 glow : source_color = vec3(1.0, 0.5, 0.1);
+uniform float energy = 1.4;
+varying vec3 wp;
+void vertex() { wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; }
+void fragment() {
+	float f = 0.82 + 0.18 * sin(TIME * 11.0 + wp.x * 9.0) * sin(TIME * 6.3 + wp.z * 5.0);
+	// vertex green carries the painted hot/cool variation of the coals and flame tips
+	ALBEDO = glow * mix(0.75, 1.2, COLOR.g) * energy * f;
+}"""
+	m.shader = sh
+	m.set_shader_parameter("glow", col)
+	m.set_shader_parameter("energy", energy)
+	_glow_mats[key] = m
+	return m
 
 func _add_collider(holder: Node3D, n: Node3D, box := Vector3.ZERO) -> void:
 	var bb := GameplayAssets.local_aabb(n)
@@ -376,7 +459,7 @@ func _fx_forge(holder: Node3D, model: Node3D) -> void:
 	holder.add_child(s)
 	# and out of the flue above the roof
 	var top := _soft_particles(12, 4.0, Color(0.7, 0.68, 0.66, 0.35), Color(0.75, 0.73, 0.72), 1.1)
-	top.position = Vector3(0, 7.4, 0)
+	top.position = Vector3(0, 7.4 + (UPPER_Y if not _uppers.is_empty() else 0.0), 0)
 	top.spread = 10.0
 	top.gravity = Vector3(0.12, 0.2, 0.05)
 	top.initial_velocity_min = 0.4
