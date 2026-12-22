@@ -388,3 +388,15 @@ Known: Forward+ makes the pastel lift a touch pale (rug, quilt); hydrangea leaf 
   and it dips to a soft peak at the centre front. The Godot sheet of 4 styles (gl_compatibility and Forward+) follows as hairkit_9_godot_*.png.
 ✅ (artdirector 22 Dec) round 46: housing_v5 Forward+ with player → housing.md (interior APPROVED for playtest; lie anchor rejected); hair under Forward+ → hairkit.md
 ✅ (artdirector 22 Dec) round 47: interiors_smithy_1..4 → interiors.md (near; mood, fire, materials, roof)
+
+## [from interiors] 2026-12-22 REVIEW 1/3: Ironbell Smithy (v13 walk-in buildings) — Forward+, 1.86 m player in frame
+Renderer: Vulkan Forward+ (llvmpipe), 1280x720, evening 19:30, lab scene `tests/interiors_lab.tscn` (real building, real
+CharacterModel; flat lawn and plain sky are the lab, not the valley).
+- team/review/interiors_smithy_1_forge.png — forge room from the door: central stone forge, copper hood to the ceiling, coals + flame,
+  bellows, coal bin, tool rack, smith's counter (foreground), arch to the store. Door leaf at right for scale (3.1 m opening).
+- team/review/interiors_smithy_2_anvil.png — anvil on its stump, counter, hanging lanterns, quench trough behind the player.
+- team/review/interiors_smithy_3_store.png — side store: workbench with vice, rug, casks.
+- team/review/interiors_smithy_4_exterior.png — two storeys outside (kit walls stacked on a jetty band, eaves 7.15 m), player at the door.
+Known and already changed after these frames: tool racks moved off the windows. Known open: exterior shell is the Housing kit
+(my stand-in until Lookdev models bespoke shells); embers/smoke are subtle in stills; no keeper in the lab frame (Brann is
+verified at the anvil in the full-world headless check). Tavern, kitchen, store and tailor frames follow.
