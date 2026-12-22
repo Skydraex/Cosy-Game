@@ -10,6 +10,10 @@ func _ready() -> void:
 	if Engine.has_meta("hair_args"): args = Engine.get_meta("hair_args")      # tests/hair_all.gd runs several in one engine start
 	var styles: PackedStringArray = String(args.get("styles", "long_waves,braided_pigtails,shoulder_straight,long_curls")).split(",")
 	var colors: PackedStringArray = String(args.get("colors", "#5a2f1c,#c8622a,#e3c27a,#8a4b2a")).split(",")
+	if args.has("kit_face"):
+		load("res://assets/custom/characters/v2/charart_v2.gd").use_face_kit = true      # the new kit head
+	var hats: PackedStringArray = String(args.get("hats", "")).split(",", false)
+	var interior := String(args.get("light", "day")) == "interior"
 	var env := WorldEnvironment.new()
 	env.environment = Environment.new()
 	env.environment.background_mode = Environment.BG_COLOR
@@ -19,11 +23,25 @@ func _ready() -> void:
 	env.environment.ambient_light_energy = 0.55
 	env.environment.tonemap_mode = Environment.TONE_MAPPER_FILMIC
 	add_child(env)
-	var sun := DirectionalLight3D.new()
-	sun.rotation_degrees = Vector3(-38, -150, 0)
-	sun.light_color = Color(1.0, 0.96, 0.88)
-	sun.light_energy = 1.1
-	add_child(sun)
+	if interior:
+		# like the starter house in the evening: dim cool ambient, two warm lamps close to the player, glow on
+		env.environment.background_color = Color(0.42, 0.36, 0.33)
+		env.environment.ambient_light_color = Color(0.75, 0.68, 0.72)
+		env.environment.ambient_light_energy = 0.45
+		env.environment.glow_enabled = true
+		for lp in [Vector3(-1.2, 2.1, 1.6), Vector3(1.4, 1.5, 1.2), Vector3(0.2, 2.3, -1.4)]:
+			var lamp := OmniLight3D.new()
+			lamp.position = lp
+			lamp.light_color = Color(1.0, 0.78, 0.5)
+			lamp.light_energy = 2.2
+			lamp.omni_range = 6.0
+			add_child(lamp)
+	else:
+		var sun := DirectionalLight3D.new()
+		sun.rotation_degrees = Vector3(-38, -150, 0)
+		sun.light_color = Color(1.0, 0.96, 0.88)
+		sun.light_energy = 1.1
+		add_child(sun)
 	var n := styles.size()
 	var models: Array = []
 	for i in n:
@@ -32,7 +50,8 @@ func _ready() -> void:
 		var ap := CharacterModel.default_appearance()
 		ap["hair"] = "ca_hk_" + styles[i]
 		ap["hair_color"] = colors[i % colors.size()]
-		if ap.has("hat"): ap["hat"] = "none"
+		if ap.has("hat"): ap["hat"] = hats[i % hats.size()] if not hats.is_empty() else "none"
+		ap["hat_color"] = "#7fa6c9"
 		m.set_appearance(ap)
 		m.secondary_motion = false
 		m.position = Vector3((i - (n - 1) * 0.5) * 0.4, 0, 0)
@@ -51,6 +70,13 @@ func _ready() -> void:
 		await get_tree().create_timer(0.5).timeout
 		await RenderingServer.frame_post_draw
 		get_viewport().get_texture().get_image().save_png("%s_%s.png" % [out, view[0]])
+	# hairline / parting close-up on the two middle heads
+	for m in models: m.rotation.y = deg_to_rad(-12.0)
+	cam.size = 0.36
+	cam.position = Vector3(0.0, 1.63, 4.0)
+	await get_tree().create_timer(0.5).timeout
+	await RenderingServer.frame_post_draw
+	get_viewport().get_texture().get_image().save_png("%s_close.png" % out)
 	print("HAIRLOOK saved")
 	_finish()
 
