@@ -1,6 +1,6 @@
 """Village dressing for the v0.2 "cozy, lit, decorated" pass (owner refs 23/24 are mood only: every design here is ours):
-home_gate (grand Hearth Gate arch), lantern_row (hanging paper lanterns between posts), wall_lantern (bracket lantern for
-posts/walls), tassel_garland (cloth tassels on a rope). Origin base centre, front -Z (Blender +Y).
+home_gate (stone-and-timber Hearth Gate archway), lantern_row (globe lamps on an iron rail), wall_lantern (globe on an iron
+bracket). Origin base centre, front -Z (Blender +Y).
 Run: source /home/claude/tools/bpyenv/bin/activate && python tools/envart/gen_village.py [name...]"""
 import sys, os, math, random
 sys.path.insert(0, os.path.dirname(__file__))
@@ -9,47 +9,23 @@ import buildkit2 as b2
 from gen_plaza import A, ring_stones
 
 
-def paper_lantern(a, p, s=1.0, obj="Lantern", cap="wood_dark", tassel="cloth_red"):
-    """Round paper lantern hanging from point p (top), ~0.6*s m tall."""
-    p = Vector(p)
-    a.add(tube([p, p - Vector((0, 0, 0.14 * s))], 0.012 * s, sides=4), "iron_black", obj=obj, sharp=None)
-    c = p - Vector((0, 0, 0.36 * s))
-    a.add(sphere(0.2 * s, 12, 8, loc=tuple(c), scale=(1, 1, 1.12)), "lantern_glow", obj=obj, sharp=None, tint=(1, 1, 1))
-    for dz in (0.2, -0.2):
-        a.add(cyl(0.1 * s, 0.1 * s, 0.05 * s, 10, loc=(c.x, c.y, c.z + dz * s - 0.025 * s)), cap, obj=obj)
-    for k in range(4):                                      # wooden ribs
-        a.add(torus(0.2 * s, 0.012 * s, 14, 4, loc=tuple(c), rot=(90, 0, 45 * k), scale=(1, 1, 1.12)), cap, obj=obj, sharp=None)
-    a.add(cyl(0.035 * s, 0.012 * s, 0.2 * s, 6, loc=(c.x, c.y, c.z - 0.45 * s)), tassel, obj=obj)
-
-
-def wall_lantern_on(a, M, s=1.0, obj="Lantern"):
-    """Iron scroll bracket + hanging lantern. M places the bracket root (local +X = out from the wall/post)."""
+def globe_on_bracket(a, M, s=1.0, obj="Lantern"):
+    """Our plaza globe lamp, hung from a wrought-iron scroll bracket. M places the bracket root (local +X = out from the wall)."""
     def T(v):
         return M @ Vector(v)
-    a.add(tube([T((0, 0, 0)), T((0.3 * s, 0, 0.1 * s)), T((0.62 * s, 0, 0.04 * s))], 0.025 * s, sides=6), "iron_black", sharp=None)
-    a.add(tube([T((0, 0, -0.35 * s)), T((0.18 * s, 0, -0.2 * s)), T((0.36 * s, 0, 0.05 * s))], 0.018 * s, sides=5), "iron_black", sharp=None)
-    a.add(rbox(0.05 * s, 0.16 * s, 0.55 * s, bev=0.01, loc=tuple(T((0.0, 0, -0.16 * s)))), "iron_black")
-    paper_lantern(a, T((0.6 * s, 0, 0.02 * s)), s * 1.15, obj=obj)
+    a.add(rbox(0.05 * s, 0.14 * s, 0.6 * s, bev=0.012, loc=tuple(T((0.0, 0, -0.1 * s)))), "iron_black")
+    a.add(tube([T((0, 0, 0.12 * s)), T((0.32 * s, 0, 0.2 * s)), T((0.6 * s, 0, 0.12 * s))], 0.024 * s, sides=6), "iron_black", sharp=None)
+    a.add(tube([T((0, 0, -0.36 * s)), T((0.22 * s, 0, -0.2 * s)), T((0.36 * s, 0, 0.14 * s))], 0.018 * s, sides=5), "iron_black", sharp=None)
+    c = T((0.6 * s, 0, -0.2 * s))
+    a.add(tube([T((0.6 * s, 0, 0.12 * s)), T((0.6 * s, 0, 0.02 * s))], 0.012 * s, sides=4), "iron_black", sharp=None)
+    a.add(cyl(0.1 * s, 0.14 * s, 0.07 * s, 10, loc=(c.x, c.y, c.z + 0.17 * s)), "brass", obj=obj)
+    a.add(sphere(0.2 * s, 16, 12, loc=tuple(c)), "lantern_glow", obj=obj, sharp=None, tint=(1, 1, 1))
+    a.add(cyl(0.07 * s, 0.02 * s, 0.08 * s, 8, loc=(c.x, c.y, c.z - 0.27 * s)), "iron_black", obj=obj)
 
 
-def tassels(a, p0, p1, n, sag=0.25, mats=("cloth_red", "cloth_teal", "cloth_cream"), length=0.55, obj="Body"):
-    p0, p1 = Vector(p0), Vector(p1)
-    pts = [p0.lerp(p1, k / 16) - Vector((0, 0, sag * (1 - (2 * k / 16 - 1) ** 2))) for k in range(17)]
-    a.add(tube(pts, 0.03, sides=5), "rope", obj=obj, sharp=None)
-    for i in range(n):
-        t = (i + 0.5) / n
-        c = p0.lerp(p1, t) - Vector((0, 0, sag * (1 - (2 * t - 1) ** 2)))
-        L = length * (0.8 + 0.4 * ((i * 7) % 3) / 2)
-        a.add(rbox(0.09, 0.03, L, bev=0.01, loc=(c.x, c.y, c.z - L)), mats[i % len(mats)], obj=obj)
-        a.add(sphere(0.045, 8, 6, loc=(c.x, c.y, c.z - 0.02)), "gold_paint", obj=obj, sharp=None)
-
-
-def flame_emblem(a, c, r, y, obj="Body"):
-    """Our own emblem: a three-tongued hearth flame inside a rope ring (reads from both sides)."""
-    cx, cz = c
-    a.add(torus(r, r * 0.12, 32, 8, loc=(cx, y, cz), rot=(90, 0, 0)), "wood_honey", obj=obj, sharp=None)
-    a.add(torus(r * 0.86, r * 0.035, 32, 5, loc=(cx, y, cz), rot=(90, 0, 0)), "gold_paint", obj=obj, sharp=None)
-    for dx, h, w in ((0.0, 1.15, 0.42), (-0.36, 0.72, 0.3), (0.36, 0.8, 0.3)):
+def carved_flame(a, cx, cz, r, y, depth=0.1, obj="Body"):
+    """Carved three-tongued hearth flame in relief (our emblem), no ring."""
+    for dx, h, w, mat in ((0.0, 1.15, 0.42, "gold_paint"), (-0.36, 0.72, 0.3, "roof_terracotta"), (0.36, 0.8, 0.3, "roof_terracotta")):
         prof = [(dx * r, -0.55 * r)]
         for k in range(9):
             t = k / 8
@@ -57,101 +33,122 @@ def flame_emblem(a, c, r, y, obj="Body"):
         for k in range(8, 0, -1):
             t = k / 8
             prof.append((dx * r - w * r * math.sin(math.pi * t) * (1 - 0.2 * t) * 0.8, -0.55 * r + h * r * t * 0.96))
-        bm = prism(prof, 0.12 * r + 0.05, axis="y")
+        bm = prism(prof, depth, axis="y")
         xf(bm, loc=(cx, y, cz))
-        a.add(bm, "gold_paint" if dx == 0 else "roof_terracotta", obj=obj, sharp=60)
+        a.add(bm, mat, obj=obj, sharp=60)
+
+
+def climber(a, x, y, z0, z1, face_y, seed, roses=True, width=1.1):
+    """Climbing rose / ivy up a pier face (cards lie against the face at y, facing +-Y)."""
+    rnd = random.Random(seed)
+    pts = [Vector((x + 0.28 * math.sin(k * 1.3 + seed), y + face_y * 0.03, z0 + (z1 - z0) * k / 9)) for k in range(10)]
+    a.add(tube(pts, [0.035] * 9 + [0.015], sides=5), "bark_dark", sharp=None)
+    n = int((z1 - z0) * 34)
+    for i in range(n):
+        t = rnd.random() ** 1.4                                # denser at the base
+        p = Vector((x + rnd.uniform(-width / 2, width / 2) * (1 - 0.45 * t), y + face_y * rnd.uniform(0.03, 0.09), z0 + (z1 - z0) * t))
+        tone = rnd.choice((0.62, 0.8, 1.0))
+        a.add(b2.ivy_card(p, rnd.uniform(0.24, 0.36), rnd, cell=(0, 0)), "leafcard", sharp=None, tint=(tone, tone, tone * 0.9))
+    if roses:
+        for i in range(int((z1 - z0) * 5)):
+            p = (x + rnd.uniform(-width / 2, width / 2) * 0.8, y + face_y * 0.1, z0 + 0.4 + (z1 - z0 - 0.5) * rnd.random())
+            a.add(sphere(rnd.uniform(0.07, 0.1), 8, 6, loc=p, scale=(1, 0.7, 1)), rnd.choice(("petal_pink", "petal_pink", "petal_white")), sharp=None)
 
 
 def home_gate():
-    """The Hearth Gate: grand timber lych-gate to the home plots. Clear opening 5.0 m wide x 6.4 m high (3.4 player heights),
-    9.9 m to the ridge. Fat turned posts on carved stone plinths, doubled beams with rope wrap, small tiled roof, hearth-flame
-    emblem, five paper lanterns under the beam, a bracket lantern on each post, tassel garlands, low wing walls.
-    Children: Body, Lantern (all glowing lanterns), Emblem."""
+    """The Hearth Gate (home-plot entrance), built from the village's own language: two stout fieldstone piers, a curved oak
+    arch between them, and a little timber-framed gatehouse with a front-facing shingled gable like the cottages. Carved
+    hearth-flame keystone, globe lamps on iron brackets, climbing roses, low wing walls with flower boxes.
+    Clear opening 4.0 m wide, 5.4 m high at the crown; about 10.6 m to the ridge. Children Body, Lantern (4 globes)."""
+    import gen_buildings as gb
+    import v2patch
+    v2patch.apply()
     a = A("home_gate", 500, ao=0.6)
-    X = 3.15                                                   # post centres
+    PX, PW, PD = 2.75, 1.5, 1.7                               # pier centre x, width, depth
     for sx in (-1, 1):
-        x = sx * X
-        a.add(cyl(1.0, 0.92, 0.5, 8, loc=(x, 0, 0), bev=0.06), "stone_block")
-        ring_like = cyl(0.86, 0.8, 0.55, 12, loc=(x, 0, 0.5), bev=0.05)
-        a.add(ring_like, "stone_cream")
-        pts = [Vector((x + sx * 0.03 * math.sin(k * 0.9), 0, 1.0 + 5.9 * k / 8)) for k in range(9)]
-        rad = [0.62, 0.6, 0.56, 0.55, 0.54, 0.54, 0.55, 0.57, 0.6]
-        a.add(subsurf(tube(pts, rad, sides=14, uv=True), 1), "wood_honey")
-        for z, r in ((1.15, 0.66), (2.0, 0.6), (6.2, 0.62)):
-            a.add(torus(r, 0.06, 24, 6, loc=(x, 0, z)), "wood_dark", sharp=None)
-        a.add(torus(0.6, 0.045, 24, 6, loc=(x, 0, 1.6)), "rope", sharp=None)
-        a.add(torus(0.6, 0.045, 24, 6, loc=(x, 0, 1.7)), "rope", sharp=None)
-        a.add(cyl(0.78, 0.66, 0.3, 14, loc=(x, 0, 6.85), bev=0.04), "wood_dark")     # capital
-        # bracket lanterns facing out front and back
-        for sy in (-1, 1):
-            M = Matrix.Translation(Vector((x, sy * 0.56, 3.3))) @ Matrix.Rotation(math.radians(90 * sy), 4, "Z")
-            wall_lantern_on(a, M, 1.35)
-        # knee braces
-        a.add(tube([(x - sx * 0.5, 0, 5.6), (x - sx * 0.95, 0, 6.5), (x - sx * 1.7, 0, 7.0)], [0.16, 0.14, 0.12], sides=8), "wood_dark", sharp=None)
-        # low wing wall with coping, stepping down
-        for k, (wx, h) in enumerate(((1.7, 1.3), (3.2, 0.95))):
-            a.add(rbox(1.5, 0.6, h, bev=0.08, loc=(x + sx * wx, 0, h / 2)), "fieldstone")
-            a.add(rbox(1.62, 0.74, 0.14, bev=0.05, loc=(x + sx * wx, 0, h + 0.05)), "stone_cream")
-        a.add(sphere(0.3, 14, 10, loc=(x + sx * 3.95, 0, 1.25), scale=(1, 1, 1.1)), "stone_cream", sharp=None)
-    # beams
-    a.add(rbox(8.6, 0.5, 0.5, bev=0.08, loc=(0, 0, 7.4)), "wood_dark")
-    a.add(rbox(7.6, 0.42, 0.36, bev=0.07, loc=(0, 0, 6.55)), "wood_honey")
-    for x in (-2.2, -1.1, 0, 1.1, 2.2):
-        a.add(rbox(0.2, 0.3, 0.52, bev=0.04, loc=(x, 0, 6.98)), "wood_dark")
-    for sx in (-1, 1):
-        a.add(rbox(0.5, 0.56, 0.56, bev=0.1, loc=(sx * 4.45, 0, 7.4)), "wood_honey")       # carved beam ends
-        for k in range(3):
-            a.add(torus(0.3, 0.04, 16, 5, loc=(sx * (1.6 + 0.12 * k), 0, 6.55), rot=(0, 90, 0), scale=(1, 0.8, 1)), "rope", sharp=None)
-    # little tiled roof
-    b2.tile_roof(a, 9.2, 2.2, 7.68, 2.2, "roof_teal", overhang=0.45, seed=501, axis="x", ridge_mat="wood_dark")
-    # emblem under the gable, both faces
+        x = sx * PX
+        a.add(rbox(PW + 0.3, PD + 0.3, 0.55, bev=0.08, loc=(x, 0, 0.27)), "stone_block")
+        a.add(rbox(PW, PD, 5.5, bev=0.1, seg=3, loc=(x, 0, 3.2)), "fieldstone")
+        # dressed corner stones
+        for k in range(11):
+            for cx in (-1, 1):
+                for cy in (-1, 1):
+                    L = 0.46 if k % 2 == 0 else 0.3
+                    a.add(rbox(L, 0.3 if k % 2 == 0 else 0.46, 0.4, bev=0.04,
+                               loc=(x + cx * (PW / 2 - L / 2 + 0.04), cy * (PD / 2 - 0.12), 0.8 + k * 0.46)), "stone_block")
+        a.add(rbox(PW + 0.24, PD + 0.24, 0.2, bev=0.06, loc=(x, 0, 6.0)), "stone_cream")          # pier cap / impost
+        for sy in (-1, 1):                                    # globe lamps front and back, roses on the front, ivy on the back
+            M = Matrix.Translation(Vector((x, sy * PD / 2, 3.3))) @ Matrix.Rotation(math.radians(90 * sy), 4, "Z")
+            globe_on_bracket(a, M, 1.5)
+        climber(a, x + sx * 0.1, PD / 2, 0.5, 5.5, 1, seed=600 + sx, roses=True, width=PW * 0.9)
+        climber(a, x - sx * 0.2, -PD / 2, 0.5, 3.6, -1, seed=610 + sx, roses=False, width=PW * 0.8)
+        # low wing wall stepping down, coping, flower box on top
+        for k, (wx, L, h) in enumerate(((PW / 2 + 1.25, 2.5, 1.15), (PW / 2 + 3.4, 1.8, 0.8))):
+            a.add(rbox(L, 0.6, h, bev=0.08, loc=(x + sx * wx, 0, h / 2)), "fieldstone")
+            a.add(rbox(L + 0.14, 0.74, 0.13, bev=0.05, loc=(x + sx * wx, 0, h + 0.05)), "stone_cream")
+            if k == 0:
+                b2.planter_box(a, Matrix.Translation(Vector((x + sx * wx, 0.16, h + 0.12))), 1.9, seed=620 + sx)
+        a.add(rbox(0.7, 0.8, 1.05, bev=0.08, loc=(x + sx * (PW / 2 + 4.6), 0, 0.52)), "stone_block")
+        a.add(sphere(0.28, 14, 10, loc=(x + sx * (PW / 2 + 4.6), 0, 1.3)), "stone_cream", sharp=None)
+    # curved oak arch (two laminated ribs, front and back) springing from the pier caps, crown at 5.0 m clear
+    half = PX - PW / 2                                         # 2.0 -> 4.0 m clear
+    for sy in (-0.55, 0.55):
+        pts = [Vector((half * math.cos(t) * 1.02, sy, 3.9 + 1.75 * math.sin(t))) for t in [math.pi * k / 16 for k in range(17)]]
+        a.add(tube(pts, 0.2, sides=8, uv=True), "wood_honey", sharp=None)
+    for k in range(1, 8):                                       # oak cross ties between the ribs
+        t = math.pi * k / 8
+        a.add(rbox(0.16, 1.1, 0.16, bev=0.04, loc=(half * math.cos(t) * 1.02, 0, 3.9 + 1.75 * math.sin(t))), "wood_dark")
+    for sx in (-1, 1):                                          # arch feet sit on stone corbels
+        a.add(rbox(0.5, 1.5, 0.3, bev=0.06, loc=(sx * (half + 0.08), 0, 3.75)), "stone_cream")
+    # timber-framed gatehouse over the arch
+    W, D, z0, z1 = 7.3, 2.3, 6.1, 7.9
+    gb.walls(a, W, D, z0, z1, "plaster", seed=7)
+    gb.timber_frame(a, W, D, z0, z1, seed=7, braces=True, studs=1.2)
+    a.add(rbox(W + 0.5, D + 0.4, 0.3, bev=0.06, loc=(0, 0, z0)), "timber")                        # bressummer on the pier caps
+    gb.shell(a, W, D, z1, 2.4, "plaster", "roof_rose", axis="y", seed=7, overhang=0.55)
     for sy in (-1, 1):
-        flame_emblem(a, (0, 7.42), 0.62, sy * 0.36, obj="Emblem")
-    # lanterns under the lower beam + tassel garlands front and back
-    for i, x in enumerate((-2.0, -1.0, 0.0, 1.0, 2.0)):
-        paper_lantern(a, (x, 0, 6.38 - (0.0 if i % 2 else 0.25)), 1.5, tassel="cloth_red" if i % 2 else "cloth_teal")
-    for sy in (-1, 1):
-        tassels(a, (-2.55, sy * 0.24, 6.4), (2.55, sy * 0.24, 6.4), 12, sag=0.18, length=0.5)
-    # threshold flagstones
-    a.add(rbox(6.0, 2.4, 0.12, bev=0.04, loc=(0, 0, -0.04)), "stone_path")
+        b2.framed_window(a, "front" if sy > 0 else "back", W, D, 0.0, z0 + 0.45, ww=0.9, hh=1.0, arched=True,
+                         shutters="door_teal", flowers=True, seed=630 + sy)
+        # carved keystone with the hearth flame, on the arch crown
+        a.add(rbox(0.7, 0.34, 0.8, bev=0.06, loc=(0, sy * 0.62, 5.62)), "stone_cream")
+        carved_flame(a, 0, 5.62, 0.26, sy * 0.82, depth=0.07)
+    # threshold paving
+    a.add(rbox(5.4, 2.6, 0.12, bev=0.04, loc=(0, 0, -0.04)), "stone_path")
     a.export("buildings")
 
 
 def lantern_row():
-    """8 m row of seven paper lanterns on a sagging rope between two carved posts (posts at x = +-4, 4.4 m tall; lowest
-    lantern clears 2.6 m). Children Body, Lantern. Tiles along X; drop the posts by hiding nothing: use `lantern_swag` instead
-    to span between buildings."""
-    for name, posts in (("lantern_row", True), ("lantern_swag", False)):
-        a = A(name, 510, ao=0.4)
-        zf = lambda x: 4.2 - 0.55 * (1 - (x / 4) ** 2)
-        if posts:
-            for x in (-4, 4):
-                a.add(cyl(0.3, 0.26, 0.4, 8, loc=(x, 0, 0), bev=0.04), "stone_block")
-                a.add(tube([(x, 0, 0.35), (x, 0, 2.4), (x, 0, 4.4)], [0.13, 0.11, 0.09], sides=8, uv=True), "wood_dark")
-                a.add(sphere(0.14, 10, 8, loc=(x, 0, 4.48)), "wood_honey", sharp=None)
-                a.add(torus(0.12, 0.03, 12, 5, loc=(x, 0, 1.2)), "wood_honey", sharp=None)
-        a.add(tube([Vector((x, 0, zf(x))) for x in [-4 + 8 * k / 24 for k in range(25)]], 0.02, sides=5), "rope", sharp=None)
-        for i in range(7):
-            x = -3.3 + i * 6.6 / 6
-            paper_lantern(a, (x, 0, zf(x)), 1.25 if i % 2 == 0 else 1.0, tassel=("cloth_red", "cloth_teal", "cloth_cream")[i % 3])
-        a.export("decor")
+    """8 m run of five of our glass globe lamps hanging from a wrought-iron rail between two iron posts (x = +-4, 4.4 m tall;
+    globes clear 3.0 m). Children Body, Lantern."""
+    a = A("lantern_row", 510, ao=0.4)
+    for x in (-4, 4):
+        a.add(cyl(0.28, 0.22, 0.35, 12, loc=(x, 0, 0), bev=0.04), "iron_black")
+        a.add(tube([(x, 0, 0.3), (x, 0, 2.4), (x, 0, 4.4)], [0.075, 0.06, 0.05], sides=10, uv=True), "iron_black", sharp=None)
+        a.add(torus(0.085, 0.028, 12, 6, loc=(x, 0, 0.75)), "brass", sharp=None)
+        a.add(sphere(0.09, 10, 8, loc=(x, 0, 4.46)), "brass", sharp=None)
+        sgn = -1 if x > 0 else 1
+        a.add(torus(0.3, 0.022, 18, 6, rot=(90, 0, 0), loc=(x + sgn * 0.3, 0, 3.85), arc=200), "iron_black", sharp=None)
+    zf = lambda x: 4.2 - 0.3 * (1 - (x / 4) ** 2)
+    a.add(tube([Vector((x, 0, zf(x))) for x in [-4 + 8 * k / 24 for k in range(25)]], 0.022, sides=5), "iron_black", sharp=None)
+    for i in range(5):
+        x = -3.0 + i * 1.5
+        z = zf(x)
+        a.add(tube([(x, 0, z), (x, 0, z - 0.3)], 0.012, sides=4), "iron_black", sharp=None)
+        a.add(cyl(0.1, 0.14, 0.07, 10, loc=(x, 0, z - 0.36)), "brass", obj="Lantern")
+        a.add(sphere(0.21, 14, 10, loc=(x, 0, z - 0.56)), "lantern_glow", obj="Lantern", sharp=None, tint=(1, 1, 1))
+        a.add(cyl(0.07, 0.02, 0.08, 8, loc=(x, 0, z - 0.84)), "iron_black", obj="Lantern")
+    a.export("decor")
 
 
 def wall_lantern():
-    """Bracket lantern for walls and posts: root at the origin (y = 2.6 m suggested), arm points to -Z (front). Child Lantern."""
+    """Our globe lamp on a wrought-iron scroll bracket for walls and posts: root at the origin, arm points to -Z (front).
+    Mount at 2.6-3.3 m. Child Lantern."""
     a = A("wall_lantern", 520, ao=0.0)
-    wall_lantern_on(a, Matrix.Rotation(math.radians(90), 4, "Z"), 1.3)
+    globe_on_bracket(a, Matrix.Rotation(math.radians(90), 4, "Z"), 1.4)
     a.export("decor")
 
 
-def tassel_garland():
-    """4 m rope garland with cloth tassels (hang under eaves, beams, stall fronts). Ends at x = +-2, y = 0 at the rope ends."""
-    a = A("tassel_garland", 530, ao=0.0)
-    tassels(a, (-2, 0, 0), (2, 0, 0), 11, sag=0.3)
-    a.export("decor")
-
-
-ALL = {"home_gate": home_gate, "lantern_row": lantern_row, "wall_lantern": wall_lantern, "tassel_garland": tassel_garland}
+ALL = {"home_gate": home_gate, "lantern_row": lantern_row, "wall_lantern": wall_lantern}
 
 if __name__ == "__main__":
     want = [x for x in sys.argv[1:] if x in ALL] or list(ALL)
