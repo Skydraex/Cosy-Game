@@ -90,10 +90,10 @@ const SURFACES := {
 	"hs_paint": {"sets": ["wood_planks_painted"], "tint": 2, "color": Color(1.1, 1.1, 1.1), "fallback": Color(1, 1, 1), "soften": 0.2, "sat": 0.7, "tint_gamma": 0.6},
 	"hs_metal": {"sets": ["metal_iron"], "color": Color(1, 1, 1), "fallback": Color("#4b4450"), "metallic": 0.5, "rough": 0.45},
 	"hs_brass": {"sets": ["metal_brass"], "color": Color(1, 1, 1), "fallback": Color("#e0b550"), "metallic": 0.7, "rough": 0.35},
-	"hs_cloth": {"sets": ["fabric_cotton", "fabric_linen", "fabric_canvas"], "color": Color(1, 1, 1), "fallback": Color(1, 1, 1), "sat": 0.8, "vcol_gamma": 0.7},
+	"hs_cloth": {"sets": ["fabric_cotton", "fabric_linen", "fabric_canvas"], "color": Color(1, 1, 1), "fallback": Color(1, 1, 1), "sat": 1.0, "vcol_gamma": 0.86},
 	"hs_rope": {"sets": ["rope"], "color": Color(1, 1, 1), "fallback": Color("#c9a46a")},
 	"hs_copper": {"sets": ["metal_copper"], "color": Color(1, 1, 1), "fallback": Color("#c87a4a"), "metallic": 0.6, "rough": 0.4},
-	"hs_main": {"sets": [], "color": Color(1, 1, 1), "sat": 0.85, "vcol_gamma": 0.8},
+	"hs_main": {"sets": [], "color": Color(1, 1, 1), "sat": 0.95, "vcol_gamma": 0.9},
 }
 
 static var _mats: Dictionary = {}

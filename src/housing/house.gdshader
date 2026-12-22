@@ -83,13 +83,13 @@ void fragment() {
 		// soft view through the pane: sky gradient (day blue -> dusk peach/lavender) over rounded garden hills
 		float h = smoothstep(1.45, 2.65, v_obj.y);
 		vec3 day = mix(vec3(0.80, 0.88, 0.90), vec3(0.50, 0.68, 0.88), h);
-		vec3 dusk = mix(vec3(0.95, 0.66, 0.50), vec3(0.36, 0.36, 0.60), h);
+		vec3 dusk = mix(vec3(1.0, 0.58, 0.34), vec3(0.34, 0.34, 0.62), smoothstep(0.0, 0.75, h));   // clear orange band at the horizon
 		vec3 sky = mix(day, dusk * 0.8, night);
 		float hill = 1.62 + 0.07 * sin(v_obj.x * 5.0 + 1.0) + 0.04 * sin(v_obj.x * 11.0);
 		vec3 green = mix(vec3(0.42, 0.56, 0.36), vec3(0.20, 0.27, 0.28), night);
 		sky = mix(green, sky, smoothstep(hill - 0.03, hill + 0.05, v_obj.y));
 		ALBEDO = sky * 0.2;
-		EMISSION = sky * 0.75;
+		EMISSION = sky * 0.95;
 		ROUGHNESS = 1.0;      // no lamp hot-spots on the painted view
 		SPECULAR = 0.0;
 	} else if (is_glass) {

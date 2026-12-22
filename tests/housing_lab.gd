@@ -123,13 +123,15 @@ func run_interior(pid: int, o: Vector3) -> void:
 		hero.rotation.y = atan2(-face.x, -face.z)
 		cm.play(anim, true)
 	# [file, camera (room-local, eye height), look-at, hero position, hero facing, clip]
+	var bed := Vector3(-1.28, 0, -0.68)                    # starter bed centre (room-local)
 	var shots := [
-		["/tmp/hl_v5_a.png", Vector3(-1.75, 1.7, 1.75), Vector3(0.95, 0.95, -1.25), Vector3(0.35, 0, 0.75), Vector3(0.6, 0, -1), "Idle"],
-		["/tmp/hl_v5_b.png", Vector3(1.65, 1.65, 1.7), Vector3(-1.25, 0.95, -1.35), Vector3(0.1, 0, 0.6), Vector3(-0.7, 0, -1), "Idle"],
-		# sit: FarmBuilding.seat_front_point() of the chair at (1.2, 0.45) r=180 -> 0.28 m in front (-Z), facing away from the seat
-		["/tmp/hl_v5_sit.png", Vector3(-0.7, 1.5, 1.5), Vector3(1.1, 0.8, 0.2), Vector3(1.2, 0, 0.17), Vector3(0, 0, -1), "hv/sit_bench_idle"],
-		# lie: HouseBed.bed_side_point() of the bed at (-1.28, -0.82) -> +0.875 on X, facing away from the bed
-		["/tmp/hl_v5_lie.png", Vector3(0.9, 1.9, 1.0), Vector3(-1.2, 0.6, -0.8), Vector3(-0.405, 0, -0.82), Vector3(1, 0, 0), "hv/bed_sleep"],
+		["/tmp/hl_v6_a.png", Vector3(-1.75, 1.7, 1.75), Vector3(0.95, 0.95, -1.25), Vector3(0.35, 0, 0.75), Vector3(0.6, 0, -1), "Idle"],
+		["/tmp/hl_v6_ceiling.png", Vector3(1.6, 1.45, 1.75), Vector3(-0.9, 2.3, -1.5), Vector3(-0.2, 0, 0.3), Vector3(-0.7, 0, -1), "Idle"],
+		# sit: FarmBuilding.seat_front_point() of the chair at (1.2, 0.4) r=180 -> 0.28 m in front (-Z), facing away from the seat
+		["/tmp/hl_v6_sit.png", Vector3(-0.6, 1.25, -0.2), Vector3(1.2, 0.75, 0.0), Vector3(1.2, 0, 0.12), Vector3(0, 0, -1), "hv/sit_bench_idle"],
+		# lie: HouseBed.bed_side_point() -> +0.875 on X from the bed centre, facing away from the bed
+		["/tmp/hl_v6_lie.png", Vector3(0.9, 1.9, 1.1), Vector3(-1.2, 0.6, -0.7), bed + Vector3(0.875, 0, 0), Vector3(1, 0, 0), "hv/bed_sleep"],
+		["/tmp/hl_v6_lie_top.png", bed + Vector3(0.02, 3.2, 0.3), bed + Vector3(0, 0.5, 0.0), bed + Vector3(0.875, 0, 0), Vector3(1, 0, 0), "hv/bed_sleep"],
 	]
 	for sh in shots:
 		look(c + sh[1] - Vector3(0, HouseKit.FLOOR_Y, 0), c + sh[2] - Vector3(0, HouseKit.FLOOR_Y, 0))
@@ -138,6 +140,36 @@ func run_interior(pid: int, o: Vector3) -> void:
 		housing.view(pid).set_night(0.85)
 		await wait(0.2)
 		await snap(sh[0])
+	# measure the lying pose on every body build: where the hips/head end up relative to the bed, and which way the chest faces
+	var sk: Skeleton3D = cm.skeleton
+	var builds: Array = []
+	for cat in CharacterModel.get_options().categories:
+		if String(cat.id) == "body":
+			for op in cat.options: builds.append(String(op.id))
+	for b in builds:
+		var ap: Dictionary = cm.get_appearance()
+		ap["body"] = b
+		cm.set_appearance(ap)
+		place.call(bed + Vector3(0.875, 0, 0), Vector3(1, 0, 0), "hv/bed_sleep")
+		await wait(1.5)
+		sk = cm.skeleton
+		var out := "[lab] lie build=%s" % b
+		for bn in ["Hips", "Chest", "Head", "LeftFoot"]:
+			var bi := sk.find_bone(bn)
+			if bi < 0: continue
+			var gt: Transform3D = sk.global_transform * sk.get_bone_global_pose(bi)
+			var lp: Vector3 = gt.origin - (c + bed)
+			out += " %s=(%.2f,%.2f,%.2f)" % [bn, lp.x, lp.y, lp.z]
+			if bn == "Chest":
+				out += " chest_x=%s chest_y=%s chest_z=%s" % [gt.basis.x.normalized().snapped(Vector3.ONE * 0.01), gt.basis.y.normalized().snapped(Vector3.ONE * 0.01), gt.basis.z.normalized().snapped(Vector3.ONE * 0.01)]
+		print(out)
+	# reference: the same bones standing (to tell which chest axis is "front")
+	place.call(Vector3(0.3, 0, 0.8), Vector3(0, 0, -1), "Idle")
+	await wait(1.0)
+	var ci := sk.find_bone("Chest")
+	if ci >= 0:
+		var g2: Transform3D = sk.global_transform * sk.get_bone_global_pose(ci)
+		print("[lab] standing facing -Z: chest_x=%s chest_y=%s chest_z=%s" % [g2.basis.x.normalized().snapped(Vector3.ONE * 0.01), g2.basis.y.normalized().snapped(Vector3.ONE * 0.01), g2.basis.z.normalized().snapped(Vector3.ONE * 0.01)])
 
 func run() -> void:
 	var pid := 0

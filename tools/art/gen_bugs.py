@@ -36,14 +36,23 @@ def legs(m, z, y0, spread, n=3, col="bug_black", r=0.008):
 def wing_pair(m, shape_pts, col, hinge, tilt=10, thick=0.01, mat="matte", extra=None, scale=1.0):
     """shape_pts in 2D (x outward, y forward) for the RIGHT wing; mirrored for the left."""
     for side, g in ((RIGHT, "WingR"), (LEFT, "WingL")):
-        pts = [(side * x * scale, y * scale) for x, y in shape_pts]
+        sm = list(shape_pts)
+        for _ in range(3):     # Chaikin corner cutting: real rounded wing lobes instead of an angular polygon (root corner kept)
+            nxt = [sm[0]]
+            for i in range(len(sm) - 1):
+                a, b = sm[i], sm[i + 1]
+                nxt.append((a[0] * 0.75 + b[0] * 0.25, a[1] * 0.75 + b[1] * 0.25))
+                nxt.append((a[0] * 0.25 + b[0] * 0.75, a[1] * 0.25 + b[1] * 0.75))
+            nxt.append(sm[-1])
+            sm = nxt
+        pts = [(side * x * scale, y * scale) for x, y in sm]
         if side < 0:
             pts = list(reversed(pts))
         w = flat_shape(pts, thick, rot=(0, -side * tilt, 0), loc=(side * hinge[0], hinge[1], hinge[2]))
         m.add(w, col, mat=mat, group=g, grad=False)
         if extra:
             for (cx, cy, r, c) in extra:
-                d = cyl(r * scale, r * scale, thick * 1.6, segs=8, rot=(0, -side * tilt, 0))
+                d = cyl(r * scale, r * scale, thick * 1.6, segs=18, rot=(0, -side * tilt, 0))
                 xf(d, loc=(side * hinge[0] + side * cx * scale * math.cos(math.radians(tilt)), hinge[1] + cy * scale,
                            hinge[2] + cx * scale * math.sin(math.radians(tilt)) - thick * 0.3))
                 m.add(d, c, group=g, grad=False)

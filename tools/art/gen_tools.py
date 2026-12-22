@@ -109,10 +109,14 @@ def watering_can():
     body_top = -0.13
     h = 0.42
     zb = body_top - h
-    m.add(lathe([(0, zb), (0.24, zb), (0.27, zb + 0.03), (0.28, zb + 0.08), (0.28, zb + 0.34), (0.26, zb + h), (0.2, zb + h + 0.03), (0, zb + h + 0.035)], 14), "green_paint", mat="gloss")
+    m.add(lathe([(0, zb), (0.24, zb), (0.27, zb + 0.03), (0.28, zb + 0.08), (0.28, zb + 0.34), (0.26, zb + h), (0.2, zb + h + 0.03), (0, zb + h + 0.035)], 24), "green_paint", mat="gloss")
+    # rolled rim round the fill opening, rivets down the back seam, a little brass maker's badge
+    m.add(tube([(0.2 * math.cos(a), 0.2 * math.sin(a), zb + h + 0.035) for a in [2 * math.pi * i / 20 for i in range(21)]], radius=0.022, segs=6, closed_ends=False), "copper", mat="metal")
+    for i in range(6):
+        m.add(sphere(0.016, 6, 4, loc=(0.283 * math.cos(0.5), 0.283 * math.sin(0.5), zb + 0.1 + i * 0.045)), "copper", mat="metal", grad=False)
     # rims (metal bands)
     for z in (zb + 0.06, zb + 0.36):
-        m.add(cyl(0.29, 0.29, 0.035, segs=14, loc=(0, 0, z)), "copper", mat="metal")
+        m.add(cyl(0.29, 0.29, 0.035, segs=24, bevel=0.01, loc=(0, 0, z)), "copper", mat="metal")
     # top handle arc (the grip) along Y through origin
     arc = []
     for i in range(9):
@@ -122,7 +126,14 @@ def watering_can():
     # spout toward -X
     sp = tube([(-0.22, 0, zb + 0.1), (-0.38, 0, zb + 0.24), (-0.52, 0, zb + 0.42)], radii=[0.06, 0.045, 0.035], segs=8)
     m.add(sp, "green_paint", mat="gloss")
-    m.add(lathe([(0.03, 0), (0.06, 0.03), (0.085, 0.08), (0.0, 0.085)], 10, rot=(0, -50, 0), loc=(-0.53, 0, zb + 0.43)), "copper", mat="metal")
+    m.add(lathe([(0.03, 0), (0.06, 0.03), (0.085, 0.08), (0.0, 0.085)], 14, rot=(0, -50, 0), loc=(-0.53, 0, zb + 0.43)), "copper", mat="metal")
+    # rose: sprinkler holes on the face
+    for i in range(7):
+        a = 2 * math.pi * i / 6
+        rr = 0.0 if i == 6 else 0.048
+        hole = sphere(0.011, 6, 3, loc=(rr * math.cos(a), rr * math.sin(a), 0.087), scale=(1, 1, 0.4))
+        xf(hole, rot=(0, -50, 0), loc=(-0.53, 0, zb + 0.43))
+        m.add(hole, "iron_dark", mat="metal", grad=False)
     # back handle
     bh = tube([(0.26, 0, zb + 0.08), (0.38, 0, zb + 0.18), (0.38, 0, zb + 0.3), (0.26, 0, zb + 0.37)], radius=0.03, segs=6)
     m.add(bh, "copper", mat="metal")
@@ -134,7 +145,10 @@ def watering_can():
 def fishing_rod():
     m = Model("fishing_rod")
     # cork grip
-    m.add(cyl(0.065, 0.058, 0.42, segs=10, bevel=0.018, loc=(0, 0, -0.2)), "wood_light")
+    m.add(cyl(0.078, 0.066, 0.44, segs=14, bevel=0.022, loc=(0, 0, -0.21)), "wood_light")
+    for z in (-0.12, -0.02, 0.08):       # cork grip rings
+        m.add(cyl(0.08, 0.08, 0.018, segs=14, loc=(0, 0, z)), "wood_dark")
+    m.add(cyl(0.05, 0.05, 0.1, segs=10, bevel=0.01, loc=(0, 0, 0.2)), "brass", mat="metal")      # reel seat
     m.add(lathe([(0, -0.26), (0.055, -0.26), (0.06, -0.22), (0.05, -0.2)], 10), "wood_dark")
     # rod: long tapered, bamboo-ish segments
     L = 2.3
@@ -144,19 +158,25 @@ def fishing_rod():
         r = 0.042 - (0.026 * (z - 0.2) / L)
         m.add(cyl(r + 0.008, r + 0.008, 0.03, segs=8, loc=(0, 0, z)), "wood_dark")
     # reel on -X side
-    m.add(cyl(0.11, 0.11, 0.06, segs=14, bevel=0.012, rot=(0, 90, 0), loc=(-0.06, 0, 0.32)), "copper", mat="metal")
+    m.add(cyl(0.135, 0.135, 0.075, segs=18, bevel=0.016, rot=(0, 90, 0), loc=(-0.07, 0, 0.32)), "copper", mat="metal")
+    m.add(tube([(-0.115, 0, 0.32), (-0.15, 0.0, 0.32), (-0.15, 0.09, 0.32), (-0.19, 0.09, 0.32)], radius=0.012, segs=6), "iron_dark", mat="metal")   # crank
+    # line: from the reel through the guides to the tip, then a short drop with a little red float
+    m.add(tube([(-0.07, 0, 0.45), (-0.075, 0, 0.8), (-0.075, 0, 1.35), (-0.07, 0, 1.9), (-0.06, 0, 2.45), (-0.02, 0, 2.5), (-0.05, 0, 2.3)], radius=0.004, segs=4), "white", grad=False)
+    m.add(sphere(0.035, 10, 6, loc=(-0.05, 0, 2.27), scale=(1, 1, 1.3)), "red_paint", mat="gloss")
+    m.add(sphere(0.03, 10, 6, loc=(-0.05, 0, 2.235), scale=(1, 1, 0.9)), "white", mat="gloss")
     m.add(cyl(0.06, 0.06, 0.075, segs=10, rot=(0, 90, 0), loc=(-0.065, 0, 0.32)), "brass", mat="metal")
     m.add(box(0.06, 0.02, 0.02, loc=(-0.13, 0.05, 0.32)), "iron_dark", mat="metal")
     m.add(sphere(0.022, 8, 4, loc=(-0.16, 0.05, 0.32)), "wood_dark")
     m.add(box(0.06, 0.03, 0.04, loc=(-0.04, 0, 0.32)), "iron_dark", mat="metal")
     # guides (little rings) on -X side
     for k, z in enumerate((0.8, 1.35, 1.9, 2.45)):
-        r = 0.03
+        r = 0.042 - k * 0.004
         ring = []
         for i in range(9):
             a = 2 * math.pi * i / 8
             ring.append((-0.06 + r * math.cos(a), 0, z + r * math.sin(a)))
-        m.add(tube(ring, radius=0.007, segs=4, closed_ends=False), "brass", mat="metal")
+        m.add(tube(ring, radius=0.009, segs=5, closed_ends=False), "brass", mat="metal")
+        m.add(cyl(0.03, 0.03, 0.05, segs=8, loc=(0, 0, z - 0.025)), "red_paint")     # thread wrap under each guide
     m.add(sphere(0.02, 8, 4, loc=(0, 0, 0.2 + L)), "red_paint")
     return m
 

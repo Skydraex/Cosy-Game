@@ -309,10 +309,10 @@ def turned_leg(p, x, z, y0, y1, r=0.045, col=None):
 
 
 def build_bed(seed=21):
-    """Single bed, KayKit-sized for the hv/bed_* clips: 1.15 wide, ~2.16 long, mattress top 0.55, headboard at -Z."""
+    """Single bed for the hv/bed_* clips: 1.15 wide, 2.5 long (2.3 m mattress for the 1.86 m player), mattress top 0.55, headboard at -Z."""
     rnd = R(seed)
     p = Piece("furn_bed")
-    W, L = 1.15, 2.16
+    W, L = 1.15, 2.5
     hz, fz = -L / 2, L / 2
     for x in (-W / 2 + 0.06, W / 2 - 0.06):          # corner posts with ball finials
         for z, top in ((hz + 0.06, 1.15), (fz - 0.06, 0.78)):
@@ -337,7 +337,7 @@ def build_bed(seed=21):
     # patchwork quilt over the lower two thirds: one flat-coloured, slightly puffed square per patch, draped down the sides
     n0 = len(p.bm.faces)
     ps = 0.18                                   # patch size
-    nxp, nzp = 8, int(L * 0.66 / ps)
+    nxp, nzp = 8, int(L * 0.62 / ps)
     x0q, z0q = -nxp * ps / 2, fz - 0.04 - nzp * ps
     q = bmesh.new()
     def qv(i, j):                               # half-patch grid; odd,odd = patch centre (raised)
@@ -352,6 +352,7 @@ def build_bed(seed=21):
         for j in range(nzp * 2):
             q.faces.new((grid[i][j], grid[i][j + 1], grid[i + 1][j + 1], grid[i + 1][j]))
     bmesh.ops.recalc_face_normals(q, faces=q.faces[:])
+    bmesh.ops.solidify(q, geom=q.faces[:], thickness=0.045)      # a padded quilt with a real edge, not a sheet
     p.add(q, [1, 1, 1, 0], mat="hs_cloth", jitter=0.0, sharp=180.0)
     patch = [lin("#dc7f6e"), lin("#f6ead0"), lin("#7fbcb8"), lin("#f0c670"), lin("#aecd94"), lin("#fbf3e2"), lin("#eab0a8")]   # soft pastels: the house shader deepens fabric tints
     p.bm.faces.ensure_lookup_table()
@@ -362,9 +363,14 @@ def build_bed(seed=21):
         c = patch[(pi * 3 + pj * 5 + (pi * pj) % 2) % len(patch)]
         for lp in f.loops:
             lp[p.cl] = (c[0], c[1], c[2], 1.0)
-    p.add(tube([(-W / 2 + 0.03, 0.58, fz - L * 0.66), (W / 2 - 0.03, 0.58, fz - L * 0.66)], 0.05, 10, True, flat=0.7), rgb("#f2e3c2"), mat="hs_cloth", jitter=0.0)
+    p.add(tube([(-W / 2 + 0.03, 0.59, z0q), (W / 2 - 0.03, 0.59, z0q)], 0.055, 10, True, flat=0.7), rgb("#f2e3c2"), mat="hs_cloth", jitter=0.0)
     # puffy pillow
-    p.add(blob((0, 0.62, hz + 0.32), (0.4, 0.08, 0.18), 3, 0.03, 4), rgb("#fbf6ec"), mat="hs_cloth", jitter=0.0)
+    pil = rbox((0.78, 0.2, 0.44), (0, 0.63, hz + 0.36), 0.095, 4)      # plump pillow: pinched corners, soft belly
+    for v in pil.verts:
+        dx, dz = v.co.x / 0.39, (v.co.z - (hz + 0.36)) / 0.22
+        v.co.y = 0.63 + (v.co.y - 0.63) * (1.0 - 0.55 * min(1.0, max(abs(dx), abs(dz)) ** 2.5)) * 1.15
+    p.add(pil, rgb("#fbf6ec"), mat="hs_cloth", jitter=0.0, sharp=80.0)
+    p.add(rbox((0.5, 0.15, 0.34), (0.1, 0.72, hz + 0.3), 0.07, 3, rot=(14, 10, 0)), rgb("#e9c9c2"), mat="hs_cloth", jitter=0.0, sharp=80.0)
     return p
 
 
@@ -656,7 +662,6 @@ def build_merchant_wagon(seed=61):
     # door on the +X end with a little porch step
     p.add(rbox((0.05, 1.25, 0.7), (hx + 0.05, y0 + 0.7, 0), 0.03, 2), [1, 1, 1, 0], mat="hs_paint", jitter=0.0)
     p.add(blob((hx + 0.09, y0 + 0.7, 0.24), (0.03, 0.03, 0.03), 2), C("brass"), mat="hs_brass", jitter=0.0)
-    p.add(span_box(hx + 0.05, hx + 0.5, y0 - 0.45, y0 - 0.37, -0.4, 0.4, 0.02), C("timber"), jitter=0.03)
     p.add(span_box(hx + 0.05, hx + 0.32, y0 - 0.02, y0 + 0.05, -0.45, 0.45, 0.02), C("timber"), jitter=0.03)
     # striped canvas barrel roof (overhangs the ends), cloth coloured per stripe
     n0 = len(p.bm.faces)
@@ -708,6 +713,39 @@ def build_merchant_wagon(seed=61):
         p.add(blob((x, 1.47 + rnd.uniform(0, 0.03), hz + 0.15), (0.07, 0.05, 0.07), 2, 0.1, k), C("leaf" if k % 2 else "leaf_dark"), jitter=0.06)
         p.add(blob((x + rnd.uniform(-0.02, 0.02), 1.54 + rnd.uniform(0, 0.04), hz + 0.16), (0.04, 0.035, 0.04), 2),
               C(["flower_pink", "flower_yellow", "flower_white", "flower_lav"][k % 4]), jitter=0.04)
+    # serving hatch left of the window: dark opening, propped-up flap, counter with jars
+    hx0, hx1, hy0, hy1 = -1.75, -0.95, 1.5, 2.2
+    p.add(span_box(hx0, hx1, hy0, hy1, hz + 0.035, hz + 0.05, 0.0), rgb("#3a2a22"), mat="hs_main", jitter=0.0)
+    for (xa, xb, ya, yb) in ((hx0 - 0.06, hx1 + 0.06, hy1, hy1 + 0.07), (hx0 - 0.06, hx0, hy0, hy1), (hx1, hx1 + 0.06, hy0, hy1)):
+        p.add(span_box(xa, xb, ya, yb, hz + 0.03, hz + 0.09, 0.015), [1, 1, 1, 0], mat="hs_paint", jitter=0.0)
+    flap = rbox((hx1 - hx0 + 0.1, 0.05, 0.66), ((hx0 + hx1) / 2, hy1 + 0.2, hz + 0.36), 0.02, 2, rot=(-28, 0, 0))
+    p.add(flap, [1, 1, 1, 0], mat="hs_paint", jitter=0.0)
+    for x in (hx0 + 0.04, hx1 - 0.04):
+        p.add(cyl((x, hy0 + 0.02, hz + 0.3), (x, hy1 + 0.3, hz + 0.56), 0.014, segs=6), C("iron"), jitter=0.0)
+    p.add(span_box(hx0 - 0.1, hx1 + 0.1, hy0 - 0.08, hy0, hz + 0.02, hz + 0.36, 0.02), C("timber_light"), mat="hs_pine", uv="long", jitter=0.03)
+    for x in (hx0 + 0.02, hx1 - 0.02):
+        p.add(beam((x, hy0 - 0.08, hz + 0.3), (x, hy0 - 0.4, hz + 0.05), 0.04, 0.04, 0.01), C("timber_dark"), jitter=0.0)
+    for k, (jc, jh) in enumerate((("#d9a9a4", 0.16), ("#a9c4b4", 0.12), ("#f0cc6a", 0.18), ("#b9a6e0", 0.11))):
+        x = hx0 + 0.12 + k * 0.19
+        p.add(cyl((x, hy0, hz + 0.2), (x, hy0 + jh, hz + 0.2), 0.055, 0.05, 12), rgb(jc), mat="hs_main", jitter=0.0)
+        p.add(cyl((x, hy0 + jh, hz + 0.2), (x, hy0 + jh + 0.03, hz + 0.2), 0.045, 0.04, 12), C("timber_light"), mat="hs_pine", jitter=0.0)
+    # wooden steps up to the door (+X end)
+    for k in range(3):
+        sy = y0 - 0.05 - (k + 1) * 0.27
+        sxa = hx + 0.3 + k * 0.3
+        p.add(span_box(sxa, sxa + 0.34, sy - 0.05, sy, -0.42, 0.42, 0.015), C("timber_light"), mat="hs_pine", uv="long", jitter=0.04)
+    for z in (-0.44, 0.44):
+        p.add(beam((hx + 0.25, y0 - 0.2, z), (hx + 1.3, 0.04, z), 0.05, 0.2, 0.015), C("timber_dark"), jitter=0.03)
+    # hanging shop sign on the roof edge above the hatch: painted board with a coin-and-star emblem (no lettering)
+    sx_, sy_, sz_ = -1.35, 2.78, hz + 0.42
+    p.add(tube([(sx_ - 0.4, 3.0, hz + 0.1), (sx_ - 0.4, 3.02, sz_), (sx_ + 0.4, 3.02, sz_), (sx_ + 0.4, 3.0, hz + 0.1)], 0.016, 6, True), C("iron"), jitter=0.0)
+    for x in (sx_ - 0.28, sx_ + 0.28):
+        p.add(cyl((x, 3.02, sz_), (x, sy_ + 0.14, sz_), 0.008, segs=5), C("iron"), jitter=0.0)
+    p.add(rbox((0.78, 0.3, 0.05), (sx_, sy_, sz_), 0.05, 3), [1, 1, 1, 0], mat="hs_paint", jitter=0.0)
+    p.add(rbox((0.7, 0.22, 0.02), (sx_, sy_, sz_ + 0.025), 0.04, 2), rgb("#f6ecd9"), mat="hs_main", jitter=0.0)
+    p.add(cyl((sx_ - 0.16, sy_, sz_ + 0.03), (sx_ - 0.16, sy_, sz_ + 0.045), 0.075, segs=20), C("brass"), mat="hs_brass", jitter=0.0)
+    star = prism([(math.sin(2 * math.pi * i / 10) * (0.085 if i % 2 == 0 else 0.038) + sx_ + 0.14, math.cos(2 * math.pi * i / 10) * (0.085 if i % 2 == 0 else 0.038) + sy_) for i in range(10)][::-1], sz_ + 0.03, sz_ + 0.045)
+    p.add(star, rgb("#dca0a0"), mat="hs_main", jitter=0.0)
     # lantern on an iron bracket by the door end
     lx, ly, lz = hx - 0.25, 2.2, hz + 0.3
     p.add(tube([(lx, 2.42, hz + 0.02), (lx, 2.5, hz + 0.2), (lx, 2.44, hz + 0.3), (lx, ly + 0.14, lz)], 0.014, 6, True), C("iron"), jitter=0.0)

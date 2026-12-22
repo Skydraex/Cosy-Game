@@ -8,7 +8,7 @@ extends Node3D
 
 const FURN := {
 	# Textured starter set (tools/housing/build_decor.py); "path" = KayKit fallback if the kit GLB is missing.
-	"bed": {"kit": "furn_bed", "path": "res://assets/kaykit/furniture/bed_single_A.gltf", "scale": 0.72, "box": Vector3(1.15, 0.75, 2.16), "use": "sleep"},
+	"bed": {"kit": "furn_bed", "path": "res://assets/kaykit/furniture/bed_single_A.gltf", "scale": 0.72, "box": Vector3(1.15, 0.75, 2.5), "use": "sleep"},
 	"table": {"kit": "furn_table", "path": "res://assets/kaykit/furniture/table_small.gltf", "scale": 0.8, "box": Vector3(0.9, 0.8, 0.9)},
 	"chair": {"kit": "furn_chair", "path": "res://assets/kaykit/furniture/chair_A_wood.gltf", "scale": 0.85, "box": Vector3(0.5, 0.6, 0.5)},
 	"dresser": {"kit": "furn_dresser", "box": Vector3(1.0, 0.95, 0.5)},
