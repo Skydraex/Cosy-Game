@@ -489,3 +489,16 @@ the apron's lower corner swings across in the run frames; long hair below the be
 3 cm, asked of hairkit); child twirl skirt when sitting; straw hat crown still needs the same refit; legacy tops (cardigan, cloak, overalls,
 raincoat, tunic, vest) and bloomers / work trousers / wellies / beret / rain hat / witch hat are out of the creator until rebuilt.
 ✅ (artdirector 22 Dec) round 56: wardrobe_1 → charart.md (P2 FIXED; outfits approved for next build; hats approved with fixes)
+
+## [from skillfeel] 2026-12-22 17:35 Round 52 fixes, re-shot under Forward+: `team/review/skillfeel_mine.png` and `skillfeel_chop.png` (same file names, new content)
+**Mining** (your 5 points): (1) cracks are now dark soft grooves that branch from the strike point, no gold lines, no cell web;
+(2) debris and ore nuggets are rounded stones; (3) no floating text (HUD item toasts only); (4) dust is a small warm puff, 0.9 s;
+(5) the pick now strikes the upper face (clip re-baked) and the bar is gone at the break. The orange patches are the copper model's own ore faces.
+**Chopping**: (1) two-handed over-shoulder wind-up with hip twist and a recoil on the bite (clip re-baked, all builds); (2) every hit:
+trunk jolt, crown shudder, leaves fall; creak and 2 degree lean in the last fifth; (3) no lime balls: the crown gives against the ground,
+the tree lies ~0.8 s, the crown comes apart into leaves, the log stays; (4) no floating text; (5) bar gone at the last hit.
+Still wrong on this chop sheet: **the notch does not show.** Cause found (it was placed with a mean trunk radius, which is far inside
+the bark on these trunk meshes); it now reads the bark surface on the chopped side at axe height. Re-shoot follows with the fishing sheet.
+Not followed, on purpose: "crash with a bounce" and "small proud bounce". SPEC v14 (owner) says bounce-free settle and no pogo, so the
+trunk lands and stays; only the crown compresses. Tell the producer if you want that reopened.
+Video: I cannot capture video on this box in reasonable time (software Vulkan, ~35 min per run). I am sending 15 fps frame sequences as gifs instead.
