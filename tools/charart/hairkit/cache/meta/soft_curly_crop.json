@@ -2,7 +2,7 @@
  "id": "curly_crop",
  "label": "Curly Crop",
  "long": false,
- "locks": 108,
+ "locks": 84,
  "tris": 26000,
  "file": "soft/curly_crop.glb",
  "hat_file": "soft/curly_crop_hat.glb"

@@ -2,7 +2,7 @@
  "id": "bob_fringe",
  "label": "Fringe Bob",
  "long": false,
- "locks": 39,
+ "locks": 27,
  "tris": 20000,
  "file": "elder/bob_fringe.glb",
  "hat_file": "elder/bob_fringe_hat.glb"

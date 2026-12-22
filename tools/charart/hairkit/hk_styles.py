@@ -38,7 +38,7 @@ def mask_full(az, el):
 # Styles whose front locks part at the centre and cross the forehead BELOW the hairline leave an island of bare forehead
 # between the hairline and the locks (read as a bald patch in game). Their cap comes down in a deeper soft peak that
 # meets the locks, and a touch further forward at the temples.
-CAP_PEAK = [(0, 4.5), (7, 6.0), (14, 10.0), (22, 14.0), (30, 16.0), (55, 4.5), (75, -11.5)] + FULL[4:]
+CAP_PEAK = [(0, 4.5), (12, 5.5), (24, 8.0), (34, 11.0), (48, 6.5), (60, 0.0), (75, -11.5)] + FULL[4:]   # wide low shoulders: no notch beside the parting (child)
 
 
 def mask_peak(az, el):
@@ -521,7 +521,7 @@ def curly_crop(H, rng):
                             out=0.004 + 0.01 * top)
             L.append(Lock(pts, 0.062 * size, flat=0.8, layer=0.85 + 0.15 * top, tip=2.5, root_w=0.95, spacing=0.007,
                           tip_round=1.0, collide=False, tone=tone + jitter(rng, 0.15)))
-    return dict(locks=L, cap=mask_full, cap_off=0.03, cap_relax=14, budget=26000, root=0.9, tone_amp=0.025, ao_lo=0.93)
+    return dict(locks=L, cap=mask_under, cap_off=0.026, cap_relax=24, budget=26000, root=0.9, tone_amp=0.025, ao_lo=0.93)
 
 
 # ------------------------------------------------------------------ 8. shoulder-length straight
