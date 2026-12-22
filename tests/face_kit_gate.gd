@@ -1,0 +1,203 @@
+extends Node3D
+## facecustom GATE for CharArtV2.use_face_kit (AD-approved kit head): creator on all four creator builds + the head in motion.
+##   xvfb-run -a tools/godot.sh --rendering-driver vulkan --rendering-method forward_plus --resolution 1600x900 \
+##     res://tests/face_kit_gate.tscn -- --out=/tmp/fc/gate
+## Writes <out>_creator_<build>.png (Face tab, preset applied), <out>_creator_makeup.png, <out>_motion_<n>.png, <out>_keys.png.
+## Asserts: one skinned HeadKit per character, every head-region bind resolves, eye bones stay put relative to the Head bone while
+## walking / running / turning, blink + smile keys exist and take a weight. Exit code 1 on any failure.
+const FaceStyle := preload("res://assets/custom/characters/v2/kits/facestyle/face_style.gd")
+const BUILDS := ["slim", "sturdy", "elder", "child"]
+const PRESETS := ["rosebud", "maple", "clover", "juniper"]
+var out := "/tmp/fc/gate"
+var fails := 0
+var cam: Camera3D
+
+func _check(ok: bool, what: String) -> void:
+	if ok: print("[gate] ok ", what)
+	else:
+		fails += 1
+		push_error("[gate] FAIL " + what)
+
+func _look(build: String, preset: String) -> Dictionary:
+	var a := CharacterModel.default_appearance()
+	a.body = build
+	a.hair = "ca_hk_long_waves"
+	a.hat = "none"
+	a.eye_color = "#2e8049"
+	if preset != "": a = FaceStyle.with_preset(a, preset)
+	a.body = build
+	return a
+
+func _ready() -> void:
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--out="): out = a.substr(6)
+	load("res://assets/custom/characters/v2/charart_v2.gd").use_face_kit = true
+	await _creator()
+	await _motion()
+	print("[gate] done, fails=%d" % fails)
+	get_tree().quit(1 if fails > 0 else 0)
+
+# ------------------------------------------------------------------ creator
+func _creator() -> void:
+	var layer := CanvasLayer.new()
+	add_child(layer)
+	var bg := ColorRect.new()
+	bg.color = Color("f3e6d2")
+	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
+	layer.add_child(bg)
+	for i in BUILDS.size():
+		var ed := UiCharacterEditor.new("wardrobe")
+		ed.appearance = _look(BUILDS[i], PRESETS[i])
+		ed.set_anchors_preset(Control.PRESET_FULL_RECT)
+		ed.offset_left = 40; ed.offset_top = 30; ed.offset_right = -40; ed.offset_bottom = -30
+		layer.add_child(ed)
+		await get_tree().create_timer(0.5).timeout
+		ed._select_tab("face")
+		await get_tree().create_timer(1.3).timeout
+		await _save(out + "_creator_%s.png" % BUILDS[i])
+		var m: Node = ed.preview.model
+		_check(m != null and _kit_ok(m, "creator " + BUILDS[i]), "creator %s shows a bound kit head" % BUILDS[i])
+		if i == 0:
+			ed._select_tab("makeup")
+			ed._set_face("shadow", "smoky")
+			ed._set_face("lip_amt", 0.8)
+			ed._set_face("liner", "soft_wing")
+			await get_tree().create_timer(1.0).timeout
+			await _save(out + "_creator_makeup.png")
+			_check(String(ed.appearance.face.shadow) == "smoky" and ed._current_tab == "makeup", "Makeup tab edits the kit head")
+		ed.queue_free()
+		await get_tree().process_frame
+	layer.queue_free()
+
+## One HeadKit, skinned, surfaces, every bind of every head-region mesh resolves.
+func _kit_ok(m: Node, tag: String) -> bool:
+	var heads := 0
+	var ok := true
+	for n in m.find_children("*", "MeshInstance3D", true, false):
+		var mi := n as MeshInstance3D
+		var nm := String(mi.name)
+		var face_part := false
+		for p in ["HeadKit", "Lid", "Lash", "Liner", "Brow", "Lips", "Eye", "Teeth", "FacePaint"]:
+			if nm.begins_with(p): face_part = true
+		if nm == "Body_Head" and mi.visible: ok = false       # the old head must be gone
+		if not face_part: continue
+		if nm == "HeadKit": heads += 1
+		var sk := mi.get_node_or_null(mi.skeleton) as Skeleton3D
+		if mi.mesh == null or mi.mesh.get_surface_count() == 0 or mi.skin == null or sk == null:
+			push_error("[gate] %s: %s not skinned / empty" % [tag, nm]); ok = false; continue
+		for i in mi.skin.get_bind_count():
+			var bn := String(mi.skin.get_bind_name(i))
+			if bn != "" and sk.find_bone(bn) < 0:
+				push_error("[gate] %s: %s bind %s has no bone" % [tag, nm, bn]); ok = false
+	return ok and heads == 1
+
+# ------------------------------------------------------------------ motion
+func _motion() -> void:
+	var env := WorldEnvironment.new()
+	env.environment = Environment.new()
+	env.environment.background_mode = Environment.BG_COLOR
+	env.environment.background_color = Color("b9d4e6")
+	env.environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	env.environment.ambient_light_color = Color("c9c0e6")
+	env.environment.ambient_light_energy = 0.45
+	env.environment.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+	add_child(env)
+	var key := DirectionalLight3D.new()
+	key.light_color = Color("ffe6c0")
+	key.light_energy = 1.0
+	key.rotation_degrees = Vector3(-35, 30, 0)
+	add_child(key)
+	var ground := MeshInstance3D.new()
+	var pm := PlaneMesh.new()
+	pm.size = Vector2(40, 40)
+	ground.mesh = pm
+	var gm := StandardMaterial3D.new()
+	gm.albedo_color = Color(0.45, 0.6, 0.36)
+	ground.material_override = gm
+	add_child(ground)
+	cam = Camera3D.new()
+	cam.fov = 28
+	add_child(cam)
+	cam.current = true
+	# player + two "villagers" (same CharacterModel class the NPCs use), different builds and looks
+	var looks := [_look("slim", ""), _look("sturdy", "maple"), _look("elder", "dove"), _look("child", "sunny")]
+	var models := []
+	var rel0 := []
+	for i in looks.size():
+		var m := CharacterModel.new()
+		add_child(m)
+		m.set_appearance(looks[i])
+		m.position = Vector3((i - 1.5) * 1.1, 0, 0)
+		models.append(m)
+	await get_tree().create_timer(0.5).timeout
+	for m in models:
+		_check(_kit_ok(m, "motion"), "motion %s has a bound kit head" % String(m.get_appearance().body))
+		rel0.append(_eye_rel(m))
+	cam.position = Vector3(0, 1.45, 6.2)
+	cam.look_at(Vector3(0, 1.15, 0))
+	var worst := 0.0
+	var phases := [["walk", 1.6, 0.0], ["run", 4.5, 0.0], ["turn", 1.6, 2.2], ["run_turn", 4.5, -3.0]]
+	var shot := 0
+	for ph in phases:
+		for m in models:
+			m.play_locomotion()
+			m.set_move_speed(ph[1])
+		var t := 0.0
+		while t < 1.5:
+			await get_tree().process_frame
+			var dt := get_process_delta_time()
+			t += dt
+			for i in models.size():
+				models[i].rotation.y += float(ph[2]) * dt
+				var r := _eye_rel(models[i])
+				for k in r.size(): worst = maxf(worst, (r[k] - rel0[i][k]).length())
+			if t > 0.9 and shot < phases.find(ph) + 1:
+				shot += 1
+				await _save(out + "_motion_%d_%s.png" % [shot, ph[0]])
+	_check(worst < 0.004, "eye bones stay within 4 mm of their place on the head while walking/running/turning (worst %.1f mm)" % (worst * 1000.0))
+	# blink + smile keys, close on the player
+	for m in models:
+		m.set_move_speed(0.0)
+		m.rotation.y = 0.0
+	var CharArt = load("res://assets/custom/characters/v2/charart_v2.gd")
+	for key_name in ["blink", "smile"]:
+		var n := 0
+		for mi in models[0].find_children("*", "MeshInstance3D", true, false):
+			if (mi as MeshInstance3D).find_blend_shape_by_name(key_name) >= 0: n += 1
+		_check(n >= 2, "key '%s' present on %d kit meshes" % [key_name, n])
+	var hy: float = models[0].head_position().y + 0.08
+	cam.fov = 12
+	cam.position = Vector3(models[0].position.x, hy, 3.0)
+	cam.look_at(Vector3(models[0].position.x, hy - 0.02, 0))
+	models[0].set_process(false)                       # stop the model's own blink timer for the stills
+	var tiles := []
+	for st in [{}, {"blink": 1.0}, {"smile": 1.0}]:
+		for k in ["blink", "smile"]: CharArt.set_expression(models[0], k, float(st.get(k, 0.0)))
+		await get_tree().create_timer(0.3).timeout
+		await RenderingServer.frame_post_draw
+		tiles.append(get_viewport().get_texture().get_image())
+	var sheet := Image.create(1600 * 3 / 2, 450, false, tiles[0].get_format())
+	for i in tiles.size():
+		var im: Image = tiles[i]
+		im.resize(800, 450)
+		sheet.blit_rect(im, Rect2i(0, 0, 800, 450), Vector2i(i * 800, 0))
+	sheet.save_png(out + "_keys.png")
+	print("[gate] saved ", out + "_keys.png")
+	_check(tiles[0].get_pixel(400, 225) != Color(0, 0, 0, 0), "key stills rendered")
+
+## Eye bone origins relative to the Head bone (skeleton space, rotation removed), per eye.
+func _eye_rel(m: Node) -> Array:
+	var sk: Skeleton3D = m.find_children("*", "Skeleton3D", true, false)[0]
+	var h := sk.find_bone("Head")
+	var res := []
+	if h < 0: return res
+	var hp := sk.get_bone_global_pose(h)
+	for bn in ["LeftEye", "RightEye"]:
+		var b := sk.find_bone(bn)
+		if b >= 0: res.append(hp.affine_inverse() * sk.get_bone_global_pose(b).origin)
+	return res
+
+func _save(path: String) -> void:
+	await RenderingServer.frame_post_draw
+	get_viewport().get_texture().get_image().save_png(path)
+	print("[gate] saved ", path)
