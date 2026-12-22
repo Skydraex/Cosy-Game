@@ -412,16 +412,20 @@ static func apply(root: Node, appearance: Dictionary) -> void:
 				"eye", "kit_iris":
 					var c := eye
 					if nm.contains("Right") and String(f.eye_color2) != "": c = _hex(f.eye_color2, eye)
-					if role == "kit_iris" and nat.iris and ResourceLoader.exists(KIT_IRIS_SHADER_PATH):
-						var km := _mat(mi, si, load(KIT_IRIS_SHADER_PATH))      # the kit's own iris: painted mask, dark rim, soft pupil
+					if role == "kit_iris" and nat.iris:
+						# the kit's own iris look (painted mask as authored); my shader in "plain" mode because the kit disc is
+						# concave / double-sided and kit_iris.gdshader culls back faces (iris vanished in Forward+)
+						var km := _mat(mi, si, IRIS_SHADER)
 						if ResourceLoader.exists(IRIS_MASK): km.set_shader_parameter("iris_mask", load(IRIS_MASK))
 						var ko := c.darkened(0.62)
 						ko.s = minf(ko.s * 1.2, 1.0)
 						km.set_shader_parameter("iris_outer", ko)
-						km.set_shader_parameter("iris_mid", c.darkened(0.12))
-						km.set_shader_parameter("iris_inner", c.lightened(0.42).lerp(Color("d8e08a"), 0.18))
+						km.set_shader_parameter("iris_mid", c)
+						km.set_shader_parameter("iris_inner", c.lightened(0.45).lerp(Color("d8e08a"), 0.2))
+						km.set_shader_parameter("plain", true)
 						continue
 					var sm := _mat(mi, si, IRIS_SHADER)
+					sm.set_shader_parameter("plain", false)
 					_set_iris(sm, c, f)
 					sm.set_shader_parameter("lid_shade", 0.0 if fr.get("kit", false) else 0.8)
 					if role == "kit_iris":

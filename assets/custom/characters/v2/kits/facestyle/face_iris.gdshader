@@ -16,6 +16,7 @@ uniform float pupil : hint_range(0.0, 1.0) = 0.5;
 uniform int pupil_style = 0;            // 0 round 1 heart 2 star 3 flower 4 cat-slit
 uniform float sparkle : hint_range(0.0, 1.0) = 0.8;
 uniform bool catchlights = true;
+uniform bool plain = false;             // eye/face kit default look: the kit's painted mask as authored (own pupil, rim), kit decals do the catch-lights
 uniform float lid_shade : hint_range(0.0, 1.0) = 0.0;   // upper-lid shadow on the iris top (heads without a LidShadow mesh)
 
 float heart(vec2 p) {
@@ -28,6 +29,17 @@ float heart(vec2 p) {
 }
 
 void fragment() {
+	if (plain) {
+		vec4 pm0 = texture(iris_mask, UV);
+		float pt = pm0.r;
+		vec3 pc = pt < 0.55 ? mix(iris_outer.rgb, iris_mid.rgb, pt / 0.55) : mix(iris_mid.rgb, iris_inner.rgb, clamp((pt - 0.55) / 0.45, 0.0, 1.0));
+		pc = mix(pc, iris_inner.rgb, 0.35 * pm0.g);
+		pc = mix(pc, vec3(0.06, 0.045, 0.05), pm0.b);
+		ALBEDO = mix(sclera.rgb, pc, pm0.a);
+		EMISSION = pc * pm0.a * 0.05;
+		ROUGHNESS = 0.35;
+		SPECULAR = 0.25;
+	} else {
 	vec2 q = (UV - uv_c) / uv_r;              // iris units, |q| = 1 at the iris edge
 	q.y *= up_sign;                           // q.y > 0 = up
 	float rho = length(q);
@@ -66,4 +78,5 @@ void fragment() {
 	EMISSION = emit;
 	ROUGHNESS = 0.15;
 	SPECULAR = 0.4;
+	}
 }

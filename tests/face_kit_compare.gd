@@ -60,6 +60,9 @@ func _ready() -> void:
 	var hy: float = models[0].head_position().y + 0.08
 	await _shot(Vector3(models[0].position.x + 0.05, hy, 0.75), Vector3(models[0].position.x, hy - 0.01, 0), 34.0, "_close")
 	await _shot(Vector3(0, hy - 0.12, 3.0), Vector3(0, hy - 0.2, 0), 44.0, "_3m")
+	for i in models.size():      # 3 m, long lens: each head as the player sees it when zoomed in / in the creator
+		var h: float = models[i].head_position().y + 0.06
+		await _shot(Vector3(models[i].position.x, h, 3.0), Vector3(models[i].position.x, h - 0.02, 0), 9.0, "_3m_%s" % bodies[i])
 	await _shot(Vector3(0, 1.3, 8.0), Vector3(0, 0.95, 0), 20.0, "_8m")
 	var bad := 0
 	for m in models:
@@ -72,7 +75,7 @@ func _shot(pos: Vector3, look: Vector3, fov: float, tag: String) -> void:
 	cam.fov = fov
 	cam.position = pos
 	cam.look_at(look)
-	await get_tree().create_timer(0.8).timeout
+	await get_tree().create_timer(0.4).timeout
 	await RenderingServer.frame_post_draw
 	get_viewport().get_texture().get_image().save_png(out + tag + ".png")
 	print("[facekit] saved ", out + tag + ".png")
