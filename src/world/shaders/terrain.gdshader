@@ -105,8 +105,9 @@ void fragment() {
 	}
 
 	// sand / wet banks near water
-	float sand = 1.0 - smoothstep(water_y + 0.45, water_y + 1.15, wpos.y + (n1 - 0.5) * 0.5);
+	float sand = 1.0 - smoothstep(water_y + 0.3, water_y + 0.75, wpos.y + (n1 - 0.5) * 0.4);
 	vec3 sandc = use_textures ? tex2(sand_tex, p / 2.0, nbig) : vec3(0.86, 0.78, 0.58);
+	sandc = mix(sandc, vec3(0.87, 0.8, 0.63), 0.7) * (0.96 + 0.08 * nbig);   // soft low-contrast sand (the texture striped into moire)
 	col = mix(col, sandc, sand);
 	float wet = 1.0 - smoothstep(water_y - 0.4, water_y + 0.15, wpos.y);
 	col = mix(col, col * vec3(0.66, 0.66, 0.62), wet);

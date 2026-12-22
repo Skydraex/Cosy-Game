@@ -430,35 +430,7 @@ func _build_waterfall() -> void:
 	for k in 3:
 		_rock(Vector3(FALLS.x - 2.2, 4.6 + k * 3.0, FALLS.z), Vector3(3.2, 3.6, width + 1.0), 0.0, 0.6, false)
 	_rock(Vector3(FALLS.x - 1.6, CLIFF_TOP - 0.6, FALLS.z), Vector3(4.0, 1.4, width + 2.0), 0.0, 0.9, false)
-	# mist + splash at the bottom
-	var fx := GPUParticles3D.new()
-	fx.amount = 60
-	fx.lifetime = 2.2
-	fx.position = bottom + Vector3(0.5, 0.2, 0)
-	fx.visibility_aabb = AABB(Vector3(-10, -2, -10), Vector3(20, 12, 20))
-	var pm := ParticleProcessMaterial.new()
-	pm.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX
-	pm.emission_box_extents = Vector3(1.0, 0.2, width * 0.5)
-	pm.direction = Vector3(0.4, 1, 0)
-	pm.spread = 35.0
-	pm.initial_velocity_min = 1.0
-	pm.initial_velocity_max = 2.6
-	pm.gravity = Vector3(0, -1.2, 0)
-	pm.scale_min = 1.0
-	pm.scale_max = 2.4
-	pm.color_ramp = WorldFx._ramp_tex([Color(1, 1, 1, 0.0), Color(1, 1, 1, 0.55), Color(1, 1, 1, 0.0)])
-	fx.process_material = pm
-	var q := QuadMesh.new()
-	q.size = Vector2(1.2, 1.2)
-	var qm := StandardMaterial3D.new()
-	qm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	qm.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
-	qm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	qm.vertex_color_use_as_albedo = true
-	qm.albedo_texture = WorldFx._dot_texture()
-	q.material = qm
-	fx.draw_pass_1 = q
-	add_child(fx)
+	# (mist and spray at the foot are drawn by the Water team: WorldWater._build_falls_mist)
 
 func _build_cave() -> void:
 	_arch(CAVE_A, CAVE_B, CAVE_HW, CAVE_FLOOR, CAVE_FLOOR + 0.4, 3.8, 0.5)

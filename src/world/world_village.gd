@@ -24,7 +24,7 @@ const RING := [
 	[328.0, 35.0, "library", "library", "building_church_blue"],
 ]
 ## Radius of the cobbled plaza (terrain shader, foliage keep-out and footstep surface all read this).
-const PLAZA_R := 14.0      # v0.2 (ENV_BRIEF): was 17; target 12-13 once the stations move into the shops
+const PLAZA_R := 12.0      # v0.2 (ENV_BRIEF): was 17; target 12-13 once the stations move into the shops
 ## v0.2 (owner P15): the big fountain is the heart of the plaza; the Great Hearth stands beside it (south-west).
 const FOUNTAIN_SCALE := 1.45
 const HEARTH_POS := Vector3(-10.2, 0, 9.0)
@@ -283,11 +283,11 @@ var fountain_water: Node3D     # hide = the dry fountain state (restoration `pla
 func _hearth() -> void:
 	var c := HEARTH_POS
 	var to_centre := Vector3(1, 0, -0.1).normalized()      # the standing side: east of the fire, facing it
-	var hs := decor("hearth_shrine", c, 0.0, false, null, 1.8)     # ENV_BRIEF: 1.72 m model -> 3.1 m landmark
+	var hs := decor("hearth_shrine", c, 0.0, false)     # Lookdev rebuilt it at landmark size (4.5 m wide, 3.4 m tall)
 	if hs:
 		hearth_flame = hs.find_child("Flame", true, false) as Node3D
 		_hearth_fx()
-		sc._add_cylinder(c, 3.2, 1.2)
+		sc._add_cylinder(c, 2.3, 1.2)
 		sc.spawns.occupy(c.x, 0, c.z, 4.5)
 		_take(c, 3.8)
 		_mark("hearth_shrine", c + to_centre * 4.4, face_yaw(c + to_centre * 4.4, c))
@@ -489,7 +489,7 @@ func _plaza_fill() -> void:
 			_topiary_kind("topiary_cone", tp2, 1.0)
 			_take(tp2, 0.7)
 	# blossom tree with a ring bench (NE, near the notice board side)
-	var tp := _polar(33.0, 12.5)
+	var tp := _polar(33.0, 13.6)
 	var tree_path := "res://assets/custom/environment/trees/blossom_tree.glb"
 	if ResourceLoader.exists(tree_path):
 		var t: Node3D = (load(tree_path) as PackedScene).instantiate()
@@ -1150,7 +1150,7 @@ func _dress_hut(n: Node3D) -> void:
 		sc._lamps.append(l)
 	# a low fence along the path side of the yard
 	for k in 3:
-		var fp := n.to_global(Vector3(-7.0 + k * 2.0, 0, 7.6))
+		var fp := n.to_global(Vector3(-7.0 + k * 1.62, 0, 7.6))
 		fp.y = gen.height_at(fp.x, fp.z)
 		if fp.y > Layout.WATER_Y + 0.3:
 			decor("fence", fp, yaw, false)
@@ -1304,7 +1304,7 @@ func _home_gate_arch(c: Vector3, yaw: float) -> void:
 static func build_visiting_board() -> Node3D:
 	var holder := Node3D.new()
 	holder.name = "VisitingBoard"
-	var pieces := [[ENV + "notice_board.glb", Vector3.ZERO, 0.0, 1.15], [DECOR + "lantern_post.glb", Vector3(-2.3, 0, 0.1), 0.0, 1.5],
+	var pieces := [[ENV + "notice_board.glb", Vector3.ZERO, 0.0, 1.15], [DECOR + "lantern_post.glb", Vector3(-2.3, 0, 0.1), 0.0, 1.0],
 		[DECOR + "mailbox.glb", Vector3(2.2, 0, -0.1), 0.0, 1.0], [DECOR + "flower_pot.glb", Vector3(-1.4, 0, -0.7), 0.6, 1.0],
 		[DECOR + "flower_pot_yellow.glb", Vector3(1.4, 0, -0.75), 1.9, 1.0], [DECOR + "flowers_wild.glb", Vector3(0, 0, 0.9), 0.0, 1.2],
 		[DECOR + "stepping_stones.glb", Vector3(0, 0, -2.4), 0.0, 1.0]]

@@ -27,13 +27,13 @@ static func dress(plot: Node3D, phase: float, rng: RandomNumberGenerator) -> voi
 			var r := gr + rng.randf_range(-7.0, 9.0)
 			var p := Vector3(cos(a) * r, 0, sin(a) * r)
 			p.y = _hill(plot, p, phase) - 0.4
-			_inst(holder, TREES + (kind if rng.randf() < 0.75 else "scenery_broadleaf_b") + ".glb", p, rng.randf() * TAU, rng.randf_range(1.7, 2.4), "nature")
+			_inst(holder, TREES + (kind if rng.randf() < 0.75 else "scenery_broadleaf_b") + ".glb", p, rng.randf() * TAU, rng.randf_range(0.9, 1.2), "nature")
 	# three landmark trees at the clearing edge (never on the path, south = +Z)
 	for a: float in [1.05, 3.3, 5.1]:
 		var p := Vector3(cos(a) * 40.5, 0, sin(a) * 40.5)
 		if absf(p.x) < 8.0 and p.z > 0.0:
 			continue
-		_inst(holder, TREES + ("scenery_autumn" if a > 5.0 else "scenery_broadleaf_a") + ".glb", p, rng.randf() * TAU, 2.5, "nature")
+		_inst(holder, TREES + ("scenery_autumn" if a > 5.0 else "scenery_broadleaf_a") + ".glb", p, rng.randf() * TAU, 1.25, "nature")
 	# flower drifts: 14 groups of one kind
 	var flowers := ["flowers_pink", "flowers_blue", "flowers_white", "flowers_yellow", "flowers_tulips", "flowers_wild"]
 	for gi in 14:
@@ -53,7 +53,7 @@ static func dress(plot: Node3D, phase: float, rng: RandomNumberGenerator) -> voi
 		b.position = board.position
 		b.rotation.y = board.rotation.y
 		holder.add_child(b)
-		for pc in [["lantern_post", Vector3(-2.4, 0, 0.1), 0.0, 1.5], ["mailbox", Vector3(2.3, 0, -0.1), 0.0, 1.0], ["flower_pot", Vector3(-1.5, 0, -0.7), 0.6, 1.0],
+		for pc in [["lantern_post", Vector3(-2.4, 0, 0.1), 0.0, 1.0], ["mailbox", Vector3(2.3, 0, -0.1), 0.0, 1.0], ["flower_pot", Vector3(-1.5, 0, -0.7), 0.6, 1.0],
 				["flower_pot_yellow", Vector3(1.5, 0, -0.75), 1.9, 1.0], ["flowers_wild", Vector3(0, 0, 1.0), 0.0, 1.2], ["stepping_stones", Vector3(0, 0, -2.6), 0.0, 1.0],
 				["bush_hydrangea", Vector3(-3.2, 0, 1.2), 0.0, 1.1], ["bench", Vector3(3.6, 0, -1.6), -0.7, 1.0]]:
 			_inst(b, DECOR + String(pc[0]) + ".glb", pc[1], pc[2], pc[3], "default")

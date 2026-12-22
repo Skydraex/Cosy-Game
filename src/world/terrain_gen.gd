@@ -257,7 +257,9 @@ func _height(x: float, z: float, wsd: float) -> float:
 			var maxd := LAKE_DEPTH if _lake_dist(x, z) < Layout.LAKE.radius * 1.25 else RIVER_DEPTH
 			if WorldFeatures.pond_sd(x, z, _n_shape) < 0.5:
 				maxd = 1.3
-			target = Layout.WATER_Y - 0.05 - maxd * (1.0 - exp(wsd * 0.35))
+			# gentle first metres in the lake (wading shelf, wide turquoise shallows); rivers and ponds keep the steeper bed
+			var fall := 0.16 if maxd == LAKE_DEPTH else 0.35
+			target = Layout.WATER_Y - 0.05 - maxd * (1.0 - exp(wsd * fall))
 			h = target
 		else:
 			var steep := lerpf(0.07, 0.012, rw)        # soft, wide banks where the river meets the rim (no gorge walls)

@@ -9,21 +9,6 @@ func _initialize() -> void:
 func _run() -> void:
 	var w = load("res://src/world/world_builder.gd").new()
 	root.add_child(w)
-	# 1.86 m scale figures (the player's height) so shots show buildings and props against a person
-	for spot in [["fountain", Vector3(1.6, 0, 1.2)], ["bakery_door", Vector3.ZERO], ["home_gate", Vector3(1.0, 0, 0.6)], ["lake_cottage_door", Vector3(1.2, 0, 1.5)], ["tavern_door", Vector3.ZERO]]:
-		if not w.markers().has(spot[0]):
-			continue
-		var fig := MeshInstance3D.new()
-		var cap := CapsuleMesh.new()
-		cap.radius = 0.23
-		cap.height = 1.86
-		var fm := StandardMaterial3D.new()
-		fm.albedo_color = Color(0.93, 0.45, 0.4)
-		cap.material = fm
-		fig.mesh = cap
-		var fp: Vector3 = w.get_marker(spot[0]) + spot[1]
-		fig.position = Vector3(fp.x, w.height_at(fp.x, fp.z) + 0.93, fp.z)
-		root.add_child(fig)
 	var only: PackedStringArray = []
 	var frames := 10
 	for a in OS.get_cmdline_user_args():
@@ -51,15 +36,11 @@ func _run() -> void:
 		root.get_texture().get_image().save_png("/tmp/w_%s.png" % key)
 		print("[world_shots] saved ", key)
 	# gameplay-camera frames (ENV_BRIEF checklist): camera close behind a 1.86 m figure, about shoulder height, near level
-	var fig2 := MeshInstance3D.new()
-	var cap2 := CapsuleMesh.new()
-	cap2.radius = 0.23
-	cap2.height = 1.86
-	var fm2 := StandardMaterial3D.new()
-	fm2.albedo_color = Color(0.25, 0.45, 0.85)
-	cap2.material = fm2
-	fig2.mesh = cap2
+	# the real player model (default appearance) as the scale figure
+	var fig2: Node3D = load("res://src/player/character_model.gd").new()
 	root.add_child(fig2)
+	if fig2.has_method("play"):
+		fig2.play("idle")
 	var M: Dictionary = w.markers()
 	var gate: Vector3 = M.get("home_gate", Vector3(-47, 0, 7))
 	var arrive: Vector3 = M.get("home_gate_arrive", gate + Vector3(3, 0, 0))
@@ -87,7 +68,8 @@ func _run() -> void:
 		var fwd: Vector3 = (gv[1] as Vector3) - fpos
 		fwd.y = 0.0
 		fwd = fwd.normalized()
-		fig2.position = fpos + Vector3(0, 0.93, 0)
+		fig2.position = fpos
+		fig2.rotation.y = atan2(fwd.x, fwd.z)
 		var right := fwd.cross(Vector3.UP)
 		var cpos := fpos - fwd * 5.2 + right * 1.1
 		cam.global_position = Vector3(cpos.x, maxf(w.height_at(cpos.x, cpos.z), fpos.y) + 2.1, cpos.z)

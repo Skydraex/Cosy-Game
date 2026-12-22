@@ -613,7 +613,7 @@ func _orchard(c: Vector3, root: Node3D) -> void:
 			["barrel", 3.6, -1.0], ["birdhouse", -4.6, 4.0], ["hay_bale", 5.0, 3.6], ["sack_pile", 4.2, 4.6]]:
 		_prop(it[0], c.x + float(it[1]), c.z + float(it[2]), _rng.randf() * TAU, root)
 	for k in 7:
-		_prop("fence_picket", c.x - 6.0 + k * 2.0, c.z - 15.5, 0.0, root, 1.0, false, 0.5)
+		_prop("fence_picket", c.x - 6.0 + k * 1.75, c.z - 15.5, 0.0, root, 1.0, false, 0.5)
 	for k in 40:
 		var fx := c.x + _rng.randf_range(-15, 15)
 		var fz := c.z + _rng.randf_range(-15, 15)
@@ -655,7 +655,7 @@ func _pond_garden(c: Vector3, root: Node3D) -> void:
 		_prop(kinds[k % kinds.size()], c.x + cos(a) * r, c.z + sin(a) * r, _rng.randf() * TAU, root, _rng.randf_range(0.9, 1.3), false, 0.7)
 	_prop("garden_arch", c.x + 12.0, c.z - 9.5, 0.9, root, 1.3, false, 1.5)
 	_prop("stepping_stones", c.x + 10.0, c.z - 7.8, 0.9, root, 1.2, false, 0.3)
-	_prop("lantern_post", c.x + 9.0, c.z + 9.5, 0.0, root, 1.4, true, 0.6)
+	_prop("lantern_post", c.x + 9.0, c.z + 9.5, 0.0, root, 1.0, true, 0.6)
 
 ## A green with a ring of big trees, a pumpkin patch with a cart, hay bales to sit on and bunting between two poles.
 func _village_green(c: Vector3, root: Node3D) -> void:
@@ -741,7 +741,7 @@ func _build_trees() -> void:
 			# v3: everything the player can reach or see up close uses Lookdev's leaf-card *scenery* variants (never the
 			# five gatherable species). Cheap KayKit pines only on the outermost strip beyond the play boundary.
 			if dd < 204.0 or _have_tree("scenery_fir"):      # (AD round 15: no cone pines in any frame; KayKit only if the fir is missing)
-				if not _tree_ok(px, pz, 3.2):
+				if not _tree_ok(px, pz, 4.5):
 					continue
 				var near_lake := lake_d > Layout.LAKE.radius * 1.05 and lake_d < Layout.LAKE.radius * 1.7
 				var sp := _scenery_species(m.g, near_lake, Vector2(px, pz).length(), dd)
@@ -771,6 +771,7 @@ func _build_trees() -> void:
 
 const TREE_DIR := "res://assets/custom/environment/trees/"
 var _tree_have := {}
+var _broad_count := 0
 
 func _have_tree(species: String) -> bool:
 	if not _tree_have.has(species):
@@ -802,6 +803,12 @@ func _scenery_species(forest: float, near_lake: bool, dv: float, dd: float) -> A
 		species = "scenery_fir"
 	if r2 < 0.08 and species != "willow" and species != "blossom_tree":
 		big *= 1.55                 # the odd grand old tree
+	# budget (Lookdev): broadleaves are 6-10k tris, so they stand near the village and paths; firs carry the mass forest
+	if species.begins_with("scenery_broadleaf") or species == "scenery_autumn":
+		if dv > 130.0 or _broad_count >= 150 or _rng.randf() < 0.6:
+			species = "scenery_fir"
+		else:
+			_broad_count += 1
 	if not _have_tree(species):
 		species = "fir" if species == "scenery_fir" or forest > 0.3 or dd > 150.0 else "blossom_tree"
 	return [species, big]
@@ -812,13 +819,13 @@ func _decor_tree(px: float, pz: float, species: String, big := 1.0) -> bool:
 	if parts.is_empty():
 		return false
 	# owner P19 / ENV_BRIEF: scenery trees rise behind the roofs
-	var s := _rng.randf_range(0.85, 1.25) * big * (1.75 if species.begins_with("scenery") else 1.5)     # ENV_BRIEF: scale floor x1.5, 14-20 m
+	var s := clampf(_rng.randf_range(0.85, 1.2) * big, 0.6, 1.35)     # Lookdev's trees are landmark-size at scale 1 (16-21 m)
 	var y := gen.height_at(px, pz) - 0.1
 	var xf := Transform3D(Basis(Vector3.UP, _rng.randf() * TAU).scaled(Vector3(s, s * _rng.randf_range(0.92, 1.12), s)), Vector3(px, y, pz))
 	for i in parts.size():
 		_add_inst("lt:%s:%d" % [species, i], parts[i][0], null, xf * (parts[i][1] as Transform3D), Color(1, 1, 1, 1), 0.0, true)
-	spawns.occupy(px, y, pz, 2.4)
-	_add_cylinder(Vector3(px, y, pz), 0.4 * s, 5.0)
+	spawns.occupy(px, y, pz, 3.6)
+	_add_cylinder(Vector3(px, y, pz), 0.7 * s, 5.0)
 	return true
 
 var _parts_cache := {}
@@ -983,7 +990,16 @@ func _boulder_at(pos: Vector3, s: float, moss: float, collide: bool) -> void:
 	var basis := Basis(Vector3.UP, _rng.randf() * TAU).scaled(Vector3(s * _rng.randf_range(0.9, 1.3), s * _rng.randf_range(0.8, 1.2), s))
 	var xf := Transform3D(basis, pos)
 	var tint := Color(1, 1, 1, 1)
-	_add_inst("boulder%d_%s" % [v, snappedf(moss, 0.1)], WorldMeshes.boulder(v), _stone_mat(moss), xf, tint, 140.0 if not collide else 300.0, collide)
+	# Lookdev boulders (rocks/boulder_s|m|l, 0.6 / 1.6 / 3.5 m) instead of the faceted code rocks
+	var lk := "boulder_l" if s > 2.6 else ("boulder_m" if s > 1.1 else "boulder_s")
+	var lparts := _scene_parts("res://assets/custom/environment/rocks/%s.glb" % lk, "nature")
+	if lparts.is_empty():
+		_add_inst("boulder%d_%s" % [v, snappedf(moss, 0.1)], WorldMeshes.boulder(v), _stone_mat(moss), xf, tint, 140.0 if not collide else 300.0, collide)
+	else:
+		var lref := 3.5 if s > 2.6 else (1.6 if s > 1.1 else 0.6)
+		var lxf := Transform3D(Basis(Vector3.UP, _rng.randf() * TAU).scaled(Vector3.ONE * (s / lref)), pos)
+		for li in lparts.size():
+			_add_inst("lr:%s:%d" % [lk, li], lparts[li][0], null, lxf * (lparts[li][1] as Transform3D), tint, 140.0 if not collide else 300.0, collide)
 	if collide:
 		_add_box(xf, AABB(Vector3(-0.45, 0, -0.45), Vector3(0.9, 0.7, 0.9)), 0.9)
 		spawns.occupy(pos.x, pos.y, pos.z, s * 0.6)
@@ -1234,6 +1250,10 @@ func _build_foliage() -> void:
 		var s := _rng.randf_range(0.8, 1.7)
 		var xf := Transform3D(Basis(Vector3.UP, _rng.randf() * TAU).scaled(Vector3(s, s * _rng.randf_range(0.8, 1.1), s)), Vector3(px, gen.height_at(px, pz) - 0.1, pz))
 		var tint := Color(_rng.randf_range(0.85, 1.1), _rng.randf_range(0.9, 1.1), _rng.randf_range(0.85, 1.0), 1.0)
+		# Lookdev shrubs (leaf cards) instead of the faceted code bushes
+		if _decor_inst(["bush_round", "bush_small", "bush_flowering", "bush_round", "bush_hydrangea"][k % 5], Vector3(px, gen.height_at(px, pz) - 0.05, pz), s * 1.15, 150.0):
+			spawns.occupy(px, 0, pz, 0.6 * s)
+			continue
 		_add_inst("bush%d" % (k % 3), bushes[k % 3], _bush_mat, xf, tint, 160.0, true)
 		spawns.occupy(px, 0, pz, 0.6 * s)
 
