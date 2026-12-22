@@ -69,16 +69,16 @@ crops/fish/bars, fountain water. REJECTED: faces (round 4: eyes/mouth/brows/hair
 | P16 | general art uplift (character, movement, clothing) | all art | yes | OPEN | — |
 | P17 | creator: breathing bounce | UI + movement | check | IN PROGRESS: still idle pose approved (r59); not yet seen in the creator | r59_movement_2.png |
 | P18 | floating text on station signs | stations + lookdev + UI | yes | IN PROGRESS: icon sign approved under Forward+ (r42); stations not yet using it in the world | r42_env_v2_5_fp_props_contact.png |
-| P19 | SCALE: buildings ≈ character height | world + systems | yes | IN PROGRESS, near: real player + close camera in the village (r63) reads right; street plan still a ring | r63_world_v4_fp_plaza_golden.png |
+| P19 | SCALE: buildings ≈ character height | world + systems | yes | **Near close (r66): street with 2–3 storey facades towering over the player; plaza pulled in with tower landmark** | r66_world_v5_fp_south_street.png |
 | P20 | terrain needs a lot of work | world | yes | IN PROGRESS: real hills, third mountain plane, sunk paths (r63); village pad still flat; cliff kit rejected | r63_world_v4_fp_meadow.png |
 | P21 | grass bare bones | world + lookdev | yes | IN PROGRESS: ground now covered (r63) but blades huge, pale and spiky | r63_world_v4_fp_meadow.png |
-| P22 | overall polish/density | all env | yes | IN PROGRESS: leaf-card forest, dressed plaza (r58) | r58_water_2_fountain_offer.png |
-| P23 | stuck in water; unstuck button; auto shore teleport | movement + world + water | check (shore slopes) | IN PROGRESS: swim rings/wake shown (r58); rescue + Unstuck reported in code, not seen | r58_water_2_swim.png |
+| P22 | overall polish/density | all env | yes | IN PROGRESS, near: dressed street + plaza (r66) | r66_world_v5_fp_south_street.png |
+| P23 | stuck in water; unstuck button; auto shore teleport | movement + world + water | check | IN PROGRESS, near: **swimming live and approved for v0.2 (r66)**; needs real-lake shot with shore slope; rescue/Unstuck reported in code | r66_skillfeel_swim.png |
 | P24 | wisp path into water | events | no | OPEN | — |
 | P25 | water shows squares; massive overhaul | water | yes (water_1_*) | **FIXED in Forward+ (verified round 36)**; polish open (reflection, night, top-down glint, waterfall edges) | r36_water_1_sunset.png, r36_water_1_shore.png (before: r36_water_1_before_fp_shore.png) |
 | P26 | gathering/fishing animations need much more work | skill-feel | yes | IN PROGRESS (r52): direction approved, video needed | r52_skillfeel_*.png |
-| P27 | fishing catch: show the fish in hand, no card | skill-feel + art | yes | **Design APPROVED, wire in (r64)**: fish broadside with halo, tag, push-in; fix fish touching her mouth, stiff arms; koi model faceted (Art) | r64_skillfeel_fish_catch.png |
-| P28 | tree cutting: real reactions and fall | skill-feel | yes | IN PROGRESS, near (r57): proper wind-up, crash + leaf burst, no floating text; hit reactions not visible in stills | r57_skillfeel_chop.png |
+| P27 | fishing catch: show the fish in hand, no card | skill-feel + art | yes | **DONE (r66): fish at her side, halo behind, smooth koi**; glow on hand is polish | r66_skillfeel_fish_catch.png |
+| P28 | tree cutting: real reactions and fall | skill-feel | yes | IN PROGRESS, near: approved for v0.2 (r66); notch + log pickups open | r66_skillfeel_chop.png |
 | P29 | node health bar, tool strength | skill-feel + UI | yes | IN PROGRESS, near (r57): bars work on tree and rock, hide after break; position still high | r57_skillfeel_chop.png, r57_skillfeel_mine.png |
 | Face expression keys (round 7) | eye&face specialist | 14/16 APPROVED (Cycles) | r44_eyekit_7_expressions.png | open: look_u grey pupil, look_d pupil size, blink lid wrinkles, lumpy teeth edge |
 | Water overhaul (Forward+) | water | **APPROVED (round 58): lake reflection, night + moon path, top-down glint, waterfall, river, shore, swim rings/wake, fountain water** | r58_water_2_lake.png, r58_water_2_night_moon.png, r58_water_2_fountain_offer.png | only polish left; wet sand/plunge rocks/shore slope are World's |
@@ -104,3 +104,7 @@ crops/fish/bars, fountain water. REJECTED: faces (round 4: eyes/mouth/brows/hair
 | Housing v6 (ceiling, lie, sit) | housing | ceiling + interior APPROVED; lie APPROVED on 3 builds; sit near | r65_housing_v6_contact.png | floating cushion; child lie; sit frame clipped |
 | Smithy (re-shoot) | interiors | **APPROVED for build (r65)** | r65_interiors_smithy_contact.png | even orange walls; green joints; door in frame |
 | World v4 re-shoots | world | home gate APPROVED (10/12); plaza golden 9/12 showable WIP; night 8/12 not showable | r65_world_v4_fp_home_gate.png, r65_world_v4_fp_plaza_golden.png | ring plan, flat pad, no landmark, washed roofs, no window glow at night |
+| World v5 (street, plaza pull-in, dais) | world | south street 11/12 + plaza golden 10/12 **OWNER-SHOWABLE (r66)**; plaza_dais frame rejected (floating lantern) | r66_world_v5_fp_south_street.png, r66_world_v5_fp_plaza_golden.png | white roof tint, hearth white-out, flat street, bare foreground cobble |
+| Skill-feel round 66 (swim, catch, chop) | skill-feel | **swim + catch + chop APPROVED for v0.2** | r66_skillfeel_swim.png, r66_skillfeel_fish_catch.png, r66_skillfeel_chop.png | stroke reads as waving; glow on hand; white birch; no notch |
+| Fish v7 + bugs + strawberry + icons | art | **fish FINAL; bugs + strawberry APPROVED (r66)** | r66_art_v7_1_fish.png, r66_art_v7_2_bugs_strawberry.png | strawberry icon still old; starwing facets |
+| Shops re-shoot (store, tailor, kitchen, tavern ext.) | interiors | **APPROVED for v0.2 (r66)** | r66_interiors_shops_contact.png | store and tailor exteriors identical; store floor orange |

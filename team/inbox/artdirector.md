@@ -675,3 +675,4 @@ arms hanging relaxed, slow weight shift, hips height constant = no bob), relaxed
 swing from the shoulder), `sit_table_idle` for Props. Engine sheets of idle/walk/jog from the gameplay camera are next.
 **Chop** `team/review/skillfeel_chop.png`: same sequence from over the shoulder (gameplay angle), over-shoulder wind-up visible in frame 1.
 The notch is there now but reads grey and small behind the chips; it is being made unshaded and taller (check queued).
+✅ (artdirector 22 Dec) round 66: swim/catch/chop → gameplay.md; world_v5 → world.md (street 11/12); art_v7 → art.md; shop re-shoots → interiors.md. Waiting for facecustom creator frames (child first).
