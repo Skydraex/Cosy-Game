@@ -55,7 +55,7 @@ func _ready() -> void:
 	# One hat row at a time (8 characters in memory: the software Vulkan driver ran out of memory with 32+), rows stitched.
 	vp.size = Vector2i(200 * hairs.size(), 260)
 	cam.size = ROW
-	cam.position = Vector3(CELL * (hairs.size() - 1) * 0.5, -0.1, 9.0)
+	cam.position = Vector3(CELL * (hairs.size() - 1) * 0.5, -0.04, 9.0)
 	for b in bodies:
 		var sheets := {}
 		for r in hats.size():
