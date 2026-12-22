@@ -276,6 +276,7 @@ static func default_appearance() -> Dictionary:
 		"cape_color": "#a83a32", "hat_color": "#d9a42b",
 	}
 
+## skin #efbb92 = the approved eyekit_8 default (facecustom, AD round 65); keep in step with FaceStyle "Peach Cream".
 const HUMANOID_DEFAULTS := {"skin": "#efbb92", "hair_color": "#7a4a2c", "eye_color": "#2e8049", "top_color": "#8fb07a",
 	"top_color2": "#f2e6c8", "legs_color": "#6b4632", "legs_color2": "#3d3d44", "shoes_color": "#6b4632",
 	"hat_color": "#d9a42b", "acc_color": "#a83a32"}
@@ -335,7 +336,7 @@ static func sanitize(d: Dictionary) -> Dictionary:
 		elif not out.has(c.id):
 			out[c.id] = c.palette[0]
 	if humanoid_available():
-		out["face"] = FaceStyle.sanitize(d.get("face", {}))   # facecustom: old saves get defaults
+		out["face"] = FaceStyle.sanitize(d.get("face", {}), String(out.get("body", d.get("body", ""))).contains("child"))   # facecustom: old saves get defaults; children no makeup
 	# storybook (Charart) body needs a Charart face + hair; classic needs a KayKit head
 	if is_storybook(out):
 		if not String(out.get("hair", "")).begins_with("ca_"):
@@ -1157,6 +1158,8 @@ func _process(delta: float) -> void:
 		_blink_t -= delta
 		var v := 0.0
 		if _blink_t < 0.14: v = sin(clampf(_blink_t / 0.14, 0.0, 1.0) * PI)
+		var rest: float = get_meta("fc_blink_rest", 0.0)        # facecustom: resting lid height (AD: 25-33 % iris cover)
+		v = rest + (1.0 - rest) * v
 		for e in _eyes:
 			if is_instance_valid(e): e.set_blend_shape_value(e.find_blend_shape_by_name("blink"), v)
 		if _blink_t <= 0.0: _blink_t = randf_range(2.2, 5.5)

@@ -82,7 +82,7 @@ func _build_stage() -> void:
 	_env = env
 	env.background_mode = Environment.BG_CLEAR_COLOR
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	env.ambient_light_color = Color("d9d2ee")
+	env.ambient_light_color = Color("c9c6e8")      # facecustom (AD round 65): cooler, as the approved eyekit_8 stage
 	env.ambient_light_energy = 0.24
 	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
 	env.tonemap_exposure = 0.80
@@ -90,7 +90,7 @@ func _build_stage() -> void:
 	we.environment = env
 	root.add_child(we)
 	var key := DirectionalLight3D.new()
-	key.light_color = Color("ffe2b8")
+	key.light_color = Color("fff0e0")            # soft neutral-warm key (was ffe2b8: skin read tan-orange)
 	key.light_energy = 0.62
 	key.rotation_degrees = Vector3(-38, 35, 0)
 	key.shadow_enabled = true
@@ -98,13 +98,13 @@ func _build_stage() -> void:
 	key.directional_shadow_max_distance = 20
 	root.add_child(key)
 	var fill := DirectionalLight3D.new()
-	fill.light_color = Color("b9b2e6")       # lavender fill (review-sheet lighting)
-	fill.light_energy = 0.26
+	fill.light_color = Color("a9b8ec")       # cool blue-lavender fill
+	fill.light_energy = 0.32
 	fill.rotation_degrees = Vector3(-15, -140, 0)
 	root.add_child(fill)
 	var rim := OmniLight3D.new()
-	rim.light_color = Color("ffd7a0")
-	rim.light_energy = 0.25
+	rim.light_color = Color("f4ece6")
+	rim.light_energy = 0.18
 	rim.omni_range = 8
 	rim.position = Vector3(-1.5, 3.0, -2.5)
 	root.add_child(rim)

@@ -8,7 +8,7 @@ extends Node3D
 ## walking / running / turning, blink + smile keys exist and take a weight. Exit code 1 on any failure.
 const FaceStyle := preload("res://assets/custom/characters/v2/kits/facestyle/face_style.gd")
 const BUILDS := ["slim", "sturdy", "elder", "child"]
-const PRESETS := ["rosebud", "maple", "clover", "juniper"]
+const PRESETS := ["rosebud", "maple", "clover", ""]      # child: the plain default (AD frame "child")
 var out := "/tmp/fc/gate"
 var fails := 0
 var cam: Camera3D
@@ -39,10 +39,59 @@ func _ready() -> void:
 		var ra := CharacterModel.random_appearance()
 		if String(ra.get("body", "")) != "slim" or String(ra.get("hat", "")).contains("straw"): rnd_ok = false
 	_check(rnd_ok, "random looks stay slim and never pick the straw hat")
+	_child_rules()
+	await _lids()
 	await _creator()
 	await _motion()
 	print("[gate] done, fails=%d" % fails)
 	get_tree().quit(1 if fails > 0 else 0)
+
+# ------------------------------------------------------------------ AD round 65: children, lid cover
+func _no_makeup(f: Dictionary) -> bool:
+	return f.shadow == "none" and float(f.shimmer) == 0.0 and f.liner == "none" and float(f.lip_amt) == 0.0 and f.paint == "none"
+
+func _child_rules() -> void:
+	var d := CharacterModel.default_appearance()
+	d.body = "child"
+	_check(_no_makeup(CharacterModel.sanitize(d).face), "child default: no makeup")
+	var all_ok := true
+	for p in FaceStyle.PRESETS:
+		var a := d.duplicate(true)
+		a = FaceStyle.with_preset(a, p.id)
+		if not _no_makeup(CharacterModel.sanitize(a).face): all_ok = false
+	_check(all_ok, "every preset on the child body: no makeup")
+	all_ok = true
+	for i in 20:
+		var a := d.duplicate(true)
+		a.face = FaceStyle.random_face()
+		if not _no_makeup(CharacterModel.sanitize(a).face): all_ok = false
+	_check(all_ok, "random faces on the child body: no makeup")
+	var v := {"body": "child", "face": FaceStyle.preset("maple").face}      # villager-style data with an adult face block
+	_check(_no_makeup(CharacterModel.sanitize(v).face), "villager child data: no makeup")
+	var own := d.duplicate(true)
+	own.face = FaceStyle.default_face()
+	own.face.child_makeup = true
+	own.face.lip_amt = 0.5
+	_check(float(CharacterModel.sanitize(own).face.lip_amt) == 0.5, "makeup the player adds on a child body is kept")
+
+## Upper-lid cover of the iris on every preset and every build (and the plain default).
+func _lids() -> void:
+	var worst := [1.0, 0.0]
+	var bad := []
+	for b in BUILDS:
+		for pid in [""] + FaceStyle.PRESETS.map(func(p): return p.id):
+			var m := CharacterModel.new()
+			m.secondary_motion = false
+			add_child(m)
+			m.set_appearance(_look(b, pid))
+			var c := FaceStyle.lid_cover(m, {"blink": float(m.get_meta("fc_blink_rest", 0.0))})
+			worst = [minf(worst[0], c), maxf(worst[1], c)]
+			var lo: float = FaceStyle.LID_COVER.lo - 0.005
+			var hi: float = FaceStyle.LID_COVER.hi + 0.005
+			if c < lo or c > hi: bad.append("%s/%s %.0f%%" % [b, pid if pid != "" else "default", c * 100.0])
+			m.queue_free()
+		await get_tree().process_frame
+	_check(bad.is_empty(), "upper lid covers 25-33 %% of the iris on every preset and build (range %.0f-%.0f %%) %s" % [worst[0] * 100.0, worst[1] * 100.0, str(bad)])
 
 # ------------------------------------------------------------------ creator
 func _creator() -> void:
@@ -88,6 +137,7 @@ func _creator() -> void:
 		await _save(out + "_creator_%s.png" % BUILDS[i])
 		var m: Node = ed.preview.model
 		_check(m != null and _kit_ok(m, "creator " + BUILDS[i]), "creator %s shows a bound kit head" % BUILDS[i])
+		if m: print("[gate] creator %s lid cover %.0f %%" % [BUILDS[i], FaceStyle.lid_cover(m, {"blink": float(m.get_meta("fc_blink_rest", 0.0))}) * 100.0])
 		if i == 0:
 			ed._select_tab("makeup")
 			ed._set_face("shadow", "smoky")

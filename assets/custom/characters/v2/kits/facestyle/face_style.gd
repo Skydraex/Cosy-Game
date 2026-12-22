@@ -37,7 +37,20 @@ const DEFAULTS := {
 	"mark": "none", "paint": "none", "paint_color": "#f2a6c0",
 	"face_shape": "oval", "nose": "button", "mouth": "full", "expression": "gentle",
 	"hair_pattern": "none", "hair_color2": "#e8c473", "hair_blend": 0.6,
+	"child_makeup": false,      # true once the player edits makeup on a child body (otherwise child looks stay makeup-free)
 }
+## AD round 65: a child look has no makeup at all and a soft natural face. Applied on every child path (default, presets,
+## randomise, villager children) unless the player edits makeup on the child body themselves (child_makeup = true).
+const CHILD_FACE := {
+	"shadow": "none", "shadow_amt": 0.0, "shimmer": 0.0, "liner": "none", "liner_thick": 0.0,
+	"lip_amt": 0.0, "lip_gloss": 0.15, "lip_style": "full", "paint": "none", "mark": "none",
+	"blush": "apples", "blush_color": "", "blush_amt": 0.3, "expression": "gentle",
+}
+## Face keys edited on the Makeup tab (editing one on a child body sets child_makeup).
+const MAKEUP_KEYS := ["shadow", "shadow_amt", "shimmer", "shadow_color", "shadow_color2", "liner", "liner_thick", "liner_color",
+	"lip_amt", "lip_gloss", "lip_style", "lip_color", "paint", "paint_color", "blush", "blush_color", "blush_amt"]
+## Upper-lid cover of the iris (fraction of its height) the layer holds every face to: adults / children (AD round 65).
+const LID_COVER := {"lo": 0.25, "hi": 0.33, "target": 0.29, "child_target": 0.26}
 ## Colour keys that may be "" (= automatic: derived from skin / hair / liner).
 const AUTO_COLOURS := ["eye_color2", "brow_color", "lash_color", "blush_color", "freckle_color"]
 ## Slider ranges (everything else 0..1).
@@ -103,7 +116,7 @@ const MARKS := {"lip_l": Vector2(0.017, -0.071), "lip_r": Vector2(-0.017, -0.071
 ## 30 realistic (Fitzpatrick I-VI x warm / rose / neutral / olive / golden) + 10 fantasy.
 const SKIN_TONES := [
 	["#f9e3d8", "Porcelain"], ["#f7d8cc", "Rose Ivory"], ["#f3d6b8", "Warm Ivory"], ["#eed8c6", "Fair"], ["#e6d2ac", "Olive Fair"],
-	["#f4d2b9", "Light Rose"], ["#f2cca8", "Light Warm"], ["#ebc9ae", "Light"], ["#e6c8a0", "Light Olive"], ["#f0c4aa", "Peach"],
+	["#efbb92", "Peach Cream"], ["#f4d2b9", "Light Rose"], ["#f2cca8", "Light Warm"], ["#ebc9ae", "Light"], ["#e6c8a0", "Light Olive"], ["#f0c4aa", "Peach"],
 	["#e8b994", "Medium Warm"], ["#e2b08f", "Medium Rose"], ["#ddb08a", "Medium"], ["#d3ae84", "Medium Olive"], ["#e5ac80", "Golden"],
 	["#cf9a6e", "Tan"], ["#c99470", "Rose Tan"], ["#c08b62", "Warm Tan"], ["#c0946c", "Olive Tan"], ["#c98a58", "Honey"],
 	["#a87048", "Bronze"], ["#9e6a4e", "Deep Rose"], ["#94603f", "Chestnut"], ["#8e6845", "Deep Olive"], ["#a0623a", "Amber"],
@@ -202,9 +215,11 @@ static func default_face() -> Dictionary:
 	return DEFAULTS.duplicate(true)
 
 ## Fills missing/invalid keys from DEFAULTS (so pre-face saves load), clamps sliders, validates colours and option ids.
-static func sanitize(d) -> Dictionary:
+## child = the look is on a child body: makeup fields fall back to CHILD_FACE unless the player chose makeup for this child.
+static func sanitize(d, child := false) -> Dictionary:
 	var out := default_face()
-	if not (d is Dictionary): return out
+	if not (d is Dictionary):
+		return _childify(out) if child else out
 	for k in DEFAULTS:
 		if not d.has(k): continue
 		var v = d[k]
@@ -221,8 +236,18 @@ static func sanitize(d) -> Dictionary:
 					out[k] = v if v == "" else "#" + Color.html(v).to_html(false)
 			elif v is String:
 				out[k] = v.left(32)
+		elif dv is bool:
+			if v is bool: out[k] = v
 	out.v = VERSION
+	if child and not bool(out.child_makeup): out = _childify(out)
 	return out
+
+static func _childify(f: Dictionary) -> Dictionary:
+	for k in CHILD_FACE: f[k] = CHILD_FACE[k]
+	return f
+
+static func is_child_look(appearance: Dictionary) -> bool:
+	return String(appearance.get("body", "")).contains("child")
 
 static func _has_option(key: String, id: String) -> bool:
 	for o in OPTIONS[key]:
@@ -278,7 +303,8 @@ static func with_preset(appearance: Dictionary, id: String) -> Dictionary:
 	for k in ["hair_pattern", "hair_color2", "hair_blend"]:
 		if old.has(k): f[k] = old[k]
 	f.preset = id
-	a.face = sanitize(f)
+	f.child_makeup = false                      # a preset on a child body is applied without makeup
+	a.face = sanitize(f, is_child_look(a))
 	a.skin = p.skin
 	a.eye_color = p.eye_color
 	return a
@@ -335,7 +361,8 @@ const HEAD_PREFIXES := ["Body_Head", "Head", "Lid", "Liner", "Lash", "Brow", "Li
 
 static func apply(root: Node, appearance: Dictionary) -> void:
 	if root == null: return
-	var f := sanitize(appearance.get("face", {}))
+	var child := is_child_look(appearance)
+	var f := sanitize(appearance.get("face", {}), child)
 	var skin := _hex(appearance.get("skin", ""), Color("efbb92"))
 	var hair := _hex(appearance.get("hair_color", ""), Color("7a4a2c"))
 	var eye := _hex(appearance.get("eye_color", ""), Color("2e8049"))
@@ -412,6 +439,8 @@ static func apply(root: Node, appearance: Dictionary) -> void:
 					if fr.has("mouth_w"): sm.set_shader_parameter("kit_half_w", float(fr.mouth_w) / float(fr.k))
 					sm.render_priority = 1
 					_set_all(sm, u)
+					sm.set_shader_parameter("child_soft", 1.0 if child and float(f.lip_amt) <= 0.001 else 0.0)   # small, soft, no adult shaping
+					sm.set_shader_parameter("skin_tone", _skin_albedo(skin))
 				"eye", "kit_iris":
 					var c := eye
 					if nm.contains("Right") and String(f.eye_color2) != "": c = _hex(f.eye_color2, eye)
@@ -484,6 +513,83 @@ static func apply(root: Node, appearance: Dictionary) -> void:
 		if mi.mesh is ArrayMesh and (mi.mesh as ArrayMesh).get_blend_shape_count() > 0:
 			_set_keys(mi, f)
 	_hair_two_tone(meshes, f, hair)
+	_clamp_lids(root, meshes, child)
+
+# ------------------------------------------------------------------ eyelid cover (AD round 65: 25-33 % of the iris)
+## Vertex positions of one surface with the instance's current blend weights (overrides: {key: weight}). Bind space.
+static func _posed(mi: MeshInstance3D, surface: int, overrides := {}) -> PackedVector3Array:
+	var mesh := mi.mesh as ArrayMesh
+	var arr := mesh.surface_get_arrays(surface)
+	if arr.size() != Mesh.ARRAY_MAX or arr[Mesh.ARRAY_VERTEX] == null: return PackedVector3Array()
+	var base: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+	var out := base.duplicate()
+	if mesh.get_blend_shape_count() == 0: return out
+	var bsa: Array = mesh.surface_get_blend_shape_arrays(surface)
+	if bsa.size() != mesh.get_blend_shape_count(): return out
+	var rel := mesh.blend_shape_mode == Mesh.BLEND_SHAPE_MODE_RELATIVE
+	for k in mesh.get_blend_shape_count():
+		var key := String(mesh.get_blend_shape_name(k))
+		var w: float = float(overrides[key]) if overrides.has(key) else mi.get_blend_shape_value(k)
+		if absf(w) < 1e-4: continue
+		var sv: PackedVector3Array = bsa[k][Mesh.ARRAY_VERTEX]
+		if sv.size() != base.size(): continue
+		for i in out.size():
+			out[i] += (sv[i] if rel else sv[i] - base[i]) * w
+	return out
+
+## Fraction of the iris height covered by the upper lid (left eye), or -1 if the head has no kit lids / arrays are unreadable.
+static func lid_cover(root: Node, overrides := {}) -> float:
+	var lid: MeshInstance3D = null
+	var eye: MeshInstance3D = null
+	var edge := []                 # what the eye actually sees as the lid edge: the lid shell + liner strip + lash-card roots
+	for n in root.find_children("*", "MeshInstance3D", true, false):
+		var nm := String(n.name)
+		if nm == "LidUpperLeft": lid = n
+		elif nm == "EyeLeft": eye = n
+		if nm in ["LidUpperLeft", "LinerLeft", "LashesLeft"] and (n as MeshInstance3D).is_visible_in_tree(): edge.append(n)
+	if lid == null or eye == null or lid.mesh == null or eye.mesh == null: return -1.0
+	var ip := PackedVector3Array()
+	for s in eye.mesh.get_surface_count():
+		var m := eye.mesh.surface_get_material(s)
+		if m and m.resource_name.to_lower().begins_with("kit_iris"): ip = _posed(eye, s)
+	if ip.is_empty(): return -1.0
+	var lo := INF; var hi := -INF; var cx := 0.0; var zf := -INF
+	for p in ip:
+		lo = minf(lo, p.y); hi = maxf(hi, p.y); cx += p.x; zf = maxf(zf, p.z)
+	cx /= ip.size()
+	var r := (hi - lo) * 0.5
+	var top := hi
+	var margin := INF
+	for e in edge:
+		var em := e as MeshInstance3D
+		for s in em.mesh.get_surface_count():
+			var sm := em.get_surface_override_material(s)
+			if sm == _invisible_mat and sm != null: continue          # liner "none" / lashes "none": hidden, not part of the edge
+			for p in _posed(em, s, overrides):
+				if absf(p.x - cx) < 0.35 * r and p.z > zf - 0.012: margin = minf(margin, p.y)
+	if margin == INF or r <= 0.0: return -1.0
+	return clampf((top - margin) / (2.0 * r), 0.0, 1.2)
+
+## Holds the upper-lid cover inside LID_COVER with a resting blink offset (stored on the root as meta "fc_blink_rest", which
+## CharacterModel's blink timer adds its blinks on top of). Negative = lid lifted a little, positive = lowered.
+static func _clamp_lids(root: Node, meshes: Array, child: bool) -> void:
+	root.set_meta("fc_blink_rest", 0.0)
+	if _no_rebuild(): return
+	var c0 := lid_cover(root, {"blink": 0.0})
+	if c0 < 0.0: return
+	var c1 := lid_cover(root, {"blink": 0.5})
+	var slope := (c1 - c0) / 0.5
+	var target: float = LID_COVER.child_target if child else LID_COVER.target
+	var rest := 0.0
+	if slope > 0.05 and (c0 < LID_COVER.lo or c0 > LID_COVER.hi or child):
+		rest = clampf((target - c0) / slope, -0.35, 0.8)
+	root.set_meta("fc_blink_rest", rest)
+	root.set_meta("fc_lid_cover", c0 + slope * rest)
+	for m in meshes:
+		var mi := m as MeshInstance3D
+		if mi.mesh == null: continue
+		var bi := mi.find_blend_shape_by_name("blink")
+		if bi >= 0: mi.set_blend_shape_value(bi, rest)
 
 ## Kit part shown with its own imported material, only tinted (brows = hair colour, FacePaint = blush amount). Copy kept per surface.
 static func _native_tint(mi: MeshInstance3D, si: int, src: Material, col: Color) -> void:

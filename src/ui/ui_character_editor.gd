@@ -366,9 +366,16 @@ func _colour_row(c: Dictionary) -> void:
 
 func _set_value(key: String, v) -> void:
 	appearance[key] = v
+	if key == "body": _normalize_face()           # switching to/from the child body re-applies the child defaults
 	preview.set_appearance(appearance)
 
+## facecustom (AD round 65): children get no makeup unless the player adds it on the child body themselves.
+func _normalize_face() -> void:
+	if not _face_enabled(): return
+	appearance["face"] = FaceStyle.sanitize(appearance.get("face", {}), FaceStyle.is_child_look(appearance))
+
 func randomise_all() -> void:
+	var keep_child := FaceStyle.is_child_look(appearance)     # randomising on the child body keeps a child
 	var done := false
 	if _model_script:
 		for m in _model_script.get_script_method_list():
@@ -384,6 +391,8 @@ func randomise_all() -> void:
 			appearance[c.key] = _colour_value(c, randi() % c.palette.size())
 	if mode == "create" and char_name.strip_edges() == "":
 		char_name = UiNames.random_name()
+	if keep_child and appearance.has("body"): appearance["body"] = "child"
+	_normalize_face()
 	preview.set_appearance(appearance)
 	_select_tab(_current_tab)
 
@@ -422,6 +431,7 @@ func _face() -> Dictionary:
 func _set_face(key: String, v) -> void:
 	var f := _face()
 	f[key] = v
+	if FaceStyle.is_child_look(appearance) and key in FaceStyle.MAKEUP_KEYS: f["child_makeup"] = true   # the player chose makeup for this child
 	f["preset"] = ""
 	preview.set_appearance(appearance)
 
@@ -525,7 +535,8 @@ func _build_face_tab() -> void:
 	rnd.pressed.connect(func():
 		var nf := FaceStyle.random_face()
 		for k in ["hair_pattern", "hair_color2", "hair_blend"]: nf[k] = f.get(k, nf[k])
-		appearance["face"] = FaceStyle.sanitize(nf)
+		nf["child_makeup"] = false
+		appearance["face"] = FaceStyle.sanitize(nf, FaceStyle.is_child_look(appearance))
 		appearance["skin"] = FaceStyle.random_skin()
 		appearance["eye_color"] = FaceStyle.EYE_COLOURS.pick_random()[0]
 		preview.set_appearance(appearance)
@@ -625,6 +636,8 @@ func _build_makeup_tab() -> void:
 		for k in ["shadow", "liner", "lip_amt", "blush", "blush_amt", "paint", "shimmer"]: cur[k] = d[k]
 		cur["liner"] = "tight"
 		cur["preset"] = ""
+		cur["child_makeup"] = false
+		_normalize_face()
 		preview.set_appearance(appearance)
 		_select_tab("makeup"))
 	_content_box.add_child(UiStyle.spacer(6))
