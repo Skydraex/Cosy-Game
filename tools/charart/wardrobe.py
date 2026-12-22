@@ -163,6 +163,9 @@ def shell_from_body(cx, name, broad, cuts):
         if c.get("purge") is not None:
             dead = [f for f in bm.faces if c["purge"](np.array(f.calc_center_median()))]
             bmesh.ops.delete(bm, geom=dead, context="FACES")
+    # the plane cuts leave sliver triangles next to the body's own edge loops; solidify/bevel turn those into spikes
+    # (the "zigzag fragments" at collars and hems), so weld them away
+    bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=0.0015 * cx.k)
     # drop small islands (fingers, head bits left behind by the cuts)
     bm.verts.index_update()
     seen = set()
@@ -234,11 +237,16 @@ def fit_off_body(cx, ob, tfun, iters=14, snaps=()):
     co = cc.vcoords(ob).astype(np.float64)
     nn = cc.vnormals(ob).astype(np.float64)
     ev, border, bedges = adjacency(ob)
+    # trim bands (collar, cuffs, ribs) are defined by planes in REST space: remember the rest coordinates so the band
+    # tests still use them after the cloth has been pushed and relaxed (otherwise the band borders come out as staircases)
+    fc = np.zeros(len(ob.data.polygons) * 3, np.float32)
+    ob.data.polygons.foreach_get("center", fc)
+    REST[ob.name] = (co.astype(np.float32).copy(), fc.reshape(-1, 3).copy())
     onp = []
     for pc, pn in snaps:
         pn = unit(pn)
         d = (co - np.asarray(pc, np.float64)) @ pn
-        onp.append((np.abs(d) < 2e-4, np.asarray(pc, np.float64), pn))
+        onp.append((border & (np.abs(d) < 0.003), np.asarray(pc, np.float64), pn))
     t = tfun(co)
     co = co + nn * t[:, None]
     for it in range(iters):
@@ -250,15 +258,29 @@ def fit_off_body(cx, ob, tfun, iters=14, snaps=()):
         for m, pc, pn in onp:
             d = (co[m] - pc) @ pn
             co[m] -= d[:, None] * pn[None, :]
+    # last: even out the open edges themselves (no push-out here), so collars, cuffs and hems are clean curves
+    for _ in range(10):
+        co2 = relax(co, ev, border, bedges, 0.5)
+        co[border] = co2[border]
+        # smoothing a closed edge shrinks it: put the edge back out to its clearance
+        cb = co[border]
+        lack = np.clip(t[border] - cx.sdf(cb.astype(np.float32)).astype(np.float64), 0, 0.03)
+        co[border] = cb + cx.grad(cb) * lack[:, None]
+        for m, pc, pn in onp:
+            d = (co[m] - pc) @ pn
+            co[m] -= d[:, None] * pn[None, :]
     cc.set_vcoords(ob, co.astype(np.float32))
     return ob
 
 
+REST = {}
+
+
 def raise_band(ob, pred, amount):
-    """Step a trim band (cuff, rib, collar) outwards along the normals; pred(co)->bool for verts inside the band."""
+    """Step a trim band (cuff, rib, collar) outwards along the normals; pred(rest co)->bool for verts inside the band."""
     co = cc.vcoords(ob)
     nn = cc.vnormals(ob)
-    m = pred(co)
+    m = pred(REST[ob.name][0] if ob.name in REST else co)
     co[m] += nn[m] * amount
     cc.set_vcoords(ob, co)
 
@@ -269,6 +291,8 @@ def set_mats(ob, fn):
     n = len(me.polygons)
     c = np.zeros(n * 3, np.float32)
     me.polygons.foreach_get("center", c)
+    if ob.name in REST and len(REST[ob.name][1]) == n:
+        c = REST[ob.name][1]
     roles = np.asarray(fn(c.reshape(-1, 3)), dtype=object)
     names = []
     for r in roles:
@@ -290,7 +314,7 @@ def thicken(ob, thickness=0.004, bevel=0.0012):
     m.thickness = thickness
     m.offset = 1.0
     m.use_rim = True
-    m.use_even_offset = True
+    m.use_even_offset = False
     if bevel > 0:
         b = ob.modifiers.new("bevel", "BEVEL")
         b.width = bevel
@@ -560,14 +584,15 @@ def skirt_surface(cx, z_top, z_hem, n=72, rows=26, flare=(0.165, 0.185), wave=0.
         b = b0 + flare[1] * k * (t ** 0.8)
         ell = a * b / np.sqrt((b * np.sin(th)) ** 2 + (a * np.cos(th)) ** 2)
         tight = start is not None and t <= 0.0
-        rb = smooth_ring(cx.ring(z, (clear + 0.012 * t) * k, n), 1 if tight else 3)
+        raw = cx.ring(z, (clear + 0.012 * t) * k, n)
+        rb = smooth_ring(raw, 1 if tight else 3)
         if tight:                        # hugging zone under a top: follow the body exactly
-            r = rb
+            r = np.where(rb > 0.02, rb, prev)       # a ray that slips between the legs keeps the ring above
         else:
             base = r0 * (1 - sm(t / 0.25)) + ell * sm(t / 0.25)
             r = np.maximum(base, rb)
             r = np.maximum(r, prev - 0.004 * k)
-            r = smooth_ring(r, 2)
+            r = np.maximum(smooth_ring(r, 2), raw)      # smoothing must not cut into a thigh or hip
         prev = r
         fold = 1 + wave * (t ** 1.4) * (np.sin(th * nwave + 0.6) + 0.35 * np.sin(th * (2 * nwave + 1) + 1.9))
         r = r * fold + extra * k
@@ -691,7 +716,7 @@ def top_apron_dress(cx):
             d = np.array([0.0, -math.cos(a), math.sin(a)])
             rs = np.linspace(0.34 * k, 0.0, 120)
             Pp = np.array([x, cx.cy, zc])[None, :] + rs[:, None] * d[None, :]
-            dd = cx.sdf(Pp.astype(np.float32)) - 0.0195 * k
+            dd = cx.sdf(Pp.astype(np.float32)) - 0.025 * k
             j = int(np.argmax(dd < 0))
             r = rs[j - 1] + (rs[j] - rs[j - 1]) * (dd[j - 1] / (dd[j - 1] - dd[j] + 1e-9)) if j > 0 else rs[0]
             pts.append(np.array([x, cx.cy - math.cos(a) * r, zc + math.sin(a) * r]))

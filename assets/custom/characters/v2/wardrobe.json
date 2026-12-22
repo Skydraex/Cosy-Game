@@ -225,8 +225,8 @@
    "tris": {
     "child": 8064,
     "elder": 8096,
-    "slim": 8132,
-    "soft": 8112,
+    "slim": 8148,
+    "soft": 8120,
     "sturdy": 8096
    }
   },
@@ -333,11 +333,11 @@
     "secondary": "Turn-ups"
    },
    "tris": {
-    "child": 4336,
-    "elder": 4604,
-    "slim": 4370,
-    "soft": 4492,
-    "sturdy": 4778
+    "child": 4332,
+    "elder": 4496,
+    "slim": 4324,
+    "soft": 4414,
+    "sturdy": 4686
    }
   },
   "bottom/skirt": {
@@ -443,11 +443,11 @@
     "secondary": "Waistband"
    },
    "tris": {
-    "child": 8176,
-    "elder": 8208,
-    "slim": 8288,
-    "soft": 8208,
-    "sturdy": 8306
+    "child": 8192,
+    "elder": 8216,
+    "slim": 8312,
+    "soft": 8236,
+    "sturdy": 8326
    }
   },
   "bottom/trousers": {
@@ -553,11 +553,11 @@
     "secondary": "Waistband"
    },
    "tris": {
-    "child": 7032,
-    "elder": 7162,
-    "slim": 7184,
-    "soft": 7142,
-    "sturdy": 7422
+    "child": 6924,
+    "elder": 7090,
+    "slim": 6920,
+    "soft": 7078,
+    "sturdy": 7338
    }
   },
   "hat/beanie": {
@@ -853,11 +853,11 @@
     "secondary": "Apron"
    },
    "tris": {
-    "child": 23980,
-    "elder": 24288,
-    "slim": 24168,
-    "soft": 24096,
-    "sturdy": 24300
+    "child": 23876,
+    "elder": 24128,
+    "slim": 23888,
+    "soft": 23996,
+    "sturdy": 24016
    }
   },
   "top/blouse": {
@@ -1023,11 +1023,11 @@
     "secondary": "Trim"
    },
    "tris": {
-    "child": 9252,
-    "elder": 9472,
-    "slim": 9404,
-    "soft": 9500,
-    "sturdy": 9388
+    "child": 9128,
+    "elder": 9300,
+    "slim": 9072,
+    "soft": 9148,
+    "sturdy": 9248
    }
   },
   "top/sweater": {
@@ -1193,11 +1193,11 @@
     "secondary": "Ribbing"
    },
    "tris": {
-    "child": 12372,
-    "elder": 12524,
-    "slim": 12180,
-    "soft": 12396,
-    "sturdy": 12500
+    "child": 11884,
+    "elder": 12096,
+    "slim": 11968,
+    "soft": 12076,
+    "sturdy": 12438
    }
   },
   "top/tshirt": {
@@ -1363,11 +1363,11 @@
     "secondary": "Trim"
    },
    "tris": {
-    "child": 9416,
-    "elder": 9708,
-    "slim": 9540,
-    "soft": 9680,
-    "sturdy": 9648
+    "child": 9176,
+    "elder": 9424,
+    "slim": 9320,
+    "soft": 9384,
+    "sturdy": 9504
    }
   },
   "top/cardigan": {
