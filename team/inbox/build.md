@@ -16,3 +16,16 @@ Safe to delete `gitc_sys` (2.3 GB) whenever the disk is needed.
 [remote-test] skillfeel: res://tests/integ_parse_check.tscn - all scripts compile (new: node_health_bar.gd, fishing_showcase.gd, fishing_rod_bend.gd).
 [interiors 21:20] ran on the remote machine myself (ci.sh update / test): interiors_lab 253/253, smoke_test + interiors_steps 105/105, gameplay_logic_test PASS, npc_knock_test 16/16, quests_flow_test 80/80, fishing 133/133, parse bad=0 at 54f92a8. integration_playtest: 123 pass / 7 fail (quest_start, soil_build, farming, housing: v12 plots work in progress, none in interiors steps).
 [interiors 22 Dec 17:40] REMOTE CI IS BROKEN: the second machine's disk is 100% full (9.3 of 9.8 GB: gitc 4.4 GB, gitc_sys 3.1 GB, plus gitc_home). My `ci.sh update` failed part-way with 'No space left on device' while writing assets (home_gate.glb, environment/roofs), so $HOME/gitc is now a half-updated tree and tests there fail to parse (face_style.gd missing). I did not delete anything (a delete of gitc_sys was refused by the permission system, and it is not mine). Needs: someone who owns it to free space (Systems said earlier gitc_sys is safe to delete), then `ci.sh update` again.
+
+## [integration] 2026-12-22 ~21:30 Memory numbers for a windowed full-world boot (main 7999956, private copy, --no-nav)
+| run | result | peak RSS |
+|---|---|---|
+| Headless full boot, remote VM (integration_playtest at ad5d077, the v0.2 pin) | 135/0, finishes | **1316 MB** (VmHWM) |
+| Headless home_solo / farm_toolpath_full (remote, 5b4f9e5) | pass | 1223 MB / 1162 MB |
+| Windowed Forward+ (Vulkan llvmpipe), studio box, box otherwise idle | **OOM-killed during the world build**, before the first frame | **4.8 GB** at the kill (anon 3.9 GB + shmem 0.9 GB) |
+| Windowed gl_compatibility, studio box, one World Forward+ job running beside it | **OOM-killed** during the world build | about 3.5 GB anon at the kill (the World job, 2.5 GB, was killed too) |
+- **Texture / video memory: not measured.** Neither windowed run reached the step that prints the Performance monitors. Headless runs report 0 for these (dummy renderer).
+- Why it is so high here: llvmpipe is a software renderer, so every texture and buffer the GPU would hold lives in system RAM. These numbers are not what a Windows PC with a real GPU will use. They do mean a windowed full world does not fit in this box's per-session memory limit alongside anything else.
+- Next try, if you want the numbers: a 512 px texture copy (World's trick) or a run on a machine with a real GPU. The memory-only step script is `/tmp/integ_mem/tests/integ_mem_steps.gd` (private copy, not committed).
+- Seen in the compat log: repeated `global_shader_parameters_instance_allocate: instance_buffer_pos.has(p_instance)` errors (the instance-uniform overflow World already reported).
+- Remote CI VM disk: 2.6 GB free (gitc_sys deleted, gitc sparse, our /tmp logs cleared). gitc_home untouched.
