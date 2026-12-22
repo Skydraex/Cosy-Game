@@ -195,7 +195,9 @@ func local_aabb() -> AABB:
 
 ## Floor point beside a bed's long side (+X), for the hv/bed_* clips (head towards the player's left).
 func bed_side_point() -> Vector3:
-	return global_transform * Vector3(_aabb.end.x + 0.3, 0, _aabb.get_center().z)
+	# Props&Housing: -0.22 puts the head on the pillow of furn_bed (2.5 m); KayKit fallback beds keep the centre
+	var head_shift := -0.22 if String(entry.get("model", "")).ends_with("furn_bed.glb") else 0.0
+	return global_transform * Vector3(_aabb.end.x + 0.3, 0, _aabb.get_center().z + head_shift)
 
 ## Floor point in front of a seat (+Z), for hv/sit_bench_* (player stands with their back to it).
 func seat_front_point() -> Vector3:

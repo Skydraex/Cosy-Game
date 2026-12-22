@@ -331,9 +331,10 @@ def build_bed(seed=21):
                 p.add(blob((dx, 0.84, z - 0.035), (0.06, 0.06, 0.012), 2), rgb("#cf8f84"), mat="hs_paint", jitter=0.0)
             p.add(cyl((0, 0.8, z - 0.035), (0, 0.72, z - 0.035), 0.075, 0.005, 4), rgb("#cf8f84"), mat="hs_paint", jitter=0.0)
     for x in (-W / 2 + 0.06, W / 2 - 0.06):          # side rails
-        p.add(beam((x, 0.3, hz + 0.1), (x, 0.3, fz - 0.1), 0.07, 0.12, 0.02), C("timber_light"), mat="hs_pine", jitter=0.04)
+        p.add(beam((x, 0.36, hz + 0.1), (x, 0.36, fz - 0.1), 0.07, 0.24, 0.025), C("timber_light"), mat="hs_pine", jitter=0.04)
     # mattress
-    p.add(rbox((W - 0.16, 0.2, L - 0.2), (0, 0.42, 0), 0.07, 3), rgb("#f4ead6"), mat="hs_cloth", jitter=0.0)
+    # deep mattress: top 0.65 m, where the hv/bed_* clips lay the body (hips at 0.8)
+    p.add(rbox((W - 0.16, 0.3, L - 0.2), (0, 0.5, 0), 0.08, 3), rgb("#f4ead6"), mat="hs_cloth", jitter=0.0)
     # patchwork quilt over the lower two thirds: one flat-coloured, slightly puffed square per patch, draped down the sides
     n0 = len(p.bm.faces)
     ps = 0.18                                   # patch size
@@ -342,7 +343,7 @@ def build_bed(seed=21):
     q = bmesh.new()
     def qv(i, j):                               # half-patch grid; odd,odd = patch centre (raised)
         x, z = x0q + i * ps / 2, z0q + j * ps / 2
-        y = 0.545 + (0.016 if (i % 2 and j % 2) else 0.0)
+        y = 0.655 + (0.016 if (i % 2 and j % 2) else 0.0)
         over = abs(x) - (W / 2 - 0.06)
         if over > 0:
             y -= min(0.3, over * 2.4); x = math.copysign(W / 2 - 0.06 + over * 0.35, x)
@@ -363,14 +364,14 @@ def build_bed(seed=21):
         c = patch[(pi * 3 + pj * 5 + (pi * pj) % 2) % len(patch)]
         for lp in f.loops:
             lp[p.cl] = (c[0], c[1], c[2], 1.0)
-    p.add(tube([(-W / 2 + 0.03, 0.59, z0q), (W / 2 - 0.03, 0.59, z0q)], 0.055, 10, True, flat=0.7), rgb("#f2e3c2"), mat="hs_cloth", jitter=0.0)
+    p.add(tube([(-W / 2 + 0.03, 0.7, z0q), (W / 2 - 0.03, 0.7, z0q)], 0.055, 10, True, flat=0.7), rgb("#f2e3c2"), mat="hs_cloth", jitter=0.0)
     # puffy pillow
-    pil = rbox((0.78, 0.2, 0.44), (0, 0.63, hz + 0.36), 0.095, 4)      # plump pillow: pinched corners, soft belly
+    pil = rbox((0.78, 0.2, 0.44), (0, 0.72, hz + 0.36), 0.095, 4)      # plump pillow: pinched corners, soft belly
     for v in pil.verts:
         dx, dz = v.co.x / 0.39, (v.co.z - (hz + 0.36)) / 0.22
-        v.co.y = 0.63 + (v.co.y - 0.63) * (1.0 - 0.55 * min(1.0, max(abs(dx), abs(dz)) ** 2.5)) * 1.15
+        v.co.y = 0.72 + (v.co.y - 0.72) * (1.0 - 0.55 * min(1.0, max(abs(dx), abs(dz)) ** 2.5)) * 1.15
     p.add(pil, rgb("#fbf6ec"), mat="hs_cloth", jitter=0.0, sharp=80.0)
-    p.add(rbox((0.5, 0.15, 0.34), (0.1, 0.72, hz + 0.3), 0.07, 3, rot=(14, 10, 0)), rgb("#e9c9c2"), mat="hs_cloth", jitter=0.0, sharp=80.0)
+    p.add(rbox((0.4, 0.14, 0.3), (0.3, 0.8, hz + 0.2), 0.065, 3, rot=(20, 24, 0)), rgb("#e9c9c2"), mat="hs_cloth", jitter=0.0, sharp=80.0)
     return p
 
 

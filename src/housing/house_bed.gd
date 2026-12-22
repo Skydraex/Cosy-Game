@@ -43,4 +43,4 @@ func interact(player) -> void:
 ## Floor point beside the bed's long side (+X, head towards the player's left) for the hv/bed_* clips —
 ## same contract as FarmBuilding.bed_side_point(), sized for furn_bed (1.15 m wide).
 func bed_side_point() -> Vector3:
-	return global_transform * Vector3(0.575 + 0.3, 0, 0)
+	return global_transform * Vector3(0.575 + 0.3, 0, -0.22)   # -0.22: slides the sleeper up so the head lands on the pillow of the 2.5 m bed
