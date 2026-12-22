@@ -166,6 +166,7 @@ static func board_test(tree: SceneTree, hud: Node) -> void:
 	check("Juniper" in load("res://src/ui/ui_friends.gd").list(), "friends: Add friend button works (real click)")
 	var jr := row_of(p, "Juniper")
 	var rb := find_button(jr, "Remove") if jr else null
+	var had_remove := rb != null     # the row (and this button) is freed when the list redraws after the click
 	if rb:
 		move_to(root, rb.get_global_rect().get_center())
 		var ov := root.gui_get_hovered_control()
@@ -179,7 +180,7 @@ static func board_test(tree: SceneTree, hud: Node) -> void:
 	else:
 		print("[ui_click] info no Remove button; row=%s friends=%s" % [str(jr), str(load("res://src/ui/ui_friends.gd").list())])
 	var still_friend: bool = load("res://src/ui/ui_friends.gd").list().has("Juniper")
-	check(rb != null and not still_friend, "friends: Remove button works (real click)")
+	check(had_remove and not still_friend, "friends: Remove button works (real click)")
 	hud.close_panel()
 	Net.players.erase(77)
 	Net.players.erase(78)
