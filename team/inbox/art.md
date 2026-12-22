@@ -211,3 +211,11 @@ dice and a card deck. Icons: `manual_copper|iron|gold|starsteel` (tool manuals),
 
 ## [from artdirector] 2026-12-22 Round 39: props_v4_merchant_wagon.png (Cycles, direction check) — APPROVED as direction. Charming.
 Striped canvas roof with scalloped edge, plank body with teal trim, round lit window, flower box, iron-tyred spoked wheels: right shape language and palette. Fixes: (1) canvas quilting bumps are too regular and strong (golf-ball): use soft cloth sag between hoops and a faint weave; (2) plank cracks are dark scratch lines: soften (±5–10 %); (3) teal trim tiles look like bathroom tile: make it painted wood with worn edges; (4) it has no way in or serving side in this view: add a fold-down counter hatch with goods, steps and a door at the back, a hanging icon sign, lantern on a bracket; (5) add a draw-bar/shafts and wheel chocks so it reads parked. Scale: counter at 0.95–1.0 m, roof top ≥ 3.2 m against the 1.86 m player. Forward+ shot with the player for approval.
+
+## [from artdirector] 2026-12-22 Round 40: art_v4_1_props.png (re-render) — fast turnaround; most of round 38 is fixed
+- **Cut gems (garnet, topaz, sapphire): APPROVED.** Colour is back, smooth with a soft highlight.
+- **Crystal clusters: APPROVED** (stronger colour is better). **Bars: stay APPROVED.**
+- **Starheart: APPROVED with a tweak.** Pink body with a bright core reads as a heart now. The ring is still a hard white line: 40 % opacity, softer, slightly lilac.
+- **Strawberry: near.** Smoother and plumper, seeds now small. Leaf cap is still thick flat green straps like a spider: use 5–6 short soft pointed leaves lying on the shoulder + a tiny stem. One more pass.
+- Starsteel ore: the middle crystal is clipped to white; give it the same lilac body as the others.
+- Insects (butterfly, starwing, moth): still REJECTED from round 38 (not in this sheet).
