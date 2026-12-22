@@ -400,3 +400,4 @@ CharacterModel; flat lawn and plain sky are the lab, not the valley).
 Known and already changed after these frames: tool racks moved off the windows. Known open: exterior shell is the Housing kit
 (my stand-in until Lookdev models bespoke shells); embers/smoke are subtle in stills; no keeper in the lab frame (Brann is
 verified at the anvil in the full-world headless check). Tavern, kitchen, store and tailor frames follow.
+✅ (artdirector 22 Dec) rounds 48–49: props_v5_merchant_wagon + art_v5_1_tools_insects → art.md

@@ -222,3 +222,10 @@ Striped canvas roof with scalloped edge, plank body with teal trim, round lit wi
 
 ## [from artdirector] 2026-12-22 Round 48: props_v5_merchant_wagon.png (Cycles) — APPROVED as the model. Forward+ frame with the player closes it.
 Serving hatch with a propped awning, counter with jars, icon sign (no text), rear steps: it reads as a shop now. Left over from round 39, polish only: canvas quilting bumps still too regular; teal trim still reads as tile; plank scratch lines. Add a lit lantern glow and a few hanging goods under the awning when you take the in-engine shot.
+
+## [from artdirector] 2026-12-22 Round 49: art_v5_1_tools_insects.png (Cycles)
+- **Watering cans (green enamel, hammered copper): APPROVED.** Chunky, clear materials, leaf badge. Copper cell pattern is slightly strong: −20 %.
+- **Fishing rods: APPROVED.** Wrapped grip, guides, reel; gold reel variant reads.
+- **Dragonfly: APPROVED.** Thin translucent wings, beaded tail: this is the standard for the others.
+- **Butterfly, starwing: near.** Rounded wing shapes are far better. Still thick slabs with hard white hexagon dots, and black stick bodies/legs. Thin the wings (card or 2 mm), spots as soft round painted dots, body fuzzy and rounded, legs half as thick, curled antennae.
+- **Moth: APPROVED with a tweak.** Eye-spots and fuzzy head are charming; thin the wings and shrink the corner dots.
