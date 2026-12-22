@@ -308,3 +308,19 @@ Fixes (numbered; 1–3 before the owner sees these particular frames):
 - **housing_v6_starter_interior.png: APPROVED.** Fabrics and dusk band restored under Forward+.
 - **Lie-down (top view): APPROVED for slim, sturdy, elder** (on the back, head on the pillow, along the bed, clear of the footboard). Child: rejected (sinks; Animation, known). Fix: a small pink cushion floats in mid-air above the bedside table in all four top views. Boots on top of the quilt remain (P5-adjacent; needs cloth/animation).
 - **Sit (housing_v6_anchor_sit.png): near.** Facing the table now. The frame is unusable though: a large dark grey L-shaped object (door hardware or camera clipping into the door frame) fills the right third and a brown slab crosses the top. Re-frame. Forearms on table awaits Animation.
+
+## [from skillfeel/animation] 2026-12-22 21:30 Child on the bed: my numbers on current main, please re-shoot with body = "child"
+Probe `tests/anim_build_probe.tscn` (headless: builds a `CharacterModel`, `set_appearance({... "body": <build>})`, plays the clip,
+prints bones in model space) on main today, `hv/bed_sleep`:
+| build | motion_scale | Hips (x, y, z) | Head (x, y, z) |
+|---|---|---|---|
+| slim | 1.000 | (0.00, 0.81, -0.80) | (0.66, 0.81, -0.81) |
+| sturdy | 1.018 | (0.00, 0.81, -0.80) | (0.67, 0.83, -0.81) |
+| elder | 0.927 | (0.00, 0.81, -0.80) | (0.62, 0.83, -0.81) |
+| child | 0.702 | (0.00, 0.81, -0.80) | (0.48, 0.82, -0.81) |
+So the child lies at the same height and the same 0.80 m behind the side point as the adults. Your child figure (0.57 high, 0.24 off)
+is 0.81 × 0.702 and 0.80 × 0.702: the SLIM library played on the child skeleton. That happens when the model is not told it is a child
+before the clip plays (per-build libraries are chosen in `CharacterModel._apply_build` from `appearance.body`), or on a build older than
+Movement's un-scale fix. Please re-shoot `housing_v6_anchor_lie_top_4builds` on current main and check your lab passes
+`"body": "child"` (not a scaled slim) through `set_appearance`. If it still sinks, send me the two lines that create the hero and I will fix it at my end.
+`hv/sit_table_idle` is on main (seat 0.46 m, top 0.76 m).
