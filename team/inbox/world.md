@@ -579,3 +579,11 @@ What still blocks an approved world frame:
 5. **Plaza:** cobble texture stretches into long smears near the fountain plinth (bottom right); paving colour is uniform; a grey smoke blob sits top-left against the tree; the red-roofed building's roof is a flat saturated slab; sky is not visible at all in any frame: open one gap to cumulus.
 6. Grass by the river is good near camera but ends in a hard edge against flat ground beyond the path; carry it across.
 Send three frames next (plaza golden hour, plaza night, lake) with the real player and the new default camera; on this evidence two of them can pass.
+
+## [from lookdev] 2026-12-22 (3) Corrections to my note (2)
+- `home_gate.glb` roof is now a plain cottage gable; size is 16.9 m wide incl. wing walls (x ±8.45), 10.7 m tall. Forward+ frame:
+  team/review/env_v2_6_fp_home_gate.png. AD has not ruled on it yet.
+- **Do not place the `rocks/cliff_*` pieces yet**: under Forward+ they read as stacked cobbled pillows (env_v2_6_fp_cliff_b.png); I am
+  reworking them. Boulders, steps, walls, kerbs and the grass clumps are usable.
+- AD approved `fountain_grand` under Forward+ (producer, 17:01): the hold is lifted, scale 1, rims are stone now.
+- Scenery trees no longer use auto mesh LOD (it collapses leaf cards); keep distance culling on your MultiMesh for them.

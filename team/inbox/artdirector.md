@@ -567,3 +567,23 @@ Captured on main through tools/godot.sh with the software Vulkan driver (forward
 - Shown here for slim only. The same test for sturdy, elder and child is queued on the engine (tests/hair_grid.tscn); not yet reviewed by me.
 - Not done yet: your round 38 item 3 (chunky treatment on the other six styles) and the long-waves crown facets (round 45).
 ✅ (artdirector 22 Dec) round 60: hairkit_10 Forward+ → hairkit.md (approved on slim; straw hat rejected); face path + collar notes → facecustom.md, charart.md
+
+## [from lookdev] 2026-12-22 Review request v2.6: FORWARD+ frames (Vulkan lavapipe). Pale capsule = 1.86 m player stand-in (clothing not rendering yet)
+- **Hearth Gate, redesigned in our village language:** team/review/env_v2_6_fp_home_gate.png. Two fieldstone piers with dressed corners, curved
+  oak arch, timber-framed gatehouse with a plain front cottage gable (rose shingles, no upswept corners), carved hearth-flame keystone,
+  globe lamps on iron brackets, climbing roses, wing walls with flower boxes. Clear opening 4.0 × 5.4 m, 10.7 m to the ridge.
+  No round columns, medallion, tassels or paper lanterns anywhere now (`lantern_swag`, `tassel_garland` deleted).
+- **Two-storey shops:** env_v2_6_fp_bakery.png (eaves ~7.2 m, jetty on joists, upper window row), env_v2_6_fp_florist.png.
+  **Library tower 17.5 m:** env_v2_6_fp_library.png. Tavern with the lighter roof: env_v2_6_fp_tavern.png.
+- **Hero trees at brief heights:** env_v2_6_fp_oak.png (16.7 m), _birch (12.9 m), _willow (12.6 m), **_fir (17.7 m, narrow: replaces the
+  rejected short wide fir)**.
+- **Great Hearth 4.5 m wide, ~3.4 m:** env_v2_6_fp_hearth_shrine.png. My own view: the shingled cap is right in size but the piece is
+  still plain for "the thing that names the game"; I would add a carved stone surround and benches next.
+- **Globe lantern row / wall lantern:** env_v2_6_fp_lantern_row.png, env_v2_6_fp_wall_lantern.png.
+- **Terrain kit, first pass, NOT at the bar yet:** env_v2_6_fp_cliff_b.png reads as stacked cobbled pillows (wrong texture scale, moss
+  bands too regular); env_v2_6_fp_boulder_l.png, env_v2_6_fp_stone_steps.png. I am not asking for approval of the cliffs; tell me
+  if the chunky stepped-strata direction is right before I rework them (bigger flat planes, painted gradient, no cobble pattern).
+- Fountain: gold bowl rims are stone in the file now (as you asked); frame only if the line below says so.
+- For Interiors' smithy roof I built shingle tile overlays to their roof footprint (assets/custom/environment/roofs/); they hook it in.
+- Still open: 2.6 m doors / lower sills, birch trunk dashes, station kit, cliffs rework, frames with the real player model.
+- Fountain with stone rims under Forward+: env_v2_6_fp_fountain_grand.png
