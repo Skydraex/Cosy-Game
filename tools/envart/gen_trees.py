@@ -465,7 +465,7 @@ def willow():
     a.export("trees")
 
 
-def fir_tiers(a, tiers, rnd, cards_per_m=7.0, core_seg=10, tint=(0.62, 0.86, 0.80)):
+def fir_tiers(a, tiers, rnd, cards_per_m=7.0, core_seg=10, tint=(0.62, 0.86, 0.80), max_card=9.0):
     """Drooping fir tiers: a small dark cone core per tier, skirted with overlapping leaf cards that hang at the rim."""
     cell = ATLAS_CELL["leaf_fir"]
     for k, (z, r, h) in enumerate(tiers):
@@ -477,7 +477,7 @@ def fir_tiers(a, tiers, rnd, cards_per_m=7.0, core_seg=10, tint=(0.62, 0.86, 0.8
             for q in range(n):
                 ang = 2 * math.pi * (q + rnd.uniform(-0.3, 0.3)) / n + k
                 d = Vector((math.cos(ang), math.sin(ang), 0))
-                s_ = max(0.75, r * 0.95) * sc * rnd.uniform(0.85, 1.15)
+                s_ = min(max_card, max(0.75, r * 0.95)) * sc * rnd.uniform(0.85, 1.15)
                 p = d * (r * rr - s_ * 0.12) + Vector((0, 0, z + zz * h))
                 facing = (d * (0.62 if r > 1.2 else 0.85) + Vector((0, 0, 0.78 if r > 1.2 else 0.52))).normalized()     # cards slope down and outwards like boughs
                 v = val * (0.78 + 0.3 * (k / max(1, len(tiers) - 1))) + rnd.uniform(-0.04, 0.04)
@@ -504,29 +504,49 @@ def fir():
 
 
 # ---------------------------------------------------------------------------------- cheap scenery variants (World MultiMesh)
-def scenery(name, seed, leaf, height=3.2, crown=(3.2, 3.0, 2.3), n=9, lean_=(0.1, 0.1), bark="bark", tint=(1, 1, 1), cz=None):
-    """Cheap leaf-card broadleaf for mass scenery (~1k tris): 6-sided trunk, one dark core, few big cards per clump."""
+def scenery(name, seed, leaf, height=7.0, crown=(5.5, 5.2, 4.3), n=14, lean_=(0.3, 0.2), bark="bark", tint=(1, 1, 1), lobes=3):
+    """Big landmark scenery broadleaf (ENV_BRIEF §2.5: 14-20 m, chunky rounded canopy, thick sculpted trunk with roots).
+    Budget ~4-5k tris: chunky leaf-shadow lobes with ~1 m leaf cards over them (not thousands of tiny cards)."""
     a = Asset(name, seed)
-    pts = spine(height, lean_, 5, 0.08, seed=seed)
-    a.add(tube(pts, trunk_radii(5, 0.42, 0.26, 0.5, 4), sides=6, uv=True), bark)
-    cz = cz or height + crown[2] * 0.75
-    add_canopy(a, (lean_[0], lean_[1], cz), crown, [leaf], n=n, blob_r=(0.5, 0.68), seed=seed + 5, shell=0.8, sub=1,
-               core=0.0, inner=0.74, density=0.42, card_scale=1.5, base_tint=tint, min_cards=9)
-    a.set_proxy("Canopy", (Vector((lean_[0], lean_[1], cz - 0.2)), Vector((crown[0] * 1.15, crown[1] * 1.15, crown[2] * 1.15)), 0.85))
+    rnd = random.Random(seed)
+    pts = spine(height, lean_, 7, 0.22, seed=seed)
+    r0 = 0.5 + height * 0.06
+    rad = trunk_radii(7, r0, r0 * 0.62, 0.6, 4)
+    a.add(tube(pts, rad, sides=10, uv=True), bark)
+    add_roots(a, bark, r0, 6, r0 * 2.0, seed, rr=0.5, height=r0 * 1.3)
+    top = pts[-1]
+    cz = height + crown[2] * 0.72
+    C = Vector((lean_[0], lean_[1], cz))
+    for k in range(4):                                         # big boughs reaching into the crown
+        ang = 2 * math.pi * k / 4 + rnd.uniform(-0.4, 0.4)
+        p1 = C + Vector((math.cos(ang) * crown[0] * 0.55, math.sin(ang) * crown[1] * 0.55, -crown[2] * 0.25))
+        add_branch(a, bark, top - Vector((0, 0, height * 0.12)), p1, r0 * 0.42, r0 * 0.14, bend=(0, 0, 0.8), seed=seed + k, sides=7)
+    add_canopy(a, tuple(C), crown, [leaf], n=n, blob_r=(0.5, 0.66), seed=seed + 5, shell=0.82, sub=1,
+               core=0.62, inner=0.7, density=0.2, card_scale=0.42, base_tint=tint, min_cards=30)
+    for k in range(lobes):                                     # side lobes at different heights: cloud-like silhouette
+        ang = 2 * math.pi * k / lobes + rnd.uniform(0, 1.0)
+        c2 = C + Vector((math.cos(ang) * crown[0] * 0.85, math.sin(ang) * crown[1] * 0.85, rnd.uniform(-0.5, 0.25) * crown[2]))
+        r2 = crown[2] * rnd.uniform(0.5, 0.62)
+        add_canopy(a, tuple(c2), (r2 * 1.15, r2 * 1.15, r2), [leaf], n=5, blob_r=(0.55, 0.7), seed=seed + 20 + k, sub=1,
+                   core=0.62, inner=0.7, density=0.3, card_scale=0.6, base_tint=tint, min_cards=22)
+    a.set_proxy("Canopy", (C - Vector((0, 0, 0.3)), Vector((crown[0] * 1.5, crown[1] * 1.5, crown[2] * 1.2)), 0.85))
     a.export("trees")
 
 
 def scenery_all():
-    scenery("scenery_broadleaf_a", 301, "leaf_oak", 3.2, (3.3, 3.1, 2.4), n=10)
-    scenery("scenery_broadleaf_b", 302, "leaf_generic", 4.2, (2.5, 2.4, 2.9), n=9, lean_=(-0.15, 0.1), tint=(0.95, 1.0, 0.85))
-    scenery("scenery_broadleaf_c", 304, "leaf_birch", 3.6, (2.8, 2.7, 2.2), n=9, lean_=(0.2, -0.1), bark="bark_birch")
-    scenery("scenery_autumn", 303, "leaf_autumn", 3.4, (3.0, 2.9, 2.5), n=10, lean_=(0.1, -0.15), bark="bark_maple")
+    scenery("scenery_broadleaf_a", 301, "leaf_oak", 7.0, (5.6, 5.3, 4.4), n=14)                                   # ~16 m
+    scenery("scenery_broadleaf_b", 302, "leaf_generic", 9.5, (4.6, 4.4, 5.2), n=14, lean_=(-0.4, 0.2), tint=(0.95, 1.0, 0.85))  # ~19 m
+    scenery("scenery_broadleaf_c", 304, "leaf_birch", 6.5, (4.8, 4.6, 3.9), n=12, lean_=(0.4, -0.2), bark="bark_birch")  # ~14 m
+    scenery("scenery_autumn", 303, "leaf_autumn", 7.5, (5.4, 5.1, 4.5), n=14, lean_=(0.2, -0.3), bark="bark_maple")      # ~16.5 m
+    scenery("scenery_blossom", 306, "leaf_blossom", 6.0, (5.0, 4.8, 3.6), n=12, lean_=(-0.3, -0.2), bark="bark_dark")    # ~13 m
+    # tall narrow fir: 20 m x 6 m
     a = Asset("scenery_fir", 305)
-    pts = spine(6.3, (0, 0), 4, 0.04, seed=45)
-    a.add(tube(pts, trunk_radii(4, 0.28, 0.06, 0.4, 4), sides=6, uv=True), "bark")
-    fir_tiers(a, [(1.8, 2.3, 1.2), (3.1, 1.8, 1.1), (4.3, 1.3, 1.0), (5.4, 0.85, 0.9), (6.4, 0.45, 0.8)], random.Random(305),
-              cards_per_m=4.5, core_seg=7)
-    a.set_proxy("Canopy", (Vector((0, 0, 3.9)), Vector((2.5, 2.5, 3.8)), 0.55))
+    pts = spine(19.0, (0.15, 0.1), 6, 0.06, seed=45)
+    a.add(tube(pts, trunk_radii(6, 0.55, 0.08, 0.5, 4), sides=8, uv=True), "bark")
+    add_roots(a, "bark", 0.55, 5, 1.0, 305, rr=0.45, height=0.6)
+    tiers = [(4.0 + 1.75 * k, 3.0 - 0.27 * k, 1.9 - 0.07 * k) for k in range(10)]
+    fir_tiers(a, tiers, random.Random(305), cards_per_m=5.0, core_seg=8, max_card=1.5)
+    a.set_proxy("Canopy", (Vector((0, 0, 11.5)), Vector((3.2, 3.2, 9.5)), 0.55))
     a.export("trees")
 
 
