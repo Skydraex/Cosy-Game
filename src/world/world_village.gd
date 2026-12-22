@@ -937,7 +937,10 @@ func lamp(pos: Vector3, with_light: bool, parent: Node3D) -> void:
 		return
 	var n: Node3D = (load(path) as PackedScene).instantiate()
 	n.position = pos
-	n.rotation.y = atan2(pos.x, pos.z) + PI * 0.5
+	# the arm (local +X) reaches towards the plaza, so the lantern hangs over the walkway beside its own post
+	# (AD r66: seen from the wrong side, a lantern whose post is out of frame reads as floating)
+	var to_plaza := Vector3(-pos.x, 0, -pos.z).normalized() if Vector2(pos.x, pos.z).length() > 0.5 else Vector3(1, 0, 0)
+	n.rotation.y = atan2(-to_plaza.z, to_plaza.x)
 	parent.add_child(n)
 	Lookdev.apply(n, "building")
 	sc._add_cylinder(pos, 0.3, 3.0)
