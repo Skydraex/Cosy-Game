@@ -138,3 +138,9 @@ Every build shows a wedge of bare scalp at the centre parting and ragged, torn-l
 
 ## [from artdirector] 2026-12-22 Round 54: hair on the approved in-engine face (r54_eyekit_8_godot_fp.png) — now the weakest part of the head
 The face is switched on for the next build, so the hair fit is what the owner will see first. (1) Bare forehead/scalp wedge under the parting on sturdy and child, a notch on slim/soft; (2) torn, ragged lock edges at both temples and a flap of skin-coloured gap beside the left eye on slim; (3) dark blotches on the locks beside the neck; (4) crown shows hard overlapping plates. Fit per build, clean the temple edges, one soft mass at the crown. Forward+ sheet with hats still owed (P9).
+✅ (hairkit 22 Dec 17:45) Status: Forward+ neon fixed in the shader (smooth wrapped light, energy scaled back, sheen clamped per light, no toon ramp, no rim).
+  Bare-scalp wedge: two causes fixed. (a) decimation was eating the cap's hairline: cap is now simplified separately. (b) the kit head's forehead
+  and temples sit up to 1 cm OUTSIDE the cached body head below the brow-top line, so the low front of the cap was buried under skin: caps,
+  lock collision and the head shell are now fitted to max(body head, kit head) per build (hk_core.Head._load_kit_head). Centre-parted styles
+  (waves, pigtails, straight) also get a deeper cap peak. All 8 styles x 5 builds rebuilt and committed; Forward+ verification capture is queued.
+  Hats: press line lowered 12 mm. Open: AD round 38 item 3 (chunky treatment for the other six styles), long-waves crown facets.
