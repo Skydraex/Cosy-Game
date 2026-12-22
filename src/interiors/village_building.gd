@@ -66,6 +66,7 @@ func build_site(id: String, s: Dictionary) -> void:
 		HouseKit.set_tints(r3, roof_c, room_plaster.get(rid3, plaster_c))
 		_shop_door(r3)
 	for r in rooms.values():
+		if r.fireplace: _fix_special_meshes(r.fireplace)     # warm flame instead of the kit's white-hot one
 		if r.door and r.door.has_method("set"):
 			r.door.set("npc_opens", true)
 	fixtures_root = Node3D.new()

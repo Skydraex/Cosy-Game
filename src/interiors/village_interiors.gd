@@ -79,7 +79,7 @@ const SITES := {
 		"name": "The Snug Lantern", "front_r": 25.0, "sign": "hearth_lantern", "sign2": ["dining", "veggie_stew"],
 		"roof": Color("#c77b52"), "plaster": Color("#ecd6ae"), "style": 2,
 		# mood: warm and dim in the hall (hearth, candles, lanterns); bright copper kitchen; soft dining room
-		"ambient": 0.5, "room_ambient": {"kitchen": 0.95, "dining": 0.7}, "room_plaster": {"kitchen": Color("#fff6e6"), "dining": Color("#f6e3c4")},
+		"ambient": 0.32, "room_ambient": {"kitchen": 0.95, "dining": 0.6}, "room_plaster": {"kitchen": Color("#fff6e6"), "dining": Color("#f6e3c4")},
 		"rooms": {
 			"hall": {"size": 10, "gx": 0, "gz": 0, "upper": true},
 			"dining": {"size": 5, "gx": 10, "gz": 5, "style": 0, "upper": true},
@@ -108,6 +108,17 @@ const SITES := {
 			{"m": "trestle_table_b", "room": "hall", "x": -4.4, "z": 3.3, "r": 90,
 				"station": {"label": "Play Lantern Pairs", "panel": "pairs", "radius": 1.9, "focus": Vector3(0, 0.9, 0)}},
 			{"m": "bench", "room": "hall", "x": -5.18, "z": 3.3, "r": 90}, {"m": "bench", "room": "hall", "x": -3.62, "z": 3.3, "r": 90},
+			# --- front half of the hall: a fourth table, wall benches, casks, a runner from the door
+			{"m": "trestle_table", "room": "hall", "x": 4.2, "z": 5.3},
+			{"m": "bench", "room": "hall", "x": 4.2, "z": 4.52}, {"m": "bench", "room": "hall", "x": 4.2, "z": 6.08},
+			{"m": "bench", "room": "hall", "x": -4.4, "z": 6.95}, {"m": "bench", "room": "hall", "x": 2.2, "z": 6.95, "s": 0.9},
+			{"m": "cask_stack", "room": "hall", "x": 6.45, "z": 2.0, "r": 90, "s": 0.9},
+			{"m": "hat_stand", "room": "hall", "x": 0.75, "z": 6.75},
+			{"m": "rush_mat", "room": "hall", "x": -0.75, "z": 5.6, "r": 90, "s": 1.5, "solid": false},
+			{"m": "rush_mat", "room": "hall", "x": -2.6, "z": -2.5, "r": 90, "s": 1.6, "solid": false},
+			{"m": "sideboard", "room": "hall", "wall": "E", "t": 0.2, "paint": Color("#8a5a3c")},
+			{"m": "lantern", "room": "hall", "x": 4.2, "z": 5.3, "y": 3.3, "light": 0.9},
+			{"m": "lantern", "room": "hall", "x": 6.4, "z": -1.8, "y": 3.3, "light": 0.7},
 			# --- dice table in the middle of the room
 			{"m": "dice_table", "room": "hall", "x": 0.7, "z": 0.3, "fx": "dice",
 				"station": {"label": "Join the Dice Table", "panel": "dice", "radius": 1.9, "focus": Vector3(0, 0.9, 0)}},
@@ -116,13 +127,13 @@ const SITES := {
 			# --- stage corner
 			{"m": "stage", "room": "hall", "x": 5.9, "z": -5.85, "r": 90, "light": 0.6, "box": Vector3(2.6, 0.28, 2.2)},
 			# --- lights and wall clutter
-			{"m": "chandelier", "room": "hall", "x": 0.7, "z": 0.3, "y": 3.34, "light": 1.5},
-			{"m": "chandelier", "room": "hall", "x": 4.0, "z": -0.2, "y": 3.34, "light": 1.3},
-			{"m": "chandelier", "room": "hall", "x": -4.2, "z": 2.6, "y": 3.34, "light": 1.3},
+			{"m": "chandelier", "room": "hall", "x": 0.7, "z": 0.3, "y": 3.34, "light": 1.1},
+			{"m": "chandelier", "room": "hall", "x": 4.0, "z": -0.2, "y": 3.34, "light": 0.95},
+			{"m": "chandelier", "room": "hall", "x": -4.2, "z": 2.6, "y": 3.34, "light": 0.95},
 			{"m": "lantern", "room": "hall", "x": -5.9, "z": -2.5, "y": 3.3, "light": 1.0},
 			{"m": "lantern", "room": "hall", "x": -0.75, "z": 6.0, "y": 3.3, "light": 0.9},
 			{"k": "decor_frame_a", "room": "hall", "wall": "N", "t": -3.75}, {"k": "decor_frame_b", "room": "hall", "wall": "N", "t": 3.75},
-			{"k": "decor_shelf_books", "room": "hall", "wall": "E", "t": -0.75}, {"k": "decor_clock", "room": "hall", "wall": "S", "t": -3.75},
+			{"k": "decor_shelf_books", "room": "hall", "wall": "E", "t": -6.2}, {"k": "decor_clock", "room": "hall", "wall": "S", "t": -3.75},
 			{"k": "decor_frame_b", "room": "hall", "wall": "S", "t": 3.75}, {"k": "decor_herbs", "room": "hall", "wall": "W", "t": 0.75},
 			{"k": "decor_frame_a", "room": "hall", "wall": "W", "t": 6.75}, {"k": "decor_plant", "room": "hall", "x": 6.6, "z": 6.6},
 			{"k": "decor_plant", "room": "hall", "x": -1.9, "z": 6.7},
