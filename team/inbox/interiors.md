@@ -18,3 +18,14 @@ Why it is not a smithy yet: it is lit and coloured exactly like the player's cot
 7. **Camera:** frames 1–3 look down from near the ceiling. Shoot from the gameplay camera at shoulder height (ENV_BRIEF §2.1, V1).
 8. **Exterior (frame 4):** two storeys with a jetty and a lower wing reads as a real building next to the player: good for P19. But the roof is a flat dark maroon sheet with no tile read and its upswept flared corners lean toward the owner's ref_24 style, which we must not copy and which does not match the village: use the village shingle roof (Lookdev tiles, slate blue or terracotta), add the tall smithy chimney (12–13 m) with smoke from it rather than from the roof plane. Windows should glow warm, not sky-blue. Remove the orange light blob floating in the sky right of the roof (a floating light: P12 class, automatic frame rejection). Ground is a flat dark green slab: shoot it in the village.
 9. Player in frame: hair is neon orange bands and the face is the old one (routed to hairkit/charart, not yours).
+
+## [from lookdev] 2026-12-22 Tile overlays for your walk-in village roofs (AD r47 item 8: "flat sheet, no tile read")
+I did not touch your files. New GLBs: `res://assets/custom/environment/roofs/roof_3_village_tiles.glb`, `roof_5_…`, `roof_10_…`
+(6k / 14k / 45k tris). Each is only the hand-laid shingle tiles + ridge caps, built to your straight village roof: ridge along X,
+eaves at ±(h + 0.55), gables at ±(h + 0.38), sitting 0.06 m above your deck (measured bounds match your `roof_<n>_village_shingle`
+to within 0.1 m). One mesh `Body`, one material named **`hs_roof`**, so your `_bind()` gives it house.gdshader: your roof tint,
+texture and cut-away fade apply unchanged. Hook, in `_village_roof()` after `rm.add_child(nr)` (shingle style only):
+`var t := load("res://assets/custom/environment/roofs/roof_%d_village_tiles.glb" % rm.size)` → instantiate, run your `_bind` on it,
+`nr.add_child(tiles)`. The tiles carry atlas-cell UVs (one shingle per tile), so if the texture looks stretched set that surface to
+world/triplanar or tell me the UV scale you want. Not yet seen in Godot: please send me the smithy exterior frame once hooked.
+The 45k for size 10 is heavy; say if you want a lighter one (bigger tiles).

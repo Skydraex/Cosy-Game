@@ -105,7 +105,8 @@ def home_gate():
     gb.walls(a, W, D, z0, z1, "plaster", seed=7)
     gb.timber_frame(a, W, D, z0, z1, seed=7, braces=True, studs=1.2)
     a.add(rbox(W + 0.5, D + 0.4, 0.3, bev=0.06, loc=(0, 0, z0)), "timber")                        # bressummer on the pier caps
-    gb.shell(a, W, D, z1, 2.4, "plaster", "roof_rose", axis="y", seed=7, overhang=0.55)
+    gb.shell(a, W, D, z1, 2.4, "plaster", "roof_rose", axis="y", seed=7, overhang=0.55,
+             roof_kw={"kick": 0.08, "flare": 0.03, "sag": 0.1, "bow": 0.15})     # plain cottage gable: no upswept corners
     for sy in (-1, 1):
         b2.framed_window(a, "front" if sy > 0 else "back", W, D, 0.0, z0 + 0.45, ww=0.9, hh=1.0, arched=True,
                          shutters="door_teal", flowers=True, seed=630 + sy)
@@ -148,7 +149,30 @@ def wall_lantern():
     a.export("decor")
 
 
-ALL = {"home_gate": home_gate, "lantern_row": lantern_row, "wall_lantern": wall_lantern}
+def village_roof_tiles():
+    """Hand-laid shingle tiles for the Interiors team's walk-in village roofs (roof_<n>_village_shingle): an overlay that sits
+    0.06 m above their straight-pitched roof deck, same footprint (ridge along X, eaves at +-(h + 0.55), gables at
+    +-(h + 0.38)). Material `hs_roof`, so their house shader textures, tints and fades it with the rest of the roof."""
+    U, WALL_H, EAVE_O, GABLE_O = 1.5, 3.60, 0.55, 0.38          # tools/housing/hkit.py
+    RIDGE = {3: 2.4, 5: 3.3, 10: 5.0}
+    for n in (3, 5, 10):
+        h = n * U / 2
+        rise = RIDGE[n]
+        xs, hd = h + GABLE_O, h + EAVE_O
+        name = "roof_%d_village_tiles" % n
+        a = A(name, 540 + n, ao=0.0)
+        b2.BIG_ROOFS[name] = (0.56, 0.44, 4)
+        real = b2.roof_surface
+        b2.roof_surface = lambda L, S, hh, ov, **kw: (lambda u, v, side: Vector((u * xs, side * v * hd, rise * (1.0 - v * hd / h))))
+        try:
+            b2.tile_roof(a, 2 * xs - 2 * EAVE_O, 2 * h, WALL_H + 0.12 + 0.06, rise, "hs_roof", overhang=EAVE_O, seed=540 + n,
+                         axis="x", ridge_mat="hs_roof")
+        finally:
+            b2.roof_surface = real
+        a.export("roofs")
+
+
+ALL = {"home_gate": home_gate, "lantern_row": lantern_row, "wall_lantern": wall_lantern, "village_roof_tiles": village_roof_tiles}
 
 if __name__ == "__main__":
     want = [x for x in sys.argv[1:] if x in ALL] or list(ALL)

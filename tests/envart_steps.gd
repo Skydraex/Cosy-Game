@@ -22,7 +22,7 @@ static func _set_files(set_name: String) -> Array:
 			for s in ["oak", "birch", "fir", "willow"]:
 				out.append(ENV + "trees/%s.glb" % s)
 		"hero_props":
-			for f in ["buildings/home_gate.glb", "decor/hearth_shrine.glb", "decor/lantern_row.glb", "decor/wall_lantern.glb"]:
+			for f in ["buildings/home_gate.glb", "rocks/cliff_b.glb", "rocks/boulder_l.glb", "decor/stone_steps.glb", "decor/fountain_grand.glb"]:
 				out.append(ENV + f)
 		"hero_bld":
 			for s in ["bakery", "florist", "library", "tavern"]:
