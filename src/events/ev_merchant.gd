@@ -70,12 +70,17 @@ func build() -> void:
 	if fresh():
 		# roll in from the road
 		var dest := root.position
-		root.position = dest + Vector3(0, 0, -14)
+		var wag := root.get_node_or_null("Wagon")
+		var kit_wagon: bool = wag != null and wag.has_meta("kit")   # kit wagon rolls along its length (axles along Z)
+		root.position = dest + (Vector3(-14, 0, 0) if kit_wagon else Vector3(0, 0, -14))
 		var tw := root.create_tween()
 		tw.tween_property(root, "position", dest, 2.6).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
 		for w in root.find_children("Wheel*", "", true, false):
 			var tw2 := w.create_tween()
-			tw2.tween_property(w, "rotation:x", w.rotation.x + TAU * 2.0, 2.6).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+			if kit_wagon:
+				tw2.tween_property(w, "rotation:z", w.rotation.z - 14.0 / 0.72, 2.6).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+			else:
+				tw2.tween_property(w, "rotation:x", w.rotation.x + TAU * 2.0, 2.6).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
 		EvFx.play("chime", global_position, -6.0, 0.85)
 
 func _kk(name_: String, pos: Vector3, rot := 0.0, s := 1.0) -> Node3D:
@@ -88,6 +93,21 @@ func _kk(name_: String, pos: Vector3, rot := 0.0, s := 1.0) -> Node3D:
 	return n
 
 func _build_wagon(root: Node3D) -> void:
+	# Props&Housing textured vardo (assets/custom/housing/prop_merchant_wagon.glb); the primitive build below is the fallback
+	var kit: Node3D = HouseKit.furniture("prop_merchant_wagon", Color("4f8f96"))
+	if kit:
+		kit.name = "Wagon"
+		kit.position = Vector3(0, 0, -2.2)
+		kit.set_meta("kit", true)
+		root.add_child(kit)
+		var kl := Node3D.new()
+		kl.position = Vector3(1.75, 2.2, 1.45)
+		kit.add_child(kl)
+		kl.add_child(EvFx.halo(1.4, Color(1.0, 0.75, 0.4, 0.7)))
+		kl.add_child(EvFx.omni(Color("ffc274"), 1.4, 7.0))
+		_bunting(root, Vector3(-2.2, 3.4, -1.2), Vector3(-2.0, 2.8, 2.0))
+		_bunting(root, Vector3(2.2, 3.4, -1.2), Vector3(2.0, 2.8, 2.0))
+		return
 	# a storybook "vardo": rounded wooden body, pink barrel roof, big spoked wheels, round window
 	var w := Node3D.new()
 	w.name = "Wagon"

@@ -587,30 +587,31 @@ def library():
     # observatory tower on the right
     tx = w / 2 + 1.6
     T = Matrix.Translation(Vector((tx, -0.4, 0)))
+    TH = 14.5                      # ENV_BRIEF: the tower is the village skyline landmark (17-18 m with the dome)
     b = Asset("_tmp")
-    round_tower(b, 2.4, 2.1, 0.0, 9.0, "stone_cool", seed=16, bulge=0.03)
+    round_tower(b, 2.4, 2.1, 0.0, TH, "stone_cool", seed=16, bulge=0.03)
     round_stones(b, 2.45, 0.1, 2.0, "cobble", seed=16, size=0.5)
-    b.add(torus(2.2, 0.18, 36, 8, loc=(0, 0, 9.0)), "stone", sharp=None)
-    for zb in (2.1, 5.2):
-        rb = (2.4 + (2.1 - 2.4) * zb / 9.0) * (1 + 0.03 * math.sin(math.pi * zb / 9.0))
+    b.add(torus(2.2, 0.18, 36, 8, loc=(0, 0, TH)), "stone", sharp=None)
+    for zb in (2.1, 5.2, 8.3, 11.4):
+        rb = (2.4 + (2.1 - 2.4) * zb / TH) * (1 + 0.03 * math.sin(math.pi * zb / TH))
         b.add(torus(rb, 0.13, 36, 6, loc=(0, 0, zb)), "timber", sharp=None)
-    dome = sphere(2.25, 28, 14, loc=(0, 0, 9.0))
-    bmesh.ops.delete(dome, geom=[v for v in dome.verts if v.co.z < 8.95], context="VERTS")
+    dome = sphere(2.25, 28, 14, loc=(0, 0, TH))
+    bmesh.ops.delete(dome, geom=[v for v in dome.verts if v.co.z < TH - 0.05], context="VERTS")
     b.add(dome, "roof_blue", sharp=None)
     for i in range(8):
         ang = 2 * math.pi * i / 8
-        pts = [Vector((math.cos(ang) * 2.27 * math.cos(t), math.sin(ang) * 2.27 * math.cos(t), 9.0 + 2.27 * math.sin(t))) for t in [k * 0.15 for k in range(11)]]
+        pts = [Vector((math.cos(ang) * 2.27 * math.cos(t), math.sin(ang) * 2.27 * math.cos(t), TH + 2.27 * math.sin(t))) for t in [k * 0.15 for k in range(11)]]
         b.add(tube(pts, 0.06, sides=5), "brass", sharp=None)
-    b.add(rbox(0.8, 2.4, 1.4, bev=0.1, loc=(0, 1.2, 10.4), rot=(-35, 0, 0)), "iron_black")
-    b.add(cyl(0.22, 0.32, 2.4, 14, loc=(0, 1.0, 10.4), rot=(-55, 0, 0), bev=0.04), "brass")
-    b.add(sphere(0.18, 10, 6, loc=(0, 0, 11.3)), "gold_paint", sharp=None)
-    star_m = Matrix.Translation(Vector((0, 0, 11.55)))
+    b.add(rbox(0.8, 2.4, 1.4, bev=0.1, loc=(0, 1.2, TH + 1.4), rot=(-35, 0, 0)), "iron_black")
+    b.add(cyl(0.22, 0.32, 2.4, 14, loc=(0, 1.0, TH + 1.4), rot=(-55, 0, 0), bev=0.04), "brass")
+    b.add(sphere(0.18, 10, 6, loc=(0, 0, TH + 2.3)), "gold_paint", sharp=None)
+    star_m = Matrix.Translation(Vector((0, 0, TH + 2.55)))
     for k in range(8):
         R = Matrix.Rotation(math.radians(k * 45), 4, "Y")
         b.add(cyl(0.05, 0.0, 0.35 if k % 2 == 0 else 0.22, 4, loc=(0, 0, 0)), "star_glow")
         bmesh.ops.transform(b.parts["Body"][-1][0], matrix=star_m @ R, verts=b.parts["Body"][-1][0].verts)
-    for i, z in enumerate((3.2, 6.4)):
-        rz = (2.4 + (2.1 - 2.4) * z / 9.0) * (1 + 0.03 * math.sin(math.pi * z / 9.0)) + 0.02
+    for i, z in enumerate((3.2, 6.6, 9.8, 12.6)):
+        rz = (2.4 + (2.1 - 2.4) * z / TH) * (1 + 0.03 * math.sin(math.pi * z / TH)) + 0.02
         M = Matrix.Rotation(math.radians(i * 40 - 20), 4, "Z") @ Matrix.Translation(Vector((0, rz, z)))
         put(b, prism(arch_profile(0.8, 1.4, 8), 0.1, axis="y"), "window_glow", M.copy())
         put(b, tube([Vector((0.45, 0.08, 0))] + [Vector((x, 0.08, zz)) for x, zz in arch_profile(0.9, 1.45, 8)[2:]] + [Vector((-0.45, 0.08, 0))], 0.07, sides=6), "wood_dark", M.copy(), sharp=None)

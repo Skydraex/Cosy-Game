@@ -321,7 +321,7 @@ def blacksmith():
     window_round(a, "right", w, d, 0, 5.0, 0.4, flowers=False)
     window_arch(a, "back", w, d, 0, 1.4, 1.0, 1.3, shutters="door_red", flowers=False, seed=71)
     # massive forge chimney
-    chimney(a, -w / 2 - 0.2, -0.5, 0.0, 9.6, mat="stone_dark", lean=0.01, w=1.6, seed=10)
+    chimney(a, -w / 2 - 0.2, -0.5, 0.0, 12.4, mat="stone_dark", lean=0.01, w=1.6, seed=10)
     # lean-to forge on the left (open sided) — posts, sloped roof, forge, anvil, quench barrel
     lx = -w / 2 - 2.4
     for y in (-2.4, 2.4):

@@ -152,14 +152,16 @@ def long_waves(H, rng):
     def ph():
         return ph0 + jitter(rng, 0.5)
     # back curtain from the crown whorl (inner volume, darker)
-    for i in range(10):
-        u = i / 9.0
+    STAG = (0.0, 0.035, -0.03)           # three length groups: staggered graphic tips, no frayed wisps
+    for i in range(7):
+        u = i / 6.0
         ra = 180 + (u - 0.5) * 70
         pts = arc(H, ra, 52 + jitter(rng, 4), 180 + (u - 0.5) * 175, -46, -0.003, 0.022, n=6, bulge=0.012, shape=1.2)
-        pts = fall(H, pts, 0.36 + jitter(rng, 0.02), flare=0.12, amp=0.016, wl=WL, phase=ph(), wmix=0.15, k=0.4)
-        L.append(Lock(pts, 0.078, flat=0.5, twist=jitter(rng, 0.3), layer=0.0, swell=0.12, tip=2.5))
+        pts = fall(H, pts, 0.36 + STAG[i % 3] * 0.6, flare=0.12, amp=0.016, wl=WL, phase=ph(), wmix=0.15, k=0.4)
+        L.append(Lock(pts, 0.11, flat=0.5, twist=jitter(rng, 0.25), layer=0.0, swell=0.12, tip=2.0, groove=0.12,
+                      tip_round=0.8))
     # side sweeps from the parting
-    for side, count, azs in ((-1, 9, (-72, -150)), (1, 7, (76, 150))):
+    for side, count, azs in ((-1, 6, (-72, -150)), (1, 5, (76, 150))):
         for i in range(count):
             u = i / (count - 1)
             pitch = 30 + 70 * u + jitter(rng, 3)
@@ -167,18 +169,19 @@ def long_waves(H, rng):
             ta = azs[0] + (azs[1] - azs[0]) * u + jitter(rng, 4)
             te = -20 - 18 * u
             pts = arc(H, ra, re, ta, te, -0.002, 0.04 + 0.008 * u, n=7, bulge=0.02, shape=1.1)
-            pts = fall(H, pts, 0.32 + jitter(rng, 0.04) + 0.04 * u, flare=0.4 - 0.15 * u, amp=0.02, wl=WL,
-                       phase=ph(), wmix=0.35 + 0.3 * u, k=0.32)
-            L.append(Lock(pts, 0.066 + jitter(rng, 0.006), flat=0.5, twist=jitter(rng, 0.45), layer=0.6 + 0.4 * rng.random(),
-                          swell=0.18, tip=2.5))
+            pts = fall(H, pts, 0.32 + STAG[(i + (side > 0)) % 3] + 0.04 * u, flare=0.4 - 0.15 * u, amp=0.02, wl=WL,
+                       phase=ph(), wmix=0.35 + 0.3 * u, k=0.32, flick=0.012)
+            L.append(Lock(pts, 0.094 + jitter(rng, 0.006), flat=0.52, twist=jitter(rng, 0.35), layer=0.6 + 0.4 * rng.random(),
+                          swell=0.2, tip=1.9, groove=0.13, tip_round=0.8))
     # outer back layer radiating from the whorl, lively tips
-    for i in range(8):
-        u = i / 7.0
+    for i in range(6):
+        u = i / 5.0
         ra = 180 + (u - 0.5) * 40
         pts = arc(H, ra, 66 + jitter(rng, 3), 180 + (u - 0.5) * 215, -36, -0.002, 0.05, n=7, bulge=0.024, shape=1.0)
-        pts = fall(H, pts, 0.40 + jitter(rng, 0.04), flare=0.3, amp=0.022, wl=WL, phase=ph(), wmix=0.3 + 0.4 * rng.random(),
-                   k=0.3)
-        L.append(Lock(pts, 0.07, flat=0.5, twist=jitter(rng, 0.5), layer=1.0, swell=0.2, tip=2.2))
+        pts = fall(H, pts, 0.40 + STAG[(i + 1) % 3], flare=0.3, amp=0.022, wl=WL, phase=ph(), wmix=0.3 + 0.4 * rng.random(),
+                   k=0.3, flick=0.014)
+        L.append(Lock(pts, 0.098, flat=0.52, twist=jitter(rng, 0.4), layer=1.0, swell=0.22, tip=1.9, groove=0.13,
+                      tip_round=0.8))
     # face-framing swoop on the heavy side, kept above the brow
     for j, (o, wd) in enumerate(((0.03, 0.062), (0.042, 0.055), (0.02, 0.05))):
         ra, re = sag(26 + 5 * j, gam)
@@ -511,12 +514,12 @@ def curly_crop(H, rng):
 def shoulder_straight(H, rng):
     L = []
     gam = 4.0
-    for i in range(9):
-        u = i / 8.0
+    for i in range(6):
+        u = i / 5.0
         pts = arc(H, 180 + (u - 0.5) * 60, 55, 180 + (u - 0.5) * 180, -45, -0.003, 0.02, n=6, bulge=0.01)
         pts = fall(H, pts, 0.17, flare=0.1, k=0.45, curl_in=0.018)
-        L.append(Lock(pts, 0.08, flat=0.5, layer=0.0, tip=6.0, twist=jitter(rng, 0.2), tip_round=0.35))
-    for side, count, azs in ((-1, 9, (-70, -172)), (1, 9, (70, 172))):
+        L.append(Lock(pts, 0.11, flat=0.5, layer=0.0, tip=5.0, twist=jitter(rng, 0.2), tip_round=0.45, groove=0.12))
+    for side, count, azs in ((-1, 6, (-70, -172)), (1, 6, (70, 172))):
         for i in range(count):
             u = i / (count - 1)
             pitch = 26 + 110 * u + jitter(rng, 2)
@@ -526,8 +529,8 @@ def shoulder_straight(H, rng):
             grp = (0.0, 0.018, -0.012)[(i + (side > 0)) % 3]          # 3 soft length groups, not every lock
             pts = fall(H, pts, 0.2 + grp - 0.025 * (1 - u), flare=0.22, amp=0.004, wl=0.2, phase=rng.uniform(0, 6),
                        k=0.4, curl_in=0.022)
-            L.append(Lock(pts, 0.074 + jitter(rng, 0.004), flat=0.5, twist=jitter(rng, 0.25), layer=0.6 + 0.4 * rng.random(),
-                          tip=7.0, swell=0.12, tip_round=0.3))
+            L.append(Lock(pts, 0.108 + jitter(rng, 0.004), flat=0.5, twist=jitter(rng, 0.2), layer=0.6 + 0.4 * rng.random(),
+                          tip=3.2, swell=0.14, tip_round=0.6, groove=0.13))
     for sgn in (-1, 1):
         ra, re = sag(24, gam)
         keys = via(H, [(ra, re, -0.002), (ra + sgn * 22, re - 4, 0.024), (sgn * 60, 0, 0.03), (sgn * 80, -28, 0.032)])

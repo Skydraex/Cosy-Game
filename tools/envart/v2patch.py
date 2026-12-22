@@ -29,6 +29,11 @@ def roof(a, w, d, z, h, mat, overhang=0.6, style="shingle", axis="x", seed=0, ri
         return _orig_roof(a, w, d, z, h, mat, overhang=overhang, style=style, axis=axis, seed=seed, ridge_mat=ridge_mat, **kw)
     kw = {k: v for k, v in kw.items() if k in ("sag", "bow", "kick", "flare")}
     b2.tile_roof(a, w, d, z, h, mat, overhang=overhang, seed=seed, axis=axis, ridge_mat=mat, **kw)
+    # timber wall plate + soffit board along both eaves: closes the pale gap between wall top and roof (AD: "white band")
+    for side in (("front", "back") if axis == "x" else ("right", "left")):
+        L = w if axis == "x" else d
+        bk.put(a, bk.rbox(L + 0.24, 0.3, 0.5, bev=0.05, loc=(0, 0.04, 0.16)), "timber", bk.wall_mat(side, w, d, 0, 0.0, z))
+        bk.put(a, bk.rbox(L + 0.5, overhang + 0.1, 0.07, bev=0.02, loc=(0, overhang * 0.5, 0.36)), "wood_dark", bk.wall_mat(side, w, d, 0, 0.0, z))
     return []
 
 

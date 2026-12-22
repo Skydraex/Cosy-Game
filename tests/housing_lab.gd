@@ -110,14 +110,31 @@ func run_interior(pid: int, o: Vector3) -> void:
 		we.environment.ambient_light_color = Color(0.7, 0.68, 0.9)   # lavender shadow against the warm lamp/candle pools
 		we.environment.tonemap_exposure = 0.82
 	housing._update_night(true)
+	# the real player body (v2 humanoid), back to the camera; also used to check the sit / lie anchors
+	var hero := Node3D.new()
+	hero.name = "Hero"
+	get_tree().root.get_node("Main/WorldRoot").add_child(hero)
+	var cm := CharacterModel.new()
+	cm.rotation.y = PI
+	hero.add_child(cm)
+	var c := o + Vector3(2.25, HouseKit.FLOOR_Y, 2.25)     # room centre on the floor
+	var place := func(local: Vector3, face: Vector3, anim: String):
+		hero.global_position = c + local
+		hero.rotation.y = atan2(-face.x, -face.z)
+		cm.play(anim, true)
+	# [file, camera (room-local, eye height), look-at, hero position, hero facing, clip]
 	var shots := [
-		["/tmp/hl_v5_a.png", Vector3(0.5, 1.7, 4.0), Vector3(3.2, 0.95, 1.0)],     # AD's "shot 2": from the door corner to bed/dresser/table
-		["/tmp/hl_v5_b.png", Vector3(3.9, 1.65, 3.95), Vector3(1.0, 0.95, 0.9)],
-		["/tmp/hl_v5_c.png", Vector3(3.2, 1.7, 0.9), Vector3(0.7, 0.9, 3.6)],
+		["/tmp/hl_v5_a.png", Vector3(-1.75, 1.7, 1.75), Vector3(0.95, 0.95, -1.25), Vector3(0.35, 0, 0.75), Vector3(0.6, 0, -1), "Idle"],
+		["/tmp/hl_v5_b.png", Vector3(1.65, 1.65, 1.7), Vector3(-1.25, 0.95, -1.35), Vector3(0.1, 0, 0.6), Vector3(-0.7, 0, -1), "Idle"],
+		# sit: FarmBuilding.seat_front_point() of the chair at (1.2, 0.45) r=180 -> 0.28 m in front (-Z), facing away from the seat
+		["/tmp/hl_v5_sit.png", Vector3(-0.7, 1.5, 1.5), Vector3(1.1, 0.8, 0.2), Vector3(1.2, 0, 0.17), Vector3(0, 0, -1), "hv/sit_bench_idle"],
+		# lie: HouseBed.bed_side_point() of the bed at (-1.28, -0.82) -> +0.875 on X, facing away from the bed
+		["/tmp/hl_v5_lie.png", Vector3(0.9, 1.9, 1.0), Vector3(-1.2, 0.6, -0.8), Vector3(-0.405, 0, -0.82), Vector3(1, 0, 0), "hv/bed_sleep"],
 	]
 	for sh in shots:
-		look(o + sh[1], o + sh[2])
-		await wait(1.5)
+		look(c + sh[1] - Vector3(0, HouseKit.FLOOR_Y, 0), c + sh[2] - Vector3(0, HouseKit.FLOOR_Y, 0))
+		place.call(sh[3], sh[4], sh[5])
+		await wait(2.5)
 		housing.view(pid).set_night(0.85)
 		await wait(0.2)
 		await snap(sh[0])

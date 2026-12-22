@@ -69,6 +69,11 @@ static func _furn(kit: String, kaykit: String) -> String:
 	var p := HOUSING + kit + ".glb"
 	return p if ResourceLoader.exists(p) else FURN + kaykit
 
+## Interiors' textured kitchen range (same piece as the Lantern Kitchen) if present, else the KayKit stove.
+static func _range_model() -> String:
+	var p := "res://assets/custom/interiors/range.glb"
+	return p if ResourceLoader.exists(p) else "res://assets/kaykit/restaurant/stove_multi.gltf"
+
 static func _build() -> void:
 	_cache = []
 	_by_id = {}
@@ -117,8 +122,8 @@ static func _build() -> void:
 				"desc": "%s Holds %d kinds (999 each), outside your main storage." % [d[3], t[2]]})
 	_add("workbench", "Workbench", "building", {"log": 6, "plank": 10, "stone": 4}, CUSTOM + "workbench.glb",
 		Vector2i(2, 1), 1, {"xp": 30, "use": "workbench", "desc": "Craft tools and furniture at home."})
-	_add("cooking_station", "Cooking Stove", "building", {"stone": 12, "copper_bar": 3, "plank": 4}, "res://assets/kaykit/restaurant/stove_multi.gltf",
-		Vector2i(2, 2), 2, {"xp": 40, "use": "cooking", "scale": 0.9, "desc": "Cook meals on your own farm."})
+	_add("cooking_station", "Cooking Stove", "building", {"stone": 12, "copper_bar": 3, "plank": 4}, _range_model(),
+		Vector2i(2, 2), 2, {"xp": 40, "use": "cooking", "scale": 1.0 if _range_model().ends_with(".glb") else 0.9, "desc": "Cook meals on your own farm."})
 	_add("scarecrow", "Scarecrow", "decor", {"log": 3, "fiber": 6, "plank": 2}, CUSTOM + "scarecrow.glb",
 		Vector2i(1, 1), 2, {"xp": 15, "desc": "Keeps an eye on the crops."})
 	_add("lamp_post", "Lamp Post", "decor", {"log": 2, "copper_bar": 2, "crystal": 1}, CUSTOM + "lamp_post.glb",

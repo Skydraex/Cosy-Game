@@ -607,6 +607,135 @@ def build_bedside(seed=49):
     return p
 
 
+# ================================================================== event props
+def build_merchant_wagon(seed=61):
+    """The Wandering Wagon: plank-sided vardo with a striped canvas barrel roof, round lit window, flower box and four spoked
+    wheels (children Wheel_1..4, pivot on the axle, axle along Z). Long axis X, shop side faces +Z, origin on the ground."""
+    rnd = R(seed)
+    p = Piece("prop_merchant_wagon")
+    L, Wd, y0, y1 = 4.0, 2.3, 1.0, 2.45          # body length, width, floor, wall top
+    hx, hz = L / 2, Wd / 2
+    # chassis: two long bearers, cross beams, shafts
+    for z in (-hz + 0.25, hz - 0.25):
+        p.add(beam((-hx - 0.25, y0 - 0.12, z), (hx + 0.25, y0 - 0.12, z), 0.16, 0.2, 0.03), C("timber_dark"), jitter=0.04)
+    for x in (-1.45, 0.0, 1.45):
+        p.add(beam((x, y0 - 0.26, -hz - 0.12), (x, y0 - 0.26, hz + 0.12), 0.14, 0.14, 0.03), C("timber_dark"), jitter=0.04)
+    p.add(span_box(-hx - 0.06, hx + 0.06, y0 - 0.04, y0 + 0.05, -hz - 0.06, hz + 0.06, 0.02), C("timber"), jitter=0.03)
+    # plank walls: vertical boards on the long sides (a gap for the window), horizontal boards on the ends
+    bw = 0.25
+    for sz in (-1, 1):
+        x = -hx
+        while x < hx - 0.01:
+            xb = min(x + bw, hx)
+            near_win = sz > 0 and abs((x + xb) / 2) < 0.48
+            if near_win:
+                p.add(span_box(x + 0.004, xb - 0.004, y0 + 0.05, 1.45, sz * hz - 0.04, sz * hz + 0.04, 0.012, 1), C("timber_light"), mat="hs_pine", uv="long", jitter=0.06)
+                p.add(span_box(x + 0.004, xb - 0.004, 2.25, y1, sz * hz - 0.04, sz * hz + 0.04, 0.012, 1), C("timber_light"), mat="hs_pine", uv="long", jitter=0.06)
+            else:
+                p.add(span_box(x + 0.004, xb - 0.004, y0 + 0.05, y1, sz * hz - 0.04, sz * hz + 0.04, 0.012, 1), C("timber_light"), mat="hs_pine", uv="long", jitter=0.06)
+            x += bw
+        for y in (y0 + 0.12, y1 - 0.08):      # painted rails
+            p.add(span_box(-hx - 0.03, hx + 0.03, y - 0.06, y + 0.06, sz * hz + 0.02, sz * hz + 0.07, 0.02) if sz > 0 else
+                  span_box(-hx - 0.03, hx + 0.03, y - 0.06, y + 0.06, sz * hz - 0.07, sz * hz - 0.02, 0.02), [1, 1, 1, 0], mat="hs_paint", jitter=0.0)
+    R_ROOF = hz + 0.1
+    for sx in (-1, 1):
+        y = y0 + 0.05
+        while y < y1 - 0.01:
+            yb = min(y + bw, y1)
+            p.add(span_box(sx * hx - 0.04, sx * hx + 0.04, y + 0.004, yb - 0.004, -hz, hz, 0.012, 1), C("timber_light"), mat="hs_pine", uv="long", jitter=0.06)
+            y += bw
+        # gable under the barrel roof
+        pts = [(R_ROOF * 0.97 * math.cos(math.pi * i / 20), y1 + R_ROOF * 0.97 * math.sin(math.pi * i / 20)) for i in range(21)]
+        g = prism(pts, -0.04, 0.04)
+        bevel(g, 0.01, 1)
+        tx(g, rot=(0, 90, 0), loc=(sx * hx, 0, 0))
+        p.add(g, C("timber_light"), mat="hs_pine", jitter=0.03)
+        for z in (-hz, hz):                   # corner posts with brass caps
+            p.add(rbox((0.14, y1 - y0 + 0.1, 0.14), (sx * hx, (y0 + y1) / 2, z), 0.035, 2), [1, 1, 1, 0], mat="hs_paint", jitter=0.0)
+            p.add(blob((sx * hx, y1 + 0.09, z), (0.07, 0.07, 0.07), 2), C("brass"), mat="hs_brass", jitter=0.0)
+    # door on the +X end with a little porch step
+    p.add(rbox((0.05, 1.25, 0.7), (hx + 0.05, y0 + 0.7, 0), 0.03, 2), [1, 1, 1, 0], mat="hs_paint", jitter=0.0)
+    p.add(blob((hx + 0.09, y0 + 0.7, 0.24), (0.03, 0.03, 0.03), 2), C("brass"), mat="hs_brass", jitter=0.0)
+    p.add(span_box(hx + 0.05, hx + 0.5, y0 - 0.45, y0 - 0.37, -0.4, 0.4, 0.02), C("timber"), jitter=0.03)
+    p.add(span_box(hx + 0.05, hx + 0.32, y0 - 0.02, y0 + 0.05, -0.45, 0.45, 0.02), C("timber"), jitter=0.03)
+    # striped canvas barrel roof (overhangs the ends), cloth coloured per stripe
+    n0 = len(p.bm.faces)
+    nxs, na = 18, 20
+    x0r, x1r = -hx - 0.28, hx + 0.28
+    bm = bmesh.new()
+    grid = []
+    for i in range(nxs * 2 + 1):
+        x = x0r + (x1r - x0r) * i / (nxs * 2)
+        row = []
+        for j in range(na + 1):
+            a = math.pi * (-0.06 + 1.12 * j / na)
+            sag = 0.018 * math.sin(math.pi * ((i % 2)))      # faint rib between hoops
+            row.append(bm.verts.new((x, y1 + (R_ROOF + 0.06 - sag) * math.sin(a), (R_ROOF + 0.06 - sag) * math.cos(a))))
+        grid.append(row)
+    for i in range(nxs * 2):
+        for j in range(na):
+            bm.faces.new((grid[i][j], grid[i + 1][j], grid[i + 1][j + 1], grid[i][j + 1]))
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:])
+    bmesh.ops.solidify(bm, geom=bm.faces[:], thickness=0.04)
+    p.add(bm, [1, 1, 1, 0], mat="hs_cloth", jitter=0.0, sharp=70.0, uv_scale=2.0)
+    rose, cream = lin("#dca0a0"), lin("#f6ecd9")
+    p.bm.faces.ensure_lookup_table()
+    for fi in range(n0, len(p.bm.faces)):
+        f = p.bm.faces[fi]
+        c = rose if int((f.calc_center_median().x - x0r) / ((x1r - x0r) / 9)) % 2 == 0 else cream
+        for lp in f.loops:
+            lp[p.cl] = (c[0], c[1], c[2], 1.0)
+    for sx in (-1, 1):                         # scalloped valance at each end
+        for k in range(9):
+            a = math.pi * (0.03 + 0.94 * (k + 0.5) / 9)
+            p.add(blob((sx * (hx + 0.28), y1 + (R_ROOF + 0.02) * math.sin(a), (R_ROOF + 0.02) * math.cos(a)), (0.03, 0.15, 0.15), 2),
+                  rgb("#dca0a0") if k % 2 == 0 else rgb("#f6ecd9"), mat="hs_cloth", jitter=0.0)
+    # round window on the shop side: brass ring, warm glass, little shutters, flower box
+    wy, wz = 1.85, hz + 0.05
+    ring = [(math.cos(2 * math.pi * k / 28) * 0.44, wy + math.sin(2 * math.pi * k / 28) * 0.44) for k in range(28)]
+    inner = [(math.cos(2 * math.pi * k / 28) * 0.34, wy + math.sin(2 * math.pi * k / 28) * 0.34) for k in range(28)]
+    fr = panel_hole(ring, inner, wz - 0.06, wz + 0.05, True, 1, 0.0, 28)
+    bevel(fr, 0.015, 2)
+    p.add(fr, C("brass"), mat="hs_brass", jitter=0.0)
+    p.add(cyl((0, wy, wz - 0.03), (0, wy, wz - 0.01), 0.35, segs=28), C("glow"), mat="hs_glass", jitter=0.0)
+    p.add(span_box(-0.02, 0.02, wy - 0.34, wy + 0.34, wz - 0.02, wz + 0.02, 0.008, 1), C("brass"), mat="hs_brass", jitter=0.0)
+    p.add(span_box(-0.34, 0.34, wy - 0.02, wy + 0.02, wz - 0.02, wz + 0.02, 0.008, 1), C("brass"), mat="hs_brass", jitter=0.0)
+    for sx in (-1, 1):
+        p.add(rbox((0.3, 0.8, 0.04), (sx * 0.64, wy, wz), 0.02, 2, rot=(0, sx * 18, 0)), [1, 1, 1, 0], mat="hs_paint", jitter=0.0)
+    p.add(span_box(-0.55, 0.55, 1.3, 1.44, hz + 0.04, hz + 0.26, 0.03), C("timber"), jitter=0.03)
+    for k in range(9):
+        x = -0.46 + k * 0.115
+        p.add(blob((x, 1.47 + rnd.uniform(0, 0.03), hz + 0.15), (0.07, 0.05, 0.07), 2, 0.1, k), C("leaf" if k % 2 else "leaf_dark"), jitter=0.06)
+        p.add(blob((x + rnd.uniform(-0.02, 0.02), 1.54 + rnd.uniform(0, 0.04), hz + 0.16), (0.04, 0.035, 0.04), 2),
+              C(["flower_pink", "flower_yellow", "flower_white", "flower_lav"][k % 4]), jitter=0.04)
+    # lantern on an iron bracket by the door end
+    lx, ly, lz = hx - 0.25, 2.2, hz + 0.3
+    p.add(tube([(lx, 2.42, hz + 0.02), (lx, 2.5, hz + 0.2), (lx, 2.44, hz + 0.3), (lx, ly + 0.14, lz)], 0.014, 6, True), C("iron"), jitter=0.0)
+    p.add(cyl((lx, ly + 0.1, lz), (lx, ly + 0.14, lz), 0.07, 0.03, 8), C("iron"), jitter=0.0)
+    p.add(cyl((lx, ly - 0.1, lz), (lx, ly - 0.07, lz), 0.06, 0.07, 8), C("iron"), jitter=0.0)
+    p.child("Flame").add(blob((lx, ly, lz), (0.06, 0.09, 0.06), 2), C("glow"), mat="hs_fire", jitter=0.0)
+    # wheels (pivot on the axle; axle along Z)
+    k = 0
+    for sx in (-1.4, 1.4):
+        for sz in (-1, 1):
+            k += 1
+            cx, cy, cz = sx, 0.72, sz * (hz + 0.2)
+            w = p.child("Wheel_%d" % k)
+            w.origin = (cx, cy, cz)
+            w.add(tube([(cx + math.cos(a) * 0.62, cy + math.sin(a) * 0.62, cz) for a in [2 * math.pi * i / 28 for i in range(29)]], 0.085, 8, False, up=(0, 0, 1)),
+                  C("timber"), jitter=0.0)
+            w.add(tube([(cx + math.cos(a) * 0.7, cy + math.sin(a) * 0.7, cz) for a in [2 * math.pi * i / 28 for i in range(29)]], 0.035, 6, False, flat=2.2, up=(0, 0, 1)),
+                  C("iron"), jitter=0.0)
+            w.add(cyl((cx, cy, cz - 0.12), (cx, cy, cz + 0.12), 0.13, 0.11, 14), C("timber_dark"), jitter=0.0)
+            w.add(blob((cx, cy, cz + sz * 0.13), (0.06, 0.06, 0.04), 2), C("brass"), mat="hs_brass", jitter=0.0)
+            for i in range(8):
+                a = 2 * math.pi * i / 8
+                w.add(cyl((cx + math.cos(a) * 0.1, cy + math.sin(a) * 0.1, cz), (cx + math.cos(a) * 0.6, cy + math.sin(a) * 0.6, cz), 0.04, 0.03, 8),
+                      C("timber_light"), mat="hs_pine", jitter=0.03)
+        p.add(cyl((sx, 0.72, -hz - 0.2), (sx, 0.72, hz + 0.2), 0.05, segs=8), C("iron"), jitter=0.0)
+    return p
+
+
 def flipped(fn):
     """Turn a piece 180 deg about Y: catalogue furniture faces +Z like the KayKit set it replaces."""
     def run():
@@ -631,6 +760,7 @@ def all_jobs():
         "furn_dresser": flipped(build_dresser), "furn_armchair": flipped(build_armchair),
         "decor_curtains": build_curtains, "decor_plant": build_plant, "decor_basket": build_basket,
         "decor_clock": build_clock, "decor_bedside": build_bedside,
+        "prop_merchant_wagon": build_merchant_wagon,
     }
 
 

@@ -191,17 +191,20 @@ static func has_piece(name: String) -> bool:
 ## Kit furniture/decor for other systems (Farm build mode, shop previews, icons): textured like the house,
 ## painted parts in the default teal. Accepts a kit name or a res:// path into the housing folder. null if missing.
 static func furniture(name_or_path: String, paint := Color(0.243, 0.494, 0.525), plaster := Color(0.96, 0.92, 0.84)) -> Node3D:
-	var n := piece(name_or_path.get_file().get_basename())
+	var n := piece(name_or_path if name_or_path.begins_with(KIT_DIRS[1]) else name_or_path.get_file().get_basename())
 	if n:
 		set_tints(n, paint, plaster)
 	return n
 
+## Folders whose GLBs use the kit's hs_* materials (housing kit + the Interiors team's fixtures).
+const KIT_DIRS := ["res://assets/custom/housing/", "res://assets/custom/interiors/"]
+
 static func is_kit_path(path: String) -> bool:
-	return path.begins_with(DIR)
+	return path.begins_with(KIT_DIRS[0]) or path.begins_with(KIT_DIRS[1])
 
 static func piece(name: String) -> Node3D:
 	_ensure_mats()
-	var path := DIR + name + ".glb"
+	var path := name if name.begins_with("res://") else DIR + name + ".glb"
 	if not _scenes.has(path):
 		_scenes[path] = load(path) if ResourceLoader.exists(path) else null
 	var ps: PackedScene = _scenes[path]

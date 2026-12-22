@@ -453,6 +453,11 @@ def _to_object(p, parent=None):
     bpy.context.scene.collection.objects.link(ob)
     if parent:
         ob.parent = parent
+    org = getattr(p, "origin", None)      # optional pivot (Godot space) for parts that turn, e.g. wheels
+    if org is not None:
+        ob_org = G2B @ Vector(org)
+        me.transform(Matrix.Translation(-ob_org))
+        ob.location = ob_org
     for c in p.children:
         _to_object(c, ob)
     return ob

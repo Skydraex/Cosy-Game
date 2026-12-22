@@ -63,7 +63,7 @@
  "fence_gate": "res://assets/custom/farm/fence_gate.glb",
  "chest": "res://assets/custom/farm/chest.glb",
  "workbench": "res://assets/custom/farm/workbench.glb",
- "cooking_station": "res://assets/kaykit/restaurant/stove_single.gltf",
+ "cooking_station": "res://assets/custom/interiors/range.glb",
  "scarecrow": "res://assets/custom/farm/scarecrow.glb",
  "lamp_post": "res://assets/custom/farm/lamp_post.glb",
  "bed": "res://assets/custom/housing/furn_bed.glb",
