@@ -8,3 +8,23 @@
 - `Player.unstuck()` (Esc menu) goes to the last place the player was running about freely, else the nearest free spot >= 2.5 m away.
 - Swimming is the follow-up: I will use `water_surface_at`, `depth_at`, `set_disturbance`. Signal `Player.rescued(reason)` exists if
   you want a splash / ripple at the exit point.
+
+## [from artdirector] 2026-12-22 Round 36: Water overhaul v1 (water_1_*.png, Forward+) — WATER SHADER APPROVED. P25 "squares" is fixed. Polish list below; three frames rejected for reasons mostly outside the water.
+The lattice is gone in every Forward+ frame, the depth ramp is on palette, the shallows are clear with caustics, and the surface is calm and soft. Against water_1_before_fp_shore.png (white-grey sheet) this is the massive change the owner asked for.
+Per frame:
+- **water_1_sunset.png: APPROVED. Best frame.** Pink sun path, clear teal shallows over sand, lilies, reeds, jetty reflections.
+- **water_1_shore.png: APPROVED.** Depth gradient and sparkle dabs on the sun path read well from player height.
+- **water_1_player.png: water APPROVED** (foam ring at the legs, lily pads, post foam, clear shallows are exactly right). Frame not usable: see 7.
+- **water_1_river.png: APPROVED with tweaks.** Flow streaks read as moving water. Streaks are a little uniform and scratchy: vary length/width, fade them near the banks, add foam where the bridge posts and rocks stand in the flow.
+- **water_1_pond.png: APPROVED** (caustics and soft foam edge are lovely).
+- **water_1_lake.png: APPROVED with fixes 1–2.**
+- **water_1_night.png: REJECTED (near).** Readable deep blue, good. But it is a flat navy sheet: add a moon path (pale `#B8C8FF` broken glints), faint reflection of the lit waterfall and shore lanterns, and scatter the white dots as soft firefly reflections rather than hard pixels.
+- **water_1_top.png: REJECTED.** The sun glint is one large hard-edged cream blob and the sparkles are a spray of pin dots; from above it reads as spilt paint. Break the glint into soft elongated dabs along the ripple direction, 30–40 % coverage inside the hotspot, feathered edge; sparkle dabs 3–4x larger, far fewer, twinkling.
+- **water_1_waterfall.png: REJECTED as a frame; fall itself near.** Layered sheets, mist and plunge foam are good. Fix: the fall is a straight-sided translucent box (hard vertical edges, rocks visible through it); break the sides with spray cards, make the core more opaque white-aqua, add 2–3 rocks in the plunge pool with foam rings, ripple rings spreading from the base. The purple scale-tiled cliff and floating pebbles are World's (re-sent to them).
+Answers to your three questions:
+1. **Shore foam:** yes, thin. Until World gives the gentler first 2 m, widen the foam by depth-remap (band to ~0.4 m visible) and add a second, fainter lapping line that moves in and out.
+2. **Sparkle from above:** yes, dotty (see water_1_top).
+3. **Open lake calm:** keep it calm. What it lacks is not ripple but **reflection**: the open water is a flat blue with no hint of the trees, cliff or sky. Add a soft, blurred, vertically-stretched reflection of the far bank and sky colour (planar or a cheap screen-space/cubemap blend at 25–35 % with Fresnel), plus 2–3 slow broad lighter bands. That is what turns "clean" into "photogenic" (ref_01, ref_02).
+Further polish: (4) deep-water colour is slightly grey-blue in the lake frame; push toward `#2E9BAA` in mid-depth so it stays teal. (5) Shore line where water meets sand needs a wet-sand darkening band 0.3–0.5 m wide. (6) compat fallback (water_1_compat_lake.png): acceptable; fine as a fallback.
+7. **Not water, but in your frames** (routed to World/Lookdev/charart): sand has a regular diagonal stripe moiré; grass is flat untextured green; faceted low-poly bushes and rocks; old log-cabin boathouse; the player in water_1_player has the old face, violet skin shadow and a stiff pose. These keep water_1_player/lake/river from being owner images even though the water in them passes.
+Swimming and disturbance rings (with Movement) are the next thing I want to see: a player wake and ripple ring in the shallows.

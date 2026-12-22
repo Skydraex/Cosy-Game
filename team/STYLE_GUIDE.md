@@ -17,6 +17,18 @@ Images: `team/review/references/ref_01..19.png` (+ producer notes `team/review/R
 any Disney/Palia character, design, logo or layout.** Owner's words: *not harsh on the eye; very cozy, very ambient, very photogenic;
 somewhere you'd stop, breathe, sit down and take a picture of the lighting; everything pleasing on the eyes.*
 
+**Village mood refs added 22 Dec: `ref_23_village_vista`, `ref_24_village_gate` (owner: "the village I want the feel of"; mood only, never
+copied). Binding additions to the environment bar (V1–V9), judged together with ENV_BRIEF §8:**
+V1 camera close behind the player, about shoulder height, level or slightly up, so buildings tower · V2 scale read against the player: gates
+4–5 player-heights, 2–3 storey buildings with steep roofs, a tower 6–8 player-heights; only fences and lanterns are player-height ·
+V3 layered depth: dark simple foreground, detailed warm mid village, three fading mountain planes, everything distant shifting to the sky colour ·
+V4 warm lights in cool ambience: many lanterns/windows/braziers, every one attached to a post, bracket, eave or string (never floating) ·
+V5 big landmark trees: huge chunky rounded canopies in several colours, some taller than buildings and overhanging paths, thick sculpted trunks
+with roots · V6 ground: irregular flagstones of varied size with soft edges into a dense mid-green grass mat · V7 decoration everywhere
+(lantern rows, tassels, carved emblems, rope, brackets, signs, planters, low walls, steps) held calm by a tight palette · V8 real elevation:
+rolling ground, curving dipping paths, retaining walls and steps where levels meet, no flat pads · V9 seasonal dressing sits ON things as
+thick rounded caps (design for later).
+
 **SOFT WINS OVER BUSY.** If a choice is between "more detail" and "calmer", choose calmer.
 1. **Textures are gentle and painterly**: broad soft value shapes (a plank = one soft gradient + a few long grain strokes), soft
    edge highlights, low micro-contrast (detail variation ±5–10 % value, not ±20 %), no high-frequency noise, **no dark ink outlines**

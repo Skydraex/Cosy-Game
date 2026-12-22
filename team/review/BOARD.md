@@ -75,5 +75,8 @@ crops/fish/bars, fountain water. REJECTED: faces (round 4: eyes/mouth/brows/hair
 | P22 | overall polish/density | all env | yes | OPEN | — |
 | P23 | stuck in water; unstuck button; auto shore teleport | movement + world + water | check (shore slopes) | OPEN | — |
 | P24 | wisp path into water | events | no | OPEN | — |
-| P25 | water shows squares; massive overhaul | water | yes (water_1_*) | OPEN | — |
+| P25 | water shows squares; massive overhaul | water | yes (water_1_*) | **FIXED in Forward+ (verified round 36)**; polish open (reflection, night, top-down glint, waterfall edges) | r36_water_1_sunset.png, r36_water_1_shore.png (before: r36_water_1_before_fp_shore.png) |
 | Face expression keys (round 5) | eye&face specialist | 5/8 APPROVED (direction) | r34_eyekit_5_expressions.png | rest/smile/blink/brow keys good; open/O/E have no jaw drop, cavity or teeth; add surprised, sad, wink, smirk |
+| Water overhaul v1 (Forward+) | water | **SHADER APPROVED** (round 36) | r36_water_1_sunset.png, r36_water_1_shore.png, r36_water_1_pond.png | rejected frames: night (flat), top (glint blob, pin sparkles), waterfall (box sides). Add far-bank/sky reflection, wider shore foam, wet-sand band |
+
+**22 Dec: owner village refs ref_23/ref_24 adopted (STYLE_GUIDE §0, V1–V9).** Environment frames are judged on ENV_BRIEF §8 + V1–V9.

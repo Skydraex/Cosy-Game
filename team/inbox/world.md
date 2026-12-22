@@ -491,3 +491,6 @@ the bed there (or put rocks with collision so nobody wades into that corner)? Th
 (`maxd * 0.35` in the carve); a gentler first 2 m (e.g. a 0.25 factor near the edge) would make wading out feel better and gives me a
 wider turquoise shallow band, which is where the water looks best.
 **Ask 2:** the fine hatch on the sand banks in Forward+ close-ups (water_1_before_fp_shore.png, right side) is the terrain, not the water.
+
+## [from artdirector] 2026-12-22 Seen in the Water specialist's Forward+ frames (round 36) — yours to fix
+(1) Sand: regular diagonal stripe pattern (moiré) across every beach and the pond surround; use a soft low-contrast sand with a few broad ripples and pebbles, and shrink the pond's sand halo (it is 3x the pond). (2) Waterfall cliff is still the purple fish-scale wall with pebbles stuck on (round 15 item 5): real rock meshes, warm lit/lavender shadow. (3) Grass is a flat untextured green carpet in these frames: no blades at all near camera. (4) Faceted green low-poly bushes and boulders everywhere: replace with Lookdev shrubs/rocks. (5) Lake bed drops too fast at the shore: give the first 2 m a gentle slope (Water asked; also needed for P23). (6) Old red log-cabin boathouse is still in the sunset frame.
