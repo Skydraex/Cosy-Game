@@ -39,6 +39,34 @@ def skin_mats():
 
 
 V2 = "/home/claude/hearthvale/assets/custom/characters/v2"
+
+
+def kit_face(build):
+    """Show the in-game eye/face kit head instead of the old body head (AD: never render on the old face)."""
+    path = f"{V2}/kits/face/face_{build}.glb"
+    if not os.path.exists(path):
+        return
+    for o in bpy.data.objects:
+        if o.type == "MESH" and (o.name == "Body_Head" or o.name.startswith(("Brows", "Eye", "Liner"))):
+            o.hide_render = True
+    for p in (path, f"{V2}/kits/eyes/eyes_{build}.glb"):
+        if not os.path.exists(p):
+            continue
+        before = set(bpy.data.objects)
+        bpy.ops.import_scene.gltf(filepath=p)
+        new = [o for o in bpy.data.objects if o not in before]
+        for o in new:
+            if o.type == "ARMATURE":
+                for c in o.children:
+                    mw = c.matrix_world.copy()
+                    c.parent = None
+                    c.matrix_world = mw
+                bpy.data.objects.remove(o, do_unlink=True)
+        for o in [o for o in bpy.data.objects if o not in before and o.type == "MESH"]:
+            for m in list(o.modifiers):
+                o.modifiers.remove(m)
+            if o.name.startswith("Icosphere"):
+                o.hide_render = True
 ROLE_COL = {"top": {"primary": (0.30, 0.42, 0.26), "secondary": (0.80, 0.70, 0.52)},
             "hat": {"primary": (0.72, 0.52, 0.26), "secondary": (0.55, 0.14, 0.12)}}
 
@@ -179,7 +207,9 @@ def main():
     samples = int(os.environ.get("SAMPLES", "48"))
     views = os.environ.get("VIEWS", "front,34,side,back").split(",")
     for name in args[1:]:
-        bpy.ops.wm.open_mainfile(filepath=f"{HERE}/cache/{name}.blend")
+        bpy.ops.wm.open_mainfile(filepath=f"{os.environ.get('HK_CACHE', HERE + '/cache')}/{name}.blend")
+        if os.environ.get("KITFACE", "1") == "1":
+            kit_face(name.split("_", 1)[0])
         for o in list(bpy.data.objects):
             if o.type == "MESH" and o.name in ("Body",) and os.environ.get("HEADONLY"):
                 pass

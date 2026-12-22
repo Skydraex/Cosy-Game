@@ -26,7 +26,7 @@ from mathutils.bvhtree import BVHTree
 
 ROOT = "/home/claude/hearthvale"
 CACHE = ROOT + "/tools/charart/cache"
-KIT = ROOT + "/assets/custom/characters/v2/kits/hair"
+KIT = os.environ.get("HK_KIT", ROOT + "/assets/custom/characters/v2/kits/hair")   # HK_KIT=/tmp/x for scratch builds
 
 
 def finish():

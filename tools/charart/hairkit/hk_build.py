@@ -9,7 +9,7 @@ import hk_core as K
 import hk_styles as ST
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-CACHE = HERE + "/cache"
+CACHE = os.environ.get("HK_CACHE", HERE + "/cache")
 PREVIEW_COLORS = {"long_waves": (0.11, 0.04, 0.02), "long_curls": (0.24, 0.11, 0.05), "swept_undercut": (0.62, 0.62, 0.66),
                   "bob_fringe": (0.10, 0.055, 0.035), "braided_pigtails": (0.55, 0.20, 0.06), "messy_bun": (0.45, 0.13, 0.05),
                   "curly_crop": (0.06, 0.035, 0.025), "shoulder_straight": (0.72, 0.50, 0.22)}
