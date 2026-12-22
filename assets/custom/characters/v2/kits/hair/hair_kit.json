@@ -829,6 +829,90 @@
     "max_out": 0.012
    },
    "spring_default": true
+  },
+  {
+   "variants": {
+    "child": {
+     "file": "child/tousled_crop.glb",
+     "hat_file": "child/tousled_crop_hat.glb"
+    },
+    "elder": {
+     "file": "elder/tousled_crop.glb",
+     "hat_file": "elder/tousled_crop_hat.glb"
+    },
+    "soft": {
+     "file": "soft/tousled_crop.glb",
+     "hat_file": "soft/tousled_crop_hat.glb"
+    },
+    "sturdy": {
+     "file": "sturdy/tousled_crop.glb",
+     "hat_file": "sturdy/tousled_crop_hat.glb"
+    }
+   },
+   "id": "tousled_crop",
+   "label": "Tousled Crop",
+   "long": false,
+   "locks": 37,
+   "tris": 20000,
+   "file": "tousled_crop.glb",
+   "hat_file": "tousled_crop_hat.glb",
+   "sway": "rigid"
+  },
+  {
+   "variants": {
+    "child": {
+     "file": "child/side_part.glb",
+     "hat_file": "child/side_part_hat.glb"
+    },
+    "elder": {
+     "file": "elder/side_part.glb",
+     "hat_file": "elder/side_part_hat.glb"
+    },
+    "soft": {
+     "file": "soft/side_part.glb",
+     "hat_file": "soft/side_part_hat.glb"
+    },
+    "sturdy": {
+     "file": "sturdy/side_part.glb",
+     "hat_file": "sturdy/side_part_hat.glb"
+    }
+   },
+   "id": "side_part",
+   "label": "Short Side Part",
+   "long": false,
+   "locks": 32,
+   "tris": 20000,
+   "file": "side_part.glb",
+   "hat_file": "side_part_hat.glb",
+   "sway": "rigid"
+  },
+  {
+   "variants": {
+    "child": {
+     "file": "child/pixie.glb",
+     "hat_file": "child/pixie_hat.glb"
+    },
+    "elder": {
+     "file": "elder/pixie.glb",
+     "hat_file": "elder/pixie_hat.glb"
+    },
+    "soft": {
+     "file": "soft/pixie.glb",
+     "hat_file": "soft/pixie_hat.glb"
+    },
+    "sturdy": {
+     "file": "sturdy/pixie.glb",
+     "hat_file": "sturdy/pixie_hat.glb"
+    }
+   },
+   "id": "pixie",
+   "label": "Pixie",
+   "long": false,
+   "locks": 33,
+   "tris": 18000,
+   "file": "pixie.glb",
+   "hat_file": "pixie_hat.glb",
+   "sway": "rigid"
   }
  ]
 }

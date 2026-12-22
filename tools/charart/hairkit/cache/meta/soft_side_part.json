@@ -1,0 +1,9 @@
+{
+ "id": "side_part",
+ "label": "Short Side Part",
+ "long": false,
+ "locks": 32,
+ "tris": 20000,
+ "file": "soft/side_part.glb",
+ "hat_file": "soft/side_part_hat.glb"
+}

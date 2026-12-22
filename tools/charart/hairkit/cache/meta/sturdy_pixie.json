@@ -1,0 +1,9 @@
+{
+ "id": "pixie",
+ "label": "Pixie",
+ "long": false,
+ "locks": 33,
+ "tris": 18000,
+ "file": "sturdy/pixie.glb",
+ "hat_file": "sturdy/pixie_hat.glb"
+}

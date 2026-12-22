@@ -553,6 +553,112 @@ def shoulder_straight(H, rng):
     return dict(locks=L, cap=mask_peak, budget=20000)
 
 
+# ------------------------------------------------------------------ 9-11. short styles with volume (villagers, AD round 65)
+def _short_lock(H, root, tip, lift, width, rng, layer=1.0, flick=0.0, n=8, tone=None, twist=None):
+    """One chunky short lock: rises off the scalp (`lift` m at mid-length) and lands at `tip` (az, el, off).
+    `flick` lifts the last third outward (tousled ends)."""
+    pts = []
+    d0, d1 = adir(*root[:2]), adir(*tip[:2])
+    for k in range(n):
+        u = k / (n - 1)
+        off = root[2] + (tip[2] - root[2]) * u + lift * math.sin(PI * min(1.0, u * 1.15)) ** 0.8
+        if u > 0.65:
+            off += flick * ((u - 0.65) / 0.35) ** 2
+        pts.append(H.Sd(slerp(d0, d1, u), off))
+    return Lock(pts, width, flat=0.55, twist=twist if twist is not None else jitter(rng, 0.35), groove=0.16,
+                layer=layer, tip=2.6, swell=0.2, root_w=0.85, tip_round=0.7, tip_min=0.007, spacing=0.011, tone=tone)
+
+
+def _under_mass(H, rng, n=8, el_end=None):
+    """Dark, wide under-locks from the crown out to the hairline: no scalp shows between the top locks."""
+    L = []
+    for i in range(n):
+        az = -180 + 360 * i / n + jitter(rng, 8)
+        e1 = (el_end if el_end is not None else hairline(az, FULL)) + 4
+        L.append(Lock(arc(H, 180, 70, az, e1, -0.003, 0.004, n=6, bulge=0.012), 0.11, flat=0.3, layer=0.1, tip=5.0,
+                      tone=-0.5, tip_round=0.8, groove=0.0))
+    return L
+
+
+def tousled_crop(H, rng):
+    """Short tousled crop: chunky locks radiate from a crown whorl, lifted, ends flicking up and out; a broken fringe."""
+    L = _under_mass(H, rng)
+    whorl = (178.0, 66.0)
+    for i in range(16):
+        az = -180 + 360 * (i + 0.5) / 16 + jitter(rng, 6)
+        front = abs(((az + 180) % 360) - 180) < 50
+        e_end = hairline(az, FULL) + (rng.uniform(-6, 2) if front else rng.uniform(-6, 0))
+        root = (whorl[0] + jitter(rng, 10), whorl[1] + jitter(rng, 4), -0.003)
+        L.append(_short_lock(H, root, (az, e_end, 0.006), 0.022 + 0.01 * rng.random(), 0.07 + jitter(rng, 0.008), rng,
+                             layer=0.7 + 0.3 * rng.random(), flick=0.0 if front else 0.012))
+    # top layer: shorter locks over the crown, lifted most (volume)
+    for i in range(9):
+        az = -160 + 320 * i / 8 + jitter(rng, 8)
+        L.append(_short_lock(H, (whorl[0] + jitter(rng, 12), whorl[1] + jitter(rng, 4), -0.002),
+                             (az, 30 + rng.uniform(-6, 8), 0.016), 0.03, 0.075, rng, layer=1.0, flick=0.01))
+    # broken fringe: 4 pieces of different length falling forward over the forehead
+    for j, (az, el) in enumerate(((-22, 9), (-6, 4), (10, 11), (26, 7))):
+        L.append(_short_lock(H, (az * 0.3, 52, -0.002), (az, el + jitter(rng, 2), 0.01), 0.02, 0.058, rng, layer=1.0,
+                             flick=-0.004))
+    return dict(locks=L, cap=mask_full, budget=20000, root=0.6)
+
+
+def side_part(H, rng):
+    """Short side-part: a clear parting on the left, chunky locks combed over to the right with height at the front,
+    tidy but not flat; tapered sides and nape that break into short pieces at the hairline."""
+    L = _under_mass(H, rng)
+    gam = -32.0
+    # top: from the parting over the crown to the right side and back
+    for i in range(9):
+        u = i / 8.0
+        ra, re = sag(22 + 92 * u, gam)
+        ta = 80 + 80 * u + jitter(rng, 4)
+        te = hairline(ta, FULL) - 2 + jitter(rng, 3)
+        lift = (0.03 if i < 3 else 0.022) * (1.0 if i % 2 == 0 else 0.8)
+        L.append(_short_lock(H, (ra, re, -0.003), (ta, te, 0.007), lift, 0.075 + jitter(rng, 0.006), rng,
+                             layer=0.75 + 0.25 * (i % 2 == 0), twist=0.35 * (1 if i % 2 else -1)))
+    # the short side of the parting: combed down and back
+    for j in range(4):
+        u = j / 3.0
+        ra, re = sag(26 + 70 * u, gam - 6)
+        ta = -78 - 70 * u
+        L.append(_short_lock(H, (ra, re, -0.003), (ta, hairline(ta, FULL) - 2 + jitter(rng, 3), 0.006), 0.014, 0.07, rng,
+                             layer=0.7))
+    # nape and sides: short tapered pieces, staggered ends
+    for i in range(10):
+        az = 100 + 160 * i / 9 + jitter(rng, 5)
+        L.append(_short_lock(H, (180 + jitter(rng, 30), 40, -0.002), (az, hairline(az, FULL) + rng.uniform(-7, 0), 0.004),
+                             0.01, 0.065, rng, layer=0.6 + 0.3 * rng.random()))
+    # front swoop: the signature lock lifting off the parting over the forehead
+    ra, re = sag(20, gam)
+    L.append(_short_lock(H, (ra, re, -0.003), (42, 14, 0.016), 0.038, 0.085, rng, layer=1.0, twist=0.5))
+    return dict(locks=L, cap=mask_full, budget=20000, root=0.58)
+
+
+def pixie(H, rng):
+    """Pixie: close at the back and sides, soft volume on top, long wispy-but-chunky fringe swept to one side, little
+    pointed pieces in front of the ears and at the nape (broken hairline)."""
+    L = _under_mass(H, rng, n=7)
+    for i in range(12):
+        az = 60 + 240 * i / 11 + jitter(rng, 5)
+        L.append(_short_lock(H, (180 + jitter(rng, 25), 62, -0.003), (az, hairline(az, FULL) + rng.uniform(-7, -1), 0.004),
+                             0.012, 0.068, rng, layer=0.6 + 0.3 * rng.random()))
+    # top volume
+    for i in range(7):
+        az = -50 + 100 * i / 6 + jitter(rng, 6)
+        L.append(_short_lock(H, (175 + jitter(rng, 10), 64, -0.002), (az * 0.8, 44 + rng.uniform(-4, 4), 0.02), 0.03, 0.078,
+                             rng, layer=1.0))
+    # swept fringe: 5 pointed pieces from the crown forward and to the right, ends staggered over the brow
+    for j in range(5):
+        az = -30 + 16 * j
+        L.append(_short_lock(H, (az * 0.4, 58, -0.002), (az + 18, 6 - 2.5 * j + jitter(rng, 2), 0.012), 0.024, 0.064,
+                             rng, layer=1.0, flick=0.004))
+    # sideburn points in front of the ears
+    for sgn in (-1, 1):
+        L.append(_short_lock(H, (sgn * 58, 22, -0.002), (sgn * 74, -10, 0.006), 0.006, 0.05, rng, layer=0.9))
+    return dict(locks=L, cap=mask_full, budget=18000, root=0.6)
+
+
 STYLES = {
     # id: (recipe, label, long hair? (spring chain candidate))
     "long_waves": (long_waves, "Long Waves", True),
@@ -563,6 +669,9 @@ STYLES = {
     "messy_bun": (messy_bun, "Messy Bun", True),
     "curly_crop": (curly_crop, "Curly Crop", False),
     "shoulder_straight": (shoulder_straight, "Shoulder Straight", True),
+    "tousled_crop": (tousled_crop, "Tousled Crop", False),
+    "side_part": (side_part, "Short Side Part", False),
+    "pixie": (pixie, "Pixie", False),
 }
 
 

@@ -1,0 +1,9 @@
+{
+ "id": "tousled_crop",
+ "label": "Tousled Crop",
+ "long": false,
+ "locks": 37,
+ "tris": 20000,
+ "file": "elder/tousled_crop.glb",
+ "hat_file": "elder/tousled_crop_hat.glb"
+}

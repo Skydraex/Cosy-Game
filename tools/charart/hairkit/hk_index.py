@@ -24,7 +24,8 @@ for p in sorted(glob.glob(HERE + "/cache/meta/*.json")):
     else:
         s = styles.setdefault(d["id"], {"variants": {}})
         s.setdefault("variants", {})[build] = {k: d[k] for k in ("file", "hat_file", "spring_file") if k in d}
-order = ["long_waves", "long_curls", "swept_undercut", "bob_fringe", "braided_pigtails", "messy_bun", "curly_crop", "shoulder_straight"]
+order = ["long_waves", "long_curls", "swept_undercut", "bob_fringe", "braided_pigtails", "messy_bun", "curly_crop", "shoulder_straight",
+         "tousled_crop", "side_part", "pixie"]
 out = {
     "version": 2,
     "owner": "hairkit (tools/charart/hairkit)",
