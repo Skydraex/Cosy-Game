@@ -17,6 +17,8 @@ class LabWorld extends Node3D:
 		return []
 	func water_kind_at(_x: float, _z: float) -> String:
 		return "lake"
+	func water_surface_at(_x: float, _z: float) -> float:
+		return Layout.WATER_Y
 
 ## Host-side stand-in for ResourceManager (same calls the nodes make).
 class LabManager extends Node:
@@ -57,6 +59,16 @@ func _ready() -> void:
 			var kv := a.substr(2).split("=", true, 1)
 			args[kv[0]] = kv[1] if kv.size() > 1 else "1"
 	_build_world()
+	# a stand-in for /root/Main/WorldRoot/World so the Player's water logic (wading, swimming) works in the lab
+	var main := Node.new()
+	main.name = "Main"
+	var wr := Node3D.new()
+	wr.name = "WorldRoot"
+	var lw := LabWorld.new()
+	lw.name = "World"
+	wr.add_child(lw)
+	main.add_child(wr)
+	get_tree().root.add_child.call_deferred(main)
 	_run.call_deferred()
 
 func _build_world() -> void:
@@ -243,6 +255,8 @@ func _run() -> void:
 		await _mine(out)
 	if "fish" in only:
 		await _fish(out)
+	if "swim" in only:
+		await _swim(out)
 	print("[lab] done")
 	get_tree().quit()
 
@@ -414,3 +428,50 @@ func _rarity(out: String, fm: FishingManager) -> void:
 		sheet.blit_rect(img, Rect2i(Vector2i.ZERO, CELL), Vector2i(i * CELL.x, 0))
 	sheet.save_png(out + "/skillfeel_fish_rarity.png")
 	print("[lab] saved rarity sheet (%d)" % sheet2.size())
+
+# ------------------------------------------------------------------ swimming: treading water, then breaststroke
+func _swim(out: String) -> void:
+	print("[lab] swim clips: ", CharacterModel.has_animation("hv/swim_idle"), " ", CharacterModel.has_animation("hv/swim_forward"), "  can_swim=", player.call("_can_swim"))
+	if args.has("body"):
+		var ap := CharacterModel.default_appearance()
+		ap["body"] = String(args.body)
+		player.set_appearance(ap)
+		await wait(0.5)
+	player.global_position = Vector3(0, 0.05, -3.0)
+	player.velocity = Vector3.ZERO
+	player.face_towards(Vector3(0, 0, -30))
+	await wait(0.6)
+	tag = "swim  walking in"
+	start_rec()
+	var got_in := -1.0
+	var go := -1.0
+	Input.action_press("move_forward")
+	while rec_t < 16.0:
+		await get_tree().process_frame
+		var p := player.global_position
+		_view(p + Vector3(4.4, Layout.WATER_Y - p.y + 1.5, -1.2), Vector3(p.x, Layout.WATER_Y + 0.1, p.z), 46.0)
+		var swimming: bool = player.is_swimming()
+		if swimming and got_in < 0.0:
+			got_in = rec_t
+			mark("in")
+			Input.action_release("move_forward")
+			tag = "swim  treading water"
+		if got_in >= 0.0 and go < 0.0 and rec_t > got_in + 3.0:
+			go = rec_t
+			mark("go")
+			Input.action_press("move_forward")
+			tag = "swim  breaststroke"
+		if go >= 0.0 and rec_t > go + 4.2:
+			break
+	Input.action_release("move_forward")
+	print("[lab] swim: in=%.2f go=%.2f swimming=%s speed=%.2f y=%.2f fx=%s" % [got_in, go, player.is_swimming(), float(player.net_speed), player.global_position.y, player.get_node_or_null("WaterSwimFx") != null])
+	if got_in < 0.0:
+		print("[lab] FAIL: never entered the swim state")
+		return
+	DirAccess.make_dir_recursive_absolute(out + "/swim_frames")
+	var fi := 0
+	for f in frames:
+		if float(f.t) >= got_in - 0.8:
+			(f.img as Image).save_png(out + "/swim_frames/f%03d.png" % fi)
+			fi += 1
+	save_sheet([got_in - 0.5, got_in + 0.1, got_in + 0.9, got_in + 1.7, got_in + 2.5, go + 0.5, go + 1.0, go + 1.5, go + 2.0, go + 2.5, go + 3.2, go + 4.0], out + "/skillfeel_swim.png")

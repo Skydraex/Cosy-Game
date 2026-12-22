@@ -137,6 +137,18 @@ world surfaces (`Hand(world=True)`: seat, counter) stay put; strides × leg leng
   `HV_SKEL_PATH`). Verified end-to-end on a 1.82 m stand-in (`tools/anim/testrig/`, output in `tools/anim/out/`).
 - Blinks: recommended procedurally in Player (random timer on the `Eyes` `blink` blend shape); clips don't key eyes yet.
 
+## Added 22 Dec (Skill-feel as animator)
+| clip | length s | loop | notes |
+|---|---|---|---|
+| `idle` | 5.0 | loop | Hand-made standing idle: feet under the hips, relaxed hanging arms, slow weight shift. Hips height is constant (no bob). Picked by `MovementTuning.idle_clips`. |
+| `swim_idle` | 2.4 | loop | Treading water upright, sculling arms, gentle kick. Player floats the feet `swim_float_depth` below the surface (scaled per build). |
+| `swim_forward` | 1.6 | loop | Calm breaststroke: glide, out-sweep, in-sweep, kick (event `kick`). About 2.6 m/s. |
+| `sit_table_idle` | 6.0 | loop | Seat 0.46 m, table top 0.76 m, forearms on the top (world-fixed hands), feet under the chair. Placement as `sit_bench_idle`. |
+`jog` and `walk_happy` have new arms (relaxed open hands, soft elbows, swing from the shoulder with a small lag); `axe_chop_2h` winds up
+over the right shoulder; `pickaxe_strike` hits at about 0.85 m. Pose coordinates in `tools/anim/hvanim/clips` are in the AUTHORING space
+(KayKit proportions: a hanging hand is at about 0.61, shoulders at 1.15), remapped per rig; world-fixed and seated keys are in metres.
+Check any clip on all builds with `tests/anim_build_probe.tscn` (headless; prints hips and head per build).
+
 ## Catch showcase clips (DESIGN v14, Skill-feel)
 `fish_lift` → `fish_present` → `fish_present_hold` → `fish_tuck`: the fish model is not a held item; the game places it between the
 two hand slots each frame (`src/fishing/fishing_showcase.gd`), lying across the body so the camera sees its side. All four keep the

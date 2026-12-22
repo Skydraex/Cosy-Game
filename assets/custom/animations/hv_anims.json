@@ -410,6 +410,13 @@
     "notes": "Rock forward onto the hands and pop back up.",
     "replaces": "Sit_Floor_StandUp"
   },
+  "sit_table_idle": {
+    "held": "",
+    "length": 6.0,
+    "loop": true,
+    "notes": "Loop: seated at a table (seat 0.46 m, top 0.76 m), forearms resting on the top about 0.4 m in front of the hips, feet tucked under the chair; looks around, taps a finger twice. Same placement as sit_bench_idle.",
+    "replaces": ""
+  },
   "sweep": {
     "held": "",
     "length": 1.39999997615814,

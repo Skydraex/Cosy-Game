@@ -366,6 +366,14 @@ func visual_position() -> Vector3:
 func is_airborne() -> bool:
 	return net_air == 1
 
+## How far below the surface the feet float. The tuning value is for the slim adult (water line at the upper chest);
+## shorter builds float higher by their hip-height ratio, or the child would swim with its face under water.
+func _float_depth() -> float:
+	var k := 1.0
+	if model and model.skeleton:
+		k = clampf(model.skeleton.motion_scale, 0.5, 1.1)
+	return float(tune.swim_float_depth) * k
+
 func is_swimming() -> bool:
 	return net_air == 3
 
@@ -584,7 +592,7 @@ func _local_physics(delta: float) -> void:
 	if on_floor: _jumped = false
 	if _swimming:
 		# afloat: no gravity, the body eases to the float line with a slow bob; no jumping
-		var float_y := _water_surface(global_position) - float(t.swim_float_depth) + sin(Time.get_ticks_msec() * 0.0021) * 0.025
+		var float_y := _water_surface(global_position) - _float_depth() + sin(Time.get_ticks_msec() * 0.0021) * 0.025
 		velocity.y = clampf((float_y - global_position.y) * 5.0, -3.0, 2.0)
 		_jump_buf = 0.0
 		_jumped = false
@@ -854,13 +862,13 @@ func _update_swim_state(can_swim: bool) -> void:
 	var surface := _water_surface(p)
 	var deep := _is_deep_water(p)
 	if not _swimming:
-		if deep and p.y <= surface - float(tune.swim_float_depth) + 0.12:
+		if deep and p.y <= surface - _float_depth() + 0.12:
 			_swimming = true
 			_swim_exit_t = 0.0
 			if _busy: cancel_action()
 	else:
 		var bed := _ground_height(p, -INF)
-		if not deep or (bed > -INF and bed >= surface - float(tune.swim_float_depth) - 0.05):
+		if not deep or (bed > -INF and bed >= surface - _float_depth() - 0.05):
 			_swim_exit_t += get_physics_process_delta_time()
 			if _swim_exit_t > 0.12: _swimming = false
 		else:
