@@ -17,13 +17,57 @@ const MODEL_SITE := {"blacksmith": "smithy", "tavern": "tavern", "general_store"
 ## Stages can be switched off here while they are being built.
 const ENABLED := {"smithy": true, "tavern": true, "store": true, "tailor": true, "boutique": true}
 
+## Wood palettes (AD r62): three values per room (dark joists, mid floor, lighter furniture), different per building.
+## part -> {kit surface: [albedo, saturation, (texture taken from this surface)]}. Kit surfaces: hs_floor (floor boards),
+## hs_door (ceiling planks), hs_timber (beams, posts, dark furniture parts), hs_wood (wainscot, furniture), hs_pine.
+const PAL_SMITHY := {
+	"ceil": {"hs_door": [Color(0.4, 0.37, 0.37), 0.5], "hs_timber": [Color(0.42, 0.38, 0.38), 0.6]},
+	"walls": {"hs_wood": [Color(0.5, 0.45, 0.43), 0.6], "hs_timber": [Color(0.5, 0.45, 0.44), 0.7]},
+	"furn": {"hs_wood": [Color(0.62, 0.56, 0.52), 0.7], "hs_pine": [Color(0.8, 0.74, 0.66), 0.65], "hs_timber": [Color(0.5, 0.45, 0.44), 0.7]},
+}
+const PAL_TAVERN := {
+	"floor": {"hs_floor": [Color(0.4, 0.33, 0.3), 0.7]},
+	"ceil": {"hs_door": [Color(0.36, 0.32, 0.32), 0.55], "hs_timber": [Color(0.4, 0.35, 0.34), 0.7]},
+	"walls": {"hs_wood": [Color(0.46, 0.38, 0.34), 0.75], "hs_timber": [Color(0.5, 0.43, 0.41), 0.75]},
+	"furn": {"hs_wood": [Color(0.7, 0.58, 0.5), 0.8], "hs_pine": [Color(0.92, 0.82, 0.7), 0.7], "hs_timber": [Color(0.55, 0.46, 0.43), 0.75]},
+}
+const PAL_DINING := {
+	"floor": {"hs_floor": [Color(0.58, 0.5, 0.46), 0.7]},
+	"ceil": {"hs_door": [Color(0.5, 0.46, 0.45), 0.5], "hs_timber": [Color(0.5, 0.44, 0.42), 0.7]},
+	"walls": {"hs_wood": [Color(0.95, 0.9, 0.82), 0.35, "hs_paint"]},
+	"furn": {"hs_wood": [Color(0.8, 0.7, 0.62), 0.75], "hs_pine": [Color(1.0, 0.94, 0.84), 0.6]},
+}
+const PAL_KITCHEN := {
+	"floor": {"hs_floor": [Color(1.0, 0.96, 0.9), 0.4]},
+	"ceil": {"hs_door": [Color(0.8, 0.78, 0.76), 0.4], "hs_timber": [Color(0.62, 0.56, 0.54), 0.6]},
+	"walls": {"hs_wood": [Color(1.0, 0.98, 0.94), 0.25, "hs_paint"]},
+	"furn": {"hs_wood": [Color(0.95, 0.9, 0.82), 0.5], "hs_pine": [Color(1.15, 1.12, 1.05), 0.45], "hs_timber": [Color(0.7, 0.64, 0.6), 0.6]},
+}
+const PAL_STORE := {
+	"floor": {"hs_floor": [Color(0.82, 0.72, 0.6), 0.85]},
+	"ceil": {"hs_door": [Color(0.56, 0.52, 0.5), 0.5], "hs_timber": [Color(0.52, 0.46, 0.44), 0.7]},
+	"walls": {"hs_wood": [Color(0.62, 0.78, 0.74), 0.7, "hs_paint"]},
+	"furn": {"hs_wood": [Color(0.6, 0.78, 0.74), 0.75, "hs_paint"], "hs_pine": [Color(1.05, 0.98, 0.86), 0.7], "hs_timber": [Color(0.42, 0.6, 0.58), 0.7, "hs_paint"]},
+}
+const PAL_TAILOR := {
+	"floor": {"hs_floor": [Color(1.0, 0.9, 0.78), 0.55]},
+	"ceil": {"hs_door": [Color(0.72, 0.68, 0.66), 0.45], "hs_timber": [Color(0.62, 0.55, 0.52), 0.6]},
+	"walls": {"hs_wood": [Color(0.98, 0.86, 0.86), 0.5, "hs_paint"]},
+	"furn": {"hs_wood": [Color(1.0, 0.92, 0.82), 0.55], "hs_pine": [Color(1.12, 1.06, 0.98), 0.5], "hs_timber": [Color(0.8, 0.7, 0.64), 0.6]},
+}
+## Kit armchair cloth is pastel teal: multiply it to another colour per room.
+const CLOTH_RUST := {"hs_cloth": [Color(1.9, 0.62, 0.42), 0.85]}
+const CLOTH_MUSTARD := {"hs_cloth": [Color(1.95, 1.15, 0.38), 0.85]}
+const CLOTH_PLUM := {"hs_cloth": [Color(1.5, 0.62, 0.95), 0.8]}
+const WOOD_NATURAL := {"hs_wood": [Color(0.84, 0.74, 0.62), 0.8], "hs_timber": [Color(0.6, 0.5, 0.44), 0.75]}
+
 const SITES := {
 	# ------------------------------------------------------------------------------------------ Ironbell Smithy
 	"smithy": {
 		"name": "Ironbell Smithy", "front_r": 27.5, "sign": "hammer",
 		"roof": Color("#6d8fa8"), "plaster": Color("#c9b08c"), "style": 1,
 		# mood: the forge is the key light, the room is dim and warm, cool daylight only at the windows
-		"ambient": 0.3,
+		"ambient": 0.3, "palette": PAL_SMITHY,
 		"rooms": {
 			"forge": {"size": 5, "gx": 0, "gz": 0, "fireplace": false, "upper": true},
 			"store": {"size": 3, "gx": 5, "gz": 1},
@@ -79,16 +123,18 @@ const SITES := {
 		"name": "The Snug Lantern", "front_r": 25.0, "sign": "hearth_lantern", "sign2": ["dining", "veggie_stew"],
 		"roof": Color("#c77b52"), "plaster": Color("#ecd6ae"), "style": 2,
 		# mood: warm and dim in the hall (hearth, candles, lanterns); bright copper kitchen; soft dining room
-		"ambient": 0.32, "room_ambient": {"kitchen": 0.95, "dining": 0.6}, "room_plaster": {"kitchen": Color("#fff6e6"), "dining": Color("#f6e3c4")},
+		"ambient": 0.32, "room_ambient": {"kitchen": 0.95, "dining": 0.6}, "palette": PAL_TAVERN, "room_palette": {"kitchen": PAL_KITCHEN, "dining": PAL_DINING}, "tiles_max": 5,, "room_plaster": {"kitchen": Color("#fff6e6"), "dining": Color("#f6e3c4")},
 		"rooms": {
 			"hall": {"size": 10, "gx": 0, "gz": 0, "upper": true},
-			"dining": {"size": 5, "gx": 10, "gz": 5, "style": 0, "upper": true},
-			"kitchen": {"size": 5, "gx": 10, "gz": 0, "fireplace": false, "style": 0},
+			"dining": {"size": 5, "gx": 10, "gz": 5, "style": 2, "upper": true},
+			"kitchen": {"size": 5, "gx": 10, "gz": 0, "fireplace": false, "style": 2},
 		},
 		"front": ["hall", "S", 4],
 		"arches": [["dining", "W", 2], ["dining", "N", 2], ["kitchen", "W", 2], ["dining", "S", 2]],
 		"fixtures": [
 			# --- hall: bar along the west wall
+			{"m": "porch", "room": "hall", "outwall": "S", "t": -0.75, "solid": false, "paint": Color("#d9b77a")},
+			{"m": "smithy_chimney", "room": "hall", "outwall": "W", "t": -4.5},
 			{"m": "backbar", "room": "hall", "wall": "W", "t": -2.5},
 			{"m": "bar", "room": "hall", "x": -5.25, "z": -2.5, "r": -90},
 			{"m": "stool", "room": "hall", "x": -4.35, "z": -4.0}, {"m": "stool", "room": "hall", "x": -4.35, "z": -3.0},
@@ -96,9 +142,10 @@ const SITES := {
 			{"m": "cask_stack", "room": "hall", "x": -6.35, "z": -6.3},
 			{"m": "cask_stack", "room": "hall", "x": -6.3, "z": 6.2, "r": 90},
 			# --- hearth corner (the kit fireplace sits on the back wall at x = 0.75)
-			{"m": "rush_mat", "room": "hall", "x": 0.75, "z": -5.0, "s": 1.5, "solid": false},
-			{"k": "furn_armchair", "room": "hall", "x": -0.75, "z": -5.3, "r": 150},
-			{"k": "furn_armchair", "room": "hall", "x": 2.25, "z": -5.3, "r": 210},
+			{"m": "rug_tavern", "room": "hall", "x": 0.75, "z": -4.9, "solid": false},
+			{"m": "rug_tavern", "room": "hall", "x": 0.7, "z": 0.3, "s": 1.25, "r": 90, "solid": false},
+			{"k": "furn_armchair", "room": "hall", "x": -0.75, "z": -5.3, "r": 150, "pal": CLOTH_RUST},
+			{"k": "furn_armchair", "room": "hall", "x": 2.25, "z": -5.3, "r": 210, "pal": CLOTH_RUST},
 			{"k": "decor_basket", "room": "hall", "x": 2.3, "z": -6.6},
 			# --- trestle tables with benches
 			{"m": "trestle_table", "room": "hall", "x": 4.0, "z": -2.2},
@@ -144,8 +191,8 @@ const SITES := {
 			{"k": "furn_chair", "room": "dining", "x": 1.05, "z": 1.85, "r": 90}, {"k": "furn_chair", "room": "dining", "x": 2.75, "z": 1.85, "r": -90},
 			{"k": "furn_chair", "room": "dining", "x": 1.9, "z": -2.6, "r": 0}, {"k": "furn_chair", "room": "dining", "x": 1.9, "z": -0.9, "r": 180},
 			{"m": "sideboard", "room": "dining", "wall": "E", "t": 0.0, "paint": Color("#f1e6d0")},
-			{"k": "decor_rug", "room": "dining", "x": -1.5, "z": -1.9, "s": 1.0, "solid": false},
-			{"k": "furn_armchair", "room": "dining", "x": -2.6, "z": -1.3, "r": 110},
+			{"m": "rug_tavern", "room": "dining", "x": -1.5, "z": -1.8, "s": 0.8, "solid": false},
+			{"k": "furn_armchair", "room": "dining", "x": -2.6, "z": -1.3, "r": 110, "pal": CLOTH_PLUM},
 			{"m": "lantern", "room": "dining", "x": 0.0, "z": 0.0, "y": 3.3, "light": 1.2},
 			{"k": "decor_frame_a", "room": "dining", "wall": "W", "t": 2.6}, {"k": "decor_plant", "room": "dining", "x": 3.0, "z": 3.0},
 			# --- kitchen
@@ -157,6 +204,7 @@ const SITES := {
 			{"m": "sink", "room": "kitchen", "wall": "N", "t": -2.75},
 			{"m": "prep_table", "room": "kitchen", "x": 1.2, "z": 0.75, "r": 90},
 			{"m": "pot_rack", "room": "kitchen", "x": 1.2, "z": 0.75, "y": 3.34, "r": 90, "solid": false},
+			{"m": "rug_kitchen", "room": "kitchen", "x": 0.0, "z": -1.75, "solid": false},
 			{"m": "counter_pass", "room": "kitchen", "x": -2.1, "z": 2.1, "r": -90,
 				"station": {"label": "Learn Recipes from the Chef", "panel": "chef", "radius": 1.9, "focus": Vector3(0, 1.1, -0.5)}},
 			{"m": "sack_pile", "room": "kitchen", "x": 2.5, "z": 2.75, "s": 0.75, "r": 180},
@@ -185,13 +233,13 @@ const SITES := {
 	# ------------------------------------------------------------------------------------------ Pennywhistle Provisions
 	"store": {
 		"name": "Pennywhistle Provisions", "front_r": 28.0, "sign": "seed_carrot",
-		"roof": Color("#c9744a"), "plaster": Color("#fdf0cf"), "style": 0, "ambient": 0.9,
+		"roof": Color("#c9744a"), "plaster": Color("#fdf0cf"), "style": 0, "ambient": 0.8, "palette": PAL_STORE,
 		"rooms": {"shop": {"size": 5, "gx": 0, "gz": 0, "fireplace": false, "upper": true}},
 		"front": ["shop", "S", 2],
 		"arches": [],
 		"fixtures": [
 			{"m": "goods_shelf", "room": "shop", "wall": "N", "t": 0.0},
-			{"m": "counter_shop", "room": "shop", "x": 0.0, "z": -1.9, "r": 180,
+			{"m": "counter_shop", "room": "shop", "x": 0.0, "z": -1.9, "r": 180, "pal": WOOD_NATURAL,
 				"station": {"label": "Buy and Sell", "panel": "shop", "radius": 2.1, "focus": Vector3(0, 1.1, -0.5)}},
 			{"m": "seed_rack", "room": "shop", "wall": "W", "t": 0.0},
 			{"m": "goods_shelf_b", "room": "shop", "wall": "E", "t": 0.0},
@@ -199,7 +247,7 @@ const SITES := {
 			{"m": "sack_pile", "room": "shop", "x": 2.3, "z": 2.75, "s": 0.85, "r": 180},
 			{"m": "cask_stack", "room": "shop", "x": 2.75, "z": -2.8, "s": 0.8},
 			{"m": "ore_crates", "room": "shop", "x": -2.75, "z": -2.8, "s": 0.8},
-			{"k": "decor_rug", "room": "shop", "x": 0.0, "z": 0.7, "s": 1.25, "solid": false},
+			{"m": "rug_store", "room": "shop", "x": 0.0, "z": 0.9, "s": 1.2, "solid": false},
 			{"k": "decor_basket", "room": "shop", "x": 1.9, "z": -1.7},
 			# cheerful clutter: goods stacked in front of the counter and along the walls, things to walk round
 			{"m": "ore_crates", "room": "shop", "x": -1.75, "z": -1.15, "s": 0.75, "r": 20},
@@ -224,7 +272,7 @@ const SITES := {
 	# ------------------------------------------------------------------------------------------ Thimble & Thread
 	"tailor": {
 		"name": "Thimble & Thread", "front_r": 26.5, "sign": "hearthkeeper_sash",
-		"roof": Color("#c98a9a"), "plaster": Color("#fbeee6"), "style": 1, "ambient": 0.85,
+		"roof": Color("#c98a9a"), "plaster": Color("#fbeee6"), "style": 1, "ambient": 0.75, "palette": PAL_TAILOR,
 		"rooms": {"shop": {"size": 5, "gx": 0, "gz": 0, "upper": true}},
 		"front": ["shop", "S", 2],
 		"arches": [],
@@ -240,7 +288,7 @@ const SITES := {
 			{"m": "mannequin_b", "room": "shop", "x": 1.5, "z": 2.9, "r": 180},
 			{"m": "changing_screen", "room": "shop", "x": -2.3, "z": -2.5, "r": 150},
 			{"m": "hat_stand", "room": "shop", "x": -2.9, "z": 2.9},
-			{"k": "furn_armchair", "room": "shop", "x": 0.75, "z": -1.7, "r": 200},
+			{"k": "furn_armchair", "room": "shop", "x": 0.75, "z": -1.7, "r": 200, "pal": CLOTH_MUSTARD},
 			{"k": "decor_basket", "room": "shop", "x": -1.0, "z": -2.9},
 			{"m": "lantern", "room": "shop", "x": -1.2, "z": 0.8, "y": 3.3, "light": 1.2},
 			{"m": "lantern", "room": "shop", "x": 1.0, "z": 1.6, "y": 3.3, "light": 1.0},

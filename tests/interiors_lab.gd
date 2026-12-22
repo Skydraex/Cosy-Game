@@ -354,7 +354,7 @@ func _shots() -> void:
 		],
 		"tailor": [
 			["shop", Vector3(-1.5, 0, 0.0), 270, Vector3(1.7, 2.4, 2.4), Vector3(-2.6, 1.1, -0.2), 62],
-			["shop", Vector3(0.2, 0, 1.2), 150, Vector3(-2.8, 2.7, 3.1), Vector3(1.4, 1.0, -0.8), 66],
+			["shop", Vector3(0.6, 0, 0.9), 150, Vector3(-2.9, 2.1, 1.2), Vector3(1.6, 1.0, -0.9), 66],
 		],
 	}
 	var ext_only := OS.get_cmdline_user_args().has("--ext-only")

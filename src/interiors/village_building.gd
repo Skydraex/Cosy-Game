@@ -65,6 +65,7 @@ func build_site(id: String, s: Dictionary) -> void:
 		var r3: HouseRoom = rooms[rid3]
 		HouseKit.set_tints(r3, roof_c, room_plaster.get(rid3, plaster_c))
 		_shop_door(r3)
+		_palette_room(r3)     # ground floor only: the upper storey hangs under its own "Upper" node
 	for r in rooms.values():
 		if r.fireplace: _fix_special_meshes(r.fireplace)     # warm flame instead of the kit's white-hot one
 		if r.door and r.door.has_method("set"):
@@ -100,6 +101,54 @@ func room_half(rid: String) -> float:
 	var r: HouseRoom = rooms.get(rid)
 	return HouseKit.half(r.size) - HouseKit.T if r else 1.0
 
+# ------------------------------------------------------------------ per-room wood palettes (AD r62: not one orange wood)
+## A palette maps a part ("floor", "ceil", "walls", "furn") to {kit surface key: [albedo Color, saturation]}.
+## Kit meshes share their materials, so the variants go on as per-instance surface overrides (same shader, so the tint,
+## fade and cut-away instance uniforms keep working).
+static var _pal_mats: Dictionary = {}
+static var _key_of: Dictionary = {}       # Material -> kit surface key
+
+static func _surface_key(m: Material) -> String:
+	if m == null: return ""
+	if _key_of.is_empty() or not _key_of.has(m):
+		for k in HouseKit._mats: _key_of[HouseKit._mats[k]] = k
+	return String(_key_of.get(m, ""))
+
+static func _pal_material(key: String, spec: Array) -> ShaderMaterial:
+	var col: Color = spec[0]
+	var sat: float = float(spec[1]) if spec.size() > 1 else 0.8
+	var from: String = String(spec[2]) if spec.size() > 2 else key      # optional: take the texture of another surface
+	var id := "%s>%s/%s/%.2f" % [key, from, col.to_html(), sat]
+	if _pal_mats.has(id): return _pal_mats[id]
+	var m: ShaderMaterial = HouseKit.surface_material(from).duplicate()
+	m.set_shader_parameter("albedo", col)
+	m.set_shader_parameter("saturation", sat)
+	m.set_shader_parameter("tint_mode", 0)
+	_pal_mats[id] = m
+	return m
+
+func _apply_palette(n: Node, pal: Dictionary) -> void:
+	if n == null or pal.is_empty(): return
+	for g in HouseKit.geoms(n):
+		var mi := g as MeshInstance3D
+		if mi == null or mi.mesh == null: continue
+		for si in mi.mesh.get_surface_count():
+			var key := _surface_key(mi.mesh.surface_get_material(si))
+			if key != "" and pal.has(key):
+				mi.set_surface_override_material(si, _pal_material(key, pal[key]))
+
+func _room_palette(rid: String) -> Dictionary:
+	var per: Dictionary = site.get("room_palette", {})
+	return per.get(rid, site.get("palette", {}))
+
+func _palette_room(rm: HouseRoom) -> void:
+	var pal: Dictionary = _room_palette(rm.rid)
+	if pal.is_empty(): return
+	_apply_palette(rm.floor_node, pal.get("floor", {}))
+	_apply_palette(rm.ceiling, pal.get("ceil", {}))
+	for side in rm.sides.values(): _apply_palette(side, pal.get("walls", {}))
+	if rm.fireplace: _apply_palette(rm.fireplace, pal.get("walls", {}))
+
 # ------------------------------------------------------------------ village roof, shop door, shadow shell
 ## Straight-pitched village roof (shingle or thatch by the room's style) instead of the cottage kit's bell-cast roof.
 func _village_roof(rm: HouseRoom) -> void:
@@ -111,6 +160,13 @@ func _village_roof(rm: HouseRoom) -> void:
 	rm.add_child(nr)
 	var ch: Node = nr.find_child("Chimney*", true, false)
 	if ch and ch is Node3D: (ch as Node3D).visible = bool(st.chimney)
+	# Lookdev's hand-laid shingle tiles over the deck (shingle roofs only): real tile silhouettes at the eaves and ridge
+	var tiles_path := "res://assets/custom/environment/roofs/roof_%d_village_tiles.glb" % rm.size
+	if String(st.kind) == "shingle" and ResourceLoader.exists(tiles_path) and rm.size <= int(site.get("tiles_max", 5)):
+		var tiles: Node3D = (load(tiles_path) as PackedScene).instantiate()
+		VillageInteriors._bind(tiles)
+		tiles.name = "Tiles"
+		nr.add_child(tiles)
 	rm.roof = nr
 	old.queue_free()
 
@@ -313,6 +369,9 @@ func _add_fixture(f: Dictionary, idx: int, roof_c: Color, plaster_c: Color) -> v
 	fixtures_root.add_child(holder)
 	fixture_nodes["%s#%d" % [model if model != "" else String(f.get("k", "")), idx]] = holder
 	_tint_painted(n, f.get("paint", Color("#7fb3ad")) if model != "" else roof_c, plaster_c)
+	var fpal: Dictionary = (_room_palette(rid).get("furn", {}) as Dictionary).duplicate()
+	if f.has("pal"): fpal.merge(f.pal, true)       # per-fixture overrides, e.g. painted shelving or a recoloured armchair
+	_apply_palette(n, fpal)
 	_fix_special_meshes(n)
 	var hanging := pos.y > 2.0
 	var default_solid := not hanging
