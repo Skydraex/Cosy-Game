@@ -684,24 +684,34 @@ def hat_plane_z(head, y):
     return head.C[2] + 0.004 * s - (y - head.C[1]) * 0.06
 
 
-def squash_for_hat(head, ob, keep_off=0.005, blend=0.03):
+def squash_for_hat(head, ob, keep_off=0.005, blend=0.05, band=0.06, tuck=0.6):
     """Hat-compatible variant: everything above the hat line is pressed onto the skull (hidden by the hat), with a soft
-    blend below it so locks emerge from under the brim."""
+    blend below it so locks emerge from under the brim. In a `band` below the line the hair is also tucked in toward the
+    skull (`tuck` of its extra volume), so it does not bulge out sideways under a beanie cuff or form a hard shelf
+    under the back of a cap."""
     co = vco(ob).astype(np.float64)
     out = co.copy()
     for i, p in enumerate(co):
         zh = hat_plane_z(head, p[1])
-        f = (p[2] - (zh - blend)) / blend
-        if f <= 0:
-            continue
-        f = min(f, 1.0)
-        f = f * f * (3 - 2 * f)
         az, el, r = head.azel(p)
         if el < -70:
             continue
         R = head.radius(az, el)
         off = r - R
-        new_off = min(off, keep_off + max(0.0, off - keep_off) * 0.15)
+        if off <= keep_off:
+            continue
+        f = (p[2] - (zh - blend)) / blend
+        if f > 0:
+            f = min(f, 1.0)
+            f = f * f * (3 - 2 * f)
+            new_off = keep_off + (off - keep_off) * 0.15
+        else:
+            g = (p[2] - (zh - blend - band)) / band
+            if g <= 0:
+                continue
+            g = g * g * (3 - 2 * g)
+            f = g
+            new_off = keep_off + (off - keep_off) * (1 - tuck)
         tgt = head.C + (p - head.C) / r * (R + new_off)
         out[i] = p * (1 - f) + tgt * f
     set_vco(ob, out)
