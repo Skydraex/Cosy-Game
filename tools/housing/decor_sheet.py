@@ -47,8 +47,8 @@ w = bpy.data.worlds.new("w"); sc.world = w; w.use_nodes = True
 w.node_tree.nodes["Background"].inputs[0].default_value = (0.8, 0.82, 0.9, 1)
 cd = bpy.data.cameras.new("c"); cd.lens = 32
 cam = bpy.data.objects.new("c", cd); sc.collection.objects.link(cam); sc.camera = cam
-cam.location = (0.0, 6.2, 2.6)
-cam.rotation_euler = (Vector((0.0, 0.8, 1.1)) - cam.location).to_track_quat("-Z", "Y").to_euler()
+cam.location = (0.0, 6.2, 2.6) if "--wagon" not in sys.argv else (3.2, 8.6, 3.4)
+cam.rotation_euler = (Vector((0.0, 0.8, 1.1) if "--wagon" not in sys.argv else (0.0, 1.3, 1.9)) - cam.location).to_track_quat("-Z", "Y").to_euler()
 sc.render.engine = "CYCLES"; sc.cycles.samples = 20; sc.cycles.use_denoising = True
 sc.render.resolution_x, sc.render.resolution_y = 1200, 650
 sc.view_settings.view_transform = "Standard"

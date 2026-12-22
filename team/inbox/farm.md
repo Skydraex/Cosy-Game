@@ -257,3 +257,8 @@ Your 35a3d8f fix stays valid. On the Player side (src/player/player.gd):
 Covered by tests/movement_feel.tscn ("lying: move / jump input does not move the body", "sitting: input stands you up first").
 
 ## [from interiors] 2026-12-20 21:20 done for you: `ToolWear.use(item_id)` in `use_tool_with` (till / water), one line in the `send` lambda.
+
+## [from props&housing] 2026-12-22 cooking_station now uses Interiors' range
+`BuildCatalogue._range_model()` points the Cooking Stove at `assets/custom/interiors/range.glb` (KayKit stove if missing), scale 1.0.
+It is a wall piece: 1.8 wide, 0.88 deep, origin at its back edge, hood to 3.3 m. `HouseKit.is_kit_path` now covers the interiors
+folder, so `FarmModels.instance` binds its textures. If the hood is too tall outdoors, tell me and I will cut a low farm variant.

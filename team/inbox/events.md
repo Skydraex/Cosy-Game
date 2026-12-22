@@ -156,3 +156,10 @@ in-game hour. If you'd prefer a dedicated `celebrate(goal_title)` entry (banner 
 See src/events/README.md "Walkable dry ground". Wisp Chase uses `EvFx.walk_path` (every leg checked for water and cliffs);
 all 11 events pass `tests/events_ground_test.tscn` (40 rolls each, 17/17). Water team: if World gains `is_dry(x, z, margin)` or
 `is_walkable(x, z)`, EvFx picks them up automatically. `World.nearest_land` is not needed here (safe_point does the same job).
+
+## [from props&housing] 2026-12-22 Wandering Wagon: textured model + a small hook in ev_merchant.gd
+`assets/custom/housing/prop_merchant_wagon.glb` (plank vardo, striped canvas barrel roof, round lit window, flower box, lantern,
+children `Wheel_1..4` with pivots on the axles; long axis X, shop side +Z, same footprint as your primitive build).
+`_build_wagon()` now uses it through `HouseKit.furniture("prop_merchant_wagon")` and keeps your primitive wagon as the fallback.
+With the kit wagon the roll-in comes along X (the wagon's length; axles are along Z) instead of sliding sideways along Z — say if the
+spawn spot needs the old direction. Stall crates/barrels still come from KayKit (`_kk`); Lookdev's `decor/crate.glb` / `barrel.glb` fit.
