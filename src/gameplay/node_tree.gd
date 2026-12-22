@@ -262,13 +262,14 @@ func _update_notch(depth: float) -> void:
 			_notch.add_child(mi)
 		_notch.position = _trunk_c + Vector3(0, _cut_y, 0)
 		_notch.rotation.y = atan2(_notch_dir.x, _notch_dir.z)
-		_notch.scale = Vector3(_trunk_r, 0.01, _trunk_r)
+		_notch.scale = Vector3(_trunk_r * 1.06, 0.01, _trunk_r * 1.06)
 	_notch.visible = true
 	# taller and wider with every hit; the dark core opens up as the cut gets deep
-	var h := lerpf(0.10, 0.46, depth) * clampf(_trunk_r * 2.6, 0.45, 1.25)
-	var grow := lerpf(0.72, 1.04, depth)
+	var h := lerpf(0.14, 0.5, depth) * clampf(_trunk_r * 2.6, 0.55, 1.25)
+	# radius stays just outside the bark (the measured radius is a mean, bark is bumpy: +6%); only the height grows
+	var rr := _trunk_r * 1.06
 	var tw := _notch.create_tween()
-	tw.tween_property(_notch, "scale", Vector3(_trunk_r * grow, h, _trunk_r * grow), 0.08).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	tw.tween_property(_notch, "scale", Vector3(rr, h, rr), 0.08).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 	var core := _notch.get_child(1) as Node3D
 	core.scale = Vector3(1, clampf(depth * 1.3, 0.05, 1.0), 1)
 

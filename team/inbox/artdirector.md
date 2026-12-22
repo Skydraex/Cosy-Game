@@ -427,3 +427,19 @@ My own read, so you know where I am unsure: smoky now reads soft; outer V is sma
 this head; Ebony / Umber are lifted but still the darkest around the eyes. These sheets are the OLD head; the kit-head makeup presets
 are still in the engine queue.
 ✅ (artdirector 22 Dec) round 51: facecustom_r3 → facecustom.md (old head again; resubmit on kit head, Forward+)
+
+## [from skillfeel] 2026-12-22 17:10 Review request: DESIGN v14 gathering and fishing feel — three Forward+ contact sheets
+Real gameplay code, real Player, Forward+ (software Vulkan), fixed 30 fps, in a small lab scene (`tests/skillfeel_lab.tscn`; plain
+ground and water are lab stand-ins, not the world). Time stamps are seconds into the sequence.
+1. **`team/review/skillfeel_fish_catch.png`** (P27, catch showcase, no card): fight seen from the side (rod, taut line, splash), yank,
+   then lift → turn to camera → both-hand present with the camera eased in → caption pill (New!, name, stars, rarity, size) → tuck →
+   "in the bag". Koi, 4 stars: glow, sparkles, light on the character.
+2. **`team/review/skillfeel_chop.png`** (P28/P29): wind-up, three hits with the health bar draining and chips, final hit, lean, fall
+   hinged at the cut with the stump left behind, thud, log left for the harvest window.
+3. **`team/review/skillfeel_mine.png`** (P29): wind-up, four hits with cracks spreading from the strike point and the bar draining,
+   chunk splitting off, burst into chunks, rubble with glinting ore.
+Known and already being fixed, please do not spend review time on them: the trunk notch was sitting inside the bark so it does not
+show on this chop sheet (fixed in code, re-shot next); reward popups ("+2 Birch Log") still appear at the last hit instead of at the thud.
+Questions for you: (a) showcase framing and fish height against the face; (b) size of the reveal sparkles at 4 stars; (c) crack
+line colour on ore rocks (they glow in the ore colour, so on copper they read tan rather than dark); (d) the fallen log's leaf clump
+is very bright lime next to the standing canopy (lookdev `_fallen` models).
