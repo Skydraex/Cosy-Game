@@ -34,6 +34,7 @@ var _fans: Array = []            # windmill fan nodes
 var _water: WorldWater
 var features: WorldFeatures
 var village: WorldVillage
+var grass: Node3D                 # near-camera grass mat (world_grass.gd)
 var wind := 0.35
 ## Village/outlying buildings: [{role, model, pos: Vector3, face: float, depth: float}]
 var buildings: Array = []
@@ -61,6 +62,9 @@ func build(g: TerrainGen, s: WorldSpawns, sk: SkyCycle) -> void:
 	features.build(gen, self)
 	_build_plot_surrounds()
 	_flush_batches()
+	grass = preload("res://src/world/world_grass.gd").new()
+	add_child(grass)
+	grass.setup(self)
 	_water = get_parent().get_node_or_null("Water") as WorldWater
 
 func _process(delta: float) -> void:
@@ -897,7 +901,7 @@ func set_wind(w: float) -> void:
 ## Every material with a `wind_mul` uniform (weather wind).
 func wind_materials() -> Array:
 	var out: Array = []
-	for m in [_grass_mat, _flower_mat_c, _bush_mat]:
+	for m in [_grass_mat, _flower_mat_c, _bush_mat, grass.mat if grass else null]:
 		if m:
 			out.append(m)
 	for k in _sway_mats:
@@ -998,6 +1002,8 @@ func _build_mountains() -> void:
 	# two layers: nearer green-blue foothills and a taller far range
 	_mountain_layer(n, dn, 0, [[214.0, 0.0], [232.0, 0.3], [248.0, 0.75], [262.0, 1.0], [280.0, 0.7], [300.0, 0.3]], 28.0, 62.0, 0.0)
 	_mountain_layer(n, dn, 1, [[250.0, 0.0], [285.0, 0.45], [315.0, 0.85], [335.0, 1.0], [360.0, 0.75], [400.0, 0.3]], 55.0, 120.0, 0.62)
+	# third plane: tall, far and almost sky-coloured (layered depth, ref_23)
+	_mountain_layer(n, dn, 2, [[420.0, 0.0], [470.0, 0.5], [520.0, 0.9], [560.0, 1.0], [610.0, 0.7], [680.0, 0.3]], 110.0, 230.0, 0.84)
 
 func _mountain_layer(n: FastNoiseLite, dn: FastNoiseLite, layer: int, rows: Array, hmin: float, hmax: float, haze: float) -> void:
 	var seg := 480
@@ -1026,7 +1032,7 @@ func _mountain_layer(n: FastNoiseLite, dn: FastNoiseLite, layer: int, rows: Arra
 			var grass := Color(0.27, 0.47, 0.3).lerp(Color(0.36, 0.52, 0.32), var_n)
 			var rock := Color(0.44, 0.42, 0.47).lerp(Color(0.56, 0.5, 0.48), var_n)
 			var c := grass.lerp(rock, smoothstep(hmin * 0.7 + 10.0, hmin + 30.0, h + bump))
-			var snow_line := lerpf(hmax * 0.74, hmax * 0.64, var_n) if layer == 1 else 1.0e6
+			var snow_line := lerpf(hmax * 0.74, hmax * 0.64, var_n) if layer >= 1 else 1.0e6
 			c = c.lerp(Color(0.96, 0.97, 1.0), smoothstep(snow_line - 4.0, snow_line + 4.0, h + bump * 1.5))
 			c = c.lerp(haze_c, haze + 0.15 * t)
 			cols.append(c)

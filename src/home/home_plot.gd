@@ -31,6 +31,9 @@ func _ready() -> void:
 	_build_walls()
 	_build_entrance()
 	_build_scenery(rng)
+	# World team's backdrop art pass (grass mat, far mountain planes, groves, flower drifts, board dressing)
+	if ResourceLoader.exists("res://src/world/world_backdrop.gd"):
+		load("res://src/world/world_backdrop.gd").dress(self, get_meta("phase", 0.0), rng)
 
 func rest_gate() -> void:
 	if gate: gate.rest()

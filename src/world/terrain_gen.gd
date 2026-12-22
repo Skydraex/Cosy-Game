@@ -265,6 +265,10 @@ func _height(x: float, z: float, wsd: float) -> float:
 			h = _smin(h, target, 0.8)
 	# landmarks & secrets (glade, tunnel, waterfall cliff + cave, sunken garden)
 	h = WorldFeatures.shape(x, z, h)
+	# paths sit in a shallow worn dip (ENV_BRIEF: sunk 0.1-0.2 m); the flat play areas below override it
+	var pd := path_dist[_idx(x, z)]
+	if pd < PATH_HALF_WIDTH + 2.2 and wsd > 3.0:
+		h -= 0.16 * (1.0 - smoothstep(PATH_HALF_WIDTH - 0.4, PATH_HALF_WIDTH + 2.2, pd))
 	# flat play areas (exactly 0)
 	var f := _flat_w(x, z)
 	if f > 0.0:

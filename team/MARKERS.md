@@ -23,8 +23,10 @@ Coordinates are computed at load from the terrain (deterministic); run
   `bed_<id>` (same point inside), `work_<id>`
 - `village_gate` (timber arch over the south road), `plots_path` (west road towards the plots), `windmill_field`
 
-## Plots
-- `plot_<i>_centre`, `plot_<i>_gate` (outside the garden arch on the road-facing edge), i = 0..3
+## Home plots (design v12)
+- The four shared-map plots are retired (no `plot_<i>_*` markers). `home_gate` / `home_gate_arrive` lead to the instanced plot (src/home).
+- Indoor markers of the walk-in buildings (tavern_seat_*, kitchen_*, smithy_counter, store_counter, tailor_mirror, boutique_door...): team/INTERIORS_V13_PLAN.md section 1.
+- `pond_garden` (= `pond_4`): garden pond on former plot land south of the village.
 
 ## Waters
 - `pier_start`, `pier_end`, `pier_bench`, `lake_shore_west`, `lake_shore_east`, `lake_shore_south`, `golden_shoal` (open lake water,

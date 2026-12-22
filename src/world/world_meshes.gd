@@ -40,6 +40,35 @@ static func grass_tuft() -> ArrayMesh:
 	_cache["grass"] = m
 	return m
 
+## Small soft clump for the near-camera grass mat: 7 wide leaf blades fanning out, 3 triangles each.
+static func grass_clump() -> ArrayMesh:
+	if _cache.has("grass_clump"):
+		return _cache["grass_clump"]
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 4177
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for b in 7:
+		var a := TAU * b / 7.0 + rng.randf_range(-0.35, 0.35)
+		var r := rng.randf_range(0.0, 0.2)
+		var base := Vector3(cos(a) * r, 0, sin(a) * r)
+		var h := rng.randf_range(0.26, 0.52)
+		var w := rng.randf_range(0.055, 0.085)
+		var face := a + PI * 0.5 + rng.randf_range(-0.7, 0.7)
+		var side := Vector3(cos(face), 0, sin(face)) * w
+		var lean := Vector3(cos(a), 0, sin(a)) * rng.randf_range(0.1, 0.26)
+		var bl := base - side * 0.55
+		var br := base + side * 0.55
+		var ml := base - side + Vector3(0, h * 0.5, 0) + lean * 0.3
+		var mr := base + side + Vector3(0, h * 0.5, 0) + lean * 0.3
+		var tip := base + Vector3(0, h, 0) + lean
+		_tri(st, bl, br, mr, 0.0, 0.0, 0.5)
+		_tri(st, bl, mr, ml, 0.0, 0.5, 0.5)
+		_tri(st, ml, mr, tip, 0.5, 0.5, 1.0)
+	var m := st.commit()
+	_cache["grass_clump"] = m
+	return m
+
 static func _tri(st: SurfaceTool, a: Vector3, b: Vector3, c: Vector3, ua: float, ub: float, uc: float) -> void:
 	for v in [[a, ua], [b, ub], [c, uc]]:
 		st.set_normal(Vector3.UP)

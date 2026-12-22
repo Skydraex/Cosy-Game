@@ -178,6 +178,10 @@ func update_now() -> void:
 	sun.light_color = (k.light as Color).lerp(Color(0.85, 0.88, 0.95), gloom * 0.6)
 	sun.light_energy = energy * lerpf(1.0, 0.35, gloom) + lightning * 3.0
 	sun.shadow_opacity = lerpf(0.9, 0.6, night_factor) * lerpf(1.0, 0.4, gloom)
+	# owner P4: a low sun threw long near-black stripes from every post across the paving. Soften and blur shadows below ~15 deg.
+	var low := 1.0 - smoothstep(0.08, 0.3, sun_elev) if not is_moon else 0.0
+	sun.shadow_opacity *= lerpf(1.0, 0.4, low)
+	sun.shadow_blur = lerpf(1.4, 3.2, low)
 
 	horizon = (k.hor as Color).lerp(grey, gloom * 0.7)
 	env.ambient_light_color = (k.amb as Color).lerp(grey.lightened(0.2), gloom * 0.5)

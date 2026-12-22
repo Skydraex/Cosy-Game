@@ -40,6 +40,58 @@ func _run() -> void:
 		cam.global_position = v[0]
 		cam.look_at(v[1], Vector3.UP)
 		w.sky.force_hour(v[2])
+		if w.scenery.grass:
+			w.scenery.grass.fill_now(cam.global_position)
+		for i in 10:
+			await process_frame
+		await RenderingServer.frame_post_draw
+		root.get_texture().get_image().save_png("/tmp/w_%s.png" % key)
+		print("[world_shots] saved ", key)
+	# gameplay-camera frames (ENV_BRIEF checklist): camera close behind a 1.86 m figure, about shoulder height, near level
+	var fig2 := MeshInstance3D.new()
+	var cap2 := CapsuleMesh.new()
+	cap2.radius = 0.23
+	cap2.height = 1.86
+	var fm2 := StandardMaterial3D.new()
+	fm2.albedo_color = Color(0.25, 0.45, 0.85)
+	cap2.material = fm2
+	fig2.mesh = cap2
+	root.add_child(fig2)
+	var M: Dictionary = w.markers()
+	var gate: Vector3 = M.get("home_gate", Vector3(-47, 0, 7))
+	var arrive: Vector3 = M.get("home_gate_arrive", gate + Vector3(3, 0, 0))
+	var bdoor: Vector3 = M.get("bakery_door", Vector3(-10, 0, 24))
+	var tdoor: Vector3 = M.get("tavern_door", Vector3(-19, 0, 16))
+	var GP := {
+		"gp_plaza": [Vector3(1.0, 0, 13.5), Vector3(0, 0, 0), 17.3],
+		"gp_plaza_night": [Vector3(1.0, 0, 13.5), Vector3(0, 0, 0), 21.5],
+		"gp_gate": [gate + (arrive - gate).normalized() * 9.0, gate, 17.6],
+		"gp_gate_night": [gate + (arrive - gate).normalized() * 9.0, gate, 21.5],
+		"gp_bakery": [bdoor + (Vector3.ZERO - bdoor).normalized() * 5.0, bdoor, 14.0],
+		"gp_tavern": [tdoor + (Vector3.ZERO - tdoor).normalized() * 6.0, tdoor, 10.5],
+		"gp_meadow": [Vector3(66, 0, 38), Vector3(100, 0, 90), 12.0],
+		"gp_lake": [Vector3(-90, 0, 86), Vector3(-125, 0, 115), 16.5],
+		"gp_orchard": [Vector3(-52, 0, 14), Vector3(-70, 0, 30), 15.0],
+		"gp_green": [Vector3(6, 0, 52), Vector3(15, 0, 70), 11.0],
+		"gp_south": [Vector3(-6.5, 0, 44), Vector3(0, 0, 0), 16.0],
+	}
+	for key in GP:
+		if only.size() > 0 and not only.has(key):
+			continue
+		var gv: Array = GP[key]
+		var fpos: Vector3 = gv[0]
+		fpos.y = w.height_at(fpos.x, fpos.z)
+		var fwd: Vector3 = (gv[1] as Vector3) - fpos
+		fwd.y = 0.0
+		fwd = fwd.normalized()
+		fig2.position = fpos + Vector3(0, 0.93, 0)
+		var right := fwd.cross(Vector3.UP)
+		var cpos := fpos - fwd * 5.2 + right * 1.1
+		cam.global_position = Vector3(cpos.x, maxf(w.height_at(cpos.x, cpos.z), fpos.y) + 2.1, cpos.z)
+		cam.look_at(fpos + fwd * 9.0 + Vector3(0, 3.0, 0), Vector3.UP)
+		w.sky.force_hour(gv[2])
+		if w.scenery.grass:
+			w.scenery.grass.fill_now(cam.global_position)
 		for i in 10:
 			await process_frame
 		await RenderingServer.frame_post_draw
