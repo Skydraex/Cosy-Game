@@ -522,13 +522,13 @@ def scenery(name, seed, leaf, height=7.0, crown=(5.5, 5.2, 4.3), n=14, lean_=(0.
         p1 = C + Vector((math.cos(ang) * crown[0] * 0.55, math.sin(ang) * crown[1] * 0.55, -crown[2] * 0.25))
         add_branch(a, bark, top - Vector((0, 0, height * 0.12)), p1, r0 * 0.42, r0 * 0.14, bend=(0, 0, 0.8), seed=seed + k, sides=7)
     add_canopy(a, tuple(C), crown, [leaf], n=n, blob_r=(0.5, 0.66), seed=seed + 5, shell=0.82, sub=1,
-               core=0.62, inner=0.7, density=0.2, card_scale=0.42, base_tint=tint, min_cards=30)
+               core=0.5, inner=0.62, density=0.32, card_scale=0.62, base_tint=tint, min_cards=30)
     for k in range(lobes):                                     # side lobes at different heights: cloud-like silhouette
         ang = 2 * math.pi * k / lobes + rnd.uniform(0, 1.0)
         c2 = C + Vector((math.cos(ang) * crown[0] * 0.85, math.sin(ang) * crown[1] * 0.85, rnd.uniform(-0.5, 0.25) * crown[2]))
         r2 = crown[2] * rnd.uniform(0.5, 0.62)
         add_canopy(a, tuple(c2), (r2 * 1.15, r2 * 1.15, r2), [leaf], n=5, blob_r=(0.55, 0.7), seed=seed + 20 + k, sub=1,
-                   core=0.62, inner=0.7, density=0.3, card_scale=0.6, base_tint=tint, min_cards=22)
+                   core=0.5, inner=0.6, density=0.5, card_scale=0.8, base_tint=tint, min_cards=26)
     a.set_proxy("Canopy", (C - Vector((0, 0, 0.3)), Vector((crown[0] * 1.5, crown[1] * 1.5, crown[2] * 1.2)), 0.85))
     a.export("trees")
 
