@@ -60,14 +60,21 @@ PRESETS = {
                    face=dict(WH=0.72, nose_proj=0.9, nose_w=0.92, upper_v=1.0, lip_keep=0.65, chin_taper=0.04, mouth_w=1.15)),
     "elder": dict(eye=dict(iris=26.5, Hu=15.5, Hl=24.0, b_out=0.0, A_in=40.0, A_out=41.0, half_ipd=0.0455),
                   face=dict(WH=0.71, nose_proj=0.9, nose_w=0.92, upper_v=1.0, lip_keep=0.6, chin_taper=0.10, mouth_w=1.15)),
-    "child": dict(eye=dict(iris=31.0, Hu=25.0, Hl=28.5, b_out=1.5, A_in=46.5, A_out=47.5, half_ipd=0.0505),
-                  face=dict(WH=0.80, nose_proj=0.68, nose_w=0.85, nose_turn=15.0, chin_taper=0.06, chin_fwd=0.0, face_w=1.07)),
+    # child (~8-10): FACE_BRIEF 2.1 child column. Same eye kit, rounder/rounder-set face from the MakeHuman child head,
+    # eyes lower on a taller forehead, short soft button nose, small round chin, small mouth.
+    "child": dict(eye=dict(iris=32.5, Hu=18.5, Hl=31.0, b_out=2.0, A_in=48.5, A_out=49.5, half_ipd=0.0530, raise_=0.003),
+                  face=dict(WH=0.82, face_w=1.06, cheeks=0.006, chin_taper=0.10, chin_fwd=0.0, occiput=0.92, neck=1.0, keep_neck=1.0, skull_clamp=1.0,
+                            nose_proj=0.70, nose_w=0.82, nose_turn=15.0, nose_tip_r=0.0055, nose_smooth=0.5,
+                            mouth_w=1.28, upper_v=1.0, lower_v=1.05, lip_keep=0.70, corners=0.0012, smile_curve=0.0026,
+                            lip_up=4.4, lip_lo=5.6),
+                  brow=dict(z_in=0.92, z_peak=1.12, z_tail=0.97, peak_t=0.58, w_in=0.40, w_tail=0.10)),
 }
 
 
 def apply_preset(build):
     EYE.clear(); EYE.update(_EYE0); EYE.update(PRESETS.get(build, {}).get("eye", {}))
     FACE.clear(); FACE.update(_FACE0); FACE.update(PRESETS.get(build, {}).get("face", {}))
+    BROW.clear(); BROW.update(_BROW0); BROW.update(PRESETS.get(build, {}).get("brow", {}))
 
 
 def sstep(e0, e1, x):
@@ -962,6 +969,7 @@ def build_lid_shadow(F, mat):
 
 # ------------------------------------------------------------------------------------------------ brows
 BROW = dict(x0=-0.74, x1=1.16, z_in=0.87, z_peak=1.12, z_tail=0.93, peak_t=0.64, w_in=0.56, w_tail=0.17)
+_BROW0 = dict(BROW)
 
 
 def brow_curve(F, bvh, raise_=0.0, furrow=0.0, bp=BROW):
@@ -1482,7 +1490,7 @@ def expression_deltas3(co, L, jaw_w, ring, upper, hidden):
     d[:, 0] -= co[:, 0] * 0.22 * lw
     d[:, 1] -= 0.0025 * lw * np.exp(-(co[:, 0] / (hw * 0.5)) ** 2)
     out["surprised"] = d
-    out["sad"] = corner_lift(-0.0068, 0.0008, -0.0020, -0.0022)
+    out["sad"] = corner_lift(-0.0068, 0.0008, -0.0020, 0.0)      # no cheek drop: it uncovered the lower lid shells on the child
     out["wink"] = corner_lift(0.0036, 0.0018, 0.0016, 0.0034, sides=(1,))
     out["smirk"] = corner_lift(0.0088, 0.0036, 0.0042, 0.0042, sides=(1,)) + corner_lift(-0.0006, 0.0, 0.0, 0.0, sides=(-1,))
     return out

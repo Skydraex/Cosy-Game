@@ -33,7 +33,8 @@ def build_kit(build="soft", iris="green", skin=(0.82, 0.44, 0.31), hair=(0.125, 
     import pickle
     import cleanhead as CH
     from mathutils import Vector
-    FACE_SRC = os.environ.get("FACE_SRC", "slim")     # AD round 53: every build carries the approved slim face
+    # AD round 53: every adult build carries the approved slim face; the child build has its own child face (AD, 22 Dec)
+    FACE_SRC = os.environ.get("FACE_SRC", "child" if build == "child" else "slim")
     FK.apply_preset(FACE_SRC)
     f = FK.FACE
     arm, body = K.load_head(build, cut_z=None)
@@ -78,6 +79,14 @@ def build_kit(build="soft", iris="green", skin=(0.82, 0.44, 0.31), hair=(0.125, 
     neck_z = float(arm.data.bones["Neck"].head_local[2])
     chin_t = min(chin_t, (eyez0 - 0.014) - 0.74 * ((eyez0 - 0.014) - chin0))      # never compress the lower face below 0.74
     co, cz, k = CH.lower_face_compress(co, eyez0 - 0.014, chin0, max(chin_t, chin0), neck_z, fd["w"])
+    if f.get("keep_neck", 0.0) > 0:
+        # child: the lower-face compress also lifts the back of the neck; there the kit keeps the cached (body-fitted) neck so it
+        # still reaches over the torso's neck opening (facecustom neck_seam.py)
+        nw = head_weights(body, ("Neck",))
+        zc_ = nz(co_c)[:, 2]
+        back = FK.sstep(hy[1] - 0.04, hy[1] + 0.0, co_c[:, 1])
+        wn = (FK.sstep(0.3, 0.7, nw) * FK.sstep(chin0 + 0.01, chin0 - 0.02, zc_) * np.maximum(back, FK.sstep(chin0 - 0.02, chin0 - 0.06, zc_)) * f["keep_neck"])[:, None]
+        co = co * (1 - wn) + nz(co_c) * wn
     print("COMPRESS k", round(k, 3), "chin", round(chin0, 4), "->", round(chin_t, 4), "W0", round(W0, 4), "s", round(fd["s"], 3))
     # smaller occiput (AD round 30): back of the skull pulled in; hair shells still cover it
     y0 = hy[1] + 0.015
@@ -128,6 +137,15 @@ def build_kit(build="soft", iris="green", skin=(0.82, 0.44, 0.31), hair=(0.125, 
     cdir = cran_ref - np.array([0.0, hy[1], eyez0 + 0.02])
     cdir /= np.linalg.norm(cdir, axis=1, keepdims=True) + 1e-9
     co_def = co_def * (1 - wfin) + (cran_ref - cdir * 0.0030) * wfin
+    if f.get("skull_clamp", 0.0) > 0:
+        # child: the clean child skull is fuller than the cached one in the blend band above the brows; never let it stand
+        # outside the cached cranium (hair / hat kits are fitted to that), back and sides only (the forehead stays the face's)
+        cpt = np.array([0.0, hy[1], eyez0 + 0.02])
+        rk = np.linalg.norm(co_def - cpt, axis=1)
+        rc = np.linalg.norm(cran_ref - cpt, axis=1) - 0.0020
+        wcl = FK.sstep(ez_c + 0.015, ez_c + 0.045, co_c[:, 2]) * FK.sstep(hy[1] - 0.06, hy[1] - 0.02, co_c[:, 1]) * fd["w"]
+        over = np.maximum(rk - rc, 0.0) * wcl
+        co_def = co_def - ((co_def - cpt) / np.maximum(rk, 1e-9)[:, None]) * over[:, None]
     FK.set_co(body, co_def)
     L["mouth_hw"] = float(np.abs(co_def[ring == 0, 0]).max())
     L["mouth"][2] = float(co_def[(ring == 0) & (np.abs(co_def[:, 0]) < 0.006), 2].mean())
@@ -284,7 +302,7 @@ if __name__ == "__main__":
         elif os.environ.get("CLOSE") == "mouth":
             c = tuple(L["mouth"] + [0, 0.02, 0.005])
         res = tuple(int(x) for x in os.environ.get("RES", "480x600").split("x"))
-        names = {"front": 0, "34": 35, "profile": 90, "34r": -35}
+        names = {"front": 0, "34": 35, "profile": 90, "34r": -35, "back": 180, "backside": 140}
         views = [(names[v], v) for v in os.environ.get("VIEWS", "front,34,profile").split(",")]
         dist = float(os.environ.get("DIST", "0.85"))
         K.render_views(c, a.render, views=views, res=res, samples=int(os.environ.get("SAMPLES", "32")), dist=dist, lens=85)
