@@ -396,6 +396,16 @@ def write_uvs(cx, ob):
         out[li, 0] = (ang + a0) * rad / TILE
         out[li, 1] = v / TILE
     uv.data.foreach_set("uv", out.reshape(-1))
+    add_macro_uv(ob, out)
+
+
+MACRO = 0.25        # UV2 = UV1 x 0.25: one macro tile (cloth_macro_*.png, soft colour patches and drape folds) = 0.8 m
+
+
+def add_macro_uv(ob, uv1):
+    me = ob.data
+    uv2 = me.uv_layers.new(name="UVMacro")
+    uv2.data.foreach_set("uv", (uv1 * MACRO).astype(np.float32).reshape(-1))
 
 
 def paint(cx, ob, ao=0.32):
@@ -916,8 +926,10 @@ def top_work_apron(cx):
         cc.transfer_weights(cx.body, o, cx.arm)
     skirt_weights(cx, apron, wz)
     P_ch, th_ch = skirt_surface(cx, wz, float(L["knee"][2]) - 0.02 * k, clear=0.046, flare=(0.10, 0.13), wave=0.012)
-    add_cloth_chains(cx, "work_apron", P_ch, th_ch, wz - 0.05 * k, float(L["knee"][2]) - 0.02 * k, [apron], share_max=0.5)
+    add_cloth_chains(cx, "work_apron", P_ch, th_ch, wz - 0.05 * k, float(L["knee"][2]) - 0.02 * k, [apron], share_max=0.95, ramp=0.35)
     apr = join([apron, wb, bib, *straps], "Apron")
+    # (a cover zone that hid the trouser front behind the apron was tried: when the apron swings aside it shows a hole.
+    #  Instead the apron hangs almost entirely on its sway chains, whose tips are pushed off the trouser legs.)
     ncn = unit(nc["no"])
     cx.mask_box((-(sl - 0.03 * k), None, hem + 0.03 * k), (sl - 0.03 * k, None, None), extra=[plane(nc["co"] - ncn * 0.055 * k, ncn)])
     return [ob, apr], dict(label="Work Apron", colours={"primary": "Shirt", "secondary": "Apron"},
@@ -929,7 +941,7 @@ def top_cardigan(cx):
     L, k = cx.L, cx.k
     hem = float(L["hips"][2]) - 0.05 * k
     wr = abs(float(L["wrist"][0])) - 0.012 * k
-    under, ucol, unc = _tee_shell(cx, "Under", float(L["hips"][2]) - 0.01 * k, cx.sx + 0.08 * k, drop=0.06, trims=False)
+    under, ucol, unc = _tee_shell(cx, "Under", float(L["hips"][2]) - 0.01 * k, cx.sx + 0.025 * k, drop=0.06, trims=False)
     set_mats(under, lambda c: np.full(len(c), "secondary", dtype=object))
     thicken(under, 0.003 * k, 0.001 * k)
     nc = neck_cut(cx, drop=0.02, dz=0.004, width=0.01)
@@ -1116,7 +1128,7 @@ def shoe_wellies(cx):
 
 
 # ====================================================================== cloth sway chains (cloth_spring.gd)
-def add_cloth_chains(cx, pid, P, th, z_pivot, z_hem, obs, n_chains=12, share_max=0.4):
+def add_cloth_chains(cx, pid, P, th, z_pivot, z_hem, obs, n_chains=12, share_max=0.4, ramp=1.0):
     """Chains Cloth_<pid>_<kk>_1 (pivot on the ring at z_pivot) -> _2 (hem), parented to Hips, and give every vertex of
     `obs` below z_pivot a share of them (0 at the pivot ring, share_max at the hem), split between the two nearest
     chains by angle. The rest of each weight stays on the legs/hips, so the sway rides on the leg-following shape."""
@@ -1150,7 +1162,7 @@ def add_cloth_chains(cx, pid, P, th, z_pivot, z_hem, obs, n_chains=12, share_max
         for nm in names:
             Wt.setdefault(nm, np.zeros(nv, np.float32))
         t = np.clip((z_pivot - co[:, 2]) / (z_pivot - z_hem), 0, 1)
-        share = share_max * sm(t)
+        share = share_max * sm(t) ** ramp
         phi = np.arctan2(co[:, 0], -(co[:, 1] - cx.cy)) % (2 * np.pi)
         f = phi / (2 * np.pi) * n_chains
         k0 = np.floor(f).astype(int) % n_chains
@@ -1216,7 +1228,8 @@ def build(slot, pid, build_name, out=None):
     export(path, cx.arm, obs)
     # mask zones are stored in glTF space (Y up): blender (x, y, z) -> (x, z, -y)
     zones = [[[p[0], p[2], -p[1], p[3]] for p in zone] for zone in cx.mask]
-    meta.update(slot=slot, id=pid, build=build_name, tris=cc.mesh_stats(obs), mask=zones,
+    cover = [[[p[0], p[2], -p[1], p[3]] for p in zone] for zone in getattr(cx, "cover", [])]
+    meta.update(slot=slot, id=pid, build=build_name, tris=cc.mesh_stats(obs), mask=zones, cover=cover,
                 materials=sorted({m.name.split(".")[0] for o in obs for m in o.data.materials}))
     meta.setdefault("hides", [])
     os.makedirs(META, exist_ok=True)

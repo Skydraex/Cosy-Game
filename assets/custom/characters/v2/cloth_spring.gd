@@ -39,6 +39,14 @@ func reset() -> void:
 	_ready_sim = false
 
 
+## Layers worn over trousers sit further off the leg (work apron, tunic flare), so their hem must clear the trouser leg too.
+static func _extra_clearance(bone_name: String) -> float:
+	return 0.022 if (bone_name.contains("work_apron") or bone_name.contains("tunic")) else 0.0
+
+
+var _leg_u := 1.0
+
+
 func _setup(sk: Skeleton3D) -> void:
 	_chains.clear()
 	_caps.clear()
@@ -47,6 +55,7 @@ func _setup(sk: Skeleton3D) -> void:
 	var ll := sk.find_bone("LeftLowerLeg")
 	if lu >= 0 and ll >= 0:
 		u = clampf(sk.get_bone_global_rest(lu).origin.distance_to(sk.get_bone_global_rest(ll).origin) / 0.43, 0.5, 1.4)
+	_leg_u = u
 	for side in ["Left", "Right"]:
 		var a := sk.find_bone(side + "UpperLeg")
 		var b := sk.find_bone(side + "LowerLeg")
@@ -62,7 +71,7 @@ func _setup(sk: Skeleton3D) -> void:
 		var head_r := sk.get_bone_global_rest(i).origin
 		var tip_r := sk.get_bone_global_rest(tip).origin
 		_chains.append({"b1": i, "tip": tip, "len": head_r.distance_to(tip_r), "p": Vector3.ZERO, "prev": Vector3.ZERO,
-			"tip_rest": tip_r, "follow": _leg_follow(sk, tip_r)})
+			"tip_rest": tip_r, "follow": _leg_follow(sk, tip_r), "extra": _extra_clearance(nm) * _leg_u})
 	_acc = 0.0
 	_has_prev = false
 	_ready_sim = not _chains.is_empty()
@@ -173,7 +182,7 @@ func _process_modification() -> void:
 		for cp in caps:                      # legs push the hem out (twice: thigh then shin may hand it on)
 			var q := _closest_on_segment(p, cp[0], cp[1])
 			var v := p - q
-			var r: float = cp[2]
+			var r: float = float(cp[2]) + float(c.extra) * sc
 			if v.length() < r:
 				p = q + (v.normalized() if v.length_squared() > 1e-10 else td) * r
 		cd = (p - head).normalized() if (p - head).length_squared() > 1e-12 else td

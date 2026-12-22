@@ -28,16 +28,22 @@ RETIRED = {
     "acc": [],
 }
 FABRICS = {}
-for f, (ns, rough) in {"fabric_knit": (0.9, 0.95), "fabric_knit_rib": (0.9, 0.95), "fabric_linen": (0.6, 0.9),
-                       "fabric_cotton": (0.5, 0.88), "fabric_canvas": (0.6, 0.9), "fabric_corduroy": (0.8, 0.92),
-                       "fabric_felt": (0.4, 0.95), "fabric_denim": (0.7, 0.88)}.items():
+# uv_scale < 1 = bigger weave than real life: the stylised, chunky knit / weave that still reads at 3 m (AD round 56 #4)
+for f, (ns, rough, uvs) in {"fabric_knit": (1.25, 0.95, 0.45), "fabric_knit_rib": (1.2, 0.95, 0.5), "fabric_linen": (0.9, 0.9, 0.6),
+                            "fabric_cotton": (0.8, 0.88, 0.6), "fabric_canvas": (0.9, 0.9, 0.6), "fabric_corduroy": (1.1, 0.92, 0.55),
+                            "fabric_felt": (0.6, 0.95, 0.8), "fabric_denim": (1.0, 0.88, 0.55)}.items():
     FABRICS[f] = {"albedo": f"{TEX}/{f}/{f}_albedo.png", "normal": f"{TEX}/{f}/{f}_normal.png", "normal_scale": ns,
-                  "roughness": rough, "uv_scale": 1.0}
+                  "roughness": rough, "uv_scale": uvs}
+MACRO = {"albedo": "res://assets/custom/characters/v2/textures/cloth_macro_albedo.png",
+         "normal": "res://assets/custom/characters/v2/textures/cloth_macro_normal.png", "normal_scale": 0.6}
 # denim's library albedo is blue (not tint-ready): use the neutral cotton albedo with the denim twill normal
 FABRICS["fabric_denim"]["albedo"] = f"{TEX}/fabric_cotton/fabric_cotton_albedo.png"
 # leather: neutral grain albedo (tintable) + the library's leather normal
 FABRICS["leather"] = {"albedo": f"{TEX}/fabric_felt/fabric_felt_albedo.png", "normal": f"{TEX}/leather/leather_normal.png",
-                      "normal_scale": 0.8, "roughness": 0.7, "uv_scale": 0.6}
+                      "normal_scale": 1.0, "roughness": 0.7, "uv_scale": 0.5}
+# straw hats: the canvas weave read as a coarse plait
+FABRICS["straw"] = {"albedo": f"{TEX}/fabric_canvas/fabric_canvas_albedo.png", "normal": f"{TEX}/fabric_canvas/fabric_canvas_normal.png",
+                    "normal_scale": 1.4, "roughness": 0.85, "uv_scale": 0.3}
 
 parts = {}
 for path in sorted(glob.glob(ROOT + "/tools/charart/cache/meta3/*.json")):
@@ -54,6 +60,8 @@ for path in sorted(glob.glob(ROOT + "/tools/charart/cache/meta3/*.json")):
     e["tris"][b] = m["tris"]
     if m.get("mask"):
         e["mask"][b] = m["mask"]
+    if m.get("cover"):
+        e.setdefault("cover", {})[b] = m["cover"]
 
 cat = json.load(open(V2 + "/catalogue.json"))
 for slot, entries in cat["parts"].items():
@@ -76,6 +84,6 @@ for slot, ids in CREATOR.items():
             missing.append((slot, pid, p and p["builds"]))
 out = {"version": 3, "owner": "wardrobe (tools/charart/wardrobe.py, wardrobe_hats.py, wardrobe_index.py)",
        "notes": "mask zones are in mesh space (Y up); see wardrobe.gd. creator = offered parts in order, first = default.",
-       "creator": CREATOR, "retired": RETIRED, "fabrics": FABRICS, "parts": parts}
+       "creator": CREATOR, "retired": RETIRED, "fabrics": FABRICS, "macro": MACRO, "parts": parts}
 json.dump(out, open(V2 + "/wardrobe.json", "w"), indent=1)
 print("wardrobe.json:", len(parts), "parts;", "creator parts missing a build:", missing or "none")

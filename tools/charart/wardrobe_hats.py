@@ -54,6 +54,13 @@ class HeadEnv:
         for f in sorted(glob.glob(f"{KIT}/{sub}*_hat.glb")):
             self.hair[os.path.basename(f)[:-8]] = self._load_points(f)
         self.R_head = self._grid(self.head_pts)
+        # the Eye & Face kit head (on in the game since 84daf90) is a separate, slightly different skull: fit over both
+        kit = f"{cc.OUT}/v2/kits/face/face_{build}.glb"
+        if os.path.exists(kit):
+            kp = self._load_points(kit)
+            kp = kp[kp[:, 2] > self.eye[2] - 0.10]
+            if len(kp):
+                self.R_head = np.maximum(self.R_head, self._grid(kp))
         R = self.R_head.copy()
         for pts in self.hair.values():
             R = np.maximum(R, np.minimum(self._grid(self.line_filter(pts)), self.R_head + 0.013 * self.scale))
@@ -246,7 +253,50 @@ def beret(H):
                                            fabric={"primary": "fabric_felt", "secondary": "fabric_felt"})
 
 
-HATS = {"beanie": beanie, "cap": cap, "beret": beret}
+def straw_hat(H):
+    """Sun hat: a soft straight-sided crown over the pressed hair, a ribbon band, and a wide brim that droops a little."""
+    s = H.scale
+    # (hairkit, AD round 68: "floats, brim a flat disc at eye level") The sun hat sits DEEP and tilts back: its band follows
+    # its own line, 2 cm above the brows at the front and down over the occiput at the back, instead of the beanie/cap
+    # hat line; the crown hugs the pressed hair (low profile) and the brim curves down like a bell instead of a flat disc.
+    line0 = H.hat_plane_z
+    H.hat_plane_z = lambda y: H.C[2] + 0.010 * s - (y - H.C[1]) * 0.25
+
+    def prof(az, v):
+        return 0.007 * W.sm(v / 0.35) + 0.003
+    try:
+        ob, P, az, e0 = dome(H, "Hat", drop=0.025, clear=0.004, profile=prof)
+    finally:
+        H.hat_plane_z = line0
+    band_mats(ob, 3)
+    W.thicken(ob, 0.005 * s, 0.0016 * s)
+    n = P.shape[1]
+    rows = 9
+    B = np.zeros((rows, n + 1, 3))
+    rim = np.vstack([P[0], P[0][:1]])
+    C = np.array([H.C[0], H.C[1], 0.0])
+    for i in range(rows):
+        f = i / (rows - 1)
+        d = rim - C
+        d[:, 2] = 0
+        d /= np.linalg.norm(d, axis=1, keepdims=True) + 1e-9
+        reach = 0.09 * s * f * (1.0 + 0.06 * np.sin(np.linspace(0, 2 * np.pi, n + 1) * 5))
+        B[i] = rim + d * reach[:, None]
+        B[i, :, 2] += -0.034 * s * f ** 1.5 + 0.004 * s * f      # bell-shaped droop all round (no flat disc)
+    brim = W.grid("Brim", B[:, :-1, :].copy(), closed_u=True)
+    me = brim.data
+    nn = np.zeros(len(me.polygons) * 3, np.float32)
+    me.polygons.foreach_get("normal", nn)
+    if nn.reshape(-1, 3)[:, 2].mean() < 0:
+        me.flip_normals()
+    W.one_mat(brim, "primary")
+    W.thicken(brim, 0.006 * s, 0.002 * s)
+    bow = sphere(P[1][int(n * 0.23)] + np.array([0.0, 0.0, 0.0]) + (P[1][int(n * 0.23)] - H.C) * np.array([0.12, 0.12, 0]), 0.018 * s, "secondary", 12)
+    return W.join([ob, brim, bow], "Hat"), dict(label="Sun Hat", colours={"primary": "Straw", "secondary": "Ribbon"},
+                                                 fabric={"primary": "straw", "secondary": "fabric_cotton"})
+
+
+HATS = {"beanie": beanie, "cap": cap, "beret": beret, "straw_hat": straw_hat}
 
 
 def hat_uvs(H, ob):
@@ -265,6 +315,7 @@ def hat_uvs(H, ob):
         out[li, 0] = (ang + a0) * 0.1 / W.TILE
         out[li, 1] = vs[:, 2] / W.TILE
     uv.data.foreach_set("uv", out.reshape(-1))
+    W.add_macro_uv(ob, out)
 
 
 def audit(H, ob, name):

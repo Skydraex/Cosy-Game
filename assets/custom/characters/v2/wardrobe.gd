@@ -88,8 +88,14 @@ static func apply(part_nodes: Dictionary, appearance: Dictionary, build: String)
 			var e := entry(cat, String(appearance.get(cat, "none")))
 			var m: Dictionary = e.get("mask", {})
 			if m.has(build): zones.append_array(m[build])
+	# cover zones: a top worn over the bottoms (work apron) hides the bottoms' cloth behind it, like the body mask
+	var cover: Array = []
+	var te := entry("top", String(appearance.get("top", "none")))
+	var cv: Dictionary = te.get("cover", {})
+	if cv.has(build): cover = cv[build]
 	for n in part_nodes.get("legs", []):
 		if n is Node3D: (n as Node3D).visible = not hidden.has("slot:bottom")
+		if n is MeshInstance3D and (n as MeshInstance3D).visible: mask_body_mesh(n, cover)
 	for n in part_nodes.get("body", []):
 		var mi := n as MeshInstance3D
 		if mi == null: continue
@@ -191,6 +197,15 @@ static func apply_fabric(mat: BaseMaterial3D, category: String, id: String, role
 	var sc := float(fd.get("uv_scale", 1.0))
 	mat.uv1_scale = Vector3(sc, sc, sc)
 	mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+	# macro layer on UV2 (rebuilt parts carry it; 1 tile = 0.8 m): soft colour patches + broad drape relief, so the cloth
+	# does not read as one flat colour at 3 m where the weave itself is below a pixel
+	var mc: Dictionary = data().get("macro", {})
+	if not mc.is_empty() and int(entry(category, id).get("v", 0)) >= 3:
+		mat.detail_enabled = true
+		mat.detail_uv_layer = BaseMaterial3D.DETAIL_UV_2
+		mat.detail_blend_mode = BaseMaterial3D.BLEND_MODE_MUL
+		mat.detail_albedo = _texture(String(mc.get("albedo", "")))
+		mat.detail_normal = _texture(String(mc.get("normal", "")))
 
 static func _texture(path: String) -> Texture2D:
 	if path == "": return null

@@ -55,10 +55,13 @@ func _look(a: Dictionary) -> CharacterModel:
 			fails += 1
 	return m
 
-func _snap(label: String, m: CharacterModel, back: bool, head := false) -> void:
+func _snap(label: String, m: CharacterModel, back: bool, head := false, dist := 0.0) -> void:
 	var h := m.head_position().y
 	var tgt := Vector3(0, h - 0.12, 0) if head else Vector3(0, h * 0.52, 0)
 	var d := 1.9 if head else 6.4
+	if dist > 0.0:
+		d = dist
+		tgt = Vector3(0, h * 0.62, 0)
 	var dir := Vector3(-0.45, 0.12, -1.0).normalized() if back else Vector3(0.5, 0.1, 1.0).normalized()
 	cam.global_position = tgt + dir * d
 	cam.look_at(tgt)
@@ -172,6 +175,17 @@ func _run() -> void:
 	if not args.has("quick"):
 		await _poses("default", {})
 		await _poses("dress", dress)
+	# fabric read at 3 m (AD round 56 #4 / round 65 #5): the camera the game uses around villagers
+	for look in [{"body": "elder", "top": "ca_sweater", "legs": "ca_long_skirt", "top_color": "#2f4170", "legs_color": "#3d3d5a"},
+			{"top": "ca_cardigan", "legs": "ca_work_trousers", "top_color": "#c4622d", "legs_color": "#4a6a9a"},
+			{"top": "ca_apron_dress", "top_color": "#7fa37a", "top_color2": "#f4ecd8"}]:
+		var m := _look(look)
+		m.play_locomotion()
+		m.set_locomotion(0.0)
+		await _wait(0.4)
+		await _snap("fabric3m_%s" % String(look.top).trim_prefix("ca_"), m, false, false, 3.0)
+		m.queue_free()
+		await get_tree().process_frame
 	# villagers (src/story/data/villagers.json), front, mid-stride
 	var vf := FileAccess.open("res://src/story/data/villagers.json", FileAccess.READ)
 	var vd = JSON.parse_string(vf.get_as_text()) if vf else {}
@@ -208,8 +222,8 @@ func _run() -> void:
 		await get_tree().process_frame
 	# hats on hat-variant hair, on the Eye&Face kit head
 	CharArtV2.use_face_kit = true
-	for pair in [["beanie", "long_waves"], ["cap", "bob_fringe"], ["beanie", "messy_bun"], ["beret", "shoulder_straight"]]:
-		var m := _look({"hat": "ca_" + pair[0], "hair": "ca_hk_" + pair[1], "hat_color": "#d9836a"})
+	for pair in [["beanie", "long_waves"], ["cap", "bob_fringe"], ["straw_hat", "long_waves"], ["beret", "shoulder_straight"]]:
+		var m := _look({"hat": "ca_" + pair[0], "hair": "ca_hk_" + pair[1], "hat_color": "#e2c17a" if pair[0] == "straw_hat" else "#d9836a"})
 		m.play_locomotion()
 		m.set_locomotion(0.0)
 		await _wait(0.4)
