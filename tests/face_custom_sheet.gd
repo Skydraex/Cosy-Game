@@ -28,6 +28,10 @@ func _ready() -> void:
 		return
 	_stage()
 	await _check_binding()
+	if "--bind-only" in OS.get_cmdline_user_args():
+		print("[facecustom] bind-only done, fails=%d" % fails)
+		get_tree().quit(1 if fails > 0 else 0)
+		return
 	await _sheet_presets()
 	# _sheet_kit(): bare kit head, superseded now that CharacterModel loads the kit head itself
 	await _sheet_makeup()
@@ -95,7 +99,7 @@ func _bodies(kit: bool) -> void:
 		a.hat = "none"
 		looks.append(a)
 		labels.append(b)
-	await _grid(looks, labels, 4, 0.34, out + ("_bodies_kit.png" if kit else "_bodies.png"), 0.52)
+	await _grid(looks, labels, 4, 0.34, out + ("_bodies_kit.png" if kit else "_bodies.png"), 0.80)
 	for m in holder.get_children():
 		if not (m is CharacterModel): continue
 		var body := String(m.get_appearance().get("body", "?"))

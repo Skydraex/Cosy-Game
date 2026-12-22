@@ -24,12 +24,12 @@ vec2 brow_shape(float u, int shp, float thk) {
 
 float brow_hash(float n) { return fract(sin(n) * 43758.5453); }
 // s: strip coords (x inner->tail 0..1, y bottom->top 0..1). Returns vec2(alpha, stroke value).
-// strip_arched: the strip geometry already carries the arch (eye/face kit brow strips) -> keep the centre line flat and
+// flat_c = 1: the strip geometry already carries the arch (eye/face kit brow strips) -> keep the centre line flat and
 // let the shape only set thickness, so the brow does not get a second arch on top (reads slanted/angry).
-vec2 brow_alpha(vec2 s, int shp, float thk, float strip_arched) {
+vec2 brow_alpha(vec2 s, int shp, float thk, float flat_c) {
 	float u = clamp(s.x, 0.0, 1.0);
 	vec2 sh = brow_shape(u, shp, thk);
-	sh.x = mix(sh.x, 0.5, strip_arched);
+	sh.x = mix(sh.x, 0.5, flat_c);
 	float d = abs(s.y - sh.x) / max(sh.y, 1e-3);
 	float body = 1.0 - smoothstep(0.62, 1.0, d * mix(1.5, 1.0, smoothstep(0.0, 0.20, s.x)));   // inner end tapers to a round, feathered tip
 	body *= smoothstep(0.0, 0.16, s.x) * (1.0 - smoothstep(0.90, 1.0, s.x));
