@@ -476,17 +476,17 @@
     "drag": 0.28,
     "gravity": 1.6,
     "radius": 0.018,
-    "max_angle_deg": 42,
-    "max_bend_deg": 22,
+    "max_angle_deg": 35,
+    "max_bend_deg": 18,
     "stiffness_scale": [
      1.0,
-     0.65,
-     0.42
+     0.75,
+     0.6
     ],
     "drag_scale": [
      1.0,
-     0.8,
-     0.62
+     0.85,
+     0.7
     ],
     "hang": [
      0.3,
