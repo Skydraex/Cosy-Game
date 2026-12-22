@@ -1218,7 +1218,7 @@ def kit_materials(skin=(0.93, 0.68, 0.55), hair=(0.30, 0.17, 0.10), iris="green"
     M = {}
     M["skin"] = principled("skin", skin, 0.62, vcol=True, sss=0.35, spec=0.30)
     M["eye_sclera"] = principled("kit_sclera", (1, 1, 1), 0.15, tex=EYE_T + "/sclera.png", spec=0.3)
-    M["eye"] = principled("kit_iris", (1, 1, 1), 0.35, tex=EYE_T + f"/iris_{iris}.png", spec=0.2)
+    M["eye"] = principled("kit_iris", (1, 1, 1), 0.85, tex=EYE_T + f"/iris_{iris}.png", spec=0.0)      # matte: a glossy concave bowl made the pupil go grey/black with gaze
     M["eye_cornea"] = principled("kit_cornea", (1, 1, 1), 0.03, spec=0.5, alpha=0.06)     # same faint glossy shell as in Godot (a refracting lens made the pupil change with gaze)
     M["eye_catchlight"] = principled("kit_catchlight", (1, 1, 1), 0.5, tex=EYE_T + "/catchlight_big.png", alpha_tex=True,
                                      emission=2.5)
