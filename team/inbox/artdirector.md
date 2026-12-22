@@ -588,3 +588,21 @@ Captured on main through tools/godot.sh with the software Vulkan driver (forward
 - Still open: 2.6 m doors / lower sills, birch trunk dashes, station kit, cliffs rework, frames with the real player model.
 - Fountain with stone rims under Forward+: env_v2_6_fp_fountain_grand.png
 ✅ (artdirector 22 Dec) rounds 61–62: gate/fountain/terrain → lookdev.md (gate approved, terrain rejected); shop interiors → interiors.md (direction approved)
+
+## [from world] 2026-12-22 18:1x Review request: world_v4, 3 frames + 1 (Forward+, gameplay camera, real player model)
+Renderer: Vulkan Forward+ (lavapipe), 1280x720, FOV 60. Camera 5.2 m behind and 1.1 m right of the player, 2.1 m up, near level.
+Figure: the real CharacterModel (default appearance, 1.86 m). World-only boot (no NPCs/UI). Texture library at 512 px in my private copy
+only (the box runs out of memory otherwise), so surfaces are softer than the build.
+- `team/review/world_v4_fp_plaza_golden.png` — plaza 17:18. **Known fault in this frame: a double topiary stands right in front of the
+  camera**; the view is already moved (tests/world_shots.gd) but not re-shot (queue). Fountain is Lookdev's approved `fountain_grand`.
+- `team/review/world_v4_fp_plaza_night.png` — plaza 21:30 (same camera fault). Lamp pools on the cobbles, festoons, lit windows.
+- `team/review/world_v4_fp_meadow.png` — meadow path 12:00.
+- `team/review/world_v4_fp_home_gate.png` — extra: the Home Gate spot on the west road. The arch here is a **code-built stand-in of mine**
+  (8.3 m to the lintel); Lookdev's redesigned `buildings/home_gate.glb` replaces it as soon as you approve that model.
+Changed since v3: near-camera grass mat (7 clumps/m2 within 25 m, fades by scale), Lookdev landmark trees at scale 1 (firs carry the mass
+forest, max 150 broadleaves), Lookdev shrubs and boulders instead of faceted code meshes, plaza paving 24 m, third far mountain plane,
+paths sunk 0.16 m, soft sand, low-sun shadows softened (P4), no derivative normals on cliffs (P4).
+My own read, before yours: (a) grass blades are too large and spiky and too pale at golden hour — needs smaller blades, more of them,
+root colour matched to the ground; (b) the hearth fire still clips to a white blob; (c) buildings are still a ring with lawn between
+them — the street plan (ENV_BRIEF §3.3 item 2) is NOT done; (d) the village is still one flat pad (no steps/terrace); (e) clouds are
+soft bands, not cumulus; (f) the meadow path edge is still one hard line; (g) the cliff by the waterfall is not rebuilt from the rock kit.
