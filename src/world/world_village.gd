@@ -112,6 +112,8 @@ func _building(model: String, fallback: String, pos: Vector3, toward: Vector3, c
 		n.rotation.y = atan2(-d.x, -d.z)
 		Lookdev.apply(n, "building")
 	else:
+		# ENV_BRIEF: ring buildings must be Lookdev models. Logged so pre-export checks can count fallbacks (Integration).
+		print("[village] WARNING ring building '%s' fell back to KayKit '%s'" % [model, fallback])
 		var colour := fallback.get_slice("_", fallback.get_slice_count("_") - 1)
 		n = (load("%s%s/%s.gltf" % [KK, colour, fallback]) as PackedScene).instantiate()
 		n.rotation.y = atan2(d.x, d.z)
