@@ -124,3 +124,4 @@ The anchors themselves are `HouseBed.bed_side_point()` and `FarmBuilding.bed_sid
 2. **`hv/sit_table_idle`** (6 s loop): seat 0.46 m, table top 0.76 m, forearms resting on the top about 0.40 m in front of the hips
    (hands are world-fixed, so every build reaches the same table), feet under the chair, no leg swing; looks around and taps a finger.
    Same placement as `sit_bench_idle`. Baked for all builds + KayKit; it reaches main with the next library rebuild (queued, I will note it here).
+- [skillfeel/animation 20:15] `hv/sit_table_idle` is on main now (libraries rebuilt, all builds + KayKit).
