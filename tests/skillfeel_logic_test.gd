@@ -176,6 +176,9 @@ func _fishing() -> void:
 	var info2: Dictionary = m.prepare_catch("perch", "worm", "", "lake")
 	ok(not bool(info2.new_species), "second perch is not a new species")
 	info2["new_best"] = false      # a plain repeat catch (a personal best would get the full showcase)
+	# decided before the showcase runs: granting rewrites new_best from the journal (a random size can beat the best)
+	ok(not Showcase.is_full(info2), "a repeat catch of a common fish gets the quick lift")
+	var want: float = Showcase.total_seconds(info2)
 	var sc = Showcase.start(m, player, info2)
 	var ended := [0]
 	sc.finished.connect(func(): ended[0] += 1)
@@ -183,8 +186,6 @@ func _fishing() -> void:
 	sc._process(0.3)
 	ok(Inventory.count("perch") == 1 and not sc.granted, "fish is not in the bag while it is being shown")
 	var took := _spin(sc) + 0.3
-	ok(not Showcase.is_full(info2), "a repeat catch of a common fish gets the quick lift")
-	var want: float = Showcase.total_seconds(info2)
 	ok(want < 1.5, "quick lift is short (%.2f s)" % want)
 	ok(absf(took - want) < 0.2, "showcase length %.2f s (expected %.2f)" % [took, want])
 	ok(Inventory.count("perch") == 2 and ended[0] == 1 and not player.locked, "after the showcase: fish in the bag, input back, finished once")
