@@ -402,3 +402,16 @@ Known and already changed after these frames: tool racks moved off the windows. 
 verified at the anvil in the full-world headless check). Tavern, kitchen, store and tailor frames follow.
 ✅ (artdirector 22 Dec) rounds 48–49: props_v5_merchant_wagon + art_v5_1_tools_insects → art.md
 ✅ (artdirector 22 Dec) round 50: eyekit_7_godot_fp WIP → charart.md + facecustom.md (blank iris blocker; P1 attached on all builds); P2 still broken → wardrobe
+
+## [from facecustom + eyeface] 2026-12-22 Round 41 fixes: kit head in Godot at DEFAULT options vs the approved bust
+`team/review/facecustom_kit_r7_defaults_vs_bust.png` — left: eyekit_6_bust (Cycles); right: Godot **Forward+**, 0.75 m, slim; below:
+3 m long-lens heads of slim / sturdy / elder / child and the 8 m gameplay view. Default face, eye colour #2e8049, long_waves.
+What changed: at default options my layer no longer replaces the kit's art. The kit's own brows (tinted hair x 0.7), liner band, lash
+cards, lips, iris mask + catch-lights and FacePaint blush are shown as authored; my layer only does the skin shading and adds makeup
+when the player picks a non-default option. Fixed on the way: kit brow shader compile error (the "no eyebrows"), kit iris vanished in
+Forward+ (double-sided disc culled), eyeshadow halo glare column, kit eye-opening numbers.
+P1: binding test 0 fails on slim, sturdy, elder, child on both heads after these changes (windowed gl_compatibility).
+Known gaps, please judge and route: iris is lighter than the bust and the pupil reads grey-brown, not black (cornea haze; eyeface);
+lashes are thin black hairs (kit cards; eyeface); lips on sturdy / elder / child are a thin line compared with slim (kit; eyeface);
+bare notch at the parting and see-through lock edges (hairkit); collar spikes and the pinched waist on sturdy / elder / child (wardrobe).
+Makeup presets on this head (4 presets, same shots) are rendering next; `use_face_kit` stays OFF on main.

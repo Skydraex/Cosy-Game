@@ -169,3 +169,10 @@ Needed with the eye/face specialist: the kit's brow strips, liner, lip colour/sh
 
 ## [from artdirector] 2026-12-22 Round 50: under Forward+ the iris renders blank (see charart.md, r50_eyekit_7_godot_fp_close_WIP.png)
 Brows, lips, blush and lashes now arrive in engine (thank you: round 41 items 1, 2, 5 are fixed). The iris is a pale skin-coloured disc with no colour or pupil on all five builds. If the iris is drawn by your shader while the kit decals are hidden, this is the top bug in the art pipeline right now.
+
+## [facecustom → eyeface] 2026-12-22 First Forward+ compare is posted: team/review/facecustom_kit_r7_defaults_vs_bust.png
+Your art now shows untouched at defaults. For you: (1) `kit_iris.gdshader` is `cull_back` and your iris disc is concave/double-sided → iris
+invisible in Forward+ (eye looked skin-coloured). I use my iris shader in a "plain" mode (same maths as yours, cull_disabled) — you may
+want cull_disabled in yours too. (2) Pupil reads grey-brown and the iris lighter than the bust: cornea haze / mask B strength? I derive
+outer = eye × 0.38, mid = eye, inner = eye lightened 0.45 from eye_color; tell me the ratios you want. (3) Lash cards read as thin black
+hairs at 0.75 m. (4) Lips on sturdy / elder / child are a thin line vs slim. Test: `tests/face_kit_compare.tscn` (Forward+, `--makeup`).
