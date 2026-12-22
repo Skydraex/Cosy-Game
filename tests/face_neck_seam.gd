@@ -6,7 +6,7 @@ extends Node3D
 ##        <out>_motion.png: same four builds in the apron dress, neck crops at walk / run / turn / run-turn.
 const FaceStyle := preload("res://assets/custom/characters/v2/kits/facestyle/face_style.gd")
 const BUILDS := ["slim", "sturdy", "elder", "child"]
-const TOPS := ["ca2_cardigan", "ca2_apron_dress"]
+const TOPS := ["ca_cardigan", "ca_apron_dress"]   # creator top ids (wardrobe.json "creator")
 const TILE := Vector2i(400, 225)
 var out := "/tmp/fcn/neck"
 var cam: Camera3D
@@ -58,6 +58,7 @@ func _make(build: String, top: String) -> CharacterModel:
 	m.secondary_motion = false
 	add_child(m)
 	m.set_appearance(a)
+	if String(m.get_appearance().get("top", "")) != top: push_error("[neck] top %s not applied (got %s)" % [top, m.get_appearance().get("top", "")])
 	return m
 
 ## Neck height (between chin and collar) for framing.
@@ -107,7 +108,7 @@ func _stills() -> void:
 func _motion() -> void:
 	var tiles := []
 	for b in BUILDS:
-		var m := _make(b, "ca2_apron_dress")
+		var m := _make(b, "ca_apron_dress")
 		await get_tree().create_timer(0.4).timeout
 		for ph in [[1.6, 0.0], [4.5, 0.0], [1.6, 2.2], [4.5, -3.0]]:
 			m.play_locomotion()

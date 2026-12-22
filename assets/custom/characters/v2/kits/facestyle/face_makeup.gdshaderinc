@@ -181,10 +181,14 @@ void face_makeup(vec2 p, inout vec3 col, inout float shine, inout vec3 emit) {
 		} else if (shadow_style == 4) {                                               // halo: colour at both ends, bright pop in the centre
 			m = lidm;
 			m2 = lidm * exp(-pow(u / 0.40, 2.0));
-		} else if (shadow_style == 5) {                                               // outer V: lid colour deepening outward + a short soft lift past the corner
-			float lift = (1.0 - smoothstep(0.0, 0.30, length(vec2((u - 1.08) * 0.75, dv - 0.20)))) * 0.45;
-			m = max(lidm * smoothstep(-0.1, 0.9, u), lift) * 0.6;
-			c1 = mix(shadow_col.rgb, col, 0.25);                                      // sheer: tinted by the skin under it, never a dark patch
+		} else if (shadow_style == 5) {                                               // outer V: outer third of the lid + an arm along the crease,
+			// meeting just past the outer corner (kept on the eye: never past u 1.4 or above the crease band)
+			float outer = smoothstep(0.20, 0.80, u) * (1.0 - smoothstep(1.18, 1.40, u));
+			float lidpart = outer * smoothstep(-0.08, 0.03, dv) * (1.0 - smoothstep(0.34, 0.52, dv));
+			float arm = smoothstep(0.05, 0.60, u) * (1.0 - smoothstep(1.15, 1.38, u)) * exp(-pow((dv - 0.42 - 0.10 * max(u - 0.8, 0.0)) / 0.09, 2.0));
+			m = max(lidpart, arm * 0.9) * 0.85;
+			c1 = mix(shadow_col.rgb, col, 0.12);
+			c1 = mix(c1, c1 * 0.8, smoothstep(0.5, 1.0, u) * (1.0 - smoothstep(0.0, 0.3, dv)));   // deepest at the outer corner
 		} else if (shadow_style == 6) { m = lower; }                                  // lower smudge only
 		else if (shadow_style == 7) {                                                 // gradient: colour 1 inner -> colour 2 outer, up to the brow
 			m = high * (1.0 - smoothstep(-0.5, 0.5, u));

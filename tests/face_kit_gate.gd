@@ -37,8 +37,8 @@ func _ready() -> void:
 	var rnd_ok := true
 	for i in 30:
 		var ra := CharacterModel.random_appearance()
-		if String(ra.get("body", "")) != "slim" or String(ra.get("hat", "")).contains("straw"): rnd_ok = false
-	_check(rnd_ok, "random looks stay slim and never pick the straw hat")
+		if String(ra.get("body", "")) != "slim" or CharacterModel.creator_hidden("hat", String(ra.get("hat", ""))): rnd_ok = false
+	_check(rnd_ok, "random looks stay slim and never pick a hidden creator option")
 	_child_rules()
 	await _lids()
 	await _creator()
@@ -51,6 +51,7 @@ func _no_makeup(f: Dictionary) -> bool:
 	return f.shadow == "none" and float(f.shimmer) == 0.0 and f.liner == "none" and float(f.lip_amt) == 0.0 and f.paint == "none"
 
 func _child_rules() -> void:
+	_check(FaceStyle.EYE_KEYS.has("fc_low_lid") and float(FaceStyle.CHILD_EYE.fc_low_lid) > 0.0, "child lower-lid key is part of the face layer")
 	var d := CharacterModel.default_appearance()
 	d.body = "child"
 	_check(_no_makeup(CharacterModel.sanitize(d).face), "child default: no makeup")
@@ -86,12 +87,13 @@ func _lids() -> void:
 			m.set_appearance(_look(b, pid))
 			var c := FaceStyle.lid_cover(m, {"blink": float(m.get_meta("fc_blink_rest", 0.0))})
 			worst = [minf(worst[0], c), maxf(worst[1], c)]
-			var lo: float = FaceStyle.LID_COVER.lo - 0.005
-			var hi: float = FaceStyle.LID_COVER.hi + 0.005
+			var kid: bool = String(b) == "child"
+			var lo: float = (FaceStyle.LID_COVER.child_lo if kid else FaceStyle.LID_COVER.lo) - 0.005
+			var hi: float = (FaceStyle.LID_COVER.child_hi if kid else FaceStyle.LID_COVER.hi) + 0.005
 			if c < lo or c > hi: bad.append("%s/%s %.0f%%" % [b, pid if pid != "" else "default", c * 100.0])
 			m.queue_free()
 		await get_tree().process_frame
-	_check(bad.is_empty(), "upper lid covers 25-33 %% of the iris on every preset and build (range %.0f-%.0f %%) %s" % [worst[0] * 100.0, worst[1] * 100.0, str(bad)])
+	_check(bad.is_empty(), "upper lid covers 20-30 %% of the iris (child 20-25 %%) on every preset and build, seen straight on (range %.0f-%.0f %%) %s" % [worst[0] * 100.0, worst[1] * 100.0, str(bad)])
 
 # ------------------------------------------------------------------ creator
 func _creator() -> void:
@@ -109,12 +111,11 @@ func _creator() -> void:
 		layer.add_child(ed)
 		await get_tree().create_timer(0.5).timeout
 		if i == 0:
-			var straw := false
+			var shown_hidden := false               # options listed in CharacterModel.CREATOR_HIDDEN stay out of the creator
 			for p in ed._parts:
-				if p.key == "hat":
-					for o in p.options:
-						if String(o.id).contains("straw"): straw = true
-			_check(not straw, "straw hat is hidden in the creator")
+				for o in p.options:
+					if CharacterModel.creator_hidden(p.key, String(o.id)): shown_hidden = true
+			_check(not shown_hidden, "creator hides every option in CREATOR_HIDDEN (%s)" % str(CharacterModel.CREATOR_HIDDEN))
 			var plain := UiCharacterEditor.new("create")          # a brand-new character: default look, what the owner sees first
 			plain.set_anchors_preset(Control.PRESET_FULL_RECT)
 			plain.offset_left = 40; plain.offset_top = 30; plain.offset_right = -40; plain.offset_bottom = -30
@@ -146,6 +147,15 @@ func _creator() -> void:
 			await get_tree().create_timer(1.0).timeout
 			await _save(out + "_creator_makeup.png")
 			_check(String(ed.appearance.face.shadow) == "smoky" and ed._current_tab == "makeup", "Makeup tab edits the kit head")
+			ed._set_face("shadow", "outer_v")              # AD round 67: Outer V had not been shown in any frame
+			ed._set_face("shadow_color", "#8a4a5a")
+			ed._set_face("shadow_amt", 0.85)
+			ed._set_face("shimmer", 0.0)
+			ed._set_face("liner", "classic")
+			ed._set_face("lip_amt", 0.5)
+			await get_tree().create_timer(1.0).timeout
+			await _save(out + "_creator_outer_v.png")
+			_check(String(ed.appearance.face.shadow) == "outer_v", "Outer V applies on the kit head")
 		ed.queue_free()
 		await get_tree().process_frame
 	layer.queue_free()

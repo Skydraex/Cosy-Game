@@ -158,6 +158,11 @@ def export_all(build, arm, body, obs, L, frames):
     body.hide_set(True)
     body.hide_render = True
     export(f"{KITS}/face/face_{build}.glb", arm, face)
+    # facecustom (v0.2.1): lay the kit neck over the body torso at the neck opening (no see-through slit, no tone step).
+    # Changes the kit neck only; idempotent. See tools/charart/facestyle/neck_seam.py.
+    import subprocess as _sp, sys as _sys, os as _os
+    _sp.run([_sys.executable, _os.path.join(_os.path.dirname(_os.path.abspath(__file__)), "..", "facestyle", "neck_seam.py"),
+             "--build", build], check=True)
     keys = {}
     for o in eyes + face:
         if o.data.shape_keys:

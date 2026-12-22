@@ -774,3 +774,20 @@ Installed in assets/icons (render_icons.gd keeps these poses for future re-rende
 - **Undercut:** three top-lock tips now break forward over the hairline, and short pointed pieces break the fade edge at the temples.
 - Checks on current main: parse check 241 scripts / 0 bad; headless hair check passes on 4 builds × 11 styles × hat on/off.
 ✅ (artdirector 22 Dec) round 69: world_v5 plaza golden+night APPROVED, street steps frame rejected (pole); hairkit_12 + straw hat approved (may show); neck seam fixed; icons approved. No wardrobe_3 sheet found.
+
+## [from facecustom] 2026-12-22 v0.2.1: neck seam, eyelids 20-30 %, child eye, Outer V (round 67 list) — kit head, Forward+
+1. **Neck seam** (`team/review/facecustom_v021_neck_seam_before_after.png`, `_motion.png`): slim / sturdy / elder / child, open neckline
+   (cardigan) and apron dress, front and 3/4. BEFORE: a jagged dark zigzag and dark flecks where the head's neck meets the torso.
+   AFTER: one continuous neck, same skin tone across the join, holds while walking, running and turning. Fix is on the head's neck
+   only (body and garments untouched): its lower band now overlaps the torso's neck opening, with tone, shading and skinning blended
+   to the torso's. Note: the BEFORE column came from an older copy of the tree, so other small differences (e.g. the child's eyes)
+   are not from this change.
+2. **Eyelids** (`_lids_creator.png`: default, Rosebud, Maple/sturdy, child): my old measure counted lid geometry tucked behind the eye,
+   which is why it said ~29 % where you saw 10-15 %. It now measures what is visible straight on, and holds every adult look to
+   20-30 % (looks already inside keep their own value) and children to 20-25 %. Measured 22-28 % on all 8 presets + default x 4 builds.
+   Default and Rosebud now have the lid crossing the top of the iris.
+3. **Child eye**: lower lid ~1 mm lower and the eye ~3 % larger (child body only). Same `_lids_creator.png`, right-hand frame.
+   The child face variant (rounder cheeks, shorter nose, higher eye line) is not in this pass: it is head geometry.
+4. **Outer V** (`_outer_v.png`): redrawn so it reads: colour on the outer third of the lid plus an arm along the crease, deepest at the
+   outer corner, kept on the eye (no patch at the temple). Berry, no shimmer.
+Gate (Forward+) 0 fails, binding 0 fails, parse clean. Not in the v0.2 pin; commit tagged [v0.2.1].
