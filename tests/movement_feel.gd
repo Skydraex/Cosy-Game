@@ -1,6 +1,6 @@
 extends Node3D
 ## Movement-feel test (Movement specialist, playtest P5/P6/P23). Real input actions drive one local Player on a small
-## course: walk -> run (over a step) -> turn -> jump -> land -> stop, then pose locks, water rescue, Unstuck, boxed-in,
+## course: walk -> run (over a step) -> turn -> jump -> land -> stop, then pose locks, swimming in deep water, Unstuck, boxed-in,
 ## fall-out and remote-player smoothness. Prints "[mv] PASS/FAIL ..." lines; exit code 1 on any FAIL.
 ##   headless (logic only):  tools/godot.sh --headless --fixed-fps 30 res://tests/movement_feel.tscn
 ##   with frames (local):    ... --fixed-fps 30 res://tests/movement_feel.tscn -- --out=/tmp/mv   (PNG frames + mv_log.csv)
@@ -255,21 +255,25 @@ func _run() -> void:
 			Input.action_press("jump")
 		elif jumped:
 			Input.action_release("jump")
-		if not reasons.is_empty(): break
+		if not reasons.is_empty() or p.is_swimming(): break
 	Input.action_release("move_right")
 	Input.action_release("sprint")
 	Input.action_release("jump")
 	await _frames(1.0, [], "water")
-	print("[mv] sprint-jump at the lake: rescued=", reasons, " ended at ", p.global_position)
-	_check(p.global_position.x < 20.0 and p.global_position.y > -0.2, "after jumping at the lake you end up standing on the shore")
-	# fell in (as in the playtest)
+	# Swimming replaced the old shore rescue (owner: water is not off limits): in deep water you float and swim.
+	print("[mv] sprint-jump at the lake: rescued=", reasons, " swimming=", p.is_swimming(), " ended at ", p.global_position)
+	_check(p.is_swimming() and reasons.is_empty() and p.global_position.x > 20.0, "after jumping into the lake you are swimming, not rescued (%s)" % str(p.global_position))
+	# fell in (as in the playtest): dropped onto the lake bed
 	reasons.clear()
 	p.teleport_to(Vector3(26, -2.9, 3))
+	await _frames(1.5, [], "water")
+	_check(p.is_swimming() and reasons.is_empty(), "deep water: you come up and swim, no automatic rescue (%s)" % str(reasons))
+	_check(absf(p.global_position.y - (Layout.WATER_Y - p._float_depth())) < 0.15 and p.global_position.x > 20.0, "you float at the surface where you fell in (feet %.2f m)" % p.global_position.y)
+	# Unstuck from the water still works: it puts you on the nearest shore
+	at = p.global_position
+	p.unstuck()
 	await _frames(1.2, [], "water")
-	_check("water" in reasons, "deep water: automatic rescue")
-	_check(p.global_position.x < 20.0 and p.global_position.x > 17.0 and absf(p.global_position.z - 3.0) < 3.0 and p.is_on_floor(), "rescue lands on the NEAREST shore, standing (%s)" % str(p.global_position))
-	await _frames(0.4, [], "water")
-	_check(not p._rescue_busy and p.global_position.x < 20.0, "no rescue loop on the shore")
+	_check("unstuck" in reasons and not p.is_swimming() and p.global_position.x < 20.0 and p.is_on_floor() and not p._rescue_busy, "Unstuck from the water puts you standing on the shore (%s)" % str(p.global_position))
 	# Unstuck
 	reasons.clear()
 	Input.action_press("move_left")
