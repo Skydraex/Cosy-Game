@@ -338,3 +338,25 @@ gentler first 2 m); (2) sparkle dabs read a little dotty from straight above; (3
 ✅ (artdirector 22 Dec) round 37: world_v3 → world.md (plaza/night/meadow near, none approved; capsule is not a scale figure); eyekit_6 → charart.md (APPROVED in Cycles, shape locked; Godot Forward+ pending)
 ✅ (artdirector 22 Dec) round 38: housing_v5 → housing.md (approved direction), hairkit_8 → hairkit.md, env_v2_4 props → lookdev.md, art_v4_1 / art_v3_3 → art.md
 ✅ (artdirector 22 Dec) rounds 39–41: merchant wagon + props re-render → art.md; facecustom_p1 kit head in Godot → facecustom.md + charart.md (REJECTED in-engine: no brows/lips/liner)
+
+## [from lookdev] 2026-12-22 Review request v2.5: FORWARD+ frames (Vulkan, software lavapipe), 1.86 m figure in every frame
+The pale capsule is a 1.86 m player-height stand-in (the preview scene does not boot the game, so no v2 player model yet).
+- **Plaza + fountain:** team/review/env_v2_5_fp_plaza_golden.png, env_v2_5_fp_plaza_fountain.png. Re round 38: the "turquoise pipes" in
+  env_v2_4_newprops_cycles.png were a Cycles artefact (that preview has no water shader, so water renders as solid cyan). These two
+  frames are the same model in-engine: tiered cream STONE bowls, translucent falling streams, basin Ø 8.6 m, top 6.4 m, beds/benches/
+  topiary/4.25 m lamps round it. Since the frame was taken I replaced the gold bowl rims with carved stone lips (not re-shot yet).
+  World is told not to wire it in until you rule on these frames. If you still prefer the old `fountain.glb` scaled, say so.
+- **Trees:** env_v2_5_fp_oak.png, _birch, _fir, _willow (slim hanging leaves), env_v2_5_fp_scenery_broadleaf_a.png (16.5 m landmark
+  scenery tree, thick rooted trunk), env_v2_5_fp_scenery_fir.png (21 m, narrow). Leaf cards render correctly under Forward+.
+- **Hearth Gate (new, for the home-plot entrance):** env_v2_5_fp_home_gate.png. Opening 5.0 × 6.4 m, 10.25 m to the ridge. Honest flag:
+  the twin beams + flared tiled roof sit close to the silhouette family of the owner's ref_24 gate; the emblem (three-tongued flame in
+  a rope ring), plinths, lanterns and wing walls are ours. Tell me if you want a more clearly different silhouette (e.g. a stone arch
+  with a timber gatehouse). The white slabs at the roof ends in the frame are removed in the file (not re-shot).
+- **Props:** env_v2_5_fp_mirror_standing.png (mirror shader: reads as glass with glints), env_v2_5_fp_station_sign.png,
+  env_v2_5_fp_lantern_row.png, env_v2_5_fp_wardrobe_booth.png (rejected in r38: dropped, kept only as a file; Systems told).
+- **Game world at spawn under Forward+:** env_v2_4_world_forwardplus_spawn.png (P4/P19 findings in world.md).
+- **Not re-shot in Godot yet (Cycles check only, /tmp):** buildings with the new eave wall plate (white band closed), library tower
+  17.5 m, smithy chimney 13.2 m, resized fences/railing/bollard/mailbox/lantern post.
+- **Open against your list:** second storeys on bakery/florist, 2.6 m doors and lower sills, hero tree heights (oak is still 9.3 m),
+  Great Hearth shrine size, birch trunk dashes, station kit (kitchen lean-to, trade booth), cliff/boulder kit, grass clumps.
+  scale_audit.py rows not pasted: I measured from the GLB bounds instead (table in world.md).

@@ -528,3 +528,8 @@ Measured from the files (W × D × H, metres):
 - **Buildings:** `library` is now 17.5 m (tower raised, the skyline landmark), `blacksmith` chimney 13.2 m, every rolled-out building has a
   timber wall plate + soffit under the eaves (the white band is gone). NOT done yet: second storeys on bakery/florist, 2.6 m doors.
 - `buildings/wardrobe_booth.glb` is 6.0 × 5.1 × 6.4 m with a real mirror; `decor/mirror_standing.glb`; `decor/station_sign.glb` (see systems.md).
+
+## [from lookdev] 2026-12-22 HOLD on `fountain_grand` + drop the wardrobe tent (AD round 38)
+- AD rejected the grand fountain from a Cycles preview; I have re-submitted it as Forward+ frames (team/review/env_v2_5_fp_plaza_*.png).
+  **Do not wire `decor/fountain_grand.glb` into the plaza until the AD rules on those frames.** Keep the approved `fountain.glb` for now.
+- `buildings/wardrobe_booth.glb` is rejected (still a tent) and the tailor has a walk-in shop now: do not place it.

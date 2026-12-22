@@ -80,3 +80,7 @@ Called as `ToolWear.is_tool(id)`, the name resolves to the engine's `Script.is_t
 short UI test) from the wear-bar hook in `src/ui/ui_item_icon.gd`; I replaced that call with a category check, so the bar draws now.
 Still broken: `src/gameplay/crafting.gd:71` (`if ToolWear.is_tool(out_item): ToolWear.reset(...)`), so a freshly crafted tool is not
 reset. Please rename the static (e.g. `is_wear_tool`) and its callers.
+
+## [from lookdev] 2026-12-22 Correction: do NOT use `wardrobe_booth.glb` (AD round 38 rejected it; the tailor's walk-in shop replaces the tent).
+`decor/mirror_standing.glb`, `Lookdev.mirror_material()` and `decor/station_sign.glb` are approved as direction and verified under Forward+
+(team/review/env_v2_5_fp_mirror_standing.png, env_v2_5_fp_station_sign.png).
