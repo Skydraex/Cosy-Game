@@ -51,11 +51,11 @@ crops/fish/bars, fountain water. REJECTED: faces (round 4: eyes/mouth/brows/hair
 ## OWNER PLAYTEST v0.1 TRACKER (P1–P29, team/PLAYTEST_FEEDBACK_v0.1.md). Closed only on a Forward+ shot with the player in frame (or producer-confirmed test for gameplay items).
 | # | issue | owner team | art gate? | status | evidence |
 |---|---|---|---|---|---|
-| P1 | slim body: face mesh falls to the floor | facecustom + eye&face | yes | Face attached on all 5 builds under Forward+ (r50, r52, r54); close on a walking frame + creator screen | r54_eyekit_8_godot_fp.png |
+| P1 | slim body: face mesh falls to the floor | facecustom + eye&face | yes | **CLOSED (r65): face attached on all builds in walk, run, turn and in the creator** | r65_facekit_motion_contact.png |
 | P2 | sturdy body: dress waist warped | wardrobe | yes | **FIXED, verified under Forward+ on slim/sturdy/elder/child, idle + run (round 56)** | r56_wardrobe_1.png |
 | P3 | creator preview keeps moving | UI | check | IN PROGRESS: still idle pose exists (r59); not yet seen in the creator | r59_movement_2.png |
 | P4 | black sketch lines from sun / around valley | lookdev + world | yes | No sketch lines visible in any r58/r63 Forward+ frame; close after the owner checks the build | r63_world_v4_fp_meadow.png |
-| P5 | can move while lying in bed | farm/player | no | OPEN (lie-down pose itself rejected in r46) | r46_housing_v5_anchor_lie.png |
+| P5 | can move while lying in bed | farm/player | no | IN PROGRESS: lie pose correct on slim/sturdy/elder (r65); child sinks; moving-while-lying not verified | r65_housing_v6_anchor_lie_top_4builds.png |
 | P6 | movement too bouncy | movement | yes | **Answered in clip (r59): ~3–4 cm head bob in the run, upright posture, new camera.** Close after the owner plays it; arms still stiff (Animation) | r59_movement_2.png, r59_movement_2_side.gif |
 | P7 | instanced home plots + visit board | home plots | yes (plot look) | OPEN | — |
 | P8 | world a little bare (animals fine) | world/wildlife | yes | OPEN | — |
@@ -65,7 +65,7 @@ crops/fish/bars, fountain water. REJECTED: faces (round 4: eyes/mouth/brows/hair
 | P12 | floating lights (trading post) | social + world | yes | OPEN | — |
 | P13 | chatting villagers overlap | NPC | no | OPEN | — |
 | P14 | gazebo too small; mirror dead; ledger no collision | world + lookdev | yes (scale) | IN PROGRESS: **mirror reflects the player in the tailor (r62)**; booth dropped for the tailor shop; ledger collision not seen | r61_interiors_store_tailor_tavern_kitchen_contact.png |
-| P15 | big beautiful fountain, cozy centre | world + lookdev | yes | **Fountain placed in the village plaza with water, lights, stall, topiary (r58)**; close after a frame with the player | r58_water_2_fountain_offer.png |
+| P15 | big beautiful fountain, cozy centre | world + lookdev | yes | IN PROGRESS, near: fountain is the focal point with the player in frame (r65, 9/12) | r65_world_v4_fp_plaza_golden.png |
 | P16 | general art uplift (character, movement, clothing) | all art | yes | OPEN | — |
 | P17 | creator: breathing bounce | UI + movement | check | IN PROGRESS: still idle pose approved (r59); not yet seen in the creator | r59_movement_2.png |
 | P18 | floating text on station signs | stations + lookdev + UI | yes | IN PROGRESS: icon sign approved under Forward+ (r42); stations not yet using it in the world | r42_env_v2_5_fp_props_contact.png |
@@ -98,3 +98,9 @@ crops/fish/bars, fountain water. REJECTED: faces (round 4: eyes/mouth/brows/hair
 | Camera default + movement pass 2 | movement | **APPROVED for the next build (round 59)** | r59_movement_2.png, r59_movement_2_course.gif | arms locked forward in walk/run (Animation), no foot plant on steps, idle is a held pose |
 | Hearth Gate + terrain kit (round 61) | lookdev | Gate APPROVED (redesign); fountain_grand APPROVED; cliff/boulder/steps REJECTED | r61_env_v2_6_fp_home_gate.png, r61_env_v2_6_fp_gate_fountain_terrain.png | cliffs = cobble pillows; use big soft faceted planes |
 | Shop interiors: store, tailor, tavern, kitchen | interiors | **Direction APPROVED, good for next build (round 62)** | r61_interiors_store_tailor_tavern_kitchen_contact.png | one orange wood everywhere, rooms look alike, teal armchairs, tavern floor bare, tavern exterior long box |
+| Creator + kit face (Forward+) | facecustom | **APPROVED for build with must-fixes (r65)**: child preset sultry (must fix), lid cover inconsistent across presets, tan-orange skin | r65_facekit_creator_default.png, r65_facekit_creator_child.png | deep tones fixed; outer V not shown |
+| Villager outfits + cloth sway | wardrobe | **APPROVED (r65)** | r65_wardrobe_2.png | trouser patch through work apron; villager short hair reads as swim cap (hairkit) |
+| Fish set v6 + bugs | art | **APPROVED (r65)**; icons approved except cooking_station + strawberry | r65_art_v6_1_fish.png, r65_art_v6_2_fish_rare_bugs.png, r65_art_v6_3_icons.png | gill seam, dot-grid scales, blown moonfish fins, black rod legs |
+| Housing v6 (ceiling, lie, sit) | housing | ceiling + interior APPROVED; lie APPROVED on 3 builds; sit near | r65_housing_v6_contact.png | floating cushion; child lie; sit frame clipped |
+| Smithy (re-shoot) | interiors | **APPROVED for build (r65)** | r65_interiors_smithy_contact.png | even orange walls; green joints; door in frame |
+| World v4 re-shoots | world | home gate APPROVED (10/12); plaza golden 9/12 showable WIP; night 8/12 not showable | r65_world_v4_fp_home_gate.png, r65_world_v4_fp_plaza_golden.png | ring plan, flat pad, no landmark, washed roofs, no window glow at night |

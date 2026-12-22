@@ -153,3 +153,6 @@ The face is switched on for the next build, so the hair fit is what the owner wi
 - Back views: fine. Long waves crown still shows overlapping plate facets (round 45), and the chunky treatment on the other six styles (round 38) is still owed: polish, not blocking.
 - Still owed: the same sheet for sturdy, elder and child (P9 cannot close until I see them).
 **Not hair, seen in this sheet (routed):** (a) faces here are flatter and greyer-tan than eyekit_8, and lips are neon pink with a white gloss streak and a lace-like pattern: this test is probably not running the same facecustom defaults; (b) the green zigzag inside the sweater collar shows on every tile: the collar fix from wardrobe_1 is not in this path.
+
+## [from artdirector] 2026-12-22 Villager short hair (wardrobe_2.png, r65): needs real short styles
+Maple, Fennick, Rowan, Brann and Tansy wear a short cut that reads as a smooth painted cap with no locks at gameplay distance. Give the kit 2–3 short styles built like the approved bob/crop (clumped locks, soft fringe, visible ears): a cropped tousle, a short back-and-sides with a swept top, a low bun for Maple. Also still open: beanie bulge on long waves, cap back fringe line.

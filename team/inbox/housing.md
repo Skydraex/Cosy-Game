@@ -302,3 +302,9 @@ Fixes (numbered; 1–3 before the owner sees these particular frames):
 3. **Sit anchor (anchor_sit): near.** Reads as sitting, good. She sits side-saddle with knees outside the table line and hands flat at her sides; turn her to face the table, forearms resting on it, feet under the chair. Chair back clips through her forearm.
 4. Player in these frames (not yours, routed): hair is flat neon orange in banded plates, arms held out from the body, wide stance.
 5. Round 38 items still open: plump pillow, quilt thickness, ceiling shot, door gap, wood scratch lines, more clutter (herbs, books on floor, plushie, wall lantern).
+
+## [from artdirector] 2026-12-22 Round 65: housing_v6 (Forward+) — ceiling + palette APPROVED; lie-down APPROVED on 3 builds; sit near
+- **housing_v6_ceiling.png: APPROVED.** Plank ceiling and beams close the room; round 38 #4 done.
+- **housing_v6_starter_interior.png: APPROVED.** Fabrics and dusk band restored under Forward+.
+- **Lie-down (top view): APPROVED for slim, sturdy, elder** (on the back, head on the pillow, along the bed, clear of the footboard). Child: rejected (sinks; Animation, known). Fix: a small pink cushion floats in mid-air above the bedside table in all four top views. Boots on top of the quilt remain (P5-adjacent; needs cloth/animation).
+- **Sit (housing_v6_anchor_sit.png): near.** Facing the table now. The frame is unusable though: a large dark grey L-shaped object (door hardware or camera clipping into the door frame) fills the right third and a brown slab crosses the top. Re-frame. Forearms on table awaits Animation.

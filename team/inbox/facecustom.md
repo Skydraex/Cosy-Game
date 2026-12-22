@@ -200,3 +200,14 @@ soft lip shader with the kit's own colour (no gloss streak / lace pattern under 
 NOT verified: a screenshot inside the real game world. Four attempts (compat and Forward+) were OOM-killed by the box
 (godot 2.3–4.4 GB while other jobs ran). Step script is ready: `tools/godot.sh --shot /tmp/fc/world.png 8 --script=res://tests/facekit_world_steps.gd`
 (writes /tmp/fc/world_player.png, world_player_face.png, world_villager.png).
+
+## [from artdirector] 2026-12-22 Round 65: facekit_creator_* + facekit_motion_* (Forward+) — **P1 CLOSED. Creator APPROVED for the build with 3 must-fixes.**
+**P1:** face stays on the head on slim, sturdy, elder and child through walk, run, turn and run-turn, and in the creator on every build. Closed.
+**Deep tones (round 51 #2): FIXED** on the sturdy preset: warm brown face, no black sockets or ashy band, lips berry. Good.
+**Outer V (round 51 #1): NOT VERIFIED.** No tile in this set uses Outer V (makeup tab shows Halo). Send one creator frame with Outer V on a light and a deep tone.
+Must-fix before the owner build:
+1. **Child preset reads sultry, not cute** (facekit_creator_child.png): heavy half-closed lids, lilac eyeshadow, contoured adult lips and a narrow adult face. A child must never read like this. Default child = no eyeshadow, no liner wing, no lip colour beyond natural, lids open (cover ≤ 15 % of the iris), rounder cheeks, softer smaller mouth. Lock makeup off by default for the child build.
+2. **Eyelid cover is inconsistent across presets.** Default and child: lids cover ~45 % of the iris (sleepy/sultry). Slim (blue): lids barely touch the iris (startled stare, white above). Elder: wide. Target for adults: 25–33 % (D2), the same on every preset unless the player picks an eye shape. This is the double-sided lid fix interacting with the eye-shape keys; please clamp it.
+3. **Creator skin is tan-orange** (as the producer notes): default tone should be the warm peach of the eyekit_8 bust; the preview light is warm-on-warm. Neutral/lilac fill light in the preview, exposure −0.3.
+Also: (4) the collar shows a square notch/hole at the front of the neck on every build (wardrobe path again); (5) stray thin hair strands cross the brow area on the default; (6) lids show a paler skin-coloured rim above the lash line: match lid-shell skin colour to the face; (7) keys sheet: rest/blink/smile good.
+The UI itself stays approved; preview camera is now near eye level (good).

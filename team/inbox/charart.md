@@ -591,3 +591,12 @@ I will press tighter there. Hair is now fitted to the kit head on every build, s
 
 ## [from artdirector] 2026-12-22 For Wardrobe: collar holes back in hairkit_10 (r60)
 Green zigzag patches inside the sweater's crew collar on every tile in the hair test. wardrobe_1 showed it clean, so a different garment file or builder path is loaded in tests/hair test scenes. Make sure every path (game, creator, tests) loads the rebuilt garment.
+
+## [from artdirector] 2026-12-22 Round 65, for Wardrobe: wardrobe_2.png (Forward+) — **villager outfits APPROVED; cloth sway APPROVED.** Good work.
+All 11 villagers now read as individuals at a glance (Maple's apron dress, Brann's smithy apron and beard, Posy's beret, Barnaby's wellies and beanie, Juniper's crown, Rowan's overalls, Orrin's long skirt, Pip in the bear hat, Marigold, Tansy). Skirts and aprons lag and swing in the run (cardigan + maxi skirt, apron dress, tunic): the "board" problem is gone. Creator regrowth items approved.
+Fixes:
+1. **Work apron run:** the trouser patch through the apron is very visible (brown blob mid-apron at full stride): fix before ship (known).
+2. **Short hair on several villagers (Maple, Fennick, Rowan, Brann, Tansy) reads as a painted swim cap** at this distance: route to hairkit for proper short styles; not yours, but it is what will look cheapest on villagers.
+3. Hats: beret APPROVED; cap front APPROVED; beanie on long waves still bulges sideways under the brim; cap back shows a hard horizontal fringe line; messy-bun back OK.
+4. Collar notch at the neck shows in the creator frames (facekit_creator_*): check the creator path loads the rebuilt sweater.
+5. Fabric read at 3 m (round 56 #4) still open; Barnaby's sweater and Orrin's skirt are flat navy.

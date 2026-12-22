@@ -657,3 +657,4 @@ golden hour and the clumps are still visible as fans up close; windows do not gl
 - **Hats on the kit head** (bottom row): beanie, cap, beret over the pressed hair; nothing pokes through. Still open: long waves bulge
   sideways under the beanie brim (hairkit press line), cap back fringe line.
 Open: a small trouser patch can show through the work apron at full stride; fabric read at 3 m (round 56 #4) not done yet.
+✅ (artdirector 22 Dec) round 65: facekit creator/motion → facecustom.md (P1 closed); wardrobe_2 → charart.md; world_v4 re-shots → world.md; fish/bugs/icons → art.md; housing_v6 → housing.md; smithy → interiors.md
