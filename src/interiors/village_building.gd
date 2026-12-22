@@ -297,9 +297,14 @@ func _add_fixture(f: Dictionary, idx: int, roof_c: Color, plaster_c: Color) -> v
 			"W": pos = Vector3(-hi, pos.y, t); rot = -90.0
 			"E": pos = Vector3(hi, pos.y, t); rot = 90.0
 	if bool(f.get("outside", false)): pos.y = 0.0
-	if bool(f.get("back", false)):       # stands outside against the back (N) wall, facing away from the building
-		pos = Vector3(float(f.get("t", 0.0)), 0.0, -(hi + HouseKit.T) - 0.02)
-		rot = 0.0
+	if f.has("outwall"):                 # stands outside against that wall of the room, facing away from the building
+		var ho: float = hi + HouseKit.T + 0.02
+		var to: float = float(f.get("t", 0.0))
+		match String(f.outwall):
+			"N": pos = Vector3(to, 0.0, -ho); rot = 0.0
+			"S": pos = Vector3(to, 0.0, ho); rot = 180.0
+			"W": pos = Vector3(-ho, 0.0, to); rot = 90.0
+			"E": pos = Vector3(ho, 0.0, to); rot = -90.0
 	holder.position = c + pos
 	holder.rotation.y = deg_to_rad(rot)
 	if f.has("s"): n.scale = Vector3.ONE * float(f.s)
@@ -510,7 +515,7 @@ func _fx_forge(holder: Node3D, model: Node3D) -> void:
 	l.light_specular = 0.4
 	l.position = Vector3(0, 1.45, 0)
 	holder.add_child(l)
-	_lights.append([l, 4.2, 0.2])
+	_lights.append([l, 3.3, 0.2])
 	var under := OmniLight3D.new()      # glow thrown up into the hood
 	under.light_color = Color(1.0, 0.5, 0.18)
 	under.omni_range = 2.4

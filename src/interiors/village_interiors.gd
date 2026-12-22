@@ -21,9 +21,9 @@ const SITES := {
 	# ------------------------------------------------------------------------------------------ Ironbell Smithy
 	"smithy": {
 		"name": "Ironbell Smithy", "front_r": 27.5, "sign": "hammer",
-		"roof": Color("#6d8fa8"), "plaster": Color("#d9c3a2"), "style": 1,
+		"roof": Color("#6d8fa8"), "plaster": Color("#c9b08c"), "style": 1,
 		# mood: the forge is the key light, the room is dim and warm, cool daylight only at the windows
-		"ambient": 0.45,
+		"ambient": 0.3,
 		"rooms": {
 			"forge": {"size": 5, "gx": 0, "gz": 0, "fireplace": false, "upper": true},
 			"store": {"size": 3, "gx": 5, "gz": 1},
@@ -51,10 +51,10 @@ const SITES := {
 			{"m": "coal_bin", "room": "forge", "x": -2.75, "z": -2.85},
 			{"m": "ore_crates", "room": "forge", "x": 2.6, "z": 2.85, "r": 180},
 			{"m": "cask_stack", "room": "forge", "x": -2.7, "z": 3.05, "s": 0.75},
-			{"m": "rush_mat", "room": "forge", "x": 0.0, "z": 2.75, "solid": false},
+			{"m": "rush_mat", "room": "forge", "x": 0.0, "z": 2.75, "y": 0.23, "solid": false},
 			{"m": "lantern", "room": "forge", "x": -2.2, "z": 1.9, "y": 3.3, "light": 0.8},
 			{"m": "lantern", "room": "forge", "x": 2.3, "z": 2.2, "y": 3.3, "light": 0.7},
-			{"m": "smithy_chimney", "room": "forge", "wall": "N", "t": 0.0, "outside": true, "back": true, "fx": "chimney", "solid": false},
+			{"m": "smithy_chimney", "room": "forge", "outwall": "W", "t": -1.2, "fx": "chimney"},
 			{"m": "workbench_smith", "room": "store", "x": 1.5, "z": 0.0, "r": 90,
 				"station": {"label": "Craft at the Workbench", "panel": "crafting", "data": {"station": "workbench"}, "radius": 1.7, "focus": Vector3(0, 1.0, 0)}},
 			{"m": "sack_pile", "room": "store", "x": -0.6, "z": 1.35, "s": 0.8},
@@ -71,7 +71,7 @@ const SITES := {
 			"workbench": ["store", 0.6, 0.0, Vector2(1, 0)],
 		},
 		# [room, x, y, z, energy, range, (colour)]: weak warm fill + cool lavender daylight by the windows
-		"lights": [["forge", 0.0, 2.7, 2.4, 0.3, 6.0], ["forge", -2.9, 1.9, -1.5, 0.35, 3.2, Color(0.72, 0.74, 1.0)], ["forge", 2.9, 1.9, 1.5, 0.3, 3.2, Color(0.72, 0.74, 1.0)],
+		"lights": [["forge", 0.0, 2.7, 2.4, 0.15, 6.0], ["forge", -2.9, 1.9, -1.5, 0.35, 3.2, Color(0.72, 0.74, 1.0)], ["forge", 2.9, 1.9, 1.5, 0.3, 3.2, Color(0.72, 0.74, 1.0)],
 			["store", 0.0, 2.6, 0.0, 0.45, 4.5]],
 	},
 	# ------------------------------------------------------------------------------------------ The Snug Lantern + Lantern Kitchen

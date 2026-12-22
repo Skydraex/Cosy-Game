@@ -1146,7 +1146,7 @@ def build_forge_floor():
             w = rnd.uniform(0.4, 0.62)
             box = rbox((w - 0.03, 0.07, 0.34), (x + w / 2, 0.035, -1.22), 0.03, 2)
             tx(box, rot=(0, 90 * side, 0), loc=(0, 0, -0.4))
-            p.add(box, rgb(rnd.choice(["#8f8478", "#a39685", "#7c7268"])), mat=HEARTH, jitter=0.08)
+            p.add(box, rgb(rnd.choice(["#d9cdbd", "#e6dccd", "#c9bba8"])), mat=HEARTH, jitter=0.08)
             x += w
     return p
 
