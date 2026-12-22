@@ -274,7 +274,7 @@ static func default_appearance() -> Dictionary:
 		"cape_color": "#a83a32", "hat_color": "#d9a42b",
 	}
 
-const HUMANOID_DEFAULTS := {"skin": "#efbb92", "hair_color": "#7a4a2c", "eye_color": "#4a7a4a", "top_color": "#8fb07a",
+const HUMANOID_DEFAULTS := {"skin": "#efbb92", "hair_color": "#7a4a2c", "eye_color": "#2e8049", "top_color": "#8fb07a",
 	"top_color2": "#f2e6c8", "legs_color": "#6b4632", "legs_color2": "#3d3d44", "shoes_color": "#6b4632",
 	"hat_color": "#d9a42b", "acc_color": "#a83a32"}
 
@@ -392,7 +392,7 @@ static func _humanoid_options() -> Dictionary:
 	var cols: Array = [
 		{"id": "skin", "label": "Skin Tone", "palette": FaceStyle.SKIN_TONES.map(func(t): return t[0])},
 		{"id": "hair_color", "label": "Hair Colour", "palette": FaceStyle.HAIR_COLOURS.map(func(t): return t[0])},
-		{"id": "eye_color", "label": "Eye Colour", "palette": ["#4a3426", "#3f7fbf", "#4a7a4a", "#8a6a3a", "#6b6f7a", "#8a5ac8"]},
+		{"id": "eye_color", "label": "Eye Colour", "palette": ["#4a3426", "#3f7fbf", "#2e8049", "#8a6a3a", "#6b6f7a", "#8a5ac8"]},
 		{"id": "top_color", "label": "Top Colour", "palette": CLOTH_PALETTE},
 		{"id": "top_color2", "label": "Top Trim", "palette": CLOTH_PALETTE},
 		{"id": "legs_color", "label": "Bottoms Colour", "palette": CLOTH_PALETTE},

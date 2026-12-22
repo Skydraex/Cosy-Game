@@ -337,7 +337,7 @@ static func apply(root: Node, appearance: Dictionary) -> void:
 	var f := sanitize(appearance.get("face", {}))
 	var skin := _hex(appearance.get("skin", ""), Color("efbb92"))
 	var hair := _hex(appearance.get("hair_color", ""), Color("7a4a2c"))
-	var eye := _hex(appearance.get("eye_color", ""), Color("4a7a4a"))
+	var eye := _hex(appearance.get("eye_color", ""), Color("2e8049"))
 	var meshes: Array = root.find_children("*", "MeshInstance3D", true, false)
 	var fr := _frame(meshes)
 	var u := _face_uniforms(f, skin, fr, hair)
