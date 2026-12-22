@@ -1370,7 +1370,11 @@ func _attach_hair_kit(style_id: String, build: String, hat: bool) -> Array:
 ## True when the worn hat covers the crown, so the pressed "_hat" hair file is needed.
 static func _hat_presses_hair(a: Dictionary) -> bool:
 	var h := String(a.get("hat", "none"))
-	return h != "none" and h != "" and not (h in HAIR_OPEN_HATS)
+	if h == "none" or h == "": return false
+	if not (h in HAIR_OPEN_HATS): return true
+	# a wreath / band sits on flat-crowned hair; voluminous short styles (curly crop, bun) would swallow it, so they press
+	var st := HairKit.style(String(a.get("hair", "")).trim_prefix(HAIR_KIT_PREFIX))
+	return not st.has("spring_file") or String(st.get("id", "")) == "messy_bun"
 
 func _hair_hex() -> String:
 	return String(_appearance.get("hair_color", HUMANOID_DEFAULTS.hair_color))
