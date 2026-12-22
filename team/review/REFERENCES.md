@@ -40,3 +40,16 @@ Owner on our round-4 face (eyekit_4_bust.png): "Faces do look a lot better... th
 6. SHADING: matte painterly skin (no waxy gloss), warm blush, darker lid tone, subtle contour under cheekbone and jaw, rim light.
 7. HAIR: chunky sculpted clumps with graphic tips and a matte painted finish; less glossy than our Cycles renders.
 Never copy these characters; our designs stay original.
+
+## Village references from the owner (22 Dec 13:47) — ref_23 (village vista), ref_24 (gate) — mood only, never copied, gitignored
+Sent as "this is the village I want the feel of". These two frames answer most of the owner's v0.1 complaints (P19 scale, P20 terrain, P21 grass, P22 density, and the camera). What they do that we do not:
+
+1. CAMERA. Close behind the player, roughly shoulder height, near level or slightly up. The player reads as a solid figure in the lower-left third; buildings tower over them. This alone is most of the "buildings look character height" problem — see ENV_BRIEF §2.1.
+2. SCALE, measured against the player in frame. The gate in ref_24 is about 4–5 player-heights to the lintel, and its columns are about a player wide. Buildings are 2–3 storeys with steep roofs; the tower in ref_23 is 6–8 player-heights. Nothing in frame is player-height except fences and lanterns.
+3. LAYERED DEPTH. Foreground hill (dark, simple), mid village (detailed, warm), far mountains in three fading planes, sky above. Everything distant desaturates towards the sky colour. Our valley has no far planes and no aerial perspective.
+4. WARM LIGHTS IN COOL AMBIENCE. Twilight is lilac-blue everywhere; every lantern, window and brazier is a warm orange point. That contrast is what reads as cozy. Dozens of light sources, all attached to something — posts, brackets, eaves, hanging strings.
+5. BIG LANDMARK TREES. Canopies are huge, chunky and rounded, in several colours (pink, cream, rust) at varied heights, some taller than the buildings, some overhanging paths. Trunks are thick and sculpted with visible roots.
+6. GROUND. Irregular flagstone paving with varied stone shapes and sizes, soft edges where it meets grass and snow. Grass is a dense mid-green mat, not blades sticking out of flat colour. Snow sits ON things (roof ridges, branches, fence rails, the gate lintel) as thick rounded caps, not a white texture.
+7. DECORATION EVERYWHERE. Hanging lanterns in rows, cloth tassels, carved emblems, rope, brackets, signs, fences, planters, small walls, steps. Almost no empty surface, yet it reads calm because the palette is tight.
+8. SILHOUETTE AND TERRAIN. Rolling hills with real elevation change; paths dip and curve; retaining walls and steps where ground levels meet; nothing is a flat pad.
+9. SEASONAL STATE. Snow is layered over the normal world rather than a separate map — worth designing for (later, not now).
