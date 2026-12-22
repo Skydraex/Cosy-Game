@@ -373,3 +373,16 @@ gradient + inner glow + sparkle, cut gems with lighter core, sparkle and seated 
 strawberry plump with dimple seeds and a leafy cap. `props_v4_merchant_wagon.png` — the Wandering Wagon as a textured model
 (replaces the primitive build). `art_v3_3_wings_strawberry.png` wings still stand (painted veins, band, dots).
 Known: Forward+ makes the pastel lift a touch pale (rug, quilt); hydrangea leaf cards, herb variant, armchair piping, plushie not done.
+
+## [review request] hairkit — rounds 8/9 (2026-12-22): chunky finish + in-engine sway for braids and long waves
+- **team/review/hairkit_8_chunky.png** (Cycles): long waves 38 → 28 locks, shoulder straight 29 → 20 locks. Larger clumps, shallow broad
+  grooves, tips in three staggered length groups ending in clean tapered points (soft outward hook on the outer wave layer). Built for all 5 builds.
+  The other six styles are unchanged in shape; tell me which of them should get the same treatment.
+- **team/review/hairkit_9_sway_ingame_braids.png** (Godot): round 32 fixes. The braid bends as one curve (each segment may bend at most 18°
+  from the one above, stiffer tip), forward swing capped at 35°, face and chin collision spheres so it no longer crosses the mouth.
+- **team/review/hairkit_9_sway_ingame_long_waves.png** (Godot): long waves on the same run / turn / stop / jump / tool-swing test.
+  Round 31 tweaks are in for waves and curls: more gravity, back-swing capped at 30°, face collision.
+- In-engine material (your rejection): the pale streaks were the shared rim light; the "blade" look was the 3-band toon ramp on thin lock tubes.
+  The hair shader now uses one smooth wrapped falloff, a coloured shade fill, roughness 0.6 and one soft sheen band kept off the scalp.
+  The bald notch was the scalp cap's hairline being eaten by mesh decimation; the cap is now simplified separately and joined afterwards,
+  and it dips to a soft peak at the centre front. The Godot sheet of 4 styles (gl_compatibility and Forward+) follows as hairkit_9_godot_*.png.
