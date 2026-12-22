@@ -22,11 +22,12 @@ Trees (gatherable species + decorative). `<species>_stump` = cut stump; `<specie
 - `trees/oak.glb` — Tier-2 tree: broad, round, fluffy oak, thick trunk & root flare. 9.3 m, canopy Ø 9.5 m.
 - `trees/oak_fallen.glb` — fallen oak trunk lying along +X (for the topple).
 - `trees/oak_stump.glb` — cut stump of the oak tree (log-end rings on top).
-- `trees/scenery_autumn.glb` — SCENERY (cheap): golden-orange autumn broadleaf, 1.3k tris, ~8 m.
-- `trees/scenery_broadleaf_a.glb` — SCENERY (cheap, MultiMesh-friendly): round oak-leaf broadleaf, 1.2k tris, ~7.5 m.
-- `trees/scenery_broadleaf_b.glb` — SCENERY (cheap): taller oval broadleaf, generic leaf, 1.2k tris, ~9 m.
-- `trees/scenery_broadleaf_c.glb` — SCENERY (cheap): light birch-leaf broadleaf with pale trunk, 0.9k tris, ~7.5 m.
-- `trees/scenery_fir.glb` — SCENERY (cheap): 5-tier leaf-card fir, 0.4k tris, ~7 m. Use this (not fir.glb) for mass forest / far rim.
+- `trees/scenery_autumn.glb` — SCENERY landmark autumn tree, ~16.5 m, 9k tris.
+- `trees/scenery_blossom.glb` — SCENERY landmark blossom tree, ~13 m, 6.5k tris.
+- `trees/scenery_broadleaf_a.glb` — SCENERY landmark broadleaf (oak leaf), ~16 m, chunky canopy, thick rooted trunk, 9k tris.
+- `trees/scenery_broadleaf_b.glb` — SCENERY landmark broadleaf, tall oval, ~19 m, 10k tris.
+- `trees/scenery_broadleaf_c.glb` — SCENERY landmark light-leaf tree with pale trunk, ~14 m, 7.5k tris.
+- `trees/scenery_fir.glb` — SCENERY tall narrow fir, 21 m × 6 m, 2.2k tris: the mass forest tree.
 - `trees/starwood.glb` — Tier-5 tree: twisting lavender trunk, glowing violet-blue canopy, hanging glowing star fruit (in Canopy). 10.7 m.
 - `trees/starwood_fallen.glb` — fallen starwood trunk lying along +X (for the topple).
 - `trees/starwood_stump.glb` — cut stump of the starwood tree (log-end rings on top).
@@ -63,6 +64,7 @@ Village buildings & landmarks (origin base centre, door/front faces -Z, real sca
 - `buildings/fishing_hut.glb` — Barnaby's fishing hut on stilts + 9 m pier towards -Z over the water (floor +0.5, posts to y=-2.5), nets, buoy, lantern.
 - `buildings/florist.glb` — Juniper's flower shop: green plaster, plum roof, greenhouse on -X, tiered plant stand, climbing roses.
 - `buildings/general_store.glb` — Fennick's market hall: open stone arcade with stock, blue timber hall above, bell cupola, coin sign.
+- `buildings/home_gate.glb` — The Hearth Gate (grand arch to the home plots): clear opening 5.0 × 6.4 m, 9.9 m to ridge, 9.2 m wide + wing walls to ±7.3 m. Children Body, Lantern (5 hanging + 4 bracket lanterns: add warm OmniLights), Emblem. 39k tris.
 - `buildings/lamp_post.glb` — Curly iron lamp post with hanging lantern. Child 'Lantern' — put an OmniLight there (~(0.95, 2.6, 0)).
 - `buildings/library.glb` — Orrin's library + observatory tower (+X) with brass-ribbed dome, telescope and star finial. 12 m.
 - `buildings/market_stall.glb` — Shop stall (Layout.SHOP): striped red/cream awning with scalloped valance, baskets of produce, coin sign. Customers at -Z.
@@ -105,7 +107,7 @@ Decor props (origin base centre, front -Z).
 - `decor/flowers_wild.glb` — Wide mixed wildflower patch.
 - `decor/flowers_yellow.glb` — Ground flower cluster (yellow/orange).
 - `decor/fountain.glb` — Plaza centrepiece: tiered cream-stone fountain with gold trim, water bowls (water shader), spout jet, splash rings, lily pads.
-- `decor/fountain_grand.glb` — HERO plaza fountain (owner P15): 3 tiers, 6.3 m tall, basin Ø 9.6 m with sit-height coping, apron Ø 11 m. Children Body, Water (hide = dry state), Flowers. 25k tris.
+- `decor/fountain_grand.glb` — HERO plaza fountain (owner P15): 3 tiers, 6.3 m tall, basin Ø 8.6 m with sit-height coping, apron Ø 10.5 m. Children Body, Water (hide = dry state), Flowers. 25k tris.
 - `decor/garden_arch.glb` — Rose-covered white garden arch (walk through along Z).
 - `decor/grass_tuft.glb` — Grass tuft.
 - `decor/hay_bale.glb` — Square hay bale.
@@ -118,6 +120,8 @@ Decor props (origin base centre, front -Z).
 - `decor/lamp_globe.glb` — Wrought-iron plaza lamp with a glowing globe (child 'Lantern': add an OmniLight).
 - `decor/lantern.glb` — Hanging lantern (child 'Lantern', hang point at top).
 - `decor/lantern_post.glb` — Short wooden post with a hanging lantern.
+- `decor/lantern_row.glb` — 8 m row of 7 hanging paper lanterns between two 4.4 m posts (x = ±4). Children Body, Lantern.
+- `decor/lantern_swag.glb` — Same 8 m lantern rope without posts: span it between buildings/eaves (ends at x = ±4, y 4.2 m).
 - `decor/lily_pads.glb` — Lily pads with a pink water lily (float at water level).
 - `decor/log_pile.glb` — Stacked log pile.
 - `decor/mailbox.glb` — Blue mailbox with red flag.
@@ -148,9 +152,11 @@ Decor props (origin base centre, front -Z).
 - `decor/stool.glb` — Wooden stool.
 - `decor/string_lights.glb` — 6 m string of warm glowing bulbs between two poles (child 'Bulbs').
 - `decor/swing.glb` — Playground swing for Pip; child 'Seat' pivots at the top bar (rotate around X).
+- `decor/tassel_garland.glb` — 4 m rope garland with cloth tassels (ends x = ±2): hang under beams, eaves, stall fronts.
 - `decor/topiary_ball.glb` — Clipped topiary ball in a stone planter (leaf cards).
 - `decor/topiary_cone.glb` — Cone topiary in a stone planter.
 - `decor/topiary_double.glb` — Two-ball topiary on a stem in a stone planter.
 - `decor/trough.glb` — Water trough.
 - `decor/urn_planter.glb` — Stone urn planter with flowers and trailing ivy.
+- `decor/wall_lantern.glb` — Iron bracket + paper lantern for walls/posts: root at origin, arm to -Z. Mount at ~2.6–3.3 m. Child Lantern.
 - `decor/waystone.glb` — Main-quest waystone: tall mossy standing stone with a glowing star rune.
