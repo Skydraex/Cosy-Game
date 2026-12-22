@@ -358,7 +358,12 @@ func _place_fish(_delta: float) -> void:
 			var across := r - l
 			across.y *= 0.35                       # keep the fish close to level even if the hands aren't
 			if across.length() > 0.02:
-				z = across.normalized()
+				# head (-Z of the model) points OUTWARD, away from the face; a long fish overhangs the outer hand,
+				# never the inner one, so it stays clear of the face whatever its size
+				z = -across.normalized()
+				var overhang := _fish_len * 0.5 - across.length() * 0.5 - 0.04
+				if overhang > 0.0:
+					pos += across.normalized() * overhang
 		else:
 			pos = r + up * (_fish_h * 0.5 + 0.03)
 	var x := up.cross(z).normalized()

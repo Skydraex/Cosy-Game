@@ -124,7 +124,7 @@ def make(c):
         # cx shifts both hands to the character's right (the fish is presented beside the head, not over the face).
         return {"hand_r": Hand(P(cx + spread, fwd, up + tilt), D(-0.22, 0.92, 0.12), D(0.18, 0.0, -1.0)),
                 "hand_l": Hand(P(cx - spread, fwd, up - tilt), D(0.22, 0.92, 0.12), D(-0.18, 0.0, -1.0)),
-                "elbow_r": P(0.75 + cx, -0.1, up - 0.35), "elbow_l": P(-0.75 + cx * 2.0, -0.1, up - 0.35)}
+                "elbow_r": P(0.75 + cx, -0.5, up - 0.45), "elbow_l": P(-0.75 + cx * 2.0, -0.5, up - 0.45)}   # elbows bent, down and back
 
     reach = merge(idle, cradle(0.46, 0.96, 0.19), hips_loc=P(0, 0.01, -0.05), chest=R(fwd=8), spine=R(fwd=4), head=R(fwd=10))
     give = merge(idle, cradle(0.42, 0.82, 0.17), hips_loc=P(0, 0.0, -0.13), chest=R(fwd=14), spine=R(fwd=6), head=R(fwd=16))
@@ -139,7 +139,7 @@ def make(c):
 
     dip = merge(idle, cradle(0.32, 0.89, 0.16), hips_loc=P(0, 0, -0.07), chest=R(fwd=7), head=R(fwd=12))
     # held up at the right shoulder, beside the head, broadside to the camera: both hands stay clear of the face
-    show = merge(idle, cradle(0.36, 1.25, 0.17, tilt=0.02, cx=0.42), hips_loc=P(0.01, -0.01, 0.0), hips=R(fwd=-2, turn=4),
+    show = merge(idle, cradle(0.30, 1.00, 0.14, tilt=0.02, cx=0.33), hips_loc=P(0.01, -0.01, 0.0), hips=R(fwd=-2, turn=4),
                  spine=R(fwd=-4, turn=3), chest=R(fwd=-8, turn=6), head=R(fwd=-4, turn=6, side=6))
     out.append(Clip("fish_present", 0.65, [
         Key(0.0, gather, stop=True),
@@ -150,9 +150,9 @@ def make(c):
         notes="Catch showcase 2/4: small dip, then the fish is raised beside the head at face height, broadside to "
               "the camera; ends in fish_present_hold. The player node turns to the camera while this plays."))
 
-    look = merge(show, cradle(0.36, 1.24, 0.17, tilt=0.025, cx=0.42), chest=R(fwd=-6, turn=8), head=R(fwd=2, turn=30, side=-4),
+    look = merge(show, cradle(0.30, 0.99, 0.14, tilt=0.025, cx=0.33), chest=R(fwd=-6, turn=8), head=R(fwd=2, turn=30, side=-4),
                  hips_loc=P(0.015, -0.01, -0.01))                       # eyes to the fish
-    proud = merge(show, cradle(0.37, 1.27, 0.17, tilt=0.015, cx=0.42), chest=R(fwd=-10, turn=5), head=R(fwd=-6, turn=2, side=7),
+    proud = merge(show, cradle(0.31, 1.015, 0.14, tilt=0.015, cx=0.33), chest=R(fwd=-10, turn=5), head=R(fwd=-6, turn=2, side=7),
                   hips_loc=P(0.0, -0.01, 0.005))                        # then to the camera, a proud breath
     out.append(Clip("fish_present_hold", 2.4, [
         Key(0.0, show), Key(0.5, look), Key(0.95, look), Key(1.5, proud), Key(2.0, proud),

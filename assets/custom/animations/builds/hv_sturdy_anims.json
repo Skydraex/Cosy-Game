@@ -273,6 +273,13 @@
     "notes": "Loop: hugging yourself against the cold/rain, hunched, quick shivers then a still moment.",
     "replaces": ""
   },
+  "idle": {
+    "held": "",
+    "length": 5.0,
+    "loop": true,
+    "notes": "Standing idle: feet under the hips, relaxed arms, slow weight shift from one leg to the other. No vertical bob.",
+    "replaces": "Idle"
+  },
   "jog": {
     "events": {
       "step_l": 0.0,
@@ -408,6 +415,24 @@
     "length": 1.39999997615814,
     "loop": true,
     "notes": "Loop: sweeping with a broom held in both hands (right hand on top, broom head on the ground ~0.9 m in front), swishing right-to-left. Attach the broom like a tool (origin at the top grip).",
+    "replaces": ""
+  },
+  "swim_forward": {
+    "events": {
+      "kick": 0.675
+    },
+    "held": "",
+    "length": 1.60000002384186,
+    "loop": true,
+    "notes": "Calm breaststroke, body tilted forward about 35 degrees, head up: glide, out-sweep, in-sweep with the knees drawing up, kick while the arms shoot forward, glide. About 2.6 m/s. Feet never touch the ground.",
+    "replaces": "",
+    "speed": 6.51
+  },
+  "swim_idle": {
+    "held": "",
+    "length": 2.40000009536743,
+    "loop": true,
+    "notes": "Treading water, upright: water line at the upper chest (1.25 m above the feet on slim), slow sculling arms just under the surface, gentle alternating kick. Feet never touch the ground.",
     "replaces": ""
   },
   "talk_1": {

@@ -264,38 +264,47 @@ static func _lens_mesh(height_k: float, radius: float, core: bool) -> ArrayMesh:
 				st.add_vertex(quad[k][0])
 	return st.commit()
 
-## Where the bark is on the side facing `dir` at height y: {"c": trunk axis (node space, y = 0), "r": distance from
-## the axis to the surface}. Trunks are not cylinders (root flare, knots, lean), so this reads the Body mesh: the axis
-## is the median of the vertices in a thin band, the surface is the farthest vertex within 30 degrees of `dir`.
+## Where the bark is on the side facing `dir` at height y: {"c": trunk centre (node space, y = 0), "r": radius}.
+## Trunks are not cylinders and their rings of vertices are far apart, so this casts two rays through the Body
+## mesh's triangles: one from the chopper's side, one from behind. The two hits give the centre and the radius.
 func _surface_toward(dir: Vector3, y: float) -> Dictionary:
 	var out := {"c": _trunk_c, "r": _trunk_r}
 	if _body_mesh == null:
 		return out
 	var rel := _body_rel()
-	var xs: Array = []
-	var zs: Array = []
-	var pts: Array = []
-	for i in _body_mesh.get_surface_count():
-		var verts: PackedVector3Array = _body_mesh.surface_get_arrays(i)[Mesh.ARRAY_VERTEX]
-		for v in verts:
-			var w := rel * v
-			if absf(w.y - y) < 0.16:
-				pts.append(w)
-				xs.append(w.x)
-				zs.append(w.z)
-	if pts.size() < 6:
-		return out
-	xs.sort()
-	zs.sort()
-	var c := Vector3(float(xs[xs.size() / 2]), 0, float(zs[zs.size() / 2]))
-	var best := 0.0
-	for w in pts:
-		var off := Vector3(w.x - c.x, 0, w.z - c.z)
-		var along := off.dot(dir)
-		if along > best and along > off.length() * 0.866:
-			best = along
-	if best > 0.03:
-		out = {"c": c, "r": best}
+	var inv := rel.affine_inverse()
+	var axis := Vector3(_trunk_c.x, y, _trunk_c.z)
+	var hits: Array = []
+	for side in 2:
+		var sgn := 1.0 if side == 0 else -1.0
+		var from: Vector3 = inv * (axis + dir * 6.0 * sgn)
+		var to: Vector3 = inv * axis
+		var rd: Vector3 = (to - from).normalized()
+		var best := INF
+		for si in _body_mesh.get_surface_count():
+			var arr := _body_mesh.surface_get_arrays(si)
+			var verts: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+			var idx = arr[Mesh.ARRAY_INDEX]
+			var n: int = idx.size() if idx != null and idx.size() > 0 else verts.size()
+			var k := 0
+			while k + 2 < n:
+				var a: Vector3 = verts[idx[k]] if idx != null and idx.size() > 0 else verts[k]
+				var b: Vector3 = verts[idx[k + 1]] if idx != null and idx.size() > 0 else verts[k + 1]
+				var c: Vector3 = verts[idx[k + 2]] if idx != null and idx.size() > 0 else verts[k + 2]
+				var hit = Geometry3D.ray_intersects_triangle(from, rd, a, b, c)
+				if hit != null:
+					var d: float = (hit as Vector3).distance_to(from)
+					if d < best:
+						best = d
+				k += 3
+		if best == INF:
+			return out
+		hits.append(rel * (from + rd * best))
+	var front: Vector3 = hits[0]
+	var back: Vector3 = hits[1]
+	var r := Vector2(front.x - back.x, front.z - back.z).length() * 0.5
+	if r > 0.03 and r < 3.0:
+		out = {"c": Vector3((front.x + back.x) * 0.5, 0, (front.z + back.z) * 0.5), "r": r}
 	return out
 
 func _update_notch(depth: float) -> void:
