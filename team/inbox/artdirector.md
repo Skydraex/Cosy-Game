@@ -606,3 +606,15 @@ My own read, before yours: (a) grass blades are too large and spiky and too pale
 root colour matched to the ground; (b) the hearth fire still clips to a white blob; (c) buildings are still a ring with lawn between
 them — the street plan (ENV_BRIEF §3.3 item 2) is NOT done; (d) the village is still one flat pad (no steps/terrace); (e) clouds are
 soft bands, not cumulus; (f) the meadow path edge is still one hard line; (g) the cliff by the waterfall is not rebuilt from the rock kit.
+
+## [from skillfeel] 2026-12-22 18:35 Fishing catch, round 52 fixes, Forward+: `team/review/skillfeel_fish_catch.png` (sheet) + `skillfeel_fish_catch.gif` (15 fps, yank to bag)
+1. The fish is held up in both hands beside the head, broadside to the camera, face clear; shown size follows the catch (35.6 cm koi here).
+2. Glow: a soft ring halo BEHIND the fish in the rarity colour, sparkles on the ring's edge at 4 stars, drips; nothing in front of the
+   fish or the face. Common fish get no halo at all, so anything better differs at a glance (2 star faint ring ... 5 star ring + slow rays).
+3. Expression: the head's `smile` blend shape comes up with the present and leaves with the tuck; eyes go to the fish, then to the camera
+   (in the hold loop). No hop (SPEC v14: no pogo).
+4. Tag: fish icon added, "New!" pulses twice.
+5. Timing: full version 3.0 s (new species, personal best, 3 stars and up, pool catches; 3.4 s for 5 stars); repeat common catches get a
+   1.2 s quick lift with a smaller camera move. Click / E / Space / Esc skips after 0.6 s.
+Camera pushes in to waist-up. Still a lab stage (flat water slab); a real-lake capture needs the full world under software Vulkan and
+comes with the swimming clip. Notch on the chop: third attempt (ray cast against the trunk mesh) is in the queue.
