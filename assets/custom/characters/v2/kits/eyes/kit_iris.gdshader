@@ -17,7 +17,7 @@ void fragment() {
 	float t = m.r;
 	vec3 c = t < 0.55 ? mix(iris_outer.rgb, iris_mid.rgb, t / 0.55) : mix(iris_mid.rgb, iris_inner.rgb, clamp((t - 0.55) / 0.45, 0.0, 1.0));
 	c = mix(c, iris_inner.rgb, 0.35 * m.g);
-	c = mix(c, vec3(0.06, 0.045, 0.05), m.b);
+	c = mix(c, vec3(0.02, 0.015, 0.018), m.b);
 	ALBEDO = mix(sclera.rgb, c, m.a);
 	ROUGHNESS = roughness;
 	SPECULAR = 0.25;

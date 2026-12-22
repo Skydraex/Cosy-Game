@@ -60,12 +60,12 @@ def iris_masks(n=512, seed=7):
         streak += np.sin(th * f + ph + np.sin(r * wob * 6) * 0.4) * rng.uniform(0.4, 1.0)
     streak = streak / 9
     streak = np.tanh(streak * 2.2)                                  # soft-ish fibres
-    pupil = 1 - sstep(0.37, 0.43, r)                               # soft pupil edge
+    pupil = 1 - sstep(0.385, 0.415, r)                               # soft pupil edge
     inner = np.exp(-((r - 0.55) / 0.12) ** 2)                       # lighter inner ring (round the pupil)
     limbal = sstep(0.64, 1.0, r)                                   # dark limbal ring
     collar = np.exp(-((r - 0.62) / 0.035) ** 2)                     # faint collarette
-    val = 0.62 + 0.17 * streak * sstep(0.33, 0.45, r) * (1 - 0.6 * limbal) - 0.08 * collar
-    val = val * (1 - 0.42 * limbal) + 0.22 * inner
+    val = 0.50 + 0.17 * streak * sstep(0.33, 0.45, r) * (1 - 0.6 * limbal) - 0.08 * collar
+    val = val * (1 - 0.60 * limbal) + 0.24 * inner
     val += 0.20 * sstep(0.1, -0.7, y) * sstep(0.4, 0.6, r) * (1 - limbal)   # brighter lower crescent
     # gentle top darkening (reads like the lid shadow even in flat viewers)
     val *= 1 - 0.10 * sstep(0.0, 0.9, y)
@@ -83,7 +83,7 @@ def paint_iris(n=512):
         t = np.clip(val, 0, 1)[..., None]
         col = np.where(t < 0.55, c0 + (c1 - c0) * (t / 0.55), c1 + (c2 - c1) * ((t - 0.55) / 0.45).clip(0, 1))
         col = col * (1 - 0.15 * limbal[..., None]) + (c2 - col) * (0.35 * inner[..., None])
-        pc = np.array([0.06, 0.045, 0.05], np.float32)
+        pc = np.array([0.025, 0.018, 0.022], np.float32)
         col = col * (1 - pupil[..., None]) + pc * pupil[..., None]
         # outside the iris: sclera colour so bilinear filtering never shows a seam
         scl = hexf("#F3ECE4")
@@ -148,13 +148,32 @@ def lash_strands(w, h, n, seed, curl=0.18, thick=0.012, length=(0.6, 1.0), clust
     return a
 
 
+def lash_clumps(w, h, n, seed, length=(0.55, 1.0), base=0.055, lean=0.10):
+    """Soft CLUMPED lashes (stylised, not single hairs): n tapered wedges, each a merged tuft with a curved pointed tip,
+    rooted in a solid band along v = 0 so the lash line reads as one graphic shape."""
+    rng = np.random.default_rng(seed)
+    y, x = np.mgrid[0:h, 0:w].astype(np.float32)
+    u = (x + 0.5) / w
+    v = 1 - (y + 0.5) / h
+    a = np.zeros_like(u)
+    for i in range(n):
+        u0 = (i + 0.5 + rng.uniform(-0.15, 0.15)) / n
+        L = rng.uniform(*length)
+        t = np.clip(v / L, 0, 1)
+        cx = u0 + lean * t + 0.06 * t * t
+        wid = base * (1 - t) ** 1.25 + 0.002
+        s_ = (1 - sstep(0.75, 1.0, np.abs(u - cx) / wid)) * (v <= L) * (1 - sstep(0.9, 1.0, t))
+        a = np.maximum(a, s_)
+    a = np.maximum(a, 1 - sstep(0.10, 0.22, v))          # solid root band
+    return a
+
+
 def paint_lashes():
-    a = lash_strands(512, 128, 30, 11, curl=0.22, thick=0.022, length=(0.55, 1.0))
-    a = np.maximum(a, lash_strands(512, 128, 22, 12, curl=0.18, thick=0.016, length=(0.4, 0.8)))
-    a = np.clip(a * 1.4, 0, 1)
-    img = np.stack([np.full_like(a, 0.09), np.full_like(a, 0.06), np.full_like(a, 0.06), a], -1)
+    a = lash_clumps(512, 128, 7, 11)
+    a = np.array(Image.fromarray((np.clip(a, 0, 1) * 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(1.0)), np.float32) / 255
+    img = np.stack([np.full_like(a, 0.09), np.full_like(a, 0.06), np.full_like(a, 0.06), np.clip(a * 1.15, 0, 1)], -1)
     save(img, EYE_T + "/lash_cards.png", "RGBA")
-    b = lash_strands(512, 64, 26, 5, curl=0.05, thick=0.008, length=(0.35, 0.9)) * 0.75
+    b = lash_clumps(512, 64, 9, 5, length=(0.35, 0.8), base=0.03, lean=0.04) * 0.7
     img = np.stack([np.full_like(b, 0.12), np.full_like(b, 0.08), np.full_like(b, 0.08), b], -1)
     save(img, EYE_T + "/lash_lower.png", "RGBA")
 

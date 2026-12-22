@@ -81,6 +81,7 @@ static func face_kit_meshes(build: String) -> Array:
 		for m in inst.find_children("*", "MeshInstance3D", true, false):
 			var src := m as MeshInstance3D
 			if src.skin == null: continue
+			if String(src.name).begins_with("Cornea"): continue      # eyeface: the glossy shell hazes the pupil in engine; catch-light decals carry the glint
 			var mi := MeshInstance3D.new()
 			mi.name = src.name
 			mi.mesh = src.mesh

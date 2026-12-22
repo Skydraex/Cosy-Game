@@ -34,7 +34,7 @@ void fragment() {
 		float pt = pm0.r;
 		vec3 pc = pt < 0.55 ? mix(iris_outer.rgb, iris_mid.rgb, pt / 0.55) : mix(iris_mid.rgb, iris_inner.rgb, clamp((pt - 0.55) / 0.45, 0.0, 1.0));
 		pc = mix(pc, iris_inner.rgb, 0.35 * pm0.g);
-		pc = mix(pc, vec3(0.06, 0.045, 0.05), pm0.b);
+		pc = mix(pc, vec3(0.02, 0.015, 0.018), pm0.b);
 		ALBEDO = mix(sclera.rgb, pc, pm0.a);
 		EMISSION = pc * pm0.a * 0.05;
 		ROUGHNESS = 0.35;

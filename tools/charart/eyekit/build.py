@@ -33,7 +33,8 @@ def build_kit(build="soft", iris="green", skin=(0.82, 0.44, 0.31), hair=(0.125, 
     import pickle
     import cleanhead as CH
     from mathutils import Vector
-    FK.apply_preset(build)
+    FACE_SRC = os.environ.get("FACE_SRC", "slim")     # AD round 53: every build carries the approved slim face
+    FK.apply_preset(FACE_SRC)
     f = FK.FACE
     arm, body = K.load_head(build, cut_z=None)
     co_c = FK.vco(body)
@@ -47,7 +48,7 @@ def build_kit(build="soft", iris="green", skin=(0.82, 0.44, 0.31), hair=(0.125, 
     ex = pickle.load(open(f"{FK.ROOT}/tools/charart/cache/v2_{build}_extra.pkl", "rb"))
     hy = np.array(arm.data.bones["Head"].head_local)
     # ---- clean MakeHuman head fitted on the cached cranium (hair still fits), cached neck/body kept
-    fd = CH.fit(build, co_c, ex["eyes"][0][1][2], head_weights(body))
+    fd = CH.fit(build, co_c, ex["eyes"][0][1][2], head_weights(body), src=FACE_SRC)
     co = fd["co"]
     # cranium = Character art's cached cranium exactly (hair / hat kits were fitted to it; a 2-5 mm fit residual let the scalp
     # poke through the parting in Godot). The clean face blends into it across the upper forehead.
@@ -123,10 +124,10 @@ def build_kit(build="soft", iris="green", skin=(0.82, 0.44, 0.31), hair=(0.125, 
         co_def = co_def + FK.orbit_smooth_delta(co_def, faces, frames)
         co_def = co_def + FK.face_smooth3(co_def, faces, L, frames, ring)
     # scalp: exactly the cached cranium (after the occiput trim), 1.5 mm inside it, so no hair / hat kit shows skin through
-    wfin = (FK.sstep(ez_c + 0.070, ez_c + 0.100, co_c[:, 2]) * fd["w"])[:, None]
+    wfin = (FK.sstep(ez_c + 0.050, ez_c + 0.082, co_c[:, 2]) * fd["w"])[:, None]
     cdir = cran_ref - np.array([0.0, hy[1], eyez0 + 0.02])
     cdir /= np.linalg.norm(cdir, axis=1, keepdims=True) + 1e-9
-    co_def = co_def * (1 - wfin) + (cran_ref - cdir * 0.0015) * wfin
+    co_def = co_def * (1 - wfin) + (cran_ref - cdir * 0.0030) * wfin
     FK.set_co(body, co_def)
     L["mouth_hw"] = float(np.abs(co_def[ring == 0, 0]).max())
     L["mouth"][2] = float(co_def[(ring == 0) & (np.abs(co_def[:, 0]) < 0.006), 2].mean())

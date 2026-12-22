@@ -55,11 +55,11 @@ def clean_verts(build, youth=None):
     return vv
 
 
-def fit(build, co_cached, eyez_cached, head_w, youth=None):
+def fit(build, co_cached, eyez_cached, head_w, youth=None, src=None):
     """Returns dict: co (new Body verts), full (all MH verts incl. helpers in the fitted frame), s, t, w (head blend weight).
     co_cached = cached Body verts (same order as MH 'body' verts); head_w = per-vertex Head+Jaw+Eye skin weight."""
     v, faces, groups, used = base_data()
-    vv = clean_verts(build, youth)
+    vv = clean_verts(src or build, youth)      # src: whose FACE to use (every build carries the hero face; only skull / neck fit differ)
     cu = vv[used]
     m = co_cached[:, 2] > eyez_cached + 0.07                # cranium: hair fit is preserved
     A, B = cu[m], co_cached[m]

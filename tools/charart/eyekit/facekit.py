@@ -837,7 +837,7 @@ def liner_geo(F, mfn):
     a = F.a_of_t(ts)
     bm_ = mfn(ts)
     th = p["th_u"] * (0.35 + 0.65 * F.su(ts))
-    w = 4.2 + 9.5 * ((ts - 0.06) / 0.94) ** 1.15                                   # width in degrees up the lid (bold)
+    w = 5.5 + 12.5 * ((ts - 0.06) / 0.94) ** 1.1                                   # width in degrees up the lid (bold)
     r0 = 1.0 + th + 0.006
     lo0 = F.pt(a, bm_ - 1.05, 1.0 + th * 0.5 + 0.004)        # wraps over the rolled lid margin
     lo = F.pt(a, bm_ + 0.1, r0)
@@ -849,7 +849,7 @@ def liner_geo(F, mfn):
     b_end = mfn(np.array([1.0]))[0]
     wa = a_end + k * 14.0
     wb = b_end + k * 6.5 + k ** 2 * 3.0
-    ww = (4.2 + 9.5) * (1 - k) ** 0.9 + 0.2
+    ww = (5.5 + 12.5) * (1 - k) ** 0.9 + 0.2
     rw = 1.0 + p["th_u"] * 0.35 + 0.006 + k * 0.06
     lo_w = F.pt(wa, wb - 0.35 * (1 - k), rw)
     hi_w = F.pt(wa - k * 1.0, wb + ww * 0.55, rw + 0.004)
