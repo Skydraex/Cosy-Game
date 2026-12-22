@@ -17,7 +17,7 @@ Status: REJECTED → IN PROGRESS → APPROVED. Images in team/review/img/ (r0 = 
 | Characters — player (HERO) | charart | IN PROGRESS (v2) | r4_charart_lineup_v2.png | proportions APPROVED (6.2–6.5 heads); faces semi-real, helmet hair, broken trim bands, floating collars |
 | Characters — faces v3 (owner rejected v2) | charart | REJECTED (round 4) | r10_charart_faces_v3_4.png | hair direction now right; eyes (no lid/lash kit), neutral mouth, helmet top, box brows remain |
 | Wildlife | wildlife | IN PROGRESS | r1_wildlife.png | shapes pass; needs fur/feather texture |
-| World: lake shore (HERO), plaza, terrain | world | REJECTED (round 15, real progress) | r15_world_v2_1..7.png | keep: cobble, water colour, night glow. Fix: KayKit cone pines + faceted bushes, sparse grass, fog-band sky, scale-tiled cliffs, empty plaza, placeholders in frame |
+| World: lake shore (HERO), plaza, terrain | world | IN PROGRESS (round 37): plaza, night, meadow NEAR (8/12 on ENV_BRIEF §8) | r37_world_v3_plaza.png, r37_world_v3_meadow.png, r37_world_v3_night.png | pink capsule instead of player; flat paving; tuft grass; smeared clouds; village plan still scattered; glade ink lines; lake uses old water |
 
 **20 Dec re-brief:** the owner's reference board (team/review/references, STYLE_GUIDE §0) is now the bar. Earlier approvals of textures
 and props stand for *geometry/form* only; their textures must pass a **softness** re-check (no ink outlines, ±5–10 % variation,
@@ -31,7 +31,7 @@ IN PROGRESS (near): bakery, cottage_rose, trees, housing exterior. IN PROGRESS: 
 crops/fish/bars, fountain water. REJECTED: faces (round 4: eyes/mouth/brows/hair top), world plaza+lake (no submission yet).
 | Plaza vignette (Godot) | lookdev+world | IN PROGRESS | r12_env_v2_2_plaza_godot.png | layout right; stale decor, opaque fountain, lime cobble, no grass, flat light |
 | Hair kit (8 styles) | hairkit | **8/8 APPROVED (final)** | r13_hairkit_3.png, r16_hairkit_6.png | polish only: crop back gap, groove depth on pale colours. Owner sheet to be re-rendered on the new face. Hat fit→charart |
-| Eye/face kit (TOP PRIORITY) | eye&face specialist | Round 5: checklist 10/10 (Cycles); D1–D7: D3, D4, D5-adult pass; D1, D6 near; D2, D7 open. NOT final | r29_eyekit_5_bust.png, r30_eyekit_5.png (base r26_eyekit_4_bust.png) | next: lids 25–33 %, graphic liner band + wing, deeper iris, lid crease/tone, firmer nose tip, cheekbone, contour; hairless trio + Godot 3 m / 8 m required |
+| Eye/face kit (TOP PRIORITY) | eye&face specialist | **Round 6 APPROVED IN CYCLES (checklist + D1–D6); shape LOCKED.** Final sign-off needs Godot Forward+ on all builds | r37_eyekit_6_bust.png, r37_eyekit_6.png, r37_eyekit_6_expressions.png | polish: brow weight, lower-lip centre; expressions: teeth bar, sad/smirk too weak, look_u/look_d broken, blink seam |
 | Hair sway (long curls) | hairkit | APPROVED (playtest) | hairkit_4_sway_long_curls.gif | extend to long waves, braids, bun strands, straight |
 | Furniture set v4 | housing | **5/6 APPROVED** | r20_housing_v4_furniture_sheet.png | approved: dresser, table, chair, lamp(tweak), bed(tweak: quilt thickness, pillow). Armchair near: piping, weave, patterned cushion |
 | Starter interior v3 | housing | REJECTED (round 15) | r15_housing_v3_starter_interior.png | shell good; chibi placeholder in shot, plastic KayKit furniture, thin clutter, flat light |
@@ -65,13 +65,13 @@ crops/fish/bars, fountain water. REJECTED: faces (round 4: eyes/mouth/brows/hair
 | P12 | floating lights (trading post) | social + world | yes | OPEN | — |
 | P13 | chatting villagers overlap | NPC | no | OPEN | — |
 | P14 | gazebo too small; mirror dead; ledger no collision | world + lookdev | yes (scale) | OPEN | — |
-| P15 | big beautiful fountain, cozy centre | world + lookdev | yes | IN PROGRESS (direction: r33 plaza) | r33_env_v2_3_plaza_golden_godot.png |
+| P15 | big beautiful fountain, cozy centre | world + lookdev | yes | IN PROGRESS: fountain, string lights, lamps in the world plaza (r37_world_v3_plaza.png) | r37_world_v3_plaza.png |
 | P16 | general art uplift (character, movement, clothing) | all art | yes | OPEN | — |
 | P17 | creator: breathing bounce | UI + movement | check | OPEN | — |
 | P18 | floating text on station signs | stations + lookdev + UI | yes | OPEN | — |
-| P19 | SCALE: buildings ≈ character height | world + systems (lookdev assets are correctly sized) | yes | OPEN: cause = KayKit fallbacks + props scaled down in placement (ENV_AUDIT_RAW.md); needs player-in-frame Forward+ shot | — |
+| P19 | SCALE: buildings ≈ character height | world + systems | yes | IN PROGRESS: door/eaves scale verified against a 1.86 m capsule (r37_world_v3_scale_door.png); needs real player + gameplay camera + station replacements | r37_world_v3_scale_door.png |
 | P20 | terrain needs a lot of work | world | yes | OPEN | — |
-| P21 | grass bare bones | world + lookdev | yes | OPEN | — |
+| P21 | grass bare bones | world + lookdev | yes | IN PROGRESS: meadow grass covers the ground (r37_world_v3_meadow.png); still tufts on a carpet | r37_world_v3_meadow.png |
 | P22 | overall polish/density | all env | yes | OPEN | — |
 | P23 | stuck in water; unstuck button; auto shore teleport | movement + world + water | check (shore slopes) | OPEN | — |
 | P24 | wisp path into water | events | no | OPEN | — |
@@ -80,3 +80,4 @@ crops/fish/bars, fountain water. REJECTED: faces (round 4: eyes/mouth/brows/hair
 | Water overhaul v1 (Forward+) | water | **SHADER APPROVED** (round 36) | r36_water_1_sunset.png, r36_water_1_shore.png, r36_water_1_pond.png | rejected frames: night (flat), top (glint blob, pin sparkles), waterfall (box sides). Add far-bank/sky reflection, wider shore foam, wet-sand band |
 
 **22 Dec: owner village refs ref_23/ref_24 adopted (STYLE_GUIDE §0, V1–V9).** Environment frames are judged on ENV_BRIEF §8 + V1–V9.
+| Forward+ spawn frame (20 Dec) | all | **ALARM** | r37_env_v2_4_world_forwardplus_spawn.png | under Forward+ every character renders as a bare untextured body with no hair, face or clothes; overlapping floating name labels; KayKit tent and stalls; scale-tiled mountains. Must be re-shot on the current build |

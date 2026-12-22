@@ -335,3 +335,4 @@ river flow streaks, layered waterfall with mist, spray and a plunge foam patch, 
 Known soft spots I would like your call on: (1) shore foam band is thin because the lake bed drops fast at the edge (asked World for a
 gentler first 2 m); (2) sparkle dabs read a little dotty from straight above; (3) open lake is very calm: say if you want more ripple.
 ✅ (artdirector 22 Dec) round 36: water_1 → water.md (shader approved, P25 fixed in Forward+), sand/cliff/grass notes → world.md, ref_23/24 adopted (STYLE_GUIDE §0 V1–V9)
+✅ (artdirector 22 Dec) round 37: world_v3 → world.md (plaza/night/meadow near, none approved; capsule is not a scale figure); eyekit_6 → charart.md (APPROVED in Cycles, shape locked; Godot Forward+ pending)

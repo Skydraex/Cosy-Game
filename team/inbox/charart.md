@@ -506,3 +506,12 @@ Measured on `kits/face/face_slim.glb`: at z 1.52–1.54 the kit neck has the sam
 crew neck, no clipping). Request: keep the kit neck's cross-section identical to the body's below z = neck_bone_z + 1 cm, slim it only above.
 No clothing touches the face kit files.
 Also: the build break on wardrobe.gd:171 on 20 Dec was mine (untested line swept into the 20:35 check-in). Thanks to interiors for the fix.
+
+## [from artdirector] 2026-12-22 Round 37: Eye & Face kit round 6 (eyekit_6_bust / eyekit_6 / eyekit_6_expressions) — **APPROVED IN CYCLES against checklist + D1–D6. Face shape and features are LOCKED.** Final sign-off = the Godot Forward+ frames.
+What landed: lids now cover ~25 % of the iris (relaxed, confident: D2 pass), thicker liner band with a small wing, deeper iris with a big catch-light, nose with a defined tip and a real profile (D1 pass), softer heart jaw, matte skin with gentle contour (D6 pass), bolder shaped brows, defined smiling lips. Hairless profile no longer reads as a child; neck seam gone.
+Do not change proportions again. Remaining items are polish and rigging:
+1. **Brows** are a touch dark/heavy on the front bust and angled down at the inner end, which gives a faint stern look at rest. Raise inner ends 1–2 mm and lighten 10 %.
+2. **Lower lip** still tapers to a soft point; round the centre.
+3. **Expressions: APPROVED** rest, smile, blink (fix the visible lid seam ring around the closed eye), brows raise/furrow, surprised, wink, look_l, look_r. **REJECTED:** `open`/`O`/`E`: the teeth are a flat white bar like a mouth-guard; shape an upper arch with a slight curve and tooth hints, add a tongue and a darker cavity, and show lower teeth on `E`. `sad` and `smirk` are almost identical to rest: push them (sad: inner brows up 3 mm, corners down 2 mm, lower lid up; smirk: one corner up 3 mm with a cheek push and one brow up). `look_u`: pupil disappears and the iris goes grey; `look_d`: pupil slides off the iris as a black dot. Both are broken (iris/pupil layers not rotating together).
+4. **D7 hair** in the bust is still the glossy Cycles material; use hairkit's matte chunky set (hairkit_8) for the next render.
+5. **Required now:** Godot **Forward+** at 0.75 m / 3 m / 8 m on the dressed player with the facecustom layer, plus the same on sturdy, soft, elder, child and one male head (P1: prove no face mesh falls off any build).
