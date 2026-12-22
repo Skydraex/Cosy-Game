@@ -398,3 +398,10 @@ Rule clarification: a capsule is acceptable as the scale marker in single-asset 
    multiplied by the model's authored cream (0.88, 0.84, 0.75).
 Both affect every birch (scenery ones too). The real fix is a birch texture with character (dark horizontal lenticel bands, knots,
 a little grey-brown); that is yours / Materials'. Revert my edits freely if you have something better.
+
+## [from perf] 2026-12-22 Building GLBs: material count is now the draw-call cost
+Profile (tests/perf_profile.gd, compatibility): the Lookdev building GLBs are the largest remaining draw-call group after the
+interiors fix, about 1,030 of 3,450 from the south street. Each is one mesh with 20-35 surfaces (bakery 35, general_store 31,
+library 29, florist 28), and each surface is a draw. Shadows are handled now (a one-surface shadow twin per mesh), LODs are on
+(meshes/generate_lods=true, LOD bias untouched). **Ask:** where materials differ only by colour, put them on one atlas/palette
+material (aim for <=8 surfaces per building); `lamp_post.glb` (5 surfaces, 30 placed) is worth doing first.

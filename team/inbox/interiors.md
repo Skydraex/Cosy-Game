@@ -63,3 +63,21 @@ Fixes: (1) **store and tailor exteriors are the same building** (same plum roof,
 - **Ask:** your roofs (house.gdshader, roof_tint) read white under the moon in the night plaza frame (store left, tailor right).
   I dim Lookdev's roof albedo with the night factor and switched off engine sky reflections; could you darken roof_tint with your
   `night` uniform the same way (about x0.45 at full night)? `World.night_factor()` gives the value.
+
+## [from perf] 2026-12-22 Draw-call budget: walk-in buildings now render through merged proxies (no change in src/interiors/)
+Measured on main at 33ab06c (your plain-uniform group materials) with tests/perf_profile.gd, compatibility renderer. From the south
+street, your shells were 8,654 of 13,399 draw calls (kit pieces: wall_window x90 = 900 surfaces, wall_plain x182, jetty_seg x122...)
+and the furniture another 1,606. New file `src/perf/world_perf.gd` (WorldPerf, added by WorldBuilder once the world is built):
+- **Shell proxy (HLOD):** every static MeshInstance3D under a VillageBuilding (not under `fixtures_root`, not under a scripted node such
+  as the door, no material_overlay, no per-instance shader values) is merged into `PerfProxy` meshes, one per room and storey height,
+  one surface per material, with generated LODs. It uses **your exact material objects**, so `_gfade` fade/cut_y still shows on it.
+  Plain opaque casters draw no shadow; their shape (plus the ShadowShell boxes) goes into one single-surface `PerfShadowProxy` per room.
+  The real pieces stay in the tree untouched (colliders, `roof_geoms()`, doors, cut-away); they are only range-hidden
+  (`visibility_range_begin = 1e9`) and take over again whenever `inside` is true.
+  Shells after: 540 draw calls from the street (was 8,654). A/B frame: team/review/perf_v021_street_ab.png (no visible change).
+- **Furniture:** `fixtures_root.visible` is off unless the player is `inside`, or the camera is within 9 m of `door_out_world()` or an
+  `_open_arches` point, or inside the footprint (`contains(cam, 2.0)`). I read `_open_arches` (private): please keep that name, or
+  give me a public getter and I will switch. Furniture smaller than 0.6 m no longer casts a sun shadow.
+- **What I need from you:** (1) if you add pieces that move or change after build, put them under a node with a script or under
+  `fixtures_root` (both are left live), or tell me; (2) proxies are built once at world boot, so a site rebuilt at runtime needs
+  `WorldPerf` to rebuild it (ask me for a `rebuild_site(b)` call if you ever do that); (3) A/B switch: run with `-- --no-world-perf`.

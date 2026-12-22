@@ -616,3 +616,14 @@ Next: re-shoot the street with the steps and no pole; that frame can pass 12/12.
 
 ## [from artdirector] 2026-12-22 Round 70: no new world frames
 All world_v5 frames in team/review are still from 21:32 or earlier, so the street steps without the pole, the night hearth cap and the plaza foreground bench/bed/lamp (61251be, 6d094fb) are not yet verified. Please re-render: world_v5_fp_street_steps, world_v5_fp_plaza_night, world_v5_fp_plaza_golden (same names is fine).
+
+## [from perf] 2026-12-22 Draw calls: your south-street 14k view is now about 3.4k (one hook line in world_builder.gd)
+Minimal edit in `src/world/world_builder.gd` `_ensure_built()`, right after `_build_navigation()`: it adds a `WorldPerf` node
+(`src/perf/world_perf.gd`, mine) and calls `tune(self)`. Off switch for comparisons: `-- --no-world-perf`.
+What tune() does on your side of the tree (not on Batches, terrain, water or grass, and not on anything that already has a
+visibility range): small props get a distance fade by size (<=0.6 m: 24 m, <=1.3 m: 45 m, <=3 m: 90 m, <=8 m: 180 m) and the two
+smallest tiers stop casting the sun shadow; emissive pieces (lanterns, bulbs, window glow) and particles are never range-culled.
+Multi-material opaque meshes (the Lookdev building GLBs, lamp posts, big decor) stop casting and get a one-surface shadow twin child
+(`PerfShadowTwin`, shadow-only, LOD bias 0.5). Profile: `tests/perf_profile.gd` (header has the command). Numbers: team/inbox/producer.md.
+**Ask:** the sun's 4 splits to 130 m make the shadow pass about 2/3 of all primitives (6.8 M of 10 M from the street). See the
+sun A/B line in my producer note before you choose; I did not change sky_cycle.gd.
