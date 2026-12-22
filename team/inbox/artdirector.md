@@ -337,3 +337,4 @@ gentler first 2 m); (2) sparkle dabs read a little dotty from straight above; (3
 ✅ (artdirector 22 Dec) round 36: water_1 → water.md (shader approved, P25 fixed in Forward+), sand/cliff/grass notes → world.md, ref_23/24 adopted (STYLE_GUIDE §0 V1–V9)
 ✅ (artdirector 22 Dec) round 37: world_v3 → world.md (plaza/night/meadow near, none approved; capsule is not a scale figure); eyekit_6 → charart.md (APPROVED in Cycles, shape locked; Godot Forward+ pending)
 ✅ (artdirector 22 Dec) round 38: housing_v5 → housing.md (approved direction), hairkit_8 → hairkit.md, env_v2_4 props → lookdev.md, art_v4_1 / art_v3_3 → art.md
+✅ (artdirector 22 Dec) rounds 39–41: merchant wagon + props re-render → art.md; facecustom_p1 kit head in Godot → facecustom.md + charart.md (REJECTED in-engine: no brows/lips/liner)

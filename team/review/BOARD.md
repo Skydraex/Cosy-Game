@@ -51,7 +51,7 @@ crops/fish/bars, fountain water. REJECTED: faces (round 4: eyes/mouth/brows/hair
 ## OWNER PLAYTEST v0.1 TRACKER (P1–P25, team/PLAYTEST_FEEDBACK_v0.1.md). Closed only on a Forward+ shot with the player in frame (or producer-confirmed test for gameplay items).
 | # | issue | owner team | art gate? | status | evidence |
 |---|---|---|---|---|---|
-| P1 | slim body: face mesh falls to the floor | facecustom + eye&face | yes | OPEN | — |
+| P1 | slim body: face mesh falls to the floor | facecustom + eye&face | yes | IN PROGRESS: face attached on sturdy + elder (r41); slim/soft/child not shown, renderer not stated | r41_facecustom_p1_bodies_kit_head.png |
 | P2 | sturdy body: dress waist warped | wardrobe | yes | OPEN | — |
 | P3 | creator preview keeps moving | UI | check | OPEN | — |
 | P4 | black sketch lines from sun / around valley | lookdev + world | yes | OPEN | — |
@@ -85,3 +85,4 @@ crops/fish/bars, fountain water. REJECTED: faces (round 4: eyes/mouth/brows/hair
 | Lookdev v2_4 props | lookdev | willow, mirror, icon signs APPROVED (direction); wardrobe tent + grand fountain REJECTED | r38_env_v2_4_newprops_cycles.png | fountain reads as plastic climbing frame: enlarge the approved stone fountain instead; booth must be a pavilion or inside the tailor |
 | Props v4 (bars, crystals, gems, insects) | art | bars, crystals, cut gems, starheart(tweak) APPROVED (Cycles); strawberry near; insects REJECTED | r40_art_v4_1_props.png, r38_art_v3_3_wings_strawberry.png | strawberry leaf cap; starheart ring; hex-slab insect wings |
 | Merchant wagon | props | Direction APPROVED (Cycles) | r39_props_v4_merchant_wagon.png | canvas bumps, scratch lines, tile-like trim; add counter hatch, steps, sign; Forward+ with player needed |
+| Kit head in Godot with facecustom layer | facecustom + eye&face | REJECTED in-engine (round 41) | r41_facecustom_p1_bodies_kit_head.png | no brows, lips invisible, no liner, flat iris, pink blotch shadow with glare streaks, scalp notch at parting, jagged collar |

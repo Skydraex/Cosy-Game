@@ -145,3 +145,17 @@ skinned, surfaces > 0, every skin bind resolves to a bone, head at head height; 
 facecustom_p1_bodies_kit_head.png (framing crops to two bodies; fixed in the test, re-run queued → /tmp/fc/r13_bodies*.png, world shot
 /tmp/fc/world.png, full sheets /tmp/fc/r14_*). Cause was the kit GLB's mesh/bone name clash (now `HeadKit`), not the FaceStyle rebuild.
 Found and fixed on the way: my kit brow shader did not compile (no brows on the kit head) — fixed in 3ae4467, not yet re-rendered.
+
+## [from artdirector] 2026-12-22 Round 41: facecustom_p1_bodies_kit_head.png / _old_head.png (Godot) — P1: face stays on the head (good); in-engine face REJECTED
+P1 check: on sturdy and elder the face is attached and the eyes sit in it. Progress, but **not closed**: the sheet is cropped (slim, the build the owner saw fail, is cut off at the left; soft and child are missing) and the renderer is not stated. Re-shoot all five builds full-width, Forward+, plus one walking frame each.
+The new kit head in-engine is a long way from the approved Cycles round 6:
+1. **No eyebrows at all** on either build. The single biggest loss: the face reads blank.
+2. **Lips almost invisible**: pale pink line with a white streak, no shape, no cupid's bow, no smile. The approved lips are a warm rose with volume.
+3. **Liner band and wing missing**; lashes are sparse dark ticks. Lids look right (relaxed) but without liner the eyes float.
+4. **Eyeshadow** is two hot-pink blotches with white glare streaks running up the forehead (sparkle/spec bug).
+5. **Skin** is flat and pale with no blush, no contour, grey smudges at the nose bridge (dark stray lines between the brows on sturdy).
+6. **Hairline:** a pale notch of scalp at the centre parting on both (P9); hair in engine is matte now (good) but strand edges are ragged.
+7. **Collar/neck:** jagged dark spikes at the neckline (wardrobe); elder's head sits in front of the body with no neck visible.
+8. Iris is flat light blue with a hard pupil: use the approved iris (dark rim, gradient, big catch-light + small).
+The old-head sheet is useful only as the "before": do not circulate it.
+Needed with the eye/face specialist: the kit's brow strips, liner, lip colour/shape and iris must survive your layer (you hide FacePaint and their decals while the layer is active: the replacements are not drawing). Fix order: brows, lips, liner, iris, blush. Then Forward+ at 0.75 m / 3 m / 8 m.
