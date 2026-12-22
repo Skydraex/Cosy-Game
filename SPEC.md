@@ -448,3 +448,7 @@ The village's services move from outdoor stations/signposts into buildings the p
 - **Fishing minigame:** may stay, but make it more tactile if possible (tension that responds to the fish's darting, visible fish silhouette and splashes in the water, rod bend and line tension matching the meter).
 - **Bug catching and foraging** get the same care: sneak, swing with anticipation, a short show-the-catch beat for new species; picking plants bends and snaps them.
 - All skill animations: anticipation → strike → impact → follow-through → settle, tools properly gripped, feet planted, no pogo.
+
+## v15 (22 Dec 2026, owner)
+- No child option for the playable character. Children appear only as NPC villagers.
+- Child NPCs are non-romanceable — hard rule for any future romance/relationship system.

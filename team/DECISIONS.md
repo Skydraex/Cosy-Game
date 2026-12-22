@@ -36,3 +36,8 @@
 - 20:45 P1 root cause: kits/face/face_<build>.glb has a mesh node AND a bone both named "Head"; Godot renames the bind to Head_2, which the body skeleton lacks, so the face collapses to the origin. Hotfix in charart_v2.gd (_fix_kit_skin) + FaceStyle hardening (never swaps in a broken mesh). PROPER FIX owed by eye/face: unique mesh node name in the kit export. Confirmed: the 18:46 v0.1 build shows no face on Slim and Soft; Sturdy/Elder/Child were on the old head and fine. A re-export is required once the windowed sheet confirms the fix.
 - Producer note: FaceStyle's runtime mesh rebuild is KEPT (it adds face UVs and eye-shape keys; disabling it would switch off makeup, painted brows and eye shapes). It is now fail-safe. Kill switch if ever needed: FaceStyle.rebuild_meshes = false.
 - 20:55 Systems finished: P10 (quest stall: NEXT STEP card + 3 real stalls fixed), P12 (floating lights), P13 (villager overlap), P18 (all floating text gone, icon signs), P19 (stall/board/post scale, 0.92 m worktops), P14 (ledger collider), P24 (events never on water). Systems agent is stopped; src/gameplay is now Skill-feel only. Remaining from its audit: event merchant wagon, stove and kitchen table are still KayKit (route to Props or Interiors).
+
+## 2026-12-22 22:29 — Owner: no child playable character
+- The character creator must NOT offer a child body for the player. Player bodies: slim, sturdy, elder (and soft when it exists).
+- Children exist only as NPC villagers (e.g. Pip). Child NPCs are never romanceable: any romance/dating/gifting-affection system must exclude them outright.
+- Old saves with a child player body migrate to slim on load.
