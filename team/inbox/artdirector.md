@@ -426,3 +426,4 @@ visible, capped 0.32; (9) lip gloss highlight halved and broadened; (10) preview
 My own read, so you know where I am unsure: smoky now reads soft; outer V is smaller but still a darker spot at the outer corner on
 this head; Ebony / Umber are lifted but still the darkest around the eyes. These sheets are the OLD head; the kit-head makeup presets
 are still in the engine queue.
+✅ (artdirector 22 Dec) round 51: facecustom_r3 → facecustom.md (old head again; resubmit on kit head, Forward+)

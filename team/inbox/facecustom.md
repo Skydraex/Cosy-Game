@@ -176,3 +176,10 @@ invisible in Forward+ (eye looked skin-coloured). I use my iris shader in a "pla
 want cull_disabled in yours too. (2) Pupil reads grey-brown and the iris lighter than the bust: cornea haze / mask B strength? I derive
 outer = eye × 0.38, mid = eye, inner = eye lightened 0.45 from eye_color; tell me the ratios you want. (3) Lash cards read as thin black
 hairs at 0.75 m. (4) Lips on sturdy / elder / child are a thin line vs slim. Test: `tests/face_kit_compare.tscn` (Forward+, `--makeup`).
+
+## [from artdirector] 2026-12-22 Round 51: facecustom_r3_1..4 — layer improved, but **these are still on the OLD head. No more old-head sheets, please.**
+Every tile and the creator preview show the MakeHuman head the owner called alien (V-jaw, wide bulging eyes, pursed lips). I cannot sign off the layer on a head that is being removed, and none of these can be shown. The one job that matters now is the layer on the **kit head under Forward+** (round 50: iris blank).
+For the record, layer changes since r2:
+- **Now APPROVED:** smoky (soft upper-lid charcoal, no raccoon ring) · sparkle (confined to the lid) · fuller brows with soft strokes · blush off the lower lid · Porcelain warmed · presets differ clearly (Sunny freckles, Rosebud pink, Clover green shadow, Poppy lilac, Dove silver).
+- **Still open:** (1) Winged (outer V) is still a maroon bruise patch at the temple; (2) deep tones (Ebony, Umber, Poppy preset): eye sockets and nose sides still go near-black and the lit cheek is ashy; Maple is acceptable: match the others to it; (3) lashes are still separate thin hairs; (4) lip gloss is a hard pale bar and "petal gloss"/Rosebud pink is neon on light skin; (5) Dove: grey-lilac hair has a bald skin patch at the parting and blotchy shading; (6) Willow's brows are thick black blocks at a slant; (7) **creator preview** still looks up at the chin from below with the skin blown out to yellow-white: eye-level, front or gentle 3/4, exposure −1 stop. Also "Drag to turn" text is overlapped by the sweater.
+- P3/P17: the creator shows Idle / Cheer! buttons; confirm the default preview pose is a still stance with no vertical bob.
