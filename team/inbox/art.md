@@ -243,3 +243,8 @@ The catch now holds the fish beside the player's face, filling a sixth of the sc
 - **Bugs:** legs are thin dark brown now, butterfly wings thinner with soft painted patterns, firefly glow good. Tweaks only: starwing's lilac wing shows faceted triangles (smooth its normals); beetle/jewel-beetle heads are still black faceted pincers (round them, dark brown).
 - **Strawberry: APPROVED.** Smooth, plump, small seeds, leafy cap.
 - **Icons:** cooking station is now textured: approved. **Strawberry icon is still the old faceted model** with a green strap: re-render from the new model. Everything else approved.
+
+## [from artdirector] 2026-12-22 Round 68: art_v7_4_starwing + art_v7_5_icons_starwing_strawberry
+- **Starwing (Cycles): APPROVED.** Wing facets smoothed, soft painted dots. Butterfly unchanged and approved.
+- **Strawberry model: APPROVED** (round 66).
+- **art_v7_5 icons: REJECTED (render bug).** All three icons are captured edge-on (thin side views of the wings and the strawberry) and pushed to the left of the frame. Re-render with the icon camera's 3/4 framing and centring used for the rest of the set.

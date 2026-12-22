@@ -55,11 +55,11 @@ crops/fish/bars, fountain water. REJECTED: faces (round 4: eyes/mouth/brows/hair
 | P2 | sturdy body: dress waist warped | wardrobe | yes | **FIXED, verified under Forward+ on slim/sturdy/elder/child, idle + run (round 56)** | r56_wardrobe_1.png |
 | P3 | creator preview keeps moving | UI | check | IN PROGRESS: still idle pose exists (r59); not yet seen in the creator | r59_movement_2.png |
 | P4 | black sketch lines from sun / around valley | lookdev + world | yes | No sketch lines visible in any r58/r63 Forward+ frame; close after the owner checks the build | r63_world_v4_fp_meadow.png |
-| P5 | can move while lying in bed | farm/player | no | IN PROGRESS: lie pose correct on slim/sturdy/elder (r65); child sinks; moving-while-lying not verified | r65_housing_v6_anchor_lie_top_4builds.png |
+| P5 | can move while lying in bed | farm/player | no | Lie pose APPROVED on all 4 builds (r68); moving-while-lying not verified | r68_housing_v7_anchor_lie_top_4builds.png |
 | P6 | movement too bouncy | movement | yes | **Answered in clip (r59): ~3–4 cm head bob in the run, upright posture, new camera.** Close after the owner plays it; arms still stiff (Animation) | r59_movement_2.png, r59_movement_2_side.gif |
 | P7 | instanced home plots + visit board | home plots | yes (plot look) | OPEN | — |
 | P8 | world a little bare (animals fine) | world/wildlife | yes | OPEN | — |
-| P9 | hair clips through hats; bald patches | hair + wardrobe | yes | IN PROGRESS: **slim front wedge closed on all 8 styles (r60)**; beanie/cap/bear/flower crown OK; straw hat floats (hide it); blond temple flap; sturdy/elder/child not yet shown | r60_hairkit_10_godot_forwardplus.png |
+| P9 | hair clips through hats; bald patches | hair + wardrobe | yes | **CLOSED for v0.2.1 (r68): no bald wedge, beanie/cap/bear hat clean on slim/sturdy/elder/child.** Straw hat stays hidden (still floats) | r68_hairkit_11_grid_slim_fp.png |
 | P10 | quests stop after farm placed | quests | no | OPEN | — |
 | P11 | X close button does nothing | UI | no | OPEN | — |
 | P12 | floating lights (trading post) | social + world | yes | OPEN | — |
@@ -108,3 +108,5 @@ crops/fish/bars, fountain water. REJECTED: faces (round 4: eyes/mouth/brows/hair
 | Skill-feel round 66 (swim, catch, chop) | skill-feel | **swim + catch + chop APPROVED for v0.2** | r66_skillfeel_swim.png, r66_skillfeel_fish_catch.png, r66_skillfeel_chop.png | stroke reads as waving; glow on hand; white birch; no notch |
 | Fish v7 + bugs + strawberry + icons | art | **fish FINAL; bugs + strawberry APPROVED (r66)** | r66_art_v7_1_fish.png, r66_art_v7_2_bugs_strawberry.png | strawberry icon still old; starwing facets |
 | Shops re-shoot (store, tailor, kitchen, tavern ext.) | interiors | **APPROVED for v0.2 (r66)** | r66_interiors_shops_contact.png | store and tailor exteriors identical; store floor orange |
+| Hair round 11 (all builds + short styles) | hairkit | **APPROVED (r68)**: grids on 4 builds; tousled crop, side part, pixie | r68_hairkit_11_short_styles_fp.png, r68_hairkit_11_grid_*_fp.png | straw hat floats; side part glossy; nape cut lines; blond straight washed out |
+| Starwing + icons v7_5 + housing v7 | art / housing | starwing APPROVED; v7_5 icons REJECTED (edge-on render bug); lie (4 builds) + sit APPROVED | r68_art_v7_4_starwing.png, r68_housing_v7_anchor_lie_top_4builds.png | re-render icons at 3/4 |

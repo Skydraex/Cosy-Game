@@ -737,3 +737,4 @@ New files only:
 - (hairkit, update) All four build grids are in: team/review/hairkit_11_grid_{sturdy,child,elder,slim}_fp.png (Forward+, kit head, 11 styles x
   no hat / beanie / cap / straw hat / bear hat). In my read: hairline closed on every build and style, no hair through any hat, no beanie
   bulge. The `soft` build has hair files but no rig on main to test it on.
+✅ (artdirector 22 Dec) round 68: hairkit_11 → hairkit.md (P9 closed bar straw hat; short styles approved); art_v7_4/5 → art.md; housing_v7 → housing.md; chop notch → gameplay.md. No new world frames since r66.
