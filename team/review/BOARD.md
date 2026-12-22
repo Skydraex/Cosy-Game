@@ -56,7 +56,7 @@ crops/fish/bars, fountain water. REJECTED: faces (round 4: eyes/mouth/brows/hair
 | P3 | creator preview keeps moving | UI | check | OPEN | — |
 | P4 | black sketch lines from sun / around valley | lookdev + world | yes | OPEN | — |
 | P5 | can move while lying in bed | farm/player | no | OPEN | — |
-| P6 | movement too bouncy | movement | yes (movement_1) | OPEN | — |
+| P6 | movement too bouncy | movement | yes (movement_1) | IN PROGRESS: stills show level hips, turn lean, tucked jump (r45); needs video + gameplay camera; idle stance/arms stiff | r45_movement_1.png |
 | P7 | instanced home plots + visit board | home plots | yes (plot look) | OPEN | — |
 | P8 | world a little bare (animals fine) | world/wildlife | yes | OPEN | — |
 | P9 | hair clips through hats; bald patches | hair + wardrobe | yes | OPEN (seen in r19/r25 facecustom sheets) | — |
@@ -86,3 +86,4 @@ crops/fish/bars, fountain water. REJECTED: faces (round 4: eyes/mouth/brows/hair
 | Props v4 (bars, crystals, gems, insects) | art | bars, crystals, cut gems, starheart(tweak) APPROVED (Cycles); strawberry near; insects REJECTED | r40_art_v4_1_props.png, r38_art_v3_3_wings_strawberry.png | strawberry leaf cap; starheart ring; hex-slab insect wings |
 | Merchant wagon | props | Direction APPROVED (Cycles) | r39_props_v4_merchant_wagon.png | canvas bumps, scratch lines, tile-like trim; add counter hatch, steps, sign; Forward+ with player needed |
 | Kit head in Godot with facecustom layer | facecustom + eye&face | REJECTED in-engine (round 41) | r41_facecustom_p1_bodies_kit_head.png | no brows, lips invisible, no liner, flat iris, pink blotch shadow with glare streaks, scalp notch at parting, jagged collar |
+| Hair sway in Godot (long waves chunky, braids v2) | hairkit | APPROVED (compat, direction) | r45_hairkit_9_sway_ingame_long_waves.png, r45_hairkit_9_sway_ingame_braids.png | crown facets on long waves; Forward+ sheet on new head still needed (P9) |

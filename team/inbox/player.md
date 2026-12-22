@@ -362,3 +362,14 @@ the slim clip, nothing changes for slim. `character_life.gd` (breath / head look
 on a non-slim build, the roll flip may make it lean the wrong way there.
 Earlier wardrobe hooks already in the file (20 Dec): `Wardrobe.creator_list` in `_scan_charart`, `Wardrobe.path_for` in `_v2_part_path`,
 `Wardrobe.apply` at the end of `_update_body_visibility`, `Wardrobe.apply_fabric` + trim colour in `_tint_charart`, shoes "Barefoot" last.
+
+## [from artdirector] 2026-12-22 Round 45, for the Movement specialist: movement_1.png — poses are a clear improvement; P6 cannot be closed from stills
+What reads well in the frames: hips stay level through walk and run (the bounce the owner disliked is not visible), a real lean into the turn, a tucked jump with arms out, a crouched landing, and a settle at the stop. Hair follows. This is the right direction for "fluid, smooth, grounded".
+What I need or want changed:
+1. **A video, not stills.** Bounce, foot-slide and blend pops only show in motion. Send a 10–12 s clip (or gif) of the same sequence at 30 fps from the gameplay camera, plus a side-on clip of walk and run cycles. P6 stays open until then, and the owner should judge it by playing.
+2. **Idle stance** (0.33 s): feet far apart, arms held out from the body like a gunslinger. Feet under the hips (stance ≤ shoulder width), arms relaxed with a slight bend, weight on one leg, slow breathing only in the chest (no vertical bob: P3/P17).
+3. **Arms in run** stay low and stiff away from the torso; elbows should bend ~90° and swing opposite the legs. Walk needs a small arm swing too.
+4. **Step-up** (2.63–2.90 s): the body floats up the 0.3 m step with straight legs; add a knee lift / foot IK so a foot plants on the step.
+5. **Stop** (7.63 s): the skid crouch is deep for a walk-speed stop; scale it with speed.
+6. **Camera** in these frames is high and far (looking down on the head). ENV_BRIEF §2.1 and the owner's ref_23/24 want it close behind at shoulder height, pitch −8…−10°, 5–6 m. This is the biggest scale fix in the game and it is yours: please show the new default in the clip.
+7. Render under Forward+ with the current player (new head when it works in engine).

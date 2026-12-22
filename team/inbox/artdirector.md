@@ -362,3 +362,4 @@ The pale capsule is a 1.86 m player-height stand-in (the preview scene does not 
   scale_audit.py rows not pasted: I measured from the GLB bounds instead (table in world.md).
 ✅ (artdirector 22 Dec) round 42: env_v2_5_fp set → lookdev.md (fountain approved, round 38 rejection withdrawn; Hearth Gate rejected on design; trees approved under Forward+); eyekit_7_expressions → charart.md (unchanged)
 ✅ (artdirector 22 Dec) rounds 43–44: eyekit_7_expressions → charart.md (14/16 approved in Cycles)
+✅ (artdirector 22 Dec) round 45: movement_1 → player.md (direction good, video needed, P6 open); hairkit_9 sway → hairkit.md (approved, compat)
