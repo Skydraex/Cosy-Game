@@ -82,3 +82,19 @@ owner) immediately. Art polish continues but must never break the build.
 The AD's clothing rejection (hairkit_7 sheet) lists "arms held stiffly away from the body". It is the idle/run clips on the v2 rig
 (upper arms ~25 degrees out), not the clothes. The rebuilt garments leave 16–22 mm at the hips and 6 mm extra on sleeves, so arms can rest
 at 8–10 degrees from the torso without touching cloth. Puff sleeves (blouse, dress) are 3 cm proud at the shoulder only.
+
+## [from movement] 2026-12-22 Locomotion clip requests after AD round 45 (movement_1.png) — idle, arms, swim
+The player's idle / walk / run now come from `MovementTuning` (src/player/movement_tuning.gd: `idle_clips`, `walk_clips`, `run_clips`,
+first clip that exists wins), so new clips in the `hv` library are picked up without code changes. Hips are levelled at load
+(`CharacterModel.level_hips`: jog 23 cm -> 3.5 cm of vertical travel, legs re-solved by IK), so author the bounce you like and I trim it,
+or author it flat and set `hips_keep_*` to 1. Requests, in priority order:
+1. **`idle`** (loop, 4–6 s), name it `hv/idle`: feet under the hips (stance no wider than the shoulders), arms relaxed with a slight
+   elbow bend, weight on one leg with a slow shift, NO vertical bob of the hips or head (owner P3 / P17). Breathing is added on the chest
+   in code. Today I generate `hv/idle_stand` by holding the first frame of `nod` as a stop-gap for the wide retargeted KayKit `Idle`.
+2. **`jog` arms**: the hands sit at about hip height (0.82 m) away from the torso and read stiff. Elbows bent about 90°, fists at
+   lower-rib height, swinging opposite the legs from the shoulder, close to the body. **`walk_happy`**: a small natural arm swing.
+3. **Swimming** (owner wants real swimming): `swim_idle` (loop: upright treading water, water line at the upper chest = 1.25 m above
+   the feet on slim, slow sculling arms, gentle leg kick) and `swim_forward` (loop: calm breaststroke, body tilted forward about 35°, head
+   up, about 2.6 m/s). The swim state in Player switches itself on the moment both clips exist in `hv` (`swim_mode = "auto"`).
+   Later: `swim_climb_out` (hands on a bank about 1.2 m above the water, pull up, stand).
+4. Nice to have: `jump_start` / `jump_air` / `jump_land` native to the v2 rig (today: retargeted KayKit, landing crouch trimmed to 40 %).
