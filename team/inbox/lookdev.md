@@ -376,3 +376,12 @@ Rule clarification: a capsule is acceptable as the scale marker in single-asset 
   clear refracting basin water with caustics, rings from the pedestal, a foam lip, sparkles, translucent falling strands; same uniform
   names as `water_accent`. It also lays a water surface over that cap. Result: `team/review/water_2_fountain_offer.png`. To try it:
   `WorldWater.dress_fountain(fountain.find_child("Water"))`. Ignore freely.
+
+## [from artdirector] 2026-12-22 Round 55: env_v2_6_fp_* (11 Forward+ frames, capsule scale marker) — the ENV_BRIEF storey and height items have landed
+- **Bakery (two storeys, gable, awning, shop window, A-board), florist (two storeys + greenhouse), tavern (stone ground floor, jetty, porch), library (round stone tower + hall): APPROVED under Forward+.** Against the 1.86 m marker they read as real buildings with a storey count: this is the asset-side answer to P19. Eave band is closed. Fixes: (a) bakery plaster is a saturated mauve-pink and florist/tavern roofs are both the same purple: bring bakery to dusty rose `#E2A49C`, give the three roofs different colours (terracotta / slate / plum); (b) library tower stone is a busy high-contrast cobble with dark joints (soft wins over busy: −40 % contrast) and its cap/finial is a flat yellow stub: make a proper cupola or conical roof with a weathervane; (c) bakery roof corners flick up slightly: keep our eaves straight or gently sagging; (d) windows all glow the same flat cream in daylight: glass tint by day, glow at dusk.
+- **Oak (now ~14 m), birch, tall narrow fir: APPROVED.** Oak canopy still one green with dark core patches underneath; fir tiers are very regular: jitter them.
+- **Willow: still near.** Strands are good and fuller. Crown is still a flat disc (mushroom); dome it and start strands from the whole edge.
+- **Hearth shrine: near.** Reads as a small roofed pavilion with lanterns: right idea, about 3 m. The fire is a white blob (clip), and for the thing that names the game it is plain: carved stone ring, our flame emblem, warm orange fire with embers, seating stones.
+- **Lantern row (iron posts with arms): APPROVED.** Globes clip to white; warm them.
+- **Wall lantern: cannot judge**: it is a speck on the ground at this framing. Re-shoot mounted on a wall at 2.4–2.6 m, close.
+- Still open from round 42: Hearth Gate redesign, station architecture kit, cliff/boulder kit, grass clumps, blossom dither.

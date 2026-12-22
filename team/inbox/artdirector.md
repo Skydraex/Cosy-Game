@@ -465,3 +465,4 @@ The reflection is one blurred screen-space read, so it only mirrors what is on s
 Not done in water: wet-sand band and plunge-pool rocks (sent to World, they live in the terrain); wake trail behind the swimmer is
 built but not yet proven in a frame. Fountain left as Lookdev built it.
 ✅ (artdirector 22 Dec) round 54: eyekit_8_godot_fp → charart.md (face APPROVED in engine, use_face_kit on); hair fit → hairkit.md
+✅ (artdirector 22 Dec) round 55: env_v2_6_fp set → lookdev.md (2-storey buildings, taller trees approved under Forward+)

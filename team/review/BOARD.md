@@ -69,7 +69,7 @@ crops/fish/bars, fountain water. REJECTED: faces (round 4: eyes/mouth/brows/hair
 | P16 | general art uplift (character, movement, clothing) | all art | yes | OPEN | — |
 | P17 | creator: breathing bounce | UI + movement | check | OPEN | — |
 | P18 | floating text on station signs | stations + lookdev + UI | yes | IN PROGRESS: icon sign approved under Forward+ (r42); stations not yet using it in the world | r42_env_v2_5_fp_props_contact.png |
-| P19 | SCALE: buildings ≈ character height | world + systems | yes | IN PROGRESS: door/eaves scale verified against a 1.86 m capsule (r37_world_v3_scale_door.png); needs real player + gameplay camera + station replacements | r37_world_v3_scale_door.png |
+| P19 | SCALE: buildings ≈ character height | world + systems | yes | IN PROGRESS: assets now 2-storey/landmark and verified against a 1.86 m marker under Forward+ (r55); not yet seen placed in the village with the player and the new camera | r55_env_v2_6_fp_contact_a.png |
 | P20 | terrain needs a lot of work | world | yes | OPEN | — |
 | P21 | grass bare bones | world + lookdev | yes | IN PROGRESS: meadow grass covers the ground (r37_world_v3_meadow.png); still tufts on a carpet | r37_world_v3_meadow.png |
 | P22 | overall polish/density | all env | yes | OPEN | — |
@@ -94,3 +94,4 @@ crops/fish/bars, fountain water. REJECTED: faces (round 4: eyes/mouth/brows/hair
 | Hair shader under Forward+ | hairkit | REJECTED (seen in r46 interior) | r46_housing_v5_starter_interior_2.png | flat neon orange banded slabs; compat version is fine |
 | Smithy interior + exterior | interiors | IN PROGRESS (near) round 47 | r47_interiors_smithy_1_forge.png, r47_interiors_smithy_4_exterior.png | lit and coloured like the cottage: needs forge-lit mood, soot, stone floor, dressing, real fire; exterior roof flat maroon with flared corners (too close to ref_24 style), floating light blob |
 | Tools + insects v5 | art | watering cans, rods, dragonfly, moth(tweak) APPROVED (Cycles); butterfly + starwing near | r49_art_v5_1_tools_insects.png | butterfly wings still thick slabs with hex dots, stick bodies |
+| Lookdev v2_6 Forward+ set (storeys, heights) | lookdev | **APPROVED under Forward+:** bakery, florist, tavern, library (2-storey/landmark), oak 14 m, birch, tall fir, lantern row. Near: willow, hearth shrine. Wall lantern not judgeable | r55_env_v2_6_fp_contact_a.png, r55_env_v2_6_fp_contact_b.png | same-purple roofs, mauve bakery, busy tower stone + stub cap, blown lights |
