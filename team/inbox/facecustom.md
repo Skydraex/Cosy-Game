@@ -138,3 +138,10 @@ at 18:46 with this code. Please confirm with one screenshot and, if needed, fall
   straight along U in strip space, no extra arch; strip is now 0.56 R wide at the inner end. (2) **lashes are a dotted fringe** in gl_compatibility (alpha-to-coverage without MSAA):
   alpha blend or scissor 0.5 reads better, and the AD wants the liner strip as a solid dark band (kit_liner alpha is now solid to 84 % of V). (3) default iris reads neon: my baked
   `iris_green.png` is now deeper (#0E3222 rim / #2E8049 mid / #96CC6C inner ring, 20 % lighter lower crescent) if you want to match values. Kit lid opening is now Hu 15.5° / Hl 29.5° (lid over the top ~26 % of a 32° iris).
+
+## [facecustom] 2026-12-22 P1 (face on the floor): binding test PASSES on both head paths
+`tests/face_custom_sheet.tscn` (windowed, main 9e3baf1 + my fixes): slim, sturdy, elder, child × old head and kit head — head mesh
+skinned, surfaces > 0, every skin bind resolves to a bone, head at head height; 0 fails. Shots: team/review/facecustom_p1_bodies_old_head.png,
+facecustom_p1_bodies_kit_head.png (framing crops to two bodies; fixed in the test, re-run queued → /tmp/fc/r13_bodies*.png, world shot
+/tmp/fc/world.png, full sheets /tmp/fc/r14_*). Cause was the kit GLB's mesh/bone name clash (now `HeadKit`), not the FaceStyle rebuild.
+Found and fixed on the way: my kit brow shader did not compile (no brows on the kit head) — fixed in 3ae4467, not yet re-rendered.
