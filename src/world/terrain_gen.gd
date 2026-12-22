@@ -19,6 +19,9 @@ const PLOT_MARGIN := 4.0                    # flat margin around each plot squar
 const PLOT_BLEND := 12.0
 const PATH_HALF_WIDTH := 1.9
 
+## The south street climbs to the village gate: the ground rises STREET_RISE over the steps at z = STEPS_Z..+1.4 (WorldVillage dresses them).
+const STEPS_Z := 48.0
+const STREET_RISE := 0.48
 const LAKE_DEPTH := 2.3
 const RIVER_DEPTH := 1.4
 const RIVER_HALF_WIDTH := 6.0
@@ -274,7 +277,8 @@ func _height(x: float, z: float, wsd: float) -> float:
 	# flat play areas (exactly 0)
 	var f := _flat_w(x, z)
 	if f > 0.0:
-		h = lerpf(h, 0.0, f)
+		var pad := STREET_RISE * smoothstep(STEPS_Z, STEPS_Z + 1.4, z) * (1.0 - smoothstep(12.0, 22.0, absf(x + 6.0)))
+		h = lerpf(h, pad, f)
 	return h
 
 func _lake_dist(x: float, z: float) -> float:

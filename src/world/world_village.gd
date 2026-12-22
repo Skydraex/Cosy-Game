@@ -63,6 +63,7 @@ var waystone_mats := {}     # name -> StandardMaterial3D (ember socket)
 var night_mats: Array[StandardMaterial3D] = []
 var windmill_blades: Node3D
 var _rects: Array = []      # building footprints: [centre Vector2, axis Vector2 (along the front), half width, half depth]
+var _roof_mats: Array = []    # [ShaderMaterial, day albedo]: roofs dim towards slate at night (no snow-white roofs under the moon)
 var _window_mats: Array = []  # [ShaderMaterial, base emission energy] for window_glow / lantern_glow on Lookdev buildings
 var _rng := RandomNumberGenerator.new()
 
@@ -84,6 +85,7 @@ func build(scenery: WorldScenery, parent: Node3D) -> void:
 	_herb_garden()
 	_carpenter_yard()
 	_picnic_and_playground()
+	_street_steps()
 	_village_gate()
 	_fishing_hut()
 	_forest_cabin()
@@ -353,6 +355,7 @@ func _hearth() -> void:
 	var hs := decor("hearth_shrine", c, 0.0, false)     # Lookdev rebuilt it at landmark size (4.5 m wide, 3.4 m tall)
 	if hs:
 		hearth_flame = hs.find_child("Flame", true, false) as Node3D
+		_tame_glow(hs, 1.3)
 		_hearth_fx()
 		sc._add_cylinder(c, 2.3, 1.2)
 		sc.spawns.occupy(c.x, 0, c.z, 4.5)
@@ -397,7 +400,7 @@ func _hearth_fx() -> void:
 	hearth_light = OmniLight3D.new()
 	hearth_light.light_color = Color(1.0, 0.55, 0.25)
 	hearth_light.omni_range = 7.0
-	hearth_light.light_energy = 0.4
+	hearth_light.light_energy = 0.3
 	hearth_light.position = HEARTH_POS + Vector3(0, 1.4, 0)
 	root.add_child(hearth_light)
 	var sparks := GPUParticles3D.new()
@@ -428,6 +431,30 @@ func _hearth_fx() -> void:
 	root.add_child(sparks)
 
 ## Rekindle progress for the main quest: 0 = embers, 1 = roaring hearth.
+## The hearth's fire and lantern glass were authored at emissive strength 4-5 and blew out to a white blob under the
+## filmic tonemap (AD r63-66). Give this prop its own copies capped at `cap`, with a deeper orange so the fire reads as flame.
+func _tame_glow(n: Node, cap: float) -> void:
+	for mi in n.find_children("*", "MeshInstance3D", true, false):
+		var m := mi as MeshInstance3D
+		if m.mesh == null:
+			continue
+		for si in m.mesh.get_surface_count():
+			var mat := m.get_surface_override_material(si)
+			if mat == null:
+				mat = m.mesh.surface_get_material(si)
+			if mat is ShaderMaterial and ("glow" in String(mat.resource_name)):
+				var own := (mat as ShaderMaterial).duplicate() as ShaderMaterial
+				var e = own.get_shader_parameter("emission_energy")
+				own.set_shader_parameter("emission_energy", minf(float(e) if e != null else cap, cap))
+				if "fire" in String(mat.resource_name):
+					own.set_shader_parameter("emission", Color(1.0, 0.42, 0.1))
+					own.set_shader_parameter("albedo", Color(1.0, 0.5, 0.16))
+				m.set_surface_override_material(si, own)
+			elif mat is StandardMaterial3D and (mat as StandardMaterial3D).emission_enabled:
+				var own2 := (mat as StandardMaterial3D).duplicate() as StandardMaterial3D
+				own2.emission_energy_multiplier = minf(own2.emission_energy_multiplier, cap)
+				m.set_surface_override_material(si, own2)
+
 func set_hearth_level(level: float) -> void:
 	if hearth_mat:
 		hearth_mat.emission_energy_multiplier = lerpf(1.2, 5.0, level)
@@ -1072,6 +1099,41 @@ func _picnic_and_playground() -> void:
 	_mark("playground", swing + Vector3(1.2, 0, 0), -PI * 0.5)
 	sc.spawns.occupy(pg.x, 0, pg.z, 5.0)
 
+## The south street climbs 0.48 m to the village gate (TerrainGen.STREET_RISE): three dressed stone steps across the road
+## and low walls holding the bank on either side. The terrain itself carries the rise, so collision is the ground.
+func _street_steps() -> void:
+	var z0: float = TerrainGen.STEPS_Z
+	var cx := -6.0
+	var dirv := Vector3(-0.243, 0, 0.97).normalized()
+	var across := Vector3(dirv.z, 0, -dirv.x)
+	var yaw := atan2(dirv.x, dirv.z)
+	var stone := _stand_mat("stone_foundation", Color(1, 1, 1), Color(0.66, 0.6, 0.55))
+	var flag := _stand_mat("flagstone", Color(1, 1, 1), Color(0.72, 0.66, 0.6))
+	for k in 3:
+		var along: float = (k + 0.5) * 0.47
+		var p := Vector3(cx, 0, z0) + dirv * along
+		var h := TerrainGen.STREET_RISE * (k + 1) / 3.0
+		var slab := _part(BoxMesh.new(), stone, Vector3(p.x, h * 0.5 - 0.02, p.z))
+		(slab.mesh as BoxMesh).size = Vector3(5.2, h + 0.04, 0.5)
+		slab.rotation.y = yaw
+		var top := _part(BoxMesh.new(), flag, Vector3(p.x, h + 0.01, p.z))
+		(top.mesh as BoxMesh).size = Vector3(5.0, 0.02, 0.44)
+		top.rotation.y = yaw
+	for sgn: float in [-1.0, 1.0]:
+		for k in 3:
+			var wp := Vector3(cx, 0, z0) + dirv * 0.7 + across * sgn * (3.9 + k * 3.0)
+			if in_footprint(wp.x, wp.z, 0.3):
+				continue
+			wp.y = 0.0
+			if decor("low_wall", wp, yaw, true) == null:
+				var wb := _part(BoxMesh.new(), stone, wp + Vector3(0, 0.25, 0))
+				(wb.mesh as BoxMesh).size = Vector3(3.0, 0.5, 0.45)
+				wb.rotation.y = yaw
+		var urn := Vector3(cx, 0, z0) + dirv * 1.6 + across * sgn * 3.3
+		urn.y = gen.height_at(urn.x, urn.z)
+		decor("urn_planter", urn, 0.0, true)
+	sc.spawns.occupy(cx, 0, z0 + 0.7, 4.0)
+
 func _village_gate() -> void:
 	# a timber arch over the south road where newcomers arrive
 	var poly: PackedVector2Array = gen.path_polylines[TerrainGen.PATHS.keys().find("south")]
@@ -1478,6 +1540,15 @@ func _collect_glow(n: Node) -> void:
 			if not (mat is ShaderMaterial):
 				continue
 			var nm := String(mat.resource_name)
+			if "roof" in nm:
+				var known := false
+				for rm in _roof_mats:
+					if rm[0] == mat:
+						known = true
+				var alb = (mat as ShaderMaterial).get_shader_parameter("albedo")
+				if not known and alb is Color:
+					_roof_mats.append([mat, alb])
+				continue
 			if not ("window_glow" in nm or "lantern_glow" in nm):
 				continue
 			var seen := false
@@ -1489,6 +1560,11 @@ func _collect_glow(n: Node) -> void:
 				_window_mats.append([mat, float(e) if e != null else 1.0, "window" in nm])
 
 func update(nf: float, delta: float, wind: float) -> void:
+	for rm in _roof_mats:
+		var c: Color = rm[1]
+		var day := Color(c.r * 0.8, c.g * 0.78, c.b * 0.8, c.a)          # roofs read pale at golden hour: deeper by day
+		var night := Color(c.r * 0.4, c.g * 0.42, c.b * 0.52, c.a)       # and slate-dark under the moon
+		(rm[0] as ShaderMaterial).set_shader_parameter("albedo", day.lerp(night, smoothstep(0.2, 0.8, nf)))
 	for w in _window_mats:
 		var mat: ShaderMaterial = w[0]
 		var lit := smoothstep(0.15, 0.7, nf)

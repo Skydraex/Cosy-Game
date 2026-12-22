@@ -46,7 +46,9 @@ func _ready() -> void:
 	env.background_mode = Environment.BG_SKY
 	env.sky = sky
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	env.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
+	# v0.2.1 (AD r65/66): no engine sky reflections. At grazing angles they washed every pale roof to pink-white at
+	# golden hour and to white under the moon. Water paints its own sky reflection (water.gdshader sky_tint).
+	env.reflected_light_source = Environment.REFLECTION_SOURCE_DISABLED
 	env.tonemap_mode = Environment.TONE_MAPPER_AGX
 	env.tonemap_exposure = 1.05
 	env.tonemap_white = 6.0

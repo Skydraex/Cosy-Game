@@ -50,7 +50,8 @@ func _run() -> void:
 		"gp_plaza": [Vector3(3.0, 0, 10.0), Vector3(0, 0, 0), 17.3],
 		"gp_plaza_night": [Vector3(3.0, 0, 10.0), Vector3(0, 0, 0), 21.5],
 		"gp_street": [Vector3(-2.6, 0, 36.0), Vector3(0, 0, 6.0), 16.8],
-		"gp_dais": [Vector3(-5.5, 0, 12.0), Vector3(0, 0, 0), 15.5],
+		"gp_dais": [Vector3(-3.0, 0, -8.0), Vector3(0, 0, 0), 15.5],
+		"gp_steps": [Vector3(-5.2, 0, 43.0), Vector3(-7.2, 0, 56.0), 16.8],
 		"gp_gate": [gate + (arrive - gate).normalized() * 9.0, gate, 17.6],
 		"gp_gate_night": [gate + (arrive - gate).normalized() * 9.0, gate, 21.5],
 		"gp_bakery": [bdoor + (Vector3.ZERO - bdoor).normalized() * 5.0, bdoor, 14.0],
@@ -104,7 +105,9 @@ func _mem_report() -> void:
 ## Frame time on this box is the software renderer (llvmpipe/lavapipe) and only comparable within one run; draw calls and
 ## primitives are what carries over to a real GPU.
 func _fps_test(w, cam: Camera3D, frames: int) -> void:
-	var spots := [[Vector3(-5.0, 0, 24.0), Vector3(-1.0, 0, 14.0)], [Vector3(66, 0, 38), Vector3(100, 0, 90)]]
+	var spots := [[Vector3(-2.6, 0, 36.0), Vector3(0, 0, 6.0)]]      # south street looking into the plaza
+	if OS.get_cmdline_user_args().has("--fps-meadow"):
+		spots.append([Vector3(66, 0, 38), Vector3(100, 0, 90)])
 	for spot in spots:
 		var fpos: Vector3 = spot[0]
 		fpos.y = w.height_at(fpos.x, fpos.z)
