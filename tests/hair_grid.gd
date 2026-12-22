@@ -25,6 +25,7 @@ func _ready() -> void:
 		if c.id == "hair": hairs = c.options.map(func(x): return x.id)
 		if c.id == "body": bodies = c.options.map(func(x): return x.id)
 	if args.has("builds"): bodies = Array(String(args.builds).split(","))
+	if args.has("hats"): hats = Array(String(args.hats).split(","))      # fewer rows = less memory (software Vulkan)
 	print("HAIRGRID hairs=", hairs)
 	print("HAIRGRID hats=", hats)
 	var vp := SubViewport.new()
