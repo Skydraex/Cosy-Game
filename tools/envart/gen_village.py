@@ -104,9 +104,6 @@ def home_gate():
             a.add(torus(0.3, 0.04, 16, 5, loc=(sx * (1.6 + 0.12 * k), 0, 6.55), rot=(0, 90, 0), scale=(1, 0.8, 1)), "rope", sharp=None)
     # little tiled roof
     b2.tile_roof(a, 9.2, 2.2, 7.68, 2.2, "roof_teal", overhang=0.45, seed=501, axis="x", ridge_mat="wood_dark")
-    for sx in (-1, 1):
-        a.add(prism([(-1.1, 0), (1.1, 0), (0, 2.1)], 0.16, axis="x"), "plaster")
-        xf(a.parts["Body"][-1][0], loc=(sx * 4.3, 0, 7.68))
     # emblem under the gable, both faces
     for sy in (-1, 1):
         flame_emblem(a, (0, 7.42), 0.62, sy * 0.36, obj="Emblem")

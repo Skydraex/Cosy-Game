@@ -111,7 +111,7 @@ def _bowl(a, r, z, th=0.12, seg=36):
     bmesh.ops.delete(b, geom=[v for v in b.verts if v.co.z > z - 0.01], context="VERTS")
     bmesh.ops.solidify(b, geom=b.faces[:], thickness=th)
     a.add(b, "stone_cream", sharp=None)
-    a.add(torus(r, 0.085, seg, 8, loc=(0, 0, z - 0.01)), "gold_paint", sharp=None)
+    a.add(torus(r, 0.085, seg, 8, loc=(0, 0, z - 0.01)), "stone_cream", sharp=None)     # carved stone lip (AD r38: no gold rings)
 
 
 def _streams(a, r_top, z_top, z_bot, n, width=0.24, reach=0.3, obj="Water", phase=0.0):
@@ -154,7 +154,7 @@ def fountain_grand():
     _bowl(a, 2.05, 2.25, th=0.14, seg=44)
     a.add(cyl(1.95, 1.95, 0.02, 44, loc=(0, 0, 2.17)), "water", obj="Water")
     a.add(cyl(0.4, 0.3, 1.15, 16, loc=(0, 0, 2.2), bev=0.04), "stone_cream")
-    a.add(torus(0.42, 0.06, 20, 8, loc=(0, 0, 2.75)), "gold_paint", sharp=None)
+    a.add(torus(0.42, 0.06, 20, 8, loc=(0, 0, 2.75)), "stone_cream", sharp=None)
     # tier 2
     _bowl(a, 1.25, 3.55, th=0.12, seg=36)
     a.add(cyl(1.17, 1.17, 0.02, 36, loc=(0, 0, 3.48)), "water", obj="Water")
