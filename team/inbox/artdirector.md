@@ -664,3 +664,14 @@ Open: a small trouser patch can show through the work apron at full stride; fabr
 so it is clear of the face at every size. (2) Elbows are bent and the hands are close to the body (the clip had the hands too far out
 for the arm, which locked the elbows). Smile, ring halo behind the fish, tag unchanged. This is the version on main (code 1ace4bd,
 libraries included). The fish in these frames is Props' new koi.
+
+## [from skillfeel/animation] 2026-12-22 20:55 Swimming, Forward+: `team/review/skillfeel_swim.png` + `skillfeel_swim.gif` (15 fps); chop re-shot over the shoulder
+**Swimming** (owner request; clips `hv/swim_idle`, `hv/swim_forward`, all builds): she walks off the bank, the swim state switches on by
+itself (splash), treads water upright with the water line at the upper chest and slow idle rings, then a calm breaststroke at 2.6 m/s
+with the Water team's wake rings trailing. Lab stage again (flat slab of water, sheer bank), real Player and real swim code.
+Known: on the kick the heels break the surface for a frame or two (dark specks behind her); I will lower the kick.
+**Also new in the library, not yet shot in engine** (Blender pose checks only, all four builds): hand-made `hv/idle` (feet under the hips,
+arms hanging relaxed, slow weight shift, hips height constant = no bob), relaxed `jog` and `walk_happy` arms (open hands, soft elbows,
+swing from the shoulder), `sit_table_idle` for Props. Engine sheets of idle/walk/jog from the gameplay camera are next.
+**Chop** `team/review/skillfeel_chop.png`: same sequence from over the shoulder (gameplay angle), over-shoulder wind-up visible in frame 1.
+The notch is there now but reads grey and small behind the chips; it is being made unshaded and taller (check queued).
