@@ -96,7 +96,7 @@ const SITES := {
 			{"m": "cask_stack", "room": "hall", "x": -6.35, "z": -6.3},
 			{"m": "cask_stack", "room": "hall", "x": -6.3, "z": 6.2, "r": 90},
 			# --- hearth corner (the kit fireplace sits on the back wall at x = 0.75)
-			{"k": "decor_rug", "room": "hall", "x": 0.75, "z": -5.1, "s": 1.5, "solid": false},
+			{"m": "rush_mat", "room": "hall", "x": 0.75, "z": -5.0, "s": 1.5, "solid": false},
 			{"k": "furn_armchair", "room": "hall", "x": -0.75, "z": -5.3, "r": 150},
 			{"k": "furn_armchair", "room": "hall", "x": 2.25, "z": -5.3, "r": 210},
 			{"k": "decor_basket", "room": "hall", "x": 2.3, "z": -6.6},
@@ -113,7 +113,6 @@ const SITES := {
 				"station": {"label": "Join the Dice Table", "panel": "dice", "radius": 1.9, "focus": Vector3(0, 0.9, 0)}},
 			{"m": "stool", "room": "hall", "x": 0.7, "z": -0.75, "s": 0.7, "solid": false}, {"m": "stool", "room": "hall", "x": 1.75, "z": 0.3, "s": 0.7, "solid": false},
 			{"m": "stool", "room": "hall", "x": -0.35, "z": 0.3, "s": 0.7, "solid": false}, {"m": "stool", "room": "hall", "x": 0.7, "z": 1.35, "s": 0.7, "solid": false},
-			{"k": "decor_rug", "room": "hall", "x": 0.7, "z": 0.3, "s": 1.7, "r": 90, "solid": false},
 			# --- stage corner
 			{"m": "stage", "room": "hall", "x": 5.9, "z": -5.85, "r": 90, "light": 0.6, "box": Vector3(2.6, 0.28, 2.2)},
 			# --- lights and wall clutter
