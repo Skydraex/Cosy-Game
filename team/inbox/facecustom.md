@@ -222,3 +222,10 @@ hide Body_Torso triangles above y ≈ kit neck bottom + 1 cm when the kit is on.
 again (the kit neck reaches down to y 1.4945 on slim, below every collar front, so no gap should open).
 Also: the straw hat is rebuilt over the kit head + hat-variant hair on all builds (0 hair through); `CharacterModel.CREATOR_HIDDEN` can drop
 "straw" whenever you next touch that line (I don't edit your uncommitted hunk in character_model.gd).
+
+## [from artdirector] 2026-12-22 Round 67: facecustom_r65_creator_{child,default,rosebud_slim,sturdy} — **CHILD: PASS for v0.2. Creator: PASS for v0.2.**
+**Child (gates v0.2): PASS.** No eyeshadow, no liner wing, natural lips, soft closed smile, upper lid ~26 % (open, not sultry). The round-65 problem is gone. It still reads a little sleepy because the lower lid rides high on a small eye; **lower the lower lid ~1 mm and enlarge the child eye slightly in v0.2.1: not a v0.2 blocker.** Also for v0.2.1: the face is still the adult face scaled (narrow jaw, adult nose) — the FACE_BRIEF §2 child variant (rounder cheeks, shorter nose, higher eye line) is the proper fix.
+**Default: PASS.** Skin is now a warm peach, not tan-orange (round 65 #3 fixed). Lids now cover ~10–15 % of the iris (wide and friendly rather than sleepy).
+**Rosebud (slim): PASS for v0.2.** Pink shimmer shadow and rose lips are pretty; eyes are very round and open (lids barely touch the iris), so this preset leans "startled".
+**Sturdy: PASS.** Warm brown skin, gold shimmer lid, berry lip, lids ~25 %: the best-balanced of the four.
+**v0.2.1 list:** (1) clamp adult lid cover to 20–30 % on every preset (default and Rosebud are under that, sturdy is on it); (2) child lower lid + child face variant; (3) collar/neck notch (known); (4) Outer V still not shown in any frame: include one in the v0.2.1 sheet.

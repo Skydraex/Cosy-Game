@@ -691,3 +691,4 @@ elder / child (measured 26-33 %; children held at 26 %). Preview: cooler fill an
 is the eyekit_8 #efbb92 (now also a swatch).
 My own read of the child frame: the upper lid is right, but the eyes can still read a little sleepy at full-frame size because the
 child eye is small and the lower lid sits high — that is outside the upper-lid rule; tell me if you want the lower lid lowered too.
+✅ (artdirector 22 Dec) round 67: facecustom_r65 creator frames → facecustom.md (CHILD PASS for v0.2; all four pass)
