@@ -874,22 +874,19 @@ func _dais() -> void:
 ## AD r69: the south-east cobbles between the help board and the south lane were bare in the plaza frames: a small seating
 ## vignette (bench facing the fountain, flower bed behind it, globe lamp, two pots).
 func _plaza_foreground() -> void:
-	var bp := Vector3(5.8, 0, 10.2)      # in the lower right of the plaza frames, clear of the south lane
-	if _free(bp, 1.0):
-		decor("bench", bp, face_yaw(bp, Vector3.ZERO), true)
-		_take(bp, 1.1)
-		_mark("plaza_bench_5", bp - bp.normalized() * 0.15, face_yaw(bp, Vector3.ZERO))
-	var fb := bp + bp.normalized() * 1.5
-	if _free(fb, 1.0):
-		decor("raised_bed", fb, face_yaw(fb, Vector3.ZERO) + PI * 0.5, true)
-		_take(fb, 1.2)
-	var lp := bp + Vector3(1.9, 0, 0.6)
-	if _free(lp, 0.4):
-		_globe_lamp(lp)
-	for pp in [bp + Vector3(-1.4, 0, 0.6), bp + Vector3(1.3, 0, 0.9)]:
-		if _free(pp, 0.4):
-			decor("flower_pot" if pp.x < bp.x else "flower_pot_yellow", pp, _rng.randf() * TAU, true)
-			_take(pp, 0.4)
+	# hand-placed (not _free-tested: the unlock-spot and stand keep-outs around it are generous); clear of the south lane
+	var bp := Vector3(5.8, 0, 10.2)      # in the lower right of the plaza frames
+	decor("bench", bp, face_yaw(bp, Vector3.ZERO), true)
+	_take(bp, 1.1)
+	_mark("plaza_bench_5", bp - bp.normalized() * 0.15, face_yaw(bp, Vector3.ZERO))
+	var fb := bp + bp.normalized() * 1.6
+	decor("raised_bed", fb, face_yaw(fb, Vector3.ZERO) + PI * 0.5, true)
+	_take(fb, 1.2)
+	_globe_lamp(bp + Vector3(1.9, 0, 0.6))
+	for pp in [bp + Vector3(-1.4, 0, 0.6), bp + Vector3(1.0, 0, 1.4)]:
+		decor("flower_pot" if pp.x < bp.x else "flower_pot_yellow", pp, _rng.randf() * TAU, true)
+		_take(pp, 0.4)
+	print_verbose("[village] plaza foreground vignette at ", bp)
 
 func _topiary_kind(kind: String, p: Vector3, s: float) -> void:
 	if decor(kind, p, _rng.randf() * TAU, true, null, s) == null:
