@@ -14,7 +14,7 @@ uniform float map_size = 449.0;
 uniform float map_texel = 0.0022272;
 uniform sampler2D ripple_normal : hint_normal, filter_linear_mipmap, repeat_enable;
 uniform sampler2D pattern_tex : filter_linear_mipmap, repeat_enable;
-uniform sampler2D screen_tex : hint_screen_texture, filter_linear, repeat_disable;
+uniform sampler2D screen_tex : hint_screen_texture, filter_linear_mipmap, repeat_disable;
 uniform sampler2D depth_tex : hint_depth_texture, filter_nearest, repeat_disable;
 uniform bool use_depth = true;
 
@@ -31,12 +31,14 @@ uniform float refraction : hint_range(0.0, 0.05) = 0.014;
 uniform float foam_amount : hint_range(0.0, 1.5) = 1.0;
 uniform float caustic_amount : hint_range(0.0, 1.0) = 0.7;
 uniform float glint_amount : hint_range(0.0, 3.0) = 1.0;
+uniform float reflect_amount : hint_range(0.0, 1.0) = 0.34;   // soft mirror of the far bank and sky
 uniform vec2 falls_pos = vec2(-155.0, 110.0);
 uniform vec4 disturb[4];                                      // xz, strength, unused
 
 varying vec3 wpos;
 varying vec3 n_spec;        // perturbed normal (view space) for glints
 varying float sparkle;      // twinkle mask for the sun path
+varying float dabs;         // elongated dab mask that breaks up the sun / moon hotspot
 
 vec4 cubic(float v) {
 	vec4 n = vec4(1.0, 2.0, 3.0, 4.0) - v;
@@ -121,9 +123,9 @@ void fragment() {
 		if (disturb[i].z > 0.001) {
 			vec2 dv = p - disturb[i].xy;
 			float d = length(dv);
-			float w = sin(d * 5.5 - t * 5.0) * exp(-d * 0.75) * smoothstep(0.15, 0.6, d) * disturb[i].z;
+			float w = sin(d * 5.5 - t * 5.0) * exp(-d * 0.95) * smoothstep(0.15, 0.6, d) * disturb[i].z;
 			n2 += normalize(dv + vec2(0.0001)) * w * 1.6;
-			ring_sum += max(w, 0.0);
+			ring_sum += smoothstep(0.35, 1.0, sin(d * 5.5 - t * 5.0)) * exp(-d * 0.95) * smoothstep(0.2, 0.7, d) * disturb[i].z;
 		}
 	}
 	// fade the ripple with distance so far water stays calm instead of shimmering
@@ -164,13 +166,13 @@ void fragment() {
 		obj_foam = (1.0 - smoothstep(0.03, 0.22, below)) * smoothstep(0.3, 0.6, depth) * step(0.0, below);
 	}
 	ruv = clamp(ruv, vec2(0.002), vec2(0.998));
-	vec3 bed = texture(screen_tex, ruv).rgb;
+	vec3 bed = textureLod(screen_tex, ruv, 0.0).rgb;
 
 	// ---- depth colour: clear turquoise shallows to deep blue
 	float d_pos = max(depth, 0.0);
 	float absorb = 1.0 - exp(-d_pos * 1.35 / clarity);
 	vec3 water_col = mix(shallow_color, mid_color, smoothstep(0.1, 1.0, d_pos));
-	water_col = mix(water_col, deep_color, smoothstep(0.8, 2.2, d_pos));
+	water_col = mix(water_col, deep_color, smoothstep(1.1, 2.8, d_pos));
 	// soft painted value drift so big areas are never one flat fill
 	float drift = texture(pattern_tex, p * 0.006 + vec2(t * 0.002, 0.0)).r;
 	water_col *= 0.94 + drift * 0.12;
@@ -180,6 +182,8 @@ void fragment() {
 	float c2 = texture(pattern_tex, p * 0.21 + vec2(-t * 0.011, t * 0.013) + 0.37).r;
 	float caus = (1.0 - smoothstep(0.0, 0.30, min(c1, c2))) * smoothstep(0.06, 0.35, d_pos) * (1.0 - smoothstep(0.5, 1.6, d_pos));
 	bed += bed * vec3(0.9, 1.0, 0.85) * caus * caustic_amount * (1.0 - night * 0.8);
+	// wet, darker bed right at the waterline
+	bed *= mix(0.80, 1.0, smoothstep(0.0, 0.22, d_pos));
 	// the bed takes the water tint as it gets deeper
 	bed *= mix(vec3(1.0), shallow_color * 1.25, clamp(absorb * 1.4, 0.0, 1.0));
 
@@ -187,13 +191,15 @@ void fragment() {
 	float lace = (textureLod(pattern_tex, p * 0.13 + vec2(t * 0.012, -t * 0.009), 1.5).r + textureLod(pattern_tex, p.yx * 0.29 - vec2(t * 0.016, t * 0.011), 1.5).r) * 0.5;   // soft cloudy breakup
 	float soft = texture(pattern_tex, p * 0.07 - vec2(t * 0.008, t * 0.005)).r;
 	// shoreline: a soft band at the waterline + a slow lapping line that drifts in and fades
-	float shore_w = 0.20 + soft * 0.16;
+	float shore_w = 0.34 + soft * 0.22;
 	float shore = 1.0 - smoothstep(shore_w * 0.25, shore_w, depth);
 	float lap_ph = fract(t * 0.09 + soft * 0.6);
 	float lap_d = mix(0.75, 0.2, lap_ph);
 	float lap = smoothstep(0.16, 0.0, abs(depth - lap_d)) * sin(lap_ph * 3.14159) * 0.55;
 	lap *= smoothstep(0.15, 0.5, lace);
-	float foam = shore * (0.7 + 0.3 * smoothstep(0.15, 0.5, lace)) + lap;
+	float lap2_ph = fract(t * 0.065 + soft * 0.6 + 0.45);
+	float lap2 = smoothstep(0.22, 0.0, abs(depth - mix(1.15, 0.45, lap2_ph))) * sin(lap2_ph * 3.14159) * 0.28 * smoothstep(0.2, 0.55, lace);
+	float foam = shore * (0.7 + 0.3 * smoothstep(0.15, 0.5, lace)) + lap + lap2;
 	// river: long soft streaks carried downstream
 	if (fl > 0.02) {
 		float ph0 = fract(t * 0.16);
@@ -202,18 +208,19 @@ void fragment() {
 		float sa = texture(pattern_tex, sp - flow * vec2(0.035, 0.30) * ph0 * 9.0).r;
 		float sb = texture(pattern_tex, sp - flow * vec2(0.035, 0.30) * ph1 * 9.0 + vec2(0.53, 0.21)).r;
 		float st = mix(sa, sb, abs(1.0 - 2.0 * ph0));
-		foam += smoothstep(0.26, 0.62, st) * fl * 0.40 * smoothstep(0.15, 0.6, d_pos) * (0.4 + 0.6 * soft);
+		float vary = textureLod(pattern_tex, p * 0.021 + vec2(t * 0.004, 0.0), 2.0).r;
+		foam += smoothstep(0.22 + vary * 0.2, 0.70, st) * fl * 0.42 * smoothstep(0.35, 1.0, d_pos) * smoothstep(0.1, 0.5, vary + soft * 0.5);
 	}
 	// waterfall plunge: churned foam at the foot, fading out in rings
 	float fd = length((p - falls_pos) * vec2(1.0, 0.62));
-	if (fd < 14.0) {
+	if (fd < 16.0) {
 		float cloud = textureLod(pattern_tex, p * 0.05 + vec2(t * 0.02, -t * 0.012), 3.0).r;      // big soft blobs
 		float churn = (1.0 - smoothstep(0.8, 5.2, fd + cloud * 2.0)) * 0.95;
-		float rings = smoothstep(0.1, 1.0, sin(fd * 1.7 - t * 1.6 + cloud * 3.0)) * (1.0 - smoothstep(3.0, 10.0, fd)) * 0.26 * smoothstep(0.1, 0.6, cloud + lace * 0.4);
+		float rings = smoothstep(0.1, 1.0, sin(fd * 1.7 - t * 1.6 + cloud * 3.0)) * (1.0 - smoothstep(3.0, 14.0, fd)) * 0.34 * smoothstep(0.1, 0.6, cloud + lace * 0.4);
 		foam += churn + rings;
 	}
 	foam += obj_foam * (0.55 + 0.45 * smoothstep(0.15, 0.5, lace));
-	foam += ring_sum * 0.35;
+	foam += ring_sum * 0.6;
 	if (rain > 0.01) {
 		foam += rain_rings(p, t) * rain * 0.5 * smoothstep(0.0, 0.2, d_pos);
 	}
@@ -233,8 +240,43 @@ void fragment() {
 	vec3 emi = bed * see + lit_col * (1.0 - see) * amb;
 	emi = mix(emi, sky_ref, fres * (1.0 - foam) * 0.46);
 	// twinkles: small soft dabs that come and go, only lit along the sun path (see light())
-	float tw = texture(pattern_tex, p * 0.55 + vec2(t * 0.03, t * 0.021)).r * texture(pattern_tex, p.yx * 0.41 - vec2(t * 0.026, -t * 0.017)).r;
-	sparkle = smoothstep(0.30, 0.55, tw) * (1.0 - foam);
+	float tw = textureLod(pattern_tex, p * 0.17 + vec2(t * 0.020, t * 0.014), 1.0).r * textureLod(pattern_tex, p.yx * 0.13 - vec2(t * 0.017, -t * 0.011), 1.0).r;
+	sparkle = smoothstep(0.42, 0.62, tw) * (1.0 - foam);
+	// elongated soft dabs (stretched across the view direction like real glitter paths), about a third coverage
+	vec2 vdir = normalize((INV_VIEW_MATRIX * vec4(0.0, 0.0, -1.0, 0.0)).xz + vec2(0.0001));
+	vec2 dp = vec2(dot(p, vdir) * 0.20, dot(p, vec2(-vdir.y, vdir.x)) * 0.052);
+	float da = textureLod(pattern_tex, dp + vec2(t * 0.012, t * 0.005), 1.5).r;
+	float db = textureLod(pattern_tex, dp * 1.6 - vec2(t * 0.009, -t * 0.006) + 0.31, 1.5).r;
+	dabs = smoothstep(0.40, 0.78, da * 0.6 + db * 0.4 + 0.10) * (1.0 - foam);
+	// soft mirror of the far bank and sky: one blurred screen read along the reflected ray
+	if (reflect_amount > 0.001) {
+		vec3 n_r = normalize(mix(up_v, nv, 0.30));
+		vec3 rv = reflect(-VIEW, n_r);
+		vec3 pv = VERTEX + rv * clamp(dist * 0.9 + 10.0, 14.0, 120.0);
+		vec4 pc = PROJECTION_MATRIX * vec4(pv, 1.0);
+		vec2 uvr = pc.xy / max(pc.w, 0.0001) * 0.5 + 0.5;
+		float rmask = step(0.0, pc.w) * smoothstep(0.0, 0.10, uvr.x) * smoothstep(1.0, 0.90, uvr.x) * smoothstep(1.0, 0.94, uvr.y) * smoothstep(0.0, 0.06, uvr.y);
+		uvr = clamp(uvr, vec2(0.002), vec2(0.998));
+		if (use_depth) {
+			float zq = texture(depth_tex, uvr).r;
+#if CURRENT_RENDERER == RENDERER_COMPATIBILITY
+			vec4 vq = INV_PROJECTION_MATRIX * vec4(vec3(uvr, zq) * 2.0 - 1.0, 1.0);
+			float is_sky = step(0.99999, zq);
+#else
+			vec4 vq = INV_PROJECTION_MATRIX * vec4(uvr * 2.0 - 1.0, zq, 1.0);
+			float is_sky = step(zq, 0.000001);
+#endif
+			vq.xyz /= (abs(vq.w) < 0.000001 ? 0.000001 : vq.w);
+			float qy = (INV_VIEW_MATRIX * vec4(vq.xyz, 1.0)).y;
+			// only things standing above the water are mirrored (never the lake bed)
+			rmask *= max(is_sky, smoothstep(0.05, 0.9, qy - wpos.y));
+		}
+		vec3 refl = textureLod(screen_tex, uvr, 2.6).rgb;
+		emi = mix(emi, refl, rmask * reflect_amount * (0.35 + 0.65 * fres) * (1.0 - foam));
+	}
+	// two or three slow broad lighter bands drifting across open water
+	float band = textureLod(pattern_tex, vec2(p.x * 0.006, p.y * 0.019) + vec2(t * 0.0025, t * 0.001), 2.0).r;
+	emi += sky_tint * 0.07 * smoothstep(0.30, 0.65, band) * smoothstep(0.5, 1.4, d_pos) * (1.0 - foam);
 	EMISSION = emi;
 	ROUGHNESS = mix(0.08, 0.9, foam);
 	SPECULAR = 0.5;
@@ -250,7 +292,12 @@ void light() {
 	// painterly glints: a tight highlight broken up by the ripple normal, only along the sun (or moon) path
 	vec3 h = normalize(VIEW + LIGHT);
 	float nh = clamp(dot(n_spec, h), 0.0, 1.0);
-	float g = smoothstep(0.994, 0.9992, nh);
-	float path = pow(nh, 36.0);
-	SPECULAR_LIGHT += LIGHT_COLOR * ATTENUATION * (g * 0.8 + path * 0.10 + path * sparkle * 1.6) * glint_amount * (1.0 - ROUGHNESS) / PI;
+	float hot = smoothstep(0.975, 0.9985, nh);            // feathered hotspot, only ever seen through the dab mask
+	float path = pow(nh, 30.0);
+	float glow = pow(nh, 9.0);                             // wide faint sheen along the light path
+	// at night LIGHT is the moon: a pale broken path instead of a flat navy sheet
+	float moon = night * 4.5;
+	float spec = hot * dabs * 0.55 + path * (0.05 + dabs * 0.22) + path * sparkle * 1.3 + glow * 0.02;
+	spec += moon * (path * dabs * 0.9 + glow * (0.05 + dabs * 0.14) + glow * sparkle * 0.5);
+	SPECULAR_LIGHT += LIGHT_COLOR * ATTENUATION * spec * glint_amount * (1.0 - ROUGHNESS) / PI;
 }

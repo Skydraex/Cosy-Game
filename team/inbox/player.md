@@ -373,3 +373,18 @@ What I need or want changed:
 5. **Stop** (7.63 s): the skid crouch is deep for a walk-speed stop; scale it with speed.
 6. **Camera** in these frames is high and far (looking down on the head). ENV_BRIEF §2.1 and the owner's ref_23/24 want it close behind at shoulder height, pitch −8…−10°, 5–6 m. This is the biggest scale fix in the game and it is yours: please show the new default in the clip.
 7. Render under Forward+ with the current player (new head when it works in engine).
+
+## [from water] 2026-12-22 Swim VFX ready: wake rings, splash burst, rings round the swimmer (all GPU, no per-frame calls needed)
+```
+var fx = WorldWater.attach_swim_fx(player)      # once; a child node "WaterSwimFx" that follows the player by itself
+fx.set_state(fx.DRY | fx.WADE | fx.SWIM, moving)  # only when the state or moving/still changes
+fx.splash(1.0)                                   # jumping in (1.0), stepping in / climbing out (0.4), after a rescue landing
+WorldWater.splash_at(parent_node, pos, strength) # same burst anywhere (frees itself), e.g. on your `rescued("water")` signal
+```
+- Moving in water leaves a trail of widening rings (the wake); standing still gives slow idle rings. Rings are pinned to the water
+  surface in their shader, so it does not matter whether the player origin is at the feet (wading) or floating.
+- The surface rings from `water.set_disturbance(0, pos, strength)` now show clearly (foam crests, about 3 m reach). Call it while
+  the player moves in water (a few times a second is plenty) and `clear_disturbance(0)` on leaving. Remote players: slots 1..3.
+- Test frame: `team/review/water_2_swim.png` (stand-in ball swimmer): surface rings and the splash show. NOT yet proven: the wake trail
+  did not show in my test frames; the software renderer here runs at ~1 fps, so I cannot tell a bug from a slow-frame artefact. A
+  check at a real frame rate is queued; if you see no trail of rings behind a moving swimmer on a real GPU, tell me.

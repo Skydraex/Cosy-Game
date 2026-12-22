@@ -44,15 +44,27 @@ void fragment() {
 	float foot_n = wf_noise(vec2(uv.x * 9.0, TIME * 1.4));
 	float foot = smoothstep(0.78 - foot_n * 0.10, 1.0, uv.y);
 	foam = clamp(foam + lip + foot * 1.2, 0.0, 1.0);
+	float core = smoothstep(0.15, 0.75, min(uv.x, 1.0 - uv.x) * 2.0);   // opaque white-aqua heart
+	foam = clamp(foam + core * 0.22, 0.0, 1.0);
 	vec3 body = mix(water_col * 0.85, water_col, s1);
 	vec3 c = mix(body, foam_col, foam);
 	// ragged soft sides
-	float side_n = wf_noise(vec2(uv.y * 5.0 - TIME * sp * 0.6, uv.x * 2.0)) * 0.10;
-	float edge = smoothstep(0.0, 0.10 + side_n, uv.x) * smoothstep(1.0, 0.90 - side_n, uv.x);
+	// broken, irregular sides: each side is eaten by its own falling noise (big tongues + small tatters), never a straight line
+	float yl = uv.y * 4.0 - TIME * sp * 0.55;
+	float nl = wf_noise(vec2(yl, 1.3)) * 0.65 + wf_noise(vec2(yl * 3.1, 5.7)) * 0.35;
+	float nr = wf_noise(vec2(yl + 9.4, 8.1)) * 0.65 + wf_noise(vec2(yl * 3.1 + 4.0, 2.2)) * 0.35;
+	float widen = 0.05 + 0.10 * uv.y;                               // tatters grow as it falls
+	float el = 0.02 + nl * (0.22 + widen);
+	float er = 0.02 + nr * (0.22 + widen);
+	float thr = (s3 - 0.5) * 0.14 + (s2 - 0.5) * 0.08;             // the strands themselves fray the edge into threads
+	float edge = smoothstep(el - 0.03, el + 0.05, uv.x + thr) * smoothstep(er - 0.03, er + 0.05, 1.0 - uv.x + thr);
+	// strands thin out toward the sides so the edge dissolves into separate threads
+	float side = min(uv.x, 1.0 - uv.x) * 2.0;
+	edge *= mix(smoothstep(0.35, 0.75, s2 * 0.6 + s3 * 0.4 + side * 0.9), 1.0, smoothstep(0.25, 0.6, side));
 	float day = mix(1.0, 0.42, night);
 	ALBEDO = c * 0.55;
 	EMISSION = c * (0.50 * day) + vec3(0.03, 0.05, 0.10) * night * foam;
 	ROUGHNESS = 0.45;
 	SPECULAR = 0.2;
-	ALPHA = clamp((0.50 + foam * 0.50) * edge, 0.0, 1.0);
+	ALPHA = clamp((0.52 + core * 0.26 + foam * 0.40) * edge, 0.0, 1.0);
 }

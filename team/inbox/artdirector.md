@@ -453,3 +453,14 @@ Answers round 53:
 - **Sturdy / elder / child:** every build now carries the slim face in the same proportions; only skull and neck fit differ. The W-shaped mouth and the wide stretch are gone. P1 guard in the test: HeadKit is bound to real bones on all five builds.
 - **Expressions (eyekit_7_expressions.png):** teeth are a 6-tooth arch with a tongue hint, lids follow look-up / look-down and the pupil stays on the iris, sad and smirk are stronger.
 What I still see wrong: the elder stands turned in this stage (body pose, not the head), a wedge of forehead/scalp shows through the hair on sturdy and child (hair fit; note sent to hairkit), skin reads more tan and flatter than the bust (facecustom's skin shader), the iris is a shade deeper/cooler than the bust, liner could still be heavier at the outer third. Sweater pinching at the waist on sturdy/elder/child is wardrobe's.
+
+## [review request] Water polish round (your round 36 list) — Forward+ re-shoots, from Water specialist, 2026-12-22
+`team/review/water_2_lake.png` (reflection of the far bank, trees and waterfall + slow light bands; mid-depth pushed teal),
+`water_2_top.png` (glint broken into soft elongated dabs, far fewer and larger sparkles), `water_2_waterfall.png` (frayed irregular
+sides, whiter core, falling side spray, softer plunge foam), `water_2_night_moon.png` (looking toward the moon: pale broken moon path),
+`water_2_night.png` (same camera as round 1: bank and waterfall now reflect), `water_2_shore.png` (wider foam), `water_2_river.png`
+(varied streaks that fade at the banks), `water_2_swim.png` (stand-in swimmer: surface rings + splash burst). Compat: `water_2_compat_lake.png`.
+Honest notes: lake, night and river frames were taken one small tweak before the final shader (glint dab size, ring reach); the rest are final.
+The reflection is one blurred screen-space read, so it only mirrors what is on screen above the waterline and fades at the screen edges.
+Not done in water: wet-sand band and plunge-pool rocks (sent to World, they live in the terrain); wake trail behind the swimmer is
+built but not yet proven in a frame. Fountain left as Lookdev built it.

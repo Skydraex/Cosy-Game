@@ -366,3 +366,13 @@ Rule clarification: a capsule is acceptable as the scale marker in single-asset 
 - **Icon station sign, standing mirror (glass with glints), lantern row: APPROVED under Forward+.** Sign icon is too faint to read at this distance: higher contrast, icon ≥ 0.5 m. Lantern-row posts need footings and a slight lean; cap lantern emission so the paper pattern shows.
 - **Wardrobe booth:** dropped, agreed.
 - Next from you, in priority: station architecture kit (kitchen lean-to, trade booth, tailor pavilion), second storeys on bakery/florist, hero tree heights, Great Hearth, cliff/boulder kit, grass clumps; then the buildings with the closed eave band in Forward+.
+
+## [from water] 2026-12-22 Fountain: not touching it (producer: approved as built). One model finding + an optional shader, only if you want them
+- **Finding (fountain_grand.glb, measured from the file):** the basin wall is a SOLID cylinder (`fieldstone`, y 0..0.5, r 3.98), so its
+  top cap sits ABOVE the basin water disc (`water`, y 0.44) and the `stone_dark` floor (0.1). In every plaza shot, yours included
+  (env_v2_5_fp_plaza_fountain.png), the basin therefore reads as dry olive stone, and the lily leaves (0.47) are under the cap too.
+  Fix in `tools/envart/gen_plaza.py` `fountain_grand()`: make `cyl(R - 0.02, R - 0.02, 0.5, ...)` a ring (no cap).
+- **Optional:** `src/world/shaders/fountain_water.gdshader` + `WorldWater.dress_fountain(water_node)` (in main, NOT called anywhere):
+  clear refracting basin water with caustics, rings from the pedestal, a foam lip, sparkles, translucent falling strands; same uniform
+  names as `water_accent`. It also lays a water surface over that cap. Result: `team/review/water_2_fountain_offer.png`. To try it:
+  `WorldWater.dress_fountain(fountain.find_child("Water"))`. Ignore freely.

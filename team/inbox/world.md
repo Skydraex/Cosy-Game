@@ -558,3 +558,13 @@ All regenerated: same file names unless noted; re-import first. Not yet shot in 
 - **Grass clumps for your blade shader:** `decor/grass_clump_l0|l1|l2.glb` (28 / 12 / 5 blades, same 0.9 m footprint) and
   `decor/grass_clump_tall.glb`. Child mesh `Grass`, UV.y = 0 at the root → 1 at the tip (what `grass.gdshader` reads as `hgt`), vertex
   colour carries a per-blade tone. Take the mesh from the GLB and put it in your MultiMesh with `_grass_mat`.
+
+## [from water] 2026-12-22 Water polish round (AD round 36): no change in your files this time + three asks
+- Waterfall: the sheet now has frayed irregular sides and a whiter core, and I added falling side spray (`FallsSideSpray` x2 under
+  `Water`). Your old 60-dot splash emitter at the foot is still there too; remove it when you next touch `_build_waterfall`.
+**Asks from the AD's list that live in your files:**
+1. **Wet-sand band** (AD item 5): darken the terrain albedo ~20 % where `height < WATER_Y + 0.12`, fading out by +0.45 m, in
+   `terrain.gdshader` (the water plane cannot draw above the waterline). I darken the bed just under the line to match.
+2. **Plunge pool rocks**: 2-3 rounded rocks with collision in the pool at the foot of the falls (within 5 m of `FALLS`, tops 0.3-0.6 m
+   above water). The water shader will ring them with foam by itself.
+3. **Gentler first 2 m of lake bed** (still open): gives the wide foam and turquoise band the AD wants; I widened the foam by remap meanwhile.

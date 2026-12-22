@@ -8,9 +8,12 @@ extends Node3D
 ##
 ## GAMEPLAY API (also forwarded by World): is_in_water, depth_at, surface_height_at, is_deep,
 ## nearest_standable_shore_point, set_disturbance / clear_disturbance (swimmer ripples), set_rain.
+## SWIM VFX: attach_swim_fx(character) -> WaterSwimFx (wake rings + splash), splash_at(parent, pos, strength).
+## FOUNTAIN: dress_fountain(water_node) swaps a fountain's water meshes to shaders/fountain_water.gdshader.
 ## Find this node with  get_tree().get_first_node_in_group("water").
 
 const WATER_SHADER := preload("res://src/world/shaders/water.gdshader")
+const SwimFx := preload("res://src/world/water_swim_fx.gd")      # class WaterSwimFx (preloaded so it works before a re-import)
 const STEP := 4.0
 ## Deeper than this (metres of water over the bed) a standing player's chest is under: swim, do not wade.
 const WADE_DEPTH := 0.9
@@ -224,6 +227,34 @@ func _build_falls_mist() -> void:
 	spray.process_material = sm
 	spray.draw_pass_1 = _puff_quad(puff, 0.7)
 	add_child(spray)
+	# falling spray down both sides of the sheet: hides the straight ribbon edge behind loose drifting water
+	var top_y := WorldFeatures.CLIFF_TOP + 0.3
+	var h := top_y - Layout.WATER_Y
+	for sgn: float in [-1.0, 1.0]:
+		var side := GPUParticles3D.new()
+		side.name = "FallsSideSpray"
+		side.amount = 48
+		side.lifetime = 1.5
+		side.preprocess = 1.5
+		side.position = Vector3(WorldFeatures.FALLS.x + 0.25, Layout.WATER_Y + h * 0.56, WorldFeatures.FALLS.z + sgn * 3.25)
+		side.visibility_aabb = AABB(Vector3(-5, -h, -4), Vector3(10, h * 2.0, 8))
+		var dm := ParticleProcessMaterial.new()
+		dm.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX
+		dm.emission_box_extents = Vector3(0.7, h * 0.44, 0.45)
+		dm.direction = Vector3(0.25, -1.0, sgn * 0.12)
+		dm.spread = 10.0
+		dm.initial_velocity_min = 2.2
+		dm.initial_velocity_max = 4.4
+		dm.gravity = Vector3(0, -3.0, 0)
+		dm.scale_min = 0.9
+		dm.scale_max = 2.2
+		dm.angle_min = 0.0
+		dm.angle_max = 360.0
+		dm.scale_curve = _curve_tex([0.6, 1.0, 1.3])
+		dm.color_ramp = _ramp([Color(1, 1, 1, 0.0), Color(1, 1, 1, 0.20), Color(1, 1, 1, 0.14), Color(1, 1, 1, 0.0)])
+		side.process_material = dm
+		side.draw_pass_1 = _puff_quad(puff, 0.9)
+		add_child(side)
 
 static func _puff_quad(tex: Texture2D, size: float) -> QuadMesh:
 	var q := QuadMesh.new()
@@ -277,6 +308,9 @@ static func _curve_tex(vals: Array) -> CurveTexture:
 func set_look(sky_tint: Color, night: float) -> void:
 	material.set_shader_parameter("sky_tint", Vector3(sky_tint.r, sky_tint.g, sky_tint.b))
 	material.set_shader_parameter("night", night)
+	for fm: ShaderMaterial in _fountain_mats:
+		fm.set_shader_parameter("night", night)
+		fm.set_shader_parameter("sky_color", Color(sky_tint.r, sky_tint.g, sky_tint.b, 1.0))
 
 ## Weather hook: 0 (dry) .. 1 (downpour). Adds rain rings and a slightly livelier surface. Call when the weather changes.
 func set_rain(amount: float) -> void:
@@ -372,3 +406,148 @@ func nearest_standable_shore_point(pos: Vector3, max_depth: float = 0.0, max_rad
 ## Alias kept for older notes.
 func nearest_shore_point(pos: Vector3) -> Vector3:
 	return nearest_standable_shore_point(pos)
+
+# ------------------------------------------------------------------------------------------ swim VFX
+## Give a character its water VFX (wake rings, idle rings, splash). Returns the node; see water_swim_fx.gd for the calls.
+static func attach_swim_fx(character: Node3D) -> Node3D:
+	var old := character.get_node_or_null("WaterSwimFx") as Node3D
+	if old:
+		return old
+	var fx: Node3D = SwimFx.new()
+	fx.name = "WaterSwimFx"
+	character.add_child(fx)
+	return fx
+
+## One-shot splash: droplets thrown up plus two widening rings on the surface. Frees itself. strength 0..1.
+static func splash_at(parent: Node, pos: Vector3, strength: float = 1.0) -> void:
+	if parent == null or not parent.is_inside_tree():
+		return
+	strength = clampf(strength, 0.1, 1.0)
+	var root := Node3D.new()
+	root.name = "WaterSplash"
+	root.top_level = true
+	parent.add_child(root)
+	root.global_position = pos
+	var drops := GPUParticles3D.new()
+	drops.amount = int(10 + 22 * strength)
+	drops.lifetime = 0.75
+	drops.one_shot = true
+	drops.explosiveness = 0.92
+	drops.local_coords = false
+	drops.visibility_aabb = AABB(Vector3(-4, -1, -4), Vector3(8, 6, 8))
+	var pm := ParticleProcessMaterial.new()
+	pm.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_SPHERE
+	pm.emission_sphere_radius = 0.25
+	pm.direction = Vector3.UP
+	pm.spread = 42.0
+	pm.initial_velocity_min = 1.6 + 1.4 * strength
+	pm.initial_velocity_max = 2.6 + 2.8 * strength
+	pm.gravity = Vector3(0, -9.0, 0)
+	pm.scale_min = 0.16
+	pm.scale_max = 0.42
+	pm.color_ramp = _ramp([Color(1, 1, 1, 0.85), Color(1, 1, 1, 0.7), Color(1, 1, 1, 0.0)])
+	drops.process_material = pm
+	drops.draw_pass_1 = _puff_quad(_soft_puff_tex(), 0.5)
+	root.add_child(drops)
+	var rings := GPUParticles3D.new()
+	rings.amount = 2
+	rings.lifetime = 1.3
+	rings.one_shot = true
+	rings.explosiveness = 0.55
+	rings.local_coords = false
+	rings.visibility_aabb = AABB(Vector3(-6, -2, -6), Vector3(12, 4, 12))
+	var rp := ShaderMaterial.new()
+	rp.shader = SwimFx.RING_PROCESS
+	rp.set_shader_parameter("water_y", pos.y)
+	rp.set_shader_parameter("start_size", 0.5)
+	rp.set_shader_parameter("end_size", 2.2 + 2.2 * strength)
+	rings.process_material = rp
+	var q := PlaneMesh.new()
+	q.size = Vector2(1, 1)
+	var dm := ShaderMaterial.new()
+	dm.shader = SwimFx.RING_SHADER
+	dm.set_shader_parameter("strength", 0.9)
+	dm.render_priority = -10
+	q.material = dm
+	rings.draw_pass_1 = q
+	root.add_child(rings)
+	drops.emitting = true
+	rings.emitting = true
+	parent.get_tree().create_timer(2.2).timeout.connect(root.queue_free)
+
+# ------------------------------------------------------------------------------------------ fountain
+const FOUNTAIN_SHADER := preload("res://src/world/shaders/fountain_water.gdshader")
+static var _fountain_mats: Array[ShaderMaterial] = []
+
+## Swap every water surface under a fountain's "Water" node to the fountain shader: clear basin water you can see the floor
+## through, rings where the streams land, translucent falling sheets. Foam meshes (material name with "foam") are left alone.
+## Safe to call with null. Returns how many surfaces were dressed.
+static func dress_fountain(water_node: Node3D, basin_cover: bool = true) -> int:
+	if water_node == null:
+		return 0
+	var n := 0
+	_fountain_mats = _fountain_mats.filter(func(x): return x != null)
+	var nrm := _ripple_normal_tex()
+	var pat := _pattern_tex()
+	var todo: Array = [water_node]
+	todo.append_array(water_node.find_children("*", "MeshInstance3D", true, false))
+	for node in todo:
+		var mi := node as MeshInstance3D
+		if mi == null or mi.mesh == null:
+			continue
+		for si in mi.mesh.get_surface_count():
+			var src := mi.get_active_material(si)
+			var base := mi.mesh.surface_get_material(si)
+			var mname := (String(base.resource_name) if base else "").to_lower()
+			if src is ShaderMaterial and (src as ShaderMaterial).shader == FOUNTAIN_SHADER:
+				continue
+			var is_water := "water" in mname
+			if not is_water and src is ShaderMaterial and (src as ShaderMaterial).shader and "water" in (src as ShaderMaterial).shader.resource_path:
+				is_water = true
+			if not is_water or "foam" in mname:
+				continue
+			var m := ShaderMaterial.new()
+			m.shader = FOUNTAIN_SHADER
+			var aabb := mi.mesh.get_aabb()
+			m.set_shader_parameter("radius", maxf(aabb.size.x, aabb.size.z) * 0.5)
+			m.set_shader_parameter("ripple_normal", nrm)
+			m.set_shader_parameter("pattern_tex", pat)
+			m.render_priority = -5
+			mi.set_surface_override_material(si, m)
+			_fountain_mats.append(m)
+			n += 1
+			# The grand fountain's basin wall is a solid cylinder whose top cap (y 0.5) sits ABOVE the basin water disc
+			# (y 0.44), so the basin read as dry stone. Until the model is fixed, lay a water surface just over that cap.
+			if basin_cover and mi.get_node_or_null("BasinSurface") == null and ("water" in mname and not "fall" in mname or si == 0):
+				var sa := _surface_aabb(mi.mesh, si)
+				if sa.size.x > 3.0:
+					var disc := MeshInstance3D.new()
+					disc.name = "BasinSurface"
+					var cm := CylinderMesh.new()
+					cm.top_radius = sa.size.x * 0.5 - 0.02
+					cm.bottom_radius = cm.top_radius
+					cm.height = 0.004
+					cm.radial_segments = 56
+					cm.rings = 1
+					cm.cap_bottom = false
+					disc.mesh = cm
+					disc.position = Vector3(sa.get_center().x, sa.position.y + 0.078, sa.get_center().z)
+					disc.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+					var bm := m.duplicate() as ShaderMaterial
+					bm.set_shader_parameter("radius", cm.top_radius)
+					disc.material_override = bm
+					mi.add_child(disc)
+					_fountain_mats.append(bm)
+	if OS.get_cmdline_user_args().has("--water-debug"):
+		print("[water] dress_fountain: ", n, " surfaces on ", water_node.get_path())
+	return n
+
+static func _surface_aabb(mesh: Mesh, si: int) -> AABB:
+	var arr := mesh.surface_get_arrays(si)
+	var verts: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+	if verts.is_empty():
+		return AABB()
+	var bb := AABB(verts[0], Vector3.ZERO)
+	for v in verts:
+		bb = bb.expand(v)
+	return bb
