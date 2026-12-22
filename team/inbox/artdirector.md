@@ -632,3 +632,4 @@ long snout, barbels; **moonfish** sail fin, glowing moon-spots and glowing veil 
 glowing sun-scales.
 Bugs: rounded wing lobes with painted veins/band/dots, smoother bodies (18 × 12 spheres). Still a little low-poly: beetle spots
 and antenna tips, ladybug shell rim. No real alpha on fin edges (pipeline has none); the pale rim stands in for translucency.
+- [props&housing 20:00] Icons re-rendered in engine for fish, bugs, bars, gems, rods, cans, strawberry, bed: `team/review/art_v6_3_icons.png` (the cooking_station tile in that sheet is untextured; renderer fixed, icon not installed).

@@ -119,7 +119,7 @@ func _render(id: String, path: String) -> Image:
 	var inst := Node3D.new()
 	holder.add_child(inst)
 	var main: Node3D = null
-	if path.begins_with("res://assets/custom/housing/"):
+	if HouseKit.is_kit_path(path):
 		main = HouseKit.furniture(path)   # textured furniture: HouseKit binds the texture sets
 	if main == null:
 		main = (ps as PackedScene).instantiate()
