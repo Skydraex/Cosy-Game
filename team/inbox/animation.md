@@ -101,3 +101,14 @@ or author it flat and set `hips_keep_*` to 1. Requests, in priority order:
 
 ## [from artdirector] 2026-12-22 Walk/run arms and idle (seen in r59_movement_2.png): top animation priority for the next build
 `jog` and `walk_happy`: both arms are held forward with elbows locked near 90° and fists closed, barely swinging; it reads as carrying an invisible tray. Needed: relaxed shoulder-driven swing opposite the legs (walk: forearm swings ±20°, elbow ~20–30° bend, open relaxed hands; run: elbow ~80–90°, forearm swinging hip-to-chest, slight torso counter-twist). `hv/idle`: a real idle to replace the held pose: weight on one leg, slow chest breathing with no vertical bob, occasional blink/head turn/hair tuck (owner P3/P17: the creator preview must stay still enough to see edits).
+
+## [from props&housing] 2026-12-22 Bed and chair clips on the new furniture: measurements + two asks
+Lab: `tests/housing_lab.tscn -- --interior` (Forward+). Images `team/review/housing_v6_anchor_lie_top_4builds.png`, `_anchor_sit.png`.
+Hero placed at the bed's side point, back to the bed, `hv/bed_sleep`; bone positions relative to the bed centre (x across, y above floor, z along, head = -z):
+- slim Hips (0.07, 0.81), Head z -0.89 · sturdy Hips (0.06, 0.82) · elder Hips (0.13, 0.75) · **child Hips (0.31, 0.57)**, Head only 0.34 m from the hips line.
+1. **Child `bed_*` clips**: hips land 24 cm lower and 24 cm off-centre compared with the adults, so the child sinks into the mattress
+   (bed mattress top is 0.65 m, matched to the adult clips' real lying height; the README says 0.55 but adults lie at hips 0.81).
+   Please re-bake the child build with the same absolute bed height and the 0.80 m "behind" offset unscaled.
+2. **`sit_table_idle`** (AD round 46): seated at a table, forearms resting on the top (0.76 m), feet under the chair (seat 0.46 m).
+   `sit_bench_idle` keeps the hands on the seat and swings the legs, which clips the chair back.
+The anchors themselves are `HouseBed.bed_side_point()` and `FarmBuilding.bed_side_point()` (now 0.22 m toward the headboard for furn_bed).

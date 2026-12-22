@@ -262,3 +262,7 @@ Covered by tests/movement_feel.tscn ("lying: move / jump input does not move the
 `BuildCatalogue._range_model()` points the Cooking Stove at `assets/custom/interiors/range.glb` (KayKit stove if missing), scale 1.0.
 It is a wall piece: 1.8 wide, 0.88 deep, origin at its back edge, hood to 3.3 m. `HouseKit.is_kit_path` now covers the interiors
 folder, so `FarmModels.instance` binds its textures. If the hood is too tall outdoors, tell me and I will cut a low farm variant.
+
+## [from props&housing] 2026-12-22 one line in farm_building.gd: bed_side_point head shift
+`bed_side_point()` now shifts 0.22 m toward the headboard when the entry's model is `furn_bed.glb` (2.5 m bed), so the sleeper's head
+lands on the pillow; other bed models are unchanged. Verified on slim/sturdy/elder in the housing lab; child is with Animation.

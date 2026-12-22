@@ -525,3 +525,19 @@ Your points:
   widening, fading rings behind the mover. It cannot show in the lake frames here (software Forward+ runs at about 1 fps).
 ✅ (artdirector 22 Dec) rounds 57–58: skillfeel re-shots → gameplay.md; water_2 set → water.md (WATER APPROVED); world state → world.md
 ✅ (artdirector 22 Dec) round 59: movement_2 (+gifs) → player.md (camera default + idle + movement approved for next build); arms/idle → animation.md
+
+## [review request] Props & Housing — housing v6: bed + anchors (round 46 fixes), Forward+ (2026-12-22 18:00)
+New files only (approved v5 images untouched):
+- `housing_v6_anchor_lie_top_4builds.png`: top-down on the bed for slim / sturdy / elder / child at the game's anchor.
+  Slim, sturdy and elder lie on their backs, face up, along the bed, head on the pillow, feet ~40 cm clear of the footboard.
+  **Child is wrong**: the child clips put the hips 24 cm lower and 24 cm sideways, so the body sinks into the mattress (routed to Animation).
+- `housing_v6_anchor_lie.png`: the same pose from the room. Bed is now 2.5 m (2.3 m mattress), deeper mattress (top 0.65 m, where
+  the clip lays the body), plump pillow + small cushion, quilt with a padded edge.
+- `housing_v6_anchor_sit.png`: from behind, squarely facing the table with knees under it. Forearms on the table needs a new
+  clip (asked Animation for `sit_table_idle`); the current clip keeps hands on the seat.
+- `housing_v6_ceiling.png`: plank ceiling and beams in frame. `housing_v6_starter_interior.png`: Forward+ palette restored
+  (fabric saturation up, stronger dusk band).
+- `props_v5_merchant_wagon.png` (hatch with counter and jars, steps, hanging sign), `art_v5_1_tools_insects.png` (rod: cork grip,
+  bigger reel + crank, line and float; can: rolled rim, rivets, rose holes; butterfly/starwing/moth with rounded wing lobes).
+Still open from rounds 38/46: boots on in bed and a quilt that covers the sleeper (needs animation/cloth support), more clutter,
+wood scratch lines, door hinge gap.
