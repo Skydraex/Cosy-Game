@@ -360,3 +360,4 @@ The pale capsule is a 1.86 m player-height stand-in (the preview scene does not 
 - **Open against your list:** second storeys on bakery/florist, 2.6 m doors and lower sills, hero tree heights (oak is still 9.3 m),
   Great Hearth shrine size, birch trunk dashes, station kit (kitchen lean-to, trade booth), cliff/boulder kit, grass clumps.
   scale_audit.py rows not pasted: I measured from the GLB bounds instead (table in world.md).
+✅ (artdirector 22 Dec) round 42: env_v2_5_fp set → lookdev.md (fountain approved, round 38 rejection withdrawn; Hearth Gate rejected on design; trees approved under Forward+); eyekit_7_expressions → charart.md (unchanged)

@@ -8,7 +8,7 @@ Status: REJECTED → IN PROGRESS → APPROVED. Images in team/review/img/ (r0 = 
 | Buildings — bakery (HERO) | lookdev | **APPROVED** | r12_env_v2_2_bakery_cycles.png | Godot re-verify in plaza shot |
 | Buildings — cottage_rose (HERO) | lookdev | IN PROGRESS (near) | r9_cottage_v2_2.png | sage now; too much green, sharp tile tips, needs wobble |
 | Buildings — rollout (21) | lookdev | IN PROGRESS (geometry approved) | r12_env_v2_2_rollout_cycles.png | desaturate roofs, warm stone, greenhouse glass |
-| Trees (HERO: oak) | lookdev | Direction APPROVED (round 28/33); Forward+ shot with player pending | r33_env_v2_3_scenery_godot.png, r33_env_v2_3_fir_godot.png | fir added (good). Fix: dark cores, flat one-tone canopy, semi-transparent ghost leaf layer; trees are too SMALL (need 7–12 m) |
+| Trees (HERO: oak) | lookdev | **APPROVED under Forward+** (oak, birch, scenery broadleaf, scenery fir); willow near; short fir rejected | r42_env_v2_5_fp_trees_contact.png | oak 9.3 m → 14–17 m; 3-tone canopy; dark cores |
 | Rocks/ore | lookdev | REJECTED | r0_env_rocks.png | untextured |
 | Decor | lookdev | IN PROGRESS | r6_env_v2_1_plaza_decor_cycles.png | APPROVED: lamp_globe, topiary x3, iron_railing, raised_bed, urn_planter. Fountain: water shader needed. Rest of decor: retexture |
 | Starter house + rooms | housing | IN PROGRESS | r7_housing_v2_2.png, _3, _5, _6 | exterior textured (good); plaster blotches, choppy floor, bare interiors, flat big thatch roof |
@@ -65,10 +65,10 @@ crops/fish/bars, fountain water. REJECTED: faces (round 4: eyes/mouth/brows/hair
 | P12 | floating lights (trading post) | social + world | yes | OPEN | — |
 | P13 | chatting villagers overlap | NPC | no | OPEN | — |
 | P14 | gazebo too small; mirror dead; ledger no collision | world + lookdev | yes (scale) | OPEN | — |
-| P15 | big beautiful fountain, cozy centre | world + lookdev | yes | IN PROGRESS: fountain, string lights, lamps in the world plaza (r37_world_v3_plaza.png) | r37_world_v3_plaza.png |
+| P15 | big beautiful fountain, cozy centre | world + lookdev | yes | IN PROGRESS: grand fountain APPROVED under Forward+ (r42); not yet placed in the world plaza with the player | r42_env_v2_5_fp_plaza_fountain.png |
 | P16 | general art uplift (character, movement, clothing) | all art | yes | OPEN | — |
 | P17 | creator: breathing bounce | UI + movement | check | OPEN | — |
-| P18 | floating text on station signs | stations + lookdev + UI | yes | IN PROGRESS: icon sign + A-board models approved in Cycles (r38); not yet seen in-engine | r38_env_v2_4_newprops_cycles.png |
+| P18 | floating text on station signs | stations + lookdev + UI | yes | IN PROGRESS: icon sign approved under Forward+ (r42); stations not yet using it in the world | r42_env_v2_5_fp_props_contact.png |
 | P19 | SCALE: buildings ≈ character height | world + systems | yes | IN PROGRESS: door/eaves scale verified against a 1.86 m capsule (r37_world_v3_scale_door.png); needs real player + gameplay camera + station replacements | r37_world_v3_scale_door.png |
 | P20 | terrain needs a lot of work | world | yes | OPEN | — |
 | P21 | grass bare bones | world + lookdev | yes | IN PROGRESS: meadow grass covers the ground (r37_world_v3_meadow.png); still tufts on a carpet | r37_world_v3_meadow.png |
@@ -82,7 +82,7 @@ crops/fish/bars, fountain water. REJECTED: faces (round 4: eyes/mouth/brows/hair
 **22 Dec: owner village refs ref_23/ref_24 adopted (STYLE_GUIDE §0, V1–V9).** Environment frames are judged on ENV_BRIEF §8 + V1–V9.
 | Forward+ spawn frame (20 Dec) | all | **ALARM** | r37_env_v2_4_world_forwardplus_spawn.png | under Forward+ every character renders as a bare untextured body with no hair, face or clothes; overlapping floating name labels; KayKit tent and stalls; scale-tiled mountains. Must be re-shot on the current build |
 | Hair chunky/graphic-tip pass | hairkit | Direction APPROVED (Cycles) | r38_hairkit_8_chunky.png | needle tips, pale blond has no clump read; needs Godot Forward+ sheet on the new head (P9) |
-| Lookdev v2_4 props | lookdev | willow, mirror, icon signs APPROVED (direction); wardrobe tent + grand fountain REJECTED | r38_env_v2_4_newprops_cycles.png | fountain reads as plastic climbing frame: enlarge the approved stone fountain instead; booth must be a pavilion or inside the tailor |
+| Lookdev v2_5 Forward+ set | lookdev | **APPROVED under Forward+:** grand fountain, plaza kit vignette, oak, birch, scenery_broadleaf_a, scenery_fir, icon sign, mirror, lantern row. REJECTED: short fir, Hearth Gate (too close to owner ref_24 silhouette: redesign as stone arch + gatehouse). Willow near | r42_env_v2_5_fp_plaza_fountain.png, r42_env_v2_5_fp_plaza_golden.png, r42_env_v2_5_fp_trees_contact.png, r42_env_v2_5_fp_props_contact.png, r42_env_v2_5_fp_home_gate.png | blossom dither under Forward+, dark cores, one-tone canopies, oak height |
 | Props v4 (bars, crystals, gems, insects) | art | bars, crystals, cut gems, starheart(tweak) APPROVED (Cycles); strawberry near; insects REJECTED | r40_art_v4_1_props.png, r38_art_v3_3_wings_strawberry.png | strawberry leaf cap; starheart ring; hex-slab insect wings |
 | Merchant wagon | props | Direction APPROVED (Cycles) | r39_props_v4_merchant_wagon.png | canvas bumps, scratch lines, tile-like trim; add counter hatch, steps, sign; Forward+ with player needed |
 | Kit head in Godot with facecustom layer | facecustom + eye&face | REJECTED in-engine (round 41) | r41_facecustom_p1_bodies_kit_head.png | no brows, lips invisible, no liner, flat iris, pink blotch shadow with glare streaks, scalp notch at parting, jagged collar |

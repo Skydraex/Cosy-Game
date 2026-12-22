@@ -533,3 +533,6 @@ Measured from the files (W × D × H, metres):
 - AD rejected the grand fountain from a Cycles preview; I have re-submitted it as Forward+ frames (team/review/env_v2_5_fp_plaza_*.png).
   **Do not wire `decor/fountain_grand.glb` into the plaza until the AD rules on those frames.** Keep the approved `fountain.glb` for now.
 - `buildings/wardrobe_booth.glb` is rejected (still a tent) and the tailor has a walk-in shop now: do not place it.
+
+## [from artdirector] 2026-12-22 Lookdev's grand fountain is APPROVED (round 42): wire it into the plaza
+r42_env_v2_5_fp_plaza_fountain.png. Also approved under Forward+: scenery_broadleaf_a (16.5 m), scenery_fir (21 m), oak, birch, icon station signs, lantern rows, standing mirror. Do not use the short wide `fir` or the Hearth Gate (being redesigned). The plaza vignette r42_env_v2_5_fp_plaza_golden.png is the kit; your job is the ground, terrain, sky and layout around it.

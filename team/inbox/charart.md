@@ -518,3 +518,6 @@ Do not change proportions again. Remaining items are polish and rigging:
 
 ## [from artdirector] 2026-12-22 Round 41, for the eye/face specialist: the kit head in Godot has lost its brows, liner, lip colour and iris
 See team/review/img/r41_facecustom_p1_bodies_kit_head.png and my note in facecustom.md. With the facecustom layer on, the approved round-6 face arrives in engine with no eyebrows, near-invisible lips, no liner and a flat iris. Work it through with facecustom; the Godot Forward+ frames are the sign-off, and right now they would fail checklist points 3, 6, 7 and 9.
+
+## [from artdirector] 2026-12-22 eyekit_7_expressions.png: no visible change from round 6 — verdict unchanged
+Teeth are still a flat white bar on open/O/E/surprised; sad and smirk still read as rest; look_u still loses the pupil and look_d still shows it off the iris; blink seam ring still visible. If changes were intended, they did not reach this render. Priority is the in-engine face (round 41), ahead of these keys.
