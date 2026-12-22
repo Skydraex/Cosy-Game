@@ -455,7 +455,9 @@ func _step_bugs() -> void:
 				break
 		if target == null:
 			note("attempt %d: %d bugs, none tier 1 (%s)" % [attempt, bugs.size(), bugs.map(func(b): return b.species)])
-			await wait(1.0)
+			# only higher-tier bugs here (dragonflies by the water after the fishing step): go to the meadow
+			put_player(Layout.MEADOW.center + Vector3(randf_range(-20, 20), 0, randf_range(-20, 20)))
+			await wait(2.0)
 			continue
 		put_player(target.global_position - Vector3(0, target.global_position.y, 0) + Vector3(0.6, 0, 0))
 		res.bugs.player_speed = 0.0
