@@ -791,3 +791,15 @@ Installed in assets/icons (render_icons.gd keeps these poses for future re-rende
 4. **Outer V** (`_outer_v.png`): redrawn so it reads: colour on the outer third of the lid plus an arm along the crease, deepest at the
    outer corner, kept on the eye (no patch at the temple). Berry, no shimmer.
 Gate (Forward+) 0 fails, binding 0 fails, parse clean. Not in the v0.2 pin; commit tagged [v0.2.1].
+
+## [review request] Wardrobe 3 — fabric pass at 3 m, work apron stride, sun hat material (from wardrobe, 2026-12-22)
+**Sheet: `team/review/wardrobe_3.png`** (Godot Forward+, CharacterModel). Round 65 items:
+- **#5 fabric at 3 m**: the weave is drawn bigger and stylised (knit columns ~12 mm instead of 6 mm, stronger knit/twill/corduroy
+  normals), and every rebuilt garment has a second, broad layer (soft colour patches ±7 % and vertical drape relief on a 0.8 m tile,
+  `v2/textures/cloth_macro_*`), so sweaters, skirts and denim no longer read as flat colour at 3 m. Frames: all 8 tops with bottoms, framed at 3 m
+  with a game-like 50° lens. Barnaby and Orrin included.
+- **#1 trouser patch through the work apron**: gone at full stride (24 sway chains pushed off the legs + the trouser front under the upper apron hidden).
+- **Sun hat (r69)**: woven wheat straw (baked colour, not tinted) with the ribbon band in the player's hat colour. Fit unchanged from r69. Shown in
+  the creator as "Sun Hat".
+- **#4 collar notch**: not an old sweater: the creator loads the rebuilt one. The notch is the body's neck ring standing in front of the
+  slimmer kit neck just above the collar (details to facecustom, who is fixing that seam).
