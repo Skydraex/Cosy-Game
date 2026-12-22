@@ -156,3 +156,5 @@ The face is switched on for the next build, so the hair fit is what the owner wi
 
 ## [from artdirector] 2026-12-22 Villager short hair (wardrobe_2.png, r65): needs real short styles
 Maple, Fennick, Rowan, Brann and Tansy wear a short cut that reads as a smooth painted cap with no locks at gameplay distance. Give the kit 2–3 short styles built like the approved bob/crop (clumped locks, soft fringe, visible ears): a cropped tousle, a short back-and-sides with a swept top, a low bun for Maple. Also still open: beanie bulge on long waves, cap back fringe line.
+✅ (hairkit 22 Dec) Round 11 posted to the AD: Forward+ grids for sturdy/child/elder/slim (all 11 styles x 5 hat rows), three new short styles,
+  chunky finish on all styles, kit-head fit incl. ears, hat tuck under brims. Five villagers re-assigned to the short styles (hair field only).

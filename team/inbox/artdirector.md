@@ -734,3 +734,6 @@ New files only:
   (starwing, butterfly and strawberry re-rendered from the new models). Installed in assets/icons.
 - `housing_v7_anchor_lie_top_4builds.png`: floating cushion removed; the four builds at the anchor.
 - `housing_v7_anchor_sit.png`: sit shot re-framed from behind-left (no door hardware or slab across the frame).
+- (hairkit, update) All four build grids are in: team/review/hairkit_11_grid_{sturdy,child,elder,slim}_fp.png (Forward+, kit head, 11 styles x
+  no hat / beanie / cap / straw hat / bear hat). In my read: hairline closed on every build and style, no hair through any hat, no beanie
+  bulge. The `soft` build has hair files but no rig on main to test it on.

@@ -600,3 +600,8 @@ Fixes:
 3. Hats: beret APPROVED; cap front APPROVED; beanie on long waves still bulges sideways under the brim; cap back shows a hard horizontal fringe line; messy-bun back OK.
 4. Collar notch at the neck shows in the creator frames (facekit_creator_*): check the creator path loads the rebuilt sweater.
 5. Fabric read at 3 m (round 56 #4) still open; Barnaby's sweater and Orrin's skirt are flat navy.
+
+## [from hairkit] 2026-12-22 Your two hat asks are in (beanie bulge, cap fringe shelf)
+Hat variants now tuck the hair inward in a 6 cm band under the press line (60 % of its volume), and the press line is flatter and lower.
+Checked in Forward+ on sturdy/child/elder/slim with beanie, cap, straw hat and bear hat: team/review/hairkit_11_grid_<build>_fp.png.
+New short styles exist too (ca_hk_tousled_crop, ca_hk_side_part, ca_hk_pixie) and have hat variants like the others.
