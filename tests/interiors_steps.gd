@@ -167,6 +167,28 @@ static func _shots(tree: SceneTree, mgr, me: Node3D) -> void:
 		tree.root.get_viewport().get_texture().get_image().save_png("%s/world_%d_%s.png" % [out, n, f[0]])
 		print("[interiors_world] saved %s/world_%d_%s.png" % [out, n, f[0]])
 	# exteriors from the plaza
+	# the player seated at the dice table (seat-sit pose), then the Lantern Dice and Lantern Pairs panels over the scene
+	var tav: Node3D = VillageInteriors.building("tavern")
+	if tav and me and (only == "" or "tavern" in only.split(",")):
+		var c2: Vector3 = tav.room_centre("hall")
+		mgr.dice_sit(true)
+		cam.fov = 60
+		cam.global_position = tav.to_global(c2 + Vector3(2.9, 1.9, 3.3))
+		cam.look_at(tav.to_global(c2 + Vector3(0.6, 1.0, 0.4)), Vector3.UP)
+		await tree.create_timer(2.5, true).timeout
+		print("[interiors_world] seated=", me.has_method("is_sitting") and me.is_sitting(), " at ", me.global_position)
+		await RenderingServer.frame_post_draw
+		tree.root.get_viewport().get_texture().get_image().save_png("%s/world_dice_seated.png" % out)
+		for pn in ["dice", "pairs", "smith", "chef"]:
+			Events.open_panel.emit(pn, {})
+			await tree.create_timer(1.2, true).timeout
+			await RenderingServer.frame_post_draw
+			tree.root.get_viewport().get_texture().get_image().save_png("%s/world_panel_%s.png" % [out, pn])
+			print("[interiors_world] saved panel ", pn)
+		var hud = tree.root.get_node_or_null("Main/WorldRoot/HUD")
+		if hud and hud.has_method("close_panel"): hud.close_panel()
+		mgr.dice_sit(false)
+		await tree.create_timer(0.8, true).timeout
 	GameState.set_time(4, int(17.4 * 60.0))      # golden hour for the exteriors
 	await tree.create_timer(1.5, true).timeout
 	for id in ["smithy", "tavern", "store", "tailor", "boutique"]:

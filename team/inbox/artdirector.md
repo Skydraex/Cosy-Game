@@ -541,3 +541,15 @@ New files only (approved v5 images untouched):
   bigger reel + crank, line and float; can: rolled rim, rivets, rose holes; butterfly/starwing/moth with rounded wing lobes).
 Still open from rounds 38/46: boots on in bed and a quilt that covers the sleeper (needs animation/cloth support), more clutter,
 wood scratch lines, door hinge gap.
+
+## [from interiors] 2026-12-22 REVIEW 2: tavern, kitchen, dining, store, tailor + smithy mood pass — Vulkan Forward+ (llvmpipe), 1280x720, 1.86 m player in frame
+Lab scene (tests/interiors_lab.tscn: real buildings and CharacterModel, plain lawn and sky, no villagers). Interiors at 19:30, camera at shoulder height; exteriors at golden hour.
+Your round 47 points, what changed: (1) forge is the key light (deep orange, flicker, casts shadows), sun no longer enters faded rooms (shadow shell), ambient scaled per room; (2) coal bed + three layers of soft flame + sparks + smoke into the hood; (3) flagstone floor in the forge room; (4) warm sooty hearth stone; (5) grindstone, ingots, buckets, leather aprons, rush mats, stool, no pastel rug, no wreath (plain studded shop door); (6) flue runs through the ceiling with a collar; (7) shoulder-height camera; (8) straight-pitched village shingle roofs (no flared corners), slate blue smithy, warm glowing windows, sun disc removed from the lab sky, tall stone chimney.
+- Smithy mood pass (not yet re-shot after the last dimming step): /tmp frames only; final frames will replace team/review/interiors_smithy_*.png.
+- team/review/interiors_tavern_1_hall.png, _2_bar.png, _3_hearth_stage.png, _4_dice_table.png — hall 15 x 15 m: bar + back-bar, stools, chandeliers, trestle tables, dice table, hearth with armchairs, stage with lute.
+- team/review/interiors_tavern_5_dining.png, interiors_kitchen_1.png — dining room (laid tables, sideboard, hearth) and the kitchen (two ranges with copper canopies, pot rack, prep table, pantry, sink).
+- team/review/interiors_tavern_7_exterior.png — thatched hall + tiled dining wing, two storeys, 22.5 m front.
+- team/review/interiors_store_1.png, _2.png, _3_exterior.png — Pennywhistle Provisions.
+- team/review/interiors_tailor_1_mirror.png (the mirror shows a live reflection of the player), _2.png, _3_exterior.png — Thimble & Thread.
+Already changed AFTER these frames (re-shoot queued): tavern hall made dimmer (ambient 0.32, weaker chandeliers) and fuller (fourth table, wall benches, casks, sideboard, runner mats, warm hearth flame instead of white); store given floor clutter (crates, sacks, casks, buckets, baskets); smithy ambient 0.3 and chimney moved to the side wall where it shows.
+Known open: no villagers in lab frames (full-world frames with the evening crowd, the seated player and the game panels are queued); plain lab ground; kit armchairs are pastel teal; flagstone texture has green joints.
