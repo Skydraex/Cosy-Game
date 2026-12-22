@@ -148,3 +148,10 @@ place 4 soil plots", mq1_3 "talk to Maple + plant 4 carrots". Test now buys/plac
 the gate trip and that the player stays on the plot. `tests/integration_coop.gd` gets the host's plot from `Home.debug_make_plot`
 (no claim shim; check text "claimed plot 0" kept because coop_test.sh waits for it): host 8/0, client 11/0 with two processes (late
 joiner not run: three worlds do not fit in 4 GB). coop_peer.gd never claimed anything. `Home.return_gate_position(pid)` exists.
+
+## [integration] 2026-12-22 15:00 v0.1.1 exported from a clean snapshot of aca46f8
+- Files: /home/claude/build/v0.1.1/ (exe, pck, PLAYTEST_NOTES.md, JOIN_DATA.bat, three zips: part1 game 34 MB, part2 data 311 MB, part3 data 98 MB).
+  The pck zips to 409 MB whole, so it ships as two halves that JOIN_DATA.bat joins (copy /b). sha256 of the pck is in Hearthvale.pck.sha256.
+- Exported from `git archive aca46f8` in a private copy (main's working tree had other teams' uncommitted scripts), cache seeded from main.
+- Remote at aca46f8: parse 240/0 bad; integration_playtest 135/0, 0 errors (with the bug-step test fix fb68a8e); home_solo 44/0;
+  farm_toolpath_full 42/0; no "[village] WARNING ... fell back to KayKit" lines (new log line in world_village.gd `_building`).
