@@ -178,7 +178,8 @@ static func board_test(tree: SceneTree, hud: Node) -> void:
 		print("[ui_click] info list 4 frames later=%s" % str(load("res://src/ui/ui_friends.gd").list()))
 	else:
 		print("[ui_click] info no Remove button; row=%s friends=%s" % [str(jr), str(load("res://src/ui/ui_friends.gd").list())])
-	check(rb != null and not "Juniper" in load("res://src/ui/ui_friends.gd").list(), "friends: Remove button works (real click)")
+	var still_friend: bool = load("res://src/ui/ui_friends.gd").list().has("Juniper")
+	check(rb != null and not still_friend, "friends: Remove button works (real click)")
 	hud.close_panel()
 	Net.players.erase(77)
 	Net.players.erase(78)
