@@ -443,3 +443,4 @@ show on this chop sheet (fixed in code, re-shot next); reward popups ("+2 Birch 
 Questions for you: (a) showcase framing and fish height against the face; (b) size of the reveal sparkles at 4 stars; (c) crack
 line colour on ore rocks (they glow in the ore colour, so on copper they read tan rather than dark); (d) the fallen log's leaf clump
 is very bright lime next to the standing canopy (lookdev `_fallen` models).
+✅ (artdirector 22 Dec) rounds 52–53: skillfeel x3 → gameplay.md (direction approved, video needed; P26–P29 on tracker); facecustom_kit_r7 → charart.md (slim near 8/10; other builds rejected); hairline → hairkit.md

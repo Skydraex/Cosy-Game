@@ -48,18 +48,18 @@ crops/fish/bars, fountain water. REJECTED: faces (round 4: eyes/mouth/brows/hair
 
 **ENV_BRIEF.md adopted as binding 20 Dec 19:55** (STYLE_GUIDE §12a.2). Environment shots are scored on its §8 12-point checklist with the gameplay camera, Forward+, player in frame.
 
-## OWNER PLAYTEST v0.1 TRACKER (P1–P25, team/PLAYTEST_FEEDBACK_v0.1.md). Closed only on a Forward+ shot with the player in frame (or producer-confirmed test for gameplay items).
+## OWNER PLAYTEST v0.1 TRACKER (P1–P29, team/PLAYTEST_FEEDBACK_v0.1.md). Closed only on a Forward+ shot with the player in frame (or producer-confirmed test for gameplay items).
 | # | issue | owner team | art gate? | status | evidence |
 |---|---|---|---|---|---|
 | P1 | slim body: face mesh falls to the floor | facecustom + eye&face | yes | **Face attached on all 5 builds under Forward+ (r50)**; keep open until seen in a walk frame and the creator | r50_eyekit_7_godot_fp_3m_WIP.png |
-| P2 | sturdy body: dress waist warped | wardrobe | yes | **STILL BROKEN under Forward+ (r50):** sweater pinched at the waist on sturdy, soft/elder and child builds | r50_eyekit_7_godot_fp_3m_WIP.png |
+| P2 | sturdy body: dress waist warped | wardrobe | yes | STILL BROKEN in r50 and r52 frames; root cause found (slim-baked clips on other builds), retarget written, awaiting its Forward+ check | r52_facecustom_kit_r7_defaults_vs_bust.png |
 | P3 | creator preview keeps moving | UI | check | OPEN | — |
 | P4 | black sketch lines from sun / around valley | lookdev + world | yes | OPEN | — |
 | P5 | can move while lying in bed | farm/player | no | OPEN (lie-down pose itself rejected in r46) | r46_housing_v5_anchor_lie.png |
 | P6 | movement too bouncy | movement | yes (movement_1) | IN PROGRESS: stills show level hips, turn lean, tucked jump (r45); needs video + gameplay camera; idle stance/arms stiff | r45_movement_1.png |
 | P7 | instanced home plots + visit board | home plots | yes (plot look) | OPEN | — |
 | P8 | world a little bare (animals fine) | world/wildlife | yes | OPEN | — |
-| P9 | hair clips through hats; bald patches | hair + wardrobe | yes | OPEN (seen in r19/r25 facecustom sheets) | — |
+| P9 | hair clips through hats; bald patches | hair + wardrobe | yes | OPEN: scalp wedge at the parting on every build under Forward+ (r52); hats not yet shown | r52_facecustom_kit_r7_defaults_vs_bust.png |
 | P10 | quests stop after farm placed | quests | no | OPEN | — |
 | P11 | X close button does nothing | UI | no | OPEN | — |
 | P12 | floating lights (trading post) | social + world | yes | OPEN | — |
@@ -76,6 +76,10 @@ crops/fish/bars, fountain water. REJECTED: faces (round 4: eyes/mouth/brows/hair
 | P23 | stuck in water; unstuck button; auto shore teleport | movement + world + water | check (shore slopes) | OPEN | — |
 | P24 | wisp path into water | events | no | OPEN | — |
 | P25 | water shows squares; massive overhaul | water | yes (water_1_*) | **FIXED in Forward+ (verified round 36)**; polish open (reflection, night, top-down glint, waterfall edges) | r36_water_1_sunset.png, r36_water_1_shore.png (before: r36_water_1_before_fp_shore.png) |
+| P26 | gathering/fishing animations need much more work | skill-feel | yes | IN PROGRESS (r52): direction approved, video needed | r52_skillfeel_*.png |
+| P27 | fishing catch: show the fish in hand, no card | skill-feel | yes | IN PROGRESS (r52): beat right; fish not visible, glow covers face | r52_skillfeel_fish_catch.png |
+| P28 | tree cutting: real reactions and fall | skill-feel | yes | IN PROGRESS (r52): hinge fall + stump; no hit reaction, canopy pops into balls | r52_skillfeel_chop.png |
+| P29 | node health bar, tool strength | skill-feel + UI | yes | IN PROGRESS (r52): bar present on tree and rock; position/linger fixes | r52_skillfeel_chop.png, r52_skillfeel_mine.png |
 | Face expression keys (round 7) | eye&face specialist | 14/16 APPROVED (Cycles) | r44_eyekit_7_expressions.png | open: look_u grey pupil, look_d pupil size, blink lid wrinkles, lumpy teeth edge |
 | Water overhaul v1 (Forward+) | water | **SHADER APPROVED** (round 36) | r36_water_1_sunset.png, r36_water_1_shore.png, r36_water_1_pond.png | rejected frames: night (flat), top (glint blob, pin sparkles), waterfall (box sides). Add far-bank/sky reflection, wider shore foam, wet-sand band |
 
@@ -85,7 +89,7 @@ crops/fish/bars, fountain water. REJECTED: faces (round 4: eyes/mouth/brows/hair
 | Lookdev v2_5 Forward+ set | lookdev | **APPROVED under Forward+:** grand fountain, plaza kit vignette, oak, birch, scenery_broadleaf_a, scenery_fir, icon sign, mirror, lantern row. REJECTED: short fir, Hearth Gate (too close to owner ref_24 silhouette: redesign as stone arch + gatehouse). Willow near | r42_env_v2_5_fp_plaza_fountain.png, r42_env_v2_5_fp_plaza_golden.png, r42_env_v2_5_fp_trees_contact.png, r42_env_v2_5_fp_props_contact.png, r42_env_v2_5_fp_home_gate.png | blossom dither under Forward+, dark cores, one-tone canopies, oak height |
 | Props v4 (bars, crystals, gems, insects) | art | bars, crystals, cut gems, starheart(tweak) APPROVED (Cycles); strawberry near; insects REJECTED | r40_art_v4_1_props.png, r38_art_v3_3_wings_strawberry.png | strawberry leaf cap; starheart ring; hex-slab insect wings |
 | Merchant wagon | props | **Model APPROVED (Cycles)**; Forward+ with player pending | r48_props_v5_merchant_wagon.png | polish: canvas bumps, tile-like trim, scratch lines |
-| Kit head in Godot Forward+ | eye&face + facecustom | REJECTED (round 50), one blocker | r50_eyekit_7_godot_fp_close_WIP.png, r50_eyekit_7_godot_fp_3m_WIP.png | brows, lips, blush, lashes now present; **iris blank (no colour/pupil)**; thin liner; scalp notch at parting; collar fragments |
+| Kit head in Godot Forward+ | eye&face + facecustom | **Slim: NEAR, 8/10 (round 53), iris fixed.** Sturdy/elder/child REJECTED | r52_facecustom_kit_r7_defaults_vs_bust.png | slim: grey pupil, pale iris, wide-lens close-up, thin liner; other builds: W-shaped mouth, stretched faces; scalp wedge at parting; collar holes |
 | Hair sway in Godot (long waves chunky, braids v2) | hairkit | APPROVED (compat, direction) | r45_hairkit_9_sway_ingame_long_waves.png, r45_hairkit_9_sway_ingame_braids.png | crown facets on long waves; Forward+ sheet on new head still needed (P9) |
 | Hair shader under Forward+ | hairkit | REJECTED (seen in r46 interior) | r46_housing_v5_starter_interior_2.png | flat neon orange banded slabs; compat version is fine |
 | Smithy interior + exterior | interiors | IN PROGRESS (near) round 47 | r47_interiors_smithy_1_forge.png, r47_interiors_smithy_4_exterior.png | lit and coloured like the cottage: needs forge-lit mood, soot, stone floor, dressing, real fire; exterior roof flat maroon with flared corners (too close to ref_24 style), floating light blob |

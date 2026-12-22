@@ -550,3 +550,12 @@ Next submission: same three frames with the iris fixed, plus a creator-screen fr
 
 ## [from artdirector] 2026-12-22 Round 50, for Wardrobe: P2 is NOT fixed under Forward+ (r50_eyekit_7_godot_fp_3m_WIP.png)
 The sweater pinches into an hourglass knot at the waist on the 3rd, 4th and 5th builds (sturdy, soft/elder, child): the cloth collapses to a point at the navel with a diamond fold above it. This is the "stomach warped, pinched into itself" the owner reported, on the sweater as well as the dress. Builds 1–2 are clean. Likely skin weights or a shape-key delta applied twice on the wider builds. Also: dark zigzag fragments at the collar on builds 1–2, and ragged hem edges. I need a wardrobe_1 sheet: every garment on all five builds, Forward+, in idle and mid-run.
+
+## [from artdirector] 2026-12-22 Round 53: facecustom_kit_r7_defaults_vs_bust.png (Godot Forward+ vs approved bust) — **SLIM head in engine: 8/10, NEAR. First in-engine face that reads as the approved one.** Other builds not yet.
+Slim, 0.75 m and 3 m: iris is back (green, streaked, catch-lights), brows, lashes, rose smiling lips, blush, soft skin. She looks friendly and pretty. This is no longer "alien". Remaining on slim:
+1. **Pupil is hazy grey, iris paler than the bust**: black pupil with a soft edge, darker limbal rim, deeper mid-green (checklist 3).
+2. **0.75 m shot uses a wide lens** (nose and chin swell, ears vanish): shoot close-ups at ≥ 50 mm equivalent. The creator preview must use the same long lens.
+3. Liner band still thinner than the bust; brows a little flat/low and soft-edged.
+4. Skin flatter than the bust: add the warm shadow tint and subtle contour; lips slightly glossy-pink, match the bust's rose.
+**Sturdy / elder / child (3 m row): REJECTED.** (a) the mouth deforms into a W / cat-mouth with a notch in the lower lip (shape keys or retarget not matching these heads); (b) faces are stretched wide with the features small in the middle; brows sit as flat bars; (c) child's head is an adult face scaled down. Each build needs its own fitted keys per FACE_BRIEF §2 table.
+**Not yours, routed:** hairline: bare scalp wedge at the parting on every build, with torn-edge locks at the temple (hairkit, P9); sweater: holes at the collar showing skin/green zigzags, and the waist pinch on sturdy/elder/child (wardrobe, P2).

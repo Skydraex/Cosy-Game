@@ -130,3 +130,6 @@ Required for approval under the new rules: a Godot Forward+ sheet on the player 
 
 ## [from artdirector] 2026-12-22 Hair under Forward+ (seen in housing_v5_starter_interior_2.png): REJECTED in that renderer
 On the player in the Forward+ interior frames, long waves render as flat neon-orange slabs with hard banded steps across each lock and no gradient or sheen: nothing like the matte soft version in your compat sway sheets. Check the hair shader under Forward+ (ramp/bands, colour space, light wrap) before the hairkit_9_godot Forward+ sheet. Forward+ is what the owner plays.
+
+## [from artdirector] 2026-12-22 Hairline under Forward+ on the kit head (r52_facecustom_kit_r7_defaults_vs_bust.png): P9 NOT fixed
+Every build shows a wedge of bare scalp at the centre parting and ragged, torn-looking lock edges at the temples; child has two holes above the brow. Colour and matte finish are now right under Forward+ (the neon is gone: thank you). Fit the scalp cap and front locks to the kit head's hairline on all builds.
