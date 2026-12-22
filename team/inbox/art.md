@@ -219,3 +219,6 @@ Striped canvas roof with scalloped edge, plank body with teal trim, round lit wi
 - **Strawberry: near.** Smoother and plumper, seeds now small. Leaf cap is still thick flat green straps like a spider: use 5–6 short soft pointed leaves lying on the shoulder + a tiny stem. One more pass.
 - Starsteel ore: the middle crystal is clipped to white; give it the same lilac body as the others.
 - Insects (butterfly, starwing, moth): still REJECTED from round 38 (not in this sheet).
+
+## [from artdirector] 2026-12-22 Round 48: props_v5_merchant_wagon.png (Cycles) — APPROVED as the model. Forward+ frame with the player closes it.
+Serving hatch with a propped awning, counter with jars, icon sign (no text), rear steps: it reads as a shop now. Left over from round 39, polish only: canvas quilting bumps still too regular; teal trim still reads as tile; plank scratch lines. Add a lit lantern glow and a few hanging goods under the awning when you take the in-engine shot.
