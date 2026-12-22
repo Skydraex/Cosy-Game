@@ -25,6 +25,7 @@ var _target_height := 1.0
 var show_pedestal := true
 var _face_t := 0.0            # 0 = full body framing, 1 = face close-up (creator Face/Makeup tabs)
 var _face_tween: Tween
+var _env: Environment
 var zoom := 1.0:
 	set(v):
 		zoom = clampf(v, 0.7, 1.6)
@@ -78,6 +79,7 @@ func _build_stage() -> void:
 	var root := Node3D.new()
 	viewport.add_child(root)
 	var env := Environment.new()
+	_env = env
 	env.background_mode = Environment.BG_CLEAR_COLOR
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	env.ambient_light_color = Color("d9d2ee")
@@ -200,20 +202,32 @@ func _place_camera() -> void:
 	var d := _cam_dist / zoom
 	var pos := Vector3(0, _cam_height, d)
 	var look := Vector3(0, _target_height * 0.92, 0)
+	var fov := 30.0
 	if _face_t > 0.0:
+		# facecustom (AD round 51-53): eye level, long lens (portrait), head + shoulders. Never from below.
 		var hy := _face_height()
-		var fpos := Vector3(0, hy + 0.05, 1.05 / zoom)      # at/just above eye level, head + shoulders (never from below)
-		var flook := Vector3(0, hy - 0.045, 0)
+		var fpos := Vector3(0, hy + 0.02, 2.3 / zoom)
+		var flook := Vector3(0, hy - 0.035, 0)
 		var t := smoothstep(0.0, 1.0, _face_t)
 		pos = pos.lerp(fpos, t)
 		look = look.lerp(flook, t)
+		fov = lerpf(30.0, 14.0, t)
+	camera.fov = fov
 	camera.position = pos
 	camera.look_at(look)
+	if _env: _env.tonemap_exposure = lerpf(0.80, 0.66, smoothstep(0.0, 1.0, _face_t))   # close-up: skin fills the frame, keep it off white
 
-## Eye-line height of the previewed character (pivot space), for the face close-up.
+## Eye-line height of the previewed character (pivot space), for the face close-up: the eyeball meshes when present.
 func _face_height() -> float:
-	if model and model.has_method("head_position") and model.is_inside_tree():
-		return pivot.to_local(model.head_position()).y + 0.09
+	if model and model.is_inside_tree():
+		for n in model.find_children("Eye*", "MeshInstance3D", true, false):
+			var mi := n as MeshInstance3D
+			if mi.mesh == null or not mi.visible: continue
+			var sk := mi.get_node_or_null(mi.skeleton) as Skeleton3D
+			var y := mi.mesh.get_aabb().get_center().y           # bind space = skeleton space for skinned parts
+			return pivot.to_local((sk.global_transform if sk else mi.global_transform) * Vector3(0, y, 0)).y
+		if model.has_method("head_position"):
+			return pivot.to_local(model.head_position()).y + 0.09
 	return _target_height * 1.72
 
 ## Zoom the camera to the face (Face / Makeup tabs) or back to the full body. Animated.

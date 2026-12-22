@@ -380,12 +380,14 @@ static func apply(root: Node, appearance: Dictionary) -> void:
 					sm.set_shader_parameter("use_vertex_color", vcol)
 					sm.set_shader_parameter("roughness", 0.56 + 0.10 * deep)
 					sm.set_shader_parameter("specular", 0.35 - 0.08 * deep)
-					sm.set_shader_parameter("sheen_tint", 0.6 + 0.35 * deep)
+					sm.set_shader_parameter("sheen_tint", minf(0.6 + 0.5 * deep, 1.0))
 					sm.set_shader_parameter("shadow_tint", Color(0.78, 0.70, 0.86).lerp(Color(1.0, 0.66, 0.66), deep))   # lavender -> warm plum-brown
 					sm.set_shader_parameter("shadow_lift", 0.08 + 0.30 * deep)
+					sm.set_shader_parameter("lit_floor", 0.26 * smoothstep(0.35, 1.0, deep))
+					sm.set_shader_parameter("rim_amount", 0.15 * (1.0 - 0.7 * deep))
 					sm.set_shader_parameter("vc_amount", 0.45 * (1.0 - deep))
 					sm.set_shader_parameter("sss_color", Color("e06a4e").lerp(Color("b8452e"), deep))
-					sm.set_shader_parameter("spec_soft", 0.07 - 0.025 * deep)   # deeper tones: a touch more sheen, never ashy
+					sm.set_shader_parameter("spec_soft", 0.07 - 0.05 * deep)   # deeper tones: a touch more sheen, never ashy
 					var face_on := head and not fr.is_empty() and not nm.begins_with("Eye")
 					sm.set_shader_parameter("use_face", face_on)
 					sm.set_shader_parameter("vc_value_only", 1.0 if face_on and not kit else 0.0)   # kit lids/head carry painted tints in vertex colour

@@ -181,10 +181,10 @@ void face_makeup(vec2 p, inout vec3 col, inout float shine, inout vec3 emit) {
 		} else if (shadow_style == 4) {                                               // halo: colour at both ends, bright pop in the centre
 			m = lidm;
 			m2 = lidm * exp(-pow(u / 0.40, 2.0));
-		} else if (shadow_style == 5) {                                               // outer V: soft wedge from the outer lash line up toward the brow tail
-			float uo = smoothstep(0.05, 0.85, u);
-			float top = mix(0.22, 0.95, uo);                                          // wedge opens toward the outer corner
-			m = uo * smoothstep(-0.08, 0.03, dv) * (1.0 - smoothstep(top * 0.55, top, dv)) * (1.0 - smoothstep(1.15, 1.55, u)) * 0.85;
+		} else if (shadow_style == 5) {                                               // outer V: lid colour deepening outward + a short soft lift past the corner
+			float lift = (1.0 - smoothstep(0.0, 0.30, length(vec2((u - 1.08) * 0.75, dv - 0.20)))) * 0.45;
+			m = max(lidm * smoothstep(-0.1, 0.9, u), lift) * 0.6;
+			c1 = mix(shadow_col.rgb, col, 0.25);                                      // sheer: tinted by the skin under it, never a dark patch
 		} else if (shadow_style == 6) { m = lower; }                                  // lower smudge only
 		else if (shadow_style == 7) {                                                 // gradient: colour 1 inner -> colour 2 outer, up to the brow
 			m = high * (1.0 - smoothstep(-0.5, 0.5, u));

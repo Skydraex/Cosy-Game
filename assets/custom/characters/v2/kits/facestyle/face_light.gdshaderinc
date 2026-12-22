@@ -9,6 +9,7 @@ uniform float wrap : hint_range(0.0, 1.0) = 0.4;
 
 uniform float shadow_lift : hint_range(0.0, 0.5) = 0.08;   // shadow-side lift (more, and warm plum, on deep tones: never black)
 uniform float sheen_tint : hint_range(0.0, 1.0) = 0.6;      // how much the sheen takes the skin hue
+uniform float lit_floor : hint_range(0.0, 0.5) = 0.0;     // minimum diffuse on the shadow side (deep tones: sockets / nose sides never go near-black)
 uniform float spec_soft : hint_range(0.0, 1.0) = 0.10;   // peak of the broad skin sheen (deeper tones get a little more)
 
 void face_light(vec3 N, vec3 L, vec3 V, vec3 lc, float att, float rough, float spec, vec3 alb,
@@ -17,7 +18,7 @@ void face_light(vec3 N, vec3 L, vec3 V, vec3 lc, float att, float rough, float s
 	float nw = clamp((ndl + wrap) / (1.0 + wrap), 0.0, 1.0);
 	// soft wide terminator, but the lit side still rolls off like Lambert so several lights never stack to white
 	float d = smoothstep(0.0, 0.6, nw) * mix(0.52, 0.82, clamp(ndl, 0.0, 1.0));
-	float lit = d * att;
+	float lit = max(d * att, lit_floor * smoothstep(-0.9, 0.2, ndl));
 	vec3 c = lc / PI;
 	dl += c * lit;
 	dl += c * (1.0 - smoothstep(0.0, 0.6, nw) * att) * shadow_tint.rgb * shadow_lift;   // lavender lift, not grey

@@ -36,7 +36,7 @@ func _ready() -> void:
 	add_child(cam)
 	cam.current = true
 	var bodies := ["slim", "sturdy", "elder", "child"]
-	var presets := ["rosebud", "maple", "willow", "juniper"]
+	var presets := ["rosebud", "maple", "poppy", "juniper"]
 	var models := []
 	for i in bodies.size():
 		var a := CharacterModel.default_appearance()
@@ -64,6 +64,28 @@ func _ready() -> void:
 		var h: float = models[i].head_position().y + 0.06
 		await _shot(Vector3(models[i].position.x, h, 3.0), Vector3(models[i].position.x, h - 0.02, 0), 9.0, "_3m_%s" % bodies[i])
 	await _shot(Vector3(0, 1.3, 8.0), Vector3(0, 0.95, 0), 20.0, "_8m")
+	# creator preview on the kit head (same renderer as the game)
+	for m in models: m.visible = false
+	var layer := CanvasLayer.new()
+	add_child(layer)
+	var bg := ColorRect.new()
+	bg.color = Color("f3e6d2")
+	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
+	layer.add_child(bg)
+	var ed := UiCharacterEditor.new("wardrobe")
+	var ea := CharacterModel.default_appearance()
+	ea.body = "slim"; ea.hair = "ca_hk_long_waves"; ea.hat = "none"; ea.eye_color = "#2e8049"
+	ed.appearance = FaceStyle.with_preset(ea, "maple") if makeup else ea
+	ed.set_anchors_preset(Control.PRESET_FULL_RECT)
+	ed.offset_left = 40; ed.offset_top = 30; ed.offset_right = -40; ed.offset_bottom = -30
+	layer.add_child(ed)
+	await get_tree().create_timer(0.5).timeout
+	ed._select_tab("face")
+	await get_tree().create_timer(1.5).timeout
+	await RenderingServer.frame_post_draw
+	get_viewport().get_texture().get_image().save_png(out + "_creator.png")
+	print("[facekit] saved ", out + "_creator.png")
+	layer.queue_free()
 	var bad := 0
 	for m in models:
 		for n in m.find_children("HeadKit", "MeshInstance3D", true, false): bad += 0 if (n as MeshInstance3D).mesh.get_surface_count() > 0 else 1
