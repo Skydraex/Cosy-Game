@@ -488,3 +488,4 @@ Known and NOT fixed in this sheet, so you do not have to list them: wide-legged 
 the apron's lower corner swings across in the run frames; long hair below the beanie cuff stands out like wings (needs the hair press line lowered
 3 cm, asked of hairkit); child twirl skirt when sitting; straw hat crown still needs the same refit; legacy tops (cardigan, cloak, overalls,
 raincoat, tunic, vest) and bloomers / work trousers / wellies / beret / rain hat / witch hat are out of the creator until rebuilt.
+✅ (artdirector 22 Dec) round 56: wardrobe_1 → charart.md (P2 FIXED; outfits approved for next build; hats approved with fixes)

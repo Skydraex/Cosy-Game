@@ -41,7 +41,7 @@ crops/fish/bars, fountain water. REJECTED: faces (round 4: eyes/mouth/brows/hair
 | Hair material in Godot | hairkit+lookdev | REJECTED in-engine | r19_facecustom_1_presets.png | edge streaks, bald hairline patch, no sheen (Cycles approvals stand) |
 | Starter interior v5 (furnished, eye height) | housing | **APPROVED for the playtest under Forward+ with player in frame** (round 46) | r46_housing_v5_starter_interior_2.png (prettier no-player version: r38_housing_v5_starter_interior_2.png) | Forward+ washes the fabrics pale; lie-down anchor rejected (face-down, diagonal, boots on; bed too short); sit anchor near |
 | Hair sway in Godot (long curls) | hairkit | **APPROVED in-engine** | r31_hairkit_7_sway_ingame_long_curls.png | cap back-swing, face collision; hair material reads matte here (good) |
-| Player outfit in Godot (dress + apron) | charart/player | REJECTED in-engine | r31_hairkit_7_sway_ingame_long_curls.png | leg clips through skirt, jagged apron/collar edges, flat fabric, stiff arms |
+| Player outfits in Godot (sweater set, dress + apron) | wardrobe | **APPROVED for the next build under Forward+ (round 56)** | r56_wardrobe_1.png | stiff apron/skirt in run and jump, flat fabric read, builds look alike, hat row on old face |
 | Hair sway in Godot (braided pigtails) | hairkit | APPROVED in-engine (2 fixes) | r32_hairkit_7_sway_ingame_braids.png | last-joint hook kink; braid crosses the face on sharp turns |
 | Plaza vignette v2_3 (Godot) | lookdev | Direction APPROVED (best env frame yet); NOT final | r33_env_v2_3_plaza_golden_godot.png, r33_env_v2_3_plaza_close_godot.png | needs Forward+ + player for scale, grass/terrain, sky clouds, bigger fountain + trees, building scale check |
 | Buildings rollout v2_3 (Godot) | lookdev | Direction APPROVED for general store, blacksmith, florist; scale UNVERIFIED | r33_env_v2_3_buildings_godot.png, r33_env_v2_3_general_store_godot.png | no player in frame; black debug text on ground; single-storey eaves look low |
@@ -52,14 +52,14 @@ crops/fish/bars, fountain water. REJECTED: faces (round 4: eyes/mouth/brows/hair
 | # | issue | owner team | art gate? | status | evidence |
 |---|---|---|---|---|---|
 | P1 | slim body: face mesh falls to the floor | facecustom + eye&face | yes | Face attached on all 5 builds under Forward+ (r50, r52, r54); close on a walking frame + creator screen | r54_eyekit_8_godot_fp.png |
-| P2 | sturdy body: dress waist warped | wardrobe | yes | STILL BROKEN in r50 and r52 frames; root cause found (slim-baked clips on other builds), retarget written, awaiting its Forward+ check | r52_facecustom_kit_r7_defaults_vs_bust.png |
+| P2 | sturdy body: dress waist warped | wardrobe | yes | **FIXED, verified under Forward+ on slim/sturdy/elder/child, idle + run (round 56)** | r56_wardrobe_1.png |
 | P3 | creator preview keeps moving | UI | check | OPEN | — |
 | P4 | black sketch lines from sun / around valley | lookdev + world | yes | OPEN | — |
 | P5 | can move while lying in bed | farm/player | no | OPEN (lie-down pose itself rejected in r46) | r46_housing_v5_anchor_lie.png |
 | P6 | movement too bouncy | movement | yes (movement_1) | IN PROGRESS: stills show level hips, turn lean, tucked jump (r45); needs video + gameplay camera; idle stance/arms stiff | r45_movement_1.png |
 | P7 | instanced home plots + visit board | home plots | yes (plot look) | OPEN | — |
 | P8 | world a little bare (animals fine) | world/wildlife | yes | OPEN | — |
-| P9 | hair clips through hats; bald patches | hair + wardrobe | yes | OPEN: scalp wedge at the parting on every build under Forward+ (r52); hats not yet shown | r52_facecustom_kit_r7_defaults_vs_bust.png |
+| P9 | hair clips through hats; bald patches | hair + wardrobe | yes | IN PROGRESS: beanie + cap sit correctly with no hair through the crown (r56); bald wedge at the parting without hats still open (r54) | r56_wardrobe_1.png, r54_eyekit_8_godot_fp.png |
 | P10 | quests stop after farm placed | quests | no | OPEN | — |
 | P11 | X close button does nothing | UI | no | OPEN | — |
 | P12 | floating lights (trading post) | social + world | yes | OPEN | — |

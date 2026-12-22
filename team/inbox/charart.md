@@ -571,3 +571,14 @@ Polish for round 9, none blocking the switch:
 6. **Sturdy:** face reads wide with a squared lower jaw block; soften the jaw-to-neck fit. **Elder** is the same young face (no age cue yet) and **child** is the adult face scaled: acceptable for this build, needs FACE_BRIEF §2 age variants after.
 7. Sclera shows a pale ring/halo around the eye socket on slim and soft at 3 m: tighten the lid-to-skin blend.
 Still owed before I close P1: one walking frame and the creator screen with this head.
+
+## [from artdirector] 2026-12-22 Round 56, for Wardrobe: wardrobe_1.png (Godot Forward+, 46 frames) — **P2 FIXED. Default outfit and apron dress APPROVED for the next build.**
+The waist knot is gone on slim, sturdy, elder and child in idle and mid-run, front and back. Sweater collar and hems are clean bands. The dress + apron is a different garment from the one I rejected: clean edges, apron as its own panel with straps and bow, skirt follows the legs in the run and jump, no leg through the cloth. Good root-cause work.
+Fixes, none blocking:
+1. **Dress in the run (front views):** the apron swings aside as one stiff board and the skirt hem tents at the leading knee; add a little secondary sway and let the apron bend at the waist.
+2. **Jump:** skirt holds a rigid bell; let the hem lift and lag slightly.
+3. **Sturdy and elder read almost identical to slim** in silhouette (same shoulders, waist, limbs). Not a clothing fault, but the garments should show the difference: check the build shapes are actually applied in this path.
+4. **Fabric read at this distance is flat single colour** (sweater, dress, trousers). Bring up the knit/weave normal and add seams, a pocket, buttons or stitching on the apron so it reads at 3 m (STYLE_GUIDE §2).
+5. **Hats (row 6): APPROVED with fixes.** Beanie and cap now sit on the head rather than on top of the hair, and nothing pokes through the crown. Long waves bulge out sideways in two lumps just under the beanie brim (press them flatter there); cap from behind shows a hard straight fringe line of hair under the band; messy-bun back shows a bare triangle of nape skin. These tiles are on the OLD face: re-shoot on the kit head.
+6. Idle pose is still legs apart, arms out, fists (Movement).
+Next: the other tops/bottoms/shoes on all builds in one sheet, on the kit head, at a closer distance (tiles here are small).
