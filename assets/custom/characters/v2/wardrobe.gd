@@ -196,3 +196,55 @@ static func _texture(path: String) -> Texture2D:
 	if path == "": return null
 	if not _tex.has(path): _tex[path] = load(path) if ResourceLoader.exists(path) else null
 	return _tex[path]
+
+
+# ---------------------------------------------------------------------------------------------- cloth sway
+const ClothSpringScript := preload("res://assets/custom/characters/v2/cloth_spring.gd")
+
+## Copies a garment's Cloth_* chain bones (see cloth_spring.gd) from its GLB instance onto the character skeleton, or
+## updates their rests. Call BEFORE binding the garment mesh. Returns the bone names.
+static func add_cloth_bones(skeleton: Skeleton3D, inst: Node) -> PackedStringArray:
+	var names := PackedStringArray()
+	var src: Skeleton3D = null
+	for n in inst.find_children("*", "Skeleton3D", true, false):
+		src = n
+		break
+	if src == null: return names
+	for i in src.get_bone_count():
+		var nm := src.get_bone_name(i)
+		if not nm.begins_with("Cloth_"): continue
+		var p := src.get_bone_parent(i)
+		var pidx := skeleton.find_bone(src.get_bone_name(p)) if p >= 0 else -1
+		if pidx < 0: continue
+		var idx := skeleton.find_bone(nm)
+		if idx < 0:
+			idx = skeleton.get_bone_count()
+			skeleton.add_bone(nm)
+		if skeleton.get_bone_parent(idx) != pidx: skeleton.set_bone_parent(idx, pidx)
+		skeleton.set_bone_rest(idx, src.get_bone_rest(i))
+		skeleton.reset_bone_pose(idx)
+		names.append(nm)
+	return names
+
+## One ClothSpring per skeleton, simulating the chains of the VISIBLE garments (meta "cloth_bones" on their meshes).
+static func update_cloth_spring(skeleton: Skeleton3D, part_nodes: Dictionary, enabled := true) -> void:
+	var bones := PackedStringArray()
+	for cat in part_nodes:
+		for n in part_nodes[cat]:
+			if n is MeshInstance3D and (n as MeshInstance3D).visible and n.has_meta("cloth_bones"):
+				for b in (n.get_meta("cloth_bones") as PackedStringArray):
+					if not bones.has(b): bones.append(b)
+	var old = skeleton.get_node_or_null("ClothSpring")      # untyped: chain_bones is a script property
+	if old and (bones.is_empty() or old.chain_bones != bones):
+		skeleton.remove_child(old)
+		old.queue_free()
+		old = null
+		for i in skeleton.get_bone_count():
+			if skeleton.get_bone_name(i).begins_with("Cloth_"): skeleton.reset_bone_pose(i)
+	if bones.is_empty() or old != null: return
+	var s = ClothSpringScript.new()
+	s.name = "ClothSpring"
+	s.chain_bones = bones
+	s.active = enabled
+	skeleton.add_child(s)
+

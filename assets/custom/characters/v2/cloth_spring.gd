@@ -1,0 +1,155 @@
+## Hearthvale wardrobe: sway for skirts and aprons (no class_name; preload).
+##   Garment GLBs with a hanging part carry chains Cloth_<id>_<kk>_1 (weighted, head on the waist ring, parented to Hips)
+##   and Cloth_<id>_<kk>_2 (unweighted end bone on the hem ring). Wardrobe.add_cloth_bones() copies them onto the
+##   character's skeleton before the mesh is bound; Wardrobe.update_cloth_spring() attaches this modifier.
+## Verlet in WORLD space with fixed 1/60 s steps, like hair_spring.gd: each hem point is pulled back to where it hangs
+## when the hips carry it rigidly, keeps its length, lags the body's travel (a running skirt trails, a jump lifts the
+## hem and it settles on landing) and is pushed out of thigh and shin capsules so a stride lifts the cloth instead of
+## going through it. The garment weights keep 40-60 % on the legs, so the sway rides on top of the leg-following shape.
+extends SkeletonModifier3D
+
+const STEP := 1.0 / 60.0
+const MAX_STEPS := 4
+
+var stiffness := 2.2          # pull back to the hanging shape (per 1/60 s, scaled like hair_spring)
+var drag := 0.18
+var gravity := 0.6
+var inertia := 0.45           # share of the body's travel the hem does NOT feel (0 = full lag)
+var max_angle := deg_to_rad(32.0)
+var clearance := 0.03         # cloth distance kept from the leg capsules (slim metres, scaled with the legs)
+var chain_bones: PackedStringArray = PackedStringArray()
+var swing_deg := 0.0
+
+var _chains: Array = []       # [{b1, len (skel units), off_tip (Hips... rest-relative tip in b1 parent space), p, prev}]
+var _caps: Array = []         # [[bone_a, bone_b, radius]]
+var _ready_sim := false
+var _acc := 0.0
+var _prev_origin := Vector3.ZERO
+var _has_prev := false
+
+
+func configure(t: Dictionary) -> void:
+	for k in ["stiffness", "drag", "gravity", "inertia", "clearance"]:
+		if t.has(k): set(k, float(t[k]))
+	if t.has("max_angle_deg"): max_angle = deg_to_rad(float(t.max_angle_deg))
+	_ready_sim = false
+
+
+func reset() -> void:
+	_ready_sim = false
+
+
+func _setup(sk: Skeleton3D) -> void:
+	_chains.clear()
+	_caps.clear()
+	var u := 1.0
+	var lu := sk.find_bone("LeftUpperLeg")
+	var ll := sk.find_bone("LeftLowerLeg")
+	if lu >= 0 and ll >= 0:
+		u = clampf(sk.get_bone_global_rest(lu).origin.distance_to(sk.get_bone_global_rest(ll).origin) / 0.43, 0.5, 1.4)
+	for side in ["Left", "Right"]:
+		var a := sk.find_bone(side + "UpperLeg")
+		var b := sk.find_bone(side + "LowerLeg")
+		var c := sk.find_bone(side + "Foot")
+		if a >= 0 and b >= 0: _caps.append([a, b, (0.072 + clearance) * u])
+		if b >= 0 and c >= 0: _caps.append([b, c, (0.052 + clearance) * u])
+	for i in sk.get_bone_count():
+		var nm := sk.get_bone_name(i)
+		if not (nm.begins_with("Cloth_") and nm.ends_with("_1")): continue
+		if not chain_bones.is_empty() and not chain_bones.has(nm): continue
+		var tip := sk.find_bone(nm.trim_suffix("_1") + "_2")
+		if tip < 0: continue
+		var head_r := sk.get_bone_global_rest(i).origin
+		var tip_r := sk.get_bone_global_rest(tip).origin
+		_chains.append({"b1": i, "tip": tip, "len": head_r.distance_to(tip_r), "p": Vector3.ZERO, "prev": Vector3.ZERO})
+	_acc = 0.0
+	_has_prev = false
+	_ready_sim = not _chains.is_empty()
+	var xf := sk.global_transform
+	for c in _chains:
+		var t := _target(sk, c)
+		c.p = xf * t[1]
+		c.prev = c.p
+
+
+## [head, tip] in skeleton space when the chain follows its parent rigidly.
+func _target(sk: Skeleton3D, c: Dictionary) -> Array:
+	var b: int = c.b1
+	var pg := sk.get_bone_global_pose(sk.get_bone_parent(b))
+	var g1 := pg * sk.get_bone_rest(b)
+	var g2 := g1 * sk.get_bone_rest(c.tip)
+	return [g1.origin, g2.origin, g1]
+
+
+static func _closest_on_segment(p: Vector3, a: Vector3, b: Vector3) -> Vector3:
+	var ab := b - a
+	var t := clampf((p - a).dot(ab) / maxf(ab.length_squared(), 1e-9), 0.0, 1.0)
+	return a + ab * t
+
+
+func _process_modification() -> void:
+	var sk := get_skeleton()
+	if sk == null: return
+	if not _ready_sim:
+		_setup(sk)
+		if not _ready_sim: return
+	var dt := clampf(get_process_delta_time(), 0.0, 0.1)
+	_acc += dt
+	var steps := int(_acc / STEP)
+	if steps > MAX_STEPS:
+		steps = MAX_STEPS
+		_acc = 0.0
+	else:
+		_acc -= steps * STEP
+	var xf := sk.global_transform
+	var inv := xf.affine_inverse()
+	var sc := xf.basis.get_scale().y
+	var g := Vector3(0, -gravity * sc, 0) * STEP * STEP
+	var travel := (xf.origin - _prev_origin) if _has_prev else Vector3.ZERO
+	_prev_origin = xf.origin
+	_has_prev = true
+	var snap := travel.length() > 1.5 * sc
+	var carry := travel * (1.0 - inertia)
+	var caps: Array = []
+	for cp in _caps:
+		caps.append([xf * sk.get_bone_global_pose(cp[0]).origin, xf * sk.get_bone_global_pose(cp[1]).origin, float(cp[2]) * sc])
+	var swing := 0.0
+	for c in _chains:
+		var t := _target(sk, c)
+		var head: Vector3 = xf * (t[0] as Vector3)
+		var tg: Vector3 = xf * (t[1] as Vector3)
+		var p: Vector3 = c.p
+		var prev: Vector3 = c.prev
+		if snap or not p.is_finite():
+			p = tg
+			prev = tg
+		else:
+			p += carry
+			prev += carry
+		for _s in steps:
+			var vel := (p - prev) * (1.0 - drag)
+			prev = p
+			p += vel + g
+			p += (tg - p) * (1.0 - exp(-stiffness * 8.0 * STEP))
+		var L: float = float(c.len) * sc
+		var td := (tg - head).normalized()
+		var cd := (p - head)
+		cd = cd.normalized() if cd.length_squared() > 1e-12 else td
+		var ang := td.angle_to(cd)
+		if ang > max_angle: cd = td.slerp(cd, max_angle / ang).normalized()
+		p = head + cd * L
+		for cp in caps:                      # legs push the hem out (twice: thigh then shin may hand it on)
+			var q := _closest_on_segment(p, cp[0], cp[1])
+			var v := p - q
+			var r: float = cp[2]
+			if v.length() < r:
+				p = q + (v.normalized() if v.length_squared() > 1e-10 else td) * r
+		cd = (p - head).normalized() if (p - head).length_squared() > 1e-12 else td
+		p = head + cd * L
+		c.p = p
+		c.prev = prev
+		swing = maxf(swing, td.angle_to(cd))
+		var rot := Quaternion(td, cd)
+		var g1: Transform3D = t[2]
+		sk.set_bone_global_pose(c.b1, Transform3D(Basis(rot) * g1.basis, g1.origin))
+	swing_deg = rad_to_deg(swing)
