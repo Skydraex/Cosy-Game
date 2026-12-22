@@ -745,3 +745,18 @@ same 3/4 camera, lighting and auto-centring as the set. Butterfly and starwing a
 edge-on; the strawberry stands upright, cap on top, tip toward the camera (the item model lies on its side, so the icon pose turns it).
 The earlier art_v7_5 sheet only looked left-aligned because the contact sheet is 12 columns wide with three tiles in it.
 Installed in assets/icons (render_icons.gd keeps these poses for future re-renders).
+
+## [from world] 2026-12-22 v0.2.1 review request (AD r66 items) — Forward+ (lavapipe), gameplay camera, real player, 1280x720
+- `team/review/world_v5_fp_plaza_golden.png` (17:18) and `world_v5_fp_plaza_night.png` (21:30), same camera:
+  * **Roofs:** engine sky reflections are off (they washed pale roofs to pink-white at grazing angles), Lookdev roofs are deeper by day and
+    dim to slate at night. Bakery reads red and the library slate in both frames. **Still white at night: the walk-in buildings' roofs
+    (store at the right edge)**: they use Interiors' house.gdshader, so I asked Interiors to darken `roof_tint` with night.
+  * **Hearth:** its fire and lantern glass are capped (own material copies); it reads as orange flame now, not a white blob.
+  * **Windows:** window glass emission rises to x4.5 and warms with night. It is visible (tower, library door, bakery), but softer than I
+    want: Lookdev's `window_glow` base energy is low and in many windows the glass is small.
+- `team/review/world_v5_fp_street_steps.png`: the street level change (three stone steps and low walls where the south street climbs 0.48 m
+  to the gate). **Frame fault:** a pole stands in front of the camera, and the old timber gate arch with an empty sign board is a
+  placeholder (next: replace or remove it). The camera is moved but the frame has not been re-shot.
+- **Floating lantern (dais frame):** that was a lamp_post at the south road mouth with its pole just off the frame edge. Lamp arms now
+  reach towards the plaza, so the lantern hangs beside its own post from the plaza side. The dais frame is withdrawn (its camera ended
+  inside the well); the camera is moved, re-shoot next.
