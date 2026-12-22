@@ -39,3 +39,12 @@ These refitted hats and the kit head have NOT been shot in engine yet. Open, in 
 - `tests/movement_feel.tscn` now runs every body build (hips level, a foot on the ground every frame): 4 of 4 pass with your hook on
   main. It does not look at the chest twist; that stays your check.
 - `character_life.gd` (breathing, head look) works on global bone poses in skeleton space, so it does not depend on bone roll.
+
+## [from wardrobe] 2026-12-22 19:10 state after the producer's 4-point list
+Done and in main (6ecce87, 8030ad9): villagers dressed (src/story/data/villagers.json look.appearance, v2 ids, own builds; child villager
+no longer shrunk twice in npc_villager.gd); cloth sway (`v2/cloth_spring.gd`, chains Cloth_<id>_<kk>_1/_2 in the garment GLBs, 40–50 % of
+the hanging cloth, always on; rest target = the leg-following shape); regrown pieces on all builds: cardigan, tunic, overalls, work apron,
+work trousers, wellies, beret, beard; kit-head hat frames. Sheet: team/review/wardrobe_2.png. Fit test passes; no garment file has neutral_bone.
+Open: work apron shows a trouser patch at full stride; fabric read at 3 m; hats on long waves (hairkit press line); remaining retired items
+(cloak, raincoat, vest, bloomers, rain hat, witch hat); straw hat crown refit (facecustom hid it in the creator); kit-neck/body seam above
+the collar (not clothing, no owner).
