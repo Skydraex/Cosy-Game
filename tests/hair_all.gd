@@ -14,10 +14,12 @@ func _ready() -> void:
 	var jobs: Array = []
 	if "look" in only:
 		var four := {"styles": "long_waves,braided_pigtails,shoulder_straight,long_curls", "kit_face": "1"}
+		var short := {"styles": "tousled_crop,side_part,pixie,swept_undercut", "colors": "#d0702e,#2a2321,#a0472a,#e8c473", "kit_face": "1"}
 		var other := {"styles": "swept_undercut,bob_fringe,messy_bun,curly_crop", "colors": "#b9b9c2,#4a2a1c,#b5482a,#2b1a14", "kit_face": "1"}
 		for v in [["look", four, {}], ["look2", other, {}], ["look_int", four, {"light": "interior"}],
 				["look_hats", four, {"hats": "ca_straw_hat,ca_beanie,ca_cap,ca_flower_crown"}],
-				["look2_hats", other, {"hats": "ca_beanie,ca_straw_hat,ca_bear_hat,ca_cap"}]]:
+				["look2_hats", other, {"hats": "ca_beanie,ca_straw_hat,ca_bear_hat,ca_cap"}],
+				["look3", short, {}], ["look3_hats", short, {"hats": "ca_beanie,ca_cap,ca_bandana,ca_straw_hat"}]]:
 			var d: Dictionary = (v[1] as Dictionary).duplicate()
 			d.merge(v[2])
 			d["out"] = out + "/" + String(v[0]) + ".png"
