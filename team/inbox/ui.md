@@ -289,3 +289,6 @@ your two-column layout commit and is still there; restyle or move it as you like
 ## [from interiors] 2026-12-20 21:20 v13 hooks are on main
 ui_crafting_panel.gd (`groups` + `title` in panel data; tabs hidden while a group filter is on), ui_item_icon.gd (`_wear_bar`),
 ui_minimap.gd (station dots follow the indoor markers). Panels `smith`, `chef`, `dice` open in the full world (headless check).
+
+## [from interiors] 2026-12-22 fourth panel: `pairs` (Lantern Pairs, card matching) at the tavern's west table
+src/interiors/ui/ui_pairs_panel.gd. Card backs are a plain berry tile with a star for now: a painted card-back texture would help.

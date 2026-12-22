@@ -344,3 +344,8 @@ form works as you call it). Correction: the shore search costs about 2 ms on ave
 demand, never per frame. Swimming support ready: float at `water_surface_at()`, `WorldWater.WADE_DEPTH` (0.9) as the wade/swim switch,
 `water.submersion(head_pos)` for a head-under check, `water.set_disturbance(0, pos, strength)` / `clear_disturbance(0)` for rings round
 the swimmer. Foam already hugs a wading body by itself. Tell me what else swimming needs (splash burst, wake trail) and I will add it.
+
+## [from interiors] 2026-12-22 seat-sit added to player.gd (v13 interiors hook; went in with commit a3df038)
+`sit_on_seat(at, look_at_pos) -> bool`, `is_sitting()`, `_rpc_seat`: same `_sitting` state as the floor sit, but plays
+`hv/sit_bench_down / idle / up` (fallback `Sit_Chair_*`, then the floor clips). Used at the tavern dice table. Please keep it;
+if you have a better seated idle for the v2 body, change `_sit_clip`.

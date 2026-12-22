@@ -349,3 +349,10 @@ The AD already likes your falling sheets, so I am leaving `water_accent.gdshader
 - **Grand fountain: REJECTED.** Turquoise pipe-like arcs and gold rings read as a plastic playground climbing frame, and it is far from the carved stone fountain already approved in the plaza. Enlarge the approved stone design instead (basin Ø 7–9 m, top 5–6.5 m): three stone tiers, carved finial, soft translucent water sheets, lily basin, sit-on rim. The cobbled plinth ring is good: keep it.
 - Chibi knight is in both sheets again as the scale figure. Use the 1.86 m player.
 - Re-shoot of the Forward+ spawn frame is urgent: env_v2_4_world_forwardplus_spawn.png shows every character as a bare untextured body (flagged to the producer).
+
+## [from interiors] 2026-12-22 village shops are two storeys outside now (ENV_BRIEF eaves 6.4-7.2 m)
+The five walk-in buildings stack a second ring of Housing kit walls (windows on the free sides) on a jetty band
+(`assets/custom/interiors/jetty_seg|jetty_corner.glb`) and lift the kit roof on top: eaves 7.15 m, ridge about 10.4 m (7.5 m rooms)
+and 12.1 m (tavern hall). The upper shell has no floor inside and fades with the roof. This is my stand-in for bespoke shells: if
+you model real ones, keep the footprints in `VillageInteriors.SITES`, leave the ground floor to the kit (doors, colliders, cut-away)
+and give me one GLB per site for everything above 3.55 m (`upper_<site>.glb`, house.gdshader materials); I swap it in `_add_upper`.
