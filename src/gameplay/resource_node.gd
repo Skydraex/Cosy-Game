@@ -295,18 +295,12 @@ func roll_rare(rng: RandomNumberGenerator = null) -> Array:
 func grant_rewards() -> void:
 	for rare in roll_rare():
 		if Inventory.add(rare, 1) == 0:
-			GameplayFx.popup(global_position + Vector3(0, 2.9, 0), "Rare find! %s" % ItemDB.display_name(rare), Color("ffd36b"), 72, 1.6)
 			GameplayFx.burst(global_position + Vector3(0, 1.6, 0), "sparkle", Color("ffe08a"), 18, 1.2)
 			Sfx.play("sparkle", global_position)
 			Events.toast.emit("Rare find! You got %s." % _a(ItemDB.display_name(rare)), "good")
-	var drops := roll_drops()
-	var i := 0
-	for d in drops:
-		var left := Inventory.add(d[0], d[1])
-		var got: int = d[1] - left
-		if got > 0:
-			GameplayFx.popup(global_position + Vector3(0, 1.6 + i * 0.45, 0), "+%d %s" % [got, ItemDB.display_name(d[0])])
-			i += 1
+	# No floating world text (owner P18): Inventory.add raises Events.item_gained and the HUD shows an icon toast.
+	for d in roll_drops():
+		Inventory.add(d[0], d[1])
 	Skills.add_xp(def.skill, int(def.get("xp", 5)))
 	Sfx.play("pickup", global_position)
 

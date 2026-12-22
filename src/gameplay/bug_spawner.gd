@@ -252,8 +252,6 @@ func _resolve(player: Node3D, target, reach: float) -> void:
 		res.emit_signal("bug_caught", sp)
 	if first_time:
 		_show_new_species.call_deferred(player, sp)     # DESIGN v14: a short show-the-catch beat, no card
-	else:
-		GameplayFx.popup(player.global_position + Vector3(0, 2.6, 0), "+1 %s" % ItemDB.display_name(sp))
 
 const RARITY_STARS := {"common": 1, "uncommon": 2, "rare": 3, "epic": 4, "legendary": 5}
 const CatchShowcase := preload("res://src/fishing/fishing_showcase.gd")

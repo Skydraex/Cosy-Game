@@ -32,6 +32,8 @@ var _fall_tw: Tween
 var _leaf := Color("5f9e3e")
 var _chip := CHIP
 var _fall_dir := Vector3(1, 0, 0)
+var _creaking := false
+var _canopy_scale := Vector3.ONE
 
 func _build_visual() -> void:
 	var rng := node_rng()
@@ -58,6 +60,8 @@ func _build_visual() -> void:
 		GameplayAssets.lookdev(m)
 		_model = m
 		_canopy = m.find_child("Canopy", true, false) as Node3D
+		if _canopy:
+			_canopy_scale = _canopy.scale
 		_body = m.find_child("Body", true, false) as MeshInstance3D
 		if _body:
 			_body_mesh = _body.mesh
@@ -104,6 +108,9 @@ func _build_visual() -> void:
 		if _log:
 			GameplayAssets.lookdev(_log)
 			_log.name = "Log"
+			var clump := _log.find_child("Leaves", true, false) as Node3D
+			if clump:
+				clump.visible = false       # the model's leaf clump reads as lime balls; the crown dissolves into leaves instead
 			_log_scale = _log.scale * jitter
 			_log.scale = _log_scale
 			_log.visible = false
@@ -175,10 +182,12 @@ func _on_hit_fx(player, _local: bool) -> void:
 	# chips spray back toward the chopper, a few leaves let go; nothing wobbles
 	GameplayFx.burst(hit, "chips", _chip, 9, 0.9, (-d + Vector3(0, 0.55, 0)), 32.0)
 	GameplayFx.burst(hit, "chips", FRESH_WOOD, 4, 0.6, (-d + Vector3(0, 0.9, 0)), 45.0)
-	GameplayFx.burst(global_position + Vector3(0, _height * 0.72, 0), "leaves", _leaf, 5, 0.6)
-	GameplayFx.jolt(visual, d * 0.028, 0.15)
+	# the whole tree answers every hit: the trunk takes the blow, the crown shudders and lets leaves go
+	GameplayFx.burst(global_position + Vector3(0, _height * 0.78, 0), "leaves", _leaf, 12, 0.7, Vector3.DOWN, 80.0)
+	GameplayFx.burst(global_position + Vector3(0, _height * 0.6, 0), "leaves", _leaf.lightened(0.15), 6, 0.5, Vector3.DOWN, 60.0)
+	GameplayFx.jolt(visual, d * 0.04, 0.16)
 	if _canopy:
-		GameplayFx.shiver(_canopy, 0.014, 0.3, Vector3(d.z, 0, -d.x))
+		GameplayFx.shiver(_canopy, 0.04, 0.42, Vector3(d.z, 0, -d.x))
 	Sfx.play("chop_" + String(def.get("species", "birch")), hit)
 	Sfx.play("leaf_rustle", hit, -9.0)
 
@@ -206,6 +215,15 @@ func hp_changed(frac: float) -> void:
 	super.hp_changed(frac)
 	if state == READY and frac > 0.0 and frac < 1.0:
 		_update_notch(1.0 - frac)
+		if frac <= 0.27 and not _creaking:
+			# last fifth: it creaks and leans a little away from the chopper, about to go
+			_creaking = true
+			var d := hitter_dir()
+			_fall_dir = d if d != Vector3.ZERO else _fall_dir
+			Sfx.play("tree_fall", global_position + Vector3(0, 2, 0), -9.0, 1.35)
+			if _fall_tw: _fall_tw.kill()
+			_fall_tw = create_tween()
+			_fall_tw.tween_method(func(a: float) -> void: _set_fall(a, 0.0), 0.0, deg_to_rad(2.2), 0.5).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
 
 static func notch_meshes() -> Array:
 	if _notch_meshes.is_empty():
@@ -345,7 +363,7 @@ func _on_grace_fx(instant: bool, finisher_peer: int) -> void:
 	GameplayFx.burst(crown, "leaves", _leaf, 10, 0.9)
 	_fall_tw = create_tween()
 	# creak: the trunk lets go slowly ...
-	_fall_tw.tween_method(func(a: float) -> void: _set_fall(a, 0.0), 0.0, lean, t_lean).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+	_fall_tw.tween_method(func(a: float) -> void: _set_fall(a, 0.0), deg_to_rad(2.2) if _creaking else 0.0, lean, t_lean).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
 	_fall_tw.tween_interval(0.07)
 	# ... then gravity takes it: slow start, fast finish, sliding off the stump near the end
 	_fall_tw.tween_method(func(t: float) -> void:
@@ -353,23 +371,35 @@ func _on_grace_fx(instant: bool, finisher_peer: int) -> void:
 		_set_fall(lerpf(lean, PI * 0.5, e), smoothstep(0.55, 1.0, e)), 0.0, 1.0, t_fall)
 	_fall_tw.tween_callback(_land)
 
-## The thud: dust along the trunk, the crown bursts into leaves, the log is left lying. No bounce.
+## The crash: dust along the trunk, the crown takes the hit (it flattens against the ground and recovers part of
+## it, once), leaves fly. The trunk does not bounce. The tree lies there a moment, then the crown comes apart into leaves
+## and the log is left for the harvest window.
 func _land() -> void:
 	var along := _height * 0.55
 	var base := global_position + _trunk_c
 	for k in [0.18, 0.45, 0.75]:
-		GameplayFx.burst(base + _fall_dir * _height * k + Vector3(0, 0.25, 0), "dust", Color(0.86, 0.8, 0.68, 0.7), 8, 1.5)
-	for k in [0.5, 0.7, 0.9]:
-		GameplayFx.burst(base + _fall_dir * _height * k + Vector3(0, 0.9, 0), "leaves", _leaf, 22, 1.5)
+		GameplayFx.burst(base + _fall_dir * _height * k + Vector3(0, 0.2, 0), "dust", Color(0.86, 0.78, 0.62, 0.55), 6, 1.0)
+	for k in [0.55, 0.72, 0.9]:
+		GameplayFx.burst(base + _fall_dir * _height * k + Vector3(0, 0.9, 0), "leaves", _leaf, 20, 1.4)
 	GameplayFx.burst(base + _fall_dir * along + Vector3(0, 0.3, 0), "chips", _chip, 8, 0.8)
 	GameplayFx.kick_near(base + _fall_dir * along, 0.22, 24.0)
 	Sfx.play("leaf_rustle", base + _fall_dir * along, -2.0, 0.8)
-	_show_felled()
-	if _log:
-		# the log settles its last few centimetres into the grass: eased, nothing springs back
-		var rest := _log.position
-		_log.position = rest + Vector3(0, 0.07, 0)
-		_log.create_tween().tween_property(_log, "position", rest, 0.22).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	_fall_tw = create_tween()
+	# the trunk lands and stays down (SPEC v14: bounce-free settle); only the crown gives
+	if _canopy:
+		# crown: flattens on impact along the trunk's up axis, recovers most of it
+		var flat := _canopy_scale * Vector3(0.78, 1.0, 1.12)
+		var ctw := _canopy.create_tween()
+		ctw.tween_property(_canopy, "scale", flat, 0.08).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+		ctw.tween_property(_canopy, "scale", _canopy_scale * Vector3(0.9, 1.0, 1.05), 0.3).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	_fall_tw.tween_interval(0.75)
+	# the crown comes apart into falling leaves; the log remains
+	_fall_tw.tween_callback(func() -> void:
+		for k in [0.5, 0.65, 0.8, 0.95]:
+			GameplayFx.burst(base + _fall_dir * _height * k + Vector3(0, 0.7, 0), "leaves", _leaf, 16, 1.0))
+	if _canopy and _log:
+		_fall_tw.tween_property(_canopy, "scale", _canopy_scale * 0.05, 0.32).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN)
+	_fall_tw.tween_callback(_show_felled)
 
 func _show_felled() -> void:
 	if _log:
@@ -381,6 +411,9 @@ func _show_felled() -> void:
 		_set_fall(PI * 0.5, 1.0)     # fallback trees without a log model: the trunk itself lies there
 
 func _restore_tree_pose() -> void:
+	_creaking = false
+	if _canopy:
+		_canopy.scale = _canopy_scale
 	visual.transform = _base_xf
 	if _body and _body_mesh:
 		_body.mesh = _body_mesh

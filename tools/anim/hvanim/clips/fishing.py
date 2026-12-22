@@ -119,11 +119,12 @@ def make(c):
     # The fish is held ACROSS the body in both palms (the game places the fish model between the hand slots),
     # so the camera sees its whole side. Feet stay planted through all four clips; the turn to the camera is
     # the player's own yaw, not part of the clip.
-    def cradle(fwd, up, spread=0.17, tilt=0.0):
-        # palms up, fingers forward and a little inward, right hand slightly higher when tilt > 0
-        return {"hand_r": Hand(P(spread, fwd, up + tilt), D(-0.22, 0.92, 0.12), D(0.18, 0.0, -1.0)),
-                "hand_l": Hand(P(-spread, fwd, up - tilt), D(0.22, 0.92, 0.12), D(-0.18, 0.0, -1.0)),
-                "elbow_r": P(0.75, -0.1, 0.9), "elbow_l": P(-0.75, -0.1, 0.9)}
+    def cradle(fwd, up, spread=0.17, tilt=0.0, cx=0.0):
+        # palms up, fingers forward and a little inward, right hand slightly higher when tilt > 0.
+        # cx shifts both hands to the character's right (the fish is presented beside the head, not over the face).
+        return {"hand_r": Hand(P(cx + spread, fwd, up + tilt), D(-0.22, 0.92, 0.12), D(0.18, 0.0, -1.0)),
+                "hand_l": Hand(P(cx - spread, fwd, up - tilt), D(0.22, 0.92, 0.12), D(-0.18, 0.0, -1.0)),
+                "elbow_r": P(0.75 + cx, -0.1, up - 0.35), "elbow_l": P(-0.75 + cx * 2.0, -0.1, up - 0.35)}
 
     reach = merge(idle, cradle(0.46, 0.96, 0.19), hips_loc=P(0, 0.01, -0.05), chest=R(fwd=8), spine=R(fwd=4), head=R(fwd=10))
     give = merge(idle, cradle(0.42, 0.82, 0.17), hips_loc=P(0, 0.0, -0.13), chest=R(fwd=14), spine=R(fwd=6), head=R(fwd=16))
@@ -137,21 +138,24 @@ def make(c):
               "weight at 'catch'), gathered in to the chest. Fish model sits between the hand slots."))
 
     dip = merge(idle, cradle(0.32, 0.89, 0.16), hips_loc=P(0, 0, -0.07), chest=R(fwd=7), head=R(fwd=12))
-    show = merge(idle, cradle(0.45, 1.05, 0.18, tilt=0.015), hips_loc=P(0, -0.01, 0.0), hips=R(fwd=-2),
-                 spine=R(fwd=-4), chest=R(fwd=-9), head=R(fwd=-7, side=5))
+    # held up beside the head at face height, broadside to the camera; chest proud, eyes to the camera
+    show = merge(idle, cradle(0.34, 1.44, 0.19, tilt=0.02, cx=0.33), hips_loc=P(0.01, -0.01, 0.0), hips=R(fwd=-2, turn=4),
+                 spine=R(fwd=-4, turn=3), chest=R(fwd=-8, turn=6), head=R(fwd=-4, turn=6, side=6))
     out.append(Clip("fish_present", 0.65, [
         Key(0.0, gather, stop=True),
         Key(0.17, dip, "inout", stop=True),          # anticipation: a small dip before the lift
         Key(0.48, show, "back"),                     # up and out toward the camera, chest proud, chin up
         Key(0.65, show, "inout", stop=True),
     ], tool="", events={"pose": 0.48 / 0.65}, replaces="",
-        notes="Catch showcase 2/4: small dip, then the fish is raised and offered toward the camera with a proud "
-              "lean back; ends in fish_present_hold. The player node turns to the camera while this plays."))
+        notes="Catch showcase 2/4: small dip, then the fish is raised beside the head at face height, broadside to "
+              "the camera; ends in fish_present_hold. The player node turns to the camera while this plays."))
 
-    look = merge(show, cradle(0.45, 1.04, 0.18, tilt=0.02), chest=R(fwd=-7), head=R(fwd=9, side=-3), hips_loc=P(0.01, -0.01, -0.01))
-    proud = merge(show, cradle(0.46, 1.065, 0.18, tilt=0.01), chest=R(fwd=-10), head=R(fwd=-8, side=6), hips_loc=P(-0.01, -0.01, 0.0))
+    look = merge(show, cradle(0.34, 1.43, 0.19, tilt=0.025, cx=0.33), chest=R(fwd=-6, turn=8), head=R(fwd=2, turn=30, side=-4),
+                 hips_loc=P(0.015, -0.01, -0.01))                       # eyes to the fish
+    proud = merge(show, cradle(0.35, 1.46, 0.19, tilt=0.015, cx=0.33), chest=R(fwd=-10, turn=5), head=R(fwd=-6, turn=2, side=7),
+                  hips_loc=P(0.0, -0.01, 0.005))                        # then to the camera, a proud breath
     out.append(Clip("fish_present_hold", 2.4, [
-        Key(0.0, show), Key(0.7, look), Key(1.3, look), Key(1.9, proud),
+        Key(0.0, show), Key(0.5, look), Key(0.95, look), Key(1.5, proud), Key(2.0, proud),
     ], loop=True, tool="", replaces="",
         notes="Catch showcase 3/4 (loop): holding the fish out, glances down to admire it, then back up at the "
               "camera with a proud breath. No bounce."))

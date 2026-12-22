@@ -380,7 +380,14 @@ func _fish(out: String) -> void:
 	var ts := mark_t("showcase")
 	var te := mark_t("ended")
 	var times := [tr + (tl - tr) * 0.25, tr + (tl - tr) * 0.55, tr + (tl - tr) * 0.85, tl + 0.45,
-		ts + 0.12, ts + 0.5, ts + 0.95, ts + 1.5, ts + 2.2, te - 0.45, te - 0.12, te + 0.6]
+		ts + 0.15, ts + 0.5, ts + 0.85, ts + 1.2, ts + 1.7, ts + 2.3, te - 0.2, te + 0.6]
+	# every recorded frame from the yank to the bag, for a gif of the catch (15 fps)
+	DirAccess.make_dir_recursive_absolute(out + "/catch_frames")
+	var fi := 0
+	for f in frames:
+		if float(f.t) >= tl - 0.1 and float(f.t) <= te + 0.7:
+			(f.img as Image).save_png(out + "/catch_frames/f%03d.png" % fi)
+			fi += 1
 	save_sheet(times, out + "/skillfeel_fish_catch.png")
 	await _rarity(out, fm)
 

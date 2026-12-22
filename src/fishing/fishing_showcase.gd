@@ -17,21 +17,26 @@ signal finished
 
 const SELF_PATH := "res://src/fishing/fishing_showcase.gd"
 const TUNING := {
-	"lift": 0.55,            # s: both hands gather the fish in, slight crouch (anticipation)
-	"present": 0.65,         # s: turn to the camera and raise it
-	"hold": 1.35,            # s: hold for every catch
-	"hold_new_species": 0.9, # s extra for a first catch
-	"hold_rare": 0.7,        # s extra for 4 stars and up
-	"tuck": 0.6,             # s: lower it to the bag
+	# full showcase: first catch of a species, a personal best, 3 stars and up, or a pool catch (about 3 s)
+	"lift": 0.45,            # s: both hands gather the fish in, slight crouch (anticipation)
+	"present": 0.55,         # s: turn to the camera and raise it beside the head
+	"hold": 1.5,             # s
+	"hold_legend": 0.4,      # s extra for 5 stars
+	"tuck": 0.5,             # s: lower it to the bag
+	# quick lift for repeat catches of common fish (about 1.2 s)
+	"quick_lift": 0.28, "quick_present": 0.32, "quick_hold": 0.30, "quick_tuck": 0.30,
+	"quick_cam": 0.45,       # how far the camera goes toward the showcase framing on a quick lift (0..1)
 	"skip_after": 0.6,       # s before a click / E / Space / Esc may skip
 	"skip_tuck": 0.28,       # s: shortened tuck after a skip
-	"cam_in": 0.6,           # s camera ease in
-	"cam_out": 0.5,          # s camera ease back
-	"cam_distance": 2.6,     # m from the character (plus a little for long fish)
-	"cam_fov": 40.0,
-	"cam_height": 0.66,      # focus height as a fraction of the character's height
-	"min_length": 0.16,      # m: shown fish length clamp (catch size in metres otherwise)
-	"max_length": 1.25,
+	"cam_in": 0.55,          # s camera push in
+	"cam_out": 0.45,         # s camera ease back
+	"cam_distance": 2.0,     # m from the character: waist-up (plus a little for long fish)
+	"cam_fov": 38.0,
+	"cam_height": 0.76,      # focus height as a fraction of the character's height (the fish is held beside the head)
+	"min_length": 0.32,      # m: shown fish length = base_length + catch size * length_gain, clamped
+	"max_length": 1.15,
+	"base_length": 0.30,
+	"length_gain": 0.75,
 }
 const FX_SHADER := """
 shader_type spatial;
@@ -52,21 +57,21 @@ void fragment() {
 	ALBEDO = tint.rgb * (fres * rim + sweep * shimmer) + vec3(0.75, 0.9, 1.0) * fres * wet;
 }
 """
-const RAYS_SHADER := """
+const HALO_SHADER := """
 shader_type spatial;
 render_mode blend_add, unshaded, depth_draw_never, cull_disabled, shadows_disabled;
+// Soft halo BEHIND the fish, coloured by rarity: a ring, a faint fill, and slow rays for legendary fish.
 uniform vec4 tint : source_color = vec4(1.0);
-uniform float strength = 1.0;
-void vertex() {
-	MODELVIEW_MATRIX = VIEW_MATRIX * mat4(INV_VIEW_MATRIX[0], INV_VIEW_MATRIX[1], INV_VIEW_MATRIX[2], MODEL_MATRIX[3]);
-}
+uniform float strength = 0.0;
+uniform float rays = 0.0;
 void fragment() {
 	vec2 p = UV * 2.0 - 1.0;
 	float r = length(p);
 	float a = atan(p.y, p.x);
-	float rays = pow(abs(sin(a * 5.0 + TIME * 0.5)), 5.0) * 0.7 + pow(abs(sin(a * 9.0 - TIME * 0.33)), 9.0) * 0.5;
-	float fall = smoothstep(1.0, 0.1, r);
-	ALBEDO = tint.rgb * (rays * fall + smoothstep(0.55, 0.0, r) * 0.6) * strength;
+	float ring = exp(-pow((r - 0.62) / 0.11, 2.0));
+	float fill = smoothstep(0.8, 0.0, r) * 0.28;
+	float ray = (pow(abs(sin(a * 6.0 + TIME * 0.45)), 6.0) * 0.6 + pow(abs(sin(a * 10.0 - TIME * 0.3)), 10.0) * 0.4) * smoothstep(1.0, 0.25, r) * rays;
+	ALBEDO = tint.rgb * (ring * 0.85 + fill + ray * 0.7) * strength;
 }
 """
 
@@ -79,7 +84,7 @@ const CLIPS := {
 }
 static var _clip_cache: Dictionary = {}
 static var _fx_shader: Shader
-static var _rays_shader: Shader
+static var _halo_shader: Shader
 
 var manager: Node
 var player: Node3D
@@ -90,6 +95,7 @@ var done := false
 var phase := "lift"              # lift, present, hold, tuck, done
 var fish: Node3D
 var two_hand := true
+var full := true                # full showcase (new / rare) or the quick lift for repeat catches
 
 var _t := 0.0
 var _t_lift := 0.55
@@ -109,6 +115,9 @@ var _rc := Color.WHITE
 var _fx_mats: Array = []
 var _fx_nodes: Array = []
 var _burst_done := false
+var _halo_root: Node3D
+var _halo_mat: ShaderMaterial
+var _faces: Array = []           # [[MeshInstance3D, blend shape index, value before]] for the smile
 var _hand_r := -1
 var _hand_l := -1
 var _skel: Skeleton3D
@@ -137,13 +146,27 @@ static func clip(kind: String) -> String:
 
 ## Shown length (m) for a catch of size_cm: the real size, clamped so tiny and huge fish still read.
 static func display_length(size_cm: float) -> float:
-	return clampf(size_cm / 100.0, float(TUNING.min_length), float(TUNING.max_length))
+	return clampf(float(TUNING.base_length) + size_cm / 100.0 * float(TUNING.length_gain), float(TUNING.min_length), float(TUNING.max_length))
 
-static func hold_seconds(stars: int, new_species: bool) -> float:
-	return float(TUNING.hold) + (float(TUNING.hold_new_species) if new_species else 0.0) + (float(TUNING.hold_rare) if stars >= 4 else 0.0)
+## Full showcase or the quick lift? Full for anything worth a look: new species, personal best, 3 stars and up, pool catches.
+static func is_full(catch_info: Dictionary) -> bool:
+	if bool(catch_info.get("custom", false)):
+		return true
+	var stars := int(catch_info.get("stars", FishingSpecies.get_fish(String(catch_info.get("id", "minnow"))).get("stars", 1)))
+	return bool(catch_info.get("new_species", false)) or bool(catch_info.get("new_best", false)) or stars >= 3 or bool(catch_info.get("in_pool", false))
 
-static func total_seconds(stars: int, new_species: bool) -> float:
-	return float(TUNING.lift) + float(TUNING.present) + hold_seconds(stars, new_species) + float(TUNING.tuck)
+## Phase lengths for a catch: {lift, present, hold, tuck, full}.
+static func plan(catch_info: Dictionary) -> Dictionary:
+	if not is_full(catch_info):
+		return {"lift": float(TUNING.quick_lift), "present": float(TUNING.quick_present), "hold": float(TUNING.quick_hold),
+			"tuck": float(TUNING.quick_tuck), "full": false}
+	var stars := int(catch_info.get("stars", FishingSpecies.get_fish(String(catch_info.get("id", "minnow"))).get("stars", 1)))
+	return {"lift": float(TUNING.lift), "present": float(TUNING.present),
+		"hold": float(TUNING.hold) + (float(TUNING.hold_legend) if stars >= 5 else 0.0), "tuck": float(TUNING.tuck), "full": true}
+
+static func total_seconds(catch_info: Dictionary) -> float:
+	var pl := plan(catch_info)
+	return float(pl.lift) + float(pl.present) + float(pl.hold) + float(pl.tuck)
 
 func _ready() -> void:
 	var id := String(info.get("id", "minnow"))
@@ -152,10 +175,12 @@ func _ready() -> void:
 	_stars = clampi(int(info.get("stars", sp.get("stars", 1))), 1, 5)
 	_rc = info.get("color", FishingSpecies.RARITY_COLORS[_stars])
 	var times: Dictionary = info.get("times", {})
-	_t_lift = float(times.get("lift", TUNING.lift))
-	_t_present = float(times.get("present", TUNING.present))
-	_t_hold = float(times.get("hold", hold_seconds(_stars, bool(info.get("new_species", false)))))
-	_t_tuck = float(times.get("tuck", TUNING.tuck))
+	var pl := plan(info)
+	full = bool(pl.full)
+	_t_lift = float(times.get("lift", pl.lift))
+	_t_present = float(times.get("present", pl.present))
+	_t_hold = float(times.get("hold", pl.hold))
+	_t_tuck = float(times.get("tuck", pl.tuck))
 	if custom and info.get("model") is Node3D:
 		fish = Node3D.new()
 		fish.add_child(info.model)
@@ -171,6 +196,7 @@ func _ready() -> void:
 	_fish_h = maxf(0.04, FishingModels.aabb(fish).size.y)
 	_rest_scale = fish.scale
 	_find_hands()
+	_find_faces()
 	two_hand = _hand_l >= 0 and _hand_r >= 0 and CharacterModel.has_animation("hv/fish_present")
 	_apply_rarity_fx()
 	if not spectator:
@@ -235,6 +261,8 @@ func _process(delta: float) -> void:
 	_place_fish(delta)
 	_update_camera(t_tuck, t_end)
 	_update_fx()
+	# a smile that arrives with the present and leaves with the tuck
+	_set_smile(0.85 * smoothstep(0.0, 1.0, clampf((_t - t_present) / 0.3, 0.0, 1.0)) * (1.0 - clampf((_t - t_tuck) / maxf(0.05, _t_tuck), 0.0, 1.0)))
 
 ## Skip: jump to a short tuck. The fish still goes into the bag (finish_now grants).
 func skip() -> void:
@@ -289,6 +317,10 @@ func _restore() -> void:
 	if _locked and is_instance_valid(player) and player.has_method("set_input_locked"):
 		player.set_input_locked(false)
 	_locked = false
+	_restore_faces()
+	if _halo_root and is_instance_valid(_halo_root):
+		_halo_root.queue_free()
+	_halo_root = null
 	if _cam and is_instance_valid(_cam):
 		if _cam.current and _gcam and is_instance_valid(_gcam):
 			_gcam.make_current()
@@ -389,14 +421,15 @@ func _focus() -> Vector3:
 func _update_camera(t_tuck: float, t_end: float) -> void:
 	if _cam == null or _gcam == null or not is_instance_valid(_gcam):
 		return
-	var w := smoothstep(0.0, 1.0, clampf(_t / float(TUNING.cam_in), 0.0, 1.0))
+	var w := smoothstep(0.0, 1.0, clampf(_t / float(TUNING.cam_in), 0.0, 1.0)) * (1.0 if full else float(TUNING.quick_cam))
 	var out_len := minf(float(TUNING.cam_out), t_end - t_tuck)
 	if _t > t_end - out_len:
 		w = minf(w, smoothstep(0.0, 1.0, clampf((t_end - _t) / maxf(0.05, out_len), 0.0, 1.0)))
 	var focus := _focus()
 	var side := _cam_dir.cross(Vector3.UP)
-	var pos := focus + _cam_dir * (float(TUNING.cam_distance) + _fish_len * 0.55) + Vector3(0, 0.16, 0) + side * 0.18
-	var target := Transform3D(Basis.IDENTITY, pos).looking_at(focus + side * 0.10 + Vector3(0, -0.04, 0), Vector3.UP)
+	# `side` is the character's right once they face the camera: the fish is held on that side, so frame both
+	var pos := focus + _cam_dir * (float(TUNING.cam_distance) + _fish_len * 0.35) + Vector3(0, 0.04, 0) + side * 0.16
+	var target := Transform3D(Basis.IDENTITY, pos).looking_at(focus + side * 0.16, Vector3.UP)
 	var live := _gcam.global_transform
 	_cam.global_transform = live.interpolate_with(target, w)
 	_cam.fov = lerpf(_gcam.fov, float(TUNING.cam_fov), w)
@@ -408,17 +441,17 @@ static func fx_shader() -> Shader:
 		_fx_shader.code = FX_SHADER
 	return _fx_shader
 
-## What each rarity shows. Kept as data so tests and the brief agree.
+## What each rarity shows. Kept as data so tests and the brief agree. Common fish are plain on purpose, so
+## anything better is different at a glance.
 static func fx_for(stars: int) -> Dictionary:
 	stars = clampi(stars, 1, 5)
 	return {
-		"wet": 0.25,
-		"shimmer": [0.0, 0.35, 0.55, 0.8, 1.1][stars - 1],
-		"rim": [0.0, 0.0, 0.7, 1.1, 1.6][stars - 1],
-		"sparkles": [0, 0, 0, 7, 14][stars - 1],
-		"light": [0.0, 0.0, 0.0, 0.7, 1.4][stars - 1],
-		"rays": stars >= 5,
-		"burst": [0, 0, 8, 16, 30][stars - 1],
+		"wet": 0.2,
+		"shimmer": [0.0, 0.25, 0.4, 0.55, 0.7][stars - 1],      # highlight band sweeping along the fish
+		"rim": [0.0, 0.0, 0.35, 0.55, 0.8][stars - 1],          # rarity-coloured edge light on the fish
+		"halo": [0.0, 0.35, 0.6, 0.85, 1.0][stars - 1],         # soft ring BEHIND the fish
+		"sparkles": [0, 0, 0, 8, 14][stars - 1],                # small, round the halo's edge
+		"rays": stars >= 5,                                     # slow rays in the halo
 	}
 
 func _apply_rarity_fx() -> void:
@@ -445,26 +478,53 @@ func _apply_rarity_fx() -> void:
 	drip.initial_velocity_min = 0.1
 	drip.initial_velocity_max = 0.4
 	var dq := QuadMesh.new()
-	dq.size = Vector2(0.035, 0.06)
+	dq.size = Vector2(0.022, 0.045)
 	drip.mesh = dq
 	drip.material_override = _particle_mat(false)
-	drip.color = Color(0.8, 0.93, 1.0, 0.8)
+	drip.color = Color(0.8, 0.93, 1.0, 0.7)
 	fish.add_child(drip)
 	_fx_nodes.append({"node": drip, "kind": "drip"})
+	if float(fx.halo) <= 0.0:
+		return
+	# halo: a quad that always faces the camera, kept a little BEHIND the fish
+	if _halo_shader == null:
+		_halo_shader = Shader.new()
+		_halo_shader.code = HALO_SHADER
+	_halo_root = Node3D.new()
+	_halo_root.name = "Halo"
+	add_child(_halo_root)
+	_halo_root.top_level = true
+	var quad := MeshInstance3D.new()
+	var q := QuadMesh.new()
+	var sz := maxf(0.75, _fish_len * 1.9)
+	q.size = Vector2(sz, sz)
+	quad.mesh = q
+	_halo_mat = ShaderMaterial.new()
+	_halo_mat.shader = _halo_shader
+	_halo_mat.set_shader_parameter("tint", _rc)
+	_halo_mat.set_shader_parameter("strength", 0.0)
+	_halo_mat.set_shader_parameter("rays", 1.0 if bool(fx.rays) else 0.0)
+	quad.material_override = _halo_mat
+	quad.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_halo_root.add_child(quad)
+	_fx_nodes.append({"node": quad, "kind": "halo", "strength": float(fx.halo)})
 	if int(fx.sparkles) > 0:
 		var sp := CPUParticles3D.new()
 		sp.amount = int(fx.sparkles)
-		sp.lifetime = 1.1
-		sp.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
-		sp.emission_sphere_radius = maxf(0.18, _fish_len * 0.55)
-		sp.gravity = Vector3(0, 0.25, 0)
-		sp.initial_velocity_max = 0.08
+		sp.lifetime = 1.0
+		sp.emission_shape = CPUParticles3D.EMISSION_SHAPE_RING
+		sp.emission_ring_axis = Vector3(0, 0, 1)
+		sp.emission_ring_radius = sz * 0.34
+		sp.emission_ring_inner_radius = sz * 0.26
+		sp.emission_ring_height = 0.02
+		sp.gravity = Vector3(0, 0.12, 0)
+		sp.initial_velocity_max = 0.05
 		var sq := QuadMesh.new()
-		sq.size = Vector2(0.07, 0.07)
+		sq.size = Vector2(0.045, 0.045)
 		sp.mesh = sq
 		sp.material_override = _particle_mat(true)
 		var g := Gradient.new()
-		var c := _rc.lightened(0.45)
+		var c := _rc.lightened(0.35)
 		g.set_color(0, Color(c, 0.0))
 		g.add_point(0.25, Color(c, 1.0))
 		g.set_color(g.get_point_count() - 1, Color(c, 0.0))
@@ -474,35 +534,8 @@ func _apply_rarity_fx() -> void:
 		cv.add_point(Vector2(0.25, 1.0))
 		cv.add_point(Vector2(1, 0.0))
 		sp.scale_amount_curve = cv
-		fish.add_child(sp)
+		_halo_root.add_child(sp)
 		_fx_nodes.append({"node": sp, "kind": "sparkle"})
-	if float(fx.light) > 0.0:
-		var l := OmniLight3D.new()
-		l.light_color = _rc.lightened(0.2)
-		l.light_energy = 0.0
-		l.omni_range = 2.6
-		l.shadow_enabled = false
-		l.position = Vector3(0.25, 0.1, 0)
-		fish.add_child(l)
-		_fx_nodes.append({"node": l, "kind": "light", "energy": float(fx.light)})
-	if bool(fx.rays):
-		if _rays_shader == null:
-			_rays_shader = Shader.new()
-			_rays_shader.code = RAYS_SHADER
-		var rays := MeshInstance3D.new()
-		var q := QuadMesh.new()
-		var sz := maxf(1.1, _fish_len * 2.4)
-		q.size = Vector2(sz, sz)
-		rays.mesh = q
-		var rm := ShaderMaterial.new()
-		rm.shader = _rays_shader
-		rm.set_shader_parameter("tint", _rc.lightened(0.35))
-		rm.set_shader_parameter("strength", 0.0)
-		rays.material_override = rm
-		rays.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		rays.sorting_offset = -1.0
-		fish.add_child(rays)
-		_fx_nodes.append({"node": rays, "kind": "rays", "mat": rm})
 
 func _particle_mat(additive: bool) -> StandardMaterial3D:
 	var m := StandardMaterial3D.new()
@@ -523,33 +556,57 @@ func _overlay(n: Node, m: Material) -> void:
 
 func _update_fx() -> void:
 	# effects come up as the fish is presented, and the drips stop once it has been held a moment
-	var shown := smoothstep(0.0, 1.0, clampf((_t - _t_lift * 0.6) / 0.5, 0.0, 1.0))
+	var shown := smoothstep(0.0, 1.0, clampf((_t - _t_lift) / maxf(0.1, _t_present), 0.0, 1.0))
 	var t_tuck := _t_lift + _t_present + _t_hold
 	if _t > t_tuck:
-		shown *= 1.0 - clampf((_t - t_tuck) / maxf(0.05, _t_tuck * 0.6), 0.0, 1.0)
+		shown *= 1.0 - clampf((_t - t_tuck) / maxf(0.05, _t_tuck * 0.5), 0.0, 1.0)
+	if _halo_root and is_instance_valid(_halo_root) and fish and is_instance_valid(fish):
+		var cam := get_viewport().get_camera_3d()
+		if cam:
+			var to_cam := (cam.global_position - fish.global_position).normalized()
+			var hp := fish.global_position - to_cam * 0.22
+			if hp.distance_to(cam.global_position) > 0.05:
+				_halo_root.global_transform = Transform3D(Basis.IDENTITY, hp).looking_at(cam.global_position, Vector3.UP)
 	for f in _fx_nodes:
 		var n: Node = f.node
 		if not is_instance_valid(n):
 			continue
 		match String(f.kind):
 			"drip":
-				(n as CPUParticles3D).emitting = _t < _t_lift + _t_present + 0.7
+				(n as CPUParticles3D).emitting = _t < _t_lift + _t_present + 0.6
 			"sparkle":
-				(n as CPUParticles3D).emitting = shown > 0.5
-			"light":
-				(n as OmniLight3D).light_energy = float(f.energy) * shown * (0.9 + 0.1 * sin(_t * 5.0))
-			"rays":
-				(f.mat as ShaderMaterial).set_shader_parameter("strength", 0.55 * shown)
+				(n as CPUParticles3D).emitting = shown > 0.6
+			"halo":
+				_halo_mat.set_shader_parameter("strength", float(f.strength) * shown * (0.92 + 0.08 * sin(_t * 4.0)))
 
 func _reveal_burst() -> void:
+	# nothing bursts in front of the fish (it hid the fish and the face); the halo behind it does the talking
 	if _burst_done or fish == null:
 		return
 	_burst_done = true
-	var n := int(fx_for(_stars).burst)
-	if n > 0:
-		FishingFx.sparkle(fish.global_position, _rc.lightened(0.4), n, 0.4 + _stars * 0.04)     # small: the camera is close
-		if not spectator and _stars >= 4:
-			FishingFx.sound("sparkle", fish.global_position, -3.0)
+	if not spectator and _stars >= 4:
+		FishingFx.sound("sparkle", fish.global_position, -3.0)
+
+# ------------------------------------------------------------------ expression (blend shapes on the head, if the rig has them)
+func _find_faces() -> void:
+	var m = player.get("model")
+	if not (m is Node):
+		return
+	for mi in (m as Node).find_children("*", "MeshInstance3D", true, false):
+		var idx := (mi as MeshInstance3D).find_blend_shape_by_name("smile")
+		if idx >= 0:
+			_faces.append([mi, idx, (mi as MeshInstance3D).get_blend_shape_value(idx)])
+
+func _set_smile(amount: float) -> void:
+	for f in _faces:
+		if is_instance_valid(f[0]):
+			(f[0] as MeshInstance3D).set_blend_shape_value(int(f[1]), maxf(float(f[2]), amount))
+
+func _restore_faces() -> void:
+	for f in _faces:
+		if is_instance_valid(f[0]):
+			(f[0] as MeshInstance3D).set_blend_shape_value(int(f[1]), float(f[2]))
+	_faces.clear()
 
 # ------------------------------------------------------------------ caption (small, not a card)
 static func caption_text(catch_info: Dictionary) -> Dictionary:
@@ -590,6 +647,21 @@ func _show_caption() -> void:
 		chip.add_child(bl)
 		chip.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		row.add_child(chip)
+		# "New!" pops: two quick pulses
+		chip.ready.connect(func() -> void:
+			chip.pivot_offset = chip.size / 2.0
+			var ptw := chip.create_tween().set_loops(2)
+			ptw.tween_property(chip, "scale", Vector2(1.22, 1.22), 0.14).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+			ptw.tween_property(chip, "scale", Vector2.ONE, 0.16))
+	var icon_path := String(ItemDB.get_item(String(info.get("id", ""))).get("icon", ""))
+	if icon_path != "" and ResourceLoader.exists(icon_path):
+		var ic := TextureRect.new()
+		ic.texture = load(icon_path)
+		ic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		ic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		ic.custom_minimum_size = Vector2(34, 34)
+		ic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		row.add_child(ic)
 	row.add_child(UiStyle.label(String(c.name), 24, UiStyle.INK, "bold"))
 	var stars_c := FishingFx.stars_control(int(c.stars), 5, 8.0, _rc, UiStyle.CREAM_3)
 	stars_c.size_flags_vertical = Control.SIZE_SHRINK_CENTER

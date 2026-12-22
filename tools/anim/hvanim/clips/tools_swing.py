@@ -20,12 +20,14 @@ def make(c):
                   hips_loc=P(0, 0, -0.03),
                   hand_r=Tool(P(0.10, 0.30, 0.60), D(0.75, 0.35, 0.55), D(0.1, 1, -0.2)),
                   hand_l=OnTool(-0.17))
+    # v14 (AD round 52): a real two-handed wind-up over the right shoulder with a hip twist, not the axe held flat
+    # in front of the face. Hands by the right ear, axe head up and behind, weight on the back foot.
     windup = merge(base,
-                   hips=R(turn=28, side=-4), spine=R(fwd=-4, turn=14), chest=R(fwd=-6, turn=26, side=-6),
-                   head=R(fwd=6, turn=-48, side=6),
-                   hips_loc=P(0.05, -0.02, -0.07),
-                   hand_r=Tool(P(0.40, 0.02, 0.98), D(0.35, -0.75, 0.55), D(0.85, 0.35, 0.1)),
-                   hand_l=OnTool(-0.17), elbow_r=P(0.9, -0.4, 0.6))
+                   hips=R(turn=34, side=-5), spine=R(fwd=-6, turn=16), chest=R(fwd=-8, turn=30, side=-8),
+                   head=R(fwd=6, turn=-54, side=6),
+                   hips_loc=P(0.06, -0.04, -0.06),
+                   hand_r=Tool(P(0.38, -0.02, 1.42), D(0.30, -0.62, 0.72), D(0.85, 0.45, 0.1)),
+                   hand_l=OnTool(-0.17), elbow_r=P(1.0, -0.5, 1.3), elbow_l=P(-0.3, 0.6, 1.2))
     strike = merge(base,
                    hips=R(turn=-6), spine=R(fwd=6, turn=-6), chest=R(fwd=8, turn=-4, side=4),
                    head=R(fwd=4, turn=-6),
@@ -38,9 +40,10 @@ def make(c):
                    hips_loc=P(-0.04, 0.04, -0.11),
                    hand_r=Tool(P(0.02, 0.42, 0.80), D(0.05, 1, 0.1), D(-1, 0.05, 0)),
                    hand_l=OnTool(-0.17))
+    # the blade bites and stops: the arms take the shock (hands kick back and up a little), body still over the cut
     recoil = merge(impact,
-                   hips=R(turn=-10), chest=R(fwd=9, turn=-6, side=4), hips_loc=P(-0.02, 0.02, -0.08),
-                   hand_r=Tool(P(0.10, 0.36, 0.84), D(0.3, 0.95, 0.15), D(-0.95, 0.3, 0)))
+                   hips=R(turn=-8), chest=R(fwd=7, turn=-4, side=3), hips_loc=P(-0.01, 0.01, -0.07),
+                   hand_r=Tool(P(0.14, 0.32, 0.90), D(0.38, 0.9, 0.2), D(-0.92, 0.38, 0)))
     out.append(Clip("axe_chop_2h", 1.05, [
         Key(0.0, ready, stop=True),
         Key(0.40, windup, "inout", stop=True),
@@ -92,11 +95,11 @@ def make(c):
                hand_r=Tool(P(0.16, 0.30, 1.30), D(0.05, 0.75, 0.65), D(0, 0.6, -0.8)), hand_l=OnTool(-0.22),
                elbow_r=P(0.9, -0.2, 1.2), elbow_l=P(-0.9, -0.2, 1.2))
     pi = merge(base, hips=R(fwd=10, turn=-2), spine=R(fwd=16), chest=R(fwd=22, turn=-2), head=R(fwd=-8),
-               hips_loc=P(0, 0.05, -0.15),
-               hand_r=Tool(P(0.08, 0.42, 0.56), D(0, 0.85, -0.5), D(0, -0.35, -0.95)), hand_l=OnTool(-0.22))
+               hips_loc=P(0, 0.05, -0.09),
+               hand_r=Tool(P(0.08, 0.46, 0.84), D(0, 0.93, -0.36), D(0, -0.35, -0.95)), hand_l=OnTool(-0.22))   # v14: strikes the upper face of the rock, not knee height
     pb_ = merge(base, hips=R(fwd=6), spine=R(fwd=10), chest=R(fwd=10), head=R(fwd=2),
                 hips_loc=P(0, 0.03, -0.08),
-                hand_r=Tool(P(0.10, 0.38, 0.80), D(0.05, 0.9, 0.35), D(0, 0.35, -0.9)), hand_l=OnTool(-0.22))
+                hand_r=Tool(P(0.10, 0.38, 1.04), D(0.05, 0.9, 0.38), D(0, 0.35, -0.9)), hand_l=OnTool(-0.22))
     out.append(Clip("pickaxe_strike", 1.1, [
         Key(0.0, pr, stop=True),
         Key(0.42, pw, "inout", stop=True),

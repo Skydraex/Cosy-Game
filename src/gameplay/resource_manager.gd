@@ -390,6 +390,5 @@ func eat(item_id: String, player: Node3D) -> void:
 	GameplayBuffs.feed(minutes)
 	var left := GameplayBuffs.well_fed_seconds_left()
 	Events.toast.emit("Well-Fed! You gather 25%% faster (%d:%02d)" % [left / 60, left % 60], "good")
-	GameplayFx.popup(player.global_position + Vector3(0, 2.8, 0), "Well-Fed!", Color("ffd36b"))
 	GameplayFx.burst(player.global_position + Vector3(0, 1.4, 0), "sparkle", Color("ffe08a"), 14, 1.0)
 	Sfx.play("sparkle", player.global_position)

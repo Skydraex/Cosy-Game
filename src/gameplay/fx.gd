@@ -134,7 +134,7 @@ static func burst(pos: Vector3, kind: String, color: Color, amount := 14, scale 
 			p.initial_velocity_max = 1.8 * scale
 			p.damping_min = 1.5
 			p.damping_max = 2.5
-			p.lifetime = 1.4
+			p.lifetime = 0.9          # quick: dust must not sit in front of what just happened
 			p.direction = Vector3(0, 0.2, 0)
 			var c2 := Curve.new()
 			c2.add_point(Vector2(0, 0.5))

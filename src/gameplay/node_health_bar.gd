@@ -103,7 +103,8 @@ func _process(delta: float) -> void:
 	var hold := float(GameplayNodeDefs.TUNING.bar_hold_seconds)
 	var fade := float(GameplayNodeDefs.TUNING.bar_fade_seconds)
 	if frac <= 0.0:
-		hold = 0.55                     # emptied: pop away quickly, the node is breaking
+		hold = 0.12                     # emptied: gone at once, the node is breaking
+		fade = 0.15
 	var want := 0.0 if (_closing or _idle > hold) else 1.0
 	_alpha = move_toward(_alpha, want, delta / (0.12 if want > _alpha else fade))
 	if _alpha <= 0.0 and want == 0.0:

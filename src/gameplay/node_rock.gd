@@ -10,38 +10,45 @@ const STONE_FALLBACKS := ["rock_single_C.gltf", "rock_single_D.gltf", "rock_sing
 const CRACK_SHADER := """
 shader_type spatial;
 render_mode blend_mix, depth_draw_never, cull_back, shadows_disabled;
-// Crack web that spreads from the first strike point. World-space cellular pattern, so it needs no UVs.
+// Cracks as dark, soft grooves spreading from the first strike point (no bright or inked lines).
+// World-space cellular pattern, so it needs no UVs. A groove is widest and darkest near the strike and thins
+// to nothing at the frontier; a faint lighter lip on one side makes it read as recessed.
 uniform vec3 origin_w = vec3(0.0);
 uniform float reach = 0.0;          // metres the cracks have spread from origin_w
-uniform float cell = 0.42;          // crack cell size (m)
-uniform vec4 glow : source_color = vec4(0.0);   // ore colour inside the cracks (alpha = strength)
+uniform float cell = 0.5;           // crack cell size (m): large cells = a few long cracks, not a web
+uniform vec4 groove : source_color = vec4(0.16, 0.12, 0.10, 1.0);
 varying vec3 wpos;
 vec3 hash3(vec3 p) {
 	p = vec3(dot(p, vec3(127.1, 311.7, 74.7)), dot(p, vec3(269.5, 183.3, 246.1)), dot(p, vec3(113.5, 271.9, 124.6)));
 	return fract(sin(p) * 43758.5453);
 }
-void vertex() { wpos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; }
-void fragment() {
-	vec3 p = wpos / cell;
-	vec3 ip = floor(p);
+float edge_at(vec3 q) {
+	vec3 ip = floor(q);
 	float f1 = 8.0;
 	float f2 = 8.0;
 	for (int x = -1; x <= 1; x++) for (int y = -1; y <= 1; y++) for (int z = -1; z <= 1; z++) {
 		vec3 g = vec3(float(x), float(y), float(z));
-		vec3 o = hash3(ip + g);
-		float d = length(g + o - (p - ip));
+		float d = length(g + hash3(ip + g) - (q - ip));
 		if (d < f1) { f2 = f1; f1 = d; } else if (d < f2) { f2 = d; }
 	}
-	float edge = f2 - f1;
-	float dist = length(wpos - origin_w) + (hash3(ip).x - 0.5) * cell * 0.9;
-	float inside = smoothstep(reach, reach * 0.55, dist) * step(0.001, reach);
-	float width = mix(0.035, 0.11, inside);
-	float line = (1.0 - smoothstep(width * 0.35, width, edge)) * inside;
-	float core = (1.0 - smoothstep(0.0, width * 0.4, edge)) * inside;
-	ALBEDO = mix(vec3(0.10, 0.085, 0.075), glow.rgb, core * glow.a * 0.6);
-	EMISSION = glow.rgb * core * glow.a * 2.2;
+	return f2 - f1;
+}
+void vertex() { wpos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; }
+void fragment() {
+	vec3 p = wpos / cell;
+	// wobble the lookup so the cracks wander instead of running in straight cell edges
+	p += (hash3(floor(p * 3.0)) - 0.5) * 0.10;
+	float edge = edge_at(p);
+	float dist = length(wpos - origin_w);
+	float inside = smoothstep(reach, reach * 0.45, dist) * step(0.001, reach);
+	// only some cell borders crack (drops about half of them): long branching cracks, not a shell pattern
+	float keep = step(0.42, hash3(floor(p) + floor(p + 0.5)).y);
+	float width = mix(0.012, 0.075, inside);
+	float line = (1.0 - smoothstep(width * 0.25, width, edge)) * inside * keep;
+	float lip = (1.0 - smoothstep(width, width * 2.2, edge)) * inside * keep * (1.0 - line);
+	ALBEDO = mix(groove.rgb, vec3(1.0, 0.96, 0.88), lip * 0.5);
 	ROUGHNESS = 1.0;
-	ALPHA = line * 0.92;
+	ALPHA = clamp(line * 0.72 + lip * 0.10, 0.0, 1.0);
 }
 """
 
@@ -142,7 +149,7 @@ func _on_hit_fx(player, _local: bool) -> void:
 	_flash(0.28)
 	GameplayFx.burst(hit, "sparks", Color(1.0, 0.9, 0.55) if _is_stone() else vein.lightened(0.35), 12, 1.0, -d + Vector3(0, 0.7, 0), 38.0)
 	GameplayFx.burst(hit, "stone", ROCK_COL, 6, 0.9, -d + Vector3(0, 0.9, 0), 42.0)
-	GameplayFx.burst(hit, "dust", Color(0.82, 0.78, 0.72, 0.45), 3, 0.5)
+	GameplayFx.burst(hit, "dust", Color(0.80, 0.70, 0.56, 0.35), 2, 0.4)
 	GameplayFx.jolt(visual, d * 0.012 + Vector3(0, -0.008, 0), 0.13)
 	Sfx.play("mine_" + String(def.get("species", "stone")), hit)
 	if not _is_stone() and hp_frac < 0.75:
@@ -183,9 +190,7 @@ func _grow_cracks(frac: float) -> void:
 		_crack_mat.shader = _crack_shader
 		var d := hitter_dir()
 		_crack_mat.set_shader_parameter("origin_w", _strike_point(d if d != Vector3.ZERO else Vector3(0, 0, -1)))
-		_crack_mat.set_shader_parameter("cell", clampf(_size * 0.36, 0.22, 0.6))
-		var vein: Color = def.get("vein", ROCK_COL)
-		_crack_mat.set_shader_parameter("glow", Color(vein.r, vein.g, vein.b, 0.0 if _is_stone() else 1.0))
+		_crack_mat.set_shader_parameter("cell", clampf(_size * 0.5, 0.3, 0.8))
 		_crack_reach = 0.0
 		_apply_overlay(visual, _crack_mat)
 		_flash_mat = null          # the overlay slot now carries the cracks
@@ -215,37 +220,40 @@ func _break_chunk() -> void:
 	if d == Vector3.ZERO: d = Vector3(0, 0, -1)
 	var p := _strike_point(d) + Vector3(0, 0.1, 0)
 	var vein: Color = def.get("vein", ROCK_COL)
-	GameplayFx.burst(p, "dust", Color(0.8, 0.76, 0.7, 0.6), 6, 1.0)
+	GameplayFx.burst(p, "dust", Color(0.80, 0.70, 0.56, 0.4), 3, 0.5)
 	for i in 2:
 		var side := d.cross(Vector3.UP) * (1.0 if i == 0 else -1.0)
 		_fling(p, (-d * 1.6 + side * randf_range(0.6, 1.6) + Vector3(0, randf_range(2.2, 3.2), 0)), randf_range(0.16, 0.24) * _size,
 			vein if (not _is_stone() and i == 0) else ROCK_COL.lerp(Color("6f6a64"), float(randi() % 4) / 3.0))
 
 # ------------------------------------------------------------------ chunks
+## Debris and nuggets are rounded stones (smooth-shaded, a little lumpy), never faceted blocks.
 static func chunk_mesh(i: int) -> ArrayMesh:
 	if _chunk_meshes.is_empty():
 		var rng := RandomNumberGenerator.new()
 		rng.seed = 7741
-		var t := (1.0 + sqrt(5.0)) / 2.0
-		var base := [Vector3(-1, t, 0), Vector3(1, t, 0), Vector3(-1, -t, 0), Vector3(1, -t, 0), Vector3(0, -1, t), Vector3(0, 1, t),
-			Vector3(0, -1, -t), Vector3(0, 1, -t), Vector3(t, 0, -1), Vector3(t, 0, 1), Vector3(-t, 0, -1), Vector3(-t, 0, 1)]
-		var faces := [[0, 11, 5], [0, 5, 1], [0, 1, 7], [0, 7, 10], [0, 10, 11], [1, 5, 9], [5, 11, 4], [11, 10, 2], [10, 7, 6], [7, 1, 8],
-			[3, 9, 4], [3, 4, 2], [3, 2, 6], [3, 6, 8], [3, 8, 9], [4, 9, 5], [2, 4, 11], [6, 2, 10], [8, 6, 7], [9, 8, 1]]
 		for v in 4:
-			var pts := []
-			for b in base:
-				pts.append((b as Vector3).normalized() * Vector3(rng.randf_range(0.7, 1.15), rng.randf_range(0.5, 0.9), rng.randf_range(0.7, 1.15)))
-			var st := SurfaceTool.new()
-			st.begin(Mesh.PRIMITIVE_TRIANGLES)
-			for f in faces:
-				var a: Vector3 = pts[f[0]]
-				var b2: Vector3 = pts[f[1]]
-				var c: Vector3 = pts[f[2]]
-				var nrm := (c - a).cross(b2 - a).normalized()
-				for p in [a, b2, c]:
-					st.set_normal(nrm)      # flat facets: reads as broken stone
-					st.add_vertex(p)
-			_chunk_meshes.append(st.commit())
+			var sm := SphereMesh.new()
+			sm.radius = 1.0
+			sm.height = 2.0
+			sm.radial_segments = 12
+			sm.rings = 7
+			var arr := sm.get_mesh_arrays()
+			var verts: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+			var nrm: PackedVector3Array = arr[Mesh.ARRAY_NORMAL]
+			var squash := Vector3(rng.randf_range(0.8, 1.15), rng.randf_range(0.55, 0.85), rng.randf_range(0.8, 1.15))
+			var ph := Vector3(rng.randf() * 6.0, rng.randf() * 6.0, rng.randf() * 6.0)
+			for k in verts.size():
+				var n := verts[k].normalized()
+				# two soft lumps so no two stones look the same; low frequency keeps the surface smooth
+				var bump := 1.0 + 0.10 * sin(n.x * 2.3 + ph.x) * sin(n.y * 2.1 + ph.y) + 0.07 * sin(n.z * 3.1 + ph.z)
+				verts[k] = n * bump * squash
+				nrm[k] = (n / squash).normalized()
+			arr[Mesh.ARRAY_VERTEX] = verts
+			arr[Mesh.ARRAY_NORMAL] = nrm
+			var am := ArrayMesh.new()
+			am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+			_chunk_meshes.append(am)
 	return _chunk_meshes[i % _chunk_meshes.size()]
 
 ## One rock chunk on a ballistic arc: it lands, skids a little, rests, then sinks away.
@@ -273,7 +281,7 @@ func _fling(from: Vector3, vel: Vector3, radius: float, color: Color, emissive :
 		mi.global_position = from + vel * t + Vector3(0, -g, 0) * t * t * 0.5
 		mi.rotation = spin * t, 0.0, t_land, t_land)
 	tw.tween_callback(func() -> void:
-		GameplayFx.burst(land, "dust", Color(0.82, 0.78, 0.72, 0.4), 2, 0.5))
+		GameplayFx.burst(land, "dust", Color(0.80, 0.70, 0.56, 0.3), 1, 0.35))
 	tw.tween_property(mi, "global_position", land + skid, 0.22).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 	tw.parallel().tween_property(mi, "rotation", spin * t_land + spin.normalized() * 0.5, 0.22).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 	tw.tween_interval(randf_range(1.4, 2.2))
@@ -362,7 +370,7 @@ func _on_grace_fx(instant: bool, _peer: int) -> void:
 	var vein: Color = def.get("vein", ROCK_COL)
 	var centre := global_position + Vector3(0, _top * 0.5, 0)
 	Sfx.play("rock_break", centre)
-	GameplayFx.burst(centre, "dust", Color(0.82, 0.78, 0.72, 0.75), 16, 1.7)
+	GameplayFx.burst(centre, "dust", Color(0.80, 0.70, 0.56, 0.5), 7, 0.75)      # small warm puff: the break itself must stay visible
 	GameplayFx.burst(centre, "sparks", Color(1.0, 0.9, 0.55) if _is_stone() else vein.lightened(0.3), 16, 1.3)
 	_shatter(centre, vein)
 	GameplayFx.kick_near(centre, 0.16, 14.0)

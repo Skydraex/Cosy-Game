@@ -182,27 +182,31 @@ func _fishing() -> void:
 	sc._process(0.3)
 	ok(Inventory.count("perch") == 1 and not sc.granted, "fish is not in the bag while it is being shown")
 	var took := _spin(sc) + 0.3
-	var want: float = Showcase.total_seconds(1, false)
+	ok(not Showcase.is_full(info2), "a repeat catch of a common fish gets the quick lift")
+	var want: float = Showcase.total_seconds(info2)
+	ok(want < 1.5, "quick lift is short (%.2f s)" % want)
 	ok(absf(took - want) < 0.2, "showcase length %.2f s (expected %.2f)" % [took, want])
 	ok(Inventory.count("perch") == 2 and ended[0] == 1 and not player.locked, "after the showcase: fish in the bag, input back, finished once")
 	ok(player.actions.size() == 4, "four clips played: lift, present, hold, tuck (%s)" % str(player.actions))
 	await get_tree().process_frame
 	# ---------------------------------------------------------- skipped
-	var sc2 = Showcase.start(m, player, m.prepare_catch("perch", "worm", "", "lake"))
+	var koi_info: Dictionary = m.prepare_catch("koi", "worm", "", "lake")
+	ok(Showcase.is_full(koi_info) and absf(Showcase.total_seconds(koi_info) - 3.0) < 0.2, "a new, rare fish gets the full showcase (about 3 s)")
+	var sc2 = Showcase.start(m, player, koi_info)
 	sc2._process(0.3)
 	sc2.skip()
 	ok(sc2.phase == "lift", "cannot skip in the first %.1f s" % float(Showcase.TUNING.skip_after))
 	sc2._process(0.4)
 	sc2.skip()
-	ok(sc2.phase == "tuck" and Inventory.count("perch") == 2, "skip jumps to the tuck; fish not yet in the bag")
+	ok(sc2.phase == "tuck" and Inventory.count("koi") == 0, "skip jumps to the tuck; fish not yet in the bag")
 	var took2 := _spin(sc2)
-	ok(took2 <= float(Showcase.TUNING.skip_tuck) + 0.11 and Inventory.count("perch") == 3, "skipped: short tuck (%.2f s), fish in the bag" % took2)
+	ok(took2 <= float(Showcase.TUNING.skip_tuck) + 0.11 and Inventory.count("koi") == 1, "skipped: short tuck (%.2f s), fish in the bag" % took2)
 	await get_tree().process_frame
 	# ---------------------------------------------------------- interrupted: freed from outside
 	var sc3 = Showcase.start(m, player, m.prepare_catch("perch", "worm", "", "lake"))
 	sc3._process(0.2)
 	sc3.free()
-	ok(Inventory.count("perch") == 4 and not player.locked, "showcase freed mid-way: fish still granted, input unlocked")
+	ok(Inventory.count("perch") == 3 and not player.locked, "showcase freed mid-way: fish still granted, input unlocked")
 	# ---------------------------------------------------------- interrupted: the player leaves
 	var p2 := MockPlayer.new()
 	root.add_child(p2)
@@ -210,7 +214,7 @@ func _fishing() -> void:
 	sc4._process(0.2)
 	p2.free()
 	sc4._process(0.05)
-	ok(sc4.done and Inventory.count("perch") == 5, "player gone mid-showcase: fish still granted")
+	ok(sc4.done and Inventory.count("perch") == 4, "player gone mid-showcase: fish still granted")
 	await get_tree().process_frame
 	# ---------------------------------------------------------- session safety net
 	var ses := FishingSession.new()
@@ -230,18 +234,19 @@ func _fishing() -> void:
 	_spin(spec)
 	ok(Inventory.count("koi") == before and landed.size() == 6, "a friend's showcase gives me nothing")
 	# ---------------------------------------------------------- presentation data
-	ok(Showcase.total_seconds(1, true) > Showcase.total_seconds(1, false), "first catch gets a longer flourish")
-	ok(Showcase.total_seconds(5, false) > Showcase.total_seconds(2, false), "rare fish get a longer flourish")
-	near(Showcase.display_length(8.0), float(Showcase.TUNING.min_length), "tiny fish clamp")
-	near(Showcase.display_length(60.0), 0.6, "shown size = catch size")
+	ok(Showcase.total_seconds({"id": "perch", "new_species": true}) > Showcase.total_seconds({"id": "perch"}) + 1.0, "first catch gets the full showcase")
+	ok(Showcase.total_seconds({"id": "sunscale"}) > Showcase.total_seconds({"id": "salmon"}), "legendary fish are held a little longer")
+	ok(Showcase.is_full({"id": "perch", "new_best": true}) and Showcase.is_full({"id": "perch", "in_pool": true}), "personal bests and pool catches get the full showcase")
+	near(Showcase.display_length(1.0), float(Showcase.TUNING.min_length), "tiny fish clamp")
+	ok(Showcase.display_length(60.0) > Showcase.display_length(30.0) + 0.15, "a bigger catch is shown bigger")
 	near(Showcase.display_length(400.0), float(Showcase.TUNING.max_length), "huge fish clamp")
 	var last := {}
 	for st in range(1, 6):
 		var fx: Dictionary = Showcase.fx_for(st)
 		if not last.is_empty():
-			ok(float(fx.shimmer) >= float(last.shimmer) and float(fx.rim) >= float(last.rim) and int(fx.sparkles) >= int(last.sparkles), "effects grow with rarity (%d stars)" % st)
+			ok(float(fx.shimmer) >= float(last.shimmer) and float(fx.rim) >= float(last.rim) and int(fx.sparkles) >= int(last.sparkles) and float(fx.halo) > float(last.halo), "effects grow with rarity (%d stars)" % st)
 		last = fx
-	ok(int(Showcase.fx_for(1).sparkles) == 0 and not bool(Showcase.fx_for(4).rays) and bool(Showcase.fx_for(5).rays), "common fish are plain, only legendary fish get rays")
+	ok(int(Showcase.fx_for(1).sparkles) == 0 and float(Showcase.fx_for(1).halo) == 0.0 and not bool(Showcase.fx_for(4).rays) and bool(Showcase.fx_for(5).rays), "common fish are plain, only legendary fish get rays")
 	var cap: Dictionary = Showcase.caption_text({"id": "koi", "size": 62.5, "new_species": true})
 	ok(cap.name == "Koi" and cap.badge == "New!" and cap.stars == 4 and cap["size"] == "62.5 cm" and cap.rarity == "Epic", "caption: " + str(cap))
 	ok(Showcase.caption_text({"id": "koi", "size": 62.5, "new_best": true}).badge == "Best!", "caption badge for a personal best")
