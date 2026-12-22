@@ -46,7 +46,7 @@ func _look(a: Dictionary) -> CharacterModel:
 	add_child(m)
 	var ap := CharacterModel.default_appearance()
 	for k in a: ap[k] = a[k]
-	m.secondary_motion = false
+	m.secondary_motion = true
 	m.set_appearance(ap)
 	var got := m.get_appearance()
 	for k in a:

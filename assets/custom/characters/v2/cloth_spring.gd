@@ -61,7 +61,8 @@ func _setup(sk: Skeleton3D) -> void:
 		if tip < 0: continue
 		var head_r := sk.get_bone_global_rest(i).origin
 		var tip_r := sk.get_bone_global_rest(tip).origin
-		_chains.append({"b1": i, "tip": tip, "len": head_r.distance_to(tip_r), "p": Vector3.ZERO, "prev": Vector3.ZERO})
+		_chains.append({"b1": i, "tip": tip, "len": head_r.distance_to(tip_r), "p": Vector3.ZERO, "prev": Vector3.ZERO,
+			"tip_rest": tip_r, "follow": _leg_follow(sk, tip_r)})
 	_acc = 0.0
 	_has_prev = false
 	_ready_sim = not _chains.is_empty()
@@ -72,13 +73,44 @@ func _setup(sk: Skeleton3D) -> void:
 		c.prev = c.p
 
 
-## [head, tip] in skeleton space when the chain follows its parent rigidly.
+## Hips / thigh / shin weights of a hem point, the same blend the garment builder gives the cloth's leg-following
+## share (tools/charart/wardrobe.py skirt_weights): the chain's resting target is where the cloth would be WITHOUT
+## sway, so a stride carries the hem forward exactly as before and the spring only adds lag and swing on top.
+static func _leg_follow(sk: Skeleton3D, p: Vector3) -> Array:
+	var hips := sk.find_bone("Hips")
+	var lu := sk.find_bone("LeftUpperLeg")
+	var ru := sk.find_bone("RightUpperLeg")
+	var ll := sk.find_bone("LeftLowerLeg")
+	var rl := sk.find_bone("RightLowerLeg")
+	if hips < 0 or lu < 0 or ru < 0 or ll < 0 or rl < 0: return [[maxi(hips, 0), 1.0]]
+	var k := maxf(sk.get_bone_global_rest(hips).origin.y / 0.988, 0.3)
+	var hz := sk.get_bone_global_rest(lu).origin.y
+	var kz := sk.get_bone_global_rest(ll).origin.y
+	var sm := func(x: float) -> float:
+		x = clampf(x, 0.0, 1.0)
+		return x * x * (3.0 - 2.0 * x)
+	var leg: float = 0.86 * float(sm.call((hz + 0.04 * k - p.y) / (0.24 * k)))
+	var shin: float = 0.34 * float(sm.call((kz + 0.03 * k - p.y) / (0.16 * k)))
+	var side: float = float(sm.call((p.x + 0.075 * k) / (0.15 * k)))
+	return [[hips, 1.0 - leg], [lu, leg * side * (1.0 - shin)], [ru, leg * (1.0 - side) * (1.0 - shin)],
+		[ll, leg * side * shin], [rl, leg * (1.0 - side) * shin]]
+
+
+## [head, tip, head transform] in skeleton space: head rides its parent (Hips); the tip goes where the leg-following
+## cloth would put it.
 func _target(sk: Skeleton3D, c: Dictionary) -> Array:
 	var b: int = c.b1
 	var pg := sk.get_bone_global_pose(sk.get_bone_parent(b))
 	var g1 := pg * sk.get_bone_rest(b)
-	var g2 := g1 * sk.get_bone_rest(c.tip)
-	return [g1.origin, g2.origin, g1]
+	var tip := Vector3.ZERO
+	var rest_tip: Vector3 = c.tip_rest
+	for fw in c.follow:
+		var bi: int = fw[0]
+		var w: float = fw[1]
+		if w <= 0.0: continue
+		var m := sk.get_bone_global_pose(bi) * sk.get_bone_global_rest(bi).affine_inverse()
+		tip += (m * rest_tip) * w
+	return [g1.origin, tip, g1]
 
 
 static func _closest_on_segment(p: Vector3, a: Vector3, b: Vector3) -> Vector3:
@@ -131,7 +163,7 @@ func _process_modification() -> void:
 			prev = p
 			p += vel + g
 			p += (tg - p) * (1.0 - exp(-stiffness * 8.0 * STEP))
-		var L: float = float(c.len) * sc
+		var L: float = (tg - head).length()          # the leg-following target may stretch the chain a little
 		var td := (tg - head).normalized()
 		var cd := (p - head)
 		cd = cd.normalized() if cd.length_squared() > 1e-12 else td
@@ -149,7 +181,8 @@ func _process_modification() -> void:
 		c.p = p
 		c.prev = prev
 		swing = maxf(swing, td.angle_to(cd))
-		var rot := Quaternion(td, cd)
 		var g1: Transform3D = t[2]
+		var rest_dir: Vector3 = (g1 * sk.get_bone_rest(c.tip)).origin - g1.origin      # where the hips alone would point it
+		var rot := Quaternion(rest_dir.normalized(), cd) if rest_dir.length_squared() > 1e-12 else Quaternion(td, cd)
 		sk.set_bone_global_pose(c.b1, Transform3D(Basis(rot) * g1.basis, g1.origin))
 	swing_deg = rad_to_deg(swing)

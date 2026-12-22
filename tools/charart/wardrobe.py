@@ -497,7 +497,7 @@ def top_sweater(cx):
     raise_band(ob, col, 0.004 * k)
     set_mats(ob, lambda c: np.where((c[:, 2] < hem + rib_h) | (np.abs(c[:, 0]) > wr - cuff_w) | col(c), "secondary", "primary"))
     thicken(ob, 0.0045 * k, 0.0014 * k)
-    cx.mask_box((-(wr - 0.035 * k), None, hem + 0.03 * k), (wr - 0.035 * k, None, None), extra=[plane(nc["co"] - ncn * 0.03 * k, ncn)])
+    cx.mask_box((-(wr - 0.035 * k), None, hem + 0.03 * k), (wr - 0.035 * k, None, None), extra=[plane(nc["co"] - ncn * 0.055 * k, ncn)])
     return [ob], dict(label="Cosy Sweater", colours={"primary": "Knit", "secondary": "Ribbing"},
                       fabric={"primary": "fabric_knit", "secondary": "fabric_knit_rib"})
 
@@ -530,7 +530,7 @@ def top_tee(cx):
     raise_band(ob, in_trim, 0.002 * k)
     set_mats(ob, lambda c: np.where(col(c) | (np.abs(c[:, 0]) > sl - 0.022 * k), "secondary", "primary"))
     thicken(ob, 0.0035 * k, 0.0011 * k)
-    cx.mask_box((-(sl - 0.03 * k), None, hem + 0.03 * k), (sl - 0.03 * k, None, None), extra=[plane(nc["co"] - ncn * 0.028 * k, ncn)])
+    cx.mask_box((-(sl - 0.03 * k), None, hem + 0.03 * k), (sl - 0.03 * k, None, None), extra=[plane(nc["co"] - ncn * 0.055 * k, ncn)])
     return [ob], dict(label="Linen Tee", colours={"primary": "Shirt", "secondary": "Trim"},
                       fabric={"primary": "fabric_cotton", "secondary": "fabric_cotton"})
 
@@ -773,7 +773,7 @@ def top_apron_dress(cx):
     add_cloth_chains(cx, "apron_dress", P_dress, th, wz - 0.06 * k, hem, [sk, apron])
     apr = join([apron, wb, bib, bow, *straps], "Apron")
     dress = join([bod, sk], "Top")
-    cx.mask_box((-(sl - 0.035 * k), None, wz - 0.05 * k), (sl - 0.035 * k, None, None), extra=[plane(nc["co"] - ncn * 0.03 * k, ncn)])
+    cx.mask_box((-(sl - 0.035 * k), None, wz - 0.05 * k), (sl - 0.035 * k, None, None), extra=[plane(nc["co"] - ncn * 0.055 * k, ncn)])
     cx.mask_box((None, None, max(hem + 0.075 * k, float(L["knee"][2]) + 0.10 * k)), (None, None, wz + 0.02 * k))
     return [dress, apr], dict(label="Apron Dress", replaces=["bottom"], colours={"primary": "Dress", "secondary": "Apron"},
                               fabric={"primary": "fabric_cotton", "secondary": "fabric_linen"})
@@ -807,7 +807,7 @@ def top_blouse(cx):
     raise_band(ob, lambda co: col(co) | in_cuff(co) | (co[:, 2] < hem + 0.02 * k + 1e-4), 0.0028 * k)
     set_mats(ob, lambda c: np.where(col(c) | in_cuff(c), "secondary", "primary"))
     thicken(ob, 0.0035 * k, 0.0011 * k)
-    cx.mask_box((-(sl - 0.035 * k), None, hem + 0.03 * k), (sl - 0.035 * k, None, None), extra=[plane(nc["co"] - ncn * 0.03 * k, ncn)])
+    cx.mask_box((-(sl - 0.035 * k), None, hem + 0.03 * k), (sl - 0.035 * k, None, None), extra=[plane(nc["co"] - ncn * 0.055 * k, ncn)])
     return [ob], dict(label="Puff-Sleeve Blouse", colours={"primary": "Blouse", "secondary": "Trim"},
                       fabric={"primary": "fabric_linen", "secondary": "fabric_cotton"})
 
@@ -919,7 +919,7 @@ def top_work_apron(cx):
     add_cloth_chains(cx, "work_apron", P_ch, th_ch, wz - 0.05 * k, float(L["knee"][2]) - 0.02 * k, [apron], share_max=0.5)
     apr = join([apron, wb, bib, *straps], "Apron")
     ncn = unit(nc["no"])
-    cx.mask_box((-(sl - 0.03 * k), None, hem + 0.03 * k), (sl - 0.03 * k, None, None), extra=[plane(nc["co"] - ncn * 0.028 * k, ncn)])
+    cx.mask_box((-(sl - 0.03 * k), None, hem + 0.03 * k), (sl - 0.03 * k, None, None), extra=[plane(nc["co"] - ncn * 0.055 * k, ncn)])
     return [ob, apr], dict(label="Work Apron", colours={"primary": "Shirt", "secondary": "Apron"},
                            fabric={"primary": "fabric_cotton", "secondary": "leather"})
 
@@ -975,8 +975,10 @@ def top_cardigan(cx):
         bpy.ops.object.transform_apply(location=False, rotation=False, scale=True)
         one_mat(o, "fixed_wood")
         btn.append(o)
+    for o in btn:
+        cc.transfer_weights(cx.body, o, cx.arm)          # buttons follow the chest (unweighted verts export as "neutral_bone")
     top = join([ob] + btn, "Top")
-    cx.mask_box((-(wr - 0.035 * k), None, hem + 0.03 * k), (wr - 0.035 * k, None, None), extra=[plane(nc["co"] - ncn * 0.03 * k, ncn)])
+    cx.mask_box((-(wr - 0.035 * k), None, hem + 0.03 * k), (wr - 0.035 * k, None, None), extra=[plane(nc["co"] - ncn * 0.055 * k, ncn)])
     return [top, under], dict(label="Snug Cardigan", colours={"primary": "Cardigan", "secondary": "Under-top"},
                               fabric={"primary": "fabric_knit", "secondary": "fabric_cotton"})
 
@@ -1025,7 +1027,7 @@ def top_tunic(cx):
     add_cloth_chains(cx, "tunic", P, th, top_z, float(L["hip"][2]) - 0.19 * k, [fl], share_max=0.5)
     top = join([ob, fl, belt, bk], "Top")
     ncn = unit(nc["no"])
-    cx.mask_box((-(wr - 0.035 * k), None, hz + 0.0 * k), (wr - 0.035 * k, None, None), extra=[plane(nc["co"] - ncn * 0.028 * k, ncn)])
+    cx.mask_box((-(wr - 0.035 * k), None, hz + 0.0 * k), (wr - 0.035 * k, None, None), extra=[plane(nc["co"] - ncn * 0.055 * k, ncn)])
     return [top], dict(label="Adventurer Tunic", colours={"primary": "Tunic", "secondary": "Belt & cuffs"},
                        fabric={"primary": "fabric_linen", "secondary": "leather"})
 
@@ -1066,7 +1068,7 @@ def top_overalls(cx):
     ov["wr_legs"] = True
     ncn = unit(nc["no"])
     cx.mask_box((-(cx.sx + 0.12 * k), None, float(L["hips"][2]) + 0.03 * k), (cx.sx + 0.12 * k, None, None),
-                extra=[plane(nc["co"] - ncn * 0.028 * k, ncn)])
+                extra=[plane(nc["co"] - ncn * 0.055 * k, ncn)])
     cx.mask_box((None, None, hem + 0.035 * k), (None, None, top - 0.02 * k))
     return [shirt, ov], dict(label="Farmer Overalls", replaces=["bottom"], colours={"primary": "Denim", "secondary": "Shirt"},
                              fabric={"primary": "fabric_denim", "secondary": "fabric_cotton"})
