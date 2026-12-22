@@ -443,7 +443,7 @@ static func apply(root: Node, appearance: Dictionary) -> void:
 					else: mi.set_surface_override_material(si, _invisible())
 				"kit_brow":
 					if nat.brow:
-						var bc := _hex(f.brow_color, hair.darkened(0.4))
+						var bc := _hex(f.brow_color, hair.darkened(0.3))      # hair x 0.7, same as the plain kit loader (AD)
 						bc.a = float(f.brow_opacity) / float(DEFAULTS.brow_opacity)
 						_native_tint(mi, si, src, bc)
 					else: _brow(mi, si, f, hair, false)
