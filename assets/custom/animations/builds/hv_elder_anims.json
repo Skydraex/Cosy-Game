@@ -192,7 +192,7 @@
     "held": "",
     "length": 0.666666686534882,
     "loop": false,
-    "notes": "Catch showcase 2/4: small dip, then the fish is raised and offered toward the camera with a proud lean back; ends in fish_present_hold. The player node turns to the camera while this plays.",
+    "notes": "Catch showcase 2/4: small dip, then the fish is raised beside the head at face height, broadside to the camera; ends in fish_present_hold. The player node turns to the camera while this plays.",
     "replaces": ""
   },
   "fish_present_hold": {
