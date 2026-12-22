@@ -15,6 +15,7 @@ const BROW_SHADER := preload("res://assets/custom/characters/v2/kits/facestyle/f
 const LASH_SHADER := preload("res://assets/custom/characters/v2/kits/facestyle/face_lash.gdshader")
 const HIDDEN_SHADER := preload("res://assets/custom/characters/v2/kits/facestyle/face_hidden.gdshader")
 const SCLERA_SHADER := preload("res://assets/custom/characters/v2/kits/facestyle/face_sclera.gdshader")
+const KIT_IRIS_SHADER_PATH := "res://assets/custom/characters/v2/kits/eyes/kit_iris.gdshader"
 const HAIR2_SHADER := preload("res://assets/custom/characters/v2/kits/facestyle/face_hair2.gdshader")
 const IRIS_MASK := "res://assets/custom/characters/v2/kits/eyes/textures/iris_mask.png"
 const KIT_LIPS_TEX := "res://assets/custom/characters/v2/kits/face/textures/lips.png"
@@ -341,6 +342,26 @@ static func apply(root: Node, appearance: Dictionary) -> void:
 	var fr := _frame(meshes)
 	var u := _face_uniforms(f, skin, fr, hair)
 	var deep := 1.0 - clampf((_luma(skin) - 0.25) / 0.5, 0.0, 1.0)
+	# Eye/face kit head: at DEFAULT options the kit's own approved art is shown untouched (brow strips, liner, lash cards, lips,
+	# iris + catch-light decals, FacePaint blush), so the in-engine face matches the approved bust. An option that differs from
+	# its default swaps only that one part to the facestyle shader. Makeup adds on top; it never replaces the base look.
+	var kit: bool = fr.get("kit", false)
+	var nat := {
+		"brow": kit and f.brow == DEFAULTS.brow,
+		"liner": kit and f.liner == DEFAULTS.liner and String(f.liner_color) == String(DEFAULTS.liner_color),
+		"lash": kit and f.lashes == DEFAULTS.lashes and String(f.lash_color) == "",
+		"lips": kit and float(f.lip_amt) <= 0.001,
+		"iris": kit and f.pupil_style == "round" and absf(float(f.pupil) - float(DEFAULTS.pupil)) < 0.06,
+		"paint": kit and f.blush == DEFAULTS.blush and String(f.blush_color) == "",
+	}
+	if nat.paint:      # the kit FacePaint carries blush, nose tip and lid tint: do not draw them twice
+		u.blush_amt = 0.0
+		u.lid_tint_amt = 0.0
+		u.nose_rosy = 0.0
+	if kit:            # kit liner strip / lash cards do the line; the skin only paints the wing for wing styles
+		u.lash_on = 0.0
+		u.brow_on = 0.0
+		u.liner_line = 0.0
 	for m in meshes:
 		var mi := m as MeshInstance3D
 		if mi.mesh == null: continue
@@ -367,7 +388,7 @@ static func apply(root: Node, appearance: Dictionary) -> void:
 					sm.set_shader_parameter("spec_soft", 0.07 - 0.025 * deep)   # deeper tones: a touch more sheen, never ashy
 					var face_on := head and not fr.is_empty() and not nm.begins_with("Eye")
 					sm.set_shader_parameter("use_face", face_on)
-					sm.set_shader_parameter("vc_value_only", 1.0 if face_on else 0.0)
+					sm.set_shader_parameter("vc_value_only", 1.0 if face_on and not kit else 0.0)   # kit lids/head carry painted tints in vertex colour
 					sm.set_shader_parameter("lip_mode", false)
 					if face_on: _set_all(sm, u)
 				"lips":
@@ -378,6 +399,9 @@ static func apply(root: Node, appearance: Dictionary) -> void:
 					sm.set_shader_parameter("use_vertex_color", false)
 					_set_all(sm, u)
 				"kit_lips":
+					if nat.lips:
+						mi.set_surface_override_material(si, null)
+						continue
 					var sm := _mat(mi, si, LIPS_SHADER)
 					var tex: Texture2D = (src as BaseMaterial3D).albedo_texture if src is BaseMaterial3D else null
 					if tex == null and ResourceLoader.exists(KIT_LIPS_TEX): tex = load(KIT_LIPS_TEX)
@@ -386,9 +410,18 @@ static func apply(root: Node, appearance: Dictionary) -> void:
 					sm.render_priority = 1
 					_set_all(sm, u)
 				"eye", "kit_iris":
-					var sm := _mat(mi, si, IRIS_SHADER)
 					var c := eye
 					if nm.contains("Right") and String(f.eye_color2) != "": c = _hex(f.eye_color2, eye)
+					if role == "kit_iris" and nat.iris and ResourceLoader.exists(KIT_IRIS_SHADER_PATH):
+						var km := _mat(mi, si, load(KIT_IRIS_SHADER_PATH))      # the kit's own iris: painted mask, dark rim, soft pupil
+						if ResourceLoader.exists(IRIS_MASK): km.set_shader_parameter("iris_mask", load(IRIS_MASK))
+						var ko := c.darkened(0.62)
+						ko.s = minf(ko.s * 1.2, 1.0)
+						km.set_shader_parameter("iris_outer", ko)
+						km.set_shader_parameter("iris_mid", c.darkened(0.12))
+						km.set_shader_parameter("iris_inner", c.lightened(0.42).lerp(Color("d8e08a"), 0.18))
+						continue
+					var sm := _mat(mi, si, IRIS_SHADER)
 					_set_iris(sm, c, f)
 					sm.set_shader_parameter("lid_shade", 0.0 if fr.get("kit", false) else 0.8)
 					if role == "kit_iris":
@@ -401,15 +434,30 @@ static func apply(root: Node, appearance: Dictionary) -> void:
 				"fixed_white":
 					var scm := _mat(mi, si, SCLERA_SHADER)
 					if fr.has("lid_y"): scm.set_shader_parameter("lid_y", fr.lid_y)
-				"fixed_shine", "kit_catchlight", "kit_catchlight_small", "kit_facepaint":
+				"fixed_shine":
 					mi.set_surface_override_material(si, _invisible())
+				"kit_catchlight", "kit_catchlight_small":
+					mi.set_surface_override_material(si, null if nat.iris else _invisible())
+				"kit_facepaint":
+					if nat.paint: _native_tint(mi, si, src, Color(1, 1, 1, clampf(float(f.blush_amt) / float(DEFAULTS.blush_amt), 0.0, 1.5)))
+					else: mi.set_surface_override_material(si, _invisible())
 				"kit_brow":
-					_brow(mi, si, f, hair, false)
+					if nat.brow:
+						var bc := _hex(f.brow_color, hair.darkened(0.4))
+						bc.a = float(f.brow_opacity) / float(DEFAULTS.brow_opacity)
+						_native_tint(mi, si, src, bc)
+					else: _brow(mi, si, f, hair, false)
 				"hair":
 					if nm.begins_with("Brow"):
 						if fr.has("brow_c"): mi.set_surface_override_material(si, _invisible())   # brows are painted on the skin
 						else: _brow(mi, si, f, hair, true)
 				"fixed_lash", "kit_liner", "kit_lash", "kit_lash_lower":
+					if (role == "kit_liner" and nat.liner) or (role != "kit_liner" and role != "fixed_lash" and nat.lash):
+						mi.set_surface_override_material(si, null)
+						continue
+					if (role == "kit_liner" and f.liner == "none") or (role.begins_with("kit_lash") and f.lashes == "none"):
+						mi.set_surface_override_material(si, _invisible())
+						continue
 					var sm := _mat(mi, si, LASH_SHADER)
 					var mode := 1 if role == "fixed_lash" else (2 if role == "kit_liner" else 0)
 					_set_lash(sm, f, mode, role == "kit_lash_lower")
@@ -423,6 +471,19 @@ static func apply(root: Node, appearance: Dictionary) -> void:
 		if mi.mesh is ArrayMesh and (mi.mesh as ArrayMesh).get_blend_shape_count() > 0:
 			_set_keys(mi, f)
 	_hair_two_tone(meshes, f, hair)
+
+## Kit part shown with its own imported material, only tinted (brows = hair colour, FacePaint = blush amount). Copy kept per surface.
+static func _native_tint(mi: MeshInstance3D, si: int, src: Material, col: Color) -> void:
+	if not (src is BaseMaterial3D):
+		mi.set_surface_override_material(si, null)
+		return
+	var cur := mi.get_surface_override_material(si)
+	if not (cur is BaseMaterial3D and cur.has_meta("fc_native")):
+		cur = (src as BaseMaterial3D).duplicate()
+		cur.set_meta("fc_native", true)
+		mi.set_surface_override_material(si, cur)
+	col.a = clampf(col.a, 0.0, 1.0) if (src as BaseMaterial3D).albedo_color.a >= 1.0 else clampf(col.a * (src as BaseMaterial3D).albedo_color.a, 0.0, 1.0)
+	(cur as BaseMaterial3D).albedo_color = col
 
 static func _is_head_mesh(nm: String) -> bool:
 	for p in HEAD_PREFIXES:
@@ -702,7 +763,7 @@ static func _frame(meshes: Array) -> Dictionary:
 	var fr := {"L": cl, "R": cr, "rad": rad, "cx": (cl.x + cr.x) * 0.5, "cy": (cl.y + cr.y) * 0.5, "cz": (cl.z + cr.z) * 0.5, "k": k, "kit": kit}
 	fr.eye_r = rad * k
 	if kit:   # eye/face kit sockets: opening angles A ≈ 39°, Hu 15.8°, Hl 21° (sockets_<build>.json eye_params)
-		fr.lid_y = 0.29; fr.low_y = -0.34; fr.open_w = 0.66; fr.open_dx = 0.02; fr.lid_tilt = 0.05
+		fr.lid_y = 0.27; fr.low_y = -0.49; fr.open_w = 0.71; fr.open_dx = 0.0; fr.lid_tilt = 0.06   # round 6: A 45.5, Hu 15.5, Hl 29.5
 	else:     # v2 body eyes (big glossy spheres in a wide opening)
 		fr.lid_y = 0.36; fr.low_y = -0.40; fr.open_w = 0.80; fr.open_dx = 0.0; fr.lid_tilt = 0.04
 	if has_lips:

@@ -28,6 +28,7 @@ uniform float shimmer = 0.0;
 uniform vec4 liner_col : source_color = vec4(0.17, 0.11, 0.11, 1.0);
 uniform int liner_style = 2;          // 0 none 1 tightline 2 classic 3 soft wing 4 cat 5 puppy
 uniform float liner_thick = 0.5;
+uniform float liner_line = 1.0;       // 0 = a liner strip mesh draws the lash line (eye/face kit); skin paints only the wing
 uniform vec4 freck_col : source_color = vec4(0.62, 0.38, 0.27, 1.0);
 uniform float freck_amt = 0.0;
 uniform int freck_style = 0;          // 0 none 1 nose 2 cheeks 3 full 4 sparse
@@ -164,7 +165,7 @@ void face_makeup(vec2 p, inout vec3 col, inout float shine, inout vec3 emit) {
 		float m = 0.0; float m2 = 0.0;           // m: colour 1, m2: colour 2
 		float span = smoothstep(-1.30, -0.85, u) * (1.0 - smoothstep(1.10, 1.55, u));
 		float lidm = span * smoothstep(-0.10, 0.03, dv) * (1.0 - smoothstep(0.34, 0.62, dv));    // lash line -> crease
-		float high = span * smoothstep(-0.10, 0.03, dv) * (1.0 - smoothstep(0.55, 1.05, dv));    // lash line -> under the brow
+		float high = span * smoothstep(-0.10, 0.03, dv) * (1.0 - smoothstep(0.42, 0.78, dv));    // lash line -> under the brow
 		float lower = smoothstep(-0.9, -0.3, u) * (1.0 - smoothstep(1.0, 1.4, u)) * smoothstep(-0.06, 0.04, dl) * (1.0 - smoothstep(0.06, 0.40, dl));
 		vec3 c1 = shadow_col.rgb;
 		if (shadow_style == 1) { m = lidm; }                                          // soft wash: one colour, lid only
@@ -179,7 +180,7 @@ void face_makeup(vec2 p, inout vec3 col, inout float shine, inout vec3 emit) {
 			c1 = shadow_col.rgb * 0.75;
 		} else if (shadow_style == 4) {                                               // halo: colour at both ends, bright pop in the centre
 			m = lidm;
-			m2 = high * exp(-pow(u / 0.40, 2.0)) * 1.2;
+			m2 = lidm * exp(-pow(u / 0.40, 2.0));
 		} else if (shadow_style == 5) {                                               // outer V: soft wedge from the outer lash line up toward the brow tail
 			float uo = smoothstep(0.05, 0.85, u);
 			float top = mix(0.22, 0.95, uo);                                          // wedge opens toward the outer corner
@@ -202,7 +203,7 @@ void face_makeup(vec2 p, inout vec3 col, inout float shine, inout vec3 emit) {
 			vec2 c = fract(g) - 0.5 - (vec2(mk_hash(id + 1.3), mk_hash(id + 2.7)) - 0.5) * 0.5;
 			float glint = step(0.68, h) * mk_star(c, mix(0.16, 0.28, mk_hash(id + 5.1)), 4.0);
 			emit += vec3(1.0, 0.95, 0.88) * glint * zone * shimmer * 0.8;
-			col = mix(col, col * 1.22 + 0.06, tot * shimmer * 0.5);
+			col = mix(col, col * 1.10 + 0.02, tot * shimmer * 0.4);
 			shine = max(shine, tot * shimmer);
 		}
 	}
@@ -211,6 +212,7 @@ void face_makeup(vec2 p, inout vec3 col, inout float shine, inout vec3 emit) {
 		float th = mix(0.6, 1.5, liner_thick);
 		float w = (liner_style == 1 ? 0.03 : mix(0.035, 0.11, smoothstep(-0.4, 1.0, u))) * th;
 		float a = smoothstep(-0.55, -0.35, u) * (1.0 - smoothstep(0.98, 1.06, u)) * smoothstep(-0.07, -0.02, dv) * (1.0 - smoothstep(w * 0.75, w, dv));
+		a *= liner_line;
 		if (liner_style >= 3) {
 			vec2 p0 = vec2(open_w * 0.92, mk_upper(0.92));
 			vec2 dir = liner_style == 3 ? vec2(0.36, 0.20) : (liner_style == 4 ? vec2(0.55, 0.42) : vec2(0.36, -0.18));

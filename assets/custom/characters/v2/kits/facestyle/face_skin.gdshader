@@ -38,7 +38,7 @@ void fragment() {
 		lm = lip_mask(lq);
 	} else if (use_face) {
 		face_makeup(v_face, c, shine, emit);
-		rough = mix(rough, 0.3, shine * 0.6);
+		rough = mix(rough, 0.42, shine * 0.35);
 		lm = lip_paint * lip_mask(lq) * step(abs(v_face.x), 0.2);
 	}
 	if (lm > 0.0) {
