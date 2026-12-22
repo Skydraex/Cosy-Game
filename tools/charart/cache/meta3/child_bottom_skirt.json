@@ -11,7 +11,7 @@
  "slot": "bottom",
  "id": "skirt",
  "build": "child",
- "tris": 8176,
+ "tris": 8192,
  "mask": [
   [
    [
