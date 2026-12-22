@@ -39,7 +39,7 @@ crops/fish/bars, fountain water. REJECTED: faces (round 4: eyes/mouth/brows/hair
 | Props: gems, ore, bars, tomato/strawberry (soft pass) | art | IN PROGRESS (round 21) | r21_art_v3_1_soft_props.png | approved: cut gems(tweak), ores, tomato, jade. Rejected: bars (regressed to smooth plastic), crystal clusters, starheart, strawberry |
 | Face customisation layer + creator UI | facecustom | UI APPROVED; layer ~70 % approved (round 25); awaiting new head | r25_facecustom_r2_1..5 | open: smoky, outer V, deep-tone mask, lashes, brow hatch, preview camera. (r19 notes:) | fix: blown-out preview, faint eyeshadow, ragged lips, blush band, thin brows, deep-tone mask/sheen, comb lashes. Two-tone hair, liner, freckles approved |
 | Hair material in Godot | hairkit+lookdev | REJECTED in-engine | r19_facecustom_1_presets.png | edge streaks, bald hairline patch, no sheen (Cycles approvals stand) |
-| Starter interior v5 (furnished, eye height) | housing | **APPROVED as direction; owner-showable** (round 38). Final needs Forward+ stated + player in frame | r38_housing_v5_starter_interior_2.png (+ _1, _3, clutter sheet) | polish: pillow/quilt thickness, ceiling shot, door gap, wood scratch lines, more clutter |
+| Starter interior v5 (furnished, eye height) | housing | **APPROVED for the playtest under Forward+ with player in frame** (round 46) | r46_housing_v5_starter_interior_2.png (prettier no-player version: r38_housing_v5_starter_interior_2.png) | Forward+ washes the fabrics pale; lie-down anchor rejected (face-down, diagonal, boots on; bed too short); sit anchor near |
 | Hair sway in Godot (long curls) | hairkit | **APPROVED in-engine** | r31_hairkit_7_sway_ingame_long_curls.png | cap back-swing, face collision; hair material reads matte here (good) |
 | Player outfit in Godot (dress + apron) | charart/player | REJECTED in-engine | r31_hairkit_7_sway_ingame_long_curls.png | leg clips through skirt, jagged apron/collar edges, flat fabric, stiff arms |
 | Hair sway in Godot (braided pigtails) | hairkit | APPROVED in-engine (2 fixes) | r32_hairkit_7_sway_ingame_braids.png | last-joint hook kink; braid crosses the face on sharp turns |
@@ -55,7 +55,7 @@ crops/fish/bars, fountain water. REJECTED: faces (round 4: eyes/mouth/brows/hair
 | P2 | sturdy body: dress waist warped | wardrobe | yes | OPEN | — |
 | P3 | creator preview keeps moving | UI | check | OPEN | — |
 | P4 | black sketch lines from sun / around valley | lookdev + world | yes | OPEN | — |
-| P5 | can move while lying in bed | farm/player | no | OPEN | — |
+| P5 | can move while lying in bed | farm/player | no | OPEN (lie-down pose itself rejected in r46) | r46_housing_v5_anchor_lie.png |
 | P6 | movement too bouncy | movement | yes (movement_1) | IN PROGRESS: stills show level hips, turn lean, tucked jump (r45); needs video + gameplay camera; idle stance/arms stiff | r45_movement_1.png |
 | P7 | instanced home plots + visit board | home plots | yes (plot look) | OPEN | — |
 | P8 | world a little bare (animals fine) | world/wildlife | yes | OPEN | — |
@@ -87,3 +87,4 @@ crops/fish/bars, fountain water. REJECTED: faces (round 4: eyes/mouth/brows/hair
 | Merchant wagon | props | Direction APPROVED (Cycles) | r39_props_v4_merchant_wagon.png | canvas bumps, scratch lines, tile-like trim; add counter hatch, steps, sign; Forward+ with player needed |
 | Kit head in Godot with facecustom layer | facecustom + eye&face | REJECTED in-engine (round 41) | r41_facecustom_p1_bodies_kit_head.png | no brows, lips invisible, no liner, flat iris, pink blotch shadow with glare streaks, scalp notch at parting, jagged collar |
 | Hair sway in Godot (long waves chunky, braids v2) | hairkit | APPROVED (compat, direction) | r45_hairkit_9_sway_ingame_long_waves.png, r45_hairkit_9_sway_ingame_braids.png | crown facets on long waves; Forward+ sheet on new head still needed (P9) |
+| Hair shader under Forward+ | hairkit | REJECTED (seen in r46 interior) | r46_housing_v5_starter_interior_2.png | flat neon orange banded slabs; compat version is fine |

@@ -293,3 +293,12 @@ Fixes, none blocking the owner view:
 8. Still thin against ref_06/07 "massive cozy clutter": next pass add a second rug layer or throw, stacked books on the floor, hanging herbs (approved model exists), wall lantern, plushie, shoes by the door.
 - **Clutter sheet: APPROVED** (bedside table, basket of yarn, potted plant, both pictures, wall clock, curtains with pelmet, fringed rug).
 - Player scale check wanted: the door looks ~2.6 m and the chair seats look right; prove it with the player in frame (ENV_BRIEF §2.2 interiors: ceiling 3.4–3.8 m, door 2.5–2.7 m).
+
+## [from artdirector] 2026-12-22 Round 46: housing_v5 interior under Forward+ with the player (interior, _2, anchor_sit, anchor_lie) — **STARTER INTERIOR APPROVED for the playtest.**
+Scale is proven: the 1.86 m player stands comfortably under the beams, the door and windows are taller than her, chair seats and table height fit. The room keeps its cozy read in the real renderer.
+Fixes (numbered; 1–3 before the owner sees these particular frames):
+1. **Forward+ has washed the palette**: rug, quilt, cushions and armchair have gone pale and milky compared with the compat frames (r38). Restore saturation ~15–20 % on fabrics and deepen the lamp/candle warmth; the dusk windows lost their orange band too.
+2. **Lie-down anchor (anchor_lie): REJECTED.** She lies face-down, diagonally, on top of the quilt with boots on, head off the pillow and one arm over the headboard. Needs: on her back or side, head on the pillow, body along the bed axis, under or on a quilt that deforms, boots off or hidden. Also the bed is short for a 1.86 m body (feet reach the footboard): lengthen the bed to ≥ 2.15 m inside.
+3. **Sit anchor (anchor_sit): near.** Reads as sitting, good. She sits side-saddle with knees outside the table line and hands flat at her sides; turn her to face the table, forearms resting on it, feet under the chair. Chair back clips through her forearm.
+4. Player in these frames (not yours, routed): hair is flat neon orange in banded plates, arms held out from the body, wide stance.
+5. Round 38 items still open: plump pillow, quilt thickness, ceiling shot, door gap, wood scratch lines, more clutter (herbs, books on floor, plushie, wall lantern).
