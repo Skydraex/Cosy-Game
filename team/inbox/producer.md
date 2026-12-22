@@ -112,3 +112,7 @@ all four body builds on the ground (child and elder were running under it), swim
 For the AD: team/review/movement_2_course.gif, movement_2_side.gif, movement_2.png.
 Open: run / walk arm poses and a hand-made idle (Animation), foot IK on steps, swim clips, and a full-world check of the lake rescue
 (the world boot in the compatibility renderer did not finish in 25 min here; proven on a stub lake only).
+- [wardrobe 17:50] Main was briefly broken 17:34–17:50: commit b352441 (movement) staged the whole character_model.gd, which already held my two
+  uncommitted cloth-sway hooks, while the functions they call (wardrobe.gd, cloth_spring.gd) were not committed yet. I committed those at once
+  (no code from movement touched); a parse check of main's state is queued in a private copy. Teams sharing character_model.gd: please stage
+  with `git add -p` or tell the other owners before committing the whole file.
