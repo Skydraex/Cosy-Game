@@ -3,7 +3,7 @@
  "label": "Fringe Bob",
  "long": false,
  "locks": 39,
- "tris": 19999,
+ "tris": 20000,
  "file": "child/bob_fringe.glb",
  "hat_file": "child/bob_fringe_hat.glb"
 }

@@ -253,19 +253,21 @@ func _chop(out: String) -> void:
 		Inventory.add(String(args.axe), 1)
 	var tree := _make_node(kind, Vector3(0, 0, 4))
 	await _place_player(Vector3(0, 0.05, 4.0 + float(tree.def.get("trunk_r", 0.4)) + 1.25), tree.global_position)
-	_view(Vector3(5.2, 2.3, 7.6), Vector3(0.2, 1.7, 4.2), 52.0)
+	_view(Vector3(3.6, 1.7, 7.4), Vector3(0.1, 1.25, 4.3), 50.0)
 	await wait(0.4)
 	var hits := [0]
-	player.tool_impact.connect(func(_k, _p):
+	var ccb := func(_k, _p):
 		hits[0] += 1
 		tag = "chop  hit %d" % hits[0]
-		mark("impact"))
+		mark("impact")
+	player.tool_impact.connect(ccb)
 	tag = "chop  wind-up"
 	start_rec()
 	tree.interact(player)
 	while tree.state == ResourceNode.READY and rec_t < 30.0:
 		await get_tree().process_frame
 	mark("felled")
+	player.tool_impact.disconnect(ccb)
 	tag = "chop  timber!"
 	_view(Vector3(6.5, 3.2, 9.5), Vector3(-1.5, 1.2, 3.0), 58.0)
 	await wait(3.2)
@@ -358,6 +360,9 @@ func _fish(out: String) -> void:
 			tag = "fish  " + s.state
 			if s.state == "reel":
 				s.fish = FishingSpecies.get_fish(fish_id)
+				_view(Vector3(5.5, 1.6, -3.2), Vector3(0.6, -0.2, -6.2), 52.0)     # side view of the fight in the water
+			if s.state == "landed" and player.camera:
+				player.camera.get_camera().make_current()
 		if s.state == "reel" and s.reel and is_instance_valid(s.reel):
 			var sim: FishingReelSim = s.reel.sim
 			s.reel._force_hold = 1 if sim.fish_pos() > sim.zone_x + sim.zone_w * 0.5 + sim.zone_v * 0.15 else 0
@@ -377,7 +382,7 @@ func _fish(out: String) -> void:
 	# legendary fish, straight to the showcase: effects check
 	var Showcase: Script = load("res://src/fishing/fishing_showcase.gd")
 	var sheet2 := []
-	for id in ["minnow", "trout", "salmon", "sunscale"]:
+	for id in String(args.get("rarity", "trout,sunscale")).split(","):
 		tag = "showcase  " + id
 		start_rec()
 		var info: Dictionary = fm.prepare_catch(id, "", "", "lake")
@@ -389,7 +394,7 @@ func _fish(out: String) -> void:
 				sheet2.append(at(1.85))
 		await wait(0.3)
 	frames = sheet2
-	var sheet := Image.create(CELL.x * 4, CELL.y, false, Image.FORMAT_RGBA8)
+	var sheet := Image.create(CELL.x * maxi(1, sheet2.size()), CELL.y, false, Image.FORMAT_RGBA8)
 	for i in mini(4, sheet2.size()):
 		var img: Image = sheet2[i].img
 		img.convert(Image.FORMAT_RGBA8)

@@ -3,7 +3,7 @@
  "label": "Curly Crop",
  "long": false,
  "locks": 108,
- "tris": 25999,
+ "tris": 26000,
  "file": "soft/curly_crop.glb",
  "hat_file": "soft/curly_crop_hat.glb"
 }

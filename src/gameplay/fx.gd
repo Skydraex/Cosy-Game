@@ -153,6 +153,7 @@ static func burst(pos: Vector3, kind: String, color: Color, amount := 14, scale 
 	if spread >= 0.0:
 		p.spread = spread
 	p.material_override = _pmat(kind)
+	p.preprocess = 0.03      # first drawn frame already has its colours (Forward+ showed one black frame without this)
 	parent.add_child(p)
 	p.global_position = pos
 	p.emitting = true

@@ -7,8 +7,8 @@ extends ResourceNode
 ## harvest window (DESIGN v5). No whole-tree wobble, no scale punches.
 
 const CHIP := Color("d7a56b")
-const FRESH_WOOD := Color("f2d9a8")
-const DEEP_WOOD := Color("9a6a3e")
+const FRESH_WOOD := Color("e9b571")   # cut wood: warm enough to read on pale birch bark as well as on dark oak
+const DEEP_WOOD := Color("7a4a26")
 
 static var _trunk_cache: Dictionary = {}     # model path|cut -> {"c": Vector2 centre, "r": radius} in Body-mesh space
 static var _cut_mesh_cache: Dictionary = {}  # model path|cut -> ArrayMesh with everything below the cut flattened

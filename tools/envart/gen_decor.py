@@ -592,6 +592,13 @@ def hearth_shrine():
         ang = 2 * math.pi * k / 3 + 0.5
         a.add(tube([(math.cos(ang) * 1.3, math.sin(ang) * 1.3, 0), (math.cos(ang) * 1.25, math.sin(ang) * 1.25, 1.6)], 0.09, sides=6), "timber", sharp=None)
         lantern(a, Matrix.Translation(Vector((math.cos(ang) * 1.25, math.sin(ang) * 1.25, 1.1))), 0.4)
+    # ENV_BRIEF: the Great Hearth is a landmark (Ø 4-5 m, 3-3.5 m tall): ring beam + small shingled cap on the three posts,
+    # open at the centre so the flame's smoke and glow rise through; the whole piece is built 1.6x (RESIZE).
+    a.add(torus(1.27, 0.09, 30, 6, loc=(0, 0, 1.6)), "timber", sharp=None)
+    cap = cyl(1.55, 0.42, 0.5, 20, loc=(0, 0, 1.62), caps=False)
+    bmesh.ops.solidify(cap, geom=cap.faces[:], thickness=0.07)
+    a.add(cap, "roof_rose", sharp=None)
+    a.add(torus(0.42, 0.06, 18, 6, loc=(0, 0, 2.12)), "timber", sharp=None)
     a.export("decor")
 
 

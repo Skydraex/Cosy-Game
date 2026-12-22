@@ -125,9 +125,9 @@ def make(c):
                 "hand_l": Hand(P(-spread, fwd, up - tilt), D(0.22, 0.92, 0.12), D(-0.18, 0.0, -1.0)),
                 "elbow_r": P(0.75, -0.1, 0.9), "elbow_l": P(-0.75, -0.1, 0.9)}
 
-    reach = merge(idle, cradle(0.46, 1.02, 0.19), hips_loc=P(0, 0.01, -0.05), chest=R(fwd=8), spine=R(fwd=4), head=R(fwd=10))
-    give = merge(idle, cradle(0.42, 0.86, 0.17), hips_loc=P(0, 0.0, -0.13), chest=R(fwd=14), spine=R(fwd=6), head=R(fwd=16))
-    gather = merge(idle, cradle(0.33, 1.04, 0.16), hips_loc=P(0, 0, -0.03), chest=R(fwd=3), head=R(fwd=14))
+    reach = merge(idle, cradle(0.46, 0.96, 0.19), hips_loc=P(0, 0.01, -0.05), chest=R(fwd=8), spine=R(fwd=4), head=R(fwd=10))
+    give = merge(idle, cradle(0.42, 0.82, 0.17), hips_loc=P(0, 0.0, -0.13), chest=R(fwd=14), spine=R(fwd=6), head=R(fwd=16))
+    gather = merge(idle, cradle(0.34, 0.94, 0.16), hips_loc=P(0, 0, -0.03), chest=R(fwd=3), head=R(fwd=14))
     out.append(Clip("fish_lift", 0.55, [
         Key(0.0, reach, stop=True),
         Key(0.16, give, "in"),                       # the fish lands in the hands: they give under its weight
@@ -136,8 +136,8 @@ def make(c):
         notes="Catch showcase 1/4: both hands reach out, the leaping fish lands in the palms (they dip under its "
               "weight at 'catch'), gathered in to the chest. Fish model sits between the hand slots."))
 
-    dip = merge(idle, cradle(0.31, 0.98, 0.16), hips_loc=P(0, 0, -0.07), chest=R(fwd=7), head=R(fwd=12))
-    show = merge(idle, cradle(0.42, 1.21, 0.18, tilt=0.015), hips_loc=P(0, -0.01, 0.0), hips=R(fwd=-2),
+    dip = merge(idle, cradle(0.32, 0.89, 0.16), hips_loc=P(0, 0, -0.07), chest=R(fwd=7), head=R(fwd=12))
+    show = merge(idle, cradle(0.45, 1.05, 0.18, tilt=0.015), hips_loc=P(0, -0.01, 0.0), hips=R(fwd=-2),
                  spine=R(fwd=-4), chest=R(fwd=-9), head=R(fwd=-7, side=5))
     out.append(Clip("fish_present", 0.65, [
         Key(0.0, gather, stop=True),
@@ -148,8 +148,8 @@ def make(c):
         notes="Catch showcase 2/4: small dip, then the fish is raised and offered toward the camera with a proud "
               "lean back; ends in fish_present_hold. The player node turns to the camera while this plays."))
 
-    look = merge(show, cradle(0.42, 1.20, 0.18, tilt=0.02), chest=R(fwd=-7), head=R(fwd=9, side=-3), hips_loc=P(0.01, -0.01, -0.01))
-    proud = merge(show, cradle(0.43, 1.225, 0.18, tilt=0.01), chest=R(fwd=-10), head=R(fwd=-8, side=6), hips_loc=P(-0.01, -0.01, 0.0))
+    look = merge(show, cradle(0.45, 1.04, 0.18, tilt=0.02), chest=R(fwd=-7), head=R(fwd=9, side=-3), hips_loc=P(0.01, -0.01, -0.01))
+    proud = merge(show, cradle(0.46, 1.065, 0.18, tilt=0.01), chest=R(fwd=-10), head=R(fwd=-8, side=6), hips_loc=P(-0.01, -0.01, 0.0))
     out.append(Clip("fish_present_hold", 2.4, [
         Key(0.0, show), Key(0.7, look), Key(1.3, look), Key(1.9, proud),
     ], loop=True, tool="", replaces="",

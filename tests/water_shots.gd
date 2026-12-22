@@ -11,6 +11,9 @@ const VIEWS := {
 	"night": [Vector3(-98, 7, 134), Vector3(-150, -1, 104), 22.5],
 	"sunset": [Vector3(-75, 5, 82), Vector3(-140, 0, 118), 18.6],
 	"pond": [Vector3(66, 5, 92), Vector3(56, -1.2, 80), 10.5],
+	"fountain": [Vector3(7.5, 3.4, 9.5), Vector3(0, 1.9, 0), 14.5],
+	"fountain_close": [Vector3(3.6, 1.7, 5.6), Vector3(0.5, 0.7, 1.5), 14.5],
+	"fountain_night": [Vector3(7.5, 3.4, 9.5), Vector3(0, 1.9, 0), 22.0],
 }
 
 static func _arg(key: String, def: String) -> String:
@@ -50,6 +53,42 @@ func _run() -> void:
 		for i in 6:
 			await process_frame
 		await _snap("%s/%s%s.png" % [out, prefix, key])
+	if only.is_empty() or only.has("swim"):
+		# a stand-in swimmer crossing the lake: wake rings behind, disturbance rings round it, a splash where it jumped in
+		w.sky.force_hour(15.5)
+		var lc2: Vector3 = Layout.LAKE.center
+		var sw := Node3D.new()
+		var body := MeshInstance3D.new()
+		var sph := SphereMesh.new()
+		sph.radius = 0.22
+		sph.height = 0.44
+		body.mesh = sph
+		body.position.y = 0.12
+		sw.add_child(body)
+		root.add_child(sw)
+		var a0 := Vector3(lc2.x + 14.0, Layout.WATER_Y, lc2.z - 6.0)
+		var b0 := Vector3(lc2.x + 6.0, Layout.WATER_Y, lc2.z - 2.0)
+		sw.global_position = a0
+		var fx = WorldWater.attach_swim_fx(sw)
+		fx.set_state(fx.SWIM, true)
+		cam.global_position = b0 + Vector3(3.0, 4.2, 7.5)
+		cam.look_at((a0 + b0) * 0.5, Vector3.UP)
+		var t0 := Time.get_ticks_msec()
+		var dur := 4.0
+		while true:
+			var k := (Time.get_ticks_msec() - t0) / 1000.0 / dur
+			if k >= 1.0:
+				break
+			sw.global_position = a0.lerp(b0, k)
+			w.water.set_disturbance(0, sw.global_position, 1.0)
+			await process_frame
+		WorldWater.splash_at(root, b0 + Vector3(1.5, 0, 1.5), 1.0)
+		var t1 := Time.get_ticks_msec()
+		while Time.get_ticks_msec() - t1 < 350:
+			await process_frame
+		await _snap("%s/%sswim.png" % [out, prefix])
+		w.water.clear_disturbance(0)
+		sw.queue_free()
 	if only.is_empty() or only.has("player"):
 		w.sky.force_hour(15.5)
 		var lc: Vector3 = Layout.LAKE.center

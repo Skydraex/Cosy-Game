@@ -211,6 +211,9 @@ def build_kit(build="soft", iris="green", skin=(0.82, 0.44, 0.31), hair=(0.125, 
         obs["LashLower" + F.side] = FK.build_lower_lash(F, M["lash_lower"])
     for o in FK.build_brows(frames, bvh, M["brow"]):
         obs[o.name] = o
+    for k_ in list(obs):
+        if k_.startswith("Cornea"):
+            obs[k_].hide_render = True      # preview only (the export un-hides it): the shell washed the iris in Cycles
     obs["Teeth"] = FK.build_teeth(co_def, L, [M["teeth"], M["mouth_in"], M["tongue"]])
     # ---- back to the build's real size
     un = lambda P: piv + (np.asarray(P, np.float64) - piv) / g
@@ -291,9 +294,9 @@ if __name__ == "__main__":
                 ("lookl", "look_l:1,smile:0.5"), ("lookr", "look_r:1,smile:0.5"), ("looku", "look_u:1,smile:0.5"), ("lookd", "look_d:1,smile:0.5")]
         eyez = L["eyes"]["Left"][2]
         c = (0.0, -0.1, eyez - 0.035)
-        K.setup_render(tuple(int(x) for x in os.environ.get("XRES", "260x300").split("x")), int(os.environ.get("XSAMPLES", "16")))
+        K.setup_render(tuple(int(x) for x in os.environ.get("XRES", "300x340").split("x")), int(os.environ.get("XSAMPLES", "16")))
         K.lights(c)
-        K.camera_at(c, 12, 0.62, 85)
+        K.camera_at(c, 12, 0.5, 85)
         paths = []
         for tag, spec in sets:
             for o in obs.values():

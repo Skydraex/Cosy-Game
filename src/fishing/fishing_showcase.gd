@@ -27,9 +27,9 @@ const TUNING := {
 	"skip_tuck": 0.28,       # s: shortened tuck after a skip
 	"cam_in": 0.6,           # s camera ease in
 	"cam_out": 0.5,          # s camera ease back
-	"cam_distance": 2.35,    # m from the character (plus a little for long fish)
+	"cam_distance": 2.6,     # m from the character (plus a little for long fish)
 	"cam_fov": 40.0,
-	"cam_height": 0.70,      # focus height as a fraction of the character's height
+	"cam_height": 0.66,      # focus height as a fraction of the character's height
 	"min_length": 0.16,      # m: shown fish length clamp (catch size in metres otherwise)
 	"max_length": 1.25,
 }
@@ -434,7 +434,7 @@ func _apply_rarity_fx() -> void:
 	_fx_mats.append(mat)
 	# water still dripping off it
 	var drip := CPUParticles3D.new()
-	drip.amount = 7
+	drip.amount = 5
 	drip.lifetime = 0.6
 	drip.one_shot = false
 	drip.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
@@ -547,7 +547,7 @@ func _reveal_burst() -> void:
 	_burst_done = true
 	var n := int(fx_for(_stars).burst)
 	if n > 0:
-		FishingFx.sparkle(fish.global_position, _rc.lightened(0.4), n, 1.0 + _stars * 0.1)
+		FishingFx.sparkle(fish.global_position, _rc.lightened(0.4), n, 0.4 + _stars * 0.04)     # small: the camera is close
 		if not spectator and _stars >= 4:
 			FishingFx.sound("sparkle", fish.global_position, -3.0)
 

@@ -112,8 +112,8 @@ func step(dt: float, holding: bool) -> int:
 				dart_p *= 0.5
 			"zigzag":
 				_dir = -_dir
-				move = _dir * (0.45 + 0.55 * absf(move) / span) * span
-				gap *= 0.85
+				move = _dir * (0.25 + 0.40 * absf(move) / span) * span
+				gap *= 1.0
 			"lunge":
 				if _beat % 3 == 0:
 					move = signf(move if move != 0.0 else 1.0) * span * 1.2
@@ -125,22 +125,18 @@ func step(dt: float, holding: bool) -> int:
 					dart_p = 0.0
 			"sweep":
 				_dir = -_dir
-				move = _dir * span * 0.95
-				gap *= 1.3
-				fish_speed *= 0.55
+				move = _dir * span * 0.6
+				gap *= 1.45
+				fish_speed *= 0.5
 				dart_p = 0.0
-		# keep the move on the track: a fish against the wall turns back instead of pressing into it
-		if fish_x + move > 0.96 or fish_x + move < 0.04:
-			if pattern != "plain":
-				move = -move
 		fish_target = clampf(fish_x + move, 0.04, 0.96)
 		_retarget = gap
 		darting = rng.randf() < dart_p or force_dart
 		if darting: fish_speed *= 2.2
-		if pattern == "feint" and absf(move) > span * 0.3 and _beat % 2 == 0:
+		if pattern == "feint" and absf(move) > span * 0.3 and _beat % 3 == 0:
 			_feint_target = fish_target
-			_feint_t = 0.2
-			fish_target = clampf(fish_x - move * 0.35, 0.04, 0.96)
+			_feint_t = 0.12
+			fish_target = clampf(fish_x - move * 0.12, 0.04, 0.96)     # a twitch the wrong way, then the real run
 	if _feint_t > 0.0:
 		_feint_t -= dt
 		if _feint_t <= 0.0:

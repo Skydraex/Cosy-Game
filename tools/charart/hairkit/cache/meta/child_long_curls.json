@@ -3,7 +3,7 @@
  "label": "Long Ringlets",
  "long": true,
  "locks": 38,
- "tris": 29998,
+ "tris": 30000,
  "file": "child/long_curls.glb",
  "hat_file": "child/long_curls_hat.glb",
  "spring_file": "child/long_curls_spring.glb",
@@ -58,8 +58,8 @@
      1.0551
     ],
     [
-     -0.1681,
-     0.0189,
+     -0.168,
+     0.0188,
      0.9605
     ],
     [
@@ -105,9 +105,9 @@
  "spring_tuning": {
   "stiffness": 1.2,
   "drag": 0.34,
-  "gravity": 1.1,
+  "gravity": 2.2,
   "radius": 0.03,
-  "max_angle_deg": 34,
+  "max_angle_deg": 30,
   "stiffness_scale": [
    1.0,
    0.6,
@@ -119,11 +119,11 @@
    0.5
   ],
   "hang": [
+   0.1,
    0.25,
-   0.5,
-   0.7
+   0.4
   ],
-  "inertia": 0.32,
+  "inertia": 0.13,
   "max_out": 0.018
  },
  "spring_default": true

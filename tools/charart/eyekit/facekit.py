@@ -806,7 +806,7 @@ def lid_keys(F):
         "smile": (lambda t: up(t) - 2.5 * su(t), lambda t: lo(t) + 5.0 * sl(t), False),
         "soft_smile": (lambda t: up(t) - 1.2 * su(t), lambda t: lo(t) + 2.5 * sl(t), False),
         "surprised": (lambda t: up(t) + 6.0 * su(t), lambda t: lo(t) - 1.5 * sl(t), False),
-        "sad": (lambda t: up(t) - 2.0 * su(t) - 2.0 * np.asarray(t), lambda t: lo(t) + 0.5 * sl(t), False),
+        "sad": (lambda t: up(t) - 3.5 * su(t) - 3.5 * np.asarray(t), lambda t: lo(t) + 0.5 * sl(t), False),
         "look_u": (lambda t: up(t) + 5.0 * su(t), lambda t: lo(t) + 2.0 * sl(t), False),
         "look_d": (lambda t: up(t) - 7.0 * su(t), lambda t: lo(t) - 3.0 * sl(t), False),
         "wink": blink if left else rest,
@@ -1000,9 +1000,9 @@ def build_brows(frames, bvh, mat):
         add_key(o, "smile", brow_curve(F, bvh, raise_=0.25)[0])
         add_key(o, "soft_smile", brow_curve(F, bvh, raise_=0.12)[0])
         add_key(o, "surprised", brow_curve(F, bvh, raise_=1.1)[0])
-        add_key(o, "sad", brow_curve(F, bvh, furrow=-0.9)[0])
+        add_key(o, "sad", brow_curve(F, bvh, furrow=-1.7)[0])
         add_key(o, "wink", brow_curve(F, bvh, raise_=-0.25 if F.side == "Left" else 0.1)[0])
-        add_key(o, "smirk", brow_curve(F, bvh, raise_=0.45 if F.side == "Left" else 0.0)[0])
+        add_key(o, "smirk", brow_curve(F, bvh, raise_=0.85 if F.side == "Left" else -0.1)[0])
         obs.append(o)
     return obs
 
@@ -1482,9 +1482,9 @@ def expression_deltas3(co, L, jaw_w, ring, upper, hidden):
     d[:, 0] -= co[:, 0] * 0.22 * lw
     d[:, 1] -= 0.0025 * lw * np.exp(-(co[:, 0] / (hw * 0.5)) ** 2)
     out["surprised"] = d
-    out["sad"] = corner_lift(-0.0042, 0.0005, -0.0012, -0.0012)
+    out["sad"] = corner_lift(-0.0068, 0.0008, -0.0020, -0.0022)
     out["wink"] = corner_lift(0.0036, 0.0018, 0.0016, 0.0034, sides=(1,))
-    out["smirk"] = corner_lift(0.0058, 0.0030, 0.0030, 0.0026, sides=(1,)) + corner_lift(0.0008, 0.0, 0.0, 0.0, sides=(-1,))
+    out["smirk"] = corner_lift(0.0088, 0.0036, 0.0042, 0.0042, sides=(1,)) + corner_lift(-0.0006, 0.0, 0.0, 0.0, sides=(-1,))
     return out
 
 
@@ -1609,13 +1609,13 @@ def build_teeth(co, L, mats):
     V, Fc, mi = [], [], []
     # upper teeth: a curved arch (dental arc in depth), rounded front (4 rows), scalloped biting edge = separate teeth,
     # shaded darker toward the corners and the gum line by vertex colour; small: only the lower ~4 mm ever shows
-    nt = 8                                     # teeth across
+    nt = 6                                     # teeth across
     xs = np.linspace(-0.74, 0.74, nt * 4 + 1) * hw
     sy = np.interp(xs, np.linspace(-0.80, 0.80, 21) * hw, sy)
     u = xs / (0.74 * hw)
     arch = 0.013 * u ** 2
-    ph = (np.arange(len(xs)) % 4) / 4.0
-    scal = 0.0009 * np.abs(np.sin(np.pi * ph))              # gaps between teeth dip up 0.9 mm
+    ph = (np.arange(len(xs)) % 4) / 4.0      # 4 columns per tooth
+    scal = 0.0014 * np.abs(np.sin(np.pi * ph))              # gaps between teeth dip up 0.9 mm
     groove = 0.0006 * (1 - np.abs(np.sin(np.pi * ph)))      # and sit a touch back
     size = 1.0 - 0.35 * np.abs(u) ** 1.5                    # shorter toward the molars
     rows = [(0.0060, 0.0064), (0.0015, 0.0044), (-0.0025, 0.0038), (-0.0058, 0.0046)]
@@ -1624,7 +1624,7 @@ def build_teeth(co, L, mats):
         for i, x_ in enumerate(xs):
             edge = (r_i == len(rows) - 1)
             V.append((x_, sy[i] + dy_ + arch[i] + groove[i], mo[2] + 0.0005 + dz_ * size[i] + (scal[i] if edge else 0.0)))
-            sh = (1 - 0.30 * abs(u[i]) ** 2) * (0.80 if r_i == 0 else 1.0) * (1 - 0.25 * (1 - abs(np.sin(np.pi * ph[i]))))
+            sh = (1 - 0.35 * abs(u[i]) ** 2) * (0.75 if r_i == 0 else 1.0) * (1 - 0.5 * (1 - abs(np.sin(np.pi * ph[i]))) ** 3)
             tcol.append((sh, sh * 0.985, sh * 0.96))
     n = len(xs)
     for j in range(len(rows) - 1):
