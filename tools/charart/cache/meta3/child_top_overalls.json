@@ -1,0 +1,66 @@
+{
+ "label": "Farmer Overalls",
+ "replaces": [
+  "bottom"
+ ],
+ "colours": {
+  "primary": "Denim",
+  "secondary": "Shirt"
+ },
+ "fabric": {
+  "primary": "fabric_denim",
+  "secondary": "fabric_cotton"
+ },
+ "slot": "top",
+ "id": "overalls",
+ "build": "child",
+ "tris": 19340,
+ "mask": [
+  [
+   [
+    -1.0,
+    0.0,
+    -0.0,
+    -0.21562
+   ],
+   [
+    1.0,
+    0.0,
+    -0.0,
+    -0.21562
+   ],
+   [
+    0.0,
+    -1.0,
+    -0.0,
+    0.7152
+   ],
+   [
+    0.0,
+    0.91381,
+    0.40614,
+    -0.97932
+   ]
+  ],
+  [
+   [
+    0.0,
+    -1.0,
+    -0.0,
+    0.13212
+   ],
+   [
+    0.0,
+    1.0,
+    -0.0,
+    -0.7819
+   ]
+  ]
+ ],
+ "materials": [
+  "fixed_brass",
+  "primary",
+  "secondary"
+ ],
+ "hides": []
+}

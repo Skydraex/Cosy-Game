@@ -1,0 +1,48 @@
+{
+ "label": "Work Apron",
+ "colours": {
+  "primary": "Shirt",
+  "secondary": "Apron"
+ },
+ "fabric": {
+  "primary": "fabric_cotton",
+  "secondary": "leather"
+ },
+ "slot": "top",
+ "id": "work_apron",
+ "build": "elder",
+ "tris": 16832,
+ "mask": [
+  [
+   [
+    -1.0,
+    0.0,
+    -0.0,
+    -0.33383
+   ],
+   [
+    1.0,
+    0.0,
+    -0.0,
+    -0.33383
+   ],
+   [
+    0.0,
+    -1.0,
+    -0.0,
+    0.93395
+   ],
+   [
+    0.0,
+    0.89443,
+    0.44721,
+    -1.27034
+   ]
+  ]
+ ],
+ "materials": [
+  "primary",
+  "secondary"
+ ],
+ "hides": []
+}

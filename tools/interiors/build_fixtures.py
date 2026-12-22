@@ -1282,6 +1282,60 @@ def build_village_roof(n, style):
     return p
 
 
+def build_rug_woven(name, a, b, edge, w=2.6, d=1.6):
+    """Flat-woven striped rug (rectangular) with a bound edge and tassel fringe on the short ends."""
+    p = Piece(name)
+    n = 13
+    for i in range(n):
+        x0 = -w / 2 + i * w / n
+        col = a if i % 4 in (0, 1) else b
+        if i in (0, n - 1): col = edge
+        p.add(span_box(x0, x0 + w / n, 0.0, 0.016, -d / 2, d / 2, 0.0), rgb(col), mat=CLOTH, jitter=0.04)
+        if 2 <= i <= n - 3 and i % 4 == 2:
+            for k in range(5):   # little diamond motifs on the pale bands
+                z = -d / 2 + (k + 0.5) * d / 5
+                dm = rbox((w / n * 0.5, 0.004, w / n * 0.5), (x0 + w / n / 2, 0.018, z), 0.0, 1, rot=(0, 45, 0))
+                p.add(dm, rgb(edge), mat=CLOTH, jitter=0.0)
+    for sx in (-1, 1):
+        for k in range(14):
+            z = -d / 2 + (k + 0.5) * d / 14
+            p.add(span_box(sx * w / 2 - (0.0 if sx > 0 else 0.1), sx * w / 2 + (0.1 if sx > 0 else 0.0), 0.0, 0.008, z - 0.03, z + 0.03, 0.0), rgb("#e9dcc0"), mat=CLOTH, jitter=0.08)
+    return p
+
+
+def build_porch():
+    """Timber porch for a landmark door: two chamfered posts on stone pads with curved braces and a small pitched canopy
+    (hs_roof, tinted with the building's roof colour). Wall at z = 0, reaches 1.7 m toward -Z, 3.0 m wide, door centred."""
+    p = Piece("porch")
+    for sx in (-1, 1):
+        x = sx * 1.35
+        p.add(rbox((0.5, 0.22, 0.5), (x, 0.11, -1.5), 0.05, 2), rgb("#e9dccb"), mat=HEARTH, jitter=0.05)
+        p.add(span_box(x - 0.1, x + 0.1, 0.22, 3.25, -1.6, -1.4, 0.03, 2), W(), mat=DARK, uv="long", jitter=0.03)
+        p.add(tube([(x, 2.5, -1.5), (x - sx * 0.25, 3.0, -1.5), (x - sx * 0.6, 3.2, -1.5)], 0.06, 6, True, flat=0.8), W(), mat=DARK, jitter=0.03)
+        p.add(tube([(x, 2.5, -1.4), (x, 3.0, -1.0), (x, 3.2, -0.6)], 0.06, 6, True, flat=0.8), W(), mat=DARK, jitter=0.03)
+        p.add(span_box(x - 0.09, x + 0.09, 3.2, 3.38, -1.7, 0.0, 0.03, 1), W(), mat=DARK, uv="long", jitter=0.03)
+    p.add(span_box(-1.6, 1.6, 3.2, 3.38, -1.62, -1.42, 0.03, 1), W(), mat=DARK, uv="long", jitter=0.03)
+    # gable truss + canopy slopes (ridge runs out from the wall)
+    front = prism([(-1.55, 3.38), (1.55, 3.38), (0.0, 4.5)], -1.58, -1.5)
+    p.add(front, rgb("#ffffff"), mat="hs_plaster", jitter=0.0)
+    p.add(span_box(-0.06, 0.06, 3.38, 4.45, -1.62, -1.56, 0.015, 1), W(), mat=DARK, uv="long", jitter=0.03)
+    for sx in (-1, 1):
+        slope = bmesh.new()
+        uvl = slope.loops.layers.uv.new("UVMap")
+        e0, e1 = (sx * 1.95, 3.1), (0.0, 4.6)
+        L = math.hypot(e1[0] - e0[0], e1[1] - e0[1])
+        vs = [slope.verts.new((e0[0], e0[1], -1.95)), slope.verts.new((e0[0], e0[1], 0.0)), slope.verts.new((e1[0], e1[1], 0.0)), slope.verts.new((e1[0], e1[1], -1.95))]
+        f = slope.faces.new(vs if sx < 0 else list(reversed(vs)))
+        for lp in f.loops:
+            lp[uvl].uv = (lp.vert.co.z, 0.0 if abs(lp.vert.co.y - e0[1]) < 1e-4 else L)
+        bmesh.ops.solidify(slope, geom=slope.faces[:], thickness=0.1)
+        bmesh.ops.recalc_face_normals(slope, faces=slope.faces[:])
+        p.add(slope, [1.0, 1.0, 1.0, 0.0], mat="hs_roof", jitter=0.0, uv="src", sharp=50)
+        p.add(beam((sx * 1.95, 3.08, -1.97), (0.0, 4.58, -1.97), 0.07, 0.16, 0.02), W(), mat=DARK, jitter=0.03)
+    p.add(tube([(0, 4.64, -1.98), (0, 4.64, 0.0)], 0.07, 8, True), W(), mat=DARK, jitter=0.03)
+    return p
+
+
 def all_jobs():
     return {
         "forge": build_forge, "anvil": build_anvil, "bellows": build_bellows, "quench_trough": build_quench,
@@ -1313,6 +1367,10 @@ def all_jobs():
         "roof_3_village_shingle": lambda: build_village_roof(3, "shingle"), "roof_5_village_shingle": lambda: build_village_roof(5, "shingle"),
         "roof_10_village_shingle": lambda: build_village_roof(10, "shingle"), "roof_10_village_thatch": lambda: build_village_roof(10, "thatch"),
         "roof_5_village_thatch": lambda: build_village_roof(5, "thatch"),
+        "rug_tavern": lambda: build_rug_woven("rug_tavern", "#8e3b32", "#c9a25a", "#3a2a28", 3.0, 1.8),
+        "rug_store": lambda: build_rug_woven("rug_store", "#3f7f86", "#f1e4c4", "#c9744a", 2.4, 1.5),
+        "rug_kitchen": lambda: build_rug_woven("rug_kitchen", "#f1e6d0", "#7fb3ad", "#5b84a8", 2.0, 0.9),
+        "porch": build_porch,
     }
 
 

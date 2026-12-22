@@ -1,0 +1,66 @@
+{
+ "label": "Farmer Overalls",
+ "replaces": [
+  "bottom"
+ ],
+ "colours": {
+  "primary": "Denim",
+  "secondary": "Shirt"
+ },
+ "fabric": {
+  "primary": "fabric_denim",
+  "secondary": "fabric_cotton"
+ },
+ "slot": "top",
+ "id": "overalls",
+ "build": "elder",
+ "tris": 19956,
+ "mask": [
+  [
+   [
+    -1.0,
+    0.0,
+    -0.0,
+    -0.28732
+   ],
+   [
+    1.0,
+    0.0,
+    -0.0,
+    -0.28732
+   ],
+   [
+    0.0,
+    -1.0,
+    -0.0,
+    0.94325
+   ],
+   [
+    0.0,
+    0.91381,
+    0.40614,
+    -1.29753
+   ]
+  ],
+  [
+   [
+    0.0,
+    -1.0,
+    -0.0,
+    0.17536
+   ],
+   [
+    0.0,
+    1.0,
+    -0.0,
+    -1.05806
+   ]
+  ]
+ ],
+ "materials": [
+  "fixed_brass",
+  "primary",
+  "secondary"
+ ],
+ "hides": []
+}

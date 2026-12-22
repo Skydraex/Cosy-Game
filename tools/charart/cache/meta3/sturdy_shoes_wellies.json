@@ -1,0 +1,30 @@
+{
+ "label": "Puddle Wellies",
+ "colours": {
+  "primary": "Rubber",
+  "secondary": "Trim & sole"
+ },
+ "fabric": {
+  "primary": "fabric_felt",
+  "secondary": "fabric_felt"
+ },
+ "slot": "shoes",
+ "id": "wellies",
+ "build": "sturdy",
+ "tris": 16540,
+ "mask": [
+  [
+   [
+    0.0,
+    1.0,
+    -0.0,
+    -0.43084
+   ]
+  ]
+ ],
+ "materials": [
+  "primary",
+  "secondary"
+ ],
+ "hides": []
+}

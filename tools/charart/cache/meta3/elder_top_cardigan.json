@@ -1,0 +1,49 @@
+{
+ "label": "Snug Cardigan",
+ "colours": {
+  "primary": "Cardigan",
+  "secondary": "Under-top"
+ },
+ "fabric": {
+  "primary": "fabric_knit",
+  "secondary": "fabric_cotton"
+ },
+ "slot": "top",
+ "id": "cardigan",
+ "build": "elder",
+ "tris": 21504,
+ "mask": [
+  [
+   [
+    -1.0,
+    0.0,
+    -0.0,
+    -0.5888
+   ],
+   [
+    1.0,
+    0.0,
+    -0.0,
+    -0.5888
+   ],
+   [
+    0.0,
+    -1.0,
+    -0.0,
+    0.89674
+   ],
+   [
+    0.0,
+    0.97619,
+    0.21693,
+    -1.38575
+   ]
+  ]
+ ],
+ "materials": [
+  "fixed_wood",
+  "primary",
+  "secondary"
+ ],
+ "hides": []
+}

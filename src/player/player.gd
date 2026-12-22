@@ -480,6 +480,25 @@ func _process(delta: float) -> void:
 	else:
 		_remote_frame(delta)
 	_update_animation(delta)
+	_update_swim_fx()
+
+var _swim_fx: Node3D
+var _swim_fx_on := false
+
+## Water team's swim effects (wake rings while moving, idle rings when still, a splash going in and coming out).
+## Runs on every peer from the synced state (net_air 3 = swimming), so friends see your wake too.
+func _update_swim_fx() -> void:
+	var swim := net_air == 3
+	if not swim and _swim_fx == null:
+		return
+	if _swim_fx == null or not is_instance_valid(_swim_fx):
+		_swim_fx = WorldWater.attach_swim_fx(self)
+		if _swim_fx == null:
+			return
+	_swim_fx.call("set_state", 2 if swim else 0, net_speed > 0.4)     # WaterSwimFx.SWIM / DRY
+	if swim != _swim_fx_on:
+		_swim_fx_on = swim
+		_swim_fx.call("splash", 1.0 if swim else 0.5)
 
 func _local_physics(delta: float) -> void:
 	var t := tune

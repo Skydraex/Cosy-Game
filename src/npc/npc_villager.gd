@@ -154,8 +154,8 @@ func _ready() -> void:
 	model.name = "Model"
 	body.add_child(model)
 	model.set_appearance(data.get("appearance", {}))
-	if String(data.get("age_group", "")) == "child":
-		_scale = 0.72
+	if String(data.get("age_group", "")) == "child" and String(model.get_appearance().get("body", "")) != "child":
+		_scale = 0.72      # wardrobe: only for bodies without a child build (the v2 child body is already child-sized)
 		model.scale = Vector3.ONE * _scale
 	model.anim_tree.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
 	model.play_locomotion()

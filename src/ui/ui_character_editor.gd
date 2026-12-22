@@ -172,7 +172,10 @@ func _add_entry(key: String, v, force_colour: bool) -> void:
 		_colours.append({"key": key, "label": label, "palette": list})
 	else:
 		var opts := []
+		var can_hide: bool = _model_script != null and _model_script.get_script_constant_map().has("CREATOR_HIDDEN")
 		for e in list:
+			var eid := String(e.get("id", "")) if e is Dictionary else str(e)
+			if can_hide and bool(_model_script.call("creator_hidden", key, eid)): continue   # e.g. straw hat until it is fixed
 			if e is Dictionary:
 				opts.append({"id": e.get("id", e.get("label", "")), "label": String(e.get("label", e.get("name", str(e.get("id", "")))))})
 			else:

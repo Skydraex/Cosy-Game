@@ -268,6 +268,7 @@ static func default_appearance() -> Dictionary:
 		for c in o.colors:
 			d[c.id] = HUMANOID_DEFAULTS.get(c.id, c.palette[0])
 		d["face"] = FaceStyle.default_face()   # facecustom: face{} block (makeup, eyes, brows...)
+		if d.has("body"): d.body = "slim"      # new characters start on the reviewed build
 		return d
 	return {
 		"hair": "long", "hat": "none", "top": "rogue", "arms": "rogue", "legs": "rogue", "cape": "none",
@@ -279,6 +280,14 @@ const HUMANOID_DEFAULTS := {"skin": "#efbb92", "hair_color": "#7a4a2c", "eye_col
 	"top_color2": "#f2e6c8", "legs_color": "#6b4632", "legs_color2": "#3d3d44", "shoes_color": "#6b4632",
 	"hat_color": "#d9a42b", "acc_color": "#a83a32"}
 
+## Options kept out of the creator / wardrobe lists and out of random looks until fixed (existing saves keep them).
+const CREATOR_HIDDEN := {"hat": ["straw"]}      # matched as a substring of the option id
+
+static func creator_hidden(category: String, id: String) -> bool:
+	for h in CREATOR_HIDDEN.get(category, []):
+		if id.contains(h): return true
+	return false
+
 static func random_appearance() -> Dictionary:
 	if humanoid_available():
 		var r := {}
@@ -286,7 +295,8 @@ static func random_appearance() -> Dictionary:
 		for cat in o.categories:
 			var opts: Array = cat.options
 			r[cat.id] = opts[randi() % opts.size()].id
-		if r.has("body") and randf() < 0.6: r.body = "slim"
+		if r.has("body"): r.body = "slim"                      # AD round 60: only the slim build is reviewed with the new head
+		if creator_hidden("hat", String(r.get("hat", ""))): r.hat = "none"
 		for c in o.colors:
 			var pal: Array = c.palette
 			r[c.id] = pal[randi() % pal.size()]

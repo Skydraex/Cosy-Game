@@ -9,6 +9,7 @@ extends RefCounted
 ## skin / lips / iris / brows / lashes / liner surfaces the facestyle shaders. All makeup is procedural in face space.
 
 const SKIN_SHADER := preload("res://assets/custom/characters/v2/kits/facestyle/face_skin.gdshader")
+const SKIN_DS_SHADER := preload("res://assets/custom/characters/v2/kits/facestyle/face_skin_ds.gdshader")
 const LIPS_SHADER := preload("res://assets/custom/characters/v2/kits/facestyle/face_lips.gdshader")
 const IRIS_SHADER := preload("res://assets/custom/characters/v2/kits/facestyle/face_iris.gdshader")
 const BROW_SHADER := preload("res://assets/custom/characters/v2/kits/facestyle/face_brow.gdshader")
@@ -373,7 +374,8 @@ static func apply(root: Node, appearance: Dictionary) -> void:
 			var role := src.resource_name.to_lower().get_slice(".", 0) if src else ""
 			match role:
 				"skin":
-					var sm := _mat(mi, si, SKIN_SHADER)
+					var two_sided: bool = src is BaseMaterial3D and (src as BaseMaterial3D).cull_mode == BaseMaterial3D.CULL_DISABLED
+					var sm := _mat(mi, si, SKIN_DS_SHADER if two_sided else SKIN_SHADER)
 					var vcol := true
 					if src is BaseMaterial3D: vcol = (src as BaseMaterial3D).vertex_color_use_as_albedo
 					sm.set_shader_parameter("albedo", _skin_albedo(skin))
@@ -401,9 +403,8 @@ static func apply(root: Node, appearance: Dictionary) -> void:
 					sm.set_shader_parameter("use_vertex_color", false)
 					_set_all(sm, u)
 				"kit_lips":
-					if nat.lips:
-						mi.set_surface_override_material(si, null)
-						continue
+					# always the soft facestyle lip shader on the kit lips (kit shape + kit colour as the bare lip): the imported
+					# StandardMaterial showed a gloss streak and its roughness map as a lace pattern under hard light (AD round 60)
 					var sm := _mat(mi, si, LIPS_SHADER)
 					var tex: Texture2D = (src as BaseMaterial3D).albedo_texture if src is BaseMaterial3D else null
 					if tex == null and ResourceLoader.exists(KIT_LIPS_TEX): tex = load(KIT_LIPS_TEX)

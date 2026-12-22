@@ -400,7 +400,9 @@ def write_uvs(cx, ob):
 
 def paint(cx, ob, ao=0.32):
     """Soft painterly vertex shading: cavity darkening, lighter towards the top, shaded undersides."""
-    cc.shade_colors(ob, ao=ao, grad=(0.9, 1.0), zr=(0.0, cx.h))
+    from clothing import FIXED
+    names = {m.name.split(".")[0] for m in ob.data.materials}
+    cc.shade_colors(ob, fixed={k: v for k, v in FIXED.items() if k in names}, ao=ao, grad=(0.9, 1.0), zr=(0.0, cx.h))
 
 
 # ====================================================================== weights
@@ -533,9 +535,9 @@ def top_tee(cx):
                       fabric={"primary": "fabric_cotton", "secondary": "fabric_cotton"})
 
 
-def bot_trousers(cx):
+def bot_trousers(cx, base=0.010, top=None):
     L, k = cx.L, cx.k
-    top = min(cx.waist_z - 0.02 * k, float(L["spine"][2]) + 0.07 * k)
+    top = top if top is not None else min(cx.waist_z - 0.02 * k, float(L["spine"][2]) + 0.07 * k)
     hem = float(L["ankle"][2]) + 0.085 * k
     band_h, turn = 0.035 * k, 0.04 * k
     cuts = [dict(co=(0, 0, hem), no=(0, 0, -1)), dict(co=(0, 0, top), no=(0, 0, 1))]
@@ -545,7 +547,7 @@ def bot_trousers(cx):
 
     def tfun(co):
         z = co[:, 2]
-        t = np.full(len(co), 0.010 * k)
+        t = np.full(len(co), base * k)
         t += 0.008 * k * sm((kz + 0.15 * k - z) / (0.3 * k))
         t += 0.004 * k * np.exp(-((z - L["hip"][2]) / (0.1 * k)) ** 2)
         return t
@@ -602,6 +604,127 @@ def skirt_surface(cx, z_top, z_hem, n=72, rows=26, flare=(0.165, 0.185), wave=0.
     return P, th
 
 
+def make_apron(cx, wz, th, ap_bottom, clear=0.012, extra=0.0085, flare=(0.165, 0.185), wave=0.042, lift=0.016,
+               band_clear=0.012, bib_clear=0.0205, strap_clear=0.025, bib_w=0.105, bib_top=0.035, half_ang=0.32 * np.pi,
+               with_bow=True, role="secondary"):
+    """Bib apron: waistband ring, front skirt panel (sector of an A-line surface), bib, cross-back straps, bow.
+    Returns (band, panel, bib, [straps], bow or None, waist ring radii)."""
+    L, k = cx.L, cx.k
+    # ---- waistband (apron tie): a raised ring over the join
+    wb_rows = np.array([0.026, 0.02, 0.0, -0.02, -0.026]) * k
+    wb_out = np.array([0.008, 0.0155, 0.0175, 0.0155, 0.008]) * k
+    rw = smooth_ring(cx.ring(wz, band_clear * k, 72), 3)
+    WB = np.zeros((5, 72, 3))
+    for i in range(5):
+        rr = smooth_ring(cx.ring(wz + wb_rows[i], band_clear * k, 72), 3)
+        rr = np.maximum(rr, rw - 0.004 * k) + wb_out[i]
+        WB[i, :, 0] = np.sin(th) * rr
+        WB[i, :, 1] = cx.cy - np.cos(th) * rr
+        WB[i, :, 2] = wz + wb_rows[i]
+    wb = grid("Band", WB, closed_u=True)
+    face_outward(wb, (0, cx.cy, wz))
+    one_mat(wb, role)
+
+    # ---- apron skirt panel: a front sector of the skirt surface, 8 mm proud, rounded lower corners
+    ap_bot = ap_bottom
+    AP, _ = skirt_surface(cx, wz, ap_bot, clear=clear, extra=extra, flare=flare, wave=wave)
+    # stand further off the skirt towards the hem (8 -> 24 mm): the two layers never cross when the legs split them
+    for i in range(AP.shape[0]):
+        v = i / (AP.shape[0] - 1)
+        d = AP[i, :, :2] - np.array([0.0, cx.cy])
+        AP[i, :, :2] += d / (np.linalg.norm(d, axis=1, keepdims=True) + 1e-9) * lift * k * v ** 1.5
+    n = AP.shape[1]
+    half = half_ang
+    cols = 25
+    us = np.linspace(-1, 1, cols)
+    rows = AP.shape[0]
+    A = np.zeros((rows, cols, 3))
+    for i in range(rows):
+        v = i / (rows - 1)
+        wfac = (0.62 + 0.38 * sm(v / 0.22)) * (1 - 0.30 * sm((v - 0.80) / 0.20) ** 2)
+        idx = ((us * half * wfac) % (2 * np.pi)) / (2 * np.pi) * n
+        i0 = np.floor(idx).astype(int) % n
+        f = (idx - np.floor(idx))[:, None]
+        A[i] = AP[i, i0] * (1 - f) + AP[i, (i0 + 1) % n] * f
+    A[:, :, 2] += (np.abs(us)[None, :] ** 3) * sm((np.linspace(0, 1, rows)[:, None] - 0.75) / 0.25) * 0.03 * k
+    apron = grid("ApronSkirt", A)
+    face_outward(apron, (0, cx.cy, (wz + ap_bot) / 2))
+    one_mat(apron, role)
+    thicken(apron, 0.004 * k, 0.0013 * k)
+
+    # ---- bib: front patch on the bodice, rounded top
+    zb0, zb1 = wz + 0.012 * k, float(L["upper_chest"][2]) + bib_top * k
+    rows_b, cols_b = 14, 13
+    B = np.zeros((rows_b, cols_b, 3))
+    for i in range(rows_b):
+        v = i / (rows_b - 1)
+        z = zb0 + (zb1 - zb0) * v
+        hw = (bib_w - 0.03 * v) * k * (1 - 0.18 * sm((v - 0.8) / 0.2) ** 2)
+        for j in range(cols_b):
+            x = hw * (j / (cols_b - 1) * 2 - 1)
+            B[i, j] = (x, cx.front_y(x, z, bib_clear * k), z)
+    for _ in range(3):      # bridge the chest instead of shrink-wrapping it
+        B[1:-1, :, 1] = np.minimum(B[1:-1, :, 1], (B[:-2, :, 1] + B[2:, :, 1]) / 2)
+        B[:, 1:-1, 1] = np.minimum(B[:, 1:-1, 1], (B[:, :-2, 1] + B[:, 2:, 1]) / 2)
+    bib = grid("Bib", B)
+    face_outward(bib, (0, cx.cy, (zb0 + zb1) / 2))
+    one_mat(bib, role)
+    thicken(bib, 0.004 * k, 0.0013 * k)
+
+    # ---- straps: from the bib's top corners over the shoulders down to the back of the waistband
+    straps = []
+    xs_top = (bib_w - 0.03) * k * 0.82
+    zc = float(L["chest"][2]) + 0.03 * k
+    for s in (1, -1):
+        segs = 30
+        pts = []
+        a0 = math.atan2(zb1 - 0.012 * k - zc, 0.2)
+        a1 = math.pi - math.atan2(wz + 0.01 * k - zc, 0.2)
+        for q in range(segs + 1):
+            f = q / segs
+            a = a0 + (a1 - a0) * f
+            x = s * (xs_top * 0.9 + 0.062 * k * sm(f / 0.3) * (1 - sm((f - 0.5) / 0.5)) - sm((f - 0.5) / 0.5) * 0.012 * k)
+            d = np.array([0.0, -math.cos(a), math.sin(a)])
+            rs = np.linspace(0.34 * k, 0.0, 120)
+            Pp = np.array([x, cx.cy, zc])[None, :] + rs[:, None] * d[None, :]
+            dd = cx.sdf(Pp.astype(np.float32)) - strap_clear * k
+            j = int(np.argmax(dd < 0))
+            r = rs[j - 1] + (rs[j] - rs[j - 1]) * (dd[j - 1] / (dd[j - 1] - dd[j] + 1e-9)) if j > 0 else rs[0]
+            pts.append(np.array([x, cx.cy - math.cos(a) * r, zc + math.sin(a) * r]))
+        pts = np.array(pts)
+        for _ in range(4):
+            pts[1:-1] = (pts[:-2] + 2 * pts[1:-1] + pts[2:]) / 4
+        hwid = 0.016 * k
+        st = grid("Strap", np.stack([pts + np.array([-hwid, 0, 0]), pts, pts + np.array([hwid, 0, 0])], 1))
+        face_outward(st, (s * 0.05, cx.cy, zc))
+        one_mat(st, role)
+        thicken(st, 0.0035 * k, 0.001 * k)
+        straps.append(st)
+
+    bow = None
+    if with_bow:
+        # ---- bow at the back of the band
+        yb = cx.cy + float(rw[len(rw) // 2]) + 0.03 * k
+        bows = []
+
+        def blob(loc, scale, roty):
+            bpy.ops.mesh.primitive_uv_sphere_add(segments=14, ring_count=8, radius=1.0, location=loc)
+            o = bpy.context.active_object
+            o.scale = scale
+            o.rotation_euler = (0, math.radians(roty), 0)
+            cc.select_only(o)
+            bpy.ops.object.transform_apply(location=False, rotation=True, scale=True)
+            one_mat(o, role)
+            bows.append(o)
+        for s in (1, -1):
+            blob((s * 0.052 * k, yb, wz + 0.004 * k), (0.05 * k, 0.014 * k, 0.03 * k), -18 * s)
+            blob((s * 0.03 * k, yb + 0.002 * k, wz - 0.07 * k), (0.02 * k, 0.008 * k, 0.07 * k), 14 * s)
+        blob((0, yb + 0.004 * k, wz + 0.002 * k), (0.018 * k, 0.016 * k, 0.02 * k), 0)
+        bow = join(bows, "Bow")
+        cc.shade_smooth(bow)
+    return wb, apron, bib, straps, bow, rw
+
+
 def top_apron_dress(cx):
     L, k = cx.L, cx.k
     wz = cx.waist_z
@@ -635,126 +758,19 @@ def top_apron_dress(cx):
     # ---- skirt (lofted), its top ring hidden under the waistband
     P, th = skirt_surface(cx, wz, hem, clear=0.012)
     sk = grid("Skirt", P, closed_u=True)
+    P_dress = P
     face_outward(sk, (0, cx.cy, (wz + hem) / 2))
     one_mat(sk, "primary")
     thicken(sk, 0.005 * k, 0.0016 * k)
 
-    # ---- waistband (apron tie): a raised ring over the join
-    wb_rows = np.array([0.026, 0.02, 0.0, -0.02, -0.026]) * k
-    wb_out = np.array([0.008, 0.0155, 0.0175, 0.0155, 0.008]) * k
-    rw = smooth_ring(cx.ring(wz, 0.012 * k, 72), 3)
-    WB = np.zeros((5, 72, 3))
-    for i in range(5):
-        rr = smooth_ring(cx.ring(wz + wb_rows[i], 0.012 * k, 72), 3)
-        rr = np.maximum(rr, rw - 0.004 * k) + wb_out[i]
-        WB[i, :, 0] = np.sin(th) * rr
-        WB[i, :, 1] = cx.cy - np.cos(th) * rr
-        WB[i, :, 2] = wz + wb_rows[i]
-    wb = grid("Band", WB, closed_u=True)
-    face_outward(wb, (0, cx.cy, wz))
-    one_mat(wb, "secondary")
-
-    # ---- apron skirt panel: a front sector of the skirt surface, 8 mm proud, rounded lower corners
-    ap_bot = hem + 0.085 * k
-    AP, _ = skirt_surface(cx, wz, ap_bot, clear=0.012, extra=0.0085)
-    # stand further off the skirt towards the hem (8 -> 24 mm): the two layers never cross when the legs split them
-    for i in range(AP.shape[0]):
-        v = i / (AP.shape[0] - 1)
-        d = AP[i, :, :2] - np.array([0.0, cx.cy])
-        AP[i, :, :2] += d / (np.linalg.norm(d, axis=1, keepdims=True) + 1e-9) * 0.016 * k * v ** 1.5
-    n = AP.shape[1]
-    half = 0.32 * np.pi
-    cols = 25
-    us = np.linspace(-1, 1, cols)
-    rows = AP.shape[0]
-    A = np.zeros((rows, cols, 3))
-    for i in range(rows):
-        v = i / (rows - 1)
-        wfac = (0.62 + 0.38 * sm(v / 0.22)) * (1 - 0.30 * sm((v - 0.80) / 0.20) ** 2)
-        idx = ((us * half * wfac) % (2 * np.pi)) / (2 * np.pi) * n
-        i0 = np.floor(idx).astype(int) % n
-        f = (idx - np.floor(idx))[:, None]
-        A[i] = AP[i, i0] * (1 - f) + AP[i, (i0 + 1) % n] * f
-    A[:, :, 2] += (np.abs(us)[None, :] ** 3) * sm((np.linspace(0, 1, rows)[:, None] - 0.75) / 0.25) * 0.03 * k
-    apron = grid("ApronSkirt", A)
-    face_outward(apron, (0, cx.cy, (wz + hem) / 2))
-    one_mat(apron, "secondary")
-    thicken(apron, 0.004 * k, 0.0013 * k)
-
-    # ---- bib: front patch on the bodice, rounded top
-    zb0, zb1 = wz + 0.012 * k, float(L["upper_chest"][2]) + 0.035 * k
-    rows_b, cols_b = 14, 13
-    B = np.zeros((rows_b, cols_b, 3))
-    for i in range(rows_b):
-        v = i / (rows_b - 1)
-        z = zb0 + (zb1 - zb0) * v
-        hw = (0.105 - 0.03 * v) * k * (1 - 0.18 * sm((v - 0.8) / 0.2) ** 2)
-        for j in range(cols_b):
-            x = hw * (j / (cols_b - 1) * 2 - 1)
-            B[i, j] = (x, cx.front_y(x, z, 0.0205 * k), z)
-    for _ in range(3):      # bridge the chest instead of shrink-wrapping it
-        B[1:-1, :, 1] = np.minimum(B[1:-1, :, 1], (B[:-2, :, 1] + B[2:, :, 1]) / 2)
-        B[:, 1:-1, 1] = np.minimum(B[:, 1:-1, 1], (B[:, :-2, 1] + B[:, 2:, 1]) / 2)
-    bib = grid("Bib", B)
-    face_outward(bib, (0, cx.cy, (zb0 + zb1) / 2))
-    one_mat(bib, "secondary")
-    thicken(bib, 0.004 * k, 0.0013 * k)
-
-    # ---- straps: from the bib's top corners over the shoulders down to the back of the waistband
-    straps = []
-    xs_top = 0.075 * k * 0.82
-    zc = float(L["chest"][2]) + 0.03 * k
-    for s in (1, -1):
-        segs = 30
-        pts = []
-        a0 = math.atan2(zb1 - 0.012 * k - zc, 0.2)
-        a1 = math.pi - math.atan2(wz + 0.01 * k - zc, 0.2)
-        for q in range(segs + 1):
-            f = q / segs
-            a = a0 + (a1 - a0) * f
-            x = s * (xs_top * 0.9 + 0.062 * k * sm(f / 0.3) * (1 - sm((f - 0.5) / 0.5)) - sm((f - 0.5) / 0.5) * 0.012 * k)
-            d = np.array([0.0, -math.cos(a), math.sin(a)])
-            rs = np.linspace(0.34 * k, 0.0, 120)
-            Pp = np.array([x, cx.cy, zc])[None, :] + rs[:, None] * d[None, :]
-            dd = cx.sdf(Pp.astype(np.float32)) - 0.025 * k
-            j = int(np.argmax(dd < 0))
-            r = rs[j - 1] + (rs[j] - rs[j - 1]) * (dd[j - 1] / (dd[j - 1] - dd[j] + 1e-9)) if j > 0 else rs[0]
-            pts.append(np.array([x, cx.cy - math.cos(a) * r, zc + math.sin(a) * r]))
-        pts = np.array(pts)
-        for _ in range(4):
-            pts[1:-1] = (pts[:-2] + 2 * pts[1:-1] + pts[2:]) / 4
-        hwid = 0.016 * k
-        st = grid("Strap", np.stack([pts + np.array([-hwid, 0, 0]), pts, pts + np.array([hwid, 0, 0])], 1))
-        face_outward(st, (s * 0.05, cx.cy, zc))
-        one_mat(st, "secondary")
-        thicken(st, 0.0035 * k, 0.001 * k)
-        straps.append(st)
-
-    # ---- bow at the back of the band
-    yb = cx.cy + float(rw[len(rw) // 2]) + 0.03 * k
-    bows = []
-
-    def blob(loc, scale, roty):
-        bpy.ops.mesh.primitive_uv_sphere_add(segments=14, ring_count=8, radius=1.0, location=loc)
-        o = bpy.context.active_object
-        o.scale = scale
-        o.rotation_euler = (0, math.radians(roty), 0)
-        cc.select_only(o)
-        bpy.ops.object.transform_apply(location=False, rotation=True, scale=True)
-        one_mat(o, "secondary")
-        bows.append(o)
-    for s in (1, -1):
-        blob((s * 0.052 * k, yb, wz + 0.004 * k), (0.05 * k, 0.014 * k, 0.03 * k), -18 * s)
-        blob((s * 0.03 * k, yb + 0.002 * k, wz - 0.07 * k), (0.02 * k, 0.008 * k, 0.07 * k), 14 * s)
-    blob((0, yb + 0.004 * k, wz + 0.002 * k), (0.018 * k, 0.016 * k, 0.02 * k), 0)
-    bow = join(bows, "Bow")
-    cc.shade_smooth(bow)
+    wb, apron, bib, straps, bow, rw = make_apron(cx, wz, th, hem + 0.085 * k)
 
     # ---- weights
     for o in (sk, apron, wb, bib, bow, *straps):
         cc.transfer_weights(cx.body, o, cx.arm)
     skirt_weights(cx, sk, wz)
     skirt_weights(cx, apron, wz)
+    add_cloth_chains(cx, "apron_dress", P_dress, th, wz - 0.06 * k, hem, [sk, apron])
     apr = join([apron, wb, bib, bow, *straps], "Apron")
     dress = join([bod, sk], "Top")
     cx.mask_box((-(sl - 0.035 * k), None, wz - 0.05 * k), (sl - 0.035 * k, None, None), extra=[plane(nc["co"] - ncn * 0.03 * k, ncn)])
@@ -834,6 +850,7 @@ def _skirt_bottom(cx, hem, flare, wave, nwave, tier=None):
     thicken(sk, 0.004 * k, 0.0014 * k)
     cc.transfer_weights(cx.body, sk, cx.arm)
     skirt_weights(cx, sk, top)
+    add_cloth_chains(cx, getattr(cx, "pid", "skirt"), P, th, float(L["hips"][2]) - 0.055 * k, hem, [sk])
     # knee-length: keep the knees (seen when sitting); maxi: the shins are under cloth, hide them down to a hand above the hem
     long = hem < float(L["knee"][2]) - 0.2 * k
     cx.mask_box((None, None, hem + 0.075 * k if long else max(hem + 0.075 * k, float(L["knee"][2]) + 0.10 * k)), (None, None, top - 0.03 * k))
@@ -852,8 +869,309 @@ def bot_long_skirt(cx):
                       fabric={"primary": "fabric_linen", "secondary": "fabric_linen"})
 
 
-REGISTRY = {"top": {"apron_dress": top_apron_dress, "sweater": top_sweater, "tshirt": top_tee, "blouse": top_blouse},
-            "bottom": {"trousers": bot_trousers, "shorts": bot_shorts, "skirt": bot_skirt, "long_skirt": bot_long_skirt}}
+# ====================================================================== more tops / bottoms (creator regrowth)
+def _tee_shell(cx, name, hem, sl, drop=0.04, loose=1.0, col_w=0.016, cuff_w=0.022, trims=True, extra_t=0.0):
+    """Short- or long-sleeved fitted shell with a crew/scoop neck (rest-space trim bands). Returns (ob, collar pred, neck cut)."""
+    L, k = cx.L, cx.k
+    nc = neck_cut(cx, drop=drop)
+    ncn = unit(nc["no"])
+    cuts = [dict(co=(0, 0, hem), no=(0, 0, -1)), nc] + sleeve_cut(cx, sl)
+    loops = [dict(co=nc["co"] - ncn * col_w * k, no=ncn, clear=False, within=nc["within"]),
+             dict(co=(0, 0, hem + 0.02 * k), no=(0, 0, -1), clear=False)]
+    for c in sleeve_cut(cx, sl - cuff_w * k):
+        c["clear"] = False
+        loops.append(c)
+    ob = shell_from_body(cx, name, lambda c: c[2] > hem - 0.05 and c[2] < L["head"][2] and abs(c[0]) < sl + 0.06, cuts + loops)
+
+    def tfun(co):
+        x = np.abs(co[:, 0])
+        t = np.full(len(co), (0.012 + extra_t) * k)
+        t += 0.010 * k * loose * np.exp(-((co[:, 2] - cx.waist_z) / (0.12 * k)) ** 2) * (x < cx.sx)
+        t += 0.008 * k * sm((x - cx.sx) / (0.10 * k))
+        t += 0.012 * k * sm((hem + 0.10 * k - co[:, 2]) / (0.10 * k)) * (x < cx.sx + 0.02)
+        return t
+    snaps = [((0, 0, hem), (0, 0, 1))] + [(c["co"], c["no"]) for c in sleeve_cut(cx, sl)] + [(nc["co"], nc["no"])]
+    fit_off_body(cx, ob, tfun, iters=14, snaps=snaps)
+    col = in_collar(cx, nc, col_w * k)
+    if trims:
+        raise_band(ob, lambda co: col(co) | (np.abs(co[:, 0]) > sl - cuff_w * k - 1e-4) | (co[:, 2] < hem + 0.02 * k + 1e-4), 0.0022 * k)
+    return ob, col, nc
+
+
+def top_work_apron(cx):
+    """Smith's / gardener's work outfit: rolled-sleeve shirt + long leather bib apron with cross-back straps (worn over bottoms)."""
+    L, k = cx.L, cx.k
+    hem = float(L["hips"][2]) - 0.01 * k
+    sl = cx.sx + 0.20 * k
+    ob, col, nc = _tee_shell(cx, "Top", hem, sl, drop=0.045, cuff_w=0.035)
+    set_mats(ob, lambda c: np.full(len(c), "primary", dtype=object))
+    thicken(ob, 0.0035 * k, 0.0011 * k)
+    wz = cx.waist_z
+    n = 72
+    th = np.linspace(0, 2 * np.pi, n, endpoint=False)
+    wb, apron, bib, straps, bow, rw = make_apron(cx, wz, th, float(L["knee"][2]) - 0.02 * k, clear=0.046, extra=0.006,
+                                                 flare=(0.10, 0.13), wave=0.012, lift=0.012, band_clear=0.03, bib_clear=0.031,
+                                                 strap_clear=0.03, bib_w=0.115, bib_top=0.06, half_ang=0.36 * np.pi, with_bow=False)
+    for o in (apron, wb, bib, *straps):
+        cc.transfer_weights(cx.body, o, cx.arm)
+    skirt_weights(cx, apron, wz)
+    P_ch, th_ch = skirt_surface(cx, wz, float(L["knee"][2]) - 0.02 * k, clear=0.046, flare=(0.10, 0.13), wave=0.012)
+    add_cloth_chains(cx, "work_apron", P_ch, th_ch, wz - 0.05 * k, float(L["knee"][2]) - 0.02 * k, [apron], share_max=0.5)
+    apr = join([apron, wb, bib, *straps], "Apron")
+    ncn = unit(nc["no"])
+    cx.mask_box((-(sl - 0.03 * k), None, hem + 0.03 * k), (sl - 0.03 * k, None, None), extra=[plane(nc["co"] - ncn * 0.028 * k, ncn)])
+    return [ob, apr], dict(label="Work Apron", colours={"primary": "Shirt", "secondary": "Apron"},
+                           fabric={"primary": "fabric_cotton", "secondary": "leather"})
+
+
+def top_cardigan(cx):
+    """Open-front knitted cardigan (long sleeves, ribbed cuffs and hem, buttons) over a scoop-neck under-top."""
+    L, k = cx.L, cx.k
+    hem = float(L["hips"][2]) - 0.05 * k
+    wr = abs(float(L["wrist"][0])) - 0.012 * k
+    under, ucol, unc = _tee_shell(cx, "Under", float(L["hips"][2]) - 0.01 * k, cx.sx + 0.08 * k, drop=0.06, trims=False)
+    set_mats(under, lambda c: np.full(len(c), "secondary", dtype=object))
+    thicken(under, 0.003 * k, 0.001 * k)
+    nc = neck_cut(cx, drop=0.02, dz=0.004, width=0.01)
+    ncn = unit(nc["no"])
+    zv = float(L["chest"][2]) + 0.03 * k                     # V opening reaches its widest at the collar, closes at zv
+    wv0, wv1 = 0.012 * k, 0.07 * k
+    cuts = [dict(co=(0, 0, hem), no=(0, 0, -1)), nc] + sleeve_cut(cx, wr)
+    for sgn in (1, -1):
+        # remove the front strip |x| < w(z) (w grows from wv0 at the hem to wv1 at the neck): one plane per side
+        slope = (wv1 - wv0) / (nc["co"][2] - hem)
+        co = np.array([sgn * wv0, 0.0, hem])
+        no = unit([-sgn, 0.0, slope])
+        cuts.append(dict(co=co, no=no, within=(lambda c, sgn=sgn: c[1] < cx.cy and c[0] * sgn >= -1e-4)))
+    rib, cuff_w = 0.045 * k, 0.05 * k
+    loops = [dict(co=(0, 0, hem + rib), no=(0, 0, -1), clear=False)]
+    for c in sleeve_cut(cx, wr - cuff_w):
+        c["clear"] = False
+        loops.append(c)
+    ob = shell_from_body(cx, "Top", lambda c: c[2] > hem - 0.05 and c[2] < L["head"][2] and abs(c[0]) < wr + 0.06, cuts + loops)
+
+    def tfun(co):
+        x = np.abs(co[:, 0])
+        t = np.full(len(co), 0.024 * k)
+        t += 0.010 * k * np.exp(-((co[:, 2] - cx.waist_z) / (0.13 * k)) ** 2) * (x < cx.sx)
+        t += 0.008 * k * sm((x - cx.sx) / (0.08 * k))
+        return t
+    snaps = [((0, 0, hem), (0, 0, 1))] + [(c["co"], c["no"]) for c in sleeve_cut(cx, wr)] + [(nc["co"], nc["no"])]
+    fit_off_body(cx, ob, tfun, iters=16, snaps=snaps)
+    band = lambda co: (co[:, 2] < hem + rib + 1e-4) | (np.abs(co[:, 0]) > wr - cuff_w - 1e-4)
+    placket = lambda co: (co[:, 1] < cx.cy) & (np.abs(co[:, 0]) < wv0 + (wv1 - wv0) * np.clip((co[:, 2] - hem) / (nc["co"][2] - hem), 0, 1) + 0.022 * k) \
+        | (((co - nc["co"]) @ ncn) > -0.02 * k) & (co[:, 2] > nc["co"][2] - 0.12 * k) & ((co[:, 0] ** 2 + (co[:, 1] - nc["co"][1]) ** 2) < (0.17 * k) ** 2)
+    raise_band(ob, lambda co: band(co) | placket(co), 0.003 * k)
+    set_mats(ob, lambda c: np.full(len(c), "primary", dtype=object))
+    thicken(ob, 0.005 * k, 0.0016 * k)
+    btn = []
+    for z in np.linspace(hem + 0.06 * k, zv - 0.02 * k, 4):
+        w = wv0 + (wv1 - wv0) * (z - hem) / (nc["co"][2] - hem) + 0.012 * k
+        y = cx.front_y(w, z, 0.031 * k)
+        bpy.ops.mesh.primitive_uv_sphere_add(segments=10, ring_count=6, radius=0.0085 * k, location=(w, y - 0.002 * k, z))
+        o = bpy.context.active_object
+        o.scale = (1, 0.5, 1)
+        cc.select_only(o)
+        bpy.ops.object.transform_apply(location=False, rotation=False, scale=True)
+        one_mat(o, "fixed_wood")
+        btn.append(o)
+    top = join([ob] + btn, "Top")
+    cx.mask_box((-(wr - 0.035 * k), None, hem + 0.03 * k), (wr - 0.035 * k, None, None), extra=[plane(nc["co"] - ncn * 0.03 * k, ncn)])
+    return [top, under], dict(label="Snug Cardigan", colours={"primary": "Cardigan", "secondary": "Under-top"},
+                              fabric={"primary": "fabric_knit", "secondary": "fabric_cotton"})
+
+
+def top_tunic(cx):
+    """Long-sleeved tunic with a slit V neck, flaring to mid-thigh, leather belt with a buckle (worn over bottoms)."""
+    L, k = cx.L, cx.k
+    hz = float(L["hips"][2])
+    wr = abs(float(L["wrist"][0])) - 0.012 * k
+    ob, col, nc = _tee_shell(cx, "Top", hz - 0.005 * k, wr, drop=0.07, cuff_w=0.04, extra_t=0.002)
+    set_mats(ob, lambda c: np.where(col(c) | (np.abs(c[:, 0]) > wr - 0.04 * k), "secondary", "primary"))
+    thicken(ob, 0.004 * k, 0.0012 * k)
+    top_z = hz + 0.02 * k
+    P, th = skirt_surface(cx, top_z, float(L["hip"][2]) - 0.19 * k, rows=14, flare=(0.10, 0.11), wave=0.03, nwave=8, clear=0.044)
+    fl = grid("Flare", P, closed_u=True)
+    face_outward(fl, (0, cx.cy, top_z - 0.1))
+    one_mat(fl, "primary")
+    thicken(fl, 0.004 * k, 0.0013 * k)
+    wz = cx.waist_z
+    rows = np.array([0.022, 0.018, 0.0, -0.018, -0.022]) * k
+    outs = np.array([0.012, 0.019, 0.021, 0.019, 0.012]) * k
+    rw = smooth_ring(cx.ring(wz, 0.014 * k, 72), 3)
+    thb = np.linspace(0, 2 * np.pi, 72, endpoint=False)
+    B = np.zeros((5, 72, 3))
+    for i in range(5):
+        rr = np.maximum(smooth_ring(cx.ring(wz + rows[i], 0.014 * k, 72), 3), rw - 0.004 * k) + outs[i]
+        B[i, :, 0] = np.sin(thb) * rr
+        B[i, :, 1] = cx.cy - np.cos(thb) * rr
+        B[i, :, 2] = wz + rows[i]
+    belt = grid("Belt", B, closed_u=True)
+    face_outward(belt, (0, cx.cy, wz))
+    one_mat(belt, "secondary")
+    bpy.ops.mesh.primitive_cube_add(size=1, location=(0, cx.cy - float(rw[0]) - 0.024 * k, wz))
+    bk = bpy.context.active_object
+    bk.scale = (0.034 * k, 0.006 * k, 0.03 * k)
+    cc.select_only(bk)
+    bpy.ops.object.transform_apply(location=False, rotation=False, scale=True)
+    bv = bk.modifiers.new("b", "BEVEL")
+    bv.width = 0.002 * k
+    bv.segments = 2
+    cc.apply_mods(bk)
+    one_mat(bk, "fixed_brass")
+    for o in (fl, belt, bk):
+        cc.transfer_weights(cx.body, o, cx.arm)
+    skirt_weights(cx, fl, top_z, top_blend=0.05)
+    add_cloth_chains(cx, "tunic", P, th, top_z, float(L["hip"][2]) - 0.19 * k, [fl], share_max=0.5)
+    top = join([ob, fl, belt, bk], "Top")
+    ncn = unit(nc["no"])
+    cx.mask_box((-(wr - 0.035 * k), None, hz + 0.0 * k), (wr - 0.035 * k, None, None), extra=[plane(nc["co"] - ncn * 0.028 * k, ncn)])
+    return [top], dict(label="Adventurer Tunic", colours={"primary": "Tunic", "secondary": "Belt & cuffs"},
+                       fabric={"primary": "fabric_linen", "secondary": "leather"})
+
+
+def top_overalls(cx):
+    """Denim dungarees (bib + straps + legs) over a short-sleeved shirt; one-piece (replaces the bottoms)."""
+    L, k = cx.L, cx.k
+    shirt, col, nc = _tee_shell(cx, "Shirt", float(L["hips"][2]) - 0.0 * k, cx.sx + 0.15 * k, drop=0.04)
+    set_mats(shirt, lambda c: np.full(len(c), "secondary", dtype=object))
+    thicken(shirt, 0.0035 * k, 0.0011 * k)
+    top = min(cx.waist_z + 0.01 * k, float(L["spine"][2]) + 0.09 * k)
+    hem = float(L["ankle"][2]) + 0.085 * k
+    mask_before = list(cx.mask)
+    legs_obs, _m = bot_trousers(cx, base=0.018, top=top)
+    cx.mask = mask_before
+    legs = legs_obs[0]
+    REST.pop(legs.name, None)
+    one_mat(legs, "primary")
+    n = 72
+    th = np.linspace(0, 2 * np.pi, n, endpoint=False)
+    wb, panel, bib, straps, bow, rw = make_apron(cx, top - 0.02 * k, th, top - 0.03 * k, clear=0.03, band_clear=0.03,
+                                                 bib_clear=0.031, strap_clear=0.03, bib_w=0.11, bib_top=0.0, with_bow=False, role="primary")
+    for o in (panel, wb):
+        bpy.data.objects.remove(o, do_unlink=True)
+    btns = []
+    for sgn in (1, -1):
+        x = sgn * 0.075 * k
+        z = float(L["upper_chest"][2]) - 0.0 * k
+        y = cx.front_y(x, z, 0.036 * k)
+        bpy.ops.mesh.primitive_cylinder_add(vertices=14, radius=0.011 * k, depth=0.005 * k, location=(x, y, z), rotation=(math.pi / 2, 0, 0))
+        o = bpy.context.active_object
+        one_mat(o, "fixed_brass")
+        btns.append(o)
+    for o in (bib, *straps, *btns):
+        cc.transfer_weights(cx.body, o, cx.arm)
+    legs.name = "Legs"
+    ov = join([legs, bib, *straps, *btns], "Bottom")
+    ov["wr_legs"] = True
+    ncn = unit(nc["no"])
+    cx.mask_box((-(cx.sx + 0.12 * k), None, float(L["hips"][2]) + 0.03 * k), (cx.sx + 0.12 * k, None, None),
+                extra=[plane(nc["co"] - ncn * 0.028 * k, ncn)])
+    cx.mask_box((None, None, hem + 0.035 * k), (None, None, top - 0.02 * k))
+    return [shirt, ov], dict(label="Farmer Overalls", replaces=["bottom"], colours={"primary": "Denim", "secondary": "Shirt"},
+                             fabric={"primary": "fabric_denim", "secondary": "fabric_cotton"})
+
+
+def bot_work_trousers(cx):
+    """Sturdy denim work trousers with leather knee patches and turn-ups."""
+    L, k = cx.L, cx.k
+    obs, meta = bot_trousers(cx)
+    ob = obs[0]
+    kz, ky, kx = float(L["knee"][2]), float(L["knee"][1]), abs(float(L["knee"][0]))
+    top = min(cx.waist_z - 0.02 * k, float(L["spine"][2]) + 0.07 * k)
+    patch = lambda c: (np.abs(c[:, 2] - (kz + 0.01 * k)) < 0.055 * k) & (np.abs(np.abs(c[:, 0]) - kx) < 0.045 * k) & (c[:, 1] < ky - 0.02 * k)
+    band = lambda c: c[:, 2] > top - 0.035 * k
+    REST.pop(ob.name, None)
+    set_mats(ob, lambda c: np.where(patch(c) | band(c), "secondary", "primary"))
+    meta.update(label="Patched Work Trousers", colours={"primary": "Trousers", "secondary": "Patches & band"},
+                fabric={"primary": "fabric_denim", "secondary": "leather"})
+    return [ob], meta
+
+
+def shoe_wellies(cx):
+    """Tall rubber boots: shell of the foot and shin up to below the knee, flat thick sole, rolled cuff."""
+    L, k = cx.L, cx.k
+    top = float(L["knee"][2]) - 0.085 * k
+    cuff = 0.04 * k
+    cuts = [dict(co=(0, 0, top), no=(0, 0, 1))]
+    loops = [dict(co=(0, 0, top - cuff), no=(0, 0, 1), clear=False)]
+    ob = shell_from_body(cx, "Shoes", lambda c: c[2] < top + 0.05, cuts + loops)
+    az = float(L["ankle"][2])
+
+    def tfun(co):
+        z = co[:, 2]
+        return 0.014 * k + 0.024 * k * sm((z - az) / (0.10 * k)) + 0.006 * k * sm((az + 0.02 * k - z) / (0.05 * k))
+    fit_off_body(cx, ob, tfun, iters=10, snaps=[((0, 0, top), (0, 0, 1))])
+    co = cc.vcoords(ob)
+    co[:, 2] = np.maximum(co[:, 2], 0.0)            # flat sole on the ground plane
+    cc.set_vcoords(ob, co)
+    raise_band(ob, lambda c: c[:, 2] > top - cuff - 1e-4, 0.005 * k)
+    set_mats(ob, lambda c: np.where((c[:, 2] > top - cuff) | (c[:, 2] < 0.012 * k), "secondary", "primary"))
+    thicken(ob, 0.006 * k, 0.002 * k)
+    cx.mask_box((None, None, None), (None, None, top - 0.03 * k))
+    return [ob], dict(label="Puddle Wellies", colours={"primary": "Rubber", "secondary": "Trim & sole"},
+                      fabric={"primary": "fabric_felt", "secondary": "fabric_felt"})
+
+
+# ====================================================================== cloth sway chains (cloth_spring.gd)
+def add_cloth_chains(cx, pid, P, th, z_pivot, z_hem, obs, n_chains=12, share_max=0.4):
+    """Chains Cloth_<pid>_<kk>_1 (pivot on the ring at z_pivot) -> _2 (hem), parented to Hips, and give every vertex of
+    `obs` below z_pivot a share of them (0 at the pivot ring, share_max at the hem), split between the two nearest
+    chains by angle. The rest of each weight stays on the legs/hips, so the sway rides on the leg-following shape."""
+    arm = cx.arm
+    cc.select_only(arm)
+    bpy.ops.object.mode_set(mode="EDIT")
+    eb = arm.data.edit_bones
+    n = P.shape[1]
+    zs = P[:, 0, 2]
+    ip = int(np.argmin(np.abs(zs - z_pivot)))
+    names = []
+    for kk in range(n_chains):
+        j = int(round(kk * n / n_chains)) % n
+        a = P[ip, j]
+        b = P[-1, j]
+        nm = f"Cloth_{pid}_{kk:02d}"
+        b1 = eb.new(nm + "_1")
+        b1.head, b1.tail = tuple(a), tuple(b)
+        b1.parent = eb["Hips"]
+        b1.use_deform = True
+        b2 = eb.new(nm + "_2")
+        b2.head, b2.tail = tuple(b), tuple(b + np.array([0, 0, -0.03 * cx.k]))
+        b2.parent = b1
+        b2.use_deform = False
+        names.append(nm + "_1")
+    bpy.ops.object.mode_set(mode="OBJECT")
+    for ob in obs:
+        co = cc.vcoords(ob)
+        Wt = cc.get_weights(ob)
+        nv = len(co)
+        for nm in names:
+            Wt.setdefault(nm, np.zeros(nv, np.float32))
+        t = np.clip((z_pivot - co[:, 2]) / (z_pivot - z_hem), 0, 1)
+        share = share_max * sm(t)
+        phi = np.arctan2(co[:, 0], -(co[:, 1] - cx.cy)) % (2 * np.pi)
+        f = phi / (2 * np.pi) * n_chains
+        k0 = np.floor(f).astype(int) % n_chains
+        k1 = (k0 + 1) % n_chains
+        w = f - np.floor(f)
+        for kname in list(Wt):
+            if kname not in names:
+                Wt[kname] = Wt[kname] * (1 - share)
+        for kk, nm in enumerate(names):
+            Wt[nm] = Wt[nm] + share * ((k0 == kk) * (1 - w) + (k1 == kk) * w)
+        cc.set_weights(ob, arm, Wt)
+        cc.tidy_weights(ob)
+    return names
+
+
+REGISTRY = {"top": {"apron_dress": top_apron_dress, "sweater": top_sweater, "tshirt": top_tee, "blouse": top_blouse,
+                    "work_apron": top_work_apron, "cardigan": top_cardigan, "tunic": top_tunic, "overalls": top_overalls},
+            "bottom": {"trousers": bot_trousers, "shorts": bot_shorts, "skirt": bot_skirt, "long_skirt": bot_long_skirt,
+                       "work_trousers": bot_work_trousers},
+            "shoes": {"wellies": shoe_wellies}}
+
+
+FOLDER = {"top": "top", "bottom": "bottom", "shoes": "shoes"}
 
 
 def out_path(slot, pid, build):
@@ -876,6 +1194,7 @@ def export(path, arm, obs):
 
 def build(slot, pid, build_name, out=None):
     cx = Ctx(build_name)
+    cx.pid = pid
     obs, meta = REGISTRY[slot][pid](cx)
     for o in obs:
         if o.parent != cx.arm:

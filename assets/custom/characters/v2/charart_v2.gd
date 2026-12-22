@@ -54,7 +54,7 @@ static func part_path(slot: String, id: String, build: String) -> String:
 ## names, so the kit meshes bind to the body's Skeleton3D by name.
 const FACE_KIT_REPLACES := ["Body_Head", "EyeLeft", "EyeRight", "Brows", "Liner", "Lashes"]
 const FACE_KIT_IDLE := {"smile": 0.5}          # resting gentle smile (Art Director round 22)
-static var use_face_kit := false     # OFF until the in-engine shots pass (v0.1 playtest ships the old head); tests/eyeface_shot turns it on
+static var use_face_kit := true      # ON since AD round 60 (facecustom gate: tests/face_kit_gate.tscn); set false to fall back to the old head
 
 static func face_kit_paths(build: String) -> Array:
 	return [DIR + "kits/face/face_%s.glb" % build, DIR + "kits/eyes/eyes_%s.glb" % build]

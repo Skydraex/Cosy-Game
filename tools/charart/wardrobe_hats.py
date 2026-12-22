@@ -231,7 +231,22 @@ def cap(H):
                                                 fabric={"primary": "fabric_canvas", "secondary": "fabric_canvas"})
 
 
-HATS = {"beanie": beanie, "cap": cap}
+def beret(H):
+    s = H.scale
+
+    def prof(az, v):
+        side = 0.5 + 0.5 * np.cos(np.radians(az - 75))            # the soft fold leans to the wearer's left
+        puff = np.sin(np.pi * np.clip(v, 0, 1) ** 0.62)            # widest a little above the band, flat on top
+        return (0.022 + 0.026 * side) * puff * W.sm(v / 0.18) + 0.004
+    ob, P, az, e0 = dome(H, "Hat", drop=0.022, clear=0.003, profile=prof)
+    band_mats(ob, 2)
+    W.thicken(ob, 0.005 * s, 0.0018 * s)
+    tip = sphere(P[-1].mean(0) + np.array([0, 0, 0.004 * s]), 0.009 * s, "primary", 10)
+    return W.join([ob, tip], "Hat"), dict(label="Painter's Beret", colours={"primary": "Felt", "secondary": "Band"},
+                                           fabric={"primary": "fabric_felt", "secondary": "fabric_felt"})
+
+
+HATS = {"beanie": beanie, "cap": cap, "beret": beret}
 
 
 def hat_uvs(H, ob):

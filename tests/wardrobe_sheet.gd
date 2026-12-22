@@ -148,7 +148,7 @@ func _run() -> void:
 		print("WARDROBE rest of %s differs from slim by up to %.0f deg (%s): clips are re-expressed per build" % [b, wr.deg, wr.bone])
 	var dress := {"top": "ca_apron_dress", "shoes": "ca_ankle_boots", "top_color": "#7fa37a", "top_color2": "#f4ecd8", "hair": "ca_hk_long_curls"}
 	# every build x (default, dress): idle and mid-run, front and behind  (owner P2: no knotted waist on any build)
-	for b in ["slim", "sturdy", "elder", "child"]:
+	for b in (["slim", "sturdy", "elder", "child"] if not args.has("quick") else ["sturdy"]):
 		for pair in [["default", {}], ["dress", dress]]:
 			var a: Dictionary = (pair[1] as Dictionary).duplicate()
 			a["body"] = b
@@ -169,10 +169,46 @@ func _run() -> void:
 			await _snap(tag + "_run_back", m, true)
 			m.queue_free()
 			await get_tree().process_frame
-	await _poses("default", {})
-	await _poses("dress", dress)
-	# hats on hat-variant hair
-	for pair in [["beanie", "long_waves"], ["cap", "bob_fringe"], ["beanie", "messy_bun"]]:
+	if not args.has("quick"):
+		await _poses("default", {})
+		await _poses("dress", dress)
+	# villagers (src/story/data/villagers.json), front, mid-stride
+	var vf := FileAccess.open("res://src/story/data/villagers.json", FileAccess.READ)
+	var vd = JSON.parse_string(vf.get_as_text()) if vf else {}
+	for v in (vd.get("villagers", []) if vd is Dictionary else []):
+		var ap: Dictionary = (v.get("look", {}) as Dictionary).get("appearance", {})
+		var m := _look(ap)
+		_report("villager_" + String(v.id), m)
+		m.play_locomotion()
+		m.set_locomotion(0.0)
+		await _wait(0.45)
+		await _snap("villager_%s" % v.id, m, false)
+		m.queue_free()
+		await get_tree().process_frame
+	# new pieces, slim, idle + run (front), and sway amount on the hanging ones
+	for look in [{"top": "ca_work_apron", "legs": "ca_work_trousers", "acc": "ca_beard", "body": "sturdy"},
+			{"top": "ca_overalls", "shoes": "ca_wellies"}, {"top": "ca_cardigan", "legs": "ca_long_skirt"},
+			{"top": "ca_tunic", "legs": "ca_trousers", "hat": "ca_beret"}, {"top": "ca_apron_dress"}]:
+		var m := _look(look)
+		var tag := String(look.top).trim_prefix("ca_")
+		_report("new_" + tag, m)
+		m.play_locomotion()
+		m.set_locomotion(0.0)
+		await _wait(0.45)
+		await _snap("new_%s_idle" % tag, m, false)
+		m.set_locomotion(2.0)
+		var sw := 0.0
+		for _i in 22:
+			await get_tree().process_frame
+			var cs = m.skeleton.get_node_or_null("ClothSpring")
+			if cs: sw = maxf(sw, float(cs.swing_deg))
+		await _snap("new_%s_run" % tag, m, false)
+		print("WARDROBE sway %s: cloth spring %s, max swing %.1f deg" % [tag, "on" if m.skeleton.get_node_or_null("ClothSpring") else "off", sw])
+		m.queue_free()
+		await get_tree().process_frame
+	# hats on hat-variant hair, on the Eye&Face kit head
+	CharArtV2.use_face_kit = true
+	for pair in [["beanie", "long_waves"], ["cap", "bob_fringe"], ["beanie", "messy_bun"], ["beret", "shoulder_straight"]]:
 		var m := _look({"hat": "ca_" + pair[0], "hair": "ca_hk_" + pair[1], "hat_color": "#d9836a"})
 		m.play_locomotion()
 		m.set_locomotion(0.0)
@@ -181,6 +217,7 @@ func _run() -> void:
 		await _snap("hat_%s_%s_back" % pair, m, true, true)
 		m.queue_free()
 		await get_tree().process_frame
+	CharArtV2.use_face_kit = false
 	# every offered top x bottom on every build: instantiate once so missing files / wrong-build fits are reported
 	for b in ["slim", "sturdy", "elder", "child"]:
 		for c in opts.categories:

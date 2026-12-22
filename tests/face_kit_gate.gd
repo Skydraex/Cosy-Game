@@ -32,7 +32,13 @@ func _look(build: String, preset: String) -> Dictionary:
 func _ready() -> void:
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--out="): out = a.substr(6)
-	load("res://assets/custom/characters/v2/charart_v2.gd").use_face_kit = true
+	_check(load("res://assets/custom/characters/v2/charart_v2.gd").use_face_kit == true, "use_face_kit is ON by default")
+	_check(String(CharacterModel.default_appearance().get("body", "")) == "slim", "new characters default to the slim build")
+	var rnd_ok := true
+	for i in 30:
+		var ra := CharacterModel.random_appearance()
+		if String(ra.get("body", "")) != "slim" or String(ra.get("hat", "")).contains("straw"): rnd_ok = false
+	_check(rnd_ok, "random looks stay slim and never pick the straw hat")
 	await _creator()
 	await _motion()
 	print("[gate] done, fails=%d" % fails)
@@ -53,6 +59,26 @@ func _creator() -> void:
 		ed.offset_left = 40; ed.offset_top = 30; ed.offset_right = -40; ed.offset_bottom = -30
 		layer.add_child(ed)
 		await get_tree().create_timer(0.5).timeout
+		if i == 0:
+			var straw := false
+			for p in ed._parts:
+				if p.key == "hat":
+					for o in p.options:
+						if String(o.id).contains("straw"): straw = true
+			_check(not straw, "straw hat is hidden in the creator")
+			var plain := UiCharacterEditor.new("create")          # a brand-new character: default look, what the owner sees first
+			plain.set_anchors_preset(Control.PRESET_FULL_RECT)
+			plain.offset_left = 40; plain.offset_top = 30; plain.offset_right = -40; plain.offset_bottom = -30
+			ed.visible = false
+			layer.add_child(plain)
+			await get_tree().create_timer(0.5).timeout
+			plain._select_tab("face")
+			await get_tree().create_timer(1.3).timeout
+			await _save(out + "_creator_default.png")
+			_check(String(plain.appearance.get("body", "")) == "slim", "creator starts on slim")
+			plain.queue_free()
+			ed.visible = true
+			await get_tree().process_frame
 		ed._select_tab("face")
 		await get_tree().create_timer(1.3).timeout
 		await _save(out + "_creator_%s.png" % BUILDS[i])

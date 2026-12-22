@@ -1,0 +1,36 @@
+{
+ "label": "Patched Work Trousers",
+ "colours": {
+  "primary": "Trousers",
+  "secondary": "Patches & band"
+ },
+ "fabric": {
+  "primary": "fabric_denim",
+  "secondary": "leather"
+ },
+ "slot": "bottom",
+ "id": "work_trousers",
+ "build": "sturdy",
+ "tris": 7338,
+ "mask": [
+  [
+   [
+    0.0,
+    -1.0,
+    -0.0,
+    0.18986
+   ],
+   [
+    0.0,
+    1.0,
+    -0.0,
+    -1.1313
+   ]
+  ]
+ ],
+ "materials": [
+  "primary",
+  "secondary"
+ ],
+ "hides": []
+}

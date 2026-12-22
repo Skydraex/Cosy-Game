@@ -17,7 +17,7 @@ FINGERS = {
     "eat": {"r": "hold"}, "drink": {"r": "hold"}, "fish_show": {"r": "hold"},
     "fish_lift": {"l": "cup", "r": "cup"}, "fish_present": {"l": "cup", "r": "cup"},
     "fish_present_hold": {"l": "cup", "r": "cup"}, "fish_tuck": {"l": "cup", "r": "relaxed"}, "plant_seed": {"r": "hold", "l": "cup"},
-    "walk_carry": {"l": "flat", "r": "flat"}, "jog": {"l": "cup", "r": "cup"},
+    "walk_carry": {"l": "flat", "r": "flat"}, "jog": {"l": "relaxed", "r": "relaxed"}, "walk_happy": {"l": "relaxed", "r": "relaxed"}, "idle": {"l": "relaxed", "r": "relaxed"},
     "emote_wave": {"r": "open"}, "emote_clap": {"l": "flat", "r": "flat"}, "emote_shrug": {"l": "open", "r": "open"},
     "emote_yawn": {"l": "open", "r": "open"}, "emote_laugh": {"r": "flat", "l": "open"},
     "talk_1": {"l": "open", "r": "open"}, "talk_2": {"l": "open", "r": "open"}, "talk_4": {"r": "open"},

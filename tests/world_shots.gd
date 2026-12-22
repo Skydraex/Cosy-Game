@@ -47,8 +47,8 @@ func _run() -> void:
 	var bdoor: Vector3 = M.get("bakery_door", Vector3(-10, 0, 24))
 	var tdoor: Vector3 = M.get("tavern_door", Vector3(-19, 0, 16))
 	var GP := {
-		"gp_plaza": [Vector3(1.0, 0, 13.5), Vector3(0, 0, 0), 17.3],
-		"gp_plaza_night": [Vector3(1.0, 0, 13.5), Vector3(0, 0, 0), 21.5],
+		"gp_plaza": [Vector3(3.0, 0, 10.0), Vector3(0, 0, 0), 17.3],
+		"gp_plaza_night": [Vector3(3.0, 0, 10.0), Vector3(0, 0, 0), 21.5],
 		"gp_gate": [gate + (arrive - gate).normalized() * 9.0, gate, 17.6],
 		"gp_gate_night": [gate + (arrive - gate).normalized() * 9.0, gate, 21.5],
 		"gp_bakery": [bdoor + (Vector3.ZERO - bdoor).normalized() * 5.0, bdoor, 14.0],

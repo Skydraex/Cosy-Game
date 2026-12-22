@@ -12,20 +12,20 @@ BUILDS = ["slim", "sturdy", "soft", "elder", "child"]
 # What the creator offers, in order. The FIRST entry of top / bottom / shoes is the default outfit.
 # Only pieces that passed the pose audit (tools/charart/wardrobe_check.py) and exist for every body build are listed.
 CREATOR = {
-    "top": ["sweater", "blouse", "tshirt", "apron_dress"],
-    "bottom": ["trousers", "skirt", "long_skirt", "shorts"],
-    "shoes": ["ankle_boots", "boots", "slip_ons", "clogs", "slippers"],
-    "hat": ["beanie", "cap", "straw_hat", "bandana", "bear_hat", "flower_crown"],
-    "acc": ["glasses", "scarf", "satchel"],
+    "top": ["sweater", "blouse", "tshirt", "apron_dress", "cardigan", "tunic", "overalls", "work_apron"],
+    "bottom": ["trousers", "skirt", "long_skirt", "shorts", "work_trousers"],
+    "shoes": ["ankle_boots", "boots", "slip_ons", "clogs", "slippers", "wellies"],
+    "hat": ["beanie", "cap", "straw_hat", "bandana", "bear_hat", "flower_crown", "beret"],
+    "acc": ["glasses", "scarf", "satchel", "beard"],
 }
 # Legacy (voxel) pieces kept on disk for NPC looks but not offered: ragged trim / no fit for every build / hair pokes
 # through (hats). See team/inbox/artdirector.md "Wardrobe 1".
 RETIRED = {
-    "top": ["cardigan", "hooded_cloak", "overalls", "raincoat", "tunic", "vest_shirt"],
-    "bottom": ["bloomers", "work_trousers"],
-    "shoes": ["wellies"],
-    "hat": ["beret", "rain_hat", "witch_hat"],
-    "acc": ["beard"],
+    "top": ["hooded_cloak", "raincoat", "vest_shirt"],
+    "bottom": ["bloomers"],
+    "shoes": [],
+    "hat": ["rain_hat", "witch_hat"],
+    "acc": [],
 }
 FABRICS = {}
 for f, (ns, rough) in {"fabric_knit": (0.9, 0.95), "fabric_knit_rib": (0.9, 0.95), "fabric_linen": (0.6, 0.9),
@@ -35,6 +35,9 @@ for f, (ns, rough) in {"fabric_knit": (0.9, 0.95), "fabric_knit_rib": (0.9, 0.95
                   "roughness": rough, "uv_scale": 1.0}
 # denim's library albedo is blue (not tint-ready): use the neutral cotton albedo with the denim twill normal
 FABRICS["fabric_denim"]["albedo"] = f"{TEX}/fabric_cotton/fabric_cotton_albedo.png"
+# leather: neutral grain albedo (tintable) + the library's leather normal
+FABRICS["leather"] = {"albedo": f"{TEX}/fabric_felt/fabric_felt_albedo.png", "normal": f"{TEX}/leather/leather_normal.png",
+                      "normal_scale": 0.8, "roughness": 0.7, "uv_scale": 0.6}
 
 parts = {}
 for path in sorted(glob.glob(ROOT + "/tools/charart/cache/meta3/*.json")):

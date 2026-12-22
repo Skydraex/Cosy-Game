@@ -9,16 +9,19 @@ render_mode blend_mix, depth_draw_opaque, cull_back;
 uniform sampler2D lips_tex : source_color, hint_default_white, filter_linear_mipmap;
 uniform float kit_half_w = 0.031;   // lip half-width (m), set from the Lips mesh
 uniform float lip_frame = 0.045;    // eye/face kit lips UV frame half-size (m)
+uniform bool tex_natural = true;    // bare lip = the kit's own painted lip colour (approved soft rose); lipstick mixes over it
 
 void fragment() {
 	vec4 t = texture(lips_tex, UV);
 	vec2 q = vec2(UV.x - 0.5, 0.5 - UV.y) * (2.0 * lip_frame) / kit_half_w;
 	float shade = dot(t.rgb, vec3(0.299, 0.587, 0.114)) / 0.47;
-	vec3 c = lip_colour(q, lip_natural.rgb) * clamp(mix(1.0, shade, 0.6), 0.6, 1.3);
+	vec3 c = tex_natural ? mix(lip_colour(q, t.rgb), lip_colour(q, t.rgb) * clamp(shade, 0.7, 1.2), lip_amt * 0.5)
+		: lip_colour(q, lip_natural.rgb) * clamp(mix(1.0, shade, 0.6), 0.6, 1.3);
 	ALBEDO = c;
 	ALPHA = t.a;
-	ROUGHNESS = lip_rough(q);
-	SPECULAR = mix(0.4, 0.75, lip_gloss);
+	float gl = lip_amt > 0.001 ? lip_gloss : 0.25;          // bare lips: satin, never a gloss streak
+	ROUGHNESS = lip_amt > 0.001 ? lip_rough(q) : 0.55;
+	SPECULAR = mix(0.3, 0.7, gl);
 }
 
 void light() {
