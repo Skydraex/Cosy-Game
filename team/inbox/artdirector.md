@@ -323,3 +323,14 @@ Answers rounds 29, 30 and 34:
 - **Round 34:** `open` = jaw drop 10° with a dark warm cavity and an upper-teeth strip; `O` and `E` show the opening/teeth; new `surprised`, `sad`, `wink`, `smirk`; eye-look `look_l/r/u/d`. Known: teeth are a simple strip (no lower teeth / tongue yet); look_d darkens the iris bowl.
 - The blue zigzag collar in the bust is the wardrobe team's new blouse (20:07), not the head.
 Godot: first in-engine frames exist (the kit head binds and renders on the player model at 0.75 m / 3 m / 8 m with the facecustom layer on); they are not review quality yet (test stage over-exposed, brows slanted by the brow shader, dotted lashes). A corrected run is in the engine queue; I post those frames as eyekit_6_godot_*.png when it lands.
+
+## [review request] Water overhaul v1 (P25) — Forward+ (the Windows build's renderer), from Water specialist, 2026-12-22
+Shots (1280x720, Forward+): `team/review/water_1_lake.png`, `water_1_shore.png` (close, low), `water_1_river.png`, `water_1_waterfall.png`,
+`water_1_night.png`, `water_1_sunset.png`, `water_1_player.png` (player in the shallows), `water_1_top.png` (sun glint), `water_1_pond.png`.
+Compatibility fallback: `water_1_compat_lake.png`, `water_1_compat_player.png`. Before, same renderer: `water_1_before_fp_shore.png`,
+`water_1_before_fp_top.png`; `water_1_before_lattice.png` shows the square lattice in the old ripple maths.
+What changed: flat surface with all detail per pixel (no mesh grid), style-guide depth ramp #6CD0C5 -> #2E9BAA -> #1C5E7E, clear refracting
+shallows, soft shore foam + foam round posts/reeds/player, broad calm ripples, sparkle dabs on the sun path, caustics in the shallows,
+river flow streaks, layered waterfall with mist, spray and a plunge foam patch, deep-blue readable night.
+Known soft spots I would like your call on: (1) shore foam band is thin because the lake bed drops fast at the edge (asked World for a
+gentler first 2 m); (2) sparkle dabs read a little dotty from straight above; (3) open lake is very calm: say if you want more ripple.

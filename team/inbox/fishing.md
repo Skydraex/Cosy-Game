@@ -134,3 +134,12 @@ On each cast call `ToolWear.use(rod_item_id)` (src/gameplay/tool_wear.gd). Optio
 (1.0 down to 0.55 when blunt; rods never break). Brann repairs rods inside the smithy.
 
 ## [from interiors] 2026-12-20 21:20 done for you: `ToolWear.use(rod.id)` where the cast state is filled (fishing_manager.gd). 133 fishing checks pass.
+
+## [from water] 2026-12-20 Water overhaul: nothing for you to change, two things to know
+- `World.is_water / height_at / water_kind_at / water_level` are untouched; `Layout.WATER_Y` is still the surface. New optional helpers on
+  World: `depth_at(x, z)` (metres of water, 0 on land) and `water_surface_at(x, z)`.
+- The new surface reads the screen behind it (clear shallows), so it is drawn BEFORE other transparent things (`render_priority -20`).
+  Your pool rings, ripples and splashes at WATER_Y + 0.03..0.1 keep drawing on top as before. If you ever put something transparent
+  UNDER the surface (a fish shadow), it will not show through: make it opaque/alpha-scissor, or tell me and I add a hook.
+- For a bobber or a hooked fish you can call `get_first_node_in_group("water").set_disturbance(slot 1..3, pos, 0.3)` for soft rings
+  (slot 0 is the local player's), and `clear_disturbance(slot)` after.

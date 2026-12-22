@@ -47,7 +47,7 @@ func _ensure_built() -> void:
 	sky = SkyCycle.new()
 	add_child(sky)
 
-	var water := WorldWater.new()
+	water = WorldWater.new()
 	add_child(water)
 	water.build(gen)
 
@@ -265,6 +265,41 @@ func nearest_land(pos: Vector3, max_radius := 60.0) -> Vector3:
 ## Lake/river/pond surface height.
 func water_level() -> float:
 	return Layout.WATER_Y
+
+# ---- Water volume API (Water specialist; details in src/world/world_water.gd, node group "water")
+var water: WorldWater
+
+## Height of the water surface at (x, z) (use this for swimming, not the constant).
+func water_surface_at(x: float, z: float) -> float:
+	_ensure_built()
+	return water.surface_height_at(x, z)
+
+## Metres of water over the bed at (x, z); 0 on dry land.
+func depth_at(x: float, z: float) -> float:
+	_ensure_built()
+	if Layout.in_home_space(x, z): return 0.0
+	return water.depth_at(x, z)
+
+## True when pos is over water and at or below the surface.
+func is_in_water(pos: Vector3) -> bool:
+	_ensure_built()
+	if Layout.in_home_space(pos.x, pos.z): return false
+	return water.is_in_water(pos)
+
+## True where the water is too deep to stand (default deeper than 0.9 m).
+func is_deep_water(x: float, z: float, limit: float = WorldWater.WADE_DEPTH) -> bool:
+	_ensure_built()
+	if Layout.in_home_space(x, z): return false
+	return water.is_deep(x, z, limit)
+
+## Nearest place a character can stand (dry, gentle slope, a step back from the waterline). y = ground height.
+## max_depth > 0 also accepts shallows up to that depth. ok: optional Callable(Vector3) -> bool to reject points.
+func nearest_standable_shore_point(pos: Vector3, max_depth: float = 0.0, ok: Callable = Callable()) -> Vector3:
+	_ensure_built()
+	return water.nearest_standable_shore_point(pos, max_depth, 120.0, ok)
+
+func nearest_shore_point(pos: Vector3) -> Vector3:
+	return nearest_standable_shore_point(pos)
 
 ## Footstep surface: "stone" | "wood" | "dirt" | "sand" | "grass" (Audio team).
 func surface_at(x: float, z: float) -> String:

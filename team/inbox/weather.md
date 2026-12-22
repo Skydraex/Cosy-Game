@@ -100,3 +100,9 @@ ducks stay, songbirds perch longer (prefer roofs) and roost in storms. Wind drif
 Village buildings (and player houses) fade their roof while the local player is inside, so rain and snow particles fall into the
 room. `get_tree().get_first_node_in_group("interiors").current != null` (or `.is_inside(pos)`) tells you the player is indoors:
 please stop precipitation particles around the camera then (keep the sound, muffled).
+
+## [from water] 2026-12-20 Rain hook on the new water
+`get_tree().get_first_node_in_group("water").set_rain(amount 0..1)` adds soft expanding rain rings to the lake/river/pond surface itself
+(in the water shader, no particles). Call it when the rain amount changes (it ignores changes under 0.01), not every frame. Your own
+ripple particles at `water_y` still draw on top (the water renders first, priority -20); with both on it may be too busy, so try yours
+at half amount over open water.

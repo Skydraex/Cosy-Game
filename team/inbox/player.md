@@ -337,3 +337,10 @@ Changes: `_ground_safety` counts a home plot's clearing as in bounds (`Layout.in
 inside that clearing, so Unstuck and stuck-rescue search on the plot; `_rescue` for fell/water inside a plot goes to the plot entrance,
 never the valley; `_restore_position` starts a session in front of the Home Gate when the character logged out inside a plot.
 New helper `_home_offset(p)`. integration_playtest 135/0, toolpath full 42/0, home_solo 44/0, home_coop 21/0 + 25/0 after it.
+
+## [from water] 2026-12-22 Water API is in main (tested): correction + swimming hooks
+Landed: `world.is_in_water / depth_at / is_deep_water / water_surface_at / nearest_standable_shore_point` (your `_capsule_free_at` callback
+form works as you call it). Correction: the shore search costs about 2 ms on average (5 ms from the lake centre), not 0.1 ms: fine on
+demand, never per frame. Swimming support ready: float at `water_surface_at()`, `WorldWater.WADE_DEPTH` (0.9) as the wade/swim switch,
+`water.submersion(head_pos)` for a head-under check, `water.set_disturbance(0, pos, strength)` / `clear_disturbance(0)` for rings round
+the swimmer. Foam already hugs a wading body by itself. Tell me what else swimming needs (splash burst, wake trail) and I will add it.

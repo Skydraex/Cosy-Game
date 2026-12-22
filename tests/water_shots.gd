@@ -3,12 +3,12 @@ extends SceneTree
 ##   tools/water/shot.sh <copy> fp|gl <prefix> [views]     -> /tmp/water_out/<prefix><view>.png
 ## args: --wout=DIR --wprefix=P --wviews=a,b  --water-no-depth
 const VIEWS := {
-	"lake": [Vector3(-60, 17, 102), Vector3(-128, -3, 116), 15.5],
+	"lake": [Vector3(-98, 7, 134), Vector3(-150, -1, 104), 15.5],
 	"shore": [Vector3(-84.0, 0.6, 96.0), Vector3(-96, -1.4, 106), 15.5],
 	"top": [Vector3(-96, 16, 96), Vector3(-100, -1.2, 104), 12.5],
 	"river": [Vector3(30, 7, 122), Vector3(4, -1, 146), 14.0],
 	"waterfall": [Vector3(-136, 4, 116), Vector3(-158, 4, 110), 15.0],
-	"night": [Vector3(-60, 12, 102), Vector3(-128, -3, 116), 22.5],
+	"night": [Vector3(-98, 7, 134), Vector3(-150, -1, 104), 22.5],
 	"sunset": [Vector3(-75, 5, 82), Vector3(-140, 0, 118), 18.6],
 	"pond": [Vector3(66, 5, 92), Vector3(56, -1.2, 80), 10.5],
 }

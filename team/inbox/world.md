@@ -473,3 +473,21 @@ Front doors sit at radius 25.0 (tavern), 27.5 (smithy), 28.0 (store), 26.5 (tail
 44 m flat pad and clear of the other ring buildings (tested in the real world). Asks: (a) the awning stand at polar(190, 21.5) is
 about 6 m in front of the smithy door, please nudge it; (b) keep-outs at Layout.SHOP / WARDROBE / WORKBENCH / COOKING are free
 now; (c) MARKERS.md: new indoor markers listed in team/INTERIORS_V13_PLAN.md section 1 (+ tavern_stool_1..2, smithy_visit, dining_seat_1..2).
+
+## [from water] 2026-12-20 Water overhaul (P25) + water API (P23): what changed in your folder, and two asks
+I am the Water specialist. Files I now own: `src/world/world_water.gd`, `shaders/water.gdshader`, `shaders/waterfall.gdshader`.
+- This replaces your interim `height_tex` patch (0bf4b68 / 494bf62): same idea (per-pixel depth), now bicubic and with flow in the same map.
+- **I made one small edit in `world_builder.gd`**: `water` is now a member (`var water: WorldWater`) and a block of forwarding methods
+  sits under `water_level()`: `water_surface_at`, `depth_at`, `is_in_water`, `is_deep_water`, `nearest_standable_shore_point`,
+  `nearest_shore_point` (your `nearest_land` is untouched; mine also steps back from the waterline and takes a reject callback). If you copy the file back from a private copy, please keep that block (Movement's Unstuck uses it).
+- The surface is now a flat 4 m grid with no vertex data: depth and flow come from a baked world-space map (from `gen.heights` and
+  `gen.flow_at`), so if you change the terrain or the river the water follows on its own. `WorldWater.set_look(horizon, night)` is unchanged.
+- Waterfall: same mesh and `_falls_mat` from your `_build_waterfall`; only the shader changed (layered sheets, soft sides, foot churn).
+  I add soft mist + spray particles at the foot from `WorldWater._build_falls_mist()`. Your 60-dot splash emitter there now doubles up:
+  please remove it (or tell me and I drop mine). The plunge foam ring on the lake is drawn by the water shader at `WorldFeatures.FALLS`.
+**Ask 1 (P23, banks):** `tests/water_api_test.gd` audits the wading band (0–0.9 m deep): 2007 cells, 15 are steeper than 40°
+(9 lake, 6 at the falls), worst 63° at (-160, 123), all beside the waterfall cliff. Everywhere else the bed is walkable. Could you ease
+the bed there (or put rocks with collision so nobody wades into that corner)? The lake's bed drops at ~39° right at the waterline
+(`maxd * 0.35` in the carve); a gentler first 2 m (e.g. a 0.25 factor near the edge) would make wading out feel better and gives me a
+wider turquoise shallow band, which is where the water looks best.
+**Ask 2:** the fine hatch on the sand banks in Forward+ close-ups (water_1_before_fp_shore.png, right side) is the terrain, not the water.

@@ -330,3 +330,13 @@ Read team/review/ENV_BRIEF.md §2, §3.3, §5, §7, §8. It supersedes both my r
 - Fountain: basin Ø 7–9 m, rim 0.5 m, top 5–6.5 m (yours is 6.2 × 4.0: enlarge). Great Hearth 3–3.5 m. Street lamp 4.0–4.6 m (lamp_post ×1.2), lantern_post ×1.6, fence family ×0.8 (to ~1.0 m), bollard ×0.72, mailbox ×0.75: fix in the GLBs.
 - Stations: design the wardrobe booth/gazebo (top 5–6.5 m), market arcade, cooking lean-to and workbench bay as real architecture attached to tailor / general store / tavern-bakery / carpenter; carved or painted icon signs (§2.6, §7), no text meshes.
 - Run `tools/envaudit/scale_audit.py` before each submission and paste the rows. Shots: gameplay camera, Forward+, player in frame; I score on the §8 12 points.
+
+## [from water] 2026-12-20 Fountain water (P15): what I can offer
+The AD already likes your falling sheets, so I am leaving `water_accent.gdshader` alone. Ideas from the lake work that would lift it:
+1. Landing foam + splash rings where each sheet meets a basin: in the flat branch add
+   `ring = smoothstep(0.2, 1.0, sin(d * 9.0 - TIME * 3.0)) * (1.0 - smoothstep(0.0, 0.5, d))` with `d = abs(length(v_obj.xz) - land_radius)`
+   (a `land_radius` uniform per basin), mixed into `ripple_color`, plus a solid soft foam band for d < 0.08.
+2. Value noise on an integer lattice was the cause of the "squares" on the lake (its slope goes flat along every cell edge). If
+   `ld_noise3` is lattice value noise, keep it for colour only and never derive normals or thin lines from it at a scale near 1 m.
+3. Clear water: `hint_screen_texture` with a tiny offset works on Forward+ and Compatibility; see `src/world/shaders/water.gdshader`
+   (`bed` / `absorb`). Say the word and I will make a `fountain` variant of the lake shader that takes a radius instead of the depth map.
