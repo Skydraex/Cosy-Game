@@ -175,6 +175,7 @@ func _fishing() -> void:
 	root.add_child(player)
 	var info2: Dictionary = m.prepare_catch("perch", "worm", "", "lake")
 	ok(not bool(info2.new_species), "second perch is not a new species")
+	info2["new_best"] = false      # a plain repeat catch (a personal best would get the full showcase)
 	var sc = Showcase.start(m, player, info2)
 	var ended := [0]
 	sc.finished.connect(func(): ended[0] += 1)
