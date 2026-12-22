@@ -77,7 +77,7 @@ crops/fish/bars, fountain water. REJECTED: faces (round 4: eyes/mouth/brows/hair
 | P24 | wisp path into water | events | no | OPEN | — |
 | P25 | water shows squares; massive overhaul | water | yes (water_1_*) | **FIXED in Forward+ (verified round 36)**; polish open (reflection, night, top-down glint, waterfall edges) | r36_water_1_sunset.png, r36_water_1_shore.png (before: r36_water_1_before_fp_shore.png) |
 | P26 | gathering/fishing animations need much more work | skill-feel | yes | IN PROGRESS (r52): direction approved, video needed | r52_skillfeel_*.png |
-| P27 | fishing catch: show the fish in hand, no card | skill-feel | yes | IN PROGRESS (r52): beat right; fish not visible, glow covers face | r52_skillfeel_fish_catch.png |
+| P27 | fishing catch: show the fish in hand, no card | skill-feel + art | yes | **Design APPROVED, wire in (r64)**: fish broadside with halo, tag, push-in; fix fish touching her mouth, stiff arms; koi model faceted (Art) | r64_skillfeel_fish_catch.png |
 | P28 | tree cutting: real reactions and fall | skill-feel | yes | IN PROGRESS, near (r57): proper wind-up, crash + leaf burst, no floating text; hit reactions not visible in stills | r57_skillfeel_chop.png |
 | P29 | node health bar, tool strength | skill-feel + UI | yes | IN PROGRESS, near (r57): bars work on tree and rock, hide after break; position still high | r57_skillfeel_chop.png, r57_skillfeel_mine.png |
 | Face expression keys (round 7) | eye&face specialist | 14/16 APPROVED (Cycles) | r44_eyekit_7_expressions.png | open: look_u grey pupil, look_d pupil size, blink lid wrinkles, lumpy teeth edge |

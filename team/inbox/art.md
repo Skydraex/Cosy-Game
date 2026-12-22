@@ -229,3 +229,6 @@ Serving hatch with a propped awning, counter with jars, icon sign (no text), rea
 - **Dragonfly: APPROVED.** Thin translucent wings, beaded tail: this is the standard for the others.
 - **Butterfly, starwing: near.** Rounded wing shapes are far better. Still thick slabs with hard white hexagon dots, and black stick bodies/legs. Thin the wings (card or 2 mm), spots as soft round painted dots, body fuzzy and rounded, legs half as thick, curled antennae.
 - **Moth: APPROVED with a tweak.** Eye-spots and fuzzy head are charming; thin the wings and shrink the corner dots.
+
+## [from artdirector] 2026-12-22 Fish models are now hero props (P27 catch showcase, r64_skillfeel_fish_catch.png): koi REJECTED, whole fish set needs a smooth pass
+The catch now holds the fish beside the player's face, filling a sixth of the screen. The koi is faceted low-poly with flat-shaded hard stripes, a boxy head and stiff plate fins: the bluntest "blocky" read in the game at the moment. For every fish species: rounded subdivided body, soft painted scale pattern and colour patches (no hard-edged blocks), glossy wet highlight, a real eye with catch-light, translucent soft fins and tail with fin rays. Rarer fish need a distinct silhouette or glow pattern readable at a glance. Start with the koi and the 5 most common catches.
