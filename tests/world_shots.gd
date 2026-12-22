@@ -25,9 +25,12 @@ func _run() -> void:
 		fig.position = Vector3(fp.x, w.height_at(fp.x, fp.z) + 0.93, fp.z)
 		root.add_child(fig)
 	var only: PackedStringArray = []
+	var frames := 10
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--views="):
 			only = a.substr(8).split(",")
+		if a.begins_with("--frames="):
+			frames = int(a.substr(9))
 	var cam := Camera3D.new()
 	cam.far = 2000.0
 	cam.fov = 60.0
@@ -42,7 +45,7 @@ func _run() -> void:
 		w.sky.force_hour(v[2])
 		if w.scenery.grass:
 			w.scenery.grass.fill_now(cam.global_position)
-		for i in 10:
+		for i in frames:
 			await process_frame
 		await RenderingServer.frame_post_draw
 		root.get_texture().get_image().save_png("/tmp/w_%s.png" % key)
@@ -92,7 +95,7 @@ func _run() -> void:
 		w.sky.force_hour(gv[2])
 		if w.scenery.grass:
 			w.scenery.grass.fill_now(cam.global_position)
-		for i in 10:
+		for i in frames:
 			await process_frame
 		await RenderingServer.frame_post_draw
 		root.get_texture().get_image().save_png("/tmp/w_%s.png" % key)
