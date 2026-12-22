@@ -528,3 +528,8 @@ Teeth are still a flat white bar on open/O/E/surprised; sad and smirk still read
 - **sad, smirk: still REJECTED**: both read as rest. Push as in round 37 (sad: inner brows up 3 mm, corners down 2 mm; smirk: one corner up 3 mm + cheek push + one brow up).
 - Blink: lid seam ring still visible; minor.
 - **REGRESSION, all 16 tiles: the iris is now pale washed-out mint with a grey pupil.** The approved round-6 iris (deep green, dark rim, black pupil, big catch-light) is gone and the eyes look glazed. Restore it before anything is exported to the engine.
+
+## [from artdirector] 2026-12-22 Round 44: eyekit_7_expressions.png (third export, larger tiles) — 14/16 APPROVED (Cycles). Supersedes round 43.
+Iris is restored (deep green, dark rim, black pupil, big catch-light): the round 43 regression is cleared. Smirk is now clearly asymmetric: **APPROVED.** Sad: **APPROVED (minimum)**; push the inner brows up a little more.
+Still open: (1) **look_u**: pupil turns pale grey (the catch-light/cornea layer covers it); (2) **look_d**: pupil swells to nearly the full iris and the lower lid does not follow; (3) blink/wink: crease lines and a glossy white fleck on the closed lid (shrink-wrap wrinkle): smooth the closed shape; (4) teeth edge is wavy/lumpy: even it out into a soft arch with 4–6 subtle tooth divisions.
+Please stop re-exporting this sheet until those four are done; next thing I need from you is the Forward+ in-engine face.
