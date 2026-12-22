@@ -24,8 +24,10 @@ def gem_item(name, col, kind="cut"):
     m = Model(name)
     if kind == "cut":
         bm = cut_gem(0.13, col)
-        xf(bm, rot=(0, 25, 0), loc=(0, 0, 0.06))
-        m.add(bm, col, mat="shine", smooth=True, sharp=28, surf="smooth")
+        xf(bm, rot=(0, 25, 0), loc=(0, 0, 0.015))     # seated in the rock, not balancing on its point
+        m.add(bm, col + "_g", mat="shine", smooth=True, sharp=28, surf="smooth")
+        m.add(xf(lathe([(0, -0.03), (0.009, 0), (0, 0.03)], 4), loc=(0.07, -0.08, 0.2)), "starglow", mat="glow", grad=False, smooth=False)
+        m.add(xf(lathe([(0, -0.016), (0.005, 0), (0, 0.016)], 4), loc=(-0.03, -0.1, 0.12)), "starglow", mat="glow", grad=False, smooth=False)
         # a little rough matrix rock it sits on
         m.add(rock(0.09, 1, 0.12, sum(map(ord, name)) % 99, scale=(1.6, 1.2, 0.5)), "stone", smooth=True, sharp=85)
     elif kind == "cabochon":
@@ -33,7 +35,7 @@ def gem_item(name, col, kind="cut"):
         m.add(lathe([(0.0, 0.0), (0.17, 0.0), (0.18, 0.03), (0.0, 0.03)], 14, scale=(1.15, 0.85, 1)), "gold", mat="metal")
         m.xform(loc=(0, 0, 0.03))
     elif kind == "cluster":
-        cols = [col, col, "crystal_pink"]
+        cols = [col + "_g", col + "_g", "crystal_pink_g"]
         for k, (dx, dy, h, r, t) in enumerate(((0, 0, 0.24, 0.06, (0, 0)), (0.07, 0.03, 0.17, 0.045, (14, 28)),
                                                (-0.07, 0.02, 0.15, 0.04, (12, -30)), (0.0, -0.07, 0.12, 0.035, (-30, 5)))):
             bm = lathe([(r * 0.9, 0), (r, 0.02), (r * 0.95, h * 0.75), (r * 0.3, h * 0.96), (0, h)], 6, phase=k * 0.5)
@@ -51,7 +53,14 @@ def gem_item(name, col, kind="cut"):
             heart.append((x * 0.009, y * 0.009))
         bm = flat_shape(heart, 0.08, rot=(90, 0, 0), loc=(0, 0, 0.17))
         bevel_all(bm, 0.034, 4, angle=30)
-        m.add(bm, "crystal_pink", mat="shine", smooth=True, surf="smooth")
+        bmesh.ops.triangulate(bm, faces=[f for f in bm.faces if len(f.verts) > 4])
+        bmesh.ops.subdivide_edges(bm, edges=bm.edges[:], cuts=1, use_grid_fill=True, smooth=0.6)
+        m.add(bm, "heart_g", mat="shine", smooth=True, sharp=85, surf="smooth")
+        ring = tube([(math.cos(a) * 0.2, 0.0, 0.17 + math.sin(a) * 0.2) for a in [2 * math.pi * k / 32 for k in range(33)]], radius=0.0035, segs=6, closed_ends=False)
+        xf(ring, rot=(0, 0, 0))
+        m.add(ring, "starglow", mat="glow", grad=False)
+        for a in (0.6, 2.4, 4.4):
+            m.add(xf(lathe([(0, -0.03), (0.009, 0), (0, 0.03)], 4), loc=(math.cos(a) * 0.2, 0.0, 0.17 + math.sin(a) * 0.2)), "starglow", mat="glow", grad=False, smooth=False)
         m.add(sphere(0.03, 8, 5, loc=(0, 0.05, 0.19)), "starglow", mat="glow")
         for k in range(5):
             a = 2 * math.pi * k / 5

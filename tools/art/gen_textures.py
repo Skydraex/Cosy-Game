@@ -168,6 +168,16 @@ def metal():
     save("metal", tint(alb), h, rough, metal=1.0, nstrength=2.5)
 
 
+def metal_soft():
+    """Cast ingots: the hammered dimples of `metal` at ~70 % contrast, larger and softer, no scratches."""
+    d1, d2, _ = voronoi(34, 47)
+    dent = np.clip(d1 * 9, 0, 1) ** 0.8
+    h = dent * 0.34 + fbm(20, 2, seed=48) * 0.03
+    alb = 0.87 + 0.09 * dent + fbm(3, 2, seed=49) * 0.03
+    rough = 0.36 + 0.14 * (1 - dent) + fbm(5, 2, seed=50) * 0.04
+    save("metal_soft", tint(alb), h, rough, metal=1.0, nstrength=1.7)
+
+
 def leather():
     d1, d2, _ = voronoi(160, 51)
     cracks = np.clip((d2 - d1) * 40, 0, 1)
@@ -337,7 +347,7 @@ def wing():
     save("wing", tint(alb), h, 0.45, nstrength=0.8)
 
 
-SURFACES = [wood, endgrain, bark, metal, leather, rope, cloth, burlap, leaf, foliage, skin, scales, fin, stone, soil,
+SURFACES = [wood, endgrain, bark, metal, metal_soft, leather, rope, cloth, burlap, leaf, foliage, skin, scales, fin, stone, soil,
             paper, straw, smooth, ceramic, crust, shell, wing]
 
 if __name__ == "__main__":

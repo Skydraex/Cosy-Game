@@ -54,12 +54,13 @@ def ore_item(name, col, col2, seed, mat="metal"):
 
 def crystal_item():
     m = Model("crystal")
-    cols = ["crystal", "crystal_purple", "crystal_pink"]
+    cols = ["crystal_g", "crystal_purple_g", "crystal_pink_g"]
     for k, (dx, dy, h, r, tilt) in enumerate(((0, 0, 0.26, 0.07, (0, 0)), (0.08, 0.03, 0.17, 0.05, (10, 25)), (-0.07, 0.04, 0.15, 0.045, (15, -25)), (0.0, -0.08, 0.12, 0.04, (-30, 5)))):
         bm = lathe([(r * 0.9, 0), (r, 0.02), (r * 0.95, h * 0.75), (r * 0.3, h * 0.96), (0, h)], 6, phase=k * 0.5)
         bevel_all(bm, r * 0.22, 3)
         xf(bm, rot=(tilt[0], tilt[1], 0), loc=(dx, dy, 0))
-        m.add(bm, cols[k % 3] if k else "crystal", mat="shine", smooth=True, sharp=28)
+        m.add(bm, cols[k % 3] if k else "crystal_g", mat="shine", smooth=True, sharp=28)
+    m.add(xf(lathe([(0, -0.035), (0.01, 0), (0, 0.035)], 4), loc=(0.03, -0.05, 0.25)), "starglow", mat="glow", grad=False, smooth=False)
     m.add(rock(0.09, 1, 0.2, 4, scale=(1.4, 1.2, 0.5)), "stone_dark", smooth=True, sharp=80)
     return m
 
@@ -72,7 +73,7 @@ def bar_item(name, col, col_hi):
         if v.co.z > 0.06:
             v.co.x *= 0.82
             v.co.y *= 0.75
-    m.add(bm, col, mat="shine" if col == "starsteel" else "metal", sharp=85, surf="smooth")   # polished cast ingot, no hammer cells
+    m.add(bm, col, mat="shine" if col == "starsteel" else "metal", sharp=85, surf="metal_soft")   # soft hammered cast ingot (AD r21: not smooth plastic)
     m.add(box(0.2, 0.06, 0.012, bevel=0.004, loc=(0, 0, 0.112)), col_hi, mat="glow" if col_hi == "starglow" else "metal", grad=False)
     return m
 
@@ -256,7 +257,7 @@ def starsteel_ore():
         bm = lathe([(r, 0), (r * 0.95, h * 0.7), (r * 0.3, h * 0.96), (0, h)], 6, phase=k)
         bevel_all(bm, r * 0.22, 3)
         xf(bm, rot=(t[0], t[1], 0), loc=(dx, dy, 0.18))
-        m.add(bm, "starsteel" if k else "starglow", mat="glow" if k == 0 else "shine", smooth=True, sharp=28)
+        m.add(bm, "starsteel_g" if k else "starglow", mat="glow" if k == 0 else "shine", smooth=True, sharp=28)
     return m
 
 

@@ -54,6 +54,11 @@ PAL = {
     "eye_hi": ("#ffffff", "#ffffff"), "blush": ("#ff9a9a", "#ff8a8a"), "glow_warm": ("#fff1b0", "#ffd36a"),
     "glow_green": ("#e9ff9a", "#b8f05a"), "glass": ("#cfeeff", "#a6d6f2"), "water": ("#7fd0f0", "#4aa6d6"),
     "red_paint": ("#e04a3a", "#b8322a"), "blue_paint": ("#4a8ae0", "#2f62b0"), "green_paint": ("#5ab05a", "#3a8a3e"),
+    # gems/crystals with a clear root-to-tip gradient (light core/tip, saturated root)
+    "strawberry_seed": ("#f6c9a0", "#e89a7a"),
+    "crystal_g": ("#d9f6ff", "#4f9fdc"), "crystal_pink_g": ("#ffd0ec", "#cf5aa8"), "crystal_purple_g": ("#dcc4ff", "#7446c8"),
+    "starsteel_g": ("#cfc8ff", "#4f48c4"), "garnet_g": ("#ff8fa3", "#9c1f3a"), "topaz_g": ("#ffe08a", "#d67f22"),
+    "sapphire_g": ("#8fb4ff", "#2440bd"), "heart_g": ("#ffd3ec", "#ea78bc"),
     "crystal": ("#c8f4ff", "#7ac8f2"), "crystal_pink": ("#ffc8f0", "#e08ad6"), "crystal_purple": ("#d0a8ff", "#9a6ae6"),
     "pie_crust": ("#f2c27a", "#d49a4f"), "pie_fill": ("#a83a6a", "#7a2450"), "bowl": ("#f4ede0", "#d8cdb8"),
     "soup_orange": ("#ffa64a", "#e88430"), "soup_brown": ("#c08a55", "#a06a3a"), "char": ("#6a4228", "#4a2c1a"),
@@ -520,7 +525,7 @@ class Model:
 TEX_DIR = os.path.join(CUSTOM, "textures")
 # surface -> (tile size in metres, mapping)   mapping: tile | unit (one texture across the part, for leaves/wings)
 SURF = {
-    "wood": (0.6, "tile"), "endgrain": (0.0, "cap"), "bark": (1.0, "tile"), "metal": (0.4, "tile"),
+    "wood": (0.6, "tile"), "endgrain": (0.0, "cap"), "bark": (1.0, "tile"), "metal": (0.4, "tile"), "metal_soft": (0.4, "tile"),
     "leather": (0.3, "tile"), "rope": (0.12, "tile"), "cloth": (0.5, "tile"), "burlap": (0.45, "tile"),
     "leaf": (0.0, "unit"), "foliage": (0.6, "tile"), "skin": (0.5, "tile"), "scales": (0.45, "tile"),
     "fin": (0.0, "unit"), "stone": (0.9, "tile"), "soil": (1.6, "tile"), "paper": (0.5, "tile"), "straw": (0.4, "tile"),
@@ -568,7 +573,7 @@ def surface_of(col):
         return "wing"
     if c in ("beetle_green", "beetle_shell", "ladybug", "jewel_teal", "jewel_violet", "dragonfly"):
         return "shell"
-    if c in ("glass", "crystal", "crystal_pink", "crystal_purple", "eye", "eye_hi", "white", "black", "glow_warm", "glow_green",
+    if c.endswith("_g") or c in ("glass", "crystal", "crystal_pink", "crystal_purple", "eye", "eye_hi", "white", "black", "glow_warm", "glow_green",
              "starglow", "star_blue", "water", "grub_glow", "red_paint", "blue_paint", "green_paint", "teal_paint"):
         return "smooth"
     return "skin"
@@ -756,7 +761,7 @@ def surface_material(surf, finish, col):
     bsdf.inputs["Metallic"].default_value = metal
     bsdf.inputs["Specular IOR Level"].default_value = 0.35 if finish in ("gloss", "shine", "metal") else 0.2
     if emis:
-        c = _lin(PAL[col][0])
+        c = _lin(PAL[col][1] if col.endswith("_g") else PAL[col][0])   # gradient gems glow in their deep colour (faint inner glow)
         bsdf.inputs["Emission Color"].default_value = (c[0], c[1], c[2], 1.0)
         bsdf.inputs["Emission Strength"].default_value = emis
     return m

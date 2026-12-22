@@ -393,7 +393,7 @@ def berry(m, s=0.07, loc=(0, 0, 0), col="strawberry", hang=True, seeds=False):
         prof = []
         for i in range(15):
             t = i / 14
-            rr = s * 1.0 * (math.sin(math.pi * t ** 0.62) ** 0.9) * (0.55 + 0.45 * t)
+            rr = s * 1.08 * (math.sin(math.pi * t ** 0.58) ** 0.8) * (0.5 + 0.5 * t)
             prof.append((0.0 if i in (0, 14) else rr, s * 1.5 * t))
         bm = lathe(prof, 28)
     else:
@@ -404,17 +404,24 @@ def berry(m, s=0.07, loc=(0, 0, 0), col="strawberry", hang=True, seeds=False):
     xf(bm, loc=loc)
     m.add(bm, col, sharp=85.0 if big else 40.0)
     top = (loc[0], loc[1], loc[2] if hang else loc[2] + s * 1.5)
-    for i in range(5):
-        m.add(leaf(s * 0.7, s * 0.4, 0.008, 2, bend=0, fold=0.1, rot=(-10, 0, i * 72), loc=top), "leaf_dark", grad=False)
+    if big:      # leafy cap: two rings of soft curved sepals + a little stalk
+        for i in range(7):
+            m.add(leaf(s * 0.62, s * 0.36, 0.01, 6, bend=-55, fold=0.1, rot=(-4, 0, i * 360 / 7), loc=top), "leaf_dark", sharp=85.0)
+        for i in range(5):
+            m.add(leaf(s * 0.36, s * 0.24, 0.01, 5, bend=-20, fold=0.1, rot=(4, 0, i * 72 + 30), loc=top), "leaf", sharp=85.0)
+        m.add(tube([top, (top[0] + s * 0.05, top[1], top[2] + s * 0.25), (top[0] + s * 0.16, top[1], top[2] + s * 0.4)], radius=s * 0.05, segs=6), "stem")
+    else:
+        for i in range(5):
+            m.add(leaf(s * 0.7, s * 0.4, 0.008, 2, bend=0, fold=0.1, rot=(-10, 0, i * 72), loc=top), "leaf_dark", grad=False)
     if seeds:
-        for k in range(14):
-            t = 0.2 + 0.7 * ((k * 0.37) % 1)
+        for k in range(22 if big else 14):
+            t = (0.16 + 0.72 * ((k * 0.618) % 1)) if big else (0.2 + 0.7 * ((k * 0.37) % 1))
             a = k * 2.4
             rr = s * (0.35 + 0.6 * math.sin(math.pi * t * 0.75)) * 0.98
             if big:
-                rr = s * (math.sin(math.pi * t ** 0.62) ** 0.9) * (0.55 + 0.45 * t) * 0.99
+                rr = s * 1.08 * (math.sin(math.pi * t ** 0.58) ** 0.8) * (0.5 + 0.5 * t) * 0.985
             z = (loc[2] - s * 1.5 if hang else loc[2]) + s * 1.5 * t
-            m.add(sphere(s * 0.06, 6, 4, loc=(loc[0] + rr * math.cos(a), loc[1] + rr * math.sin(a), z), scale=(1, 1, 1.5)), "seedling", grad=False)
+            m.add(sphere(s * (0.035 if big else 0.06), 6, 4, loc=(loc[0] + rr * math.cos(a), loc[1] + rr * math.sin(a), z), scale=(1, 1, 1.5)), "strawberry_seed" if big else "seedling", grad=False)   # small soft dimples
 
 
 def trifoliate(m, base, yaw, L, pitch, col):
