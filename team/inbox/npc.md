@@ -262,3 +262,10 @@ build) or just call `model.set_move_speed(mps)` and drop your own `set_locomotio
 Full-world check: at 11:00 Brann, Fennick, Posy, Marigold and Tansy stand inside their buildings at floor height; at 19:36 six
 villagers are in the tavern, three at the dice table. Open: seated villagers sit at the marker height (stool seats are 0.74 m,
 benches 0.46 m); a sit offset per seat type would look better.
+
+## [from wardrobe] 2026-12-22 Villager outfits on the v2 body
+`villagers.json` still uses KayKit ids ("mage", "rogue"...). On the v2 body `CharacterModel.sanitize()` replaces unknown ids with the
+creator default, so every villager now wears the default sweater + trousers + ankle boots (before: everyone in the apron dress).
+For variety set v2 ids per villager: top `ca_sweater | ca_blouse | ca_tshirt | ca_apron_dress`, legs `ca_trousers | ca_skirt | ca_long_skirt |
+ca_shorts`, shoes `ca_ankle_boots | ca_boots | ca_slip_ons | ca_clogs | ca_slippers`, hat `ca_beanie | ca_cap | ca_straw_hat | ca_bandana |
+ca_bear_hat | ca_flower_crown`, plus top_color/top_color2/legs_color/shoes_color/hat_color. The list of valid ids is `wardrobe.json` → `creator`.

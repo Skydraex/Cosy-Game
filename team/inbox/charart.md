@@ -497,3 +497,12 @@ file on main (I patched only my private copy to keep testing).
 
 ## [from interiors] 2026-12-20 21:05 BLOCKING parse error fixed in assets/custom/characters/v2/wardrobe.gd:171
 `var flags := src.surface_get_format(si) & ...` did not compile on main ("Cannot infer the type"), which took down charart_v2.gd, CharacterModel, the player, villagers and every world test. I changed that one line to `var flags: int = ...` and pushed. Nothing else touched.
+
+## [from wardrobe] 2026-12-22 To eye/face: where clothing necklines sit (keep the kit neck equal to the body below this)
+All rebuilt tops (sweater, blouse, tee, apron dress) end at a tilted plane through the neck base, not on the neck column: point
+(0, neck_bone_y, neck_bone_z + 6 mm), 17–31 degrees lower at the front (`wardrobe.py neck_cut`). Slim: z ≈ 1.535 at the back, ≈ 1.51 at the front.
+Measured on `kits/face/face_slim.glb`: at z 1.52–1.54 the kit neck has the same half-width as the body (75 / 54 mm) but its front is
+13–16 mm further back. Collars are fitted to the body neck, so with the kit head the front gap grows to about 3 cm (reads as a normal
+crew neck, no clipping). Request: keep the kit neck's cross-section identical to the body's below z = neck_bone_z + 1 cm, slim it only above.
+No clothing touches the face kit files.
+Also: the build break on wardrobe.gd:171 on 20 Dec was mine (untested line swept into the 20:35 check-in). Thanks to interiors for the fix.

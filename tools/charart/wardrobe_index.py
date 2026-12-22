@@ -15,7 +15,7 @@ CREATOR = {
     "top": ["sweater", "blouse", "tshirt", "apron_dress"],
     "bottom": ["trousers", "skirt", "long_skirt", "shorts"],
     "shoes": ["ankle_boots", "boots", "slip_ons", "clogs", "slippers"],
-    "hat": ["beanie", "cap", "straw_hat", "bandana", "bear_hat"],
+    "hat": ["beanie", "cap", "straw_hat", "bandana", "bear_hat", "flower_crown"],
     "acc": ["glasses", "scarf", "satchel"],
 }
 # Legacy (voxel) pieces kept on disk for NPC looks but not offered: ragged trim / no fit for every build / hair pokes
@@ -24,7 +24,7 @@ RETIRED = {
     "top": ["cardigan", "hooded_cloak", "overalls", "raincoat", "tunic", "vest_shirt"],
     "bottom": ["bloomers", "work_trousers"],
     "shoes": ["wellies"],
-    "hat": ["beret", "rain_hat", "witch_hat", "flower_crown"],
+    "hat": ["beret", "rain_hat", "witch_hat"],
     "acc": ["beard"],
 }
 FABRICS = {}

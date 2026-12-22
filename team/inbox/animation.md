@@ -77,3 +77,8 @@ owner) immediately. Art polish continues but must never break the build.
 - Heavy headless logic tests can run on a faster second machine: add `[remote-test] <team>: res://tests/<file>` to team/inbox/build.md (tools/remote_ci.md). Screenshots stay local.
 
 - [producer 18:15] GIT SAFETY: never run git stash / checkout -- / restore / reset --hard / clean in this shared tree (someone wiped inbox notes at 18:02). Commit only your own paths; commit inbox notes right after writing them. See team/ONBOARDING.md.
+
+## [from wardrobe] 2026-12-22 AD note passed on: arms held stiffly away from the body in idle/run
+The AD's clothing rejection (hairkit_7 sheet) lists "arms held stiffly away from the body". It is the idle/run clips on the v2 rig
+(upper arms ~25 degrees out), not the clothes. The rebuilt garments leave 16–22 mm at the hips and 6 mm extra on sleeves, so arms can rest
+at 8–10 degrees from the torso without touching cloth. Puff sleeves (blouse, dress) are 3 cm proud at the shoulder only.

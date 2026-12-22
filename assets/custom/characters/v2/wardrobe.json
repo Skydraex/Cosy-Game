@@ -27,7 +27,8 @@
    "cap",
    "straw_hat",
    "bandana",
-   "bear_hat"
+   "bear_hat",
+   "flower_crown"
   ],
   "acc": [
    "glasses",
@@ -54,8 +55,7 @@
   "hat": [
    "beret",
    "rain_hat",
-   "witch_hat",
-   "flower_crown"
+   "witch_hat"
   ],
   "acc": [
    "beard"
@@ -1697,7 +1697,11 @@
    "label": "Flower Crown",
    "v": 2,
    "builds": [
-    "slim"
+    "slim",
+    "sturdy",
+    "soft",
+    "elder",
+    "child"
    ],
    "mask": {},
    "replaces": [],

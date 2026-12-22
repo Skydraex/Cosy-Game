@@ -104,3 +104,16 @@ I did not touch `_attach_hair_kit`, `HairSpring` or any hair code in character_m
 - `Player.teleport_to()` calls `model.reset_hair()`.
 If long styles now look too calm on a straight run, that is tuning on your side (inertia / stiffness), not a regression. Numbers:
 src/player/movement_tuning.gd; brief: src/player/MOVEMENT_BRIEF.md.
+
+## [from wardrobe] 2026-12-22 Hats refit (owner P9): what the hats are now, and the press line I need
+- New `beanie` and `cap` for all five builds (`v2/hat/[<build>/]<id>.glb`, builder `tools/charart/wardrobe_hats.py`). They are lofted over the
+  measured envelope of the head + EVERY `<style>_hat.glb` of that build, inner surface 3 mm off that envelope.
+- **Lowest edge (rim), every build:** `hat_plane_z(y) - 0.03 * head.scale`, i.e. 3 cm below your hat line all the way round (brow line at
+  the front). Between your line and my rim the hair is not pressed today; I allow it up to 13 mm of bulge there. If you lower the press
+  line to `-0.03 * scale` for `ca_beanie` and `ca_cap`, the fit gets tighter; nothing breaks if you don't.
+- Audit (`python tools/charart/wardrobe_hats.py slim --audit`, pressed-hair verts above the hat line that end up outside the hat):
+  beanie 0, cap 0, bear_hat 0, bandana 3 (1.7 mm, curly_crop). straw_hat 5307 / rain_hat 5763 / witch_hat 9828 (up to 25–35 mm, worst
+  on messy_bun) and beret (leaves 16.8k pressed verts bare under a small crown). So: rain_hat, witch_hat and beret are **out of the creator**
+  (`wardrobe.json` → `retired`) until refitted; straw_hat stays because the AD approved it, but its crown needs the same refit (mine, next round).
+- `ca_flower_crown` now exists for every build and is offered again; it relies on your `HAIR_OPEN_HATS` rule. Bandana: keep it as a hat (pressed hair).
+- Creator hat list comes from `wardrobe.json` → `creator.hat`; your `tests/hair_grid.tscn` should see exactly those.
