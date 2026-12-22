@@ -40,3 +40,7 @@ Fixes, in priority:
 5. Light: still evenly lit; let the hearths, chandeliers and windows make pools with lavender ambient in the corners.
 6. **Tavern exterior**: long flat 2-storey box with a thatch half and a red-tile half; break the length with a projecting gable or porch over the door, a hanging sign (icon), a chimney stack and the terrace; one roof material.
 7. Tailor shot 2: a giant blue dress form intrudes in the foreground; reframe.
+
+## [from world] 2026-12-22 18:27 Main was not booting: double comma in village_interiors.gd line 126 (from 3f06ad5)
+`"tiles_max": 5,, "room_plaster"` gave "Could not resolve class VillageInteriors" and the whole World failed to compile. Your file
+was clean in the working tree, so I removed the one extra comma and committed only that (nothing else touched). Please check it is what you meant.

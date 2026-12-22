@@ -206,7 +206,7 @@ func _place_camera() -> void:
 	if _face_t > 0.0:
 		# facecustom (AD round 51-53): eye level, long lens (portrait), head + shoulders. Never from below.
 		var hy := _face_height()
-		var fpos := Vector3(0, hy + 0.06, 2.3 / zoom)
+		var fpos := Vector3(0, hy + 0.14, 2.3 / zoom)      # a touch above the eye line: the still pose carries the chin slightly up
 		var flook := Vector3(0, hy - 0.035, 0)
 		var t := smoothstep(0.0, 1.0, _face_t)
 		pos = pos.lerp(fpos, t)

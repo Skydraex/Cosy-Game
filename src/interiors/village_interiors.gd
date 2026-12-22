@@ -123,7 +123,7 @@ const SITES := {
 		"name": "The Snug Lantern", "front_r": 25.0, "sign": "hearth_lantern", "sign2": ["dining", "veggie_stew"],
 		"roof": Color("#c77b52"), "plaster": Color("#ecd6ae"), "style": 2,
 		# mood: warm and dim in the hall (hearth, candles, lanterns); bright copper kitchen; soft dining room
-		"ambient": 0.32, "room_ambient": {"kitchen": 0.95, "dining": 0.6}, "palette": PAL_TAVERN, "room_palette": {"kitchen": PAL_KITCHEN, "dining": PAL_DINING}, "tiles_max": 5,, "room_plaster": {"kitchen": Color("#fff6e6"), "dining": Color("#f6e3c4")},
+		"ambient": 0.32, "room_ambient": {"kitchen": 0.95, "dining": 0.6}, "palette": PAL_TAVERN, "room_palette": {"kitchen": PAL_KITCHEN, "dining": PAL_DINING}, "tiles_max": 5, "room_plaster": {"kitchen": Color("#fff6e6"), "dining": Color("#f6e3c4")},
 		"rooms": {
 			"hall": {"size": 10, "gx": 0, "gz": 0, "upper": true},
 			"dining": {"size": 5, "gx": 10, "gz": 5, "style": 2, "upper": true},
