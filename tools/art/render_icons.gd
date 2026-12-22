@@ -107,6 +107,12 @@ func _pose_for(id: String, path: String) -> Basis:
 		b = Basis(Vector3(0, 0, 1), deg_to_rad(12.0)) * Basis(Vector3.UP, deg_to_rad(90.0))
 	elif "/bugs/" in path:
 		b = Basis(Vector3.UP, PI + deg_to_rad(-25.0))
+		if id in ["butterfly", "starwing"]:
+			# open wings: tip the bug's back toward the camera so the wings read face-on, not edge-on (AD r68)
+			b = Basis(Vector3.RIGHT, deg_to_rad(38.0)) * b
+	if id == "strawberry":
+		# the item model lies on its side (cap toward -X): stand it up, cap on top and leaning back, tip toward the camera
+		b = Basis(Vector3.UP, deg_to_rad(-20.0)) * Basis(Quaternion(Vector3(-0.935, -0.355, 0.014).normalized(), Vector3(0, 0.86, -0.5).normalized()))
 	return b
 
 

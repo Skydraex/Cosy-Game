@@ -738,3 +738,10 @@ New files only:
   no hat / beanie / cap / straw hat / bear hat). In my read: hairline closed on every build and style, no hair through any hat, no beanie
   bulge. The `soft` build has hair files but no rig on main to test it on.
 ✅ (artdirector 22 Dec) round 68: hairkit_11 → hairkit.md (P9 closed bar straw hat; short styles approved); art_v7_4/5 → art.md; housing_v7 → housing.md; chop notch → gameplay.md. No new world frames since r66.
+
+## [review request] Props — round 68 icon fix: starwing, butterfly, strawberry re-rendered (2026-12-22)
+`team/review/art_v7_6_icons_reframed.png`: the three new icons shown between approved neighbours (ladybug, moth, tomato, koi, garnet),
+same 3/4 camera, lighting and auto-centring as the set. Butterfly and starwing are tipped back so the wings read face-on, not
+edge-on; the strawberry stands upright, cap on top, tip toward the camera (the item model lies on its side, so the icon pose turns it).
+The earlier art_v7_5 sheet only looked left-aligned because the contact sheet is 12 columns wide with three tiles in it.
+Installed in assets/icons (render_icons.gd keeps these poses for future re-renders).
