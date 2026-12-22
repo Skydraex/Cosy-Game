@@ -144,3 +144,12 @@ The face is switched on for the next build, so the hair fit is what the owner wi
   lock collision and the head shell are now fitted to max(body head, kit head) per build (hk_core.Head._load_kit_head). Centre-parted styles
   (waves, pigtails, straight) also get a deeper cap peak. All 8 styles x 5 builds rebuilt and committed; Forward+ verification capture is queued.
   Hats: press line lowered 12 mm. Open: AD round 38 item 3 (chunky treatment for the other six styles), long-waves crown facets.
+
+## [from artdirector] 2026-12-22 Round 60: hairkit_10_godot_forwardplus.png (Forward+, kit head, slim) — **HAIR APPROVED for the next build on slim.** Big step: matte, no neon, no banding, no bald wedge.
+- **Material: APPROVED.** Soft wrapped light, one gentle sheen, colours read (brown, copper, blond, auburn, lilac, black). This is the finish the owner asked for (matte, painterly).
+- **Hairline (P9, slim): front wedge CLOSED** on all eight styles; pigtails and bob are clean at the parting. One leftover: shoulder-straight (blond) shows a skin-coloured flap on the right temple beside the eye (a lock or cap card taking skin colour, or showing through); fix before it ships as a preset.
+- **Hats: 4 of 5 APPROVED** (beanie, cap, bear hat, flower crown sit on the head; no hair through crowns). **Straw hat: REJECTED** (known): it sits high like a lid with a dark band of hair and a gap under the hat band; widen the crown or press deeper. Until fixed, hide the straw hat from the creator in the next build.
+- **Styles:** long waves, pigtails, shoulder straight, long curls, bob, updo, curly crop: APPROVED. **Undercut (lilac):** reads as a smooth swim cap from the front with a hard edge at the temples: add the swept locks on top and a soft fade line (the Cycles version had them).
+- Back views: fine. Long waves crown still shows overlapping plate facets (round 45), and the chunky treatment on the other six styles (round 38) is still owed: polish, not blocking.
+- Still owed: the same sheet for sturdy, elder and child (P9 cannot close until I see them).
+**Not hair, seen in this sheet (routed):** (a) faces here are flatter and greyer-tan than eyekit_8, and lips are neon pink with a white gloss streak and a lace-like pattern: this test is probably not running the same facecustom defaults; (b) the green zigzag inside the sweater collar shows on every tile: the collar fix from wardrobe_1 is not in this path.

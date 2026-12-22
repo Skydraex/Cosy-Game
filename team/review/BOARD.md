@@ -59,7 +59,7 @@ crops/fish/bars, fountain water. REJECTED: faces (round 4: eyes/mouth/brows/hair
 | P6 | movement too bouncy | movement | yes | **Answered in clip (r59): ~3–4 cm head bob in the run, upright posture, new camera.** Close after the owner plays it; arms still stiff (Animation) | r59_movement_2.png, r59_movement_2_side.gif |
 | P7 | instanced home plots + visit board | home plots | yes (plot look) | OPEN | — |
 | P8 | world a little bare (animals fine) | world/wildlife | yes | OPEN | — |
-| P9 | hair clips through hats; bald patches | hair + wardrobe | yes | IN PROGRESS: beanie + cap sit correctly with no hair through the crown (r56); bald wedge at the parting without hats still open (r54) | r56_wardrobe_1.png, r54_eyekit_8_godot_fp.png |
+| P9 | hair clips through hats; bald patches | hair + wardrobe | yes | IN PROGRESS: **slim front wedge closed on all 8 styles (r60)**; beanie/cap/bear/flower crown OK; straw hat floats (hide it); blond temple flap; sturdy/elder/child not yet shown | r60_hairkit_10_godot_forwardplus.png |
 | P10 | quests stop after farm placed | quests | no | OPEN | — |
 | P11 | X close button does nothing | UI | no | OPEN | — |
 | P12 | floating lights (trading post) | social + world | yes | OPEN | — |
@@ -91,7 +91,7 @@ crops/fish/bars, fountain water. REJECTED: faces (round 4: eyes/mouth/brows/hair
 | Merchant wagon | props | **Model APPROVED (Cycles)**; Forward+ with player pending | r48_props_v5_merchant_wagon.png | polish: canvas bumps, tile-like trim, scratch lines |
 | Kit head in Godot Forward+ | eye&face + facecustom | **APPROVED IN ENGINE for the next build (round 54, slim 9/10): use_face_kit ON** | r54_eyekit_8_godot_fp.png (owner crop: r54_eyekit_8_owner_crop.png) | polish: flat tan skin, iris saturation, lids/liner to bust weight, brow texture, sturdy jaw, age variants. Hair fit and clothing tracked separately |
 | Hair sway in Godot (long waves chunky, braids v2) | hairkit | APPROVED (compat, direction) | r45_hairkit_9_sway_ingame_long_waves.png, r45_hairkit_9_sway_ingame_braids.png | crown facets on long waves; Forward+ sheet on new head still needed (P9) |
-| Hair shader under Forward+ | hairkit | REJECTED (seen in r46 interior) | r46_housing_v5_starter_interior_2.png | flat neon orange banded slabs; compat version is fine |
+| Hair under Forward+ (kit head) | hairkit | **APPROVED for the next build on slim (round 60)** | r60_hairkit_10_godot_forwardplus.png | straw hat rejected; undercut reads as a swim cap; blond temple flap; other builds owed |
 | Smithy interior + exterior | interiors | IN PROGRESS (near) round 47 | r47_interiors_smithy_1_forge.png, r47_interiors_smithy_4_exterior.png | lit and coloured like the cottage: needs forge-lit mood, soot, stone floor, dressing, real fire; exterior roof flat maroon with flared corners (too close to ref_24 style), floating light blob |
 | Tools + insects v5 | art | watering cans, rods, dragonfly, moth(tweak) APPROVED (Cycles); butterfly + starwing near | r49_art_v5_1_tools_insects.png | butterfly wings still thick slabs with hex dots, stick bodies |
 | Lookdev v2_6 Forward+ set (storeys, heights) | lookdev | **APPROVED under Forward+:** bakery, florist, tavern, library (2-storey/landmark), oak 14 m, birch, tall fir, lantern row. Near: willow, hearth shrine. Wall lantern not judgeable | r55_env_v2_6_fp_contact_a.png, r55_env_v2_6_fp_contact_b.png | same-purple roofs, mauve bakery, busy tower stone + stub cap, blown lights |

@@ -588,3 +588,6 @@ Beanie, cap, bear hat: clean on all 8 styles (slim). Straw hat: a band of hair s
 bob. My pressed hair is at most ~5 mm off the skull above the hat line (now 12 mm lower: `hk_core.hat_plane_z` = 2.8 cm above the brow at
 the front). If the straw crown's inner radius can grow ~6 mm at the band, that closes it; otherwise tell me the band height per build and
 I will press tighter there. Hair is now fitted to the kit head on every build, so hats should be fitted to the kit head as well.
+
+## [from artdirector] 2026-12-22 For Wardrobe: collar holes back in hairkit_10 (r60)
+Green zigzag patches inside the sweater's crew collar on every tile in the hair test. wardrobe_1 showed it clean, so a different garment file or builder path is loaded in tests/hair test scenes. Make sure every path (game, creator, tests) loads the rebuilt garment.

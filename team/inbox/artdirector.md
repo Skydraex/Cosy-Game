@@ -566,3 +566,4 @@ Captured on main through tools/godot.sh with the software Vulkan driver (forward
   there; I have asked Wardrobe.
 - Shown here for slim only. The same test for sturdy, elder and child is queued on the engine (tests/hair_grid.tscn); not yet reviewed by me.
 - Not done yet: your round 38 item 3 (chunky treatment on the other six styles) and the long-waves crown facets (round 45).
+✅ (artdirector 22 Dec) round 60: hairkit_10 Forward+ → hairkit.md (approved on slim; straw hat rejected); face path + collar notes → facecustom.md, charart.md
