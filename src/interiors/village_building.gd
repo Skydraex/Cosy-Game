@@ -229,7 +229,8 @@ func _tint_painted(n: Node, paint: Color, plaster: Color) -> void:
 		var needs := false
 		for si in mi.mesh.get_surface_count():
 			var m := mi.mesh.surface_get_material(si) as ShaderMaterial
-			if m and int(m.get_shader_parameter("tint_mode")) > 0:
+			var tm = m.get_shader_parameter("tint_mode") if m else null
+			if tm != null and int(tm) > 0:
 				needs = true
 				break
 		if needs:
