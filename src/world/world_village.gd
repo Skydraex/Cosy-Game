@@ -1148,25 +1148,41 @@ func _village_gate() -> void:
 	var p := poly[best]
 	var dir := (poly[best + 1] - poly[best - 1]).normalized()
 	var side := Vector2(-dir.y, dir.x)
-	var wood := _toon(Color(0.5, 0.34, 0.21))
-	var y := gen.height_at(p.x, p.y)
-	for s: float in [-1.0, 1.0]:
-		var pp := p + side * 3.0 * s
-		_part(sc._cyl(0.2, 0.24, 4.6, 10), wood, Vector3(pp.x, gen.height_at(pp.x, pp.y) + 2.3, pp.y))
-		sc._add_cylinder(Vector3(pp.x, gen.height_at(pp.x, pp.y), pp.y), 0.3, 4.6)
-	var beam := _part(sc._cyl(0.18, 0.18, 7.4, 10), wood, Vector3(p.x, y + 4.5, p.y))
-	beam.rotation = Vector3(0, atan2(side.x, side.y) - PI * 0.5, PI * 0.5)
-	var sign := _part(BoxMesh.new(), _toon(Color(0.85, 0.68, 0.42)), Vector3(p.x, y + 3.85, p.y))
-	(sign.mesh as BoxMesh).size = Vector3(3.2, 0.7, 0.12)
-	sign.rotation.y = atan2(side.x, side.y) - PI * 0.5
-	var lm := _glow_mat(Color(1.0, 0.8, 0.5), 1.0)
-	night_mats.append(lm)
-	for s: float in [-1.0, 1.0]:
-		var lp := p + side * 2.6 * s
-		var orb := SphereMesh.new()
-		orb.radius = 0.16
-		orb.height = 0.32
-		_part(orb, lm, Vector3(lp.x, y + 4.0, lp.y))
+	# v0.2.1 (producer): no code-built timber arch. The village entrance is made only of approved kit pieces: Lookdev's
+	# lantern row strung across the road (two 4.4 m posts, seven lit lanterns), urn planters and clipped cones at the
+	# posts, a signpost and flower beds. The posts stand outside the road edge; the lanterns hang over the road.
+	var c := Vector3(p.x, gen.height_at(p.x, p.y), p.y)
+	var along := Vector3(dir.x, 0, dir.y)
+	var across := Vector3(side.x, 0, side.y)
+	var yaw := atan2(across.x, across.z) - PI * 0.5      # lantern_row spans local X: lay it across the road
+	var row := decor("lantern_row", c, atan2(-across.z, across.x), false)
+	if row:
+		for sgn: float in [-1.0, 1.0]:
+			var pp := c + across * 4.0 * sgn
+			sc._add_cylinder(pp, 0.18, 4.4)
+		var gl := OmniLight3D.new()
+		gl.light_color = Color("ffb45a")
+		gl.omni_range = 9.0
+		gl.light_energy = 0.0
+		gl.visible = false
+		gl.position = c + Vector3(0, 3.8, 0)
+		root.add_child(gl)
+		sc._lamps.append(gl)
+		sc.light_pool(c, 4.2)
+	for sgn: float in [-1.0, 1.0]:
+		var up := c + across * 4.9 * sgn + along * 0.8
+		up.y = gen.height_at(up.x, up.z)
+		decor("urn_planter", up, 0.0, true)
+		var tc := c + across * 4.9 * sgn - along * 1.0
+		tc.y = gen.height_at(tc.x, tc.z)
+		_topiary_kind("topiary_cone", tc, 1.1)
+		var rb := c + across * 6.6 * sgn - along * 2.6
+		rb.y = gen.height_at(rb.x, rb.z)
+		decor("raised_bed" if sgn > 0.0 else "raised_bed_warm", rb, yaw, true)
+	var sp := c + across * 5.6 + along * 3.0
+	sp.y = gen.height_at(sp.x, sp.z)
+	decor("signpost", sp, atan2(-along.x, -along.z) + 0.4, true)
+	sc.spawns.occupy(c.x, 0, c.z, 6.0)
 	_mark("village_gate", Vector3(p.x, 0, p.y) + Vector3(dir.x, 0, dir.y) * 2.0)
 	_mark("plots_path", Vector3(-44, 0, 7.5))
 	_home_gate()

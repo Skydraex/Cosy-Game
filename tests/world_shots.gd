@@ -85,6 +85,8 @@ func _run() -> void:
 		await RenderingServer.frame_post_draw
 		root.get_texture().get_image().save_png("/tmp/w_%s.png" % key)
 		print("[world_shots] saved ", key)
+	if only.has("home_plot"):
+		await _home_plot_shot(cam, fig2, frames)
 	if OS.get_cmdline_user_args().has("--fps"):
 		await _fps_test(w, cam, frames)
 	_mem_report()
@@ -146,3 +148,28 @@ func _fps_test(w, cam: Camera3D, frames: int) -> void:
 		print("[world_fps] %s view at %s | grass ON: %.1f ms/frame (%.1f fps), %d draw calls, %.0fk prims | grass OFF: %.1f ms (%.1f fps), %d draw calls, %.0fk prims | near mat: %d tiles, %d clumps" % [
 			RenderingServer.get_current_rendering_method(), str(fpos), res.on[0], 1000.0 / res.on[0], int(res.on[1]), res.on[2] / 1000.0,
 			res.off[0], 1000.0 / res.off[0], int(res.off[1]), res.off[2] / 1000.0, tiles, inst])
+
+## First look at the instanced home plot's backdrop (HomePlot + World's backdrop pass) without booting the Home system:
+## the plot scene is built on its own at plot 0 and shot from the clearing looking back at the gate and from the gate inwards.
+func _home_plot_shot(cam: Camera3D, fig: Node3D, frames: int) -> void:
+	if not ResourceLoader.exists("res://src/home/home_plot.gd"):
+		return
+	var plot: Node3D = load("res://src/home/home_plot.gd").new()
+	plot.setup(null, 0)
+	root.add_child(plot)
+	var c: Vector3 = plot.position
+	for v in [["home_plot_in", c + Vector3(0, 0, 21.0), c + Vector3(0, 0, -10.0)], ["home_plot_out", c + Vector3(4.0, 0, 4.0), c + Vector3(30.0, 0, 30.0)],
+			["home_plot_gate", c + Vector3(-2.0, 0, 10.0), c + Vector3(0, 0, 30.0)]]:
+		var fpos: Vector3 = v[1]
+		var fwd: Vector3 = ((v[2] as Vector3) - fpos)
+		fwd.y = 0.0
+		fwd = fwd.normalized()
+		fig.position = fpos
+		fig.rotation.y = atan2(fwd.x, fwd.z)
+		cam.global_position = fpos - fwd * 5.2 + fwd.cross(Vector3.UP) * 1.1 + Vector3(0, 2.1, 0)
+		cam.look_at(fpos + fwd * 9.0 + Vector3(0, 3.0, 0), Vector3.UP)
+		for i in maxi(frames, 4):
+			await process_frame
+		await RenderingServer.frame_post_draw
+		root.get_texture().get_image().save_png("/tmp/w_%s.png" % v[0])
+		print("[world_shots] saved ", v[0])

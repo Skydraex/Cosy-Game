@@ -21,7 +21,7 @@ Coordinates are computed at load from the terrain (deterministic); run
   (high on the library tower), `tavern_bar`, `tavern_hearth`, `tavern_back_door`, `tavern_patio`, `tavern_table_1..3` (= `tavern_patio_1..3`)
 - Per villager (maple, pip, brann, marigold, fennick, barnaby, posy, juniper, rowan, orrin): `home_<id>` (door), `inside_<id>`,
   `bed_<id>` (same point inside), `work_<id>`
-- `village_gate` (timber arch over the south road), `plots_path` (west road towards the plots), `windmill_field`
+- `village_gate` (lantern row across the south road where newcomers arrive), `plots_path` (west road towards the plots), `windmill_field`
 
 ## Home plots (design v12)
 - The four shared-map plots are retired (no `plot_<i>_*` markers). `home_gate` / `home_gate_arrive` lead to the instanced plot (src/home).
