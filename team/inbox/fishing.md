@@ -143,3 +143,12 @@ On each cast call `ToolWear.use(rod_item_id)` (src/gameplay/tool_wear.gd). Optio
   UNDER the surface (a fish shadow), it will not show through: make it opaque/alpha-scissor, or tell me and I add a hook.
 - For a bobber or a hooked fish you can call `get_first_node_in_group("water").set_disturbance(slot 1..3, pos, 0.3)` for soft rings
   (slot 0 is the local player's), and `clear_disturbance(slot)` after.
+
+## [from skillfeel] 2026-12-22 17:20 What changed in src/fishing for DESIGN v14 (catch showcase + fight feel)
+- `fishing_showcase.gd` (new, no class_name) replaces the catch card. `FishingReveal` is no longer called; the file is left in place.
+- `FishingManager`: `prepare_catch()` rolls without granting, `grant_catch(info)` grants once; `complete_catch()` still does both.
+  `leap_fish_to` now ends in the hands (no shrink). New cosmetic `"show"` so friends see the fish in your hands.
+- `FishingSession`: state `"showcase"` after `"landed"`; `_finish` grants a prepared catch if anything interrupts. `_process` feeds the line.
+- `FishingLine`: fight driven by the meter (`fight_side/tension/dart/progress`), fish shadow, wake, humming line, rod bend via
+  `fishing_rod_bend.gd` (new). `FishingReelSim`: `tension()`, `PATTERNS` per species (bot success within a few points of before).
+- Tests: `tests/skillfeel_logic_test.tscn` (124 checks) covers the catch flow; `fishing_logic_test` still 133/133.

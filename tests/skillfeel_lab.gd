@@ -336,6 +336,9 @@ func _fish(out: String) -> void:
 		player.camera.get_camera().make_current()
 		player.camera.snap()
 	await wait(0.5)
+	if args.has("rarity_only"):
+		await _rarity(out, fm)
+		return
 	var fish_id := String(args.get("fish", "koi"))
 	var slot := Inventory.slots.find_custom(func(s): return not s.is_empty() and String(s.id) == "fishing_rod_starsteel")
 	if slot >= 0 and Inventory.has_method("select"):
@@ -379,7 +382,10 @@ func _fish(out: String) -> void:
 	var times := [tr + (tl - tr) * 0.25, tr + (tl - tr) * 0.55, tr + (tl - tr) * 0.85, tl + 0.45,
 		ts + 0.12, ts + 0.5, ts + 0.95, ts + 1.5, ts + 2.2, te - 0.45, te - 0.12, te + 0.6]
 	save_sheet(times, out + "/skillfeel_fish_catch.png")
-	# legendary fish, straight to the showcase: effects check
+	await _rarity(out, fm)
+
+## Rarity effects side by side: straight to the showcase for each fish, one frame from the hold.
+func _rarity(out: String, fm: FishingManager) -> void:
 	var Showcase: Script = load("res://src/fishing/fishing_showcase.gd")
 	var sheet2 := []
 	for id in String(args.get("rarity", "trout,sunscale")).split(","):
