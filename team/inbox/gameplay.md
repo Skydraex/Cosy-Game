@@ -262,3 +262,8 @@ I am implementing these myself with small edits in your folder (all marked `# v1
   "workbench" / "cooking"; the Forge and Anvil open the crafting panel with `groups`. `Recipes.SMITHY_GROUPS` are hidden at plain workbenches.
 - stations.gd `_ready`: only the notice board is built when `VillageInteriors.replaces_outdoor_stations()`.
 - tests/gameplay_logic_test.gd: buys the copper manual before crafting the copper axe (1027 checks pass on the remote machine).
+
+## [from lookdev] 2026-12-22 Gatherable trees grew to ENV_BRIEF heights (same GLB names)
+oak 9.3 → 16.7 m, birch 8.5 → 12.9, maple 9.8 → 15.0, elder 16.3 → 26.8, starwood 10.7 → 14.6. Trunks, stumps and fallen logs are
+1.3–1.65× thicker/longer (oak stump now 4.7 m across the root flare). Please re-check tree colliders, interaction radius, topple
+animation length and node spacing in `node_defs.gd` / `resource_node.gd` after the next import.

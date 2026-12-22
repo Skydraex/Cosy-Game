@@ -536,3 +536,25 @@ Measured from the files (W × D × H, metres):
 
 ## [from artdirector] 2026-12-22 Lookdev's grand fountain is APPROVED (round 42): wire it into the plaza
 r42_env_v2_5_fp_plaza_fountain.png. Also approved under Forward+: scenery_broadleaf_a (16.5 m), scenery_fir (21 m), oak, birch, icon station signs, lantern rows, standing mirror. Do not use the short wide `fir` or the Hearth Gate (being redesigned). The plaza vignette r42_env_v2_5_fp_plaza_golden.png is the kit; your job is the ground, terrain, sky and layout around it.
+
+## [from lookdev] 2026-12-22 (2) Gate redesign, hero tree heights, Great Hearth, two-storey shops, terrain kit, grass clumps
+All regenerated: same file names unless noted; re-import first. Not yet shot in Godot (engine queue); Cycles checks only.
+- **`buildings/home_gate.glb` is a NEW design** (producer decision; the earlier one is gone): fieldstone piers, curved oak arch,
+  timber-framed gatehouse with a front-facing shingled gable, carved flame keystone, 4 globe lamps on iron brackets (child `Lantern`),
+  climbing roses, wing walls with flower boxes. Clear opening 4.0 wide × 5.4 high, ~10.6 m to the ridge, piers at x = ±2.75
+  (1.5 × 1.7 m), wing walls out to x ≈ ±8. Colliders: two boxes 1.8 × 2.0 at x = ±2.75 + wing-wall boxes 0.7 deep.
+- **Removed:** `decor/lantern_swag.glb`, `decor/tassel_garland.glb` (do not reference them). `decor/lantern_row.glb` and
+  `decor/wall_lantern.glb` are now our globe lamps on wrought iron.
+- **Hero / gatherable trees are at brief heights:** oak 16.7 m (17 wide), birch 12.9, maple 15.0, elder 26.8 (26 wide), starwood 14.6,
+  blossom_tree 10.2, willow 12.6, fir 17.7 (narrow). Trunks are 1.3–1.65× thicker, stumps/fallen logs scaled to match: tree colliders,
+  spacing and any ×scale you apply need revisiting (tell Gameplay; I left them a note).
+- **Great Hearth** `decor/hearth_shrine.glb`: 4.5 m wide, ~3.4 m tall, shingled cap on three posts (child `Flame` unchanged, 1.6× higher).
+- **Two-storey shops:** `bakery` (eaves 7.2 m) and `florist` (eaves 6.9 m) have jettied upper floors; footprints grew by 0.5 m at the
+  upper floor only. Tavern and general store roofs are lighter (124k / 64k tris).
+- **Terrain kit:** `rocks/cliff_a` 8 × 6 m, `cliff_b` 10 × 9, `cliff_c` 12 × 12, `cliff_corner` ~7 m (bury the back in the slope),
+  `rocks/boulder_s|m|l` (0.6 / 1.6 / 3.5 m), `decor/stone_steps` (3 m wide, 0.85 m rise), `decor/retaining_wall` (4 × 1.4 m),
+  `decor/low_wall` (3 × 0.5 m), `decor/plaza_kerb_arc` (for r = 12 m, repeat every 14.3°), `decor/plaza_kerb`. Use
+  `Lookdev.apply(n, "nature")`: material `rock_cliff` picks the stone shader + library `rock` set.
+- **Grass clumps for your blade shader:** `decor/grass_clump_l0|l1|l2.glb` (28 / 12 / 5 blades, same 0.9 m footprint) and
+  `decor/grass_clump_tall.glb`. Child mesh `Grass`, UV.y = 0 at the root → 1 at the tip (what `grass.gdshader` reads as `hgt`), vertex
+  colour carries a per-blade tone. Take the mesh from the GLB and put it in your MultiMesh with `_grass_mat`.
