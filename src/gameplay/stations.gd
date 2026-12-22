@@ -16,7 +16,7 @@ E or left click uses whatever you're looking at; the right tool is picked for yo
 Trees regrow in two days, rocks and forage in one, berry bushes every morning.
 
 [b]Your farm[/b]
-Claim an empty plot, till soil with the hoe, plant seeds and water them every day.
+Walk through the Home Gate at the west edge of the village to your own home plot. Place soil from the build menu, till it with the hoe, plant seeds and water them.
 Press B for the build menu to place fences, furniture and even a house.
 
 [b]In the village[/b]

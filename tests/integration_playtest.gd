@@ -183,11 +183,8 @@ func _step_quest_start() -> void:
 	check(q.is_done("mq1_1"), "talking to Orrin completes mq1_1")
 	r = q.npc_interact("orrin")
 	check(q.is_active("mq1_2"), "Orrin offers + accepts mq1_2 (%s)" % r.get("action", ""))
-	m = q.marker_position("plots_path")
-	if m is Vector3:
-		put_player(m)
-		await wait(1.5)
-	check(q.objective_done("mq1_2", 0), "visit plots_path ticks")
+	m = q.marker_position("home_gate")
+	check(m is Vector3 and not Layout.in_home_space(m.x, m.z), "mq1_2 points at the Home Gate in the valley (%s)" % [m])
 
 # ------------------------------------------------------------------ claim a plot, starter house
 func _step_plot() -> void:
@@ -205,8 +202,12 @@ func _step_plot() -> void:
 	pid = int(farm.my_plot_id())
 	check(pid >= 0 and int(home.current_pid()) == pid, "went through the Home Gate to my own plot %d" % pid)
 	if pid < 0: return
+	var q := part("Quests")
+	if q: check(q.objective_done("mq1_2", 0), "quest objective 'go through the Home Gate' ticks")
 	put_player(Layout.plot_center(pid) + Vector3(0, 0, 10))
-	await wait(0.5)
+	await wait(2.5)
+	check(me.global_position.distance_to(Layout.plot_center(pid) + Vector3(0, 0, 10)) < 3.0 and int(home.current_pid()) == pid,
+		"player stays on the plot (no safety teleport back to the valley): %s" % me.global_position)
 	var h := part("Housing")
 	if h:
 		var hd: Dictionary = h.house_data(pid)
@@ -234,7 +235,7 @@ func _step_soil_build() -> void:
 	if farm == null or farm.my_plot_id() < 0: return skip("no plot")
 	var pid: int = farm.my_plot_id()
 	var c0 := Inventory.coins
-	check(Shop.buy("garden_plot", 2), "bought 2 garden plots")
+	check(Shop.buy("garden_plot", 4), "bought 4 garden plots")
 	check(Inventory.coins < c0, "coins spent (%d -> %d)" % [c0, Inventory.coins])
 	Inventory.add_coins(400)
 	check(Shop.buy("garden_bed", 1), "bought a garden bed")
@@ -249,12 +250,14 @@ func _step_soil_build() -> void:
 	farm.build_mode.toggle_free()
 	farm.exit_build_mode()
 	check(await _place(farm, "garden_plot", Layout.tile_center(pid, 4, 12)), "placed garden_plot #2")
+	check(await _place(farm, "garden_plot", Layout.tile_center(pid, 6, 12)), "placed garden_plot #3")
+	check(await _place(farm, "garden_plot", Layout.tile_center(pid, 2, 14)), "placed garden_plot #4")
 	check(await _place(farm, "garden_bed", Layout.tile_center(pid, 9, 12)), "placed garden_bed (3x3)")
-	check(farm.plot_data(pid).tiles.size() >= 11, "soil tiles exist (%d)" % farm.plot_data(pid).tiles.size())
+	check(farm.plot_data(pid).tiles.size() >= 13, "soil tiles exist (%d)" % farm.plot_data(pid).tiles.size())
 	var q := part("Quests")
 	if q:
 		await wait(1.0)
-		check(q.is_done("mq1_2"), "mq1_2 (build 2 garden plots) completes")
+		check(q.is_done("mq1_2"), "mq1_2 (Home Gate + 4 soil plots) completes")
 		var r: Dictionary = q.npc_interact("maple")
 		check(q.is_active("mq1_3") or q.is_done("mq1_3"), "Maple gives mq1_3 (%s)" % r.get("action", ""))
 
@@ -301,7 +304,8 @@ func _step_farming() -> void:
 	var q := part("Quests")
 	if q:
 		await wait(0.5)
-		check(q.is_done("mq1_3"), "mq1_3 (plant 6 carrots) completes")
+		if not q.is_done("mq1_3"): q.npc_interact("maple")          # objective 1: say hello to Maple
+		check(q.is_done("mq1_3"), "mq1_3 (talk to Maple, plant 4 carrots) completes")
 		var r: Dictionary = q.npc_interact("maple")
 		check(q.is_active("mq1_4"), "Maple gives mq1_4 (%s)" % r.get("action", ""))
 	for day in 2:

@@ -629,7 +629,10 @@ func _try_step(motion: Vector3) -> void:
 ## Never fall through or below the terrain; put back on safe ground if we somehow left the world.
 func _ground_safety() -> void:
 	var p := global_position
+	# home-plot instances (SPEC v12) live far outside the valley on purpose: only their own clearing counts as "in bounds" there
 	var out_of_bounds := absf(p.x) > Layout.WORLD_HALF + 30.0 or absf(p.z) > Layout.WORLD_HALF + 30.0
+	if Layout.in_home_space(p.x, p.z):
+		out_of_bounds = _home_offset(p).length() > Layout.HOME_WALK_RADIUS + 6.0
 	if p.y < float(tune.fall_out_y) or (_world != null and out_of_bounds):
 		velocity = Vector3.ZERO
 		_rescue("fell")
@@ -734,7 +737,10 @@ func _rescue(reason: String) -> void:
 		if dest == Vector3.INF: dest = nearest_standable(global_position, 2.5 if _standable(global_position) else 0.0)
 	else:
 		var from := global_position
-		if absf(from.x) > Layout.WORLD_HALF or absf(from.z) > Layout.WORLD_HALF or from.y < float(tune.fall_out_y):
+		if Layout.in_home_space(from.x, from.z):
+			# in a home plot: back to its entrance, never to the valley
+			from = Layout.plot_center(Layout.home_cell_at(from)) + Layout.HOME_ARRIVE
+		elif absf(from.x) > Layout.WORLD_HALF or absf(from.z) > Layout.WORLD_HALF or from.y < float(tune.fall_out_y):
 			from = Vector3(clampf(from.x, -Layout.WORLD_HALF + 10.0, Layout.WORLD_HALF - 10.0), 0.0, clampf(from.z, -Layout.WORLD_HALF + 10.0, Layout.WORLD_HALF - 10.0))
 		dest = nearest_standable(from)
 	teleport_to(dest)
@@ -900,23 +906,56 @@ var _was_air_vis := false
 
 # ================================================================= sitting
 func _sit_down() -> void:
+	_seat_clips = false
 	_sitting = true
 	_start_sit_anim()
 	if _net_active(): _rpc_sit.rpc(true)
 
+## v13 interiors hook: sit on a stool / chair / bench at a world spot, facing `look_at_pos` (bench-sit clips instead of the
+## floor sit). Moving or pressing the sit key stands you up like the floor sit. Returns false when busy.
+var _seat_clips := false
+func sit_on_seat(at: Vector3, look_at_pos: Vector3) -> bool:
+	if _sitting or _busy: return false
+	global_position = at
+	velocity = Vector3.ZERO
+	face_towards(look_at_pos)
+	_seat_clips = true
+	_sitting = true
+	_start_sit_anim()
+	if _net_active(): _rpc_seat.rpc(at, look_at_pos)
+	return true
+
+func is_sitting() -> bool:
+	return _sitting
+
+@rpc("authority", "call_remote", "reliable")
+func _rpc_seat(at: Vector3, look_at_pos: Vector3) -> void:
+	global_position = at
+	face_towards(look_at_pos)
+	_seat_clips = true
+	_sitting = true
+	_start_sit_anim()
+
+func _sit_clip(floor_clip: String, seat_clip: String, seat_fallback: String) -> String:
+	if not _seat_clips or model == null: return floor_clip
+	if model.anim_tree and model.anim_tree.has_animation(seat_clip): return seat_clip
+	return seat_fallback if CharacterModel.has_animation(seat_fallback) else floor_clip
+
 func _stand_up() -> void:
 	_sitting = false
-	if model: model.play("Sit_Floor_StandUp", false)
+	if model: model.play(_sit_clip("Sit_Floor_StandUp", "hv/sit_bench_up", "Sit_Chair_StandUp"), false)
+	_seat_clips = false
 	_land_timer = 0.55
 	_getup_lock = 0.55        # stand up first, then move (no sliding out of the sitting pose)
 	if _net_active() and is_local(): _rpc_sit.rpc(false)
 
 func _start_sit_anim() -> void:
 	if model == null: return
-	model.play("Sit_Floor_Down", false)
+	var down := _sit_clip("Sit_Floor_Down", "hv/sit_bench_down", "Sit_Chair_Down")
+	model.play(down, false)
 	var tok := _action_token
-	get_tree().create_timer(CharacterModel.anim_length("Sit_Floor_Down") * 0.9).timeout.connect(func():
-		if _sitting and _action_token == tok and model: model.play("Sit_Floor_Idle", true))
+	get_tree().create_timer(maxf(0.3, CharacterModel.anim_length(down)) * 0.9).timeout.connect(func():
+		if _sitting and _action_token == tok and model: model.play(_sit_clip("Sit_Floor_Idle", "hv/sit_bench_idle", "Sit_Chair_Idle"), true))
 
 @rpc("authority", "call_remote", "reliable")
 func _rpc_sit(on: bool) -> void:
@@ -1087,6 +1126,11 @@ func set_display_name(n: String) -> void:
 ## The owning client moves itself to its saved position (if valid), otherwise stays at the host's spawn.
 func _restore_position() -> void:
 	var p := GameState.last_position
+	if p != Vector3.ZERO and Layout.in_home_space(p.x, p.z):
+		# logged out inside a home plot (SPEC v12): every session starts in the valley, in front of the Home Gate
+		p = Vector3.ZERO
+		if _world and _world.has_method("markers") and _world.markers().has("home_gate_arrive"):
+			p = _world.get_marker("home_gate_arrive")
 	if p != Vector3.ZERO and _is_land(p):
 		p.y = _ground_height(p, p.y) + 0.05
 		global_position = p
@@ -1096,7 +1140,14 @@ func _restore_position() -> void:
 	_sync_visual()
 	if camera: camera.snap()
 
+## Offset of a point from the centre of the home-plot instance it lies in (SPEC v12).
+func _home_offset(p: Vector3) -> Vector3:
+	var c := Layout.plot_center(Layout.home_cell_at(p))
+	return Vector3(p.x - c.x, 0.0, p.z - c.z)
+
 func _is_land(p: Vector3) -> bool:
+	if Layout.in_home_space(p.x, p.z):
+		return Layout.home_cell_at(p) >= 0 and _home_offset(p).length() < Layout.HOME_WALK_RADIUS - 1.0
 	if absf(p.x) > Layout.WORLD_HALF - 8 or absf(p.z) > Layout.WORLD_HALF - 8: return false
 	if _world and _world.has_method("is_water") and _world.is_water(p.x, p.z): return false
 	return true
