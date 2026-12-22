@@ -74,12 +74,12 @@ func _process(delta: float) -> void:
 	# lamps glow at night
 	var lamp_on := smoothstep(0.25, 0.75, nf)
 	for l in _lamps:
-		(l as OmniLight3D).light_energy = lamp_on * 2.2
+		(l as OmniLight3D).light_energy = lamp_on * 3.0
 		(l as OmniLight3D).visible = lamp_on > 0.01
 	if _lantern_mat:
 		_lantern_mat.emission_energy_multiplier = 0.4 + lamp_on * 3.0
 	if _pool_mat:
-		_pool_mat.albedo_color = Color(1.0 * lamp_on, 0.72 * lamp_on, 0.4 * lamp_on, 1.0)
+		_pool_mat.albedo_color = Color(1.5 * lamp_on, 1.0 * lamp_on, 0.5 * lamp_on, 1.0)     # stronger warm pools (AD r63)
 		_pools_root.visible = lamp_on > 0.01
 	# clouds drift and follow the sky colours
 	if _cloud_mat:
@@ -1176,7 +1176,9 @@ func _flower_cluster(x: float, z: float, lupins: bool) -> void:
 
 func _foliage_ground_ok(x: float, z: float) -> bool:
 	var pr := Vector2(x, z).length()
-	if pr < WorldVillage.PLAZA_R - 1.2:
+	if pr < WorldVillage.PLAZA_R + 0.2:
+		return false
+	if village and pr < 60.0 and village.in_footprint(x, z, 0.4):
 		return false
 	if pr < WorldVillage.PLAZA_R + 1.5 and gen._n_detail.get_noise_2d(x * 2.0, z * 2.0) < 0.15:
 		return false     # grass pockets break the cobble edge

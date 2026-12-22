@@ -49,6 +49,8 @@ func _run() -> void:
 	var GP := {
 		"gp_plaza": [Vector3(3.0, 0, 10.0), Vector3(0, 0, 0), 17.3],
 		"gp_plaza_night": [Vector3(3.0, 0, 10.0), Vector3(0, 0, 0), 21.5],
+		"gp_street": [Vector3(-2.6, 0, 36.0), Vector3(0, 0, 6.0), 16.8],
+		"gp_dais": [Vector3(-5.5, 0, 12.0), Vector3(0, 0, 0), 15.5],
 		"gp_gate": [gate + (arrive - gate).normalized() * 9.0, gate, 17.6],
 		"gp_gate_night": [gate + (arrive - gate).normalized() * 9.0, gate, 21.5],
 		"gp_bakery": [bdoor + (Vector3.ZERO - bdoor).normalized() * 5.0, bdoor, 14.0],
@@ -82,6 +84,8 @@ func _run() -> void:
 		await RenderingServer.frame_post_draw
 		root.get_texture().get_image().save_png("/tmp/w_%s.png" % key)
 		print("[world_shots] saved ", key)
+	if OS.get_cmdline_user_args().has("--fps"):
+		await _fps_test(w, cam, frames)
 	_mem_report()
 	quit()
 
@@ -95,3 +99,47 @@ func _mem_report() -> void:
 		Performance.get_monitor(Performance.RENDER_VIDEO_MEM_USED) / 1048576.0,
 		Performance.get_monitor(Performance.RENDER_TEXTURE_MEM_USED) / 1048576.0,
 		Performance.get_monitor(Performance.RENDER_BUFFER_MEM_USED) / 1048576.0, hwm])
+
+## Grass cost (producer, v0.2.1): the same plaza-edge gameplay view rendered with the near grass mat on and off.
+## Frame time on this box is the software renderer (llvmpipe/lavapipe) and only comparable within one run; draw calls and
+## primitives are what carries over to a real GPU.
+func _fps_test(w, cam: Camera3D, frames: int) -> void:
+	var spots := [[Vector3(-5.0, 0, 24.0), Vector3(-1.0, 0, 14.0)], [Vector3(66, 0, 38), Vector3(100, 0, 90)]]
+	for spot in spots:
+		var fpos: Vector3 = spot[0]
+		fpos.y = w.height_at(fpos.x, fpos.z)
+		var fwd: Vector3 = ((spot[1] as Vector3) - fpos)
+		fwd.y = 0.0
+		fwd = fwd.normalized()
+		cam.global_position = fpos - fwd * 5.2 + Vector3(0, 2.1, 0)
+		cam.look_at(fpos + fwd * 9.0 + Vector3(0, 3.0, 0), Vector3.UP)
+		w.sky.force_hour(12.0)
+		var g: Node3D = w.scenery.grass
+		var res := {}
+		for state in ["on", "off"]:
+			if g:
+				g.visible = state == "on"
+				if state == "on":
+					g.fill_now(cam.global_position)
+			for i in maxi(frames, 4):
+				await process_frame
+			var n := 40
+			var t0 := Time.get_ticks_usec()
+			var dc := 0.0
+			var prim := 0.0
+			for i in n:
+				await RenderingServer.frame_post_draw
+				dc += Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME)
+				prim += Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME)
+			var ms := (Time.get_ticks_usec() - t0) / 1000.0 / n
+			res[state] = [ms, dc / n, prim / n]
+		var inst := 0
+		var tiles := 0
+		if g:
+			for mmi in g.get_children():
+				if mmi is MultiMeshInstance3D:
+					inst += (mmi as MultiMeshInstance3D).multimesh.instance_count
+					tiles += 1
+		print("[world_fps] %s view at %s | grass ON: %.1f ms/frame (%.1f fps), %d draw calls, %.0fk prims | grass OFF: %.1f ms (%.1f fps), %d draw calls, %.0fk prims | near mat: %d tiles, %d clumps" % [
+			RenderingServer.get_current_rendering_method(), str(fpos), res.on[0], 1000.0 / res.on[0], int(res.on[1]), res.on[2] / 1000.0,
+			res.off[0], 1000.0 / res.off[0], int(res.off[1]), res.off[2] / 1000.0, tiles, inst])

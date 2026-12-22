@@ -7,16 +7,16 @@ const SKY_SHADER := preload("res://src/world/shaders/sky.gdshader")
 
 ## Keyframes: hour -> look. Interpolated linearly (wrapping at 24).
 const KEYS := [
-	{"h": 0.0,  "top": Color(0.02, 0.04, 0.13), "hor": Color(0.07, 0.11, 0.25), "light": Color(0.62, 0.72, 1.0),  "amb": Color(0.30, 0.38, 0.62), "amb_e": 0.62, "fog": Color(0.07, 0.10, 0.22), "cloud": Color(0.16, 0.2, 0.32)},
-	{"h": 4.6,  "top": Color(0.03, 0.05, 0.15), "hor": Color(0.09, 0.12, 0.27), "light": Color(0.62, 0.72, 1.0),  "amb": Color(0.30, 0.38, 0.62), "amb_e": 0.62, "fog": Color(0.08, 0.11, 0.24), "cloud": Color(0.17, 0.2, 0.33)},
+	{"h": 0.0,  "top": Color(0.02, 0.04, 0.13), "hor": Color(0.07, 0.11, 0.25), "light": Color(0.62, 0.72, 1.0),  "amb": Color(0.30, 0.38, 0.62), "amb_e": 0.44, "fog": Color(0.07, 0.10, 0.22), "cloud": Color(0.16, 0.2, 0.32)},
+	{"h": 4.6,  "top": Color(0.03, 0.05, 0.15), "hor": Color(0.09, 0.12, 0.27), "light": Color(0.62, 0.72, 1.0),  "amb": Color(0.30, 0.38, 0.62), "amb_e": 0.44, "fog": Color(0.08, 0.11, 0.24), "cloud": Color(0.17, 0.2, 0.33)},
 	{"h": 5.6,  "top": Color(0.22, 0.26, 0.52), "hor": Color(0.96, 0.58, 0.55), "light": Color(1.0, 0.62, 0.52),  "amb": Color(0.62, 0.52, 0.62), "amb_e": 0.55, "fog": Color(0.78, 0.60, 0.62), "cloud": Color(1.0, 0.72, 0.70)},
 	{"h": 7.0,  "top": Color(0.22, 0.50, 0.92), "hor": Color(0.96, 0.82, 0.74), "light": Color(1.0, 0.86, 0.68),  "amb": Color(0.56, 0.60, 0.88), "amb_e": 0.55, "fog": Color(0.78, 0.76, 0.90), "cloud": Color(1.0, 0.94, 0.86)},
 	{"h": 10.0, "top": Color(0.12, 0.44, 0.92), "hor": Color(0.62, 0.80, 0.97), "light": Color(1.0, 0.906, 0.76), "amb": Color(0.55, 0.62, 0.92), "amb_e": 0.55, "fog": Color(0.62, 0.72, 0.95), "cloud": Color(1.0, 1.0, 1.0)},
 	{"h": 15.5, "top": Color(0.13, 0.44, 0.90), "hor": Color(0.70, 0.80, 0.95), "light": Color(1.0, 0.88, 0.70),  "amb": Color(0.58, 0.60, 0.90), "amb_e": 0.55, "fog": Color(0.70, 0.72, 0.94), "cloud": Color(1.0, 0.99, 0.96)},
 	{"h": 18.0, "top": Color(0.26, 0.34, 0.65), "hor": Color(1.0, 0.62, 0.36),  "light": Color(1.0, 0.62, 0.36),  "amb": Color(0.78, 0.60, 0.58), "amb_e": 0.58, "fog": Color(0.92, 0.66, 0.50), "cloud": Color(1.0, 0.74, 0.58)},
 	{"h": 19.0, "top": Color(0.16, 0.16, 0.42), "hor": Color(0.86, 0.42, 0.40), "light": Color(1.0, 0.50, 0.38),  "amb": Color(0.52, 0.44, 0.60), "amb_e": 0.55, "fog": Color(0.55, 0.38, 0.45), "cloud": Color(0.78, 0.50, 0.55)},
-	{"h": 20.2, "top": Color(0.04, 0.06, 0.20), "hor": Color(0.14, 0.15, 0.34), "light": Color(0.62, 0.72, 1.0),  "amb": Color(0.32, 0.38, 0.62), "amb_e": 0.62, "fog": Color(0.10, 0.12, 0.26), "cloud": Color(0.2, 0.22, 0.36)},
-	{"h": 24.0, "top": Color(0.02, 0.04, 0.13), "hor": Color(0.07, 0.11, 0.25), "light": Color(0.62, 0.72, 1.0),  "amb": Color(0.30, 0.38, 0.62), "amb_e": 0.62, "fog": Color(0.07, 0.10, 0.22), "cloud": Color(0.16, 0.2, 0.32)},
+	{"h": 20.2, "top": Color(0.04, 0.06, 0.20), "hor": Color(0.14, 0.15, 0.34), "light": Color(0.62, 0.72, 1.0),  "amb": Color(0.32, 0.38, 0.62), "amb_e": 0.44, "fog": Color(0.10, 0.12, 0.26), "cloud": Color(0.2, 0.22, 0.36)},
+	{"h": 24.0, "top": Color(0.02, 0.04, 0.13), "hor": Color(0.07, 0.11, 0.25), "light": Color(0.62, 0.72, 1.0),  "amb": Color(0.30, 0.38, 0.62), "amb_e": 0.44, "fog": Color(0.07, 0.10, 0.22), "cloud": Color(0.16, 0.2, 0.32)},
 ]
 
 const SUNRISE := 5.6
@@ -169,7 +169,7 @@ func update_now() -> void:
 	else:
 		dir = _dir(moon_elev, moon_az)
 		var moon_in := smoothstep(-0.02, -0.16, sun_elev)
-		energy = 0.38 * moon_in
+		energy = 0.26 * moon_in      # v0.2.1: lower moon so pale roofs do not lift to white (AD r65)
 	# DirectionalLight shines along -Z of its basis: point -Z from sky towards ground
 	sun.global_basis = Basis.looking_at(-dir, Vector3.UP if absf(dir.y) < 0.99 else Vector3.FORWARD)
 	var cloud: float = weather.cloudiness

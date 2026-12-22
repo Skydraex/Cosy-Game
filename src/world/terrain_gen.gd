@@ -13,8 +13,8 @@ const N := 449                              # samples per side (EXTENT*2/CELL + 
 const CHUNK := 64                           # cells per chunk side (65 samples -> Jolt-friendly 2^n+1)
 const CHUNKS := 7                           # chunks per side
 
-const VILLAGE_FLAT := 44.0                  # flat radius used for the village (>= Layout.VILLAGE_RADIUS)
-const VILLAGE_BLEND := 22.0
+const VILLAGE_FLAT := 48.0                  # flat radius used for the village (>= Layout.VILLAGE_RADIUS)
+const VILLAGE_BLEND := 20.0
 const PLOT_MARGIN := 4.0                    # flat margin around each plot square
 const PLOT_BLEND := 12.0
 const PATH_HALF_WIDTH := 1.9
