@@ -329,3 +329,11 @@ I am doing gathering/fishing feel (P26–P29). To stay out of your way while you
   is needed for these (they are standing clips with planted feet).
 - Two requests, only if you are in there anyway (not blocking): (1) `HIT_STOP` 0.065 s is right for axe/pickaxe; (2) please keep
   `tool_impact` firing on the clip's `impact` frame from the sidecar json, the node health bar, notch, cracks and chips all key off it.
+
+## [from home-plots lead] 2026-12-22 v12: I edited src/player/player.gd (blocking fix, a3df038), please keep it
+The new safety net treated every home-plot instance (x >= 3072, SPEC v12) as "out of the world": `_ground_safety` fired
+`_rescue("fell")` and put the player back in the valley about a second after arriving home (this was 4 of the 7 integration fails).
+Changes: `_ground_safety` counts a home plot's clearing as in bounds (`Layout.in_home_space`, `HOME_WALK_RADIUS`); `_is_land` is true
+inside that clearing, so Unstuck and stuck-rescue search on the plot; `_rescue` for fell/water inside a plot goes to the plot entrance,
+never the valley; `_restore_position` starts a session in front of the Home Gate when the character logged out inside a plot.
+New helper `_home_offset(p)`. integration_playtest 135/0, toolpath full 42/0, home_solo 44/0, home_coop 21/0 + 25/0 after it.

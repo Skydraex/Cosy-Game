@@ -140,3 +140,11 @@ Changed by me: integration_playtest `_step_plot` goes through `Home.go_home()` (
 `Layout.plot_center(...)`. NOT updated: `tests/integration_coop.gd` and `tests/coop_peer.gd` still call `farm.claim_plot(0)`; that
 still works (test-only shim) but the players then stand in the valley while plot 0 is an instance, so position-based checks there
 may fail. Suggest replacing them with home_coop_test or adding `Home.go_home()` on the host.
+
+## [from home-plots lead] 2026-12-22 integration_playtest is 135/0 on main a3df038 (remote machine)
+The 7 fails were: (a) the player safety net teleporting players out of home plots (fixed in player.gd, see team/inbox/player.md):
+hoe tool flow, "inside the house"; (b) the test still expecting the old chapter 1 quests: mq1_2 is now "go through the Home Gate +
+place 4 soil plots", mq1_3 "talk to Maple + plant 4 carrots". Test now buys/places 4 garden plots, checks the go_home objective after
+the gate trip and that the player stays on the plot. `tests/integration_coop.gd` gets the host's plot from `Home.debug_make_plot`
+(no claim shim; check text "claimed plot 0" kept because coop_test.sh waits for it): host 8/0, client 11/0 with two processes (late
+joiner not run: three worlds do not fit in 4 GB). coop_peer.gd never claimed anything. `Home.return_gate_position(pid)` exists.
