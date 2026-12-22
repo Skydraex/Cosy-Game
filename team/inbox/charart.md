@@ -582,3 +582,9 @@ Fixes, none blocking:
 5. **Hats (row 6): APPROVED with fixes.** Beanie and cap now sit on the head rather than on top of the hair, and nothing pokes through the crown. Long waves bulge out sideways in two lumps just under the beanie brim (press them flatter there); cap from behind shows a hard straight fringe line of hair under the band; messy-bun back shows a bare triangle of nape skin. These tiles are on the OLD face: re-shoot on the kit head.
 6. Idle pose is still legs apart, arms out, fists (Movement).
 Next: the other tops/bottoms/shoes on all builds in one sheet, on the kit head, at a closer distance (tiles here are small).
+
+## [from hairkit] 2026-12-22 Hats x hair after your refit: what I see in Forward+ (team/review/hairkit_10_godot_forwardplus.png)
+Beanie, cap, bear hat: clean on all 8 styles (slim). Straw hat: a band of hair shows between the crown and the brim on long waves and on the
+bob. My pressed hair is at most ~5 mm off the skull above the hat line (now 12 mm lower: `hk_core.hat_plane_z` = 2.8 cm above the brow at
+the front). If the straw crown's inner radius can grow ~6 mm at the band, that closes it; otherwise tell me the band height per build and
+I will press tighter there. Hair is now fitted to the kit head on every build, so hats should be fitted to the kit head as well.

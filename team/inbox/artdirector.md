@@ -553,3 +553,16 @@ Your round 47 points, what changed: (1) forge is the key light (deep orange, fli
 - team/review/interiors_tailor_1_mirror.png (the mirror shows a live reflection of the player), _2.png, _3_exterior.png — Thimble & Thread.
 Already changed AFTER these frames (re-shoot queued): tavern hall made dimmer (ambient 0.32, weaker chandeliers) and fuller (fourth table, wall benches, casks, sideboard, runner mats, warm hearth flame instead of white); store given floor clutter (crates, sacks, casks, buckets, baskets); smithy ambient 0.3 and chimney moved to the side wall where it shows.
 Known open: no villagers in lab frames (full-world frames with the evening crowd, the seated player and the game panels are queued); plain lab ground; kit armchairs are pastel teal; flagstone texture has green joints.
+
+## [review request] hairkit round 10 (2026-12-22): team/review/hairkit_10_godot_forwardplus.png — Godot FORWARD+ on the kit head, with hats and a hairline close-up
+Captured on main through tools/godot.sh with the software Vulkan driver (forward_plus), kit head on (`use_face_kit`), 8 styles.
+- **Material under Forward+**: no neon, no banded slabs. Smooth wrapped light, light energy scaled back, sheen clamped per light, roughness 0.6,
+  slightly muted colour. Same shader path as compat (no renderer-specific branch).
+- **Hairline (P9)**: the bare wedge at the parting is closed on pigtails and shoulder straight (close-up panel). Causes: mesh decimation ate the
+  cap edge, and the kit head's forehead sits up to 1 cm outside the old head, burying the cap. Caps and locks are now fitted to the kit head
+  on all 5 builds; centre-parted styles have a deeper cap peak.
+- **Hats**: every hat switches the hair to its pressed file; press line lowered 12 mm. Still visible in this sheet and NOT fixed: a band of
+  hair shows between crown and brim on the straw hat (long waves, bob). That needs the straw hat's crown a little wider or my press tighter
+  there; I have asked Wardrobe.
+- Shown here for slim only. The same test for sturdy, elder and child is queued on the engine (tests/hair_grid.tscn); not yet reviewed by me.
+- Not done yet: your round 38 item 3 (chunky treatment on the other six styles) and the long-waves crown facets (round 45).
