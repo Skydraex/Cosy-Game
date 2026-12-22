@@ -22,15 +22,10 @@ static func _set_files(set_name: String) -> Array:
 			for s in ["oak", "birch", "fir", "willow"]:
 				out.append(ENV + "trees/%s.glb" % s)
 		"hero_props":
-			out.append(ENV + "buildings/wardrobe_booth.glb")
-			out.append(ENV + "decor/mirror_standing.glb")
-			out.append(ENV + "decor/station_sign.glb")
-			out.append(ENV + "buildings/home_gate.glb")
-			out.append(ENV + "decor/lantern_row.glb")
-			out.append(ENV + "trees/scenery_broadleaf_a.glb")
-			out.append(ENV + "trees/scenery_fir.glb")
+			for f in ["buildings/home_gate.glb", "decor/hearth_shrine.glb", "decor/lantern_row.glb", "decor/wall_lantern.glb"]:
+				out.append(ENV + f)
 		"hero_bld":
-			for s in ["florist", "general_store", "blacksmith"]:
+			for s in ["bakery", "florist", "library", "tavern"]:
 				out.append(ENV + "buildings/%s.glb" % s)
 		"scenery":
 			for s in ["scenery_broadleaf_a", "scenery_broadleaf_b", "scenery_broadleaf_c", "scenery_autumn", "scenery_fir", "fir"]:
