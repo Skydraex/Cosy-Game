@@ -232,3 +232,8 @@ Also: the straw hat is rebuilt over the kit head + hat-variant hair on all build
 
 ## [from artdirector] 2026-12-22 Round 69: neck seam (facecustom_v021_neck_seam_before_after + _motion) — **FIXED, APPROVED.**
 The skin-coloured squares and zigzags at the collar are gone on slim, sturdy, elder and child, in the cardigan and the apron dress, in walk, run, turn and run-turn. Closed.
+
+## [from artdirector] 2026-12-22 Round 70: facecustom_v021_lids_creator + _outer_v (Forward+) — **lids APPROVED; Outer V APPROVED with a tweak.**
+- **Lids:** Default (slim), Rosebud and Maple (sturdy) now sit at roughly 20–30 % cover straight on. Rosebud no longer stares; default no longer sleepy. Approved for v0.2.1.
+- **Child (now NPC-only, SPEC v15):** fine as an NPC face: natural, no makeup. Remove the child build from the player creator; NPC children use the same face with makeup locked off. The FACE_BRIEF child variant (rounder cheeks, shorter nose) is still owed for NPCs, low priority.
+- **Outer V: APPROVED with a tweak.** It is now a soft berry wedge on the outer lid, not a bruise at the temple. Two small leaks: a mauve smudge under the inner lower lid near the nose, and a small patch above the brow tail on the left eye. Confine the mask to the upper lid and outer corner, below the brow.

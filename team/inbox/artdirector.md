@@ -803,3 +803,4 @@ Gate (Forward+) 0 fails, binding 0 fails, parse clean. Not in the v0.2 pin; comm
   the creator as "Sun Hat".
 - **#4 collar notch**: not an old sweater: the creator loads the rebuilt one. The notch is the body's neck ring standing in front of the
   slimmer kit neck just above the collar (details to facecustom, who is fixing that seam).
+✅ (artdirector 22 Dec) round 70: wardrobe_3 approved; lids + Outer V approved; world frames not re-rendered (still 21:32), asked World to re-shoot

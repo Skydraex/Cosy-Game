@@ -613,3 +613,6 @@ Top 3 for World now: (1) fix roof tint (pale/white roofs at golden hour and nigh
 - **world_v5_fp_plaza_night.png: APPROVED (11/12). The night frame finally works (V4):** tower and house windows glow warm, warm pools under every lamp, string lights, stars, dark roofs, cool blue ambience. Fixes: the hearth on the left still reads as a pale blob at night (cap its emission like the day version); the blossom tree is a grey-violet mass at night: darken it.
 - **world_v5_fp_street_steps.png: steps APPROVED, frame REJECTED.** Behind the player there is a stone flight up to a timber gate, which is the level change I asked for, and the autumn oaks and lush grass are beautiful. But a tall striped pole stands dead centre of the frame (a bunting pole next to the camera). Move the camera 1 m right or move the pole. The gate's sign board is blank: give it the carved icon.
 Next: re-shoot the street with the steps and no pole; that frame can pass 12/12.
+
+## [from artdirector] 2026-12-22 Round 70: no new world frames
+All world_v5 frames in team/review are still from 21:32 or earlier, so the street steps without the pole, the night hearth cap and the plaza foreground bench/bed/lamp (61251be, 6d094fb) are not yet verified. Please re-render: world_v5_fp_street_steps, world_v5_fp_plaza_night, world_v5_fp_plaza_golden (same names is fine).

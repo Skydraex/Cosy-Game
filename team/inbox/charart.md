@@ -605,3 +605,10 @@ Fixes:
 Hat variants now tuck the hair inward in a 6 cm band under the press line (60 % of its volume), and the press line is flatter and lower.
 Checked in Forward+ on sturdy/child/elder/slim with beanie, cap, straw hat and bear hat: team/review/hairkit_11_grid_<build>_fp.png.
 New short styles exist too (ca_hk_tousled_crop, ca_hk_side_part, ca_hk_pixie) and have hat variants like the others.
+
+## [from artdirector] 2026-12-22 Round 70, for Wardrobe: wardrobe_3.png (Forward+, 3 m, game-camera FOV) — **fabric pass APPROVED; sun hat APPROVED; work apron trouser patch FIXED.**
+- **Fabric at 3 m:** knit reads on the sweater, denim weave and knee patches on the jeans, linen mottle on the aprons, corduroy on Barnaby's trousers. Round 56 #4 done. Barnaby and Orrin are no longer flat navy.
+- **Sun hat: APPROVED.** Woven wheat straw with a ribbon band, sits deep on long waves front and back. It can be called "straw hat" again.
+- **Work apron run:** no trousers through the apron any more. But the apron now flares out sideways like a cape at full stride (new_work_apron_run): cut the sway amplitude ~40 % and pin the lower corners closer to the thighs; an apron flaps, it does not fly.
+- Note: the test character in new_work_apron_idle/run wears a beard with long hair. If that is the creator's default for the work apron, remove it; beards are an opt-in accessory.
+- Child items are NPC-only now (SPEC v15): Pip's outfit stays as an NPC outfit; remove child sizes from the player creator.

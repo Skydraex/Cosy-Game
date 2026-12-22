@@ -114,3 +114,7 @@ crops/fish/bars, fountain water. REJECTED: faces (round 4: eyes/mouth/brows/hair
 | Neck seam v0.2.1 | facecustom | **FIXED (r69)** on all builds, idle + motion | r69_facecustom_v021_neck_seam_before_after.png | — |
 | Hair round 12 + straw hat | hairkit + wardrobe | **APPROVED (r69)**; straw hat may show in creator | r69_hairkit_12_fp.png | straw hat renders as blue cloth: needs woven straw material; undercut swim-cap |
 | Icons reframed | art | **APPROVED (r69)** | r69_art_v7_6_icons_reframed.png | — |
+| Wardrobe 3 (fabric at 3 m, sun hat, apron run) | wardrobe | **APPROVED (r70)**: fabric pass, straw sun hat, trouser patch fixed | r70_wardrobe_3.png | apron flares like a cape at full stride; beard on test character |
+| Lids + Outer V (v0.2.1) | facecustom | **APPROVED (r70)**: lid cover 20–30 % on adult presets; Outer V soft (tweak: small leaks) | r70_facecustom_v021_lids_creator.png, r70_facecustom_v021_outer_v.png | child build now NPC-only (SPEC v15) |
+
+**SPEC v15 (owner, 22 Dec): no child playable character.** Child faces, bodies and outfits are NPC-only (non-romanceable). Remove the child build from the player creator.
