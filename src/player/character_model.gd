@@ -20,6 +20,7 @@ const HairKit := preload("res://assets/custom/characters/v2/kits/hair/hair_kit.g
 const HairSpring := preload("res://assets/custom/characters/v2/kits/hair/hair_spring.gd")
 const HAIR_KIT_PREFIX := "ca_hk_"
 const Wardrobe := preload("res://assets/custom/characters/v2/wardrobe.gd")   # wardrobe: creator list, per-build files, body mask, fabric
+const BuildRetarget := preload("res://assets/custom/characters/v2/build_retarget.gd")   # wardrobe P2: slim clips re-expressed per build (bone rolls differ)
 const MT := preload("res://src/player/movement_tuning.gd")   # movement: every feel number lives there
 const HAIR_KIT_ALIAS := {"ca_bob": "bob_fringe", "ca_braids": "braided_pigtails", "ca_pigtails": "braided_pigtails",
 	"ca_curly_puff": "curly_crop", "ca_long_wavy": "long_waves", "ca_man_bun": "messy_bun", "ca_ponytail": "shoulder_straight",
@@ -973,8 +974,24 @@ func _register_extra_libs() -> void:
 			if anim_tree.has_animation_library(logical + suffix):
 				anim_tree.remove_animation_library(logical + suffix)
 		if key == "": continue
-		anim_tree.add_animation_library(logical, _extra_libs[key][0])
-		anim_tree.add_animation_library(logical + "_loop", _extra_libs[key][1])
+		var lib_once: AnimationLibrary = _extra_libs[key][0]
+		var lib_loop: AnimationLibrary = _extra_libs[key][1]
+		if rig_kind == "humanoid" and _build_name != "slim" and String(_extra_info[key].get("build", "")) in ["", "slim"]:
+			# wardrobe P2: a slim-baked library on another build twists the torso (bone rolls differ) -> re-express it
+			lib_once = BuildRetarget.convert(lib_once, _build_rest("slim"), _build_rest(_build_name), _build_name)
+			lib_loop = BuildRetarget.convert(lib_loop, _build_rest("slim"), _build_rest(_build_name), _build_name)
+		anim_tree.add_animation_library(logical, lib_once)
+		anim_tree.add_animation_library(logical + "_loop", lib_loop)
+	if rig_kind == "humanoid":
+		# base clips (Idle / Walking / Running / Jump..., baked for slim): same treatment per build
+		for pair in [["", _h_lib], ["loop", _h_lib_loop]]:
+			var lname: String = pair[0]
+			var base: AnimationLibrary = pair[1]
+			if base == null or not anim_tree.has_animation_library(lname): continue
+			var want: AnimationLibrary = BuildRetarget.convert(base, _build_rest("slim"), _build_rest(_build_name), _build_name)
+			if anim_tree.get_animation_library(lname) != want:
+				anim_tree.remove_animation_library(lname)
+				anim_tree.add_animation_library(lname, want)
 
 func _upper_bones() -> Array:
 	if rig_kind == "kaykit": return UPPER_BONES
