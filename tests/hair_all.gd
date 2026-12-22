@@ -26,7 +26,7 @@ func _ready() -> void:
 		for st in String(a.get("sway", "braided_pigtails,long_waves,long_curls")).split(","):
 			jobs.append(["hair_sway", {"out": out + "/sway_" + st, "hair": st}])
 	if "grid" in only:
-		var g := {"out": out + "/grid"}
+		var g := {"out": out + "/grid", "kit_face": "1"}
 		if a.has("builds"): g["builds"] = a.builds
 		jobs.append(["hair_grid", g])
 	for j in jobs:
