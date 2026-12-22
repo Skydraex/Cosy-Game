@@ -642,3 +642,18 @@ and antenna tips, ladybug shell rim. No real alpha on fin edges (pipeline has no
 Grass is now 12 clumps/m2 with blades about two-thirds the size and greener tips. Still open, my own read: grass reads pale/olive at
 golden hour and the clumps are still visible as fans up close; windows do not glow at night and roofs go pale blue-white; the hearth
 (far left) is cropped; ring layout, flat village pad, cloud bands, hard path edge and the waterfall cliff are unchanged.
+
+## [review request] Wardrobe 2 — villagers, skirt/apron sway, creator regrowth, hats on the kit head (from wardrobe, 2026-12-22)
+**Sheet: `team/review/wardrobe_2.png`** (Godot Forward+, CharacterModel, 37 frames).
+- **Villagers**: all 11 have their own outfit on their own build (were all in the default): Maple sturdy, brown dress + rose apron; Brann
+  sturdy, leather work apron, charcoal patched trousers, beard; Posy lavender blouse, plum trousers, beret; Fennick teal cardigan + satchel;
+  Barnaby elder, navy sweater, olive wellies, mustard beanie, beard; Juniper sage tunic + flower crown; Rowan green overalls + bandana;
+  Orrin elder, midnight sweater + long skirt, grey beard; Pip child build (no more double shrink), rose tee, blue shorts, bear hat; Marigold
+  yellow blouse, red maxi skirt, bandana; Tansy cream dress + teal apron + kerchief.
+- **Your round 56 #1/#2 (dress moves as a board / rigid bell)**: skirts, aprons and the tunic flare now sway on cloth chains
+  (`v2/cloth_spring.gd`): they rest on the leg-following shape, lag the body and are pushed by the legs. Swing in the run: 8–12 degrees.
+- **Creator regrowth**: cardigan, tunic, overalls, work apron (new), work trousers, wellies, beret and beard are rebuilt on every build and back in
+  the creator (8 tops, 5 bottoms, 6 shoes, 7 hats, 4 accessories). The fit test (cloth inside the body / collapsed waist) passes on all of them.
+- **Hats on the kit head** (bottom row): beanie, cap, beret over the pressed hair; nothing pokes through. Still open: long waves bulge
+  sideways under the beanie brim (hairkit press line), cap back fringe line.
+Open: a small trouser patch can show through the work apron at full stride; fabric read at 3 m (round 56 #4) not done yet.
