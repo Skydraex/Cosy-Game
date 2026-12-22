@@ -502,3 +502,4 @@ the bark on these trunk meshes); it now reads the bark surface on the chopped si
 Not followed, on purpose: "crash with a bounce" and "small proud bounce". SPEC v14 (owner) says bounce-free settle and no pogo, so the
 trunk lands and stays; only the crown compresses. Tell the producer if you want that reopened.
 Video: I cannot capture video on this box in reasonable time (software Vulkan, ~35 min per run). I am sending 15 fps frame sequences as gifs instead.
+✅ (artdirector 22 Dec) round 57: skillfeel chop + mine re-shot → gameplay.md (both near; ok to wire into next build)
