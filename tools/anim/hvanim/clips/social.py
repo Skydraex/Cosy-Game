@@ -122,6 +122,29 @@ def make(c):
         Key(0.0, s0), Key(0.6, s1), Key(1.2, s2), Key(1.8, s1), Key(2.4, s0), Key(3.3, s3), Key(4.1, s0),
     ], loop=True, props=[(FURN % "chair_stool", (0, seat_y, 0), 0)], replaces="Sit_Chair_Idle", notes="Loop: seated on a bench/chair (seat 0.5 m, same placement as Sit_Chair_Idle), "
                                                        "legs swinging, hands on the seat, looking around."))
+    # ------------------------------------------------------------------ seated at a table (Props & Housing / AD round 46)
+    # Chair seat 0.46 m, table top 0.76 m: forearms rest on the top, hands loosely together in front, feet tucked
+    # under the chair (no leg swing: it clipped the chair back). World-fixed hands, so every build reaches the same table.
+    def table_hand(sx, f=0.0, u=0.0, inw=0.0):
+        return Hand(Vector((sx * (0.15 - inw), seat_y - 0.40 - f, 0.775 + u)), D(sx * 0.35, 1.0, 0.0), D(0, 0.05, 1), world=True)
+    tucked = {"upperleg.l": R(fwd=-84), "lowerleg.l": R(fwd=98), "foot.l": R(fwd=-6),
+              "upperleg.r": R(fwd=-82), "lowerleg.r": R(fwd=92), "foot.r": R(fwd=-4)}
+    def at_table(lean, head, hr=None, hl_=None):
+        d = merge(sit, tucked, hips_loc=hl + P(0, 0, -0.04), spine=R(fwd=4 + lean * 0.4), chest=R(fwd=8 + lean), head=head,
+                  hand_r=hr or table_hand(-1), hand_l=hl_ or table_hand(1),
+                  elbow_r=P(0.8, 0.1, 0.5), elbow_l=P(-0.8, 0.1, 0.5))
+        return d
+    t0 = at_table(0, R(fwd=-6))
+    t1 = at_table(2, R(fwd=-2, turn=14, side=3))
+    t2 = at_table(1, R(fwd=4, turn=-4), hr=table_hand(-1, 0.02, 0.025))          # a finger tap: the hand lifts and settles
+    t3 = at_table(-2, R(fwd=-8, turn=-12, side=-3), hl_=table_hand(1, -0.03, 0.0, 0.04))
+    out.append(Clip("sit_table_idle", 6.0, [
+        Key(0.0, t0, stop=True), Key(1.4, t1, "inout", stop=True), Key(2.6, t0, "inout"), Key(2.85, t2, "out"),
+        Key(3.1, t0, "in"), Key(3.3, t2, "out"), Key(3.6, t0, "in", stop=True), Key(4.8, t3, "inout", stop=True),
+    ], loop=True, props=[(FURN % "chair_stool", (0, seat_y, 0), 0)], replaces="", fingers={"l": "relaxed", "r": "relaxed"},
+        notes="Loop: seated at a table (seat 0.46 m, top 0.76 m), forearms resting on the top about 0.4 m in front of the "
+              "hips, feet tucked under the chair; looks around, taps a finger twice. Same placement as sit_bench_idle."))
+
     stand = merge(idle, legik=1.0)
     pre = merge(idle, legik=1.0, hips_loc=P(0, 0, -0.06), chest=R(fwd=8), head=R(fwd=8, turn=-20),
                 hand_r=Hand(P(0.34, -0.08, 0.64), D(0.1, -0.3, -1), D(1, 0, 0)), hand_l=Hand(P(-0.34, -0.08, 0.64), D(-0.1, -0.3, -1), D(-1, 0, 0)))

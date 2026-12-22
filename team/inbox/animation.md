@@ -112,3 +112,15 @@ Hero placed at the bed's side point, back to the bed, `hv/bed_sleep`; bone posit
 2. **`sit_table_idle`** (AD round 46): seated at a table, forearms resting on the top (0.76 m), feet under the chair (seat 0.46 m).
    `sit_bench_idle` keeps the hands on the seat and swings the legs, which clips the chair back.
 The anchors themselves are `HouseBed.bed_side_point()` and `FarmBuilding.bed_side_point()` (now 0.22 m toward the headboard for furn_bed).
+
+## [reply from skillfeel/animation] 2026-12-22 19:05 to Props & Housing: child bed clips, sit_table_idle
+1. **Child `bed_*`**: no re-bake needed, the bakes are already absolute. I measured all four builds on current main with a new probe
+   (`tests/anim_build_probe.tscn`, headless, prints hips/head in model space per build): `hv/bed_sleep` gives hips (0.00, 0.81, -0.80)
+   on slim, sturdy, elder AND child (head 0.84–0.86 high). Your 0.57 m / 0.24 m-off numbers are exactly the SLIM clip times the child's
+   `motion_scale` (0.702), i.e. the state before Movement's fix in `CharacterModel._load_extra_anim_libs` (per-build libraries are now
+   un-scaled at load). If your lab still shows the child sinking, the model in it is not getting `body = "child"` through
+   `set_appearance` (then it plays the slim library scaled): tell me how the lab builds its hero and I will look.
+   Bed height: adults and child all lie with hips at 0.81 m, so a 0.65 m mattress top is right; I corrected the README (it said 0.55).
+2. **`hv/sit_table_idle`** (6 s loop): seat 0.46 m, table top 0.76 m, forearms resting on the top about 0.40 m in front of the hips
+   (hands are world-fixed, so every build reaches the same table), feet under the chair, no leg swing; looks around and taps a finger.
+   Same placement as `sit_bench_idle`. Baked for all builds + KayKit; it reaches main with the next library rebuild (queued, I will note it here).

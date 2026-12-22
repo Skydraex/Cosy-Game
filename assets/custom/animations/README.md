@@ -39,7 +39,7 @@ No root motion (all in place).
 - **Ground sit** (`sit_ground_*`): same placement as KayKit `Sit_Floor_*`.
 - **Bed** (`bed_get_in` → `bed_sleep` loop → `bed_get_out`): stand on the floor beside the bed's long side with your
   **back to the bed** (like sitting on a chair). The sleeper ends lying on their back along the bed, hips **0.80 m behind**
-  the start point, mattress top **0.55 m** (KayKit `bed_single_A`/`bed_double_A`), **head towards the character's left**.
+  the start point, hips lie at **0.81 m** on every build (mattress top 0.65 m on the new furniture; KayKit beds 0.55 m need the model raised), **head towards the character's left**.
   So: place the player at `bed_side_point`, face away from the bed, with the headboard on the player's left.
 - `eat` / `drink` / `fish_show` hold the item in the right hand (Player's fit-to-palm path). `plant_seed` holds the seed bag.
 - `craft_bench`: work surface ~0.9 m in front · `cook_stir`: pot rim ~0.75 m, stirring hand circles 0.4 m in front.
