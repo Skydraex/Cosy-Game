@@ -518,6 +518,8 @@ func _build_navigation() -> void:
 	var map := get_world_3d().navigation_map
 	NavigationServer3D.map_set_cell_size(map, nm.cell_size)
 	NavigationServer3D.map_set_cell_height(map, nm.cell_height)
+	if OS.get_cmdline_user_args().has("--no-nav"):      # screenshot tours on the shared box: skip the bake (memory)
+		return
 	if DisplayServer.get_name() == "headless" and not OS.get_cmdline_user_args().has("--bake-nav"):
 		return
 	nav.bake_navigation_mesh(true)
