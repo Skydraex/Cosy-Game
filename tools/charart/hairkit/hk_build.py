@@ -22,14 +22,27 @@ def build(style, build="slim", seed=None):
     rng = np.random.default_rng(seed if seed is not None else (zlib.crc32(style.encode()) % 9973))   # stable across runs
     spec = fn(H, rng)
     cap = K.build_cap(H, spec["cap"], off=spec.get("cap_off", 0.0045), relax=spec.get("cap_relax", 6))
-    print("cap tris", K.tri_count([cap]))
+    # The cap is simplified on its own (un-subdivide keeps its outline exactly) and joined AFTER the locks are decimated:
+    # decimating them together ate the cap's hairline back into lobes, which showed as bald skin patches in game.
+    m = cap.modifiers.new("unsub", "DECIMATE")
+    m.decimate_type = "UNSUBDIV"
+    m.iterations = 2
+    K.apply_mods(cap)
+    K.shade_smooth(cap)
+    ao = K.ao_from_head(H, lo=spec.get("ao_lo", 0.70))
+    K.bake_colors(cap, ao_head=ao, root=spec.get("root", 0.58), tone_amp=spec.get("tone_amp", 0.05))
+    K.set_uvs(cap)
+    cap_tris = K.tri_count([cap])
+    print("cap tris", cap_tris)
     locks = K.build_locks(H, spec["locks"], seed=7, subdiv=1, K=spec.get("K", 8))
-    parts = [cap, locks] + [K.build_locks(H, x, seed=9, subdiv=1) for x in spec.get("extra", [])]
-    hair = K.join(parts, "Locks")
-    K.bake_colors(hair, ao_head=K.ao_from_head(H, lo=spec.get("ao_lo", 0.70)), root=spec.get("root", 0.58), tone_amp=spec.get("tone_amp", 0.05))
+    parts = [locks] + [K.build_locks(H, x, seed=9, subdiv=1) for x in spec.get("extra", [])]
+    hair = K.join(parts, "Locks") if len(parts) > 1 else locks
+    hair.name = "Locks"
+    K.bake_colors(hair, ao_head=ao, root=spec.get("root", 0.58), tone_amp=spec.get("tone_amp", 0.05))
     K.set_uvs(hair)
-    print("pre-decimate tris", K.tri_count([hair]), "cap", K.tri_count([cap]) if False else "")
-    K.decimate_to(hair, spec.get("budget", 22000))
+    K.decimate_to(hair, max(spec.get("budget", 22000) - cap_tris, 8000))
+    hair = K.join([hair, cap], "Locks")
+    hair.data.name = "Locks"
     col = PREVIEW_COLORS.get(style, (0.3, 0.13, 0.06))
     K.assign(hair, K.hair_material(col))
     obs = [hair]

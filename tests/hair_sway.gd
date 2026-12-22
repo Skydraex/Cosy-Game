@@ -56,7 +56,7 @@ func _ready() -> void:
 		" hairbones=", _hair_bones().size())
 	if m.skeleton.get_node_or_null("HairSpring") == null: fails += 1
 	for n in m.skeleton.get_children():
-		if n is MeshInstance3D and n.has_meta("hairkit"):
+		if n is MeshInstance3D and n.has_meta("hairkit") and String(n.name) == "Locks":      # (LocksTies uses a plain material)
 			var sm = (n as MeshInstance3D).get_surface_override_material(0)
 			print("HAIRSWAY mesh ", n.name, " shader=", sm.shader.resource_path if sm is ShaderMaterial else "none")
 			if not (sm is ShaderMaterial): fails += 1
