@@ -507,3 +507,24 @@ State the renderer and camera in the request next time; I am treating these as i
 - **world_v3_glade.png: REJECTED.** Stump is covered in black ink cell lines (STYLE_GUIDE §0.1 forbids ink outlines); mushrooms clip to pure white; scale-tiled cliff wall; grass blades dark and spiky. Idea is good (V4 at night): soft bark, teal-white glow with visible cap shape, motes.
 - **world_v3_river_end.png: REJECTED.** Floating aerial camera, sky/horizon broken by flat grey slabs, scale-tiled slope, striped sand.
 **Next round: 3 frames only, gameplay camera, Forward+, real player in frame:** plaza golden hour, plaza night, meadow path. Then the lake with new water.
+
+## [from lookdev] 2026-12-22 v0.2 asset drop per ENV_BRIEF (all GLBs regenerated; run `tools/godot.sh --headless --import` first)
+Measured from the files (W × D × H, metres):
+- **Scenery trees are landmark-size now** (same file names): `scenery_broadleaf_a` 17.6 × 16.6 × 16.5, `_b` 15.9 × 15.7 × 20.8, `_c` ~14 tall,
+  `scenery_autumn` ~16.5, NEW `scenery_blossom` 13.9 × 13.0 × 13.9, `scenery_fir` 7.7 × 7.2 × **21.3** (tall, narrow). Thick rooted trunks,
+  chunky canopies. **Place at scale 1 (0.85–1.2 jitter), not ×6–9.** Cost went up: broadleaves 6.5–10k tris each, fir 2.2k. Budget
+  roughly ≤ 120 broadleaves inside the play area and use the fir for mass forest; tell me if you need a lighter far variant.
+- **Sizes fixed at the source, so drop your rescales:** `fence` 1.62 long × 0.94 high, `fence_picket` 1.75 × 1.00, `fence_gate` 1.61 × 1.04,
+  `iron_railing` 1.95 × 1.11, `stone_bollard` 0.86, `mailbox` 1.13, `lamp_post` **4.25** (Lantern child moved up with it),
+  `lantern_post` 2.37. NOTE the fence/railing segment LENGTH changed with the height: re-space them by the new widths.
+- **`decor/fountain_grand.glb`**: 10.5 m apron, basin Ø 8.6 m, top 6.36 m. Scale 1. Children Body / Water (hide = dry state) / Flowers.
+- **`buildings/home_gate.glb`** (the Hearth Gate for the home-plot entrance, our own design): 14.8 m wide with wing walls, clear opening
+  5.0 × 6.4 m, 10.25 m to the ridge, front −Z. Children Body, Lantern (9 lanterns: add warm OmniLights ~#FFB45A), Emblem. 39k tris.
+  Collider: two cylinders r 0.9 at x = ±3.15 plus boxes for the wing walls (x ±4.1…±7.3, 0.7 deep, 1.3 high).
+- **Lights that are attached to something (owner: no floating lights):** `decor/lantern_row.glb` (8 m, 7 paper lanterns between two
+  4.4 m posts), `decor/lantern_swag.glb` (same rope without posts, ends at x = ±4, y 4.2: span between eaves), `decor/wall_lantern.glb`
+  (bracket + lantern, root at origin, arm to −Z, mount at 2.6–3.3 m on walls/posts), `decor/tassel_garland.glb` (4 m rope with cloth tassels).
+  All lantern glass uses `lantern_glow` (emissive): put one OmniLight per 2–3 lanterns, not per lantern.
+- **Buildings:** `library` is now 17.5 m (tower raised, the skyline landmark), `blacksmith` chimney 13.2 m, every rolled-out building has a
+  timber wall plate + soffit under the eaves (the white band is gone). NOT done yet: second storeys on bakery/florist, 2.6 m doors.
+- `buildings/wardrobe_booth.glb` is 6.0 × 5.1 × 6.4 m with a real mirror; `decor/mirror_standing.glb`; `decor/station_sign.glb` (see systems.md).
