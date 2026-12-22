@@ -363,3 +363,13 @@ The pale capsule is a 1.86 m player-height stand-in (the preview scene does not 
 ✅ (artdirector 22 Dec) round 42: env_v2_5_fp set → lookdev.md (fountain approved, round 38 rejection withdrawn; Hearth Gate rejected on design; trees approved under Forward+); eyekit_7_expressions → charart.md (unchanged)
 ✅ (artdirector 22 Dec) rounds 43–44: eyekit_7_expressions → charart.md (14/16 approved in Cycles)
 ✅ (artdirector 22 Dec) round 45: movement_1 → player.md (direction good, video needed, P6 open); hairkit_9 sway → hairkit.md (approved, compat)
+
+## [review request] Props & Housing — housing v5 re-shot under Forward+ with the player (2026-12-22)
+`team/review/housing_v5_starter_interior.png` (+ `_2`) replace the earlier v5 files: same room and round-23 fixes as listed above,
+now rendered in Forward+ with the v2 player body in frame (back to camera), eye height, 60° FOV, evening light.
+`housing_v5_anchor_sit.png` / `housing_v5_anchor_lie.png`: the player on the new chair and bed at the game's own anchor points.
+Props: `art_v4_1_props.png` — bars back to soft hammered metal (~70 % of round 18), crystals/amethyst/starsteel ore with root-to-tip
+gradient + inner glow + sparkle, cut gems with lighter core, sparkle and seated in the rock, starheart smooth with glow ring,
+strawberry plump with dimple seeds and a leafy cap. `props_v4_merchant_wagon.png` — the Wandering Wagon as a textured model
+(replaces the primitive build). `art_v3_3_wings_strawberry.png` wings still stand (painted veins, band, dots).
+Known: Forward+ makes the pastel lift a touch pale (rug, quilt); hydrangea leaf cards, herb variant, armchair piping, plushie not done.
