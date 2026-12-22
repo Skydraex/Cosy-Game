@@ -35,6 +35,16 @@ def mask_full(az, el):
     return el - hairline(az, CAP_FULL)
 
 
+# Styles whose front locks part at the centre and cross the forehead BELOW the hairline leave an island of bare forehead
+# between the hairline and the locks (read as a bald patch in game). Their cap comes down in a deeper soft peak that
+# meets the locks, and a touch further forward at the temples.
+CAP_PEAK = [(0, 4.5), (7, 6.0), (14, 10.0), (22, 14.0), (30, 16.0), (55, 4.5), (75, -11.5)] + FULL[4:]
+
+
+def mask_peak(az, el):
+    return el - hairline(az, CAP_PEAK)
+
+
 SOFT_SIDES = [(0, 22), (30, 19), (55, 9), (75, -5), (95, -13), (120, -28), (150, -44), (180, -50)]
 
 
@@ -195,7 +205,7 @@ def long_waves(H, rng):
     pts = via(H, [(ra, re, -0.002), (ra + 18, re - 3, 0.022), (58, 2, 0.032), (80, -24, 0.036), (88, -44, 0.04)])
     pts = fall(H, pts, 0.27, flare=0.3, amp=0.02, wl=WL, phase=ph(), wmix=0.3, drift=(0, -0.15, 0))
     L.append(Lock(pts, 0.055, flat=0.48, twist=-0.3, layer=1.0, swell=0.2, tip=2.3))
-    return dict(locks=L, cap=mask_full, budget=24000)
+    return dict(locks=L, cap=mask_peak, budget=24000)
 
 
 # ------------------------------------------------------------------ 2. long voluminous curls (ref 11 mood)
@@ -408,7 +418,7 @@ def braided_pigtails(H, rng):
         keys = via(H, [(ra, re, -0.002), (sgn * 30, 16, 0.02), (sgn * 64, -6, 0.022), (sgn * 78, -32, 0.022)])
         pts = fall(H, keys, 0.07, flare=0.2, amp=0.008, wl=0.08, phase=1.0, drift=(0, -0.2, 0))
         L.append(Lock(pts, 0.03, flat=0.5, layer=1.0, tip=1.8, spacing=0.012))
-    return dict(locks=L, cap=mask_full, ties=ties, budget=24000)
+    return dict(locks=L, cap=mask_peak, ties=ties, budget=24000)
 
 # ------------------------------------------------------------------ 6. messy bun with loose strands
 def coil(centre, axis, r0, r1, turns, phase, w, rng, layer=1.0):
@@ -536,7 +546,7 @@ def shoulder_straight(H, rng):
         keys = via(H, [(ra, re, -0.002), (ra + sgn * 22, re - 4, 0.024), (sgn * 60, 0, 0.03), (sgn * 80, -28, 0.032)])
         pts = fall(H, keys, 0.2, flare=0.2, drift=(0, -0.25, 0), k=0.4, curl_in=0.02)
         L.append(Lock(pts, 0.06, flat=0.48, layer=1.0, tip=3.0, twist=0.2 * sgn, tip_round=0.45))
-    return dict(locks=L, cap=mask_full, budget=20000)
+    return dict(locks=L, cap=mask_peak, budget=20000)
 
 
 STYLES = {
