@@ -53,6 +53,20 @@ func _run() -> void:
 		for i in 6:
 			await process_frame
 		await _snap("%s/%s%s.png" % [out, prefix, key])
+	if only.is_empty() or only.has("moon"):
+		# night, looking across the lake straight toward the moon so its path lies on the water
+		w.sky.force_hour(22.5)
+		for i in 3:
+			await process_frame
+		var to_light: Vector3 = w.sky.sun.global_transform.basis.z
+		var flat := Vector3(to_light.x, 0, to_light.z).normalized()
+		var lcm: Vector3 = Layout.LAKE.center
+		cam.global_position = Vector3(lcm.x, Layout.WATER_Y + 3.2, lcm.z) - flat * 26.0
+		cam.look_at(Vector3(lcm.x, Layout.WATER_Y, lcm.z) + flat * 30.0, Vector3.UP)
+		print("[water_shots] moon dir ", to_light, " energy ", w.sky.sun.light_energy)
+		for i in 6:
+			await process_frame
+		await _snap("%s/%smoon.png" % [out, prefix])
 	if only.is_empty() or only.has("swim"):
 		# a stand-in swimmer crossing the lake: wake rings behind, disturbance rings round it, a splash where it jumped in
 		w.sky.force_hour(15.5)
@@ -80,7 +94,8 @@ func _run() -> void:
 			if k >= 1.0:
 				break
 			sw.global_position = a0.lerp(b0, k)
-			w.water.set_disturbance(0, sw.global_position, 1.0)
+			if not OS.get_cmdline_user_args().has("--wake-only"):
+				w.water.set_disturbance(0, sw.global_position, 1.0)
 			await process_frame
 		WorldWater.splash_at(root, b0 + Vector3(1.5, 0, 1.5), 1.0)
 		var t1 := Time.get_ticks_msec()
