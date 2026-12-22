@@ -23,6 +23,7 @@ func _ready() -> void:
 		if a.begins_with("--"):
 			var kv := a.substr(2).split("=", true, 1)
 			args[kv[0]] = kv[1] if kv.size() > 1 else "1"
+	if Engine.has_meta("hair_args"): args = Engine.get_meta("hair_args")      # tests/hair_all.gd runs several in one engine start
 	var env := WorldEnvironment.new()
 	env.environment = Environment.new()
 	env.environment.background_mode = Environment.BG_COLOR
@@ -124,7 +125,7 @@ func _process(delta: float) -> void:
 			print("HAIRSWAY FAIL sway range")
 		if args.has("all"): await _all_styles()
 		print("HAIRSWAY ok" if fails == 0 else "HAIRSWAY FAIL (%d)" % fails)
-		get_tree().quit(0 if fails == 0 else 1)
+		_finish()
 
 ## Every kit style on every build, with and without a hat: loads, binds, sways or stays rigid as the index says.
 func _all_styles() -> void:
@@ -158,3 +159,8 @@ func _all_styles() -> void:
 					fails += 1
 					print("HAIRSWAY FAIL ", b, " ", h, " hat=", hat, " sway=", has, " (want ", want, ") meshes=", meshes, " dev=", d)
 	print("HAIRSWAY checked ", bodies.size(), " builds x ", hairs.size(), " styles x hat on/off")
+
+
+func _finish() -> void:
+	if Engine.has_meta("hair_args"): queue_free()
+	else: get_tree().quit()

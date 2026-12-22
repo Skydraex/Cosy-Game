@@ -10,6 +10,7 @@ func _ready() -> void:
 		if a.begins_with("--"):
 			var kv := a.substr(2).split("=", true, 1)
 			args[kv[0]] = kv[1] if kv.size() > 1 else "1"
+	if Engine.has_meta("hair_args"): args = Engine.get_meta("hair_args")      # tests/hair_all.gd runs several in one engine start
 	var out := String(args.get("out", "/tmp/hair_grid"))
 	DirAccess.make_dir_recursive_absolute(out)
 	if args.has("kit_face"):
@@ -92,4 +93,9 @@ func _ready() -> void:
 		for e in models: (e[0] as Node).queue_free()
 		await get_tree().process_frame
 	print("HAIRGRID done")
-	get_tree().quit()
+	_finish()
+
+
+func _finish() -> void:
+	if Engine.has_meta("hair_args"): queue_free()
+	else: get_tree().quit()

@@ -7,6 +7,7 @@ func _ready() -> void:
 		if a.begins_with("--"):
 			var kv := a.substr(2).split("=", true, 1)
 			args[kv[0]] = kv[1] if kv.size() > 1 else "1"
+	if Engine.has_meta("hair_args"): args = Engine.get_meta("hair_args")      # tests/hair_all.gd runs several in one engine start
 	var styles: PackedStringArray = String(args.get("styles", "long_waves,braided_pigtails,shoulder_straight,long_curls")).split(",")
 	var colors: PackedStringArray = String(args.get("colors", "#5a2f1c,#c8622a,#e3c27a,#8a4b2a")).split(",")
 	var env := WorldEnvironment.new()
@@ -51,4 +52,9 @@ func _ready() -> void:
 		await RenderingServer.frame_post_draw
 		get_viewport().get_texture().get_image().save_png("%s_%s.png" % [out, view[0]])
 	print("HAIRLOOK saved")
-	get_tree().quit()
+	_finish()
+
+
+func _finish() -> void:
+	if Engine.has_meta("hair_args"): queue_free()
+	else: get_tree().quit()

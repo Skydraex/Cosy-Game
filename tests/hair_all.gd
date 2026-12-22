@@ -1,0 +1,35 @@
+extends Node
+## Runs the hair kit checks back to back in ONE engine start (the engine queue is slow):
+##   ... res://tests/hair_all.tscn -- --out=/tmp/dir [--only=look,grid,sway]
+## look -> <out>/look_{front,side,back}.png and look2_* (other 4 styles); grid -> <out>/grid/<build>_{front,back}.png;
+## sway -> <out>/sway_<style>/f_NN.png for braided_pigtails, long_waves, long_curls.
+func _ready() -> void:
+	var a := {}
+	for x in OS.get_cmdline_user_args():
+		if x.begins_with("--"):
+			var kv := x.substr(2).split("=", true, 1)
+			a[kv[0]] = kv[1] if kv.size() > 1 else "1"
+	var out := String(a.get("out", "/tmp/hair_all"))
+	var only: PackedStringArray = String(a.get("only", "look,grid,sway")).split(",")
+	var jobs: Array = []
+	if "look" in only:
+		jobs.append(["hair_look", {"out": out + "/look.png"}])
+		jobs.append(["hair_look", {"out": out + "/look2.png", "styles": "swept_undercut,bob_fringe,messy_bun,curly_crop",
+			"colors": "#b9b9c2,#4a2a1c,#b5482a,#2b1a14"}])
+	if "sway" in only:
+		for st in String(a.get("sway", "braided_pigtails,long_waves,long_curls")).split(","):
+			jobs.append(["hair_sway", {"out": out + "/sway_" + st, "hair": st}])
+	if "grid" in only:
+		var g := {"out": out + "/grid"}
+		if a.has("builds"): g["builds"] = a.builds
+		jobs.append(["hair_grid", g])
+	for j in jobs:
+		DirAccess.make_dir_recursive_absolute(String(j[1].out).get_base_dir() if String(j[1].out).ends_with(".png") else String(j[1].out))
+		Engine.set_meta("hair_args", j[1])
+		var n: Node = (load("res://tests/%s.tscn" % j[0]) as PackedScene).instantiate()
+		add_child(n)
+		await n.tree_exited
+		print("HAIRALL finished ", j[0], " ", j[1])
+		await get_tree().process_frame
+	print("HAIRALL done")
+	get_tree().quit()
