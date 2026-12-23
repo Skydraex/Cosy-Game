@@ -25,6 +25,8 @@ const HASH_CELL := 8.0
 
 ## Which map this valley is. Map 1 = Hearthvale valley; maps 2/3 (later) get more of the top tiers.
 var map_id := 1
+var use_v33 := true             # false = the old zone placement (A/B review only)
+var placement: WorldPlacement
 ## Nodes per tier per map, sprinkled valley-wide (plus the quarry/forest/glade extras in generate()).
 const TIER_COUNTS := {
 	1: {"tree_birch": 22, "tree_oak": 14, "tree_maple": 8, "tree_elder": 4, "tree_starwood": 2,
@@ -61,6 +63,11 @@ func generate() -> void:
 	_rng.seed = Layout.SEED
 	for k in KINDS:
 		points[k] = []
+	# SPEC v33 (owner): map 1 has no resource zones; World's exploration placement spreads every kind over the map
+	if map_id == 1 and use_v33:
+		placement = WorldPlacement.new(self)
+		placement.run()
+		return
 	var Q: Dictionary = Layout.QUARRY
 	var F: Dictionary = Layout.FOREST
 	var M: Dictionary = Layout.MEADOW
@@ -122,7 +129,10 @@ func _scatter(kind: String, count: int, center: Vector3, rmin: float, rmax: floa
 		var r := sqrt(lerpf(rmin * rmin / maxf(rmax * rmax, 0.01), 1.0, _rng.randf())) * rmax
 		var x := center.x + cos(a) * r
 		var z := center.z + sin(a) * r
-		if not land_ok(x, z, min_normal_y):
+		var is_rock := rock_rules and kind.begins_with("rock_")
+		if not land_ok(x, z, minf(min_normal_y, ROCK_MIN_NORMAL) if is_rock else min_normal_y):
+			continue
+		if is_rock and not rock_ok(x, z, kind):
 			continue
 		if is_occupied(x, z, clear):
 			continue
@@ -130,8 +140,63 @@ func _scatter(kind: String, count: int, center: Vector3, rmin: float, rmax: floa
 		arr.append(p)
 		occupy(x, p.y, z, clear)
 		placed += 1
+	if placed < count and rock_rules and kind.begins_with("rock_"):
+		placed += _scatter_rock_anywhere(kind, count - placed)
 	if placed < count:
 		push_warning("WorldSpawns: only placed %d/%d %s" % [placed, count, kind])
+
+# ------------------------------------------------------------------------------------------ P65 / SPEC v33 rock rules
+## Applied to the current map now (owner P65); World's v33 layout replaces the zone code after approval.
+## Rock and ore only where rock belongs: at the foot of / along cliff faces (climbable rock), on rocky ground
+## (terrain rock mask), on river and lake banks, and around the waterfall. Never in open meadow.
+## Better ore (gold and up) only at cliffs, rocky ground or the waterfall: never on plain banks.
+var rock_rules := true               # false = the old zone/region placement (before/after review images)
+const ROCK_MIN_NORMAL := 0.8         # cliff feet are a little sloped
+const ROCK_CLIFF_RING := [3.0, 6.0, 10.0, 14.0]
+const ROCK_SAME_KIND_GAP := 30.0     # the anywhere-fallback keeps nodes of one kind this far apart (no hotspots)
+
+func rock_ok(x: float, z: float, kind: String) -> bool:
+	var high := kind in ["rock_gold", "rock_crystal", "rock_starstone"]
+	if Vector2(x - WorldFeatures.FALLS.x, z - WorldFeatures.FALLS.z).length() < 35.0:
+		return true
+	if gen.mask_at(x, z).a > 0.4:
+		return true
+	for r in ROCK_CLIFF_RING:
+		for i in 8:
+			var a := i * TAU / 8.0
+			var sx := x + cos(a) * float(r)
+			var sz := z + sin(a) * float(r)
+			if gen.climbable_at(sx, sz) or (float(r) <= 6.0 and gen.mask_at(sx, sz).a > 0.5):
+				return true
+	if high:
+		return false
+	var wsd := gen.water_sd_at(x, z)
+	return wsd >= 2.5 and wsd <= 7.0          # river / lake / pond bank
+
+## A region had no rocky ground: place the rest anywhere on the map where rock belongs, spread out.
+func _scatter_rock_anywhere(kind: String, count: int) -> int:
+	var arr: Array = points[kind]
+	var clear: float = CLEAR[kind]
+	var placed := 0
+	var tries := 0
+	while placed < count and tries < count * 3000:
+		tries += 1
+		var x := _rng.randf_range(-380.0, 380.0)
+		var z := _rng.randf_range(-380.0, 380.0)
+		if not land_ok(x, z, ROCK_MIN_NORMAL) or not rock_ok(x, z, kind) or is_occupied(x, z, clear):
+			continue
+		var crowded := false
+		for q in arr:
+			if Vector2(q.x - x, q.z - z).length() < ROCK_SAME_KIND_GAP:
+				crowded = true
+				break
+		if crowded:
+			continue
+		var p := Vector3(x, gen.height_at(x, z), z)
+		arr.append(p)
+		occupy(x, p.y, z, clear)
+		placed += 1
+	return placed
 
 ## Land suitable for a gatherable or decoration: inside the valley, dry, not steep,
 ## not in the village / plots / on a path.
@@ -200,7 +265,7 @@ func _fish_river(count: int) -> void:
 ## A couple of spots in each pond and one in the waterfall pool.
 func _fish_extra() -> void:
 	var arr: Array = points["fish_spot"]
-	for pd in WorldFeatures.PONDS:
+	for pd in WorldFeatures.all_ponds():
 		var c: Vector2 = pd[0]
 		var placed := 0
 		for k in 40:

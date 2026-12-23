@@ -417,3 +417,4 @@ Test: `tools/godot.sh --headless res://tests/body_types_check.tscn`.
 ## [from housing systems] 2026-12-23 P51/P52: two small edits in player.gd, please keep
 `sit_on_seat` and `_rpc_seat` now call a new `face_now(world_pos)` (face_towards + `_yaw = _target_yaw` + rotation): seated and lying
 facing must be exact at once (the lerped turn sat/laid people down diagonally). Farm's bed (`lie_down_with`) uses it too.
+- [world, 23 Dec, SPEC v36.1] `TerrainGen.climbable_at` now means any natural terrain at 50° or steeper: cliffs, outcrop rims, steep hills, the mountain rim up to the soft boundary, gorge walls. Water, banks under water and the waterfall curtain are excluded. Rock-band faces have slab ledges about every 3.5 m (rest spots); crests are flat. The edge walls are not terrain and stay unclimbable.

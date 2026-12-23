@@ -30,16 +30,20 @@ func setup(g: TerrainGen, s: SkyCycle) -> void:
 	lm.initial_velocity_min = 0.1
 	lm.initial_velocity_max = 0.5
 	lm.color_initial_ramp = _ramp([Color(0.95, 0.62, 0.2), Color(0.72, 0.82, 0.3), Color(0.9, 0.42, 0.18)])
-	var fc: Vector3 = Layout.FOREST.center
+	var g0: Vector2 = WorldPlacement.static_groves()[0][0]      # v33: leaves drift over a grove, not a forest zone
+	var fc := Vector3(g0.x, 0, g0.y)
 	_leaves.position = Vector3(fc.x, gen.height_at(fc.x, fc.z) + 14.0, fc.z)
 	add_child(_leaves)
 
+	# v33: no meadow/forest zones; fireflies over a few of the flower patches, the lake shore and the village
 	var spots := [
-		[Layout.MEADOW.center, 48.0, 90],
 		[Layout.LAKE.center + Vector3(25, 0, -28), 30.0, 60],
-		[Layout.FOREST.center + Vector3(40, 0, 40), 40.0, 60],
 		[Vector3(0, 0, 0), 30.0, 30],
 	]
+	var pats: Array = WorldPlacement.static_patches()
+	for k in 4:
+		var pc: Vector2 = pats[k * 7 % pats.size()][0]
+		spots.append([Vector3(pc.x, 0, pc.y), 26.0, 45])
 	for sp in spots:
 		var c: Vector3 = sp[0]
 		var f := _make(sp[2], 6.0, Vector3(sp[1], 1.6, sp[1]), _billboard_mat(Color(0.85, 1.0, 0.45), 4.5, true), 0.16, Color(1, 1, 1, 1))

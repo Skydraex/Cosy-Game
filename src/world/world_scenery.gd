@@ -953,37 +953,49 @@ func _stone_mat(moss: float) -> Material:
 	return m
 
 func _build_boulders() -> void:
-	var Q: Dictionary = Layout.QUARRY
-	var areas := [
-		# centre, rmin, rmax, count, scale range, moss
-		[Q.center, Q.radius * 0.62, Q.radius * 1.2, 30, Vector2(2.5, 5.0), 0.35],
-		[Layout.FOREST.center, 0.0, Layout.FOREST.radius * 1.1, 26, Vector2(1.8, 4.0), 0.9],
-		[Layout.MEADOW.center, 0.0, Layout.MEADOW.radius * 1.1, 8, Vector2(1.6, 3.2), 0.6],
-		[Layout.LAKE.center, Layout.LAKE.radius * 1.05, Layout.LAKE.radius * 1.5, 12, Vector2(1.6, 3.5), 0.7],
-		[Vector3.ZERO, 90.0, 380.0, 90, Vector2(2.0, 4.5), 0.6],
-	]
-	for ar in areas:
-		var placed := 0
-		var tries := 0
-		while placed < ar[3] and tries < 600:
-			tries += 1
+	# SPEC v33: boulders only where rock belongs: around outcrops, in boulder fields, along cliff feet and some banks
+	for o in WorldLandforms.OUTCROPS:
+		var c: Vector2 = o[0]
+		var r: float = o[1]
+		for k in int(4 + r * 0.4):
 			var a := _rng.randf() * TAU
-			var r: float = sqrt(_rng.randf()) * (ar[2] - ar[1]) + ar[1]
-			var x: float = ar[0].x + cos(a) * r
-			var z: float = ar[0].z + sin(a) * r
-			if absf(x) > 392.0 or absf(z) > 392.0:
-				continue
-			if not _tree_ok(x, z, 2.5):
-				continue
-			var s: float = _rng.randf_range(ar[4].x, ar[4].y)
-			_boulder_at(Vector3(x, gen.height_at(x, z) - 0.25 * s * 0.3, z), s, ar[5], true)
-			placed += 1
+			var d := _rng.randf_range(r * 0.85, r + 4.0)
+			_try_boulder(c.x + cos(a) * d, c.y + sin(a) * d, Vector2(1.4, 3.6), 0.5)
+	for bf in WorldLandforms.BOULDER_FIELDS:
+		var c: Vector2 = bf[0]
+		var r: float = bf[1]
+		for k in int(r * r / 26.0):
+			var a := _rng.randf() * TAU
+			var d := sqrt(_rng.randf()) * r
+			_try_boulder(c.x + cos(a) * d, c.y + sin(a) * d, Vector2(1.2, 4.2) if _rng.randf() < 0.7 else Vector2(0.6, 1.2), 0.55)
+	var foot := 0
+	for t in 40000:
+		if foot >= 170:
+			break
+		var x := _rng.randf_range(-392, 392)
+		var z := _rng.randf_range(-392, 392)
+		if gen.climbable_at(x, z) or not (gen.climbable_at(x + 5.0, z) or gen.climbable_at(x - 5.0, z) or gen.climbable_at(x, z + 5.0) or gen.climbable_at(x, z - 5.0)):
+			continue
+		if _try_boulder(x, z, Vector2(1.6, 4.5), 0.45):
+			foot += 1
+	var bank := 0
+	for t in 20000:
+		if bank >= 40:
+			break
+		var x := _rng.randf_range(-392, 392)
+		var z := _rng.randf_range(-392, 392)
+		var w := gen.water_sd_at(x, z)
+		if w < 1.0 or w > 4.0:
+			continue
+		if _try_boulder(x, z, Vector2(1.2, 2.8), 0.75):
+			bank += 1
+
 	# pebbles (no collision)
 	for k in 3600:
 		var x := _rng.randf_range(-390, 390)
 		var z := _rng.randf_range(-390, 390)
 		var m := gen.mask_at(x, z)
-		var chance := 0.06 + m.a * 0.35 + m.g * 0.2
+		var chance := 0.015 + m.a * 0.45 + m.g * 0.08     # v33: pebbles mostly on rocky ground
 		if _rng.randf() > chance:
 			continue
 		if gen.water_sd_at(x, z) < 0.5 or gen.path_dist_at(x, z) < 2.2 or Vector2(x, z).length() < 24.0:
@@ -991,6 +1003,20 @@ func _build_boulders() -> void:
 		if Layout.plot_at(Vector3(x, 0, z)) >= 0 or spawns.is_occupied(x, z, 0.5):
 			continue
 		_boulder_at(Vector3(x, gen.height_at(x, z) - 0.05, z), _rng.randf_range(0.35, 0.9), 0.5, false)
+
+func _try_boulder(x: float, z: float, sr: Vector2, moss: float) -> bool:
+	if absf(x) > 392.0 or absf(z) > 392.0 or Vector2(x, z).length() < TerrainGen.VILLAGE_FLAT + 4.0:
+		return false
+	if gen.path_dist_at(x, z) < 3.2 or gen.water_sd_at(x, z) < 0.8 or WorldFeatures.in_reserved(x, z, 2.0):
+		return false
+	if Layout.plot_at(Vector3(x, 0, z)) >= 0 or spawns.is_occupied(x, z, 2.0) or WorldLandforms.in_glide_lane(x, z):
+		return false
+	if gen.normal_at(x, z).y < 0.6:
+		return false
+	var s := _rng.randf_range(sr.x, sr.y)
+	_boulder_at(Vector3(x, gen.height_at(x, z) - 0.25 * s * 0.3, z), s, moss, true)
+	spawns.occupy(x, gen.height_at(x, z), z, s * 0.6)
+	return true
 
 func _boulder_at(pos: Vector3, s: float, moss: float, collide: bool) -> void:
 	var v := _rng.randi() % 4
@@ -1204,7 +1230,9 @@ func _foliage_ground_ok(x: float, z: float) -> bool:
 func _build_foliage() -> void:
 	_grass_mat = ShaderMaterial.new()
 	_grass_mat.shader = GRASS_SHADER
-	_grass_mat.set_shader_parameter("near_hide", 19.0)      # the fine near mat (world_grass.gd) takes over inside ~19 m
+	_grass_mat.set_shader_parameter("near_hide", 21.0)      # the fine near mat (world_grass.gd, fading 15-27 m) takes over inside ~21 m
+	_grass_mat.set_shader_parameter("far_start", 40.0)      # P72: tufts thin + shorten 40-85 m, gone before the 90 m visibility range
+	_grass_mat.set_shader_parameter("far_len", 45.0)
 	_bush_material()
 	var grass := WorldMeshes.grass_tuft()
 	var fl := WorldMeshes.flower()
@@ -1241,7 +1269,7 @@ func _build_foliage() -> void:
 			var s := _rng.randf_range(0.75, 1.25) * (1.0 + m.b * 0.3)
 			var basis := Basis(Vector3.UP, _rng.randf() * TAU).scaled(Vector3(s, s * _rng.randf_range(0.8, 1.3), s))
 			var xf := Transform3D(basis, Vector3(px, y - 0.03, pz))
-			_add_inst("grass", grass, _grass_mat, xf, Color(m.g, m.b, _rng.randf(), 0), 66.0, false, 32.0)
+			_add_inst("grass", grass, _grass_mat, xf, Color(m.g, m.b, _rng.randf(), 0), 90.0, false, 32.0)
 		z += step
 	# bushes
 	for k in 9000:

@@ -95,7 +95,9 @@ func generate() -> void:
 			var i := row + ix
 			heights[i] = _height(x, z, river_sd[i], i)
 			var pw := 1.0 - smoothstep(PATH_HALF_WIDTH - 0.6, PATH_HALF_WIDTH + 1.0, path_dist[i])
-			masks[i] = Color(pw, _biome_w(x, z, Layout.FOREST, 1.1), _biome_w(x, z, Layout.MEADOW, 1.1), _biome_w(x, z, Layout.QUARRY, 1.25))
+			# SPEC v33: no biome discs. g = tree cover (groves), b = flower/forage patches, a = rocky ground (cliff feet,
+			# outcrops, boulder fields), so ground colour, grass density and decor follow the real geography.
+			masks[i] = Color(pw, WorldPlacement.grove_at(x, z), WorldPlacement.patch_at(x, z) * 0.8, _rocky_w(x, z))
 	_grade_paths()
 	_smooth_walkable()
 	_apply_pads()
@@ -203,8 +205,35 @@ func _raster_water() -> void:
 			var sd := tmp[i] - hw
 			if sd < river_sd[i]:
 				river_sd[i] = sd
+	# SPEC v33 streams: narrow wobbly channels at water level
+	stream_mask.resize(N * N)
+	stream_mask.fill(0)
+	for st in WorldFeatures.STREAMS:
+		var sp := PackedVector2Array()
+		for k in st.size() - 1:
+			var q0: Vector2 = st[maxi(k - 1, 0)]
+			var q1: Vector2 = st[k]
+			var q2: Vector2 = st[k + 1]
+			var q3: Vector2 = st[mini(k + 2, st.size() - 1)]
+			for t in 8:
+				sp.append(_catmull(q0, q1, q2, q3, t / 8.0))
+		sp.append(st[st.size() - 1])
+		var stmp := PackedFloat32Array()
+		stmp.resize(N * N)
+		stmp.fill(1.0e6)
+		for j in sp.size() - 1:
+			_raster_segment(stmp, sp[j], sp[j + 1], 22.0, 0.0)
+		for i in stmp.size():
+			if stmp[i] < 1.0e5:
+				var px := -EXTENT + (i % N) * CELL
+				var pz := -EXTENT + (i / N) * CELL
+				var sd := stmp[i] - (WorldFeatures.STREAM_HW + 0.5 * _n_shape.get_noise_2d(px * 0.7, pz * 0.7))
+				if sd < 0.5:
+					stream_mask[i] = 1
+				if sd < river_sd[i]:
+					river_sd[i] = sd
 	# ponds
-	for pd in WorldFeatures.PONDS:
+	for pd in WorldFeatures.all_ponds():
 		var c: Vector2 = pd[0]
 		var rr: float = pd[1] + band
 		for iz in range(clampi(int((c.y - rr + EXTENT) / CELL), 0, N - 1), clampi(int((c.y + rr + EXTENT) / CELL), 0, N - 1) + 1):
@@ -215,6 +244,7 @@ func _raster_water() -> void:
 					river_sd[i] = sd
 
 var river_polyline := PackedVector2Array()
+var stream_mask := PackedByteArray()    # 1 = stream bed (shallow)
 
 # ------------------------------------------------------------------------------------------ height
 func _biome_w(x: float, z: float, b: Dictionary, k: float) -> float:
@@ -234,34 +264,21 @@ func _height(x: float, z: float, wsd: float, i := -1) -> float:
 	var n := _n_base.get_noise_2d(x, z)
 	var dn := _n_detail.get_noise_2d(x, z)
 	var h := 1.0 + n * 3.4 + dn * 0.08
-	# meadow: soft, gentle rolls
-	var mw := _biome_w(x, z, Layout.MEADOW, 1.15)
-	if mw > 0.0:
-		h = lerpf(h, 0.9 + n * 1.6 + dn * 0.05, mw)
-	# forest: knolls and hollows
-	var fw := _biome_w(x, z, Layout.FOREST, 1.2)
-	if fw > 0.0:
-		# v20: rounded knolls from smooth noise (ridged noise left sharp creases underfoot)
+	# SPEC v33: no meadow / forest / quarry discs. Gentle landscape character only, so it reads as real geography:
+	# a damper, flatter south-west lowland, rounded knolls in the rockier north, soft rolls on the sunny south-east.
+	var damp := clampf(1.0 - Vector2(x + 200.0, z - 200.0).length() / 330.0, 0.0, 1.0)
+	var rocky := clampf((-z - 60.0) / 300.0, 0.0, 1.0)
+	var sunny := clampf(1.0 - Vector2(x - 220.0, z - 120.0).length() / 330.0, 0.0, 1.0)
+	h = lerpf(h, 0.9 + n * 1.6 + dn * 0.05, sunny * 0.8)
+	h -= damp * 0.5
+	if rocky > 0.0:
 		var r := _n_shape.get_noise_2d(x * 0.6, z * 0.6) * 0.5 + 0.5
-		h += fw * (r * r * 3.5 + n * 1.5)
-	# quarry: flat-ish floor ringed by terraced cliffs, open towards the village
-	var qc: Vector3 = Layout.QUARRY.center
-	var qr: float = Layout.QUARRY.radius
-	var qv := Vector2(x - qc.x, z - qc.z)
-	var q := qv.length() / qr
-	if q < 2.0:
-		var to_village := Vector2(-qc.x, -qc.z).normalized()
-		var a := qv.normalized().dot(to_village) if q > 0.01 else 0.0
-		var open := smoothstep(0.35, 0.8, a)
-		var rn := _n_ridge.get_noise_2d(x * 1.7, z * 1.7)
-		var floor_h := 1.4 + dn * 0.25 + n * 0.4
-		var wall := 17.0 * smoothstep(0.66, 0.98, q + rn * 0.05) * (1.0 - open) * (1.0 - smoothstep(1.35, 1.9, q))
-		wall += absf(rn) * 2.0 * smoothstep(0.7, 1.0, q) * (1.0 - open)
-		var t := wall / 3.4
-		wall = (floor(t) + smoothstep(0.25, 0.75, t - floor(t))) * 3.4
-		var hq := floor_h + wall
-		var wq := 1.0 - smoothstep(1.3, 1.95, q)
-		h = lerpf(h, hq, wq)
+		h += rocky * (r * r * 4.0 + n * 1.2)
+	# groves sit on slightly raised, knolly ground (trees on little rises read well)
+	var gw := WorldPlacement.grove_at(x, z)
+	if gw > 0.05:
+		var r2 := _n_shape.get_noise_2d(x * 0.6 + 31.0, z * 0.6) * 0.5 + 0.5
+		h += gw * r2 * r2 * 1.6
 	# mountain rim (rounded square)
 	var ax := absf(x)
 	var az := absf(z)
@@ -280,6 +297,8 @@ func _height(x: float, z: float, wsd: float, i := -1) -> float:
 			var maxd := LAKE_DEPTH if _lake_dist(x, z) < Layout.LAKE.radius * 1.25 else RIVER_DEPTH
 			if WorldFeatures.pond_sd(x, z, _n_shape) < 0.5:
 				maxd = 1.3
+			if i >= 0 and stream_mask.size() > i and stream_mask[i] == 1:
+				maxd = WorldFeatures.STREAM_DEPTH
 			# gentle first metres in the lake (wading shelf, wide turquoise shallows); rivers and ponds keep the steeper bed
 			var fall := 0.16 if maxd == LAKE_DEPTH else 0.35
 			target = Layout.WATER_Y - 0.05 - maxd * (1.0 - exp(wsd * fall))
@@ -581,9 +600,11 @@ func height_at(x: float, z: float) -> float:
 	var h01 := heights[i + N]
 	return h00 + (h11 - h01) * tx + (h01 - h00) * tz
 
-## SPEC v32 / CLIMBING_PITCH 4.2: per-sample climbable flag (1 = climbable rock). A sample is climbable where the slope is
-## 50 deg or more AND it is rock: a landform cliff face (WorldLandforms), the quarry, the mountain rim or the waterfall cliff.
-## Steep grass banks stay walk-or-slide. The climb probe reads `climbable_at` (a lookup, no maths per frame).
+## SPEC v36.1 (owner): the natural landscape is climbable by default: any terrain sample at 50 deg or steeper (cliffs, rock
+## shelves, outcrop rims, steep hill and mountain slopes up to the soft boundary, gorge walls). Under 50 deg you just walk.
+## Opt-outs on terrain: water (lake, river, streams, ponds, banks under water) and the waterfall curtain.
+## (Buildings, walls, fences, trees, props, bridges and piers are never climbable; that is the colliders' side.)
+## The climb probe reads `climbable_at` (a lookup, no maths per frame).
 var climb := PackedByteArray()
 const CLIMB_MIN_GRAD := 1.19          # tan(50 deg)
 
@@ -598,17 +619,44 @@ func _build_climb() -> void:
 			var gz := (heights[k + N] - heights[k - N]) * 0.5 / CELL
 			if gx * gx + gz * gz < CLIMB_MIN_GRAD * CLIMB_MIN_GRAD:
 				continue
+			if river_sd[k] < 0.5 or heights[k] < Layout.WATER_Y + 0.2:
+				continue
 			var x := -EXTENT + ix * CELL
 			var z := -EXTENT + iz * CELL
-			var rock := masks[k].a > 0.5 or WorldLandforms.climbable_at(x, z)
-			if not rock:
-				var dd := pow(pow(absf(x), 6.0) + pow(absf(z), 6.0), 1.0 / 6.0)
-				rock = dd > 352.0 or Vector2(x, z).distance_to(fx) < 40.0
-			if rock:
-				climb[k] = 1
+			if Vector2(x, z).distance_to(fx) < 7.0:          # the waterfall curtain itself
+				continue
+			climb[k] = 1
 
 func climbable_at(x: float, z: float) -> bool:
 	return climb.size() == N * N and climb[_idx(x, z)] == 1
+
+var _rocky := PackedFloat32Array()
+
+## 0..1 rocky ground (outcrops, boulder fields), stamped once on a 4 m grid.
+func _rocky_w(x: float, z: float) -> float:
+	if _rocky.is_empty():
+		_rocky.resize(200 * 200)
+		_rocky.fill(0.0)
+		var shapes: Array = []
+		for o in WorldLandforms.OUTCROPS:
+			shapes.append([o[0], float(o[1]) * 0.9, float(o[1]) + 5.0, 1.0])
+		for b in WorldLandforms.BOULDER_FIELDS:
+			shapes.append([b[0], float(b[1]) * 0.6, float(b[1]) + 4.0, 0.7])
+		for sh in shapes:
+			var c: Vector2 = sh[0]
+			var r1: float = sh[2]
+			for j in range(clampi(int((c.y - r1 + 400.0) / 4.0), 0, 199), clampi(int((c.y + r1 + 400.0) / 4.0), 0, 199) + 1):
+				for i in range(clampi(int((c.x - r1 + 400.0) / 4.0), 0, 199), clampi(int((c.x + r1 + 400.0) / 4.0), 0, 199) + 1):
+					var d := Vector2(-400.0 + (i + 0.5) * 4.0, -400.0 + (j + 0.5) * 4.0).distance_to(c)
+					var k := j * 200 + i
+					_rocky[k] = maxf(_rocky[k], float(sh[3]) * (1.0 - smoothstep(float(sh[1]), r1, d)))
+	var fx := clampf((x + 400.0) / 4.0 - 0.5, 0.0, 198.999)
+	var fz := clampf((z + 400.0) / 4.0 - 0.5, 0.0, 198.999)
+	var i0 := int(fx)
+	var j0 := int(fz)
+	var a := lerpf(_rocky[j0 * 200 + i0], _rocky[j0 * 200 + i0 + 1], fx - i0)
+	var b := lerpf(_rocky[(j0 + 1) * 200 + i0], _rocky[(j0 + 1) * 200 + i0 + 1], fx - i0)
+	return lerpf(a, b, fz - j0)
 
 func normal_at(x: float, z: float) -> Vector3:
 	var e := 0.75

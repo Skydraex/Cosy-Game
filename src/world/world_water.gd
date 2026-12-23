@@ -47,7 +47,15 @@ func build(p_gen: TerrainGen) -> void:
 	material.set_shader_parameter("disturb", _disturb)
 	# bounds: lake + river corridor, then each pond
 	_build_area(Vector2(-400, 120), Vector2(448, 448))     # SPEC v31 (World): lake + river on the 800 m map
-	for pd in WorldFeatures.PONDS:
+	# SPEC v33 (World): stream channels get water too (one box per stream)
+	for st in WorldFeatures.STREAMS:
+		var lo := Vector2(INF, INF)
+		var hi := Vector2(-INF, -INF)
+		for q in st:
+			lo = Vector2(minf(lo.x, q.x), minf(lo.y, q.y))
+			hi = Vector2(maxf(hi.x, q.x), maxf(hi.y, q.y))
+		_build_area((lo - Vector2(8, 8)).snapped(Vector2(STEP, STEP)), (hi + Vector2(8, 8)).snapped(Vector2(STEP, STEP)))
+	for pd in WorldFeatures.all_ponds():
 		var c: Vector2 = pd[0]
 		var r: float = pd[1] * 1.4 + 4.0
 		_build_area((c - Vector2(r, r)).snapped(Vector2(STEP, STEP)), (c + Vector2(r, r)).snapped(Vector2(STEP, STEP)))

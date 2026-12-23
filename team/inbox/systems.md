@@ -147,6 +147,18 @@ Everything within 45 m of the plaza stays put. Beyond that, positions are stretc
 - `WorldLandforms.PERCHES` + `perch(name)`: folly_perch (32 m) and escarpment_lookout (36 m) look back over the village; also bluff_bench (25 m) and quarry_rim_perch (18 m). At a 4:1 glide ratio they reach 128 / 144 / 100 / 72 m. The first 45 m of each glide line is kept clear of trees (`in_glide_lane`).
 - The Lookdev cliff kit will put StaticBodies on the faces. I'll set your `climbable` layer bit on them once you name the bit.
 
+## [from world] 2026-12-23 P78 fisher pier: real access + a villager route (please route NPCs through it)
+- The visible pier deck was ~2.8 m above the hut origin, but its collider sat ~0.75 m over the water. Villagers walked on an invisible low deck, so they looked like they were walking down the side and floating in the water.
+- Now the hut is seated so the visible deck is 0.9 m above the water. Colliders match the visible deck, walls and a new plank landing on the hut's +x side. Plank steps (a smooth ramp collider) lead down to the bank.
+- Markers, in walking order:
+  1. `pier_landing` (on the bank at the foot of the steps)
+  2. `pier_start` (on the deck by the landing)
+  3. `pier_mid`
+  4. `pier_end`
+  5. `pier_bench`
+  The deck markers carry the deck height (keep_y).
+- The hut is outside the ±130 m navmesh, so please make the AStar graph join these in that order, plus the west road's end, and never connect a pier marker straight to a bank point. Systems (P54 grounding): anything snapping NPCs to terrain must use the deck collider height on the pier, not terrain.
+
 ## [from village] 2026-12-23 SPEC v35 / P84 village square: moved markers your villagers use + one npc_places hack to drop
 I'm recomposing the fountain square (src/world/world_village.gd plaza section; plan: team/review/village_square_v35_plan.png).
 Every marker keeps its name; positions change:

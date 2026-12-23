@@ -35,6 +35,18 @@ const STAIR_B := Vector2(222.6, 43.8)          # top (outside, behind the hedge)
 const CLEARINGS := {"grand_oak_glade": [Vector2(-75.6, -183.5), 12.0], "fairy_glade": [Vector2(-194.5, -134.6), 6.0]}
 
 const PONDS := [[Vector2(-197.2, -76.7), 8.0], [Vector2(96.8, 138.2), 6.0], [Vector2(233.2, 221.4), 7.0], [Vector2(-30, 70), 7.5]]   # last: garden pond on a retired plot (v12)
+## SPEC v33: more ponds spread over the map (fishing and forage away from the lake)
+const PONDS_V33 := [[Vector2(-40, -185), 9.0], [Vector2(185, -70), 7.0], [Vector2(-120, -300), 6.0], [Vector2(300, -160), 7.0], [Vector2(-280, 120), 6.0]]
+## SPEC v33: lowland streams (water level, shallow, 3-4 m wide) linking ponds, the river and the lake. None crosses a road.
+const STREAMS := [
+	[Vector2(30, -300), Vector2(14, -262), Vector2(-6, -222), Vector2(-32, -192)],                     # north ridge foot -> pond
+	[Vector2(330, -22), Vector2(292, -40), Vector2(240, -58), Vector2(192, -68)],                      # escarpment foot -> pond
+	[Vector2(97, 138), Vector2(84, 186), Vector2(64, 236), Vector2(44, 282)],                          # pond -> river
+	[Vector2(-110, 150), Vector2(-128, 194), Vector2(-148, 236), Vector2(-152, 256)],                  # spring -> river
+	[Vector2(-322, 10), Vector2(-302, 62), Vector2(-282, 114), Vector2(-272, 150), Vector2(-262, 174)], # west bluffs foot -> pond -> lake
+]
+const STREAM_HW := 1.8
+const STREAM_DEPTH := 0.6
 
 # ------------------------------------------------------------------------------------------ terrain
 static func _seg_dist(p: Vector2, a: Vector2, b: Vector2) -> Array:
@@ -43,9 +55,12 @@ static func _seg_dist(p: Vector2, a: Vector2, b: Vector2) -> Array:
 	return [p.distance_to(a + ab * t), t]
 
 ## Signed distance to pond water (negative inside), for TerrainGen's water carve.
+static func all_ponds() -> Array:
+	return PONDS + PONDS_V33
+
 static func pond_sd(x: float, z: float, noise: FastNoiseLite) -> float:
 	var best := 1.0e6
-	for pd in PONDS:
+	for pd in all_ponds():
 		var c: Vector2 = pd[0]
 		var d := Vector2(x, z).distance_to(c)
 		if d > pd[1] + 50.0:

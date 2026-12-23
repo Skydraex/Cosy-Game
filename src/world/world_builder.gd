@@ -27,50 +27,78 @@ func _ready() -> void:
 	add_to_group("world")
 	_ensure_built()
 
+## Perf P32: set true before add_child (WorldRoot does) to spread the build over frames behind the loading screen.
+## Terrain data, spawns and the public API are ready at once either way; meshes, water, scenery, village and nav follow
+## one stage per frame, then `built` fires and `is_built` is true. Tests and tools keep the old one-frame build.
+var async_build := false
+var is_built := false
+signal built
+signal build_progress(fraction: float, stage: String)
+
 func _ensure_built() -> void:
 	if _built:
 		return
 	_built = true
-	var t0 := Time.get_ticks_msec()
 	gen = TerrainGen.new()
 	gen.generate()
-	var t1 := Time.get_ticks_msec()
 	spawns = WorldSpawns.new(gen)
 	spawns.generate()
-	var t2 := Time.get_ticks_msec()
+	if async_build and is_inside_tree():
+		_build_rest_async.call_deferred()
+		return
+	for st in STAGES:
+		call(st)
+	_finish_build()
 
+const STAGES := ["_stage_terrain", "_stage_water", "_stage_scenery", "_stage_fx", "_stage_nav"]
+
+func _build_rest_async() -> void:
+	for k in STAGES.size():
+		build_progress.emit(float(k) / STAGES.size(), STAGES[k])
+		await get_tree().process_frame
+		call(STAGES[k])
+	await get_tree().process_frame
+	_finish_build()
+
+func _stage_terrain() -> void:
 	terrain = TerrainChunks.new()
 	add_child(terrain)
 	terrain.build(gen)
-	var t3 := Time.get_ticks_msec()
-
 	sky = SkyCycle.new()
 	add_child(sky)
 
+func _stage_water() -> void:
 	water = WorldWater.new()
 	add_child(water)
 	water.build(gen)
 
+func _stage_scenery() -> void:
 	scenery = WorldScenery.new()
 	add_child(scenery)
 	scenery.build(gen, spawns, sky)
-	var t4 := Time.get_ticks_msec()
 
+func _stage_fx() -> void:
 	var fx := WorldFx.new()
 	add_child(fx)
 	fx.setup(gen, sky)
-
 	_build_edge_walls()
 	_build_grade()
 	_build_markers()
 	_build_player_light()
+
+func _stage_nav() -> void:
 	_build_navigation()
+
+func _finish_build() -> void:
 	var perf: Node = preload("res://src/perf/world_perf.gd").new()      # Performance v0.2.1 (src/perf/): walk-in building HLOD proxies, prop distance fade
 	perf.name = "WorldPerf"
 	add_child(perf)
 	perf.tune(self)
+	is_built = true
+	build_progress.emit(1.0, "done")
+	built.emit()
 	if OS.is_debug_build() and OS.get_cmdline_user_args().has("--world-timing"):
-		print("[world] terrain %d ms, spawns %d ms, mesh %d ms, scenery %d ms, static mem %d MB" % [t1 - t0, t2 - t1, t3 - t2, t4 - t3, OS.get_static_memory_usage() / 1048576])
+		print("[world] static mem %d MB" % (OS.get_static_memory_usage() / 1048576))
 		var counts := {}
 		for mmi in find_children("*", "MultiMeshInstance3D", true, false):
 			counts["mm_instances"] = counts.get("mm_instances", 0) + (mmi as MultiMeshInstance3D).multimesh.instance_count
@@ -176,7 +204,8 @@ func _build_markers() -> void:
 	_m("wardrobe", Layout.WARDROBE.x - 1.5, Layout.WARDROBE.z)
 	_m("workbench", Layout.WORKBENCH.x + 1.5, Layout.WORKBENCH.z)
 	_m("cooking_station", Layout.COOKING.x + 1.5, Layout.COOKING.z)
-	_m("notice_board", Layout.NOTICE_BOARD.x, Layout.NOTICE_BOARD.z - 1.8)
+	var nb_front := Layout.NOTICE_BOARD - Layout.NOTICE_BOARD.normalized() * 1.8     # in front of the board (it faces the fountain)
+	_m("notice_board", nb_front.x, nb_front.z)
 	var v := scenery.village
 	for k in v.markers:
 		_markers[k] = v.markers[k]
@@ -208,7 +237,7 @@ func _build_markers() -> void:
 	_m("forest_gate", fp[fp.size() - 2].x, fp[fp.size() - 2].y)
 	var qp: Array = paths["quarry"]
 	_m("quarry_entrance", qp[qp.size() - 2].x, qp[qp.size() - 2].y)
-	_m("meadow_hill", Layout.MEADOW.center.x - 6.0, Layout.MEADOW.center.z - 6.0)
+	_m("meadow_hill", 196.0, 176.0)                     # v33: a flower patch on the sunny south-east rise (name kept for events)
 	_m("windmill_field", 52, -2)
 	var pond_names := ["pond_forest", "pond_village", "pond_meadow", "pond_garden"]
 	for i in WorldFeatures.PONDS.size():
@@ -216,6 +245,9 @@ func _build_markers() -> void:
 		var pr: float = WorldFeatures.PONDS[i][1]
 		_m("pond_%d" % (i + 1), pc.x + pr + 2.0, pc.y)
 		_markers[pond_names[i]] = _markers["pond_%d" % (i + 1)]
+	for i in WorldFeatures.PONDS_V33.size():      # v33 ponds: pond_5 .. pond_9
+		var qc: Vector2 = WorldFeatures.PONDS_V33[i][0]
+		_m("pond_%d" % (WorldFeatures.PONDS.size() + i + 1), qc.x + float(WorldFeatures.PONDS_V33[i][1]) + 2.0, qc.y)
 	_m("secret_tunnel_entrance", WorldFeatures.TUNNEL_B.x, WorldFeatures.TUNNEL_B.y)
 	_markers["secret_hill_tunnel"] = _markers["secret_tunnel_entrance"]
 	_m("secret_glade", WorldFeatures.GLADE.x + 3.0, WorldFeatures.GLADE.z)
@@ -235,7 +267,7 @@ func _build_markers() -> void:
 		_m(k, cc.x, cc.y)
 	_markers["golden_shoal"] = Vector3(Layout.LAKE.center.x, Layout.WATER_Y, Layout.LAKE.center.z)
 	_m("caravan_spot", 17, -17)
-	_m("quarry_floor", Layout.QUARRY.center.x - 8.0, Layout.QUARRY.center.z + 8.0)
+	_m("quarry_floor", 175.0, 112.0)                    # v33: no quarry; the boulder field east of the village (name kept)
 	_m("pet_hide_1", WorldVillage.WINDMILL_POS.x + 4.0, WorldVillage.WINDMILL_POS.z - 3.0)
 	_m("pet_hide_2", 44, 37)
 	_m("pet_hide_3", WorldVillage.WELL_POS.x - 2.0, WorldVillage.WELL_POS.z + 2.0)

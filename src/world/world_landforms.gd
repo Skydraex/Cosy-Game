@@ -30,6 +30,50 @@ const PERCHES := {
 	"quarry_rim_perch": [Vector2(230, -287), Vector2(212, -183)],   # over the quarry bowl
 }
 
+## SPEC v33: rocky outcrops spread over the map (rock where rock belongs, no quarry zone): [centre, radius]. A low dome
+## with a steep rock rim (climbable, ore on top for those who climb). Height ~0.55 x radius.
+const OUTCROPS := [[Vector2(-125, -95), 12.0], [Vector2(150, -45), 10.0], [Vector2(-70, 175), 9.0], [Vector2(120, 235), 11.0],
+	[Vector2(-255, -150), 13.0], [Vector2(265, -125), 14.0], [Vector2(-205, 65), 10.0], [Vector2(55, -175), 11.0],
+	[Vector2(285, 275), 9.0], [Vector2(-300, -260), 12.0], [Vector2(200, 40), 8.0], [Vector2(-150, 300), 10.0],
+	[Vector2(0, -140), 9.0], [Vector2(-150, -25), 8.0], [Vector2(115, 115), 8.0], [Vector2(-115, 130), 7.0]]
+## Boulder fields (flat ground strewn with Props cliff_boulder pieces; low-tier rock nodes): [centre, radius]
+const BOULDER_FIELDS := [[Vector2(-60, -130), 18.0], [Vector2(-120, -245), 30.0], [Vector2(175, 95), 26.0],
+	[Vector2(-310, 300), 24.0], [Vector2(40, 330), 22.0]]
+
+static func outcrop_h(x: float, z: float) -> float:
+	var p := Vector2(x, z)
+	var h := 0.0
+	for o in OUTCROPS:
+		var r: float = o[1]
+		var d := p.distance_to(o[0])
+		if d < r:
+			# flat-ish top, steep rim (~60 deg), a little lumpy so it is not a perfect cylinder
+			var lump := 0.12 * sin(atan2(z - o[0].y, x - o[0].x) * 3.0 + r)
+			h = maxf(h, r * 0.55 * (1.0 + lump) * (1.0 - smoothstep(r * 0.55, r, d)))
+	return h
+
+static func in_outcrop_rim(x: float, z: float, pad := 0.0) -> bool:
+	var p := Vector2(x, z)
+	for o in OUTCROPS:
+		var d := p.distance_to(o[0])
+		if d > float(o[1]) * 0.5 - pad and d < float(o[1]) + pad:
+			return true
+	return false
+
+static func outcrop_top(x: float, z: float) -> bool:
+	var p := Vector2(x, z)
+	for o in OUTCROPS:
+		if p.distance_to(o[0]) < float(o[1]) * 0.45:
+			return true
+	return false
+
+static func in_boulder_field(x: float, z: float) -> bool:
+	var p := Vector2(x, z)
+	for b in BOULDER_FIELDS:
+		if p.distance_to(b[0]) < float(b[1]):
+			return true
+	return false
+
 static var _bbox := {}
 static var _lens := {}
 
@@ -88,6 +132,7 @@ static func _crest(s: float, total: float, hgt: float) -> float:
 static func shape(x: float, z: float, h: float) -> float:
 	_prep()
 	var p := Vector2(x, z)
+	h += outcrop_h(x, z)
 	for k in BANDS:
 		if not (_bbox[k] as Rect2).has_point(p):
 			continue
@@ -120,6 +165,8 @@ static func shape(x: float, z: float, h: float) -> float:
 static func climbable_at(x: float, z: float) -> bool:
 	_prep()
 	var p := Vector2(x, z)
+	if in_outcrop_rim(x, z):
+		return true
 	for k in BANDS:
 		if not (_bbox[k] as Rect2).has_point(p):
 			continue

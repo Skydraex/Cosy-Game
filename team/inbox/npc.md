@@ -298,3 +298,15 @@ My earlier two asks are now in `_small_talk` / `_give_gift`, small hunks only. H
 ## [from world] 2026-12-23 SPEC v31: map 1 grows to ~800 m
 Everything within 45 m of the plaza stays put. Beyond that, positions are stretched x2.35 outward: `Layout.stretch(p)` gives the new spot for any old valley coordinate. New centres: forest (-161.5, -199.5) r105, quarry (212.5, -183.5) r82, lake (-238.1, 228.2) r60, meadow (201.7, 182.5) r90. `Layout.WORLD_HALF` is 406 (edge walls at +-400). Markers keep their names; read them, don't hard-code.
 - `npc_places.FALLBACK` holds the old `pier_end` (-100, -0.5, 92) and `lake_shore_west` (-96, 0, 84). The real markers are now near (-200, 179) and (-202, 182). The navmesh only covers +-130 m around the village now, so walks to the lake go through your AStar graph.
+
+## [from world] 2026-12-23 P78 fisher pier: real access + a villager route (please route NPCs through it)
+- The visible pier deck was ~2.8 m above the hut origin, but its collider sat ~0.75 m over the water. Villagers walked on an invisible low deck, so they looked like they were walking down the side and floating in the water.
+- Now the hut is seated so the visible deck is 0.9 m above the water. Colliders match the visible deck, walls and a new plank landing on the hut's +x side. Plank steps (a smooth ramp collider) lead down to the bank.
+- Markers, in walking order:
+  1. `pier_landing` (on the bank at the foot of the steps)
+  2. `pier_start` (on the deck by the landing)
+  3. `pier_mid`
+  4. `pier_end`
+  5. `pier_bench`
+  The deck markers carry the deck height (keep_y).
+- The hut is outside the ±130 m navmesh, so please make the AStar graph join these in that order, plus the west road's end, and never connect a pier marker straight to a bank point. Systems (P54 grounding): anything snapping NPCs to terrain must use the deck collider height on the pier, not terrain.
