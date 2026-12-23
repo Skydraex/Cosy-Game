@@ -1080,3 +1080,13 @@ so a look or gift shows the wearer's body-type version (`body_types.json` status
 - **Meadow Robe Trousers** (long_skirt): wide-leg flowing trousers with banded waist and hems.
 Shown on slim_m, sturdy_m and elder_m; last row is the feminine apron dress for comparison. The body-type fit test (no bust shape on masculine
 tops) and my fit test pass on all of them. Also: Brann, Fennick, Barnaby and Orrin now use the masculine bodies.
+
+## [review request] UI AD round 76 fixes — FORWARD+ 1600x900 (farm_iso)
+team/review/ui_v022_r2_fp_1600x900_{hud,character,skills,wardrobe}.jpg
+1 level-up = small centred HUD card (badge, "LEVEL UP", skill + level, one-shot progress line, 4 tiny twinkles; no ribbon/confetti/outline).
+2 chat = 3 px outline on a soft dark strip per line. 3 compass = cream HUD card, ink ticks, berry N (Content's file, small hunk, agreed).
+4 clock weather badge hidden when no Weather system (the empty circle was farm_iso having no Weather); minimap "Hearthvale Village · Grid KK".
+5 one locked block "2 more rows · Pack upgrades at Pennywhistle Provisions"; K opens a Skills page (skill list + detail: level, XP, how to
+train, level unlocks). 6 wardrobe tabs on one line, green only on "Wear this look", saved outfits get a full row (name + actions below).
+7 HUD cards (clock, feed, XP, prompt, toasts, hotbar, compass, level card): 1 px warm-brown border + deeper soft shadow.
+Body tab now lists Masculine/Feminine (Body lead's work) with Slim/Sturdy/Elder builds.
