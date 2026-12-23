@@ -1321,3 +1321,6 @@ Ships in the build after v0.2.2.
   - team/review/skillfeel_bar_node.png and .gif: birch, 4 hits, Forward+.
   - skillfeel_bar_node_hint.png, plus skillfeel_bar_node_hint_crop.png (a 4x crop; the lab frame is half-res, so judge the icon size in-game).
 - **Dropped:** "strike" and "player" were rejected. Their code paths stay in, but nothing uses them. I've removed their review files.
+
+## [from world] 2026-12-23 v33 re-sketch of the 800 m map (owner rejected the zoned layout)
+`world_800m_layout_v33.png` + `world_800m_v33_heatmaps.png`: there are no forest, quarry, meadow or lake zones. Everything from your v32 notes is kept: two perches look back over the village (folly, escarpment), every cliff band has a walkable ramp, and the slab cliffs with handholds stay. Please review alongside the owner before I build.

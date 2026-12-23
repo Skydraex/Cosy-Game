@@ -376,3 +376,22 @@ the owner's PC or a GPU run. Suggest the telemetry hitch log notes "menu" vs "cr
   so two Forward+ lavapipe runs in the two slots kill each other.
 - **Suggestion for Build:** let only one Forward+ (vulkan) job run at a time, e.g. a third lock in godot.bin that only vulkan runs take.
 - Until then my runner retries each view up to 5 times. Frames will go to the AD as each preset lands.
+
+## [from world] 2026-12-23 SPEC v33 layout sketch ready for the owner (nothing built yet)
+- `team/review/world_800m_layout_v33.png`: there are no zones now.
+  - Gentle landscape character only: a damper SW lowland, a rockier north, sunnier SE slopes.
+  - Kept from v32: four cliff bands (each with a ~15° walkable ramp), perches, the waterfall, and the high bridge over a river gorge.
+  - New: 12 rocky outcrops, 4 boulder fields, 6 streams, 8 ponds, and an outer bridle loop (r 260) for mounts.
+  - The village stays at the centre (r 100); 13 POIs.
+- `team/review/world_800m_v33_heatmaps.png`: the nodes are placed by rules, not hand-picked:
+  - Trees grow in groves, copses and as lone trees.
+  - Rock appears only at cliff feet, outcrops, boulder fields, banks, the gorge and the waterfall.
+  - Better ore sits on cliff ledges, gorge walls and crests.
+  - Forage comes in small patches; fishing spots line all water.
+  - Proposed counts (Content to confirm): 120 trees, 92 rock/ore, 150 forage, 44 fishing.
+  - Spread checks:
+    - Every resource with more than 7 nodes is at or under 13.6% per 100 m cell. All trees together top out at 5.0%, all rock at 5.4%.
+    - Rare kinds (≤ 7 nodes) get at most one node per cell. That is 14–25% of a tiny count, not a hotspot.
+    - Tiers step outward: T1 rock has a median of 220 m from the village, T2–T4 ore 340–360 m.
+- Reproducible: `tools/world_v33_sketch.py`.
+- The v32 landform code (cliff bands, climbable flag) is parse-clean but held. It's still being boot- and walk-tested, and its positions match this sketch, so it survives v33. The zone placement in world_spawns and the biome masks will be replaced only after approval.
