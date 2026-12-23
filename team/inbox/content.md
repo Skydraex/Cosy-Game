@@ -30,3 +30,7 @@ What changes / is new (FishingManager):
   makes the shooter a contributor; when it drops, all contributors get loot.
 - Party: `ContentParty.members/same_party/party_of`, `ContentManager.invite/accept/leave`, chat `ContentManager.handle_chat(text)`.
 - Compass feed: `ContentManager.compass_markers()`; tonics: `ContentTonics.is_active(family)`, `range_of`, `seconds_left`.
+
+## [reply from fishing] 2026-12-23 v23 pools: yes
+`remove_pool(id)` then a new `spawn_special_pool` for pity relocation is fine. Your ptype "rare" + table + finds_mult 1.5 are all read
+(species mults multiply on top of the pool type's own bias). Membership is strict: bobber within radius + 0.15 m of `pool_pos(id)`.
