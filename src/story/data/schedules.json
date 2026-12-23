@@ -77,10 +77,15 @@
     },
     {
      "at": 18.0,
+     "place": "well",
+     "do": "idle",
+     "activity": "fetch_water"
+    },
+    {
+     "at": 19.0,
      "place": "tavern_seat_8",
      "do": "eat",
-     "activity": "eat",
-     "bubble": "Somebody else's cooking. Bliss."
+     "activity": "supper"
     },
     {
      "at": 20.5,
@@ -224,10 +229,23 @@
      "activity": "bank_fire"
     },
     {
+     "at": 18.4,
+     "place": "hearth_warm",
+     "do": "idle",
+     "activity": "warm_hands",
+     "bubble": "Nothing like a proper fire."
+    },
+    {
      "at": 19.0,
      "place": "tavern_stool_1",
      "do": "sit",
      "activity": "drink"
+    },
+    {
+     "at": 21.2,
+     "place": "hearth_warm",
+     "do": "idle",
+     "activity": "warm_hands"
     },
     {
      "at": 22.0,
@@ -359,10 +377,28 @@
      "bubble": "That poppy is EXACTLY the red I need."
     },
     {
-     "at": 18.5,
+     "at": 18.4,
+     "place": "square_chat_a",
+     "do": "chat",
+     "activity": "chat"
+    },
+    {
+     "at": 19.25,
      "place": "tavern_dice_2",
      "do": "sit",
-     "activity": "gossip"
+     "activity": "dice"
+    },
+    {
+     "at": 21.0,
+     "place": "square_chat_a",
+     "do": "chat",
+     "activity": "chat"
+    },
+    {
+     "at": 22.0,
+     "place": "tavern_dice_2",
+     "do": "sit",
+     "activity": "dice"
     },
     {
      "at": 23.0,
@@ -769,10 +805,17 @@
      "activity": "garden"
     },
     {
-     "at": 13.0,
+     "at": 12.75,
+     "place": "notice_board",
+     "do": "idle",
+     "activity": "read",
+     "bubble": "Ooh, a new notice!"
+    },
+    {
+     "at": 13.25,
      "place": "picnic_lawn",
      "do": "eat",
-     "activity": "eat_outside"
+     "activity": "picnic"
     },
     {
      "at": 14.0,
@@ -959,6 +1002,18 @@
      "activity": "play_games"
     },
     {
+     "at": 21.0,
+     "place": "square_chat_b",
+     "do": "chat",
+     "activity": "chat"
+    },
+    {
+     "at": 22.0,
+     "place": "tavern_dice_1",
+     "do": "sit",
+     "activity": "dice"
+    },
+    {
      "at": 23.0,
      "place": "home_rowan",
      "do": "sleep",
@@ -1106,7 +1161,13 @@
      "activity": "catalogue"
     },
     {
-     "at": 18.0,
+     "at": 18.4,
+     "place": "square_chat_b",
+     "do": "chat",
+     "activity": "chat"
+    },
+    {
+     "at": 19.2,
      "place": "tavern_seat_7",
      "do": "eat",
      "activity": "supper"
@@ -1232,6 +1293,12 @@
      "place": "bakery_counter",
      "do": "eat",
      "activity": "lunch"
+    },
+    {
+     "at": 12.75,
+     "place": "tree_bench",
+     "do": "sit",
+     "activity": "sit"
     },
     {
      "at": 13.5,

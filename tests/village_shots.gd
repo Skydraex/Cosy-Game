@@ -8,7 +8,7 @@ extends SceneTree
 ## Output: <vout>/<prefix><view>_<hour>.png
 const VIEWS := {
 	# eye level (1.7 m) from the ring walk round the fountain dais, framing the square's wedges
-	"south": [Vector3(-2.0, 1.75, 26.5), Vector3(0.0, 2.4, 0.0)],    # arrival street -> fountain + library tower (AD r87: nothing in front)
+	"south": [Vector3(-1.8, 1.75, 22.8), Vector3(0.0, 2.6, 0.0)],     # (AD r92: past the end of the dirt road, onto the paving edge)    # arrival street -> fountain + library tower (AD r87: nothing in front)
 	"bakery": [Vector3(-8.3, 1.7, 4.8), Vector3(7.0, 1.2, 13.5)],    # SE: notice board, bakery door, community board
 	"hearth": [Vector3(4.8, 1.7, -8.3), Vector3(-5.0, 1.0, -12.4)],  # NW: Great Hearth, Ledger, Help Board (N)
 	"well": [Vector3(0.0, 1.7, 9.6), Vector3(-11.1, 1.0, 6.7)],      # SW: the well nook, florist, west benches
@@ -57,6 +57,14 @@ func _run() -> void:
 	if _arg("vlife", "0") == "1":     # villagers + wildlife push a Forward+ render past the box's 6 GB: opt-in
 		npcs = load("res://src/npc/npc_manager.gd").new()
 		root.add_child(npcs)
+		# memory: each villager is ~80 MB (rig + meshes, more on lavapipe). Spawn only the ones whose schedules bring them
+		# into the square at the shot hours (--vnpcs=a,b,...); the staged spawn hasn't run yet, so trim its queue.
+		var keep := _arg("vnpcs", "").split(",", false)
+		if not keep.is_empty():
+			npcs._spawn_queue = npcs._spawn_queue.filter(func(e): return keep.has(String(e[0].id)))
+			npcs._order = npcs._order.filter(func(id): return keep.has(String(id)))
+		for i in 20:
+			await process_frame
 		var wl = load("res://src/wildlife/wildlife_manager.gd").new()
 		root.add_child(wl)
 	var hp = load("res://src/home/home_plots.gd")

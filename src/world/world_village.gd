@@ -388,6 +388,7 @@ func _night_smoke(nf: float) -> void:
 		cp.color = Color(1, 1, 1, 1).lerp(Color(0.42, 0.44, 0.52, 0.45), smoothstep(0.15, 0.8, nf))
 		cp.scale_amount_min = lerpf(1.0, 0.6, nf)
 		cp.scale_amount_max = cp.scale_amount_min
+		cp.emitting = nf < 0.5           # AD r92: no smoke ribbon across the night sky
 
 ## True when p is within `margin` of any building footprint except the one just placed (the last rect).
 func _near_other_building(p: Vector3, margin: float) -> bool:
@@ -600,7 +601,8 @@ func _bowl_fill(holder: Node3D, dark: Material) -> void:
 	hz.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_flames.add_child(hz)
 	# a thin wisp of smoke
-	var smoke := _smoke_particles(6, Color(0.55, 0.53, 0.52), 0.8)
+	var smoke := _smoke_particles(5, Color(0.55, 0.53, 0.52), 0.45)
+	smoke.lifetime = 3.0
 	smoke.position = Vector3(0, 2.2, 0)
 	_flames.add_child(smoke)
 
@@ -1170,7 +1172,7 @@ func _welcome_board(p: Vector3) -> void:
 	for q in [[Vector3(-0.6, 0, 0.45), "flowers_pink"], [Vector3(0.55, 0, 0.5), "flowers_yellow"]]:
 		var fp: Vector3 = q[0]
 		decor(q[1], fp + Vector3(0, -0.02, 0), _rng.randf() * TAU, false, holder, 0.8)
-		_bloom(holder.to_global(fp) + Vector3(0, 0.55, 0))
+		_bloom(holder.transform * fp + Vector3(0, 0.55, 0))      # (transform math: the village may be built before it is in the tree)
 	sc._add_box(holder.transform, AABB(Vector3(-1.05, 0, -0.1), Vector3(2.1, 1.9, 0.2)), 1.0)
 	_take(p, 1.2)
 
@@ -1223,6 +1225,27 @@ func _ground_variation() -> void:
 			pp.y = gen.height_at(pp.x, pp.z) - 0.03
 			decor("pebbles", pp, float(q[1]), false, _square(), 0.7)
 	_drain_grate(_square(), _polar(118.0, 10.9))
+	# AD r92: small market clusters on the open cobble (seen from the bakery, well and east views), off every walking line
+	for q in [[_polar(105.0, 10.8), 0.3], [_polar(143.5, 10.6), 1.9], [_polar(358.2, 10.4), 4.2]]:
+		_crate_cluster(q[0], q[1])
+
+## A crate with a basket of apples on it, a sack and a bucket beside: about 1.5 m across.
+func _crate_cluster(p: Vector3, yaw: float) -> void:
+	if not _free(p, 0.75):
+		print("[village] crate cluster at ", p, " skipped (not free)")
+		return
+	var g := Node3D.new()
+	g.name = "CrateCluster"
+	g.position = Vector3(p.x, gen.height_at(p.x, p.z), p.z)
+	g.rotation.y = yaw
+	_square().add_child(g)
+	var c := decor("crate_produce", Vector3(-0.25, 0, 0), 0.2, false, g)
+	decor("sack", Vector3(0.48, 0, 0.1), 1.1, false, g)
+	decor("bucket", Vector3(0.4, 0, -0.45), 0.0, false, g, 0.9)
+	if c:
+		decor("basket_apples", Vector3(-0.25, 0.87, 0), 0.6, false, g, 0.7)
+	sc._add_box(g.transform, AABB(Vector3(-0.72, 0, -0.65), Vector3(1.5, 0.9, 1.25)), 1.0)
+	_take(p, 0.75)
 
 func _decal(parent: Node3D, p: Vector3, size: Vector3, tex: Texture2D, yaw: float, alpha: float) -> void:
 	var d := Decal.new()
@@ -1450,22 +1473,17 @@ func _herb_garden() -> void:
 	var to_c := Vector3(0.95, 0, 0.31).normalized()
 	var side := Vector3(to_c.z, 0, -to_c.x)
 	var c := Vector3(-6.5, 0, 20.0)
-	var wood := _toon(Color(0.55, 0.38, 0.24))
-	var soil := _toon(Color(0.36, 0.25, 0.17))
-	var fm := sc._flower_mat()
+	# AD r92: Lookdev's planted raised beds (leafy, full of blooms) instead of bare wooden boxes with stick flowers
 	for k in 3:
 		var bp := c + side * (k - 1) * 2.2
-		var bed := _part(BoxMesh.new(), wood, bp + Vector3(0, 0.25, 0))
-		(bed.mesh as BoxMesh).size = Vector3(1.6, 0.5, 2.6)
-		bed.rotation.y = atan2(to_c.x, to_c.z)
-		var top := _part(BoxMesh.new(), soil, bp + Vector3(0, 0.5, 0))
-		(top.mesh as BoxMesh).size = Vector3(1.4, 0.04, 2.4)
-		top.rotation.y = bed.rotation.y
-		sc._add_box(Transform3D(Basis(Vector3.UP, bed.rotation.y), bp), AABB(Vector3(-0.8, 0, -1.3), Vector3(1.6, 0.6, 2.6)), 1.0)
-		for j in 10:
-			var fp := bp + Vector3(_rng.randf_range(-0.6, 0.6), 0.5, _rng.randf_range(-0.6, 0.6))
-			var col: Color = [Color(0.55, 0.45, 0.95), Color(1, 1, 1), Color(1.0, 0.85, 0.35)][k]
-			sc._add_inst("flower", WorldMeshes.flower(), fm, Transform3D(Basis(Vector3.UP, _rng.randf() * TAU).scaled(Vector3.ONE * 1.3), fp), col, 80.0, false, 32.0)
+		bp.y = gen.height_at(bp.x, bp.z)
+		var yaw := atan2(to_c.x, to_c.z) + PI * 0.5        # the bed's long side runs toward the road
+		if decor("raised_bed" if k != 1 else "raised_bed_warm", bp, yaw, true) == null:
+			var bed := _part(BoxMesh.new(), _toon(Color(0.55, 0.38, 0.24)), bp + Vector3(0, 0.25, 0))
+			(bed.mesh as BoxMesh).size = Vector3(1.6, 0.5, 2.6)
+			bed.rotation.y = yaw - PI * 0.5
+		_take(bp, 1.4)
+		_bloom(bp + Vector3(0, 0.8, 0))
 	_mark("herb_garden", c + to_c * 1.8, atan2(-to_c.x, -to_c.z))
 	sc.spawns.occupy(c.x, 0, c.z, 4.0)
 
@@ -1828,11 +1846,16 @@ func _fishing_hut() -> void:
 		var run := 4.05 - 0.2               # landing edge x 4.05 -> foot x ~6.9
 		var nsteps := maxi(2, ceili(rise / 0.18))
 		for k in nsteps:
-			var t := (k + 0.5) / nsteps
+			var t := float(k + 1) / nsteps          # AD r93: the last tread sits on the sand
 			var tread := MeshInstance3D.new()
 			tread.mesh = WorldMeshes.box(Vector3(run / nsteps + 0.05, 0.12, 1.6), wood)
-			tread.position = Vector3(4.05 + run * t, DECK_TOP - rise * t - 0.06, -2.3)
+			tread.position = Vector3(4.05 + run * (k + 0.5) / nsteps, DECK_TOP - rise * t + 0.06, -2.3)
 			planks.add_child(tread)
+			# a riser block under each tread down to the one below (no open stair floating over the bank)
+			var riser := MeshInstance3D.new()
+			riser.mesh = WorldMeshes.box(Vector3(run / nsteps + 0.05, rise / nsteps, 1.5), wood)
+			riser.position = tread.position - Vector3(0, rise / nsteps * 0.5 + 0.06, 0)
+			planks.add_child(riser)
 		var ramp := CollisionShape3D.new()
 		var rb := BoxShape3D.new()
 		var rlen := Vector2(run + 0.4, rise).length()
@@ -1841,6 +1864,23 @@ func _fishing_hut() -> void:
 		ramp.position = Vector3(4.05 + run * 0.5, DECK_TOP - rise * 0.5 - 0.15, -2.3)
 		ramp.rotation.z = -atan2(rise, run + 0.4)
 		body.add_child(ramp)
+	# AD r93: porch rail round the landing's outer edges (the steps side stays open)
+	for rl in [[Vector3(3.2, 0, -4.05), Vector3(1.7, 0.1, 0.1)], [Vector3(3.2, 0, -0.55), Vector3(1.7, 0.1, 0.1)]]:
+		var rail := MeshInstance3D.new()
+		rail.mesh = WorldMeshes.box(rl[1], wood)
+		rail.position = (rl[0] as Vector3) + Vector3(0, DECK_TOP + 0.95, 0)
+		planks.add_child(rail)
+		var rcs := CollisionShape3D.new()
+		var rbx := BoxShape3D.new()
+		rbx.size = Vector3(1.7, 1.0, 0.15)
+		rcs.shape = rbx
+		rcs.position = (rl[0] as Vector3) + Vector3(0, DECK_TOP + 0.5, 0)
+		body.add_child(rcs)
+		for px: float in [-0.8, 0.8]:
+			var post2 := MeshInstance3D.new()
+			post2.mesh = WorldMeshes.box(Vector3(0.12, 1.0, 0.12), wood)
+			post2.position = (rl[0] as Vector3) + Vector3(px, DECK_TOP + 0.5, 0)
+			planks.add_child(post2)
 	Lookdev.apply(planks, "building")
 	var deck_y := DECK_TOP
 	_mark("pier_end", n.to_global(Vector3(0.3, deck_y + 0.05, -10.2)), atan2(dir.x, dir.y), true)

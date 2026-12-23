@@ -1,7 +1,8 @@
 shader_type spatial;
 // SPEC v35 (AD r87): the Great Hearth's fire. One flame card: a soft teardrop whose edges lick upward (scrolling value
 // noise), white-gold core -> orange -> deep red tips. Y-billboarded so it stays upright; each card has its own seed/speed.
-render_mode blend_mix, unshaded, cull_disabled, depth_draw_never, shadows_disabled;
+// AD r92: additive with soft edges, so the layered cards read as glowing flame, not paper cut-outs
+render_mode blend_add, unshaded, cull_disabled, depth_draw_never, shadows_disabled;
 
 uniform float seed = 0.0;
 uniform float speed = 1.0;
@@ -29,10 +30,11 @@ void fragment() {
 	float sway = (vn(vec2(seed * 3.0, t * 0.7)) - 0.5) * 0.25 * y;
 	float x = (uv.x - 0.5 - sway) * 2.0;
 	float width = mix(0.95, 0.05, pow(y, 0.9)) * (0.75 + 0.5 * n);
-	float body = smoothstep(width, width * 0.35, abs(x));
+	float body = smoothstep(width, width * 0.05, abs(x));
+	body *= body;
 	body *= smoothstep(0.0, 0.12, y) * smoothstep(1.0, 0.55 + 0.35 * n, y);
 	float core_m = smoothstep(0.55, 0.0, abs(x) / max(width, 0.01)) * smoothstep(0.75, 0.1, y);
 	vec3 col = mix(mix(tip.rgb, mid.rgb, smoothstep(0.75, 0.25, y)), core.rgb, core_m);
-	ALBEDO = col * intensity;
-	ALPHA = clamp(body * (0.65 + 0.35 * core_m), 0.0, 1.0);
+	ALBEDO = col * intensity * (0.55 + 0.45 * core_m);
+	ALPHA = clamp(body * (0.55 + 0.45 * core_m), 0.0, 1.0);
 }
