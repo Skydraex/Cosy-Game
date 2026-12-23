@@ -1769,3 +1769,14 @@ windmill moved north of the tailor so its sails read. Night clouds are SkyCycle'
 `team/review/starfall_rune_stones_v1.png` (Forward+, the ring with the approved arch in its gap):
 - The grey cylinders with flat blue bands are replaced by four weathered standing-stone models (1.0 / 1.7 / 2.6 / 3.3 m), in the arch's stone. Each is two to four faceted drums set a little off-true, with chipped edges, a broken slanting top with moss cushions, and moss at the foot.
 - Three carved rune glyphs on the face toward the ring centre glow in the existing night rune colour.
+
+## [review request] render: night sky fix (AD r90/r92), team/review/render_night_sky_before_after.png + render_plaza_night_before_after.png
+- **Sky lab, 21:30 (Forward+, real SkyCycle + RenderDirector + grade):**
+  - Clouds went from ~150–200/255 (it read as dusk) to ~90–100/255, a dim moonlit blue-grey.
+  - The zenith is deep blue with stars, and the moon still reads.
+  - Day is unchanged.
+- **Plaza night (Forward+, HV_HEAVY, player in frame, 21:30, Low preset):**
+  - Before is World's v5 frame (the v0.2.1 look); after is the v26 stack with the fix.
+  - No smoke ribbon: the plaza chimneys are off at night (World), and the smithy smoke darkens and hides (new).
+- **How:** the sky's own energy steps down at night (0.38); lamps and geometry are untouched.
+- High can't be rendered on this box (memory). The owner's own High screenshots are the real check.
