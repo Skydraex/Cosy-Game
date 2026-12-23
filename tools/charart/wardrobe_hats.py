@@ -292,11 +292,85 @@ def straw_hat(H):
     W.one_mat(brim, "primary")
     W.thicken(brim, 0.006 * s, 0.002 * s)
     bow = sphere(P[1][int(n * 0.23)] + np.array([0.0, 0.0, 0.0]) + (P[1][int(n * 0.23)] - H.C) * np.array([0.12, 0.12, 0]), 0.018 * s, "secondary", 12)
-    return W.join([ob, brim, bow], "Hat"), dict(label="Sun Hat", colours={"primary": "Straw", "secondary": "Ribbon"},
+    return W.join([ob, brim, bow], "Hat"), dict(label="Straw Hat", colours={"primary": "Straw", "secondary": "Ribbon"},
                                                  fabric={"primary": "straw", "secondary": "ribbon"})
 
 
-HATS = {"beanie": beanie, "cap": cap, "beret": beret, "straw_hat": straw_hat}
+def _brim(H, P, reach_fn, droop_fn, name="Brim", role="primary", rows=9, thick=0.006):
+    """Brim grid from the crown's lowest ring outwards; reach_fn(az_deg, f) / droop_fn(az_deg, f) in metres (x scale)."""
+    s = H.scale
+    n = P.shape[1]
+    azd = np.linspace(0, 360, n, endpoint=False)
+    rim = P[0]
+    C = np.array([H.C[0], H.C[1], 0.0])
+    d = rim - C
+    d[:, 2] = 0
+    d /= np.linalg.norm(d, axis=1, keepdims=True) + 1e-9
+    B = np.zeros((rows, n, 3))
+    for i in range(rows):
+        f = i / (rows - 1)
+        B[i] = rim + d * (reach_fn(azd, f) * s)[:, None]
+        B[i, :, 2] += droop_fn(azd, f) * s
+    brim = W.grid(name, B, closed_u=True)
+    me = brim.data
+    nn = np.zeros(len(me.polygons) * 3, np.float32)
+    me.polygons.foreach_get("normal", nn)
+    if nn.reshape(-1, 3)[:, 2].mean() < 0:
+        me.flip_normals()
+    W.one_mat(brim, role)
+    W.thicken(brim, thick * s, 0.002 * s)
+    return brim
+
+
+def rain_hat(H):
+    """Sou'wester: soft round crown, short brim at the front, long sloping brim at the back that keeps the rain off the neck."""
+    s = H.scale
+
+    def prof(az, v):
+        return 0.012 * W.sm(v / 0.3) + 0.003
+    ob, P, az, e0 = dome(H, "Hat", drop=0.028, clear=0.003, profile=prof)
+    band_mats(ob, 2)
+    W.thicken(ob, 0.005 * s, 0.0016 * s)
+    back = lambda a: 0.5 - 0.5 * np.cos(np.radians(a))          # 0 at the front, 1 at the back
+    brim = _brim(H, P, lambda a, f: f * (0.035 + 0.055 * back(a)), lambda a, f: -(0.008 + 0.05 * back(a)) * f ** 1.3)
+    return W.join([ob, brim], "Hat"), dict(label="Rain Hat", colours={"primary": "Oilskin", "secondary": "Band"},
+                                            fabric={"primary": "fabric_canvas", "secondary": "fabric_canvas"})
+
+
+def witch_hat(H):
+    """Floppy pointed hat: a band over the pressed hair, a tall cone that bends back at the tip, and a wide soft brim."""
+    s = H.scale
+
+    def prof(az, v):
+        return 0.008 * W.sm(v / 0.3) + 0.003
+    ob, P, az, e0 = dome(H, "Hat", drop=0.026, clear=0.004, profile=prof)
+    band_mats(ob, 3)
+    W.thicken(ob, 0.005 * s, 0.0016 * s)
+    # cone from the ring 60 % up the dome to a tip 26 cm above it, bending back and to one side
+    i0 = int(P.shape[0] * 0.55)
+    base = P[i0]
+    c0 = base.mean(0)
+    rows = 16
+    n = base.shape[0]
+    Q = np.zeros((rows, n, 3))
+    for i in range(rows):
+        f = i / (rows - 1)
+        shrink = (1 - f) ** 1.15
+        bend = np.array([0.025 * s * f ** 2, 0.07 * s * f ** 2.2, 0.0])
+        Q[i] = c0 + (base - c0) * shrink + np.array([0, 0, 0.26 * s * f]) + bend
+        Q[i, :, 2] -= 0.05 * s * f ** 3
+    cone = W.grid("Cone", Q, closed_u=True)
+    W.face_outward(cone, c0 + np.array([0, 0, 0.08 * s]))
+    W.one_mat(cone, "primary")
+    W.thicken(cone, 0.004 * s, 0.0014 * s)
+    tip = sphere(Q[-1].mean(0), 0.012 * s, "primary", 10)
+    brim = _brim(H, P, lambda a, f: f * (0.11 + 0.01 * np.sin(np.radians(a) * 3)),
+                 lambda a, f: -0.03 * f ** 1.8 + 0.01 * f * np.cos(np.radians(a)), rows=11)
+    return W.join([ob, cone, tip, brim], "Hat"), dict(label="Pointed Hat", colours={"primary": "Felt", "secondary": "Band"},
+                                                       fabric={"primary": "fabric_felt", "secondary": "fabric_cotton"})
+
+
+HATS = {"beanie": beanie, "cap": cap, "beret": beret, "straw_hat": straw_hat, "rain_hat": rain_hat, "witch_hat": witch_hat}
 
 
 def hat_uvs(H, ob):

@@ -39,9 +39,16 @@ func reset() -> void:
 	_ready_sim = false
 
 
+## Swing multiplier per garment: heavy cloth (the leather work apron) swings less (AD round 70: it flared out like a cape).
+static func _calm(bone_name: String) -> float:
+	return 0.6 if bone_name.contains("work_apron") else 1.0
+
+
 ## Layers worn over trousers sit further off the leg (work apron, tunic flare), so their hem must clear the trouser leg too.
 static func _extra_clearance(bone_name: String) -> float:
-	return 0.022 if (bone_name.contains("work_apron") or bone_name.contains("tunic")) else 0.0
+	for over in ["work_apron", "tunic", "raincoat", "hooded_cloak"]:
+		if bone_name.contains(over): return 0.022
+	return 0.0
 
 
 var _leg_u := 1.0
@@ -71,7 +78,7 @@ func _setup(sk: Skeleton3D) -> void:
 		var head_r := sk.get_bone_global_rest(i).origin
 		var tip_r := sk.get_bone_global_rest(tip).origin
 		_chains.append({"b1": i, "tip": tip, "len": head_r.distance_to(tip_r), "p": Vector3.ZERO, "prev": Vector3.ZERO,
-			"tip_rest": tip_r, "follow": _leg_follow(sk, tip_r), "extra": _extra_clearance(nm) * _leg_u})
+			"tip_rest": tip_r, "follow": _leg_follow(sk, tip_r), "extra": _extra_clearance(nm) * _leg_u, "calm": _calm(nm)})
 	_acc = 0.0
 	_has_prev = false
 	_ready_sim = not _chains.is_empty()
@@ -177,7 +184,11 @@ func _process_modification() -> void:
 		var cd := (p - head)
 		cd = cd.normalized() if cd.length_squared() > 1e-12 else td
 		var ang := td.angle_to(cd)
-		if ang > max_angle: cd = td.slerp(cd, max_angle / ang).normalized()
+		var calm: float = float(c.calm)
+		if calm < 1.0 and ang > 1e-5:
+			cd = td.slerp(cd, calm).normalized()      # keep only part of the free swing (the leg push below is unchanged)
+			ang = td.angle_to(cd)
+		if ang > max_angle * calm: cd = td.slerp(cd, max_angle * calm / ang).normalized()
 		p = head + cd * L
 		for cp in caps:                      # legs push the hem out (twice: thigh then shin may hand it on)
 			var q := _closest_on_segment(p, cp[0], cp[1])

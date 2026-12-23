@@ -8,25 +8,21 @@ ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)
 V2 = ROOT + "/assets/custom/characters/v2"
 TEX = "res://assets/textures"
 BUILDS = ["slim", "sturdy", "soft", "elder", "child"]
+PLAYER_BUILDS = ["slim", "sturdy", "soft", "elder"]
 
 # What the creator offers, in order. The FIRST entry of top / bottom / shoes is the default outfit.
 # Only pieces that passed the pose audit (tools/charart/wardrobe_check.py) and exist for every body build are listed.
 CREATOR = {
-    "top": ["sweater", "blouse", "tshirt", "apron_dress", "cardigan", "tunic", "overalls", "work_apron"],
-    "bottom": ["trousers", "skirt", "long_skirt", "shorts", "work_trousers"],
+    "top": ["sweater", "blouse", "tshirt", "apron_dress", "cardigan", "tunic", "overalls", "work_apron", "vest_shirt", "raincoat",
+            "hooded_cloak"],
+    "bottom": ["trousers", "skirt", "long_skirt", "shorts", "work_trousers", "bloomers"],
     "shoes": ["ankle_boots", "boots", "slip_ons", "clogs", "slippers", "wellies"],
-    "hat": ["beanie", "cap", "straw_hat", "bandana", "bear_hat", "flower_crown", "beret"],
+    "hat": ["beanie", "cap", "straw_hat", "bandana", "bear_hat", "flower_crown", "beret", "rain_hat", "witch_hat"],
     "acc": ["glasses", "scarf", "satchel", "beard"],
 }
 # Legacy (voxel) pieces kept on disk for NPC looks but not offered: ragged trim / no fit for every build / hair pokes
 # through (hats). See team/inbox/artdirector.md "Wardrobe 1".
-RETIRED = {
-    "top": ["hooded_cloak", "raincoat", "vest_shirt"],
-    "bottom": ["bloomers"],
-    "shoes": [],
-    "hat": ["rain_hat", "witch_hat"],
-    "acc": [],
-}
+RETIRED = {"top": [], "bottom": [], "shoes": [], "hat": [], "acc": []}
 FABRICS = {}
 # uv_scale < 1 = bigger weave than real life: the stylised, chunky knit / weave that still reads at 3 m (AD round 56 #4)
 for f, (ns, rough, uvs) in {"fabric_knit": (1.25, 0.95, 0.45), "fabric_knit_rib": (1.2, 0.95, 0.5), "fabric_linen": (0.9, 0.9, 0.6),
@@ -85,7 +81,8 @@ missing = []
 for slot, ids in CREATOR.items():
     for pid in ids:
         p = parts.get(f"{slot}/{pid}")
-        if p is None or (slot != "acc" and sorted(p["builds"]) != sorted(BUILDS)):
+        # owner (SPEC v15): no child player body, so the creator needs the player builds; the child build is for NPC children
+        if p is None or (slot != "acc" and not set(PLAYER_BUILDS) <= set(p["builds"])):
             missing.append((slot, pid, p and p["builds"]))
 out = {"version": 3, "owner": "wardrobe (tools/charart/wardrobe.py, wardrobe_hats.py, wardrobe_index.py)",
        "notes": "mask zones are in mesh space (Y up); see wardrobe.gd. creator = offered parts in order, first = default.",

@@ -47,6 +47,8 @@ func _look(a: Dictionary) -> CharacterModel:
 	var ap := CharacterModel.default_appearance()
 	for k in a: ap[k] = a[k]
 	m.secondary_motion = true
+	if String(ap.get("body", "")) == "child" and "allow_child" in m:
+		m.set("allow_child", true)          # SPEC v15: the child build is for NPC villagers only
 	m.set_appearance(ap)
 	var got := m.get_appearance()
 	for k in a:
@@ -143,11 +145,23 @@ func _report(tag: String, m: CharacterModel) -> void:
 func _run() -> void:
 	await _wait(0.2)
 	var d := CharacterModel.default_appearance()
-	print("WARDROBE creator default: top=%s legs=%s shoes=%s hat=%s hair=%s" % [d.get("top"), d.get("legs"), d.get("shoes"), d.get("hat"), d.get("hair")])
+	print("WARDROBE creator default: top=%s legs=%s shoes=%s hat=%s acc=%s hair=%s" % [d.get("top"), d.get("legs"), d.get("shoes"), d.get("hat"),
+		d.get("acc"), d.get("hair")])
+	if String(d.get("acc", "none")) != "none" or String(d.get("hat", "none")) != "none":
+		print("WARDROBE FAIL creator default wears an accessory or hat (beard / hat must only appear when chosen)")
+		fails += 1
 	var opts := CharacterModel.get_options()
 	for c in opts.categories:
 		if String(c.id) in ["top", "legs", "shoes", "hat", "acc"]:
 			print("WARDROBE offered ", c.id, ": ", (c.options as Array).map(func(o): return o.id))
+	if args.has("regrow"):
+		var d0 := CharacterModel.default_appearance()
+		print("WARDROBE creator default: acc=%s hat=%s" % [d0.get("acc"), d0.get("hat")])
+		if String(d0.get("acc", "none")) != "none": fails += 1
+		await _regrow()
+		print("WARDROBE ok" if fails == 0 else "WARDROBE FAIL (%d)" % fails)
+		get_tree().quit(0 if fails == 0 else 1)
+		return
 	var BR = load("res://assets/custom/characters/v2/build_retarget.gd")
 	for b in ["sturdy", "elder", "child"]:
 		var wr: Dictionary = BR.worst_roll(CharacterModel._build_rest("slim"), CharacterModel._build_rest(b))
@@ -208,7 +222,7 @@ func _run() -> void:
 		m.queue_free()
 		await get_tree().process_frame
 	# new pieces, slim, idle + run (front), and sway amount on the hanging ones
-	for look in [{"top": "ca_work_apron", "legs": "ca_work_trousers", "acc": "ca_beard", "body": "sturdy"},
+	for look in [{"top": "ca_work_apron", "legs": "ca_work_trousers", "body": "sturdy"},
 			{"top": "ca_overalls", "shoes": "ca_wellies"}, {"top": "ca_cardigan", "legs": "ca_long_skirt"},
 			{"top": "ca_tunic", "legs": "ca_trousers", "hat": "ca_beret"}, {"top": "ca_apron_dress"}]:
 		var m := _look(look)
@@ -256,3 +270,40 @@ func _run() -> void:
 				m.free()
 	print("WARDROBE ok" if fails == 0 else "WARDROBE FAIL (%d)" % fails)
 	get_tree().quit(0 if fails == 0 else 1)
+
+
+## Regrown pieces (wardrobe_4): vest, raincoat, cloak, bloomers, rain hat, pointed hat on every body build (child = NPC
+## children only), idle front, mid-run front and behind; the cloth spring's swing is printed for the swaying ones.
+func _regrow() -> void:
+	var looks := [
+		["vest", {"top": "ca_vest_shirt", "legs": "ca_trousers", "top_color": "#6b4632", "top_color2": "#f2e6c8", "legs_color": "#3d3d44"}],
+		["raincoat", {"top": "ca_raincoat", "legs": "ca_trousers", "shoes": "ca_wellies", "hat": "ca_rain_hat", "top_color": "#e8b33a",
+			"top_color2": "#6b4632", "hat_color": "#e8b33a", "shoes_color": "#2f5e3a"}],
+		["cloak", {"top": "ca_hooded_cloak", "legs": "ca_bloomers", "top_color": "#5f3c7a", "top_color2": "#f2e6c8", "legs_color": "#8a5a3c",
+			"legs_color2": "#f2e6c8"}],
+		["bloomers", {"top": "ca_blouse", "legs": "ca_bloomers", "hat": "ca_witch_hat", "top_color": "#c8b4ec", "legs_color": "#5f3c7a",
+			"hat_color": "#3d3d5a"}]]
+	for b in ["slim", "sturdy", "elder", "child"]:
+		for l in looks:
+			var a: Dictionary = (l[1] as Dictionary).duplicate()
+			a["body"] = b
+			var m := _look(a)
+			var tag := "%s_%s" % [b, l[0]]
+			_report(tag, m)
+			m.play_locomotion()
+			m.set_locomotion(0.0)
+			await _wait(0.45)
+			await _snap(tag + "_idle", m, false)
+			m.set_locomotion(2.0)
+			var sw := 0.0
+			for _i in 22:
+				await get_tree().process_frame
+				var cs = m.skeleton.get_node_or_null("ClothSpring")
+				if cs: sw = maxf(sw, float(cs.swing_deg))
+			await _snap(tag + "_run", m, false)
+			await _wait(0.2)
+			await _snap(tag + "_run_back", m, true)
+			print("WARDROBE sway %s: %s, max swing %.1f deg" % [tag, "cloth spring on" if m.skeleton.get_node_or_null("ClothSpring") else "no spring", sw])
+			m.queue_free()
+			await get_tree().process_frame
+

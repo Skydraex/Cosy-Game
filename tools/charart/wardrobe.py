@@ -898,7 +898,7 @@ def _tee_shell(cx, name, hem, sl, drop=0.04, loose=1.0, col_w=0.016, cuff_w=0.02
         t = np.full(len(co), (0.012 + extra_t) * k)
         t += 0.010 * k * loose * np.exp(-((co[:, 2] - cx.waist_z) / (0.12 * k)) ** 2) * (x < cx.sx)
         t += 0.008 * k * sm((x - cx.sx) / (0.10 * k))
-        t += 0.012 * k * sm((hem + 0.10 * k - co[:, 2]) / (0.10 * k)) * (x < cx.sx + 0.02)
+        t += 0.016 * k * sm((hem + 0.10 * k - co[:, 2]) / (0.10 * k)) * (x < cx.sx + 0.02)
         return t
     snaps = [((0, 0, hem), (0, 0, 1))] + [(c["co"], c["no"]) for c in sleeve_cut(cx, sl)] + [(nc["co"], nc["no"])]
     fit_off_body(cx, ob, tfun, iters=14, snaps=snaps)
@@ -1130,6 +1130,250 @@ def shoe_wellies(cx):
                       fabric={"primary": "fabric_felt", "secondary": "fabric_felt"})
 
 
+# ====================================================================== regrowth 2: vest, raincoat, cloak, bloomers
+def _open_front_shell(cx, name, hem, sl, t_base, wv0, wv1, drop=0.02, rib=0.0, cuff_w=0.0, purge_v=True):
+    """Shell with an open front (strip |x| < w(z), w from wv0 at the hem to wv1 at the neck) and sleeves cut at sl.
+    Returns (ob, neck cut). Trim band predicates are the caller's (rest space)."""
+    L, k = cx.L, cx.k
+    nc = neck_cut(cx, drop=drop, dz=0.004, width=0.01)
+    cuts = [dict(co=(0, 0, hem), no=(0, 0, -1)), nc] + sleeve_cut(cx, sl)
+    for sgn in (1, -1):
+        slope = (wv1 - wv0) / (nc["co"][2] - hem)
+        cuts.append(dict(co=np.array([sgn * wv0, 0.0, hem]), no=unit([-sgn, 0.0, slope]),
+                         within=(lambda c, sgn=sgn: c[1] < cx.cy and c[0] * sgn >= -1e-4)))
+    loops = []
+    if rib > 0:
+        loops.append(dict(co=(0, 0, hem + rib), no=(0, 0, -1), clear=False))
+    if cuff_w > 0:
+        for c in sleeve_cut(cx, sl - cuff_w):
+            c["clear"] = False
+            loops.append(c)
+    ob = shell_from_body(cx, name, lambda c: c[2] > hem - 0.05 and c[2] < L["head"][2] and abs(c[0]) < sl + 0.06, cuts + loops)
+
+    def tfun(co):
+        x = np.abs(co[:, 0])
+        t = np.full(len(co), t_base * k)
+        t += 0.008 * k * np.exp(-((co[:, 2] - cx.waist_z) / (0.13 * k)) ** 2) * (x < cx.sx)
+        t += 0.006 * k * sm((x - cx.sx) / (0.08 * k))
+        return t
+    snaps = [((0, 0, hem), (0, 0, 1))] + [(c["co"], c["no"]) for c in sleeve_cut(cx, sl)] + [(nc["co"], nc["no"])]
+    fit_off_body(cx, ob, tfun, iters=16, snaps=snaps)
+    return ob, nc
+
+
+def _front_buttons(cx, hem, z_top, nc, wv0, wv1, role, n=4, r=0.0085, clear=0.031, side=1.0):
+    L, k = cx.L, cx.k
+    out = []
+    for z in np.linspace(hem + 0.05 * k, z_top, n):
+        w = side * (wv0 + (wv1 - wv0) * (z - hem) / (nc["co"][2] - hem) + 0.012 * k)
+        y = cx.front_y(w, z, clear * k)
+        bpy.ops.mesh.primitive_uv_sphere_add(segments=10, ring_count=6, radius=r * k, location=(w, y - 0.002 * k, z))
+        o = bpy.context.active_object
+        o.scale = (1, 0.5, 1)
+        cc.select_only(o)
+        bpy.ops.object.transform_apply(location=False, rotation=False, scale=True)
+        one_mat(o, role)
+        cc.transfer_weights(cx.body, o, cx.arm)
+        out.append(o)
+    return out
+
+
+def top_vest_shirt(cx):
+    """Rolled-sleeve shirt under a buttoned waistcoat with a deep V neck (worn over bottoms)."""
+    L, k = cx.L, cx.k
+    sl = abs(float(L["elbow"][0])) + 0.03 * k
+    shirt, scol, snc = _tee_shell(cx, "Shirt", float(L["hips"][2]) - 0.01 * k, sl, drop=0.05, cuff_w=0.04)
+    set_mats(shirt, lambda c: np.full(len(c), "secondary", dtype=object))
+    thicken(shirt, 0.0035 * k, 0.0011 * k)
+    hem = float(L["hips"][2]) - 0.02 * k
+    wv0, wv1 = 0.004 * k, 0.085 * k
+    vest, nc = _open_front_shell(cx, "Top", hem, cx.sx - 0.01 * k, 0.024, wv0, wv1, drop=0.01)
+    set_mats(vest, lambda c: np.full(len(c), "primary", dtype=object))
+    thicken(vest, 0.005 * k, 0.0016 * k)
+    btn = _front_buttons(cx, hem, float(L["chest"][2]) - 0.02 * k, nc, wv0, wv1, "fixed_brass", n=4, r=0.008, clear=0.032)
+    top = join([vest] + btn, "Top")
+    ncn = unit(snc["no"])
+    cx.mask_box((-(sl - 0.035 * k), None, float(L["hips"][2]) + 0.02 * k), (sl - 0.035 * k, None, None),
+                extra=[plane(snc["co"] - ncn * 0.055 * k, ncn)])
+    return [top, shirt], dict(label="Vest & Shirt", colours={"primary": "Vest", "secondary": "Shirt"},
+                              fabric={"primary": "fabric_felt", "secondary": "fabric_cotton"})
+
+
+def top_raincoat(cx):
+    """Knee-length rain coat: long sleeves, stand collar, toggles down the front, flared skirt that sways (worn over bottoms)."""
+    L, k = cx.L, cx.k
+    wr = abs(float(L["wrist"][0])) - 0.01 * k
+    hz = float(L["hips"][2])
+    body, col, nc = _tee_shell(cx, "Top", hz - 0.005 * k, wr, drop=0.02, col_w=0.03, cuff_w=0.05, extra_t=0.012)
+    set_mats(body, lambda c: np.where(col(c) | (np.abs(c[:, 0]) > wr - 0.05 * k), "secondary", "primary"))
+    thicken(body, 0.005 * k, 0.0016 * k)
+    top_z = hz + 0.02 * k
+    hem = float(L["knee"][2]) - 0.02 * k
+    P, th = skirt_surface(cx, top_z, hem, rows=18, flare=(0.10, 0.12), wave=0.025, nwave=7, clear=0.058)
+    fl = grid("Skirt", P, closed_u=True)
+    face_outward(fl, (0, cx.cy, (top_z + hem) / 2))
+    one_mat(fl, "primary")
+    thicken(fl, 0.005 * k, 0.0016 * k)
+    cc.transfer_weights(cx.body, fl, cx.arm)
+    skirt_weights(cx, fl, top_z, top_blend=0.05)
+    add_cloth_chains(cx, "raincoat", P, th, top_z, hem, [fl], share_max=0.6, n_chains=16)
+    tog = []
+    for z in np.linspace(top_z + 0.05 * k, float(L["chest"][2]) + 0.04 * k, 4):      # on the bodice only: skirt toggles stretched between the legs
+        surf = P if z < top_z else None
+        y = cx.front_y(0.0, z, (0.07 if z < top_z else 0.036) * k) if surf is None else float(P[int(np.argmin(np.abs(P[:, 0, 2] - z))), 0, 1])
+        bpy.ops.mesh.primitive_cylinder_add(vertices=10, radius=0.008 * k, depth=0.04 * k, location=(0, y - 0.006 * k, z),
+                                            rotation=(0, math.pi / 2, 0))
+        o = bpy.context.active_object
+        one_mat(o, "secondary")
+        cc.transfer_weights(cx.body, o, cx.arm)
+        tog.append(o)
+    coat = join([body, fl] + tog, "Top")
+    ncn = unit(nc["no"])
+    cx.mask_box((-(wr - 0.035 * k), None, hz + 0.0 * k), (wr - 0.035 * k, None, None), extra=[plane(nc["co"] - ncn * 0.055 * k, ncn)])
+    return [coat], dict(label="Puddle Raincoat", colours={"primary": "Coat", "secondary": "Collar, cuffs & toggles"},
+                        fabric={"primary": "fabric_canvas", "secondary": "leather"})
+
+
+def _back_y(cx, x, z):
+    """y of the body's back surface at (x, z) (largest y where the body is), scanning in from behind."""
+    ys = np.linspace(0.45, cx.cy, 180)
+    P = np.stack([np.full_like(ys, x), ys, np.full_like(ys, z)], -1).astype(np.float32)
+    d = cx.sdf(P)
+    j = int(np.argmax(d < 0))
+    return float(ys[j]) if j > 0 else float(cx.cy)
+
+
+def top_hooded_cloak(cx):
+    """Long-sleeved shirt, a shoulder capelet with a clasp, a calf-length cape down the back that sways, and the hood lying down."""
+    L, k = cx.L, cx.k
+    wr = abs(float(L["wrist"][0])) - 0.012 * k
+    shirt, scol, snc = _tee_shell(cx, "Shirt", float(L["hips"][2]) - 0.01 * k, wr, drop=0.04, cuff_w=0.035)
+    set_mats(shirt, lambda c: np.full(len(c), "secondary", dtype=object))
+    thicken(shirt, 0.0035 * k, 0.0011 * k)
+    # capelet: shoulders and upper chest, from the body mesh
+    zc = float(L["upper_chest"][2]) - 0.05 * k
+    nc = neck_cut(cx, drop=0.0, dz=0.012)
+    cuts = [dict(co=(0, 0, zc), no=(0, 0, -1)), nc] + sleeve_cut(cx, cx.sx + 0.025 * k)
+    cap = shell_from_body(cx, "Capelet", lambda c: c[2] > zc - 0.05 and c[2] < L["head"][2] and abs(c[0]) < cx.sx + 0.1, cuts)
+    fit_off_body(cx, cap, lambda co: np.full(len(co), 0.03 * k) + 0.02 * k * sm((np.abs(co[:, 0]) - cx.sx * 0.6) / (0.1 * k)),
+                 iters=14, snaps=[((0, 0, zc), (0, 0, 1)), (nc["co"], nc["no"])])
+    one_mat(cap, "primary")
+    thicken(cap, 0.005 * k, 0.0016 * k)
+    # cape: back arc grid
+    z_top = zc + 0.03 * k
+    hem = float(L["knee"][2]) - 0.12 * k
+    rows, cols = 22, 33
+    angs = np.linspace(0.42 * np.pi, 1.58 * np.pi, cols)
+    P = np.zeros((rows, cols, 3))
+    prev = None
+    for i in range(rows):
+        t = i / (rows - 1)
+        z = z_top + (hem - z_top) * t
+        ring = smooth_ring(cx.ring(z, 0.045 * k, 96, rmax=0.3 * k + 0.05), 2)
+        thr = np.linspace(0, 2 * np.pi, 96, endpoint=False)
+        r = np.interp(angs, thr, ring, period=2 * np.pi)
+        r = np.where(r > 0.02, r, prev if prev is not None else 0.15 * k)
+        r = r + 0.03 * k * t ** 0.8 + 0.008 * k * t * np.sin(angs * 9)
+        if prev is not None:
+            r = np.maximum(r, prev - 0.003 * k)
+        prev = r
+        P[i, :, 0] = np.sin(angs) * r
+        P[i, :, 1] = cx.cy - np.cos(angs) * r
+        P[i, :, 2] = z
+    cape = grid("Cape", P)
+    face_outward(cape, (0, cx.cy, (z_top + hem) / 2))
+    one_mat(cape, "primary")
+    thicken(cape, 0.005 * k, 0.0016 * k)
+    cc.transfer_weights(cx.body, cape, cx.arm)
+    co = cc.vcoords(cape)
+    W = cc.get_weights(cape)
+    n = len(co)
+    for kn in ("UpperChest", "Chest", "Spine", "Hips"):
+        W.setdefault(kn, np.zeros(n, np.float32))
+    for kn in W:
+        W[kn][:] = 0
+    tz = np.clip((z_top - co[:, 2]) / (z_top - float(L["hips"][2])), 0, 1)
+    W["UpperChest"][:] = 1 - sm(tz / 0.5)
+    W["Chest"][:] = sm(tz / 0.5) * (1 - sm((tz - 0.5) / 0.5))
+    W["Spine"][:] = sm((tz - 0.5) / 0.5) * 0.6
+    W["Hips"][:] = sm((tz - 0.5) / 0.5) * 0.4
+    cc.set_weights(cape, cx.arm, W)
+    cc.tidy_weights(cape)
+    Pfull = np.zeros((rows, 72, 3))
+    th72 = np.linspace(0, 2 * np.pi, 72, endpoint=False)
+    for i in range(rows):
+        rr = np.hypot(P[i, :, 0], P[i, :, 1] - cx.cy)
+        r72 = np.interp(th72, angs, rr, left=rr[0], right=rr[-1])
+        Pfull[i, :, 0] = np.sin(th72) * r72
+        Pfull[i, :, 1] = cx.cy - np.cos(th72) * r72
+        Pfull[i, :, 2] = P[i, 0, 2]
+    add_cloth_chains(cx, "hooded_cloak", Pfull, th72, z_top - 0.12 * k, hem, [cape], share_max=0.75, n_chains=12)
+    # hood lying down at the back of the neck + clasp
+    nzz, ny = float(L["neck"][2]), float(L["neck"][1])
+    hz_ = nzz - 0.05 * k
+    back_y = max(_back_y(cx, x, hz_ + dz) for x in (-0.09 * k, 0.0, 0.09 * k) for dz in (-0.07 * k, 0.0, 0.07 * k))
+    bpy.ops.mesh.primitive_uv_sphere_add(segments=18, ring_count=10, radius=1.0, location=(0, back_y + 0.062 * k, hz_))
+    hood = bpy.context.active_object
+    hood.scale = (0.12 * k, 0.05 * k, 0.075 * k)
+    cc.select_only(hood)
+    bpy.ops.object.transform_apply(location=False, rotation=False, scale=True)
+    one_mat(hood, "primary")
+    cc.shade_smooth(hood)
+    yc = cx.front_y(0.0, zc + 0.05 * k, 0.04 * k)
+    bpy.ops.mesh.primitive_cylinder_add(vertices=16, radius=0.016 * k, depth=0.006 * k, location=(0, yc - 0.003 * k, zc + 0.05 * k),
+                                        rotation=(math.pi / 2, 0, 0))
+    clasp = bpy.context.active_object
+    one_mat(clasp, "fixed_brass")
+    for o in (cap, hood, clasp):
+        cc.transfer_weights(cx.body, o, cx.arm)
+    # the capelet rests on the shoulders: arm weights go to the shoulder bones, so lowering the arms slides them out under it
+    W = cc.get_weights(cap)
+    nv = len(cc.vcoords(cap))
+    for side in ("Left", "Right"):
+        W.setdefault(side + "Shoulder", np.zeros(nv, np.float32))
+        for kn in list(W):
+            if kn.startswith(side) and kn != side + "Shoulder":
+                W[side + "Shoulder"] = W[side + "Shoulder"] + W[kn]
+                W[kn] = np.zeros(nv, np.float32)
+    cc.set_weights(cap, cx.arm, W)
+    cc.tidy_weights(cap)
+    cloak = join([cap, cape, hood, clasp], "Top")
+    ncn = unit(snc["no"])
+    cx.mask_box((-(wr - 0.035 * k), None, float(L["hips"][2]) + 0.02 * k), (wr - 0.035 * k, None, None),
+                extra=[plane(snc["co"] - ncn * 0.055 * k, ncn)])
+    return [cloak, shirt], dict(label="Hooded Cloak", colours={"primary": "Cloak", "secondary": "Shirt"},
+                                fabric={"primary": "fabric_felt", "secondary": "fabric_linen"})
+
+
+def bot_bloomers(cx):
+    """Puffy pantaloons: full through the thigh and knee, gathered into cuffs above the ankle."""
+    L, k = cx.L, cx.k
+    top = min(cx.waist_z - 0.02 * k, float(L["spine"][2]) + 0.07 * k)
+    hem = float(L["ankle"][2]) + 0.06 * k
+    band_h, cuff = 0.035 * k, 0.035 * k
+    cuts = [dict(co=(0, 0, hem), no=(0, 0, -1)), dict(co=(0, 0, top), no=(0, 0, 1))]
+    loops = [dict(co=(0, 0, top - band_h), no=(0, 0, 1), clear=False), dict(co=(0, 0, hem + cuff), no=(0, 0, -1), clear=False)]
+    ob = shell_from_body(cx, "Bottom", lambda c: hem - 0.05 < c[2] < top + 0.05 and abs(c[0]) < cx.sx + 0.08, cuts + loops)
+    kz, hz = float(L["knee"][2]), float(L["hip"][2])
+
+    def tfun(co):
+        z = co[:, 2]
+        t = np.full(len(co), 0.012 * k)
+        t += 0.032 * k * np.exp(-((z - (kz + 0.08 * k)) / (0.2 * k)) ** 2)
+        t += 0.012 * k * np.exp(-((z - (hz - 0.14 * k)) / (0.08 * k)) ** 2)     # fullness starts below the shirt hems
+        t *= 1 - 0.65 * sm((hem + cuff + 0.06 * k - z) / (0.08 * k))      # gathered into the cuff
+        return t
+    fit_off_body(cx, ob, tfun, iters=14, snaps=[((0, 0, hem), (0, 0, 1)), ((0, 0, top), (0, 0, 1))])
+    raise_band(ob, lambda co: co[:, 2] < hem + cuff + 1e-4, 0.004 * k)
+    raise_band(ob, lambda co: co[:, 2] > top - band_h - 1e-4, 0.0015 * k)
+    set_mats(ob, lambda c: np.where((c[:, 2] > top - band_h) | (c[:, 2] < hem + cuff), "secondary", "primary"))
+    ob["wr_legs"] = True
+    thicken(ob, 0.004 * k, 0.0012 * k)
+    cx.mask_box((None, None, hem + 0.03 * k), (None, None, top - 0.03 * k))
+    return [ob], dict(label="Puffy Pantaloons", colours={"primary": "Pantaloons", "secondary": "Waistband & cuffs"},
+                      fabric={"primary": "fabric_linen", "secondary": "fabric_cotton"})
+
+
 # ====================================================================== cloth sway chains (cloth_spring.gd)
 def add_cloth_chains(cx, pid, P, th, z_pivot, z_hem, obs, n_chains=12, share_max=0.4, ramp=1.0):
     """Chains Cloth_<pid>_<kk>_1 (pivot on the ring at z_pivot) -> _2 (hem), parented to Hips, and give every vertex of
@@ -1182,9 +1426,10 @@ def add_cloth_chains(cx, pid, P, th, z_pivot, z_hem, obs, n_chains=12, share_max
 
 
 REGISTRY = {"top": {"apron_dress": top_apron_dress, "sweater": top_sweater, "tshirt": top_tee, "blouse": top_blouse,
-                    "work_apron": top_work_apron, "cardigan": top_cardigan, "tunic": top_tunic, "overalls": top_overalls},
+                    "work_apron": top_work_apron, "cardigan": top_cardigan, "tunic": top_tunic, "overalls": top_overalls,
+                    "vest_shirt": top_vest_shirt, "raincoat": top_raincoat, "hooded_cloak": top_hooded_cloak},
             "bottom": {"trousers": bot_trousers, "shorts": bot_shorts, "skirt": bot_skirt, "long_skirt": bot_long_skirt,
-                       "work_trousers": bot_work_trousers},
+                       "work_trousers": bot_work_trousers, "bloomers": bot_bloomers},
             "shoes": {"wellies": shoe_wellies}}
 
 
@@ -1216,7 +1461,10 @@ def build(slot, pid, build_name, out=None):
     for o in obs:
         if o.parent != cx.arm:
             cc.parent_empty(o, cx.arm)
-        if not any(m.type == "ARMATURE" for m in o.modifiers):
+        arms = [m for m in o.modifiers if m.type == "ARMATURE"]
+        for extra in arms[1:]:                  # body-copied shells + transfer_weights can stack two (double deform in previews)
+            o.modifiers.remove(extra)
+        if not arms:
             m = o.modifiers.new("Armature", "ARMATURE")
             m.object = cx.arm
         if "_smooth" in o.vertex_groups:

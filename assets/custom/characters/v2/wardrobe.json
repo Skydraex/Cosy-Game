@@ -11,14 +11,18 @@
    "cardigan",
    "tunic",
    "overalls",
-   "work_apron"
+   "work_apron",
+   "vest_shirt",
+   "raincoat",
+   "hooded_cloak"
   ],
   "bottom": [
    "trousers",
    "skirt",
    "long_skirt",
    "shorts",
-   "work_trousers"
+   "work_trousers",
+   "bloomers"
   ],
   "shoes": [
    "ankle_boots",
@@ -35,7 +39,9 @@
    "bandana",
    "bear_hat",
    "flower_crown",
-   "beret"
+   "beret",
+   "rain_hat",
+   "witch_hat"
   ],
   "acc": [
    "glasses",
@@ -45,19 +51,10 @@
   ]
  },
  "retired": {
-  "top": [
-   "hooded_cloak",
-   "raincoat",
-   "vest_shirt"
-  ],
-  "bottom": [
-   "bloomers"
-  ],
+  "top": [],
+  "bottom": [],
   "shoes": [],
-  "hat": [
-   "rain_hat",
-   "witch_hat"
-  ],
+  "hat": [],
   "acc": []
  },
  "fabrics": {
@@ -147,6 +144,116 @@
   "normal_scale": 0.6
  },
  "parts": {
+  "bottom/bloomers": {
+   "label": "Puffy Pantaloons",
+   "v": 3,
+   "builds": [
+    "child",
+    "elder",
+    "slim",
+    "soft",
+    "sturdy"
+   ],
+   "mask": {
+    "child": [
+     [
+      [
+       0.0,
+       -1.0,
+       -0.0,
+       0.11073
+      ],
+      [
+       0.0,
+       1.0,
+       -0.0,
+       -0.76051
+      ]
+     ]
+    ],
+    "elder": [
+     [
+      [
+       0.0,
+       -1.0,
+       -0.0,
+       0.14745
+      ],
+      [
+       0.0,
+       1.0,
+       -0.0,
+       -1.03016
+      ]
+     ]
+    ],
+    "slim": [
+     [
+      [
+       0.0,
+       -1.0,
+       -0.0,
+       0.15713
+      ],
+      [
+       0.0,
+       1.0,
+       -0.0,
+       -1.10213
+      ]
+     ]
+    ],
+    "soft": [
+     [
+      [
+       0.0,
+       -1.0,
+       -0.0,
+       0.15091
+      ],
+      [
+       0.0,
+       1.0,
+       -0.0,
+       -1.06132
+      ]
+     ]
+    ],
+    "sturdy": [
+     [
+      [
+       0.0,
+       -1.0,
+       -0.0,
+       0.15954
+      ],
+      [
+       0.0,
+       1.0,
+       -0.0,
+       -1.1313
+      ]
+     ]
+    ]
+   },
+   "hides": [],
+   "replaces": [],
+   "fabric": {
+    "primary": "fabric_linen",
+    "secondary": "fabric_cotton"
+   },
+   "colours": {
+    "primary": "Pantaloons",
+    "secondary": "Waistband & cuffs"
+   },
+   "tris": {
+    "child": 7334,
+    "elder": 7482,
+    "slim": 7372,
+    "soft": 7474,
+    "sturdy": 7648
+   }
+  },
   "bottom/long_skirt": {
    "label": "Meadow Maxi Skirt",
    "v": 3,
@@ -784,8 +891,37 @@
     "sturdy": 5294
    }
   },
+  "hat/rain_hat": {
+   "label": "Rain Hat",
+   "v": 3,
+   "builds": [
+    "child",
+    "elder",
+    "slim",
+    "soft",
+    "sturdy"
+   ],
+   "mask": {},
+   "hides": [],
+   "replaces": [],
+   "fabric": {
+    "primary": "fabric_canvas",
+    "secondary": "fabric_canvas"
+   },
+   "colours": {
+    "primary": "Oilskin",
+    "secondary": "Band"
+   },
+   "tris": {
+    "child": 7284,
+    "elder": 7078,
+    "slim": 7010,
+    "soft": 6990,
+    "sturdy": 6860
+   }
+  },
   "hat/straw_hat": {
-   "label": "Sun Hat",
+   "label": "Straw Hat",
    "v": 3,
    "builds": [
     "child",
@@ -811,6 +947,35 @@
     "slim": 7244,
     "soft": 7164,
     "sturdy": 7012
+   }
+  },
+  "hat/witch_hat": {
+   "label": "Pointed Hat",
+   "v": 3,
+   "builds": [
+    "child",
+    "elder",
+    "slim",
+    "soft",
+    "sturdy"
+   ],
+   "mask": {},
+   "hides": [],
+   "replaces": [],
+   "fabric": {
+    "primary": "fabric_felt",
+    "secondary": "fabric_cotton"
+   },
+   "colours": {
+    "primary": "Felt",
+    "secondary": "Band"
+   },
+   "tris": {
+    "child": 12596,
+    "elder": 12182,
+    "slim": 12062,
+    "soft": 12008,
+    "sturdy": 12020
    }
   },
   "shoes/wellies": {
@@ -887,8 +1052,8 @@
    },
    "tris": {
     "child": 17506,
-    "elder": 16922,
-    "slim": 17027,
+    "elder": 16928,
+    "slim": 17029,
     "soft": 16991,
     "sturdy": 16542
    }
@@ -1475,6 +1640,176 @@
     "sturdy": 21158
    }
   },
+  "top/hooded_cloak": {
+   "label": "Hooded Cloak",
+   "v": 3,
+   "builds": [
+    "child",
+    "elder",
+    "slim",
+    "soft",
+    "sturdy"
+   ],
+   "mask": {
+    "child": [
+     [
+      [
+       -1.0,
+       0.0,
+       -0.0,
+       -0.46725
+      ],
+      [
+       1.0,
+       0.0,
+       -0.0,
+       -0.46725
+      ],
+      [
+       0.0,
+       -1.0,
+       -0.0,
+       0.70807
+      ],
+      [
+       0.0,
+       0.91381,
+       0.40614,
+       -0.96007
+      ]
+     ]
+    ],
+    "elder": [
+     [
+      [
+       -1.0,
+       0.0,
+       -0.0,
+       -0.5888
+      ],
+      [
+       1.0,
+       0.0,
+       -0.0,
+       -0.5888
+      ],
+      [
+       0.0,
+       -1.0,
+       -0.0,
+       0.93395
+      ],
+      [
+       0.0,
+       0.91381,
+       0.40614,
+       -1.27241
+      ]
+     ]
+    ],
+    "slim": [
+     [
+      [
+       -1.0,
+       0.0,
+       -0.0,
+       -0.59721
+      ],
+      [
+       1.0,
+       0.0,
+       -0.0,
+       -0.59721
+      ],
+      [
+       0.0,
+       -1.0,
+       -0.0,
+       1.00764
+      ],
+      [
+       0.0,
+       0.91381,
+       0.40614,
+       -1.34786
+      ]
+     ]
+    ],
+    "soft": [
+     [
+      [
+       -1.0,
+       0.0,
+       -0.0,
+       -0.59404
+      ],
+      [
+       1.0,
+       0.0,
+       -0.0,
+       -0.59404
+      ],
+      [
+       0.0,
+       -1.0,
+       -0.0,
+       0.96667
+      ],
+      [
+       0.0,
+       0.91381,
+       0.40614,
+       -1.30131
+      ]
+     ]
+    ],
+    "sturdy": [
+     [
+      [
+       -1.0,
+       0.0,
+       -0.0,
+       -0.66977
+      ],
+      [
+       1.0,
+       0.0,
+       -0.0,
+       -0.66977
+      ],
+      [
+       0.0,
+       -1.0,
+       -0.0,
+       1.02517
+      ],
+      [
+       0.0,
+       0.91381,
+       0.40614,
+       -1.38462
+      ]
+     ]
+    ]
+   },
+   "hides": [],
+   "replaces": [],
+   "fabric": {
+    "primary": "fabric_felt",
+    "secondary": "fabric_linen"
+   },
+   "colours": {
+    "primary": "Cloak",
+    "secondary": "Shirt"
+   },
+   "tris": {
+    "child": 22438,
+    "elder": 22200,
+    "slim": 21816,
+    "soft": 21980,
+    "sturdy": 22968
+   }
+  },
   "top/overalls": {
    "label": "Farmer Overalls",
    "v": 3,
@@ -1715,6 +2050,176 @@
     "slim": 19728,
     "soft": 19958,
     "sturdy": 20448
+   }
+  },
+  "top/raincoat": {
+   "label": "Puddle Raincoat",
+   "v": 3,
+   "builds": [
+    "child",
+    "elder",
+    "slim",
+    "soft",
+    "sturdy"
+   ],
+   "mask": {
+    "child": [
+     [
+      [
+       -1.0,
+       0.0,
+       -0.0,
+       -0.46867
+      ],
+      [
+       1.0,
+       0.0,
+       -0.0,
+       -0.46867
+      ],
+      [
+       0.0,
+       -1.0,
+       -0.0,
+       0.69381
+      ],
+      [
+       0.0,
+       0.97619,
+       0.21693,
+       -1.02754
+      ]
+     ]
+    ],
+    "elder": [
+     [
+      [
+       -1.0,
+       0.0,
+       -0.0,
+       -0.59066
+      ],
+      [
+       1.0,
+       0.0,
+       -0.0,
+       -0.59066
+      ],
+      [
+       0.0,
+       -1.0,
+       -0.0,
+       0.91535
+      ],
+      [
+       0.0,
+       0.97619,
+       0.21693,
+       -1.35886
+      ]
+     ]
+    ],
+    "slim": [
+     [
+      [
+       -1.0,
+       0.0,
+       -0.0,
+       -0.59921
+      ],
+      [
+       1.0,
+       0.0,
+       -0.0,
+       -0.59921
+      ],
+      [
+       0.0,
+       -1.0,
+       -0.0,
+       0.98764
+      ],
+      [
+       0.0,
+       0.97619,
+       0.21693,
+       -1.44359
+      ]
+     ]
+    ],
+    "soft": [
+     [
+      [
+       -1.0,
+       0.0,
+       -0.0,
+       -0.59597
+      ],
+      [
+       1.0,
+       0.0,
+       -0.0,
+       -0.59597
+      ],
+      [
+       0.0,
+       -1.0,
+       -0.0,
+       0.94734
+      ],
+      [
+       0.0,
+       0.97619,
+       0.21693,
+       -1.39353
+      ]
+     ]
+    ],
+    "sturdy": [
+     [
+      [
+       -1.0,
+       0.0,
+       -0.0,
+       -0.67179
+      ],
+      [
+       1.0,
+       0.0,
+       -0.0,
+       -0.67179
+      ],
+      [
+       0.0,
+       -1.0,
+       -0.0,
+       1.00496
+      ],
+      [
+       0.0,
+       0.97619,
+       0.21693,
+       -1.48093
+      ]
+     ]
+    ]
+   },
+   "hides": [],
+   "replaces": [],
+   "fabric": {
+    "primary": "fabric_canvas",
+    "secondary": "leather"
+   },
+   "colours": {
+    "primary": "Coat",
+    "secondary": "Collar, cuffs & toggles"
+   },
+   "tris": {
+    "child": 18320,
+    "elder": 18540,
+    "slim": 18280,
+    "soft": 18488,
+    "sturdy": 18564
    }
   },
   "top/sweater": {
@@ -2227,6 +2732,176 @@
     "sturdy": 17876
    }
   },
+  "top/vest_shirt": {
+   "label": "Vest & Shirt",
+   "v": 3,
+   "builds": [
+    "child",
+    "elder",
+    "slim",
+    "soft",
+    "sturdy"
+   ],
+   "mask": {
+    "child": [
+     [
+      [
+       -1.0,
+       0.0,
+       -0.0,
+       -0.3126
+      ],
+      [
+       1.0,
+       0.0,
+       -0.0,
+       -0.3126
+      ],
+      [
+       0.0,
+       -1.0,
+       -0.0,
+       0.70807
+      ],
+      [
+       0.0,
+       0.87416,
+       0.48564,
+       -0.91703
+      ]
+     ]
+    ],
+    "elder": [
+     [
+      [
+       -1.0,
+       0.0,
+       -0.0,
+       -0.40281
+      ],
+      [
+       1.0,
+       0.0,
+       -0.0,
+       -0.40281
+      ],
+      [
+       0.0,
+       -1.0,
+       -0.0,
+       0.93395
+      ],
+      [
+       0.0,
+       0.87416,
+       0.48564,
+       -1.21672
+      ]
+     ]
+    ],
+    "slim": [
+     [
+      [
+       -1.0,
+       0.0,
+       -0.0,
+       -0.41138
+      ],
+      [
+       1.0,
+       0.0,
+       -0.0,
+       -0.41138
+      ],
+      [
+       0.0,
+       -1.0,
+       -0.0,
+       1.00764
+      ],
+      [
+       0.0,
+       0.87416,
+       0.48564,
+       -1.28699
+      ]
+     ]
+    ],
+    "soft": [
+     [
+      [
+       -1.0,
+       0.0,
+       -0.0,
+       -0.40709
+      ],
+      [
+       1.0,
+       0.0,
+       -0.0,
+       -0.40709
+      ],
+      [
+       0.0,
+       -1.0,
+       -0.0,
+       0.96667
+      ],
+      [
+       0.0,
+       0.87416,
+       0.48564,
+       -1.24264
+      ]
+     ]
+    ],
+    "sturdy": [
+     [
+      [
+       -1.0,
+       0.0,
+       -0.0,
+       -0.45017
+      ],
+      [
+       1.0,
+       0.0,
+       -0.0,
+       -0.45017
+      ],
+      [
+       0.0,
+       -1.0,
+       -0.0,
+       1.02517
+      ],
+      [
+       0.0,
+       0.87416,
+       0.48564,
+       -1.32301
+      ]
+     ]
+    ]
+   },
+   "hides": [],
+   "replaces": [],
+   "fabric": {
+    "primary": "fabric_felt",
+    "secondary": "fabric_cotton"
+   },
+   "colours": {
+    "primary": "Vest",
+    "secondary": "Shirt"
+   },
+   "tris": {
+    "child": 18782,
+    "elder": 18980,
+    "slim": 19056,
+    "soft": 19004,
+    "sturdy": 18616
+   }
+  },
   "top/work_apron": {
    "label": "Work Apron",
    "v": 3,
@@ -2394,7 +3069,7 @@
     "elder": 16832,
     "slim": 16760,
     "soft": 16812,
-    "sturdy": 16888
+    "sturdy": 16876
    },
    "cover": {
     "child": [
@@ -2569,78 +3244,6 @@
     ]
    }
   },
-  "top/hooded_cloak": {
-   "label": "Hooded Cloak",
-   "v": 2,
-   "builds": [
-    "slim",
-    "sturdy"
-   ],
-   "mask": {},
-   "replaces": [],
-   "hides": [
-    "Body_Torso",
-    "Body_Arms"
-   ],
-   "fabric": {},
-   "colours": {
-    "primary": "Cloak",
-    "secondary": "Shirt"
-   }
-  },
-  "top/raincoat": {
-   "label": "Puddle Raincoat",
-   "v": 2,
-   "builds": [
-    "slim"
-   ],
-   "mask": {},
-   "replaces": [],
-   "hides": [
-    "Body_Torso",
-    "Body_Arms"
-   ],
-   "fabric": {},
-   "colours": {
-    "primary": "Coat",
-    "secondary": "Toggles"
-   }
-  },
-  "top/vest_shirt": {
-   "label": "Vest & Shirt",
-   "v": 2,
-   "builds": [
-    "slim",
-    "sturdy"
-   ],
-   "mask": {},
-   "replaces": [],
-   "hides": [
-    "Body_Torso"
-   ],
-   "fabric": {},
-   "colours": {
-    "primary": "Vest",
-    "secondary": "Shirt"
-   }
-  },
-  "bottom/bloomers": {
-   "label": "Puffy Pantaloons",
-   "v": 2,
-   "builds": [
-    "slim"
-   ],
-   "mask": {},
-   "replaces": [],
-   "hides": [
-    "Body_Legs"
-   ],
-   "fabric": {},
-   "colours": {
-    "primary": "Pantaloons",
-    "secondary": "Cuffs"
-   }
-  },
   "shoes/ankle_boots": {
    "label": "Lace-up Ankle Boots",
    "v": 2,
@@ -2800,36 +3403,6 @@
    "colours": {
     "primary": "Flowers A",
     "secondary": "Flowers B"
-   }
-  },
-  "hat/rain_hat": {
-   "label": "Sou'wester Rain Hat",
-   "v": 2,
-   "builds": [
-    "slim"
-   ],
-   "mask": {},
-   "replaces": [],
-   "hides": [],
-   "fabric": {},
-   "colours": {
-    "primary": "Oilskin",
-    "secondary": "Band"
-   }
-  },
-  "hat/witch_hat": {
-   "label": "Wide-brim Witchy Hat",
-   "v": 2,
-   "builds": [
-    "slim"
-   ],
-   "mask": {},
-   "replaces": [],
-   "hides": [],
-   "fabric": {},
-   "colours": {
-    "primary": "Hat",
-    "secondary": "Band"
    }
   },
   "acc/beard": {
