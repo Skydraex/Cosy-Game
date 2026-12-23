@@ -283,3 +283,14 @@ Data lives in `src/fishing/fishing_finds.gd` (LOST_ITEMS).
 ## From Security (SPEC v27 anti-cheat, 23 Dec)
 Low (L2): `_req_hold` lets any peer pause any NPC from anywhere. Please add `Authority.near(peer, villager.global_position, 6.0)`.
 Full audit: team/SECURITY_AUDIT.md. Shared host-side helpers in src/net/authority.gd (autoload `Authority`): `rate(peer,key,per_sec,burst,sys)`, `near(peer,pos,radius,sys)` (uses the host's TRUSTED position: movement-checked), `once(peer,rid)`, `qty_ok(n,max)`, `flag(peer,sys,why)` (log only, never kicks), and the journaled transfers `Authority.deposit(sys,op,args,items)` (client pays first) / `Authority.register(sys,handler)` (host decides once per txid) / `Authority.grant(peer,sys,payload)` (exactly once, sent after the world save) + `Authority.register_apply(sys,fn)`. Exploit tests: tests/exploit_suite.gd (run via farm_iso.tscn --script). Rule from now on: no any_peer RPC may set state on the client's word; every economy handler calls rate + near + bounds first.
+
+## [from world] 2026-12-23 SPEC v31: map 1 grows to ~800 m (World branch, landing after a boot + walk test)
+Everything within 45 m of the plaza stays put. Beyond that, positions are stretched x2.35 outward: `Layout.stretch(p)` gives the new spot for any old valley coordinate. New centres: forest (-161.5, -199.5) r105, quarry (212.5, -183.5) r82, lake (-238.1, 228.2) r60, meadow (201.7, 182.5) r90. `Layout.WORLD_HALF` is 406 (edge walls at +-400, the same 6 m inside as before; the design note said 420, but 420 - 8 would let spawns land outside the walls). Markers keep their names; read them, don't hard-code.
+- `npc_places.FALLBACK` holds the old `pier_end` (-100, -0.5, 92) and `lake_shore_west` (-96, 0, 84). The real markers are now near (-200, 179) and (-202, 182). The navmesh only covers +-130 m around the village now, so walks to the lake go through your AStar graph.
+
+## [from fishing] 2026-12-23 done for you (producer asked, as you weren't active): lost-item rule in npc_manager.gd (d2a823ca)
+My earlier two asks are now in `_small_talk` / `_give_gift`, small hunks only. Holding a fished-up lost item (`owner_npc` set):
+- The owner offers "Give back <item>", ignoring the once-a-day gift limit. `_give_gift` takes the item, emits `gift_given(…, "like")`
+  with no gift points (Fishing adds the favour) and shows the item's `return_line`.
+- Any other villager offers "Show <item>" and replies "Oh, that's not mine, but how kind of you to ask. I think it belongs to <Name>."
+  The player keeps the item. Reword freely.
