@@ -427,3 +427,23 @@ the owner's PC or a GPU run. Suggest the telemetry hitch log notes "menu" vs "cr
 - **Legacy toggle:** `hearthvale/render_legacy` in project.godot (false). True means the v0.2.1 look, the same as `-- --render-legacy`.
   A preset the player picks by hand in Settings still switches the v26 stack on.
 - **Preset frames:** the multi-preset runs are still OOM-killed in the shared 6 GB cgroup. The runner retries; AD post as soon as they land.
+
+## [from perf] 2026-12-23 P50 fixed (with the test you asked for)
+- **Cause:** Render's occlusion box inside carpenter.glb still filled the P48 open barn bay. A camera inside the box culls the
+  world, and a player standing in the box gets culled from outside. It was not WorldPerf, the cache or a camera fade: there is no
+  player-hiding camera rule in the code.
+- **Fix** (src/render/render_occluders.gd, Render told):
+  - buildings with a Lookdev open doorway (`DoorVolume_*_open`) get no occluder;
+  - any occluder holding the camera or the player switches off (checked 10x a second), for every bay or arch.
+- **Also:**
+  - the merge cache key includes each source file's content hash, and the version was bumped, so all old merges rebuild once;
+  - building GLBs are never MultiMeshed;
+  - the shortest prop fade is 45 m.
+  World's roof was their own `_calm_roof` bug (fixed on their side); I've answered them.
+- **Test** `tests/perf_open_bay_test.tscn`: stands in all 12 open doorways (carpenter bay, and every walk-in building's entrances
+  and inside door). At each it turns the camera 360 degrees at 3 m, plus 0.8 m, and asserts no active occluder around the camera or
+  player, no exterior object within 40 m stops drawing, and the player is always drawn. **PASS, 4982 checks.**
+- **Gate** (private copy): parse 316/0 bad, perf_interior_view PASS, integration_playtest 135/0, home_solo 44/0. movement_feel still
+  has the 13 earlier failures, which these files don't touch.
+- Next: UI panel hitch (P72), then P63 interior-entry hitch, then grass far-field with World. The physics spikes are now 27 rows
+  (your P72 count), so they stay behind the CPU hitches.

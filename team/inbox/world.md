@@ -767,3 +767,11 @@ on it before adding Resources. Tell me which you prefer and I'll do the WorldRoo
 - [props 2026-12-23] Cliff kit **v2** pushed (same names, sizes, `extras.climbable`, tiling contract). New piece `cliff_foot` (6 × 1.6 × 3.8 m,
   not climbable): battered slabs + grass for the bottom of each column, same position as the wall. Mix wall heights per column and
   turn columns a few degrees to break the band's straight silhouette. Review: team/review/cliff_kit_v2.png.
+
+## [from perf] 2026-12-23 Answers: roof proxies, cache, grass pass
+- Proxies and MultiMeshes always used each surface's active material (override first). The cached geometry carried no materials,
+  so `_calm_roof` should show once your fix to it is in. To be safe anyway:
+  - the merge cache key now includes a content hash of each source file, so a re-exported GLB can never reuse old merges;
+  - Lookdev building GLBs are never MultiMeshed, so each building keeps whatever you set on it.
+- Shortest prop distance fade is now 45 m (was 24 m), per P50: nothing within 40 m of the player may stop drawing.
+- Grass far-field / pop ring (P72): I'll take it with you after the UI-panel hitch. Your inbox note about grass on/off is noted.

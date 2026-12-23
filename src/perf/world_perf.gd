@@ -19,7 +19,8 @@ const TICK := 0.2
 const FIXTURE_HIDE_R := 20.0       # hysteresis. Radii are from the PLAYER, so turning or tilting the camera never changes them
 const FIXTURE_FADE := 0.45         # seconds: furniture fades in / out, never snaps
 ## [max size (m), visibility_range_end (m), casts sun shadow]. Size = longest side of the world AABB.
-const PROP_TIERS := [[0.6, 24.0, false], [1.3, 45.0, false], [3.0, 90.0, true], [8.0, 180.0, true]]
+## P50: nothing within 40 m of the player may stop drawing, so the shortest range is 45 m (camera up to ~5 m behind the player).
+const PROP_TIERS := [[0.6, 45.0, false], [1.3, 60.0, false], [3.0, 90.0, true], [8.0, 180.0, true]]
 const COMPRESS := Mesh.ARRAY_FLAG_COMPRESS_ATTRIBUTES   # 16-bit positions / octahedral normals, as the imported kit uses
 const SHADOW_LOD_BIAS := 0.5      # shadow-only meshes may pick a coarser LOD (the 4096 shadow map hides it)
 const FIXTURE_NO_SHADOW := 0.6     # interior furniture smaller than this casts no sun shadow (it is lit by room lights)
@@ -233,6 +234,9 @@ func _mm_ok(mi: MeshInstance3D, village: Node3D, skip_under: Array) -> bool:
 	while p and p != village:
 		if p is VillageBuilding or skip_under.has(p) or p.get_script() != null:
 			return false
+		# whole buildings stay their own instances: World tints and swaps their roofs and walls per building after build
+		if String(p.scene_file_path).contains("/buildings/"):
+			return false
 		p = p.get_parent()
 	return p == village
 
@@ -338,7 +342,7 @@ func _build_proxy(b: Node3D) -> Dictionary:
 ## Merged meshes are saved once, without materials, under a key made from everything that shapes them (source mesh, surface,
 ## transform, grouping, this file's MERGE_VERSION). Later boots load them and put the live material objects back on.
 ## Any change to a piece, its placement or the grouping gives a new key, so a stale entry is never used.
-const MERGE_VERSION := 2
+const MERGE_VERSION := 3          # 3: keys include each source file's content hash (P50: a re-exported GLB kept old merges)
 const CACHE_DIR := "user://perf_cache"
 const BAKE_DIR := "res://assets/perf_cache"      # baked before export (tools/perf_bake.sh), read-only in the game
 
@@ -349,6 +353,7 @@ static func _cached_mesh(kind: String, accs: Array, mats: Array, build: Callable
 		for it in acc.items:
 			var m: Mesh = it[0]
 			var src := m.resource_path if m.resource_path != "" else "%s%s" % [m.get_class(), str(m.get_aabb())]
+			src += "#" + _file_hash(m.resource_path)
 			var xf: Transform3D = it[2]
 			parts.append("%s#%d@%s" % [src, it[1], str(xf).md5_text().left(12)])
 	var fname := "%s_%s.res" % [kind, "".join(parts).md5_text()]
@@ -382,6 +387,16 @@ static func _cached_mesh(kind: String, accs: Array, mats: Array, build: Callable
 	for i in mini(mats.size(), mesh.get_surface_count()):
 		mesh.surface_set_material(i, mats[i])
 	return mesh
+
+## Content hash of the file a mesh comes from (the imported scene): a re-exported or re-imported GLB gets a new cache key even
+## though its resource path is unchanged. Hashed once per file per boot.
+static var _file_md5 := {}
+static func _file_hash(res_path: String) -> String:
+	var f := res_path.get_slice("::", 0)
+	if f == "" or not f.begins_with("res://"): return ""
+	if not _file_md5.has(f):
+		_file_md5[f] = FileAccess.get_md5(f) if FileAccess.file_exists(f) else ""
+	return _file_md5[f]
 
 static var _cache_used := {}
 static var _cache_hits := 0

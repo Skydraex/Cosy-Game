@@ -11,6 +11,9 @@ const MIN_SIDE := 3.0
 
 var occluders: Array = []
 var _enabled := true
+var skipped_open: Array = []       # building scene names left without an occluder because they have an open bay (P50)
+const GUARD_GROW := 1.5            # an occluder switches off while the camera or the player is within this of its box (P50)
+var _guard_t := 0.0
 
 func _ready() -> void:
 	if Events.has_signal("world_ready"):
@@ -33,6 +36,11 @@ func build() -> void:
 		for s in SKIP:
 			if base.begins_with(s): skip = true
 		if skip: continue
+		# P50: a building with an open bay or archway (Lookdev marks doorways "DoorVolume_<i>_open") is not solid: you stand in
+		# it and look out of it, so a box inside its walls would hide the world (camera inside) or you (player inside).
+		if _has_open_doorway(n):
+			skipped_open.append(base)
+			continue
 		var a := _local_aabb(n)
 		if a.size.x < MIN_SIDE or a.size.z < MIN_SIDE or a.size.y < MIN_SIDE: continue
 		var box := BoxOccluder3D.new()
@@ -45,6 +53,38 @@ func build() -> void:
 		oi.visible = _enabled
 		n.add_child(oi)
 		occluders.append(oi)
+
+static func _has_open_doorway(n: Node) -> bool:
+	for c in n.find_children("DoorVolume_*", "", true, false):
+		if String(c.name).to_lower().contains("open"): return true
+	return false
+
+## Safety net for any shape the rules above miss: an occluder never stays on while the camera or the local player is in
+## (or right next to) its box. Checked 10x a second; tests call guard() directly.
+func _process(delta: float) -> void:
+	_guard_t -= delta
+	if _guard_t > 0.0 or occluders.is_empty(): return
+	_guard_t = 0.1
+	var cam := get_viewport().get_camera_3d() if get_viewport() else null
+	var me: Node3D = null
+	var net := get_tree().root.get_node_or_null("Net")
+	if net and net.has_method("local_player"):
+		me = net.call("local_player") as Node3D
+	guard(cam.global_position if cam else null, me.global_position if me else null)
+
+func guard(cam_pos, player_pos) -> void:
+	for o in occluders:
+		if not is_instance_valid(o): continue
+		var oi := o as OccluderInstance3D
+		var inside := (cam_pos != null and _in_box(oi, cam_pos)) or (player_pos != null and _in_box(oi, player_pos))
+		oi.visible = _enabled and not inside
+
+static func _in_box(oi: OccluderInstance3D, p: Vector3) -> bool:
+	var box := oi.occluder as BoxOccluder3D
+	if box == null: return false
+	var lp := oi.global_transform.affine_inverse() * p
+	var h := box.size * 0.5 + Vector3.ONE * GUARD_GROW
+	return absf(lp.x) <= h.x and absf(lp.y) <= h.y and absf(lp.z) <= h.z
 
 static func _local_aabb(n: Node) -> AABB:
 	var out := AABB()
