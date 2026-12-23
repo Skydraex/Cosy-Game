@@ -20,6 +20,9 @@ uniform float moss_amount : hint_range(0.0, 1.0) = 0.6;
 uniform float moss_threshold : hint_range(-1.0, 1.0) = 0.45;   // world-up dot where moss begins
 uniform float moss_softness : hint_range(0.01, 0.5) = 0.12;
 uniform float moss_noise_scale = 1.6;
+group_uniforms Ground;
+uniform float base_blend_h = 0.0;                                   // object-space metres above the piece's origin that fade
+uniform vec4 base_blend_color : source_color = vec4(0.42, 0.42, 0.30, 1.0); // to damp earth (0 = off): seats cliffs in terrain
 group_uniforms Emission;
 uniform vec4 emission : source_color = vec4(0.0, 0.0, 0.0, 1.0);
 uniform float emission_energy = 0.0;
@@ -29,12 +32,14 @@ group_uniforms;
 varying vec3 v_world;
 varying vec3 v_wnormal;
 varying vec4 v_col;
+varying float v_obj_y;
 
 void vertex() {
 	LD_TEX_VERTEX
 	v_world = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	v_wnormal = normalize((MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz);
 	v_col = COLOR;
+	v_obj_y = VERTEX.y;
 }
 
 void fragment() {
@@ -52,6 +57,10 @@ void fragment() {
 	float moss = smoothstep(moss_threshold - moss_softness, moss_threshold + moss_softness, up) * moss_amount;
 	vec3 mc = mix(moss_color.rgb, moss_color_b.rgb, ld_noise3(v_world * moss_noise_scale * 2.3));
 	c = mix(c, mc, clamp(moss, 0.0, 1.0));
+	if (base_blend_h > 0.0) {
+		float g = 1.0 - smoothstep(0.0, base_blend_h, v_obj_y + (n2 - 0.5) * base_blend_h * 0.6);
+		c = mix(c, base_blend_color.rgb * (0.85 + 0.3 * n1), g * 0.85);
+	}
 	ALBEDO = c;
 	ROUGHNESS = mix(t.rough >= 0.0 ? t.rough : 0.8, 0.95, moss);
 	AO = t.ao;

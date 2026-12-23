@@ -110,7 +110,8 @@ const ROOF_TINTS := {"roof_blue": "#8C9DB8", "roof_plum": "#9C7488", "roof_slate
 
 ## 1 / linear mean albedo of each group's texture set: texture x this = detail around 1.0, the vertex colour supplies the hue.
 const GROUP_NORM := {"m_plaster": Color(1.567, 1.658, 1.842), "m_roof": Color(1.724, 1.739, 1.730),
-	"m_thatch": Color(1.582, 1.658, 1.808), "m_wood": Color(1.876, 1.876, 1.876), "m_stone": Color(2.388, 2.741, 3.193)}
+	"m_thatch": Color(1.582, 1.658, 1.808), "m_wood": Color(1.876, 1.876, 1.876), "m_stone": Color(2.388, 2.741, 3.193),
+	"rock_cliff": Color(3.557, 3.788, 4.232)}
 
 static var _cache := {}
 static var _tex_sets := {}
@@ -527,6 +528,18 @@ static func _convert(src: Material, mi: MeshInstance3D, mesh: Mesh, surface: int
 				m.set_shader_parameter("moss_amount", opts["_moss_amount"])
 			if "nomoss" in mname or "ore" in mname or "vein" in mname or "crystal" in mname:
 				m.set_shader_parameter("moss_amount", 0.0)
+			elif mname.begins_with("rock_cliff"):
+				# chunky-slab cliffs (Props' kit) + boulders: one soft painted gradient per slab (slab tone in vertex colour), a soft
+				# moss cap only on upward faces, damp-earth blend at the foot so the piece sits in the terrain
+				m.set_shader_parameter("moss_amount", 0.55)
+				m.set_shader_parameter("moss_threshold", 0.62)
+				m.set_shader_parameter("moss_softness", 0.22)
+				m.set_shader_parameter("moss_noise_scale", 0.45)
+				m.set_shader_parameter("stone_noise_strength", 0.05)
+				m.set_shader_parameter("stone_noise_scale", 0.25)
+				m.set_shader_parameter("normal_strength", 0.6)
+				m.set_shader_parameter("tex_variation", 0.15)
+				m.set_shader_parameter("base_blend_h", 0.9)
 			elif "stone_block" in mname or "stone_path" in mname or "stone_cream" in mname or "cobble" in mname or mname.begins_with("m_stone"):
 				# dressed building stone: moss only in the crevices, not caps
 				m.set_shader_parameter("moss_amount", 0.25)

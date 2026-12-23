@@ -1,0 +1,8 @@
+{
+ "tile_m": 8.0,
+ "size": 1024,
+ "group": "stone",
+ "tint_ready": true,
+ "notes": "painted cliff rock: broad soft planes + few deep soft cracks, no stones; use world triplanar (Lookdev material rock_cliff)",
+ "source": "procedural (tools/envart/gen_rock_cliff.py), Hearthvale original"
+}
