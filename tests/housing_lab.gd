@@ -72,6 +72,7 @@ func _env(wr: Node3D) -> void:
 			ld2.call("setup_sun", sun)
 			sun.rotation_degrees = Vector3(-38, -35, 0)
 	var g := MeshInstance3D.new()
+	g.name = "Lawn"
 	var pm := PlaneMesh.new()
 	pm.size = Vector2(400, 400)
 	g.mesh = pm
@@ -179,6 +180,17 @@ func run() -> void:
 	Events.plot_claimed.emit(pid, "Tester")
 	await wait(1.2)
 	var o: Vector3 = HouseView.origin_of(pid)
+	# v12 home plots: the house lives in the plot's own instance far from the valley, and since SPEC v24 the host builds the
+	# view through Farm's migrate_props (starter furniture becomes Farm buildings). The lab has no Farm, so build the view
+	# here from the house data (its baked "furn" list is still there) and move the lawn under the plot.
+	var hv: HouseView = housing.view(pid)
+	if hv == null or hv.rooms.is_empty():
+		housing._view(pid).rebuild(housing.house_data(pid))
+		await wait(0.3)
+	var lawn := get_tree().root.find_child("Lawn", true, false) as Node3D
+	if lawn:
+		lawn.global_position = Vector3(o.x, 0.0, o.z)
+	print("[lab] house rooms ", housing.view(pid).rooms.keys(), " at ", o)
 	if "--interior" in OS.get_cmdline_user_args():
 		await run_interior(pid, o)
 		return
