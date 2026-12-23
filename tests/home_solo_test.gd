@@ -88,6 +88,7 @@ func _run() -> void:
 
 	# ---- go home (first trip creates the plot, no claim)
 	gate.interact(me)
+	await wait(0.6)       # v34: the garden gate swings open first
 	check(home.is_travelling(), "travel started (fade)")
 	check(await _arrive(home), "arrived")
 	var pid: int = home.current_pid()
@@ -141,18 +142,21 @@ func _run() -> void:
 	home.set_visit_policy("everyone")
 	check(home.visit_block_reason("Nobody Here") != "", "unknown offline name cannot be visited")
 
-	# ---- leave through the return gate (walk-through trigger)
+	# ---- leave through the return gate (SPEC v34: [E] only - walking into it does nothing)
 	var rgate: Node3D = home.get_node_or_null("HomePlot%d/ReturnGate" % pid)
-	check(rgate != null and rgate.get_interact_text(me) == "Return to the valley", "return gate offers the valley")
+	check(rgate != null and rgate.get_interact_text(me) == "Return to village", "return gate offers 'Return to village'")
 	await wait(1.3)
 	me.global_position = c + Layout.HOME_RETURN_GATE + Vector3(0, 0.1, 0)
-	check(await _arrive(home), "walking into the return gate travels")
+	await wait(1.5)
+	check(home.current_pid() == pid, "walking into the return gate does NOT travel (v34)")
+	rgate.interact(me)
+	check(await _arrive(home), "[E] at the return gate travels")
 	check(home.current_pid() == -1 and not Layout.in_home_space(me.global_position.x, me.global_position.z),
 		"back in the valley at %s" % me.global_position)
 	check(not home.is_loaded(pid), "instance unloaded when nobody is in it")
 	var w := part("World")
-	if w and w.markers().has("home_gate_arrive"):
-		check(me.global_position.distance_to(w.get_marker("home_gate_arrive")) < 2.5, "arrived in front of the Home Gate")
+	if home.has_method("valley_gate_position") and home.valley_gate_position() != Vector3.INF:
+		check(me.global_position.distance_to(home.valley_gate_position()) < 3.5, "arrived in front of the garden Home Gate (v34)")
 	await wait(1.5)
 	check(home.current_pid() == -1, "did not bounce straight back through the gate")
 
