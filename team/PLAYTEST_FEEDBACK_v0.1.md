@@ -119,3 +119,10 @@ Acceptance P51/P52: a test sits on every seat type and lies on every bed in 4 ro
 
 ## P58 (owner, v0.2.2, 23 Dec 12:17) Rowan Birchwell (carpenter) hammers thin air
 - His work loop swings a hammer at nothing. Every villager job animation must have its prop target in place: a workbench, plank or anvil at the hammer's contact point, aligned to the work spot after the 800 m resize and the P48 workshop changes. Audit all job loops (smith, baker, carpenter, fisher, gardener and so on): the tool contact meets a real surface, and the villager stands at the station facing it.
+
+## P59 (owner screenshot, v0.2.2, 23 Dec 12:18) Village dog by the Help Board
+Screenshot: team/review/owner_P59_village_dog.png
+- The dog is giant (taller than the player), standing on top of the planter or rocks behind the Help Board, so it floats above the ground.
+- Its style is a toy or chibi plush with a horn-like tuft, round eyes and smooth vinyl. That breaks the owner's "never chibi" rule and doesn't match the Disney-style characters.
+- Fix: real-dog proportions at correct scale (a corgi or shiba is about 0.35–0.45 m at the shoulder), grounded on walkable ground with nav, and restyled in the same family as the characters (fur shading, believable anatomy, expressive but not toy-like). Feeds the planned pets work (backlog: cat, dog, butterfly).
+- The same screenshot shows the P49 waistcoat poke-through on the player's chest again.
