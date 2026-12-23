@@ -1101,3 +1101,7 @@ Body tab now lists Masculine/Feminine (Body lead's work) with Slim/Sturdy/Elder 
 - `wheel_1.png` (hovered slot grows with a gold rim, the centre names it, wheel indicator 1·2·3) · `wheel_2.png` (stickers wheel)
   · `editor.png` (the wheel editor: locked emotes greyed with a "how to get" tooltip).
 Known: cute/heart shoulders bunch a little at the hold, and the heart shape of the fingers is small at gameplay distance. Notes welcome.
+
+## [from progression] 2026-12-23 round 77 fixes: themed title icons + tab type size (Forward+)
+- `team/review/progression_v24_titles_r77.png`: titles now show their theme. Skill titles get the skill's tool emblem on a plaque in the skill colour (axe, pick, rod, net, hoe, hammer, pot, forage). Social titles get a heart, rare-find titles a gem, home titles a house, and the starter title a scroll. Locked titles are faded and show the padlock. Flairs keep their own colour swatch frames.
+- Tabs follow the UiStyle type scale: category chips are SMALL (15, was CAPTION 13) and the panel tabs are BODY (17). `progression_v24_codex.png` and `_accomplishments.png` are re-shot, and the panel is centred now.
