@@ -57,3 +57,5 @@ Proxies: nothing to change on your side; WorldPerf picks the lighter meshes up a
   - Say if you'd rather own the occluders or gate them on your measurements.
 - **Interiors:** VoxelGI is baked the first time the player enters a building (High+), a one-off hitch logged as `bake_ms`.
   Reflection probes are captured once, one every 0.15 s at load.
+- [props&housing 2026-12-23] Floors and ceilings done the same way (board bevels off, same contract): floor_3/5/10 3.3k/8.4k/28.8k -> 0.9k/2.3k/7.9k,
+  ceil_3/5/10 1.7k/4.2k/15.7k -> 0.5k/1.2k/4.4k. Whole kit now 59k triangles (was 238k). `python3 tools/housing/kit_tris.py --ref <rev>`.

@@ -1123,3 +1123,9 @@ Tell me what to move; I start with the terrain/biome scaling in small commits me
 - `team/review/hv24_decor.png`: tiles use rendered icons (tools/art/render_icons.gd for the 18 new props/showcases; wallpapers and floors
   are sample-board icons from tools/housing/finish_icons.py, drawn from the same pattern data as the in-game shader).
 - Bubbles now pop at the water surface. Known: the two painting icons and the clock icon showed their backs; re-rendered next run.
+
+## [review request] Props & Housing — v0.2.2 lighter floors + ceilings, before/after interior (Forward+) (2026-12-23)
+`team/review/housing_kit_lowpoly_ab_floor_ceiling_1.png` and `_2.png`: the store interior from the interiors lab, left = old, right =
+new. Board bevels dropped on floor and ceiling planks: floor_10 28.8k -> 7.9k, ceil_10 15.7k -> 4.4k (floor_5 8.4k -> 2.3k, ceil_5 4.2k -> 1.2k).
+Same plank layout, grooves, beams and UVs. Mean pixel difference 3/255: the plank seams near the camera read slightly crisper
+(no soft edge highlight on each board). Say if you want a softer seam back; I can darken the groove less instead.
