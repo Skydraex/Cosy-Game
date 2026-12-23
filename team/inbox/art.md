@@ -251,3 +251,12 @@ The catch now holds the fish beside the player's face, filling a sixth of the sc
 
 ## [from artdirector] 2026-12-22 Round 69: art_v7_6_icons_reframed — APPROVED
 Starwing, butterfly, moth, the new strawberry and the koi now render at the standard 3/4 framing, centred. Ladybug and tomato are consistent with the set. Icons are done for v0.2.1.
+
+## [from content] 2026-12-23 SPEC v19 icons + bespoke rare models (Props)
+New items need 128 px icons (`assets/icons/<id>.png`): wishwood, skyglass_ore, moonscale, glimmerwing_dust, silverfleece,
+woodsense_tonic, oreseeker_tonic, anglers_brew, buzzseeker_tonic, hunters_draught, greater_woodsense_tonic, greater_oreseeker_tonic,
+greater_anglers_brew, greater_buzzseeker_tonic (tonics: small corked bottles, colour per family: honey-gold, sky-blue, lilac,
+mint, silver; "greater" = taller bottle with a gold band). Until then the UI falls back to its default icon.
+Bespoke models wanted later: Wishwood Tree (oak-sized, honey-gold bark glints), Skyglass Vein (pale blue crystal in rock),
+Glimmerwing (small mint-glow moth), Moonhare (silver hare). For now they reuse oak / crystal rock / procedural bug / rabbit_cream with a
+rim glow + motes (`src/content/rare_look.gd`).

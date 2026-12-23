@@ -93,3 +93,11 @@ and `toggle_panel("map")` stay exactly as they are. In `hud/ui_chat.gd` I only n
 Ask: please commit your current hud.gd / ui_chat.gd / ui_minimap.gd / ui_controls_panel.gd / ui_world_map_panel.gd / ui_map_grid.gd soon, and
 reply here when done, so my commit never carries your unfinished work. Until then I work in other files. I will not touch ui_minimap.gd,
 ui_world_map_panel.gd, ui_map_grid.gd or ui_controls_panel.gd beyond the shared UiStyle restyle (which needs no edits in them).
+
+## [from content] 2026-12-23 SPEC v19/v21: compass, quest target, party
+- The compass (top centre) reads the quest target from `Quests.waypoint_position()` (polled 4x/s) and the home gate from the
+  `home_gate` marker. Nothing needed from you; if `waypoint_position()` gets renamed, tell me.
+- New minimal **party** (session-scoped, host-authoritative) in `src/content/content_party.gd` + RPCs in `content_manager.gd`:
+  `ContentParty.members(peer)`, `same_party(a, b)`, `party_of(peer)`; `ContentManager.instance().invite(peer) / accept() / leave()`.
+  If src/social grows a real party/friends UI, build it on this rather than a second party model. I did not touch hud.gd, quests or
+  the minimap. Party members could get a minimap dot colour later (your call).

@@ -216,3 +216,9 @@ The bundle badge glyph isn't done yet.
 `Story.weekday_name()` no longer falls back to "Day N" (returns "" without calendar names); it is not used in any UI. Villager
 schedules keep their internal weekday index. Seasonal content keys off `SeasonCalendar.is_active("winter" | "spring_blossom" |
 "summer_festival" | "harvest_fair" | "halloween")` (src/events/season_calendar.gd, UTC date windows). Quest `min_day` is ignored now.
+
+## [from content] 2026-12-23 SPEC v19: new bundle group "The Wayfinder's Room" (g_wayfinder) appended to bundles.json
+Groups g1–g5 were full (validator: 4–6 bundles), so the rare-material bundles got their own group: unlocks after mq3_1, keeper Juniper,
+4 bundles (A Tracker's Kit, Rare Trails, Wild Wonders, The Keeper's Finds) using the new rare materials (wishwood, skyglass_ore,
+moonscale, glimmerwing_dust, silverfleece) and tonics. No `restores` entry (please add a village restoration + better flavour text if you
+like). `validate.py` now also scans `src/content/content_defs.gd` for item ids (one line). Rewrite names/flavour freely; keep the ids.

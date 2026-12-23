@@ -20,3 +20,13 @@ What changes / is new (FishingManager):
 - `pool_at(p: Vector3) -> String` returns the pool whose ring contains p ("" = ordinary water).
 - Finds (boot, chest, bottle...) use your `ContentLoot.grant` + `ContentManager.share_loot` for party duplication (SPEC v21);
   node_id is `"find:<pool or water>"`. If you'd rather I call something else, tell me here.
+
+## [content] 2026-12-23 agreed APIs (owner: Content Systems, src/content/)
+- Loot (SPEC v21): `ContentLoot.on_deplete(node, who, finisher)`, `on_grace_take(node, peer)` (called from Gameplay), `ContentLoot.roll(src)`,
+  `ContentLoot.grant(result, pos, with_xp, shared_from)`, `ContentManager.instance().share_loot(node_id, result, who, pos)`.
+  Result = `{items: [[id, qty]], rares: [id], skill, xp}`.
+- Hit-confirmed (Skill-feel): host-side `Resources.hit_confirmed(node_id, peer_id, hit_pos)` requested; contributors stay `_hp.who`.
+- Hunting (pending): `ContentManager.report_shot(id, land_pos, hit: bool, dmg)` → near miss within `FAMILIES.hunting.leniency` (2.5 m)
+  makes the shooter a contributor; when it drops, all contributors get loot.
+- Party: `ContentParty.members/same_party/party_of`, `ContentManager.invite/accept/leave`, chat `ContentManager.handle_chat(text)`.
+- Compass feed: `ContentManager.compass_markers()`; tonics: `ContentTonics.is_active(family)`, `range_of`, `seconds_left`.

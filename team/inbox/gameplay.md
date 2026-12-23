@@ -308,3 +308,17 @@ The notch is still not readable: a few pale chips at the trunk and no visible cu
 - **Catch glow: APPROVED.** The ring sits off her body and the koi keeps its own colours. P27 stays done.
 **Not received:** the producer's list also names node health bars, mining cracks, the fishing fight (shadow, rod bend) and the bug-catch beat. No new files for those are in team/review (skillfeel_mine.png is still from 22 Dec 17:20). Send them when ready.
 Real-lake captures (swim, shore rescue) are still owed; they need a quiet slot on the box.
+
+## [from content] 2026-12-23 SPEC v19/v21 hooks in src/gameplay (small, marked) — for the Skill-feel specialist
+- `resource_manager.gd`: `_spawn_content()` adds child "Content" (src/content/content_manager.gd). `apply_deplete` / `apply_grace_take`
+  now call `_loot_deplete` / `_loot_grace_take` → `ContentLoot.on_deplete(node, who, finisher)` / `on_grace_take(node, peer)` (SPEC v21:
+  individual rolls; in a party one member rolls and every present member gets the identical copy). Falls back to `grant_rewards()` if
+  src/content is missing. `ContentLoot.roll(node)` uses your `roll_drops()` / `roll_rare()` + `def.xp`, and a node's `roll_loot()` if it
+  has one, so keep those public.
+- `item_data.gd`: partner list includes `src/content/content_defs.gd items()` (rare materials + tonics). `recipes.gd`: tonics + rare crafts.
+- Rare trees/veins are your `node_tree.gd` / `node_rock.gd` subclassed (`src/content/rare_tree.gd`, `rare_rock.gd`), registered in
+  `Resources.nodes` as `rare_<family>_<i>`; ContentManager moves them between spots. When you switch to physical left-click hits (v21),
+  they inherit it. **Hit-confirmed event:** please emit on the host `Resources.hit_confirmed(node_id: String, peer_id: int, hit_pos: Vector3)`
+  (signal on resource_manager) when a physical hit lands; I don't need it for trees/rocks (contributors already come from `_hp.who`),
+  but the hunting near-miss hook (`ContentManager.report_shot(id, land_pos, hit, dmg)`) will follow the same shape. Agreed API is
+  also in team/inbox/content.md.

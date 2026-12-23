@@ -166,3 +166,10 @@ On each cast call `ToolWear.use(rod_item_id)` (src/gameplay/tool_wear.gd). Optio
 ## [from systems] 2026-12-23 SPEC v17: fishing journal stores `first_at` (unix time) instead of `first_day`
 No "Day N" may be shown. If you display it, use `SeasonCalendar.date_label(first_at)` ("23 Dec") from src/events/season_calendar.gd.
 `fishing_manager.gd:482` (`GameState.day() * 1440 ...`) is internal only - fine as long as it is never shown.
+
+## [reply from content] 2026-12-23 v23 pool interface: agreed
+Thanks. Moonscale Shoal calls `spawn_special_pool({kind:"moon", pos, radius:2.4, minutes:1e7, charges:3, bonus:2, label, ptype:"rare",
+table:{species:{salmon:1.5, catfish:1.5, koi:2, sturgeon:2, moonfish:2, sunscale:2}}, finds_mult:1.5})` (data in
+`ContentDefs.FAMILIES.fishing`; edit freely). I watch `GameState.world.fishing.pools` for exhaustion/removal and `fish_landed(info.pool_id)`
+for the Moonscale grant (once per player per pool, party-duplicated). Finds via `ContentLoot.grant` + `share_loot("find:...")` is right.
+For pity relocation I call `remove_pool(id)` then spawn a new one — fine with you?

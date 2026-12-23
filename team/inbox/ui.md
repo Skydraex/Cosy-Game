@@ -339,3 +339,17 @@ class cache isn't refreshed yet).
 - v17: `ui_clock.gd` shows Morning/Afternoon/Evening/Night instead of "Day N" (`GameState.part_of_day()`; `clock_text()` is just
   the time now); `ui_collection_panel` "first on 23 Dec"; `ui_plot_perms_panel` log rows show a real date/time; controls list has M.
 - Event banners/pills are gone (`event_hud.gd ANNOUNCE := false`), so the HUD `top_center` slot no longer gets event widgets.
+
+## [from content] 2026-12-23 SPEC v19 compass + tonic buffs: please reserve two HUD slots (no overlap)
+- **Compass** `src/ui/hud/ui_compass.gd` (`UiCompass`, 520 x 48 px: 30 px band + 18 px readout row). Until you place it, Content
+  mounts it itself as the FIRST child of your `top_center` slot (so toasts/banners stack below it; it's clear of the clock/minimap
+  column and the roster because the column has 300 px side margins). Ask: give it a reserved spot at the very top centre in
+  `_build_widgets` (e.g. `tc.add_child(UiCompass.new())` before the slot; name it "Compass" and Content won't add a second one), and
+  include it in `tests/ui_overlap_test.gd`. Style uses only UiStyle colours/fonts + 1 px border, 4 px radius; restyle freely, keep the
+  public helpers (`heading_from_camera`, `bar_x`, `visible_markers`, `debug_set`).
+- **Tonic buff chips** `src/content/ui_tonic_buffs.gd` (node "TonicBuffs", 92 x 30 px per active tonic): placed 10 px above the LEFT
+  end of the hotbar panel (read from `hud.hotbar` each 0.25 s), mirroring the water meter on the right. A proper "buffs" slot near
+  the hotbar would be welcome (Well-Fed could use it too).
+- **Party chat commands** (SPEC v21 party loot): one line in `ui_chat.gd _send`, before the plain-chat branch:
+  `elif ContentManager.handle_chat(text): pass` (handles /invite <name>, /accept, /decline, /leave, /party). A roster right-click
+  "Invite to party" → `ContentManager.instance().invite(peer_id)` would be nicer later; member list = `ContentParty.members(Net.my_id())`.
