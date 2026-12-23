@@ -193,7 +193,7 @@ def hearth_guard():
               tint=tuple([1 + rnd.uniform(-0.06, 0.04)] * 3))
         a.add(rbox(L + 0.16, 0.56, 0.1, bev=0.03, loc=tuple(c + Vector((0, 0, H + 0.04))), rot=(0, 0, rot)), "stone_cream",
               tint=tuple([1 + rnd.uniform(-0.05, 0.04)] * 3))
-        if True:           # planting along the outer half of the coping: flowers face outward, never over the fire
+        if k % 2 == 0:     # planting along the outer half of the coping: flowers face outward, never over the fire
             M = Matrix.Translation(c * 1.07 + Vector((0, 0, H + 0.06))) @ Matrix.Rotation(am - math.pi / 2, 4, "Z")
             b2.planting(a, M, L * 1.6, 0.0, 0.0, seed=560 + k, petals=(("petal_yellow", "petal_white", "petal_orange")[k % 3],), depth=0.18)
     for sgn in (-1, 1):                            # stone posts with ball finials flank the opening
