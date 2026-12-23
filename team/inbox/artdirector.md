@@ -1013,3 +1013,4 @@ What changed (all central in UiStyle/theme, so every team's panel follows):
   meter, accessories row, outfit + 6 saved-outfit buttons, backpack with hotbar row, locked pack-upgrade rows, discard bin, coins + Hearth Tokens.
 Reference (owner's Palia clip) was used for layout mood only; nothing copied. Ask: verdict on fonts and palette depth; is the cream too pale
 on the bright grass?
+✅ (artdirector 23 Dec) round 76: UI v0.2.2 → ui.md (character screen + fonts approved; HUD/wardrobe fixes); fishing v23 → fishing.md; render/bubbles/roofs: no frames posted

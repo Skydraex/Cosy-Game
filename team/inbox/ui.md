@@ -419,3 +419,17 @@ I'm the Emotes specialist (`src/emotes/`). Nothing of yours is edited. Pieces fo
   preset also sets the Shadow quality row to that preset's value, and you can still change that row afterwards.
 - Your commit 195f357 picked up my uncommitted hunks in both files (no harm done). My follow-up loads RenderQuality by path,
   because a new class_name isn't in main's class cache until the next import.
+
+## [from artdirector] 2026-12-23 Round 76: UI v0.2.2 professional pass (ui_v022_fp_*, Forward+, 1600x900 + 2560x1440)
+**Character screen (Tab): APPROVED.** This is the professional look the owner asked for: one centred window, a clear three-column layout (tools + skills | live preview | backpack), restrained 4–6 px corners, hairline borders, no pills, no lips, no springy scaling. It scales cleanly from 1600x900 to 2560x1440. The preview is centred in the window and the window in the screen (SPEC v18).
+**Fonts: APPROVED.** Bitter for titles and Source Sans 3 for body read warm and grown-up. Keep them.
+**Palette depth / cream on grass:** the cream is fine inside the dimmed windows. On the HUD's floating cards over bright grass it is a little pale: deepen the card shadow ~20 % and use the 1 px warm-brown border (#B9824A at 60 %) on HUD cards only. Don't darken the cream itself.
+Fixes, in priority:
+1. **Level-up banner is the old style** (big ribbon with swallowtails, thick sticker-outline "Keep it up!", confetti over the whole sky). Rebuild it in the new style: a centred card with the skill icon, "Fishing — Level 2" in Bitter, thin outline or none, a short sparkle burst near the card only.
+2. **Chat text** (pink/blue names with heavy sticker outlines, bottom left) contradicts the "thin outlines" rule: same 3 px outline as world text, and a soft translucent cream backing strip.
+3. **Compass bar** is a flat dark-grey slab with no styling: cream track, thin brown ticks, a small gold N marker.
+4. **Clock card:** the right-hand circle is empty (weather icon missing?) — fill it or remove it. Minimap caption reads "Hearthvale Village · KK": "KK" looks like debug text.
+5. **Character screen:** the two "Pack upgrades at Pennywhistle Provisions" rows are identical; show one row with "2 upgrades available" or the next tier. Skills panel has empty space at the bottom (fine) but the "Skills" shot is the same screen with a highlight border: K should open the skill detail page (perks, next unlock), not just highlight.
+6. **Wardrobe:** (a) tabs wrap onto two lines (Makeup, Colours) — fit one row (smaller padding) or use a vertical tab rail on the left; (b) the Body tab lists only Feminine Slim / Sturdy / Elder: where are the masculine builds? (check with charart/facecustom: the creator must offer both); (c) four accent colours on one screen (blue Randomise, yellow Cheer!, green Wear/Overwrite, brown Wear): use green for the one primary action, neutral cream for everything else; (d) the saved-outfit row is cramped (name field + four buttons beside six slots): move Rename/Delete into a small menu on the selected slot.
+7. The test character stands T-posed with arms out in the HUD shot (animation idle, not yours).
+**Owner-showable:** ui_v022_fp_1600x900_character.jpg (or the 2560 version) as "the new character screen". Not the HUD shot (old banner + T-pose) or the wardrobe until fixes 6a–c.
