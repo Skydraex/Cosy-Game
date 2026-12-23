@@ -137,3 +137,7 @@ Screenshot: team/review/owner_P59_village_dog.png
 - Pip's name label ("Pip Clover / Young Explorer") renders half-hidden behind the signpost. Labels should draw on top (no depth occlusion by props) or offset clear, the same as the speech-bubble always-readable rule.
 - There's a second, smaller dog beside Pip, also in the plush/toy style (see P59 restyle).
 - The signpost appears to intersect the flower planter.
+
+## P62 (owner, 23 Dec 12:19) Pip's dog already at home during the lost-dog event
+- While the "return Biscuit to Pip" event is running, Pip's dog (npc_pet) is also walking around beside Pip, so there are two Biscuits. While the event is active, the resident pet must be hidden or despawned, so only the lost Biscuit exists. On return, the carried Biscuit becomes the resident pet again: one continuous dog, with no duplicate.
+- Audit every event that "borrows" a resident NPC or pet for the same duplication.
