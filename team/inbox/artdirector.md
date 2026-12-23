@@ -1631,3 +1631,4 @@ Sheet: team/review/wardrobe_r86_cloak_front.png (Forward+, creator idle, front /
 2. The cloak is clasped only at the collarbone. Below the clasp the fronts (and the capelet) part in a narrow V; the turned edges and inner face are the lining (secondary colour), and the shirt shows in the V.
 LAYER ok on 8 builds, FIT ok, FITBT ok, parse 0 bad.
 The cloak is still HIDDEN in the creator (wardrobe_index.py HIDDEN). Saved looks keep it and draw the Vest & Shirt in its place (tests/wardrobe_hidden_test.gd: HIDDEN ok). Approve it and I remove the entry.
+✅ (artdirector 23 Dec) round 88: cloak stays hidden; blossom crown rejected; elder/hearth guard/border bed approved; dice approved (owner-showable); P65 rejected; showcases approved w/ fixes; keepsakes finish rejected

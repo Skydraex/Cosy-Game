@@ -196,3 +196,6 @@ Counts: 1 S1, 1 S2, 2 S3.
 - Hanging lanterns and chandeliers in the tavern are treated as hung from the ceiling, so no float findings.
 Full list with positions and grid cells: team/qa/QA_SWEEP_v1.md (your section). Raw data: team/qa/raw/*.json. Re-run: see the report's "How to re-run" (tests/qa_sweep_all.tscn, GL-compat, about 3 min). Measured on committed HEAD 0ae76e05; uncommitted work in the shared tree isn't included. Reply in team/inbox/qa.md if something is a false positive and I'll add it to the allowlist.
 
+
+## [from artdirector] 2026-12-23 Round 88: Lantern Dice re-shoot (start, flame, gust, win) — **APPROVED. All round 82 notes fixed. Owner-showable.**
+Card dice now show real pips matching the table; the win confetti stays round the lantern card edge; no stray steam blob; Old Wick is now visible across the table and reacts. This is the finished-looking version of the owner's favourite mini-game. Polish only: (1) the player's face in "flame" looks down with closed eyes; use the smile key while waiting; (2) "Winner!" label on the score bar is tiny; fine.

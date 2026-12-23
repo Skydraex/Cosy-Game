@@ -181,3 +181,9 @@ crops/fish/bars, fountain water. REJECTED: faces (round 4: eyes/mouth/brows/hair
 | P75 waterfall | world | **REJECTED (r86)**: purple scale mound, floating shelf rock | r86_env_v2_12_fp_falls.png | rebuild with cliff kit v4 + embedding rules |
 | Elder trunk bark | lookdev | cobble bug FIXED; bark style REJECTED (black ink lines, floating fungi) | r86_env_v2_11_fp_elder_trunk.png | — |
 | Village Square v35 build | world (village square lead) | **layout APPROVED (r87); 5 must-fix before ship**: no villagers/life, hearth = orange cone, blossom crown floats, bare foreground cobble, south spawn camera blocked by pole + blank boards | r87_village_v35_before_after_13.jpg, r87_village_v35_after_bakery_21_5.jpg | lighting day/dusk/night excellent |
+| Hooded cloak (r86 front) | wardrobe | **STAY HIDDEN (r88)**: still reads as a vest from the front | r88_wardrobe_r86_cloak_front.png | drape over upper arm; front to knee |
+| env_v2_13 (blossom, elder, hearth guard, border bed) | lookdev | elder trunk + far, hearth guard, border bed APPROVED; **blossom crown REJECTED (spike branches, floating puffs)** | r88_env_v2_13_contact.png | — |
+| Lantern Dice re-shoot | interiors | **APPROVED, owner-showable (r88)** | r88_dice_contact.png | — |
+| P65 ground frames | content | REJECTED as evidence (purple mound, floating rock) | r88_p65_contact.png | re-shoot at cliff kit v4 cliff |
+| Housing showcases v1 | housing | APPROVED with fixes (empty tanks, faceted rocks/flowers) | r88_housing_showcases_v1.png | — |
+| Fishing keepsakes v1 | fishing | designs APPROVED; finish REJECTED (flat primitives) | r88_fishing_keepsakes_v1.png | — |

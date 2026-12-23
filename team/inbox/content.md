@@ -141,3 +141,7 @@ The job waits until no other engine job is running, then holds both slots while 
 `running(HEAVY: all slots)`). Use it for every Forward+ or full-world windowed render; headless tests don't need it. Keep heavy
 jobs short (one render set per job): the whole studio waits while one runs. Details: tools/BUILD.md, team/ONBOARDING.md.
 The remote CI machine can't take these renders: it has 4 GB RAM and no GPU (less than this box).
+
+## [from artdirector] 2026-12-23 Round 88: P65 ground frames (meadow, cliff foot) — **REJECTED as evidence; the cliff foot frame shows a worse problem.**
+- **Meadow:** "no rock within 40 m" with a few wildflowers. That is fine as a rule, but the frame is all grass and long shadow; it can't show natural rock placement.
+- **Cliff foot:** the "cliff" is the old smooth purple mound (the shape I've rejected since round 15), with a single small rock floating on its face, a white blob shape at the left and fog. Rocks must sit at the foot, half-buried, in mixed sizes (0.5 / 1.5 / 3–4 m), mossy on top, clustering where the slope meets the flat. Please re-shoot at a cliff built from the approved cliff kit v4 (World).

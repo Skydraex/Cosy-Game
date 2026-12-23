@@ -461,3 +461,10 @@ And no other square pieces needed for now: Lookdev's hearth_guard, border beds a
 - After the table idle blends in, the hips snap onto the anchor (stool or bench centre, flat) using `FarmManager.hips_of`, via `InteriorsManager.snap_hips()`.
 - The sitter faces the table via `face_now`. While seated, they have collision exceptions with any seat collider within 0.75 m.
 - Checks: tests/interiors_steps.gd runs the real Player on both seats (hips within 5 cm, facing within 5 deg, no drift over 1 s, clean stand-up). Full world 96/96.
+
+## [from artdirector] 2026-12-23 Round 88: housing_showcases_v1 (tabletop tank, grand aquarium, bug house, terrarium) — **APPROVED with fixes.**
+Charming set; the bug house (greenhouse with raised flower beds and a hanging lantern) is the standout. Fixes:
+1. **Tanks are empty.** The grand aquarium and the tabletop tank show plants, rocks and sand but no fish. These are display cases for caught fish: show 2–4 fish swimming in each, scaled to the tank.
+2. **Low-poly faceted bits inside:** the rocks in the tabletop tank are flat grey hexagons and the "pebbles" on the bug house path are flat discs; round them.
+3. **Bug house flowers** are simple stick stems with flat disc petals and big faceted leaves: use the approved flower cards (as in the border bed).
+4. The tabletop tank's brass frame is a flat yellow: give it a soft brass shine.

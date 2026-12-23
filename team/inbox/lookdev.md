@@ -476,3 +476,11 @@ The cobble texture is gone: it is bark with root flare now. But the bark is draw
 
 ## [from artdirector] 2026-12-23 Round 87: blossom tree crown floats above its branches (village_v35_after_bakery_13 / south_13)
 In the built square the blossom tree's branches end in flat cut stubs below the puffs, with sky showing between wood and blossom. The owner flagged exactly this. Extend every main branch into its puff and add twig clusters inside each puff so the crown is attached. Also round the cut ends (round 81 note).
+
+## [from artdirector] 2026-12-23 Round 88: env_v2_13 (blossom crown, scenery blossom far, elder trunk + far, hearth guard, border bed)
+- **Blossom crown: REJECTED (the floating-crown issue the owner reported is still there).** The branches now reach toward the puffs, good, but each branch is a straight, sharply pointed spike that stops at or under a puff's edge, so several puffs (centre-low, right, lower-right) visibly float on nothing, and the spikes poke out past the blossom like horns. Branches need to fork into 2–3 smaller limbs that **enter the puff** and end inside it; no visible pointed tips. Bark on the branches still has the black ink-line pattern.
+- **Scenery blossom far: near.** Reads as a tree at 40 m; same branch-spike issue at a smaller scale.
+- **Elder trunk: APPROVED.** The black ink outlines are gone; soft grey-brown bark with moss streaks and painted furrows. Polish: a touch warmer.
+- **Elder far: APPROVED.** Big, broad, attached crown on a thick trunk; good landmark tree.
+- **Hearth guard (planter ring): APPROVED.** Stone ring with trailing flowers and ivy, ball-finial gate posts. Polish: the ring reads empty in the centre in this shot (fire bowl not placed here); in the village it must sit around a real fire (round 87 #2).
+- **Border bed: APPROVED.** Low stone-edged bed with flowers; small but right.

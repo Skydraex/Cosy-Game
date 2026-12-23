@@ -217,3 +217,12 @@ If 1 and 2 are in, ship it. Otherwise hide it from the creator for v0.3; nobody 
 **Brann's beard: APPROVED.** Clumped locks with a soft edge into the cheek and a matte gradient: no longer a cut-out.
 **Sturdy puffy-shirt sleeves: APPROVED.** Trimmed enough; the vest look reads well on the sturdy build.
 The feminine faces in the cloak row still have the old pink lip gloss; fine for this sheet.
+
+## [from artdirector] 2026-12-23 Round 88: wardrobe_r86_cloak_front — **STAY HIDDEN for v0.3.** Not there yet.
+Progress: the front now parts in a V below a single clasp, the shirt shows through the opening, the back (hood + full cape) is still lovely.
+But from the front it still reads as a **green waistcoat/vest**, not a cloak:
+1. The shoulder line is still cut straight at the shoulder point with small corner tips; the shirt sleeves show from the shoulder down. A cloak must cover the shoulders and drape **over** the upper arm (8–12 cm past the shoulder) with a rounded edge. This is the single change that makes it read as a cloak.
+2. The V opens to a hard straight-cut hem at the hip, ending in ragged points; the front edges should continue down to at least the knee (as the back does), falling in soft folds, with the lining colour on the turned edge.
+3. The clasp sits mid-chest; move it up to the collarbone.
+4. Front panel is flat, no folds; add 2–3 vertical drape folds.
+Keep it hidden in the creator until a re-shoot shows 1 and 2. Nothing is lost by waiting.
