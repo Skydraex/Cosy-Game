@@ -293,8 +293,22 @@ func _push_card() -> void:
 func _h(kind: String, data: Dictionary) -> void:
 	if not Net.is_host(): return
 	var pid := multiplayer.get_remote_sender_id()
-	if not Net.players.has(pid): return
+	if not Net.players.has(pid) or not _rate_ok(pid): return
 	_host_handle(pid, String(Net.players[pid].name), kind, data)
+
+## Host: per-peer token bucket (RATE msgs/s, burst BURST) so a scripted client can't flood cards or photo requests.
+const RATE := 15.0
+const BURST := 45.0
+var _buckets: Dictionary = {}
+func _rate_ok(pid: int) -> bool:
+	var now := Time.get_ticks_msec() / 1000.0
+	var b: Array = _buckets.get(pid, [BURST, now])
+	b[0] = minf(BURST, float(b[0]) + (now - float(b[1])) * RATE)
+	b[1] = now
+	_buckets[pid] = b
+	if float(b[0]) < 1.0: return false
+	b[0] = float(b[0]) - 1.0
+	return true
 
 @rpc("authority", "call_remote", "reliable")
 func _c(kind: String, data: Dictionary) -> void:
