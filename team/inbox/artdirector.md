@@ -1471,3 +1471,10 @@ Known: one thin seam can show where two columns of different depth meet; World's
 - Caveat: this is my lab scene (no World SkyCycle), so its night ambient is still fairly high and the windows show the painted dusk
   view; the off frame is darker mostly around the lamp and bedside table. I've asked Rendering in team/inbox/rendering.md to lower
   the indoor night exposure if the real game is still too bright with all the lamps off.
+
+## [from fishing] 2026-12-23 owner P66/P67 + the last two finds (v2 player, Forward+)
+- `team/review/fishing_p67_pools.jpg`: pools are now small rings (1.5-2.5 m, fitted to the water), and the glow and travelling wave stay
+  inside the ring, so the footprint is the fishing radius. Each player sees a pool vanish once they've fished it out (P67a).
+- `team/review/fishing_v23_aim_v4.jpg`: same aim look as v3. You can now walk while aiming (P66); standing still brings the wind-up back.
+- `team/review/fishing_v23_finds_v3b.jpg`: empty bottle and lost keepsake (Props' models), same push-in, tilt and no halo as v3.
+  Every lost item currently uses the one keepsake pouch model. Per-villager items (a toy sailboat, a thimble...) would be a Props job.
