@@ -161,9 +161,15 @@ func _activate(id: String) -> void:
 			var d2: Dictionary = e.get("data", {})
 			_open_panel("build", {"tab": String(d2.get("build_category", String(e.category))), "select": item})
 		"emote":
-			var me := Net.local_player()
+			var em_id := String(e.get("data", {}).get("emote", "wave"))
+			var em := get_tree().root.get_node_or_null("Main/WorldRoot/Emotes")    # SPEC v30 emote manager
 			_close_panel()
-			if me and me.has_method("emote"): me.emote(String(e.get("data", {}).get("emote", "wave")))
+			if em and em.has_method("play"):
+				var why := String(em.play(em_id))
+				if why != "": Events.toast.emit(why, "info")
+			else:
+				var me := Net.local_player()
+				if me and me.has_method("emote"): me.emote(em_id)
 		"wardrobe":
 			Events.toast.emit("Build outfits with %s at a wardrobe or the tailor." % String(e.name), "info")
 	action_done.emit(id, kind)

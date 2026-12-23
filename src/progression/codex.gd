@@ -20,6 +20,7 @@ const SOURCE_NAMES := {"accomplishment": "Accomplishment", "bundle": "Hearthligh
 const EQUIP_SLOTS := ["title", "flair"]
 const EMOTES := [["wave", "Wave", "A friendly wave (G)."], ["sit", "Sit", "Sit down on the ground (X)."]]
 const WARDROBE := "res://assets/custom/characters/v2/wardrobe.gd"
+const EMOTE_DB := "res://src/emotes/emote_db.gd"      # SPEC v30: the Emotes team registers its emotes + stickers
 
 class Bus extends RefCounted:
 	signal changed
@@ -66,6 +67,7 @@ static func ensure_loaded() -> void:
 	_provide_buildables()
 	_provide_clothing()
 	_provide_emotes()
+	_link_rewards()
 
 ## Tests: forget everything (state in the profile is untouched).
 static func reset_registry() -> void:
@@ -293,6 +295,21 @@ static func _provide_clothing() -> void:
 				"how": "Available in every wardrobe from the start.", "source": "default", "data": {"slot": slot, "part": key}})
 
 static func _provide_emotes() -> void:
+	if ResourceLoader.exists(EMOTE_DB):
+		var edb = load(EMOTE_DB)
+		if edb and edb.has_method("register_codex"):
+			edb.register_codex()
 	for em in EMOTES:
 		register({"id": "emote_" + String(em[0]), "category": "emote", "name": String(em[1]), "desc": String(em[2]),
 			"how": "Known from the start.", "source": "default", "data": {"emote": String(em[0])}})
+
+## Every accomplishment reward's "how" names the accomplishment that gives it (also for other teams' entries).
+static func _link_rewards() -> void:
+	for a in Accomplishments.all():
+		for r in a.get("rewards", []):
+			var id := String(r)
+			if not _entries.has(id): continue
+			var e: Dictionary = _entries[id]
+			if String(e.get("accomplishment", "")) != "": continue
+			e["accomplishment"] = String(a.id)
+			e["how"] = "Accomplishment \u201c%s\u201d: %s" % [String(a.name), String(a.desc)]

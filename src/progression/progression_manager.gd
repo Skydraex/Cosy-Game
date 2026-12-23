@@ -24,7 +24,13 @@ const HOOKS := [
 	["Home", "travel_finished", "_on_travel_finished"],
 	["Interiors", "dice_game_finished", "_on_table_game"],
 	["Events", "event_attended", "_on_event_attended"],
+	["NPCs", "gift_given", "_on_gift_given"],
+	["Social", "goal_contributed", "_on_goal_contributed"],
+	["Social", "trade_completed", "_on_trade_completed"],
+	["Social/Profiles", "profile_changed", "_on_profile_changed"],
+	["Quests/Bundles", "bundle_completed", "_on_bundle_completed"],
 ]
+const MIDNIGHT_END_MIN := 4 * 60     # "after midnight" = in-game 00:00-03:59
 const GATHER_STATS := {"woodcutting": "trees_cut", "mining": "ore_mined", "foraging": "forage_picked"}
 const EPIC := ["epic", "legendary"]
 const CONTENT_LOOT := "res://src/content/content_loot.gd"
@@ -34,6 +40,7 @@ var _retry := 0.0
 var _retries := 0
 var _save_in := -1.0
 var _panels_registered := false
+var _photo_n := -1     # private gallery size last seen (photos_taken counter)
 
 func _ready() -> void:
 	add_to_group("progression")
@@ -44,6 +51,8 @@ func _ready() -> void:
 	if not ResourceLoader.exists(CONTENT_LOOT):
 		Events.xp_gained.connect(_on_xp_fallback)    # builds without Content Systems: count gathers by their XP grant
 	_register_panels.call_deferred()
+	if Accomplishments.value("midnight_outings") == 0:
+		Events.time_changed.connect(_on_time_changed)
 	set_process(true)
 
 func _process(delta: float) -> void:
@@ -71,6 +80,7 @@ func _hook_all() -> void:
 		if n and n.has_signal(String(h[1])):
 			n.connect(String(h[1]), Callable(self, String(h[2])))
 			_hooked[key] = true
+			if String(h[2]) == "_on_profile_changed": _photo_n = _photo_count()
 
 func _register_panels() -> void:
 	var hud := get_parent().get_node_or_null("HUD") if get_parent() else null
@@ -145,8 +155,40 @@ func _on_travel_finished(pid: int) -> void:
 func _on_table_game(won: bool) -> void:
 	if won: report("table_wins", 1)
 
-func _on_event_attended(_id: String) -> void:
+func _on_event_attended(id: String) -> void:
 	report("events_joined", 1)
+	var ev := get_parent().get_node_or_null("Events")
+	if id.contains("festival") or (ev and ev.has_method("_festival_day") and bool(ev.call("_festival_day"))):
+		report("festivals_joined", 1)
+
+func _on_gift_given(_npc: String, _item: String, _reaction: String) -> void:
+	report("gifts_given", 1)
+
+func _on_goal_contributed(_info: Dictionary) -> void:
+	report("goals_helped", 1)
+
+func _on_trade_completed(_info: Dictionary) -> void:
+	report("trades_done", 1)
+
+func _on_bundle_completed(_id: String) -> void:
+	report("bundles_done", 1)
+
+## Photos: the gallery has no "taken" signal, so count growth of the private gallery (a delete lowers the baseline).
+func _photo_count() -> int:
+	var prof := get_parent().get_node_or_null("Social/Profiles") if get_parent() else null
+	if prof == null or not ("store" in prof) or prof.store == null or not prof.store.has_method("photo_count"): return -1
+	return int(prof.store.photo_count())
+
+func _on_profile_changed() -> void:
+	var n := _photo_count()
+	if n < 0: return
+	if _photo_n >= 0 and n > _photo_n: report("photos_taken", n - _photo_n)
+	_photo_n = n
+
+func _on_time_changed(_day: int, minute: int) -> void:
+	if minute >= MIDNIGHT_END_MIN or not GameState.in_game or Net.local_player() == null: return
+	report("midnight_outings", 1)
+	if Events.time_changed.is_connected(_on_time_changed): Events.time_changed.disconnect(_on_time_changed)
 
 # ------------------------------------------------------------------ completion
 func _on_completed(id: String) -> void:

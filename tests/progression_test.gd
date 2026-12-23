@@ -99,6 +99,21 @@ func _ready() -> void:
 	mgr.on_loot({"skill": "mining", "rares": [], "items": []}, false)
 	ok(Accomplishments.value("ore_mined") == 1 and Accomplishments.value("rare_resources") == 1, "loot hook: own share counts, party copy doesn't")
 	ok(Codex.is_unlocked("title_lucky_finder"), "first rare -> Lucky Finder")
+	# v30 emote rewards
+	ok(Codex.has("emote_peace") and Codex.get_entry("emote_peace").get("accomplishment", "") == "photos_taken_10", "emote rewards linked to accomplishments")
+	ok(Codex.is_unlocked("emote_st_sparkle"), "first rare also unlocks the sparkle sticker")
+	ok(not Codex.is_unlocked("emote_bow"), "bow starts locked")
+	var gifts := Node.new()
+	gifts.name = "NPCs"
+	gifts.add_user_signal("gift_given", [{"name": "n", "type": TYPE_STRING}, {"name": "i", "type": TYPE_STRING}, {"name": "r", "type": TYPE_STRING}])
+	root.add_child(gifts)
+	mgr._hook_all()
+	for i in 10: gifts.emit_signal("gift_given", "mayor", "apple", "like")
+	ok(Codex.is_unlocked("emote_heart"), "10 gifts -> Heart Hands emote")
+	mgr.report("bundles_done", 1)
+	ok(Codex.is_unlocked("emote_bow"), "first bundle -> Bow")
+	mgr.report("festivals_joined", 5)
+	ok(Codex.is_unlocked("emote_cute") and Codex.is_unlocked("emote_dance"), "festivals -> Cute + Dance")
 	# bulk speed: 10k reports must be cheap
 	var t0 := Time.get_ticks_usec()
 	for i in 10000: Accomplishments.report("bugs_caught", 1)

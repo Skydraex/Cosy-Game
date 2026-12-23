@@ -76,6 +76,34 @@
   "rare_resources": {
    "name": "Rare resources found",
    "section": "rares"
+  },
+  "photos_taken": {
+   "name": "Photos taken",
+   "section": "life"
+  },
+  "gifts_given": {
+   "name": "Gifts given to villagers",
+   "section": "social"
+  },
+  "goals_helped": {
+   "name": "Community Goal contributions",
+   "section": "social"
+  },
+  "midnight_outings": {
+   "name": "Nights out after midnight",
+   "section": "life"
+  },
+  "trades_done": {
+   "name": "Trades with other players",
+   "section": "social"
+  },
+  "festivals_joined": {
+   "name": "Festival events joined",
+   "section": "life"
+  },
+  "bundles_done": {
+   "name": "Hearthlight Bundles completed",
+   "section": "life"
   }
  },
  "sections": [
@@ -127,6 +155,11 @@
   {
    "id": "social",
    "name": "Neighbours",
+   "skill": ""
+  },
+  {
+   "id": "life",
+   "name": "Valley Life",
    "skill": ""
   },
   {
@@ -312,7 +345,8 @@
    "stat": "rare_resources",
    "goal": 1,
    "rewards": [
-    "title_lucky_finder"
+    "title_lucky_finder",
+    "emote_st_sparkle"
    ]
   },
   {
@@ -459,7 +493,8 @@
    "goal": 100,
    "rewards": [
     "title_angler",
-    "aquarium_tabletop"
+    "aquarium_tabletop",
+    "emote_cool"
    ]
   },
   {
@@ -878,6 +913,123 @@
    "goal": 100,
    "rewards": [
     "title_stardust_collector"
+   ]
+  },
+  {
+   "id": "first_photo",
+   "section": "life",
+   "name": "Say Cheese",
+   "desc": "Take your first photo in Photo Mode.",
+   "stat": "photos_taken",
+   "goal": 1,
+   "rewards": []
+  },
+  {
+   "id": "photos_taken_10",
+   "section": "life",
+   "name": "Shutterbug",
+   "desc": "Take 10 photos in Photo Mode.",
+   "stat": "photos_taken",
+   "goal": 10,
+   "rewards": [
+    "emote_peace"
+   ]
+  },
+  {
+   "id": "first_gift",
+   "section": "social",
+   "name": "A Little Something",
+   "desc": "Give your first gift to a villager.",
+   "stat": "gifts_given",
+   "goal": 1,
+   "rewards": []
+  },
+  {
+   "id": "gifts_given_10",
+   "section": "social",
+   "name": "Thoughtful Friend",
+   "desc": "Give 10 gifts to villagers.",
+   "stat": "gifts_given",
+   "goal": 10,
+   "rewards": [
+    "emote_heart"
+   ]
+  },
+  {
+   "id": "first_goal",
+   "section": "social",
+   "name": "Pitching In",
+   "desc": "Contribute to a Community Goal.",
+   "stat": "goals_helped",
+   "goal": 1,
+   "rewards": [
+    "emote_cheer"
+   ]
+  },
+  {
+   "id": "first_midnight",
+   "section": "life",
+   "name": "Night Owl",
+   "desc": "Still be out and about after midnight.",
+   "stat": "midnight_outings",
+   "goal": 1,
+   "rewards": [
+    "emote_yawn"
+   ]
+  },
+  {
+   "id": "help_requests_5",
+   "section": "social",
+   "name": "Happy to Help",
+   "desc": "Fill 5 Help Board requests.",
+   "stat": "help_requests",
+   "goal": 5,
+   "rewards": [
+    "emote_st_laugh"
+   ]
+  },
+  {
+   "id": "first_trade",
+   "section": "social",
+   "name": "Fair Trade",
+   "desc": "Complete your first trade with another player.",
+   "stat": "trades_done",
+   "goal": 1,
+   "rewards": [
+    "emote_st_thank_you"
+   ]
+  },
+  {
+   "id": "first_festival",
+   "section": "life",
+   "name": "Festival Goer",
+   "desc": "Join an event on a festival day.",
+   "stat": "festivals_joined",
+   "goal": 1,
+   "rewards": [
+    "emote_cute"
+   ]
+  },
+  {
+   "id": "festivals_joined_5",
+   "section": "life",
+   "name": "Life of the Party",
+   "desc": "Join 5 events on festival days.",
+   "stat": "festivals_joined",
+   "goal": 5,
+   "rewards": [
+    "emote_dance"
+   ]
+  },
+  {
+   "id": "first_bundle",
+   "section": "life",
+   "name": "First Bundle",
+   "desc": "Complete your first Hearthlight Bundle.",
+   "stat": "bundles_done",
+   "goal": 1,
+   "rewards": [
+    "emote_bow"
    ]
   }
  ]
