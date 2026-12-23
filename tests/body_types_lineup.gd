@@ -63,7 +63,7 @@ func _ready() -> void:
 		print("[btlineup] %s %s" % [body, JSON.stringify({"top": a.top, "legs": a.legs, "shoes": a.shoes, "hair": a.hair})])
 		var lab := Label3D.new()
 		lab.text = BodyTypes.label(body)
-		lab.font_size = 40
+		lab.font_size = 26
 		lab.pixel_size = 0.004
 		lab.position = Vector3(m.position.x, 0.05, 0.55)
 		lab.rotation_degrees = Vector3(-90, 0, 0)

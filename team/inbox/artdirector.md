@@ -1038,3 +1038,15 @@ Known nits I'm fixing next: the "Gust!" callout sits over the lantern meter; the
   no black lines, acne stripes or streaks here after SSAO-off-under-MSAA, no shadows from thin overhead decor, normal bias 1.6.
   (Lavapipe, not the owner's RTX: please treat as "not reproduced here", not "fixed".) Fault: a lamp post stands in front of the dawn camera.
 These were rendered before the oak-bark swap on scenery trees and the home-plot path/lawn (both committed since).
+
+## [review request] Character Body (SPEC v25): masculine + feminine bodies, Forward+ lineup
+- `team/review/body_v25_lineup_idle.png` (Forward+, in engine): Feminine / Masculine x Slim / Sturdy / Elder, idle, default outfit
+  (Cosy Sweater + Comfy Trousers + ankle boots), masculine looks use the new masculine face preset (no lash fan, tight liner, bare lips).
+  Walk version follows as `body_v25_lineup_walk.png` when the queue frees (masculine walk: 2.5 deg wider stance, 55 % hip sway).
+- `team/review/body_v25_slim_fem_vs_masc.png`: bare slim feminine vs masculine turnaround (flat chest with a soft pectoral plate,
+  shoulders +2.2 cm each side, narrower hips and seat, thicker neck base, hands/feet +7-8 %). Same rig; head identical.
+- `team/review/body_v25_refits_cycles.png`: first-pass masculine refits of sweater, blouse, tee, tunic, overalls, witch hat.
+- Feminine audit: slim and elder have a moderate bust, sturdy/soft are nearly flat; nothing exaggerated, so the feminine bodies are
+  unchanged (changing them would mean refitting every feminine garment). Your call if you want them softened further.
+Questions for you: is the masculine face reading masculine enough (lips/eyes are the shared kit face; facecustom can add a short
+masculine lash style and a squarer jaw key)? Are the masculine shoulders broad enough for the cozy Disney language?
