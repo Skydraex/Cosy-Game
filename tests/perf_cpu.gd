@@ -5,10 +5,14 @@ extends Node
 ##   tools/godot.sh --headless res://tests/perf_cpu.tscn [-- --frames=90]
 var main: Node
 var frames_n := 90
+var only: PackedStringArray = []      # --only=a.gd,b.gd: measure just these scripts (substring match), --reps=N times each
+var reps := 1
 
 func _ready() -> void:
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--frames="): frames_n = int(a.substr(9))
+		if a.begins_with("--only="): only = a.substr(7).split(",", false)
+		if a.begins_with("--reps="): reps = maxi(1, int(a.substr(7)))
 	_run.call_deferred()
 
 func _ms() -> float:
@@ -45,13 +49,18 @@ func _run() -> void:
 		var sc: Script = n.get_script()
 		var key: String = sc.resource_path if sc else "<%s>" % n.get_class()
 		if key == "": key = "<inline %s>" % n.get_class()
+		if not only.is_empty() and not Array(only).any(func(o): return key.contains(o)):
+			continue
 		if not groups.has(key): groups[key] = []
 		groups[key].append(n)
 	var base: float = await _window(frames_n)
 	print("[perf_cpu] baseline process+physics %.2f ms/frame, %d processing nodes in %d scripts, fps %.0f" % [
 		base, groups.values().reduce(func(a, b): return a + b.size(), 0), groups.size(), Performance.get_monitor(Performance.TIME_FPS)])
 	var res := []
-	for key in groups:
+	var keys: Array = []
+	for r in reps:
+		keys.append_array(groups.keys())
+	for key in keys:
 		var nodes: Array = groups[key]
 		var st := []
 		for n in nodes:
@@ -65,6 +74,7 @@ func _run() -> void:
 				nodes[i].set_physics_process(st[i][1])
 		var b2: float = await _window(maxi(20, frames_n / 3))      # fresh baseline next to it (drift)
 		res.append([((base + b2) * 0.5) - m, key, nodes.size()])
+		print("[perf_cpu] - %6.2f ms/frame  %s  (%d nodes)" % [((base + b2) * 0.5) - m, key, nodes.size()])
 		base = (base * 0.7 + b2 * 0.3)
 	res.sort_custom(func(a, b): return a[0] > b[0])
 	for i in mini(15, res.size()):
