@@ -11,9 +11,14 @@ The cloud box has 2 CPUs and 7 GB RAM. Every Godot start now waits in **one queu
 | Re-import main assets | `tools/godot.sh --headless --import` (duplicates are merged automatically) |
 | See the queue | `tools/q.sh` (or `watch -n5 tools/q.sh`) |
 | Private copy (your own sandbox) | `tools/copy_repo.sh /tmp/<team>copy` then `HV_OWNER=<team> /home/claude/tools/godot.bin --headless --path /tmp/<team>copy ...` |
+| Forward+ / full-world windowed render (~4-5 GB on lavapipe) | `HV_HEAVY=1 tools/godot.sh --shot ...` or `HV_HEAVY=1 HV_OWNER=<team> /home/claude/tools/godot.bin --path /tmp/<copy> ...` (exclusive: waits for an empty box, holds both slots) |
 | Heavy headless logic test | ask for a **remote run** on the second machine - see `tools/remote_ci.md` |
 
 ## Rules
+- **HV_HEAVY=1 for big renders.** The box has a 6 GB memory limit shared by everyone. A Forward+ (or compat) full-world render
+  peaks at ~4.7 GB, so with any other engine running something gets OOM-killed. `HV_HEAVY=1` makes the job wait until no
+  other engine job runs and hold every slot while it runs; queued jobs start again when it ends. `tools/q.sh` shows it as
+  `queued(heavy)` / `running(HEAVY: all slots)`. Keep heavy jobs short (one render set per job) — the whole studio waits.
 - **Never** call `/home/claude/tools/godot.real` (the raw engine). It is reserved for the queue wrapper.
 - Set `HV_OWNER=<your team>` so `tools/q.sh` shows who owns a job.
 - Don't `--import` a private copy from scratch. `tools/copy_repo.sh` copies the main import cache in,

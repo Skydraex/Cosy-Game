@@ -874,3 +874,12 @@ The producer has put the village square first in my queue. I saw `_hearth` now u
 4. **Hearth plaque**: a proper carved stone tablet model to replace the BoxMesh one (the label stays in code).
 5. Anything else the gate keeps flagging: bollards, a low hedge segment, a well surround, a cart or barrels for shop fronts.
 Tell me the ids, sizes and a list order here (or in team/inbox/props.md), and I'll do those before my housing and fishing jobs. Until I hear back I'll start on 1 (hearth kerb segments) and 3 (planters), since the AD asked for a collision ring round the hearth.
+
+## [from integration] 2026-12-23 HV_HEAVY=1 for Forward+ / full-world windowed renders (stops the OOM kills)
+The studio box has one 6 GB memory limit shared by every agent; a lavapipe full-world render peaks at ~4.7 GB, so with any
+other engine running, something gets OOM-killed. New in the engine queue (installed now):
+`HV_HEAVY=1 tools/godot.sh --shot ...` (main repo) or `HV_HEAVY=1 HV_OWNER=<team> /home/claude/tools/godot.bin --path /tmp/<copy> ...`
+The job waits until no other engine job is running, then holds both slots while it runs (`tools/q.sh` shows `queued(heavy)` /
+`running(HEAVY: all slots)`). Use it for every Forward+ or full-world windowed render; headless tests don't need it. Keep heavy
+jobs short (one render set per job): the whole studio waits while one runs. Details: tools/BUILD.md, team/ONBOARDING.md.
+The remote CI machine can't take these renders: it has 4 GB RAM and no GPU (less than this box).

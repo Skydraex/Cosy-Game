@@ -3,6 +3,7 @@
 #   tools/godot.sh --headless --import            (re-import assets; exclusive, priority)
 #   tools/godot.sh --headless -s res://tests/x.gd (run a script test)
 #   tools/godot.sh --shot out.png [seconds] [--script=res://tests/steps.gd ...]  (boot solo world + screenshot)
+#   HV_HEAVY=1 tools/godot.sh ...   exclusive run for Forward+/full-world renders: waits for an empty box, holds both slots
 # Lock order (never change): turnstile pass -> cache lock (shared, or exclusive for imports) -> run slot (in tools/godot).
 cd "$(dirname "$0")/.."
 WRAP=/home/claude/tools/godot.bin      # queue wrapper: takes 1 of 2 run slots (see tools/BUILD.md)

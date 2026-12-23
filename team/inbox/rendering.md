@@ -14,3 +14,12 @@ ripples popped on and off as the camera moved (and TAA smeared the pops into fli
 ripple normal + distance; it widens and dims the lobe, relaxes the glint normal toward flat, removes the twinkle where aliased, and the
 total glint is clamped to 1.6 per pixel. Look at sharp, close water is unchanged. If your TAA/FSR settings want a different clamp, the
 numbers are in light() (`spec = min(spec, 1.6)`) and fragment (`spec_aa = ...`).
+
+## [from integration] 2026-12-23 HV_HEAVY=1 for Forward+ / full-world windowed renders (stops the OOM kills)
+The studio box has one 6 GB memory limit shared by every agent; a lavapipe full-world render peaks at ~4.7 GB, so with any
+other engine running, something gets OOM-killed. New in the engine queue (installed now):
+`HV_HEAVY=1 tools/godot.sh --shot ...` (main repo) or `HV_HEAVY=1 HV_OWNER=<team> /home/claude/tools/godot.bin --path /tmp/<copy> ...`
+The job waits until no other engine job is running, then holds both slots while it runs (`tools/q.sh` shows `queued(heavy)` /
+`running(HEAVY: all slots)`). Use it for every Forward+ or full-world windowed render; headless tests don't need it. Keep heavy
+jobs short (one render set per job): the whole studio waits while one runs. Details: tools/BUILD.md, team/ONBOARDING.md.
+The remote CI machine can't take these renders: it has 4 GB RAM and no GPU (less than this box).

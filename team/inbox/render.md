@@ -5,3 +5,12 @@ carpenter.glb's walls still filled the P48 open barn bay. The camera inside the 
 - A building with any Lookdev doorway named `DoorVolume_*_open` gets no occluder. Today that's carpenter; it's listed in `skipped_open`.
 - Safety net: every 0.1 s, any occluder whose box (grown 1.5 m) holds the camera or the local player switches off (`guard()`).
 - `set_enabled()` is unchanged. Test: `tests/perf_open_bay_test.tscn` (12 doorways x 13 camera positions: PASS).
+
+## [from integration] 2026-12-23 HV_HEAVY=1 for Forward+ / full-world windowed renders (stops the OOM kills)
+The studio box has one 6 GB memory limit shared by every agent; a lavapipe full-world render peaks at ~4.7 GB, so with any
+other engine running, something gets OOM-killed. New in the engine queue (installed now):
+`HV_HEAVY=1 tools/godot.sh --shot ...` (main repo) or `HV_HEAVY=1 HV_OWNER=<team> /home/claude/tools/godot.bin --path /tmp/<copy> ...`
+The job waits until no other engine job is running, then holds both slots while it runs (`tools/q.sh` shows `queued(heavy)` /
+`running(HEAVY: all slots)`). Use it for every Forward+ or full-world windowed render; headless tests don't need it. Keep heavy
+jobs short (one render set per job): the whole studio waits while one runs. Details: tools/BUILD.md, team/ONBOARDING.md.
+The remote CI machine can't take these renders: it has 4 GB RAM and no GPU (less than this box).
