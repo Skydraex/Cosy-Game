@@ -340,7 +340,7 @@ func _shots() -> void:
 	mgr._night_cd = 0.0
 	var plan := {
 		"smithy": [
-			["forge", Vector3(-0.6, 0, 2.3), 200, Vector3(-2.6, 3.0, 3.2), Vector3(0.4, 1.0, -0.3), 62],
+			["forge", Vector3(-0.4, 0, 1.5), 200, Vector3(-2.2, 3.0, 2.6), Vector3(0.6, 1.0, -0.6), 64],   # door kept behind the camera (AD r73)
 			["forge", Vector3(2.6, 0, 0.6), 110, Vector3(3.0, 2.6, 3.0), Vector3(0.5, 1.0, 0.0), 62],
 			["store", Vector3(0.2, 0, 0.3), 270, Vector3(-1.6, 2.5, 1.7), Vector3(1.2, 1.0, -0.2), 66],
 		],
@@ -435,26 +435,53 @@ func _extras() -> void:
 		mgr._process(0.05)
 		await get_tree().process_frame
 	await snap("interiors_tavern_dice_seated")
+	# P30: the game panels docked at the bottom over the seated table camera
 	var layer := CanvasLayer.new()
 	layer.layer = 20
 	wr.add_child(layer)
-	for pn in [["pairs", "res://src/interiors/ui/ui_pairs_panel.gd"], ["dice", "res://src/interiors/ui/ui_dice_panel.gd"]]:
-		var p: Control = load(pn[1]).new()
-		p.panel_name = pn[0]
-		layer.add_child(p)
-		p.open({})
-		await wait(0.8)
-		if pn[0] == "pairs":      # flip two cards so the frame shows faces as well as backs
-			p._on_card(0)
-			await wait(0.2)
-			p._on_card(1)
-			await wait(0.3)
-		else:
-			p._on_roll()
-			await wait(0.7)
-		await snap("interiors_panel_%s" % pn[0])
-		p.queue_free()
+	var dp: Control = load("res://src/interiors/ui/ui_dice_panel.gd").new()
+	dp.panel_name = "dice"
+	layer.add_child(dp)
+	dp.open({})
+	await _settle(1.6)
+	await snap("interiors_table_dice_start")
+	for r in 3:
+		dp._on_roll()
+		await _settle(1.2)
+		if dp.game.turn != 0: break
+	await snap("interiors_table_dice_flame")
+	dp.queue_free()
+	mgr.dice_sit(false)
+	await _settle(0.9)
+	# Lantern Pairs at the west trestle table: the player on one bench, Juniper opposite
+	var s5: Array = wm["tavern_seat_5"]
+	var s6: Array = wm["tavern_seat_6"]
+	var ptable: Vector3 = ((s5[0] as Vector3) + (s6[0] as Vector3)) * 0.5
+	_sit_at(me, me_model, s6, ptable)
+	var jv := _villager("juniper")
+	_sit_at(jv, jv, s5, ptable)
+	var pp: Control = load("res://src/interiors/ui/ui_pairs_panel.gd").new()
+	pp.panel_name = "pairs"
+	layer.add_child(pp)
+	pp.open({})
+	await _settle(1.6)
+	pp._on_card(0)
+	await _settle(0.3)
+	var twin: int = pp.game.cards.find(pp.game.cards[0], 1)
+	pp._on_card(twin)
+	await _settle(0.4)
+	pp._on_card(1 if twin != 1 else 2)
+	await _settle(0.35)
+	await snap("interiors_table_pairs")
+	pp.queue_free()
+
+func _settle(secs: float) -> void:
+	var n := int(secs / 0.05)
+	var t0 := Time.get_ticks_msec()
+	for i in n:
+		mgr._process(0.05)
 		await get_tree().process_frame
+	print("[interiors] settle %.1fs took %d ms" % [secs, Time.get_ticks_msec() - t0])
 
 ## Roof colour probe: the smithy's forge-room roof renders white in gl_compatibility only. Same camera, three frames:
 ## as built, forge lights hidden, forge particles hidden.

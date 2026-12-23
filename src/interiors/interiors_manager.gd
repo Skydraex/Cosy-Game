@@ -299,17 +299,74 @@ func _setup_dice(holder: Node3D) -> void:
 	for i in 2:
 		var d := MeshInstance3D.new()
 		var bm := BoxMesh.new()
-		bm.size = Vector3.ONE * 0.07
+		bm.size = Vector3.ONE * 0.1      # readable on the baize from the table camera
 		d.mesh = bm
 		var m := StandardMaterial3D.new()
-		m.albedo_color = Color("fff3d6") if i == 0 else Color("e9c46a")
-		m.roughness = 0.5
+		m.albedo_texture = _pip_atlas(Color("fff3d6") if i == 0 else Color("f2cf7a"))
+		m.roughness = 0.45
+		m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 		d.material_override = m
-		d.position = Vector3(-0.08 + i * 0.16, 0.76 + 0.045, -0.05 + i * 0.06)
+		d.position = Vector3(-0.1 + i * 0.2, 0.81, -0.05 + i * 0.06)
 		d.rotation.y = 0.4 + i
 		holder.add_child(d)
 		dice.append(d)
 	_dice = {"table": holder, "dice": dice, "t": 0.0, "cd": 4.0, "roll": 0.0}
+
+## Godot's BoxMesh lays its six faces out in a 3x2 atlas: (+X, -X, +Y / -Y, +Z, -Z) by column/row. Painting the pips
+## into that layout gives real dice; _face_up() turns a die so a given value is on top.
+const FACE_OF := {"px": 3, "nx": 4, "py": 1, "ny": 6, "pz": 2, "nz": 5}
+static var _atlas_cache: Dictionary = {}
+
+static func _pip_atlas(base: Color) -> ImageTexture:
+	var key := base.to_html()
+	if _atlas_cache.has(key): return _atlas_cache[key]
+	var cell := 96
+	var img := Image.create(cell * 3, cell * 2, false, Image.FORMAT_RGBA8)
+	img.fill(base)
+	# BoxMesh UV layout: row 0 = +X, -X, +Y ; row 1 = -Y, +Z, -Z (Godot 4)
+	var order := ["px", "nx", "py", "ny", "pz", "nz"]
+	for k in 6:
+		var ox := (k % 3) * cell
+		var oy := (k / 3) * cell
+		var edge := base.darkened(0.18)
+		for x in cell:
+			for y in [0, 1, 2, cell - 3, cell - 2, cell - 1]:
+				img.set_pixel(ox + x, oy + y, edge)
+				img.set_pixel(ox + y, oy + x, edge)
+		var v: int = FACE_OF[order[k]]
+		var pip := Color("b44c38") if v == 1 else Color("4a3426")
+		for c in _pip_points(v):
+			var cx := ox + cell / 2 + int(c.x * cell * 0.27)
+			var cy := oy + cell / 2 + int(c.y * cell * 0.27)
+			var r := 9 if v != 1 else 13
+			for dx in range(-r, r + 1):
+				for dy in range(-r, r + 1):
+					if dx * dx + dy * dy <= r * r: img.set_pixel(cx + dx, cy + dy, pip)
+	img.generate_mipmaps()
+	var t := ImageTexture.create_from_image(img)
+	_atlas_cache[key] = t
+	return t
+
+static func _pip_points(v: int) -> Array:
+	match v:
+		1: return [Vector2.ZERO]
+		2: return [Vector2(-1, -1), Vector2(1, 1)]
+		3: return [Vector2(-1, -1), Vector2.ZERO, Vector2(1, 1)]
+		4: return [Vector2(-1, -1), Vector2(1, -1), Vector2(-1, 1), Vector2(1, 1)]
+		5: return [Vector2(-1, -1), Vector2(1, -1), Vector2.ZERO, Vector2(-1, 1), Vector2(1, 1)]
+		6: return [Vector2(-1, -1), Vector2(1, -1), Vector2(-1, 0), Vector2(1, 0), Vector2(-1, 1), Vector2(1, 1)]
+	return []
+
+## Euler rotation that brings face value v to the top (+Y).
+static func _face_up(v: int) -> Vector3:
+	match v:
+		1: return Vector3.ZERO                       # +Y already on top
+		6: return Vector3(PI, 0, 0)
+		3: return Vector3(0, 0, PI * 0.5)            # +X -> +Y
+		4: return Vector3(0, 0, -PI * 0.5)           # -X -> +Y
+		2: return Vector3(-PI * 0.5, 0, 0)           # +Z -> +Y
+		5: return Vector3(PI * 0.5, 0, 0)            # -Z -> +Y
+	return Vector3.ZERO
 
 ## Villagers sitting at the dice table right now: [{id, name, nerve}].
 func dice_opponents() -> Array:
@@ -326,8 +383,9 @@ func dice_opponents() -> Array:
 			out.append({"id": id, "name": String(nd.get("name", id)).get_slice(" ", 0), "nerve": 12 + (hash(id) % 10)})
 	return out
 
-func dice_show_roll(_a: int, _b: int) -> void:
+func dice_show_roll(a: int, b: int) -> void:
 	if _dice.is_empty(): return
+	_dice.faces = [a, b]
 	_dice.roll = 0.55
 	HouseFx.sound("dice_roll", (_dice.table as Node3D).global_position)
 
@@ -339,12 +397,121 @@ func dice_sit(on: bool) -> void:
 	if on:
 		var tav := VillageInteriors.building("tavern")
 		var wm: Dictionary = tav.world_markers() if tav else {}
-		if wm.has("tavern_dice_seat") and me.has_method("sit_on_seat"):
-			me.sit_on_seat(wm["tavern_dice_seat"][0], table.global_position)
+		if wm.has("tavern_dice_seat"):
+			if me.has_method("sit_on_seat"): me.sit_on_seat(wm["tavern_dice_seat"][0], table.global_position)
+			table_view(true, table.global_position, wm["tavern_dice_seat"][0])
 		elif me.has_method("face_towards"):
 			me.face_towards(table.global_position)
-	elif me.has_method("is_sitting") and me.is_sitting() and me.has_method("_stand_up"):
-		me._stand_up()
+	else:
+		table_view(false, table.global_position, Vector3.ZERO)
+		if me.has_method("is_sitting") and me.is_sitting() and me.has_method("_stand_up"):
+			me._stand_up()
+
+# ------------------------------------------------------------------ table view (P30): seated over-the-shoulder camera
+## While a table game is open the view moves to a camera behind the player's shoulder, low and close, looking across the
+## table so you see yourself, the table and the other players. It eases in from the gameplay camera and back out.
+var _table_cam: Camera3D = null
+var _prev_cam: Camera3D = null
+var _table_tw: Tween = null
+
+func table_view(on: bool, table: Vector3, seat: Vector3) -> void:
+	if on:
+		if _table_cam: return
+		var vp_cam := get_viewport().get_camera_3d()
+		_prev_cam = vp_cam
+		_table_cam = Camera3D.new()
+		_table_cam.name = "TableCamera"
+		_table_cam.fov = 52.0
+		_table_cam.near = 0.05
+		add_child(_table_cam)
+		var dir := table - seat
+		dir.y = 0.0
+		dir = dir.normalized() if dir.length() > 0.01 else Vector3(0, 0, -1)
+		var side := Vector3(-dir.z, 0, dir.x)
+		# behind and above the right shoulder, looking past the player to the far side of the table
+		# low 3/4 over the right shoulder (AD r73): faces across the table and the dice on the baize stay in frame
+		var end_pos := seat - dir * 1.15 + side * 0.75 + Vector3(0, 1.38, 0)
+		var look := table + dir * 0.55 - side * 0.1 + Vector3(0, 0.62, 0)
+		var end_xf := Transform3D(Basis.looking_at(look - end_pos, Vector3.UP), end_pos)
+		_table_cam.global_transform = vp_cam.global_transform if vp_cam else end_xf
+		_table_cam.make_current()
+		if _table_tw: _table_tw.kill()
+		_table_tw = create_tween()
+		_table_tw.tween_property(_table_cam, "global_transform", end_xf, 0.9).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	else:
+		if _table_cam == null: return
+		var cam := _table_cam
+		_table_cam = null
+		if _table_tw: _table_tw.kill()
+		if _prev_cam and is_instance_valid(_prev_cam):
+			_table_tw = create_tween()
+			_table_tw.tween_property(cam, "global_transform", _prev_cam.global_transform, 0.6).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+			_table_tw.tween_callback(func():
+				if is_instance_valid(_prev_cam): _prev_cam.make_current()
+				cam.queue_free())
+		else:
+			cam.queue_free()
+
+## Win flourish at the table: sparks over the table and a cheer from the player (and claps from the villagers).
+func table_flourish(won: bool) -> void:
+	var c: Vector3 = (_dice.table as Node3D).global_position if not _dice.is_empty() else Vector3.ZERO
+	if not _sitting:
+		var tav := VillageInteriors.building("tavern")
+		if tav:
+			var wm: Dictionary = tav.world_markers()
+			if wm.has("tavern_seat_5"): c = ((wm["tavern_seat_5"][0] as Vector3) + (wm["tavern_seat_6"][0] as Vector3)) * 0.5
+	GameplayFx.burst(c + Vector3(0, 1.1, 0), "sparkle", Color("ffd36b") if won else Color("fff3d6"), 22 if won else 10, 1.1)
+	var me := local_player()
+	var pm = me.get("model") if me else null
+	if won and pm and pm.has_method("play_upper"):
+		pm.play_upper("Cheer", false)      # upper body only: the player stays seated
+	table_react("lose" if won else "win")
+
+func table_view_active() -> bool:
+	return _table_cam != null
+
+## Sit the player at the Lantern Pairs table (west trestle table) and frame it.
+func pairs_sit(on: bool) -> void:
+	var me := local_player()
+	var tav := VillageInteriors.building("tavern")
+	if me == null or tav == null: return
+	var wm: Dictionary = tav.world_markers()
+	if not wm.has("tavern_seat_6"): return
+	var table: Vector3 = ((wm["tavern_seat_5"][0] as Vector3) + (wm["tavern_seat_6"][0] as Vector3)) * 0.5
+	if on:
+		if me.has_method("sit_on_seat"): me.sit_on_seat(wm["tavern_seat_6"][0], table)
+		table_view(true, table, wm["tavern_seat_6"][0])
+	else:
+		table_view(false, table, Vector3.ZERO)
+		if me.has_method("is_sitting") and me.is_sitting() and me.has_method("_stand_up"): me._stand_up()
+
+## A table-game moment the seated villagers react to: "gust", "lights_out", "bank", "win", "lose", "match".
+const REACT_LINES := {
+	"gust": ["Ooh, a gust!", "Hold your hat!", "There goes the flame."],
+	"lights_out": ["Lights out! Ha!", "Double ones. Ouch.", "Back to the start for you."],
+	"bank": ["Sensible.", "Banked it. Wise.", "Safe as houses."],
+	"win": ["Well played!", "Another round?", "The table is yours tonight."],
+	"lose": ["Ha! Got you this time.", "Better luck next round, friend."],
+	"match": ["Good memory!", "How did you know?"],
+}
+
+func table_react(kind: String, who_id := "") -> void:
+	var npcs := _npcs()
+	if npcs == null or not REACT_LINES.has(kind): return
+	var ops: Array = dice_opponents() if _sitting else pairs_opponents()
+	if ops.is_empty(): return
+	var pick: Dictionary = ops[randi() % ops.size()]
+	if who_id != "":
+		for o in ops:
+			if String(o.id) != who_id: pick = o     # somebody else comments on it
+	var lines: Array = REACT_LINES[kind]
+	if npcs.has_method("say"): npcs.say(String(pick.id), lines[randi() % lines.size()], 2.4)
+	var v: Node3D = npcs.get_npc(String(pick.id)) if npcs.has_method("get_npc") else null
+	if v and v.get("model") and kind in ["win", "lights_out", "match"]:
+		var m = v.model
+		if m and m.has_method("play_upper"):
+			var clip := "hv/emote_dance" if kind != "lights_out" else "hv/emote_shrug"
+			if NpcVillager.model_has(m, clip): m.play_upper(clip, false)
 
 func dice_finished(won: bool, opponent_ids: Array) -> void:
 	table_game_finished(won, opponent_ids, "dice")
@@ -385,6 +552,8 @@ func pairs_opponents() -> Array:
 func _on_panel_toggled(panel: String, open: bool) -> void:
 	if panel == "dice" and not open:
 		dice_sit(false)
+	if panel == "pairs" and not open:
+		pairs_sit(false)
 
 ## Dice on the table tumble when the player rolls, and now and then while villagers are playing each other.
 func _update_dice(delta: float) -> void:
@@ -406,11 +575,13 @@ func _update_dice(delta: float) -> void:
 		var k := r / 0.55
 		for i in 2:
 			var d: MeshInstance3D = _dice.dice[i]
-			d.position.y = 0.805 + absf(sin(k * PI * 3.0)) * 0.12 * k
+			d.position.y = 0.81 + absf(sin(k * PI * 3.0)) * 0.12 * k
 			d.rotation += Vector3(11.0, 7.0, 9.0) * delta * (0.4 + k) * (1.0 if i == 0 else -1.0)
 			if r <= 0.0:
-				d.position = Vector3(randf_range(-0.2, 0.2), 0.805, randf_range(-0.2, 0.15))
-				d.rotation = Vector3(0, randf() * TAU, 0)
+				d.position = Vector3(randf_range(-0.2, 0.2), 0.81, randf_range(-0.2, 0.15))
+				var fv: Array = _dice.get("faces", [])
+				d.rotation = _face_up(int(fv[i]) if fv.size() > i else randi_range(1, 6)) + Vector3(0, randf() * TAU, 0)
+		if r <= 0.0: _dice.erase("faces")
 
 const DICE_BARKS := ["Feed the flame!", "A gust! No!", "Bank it, bank it...", "Double ones. Lights out for me.", "One more roll.", "Ha! Thirty already.", "Your throw."]
 
