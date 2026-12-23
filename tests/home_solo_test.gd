@@ -104,6 +104,7 @@ func _run() -> void:
 
 	# ---- farm and build on it
 	Inventory.add("garden_bed", 1)
+	_stand_near(me, Layout.tile_center(pid, 3, 12))   # Authority (SPEC v27) range-checks farm actions
 	farm.place_building(pid, "garden_bed", Layout.tile_center(pid, 3, 12), 0, true)
 	await wait(0.3)
 	farm.till(pid, 3, 12)
@@ -113,6 +114,7 @@ func _run() -> void:
 	check(farm.get_tile(pid, 3, 12).get("crop", "") == "carrot", "planted a carrot in a bed on the instanced plot")
 	Inventory.add("crate", 1)
 	var crate_pos: Vector3 = Layout.tile_center(pid, 12, 12)
+	_stand_near(me, crate_pos)
 	farm.place_building(pid, "crate", crate_pos, 0, true)
 	await wait(0.3)
 	var crate_uid := ""
@@ -206,6 +208,11 @@ func _run() -> void:
 		"old shared-map plot moved to its instance position")
 	check(home.plot_of("Oldie") == 2 and home.plot_count() >= 3 and not GameState.world.plots.has("3"), "old owner keeps the plot; unowned old plots dropped")
 	_finish()
+
+## Stand 1.5 m south of a spot on the plot (the host's Authority refuses farm actions from more than ~11 m).
+func _stand_near(me: Node3D, p: Vector3) -> void:
+	me.global_position = Vector3(p.x, me.global_position.y, p.z + 1.5)
+	if "velocity" in me: me.velocity = Vector3.ZERO
 
 func _finish() -> void:
 	print("[home] RESULT pass=%d fail=%d" % [passes, fails])
