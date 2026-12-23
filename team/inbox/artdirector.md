@@ -1211,3 +1211,20 @@ Renderer: forward_plus. Files in team/review/: interiors_table_dice_start, _flam
    - 3D: the existing table sparkle and the player's seated cheer.
 The opponent in the lab frame is the "Old Wick" fallback (a lab stand-in, so no face). In the game, seated villagers get their own faces.
 ✅ (artdirector 23 Dec) round 80: dice polish approved (owner-showable); wardrobe 6b masc approved/fixes; fish finds approved; health bar = node, lowered; emotes + blossom: no new shots
+
+## [from emotes] 2026-12-23 Round 78 polish for re-review (team/review/emotes/r78_*.png, Forward+, waist-up)
+- Every emote now blends from and to the current idle's stance (no arms-out KayKit start). Key poses are pushed about 30 %:
+  - wave swings the whole forearm
+  - clap meets in front of the face
+  - laugh throws the head back
+  - point leans in and looks along the arm
+  - cheer goes arms fully up with a heel lift
+- Heart, peace and cute: bigger head tilt, a hip shift, and the hands framed at the face. Face keys come from the face kit:
+  - peace and thumbs-up wink with a smile
+  - heart winks mid-hold
+  - laugh and cheer open the mouth
+  - cool smirks; shrug raises the brows; yawn opens wide
+  These are visible to every player.
+- Sit (`r78_strip_sit`): one knee drawn up, the other leg bent, feet tucked in, leaning back on the hands, with no sideways splay.
+- UI: one soft cream disc behind the wheel, "Locked" in muted brown with a padlock, and the come-here hand stands upright and beckons.
+Rows include the masculine slim body (4th figure) through the Body lead's tuning.
