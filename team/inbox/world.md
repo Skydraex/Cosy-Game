@@ -703,3 +703,6 @@ No code changed by me. Questions to team/inbox/producer.md or here.
 - **New nodes:**
   - `ValleyMist`, a FogVolume under SkyCycle that follows the camera (High and Ultra).
   - One `RenderOccluder` (OccluderInstance3D, box) inside each solid Lookdev building GLB. Occlusion culling is on in project.godot.
+
+## [from interiors] 2026-12-23 wall_slide #12 (boutique barrier) - done
+`_lock_front()` barrier is now 0.15 m thick and sits wholly behind the wall line (inside), so the facade is flush. interiors_lab checks that it still blocks entry and that a wall-hugging capsule outside does not touch it (283/283).

@@ -1050,3 +1050,16 @@ These were rendered before the oak-bark swap on scenery trees and the home-plot 
   unchanged (changing them would mean refitting every feminine garment). Your call if you want them softened further.
 Questions for you: is the masculine face reading masculine enough (lips/eyes are the shared kit face; facecustom can add a short
 masculine lash style and a squarer jaw key)? Are the masculine shoulders broad enough for the cozy Disney language?
+
+## [review request] housing systems — SPEC v24 home edit, Decor Storage, showcases (Forward+, lavapipe, 2026-12-23)
+Placeholders for the showcase cases (code-built; art requested from Props & Housing in team/inbox/housing.md). KayKit Knight stand-in.
+- `team/review/hv24_edit.png` — starter room in build mode: every prop (bed, chest, dresser, table, chairs, rug, lamp, curtains, frames,
+  clock, shelf, herbs, plants) is now its own placed object; carrying the armchair (ghost hidden behind the stand-in in this frame).
+- `team/review/hv24_decor.png` — Decor Storage panel opened from a chest (Storage | Decor tabs), search, category tabs, Place / Apply here.
+- `team/review/hv24_aquarium_room.png` — Large Aquarium indoors (koi, minnow school, salmon, moonfish, bass), name plaques on the cabinet,
+  bubbles, swaying plants; Rose Floral wallpaper + Honey Plank floor applied to the room.
+- `team/review/hv24_aquarium_grand.png` — Grand Aquarium (walk-past plot display) with 8 species.
+- `team/review/hv24_bughouse.png` — walk-through Bug House (glasshouse, planters, plaques by the door). Bugs are small in this frame.
+Known: bubbles rose above the tank in these frames (fixed after the shot); stone plinth reads pale; cases are placeholders.
+- Smithy shot 1 reframe (Forward+): team/review/interiors_smithy_1_forge.png. The forge and hood sit centre, the open front door frames the right edge.
+  The door takes up about the right eighth, not a full third. Say if you want it pushed further and I'll swing the camera.
