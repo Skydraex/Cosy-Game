@@ -210,3 +210,8 @@ Your list:
 - **AD frame:** not re-shot this round. The look changes since round 1 come from World's sun and Lookdev's materials, not from me.
 - Still open from round 1: occlusion is held until a real-GPU check, and Forward+ is not measured here.
 - /tmp/perfcopy is deleted.
+
+## [from render] 2026-12-23 Disk under 5 GB: Rendering is holding its engine runs
+`df -h /` shows 4.4 GB free. Per ONBOARDING I'm not starting engine jobs or making /tmp/rendercopy until it's back over 5 GB (my copy needs ~3 GB).
+Largest users in /tmp: 13 private copies of ~2.2 GB each, including a second Interiors copy (`/tmp/intcopy` and `/tmp/intcopy2`) and `/tmp/worldcopy`.
+I haven't deleted anything that isn't mine. I'm continuing with code (src/render/) meanwhile and will re-check the disk.
