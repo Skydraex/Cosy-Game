@@ -102,6 +102,7 @@ func _range(rs: Array, key: String) -> float:
 func _run() -> void:
 	var p := player
 	var tune: Resource = p.tune
+	await _sprint_fatigue(p, tune)
 	p.camera.yaw = 0.0
 	# camera default: before (v0.1: pitch -18, 7.5 m, pivot above the head, FOV 62) and after, beside a cottage
 	if out_dir != "":
@@ -439,3 +440,45 @@ func _post(pos: Vector3) -> void:
 		mi.material_override = m
 		mi.position = pos + Vector3(0, 0.5 + float(k), 0)
 		add_child(mi)
+
+## SPEC v31: a long unbroken sprint eases back to the jog (no UI); a short rest restores it; normal bursts never feel it.
+func _sprint_fatigue(p: Player, tune: Resource) -> void:
+	var dt := 1.0 / 60.0
+	var run := float(tune.run_speed)
+	var spr := float(tune.sprint_speed)
+	var step := func(secs: float, sprinting: bool) -> void:
+		var n := int(round(secs / dt))
+		for i in n:
+			p._sprinting = sprinting
+			p.velocity = Vector3(lerpf(run, spr, p.sprint_factor()) if sprinting else run, 0, 0)
+			p._update_sprint_fatigue(dt, tune)
+	p._sprint_held = 0.0
+	step.call(12.0, true)
+	_check(p.sprint_factor() > 0.999, "sprint: full pace after 12 s")
+	step.call(float(tune.sprint_full_seconds) + float(tune.sprint_ease_seconds) - 12.0 + 0.2, true)
+	_check(p.sprint_factor() < 0.001, "sprint: eased back to the jog after %.0f s" % (float(tune.sprint_full_seconds) + float(tune.sprint_ease_seconds)))
+	step.call(float(tune.sprint_recover_seconds) + 0.05, false)
+	_check(p.sprint_factor() > 0.999 and p._sprint_held < 0.01, "sprint: %.1f s of jogging restores a full sprint" % float(tune.sprint_recover_seconds))
+	# normal play: 8 s sprints with 2.5 s breaks never feel it
+	var lowest := 1.0
+	for k in 10:
+		step.call(8.0, true)
+		lowest = minf(lowest, p.sprint_factor())
+		step.call(2.5, false)
+	_check(lowest > 0.999, "sprint: 8 s bursts with short breaks are never slowed (lowest %.2f)" % lowest)
+	# crossing the 800 m map holding sprint: only a little faster than jogging, clearly slower than a mount
+	p._sprint_held = 0.0
+	var dist := 0.0
+	var t := 0.0
+	while dist < 800.0 and t < 600.0:
+		p._sprinting = true
+		var v := lerpf(run, spr, p.sprint_factor())
+		p.velocity = Vector3(v, 0, 0)
+		p._update_sprint_fatigue(dt, tune)
+		dist += v * dt
+		t += dt
+	print("[mv] 800 m holding sprint: %.0f s (jog %.0f s, unlimited sprint would be %.0f s)" % [t, 800.0 / run, 800.0 / spr])
+	_check(t > 800.0 / spr * 1.2 and t < 800.0 / run, "sprint: holding sprint across 800 m is only a little quicker than jogging")
+	p._sprint_held = 0.0
+	p._sprinting = false
+	p.velocity = Vector3.ZERO

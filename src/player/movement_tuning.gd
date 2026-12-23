@@ -10,6 +10,13 @@ extends Resource
 @export var run_speed := 4.8
 ## Modest sprint (about +35 %), never a different "mode".
 @export var sprint_speed := 6.5
+## SPEC v31: no stamina bar. After a long unbroken sprint the pace eases back to the jog by itself; a short rest restores it.
+## Full sprint for this long (s) ...
+@export var sprint_full_seconds := 13.0
+## ... then blends down to run_speed over this long (s) ...
+@export var sprint_ease_seconds := 3.0
+## ... and stopping, walking or jogging (not sprinting) for this long restores a full sprint from fully eased (s).
+@export var sprint_recover_seconds := 3.5
 @export var wade_factor := 0.55
 ## Speed-up: quick start, soft arrival at full speed. Top rate (m/s²) and how sharply the last bit eases in (1/s).
 @export var accel := 22.0

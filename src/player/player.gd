@@ -549,7 +549,8 @@ func _local_physics(delta: float) -> void:
 	var amount := minf(1.0, dir.length())
 	dir = dir.normalized() if amount > 0.01 else Vector3.ZERO
 	_sprinting = can_move and amount > 0.1 and Input.is_action_pressed("sprint")
-	var speed: float = (float(t.sprint_speed) if _sprinting else float(t.run_speed)) * amount
+	_update_sprint_fatigue(delta, t)
+	var speed: float = lerpf(float(t.run_speed), float(t.sprint_speed), sprint_factor()) * amount if _sprinting else float(t.run_speed) * amount
 
 	# shallow water: wade. Deep water: you cannot walk in (and if you end up in it you are put back on the shore).
 	var wading := _is_wading(global_position)
@@ -946,6 +947,32 @@ func _remote_frame(delta: float) -> void:
 	_yaw = lerp_angle(_yaw, yaw, k)
 	_turn_rate = lerpf(_turn_rate, angle_difference(prev_yaw, _yaw) / maxf(delta, 0.0001), 1.0 - exp(-10.0 * delta))
 	rotation.y = _yaw
+
+# ------------------------------------------------------------------ SPEC v31: sprint eases back to a jog (no UI)
+var _sprint_held := 0.0      # seconds of (recent) unbroken sprint; recovers while not sprinting
+var _sprint_cue_done := false
+
+func _update_sprint_fatigue(delta: float, t) -> void:
+	var full := float(t.sprint_full_seconds)
+	var ease_s := maxf(0.01, float(t.sprint_ease_seconds))
+	var moving := Vector2(velocity.x, velocity.z).length() > float(t.run_speed) * 0.8
+	if _sprinting and not _swimming and moving:
+		_sprint_held = minf(full + ease_s, _sprint_held + delta)
+	elif not _sprinting:
+		_sprint_held = maxf(0.0, _sprint_held - delta * (full + ease_s) / maxf(0.1, float(t.sprint_recover_seconds)))
+	# one soft breath as the pace starts to ease; Audio may map "sprint_breath" to a sound (silent if unmapped)
+	if _sprint_held >= full and not _sprint_cue_done:
+		_sprint_cue_done = true
+		Sfx.play("sprint_breath", global_position + Vector3(0, 1.5, 0), -10.0)
+	elif _sprint_held < full * 0.5:
+		_sprint_cue_done = false
+
+## 1 = full sprint, 0 = eased all the way back to the jog. Also a posture cue for the animator (tired lean).
+func sprint_factor() -> float:
+	var t = tune
+	var full := float(t.sprint_full_seconds)
+	var x := clampf((_sprint_held - full) / maxf(0.01, float(t.sprint_ease_seconds)), 0.0, 1.0)
+	return 1.0 - x * x * (3.0 - 2.0 * x)
 
 ## Ground speed for footsteps: 0 in the air, sitting, swimming or while an action holds the legs.
 func _step_speed() -> float:
