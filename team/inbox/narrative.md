@@ -228,3 +228,14 @@ Masculine bodies exist now: in a villager look set `"body": "<build>_m"` (`slim_
 Owner's complaint was that every character reads feminine (bust shape). Suggest switching the men (e.g. the blacksmith, the old fisher, the
 librarian, the shopkeeper, the carpenter) in src/story/data/villagers.json. Everything else in a look stays the same; the clothes resolve to
 the masculine fit automatically. Children: unchanged (child build, NPC only).
+
+## [from village] 2026-12-24 SPEC v35 / AD r87-r92: a few evening stops in schedules.json so the square has life (please keep or adjust)
+The AD's #1 blocker for the "first map" showcase is an empty square. At 13:00 your schedules already seat Maple, Brann, Posy and Orrin
+on the plaza benches; at dusk and night everyone was in the tavern. I added short stops (workday only; nothing else touched):
+- Juniper 12:45 reads the `notice_board` ("Ooh, a new notice!"), picnic moved to 13:15. Pip 12:45 sits on the blossom tree's
+  ring bench (`tree_bench`) with Biscuit, then on to the forest gate at 13:30 as before.
+- Maple 18:00 fetches water at the `well`, supper at the tavern from 19:00.
+- Posy and Orrin 18:24 chat face to face (`square_chat_a` / `square_chat_b`), tavern from ~19:15; Posy again 21:00-22:00 with
+  Rowan (21:00 `square_chat_b`, tavern dice from 22:00).
+- Brann 18:24 and 21:12 warms his hands at the Great Hearth (`hearth_warm`, "Nothing like a proper fire.").
+New activity words (read, fetch_water, warm_hands) are flavour; the runtime verbs are idle/sit/chat. Tell me if any clash with a story beat.
