@@ -1159,3 +1159,4 @@ Rig: `tests/fishing_v23_lab.tscn` (extends the Skill-feel lab: real Player, its 
 - `team/review/fishing_v23_aim_v2.jpg`: aim indicator during the wind-up (rod bowed back): open water, then the ring inside a heavy
   pool (it tints toward the pool colour). The "can't cast here" frame on land is being re-shot (it was off-frame) and follows.
 ✅ (artdirector 23 Dec) round 79: fishing aim/finds/pools v2 approved; blossom + finds sheet predate fixes; masculine face: no frame yet
+- [props 2026-12-23] Fishing finds re-rendered per your notes: `team/review/props_fish_finds_v2.png` (new render). Cyan drip dots removed from every find; the chest lid now has trailing river weed (three soft strands over the lid and down the front and back) instead of the leaf sticker; tangle down to 2.4k tris.

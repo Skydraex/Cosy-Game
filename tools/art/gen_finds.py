@@ -56,17 +56,14 @@ def small_treasure_chest():
     m.add(box(0.05, 0.012, 0.055, bevel=0.006, seg=2, loc=(0, D / 2 + 0.004, H - 0.012)), "brass", mat="metal")
     m.add(box(0.008, 0.004, 0.016, loc=(0, D / 2 + 0.011, H - 0.016)), "black", grad=False)
     m.add(sphere(0.006, 8, 5, loc=(0, D / 2 + 0.011, H - 0.004), scale=(1, 0.5, 1)), "black", grad=False)
-    # pond weed draped over the lid and down one side
-    path = [(-0.06, -D / 2 - 0.004, 0.06), (-0.07, -D / 2 * 0.6, H + LH * 0.7), (-0.05, 0.0, H + LH + 0.006),
-            (-0.03, D / 2 * 0.55, H + LH * 0.82), (-0.02, D / 2 + 0.008, H + 0.01), (-0.01, D / 2 + 0.012, H - 0.06)]
-    m.add(tube(path, radii=[0.004, 0.006, 0.007, 0.006, 0.005, 0.003], segs=6), "pond_weed", grad=False)
-    for k, t in enumerate((0.25, 0.45, 0.62, 0.8)):
-        i = int(t * (len(path) - 1)); f = t * (len(path) - 1) - i
-        p = [path[i][j] + (path[i + 1][j] - path[i][j]) * f for j in range(3)]
-        m.add(leaf(0.05, 0.016, 0.003, 4, bend=30, fold=0.1, rot=(90 if p[2] < H else 0, 0, 40 + k * 70), loc=tuple(p)), "pond_weed", grad=False)
-    # water drips: small glossy beads on the lid and the bottom edge
-    for (x, y, z) in ((0.08, D / 2 * 0.5, H + LH * 0.86), (-0.1, -D / 2 * 0.3, H + LH * 0.95), (0.05, D / 2 + 0.003, 0.02), (-0.11, D / 2 + 0.003, 0.012)):
-        m.add(sphere(0.006, 10, 6, loc=(x, y, z), scale=(1, 1, 1.3)), "water", mat="gloss", grad=False)
+    # trailing river weed: a few long soft ribbons draped over the lid and hanging down the front and back (no leaf stickers)
+    rnd = random.Random(11)
+    for k, x0 in enumerate((-0.075, -0.055, -0.035)):
+        sway = rnd.uniform(-0.012, 0.012)
+        path = [(x0 + sway, -D / 2 - 0.006, 0.035 + k * 0.012), (x0, -D / 2 - 0.004, H - 0.01), (x0 + 0.01, -D / 2 * 0.55, H + LH * 0.82),
+                (x0 + 0.02, 0.0, H + LH + 0.006), (x0 + 0.028, D / 2 * 0.55, H + LH * 0.8), (x0 + 0.035, D / 2 + 0.006, H - 0.005),
+                (x0 + 0.03 + sway, D / 2 + 0.01, H - 0.05 - k * 0.015)]
+        m.add(tube(path, radii=[0.0012, 0.003, 0.0042, 0.0045, 0.0042, 0.003, 0.0012], segs=6), "pond_weed", grad=False)
     return centre(m)
 
 
@@ -141,7 +138,6 @@ def boot():
     m.add(tube([(-0.06, 0.1, 0.06), (-0.03, 0.06, 0.09), (0.0, 0.0, 0.11), (0.03, -0.07, 0.18), (0.05, -0.1, 0.12)], radii=[0.003, 0.005, 0.005, 0.004, 0.002], segs=6), "pond_weed", grad=False)
     for k, p in enumerate(((-0.03, 0.06, 0.092), (0.01, -0.02, 0.12))):
         m.add(leaf(0.045, 0.014, 0.003, 4, bend=25, fold=0.1, rot=(0, 0, 60 + k * 90), loc=p), "pond_weed", grad=False)
-    _drips(m, ((0.04, 0.12, 0.05), (-0.05, -0.02, 0.04), (0.03, -0.1, 0.2)))
     return centre(m)
 
 
@@ -152,8 +148,8 @@ def tangle():
     m.add(cyl(0.022, 0.022, 0.05, segs=18, loc=(0, 0, -0.025)), "wood_light", surf="wood")
     for z in (-0.028, 0.028):
         m.add(cyl(0.038, 0.038, 0.008, segs=20, bevel=0.002, loc=(0, 0, z - 0.004)), "wood", surf="wood")
-    for k in range(20):                                    # loops of line, wobbling round the spool and out
-        a0 = rnd.uniform(0, 6.28); r = rnd.uniform(0.03, 0.08); tilt = rnd.uniform(-0.9, 0.9); n = 12
+    for k in range(15):                                    # loops of line, wobbling round the spool and out
+        a0 = rnd.uniform(0, 6.28); r = rnd.uniform(0.03, 0.08); tilt = rnd.uniform(-0.9, 0.9); n = 10
         pts = []
         for i in range(n + 1):
             a = a0 + 2 * math.pi * i / n
@@ -182,7 +178,6 @@ def driftwood():
     m.add(lathe([(0.0, 0.0), (0.014, 0.0), (0.016, 0.004), (0.0, 0.006)], 14, rot=(90, 0, 0), loc=(0.012, 0.183, -0.01)), "wood_light", surf="endgrain", grad=False)
     for k, p in enumerate(((0.02, -0.02, 0.04), (-0.02, 0.1, 0.03))):
         m.add(sphere(0.01, 10, 6, loc=p, scale=(1.4, 1.0, 0.4)), "moss", grad=False)
-    _drips(m, ((0.0, -0.1, 0.045), (0.02, 0.06, 0.042)))
     return centre(m)
 
 
@@ -203,7 +198,6 @@ def can():
     xf(lid, loc=(0, -0.014, 0.034))
     m.add(lid, "iron_dark", mat="metal", surf="metal")
     m.add(cyl(0.039, 0.039, 0.002, segs=20, loc=(0, 0, 0.1)), "iron_dark", mat="metal", grad=False)
-    _drips(m, ((0.046, 0.0, 0.06), (-0.03, 0.033, 0.03)))
     m.add(tube([(0.04, 0.02, 0.12), (0.055, 0.03, 0.09), (0.05, 0.03, 0.05)], radii=[0.003, 0.003, 0.002], segs=5), "pond_weed", grad=False)
     return centre(m)
 
