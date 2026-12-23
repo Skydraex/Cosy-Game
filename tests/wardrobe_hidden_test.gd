@@ -1,4 +1,5 @@
 extends SceneTree
+const Wardrobe := preload("res://assets/custom/characters/v2/wardrobe.gd")
 ## Hidden-piece flag (Producer, AD r84): a piece under redesign is not offered in the creator, a saved look that uses it
 ## still loads and is drawn as its fallback, and review tests can show it with Wardrobe.show_hidden.
 ##   tools/godot.sh --headless -s res://tests/wardrobe_hidden_test.gd   -> "HIDDEN ok" / "HIDDEN FAIL"
@@ -9,12 +10,12 @@ func _init() -> void:
 		var cat := String(k).split("/")[0]
 		var id := "ca_" + String(k).split("/")[1]
 		var fb := String(hid[k])
-		var listed := Wardrobe.creator_list(cat, [{"id": id, "label": "x", "path": ""}, {"id": "ca_" + fb, "label": "y", "path": ""}])
+		var listed: Array = Wardrobe.creator_list(cat, [{"id": id, "label": "x", "path": ""}, {"id": "ca_" + fb, "label": "y", "path": ""}])
 		for e in listed:
 			if String(e.id) == id:
 				print("HIDDEN FAIL offered in creator: ", id); fails += 1
 		for b in ["slim", "sturdy_m", "elder"]:
-			var p := Wardrobe.path_for(cat, id, b)
+			var p: String = Wardrobe.path_for(cat, id, b)
 			if not p.ends_with("/" + fb + ".glb"):
 				print("HIDDEN FAIL not drawn as fallback: ", id, " ", b, " -> ", p); fails += 1
 		Wardrobe.show_hidden = true

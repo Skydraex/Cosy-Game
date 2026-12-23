@@ -1,4 +1,5 @@
 extends Node3D
+const Wardrobe := preload("res://assets/custom/characters/v2/wardrobe.gd")
 ## Wardrobe contact sheet (wardrobe): default outfit + apron dress in run / jump / tool swing from front and behind,
 ## the same two outfits on the other body builds, and the hats on hat-variant hair. In-engine, CharacterModel path.
 ##   xvfb-run ... --fixed-fps 30 res://tests/wardrobe_sheet.tscn -- --out=/tmp/wardrobe_frames
