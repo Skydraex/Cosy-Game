@@ -122,3 +122,11 @@ crops/fish/bars, fountain water. REJECTED: faces (round 4: eyes/mouth/brows/hair
 | Wardrobe 4 (vest, raincoat, cloak, bloomers, rain + pointed hats) | wardrobe | **APPROVED (r72)**; apron swing fixed; default no beard/hat | r72_wardrobe_4.png | capelet → mid-chest (ruling: yes); raincoat mustard −10 % sat; cloak purple too dark |
 | Birch bark + shop exteriors (r72) | lookdev / interiors | **birch bark APPROVED; store + tailor exteriors APPROVED** | r72_env_v2_7_fp_birch_notch.png, r72_shops_exteriors_contact.png | blossom crown frame not received; tailor roof to lilac |
 | Round 73 (world re-shoots, lookdev v2.7, interiors, wardrobe 4b, Pip) | all | **APPROVED**: street steps 12/12, plaza night 12/12, dais 11/12; blossom crowns, birch, material merge (keep stone warm), tree LODs; forge, dice table, game panels, roof fix; wardrobe 4b; Pip (raise lip tint to 25–28 %) | r73_world_contact.png, r73_lookdev_contact.png, r73_interiors_contact.png | Pip temple fleck still in eyekit sheet; bakery roof white in plaza; blossom petal cards scatter |
+
+## Mounts + gliders (design phase, SPEC v28/v29)
+| asset group | owner | status | latest review image | notes |
+|---|---|---|---|---|
+| Mount concepts (pony, ram, badger, ox cart) + stables | mount concept designer | **Direction APPROVED (r74)**; ranking ram > cart > pony > badger; build order pony → ram → badger → cart | r74_mount_concept_riders.png, r74_mount_concept_scale_lineup.png | plush heads, tube legs, smooth fleece; pony needs aspirational upgrade; badger must read as a badger; stables in village style |
+| Glider concepts | mount concept designer | **Direction APPROVED (r74)**: kite + leaf approved; owl frame + Dawnfeather shape rejected | r74_glider_concept_sheet.png | kite billow; wing needs a real wing shape |
+
+| Round 74 misc | world, lookdev, wardrobe, eye/face | village green + plot clearing direction APPROVED, plot rose arch REJECTED (hex plates), bark-as-cobble on green; blossom trim near; low-poly kit APPROVED; wardrobe_5 APPROVED; Pip closed | r74_world_plot_green_blossom_contact.png, r74_wardrobe_5_p34.png | — |

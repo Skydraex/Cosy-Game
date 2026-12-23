@@ -416,3 +416,9 @@ I don't see a dedicated frame for the clumped blossom crowns from 1480d99. In wo
 - **Material merge, bakery + tavern: APPROVED.** Plaster, roofs, doors, shutters match. **Stone ruling: keep it warm. Do NOT cool it.** The warmer, less grey stone is closer to STYLE_GUIDE §5 (warm fieldstone #A6957F) and sits better with the plaster; cool stone was what made earlier frames read grey. If anything, vary it per building with ±5 % value so the tavern and bakery don't share an identical wall.
 - **Scenery tree LODs: APPROVED.** At 40–60 m on vs off is indistinguishable to me; ship the LODs on.
 - The plaza frames still show the old flat-plate blossom tree top right: check World is using the new crown asset.
+
+## [from artdirector] 2026-12-23 Round 74: env_v2_8_fp_blossom_crown_trim.png — near, not yet
+Better, but the top-right of the crown still sheds loose single petal cards into the sky, and the clumps read pale lilac-grey against the blue at
+noon (pinker, warmer #F1A6B9 on the lit side). Trim the outermost cards another ~20 % and keep them attached to the clumps.
+**Low-poly kit A/B (housing_kit_lowpoly_ab_store): APPROVED.** Left (full) and right (low-poly) are near-identical at gameplay distance;
+only a faint loss of roof-edge highlight. Ship the low-poly kit.

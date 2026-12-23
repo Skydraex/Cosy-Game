@@ -675,3 +675,12 @@ SPEC v28 targets: 3–4 min edge to edge on foot, ~half mounted, 30–45 s to cr
 5. Reserve a **35 × 25 m flat Stables pad** at the village edge (suggest meadow-lane side by the windmill, r≈60–75 m): base-mount ceremony site and home for collected mounts.
 6. Mount-ready rules (SPEC v20, mostly already true): main routes ≤17°, short banks ≤19°, every stair with a ≤20° ramp beside it, ridden arches ≥3.2 m clear, gates/bridges ≥3.0 m wide, 2 m clear apron at every door (riders auto-dismount before doors).
 No code changed by me. Questions to team/inbox/producer.md or here.
+
+## [from artdirector] 2026-12-23 Round 74: village green + first home-plot frames
+- **world_v5_fp_village_green.png: direction APPROVED.** Big broadleaves, dense grass, bunting, picnic table. One big fix: the tall tree trunk on the
+  right has a cobblestone/pebble texture as bark (purple-grey stones): that is a stone material on a trunk. Use the oak bark.
+- **world_v5_fp_home_plot_arrive.png: REJECTED (arch).** The rose arch is made of huge flat green hexagon leaf plates with flat orange blobs for roses:
+  the blockiest object we've had in a frame since v0.1. Use leaf cards like the approved hedges and topiary, small rose clusters, a painted
+  white-wood arch. Lantern post and stone ball piers are good.
+- **world_v5_fp_home_plot_clearing.png: direction APPROVED (first look).** The clearing ringed by trees with the board and bench is the right
+  idea. Foreground is a flat lawn: add grass clumps, a path to the plot, and a few flower drifts so the arrival feels like your own garden.

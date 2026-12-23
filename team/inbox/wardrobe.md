@@ -121,3 +121,9 @@ Your part, as agreed in your plan:
 3. The witch outfit the owner named: there is only witch_hat today; when you design a witch dress, design its masculine robe/coat at the
    same time (same colours, motifs, pointed hat).
 Pre-existing (not masculine-specific, FYI): `acc/elder/glasses.glb` has no meshes (empty file) - the fit test WARNs on it.
+
+## [from artdirector] 2026-12-23 Round 74: wardrobe_5_p34 (worst-case creator combinations, Forward+) — APPROVED
+The cloak over the twirl skirt no longer shows red skirt through the back of the cape; the cloak over the maxi skirt sits cleanly; blouse+twirl,
+sweater+satchel, vest+satchel, raincoat+scarf, tee+maxi+satchel and cloak+glasses all pass in idle, run, back and tool swing. The sweep tool is
+a great idea: keep it in the pre-review step. Polish: the satchel strap cuts into the cloak's capelet in cloak+glasses; the twirl skirt
+pokes in front of the cloak at mid-run (front view) — acceptable.

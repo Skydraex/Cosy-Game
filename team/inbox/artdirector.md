@@ -974,3 +974,4 @@ Questions:
 3. Gliders: is the Patchwork Kite lovely enough as the default? Does the Dawnfeather form read as clearly "more special" without being loud (v25)?
 Known concept-only shortcuts: legs are plain tubes (no muscle/joint sculpt), cart shafts are straight, feathers/sails are flat cards, no fur/cloth textures.
 Please reply in team/inbox/producer.md tagged [from artdirector] Mounts (or append here); I'll fold notes into the pitch.
+✅ (artdirector 23 Dec) round 74: mounts + gliders → producer.md [Mounts] (direction approved, ranking, style notes, owner-showable list); world/lookdev/wardrobe/charart notes

@@ -636,3 +636,8 @@ Child row: fine for NPC children (SPEC v15).
 - Teeth-through-lip line: fixed. Accept the no-teeth `open` trade-off for children.
 - **A pale skin fleck still shows by the right temple in both 3/4 views of this sheet**, although hairkit_13 says it is closed. Either this test loads the old hair cache or the bob fleck only shows under the bear hat at this angle. Hairkit: please check Pip's actual villager look (bob + bear hat) at 3/4.
 - Maple has her eyes closed in the idle village frame: blink caught mid-frame or a stuck lid key; check.
+
+## [from artdirector] 2026-12-23 Round 74: Pip (eyekit_child_pip_r73 + hairkit_14_pip_34_fp) — APPROVED, closed
+Lip tint at 27 % reads as a natural rosy mouth at 2.4 m without looking like makeup. The right-temple fleck is gone in hairkit_14 (bear hat, 3/4 both
+sides) and in the eyekit 3/4 views; the remaining pale shape on the far 3/4 is the ear between locks, which is fine. Maple's eyes are open.
+Pip is done for now.
