@@ -398,12 +398,19 @@ func dice_sit(on: bool) -> void:
 		var tav := VillageInteriors.building("tavern")
 		var wm: Dictionary = tav.world_markers() if tav else {}
 		if wm.has("tavern_dice_seat"):
-			if me.has_method("sit_on_seat"): me.sit_on_seat(wm["tavern_dice_seat"][0], table.global_position)
-			table_view(true, table.global_position, wm["tavern_dice_seat"][0])
+			# AD r80: sit 0.15 m in from the stool centre so the forearms rest on the table edge (hv/sit_table_idle)
+			var at: Vector3 = wm["tavern_dice_seat"][0]
+			var to_t := table.global_position - at
+			to_t.y = 0.0
+			if to_t.length() > 0.3: at += to_t.normalized() * 0.15
+			if me.has_method("sit_on_seat"): me.sit_on_seat(at, table.global_position)
+			table_view(true, table.global_position, at, table_cam_variant)
+			_table_pose(me)
 		elif me.has_method("face_towards"):
 			me.face_towards(table.global_position)
 	else:
 		table_view(false, table.global_position, Vector3.ZERO)
+		_end_table_pose(me)
 		if me.has_method("is_sitting") and me.is_sitting() and me.has_method("_stand_up"):
 			me._stand_up()
 
@@ -414,25 +421,49 @@ var _table_cam: Camera3D = null
 var _prev_cam: Camera3D = null
 var _table_tw: Tween = null
 
-func table_view(on: bool, table: Vector3, seat: Vector3) -> void:
+## Seated table cameras. -1: the r73 over-the-shoulder view (Lantern Pairs). 0..2: AD r80 "see your character" views from
+## across the table, 3/4 onto the player's face and upper body: [side, across, height, aim_right, fov]. side moves the
+## camera round the table, across is past the table centre (away from the player), aim_right pushes the player left of
+## the side card.
+const TABLE_CAMS := [
+	[0.95, 1.25, 1.6, 0.42, 46.0],
+	[-0.95, 1.25, 1.6, 0.42, 46.0],
+	[0.45, 1.5, 1.78, 0.36, 42.0],
+]
+var table_cam_variant := 0
+
+## [Transform3D, fov] for a seated table view.
+func table_cam_xf(table: Vector3, seat: Vector3, variant: int) -> Array:
+	var dir := table - seat
+	dir.y = 0.0
+	dir = dir.normalized() if dir.length() > 0.01 else Vector3(0, 0, -1)
+	var side := Vector3(-dir.z, 0, dir.x)
+	if variant < 0 or variant >= TABLE_CAMS.size():
+		# behind and above the right shoulder, looking past the player to the far side of the table (AD r73)
+		var p0 := seat - dir * 1.45 + side * 0.95 + Vector3(0, 1.5, 0)
+		var l0 := table + dir * 0.55 - side * 0.1 + Vector3(0, 0.62, 0)
+		return [Transform3D(Basis.looking_at(l0 - p0, Vector3.UP), p0), 52.0]
+	var c: Array = TABLE_CAMS[variant]
+	var pos := Vector3(table.x, seat.y, table.z) + dir * float(c[1]) + side * float(c[0]) + Vector3(0, float(c[2]), 0)
+	var chest := seat + Vector3(0, 0.98, 0) + dir * 0.12
+	var f := chest - pos
+	f.y = 0.0
+	var right := f.normalized().cross(Vector3.UP)
+	var look := chest + right * float(c[3])
+	return [Transform3D(Basis.looking_at(look - pos, Vector3.UP), pos), float(c[4])]
+
+func table_view(on: bool, table: Vector3, seat: Vector3, variant := -1) -> void:
 	if on:
 		if _table_cam: return
 		var vp_cam := get_viewport().get_camera_3d()
 		_prev_cam = vp_cam
 		_table_cam = Camera3D.new()
 		_table_cam.name = "TableCamera"
-		_table_cam.fov = 52.0
 		_table_cam.near = 0.05
 		add_child(_table_cam)
-		var dir := table - seat
-		dir.y = 0.0
-		dir = dir.normalized() if dir.length() > 0.01 else Vector3(0, 0, -1)
-		var side := Vector3(-dir.z, 0, dir.x)
-		# behind and above the right shoulder, looking past the player to the far side of the table
-		# low 3/4 over the right shoulder (AD r73): faces across the table and the dice on the baize stay in frame
-		var end_pos := seat - dir * 1.45 + side * 0.95 + Vector3(0, 1.5, 0)
-		var look := table + dir * 0.55 - side * 0.1 + Vector3(0, 0.62, 0)
-		var end_xf := Transform3D(Basis.looking_at(look - end_pos, Vector3.UP), end_pos)
+		var xf: Array = table_cam_xf(table, seat, variant)
+		var end_xf: Transform3D = xf[0]
+		_table_cam.fov = float(xf[1])
 		_table_cam.global_transform = vp_cam.global_transform if vp_cam else end_xf
 		_table_cam.make_current()
 		if _table_tw: _table_tw.kill()
@@ -460,11 +491,12 @@ func table_flourish(won: bool) -> void:
 		if tav:
 			var wm: Dictionary = tav.world_markers()
 			if wm.has("tavern_seat_5"): c = ((wm["tavern_seat_5"][0] as Vector3) + (wm["tavern_seat_6"][0] as Vector3)) * 0.5
-	GameplayFx.burst(c + Vector3(0, 1.1, 0), "sparkle", Color("ffd36b") if won else Color("fff3d6"), 22 if won else 10, 1.1)
+	# AD r80: the table camera now looks back across the table, so the burst goes up over the player's head (over the
+	# table it sat between the lens and her face)
 	var me := local_player()
-	var pm = me.get("model") if me else null
-	if won and pm and pm.has_method("play_upper"):
-		pm.play_upper("Cheer", false)      # upper body only: the player stays seated
+	var at_head: Vector3 = me.global_position + Vector3(0, 1.75, 0) if (me and _table_cam) else c + Vector3(0, 1.1, 0)
+	GameplayFx.burst(at_head, "sparkle", Color("ffd36b") if won else Color("fff3d6"), 12 if won else 6, 0.6)
+	if won: player_table_react("win")      # upper body only: the player stays seated
 	table_react("lose" if won else "win")
 
 func table_view_active() -> bool:
@@ -593,3 +625,62 @@ func _villager_dice_bark() -> void:
 	var who: Dictionary = ops[randi() % ops.size()]
 	if multiplayer.is_server():
 		npcs.say(String(who.id), DICE_BARKS[randi() % DICE_BARKS.size()], 2.6)
+
+# ------------------------------------------------------------------ the player at the table (AD r80)
+## Seated at a game: forearms on the table (hv/sit_table_idle) once the sit-down has played, and small reactions.
+func _table_pose(me: Node) -> void:
+	var tok := randi()
+	set_meta("table_pose_tok", tok)
+	get_tree().create_timer(1.05).timeout.connect(func():
+		if not is_instance_valid(me) or get_meta("table_pose_tok", 0) != tok: return
+		if not (me.has_method("is_sitting") and me.is_sitting()): return
+		var m = me.get("model")
+		if m and CharacterModel.has_animation("hv/sit_table_idle"): m.play("hv/sit_table_idle", true))
+
+func _end_table_pose(me: Node) -> void:
+	set_meta("table_pose_tok", 0)
+	if me == null: return
+	if "seat_lean" in me: me.seat_lean = 0.0
+	var m = me.get("model")
+	if m:
+		m.look_at_point(null)
+		m.stop_upper()
+
+## kind: "roll" (lean in to watch the dice), "bank" (a small cheer), "gust" (slump and shrug), "win" (cheer).
+func player_table_react(kind: String) -> void:
+	var me := local_player()
+	if me == null or not (me.has_method("is_sitting") and me.is_sitting()): return
+	var m = me.get("model")
+	if m == null: return
+	var dice_at: Vector3 = (_dice.table as Node3D).global_position + Vector3(0, 0.8, 0) if not _dice.is_empty() and is_instance_valid(_dice.table) else me.global_position + Vector3(0, 0.6, 0)
+	var clip := ""
+	var lean := 0.0
+	var hold := 0.9
+	match kind:
+		"roll":
+			lean = 0.13
+			hold = 0.85
+			m.look_at_point(dice_at)
+		"bank":
+			clip = "hv/emote_thumbsup"
+			lean = -0.03
+		"gust":
+			clip = "hv/emote_shrug"
+			lean = 0.09
+			hold = 1.5
+			m.look_at_point(dice_at - Vector3(0, 0.25, 0))
+		"win":
+			clip = "hv/emote_cheer" if CharacterModel.has_animation("hv/emote_cheer") else "Cheer"
+			lean = -0.04
+	if "seat_lean" in me: me.seat_lean = lean
+	if clip != "" and CharacterModel.has_animation(clip):
+		m.play_upper(clip, false)
+		hold = maxf(hold, CharacterModel.anim_length(clip) - 0.1)
+	var tok := randi()
+	set_meta("table_react_tok", tok)
+	get_tree().create_timer(hold).timeout.connect(func():
+		if get_meta("table_react_tok", 0) != tok or not is_instance_valid(me): return
+		if "seat_lean" in me: me.seat_lean = 0.0
+		if is_instance_valid(m):
+			m.look_at_point(null)
+			if clip != "": m.stop_upper())

@@ -195,6 +195,7 @@ func _do_roll() -> void:
 	_roll_t = ROLL_T
 	UiStyle.sfx("craft")
 	var m := _mgr()
+	if who_id == "player" and m and m.has_method("player_table_react"): m.player_table_react("roll")
 	if m and m.has_method("dice_show_roll"): m.dice_show_roll(faces.x, faces.y)
 	_update()
 	_pending = func():
@@ -208,6 +209,7 @@ func _do_roll() -> void:
 				_flame_h = 0.0
 				_callout("Gust!", TableUi.GUST)
 				if m and m.has_method("table_react"): m.table_react("gust", who_id)
+				if who_id == "player" and m and m.has_method("player_table_react"): m.player_table_react("gust")
 			"lights_out":
 				_gusting = 1.4
 				_puff_level = clampf(_flame_h / 30.0, 0.15, 1.0)
@@ -215,6 +217,7 @@ func _do_roll() -> void:
 				_flame_h = 0.0
 				_callout("Lights out!", Color("ff6b5a"))
 				if m and m.has_method("table_react"): m.table_react("lights_out", who_id)
+				if who_id == "player" and m and m.has_method("player_table_react"): m.player_table_react("gust")
 		_after_turn_change(who)
 		_timer = STEP
 		_update()
@@ -233,6 +236,8 @@ func _do_bank() -> void:
 		if m and m.has_method("table_flourish"): m.table_flourish(won)
 		_flourish(won)
 		_finish(won)
+	elif who_id == "player" and m and m.has_method("player_table_react"):
+		m.player_table_react("bank")
 	_after_turn_change(who)
 	_timer = STEP
 	_update()
@@ -303,6 +308,8 @@ func _plate(i: int) -> Control:
 	nm.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	nm.clip_text = true
 	top.add_child(nm)
+	if game.winner == i:     # AD r80: on the name row, never over the score bar
+		top.add_child(UiStyle.label("Winner!", 14, UiStyle.GOLD_DARK, "bold"))
 	var score := int(p.score)
 	top.add_child(UiStyle.label("%d / %d" % [score, LanternDice.TARGET], 16, UiStyle.INK, "bold"))
 	var bar := Control.new()
@@ -314,8 +321,6 @@ func _plate(i: int) -> Control:
 		TableUi.draw_score_bar(bar, Rect2(Vector2.ZERO, Vector2(bar.size.x - 18.0, bar.size.y)), shown, minf(ghost, LanternDice.TARGET), LanternDice.TARGET, col, _t))
 	v.add_child(bar)
 	_bars.append(bar)
-	if game.winner == i:
-		v.add_child(UiStyle.label("winner!", 15, UiStyle.GOLD_DARK, "bold"))
 	return pc
 
 # ------------------------------------------------------------------ the table drawing: dice + flame
@@ -373,12 +378,13 @@ func _flourish(won: bool) -> void:
 	var origin := _table.get_global_rect().position - _fx.get_global_rect().position + Vector2(_table.size.x * 0.3, _table.size.y * 0.35)
 	var cols := [TableUi.BRASS, TableUi.EMBER, Color("fff3d6"), Color("ffd36b"), PLAYER_COLS[1], PLAYER_COLS[2]] if won else [TableUi.CREAM, TableUi.BRASS]
 	for k in (64 if won else 22):
-		var a := randf_range(-PI * 0.95, -PI * 0.05)
-		var sp := randf_range(180.0, 520.0) if won else randf_range(90.0, 240.0)
+		var a := randf_range(-PI * 0.9, -PI * 0.1)
+		var sp := randf_range(140.0, 330.0) if won else randf_range(80.0, 200.0)
 		_sparks.append([origin, Vector2(cos(a), sin(a)) * sp, cols[k % cols.size()], randf_range(1.6, 2.8), randf_range(3.0, 7.0), randf_range(-8.0, 8.0)])
-	if won:     # lantern confetti drifting down from the top of the card
+	if won:     # lantern confetti drifting down from under the score plates (AD r80: never over the names)
+		var top_y := _plates_bottom()
 		for k in 36:
-			var p0 := Vector2(randf_range(0.0, _fx.size.x), randf_range(-40.0, 10.0))
+			var p0 := Vector2(randf_range(0.0, _fx.size.x), top_y + randf_range(-10.0, 20.0))
 			_sparks.append([p0, Vector2(randf_range(-40.0, 40.0), randf_range(20.0, 90.0)), cols[k % cols.size()], randf_range(2.2, 3.4), randf_range(3.0, 6.0), randf_range(-5.0, 5.0)])
 	if won and _banner:
 		_banner.text = "You win!"
@@ -398,10 +404,16 @@ func _tick_sparks(delta: float) -> void:
 	_sparks = _sparks.filter(func(s): return float(s[3]) > 0.0)
 	if _fx: _fx.queue_redraw()
 
+func _plates_bottom() -> float:
+	if _plates == null or _fx == null: return 0.0
+	return _plates.get_global_rect().end.y - _fx.get_global_rect().position.y + 6.0
+
 func _draw_fx() -> void:
+	var top_y := _plates_bottom()
 	for s in _sparks:
 		var life: float = clampf(float(s[3]), 0.0, 1.0)
 		var p: Vector2 = s[0]
+		if p.y < top_y: continue     # the plates stay readable
 		var col: Color = s[2]
 		var sz: float = s[4]
 		_fx.draw_set_transform(p, float(s[5]) * _t, Vector2.ONE)

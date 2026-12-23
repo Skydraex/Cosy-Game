@@ -1021,7 +1021,7 @@ func _update_animation(delta: float) -> void:
 	model._idle_weight_target = 1.0 if speed < 0.1 else 0.0
 	# lean into turns and (a little) into speeding up / braking; upright in the air, in poses and during actions
 	if air or sitting or swim or (_busy and not _action_upper) or _getup_lock > 0.0:
-		model.set_lean(0.0, 0.0)
+		model.set_lean(0.0, seat_lean if sitting else 0.0)     # v13 interiors hook: seated reactions at table games
 	else:
 		var frac := clampf(speed / maxf(float(t.run_speed), 0.1), 0.0, 1.3)
 		var roll := clampf(-rad_to_deg(_turn_rate) * float(t.lean_turn_gain) * frac, -float(t.lean_turn_deg), float(t.lean_turn_deg))
@@ -1058,6 +1058,8 @@ func _sit_down() -> void:
 ## v13 interiors hook: sit on a stool / chair / bench at a world spot, facing `look_at_pos` (bench-sit clips instead of the
 ## floor sit). Moving or pressing the sit key stands you up like the floor sit. Returns false when busy.
 var _seat_clips := false
+var seat_lean := 0.0     # v13 interiors hook: forward lean (radians) while seated, set by table-game reactions
+
 func sit_on_seat(at: Vector3, look_at_pos: Vector3) -> bool:
 	if _sitting or _busy: return false
 	global_position = at

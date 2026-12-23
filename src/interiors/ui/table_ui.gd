@@ -127,18 +127,26 @@ static func draw_pot_lantern(ci: CanvasItem, c: Vector2, h: float, level: float,
 				var ph := fmod(t * 0.7 + k * 0.27, 1.0)
 				var ep := fbase + Vector2(sin(t * 2.0 + k * 1.9) * w * 0.12, -fh * (0.8 + ph * 0.5))
 				if glass.has_point(ep): ci.draw_circle(ep, 1.6 + lit, Color(1.0, 0.8, 0.4, (1.0 - ph) * (lit - 0.4)))
-	# smoke curling up after a gust
+	# AD r80: a proper smoke puff when the flame goes out - a soft cloud bursts off the wick, rolls up out of the vents and
+	# thins away; a few curls trail behind it
 	if puff > 0.0:
-		var sm := 1.0 - puff
-		for k in 4:
-			var ph := clampf(sm * 1.3 - k * 0.12, 0.0, 1.0)
+		var age := 1.0 - puff                     # 0 at the snuff
+		var cloud := clampf((age - 0.25) / 0.75, 0.0, 1.0) if age > 0.25 else 0.0
+		var burst := clampf(age / 0.25, 0.0, 1.0)
+		for k in 7:
+			var ang := float(k) / 7.0 * TAU + 0.4
+			var rise := h * (0.05 + 0.75 * cloud) + h * 0.06 * burst
+			var spread := w * (0.06 + 0.18 * burst + 0.1 * cloud) * (0.7 + 0.3 * sin(k * 2.3))
+			var bp := base + Vector2(cos(ang) * spread + sin(age * 4.0 + k) * w * 0.05, -rise + sin(ang) * spread * 0.5)
+			var rad := h * (0.035 + 0.05 * burst + 0.06 * cloud) * (0.8 + 0.25 * cos(k * 1.7))
+			var a0 := (0.75 * burst if cloud == 0.0 else 0.75 * (1.0 - cloud)) * (0.85 + 0.15 * sin(k))
+			ci.draw_circle(bp + Vector2(h * 0.006, h * 0.008), rad, Color(0.42, 0.38, 0.36, a0 * 0.45))
+			ci.draw_circle(bp, rad * 0.9, Color(0.94, 0.92, 0.89, a0))
+		for k in 3:
+			var ph := clampf(age * 1.2 - k * 0.15, 0.0, 1.0)
 			if ph <= 0.0: continue
-			var sp := base + Vector2(sin(ph * 5.0 + k) * w * 0.14 + ph * w * 0.1, -ph * h * 0.66)
-			ci.draw_circle(sp, h * (0.05 + 0.08 * ph), Color(0.55, 0.5, 0.48, 0.3 * (1.0 - ph)))
-			ci.draw_circle(sp + Vector2(-h * 0.01, -h * 0.01), h * (0.035 + 0.06 * ph), Color(0.93, 0.91, 0.88, 0.62 * (1.0 - ph)))
-		if puff > 0.5:     # the snuff itself: a little grey burst at the wick
-			var bp := (puff - 0.5) / 0.5
-			ci.draw_circle(base + Vector2(w * 0.08, -h * 0.08), h * 0.09 * (1.4 - bp), Color(0.9, 0.88, 0.85, 0.55 * bp))
+			var sp := base + Vector2(sin(ph * 6.0 + k * 2.0) * w * 0.16, -ph * h * 0.8)
+			ci.draw_circle(sp, h * (0.02 + 0.04 * ph), Color(0.9, 0.88, 0.85, 0.5 * (1.0 - ph)))
 	# panes, frame bars and highlights
 	ci.draw_rect(Rect2(glass.position + Vector2(glass.size.x * 0.1, glass.size.y * 0.06), Vector2(glass.size.x * 0.06, glass.size.y * 0.8)), Color(1, 1, 1, 0.16))
 	ci.draw_rect(Rect2(glass.position + Vector2(glass.size.x * 0.2, glass.size.y * 0.06), Vector2(glass.size.x * 0.025, glass.size.y * 0.55)), Color(1, 1, 1, 0.12))
