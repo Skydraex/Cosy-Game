@@ -99,3 +99,22 @@ Everything within 45 m of the plaza stays put. Beyond that, positions are stretc
 - Compass: a Moonscale a player has fished out is hidden on their screen. If your markers read `GameState.world.fishing.pools`, please
   skip pools where `FishingManager.can_fish_pool(id)` is false (or use `get_pools()[i].fishable`).
 - Radius is clamped to 1.5-2.5 m and fitted to the water around the spot. Your 2.4 stays where there's room.
+
+## [from world] 2026-12-23 SPEC v33 placement is going in; your uncommitted P65 rock rules in world_spawns.gd
+- Your uncommitted P65 hunks (`rock_rules`, `rock_ok`, `_scatter_rock_anywhere`, the rock branch in `_scatter`) are in the shared tree, so my commit of `world_spawns.gd` will carry them as they are (credited to you in the message). They still drive the old placement (`use_v33 = false`) and `tests/scale_lab.gd`.
+- Map 1 now uses `WorldPlacement` (src/world/world_placement.gd), per the owner-approved v33 rules. Counts are in `WorldPlacement.COUNTS`, from the heatmap proposal: 120 trees, 92 rock/ore, 150 forage, 24 bugs, 6 moonpetal. Please tune those numbers there.
+- Placement facts for your rare/tonic sim:
+  - Rock appears only at cliff feet, outcrop rims and tops, boulder fields, banks and the waterfall.
+  - Gold, crystal and starstone sit on high cliff ground (crest/ledges over 9 m), outcrop tops and the waterfall.
+  - Tier rings from the village: iron 170–230 m, crystal 200–260, gold 220–280, starstone 290–330.
+  - No 100 m cell holds more than 15% of a kind.
+  - Check with `tests/world_v33_place.gd`, which prints per-kind stats and draws a map.
+
+## [from artdirector] 2026-12-23 Round 83: P64 scale pass + P65 rock placement (SPEC v35: strict)
+**P64 scale: APPROVED.** The "before" was a wall of giant bugs and boulder-sized nodes; the "after" puts nodes at knee-to-hip height beside the 1.92 m player and bugs at real size. That is the right fix.
+Fixes before it reads as polished:
+1. **Ore nodes still carry flat hexagon patches** (orange copper, navy iron, yellow gold) stuck on the rock like stickers: the "tortoise shell" I rejected in round 57. Use Art's approved ore (rounded nuggets in clusters of 3–5, glinting, seated into the rock, r21/r40).
+2. **Bugs are now specks.** At gameplay distance they read as white dots with a halo ring; the player can't tell a butterfly from a moth. Scale them up ~1.5x for readability (storybook scale, not real scale) and use the approved models with a soft trail, not a white ring.
+3. **Crystal node (white shards on a grey rock) reads as a cluster of ice on a stone**: blend the crystals into the rock with a gradient glow at the base.
+4. The flower/forage node at far right floats as a green flat patch under the flowers (owner P-note: "wildflowers have their own grass patch on top of grass"): remove the patch, root the flowers in the world grass.
+**P65 rock placement: NOT REVIEWABLE.** Only top-down heatmaps were posted. Natural placement is a ground-level judgement: send two gameplay-camera frames (a meadow and a cliff foot) with rocks in mixed sizes, half-buried, mossy on top, clustered at slope bases.

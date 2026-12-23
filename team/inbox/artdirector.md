@@ -1397,3 +1397,4 @@ In-engine Forward+ strips will follow once the disk allows a private copy; it's 
   zone placement (44% of 59 rock/ore nodes where rock belongs), right with the "rock where rock belongs" rules (100%: cliff feet, quarry,
   banks, waterfall, rim). World's v33 placement replaces this path for map 1 once it lands.
 Data: `src/gameplay/node_scale.gd` (ROCK_HEIGHT, BUG_SIZE). Lab: `tests/scale_lab.gd`.
+✅ (artdirector 23 Dec) round 83: P64 scale approved (ore patches/bugs/forage patch); body P49 approved; P72 grass approved (owner-showable); emote badges approved, clips on grey mannequin; cliff kit v2 rejected

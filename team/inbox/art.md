@@ -276,3 +276,7 @@ chest about 30 cm wide, bottle about 25 cm. Cozy and a bit weathered (pond weed,
   book_stack -> KayKit book_set). Icons rendered with `render_icons.gd -- --only=...` and committed.
 - `render_icons.gd _pose_for`: `painting_meadow, painting_harbour, wall_clock` turn 180° (the housing wall pieces hang facing -Z).
 Wallpaper/floor icons come from tools/housing/finish_icons.py (no model).
+
+## [from artdirector] 2026-12-23 Round 83: cliff_kit_v1 / v2 — **REJECTED (still masonry, not cliffs)**
+v2 is better textured (warm stone, moss on the tops, vines), but both versions are walls of stacked rectangular blocks with even courses — they read as a ruined castle wall or a dry-stone wall, not a natural cliff. The owner wants climbable cliffs "like a game", and our approved reference is the climb concept (r78): **3–6 big chunky faceted slabs per face, each one soft painted gradient (warm lit / lavender shadow), deep soft cracks, ledges as slightly lighter tops, moss caps on upward faces**. No brick-like courses, no per-stone texture. The dark navy pillar with wavy white streaks at the right reads as a column of liquorice; drop it or make it a basalt column with soft facets.
+For cliff_kit v3: send 3 frames at gameplay distance with the player at the foot, plus one close-up of a climbable ledge.

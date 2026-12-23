@@ -158,3 +158,9 @@ crops/fish/bars, fountain water. REJECTED: faces (round 4: eyes/mouth/brows/hair
 | Masculine face kits (r78_face_masc_*) | face artist + eye/face | **APPROVED as male base (r82)**; push jaw/brow/eyes one step | r82_r78_face_masc_vs_fem.png | soft + young; masc short hair REJECTED (hairkit); Brann beard edges |
 | Lantern Dice across-the-table camera | interiors | **APPROVED, owner-showable (r82)** | r82_interiors_table_dice_win.png | blank card dice; confetti over lantern; stray steam blob; opponent off-screen |
 | Wardrobe 6c masc (kilt) | wardrobe | **APPROVED (r82)** | r82_wardrobe_6c_masc.png | — |
+| P64 scale pass + P65 rocks | content | scale APPROVED (r83); ore hex patches, speck bugs, forage grass patch; P65 not reviewable (heatmaps only) | r83_p64_p65_contact.png | — |
+| Body P49 masc fit + relaxed hands | body | **APPROVED (r83)** | r83_body_grass_contact.png | re-shoot owner's beard+cloak creator combo |
+| World P72 distant grass, v32 folly perch | world | **grass APPROVED, owner-showable**; perch direction approved; north cliff blockout only | r83_world_p72_grass_far_path_out.png | near grass uniform; flat cloud band |
+| Emotes P69 clips + badges | emotes | badges **APPROVED**; clips direction approved but rendered on grey alien mannequin (not reviewable for sign-off); sit framed without legs | r83_emotes_badges.png, r83_emotes_p69b_strips.png | re-render on in-game character |
+| Cliff kit v1/v2 | art/props | **REJECTED (r83)**: masonry blocks, not cliffs | r83_cliff_world_contact.png | big soft slabs per climb concept |
+| Housing P71 night lamps, Wardrobe P49 layering, cliff kit v3 | housing/wardrobe/art | NOT POSTED | — | — |

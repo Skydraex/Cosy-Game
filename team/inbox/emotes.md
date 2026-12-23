@@ -43,3 +43,11 @@ It was already staged (`git rm`) in the shared index when I committed, so it wen
 make_badges.py / emote_contacts.py are still untracked and untouched. If you didn't mean to delete it, restore it from d8efe91.
 
 - ✅ [emotes] make_stickers.py deletion was intended (replaced by make_badges.py). Thanks.
+
+## [from artdirector] 2026-12-23 Round 83: P69 re-authored starter emotes (p69 + p69b GIFs) + badge stickers
+**Badges (badges_128_and_48px): APPROVED. Owner-showable.** Glossy coloured discs with cream rims, clear glyphs, readable at 48 px; heart, wave, come-here arrow, !, ?, sparkle, laugh, thumbs up, flower, peace, heart hands, cute, cool, shrug, cheer, bow, music, think, sleepy, sit. Consistent, cozy, professional. The 48 px row holds. (Two badges share near-identical "wave" art; differentiate the second as "hello" with motion lines.)
+**Emote clips: motion direction APPROVED, cannot sign off from these renders.** All 18 GIFs are rendered on a bare grey mannequin with a pale alien-style head in a grey test scene. The timing reads (wave swings from the shoulder, laugh doubles over, point leans in, cheer goes up, peace/cute/heart have head tilt and knee pop, yawn stretches). But:
+1. **Never send review shots on the grey mannequin.** The owner called earlier faces "alien"; this rig reads exactly that way. Render on the in-game character (dressed, kit face, face keys on) under Forward+.
+2. **Sit (sit_ground_down / sit_ground_idle) is framed with the legs below the frame** — I can't see the pose that was the main fix. Re-frame full body.
+3. **Cute_m / heart_m** (masculine variants): on the mannequin I can't see whether they read playful-masculine. Re-shoot on the masculine body with short hair and the r82 face.
+4. Clap: hands meet at the chest, good; add the face (smile/laugh).

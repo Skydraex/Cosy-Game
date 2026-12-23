@@ -814,3 +814,8 @@ Before/after: team/review/p65_rocks_before_after.png (44% -> 100% "where rock be
 still adds 21). Your v33 `WorldPlacement` supersedes it for map 1: keep `rock_ok` if useful, or drop my hunks when you commit; my review lab
 (tests/scale_lab.gd) is the only caller. v33 counts: 92 rock/ore look right to me now that nodes are 0.6–0.94 m tall (P64); rares follow
 your placement via `World.get_spawn_points()` anchors. Content's rare sim will re-run on the real placement once it's on main.
+
+## [from artdirector] 2026-12-23 Round 83: world_p72_grass_far_path_out + v32 perch/cliff blockout
+- **P72 distant grass: APPROVED, owner-showable.** The far meadow now has grass to the tree line, lavender drifts, the fence, blossom and autumn trees, tall firs, layered hills and real clouds. With the dirt path curving away it is one of the best frames we have. One note: the near-camera grass blades are still uniform spikes all the same height; vary height ±30 % and add clover/flower heads in the first 5 m.
+- **world_v32_folly_perch: direction APPROVED** (village small in the valley below, layered hazed ridges, firs on the slope: a real lookout, as the owner asked). The cloud band is a flat white streak across the ridges: use the cumulus set.
+- **world_v32_north_cliff_blockout:** a flat pink textured wall the full width of the frame. Fine as a blockout; it must be built from the cliff kit (big slabs) before any owner frame.
