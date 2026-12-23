@@ -30,7 +30,7 @@ const ALLOW := [
 ## Round pieces (footprint tested as a circle, not their square box): basins, braziers, wells, planters, lamps, foliage.
 const ROUND := ["hearth_shrine", "well", "fountain_grand", "fountain", "urn_planter", "lamp_globe", "topiary_ball", "topiary_cone",
 	"topiary_double", "bush_round", "bush_small", "bush_flowering", "bush_hydrangea", "flower_pot", "flower_pot_yellow", "barrel",
-	"barrel_water", "bucket", "HearthlightLedger"]
+	"barrel_water", "bucket", "HearthlightLedger", "hearth_guard", "GreatHearth"]
 
 var w
 var WV = null          # world_village.gd (loaded at run time: -s scripts compile before autoloads exist)
@@ -346,7 +346,7 @@ func _check_grounding(units: Array) -> void:
 			continue
 		if bottom - g_min > FLOAT_TOL:
 			_fail("float", "%s (%s) at %s floats %.2f m" % [u.kind, u.group, _v(u.pos), bottom - g_min])
-		elif g_c - float(u.origin_y) > SINK_TOL and not u.bare:
+		elif g_c - float(u.origin_y) - float(WV.SUNK_BASE.get(u.kind, 0.0)) * (u.node as Node3D).scale.y > SINK_TOL and not u.bare:
 			_fail("sunk", "%s (%s) at %s stands %.2f m below the ground" % [u.kind, u.group, _v(u.pos), g_c - float(u.origin_y)])
 		elif g_c - bottom > DEEP_SINK and not u.soft:
 			_fail("sunk", "%s (%s) at %s is buried %.2f m" % [u.kind, u.group, _v(u.pos), g_c - bottom])
@@ -435,7 +435,7 @@ func _near_reached(reach: PackedByteArray, p: Vector3, r: float) -> bool:
 const TARGETS := [["notice_board", 0.0, 1.0], ["help_board", 1.6, 1.0], ["community_board", 1.6, 1.0], ["hearth_ledger", 1.1, 1.0],
 	["hearth_shrine", 0.0, 1.0], ["well", 0.0, 1.0], ["fountain", 0.0, 1.0], ["spawn", 0.0, 0.5], ["tree_bench", 0.0, 1.2],
 	["plaza_centre", 0.0, 1.0], ["trading_post", 0.0, 4.0], ["chat_spot_1", 0.0, 0.8], ["chat_spot_2", 0.0, 0.8],
-	["chat_spot_3", 0.0, 0.8], ["chat_spot_4", 0.0, 0.8]]
+	["chat_spot_3", 0.0, 0.8], ["chat_spot_4", 0.0, 0.8], ["square_chat_a", 0.0, 0.6], ["square_chat_b", 0.0, 0.6], ["hearth_warm", 0.0, 0.6]]
 
 func _check_reach(reach: PackedByteArray) -> void:
 	if reach.is_empty(): return

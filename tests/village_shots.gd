@@ -8,7 +8,7 @@ extends SceneTree
 ## Output: <vout>/<prefix><view>_<hour>.png
 const VIEWS := {
 	# eye level (1.7 m) from the ring walk round the fountain dais, framing the square's wedges
-	"south": [Vector3(1.5, 1.7, 23.0), Vector3(0, 1.4, 0)],          # arrival street -> fountain, library behind
+	"south": [Vector3(-4.6, 1.75, 27.5), Vector3(0.0, 2.2, 0.0)],    # arrival street -> fountain + library tower (AD r87: nothing in front)
 	"bakery": [Vector3(-8.3, 1.7, 4.8), Vector3(7.0, 1.2, 13.5)],    # SE: notice board, bakery door, community board
 	"hearth": [Vector3(4.8, 1.7, -8.3), Vector3(-5.0, 1.0, -12.4)],  # NW: Great Hearth, Ledger, Help Board (N)
 	"well": [Vector3(0.0, 1.7, 9.6), Vector3(-11.1, 1.0, 6.7)],      # SW: the well nook, florist, west benches

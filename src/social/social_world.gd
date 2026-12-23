@@ -227,7 +227,8 @@ func _build_help_board() -> void:
 	box_flag.add_child(flag)
 	box_flag.visible = false
 	board_root.add_child(box_flag)
-	_place(board_root, _model(DEC + "flower_pot.glb"), Vector3(-half - 0.1, 0, -0.6))
+	var shrub := _place(board_root, _model(DEC + "bush_flowering.glb"), Vector3(-half - 0.15, 0, -0.75))   # AD r87: no potted cacti
+	if shrub: shrub.scale = Vector3.ONE * 0.45
 	_place(board_root, _model(DEC + "flowers_wild.glb"), Vector3(half * 0.3, 0, -0.9))
 	var stall := Node3D.new()
 	stall.name = "TokenStall"
@@ -346,8 +347,11 @@ func _build_community_board() -> void:
 	var bb := Transform3D(Basis.from_scale(board.scale), Vector3.ZERO) * _aabb(board)
 	# SPEC v35 / P84: the board's own wedge of the square is 6 m wide: a flower pot each side, clear of its posts (the old
 	# flower beds poked through the board and the 6 m bunting garland crowded both walking lines)
-	_place(cboard_root, _model(DEC + "flower_pot.glb"), Vector3(-bb.size.x * 0.5 - 0.55, 0, -0.25))
-	_place(cboard_root, _model(DEC + "flower_pot_yellow.glb"), Vector3(bb.size.x * 0.5 + 0.55, 0, -0.25))
+	for sx in [-1.0, 1.0]:      # AD r87: flowering shrubs, not the cactus-looking pots
+		var sh := _place(cboard_root, _model(DEC + ("bush_hydrangea.glb" if sx < 0.0 else "bush_flowering.glb")), Vector3(sx * (bb.size.x * 0.5 + 0.5), 0, -0.25))
+		if sh: sh.scale = Vector3.ONE * 0.5
+	# the board's back faces the arrival street (AD r87: "a blank wooden board"): the same painted map icon on the back
+	_plaque(cboard_root, "trade_road_map", Vector3(0, bb.position.y + bb.size.y * 0.55, bb.end.z + 0.03), 0.7, PI)
 	_plaque(cboard_root, "trade_road_map", Vector3(0, bb.end.y + 0.02, bb.position.z + bb.size.z * 0.5), 0.42)
 	# two painted progress bars pinned to the board face (one per running goal); details are in the panel
 	var bw: float = bb.size.x * 0.56

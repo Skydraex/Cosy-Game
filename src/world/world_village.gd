@@ -46,12 +46,11 @@ const FOUNTAIN_SCALE := 1.45
 ## run from the fountain dais to the plaza edge; every landmark owns one wedge between two of them, with breathing room.
 ## Angles are polar degrees (atan2(z, x); 90 = south, the arrival street). See team/review/village_square_v35_plan.png.
 const HEARTH_POS := Vector3(-5.02, 0, -12.42)   # polar(248, 13.4): NW wedge, forest road <-> library
-const HEARTH_SCALE := 0.85                      # 4.2 m across (the model was 5 m: it crowded both walking lines)
-const LEDGER_POS := Vector3(-2.04, 0, -10.81)   # polar(259.3, 11.0): at the Great Hearth's library side
+const LEDGER_POS := Vector3(-2.06, 0, -14.66)   # polar(262, 14.8): beside the hearth guard on the library side, out of the view line
 const HELP_BOARD_POS := Vector3(5.91, 0, -13.79)      # polar(293.2, 15.0): NE wedge, library <-> quarry road (centre of the 7 m group)
 const COMMUNITY_BOARD_POS := Vector3(-4.98, 0, 12.98) # polar(111, 13.9): SW wedge, arrival street <-> florist
 const TREE_POS := Vector3(10.57, 0, 6.86)        # polar(33, 12.6): the blossom tree + ring bench, meadow road <-> bakery
-const WINDMILL_POS := Vector3(38.8, 0, -9.7)
+const WINDMILL_POS := Vector3(36.0, 0, -21.0)     # AD r87: north of the tailor, sails clear against the sky
 const WELL_POS := Vector3(-11.14, 0, 6.70)      # polar(149, 13.0): its own nook, florist <-> west road
 const HOLLOW_OAK := Vector3(-107.3, 0, -245.1)
 const STARFALL := Vector3(206.2, 0, 187.0)
@@ -103,6 +102,11 @@ func build(scenery: WorldScenery, parent: Node3D) -> void:
 	_starfall_ruin()
 	_chat_spots()
 	_plaza_pockets()
+	_shop_fronts()
+	_ground_variation()
+	_life = VillageLife.new()
+	root.add_child(_life)
+	_life.setup(_blooms, [_polar(40.0, 18.5), _polar(125.0, 18.0), _polar(205.0, 18.5), _polar(300.0, 18.5), HEARTH_POS + Vector3(0, 0, 3.6)], Layout.SEED + 35)
 
 # ------------------------------------------------------------------------------------------ helpers
 func _mark(n: String, p: Vector3, yaw := 0.0, keep_y := false) -> void:
@@ -168,7 +172,7 @@ func decor(item: String, pos: Vector3, yaw: float, collide := false, parent: Nod
 	if not ResourceLoader.exists(path):
 		return null
 	var n: Node3D = (load(path) as PackedScene).instantiate()
-	n.position = pos
+	n.position = pos - Vector3(0, SUNK_BASE.get(item, 0.0) * scale, 0)
 	n.rotation.y = yaw
 	n.scale = Vector3.ONE * scale
 	(parent if parent else root).add_child(n)
@@ -179,6 +183,9 @@ func decor(item: String, pos: Vector3, yaw: float, collide := false, parent: Nod
 	if collide:
 		sc._add_box(n.transform, _scene_aabb(n), 0.9)
 	return n
+
+## Decor whose mesh base is authored above its origin (they floated): sit them down by that much (times scale).
+const SUNK_BASE := {"sack": 0.17, "sack_pile": 0.17}
 
 ## Thin overhead pieces whose shadows became long hairline streaks across the ground at a low sun (owner P4).
 const NO_SHADOW_DECOR := ["string_lights", "lantern_row", "bunting", "iron_railing", "fence", "fence_picket", "lantern", "signpost"]
@@ -326,14 +333,16 @@ static func _soft_puff() -> Texture2D:
 		_puff.height = 64
 	return _puff
 
-func _chimney_smoke(n: Node3D, spec: Array) -> void:
+var _smokes: Array = []      # chimney smoke: thinner and smaller at night (AD r87: no white streak across the night sky)
+
+func _smoke_particles(amount: int, col: Color, size: float) -> CPUParticles3D:
 	var p := CPUParticles3D.new()
-	p.name = "ChimneySmoke"
-	p.amount = int(spec[1])
+	p.name = "Smoke"
+	p.amount = amount
 	p.lifetime = 6.0
 	p.preprocess = 6.0
 	var q := QuadMesh.new()
-	q.size = Vector2(1.1, 1.1)
+	q.size = Vector2(size, size)
 	p.mesh = q
 	var m := StandardMaterial3D.new()
 	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
@@ -351,17 +360,34 @@ func _chimney_smoke(n: Node3D, spec: Array) -> void:
 	p.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
 	p.emission_sphere_radius = 0.18
 	var g := Gradient.new()
-	g.set_color(0, Color(0.86, 0.84, 0.82, 0.0))
-	g.add_point(0.12, Color(0.86, 0.84, 0.82, 0.42))
-	g.set_color(g.get_point_count() - 1, Color(0.92, 0.9, 0.9, 0.0))
+	g.set_color(0, Color(col, 0.0))
+	g.add_point(0.12, Color(col, 0.38))
+	g.set_color(g.get_point_count() - 1, Color(col.lightened(0.1), 0.0))
 	p.color_ramp = g
 	var sc2 := Curve.new()
 	sc2.add_point(Vector2(0, 0.45))
-	sc2.add_point(Vector2(1, 2.2))
+	sc2.add_point(Vector2(1, 2.0))
 	p.scale_amount_curve = sc2
 	p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	return p
+
+func _chimney_smoke(n: Node3D, spec: Array) -> void:
+	var p := _smoke_particles(int(spec[1]), Color(0.86, 0.84, 0.82), 1.0)
+	p.name = "ChimneySmoke"
 	p.position = spec[0]
 	n.add_child(p)
+	_smokes.append(p)
+
+## Night: the smoke darkens toward the sky colour, thins and stays low (otherwise it glows white in the moonlight).
+var _smoke_nf := -1.0
+func _night_smoke(nf: float) -> void:
+	if absf(nf - _smoke_nf) < 0.05: return
+	_smoke_nf = nf
+	for p in _smokes:
+		var cp := p as CPUParticles3D
+		cp.color = Color(1, 1, 1, 1).lerp(Color(0.42, 0.44, 0.52, 0.45), smoothstep(0.15, 0.8, nf))
+		cp.scale_amount_min = lerpf(1.0, 0.6, nf)
+		cp.scale_amount_max = cp.scale_amount_min
 
 ## True when p is within `margin` of any building footprint except the one just placed (the last rect).
 func _near_other_building(p: Vector3, margin: float) -> bool:
@@ -416,7 +442,7 @@ func _b(role: String) -> Dictionary:
 
 func _props_beside(pos: Vector3, to_c: Vector3, half_w: float) -> void:
 	var side := Vector3(to_c.z, 0, -to_c.x)
-	var choices := ["barrel", "crate", "sack", "crate_produce", "basket_apples", "bucket", "barrel_water", "crate_stack", "sack_pile", "flower_pot", "flower_pot_yellow"]
+	var choices := ["barrel", "crate", "sack", "crate_produce", "basket_apples", "bucket", "barrel_water", "crate_stack", "sack_pile"]
 	for s: float in [-1.0, 1.0]:
 		if _rng.randf() < 0.3:
 			continue
@@ -462,65 +488,121 @@ func well_centre() -> Vector3:
 	return WELL_POS
 
 func _hearth() -> void:
-	var c := HEARTH_POS
+	var c := Vector3(HEARTH_POS.x, gen.height_at(HEARTH_POS.x, HEARTH_POS.z), HEARTH_POS.z)
 	var to_centre := (Vector3.ZERO - c).normalized()      # the standing side faces the fountain
-	var hs := decor("hearth_shrine", c, face_yaw(c, Vector3.ZERO), false, _square(), HEARTH_SCALE)
-	var rad := 2.48 * HEARTH_SCALE
-	if hs:
-		hs.name = "GreatHearth"
-		hearth_flame = hs.find_child("Flame", true, false) as Node3D
-		_tame_glow(hs, 0.75)
-	else:
-		var holder := Node3D.new()
-		holder.name = "GreatHearth"
-		holder.position = c
-		_square().add_child(holder)
-		var stone := sc._stone_mat(0.55)
-		for i in 12:
-			var a := TAU * i / 12.0
-			var mi := _part(WorldMeshes.boulder(i % 4), stone, Vector3(cos(a) * 1.55, -0.05, sin(a) * 1.55), holder)
-			mi.scale = Vector3(1.05, 0.75, 0.8)
-			mi.rotation.y = -a
-		_part(sc._cyl(1.35, 1.5, 0.35, 24), stone, Vector3(0, 0.17, 0), holder)
-		_part(sc._cyl(1.0, 0.7, 0.4, 20), _toon(Color(0.33, 0.27, 0.24)), Vector3(0, 0.5, 0), holder)
-		hearth_mat = _glow_mat(Color(1.0, 0.45, 0.15), 1.2)
-		for i in 9:
-			var a := _rng.randf() * TAU
-			var r := _rng.randf_range(0.0, 0.6)
-			var coal := SphereMesh.new()
-			coal.radius = _rng.randf_range(0.12, 0.2)
-			coal.height = coal.radius * 1.4
-			coal.radial_segments = 8
-			coal.rings = 4
-			_part(coal, hearth_mat, Vector3(cos(a) * r, 0.72, sin(a) * r), holder)
-		rad = 1.9
+	var yaw := face_yaw(c, Vector3.ZERO)
+	var holder := Node3D.new()
+	holder.name = "GreatHearth"
+	holder.position = c
+	holder.rotation.y = yaw
+	_square().add_child(holder)
+	# AD r87: the brazier names the game. A dressed-stone fire bowl on a plinth inside Lookdev's planted guard ring, with a
+	# real fire (layered flame cards, embers, a little smoke, heat haze, a flickering warm light pool), not a cone + gazebo.
+	var ring_r := HEARTH_GUARD_R
+	var guard := decor("hearth_guard", Vector3.ZERO, 0.0, false, holder, HEARTH_GUARD_SCALE)
+	if guard:
+		guard.name = "HearthGuard"
+	_fire_bowl(holder)
 	_hearth_fx()
-	# fire-safe (AD/producer: the owner jumped into the fire from a bench): a ring of clipped planters round the brazier,
-	# and one solid drum over brazier + ring, 2.6 m tall, so nobody can hop the ring or drop into the fire from anything nearby
-	var ring := Node3D.new()
-	ring.name = "HearthRing"
-	ring.position = c
-	_square().add_child(ring)
-	var ring_r := rad + 0.65
-	var to_ledger := Vector3(LEDGER_POS.x - c.x, 0, LEDGER_POS.z - c.z).normalized()
-	var n_ring := 11
-	for k in n_ring:
-		var a := TAU * k / n_ring + 0.2
-		var dir := Vector3(cos(a), 0, sin(a))
-		if dir.dot(to_ledger) > 0.8:
-			continue      # the Ledger stands in the gap on the library side
-		var bp := dir * ring_r
-		bp.y = gen.height_at(c.x + bp.x, c.z + bp.z) - c.y - 0.02
-		decor("bush_small" if k % 2 == 0 else "bush_flowering", bp, _rng.randf() * TAU, false, ring, 0.7 if k % 2 == 1 else 1.0)
-	sc._add_cylinder(c, ring_r + 0.45, 2.6)
-	sc.spawns.occupy(c.x, 0, c.z, rad + 1.2)
-	_hearth_plaque(c + to_centre * (ring_r + 0.85), face_yaw(c, Vector3.ZERO))
-	_mark("hearth_shrine", c + to_centre * (ring_r + 1.6) + Vector3(-to_centre.z, 0, to_centre.x) * 0.9, atan2(-to_centre.x, -to_centre.z))
-	_mark("great_hearth", c + to_centre * (ring_r + 1.6) + Vector3(-to_centre.z, 0, to_centre.x) * 0.9, atan2(-to_centre.x, -to_centre.z))
+	# collision: the guard ring is 1.6 m (its own -colonly shape); one solid drum over the bowl area, 2.6 m tall, so nothing
+	# can be jumped from into the fire (owner P84)
+	sc._add_cylinder(c, ring_r - 0.1, 2.6)
+	sc.spawns.occupy(c.x, 0, c.z, ring_r + 0.6)
+	_hearth_plaque(c + to_centre * (ring_r + 0.5), yaw)
+	_mark("hearth_shrine", c + to_centre * (ring_r + 1.4) + Vector3(-to_centre.z, 0, to_centre.x) * 0.9, atan2(-to_centre.x, -to_centre.z))
+	_mark("great_hearth", c + to_centre * (ring_r + 1.4) + Vector3(-to_centre.z, 0, to_centre.x) * 0.9, atan2(-to_centre.x, -to_centre.z))
 	_mark("plaza_centre", Vector3(0, 0, 8.6))
 	_mark("lantern_gathering", Vector3(0, 0, 8.6))
-	# the Hearthlight Ledger lectern (Quests spawns it at this marker; yaw = the way its reader faces, toward the hearth)
-	_mark("hearth_ledger", LEDGER_POS, face_yaw(LEDGER_POS, LEDGER_POS + (LEDGER_POS - c)))
+	# the Hearthlight Ledger lectern (Quests spawns it at this marker) stands beside the guard ring on the library side,
+	# out of the line of sight from the square; its reader faces the fountain
+	_mark("hearth_ledger", LEDGER_POS, face_yaw(LEDGER_POS, Vector3.ZERO))
+
+const HEARTH_GUARD_SCALE := 0.92
+const HEARTH_GUARD_R := 3.31 * 0.92         # outer radius of Lookdev's hearth_guard ring at that scale
+var _flames: Node3D
+var _flame_mats: Array = []
+
+## Stone plinth + fire bowl with logs, glowing coals and seven layered flame cards.
+func _fire_bowl(holder: Node3D) -> void:
+	var stone := _stand_mat("stone_foundation", Color(0.95, 0.92, 0.88), Color(0.66, 0.6, 0.55))
+	var dark := _toon(Color(0.27, 0.23, 0.21))
+	if decor("fire_bowl", Vector3.ZERO, 0.0, false, holder) != null:
+		pass       # Props' carved bowl (r 1.3 m, rim at 0.85 m) replaces the code-built plinth + bowl
+	else:
+		_code_bowl(holder, stone, dark)
+	_bowl_fill(holder, dark)
+
+func _code_bowl(holder: Node3D, stone: Material, dark: Material) -> void:
+	var _n_plinth := _part(sc._cyl(1.05, 1.2, 0.32, 28), stone, Vector3(0, 0.16, 0), holder)
+	_n_plinth.name = "Plinth"
+	var _n_bowl := _part(sc._cyl(1.3, 0.85, 0.5, 28), stone, Vector3(0, 0.57, 0), holder)
+	_n_bowl.name = "Bowl"
+	var rim := TorusMesh.new()
+	rim.inner_radius = 1.12
+	rim.outer_radius = 1.36
+	rim.rings = 28
+	rim.ring_segments = 8
+	var _n_bowlrim := _part(rim, stone, Vector3(0, 0.82, 0), holder)
+	_n_bowlrim.name = "BowlRim"
+
+func _bowl_fill(holder: Node3D, dark: Material) -> void:
+	var _n_ash := _part(sc._cyl(1.12, 1.12, 0.04, 28), dark, Vector3(0, 0.76, 0), holder)
+	_n_ash.name = "Ash"
+	var wood := _toon(Color(0.36, 0.24, 0.16))
+	for k in 4:
+		var log_m := _part(sc._cyl(0.11, 0.13, 1.3, 8), wood, Vector3(0, 0.9, 0), holder)
+		log_m.rotation = Vector3(0.35, TAU * k / 4.0 + 0.3, PI * 0.5)
+	hearth_mat = _glow_mat(Color(1.0, 0.42, 0.12), 1.6)
+	for i in 11:
+		var a := _rng.randf() * TAU
+		var r := _rng.randf_range(0.05, 0.85)
+		var coal := SphereMesh.new()
+		coal.radius = _rng.randf_range(0.1, 0.17)
+		coal.height = coal.radius * 1.3
+		coal.radial_segments = 8
+		coal.rings = 4
+		_part(coal, hearth_mat, Vector3(cos(a) * r, 0.8, sin(a) * r), holder)
+	_flames = Node3D.new()
+	_flames.name = "Flames"
+	_flames.position = Vector3(0, 0.82, 0)
+	holder.add_child(_flames)
+	hearth_flame = _flames
+	var sh: Shader = load("res://src/world/shaders/hearth_flame.gdshader")
+	var cards := [[Vector3(0, 0, 0), 1.2, 1.9, 1.0], [Vector3(0.3, 0, 0.15), 0.8, 1.4, 1.3], [Vector3(-0.32, 0, -0.1), 0.85, 1.5, 1.15],
+		[Vector3(0.1, 0, -0.35), 0.7, 1.1, 1.5], [Vector3(-0.15, 0, 0.36), 0.7, 1.2, 1.4], [Vector3(0.45, 0, -0.3), 0.5, 0.8, 1.8],
+		[Vector3(-0.5, 0, 0.25), 0.5, 0.85, 1.7]]
+	for i in cards.size():
+		var cd: Array = cards[i]
+		var q := QuadMesh.new()
+		q.size = Vector2(cd[1], cd[2])
+		var m := ShaderMaterial.new()
+		m.shader = sh
+		m.set_shader_parameter("seed", float(i) * 0.37 + 0.11)
+		m.set_shader_parameter("speed", cd[3])
+		m.set_shader_parameter("intensity", 1.35)
+		m.render_priority = i
+		var mi := MeshInstance3D.new()
+		mi.mesh = q
+		mi.material_override = m
+		mi.position = (cd[0] as Vector3) + Vector3(0, float(cd[2]) * 0.5, 0)
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		_flames.add_child(mi)
+		_flame_mats.append(m)
+	# heat haze above the flames
+	var hz := MeshInstance3D.new()
+	var hq := QuadMesh.new()
+	hq.size = Vector2(1.6, 2.2)
+	hz.mesh = hq
+	var hm := ShaderMaterial.new()
+	hm.shader = load("res://src/world/shaders/heat_shimmer.gdshader")
+	hz.material_override = hm
+	hz.position = Vector3(0, 2.4, 0)
+	hz.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_flames.add_child(hz)
+	# a thin wisp of smoke
+	var smoke := _smoke_particles(6, Color(0.55, 0.53, 0.52), 0.8)
+	smoke.position = Vector3(0, 2.2, 0)
+	_flames.add_child(smoke)
 
 ## A carved stone plaque at the hearth's front: names it and says what it is for (owner: "unclear what it is").
 func _hearth_plaque(p: Vector3, yaw: float) -> void:
@@ -533,16 +615,19 @@ func _hearth_plaque(p: Vector3, yaw: float) -> void:
 	var post := _part(BoxMesh.new(), stone, Vector3(0, 0.36, 0), holder)
 	(post.mesh as BoxMesh).size = Vector3(0.7, 0.72, 0.22)
 	var face := _part(BoxMesh.new(), _toon(Color("8a6a4a")), Vector3(0, 0.58, -0.115), holder)
-	(face.mesh as BoxMesh).size = Vector3(0.6, 0.26, 0.02)
+	(face.mesh as BoxMesh).size = Vector3(0.6, 0.3, 0.02)
 	face.name = "PlaqueFace"
 	var lbl := Label3D.new()
-	lbl.text = "THE GREAT HEARTH\nKept alight by Hearthvale"
+	# AD r87: plain engraving that fits the face (the old two-line label overflowed the plaque and read as garble at dusk)
+	lbl.text = "THE GREAT\nHEARTH"
 	lbl.font_size = 40
-	lbl.pixel_size = 0.0028
-	lbl.modulate = Color("fff1d6")
-	lbl.outline_size = 6
-	lbl.outline_modulate = Color("3a2616")
-	lbl.position = Vector3(0, 0.58, -0.13)
+	lbl.pixel_size = 0.0018
+	lbl.line_spacing = -6.0
+	lbl.modulate = Color("f3dcaa")
+	lbl.outline_size = 0
+	lbl.shaded = true
+	lbl.alpha_cut = Label3D.ALPHA_CUT_DISCARD
+	lbl.position = Vector3(0, 0.58, -0.128)
 	lbl.rotation.y = PI      # readable from the front (-Z)
 	lbl.double_sided = false
 	holder.add_child(lbl)
@@ -552,35 +637,45 @@ func _hearth_plaque(p: Vector3, yaw: float) -> void:
 	sc._add_box(holder.transform, AABB(Vector3(-0.35, 0, -0.11), Vector3(0.7, 0.72, 0.22)), 1.0)
 
 func _hearth_fx() -> void:
+	var base := Vector3(HEARTH_POS.x, gen.height_at(HEARTH_POS.x, HEARTH_POS.z), HEARTH_POS.z)
 	hearth_light = OmniLight3D.new()
-	hearth_light.light_color = Color(1.0, 0.48, 0.18)
-	hearth_light.omni_range = 7.0
-	hearth_light.light_energy = 0.3
-	hearth_light.position = HEARTH_POS + Vector3(0, 1.4, 0)
+	hearth_light.light_color = Color(1.0, 0.55, 0.22)
+	hearth_light.omni_range = 9.0
+	hearth_light.light_energy = 1.2
+	hearth_light.shadow_enabled = false
+	hearth_light.position = base + Vector3(0, 1.9, 0)
 	root.add_child(hearth_light)
+	sc.light_pool(base, 5.0)
 	var sparks := GPUParticles3D.new()
-	sparks.amount = 18
-	sparks.lifetime = 2.2
-	sparks.position = HEARTH_POS + Vector3(0, 0.9, 0)
-	sparks.visibility_aabb = AABB(Vector3(-3, -1, -3), Vector3(6, 6, 6))
+	sparks.name = "HearthEmbers"
+	sparks.amount = 36
+	sparks.lifetime = 2.8
+	sparks.position = base + Vector3(0, 1.1, 0)
+	sparks.visibility_aabb = AABB(Vector3(-3, -1, -3), Vector3(6, 7, 6))
 	var pm := ParticleProcessMaterial.new()
 	pm.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_SPHERE
-	pm.emission_sphere_radius = 0.5
+	pm.emission_sphere_radius = 0.55
 	pm.direction = Vector3(0, 1, 0)
-	pm.spread = 20.0
-	pm.initial_velocity_min = 0.4
-	pm.initial_velocity_max = 1.0
-	pm.gravity = Vector3(0, 0.3, 0)
-	pm.color_ramp = WorldFx._ramp_tex([Color(1, 0.7, 0.3, 1), Color(1, 0.4, 0.1, 0)])
+	pm.spread = 18.0
+	pm.initial_velocity_min = 0.7
+	pm.initial_velocity_max = 1.6
+	pm.gravity = Vector3(0.05, 0.25, 0)
+	pm.turbulence_enabled = true
+	pm.turbulence_noise_strength = 0.6
+	pm.turbulence_noise_scale = 1.8
+	pm.scale_min = 0.6
+	pm.scale_max = 1.3
+	pm.color_ramp = WorldFx._ramp_tex([Color(1, 0.85, 0.45, 1), Color(1, 0.45, 0.1, 0.9), Color(0.8, 0.2, 0.05, 0)])
 	sparks.process_material = pm
 	var q := QuadMesh.new()
-	q.size = Vector2(0.06, 0.06)
+	q.size = Vector2(0.05, 0.05)
 	var qm := StandardMaterial3D.new()
 	qm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	qm.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
-	qm.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	qm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	qm.vertex_color_use_as_albedo = true
-	qm.albedo_color = Color(3, 2, 1)
+	qm.albedo_texture = _soft_puff()
+	qm.albedo_color = Color(2.2, 1.6, 1.0)
 	q.material = qm
 	sparks.draw_pass_1 = q
 	root.add_child(sparks)
@@ -610,14 +705,23 @@ func _tame_glow(n: Node, cap: float) -> void:
 				own2.emission_energy_multiplier = minf(own2.emission_energy_multiplier, cap)
 				m.set_surface_override_material(si, own2)
 
+var _hearth_level := 0.5
+var _flicker_t := 0.0
 func set_hearth_level(level: float) -> void:
+	_hearth_level = clampf(level, 0.0, 1.0)
 	if hearth_mat:
-		hearth_mat.emission_energy_multiplier = lerpf(1.2, 5.0, level)
+		hearth_mat.emission_energy_multiplier = lerpf(1.3, 3.0, _hearth_level)
 	if hearth_flame:
-		hearth_flame.scale = Vector3.ONE * lerpf(0.6, 1.6, level)
+		hearth_flame.scale = Vector3.ONE * lerpf(0.75, 1.25, _hearth_level)   # even the embers stage reads as a living fire
 	if hearth_light:
-		hearth_light.light_energy = lerpf(0.4, 3.0, level)
-		hearth_light.omni_range = lerpf(7.0, 16.0, level)
+		hearth_light.omni_range = lerpf(8.0, 14.0, _hearth_level)
+
+## Called from update(): the hearth light flickers (two incommensurate sines + jitter), stronger at night.
+func _hearth_flicker(nf: float, delta: float) -> void:
+	if hearth_light == null: return
+	_flicker_t += delta
+	var f := 0.82 + 0.1 * sin(_flicker_t * 7.3) + 0.06 * sin(_flicker_t * 13.1 + 1.7) + 0.04 * sin(_flicker_t * 23.0)
+	hearth_light.light_energy = lerpf(0.9, 2.4, _hearth_level) * lerpf(0.6, 1.0, nf) * f
 
 ## The well (SPEC v35 / P84: it was "plopped" on the cobbles through a bush). Its own nook in the SW wedge, facing the
 ## fountain, with a bucket, a lantern post and a little planting behind. The farm reads marker `well` to refill the can.
@@ -632,6 +736,7 @@ func _well() -> void:
 		n = (load(path) as PackedScene).instantiate()
 		n.rotation.y = face_yaw(c, Vector3.ZERO)
 		Lookdev.apply(n, "building")
+		_calm_roof(n, "well", 0.35)          # AD r87: the teal roof was the most saturated thing in the square
 	else:
 		n = (load("%syellow/building_well_yellow.gltf" % KK) as PackedScene).instantiate()
 		n.rotation.y = atan2(to_c.x, to_c.z)
@@ -662,6 +767,7 @@ func _well() -> void:
 		var qp: Vector3 = q[0]
 		qp.y = gen.height_at(qp.x, qp.z) - 0.02
 		decor(q[1], qp, _rng.randf() * TAU, false, _square(), q[2])
+		_bloom(qp + Vector3(0, 0.6, 0))
 
 ## One bench (front -Z) at p facing `toward`; `seat` names its NPC seat marker: the exact seat point, yaw = the way the
 ## sitter faces (model +Z forward, as npc_places reads it).
@@ -701,13 +807,16 @@ func _benches() -> void:
 		for s: float in [-1.0, 1.0]:
 			var pp := bp + tan2 * 1.35 * s + bp.normalized() * 0.1
 			pp.y = gen.height_at(pp.x, pp.z)
-			decor("flower_pot" if s < 0.0 else "flower_pot_yellow", pp, _rng.randf() * TAU, true, _square())
+			decor("bush_flowering" if s < 0.0 else "bush_hydrangea", pp, _rng.randf() * TAU, true, _square(), 0.55)   # AD r87: no more potted cacti
+			_bloom(pp + Vector3(0, 0.55, 0))
 			_take(pp, 0.35)
 		_globe_lamp(_polar(ang, 14.5))
 	_plaza_fill()
-	# topiary balls flanking every ring building's door
+	# topiary balls flanking every ring building's door (the plaza shops get curated displays instead, see _shop_fronts)
 	for b in buildings:
 		if not String(b.role).begins_with("home") and not b.role in ["bakery", "tavern", "smithy", "market", "library"]:
+			continue
+		if SHOP_FRONTS.has(b.role):
 			continue
 		var f: Vector3 = b.facing
 		var side := Vector3(f.z, 0, -f.x)
@@ -753,6 +862,18 @@ func _free(p: Vector3, r: float) -> bool:
 		if Geometry2D.get_closest_point_to_segment(q, lane[0], lane[1]).distance_to(q) < r + float(lane[2]):
 			return false
 	return not in_footprint(p.x, p.z, r)
+
+## Like _free, but a shop display may stand right against its own facade and beside its door's walking line edge:
+## only placed pieces and the walking lines count, not the building footprint.
+func _free_of_props(p: Vector3, r: float) -> bool:
+	var q := Vector2(p.x, p.z)
+	for u in _plaza_used:
+		if q.distance_to(u[0]) < r + float(u[1]):
+			return false
+	for lane in _lanes:
+		if Geometry2D.get_closest_point_to_segment(q, lane[0], lane[1]).distance_to(q) < r + float(lane[2]):
+			return false
+	return true
 
 ## All square dressing lives under one node, one child per piece (the polish gate reads it that way).
 var _square_node: Node3D
@@ -830,6 +951,7 @@ func _plaza_fill() -> void:
 			qp.y = gen.height_at(qp.x, qp.z) - 0.02
 			decor(q[1], qp, _rng.randf() * TAU, false, _square())
 			_take(qp, 0.45)
+			_bloom(qp + Vector3(0, 0.6, 0))
 	# the Great Hearth's wedge: two clipped cones behind it frame the brazier against the library
 	for ang: float in [241.0, 255.5]:
 		var tc := _polar(ang, 15.6)
@@ -837,10 +959,8 @@ func _plaza_fill() -> void:
 			tc.y = gen.height_at(tc.x, tc.z)
 			decor("topiary_cone", tc, _rng.randf() * TAU, true, _square())
 			_take(tc, 0.55)
-	# south entrance: bunting over the arrival street and a signpost on the lawn
-	decor("bunting", Vector3(-0.7, 0, 19.6), 0.0, false, _square())
-	if _free(Vector3(3.4, 0, 21.8), 0.8) and decor("signpost", Vector3(3.4, gen.height_at(3.4, 21.8), 21.8), 0.4, true, _square()):
-		_take(Vector3(3.4, 0, 21.8), 0.8)
+	# south entrance (AD r87): nothing stands in the arrival view; a painted "Hearthvale" welcome board on the lawn to the east
+	_welcome_board(Vector3(5.6, 0, 21.2))
 	# urn planters at every road mouth, just off the cobbles
 	for key in TerrainGen.PATHS:
 		var pts: Array = TerrainGen.PATHS[key]
@@ -955,6 +1075,8 @@ func _plaza_pockets() -> void:
 		p.y = gen.height_at(p.x, p.z) - 0.02
 		if decor(kind, p, _rng.randf() * TAU, bush, null, _rng.randf_range(0.85, 1.25)):
 			_take(p, 0.9 if bush else 0.5)
+			if not kind.begins_with("grass"):
+				_bloom(p + Vector3(0, 0.6 if not bush else 1.0, 0))
 			# drifts: one or two companions of the same kind right beside
 			if not bush:
 				for k in _rng.randi_range(1, 2):
@@ -994,6 +1116,200 @@ func _dais() -> void:
 	cs.shape = shape
 	body.add_child(cs)
 	body.add_to_group("world_nav_source")
+
+# ------------------------------------------------------------------------------------------ v35 AD r87 polish
+var _blooms: Array = []        # flower tops butterflies settle on
+var _life: VillageLife
+
+func _bloom(p: Vector3) -> void:
+	_blooms.append(p)
+
+## The arrival welcome board: two timber posts, a painted plank reading HEARTHVALE (both faces), a little roof board,
+## flowers at its feet. Stands on the lawn east of the arrival street, out of the arrival camera's centre.
+func _welcome_board(p: Vector3) -> void:
+	p.y = gen.height_at(p.x, p.z)
+	if not _free(p, 1.2):
+		return
+	var holder := Node3D.new()
+	holder.name = "WelcomeBoard"
+	holder.position = p
+	holder.rotation.y = face_yaw(p, p + Vector3(-0.35, 0, 1.0))     # faces the arrivals coming up the street
+	_square().add_child(holder)
+	var post_m := _stand_mat("wood_beam", Color(1, 1, 1), Color(0.42, 0.29, 0.19))
+	var board_m := _stand_mat("wood_planks", Color(0.86, 0.7, 0.52), Color(0.62, 0.43, 0.27))
+	for sx: float in [-0.95, 0.95]:
+		_part(sc._cyl(0.07, 0.08, 2.0, 8), post_m, Vector3(sx, 1.0, 0), holder)
+	var plank := _part(BoxMesh.new(), board_m, Vector3(0, 1.45, 0), holder)
+	(plank.mesh as BoxMesh).size = Vector3(2.1, 0.62, 0.08)
+	var cap := _part(BoxMesh.new(), post_m, Vector3(0, 1.82, 0), holder)
+	(cap.mesh as BoxMesh).size = Vector3(2.3, 0.07, 0.2)
+	for side: float in [-1.0, 1.0]:
+		var lbl := Label3D.new()
+		lbl.text = "HEARTHVALE"
+		lbl.font_size = 64
+		lbl.pixel_size = 0.0024
+		lbl.modulate = Color("fbefd2")
+		lbl.outline_size = 10
+		lbl.outline_modulate = Color("5a3a22")
+		lbl.shaded = true
+		lbl.double_sided = false
+		lbl.alpha_cut = Label3D.ALPHA_CUT_DISCARD
+		lbl.position = Vector3(0, 1.47, 0.045 * side)
+		lbl.rotation.y = 0.0 if side > 0.0 else PI
+		holder.add_child(lbl)
+		var sub := Label3D.new()
+		sub.text = "~ welcome home ~"
+		sub.font_size = 28
+		sub.pixel_size = 0.0024
+		sub.modulate = Color("f3d9a6")
+		sub.shaded = true
+		sub.double_sided = false
+		sub.alpha_cut = Label3D.ALPHA_CUT_DISCARD
+		sub.position = Vector3(0, 1.25, 0.045 * side)
+		sub.rotation.y = 0.0 if side > 0.0 else PI
+		holder.add_child(sub)
+	for q in [[Vector3(-0.6, 0, 0.45), "flowers_pink"], [Vector3(0.55, 0, 0.5), "flowers_yellow"]]:
+		var fp: Vector3 = q[0]
+		decor(q[1], fp + Vector3(0, -0.02, 0), _rng.randf() * TAU, false, holder, 0.8)
+		_bloom(holder.to_global(fp) + Vector3(0, 0.55, 0))
+	sc._add_box(holder.transform, AABB(Vector3(-1.05, 0, -0.1), Vector3(2.1, 1.9, 0.2)), 1.0)
+	_take(p, 1.2)
+
+## Shop fronts (AD r87): a little curated display beside each plaza door, clear of the 3 m walking lines.
+## [role, item list: [model, along-front offset (m, + = right looking out of the door), out from the facade (m), scale]]
+const SHOP_FRONTS := {
+	"bakery": [["cart", 3.55, 1.2, 0.9], ["basket_apples", -2.4, 0.7, 1.0], ["bush_flowering", -3.5, 0.8, 0.6]],
+	"home_2": [["planter", -2.95, 0.7, 1.0], ["bush_hydrangea", -4.2, 0.8, 0.65], ["flowers_tulips", 2.6, 0.6, 1.1], ["bush_flowering", 3.6, 0.8, 0.6]],
+	"library": [["border_bed_cool", -3.2, 0.7, 1.0], ["border_bed_warm", 3.2, 0.7, 1.0]],
+	"market": [["crate_produce", 2.8, 1.45, 1.0], ["sack_pile", 3.8, 1.45, 0.9], ["barrel", -2.8, 1.45, 1.0], ["bush_hydrangea", -3.8, 1.45, 0.6]],
+	"home_1": [["planter", 3.0, 0.7, 1.0], ["bush_flowering", -2.9, 0.8, 0.65]],
+}
+
+func _shop_fronts() -> void:
+	for role in SHOP_FRONTS:
+		var b := _b(role)
+		if b.is_empty() or not b.has("facing"):
+			continue
+		var f: Vector3 = b.facing
+		var right := Vector3(-f.z, 0, f.x)
+		var door: Vector3 = b.door
+		for it in SHOP_FRONTS[role]:
+			var p: Vector3 = door + right * float(it[1]) + f * float(it[2])
+			var r := 1.0 if String(it[0]) in ["cart", "border_bed_cool", "border_bed_warm", "planter"] else 0.55
+			if not _free_of_props(p, r * 0.8):
+				continue
+			p.y = gen.height_at(p.x, p.z)
+			var yaw := atan2(-f.x, -f.z) + PI      # backs to the facade, fronts to the square
+			if decor(String(it[0]), p, yaw, not String(it[0]).begins_with("flowers"), _square(), float(it[3])):
+				_take(p, r * 0.8)
+				if String(it[0]).begins_with("flowers") or String(it[0]).begins_with("bush") or String(it[0]) in ["planter", "border_bed_cool", "border_bed_warm"]:
+					_bloom(p + Vector3(0, 0.7, 0))
+
+## Ground-level life on the cobbles (AD r87: "big bare cobble in the foreground"): a worn, paler ring where feet go round
+## the fountain, moss in the joints near the planting, fallen blossom under the tree, a few loose pebbles, a drain grate.
+## Decals (Forward+, the owner's renderer); nothing here collides or changes walking.
+func _ground_variation() -> void:
+	var holder := Node3D.new()
+	holder.name = "GroundDetail"
+	_square().add_child(holder)
+	_decal(holder, Vector3(0, 0, 0), Vector3(21.5, 2.0, 21.5), _ring_tex(), 0.0, 0.8)
+	_decal(holder, TREE_POS, Vector3(7.5, 2.0, 7.5), _petal_tex(), 0.4, 1.0)
+	for k in 9:
+		var a := 18.0 + k * 40.0
+		var mp := _polar(a, 15.0 + (k % 3) * 0.4)
+		_decal(holder, mp, Vector3(3.2, 2.0, 2.2), _moss_tex(), a * 0.7, 0.85)
+	for q in [[_polar(97.0, 10.6), 0.3], [_polar(281.0, 10.8), 1.2], [_polar(176.0, 10.7), 2.0]]:
+		var pp: Vector3 = q[0]
+		if _free(pp, 0.4):
+			pp.y = gen.height_at(pp.x, pp.z) - 0.03
+			decor("pebbles", pp, float(q[1]), false, _square(), 0.7)
+	_drain_grate(_square(), _polar(118.0, 10.9))
+
+func _decal(parent: Node3D, p: Vector3, size: Vector3, tex: Texture2D, yaw: float, alpha: float) -> void:
+	var d := Decal.new()
+	d.size = Vector3(size.x, 0.5, size.z)       # a thin slab: only the cobbles, never the benches or plants standing on them
+	d.texture_albedo = tex
+	d.albedo_mix = alpha
+	d.position = Vector3(p.x, gen.height_at(p.x, p.z), p.z)
+	d.rotation.y = yaw
+	d.cull_mask = 1
+	d.upper_fade = 0.3
+	d.lower_fade = 0.3
+	parent.add_child(d)
+
+static var _tex_cache := {}
+## Paler worn band over the ring walk (r 7.6-10.4 of a 21.5 m decal), broken up with noise.
+static func _ring_tex() -> Texture2D:
+	if _tex_cache.has("ring"): return _tex_cache["ring"]
+	var n := 256
+	var img := Image.create(n, n, false, Image.FORMAT_RGBA8)
+	var noise := FastNoiseLite.new()
+	noise.frequency = 0.05
+	for y in n:
+		for x in n:
+			var r := Vector2(x - n * 0.5, y - n * 0.5).length() / (n * 0.5) * 10.75
+			var band := smoothstep(7.5, 8.3, r) * smoothstep(10.6, 9.6, r)
+			var a := band * clampf(0.35 + noise.get_noise_2d(x, y) * 0.6, 0.0, 1.0) * 0.55
+			img.set_pixel(x, y, Color(0.93, 0.87, 0.78, a))
+	_tex_cache["ring"] = ImageTexture.create_from_image(img)
+	return _tex_cache["ring"]
+
+## Soft pink petals scattered thickest under the canopy's middle.
+static func _petal_tex() -> Texture2D:
+	if _tex_cache.has("petal"): return _tex_cache["petal"]
+	var n := 256
+	var img := Image.create(n, n, false, Image.FORMAT_RGBA8)
+	img.fill(Color(0, 0, 0, 0))
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 77
+	for i in 420:
+		var c := Vector2(rng.randf(), rng.randf())
+		var rr := (c - Vector2(0.5, 0.5)).length()
+		if rng.randf() < rr * 1.6: continue                    # denser near the trunk
+		var col := Color(0.98, rng.randf_range(0.68, 0.82), rng.randf_range(0.8, 0.9), 1.0)
+		var ang := rng.randf() * TAU
+		var px := c * n
+		for dy in range(-3, 4):
+			for dx in range(-3, 4):
+				var v := Vector2(dx, dy).rotated(ang)
+				if (v.x * v.x) / 7.0 + (v.y * v.y) / 2.5 <= 1.0:
+					var q := Vector2i(int(px.x) + dx, int(px.y) + dy)
+					if q.x >= 0 and q.y >= 0 and q.x < n and q.y < n:
+						img.set_pixel(q.x, q.y, col)
+	_tex_cache["petal"] = ImageTexture.create_from_image(img)
+	return _tex_cache["petal"]
+
+## Moss in the cobble joints: soft green blotches, ragged edges.
+static func _moss_tex() -> Texture2D:
+	if _tex_cache.has("moss"): return _tex_cache["moss"]
+	var n := 128
+	var img := Image.create(n, n, false, Image.FORMAT_RGBA8)
+	var noise := FastNoiseLite.new()
+	noise.frequency = 0.09
+	var fine := FastNoiseLite.new()
+	fine.frequency = 0.35
+	fine.seed = 9
+	for y in n:
+		for x in n:
+			var e := 1.0 - Vector2(x - n * 0.5, y - n * 0.5).length() / (n * 0.5)
+			var a := clampf((noise.get_noise_2d(x, y) * 0.5 + 0.5) * e * 2.0 - 0.55, 0.0, 1.0) * clampf(fine.get_noise_2d(x, y) * 0.8 + 0.7, 0.0, 1.0)
+			img.set_pixel(x, y, Color(0.42, 0.55, 0.26, a * 0.7))
+	_tex_cache["moss"] = ImageTexture.create_from_image(img)
+	return _tex_cache["moss"]
+
+## A small iron drain grate set flush in the cobbles.
+func _drain_grate(parent: Node3D, p: Vector3) -> void:
+	var g := Node3D.new()
+	g.name = "DrainGrate"
+	g.position = Vector3(p.x, gen.height_at(p.x, p.z), p.z)
+	g.rotation.y = face_yaw(p, Vector3.ZERO)
+	parent.add_child(g)
+	var iron := _toon(Color(0.2, 0.2, 0.22))
+	var frame := _part(BoxMesh.new(), _stand_mat("stone_foundation", Color(0.8, 0.78, 0.75), Color(0.6, 0.58, 0.55)), Vector3(0, 0.005, 0), g)
+	(frame.mesh as BoxMesh).size = Vector3(0.78, 0.02, 0.5)
+	for k in 6:
+		var bar := _part(BoxMesh.new(), iron, Vector3(-0.28 + k * 0.112, 0.018, 0), g)
+		(bar.mesh as BoxMesh).size = Vector3(0.05, 0.012, 0.38)
 
 func _topiary_kind(kind: String, p: Vector3, s: float) -> void:
 	if decor(kind, p, _rng.randf() * TAU, true, null, s) == null:
@@ -1795,6 +2111,13 @@ func _chat_spots() -> void:
 	var spots := CHAT_SPOTS
 	for i in spots.size():
 		_mark("chat_spot_%d" % (i + 1), spots[i])
+	# AD r87: a pair of villagers chatting face to face on the ring walk, in view of the arrival street and the bakery
+	var ca := _polar(60.0, 9.1)
+	var cb := _polar(69.0, 9.1)
+	_mark("square_chat_a", ca, atan2(cb.x - ca.x, cb.z - ca.z))      # yaw = facing (model +Z forward), toward the partner
+	_mark("square_chat_b", cb, atan2(ca.x - cb.x, ca.z - cb.z))
+	var hw := HEARTH_POS + (Vector3.ZERO - HEARTH_POS).normalized() * (HEARTH_GUARD_R + 1.1) + Vector3(-1.2, 0, 0.4)
+	_mark("hearth_warm", hw, atan2(HEARTH_POS.x - hw.x, HEARTH_POS.z - hw.z))   # someone warming their hands at the fire
 
 ## Called every frame by WorldScenery with the smooth night factor.
 ## AD r77: the stone cottage's royal-blue roof shouts in the lane frames; these models get a calmer (desaturated) roof copy.
@@ -1851,6 +2174,10 @@ func _collect_glow(n: Node) -> void:
 				_window_mats.append([mat, float(e) if e != null else 1.0, "window" in nm])
 
 func update(nf: float, delta: float, wind: float) -> void:
+	_hearth_flicker(nf, delta)
+	if _life:
+		_life.tick(delta, sc.sky.current_hour() if sc.sky else 12.0, nf, wind)
+	_night_smoke(nf)
 	for rm in _roof_mats:
 		var c: Color = rm[1]
 		var day := Color(c.r * 0.8, c.g * 0.78, c.b * 0.8, c.a)          # roofs read pale at golden hour: deeper by day
