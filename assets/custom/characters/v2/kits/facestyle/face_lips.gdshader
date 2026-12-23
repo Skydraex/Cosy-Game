@@ -11,7 +11,7 @@ uniform float kit_half_w = 0.031;   // lip half-width (m), set from the Lips mes
 uniform float lip_frame = 0.045;    // eye/face kit lips UV frame half-size (m)
 uniform float child_soft = 0.0;    // 1 = child mouth: painted lips 80 % size, colour close to the skin, soft edge, no gloss
 uniform vec4 child_tint : source_color = vec4(0.80, 0.36, 0.38, 1.0);   // eyeface/AD r71: warm rose (#CC5C61) laid over the skin at child_tint_amt (reads as a soft natural lip)
-uniform float child_tint_amt = 0.20;   // ~15-20 % over the skin: a natural tint, not lipstick
+uniform float child_tint_amt = 0.27;   // AD r73: 25-28 % over the skin (20 % vanished at 2.4 m); a natural tint, not lipstick
 uniform vec4 skin_tone : source_color = vec4(0.94, 0.73, 0.57, 1.0);
 uniform bool tex_natural = true;    // bare lip = the kit's own painted lip colour (approved soft rose); lipstick mixes over it
 

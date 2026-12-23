@@ -37,6 +37,13 @@ func _bound(m: Node) -> bool:
 		if sk.find_bone(String(mi.skin.get_bind_name(i))) < 0: return false
 	return true
 
+func _blink_w(m: Node) -> float:
+	var w := 0.0
+	for mi in m.find_children("*", "MeshInstance3D", true, false):
+		var i := (mi as MeshInstance3D).find_blend_shape_by_name("blink")
+		if i >= 0: w = maxf(w, (mi as MeshInstance3D).get_blend_shape_value(i))
+	return w
+
 func _save(path: String) -> void:
 	await RenderingServer.frame_post_draw
 	get_viewport().get_texture().get_image().save_png(path)
@@ -145,12 +152,20 @@ func _walk() -> void:
 		for i in 8: await get_tree().process_frame
 		kid.set("_blink_t", 4.0)
 		await _save(out + "_pip_%s.png" % v[0])
-	# idle in the village frame with the adult
+	# idle in the village frame with the adult. The adult's eyes: is a closed lid a blink caught mid-frame (CharacterModel's
+	# random 0.14 s blink) or a stuck key? Record the blink weight at the shot, then hold both blink timers open and check
+	# the lids sit at their rest weight (fc_blink_rest), never closed.
 	adult.visible = true
 	cam.fov = 30.0
 	cam.position = Vector3(0.6, 1.25, 4.0)
 	cam.look_at(Vector3(0.35, 0.95, 0))
 	for i in 10: await get_tree().process_frame
+	print("[child] adult blink weight before hold: %.2f (blink timer %.2f s)" % [_blink_w(adult), float(adult.get("_blink_t"))])
+	for m in [kid, adult]: m.set("_blink_t", 4.0)
+	for i in 4: await get_tree().process_frame
+	var rest := float(adult.get_meta("fc_blink_rest", 0.0))
+	_check(_blink_w(adult) <= rest + 0.05 and _blink_w(kid) <= float(kid.get_meta("fc_blink_rest", 0.0)) + 0.05,
+		"lids open between blinks (adult blink %.2f, rest %.2f; Pip %.2f): no stuck blink key" % [_blink_w(adult), rest, _blink_w(kid)])
 	await _save(out + "_village_idle.png")
 	for m in [kid, adult]:
 		m.play_locomotion()
@@ -170,6 +185,7 @@ func _walk() -> void:
 			shots = 1
 		elif t > 1.6 and shots == 1:
 			adult.visible = true
+			for m in [kid, adult]: m.set("_blink_t", 4.0)
 			cam.fov = 30.0
 			cam.position = Vector3(0.6, 1.25, 4.0)
 			cam.look_at(Vector3(0.35, 0.95, 0))

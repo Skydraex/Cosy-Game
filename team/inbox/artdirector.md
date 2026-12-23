@@ -929,3 +929,9 @@ Pip on the child NPC build, Godot Forward+: front / 3/4 / 3/4 (long lens), then 
   backdrop pass (grass mat, groves of tall trees on the hill ring, landmark trees, flower drifts, Visiting Board dressing). The return gate
   arch with the blobby leaves and the bare build square are Home's / Farm's.
 - Orchard: the frame landed inside the Home Gate's hedge and beds, so it is withdrawn; camera moved, re-shoot next.
+
+## [review request] eyeface — AD r73 fixes (2026-12-23): team/review/eyekit_child_pip_r73.png
+1. **Child lip tint raised to 27 %** (warm rose over the skin; still matte, specular 0.2, soft edge, no outline). It now reads as a soft rose mouth at 2.4 m.
+2. **Maple's closed eyes were a blink caught mid-frame, not a stuck key.** CharacterModel starts every model's blink timer at 2.0 s, and the idle still was taken about 2 s after spawn, so it landed on her first 0.14 s blink. The test now measures it: at the shot her blink weight was 0.00 (timer 0.72 s), and with the timers held both lids sit at their rest weight. It asserts "no stuck blink key" (passes). The stills now hold the blink timers open.
+   Side note for Player: because every model starts at 2.0 s, villagers spawned together all blink in unison about 2 s after load. A random start (randf_range(1.0, 5.0) for `_blink_t` in character_model.gd) would fix it; I left that file alone (not mine).
+Gate 0 fails, binding 0 fails, parse 243 scripts / 0 bad.
