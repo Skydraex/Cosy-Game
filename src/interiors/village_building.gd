@@ -422,11 +422,12 @@ func _add_fixture(f: Dictionary, idx: int, roof_c: Color, plaster_c: Color) -> v
 	var rot := float(f.get("r", 0.0))
 	if f.has("wall"):
 		var t := float(f.get("t", 0.0))
+		var dd := float(f.get("d", 0.0))     # inward from the wall line: the wall collider stands 5 cm proud of the plaster
 		match String(f.wall):
-			"N": pos = Vector3(t, pos.y, -hi); rot = 180.0
-			"S": pos = Vector3(t, pos.y, hi); rot = 0.0
-			"W": pos = Vector3(-hi, pos.y, t); rot = -90.0
-			"E": pos = Vector3(hi, pos.y, t); rot = 90.0
+			"N": pos = Vector3(t, pos.y, -hi + dd); rot = 180.0
+			"S": pos = Vector3(t, pos.y, hi - dd); rot = 0.0
+			"W": pos = Vector3(-hi + dd, pos.y, t); rot = -90.0
+			"E": pos = Vector3(hi - dd, pos.y, t); rot = 90.0
 	if bool(f.get("outside", false)): pos.y = 0.0
 	if f.has("outwall"):                 # stands outside against that wall of the room, facing away from the building
 		var ho: float = hi + HouseKit.T + 0.02 + float(f.get("out", 0.0))

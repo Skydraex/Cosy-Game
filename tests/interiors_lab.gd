@@ -192,6 +192,7 @@ func _logic() -> void:
 	mgr._process(0.1)
 	ok(mgr.current == null and not sm.inside, "leaving clears it")
 	await _logic_doors()
+	await _logic_wall_props()
 	_logic_wear()
 	_logic_dice()
 
@@ -200,6 +201,41 @@ func _logic() -> void:
 ## player capsule (r 0.35) must sweep straight through from 1.6 m on one side to 1.8 m on the other, and no fixture
 ## collider may sit in the walkway box (1.4 m wide, 1.8 m deep on each side of the opening), which also covers the
 ## inward door swing.
+## QA's prop_in_collider test (tests/qa_overlap_sweep.gd), on every fixture against the rooms' wall colliders: the prop's
+## mesh box shrunk by 10 cm a side (and 10 cm off the bottom) must touch no wall. The wall collider stands 5 cm proud of the
+## plaster, so a shelf that looks flush can still fail (QA v2 S2, PantryShelf73).
+func _logic_wall_props() -> void:
+	await get_tree().physics_frame
+	var space := get_viewport().get_world_3d().direct_space_state
+	for b in VillageInteriors.buildings:
+		var fx: Node = b.get_node_or_null("Fixtures")
+		if fx == null: continue
+		var bad: Array = []
+		for n in fx.get_children():
+			if not (n is Node3D): continue
+			var inv: Transform3D = (n as Node3D).global_transform.affine_inverse()
+			var lb := AABB()
+			var have := false
+			for mi in n.find_children("*", "MeshInstance3D", true, false):
+				var bx: AABB = (inv * (mi as MeshInstance3D).global_transform) * (mi as MeshInstance3D).get_aabb()
+				lb = bx if not have else lb.merge(bx)
+				have = true
+			if not have: continue
+			var sc: Vector3 = (n as Node3D).global_transform.basis.get_scale()
+			var size := Vector3(lb.size.x * sc.x, lb.size.y * sc.y, lb.size.z * sc.z) - Vector3.ONE * 0.2
+			if size.x <= 0.04 or size.y <= 0.04 or size.z <= 0.04: continue
+			size.y = maxf(size.y - 0.1, 0.04)
+			var box := BoxShape3D.new()
+			box.size = size
+			var q := PhysicsShapeQueryParameters3D.new()
+			q.shape = box
+			q.transform = Transform3D((n as Node3D).global_transform.basis.orthonormalized(), (n as Node3D).global_transform * lb.get_center() + Vector3(0, 0.05, 0))
+			for hit in space.intersect_shape(q, 8):
+				var col: Node = hit.collider
+				if col and String(col.get_path()).contains("/Room_") and col.name == "Body":
+					bad.append("%s x %s" % [n.name, col.get_parent().name])
+		ok(bad.is_empty(), "%s: no fixture sits >10 cm inside a wall collider %s" % [b.site_id, bad])
+
 func _logic_doors() -> void:
 	var body := CharacterBody3D.new()
 	body.collision_mask = 1

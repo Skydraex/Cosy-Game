@@ -201,7 +201,7 @@ const SITES := {
 				"station": {"label": "Cook at the Range", "panel": "crafting", "data": {"station": "cooking"}, "radius": 1.9, "focus": Vector3(0, 1.0, -0.6)}},
 			{"m": "range", "room": "kitchen", "wall": "E", "t": 0.0, "fx": "range", "light": 0.5,
 				"station": {"label": "Cook at the Range", "panel": "crafting", "data": {"station": "cooking"}, "radius": 1.9, "focus": Vector3(0, 1.0, -0.6)}},
-			{"m": "pantry_shelf", "room": "kitchen", "wall": "N", "t": 2.25},     # QA v1 S2: 0.35 off the E wall (was in its collider)
+			{"m": "pantry_shelf", "room": "kitchen", "wall": "N", "t": 2.25, "d": 0.12},     # QA v2 S2: its back sat 8 mm into the wall collider
 			{"m": "sink", "room": "kitchen", "wall": "N", "t": -2.75},
 			{"m": "prep_table", "room": "kitchen", "x": 1.2, "z": 0.75, "r": 90},
 			{"m": "pot_rack", "room": "kitchen", "x": 1.2, "z": 0.75, "y": 3.34, "r": 90, "solid": false},
@@ -296,7 +296,7 @@ const SITES := {
 			{"m": "changing_screen", "room": "shop", "x": -2.3, "z": -2.5, "r": 150},
 			{"m": "hat_stand", "room": "shop", "x": -2.9, "z": 2.9},
 			{"k": "furn_armchair", "room": "shop", "x": 0.75, "z": -1.7, "r": 200, "pal": CLOTH_MUSTARD},
-			{"k": "decor_basket", "room": "shop", "x": -1.0, "z": -2.9},
+			{"k": "decor_basket", "room": "shop", "x": -1.0, "z": -2.3},     # was in the N wall collider (lab wall-prop check)
 			{"m": "lantern", "room": "shop", "x": -1.2, "z": 0.8, "y": 3.3, "light": 1.2},
 			{"m": "lantern", "room": "shop", "x": 1.0, "z": 1.6, "y": 3.3, "light": 1.0},
 			{"k": "decor_frame_a", "room": "shop", "wall": "W", "t": -2.9}, {"k": "decor_frame_b", "room": "shop", "wall": "W", "t": 2.9},
