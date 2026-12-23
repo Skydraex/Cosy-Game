@@ -37,6 +37,7 @@ const TUNING := {
 	"max_length": 0.85,
 	"base_length": 0.30,
 	"length_gain": 0.5,
+	"find_tilt_deg": 28.0,   # custom items with info.tilt_to_camera (fishing finds): top tipped toward the camera
 }
 const FX_SHADER := """
 shader_type spatial;
@@ -372,6 +373,11 @@ func _place_fish(_delta: float) -> void:
 	# fresh out of the water it flops, then lies still to be admired
 	var lively := clampf(1.0 - _t / (_t_lift + _t_present + 0.5), 0.0, 1.0)
 	b = b * Basis(Vector3.RIGHT, sin(_t * 21.0) * 0.16 * lively) * Basis(Vector3.UP, sin(_t * 17.0 + 1.0) * 0.10 * lively)
+	if bool(info.get("tilt_to_camera", false)):
+		# AD round 79: a find is shown off, not carried like a tray: tip its top toward the camera
+		var tilt_axis := up.cross(fwd).normalized()
+		if tilt_axis.length_squared() > 0.5:
+			b = Basis(tilt_axis, deg_to_rad(float(TUNING.find_tilt_deg))) * b
 	var s := 1.0
 	var t_tuck := _t_lift + _t_present + _t_hold
 	if _t < 0.12:
@@ -489,8 +495,8 @@ func _apply_rarity_fx() -> void:
 	drip.color = Color(0.8, 0.93, 1.0, 0.7)
 	fish.add_child(drip)
 	_fx_nodes.append({"node": drip, "kind": "drip"})
-	if float(fx.halo) <= 0.0:
-		return
+	if float(fx.halo) <= 0.0 or bool(info.get("no_halo", false)):
+		return      # info.no_halo (fishing finds, AD round 79): no glow behind the object, it lit her cheek and hair
 	# halo: a quad that always faces the camera, kept a little BEHIND the fish
 	if _halo_shader == null:
 		_halo_shader = Shader.new()

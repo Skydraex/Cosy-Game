@@ -20,7 +20,6 @@ const TUNING := {
 	"ring_base": 0.45,          # ring radius = ring_base + scatter (readable at gameplay distance)
 	"arc_segments": 28,
 	"ok_color": Color(1.0, 0.97, 0.86, 0.9),
-	"pool_color_mix": 0.55,     # ring tints toward the pool colour when it sits fully inside a pool
 	"bad_color": Color(0.86, 0.42, 0.38, 0.75),
 }
 
@@ -68,8 +67,25 @@ var point := Vector3.ZERO       # aimed point (water surface)
 var valid := false
 var pool_tint := Color(0, 0, 0, 0)   # a = 0 when the ring is not inside a pool
 var _ring: MeshInstance3D
-var _ring_mat: StandardMaterial3D
-var _inner: MeshInstance3D
+var _ring_mat: ShaderMaterial
+const RING_SHADER := """
+shader_type spatial;
+render_mode unshaded, blend_mix, depth_draw_never, cull_disabled, shadows_disabled;
+// AD round 79: a soft glowing landing ring (dashed when you can't cast there). Ring sits at r = 0.8 of the quad.
+uniform vec4 col : source_color = vec4(1.0);
+uniform float dashed = 0.0;
+void fragment() {
+	vec2 p = (UV - 0.5) * 2.0;
+	float r = length(p);
+	float a = atan(p.y, p.x);
+	float line = exp(-pow((r - 0.8) / 0.055, 2.0));
+	float glow = exp(-pow((r - 0.8) / 0.2, 2.0)) * 0.45;
+	float fill = (1.0 - smoothstep(0.0, 0.8, r)) * 0.1;
+	float dash = mix(1.0, smoothstep(0.3, 0.42, abs(fract(a / 6.2831853 * 20.0 - TIME * 0.25) - 0.5) * 2.0), dashed);
+	ALBEDO = col.rgb;
+	ALPHA = clamp(col.a * (line * dash + glow * (1.0 - 0.5 * dashed) + fill), 0.0, 1.0);
+}
+"""
 var _arc: MeshInstance3D
 var _arc_mesh: ImmediateMesh
 var _arc_mat: StandardMaterial3D
@@ -81,28 +97,18 @@ func _ready() -> void:
 	top_level = true
 	global_transform = Transform3D.IDENTITY
 	_ring = MeshInstance3D.new()
-	var tm := TorusMesh.new()
-	tm.inner_radius = 0.84
-	tm.outer_radius = 1.0
-	tm.rings = 48
-	tm.ring_segments = 6
-	_ring.mesh = tm
+	var pm := PlaneMesh.new()
+	pm.size = Vector2(2.5, 2.5)        # ring at 0.8 * 1.25 = 1.0 m, scaled to the shown radius
+	_ring.mesh = pm
 	_ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	_ring_mat = _unlit(TUNING.ok_color)
+	var sh := Shader.new()
+	sh.code = RING_SHADER
+	_ring_mat = ShaderMaterial.new()
+	_ring_mat.shader = sh
+	_ring_mat.render_priority = 2
 	_ring.material_override = _ring_mat
 	_ring.top_level = true
 	add_child(_ring)
-	_inner = MeshInstance3D.new()
-	var dm := CylinderMesh.new()
-	dm.top_radius = 1.0
-	dm.bottom_radius = 1.0
-	dm.height = 0.005
-	dm.radial_segments = 40
-	_inner.mesh = dm
-	_inner.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	_inner.material_override = _unlit(Color(1, 1, 1, 0.18))
-	_inner.top_level = true
-	add_child(_inner)
 	_arc_mesh = ImmediateMesh.new()
 	_arc = MeshInstance3D.new()
 	_arc.mesh = _arc_mesh
@@ -152,17 +158,14 @@ func _process(delta: float) -> void:
 		if w and w.has_method("height_at"):
 			ground_y = maxf(y, float(w.height_at(point.x, point.z)) + 0.05)
 	var pulse := 1.0 + 0.04 * sin(_t * 5.0)
-	_ring.global_transform = Transform3D(Basis().scaled(Vector3(_shown_r * pulse, 0.6, _shown_r * pulse)), Vector3(point.x, ground_y, point.z))
-	_inner.global_transform = Transform3D(Basis().scaled(Vector3(_shown_r * 0.9, 1.0, _shown_r * 0.9)), Vector3(point.x, ground_y - 0.005, point.z))
+	_ring.global_transform = Transform3D(Basis().scaled(Vector3(_shown_r * pulse, 1.0, _shown_r * pulse)), Vector3(point.x, ground_y, point.z))
 	var c: Color = TUNING.ok_color
 	if not valid:
 		c = TUNING.bad_color
-		# dashed look: the ring blinks gently instead of pulsing
-		c.a *= 0.55 + 0.45 * absf(sin(_t * 3.0))
 	elif pool_tint.a > 0.0:
-		c = c.lerp(Color(pool_tint, c.a), float(TUNING.pool_color_mix))
-	_ring_mat.albedo_color = c
-	(_inner.material_override as StandardMaterial3D).albedo_color = Color(c, 0.16 if valid else 0.08)
+		c = Color(pool_tint.lightened(0.15), c.a)      # inside a pool: the pool's own (rarity) colour
+	_ring_mat.set_shader_parameter("col", c)
+	_ring_mat.set_shader_parameter("dashed", 0.0 if valid else 1.0)
 	_label.visible = not valid
 	_label.global_position = Vector3(point.x, ground_y + 0.6, point.z)
 	_draw_arc(c, ground_y)

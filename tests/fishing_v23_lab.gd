@@ -93,7 +93,17 @@ func _run() -> void:
 		var rng := RandomNumberGenerator.new()
 		rng.seed = 11
 		var bottle := FishingFinds.roll_bottle({"recipes_open": [], "notes_unseen": ["note_boathouse"]}, rng)
+		var lost: Dictionary = FishingFinds._base("lost", [["lost_pips_sailboat", 1]])
+		lost.id = "lost_pips_sailboat"
+		lost.cat = "lost"
+		lost.name = "Pip's Toy Sailboat"
+		lost.model = "lost"
+		lost.pose = {"badge": "Lost Property", "line": "This belongs to someone...", "times": {"lift": 0.4, "present": 0.6, "hold": 1.2, "tuck": 0.45}}
 		var finds := [FishingFinds.roll_chest(rng), FishingFinds._base("worn_boot", [["worn_boot", 1]]), bottle]
+		if args.has("all_finds"):
+			for j in ["tangled_line", "driftwood", "rusty_can", "old_bottle"]:
+				finds.append(FishingFinds._base(j, [[j, 1]]))
+			finds.append(lost)
 		for f in finds:
 			fm.debug_force_find = f
 			var s: FishingSession = fm.start_fishing(player, {"pos": Vector3(0.4, Layout.WATER_Y, -8.5), "pool_id": "", "water": "lake"})

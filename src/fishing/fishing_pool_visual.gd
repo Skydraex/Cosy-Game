@@ -89,17 +89,18 @@ func _ready() -> void:
 	# bubbles
 	var bub := CPUParticles3D.new()
 	var bm := SphereMesh.new()
-	bm.radius = 0.05
-	bm.height = 0.1
+	bm.radius = 0.03
+	bm.height = 0.06
 	bm.radial_segments = 8
 	bm.rings = 4
 	bub.mesh = bm
 	var bmat := StandardMaterial3D.new()
 	bmat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	bmat.albedo_color = Color(0.92, 1.0, 1.0, 0.55)
+	# AD round 79: small, clear bubbles (a bright rim, a see-through middle), not white balls
+	bmat.albedo_color = Color(0.9, 1.0, 1.0, 0.22)
 	bmat.emission_enabled = true
 	bmat.emission = tint
-	bmat.emission_energy_multiplier = 0.6
+	bmat.emission_energy_multiplier = 0.25
 	bmat.rim_enabled = true
 	bmat.rim = 1.0
 	bmat.roughness = 0.1
@@ -233,7 +234,7 @@ func _process(delta: float) -> void:
 	# bubbles popping into tiny ripples (only when someone's around to see it)
 	_pop_t -= delta
 	if _pop_t <= 0.0 and not _dying:
-		var big := float(_bub.get("size", 0.05)) >= 0.09
+		var big := float(_bub.get("size", 0.03)) >= 0.04
 		var quick := float(_bub.get("jitter", 0.3)) >= 0.8
 		_pop_t = randf_range(1.0, 1.8) if big else (randf_range(0.12, 0.3) if quick else randf_range(0.35, 0.8))
 		var me := Net.local_player()

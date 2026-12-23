@@ -84,6 +84,9 @@ var debug_no_scatter := false           # tests: land exactly on the aimed point
 var debug_aim_dir := Vector3.ZERO       # tests / review shots: fixed aim direction instead of the camera's
 var _aim_send_t := 0.0
 var _aim_bend = null                    # FishingRodBend while winding up
+var _rod_tilt: Node3D = null            # held rod tipped forward during the hold (AD round 79), restored after
+var _rod_tilt_orig := Transform3D()
+const WINDUP_TIP_LOWER_DEG := 20.0
 var _aim_token := -1
 var _remote_aims: Dictionary = {}       # peer_id -> FishingAim (friends aiming)
 var _cast_seq := 0
@@ -449,6 +452,25 @@ func _update_aim(delta: float) -> void:
 	var ok := can_land(p)
 	var pid := pool_at(p) if ok else ""
 	aim.set_aim(p, ok, int(aim_rod.get("tier", 1)), pool_color(pid) if pid != "" else Color(0, 0, 0, 0))
+	# AD round 79: the wind-up held the rod straight up; tip it ~20 degrees forward and down while aiming
+	if _rod_tilt == null and me.has_method("get_held_node"):
+		var h = me.get_held_node()
+		if h is Node3D and (h as Node3D).is_inside_tree():
+			_rod_tilt = h
+			_rod_tilt_orig = _rod_tilt.transform
+			var tip0: Vector3 = _rod_tilt.global_transform * Vector3(0, 2.45, 0)
+			var best := 0.0
+			var best_score := -INF
+			for sgn in [1.0, -1.0]:
+				_rod_tilt.transform = _rod_tilt_orig
+				_rod_tilt.rotate_object_local(Vector3.RIGHT, sgn * deg_to_rad(WINDUP_TIP_LOWER_DEG))
+				var d: Vector3 = (_rod_tilt.global_transform * Vector3(0, 2.45, 0)) - tip0
+				var score := d.dot(aim_dir) - d.y
+				if score > best_score:
+					best_score = score
+					best = sgn
+			_rod_tilt.transform = _rod_tilt_orig
+			_rod_tilt.rotate_object_local(Vector3.RIGHT, best * deg_to_rad(WINDUP_TIP_LOWER_DEG))
 	# rod flex: the tip bows back further as you wind up
 	if _aim_bend == null:
 		var b = RodBend.new()
@@ -464,6 +486,8 @@ func _update_aim(delta: float) -> void:
 func _end_aim_visuals() -> void:
 	if aim and is_instance_valid(aim): aim.queue_free()
 	aim = null
+	if _rod_tilt and is_instance_valid(_rod_tilt): _rod_tilt.transform = _rod_tilt_orig
+	_rod_tilt = null
 	if _aim_bend is RefCounted: _aim_bend.release()
 	_aim_bend = null
 
@@ -1141,7 +1165,8 @@ func find_showcase_info(f: Dictionary) -> Dictionary:
 	var stars: int = {"junk": 1, "lost": 2, "seasonal": 3, "bottle": 3, "treasure": 4}.get(String(f.get("cat", "junk")), 1)
 	return {"custom": true, "id": String(f.get("id", "")), "model": FishingFindModels.model(String(f.get("model", "")), String(f.get("id", ""))),
 		"name": String(f.get("name", "")), "stars": stars, "rarity": String(f.get("caption", "")) if String(f.get("caption", "")) != "" else String(pose.get("line", "")),
-		"badge": String(pose.get("badge", "")), "camera": bool(pose.get("full", stars >= 3)), "times": pose.get("times", {})}
+		"badge": String(pose.get("badge", "")), "camera": true, "times": pose.get("times", {}),
+		"tilt_to_camera": true, "no_halo": true}     # AD round 79: push in for every find, tilt it to the camera, no glow behind
 
 ## Puts a find into the local player's bag (and party copies, SPEC v21). Idempotent per dict (f.granted).
 func grant_find(f: Dictionary, pos := Vector3.ZERO) -> Dictionary:
@@ -1257,7 +1282,7 @@ func return_lost_item(npc_id: String, item_id: String, consumed := false) -> boo
 	if int(reward.get("coins", 0)) > 0: Inventory.add_coins(int(reward.coins))
 	for it in reward.get("items", []):
 		if ItemDB.has(String(it[0])): Inventory.add(String(it[0]), int(it[1]))
-	if m and m.has_method("say"): m.say(npc_id, String(l[4]))
+	if m and m.has_method("say") and not consumed: m.say(npc_id, String(l[4]))   # via the talk menu the dialogue box shows it
 	Events.toast.emit("%s is so glad to have it back." % _npc_name(npc_id), "good")
 	return true
 
