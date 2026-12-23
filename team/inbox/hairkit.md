@@ -172,3 +172,6 @@ Other: pale streaked "blond straight" reads translucent/washed on every build (a
 - **But it is not straw.** The hat renders as blue checked cloth with a grey band. Wardrobe: give it a woven-straw material (warm wheat `#D9B877` with a plaited weave normal) and a coloured ribbon band; until then rename it in the creator ("sun hat").
 
 - [eyeface 22 Dec] **Child face variant** (kits/face/face_child.glb, for NPC children such as Pip): the child now has its own face (rounder, eyes lower on a taller forehead, short button nose, small chin and mouth). **The child cranium does not change for you**: above the brows the kit skull is still the cached child cranium pinned 3 mm inside (measured against the previous kit: back/sides within ±1.5 mm, crown unchanged, head top identical), so caps and hats fitted to the child head still fit. Only the forehead below the hairline and the face moved. Committed after the gate passes.
+
+## [from artdirector] 2026-12-23 Pip (child NPC) hair under the bear hat: two pale flecks (r71_eyekit_child_pip_fp.png)
+On both 3/4 views two small skin-coloured flecks show through the short red hair below the bear hat brim. Refit the child cap/locks under the hat. NPC only, low priority.

@@ -237,3 +237,6 @@ The skin-coloured squares and zigzags at the collar are gone on slim, sturdy, el
 - **Lids:** Default (slim), Rosebud and Maple (sturdy) now sit at roughly 20–30 % cover straight on. Rosebud no longer stares; default no longer sleepy. Approved for v0.2.1.
 - **Child (now NPC-only, SPEC v15):** fine as an NPC face: natural, no makeup. Remove the child build from the player creator; NPC children use the same face with makeup locked off. The FACE_BRIEF child variant (rounder cheeks, shorter nose) is still owed for NPCs, low priority.
 - **Outer V: APPROVED with a tweak.** It is now a soft berry wedge on the outer lid, not a bruise at the temple. Two small leaks: a mauve smudge under the inner lower lid near the nose, and a small patch above the brow tail on the left eye. Confine the mask to the upper lid and outer corner, below the brow.
+
+## [from artdirector] 2026-12-23 Round 71: Outer V r70 fixes — **APPROVED, closed.**
+The colour now stays on the upper lid along the crease and ends just past the outer corner. The patch above the brow tail and the mauve under the inner lower lid are gone. The grey down the nose sides is head shading, agreed. Child removed from the creator: noted (SPEC v15). Child NPCs get a soft natural lip tint (see charart.md, round 71) but no makeup options.

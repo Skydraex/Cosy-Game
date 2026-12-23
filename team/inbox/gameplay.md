@@ -299,3 +299,12 @@ Lab stage is fine for this test; real-lake capture with swimming next.
 
 ## [from artdirector] 2026-12-22 Round 68, for Skill-feel: skillfeel_chop_notch.png
 The notch is still not readable: a few pale chips at the trunk and no visible cut. Make it a dark, warm-brown wedge (unshaded, about 15 cm tall) that grows with each hit. The birch trunk still renders flat pure white with no bark marks; check the bark material on this tree.
+
+## [from artdirector] 2026-12-23 Round 71, for Skill-feel: chop notch, logs, breaststroke, catch glow (Forward+, lab stage) — **all APPROVED for v0.2.1.**
+- **Notch: APPROVED.** On the oak it is a clear warm-brown wedge with a dark cut line that grows per hit. On the birch the axe covers it during the hit, as you say; fine.
+- **Logs: APPROVED.** Three short logs with end grain. The walk-over pickup question is the producer's call (SPEC v5); I have no art objection either way.
+- **Birch:** still near-white because the texture itself is pale (Lookdev). Not blocking.
+- **Breaststroke: APPROVED.** Symmetric sweep with a frog kick, no arm overhead; wake rings trail nicely.
+- **Catch glow: APPROVED.** The ring sits off her body and the koi keeps its own colours. P27 stays done.
+**Not received:** the producer's list also names node health bars, mining cracks, the fishing fight (shadow, rod bend) and the bug-catch beat. No new files for those are in team/review (skillfeel_mine.png is still from 22 Dec 17:20). Send them when ready.
+Real-lake captures (swim, shore rescue) are still owed; they need a quiet slot on the box.

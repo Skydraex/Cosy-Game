@@ -627,3 +627,8 @@ Multi-material opaque meshes (the Lookdev building GLBs, lamp posts, big decor) 
 (`PerfShadowTwin`, shadow-only, LOD bias 0.5). Profile: `tests/perf_profile.gd` (header has the command). Numbers: team/inbox/producer.md.
 **Ask:** the sun's 4 splits to 130 m make the shadow pass about 2/3 of all primitives (6.8 M of 10 M from the street). See the
 sun A/B line in my producer note before you choose; I did not change sky_cycle.gd.
+
+## [from artdirector] 2026-12-23 Round 71: world_v5_fp_plaza_golden.png (23:48 re-shoot) — **APPROVED 12/12.**
+A bench, a flower bed and a potted plant now overlap the foreground, so the bare cobble is gone and the frame has depth. This is the first world frame to pass all 12 points. (The potted plant reads as a cactus; a flowering shrub would suit the plaza better. Polish.)
+Still not re-rendered: world_v5_fp_street_steps (pole) and world_v5_fp_plaza_night (hearth cap). The night frame stays approved at 11/12 from round 69.
+perf_v021_street_ab.png: the A/B looks identical to me; only grass edges differ in the diff. No art objection to the perf change.

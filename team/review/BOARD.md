@@ -72,13 +72,13 @@ crops/fish/bars, fountain water. REJECTED: faces (round 4: eyes/mouth/brows/hair
 | P19 | SCALE: buildings ≈ character height | world + systems | yes | **Near close (r66): street with 2–3 storey facades towering over the player; plaza pulled in with tower landmark** | r66_world_v5_fp_south_street.png |
 | P20 | terrain needs a lot of work | world | yes | IN PROGRESS, near: dais in the plaza, stone steps up from the street (r69) | r69_world_v5_fp_street_steps.png |
 | P21 | grass bare bones | world + lookdev | yes | IN PROGRESS: ground now covered (r63) but blades huge, pale and spiky | r63_world_v4_fp_meadow.png |
-| P22 | overall polish/density | all env | yes | IN PROGRESS, near: dressed street + plaza (r66) | r66_world_v5_fp_south_street.png |
+| P22 | overall polish/density | all env | yes | **Near close (r71): plaza golden 12/12 with dressed foreground** | r71_world_v5_fp_plaza_golden.png |
 | P23 | stuck in water; unstuck button; auto shore teleport | movement + world + water | check | IN PROGRESS, near: **swimming live and approved for v0.2 (r66)**; needs real-lake shot with shore slope; rescue/Unstuck reported in code | r66_skillfeel_swim.png |
 | P24 | wisp path into water | events | no | OPEN | — |
 | P25 | water shows squares; massive overhaul | water | yes (water_1_*) | **FIXED in Forward+ (verified round 36)**; polish open (reflection, night, top-down glint, waterfall edges) | r36_water_1_sunset.png, r36_water_1_shore.png (before: r36_water_1_before_fp_shore.png) |
 | P26 | gathering/fishing animations need much more work | skill-feel | yes | IN PROGRESS (r52): direction approved, video needed | r52_skillfeel_*.png |
 | P27 | fishing catch: show the fish in hand, no card | skill-feel + art | yes | **DONE (r66): fish at her side, halo behind, smooth koi**; glow on hand is polish | r66_skillfeel_fish_catch.png |
-| P28 | tree cutting: real reactions and fall | skill-feel | yes | IN PROGRESS, near: approved for v0.2 (r66); notch + log pickups open | r66_skillfeel_chop.png |
+| P28 | tree cutting: real reactions and fall | skill-feel | yes | **DONE (r71): notch decal grows per hit, lean, fall, 3 logs** | r71_skillfeel_notch.png, r71_skillfeel_chop.png |
 | P29 | node health bar, tool strength | skill-feel + UI | yes | IN PROGRESS, near (r57): bars work on tree and rock, hide after break; position still high | r57_skillfeel_chop.png, r57_skillfeel_mine.png |
 | Face expression keys (round 7) | eye&face specialist | 14/16 APPROVED (Cycles) | r44_eyekit_7_expressions.png | open: look_u grey pupil, look_d pupil size, blink lid wrinkles, lumpy teeth edge |
 | Water overhaul (Forward+) | water | **APPROVED (round 58): lake reflection, night + moon path, top-down glint, waterfall, river, shore, swim rings/wake, fountain water** | r58_water_2_lake.png, r58_water_2_night_moon.png, r58_water_2_fountain_offer.png | only polish left; wet sand/plunge rocks/shore slope are World's |
@@ -118,3 +118,4 @@ crops/fish/bars, fountain water. REJECTED: faces (round 4: eyes/mouth/brows/hair
 | Lids + Outer V (v0.2.1) | facecustom | **APPROVED (r70)**: lid cover 20–30 % on adult presets; Outer V soft (tweak: small leaks) | r70_facecustom_v021_lids_creator.png, r70_facecustom_v021_outer_v.png | child build now NPC-only (SPEC v15) |
 
 **SPEC v15 (owner, 22 Dec): no child playable character.** Child faces, bodies and outfits are NPC-only (non-romanceable). Remove the child build from the player creator.
+| Round 71 (child NPC face, Outer V, skill-feel, plaza) | eye&face, facecustom, skill-feel, world | **APPROVED**: Pip child NPC face; Outer V closed; notch, logs, breaststroke, catch glow; plaza golden 12/12 | r71_eyekit_child_pip_fp.png, r71_skillfeel_swim.png, r71_world_v5_fp_plaza_golden.png | child NPC lip tint: soft natural only; mining/fight/bug-catch/health-bar sheets not received |

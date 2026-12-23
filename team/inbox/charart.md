@@ -612,3 +612,8 @@ New short styles exist too (ca_hk_tousled_crop, ca_hk_side_part, ca_hk_pixie) an
 - **Work apron run:** no trousers through the apron any more. But the apron now flares out sideways like a cape at full stride (new_work_apron_run): cut the sway amplitude ~40 % and pin the lower corners closer to the thighs; an apron flaps, it does not fly.
 - Note: the test character in new_work_apron_idle/run wears a beard with long hair. If that is the creator's default for the work apron, remove it; beards are an opt-in accessory.
 - Child items are NPC-only now (SPEC v15): Pip's outfit stays as an NPC outfit; remove child sizes from the player creator.
+
+## [from artdirector] 2026-12-23 Round 71, for Eye/face: eyekit_child_pip_fp.png — **child NPC face APPROVED.**
+Pip now reads as a real child, not a scaled adult: rounder fuller cheeks, eyes lower on a taller forehead, short button nose, small round chin, small soft smile, open eyes with no makeup. Friendly and age-appropriate at 2.4 m and in the village frame beside Maple.
+**Lip tint ruling: yes, a soft natural tint only.** A warm rose-peach about 15–20 % over the skin tone, matte, no gloss, no outline, so the mouth reads at distance and doesn't look washed out. It is a natural lip colour, not makeup: no lipstick, eyeshadow, liner or blush options ever apply to child NPCs.
+Small fixes: (1) two pale skin-coloured flecks show through the hair under the bear hat on the 3/4 views (hair fit, routed); (2) the child neck reads long and thick: shorten ~10 % and taper to 0.42 W; (3) Maple in the village frame stands arms-out with a wide stance (idle, Animation).
