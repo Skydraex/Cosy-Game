@@ -585,3 +585,9 @@ The village's services move from outdoor stations/signposts into buildings the p
 - **Persistence:** saves are written atomically (temp file + rename), and multi-party transfers either commit fully or not at all, so a crash or disconnect mid-trade can't dupe or delete.
 - **Honest limit:** in today's host/join co-op, the HOST's own machine could be modified. Full protection needs a dedicated server, which the code must be ready to move to (the same request/validate APIs). Never trust client saves for shared-world economy data.
 - **Tests:** an automated exploit suite covering replayed and duplicated requests, simultaneous chest access by two players, disconnect mid-trade, a full inventory during a trade, negative or overflow quantities, out-of-range harvests, rapid clicks, and save/kill/reload races.
+
+## v28 (23 Dec 2026, owner): mounts (design now, build after animation polish)
+- Mounts must be GROUNDED and fit a cozy storybook valley. Nothing flying and nothing mechanical or modern (no cars). They move believably: weight, gait cycles, footfall and turning. They scale with the world.
+- The studio chooses the mount roster itself; the owner deliberately gave no list. Pitch concepts with pictures and motion tests, and get AD and producer sign-off, before the owner sees them.
+- **World scale must make mounts meaningful.** Crossing the map on foot should feel like a journey, and noticeably quicker mounted. In the village, a mount must not feel absurdly fast next to buildings and people. That means a slower village gait, or a larger village with wider streets. Set target travel times: e.g. 3–4 minutes edge to edge on foot on map 1, about half that mounted, and 30–45 s to cross the village on foot.
+- **Build order:** mounts are implemented only AFTER core character animation is polished (locomotion, idles, gathering, interactions, villager animations). Concept, design and scale work can happen now.
