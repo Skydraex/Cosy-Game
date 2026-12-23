@@ -23,7 +23,7 @@ static func record(id: String, qty: int) -> bool:
 	if qty <= 0 or not collectable(id): return false
 	var d := data()
 	var first := not d.has(id)
-	var e: Dictionary = d.get(id, {"n": 0, "day": GameState.day() if GameState.world.has("time") else 0})
+	var e: Dictionary = d.get(id, {"n": 0, "at": int(Time.get_unix_time_from_system())})   # SPEC v17: real date, never a day number
 	e["n"] = int(e.get("n", 0)) + qty
 	d[id] = e
 	return first

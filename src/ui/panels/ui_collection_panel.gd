@@ -1,5 +1,6 @@
 class_name UiCollectionPanel
 extends UiPanel
+const SeasonCalendar = preload("res://src/events/season_calendar.gd")   # SPEC v17 dates
 ## Collection Journal (key N, or Pause → Collection journal): every fish, bug, crop, forage find, gem, ore, curio
 ## and dish this character has discovered, with completion %, rarity stars and milestone markers.
 
@@ -103,5 +104,6 @@ func _card(it: Dictionary, e: Dictionary) -> Control:
 	var n := UiCollection.stars(it)
 	v.add_child(UiStyle.label("★".repeat(n) + "☆".repeat(5 - n), 14, UiStyle.GOLD_DARK if have else Color(UiStyle.INK_SOFT, 0.6), "bold"))
 	if have:
-		v.add_child(UiStyle.label("Found %s  •  first on day %d" % [UiStyle.format_num(int(e.get("n", 0))), int(e.get("day", 0)) + 1], 13, UiStyle.INK_SOFT, "text"))
+		var first_on := SeasonCalendar.date_label(float(e.get("at", 0)))      # SPEC v17: a real date, or nothing
+		v.add_child(UiStyle.label("Found %s%s" % [UiStyle.format_num(int(e.get("n", 0))), ("  •  first on %s" % first_on) if first_on != "" else ""], 13, UiStyle.INK_SOFT, "text"))
 	return card

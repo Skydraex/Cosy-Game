@@ -74,7 +74,7 @@ static func weekday_name(day: int) -> String:
 	var names: Array = _arr(_dict(_dict(lore()).get("calendar", {})).get("weekday_names", []))
 	if names.size() == 7:
 		return String(names[weekday(day)])
-	return "Day %d" % weekday(day)
+	return ""      # SPEC v17: never show a day number
 
 static func time_band(hour: float) -> String:
 	if hour >= 5.0 and hour < 11.0: return "morning"

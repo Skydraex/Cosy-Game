@@ -1,5 +1,6 @@
 class_name UiPlotPermsPanel
 extends UiPanel
+const SeasonCalendar = preload("res://src/events/season_calendar.gd")   # SPEC v17 dates
 ## Plot Permissions (owner): Events.open_panel("plot_permissions", {plot_id}).
 ## Default preset for newcomers, harvest share, and per-visitor presets / flag toggles / reset / send home.
 ## Wired to Farm's host-enforced permission API (perms_for, apply_preset, set_perm, reset_perms, …).
@@ -236,7 +237,9 @@ func _fill_log(pid: int, restorable: Array) -> void:
 		var e: Dictionary = lg[i]
 		var row := UiStyle.hbox(10)
 		var t := int(e.get("t", 0))
-		var when := UiStyle.label("Day %d  %02d:%02d" % [t / 1440 + 1, (t % 1440) / 60, t % 60], 15, UiStyle.INK_SOFT, "text")
+		# SPEC v17: a real date + time when recorded, else just the clock time; never "Day N"
+		var ut := float(e.get("ut", 0))
+		var when := UiStyle.label(SeasonCalendar.date_time_label(ut) if ut > 0.0 else "%02d:%02d" % [(t % 1440) / 60, t % 60], 15, UiStyle.INK_SOFT, "text")
 		when.custom_minimum_size.x = 130
 		row.add_child(when)
 		var who := UiStyle.label(String(e.get("who", "?")), 17, UiStyle.INK, "bold")

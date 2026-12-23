@@ -73,7 +73,15 @@ func clock_text() -> String:
 	var ampm := "am" if h < 12 else "pm"
 	var h12 := h % 12
 	if h12 == 0: h12 = 12
-	return "Day %d  %d:%02d %s" % [world.time.day, h12, m % 60, ampm]
+	return "%d:%02d %s" % [h12, m % 60, ampm]     # SPEC v17: days are never numbered or shown
+
+## SPEC v17: a soft name for the time of day (shown where "Day N" used to be).
+func part_of_day() -> String:
+	var h: int = world.time.minute / 60
+	if h >= 5 and h < 12: return "Morning"
+	if h >= 12 and h < 17: return "Afternoon"
+	if h >= 17 and h < 21: return "Evening"
+	return "Night"
 
 # ---------------------------------------------------------------- world
 func new_world(name: String = "My Valley") -> void:

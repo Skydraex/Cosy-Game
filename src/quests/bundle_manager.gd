@@ -277,7 +277,7 @@ func _after_donation(bundle_id: String, slot: int) -> void:
 
 func _complete_bundle(bid: String) -> void:
 	var b := get_bundle(bid)
-	state().done[bid] = GameState.day() if GameState.world.has("time") else 1
+	state().done[bid] = int(Time.get_unix_time_from_system())     # SPEC v17: when (real time), never a day number
 	var granted := _grant(b.reward)
 	bundle_completed.emit(bid)
 	if quests: quests._show_bundle_fanfare(b, granted, false)
@@ -352,7 +352,7 @@ func _check_unlocks(silent := false) -> void:
 	for g in groups:
 		var u := is_group_unlocked(g.id)
 		if u and not state().unlocked.has(g.id):
-			state().unlocked[g.id] = GameState.day() if GameState.world.has("time") else 1
+			state().unlocked[g.id] = int(Time.get_unix_time_from_system())
 			group_unlocked.emit(g.id)
 			if not silent:
 				Events.toast.emit("A new page of the Hearthlight Ledger: %s" % String(g.get("name", g.id)), "good")

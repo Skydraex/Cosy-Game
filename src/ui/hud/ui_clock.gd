@@ -1,6 +1,6 @@
 class_name UiClock
 extends PanelContainer
-## Top-right clock: sun/moon dial showing the time of day, "Day N" and the time, plus a coin pill.
+## Top-right clock: sun/moon dial showing the time of day, the part of the day (Morning/Afternoon/...) and the time (SPEC v17: no day counter), plus a coin pill.
 
 var _dial: UiDial
 var _day: Label
@@ -21,7 +21,7 @@ func _ready() -> void:
 	var v := UiStyle.vbox(0)
 	v.alignment = BoxContainer.ALIGNMENT_CENTER
 	h.add_child(v)
-	_day = UiStyle.label("Day 1", 17, UiStyle.INK_SOFT, "bold")
+	_day = UiStyle.label("Morning", 17, UiStyle.INK_SOFT, "bold")
 	v.add_child(_day)
 	_time = UiStyle.label("6:30 am", 28, UiStyle.INK, "head")
 	_time.custom_minimum_size.x = 118
@@ -57,12 +57,8 @@ func _add_weather_badge() -> void:
 	_weather_holder.add_child(b)
 
 func _update_time() -> void:
-	var parts := GameState.clock_text().split("  ", false)
-	if parts.size() >= 2:
-		_day.text = parts[0]
-		_time.text = parts[1]
-	else:
-		_time.text = GameState.clock_text()
+	_day.text = GameState.part_of_day()
+	_time.text = GameState.clock_text()
 	_dial.hour = GameState.hour_float()
 
 func _process(_d: float) -> void:

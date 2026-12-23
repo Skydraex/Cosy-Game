@@ -1,5 +1,6 @@
 class_name QuestJournalPanel
 extends UiPanel
+const SeasonCalendar = preload("res://src/events/season_calendar.gd")   # SPEC v17 dates
 ## The quest journal (J). Tabs: Main (chapters with painted headers), Side, Completed.
 ## Left: quest list. Right: chapter art, story blurb, objective checklist, rewards, Track button.
 ## Co-op: friends' chapter progress is listed under the Main tab (nothing more).
@@ -218,7 +219,9 @@ func _entry(id: String) -> Button:
 func _subtitle(id: String) -> String:
 	var m := mgr
 	var q := m.get_quest(id)
-	if m.is_done(id): return "Completed · Day %d" % int(m.state().done[id])
+	if m.is_done(id):
+		var when := SeasonCalendar.date_label(float(m.state().done[id])) if float(m.state().done[id]) > 1.0e8 else ""
+		return "Completed · %s" % when if when != "" else "Completed"     # SPEC v17: never "Day N"
 	if not m.is_active(id): return "Talk to %s" % m.npc_name(q.giver) if q.giver != "" else "Available"
 	if m.all_objectives_done(id) and q.turn_in != "": return "Ready! Return to %s" % m.npc_name(q.turn_in)
 	var d := 0

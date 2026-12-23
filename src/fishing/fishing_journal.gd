@@ -3,7 +3,7 @@ extends RefCounted
 ## The local player's fishing record: species caught, counts, personal bests, equipped bait.
 ## Stored inside GameState.profile["fishing"], so it is saved with the character file
 ## (GameState.save_character writes the whole profile).
-##   profile.fishing = {"bait": String, "fish": {id: {"count": int, "best": float, "first_day": int}}, "total": int}
+##   profile.fishing = {"bait": String, "fish": {id: {"count": int, "best": float, "first_at": unix time (SPEC v17; old saves may have "first_day")}}, "total": int}
 
 static func _data() -> Dictionary:
 	if not GameState.profile.has("fishing") or not (GameState.profile.fishing is Dictionary):
@@ -30,7 +30,7 @@ static func record(id: String, size_cm: float) -> Dictionary:
 	e["count"] = int(e.get("count", 0)) + 1
 	var new_best := size_cm > prev
 	if new_best: e["best"] = size_cm
-	if new_species: e["first_day"] = GameState.day() if GameState.world.has("time") else 1
+	if new_species: e["first_at"] = int(Time.get_unix_time_from_system())   # SPEC v17: real timestamp, no day number
 	fish[id] = e
 	d.total = int(d.total) + 1
 	return {"new_species": new_species, "new_best": new_best and not new_species, "previous_best": prev}
