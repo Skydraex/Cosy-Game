@@ -494,3 +494,11 @@ The village's services move from outdoor stations/signposts into buildings the p
 - Cozy lighting (lanterns, string lights, benches, fire pits), with music and ambience.
 - Ties in naturally with the real-calendar winter season (SPEC v17), though the rink can be open all year.
 - It's one of MANY social hubs. Plan the list later (tavern, rink, …).
+
+## v22 (23 Dec 2026, owner): player profiles, bio, titles, flairs, photo galleries, inspect
+- **Player profile:** each player has a profile made of character name, title, name flair, bio, skill levels, and a public gallery.
+- **Bio:** free text the player writes to decorate their profile, kept to a short limit (e.g. 300 characters). It is moderated: block slurs and hate terms (with leetspeak, spacing and homoglyph normalisation), personal info (anything that looks like a real full name, phone number, email, street address or postcode, URL or social handle) and spam. Rejected text gets a gentle message. The same filter applies to character names, outfit names and gallery captions. Players can report profiles.
+- **Titles and flairs:** unlockable titles shown with the name (e.g. "Ember Angler"), chosen in the profile. Name flairs are decorative frames, colours or icons on the nameplate, also unlockable. Both come from achievements, collections, events and bundles.
+- **Photo mode → gallery:** every photo taken goes into your private gallery. You choose which ones to PUBLISH to your public gallery, which others can view. Unpublished photos stay private. You can delete any photo. There are caps: public gallery max 100, private gallery a generous cap (e.g. 300), with a clear "gallery full" message. Photos are stored compressed with thumbnails.
+- **Inspect:** walk up to another player and inspect them to open a read-only profile view: their character screen (live preview, outfit, title and flair, skill levels), bio, and a Gallery button that opens their published photos. A Report button sits there too.
+- **Privacy and safety:** nothing personal leaves the game automatically, and photos only become public when published. Moderation hooks are designed so a future server-side check can run on publish and bio updates.
