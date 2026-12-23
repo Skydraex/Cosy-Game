@@ -257,7 +257,7 @@ def topiary():
             a.add(tube([(0, 0, 0.75), (0, 0, 2.0)], 0.05, sides=6, uv=True), "bark")
         else:
             shapes = []
-            cone = cyl(0.55, 0.06, 1.8, 24, loc=(0, 0, 0.78))
+            cone = cyl(0.55, 0.06, 1.8, 24, loc=(0, 0, 0.66))   # QA: subsurf lifts the rim ~6 cm, so sink it into the soil
             cone = subsurf(cone, 2)
             wobble(cone, 0.04, 2.0, seed)
             a.add(cone, "leafcore", obj="Hedge", sharp=None, tint=(1, 1, 1))

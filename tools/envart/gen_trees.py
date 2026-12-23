@@ -419,8 +419,16 @@ def blossom_crown(a, top, clusters, seed, puff_n=6, tones=((1.0, 0.80, 0.76), (1
     for k, (c, r) in enumerate(clusters):
         c = Vector(c)
         mid = top.lerp(c, 0.55) + Vector((rnd.uniform(-0.3, 0.3), rnd.uniform(-0.3, 0.3), 0.25))
-        add_branch(a, bark, top, mid, bough_r, bough_r * 0.6, bend=(0, 0, 0.2), seed=seed + k)
-        add_branch(a, bark, mid, c - Vector((0, 0, r * 0.35)), bough_r * 0.6, 0.04, bend=(0, 0, 0.25), seed=seed + 40 + k, sides=6)
+        # AD: one continuous tapering bough per clump (no seam ring where two tubes met, no square pale cut end):
+        # a quadratic curve from inside the trunk top to the clump centre, radius tapering to a point hidden in the puffs
+        start = top - Vector((0, 0, 0.35))
+        pts, rads = [], []
+        for q in range(12):
+            t = q / 11
+            p = start * (1 - t) ** 2 + mid * 2 * t * (1 - t) + c * t * t
+            pts.append(p + Vector((0.06 * math.sin(q * 1.7 + k), 0.06 * math.cos(q * 1.3 + k), 0)) * math.sin(math.pi * t))
+            rads.append(max(0.012, bough_r * (1 - t) ** 0.8))
+        a.add(tube(pts, rads, sides=7, uv=True), bark)
         tone = tones[k % len(tones)]
         _blossom_clump(a, c, r, tone, rnd, puff_n)
 
@@ -582,22 +590,22 @@ def scenery(name, seed, leaf, height=7.0, crown=(5.5, 5.2, 4.3), n=14, lean_=(0.
 def scenery_blossom():
     """Landmark blossom (~13 m): thick rooted trunk + the clustered crown, bigger clusters, fewer puffs per cluster (budget)."""
     a = Asset("scenery_blossom", 306)
-    pts = spine(6.0, (-0.3, -0.2), 7, 0.22, seed=306)
+    pts = spine(4.0, (-0.3, -0.2), 6, 0.22, seed=306)       # AD: lower, broader crown (was a long bare trunk)
     r0 = 0.5 + 6.0 * 0.06
-    a.add(tube(pts, trunk_radii(7, r0, r0 * 0.62, 0.6, 4), sides=10, uv=True), "bark_dark")
+    a.add(tube(pts, trunk_radii(6, r0, r0 * 0.62, 0.6, 4), sides=10, uv=True), "bark_dark")
     add_roots(a, "bark_dark", r0, 6, r0 * 2.0, 306, rr=0.5, height=r0 * 1.3)
     top = pts[-1]
     rnd = random.Random(307)
     clusters = []
-    for k in range(11):
-        ang = 2 * math.pi * k / 8 + rnd.uniform(-0.25, 0.25)
-        if k < 8:
-            rr, z, r = rnd.uniform(3.0, 4.2), 6.0 + rnd.uniform(0.8, 2.4), rnd.uniform(1.5, 1.9)
+    for k in range(12):
+        ang = 2 * math.pi * k / 9 + rnd.uniform(-0.25, 0.25)
+        if k < 9:
+            rr, z, r = rnd.uniform(3.6, 5.2), 4.0 + rnd.uniform(0.9, 2.2), rnd.uniform(1.6, 2.0)
         else:
-            rr, z, r = rnd.uniform(0.5, 1.8), 6.0 + rnd.uniform(3.4, 4.6), rnd.uniform(1.5, 1.8)
+            rr, z, r = rnd.uniform(0.6, 2.2), 4.0 + rnd.uniform(3.0, 3.9), rnd.uniform(1.6, 1.9)
         clusters.append(((top.x + math.cos(ang) * rr, top.y + math.sin(ang) * rr, z), r))
     blossom_crown(a, top, clusters, 306, puff_n=5, bough_r=0.32)
-    a.set_proxy("Canopy", (Vector((top.x, top.y, 8.5)), Vector((5.5, 5.5, 3.5)), 0.6))
+    a.set_proxy("Canopy", (Vector((top.x, top.y, 6.6)), Vector((6.5, 6.5, 3.2)), 0.6))
     a.export("trees")
 
 
