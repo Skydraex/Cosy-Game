@@ -129,6 +129,21 @@ static func setup_buses() -> void:
 		var lpf := AudioEffectLowPassFilter.new()
 		lpf.cutoff_hz = 20000.0
 		AudioServer.add_bus_effect(amb, lpf)
+	# P77: water loops get their own soft bus under Ambience (7 kHz low-pass, gentle high shelf) - never harsh
+	if AudioServer.get_bus_index("AmbWater") == -1:
+		AudioServer.add_bus()
+		var wi := AudioServer.bus_count - 1
+		AudioServer.set_bus_name(wi, "AmbWater")
+		AudioServer.set_bus_send(wi, "Ambience")
+	var wb := AudioServer.get_bus_index("AmbWater")
+	if not _bus_has(wb, "AudioEffectLowPassFilter"):
+		var wl := AudioEffectLowPassFilter.new()
+		wl.cutoff_hz = 7000.0
+		AudioServer.add_bus_effect(wb, wl)
+		var hs := AudioEffectHighShelfFilter.new()
+		hs.cutoff_hz = 3000.0
+		hs.gain = 0.6               # about -4.4 dB above 3 kHz
+		AudioServer.add_bus_effect(wb, hs)
 	var master := AudioServer.get_bus_index("Master")
 	if not _bus_has(master, "AudioEffectHardLimiter"):
 		var lim := AudioEffectHardLimiter.new()

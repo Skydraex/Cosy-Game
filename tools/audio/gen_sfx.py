@@ -380,6 +380,16 @@ def step(surface="grass", v=0, run=False):
     return dsp.trim_tail(soften(out, 4.0 if run else 3.0), -60, 0.12)
 
 
+def sprint_breath(v=0):
+    """Skill-feel SPEC v31: one soft, short exhale as a long sprint eases off (not panting, not gendered)."""
+    dur = U(0.5, 0.62)
+    x = dsp.pink(dur)
+    y = sum(dsp.reson(x, f * U(0.95, 1.05), q) * g for f, q, g in ((620, 4, 1.0), (1250, 5, 0.6), (2500, 6, 0.3)))
+    y = y * dsp.smooth_curve([(0, 0), (dur * 0.18, 1), (dur * 0.45, 0.7), (dur, 0)], dur) ** 1.4
+    y = dsp.lp(dsp.hp(dsp.hp(y, 250), 250), 4500)
+    return soften(y, 6.0, 3.0, 0.05)
+
+
 def jump(v=0):
     # cloth flutter + a light push-off scuff (no thump)
     w = whoosh(0.2, 500, 1800, 0.35, 0.9, 0.45)
@@ -1100,6 +1110,7 @@ for s in STEP_SURFACES:
     reg(f"step_{s}", (lambda s: lambda v: step(s, v))(s), 6, "step")
     reg(f"step_{s}_run", (lambda s: lambda v: step(s, v, True))(s), 6, "step_run")
 reg("jump", jump, 2, "step")
+reg("sprint_breath", sprint_breath, 3, "voice")
 reg("land", land, 3, "step")
 reg("pickup", pickup, 3, "reward")
 reg("coin", coin, 3, "reward")

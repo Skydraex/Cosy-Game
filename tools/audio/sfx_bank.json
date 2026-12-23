@@ -854,6 +854,19 @@
   "pitch": 0.05,
   "vol": -7.9
  },
+ "sprint_breath": {
+  "bus": "SFX",
+  "cat": "voice",
+  "len": 0.62,
+  "maxd": 20,
+  "paths": [
+   "res://assets/audio/sfx/sprint_breath_1.ogg",
+   "res://assets/audio/sfx/sprint_breath_2.ogg",
+   "res://assets/audio/sfx/sprint_breath_3.ogg"
+  ],
+  "pitch": 0.0,
+  "vol": -14.0
+ },
  "squeak": {
   "bus": "SFX",
   "cat": "critter",

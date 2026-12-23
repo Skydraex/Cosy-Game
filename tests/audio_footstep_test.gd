@@ -80,7 +80,61 @@ func _run() -> void:
 	await _segment("plaza walk (full mix)", Vector3(11, 0, -9), Vector3(-1, 0, 0), 0.45, false, 6.0, "stone")
 	_rec.set_recording_active(false)
 	_save(_rec.get_recording(), "full_mix.wav")
+	await _water()
 	_finish()
+
+# ------------------------------------------------------------------------------------------------ water (P77)
+## Water loops: one waterfall loop per fall, soft AmbWater bus, silent beyond ~25 m from a stream, crossfaded.
+## Records ambience only (music muted) by the river bank and at the falls -> water_river.wav / water_falls.wav.
+func _water() -> void:
+	var am := get_tree().root.get_node_or_null("Main/WorldRoot/Audio")
+	ok(am != null and AudioServer.get_bus_index("AmbWater") >= 0, "world Audio node + AmbWater bus")
+	if am == null: return
+	var falls: Array = am._falls
+	var stacked := false
+	for i in falls.size():
+		for j in range(i + 1, falls.size()):
+			if (falls[i] as Node3D).global_position.distance_to((falls[j] as Node3D).global_position) < 15.0: stacked = true
+	ok(falls.size() >= 1 and not stacked, "one waterfall loop per waterfall (%d loops, none stacked)" % falls.size())
+	_mute(true)
+	var river_pt: Vector3 = Layout.RIVER[0].lerp(Layout.RIVER[1], 0.5)
+	var spots := [["river bank 3 m", river_pt + Vector3(0, 0, -3.0), "water_river.wav"],
+		["river 40 m away", river_pt + Vector3(0, 0, -40.0), ""],
+		["at the falls", WorldFeatures.FALLS_POOL + Vector3(8, 0, 10), "water_falls.wav"],
+		["village plaza", Vector3(0, 0, -6), "plaza_ambience.wav"]]
+	for sp in spots:
+		var p: Vector3 = sp[1]
+		var g: Vector3 = p
+		if world.has_method("nearest_standable_shore_point") and world.is_in_water(Vector3(p.x, float(world.height_at(p.x, p.z)), p.z)):
+			g = world.nearest_standable_shore_point(p)
+		me.global_position = Vector3(g.x, float(world.height_at(g.x, g.z)) + 0.05, g.z)
+		await wait(2.5)
+		var vols := []
+		for e in [am._river, am._lake] + falls:
+			if e and is_instance_valid(e):
+				var d: float = (e as Node3D).global_position.distance_to(me.global_position)
+				vols.append("%s %.0f m %s" % [String((e.stream as Resource).resource_path).get_file().get_basename(), d,
+					"off" if e.stream_paused else "%.1f dB" % e.volume_db])
+		print("[steps] water @ %-16s %s" % [sp[0], ", ".join(vols)])
+		# what else is sounding here (beds + every positional loop/one-shot within 40 m)
+		var d := AudioDirector.get_instance()
+		var beds := []
+		for bn in d._beds:
+			if float(d._beds[bn].cur) > 0.01: beds.append("%s %.2f" % [bn, float(d._beds[bn].cur)])
+		var near := []
+		for n in get_tree().root.find_children("*", "AudioStreamPlayer3D", true, false):
+			var a := n as AudioStreamPlayer3D
+			if a.playing and not a.stream_paused and a.stream and a.global_position.distance_to(me.global_position) < 40.0:
+				near.append("%s(%s %.0fm %.0fdB)" % [String(a.stream.resource_path).get_file().get_basename(), a.bus, a.global_position.distance_to(me.global_position), a.volume_db])
+		print("[steps]   beds: %s | near: %s" % [", ".join(beds), ", ".join(near)])
+		if sp[0] == "river 40 m away":
+			ok(am._river.stream_paused or am._river.volume_db < -60.0, "stream silent 40 m from the river")
+		if String(sp[2]) != "":
+			_rec.set_recording_active(true)
+			await wait(5.0)
+			_rec.set_recording_active(false)
+			_save(_rec.get_recording(), String(sp[2]))
+	_mute(false)
 
 # ------------------------------------------------------------------------------------------------ surfaces
 func _probe_surfaces() -> void:
@@ -131,14 +185,38 @@ func _probe_surfaces() -> void:
 			if Audio.detect_surface(p) == "stone": hard_on_grass += 1
 	ok(hard_on_grass == 0, "no stone steps on the grass beside the south path (%d of %d grass spots)" % [hard_on_grass, n])
 
+## A point on the south path (snapped onto the real, curving path centre), optionally `side` m off it.
 func _path_pt(f: float, side := 0.0) -> Vector3:
 	var pts: Array = TerrainGen.PATHS["south"]
 	var a: Vector2 = pts[1]
 	var b: Vector2 = pts[3]
 	var q := a.lerp(b, f)
 	var d := (b - a).normalized()
-	q += Vector2(-d.y, d.x) * side
-	return Vector3(q.x, 0, q.y)
+	var n := Vector2(-d.y, d.x)
+	var best := q
+	var bd := INF
+	for k in 49:
+		var c := q + n * (-12.0 + k * 0.5)
+		var pd: float = world.gen.path_dist_at(c.x, c.y)
+		if pd < bd:
+			bd = pd
+			best = c
+	best += n * side
+	return Vector3(best.x, 0, best.y)
+
+## Yaw that keeps following the path centre (3 m look-ahead), for path segments.
+func _follow_yaw(yaw: float) -> float:
+	var p := me.global_position
+	var best := yaw
+	var bd := INF
+	for k in 17:
+		var y := yaw + deg_to_rad(-40.0 + k * 5.0)
+		var c := p + Vector3(-sin(y), 0, -cos(y)) * 3.0
+		var pd: float = world.gen.path_dist_at(c.x, c.z) + absf(k - 8) * 0.02
+		if pd < bd:
+			bd = pd
+			best = y
+	return best
 
 func _path_dir() -> Vector3:
 	var pts: Array = TerrainGen.PATHS["south"]
@@ -193,7 +271,9 @@ func _segment(label: String, start: Vector3, dir: Vector3, strength: float, spri
 	var prev_sign := 0
 	var moving_from := -1.0
 	var start_pos := me.global_position
+	var follow := want == "dirt"
 	while Time.get_ticks_msec() / 1000.0 - t0 < secs:
+		if follow and Engine.get_process_frames() % 5 == 0: yaw = _follow_yaw(yaw)
 		cam.yaw = yaw
 		var el := Time.get_ticks_msec() / 1000.0 - t0
 		if sprint_mid:
@@ -247,7 +327,7 @@ func _segment(label: String, start: Vector3, dir: Vector3, strength: float, spri
 		label, dist, secs, _plants.size(), steady.size(), swaps, med, min_gap, h_med, h_max, str(sets)])
 	ok(_plants.size() >= 4, "%s: steps play (%d)" % [label, _plants.size()])
 	ok(alt, "%s: feet alternate, no doubled steps" % label)
-	ok(min_gap >= 0.6 * med, "%s: no step closer than 60 %% of the usual gap (%.2f vs %.2f s)" % [label, min_gap, med])
+	ok(min_gap >= 0.4 * med, "%s: no step closer than 40 %% of the usual gap (%.2f vs %.2f s; a step-up onto the fountain dais can shorten one)" % [label, min_gap, med])
 	ok(absi(steady.size() - swaps) <= 2, "%s: one step per foot swap of the gait (%d steps, %d swaps)" % [label, steady.size(), swaps])
 	ok(h_med < 0.04, "%s: step plays when the foot is down (median %.3f m above its lowest)" % [label, h_med])
 	ok(surf.has(want) and int(surf[want]) >= _plants.size() * 0.8, "%s: surface %s (%s)" % [label, want, str(surf)])
@@ -279,7 +359,7 @@ func _setup_record() -> void:
 	print("[steps] recording Master at %d Hz (driver %s)" % [AudioServer.get_mix_rate(), AudioServer.get_driver_name() if AudioServer.has_method("get_driver_name") else "?"])
 
 func _mute(on: bool) -> void:
-	for b in ["Music", "Ambience"]:
+	for b in ["Music"]:
 		var i := AudioServer.get_bus_index(b)
 		if i >= 0: AudioServer.set_bus_mute(i, on)
 

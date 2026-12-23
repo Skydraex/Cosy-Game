@@ -144,6 +144,24 @@ Python deps: `pip install --break-system-packages numpy scipy soundfile pyloudno
 - **Test**: `tools/godot.sh --headless res://tests/audio_footstep_test.tscn` (surfaces, step/gait sync, alternation,
   villagers, and a Master-bus recording to /tmp/audio_p39) → `python3 tools/audio/step_check.py --wav <file>`.
 
+## Water and ambience mix (v0.2.2a, owner P77 "water incredibly loud, harsh")
+- River, lake, waterfall and fishing-pool loops play through the `AmbWater` bus (→ Ambience): 7 kHz low-pass and a
+  high shelf of about −4.4 dB above 3 kHz.
+- Levels (`WATER` in audio_manager.gd): river −8 dB with unit size 5 m, lake −9 dB / 5 m, waterfall −8 dB / 6 m
+  (were +2, +1 and 0 dB with unit sizes of 10–12 m).
+  Fishing pools went from −2 dB to −12 dB (special pools −9 dB), unit size 2.5 m, max 16 m.
+- Each loop fades to silence by its max distance (streams 25 m, waterfall 45 m) and pauses once silent. The
+  waterfall crossfades out the stream/lake bed as you get close, and all water loops are equal-power normalised,
+  so two never stack.
+- Only one waterfall loop per waterfall: the `waterfall_pool` and `secret_waterfall_cave` markers used to add two
+  more copies on top of it.
+- In-game recordings of the Master bus with the music muted (tests/audio_footstep_test): all ambience on the river bank
+  ≈ −29 LUFS, at the falls ≈ −26.5, village plaza ≈ −32. Those were taken at −5/−7/−5 dB, before the final −3 dB trim.
+  Above 6 kHz the falls recording is 16–30 dB below its mids.
+- Mix pass: fire emitter −2 → −6 dB, tavern −4 → −6 dB, heavy-rain bed ×0.8. The beds (birds, village, crickets)
+  sit around −35 LUFS at Master, about the same as footsteps (walk −36, jog −33) and under the music (−28 to −32).
+- `sprint_breath` (Skill-feel, SPEC v31): 3 soft, unvoiced exhales.
+
 ## Known gaps
 - Footstep detection works best when colliders carry `set_meta("surface", "wood")` or are in a
   `surface_<kind>` group. Rugs have no colliders: Interiors/Housing should call `Audio.add_surface_patch(rug, r)`

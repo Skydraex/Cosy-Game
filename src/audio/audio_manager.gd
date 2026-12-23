@@ -28,14 +28,21 @@ var _cave_markers: Array[Vector3] = []
 var _scanned := false
 var _in_cave := false
 var _pool_emitters: Dictionary = {}   # fishing pool id -> AudioStreamPlayer3D
+var _falls: Array[AudioStreamPlayer3D] = []
+
+# P77 (owner: water "incredibly loud, harsh on the ears"). Water loops: base dB, distance where they reach silence,
+# inverse-distance unit size. They play through the "AmbWater" bus (7 kHz low-pass + soft high shelf) and are
+# faded to silence by max_d, crossfaded so the waterfall takes over from the stream near the falls, and
+# energy-normalised so two beds never stack.
+const WATER := {"river": [-8.0, 25.0, 5.0], "lake": [-9.0, 25.0, 5.0], "waterfall": [-8.0, 45.0, 6.0]}
 var _pool_poll := 1.0
 
 func _ready() -> void:
 	_dir = AudioDirector.get_instance()
 	Audio.music_auto()
 	await get_tree().process_frame
-	_river = _make_mover("river", 2.0, 70.0)
-	_lake = _make_mover("lake", 1.0, 55.0)
+	_river = _make_mover("river")
+	_lake = _make_mover("lake")
 	_hook_weather()
 
 func _exit_tree() -> void:
@@ -44,8 +51,13 @@ func _exit_tree() -> void:
 		if _dir.get_music_override() == "":
 			_dir.music("menu", 3.0)
 
-func _make_mover(name: String, vol: float, maxd: float) -> AudioStreamPlayer3D:
-	var e := Audio.emitter(name, self, Vector3(0, -1000, 0), vol, maxd)
+func _make_mover(name: String, pos := Vector3(0, -1000, 0)) -> AudioStreamPlayer3D:
+	var w: Array = WATER[name]
+	var e := Audio.emitter(name, self, pos, float(w[0]), float(w[1]))
+	if e:
+		e.bus = "AmbWater" if AudioServer.get_bus_index("AmbWater") >= 0 else "Ambience"
+		e.unit_size = float(w[2])
+		e.attenuation_filter_cutoff_hz = 4500.0
 	return e
 
 ## Compatibility entry for teams that look the world Audio node up (Fishing: "fishing_" + name).
@@ -71,7 +83,10 @@ func _update_pools() -> void:
 		seen[id] = true
 		var e: AudioStreamPlayer3D = _pool_emitters.get(id)
 		if e == null or not is_instance_valid(e):
-			e = Audio.emitter("pool", self, d.pos, -2.0 if not d.get("special", false) else 1.0, 22.0)
+			e = Audio.emitter("pool", self, d.pos, -12.0 if not d.get("special", false) else -9.0, 16.0)
+			if e:
+				e.unit_size = 2.5
+				if AudioServer.get_bus_index("AmbWater") >= 0: e.bus = "AmbWater"
 			if e == null:
 				continue
 			_pool_emitters[id] = e
@@ -165,14 +180,49 @@ func _scan_markers() -> void:
 		var p = m[k]
 		if not (p is Vector3):
 			continue
-		if "waterfall" in key:
-			Audio.emitter("waterfall", self, p, 0.0, 60.0)
+		if "waterfall" in key and not ("pool" in key or "cave" in key):
+			# one loop per waterfall (markers "waterfall_pool" and "secret_waterfall_cave" used to stack 3 copies)
+			var dup := false
+			for f in _falls:
+				if f.global_position.distance_to(p) < 15.0: dup = true
+			if not dup:
+				var e := _make_mover("waterfall", p)
+				if e: _falls.append(e)
 		elif "campfire" in key or "hearth" in key or "forge" in key or "bonfire" in key:
-			Audio.emitter("fire", self, p, -2.0, 18.0)
+			Audio.emitter("fire", self, p, -6.0, 18.0)   # mix pass P77: crackle sat above steps/UI
 		elif "tavern_inside" in key:
-			Audio.emitter("tavern", self, p, -4.0, 16.0)
+			Audio.emitter("tavern", self, p, -6.0, 16.0)
 		if "cave" in key or "tunnel" in key or "grotto" in key:
 			_cave_markers.append(p)
+
+## Presence 1 near a water loop, 0 at its max distance (smooth), so nothing pops at the cut-off.
+func _presence(e: AudioStreamPlayer3D, lp: Vector3, max_d: float) -> float:
+	var d := e.global_position.distance_to(lp)
+	return 1.0 - _smooth(d, max_d * 0.45, max_d)
+
+func _mix_water(lp: Vector3, indoors: bool) -> void:
+	var items: Array = []        # [player, base_db, presence]
+	var falls_p := 0.0
+	for f in _falls:
+		if is_instance_valid(f):
+			var pf := _presence(f, lp, float(WATER.waterfall[1]))
+			falls_p = maxf(falls_p, pf)
+			items.append([f, float(WATER.waterfall[0]), pf])
+	for pair in [[_river, "river"], [_lake, "lake"]]:
+		var e: AudioStreamPlayer3D = pair[0]
+		if e and is_instance_valid(e):
+			# crossfade: the waterfall replaces the calm stream/lake bed as you get close to it
+			var pr := _presence(e, lp, float(WATER[pair[1]][1])) * (1.0 - 0.8 * falls_p)
+			items.append([e, float(WATER[pair[1]][0]), pr])
+	var sum2 := 0.0
+	for it in items: sum2 += float(it[2]) * float(it[2])
+	var norm := sqrt(maxf(1.0, sum2))     # equal-power: two beds together are never louder than one
+	for it in items:
+		var g: float = float(it[2]) / norm
+		var e: AudioStreamPlayer3D = it[0]
+		e.volume_db = float(it[1]) + linear_to_db(maxf(g, 0.0001)) + (-8.0 if indoors else 0.0)
+		var on := g > 0.002
+		if e.stream_paused == on: e.stream_paused = not on
 
 # ------------------------------------------------------------------ frame
 func _process(delta: float) -> void:
@@ -226,7 +276,7 @@ func _process(delta: float) -> void:
 	var light := clampf(_rain * 1.8, 0.0, 1.0) * (1.0 - 0.6 * _smooth(_rain + _storm, 0.6, 1.0))
 	var heavy := clampf(_smooth(_rain, 0.55, 1.0) + _storm * 0.8, 0.0, 1.0)
 	_dir.bed("rain_light", light * (0.25 if indoors else 1.0) * (0.4 if cave else 1.0), 0.25)
-	_dir.bed("rain_heavy", heavy * (0.25 if indoors else 1.0) * (0.4 if cave else 1.0), 0.25)
+	_dir.bed("rain_heavy", heavy * 0.8 * (0.25 if indoors else 1.0) * (0.4 if cave else 1.0), 0.25)
 	_dir.bed("rain_roof", maxf(light, heavy) * (1.0 if indoors else 0.0), 0.5)
 	var wind := clampf(_wind * 0.9 + _storm * 0.5, 0.0, 1.2)
 	_dir.bed("wind", (0.12 + 0.85 * wind) * open_k, 0.2)
@@ -236,10 +286,9 @@ func _process(delta: float) -> void:
 	var busy := _smooth(h, 7.0, 9.0) * (1.0 - 0.7 * _smooth(h, 20.0, 22.5))
 	_dir.bed("village", near_village * busy * (1.0 - 0.6 * _rain) * 0.85 * (0.5 if indoors else 1.0), 0.3)
 
-	# --- moving water emitters (closest point on the river polyline / lake shore)
+	# --- moving water emitters (closest point on the river polyline / lake shore) + falls, mixed together (P77)
 	if _river and is_instance_valid(_river) and Layout.RIVER.size() >= 2:
 		_river.global_position = _river.global_position.lerp(_closest_on_polyline(lp, Layout.RIVER), clampf(delta * 4.0, 0.0, 1.0))
-		_river.volume_db = 2.0 + (-8.0 if indoors else 0.0)
 	if _lake and is_instance_valid(_lake):
 		var c: Vector3 = Layout.LAKE.center
 		var r: float = Layout.LAKE.radius
@@ -247,7 +296,7 @@ func _process(delta: float) -> void:
 		var shore := c + (dir.normalized() * r if dir.length() > 0.1 else Vector3(r, 0, 0))
 		shore.y = Layout.WATER_Y
 		_lake.global_position = shore
-		_lake.volume_db = 1.0 + (-8.0 if indoors else 0.0)
+	_mix_water(lp, indoors)
 
 	# --- little positional life (only outdoors)
 	if not indoors and not cave:
