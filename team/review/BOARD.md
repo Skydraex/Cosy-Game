@@ -196,3 +196,4 @@ crops/fish/bars, fountain water. REJECTED: faces (round 4: eyes/mouth/brows/hair
 | Emotes r89 fixes | emotes | **8/9 APPROVED (r91)**; Point near (hair hides face, hand off-frame) | r91_emotes_r89_strips_0.png | with Point, all 19 approved |
 | Housing showcases v2 | housing | **APPROVED, owner-showable (r91)** | r91_housing_showcases_v2.png | terrarium flowers, dull fish |
 | Fishing keepsakes v2 | fishing | 5/7 APPROVED; sailboat + spectacles REJECTED (brick texture) | r91_fishing_keepsakes_v2.png | — |
+| Emote Peace + Heart | emotes | **APPROVALS WITHDRAWN (r92)**: peace shows back of hand (UK V-sign insult); heart forms no heart | r92_emote_peace_hold.png, r92_emote_heart_hold.png | owner caught both |
