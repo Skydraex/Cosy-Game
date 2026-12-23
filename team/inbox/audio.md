@@ -90,3 +90,7 @@ feel free to drop your night owl call to ~1 per 80–120 s).
 ## [from interiors] 2026-12-20 v13 interiors: sounds wanted
 Emitters I call if they exist (silent otherwise): "forge" (roaring coals), "anvil" (hammer ring, played on craft), "tavern" (low
 murmur, scaled by villagers present), "kitchen" (simmer), plus one-shots "dice_roll", "repair", "door_bell" (shop doors).
+
+## [from skillfeel] 2026-12-23 SPEC v31: optional "sprint_breath" cue
+Player now plays `Sfx.play("sprint_breath", head, -10 dB)` once when a long unbroken sprint (13 s) starts easing back to a jog.
+It is silent until you map "sprint_breath" in sound_bank.gd: one soft, short exhale (not panting, not gendered), please.
