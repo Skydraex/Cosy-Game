@@ -392,17 +392,12 @@ def build_terrarium_small():
     for k in range(7):
         x, z = rnd.uniform(x0 + 0.06, x1 - 0.06), rnd.uniform(z0 + 0.05, z1 - 0.05)
         r = rnd.uniform(0.04, 0.07)
-        p.add(blob((x, top(x, z) + r * 0.2, z), (r, r * 0.45, r * 0.9), 1, 0.2, rnd.randint(0, 999)), rgb(rnd.choice(["#7fa35a", "#8fb556", "#6f9a4a"])), mat="hs_main", jitter=0.06)
+        p.add(blob((x, top(x, z) + r * 0.2, z), (r, r * 0.45, r * 0.9), 2, 0.12, rnd.randint(0, 999)), rgb(rnd.choice(["#7fa35a", "#8fb556", "#6f9a4a"])), mat="hs_main", jitter=0.06, sharp=75)
     br = [(x0 + 0.05, top(x0 + 0.05, -0.08) + 0.01, -0.08), (-0.05, B + 0.2, -0.04), (0.12, B + 0.28, 0.0), (x1 - 0.06, B + 0.34, 0.04)]
     p.add(tube(br, [0.018, 0.014, 0.011, 0.008], 6, True), rgb("#7a5a3c"), mat="hs_wood", jitter=0.0)
     p.add(tube([(-0.05, B + 0.2, -0.04), (-0.08, B + 0.31, -0.08)], [0.009, 0.005], 5, True), rgb("#7a5a3c"), mat="hs_wood", jitter=0.0)
-    p.add(blob((0.12, B + 0.293, 0.0), (0.03, 0.012, 0.02), 1, 0.2, 3), rgb("#8fb556"), mat="hs_main", jitter=0.0)    # moss on the branch
-    for (x, z) in ((-0.18, -0.12), (0.17, -0.12)):
-        for k in range(6):            # little fern
-            a = 2 * math.pi * k / 6 + rnd.random() * 0.4
-            p.add(leaf_blade(x, top(x, z), z, a, 0.14, 0.025, rnd), rgb(rnd.choice(LEAF)), mat="hs_main", jitter=0.06, sharp=80)
-    for (x, z, c) in ((-0.06, 0.1, "#f2a7b8"), (0.08, 0.12, "#f7d36b"), (0.18, 0.05, "#b9a6e8"), (-0.17, 0.06, "#fff6ea")):
-        flower(p, x, top(x, z), z, rnd, c, 0.9)
+    p.add(blob((0.12, B + 0.293, 0.0), (0.03, 0.012, 0.02), 2, 0.12, 3), rgb("#8fb556"), mat="hs_main", jitter=0.0, sharp=75)    # moss on the branch
+    # ferns + flowers: terrarium_small_flora.glb (Lookdev flower cards, build_showcase_flora.py), instanced by housing_showcase.gd
     glass_case(p, x0, x1, B + 0.06, B + wall, z0, z1, roof=rise)
     EMPTIES[p.name] = [("Inner", (0, B + 0.08 + (wall - 0.1) / 2, 0), (sx / 2 - 0.06, (wall - 0.1) / 2, sz / 2 - 0.05))]
     return p

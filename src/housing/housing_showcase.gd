@@ -12,7 +12,7 @@ extends Node3D
 const VARIANTS := {
 	# box: outer size of the case; inner: AABB the creatures use (local); stand: height of the cabinet / plinth
 	"aquarium_tabletop": {"kind": "fish", "stand": 0.74, "case": Vector3(0.62, 0.44, 0.38), "fish_len": 0.11, "near": 9.0},
-	"aquarium_large": {"kind": "fish", "stand": 0.68, "case": Vector3(1.74, 0.82, 0.52), "fish_len": 0.2, "near": 12.0},
+	"aquarium_large": {"kind": "fish", "stand": 0.68, "case": Vector3(1.74, 0.82, 0.52), "fish_len": 0.27, "near": 12.0},   # AD r91: fish read small at 0.2
 	"aquarium_grand": {"kind": "fish", "stand": 0.5, "case": Vector3(3.7, 1.8, 1.3), "fish_len": 0.36, "near": 20.0},
 	"terrarium_small": {"kind": "bug", "stand": 0.7, "case": Vector3(0.56, 0.6, 0.4), "bug_len": 0.07, "near": 9.0},
 	"bug_house": {"kind": "bug", "stand": 0.0, "case": Vector3(4.0, 2.7, 3.0), "bug_len": 0.16, "near": 20.0},

@@ -396,15 +396,15 @@ def lost_pips_sailboat():
                 sail.faces.new((vid[(i + 1, j)], vid[(i + 1, j + 1)], vid[(i, j + 1)]))
     back = sail.copy()
     bmesh.ops.reverse_faces(back, faces=back.faces[:])
-    m.add(sail, "cloth_cream", surf="cloth", sharp=85)
-    m.add(back, "cloth_cream", surf="cloth", sharp=85)
+    m.add(sail, "cloth_cream", surf="smooth", sharp=85)       # plain cream linen (the "cloth" tile read as brick at this scale)
+    m.add(back, "cloth_cream", surf="smooth", sharp=85)
     for (a_, b_) in (((0, 0), (1, 0)), ((1, 0), (0, 1)), ((0, 1), (0, 0))):    # hems
         pts = [sail_pt(a_[0] + (b_[0] - a_[0]) * t, a_[1] + (b_[1] - a_[1]) * t) for t in [k / 12 for k in range(13)]]
-        m.add(tube([tuple(p) for p in pts], radius=0.0012, segs=6, closed_ends=False), "cloth_red", surf="cloth", grad=False, sharp=80)
+        m.add(tube([tuple(p) for p in pts], radius=0.0012, segs=6, closed_ends=False), "cloth_red", surf="smooth", grad=False, sharp=80)
     pts = [sail_pt(0.5 * t, 0.45 * (1 - t)) for t in [k / 10 for k in range(11)]]
     m.add(tube([tuple(p + Vector((-0.0004, 0, 0))) for p in pts], radius=0.0005, segs=5, closed_ends=False), "tag_cream", grad=False, sharp=80)  # seam
     pen = flat_shape([(0, 0), (0, 0.02), (0.032, 0.008)], thick=0.0012, loc=(0, 0.01, Hh + 0.155), rot=(90, 0, 90))
-    m.add(pen, "cloth_red", surf="cloth", grad=False, sharp=60)
+    m.add(pen, "cloth_red", surf="smooth", grad=False, sharp=60)
     m.add(tube([(0, L / 2 - 0.012, Hh + 0.004), (0.006, L / 2 + 0.006, Hh - 0.003), (0.006, L / 2 + 0.024, Hh - 0.018), (-0.004, L / 2 + 0.02, Hh - 0.026)],
                radius=0.0011, segs=6), "rope", grad=False, sharp=80)
     return centre(m)
@@ -489,14 +489,14 @@ def lost_orrins_spectacles():
     m = Model("lost_orrins_spectacles")
     L, W, H = 0.13, 0.05, 0.018
     m.add(box(W, L, H, bevel=0.014, seg=5, base=True), "boot_leather", surf="leather", sharp=70)
-    m.add(box(W - 0.008, L - 0.008, 0.003, bevel=0.0018, seg=3, loc=(0, 0, H - 0.002)), "cloth_purple", surf="cloth", sharp=70)
+    m.add(box(W - 0.008, L - 0.008, 0.003, bevel=0.0018, seg=3, loc=(0, 0, H - 0.002)), "cloth_purple", surf="smooth", sharp=70)   # velvet
     lid = box(W, L, H * 0.8, bevel=0.012, seg=5)
     xf(lid, loc=(W / 2, 0, 0))
     xf(lid, rot=(0, -100, 0), loc=(-W / 2, 0, H))
     m.add(lid, "boot_leather", surf="leather", sharp=70)
     lin_ = box(0.003, L - 0.008, W - 0.008, bevel=0.0014, seg=3)
     xf(lin_, loc=(-W / 2 + 0.0045 + 0.0055, 0, H + W / 2 - 0.004))
-    m.add(lin_, "cloth_purple", surf="cloth", sharp=70)
+    m.add(lin_, "cloth_purple", surf="smooth", sharp=70)
     m.add(cyl(0.0025, 0.0025, L * 0.8, segs=16, loc=(-W / 2, -L * 0.4, H), rot=(-90, 0, 0)), "brass", mat="metal", surf="metal", grad=False, sharp=80)
     m.add(box(0.008, 0.012, 0.004, bevel=0.0012, seg=3, loc=(W / 2, 0, H - 0.003)), "brass", mat="metal", surf="metal", grad=False, sharp=70)
     zg = H + 0.003
