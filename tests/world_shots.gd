@@ -58,7 +58,7 @@ func _run() -> void:
 		"gp_tavern": [tdoor + (Vector3.ZERO - tdoor).normalized() * 6.0, tdoor, 10.5],
 		"gp_meadow": [Vector3(66, 0, 38), Vector3(100, 0, 90), 12.0],
 		"gp_lake": [Vector3(-90, 0, 86), Vector3(-125, 0, 115), 16.5],
-		"gp_orchard": [Vector3(-52, 0, 14), Vector3(-70, 0, 30), 15.0],
+		"gp_orchard": [Vector3(-61.0, 0, 42.0), Vector3(-71.0, 0, 28.0), 15.0],
 		"gp_green": [Vector3(6, 0, 52), Vector3(15, 0, 70), 11.0],
 		"gp_south": [Vector3(-6.5, 0, 44), Vector3(0, 0, 0), 16.0],
 	}

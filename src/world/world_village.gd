@@ -887,6 +887,13 @@ func _plaza_foreground() -> void:
 		decor("bush_flowering" if pp.x < bp.x else "bush_hydrangea", pp, _rng.randf() * TAU, true, null, 0.8)     # (the pink pot read as a cactus)
 		_take(pp, 0.5)
 	print_verbose("[village] plaza foreground vignette at ", bp)
+	# reverse angle (dais frame, AD r73): a bench and planter group on the north-east cobbles, bottom left of that frame
+	var db := Vector3(-6.6, 0, -8.6)
+	decor("bench", db, face_yaw(db, Vector3.ZERO), true)
+	_take(db, 1.1)
+	for q in [[Vector3(-8.4, 0, -7.4), "urn_planter"], [Vector3(-5.0, 0, -9.8), "bush_flowering"]]:
+		decor(q[1], q[0], _rng.randf() * TAU, true)
+		_take(q[0], 0.6)
 
 func _topiary_kind(kind: String, p: Vector3, s: float) -> void:
 	if decor(kind, p, _rng.randf() * TAU, true, null, s) == null:

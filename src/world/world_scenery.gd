@@ -823,7 +823,8 @@ func _decor_tree(px: float, pz: float, species: String, big := 1.0) -> bool:
 	var y := gen.height_at(px, pz) - 0.1
 	var xf := Transform3D(Basis(Vector3.UP, _rng.randf() * TAU).scaled(Vector3(s, s * _rng.randf_range(0.92, 1.12), s)), Vector3(px, y, pz))
 	for i in parts.size():
-		_add_inst("lt:%s:%d" % [species, i], parts[i][0], null, xf * (parts[i][1] as Transform3D), Color(1, 1, 1, 1), 0.0, true)
+		_add_inst("lt:%s:%d" % [species, i], parts[i][0], null, xf * (parts[i][1] as Transform3D), Color(1, 1, 1, 1),
+			260.0 if species != "scenery_fir" else 340.0, true, 32.0 if Vector2(px, pz).length() < 90.0 else BATCH_CELL)   # Lookdev: fades + LOD per smaller batch near the village
 	spawns.occupy(px, y, pz, 3.6)
 	_add_cylinder(Vector3(px, y, pz), 0.7 * s, 5.0)
 	return true
