@@ -25,6 +25,10 @@ func _init() -> void:
 		var ap := CharacterModel.sanitize({cat if cat != "bottom" else "legs": id})
 		if String(ap.get(cat if cat != "bottom" else "legs", "")) != id:
 			print("HIDDEN FAIL a saved look loses ", id, " (got ", ap.get(cat), ")"); fails += 1
+		for b in ["slim", "sturdy_m"]:          # the model's own lookup (what is actually drawn)
+			var mp: String = CharacterModel._v2_part_path(cat if cat != "bottom" else "legs", id, b)
+			if not mp.ends_with("/" + fb + ".glb"):
+				print("HIDDEN FAIL model draws ", mp, " for ", id, " on ", b); fails += 1
 		print("HIDDEN ", k, " -> ", fb)
 	print("HIDDEN ok" if fails == 0 else "HIDDEN FAIL")
 	quit(1 if fails else 0)

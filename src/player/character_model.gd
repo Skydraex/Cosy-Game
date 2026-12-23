@@ -499,10 +499,10 @@ static func _charart_path_for(category: String, id: String, build: String) -> St
 
 ## v2 part file for a build: v2/<slot>/<build>/<id>.glb if that variant exists, else v2/<slot>/<id>.glb.
 static func _v2_part_path(category: String, id: String, build: String) -> String:
+	if not Wardrobe.entry(category, id).is_empty():
+		return Wardrobe.path_for(category, id, build)      # wardrobe: never a mesh fitted to another build's skeleton (a hidden piece -> its fallback)
 	var base := _charart_path(category, id)
 	if base == "": return ""
-	if not Wardrobe.entry(category, id).is_empty():
-		return Wardrobe.path_for(category, id, build)      # wardrobe: never a mesh fitted to another build's skeleton
 	var variant := base.get_base_dir() + "/" + build + "/" + base.get_file()
 	return variant if ResourceLoader.exists(variant) else base
 
