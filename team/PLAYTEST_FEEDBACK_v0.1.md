@@ -155,3 +155,9 @@ Screenshot: team/review/owner_P59_village_dog.png
 - P69 ANIMATION: "the animations need a hell of a lot more polish". Emotes (clap, sit, think and others) look really weird and need a massive overhaul, both the animation and the icons.
 - P70 STICKERS: overall quality is poor and needs a massive overhaul. The "come here" pointing finger looks weird: remove it or rethink it.
 Owner: "Everything kind of needs more polish." Polish is the priority theme going forward.
+
+## P71 (owner, 23 Dec 12:30) Player-house lighting at night
+- Inside your own house at night it's far too bright. The corner lamp and every placeable light decor blast a big area.
+- Make every placeable light a cozy, warm ambient light: small range (about 3–5 m), soft falloff, modest energy, warm colour, optional soft shadow on High+. Several lamps should build a cozy room, never floodlight it.
+- Every light decor can be toggled on/off with interact (E), with a soft click sound and a fade of about 0.3 s. The state is saved per light and synced to visitors. Optional later: a dimmer and colour temperature.
+- Check v26 indoor exposure (+12%) and the indoor GI with lamps off: a room at night with all lamps off should be dim and moody but navigable (moonlight through the windows).
