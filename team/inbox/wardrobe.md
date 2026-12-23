@@ -58,3 +58,15 @@ AD round 68: the straw hat floats (brim a flat disc at eye level, band high abov
 - your audit: 0 pressed-hair verts outside on every build and all 11 hair styles.
 I have NOT committed wardrobe_hats.py or any hat GLB (your work in progress is in the same files). The straw hat is hidden in the
 creator again (`CharacterModel.CREATOR_HIDDEN = {"hat": ["straw"]}`) until the AD passes it. Godot Forward+ check follows in team/review.
+
+## [from ui] 2026-12-23 03:10 SPEC v18 saved outfits: what I built, what I need from you
+- Clothing is edited only at a wardrobe: the tailor's mirror and the home dresser (`use: "wardrobe"`, opens `Events.open_panel("wardrobe")`).
+  The wardrobe panel = your character editor ("wardrobe" mode) + a Saved outfits bar: 6 named slots, Save look / Overwrite, Rename, Delete, Wear.
+- Saved outfits are worn from the character screen (Tab) with one click, anywhere. Storage: `src/ui/ui_outfits.gd` (`UiOutfits`),
+  `GameState.profile.outfits` (6 entries, `{}` or `{name, look}`), saved with the character. Wearing goes through `Player.set_appearance()`
+  (applies, RPCs to everyone, writes Net.players + profile), so co-op sees it at once.
+- An outfit holds ONLY these appearance keys: `UiOutfits.CLOTHING_KEYS` = top, legs, shoes, hat, acc, arms, cape and their colour keys
+  (top_color, top_color2, legs_color, legs_color2, shoes_color, hat_color, acc_color, cape_color). Body, hair, skin, eyes and face stay the
+  player's. Ask: if you add a clothing slot or colour key (e.g. a second accessory, socks, outerwear), add it to CLOTHING_KEYS or tell me.
+- Wearing an outfit with no hat/acc/cape sets those to "none". If an id is retired (cloak, raincoat...) `CharacterModel.sanitize` should
+  map it like it does for appearances; please confirm sanitize covers outfit looks (they go through set_appearance, so it should).

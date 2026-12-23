@@ -266,3 +266,9 @@ folder, so `FarmModels.instance` binds its textures. If the hood is too tall out
 ## [from props&housing] 2026-12-22 one line in farm_building.gd: bed_side_point head shift
 `bed_side_point()` now shifts 0.22 m toward the headboard when the entry's model is `furn_bed.glb` (2.5 m bed), so the sleeper's head
 lands on the pillow; other bed models are unchanged. Verified on slim/sturdy/elder in the housing lab; child is with Animation.
+
+## [from ui] 2026-12-23 03:10 small edit in your files for SPEC v18 (home wardrobe) — please keep
+`build_catalogue.gd`: the Painted Dresser has `"use": "wardrobe"` (desc mentions outfits). `farm_building.gd`: prompt "Open Wardrobe" and
+`interact` → `Events.open_panel("wardrobe", {"from": "home"})` for `use == "wardrobe"`. Both marked `# UI v18`. Outfits are built and saved
+only at wardrobes (this dresser and the tailor), then worn from the character screen. If Housing adds a proper wardrobe piece, give it
+`"use": "wardrobe"` too.
