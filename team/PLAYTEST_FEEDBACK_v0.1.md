@@ -97,3 +97,13 @@ Acceptance: every top × outer layer combination on all 6 bodies is checked in a
 - Owner asks whether it happens elsewhere. Sweep every building with an open doorway, archway or bay.
 Owners: Performance (WorldPerf, occluders, cache), Lookdev (the P48 bay geometry), Skill-feel/Player camera (the fade rule).
 Acceptance: a new test walks into every open bay or archway, turns the camera 360° and asserts that no exterior prop within 40 m stops drawing and the player is never hidden while the camera is more than 0.6 m from the player.
+
+## P51 (owner, v0.2.2, 23 Dec 12:13) Seats in the player house
+- While sitting on the house chair you can still move with WASD and float around in the sitting pose. Movement input must be locked while seated; any movement key stands you up cleanly first.
+- You sit hovering off the edge of the chair instead of in the middle. EVERY seat (chairs, stools, benches, sofas, tavern and dice stools) must snap you to its seat anchor: centred on the seat, facing forward, hips on the cushion height. Likely cause: the v24 starter props became Farm buildings, and the seat points no longer line up with the moved or rotated mesh.
+## P52 (owner) Bed
+- Lying down on the bed is diagonal. You must lie centred along the bed's long axis, with your head on the pillow, for every bed and in any rotation.
+## P53 (owner) Lamp + general texturing
+- The house's corner floor lamp has no top (an open shade seen from above) and the bulb looks like it's floating. Close the shade, add a cap and a bulb socket, and add a fitting.
+- Owner: "we need to work on texturing as well". Schedule a furniture and props art-quality pass: closed meshes, nothing floating, proper materials, and check every piece from above and below.
+Acceptance P51/P52: a test sits on every seat type and lies on every bed in 4 rotations, asserting hips within 5 cm of the anchor, facing within 5°, no movement while seated or lying, and a clean stand-up.
