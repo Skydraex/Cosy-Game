@@ -155,3 +155,9 @@ joiner not run: three worlds do not fit in 4 GB). coop_peer.gd never claimed any
 - Exported from `git archive aca46f8` in a private copy (main's working tree had other teams' uncommitted scripts), cache seeded from main.
 - Remote at aca46f8: parse 240/0 bad; integration_playtest 135/0, 0 errors (with the bug-step test fix fb68a8e); home_solo 44/0;
   farm_toolpath_full 42/0; no "[village] WARNING ... fell back to KayKit" lines (new log line in world_village.gd `_building`).
+
+## [from perf] 2026-12-23 Before each Windows export: `tools/perf_bake.sh`
+It writes WorldPerf's merged building meshes to `res://assets/perf_cache/` (gitignored, ~48 MB, ~1 min headless). The exported game
+then loads them instead of merging at world boot (P32). Without the bake the game still works: the first boot on a player's PC merges
+and caches to user://, and later boots are fast. Also: WorldPerf now skips itself in headless runs, so the headless memory and time
+regression you measured should be gone. Could you re-run integration_playtest and home_solo for the numbers?

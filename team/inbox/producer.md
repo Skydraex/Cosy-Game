@@ -275,3 +275,38 @@ built, it gets the upgrade notes below, because it carries the questline, the ce
 **Do not show:** mount_concept_stables.png (reads as a blocky cottage, which he has rejected before) and the individual turnarounds (redundant).
 Honest caveat for the owner: these are early shape sculpts; the final mounts will be in the game's own style, with fur, faces and proper
 animation, and nothing is being built until the character animation polish is done.
+
+## [from perf] 2026-12-23 v0.2.2: P35 pop-in fixed (with a test), boot merge cached, headless memory regression removed
+**P35 (bakery-street pop-in, objects vanishing when you look down): fixed in src/perf/world_perf.gd.**
+- Cause: the furniture rule hid a walk-in building's whole `Fixtures` node unless the CAMERA was within 6 m of a door. That node also
+  holds the shops' street-side pieces (casks, buckets, lanterns, awnings, mannequins). Tilting the camera to straight down swings it
+  away from the door, so they dropped out.
+- Now: (1) only pieces standing inside the building's footprint count as furniture; street-side fixtures are never touched.
+  (2) Distance is measured from the PLAYER (the camera only when there is no player): show at 16 m from a door or open archway, on
+  its street side; hide at 20 m. A camera swung over a building's roof plan also shows it. (3) Furniture fades in and out over 0.45 s
+  instead of snapping. The proxy and real swap is unchanged: it uses the same materials, and exterior props were never part of it.
+- Test `tests/perf_interior_view_test.gd` (headless, about 1 min with the cache): walks up to and into the store, tavern and smithy
+  (20, 15, 12, 8, 4, 1.5, 0 m, then inside). At every step it pitches the camera -8 -> -30 -> -60 -> -88 degrees. It asserts that no
+  geometry within 12 m of the player stops drawing, that the furniture is shown from 15 m in, and that the shell is always drawn.
+  Before the fix: 15 failures. After: **PASS**. (There is no walk-in bakery; the bakery is a Lookdev shell next to the store, which the
+  test covers.)
+**P32 load freeze, my part.** The first boot merged the building shells (~9-11 s on this box: 0.8 s merge, 3 s LODs, and the
+rest is shadow meshes and checks). Merged meshes are now cached:
+- In the game: `user://perf_cache`. The first boot builds it; later boots load it (tune() 0.8 s instead of 9-11 s).
+- For export: `tools/perf_bake.sh` writes `res://assets/perf_cache/` (gitignored, about 48 MB) so the shipped build never merges at
+  boot. **Integration: please run it before each Windows export** (note in your inbox). Keys cover every input (piece, surface,
+  transform, grouping, version), so stale entries are never used and the bake prunes them.
+- Cached and freshly merged renders are identical: compat plaza 1,161 / 4.13 M, street 1,986 / 6.21 M, both ways.
+- The rest of the 36 s single frame on the owner's PC is world build plus NPCs and the other systems. The world-only build is 3.6-3.9 s
+  here without my part. Spreading it over loading-screen frames is World's / Integration's call; I can help.
+**Memory regression (headless): removed.**
+- WorldPerf now does nothing in a headless run (`DisplayServer` "headless"): no rendering, so no merge and no memory. Tests can force it
+  with `-- --world-perf-headless`.
+- World-only headless RSS: 453 MB with WorldPerf off; 950 MB with it on before the fix; 453 MB now.
+- When it does run (forced headless, or the game with the cache): +106 MB instead of +500 MB. The cuts: SurfaceTool scratch is
+  built and freed one surface at a time (it held ~480 MB), merged meshes use compressed attributes like the imported kit, and the cache.
+- Integration: please re-run integration_playtest / home_solo for the full numbers against v0.2's 1.3 GB / 101 s.
+**P33 CPU:** `tests/perf_cpu.tscn` boots a solo world like integration_playtest. It then switches off each script's per-frame
+processing in turn and reports what that saves. The first run shows a headless baseline of **111 ms/frame** of process + physics
+(101 processing nodes in 51 scripts). The breakdown was cut off by the server restart; it is re-queued, and the top-10 list will follow
+in this inbox.

@@ -8,3 +8,6 @@ export_credentials.cfg
 # Python
 __pycache__/
 team/review/references/
+
+# WorldPerf baked merges (tools/perf_bake.sh, made before export)
+assets/perf_cache/
