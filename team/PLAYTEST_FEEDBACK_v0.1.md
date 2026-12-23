@@ -116,3 +116,6 @@ Acceptance P51/P52: a test sits on every seat type and lies on every bed in 4 ro
 - The owner finds the mixed furrow directions bothersome. Make all furrows run the same way: aligned to the plot grid, or to one world axis per plot, consistently. Alternatively, remove the lines. Preference: aligned.
 ## P57 (owner) Build-mode Move: hard to tell what you're moving
 - In the build menu's move-objects mode it's hard to see which object is selected. The owner wants Move on CTRL: hold or press CTRL to show a centre-screen reticle, and point it directly at the object to move. Highlight the targeted object (outline + name tooltip) before picking it up, and show a clear placement ghost while moving. Keep Z for grid/free and R for rotate. Update the key hints and the controls panel.
+
+## P58 (owner, v0.2.2, 23 Dec 12:17) Rowan Birchwell (carpenter) hammers thin air
+- His work loop swings a hammer at nothing. Every villager job animation must have its prop target in place: a workbench, plank or anvil at the hammer's contact point, aligned to the work spot after the 800 m resize and the P48 workshop changes. Audit all job loops (smith, baker, carpenter, fisher, gardener and so on): the tool contact meets a real surface, and the villager stands at the station facing it.
