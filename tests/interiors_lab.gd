@@ -67,12 +67,13 @@ func _ready() -> void:
 	get_tree().quit(1 if fails > 0 else 0)
 
 func _stand_in() -> Node3D:
-	var holder := Node3D.new()
+	var holder: Node3D = load("res://tests/interiors_standin.gd").new()
 	holder.name = "StandIn"
 	holder.add_to_group("local_player")
 	holder.add_to_group("player")
 	var m := CharacterModel.new()
 	holder.add_child(m)
+	holder.set("model", m)
 	m.set_appearance(CharacterModel.default_appearance())
 	m.play("Idle", true)
 	return holder
@@ -383,6 +384,28 @@ func _logic_dice() -> void:
 		if g2.ai_wants_roll(): g2.roll()
 		else: g2.bank()
 	ok(g2.is_over(), "an AI game finishes (%d steps)" % steps)
+	# AD r80: the seated table cameras look back across the table at the player's face, and reactions drive the seat lean
+	var seat := Vector3(0.7, 0, 1.35)
+	var tbl := Vector3(0.7, 0, 0.3)
+	for v in mgr.TABLE_CAMS.size():
+		var cx: Array = mgr.table_cam_xf(tbl, seat, v)
+		var xf: Transform3D = cx[0]
+		var to_face := (seat + Vector3(0, 1.1, 0)) - xf.origin
+		var fwd := -xf.basis.z
+		ok(xf.origin.distance_to(seat) > tbl.distance_to(seat) + 0.5, "table cam %d sits across the table from the player" % v)
+		ok(rad_to_deg(fwd.angle_to(to_face)) < 26.0, "table cam %d has the player's face in view" % v)
+	var old_pos := me.global_position
+	var old_rot := me.global_rotation
+	me.call("sit_on_seat", old_pos, old_pos + Vector3(0, 0, -1))
+	mgr.player_table_react("roll")
+	ok(float(me.get("seat_lean")) > 0.05, "seated player leans in on a roll")
+	mgr.player_table_react("gust")
+	ok(float(me.get("seat_lean")) > 0.03, "seated player slumps on a gust")
+	mgr._end_table_pose(me)
+	me.call("_stand_up")
+	ok(float(me.get("seat_lean")) == 0.0 and not bool(me.call("is_sitting")), "standing up clears the table pose")
+	me.global_position = old_pos
+	me.global_rotation = old_rot
 
 # ------------------------------------------------------------------ shots
 func snap(name: String) -> void:
@@ -517,46 +540,49 @@ func _extras() -> void:
 	var layer := CanvasLayer.new()
 	layer.layer = 20
 	wr.add_child(layer)
-	var dp: Control = load("res://src/interiors/ui/ui_dice_panel.gd").new()
-	dp.panel_name = "dice"
-	layer.add_child(dp)
-	dp.open({})
-	await _settle(1.6)
-	await snap("interiors_table_dice_start")
-	for r in 3:
-		dp._on_roll()
-		await _settle(1.2)
-		if dp.game.turn != 0: break
-	# AD r77 frames, set up so they always show the same states: a big pot (lantern lit, ghost on the score bar),
-	# a gust mid-puff (smoke, state line), and the win flourish
-	dp.game.turn = 0
-	dp.game.players[0].score = 18
-	dp.game.players[1].score = 27
-	dp.game.pot = 22
-	dp._flame_h = 22.0
-	dp._update()
-	dp._callout("Your turn!", TableUi.EMBER)
-	await _settle(1.0)
-	await snap("interiors_table_dice_flame")
-	dp.game.pot = 0
-	dp._flame_h = 0.0
-	dp._puff_level = 0.75
-	dp._puff = 0.55
-	dp._update()
-	dp._callout("Gust!", TableUi.GUST)
-	await _settle(0.12)
-	await snap("interiors_table_dice_gust")
-	dp._puff = 0.0
-	dp.game.players[0].score = 42
-	dp.game.pot = 9
-	dp._flame_h = 9.0
-	dp._update()
-	dp._do_bank()
-	await _settle(0.45)
-	await snap("interiors_table_dice_win")
-	dp.queue_free()
-	mgr.dice_sit(false)
-	await _settle(0.9)
+	# AD r80: the seated player seen from across the table (three candidate camera angles, suffix _v0.._v2), forearms on
+	# the table, reacting: lean in on a roll, shrug and slump on a Gust, cheer on the win. Game states are set so every
+	# frame shows the same thing (lit pot with the bank preview, a gust puff, the win flourish).
+	for variant in [0]:     # r80 pick: 0 (1 put a villager's shoulder in the corner; 2 sat higher and flatter)
+		mgr.table_cam_variant = variant
+		var sfx := ""
+		var dp: Control = load("res://src/interiors/ui/ui_dice_panel.gd").new()
+		dp.panel_name = "dice"
+		layer.add_child(dp)
+		dp.open({})
+		await _settle(1.6)
+		await snap("interiors_table_dice_start" + sfx)
+		dp.game.turn = 0
+		dp.game.players[0].score = 18
+		dp.game.players[1].score = 27
+		dp.game.pot = 22
+		dp._flame_h = 22.0
+		dp._update()
+		dp._callout("Your turn!", TableUi.EMBER)
+		mgr.player_table_react("roll")
+		await _settle(0.3)
+		await snap("interiors_table_dice_flame" + sfx)
+		dp.game.pot = 0
+		dp._flame_h = 0.0
+		dp._update()
+		mgr.player_table_react("gust")
+		await _settle(0.15)
+		dp._puff_level = 0.75
+		dp._puff = 0.7
+		dp._callout("Gust!", TableUi.GUST)
+		await _settle(0.05)
+		await snap("interiors_table_dice_gust" + sfx)
+		dp._puff = 0.0
+		dp.game.players[0].score = 42
+		dp.game.pot = 9
+		dp._flame_h = 9.0
+		dp._update()
+		dp._do_bank()
+		await _settle(0.3)
+		await snap("interiors_table_dice_win" + sfx)
+		dp.queue_free()
+		mgr.dice_sit(false)
+		await _settle(0.9)
 	# Lantern Pairs at the west trestle table: the player on one bench, Juniper opposite
 	var s5: Array = wm["tavern_seat_5"]
 	var s6: Array = wm["tavern_seat_6"]
