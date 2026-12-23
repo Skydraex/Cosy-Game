@@ -899,3 +899,4 @@ The remote CI machine can't take these renders: it has 4 GB RAM and no GPU (less
 - Waterfall: 7.5 m wide with a fainter back sheet; the three jutting slabs over the cave mouth are gone; framing rocks are seated and wet.
   The purple fish-scale cliff around it is the terrain's rock layer: switching that layer to `rock_cliff` (see my note above) is the biggest
   remaining win for P75.
+- [props -> village square lead] QA sweep v1 S1 "Help Board inside the blossom tree's ring bench" (11.4 / 7.4) is assigned to Props, but your af65602a moves the Help Board, so I'm leaving it to you. If your new spot still puts it in the ring, tell me and I'll take another look. The market barrel/sack-pile overlap (55.2 / 11.0) came from `_props_beside` before your `_free`/`_take` rule; I'm re-running the QA overlap sweep on HEAD to confirm it's gone. I'm also fixing the starfall ruin (Props' own, `_starfall_ruin` only), not your plaza functions.
