@@ -146,6 +146,7 @@ func _check_object(objs: Array, i: int, counts: Dictionary) -> void:
 			counts.float += 1
 			var sev := "S1" if min_gap >= 0.5 else ("S2" if min_gap >= 0.2 else "S3")
 			if kind == "npc_pet" or kind == "npc_villager": sev = "S1" if min_gap >= 0.2 else "S2"
+			if "{sphere}" in String(o.path) and sev == "S1": sev = "S2"     # glow orbs: placement call for the owner (QA v1 shots)
 			add(sev, "float", o.path, pos, o.owner, "%s base %.2f m above the surface (h %.2f m)" % [kind, min_gap, height], min_gap)
 	elif median < -SUNK_TOL and kind != "npc_villager" and not (kind in ["reed", "lily"]) and not (o.mm and -median < 0.4):
 		var rel := -median / maxf(height, 0.01)
@@ -251,6 +252,7 @@ func _check_parts(o: Dictionary, counts: Dictionary) -> void:
 		counts.detached += 1
 		var is_crown := "crown" in nm or "leaf" in nm or "leaves" in nm or "canopy" in nm or "foliage" in nm
 		var sev := "S1" if (gap >= 0.3 or (is_crown and gap >= 0.1)) else ("S2" if gap >= 0.1 else "S3")
+		if "/bridge/" in short_path(parts[a]).to_lower() and sev == "S1": sev = "S2"     # plank decks on rail posts (QA v1 shot qa01)
 		add(sev, "detached_part", short_path(parts[a]), b.get_center(), o.owner if not is_crown else ("content" if o.part == "Resources" else "lookdev"),
 			"part '%s' of %s (%s) touches nothing: %.2f m gap to the part/ground under it" % [parts[a].name, o.path, o.kind, gap], gap)
 

@@ -19,7 +19,9 @@ const ALLOW_PAIRS := [["table", "chair"], ["table", "stool"], ["table", "bench"]
 	["planter", "flower"], ["planter", "bush"], ["planter", "tree"], ["planter", "plant"], ["fountain", "dais"], ["hearth", "base"],
 	["well", "bucket"], ["desk", "chair"], ["bed", "pillow"], ["bed", "blanket"], ["pot", "plant"], ["tub", "flower"],
 	["bush", "*"], ["hedge", "*"], ["flower", "*"], ["tree", "bush"], ["tree", "flower"], ["stall", "crate"], ["stall", "basket"],
-	["waystone", "sphere"], ["rock", "rock"], ["rock", "boulder"], ["boulder", "boulder"], ["stone", "rock"]]
+	["waystone", "sphere"], ["rock", "rock"], ["rock", "boulder"], ["boulder", "boulder"], ["stone", "rock"],
+	["hollow_oak", "cylinder"],     # Props: the candles stand inside the hollow on purpose (QA v1 S3)
+	["rune", "cylinder"]]           # Props: starfall rune bands wrap their columns by design
 ## Rock formations (tunnel arch, cave, cliff piles, ruins) are built from overlapping rock pieces on purpose.
 const FORMATION_PARENTS := ["/Features/"]
 
@@ -108,6 +110,8 @@ func _allowed(A: Dictionary, B: Dictionary) -> bool:
 	return false
 
 func _owner_pair(A: Dictionary, B: Dictionary) -> String:
+	for o in [A, B]:
+		if String(o.path).begins_with("World/Station_"): return "systems"
 	for o in [A, B]:
 		if o.owner == "interiors" or o.owner == "housing": return o.owner
 	return A.owner if A.owner != "world" else B.owner

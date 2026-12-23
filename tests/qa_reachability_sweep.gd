@@ -185,7 +185,8 @@ func _check_target(t: Dictionary, start: Vector3, counts: Dictionary) -> void:
 	counts.unreachable += 1
 	var sev := "S1" if (t.kind in ["door", "station", "npc_villager"] or "pier" in String(t.path) or "dock" in String(t.path)) else "S2"
 	if t.kind in ["resource_node", "node_forage", "node_rock", "node_tree"]: sev = "S2"
-	if t.kind == "marker": sev = "S2" if ("pier" in String(t.path) or "bench" in String(t.path) or "seat" in String(t.path) or "lookout" in String(t.path)) else "S3"
+	if t.kind == "marker" and "pier" in String(t.path): sev = "S1"
+	elif t.kind == "marker": sev = "S2" if ("bench" in String(t.path) or "seat" in String(t.path) or "lookout" in String(t.path)) else "S3"
 	add(sev, "unreachable", String(t.path), p, _target_owner(t), "%s can't be reached on foot from the plaza (closest reachable floor %.1f m away, %s; %d cells searched)" % [t.kind, float(res[1]), String(res[2]), int(res[3])], float(res[1]))
 
 func _terrain_open_near(p: Vector3, r: float) -> bool:

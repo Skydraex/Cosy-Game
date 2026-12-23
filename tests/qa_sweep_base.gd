@@ -118,7 +118,8 @@ func owner_for(path: String, kind := "") -> String:
 			if t in k: return "lookdev"
 		return "world"
 	if "bridge" in p or "bridge" in k or "pier" in k or "dock" in k: return "world"
-	if p.begins_with("social") or p.begins_with("world/station_"): return "props"
+	if p.begins_with("world/station_"): return "systems"     # NPC work stations auto-placed at World markers (Interiors' v1 reply)
+	if p.begins_with("social"): return "props"
 	if "tree" in k or "crown" in k or "waterfall" in p or "waterfall" in k: return "lookdev"
 	if "/features" in p: return "world"
 	if "boulder" in k or "rock" in k or "cliff" in k or "pier" in p or "dock" in p or "terrain" in p or "scatter" in k: return "world"
