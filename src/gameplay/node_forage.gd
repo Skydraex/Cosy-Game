@@ -17,6 +17,8 @@ func _build_visual() -> void:
 	if m:
 		m.scale *= s
 		m.rotation.y = rng.randf() * TAU
+		strip_ground_cards(m)              # P74: the world's own grass is the base, not a baked grass card
+		m.position.y -= 0.02               # seated a touch into the terrain grass
 		visual.add_child(m)
 	GameplayAssets.lookdev(visual)
 	if def.has("glow"):
@@ -91,17 +93,27 @@ func _on_hit_fx(player, _local: bool) -> void:
 	_bend_tw.tween_method(set_bend, 0.30, 0.0, 0.16).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)     # released: back upright
 	Sfx.play("leaf_rustle", p)
 
-## Picked: the patch looks picked-over (smaller) but others can still take their share.
+## P73: picking takes the whole plant. For whoever picked it, it pops out at once (pluck VFX + sound); players who
+## haven't picked it yet still see it for the shared harvest window (SPEC v5), then it's gone for everyone and
+## regrows later through the normal respawn timer (like trees and rocks). Berry bushes swap to the empty bush.
+var _popped := false
+
 func _on_grace_fx(instant: bool, _peer: int) -> void:
-	var picked := _base_scale * Vector3(0.82, 0.7, 0.82)
-	if instant:
-		visual.scale = picked
-		return
-	var tw := create_tween()
-	tw.tween_interval(0.10)          # on the snap
-	tw.tween_property(visual, "scale", picked, 0.16).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	if Net.my_id() in harvested_by:
+		_pop_out(instant, 0.10)
+
+func grace_taken(peer: int) -> void:
+	super(peer)
+	if peer == Net.my_id():
+		_pop_out(false, 0.10)
 
 func _on_despawn_fx(instant: bool) -> void:
+	_pop_out(instant, 0.0)
+
+func _pop_out(instant: bool, delay: float) -> void:
+	if _popped:
+		return
+	_popped = true
 	if _empty:
 		_empty.visible = true
 		visual.visible = false
@@ -112,16 +124,65 @@ func _on_despawn_fx(instant: bool) -> void:
 	if instant:
 		visual.visible = false
 		return
+	var c: Color = def.get("fx", Color("8cc063"))
+	var p := global_position + Vector3(0, 0.3, 0)
 	var tw := create_tween()
-	tw.tween_property(visual, "scale", _base_scale * 0.01, 0.28).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN)
+	tw.tween_interval(delay)          # on the snap of the pluck
 	tw.tween_callback(func() -> void:
 		visual.visible = false
-		visual.scale = _base_scale)
+		GameplayFx.burst(p, "petals" if kind == "flower" else "leaves", c, 12, 0.8, Vector3(0, 1.6, 0), 55.0)
+		GameplayFx.burst(p, "sparkle", c.lightened(0.5), 5, 0.5)
+		Sfx.play("pickup", p, -6.0, 1.7))
 
 func _on_respawn_fx(instant: bool) -> void:
+	_popped = false
 	if _empty:
 		_empty.visible = false
 	visual.scale = _base_scale
 	visual.visible = true
 	if not instant:
 		grow_in(visual, 0.9)
+
+# ------------------------------------------------------------------ P74: no baked grass cards
+static var _strip_cache: Dictionary = {}   # mesh instance id -> Mesh (the same mesh with ground cards removed)
+
+## Removes flat, wide ground-card surfaces (a baked grass/leaf base: under 25% of the model's height and spanning at
+## least 60% of its width) from every mesh under `root`. Cached per source mesh.
+static func strip_ground_cards(root: Node) -> void:
+	if root is MeshInstance3D and (root as MeshInstance3D).mesh:
+		var mi := root as MeshInstance3D
+		var key := mi.mesh.get_instance_id()
+		if not _strip_cache.has(key):
+			_strip_cache[key] = _stripped(mi.mesh)
+		mi.mesh = _strip_cache[key]
+	for c in root.get_children():
+		strip_ground_cards(c)
+
+static func _stripped(mesh: Mesh) -> Mesh:
+	if not (mesh is ArrayMesh) or mesh.get_surface_count() < 2:
+		return mesh
+	var total := mesh.get_aabb()
+	if total.size.y < 0.01:
+		return mesh
+	var keep: Array = []
+	for i in mesh.get_surface_count():
+		var arr := mesh.surface_get_arrays(i)
+		var verts: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+		if verts.is_empty():
+			continue
+		var lo := verts[0]
+		var hi := verts[0]
+		for v in verts:
+			lo = lo.min(v)
+			hi = hi.max(v)
+		var flat := (hi.y - total.position.y) <= 0.25 * total.size.y
+		var wide := maxf(hi.x - lo.x, hi.z - lo.z) >= 0.6 * maxf(total.size.x, total.size.z)
+		if not (flat and wide):
+			keep.append(i)
+	if keep.size() == mesh.get_surface_count() or keep.is_empty():
+		return mesh
+	var out := ArrayMesh.new()
+	for i in keep:
+		out.add_surface_from_arrays(mesh.surface_get_primitive_type(i), mesh.surface_get_arrays(i))
+		out.surface_set_material(out.get_surface_count() - 1, mesh.surface_get_material(i))
+	return out

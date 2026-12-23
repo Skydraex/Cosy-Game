@@ -20,7 +20,7 @@ const FAMILIES := {
 	},
 	"mining": {
 		"kind": "rock", "name": "Skyglass Vein", "skill": "mining", "base": "rock_crystal", "tool": "pickaxe",
-		"tier": 2, "level": 4, "hp": 10.0, "xp": 95, "material": "skyglass_ore", "mat_min": 1, "mat_max": 2,
+		"tier": 2, "level": 4, "hp": 10.0, "xp": 95, "height": 0.85, "material": "skyglass_ore", "mat_min": 1, "mat_max": 2,
 		"tint": Color("b8e6ff"), "glow": Color("8fd8ff"), "vein": Color("7fd6ff"), "icon": "crystal", "tonic": "oreseeker_tonic",
 		"spots_from": ["rock_iron", "rock_copper", "rock_gold", "rock_stone"], "spots": [], "enabled": true,
 		"drops": [["stone", 1, 2, 1.0], ["iron_ore", 1, 1, 0.5]],

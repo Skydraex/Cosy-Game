@@ -14,7 +14,8 @@ const SPECIES := {
 	"jewel_beetle": {"tier": 4, "fly": false, "speed": 0.55, "flap": 0.0, "amp": 0.0, "hmin": 0.0, "hmax": 0.0, "xp": 60, "color": Color("2fbf8f"), "wing": Color("8f5fd8")},
 	"starwing": {"tier": 5, "fly": true, "speed": 1.4, "flap": 6.0, "amp": 1.0, "hmin": 1.0, "hmax": 2.8, "xp": 110, "color": Color("6b5bd8"), "wing": Color(0.75, 0.7, 1.0, 0.8), "glow": Color("b9a8ff")},
 }
-const VISUAL_SCALE := 1.6     # bugs are tiny; scale up a touch so they read at 3rd-person distance
+## P64: real-insect scale (NodeScale.BUG_SIZE); a soft glint keeps them readable instead of size.
+const NodeScale := preload("res://src/gameplay/node_scale.gd")
 
 var species := "butterfly"
 var spec: Dictionary
@@ -42,21 +43,22 @@ func _ready() -> void:
 	_model = GameplayAssets.instance(it.get("model", ""))
 	if _model == null:
 		_model = GameplayAssets.build_bug(spec.color, spec.wing)
-	_model.scale *= VISUAL_SCALE
+	var bug_size := NodeScale.fit_bug(_model, species)
 	add_child(_model)
+	NodeScale.add_glint(self, Color(spec.get("glow", spec.wing)).lightened(0.3), bug_size)
 	_wing_l = _model.find_child("WingL", true, false) as Node3D
 	_wing_r = _model.find_child("WingR", true, false) as Node3D
 	GameplayAssets.set_shadows(_model, false)
 	if spec.has("glow"):
 		var g := MeshInstance3D.new()
 		var sm := SphereMesh.new()
-		sm.radius = 0.07
-		sm.height = 0.14
+		sm.radius = bug_size * 0.3
+		sm.height = bug_size * 0.6
 		sm.radial_segments = 8
 		sm.rings = 4
 		g.mesh = sm
 		g.material_override = GameplayAssets.mat(spec.glow, 0.5, 3.0)
-		g.position = Vector3(0, 0, 0.08)
+		g.position = Vector3(0, 0, bug_size * 0.4)
 		add_child(g)
 		_light = OmniLight3D.new()
 		_light.light_color = spec.glow

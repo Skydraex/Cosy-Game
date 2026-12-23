@@ -238,6 +238,30 @@ static func run(tree: SceneTree) -> void:
 				"tonic assist puts a Skyglass Vein %.0f m away (90-140 m, outside view)" % dnew)
 			ok(not mgr.host_assist(Net.my_id(), "mining"), "no second assist while one is in reach")
 		mgr.target_override = -1
+	# ---------------------------------------------------------------- P73 forage pops out for the picker
+	var fid := ""
+	for id in res.nodes:
+		if String(res.nodes[id].kind) == "flower" and res.nodes[id].state == ResourceNode.READY:
+			fid = id
+			break
+	if fid != "":
+		var fnode = res.nodes[fid]
+		_fell(res, fid)
+		await tree.create_timer(0.3).timeout
+		ok(fnode.state == ResourceNode.GRACE and not fnode.visual.visible, "P73: picked wildflowers vanish for the picker (pluck + pop), no shrink")
+		var cards := 0
+		for c in fnode.visual.get_children():
+			if c is Node3D:
+				for mi in c.find_children("*", "MeshInstance3D", true, false):
+					cards += 0 if (mi as MeshInstance3D).mesh.get_surface_count() < 3 else 1
+		ok(cards == 0, "P74: wildflower patch has no baked grass card (2 surfaces left)")
+	# ---------------------------------------------------------------- P64 sizes in the world
+	for id in res.nodes:
+		var rn = res.nodes[id]
+		if String(rn.kind).begins_with("rock_") and rn.visual:
+			var h := GameplayAssets.local_aabb(rn.visual).end.y
+			ok(h <= 1.0, "P64: %s is knee-to-hip (%.2f m)" % [rn.kind, h])
+			break
 	# ---------------------------------------------------------------- HUD: compass + buff strip don't overlap others
 	_CT.drink("woodsense_tonic")
 	await tree.create_timer(0.4).timeout

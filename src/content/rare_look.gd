@@ -103,7 +103,7 @@ static func add_aura(parent: Node3D, c: Color, height: float, radius: float, lig
 static func node_def(family: String) -> Dictionary:
 	var f: Dictionary = _CD.FAMILIES[family]
 	var d: Dictionary = GameplayNodeDefs.DEFS.get(String(f.get("base", "")), {}).duplicate(true)
-	for k in ["name", "skill", "tool", "tier", "level", "hp", "xp", "drops", "vein"]:
+	for k in ["name", "skill", "tool", "tier", "level", "hp", "xp", "drops", "vein", "height"]:
 		if f.has(k):
 			d[k] = f[k]
 	d["respawn"] = 1 << 30           # never regrows in place: ContentManager moves it (SPEC v19)

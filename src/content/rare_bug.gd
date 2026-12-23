@@ -1,5 +1,6 @@
 extends "res://src/content/rare_spot.gd"
 const _CRL = preload("res://src/content/rare_look.gd")
+const _NS = preload("res://src/gameplay/node_scale.gd")
 ## Glimmerwing Swarm (SPEC v19 bug-catching family). A small glowing swarm hovering over one spot.
 ## Caught with a normal net swing (left click with the net, SPEC v21: no "Press E"): the swing's impact
 ## counts when the swarm is within the net's reach and in front of you.
@@ -17,7 +18,7 @@ func _ready() -> void:
 		var b := GameplayAssets.build_bug(Color(f.tint), Color(f.glow))
 		if b == null:
 			continue
-		b.scale *= 1.3
+		_NS.fit_bug(b, "", 0.1)          # P64: real-insect scale; the swarm reads by its glow + motes
 		add_child(b)
 		_CRL.add_rim(b, Color(f.glow), 0.9)
 		_bugs.append(b)
@@ -35,7 +36,7 @@ func _process(delta: float) -> void:
 	for i in _bugs.size():
 		var a := _t * (0.9 + 0.15 * i) + i * TAU / float(_bugs.size())
 		var b: Node3D = _bugs[i]
-		b.position = Vector3(cos(a) * 0.7, 1.15 + 0.25 * sin(_t * 2.1 + i), sin(a) * 0.7)
+		b.position = Vector3(cos(a) * 0.45, 1.1 + 0.2 * sin(_t * 2.1 + i), sin(a) * 0.45)
 		b.rotation.y = -a
 		b.visible = state == READY or i < 2
 

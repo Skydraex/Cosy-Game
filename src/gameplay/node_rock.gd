@@ -52,6 +52,8 @@ void fragment() {
 }
 """
 
+const NodeScale := preload("res://src/gameplay/node_scale.gd")
+var _fit := 1.0                 # P64 scale factor applied to the model (rubble follows it)
 static var _crack_shader: Shader
 static var _chunk_meshes: Array = []
 
@@ -91,6 +93,7 @@ func _build_visual() -> void:
 		m.rotation.y = rng.randf() * TAU
 		visual.add_child(m)
 		GameplayAssets.lookdev(m)
+		_fit = NodeScale.fit_rock(m, visual, species, def, rng.randf())   # P64: knee-to-hip height, not raw model size
 		var bb := GameplayAssets.local_aabb(visual)
 		_size = maxf(0.4, maxf(bb.size.x, bb.size.z) * 0.5)
 		_top = maxf(0.4, bb.end.y)
@@ -114,6 +117,7 @@ func _build_visual() -> void:
 	add_child(_rubble)
 	var dep := GameplayAssets.instance(String(def.get("model", "")).replace(".glb", "_depleted.glb"))
 	if dep:
+		dep.scale *= _fit
 		dep.rotation.y = rng.randf() * TAU
 		_rubble.add_child(dep)
 		GameplayAssets.lookdev(dep)
