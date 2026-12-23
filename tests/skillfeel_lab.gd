@@ -567,7 +567,19 @@ func _bars(out: String) -> void:
 		start_rec()
 		player.tool_impact.connect(ccb)
 		elder.interact(player)
-		await wait(1.6)
+		while mark_t("impact", 0) < 0.0 and rec_t < 4.0:
+			await get_tree().process_frame
+		await wait(0.2)
+		await RenderingServer.frame_post_draw
+		var full := get_viewport().get_texture().get_image()     # full resolution, cropped round the bar for the AD
+		var bar_node = elder.get_meta("health_bar") if elder.has_meta("health_bar") else null
+		if bar_node and is_instance_valid(bar_node):
+			var c: Vector2 = (bar_node as Control).position + Vector2(52, 14)
+			var r := Rect2i(Vector2i(int(c.x) - 160, int(c.y) - 45), Vector2i(320, 90)).intersection(Rect2i(Vector2i.ZERO, full.get_size()))
+			var crop := full.get_region(r)
+			crop.resize(r.size.x * 3, r.size.y * 3, Image.INTERPOLATE_NEAREST)
+			crop.save_png(out + "/skillfeel_bar_%s_hint_zoom.png" % st)
+		await wait(1.2)
 		player.tool_impact.disconnect(ccb)
 		save_sheet([mark_t("impact", 0) + 0.15], out + "/skillfeel_bar_%s_hint.png" % st, 1)
 		elder.queue_free()
