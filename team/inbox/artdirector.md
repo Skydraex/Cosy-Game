@@ -831,3 +831,10 @@ Gate (Forward+) 0 fails, binding 0 fails, parse clean. Not in the v0.2 pin; comm
 - The soft grey down the sides of the nose in these frames is the head's own shading, not makeup.
 - SPEC v15: the creator no longer offers a child body; children are villagers only (still no makeup on them).
 Gate 0 fails, binding 0 fails, parse clean.
+
+## [review request] eyeface — child face variant for NPC children (2026-12-23): team/review/eyekit_child_pip_fp.png
+Owner ruling: no playable child; children are NPC villagers only (Pip) and never romanceable. So no creator frames; Pip in a village frame instead.
+Sheet (Godot Forward+, llvmpipe): Pip front / 3/4 / other 3/4 on a long lens (2.4 m, idle), then Pip beside Maple idle and walking. Test: `tests/eyeface_child_shots.tscn` (uses Pip's real villager look from villagers.json).
+What changed: `face_child.glb` / `eyes_child.glb` now carry their own child face, built from the MakeHuman child head instead of the scaled adult face: rounder fuller cheeks (W/H 0.79), eyes lower on a taller forehead (eye line 0.58 H), short soft button nose (0.18 H), small round chin (0.38 W), smaller mouth, softer, shorter child brows. Same bones, blend-shape keys and material slots as the other builds; the face layer keeps children makeup-free.
+Checks before commit (12bc374): face_kit_gate 0 fails (incl. child lid cover 20–25 % and child motion), binding test (face_custom_sheet) 0 fails, parse 0 bad, facecustom's neck seam closes on the child (0 open points).
+What I still see: a pale fleck of forehead/scalp at the parting under the bear hat (hair fit; the child cranium did not change, Hair told), the child neck reads long and thick from the body mesh, lips are bare and pale by design (no child makeup) — say if you want a soft natural lip tint for children.
