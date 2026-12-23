@@ -345,20 +345,21 @@ func _gather_v21(mgr: Node) -> void:
 		ok(mp.whiffed and n.hp_frac == 1.0 and not n.has_meta("health_bar"), "%s: a whiff does nothing to the node" % kind)
 		# host reach check: a far-away swinger's hit is refused, a close one is accepted and confirmed
 		var heard: Array = []
-		var cb := func(id: String, peer: int, at: Vector3) -> void: heard.append([id, peer, at])
+		var cb := func(id: String, pid: int, at: Vector3) -> void: heard.append([id, pid, at])
 		mgr.hit_confirmed.connect(cb)
+		var peer := 9 if kind == "axe" else 10     # one peer per node: SPEC v27 rate-limits a single peer's hits
 		mp.global_position = far + side * 6.0
-		Net.register_player_node(9, mp)
-		mgr._host_hit(n.node_id, 1.0, 9)
+		Net.register_player_node(peer, mp)
+		mgr._host_hit(n.node_id, 1.0, peer)
 		ok(n.hp_frac == 1.0 and heard.is_empty(), "%s: host refuses a hit from out of reach" % kind)
 		mp.global_position = pos
-		mgr._host_hit(n.node_id, 1.0, 9)
-		ok(n.hp_frac < 1.0 and heard.size() == 1 and heard[0][0] == n.node_id and heard[0][1] == 9, "%s: host accepts a hit in reach and confirms it (%s frac %.2f heard %d)" % [kind, n.node_id, n.hp_frac, heard.size()])
+		mgr._host_hit(n.node_id, 1.0, peer)
+		ok(n.hp_frac < 1.0 and heard.size() == 1 and heard[0][0] == n.node_id and heard[0][1] == peer, "%s: host accepts a hit in reach and confirms it (%s frac %.2f heard %d)" % [kind, n.node_id, n.hp_frac, heard.size()])
 		if heard.size() == 1:
 			var at: Vector3 = heard[0][2]
 			ok(Vector2(at.x - c.x, at.z - c.z).length() <= r + 0.01 and (at - c).dot(side) > 0.0, "%s: hit point is on the swinger's side" % kind)
 		mgr.hit_confirmed.disconnect(cb)
-		Net.unregister_player_node(9)
+		Net.unregister_player_node(peer)
 		mp.queue_free()
 	# ---------------------------------------------------------- net sweep
 	var Bugs := preload("res://src/gameplay/bug_spawner.gd")
