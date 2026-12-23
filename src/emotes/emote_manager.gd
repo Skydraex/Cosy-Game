@@ -288,15 +288,15 @@ func _net_active() -> bool:
 ## each machine watches each player's current action, so no extra network traffic. [key, weight, from, to] with from/to
 ## as fractions of the clip (loops: always on). Eases in/out over FACE_EASE s; the previous key values come back after.
 const FACE_EASE := 0.15
-const FACE_KEYS := ["smile", "soft_smile", "open", "wink", "smirk", "surprised", "raise", "furrow", "E", "O"]
+const FACE_KEYS := ["smile", "soft_smile", "open", "wink", "smirk", "surprised", "raise", "furrow", "E", "O", "look_u", "look_l"]
 const FACE := {
 	"hv/emote_wave": [["smile", 1.0, 0.1, 0.95], ["raise", 0.5, 0.15, 0.9]],
 	"hv/emote_point": [["surprised", 0.5, 0.15, 0.6], ["open", 0.35, 0.2, 0.55], ["raise", 0.8, 0.15, 0.8], ["smile", 0.7, 0.6, 0.95]],
-	"hv/emote_laugh": [["smile", 1.0, 0.08, 0.98], ["open", 0.75, 0.15, 0.9], ["raise", 0.6, 0.15, 0.9]],
-	"hv/emote_clap": [["smile", 1.0, 0.0, 1.0], ["open", 0.3, 0.0, 1.0]],
+	"hv/emote_laugh": [["smile", 1.0, 0.06, 0.98], ["open", 0.8, 0.13, 0.62], ["eyes", 0.55, 0.15, 0.62], ["raise", 0.6, 0.13, 0.62], ["open", 0.3, 0.62, 0.85]],
+	"hv/emote_clap": [["smile", 1.0, 0.06, 0.94], ["open", 0.35, 0.15, 0.5], ["raise", 0.5, 0.1, 0.6]],
 	"hv/emote_thumbsup": [["smile", 1.0, 0.12, 0.92], ["wink", 1.0, 0.25, 0.75]],
-	"hv/emote_shrug": [["raise", 1.0, 0.2, 0.85], ["smirk", 0.7, 0.25, 0.85]],
-	"hv/emote_think": [["furrow", 0.45, 0.0, 1.0], ["smirk", 0.35, 0.0, 1.0]],
+	"hv/emote_shrug": [["raise", 1.0, 0.12, 0.72], ["smirk", 0.7, 0.15, 0.72]],
+	"hv/emote_think": [["furrow", 0.5, 0.12, 0.85], ["smirk", 0.4, 0.15, 0.85], ["look_u", 0.6, 0.2, 0.45], ["look_l", 0.4, 0.5, 0.75]],
 	"hv/emote_peace": [["smile", 1.0, 0.1, 0.92], ["wink", 1.0, 0.18, 0.8]],
 	"hv/emote_heart": [["smile", 1.0, 0.1, 0.94], ["wink", 1.0, 0.35, 0.65], ["raise", 0.4, 0.15, 0.9]],
 	"hv/emote_cute": [["smile", 1.0, 0.1, 0.94], ["wink", 1.0, 0.2, 0.5], ["O", 0.25, 0.55, 0.85]],
@@ -358,7 +358,7 @@ func _face_for(p, delta: float, seen: Dictionary) -> void:
 		st.clip = clip
 		st.t = 0.0
 		st.len = CharacterModel.anim_length(clip) if FACE.has(clip) else 1.0
-		st.loop = clip.ends_with("_idle") or clip in ["hv/emote_clap", "hv/emote_think", "hv/emote_dance"]
+		st.loop = clip.ends_with("_idle") or clip in ["hv/emote_dance"]
 	st.t = float(st.t) + delta
 	var tgt := face_targets(clip, fmod(float(st.t), float(st.len)) if st.loop else float(st.t), float(st.len), bool(st.loop)) if FACE.has(clip) else {}
 	# "eyes" = lids closed: CharacterModel's blink driver rests the lids at meta fc_blink_rest, so raise that meta

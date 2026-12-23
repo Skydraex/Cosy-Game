@@ -16,13 +16,16 @@ const SPACING := 9.0
 var out := "/tmp/emoteshots"
 var only: Array = []
 var models: Array = []
+var BUILDS_USED: Array = []
 var cam: Camera3D
 var strips: Array = []
+var gifs := false            # --gifs: every 2nd frame of every clip on each body -> <out>/gif/<clip>/<build>_f###.png
 
 func _ready() -> void:
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--out="): out = a.trim_prefix("--out=")
 		if a.begins_with("--only="): only = a.trim_prefix("--only=").split(",")
+		if a == "--gifs": gifs = true
 	DirAccess.make_dir_recursive_absolute(out)
 	GameState.profile = {"name": "", "appearance": CharacterModel.default_appearance()}
 	var env := WorldEnvironment.new()
@@ -52,6 +55,7 @@ func _ready() -> void:
 	cam.fov = 32
 	add_child(cam)
 	var builds := ["slim", "sturdy", "elder"]
+	if gifs: builds = ["slim", "sturdy"]
 	if "slim_m" in CharacterModel.V2_BUILDS: builds.append("slim_m")
 	var BT = load("res://assets/custom/characters/v2/body_types.gd") if ResourceLoader.exists("res://assets/custom/characters/v2/body_types.gd") else null
 	for i in builds.size():
@@ -66,10 +70,16 @@ func _ready() -> void:
 			app["body"] = builds[i]
 		m.set_appearance(app)
 		m.position = Vector3(i * SPACING, 0, 0)          # one figure per tile: far apart, the camera visits each
+		BUILDS_USED.append(builds[i])
 		m.rotation_degrees.y = -14.0
 		models.append(m)
 	_frame_cam(false)
 	await _frames(20)
+	if gifs:
+		await _gif_frames()
+		print("[emoteshots] done -> ", out)
+		get_tree().quit(0)
+		return
 	for em in EmoteDB.all("anim"):
 		var clip := EmoteDB.clip_for(String(em.id))
 		if String(em.id) == "sit": clip = "hv/sit_ground_idle"
@@ -145,6 +155,53 @@ func _strip(id: String, clip: String, loop: bool) -> void:
 	strips.append(strip)
 	for m in models: m.play_locomotion()
 	await _frames(8)
+
+## P69 review: motion frames on the dressed in-game characters with the face kit on (Forward+). Every 2nd frame of each
+## clip, one figure per tile (waist-up; full body for the sit), for GIFs assembled outside the engine.
+func _gif_frames() -> void:
+	var clips: Array = []
+	for em in EmoteDB.all("anim"):
+		var id := String(em.id)
+		if id == "sit":
+			clips.append(["sit_down", "hv/sit_ground_down", false])
+			clips.append(["sit_idle", "hv/sit_ground_idle", true])
+		else:
+			clips.append([id, EmoteDB.clip_for(id), bool(em.loop)])
+	for cdef in clips:
+		var id: String = cdef[0]
+		if not only.is_empty() and not id in only: continue
+		var full := id.begins_with("sit")
+		var per: Array = []
+		for i in models.size():
+			var c: String = cdef[1]
+			if not full and String(BUILDS_USED[i]).ends_with("_m"): c = EmoteDB.clip_for(id, true)
+			per.append(c)
+			models[i].play(c, bool(cdef[2]))
+			models[i].set_action_speed(0.0)
+		var length := CharacterModel.anim_length(String(cdef[1]))
+		if bool(cdef[2]): length = minf(length, 3.2)
+		DirAccess.make_dir_recursive_absolute("%s/gif/%s" % [out, id])
+		var t := 0.0
+		var k := 0
+		while t <= length + 0.001:
+			for i in models.size():
+				Manager.apply_face(models[i], String(per[i]), t, length, bool(cdef[2]))
+				_frame_cam(full, i)
+				await _frames(1)
+				var img: Image = await _grab()
+				var crop := img.get_region(Rect2i(int(img.get_width() * 0.25), 0, int(img.get_width() * 0.5), img.get_height()))
+				crop.resize(crop.get_width() / 2, crop.get_height() / 2, Image.INTERPOLATE_BILINEAR)
+				crop.save_png("%s/gif/%s/%s_f%03d.png" % [out, id, BUILDS_USED[i], k])
+			# advance every figure by 2 frames of clip time, then freeze again
+			for m in models: m.set_action_speed(1.0)
+			await _frames(2)
+			for m in models: m.set_action_speed(0.0)
+			t += 2.0 / 30.0
+			k += 1
+		for m in models:
+			m.set_action_speed(1.0)
+			m.play_locomotion()
+		await _frames(6)
 
 ## Tiny caption bar (no font rendering into Images: draw it as a cream band; the file name carries the clip name).
 func _label(img: Image, _text: String) -> void:

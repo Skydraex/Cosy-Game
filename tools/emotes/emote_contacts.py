@@ -20,7 +20,8 @@ from hvanim.engine import Engine
 from hvanim import preview
 from hvanim import clips as clipdefs
 
-CHIN_REST = Vector((0.0, -0.128, 1.568))     # slim adult, armature space; scaled with the head for other builds
+CHIN_REST = Vector((0.0, -0.128, 1.568))
+MOUTH_REST = Vector((0.0, -0.140, 1.605))     # slim adult, armature space; scaled with the head for other builds
 
 
 def world(A, pb, name, tail=False):
@@ -46,6 +47,7 @@ def main(argv):
         frames = eng.bake(clip)
         pb = A.pose.bones
         best_palm, touch, best_chin, hips = 9.0, [], 9.0, []
+        tips = {"index": 9.0, "thumb": 9.0, "mouth": 9.0}
         low_foot, slide = 9.0, 0.0
         foot0 = None
         for i, fr in enumerate(frames):
@@ -56,6 +58,13 @@ def main(argv):
                 best_palm = min(best_palm, d)
                 if d < 0.045: touch.append(i)
                 if os.environ.get("HV_DBG"): print("DBG", i, round(d, 3))
+            for k, b in (("index", "IndexDistal"), ("thumb", "ThumbDistal")):
+                a1, a2 = world(A, pb, "Left" + b, tail=True), world(A, pb, "Right" + b, tail=True)
+                if a1 is not None and a2 is not None: tips[k] = min(tips[k], (a1 - a2).length)
+            if chin_local is not None:
+                mouth = A.matrix_world @ (pb["Head"].matrix @ (head_rest.inverted() @ (MOUTH_REST * (hz / 1.647))))
+                pr = world(A, pb, "RightHandSlot")
+                if pr is not None: tips["mouth"] = min(tips["mouth"], (pr - mouth).length)
             tip = world(A, pb, "RightIndexDistal", tail=True)
             if tip is not None and chin_local is not None:
                 chin = A.matrix_world @ (pb["Head"].matrix @ chin_local)
@@ -73,6 +82,7 @@ def main(argv):
                 if foot0 is None: foot0 = fl[:2]
                 slide = max(slide, max(Vector((p.x - q.x, p.y - q.y, 0)).length for p, q in zip(fl[:2], foot0)))
         if best_chin < 0.3: print("CHINFIX %s right %.3f fwd %.3f up %.3f" % ((n,) + chin_fix))
+        print("TIPS %s index %.3f thumb %.3f palm_r-mouth %.3f" % (n, tips["index"], tips["thumb"], tips["mouth"]))
         print("CONTACT %s palms %.3f m touch@%s | chin %.3f m | hips %.2f..%.2f | feet low %.3f slide %.3f" % (
             n, best_palm, _ranges(touch), best_chin, min(hips or [0]), max(hips or [0]), low_foot, slide))
         if "gif" in opts:

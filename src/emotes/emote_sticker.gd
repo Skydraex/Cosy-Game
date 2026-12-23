@@ -96,7 +96,7 @@ func _process(delta: float) -> void:
 	match sticker_id:
 		"st_heart": sx = 1.0 + 0.09 * maxf(0.0, sin(_t * TAU * 1.6))                 # heartbeat
 		"st_wave": spin = sin(_t * TAU * 2.2) * 0.30                                   # waving
-		"st_come_here": spin = -absf(sin(_t * TAU * 1.5)) * 0.28                       # beckoning tilt
+		"st_come_here": off.y += absf(sin(_t * TAU * 1.6)) * 0.07                    # "over here!" bounce
 		"st_exclaim": off.y += maxf(0.0, sin(minf(_t, 0.9) * TAU * 1.7)) * 0.10 * (1.0 - minf(_t, 0.9))   # startled hop
 		"st_question": spin = sin(_t * TAU * 0.8) * 0.16
 		"st_sparkle":

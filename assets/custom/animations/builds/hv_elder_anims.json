@@ -98,45 +98,52 @@
   },
   "emote_bow": {
     "held": "",
-    "length": 2.70000004768372,
+    "length": 2.79999995231628,
     "loop": false,
-    "notes": "Polite bow: rises a touch, right hand to the heart, left tucked behind, a slow bow from the hips, rises with a little lean back and a head tilt, relaxes.",
+    "notes": "Bow (~30 degrees): rise a touch, hand to the heart, the head leads the bow down from the hips, a held beat, the body comes up first and the head follows, a little lean back with a tilt and a smile, release.",
     "replaces": ""
   },
   "emote_cheer": {
     "held": "",
-    "length": 2.29999995231628,
+    "length": 2.40000009536743,
     "loop": false,
-    "notes": "Cheer: crouches with fists low, springs onto the toes with both fists thrown up, two pumps, settles back.",
+    "notes": "Cheer: crouch with fists low, the fists swing up past the face as the heels lift (toes stay down), arms fully up with the head back, two pumps, settle.",
     "replaces": ""
   },
   "emote_clap": {
+    "events": {
+      "clap1": 0.198,
+      "clap2": 0.272,
+      "clap3": 0.333,
+      "clap4": 0.395,
+      "clap5": 0.469
+    },
     "held": "",
-    "impact": 0.5,
-    "length": 0.433333337306976,
-    "loop": true,
-    "notes": "Loop: one enthusiastic clap per cycle (impact = hands meet).",
+    "impact": 0.198,
+    "length": 2.70000004768372,
+    "loop": false,
+    "notes": "Clap: dip, hands come up, five real palm contacts (right strikes slightly down onto the left) with a body bounce into each and a quickening rhythm, happy squeeze, release.",
     "replaces": ""
   },
   "emote_cool": {
     "held": "",
     "length": 3.59999990463257,
     "loop": false,
-    "notes": "Cool / serious: arms fold across the chest, weight sinks onto one hip, chin up; a slow 'sup' nod, a look aside, relaxes.",
+    "notes": "Cool / serious: weight onto one hip, arms fold, chin up; a slow 'sup' nod led by the head, a look aside, release.",
     "replaces": ""
   },
   "emote_cute": {
     "held": "",
     "length": 3.40000009536743,
     "loop": false,
-    "notes": "Cute pose: hands clasped under the chin, head tilted, one heel kicked up behind; swaps sides once, relaxes.",
+    "notes": "Cute pose: dip, palms clasped under the chin, big head tilt with one heel kicked up behind, a bounce through the middle to the other side, release.",
     "replaces": ""
   },
   "emote_cute_m": {
     "held": "",
-    "length": 3.40000009536743,
+    "length": 3.20000004768372,
     "loop": false,
-    "notes": "Masculine Cute Pose: broad stance, little 'yay' fists at the chest, two shoulder bounces side to side, big grin.",
+    "notes": "Masculine Cute pose: broad stance, 'yay' fists at the chest, shoulder bounces side to side, big grin.",
     "replaces": ""
   },
   "emote_dance": {
@@ -144,82 +151,85 @@
       "beat": 0.0
     },
     "held": "",
-    "length": 1.60000002384186,
+    "length": 1.66666662693024,
     "loop": true,
-    "notes": "Loop: bouncy 4-beat happy dance (100 bpm-ish): fist up, jazz arms, other fist, spirit fingers.",
+    "notes": "Loop: a bouncy 4-count dance - down on the beat, spring up between, hips swing and the chest counters, fist pump, jazz hands, other fist, spirit fingers.",
     "replaces": ""
   },
   "emote_heart": {
     "held": "",
     "length": 3.59999990463257,
     "loop": false,
-    "notes": "Heart hands: gathers the hands at the chest, pops a finger heart in front of it with a shy head tilt, offers it forward on one foot (heel kicked up), sways, back to the chest, relaxes.",
+    "notes": "Heart hands: gather at the chest, pop a heart in front of the upper chest (index tips and thumbs touching) with a hip shift and a shy tilt, offer it forward on one foot, sway, back, release.",
     "replaces": ""
   },
   "emote_heart_m": {
     "held": "",
-    "length": 3.59999990463257,
+    "length": 3.40000009536743,
     "loop": false,
-    "notes": "Masculine Heart Hands: broad stance, finger heart held out at the chest, a grin and a wink, a little bounce.",
+    "notes": "Masculine Heart Hands: broad stance, the heart pushed out at chest height with a grin and a wink, two little bounces side to side, release. Playful, not coy.",
     "replaces": ""
   },
   "emote_laugh": {
     "events": {
-      "slap": 0.61
+      "fold": 0.446
     },
     "held": "",
-    "length": 2.06666660308838,
+    "length": 2.59999990463257,
     "loop": false,
-    "notes": "Big belly laugh: rocks back holding the tummy with quick chuckles, then knee slaps.",
+    "notes": "Laugh: inhale, the laugh bursts out with the head thrown back and decaying chuckles, folds forward holding the tummy with a hand on the knee, recovers wiping a happy tear.",
     "replaces": ""
   },
   "emote_peace": {
     "held": "",
     "length": 3.29999995231628,
     "loop": false,
-    "notes": "Silly peace sign: little dip, hip pops out, V-fingers beside the face with a big head tilt and a toe point, rocks the tilt twice, relaxes.",
+    "notes": "Peace sign: dip, hip pops out, the hand flicks up on an arc into a V beside the eye (wrist last), head tilts into it with a pointed toe, two little V wiggles with counter-tilts, release.",
     "replaces": ""
   },
   "emote_point": {
     "held": "",
     "length": 2.5,
     "loop": false,
-    "notes": "'Look, over there!': draws the hand in to the chest, shoots a pointing arm forward with an overshoot, jabs once for emphasis, glances back to you, relaxes.",
+    "notes": "Point: eyes and head lead to the target, weight forward, elbow then forearm unfold into a pointing hand with an overshoot, a little jab, the head turns back to you ('see?'), release.",
     "replaces": ""
   },
   "emote_shrug": {
     "held": "",
-    "length": 1.5,
+    "length": 2.09999990463257,
     "loop": false,
-    "notes": "Dip, then palms-up shrug with a head tilt, hold, relax.",
+    "notes": "Shrug: a little dip, then the chest lifts and the head sinks and tilts as the elbows tuck and the palms turn up (overshoot, settle), a small head shake, the chest drops and the hands fall with follow-through.",
     "replaces": ""
   },
   "emote_think": {
+    "events": {
+      "chin": 0.135
+    },
     "held": "",
-    "length": 3.20000004768372,
-    "loop": true,
-    "notes": "Loop: hand on chin, head tilted, finger taps, eyes drift.",
+    "length": 4.59999990463257,
+    "loop": false,
+    "notes": "Think: weight onto one hip, hand arcs up and the crooked index lands under the chin, the other arm supports the elbow, eyes drift up, two finger taps, a change of mind to the other side, release.",
     "replaces": ""
   },
   "emote_thumbsup": {
     "held": "",
     "length": 2.20000004768372,
     "loop": false,
-    "notes": "Thumbs-up: winds the fist back, punches a thumbs-up forward with a head tilt and a nod, relaxes.",
+    "notes": "Thumbs-up: the body coils away with the fist back, then twists through and punches a thumbs-up forward with an overshoot, settles, a nod and a wink, the arm drops on an arc.",
     "replaces": ""
   },
   "emote_wave": {
     "held": "",
-    "length": 1.86666667461395,
+    "length": 2.23333334922791,
     "loop": false,
-    "notes": "Bright friendly wave: dip, hand pops up beside the head, five waves with a bob, hand on hip.",
-    "replaces": "Cheer"
+    "notes": "Wave: weight shift, elbow-led rise, hand pops open by the head, five elbow-pivot waves on an arc with body counter-sway (last ones smaller), elbow drops first, hand trails down.",
+    "replaces": ""
   },
   "emote_yawn": {
     "held": "",
-    "length": 3.40000009536743,
+    "length": 3.59999990463257,
     "loop": false,
-    "notes": "Big stretch-yawn with arms up and head back, then a droopy eye rub.",
+    "notes": "Sleepy yawn: a slow inhale with the mouth opening, a big stretch up onto the toes with a shiver at the top, everything sags, a hand pats the yawn closed, an eye rub, a droopy settle.",
     "replaces": ""
   },
   "fish_cast": {

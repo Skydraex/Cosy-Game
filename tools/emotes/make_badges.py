@@ -210,9 +210,15 @@ def st_heart():
 
 
 def st_wave():
-    g = open_hand(134, 134, 1.08, 14)
-    arcs = line("M 50 82 q -14 24 0 48", 8, "#fff", 0.95) + line("M 206 74 q 14 24 0 48", 8, "#fff", 0.95)
-    return badge_svg("sun", [g, arcs])
+    # "Hello!": a waving hand tilted mid-wave, motion lines on both sides, a little "hi!" bubble
+    g = open_hand(140, 142, 0.98, 18)
+    lines = (line("M 62 96 q -14 24 0 48", 7, INK, 0.9) + line("M 46 86 q -20 34 0 68", 6, INK, 0.55) +
+             line("M 212 116 q 12 20 0 40", 7, INK, 0.9))
+    bubble = ('<path d="M 156 30 h 58 a 16 16 0 0 1 16 16 v 14 a 16 16 0 0 1 -16 16 h -30 l -12 12 l 2 -12 h -18 '
+              'a 16 16 0 0 1 -16 -16 v -14 a 16 16 0 0 1 16 -16 z" fill="#fff" stroke="%s" stroke-width="5"/>' % INK +
+              '<text x="185" y="64" font-family="Nunito, Fredoka, sans-serif" font-size="30" font-weight="900" fill="%s" '
+              'text-anchor="middle">hi!</text>' % INK)
+    return badge_svg("sun", [g, lines, bubble])
 
 
 def st_over_here():
@@ -301,7 +307,7 @@ STICKERS = {
 
 # ------------------------------------------------------------------ emote icons (same badges)
 def ic_wave():
-    return badge_svg("sun", [open_hand(134, 134, 1.0, 16), line("M 52 84 q -14 24 0 48", 8, "#fff", 0.95)])
+    return badge_svg("sun", [open_hand(134, 134, 1.0, 16), line("M 56 88 q -14 24 0 48", 7, INK, 0.85)])
 
 
 def ic_point():
