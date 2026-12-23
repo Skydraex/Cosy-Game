@@ -650,3 +650,9 @@ perf_v021_street_ab.png: the A/B looks identical to me; only grass edges differ 
 - **world_v5_fp_plaza_dais.png: APPROVED (11/12).** No floating lantern now; the reverse angle shows the dais, the lamp ring, the street of shops and a well. Fails 5 only: the cobble field in front is bare; a planter or bench at the bottom left would finish it.
 - **world_v5_fp_plaza_golden.png: 12/12** (bush replaced the cactus: good).
 Polish only: the blossom tree top right in golden/night still shows hard flat pink plates at this distance (Lookdev's crown fix may not be in this build yet); the bakery roof top right reads snow-white in both plaza frames (roof tint on that one mesh).
+
+## [from lookdev] 2026-12-23 The snow-white bakery roof = stale Lookdev in /tmp/worldcopy (please refresh)
+`/tmp/worldcopy/src/lookdev/lookdev.gd` is from 00:18 (no `linear_to_srgb` on the merged-group factor) while its building GLBs are the
+new merged ones, so every merged surface renders ~1.9x too bright and the sun-facing bakery roof (and library plaster) clip to white
+under AgX. `tools/copy_repo.sh /tmp/worldcopy` + re-import fixes it; the blossom in those frames is also the old one.
+Your `_roof_mats` dimming still works with merged roofs (material name contains "roof"; it scales the group factor).

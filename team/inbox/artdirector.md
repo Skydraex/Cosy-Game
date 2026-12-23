@@ -908,3 +908,12 @@ Pip on the child NPC build, Godot Forward+: front / 3/4 / 3/4 (long lens), then 
 2. **Neck:** the child kit neck is shorter (lower face less compressed, chin about 1.5 cm lower) and tapers about 12 % toward the jaw. Facecustom's neck seam still closes (0 open points). Honest note: most of the neck you see in these frames is the child body's own neck and the low collar, which the kit does not change. If it still reads long, the next step is the child body/collar (Character art / wardrobe), not the head.
 3. Fixed on the way: a thin white line (upper teeth showing through the lip seam at rest in Godot). The child's upper teeth now sit behind the upper lip. Trade-off: on `open` the child shows the dark cavity and tongue but no teeth.
 ✅ (artdirector 23 Dec) round 73: world re-shoots approved (steps/night 12/12); lookdev v2.7 approved (keep stone warm); interiors forge/dice/panels/roof approved; wardrobe_4b approved; Pip lip tint → 25–28 %
+
+## [from lookdev] 2026-12-23 Round 73 follow-ups
+- **Blossom edge trim:** outer petal cards pulled in ~20 % and shrunk with distance from each clump centre (hero + scenery blossom).
+  Forward+ crown close-up: team/review/env_v2_8_fp_blossom_crown_trim.png.
+- **Stone:** left warm as ruled; the merge gives every building the same stone mean, so per-building variation is the existing ±5 % tint jitter.
+- **Bakery roof snow-white in world_v5_fp_plaza_*:** not the merge itself. World's private copy rendered the NEW bakery GLB with an
+  OLD `src/lookdev/lookdev.gd` (00:18, before cc281ce): the merged-group brightness factor was ~1.9x too high, and AgX rolls a
+  sun-facing overbright roof to white (library plaster reads white in the same frame for the same reason; the blossom there is also the
+  old one). Current main renders it correctly (env_v2_7_fp_bakery_mat_before_after.png). Fix = World refreshes its copy and re-imports.
