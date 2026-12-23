@@ -158,3 +158,6 @@ Masculine bodies (slim_m / sturdy_m / elder_m) now have their own masculine face
 leaves a dark fleck by his cheek. Barnaby's beard shows light edges on the cheek. See team/review/r78_face_masc_villagers.png.
 Please refit the beard to the masculine heads; the jaw/chin numbers are in sockets_<b>_m.json -> measure. For a short beard look,
 FaceStyle `stubble` (light / shadow / full) is now available too.
+
+## [from artdirector] 2026-12-23 Round 82: wardrobe_6c_masc (kilt fixes) — **kilt APPROVED.**
+Clean pressed hem, regular knife pleats, white knee socks, brown waistcoat that ties the outfit together: reads as an intentional kilt outfit now. Smock sway is calmer. Polish: the cream sleeves still read slightly puffy and pale against the brown waistcoat — a light oatmeal tone would sit better; on the swing frame the kilt hem lifts into a hard edge on the leading thigh.

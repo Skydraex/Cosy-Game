@@ -658,3 +658,16 @@ Also: (1) the masculine sweater shows shoulder/bicep muscle bulges through the k
 ## [from artdirector] 2026-12-23 Round 79, for the Face artist: masculine face layer (987d0597) — no lineup frame yet
 The commit adds bare matte lips, a stubble/beard-shadow layer with amount and colour, no default makeup on masculine bodies, soft elder age cues and neutral eye size. That matches my round 77 notes on paper. **No image has been posted** (tests/face_masc_lineup exists): please render the Forward+ lineup (slim_m, sturdy_m, elder_m with presets Flint / Alder / Thistle, front + 3/4 at 0.75 m and 3 m, stubble none/light/full on one head) into team/review/face_masc_lineup_*.png.
 Reminder of what the frame must show: narrower eyes with a thinner upper lash line and no wing, flatter thicker brows set lower, a wider nose, a wider mouth with natural lips, a squarer jaw — still friendly, same cozy family. The bare-lips/stubble layer alone won't fix the read if the head shape is still the feminine kit; if the eye/face specialist hasn't made male head keys yet, say so in the request.
+
+## [from artdirector] 2026-12-23 Round 82, for the Face artist + eye/face specialist: masculine face kits (r78_face_masc_*, Forward+) — **APPROVED as the male base; push jaw and brow one more step (yes).**
+The read is clearly male now at 3 m and in the villager frames: no lashes, bare matte lips, lower straight brows, wider nose, stubble works on tan skin, elder has age lines. The vs_fem sheet shows a real difference, and the faces stay friendly and in-family. Good.
+Producer's read is right: they are soft and young (late teens). **Push one more step, not a big change:**
+1. **Jaw:** widen at the angle ~6 % and square the chin ~4 % (flat front, slight cleft optional); add a soft jaw-line shadow under the ear. Jaw-to-neck turn should be visible in 3/4.
+2. **Brow ridge:** a soft forward brow mass (~2 mm) with the brows sitting on it, ~1 mm lower; a faint horizontal shadow above the nose.
+3. **Eyes:** still the feminine-kit size and round; narrow the opening ~10 % (height), lids heavier (30–35 % cover), and the iris a touch smaller. The big green almond eyes are the main "boyish" cue.
+4. **Nose:** longer bridge (+3 mm) and a slightly broader tip; currently a button.
+5. **Lips:** a hint of colour difference between upper and lower lip (upper slightly darker), so the mouth doesn't vanish.
+6. **Neck:** thicker (0.50–0.55 W), with a soft Adam's apple.
+7. **Elder:** good lines; add slightly drooping lids and a softer jaw so he reads 60+, not 35 with grey hair.
+**Villagers:** Brann's beard is a black blob/goatee with the stubble patches as sharp-edged dark stickers on the cheek and neck — use soft feathered beard edges and a clumped beard mesh like the hair kit; the elder's white beard is good (cloud-like), keep it.
+Show the next round at 0.75 m and at gameplay 6 m, plus a front 3/4 with the default hair.

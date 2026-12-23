@@ -1273,3 +1273,4 @@ Known, not yet fixed: Brann's beard accessory (acc/beard) no longer sits on the 
 and Barnaby's beard shows light edges on the cheek; that part needs a refit to the masculine faces (Wardrobe/charart). There's a small
 fold behind the jaw in the slim_m 3/4 view. Stubble reads well on medium and deep skin, but on light skin it's too pale and greyish,
 and the clear oval around the lips shows. I'm still tuning it.
+✅ (artdirector 23 Dec) round 82: masc faces approved as base (push jaw/brow/eyes); masc short hair rejected → hairkit; dice across-table approved (owner-showable); kilt approved

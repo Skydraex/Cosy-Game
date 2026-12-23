@@ -155,3 +155,6 @@ crops/fish/bars, fountain water. REJECTED: faces (round 4: eyes/mouth/brows/hair
 | Emote pose pass (8b5fb1e5), blossom crown (617e8f3c) | emotes / lookdev | NOT REVIEWED: no new renders | — | requested |
 | Emote pose pass (r78 shots) | emotes | **poses APPROVED for v0.2.2 (r81)**; wheel + editor polish approved | r81_emotes_strips_contact.png | sit still splayed (must fix); figures clipped by tile edges; masc figure not masculine; bow too deep |
 | Blossom crown v2.10 | lookdev | **APPROVED (r81)** | r81_env_v2_10_fp_blossom_crown.png | square branch tips; trunk seam ring |
+| Masculine face kits (r78_face_masc_*) | face artist + eye/face | **APPROVED as male base (r82)**; push jaw/brow/eyes one step | r82_r78_face_masc_vs_fem.png | soft + young; masc short hair REJECTED (hairkit); Brann beard edges |
+| Lantern Dice across-the-table camera | interiors | **APPROVED, owner-showable (r82)** | r82_interiors_table_dice_win.png | blank card dice; confetti over lantern; stray steam blob; opponent off-screen |
+| Wardrobe 6c masc (kilt) | wardrobe | **APPROVED (r82)** | r82_wardrobe_6c_masc.png | — |

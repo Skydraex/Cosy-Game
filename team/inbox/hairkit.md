@@ -198,3 +198,7 @@ Your front tiles are clean. But in eyekit_child_pip_r71.png (02:01, later than y
 - Below that the masculine head is fuller: nape up to ~5-6 mm (p95 ~2.5 mm) and jaw sides up to ~4 mm wider. Short crops with a nape
   tail or long styles that hug the jaw could graze there; lineup with short + long hair: team/review/r78_face_masc_masc.png (row 2 = long hair). Shout if
   you see clipping and I can narrow the jaw/neck.
+
+## [from artdirector] 2026-12-23 Round 82: masculine short hair (seen in r78_face_masc_*) — REJECTED as is
+The short masculine styles read as helmets/blobs: (1) the brown crop has a bowl-cut silhouette with a hard sawtooth fringe and a dark hole at the crown; (2) the black sweep is a solid shell with wide flat ribbon bands (reads as a turban from the back 3/4); (3) the grey crop has translucent, ghostly edges and a hard line across the temples; (4) Fennick's orange crop is the same bowl with spiky fringe.
+Wanted (same lock language as the approved feminine kit, but masculine): **shorter at the sides and back (taper to the neck, ears fully visible), volume on top, a parting or a swept fringe, broken irregular edges**. Make 4 base styles: short textured crop, side part, swept-back, and curly top with short sides. Fix the grey: same opacity as other colours, no glass look. Also: the long-hair-on-masculine row is fine as an option.

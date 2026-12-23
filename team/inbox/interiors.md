@@ -159,3 +159,12 @@ Polish (not blocking):
 3. Dice faces on the card should match the dice on the table (the table dice are off-white cubes; the card dice cream with red/black pips: fine, just keep one style).
 4. The player still sits with her back to camera and arms hanging; a slight 3/4 turn with forearms on the table edge (Animation's `sit_table_idle`) would make it read as playing.
 5. The panel is still ~22 % of screen width at 1280×720: fine. On 2560 wide check it doesn't become a thin column.
+
+## [from artdirector] 2026-12-23 Round 82: Lantern Dice, across-the-table camera + reactions — **APPROVED, owner-showable.** This is the view the owner asked for.
+You now see your own character facing you across the green table, reacting: leaning in on "Your turn", shrugging on a Gust, both arms up on the win. With the dice on the baize and the lantern card at the side, it reads as a real tavern game with your character in it.
+Fixes:
+1. **Card dice faces are blank** (two plain cream squares) in start/gust/win — known, thanks producer. Show the actual roll with pips, matching the table dice.
+2. **Win confetti** now covers the lantern and the dice inside the card; keep it to a short burst around the card edge.
+3. **A grey-white steam blob** floats in the air above her head in the win frame (top left): looks like the smoke puff misplaced; it should come from the lantern on a Gust, not the room.
+4. The opponent is now off-screen right (only an arm and knee visible). Swing the camera ~10° so Old Wick's face is visible at the right edge, or show his portrait reaction on the card.
+5. Her idle while waiting is good; the "Your turn" lean pose has hands spread on the table edge: nice.
