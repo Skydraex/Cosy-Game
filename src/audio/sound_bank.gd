@@ -30,6 +30,8 @@ const SFX := {
 	"cricket": {"paths": ["res://assets/audio/sfx/cricket_1.ogg", "res://assets/audio/sfx/cricket_2.ogg", "res://assets/audio/sfx/cricket_3.ogg"], "vol": -23.2, "pitch": 0.05, "maxd": 20.0, "bus": "SFX", "cat": "critter_soft", "len": 0.4},
 	"croak": {"paths": ["res://assets/audio/sfx/croak_1.ogg", "res://assets/audio/sfx/croak_2.ogg", "res://assets/audio/sfx/croak_3.ogg"], "vol": -11.1, "pitch": 0.07, "maxd": 45.0, "bus": "SFX", "cat": "critter", "len": 1.07},
 	"deer_snort": {"paths": ["res://assets/audio/sfx/deer_snort_1.ogg", "res://assets/audio/sfx/deer_snort_2.ogg"], "vol": -16.0, "pitch": 0.05, "maxd": 20.0, "bus": "SFX", "cat": "critter_soft", "len": 0.64},
+	"dice_roll": {"paths": ["res://assets/audio/sfx/dice_roll_1.ogg", "res://assets/audio/sfx/dice_roll_2.ogg", "res://assets/audio/sfx/dice_roll_3.ogg"], "vol": -10.0, "pitch": 0.03, "maxd": 20.0, "bus": "SFX", "cat": "action_soft", "len": 0.65},
+	"door_bell": {"paths": ["res://assets/audio/sfx/door_bell_1.ogg", "res://assets/audio/sfx/door_bell_2.ogg"], "vol": -17.6, "pitch": 0.03, "maxd": 20.0, "bus": "SFX", "cat": "action_soft", "len": 1.3},
 	"door_close": {"paths": ["res://assets/audio/sfx/door_close_1.ogg", "res://assets/audio/sfx/door_close_2.ogg"], "vol": -8.4, "pitch": 0.05, "maxd": 30.0, "bus": "SFX", "cat": "action", "len": 0.95},
 	"door_open": {"paths": ["res://assets/audio/sfx/door_open_1.ogg", "res://assets/audio/sfx/door_open_2.ogg"], "vol": -4.8, "pitch": 0.05, "maxd": 30.0, "bus": "SFX", "cat": "action", "len": 1.11},
 	"drink": {"paths": ["res://assets/audio/sfx/drink.ogg"], "vol": -6.9, "pitch": 0.05, "maxd": 30.0, "bus": "SFX", "cat": "action", "len": 1.12},
@@ -71,6 +73,7 @@ const SFX := {
 	"rare_pool": {"paths": ["res://assets/audio/sfx/rare_pool_1.ogg", "res://assets/audio/sfx/rare_pool_2.ogg"], "vol": -10.7, "pitch": 0.05, "maxd": 30.0, "bus": "SFX", "cat": "action", "len": 1.99},
 	"reel": {"paths": ["res://assets/audio/sfx/reel.ogg"], "vol": -12.8, "pitch": 0.03, "maxd": 20.0, "bus": "SFX", "cat": "action_soft", "len": 0.9},
 	"refill": {"paths": ["res://assets/audio/sfx/refill.ogg"], "vol": -7.0, "pitch": 0.05, "maxd": 30.0, "bus": "SFX", "cat": "action", "len": 1.3},
+	"repair": {"paths": ["res://assets/audio/sfx/repair_1.ogg", "res://assets/audio/sfx/repair_2.ogg"], "vol": -4.4, "pitch": 0.05, "maxd": 30.0, "bus": "SFX", "cat": "action", "len": 1.29},
 	"rock_break": {"paths": ["res://assets/audio/sfx/rock_break_1.ogg", "res://assets/audio/sfx/rock_break_2.ogg", "res://assets/audio/sfx/rock_break_3.ogg"], "vol": -2.7, "pitch": 0.05, "maxd": 40.0, "bus": "SFX", "cat": "impact", "len": 1.11},
 	"sparkle": {"paths": ["res://assets/audio/sfx/sparkle_1.ogg", "res://assets/audio/sfx/sparkle_2.ogg"], "vol": -12.9, "pitch": 0.0, "maxd": 25.0, "bus": "SFX", "cat": "reward", "len": 1.62},
 	"splash": {"paths": ["res://assets/audio/sfx/splash_1.ogg", "res://assets/audio/sfx/splash_2.ogg", "res://assets/audio/sfx/splash_3.ogg"], "vol": -7.9, "pitch": 0.05, "maxd": 30.0, "bus": "SFX", "cat": "action", "len": 1.14},
@@ -108,6 +111,7 @@ const SFX := {
 }
 
 const ALIASES := {
+	"anvil": "repair",
 	"bell": "village_bell",
 	"bird": "chirp",
 	"bobber": "plop",
@@ -125,6 +129,7 @@ const ALIASES := {
 	"click": "ui_click",
 	"close": "ui_close",
 	"deer": "deer_snort",
+	"dice": "dice_roll",
 	"dive": "water_plop",
 	"dog": "bark",
 	"door": "door_open",
@@ -170,6 +175,7 @@ const ALIASES := {
 	"remove": "build_remove",
 	"rustle": "leaf_rustle",
 	"sell": "coins_many",
+	"shop_bell": "door_bell",
 	"squirrel": "squeak",
 	"step": "step_grass",
 	"step_carpet": "step_rug",
@@ -195,9 +201,12 @@ const MUSIC := {
 
 const AMBIENCE := {
 	"birds": "res://assets/audio/ambience/amb_birds.ogg",
+	"brook": "res://assets/audio/ambience/amb_brook.ogg",
 	"cave": "res://assets/audio/ambience/amb_cave.ogg",
+	"chimney": "res://assets/audio/ambience/amb_chimney.ogg",
 	"crickets": "res://assets/audio/ambience/amb_crickets.ogg",
 	"fire": "res://assets/audio/ambience/amb_fire.ogg",
+	"fountain": "res://assets/audio/ambience/amb_fountain.ogg",
 	"lake": "res://assets/audio/ambience/amb_lake.ogg",
 	"leaves": "res://assets/audio/ambience/amb_leaves.ogg",
 	"pool": "res://assets/audio/ambience/amb_pool.ogg",

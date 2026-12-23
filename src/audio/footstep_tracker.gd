@@ -77,8 +77,11 @@ func _process(delta: float) -> void:
 		_fallback(spd, delta)
 		return
 	var sx := _skel.global_transform
-	var y0 := (sx * _skel.get_bone_global_pose(_feet[0])).origin.y
-	var y1 := (sx * _skel.get_bone_global_pose(_feet[1])).origin.y
+	# Foot heights in the character's own frame (rotation kept, translation dropped): the body stepping up a kerb or
+	# the dais, slopes and the model's visual height smoothing move both feet together and used to read as "the foot
+	# stopped descending", playing an early extra step (the 0.18 s plaza gap).
+	var y0 := (sx.basis * _skel.get_bone_global_pose(_feet[0]).origin).y
+	var y1 := (sx.basis * _skel.get_bone_global_pose(_feet[1]).origin).y
 	if not _have_prev:
 		_prev_y[0] = y0
 		_prev_y[1] = y1

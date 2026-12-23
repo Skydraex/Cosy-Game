@@ -96,12 +96,30 @@ func _water() -> void:
 		for j in range(i + 1, falls.size()):
 			if (falls[i] as Node3D).global_position.distance_to((falls[j] as Node3D).global_position) < 15.0: stacked = true
 	ok(falls.size() >= 1 and not stacked, "one waterfall loop per waterfall (%d loops, none stacked)" % falls.size())
+	# SPEC v35 / Interiors additions
+	for nm in ["dice_roll", "repair", "door_bell", "sprint_breath"]:
+		ok(Audio.has_sound(nm), "sound %s is mapped" % nm)
+	var fires: Array = am._fires
+	var close := false
+	for i in fires.size():
+		for j in range(i + 1, fires.size()):
+			if (fires[i] as Vector3).distance_to(fires[j]) < 6.0: close = true
+	ok(not close, "hearth/forge fire loops de-duplicated (%d loops, none within 6 m)" % fires.size())
+	ok(am._fountain != null and am._fountain.bus == "AmbWater", "fountain trickle on the AmbWater bus")
+	var chim := 0
+	for c in am.get_children():
+		if c is AudioStreamPlayer3D and String((c as AudioStreamPlayer3D).stream.resource_path).ends_with("amb_chimney.ogg"): chim += 1
+	print("[steps] chimney crackles: %d, tavern patio spill: %s, brook: %s (%d streams)" % [chim, str(am._tavern_out != null), str(am._brook != null), am._stream_lines.size()])
 	_mute(true)
 	var river_pt: Vector3 = Layout.RIVER[0].lerp(Layout.RIVER[1], 0.5)
 	var spots := [["river bank 3 m", river_pt + Vector3(0, 0, -3.0), "water_river.wav"],
 		["river 40 m away", river_pt + Vector3(0, 0, -40.0), ""],
 		["at the falls", WorldFeatures.FALLS_POOL + Vector3(8, 0, 10), "water_falls.wav"],
-		["village plaza", Vector3(0, 0, -6), "plaza_ambience.wav"]]
+		["village plaza", Vector3(0, 0, -6), "plaza_ambience.wav"],
+		["by the fountain", Vector3(0, 0, 3.5), "fountain.wav"]]
+	if not am._stream_lines.is_empty():
+		var sl: Array = am._stream_lines[2 if am._stream_lines.size() > 2 else 0]
+		spots.append(["stream bank", (sl[1] as Vector3).lerp(sl[2], 0.5) + Vector3(3.0, 0, 0), "brook.wav"])
 	for sp in spots:
 		var p: Vector3 = sp[1]
 		var g: Vector3 = p
@@ -110,7 +128,7 @@ func _water() -> void:
 		me.global_position = Vector3(g.x, float(world.height_at(g.x, g.z)) + 0.05, g.z)
 		await wait(2.5)
 		var vols := []
-		for e in [am._river, am._lake] + falls:
+		for e in [am._river, am._lake, am._brook, am._fountain] + falls:
 			if e and is_instance_valid(e):
 				var d: float = (e as Node3D).global_position.distance_to(me.global_position)
 				vols.append("%s %.0f m %s" % [String((e.stream as Resource).resource_path).get_file().get_basename(), d,
@@ -239,7 +257,7 @@ func _check_npcs() -> void:
 
 # ------------------------------------------------------------------------------------------------ walking
 func _on_plant(pos: Vector3, run: bool, foot: int) -> void:
-	_plants.append({"t": Time.get_ticks_msec() / 1000.0, "foot": foot, "run": run,
+	_plants.append({"t": Time.get_ticks_msec() / 1000.0, "foot": foot, "run": run, "pos": me.global_position,
 		"surface": tracker.step_log.back().surface if not tracker.step_log.is_empty() else "?",
 		"y": _foot_y(foot)})
 
@@ -327,7 +345,11 @@ func _segment(label: String, start: Vector3, dir: Vector3, strength: float, spri
 		label, dist, secs, _plants.size(), steady.size(), swaps, med, min_gap, h_med, h_max, str(sets)])
 	ok(_plants.size() >= 4, "%s: steps play (%d)" % [label, _plants.size()])
 	ok(alt, "%s: feet alternate, no doubled steps" % label)
-	ok(min_gap >= 0.4 * med, "%s: no step closer than 40 %% of the usual gap (%.2f vs %.2f s; a step-up onto the fountain dais can shorten one)" % [label, min_gap, med])
+	ok(min_gap >= 0.6 * med, "%s: no step closer than 60 %% of the usual gap (%.2f vs %.2f s)" % [label, min_gap, med])
+	for i in range(1, _plants.size()):
+		var gp: float = _plants[i].t - _plants[i - 1].t
+		if _plants[i - 1].t - t0 >= moving_from and gp < 0.6 * med:
+			print("[steps]   short gap %.2f s at %s (body y %.2f -> %.2f)" % [gp, str(_plants[i].pos.snapped(Vector3.ONE * 0.1)), _plants[i - 1].pos.y, _plants[i].pos.y])
 	ok(absi(steady.size() - swaps) <= 2, "%s: one step per foot swap of the gait (%d steps, %d swaps)" % [label, steady.size(), swaps])
 	ok(h_med < 0.04, "%s: step plays when the foot is down (median %.3f m above its lowest)" % [label, h_med])
 	ok(surf.has(want) and int(surf[want]) >= _plants.size() * 0.8, "%s: surface %s (%s)" % [label, want, str(surf)])

@@ -353,6 +353,46 @@ def amb_fire(dur=20.0):
     return circ_reverb(roar * 1.6 + hiss * 3 + pops, 0.12, 0.7, 0.6).mean(axis=1)
 
 
+def amb_brook(dur=28.0):
+    """SPEC v33 narrow streams: a calm brook - soft low burble, sparse gentle bubbles, no hiss (mono, positional)."""
+    r = np.random.default_rng(57)
+    bed = bed_noise(dur, "pink", 200, 1800, 0.25, 0.35) * 0.07
+    bed += bed_noise(dur, "brown", 80, 350, 0.2, 0.3) * 0.05
+    gur = np.zeros(secs(dur))
+    for _ in range(int(38 * dur)):
+        d = r.uniform(0.015, 0.05)
+        f0 = r.uniform(320, 900)
+        fr = f0 * np.exp(np.linspace(0, np.log(r.uniform(1.2, 1.7)), secs(d)))
+        sd = dsp.sine(fr, d) * dsp.env_ad(d, 0.004, 3)
+        wrap_add(gur, sd, r.uniform(0, dur), r.uniform(0.015, 0.07))
+    swell = 0.6 + 0.4 * dsp.slow_random(dur, 0.25)
+    out = (bed + gur * (0.7 + 0.3 * dsp.slow_random(dur, 0.6))) * swell
+    out = periodic(lambda y: dsp.lp(y, 4500, 2), out)
+    return circ_reverb(out, 0.12, 0.7, 0.65).mean(axis=1)
+
+
+def amb_fountain(dur=20.0):
+    """Village fountain: a steady soft trickle into a stone basin with a few drips (mono, positional)."""
+    r = np.random.default_rng(83)
+    fall = bed_noise(dur, "pink", 500, 4000, 1.2, 0.15) * 0.05
+    basin = bed_noise(dur, "brown", 120, 600, 0.4, 0.2) * 0.04
+    drips = np.zeros(secs(dur))
+    for _ in range(int(14 * dur)):
+        d = r.uniform(0.02, 0.05)
+        f0 = r.uniform(700, 1600)
+        sd = dsp.sine(f0 * np.exp(np.linspace(0, np.log(r.uniform(1.3, 1.9)), secs(d))), d) * dsp.env_ad(d, 0.003, 4)
+        wrap_add(drips, sd, r.uniform(0, dur), r.uniform(0.01, 0.05))
+    out = periodic(lambda y: dsp.lp(y, 5000, 2), fall + basin + drips)
+    return circ_reverb(out, 0.18, 0.9, 0.6).mean(axis=1)
+
+
+def amb_chimney(dur=20.0):
+    """A cottage hearth heard through the wall under a smoking chimney: muffled, warm crackle (mono, positional)."""
+    x = amb_fire(dur)
+    x = periodic(lambda y: dsp.lp(y, 1400, 2), x)
+    return periodic(lambda y: dsp.hp(y, 90, 2), x)
+
+
 def amb_cave(dur=40.0):
     r = np.random.default_rng(81)
     out = stereo_bed(dur, "brown", 30, 160, 0.05, 0.3) * 0.06
@@ -450,6 +490,7 @@ BEDS = {   # name -> (fn, stereo, lufs target)
     "leaves": (amb_leaves, True, -33), "river": (amb_river, False, -24), "lake": (amb_lake, False, -26),
     "waterfall": (amb_waterfall, False, -22), "fire": (amb_fire, False, -26), "cave": (amb_cave, True, -32),
     "village": (amb_village, True, -30), "pool": (amb_pool, False, -28), "tavern": (amb_tavern, True, -27),
+    "brook": (amb_brook, False, -27), "fountain": (amb_fountain, False, -27), "chimney": (amb_chimney, False, -30),
 }
 
 if __name__ == "__main__":

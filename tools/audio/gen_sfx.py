@@ -390,6 +390,50 @@ def sprint_breath(v=0):
     return soften(y, 6.0, 3.0, 0.05)
 
 
+def dice_roll(v=0):
+    """Lantern Dice (Interiors): two or three wooden dice tumbling on a tavern table, settling. Soft, cosy."""
+    dur = 1.0
+    out = np.zeros(secs(dur))
+    for die in range(2 + v % 2):
+        t, gap, amp = U(0.0, 0.05), U(0.07, 0.11), U(0.7, 1.0)
+        while amp > 0.06 and t < dur - 0.12:
+            tap = wood_body(U(900, 1300), 0.08, 0.35, 5, U(0.9, 1.1)) * soft_env(0.08, 0.0015, 5)
+            out = dsp.mix_at(out, tap, t, amp)
+            if U(0, 1) < 0.5:   # a little roll/scrape between bounces
+                out = dsp.mix_at(out, burst(gap * 0.8, 1500, 5000, 0.01, 3.0, amp=amp * 0.12), t + 0.01)
+            t += gap
+            gap *= U(0.68, 0.8)
+            amp *= U(0.55, 0.7)
+    out = dsp.hp(dsp.hp(out, 220), 220)
+    return space(soften(dsp.lp(out, 6500), 7.0, 3.0, 0.05), 0.12, 0.6)
+
+
+def repair(v=0):
+    """Smithy repair (Interiors): three light hammer taps on a small piece of metal, then a short whetstone stroke."""
+    out = np.zeros(secs(1.4))
+    t = 0.0
+    for k in range(3):
+        ring = metal_ring(U(1500, 1700) * (1.0 + 0.03 * k), 0.4, 0.09, 1.0, 0.6)
+        knock = wood_body(U(380, 460), 0.06, 0.5, 4) * 0.5
+        out = dsp.mix_at(out, dsp.add(ring * 0.45, knock) * soft_env(0.4, 0.002, 4)[:secs(0.4)], t, [0.8, 0.7, 1.0][k])
+        t += U(0.2, 0.26)
+    stroke = burst(0.32, 1800, 6500, 0.05, 2.5, "white", 0.18)
+    out = dsp.mix_at(out, stroke, t + 0.1)
+    out = dsp.hp(dsp.hp(out, 200), 200)
+    return space(soften(dsp.lp(out, 7000), 8.0, 3.0, 0.05), 0.14, 0.7)
+
+
+def door_bell(v=0):
+    """Shop door bell (Interiors): a small brass bell on a spring, two soft tinkles. Gentle, not a ding."""
+    out = np.zeros(secs(1.6))
+    f = [1975.5, 2217.5][v % 2]
+    for i, t0 in enumerate([0.0, U(0.11, 0.15), U(0.27, 0.33)]):
+        b = dsp.modal([f * U(0.995, 1.005), f * 2.73, f * 4.1], [0.5, 0.22, 0.1], [1.0, 0.3, 0.1], 1.2)
+        out = dsp.mix_at(out, b * soft_env(1.2, 0.003, 4), t0, [1.0, 0.6, 0.3][i])
+    out = dsp.hp(out, 400)
+    return space(soften(dsp.lp(out, 7500), 8.0, 3.0, 0.08), 0.15, 0.8)
+
+
 def jump(v=0):
     # cloth flutter + a light push-off scuff (no thump)
     w = whoosh(0.2, 500, 1800, 0.35, 0.9, 0.45)
@@ -1111,6 +1155,9 @@ for s in STEP_SURFACES:
     reg(f"step_{s}_run", (lambda s: lambda v: step(s, v, True))(s), 6, "step_run")
 reg("jump", jump, 2, "step")
 reg("sprint_breath", sprint_breath, 3, "voice")
+reg("dice_roll", dice_roll, 3, "action_soft")
+reg("repair", repair, 2, "action")
+reg("door_bell", door_bell, 2, "action_soft")
 reg("land", land, 3, "step")
 reg("pickup", pickup, 3, "reward")
 reg("coin", coin, 3, "reward")
@@ -1212,7 +1259,7 @@ ALIASES = {
     "rustle": "leaf_rustle", "step": "step_grass", "step_cobble": "step_stone", "step_tile": "step_stone",
     "step_carpet": "step_rug", "step_floor": "step_wood", "level": "level_up", "fail": "ui_error", "error": "ui_error",
     "catch_fanfare": "catch", "bug_net": "net", "swoosh": "net", "water": "watering", "hammer": "build_hammer",
-    "place": "build_pop", "build": "build_pop", "remove": "build_remove", "door": "door_open", "toast": "notify",
+    "place": "build_pop", "build": "build_pop", "remove": "build_remove", "door": "door_open", "dice": "dice_roll", "shop_bell": "door_bell", "anvil": "repair", "toast": "notify",
     "chop_log": "chop_birch", "chime": "notify", "event": "event_announce", "quest_done": "quest_complete",
     "duck": "quack", "dog": "bark", "woof": "bark", "frog": "croak", "bird": "chirp", "hoot": "owl", "thump": "rabbit_hop", "duckling": "quack_small", "magpie": "caw", "fox": "fox_yip", "deer": "deer_snort", "dive": "water_plop", "squirrel": "squeak", "hedgehog": "squeak",
     "fish_splash": "splash", "bobber": "plop", "escape": "line_snap", "sell": "coins_many", "buy": "coin",

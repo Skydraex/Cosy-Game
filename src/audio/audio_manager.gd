@@ -34,7 +34,14 @@ var _falls: Array[AudioStreamPlayer3D] = []
 # inverse-distance unit size. They play through the "AmbWater" bus (7 kHz low-pass + soft high shelf) and are
 # faded to silence by max_d, crossfaded so the waterfall takes over from the stream near the falls, and
 # energy-normalised so two beds never stack.
-const WATER := {"river": [-8.0, 25.0, 5.0], "lake": [-9.0, 25.0, 5.0], "waterfall": [-8.0, 45.0, 6.0]}
+const WATER := {"river": [-8.0, 25.0, 5.0], "lake": [-9.0, 25.0, 5.0], "waterfall": [-8.0, 45.0, 6.0],
+	"brook": [-9.0, 20.0, 4.0], "fountain": [-16.0, 14.0, 3.0]}
+var _brook: AudioStreamPlayer3D          # SPEC v33 streams: one calm brook loop on the nearest stream
+var _stream_lines: Array = []            # WorldFeatures.STREAMS as Vector3 polylines
+var _fountain: AudioStreamPlayer3D
+var _fires: Array[Vector3] = []          # fire loops already placed (one per ~6 m)
+var _tavern_out: AudioStreamPlayer3D     # SPEC v35 lively: tavern murmur spilling onto the patio in the evening
+var _frog_t := 8.0
 var _pool_poll := 1.0
 
 func _ready() -> void:
@@ -43,6 +50,15 @@ func _ready() -> void:
 	await get_tree().process_frame
 	_river = _make_mover("river")
 	_lake = _make_mover("lake")
+	# read dynamically: streams arrive with World's SPEC v33 map (no hard dependency on the constant)
+	var wf: Script = load("res://src/world/world_features.gd") as Script
+	var streams: Array = wf.get_script_constant_map().get("STREAMS", []) if wf else []
+	for line in streams:
+		var pl: Array = []
+		for v in line: pl.append(Vector3(v.x, Layout.WATER_Y, v.y))
+		_stream_lines.append(pl)
+	if not _stream_lines.is_empty():
+		_brook = _make_mover("brook")
 	_hook_weather()
 
 func _exit_tree() -> void:
@@ -188,12 +204,40 @@ func _scan_markers() -> void:
 			if not dup:
 				var e := _make_mover("waterfall", p)
 				if e: _falls.append(e)
-		elif "campfire" in key or "hearth" in key or "forge" in key or "bonfire" in key:
-			Audio.emitter("fire", self, p, -6.0, 18.0)   # mix pass P77: crackle sat above steps/UI
+		elif ("campfire" in key or "hearth" in key or "forge" in key or "bonfire" in key) and not key.ends_with("_ledger"):
+			# SPEC v35: hearth_shrine + great_hearth (+ the Ledger lectern) stand within 3 m: one loop per ~6 m
+			var dup_f := false
+			for q in _fires:
+				if q.distance_to(p) < 6.0: dup_f = true
+			if not dup_f:
+				_fires.append(p)
+				var outdoor := "great_hearth" in key or "hearth_shrine" in key or "bonfire" in key or "campfire" in key
+				Audio.emitter("fire", self, p, -8.0 if outdoor else -6.0, 14.0 if outdoor else 18.0)
+		elif key == "fountain" and _fountain == null:
+			_fountain = _make_mover("fountain", p + Vector3(0, 0.8, 0))
+		elif key == "tavern_patio" and _tavern_out == null:
+			_tavern_out = Audio.emitter("tavern", self, p + Vector3(0, 1.2, 0), -80.0, 18.0)
+			if _tavern_out: _tavern_out.unit_size = 3.0
 		elif "tavern_inside" in key:
 			Audio.emitter("tavern", self, p, -6.0, 16.0)
 		if "cave" in key or "tunnel" in key or "grotto" in key:
 			_cave_markers.append(p)
+	_scan_chimneys(world)
+
+## SPEC v35 lively: a muffled hearth crackle under every smoking chimney (World's "ChimneySmoke" particles).
+func _scan_chimneys(world: Node) -> void:
+	var placed: Array[Vector3] = []
+	for n in world.find_children("ChimneySmoke", "", true, false):
+		if not (n is Node3D): continue
+		var sp := (n as Node3D).global_position
+		var dup := false
+		for q in placed:
+			if Vector2(q.x - sp.x, q.z - sp.z).length() < 5.0: dup = true
+		if dup: continue
+		placed.append(sp)
+		var gy: float = float(world.height_at(sp.x, sp.z)) if world.has_method("height_at") else 0.0
+		var e := Audio.emitter("chimney", self, Vector3(sp.x, gy + 2.0, sp.z), -14.0, 12.0)
+		if e: e.unit_size = 2.5
 
 ## Presence 1 near a water loop, 0 at its max distance (smooth), so nothing pops at the cut-off.
 func _presence(e: AudioStreamPlayer3D, lp: Vector3, max_d: float) -> float:
@@ -208,7 +252,9 @@ func _mix_water(lp: Vector3, indoors: bool) -> void:
 			var pf := _presence(f, lp, float(WATER.waterfall[1]))
 			falls_p = maxf(falls_p, pf)
 			items.append([f, float(WATER.waterfall[0]), pf])
-	for pair in [[_river, "river"], [_lake, "lake"]]:
+	if _fountain and is_instance_valid(_fountain):
+		items.append([_fountain, float(WATER.fountain[0]), _presence(_fountain, lp, float(WATER.fountain[1]))])
+	for pair in [[_river, "river"], [_lake, "lake"], [_brook, "brook"]]:
 		var e: AudioStreamPlayer3D = pair[0]
 		if e and is_instance_valid(e):
 			# crossfade: the waterfall replaces the calm stream/lake bed as you get close to it
@@ -270,7 +316,10 @@ func _process(delta: float) -> void:
 
 	# --- beds
 	var dawn_chorus := 1.0 + 0.5 * _smooth(h, 5.0, 6.0) * (1.0 - _smooth(h, 7.5, 9.0))
-	var birds := day * dawn_chorus * (1.0 - 0.9 * _rain) * (1.0 - _storm) * (1.0 - 0.5 * _fog)
+	# SPEC v35: birds follow the day - a dawn chorus, a quieter midday lull, an evening song that fades at dusk
+	var lull := 1.0 - 0.3 * _smooth(h, 11.0, 12.5) * (1.0 - _smooth(h, 14.5, 16.0))
+	var evensong := 1.0 + 0.2 * _smooth(h, 16.5, 17.5) * (1.0 - _smooth(h, 19.0, 20.3))
+	var birds := day * dawn_chorus * lull * evensong * (1.0 - 0.9 * _rain) * (1.0 - _storm) * (1.0 - 0.5 * _fog)
 	_dir.bed("birds", birds * 0.9 * open_k)
 	_dir.bed("crickets", night * (1.0 - 0.7 * _rain) * (1.0 - _storm) * 0.9 * open_k)
 	var light := clampf(_rain * 1.8, 0.0, 1.0) * (1.0 - 0.6 * _smooth(_rain + _storm, 0.6, 1.0))
@@ -285,6 +334,9 @@ func _process(delta: float) -> void:
 	var near_village := 1.0 - _smooth(vd, Layout.VILLAGE_RADIUS * 0.6, Layout.VILLAGE_RADIUS + 45.0)
 	var busy := _smooth(h, 7.0, 9.0) * (1.0 - 0.7 * _smooth(h, 20.0, 22.5))
 	_dir.bed("village", near_village * busy * (1.0 - 0.6 * _rain) * 0.85 * (0.5 if indoors else 1.0), 0.3)
+	if _tavern_out and is_instance_valid(_tavern_out):
+		var eve := _smooth(h, 17.0, 18.5) * (1.0 - _smooth(h, 23.0, 24.0)) + 0.35 * _smooth(h, 11.5, 12.5) * (1.0 - _smooth(h, 14.0, 15.0))
+		_tavern_out.volume_db = -14.0 + linear_to_db(maxf(eve * (1.0 - 0.5 * _rain), 0.0001)) + (-8.0 if indoors else 0.0)
 
 	# --- moving water emitters (closest point on the river polyline / lake shore) + falls, mixed together (P77)
 	if _river and is_instance_valid(_river) and Layout.RIVER.size() >= 2:
@@ -296,6 +348,17 @@ func _process(delta: float) -> void:
 		var shore := c + (dir.normalized() * r if dir.length() > 0.1 else Vector3(r, 0, 0))
 		shore.y = Layout.WATER_Y
 		_lake.global_position = shore
+	if _brook and is_instance_valid(_brook):
+		var bp := Vector3(0, -1000, 0)
+		var bd := INF
+		for pl in _stream_lines:
+			var c := _closest_on_polyline(lp, pl)
+			var d := Vector2(c.x - lp.x, c.z - lp.z).length()
+			if d < bd:
+				bd = d
+				bp = c
+		# jump when switching to another stream far away, glide along the same one
+		_brook.global_position = bp if _brook.global_position.distance_to(bp) > 30.0 else _brook.global_position.lerp(bp, clampf(delta * 4.0, 0.0, 1.0))
 	_mix_water(lp, indoors)
 
 	# --- little positional life (only outdoors)
@@ -317,6 +380,19 @@ func _process(delta: float) -> void:
 			elif day > 0.5 and randf() < 0.3:
 				var off2 := Vector3(randf_range(-1, 1), 0, randf_range(-1, 1)).normalized() * randf_range(20.0, 40.0)
 				Audio.play("wind_chime", Layout.VILLAGE + Vector3(4, 3, -4) if vd < 60.0 else lp + off2, -6.0)
+
+	# --- SPEC v35 gentle night: an occasional frog from the nearest water within 35 m (stream, river or lake shore)
+	if not indoors and not cave and night > 0.6 and _rain < 0.5:
+		_frog_t -= delta
+		if _frog_t <= 0.0:
+			_frog_t = randf_range(7.0, 16.0)
+			var wp := Vector3.INF
+			for e in [_brook, _river, _lake]:
+				if e and is_instance_valid(e) and e.global_position.distance_to(lp) < 35.0:
+					if wp == Vector3.INF or e.global_position.distance_to(lp) < wp.distance_to(lp): wp = e.global_position
+			if wp != Vector3.INF:
+				var side := Vector3(randf_range(-1, 1), 0, randf_range(-1, 1)).normalized() * randf_range(2.0, 6.0)
+				Audio.play("croak", wp + side, randf_range(-12.0, -7.0), randf_range(0.9, 1.15))
 
 	# --- village bell at 08:00 and 18:00 (positional at the plaza)
 	var hr := int(h)

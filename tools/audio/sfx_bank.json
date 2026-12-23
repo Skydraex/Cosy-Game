@@ -320,6 +320,31 @@
   "pitch": 0.05,
   "vol": -16.0
  },
+ "dice_roll": {
+  "bus": "SFX",
+  "cat": "action_soft",
+  "len": 0.65,
+  "maxd": 20,
+  "paths": [
+   "res://assets/audio/sfx/dice_roll_1.ogg",
+   "res://assets/audio/sfx/dice_roll_2.ogg",
+   "res://assets/audio/sfx/dice_roll_3.ogg"
+  ],
+  "pitch": 0.03,
+  "vol": -10.0
+ },
+ "door_bell": {
+  "bus": "SFX",
+  "cat": "action_soft",
+  "len": 1.3,
+  "maxd": 20,
+  "paths": [
+   "res://assets/audio/sfx/door_bell_1.ogg",
+   "res://assets/audio/sfx/door_bell_2.ogg"
+  ],
+  "pitch": 0.03,
+  "vol": -17.6
+ },
  "door_close": {
   "bus": "SFX",
   "cat": "action",
@@ -815,6 +840,18 @@
   ],
   "pitch": 0.05,
   "vol": -7.0
+ },
+ "repair": {
+  "bus": "SFX",
+  "cat": "action",
+  "len": 1.29,
+  "maxd": 30,
+  "paths": [
+   "res://assets/audio/sfx/repair_1.ogg",
+   "res://assets/audio/sfx/repair_2.ogg"
+  ],
+  "pitch": 0.05,
+  "vol": -4.4
  },
  "rock_break": {
   "bus": "SFX",

@@ -131,7 +131,8 @@ Python deps: `pip install --break-system-packages numpy scipy soundfile pyloudno
   walking ≈ −36 LUFS short-term at Master, the default jog ≈ −33 to −35, sprint ≈ −32 to −34; step peaks −15 to
   −21 dBFS (were −11 to −18, with 25–70 % of their energy below 150 Hz; now 0 %). In game (Master recording,
   tests/audio_footstep_test) the village mix standing still is ≈ −24 LUFS, so steps sit ≈ 9–12 LU under it.
-- **Timing**: `FootstepTracker` (src/audio/footstep_tracker.gd) watches the two foot bones; a step plays when the
+- **Timing**: `FootstepTracker` (src/audio/footstep_tracker.gd) watches the two foot bones (heights in the
+  character's own frame, so stepping up kerbs or the dais and slopes never fake a plant); a step plays when the
   foot that hasn't planted yet becomes the lower foot and stops descending. Feet strictly alternate (no doubled
   steps across walk/jog/sprint blends); 0.16 s minimum gap; stride-timer fallback without foot bones. The player's
   run set plays only while sprinting (default pace is a jog and uses the normal set).
@@ -161,6 +162,23 @@ Python deps: `pip install --break-system-packages numpy scipy soundfile pyloudno
 - Mix pass: fire emitter −2 → −6 dB, tavern −4 → −6 dB, heavy-rain bed ×0.8. The beds (birds, village, crickets)
   sit around −35 LUFS at Master, about the same as footsteps (walk −36, jog −33) and under the music (−28 to −32).
 - `sprint_breath` (Skill-feel, SPEC v31): 3 soft, unvoiced exhales.
+
+## v0.3 lively pass (SPEC v33 streams, SPEC v35 village)
+- **Brook:** `amb_brook`, a calm burble, follows the nearest SPEC v33 stream (read from `WorldFeatures.STREAMS` at
+  run time). It plays at −9 dB, is silent by 20 m, and is mixed with the river, lake and waterfall.
+- **Fountain:** `amb_fountain`, a soft trickle at the `fountain` marker, on AmbWater at −16 dB, unit size 3 m, silent
+  by 14 m.
+- **Hearths:** one fire loop per 6 m and `*_ledger` markers are skipped. Outdoor braziers are −8 dB, max 14 m.
+- **Chimneys:** `amb_chimney`, a muffled hearth crackle (−14 dB, max 12 m) under every `ChimneySmoke` node.
+- **Chatter:** the `village` murmur bed, plus the tavern murmur spilling onto `tavern_patio` at lunch and from 17:00
+  to 23:00.
+- **Birds:** a dawn chorus, a midday lull (−30 %), an evening song (+20 %) and a fade at dusk.
+- **Night:** soft frogs (`croak`, −7 to −12 dB) from the nearest water within 35 m, on top of the crickets and
+  owl/fox calls.
+- **New one-shots:** `dice_roll` [3], `repair` [2] (alias `anvil`), `door_bell` [2] (alias `shop_bell`) for
+  Interiors, and `sprint_breath` [3].
+- **Measured** (Master, music muted, whole ambience): plaza ≈ −31, by the fountain ≈ −30, stream bank ≈ −31, river
+  bank ≈ −28, falls ≈ −32 LUFS. Footsteps alone are −37 LUFS integrated; the full mix standing on the plaza is ≈ −26.
 
 ## Known gaps
 - Footstep detection works best when colliders carry `set_meta("surface", "wood")` or are in a
