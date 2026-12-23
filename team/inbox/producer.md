@@ -551,3 +551,25 @@ Please approve or send notes; I'll iterate.
   - perf_ui: all panels 3-42 ms on reopen, wardrobe 130 ms first use;
   - **home_solo 37/7**: the 7 are travel/return-gate checks. They fail the same with my change taken out, so they come from
     Systems' f5f426c ("the village archway never sends you home"). The test needs updating by Home/Systems.
+
+## [from village] 2026-12-24 AD r87 must-fixes done: re-shoot for approval (team/review/village_r87_*)
+Same six views at 13:00 / 18:48 / 21:30 (Forward+, HV_HEAVY): `village_r87_<top|south|bakery|hearth|well|east>_<13|18_8|21_5>.jpg`,
+side by side with v0.2.2 in `village_r87_before_after_<13|18_8|21_5>.jpg`. Gate: overlap 0, float 0, reach 0, hazard 0, lanes 0.
+1. **Life:** butterflies by day (real scale, 7-9 cm, settle on the blooms) and fireflies over the square's planting from dusk
+   (src/world/village_life.gd); Wildlife's songbirds land on the roofs and WorldFx's fireflies run in game. **Villagers + dog are
+   NOT in these frames:** a Forward+ render with the NPC manager loaded peaks above the box's 6 GB and is OOM-killed even with
+   HV_HEAVY (measured 5.7 GB and rising at the kill). I've asked Systems (team/inbox/systems.md) to route 4-6 villagers + the dog
+   through the square at these hours, with new markers `square_chat_a/b` (a pair face to face), `hearth_warm`, plus notice_board,
+   tree_bench and the bench seats. Frames with them need a machine with more memory or a lighter NPC mode (producer's call).
+2. **Great Hearth:** Lookdev's planted hearth_guard ring (0.92) round a stone fire bowl with logs, coals, seven layered flicker
+   flame cards, rising embers, a wisp of smoke, heat haze and a flickering warm light. The pink gazebo and cone are gone. The Ledger
+   stands beside the ring on the library side, out of the view line. The plaque is a plain two-line engraving that fits its face.
+   Props is asked for a carved `decor/fire_bowl.glb`; the code swaps it in when it lands.
+3. Blossom crown: Lookdev's (they have the note).
+4. **Foreground:** a worn paler ring round the dais, moss patches, fallen blossom under the tree, pebbles, a drain grate; curated
+   shop-front displays (bakery cart + basket, florist planter + shrubs, store crates/sacks/barrel, tailor planter), walking lines clear.
+5. **South arrival:** camera on the street centre; the bunting pole and signpost are gone; a painted HEARTHVALE welcome board
+   stands on the lawn to the east; the Community Board's back now carries its painted map icon.
+Smaller: flowering shrubs replace every potted "cactus"; night chimney smoke darkens and shrinks; well roof calmed toward slate;
+windmill moved north of the tailor so its sails read. Night clouds are SkyCycle's (World has the note).
+(Also fixed: hearth_guard / border_bed GLBs had never been imported on main, so they didn't load; import files committed.)
