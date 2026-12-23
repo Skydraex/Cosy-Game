@@ -335,7 +335,7 @@ static func items() -> Array:
 	# Everything other teams register at world build must ALSO exist before a character loads,
 	# or Inventory would not recognise saved stacks (QA blocker 3).
 	for src in [["res://src/social/social_items.gd", "items"], ["res://src/farm/crop_data.gd", "item_defs"],
-			["res://src/housing/house_kit.gd", "item_defs"]]:
+			["res://src/housing/house_kit.gd", "item_defs"], ["res://src/content/content_defs.gd", "items"]]:
 		var sc = load(src[0]) if ResourceLoader.exists(src[0]) else null
 		if sc and sc.has_method(src[1]):
 			var arr = sc.call(src[1])

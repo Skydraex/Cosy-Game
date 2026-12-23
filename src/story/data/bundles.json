@@ -120,6 +120,23 @@
        {"id": "b5_keepsakes", "name": "Lantern Night Keepsakes", "villager": "marigold", "flavour": "Ribbons, bells and lanterns: everything you need for the best night of the year.", "required": 3,
         "slots": [{"accept": ["sky_lantern", "hearth_lantern"], "qty": 3}, {"accept": ["lantern_charm", "silver_bell"], "qty": 1}, {"accept": ["prize_ribbon", "songbook_page"], "qty": 1}, {"accept": ["festival_ribbon"], "qty": 5}, {"accept": ["wildflower"], "qty": 10}],
         "reward": {"items": {"twinkle_lights": 2}, "hearth_tokens": 30}}
+     ]},
+    {"id": "g_wayfinder", "order": 6, "name": "The Wayfinder's Room", "chapter": 3, "unlock": {"after_quest": "mq3_1"},
+     "keeper": "juniper", "flavour": "A page of hand-drawn maps with little stars inked over far-off corners of the valley. Beside each star, an empty basket.",
+     "reward": {"hearth_tokens": 40, "items": {"greater_woodsense_tonic": 1, "greater_oreseeker_tonic": 1, "greater_anglers_brew": 1, "greater_buzzseeker_tonic": 1}},
+     "bundles": [
+       {"id": "bw_trackers_kit", "name": "A Tracker's Kit", "villager": "juniper", "required": 3, "flavour": "Juniper swears by a good tonic before a long walk. Brew a few and see what the valley shows you.",
+        "slots": [{"accept": ["woodsense_tonic"], "qty": 1}, {"accept": ["oreseeker_tonic"], "qty": 1}, {"accept": ["anglers_brew"], "qty": 1}, {"accept": ["buzzseeker_tonic"], "qty": 1}],
+        "reward": {"items": {"maple_sap": 3, "cricket": 10}, "hearth_tokens": 10}},
+       {"id": "bw_rare_trails", "name": "Rare Trails", "villager": "juniper", "required": 3, "flavour": "Some things in the valley only show themselves to the patient. Bring back proof you found them.",
+        "slots": [{"accept": ["wishwood"], "qty": 1}, {"accept": ["skyglass_ore"], "qty": 1}, {"accept": ["moonscale"], "qty": 1}, {"accept": ["glimmerwing_dust"], "qty": 1}],
+        "reward": {"items": {"woodsense_tonic": 2, "oreseeker_tonic": 2, "anglers_brew": 2, "buzzseeker_tonic": 2}, "hearth_tokens": 15}},
+       {"id": "bw_wild_wonders", "name": "Wild Wonders", "villager": "orrin", "required": 3, "flavour": "The old Hearthkeepers kept a shelf of the valley's rarest gifts. Orrin would like it filled again.",
+        "slots": [{"accept": ["wishwood"], "qty": 2}, {"accept": ["skyglass_ore"], "qty": 2}, {"accept": ["moonscale"], "qty": 2}, {"accept": ["glimmerwing_dust"], "qty": 2}],
+        "reward": {"items": {"star_globe": 1}, "hearth_tokens": 25}},
+       {"id": "bw_keepers_finds", "name": "The Keeper's Finds", "villager": "rowan", "required": 4, "flavour": "A true Hearthkeeper knew every hidden corner of the valley. Show Rowan you do too.",
+        "slots": [{"accept": ["wishwood"], "qty": 3}, {"accept": ["skyglass_ore"], "qty": 3}, {"accept": ["moonscale"], "qty": 3}, {"accept": ["glimmerwing_dust"], "qty": 3}, {"accept": ["silverfleece", "star_sap"], "qty": 1}],
+        "reward": {"items": {"garden_swing": 1}, "hearth_tokens": 40}}
      ]}
   ]
 }

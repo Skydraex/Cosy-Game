@@ -144,4 +144,14 @@ static func _build() -> void:
 	_r("starlight_tea", "cooking", {"sweet_herb": 2, "wildflower": 1}, "starlight_tea", 1, 2, 10, "Meals", 1.4, "", true)
 	_r("sunrise_loaf", "cooking", {"wheat": 3, "wild_berries": 2, "sweet_herb": 1}, "sunrise_loaf", 1, 3, 16, "Meals", 1.4, "", true)
 	_r("fishermans_stew", "cooking", {"bass": 1, "potato": 1, "onion": 1}, "fishermans_stew", 1, 4, 20, "Meals", 1.4, "", true)
+	# ---------------------------------------------------------- SPEC v19 tracking tonics + rare crafts (Content Systems data)
+	# Housing SPEC v24 showcases (aquariums, bug displays): workbench recipes from src/housing/housing_catalogue.gd
+	var hc = load("res://src/housing/housing_catalogue.gd") if ResourceLoader.exists("res://src/housing/housing_catalogue.gd") else null
+	if hc and hc.has_method("recipes"):
+		for x in hc.recipes():
+			_r(x[0], x[1], x[2], x[3], x[4], x[5], x[6], x[7], 2.0, x[8])
+	var cd = load("res://src/content/content_defs.gd") if ResourceLoader.exists("res://src/content/content_defs.gd") else null
+	if cd and cd.has_method("recipes"):
+		for x in cd.recipes():
+			_r(x[0], x[1], x[2], x[3], x[4], x[5], x[6], x[7], 1.6, x[8])
 	_r("hearth_cake", "cooking", {"wheat": 2, "strawberry": 3, "maple_sap": 1}, "hearth_cake", 1, 6, 34, "Meals", 1.6, "", true)

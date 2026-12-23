@@ -74,7 +74,8 @@ CODE_ITEMS = (scan_ids("src/gameplay/item_data.gd", r'\["([a-z_0-9]+)",')
               | scan_ids("src/fishing/fishing_items.gd", r'\["([a-z_0-9]+)",')
               | scan_ids("src/events/event_defs.gd", r'"id":\s*"([a-z_0-9]+)"')
               | scan_ids("src/social/social_items.gd", r'\["([a-z_0-9]+)",')
-              | scan_ids("src/farm/build_catalogue.gd", r'_add\("([a-z_0-9]+)"'))
+              | scan_ids("src/farm/build_catalogue.gd", r'_add\("([a-z_0-9]+)"')
+              | scan_ids("src/content/content_defs.gd", r'\["([a-z_0-9]+)",'))   # SPEC v19 rare materials + tonics
 for _b in ["bug_terrarium", "aquarium", "gem_cabinet", "curio_shelf"]:
     CODE_ITEMS |= {_b, _b + "_t2", _b + "_t3"}
 
