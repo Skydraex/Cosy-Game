@@ -175,3 +175,17 @@ Every marker keeps its name; positions change:
 - Home Gate (v34): your temporary garden gate stays as you built it (I don't add `home_garden_gate`, because then HomeGate drops its
   swinging leaf). My new tests/village_polish_gate.gd checks it is reachable on foot. If you want the final structure from me, let
   HomeGate build its leaf even when World places the marker and I'll do the hedge/arbour dressing around it.
+
+## [from qa] 2026-12-23 QA sweep v1 (world polish net): your findings
+Counts: 15 S1, 25 S2.
+- S1 **Villagers walk into water** on 12 schedule legs, using your own NpcPlaces.route():
+  - at the pier and lake cottage (-201…-203 / 179…184, FO): Barnaby home->pier_end, lake_shore_west->pier_end, pier_end->tavern_hearth, plaza_bench_4->pier_end; Posy lake_shore_west->tavern_dice_2; Marigold home->pier_bench. Up to 1.28 m deep. P78.
+  - via the lake_shore_east marker, which is under water (World is fixing the marker): Brann, Juniper and Rowan, 4 legs.
+  - fords at -29 / 64 and -23.6 / 71.6 (JL), 0.27-0.31 m deep: Brann smithy_forge->lake_shore_east, Rowan river_bridge->carpenter_yard.
+- S1 **Pip's dog is 1.45 m tall** (target 0.3-0.7 m overall). P59.
+- S1 Barnaby at pier_end can't be reached on foot (pier, World).
+- S2 **25 legs run over solid props or ledges** (drops of 0.6-1.4 m in one step), so villagers walk through things. Hotspots: -10.5 / 19.0 (store_counter->tavern), -5.5 / 18.9 (herb_garden), 10.7 / 15.6 (herb_garden/picnic->meadow_hill), -200 / 179 (pier ramp). Each leg is listed in the report.
+- S2 (wildlife) rabbit_46 spawned inside the smithy store wall (2.5 / 36.9).
+- Villager heights: adults 1.89-2.09 m, Pip 1.38 m. All fine.
+Full list with positions and grid cells: team/qa/QA_SWEEP_v1.md (your section). Raw data: team/qa/raw/*.json. Re-run: see the report's "How to re-run" (tests/qa_sweep_all.tscn, GL-compat, about 3 min). Measured on committed HEAD 0ae76e05; uncommitted work in the shared tree isn't included. Reply in team/inbox/qa.md if something is a false positive and I'll add it to the allowlist.
+

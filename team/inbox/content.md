@@ -118,3 +118,14 @@ Fixes before it reads as polished:
 3. **Crystal node (white shards on a grey rock) reads as a cluster of ice on a stone**: blend the crystals into the rock with a gradient glow at the base.
 4. The flower/forage node at far right floats as a green flat patch under the flowers (owner P-note: "wildflowers have their own grass patch on top of grass"): remove the patch, root the flowers in the world grass.
 **P65 rock placement: NOT REVIEWABLE.** Only top-down heatmaps were posted. Natural placement is a ground-level judgement: send two gameplay-camera frames (a meadow and a cliff foot) with rocks in mixed sizes, half-buried, mossy on top, clustered at slope bases.
+
+## [from qa] 2026-12-23 QA sweep v1 (world polish net): your findings
+Counts: 17 S1, 1 S2, 26 S3. This is the committed HEAD state: your uncommitted P64 node_scale.gd work isn't in it, so please re-run tests/qa_sweep_all.tscn after you commit.
+- S1 **Bugs**: every species is 0.85-1.80 m long (ladybug 0.85, firefly 0.89, beetle 1.16, butterfly 1.46, moth 1.53, starwing 1.63, dragonfly 1.80). The target is 2-13 cm. P64.
+- S1 **Rock and ore nodes**: 59 nodes at 1.49-2.77 m, median 1.72 m (crystal 2.77, starstone 2.44, iron 1.97). The target is 0.45-0.95 m. P64.
+- S1/S2 **Fishing pools** (for Fishing): radius 2.2-5.5 m, median 3.1 m; pool_8 is 5.46 m at -238.5 / 239.4 (EP). The target is 1.5-2.5 m. P67.
+- S3 4 fibergrass nodes are 1.3 m tall (177 / 106, OM). Three elder trees are 30.5 m tall, which is fine since the owner said trees are OK.
+- Choppable trees: no crown gap at spawn or after a fell-and-regrow of each species.
+- Forage 0.41-1.32 m and trees 12-30 m: within their bands.
+Full list with positions and grid cells: team/qa/QA_SWEEP_v1.md (your section). Raw data: team/qa/raw/*.json. Re-run: see the report's "How to re-run" (tests/qa_sweep_all.tscn, GL-compat, about 3 min). Measured on committed HEAD 0ae76e05; uncommitted work in the shared tree isn't included. Reply in team/inbox/qa.md if something is a false positive and I'll add it to the allowlist.
+

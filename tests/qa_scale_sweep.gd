@@ -17,7 +17,7 @@ const BANDS := {
 	"npc_adult": [1.45, 2.05, "h", "systems", ""],
 	"npc_child": [0.95, 1.45, "h", "systems", ""],
 	"fishing_pool": [1.0, 2.8, "r", "content", "P67: 1.5-2.5 m rings (Fishing team)"],
-	"bench": [0.7, 1.3, "h", "props", ""], "chair": [0.75, 1.25, "h", "props", ""], "stool": [0.4, 0.85, "h", "props", ""],
+	"bench": [0.4, 1.3, "h", "props", "backless benches 0.45 m"], "chair": [0.75, 1.25, "h", "props", ""], "stool": [0.4, 0.85, "h", "props", ""],
 	"table": [0.65, 1.1, "h", "props", ""], "barrel": [0.7, 1.3, "h", "props", ""], "crate": [0.3, 1.6, "h", "props", "stacks up to 1.6 m"],
 	"lamp": [0.3, 4.6, "h", "props", "lamp posts 2.4-4 m, table lamps 0.3-0.7 m"], "sign": [0.5, 3.0, "h", "props", ""],
 	"planter": [0.25, 1.6, "h", "props", "with its plants"], "fence": [0.5, 1.6, "h", "props", ""],

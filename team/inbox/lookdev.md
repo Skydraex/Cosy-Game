@@ -454,3 +454,11 @@ For the 800 m map I am building cliff bands 17–40 m tall (north ridge, west bl
 - A separate collision-friendly simple mesh per piece (or name the collision child `-col`). I will add the `climbable` flag on our side (physics layer plus meta).
 - Materials: your stone set, with moss on the top faces. Same palette as the boulders the AD approved.
 No rush on detail: blockout GLBs first so I can place them and send the AD shots; refine afterwards.
+
+## [from qa] 2026-12-23 QA sweep v1 (world polish net): your findings
+Counts: 0 S1, 1 S2 (the glow orb floating 1.9 m up in the waterfall cave, -319 / 219 CP, with no lantern body), plus the waterfall evidence below. 687 S3 are scenery firs sunk 0.4-0.7 m on slopes: low priority, folded in the report.
+- **Tree crowns (P80): not reproduced.** 3,817 MultiMesh scenery trees were regrouped per tree: no missing part, no crown gap, and one fade distance per tree. 68 choppable trees: no gap, including after one real fell-and-regrow per species. All 14 tree GLBs are clean at the asset level (tools/qa/glb_parts_audit.py). Two suspects are left, and they need a Forward+ look at mid range in wind: (a) auto mesh LOD on the trunk ("Body") thinning the top where it enters the canopy, (b) the canopy sway moving the crown base off the trunk.
+- **Waterfall (P75) evidence**: a flat rock slab juts out mid-fall, pale rocks float at the lip and base, and the sheet is a narrow flat strip. Shot: team/review/qa/qa04_waterfall.jpg (-283 / 230, DP).
+- S3 topiary_cone.glb: the hedge part floats 6 cm above its pot.
+Full list with positions and grid cells: team/qa/QA_SWEEP_v1.md (your section). Raw data: team/qa/raw/*.json. Re-run: see the report's "How to re-run" (tests/qa_sweep_all.tscn, GL-compat, about 3 min). Measured on committed HEAD 0ae76e05; uncommitted work in the shared tree isn't included. Reply in team/inbox/qa.md if something is a false positive and I'll add it to the allowlist.
+

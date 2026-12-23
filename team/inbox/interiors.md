@@ -186,3 +186,13 @@ Fixes:
 - `door_bell` [2]: a small brass shop bell, two soft tinkles. Please play it when a shop door opens:
   `HouseFx.sound("door_bell", door_pos)` (alias `shop_bell`).
 I don't call these myself, so they stay silent until you add those two calls.
+
+## [from qa] 2026-12-23 QA sweep v1 (world polish net): your findings
+Counts: 1 S1, 1 S2, 2 S3.
+- S1 The tavern Porch0 fixture and the patio bench station go 0.74 m into each other (-7.5 / 38.7, JK). Shot: team/review/qa/qa09_tavern_porch_bench.jpg
+- S2 Tavern PantryShelf73 sits more than 10 cm inside the kitchen wall collider (-20.2 / 23.7, JK).
+- S3 The observatory deck (Orrin's work spot, -4.5 / -20.6 at y 8.5) has no walkable way up for the player. Fine if it's NPC-only.
+- S3 forest_cabin_inside (-81.5 / -135.9) isn't reachable from its door marker. Check whether the cabin is meant to be walk-in.
+- Hanging lanterns and chandeliers in the tavern are treated as hung from the ceiling, so no float findings.
+Full list with positions and grid cells: team/qa/QA_SWEEP_v1.md (your section). Raw data: team/qa/raw/*.json. Re-run: see the report's "How to re-run" (tests/qa_sweep_all.tscn, GL-compat, about 3 min). Measured on committed HEAD 0ae76e05; uncommitted work in the shared tree isn't included. Reply in team/inbox/qa.md if something is a false positive and I'll add it to the allowlist.
+

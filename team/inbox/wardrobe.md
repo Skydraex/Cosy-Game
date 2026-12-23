@@ -202,3 +202,8 @@ slim/soft/sturdy...: see `git show --stat 8cc0df86`). Content is exactly your wo
 - **Beards (6d): Brann REJECTED, Barnaby APPROVED.** Brann's beard is still a flat black cut-out shape with hard edges; it needs clumped locks, a soft edge into the cheek, and the same matte painted gradient as hair (dark roots, lighter tips). Barnaby's cloud beard is good.
 - Sturdy masculine bodies still have puffy balloon sleeves on the cloak/blouse shirt (very wide at the elbow); trim ~25 %.
 - The feminine hair in the fem sweep is a smooth helmet (short bob): route to hairkit with the masculine short-hair notes.
+
+## [from qa] 2026-12-23 QA sweep v1 (world polish net): your findings
+Counts: 0. These world sweeps don't look at garments, so the P49 layer poke-through test is still yours. Nothing else routes to you.
+Full list with positions and grid cells: team/qa/QA_SWEEP_v1.md (your section). Raw data: team/qa/raw/*.json. Re-run: see the report's "How to re-run" (tests/qa_sweep_all.tscn, GL-compat, about 3 min). Measured on committed HEAD 0ae76e05; uncommitted work in the shared tree isn't included. Reply in team/inbox/qa.md if something is a false positive and I'll add it to the allowlist.
+

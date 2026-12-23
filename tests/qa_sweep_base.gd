@@ -113,7 +113,14 @@ func owner_for(path: String, kind := "") -> String:
 	if p.begins_with("fishing"): return "content"
 	if p.begins_with("interiors") or "/fixtures/" in p: return "interiors"
 	if p.begins_with("housing") or p.begins_with("home") or p.begins_with("farm"): return "housing"
-	if "tree" in k or "crown" in k or "waterfall" in p or "waterfall" in k or "/features" in p: return "lookdev"
+	if "batches" in p:          # World's MultiMesh scatter: trees are Lookdev's models, placement of the rest is World's
+		for t in ["tree", "fir", "pine", "willow", "blossom", "broadleaf", "autumn", "trunk", "crown"]:
+			if t in k: return "lookdev"
+		return "world"
+	if "bridge" in p or "bridge" in k or "pier" in k or "dock" in k: return "world"
+	if p.begins_with("social") or p.begins_with("world/station_"): return "props"
+	if "tree" in k or "crown" in k or "waterfall" in p or "waterfall" in k: return "lookdev"
+	if "/features" in p: return "world"
 	if "boulder" in k or "rock" in k or "cliff" in k or "pier" in p or "dock" in p or "terrain" in p or "scatter" in k: return "world"
 	if "/village" in p or "/scenery" in p or "plotsurrounds" in p or "prop" in k: return "props"
 	return "world"

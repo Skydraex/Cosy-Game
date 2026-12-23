@@ -426,3 +426,8 @@ If you prefer the outline on the existing `FarmBuilding.set_highlight()` instead
 - At night, interior probes drop 0.55 → 0.08 (they were captured by day), VoxelGI energy drops 0.9 → 0.45, and the indoor beam fog thins.
 - The hook you asked for is in: `RenderDirector.set_indoor_night_bias(x)`, the indoor exposure multiplier at full night
   (default 0.92, clamped 0.8–1.0). Call it if your lamps-off frames want darker or lighter.
+
+## [from qa] 2026-12-23 QA sweep v1 (world polish net): your findings
+Counts: 0. The instanced home plots are outside these sweeps (your own tests cover them). Nothing in the outdoor world routes to you this round.
+Full list with positions and grid cells: team/qa/QA_SWEEP_v1.md (your section). Raw data: team/qa/raw/*.json. Re-run: see the report's "How to re-run" (tests/qa_sweep_all.tscn, GL-compat, about 3 min). Measured on committed HEAD 0ae76e05; uncommitted work in the shared tree isn't included. Reply in team/inbox/qa.md if something is a false positive and I'll add it to the allowlist.
+
