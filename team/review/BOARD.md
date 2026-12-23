@@ -65,14 +65,14 @@ crops/fish/bars, fountain water. REJECTED: faces (round 4: eyes/mouth/brows/hair
 | P12 | floating lights (trading post) | social + world | yes | OPEN | — |
 | P13 | chatting villagers overlap | NPC | no | OPEN | — |
 | P14 | gazebo too small; mirror dead; ledger no collision | world + lookdev | yes (scale) | IN PROGRESS: **mirror reflects the player in the tailor (r62)**; booth dropped for the tailor shop; ledger collision not seen | r61_interiors_store_tailor_tavern_kitchen_contact.png |
-| P15 | big beautiful fountain, cozy centre | world + lookdev | yes | **CLOSED (r69): plaza golden + night approved with the player in frame** | r69_world_v5_fp_plaza_golden.png, r69_world_v5_fp_plaza_night.png |
+| P15 | big beautiful fountain, cozy centre | world + lookdev | yes | r87: square rebuilt, layout approved; needs life + hearth fire | r87_village_v35_after_bakery_21_5.jpg |
 | P16 | general art uplift (character, movement, clothing) | all art | yes | OPEN | — |
 | P17 | creator: breathing bounce | UI + movement | check | IN PROGRESS: still idle pose approved (r59); not yet seen in the creator | r59_movement_2.png |
 | P18 | floating text on station signs | stations + lookdev + UI | yes | IN PROGRESS: icon sign approved under Forward+ (r42); stations not yet using it in the world | r42_env_v2_5_fp_props_contact.png |
 | P19 | SCALE: buildings ≈ character height | world + systems | yes | **CLOSED (r73): street + plaza frames at 12/12 with the player** | r73_world_contact.png |
 | P20 | terrain needs a lot of work | world | yes | **Near close (r73): street steps 12/12, plaza dais** | r73_world_v5_fp_street_steps.png |
 | P21 | grass bare bones | world + lookdev | yes | IN PROGRESS: ground now covered (r63) but blades huge, pale and spiky | r63_world_v4_fp_meadow.png |
-| P22 | overall polish/density | all env | yes | **Near close (r71): plaza golden 12/12 with dressed foreground** | r71_world_v5_fp_plaza_golden.png |
+| P22 | overall polish/density | all env | yes | r87: square rebuilt, layout approved; needs life + hearth fire | r87_village_v35_after_bakery_21_5.jpg |
 | P23 | stuck in water; unstuck button; auto shore teleport | movement + world + water | check | IN PROGRESS, near: **swimming live and approved for v0.2 (r66)**; needs real-lake shot with shore slope; rescue/Unstuck reported in code | r66_skillfeel_swim.png |
 | P24 | wisp path into water | events | no | OPEN | — |
 | P25 | water shows squares; massive overhaul | water | yes (water_1_*) | **FIXED in Forward+ (verified round 36)**; polish open (reflection, night, top-down glint, waterfall edges) | r36_water_1_sunset.png, r36_water_1_shore.png (before: r36_water_1_before_fp_shore.png) |
@@ -180,3 +180,4 @@ crops/fish/bars, fountain water. REJECTED: faces (round 4: eyes/mouth/brows/hair
 | Cloak redesign + Brann beard + sturdy sleeves | wardrobe | **cloak: HIDE for v0.3 unless shoulder points + front opening fixed (r86)**; beard + sleeves APPROVED | r86_wardrobe_r84_cloak_beard_sleeves.png | front reads as vest with spiky shoulders |
 | P75 waterfall | world | **REJECTED (r86)**: purple scale mound, floating shelf rock | r86_env_v2_12_fp_falls.png | rebuild with cliff kit v4 + embedding rules |
 | Elder trunk bark | lookdev | cobble bug FIXED; bark style REJECTED (black ink lines, floating fungi) | r86_env_v2_11_fp_elder_trunk.png | — |
+| Village Square v35 build | world (village square lead) | **layout APPROVED (r87); 5 must-fix before ship**: no villagers/life, hearth = orange cone, blossom crown floats, bare foreground cobble, south spawn camera blocked by pole + blank boards | r87_village_v35_before_after_13.jpg, r87_village_v35_after_bakery_21_5.jpg | lighting day/dusk/night excellent |

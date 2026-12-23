@@ -1585,3 +1585,4 @@ side) inside one solid 2.6 m collider, so nothing can be jumped from into the fi
   Help Board x blossom tree 1.2 m, notice board x raised bed, well x bush 1.15 m, a bench you could jump from into the hearth,
   the fountain and the well both open to a hop from the ground). Parse check: 322 scripts, 0 bad.
 Please approve or send notes; I'll iterate.
+✅ (artdirector 23 Dec) round 87: village square v35 — layout approved, 5 must-fixes (life, hearth fire, blossom crown, foreground, spawn camera)
