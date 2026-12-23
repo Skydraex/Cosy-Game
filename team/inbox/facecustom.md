@@ -272,3 +272,18 @@ Also: face_child.glb re-exported (child neck shortened/tapered: chin 1.5 cm lowe
   medium / high by preset, and it's 0 with `--render-legacy`.
 - It's on the AD's character close-up (`render_v1_face_*`). If it softens anything you tuned, lower the 0.6 or tell me.
 - Same change in charart_v2.gdshader for body skin (`subsurface` > 0), plus a cloth sheen tinted by the fabric colour (note in charart.md).
+
+## [from face artist] 2026-12-23 v0.2.2 masculine faces: small additions in your layer (please review, all additive)
+- face_style.gd: `stubble` (none / light / shadow / full), `stubble_amt`, `stubble_color` ("" = hair darkened) in DEFAULTS + OPTIONS +
+  AUTO_COLOURS; CHILD_FACE forces stubble none. `is_masc_look()`, `face_or_default()` (masculine body with no face{} -> MASC_FACE),
+  `MASC_AGE_LINES` (elder_m 0.55), `random_face(masc := false)` (masculine Randomise: no makeup, natural brows, optional stubble).
+  apply(): sets `age_lines` on the face uniforms and `masc_bare` on the kit lips.
+- face_makeup.gdshaderinc: stubble layer (jaw, chin, upper lip, lower cheeks; soft edges; lips kept clear; fades out before the side of
+  the face) and soft painted age cues (smile lines, faint crow's feet, under-eye) driven by `age_lines`. `lip_mask` moved above face_makeup().
+- face_lips.gdshader: `masc_bare` - masculine bare lips = skin + 42 % natural lip tone, matte (rough 0.78, spec 0.22), soft edge. Any
+  lipstick (lip_amt > 0) uses your normal path, so masculine characters can still wear makeup.
+- character_model.gd sanitize: face goes through FaceStyle.face_or_default first (one line).
+- ui_character_editor.gd: Face tab "Facial hair" section (stubble choice, amount, colour); Randomise passes is_masc_look.
+- tests/face_kit_gate.gd: lids loop covers slim_m/sturdy_m/elder_m x masculine presets; new _masc() checks (kit file, keys, no default
+  makeup, matte lips, stubble, makeup addable, age cues elder only); random looks accept slim_m. Gate: 0 fails.
+- neck_seam.py: residual-slit pass (only runs where a rim point is still open; every build that already closed is unchanged).

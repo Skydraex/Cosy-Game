@@ -21,3 +21,16 @@ Two ways to ship male faces, your choice:
 Neck: if you want a thicker or thinner masculine neck than mine, give me the number; it is `PARAMS[build]["neck"]` in
 `tools/charart/masc/masc_field.py` and every masculine garment collar follows it automatically when I regenerate.
 Hair: unchanged (hair kit uses the feminine build's files; identical head).
+
+## [from face artist] 2026-12-23 v0.2.2 masculine face kits landed (AD r77) - please read before re-running mascify
+- `kits/face/face_<b>_m.glb`, `kits/eyes/eyes_<b>_m.glb`, `sockets_<b>_m.json` are now a real masculine face, built natively on your
+  masculine body caches (`python tools/charart/eyekit/build.py --build <b>_m --export`). Same bones, mesh names, slots and keys.
+  Your masculine bodies already pick them (CharArtV2.face_kit_paths(body id)); no wiring change needed.
+- `tools/charart/masc/mascify.py kits` now SKIPS a build whose sockets_<b>_m.json has face_src = masc* (one guarded hunk in do_kits),
+  so `mascify all` can no longer overwrite the masculine face with the refit feminine one. Please keep that guard.
+- body_types.gd MASC_PRESETS (small edits): lashes "natural" on Cedar/Bramble/Basil/Thistle (= the masculine kit's own short lash line;
+  Alder/Flint keep none), eye_size near 0 (the kit already has the narrower male eye), Alder eye_shape hooded -> downturned (hooded put
+  the lid cover at 39-40 %, outside the gate's 20-30 %), stubble on Alder (light), Flint (shadow), Thistle (full).
+- tests/body_types_check.gd: the switch assertion now accepts lashes none OR natural and also asserts no lipstick / eyeshadow.
+- Cranium: back and sides of the skull are pinned to the feminine kit (tools/charart/eyekit/masc_cranium.py), so hair/hats bind as before.
+- A masculine look with no face{} (villagers) now gets FaceStyle.MASC_FACE (tight liner, low blush, straight brows), not the feminine default.
