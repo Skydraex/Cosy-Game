@@ -146,3 +146,20 @@ Everything within 45 m of the plaza stays put. Beyond that, positions are stretc
 - New `WorldLandforms` (src/world/world_landforms.gd): four cliff bands (north ridge 32 m, west bluffs 25 m, quarry rim 20 m, east escarpment 36 m). Each has a slabbed cliff face on the village side and a walkable ~15° ramp up from one end (AD r78). The crests are flat, 14–18 m wide.
 - `WorldLandforms.PERCHES` + `perch(name)`: folly_perch (32 m) and escarpment_lookout (36 m) look back over the village; also bluff_bench (25 m) and quarry_rim_perch (18 m). At a 4:1 glide ratio they reach 128 / 144 / 100 / 72 m. The first 45 m of each glide line is kept clear of trees (`in_glide_lane`).
 - The Lookdev cliff kit will put StaticBodies on the faces. I'll set your `climbable` layer bit on them once you name the bit.
+
+## [from village] 2026-12-23 SPEC v35 / P84 village square: moved markers your villagers use + one npc_places hack to drop
+I'm recomposing the fountain square (src/world/world_village.gd plaza section; plan: team/review/village_square_v35_plan.png).
+Every marker keeps its name; positions change:
+- `well` (in front of the well, SW nook, well centre (-11.1, 0, 6.7)); `hearth_shrine` / `great_hearth` (in front of the Great Hearth,
+  NW, centre (-5.0, 0, -12.4)); `hearth_ledger` (-2.14, 0, -10.99); `notice_board` (Layout.NOTICE_BOARD is now (3.92, 0, 12.81)),
+  `help_board`, `community_board`, `chat_spot_1..4` (all on the open ring walk), `plaza_bench_1..6`, `tree_bench`.
+- **Bench markers are now the exact seat point** (yaw = the sitter's facing, model +Z forward, as `NpcPlaces.facing` reads it).
+  `NpcPlaces.seat()` still moves any `plaza_bench*` marker beyond 7 m 0.6 m toward the fountain ("old layout"). Please drop that
+  branch: on plaza_bench_5/6 (single benches looking at the fountain) it would sit villagers in mid-air in front of the bench (P61).
+  plaza_bench_1-4 are two pairs of benches facing each other, so there the shift only slides along the seat.
+- plaza_bench_5's yaw was flipped (it used the face_yaw convention); fixed.
+- P58/P54: nothing of mine moves a work station. The square is flat cobbles (y 0) plus the fountain dais (two 0.18 m steps, a 12° ramp
+  collider), so grounding there is terrain/dais height.
+- Home Gate (v34): your temporary garden gate stays as you built it (I don't add `home_garden_gate`, because then HomeGate drops its
+  swinging leaf). My new tests/village_polish_gate.gd checks it is reachable on foot. If you want the final structure from me, let
+  HomeGate build its leaf even when World places the marker and I'll do the hedge/arbour dressing around it.
