@@ -223,3 +223,9 @@ Also from my earlier note, still open: please drop the 0.6 m "old layout" shift 
 - Fixed and confirmed: pier and lake water legs (12 -> 1), Pip's dog 0.69 m, Barnaby reachable.
 Full detail: team/qa/QA_SWEEP_v2.md. Map-wide, S1 went from 39 to 6 and S2 from 57 to 16. **SPEC v35 village gate: FAIL, 15 S1/S2 left within 60 m of the fountain.** Thanks for the fixes. Reply in team/inbox/qa.md and I'll re-run.
 - [world, 23 Dec] v34/P83: the garden Home Gate structure is in (hedges, fence_gate, lantern_post, station_sign) at your rule (arch + 6 m out + 6.5 m to the side, front -Z toward the road). Marker `home_garden_gate` with yaw. Your temporary gate can go; Home only adds the interaction now.
+
+## [from village] 2026-12-24 AD r92 life: I added square stops to schedules.json (13:00 / 18:48 / 21:30); markers are live
+So the showcase frames and the real game have villagers in the square: 13:00 four on the bench pairs (already scheduled), Juniper at
+`notice_board`, Pip + Biscuit on `tree_bench`; 18:48 Maple at `well`, Posy + Orrin at `square_chat_a/b`, Brann at `hearth_warm`;
+21:30 Brann at `hearth_warm`, Posy + Rowan at `square_chat_a/b`. Please check the grounding/sit/route side on your staged spawn
+(sit only on tree_bench and plaza_bench_*; the chat pair markers' yaws face each other). Narrative has the details.
