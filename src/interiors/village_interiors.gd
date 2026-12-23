@@ -277,12 +277,12 @@ const SITES := {
 	# ------------------------------------------------------------------------------------------ Thimble & Thread
 	"tailor": {
 		"name": "Thimble & Thread", "front_r": 26.5, "sign": "hearthkeeper_sash", "sign_dx": 3.2,
-		"roof": Color("#8e7fc0"), "plaster": Color("#f6dcdc"), "style": 1, "ambient": 0.75, "palette": PAL_TAILOR,
+		"roof": Color("#c29db0"), "plaster": Color("#f6dcdc"), "style": 1, "ambient": 0.75, "palette": PAL_TAILOR,
 		"rooms": {"shop": {"size": 5, "gx": 0, "gz": 0, "upper": true}},
 		"front": ["shop", "S", 2],
 		"arches": [],
 		"fixtures": [
-			{"m": "awning", "room": "shop", "outwall": "S", "t": 1.6, "solid": false, "awn": [Color("#8e7fc0"), Color("#f6dcdc")], "scallop": true},
+			{"m": "awning", "room": "shop", "outwall": "S", "t": 1.6, "solid": false, "awn": [Color("#a77f98"), Color("#f6e8e2")], "scallop": true},
 			{"m": "mannequin", "room": "shop", "outwall": "S", "t": -2.5, "out": 0.7},
 			{"m": "mirror", "room": "shop", "x": -3.0, "z": 0.0, "r": -90, "fx": "mirror",
 				"station": {"label": "Change Outfit at the Mirror", "panel": "wardrobe", "radius": 2.2, "focus": Vector3(0, 1.2, -0.6)}},
@@ -444,7 +444,11 @@ static func static_material(src: Material, roof: Color, plaster: Color, group :=
 	if _static_mats.has(id): return _static_mats[id]
 	if _static_shader == null:
 		_static_shader = Shader.new()
-		_static_shader.code = HouseKit._shader.code.replace("instance uniform", "uniform")
+		# village roofs (AD r72): fewer, larger, softer moss patches than the cottage kit's, blended at most a quarter of the way
+		_static_shader.code = HouseKit._shader.code.replace("instance uniform", "uniform") \
+			.replace("float n = ld_fbm3(ld_wpos * 1.3);", "float n = ld_fbm3(ld_wpos * 0.45);") \
+			.replace("float m = smoothstep(0.55, 0.75, n * creep * (0.6 + moss_amount));", "float m = smoothstep(0.5, 0.95, n * creep * (0.45 + moss_amount));") \
+			.replace("m * 0.6);", "m * 0.25);")
 	var m := ShaderMaterial.new()
 	m.shader = _static_shader
 	for u in sm.shader.get_shader_uniform_list():
@@ -454,6 +458,11 @@ static func static_material(src: Material, roof: Color, plaster: Color, group :=
 	m.set_shader_parameter("plaster_tint", plaster.srgb_to_linear())
 	m.set_shader_parameter("fade", 0.0)
 	m.set_shader_parameter("cut_y", -1000.0)
+	if mode == 2:
+		# roofs are big flat planes: Lookdev's hard toon highlight is all-or-nothing on a flat normal, so with a low sun
+		# behind the camera a whole roof slope flashed white (seen under gl_compatibility, where the normal map does not
+		# break it up). Roof tiles keep their texture sheen, just no toon spot.
+		m.set_shader_parameter("ld_spec_strength", 0.0)
 	_static_mats[id] = m
 	_static_src[m] = sm
 	return m

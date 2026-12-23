@@ -461,17 +461,28 @@ func _extras() -> void:
 func _probe_roof() -> void:
 	var b: Node3D = VillageInteriors.building("smithy")
 	if b == null: return
+	# same light as the exterior shots, where the roof turned white: evening clock + low golden sun
+	GameState.set_time(GameState.day(), int(19.5 * 60.0))
+	mgr._night_cd = 0.0
+	var sun := wr.get_node("Sun") as DirectionalLight3D
+	sun.light_energy = 1.1
+	sun.light_color = Color(1.0, 0.82, 0.62)
+	sun.rotation_degrees = Vector3(-24, 150, 0)
 	me.global_position = b.to_global(Vector3(0.9, 0, 2.2))
 	cam.fov = 60
 	cam.global_position = b.to_global(Vector3(4.5, 1.9, 15.0))
 	cam.look_at(b.to_global(Vector3(0.6, 5.4, -2.0)), Vector3.UP)
 	var forge: Node = b.fixtures_root.find_child("Forge*", false, false)
-	for step in ["asis", "nolights", "noparticles"]:
-		if step == "nolights":
+	for step in ["asis", "noforgelights", "noparticles", "nolights", "nosun"]:
+		if step == "noforgelights":
 			for l in forge.find_children("*", "OmniLight3D", true, false): (l as Light3D).visible = false
 		if step == "noparticles":
 			for l in forge.find_children("*", "OmniLight3D", true, false): (l as Light3D).visible = true
-			for pr in forge.find_children("*", "CPUParticles3D", true, false): (pr as Node3D).visible = false
+			for pr in b.find_children("*", "CPUParticles3D", true, false): (pr as Node3D).visible = false
+		if step == "nolights":
+			for l in b.find_children("*", "Light3D", true, false): (l as Light3D).visible = false
+		if step == "nosun":
+			sun.visible = false
 		for i in 12:
 			mgr._process(0.05)
 			await get_tree().process_frame
