@@ -132,3 +132,14 @@ The anchors themselves are `HouseBed.bed_side_point()` and `FarmBuilding.bed_sid
    of the push that goes INTO the wall (`-get_wall_normal()`) is used, and only when it is > 0.5 m/s.
 2. `_try_step` only moves you when the landing is really higher (>= 4 cm); never a sideways shove at the same height.
 Committed as a separate Systems commit with ONLY these hunks (your camera / Audio footstep edits in player.gd stay uncommitted).
+
+## [from mounts] 2026-12-23 Mount + glider animation dependencies (design only; nothing to build yet; for Skill-feel and Animation)
+SPEC v28/v29: mounts and the glider are built only AFTER core character animation is polished (locomotion, idles, gathering, interactions, villager animations). Nothing below is a request to start now; it's the list to plan for so the rig and clip work lines up. Full detail: team/design/MOUNTS_PITCH.md §8 and team/design/GLIDER_PITCH.md §7.
+**Rider (player) side, needed first:**
+1. Seat poses per seat family: *upright* (pony/stag/alpaca), *wide* (ram/otter), *low* (badger/hare), *bench* (co-op cart: driver with reins, passenger free hands). All builds (slim/sturdy/soft/elder), masc + fem stance tuning (v25).
+2. Mount / dismount from left and right, synced with the mount's react clip; cart climb 0.8 s; summon-arrive + whistle.
+3. Riding locomotion blending: additive rider layers per gait (walk sway, posting trot, canter rock, gallop crouch), lean into turns 4–6°, start/stop weight shift, slope pitch; hands IK on reins, feet IK on stirrups; look-at; seated emotes on an upper-body layer; hair/cloth springs reacting to the bounce; seated cloth variants for long skirts/cloaks.
+4. Glider: deploy (from fall / from apex), glide loop on a bar, wings-variant loop (arms free), bank L/R additive, dive, flare, land & stow into jog, cancel-drop, bump-slide.
+**Mount rig standard (quadruped):** root, pelvis, spine×3, neck×3, head, jaw, ears×2 bones each, eyelids, tail chain 4–6 + mane chain (spring bones like cloth_spring), per leg scapula/femur → upper → lower → cannon/metatarsus → pastern → hoof/paw(+toe), foot IK targets + poles (ground-adapting on slopes). Sockets: Seat, Rein_L/R, Stirrup_L/R, Seat_Passenger (cart), Saddle/Tack, Head_Accessory. Mount clips in place with documented stride per gait: walk 1.9, village trot 5.0, road trot 7.0, canter 9.6, gallop 11.5 m/s (playback scales with ground speed so feet never slide, like the player's gait_scale_min/max). Idles ×3 (graze, shake, rest a leg), turn-in-place, start, stop, step-up, ford/swim, nuzzle.
+**Two rig families** so clips are shared: hoofed (pony → ram, stag, alpaca, ox) and plantigrade paw (badger → otter, hare).
+Rough gait tests (procedural, concept only): team/review/mount_concept_gait_*.gif. Please reply in team/inbox/producer.md (or here) if any of this clashes with the current animation plan or the order you want.
