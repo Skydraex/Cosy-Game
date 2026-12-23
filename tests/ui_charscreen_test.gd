@@ -68,11 +68,11 @@ static func run(tree: SceneTree) -> void:
 	check(axe != null and axe.item_id == "axe" and bool(axe.get_meta("owned")), "tool rack shows the owned axe")
 	var net: UiSlot = p.find_child("Tool_net", true, false)
 	check(net != null and not bool(net.get_meta("owned")) and net.dim, "tool rack shows a missing bug net dimmed")
-	var locked := 0
-	for i in 4:
-		var lr: Control = p.find_child("LockedRow_%d" % i, true, false)
-		if lr and lr.is_visible_in_tree() and "Pennywhistle" in lr.tooltip_text: locked += 1
-	check(locked == 2, "2 locked bag rows with the pack-upgrade hint")
+	var lr: Control = p.find_child("LockedRows", true, false)
+	var hints := 0
+	for l in p.find_children("*", "Label", true, false):
+		if "Pennywhistle" in String((l as Label).text) and (l as Label).is_visible_in_tree(): hints += 1
+	check(lr != null and lr.is_visible_in_tree() and int(lr.get_meta("rows", 0)) == 2 and hints == 1, "one locked block for 2 bag rows, upgrade hint said once (%d)" % hints)
 	# tooltip
 	var s9: UiSlot = p.find_child("Slot_0", true, false)
 	var tip: Control = s9._make_custom_tooltip("") if s9 else null
@@ -148,7 +148,14 @@ static func run(tree: SceneTree) -> void:
 	hud.toggle_panel("skills")
 	await tree.create_timer(0.4).timeout
 	var sp: Control = hud._panels.get("skills")
-	check(hud.current_panel == "skills" and sp is UiInventoryPanel and sp.section == "skills", "K opens the character screen on Skills")
+	check(hud.current_panel == "skills" and sp is UiInventoryPanel and sp._page == "skills", "K opens the character screen on its Skills page")
+	var det: Control = sp.find_child("SkillDetail", true, false) if sp else null
+	check(det != null and det.is_visible_in_tree(), "Skills page shows a skill detail card")
+	var mb: Button = sp.find_child("SkillTab_mining", true, false) if sp else null
+	if mb:
+		Click.click_at(root, mb.get_global_rect().get_center())
+		for i in 2: await tree.process_frame
+	check(sp != null and sp._detail_skill == "mining", "clicking Mining shows its details (real click)")
 	hud.close_panel()
 	await tree.process_frame
 

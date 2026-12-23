@@ -17,7 +17,7 @@ const UPGRADE_HINT := "Pack upgrades at Pennywhistle Provisions"
 const ACCESSORY_SLOTS := 4
 ## Extra hub pages delivered by other teams as embeddable views (SPEC v24, Progression): [key, tab label, script].
 ## A page only appears when its script exists and compiles; it is built the first time its tab is opened.
-const HUB_PAGES := [["profile", "Profile", "res://src/social/profile/ui/profile_view.gd"],
+const HUB_PAGES := [["profile", "Profile", "res://src/social/profile/ui/ui_profile_view.gd"],
 	["codex", "Codex", "res://src/progression/ui/codex_view.gd"],
 	["accomplishments", "Accomplishments", "res://src/progression/ui/accomplishments_view.gd"]]
 
@@ -79,14 +79,13 @@ func _build() -> void:
 
 # ---- hub tabs (Character / Codex / Accomplishments) in the window header
 func _build_tabs() -> void:
-	var avail := [["overview", "Character", ""]]
+	var avail := [["overview", "Character", ""], ["skills", "Skills", ""]]
 	for pg in HUB_PAGES:
 		if ResourceLoader.exists(pg[2]):
 			var sc = load(pg[2])
 			if sc is GDScript and (sc as GDScript).can_instantiate():
 				avail.append(pg)
 				_page_paths[pg[0]] = pg[2]
-	if avail.size() < 2: return
 	var group := ButtonGroup.new()
 	var row := UiStyle.hbox(UiStyle.SP_1)
 	row.name = "HubTabs"
@@ -104,6 +103,10 @@ func _build_tabs() -> void:
 
 ## Shows one hub page ("overview", "codex", "accomplishments"); other teams' views are built on first use.
 func show_page(key: String) -> void:
+	if key == "skills" and not _pages.has("skills"):
+		var sp := _skills_page()
+		win.body.add_child(sp)
+		_pages["skills"] = sp
 	if not _pages.has(key):
 		if not _page_paths.has(key): key = "overview"
 		else:
@@ -112,12 +115,17 @@ func show_page(key: String) -> void:
 			v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			v.size_flags_vertical = Control.SIZE_EXPAND_FILL
 			win.body.add_child(v)
-			if v.has_method("setup"): v.setup({"mode": "self"})   # Social's profile view (SPEC v22)
+			if v.has_method("setup"): v.setup({"mode": "self", "preview": false})   # Social's profile view (SPEC v22)
+			if v.has_signal("gallery_requested"):
+				v.gallery_requested.connect(func(o): Events.open_panel.emit("gallery", {"owner": o}))
 			_pages[key] = v
 	_page = key
 	for k in _pages: (_pages[k] as Control).visible = k == key
 	if _tabs.has(key): (_tabs[key] as Button).set_pressed_no_signal(true)
-	if key != "overview" and (_pages[key] as Object).has_method("refresh"): _pages[key].refresh()
+	if key != "overview":
+		var pg: Object = _pages[key]
+		if pg.has_method("refresh"): pg.refresh()
+		elif pg.has_method("rebuild"): pg.rebuild()
 
 func _section_head(text: String, sub: String = "") -> HBoxContainer:
 	var h := UiStyle.hbox(UiStyle.SP_2)
@@ -338,8 +346,7 @@ func _right_column() -> Control:
 	gv.add_child(grid)
 	for i in range(Inventory.HOTBAR, Inventory.SIZE):
 		grid.add_child(_make_slot(i, ""))
-	for r in LOCKED_ROWS:
-		gv.add_child(_locked_row(r))
+	gv.add_child(_locked_block())
 	var foot := UiStyle.hbox(UiStyle.SP_2)
 	foot.name = "Footer"
 	v.add_child(foot)
@@ -379,13 +386,15 @@ func _currency(kind: String, col: Color, tip: String) -> Control:
 	else: _tokens_label = l
 	return h
 
-func _locked_row(r: int) -> Control:
+## AD r76: ONE locked block for all not-yet-bought bag rows (the hint is said once).
+func _locked_block() -> Control:
 	var p := PanelContainer.new()
-	p.name = "LockedRow_%d" % r
+	p.name = "LockedRows"
+	p.set_meta("rows", LOCKED_ROWS)
 	var sb := UiStyle.box(Color(UiStyle.CREAM_3, 0.35), UiStyle.R_SM, Color(UiStyle.LINE, 0.9), 1, 0, 0)
 	p.add_theme_stylebox_override("panel", sb)
-	p.custom_minimum_size = Vector2(0, _slot_px)
-	p.tooltip_text = "Locked backpack row. %s." % UPGRADE_HINT
+	p.custom_minimum_size = Vector2(0, _slot_px * LOCKED_ROWS + UiStyle.SP_1 * (LOCKED_ROWS - 1))
+	p.tooltip_text = "%d locked backpack rows (%d slots). %s." % [LOCKED_ROWS, LOCKED_ROWS * Inventory.HOTBAR, UPGRADE_HINT]
 	p.mouse_filter = Control.MOUSE_FILTER_STOP
 	var h := UiStyle.hbox(UiStyle.SP_2)
 	h.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -395,7 +404,7 @@ func _locked_row(r: int) -> Control:
 	lock.custom_minimum_size = Vector2(16, 18)
 	lock.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	h.add_child(lock)
-	var l := UiStyle.label(UPGRADE_HINT, UiStyle.SMALL, UiStyle.INK_SOFT, "body")
+	var l := UiStyle.label("%d more rows  ·  %s" % [LOCKED_ROWS, UPGRADE_HINT], UiStyle.SMALL, UiStyle.INK_SOFT, "body")
 	l.name = "Hint"
 	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -416,8 +425,8 @@ func open(p_data: Dictionary) -> void:
 	super.open(p_data)
 	section = String(p_data.get("section", "backpack"))
 	if _preview: _preview.set_appearance(UiOutfits.current_appearance())
-	show_page(section if section in ["profile", "codex", "accomplishments"] else "overview")
-	if section == "skills": _flash_skills.call_deferred()
+	show_page(section if section in ["skills", "profile", "codex", "accomplishments"] else "overview")
+	if _page == "skills": _select_skill(_detail_skill)
 
 func _flash_skills() -> void:
 	if _skills_card == null: return
@@ -612,6 +621,120 @@ func _ask_discard(i: int) -> void:
 	var choice: int = await dlg.chosen
 	if choice == 1 and not Inventory.slots[i].is_empty() and String(Inventory.slots[i].id) == String(d.id):
 		Inventory.remove_at(i, int(Inventory.slots[i].qty))
+
+# ------------------------------------------------------------------ Skills page (K): every skill in detail
+const SKILL_HOW := {
+	"woodcutting": "Chop trees with an axe. Bigger trees and better axes give more.",
+	"mining": "Break rocks and ore veins with a pickaxe.",
+	"foraging": "Pick wild plants, berries and mushrooms.",
+	"fishing": "Cast into water and land fish; pools hold better catches.",
+	"bug_catching": "Sweep bugs up with a net.",
+	"farming": "Till, plant, water and harvest crops.",
+	"building": "Place and craft things for your home and plot.",
+	"cooking": "Cook meals at a stove or cooking station.",
+}
+var _detail_skill := "woodcutting"
+var _detail_box: VBoxContainer
+var _skill_list_btns := {}
+
+func _skills_page() -> Control:
+	var h := UiStyle.hbox(UiStyle.SP_4)
+	h.name = "Page_skills"
+	h.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	var list := UiStyle.vbox(UiStyle.SP_1)
+	list.name = "SkillList"
+	list.custom_minimum_size.x = 300
+	h.add_child(list)
+	var group := ButtonGroup.new()
+	for k in Skills.SKILLS:
+		var b := UiStyle.button("", "RowButton")
+		b.name = "SkillTab_" + k
+		b.toggle_mode = true
+		b.button_group = group
+		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		b.custom_minimum_size = Vector2(0, 40)
+		b.pressed.connect(_select_skill.bind(k))
+		_skill_list_btns[k] = b
+		list.add_child(b)
+	var card := _card()
+	card.name = "SkillDetail"
+	card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	card.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	h.add_child(card)
+	var sc := ScrollContainer.new()
+	sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	card.add_child(sc)
+	_detail_box = UiStyle.vbox(UiStyle.SP_3)
+	_detail_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	sc.add_child(_detail_box)
+	return h
+
+func _select_skill(k: String) -> void:
+	if not Skills.SKILLS.has(k): k = "woodcutting"
+	_detail_skill = k
+	if _detail_box == null: return
+	for sk in _skill_list_btns:
+		var b: Button = _skill_list_btns[sk]
+		b.text = "%s    Lv %d" % [Skills.SKILLS[sk].name, Skills.level(sk)]
+		b.set_pressed_no_signal(sk == k)
+	UiStyle.clear(_detail_box)
+	var col := UiStyle.skill_color(k)
+	var lvl := Skills.level(k)
+	var xp := int(Skills.xp.get(k, 0))
+	var head := UiStyle.hbox(UiStyle.SP_3)
+	var badge := UiSkillBadge.new()
+	badge.skill = k
+	badge.custom_minimum_size = Vector2(56, 56)
+	head.add_child(badge)
+	var hv := UiStyle.vbox(0)
+	hv.alignment = BoxContainer.ALIGNMENT_CENTER
+	hv.add_child(UiStyle.label(Skills.SKILLS[k].name, UiStyle.TITLE, UiStyle.INK, "head"))
+	hv.add_child(UiStyle.label("Level %d of %d" % [lvl, Skills.MAX_LEVEL], UiStyle.BODY, col.darkened(0.35), "bold"))
+	head.add_child(hv)
+	_detail_box.add_child(head)
+	var bar := UiStyle.progress(col, 8)
+	bar.max_value = 1.0
+	bar.value = 1.0 if lvl >= Skills.MAX_LEVEL else Skills.progress(k)
+	_detail_box.add_child(bar)
+	var xpl := "%s XP" % UiStyle.format_num(xp)
+	if lvl < Skills.MAX_LEVEL:
+		xpl += "  ·  %s XP to level %d" % [UiStyle.format_num(Skills.xp_for_level(lvl + 1) - xp), lvl + 1]
+	else:
+		xpl += "  ·  mastered"
+	_detail_box.add_child(UiStyle.label(xpl, UiStyle.SMALL, UiStyle.INK_SOFT, "text"))
+	_detail_box.add_child(HSeparator.new())
+	_detail_box.add_child(UiStyle.label("How to train", UiStyle.HEADER, UiStyle.INK, "head"))
+	var how := UiStyle.label(String(SKILL_HOW.get(k, "")), UiStyle.BODY, UiStyle.INK_SOFT, "text")
+	how.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_detail_box.add_child(how)
+	_detail_box.add_child(UiStyle.label("Unlocks", UiStyle.HEADER, UiStyle.INK, "head"))
+	var unlocks: Array = []
+	for it in ItemDB.all():
+		if String(it.get("skill", "")) == k and int(it.get("level", 0)) > 1:
+			unlocks.append(it)
+	unlocks.sort_custom(func(a, b): return int(a.level) < int(b.level) or (int(a.level) == int(b.level) and String(a.name) < String(b.name)))
+	if unlocks.is_empty():
+		_detail_box.add_child(UiStyle.label("Nothing level-gated yet.", UiStyle.SMALL, UiStyle.INK_SOFT, "text"))
+	var grid := GridContainer.new()
+	grid.columns = 2
+	grid.add_theme_constant_override("h_separation", UiStyle.SP_4)
+	grid.add_theme_constant_override("v_separation", UiStyle.SP_1)
+	_detail_box.add_child(grid)
+	for it in unlocks.slice(0, 24):
+		var row := UiStyle.hbox(UiStyle.SP_2)
+		var ic := UiItemIcon.new(String(it.id))
+		ic.custom_minimum_size = Vector2(UiStyle.ICON_MD, UiStyle.ICON_MD)
+		row.add_child(ic)
+		var met := lvl >= int(it.level)
+		var nl := UiStyle.label(String(it.get("name", it.id)), UiStyle.SMALL, UiStyle.INK if met else UiStyle.INK_SOFT, "body")
+		nl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		nl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		row.add_child(nl)
+		var ll := UiStyle.label(("Lv %d" % int(it.level)) + ("  ·  unlocked" if met else ""), UiStyle.CAPTION, UiStyle.LEAF_DARK if met else UiStyle.INK_SOFT, "bold")
+		ll.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		row.add_child(ll)
+		row.custom_minimum_size.x = 300
+		grid.add_child(row)
 
 # ------------------------------------------------------------------ small drawn widgets
 class CurrencyIcon extends Control:

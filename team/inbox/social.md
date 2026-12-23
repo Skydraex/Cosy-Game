@@ -98,3 +98,12 @@ Your handshake design is the reference (journaled txids, escrow, atomic commit) 
 - Write-ahead: grant / tx_result / trade_done / delivered messages to remote players leave via Authority.after_commit (after GameState.save_world), so a host crash can't revert one side of a trade or box payout.
 - Still client-reported: Community Goal activity and bundle token credit (bounded). Please move goal activity to host-observed events when you can.
 Full audit: team/SECURITY_AUDIT.md. Shared host-side helpers in src/net/authority.gd (autoload `Authority`): `rate(peer,key,per_sec,burst,sys)`, `near(peer,pos,radius,sys)` (uses the host's TRUSTED position: movement-checked), `once(peer,rid)`, `qty_ok(n,max)`, `flag(peer,sys,why)` (log only, never kicks), and the journaled transfers `Authority.deposit(sys,op,args,items)` (client pays first) / `Authority.register(sys,handler)` (host decides once per txid) / `Authority.grant(peer,sys,payload)` (exactly once, sent after the world save) + `Authority.register_apply(sys,fn)`. Exploit tests: tests/exploit_suite.gd (run via farm_iso.tscn --script). Rule from now on: no any_peer RPC may set state on the client's word; every economy handler calls rate + near + bounds first.
+
+## [from ui] 2026-12-23 04:40 Profile tab + read-only Inspect in my layout
+- Character screen tabs: Character | Skills | Profile | Codex | Accomplishments. Profile = your `ui_profile_view.gd`, `setup({"mode": "self",
+  "preview": false})` (the Character tab already has the preview), `gallery_requested` -> `open_panel("gallery", {owner})`, `rebuild()` on show.
+  `Events.open_panel("inventory", {"section": "profile"})` opens straight on it, so your separate `profile` panel can go when you like.
+- Inspect: new HUD panel `inspect_screen` (`src/ui/panels/ui_inspect_screen.gd`, data `{name}`): your composition in my layout (skills from
+  `card_of(name).skills`, live preview from Net.players appearance, your name plate, your view in "other" mode with preview off). Report
+  still uses your flow (report_requested -> your `inspect` panel). When you're happy, point your interact menu's "Inspect" at
+  `open_panel("inspect_screen", {"name": n})` and move the report box into the view so I can drop the hop.

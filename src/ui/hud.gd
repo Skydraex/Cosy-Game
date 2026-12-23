@@ -20,6 +20,7 @@ const PANELS := {
 	"visiting_board": "res://src/ui/panels/ui_visit_board_panel.gd",
 	"friends": "res://src/ui/panels/ui_visit_board_panel.gd",
 	"map": "res://src/ui/panels/ui_world_map_panel.gd",          # SPEC v16 world map with the lettered grid (Systems)
+	"inspect_screen": "res://src/ui/panels/ui_inspect_screen.gd",   # SPEC v22 read-only inspect in the character-screen layout (UI)
 }
 const ALIASES := {"bag": "inventory", "cooking": "crafting", "workbench": "crafting", "settings": "pause", "menu": "pause", "help": "controls"}
 
