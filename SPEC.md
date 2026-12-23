@@ -554,3 +554,26 @@ The village's services move from outdoor stations/signposts into buildings the p
   - the effect only, not loud
   Special outfits can also have a unique idle animation that plays when the full outfit is worn.
 - All of this is original Hearthvale design. Other games are reference for quality only, never copied.
+
+## v26 (23 Dec 2026, owner): top-tier rendering and lighting
+- The owner wants the game to look "tip-top": Disney-styled and cozy, but with a fully polished modern lighting and shading stack. He listed rendering terms to inspire it: ambient occlusion, caustics, chiaroscuro, global illumination, luminance, path tracing, penumbra, refraction, specular, subsurface scattering, umbra, volumetrics, denoising, occlusion culling, spectral shading.
+- Approach (Godot 4.5 Forward+):
+  - real-time GI (SDFGI/VoxelGI, or baked LightmapGI for static village interiors)
+  - SSAO + SSIL
+  - soft shadows with proper penumbra
+  - contact shadows
+  - volumetric fog and light shafts
+  - SSR and refraction on water, with caustics in the shallows
+  - skin and leaf subsurface scattering
+  - physically based specular and sheen on cloth and hair
+  - bloom and glow
+  - a filmic tonemapper with a colour-grading LUT per time of day
+  - chiaroscuro-style warm/cool contrast for coziness
+  - TAA/FSR2 with sharpening
+  - occlusion culling
+- True path tracing isn't available in Godot's real-time renderer. We get its look from GI, baked lighting and screen-space effects.
+- Hard constraints:
+  - Stays inside the performance budget: 60 fps at 1440p on an RTX 3060 Ti-class GPU at "High".
+  - Graphics quality presets (Low / Medium / High / Ultra) in Settings.
+  - Every effect can be scaled or disabled.
+  - The Art Director signs off every look change.
