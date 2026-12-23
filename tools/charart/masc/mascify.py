@@ -367,6 +367,12 @@ def do_body(builds):
 def do_kits(builds):
     for b in builds:
         F = field_for(b)
+        # Face Artist (v0.2.2): the masculine face kit is now built natively (tools/charart/eyekit/build.py --build <b>_m --export:
+        # masculine face, short lashes, matte lips, cranium pinned to the feminine kit). Never overwrite it with the refit feminine face.
+        if os.path.exists(os.path.join(V2, "kits", "face", f"sockets_{b}{MASC_SUFFIX}.json")) and \
+                str(json.load(open(os.path.join(V2, "kits", "face", f"sockets_{b}{MASC_SUFFIX}.json"))).get("face_src", "")).startswith("masc"):
+            print("kits", b + MASC_SUFFIX, "skipped: native masculine face kit (eyekit/build.py)")
+            continue
         for sub, stem in (("face", "face"), ("eyes", "eyes")):
             src = os.path.join(V2, "kits", sub, f"{stem}_{b}.glb")
             if os.path.exists(src):

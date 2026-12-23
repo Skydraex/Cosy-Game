@@ -34,7 +34,11 @@ def build_kit(build="soft", iris="green", skin=(0.82, 0.44, 0.31), hair=(0.125, 
     import cleanhead as CH
     from mathutils import Vector
     # AD round 53: every adult build carries the approved slim face; the child build has its own child face (AD, 22 Dec)
-    FACE_SRC = os.environ.get("FACE_SRC", "child" if build == "child" else "slim")
+    # SPEC v25 (Face Artist, AD round 77): masculine bodies (<b>_m, cached by tools/charart/masc/masc_blend.py) get the masculine
+    # face (MakeHuman male source, facekit PRESETS "masc"; elder_m = "masc_elder" with soft age cues)
+    dflt = "child" if build == "child" else ("masc_elder" if build == "elder_m" else ("masc" if build.endswith("_m") else "slim"))
+    FACE_SRC = os.environ.get("FACE_SRC", dflt)
+    os.environ["FACE_SRC_USED"] = FACE_SRC          # recorded in sockets_<build>.json (mascify kits skips native masculine kits)
     FK.apply_preset(FACE_SRC)
     f = FK.FACE
     arm, body = K.load_head(build, cut_z=None)
@@ -49,7 +53,7 @@ def build_kit(build="soft", iris="green", skin=(0.82, 0.44, 0.31), hair=(0.125, 
     ex = pickle.load(open(f"{FK.ROOT}/tools/charart/cache/v2_{build}_extra.pkl", "rb"))
     hy = np.array(arm.data.bones["Head"].head_local)
     # ---- clean MakeHuman head fitted on the cached cranium (hair still fits), cached neck/body kept
-    fd = CH.fit(build, co_c, ex["eyes"][0][1][2], head_weights(body), src=FACE_SRC)
+    fd = CH.fit(build, co_c, ex["eyes"][0][1][2], head_weights(body), src=os.environ.get("MH_SRC", FACE_SRC))
     co = fd["co"]
     # cranium = Character art's cached cranium exactly (hair / hat kits were fitted to it; a 2-5 mm fit residual let the scalp
     # poke through the parting in Godot). The clean face blends into it across the upper forehead.
@@ -144,6 +148,14 @@ def build_kit(build="soft", iris="green", skin=(0.82, 0.44, 0.31), hair=(0.125, 
     if os.environ.get("NOORBIT") is None:
         co_def = co_def + FK.orbit_smooth_delta(co_def, faces, frames)
         co_def = co_def + FK.face_smooth3(co_def, faces, L, frames, ring)
+        if f.get("orbit_iron", 0.0) > 0:
+            # masculine source (Face Artist): the MakeHuman male orbit keeps small folds at the inner corner / under the eye after
+            # the socket remap; iron a band around each eye outside the lid rim (the rim itself stays on the kit lids)
+            wi = np.zeros(len(co_def))
+            for F in frames:
+                dr = np.linalg.norm(co_def - F.C, axis=1) / F.R
+                wi = np.maximum(wi, FK.sstep(1.14, 1.28, dr) * (1 - FK.sstep(1.9, 2.4, dr)) * (co_def[:, 1] < F.C[1] + 0.01))
+            co_def = FK.taubin(co_def, FK.edges_of(faces), np.clip(wi * f["orbit_iron"], 0, 0.9), 40)
     # scalp: exactly the cached cranium (after the occiput trim), 1.5 mm inside it, so no hair / hat kit shows skin through
     wfin = (FK.sstep(ez_c + 0.050, ez_c + 0.082, co_c[:, 2]) * fd["w"])[:, None]
     cdir = cran_ref - np.array([0.0, hy[1], eyez0 + 0.02])
@@ -305,6 +317,10 @@ if __name__ == "__main__":
     if a.export:
         import export as EX
         EX.export_all(a.build, arm, body, obs, L, frames)
+        if a.build.endswith("_m"):
+            # masculine kit: the hair-kit cranium (back / sides of the skull) stays exactly the feminine kit's (masc_cranium.py)
+            import subprocess
+            subprocess.run(["/usr/local/bin/python3", os.path.join(HERE, "masc_cranium.py"), "--build", a.build], check=True)
     if a.render:
         # hide the body below the shoulders for speed
         eyez = L["eyes"]["Left"][2]

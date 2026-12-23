@@ -14,7 +14,15 @@ sys.path.insert(0, os.path.dirname(HERE))
 import mhbase as M
 
 # per build: youth = blend of the head towards the MakeHuman child head (0..1)
-YOUTH = {"soft": 0.48, "slim": 0.48, "sturdy": 0.30, "elder": 0.20, "child": 0.0}
+YOUTH = {"soft": 0.48, "slim": 0.48, "sturdy": 0.30, "elder": 0.20, "child": 0.0, "masc": 0.48, "masc_elder": 0.30}
+# SPEC v25 masculine face sources (Face Artist, AD round 77): the MakeHuman MALE macro head (squarer jaw, stronger chin, wider
+# nose and mouth, lower flatter brow ridge) under the same stylisation as the hero face. Used for kits/face/face_<b>_m.glb.
+FACE_SOURCES = {
+    "masc": dict(gender=0.62, ages={"young": 1.0}, muscle_mix={"averagemuscle": 0.6, "maxmuscle": 0.4},
+                 weight_mix={"averageweight": 1.0}),
+    "masc_elder": dict(gender=0.70, ages={"young": 0.35, "old": 0.65}, muscle_mix={"averagemuscle": 0.7, "minmuscle": 0.3},
+                       weight_mix={"averageweight": 1.0}),
+}
 _cache = {}
 
 
@@ -36,7 +44,7 @@ def base_data():
 def clean_verts(build, youth=None):
     """Full MakeHuman vertex array (Blender space, MH scale) for the build's macro mix + child-head blend. No stylisation."""
     import mhbody as MB
-    b = MB.BUILDS[build]
+    b = FACE_SOURCES[build] if build in FACE_SOURCES else MB.BUILDS[build]
     v, faces, groups, used = base_data()
     sk = M.skeleton()
     vv = M.to_blender(M.apply_targets(v, M.macro_ages(b["gender"], b["ages"], muscle_mix=b["muscle_mix"], weight_mix=b["weight_mix"],

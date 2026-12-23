@@ -168,7 +168,7 @@ def export_all(build, arm, body, obs, L, frames):
         if o.data.shape_keys:
             keys[o.name] = [k.name for k in o.data.shape_keys.key_blocks[1:]]
     sockets = dict(
-        build=build,
+        build=build, face_src=os.environ.get("FACE_SRC_USED", ""),
         coords="Blender (Z up, -Y forward); glTF/Godot: x, z, -y",
         eye_radius_m=round(float(frames[0].R), 5), norm_scale=round(float(L.get("scale", 1.0)), 4),
         eye_centres={F.side: [round(float(x), 5) for x in F.C] for F in frames},

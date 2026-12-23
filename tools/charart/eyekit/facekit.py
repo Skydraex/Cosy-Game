@@ -68,6 +68,27 @@ PRESETS = {
                             mouth_w=1.28, upper_v=1.0, lower_v=1.05, lip_keep=0.70, corners=0.0012, smile_curve=0.0026,
                             lip_up=4.4, lip_lo=5.6),
                   brow=dict(z_in=0.92, z_peak=1.12, z_tail=0.97, peak_t=0.58, w_in=0.40, w_tail=0.10)),
+    # SPEC v25 masculine faces (Face Artist, AD round 77; FACE_BRIEF 2.1 male column): MakeHuman male source head (cleanhead
+    # FACE_SOURCES), narrower lidded eyes (no wing, short lashes, no lower lashes), lower flatter thicker brows, wider nose,
+    # wider mouth with thinner flush lips, squarer jaw and stronger chin, slightly fuller neck. Same keys / slots / bones.
+    "masc": dict(eye=dict(iris=30.5, Hu=13.5, Hl=26.5, b_in=0.0, b_out=1.5, A_in=42.5, A_out=43.5, half_ipd=0.0470),
+                 face=dict(WH=0.70, face_w=1.05, cheeks=0.0020, chin_taper=0.0, chin_fwd=0.0060, jaw_fill=0.0035, chin_fill=0.0035,
+                           jaw_corner=0.0035, neck=0.95, ear=0.86, orbit_iron=0.85, lid_tuck=1.0, skull_clamp=1.0,
+                           nose_proj=0.97, nose_w=0.96, nose_turn=5.0, nose_tip_r=0.0058, nose_smooth=0.40,
+                           mouth_w=1.30, lip_keep=0.62, upper_v=0.92, lower_v=1.0, upper_back=0.0034, lower_back=0.0020,
+                           corners=0.0012, smile_curve=0.0026, muzzle_back=0.0032, lip_up=4.3, lip_lo=5.4,
+                           lash_len=0.60, lash_out=0.40, liner_wing=0.0, liner_w=0.70, lower_lash=0.25, tex="_m"),
+                 brow=dict(x0=-0.80, x1=1.18, z_in=0.82, z_peak=0.99, z_tail=0.85, peak_t=0.60, w_in=0.64, w_tail=0.26)),
+    # elder masculine: the same, plus soft age cues (heavier upper lid, cheeks a little lower and softer, brow tail drooping and
+    # bushier, a touch longer nose); smile lines are painted by the facestyle layer (age_lines), never modelled as creases
+    "masc_elder": dict(eye=dict(iris=29.5, Hu=12.5, Hl=24.5, b_in=0.0, b_out=0.0, A_in=41.5, A_out=42.5, half_ipd=0.0460),
+                       face=dict(WH=0.70, face_w=1.05, cheeks=0.0030, cheek_drop=0.008, chin_taper=0.03, chin_fwd=0.0035,
+                                 jaw_fill=0.0030, chin_fill=0.0030, jaw_corner=0.0030, neck=0.97, ear=0.92, orbit_iron=0.85, lid_tuck=1.0, skull_clamp=1.0,
+                                 nose_proj=0.98, nose_w=0.97, nose_turn=3.0, nose_tip_r=0.0060, nose_smooth=0.40, nose_up=-0.0015,
+                                 mouth_w=1.34, lip_keep=0.50, upper_v=0.80, lower_v=0.92, upper_back=0.0036, lower_back=0.0022,
+                                 corners=0.0013, smile_curve=0.0030, muzzle_back=0.0030, lip_up=4.0, lip_lo=5.1,
+                                 lash_len=0.38, lash_out=0.30, liner_wing=0.0, liner_w=0.65, lower_lash=0.2, tex="_m"),
+                       brow=dict(x0=-0.80, x1=1.20, z_in=0.82, z_peak=0.98, z_tail=0.80, peak_t=0.52, w_in=0.76, w_tail=0.34)),
 }
 
 
@@ -754,6 +775,8 @@ def lid_shell(F, which, margin_fn, nu=64, nv=9):
     bvh = getattr(F, "bvh", None)
     if bvh is not None:
         nrow = len(rows)
+        tuck_ok = lambda dh, r: dh < r + 0.6      # a far hit is another part of the head (brow / cheek), not this skin
+        tuck = FACE.get("lid_tuck", 0.0)     # masculine (Face Artist): no rim row may stand outside the (flatter) male orbit skin
         for k in range(nrow - 7, nrow):
             b, r = rows[k]
             w = min(1.0, (k - (nrow - 7) + 1) / 4.0)
@@ -761,11 +784,15 @@ def lid_shell(F, which, margin_fn, nu=64, nv=9):
             rn = r.copy()
             for i in range(len(ts)):
                 o = Vector(F.C + dirs[i] * F.R * 0.75)
-                hit = bvh.ray_cast(o, Vector(dirs[i]), F.R * 1.4)
+                hit = bvh.ray_cast(o, Vector(dirs[i]), F.R * (2.2 if tuck else 1.4))
                 if hit[0] is not None:
                     dh = 0.75 + hit[3] / F.R
+                    if tuck and not tuck_ok(dh, r[i]):
+                        continue
                     if dh - 0.03 > r[i] or k >= nrow - 5:
                         rn[i] = r[i] + (dh - 0.03 - r[i]) * w
+                    if tuck and rn[i] > dh - 0.045:
+                        rn[i] = dh - 0.045
             rows[k] = (b, rn)
     V = np.concatenate([F.pt(a, b, r) for b, r in rows])
     U = np.concatenate([np.stack([ts, np.full_like(ts, k / (len(rows) - 1))], 1) for k in range(len(rows))])
@@ -844,7 +871,8 @@ def liner_geo(F, mfn):
     a = F.a_of_t(ts)
     bm_ = mfn(ts)
     th = p["th_u"] * (0.35 + 0.65 * F.su(ts))
-    w = 5.5 + 12.5 * ((ts - 0.06) / 0.94) ** 1.1                                   # width in degrees up the lid (bold)
+    lw_ = FACE.get("liner_w", 1.0)
+    w = (5.5 + 12.5 * ((ts - 0.06) / 0.94) ** 1.1) * lw_                           # width in degrees up the lid (bold)
     r0 = 1.0 + th + 0.006
     lo0 = F.pt(a, bm_ - 1.05, 1.0 + th * 0.5 + 0.004)        # wraps over the rolled lid margin
     lo = F.pt(a, bm_ + 0.1, r0)
@@ -854,9 +882,10 @@ def liner_geo(F, mfn):
     k = np.linspace(0, 1, m + 1)[1:]
     a_end = F.a_of_t(1.0)
     b_end = mfn(np.array([1.0]))[0]
-    wa = a_end + k * 14.0
-    wb = b_end + k * 6.5 + k ** 2 * 3.0
-    ww = (5.5 + 12.5) * (1 - k) ** 0.9 + 0.2
+    wg = FACE.get("liner_wing", 1.0)                 # masculine: 0 = no wing (the strip just ends at the outer corner)
+    wa = a_end + k * 14.0 * max(wg, 0.08)
+    wb = b_end + (k * 6.5 + k ** 2 * 3.0) * wg
+    ww = ((5.5 + 12.5) * lw_ * (1 - k) ** 0.9 + 0.2) * (1.0 if wg > 0 else (1 - k) ** 2)
     rw = 1.0 + p["th_u"] * 0.35 + 0.006 + k * 0.06
     lo_w = F.pt(wa, wb - 0.35 * (1 - k), rw)
     hi_w = F.pt(wa - k * 1.0, wb + ww * 0.55, rw + 0.004)
@@ -895,9 +924,9 @@ def lash_geo(F, mfn, blink=False):
         root = F.pt(a, bm_ + 0.2, 1.0 + th + 0.004)
         rn = (root - F.C) / np.linalg.norm(root - F.C, axis=1, keepdims=True)
         tm = np.clip((ts - 0.15) / 0.9, 0, 1)
-        length = F.R * (0.19 + 0.17 * tm) * L
+        length = F.R * (0.19 + 0.17 * tm) * L * FACE.get("lash_len", 1.0)
         upv = F.up if not blink else -F.up * 0.6 + F.fwd * 0.4
-        outward = F.out * (0.15 + 0.85 * tm ** 1.5)[:, None]
+        outward = F.out * (0.15 + 0.85 * tm ** 1.5)[:, None] * FACE.get("lash_out", 1.0)
         base = len(V)
         rows = 3
         for j in range(rows):
@@ -929,7 +958,7 @@ def lower_lash_geo(F, mfn):
     a = F.a_of_t(ts)
     bm_ = mfn(ts)
     th = p["th_l"] * (0.35 + 0.65 * F.sl(ts))
-    w = 1.2 + 1.6 * ts
+    w = (1.2 + 1.6 * ts) * FACE.get("lower_lash", 1.0)
     top = F.pt(a, bm_ + 0.1, 1.0 + th + 0.003)
     bot = F.pt(a + 0.8 * ts, bm_ - w, 1.0 + th * 0.6 + 0.03)
     V = np.vstack([top, bot])
@@ -1117,7 +1146,7 @@ def cheek_delta(co, L, f=None):
     hc = L["head"]
     d = np.zeros_like(co)
     for sx in (1, -1):
-        ck = np.array([sx * 0.058, L["eyes"]["Left"][1] - 0.018, eyez - 0.036])
+        ck = np.array([sx * 0.058, L["eyes"]["Left"][1] - 0.018, eyez - 0.036 - f.get("cheek_drop", 0.0)])
         wc = np.exp(-np.sum(((co - ck) / np.array([0.026, 0.03, 0.018])) ** 2, axis=1))
         n = co - np.array([0, hc[1], eyez - 0.03])
         n /= np.linalg.norm(n, axis=1, keepdims=True) + 1e-9
@@ -1132,6 +1161,13 @@ def cheek_delta(co, L, f=None):
     zprof = np.interp(co[:, 2] - mo[2], [-0.075, -0.05, -0.03, 0.0, 0.025, 0.05], [0.0, f["chin_fill"], (f["chin_fill"] + f["jaw_fill"]) / 2, f["jaw_fill"], f["jaw_fill"] * 0.55, 0.0])
     front_half = sstep(hc[1] + 0.03, hc[1] - 0.02, co[:, 1])
     d[:, 0] += np.sign(co[:, 0]) * zprof * side * front_half
+    if f.get("jaw_corner", 0.0) > 0:
+        # masculine: a soft jaw corner (gonial angle) below and behind the mouth corners -> rounded-square lower face, no edge
+        for sx in (1, -1):
+            jc = np.array([sx * 0.062, hc[1] - 0.030, mo[2] - 0.040])
+            wj = np.exp(-np.sum(((co - jc) / np.array([0.030, 0.034, 0.022])) ** 2, axis=1))
+            d[:, 0] += sx * f["jaw_corner"] * wj * (np.sign(co[:, 0]) == sx)
+            d[:, 2] -= 0.35 * f["jaw_corner"] * wj * (np.sign(co[:, 0]) == sx)
     return d
 
 
@@ -1224,6 +1260,7 @@ def principled(name, base=(1, 1, 1), rough=0.6, tex=None, alpha_tex=False, vcol=
 
 def kit_materials(skin=(0.93, 0.68, 0.55), hair=(0.30, 0.17, 0.10), iris="green"):
     M = {}
+    sx = FACE.get("tex", "")        # "_m": masculine textures in textures_m/ (same file names, so image names stay; paint.py --masc : short lashes, no-wing liner, fuller brow, matte lips)
     M["skin"] = principled("skin", skin, 0.62, vcol=True, sss=0.35, spec=0.30)
     M["eye_sclera"] = principled("kit_sclera", (1, 1, 1), 0.15, tex=EYE_T + "/sclera.png", spec=0.3)
     M["eye"] = principled("kit_iris", (1, 1, 1), 0.85, tex=EYE_T + f"/iris_{iris}.png", spec=0.0)      # matte: a glossy concave bowl made the pupil go grey/black with gaze
@@ -1233,16 +1270,16 @@ def kit_materials(skin=(0.93, 0.68, 0.55), hair=(0.30, 0.17, 0.10), iris="green"
     M["eye_catchlight2"] = principled("kit_catchlight_small", (1, 1, 1), 0.5, tex=EYE_T + "/catchlight_small.png", alpha_tex=True,
                                       emission=2.5)
     M["lid_shadow"] = principled("kit_lidshadow", (1, 1, 1), 0.9, tex=EYE_T + "/lid_shadow.png", alpha_tex=True, spec=0.0)
-    M["liner"] = principled("kit_liner", (1, 1, 1), 0.55, tex=EYE_T + "/liner.png", alpha_tex=True, spec=0.2)
-    M["lash"] = principled("kit_lash", (1, 1, 1), 0.5, tex=EYE_T + "/lash_cards.png", alpha_tex=True, spec=0.2, blend="HASHED")
-    M["lash_lower"] = principled("kit_lash_lower", (1, 1, 1), 0.6, tex=EYE_T + "/lash_lower.png", alpha_tex=True, spec=0.1)
-    M["brow"] = principled("kit_brow", hair, 0.7, tex=FACE_T + "/brow.png", alpha_tex=True, spec=0.15)
-    M["facepaint"] = principled("kit_facepaint", (1, 1, 1), 0.5, tex=FACE_T + "/facepaint.png", alpha_tex=True, spec=0.45)
+    M["liner"] = principled("kit_liner", (1, 1, 1), 0.55, tex=EYE_T + sx + "/liner.png", alpha_tex=True, spec=0.2)
+    M["lash"] = principled("kit_lash", (1, 1, 1), 0.5, tex=EYE_T + sx + "/lash_cards.png", alpha_tex=True, spec=0.2, blend="HASHED")
+    M["lash_lower"] = principled("kit_lash_lower", (1, 1, 1), 0.6, tex=EYE_T + sx + "/lash_lower.png", alpha_tex=True, spec=0.1)
+    M["brow"] = principled("kit_brow", hair, 0.7, tex=FACE_T + sx + "/brow.png", alpha_tex=True, spec=0.15)
+    M["facepaint"] = principled("kit_facepaint", (1, 1, 1), 0.5, tex=FACE_T + sx + "/facepaint.png", alpha_tex=True, spec=0.45)
     M["teeth"] = principled("kit_teeth", (0.90, 0.87, 0.82), 0.45, vcol=True, spec=0.3)
     M["tongue"] = principled("kit_tongue", (0.62, 0.24, 0.26), 0.5, spec=0.3)
     M["mouth_in"] = principled("kit_mouth", (0.20, 0.045, 0.055), 0.6, spec=0.2)
-    M["lips"] = principled("kit_lips", (1, 1, 1), 0.3, tex=FACE_T + "/lips.png", alpha_tex=True, spec=0.6,
-                           rough_tex=FACE_T + "/lips_rough.png", coat=0.35)
+    M["lips"] = principled("kit_lips", (1, 1, 1), 0.3, tex=FACE_T + sx + "/lips.png", alpha_tex=True, spec=0.6,
+                           rough_tex=FACE_T + sx + "/lips_rough.png", coat=0.35)
     return M
 
 

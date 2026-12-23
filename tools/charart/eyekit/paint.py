@@ -287,7 +287,110 @@ def paint_lips(n=512):
     save(np.stack([rough, rough, rough], -1), FACE_T + "/lips_rough.png", "RGB")
 
 
+# ------------------------------------------------------------------------------------------------ masculine set (SPEC v25)
+# Face Artist, AD round 77 (FACE_BRIEF 2.1 male column / 4.4): written to eyes/textures_m + face/textures_m with the SAME file
+# names (facekit.kit_materials picks the folder with FACE["tex"] = "_m"), used by kits/*/*_<b>_m.glb only.
+EYE_TM = EYE_T + "_m"
+FACE_TM = FACE_T + "_m"
+M_LIP_UP, M_LIP_LO = 4.3, 5.4      # thinner vermilion (matches facekit PRESETS["masc"] lip_up / lip_lo)
+
+
+def blur(a, r):
+    return np.array(Image.fromarray((np.clip(a, 0, 1) * 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(r)), np.float32) / 255
+
+
+def paint_masc():
+    # liner: a soft tightline only (dense at the margin, gone by mid-strip); the strip has no wing in the masculine kit
+    y, x = np.mgrid[0:64, 0:512].astype(np.float32)
+    u = (x + 0.5) / 512
+    v = 1 - (y + 0.5) / 64
+    a = (1 - sstep(0.30, 0.70, v)) * sstep(0.0, 0.12, u) * (1 - sstep(0.93, 1.0, u)) * 0.85
+    save(np.stack([np.full_like(a, 0.20), np.full_like(a, 0.14), np.full_like(a, 0.12), a], -1), EYE_TM + "/liner.png", "RGBA")
+    # upper lashes: short, sparse, thin tufts on a light root line (reads as a defined lash line, not a lash fan)
+    a = lash_clumps(512, 128, 10, 23, length=(0.30, 0.50), base=0.030, lean=0.05)
+    a = blur(a, 1.0) * 0.85
+    save(np.stack([np.full_like(a, 0.12), np.full_like(a, 0.08), np.full_like(a, 0.07), a], -1), EYE_TM + "/lash_cards.png", "RGBA")
+    # lower lashes: none (keep the card so keys / slots are unchanged; alpha ~0)
+    b = lash_clumps(512, 64, 9, 5, length=(0.2, 0.4), base=0.02, lean=0.04) * 0.08
+    save(np.stack([np.full_like(b, 0.14), np.full_like(b, 0.10), np.full_like(b, 0.09), b], -1), EYE_TM + "/lash_lower.png", "RGBA")
+    # brow: fuller and straighter, thick from head to a blunt tail (male: 0.28 E -> 0.10 E), denser hair strokes
+    rng = np.random.default_rng(31)
+    y, x = np.mgrid[0:128, 0:512].astype(np.float32)
+    u = (x + 0.5) / 512
+    v = 1 - (y + 0.5) / 128
+    half = (0.36 * (1 - u) ** 0.45 + 0.16) * (0.45 + 0.55 * sstep(-0.02, 0.16, u) ** 0.5)
+    d = np.abs(v - 0.5) / half
+    body = (1 - sstep(0.60, 1.0, d)) * sstep(0.0, 0.12, u) * (1 - sstep(0.88, 1.0, u))
+    strokes = np.zeros_like(u)
+    for i in range(240):
+        u0 = rng.uniform(0.0, 1.0)
+        v0 = 0.5 + rng.uniform(-1, 1) * (0.36 * (1 - u0) ** 0.6 + 0.12) * 0.9
+        ang = np.radians(70 - 55 * u0 + rng.uniform(-12, 12))
+        L = rng.uniform(0.06, 0.13)
+        dx, dy = np.cos(ang) * L * 0.25, np.sin(ang) * L
+        t = np.clip(((u - u0) * dx + (v - v0) * dy) / (dx * dx + dy * dy), 0, 1)
+        dist = np.sqrt(((u - u0 - t * dx) * 4) ** 2 + (v - v0 - t * dy) ** 2)
+        strokes = np.maximum(strokes, np.exp(-(dist / 0.024) ** 2) * (1 - t * 0.5))
+    a = np.clip(body * (0.88 + 0.12 * strokes) + 0.3 * strokes * sstep(0.7, 1.15, d) * (1 - sstep(1.15, 1.45, d)) * (u > 0.04), 0, 1)
+    a = blur(a, 1.2)
+    val = 0.74 + 0.22 * strokes - 0.12 * (1 - u)
+    save(np.clip(np.stack([val, val, val, a], -1), 0, 1), FACE_TM + "/brow.png", "RGBA")
+    # face paint: weak low blush (male: weaker apples), barely-there lid tone (warm brown, not rose), a little more contour
+    n = 1024
+    y, x = np.mgrid[0:n, 0:n].astype(np.float32)
+    X = ((x + 0.5) / n) * 0.22 - 0.11
+    Z = (1 - (y + 0.5) / n) * 0.22 - 0.13
+    col = np.zeros((n, n, 3), np.float32)
+    acc = np.zeros((n, n), np.float32)
+
+    def blob(cx, cz, rx, rz, power=1.0):
+        return np.exp(-(((X - cx) / rx) ** 2 + ((Z - cz) / rz) ** 2) ** power)
+
+    def tblob(cx, cz, rx, rz, ang):
+        a_ = np.radians(ang)
+        uu = (X - cx) * np.cos(a_) + (Z - cz) * np.sin(a_)
+        vv = -(X - cx) * np.sin(a_) + (Z - cz) * np.cos(a_)
+        return np.exp(-((uu / rx) ** 2 + (vv / rz) ** 2))
+    blush = sum(tblob(sx * 0.060, -0.050, 0.034, 0.020, sx * 6) for sx in (1, -1)) * 0.16
+    blush += blob(0.0, -0.051, 0.011, 0.008) * 0.07
+    lid = sum(blob(sx * 0.045, 0.021, 0.022, 0.008, 1.2) for sx in (1, -1)) * 0.10
+    contour = sum(tblob(sx * 0.072, -0.062, 0.032, 0.013, sx * 24) for sx in (1, -1)) * 0.09
+    hi = blob(-0.0015, -0.0485, 0.0035, 0.003) * 0.35 + blob(0.0, -0.016, 0.003, 0.014) * 0.08
+    for c, w in ((hexf("#9C6A58"), contour), (hexf("#D9826F"), blush), (hexf("#A27464"), lid), (hexf("#FFE6D6"), hi)):
+        w = np.clip(w, 0, 1)
+        tot = acc + w * (1 - acc)
+        col = (col * acc[..., None] * (1 - w[..., None]) + c * w[..., None]) / np.maximum(tot, 1e-6)[..., None]
+        acc = tot
+    save(np.clip(np.concatenate([col, acc[..., None]], -1), 0, 1), FACE_TM + "/facepaint.png", "RGBA")
+    # lips: natural, matte, low contrast (a muted warm skin-rose, soft border, faint mouth line; no gloss oval)
+    n = 512
+    y, x = np.mgrid[0:n, 0:n].astype(np.float32)
+    U = (x + 0.5) / n
+    V = 1 - (y + 0.5) / n
+    t = np.abs(U - 0.5) * 2.5
+    ring = np.abs(V - 0.5) * 20
+    up = V >= 0.5
+    tc = np.clip(t, 0, 1)
+    b_up = M_LIP_UP * (1 - tc ** 2.4) ** 0.6 - 0.4 * np.exp(-(t / 0.08) ** 2) + 0.25 * np.exp(-((t - 0.24) / 0.10) ** 2)
+    b_lo = M_LIP_LO * (1 - tc ** 3.0) ** 0.55 + 0.3 * np.exp(-(t / 0.45) ** 2)
+    border = np.where(up, b_up, b_lo)
+    a = (1 - sstep(border - 1.6, border + 0.6, ring)) * (1 - sstep(0.80, 0.98, t)) * 0.72
+    base = hexf("#C47C72")
+    col = base[None, None, :] * np.ones((n, n, 1), np.float32)
+    line = np.exp(-(ring / 1.2) ** 2)
+    col = col + (hexf("#A86C64") - col) * (0.22 * line[..., None])
+    save(np.clip(np.concatenate([col, a[..., None]], -1), 0, 1), FACE_TM + "/lips.png", "RGBA")
+    rough = np.full((n, n), 0.72, np.float32)
+    save(np.stack([rough, rough, rough], -1), FACE_TM + "/lips_rough.png", "RGB")
+
+
+
 if __name__ == "__main__":
+    import sys
+    if "--masc" in sys.argv:
+        paint_masc()
+        print("masculine textures written")
+        raise SystemExit(0)
     paint_iris()
     paint_sclera()
     paint_catchlights()

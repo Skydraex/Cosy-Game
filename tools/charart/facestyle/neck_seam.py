@@ -236,6 +236,21 @@ def process(build, check_only=False):
         k = 1.0 - fade[idx.astype(int)]
         if np.any(k < 1.0):
             F.write_raw(sp["values"]["bufferView"], sp["values"].get("byteOffset", 0), (vals * k[:, None]).astype("<f4"))
+    # 5. (Face Artist, v0.2.2) residual slits: a rim point can still sit up to ~1 mm outside the kit where the opening bulges between
+    #    two kit vertex columns (masculine slim: throat front). Push the nearby band vertices out by that gap (+OFFSET), soft falloff.
+    #    Only runs where a point is still open, so every build that already closed is unchanged.
+    for _ in range(4):
+        g_ = gap_report(newP)
+        bad = [(k, i) for k, i in enumerate(rimsel) if np.isfinite(g_[k]) and g_[k] > 0.3]
+        if not bad:
+            break
+        for k, i in bad:
+            v = T[i]
+            av = np.arctan2(v[2] - c[1], v[0] - c[0])
+            da = np.abs((ang - av + np.pi) % (2 * np.pi) - np.pi)
+            fo = np.clip(1.0 - da / 0.12, 0, 1) * np.clip(1.0 - np.abs(newP[:, 1] - v[1]) / 0.02, 0, 1) * (fade > 0.5)
+            dirs = np.stack([np.cos(ang), np.zeros_like(ang), np.sin(ang)], 1)
+            newP += dirs * ((g_[k] / 1000.0 + OFFSET) * fo)[:, None]
     F.write(A["POSITION"], newP.astype("<f4"))
     F.write(A["NORMAL"], N.astype("<f4"))
     F.write(A["COLOR_0"], C.astype("<f4"))
