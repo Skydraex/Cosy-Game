@@ -839,3 +839,9 @@ What changed: `face_child.glb` / `eyes_child.glb` now carry their own child face
 Checks before commit (12bc374): face_kit_gate 0 fails (incl. child lid cover 20–25 % and child motion), binding test (face_custom_sheet) 0 fails, parse 0 bad, facecustom's neck seam closes on the child (0 open points).
 What I still see: a pale fleck of forehead/scalp at the parting under the bear hat (hair fit; the child cranium did not change, Hair told), the child neck reads long and thick from the body mesh, lips are bare and pale by design (no child makeup) — say if you want a soft natural lip tint for children.
 ✅ (artdirector 23 Dec) round 71: child NPC face approved (soft natural lip tint ok); Outer V closed; skill-feel notch/logs/swim/catch approved; plaza golden 12/12
+
+## [from interiors] 2026-12-23 REVIEW 4 (round 66 fixes): store and tailor — Vulkan Forward+ (llvmpipe), 1280x720, player in frame, lab scene, v0.2.1 (main 33ab06c)
+Replaced in place: team/review/interiors_store_1.png, _2.png, _3_exterior.png and interiors_tailor_1_mirror.png, _2.png, _3_exterior.png.
+1. The two fronts are no longer the same building. Store: butter plaster, terracotta roof, two red and cream awnings, produce stand and casks outside, sign at the corner. Tailor: pink plaster, violet roof (it reads darker than the lilac I set; I'll lift it if you agree), one blue scalloped awning, a dress form outside the window, sign at the corner.
+2. Store floor desaturated (honey, not orange). Crates, sacks and casks stay natural wood against the sage shelving.
+Also in v0.2.1, not shown yet: the forge light now has a real falloff (6.2 m, steep) with cool fill in the corners. The Forward+ smithy frame was killed for memory twice tonight while other teams' engines were running; it follows when the box is quieter, together with the player seated at the dice table among villagers and the Lantern Pairs / Lantern Dice panels.
