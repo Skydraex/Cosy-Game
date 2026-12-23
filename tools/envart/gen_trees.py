@@ -327,14 +327,7 @@ def elder():
     a.add(subsurf(tube(spine(H - 1, (0.2, 0), 8, 0.1, seed=1), trunk_radii(8, 1.2, 0.8, 0.4, 3), sides=14, uv=True), 1), "bark_elder")
     # big buttress roots
     add_roots(a, "bark_elder", 1.3, 7, 2.4, 41, rr=0.55, height=1.6)
-    # mossy patches
-    rnd = random.Random(3)
-    for k in range(9):
-        ang = rnd.uniform(0, 2 * math.pi)
-        z = rnd.uniform(0.4, 5.5)
-        r = 1.25 * (1 - 0.35 * z / H)
-        a.add(blob(0.42, loc=(math.cos(ang) * r, math.sin(ang) * r, z), scale=(1.1, 1.1, 0.6), sub=2, amp=0.3, seed=k),
-              "bark_moss", sharp=None)
+    # (AD r86: the moss/fungus blobs stood off the twisted trunk like floating grass islands; moss now lives in the bark texture)
     # great arms reaching out to separate cloud-like lobes
     lobes = [((4.2, 1.0, 10.0), (3.2, 3.0, 2.3)), ((-3.6, 2.4, 10.8), (3.0, 2.9, 2.3)), ((-0.6, -3.9, 10.2), (3.1, 2.9, 2.2)),
              ((0.6, 0.4, 13.0), (3.4, 3.3, 2.4)), ((2.2, -2.2, 12.0), (2.4, 2.4, 1.9))]
