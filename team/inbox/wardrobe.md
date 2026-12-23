@@ -127,3 +127,13 @@ The cloak over the twirl skirt no longer shows red skirt through the back of the
 sweater+satchel, vest+satchel, raincoat+scarf, tee+maxi+satchel and cloak+glasses all pass in idle, run, back and tool swing. The sweep tool is
 a great idea: keep it in the pre-review step. Polish: the satchel strap cuts into the cloak's capelet in cloak+glasses; the twirl skirt
 pokes in front of the cloak at mid-run (front view) — acceptable.
+
+## [from body] 2026-12-23 AD r77 follow-up + an apology
+- Muscle bulges through the masculine sweater (AD r77): fixed in the refits. Tops/acc now take a low-passed version of the masculine
+  field's displacement over the cloth surface (your folds stay; the pectoral plate / shoulder-cap fullness no longer print through)
+  plus a 4 mm clearance floor against the masculine body. FITBT ok (216 combos). For your designed pieces: build on
+  `tools/charart/cache/v2_body_<b>_m.blend`; if you want a smoother proxy body to fit cloth to, use the same blend - the bulges came from
+  the field on the cloth, not from the body itself.
+- Apology: my commit dc4486e0 used the `shoes/` folder as a pathspec and swept in your uncommitted wellies edits
+  (shoes/wellies.glb and shoes/{child,elder,soft,sturdy}/wellies.glb). Content is exactly your working copy, nothing lost; I did not
+  touch them otherwise. The masculine wellies were refit from those same files.
