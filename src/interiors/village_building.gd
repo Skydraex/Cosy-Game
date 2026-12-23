@@ -251,6 +251,9 @@ func _shop_door(rm: HouseRoom) -> void:
 		nl.transform = old.transform
 		old.queue_free()
 	rm.door.leaf = nl
+	_bell_doors.append([rm.door, bool(rm.door.get("is_open"))])
+
+var _bell_doors: Array = []     # [HouseDoor, was_open]: shop doors ring the brass bell as they open (Audio "door_bell")
 
 ## Invisible shadow casters over the ceiling and along the walls: when the roof and camera-side walls fade for the
 ## cut-away, the sun must still not pour into the room, or every interior is lit like a garden (AD round 47).
@@ -608,6 +611,13 @@ func _process(delta: float) -> void:
 			else: nd.scale = Vector3.ONE * (1.0 + float(e[2]) * k)
 	if Engine.get_process_frames() % 3 == 0:
 		_apply_lights()
+		for e in _bell_doors:
+			var d: Node3D = e[0]
+			if not is_instance_valid(d): continue
+			var open_now := bool(d.get("is_open"))
+			if open_now and not bool(e[1]) and not locked:
+				HouseFx.sound("door_bell", d.global_position + Vector3(0, 2.1, 0))
+			e[1] = open_now
 
 # ------------------------------------------------------------------ effects
 func _soft_particles(amount: int, life: float, col_a: Color, col_b: Color, size: float) -> CPUParticles3D:

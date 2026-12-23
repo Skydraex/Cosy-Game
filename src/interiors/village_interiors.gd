@@ -90,8 +90,8 @@ const SITES := {
 			{"m": "stool", "room": "forge", "x": -3.05, "z": 2.75, "s": 0.8},
 			{"m": "tool_rack", "room": "forge", "wall": "N", "t": 0.0},
 			{"m": "tool_rack", "room": "forge", "wall": "W", "t": -0.1},
-			{"m": "apron_peg", "room": "forge", "wall": "E", "t": -2.9},
-			{"m": "apron_peg", "room": "forge", "wall": "S", "t": 2.95},
+			{"m": "apron_peg", "room": "forge", "wall": "E", "t": -2.9, "solid": false},
+			{"m": "apron_peg", "room": "forge", "wall": "S", "t": 2.95, "solid": false},
 			{"m": "coal_bin", "room": "forge", "x": -2.75, "z": -2.85},
 			{"m": "ore_crates", "room": "forge", "x": 2.6, "z": 2.85, "r": 180},
 			{"m": "cask_stack", "room": "forge", "x": -2.7, "z": 3.05, "s": 0.75},
@@ -103,7 +103,7 @@ const SITES := {
 				"station": {"label": "Craft at the Workbench", "panel": "crafting", "data": {"station": "workbench"}, "radius": 1.7, "focus": Vector3(0, 1.0, 0)}},
 			{"m": "sack_pile", "room": "store", "x": -0.6, "z": 1.35, "s": 0.8},
 			{"m": "ingot_stack", "room": "store", "x": -0.9, "z": -1.45, "s": 0.9},
-			{"m": "apron_peg", "room": "store", "wall": "N", "t": 1.3},
+			{"m": "apron_peg", "room": "store", "wall": "N", "t": 1.3, "solid": false},
 			{"m": "lantern", "room": "store", "x": 0.0, "z": 0.0, "y": 3.3, "light": 0.9},
 			{"m": "rush_mat", "room": "store", "x": -0.2, "z": 0.0, "r": 90, "s": 0.9, "solid": false},
 		],
@@ -171,7 +171,7 @@ const SITES := {
 			{"m": "dice_table", "room": "hall", "x": 0.7, "z": 0.3, "fx": "dice",
 				"station": {"label": "Join the Dice Table", "panel": "dice", "radius": 1.9, "focus": Vector3(0, 0.9, 0)}},
 			{"m": "stool", "room": "hall", "x": 0.7, "z": -0.75, "s": 0.7, "solid": false}, {"m": "stool", "room": "hall", "x": 1.75, "z": 0.3, "s": 0.7, "solid": false},
-			{"m": "stool", "room": "hall", "x": -0.35, "z": 0.3, "s": 0.7, "solid": false}, {"m": "stool", "room": "hall", "x": 0.7, "z": 1.35, "s": 0.7, "solid": false},
+			{"m": "stool", "room": "hall", "x": -0.35, "z": 0.3, "s": 0.7, "solid": false}, {"m": "stool", "room": "hall", "x": 0.7, "z": 1.23, "s": 0.7, "solid": false},     # player's stool, 0.12 in: forearms reach the table (AD r80)
 			# --- stage corner
 			{"m": "stage", "room": "hall", "x": 5.9, "z": -5.85, "r": 90, "light": 0.6, "box": Vector3(2.6, 0.28, 2.2)},
 			# --- lights and wall clutter
@@ -201,7 +201,7 @@ const SITES := {
 				"station": {"label": "Cook at the Range", "panel": "crafting", "data": {"station": "cooking"}, "radius": 1.9, "focus": Vector3(0, 1.0, -0.6)}},
 			{"m": "range", "room": "kitchen", "wall": "E", "t": 0.0, "fx": "range", "light": 0.5,
 				"station": {"label": "Cook at the Range", "panel": "crafting", "data": {"station": "cooking"}, "radius": 1.9, "focus": Vector3(0, 1.0, -0.6)}},
-			{"m": "pantry_shelf", "room": "kitchen", "wall": "N", "t": 2.6},
+			{"m": "pantry_shelf", "room": "kitchen", "wall": "N", "t": 2.25},     # QA v1 S2: 0.35 off the E wall (was in its collider)
 			{"m": "sink", "room": "kitchen", "wall": "N", "t": -2.75},
 			{"m": "prep_table", "room": "kitchen", "x": 1.2, "z": 0.75, "r": 90},
 			{"m": "pot_rack", "room": "kitchen", "x": 1.2, "z": 0.75, "y": 3.34, "r": 90, "solid": false},
@@ -221,7 +221,7 @@ const SITES := {
 			"tavern_seat_5": ["hall", -5.18, 2.8, Vector2(1, 0)], "tavern_seat_6": ["hall", -3.62, 3.8, Vector2(-1, 0)],
 			"tavern_seat_7": ["hall", 2.25, -5.3, Vector2(-0.5, -0.87)], "tavern_seat_8": ["hall", 4.6, -2.98, Vector2(0, 1)],
 			"tavern_dice_1": ["hall", 0.7, -0.75, Vector2(0, 1)], "tavern_dice_2": ["hall", 1.75, 0.3, Vector2(-1, 0)],
-			"tavern_dice_3": ["hall", -0.35, 0.3, Vector2(1, 0)], "tavern_dice_seat": ["hall", 0.7, 1.35, Vector2(0, -1)],
+			"tavern_dice_3": ["hall", -0.35, 0.3, Vector2(1, 0)], "tavern_dice_seat": ["hall", 0.7, 1.23, Vector2(0, -1)],
 			"tavern_stool_1": ["hall", -4.35, -3.0, Vector2(-1, 0)], "tavern_stool_2": ["hall", -4.35, -1.0, Vector2(-1, 0)],
 			"tavern_stage": ["hall", 5.7, -5.85, Vector2(-1, 0), 0.28],
 			"kitchen_range": ["kitchen", 0.0, -2.1, Vector2(0, -1)],
@@ -260,7 +260,7 @@ const SITES := {
 			{"m": "cask_stack", "room": "shop", "x": 2.85, "z": 1.3, "s": 0.7, "r": 90, "pal": WOOD_NATURAL},
 			{"m": "bucket_empty", "room": "shop", "x": 1.55, "z": -1.05, "s": 0.9}, {"m": "bucket", "room": "shop", "x": -0.95, "z": -1.0, "s": 0.8},
 			{"k": "decor_basket", "room": "shop", "x": -1.2, "z": 2.4}, {"k": "decor_plant", "room": "shop", "x": 1.7, "z": 3.0},   # out of the front walkway (P47)
-			{"m": "apron_peg", "room": "shop", "wall": "S", "t": -3.0},
+			{"m": "apron_peg", "room": "shop", "wall": "S", "t": -3.0, "solid": false},     # QA v1: a wall peg needs no collider (it boxed the produce stand)
 			{"m": "lantern", "room": "shop", "x": 0.0, "z": -2.3, "y": 3.3, "light": 0.9},
 			{"m": "lantern", "room": "shop", "x": -1.5, "z": 0.6, "y": 3.3, "light": 1.1},
 			{"m": "lantern", "room": "shop", "x": 1.5, "z": 0.6, "y": 3.3, "light": 1.1},

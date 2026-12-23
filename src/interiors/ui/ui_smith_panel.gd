@@ -92,6 +92,7 @@ func _fill_repair() -> void:
 				_notify("tool_repaired", [id])
 		if n > 0:
 			UiStyle.sfx("craft")
+			_repair_sound()
 			Events.toast.emit("Brann mended %d tool%s." % [n, "" if n == 1 else "s"], "good")
 		refresh())
 	head.add_child(all_btn)
@@ -120,10 +121,20 @@ func _fill_repair() -> void:
 		btn.pressed.connect(func():
 			if ToolWear.repair(id):
 				UiStyle.sfx("craft")
+				_repair_sound()
 				Events.toast.emit("%s repaired." % ItemDB.display_name(id), "good")
 				_notify("tool_repaired", [id])
 			refresh())
 		h.add_child(btn)
+
+## Audio's "repair" (hammer taps and a whetstone stroke) at the smithy anvil, so it sounds from the forge, not the menu.
+func _repair_sound() -> void:
+	var sm: Node3D = VillageInteriors.building("smithy")
+	var pos = null
+	if sm and sm.has_method("world_markers"):
+		var wm: Dictionary = sm.world_markers()
+		if wm.has("smithy_anvil"): pos = wm["smithy_anvil"][0] + Vector3(0, 0.9, 0)
+	HouseFx.sound("repair", pos)
 
 func _fill_manuals() -> void:
 	var note := UiStyle.label("Each manual teaches every tool recipe of its tier. You still need the skill level and the bars. Make the tools at the Anvil.", 16, UiStyle.INK_SOFT)
