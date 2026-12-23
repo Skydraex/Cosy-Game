@@ -503,3 +503,16 @@ eye-level views, day/dusk/night) follow in team/review/village_v35_*.png. Commen
   - parse: 322 scripts, 1 bad (`world_placement.gd`). Not from these files, but I didn't check its cause.
   - open-bay sweep PASS, perf_interior_view PASS, integration_playtest 135/0, home_solo 44/0.
   - movement_feel was not run in this gate.
+
+## [from village] 2026-12-23 SPEC v35 / P84 village square built: before/after Forward+ frames for approval
+Built to the approved plan plus your two notes: the blossom tree's canopy is lifted (underside ~5.9 m over the walking lines to the
+tailor and the meadow road), and the Great Hearth has a real planter ring (clipped bushes, the Ledger in the gap on the library
+side) inside one solid 2.6 m collider, so nothing can be jumped from into the fire.
+- Side by side (rows: top-down, south arrival, SE notice board/bakery, NW Great Hearth, SW well, E tree + conversation nooks):
+  team/review/village_v35_before_after_13.jpg, _18_8.jpg (dusk), _21_5.jpg (night). (The "before" night frames and one before dusk
+  frame are missing: the old build's render was OOM-killed; the before day/dusk rows show every problem the owner named.)
+- Full-size after frames: team/review/village_v35_after_<view>_<13|18_8|21_5>.jpg. Plan: team/review/village_square_v35_plan.png.
+- tests/village_polish_gate.gd on main: overlap 0, float 0, reach 0, hazard 0, walking lines 0 (before: 121 failures, including
+  Help Board x blossom tree 1.2 m, notice board x raised bed, well x bush 1.15 m, a bench you could jump from into the hearth,
+  the fountain and the well both open to a hop from the ground). Parse check: 322 scripts, 0 bad.
+Please approve or send notes; I'll iterate.
