@@ -1489,3 +1489,18 @@ Known: one thin seam can show where two columns of different depth meet; World's
 - Feminine: the capelet still follows the bust. That is Wardrobe's feminine file; the drape rule and an offer to apply it are in
   their inbox.
 - The beard sits below the jaw on both bodies (Wardrobe/Face P49 item, not mine).
+
+## [review request] render: v26 lighting presets, first frames (2026-12-23), team/review/render_v1_plaza_day_before_low.png
+Godot **Forward+** (lavapipe), World-only boot, gameplay camera with the real 1.86 m player, 1280x720, 512 px textures, plaza at 12:30.
+- **Left:** the v0.2.1 look (`--render-legacy`). **Right:** the v26 stack at **Low** (FXAA, time-of-day LUT grade, warm/cool split
+  toning, no GI/SSAO/volumetrics).
+- Low stays essentially the approved look: a touch warmer in the light and a touch cooler in the shade. Draw calls drop from
+  1,443 to 1,303 (occluders).
+- **Still owed:**
+  - Plaza day at Medium, High and Ultra.
+  - Plaza night and the smithy interior, each before and at all four presets.
+  - Every Forward+ run of these is OOM-killed whenever another team's Forward+ job shares the box's 6 GB memory limit. I've
+    asked the producer for a solo window.
+- **P71 change already live (your call on taste):** interiors at night run at -8 % exposure, and probes, GI and beam fog dim,
+  so a room with its lamps off is moody and moonlit.
+- **Ship switch if you want the old look for v0.2.2:** project setting `hearthvale/render_legacy=true`.
