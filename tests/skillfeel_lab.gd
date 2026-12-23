@@ -259,6 +259,8 @@ func _run() -> void:
 		await _swim(out)
 	if "notch" in only:
 		await _notch(out)
+	if "bars" in only:
+		await _bars(out)
 	print("[lab] done")
 	get_tree().quit()
 
@@ -510,3 +512,62 @@ func _notch(out: String) -> void:
 		sheet.blit_rect(shots[i], Rect2i(Vector2i.ZERO, CELL), Vector2i(i * CELL.x, 0))
 	sheet.save_png(out + "/skillfeel_notch.png")
 	print("[lab] saved notch sheet")
+
+# ------------------------------------------------------------------ health bar v2 variants (for the AD)
+## --only=bars [--styles=node,strike,player]: chops an oak per bar placement with a still camera and saves a strip
+## (first hit: before / contact / easing / landed, a later hit, almost done, felled) plus a weak-tool hint frame,
+## and every recorded frame as PNG under out/bar_<style>/ for a GIF.
+func _bars(out: String) -> void:
+	const Bar := preload("res://src/gameplay/node_health_bar.gd")
+	rec_every = 1
+	for st in String(args.get("styles", "node,strike,player")).split(","):
+		Bar.style_override = st
+		var tree := _make_node("tree_oak", Vector3(0, 0, 4))
+		await _place_player(Vector3(0, 0.05, 4.0 + float(tree.def.get("trunk_r", 0.4)) + 1.25), tree.global_position)
+		_view(Vector3(2.3, 2.3, 9.6), Vector3(0.0, 1.2, 4.6), 50.0)
+		await wait(0.3)
+		var hits := [0]
+		var ccb := func(_k, _p):
+			hits[0] += 1
+			tag = "bar %s  hit %d" % [st, hits[0]]
+			mark("impact")
+		player.tool_impact.connect(ccb)
+		tag = "bar %s" % st
+		start_rec()
+		tree.interact(player)
+		while tree.state == ResourceNode.READY and rec_t < 40.0:
+			await get_tree().process_frame
+		mark("felled")
+		await wait(0.6)
+		player.tool_impact.disconnect(ccb)
+		var n: int = hits[0]
+		var i0 := mark_t("impact", 0)
+		var times := [i0 - 0.05, i0 + 0.03, i0 + 0.12, i0 + 0.32, i0 + 0.7]
+		if n >= 2: times.append(mark_t("impact", 1) + 0.06)
+		if n >= 3: times.append(mark_t("impact", n - 2) + 0.4)
+		times.append(mark_t("felled") + 0.05)
+		rec = false
+		var dir := out + "/bar_" + st
+		DirAccess.make_dir_recursive_absolute(dir)
+		var k := 0
+		for f in frames:
+			if float(f.t) >= i0 - 0.3 and float(f.t) <= i0 + 2.4:
+				(f.img as Image).save_png(dir + "/f%04d.png" % k)
+				k += 1
+		save_sheet(times, out + "/skillfeel_bar_%s.png" % st)
+		tree.queue_free()
+		await wait(0.3)
+		# weak tool: an elder tree with a worn axe shows the hint line
+		var elder := _make_node("tree_elder", Vector3(0, 0, 4))
+		await _place_player(Vector3(0, 0.05, 4.0 + float(elder.def.get("trunk_r", 0.4)) + 1.25), elder.global_position)
+		tag = "bar %s  weak tool" % st
+		start_rec()
+		player.tool_impact.connect(ccb)
+		elder.interact(player)
+		await wait(1.6)
+		player.tool_impact.disconnect(ccb)
+		save_sheet([mark_t("impact", 0) + 0.15], out + "/skillfeel_bar_%s_hint.png" % st, 1)
+		elder.queue_free()
+		await wait(0.3)
+	Bar.style_override = ""
+	rec_every = 2

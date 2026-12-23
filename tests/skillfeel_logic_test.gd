@@ -76,16 +76,33 @@ func _run() -> void:
 	ok(birch.has_meta("health_bar"), "bar appears on hit")
 	var bar = birch.get_meta("health_bar")
 	near(bar.frac, birch.hp_frac, "bar shows the node's health")
-	near(bar.ghost, 1.0, "the removed chunk is still shown (white) right after the hit")
-	near(bar.chunk, birch.chunk_fraction(), "ticks use the local player's damage")
+	near(bar.ghost, 1.0, "the removed chunk is still shown (ghost) right after the hit")
+	near(bar.shown, 1.0, "the fill starts from where it was (eases, no jump)")
+	near(bar.chunk, birch.chunk_fraction(), "the bar knows the local player's damage")
 	ok(bar.hint == "", "no hint with a good enough tool")
-	for i in 40:
+	ok(bar._punch > 0.9, "a hit squashes / flashes the bar")
+	bar._process(0.1)
+	ok(bar.shown < 1.0 and bar.shown > bar.frac + 0.005, "fill is easing down after 0.1 s (%.3f)" % bar.shown)
+	near(bar.ghost, 1.0, "ghost still holds after 0.1 s")
+	for i in 4:
 		bar._process(0.05)
-	near(bar.ghost, bar.frac, "chunk drained after its hold")
-	ok(bar._alpha > 0.9, "bar still up 2 s after the hit")
-	for i in 40:
+	near(bar.shown, bar.frac, "fill landed by 0.3 s", 0.002)
+	ok(bar._punch < 0.05, "squash settled")
+	for i in 6:
 		bar._process(0.05)
-	ok(not is_instance_valid(bar) or bar.is_queued_for_deletion() or bar._alpha < 0.05, "bar fades about 3 s after the last hit")
+	near(bar.ghost, bar.frac, "ghost caught up by 0.6 s", 0.002)
+	ok(bar._alpha > 0.9, "bar still up 0.6 s after the hit")
+	for i in 14:
+		bar._process(0.05)
+	ok(bar._alpha > 0.9, "bar still up 1.3 s after the hit")
+	for i in 20:
+		bar._process(0.05)
+	ok(not is_instance_valid(bar) or bar.is_queued_for_deletion() or bar._alpha < 0.05, "bar fades about 1.5 s after the last hit")
+	ok(NodeHealthBar.ease_out_cubic(0.0) == 0.0 and NodeHealthBar.ease_out_cubic(1.0) == 1.0 and NodeHealthBar.ease_out_cubic(0.5) > 0.8, "cubic ease-out")
+	for st in ["node", "strike", "player"]:
+		NodeHealthBar.style_override = st
+		ok(NodeHealthBar.current_style() == st, "bar variant %s selectable" % st)
+	NodeHealthBar.style_override = ""
 	# a second player's hit (peer 7) moves the same shared bar on this peer
 	mgr._host_hit("tree_birch_0", 1.0, 7)
 	near(birch.hp_frac, 1.0 - (1.6 * 1.06 + 1.0) / 4.0, "co-op: one shared health value")

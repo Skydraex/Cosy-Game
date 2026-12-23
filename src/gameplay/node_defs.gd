@@ -19,9 +19,15 @@ const TUNING := {
 	"tier_damage_step": 0.6,      # +60% damage per tool tier above Worn (worn 1.0, copper 1.6, iron 2.2, gold 2.8, starsteel 3.4)
 	"level_damage_step": 0.03,    # +3% damage per skill level above 1
 	"weak_tool_damage": 0.0,      # damage of a tool below the node's tier (0 = a thunk and a hint, no progress)
-	"bar_hold_seconds": 3.0,      # the bar stays this long after the last hit, then fades
-	"bar_fade_seconds": 0.45,
-	"bar_chunk_delay": 0.28,      # the removed chunk stays white this long before it drains away
+	# health bar v2 (slim pill, one soft colour, no numbers/ticks); bar_style picks the AD variant
+	"bar_style": "node",          # "node" (over the node), "strike" (small, at the strike point), "player" (screen, under you)
+	"bar_hold_seconds": 1.5,      # the bar stays this long after the last hit, then fades
+	"bar_fade_seconds": 0.4,
+	"bar_fade_in_seconds": 0.1,
+	"bar_drain_seconds": 0.25,    # the fill eases down to the new health over this long (cubic out)
+	"bar_chunk_delay": 0.14,      # the trailing ghost segment waits this long ...
+	"bar_ghost_seconds": 0.3,     # ... then eases down after the fill
+	"bar_almost_done": 0.25,      # at or below this the bar goes quietly warm and breathes
 	"bar_max_distance": 30.0,     # m; further away the bar is not drawn
 	# ---- chopping / mining feel ----
 	"fell_lean_seconds": 0.38,    # creak: slow lean before the tree lets go
