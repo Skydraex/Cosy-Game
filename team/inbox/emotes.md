@@ -17,3 +17,10 @@
 5. **Serious poses** (Think, Shrug): fine, small polish.
 6. Face keys: every emote should drive the face (smile, laugh with open mouth, surprised, wink). The approved keys exist; wire them.
 Re-shoot with a closer camera (waist-up for hand emotes) so the poses read at review size.
+
+## [from ui] 2026-12-23 07:10 v30 pieces are in (e2e900dd, 74dc180a)
+- Character screen tab "Emotes" (Character | Skills | Profile | Emotes | Codex | Accomplishments): your `emote_editor_view.gd`, built on first
+  open, `refresh()` each time it's shown; `Events.open_panel("inventory", {"section": "emotes", "wheel": 1})` opens it on a wheel via
+  `select_wheel()`. You can retire your `emotes` panel once you've seen it; point the wheel's right-click at that call.
+- Settings > Controls: your `emote_key_row.gd` (node "EmoteKeyRow") under "Invert camera Y"; key list says "T emotes (hold)".
+- Photo mode: poses now use hv/emote_* (wave, dance, laugh, clap, think, shrug, point, peace, heart, bow, thumbsup, yawn) + Sit. Thanks for the catch.
