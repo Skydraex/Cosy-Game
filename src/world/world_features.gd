@@ -71,9 +71,10 @@ static func pond_sd(x: float, z: float, noise: FastNoiseLite) -> float:
 	return best
 
 ## Applied after the base terrain + water carve, before village/plot flattening.
-## Waterfall hill (AD r86): crest height along the arc (dz = z - FALLS.z): ~15 m at the fall, tapering to 0 over 14-26 m.
+## Waterfall hill (AD r86): crest height along the arc (dz = z - FALLS.z): ~15 m at the fall, tapering to 0 over 14-45 m.
 static func falls_top(dz: float) -> float:
-	return (CLIFF_TOP + 2.0 + sin(dz * 0.3) * 0.8) * (1.0 - smoothstep(14.0, 26.0, absf(dz)))
+	# AD r84 rule 4: the ends roll down into grassy slope (~26 deg over 14-45 m), never a bare steep flank
+	return (CLIFF_TOP + 2.0 + sin(dz * 0.3) * 0.8) * (1.0 - smoothstep(14.0, 45.0, absf(dz)))
 
 ## x of the cliff foot along the arc (concave, opening east), recessed where the water pours.
 static func falls_face_x(dz: float) -> float:
@@ -97,7 +98,7 @@ static func shape(x: float, z: float, h: float) -> float:
 			h = lerpf(h, lerpf(GLADE_FLOOR, GLADE_FLOOR + 0.6, td[1]), tw)
 	# --- waterfall cliff + cave corridor
 	var fd := p.distance_to(Vector2(FALLS.x, FALLS.z))
-	if fd < 70.0:
+	if fd < 90.0:
 		# AD r86: a real cliff hill (kit-skinned, see WorldCliffs.waterfall) instead of the rounded mound: a concave arc of
 		# ~81 deg face opening east onto the pool, notched where the water pours, tapering into the slope at both ends,
 		# with a flat crest and a walkable back slope to the west.

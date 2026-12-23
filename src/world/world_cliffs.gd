@@ -41,8 +41,8 @@ func build(scenery: WorldScenery) -> void:
 func waterfall() -> void:
 	var fx: float = WorldFeatures.FALLS.x
 	var fz: float = WorldFeatures.FALLS.z
-	var dz := -23.0
-	while dz <= 23.0:
+	var dz := -30.0
+	while dz <= 30.0:
 		if absf(dz) > 4.5:
 			var top := WorldFeatures.falls_top(dz)
 			if top >= 4.5:
@@ -96,7 +96,10 @@ func _point_at(pts: Array, s: float) -> Array:
 
 ## One column of stacked wall pieces from (terrain) height `from_h` to just under `to_h`, back plane at `at`.
 func _column(at: Vector2, from_h: float, to_h: float, yaw: float, with_foot: bool) -> void:
-	var ground := sc.gen.height_at(at.x, at.y)
+	# ground at the FOOT (in front of the face), not at the back plane 2.5 m into the slope (that is ~15 m up the face)
+	var out := Vector2(-sin(yaw), -cos(yaw))
+	var fp := at + out * 2.8
+	var ground := sc.gen.height_at(fp.x, fp.y)
 	var base := ground - BURY if from_h <= 0.0 else from_h - 0.8
 	var top := to_h - rng.randf_range(0.4, 1.4)
 	if top - base < 3.0:
@@ -116,7 +119,7 @@ func _column(at: Vector2, from_h: float, to_h: float, yaw: float, with_foot: boo
 		_put(piece, Transform3D(basis, origin + basis * Vector3(0, y, back)))
 		back += float(spec[1]) - float(spec[2])
 		y += float(spec[0])
-	if with_foot:
+	if with_foot and ground > Layout.WATER_Y + 0.4:          # no scree slabs floating at the waterline
 		_put("cliff_foot", Transform3D(basis, Vector3(at.x, ground - 0.7, at.y)))
 
 func _put(piece: String, xf: Transform3D) -> void:
