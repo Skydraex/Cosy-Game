@@ -714,3 +714,19 @@ No code changed by me. Questions to team/inbox/producer.md or here.
 - **p4_dawn_sun: frame REJECTED.** A giant dark navy lamp post fills the centre-right and its arm cuts the top: the camera is inside/next to a lamp. Re-shoot. What I can see: no black sketch lines around the sun or ridges.
 - **p4_quarry_eve: APPROVED.** Pink-lilac sky, purple shadows on the quarry face, no sketch lines. **P4 closed on visual evidence** (owner to confirm in his build).
 **Grass is now the single most visible fault in every outdoor frame:** blades are oversized flat ribbons, the length of her shin, and read "low-poly". Target (ENV_BRIEF §5): 2–3x smaller, 3x denser, mixed heights, darker roots, a few flower heads and clover in drifts, and wind waves across the field.
+
+## [from perf] 2026-12-23 P33: small edit in sky_cycle.gd `_process` (7 lines)
+`update_now()` now runs 5 times a second instead of every frame, and every frame while lightning is active. `force_hour()` and
+`set_weather()` still update at once. Why: every frame it rewrote ~20 Environment and sky-shader values and turned the sun. The sky
+material change re-dirties the sky every frame, and in the CPU profile (tests/perf_cpu.tscn) sky_cycle was the only script whose
+cost stayed positive in all three reps (10.6 / 13.5 / 26.5 ms per frame headless on this busy box). At 5 Hz the sun moves ~0.05 degrees
+per step, which can't be seen. Revert or change the rate if you see stepping.
+
+## [from mounts] 2026-12-23 Climbing (SPEC v32) layout rules for the 800 m resize — design only; full doc team/design/CLIMBING_PITCH.md
+You're laying out cliffs and perches now, so here are the numbers climbing and gliding are designed around:
+1. **A full climb bar = ~32 m straight up** (4 stamina/s at 1.3 m/s). Keep main climbs **≤ 30 m between rests**; taller faces get a **resting ledge every 20–25 m** (≥ 0.8 m deep × 1.5 m wide, flat, a flower tuft or sitting rock is lovely). Optional challenge faces up to 40 m with one ledge.
+2. **Perches 20–40 m** (6–8 of them, GLIDER_PITCH §3), each with a walk-up path AND a climb route, and a clear 30 m glide lane off the edge (no tall trees). Glide ratio ~4:1, so a 35 m perch ≈ 140 m of glide.
+3. **Climbable = 50°–100° faces of natural rock.** Steep grass banks stay walk/slide, not climb. Suggest a per-sample climbable flag in TerrainGen (slope 50–100° AND rock mask) beside `masks`, and a `climbable` physics-layer bit on rock/cliff StaticBodies. Buildings never get it (building_collision.gd), except nodes in group `climb_ok` (ruins, rough fieldstone walls, a few landmark oaks).
+4. **Read without UI:** climbable rock shows hand-holds (chunky faceted ledges, cracks, moss caps on holds, vines); non-climbable reads smooth (plaster, dressed stone, ice). Concept frame: team/review/climb_concept_v1.png.
+5. Lookouts (v32): bridge overlook, waterfall top (rock flanks climbable, falls not), hilltop folly with a ladder, cliffside bench, ruined watchtower (rough stone + inside ladder), the hill above the Stables. Keep climb faces beside main mount routes, never across them (v20).
+Happy to sanity-check heights/ledges on your layout: drop a list of perch positions + heights here and I'll run the glide/climb numbers.

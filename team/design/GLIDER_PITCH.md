@@ -34,7 +34,7 @@ Reward: the **Patchwork Kite** glider (default, §4.1) + its pattern customiser.
 | Duration | unlimited until touchdown (no stamina; height is the only limit) |
 | Landing | ground within 0.6 m below the feet → *land & stow* (0.3 s) blending into the jog at the current ground speed; never a stumble, never fall damage. |
 | Cancel | press jump again → stow and drop the remaining height with a soft landing. |
-| Bumps | hitting a wall or tree trunk → stow and slide down; leaves/branches brush past without stopping you. |
+| Bumps | hitting a **climbable** face → stow and grab on (if climb stamina > 0, CLIMBING_PITCH §3); any other wall or trunk → stow and slide down; leaves/branches brush past. |
 | Water | touching water stows into wade/swim. |
 | Camera | pull back to ~6.5 m and +5° FOV during glide; ease back on landing. |
 | Authority (v27) | glide state is replicated; the authority validates sink ≥ 1.3 m/s and airspeed ≤ 9.5 m/s (no hover or speed hacks). |
