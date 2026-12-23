@@ -616,3 +616,13 @@ The village's services move from outdoor stations/signposts into buildings the p
   Each works on every body type (v25), loops or one-shots as appropriate, blends cleanly in and out, cancels on movement, and is visible in co-op.
 - **Quick emotes (stickers).** Small animated stickers that pop above your head without a body animation: a heart, a waving hand, "come here", "!" / "?", a sparkle, a laugh, a thumbs-up, "follow me", "thank you". Cozy and fitting the game's style. They're on their own section of the wheel (or a second hold key) and visible to nearby players. Rate-limited, with no spam.
 - **Unlocks.** A starter set by default. More via accomplishments, events, bundles and the codex (v24). Paid, if ever, is cosmetic only.
+
+## v31 (23 Dec 2026, owner decisions)
+- **Map 1 grows to about 800 × 800 m**, following team/design/MOUNTS_SCALE.md:
+  - WORLD_HALF goes from 200 to 420, the edge walls to 400, and the terrain extent to 440.
+  - Biome centres sit about 2.1× further out and biome radii are about 1.5× larger.
+  - The village measures about 190–210 m from gate to gate, with streets 12 m wide and roads 4.8 m wide. A 35 × 25 m stables pad is reserved.
+  - The new ground gets 10–12 new points of interest.
+  - The map grid (v16) scales its cells to the new size.
+- **Sprint eases back to a jog** after a long continuous sprint. There is no visible stamina bar. The ease is gentle, and stopping or walking briefly restores full sprint. Mounts keep their value.
+- **Rare spots: always keep 3 live per family** on map 1, scaling up on busy servers. Pacing rule from the owner: a focused player who drinks a 15-minute tracking tonic must find AT LEAST 2 rares in that window. Tonic duration is 15 min. Tune tonic range, spawn spacing and respawn delay with the simulator until that holds on the 800 m map: p10 ≥ 2 finds per tonic for a solo player, and still ≥ 2 on a busy server.
