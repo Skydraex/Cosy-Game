@@ -16,3 +16,5 @@ Many agents share this one working tree. NEVER run git stash, git checkout -- <p
 - **Delete your copy** when you finish a task or go idle, and before you report back.
 - **Cap logs**: tail -n 2000 or grep, never unbounded. Delete your logs when done.
 - If `df -h /` shows under 5 GB free, stop starting engine jobs and tell the producer.
+- **Commit small, commit often.** The studio server restarts several times a day and kills every running agent and job. Uncommitted work in the shared tree survives, but it's fragile. Push each passing, parse-checked increment straight away; don't hold a big batch to the end.
+- tools/copy_repo.sh now skips team/ and *.blend1. Set HV_COPY_TEAM=1 only if your task needs team/ inside your copy.
