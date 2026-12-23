@@ -9,6 +9,7 @@ const EmoteDB := preload("res://src/emotes/emote_db.gd")
 const Sticker := preload("res://src/emotes/emote_sticker.gd")
 const WheelUi := preload("res://src/emotes/ui/emote_wheel_ui.gd")
 const EditorView := preload("res://src/emotes/ui/emote_editor_view.gd")
+const Manager := preload("res://src/emotes/emote_manager.gd")
 
 const AT := [0.12, 0.3, 0.5, 0.75]
 var out := "/tmp/emoteshots"
@@ -60,8 +61,7 @@ func _ready() -> void:
 		m.position = Vector3((i - (builds.size() - 1) * 0.5) * 1.15, 0, 0)
 		m.rotation_degrees.y = -12.0 + 8.0 * i
 		models.append(m)
-	cam.position = Vector3(0, 1.25, 6.4 + 0.6 * (builds.size() - 3))
-	cam.look_at(Vector3(0, 1.0, 0))
+	_frame_cam(false)
 	await _frames(20)
 	for em in EmoteDB.all("anim"):
 		var clip := EmoteDB.clip_for(String(em.id))
@@ -76,6 +76,18 @@ func _ready() -> void:
 	print("[emoteshots] done -> ", out)
 	get_tree().quit(0)
 
+## AD round 78: waist-up framing so the hand emotes read (full body for the ground sit).
+func _frame_cam(full: bool) -> void:
+	var n := models.size()
+	if full:
+		cam.fov = 32
+		cam.position = Vector3(0, 1.25, 6.0 + 0.6 * (n - 3))
+		cam.look_at(Vector3(0, 0.7, 0))
+	else:
+		cam.fov = 24
+		cam.position = Vector3(0, 1.45, 4.6 + 0.9 * (n - 3))
+		cam.look_at(Vector3(0, 1.22, 0))
+
 func _frames(n: int) -> void:
 	for i in n:
 		await get_tree().process_frame
@@ -86,6 +98,7 @@ func _grab() -> Image:
 
 func _strip(id: String, clip: String, loop: bool) -> void:
 	var length := CharacterModel.anim_length(clip)
+	_frame_cam(id == "sit")
 	for m in models: m.play(clip, loop)
 	var shots: Array = []
 	var t := 0.0
@@ -96,10 +109,11 @@ func _strip(id: String, clip: String, loop: bool) -> void:
 		while t + speed / 30.0 <= target:
 			await get_tree().process_frame
 			t += speed / 30.0
+			for m in models: Manager.apply_face(m, clip, t, length, loop)
 		var img: Image = await _grab()
 		var w := img.get_width()
 		var h := img.get_height()
-		var crop := img.get_region(Rect2i(int(w * 0.08), int(h * 0.04), int(w * 0.84), int(h * 0.94)))
+		var crop := img.get_region(Rect2i(int(w * 0.02), int(h * 0.02), int(w * 0.96), int(h * 0.96)))
 		crop.resize(int(crop.get_width() * 0.5), int(crop.get_height() * 0.5), Image.INTERPOLATE_LANCZOS)
 		shots.append(crop)
 	for m in models: m.set_action_speed(1.0)

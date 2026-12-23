@@ -194,3 +194,25 @@ func _run() -> void:
 		"wheel edits survive save + load %s" % str(row))
 	GameState.delete_character(nm)
 	holder.queue_free()
+
+	# ---------------------------------------------------------------- face keys (AD round 78)
+	await _wait(1.0)
+	var meshes: Array = Manager._face_meshes(player.model)
+	why = mgr.play("laugh")
+	await _wait(0.9)
+	var open_w := -1.0
+	for mi in meshes:
+		var bi: int = (mi as MeshInstance3D).find_blend_shape_by_name("open")
+		if bi >= 0: open_w = maxf(open_w, (mi as MeshInstance3D).get_blend_shape_value(bi))
+	_check(meshes.is_empty() or open_w > 0.3, "laugh opens the mouth through the face kit (%d meshes, open %.2f)" % [meshes.size(), open_w])
+	var tg: Dictionary = Manager.face_targets("hv/emote_peace", 1.6, 3.3, false)
+	_check(float(tg.get("wink", 0.0)) > 0.9 and float(tg.get("smile", 0.0)) > 0.9, "peace sign keys a wink + smile")
+	Input.action_press("move_forward")
+	await _wait(0.2)
+	Input.action_release("move_forward")
+	await _wait(0.6)
+	var back := true
+	for mi in meshes:
+		var bi: int = (mi as MeshInstance3D).find_blend_shape_by_name("open")
+		if bi >= 0 and (mi as MeshInstance3D).get_blend_shape_value(bi) > 0.05: back = false
+	_check(back, "face keys ease back after the emote is cancelled")

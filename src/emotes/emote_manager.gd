@@ -102,6 +102,7 @@ func _input(event: InputEvent) -> void:
 
 func _process(delta: float) -> void:
 	_clock += delta
+	_update_faces(delta)
 	if _open and not Input.is_action_pressed(EmoteDB.ACTION):
 		close_wheel(true)
 
@@ -277,3 +278,111 @@ func show_sticker(peer_id: int, id: String) -> Node3D:
 func _net_active() -> bool:
 	var mp := multiplayer.multiplayer_peer
 	return mp != null and not (mp is OfflineMultiplayerPeer) and mp.get_connection_status() == MultiplayerPeer.CONNECTION_CONNECTED
+
+# ------------------------------------------------------------------ face keys (AD round 78)
+## Expression keys of the v2 face kit (CharArtV2 / kits/README.md) driven while an emote clip plays, on EVERY peer:
+## each machine watches each player's current action, so no extra network traffic. [key, weight, from, to] with from/to
+## as fractions of the clip (loops: always on). Eases in/out over FACE_EASE s; the previous key values come back after.
+const FACE_EASE := 0.15
+const FACE_KEYS := ["smile", "soft_smile", "open", "wink", "smirk", "surprised", "raise", "furrow", "E", "O"]
+const FACE := {
+	"hv/emote_wave": [["smile", 1.0, 0.1, 0.95], ["raise", 0.5, 0.15, 0.9]],
+	"hv/emote_point": [["surprised", 0.5, 0.15, 0.6], ["open", 0.35, 0.2, 0.55], ["raise", 0.8, 0.15, 0.8], ["smile", 0.7, 0.6, 0.95]],
+	"hv/emote_laugh": [["smile", 1.0, 0.08, 0.98], ["open", 0.75, 0.15, 0.9], ["raise", 0.6, 0.15, 0.9]],
+	"hv/emote_clap": [["smile", 1.0, 0.0, 1.0], ["open", 0.3, 0.0, 1.0]],
+	"hv/emote_thumbsup": [["smile", 1.0, 0.12, 0.92], ["wink", 1.0, 0.25, 0.75]],
+	"hv/emote_shrug": [["raise", 1.0, 0.2, 0.85], ["smirk", 0.7, 0.25, 0.85]],
+	"hv/emote_think": [["furrow", 0.45, 0.0, 1.0], ["smirk", 0.35, 0.0, 1.0]],
+	"hv/emote_peace": [["smile", 1.0, 0.1, 0.92], ["wink", 1.0, 0.18, 0.8]],
+	"hv/emote_heart": [["smile", 1.0, 0.1, 0.94], ["wink", 1.0, 0.35, 0.65], ["raise", 0.4, 0.15, 0.9]],
+	"hv/emote_cute": [["smile", 1.0, 0.1, 0.94], ["wink", 1.0, 0.2, 0.5], ["O", 0.25, 0.55, 0.85]],
+	"hv/emote_cool": [["smirk", 1.0, 0.15, 0.9], ["furrow", 0.3, 0.15, 0.9]],
+	"hv/emote_cheer": [["smile", 1.0, 0.1, 0.95], ["open", 0.8, 0.15, 0.75], ["raise", 1.0, 0.15, 0.8]],
+	"hv/emote_bow": [["soft_smile", 1.0, 0.1, 0.95], ["smile", 0.6, 0.6, 0.95]],
+	"hv/emote_dance": [["smile", 1.0, 0.0, 1.0], ["open", 0.35, 0.0, 1.0]],
+	"hv/emote_yawn": [["open", 1.0, 0.2, 0.55], ["O", 0.4, 0.2, 0.55], ["furrow", 0.3, 0.2, 0.55], ["soft_smile", 0.6, 0.7, 0.98]],
+	"hv/sit_ground_idle": [["soft_smile", 0.8, 0.0, 1.0]],
+}
+var _face_state: Dictionary = {}    # model instance id -> {clip, t, len, loop, meshes, saved: {mesh_id: {key: v}}, w: {key: current}}
+
+## Target weights of the face keys for `clip` at clip time t (seconds).
+static func face_targets(clip: String, t: float, length: float, loop: bool) -> Dictionary:
+	var out := {}
+	for k in FACE.get(clip, []):
+		var w := float(k[1])
+		if not loop:
+			var a := float(k[2]) * length
+			var b := float(k[3]) * length
+			if t < a or t > b: w = 0.0
+			else: w *= minf(1.0, minf((t - a) / FACE_EASE, (b - t) / FACE_EASE)) if b - a > 2.0 * FACE_EASE else 1.0
+		out[k[0]] = maxf(float(out.get(k[0], 0.0)), w)
+	return out
+
+func _update_faces(delta: float) -> void:
+	var seen := {}
+	for p in Net.player_nodes.values():
+		_face_for(p, delta, seen)
+	var me = _local_player()
+	if me: _face_for(me, delta, seen)
+	for id in _face_state.keys():
+		if not seen.has(id): _face_state.erase(id)
+
+func _face_for(p, delta: float, seen: Dictionary) -> void:
+	if p == null or not is_instance_valid(p): return
+	var m = p.get("model")
+	if m == null or not is_instance_valid(m) or not m.has_method("current_action"): return
+	var id: int = m.get_instance_id()
+	if seen.has(id): return
+	seen[id] = true
+	var busy: bool = (not p.has_method("is_busy")) or p.is_busy() or (p.has_method("is_sitting") and p.is_sitting())
+	var clip: String = String(m.current_action()) if busy else ""
+	var st: Dictionary = _face_state.get(id, {})
+	if st.is_empty() and not FACE.has(clip): return
+	if st.is_empty():
+		st = {"clip": "", "t": 0.0, "meshes": _face_meshes(m), "saved": {}}
+		for mi in st.meshes:
+			var sv := {}
+			for k in FACE_KEYS:
+				var bi: int = (mi as MeshInstance3D).find_blend_shape_by_name(k)
+				if bi >= 0: sv[k] = (mi as MeshInstance3D).get_blend_shape_value(bi)
+			st.saved[mi.get_instance_id()] = sv
+		_face_state[id] = st
+	if clip != st.clip:
+		st.clip = clip
+		st.t = 0.0
+		st.len = CharacterModel.anim_length(clip) if FACE.has(clip) else 1.0
+		st.loop = clip.ends_with("_idle") or clip in ["hv/emote_clap", "hv/emote_think", "hv/emote_dance"]
+	st.t = float(st.t) + delta
+	var tgt := face_targets(clip, fmod(float(st.t), float(st.len)) if st.loop else float(st.t), float(st.len), bool(st.loop)) if FACE.has(clip) else {}
+	var done := true
+	for mi in st.meshes:
+		if not is_instance_valid(mi): continue
+		var sv: Dictionary = st.saved.get(mi.get_instance_id(), {})
+		for k in sv:
+			var bi: int = (mi as MeshInstance3D).find_blend_shape_by_name(k)
+			var goal: float = float(sv[k]) if not tgt.has(k) else maxf(float(tgt[k]), 0.0 if k != "smile" else float(sv[k]))
+			var cur: float = (mi as MeshInstance3D).get_blend_shape_value(bi)
+			var nv := move_toward(cur, goal, delta / FACE_EASE)
+			(mi as MeshInstance3D).set_blend_shape_value(bi, nv)
+			if absf(nv - float(sv[k])) > 0.001: done = false
+	if clip == "" or not FACE.has(clip):
+		if done: _face_state.erase(id)      # back at rest: stop touching the face
+
+## Tools / review shots: set a model's face keys for `clip` at time t straight away (no easing, no restore).
+static func apply_face(m: Node, clip: String, t: float, length: float, loop: bool) -> void:
+	var tgt := face_targets(clip, t, length, loop)
+	for mi in _face_meshes(m):
+		for k in FACE_KEYS:
+			var bi: int = (mi as MeshInstance3D).find_blend_shape_by_name(k)
+			if bi >= 0 and tgt.has(k): (mi as MeshInstance3D).set_blend_shape_value(bi, float(tgt[k]))
+
+static func _face_meshes(m: Node) -> Array:
+	var out: Array = []
+	for n in m.find_children("*", "MeshInstance3D", true, false):
+		var mi := n as MeshInstance3D
+		if mi.mesh == null: continue
+		for k in ["smile", "wink", "open"]:
+			if mi.find_blend_shape_by_name(k) >= 0:
+				out.append(mi)
+				break
+	return out

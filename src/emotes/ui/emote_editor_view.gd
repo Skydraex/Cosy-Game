@@ -254,10 +254,15 @@ class EmoteCell extends Button:
 		v.add_child(l)
 		if not unlocked:
 			t.modulate = Color(0.55, 0.5, 0.45, 0.55)
-			var lock := UiStyle.label("Locked", UiStyle.CAPTION, UiStyle.BERRY_DARK, "bold")
-			lock.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			# AD round 78: muted brown + a small padlock (red read as an error)
+			var row := UiStyle.hbox(3)
+			row.alignment = BoxContainer.ALIGNMENT_CENTER
+			row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			row.add_child(Padlock.new())
+			var lock := UiStyle.label("Locked", UiStyle.CAPTION, UiStyle.INK_SOFT, "bold")
 			lock.mouse_filter = Control.MOUSE_FILTER_IGNORE
-			v.add_child(lock)
+			row.add_child(lock)
+			v.add_child(row)
 			tooltip_text = "%s\nHow to get it: %s" % [String(d.get("name", e)), String(d.get("how", ""))]
 		else:
 			tooltip_text = "%s\nDrag onto a wheel slot, or click then click a slot." % String(d.get("name", e))
@@ -280,3 +285,17 @@ class EmoteCell extends Button:
 		var c := Control.new()
 		c.add_child(t)
 		return c
+
+class Padlock extends Control:
+	func _init() -> void:
+		custom_minimum_size = Vector2(11, 13)
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+		size_flags_vertical = Control.SIZE_SHRINK_CENTER
+
+	func _draw() -> void:
+		var col := UiStyle.INK_SOFT
+		draw_arc(Vector2(5.5, 5.5), 3.4, PI, TAU, 12, col, 1.6, true)
+		draw_line(Vector2(2.1, 5.5), Vector2(2.1, 7.0), col, 1.6)
+		draw_line(Vector2(8.9, 5.5), Vector2(8.9, 7.0), col, 1.6)
+		draw_style_box(UiStyle.box(col, 2), Rect2(0.5, 6.5, 10, 6.5))
+		draw_circle(Vector2(5.5, 9.4), 1.1, UiStyle.CREAM)

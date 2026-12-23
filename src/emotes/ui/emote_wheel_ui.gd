@@ -91,14 +91,13 @@ func _draw() -> void:
 	var R := ring_radius() * (0.86 + 0.14 * k)
 	var r := ring_radius() * 0.31
 	var a := k
-	# soft radial dim behind the wheel
-	for i in 6:
-		var rr := R + r * 2.2 - i * r * 0.45
-		draw_circle(c, rr, Color(UiStyle.DIM.r, UiStyle.DIM.g, UiStyle.DIM.b, 0.07 * a))
-	# ring track
-	draw_arc(c, R, 0, TAU, 96, Color(UiStyle.CREAM, 0.30 * a), r * 2.35, true)
-	draw_arc(c, R + r * 1.18, 0, TAU, 96, Color(UiStyle.WOOD_LIGHT, 0.55 * a), 2.0, true)
-	draw_arc(c, R - r * 1.18, 0, TAU, 96, Color(UiStyle.WOOD_LIGHT, 0.55 * a), 2.0, true)
+	# AD round 78: one soft cream disc (70 %) with a feathered edge behind the ring, instead of grey rings
+	var outer := R + r * 1.45
+	for i in 8:
+		var f := float(i) / 7.0
+		draw_circle(c, outer + (1.0 - f) * r * 0.55, Color(UiStyle.CREAM, 0.7 * a * (0.06 + 0.13 * f)))
+	draw_circle(c, outer, Color(UiStyle.CREAM, 0.7 * a * 0.55))
+	draw_arc(c, outer, 0, TAU, 96, Color(UiStyle.WOOD_LIGHT, 0.35 * a), 1.5, true)
 	var slide := (1.0 - _ease(_swap_t)) * 0.35
 	for i in EmoteDB.SLOTS:
 		var ang := float(i) * TAU / float(EmoteDB.SLOTS) + slide
