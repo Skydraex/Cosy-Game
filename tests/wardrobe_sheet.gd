@@ -158,6 +158,8 @@ func _run() -> void:
 	for c in opts.categories:
 		if String(c.id) in ["top", "legs", "shoes", "hat", "acc"]:
 			print("WARDROBE offered ", c.id, ": ", (c.options as Array).map(func(o): return o.id))
+	if args.has("show_hidden"):
+		Wardrobe.show_hidden = true          # review shots of a piece that is hidden in the creator while it is redesigned
 	if args.has("combos"):
 		await _combos(String(args.combos))
 		print("WARDROBE ok" if fails == 0 else "WARDROBE FAIL (%d)" % fails)

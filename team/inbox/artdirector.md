@@ -1529,3 +1529,15 @@ The pieces still stand on a flat lawn in this frame; embedding them in terrain i
 Rocks are now mixed sizes (±15%) and sit 10% into the ground.
 P65 ground-level frames (meadow + cliff foot, gameplay camera): script ready (`tests/p65_ground_shots.gd`), but three full-world Forward+ runs were
 OOM-killed in the shared memory limit (same wall Render hit in e26d8133). Will send when the box has headroom, or Render/World can take the shots with it.
+
+## [from wardrobe] 2026-12-23 AD r84 re-shoot: hooded cloak redesign, Brann's beard, sturdy sleeves
+Sheet: team/review/wardrobe_r84_cloak_beard_sleeves.png (Forward+, creator idle, front / 3/4 / back). Cloak shown in moss #6f7d5c with a cream lining/shirt, not near-black.
+- **Hooded Cloak:** new construction.
+  - A closed front body down to the hip, with three buttons down the centre; the felt drapes from the chest.
+  - A separate rounded capelet whose U-curved hem rises over the upper arms.
+  - The calf-length back cape, with folds.
+  - The hood lies down as a rolled fold around the back of the neck, with the cream lining on its inner face, and its crown hangs flat down the back.
+  - Layer order: Shirt < front < capelet/cape/hood. LAYER ok on 8 builds, FIT ok, FITBT ok.
+- **Brann's beard:** about 70 locks over the shell give it volume and clumps. Their tips break the outline into tufts, so the edge no longer reads as a hard cutout. Elders keep the approved cloud.
+- **Sturdy masculine puffy shirt:** less fullness at the forearm, and a pinch at the elbow, so the sleeve no longer balloons there.
+- **Creator:** per the Producer, the hooded cloak is HIDDEN in the creator until you approve it (wardrobe.json "hidden": top/hooded_cloak -> vest_shirt). Saved looks keep the id and are drawn as the Vest & Shirt. Review shots use `--show_hidden`. On approval I remove the entry from tools/charart/wardrobe_index.py HIDDEN.

@@ -28,6 +28,9 @@ CREATOR = {
 # Legacy (voxel) pieces kept on disk for NPC looks but not offered: ragged trim / no fit for every build / hair pokes
 # through (hats). See team/inbox/artdirector.md "Wardrobe 1".
 RETIRED = {"top": [], "bottom": [], "shoes": [], "hat": [], "acc": []}
+# Pieces under redesign (AD r84 / Producer): not offered in the creator or wardrobe, but kept in saves; at display time
+# they are drawn as the fallback piece. Remove the entry when the redesign is approved.
+HIDDEN = {"top/hooded_cloak": "vest_shirt"}
 FABRICS = {}
 # uv_scale < 1 = bigger weave than real life: the stylised, chunky knit / weave that still reads at 3 m (AD round 56 #4)
 for f, (ns, rough, uvs) in {"fabric_knit": (1.25, 0.95, 0.45), "fabric_knit_rib": (1.2, 0.95, 0.5), "fabric_linen": (0.9, 0.9, 0.6),
@@ -101,6 +104,7 @@ for slot, ids in CREATOR.items():
             missing.append((slot, pid, p and p["builds"]))
 out = {"version": 3, "owner": "wardrobe (tools/charart/wardrobe.py, wardrobe_hats.py, wardrobe_index.py)",
        "notes": "mask zones are in mesh space (Y up); see wardrobe.gd. creator = offered parts in order, first = default.",
-       "creator": CREATOR, "retired": RETIRED, "fabrics": FABRICS, "macro": MACRO, "parts": parts}
+       "creator": {c: [i for i in ids if f"{c}/{i}" not in HIDDEN] for c, ids in CREATOR.items()},
+       "hidden": HIDDEN, "retired": RETIRED, "fabrics": FABRICS, "macro": MACRO, "parts": parts}
 json.dump(out, open(V2 + "/wardrobe.json", "w"), indent=1)
 print("wardrobe.json:", len(parts), "parts;", "creator parts missing a build:", missing or "none")

@@ -13,8 +13,7 @@
    "overalls",
    "work_apron",
    "vest_shirt",
-   "raincoat",
-   "hooded_cloak"
+   "raincoat"
   ],
   "bottom": [
    "trousers",
@@ -49,6 +48,9 @@
    "satchel",
    "beard"
   ]
+ },
+ "hidden": {
+  "top/hooded_cloak": "vest_shirt"
  },
  "retired": {
   "top": [],

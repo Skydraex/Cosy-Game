@@ -37,7 +37,19 @@ static func key(id: String) -> String:
 	return id.trim_prefix("ca2_").trim_prefix("ca_")
 
 static func entry(category: String, id: String) -> Dictionary:
-	return data().get("parts", {}).get(slot(category) + "/" + key(id), {})
+	return data().get("parts", {}).get(slot(category) + "/" + key(display_id(category, id)), {})
+
+## Pieces under redesign (wardrobe.json "hidden": "slot/id" -> fallback id) are not offered, but a saved look that
+## uses one still loads: it is DRAWN as the fallback piece and the save keeps the original id. Tests that review the
+## redesign set show_hidden = true.
+static var show_hidden := false
+
+static func is_hidden(category: String, id: String) -> bool:
+	return not show_hidden and data().get("hidden", {}).has(slot(category) + "/" + key(id))
+
+static func display_id(category: String, id: String) -> String:
+	if not is_hidden(category, id): return id
+	return "ca_" + String(data().get("hidden", {})[slot(category) + "/" + key(id)])
 
 ## Filter + order the parts found on disk for the creator. list = [{id, label, path}]. Unknown categories pass through.
 static func creator_list(category: String, list: Array) -> Array:
@@ -45,6 +57,7 @@ static func creator_list(category: String, list: Array) -> Array:
 	if want.is_empty(): return list
 	var out: Array = []
 	for k in want:
+		if is_hidden(category, String(k)): continue
 		for e in list:
 			if key(String(e.id)) == String(k):
 				var e2: Dictionary = e.duplicate()
@@ -57,7 +70,7 @@ static func creator_list(category: String, list: Array) -> Array:
 ## mesh made for another skeleton).
 static func path_for(category: String, id: String, build: String) -> String:
 	var s := slot(category)
-	var k := key(id)
+	var k := key(display_id(category, id))
 	var p := DIR + s + "/" + (k + ".glb" if build == "slim" else build + "/" + k + ".glb")
 	if ResourceLoader.exists(p): return p
 	var e := entry(category, id)
