@@ -98,8 +98,11 @@ func _ready() -> void:
 	sun.directional_shadow_split_1 = 0.2
 	sun.directional_shadow_blend_splits = true
 	sun.directional_shadow_fade_start = 0.8
-	sun.shadow_bias = 0.03
-	sun.shadow_normal_bias = 1.0
+	# P4: with a 4096 map over 2 splits / 90 m, each far-split texel is ~4 cm; normal bias 1.6 texels stops acne stripes on
+	# terrain and walls at a grazing sun, bias 0.02 keeps contact shadows attached (no peter-panning under props)
+	sun.shadow_bias = 0.02
+	sun.shadow_normal_bias = 1.6
+	sun.directional_shadow_pancake_size = 30.0
 	sun.shadow_blur = 1.4
 	sun.light_angular_distance = 0.6
 	sun.sky_mode = DirectionalLight3D.SKY_MODE_LIGHT_AND_SKY
