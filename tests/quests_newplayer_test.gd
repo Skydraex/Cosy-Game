@@ -125,6 +125,24 @@ func _run() -> void:
 	farm = part("Farm")
 	ok(me != null and q != null and npcs != null and farm != null, "world booted (player, Quests, NPCs, Farm)")
 	if me == null or q == null or npcs == null or farm == null: return _finish()
+	# random world events (incl. a newcomer's welcome event, SPEC v17) can park interactables next to villagers and
+	# steal the [E] focus: this test is about the quest chain, so keep the valley quiet
+	var evm: Node = part("Events")
+	if evm:
+		var est: Dictionary = GameState.world.get("events", {})
+		if est is Dictionary:
+			est["welcomed"] = {"Newcomer": 1}
+			est["plan"] = []
+			for u in (est.get("active", {}) as Dictionary).keys(): evm.end_event(u)
+		var quiet := Timer.new()
+		quiet.wait_time = 1.0
+		quiet.autostart = true
+		quiet.timeout.connect(func():
+			var st2 = GameState.world.get("events", {})
+			if st2 is Dictionary:
+				st2["plan"] = []
+				for u2 in (st2.get("active", {}) as Dictionary).keys(): evm.end_event(u2))
+		add_child(quiet)
 	GameState.set_time(GameState.day(), 10 * 60)      # mid-morning: villagers are out
 	npcs.resync()
 	await wait(2.5)

@@ -790,6 +790,11 @@ func waypoint_distance() -> float:
 var _markers_cache: Dictionary = {}
 var _markers_t := -100.0
 func marker_position(m: String):
+	if m == "home_gate":       # SPEC v34: the garden gate beside the road, not the archway
+		var hm := _home()
+		if hm and hm.has_method("valley_gate_position"):
+			var gp: Vector3 = hm.valley_gate_position()
+			if gp != Vector3.INF: return gp
 	var w := _team("World")
 	if w:
 		if w.has_method("markers"):

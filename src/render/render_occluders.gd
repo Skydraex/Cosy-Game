@@ -6,7 +6,7 @@ extends Node
 ## Performance's HLOD proxies cover them). Requires rendering/occlusion_culling/use_occlusion_culling (project.godot).
 
 const BUILDINGS := "res://assets/custom/environment/buildings/"
-const SKIP := ["home_gate", "well", "notice_board", "windmill"]   # open or thin shapes: nothing solid to hide behind
+const SKIP := ["home_gate", "home_garden_gate", "well", "notice_board", "windmill"]   # SPEC v34: the garden gate too   # open or thin shapes: nothing solid to hide behind
 const MIN_SIDE := 3.0
 
 var occluders: Array = []

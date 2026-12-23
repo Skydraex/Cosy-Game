@@ -1,7 +1,8 @@
 class_name HomePlots
 extends Node3D
 ## Home plots (DESIGN v12) → node "Home" under WorldRoot, group "home_plots". Plan: team/PLOTS_V12_PLAN.md.
-## Every character has one instanced plot, reached through the Home Gate. This node:
+## Every character has one instanced plot, reached through the Home Gate ([E] at the garden gate by the west road, or
+## "Go home" on the map / pause menu - SPEC v34: never by walking through anything). This node:
 ##   * knows which instance each peer is in (`where`, host-authoritative, replicated),
 ##   * loads a HomePlot scene for every occupied instance (host) / the one you stand in (client),
 ##   * moves players between the valley and instances with a short fade,
@@ -67,6 +68,7 @@ func _exit_tree() -> void:
 	_mirror_to_profile()
 
 func _process(delta: float) -> void:
+	_tick_channel(delta)
 	_poll += delta
 	if _poll < 3.0: return
 	_poll = 0.0
@@ -239,6 +241,11 @@ func _rq_travel(kind: String, arg: String) -> void:
 	var peer := _sender()
 	var who := peer_name(peer)
 	var dest := VALLEY
+	if kind in ["home", "valley"]:
+		var busy := busy_reason(peer)
+		if busy != "":
+			_to_peer(peer, "_travel_failed", [busy])
+			return
 	match kind:
 		"home":
 			dest = _ensure_plot(who)
@@ -312,6 +319,12 @@ func arrival_point(dest: int, peer := 1) -> Array:
 	if dest >= 0:
 		var spread := Vector3(((peer * 7) % 5 - 2) * 0.9, 0, 0)
 		return [center(dest) + Layout.HOME_ARRIVE + spread + Vector3(0, 0.05, 0), 0.0]
+	if _valley_gate and _valley_gate.is_inside_tree():
+		# SPEC v34: back in front of the garden gate, facing the road (never inside the archway)
+		var ap := _valley_gate.arrive_point()
+		var gw := get_node_or_null("../World")
+		if gw and gw.has_method("height_at"): ap.y = gw.height_at(ap.x, ap.z)
+		return [ap + Vector3(0, 0.05, 0), _valley_gate.rotation.y]
 	var w := get_node_or_null("../World")
 	if w and w.has_method("markers") and w.markers().has("home_gate_arrive"):
 		var p: Vector3 = w.get_marker("home_gate_arrive")
@@ -673,19 +686,146 @@ func _fade_to(alpha: float, secs: float) -> void:
 	_fade_tween = create_tween()
 	_fade_tween.tween_property(_fade_rect, "color:a", alpha, secs)
 
+## SPEC v34 (P83): the village archway is just an archway now. The Home Gate is a small garden gate in a hedge beside the
+## road just outside the arch, used with [E]. World's marker `home_garden_gate` places it when World builds the final
+## structure (World then also builds the model: we only add the interaction); until then it goes 6 m out along the
+## road and 6.5 m to the side of the arch (`home_gate` marker = arch centre, yaw = way out), facing the road.
+const GATE_OUT := 6.0
+const GATE_SIDE := 6.5
 func _build_valley_gate() -> void:
 	var w := get_node_or_null("../World")
 	if w == null or not w.has_method("markers"): return
+	var m: Dictionary = w.markers()
 	var pos := Vector3(-48, 0, 0)
 	var yaw := PI * 0.5
-	var have: bool = w.markers().has("home_gate")
-	if have:
-		pos = w.get_marker("home_gate")
-		yaw = w.get_marker_yaw("home_gate") if w.has_method("get_marker_yaw") else yaw
-	elif w.has_method("height_at"):
-		pos.y = w.height_at(pos.x, pos.z)
+	var world_built := m.has("home_garden_gate")
+	if world_built:
+		pos = m["home_garden_gate"]
+		yaw = w.get_marker_yaw("home_garden_gate") if w.has_method("get_marker_yaw") else yaw
+	else:
+		if m.has("home_gate"):
+			var arch: Vector3 = m["home_gate"]
+			var ayaw: float = w.get_marker_yaw("home_gate") if w.has_method("get_marker_yaw") else yaw
+			var out := Vector3(-sin(ayaw), 0, -cos(ayaw))          # the way out through the arch (marker yaw: front -Z)
+			var side := Vector3(-out.z, 0, out.x)
+			pos = arch + out * GATE_OUT + side * GATE_SIDE
+			yaw = atan2(side.x, side.z)                            # front (-Z) looks back at the road
+		if w.has_method("height_at"): pos.y = w.height_at(pos.x, pos.z)
 	_valley_gate = HomeGate.new()
-	_valley_gate.setup(self, "home", not have)
+	_valley_gate.setup(self, "home", not world_built)
 	_valley_gate.position = pos
 	_valley_gate.rotation.y = yaw
 	add_child(_valley_gate)
+
+## SPEC v34: where the valley Home Gate stands (quests' waypoint, the map, arrivals).
+func valley_gate_position() -> Vector3:
+	return _valley_gate.global_position if _valley_gate and _valley_gate.is_inside_tree() else Vector3.INF
+
+func valley_gate() -> HomeGate:
+	return _valley_gate
+
+# ================================================================= SPEC v34: "Go home" / "Return to village" from anywhere
+## A 1.5 s channel (cozy swirl around you) that cancels if you move; then the same server-validated travel as the gate.
+## From the valley it goes home; inside a plot it returns to the village. Used by the M map and the pause menu.
+const CHANNEL_SECS := 1.5
+signal channel_changed(active: bool)
+var _channel_t := -1.0
+var _channel_from := Vector3.ZERO
+var _channel_kind := ""
+var _swirl: Node3D = null
+
+func channel_label() -> String:
+	return "Return to village" if current_pid() >= 0 else "Go home"
+
+func is_channeling() -> bool:
+	return _channel_t >= 0.0
+
+func start_channel() -> bool:
+	if _travelling or is_channeling(): return false
+	var me := _local_player()
+	if me == null: return false
+	_channel_kind = "valley" if current_pid() >= 0 else "home"
+	_channel_t = 0.0
+	_channel_from = me.global_position
+	_swirl = _make_swirl()
+	me.add_child(_swirl)
+	channel_changed.emit(true)
+	return true
+
+func cancel_channel(why := "") -> void:
+	if not is_channeling(): return
+	_channel_t = -1.0
+	if _swirl and is_instance_valid(_swirl): _swirl.queue_free()
+	_swirl = null
+	if why != "": Events.toast.emit(why, "info")
+	channel_changed.emit(false)
+
+func _tick_channel(delta: float) -> void:
+	if not is_channeling(): return
+	var me := _local_player()
+	if me == null:
+		cancel_channel()
+		return
+	# cancels when YOU move (movement keys or jump), or if something carries you away; settling/sliding a few cm doesn't
+	var moved := Vector2(me.global_position.x - _channel_from.x, me.global_position.z - _channel_from.z).length()
+	var wants := Input.get_vector("move_left", "move_right", "move_forward", "move_back").length() > 0.2 or Input.is_action_pressed("jump")
+	if wants or moved > 0.75:
+		cancel_channel("Stand still to travel.")
+		return
+	_channel_t += delta
+	if _swirl and is_instance_valid(_swirl):
+		_swirl.rotation.y += delta * (3.0 + _channel_t * 4.0)
+		var k := clampf(_channel_t / CHANNEL_SECS, 0.0, 1.0)
+		_swirl.scale = Vector3.ONE * (0.6 + 0.5 * k)
+	if _channel_t >= CHANNEL_SECS:
+		var kind := _channel_kind
+		cancel_channel()
+		if kind == "home": go_home()
+		else: leave()
+
+## Soft ring of warm sparkles that spirals up around the player.
+func _make_swirl() -> Node3D:
+	var root := Node3D.new()
+	root.name = "HomeSwirl"
+	var mat := StandardMaterial3D.new()
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mat.albedo_color = Color(1.0, 0.86, 0.55, 0.85)
+	mat.emission_enabled = true
+	mat.emission = Color(1.0, 0.78, 0.45)
+	mat.emission_energy_multiplier = 2.0
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	for i in 14:
+		var mi := MeshInstance3D.new()
+		var sm := SphereMesh.new()
+		sm.radius = 0.05
+		sm.height = 0.1
+		sm.radial_segments = 8
+		sm.rings = 4
+		mi.mesh = sm
+		mi.material_override = mat
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		var a := TAU * float(i) / 14.0
+		mi.position = Vector3(cos(a) * 0.8, 0.2 + float(i) * 0.12, sin(a) * 0.8)
+		root.add_child(mi)
+	return root
+
+## Host: why `peer` may not travel right now ("" = fine). SPEC v34: never mid-trade or mid-event.
+func busy_reason(peer: int) -> String:
+	var who := peer_name(peer)
+	var social := get_node_or_null("../Social")
+	if social and "booths" in social:
+		var booths = social.get("booths")
+		if booths is Dictionary:
+			for i in booths:
+				var b = booths[i]
+				if b is Dictionary and (String(b.get("a", "")) == who or String(b.get("b", "")) == who) and who != "":
+					return "Finish your trade first."
+	var ev := get_node_or_null("../Events")
+	if ev and ev.has_method("active_events"):
+		var st = GameState.world.get("events", {})
+		if st is Dictionary:
+			for u in st.get("active", {}):
+				var d = st.active[u].get("data", {})
+				if d is Dictionary and int(d.get("carrier", 0)) == peer and peer != 0:
+					return "You're carrying something for an event: finish that first."
+	return ""

@@ -85,7 +85,7 @@
           "You came! You actually came! Four hundred and twelve letters, and you're the one who answered!",
           "Did you see the Hearth flicker when you arrived? It hasn't done that in thirty years.",
           "Here. Hold out your hand. This is a spark of it. A Hearthspark. Keep it safe, and let's see if we can't make it grow.",
-          "First things first, though: every Hearthvaler needs a patch of earth. Take these soil plots and seeds. The Home Gate stands at the west edge of the village: step through it and you will be on land of your own."
+          "First things first, though: every Hearthvaler needs a patch of earth. Take these soil plots and seeds. The Home Gate is the little garden gate in the hedge just outside the west arch: open it and you will be on land of your own."
         ]
       }
     },
@@ -94,7 +94,7 @@
       "kind": "main",
       "chapter": 1,
       "title": "A Plot to Call Home",
-      "summary": "Your own home plot waits beyond the Home Gate. Step through, lay down some soil and make it yours.",
+      "summary": "Your own home plot waits beyond the Home Gate, the garden gate by the west road. Open it, lay down some soil and make it yours.",
       "giver": "orrin",
       "turn_in": "",
       "requires": [
@@ -105,7 +105,7 @@
           "type": "go_home",
           "target": "any",
           "marker": "home_gate",
-          "text": "Go through the Home Gate to your home plot"
+          "text": "Open the Home Gate by the west road [E] to go to your home plot"
         },
         {
           "type": "build",

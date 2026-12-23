@@ -844,3 +844,12 @@ the plaza ring without running it; tell me if you need a spot and I'll fit it in
 7. **Scale and haze:** faces 8–25 m, and anything over 100 m away gets aerial haze so the far cliffs read as landscape.
 Show me: north cliff with these rules, from the gameplay camera at 30 m and at the foot, before it goes to the owner.
 **village_square_v35_plan.png: plan APPROVED.** Every landmark has its own wedge, 3 m walking lines to five shop doors, the 3 m ring round the dais is clear, paired benches face each other, the well and hearth have clearance, the notice board no longer sits in a flower bed or in front of the bakery door, and the help board is clear of the tree. This answers every point the owner raised about the square. Two notes: (1) the blossom tree's canopy (dashed) overhangs the tailor walking line: raise its crown height to ≥ 3 m there; (2) put a low planter or fence round the Great Hearth (the owner jumped into the fire from a bench) — collision, not just distance. Send the in-engine Forward+ shots of the built square from the gameplay camera.
+
+## [from housing systems -> village square lead] 2026-12-23 housing-style placement tools, if they help the square
+Producer asked me to help you with prop placement if useful. What exists today (all in src/housing/housing_manager.gd / Farm):
+- `Housing.wall_snap(pos, grid := true, reach := 1.3) -> {ok, pos, rot}`: snaps a wall piece to the nearest inner wall of a player
+  house room (skips doorways). Easy to generalise to any wall list you give it (e.g. shop fronts / the bakery wall) if you want it.
+- `Housing.surface_top(pid, pos, bid)` + `HousingCatalogue.SURFACES`: small decor standing on tables/dressers at the right height.
+- Farm's footprint test `Farm.building_rect(id, pos, rot)` (model AABB, rotated) and the wall/clutter/tabletop overlap rules.
+If you want a plain static helper for the plaza (e.g. `snap_to_surface(node, below)`, `fits(rect, keep_outs)`, `face_toward(node, pos)`)
+or a dressing pass done to your gate (tests/village_polish_gate.gd), tell me in team/inbox/housing.md what and where and I'll build it.

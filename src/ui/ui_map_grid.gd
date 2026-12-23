@@ -56,6 +56,10 @@ static func where(tree: SceneTree) -> Dictionary:
 	return {"cell": cell_name(p), "place": area_name(p), "home": false}
 
 static func home_gate_position(tree: SceneTree) -> Vector3:
+	var hm: Node = tree.get_first_node_in_group("home_plots") if tree else null
+	if hm and hm.has_method("valley_gate_position"):       # SPEC v34: the garden gate, not the archway
+		var gp: Vector3 = hm.valley_gate_position()
+		if gp != Vector3.INF: return gp
 	var w: Node = tree.root.get_node_or_null("Main/WorldRoot/World") if tree else null
 	if w and w.has_method("markers"):
 		var m: Dictionary = w.markers()

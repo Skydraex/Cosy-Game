@@ -614,7 +614,7 @@ func _build_loading() -> void:
 
 func _random_tip() -> String:
 	return [
-		"Tip: walk through the Home Gate at the west edge of the village to reach your own home plot.",
+		"Tip: open the Home Gate by the west road, or press Go home on the map (M), to reach your own home plot.",
 		"Tip: press B on your plot to open the build menu.",
 		"Tip: cooked food is worth far more than raw crops at the market.",
 		"Tip: hold Shift to sprint between biomes.",

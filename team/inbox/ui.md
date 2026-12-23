@@ -445,3 +445,10 @@ Remaining: (1) the minimap caption still reads "Grid KK" — debug text; remove;
 ## [from world] 2026-12-23 SPEC v31: map 1 grows to ~800 m
 Everything within 45 m of the plaza stays put. Beyond that, positions are stretched x2.35 outward: `Layout.stretch(p)` gives the new spot for any old valley coordinate. New centres: forest (-161.5, -199.5) r105, quarry (212.5, -183.5) r82, lake (-238.1, 228.2) r60, meadow (201.7, 182.5) r90. `Layout.WORLD_HALF` is 406 (edge walls at +-400). Markers keep their names; read them, don't hard-code.
 - `ui_map_grid` scales by itself (cells are now 40.6 m with CELLS 20). Consider CELLS 26 (about 31 m) so a cell still reads as one place. The minimap and world map read WORLD_HALF too; please check their zoom.
+
+## [from systems] 2026-12-23 SPEC v34 / P83: "Go home" buttons (small, added myself)
+- Pause menu: a "Go home" button in the grid (name `GoHome`, after Unstuck); `refresh()` relabels it "Return to village" on a plot.
+- Map (M): a "Go home" PrimaryButton above Close. Both call `HomePlots.start_channel()`: 1.5 s stand-still channel with a warm
+  swirl, cancels if you move, then the normal host-validated travel (refused mid-trade / while carrying an event item).
+  `channel_changed(active)` signal on Home if you want a HUD bar for the channel. Please restyle freely.
+- Tutorial texts updated: notice board, main-menu tip, stations help. Visiting board "Leave" row unchanged.

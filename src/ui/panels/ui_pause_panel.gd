@@ -73,6 +73,15 @@ func _build() -> void:
 		close_requested.emit()
 		if lp and lp.has_method("unstuck"): lp.unstuck.call_deferred())
 	_grid_add(grid, us)
+	# SPEC v34 (Systems): "Go home" / "Return to village" - a 1.5 s channel that cancels if you move
+	var gh := UiStyle.button("Go home", "BigCreamButton")
+	gh.name = "GoHome"
+	gh.tooltip_text = "Stand still for a moment and you're home (or back in the village from your plot)."
+	gh.pressed.connect(func():
+		var hm := get_tree().get_first_node_in_group("home_plots")
+		close_requested.emit()
+		if hm and hm.has_method("start_channel"): hm.start_channel.call_deferred())
+	_grid_add(grid, gh)
 	var st := UiStyle.button("Settings", "BigCreamButton")
 	st.pressed.connect(_show_settings)
 	_grid_add(grid, st)
@@ -95,6 +104,9 @@ func _build() -> void:
 	win.body.add_child(_settings)
 
 func refresh() -> void:
+	var gh := find_child("GoHome", true, false) as Button
+	var hm := get_tree().get_first_node_in_group("home_plots") if is_inside_tree() else null
+	if gh and hm and hm.has_method("channel_label"): gh.text = String(hm.channel_label())
 	if _main == null: return
 	_settings.visible = false
 	_main.visible = true

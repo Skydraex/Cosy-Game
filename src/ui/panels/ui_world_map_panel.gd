@@ -8,6 +8,7 @@ const MapGrid = preload("res://src/ui/ui_map_grid.gd")
 var _map: MapView
 var _cell_l: Label
 var _place_l: Label
+var _home_btn: Button
 
 func _init() -> void:
 	super()
@@ -45,6 +46,15 @@ func _build() -> void:
 	tip.custom_minimum_size = Vector2(280, 0)
 	side.add_child(tip)
 	side.add_child(UiStyle.expander())
+	# SPEC v34: "Go home" from the map (1.5 s channel, cancels if you move); inside a plot it reads "Return to village"
+	_home_btn = UiStyle.button("Go home", "PrimaryButton", 220)
+	_home_btn.name = "GoHome"
+	_home_btn.size_flags_horizontal = Control.SIZE_SHRINK_END
+	_home_btn.pressed.connect(func():
+		var hm := get_tree().get_first_node_in_group("home_plots")
+		close_requested.emit()
+		if hm and hm.has_method("start_channel"): hm.start_channel.call_deferred())
+	side.add_child(_home_btn)
 	var close := UiStyle.button("Close", "", 160)
 	close.size_flags_horizontal = Control.SIZE_SHRINK_END
 	close.pressed.connect(func(): close_requested.emit())
@@ -62,6 +72,9 @@ func _process(_dt: float) -> void:
 
 func _update_where() -> void:
 	var w := MapGrid.where(get_tree())
+	var hm := get_tree().get_first_node_in_group("home_plots")
+	if _home_btn and hm and hm.has_method("channel_label") and _home_btn.text != String(hm.channel_label()):
+		_home_btn.text = String(hm.channel_label())
 	if _cell_l.text != String(w.cell): _cell_l.text = String(w.cell)
 	var place := String(w.place)
 	if bool(w.home): place += "\n(Home Gate, grid %s)" % w.cell
