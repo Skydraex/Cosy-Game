@@ -278,13 +278,16 @@ func _notice_board() -> void:
 	s.add_child(board)
 	# pinned notes
 	var colors := [Color("fff3c9"), Color("e8f4d8"), Color("f9dfd2")]
+	# pinned ON the board face (build_sign: 0.6 m tall plank at y 2.05, front at z -0.05), either side of the painted icon;
+	# they used to hang at 1.55 m, below the plank, touching nothing (QA v2 S1)
+	var note_x := [-0.95, 0.48, 0.95]
 	for i in 3:
 		var note := MeshInstance3D.new()
 		var qm := QuadMesh.new()
 		qm.size = Vector2(0.42, 0.3)
 		note.mesh = qm
 		note.material_override = A.mat(colors[i])
-		note.position = Vector3(-0.75 + i * 0.75, 1.55, -0.06)
+		note.position = Vector3(note_x[i], 2.05 + (0.08 if i == 1 else -0.04), -0.062)
 		note.rotation = Vector3(0, PI, randf_range(-0.12, 0.12))
 		s.add_child(note)
 	_collider(s, Vector3(2.4, 2.5, 0.3), Vector3.ZERO)
