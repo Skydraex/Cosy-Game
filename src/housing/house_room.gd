@@ -44,7 +44,7 @@ var corners: Array = []           # corner k (0..3) Node3D; corner k sits betwee
 var roof: Node3D = null
 var floor_node: Node3D = null
 var door: Node3D = null
-var porch_light: OmniLight3D = null
+var porch_light: Light3D = null
 var interior_light: OmniLight3D = null
 var body: StaticBody3D = null
 var furniture: Node3D = null
@@ -241,11 +241,17 @@ func _add_front_door(sn: Node3D, lx: float, h: float) -> void:
 		lamp.name = "PorchLight"
 		lamp.position = Vector3(lx - 0.75, 0, -h - 0.05)
 		sn.add_child(lamp)
-		porch_light = OmniLight3D.new()
-		porch_light.light_color = Color(1.0, 0.72, 0.4)
-		porch_light.light_energy = 0.0
-		porch_light.omni_range = 6.5
-		porch_light.position = Vector3(0, 2.42, -0.55)
+		# P71: a spot aimed out and down over the step. The old 6.5 m omni (no shadows) shone straight through the front
+		# wall and lit the whole room at night: with every lamp off the room stayed as bright as with them on.
+		var spot := SpotLight3D.new()
+		spot.light_color = Color(1.0, 0.72, 0.4)
+		spot.light_energy = 0.0
+		spot.spot_range = 6.0
+		spot.spot_angle = 62.0
+		spot.spot_attenuation = 0.9
+		spot.position = Vector3(0, 2.42, -0.55)
+		spot.rotation.x = deg_to_rad(-62.0)   # -Z (outward) tipped down toward the step
+		porch_light = spot
 		lamp.add_child(porch_light)
 
 func set_night(v: float) -> void:
