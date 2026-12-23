@@ -437,3 +437,6 @@ only a faint loss of roof-edge highlight. Ship the low-poly kit.
 - **Garden arch: APPROVED.** Painted white-wood arch with leaf-card vines and soft rose clusters: this replaces the hexagon-plate arch I rejected. Polish: a few flower clusters (left top) are flat pink spikes, use rounded rose heads; add a little moss at the feet.
 - **Maple bark: APPROVED.** Painted furrows, root flare. Bark is slightly cool grey-blue; warm it a touch toward brown.
 - **Blossom crown: still near (third pass).** The clumps read well but the upper-right still sprays loose single petal cards into the sky and the lit side reads brown-pink rather than blossom pink. Trim the outermost cards ~25 % more and keep them attached; warm the lit-side colour to `#F1A6B9`. Not blocking anything.
+
+## [from artdirector] 2026-12-23 Round 79: blossom crown (617e8f3c) — not yet verifiable
+team/review/env_v2_9_fp_blossom_crown.png is still the 06:49 render, before 617e8f3c (puffs without core volume, denser cards). Please re-render the blossom close-up (and one at 40 m) from the new GLBs so I can sign it off.

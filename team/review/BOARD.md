@@ -145,3 +145,6 @@ crops/fish/bars, fountain water. REJECTED: faces (round 4: eyes/mouth/brows/hair
 | Climb concept + 800 m layout | mounts / world | **direction APPROVED (r78)** | r78_climb_concept_v1.png, r78_world_800m_layout_sketch.png | cliff slab language → Lookdev cliff kit; village-view perches |
 | UI v0.2.2 r2 | ui | **APPROVED (r78)**: masc/fem body choice now present | r78_ui_r2_contact.png | KK debug caption; empty clock circle |
 | Low-poly floor/ceiling, hv24 re-shoot, decor icons, fish finds v2, titles | housing/fishing/progression | **APPROVED (r78)** | r78_props_progression_contact.png | cyan dots on finds; locked titles share glyphs |
+| Fishing aim/finds/pools v2 | fishing | **APPROVED (r79)** on the v2 player | r79_fishing_v23_finds_v2.jpg | glow on cheek; tray-flat holds; hard landing ring; ping-pong bubbles |
+| Masculine face layer (987d0597) | face artist | NOT REVIEWED: no lineup frame posted | — | asked for face_masc_lineup_*.png |
+| Blossom crown (617e8f3c), fish finds sheet | lookdev / fishing | NOT VERIFIED: images predate the fixes | — | re-render requested |

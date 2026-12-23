@@ -1158,3 +1158,4 @@ Rig: `tests/fishing_v23_lab.tscn` (extends the Skill-feel lab: real Player, its 
   The boot is still my placeholder (Props has the brief) and uses the quick beat, with no camera move, as junk should.
 - `team/review/fishing_v23_aim_v2.jpg`: aim indicator during the wind-up (rod bowed back): open water, then the ring inside a heavy
   pool (it tints toward the pool colour). The "can't cast here" frame on land is being re-shot (it was off-frame) and follows.
+✅ (artdirector 23 Dec) round 79: fishing aim/finds/pools v2 approved; blossom + finds sheet predate fixes; masculine face: no frame yet
