@@ -55,6 +55,11 @@ static func _seg_dist(p: Vector2, a: Vector2, b: Vector2) -> Array:
 	return [p.distance_to(a + ab * t), t]
 
 ## Signed distance to pond water (negative inside), for TerrainGen's water carve.
+## SPEC v33 points of interest (world_pois.gd): kept clear of trees, boulders and gatherables. [centre, radius]
+const POI_SPOTS := [[Vector2(40, -322), 9.0], [Vector2(265, -125), 8.0], [Vector2(-22, 272), 6.0], [Vector2(-301, 228), 5.0],
+	[Vector2(350, 60), 6.0], [Vector2(-343, 40), 5.0], [Vector2(230, -285), 5.0], [Vector2(10, -238), 13.0],
+	[Vector2(117, -93), 6.0], [Vector2(65.4, 58.5), 21.0]]
+
 static func all_ponds() -> Array:
 	return PONDS + PONDS_V33
 
@@ -152,6 +157,9 @@ static func in_reserved(x: float, z: float, clear: float) -> bool:
 		or p.distance_squared_to(Vector2(FALLS.x, FALLS.z)) < pow(40.0 + clear, 2.0) \
 		or p.distance_squared_to(Vector2(SUNKEN.x, SUNKEN.z)) < pow(32.0 + clear, 2.0) \
 		or p.distance_squared_to(Vector2(RIVER_END.x, RIVER_END.z)) < pow(10.0 + clear, 2.0)
+	for ps in POI_SPOTS:
+		if p.distance_to(ps[0]) < float(ps[1]) + clear:
+			return true
 	if not near:
 		for k in CLEARINGS:
 			if p.distance_to(CLEARINGS[k][0]) < float(CLEARINGS[k][1]) + clear:
@@ -179,6 +187,9 @@ static func in_reserved(x: float, z: float, clear: float) -> bool:
 ## Spawns (gatherables) avoid secrets' structures and outlying cottages, but may sit inside the glade.
 static func blocks_spawns(x: float, z: float) -> bool:
 	var p := Vector2(x, z)
+	for ps in POI_SPOTS:
+		if p.distance_to(ps[0]) < float(ps[1]):
+			return true
 	if (_seg_dist(p, TUNNEL_A, TUNNEL_B)[0] as float) < TUNNEL_HW + 3.0 or p.distance_to(TUNNEL_B) < 7.0:
 		return true
 	if (_seg_dist(p, CAVE_A, CAVE_B)[0] as float) < 9.0 or p.distance_to(Vector2(FALLS.x, FALLS.z)) < 9.0:

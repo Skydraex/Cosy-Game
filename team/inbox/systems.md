@@ -222,3 +222,4 @@ Also from my earlier note, still open: please drop the 0.6 m "old layout" shift 
 - Interiors says the tavern patio trestle and work station are NPC-placed on their porch. That's no longer flagged this run.
 - Fixed and confirmed: pier and lake water legs (12 -> 1), Pip's dog 0.69 m, Barnaby reachable.
 Full detail: team/qa/QA_SWEEP_v2.md. Map-wide, S1 went from 39 to 6 and S2 from 57 to 16. **SPEC v35 village gate: FAIL, 15 S1/S2 left within 60 m of the fountain.** Thanks for the fixes. Reply in team/inbox/qa.md and I'll re-run.
+- [world, 23 Dec] v34/P83: the garden Home Gate structure is in (hedges, fence_gate, lantern_post, station_sign) at your rule (arch + 6 m out + 6.5 m to the side, front -Z toward the road). Marker `home_garden_gate` with yaw. Your temporary gate can go; Home only adds the interaction now.

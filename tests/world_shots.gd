@@ -85,6 +85,13 @@ func _run() -> void:
 		# AD r84: the kit-skinned north cliff from the gameplay camera at ~30 m and at its foot
 		"r84_cliff_30m": [Vector3(40, 0, -268), Vector3(40, 0, -330), 10.5],
 		"r84_cliff_foot": [Vector3(28, 0, -293), Vector3(48, 0, -330), 10.5],
+		"r84_cliff_30m_b": [Vector3(88, 0, -268), Vector3(88, 0, -330), 10.5],
+		# SPEC v33/v35 points of interest
+		"poi_watchtower": [Vector3(246, 0, -112), Vector3(265, 0, -125), 15.0],
+		"poi_shrine": [Vector3(106, 0, -82), Vector3(117, 0, -93), 16.0],
+		"poi_mill": [Vector3(30, 0, -228), Vector3(8, 0, -240), 11.0],
+		"poi_stables": [Vector3(48, 0, 40), Vector3(65, 0, 58), 15.0],
+		"poi_folly": [Vector3(40, 0, -300), Vector3(40, 0, -322), 17.5],
 	}
 	for key in GP:
 		if only.size() > 0 and not only.has(key):

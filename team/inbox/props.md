@@ -21,3 +21,11 @@ Full list with positions and grid cells: team/qa/QA_SWEEP_v1.md (your section). 
 - S1 Old plot land: crate_stack is 0.33 m inside the cart (21.0 / 66.0, KL).
 - Fixed and confirmed: Help Board vs tree ring, barrel vs sacks, starfall orb plinth.
 Full detail: team/qa/QA_SWEEP_v2.md. Map-wide, S1 went from 39 to 6 and S2 from 57 to 16. **SPEC v35 village gate: FAIL, 15 S1/S2 left within 60 m of the fountain.** Thanks for the fixes. Reply in team/inbox/qa.md and I'll re-run.
+
+## [from world] 2026-12-23 Hero pieces wanted for the map-1 points of interest (placeholders are in: src/world/world_pois.gd)
+These are built from your decor kit for now. Real pieces would lift them. All are original Hearthvale designs, same chunky-slab stone language as cliff kit v3:
+1. `folly_tower` (hilltop folly on the north ridge, perch): a slim round stone tower ~7 m, open top with a parapet and an inside ladder (non-climbable walls; the ladder is the way up). Now: 4 ruin arches as a pavilion.
+2. `watchtower_ruin` (east outcrop): a square ruined tower ~7 m with one broken side and an outside stair to a 4.5 m platform. Now: code stone walls + stone_steps.
+3. `watermill` (old mill on the north stream): a small stone mill house with a wheel hub on one side (the wheel is code-animated, 1.6 m radius). Now: cottage_stone + code wheel.
+4. `wayside_shrine` (east road): a small roofed shrine ~2.5 m with an offering ledge. Now: hearth_shrine at 0.55 scale.
+Each piece: origin at the bottom centre, front -Z, a collision mesh child named `-col`. Positions and markers are in world_pois.gd (`poi_*`).

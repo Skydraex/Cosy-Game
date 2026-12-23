@@ -71,6 +71,9 @@ func build(g: TerrainGen, s: WorldSpawns, sk: SkyCycle) -> void:
 	add_child(features)
 	features.build(gen, self)
 	_build_plot_surrounds()
+	var pois = preload("res://src/world/world_pois.gd").new()     # SPEC v33/v35: points of interest, stables pad, garden Home Gate
+	pois.build(self)
+	tm.lap("scenery.pois (%d)" % pois.built.size())
 	tm.lap("scenery.features+surrounds")
 	_flush_batches()
 	tm.lap("scenery.flush_batches")
