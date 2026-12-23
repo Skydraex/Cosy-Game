@@ -132,6 +132,13 @@
     "notes": "Cute pose: hands clasped under the chin, head tilted, one heel kicked up behind; swaps sides once, relaxes.",
     "replaces": ""
   },
+  "emote_cute_m": {
+    "held": "",
+    "length": 3.40000009536743,
+    "loop": false,
+    "notes": "Masculine Cute Pose: broad stance, little 'yay' fists at the chest, two shoulder bounces side to side, big grin.",
+    "replaces": ""
+  },
   "emote_dance": {
     "events": {
       "beat": 0.0
@@ -147,6 +154,13 @@
     "length": 3.59999990463257,
     "loop": false,
     "notes": "Heart hands: gathers the hands at the chest, pops a finger heart in front of it with a shy head tilt, offers it forward on one foot (heel kicked up), sways, back to the chest, relaxes.",
+    "replaces": ""
+  },
+  "emote_heart_m": {
+    "held": "",
+    "length": 3.59999990463257,
+    "loop": false,
+    "notes": "Masculine Heart Hands: broad stance, finger heart held out at the chest, a grin and a wink, a little bounce.",
     "replaces": ""
   },
   "emote_laugh": {
@@ -456,7 +470,7 @@
     "held": "",
     "length": 5.0,
     "loop": true,
-    "notes": "Loop: sitting on the grass leaning back on the hands, toes wiggling, gazing about.",
+    "notes": "Loop: cozy sit on the grass, knees drawn up and hugged, cheek rest, toe tap, a look at the sky.",
     "replaces": "Sit_Floor_Idle"
   },
   "sit_ground_up": {

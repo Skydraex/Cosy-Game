@@ -134,10 +134,12 @@ static func _texture(p: String) -> Texture2D:
 	_tex_cache[p] = t
 	return t
 
-## The animation clip to play for an "anim" emote on this machine ("" if none can play).
-static func clip_for(id: String) -> String:
+## The animation clip to play for an "anim" emote on this machine ("" if none can play). masc = the player has a
+## masculine body: a "<clip>_m" variant is used when the library has one (AD round 81: playful, not coy).
+static func clip_for(id: String, masc := false) -> String:
 	var e := get_emote(id)
 	var c := String(e.get("clip", ""))
+	if masc and c != "" and _has_anim(c + "_m"): return c + "_m"
 	if c != "" and _has_anim(c): return c
 	var f := String(e.get("fallback", ""))
 	if f != "" and _has_anim(f): return f

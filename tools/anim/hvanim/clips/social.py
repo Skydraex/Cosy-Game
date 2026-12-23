@@ -169,19 +169,23 @@ def make(c):
     sf = kaykit_pose(rig, "Sit_Floor_Idle", 0, with_feet=True)
     fl = Vector(sf["hips_loc"])
     gh = lambda sx, f: Hand(Vector((sx * 0.30, fl.y + 0.22 + f, 0.10)), D(sx * 0.3, 0.7, -0.6), D(sx * 0.5, -0.3, 0.8))
-    # Emotes / AD round 78: a cozy sit, knees drawn up together and feet tucked in close (no sideways splay)
-    tuck = {"foot_l": Foot(Vector(sf["foot_l"].off) + P(0.07, -0.10, 0.0), R(fwd=-8, turn=8)),
-            "foot_r": Foot(Vector(sf["foot_r"].off) + P(-0.05, -0.08, 0.0), R(fwd=-4, turn=-6)),
-            "knee_l": P(0.15, 0.5, 1.0), "knee_r": P(-0.15, 0.5, 1.0)}
-    g0 = merge(sf, tuck, _seated=True, hips=R(fwd=-12), spine=R(fwd=-4), chest=R(fwd=2), head=R(fwd=4), hand_r=gh(-1, 0), hand_l=gh(1, 0))
-    g1 = merge(g0, head=R(fwd=0, side=6, turn=12), chest=R(fwd=0, side=2, turn=4),
-               foot_l=Foot(Vector(sf["foot_l"].off) + P(0.07, -0.10, 0.02), R(fwd=4, turn=8)))
-    g2 = merge(g0, head=R(fwd=-6, side=-4, turn=-10), chest=R(fwd=1, side=-2, turn=-3),
-               foot_r=Foot(Vector(sf["foot_r"].off) + P(-0.05, -0.08, 0.02), R(fwd=8, turn=-6)))
-    g3 = merge(g0, head=R(fwd=-14, side=2), hips_loc=fl + P(0, 0, 0.005), chest=R(fwd=-4))
+    # Emotes / AD rounds 78 + 81: a cozy sit. Knees drawn up together, arms wrapped round the shins, leaning in over them
+    # (never splayed legs or leaning back on straight arms). Masculine bodies get BodyTypes' wider-stance tune on top.
+    tuck = {"foot_l": Foot(Vector(sf["foot_l"].off) + P(0.08, -0.22, 0.0), R(fwd=-10, turn=6)),
+            "foot_r": Foot(Vector(sf["foot_r"].off) + P(-0.06, -0.30, 0.0), R(fwd=-10, turn=-6)),
+            "knee_l": P(0.10, 0.6, 1.0), "knee_r": P(-0.10, 0.6, 1.0)}
+    hug_r = Hand(P(0.08, 0.36, 0.46), D(-0.85, 0.1, -0.35), D(0.1, 1, 0.2))
+    hug_l = Hand(P(-0.08, 0.38, 0.49), D(0.85, 0.1, -0.35), D(-0.1, 1, 0.2))
+    g0 = merge(sf, tuck, _seated=True, hips=R(fwd=-2), spine=R(fwd=8), chest=R(fwd=10), head=R(fwd=-6, side=4),
+               hand_r=hug_r, hand_l=hug_l, elbow_r=P(1.0, 0.2, -0.3), elbow_l=P(-1.0, 0.2, -0.3),
+               fingers_r="cup", fingers_l="cup")
+    g1 = merge(g0, head=R(fwd=-4, side=12, turn=10), chest=R(fwd=9, side=2, turn=4))           # rests the cheek, gazes off
+    g2 = merge(g0, head=R(fwd=-10, side=-5, turn=-12), chest=R(fwd=8, side=-2, turn=-3),
+               foot_r=Foot(Vector(sf["foot_r"].off) + P(-0.06, -0.30, 0.02), R(fwd=-2, turn=-6)))   # toe tap
+    g3 = merge(g0, head=R(fwd=-16, side=2), chest=R(fwd=6), spine=R(fwd=6))                   # looks up at the sky
     out.append(Clip("sit_ground_idle", 5.0, [
         Key(0.0, g0), Key(1.0, g1), Key(2.0, g0), Key(3.0, g2), Key(4.0, g3),
-    ], loop=True, replaces="Sit_Floor_Idle", notes="Loop: sitting on the grass leaning back on the hands, toes wiggling, gazing about."))
+    ], loop=True, replaces="Sit_Floor_Idle", notes="Loop: cozy sit on the grass, knees drawn up and hugged, cheek rest, toe tap, a look at the sky."))
     gpre = merge(idle, hips_loc=P(0, -0.02, -0.12), chest=R(fwd=10), head=R(fwd=6),
                  hand_r=Hand(P(0.30, -0.02, 0.50), D(0.1, -0.2, -1), D(1, 0, 0)), hand_l=Hand(P(-0.30, -0.02, 0.50), D(-0.1, -0.2, -1), D(-1, 0, 0)))
     gplop = merge(g0, hips_loc=fl + P(0, 0, -0.02), chest=R(fwd=8), head=R(fwd=8))

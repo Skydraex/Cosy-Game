@@ -207,6 +207,10 @@ func _run() -> void:
 	_check(meshes.is_empty() or open_w > 0.3, "laugh opens the mouth through the face kit (%d meshes, open %.2f)" % [meshes.size(), open_w])
 	var tg: Dictionary = Manager.face_targets("hv/emote_peace", 1.6, 3.3, false)
 	_check(float(tg.get("wink", 0.0)) > 0.9 and float(tg.get("smile", 0.0)) > 0.9, "peace sign keys a wink + smile")
+	var ty: Dictionary = Manager.face_targets("hv/emote_yawn", 1.2, 3.4, false)
+	_check(float(ty.get("open", 0.0)) > 0.9 and float(ty.get("eyes", 0.0)) > 0.9, "yawn: yawn mouth + closed eyes")
+	_check(EmoteDB.clip_for("cute", true) == "hv/emote_cute_m" and EmoteDB.clip_for("heart", true) == "hv/emote_heart_m"
+		and EmoteDB.clip_for("cute", false) == "hv/emote_cute", "masculine bodies get the playful Cute / Heart variants")
 	Input.action_press("move_forward")
 	await _wait(0.2)
 	Input.action_release("move_forward")

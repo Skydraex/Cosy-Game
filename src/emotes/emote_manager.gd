@@ -212,7 +212,7 @@ func play(id: String) -> String:
 	var hv := Vector3(me.velocity.x, 0, me.velocity.z)
 	if hv.length() > 0.6: return "Stand still to emote."
 	if me.has_method("is_posed") and me.is_posed(): return "You're busy."
-	var clip := EmoteDB.clip_for(id)
+	var clip := EmoteDB.clip_for(id, _is_masc(me))
 	if clip == "": return "That emote isn't available on this character yet."
 	var loop := bool(e.loop)
 	_last_emote_t = now
@@ -221,6 +221,10 @@ func play(id: String) -> String:
 	me.play_action(clip, LOOP_SECONDS if loop else -1.0, "", false)
 	emote_started.emit(id)
 	return ""
+
+static func _is_masc(p) -> bool:
+	var a = p.get_appearance() if p and p.has_method("get_appearance") else {}
+	return a is Dictionary and String((a as Dictionary).get("body", "")).ends_with("_m")
 
 func _local_player() -> Node:
 	var me: Node = Net.local_player()
@@ -298,9 +302,12 @@ const FACE := {
 	"hv/emote_cute": [["smile", 1.0, 0.1, 0.94], ["wink", 1.0, 0.2, 0.5], ["O", 0.25, 0.55, 0.85]],
 	"hv/emote_cool": [["smirk", 1.0, 0.15, 0.9], ["furrow", 0.3, 0.15, 0.9]],
 	"hv/emote_cheer": [["smile", 1.0, 0.1, 0.95], ["open", 0.8, 0.15, 0.75], ["raise", 1.0, 0.15, 0.8]],
-	"hv/emote_bow": [["soft_smile", 1.0, 0.1, 0.95], ["smile", 0.6, 0.6, 0.95]],
+	"hv/emote_bow": [["soft_smile", 1.0, 0.1, 0.95], ["eyes", 0.85, 0.3, 0.55], ["smile", 1.0, 0.62, 0.95]],
+	"hv/emote_cute_m": [["smile", 1.0, 0.1, 0.94], ["E", 0.45, 0.15, 0.9], ["raise", 0.6, 0.15, 0.9]],
+	"hv/emote_heart_m": [["smile", 1.0, 0.1, 0.94], ["E", 0.35, 0.15, 0.9], ["wink", 1.0, 0.4, 0.62]],
 	"hv/emote_dance": [["smile", 1.0, 0.0, 1.0], ["open", 0.35, 0.0, 1.0]],
-	"hv/emote_yawn": [["open", 1.0, 0.2, 0.55], ["O", 0.4, 0.2, 0.55], ["furrow", 0.3, 0.2, 0.55], ["soft_smile", 0.6, 0.7, 0.98]],
+	"hv/emote_yawn": [["open", 1.0, 0.16, 0.56], ["O", 0.6, 0.16, 0.56], ["eyes", 1.0, 0.18, 0.6], ["furrow", 0.35, 0.2, 0.55],
+		["eyes", 0.55, 0.6, 0.95], ["soft_smile", 0.6, 0.7, 0.98]],
 	"hv/sit_ground_idle": [["soft_smile", 0.8, 0.0, 1.0]],
 }
 var _face_state: Dictionary = {}    # model instance id -> {clip, t, len, loop, meshes, saved: {mesh_id: {key: v}}, w: {key: current}}
@@ -354,7 +361,13 @@ func _face_for(p, delta: float, seen: Dictionary) -> void:
 		st.loop = clip.ends_with("_idle") or clip in ["hv/emote_clap", "hv/emote_think", "hv/emote_dance"]
 	st.t = float(st.t) + delta
 	var tgt := face_targets(clip, fmod(float(st.t), float(st.len)) if st.loop else float(st.t), float(st.len), bool(st.loop)) if FACE.has(clip) else {}
-	var done := true
+	# "eyes" = lids closed: CharacterModel's blink driver rests the lids at meta fc_blink_rest, so raise that meta
+	if not st.has("rest0"): st.rest0 = float(m.get_meta("fc_blink_rest", 0.0))
+	var eg: float = maxf(float(st.rest0), float(tgt.get("eyes", 0.0)))
+	var ecur: float = float(m.get_meta("fc_blink_rest", 0.0))
+	var enew := move_toward(ecur, eg, delta / FACE_EASE)
+	m.set_meta("fc_blink_rest", enew)
+	var done := absf(enew - float(st.rest0)) < 0.001
 	for mi in st.meshes:
 		if not is_instance_valid(mi): continue
 		var sv: Dictionary = st.saved.get(mi.get_instance_id(), {})
@@ -375,6 +388,10 @@ static func apply_face(m: Node, clip: String, t: float, length: float, loop: boo
 		for k in FACE_KEYS:
 			var bi: int = (mi as MeshInstance3D).find_blend_shape_by_name(k)
 			if bi >= 0 and tgt.has(k): (mi as MeshInstance3D).set_blend_shape_value(bi, float(tgt[k]))
+		if tgt.has("eyes"):
+			var bb: int = (mi as MeshInstance3D).find_blend_shape_by_name("blink")
+			if bb >= 0: (mi as MeshInstance3D).set_blend_shape_value(bb, float(tgt.eyes))
+	if tgt.has("eyes"): m.set_meta("fc_blink_rest", float(tgt.eyes))
 
 static func _face_meshes(m: Node) -> Array:
 	var out: Array = []

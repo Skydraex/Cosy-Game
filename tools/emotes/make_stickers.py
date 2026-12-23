@@ -210,17 +210,22 @@ def st_wave():
 
 
 def st_beckon():
-    # AD round 78: upright hand, palm toward you, index finger curling toward the viewer: "come here"
+    # AD rounds 78 + 81: an upright palm facing you, all four fingers folding forward toward you (seen as short rounded
+    # stubs with fingertips showing), with "come" motion arcs curling in toward the palm. Reads as beckoning, not a hand
+    # lying on its back.
     g = G()
-    g.ell(126, 160, 44, 48, HAND)                          # palm, upright, facing the viewer
-    g.cap(84, 172, 58, 132, 20, HAND)                      # thumb out to the side
-    g.cap(110, 120, 108, 72, 21, HAND)                     # index up...
-    g.cap(108, 72, 124, 92, 21, HAND)                      # ...and hooking forward, toward you
-    for x, top in ((134, 118), (154, 122), (172, 130)):    # the other fingers folded down over the palm
-        g.cap(x, 128, x - 2, top + 22, 19, HAND)
-    g.detail(stroke("M 150 52 q 18 10 20 32", 7, LEAF_D)).detail(stroke("M 166 30 q 30 18 32 56", 6, LEAF, 'opacity="0.85"'))
-    g.detail(stroke("M 132 148 q 22 6 40 0", 4, HAND_D, 'opacity="0.6"'))
-    g.detail(stroke("M 116 82 q 4 6 2 12", 4, HAND_D, 'opacity="0.7"'))
+    g.ell(128, 160, 50, 54, HAND)                          # palm, upright, facing the viewer
+    g.cap(80, 176, 56, 140, 22, HAND)                      # thumb out to the side, up
+    for x, h in ((96, 18), (120, 22), (144, 22), (166, 16)):   # fingers folded toward the viewer: short stubs on top
+        g.cap(x, 118, x + 2, 118 - h, 22, HAND)
+    for x, h in ((96, 18), (120, 22), (144, 22), (166, 16)):   # fingertips / nails facing us
+        g.detail('<ellipse cx="%d" cy="%d" rx="7" ry="5" fill="#ffffff" opacity="0.55"/>' % (x + 2, 118 - h + 4))
+    g.detail(stroke("M 92 122 Q 132 134 172 122", 4, HAND_D, 'opacity="0.7"'))      # the fold line of the fingers
+    g.detail(stroke("M 104 176 q 24 10 48 0", 4, HAND_D, 'opacity="0.55"'))
+    # motion: two arcs above the fingers curling down toward the palm, with an arrow head
+    g.detail(stroke("M 96 70 Q 128 40 160 70", 8, LEAF_D))
+    g.detail(stroke("M 150 60 L 162 72 L 146 78", 8, LEAF_D))
+    g.detail(stroke("M 80 52 Q 128 10 176 52", 6, LEAF, 'opacity="0.85"'))
     return g
 
 

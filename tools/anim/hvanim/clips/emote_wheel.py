@@ -10,6 +10,7 @@ anticipation (a small counter-move or dip) -> snap into the pose with an oversho
 hands stay at least 0.20 m in front of the chest line (authoring space).
 """
 import math
+from mathutils import Vector
 from ..engine import Clip, Key, P, D, R, Hand, Foot
 from ..poses import merge
 
@@ -164,6 +165,42 @@ def make(c):
         Key(3.4, N, "inout", stop=True),
     ], notes="Cute pose: hands clasped under the chin, head tilted, one heel kicked up behind; swaps sides once, relaxes."))
 
+    # ------------------------------------------------------------------ masculine variants (AD round 81): playful, not coy
+    # Broader stance, weight centred, a grin (face keys) and a shoulder bounce instead of the knee pop and the big tilt.
+    # EmoteDB plays "<clip>_m" on masculine bodies when it exists.
+    wide = {"foot_l": Foot(P(-0.07, 0.02, 0), R(turn=-12)), "foot_r": Foot(P(0.07, -0.01, 0), R(turn=12)),
+            "knee_l": P(-0.5, 1.0, 0.45), "knee_r": P(0.5, 1.0, 0.45)}
+    def cute_m(s):
+        return merge(N, wide, hips_loc=P(0.02 * s, 0.0, -0.035), hips=R(side=-3 * s, turn=5 * s), spine=R(side=2 * s),
+                     chest=R(fwd=4, side=3 * s, turn=-6 * s), head=R(fwd=2, side=-7 * s, turn=8 * s),
+                     hand_r=Hand(P(0.20, 0.34, 1.08), D(-0.3, 0.5, 0.8), D(0.7, 0.6, -0.1)),
+                     hand_l=Hand(P(-0.20, 0.34, 1.08), D(0.3, 0.5, 0.8), D(-0.7, 0.6, -0.1)),
+                     elbow_r=P(1.0, -0.2, -0.6), elbow_l=P(-1.0, -0.2, -0.6), fingers_r="fist", fingers_l="fist")
+    bounce = lambda d: merge(d, hips_loc=Vector(d["hips_loc"]) + P(0, 0, 0.025), chest=R(fwd=1, side=d["chest"].side, turn=d["chest"].turn))
+    out.append(Clip("emote_cute_m", 3.4, [
+        Key(0.0, N, stop=True),
+        Key(0.28, dip(N, dz=-0.05, fwd=6), "inout", stop=True),
+        Key(0.52, cute_m(1), "back", stop=True),
+        Key(0.80, bounce(cute_m(1)), "inout"), Key(1.05, cute_m(1), "inout"),
+        Key(1.55, cute_m(-1), "inout", stop=True),
+        Key(1.85, bounce(cute_m(-1)), "inout"), Key(2.10, cute_m(-1), "inout"),
+        Key(2.55, cute_m(-1), "inout", stop=True),
+        Key(3.4, N, "inout", stop=True),
+    ], notes="Masculine Cute Pose: broad stance, little 'yay' fists at the chest, two shoulder bounces side to side, big grin."))
+    heart_mp = merge(N, wide, heart_hands(1.10, 0.46), hips_loc=P(0.0, 0.0, -0.03), chest=R(fwd=4, side=2),
+                     head=R(fwd=3, side=-7, turn=4))
+    heart_mo = merge(N, wide, heart_hands(1.12, 0.56), hips_loc=P(0.0, 0.03, -0.02), chest=R(fwd=8, side=-1),
+                     head=R(fwd=2, side=6, turn=-3))
+    out.append(Clip("emote_heart_m", 3.6, [
+        Key(0.0, N, stop=True),
+        Key(0.32, gather, "inout", stop=True),
+        Key(0.58, heart_mp, "back", stop=True),
+        Key(1.30, heart_mo, "inout", stop=True),
+        Key(2.20, bounce(heart_mo), "inout"),
+        Key(2.75, heart_mp, "inout", stop=True),
+        Key(3.6, N, "inout", stop=True),
+    ], notes="Masculine Heart Hands: broad stance, finger heart held out at the chest, a grin and a wink, a little bounce."))
+
     # ------------------------------------------------------------------ cool / serious pose (arms folded, chin up)
     fold = merge(N, hips_loc=P(0.05, -0.01, -0.01), hips=R(side=-5, turn=8), spine=R(fwd=-2, side=2), chest=R(fwd=-5, side=3, turn=-6),
                  head=R(fwd=-8, side=-4, turn=-10),
@@ -212,13 +249,14 @@ def make(c):
     prep = merge(N, hips_loc=P(-0.01, 0.0, 0.01), chest=R(fwd=-3), head=R(fwd=-4), hand_r=heart_hand, elbow_r=P(0.9, -0.3, 0.2),
                  hand_l=tuck_l, elbow_l=P(-0.8, -0.6, 0.6), fingers_r="flat", fingers_l="relaxed",
                  foot_r=Foot(P(0.0, -0.06, 0.0), R(turn=12)))
-    bowed = merge(prep, hips_loc=P(-0.01, -0.05, -0.02), hips=R(fwd=16), spine=R(fwd=9), chest=R(fwd=7), head=R(fwd=10),
+    # AD round 81: a ~30 degree bow (after the 1.3 push), head kept in line so the hair never hides the face
+    bowed = merge(prep, hips_loc=P(-0.01, -0.035, -0.015), hips=R(fwd=10), spine=R(fwd=6), chest=R(fwd=5), head=R(fwd=2),
                   hand_r=Hand(P(0.07, 0.42, 0.88), D(-0.9, 0.2, -0.1), D(0, 0.7, 0.7)))
     out.append(Clip("emote_bow", 2.7, [
         Key(0.0, N, stop=True),
         Key(0.35, prep, "inout", stop=True),
         Key(0.85, bowed, "inout", stop=True),
-        Key(1.45, merge(bowed, head=R(fwd=8)), "inout", stop=True),
+        Key(1.45, merge(bowed, head=R(fwd=4)), "inout", stop=True),
         Key(1.90, merge(prep, chest=R(fwd=-5), head=R(fwd=-6, side=6)), "back", stop=True),
         Key(2.7, N, "inout", stop=True),
     ], notes="Polite bow: rises a touch, right hand to the heart, left tucked behind, a slow bow from the hips, "

@@ -11,7 +11,8 @@ const WheelUi := preload("res://src/emotes/ui/emote_wheel_ui.gd")
 const EditorView := preload("res://src/emotes/ui/emote_editor_view.gd")
 const Manager := preload("res://src/emotes/emote_manager.gd")
 
-const AT := [0.12, 0.3, 0.5, 0.75]
+const AT := [0.3, 0.55]
+const SPACING := 9.0
 var out := "/tmp/emoteshots"
 var only: Array = []
 var models: Array = []
@@ -52,14 +53,20 @@ func _ready() -> void:
 	add_child(cam)
 	var builds := ["slim", "sturdy", "elder"]
 	if "slim_m" in CharacterModel.V2_BUILDS: builds.append("slim_m")
+	var BT = load("res://assets/custom/characters/v2/body_types.gd") if ResourceLoader.exists("res://assets/custom/characters/v2/body_types.gd") else null
 	for i in builds.size():
 		var m := CharacterModel.new()
 		add_child(m)
 		var app := CharacterModel.default_appearance()
 		if app.has("body"): app["body"] = builds[i]
+		if String(builds[i]).ends_with("_m"):
+			# AD round 81: a visibly masculine figure - short hair, masculine face preset, a plain top
+			app["hair"] = "ca_hk_tousled_crop"
+			if BT: app = BT.with_face_preset(app, "m_cedar")
+			app["body"] = builds[i]
 		m.set_appearance(app)
-		m.position = Vector3((i - (builds.size() - 1) * 0.5) * 1.15, 0, 0)
-		m.rotation_degrees.y = -12.0 + 8.0 * i
+		m.position = Vector3(i * SPACING, 0, 0)          # one figure per tile: far apart, the camera visits each
+		m.rotation_degrees.y = -14.0
 		models.append(m)
 	_frame_cam(false)
 	await _frames(20)
@@ -76,17 +83,17 @@ func _ready() -> void:
 	print("[emoteshots] done -> ", out)
 	get_tree().quit(0)
 
-## AD round 78: waist-up framing so the hand emotes read (full body for the ground sit).
-func _frame_cam(full: bool) -> void:
-	var n := models.size()
+## AD rounds 78 + 81: one figure per tile; waist-up for the hand emotes, full body for the ground sit.
+func _frame_cam(full: bool, i := 0) -> void:
+	var x := float(i) * SPACING
 	if full:
-		cam.fov = 32
-		cam.position = Vector3(0, 1.25, 6.0 + 0.6 * (n - 3))
-		cam.look_at(Vector3(0, 0.7, 0))
+		cam.fov = 30
+		cam.position = Vector3(x + 0.5, 1.1, 3.4)
+		cam.look_at(Vector3(x, 0.55, 0))
 	else:
-		cam.fov = 24
-		cam.position = Vector3(0, 1.45, 4.6 + 0.9 * (n - 3))
-		cam.look_at(Vector3(0, 1.22, 0))
+		cam.fov = 30
+		cam.position = Vector3(x + 0.3, 1.45, 2.6)
+		cam.look_at(Vector3(x, 1.2, 0))
 
 func _frames(n: int) -> void:
 	for i in n:
@@ -98,8 +105,12 @@ func _grab() -> Image:
 
 func _strip(id: String, clip: String, loop: bool) -> void:
 	var length := CharacterModel.anim_length(clip)
-	_frame_cam(id == "sit")
-	for m in models: m.play(clip, loop)
+	var clips: Array = []
+	for i in models.size():
+		var c := clip
+		if id != "sit" and i == models.size() - 1 and "slim_m" in CharacterModel.V2_BUILDS: c = EmoteDB.clip_for(id, true)
+		clips.append(c)
+		models[i].play(c, loop)
 	var shots: Array = []
 	var t := 0.0
 	var speed := 2.0
@@ -109,13 +120,19 @@ func _strip(id: String, clip: String, loop: bool) -> void:
 		while t + speed / 30.0 <= target:
 			await get_tree().process_frame
 			t += speed / 30.0
-			for m in models: Manager.apply_face(m, clip, t, length, loop)
-		var img: Image = await _grab()
-		var w := img.get_width()
-		var h := img.get_height()
-		var crop := img.get_region(Rect2i(int(w * 0.02), int(h * 0.02), int(w * 0.96), int(h * 0.96)))
-		crop.resize(int(crop.get_width() * 0.5), int(crop.get_height() * 0.5), Image.INTERPOLATE_LANCZOS)
-		shots.append(crop)
+			for i in models.size(): Manager.apply_face(models[i], String(clips[i]), t, length, loop)
+		for m in models: m.set_action_speed(0.0)          # freeze while the camera visits each figure
+		for i in models.size():
+			_frame_cam(id == "sit", i)
+			Manager.apply_face(models[i], String(clips[i]), t, length, loop)
+			await _frames(2)
+			var img: Image = await _grab()
+			var w := img.get_width()
+			var h := img.get_height()
+			var crop := img.get_region(Rect2i(int(w * 0.25), 0, int(w * 0.5), h))
+			crop.resize(int(crop.get_width() * 0.5), int(crop.get_height() * 0.5), Image.INTERPOLATE_LANCZOS)
+			shots.append(crop)
+		for m in models: m.set_action_speed(speed)
 	for m in models: m.set_action_speed(1.0)
 	var sw: int = shots[0].get_width()
 	var sh: int = shots[0].get_height()
@@ -182,7 +199,10 @@ func _sticker_shots() -> void:
 	add_child(who)
 	who.position = models[0].position
 	add_child(Sticker.make(who, "st_heart", EmoteDB.sticker_texture("st_heart")))
-	add_child(Sticker.make(models[1], "st_come_here", EmoteDB.sticker_texture("st_come_here")))
+	var who2 := Node3D.new()
+	add_child(who2)
+	who2.position = models[0].position + Vector3(1.4, 0, -0.4)
+	add_child(Sticker.make(who2, "st_come_here", EmoteDB.sticker_texture("st_come_here")))
 	await _frames(24)
 	(await _grab()).save_png("%s/stickers_context.png" % out)
 
