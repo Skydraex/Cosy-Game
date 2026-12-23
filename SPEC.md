@@ -685,3 +685,10 @@ The next build (v0.3) does not ship until the village centre and map 1 pass a po
 - **Consequences for World and Props:** the climbable flag becomes the default-on physics layer for all static geometry; only exclusions opt out. The cliff kit's "smooth non-climbable" variant becomes "slippery: costs more". Routes, perches, resting ledges and the walk-up paths from v32 still matter: climbing everywhere must stay cozy (generous stamina, ledges on tall faces, no fall damage).
 - **Security:** the authority server validates climb speed and stamina (v27), and there's no climbing into closed interiors or through ceilings.
 - Climbing still ships with the mount/glider phase; the world is built for it now.
+
+## v36.1 (23 Dec 2026, owner clarification): climb the LANDSCAPE, not built or living things
+- **Climbable:** natural landscape that a player would expect to climb in a game. That means cliffs and bluffs, rock faces, rock shelves and terraces ("the next level up"), outcrops, boulders, mountain and hill slopes too steep to walk, gorge walls, and the land around waterfalls (not the water).
+- **NOT climbable:** buildings, walls, fences, roofs, trees and trunks, props and furniture, bridges and piers, water and waterfalls, moving things, plots, and the map-edge walls. Grabbing these plays the soft "can't get a grip" slip.
+- Climbable stays the default for terrain and rock geometry only (the terrain steep-slope flag plus the rock and cliff kits). Everything else is opt-out by category.
+- Smooth or wet rock still costs more stamina rather than blocking; rain makes rock slippery.
+- This supersedes the v36 list wherever the two conflict.
