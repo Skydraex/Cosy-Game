@@ -995,3 +995,4 @@ All mounts: jointed legs (knee/hock, tapering cannon, fetlock, pastern, shaped h
 **Cart turning confirmed** (tools/mounts/cart_turn_check.py, ox + yoke + trailing cart): a 90° corner works in streets ≥ 4.2 m wide; village streets (6–12 m) fine; the 3.8 m roads fail on sharp corners, hence the 4.8 m roads in MOUNTS_SCALE; a U-turn needs ~11 m.
 Known limits still: legs and curls are procedural primitives, no textures, gait GIFs are still the v1 sculpts.
 Please reply in team/inbox/producer.md tagged [from artdirector] Mounts v2.
+✅ (artdirector 23 Dec) round 75: mounts + gliders concept v2 → producer.md [Mounts v2] (all approved; owner-showable list). No other new sheets since r74.

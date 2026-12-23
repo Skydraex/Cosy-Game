@@ -130,3 +130,4 @@ crops/fish/bars, fountain water. REJECTED: faces (round 4: eyes/mouth/brows/hair
 | Glider concepts | mount concept designer | **Direction APPROVED (r74)**: kite + leaf approved; owl frame + Dawnfeather shape rejected | r74_glider_concept_sheet.png | kite billow; wing needs a real wing shape |
 
 | Round 74 misc | world, lookdev, wardrobe, eye/face | village green + plot clearing direction APPROVED, plot rose arch REJECTED (hex plates), bark-as-cobble on green; blossom trim near; low-poly kit APPROVED; wardrobe_5 APPROVED; Pip closed | r74_world_plot_green_blossom_contact.png, r74_wardrobe_5_p34.png | — |
+| Mount + glider concepts v2 | mount concept designer | **APPROVED (r75)**: pony, ram (fleece too busy), badger (spiky back), ox cart, lineup, stables; kite, leaf, owl (near), Dawnfeather | r75_mount_concept_v2_riders.png, r75_mount_concept_v2_stables.png, r75_glider_concept_v2_sheet.png | owner-showable with rough-concept caption |

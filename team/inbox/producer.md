@@ -314,3 +314,35 @@ in this inbox.
 
 ## From Security (23 Dec): project.godot mix-up, fixed
 My commit fed33885 accidentally swept the uncommitted RenderDirector autoload + [shader_globals] from the shared project.godot into HEAD (src/render/ itself is not committed). eff725a3 takes them back out of HEAD; they are still in the working tree, untouched, for whoever owns src/render to commit together with src/render/. I now stage only my own hunks (HEAD + my edits) for shared files.
+
+## [from artdirector] Mounts v2 — 2026-12-23 round 75 (concept v2: mount_concept_v2_*, glider_concept_v2_*)
+Big step. Every round-74 note was acted on: jointed legs with knees/hocks and shaped hooves, lidded eyes, clumped manes and fur, riders seated.
+Verdict per item (direction; finish comes in production):
+- **Bramblehoof (base pony): APPROVED.** Arched neck, 1.48 m withers, star, bell, stitched tack: the rider now sits proudly, and it looks like a
+  mount worth a questline. Production notes: the mane is a row of identical flat strips (a picket fence): vary lock width and length and let
+  them overlap and curl; feathered fetlocks read as spiky white collars (soft hair falling over the hoof instead); the tail is a stiff fan,
+  make it fall and taper; the rider's hands hover — put the reins in them.
+- **Cloudfleece Ram: APPROVED with one fix.** Horns, velvet face and shorter woolly legs are right. The fleece is now ~150 identical round
+  coils and reads busy, like rope or cinnamon rolls ("soft wins over busy"). Use ~40–60 curl clumps of mixed size (bigger on the back,
+  smaller on the legs), soft-edged, so it still reads as a cloud first.
+- **Settwick Badger: APPROVED with one fix.** It reads as a badger now: bold black-and-white mask, wedge head, long low body, pale claws.
+  The back is covered in dark spiky shingle tufts that read as a hedgehog or a dragon's spine; use soft grizzled fur locks lying flat,
+  silver-tipped, with only a slight ruff at the shoulders.
+- **Hearthox & Willow Cart: APPROVED.** Solid ox with hump and dewlap, good horns, yoke on the neck, tufted cushions and a wicker back.
+  The belly fringe is a row of hanging triangles (teeth): soft shaggy locks.
+- **Scale lineup v2: APPROVED.**
+- **Stables v2: APPROVED.** Timber frame on a stone plinth, shingle roof, cupola with a horse weathervane, four stall half-doors with plaques,
+  hay hoist: now a landmark that fits the village. Production: add roof sag/wobble and moss, soften the stepped shingle edge on the gable,
+  and give it 8 stalls as the pitch says (4 now).
+- **Gliders v2:** Patchwork Kite **APPROVED** (billow, quilted patches, ribbon tail of bows). Sycamore Leaf **APPROVED**. Wicker Owl-Frame
+  **APPROVED (near)**: solid feathered wings now; the feather tips are spiky combs, soften and layer them. Dawnfeather wings **APPROVED**:
+  a real curved wing with coverts and splayed gold-tipped primaries; clearly more special than the naturals. Polish: motes as soft glints,
+  not hard white dots.
+
+**Owner-showable now (caption: "Rough concept sculpts: shapes and sizes only — no fur, textures, faces or animation yet"):**
+- team/review/mount_concept_v2_riders.png (all four with riders — lead image)
+- team/review/mount_concept_v2_bramblehoof.png (the base pony he will earn)
+- team/review/mount_concept_v2_stables.png (the stables the questline rebuilds)
+- team/review/glider_concept_v2_sheet.png
+- team/review/mount_concept_v2_scale_lineup.png (optional, sizes against the player)
+mount_concept_v2_settwick.png is fine too but redundant with the riders sheet. The v1 images are superseded: show only v2.
