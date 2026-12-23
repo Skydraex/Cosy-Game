@@ -38,6 +38,9 @@ def glasses(h, arm):
     h.layer("primary", lambda P: S.capsule(P, (eyes[1][0] + R * 0.9, y - 0.003, eyes[0][2] + 0.006),
                                          (eyes[0][0] - R * 0.9, y - 0.003, eyes[0][2] + 0.006), 0.0045))
     h.target = 2500
+    # built in the real head's space: the v1 cull ("inside the OLD head envelope") would delete it wherever the old head
+    # happens to overlap this build's eyes (elder: every face was culled, an empty file)
+    h.cull_inside = False
     return dict(label="Round Glasses", colours={"primary": "Frames"})
 
 
@@ -114,7 +117,7 @@ def build(pid, bname):
 
 if __name__ == "__main__":
     args = sys.argv[1:]
-    bname = args.pop(0) if args and args[0] in ("slim", "sturdy", "elder", "child", "soft") else "slim"
+    bname = args.pop(0) if args and args[0] in ("slim", "sturdy", "elder", "child", "soft", "slim_m", "sturdy_m", "elder_m") else "slim"
     for pid in args or (list(HW.HATS) + ["glasses", "beard"]):
         build(pid, bname)
     cc.finish()

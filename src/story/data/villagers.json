@@ -159,7 +159,7 @@
       "rest_day": 5,
       "look": {
         "appearance": {
-          "body": "sturdy",
+          "body": "sturdy_m",
           "hair": "ca_hk_side_part",
           "top": "ca_work_apron",
           "legs": "ca_work_trousers",
@@ -397,7 +397,7 @@
       "rest_day": 0,
       "look": {
         "appearance": {
-          "body": "slim",
+          "body": "slim_m",
           "hair": "ca_hk_tousled_crop",
           "top": "ca_cardigan",
           "legs": "ca_trousers",
@@ -517,7 +517,7 @@
       "rest_day": 6,
       "look": {
         "appearance": {
-          "body": "elder",
+          "body": "elder_m",
           "hair": "ca_hk_curly_crop",
           "top": "ca_sweater",
           "legs": "ca_trousers",
@@ -878,7 +878,7 @@
       "rest_day": 3,
       "look": {
         "appearance": {
-          "body": "elder",
+          "body": "elder_m",
           "hair": "ca_hk_shoulder_straight",
           "top": "ca_sweater",
           "legs": "ca_long_skirt",
