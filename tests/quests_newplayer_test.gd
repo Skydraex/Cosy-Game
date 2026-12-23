@@ -184,13 +184,32 @@ func _run() -> void:
 	var wp = q.waypoint_position()
 	ok(wp is Vector3 and (wp as Vector3).distance_to(npcs.get_npc("maple").global_position) < 3.0, "waypoint points at Maple")
 
-	# ------------------------------------------------------------ mq1_3  First Seeds
-	await travel(home, false)
-	await talk("maple", 0)
-	ok(q.is_active("mq1_3") and q.tracked_id() == "mq1_3", "Maple offers mq1_3; accepted and tracked")
-	ok(q.objective_done("mq1_3", 0), "'Say hello to Maple' is already ticked (she gave the quest)")
-	visible_step("after accepting mq1_3")
-	await travel(home, true)
+	# ------------------------------------------------------------ mq1_3  First Seeds  (P37: both orders, more than 4, home plot)
+	# Order "talk": talk to Maple first, then plant 4 on the home plot (the intended path).
+	# Order "plant_first" (user arg): plant 6 carrots on the home plot BEFORE talking to Maple, then talk to her.
+	var plant_first := OS.get_cmdline_user_args().has("plant_first")
+	print("[newplayer] NOTE First Seeds order: %s" % ("plant 6 first, then Maple" if plant_first else "Maple first, then plant 4 (+2 extra)"))
+	var coins0 := Inventory.coins
+	var potato0 := Inventory.count("seed_potato")
+	var fr0: int = int(npcs.friendship("maple")) if npcs.has_method("friendship") else 0
+	if not plant_first:
+		await travel(home, false)
+		await talk("maple", 0)
+		ok(q.is_active("mq1_3") and q.tracked_id() == "mq1_3", "Maple offers mq1_3; accepted and tracked")
+		ok(q.objective_done("mq1_3", 0), "'Say hello to Maple' is already ticked (she gave the quest)")
+		visible_step("after accepting mq1_3")
+		await travel(home, true)
+	# two extra soil plots so "more than 4 carrots" can be planted (the quest only hands out 4)
+	Inventory.add("garden_plot", 2)
+	var extra := 0
+	for cand in [Vector2i(9, 9), Vector2i(4, 9), Vector2i(12, 9), Vector2i(11, 5), Vector2i(7, 5), Vector2i(3, 5)]:
+		if extra >= 2: break
+		var c2 := Layout.tile_center(pid, cand.x, cand.y)
+		if farm.check_place(pid, "garden_plot", c2, 0, farm.my_name()) == "":
+			farm.place_building(pid, "garden_plot", c2, 0, true)
+			await wait(0.4)
+			spots.append(cand)
+			extra += 1
 	var tiles: Array = []
 	for sp in spots:
 		var c := Layout.tile_center(pid, sp.x, sp.y)
@@ -198,8 +217,11 @@ func _run() -> void:
 			var xz := String(k).split(",")
 			tiles.append(Vector2i(int(xz[0]), int(xz[1])))
 	ok(tiles.size() >= 4, "the quest's own soil plots give %d tiles (4 needed: nothing extra to buy)" % tiles.size())
+	var n_plant := mini(6, tiles.size())
+	if Inventory.count("seed_carrot") < n_plant: Inventory.add("seed_carrot", n_plant - Inventory.count("seed_carrot"))
+	ok(int(home.current_pid()) == pid, "planting happens inside the home plot instance (current %d, mine %d)" % [int(home.current_pid()), pid])
 	var planted := 0
-	for tl in tiles.slice(0, 4):
+	for tl in tiles.slice(0, n_plant):
 		TP.select("hoe")
 		await TP.aim_at(get_tree(), farm, me, pid, tl)
 		TP.click(me)
@@ -212,9 +234,24 @@ func _run() -> void:
 		await TP.idle(get_tree(), farm, me)
 		if String(farm.get_tile(pid, tl.x, tl.y).get("crop", "")) == "carrot": planted += 1
 		else: print("[newplayer] NOTE tile %s not planted: %s  aim=%s  sel=%s seeds=%d" % [tl, farm.get_tile(pid, tl.x, tl.y), farm.target_tile(me), Inventory.selected_id(), Inventory.count("seed_carrot")])
-	ok(planted == 4, "tilled and planted 4 carrots with real hoe + seed clicks (%d)" % planted)
+		if planted == 4 and not plant_first:
+			await wait(0.6)
+			ok(q.is_done("mq1_3"), "the 4th carrot completes mq1_3 at once")
+	ok(planted == n_plant, "tilled and planted %d carrots with real hoe + seed clicks (%d)" % [n_plant, planted])
+	if plant_first:
+		ok(not q.is_active("mq1_3") and not q.is_done("mq1_3"), "before Maple, First Seeds is not active yet")
+		await travel(home, false)
+		await talk("maple", 0)
+		await wait(0.6)
+		ok(q.objective_done("mq1_3", 0) and q.objective_done("mq1_3", 1), "both steps ticked after talking to Maple (%s)" % [q.progress_of("mq1_3")])
 	await wait(0.6)
-	ok(q.is_done("mq1_3"), "planting completes mq1_3")
+	ok(q.is_done("mq1_3") and not q.is_active("mq1_3"), "First Seeds is completed (not left tracking)")
+	ok(q.tracked_id() != "mq1_3", "the journal is no longer tracking First Seeds (tracked '%s')" % q.tracked_id())
+	ok(Inventory.coins - coins0 >= 60, "reward: +60 coins (got %+d)" % (Inventory.coins - coins0))
+	ok(Inventory.count("seed_potato") - potato0 >= 6, "reward: 6 potato seeds (got %+d)" % (Inventory.count("seed_potato") - potato0))
+	if npcs.has_method("friendship"):
+		ok(int(npcs.friendship("maple")) > fr0, "reward: Maple friendship up (%d -> %d)" % [fr0, int(npcs.friendship("maple"))])
+	if plant_first: await travel(home, true)
 	var s3 := visible_step("after mq1_3")
 	ok(s3.contains("Maple"), "pointer: back to Maple for 'Something Worth Sharing'")
 

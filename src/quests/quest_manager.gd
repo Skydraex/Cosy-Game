@@ -109,6 +109,7 @@ func _start() -> void:
 	_setup_ui()
 	_spawn_ledger()
 	_refresh_availability()
+	_sweep_objectives.call_deferred()
 	_update_waypoint()
 	get_tree().create_timer(2.0).timeout.connect(func(): if is_instance_valid(self): _apply_story_world())
 	_started = true
@@ -215,7 +216,7 @@ func is_available(qid: String) -> bool:
 	if q.kind == "main" and not chapter_unlocked(q.chapter): return false
 	for r in q.requires:
 		if not is_done(r): return false
-	if q.min_day > 0 and GameState.world.has("time") and GameState.day() < q.min_day: return false
+	# SPEC v17: no quest waits on how many in-game days have passed (min_day in data is ignored)
 	for sk in q.min_level:
 		if Skills.level(sk) < int(q.min_level[sk]): return false
 	var npcs := _team("NPCs")
@@ -242,7 +243,7 @@ func accept(qid: String, silent := false, via_npc := "") -> bool:
 	var q := get_quest(qid)
 	var p: Array = []
 	for o in q.objectives: p.append(0)
-	state().active[qid] = {"p": p, "day": GameState.day() if GameState.world.has("time") else 1}
+	state().active[qid] = {"p": p, "at": int(Time.get_unix_time_from_system())}
 	for i in q.objectives.size():
 		_init_objective(qid, i)
 	if via_npc != "":
@@ -270,6 +271,47 @@ func _init_objective(qid: String, i: int) -> void:
 		state().active[qid].p[i] = o.count        # this character already has a home plot
 	elif o.type == "complete_bundle" and bundles:
 		state().active[qid].p[i] = mini(bundles.objective_value(o.target), o.count)   # bundles filled earlier count
+	elif o.type == "plant":
+		# P37: seeds already in the ground on your home plot count (planting before talking to the giver)
+		state().active[qid].p[i] = mini(planted_on_my_plot(String(o.target)), int(o.count))
+
+## P37: how many crops matching `target` (crop or seed id, "any") are growing on the local character's home plot.
+## Used when a plant objective starts, and polled as a safety net so planting inside the plot instance can never be missed.
+func planted_on_my_plot(target: String) -> int:
+	var f := _team("Farm")
+	if f == null or not f.has_method("plot_data"): return 0
+	var pid := -1
+	var hm := _home()
+	if hm and hm.has_method("plot_of"): pid = int(hm.plot_of(_my_name()))
+	if pid < 0 and f.has_method("my_plot_id"): pid = int(f.my_plot_id())
+	if pid < 0: return 0
+	var want := target.trim_prefix("seed_")
+	var n := 0
+	var tiles: Dictionary = f.plot_data(pid).get("tiles", {})
+	for k in tiles:
+		var c := String((tiles[k] as Dictionary).get("crop", "")) if tiles[k] is Dictionary else ""
+		if c != "" and (want == "any" or want == "" or c == want): n += 1
+	return n
+
+## P37: objective progress that can be read from the world (crops in the ground) is re-synced, and any active quest
+## whose objectives are all done (e.g. an older save, or a missed event) is completed / marked ready.
+func _sweep_objectives() -> void:
+	for qid in active_ids():
+		var q: Dictionary = db.quests[qid]
+		var touched := false
+		for i in q.objectives.size():
+			var o: Dictionary = q.objectives[i]
+			if o.type != "plant" or objective_done(qid, i) or not objective_open(qid, i): continue
+			var v := mini(planted_on_my_plot(String(o.target)), int(o.count))
+			if v > int(state().active[qid].p[i]):
+				state().active[qid].p[i] = v
+				touched = true
+		if touched:
+			quest_progressed.emit(qid)
+			_after_change(qid)
+		elif is_active(qid) and all_objectives_done(qid):
+			if q.turn_in == "" or not state().active[qid].get("ready", false):
+				_check_ready(qid)
 
 ## complete_bundle objectives follow the character's bundle state (recomputed on every bundles_changed).
 func _refresh_bundle_objectives() -> void:
@@ -293,7 +335,7 @@ func complete(qid: String) -> void:
 	if not is_active(qid): return
 	var q := get_quest(qid)
 	state().active.erase(qid)
-	state().done[qid] = GameState.day() if GameState.world.has("time") else 1
+	state().done[qid] = int(Time.get_unix_time_from_system())     # SPEC v17: real timestamp (old saves: small day numbers)
 	var granted := _grant_rewards(q)
 	if state().tracked == qid: state().tracked = ""
 	quest_completed.emit(qid)
@@ -636,8 +678,6 @@ func _blocked_reason(qid: String) -> String:
 	var q := get_quest(qid)
 	for r in q.requires:
 		if not is_done(r): return "Finish \"%s\" first" % String(get_quest(r).get("title", r))
-	if q.min_day > 0 and GameState.world.has("time") and GameState.day() < q.min_day:
-		return "Come back on day %d" % int(q.min_day)
 	for sk in q.min_level:
 		if Skills.level(sk) < int(q.min_level[sk]): return "Reach %s level %d" % [String(sk).capitalize(), int(q.min_level[sk])]
 	var npcs := _team("NPCs")
@@ -909,7 +949,7 @@ func _sig_secret_found(...args: Array) -> void:
 ## Remembers a discovered secret (so later quests about it tick at once) and reports it.
 func discover_secret(secret_id: String) -> void:
 	if not state().secrets.has(secret_id):
-		state().secrets[secret_id] = GameState.day() if GameState.world.has("time") else 1
+		state().secrets[secret_id] = int(Time.get_unix_time_from_system())
 	report("find_secret", secret_id, 1)
 
 func has_found_secret(secret_id: String) -> bool:
@@ -1005,6 +1045,7 @@ func _process(delta: float) -> void:
 			for i in gq.objectives.size():
 				if gq.objectives[i].type == "go_home" and not objective_done(qid, i):
 					report("go_home", "any", 1)
+	_sweep_objectives()
 	if not _exact.has("build"):
 		var now := _count_my_buildings()
 		for id in now:

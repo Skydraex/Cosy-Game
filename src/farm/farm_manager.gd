@@ -283,7 +283,7 @@ func _log(pid: int, who: String, what: String, id: String, uid := "", undo := {}
 	var p := plot_data(pid)
 	var n := int(p.get("log_n", 0)) + 1
 	p["log_n"] = n
-	var e := {"n": n, "t": GameState.total_minutes(), "who": who, "what": what, "id": id, "uid": uid}
+	var e := {"n": n, "t": GameState.total_minutes(), "ut": int(Time.get_unix_time_from_system()), "who": who, "what": what, "id": id, "uid": uid}
 	if not undo.is_empty(): e["undo"] = undo
 	_apply_log.rpc(pid, e)
 
@@ -564,7 +564,8 @@ func _apply_grant(p: Dictionary) -> void:
 	if p.has("signal"):
 		var sg: Array = p.signal
 		match String(sg[0]):
-			"crop_planted": crop_planted.emit(String(sg[1]))
+			"crop_planted":
+				for _n in maxi(1, int(sg[2]) if sg.size() > 2 else 1): crop_planted.emit(String(sg[1]))
 			"crop_harvested": crop_harvested.emit(String(sg[1]), int(sg[2]))
 			"building_placed": building_placed.emit(String(sg[1]))
 
@@ -767,7 +768,8 @@ func _rq_tiles(pid: int, coords: Array, action: String, arg: String) -> void:
 				d.days = 0.0
 				_add_to(grant.remove, CropData.seed_for(arg), 1)
 				_add_to(grant.xp, "farming", CropData.XP_PLANT)
-				grant["signal"] = ["crop_planted", arg]
+				# P37: one signal per planted tile (a batch used to report only 1 to Quests / Social)
+				grant["signal"] = ["crop_planted", arg, int(grant.get("signal", ["", "", 0])[2]) + 1]
 			"water":
 				d.watered = true
 				_add_to(grant.xp, "farming", CropData.XP_WATER)
@@ -789,7 +791,8 @@ func _rq_tiles(pid: int, coords: Array, action: String, arg: String) -> void:
 					_add_to(grant.add, CropData.seed_for(crop), 1)
 				if qty > 0: _add_to(grant.add, crop, qty)
 				_add_to(grant.xp, "farming", int(c.xp))
-				grant["signal"] = ["crop_harvested", crop, qty]
+				var prev_h: Array = grant.get("signal", ["", "", 0])
+				grant["signal"] = ["crop_harvested", crop, qty + (int(prev_h[2]) if String(prev_h[1]) == crop else 0)]
 				var back := CropData.days_after_harvest(crop)
 				if back < 0:
 					d.crop = ""
