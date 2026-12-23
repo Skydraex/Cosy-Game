@@ -410,7 +410,7 @@ def starwood():
 
 
 # ---------------------------------------------------------------------------------- decorative
-def blossom_crown(a, top, clusters, seed, puff_n=6, tones=((1.0, 0.86, 0.92), (1.04, 0.95, 0.98), (0.92, 0.72, 0.82)),
+def blossom_crown(a, top, clusters, seed, puff_n=6, tones=((1.0, 0.80, 0.76), (1.0, 0.93, 0.85), (0.97, 0.70, 0.70)),
                   bark="bark_dark", bough_r=0.16):
     """Cherry-blossom crown as separate clustered clumps (AD 2026-12-23: no big flat pink plates). A bough runs from the top of
     the trunk to each cluster; each cluster is a few small puffs of small blossom cards around a small dark-pink core, in one
@@ -424,7 +424,7 @@ def blossom_crown(a, top, clusters, seed, puff_n=6, tones=((1.0, 0.86, 0.92), (1
         tone = tones[k % len(tones)]
         add_canopy(a, tuple(c), (r * 1.15, r * 1.15, r * 0.8), ["leaf_blossom"], n=puff_n, blob_r=(0.38, 0.52), seed=seed + 100 + k,
                    shell=0.55, sub=1, core=0.0, inner=0.0, density=3.4, card_scale=0.78, base_tint=tone, min_cards=14,
-                   reach=0.8)     # AD r73: outermost cards pulled in ~20 % (no loose cards flying off the edge)
+                   reach=0.62)    # AD r73/r74: outermost cards pulled in (no loose cards flying off the edge)
 
 
 def blossom():

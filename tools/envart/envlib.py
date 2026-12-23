@@ -33,7 +33,7 @@ MATS = {
     "leaf_birch": ("#A5C955", 0.9), "leaf_oak": ("#5C9C3A", 0.9), "leaf_maple": ("#B8432F", 0.9),
     "leaf_maple_b": ("#D9822F", 0.9), "leaf_elder": ("#3F7E55", 0.9), "leaf_star": ("#6a74e0", 0.6, "#5a4cff", 0.22),
     "leaf_bush": ("#5ea845", 0.9), "leaf_bush_dark": ("#3f8a45", 0.9), "leaf_willow": ("#9ccc5a", 0.9),
-    "leaf_blossom": ("#F1A6B9", 0.9), "leaf_ivy": ("#4f9a40", 0.9), "leaf_hedge": ("#4c9a48", 0.9),
+    "leaf_blossom": ("#F6B4B4", 0.9), "leaf_ivy": ("#4f9a40", 0.9), "leaf_hedge": ("#4c9a48", 0.9),
     "leafcard": ("#ffffff", 0.9), "leafcore_fir": ("#1F4A3A", 0.95), "leafcore_autumn": ("#7A4A1E", 0.95),
     "leafcore_willow": ("#44682E", 0.95), "leafcore": ("#2E5A3A", 0.95), "leafcore_birch": ("#4A6E33", 0.95),
     "leafcore_maple": ("#6E2E1E", 0.95), "leafcore_blossom": ("#C98A9E", 0.95), "leafcore_star": ("#33307A", 0.95),
