@@ -1755,3 +1755,11 @@ windmill moved north of the tailor so its sails read. Night clouds are SkyCycle'
   - Open question for you: the kit front sits only 0.3 m proud of the terrain, so parts read as slabs set into a wall. Should I push the columns out ~0.8 m and cover the gaps with more slabs?
 - `world_p78_pier_access.png` (P78): the fisher hut is re-seated so its pier stands above the lake (it had sunk). Plank steps lead from the bank up to a landing and onto the pier. The pier check walks from bank to pier end with steps of at most 0.06 m and no water samples.
 - Points of interest from v33 are now built as placeholders: folly, watchtower, river overlook, waterfall top, escarpment, bluff and crags lookouts, mill with a water wheel, roadside shrine, stables paddock, and the garden Home Gate. Frames follow. Hero pieces are requested from Props.
+
+## [review request] Props — AD r91 fixes (2026-12-23)
+`team/review/props_r91_fixes.png` (Forward+):
+- **Sailboat:** plain cream linen sail, and the frame now shows the whole boat.
+- **Spectacles case:** smooth velvet lining.
+- The brick pattern was the "cloth" surface tile in our item texture set reading as brick at keepsake scale. Both now use the smooth surface.
+- **Terrarium:** the stick-and-hexagon ferns and flowers are replaced with Lookdev's flower cards, and the moss is rounded.
+- **Large tank:** fish are bigger (0.27 m target length), shown with koi and sunscale.
