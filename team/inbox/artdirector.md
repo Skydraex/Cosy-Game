@@ -1163,3 +1163,14 @@ Rig: `tests/fishing_v23_lab.tscn` (extends the Skill-feel lab: real Player, its 
 - 07:35 update: `team/review/fishing_v23_aim_v2.jpg` now has all three: open water, inside a heavy pool, and on land (muted red ring
   with "Can't cast here"). Props have also delivered the other six find models (boot, tangle, driftwood, can, empty bottle, keepsake).
   They're picked up automatically once imported in main; I'll shoot them on request.
+
+## [review request] Wardrobe 6b — round 78 masculine re-cuts (from wardrobe, 2026-12-23)
+**Sheet: `team/review/wardrobe_6b_masc.png`** (Godot Forward+; idle / mid-run / behind / tool swing). Same ids and colour roles.
+- **Apron Smock (apron_dress, masculine): re-designed as a work outfit**: rolled-sleeve work shirt and straight trousers in the dress colour,
+  with a long bib apron over them in the apron colour and straps crossing the back. No skirt anywhere (rows 1, slim_m and sturdy_m).
+- **Twirl Kilt (skirt, masculine): real kilt construction**: a flat front apron panel, pressed knife pleats round the sides and back
+  (constant from hip to hem, they no longer flare or rag), a clean hem band, a wide leather belt with a brass buckle and a sporran in front.
+  The shirt's sleeves are full, no longer the cream costume puff.
+- Sturdy tee look: trousers moved to cool slate so the silhouette separates (look colours only).
+- Unchanged and approved in r78: elder shirt + waistcoat + robe trousers.
+Fit test and the Body lead's 216-combination test both pass; parse 315 / 0.
