@@ -41,6 +41,7 @@ global uniform float hv_caustics;      // 1 = caustics with a slight red/green/b
 varying vec3 wpos;
 varying vec3 n_spec;        // perturbed normal (view space) for glints
 varying float sparkle;      // twinkle mask for the sun path
+varying float spec_aa;      // P76: 0 = sharp glints, 1 = pixel covers many ripples / far away -> wide, dim, stable
 varying float dabs;         // elongated dab mask that breaks up the sun / moon hotspot
 
 vec4 cubic(float v) {
@@ -137,7 +138,13 @@ void fragment() {
 	vec3 nw = normalize(vec3(n2.x * ripple_strength * calm, 1.0, n2.y * ripple_strength * calm));
 	vec3 nv = normalize((VIEW_MATRIX * vec4(nw, 0.0)).xyz);
 	vec3 up_v = normalize((VIEW_MATRIX * vec4(0.0, 1.0, 0.0, 0.0)).xyz);
-	n_spec = nv;
+	// P76 specular anti-aliasing: where one pixel spans a lot of normal variation (screen-space derivative of the ripple
+	// normal) or the water is far, the glint lobe widens and dims and the normal relaxes toward flat, so sub-pixel
+	// highlights can't pop on and off as the camera moves (Toksvig-style; stable under TAA as well).
+	vec3 dn = fwidth(nw);
+	float nvar = clamp(dot(dn, dn) * 6.0, 0.0, 1.0);
+	spec_aa = clamp(nvar + smoothstep(18.0, 90.0, dist) * 0.55, 0.0, 0.92);
+	n_spec = normalize(mix(nv, up_v, spec_aa * 0.75));
 	NORMAL = up_v;                               // flat diffuse: the painted colour stays calm
 
 	// ---- what is under the surface (screen texture), bent a little by the ripples
@@ -356,12 +363,13 @@ void light() {
 	// painterly glints: a tight highlight broken up by the ripple normal, only along the sun (or moon) path
 	vec3 h = normalize(VIEW + LIGHT);
 	float nh = clamp(dot(n_spec, h), 0.0, 1.0);
-	float hot = smoothstep(0.975, 0.9985, nh);            // feathered hotspot, only ever seen through the dab mask
-	float path = pow(nh, 30.0);
+	float hot = smoothstep(0.975 - 0.06 * spec_aa, 0.9985 - 0.02 * spec_aa, nh) * (1.0 - 0.8 * spec_aa);   // feathered, AA-widened
+	float path = pow(nh, mix(30.0, 12.0, spec_aa)) * (1.0 - 0.5 * spec_aa);
 	float glow = pow(nh, 9.0);                             // wide faint sheen along the light path
 	// at night LIGHT is the moon: a pale broken path instead of a flat navy sheet
 	float moon = night * 4.5;
-	float spec = hot * dabs * 0.55 + path * (0.05 + dabs * 0.22) + path * sparkle * 1.3 + glow * 0.02;
+	float spec = hot * dabs * 0.55 + path * (0.05 + dabs * 0.22) + path * sparkle * 1.3 * (1.0 - spec_aa) + glow * 0.02;
 	spec += moon * (path * dabs * 0.9 + glow * (0.05 + dabs * 0.14) + glow * sparkle * 0.5);
+	spec = min(spec, 1.6);                                 // clamped: no single pixel can flare and strobe under TAA
 	SPECULAR_LIGHT += LIGHT_COLOR * ATTENUATION * spec * glint_amount * (1.0 - ROUGHNESS) / PI;
 }

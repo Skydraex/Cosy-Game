@@ -7,7 +7,7 @@ render_mode blend_mix, cull_disabled, depth_draw_never, shadows_disabled, ambien
 uniform vec3 water_col : source_color = vec3(0.36, 0.78, 0.80);
 uniform vec3 foam_col : source_color = vec3(0.918, 0.969, 0.949);
 uniform float night = 0.0;
-uniform float fall_speed = 1.0;
+uniform float fall_speed = 1.55;   // P75: faster, it read as a still sheet
 
 float wf_hash(vec2 p) {
 	p = fract(p * vec2(0.1031, 0.1030));
@@ -38,15 +38,19 @@ void fragment() {
 	float s1 = sheet(uv, 7.0, 1.6, sp, 0.0);                 // broad back sheet
 	float s2 = sheet(uv, 13.0, 2.4, sp * 1.35, 1.7);         // mid strands
 	float s3 = sheet(uv, 24.0, 3.6, sp * 1.8, 4.1);          // fine fast front strands
-	float foam = smoothstep(0.50, 0.78, s1) * 0.45 + smoothstep(0.52, 0.80, s2) * 0.45 + smoothstep(0.58, 0.82, s3) * 0.35;
+	float foam = smoothstep(0.50, 0.70, s1) * 0.40 + smoothstep(0.54, 0.72, s2) * 0.50 + smoothstep(0.60, 0.76, s3) * 0.45;
+	// P75 flow cues: bright travelling surges (pulses of white water running down the curtain) and dark gaps between strands
+	float surge = smoothstep(0.62, 0.9, wf_noise(vec2(uv.x * 2.5, pow(uv.y, 0.8) * 2.2 - TIME * sp * 0.9)));
+	foam = foam + surge * 0.35 * smoothstep(0.08, 0.3, uv.y);
+	float gap = smoothstep(0.35, 0.15, s3) * smoothstep(0.4, 0.2, s2);
 	// bright lip where it leaves the rock, churn where it lands (ragged, moving)
-	float lip = smoothstep(0.10, 0.0, uv.y) * 0.7;
+	float lip = smoothstep(0.10, 0.0, uv.y) * (0.6 + 0.4 * wf_noise(vec2(uv.x * 11.0 - TIME * 0.8, TIME * 1.3)));   // churning lip
 	float foot_n = wf_noise(vec2(uv.x * 9.0, TIME * 1.4));
 	float foot = smoothstep(0.78 - foot_n * 0.10, 1.0, uv.y);
 	foam = clamp(foam + lip + foot * 1.2, 0.0, 1.0);
 	float core = smoothstep(0.15, 0.75, min(uv.x, 1.0 - uv.x) * 2.0);   // opaque white-aqua heart
 	foam = clamp(foam + core * 0.22, 0.0, 1.0);
-	vec3 body = mix(water_col * 0.85, water_col, s1);
+	vec3 body = mix(water_col * 0.72, water_col, s1) * (1.0 - gap * 0.25);
 	vec3 c = mix(body, foam_col, foam);
 	// ragged soft sides
 	// broken, irregular sides: each side is eaten by its own falling noise (big tongues + small tatters), never a straight line
@@ -66,5 +70,5 @@ void fragment() {
 	EMISSION = c * (0.50 * day) + vec3(0.03, 0.05, 0.10) * night * foam;
 	ROUGHNESS = 0.45;
 	SPECULAR = 0.2;
-	ALPHA = clamp((0.52 + core * 0.26 + foam * 0.40) * edge, 0.0, 1.0);
+	ALPHA = clamp((0.46 + core * 0.24 + foam * 0.46 - gap * 0.18) * edge, 0.0, 1.0);   // gaps let the rock show through: reads as moving water
 }

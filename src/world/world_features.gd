@@ -205,6 +205,30 @@ func set_night(nf: float) -> void:
 func _y(x: float, z: float) -> float:
 	return gen.height_at(x, z)
 
+## A decorative rock whose base may not sit above the terrain: the lowest of the 5 footprint samples (centre + 4 corners)
+## caps its height, and it is sunk by a quarter of its height so it reads as bedded in. Skipped if that would bury it.
+func _seated_rock(pos: Vector3, scale: Vector3, rot: float, moss: float) -> void:
+	var hx := scale.x * 0.35
+	var hz := scale.z * 0.35
+	var ground := gen.height_at(pos.x, pos.z)
+	for o in [Vector2(hx, hz), Vector2(-hx, hz), Vector2(hx, -hz), Vector2(-hx, -hz)]:
+		ground = minf(ground, gen.height_at(pos.x + o.x, pos.z + o.y))
+	var y := minf(pos.y, ground - scale.y * 0.25)
+	if y + scale.y * 0.6 < ground:
+		return      # would be fully buried: drop it
+	_rock(Vector3(pos.x, y, pos.z), scale, rot, moss, false)
+	# P75 wet rocks: everything beside the falling water is darker, glossier and less mossy
+	var mi := get_child(get_child_count() - 1) as MeshInstance3D
+	if mi and mi.material_override is ShaderMaterial:
+		if _wet_mat == null:
+			_wet_mat = (mi.material_override as ShaderMaterial).duplicate()
+			_wet_mat.set_shader_parameter("albedo", Color(0.58, 0.6, 0.66))
+			_wet_mat.set_shader_parameter("moss_amount", 0.25)
+			_wet_mat.set_shader_parameter("roughness", 0.25)
+		mi.material_override = _wet_mat
+
+var _wet_mat: ShaderMaterial
+
 func _rock(pos: Vector3, scale: Vector3, rot: float, moss: float, collide := true) -> void:
 	var mi := MeshInstance3D.new()
 	mi.mesh = WorldMeshes.boulder(_rng.randi() % 4)
@@ -423,13 +447,15 @@ func _build_waterfall() -> void:
 	mi.material_override = _falls_mat
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(mi)
-	# rocks framing the fall + the rock face above the cave mouth (the lip the water pours over)
+	# rocks framing the fall + the rock face above the cave mouth (the lip the water pours over).
+	# Owner P75: these used fixed heights and floated once the terrain changed (800 m stretch, smoothing): every rock is now
+	# seated in the ground under it (never higher than the terrain allows), so none can hang in the air.
 	for sgn: float in [-1.0, 1.0]:
 		for k in 4:
-			_rock(Vector3(FALLS.x - 1.8 - k * 0.6, CLIFF_TOP - 1.5 - k * 3.6, FALLS.z + sgn * (width * 0.5 + 1.6)), Vector3(3.4, 4.0, 3.0), _rng.randf() * TAU, 0.7, false)
+			_seated_rock(Vector3(FALLS.x - 1.8 - k * 0.6, CLIFF_TOP - 1.5 - k * 3.6, FALLS.z + sgn * (width * 0.5 + 1.6)), Vector3(3.4, 4.0, 3.0), _rng.randf() * TAU, 0.7)
 	for k in 3:
-		_rock(Vector3(FALLS.x - 2.2, 4.6 + k * 3.0, FALLS.z), Vector3(3.2, 3.6, width + 1.0), 0.0, 0.6, false)
-	_rock(Vector3(FALLS.x - 1.6, CLIFF_TOP - 0.6, FALLS.z), Vector3(4.0, 1.4, width + 2.0), 0.0, 0.9, false)
+		_seated_rock(Vector3(FALLS.x - 2.2, 4.6 + k * 3.0, FALLS.z), Vector3(3.2, 3.6, width + 1.0), 0.0, 0.6)
+	_seated_rock(Vector3(FALLS.x - 1.6, CLIFF_TOP - 0.6, FALLS.z), Vector3(4.0, 1.4, width + 2.0), 0.0, 0.9)
 	# (mist and spray at the foot are drawn by the Water team: WorldWater._build_falls_mist)
 
 func _build_cave() -> void:
