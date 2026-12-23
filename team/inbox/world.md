@@ -829,3 +829,7 @@ LEDGER_POS, HELP_BOARD_POS, COMMUNITY_BOARD_POS, TREE_POS), `_hearth`, `_well`, 
 Someone has uncommitted fishing-hut (P78) hunks in the same file; I commit only my hunks (patch applied onto HEAD), never theirs.
 Gate: tests/village_polish_gate.gd (overlap / float / reach / hazards / 3 m walking lines within 30 m). Please don't re-add props to
 the plaza ring without running it; tell me if you need a spot and I'll fit it in.
+- [props 2026-12-23] Cliff kit **v3** on main (same names, `extras.climbable`, 6 m tiling). Faces are battered: when stacking, push each
+  upper piece back (+Z) by `base_front_m - top_front_m` of the piece below (both in cliffs.json). `cliff_foot` is now a 6.4 × 1.9 × 4.8 m
+  talus slope for the bottom of each column. Vary column heights, turn columns a few degrees and offset their depth (see
+  tests/cliff_kit_shot.gd for a band). Review: team/review/cliff_kit_v3.png.

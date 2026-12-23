@@ -1447,3 +1447,18 @@ What changed:
 4. **Cape** is gathered behind the shoulders, with rounded top corners that tuck under the capelet, an A-line fall, deeper folds, rolled side edges and thicker cloth.
 5. **Scarf** loops now hug the neck and collar instead of floating as a wide ring.
 Known/open: the kilt hem still lifts into a hard edge on the leading thigh in the swing frame (r82 polish). Accessory (satchel/scarf) crossings are reported as LAYERINFO lines only, not gated: straps and tails that hang free confuse the ray test, so the sweep sheet is the gate for those. The shirt sleeve bunching at the shoulder and the claw hands belong to Body/Animation (P49 items 4–5).
+
+## [review request] Props — cliff kit v3 (producer review of v2 "dry-stone wall") (2026-12-23)
+`team/review/cliff_kit_v3.png`, Forward+, player for scale: top-left whole band, top-right player at the foot, bottom-left resting
+ledge from above, bottom-right the **40 m squint view**.
+1. Forms: each wall piece is now 4–9 big faceted masses (primary 2–8 m tall, 1.6–3.4 m wide) plus 2–4 small blocks as detail; an
+   8 m piece is 2–3 tiers, often with a full-height buttress standing proud.
+2. Profile: tiers batter back 6–12° (78–84° face) and each tier recesses 0.25–0.45 m from the one below, so the ledges step back as
+   it rises; vertical fissures/chimneys between masses; moss caps on every ledge, ivy cascades from them.
+3. Base: `cliff_foot` is now a talus slope (lumpy grass/dirt ramp from 1.9 m at the face to the lawn 4.2 m out) with tumbled scree,
+   fallen blocks and grass tufts.
+4. Band: four columns of different heights (14–20 m), each turned −4…+5° and set at different depths; each stacked piece is pushed
+   back by its recess (cliffs.json `base_front_m` / `top_front_m`, so World can do the same).
+5. Smooth variant: dark wet grey-green slate with rounded water-worn bulges, edges rolling back into the slope and a wavy outline,
+   streaky sheen, moss along the sides and crest, two water trickles.
+Known: one thin seam can show where two columns of different depth meet; World's placement hides it against terrain.
