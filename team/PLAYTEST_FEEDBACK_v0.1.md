@@ -72,3 +72,6 @@ Owner decision on water (19:43): water is NOT off limits and swimming should be 
 - **P43: higher-tier trees are all clumped in one area.** Spread them across the world, rarer (SPEC v20).
 - **P44: uneven, bumpy terrain.** For example, the soil path leading out of the village. The terrain should be smooth except at cliffs and rocks, and ready for mounts later (SPEC v20).
 - **P45 (SPEC v21):** gathering uses left-click with the equipped tool and no "Press E" prompts. Hits must physically connect, so misses are possible. Hunting near-miss leniency. Loot rolls are individual, and party loot is duplicated.
+- **P46: NPC speech bubbles clip into ceilings indoors.** The bubble goes half through the ceiling and can't be read. Bubbles must always be readable: draw them on top (no depth test) and clamp them to the screen, or keep them under the ceiling indoors.
+- **P47: a coat rack blocked the tavern doorway.** It seems fixed now, but add a test so no prop ever obstructs a doorway.
+- **P48: building geometry.** Wall pieces clip through doors on villagers' houses, and one building has a fully open barn door with a solid wall behind it. Doors must open onto real openings, with no wall through the door frame.
