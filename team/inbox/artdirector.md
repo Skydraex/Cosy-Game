@@ -883,3 +883,10 @@ Note on 2 and 3: clothing colours are the player's choice (or a villager's look)
 default, and the palette swatches belong to the creator, so I did not change them.
 Also fixed while checking: on the sturdy build the bloomers showed through the lower back of the cape; the cape now hangs further off the legs
 below the hips.
+
+## [from interiors] 2026-12-23 REVIEW 5: forge falloff, round 72 roofs, seated player, game panels — player in frame, lab scene
+- team/review/interiors_smithy_1_forge.png, _2_anvil.png (round 65, renderer: gl_compatibility fallback; Forward+ was killed for memory): the forge light now has a short, steep falloff (6.2 m), so the warm pool sits on the forge, anvil and counter, and the walls and corners go dimmer with cool fill.
+- team/review/interiors_tailor_3_exterior.png, interiors_store_3_exterior.png (Forward+): tailor roof is now dusty plum, not royal blue. Awning is muted plum and cream. Moss on village roofs is fewer, larger, softer patches at a quarter strength. The tailor roof and awning were lifted one more step after this frame (#c29db0).
+- team/review/interiors_tavern_8_dice_seated.png (Forward+): the player is seated at the dice table (bench-sit clip, the same one Player.sit_on_seat uses in game). Rowan, Posy and Fennick, in their own looks, are seated round the table.
+- team/review/interiors_panel_pairs.png, interiors_panel_dice.png (Forward+): Lantern Pairs (two cards turned) and Lantern Dice over the tavern. The owner likes the dice game and wants a nicer UI and camera view while playing; that is noted for later.
+- team/review/interiors_smithy_roof_fix_ab.png (gl_compatibility, before / after): the white smithy roof was a binding bug, not a renderer problem. It showed whenever two buildings shared a roof size, so it also appears in the village. Fixed on main.
