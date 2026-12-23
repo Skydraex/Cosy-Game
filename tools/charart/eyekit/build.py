@@ -156,6 +156,13 @@ def build_kit(build="soft", iris="green", skin=(0.82, 0.44, 0.31), hair=(0.125, 
                 dr = np.linalg.norm(co_def - F.C, axis=1) / F.R
                 wi = np.maximum(wi, FK.sstep(1.14, 1.28, dr) * (1 - FK.sstep(1.9, 2.4, dr)) * (co_def[:, 1] < F.C[1] + 0.01))
             co_def = FK.taubin(co_def, FK.edges_of(faces), np.clip(wi * f["orbit_iron"], 0, 0.9), 40)
+    if any(f.get(k_, 0.0) > 0 for k_ in ("brow_ridge", "adams_apple", "chin_flat", "jaw_line")):
+        co_def = co_def + FK.masc_post_delta(co_def, L)
+        # masculine (AD r82 #7): iron the side/back of the neck between the jaw and the seam band (slim_m showed a fold behind the jaw)
+        nz_ = float(nz(np.array([0.0, 0.0, neck_z]))[2])
+        wn_ = FK.sstep(nz_ + 0.03, nz_ + 0.05, co_def[:, 2]) * FK.sstep(L["mouth"][2] - 0.045, L["mouth"][2] - 0.065, co_def[:, 2])
+        wn_ *= FK.sstep(hy[1] - 0.045, hy[1] - 0.015, co_def[:, 1])          # behind the jaw angle / sides; the throat front keeps the Adam's apple
+        co_def = FK.taubin(co_def, FK.edges_of(faces), np.clip(wn_ * 0.85, 0, 0.9), 40)
     # scalp: exactly the cached cranium (after the occiput trim), 1.5 mm inside it, so no hair / hat kit shows skin through
     wfin = (FK.sstep(ez_c + 0.050, ez_c + 0.082, co_c[:, 2]) * fd["w"])[:, None]
     cdir = cran_ref - np.array([0.0, hy[1], eyez0 + 0.02])

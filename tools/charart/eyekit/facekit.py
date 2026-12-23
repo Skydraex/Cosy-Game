@@ -71,24 +71,24 @@ PRESETS = {
     # SPEC v25 masculine faces (Face Artist, AD round 77; FACE_BRIEF 2.1 male column): MakeHuman male source head (cleanhead
     # FACE_SOURCES), narrower lidded eyes (no wing, short lashes, no lower lashes), lower flatter thicker brows, wider nose,
     # wider mouth with thinner flush lips, squarer jaw and stronger chin, slightly fuller neck. Same keys / slots / bones.
-    "masc": dict(eye=dict(iris=30.5, Hu=13.5, Hl=26.5, b_in=0.0, b_out=1.5, A_in=42.5, A_out=43.5, half_ipd=0.0470),
-                 face=dict(WH=0.70, face_w=1.05, cheeks=0.0020, chin_taper=0.0, chin_fwd=0.0060, jaw_fill=0.0035, chin_fill=0.0035,
-                           jaw_corner=0.0035, neck=0.95, ear=0.86, orbit_iron=0.85, lid_tuck=1.0, skull_clamp=1.0,
-                           nose_proj=0.97, nose_w=0.96, nose_turn=5.0, nose_tip_r=0.0058, nose_smooth=0.40,
+    "masc": dict(eye=dict(iris=29.0, Hu=11.8, Hl=24.2, b_in=0.0, b_out=1.0, A_in=42.0, A_out=43.0, half_ipd=0.0470),
+                 face=dict(WH=0.70, face_w=1.05, cheeks=0.0020, chin_taper=0.0, chin_fwd=0.0075, jaw_fill=0.0040, chin_fill=0.0055,
+                           jaw_corner=0.0065, chin_flat=0.0028, jaw_line=0.0035, brow_ridge=0.0030, adams_apple=0.0024, neck=1.03, ear=0.86, orbit_iron=0.85, lid_tuck=1.0, skull_clamp=1.0,
+                           nose_proj=1.0, nose_w=1.03, nose_turn=3.0, nose_tip_r=0.0064, nose_smooth=0.40, nose_up=-0.0030,
                            mouth_w=1.30, lip_keep=0.62, upper_v=0.92, lower_v=1.0, upper_back=0.0034, lower_back=0.0020,
                            corners=0.0012, smile_curve=0.0026, muzzle_back=0.0032, lip_up=4.3, lip_lo=5.4,
                            lash_len=0.60, lash_out=0.40, liner_wing=0.0, liner_w=0.70, lower_lash=0.25, tex="_m"),
-                 brow=dict(x0=-0.80, x1=1.18, z_in=0.82, z_peak=0.99, z_tail=0.85, peak_t=0.60, w_in=0.64, w_tail=0.26)),
+                 brow=dict(x0=-0.80, x1=1.18, z_in=0.79, z_peak=0.96, z_tail=0.82, peak_t=0.60, w_in=0.64, w_tail=0.26)),
     # elder masculine: the same, plus soft age cues (heavier upper lid, cheeks a little lower and softer, brow tail drooping and
     # bushier, a touch longer nose); smile lines are painted by the facestyle layer (age_lines), never modelled as creases
-    "masc_elder": dict(eye=dict(iris=29.5, Hu=12.5, Hl=24.5, b_in=0.0, b_out=0.0, A_in=41.5, A_out=42.5, half_ipd=0.0460),
+    "masc_elder": dict(eye=dict(iris=28.0, Hu=10.6, Hl=23.0, b_in=0.0, b_out=-2.0, pu=0.80, A_in=41.0, A_out=42.0, half_ipd=0.0460),
                        face=dict(WH=0.70, face_w=1.05, cheeks=0.0030, cheek_drop=0.008, chin_taper=0.03, chin_fwd=0.0035,
-                                 jaw_fill=0.0030, chin_fill=0.0030, jaw_corner=0.0030, neck=0.97, ear=0.92, orbit_iron=0.85, lid_tuck=1.0, skull_clamp=1.0,
-                                 nose_proj=0.98, nose_w=0.97, nose_turn=3.0, nose_tip_r=0.0060, nose_smooth=0.40, nose_up=-0.0015,
+                                 jaw_fill=0.0030, chin_fill=0.0035, jaw_corner=0.0030, chin_flat=0.0010, jaw_line=0.0010, brow_ridge=0.0018, adams_apple=0.0015, neck=1.02, ear=0.92, orbit_iron=0.85, lid_tuck=1.0, skull_clamp=1.0,
+                                 nose_proj=1.0, nose_w=1.03, nose_turn=2.0, nose_tip_r=0.0064, nose_smooth=0.40, nose_up=-0.0035,
                                  mouth_w=1.34, lip_keep=0.50, upper_v=0.80, lower_v=0.92, upper_back=0.0036, lower_back=0.0022,
                                  corners=0.0013, smile_curve=0.0030, muzzle_back=0.0030, lip_up=4.0, lip_lo=5.1,
                                  lash_len=0.38, lash_out=0.30, liner_wing=0.0, liner_w=0.65, lower_lash=0.2, tex="_m"),
-                       brow=dict(x0=-0.80, x1=1.20, z_in=0.82, z_peak=0.98, z_tail=0.80, peak_t=0.52, w_in=0.76, w_tail=0.34)),
+                       brow=dict(x0=-0.80, x1=1.20, z_in=0.79, z_peak=0.95, z_tail=0.76, peak_t=0.50, w_in=0.76, w_tail=0.34)),
 }
 
 
@@ -1168,6 +1168,38 @@ def cheek_delta(co, L, f=None):
             wj = np.exp(-np.sum(((co - jc) / np.array([0.030, 0.034, 0.022])) ** 2, axis=1))
             d[:, 0] += sx * f["jaw_corner"] * wj * (np.sign(co[:, 0]) == sx)
             d[:, 2] -= 0.35 * f["jaw_corner"] * wj * (np.sign(co[:, 0]) == sx)
+    return d
+
+
+def masc_post_delta(co, L, f=None):
+    """Masculine shaping applied AFTER the smoothing passes (Face Artist, AD round 82), so these soft forms survive: forward brow
+    mass, Adam's apple, flat square chin front, jaw-to-neck turn."""
+    f = f or FACE
+    eyez = L["eyes"]["Left"][2]
+    mo = L["mouth"]
+    hc = L["head"]
+    d = np.zeros_like(co)
+    if f.get("brow_ridge", 0.0) > 0:
+        # masculine: a soft forward brow mass over both eyes (one smooth band, no ridge line); the brow strips ray-cast onto it
+        zc = eyez + 0.022
+        wbr = np.exp(-((co[:, 0] / 0.052) ** 4 + ((co[:, 2] - zc) / 0.011) ** 2)) * sstep(hc[1] - 0.05, hc[1] - 0.08, co[:, 1])
+        d[:, 1] -= f["brow_ridge"] * wbr
+    if f.get("adams_apple", 0.0) > 0:
+        # masculine: soft Adam's apple on the neck front (above the neck-seam band)
+        wa = np.exp(-((co[:, 0] / 0.011) ** 2 + ((co[:, 2] - (mo[2] - 0.066)) / 0.011) ** 2)) * sstep(hc[1] - 0.02, hc[1] - 0.05, co[:, 1])
+        d[:, 1] -= f["adams_apple"] * wa
+    if f.get("chin_flat", 0.0) > 0:
+        # masculine: flatter, squarer chin front (the chin's side columns come forward to the centre's plane)
+        cz = mo[2] - 0.040
+        wcf = np.exp(-(((np.abs(co[:, 0]) - 0.016) / 0.010) ** 2 + ((co[:, 2] - cz) / 0.016) ** 2)) * sstep(hc[1] - 0.05, hc[1] - 0.09, co[:, 1])
+        d[:, 1] -= f["chin_flat"] * wcf
+    if f.get("jaw_line", 0.0) > 0:
+        # masculine: a defined jaw-to-neck turn - the soft tissue under the jaw line moves up / in, so the jaw edge reads in 3/4
+        for sx in (1, -1):
+            jl = np.array([sx * 0.045, hc[1] - 0.030, mo[2] - 0.062])
+            wl = np.exp(-np.sum(((co - jl) / np.array([0.030, 0.030, 0.010])) ** 2, axis=1)) * (np.sign(co[:, 0]) == sx)
+            d[:, 2] += f["jaw_line"] * wl
+            d[:, 0] -= sx * 0.6 * f["jaw_line"] * wl
     return d
 
 
