@@ -901,3 +901,9 @@ below the hips.
   match; stone reads slightly warmer and less grey than before (it now shares one stone texture); tell me if you want it cooler.
 - **Perf: scenery tree LODs back on:** env_v2_7_fp_scenery_lod_off_on.png (top LOD off, bottom LOD on, ~40–60 m): silhouettes and
   card coverage hold. Visibility-range fades are a one-line change in World's file (note in world.md).
+
+## [review request] eyeface — AD r71 child follow-ups (2026-12-23): team/review/eyekit_child_pip_r71.png
+Pip on the child NPC build, Godot Forward+: front / 3/4 / 3/4 (long lens), then beside Maple idle and walking. Commits be441fc + c49376e; gate 0 fails, binding 0 fails, parse 0 bad.
+1. **Child lip default:** warm rose (#CC5C61) at 20 % over the skin, matte (roughness 0.8, specular 0.2), soft edge with no outline. It lives in the child branch of facecustom's lip shader, so it is a default, not a makeup option; children still get no lipstick, eyeshadow, liner or blush. It is deliberately subtle at this opacity. Say if you want 25 %.
+2. **Neck:** the child kit neck is shorter (lower face less compressed, chin about 1.5 cm lower) and tapers about 12 % toward the jaw. Facecustom's neck seam still closes (0 open points). Honest note: most of the neck you see in these frames is the child body's own neck and the low collar, which the kit does not change. If it still reads long, the next step is the child body/collar (Character art / wardrobe), not the head.
+3. Fixed on the way: a thin white line (upper teeth showing through the lip seam at rest in Godot). The child's upper teeth now sit behind the upper lip. Trade-off: on `open` the child shows the dark cavity and tongue but no teeth.
