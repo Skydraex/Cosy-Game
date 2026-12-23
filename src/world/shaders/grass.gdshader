@@ -9,6 +9,7 @@ uniform float wind_mul = 1.0;   // driven by weather
 uniform float wind_strength = 0.22;
 uniform float fade_start = 100000.0;   // near mat: blades shrink to nothing between fade_start and fade_start + fade_len
 uniform float fade_len = 6.0;
+uniform float near_hide = 0.0;     // far tufts: shrink to nothing inside this radius (the fine near mat covers it)
 
 varying vec3 origin;
 varying float hgt;
@@ -18,7 +19,8 @@ void vertex() {
 	origin = MODEL_MATRIX[3].xyz;
 	hgt = UV.y;
 	cust = INSTANCE_CUSTOM;
-	VERTEX *= 1.0 - smoothstep(fade_start, fade_start + fade_len, distance(CAMERA_POSITION_WORLD.xz, origin.xz));
+	float cd = distance(CAMERA_POSITION_WORLD.xz, origin.xz);
+	VERTEX *= (1.0 - smoothstep(fade_start, fade_start + fade_len, cd)) * (near_hide > 0.0 ? smoothstep(near_hide - 4.0, near_hide + 2.0, cd) : 1.0);
 	vec2 w = hv_wind(origin.xz, TIME) * wind_mul * wind_strength * hgt * hgt;
 	vec3 off = vec3(w.x, -length(w) * 0.25, w.y);
 	VERTEX += inverse(mat3(MODEL_MATRIX)) * off;
@@ -28,7 +30,7 @@ void vertex() {
 void fragment() {
 	vec3 base = hv_grass_color(origin.xz, cust.r, cust.g) * 1.08;
 	vec3 tip = base * vec3(1.08, 1.16, 0.9) + vec3(0.02, 0.05, 0.0);   // greener, less yellow-white at the tips
-	vec3 col = mix(base * 0.86, tip, smoothstep(0.0, 1.0, hgt));   // roots sit close to the ground colour (no dark stubble)
+	vec3 col = mix(base * 0.66, tip, smoothstep(0.0, 1.0, hgt));   // roots sit close to the ground colour (no dark stubble)
 	col *= 0.9 + cust.b * 0.2;
 	ALBEDO = col;
 	ROUGHNESS = 0.9;

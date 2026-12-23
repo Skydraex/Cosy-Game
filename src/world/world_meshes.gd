@@ -69,6 +69,55 @@ static func grass_clump() -> ArrayMesh:
 	_cache["grass_clump"] = m
 	return m
 
+## Fine near-camera grass (AD r77): 6 thin curved blades, 2-3.5 cm wide, 12-30 cm tall, 3 triangles each.
+static func grass_fine() -> ArrayMesh:
+	if _cache.has("grass_fine"):
+		return _cache["grass_fine"]
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 5203
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for b in 6:
+		var a := TAU * b / 6.0 + rng.randf_range(-0.4, 0.4)
+		var r := rng.randf_range(0.0, 0.09)
+		var base := Vector3(cos(a) * r, 0, sin(a) * r)
+		var h := rng.randf_range(0.12, 0.3)
+		var w := rng.randf_range(0.01, 0.0175)
+		var face := a + PI * 0.5 + rng.randf_range(-0.8, 0.8)
+		var side := Vector3(cos(face), 0, sin(face)) * w
+		var lean := Vector3(cos(a), 0, sin(a)) * rng.randf_range(0.03, 0.1)
+		var ml := base - side * 0.8 + Vector3(0, h * 0.55, 0) + lean * 0.3
+		var mr := base + side * 0.8 + Vector3(0, h * 0.55, 0) + lean * 0.3
+		var tip := base + Vector3(0, h, 0) + lean
+		_tri(st, base - side, base + side, mr, 0.0, 0.0, 0.55)
+		_tri(st, base - side, mr, ml, 0.0, 0.55, 0.55)
+		_tri(st, ml, mr, tip, 0.55, 0.55, 1.0)
+	var m := st.commit()
+	_cache["grass_fine"] = m
+	return m
+
+## Clover sprigs: 4 short stems, each with three round leaflets (hexagon fans) about 6-9 cm up.
+static func clover() -> ArrayMesh:
+	if _cache.has("clover"):
+		return _cache["clover"]
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 911
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for k in 4:
+		var c := Vector3(rng.randf_range(-0.07, 0.07), rng.randf_range(0.05, 0.09), rng.randf_range(-0.07, 0.07))
+		for leaf in 3:
+			var la := TAU * leaf / 3.0 + rng.randf()
+			var lc := c + Vector3(cos(la), 0, sin(la)) * 0.022
+			var rr := 0.02
+			for e in 6:
+				var a0 := TAU * e / 6.0
+				var a1 := TAU * (e + 1) / 6.0
+				_tri(st, lc, lc + Vector3(cos(a0), 0.004, sin(a0)) * rr, lc + Vector3(cos(a1), 0.004, sin(a1)) * rr, 0.45, 0.45, 0.45)
+	var m := st.commit()
+	_cache["clover"] = m
+	return m
+
 static func _tri(st: SurfaceTool, a: Vector3, b: Vector3, c: Vector3, ua: float, ub: float, uc: float) -> void:
 	for v in [[a, ua], [b, ub], [c, uc]]:
 		st.set_normal(Vector3.UP)

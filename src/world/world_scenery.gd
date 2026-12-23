@@ -1202,6 +1202,7 @@ func _foliage_ground_ok(x: float, z: float) -> bool:
 func _build_foliage() -> void:
 	_grass_mat = ShaderMaterial.new()
 	_grass_mat.shader = GRASS_SHADER
+	_grass_mat.set_shader_parameter("near_hide", 19.0)      # the fine near mat (world_grass.gd) takes over inside ~19 m
 	_bush_material()
 	var grass := WorldMeshes.grass_tuft()
 	var fl := WorldMeshes.flower()
