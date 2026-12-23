@@ -123,6 +123,8 @@ static func _run_set(tree: SceneTree, set_name: String, last: bool) -> void:
 		return
 	if OS.get_environment("ENVART_NOLOD") == "1":
 		root.mesh_lod_threshold = 0.0     # "before" frames for the LOD comparison
+	if OS.get_environment("ENVART_LODTHRESH") != "":
+		root.mesh_lod_threshold = float(OS.get_environment("ENVART_LODTHRESH"))   # force coarse LODs (P80 audit)
 	var files := _set_files(set_name)
 	if OS.get_environment("ENVART_HERO") == "1" or set_name.begins_with("hero_"):
 		await _hero_shots(tree, stage, files, raw)
