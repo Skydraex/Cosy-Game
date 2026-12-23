@@ -67,29 +67,34 @@ func _piece(name: String, pos: Vector3, yaw := 0.0) -> Node3D:
 	return n
 
 func _build() -> void:
-	# an 18 m band: 8 + 6 + 4, three columns wide (18 m), cap on top; walls face -Z, so the camera sits at -Z
-	var stacks := [["cliff_wall_8a", "cliff_wall_6", "cliff_wall_4"], ["cliff_wall_8b", "cliff_wall_6", "cliff_wall_4"], ["cliff_wall_8a", "cliff_wall_4", "cliff_wall_6"]]
+	# a band of 4 columns with different heights, depths and slight turns (no two line up); each piece above another is pushed
+	# back by (base_front_m - top_front_m of the piece below) from cliffs.json so the ledges recess as the cliff rises
+	var meta: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(DIR + "cliffs.json")).pieces
 	var hs := {"cliff_wall_4": 4.0, "cliff_wall_6": 6.0, "cliff_wall_8a": 8.0, "cliff_wall_8b": 8.0}
-	for c in 3:
+	var cols := [[["cliff_wall_8a", "cliff_wall_6", "cliff_wall_4"], -9.0, 0.3, -4.0], [["cliff_wall_8b", "cliff_wall_8a"], -3.0, -0.4, 3.0],
+		[["cliff_wall_6", "cliff_wall_8b", "cliff_wall_6"], 3.0, 0.5, -2.5], [["cliff_wall_8a", "cliff_wall_4"], 9.0, -0.2, 5.0]]
+	for col in cols:
 		var y := 0.0
-		for nm in stacks[c]:
-			_piece(nm, Vector3(-6.0 + c * 6.0, y, 0.0))
+		var z: float = col[2]
+		var prev := ""
+		for nm in col[0]:
+			if prev != "":
+				z += float(meta[prev].base_front_m) - float(meta[prev].top_front_m)
+			_piece(nm, Vector3(col[1], y, z), col[3])
 			y += float(hs[nm])
-		_piece("cliff_cap", Vector3(-6.0 + c * 6.0, y, 0.0))
-	_piece("cliff_corner_out_8", Vector3(10.5, 0.0, -1.5))
-	_piece("cliff_corner_out_8", Vector3(10.5, 8.0, -1.5))
-	for c in 3:
-		_piece("cliff_foot", Vector3(-6.0 + c * 6.0, 0.0, 0.0))      # battered foot at the bottom of each column
-	_piece("cliff_ledge", Vector3(-1.5, 8.0, -2.0))        # resting ledge on the 8 m course
-	_piece("cliff_boulder", Vector3(-4.0, 0.0, -5.4), 25.0)
-	_piece("cliff_scree", Vector3(5.0, 0.0, -4.0))
-	_piece("cliff_wall_smooth_6", Vector3(-16.5, 0.0, 0.0))
-	_piece("cliff_wall_smooth_6", Vector3(-16.5, 6.0, 0.0))
-	_piece("cliff_corner_in_8", Vector3(-11.0, 0.0, 1.5), 0.0)
+			prev = nm
+		z += float(meta[prev].base_front_m) - float(meta[prev].top_front_m)
+		_piece("cliff_cap", Vector3(col[1], y, z + 0.8), col[3])
+		_piece("cliff_foot", Vector3(col[1], 0.0, col[2]), col[3])
+	_piece("cliff_corner_out_8", Vector3(13.3, 0.0, -1.2), 4.0)
+	_piece("cliff_ledge", Vector3(-3.0, 8.0, -2.4 + 1.0))
+	_piece("cliff_boulder", Vector3(-6.0, 0.0, -7.6), 25.0)
+	_piece("cliff_wall_smooth_6", Vector3(-17.5, 0.0, 0.0), 6.0)
+	_piece("cliff_corner_in_8", Vector3(-13.6, 0.0, 1.5), 0.0)
 	# the player, 1.86 m, at the foot of the climb
 	if ClassDB.class_exists("CharacterModel") or ResourceLoader.exists("res://src/player/character_model.gd"):
 		var cm: Node3D = load("res://src/player/character_model.gd").new()
-		cm.position = Vector3(1.6, 0.0, -4.9)
+		cm.position = Vector3(0.5, 0.0, -7.2)
 		cm.rotation.y = 0.0
 		root.add_child(cm)
 		if cm.has_method("play"): cm.play("Idle", true)
@@ -119,6 +124,7 @@ func _look(from: Vector3, to: Vector3, path: String) -> void:
 
 func _shots() -> void:
 	await get_tree().create_timer(1.5).timeout
-	await _look(Vector3(4.0, 7.0, -34.0), Vector3(-2.0, 9.0, 0.0), "/tmp/cliff_kit_a.png")        # whole band + smooth variant
-	await _look(Vector3(4.2, 1.9, -11.5), Vector3(0.5, 4.0, -1.5), "/tmp/cliff_kit_b.png")         # player at the foot, holds up close
-	await _look(Vector3(1.5, 11.0, -8.0), Vector3(-1.5, 8.3, -1.8), "/tmp/cliff_kit_c.png")       # resting ledge from above
+	await _look(Vector3(4.0, 7.0, -36.0), Vector3(-1.0, 9.0, 0.0), "/tmp/cliff_kit_a.png")        # whole band + smooth variant
+	await _look(Vector3(3.5, 2.0, -14.5), Vector3(-0.5, 4.5, -2.0), "/tmp/cliff_kit_b.png")         # player at the foot, holds up close
+	await _look(Vector3(0.0, 11.5, -9.0), Vector3(-2.5, 8.3, -1.5), "/tmp/cliff_kit_c.png")
+	await _look(Vector3(8.0, 9.0, -48.0), Vector3(0.0, 9.0, 0.0), "/tmp/cliff_kit_d.png")         # 40 m squint view       # resting ledge from above
