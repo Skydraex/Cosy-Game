@@ -61,7 +61,7 @@ func _build() -> void:
 	_preview = UiCharacterPreview.new()
 	_preview.name = "Preview"
 	_preview.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	_preview.custom_minimum_size = Vector2(260, 320)
+	_preview.custom_minimum_size = Vector2(240, 220)
 	c.add_child(_preview)
 	# right: Social's profile view (bio, gallery, report)
 	if ResourceLoader.exists(VIEW_PATH):
@@ -70,8 +70,14 @@ func _build() -> void:
 			_view = sc.new()
 			_view.name = "ProfileView"
 			_view.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-			_view.size_flags_vertical = Control.SIZE_EXPAND_FILL
-			cols.add_child(_view)
+			# scrolls instead of making the window taller than a 1280x720 (UI scale 125 %) screen (P41)
+			var scr := ScrollContainer.new()
+			scr.name = "ProfileScroll"
+			scr.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+			scr.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			scr.custom_minimum_size = Vector2(420, 0)
+			cols.add_child(scr)
+			scr.add_child(_view)
 			if _view.has_signal("gallery_requested"):
 				_view.gallery_requested.connect(func(o): Events.open_panel.emit("gallery", {"owner": o}))
 			if _view.has_signal("report_requested"):
