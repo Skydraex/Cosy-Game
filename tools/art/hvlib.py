@@ -56,7 +56,8 @@ PAL = {
     "red_paint": ("#e04a3a", "#b8322a"), "blue_paint": ("#4a8ae0", "#2f62b0"), "green_paint": ("#5ab05a", "#3a8a3e"),
     # gems/crystals with a clear root-to-tip gradient (light core/tip, saturated root)
     "bug_leg": ("#5e4636", "#3f2e24"), "wing_dot": ("#f2f6ff", "#d9e3f4"), "fin_moon": ("#e4d8ff", "#a993e8"),
-    "fish_iris": ("#f2c86a", "#d89a3a"), "pearl": ("#f4f0e6", "#c9c4d6"), "fin_koi": ("#ffb08a", "#f07a4a"),
+    "sea_glass": ("#bfe6d2", "#7fbfa4"), "cork": ("#d9b27a", "#a8794a"), "thread_red": ("#e0474c", "#b02e36"),
+    "pond_weed": ("#7fa84a", "#4f7a30"), "chest_oak": ("#a8774a", "#7a5230"), "fish_iris": ("#f2c86a", "#d89a3a"), "pearl": ("#f4f0e6", "#c9c4d6"), "fin_koi": ("#ffb08a", "#f07a4a"),
     "strawberry_seed": ("#f6c9a0", "#e89a7a"),
     "crystal_g": ("#d9f6ff", "#4f9fdc"), "crystal_pink_g": ("#ffd0ec", "#cf5aa8"), "crystal_purple_g": ("#dcc4ff", "#7446c8"),
     "starsteel_g": ("#cfc8ff", "#4f48c4"), "garnet_g": ("#ff8fa3", "#9c1f3a"), "topaz_g": ("#ffe08a", "#d67f22"),
@@ -716,7 +717,7 @@ def part_uvs(bm, surf):
 
 FINISH = {  # finish -> (metallic, roughness multiplier, emission strength)
     "matte": (0.0, 1.0, 0.0), "metal": (0.75, 0.8, 0.0), "gloss": (0.0, 0.55, 0.0),
-    "shine": (0.0, 0.45, 0.3), "glow": (0.0, 0.8, 3.0),
+    "shine": (0.0, 0.45, 0.3), "glow": (0.0, 0.8, 3.0), "glass": (0.0, 0.35, 0.0),
 }
 
 
@@ -767,6 +768,14 @@ def surface_material(surf, finish, col):
     nt.links.new(sep.outputs["Green"], bsdf.inputs["Roughness"])
     bsdf.inputs["Metallic"].default_value = metal
     bsdf.inputs["Specular IOR Level"].default_value = 0.35 if finish in ("gloss", "shine", "metal") else 0.2
+    if finish == "glass":    # see-through frosted glass: glTF alphaMode BLEND (Godot imports it as transparent)
+        bsdf.inputs["Alpha"].default_value = 0.42
+        for attr, val in (("blend_method", "BLEND"), ("surface_render_method", "BLENDED")):
+            if hasattr(m, attr):
+                try:
+                    setattr(m, attr, val)
+                except Exception:
+                    pass
     if emis:
         c = _lin(PAL[col][1] if col.endswith("_g") else PAL[col][0])   # gradient gems glow in their deep colour (faint inner glow)
         bsdf.inputs["Emission Color"].default_value = (c[0], c[1], c[2], 1.0)

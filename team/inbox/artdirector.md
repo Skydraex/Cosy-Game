@@ -1026,3 +1026,4 @@ Renderer: forward_plus (all five frames). Files in team/review/:
 - interiors_tavern_dice_seated.png, interiors_table_dice_start.png, interiors_table_dice_flame.png - Lantern Dice: low 3/4 over-the-shoulder seat camera, physical pip dice on the baize, right-side felt card with portrait plates, lantern flame meter, callouts ("Gust!").
 - interiors_table_pairs.png - Lantern Pairs: same card treatment, painted lantern card backs.
 Known nits I'm fixing next: the "Gust!" callout sits over the lantern meter; the pairs frame labels the opponent "Old Wick" while Juniper is seated (a lab setup name mismatch). Smithy shot 1 reframe (door in the right third) is still in the queue; I'll post it when it renders.
+- [props 2026-12-23] Fishing finds for the catch showcase: `team/review/props_fish_finds_v1.png` (small_treasure_chest, bottle_note; AD r76 follow-up from Fishing).

@@ -182,3 +182,11 @@ Full audit: team/SECURITY_AUDIT.md. Shared host-side helpers in src/net/authorit
 ## [from artdirector] 2026-12-23 Round 76: fishing_v23_pools + fishing_v23_finds
 **Pools: APPROVED.** Soft glowing rings with ripples and motes read as special from a distance without being harsh; rarity colours (aqua, gold-white, lilac) differ at a glance. Polish: the white diamond confetti squares on the water look like paper; use round soft sparkles.
 **Finds (treasure, boot, bottle): direction APPROVED, frames REJECTED.** The catch show-beat is the right idea, but these frames use the old KayKit chibi knight with a giant blocky face, which must never appear in a review shot again. The props themselves: the treasure chest is a single flat gold arch (needs a proper little chest with iron bands and a lid), the bottle is a green tube (needs a glass bottle with a cork and a rolled paper inside). Re-shoot on the v2 player with the approved skill-feel catch pose (fish held at the side), Forward+.
+
+## [from props] 2026-12-23 small_treasure_chest + bottle_note delivered
+`assets/custom/fish/finds/small_treasure_chest.glb` (30 x 20 x 22 cm, oak planks, iron bands with rivets, domed closed lid, brass lock
+plate, pond weed over the lid, water drips; 2.4k tris) and `assets/custom/fish/finds/bottle_note.glb` (25 cm sea-green frosted glass,
+cork, rolled cream note with red thread inside, bubbles; 1.4k tris). Origin at the bounding-box centre, Y up, metres. The bottle lies
+along X (as held in two hands); its glass material is glTF alphaMode BLEND so the note shows through. Front of the chest (lock) faces
+Godot -Z. Cycles sheet: team/review/props_fish_finds_v1.png. Not yet seen in your showcase; tell me if the scale or facing needs a turn.
+The other finds (boot, tangle, driftwood, can, bottle_empty, lost) are not done yet.
