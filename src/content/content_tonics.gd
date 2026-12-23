@@ -23,8 +23,14 @@ static func drink(item_id: String) -> bool:
 	if not cur.is_empty() and float(cur.until) > now() and float(cur.range) > rng:
 		rng = float(cur.range)
 		item_id = String(cur.item)
-	active[fam] = {"until": now() + secs, "range": rng, "item": item_id, "total": secs}
+	active[fam] = {"until": now() + secs, "range": rng, "item": item_id, "total": secs, "start": now(), "finds": 0, "last_find": 0.0}
 	return true
+
+## A rare of `family` was found: counts toward the tonic window (assist rule, SPEC v31).
+static func note_find(family: String) -> void:
+	if is_active(family):
+		active[family]["finds"] = int(active[family].get("finds", 0)) + 1
+		active[family]["last_find"] = now()
 
 static func is_active(family: String) -> bool:
 	return active.has(family) and float(active[family].until) > now()

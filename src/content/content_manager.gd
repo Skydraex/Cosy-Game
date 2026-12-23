@@ -80,8 +80,13 @@ func _late_setup() -> void:
 	_mount_ui()
 
 var _pity_t := 0.0
+var _assist_t := 0.0
 
 func _process(delta: float) -> void:
+	_assist_t += delta
+	if _assist_t >= float(_CD.TUNING.assist_poll_s):
+		_assist_t = 0.0
+		_assist_poll()
 	_pity_t += delta
 	if _pity_t >= 60.0:
 		_pity_t = 0.0
@@ -201,7 +206,7 @@ func _offset_spot(a: Vector3, kind: String, rng: RandomNumberGenerator) -> Vecto
 		var r := rng.randf_range(3.5, 7.0)
 		var x := a.x + cos(ang) * r
 		var z := a.z + sin(ang) * r
-		if Vector2(x - Layout.VILLAGE.x, z - Layout.VILLAGE.z).length() < float(T.village_clear):
+		if Vector2(x - Layout.VILLAGE.x, z - Layout.VILLAGE.z).length() < maxf(float(T.village_clear), Layout.VILLAGE_RADIUS + 15.0):
 			continue
 		if Layout.in_home_space(x, z) or absf(x) > Layout.WORLD_HALF - 8.0 or absf(z) > Layout.WORLD_HALF - 8.0:
 			continue
@@ -359,6 +364,10 @@ static func pick_spot(list: Array, others: Array, players: Array, recent: Array,
 		if not bad and not near.is_empty():
 			var d := _flat_d(p, near.pos)
 			bad = d < float(near.min) or d > float(near.max)
+			if not bad and near.has("dir") and (near.dir as Vector3).length() > 0.01:
+				var to := Vector3(p.x - near.pos.x, 0, p.z - near.pos.z).normalized()
+				var dir: Vector3 = near.dir
+				bad = to.dot(Vector3(dir.x, 0, dir.z).normalized()) < cos(deg_to_rad(float(near.get("cone", 180.0))))
 		if not bad:
 			ok.append(i)
 	if ok.is_empty():
@@ -402,7 +411,10 @@ func _respawn(id: String, t: float, near: Dictionary = {}) -> bool:
 		recent = [int(s.get("spot", -1))]
 	if waited >= 2.0 * float(T.relax_after_s) or floor_relax:
 		clear = float(T.player_clear_min)
-	var pick := pick_spot(list, others, _player_positions(), recent, float(f.get("spacing", T.family_spacing)), clear, _rng, near)
+	var spacing := float(near.get("spacing", f.get("spacing", T.family_spacing)))
+	var pick := pick_spot(list, others, _player_positions(), recent, spacing, clear, _rng, near)
+	if pick < 0 and near.has("spacing"):
+		pick = pick_spot(list, [], _player_positions(), [], 0.0, float(T.player_clear_min), _rng, near)   # assist: any spot in the band
 	if pick < 0:
 		if near.is_empty():
 			s["fail_since"] = float(s.get("fail_since", t))
@@ -438,6 +450,78 @@ func _respawn(id: String, t: float, near: Dictionary = {}) -> bool:
 	if String(f.kind) == "creature":
 		s.hp = float(f.get("hp", 3.0))
 	return true
+
+# ---------------------------------------------------------------- tonic assist (owner, SPEC v31)
+## Client: my tonic window is running short of finds and nothing of that family is in reach: ask the host.
+func request_assist(family: String) -> void:
+	if Net.is_host():
+		host_assist(Net.my_id(), family)
+	else:
+		_req_assist.rpc_id(1, family)
+
+@rpc("any_peer", "call_remote", "reliable")
+func _req_assist(family: String) -> void:
+	if Net.is_host() and _auth_ok(multiplayer.get_remote_sender_id(), "rare_assist", 0.05, 2.0):
+		host_assist(multiplayer.get_remote_sender_id(), family)
+
+## Host: place one rare 90-140 m ahead of the player (never in view), unless one is already within reach or the
+## family is at its cap. Returns true if it placed one.
+func host_assist(peer: int, family: String) -> bool:
+	if not _CD.enabled(family):
+		return false
+	var pn = Net.player_nodes.get(peer)
+	if not is_instance_valid(pn):
+		return false
+	var T := _CD.TUNING
+	var me: Vector3 = (pn as Node3D).global_position
+	for id in ready_slots(family):
+		if _flat_d(slot_world_pos(id), me) <= float(T.assist_max):
+			return false
+	if live_count(family) >= _CD.live_cap(maxi(1, Net.players.size())):
+		return false
+	var slot := ""
+	var best_at := INF
+	for id in slots():
+		var s: Dictionary = slots()[id]
+		if String(s.fam) == family and int(s.live) == 0 and float(s.get("at", DORMANT)) < best_at:
+			best_at = float(s.get("at", DORMANT))
+			slot = id
+	if slot == "":
+		return false
+	var heading := -(pn as Node3D).global_transform.basis.z
+	if pn.has_method("get_velocity") or "velocity" in pn:
+		var v: Vector3 = pn.get("velocity")
+		if Vector2(v.x, v.z).length() > 0.5:
+			heading = v
+	var near := {"pos": me, "min": float(T.assist_min), "max": float(T.assist_max), "dir": heading,
+		"cone": float(T.assist_cone_deg), "spacing": float(T.assist_spacing)}
+	if not _respawn(slot, now_s(), near):
+		near.erase("dir")      # nothing ahead: anywhere in the band
+		if not _respawn(slot, now_s(), near):
+			return false
+	_broadcast_state()
+	return true
+
+## Client: once every assist_poll_s, for each running tonic.
+func _assist_poll() -> void:
+	var T := _CD.TUNING
+	var me := Net.local_player()
+	if me == null:
+		return
+	for fam in _CT.families():
+		var a: Dictionary = _CT.active[fam]
+		if int(a.get("finds", 0)) >= int(T.assist_min_finds):
+			continue
+		var since := _CT.now() - maxf(float(a.get("start", 0.0)), float(a.get("last_find", 0.0)))
+		if since < float(T.assist_after_s):
+			continue
+		var tracked := false
+		for id in ready_slots(fam):
+			if _flat_d(slot_world_pos(id), me.global_position) <= float(T.assist_max):
+				tracked = true
+				break
+		if not tracked:
+			request_assist(fam)
 
 # ---------------------------------------------------------------- soft pity (SPEC v19.1)
 var _pity_cool: Dictionary = {}    # "peer|family" -> time when pity may fire again
@@ -480,7 +564,7 @@ func host_pity(peer: int, family: String, active_s: float, force := false) -> bo
 		if String(s.fam) == family and int(s.live) == 0:
 			slot = id
 			break
-	if slot == "" or live_count(family) >= _CD.hard_max():
+	if slot == "" or live_count(family) >= _CD.live_cap(maxi(1, Net.players.size())):
 		# all up: move the live one that nobody is near (>= 150 m from every player)
 		var best := -1.0
 		slot = ""

@@ -45,6 +45,7 @@ static func note_xp(skill: String) -> void:
 static func note_find(family: String, source := "own") -> void:
 	if family == "":
 		return
+	_CT.note_find(family)
 	var unix := Time.get_unix_time_from_system() + _CT.clock_offset
 	if _session_start == 0.0:
 		_session_start = unix

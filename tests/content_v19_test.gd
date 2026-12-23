@@ -45,7 +45,7 @@ static func run(tree: SceneTree) -> void:
 	mgr.host_tick()
 	await tree.process_frame
 	var tgt = mgr.target("woodcutting")
-	ok(_CD.target_live(1) == 1 and _CD.target_live(10) == 3 and _CD.target_live(100) == 8, "population scales with players (1 -> 1, 10 -> 3, 100 -> 8)")
+	ok(_CD.target_live(1) == 3 and _CD.target_live(10) == 3 and _CD.target_live(100) == 9, "population: always 3 on map 1, 9 on a 100-player server")
 	for fam in _CD.FAMILIES:
 		if not _CD.enabled(fam):
 			continue
@@ -107,7 +107,7 @@ static func run(tree: SceneTree) -> void:
 		me.global_position = tp + Vector3(30, 0, 0)
 		Inventory.add("woodsense_tonic", 1)
 		ok(mgr.drink("woodsense_tonic", null), "drinking Woodsense Tonic works")
-		ok(_CT.is_active("woodcutting") and absf(_CT.seconds_left("woodcutting") - 720.0) < 2.0, "12-minute buff active")
+		ok(_CT.is_active("woodcutting") and absf(_CT.seconds_left("woodcutting") - 900.0) < 2.0, "15-minute buff active")
 		var ids := _rare_markers(mgr).map(func(m): return m.id)
 		ok(tid in ids, "rare tree within 30 m is offered to the compass")
 		var comp = mgr.compass
@@ -118,13 +118,13 @@ static func run(tree: SceneTree) -> void:
 				if String(m.id) == tid: near.append(m)
 			comp.debug_set(me.global_position, near)
 			ok(comp.visible_markers().size() == 1, "compass draws it in range")
-			me.global_position = tp + Vector3(100, 0, 0)
+			me.global_position = tp + Vector3(200, 0, 0)
 			for m in mgr.compass_markers():
 				if String(m.id) == tid: far.append(m)
 			comp.debug_set(me.global_position, far)
-			ok(comp.visible_markers().is_empty(), "out of range (100 m > 60 m): not drawn")
-		_CT.clock_offset += 721.0
-		ok(not _CT.is_active("woodcutting") and _rare_markers(mgr).is_empty(), "buff expires after 12 min and markers go")
+			ok(comp.visible_markers().is_empty(), "out of range (200 m > 110 m): not drawn")
+		_CT.clock_offset += 901.0
+		ok(not _CT.is_active("woodcutting") and _rare_markers(mgr).is_empty(), "buff expires after 15 min and markers go")
 		_CT.clock_offset = 0.0
 		_CT.clear()
 	# ---------------------------------------------------------------- compass heading == camera yaw
@@ -216,6 +216,28 @@ static func run(tree: SceneTree) -> void:
 		mgr.host_tick()
 		ok(mgr.ready_slots("bug_catching").size() == 1, "solo: after its harvest window a replacement is up at once (floor rule)")
 	mgr.target_override = -1
+	# ---------------------------------------------------------------- tonic assist (SPEC v31: >= 2 finds per tonic)
+	if me:
+		mgr.target_override = 3
+		var far_pos := Vector3(0, 0, 0)
+		var best_far := -1.0
+		for cand in mgr.spots_for("mining"):
+			var dmin := INF
+			for id in mgr.ready_slots("mining"):
+				dmin = minf(dmin, _CM._flat_d(cand, mgr.slot_world_pos(id)))
+			if dmin > best_far:
+				best_far = dmin
+				far_pos = cand
+		me.global_position = far_pos + Vector3(0, 0.5, 0)
+		var placed = mgr.host_assist(Net.my_id(), "mining")
+		var dnew := INF
+		for id in mgr.ready_slots("mining"):
+			dnew = minf(dnew, _CM._flat_d(mgr.slot_world_pos(id), me.global_position))
+		if best_far > float(_CD.TUNING.assist_max):
+			ok(placed and dnew >= float(_CD.TUNING.assist_min) - 0.01 and dnew <= float(_CD.TUNING.assist_max) + 0.01,
+				"tonic assist puts a Skyglass Vein %.0f m away (90-140 m, outside view)" % dnew)
+			ok(not mgr.host_assist(Net.my_id(), "mining"), "no second assist while one is in reach")
+		mgr.target_override = -1
 	# ---------------------------------------------------------------- HUD: compass + buff strip don't overlap others
 	_CT.drink("woodsense_tonic")
 	await tree.create_timer(0.4).timeout

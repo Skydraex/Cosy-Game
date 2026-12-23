@@ -51,21 +51,18 @@ const FAMILIES := {
 	},
 }
 
-## ---- SPEC v19.1 population per map (data-tunable per map) ----
-## Live rares per family = f(players in the session):
-##   1 player -> solo; ramps to `target` at `full_at` players; then +1 per `extra_per` players, never above `cap`.
-## Map 1: 1 solo, 2 for a small group, 3 from 10 players (the owner's "3 alive"), up to 8 on a 100-player server.
-## Why solo is 1, not 3: tests/content_rare_sim.gd shows a solo player with a 50 m tonic finds one every ~5 min when 3 are
-## up on a map this size, against the 10-20 min target; with 1 up it's ~12-16 min (and the floor rule keeps one up).
-## Set "solo": 3, "full_at": 1 to force 3 always.
+## ---- SPEC v19.1 + v31 population per map (data-tunable per map) ----
+## Live rares per family = f(players in the session): `target` up to `full_at` players (owner, v31: always 3 on map 1),
+## then +1 per `extra_per` players. Tonic assists (below) may add up to `assist_extra` more for players who are
+## searching with a tonic. `slots` = node slots per family (the absolute ceiling).
 const MAPS := {
-	"map1": {"area_m2": 160000.0, "solo": 1, "full_at": 10, "target": 3, "extra_per": 15, "cap": 8},
-	"map2": {"area_m2": 250000.0, "solo": 2, "full_at": 10, "target": 4, "extra_per": 12, "cap": 10},
-	"map3": {"area_m2": 250000.0, "solo": 2, "full_at": 10, "target": 4, "extra_per": 12, "cap": 10},
+	"map1": {"area_m2": 640000.0, "solo": 3, "full_at": 10, "target": 3, "extra_per": 15, "assist_extra": 6, "slots": 20},
+	"map2": {"area_m2": 640000.0, "solo": 3, "full_at": 10, "target": 4, "extra_per": 12, "assist_extra": 6, "slots": 22},
+	"map3": {"area_m2": 640000.0, "solo": 3, "full_at": 10, "target": 4, "extra_per": 12, "assist_extra": 6, "slots": 22},
 }
 const CURRENT_MAP := "map1"
 
-## Live target for a family on `map` with `players` in the session (SPEC v19.1).
+## Live target for a family on `map` with `players` in the session.
 static func target_live(players: int, map := CURRENT_MAP) -> int:
 	var m: Dictionary = MAPS.get(map, MAPS.map1)
 	var n := maxi(1, players)
@@ -74,11 +71,16 @@ static func target_live(players: int, map := CURRENT_MAP) -> int:
 		t = float(m.target) + floorf(float(n - int(m.full_at)) / float(m.extra_per))
 	else:
 		t = lerpf(float(m.solo), float(m.target), float(n - 1) / maxf(1.0, float(int(m.full_at) - 1)))
-	return clampi(int(round(t)), 1, int(m.cap))
+	return clampi(int(round(t)), 1, int(m.slots))
 
-## Node slots per family (the population can never exceed this).
+## Most rares of one family alive at once (target + tonic assists), for `players`.
+static func live_cap(players: int, map := CURRENT_MAP) -> int:
+	var m: Dictionary = MAPS.get(map, MAPS.map1)
+	return mini(int(m.slots), target_live(players, map) + int(m.assist_extra))
+
+## Node slots per family.
 static func hard_max(map := CURRENT_MAP) -> int:
-	return int(MAPS.get(map, MAPS.map1).cap)
+	return int(MAPS.get(map, MAPS.map1).slots)
 
 const TUNING := {
 	# ---- respawn + placement (SPEC v19.1) ----
@@ -90,8 +92,8 @@ const TUNING := {
 	"relax_after_s": 240.0,         # if no spot satisfies everything for this long, drop the recent-spot rule, then
 	"player_clear_min": 50.0,       # shrink player clearance (busy servers) down to this, never lower
 	"grace_s": 60.0,                # SPEC v5 shared harvest window for bug / creature slots (trees/rocks use Gameplay's)
-	"candidates": 60,               # curated spots per family
-	"spot_spacing": 15.0,           # m between curated spots of one family
+	"candidates": 140,              # curated spots per family (800 m map, v31)
+	"spot_spacing": 18.0,           # m between curated spots of one family
 	"village_clear": 46.0,          # m from the village centre kept free (buildings, plaza)
 	"node_clearance": 3.0,          # m from any other gatherable
 	"tick_s": 1.0,                  # host state check
@@ -102,11 +104,19 @@ const TUNING := {
 	"pity_near_min": 90.0,          # the pity rare appears in the player's wider area: 90-200 m away,
 	"pity_near_max": 200.0,         # never closer than player_clear to anyone
 	"activity_window_s": 90.0,      # gathering XP within this window counts as active time
+	# ---- tonic assist (owner, v31: a focused player must find >= 2 rares per 15-min tonic) ----
+	"assist_min_finds": 2,          # per tonic window
+	"assist_after_s": 180.0,        # no find for this long in the window and nothing tracked in reach -> ask the host
+	"assist_min": 90.0,             # the assisted rare appears 90-140 m away (outside view, just past the tonic range edge),
+	"assist_max": 140.0,
+	"assist_cone_deg": 60.0,        # ahead of where the player is heading
+	"assist_spacing": 60.0,         # m from other live rares of the family (looser than the 120 m population rule)
+	"assist_poll_s": 30.0,
 	# tonics
-	"tonic_seconds": 720.0,         # 12 real minutes
-	"tonic_range": 50.0,            # m: rare nodes appear on the compass only inside this (sim-tuned, SPEC v19.1)
+	"tonic_seconds": 900.0,         # 15 real minutes (owner, v31)
+	"tonic_range": 110.0,           # m: rare nodes show on the compass only inside this (sim-tuned for the 800 m map)
 	"greater_seconds": 1200.0,      # 20 real minutes
-	"greater_range": 75.0,
+	"greater_range": 140.0,
 	# compass
 	"compass_fov_deg": 180.0,       # degrees across the bar
 	"quest_range": 100000.0,        # always shown (clamped to the edge when behind you)
