@@ -188,10 +188,12 @@ func _process(delta: float) -> void:
 		queue_free()
 		return
 	# fill: cubic ease-out from where it was to the new health
-	if _delay > 0.0:
-		_delay -= delta
-	else:
-		_drain_t = minf(1.0, _drain_t + delta / maxf(0.01, float(tu.bar_drain_seconds)))
+	var ddt := delta
+	if _delay > 0.0:        # the hold uses up only its own share of the frame
+		var used := minf(_delay, ddt)
+		_delay -= used
+		ddt -= used
+	_drain_t = minf(1.0, _drain_t + ddt / maxf(0.01, float(tu.bar_drain_seconds)))
 	shown = lerpf(_from, frac, ease_out_cubic(_drain_t))
 	# ghost: holds, then eases after the fill
 	if _ghost_hold > 0.0:
@@ -201,8 +203,11 @@ func _process(delta: float) -> void:
 		ghost = maxf(frac, lerpf(_ghost_from, frac, ease_in_out(_ghost_t)))
 	_punch = maxf(0.0, _punch - delta * 7.0)
 	# dip: a stiff, well-damped spring (one small bounce)
-	_dip_v += (-_dip * 520.0 - _dip_v * 26.0) * delta
-	_dip += _dip_v * delta
+	var steps := int(ceil(delta / (1.0 / 120.0)))      # small steps keep the spring stable at any frame time
+	var sdt := delta / float(maxi(1, steps))
+	for i in steps:
+		_dip_v += (-_dip * 520.0 - _dip_v * 26.0) * sdt
+		_dip += _dip_v * sdt
 	_pop = maxf(0.0, _pop - delta / maxf(0.05, float(tu.get("bar_pop_seconds", 0.24))))
 	for f in _flakes:
 		f.life += delta
