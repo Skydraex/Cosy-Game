@@ -128,6 +128,39 @@ static func run(tree: SceneTree) -> void:
 			print("[interiors_world] %.1fh " % step[0], places)
 		ok(mgr.dice_opponents().size() >= 2, "villagers are at the dice table in the evening (%d)" % mgr.dice_opponents().size())
 		ok(mgr.chef_id() == "tansy", "the chef is Tansy (got '%s')" % mgr.chef_id())
+	# P51 seats (Housing's rules) with the REAL Player: dice stool and the pairs bench. Hips on the anchor within 5 cm (flat),
+	# facing the table within 5 deg, no drift while seated (move input can't move the body), clean stand-up.
+	var tav0: Node3D = VillageInteriors.building("tavern")
+	if tav0 and me and me.has_method("sit_on_seat"):
+		var wm0: Dictionary = tav0.world_markers()
+		var dice_t: Vector3 = (wm0["tavern_dice_1"][0] + wm0["tavern_dice_2"][0] + wm0["tavern_dice_3"][0]) / 3.0
+		for sc in [["dice stool", "dice", wm0["tavern_dice_seat"][0], dice_t],
+				["pairs bench", "pairs", wm0["tavern_seat_6"][0], ((wm0["tavern_seat_5"][0] as Vector3) + (wm0["tavern_seat_6"][0] as Vector3)) * 0.5]]:
+			var anchor: Vector3 = sc[2]
+			me.global_position = anchor + ((anchor - (sc[3] as Vector3)) * Vector3(1, 0, 1)).normalized() * 1.0
+			await tree.create_timer(0.3, true).timeout
+			if sc[1] == "dice": mgr.dice_sit(true)
+			else: mgr.pairs_sit(true)
+			await tree.create_timer(2.0, true).timeout
+			var hp: Variant = FarmManager.hips_of(me)
+			ok(hp != null, "%s: hips bone found" % sc[0])
+			if hp != null:
+				var off := Vector2((hp as Vector3).x - anchor.x, (hp as Vector3).z - anchor.z).length()
+				ok(off <= 0.05, "%s: hips on the seat anchor (%.3f m)" % [sc[0], off])
+			var fwd: Vector3 = -me.global_transform.basis.z
+			if me.has_method("facing"): fwd = me.facing()
+			var model = me.get("model")
+			if model is Node3D: fwd = (model as Node3D).global_transform.basis.z
+			var want_dir := ((sc[3] as Vector3) - anchor) * Vector3(1, 0, 1)
+			var ang := rad_to_deg(Vector3(fwd.x, 0, fwd.z).normalized().angle_to(want_dir.normalized()))
+			ok(ang <= 5.0, "%s: facing the table (%.1f deg)" % [sc[0], ang])
+			var p0: Vector3 = me.global_position
+			await tree.create_timer(1.0, true).timeout
+			ok(me.global_position.distance_to(p0) < 0.01, "%s: no drift while seated (%.3f m)" % [sc[0], me.global_position.distance_to(p0)])
+			if sc[1] == "dice": mgr.dice_sit(false)
+			else: mgr.pairs_sit(false)
+			await tree.create_timer(1.2, true).timeout
+			ok(not me.is_sitting(), "%s: stands up cleanly" % sc[0])
 	if OS.get_cmdline_user_args().has("--iw-shots"):
 		await _shots(tree, mgr, me)
 	print("[interiors_world] %s %d/%d checks" % ["PASS" if fails == 0 else "FAILED", checks - fails, checks])

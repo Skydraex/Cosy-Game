@@ -384,6 +384,35 @@ func _logic_dice() -> void:
 		if g2.ai_wants_roll(): g2.roll()
 		else: g2.bank()
 	ok(g2.is_over(), "an AI game finishes (%d steps)" % steps)
+	# producer r80 bug: the side-card dice must never be blank. Every face 1..6 draws its pips, the card always shows two
+	# faces in 1..6 (before the first roll too), and the table dice report real faces.
+	var dps: Script = load("res://src/interiors/ui/ui_dice_panel.gd")
+	for fv in range(1, 7):
+		ok(dps.call("_pips", fv).size() == fv, "dice face %d draws %d pips" % [fv, fv])
+	var dpn: Control = dps.new()
+	dpn.set("game", LanternDice.new(3))
+	var f0: Array = dpn.call("faces_to_draw")
+	ok(f0.size() == 2 and int(f0[0]) >= 1 and int(f0[0]) <= 6 and int(f0[1]) >= 1 and int(f0[1]) <= 6, "side-card dice show faces before the first roll %s" % [f0])
+	(dpn.get("game") as LanternDice).add_player("player", "You", false)
+	(dpn.get("game") as LanternDice).add_player("", "Old Wick", true, 15)
+	(dpn.get("game") as LanternDice).roll()
+	var f1: Array = dpn.call("faces_to_draw")
+	var lr: Vector2i = (dpn.get("game") as LanternDice).last_roll
+	ok(f1 == [lr.x, lr.y], "side-card dice show the last roll %s" % [f1])
+	dpn.free()
+	# the table dice: rotating by _face_up(v) puts the face painted v on top (atlas cells read from BoxMesh UVs)
+	var order: Array = mgr.call("atlas_order")
+	ok(order.size() == 6 and not order.has(""), "dice atlas covers six faces %s" % [order])
+	var face_of: Dictionary = mgr.FACE_OF
+	var axes := {"px": Vector3.RIGHT, "nx": Vector3.LEFT, "py": Vector3.UP, "ny": Vector3.DOWN, "pz": Vector3.BACK, "nz": Vector3.FORWARD}
+	for fv2 in range(1, 7):
+		var bas := Basis.from_euler(mgr.call("_face_up", fv2) + Vector3(0, 1.1, 0))
+		var top := ""
+		for key in axes:
+			if (bas * (axes[key] as Vector3)).y > 0.9: top = key
+		ok(top != "" and int(face_of.get(top, -1)) == fv2, "table die shows %d on top (face %s)" % [fv2, top])
+	var tf: Array = mgr.call("dice_faces")
+	ok(tf.size() == 2 and int(tf[0]) in range(1, 7) and int(tf[1]) in range(1, 7), "table dice report their faces %s" % [tf])
 	# AD r80: the seated table cameras look back across the table at the player's face, and reactions drive the seat lean
 	var seat := Vector3(0.7, 0, 1.35)
 	var tbl := Vector3(0.7, 0, 0.3)
