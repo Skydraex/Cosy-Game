@@ -92,7 +92,7 @@ func _strip(id: String, clip: String, loop: bool) -> void:
 	var speed := 2.0
 	for m in models: m.set_action_speed(speed)
 	for f in AT:
-		var target := f * length
+		var target: float = float(f) * length
 		while t + speed / 30.0 <= target:
 			await get_tree().process_frame
 			t += speed / 30.0
