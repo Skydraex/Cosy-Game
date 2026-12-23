@@ -24,6 +24,7 @@ const PARTS := [
 	["Quests", "res://src/quests/quest_manager.gd"],
 	["Events", "res://src/events/event_manager.gd"],
 	["Social", "res://src/social/social_manager.gd"],
+	["Progression", "res://src/progression/progression_manager.gd"],   # SPEC v24 codex + accomplishments (Progression team)
 	["Audio", "res://src/audio/audio_manager.gd"],
 	["Players", "res://src/player/player_manager.gd"],
 	["HUD", "res://src/ui/hud.gd"],

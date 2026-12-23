@@ -1,0 +1,884 @@
+{
+ "v": 1,
+ "stats": {
+  "trees_cut": {
+   "name": "Trees felled",
+   "section": "woodcutting"
+  },
+  "ore_mined": {
+   "name": "Ore and stone mined",
+   "section": "mining"
+  },
+  "forage_picked": {
+   "name": "Forage gathered",
+   "section": "foraging"
+  },
+  "fish_caught": {
+   "name": "Fish caught",
+   "section": "fishing"
+  },
+  "epic_fish": {
+   "name": "Epic or better fish",
+   "section": "fishing"
+  },
+  "pool_fish": {
+   "name": "Fish from bubbling pools",
+   "section": "fishing"
+  },
+  "bugs_caught": {
+   "name": "Bugs caught",
+   "section": "bug_catching"
+  },
+  "epic_bugs": {
+   "name": "Epic or better bugs",
+   "section": "bug_catching"
+  },
+  "crops_harvested": {
+   "name": "Crops harvested",
+   "section": "farming"
+  },
+  "seeds_planted": {
+   "name": "Seeds planted",
+   "section": "farming"
+  },
+  "items_crafted": {
+   "name": "Items crafted",
+   "section": "crafting"
+  },
+  "dishes_cooked": {
+   "name": "Dishes cooked",
+   "section": "cooking"
+  },
+  "decor_placed": {
+   "name": "Things placed at home",
+   "section": "home"
+  },
+  "rooms_built": {
+   "name": "Rooms built",
+   "section": "home"
+  },
+  "help_requests": {
+   "name": "Help Board requests filled",
+   "section": "social"
+  },
+  "friend_visits": {
+   "name": "Visits to friends' homes",
+   "section": "social"
+  },
+  "table_wins": {
+   "name": "Tavern table games won",
+   "section": "social"
+  },
+  "events_joined": {
+   "name": "Village events joined",
+   "section": "social"
+  },
+  "rare_resources": {
+   "name": "Rare resources found",
+   "section": "rares"
+  }
+ },
+ "sections": [
+  {
+   "id": "woodcutting",
+   "name": "Woodcutting",
+   "skill": "woodcutting"
+  },
+  {
+   "id": "mining",
+   "name": "Mining",
+   "skill": "mining"
+  },
+  {
+   "id": "foraging",
+   "name": "Foraging",
+   "skill": "foraging"
+  },
+  {
+   "id": "fishing",
+   "name": "Fishing",
+   "skill": "fishing"
+  },
+  {
+   "id": "bug_catching",
+   "name": "Bug Catching",
+   "skill": "bug_catching"
+  },
+  {
+   "id": "farming",
+   "name": "Farming",
+   "skill": "farming"
+  },
+  {
+   "id": "crafting",
+   "name": "Crafting",
+   "skill": "building"
+  },
+  {
+   "id": "cooking",
+   "name": "Cooking",
+   "skill": "cooking"
+  },
+  {
+   "id": "home",
+   "name": "Home",
+   "skill": "building"
+  },
+  {
+   "id": "social",
+   "name": "Neighbours",
+   "skill": ""
+  },
+  {
+   "id": "rares",
+   "name": "Rare Finds",
+   "skill": ""
+  }
+ ],
+ "accomplishments": [
+  {
+   "id": "first_tree",
+   "section": "woodcutting",
+   "name": "First Timber",
+   "desc": "Fell your first tree.",
+   "stat": "trees_cut",
+   "goal": 1,
+   "rewards": []
+  },
+  {
+   "id": "first_ore",
+   "section": "mining",
+   "name": "Struck Stone",
+   "desc": "Mine your first rock or ore node.",
+   "stat": "ore_mined",
+   "goal": 1,
+   "rewards": []
+  },
+  {
+   "id": "first_forage",
+   "section": "foraging",
+   "name": "Pocketful of Finds",
+   "desc": "Gather your first forage.",
+   "stat": "forage_picked",
+   "goal": 1,
+   "rewards": []
+  },
+  {
+   "id": "first_fish",
+   "section": "fishing",
+   "name": "First Bite",
+   "desc": "Catch your first fish.",
+   "stat": "fish_caught",
+   "goal": 1,
+   "rewards": []
+  },
+  {
+   "id": "first_pool_fish",
+   "section": "fishing",
+   "name": "Bubbles Mean Fish",
+   "desc": "Catch a fish from a bubbling pool.",
+   "stat": "pool_fish",
+   "goal": 1,
+   "rewards": []
+  },
+  {
+   "id": "first_epic_fish",
+   "section": "fishing",
+   "name": "Ember Angler",
+   "desc": "Catch your first epic (or legendary) fish.",
+   "stat": "epic_fish",
+   "goal": 1,
+   "rewards": [
+    "title_ember_angler"
+   ]
+  },
+  {
+   "id": "first_bug",
+   "section": "bug_catching",
+   "name": "Caught Something!",
+   "desc": "Catch your first bug.",
+   "stat": "bugs_caught",
+   "goal": 1,
+   "rewards": []
+  },
+  {
+   "id": "first_epic_bug",
+   "section": "bug_catching",
+   "name": "Starlit Sweep",
+   "desc": "Catch your first epic (or legendary) bug.",
+   "stat": "epic_bugs",
+   "goal": 1,
+   "rewards": [
+    "title_starwing_seeker"
+   ]
+  },
+  {
+   "id": "first_crop",
+   "section": "farming",
+   "name": "First Harvest",
+   "desc": "Harvest your first crop.",
+   "stat": "crops_harvested",
+   "goal": 1,
+   "rewards": []
+  },
+  {
+   "id": "first_seed",
+   "section": "farming",
+   "name": "Something Planted",
+   "desc": "Plant your first seed.",
+   "stat": "seeds_planted",
+   "goal": 1,
+   "rewards": []
+  },
+  {
+   "id": "first_craft",
+   "section": "crafting",
+   "name": "Handmade",
+   "desc": "Craft your first item.",
+   "stat": "items_crafted",
+   "goal": 1,
+   "rewards": []
+  },
+  {
+   "id": "first_dish",
+   "section": "cooking",
+   "name": "Something Smells Good",
+   "desc": "Cook your first dish.",
+   "stat": "dishes_cooked",
+   "goal": 1,
+   "rewards": []
+  },
+  {
+   "id": "first_decor",
+   "section": "home",
+   "name": "Making It Home",
+   "desc": "Place your first piece of furniture or decor.",
+   "stat": "decor_placed",
+   "goal": 1,
+   "rewards": []
+  },
+  {
+   "id": "first_room",
+   "section": "home",
+   "name": "Room to Grow",
+   "desc": "Build your first room.",
+   "stat": "rooms_built",
+   "goal": 1,
+   "rewards": []
+  },
+  {
+   "id": "first_help",
+   "section": "social",
+   "name": "Helping Hand",
+   "desc": "Fill your first Help Board request.",
+   "stat": "help_requests",
+   "goal": 1,
+   "rewards": [
+    "title_helping_hand"
+   ]
+  },
+  {
+   "id": "first_visit",
+   "section": "social",
+   "name": "Knock, Knock",
+   "desc": "Visit a friend's home plot.",
+   "stat": "friend_visits",
+   "goal": 1,
+   "rewards": []
+  },
+  {
+   "id": "first_table_win",
+   "section": "social",
+   "name": "Beginner's Luck",
+   "desc": "Win your first game at a tavern table (Lantern Dice or Pairs).",
+   "stat": "table_wins",
+   "goal": 1,
+   "rewards": []
+  },
+  {
+   "id": "first_event",
+   "section": "social",
+   "name": "Join the Fun",
+   "desc": "Join your first village event.",
+   "stat": "events_joined",
+   "goal": 1,
+   "rewards": []
+  },
+  {
+   "id": "first_rare",
+   "section": "rares",
+   "name": "Lucky Find",
+   "desc": "Find your first rare resource.",
+   "stat": "rare_resources",
+   "goal": 1,
+   "rewards": [
+    "title_lucky_finder"
+   ]
+  },
+  {
+   "id": "trees_cut_100",
+   "section": "woodcutting",
+   "name": "Steady Swing",
+   "desc": "Fell 100 trees.",
+   "stat": "trees_cut",
+   "goal": 100,
+   "rewards": [
+    "title_woodcutter"
+   ]
+  },
+  {
+   "id": "trees_cut_1000",
+   "section": "woodcutting",
+   "name": "Friend of the Forest",
+   "desc": "Fell 1,000 trees.",
+   "stat": "trees_cut",
+   "goal": 1000,
+   "rewards": [
+    "floor_woodland_moss"
+   ]
+  },
+  {
+   "id": "trees_cut_5000",
+   "section": "woodcutting",
+   "name": "Heart of Oak",
+   "desc": "Fell 5,000 trees.",
+   "stat": "trees_cut",
+   "goal": 5000,
+   "rewards": [
+    "title_timberheart",
+    "flair_bark_ring"
+   ]
+  },
+  {
+   "id": "trees_cut_10000",
+   "section": "woodcutting",
+   "name": "Old-Growth Legend",
+   "desc": "Fell 10,000 trees.",
+   "stat": "trees_cut",
+   "goal": 10000,
+   "rewards": [
+    "title_grove_warden"
+   ]
+  },
+  {
+   "id": "ore_mined_100",
+   "section": "mining",
+   "name": "Chip Off the Old Block",
+   "desc": "Mine 100 rock or ore nodes.",
+   "stat": "ore_mined",
+   "goal": 100,
+   "rewards": [
+    "title_rockhound"
+   ]
+  },
+  {
+   "id": "ore_mined_1000",
+   "section": "mining",
+   "name": "Quarry Regular",
+   "desc": "Mine 1,000 rock or ore nodes.",
+   "stat": "ore_mined",
+   "goal": 1000,
+   "rewards": [
+    "floor_quarry_slate"
+   ]
+  },
+  {
+   "id": "ore_mined_5000",
+   "section": "mining",
+   "name": "Deep Seam",
+   "desc": "Mine 5,000 rock or ore nodes.",
+   "stat": "ore_mined",
+   "goal": 5000,
+   "rewards": [
+    "title_deepvein",
+    "flair_ember_glow"
+   ]
+  },
+  {
+   "id": "ore_mined_10000",
+   "section": "mining",
+   "name": "Mountain's Echo",
+   "desc": "Mine 10,000 rock or ore nodes.",
+   "stat": "ore_mined",
+   "goal": 10000,
+   "rewards": [
+    "title_mountains_echo"
+   ]
+  },
+  {
+   "id": "forage_picked_100",
+   "section": "foraging",
+   "name": "Basket Half Full",
+   "desc": "Gather 100 forage finds.",
+   "stat": "forage_picked",
+   "goal": 100,
+   "rewards": [
+    "title_forager"
+   ]
+  },
+  {
+   "id": "forage_picked_1000",
+   "section": "foraging",
+   "name": "Hedgerow Regular",
+   "desc": "Gather 1,000 forage finds.",
+   "stat": "forage_picked",
+   "goal": 1000,
+   "rewards": [
+    "wallpaper_fern_and_feather"
+   ]
+  },
+  {
+   "id": "forage_picked_5000",
+   "section": "foraging",
+   "name": "Wild Larder",
+   "desc": "Gather 5,000 forage finds.",
+   "stat": "forage_picked",
+   "goal": 5000,
+   "rewards": [
+    "title_hedgerow_sage",
+    "flair_sprig"
+   ]
+  },
+  {
+   "id": "forage_picked_10000",
+   "section": "foraging",
+   "name": "Valley Provider",
+   "desc": "Gather 10,000 forage finds.",
+   "stat": "forage_picked",
+   "goal": 10000,
+   "rewards": [
+    "title_valley_provider"
+   ]
+  },
+  {
+   "id": "fish_caught_100",
+   "section": "fishing",
+   "name": "Line and Lure",
+   "desc": "Catch 100 fish.",
+   "stat": "fish_caught",
+   "goal": 100,
+   "rewards": [
+    "title_angler",
+    "aquarium_tabletop"
+   ]
+  },
+  {
+   "id": "fish_caught_1000",
+   "section": "fishing",
+   "name": "Reeds and Ripples",
+   "desc": "Catch 1,000 fish.",
+   "stat": "fish_caught",
+   "goal": 1000,
+   "rewards": [
+    "wallpaper_rippling_reeds",
+    "aquarium_large"
+   ]
+  },
+  {
+   "id": "fish_caught_5000",
+   "section": "fishing",
+   "name": "Deepwater Angler",
+   "desc": "Catch 5,000 fish.",
+   "stat": "fish_caught",
+   "goal": 5000,
+   "rewards": [
+    "title_deepwater_angler",
+    "flair_wave"
+   ]
+  },
+  {
+   "id": "fish_caught_10000",
+   "section": "fishing",
+   "name": "Tidecaller",
+   "desc": "Catch 10,000 fish.",
+   "stat": "fish_caught",
+   "goal": 10000,
+   "rewards": [
+    "title_tidecaller",
+    "aquarium_grand"
+   ]
+  },
+  {
+   "id": "bugs_caught_100",
+   "section": "bug_catching",
+   "name": "Quick Net",
+   "desc": "Catch 100 bugs.",
+   "stat": "bugs_caught",
+   "goal": 100,
+   "rewards": [
+    "title_bug_spotter",
+    "terrarium_small"
+   ]
+  },
+  {
+   "id": "bugs_caught_1000",
+   "section": "bug_catching",
+   "name": "Garden Hum",
+   "desc": "Catch 1,000 bugs.",
+   "stat": "bugs_caught",
+   "goal": 1000,
+   "rewards": [
+    "wallpaper_honeycomb_garden",
+    "bug_house"
+   ]
+  },
+  {
+   "id": "bugs_caught_5000",
+   "section": "bug_catching",
+   "name": "Meadow Keeper",
+   "desc": "Catch 5,000 bugs.",
+   "stat": "bugs_caught",
+   "goal": 5000,
+   "rewards": [
+    "title_meadow_keeper",
+    "flair_firefly"
+   ]
+  },
+  {
+   "id": "bugs_caught_10000",
+   "section": "bug_catching",
+   "name": "Lantern of the Glade",
+   "desc": "Catch 10,000 bugs.",
+   "stat": "bugs_caught",
+   "goal": 10000,
+   "rewards": [
+    "title_lantern_of_the_glade"
+   ]
+  },
+  {
+   "id": "crops_harvested_100",
+   "section": "farming",
+   "name": "Green Thumb",
+   "desc": "Harvest 100 crops.",
+   "stat": "crops_harvested",
+   "goal": 100,
+   "rewards": [
+    "title_green_thumb"
+   ]
+  },
+  {
+   "id": "crops_harvested_1000",
+   "section": "farming",
+   "name": "Bushels and Baskets",
+   "desc": "Harvest 1,000 crops.",
+   "stat": "crops_harvested",
+   "goal": 1000,
+   "rewards": [
+    "floor_harvest_parquet"
+   ]
+  },
+  {
+   "id": "crops_harvested_5000",
+   "section": "farming",
+   "name": "Harvest Heart",
+   "desc": "Harvest 5,000 crops.",
+   "stat": "crops_harvested",
+   "goal": 5000,
+   "rewards": [
+    "title_harvest_heart",
+    "flair_sprout"
+   ]
+  },
+  {
+   "id": "crops_harvested_10000",
+   "section": "farming",
+   "name": "Valley Gardener",
+   "desc": "Harvest 10,000 crops.",
+   "stat": "crops_harvested",
+   "goal": 10000,
+   "rewards": [
+    "title_valley_gardener"
+   ]
+  },
+  {
+   "id": "items_crafted_100",
+   "section": "crafting",
+   "name": "Tinkerer",
+   "desc": "Craft 100 items.",
+   "stat": "items_crafted",
+   "goal": 100,
+   "rewards": [
+    "title_tinkerer"
+   ]
+  },
+  {
+   "id": "items_crafted_1000",
+   "section": "crafting",
+   "name": "Workbench Worn Smooth",
+   "desc": "Craft 1,000 items.",
+   "stat": "items_crafted",
+   "goal": 1000,
+   "rewards": [
+    "floor_river_pebble"
+   ]
+  },
+  {
+   "id": "items_crafted_5000",
+   "section": "crafting",
+   "name": "Master Maker",
+   "desc": "Craft 5,000 items.",
+   "stat": "items_crafted",
+   "goal": 5000,
+   "rewards": [
+    "title_master_maker",
+    "flair_brass_gear"
+   ]
+  },
+  {
+   "id": "items_crafted_10000",
+   "section": "crafting",
+   "name": "Hands of Hearthvale",
+   "desc": "Craft 10,000 items.",
+   "stat": "items_crafted",
+   "goal": 10000,
+   "rewards": [
+    "title_hands_of_hearthvale"
+   ]
+  },
+  {
+   "id": "dishes_cooked_100",
+   "section": "cooking",
+   "name": "Home Cook",
+   "desc": "Cook 100 dishes.",
+   "stat": "dishes_cooked",
+   "goal": 100,
+   "rewards": [
+    "title_home_cook"
+   ]
+  },
+  {
+   "id": "dishes_cooked_1000",
+   "section": "cooking",
+   "name": "Warm Kitchen",
+   "desc": "Cook 1,000 dishes.",
+   "stat": "dishes_cooked",
+   "goal": 1000,
+   "rewards": [
+    "floor_hearth_tile"
+   ]
+  },
+  {
+   "id": "dishes_cooked_5000",
+   "section": "cooking",
+   "name": "Hearth Chef",
+   "desc": "Cook 5,000 dishes.",
+   "stat": "dishes_cooked",
+   "goal": 5000,
+   "rewards": [
+    "title_hearth_chef",
+    "flair_steam_curl"
+   ]
+  },
+  {
+   "id": "dishes_cooked_10000",
+   "section": "cooking",
+   "name": "Feast Maker",
+   "desc": "Cook 10,000 dishes.",
+   "stat": "dishes_cooked",
+   "goal": 10000,
+   "rewards": [
+    "title_feast_maker"
+   ]
+  },
+  {
+   "id": "decor_placed_50",
+   "section": "home",
+   "name": "Nest Builder",
+   "desc": "Place 50 pieces of furniture or decor at home.",
+   "stat": "decor_placed",
+   "goal": 50,
+   "rewards": [
+    "title_homebody"
+   ]
+  },
+  {
+   "id": "decor_placed_250",
+   "section": "home",
+   "name": "Cozy Corners",
+   "desc": "Place 250 pieces of furniture or decor at home.",
+   "stat": "decor_placed",
+   "goal": 250,
+   "rewards": []
+  },
+  {
+   "id": "decor_placed_1000",
+   "section": "home",
+   "name": "Every Nook Just So",
+   "desc": "Place 1,000 pieces of furniture or decor at home.",
+   "stat": "decor_placed",
+   "goal": 1000,
+   "rewards": [
+    "title_interior_dreamer"
+   ]
+  },
+  {
+   "id": "help_requests_10",
+   "section": "social",
+   "name": "Good Neighbour",
+   "desc": "Fill 10 Help Board requests.",
+   "stat": "help_requests",
+   "goal": 10,
+   "rewards": [
+    "title_good_neighbour"
+   ]
+  },
+  {
+   "id": "help_requests_50",
+   "section": "social",
+   "name": "Lantern in the Window",
+   "desc": "Fill 50 Help Board requests.",
+   "stat": "help_requests",
+   "goal": 50,
+   "rewards": [
+    "wallpaper_lantern_night"
+   ]
+  },
+  {
+   "id": "help_requests_250",
+   "section": "social",
+   "name": "Pillar of the Valley",
+   "desc": "Fill 250 Help Board requests.",
+   "stat": "help_requests",
+   "goal": 250,
+   "rewards": [
+    "title_pillar_of_the_valley",
+    "flair_heart_knot"
+   ]
+  },
+  {
+   "id": "help_requests_1000",
+   "section": "social",
+   "name": "Heart of Hearthvale",
+   "desc": "Fill 1,000 Help Board requests.",
+   "stat": "help_requests",
+   "goal": 1000,
+   "rewards": [
+    "title_heart_of_hearthvale"
+   ]
+  },
+  {
+   "id": "table_wins_10",
+   "section": "social",
+   "name": "Lucky Roller",
+   "desc": "Win 10 games at the tavern tables.",
+   "stat": "table_wins",
+   "goal": 10,
+   "rewards": [
+    "title_lucky_roller"
+   ]
+  },
+  {
+   "id": "table_wins_50",
+   "section": "social",
+   "name": "Regular at the Snug",
+   "desc": "Win 50 games at the tavern tables.",
+   "stat": "table_wins",
+   "goal": 50,
+   "rewards": []
+  },
+  {
+   "id": "table_wins_100",
+   "section": "social",
+   "name": "Table Legend",
+   "desc": "Win 100 games at the tavern tables.",
+   "stat": "table_wins",
+   "goal": 100,
+   "rewards": [
+    "flair_lantern_die"
+   ]
+  },
+  {
+   "id": "friend_visits_10",
+   "section": "social",
+   "name": "Always Welcome",
+   "desc": "Visit friends' homes 10 times.",
+   "stat": "friend_visits",
+   "goal": 10,
+   "rewards": [
+    "title_house_guest"
+   ]
+  },
+  {
+   "id": "friend_visits_50",
+   "section": "social",
+   "name": "Valley Wanderer",
+   "desc": "Visit friends' homes 50 times.",
+   "stat": "friend_visits",
+   "goal": 50,
+   "rewards": []
+  },
+  {
+   "id": "rare_resources_10",
+   "section": "rares",
+   "name": "Keen Eye",
+   "desc": "Find 10 rare resources.",
+   "stat": "rare_resources",
+   "goal": 10,
+   "rewards": [
+    "flair_starlight"
+   ]
+  },
+  {
+   "id": "rare_resources_50",
+   "section": "rares",
+   "name": "Treasure Seeker",
+   "desc": "Find 50 rare resources.",
+   "stat": "rare_resources",
+   "goal": 50,
+   "rewards": [
+    "title_treasure_seeker"
+   ]
+  },
+  {
+   "id": "rare_resources_250",
+   "section": "rares",
+   "name": "Fortune's Friend",
+   "desc": "Find 250 rare resources.",
+   "stat": "rare_resources",
+   "goal": 250,
+   "rewards": [
+    "title_fortunes_friend"
+   ]
+  },
+  {
+   "id": "epic_fish_25",
+   "section": "fishing",
+   "name": "Glimmerwater Regular",
+   "desc": "Catch 25 epic or legendary fish.",
+   "stat": "epic_fish",
+   "goal": 25,
+   "rewards": []
+  },
+  {
+   "id": "epic_fish_100",
+   "section": "fishing",
+   "name": "Legend of the Lake",
+   "desc": "Catch 100 epic or legendary fish.",
+   "stat": "epic_fish",
+   "goal": 100,
+   "rewards": [
+    "title_legend_of_the_lake"
+   ]
+  },
+  {
+   "id": "epic_bugs_25",
+   "section": "bug_catching",
+   "name": "Starwing Season",
+   "desc": "Catch 25 epic or legendary bugs.",
+   "stat": "epic_bugs",
+   "goal": 25,
+   "rewards": []
+  },
+  {
+   "id": "epic_bugs_100",
+   "section": "bug_catching",
+   "name": "Stardust Collector",
+   "desc": "Catch 100 epic or legendary bugs.",
+   "stat": "epic_bugs",
+   "goal": 100,
+   "rewards": [
+    "title_stardust_collector"
+   ]
+  }
+ ]
+}
