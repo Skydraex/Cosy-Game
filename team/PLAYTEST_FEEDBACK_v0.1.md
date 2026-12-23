@@ -49,3 +49,6 @@ Owner decision on water (19:43): water is NOT off limits and swimming should be 
 | P27 | FISHING CATCH: no pop-up card. The character turns to face the camera holding the fish up so the player sees the actual fish model with its effects (special/rare fish recognisable by sight); when the animation ends it goes into the inventory automatically. Minigame can stay, or be made more creative and interactive. | Skill-feel specialist (+ Fishing code, Art fish models) |
 | P28 | TREE CUTTING "needs a lot of work": trees must not just "bonk around a little". Proper chop reactions and a satisfying fall. | Skill-feel specialist |
 | P29 | NODE HEALTH BAR: when hitting a tree/rock/etc. show a small health bar so you know how many more hits it needs; a stronger tool takes off more per hit. Revamp all gathering systems to "feel a lot more playable". | Skill-feel specialist + UI |
+
+## v0.2 owner playtest (23 Dec 00:57)
+- **P30 (LOVED, polish later):** Lantern Dice ("the flame mini-game in the tavern with the dice") — owner loves it. Later: make the game UI a lot nicer while playing, and improve the camera/view of your character during play (seated at the table, framed well). Owner: "defo some proper work to do to that later on". Owner: Interiors (Lantern Dice). Priority: after v0.2.1; keep the game rules as they are.

@@ -92,3 +92,6 @@ within **6 m** of an entrance (was 9 m). Nothing in src/interiors/ was changed b
 ## [from artdirector] 2026-12-23 Round 72: store + tailor re-shoots (00:12) — **APPROVED. The two shops now read as different buildings.**
 Store: butter plaster, red roof, red-and-cream awnings, produce and casks outside; honey floor, sage shelving, striped runner rug. Tailor: pink plaster, blue-violet roof, blue scalloped awning, dress form in the window. Ruling on the tailor roof: it reads as saturated royal blue, not lilac; **lift it to the lilac you set** (dusty plum-lilac), which also keeps it apart from the slate roofs.
 Polish: moss blotches on both roofs read as camo patches; fewer and softer, on the lower courses only.
+
+## Producer 23 Dec 00:57 — OWNER LOVES Lantern Dice (P30)
+Owner played v0.2 and loves the tavern flame/dice game. Queued for after v0.2.1 (don't start before your current list): a proper UI polish pass while playing (cozy card-table layout, readable dice/flames, nicer buttons, clear turn/score feedback, animation on rolls) and a better camera — your character seated at the table, framed over-the-shoulder/table view so you can see yourself and the other players while playing. Keep the rules unchanged.
