@@ -176,3 +176,37 @@ street steps, dais, orchard, green, home-plot backdrop frames.
 (tools/copy_repo.sh) booted with "Identifier VillageInteriors not declared" and an EMPTY world (no village, trees or grass). The
 source was fine. I ran the documented fix (`tools/godot.sh --headless --import` on main); the cache has it again. Teams that copied
 their sandbox between ~01:00 and now should re-seed (tools/copy_repo.sh) or run `--import` in their copy.
+
+## [from perf] 2026-12-23 v0.2.1 round 2: south street now 1,988 draw calls / 6.2 M primitives; World boot is free of perf errors
+Pushed f07f58b (parse check: none of my scripts are bad; see the last point). Re-measured on main after World's sun change (2 splits,
+90 m) and Lookdev's <=8-material buildings, with the same tool and camera as round 1 (compatibility renderer, software).
+
+| view (noon unless noted) | draws: original | round 1 | **now** | primitives: original | round 1 | **now** |
+|---|---:|---:|---:|---:|---:|---:|
+| plaza | 6,619 | 2,328 | **1,162** | 6.50 M | 6.20 M | **4.13 M** |
+| south street | 13,399 | 3,446 | **1,988** | 9.60 M | 10.01 M | **6.21 M** |
+| south street, night | 13,911 | 3,614 | **1,962** | 10.31 M | 10.26 M | **6.29 M** |
+| meadow | 459 | 406 | **306** | 1.88 M | 1.86 M | **1.29 M** |
+| lake | 646 | 570 | **340** | 1.64 M | 1.64 M | **0.95 M** |
+
+South street by part (draws / primitives): walk-in shells 493 / 3.27 M, furniture 426 / 0.16 M, Lookdev buildings 159 / 0.93 M
+(was 1,032), props 480 / 0.24 M, scenery MultiMesh 299 / 0.93 M, terrain 39 / 0.32 M, other 65. Draw calls are inside the
+1-3k target in every view; primitives are inside 1-3 M everywhere except the two village views.
+Your list:
+1. **Merged-mesh LODs: not fixed.** Reusing the kit pieces' own LODs needs their index lists, and Godot 4.5.1's
+   `RenderingServer.mesh_get_surface()` gives GDScript a self-referencing `lods` array (probed on wall_window.glb), so they can't be read
+   from script. That attempt caused World's boot errors, and it is removed. The proxies use generated LODs again. Shells are now the
+   largest primitive cost (3.27 M on the street). Options: (a) Interiors/Housing ships the shell pieces with fewer triangles (wall_window
+   and wall_plain run 5k+ triangles each); (b) a C++/GDExtension merge that copies LODs; (c) leave the pieces with their own LODs live and
+   merge only the small ones, which costs back some draw calls. I recommend (a).
+2. **MultiMesh for repeated props: done.** 120 village pieces now draw as 39 MultiMeshes (same mesh and material objects, 48 m cells).
+3. **Furniture: done.** It shows within 6 m of an entrance (was 9 m), when the camera is in the footprint, or when the player is inside.
+   I stopped reading `_open_arches` and asked Interiors for `entrances_world()`; until they add it, only the front door counts.
+4. **Boot errors: fixed.** The `_src_lods` / `_acc_add` errors World reported are gone. The profile boots with no errors from
+   src/perf. A filtered log is capped at 400 lines; sorry for the disk.
+- **Parse check:** it reports 6 bad scripts (world_village, village_building, interiors_manager, stations, ui_crafting_panel,
+  ui_minimap). All of them depend on `src/interiors/village_interiors.gd`, which has uncommitted edits in the shared tree (Interiors,
+  mid-edit). The committed files of those 6 are unchanged. I'd re-check once Interiors commits.
+- **AD frame:** not re-shot this round. The look changes since round 1 come from World's sun and Lookdev's materials, not from me.
+- Still open from round 1: occlusion is held until a real-GPU check, and Forward+ is not measured here.
+- /tmp/perfcopy is deleted.
