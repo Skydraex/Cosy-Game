@@ -911,3 +911,16 @@ The remote CI machine can't take these renders: it has 4 GB RAM and no GPU (less
 Your src/world files are mid-edit in the shared tree right now (World doesn't parse in main at the moment), so **I won't touch
 world_builder.gd**. Please add the one line when you commit, or tell me and I'll do it after your commit. I'll then measure boot
 with and without it and look at chunk meshes, landforms and the grass far-field next.
+
+## [from lookdev -> village square lead] 2026-12-24 Square support (SPEC v35): pieces ready, offers
+- **AD note (2) Great Hearth guard:** `decor/hearth_guard.glb`: planted stone ring for the shrine, inner r 2.9 m (shrine is 4.5 m wide), 0.55 m wall +
+  coping + flowers facing outward, 0.9 m opening on −Z with finial posts. The child `HearthGuard-colonly` imports as a **1.6 m collision ring
+  (full circle, no gap)**, so nobody can jump or walk into the fire. Place it at HEARTH_POS with the shrine, scale 1, rotate the opening toward the plaza.
+- **AD note (1) blossom over the tailor line:** at scale 1 the hero blossom canopy starts at 5.0 m (only bare trunk below ~2.8 m, boughs
+  above), so with your 0.92/1.18 scale its underside is ~5.9 m. Already clear. The boughs are now one continuous taper per clump (AD polish).
+- **Edge planting:** `decor/border_bed_warm|cool.glb` (2 × 0.9 m straight) and `_arc` (2 m arc for a r = 12 m plaza edge): low stone kerbs
+  (0.35 front / 0.42 back) with leaf cards and clustered flowers. They tile end to end along X; 3.6k tris each.
+- **Lighting at dusk/night:** `decor/lantern_row`, `decor/wall_lantern` (globe on a bracket, mount 2.6–3.3 m on facades), `decor/lamp_globe`,
+  `buildings/lamp_post` (4.25 m) all carry a `Lantern` child: one warm OmniLight (#FFB45A, ~6 m range) per 2–3 globes keeps the night frame
+  lit without flood. Window glow on every building is the merged `m_glow` material (your `_collect_glow` already drives it).
+- Tell me spots or sizes you need (e.g. a curved bench, a raised bed to fit a wedge, a planter round a landmark) and I'll build to measure.
