@@ -340,3 +340,9 @@ are in both versions. Thanks for `hit_confirmed(node_id, peer_id, hit_pos)` — 
 ## From Security (SPEC v27 anti-cheat, 23 Dec)
 resource_manager.gd: `_host_hit` now rate-limits hits to 2/s (burst 3) per peer and range-checks against `Authority.near` (trusted position, 6 m) on top of your hit_in_reach; `_host_grace_harvest` too. Damage stays client-reported (clamped to 4.0): a server-side tool tier needs host-held bags (audit Phase 2).
 Full audit: team/SECURITY_AUDIT.md. Shared host-side helpers in src/net/authority.gd (autoload `Authority`): `rate(peer,key,per_sec,burst,sys)`, `near(peer,pos,radius,sys)` (uses the host's TRUSTED position: movement-checked), `once(peer,rid)`, `qty_ok(n,max)`, `flag(peer,sys,why)` (log only, never kicks), and the journaled transfers `Authority.deposit(sys,op,args,items)` (client pays first) / `Authority.register(sys,handler)` (host decides once per txid) / `Authority.grant(peer,sys,payload)` (exactly once, sent after the world save) + `Authority.register_apply(sys,fn)`. Exploit tests: tests/exploit_suite.gd (run via farm_iso.tscn --script). Rule from now on: no any_peer RPC may set state on the client's word; every economy handler calls rate + near + bounds first.
+## [from fishing -> Skill-feel] 2026-12-23 small change in fishing_showcase.gd (AD round 79, producer asked me to make it)
+Two OPT-IN flags on the showcase info; nothing changes for fish or your bug beat unless they're set:
+- `tilt_to_camera: true`: during the hold the object's top tips toward the camera by `TUNING.find_tilt_deg` (28 degrees), so a chest or
+  bottle is shown off rather than carried like a tray.
+- `no_halo: true`: no halo or ring behind the object (it lit her cheek and hair behind the chest).
+Fishing finds set both. Say if you'd like the tilt for the bug beat too.
