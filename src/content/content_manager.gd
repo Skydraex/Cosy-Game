@@ -686,7 +686,8 @@ func share_loot(node_id: String, result: Dictionary, who: Array, pos: Vector3) -
 
 @rpc("any_peer", "call_remote", "reliable")
 func _req_share(node_id: String, json: String, who: Array, pos: Vector3) -> void:
-	if Net.is_host() and json.length() <= 4000 and Authority.rate(multiplayer.get_remote_sender_id(), "share", 4.0, 8.0, "party_loot"):
+	var A := get_node_or_null("/root/Authority")   # SPEC v27 (looked up, so Content still parses without that autoload)
+	if Net.is_host() and json.length() <= 4000 and (A == null or A.rate(multiplayer.get_remote_sender_id(), "share", 4.0, 8.0, "party_loot")):
 		host_share(multiplayer.get_remote_sender_id(), node_id, json, who, pos)
 
 ## Host: copy `sharer`'s result to their present party members. Returns the recipients (tests).
@@ -710,7 +711,7 @@ func host_share(sharer: int, node_id: String, json: String, who: Array, pos: Vec
 		_mark_harvested(node_id, p)
 		if p == Net.my_id():
 			_rpc_grant(node_id, json, bool(r[1]), Net.player_name(sharer))
-		elif not _is_offline():
+		elif not _is_offline() and p in multiplayer.get_peers():
 			_rpc_grant.rpc_id(p, node_id, json, bool(r[1]), Net.player_name(sharer))
 	return recips
 
