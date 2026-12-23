@@ -66,6 +66,27 @@ func _build() -> void:
 		n.name = p[0]
 		add_child(n)
 		_part_ms[p[0]] = Time.get_ticks_msec() - t0
+	# Parts can warm up heavy things here, still behind the loading screen (P72 panels, P63 interiors): `func prewarm()`
+	# is awaited if present (spread it over frames with `await get_tree().process_frame`).
+	for c in get_children():
+		if c.has_method("prewarm"):
+			_loading_step(ui, PARTS.size(), "Unpacking your bag")
+			var t1 := Time.get_ticks_msec()
+			await c.prewarm()
+			_part_ms["prewarm " + String(c.name)] = Time.get_ticks_msec() - t1
+			if not is_inside_tree(): return
+	# P63: indoor light (VoxelGI) for every walk-in building is baked here, one building per frame, never at a door.
+	var rd := get_tree().root.get_node_or_null("RenderDirector")
+	var ri = rd.get("interiors") if rd else null
+	if ri is Node and (ri as Node).has_method("prebake_next"):
+		_loading_step(ui, PARTS.size(), "Lighting the shops")
+		var t2 := Time.get_ticks_msec()
+		var nb := 0
+		while ri.prebake_next() and nb < 32:
+			nb += 1
+			await get_tree().process_frame
+			if not is_inside_tree(): return
+		_part_ms["prebake interiors (%d)" % nb] = Time.get_ticks_msec() - t2
 	_loading_step(ui, PARTS.size() + 1, "Welcome to Hearthvale")
 	await get_tree().process_frame
 	if ui: ui.queue_free()

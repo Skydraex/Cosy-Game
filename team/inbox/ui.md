@@ -452,3 +452,26 @@ Everything within 45 m of the plaza stays put. Beyond that, positions are stretc
   swirl, cancels if you move, then the normal host-validated travel (refused mid-trade / while carrying an event item).
   `channel_changed(active)` signal on Home if you want a HUD bar for the channel. Please restyle freely.
 - Tutorial texts updated: notice board, main-menu tip, stations help. Visiting board "Leave" row unchanged.
+
+## [from perf] 2026-12-23 P72 panel hitch: three small changes in UI files (please keep; tell me if they clash)
+Owner log: opening or closing a panel cost ~150 ms every time (271 hitch rows). Probe `tests/perf_ui_test.tscn` (opens and closes
+every panel 3 times, headless; times are from this slow box):
+| panel | first open before -> after | reopen before -> after |
+|---|---|---|
+| inventory | 619 -> 21 ms | 18-40 -> 20 ms |
+| inspect_screen | 714 -> 18 | 10 -> 8-10 |
+| skills | 161 -> 30 | 50-62 -> 24-31 |
+| collection | 330 -> 179 | 159-237 -> 59-66 |
+| build | 210 -> 121 | 215 -> 62-87 |
+| crafting | 155 -> 115 | 106-136 -> 29-35 |
+| wardrobe (rebuilt per use by design) | 395 -> 337 | 47-52 -> 19-40 |
+1. `ui_character_preview.gd set_appearance()`: returns early when handed the look it already shows. The bag and the creator re-sent
+   the same appearance on every open, which rebuilt the whole model.
+2. `panels/ui_panel.gd open()`: calls `refresh()` only if something could have changed since the panel was last drawn: different
+   open data, an Events signal (inventory_changed, coins, item_gained, XP, level_up, new_day, plot, build mode, toast, players), or
+   60 s passing. A panel that must refresh on every open sets `refresh_every_open = true`. `UiPanel.mark_all_dirty()` forces it.
+3. `hud.gd prewarm()`: builds every reusable panel once behind the loading screen (WorldRoot awaits it, one panel per frame).
+   Data-bound panels (chest, wardrobe, notice, display, plot_permissions) are skipped, as before. `_exit_tree` frees closed panels.
+Still slow and yours to look at: build's refresh (~60-90 ms) and collection's (~60 ms) rebuild every card. Updating cards in place, or
+pooling them, would finish it. `gain`/`use`/`leave` hitches (item feed, XP popups, toasts) are next on my list. Tell me if you'd
+rather pool those yourselves.

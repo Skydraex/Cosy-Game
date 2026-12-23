@@ -266,7 +266,13 @@ func _gui_input(e: InputEvent) -> void:
 		accept_event()
 
 # ------------------------------------------------------------------ appearance / animation
+var _shown_hash := 0
 func set_appearance(d: Dictionary) -> void:
+	# P72 (Performance): opening the bag or the creator re-sent the same look and rebuilt the whole model each time (~100+ ms).
+	var h := d.hash()
+	if model != null and h == _shown_hash and not d.is_empty():
+		return
+	_shown_hash = h if model != null else 0          # remembered only once a model has actually been given this look
 	_pending_appearance = d.duplicate(true)
 	if model and model.has_method("set_appearance"):
 		model.set_appearance(d)

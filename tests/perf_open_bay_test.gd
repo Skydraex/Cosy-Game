@@ -1,5 +1,5 @@
 extends Node
-## P50 guard (Performance): stand in every open bay or archway (Lookdev "DoorVolume_*_open" doorways and every walk-in
+## P50 + P79 guard (Performance): stand in every open bay or archway (Lookdev "DoorVolume_*_open" doorways and every walk-in
 ## building entrance), turn the camera 360 degrees, and assert:
 ##  - no occlusion box is active around the camera or the player (the P50 cause: a box inside the carpenter's walls),
 ##  - no exterior prop within 40 m stops drawing as the camera turns (visibility state: in tree, range, fade),
@@ -57,6 +57,31 @@ func _run() -> void:
 			for e in b.entrances_world(): spots.append([String(b.get("site_id")) + " entrance", e])
 			spots.append([String(b.get("site_id")) + " inside door", b.door_in_world()])
 	_check(spots.size() > 0, "found open doorways")
+	# P79 world sweep: around and under every structure (1 m outside each building's bounds, its centre, under piers and
+	# bridges), village markers, and a 16 m grid over the village
+	var M: Dictionary = world.call("markers")
+	for k in M:
+		var ks := String(k)
+		if ks.contains("pier") or ks.contains("bridge") or ks.contains("dock") or ks.contains("hut") or ks.contains("door"):
+			var mp: Vector3 = M[k]
+			spots.append(["marker " + ks, Vector3(mp.x, world.height_at(mp.x, mp.z), mp.z)])
+	for n in world.find_children("*", "Node3D", true, false):
+		var sp := String(n.scene_file_path)
+		if not sp.contains("/buildings/"): continue
+		var a: AABB = _scene_aabb(n)
+		if a.size == Vector3.ZERO: continue
+		var c := a.get_center()
+		var pts := [c]
+		for dx in [-1, 0, 1]:
+			for dz in [-1, 0, 1]:
+				if dx == 0 and dz == 0: continue
+				pts.append(c + Vector3(dx * (a.size.x * 0.5 + 1.0), 0, dz * (a.size.z * 0.5 + 1.0)))
+		for q in pts:
+			spots.append(["%s %s" % [sp.get_file().get_basename(), "centre" if q == c else "edge"], Vector3(q.x, world.height_at(q.x, q.z), q.z)])
+	for gx in range(-64, 65, 16):
+		for gz in range(-64, 65, 16):
+			spots.append(["grid %d,%d" % [gx, gz], Vector3(gx, world.height_at(gx, gz), gz)])
+	_geo_cache = world.find_children("*", "GeometryInstance3D", true, false)
 	for sp in spots:
 		var pos: Vector3 = sp[1]
 		me.global_position = pos
@@ -111,9 +136,22 @@ func _player_drawn(me: Node3D) -> bool:
 
 ## Exterior geometry within r of the player that would draw from this camera: in tree, inside its visibility range, not faded.
 ## (Interior furniture of a building you are not in is allowed to fade by the P35 rule and is left out.)
+var _geo_cache: Array = []
+static func _scene_aabb(n: Node) -> AABB:
+	var out := AABB()
+	var first := true
+	for mi in n.find_children("*", "MeshInstance3D", true, false):
+		var m := mi as MeshInstance3D
+		if m.mesh == null or not m.is_visible_in_tree(): continue
+		var a: AABB = m.global_transform * m.mesh.get_aabb()
+		out = a if first else out.merge(a)
+		first = false
+	return out
+
 func _visible_near(world: Node3D, p: Vector3, cp: Vector3, r: float) -> Dictionary:
 	var out := {}
-	for g in world.find_children("*", "GeometryInstance3D", true, false):
+	for g in (_geo_cache if not _geo_cache.is_empty() else world.find_children("*", "GeometryInstance3D", true, false)):
+		if not is_instance_valid(g): continue
 		var gi := g as GeometryInstance3D
 		if str(gi.get_path()).contains("/Fixtures/"): continue
 		if not gi.is_visible_in_tree() or gi.transparency >= 0.99: continue

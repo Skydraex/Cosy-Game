@@ -7,6 +7,8 @@ extends Node
 
 const BUILDINGS := "res://assets/custom/environment/buildings/"
 const SKIP := ["home_gate", "home_garden_gate", "well", "notice_board", "windmill"]   # SPEC v34: the garden gate too   # open or thin shapes: nothing solid to hide behind
+## P79: stilts, piers, decks and stalls you can walk under or into: a box in their bounds hides the world from under them.
+const SKIP_STRUCTURES := ["fishing_hut", "bridge", "market_stall", "wardrobe_booth", "lamp_post"]
 const MIN_SIDE := 3.0
 
 var occluders: Array = []
@@ -33,7 +35,7 @@ func build() -> void:
 		if n.has_node("RenderOccluder"): continue
 		var base := path.get_file().get_basename()
 		var skip := false
-		for s in SKIP:
+		for s in SKIP + SKIP_STRUCTURES:
 			if base.begins_with(s): skip = true
 		if skip: continue
 		# P50: a building with an open bay or archway (Lookdev marks doorways "DoorVolume_<i>_open") is not solid: you stand in

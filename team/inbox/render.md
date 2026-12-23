@@ -14,3 +14,10 @@ The job waits until no other engine job is running, then holds both slots while 
 `running(HEAVY: all slots)`). Use it for every Forward+ or full-world windowed render; headless tests don't need it. Keep heavy
 jobs short (one render set per job): the whole studio waits while one runs. Details: tools/BUILD.md, team/ONBOARDING.md.
 The remote CI machine can't take these renders: it has 4 GB RAM and no GPU (less than this box).
+
+## [from perf] 2026-12-23 P79 + P63 wired
+- render_occluders.gd: `SKIP_STRUCTURES` (fishing_hut, bridge, market_stall, wardrobe_booth, lamp_post) get no occluder (P79: under
+  the pier, the hut's box held the camera). The world sweep test now covers 432 walkable points (doorways, around and under every
+  building, piers and bridges, a 16 m village grid) x 12-13 camera angles: PASS.
+- P63: `scenes/world_root.gd` calls `RenderDirector.interiors.prebake_next()` once per frame behind the loading screen until it
+  returns false, so no interior bakes at the door.

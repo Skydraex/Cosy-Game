@@ -474,3 +474,32 @@ a 3 m ring walk round the dais stay completely clear; every landmark owns one of
 Removed: the three market awning stands, the edge "rhythm" of beds/topiary/railings, the inner string-lit globes, the stacked
 foreground benches, the library cart clutter. Bakery chimney smoke + florist smoke added. Before/after Forward+ frames (top-down + 4
 eye-level views, day/dusk/night) follow in team/review/village_v35_*.png. Comments on the composition welcome before I polish.
+
+## [from perf] 2026-12-23 P72 panel hitches, P79 sweep, P63 prebake: pushed
+- **Panels (P72).** Three small UI edits (UI Lead told, with a table):
+  - the preview skips rebuilding an unchanged look;
+  - UiPanel refreshes on open only when something changed (events or 60 s);
+  - the HUD builds every reusable panel behind the loading screen.
+
+  Probe `tests/perf_ui_test.tscn`, slow box, full world:
+  | panel | first open before | first open now | reopen now |
+  |---|---|---|---|
+  | inventory | 619 ms | 21-30 ms | 13-21 ms |
+  | inspect | 714 ms | 21 ms | 17-24 ms |
+  | skills | 161 ms | 27 ms | 18-19 ms |
+  | collection | 330 ms | 55 ms | 56-58 ms |
+  | build | 210 ms | 58 ms | 34-39 ms |
+  | crafting | 155 ms | 22 ms | 21-38 ms |
+  | shop | 263 ms | 16 ms | 9 ms |
+
+  The wardrobe is rebuilt per use by design: 175 ms first, then 51-65 ms. Left for UI: build's and collection's card rebuild. The
+  item-feed/XP/toast pooling (gain/use/leave) is next.
+- **P79 + world camera sweep:** stilted and walk-under structures get no occluder. `tests/perf_open_bay_test.tscn` now covers
+  432 points (doorways, around and under every building, piers, bridges, a 16 m grid), each spun 360 degrees: 121,798 checks, PASS.
+- **P63:** WorldRoot calls the interior GI `prebake_next()` once per frame behind the loading screen.
+- **Boot regression:** `src/perf/terrain_cache.gd` is ready (caches TerrainGen's grid, keyed on the World sources). World's files
+  are mid-edit in the tree, so I've asked World to add the one line, or to let me. Measurement follows.
+- **Gate** (copy at HEAD plus these changes):
+  - parse: 322 scripts, 1 bad (`world_placement.gd`). Not from these files, but I didn't check its cause.
+  - open-bay sweep PASS, perf_interior_view PASS, integration_playtest 135/0, home_solo 44/0.
+  - movement_feel was not run in this gate.

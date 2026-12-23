@@ -35,11 +35,59 @@ func _ready() -> void:
 	_build()
 	_built = true
 	refresh()
+	_shown_rev = _rev
+	_shown_data = data.hash()
+	_shown_ms = Time.get_ticks_msec()
 
 ## Called by the HUD each time the panel is (re)opened.
+## P72 (Performance): reopening used to rebuild the whole panel every time (build ~215 ms, collection ~200 ms, crafting ~120 ms
+## on the studio box). Now it refreshes only when something it could show has changed since it was last drawn: different open
+## data, a game event (bag, coins, XP, level, new day, plot, build mode, any toast), or a minute has passed.
+## A subclass that needs a refresh on every open sets `refresh_every_open = true`.
+var refresh_every_open := false
+var _shown_rev := -1
+var _shown_data := 0
+var _shown_ms := -1000000
+static var _rev := 0
+static var _ev_hooked := false
+static var _rev_sink: RefCounted = null
+const _STALE_MS := 60000
+const _BUMP_SIGNALS := ["inventory_changed", "coins_changed", "item_gained", "xp_gained", "level_up", "new_day",
+	"plot_claimed", "build_mode_changed", "world_ready", "local_player_spawned", "toast", "player_spawned", "player_despawned"]
+
+static func mark_all_dirty() -> void:
+	_rev += 1
+
+func _hook_events() -> void:
+	if _ev_hooked: return
+	var ev := get_tree().root.get_node_or_null("Events") if is_inside_tree() else null
+	if ev == null: return
+	_ev_hooked = true
+	_rev_sink = _Bump.new()                 # kept: a signal does not hold its target alive
+	var bump: RefCounted = _rev_sink
+	for sig in ev.get_signal_list():
+		var nm := String(sig.name)
+		if nm in _BUMP_SIGNALS:
+			var n := (sig.args as Array).size()
+			if n <= 3: ev.connect(nm, Callable(bump, "b%d" % n))
+
+## Signal sink for _hook_events: one method per argument count (Events signals carry 0-3 arguments).
+class _Bump extends RefCounted:
+	func b0() -> void: UiPanel._rev += 1
+	func b1(_a) -> void: UiPanel._rev += 1
+	func b2(_a, _b) -> void: UiPanel._rev += 1
+	func b3(_a, _b, _c) -> void: UiPanel._rev += 1
+
 func open(p_data: Dictionary) -> void:
 	data = p_data
-	if _built: refresh()
+	_hook_events()
+	var dh := p_data.hash()
+	var now := Time.get_ticks_msec()
+	if _built and (refresh_every_open or _shown_rev != _rev or dh != _shown_data or now - _shown_ms > _STALE_MS):
+		refresh()
+		_shown_rev = _rev
+		_shown_data = dh
+		_shown_ms = now
 	if win:
 		UiStyle.pop_in.call_deferred(win, 0.24, 0.94)
 	_focus_first.call_deferred()

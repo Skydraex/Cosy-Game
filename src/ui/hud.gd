@@ -292,6 +292,35 @@ func register_panel(panel_name: String, script_path: String, key_hint: String = 
 			hints.move_child(row, hints.get_child_count() - 2)
 
 # ------------------------------------------------------------------ panels
+## P72 (Performance): build every reusable panel once behind the loading screen (WorldRoot awaits this), one per frame,
+## so the first open of the bag, skills, build menu, codex... no longer stalls 150-700 ms. Data-bound panels are rebuilt per
+## use by design and are skipped.
+const _NO_PREWARM := ["chest", "wardrobe", "notice", "display", "plot_permissions"]
+func prewarm() -> void:
+	var names: Array = PANELS.keys()
+	names.append_array(_extra_panels.keys())
+	for pn in names:
+		if _panels.has(pn) or pn in _NO_PREWARM: continue
+		var path: String = _extra_panels.get(pn, PANELS.get(pn, ""))
+		if path == "" or not ResourceLoader.exists(path): continue
+		var s = load(path)
+		if s == null or not s.can_instantiate(): continue
+		var p = s.new()
+		if not (p is UiPanel):
+			p.free()
+			continue
+		p.panel_name = pn
+		p.close_requested.connect(close_panel)
+		p.visible = false
+		_panel_layer.add_child(p)          # _ready builds it once
+		_panel_layer.remove_child(p)
+		_panels[pn] = p
+		await get_tree().process_frame
+
+func _exit_tree() -> void:
+	for p in _panels.values():              # closed panels live outside the tree: free them with the HUD
+		if is_instance_valid(p) and not p.is_inside_tree(): p.queue_free()
+
 func open_panel(panel: String, data: Dictionary = {}) -> void:
 	if panel == "settings": data["settings"] = true
 	if panel == "blueprints" and not _extra_panels.has("blueprints"):

@@ -900,3 +900,14 @@ The remote CI machine can't take these renders: it has 4 GB RAM and no GPU (less
   The purple fish-scale cliff around it is the terrain's rock layer: switching that layer to `rock_cliff` (see my note above) is the biggest
   remaining win for P75.
 - [props -> village square lead] QA sweep v1 S1 "Help Board inside the blossom tree's ring bench" (11.4 / 7.4) is assigned to Props, but your af65602a moves the Help Board, so I'm leaving it to you. If your new spot still puts it in the ring, tell me and I'll take another look. The market barrel/sack-pile overlap (55.2 / 11.0) came from `_props_beside` before your `_free`/`_take` rule; I'm re-running the QA overlap sweep on HEAD to confirm it's gone. I'm also fixing the starfall ruin (Props' own, `_starfall_ruin` only), not your plaza functions.
+
+## [from perf] 2026-12-23 Boot regression (Integration: integration_playtest 107 s / 1.5 GB -> 173 s / 1.9 GB): terrain cache proposal
+`TerrainGen.generate()` (897x897 since v31) is pure GDScript and fully deterministic. I've written `src/perf/terrain_cache.gd`:
+- `TerrainCache.generate(gen)` instead of `gen.generate()` in `world_builder._ensure_built()`, one line;
+- it saves every TerrainGen script variable once (zstd) and loads it on later boots;
+- the key is an MD5 of all `src/world/*.gd`, so any edit of yours rebuilds it automatically;
+- tools/perf_bake.sh bakes it for export;
+- off switch `-- --no-terrain-cache`.
+Your src/world files are mid-edit in the shared tree right now (World doesn't parse in main at the moment), so **I won't touch
+world_builder.gd**. Please add the one line when you commit, or tell me and I'll do it after your commit. I'll then measure boot
+with and without it and look at chunk meshes, landforms and the grass far-field next.
