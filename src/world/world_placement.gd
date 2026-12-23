@@ -315,7 +315,7 @@ func _place(kind: String, count: int, group: String) -> void:
 		if int(cells.get(c, 0)) >= cap:
 			continue
 		# rock may sit on rock faces/tops (that is the point); everything else needs walkable ground
-		var nmin := 0.35 if (is_rock and WorldLandforms.climbable_at(x, z)) else (0.8 if is_rock else 0.85)
+		var nmin := 0.82 if is_rock else 0.85        # Content P65: rock nodes only at feet, ledges and crests (<= ~35 deg), never on a face
 		if not sp.land_ok(x, z, nmin) or sp.is_occupied(x, z, clear):
 			continue
 		var crowded := false

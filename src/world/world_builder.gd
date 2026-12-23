@@ -40,7 +40,7 @@ func _ensure_built() -> void:
 		return
 	_built = true
 	gen = TerrainGen.new()
-	gen.generate()
+	preload("res://src/perf/terrain_cache.gd").generate(gen)      # Perf: cached terrain arrays (MD5 of src/world/*.gd), ~19 s -> 75 ms
 	var tm := TerrainGen.BootTimer.new()
 	spawns = WorldSpawns.new(gen)
 	spawns.generate()

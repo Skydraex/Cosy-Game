@@ -1848,10 +1848,11 @@ func _fishing_hut() -> void:
 	_mark("pier_end", n.to_global(Vector3(0.3, deck_y + 0.05, -10.2)), atan2(dir.x, dir.y), true)
 	_mark("pier_bench", n.to_global(Vector3(0.7, deck_y + 0.05, -6.0)), atan2(dir.x, dir.y), true)
 	# villager route (P78): bank -> steps -> landing -> pier. NPCs must walk these in order, never off the deck.
-	var land_p := n.to_global(foot_l + Vector3(0.8, 0, 0))
+	# Systems route fix: landing exactly at the foot of the steps (dry bank), start at their top, both on the ramp axis
+	var land_p := n.to_global(foot_l + Vector3(0.5, 0, 0))
 	land_p.y = gen.height_at(land_p.x, land_p.z)
 	_mark("pier_landing", land_p, 0.0, true)
-	_mark("pier_start", n.to_global(Vector3(1.0, deck_y + 0.05, -3.2)), 0.0, true)
+	_mark("pier_start", n.to_global(Vector3(3.3, deck_y + 0.05, -2.3)), 0.0, true)
 	_mark("pier_mid", n.to_global(Vector3(0.4, deck_y + 0.05, -6.8)), 0.0, true)
 	_mark("lake_cottage_door", n.to_global(Vector3(0, 0, 2.6)))
 	buildings.append({"role": "lake_cottage", "model": "fishing_hut", "pos": hp, "face": basis_y, "depth": 4.0})

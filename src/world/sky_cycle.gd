@@ -223,7 +223,8 @@ func update_now() -> void:
 		sky_mat.set_shader_parameter("disc_size", 0.04)
 	sky_mat.set_shader_parameter("stars", night_factor * (1.0 - cloud))
 	sky_mat.set_shader_parameter("cloud_color", Vector3(cloud_tint.r, cloud_tint.g, cloud_tint.b))
-	var cs: Color = (cloud_tint * Color(0.76, 0.76, 0.96)).lerp(Color(0.72, 0.7, 0.92), 0.4).darkened(gloom * 0.3)
+	# AD r87: the lavender floor kept night clouds bright; it fades out with night_factor so clouds sink to the horizon blue-grey
+	var cs: Color = (cloud_tint * Color(0.76, 0.76, 0.96)).lerp(Color(0.72, 0.7, 0.92), 0.4 * (1.0 - night_factor)).darkened(gloom * 0.3)
 	sky_mat.set_shader_parameter("cloud_shade", Vector3(cs.r, cs.g, cs.b))
 	sky_mat.set_shader_parameter("cloud_cover", lerpf(0.42, 0.98, cloud))
 	sky_mat.set_shader_parameter("glow_amount", (1.0 - night_factor) * (1.0 - gloom))
