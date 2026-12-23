@@ -41,8 +41,8 @@ def main():
     big = fbm(N, 3, rng, octaves=3)
     mid = fbm(N, 10, rng, octaves=4)
     fibre = fbm(N, 24, rng, octaves=3, aniso=(6, 0.5))           # thin horizontal streaks
-    cream = np.array([0.88, 0.85, 0.77])
-    grey = np.array([0.70, 0.70, 0.69])
+    cream = np.array([0.79, 0.765, 0.69])
+    grey = np.array([0.63, 0.63, 0.62])
     warm = np.array([0.90, 0.82, 0.70])
     g = smoothstep(0.25, 0.85, big)[..., None]
     col = cream * (1 - g) + grey * g
@@ -62,7 +62,7 @@ def main():
     wob = (fbm(N, 16, rng) - 0.5) * 18
     peel = warp(peel, wob, wob * 0.4)
     edge = np.clip(warp(edge, wob, wob * 0.4) - peel * 0.6, 0, 1)
-    under = np.array([0.95, 0.86, 0.76])
+    under = np.array([0.86, 0.77, 0.68])
     col = col * (1 - 0.75 * peel[..., None]) + under * 0.75 * peel[..., None]
     col *= (1 - 0.55 * edge)[..., None]
     height += 0.12 * peel + 0.15 * edge
