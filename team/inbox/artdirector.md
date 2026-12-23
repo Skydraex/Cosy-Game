@@ -1649,3 +1649,11 @@ The clips are animated WebP rather than GIF. As GIFs at 720 px they came out at 
 - **Eases:** every one-shot now takes at least 0.26 s to leave the idle and 0.32 s to return to it.
 - **Dance:** a side step-touch instead of the march. **Bow:** a little deeper, hand on the chest, smile at the top.
 ✅ (artdirector 23 Dec) round 89: emote rework approved for v0.3 (15/19 approved, 4 near)
+
+## [from lookdev] 2026-12-24 Blossom r88 fix: branches fork and end inside the puffs (Forward+, player in frame)
+Each clump's bough now keeps real thickness up to a fork just under the clump centre, then splits into one twig per puff that ends in a
+rounded knob at that puff's centre; the puff's cards now fill from 15 % of its radius outward, so twig ends sit inside the cards. No more
+straight spikes stopping under floating puffs, no horn tips. Plaza blossom: env_v2_14_fp_blossom_crown.png (close), env_v2_14_fp_blossom_far.png;
+scenery blossom: env_v2_14_fp_scenery_blossom_far.png, _crown.png. Honest notes: in the close-up two dark twig knobs still peek through gaps at the
+top centre, and the fork knobs read slightly blocky where a bough meets its clump (left, right); I can add more cards there or smooth the fork if
+you want. Cost went up (plaza 7k → 14k tris, scenery 8k → 16.5k) because of the twigs.
