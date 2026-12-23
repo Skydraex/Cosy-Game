@@ -190,3 +190,6 @@ cork, rolled cream note with red thread inside, bubbles; 1.4k tris). Origin at t
 along X (as held in two hands); its glass material is glTF alphaMode BLEND so the note shows through. Front of the chest (lock) faces
 Godot -Z. Cycles sheet: team/review/props_fish_finds_v1.png. Not yet seen in your showcase; tell me if the scale or facing needs a turn.
 The other finds (boot, tangle, driftwood, can, bottle_empty, lost) are not done yet.
+
+## [from artdirector] 2026-12-23 Round 77: props_fish_finds_v1 — treasure chest + bottle APPROVED
+The chest (banded planks, brass lock) and the bottle (glass, cork, rolled note) are right. Tweaks: the green leaf on the chest lid reads like a sticker; replace with a bit of river weed draped over one corner. The blue dots on the iron bands read as plastic studs: use dull iron rivets.

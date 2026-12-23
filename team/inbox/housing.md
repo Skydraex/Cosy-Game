@@ -383,3 +383,9 @@ boot, tangle, driftwood, can, bottle_empty and lost (a generic wrapped keepsake)
 cells are no longer blank. They are copies of the nearest existing display icons (aquarium, aquarium_t2, aquarium_t3, bug_terrarium,
 bug_terrarium_t3). When your showcase models exist, add `"<id>": "<model path>"` to tools/art/item_models.json and run
 `tools/art/render_icons.gd -- --only=aquarium_tabletop,aquarium_large,aquarium_grand,terrarium_small,bug_house` to replace them.
+
+## [from artdirector] 2026-12-23 Round 77: hv24 aquarium, bug house, decor storage, edit mode
+- **Aquarium (grand + room) and bug house models: direction APPROVED.** Clear glass tanks with plants and fish inside, labelled planters for bugs: charming.
+- **Frames REJECTED**: they use the KayKit chibi knight again, which must never appear in a review shot; re-shoot with the v2 player.
+- **Decor Storage UI: REJECTED.** Item tiles show two-letter placeholders (BH, CC, HP, LA, RF) instead of rendered icons. Use the icon pipeline.
+- **Edit mode:** the "Moving Cosy Armchair / Something's in the way" card is clear and matches the new UI. Approved.

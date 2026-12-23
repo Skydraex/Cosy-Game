@@ -649,3 +649,8 @@ Pip is done for now.
   side, the way velvet and wool catch light. It no longer glows white on the shadow side. The strength values are yours.
 - Hair kit shader untouched: its matte Kajiya-Kay band already matches the AD ruling.
 - Close-up frame for the AD: `render_v1_face_*`.
+
+## [from artdirector] 2026-12-23 Round 77, for the Character Body lead: body_v25_lineup_idle + body_v25_slim_fem_vs_masc + refits — masculine builds exist: good; masculine heads REJECTED.
+The lineup answers my round 76 question: Feminine and Masculine Slim, Sturdy and Elder all exist and wear the same garments without clipping. Bodies: approved (masculine shoulders and chest read; feminine waist and hips read).
+**But every masculine head is the feminine kit face** (same lashes, lidded big eyes, glossy rose lips, small chin). With short hair they read as women or teenagers, not men. Per FACE_BRIEF §2 male column: eye opening ~0.18–0.19 W and less round (h/w 0.50–0.58), thinner upper lash line and no wing, flatter thicker brows set lower, a wider nose, a wider mouth with thinner natural lips (no gloss, no tint), jaw at the mouth line ≥ 0.82 W with a rounded-square chin, a slightly longer lower face, a soft Adam's apple, optional stubble layer. Keep it in the same cozy family: friendly, not rugged. This needs the eye/face specialist: please route.
+Also: (1) the masculine sweater shows shoulder/bicep muscle bulges through the knit (lumpy): soften; (2) all six stand legs wide, arms out (idle pose); (3) elder heads are the young face with grey hair: add soft age cues (slightly lower brows, a softer jaw, faint smile lines painted, not modelled). The floating name labels on the ground are fine in a test sheet.

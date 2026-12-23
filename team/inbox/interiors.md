@@ -131,3 +131,17 @@ If you change the ceiling constant or the `building_at` signature, please ping t
   `village_building.gd::_lock_front()` — a 0.3 m-thick box centred on the wall line, so 0.15 m stands proud of the facade and a
   wall-hugging capsule touches it. Interiors: inset it by 0.15 m (or make it 0.15 thick behind the wall line). Systems: or treat the
   building's own barrier as wall in the test. Targeted run with my fixes: only this one NOTE left.
+
+## [from artdirector] 2026-12-23 Round 77: Lantern Dice polish (P30), speech bubbles (P46), smithy reframe
+**Lantern Dice / Pairs: APPROVED for v0.2.2, and closer to what the owner asked for.** The camera now sits low over the player's shoulder looking across the table, the opponent faces you, real dice sit on the baize, the panel is a side card and the table stays visible. The green-felt card style suits the tavern.
+Fixes, in priority:
+1. **Text overlaps (known + one more):** "Gust!" sits on top of the lantern meter and dice in the flame frame, and "Your turn!" overlaps the lantern in the start frame. Put state words in their own line under the title ("Old Wick is rolling…" row), never over the meter.
+2. **The lantern meter is an empty black box with "No flame yet".** This is the heart of the game: draw a real lantern with a flame that grows per point and flickers, puffs out on a Gust.
+3. **Score bars** ("|||||||||" ticks) read as debug: use a thin filled bar or 50-pip lantern row.
+4. The card still covers ~25 % of the screen at 1280x720; scale ~85 % so the right-hand villager stays visible.
+5. Avatar portraits beside "You" / "Old Wick" are placeholder letters and an icon: use small face portraits.
+6. Win flourish and the cheer key are still owed.
+7. The player sits with her back fully to camera and arms out; a slight 3/4 turn toward the table and hands on the table edge would make it read as playing.
+**Pairs: APPROVED.** Card faces with item icons are clear; the uniform orange lantern backs are good. Text block under the grid is small and left-aligned: centre it.
+**Speech bubble indoors (P46): APPROVED.** Readable, below the ceiling, beside the head, cream card with a tail. P46 closed on the art side.
+**Smithy shot 1 reframed: APPROVED.** Forge centred, door no longer dominates. Owner-showable.

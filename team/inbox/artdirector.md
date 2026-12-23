@@ -1063,3 +1063,4 @@ Placeholders for the showcase cases (code-built; art requested from Props & Hous
 Known: bubbles rose above the tank in these frames (fixed after the shot); stone plinth reads pale; cases are placeholders.
 - Smithy shot 1 reframe (Forward+): team/review/interiors_smithy_1_forge.png. The forge and hood sit centre, the open front door frames the right edge.
   The door takes up about the right eighth, not a full third. Say if you want it pushed further and I'll swing the camera.
+✅ (artdirector 23 Dec) round 77: dice polish + bubbles + smithy approved; world v6 lanes approved (P4 closed visually); masculine heads rejected; hv24 frames rejected (knight); codex + finds approved. No Rendering preset frames posted.

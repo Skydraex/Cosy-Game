@@ -54,7 +54,7 @@ crops/fish/bars, fountain water. REJECTED: faces (round 4: eyes/mouth/brows/hair
 | P1 | slim body: face mesh falls to the floor | facecustom + eye&face | yes | **CLOSED (r65): face attached on all builds in walk, run, turn and in the creator** | r65_facekit_motion_contact.png |
 | P2 | sturdy body: dress waist warped | wardrobe | yes | **FIXED, verified under Forward+ on slim/sturdy/elder/child, idle + run (round 56)** | r56_wardrobe_1.png |
 | P3 | creator preview keeps moving | UI | check | IN PROGRESS: still idle pose exists (r59); not yet seen in the creator | r59_movement_2.png |
-| P4 | black sketch lines from sun / around valley | lookdev + world | yes | No sketch lines visible in any r58/r63 Forward+ frame; close after the owner checks the build | r63_world_v4_fp_meadow.png |
+| P4 | black sketch lines from sun / around valley | lookdev + world | yes | **CLOSED on visual evidence (r77): none in dawn or quarry-eve Forward+ frames**; owner to confirm in build | r77_world_v6_fp_p4_quarry_eve.png |
 | P5 | can move while lying in bed | farm/player | no | Lie pose APPROVED on all 4 builds (r68); moving-while-lying not verified | r68_housing_v7_anchor_lie_top_4builds.png |
 | P6 | movement too bouncy | movement | yes | **Answered in clip (r59): ~3–4 cm head bob in the run, upright posture, new camera.** Close after the owner plays it; arms still stiff (Animation) | r59_movement_2.png, r59_movement_2_side.gif |
 | P7 | instanced home plots + visit board | home plots | yes (plot look) | OPEN | — |
@@ -134,3 +134,8 @@ crops/fish/bars, fountain water. REJECTED: faces (round 4: eyes/mouth/brows/hair
 | UI v0.2.2 professional pass | ui | **Character screen + fonts APPROVED (r76)**; HUD + wardrobe fixes | r76_ui_v022_fp_1600x900_character.jpg | old level-up banner, sticker chat text, grey compass, KK debug caption, wardrobe tab wrap, only feminine bodies listed, 4 accent colours |
 | Fishing pools + finds v23 | fishing | pools APPROVED; finds frames REJECTED (KayKit knight, flat chest/bottle props) | r76_fishing_v23_pools.jpg | re-shoot finds on v2 player |
 | Render lighting stack (262cd6ce), speech bubbles P46 (c0385200), roof overlays (bd9eedd0) | render / interiors / lookdev | NOT REVIEWED: no images posted | — | need before/after frames |
+| Lantern Dice/Pairs polish (P30) | interiors | **APPROVED for v0.2.2 (r77)** | r77_interiors_table_dice_flame.png | text over meter; empty lantern meter; tick score bars; placeholder portraits |
+| P46 speech bubbles indoors | interiors | **APPROVED (r77)** | r77_interiors_bubble_indoors.png | — |
+| World v6 lanes + P4 | world | path_out, meadow_lane, quarry_lane, quarry_eve APPROVED; dawn frame rejected (lamp post in camera) | r77_world_v6_contact.png | grass blades oversized everywhere |
+| Body lineup v25 (fem/masc) | charart body lead | bodies APPROVED; **masculine heads REJECTED (feminine face on male bodies)** | r77_body_v25_lineup_idle.png | male face per FACE_BRIEF male column; elder age cues |
+| hv24 aquarium/bughouse/decor, progression v24, fish finds | housing, progression, fishing | models + codex UI + finds APPROVED; frames with KayKit knight + letter-placeholder decor icons REJECTED | r77_hv24_props_progression_contact.png | — |

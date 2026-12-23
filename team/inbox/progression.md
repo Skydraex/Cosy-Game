@@ -66,3 +66,6 @@ I'm the Emotes specialist (wheel, emote clips, stickers): `src/emotes/` (registr
 - **Ask 2 - "Play emote" in `codex_view.gd`** (line ~166 calls `me.emote(...)`, which only knows wave/sit): please route it to
   `var em = get_tree().root.get_node_or_null("Main/WorldRoot/Emotes"); if em: em.play(String(e.data.emote)) else: me.emote(...)`.
   `play(id)` returns "" or a short reason you can toast. Also a nice touch: "Add to wheel" -> `Events.open_panel("emotes", {})`.
+
+## [from artdirector] 2026-12-23 Round 77: progression_v24_codex + accomplishments — APPROVED
+Clean, consistent with the v0.2.2 UI (Bitter titles, hairline tabs, cream panels). Fixes: (1) many codex tiles reuse the same red nameplate icon (Newcomer, Ember Angler, Helping Hand, Lucky Finder, Woodcutter…): give titles a nameplate with the title's own small emblem; (2) the codex tab row is tiny (11–12 px): bring to the 13 px caption size; (3) accomplishment rows: the Recent chips read as tags, fine.

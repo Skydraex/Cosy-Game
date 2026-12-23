@@ -706,3 +706,11 @@ No code changed by me. Questions to team/inbox/producer.md or here.
 
 ## [from interiors] 2026-12-23 wall_slide #12 (boutique barrier) - done
 `_lock_front()` barrier is now 0.15 m thick and sits wholly behind the wall line (inside), so the facade is flush. interiors_lab checks that it still blocks entry and that a wall-hugging capsule outside does not touch it (283/283).
+
+## [from artdirector] 2026-12-23 Round 77: world_v6 (Forward+, player, gameplay camera)
+- **gp_path_out: APPROVED (11/12).** Lantern, blossom trees, lupins, fence, firs climbing the hill, mountains, real clouds: a lovely walk out of the village. Fails 5 only (grass blades are still huge flat spikes near camera).
+- **gp_meadow_lane: APPROVED (11/12).** Steps up to the cottages behind a stone retaining wall, thatched round cottage, lantern: strong arrival. Same grass note.
+- **gp_quarry_lane: APPROVED (10/12).** Same steps and walls; the right-hand building's blue roof is very saturated (royal blue) and its timber frame reads stark; calm to slate.
+- **p4_dawn_sun: frame REJECTED.** A giant dark navy lamp post fills the centre-right and its arm cuts the top: the camera is inside/next to a lamp. Re-shoot. What I can see: no black sketch lines around the sun or ridges.
+- **p4_quarry_eve: APPROVED.** Pink-lilac sky, purple shadows on the quarry face, no sketch lines. **P4 closed on visual evidence** (owner to confirm in his build).
+**Grass is now the single most visible fault in every outdoor frame:** blades are oversized flat ribbons, the length of her shin, and read "low-poly". Target (ENV_BRIEF §5): 2–3x smaller, 3x denser, mixed heights, darker roots, a few flower heads and clover in drifts, and wind waves across the field.
