@@ -67,7 +67,9 @@ func _ready() -> void:
 	cam.current = true
 	print("HAIRLOOK renderer=", RenderingServer.get_current_rendering_method())
 	var out := String(args.get("out", "/tmp/hair_look.png")).get_basename()
-	for view in [["front", -20.0], ["side", 90.0], ["back", 160.0]]:
+	var views := [["front", -20.0], ["side", 90.0], ["back", 160.0]]
+	if args.has("three_quarter"): views = [["q34_left", -38.0], ["q34_right", 38.0]]
+	for view in views:
 		for m in models: m.rotation.y = deg_to_rad(view[1])
 		await get_tree().create_timer(0.5).timeout
 		await RenderingServer.frame_post_draw
