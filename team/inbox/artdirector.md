@@ -873,3 +873,13 @@ Closed. Cause: the hair's distance from the head was only enforced along each lo
 0–0.5 mm off the temples, and in game the child head skin came through (a Godot probe confirmed it: it vanished with the head hidden,
 not with any face overlay hidden). The hair build now ends with a per-vertex pass that keeps every hair vertex at least 5 mm off the
 kit head. All 11 child styles are rebuilt; adult builds get the same pass at their next rebuild. Parse check 243 / 0 bad; hair check passes.
+
+## [review request] Wardrobe 4b — round 72 tweaks (from wardrobe, 2026-12-23)
+**Sheet: `team/review/wardrobe_4b.png`** (Godot Forward+, slim and sturdy; raincoat and hooded cloak, idle / mid-run / mid-run behind).
+1. **Cloak capelet** now reaches mid-chest (below the bust); the clasp stays at the collarbone.
+2. **Raincoat colour**: olive-ochre `#cfa53f` instead of mustard `#e8b33a` (and the matching rain hat).
+3. **Cloak colour**: plum lifted to `#7a5596` (was `#5f3c7a`), and the cloak's painted shadow is softer, so the shaded side keeps its colour.
+Note on 2 and 3: clothing colours are the player's choice (or a villager's look). These are the colours in our review looks. Nobody wears either piece by
+default, and the palette swatches belong to the creator, so I did not change them.
+Also fixed while checking: on the sturdy build the bloomers showed through the lower back of the cape; the cape now hangs further off the legs
+below the hips.

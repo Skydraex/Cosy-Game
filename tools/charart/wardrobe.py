@@ -1270,7 +1270,9 @@ def top_hooded_cloak(cx):
     for i in range(rows):
         t = i / (rows - 1)
         z = z_top + (hem - z_top) * t
-        ring = smooth_ring(cx.ring(z, 0.045 * k, 96, rmax=0.3 * k + 0.05), 2)
+        # clearance grows below the hips so puffy bottoms (bloomers: +3 cm at the knee) stay under the cape
+        cl = 0.045 + 0.035 * sm((float(L["hip"][2]) - z) / (0.25 * k))
+        ring = smooth_ring(cx.ring(z, cl * k, 96, rmax=0.3 * k + 0.05), 2)
         thr = np.linspace(0, 2 * np.pi, 96, endpoint=False)
         r = np.interp(angs, thr, ring, period=2 * np.pi)
         r = np.where(r > 0.02, r, prev if prev is not None else 0.15 * k)

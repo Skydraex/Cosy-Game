@@ -46,7 +46,8 @@ static func _calm(bone_name: String) -> float:
 
 ## Layers worn over trousers sit further off the leg (work apron, tunic flare), so their hem must clear the trouser leg too.
 static func _extra_clearance(bone_name: String) -> float:
-	for over in ["work_apron", "tunic", "raincoat", "hooded_cloak"]:
+	if bone_name.contains("hooded_cloak"): return 0.045      # the cape hangs behind the legs: a back kick must lift it clear
+	for over in ["work_apron", "tunic", "raincoat"]:
 		if bone_name.contains(over): return 0.022
 	return 0.0
 

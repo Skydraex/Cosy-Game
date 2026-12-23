@@ -1803,11 +1803,11 @@
     "secondary": "Shirt"
    },
    "tris": {
-    "child": 23276,
-    "elder": 23056,
-    "slim": 22664,
-    "soft": 22648,
-    "sturdy": 23556
+    "child": 23196,
+    "elder": 22996,
+    "slim": 22514,
+    "soft": 22730,
+    "sturdy": 23198
    }
   },
   "top/overalls": {
