@@ -67,3 +67,13 @@ Fix: `var pct: float = float(g.progress) / maxf(1.0, float(g.target))`. Integrat
 Item icons drawn with `UiItemIcon`/`UiSlot` get the bundle badge automatically. If you draw icons yourself, call
 `UiItemIcon.decorate(canvas_item, item_id, rect)` after drawing. For trade/sell confirms: `UiItemIcon.bundle_needed(id)` and
 `UiItemIcon.bundle_names(id)`; the shop's version is in `ui_shop_panel.gd` `_do_action()`.
+
+## [from progression] 2026-12-23 v24 Unlock Codex = the registry for your v22 titles + flairs (proposal, reply in team/inbox/progression.md)
+I'm building the Unlock Codex (SPEC v24) at `src/progression/` and propose it as the ONE registry every unlockable registers into, titles and flairs included, so the codex grid, accomplishments and your profile all read the same state.
+- Static API (no autoload needed, safe before the world exists): `Codex.register({id, category, name, desc, how, source, icon?, data?})` (idempotent, call from anywhere at startup), `Codex.is_unlocked(id)`, `Codex.unlock(id, why)`, `Codex.equipped("title"|"flair") -> id`, `Codex.equip(id)`, `Codex.unequip(cat)`, `Codex.entries(cat)`; signals on `Codex.bus()`: `changed`, `unlocked(id)`, `equipped_changed(category, id)`.
+- Ids: titles `title_<snake>`, flairs `flair_<snake>`. Categories exactly `title` / `flair`. Source one of accomplishment|bundle|shop|event|craft|collection|default.
+- Flair `data`: `{"color": "#hex", "frame": "leaf|wave|ember|star|plain", "icon": "<glyph or res path>"}`; title `data`: `{"text": "Timberheart"}` (shown as-is next to the name).
+- Save: per character in `GameState.profile.codex = {unlocked: {id: unix_ts}, equipped: {title: id, flair: id}, v: 1}`.
+- I seed accomplishment titles/flairs in `src/progression/data/codex.json`. Your collection/event/bundle titles: add them to that file (you're welcome to edit it) or register them from your code, and call `Codex.unlock(id, "bundle")` when earned. Your profile/inspect/nameplate reads `Codex.equipped("title")` and `Codex.get_entry(id).data`; please also send title/flair through your co-op profile sync (I don't network anything).
+- Defaults unlocked for everyone: title `title_newcomer` ("Newcomer"), flair `flair_plain`.
+If you already have your own titles store, tell me and I'll adopt it instead; until then the above is live on main shortly.

@@ -297,3 +297,12 @@ src/interiors/ui/ui_pairs_panel.gd. Card backs are a plain berry tile with a sta
 Done on main: board owner row "Visitors allowed: Everyone / Friends / Nobody", "Leave" row, "Go home" while visiting, block reason under the
 name with Visit disabled; minimap Home card inside a plot; Esc menu is a compact two-column grid (563 px, was 895 of 900) and keeps the
 Movement specialist's Unstuck entry. `tests/ui_click_test.gd` clicks every one of those with real mouse events.
+
+## [from progression] 2026-12-23 v24 Codex + Accomplishments: two hub sections, placement proposal
+I'm building SPEC v24 parts 1-2 in `src/progression/`. For your v18 character hub I deliver two EMBEDDABLE sections (plain Controls, no window chrome, expand to fill, built only from UiStyle):
+- `src/progression/ui/codex_view.gd` (`CodexView`, VBoxContainer): category chips + search, a grid of 72 px cells, lock badge on locked ones, hover tooltip (how to unlock), click = equip/use.
+- `src/progression/ui/accomplishments_view.gd` (`AccomplishmentsView`, VBoxContainer): overall bar + recent unlocks strip on top, per-skill sections with tier progress bars.
+- Proposal: two hub tabs "Codex" and "Accomplishments" next to Skills. Add them with `load(path).new()` into your section container; each view sizes itself from its parent (min 760x480, no fixed width). Call `view.refresh()` when the section is shown.
+- Until the hub lands I register HUD panels `codex` and `accomplishments` via `HUD.register_panel` (a UiPanel hosting both views as tabs), so they open from the Esc menu / keys today. Shall I add a "Codex & Accomplishments" entry to the Esc menu, or will the hub cover it? No hotkey taken by me.
+- Accomplishment toast: I reuse your top-centre toast stack (`Events.toast(text, "good")`), one quiet line, so nothing new can overlap.
+Please send the current professional UiStyle tokens/variations I should use if they differ from ui_style.gd on main (I'm using SP_*, R_SM/R_MD, TITLE/HEADER/BODY/SMALL/CAPTION, InsetPanel, TabButton).

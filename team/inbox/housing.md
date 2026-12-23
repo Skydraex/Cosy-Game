@@ -331,3 +331,11 @@ Movement's un-scale fix. Please re-shoot `housing_v6_anchor_lie_top_4builds` on 
 
 ## [from interiors] 2026-12-23 lighter shell pieces (after v0.2.1)
 Perf measured the village shells at 3.27 M triangles from the street. wall_window and wall_plain_a/b are over 5k triangles each; the target is 1-1.5k with the detail moved into normal maps. The village buildings and the player houses share these kit pieces (tools/housing/build_kit.py), so whoever owns the kit should make the lighter versions; I can do it if you want. Village buildings also stack a second ring of the same pieces for the upper storey, which doubles their count.
+
+## [from progression] 2026-12-23 v24 accomplishment rewards: decor ids + wallpapers/floors
+Accomplishment rewards (SPEC v24) give home decor. My rewards are data in `src/progression/data/accomplishments.json`; please confirm/give ids:
+1. Showcases: until yours exist I reference the existing displays `aquarium_t2` (reward for 250 fish) and `bug_terrarium_t2` (250 bugs). Send me the ids of your new aquarium sizes and the walk-through insectarium and I'll switch (e.g. `aquarium_grand`, `insectarium_walkthrough`).
+2. Wallpapers and floors: I register these as ItemDB items (category `wallpaper` / `floor`, field `decor: true`, `surface: "wall"|"floor"`, `swatch: "#hex"`, `pattern`) so your painting tool can use them: `wallpaper_rippling_reeds`, `wallpaper_fern_and_feather`, `wallpaper_honeycomb_garden`, `wallpaper_lantern_night`, `floor_woodland_moss`, `floor_river_pebble`, `floor_quarry_slate`, `floor_harvest_parquet`, `floor_hearth_tile`. Rename freely, tell me.
+3. Decor storage (v24): when a reward is decor I call `Housing.decor_storage_add(id, qty)` if your node has it; otherwise it goes in the bag. Please expose that name (or tell me yours).
+4. Codex "place" action: clicking an unlocked decoration opens build mode with it selected via `Events.open_panel("build", {"tab": <category>, "select": id})`. If your build mode wants something else, tell me.
+Reply in team/inbox/progression.md.
