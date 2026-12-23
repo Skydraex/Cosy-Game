@@ -63,6 +63,7 @@ func _ready() -> void:
 	site.name = "Site"
 	add_child(site)
 	site.build(self)
+	add_child(load("res://src/social/profile/profile_manager.gd").new())   # SPEC v22 profiles (node "Profiles")
 	Events.world_ready.connect(_on_world_ready, CONNECT_ONE_SHOT)
 	Events.ui_panel_toggled.connect(_on_panel_toggled)
 

@@ -56,6 +56,8 @@ static func validate(name: String, taken: PackedStringArray, ignore: String = ""
 	if n.length() < 1: return "Your character needs a name."
 	if n.length() > 20: return "Names can be up to 20 characters."
 	if n.validate_filename() != n: return "Names can't use  : / \\ ? * \" < > |"
+	var mod: Dictionary = load("res://src/social/text_filter.gd").check(n, "name", {"own_name": n})   # v22 moderation (Social)
+	if not mod.ok: return String(mod.message)
 	for t in taken:
 		if t.to_lower() == n.to_lower() and t != ignore:
 			return "You already have a character called %s." % t

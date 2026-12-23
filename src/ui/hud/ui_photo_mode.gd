@@ -374,6 +374,8 @@ func capture() -> void:
 	await RenderingServer.frame_post_draw
 	await RenderingServer.frame_post_draw
 	var img := get_viewport().get_texture().get_image()
+	var gallery := get_tree().get_first_node_in_group("profiles")   # v22: every shot goes to the private gallery (Social)
+	if gallery and img: gallery.add_photo(img)
 	DirAccess.make_dir_recursive_absolute("user://photos")
 	var stamp := Time.get_datetime_string_from_system().replace(":", "-").replace("T", "_")
 	var path := "user://photos/hearthvale_%s.png" % stamp

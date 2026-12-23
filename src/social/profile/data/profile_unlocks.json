@@ -1,0 +1,22 @@
+{
+ "_note": "SPEC v22 titles and name flairs from collections, events and bundles. Registered into the v24 Unlock Codex (src/progression/codex.gd) when it exists; used directly otherwise. unlock: {type: default|skill|total_level|collection|bundle|bundle_group|event|grant} or {any: [...]}. Flair data: color = name tint, outline = name outline, icon = flair_art.gd shape, frame = plate behind the nameplate.",
+ "titles": [
+  {"id": "title_seedling", "name": "Seedling", "desc": "Every valley story starts small.", "how": "Yours from the start.", "source": "default", "data": {"text": "Seedling"}, "unlock": {"type": "default"}},
+  {"id": "title_cozy_soul", "name": "Cozy Soul", "desc": "Blankets, tea and a crackling hearth.", "how": "Yours from the start.", "source": "default", "data": {"text": "Cozy Soul"}, "unlock": {"type": "default"}},
+  {"id": "title_bug_whisperer", "name": "Bug Whisperer", "desc": "The meadow hums when you walk by.", "how": "Find half of the valley's bugs (Collection Journal).", "source": "collection", "data": {"text": "Bug Whisperer"}, "unlock": {"type": "collection", "category": "bug", "percent": 50}},
+  {"id": "title_valley_curator", "name": "Valley Curator", "desc": "A place for everything.", "how": "Fill 75% of the Collection Journal.", "source": "collection", "data": {"text": "Valley Curator"}, "unlock": {"type": "collection", "category": "", "percent": 75}},
+  {"id": "title_timberwright", "name": "Timberwright", "desc": "Sawdust in your hair, pride in your heart.", "how": "Complete the Timberwright's Room bundles.", "source": "bundle", "data": {"text": "Timberwright"}, "unlock": {"type": "bundle_group", "id": "g2"}},
+  {"id": "title_hearthkeeper", "name": "Hearthkeeper", "desc": "The valley's fires burn brighter for you.", "how": "Complete the Hearthkeepers' Room bundles.", "source": "bundle", "data": {"text": "Hearthkeeper"}, "unlock": {"type": "bundle_group", "id": "g5"}},
+  {"id": "title_stargazer", "name": "Stargazer", "desc": "You were there when the sky fell softly.", "how": "Take part in a Starfall Shower.", "source": "event", "data": {"text": "Stargazer"}, "unlock": {"type": "event", "id": "starfall"}},
+  {"id": "title_lantern_keeper", "name": "Lantern Keeper", "desc": "One more light on the river.", "how": "Take part in a Lantern Night.", "source": "event", "data": {"text": "Lantern Keeper"}, "unlock": {"type": "event", "id": "lantern_night"}}
+ ],
+ "flairs": [
+  {"id": "flair_hearth_glow", "name": "Hearth Glow", "desc": "A warm heart beside your name.", "how": "Yours from the start.", "source": "default", "data": {"color": "#ffe6dc", "outline": "#7a2f25", "icon": "heart", "frame": "heart"}, "unlock": {"type": "default"}},
+  {"id": "flair_little_leaf", "name": "Little Leaf", "desc": "A small leaf beside your name.", "how": "Yours from the start.", "source": "default", "data": {"color": "#e9f7d9", "outline": "#2f5a1e", "icon": "leaf", "frame": "leaf"}, "unlock": {"type": "default"}},
+  {"id": "flair_blossom", "name": "Blossom", "desc": "Petals follow you around.", "how": "Find a Rainbow Bloom.", "source": "event", "data": {"color": "#ffe0ef", "outline": "#8a3360", "icon": "flower", "frame": "flower"}, "unlock": {"type": "event", "id": "rainbow_bloom"}},
+  {"id": "flair_lantern_light", "name": "Lantern Light", "desc": "A little lantern beside your name.", "how": "Take part in a Lantern Night.", "source": "event", "data": {"color": "#ffe9b8", "outline": "#6b4210", "icon": "lantern", "frame": "lantern"}, "unlock": {"type": "event", "id": "lantern_night"}},
+  {"id": "flair_moonlit", "name": "Moonlit", "desc": "A crescent moon and a lavender name.", "how": "Fill half of the Collection Journal.", "source": "collection", "data": {"color": "#e6e0ff", "outline": "#352a66", "icon": "moon", "frame": "moon"}, "unlock": {"type": "collection", "category": "", "percent": 50}},
+  {"id": "flair_golden_frame", "name": "Golden Frame", "desc": "Your name on a golden plate.", "how": "Complete the Hearthside Room bundles.", "source": "bundle", "data": {"color": "#fff0c8", "outline": "#6e4a0c", "icon": "star", "frame": "plate"}, "unlock": {"type": "bundle_group", "id": "g1"}},
+  {"id": "flair_ember_crest", "name": "Ember Crest", "desc": "A flickering flame beside your name.", "how": "Complete the Lakeside Room bundles.", "source": "bundle", "data": {"color": "#ffd9a8", "outline": "#8a3a10", "icon": "flame", "frame": "ember"}, "unlock": {"type": "bundle_group", "id": "g3"}}
+ ]
+}
