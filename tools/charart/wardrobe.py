@@ -1251,7 +1251,8 @@ def top_hooded_cloak(cx):
     set_mats(shirt, lambda c: np.full(len(c), "secondary", dtype=object))
     thicken(shirt, 0.0035 * k, 0.0011 * k)
     # capelet: shoulders and upper chest, from the body mesh
-    zc = float(L["upper_chest"][2]) - 0.05 * k
+    zc_top = float(L["upper_chest"][2]) - 0.05 * k                              # cape and clasp stay where AD r72 approved them
+    zc = float(L["chest"][2]) - 0.015 * k      # capelet hem at mid-chest, below the bust (AD r72; was upper chest - 5 cm)
     nc = neck_cut(cx, drop=0.0, dz=0.012)
     cuts = [dict(co=(0, 0, zc), no=(0, 0, -1)), nc] + sleeve_cut(cx, cx.sx + 0.025 * k)
     cap = shell_from_body(cx, "Capelet", lambda c: c[2] > zc - 0.05 and c[2] < L["head"][2] and abs(c[0]) < cx.sx + 0.1, cuts)
@@ -1260,7 +1261,7 @@ def top_hooded_cloak(cx):
     one_mat(cap, "primary")
     thicken(cap, 0.005 * k, 0.0016 * k)
     # cape: back arc grid
-    z_top = zc + 0.03 * k
+    z_top = zc_top + 0.03 * k
     hem = float(L["knee"][2]) - 0.12 * k
     rows, cols = 22, 33
     angs = np.linspace(0.42 * np.pi, 1.58 * np.pi, cols)
@@ -1319,8 +1320,9 @@ def top_hooded_cloak(cx):
     bpy.ops.object.transform_apply(location=False, rotation=False, scale=True)
     one_mat(hood, "primary")
     cc.shade_smooth(hood)
-    yc = cx.front_y(0.0, zc + 0.05 * k, 0.04 * k)
-    bpy.ops.mesh.primitive_cylinder_add(vertices=16, radius=0.016 * k, depth=0.006 * k, location=(0, yc - 0.003 * k, zc + 0.05 * k),
+    zcl = zc_top + 0.05 * k                                                      # clasp at the collarbone
+    yc = cx.front_y(0.0, zcl, 0.05 * k)
+    bpy.ops.mesh.primitive_cylinder_add(vertices=16, radius=0.016 * k, depth=0.006 * k, location=(0, yc - 0.003 * k, zcl),
                                         rotation=(math.pi / 2, 0, 0))
     clasp = bpy.context.active_object
     one_mat(clasp, "fixed_brass")
@@ -1474,7 +1476,7 @@ def build(slot, pid, build_name, out=None):
         tm.min_vertices = 5
         cc.apply_mods(o)
         write_uvs(cx, o)
-        paint(cx, o)
+        paint(cx, o, ao=0.2 if pid == "hooded_cloak" and o.name == "Top" else 0.32)
     path = out or out_path(slot, pid, build_name)
     export(path, cx.arm, obs)
     # mask zones are stored in glTF space (Y up): blender (x, y, z) -> (x, z, -y)

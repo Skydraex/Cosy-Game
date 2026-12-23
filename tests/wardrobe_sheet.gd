@@ -277,13 +277,15 @@ func _run() -> void:
 func _regrow() -> void:
 	var looks := [
 		["vest", {"top": "ca_vest_shirt", "legs": "ca_trousers", "top_color": "#6b4632", "top_color2": "#f2e6c8", "legs_color": "#3d3d44"}],
-		["raincoat", {"top": "ca_raincoat", "legs": "ca_trousers", "shoes": "ca_wellies", "hat": "ca_rain_hat", "top_color": "#e8b33a",
-			"top_color2": "#6b4632", "hat_color": "#e8b33a", "shoes_color": "#2f5e3a"}],
-		["cloak", {"top": "ca_hooded_cloak", "legs": "ca_bloomers", "top_color": "#5f3c7a", "top_color2": "#f2e6c8", "legs_color": "#8a5a3c",
+		["raincoat", {"top": "ca_raincoat", "legs": "ca_trousers", "shoes": "ca_wellies", "hat": "ca_rain_hat", "top_color": "#cfa53f",
+			"top_color2": "#6b4632", "hat_color": "#cfa53f", "shoes_color": "#2f5e3a"}],
+		["cloak", {"top": "ca_hooded_cloak", "legs": "ca_bloomers", "top_color": "#7a5596", "top_color2": "#f2e6c8", "legs_color": "#8a5a3c",
 			"legs_color2": "#f2e6c8"}],
 		["bloomers", {"top": "ca_blouse", "legs": "ca_bloomers", "hat": "ca_witch_hat", "top_color": "#c8b4ec", "legs_color": "#5f3c7a",
 			"hat_color": "#3d3d5a"}]]
-	for b in ["slim", "sturdy", "elder", "child"]:
+	if args.has("tweak"):          # AD r72 tweaks: cloak + raincoat only, slim and sturdy
+		looks = looks.filter(func(l): return l[0] in ["cloak", "raincoat"])
+	for b in (["slim", "sturdy"] if args.has("tweak") else ["slim", "sturdy", "elder", "child"]):
 		for l in looks:
 			var a: Dictionary = (l[1] as Dictionary).duplicate()
 			a["body"] = b
