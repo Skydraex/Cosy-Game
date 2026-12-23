@@ -14,7 +14,8 @@ The lighting and shading stack on top of World's `SkyCycle` (sun/moon, sky, base
 | `tests/render_shots.gd` | Review frames with the player in frame (before = `--render-legacy`). |
 
 ## Switches
-- `-- --render-legacy`: no preset and no globals, so you get the v0.2.1 look exactly (use it for "before" frames and A/B checks).
+- `-- --render-legacy`, or project setting `hearthvale/render_legacy=true`: no preset and no globals, so you get the v0.2.1 look
+  exactly. With the project setting, a preset the player picks by hand in Settings still switches the stack on.
 - `-- --render-preset=0..3` forces a preset. In game: Settings > Video > Graphics quality (Auto picks from the GPU).
 - F10 in game, or `-- --render-bench`: the per-effect GPU benchmark. It writes `perf_<stamp>_render.json` beside the perf CSV.
   Every perf CSV row now carries `gpu_ms` (viewport-measured GPU time) and `render_preset`.
@@ -65,8 +66,10 @@ perf logs (the `gpu_ms` column) and the F10 benchmark.
   0.9–1.3.
 - **P4 lines:** MSAA is off in every preset, so SSAO can run without the silhouette lines the owner saw with MSAA 2x. Volumetric
   fog uses temporal reprojection. It stays off on Low and Medium.
-- **Interior VoxelGI:** baked the first time you enter a building (a one-off hitch, logged as `bake_ms`), then kept for the
-  session. Probes are captured once, one every 0.15 s while loading.
+- **Interior VoxelGI (P63):** never baked at the door. Performance prewarms with `RenderDirector.interiors.prebake_all()` or
+  `prebake_next()`. A building that wasn't prewarmed bakes after 4 s inside. Probes are captured once, one every 0.15 s while loading.
+- **Night interiors (P71):** indoor exposure is +6 % by day and -8 % at night. At night, probe intensity (0.55 → 0.08), VoxelGI
+  energy (0.9 → 0.45) and the beam fog step down, so a room with its lamps off stays dim and moody, lit by moonlight through the windows.
 - **Ownership:** RenderDirector writes these Environment fields after SkyCycle each frame: `tonemap_exposure`, SSAO/SSIL/SDFGI/
   volumetric/SSR, `fog_height*`. On the sun it writes `light_angular_distance`, `directional_shadow_max_distance` and
   `light_volumetric_fog_energy`. It never writes the ambient light (Interiors owns the indoor dip).
