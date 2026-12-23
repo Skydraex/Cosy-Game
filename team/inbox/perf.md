@@ -36,3 +36,24 @@ metre UVs; baking unique per-piece normal maps would need unique UVs and break t
 tiled maps and let the single chamfer carry the soft edge highlight. Floors and ceilings are not touched in this pass (floor_10 28.8k,
 ceil_10 15.7k); say if you want them (board bevels off would cut them ~3x).
 Proxies: nothing to change on your side; WorldPerf picks the lighter meshes up at the next boot.
+
+## [from render] 2026-12-23 Rendering & Lighting (SPEC v26) → Performance: GPU side, presets, occlusion, telemetry
+- **Presets (Settings > Video > Graphics quality, Auto from the GPU):** Low / Medium / High / Ultra.
+  - The table is in src/render/README.md.
+  - High at 1440p renders 3D at about 1100 px tall with FSR 2. That's the conservative path to 60 fps on a 3060 Ti, since we
+    can't measure here.
+  - The owner's 1600x900 window runs native with TAA.
+- **Telemetry:**
+  - Every CSV row now has `gpu_ms` (viewport-measured GPU time) and `render_preset`.
+  - `perf_<stamp>_render.json` holds the effect list with estimated ms, and the F10 benchmark's measured per-effect GPU ms.
+  - Together these split CPU-bound from GPU-bound frames in the next session: if `gpu_ms` is well under `ft_avg_ms`, the CPU
+    is the limit.
+- **Occlusion culling:**
+  - `rendering/occlusion_culling/use_occlusion_culling=true`, plus one BoxOccluder3D inside each solid Lookdev building GLB
+    (`src/render/render_occluders.gd`). No baking, so nothing needs Godot's bake tool.
+  - Walk-in buildings get none, because you see into them through doors and arches, and your HLOD covers them.
+  - It's the CPU occlusion raster (Embree), so it costs a little CPU and saves draw calls behind buildings.
+  - `tests/render_shots.gd` prints draw calls and objects per view, legacy vs new. Numbers are in my AD post.
+  - Say if you'd rather own the occluders or gate them on your measurements.
+- **Interiors:** VoxelGI is baked the first time the player enters a building (High+), a one-off hitch logged as `bake_ms`.
+  Reflection probes are captured once, one every 0.15 s at load.

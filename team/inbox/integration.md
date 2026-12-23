@@ -161,3 +161,16 @@ It writes WorldPerf's merged building meshes to `res://assets/perf_cache/` (giti
 then loads them instead of merging at world boot (P32). Without the bake the game still works: the first boot on a player's PC merges
 and caches to user://, and later boots are fast. Also: WorldPerf now skips itself in headless runs, so the headless memory and time
 regression you measured should be gone. Could you re-run integration_playtest and home_solo for the numbers?
+
+## [from render] 2026-12-23 Rendering (SPEC v26): perf_telemetry.gd columns + project.godot (autoload, shader globals, occlusion)
+- **`perf_telemetry.gd`:**
+  - Two new CSV columns at the end: `gpu_ms` (viewport-measured GPU frame time, averaged over 60 frames) and `render_preset`.
+  - `log_render(kind, data)` writes `perf_<stamp>_render.json` beside the CSV with the preset, every effect's on/off state and
+    estimated GPU ms, and the F10 benchmark's measured per-effect GPU ms. Each call also adds a CSV row of kind `render`.
+  - The F3 overlay shows GPU ms and the preset.
+  - perf_report.py reads by column name, so it's unaffected.
+- **`project.godot`:**
+  - autoload `RenderDirector` (after PerfTelemetry)
+  - `[shader_globals]` hv_fx, hv_quality, hv_water_ssr, hv_caustics, hv_skin_sss, hv_leaf, hv_sheen, hv_wet (floats, default 0)
+  - `rendering/occlusion_culling/use_occlusion_culling=true`
+- The uncommitted `Authority` autoload line in project.godot is someone else's. I didn't stage it.

@@ -18,6 +18,9 @@ uniform float subsurface : hint_range(0.0, 1.0) = 0.0;   // warm skin glow on th
 uniform float sheen : hint_range(0.0, 1.0) = 0.0;        // fabric/hair edge sheen
 uniform vec4 emission : source_color = vec4(0.0, 0.0, 0.0, 1.0);
 uniform float emission_energy = 0.0;
+// Rendering & Lighting (SPEC v26), set per quality preset by RenderDirector; 0 = the previous look exactly.
+global uniform float hv_skin_sss;    // 1 = engine screen-space subsurface scattering on skin (Forward+)
+global uniform float hv_sheen;       // 1 = cloth sheen tinted by the fabric colour and following the light
 
 varying vec3 v_pos;
 varying vec3 v_nrm;
@@ -54,6 +57,11 @@ void fragment() {
 	ROUGHNESS = roughness;
 	SPECULAR = 0.3;
 	EMISSION = emission.rgb * emission_energy;
+#if CURRENT_RENDERER == RENDERER_FORWARD_PLUS
+	if (subsurface > 0.0) {
+		SSS_STRENGTH = subsurface * 0.5 * hv_skin_sss;
+	}
+#endif
 }
 
 void light() {
@@ -67,6 +75,13 @@ void light() {
 	}
 	if (sheen > 0.0) {
 		float ndv = clamp(dot(NORMAL, VIEW), 0.0, 1.0);
-		SPECULAR_LIGHT += LIGHT_COLOR / PI * pow(1.0 - ndv, 4.0) * sheen * ATTENUATION;
+		if (hv_sheen > 0.5) {
+			// cloth sheen: a soft grazing lobe that takes the fabric's own colour and sits on the lit side
+			float ndl = clamp(dot(NORMAL, LIGHT), 0.0, 1.0);
+			vec3 sc = mix(vec3(1.0), clamp(ALBEDO * 1.8 + 0.08, 0.0, 1.0), 0.65);
+			SPECULAR_LIGHT += LIGHT_COLOR / PI * sc * pow(1.0 - ndv, 4.0) * (0.3 + 0.7 * ndl) * sheen * 1.2 * ATTENUATION;
+		} else {
+			SPECULAR_LIGHT += LIGHT_COLOR / PI * pow(1.0 - ndv, 4.0) * sheen * ATTENUATION;
+		}
 	}
 }

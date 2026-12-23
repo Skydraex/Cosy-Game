@@ -15,6 +15,9 @@ uniform bool lip_mode = false;
 uniform float roughness : hint_range(0.0, 1.0) = 0.56;
 uniform float specular : hint_range(0.0, 1.0) = 0.35;
 
+// Rendering & Lighting (SPEC v26): engine screen-space SSS on skin (Forward+), set per preset; 0 = previous look exactly.
+global uniform float hv_skin_sss;
+
 varying vec2 v_face;
 varying vec4 v_col;
 
@@ -49,6 +52,9 @@ void fragment() {
 	ROUGHNESS = rough;
 	SPECULAR = mix(specular, mix(0.4, 0.75, lip_gloss), lm);
 	EMISSION = emit;
+#if CURRENT_RENDERER == RENDERER_FORWARD_PLUS
+	SSS_STRENGTH = sss_amount * 0.6 * hv_skin_sss * (1.0 - lm);   // soft light bleed in the skin, lips stay crisp
+#endif
 }
 
 void light() {

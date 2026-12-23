@@ -19,7 +19,7 @@ const KEEP_SESSIONS := 10
 const NEAR_RADIUS := 30.0
 const COLUMNS := ["kind", "t_s", "clock", "fps", "ft_avg_ms", "ft_p95_ms", "ft_max_ms", "process_ms", "physics_ms",
 	"draw_calls", "primitives", "objects", "static_mb", "video_mb", "texture_mb", "area", "near", "x", "y", "z",
-	"time_of_day", "weather", "players_near", "npcs_near", "indoors", "swimming", "last_action"]
+	"time_of_day", "weather", "players_near", "npcs_near", "indoors", "swimming", "last_action", "gpu_ms", "render_preset"]
 
 var enabled := false
 var dir := ""
@@ -148,10 +148,31 @@ func _row(kind: String, ft: Array) -> void:
 		"%.1f" % (Performance.get_monitor(Performance.RENDER_VIDEO_MEM_USED) / 1048576.0),
 		"%.1f" % (Performance.get_monitor(Performance.RENDER_TEXTURE_MEM_USED) / 1048576.0),
 		c.area, c.near, "%.1f" % c.pos.x, "%.1f" % c.pos.y, "%.1f" % c.pos.z, "%.2f" % c.tod, c.weather,
-		c.players, c.npcs, int(c.indoors), int(c.swimming), _last_action]
+		c.players, c.npcs, int(c.indoors), int(c.swimming), _last_action] + _render_cols()
 	var s := PackedStringArray()
 	for v in vals: s.append(str(v).replace(",", ";"))
 	_f.store_line(",".join(s))
+
+# ------------------------------------------------------------------ rendering (RenderDirector, SPEC v26)
+## GPU frame time (ms, measured by the viewport) and the graphics preset, appended to every CSV row.
+func _render_cols() -> Array:
+	var rd := get_tree().root.get_node_or_null("RenderDirector")
+	if rd == null: return ["", ""]
+	var g: float = rd.call("gpu_ms")
+	return ["%.2f" % g if g > 0.0 else "", rd.call("preset_name")]
+
+## Rendering log: which preset and effects are on (with GPU-cost estimates), and measured benchmark results.
+## Written as perf_<stamp>_render.json beside the CSV (a list of {t_s, kind, data}); a "render" row marks it in the CSV.
+var _render_log: Array = []
+func log_render(kind: String, data: Dictionary) -> void:
+	if not enabled or csv_path == "": return
+	_render_log.append({"t_s": snappedf((Time.get_ticks_msec() - _t0) / 1000.0, 0.01), "kind": kind, "data": data})
+	var f := FileAccess.open(csv_path.get_basename() + "_render.json", FileAccess.WRITE)
+	if f: f.store_string(JSON.stringify(_render_log, "\t"))
+	var keep := _last_action
+	_last_action = "render:" + kind
+	_row("render", _frame_stats())
+	_last_action = keep
 
 # ------------------------------------------------------------------ per frame
 func _process(delta: float) -> void:
@@ -308,12 +329,13 @@ func _toggle_overlay() -> void:
 
 func _update_overlay(ft: Array) -> void:
 	var c := _context()
-	_overlay_label.text = "FPS %.0f   frame %.1f ms (p95 %.1f, max %.1f)\ndraw calls %d   primitives %dk\nmemory %.0f MB   video %.0f MB\narea %s%s" % [
+	var rc := _render_cols()
+	_overlay_label.text = "FPS %.0f   frame %.1f ms (p95 %.1f, max %.1f)\ndraw calls %d   primitives %dk\nmemory %.0f MB   video %.0f MB\nGPU %s ms   graphics %s\narea %s%s" % [
 		Engine.get_frames_per_second(), ft[0], ft[1], ft[2],
 		int(Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME)),
 		int(Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME) / 1000.0),
 		Performance.get_monitor(Performance.MEMORY_STATIC) / 1048576.0, Performance.get_monitor(Performance.RENDER_VIDEO_MEM_USED) / 1048576.0,
-		c.area, ("  (" + c.near + ")") if c.near != "" else ""]
+		rc[0] if rc[0] != "" else "-", rc[1], c.area, ("  (" + c.near + ")") if c.near != "" else ""]
 	_overlay_graph.queue_redraw()
 
 func _draw_graph() -> void:

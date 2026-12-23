@@ -34,6 +34,9 @@ uniform float glint_amount : hint_range(0.0, 3.0) = 1.0;
 uniform float reflect_amount : hint_range(0.0, 1.0) = 0.34;   // soft mirror of the far bank and sky
 uniform vec2 falls_pos = vec2(-155.0, 110.0);
 uniform vec4 disturb[4];                                      // xz, strength, unused
+// Rendering & Lighting (SPEC v26), set per quality preset by RenderDirector; all 0 = the v0.2.1 water exactly.
+global uniform float hv_water_ssr;     // ray-march steps for the screen-space reflection (0 = the single soft tap)
+global uniform float hv_caustics;      // 1 = caustics with a slight red/green/blue split ("spectral" shimmer)
 
 varying vec3 wpos;
 varying vec3 n_spec;        // perturbed normal (view space) for glints
@@ -180,8 +183,17 @@ void fragment() {
 	// ---- caustic web on the bed in the shallows (two cell layers sliding past each other)
 	float c1 = texture(pattern_tex, p * 0.16 + vec2(t * 0.014, t * 0.010)).r;
 	float c2 = texture(pattern_tex, p * 0.21 + vec2(-t * 0.011, t * 0.013) + 0.37).r;
-	float caus = (1.0 - smoothstep(0.0, 0.30, min(c1, c2))) * smoothstep(0.06, 0.35, d_pos) * (1.0 - smoothstep(0.5, 1.6, d_pos));
-	bed += bed * vec3(0.9, 1.0, 0.85) * caus * caustic_amount * (1.0 - night * 0.8);
+	float caus_band = smoothstep(0.06, 0.35, d_pos) * (1.0 - smoothstep(0.5, 1.6, d_pos));
+	float caus = (1.0 - smoothstep(0.0, 0.30, min(c1, c2))) * caus_band;
+	vec3 caus_rgb = vec3(0.9, 1.0, 0.85) * caus;
+	if (hv_caustics > 0.5) {
+		// projected onto the bed through the refracted view (ruv), with a small per-channel offset: dispersion fringes
+		vec2 dsp = nw.xz * 0.02 + vec2(0.04, 0.0);
+		float cr = 1.0 - smoothstep(0.0, 0.30, min(texture(pattern_tex, (p + dsp) * 0.16 + vec2(t * 0.014, t * 0.010)).r, texture(pattern_tex, (p + dsp) * 0.21 + vec2(-t * 0.011, t * 0.013) + 0.37).r));
+		float cb = 1.0 - smoothstep(0.0, 0.30, min(texture(pattern_tex, (p - dsp) * 0.16 + vec2(t * 0.014, t * 0.010)).r, texture(pattern_tex, (p - dsp) * 0.21 + vec2(-t * 0.011, t * 0.013) + 0.37).r));
+		caus_rgb = vec3(cr * 0.95, caus / max(caus_band, 0.001), cb * 0.9) * caus_band;
+	}
+	bed += bed * caus_rgb * caustic_amount * (1.0 - night * 0.8);
 	// wet, darker bed right at the waterline
 	bed *= mix(0.80, 1.0, smoothstep(0.0, 0.22, d_pos));
 	// the bed takes the water tint as it gets deeper
@@ -272,6 +284,58 @@ void fragment() {
 			rmask *= max(is_sky, smoothstep(0.05, 0.9, qy - wpos.y));
 		}
 		vec3 refl = textureLod(screen_tex, uvr, 2.6).rgb;
+		if (hv_water_ssr > 0.5 && use_depth) {
+			// screen-space reflection: march the reflected ray through the depth buffer, refine the hit, and read a
+			// sharper mip there; the soft single tap above stays as the fallback (sky, off-screen, missed rays)
+			vec3 rp = VERTEX;
+			float stride = clamp(dist * 0.05, 0.35, 5.0);
+			vec2 huv = vec2(-1.0);
+			float hit_t = 0.0;
+			for (int i = 0; i < 24; i++) {
+				if (float(i) >= hv_water_ssr) break;
+				vec3 prev = rp;
+				rp += rv * stride;
+				stride *= 1.22;
+				vec4 hc = PROJECTION_MATRIX * vec4(rp, 1.0);
+				if (hc.w <= 0.0) break;
+				vec2 suv2 = hc.xy / hc.w * 0.5 + 0.5;
+				if (suv2.x < 0.0 || suv2.x > 1.0 || suv2.y < 0.0 || suv2.y > 1.0) break;
+				float zs = texture(depth_tex, suv2).r;
+#if CURRENT_RENDERER == RENDERER_COMPATIBILITY
+				vec4 vs = INV_PROJECTION_MATRIX * vec4(vec3(suv2, zs) * 2.0 - 1.0, 1.0);
+#else
+				vec4 vs = INV_PROJECTION_MATRIX * vec4(suv2 * 2.0 - 1.0, zs, 1.0);
+#endif
+				float sz = vs.z / vs.w;
+				if (rp.z < sz && rp.z > sz - stride * 2.5) {
+					// binary refine between the last two samples
+					vec3 a = prev;
+					vec3 b = rp;
+					for (int j = 0; j < 4; j++) {
+						vec3 m = (a + b) * 0.5;
+						vec4 mc = PROJECTION_MATRIX * vec4(m, 1.0);
+						vec2 muv = mc.xy / mc.w * 0.5 + 0.5;
+						float zm = texture(depth_tex, muv).r;
+#if CURRENT_RENDERER == RENDERER_COMPATIBILITY
+						vec4 vm = INV_PROJECTION_MATRIX * vec4(vec3(muv, zm) * 2.0 - 1.0, 1.0);
+#else
+						vec4 vm = INV_PROJECTION_MATRIX * vec4(muv * 2.0 - 1.0, zm, 1.0);
+#endif
+						if (m.z < vm.z / vm.w) { b = m; } else { a = m; }
+					}
+					vec4 bc = PROJECTION_MATRIX * vec4(b, 1.0);
+					huv = bc.xy / bc.w * 0.5 + 0.5;
+					hit_t = float(i) / max(hv_water_ssr, 1.0);
+					break;
+				}
+			}
+			if (huv.x >= 0.0) {
+				float edge = smoothstep(0.0, 0.08, huv.x) * smoothstep(1.0, 0.92, huv.x) * smoothstep(0.0, 0.08, huv.y) * smoothstep(1.0, 0.92, huv.y);
+				float k = edge * (1.0 - hit_t * hit_t);
+				refl = mix(refl, textureLod(screen_tex, clamp(huv, vec2(0.002), vec2(0.998)), 1.2).rgb, k);
+				rmask = max(rmask, k * 0.9);
+			}
+		}
 		emi = mix(emi, refl, rmask * reflect_amount * (0.35 + 0.65 * fres) * (1.0 - foam));
 	}
 	// two or three slow broad lighter bands drifting across open water

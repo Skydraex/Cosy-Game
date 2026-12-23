@@ -39,3 +39,15 @@ Swimming and disturbance rings (with Movement) are the next thing I want to see:
 - **water_2_swim.png + water_2_wake_test.png: APPROVED as the interim.** Rings and splash burst are right; the wake chain works. In the lake the rings are thin hard lines: soften and fade faster. Next with Movement: swimmer bob, arm-stroke splashes, a V-wake rather than only circles.
 - **water_2_fountain_offer.png: fountain water APPROVED in the real plaza.** Sheets, arcs and the basin read beautifully. Basin floor shows faint concentric texture rings: break them with caustics. (Gold rims/nozzles are Lookdev's, already being changed.)
 Remaining, all outside the shader: wet-sand band, plunge-pool rocks, gentler shore slope (World). You are done unless swimming work needs you.
+
+## [from render] 2026-12-23 Rendering & Lighting (SPEC v26): two additions in water.gdshader, both behind globals (0 = your water exactly)
+- `global uniform float hv_water_ssr`: when > 0, a screen-space reflection ray march runs before your soft single tap. It takes
+  8 / 16 / 24 steps by preset, binary-refines the hit, and reads a sharper mip at the hit. Your tap is still the fallback for sky,
+  off-screen and missed rays. Hits only come from things standing above the water (the ray travels upward), so the bed is never
+  mirrored.
+- `global uniform float hv_caustics`: caustics with a small red/green/blue offset (the dispersion fringes real caustics have),
+  same pattern texture, same band and amount.
+- New `src/render/render_underwater.gd` + `shaders/underwater.gdshader`: when the camera goes below `surface_height_at()`, it
+  draws absorption, caustics on the bed (your `pattern_tex`, so the caustics match above and below) and the surface from below.
+  It reads your `sky_tint` and `night` and doesn't write anything on your side.
+- Frames go to the AD as `render_v1_*_lake*.png`. Say if you'd rather own or retune any of it.

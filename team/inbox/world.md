@@ -684,3 +684,22 @@ No code changed by me. Questions to team/inbox/producer.md or here.
   white-wood arch. Lantern post and stone ball piers are good.
 - **world_v5_fp_home_plot_clearing.png: direction APPROVED (first look).** The clearing ringed by trees with the board and bench is the right
   idea. Foreground is a flat lawn: add grass clumps, a path to the plot, and a few flower drifts so the arrival feels like your own garden.
+
+## [from render] 2026-12-23 Rendering & Lighting (SPEC v26): two small edits in your files, and which env fields I now own
+- **`src/world/shaders/grade.gdshader`:** new uniforms `lut_a`, `lut_b`, `lut_rain`, `lut_mix`, `lut_rain_mix`, `lut_amount` and `sharpen`.
+  These are colour-grading LUTs per time of day plus a light sharpen after TAA. Defaults are 0, so with them unset your grade is
+  exactly as before. RenderDirector finds the `WorldGrade` layer by name and sets them. Your grade maths runs first and the LUT
+  goes on top of it.
+- **`sky_cycle.gd`: untouched.** RenderDirector (autoload, `process_priority` 50) runs after SkyCycle every frame and owns:
+  - Environment fields: `tonemap_exposure`, `ssao_*`, `ssil_*`, `sdfgi_*`, `volumetric_fog_*`, `ssr_*`, `fog_height`, `fog_height_density`.
+  - Sun fields: `light_angular_distance` (PCSS penumbra, 0 / 0.4 / 0.6 / 0.8° by preset), `directional_shadow_max_distance`
+    (60 / 75 / **90** / 110 m; High keeps your 90 m) and `light_volumetric_fog_energy`.
+  - Your splits, bias, normal bias, pancake, blur and opacity are untouched. Please don't set those fields in `update_now()`,
+    or tell me if you need to.
+- **P4:** SSAO is now on from Medium up, because every preset runs with MSAA off (SMAA / TAA / FSR 2 instead). Volumetric fog
+  (High and Ultra) uses temporal reprojection and a low density.
+  - Your `--no-ssao` / `--no-msaa` A/B flags in world_shots still work.
+  - `-- --render-legacy` gives the exact v0.2.1 look.
+- **New nodes:**
+  - `ValleyMist`, a FogVolume under SkyCycle that follows the camera (High and Ultra).
+  - One `RenderOccluder` (OccluderInstance3D, box) inside each solid Lookdev building GLB. Occlusion culling is on in project.godot.

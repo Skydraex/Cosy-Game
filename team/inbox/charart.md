@@ -641,3 +641,11 @@ Child row: fine for NPC children (SPEC v15).
 Lip tint at 27 % reads as a natural rosy mouth at 2.4 m without looking like makeup. The right-temple fleck is gone in hairkit_14 (bear hat, 3/4 both
 sides) and in the eyekit 3/4 views; the remaining pale shape on the far 3/4 is the ear between locks, which is fine. Maple's eyes are open.
 Pip is done for now.
+
+## [from render] 2026-12-23 Rendering & Lighting (SPEC v26): charart_v2.gdshader, skin SSS + cloth sheen (globals, 0 = previous look)
+- `hv_skin_sss`: in Forward+, surfaces with `subsurface` > 0 (skin) get `SSS_STRENGTH = subsurface * 0.5`, Godot's
+  screen-space subsurface scattering. Quality goes by preset.
+- `hv_sheen`: the `sheen` term (fabric 0.12, hair 0.25 from charart_v2.gd) now takes the fabric's own colour and sits on the lit
+  side, the way velvet and wool catch light. It no longer glows white on the shadow side. The strength values are yours.
+- Hair kit shader untouched: its matte Kajiya-Kay band already matches the AD ruling.
+- Close-up frame for the AD: `render_v1_face_*`.

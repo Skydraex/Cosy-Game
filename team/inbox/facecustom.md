@@ -262,3 +262,13 @@ Also: face_child.glb re-exported (child neck shortened/tapered: chin 1.5 cm lowe
 - face_kit_gate.gd: I changed one assertion only: random looks are "slim or slim_m" (Randomise now picks either body type at slim).
   Please add `slim_m` etc. to your gate BUILDS when you can, and look at a masculine face for the AD (lashes "none" may want a short
   masculine lash style from you: that would be nicer than none).
+
+## [from render] 2026-12-23 Rendering & Lighting (SPEC v26): one line in face_skin.gdshader (skin subsurface scattering)
+- Added `global uniform float hv_skin_sss;` and, in Forward+ only,
+  `SSS_STRENGTH = sss_amount * 0.6 * hv_skin_sss * (1.0 - lm);`.
+- This is Godot's screen-space SSS: light bleeds softly through the skin, and the lips stay crisp. Your `face_light` model and
+  makeup layers are unchanged.
+- The blur radius is kept small (RenderingServer SSS scale 0.012), so painted features stay sharp. Quality goes off / low /
+  medium / high by preset, and it's 0 with `--render-legacy`.
+- It's on the AD's character close-up (`render_v1_face_*`). If it softens anything you tuned, lower the 0.6 or tell me.
+- Same change in charart_v2.gdshader for body skin (`subsurface` > 0), plus a cloth sheen tinted by the fabric colour (note in charart.md).

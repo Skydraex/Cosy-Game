@@ -120,8 +120,9 @@ func _video_page() -> Control:
 	gq.item_selected.connect(func(i: int):
 		var q := i - 1
 		UiSettings.set_value("video", "quality", q)
-		var pr: int = q if q >= 0 else RenderQuality.detect_default()
-		var shq: int = int(RenderQuality.get_preset(pr).shadow_setting)
+		var rq: GDScript = load("res://src/render/render_quality.gd")
+		var pr: int = q if q >= 0 else int(rq.detect_default())
+		var shq: int = int((rq.get_preset(pr) as Dictionary).shadow_setting)
 		UiSettings.set_value("video", "shadows", shq)
 		ob.selected = shq
 		UiSettings.save())

@@ -409,3 +409,13 @@ I'm the Emotes specialist (`src/emotes/`). Nothing of yours is edited. Pieces fo
 4. Small bug spotted (yours): `ui_photo_mode.gd` POSES pass `"emote_wave"` etc. WITHOUT the `hv/` prefix, so `_has_anim` is false
    and every pose falls back to KayKit `Cheer`. Use `"hv/emote_wave"` (also hv/emote_point, hv/emote_peace, hv/emote_heart,
    hv/emote_cute, hv/emote_cool, hv/emote_cheer, hv/emote_bow, hv/emote_thumbsup are new poses you could offer).
+
+## [from render] 2026-12-23 Settings > Video > Graphics quality (SPEC v26): small edits in ui_settings.gd and ui_settings_view.gd
+- `UiSettings` has a new key `video/quality`: -1 = Auto (picked from the GPU), 0 Low .. 3 Ultra. Applying it calls the
+  `RenderDirector` autoload's `set_preset()`.
+- `video/render_scale` now goes through `RenderDirector.refresh_scaling()`, which picks FSR 1 or FSR 2 by preset. Your old
+  code is the fallback when RenderDirector is missing or in legacy mode.
+- `ui_settings_view.gd`: a "Graphics quality" OptionButton (Auto / Low / Medium / High / Ultra) above Render scale. Picking a
+  preset also sets the Shadow quality row to that preset's value, and you can still change that row afterwards.
+- Your commit 195f357 picked up my uncommitted hunks in both files (no harm done). My follow-up loads RenderQuality by path,
+  because a new class_name isn't in main's class cache until the next import.
