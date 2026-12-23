@@ -263,9 +263,11 @@ def pose(arms, kind):
                 ("LeftUpperLeg", X, -fwd), ("RightUpperLeg", X, -fwd),
                 ("LeftLowerLeg", X, knee), ("RightLowerLeg", X, knee),
                 ("LeftFoot", X, -18), ("RightFoot", X, -18),
-                ("LeftUpperArm", X, -22), ("RightUpperArm", X, -22),
-                ("LeftLowerArm", X, -58), ("RightLowerArm", X, -58),
-                ("LeftUpperArm", Y, -10), ("RightUpperArm", Y, 10)]
+                ("LeftUpperArm", Y, 12), ("RightUpperArm", Y, -12),
+                ("LeftUpperArm", X, -14), ("RightUpperArm", X, -14),
+                ("LeftLowerArm", X, -78), ("RightLowerArm", X, -78),
+                ("LeftLowerArm", Z, -18), ("RightLowerArm", Z, 18),
+                ("Neck", X, 6)]
     if kind in ("bench", "wave", "drive"):
         seq += [("LeftUpperLeg", X, -84), ("RightUpperLeg", X, -84),
                 ("LeftUpperLeg", Y, -6), ("RightUpperLeg", Y, 6),

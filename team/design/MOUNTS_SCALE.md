@@ -128,7 +128,8 @@ Target: **≈ 190–210 m gate to gate** on the main axis (40–44 s jog, 29–3
 - Terrain limits for mounts (to World, matches SPEC v20): main-route slope ≤ 17° (≤ 19° on short banks: already true), off-road
   walkable to 28°, step-up 0.45 m, every stair has a ≤ 20° ramp or slope beside it (south steps already do), arches/beams over a ridden
   route ≥ 3.2 m clear (a rider's head on the base mount is at ~2.75 m), gates and bridges ≥ 3.0 m wide (bridges already 3.0–3.5 m).
-- **Co-op cart (the one two-rider mount):** 2.0 m wide, 5.6 m long nose to tail, 4.5 m min turn radius. Roads it may use
+- **Co-op cart (the one two-rider mount):** 2.16 m over the wheels, 5.6 m long nose to tail, 4.5 m min turn radius. Simulated
+  (`tools/mounts/cart_turn_check.py`): a 90° corner needs streets **≥ 4.2 m** on both legs; a U-turn needs an ~11 m circle. Roads it may use
   need a **≥ 4.6 m** paved width: raise `PATH_HALF_WIDTH` 1.9 → **2.4 m** on the five main roads (4.8 m paved). Off-road it
   goes where the slope ≤ 15°.
 

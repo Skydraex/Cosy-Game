@@ -20,6 +20,23 @@ Every design here is original Hearthvale work; no other game's or film's mounts 
 Scale reference: the player is **1.86 m**; "P" below = player height.
 
 ---
+## 0.1 Concept v2 (AD round 74) — what changed
+Renders: `team/review/mount_concept_v2_*.png`, `glider_concept_v2_*.png`. Caption for the owner: *"Rough concept sculpts: shapes and sizes only —
+no fur, textures, faces or animation yet."*
+- **All mounts:** jointed legs (forearm/gaskin, knee or hock, tapering cannon, fetlock, angled pastern, shaped hoof; badger: thick short legs
+  with broad paws and pale digging claws); lidded storybook eyes with catch-lights, soft nostrils and mouth line instead of plush discs;
+  hair, fur and fleece as clumped locks and curls with root-to-tip gradients; riders seated with hands on the reins (not T-pose).
+- **Bramblehoof:** withers 1.48 m, arched crested neck, mane in 8 big locks falling to one side + 4 on the other, full forelock, flowers
+  braided in, feathered fetlocks as hair clumps, dun stripe and dark points, refined wedge head with a star, stitched leather, brass, bell.
+- **Cloudfleece:** fleece as ~150 fat curls (butter roots, cream tips), shorter thicker legs with woolly cuffs, chunky ridged spiral horns,
+  velvet face, saddle sunk ~10 cm into the fleece.
+- **Settwick:** bold mask (white blaze, two black stripes nose → eyes → back over the head), smaller wedge head, longer lower body, coarse
+  grizzled locks (dark roots, silver tips), tiny round ears, short thick legs, big pale claws, cushion seat and satchels.
+- **Hearthox:** solid deep-chested body with hump and dewlap, shaggy belly fringe and brow fringe, horns curving out → forward → up, yoke
+  resting on the neck with bows under it and shafts from the yoke ends; cart with button-tufted cushions and a woven wicker backrest.
+- **Stables:** village timber frame on a stone plinth, wobbling shingle roof, cupola with louvres and a horse weathervane, four stall
+  half-doors (lower leaf shut, upper open) with brass name plaques, hay-loft door with hoist beam and bale, lanterns on brackets.
+
 ## 1. The roster (7 single-rider + 1 co-op)
 
 ### 1.1 Bramblehoof — the valley pony (BASE MOUNT, everyone earns it) · *rendered*
@@ -28,7 +45,7 @@ Scale reference: the player is **1.86 m**; "P" below = player height.
   white blaze. Flowers braided into the mane.
 - **Personality:** steady, curious, a little greedy. Snuffles your pockets for apples.
 - **Gait:** 4-beat walk, 2-beat trot (posting rider), rocking 3-beat canter, short gallop burst. Feathers swing on every stride.
-- **Size:** withers **1.40 m (0.75 P)**, nose to tail 2.3 m. Rider's eye at ~2.6 m (still under the 3.2 m arch clearance).
+- **Size:** withers **1.48 m (0.80 P)** (v2, AD r74: raised from 1.40 so the rider sits proudly; still a pony, not a big horse), nose to tail 2.4 m. Rider's eye at ~2.7 m (under the 3.2 m arch clearance).
 - **Rider:** upright, legs down the flanks into stirrups, hands low on the reins. The template seat for all hoofed mounts.
 - **Co-op:** single rider. A friend can ride *their* pony alongside; ponies that travel together fall into step and touch noses at stops.
 - **Unlock:** the base-mount questline (§3). Coat colours/markings come from raising foals (§4).
@@ -53,7 +70,7 @@ Scale reference: the player is **1.86 m**; "P" below = player height.
   bench-saddle with two leather satchels. Reads as a cozy "armchair" on legs.
 - **Personality:** grumpy-sweet grandparent. Sighs when you mount, purrs-grunts when brushed.
 - **Gait:** a rolling bear-like amble with a side-to-side waddle (body roll ~5°), and a surprisingly quick "scurry" canter.
-- **Size:** back **0.98 m (0.53 P)**, 2.3 m long, 0.95 m wide. Lowest seat in the roster.
+- **Size:** back **0.93 m (0.50 P)**, 2.6 m long (v2: 15 % longer and lower), 0.9 m wide. Lowest seat in the roster.
 - **Rider:** "low" seat: legs out wide and forward, almost sitting *on* it like a cushion.
 - **Unlock:** Forest line: restore the *Old Sett* in the forest (foraging + woodcutting bundle), befriend the forest-cabin villager.
 - **Cozy flourish:** idle snuffle-digs and occasionally unearths a tiny trinket (feeds the stables gift loop), sniffs flowers, sneezes.
@@ -90,8 +107,11 @@ Scale reference: the player is **1.86 m**; "P" below = player height.
 - **Personality:** unflappable. Moos softly when someone climbs aboard.
 - **Gait:** heavy, deliberate walk and a rolling trot; the cart sways and its wheels turn to match ground speed. The cart is the
   one mount whose top band stops at **canter 9.6 m/s (no gallop burst)**; it is special for company, not speed.
-- **Size:** ox withers **1.62 m (0.87 P)**, total 5.6 m nose to tailboard, 2.0 m wide, turn radius 4.5 m (roads widened to 4.8 m in
-  MOUNTS_SCALE §3.3).
+- **Size:** ox withers **1.62 m (0.87 P)**, total 5.6 m nose to tailboard, 2.16 m wide over the wheel rims, turn radius 4.5 m.
+  **Turning check** (`tools/mounts/cart_turn_check.py`, ox + yoke + trailing cart, 3.44 m hitch-to-axle): a 90° corner works in any street
+  **≥ 4.2 m** wide (swing wide before the turn); 3.8 m roads fail on sharp corners, so main roads go to 4.8 m (MOUNTS_SCALE §3.3). Village
+  streets (6–12 m) and the plaza are fine. A U-turn needs an ~11 m circle (plaza, greens, 12 m streets); in narrower lanes the cart
+  walks on round the block (it has a slow reverse at walk for tight spots).
 - **Riders:** driver (owner) on the left with the reins, **one passenger** on the right. Spec in §2.
 - **Unlock:** the Farming line: *Harvest Fair* Hearthlight bundle + reach the Farm skill milestone; solo-earnable (single-player first,
   v9.1). In solo play a villager friend sometimes rides along during certain quests.

@@ -10,6 +10,8 @@ import bpy
 from mathutils import Vector, Matrix
 import mount_lib as L
 import mounts as M
+if os.environ.get('MV') == '2':
+    import mounts_v2 as M
 
 OUTFITS = [("top/sweater", "bottom/trousers", "shoes/boots", "hair/ponytail"),
            ("top/vest_shirt", "bottom/work_trousers", "shoes/ankle_boots", "hair/tousled")]
@@ -31,7 +33,7 @@ def add_rider(objs, seat, pose, outfit=0, body="body/slim"):
     root.matrix_parent_inverse = Matrix.Identity(4)
     root.rotation_euler = (0, 0, math.pi)
     # Body node origin is at the mount root (pivot 0,0,0) so seat coords are body-local
-    root.location = (seat.x, seat.y + 0.02, seat.z - hz + 0.06)
+    root.location = (seat.x, seat.y + 0.02, seat.z - hz + float(os.environ.get('SEAT_DZ', '0.03')))
     return root
 
 

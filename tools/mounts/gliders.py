@@ -20,8 +20,8 @@ def glide_pose(arms, kind):
                ("Spine", X, 10), ("LeftUpperLeg", X, 16), ("RightUpperLeg", X, 22), ("LeftLowerLeg", X, 30), ("RightLowerLeg", X, 44),
                ("LeftFoot", X, 25), ("RightFoot", X, 25)]
     else:                  # wings: arms out and a little back, chest forward
-        seq = [("LeftUpperArm", Y, 18), ("RightUpperArm", Y, -18), ("LeftUpperArm", Z, -22), ("RightUpperArm", Z, 22),
-               ("LeftLowerArm", Z, -10), ("RightLowerArm", Z, 10),
+        seq = [("LeftUpperArm", Y, 55), ("RightUpperArm", Y, -55), ("LeftUpperArm", X, 28), ("RightUpperArm", X, 28),
+               ("LeftLowerArm", Y, 12), ("RightLowerArm", Y, -12), ("LeftHand", Y, 10), ("RightHand", Y, -10), ("Neck", X, -8),
                ("Spine", X, -8), ("LeftUpperLeg", X, 14), ("RightUpperLeg", X, 20), ("LeftLowerLeg", X, 36), ("RightLowerLeg", X, 46),
                ("LeftFoot", X, 30), ("RightFoot", X, 30)]
     for a in arms:
@@ -35,7 +35,7 @@ def bone_world(arm, name, tail=False):
     return arm.matrix_world @ (pb.tail if tail else pb.head)
 
 
-def sheet(nu, nv, fn, colfn):
+def sheet(nu, nv, fn, colfn, thick=0.025):
     """Grid surface: fn(u, v) -> Vector or None (outside the outline). Two-sided via a thin solidify later."""
     bm = bmesh.new()
     grid = {}
@@ -52,7 +52,7 @@ def sheet(nu, nv, fn, colfn):
     # thickness: extrude down a little so it reads from both sides
     geom = bmesh.ops.extrude_face_region(bm, geom=list(bm.faces))
     vs = [e for e in geom["geom"] if isinstance(e, bmesh.types.BMVert)]
-    bmesh.ops.translate(bm, verts=vs, vec=(0, 0, -0.025))
+    bmesh.ops.translate(bm, verts=vs, vec=(0, 0, -thick))
     bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
     return bm
 
@@ -72,14 +72,16 @@ def kite(c, bar_c):
         lim = (1 - abs(x) / (span * 0.5)) ** 0.8 * chord * 0.5 + 0.12
         if abs(y) > lim:
             return None
-        z = 0.32 * (1 - (2 * x / span) ** 2) - 0.12 * (y / (chord * 0.5)) ** 2
+        z = 0.5 * (1 - (2 * x / span) ** 2) - 0.2 * (y / (chord * 0.5)) ** 2 + 0.08 * math.sin(math.pi * (y / chord + 0.5))
+        fx, fy = ((x + 20) / 0.42) % 1.0, ((y + 20) / 0.42) % 1.0
+        z += 0.04 * math.sin(math.pi * fx) * math.sin(math.pi * fy)        # quilted puff per patch
         return top + Vector((x, y, z))
 
     def col(co, n):
         lx, ly = co.x - top.x, co.y - top.y
-        cx, cy = math.floor(lx / 0.42), math.floor(ly / 0.42)
-        base = hexc(cells.get((cx, cy), "#F0DFBE"))
-        fx, fy = (lx / 0.42) % 1.0, (ly / 0.42) % 1.0
+        cx, cy = math.floor((lx + 20) / 0.42), math.floor((ly + 20) / 0.42)
+        base = hexc(pal[(cx * 5 + cy * 3 + (cx * cy) % 2) % len(pal)])
+        fx, fy = ((lx + 20) / 0.42) % 1.0, ((ly + 20) / 0.42) % 1.0
         seam = min(fx, 1 - fx, fy, 1 - fy)
         if seam < 0.05:
             base = mix(base, hexc("#7A4A2B"), 0.35)
@@ -88,21 +90,23 @@ def kite(c, bar_c):
         return base
     c.add("Body", sheet(90, 50, fn, col), col, mat="cloth")
     wood = "#B9824A"
-    c.add("Body", tube([top + Vector((-span * 0.5 + 0.1, 0, -0.1)), top + Vector((0, 0, 0.3)), top + Vector((span * 0.5 - 0.1, 0, -0.1))], [0.025] * 3, segs=8, smooth=4), wood, mat="wood")
-    c.add("Body", tube([top + Vector((0, -chord * 0.5, 0.18)), top + Vector((0, 0, 0.32)), top + Vector((0, chord * 0.5, 0.16))], [0.025] * 3, segs=8, smooth=4), wood, mat="wood")
+    c.add("Body", tube([top + Vector((-span * 0.5 + 0.1, 0, 0.0)), top + Vector((0, 0, 0.6)), top + Vector((span * 0.5 - 0.1, 0, 0.0))], [0.04] * 3, segs=10, smooth=4), "#D3A262", mat="wood")
+    c.add("Body", tube([top + Vector((0, -chord * 0.5, 0.33)), top + Vector((0, 0, 0.62)), top + Vector((0, chord * 0.5, 0.3))], [0.04] * 3, segs=10, smooth=4), "#D3A262", mat="wood")
     for s in (-1, 1):   # struts down to the bar, brass ferrules
-        c.add("Body", tube([top + Vector((s * 0.5, 0, 0.27)), bar_c + Vector((s * 0.38, 0, 0))], [0.015, 0.015], segs=6), "#7A4A2B", mat="wood")
-        c.add("Body", ball(0.03, loc=top + Vector((s * 0.5, 0, 0.27))), "#C79B43", mat="metal")
+        c.add("Body", tube([top + Vector((s * 0.5, 0, 0.5)), bar_c + Vector((s * 0.38, 0, 0))], [0.015, 0.015], segs=6), "#7A4A2B", mat="wood")
+        c.add("Body", ball(0.045, loc=top + Vector((s * 0.5, 0, 0.5))), "#C79B43", mat="metal")
     c.add("Body", tube([bar_c + Vector((-0.42, 0, 0)), bar_c + Vector((0.42, 0, 0))], [0.022, 0.022], segs=8), "#7A4A2B", mat="wood")
     # ribbon tail with bows streaming behind (+Y)
-    pts = [top + Vector((0, chord * 0.5 + 0.05, 0.1))]
-    for k in range(1, 9):
-        pts.append(pts[0] + Vector((0.12 * math.sin(k * 0.9), k * 0.28, -0.05 * k + 0.04 * math.cos(k))))
-    c.add("Body", tube(pts, [0.012] * len(pts), segs=6, smooth=3), "#D9483B", mat="cloth")
-    for k in (2, 4, 6, 8):
+    pts = [top + Vector((0, chord * 0.5 + 0.05, 0.3))]
+    for k in range(1, 11):
+        pts.append(pts[0] + Vector((0.16 * math.sin(k * 0.8), k * 0.3, -0.06 * k + 0.06 * math.cos(k * 1.1))))
+    rb = tube(pts, [0.03] * len(pts), segs=8, smooth=3)
+    c.add("Body", rb, "#D9483B", mat="cloth")
+    for k in (2, 4, 6, 8, 10):
         p = pts[k]
         for s in (-1, 1):
-            c.add("Body", egg(0.07, 0.03, 0.045, loc=p + Vector((s * 0.06, 0, 0)), rot=(0, 0, s * 20)), pal[k % len(pal)], mat="cloth")
+            c.add("Body", egg(0.1, 0.035, 0.065, loc=p + Vector((s * 0.085, 0, 0)), rot=(0, 0, s * 25)), pal[k % len(pal)], mat="cloth")
+        c.add("Body", ball(0.03, loc=p), pal[(k + 2) % len(pal)], mat="cloth")
 
 
 # ------------------------------------------------------------------ 4.2 Sycamore Leaf
@@ -122,7 +126,11 @@ def leaf(c, bar_c):
         lim = outline(x)
         if abs(y) > lim:
             return None
-        z = 0.28 * (1 - (2 * x / span) ** 2) - 0.08 * (y / chord) ** 2 + 0.03 * math.sin(x * 9) * (abs(y) / lim)
+        z = 0.32 * (1 - (2 * x / span) ** 2) - 0.08 * (y / chord) ** 2 + 0.03 * math.sin(x * 9) * (abs(y) / lim)
+        ang = math.atan2(y, abs(x) + 0.15)
+        vd = min(abs(y) / 0.03, min(abs(ang - a) for a in (-0.9, -0.45, 0.0, 0.45, 0.9)) * (abs(x) + 0.2) / 0.035)
+        z += 0.022 * max(0.0, 1 - vd)                    # raised veins
+        z -= 0.02 * smooth01(1 - (lim - abs(y)) / 0.15)   # thin, curling edge
         return top + Vector((x, y, z))
 
     def col(co, n):
@@ -138,7 +146,7 @@ def leaf(c, bar_c):
         if edge < 0.06:
             base = mix(base, hexc("#F2D38A"), 0.5)
         return base
-    c.add("Body", sheet(96, 56, fn, col), col, mat="cloth")
+    c.add("Body", sheet(110, 64, fn, col, thick=0.012), col, mat="cloth")
     c.add("Body", tube([top + Vector((0, -0.2, 0.25)), top + Vector((0, -1.25, 0.1)), top + Vector((0.05, -1.45, -0.05))], [0.03, 0.022, 0.012], segs=8, smooth=3), "#7A4A2B", mat="wood")
     for s in (-1, 1):
         c.add("Body", tube([top + Vector((0, 0, 0.27)), top + Vector((s * 0.8, 0.05, 0.2)), top + Vector((s * 1.45, 0.1, 0.02))], [0.02, 0.016, 0.01], segs=6, smooth=3), "#8C6A48", mat="wood")
@@ -146,63 +154,102 @@ def leaf(c, bar_c):
     c.add("Body", tube([bar_c + Vector((-0.42, 0, 0)), bar_c + Vector((0.42, 0, 0))], [0.022, 0.022], segs=8), "#7A4A2B", mat="wood")
 
 
-# ------------------------------------------------------------------ 4.3 Wicker Owl-Frame
+# ------------------------------------------------------------------ shared: a real wing (membrane + layered coverts + splayed primaries)
+from v2lib import place as _place
+
+
+def real_wing(c, root, s, span, chord, lift, mem_col, cov_col, prim_col, n_prim=7, prim_len=0.85, rows=3, spread=1.0, thick=0.02):
+    """One wing in the player frame (forward -Y, so the trailing edge points +Y). s = -1 left / +1 right.
+    Curved leading edge rising to the wrist, tips curling up; secondaries along the trailing edge, long splayed primaries at the tip."""
+    root = Vector(root)
+
+    def LE(u):
+        return root + Vector((s * span * u, -0.12 * math.sin(math.pi * min(1.0, u / 0.85)) + 0.1 * u, lift * (0.55 * math.sin(math.pi * u * 0.6) + 0.6 * u * u)))
+
+    def CH(u):
+        return chord * (1.0 - 0.5 * u ** 1.4)
+
+    def fn(u, v):
+        uu = u * 0.92
+        p = LE(uu) + Vector((0, v * CH(uu), -0.06 * math.sin(math.pi * v) + 0.03 * v))
+        return p
+    c.add("Body", sheet(28, 10, fn, mem_col, thick=thick), mem_col, mat="soft")
+    up = Vector((0, 0, 1))
+    # coverts: overlapping rows of short rounded feathers over the membrane
+    for r in range(rows):
+        n = 9 - r
+        for k in range(n):
+            u = 0.04 + 0.85 * (k + 0.5 * (r % 2)) / n
+            v = 0.12 + r * 0.24
+            at = fn(u / 0.92, v) + Vector((0, 0, 0.025 + 0.01 * (rows - r)))
+            ln = (0.22 + 0.08 * r) * (1 - 0.35 * u)
+            fe = flat_leaf(ln, 0.13 * (1 - 0.3 * u), thick=0.018, segs=6, curl=-0.015)
+            _place(fe, at, Vector((s * 0.12, 1, -0.05)), up)
+            c.add("Body", fe, cov_col, mat="soft")
+    # secondaries along the trailing edge
+    for k in range(8):
+        u = 0.03 + 0.5 * k / 7
+        at = fn(u / 0.92, 0.85)
+        ln = 0.42 + 0.06 * math.sin(k)
+        fe = flat_leaf(ln, 0.14, thick=0.018, segs=7, curl=-0.03)
+        _place(fe, at, Vector((s * 0.15 * u, 1, -0.06)), up)
+        c.add("Body", fe, prim_col(at, ln), mat="soft")
+    # splayed primaries at the hand: fan from straight back to out-sideways, curling up at the tips
+    for k in range(n_prim):
+        t = k / (n_prim - 1)
+        u = 0.62 + 0.36 * t
+        at = fn(u / 0.92, 0.45 + 0.2 * (1 - t))
+        ang = math.radians(15 + 70 * t * spread)
+        d = Vector((s * math.sin(ang), math.cos(ang), 0.12 + 0.25 * t))
+        ln = prim_len * (0.8 + 0.35 * t)
+        fe = flat_leaf(ln, 0.12, thick=0.02, segs=8, curl=0.08 + 0.06 * t)
+        _place(fe, at, d, up)
+        c.add("Body", fe, prim_col(at, ln), mat="soft")
+    return LE
+
+
+# ------------------------------------------------------------------ 4.3 Wicker Owl-Frame (rebuilt: solid feathered wing over a woven frame)
 def owl(c, bar_c):
-    hub = bar_c + Vector((0, 0.05, 0.85))
-    wicker = "#C7A057"
+    hub = bar_c + Vector((0, 0.05, 0.9))
+    cream, tawny, buff = "#F4E6CC", "#B98A48", "#D9B77E"
+
+    def barred(at, ln):
+        a = Vector(at)
+        return lambda co, n: hexc(tawny) if int(((co - a).length) / (ln / 5.5)) % 2 else hexc(cream)
+    mem = lambda co, n: mix(hexc(buff), hexc(cream), 0.5 + 0.5 * math.sin(co.x * 9) * math.sin(co.y * 7))
+    cov = lambda co, n: mix(hexc(buff), hexc(tawny), 0.35)
     for s in (-1, 1):
-        for k in range(6):
-            a = math.radians(8 + k * 13)
-            ln = 1.75 - k * 0.12
-            tip = hub + Vector((s * ln * math.cos(a * 0.35), 0.05 + k * 0.17, 0.25 - 0.05 * k))
-            mid = (hub + tip) * 0.5 + Vector((0, 0, 0.12))
-            c.add("Body", tube([hub, mid, tip], [0.028, 0.022, 0.012], segs=6, smooth=3), wicker if k % 2 else "#B98A48", mat="wood")
-            # feather cards along each rib, layered, barn-owl cream with tawny bars
-            for f_ in range(5):
-                t = 0.35 + f_ * 0.15
-                p = hub.lerp(tip, t) + Vector((0, 0, 0.1 * math.sin(t * math.pi)))
-                fe = flat_leaf(0.55 - 0.03 * f_, 0.2, thick=0.02, segs=6, curl=-0.03)
-                xf(fe, rot=(-85, 0, 0))
-                xf(fe, rot=(0, 0, s * (6 + 4 * k) * 0.6))
-                xf(fe, loc=p)
-                bar = lambda co, n, p=p: hexc("#B98A48") if int(((co - p).length) / 0.09) % 2 else hexc("#F4E6CC")
-                c.add("Body", fe, bar, mat="cloth")
+        LE = real_wing(c, hub + Vector((s * 0.08, 0, 0)), s, 1.55, 0.75, 0.35, mem, cov, barred, n_prim=6, prim_len=0.6, spread=0.7, thick=0.03)
+        # woven willow frame: leading-edge spar + two ribs, wrapped
+        pts = [LE(u) + Vector((0, -0.03, -0.02)) for u in (0.0, 0.25, 0.5, 0.75, 0.92)]
+        c.add("Body", tube(pts, [0.04, 0.035, 0.03, 0.025, 0.02], segs=8, smooth=3), "#C7A057", mat="wood")
+        for u in (0.3, 0.6):
+            a = LE(u)
+            c.add("Body", tube([a + Vector((0, 0, -0.04)), a + Vector((0, 0.55 * (1 - u * 0.5), -0.09))], [0.022, 0.015], segs=6), "#B98A48", mat="wood")
+        for k in range(10):   # wrap bands on the spar
+            p = LE(0.05 + k * 0.09) + Vector((0, -0.03, -0.02))
+            c.add("Body", lathe([(0.045, -0.012), (0.05, 0), (0.045, 0.012)], 10, loc=p, rot=(0, 90, 0)), "#8C6A48", mat="wood")
     c.add("Body", ball(0.07, loc=hub), "#C79B43", mat="metal")
     for s in (-1, 1):
         c.add("Body", tube([hub, bar_c + Vector((s * 0.36, 0, 0))], [0.015, 0.015], segs=6), "#7A4A2B", mat="wood")
     c.add("Body", tube([bar_c + Vector((-0.42, 0, 0)), bar_c + Vector((0.42, 0, 0))], [0.022, 0.022], segs=8), "#7A4A2B", mat="wood")
 
 
-# ------------------------------------------------------------------ 5.1 Dawnfeather wings (outfit-tied)
+# ------------------------------------------------------------------ 5.1 Dawnfeather wings (outfit-tied; rebuilt as real wings)
 def wings(c, back):
-    """back: point between the shoulder blades (player frame, back = +Y)."""
-    pearl, gold = "#F6F0E8", "#E6B84A"
+    pearl, gold = "#F8F2EA", "#E6B84A"
+    pearl_c = lambda co, n: mix(hexc("#EDE4F2"), hexc(pearl), 0.6 + 0.4 * smooth01(n.z))
+
+    def tipped(at, ln):
+        a = Vector(at)
+        return lambda co, n: mix(hexc(pearl), hexc(gold), smooth01(((co - a).length - ln * 0.55) / (ln * 0.4)))
     for s in (-1, 1):
-        root = back + Vector((s * 0.1, 0.12, 0.05))
-        # wing arm (soft bone line), slightly raised and swept back
-        elbow = root + Vector((s * 0.7, 0.18, 0.28))
-        wrist = root + Vector((s * 1.45, 0.3, 0.32))
-        c.add("Body", tube([root, elbow, wrist], [0.07, 0.06, 0.04], segs=10, smooth=3), pearl, mat="soft")
-        rows = ((8, 0.95, 0.2, 0.0), (9, 0.6, 0.17, 0.06), (10, 0.32, 0.12, 0.11))   # primaries/secondaries, mid, coverts
-        for r, (n, ln, w, lift) in enumerate(rows):
-            for k in range(n):
-                t = k / (n - 1)
-                p = root.lerp(elbow, min(1, t * 2)) if t < 0.5 else elbow.lerp(wrist, (t - 0.5) * 2)
-                p = p + Vector((0, 0.02 * r, lift))
-                fe = flat_leaf(ln * (0.85 + 0.35 * t if r == 0 else 1.0), w, thick=0.018, segs=7, curl=0.04)
-                # feathers point back (+Y) and fan outwards towards the tip
-                xf(fe, rot=(-90 + 8 * r, 0, 0))
-                xf(fe, rot=(0, 0, -s * (25 + 55 * t) if r == 0 else -s * (15 + 35 * t)))
-                xf(fe, loc=p)
-                if r == 0:
-                    colf = lambda co, n, p=p, ln=ln: mix(hexc(pearl), hexc(gold), smooth01(((co - p).length - ln * 0.55) / (ln * 0.4)))
-                else:
-                    colf = lambda co, n: hexc(pearl)
-                c.add("Body", fe, colf, mat="soft")
+        root = back + Vector((s * 0.12, 0.14, 0.08))
+        real_wing(c, root, s, 1.45, 0.62, 0.55, pearl_c, pearl_c, tipped, n_prim=8, prim_len=0.85, spread=1.0)
     rnd = random.Random(8)
-    for k in range(14):   # a few soft motes shedding from the trailing edge (capped, v25)
-        p = back + Vector((rnd.uniform(-1.6, 1.6), rnd.uniform(0.8, 2.2), rnd.uniform(-0.4, 0.3)))
-        c.add("Body", ball(rnd.uniform(0.012, 0.025), loc=p), "#FFE8B0", mat="glow")
+    for k in range(12):   # a few soft motes shedding from the trailing edge (capped, v25)
+        p = back + Vector((rnd.uniform(-1.8, 1.8), rnd.uniform(1.0, 2.2), rnd.uniform(-0.2, 0.6)))
+        c.add("Body", ball(rnd.uniform(0.012, 0.022), loc=p), "#FFE8B0", mat="glow")
 
 
 def build(kind, outdir):
@@ -229,7 +276,10 @@ def build(kind, outdir):
     holder.location = (0, 0, 2.6)
     holder.rotation_euler = (math.radians(-10), math.radians(6), 0)
     # camera: below and in front-left, looking up a little (player faces -Y)
-    L.camera((-5.2, -7.0, 10.0), (0, 0.4, 4.3), lens=42)
+    if kind in ("wings", "owl"):
+        L.camera((-5.6, 5.8, 10.5), (0, 0.5, 4.3), lens=42)      # from behind and above: the top of the wing reads
+    else:
+        L.camera((-5.2, -7.0, 10.0), (0, 0.4, 4.3), lens=42)
     out = os.path.join(outdir, f"glider_{kind}.png")
     L.render(out)
 
