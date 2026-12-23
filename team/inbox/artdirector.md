@@ -1510,3 +1510,12 @@ These replace the grey-mannequin GIFs. Each GIF shows slim, sturdy and masculine
 Hand emotes are framed waist-up; `sit_down` and `sit_idle` are full body.
 Done: wave, point, laugh, clap, thumbs_up, shrug, think, sit_down, sit_idle, peace, heart, cute, cool, cheer. Bow, dance and yawn follow in the next push.
 Badges: the wave sticker is now a "hello" (motion lines + a "hi!" bubble). Sheet: p69/badges_128_and_48px.png.
+
+## [review request] Props — cliff kit v4 (AD r84 kit polish) (2026-12-23)
+`team/review/cliff_kit_v4.png` (Forward+, player for scale: band, player at the foot, moss/vine close-up, 40 m view). Against the five r84 kit points:
+1. Columns: most masses now taper (10–35 %), many tops break at an angle (one corner dropped), about 1 in 5 lean 3–7°, and front corners are chipped.
+2. Moss: a painted sheet over each rock top that rolls over the lip and creeps 0.25–0.9 m down the face in uneven tongues, lighter on top and darker toward the edge. It is snapped to the rock surface. No flat slabs are left.
+3. Vines: leaf shapes of mixed size (6–26 cm, bigger near the top), uneven spacing, a thin stem, and 1–2 strands per cascade that hang free of the rock.
+4. The navy streaked "smooth slate" piece is removed from the kit (glb, cliffs.json and the review scene).
+5. Rubble: mixed sizes (a few 1 m blocks, mid stones, lots of small), half-buried (35–55 %), random shapes (slabs, chunks and rounded stones), with grass growing round them.
+The pieces still stand on a flat lawn in this frame; embedding them in terrain is World's job (world.md r84 rules).

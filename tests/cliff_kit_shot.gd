@@ -1,7 +1,7 @@
 extends Node
 ## Cliff kit review shots (SPEC v32, Props): the kit assembled into an 18 m climb band with a cap, a resting ledge, corners,
-## a boulder + scree at the foot, and the smooth non-climbable variant beside it; the v2 player for scale.
-##   xvfb-run ... --rendering-method forward_plus res://tests/cliff_kit_shot.tscn  -> /tmp/cliff_kit_{a,b,c}.png
+## a boulder + scree at the foot (v4: the smooth variant is gone); the v2 player for scale.
+##   xvfb-run ... --rendering-method forward_plus res://tests/cliff_kit_shot.tscn  -> /tmp/cliff_kit_{a,b,c,d,e}.png
 ## Also prints each piece's `climbable` node metadata (glTF extras) so World can rely on it.
 
 const DIR := "res://assets/custom/environment/cliffs/"
@@ -89,7 +89,6 @@ func _build() -> void:
 	_piece("cliff_corner_out_8", Vector3(13.3, 0.0, -1.2), 4.0)
 	_piece("cliff_ledge", Vector3(-3.0, 8.0, -2.4 + 1.0))
 	_piece("cliff_boulder", Vector3(-6.0, 0.0, -7.6), 25.0)
-	_piece("cliff_wall_smooth_6", Vector3(-17.5, 0.0, 0.0), 6.0)
 	_piece("cliff_corner_in_8", Vector3(-13.6, 0.0, 1.5), 0.0)
 	# the player, 1.86 m, at the foot of the climb
 	if ClassDB.class_exists("CharacterModel") or ResourceLoader.exists("res://src/player/character_model.gd"):
@@ -124,7 +123,8 @@ func _look(from: Vector3, to: Vector3, path: String) -> void:
 
 func _shots() -> void:
 	await get_tree().create_timer(1.5).timeout
-	await _look(Vector3(4.0, 7.0, -36.0), Vector3(-1.0, 9.0, 0.0), "/tmp/cliff_kit_a.png")        # whole band + smooth variant
+	await _look(Vector3(4.0, 7.0, -36.0), Vector3(-1.0, 9.0, 0.0), "/tmp/cliff_kit_a.png")        # whole band
 	await _look(Vector3(3.5, 2.0, -14.5), Vector3(-0.5, 4.5, -2.0), "/tmp/cliff_kit_b.png")         # player at the foot, holds up close
 	await _look(Vector3(0.0, 11.5, -9.0), Vector3(-2.5, 8.3, -1.5), "/tmp/cliff_kit_c.png")
-	await _look(Vector3(8.0, 9.0, -48.0), Vector3(0.0, 9.0, 0.0), "/tmp/cliff_kit_d.png")         # 40 m squint view       # resting ledge from above
+	await _look(Vector3(8.0, 9.0, -48.0), Vector3(0.0, 9.0, 0.0), "/tmp/cliff_kit_d.png")         # 40 m squint view
+	await _look(Vector3(-1.5, 5.5, -7.0), Vector3(-1.5, 4.5, -2.0), "/tmp/cliff_kit_e.png")         # moss caps + vines close-up

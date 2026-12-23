@@ -6,7 +6,11 @@ v2 (producer review of v1 "reads as a castle wall"): irregular strata from a ran
 thickness, tilted 5-15 deg along a shared dip, stepping in/out 0.3-1.5 m, a few monoliths spanning 2-3 strata), broken top
 and side silhouettes, overhang near the top of tall pieces, rock-filled backing (no dark voids), cascading ivy clumps from the
 lip and ledges, moss caps on the top of every lip, warm-sandstone-to-grey slabs shaded by facing (sunlit tops, darker
-crevices/undersides), a soft overhanging grass lip on the cap, a battered foot piece, and a glossy wet streaked smooth face.
+crevices/undersides), a soft overhanging grass lip on the cap, a battered foot piece.
+
+v4 (AD round 84 kit polish): masses taper, break at an angle, a few lean and their corners are chipped; moss is a painted cap
+draped over each ledge and creeping down the face (projected onto the rock); vines are stems with mixed leaf sizes plus strands that
+hang free; rubble is mixed sizes, half-buried with grass growing between; the dark smooth "wet slate" piece is removed from the kit.
 
 Contract (unchanged): Godot space, metres. The climb face looks toward -Z; the back of every wall piece is the plane z = 0 (bury it
 in the slope); origin at the bottom centre of that back plane; walls are 6 m wide and 4 / 6 / 8 m tall so they stack into 17-40 m
@@ -14,8 +18,6 @@ bands and sit side by side every 6 m (slabs overlap the seams a little on purpos
 (place at the bottom of a column, same position as the wall).
 Materials (Lookdev.apply(node, "nature")):
   stone_cream_cliff   climbable rock: stone shader + smooth cream stone set, vertex colour = slab tone x facing shade
-  polished_wet_gloss  the smooth non-climbable face (low roughness, dark streaked vertex colour)
-  trickle_gloss       a thin water trickle on it
   lip_grass / moss_tuft / vine_green / flower_dot   greens and flowers (vertex colour)
 Every root node carries glTF extras -> Godot `extras` metadata: climbable (bool), kit "cliff", size_m; cliffs.json lists the same.
 """
@@ -66,48 +68,161 @@ def rock_slab(p, cx, cy, w, h, d, rnd, rot, col, moss=0.75, lip=0.35, zc=None):
         v.co.z += (o[2] + lean * (v.co.y / h) * d * 0.4) * f
     parts = [(bm, col, ROCK)]
     if moss and rnd.random() < moss:
-        mw, md = w * rnd.uniform(0.5, 0.9), min(d, 0.8) * rnd.uniform(0.55, 0.9)
-        mb = rbox((mw, 0.07, md), (rnd.uniform(-w * 0.12, w * 0.12), h / 2 + 0.03, -d / 2 + md / 2 + 0.03), 0.0, 1)
-        parts.append((mb, lin(rnd.choice(["#7fa84a", "#8fb556", "#6f9a40"])) + [0.0], "moss_tuft"))
-        if rnd.random() < lip:
-            parts.append((blob((rnd.uniform(-w * 0.2, w * 0.2), h / 2 - 0.03, -d / 2 - 0.02), (mw * 0.3, 0.08, 0.05), 1, 0.2, rnd.randint(0, 999)),
-                          lin("#6f9a40") + [0.0], "moss_tuft"))
+        # soft painted cap: a squashed lumpy dome hugging the top, spilling a little over the front edge
+        mw, md = w * rnd.uniform(0.5, 0.85), min(d, 0.9) * rnd.uniform(0.55, 0.9)
+        mc = (rnd.uniform(-w * 0.1, w * 0.1), h / 2 - 0.01, -d / 2 + md / 2 + 0.02)
+        parts.append((blob(mc, (mw / 2, 0.06, md / 2), 1, 0.25, rnd.randint(0, 999)), lin(rnd.choice(["#7fa84a", "#8fb556", "#86ad50"])) + [0.0], "moss_tuft"))
+        if rnd.random() < lip + 0.25:
+            parts.append((blob((mc[0] + rnd.uniform(-mw * 0.2, mw * 0.2), h / 2 - 0.08, -d / 2 - 0.01), (mw * rnd.uniform(0.18, 0.32), 0.1, 0.04), 1, 0.3,
+                               rnd.randint(0, 999)), lin(rnd.choice(["#6f9a40", "#5f8a3a"])) + [0.0], "moss_tuft"))
     for b_, c_, m_ in parts:
         tx(b_, loc=(cx, cy, -d / 2 if zc is None else zc), rot=rot)
         p.add(b_, c_, mat=m_, jitter=0.0)
 
 
-def mass(p, x0, x1, y0, y1, zb, zt, rnd, col, facet=0.22):
+def mass(p, x0, x1, y0, y1, zb, zt, rnd, col, facet=0.22, lean=None, maxdrop=1.4):
     """A big faceted rock mass: convex hull of jittered points between the backing (z = -0.3) and a front that is zb out at the
-    bottom and zt out at the top (batter). Front corners are pulled in so it reads as a broken block, not a box."""
+    bottom and zt out at the top (batter). v4 (AD r84): the top tapers in (0-30 %), breaks at an angle (one top corner dropped),
+    ~1 in 5 masses lean sideways 3-7 deg toward the piece centre, and front corners are chipped (the hull cuts a facet)."""
     w, h = x1 - x0, y1 - y0
-    pts = [(x0, y0, -0.3), (x1, y0, -0.3), (x0, y1, -0.3), (x1, y1, -0.3)]
+    cx = (x0 + x1) / 2
+    taper = rnd.uniform(0.1, 0.35) if rnd.random() < 0.85 else 0.0
+    drop = [rnd.uniform(0.2 * maxdrop, min(maxdrop, h * 0.25)) if rnd.random() < 0.65 else 0.0 for _ in range(2)]   # angled break
+    if lean is None:
+        lean = 0.0
+        if rnd.random() < 0.22 and h > 2.0:
+            lean = math.tan(math.radians(rnd.uniform(3, 7))) * (1 if rnd.random() < 0.5 else -1)
+            lean = max(-0.45 / h, min(0.45 / h, lean))
+
+    def warp(x, y, u):
+        t = (y - y0) / h
+        x = cx + (x - cx) * (1.0 - taper * t)
+        x += lean * (y - y0)
+        y -= drop[0] * (1 - u) * ss(0.6, 1.0, t) + drop[1] * u * ss(0.6, 1.0, t)
+        return x, y
+    pts = []
+    for (bx, by) in ((x0, y0), (x1, y0), (x0, y1), (x1, y1)):
+        u = 0.0 if bx == x0 else 1.0
+        pts.append(warp(bx, by, u) + (-0.3,))
     for u in (0.0, 0.5, 1.0):
         for v in (0.0, 0.5, 1.0):
             edge = (u in (0.0, 1.0)) + (v in (0.0, 1.0))
             ins = facet * edge * rnd.uniform(0.4, 1.0)
             x = x0 + w * u + (ins * w * 0.25 if u == 0 else -ins * w * 0.25 if u == 1 else rnd.uniform(-0.15, 0.15) * w)
             y = y0 + h * v + (ins * 0.6 if v == 0 else -ins * 0.6 if v == 1 else rnd.uniform(-0.12, 0.12) * h)
-            z = -(zb + (zt - zb) * v) + rnd.uniform(-0.2, 0.25) + ins * 0.8
-            pts.append((x, y, min(z, -0.35)))
+            z = min(-(zb + (zt - zb) * v) + rnd.uniform(-0.2, 0.25) + ins * 0.8, -0.35)
+            x, y = warp(x, y, u)
+            if edge == 2 and rnd.random() < 0.55:          # chip the corner: three points pulled back along its edges
+                c = rnd.uniform(0.3, min(0.9, w * 0.35, h * 0.22))
+                sx = 1 if u == 0 else -1
+                sy = 1 if v == 0 else -1
+                pts += [(x + sx * c, y, z), (x, y + sy * c, z), (x, y, min(z + c, -0.35))]
+            else:
+                pts.append((x, y, z))
     for _ in range(3):
-        pts.append((rnd.uniform(x0 + 0.2, x1 - 0.2), rnd.choice((y0, y1)), -rnd.uniform(0.4, max(0.5, (zb + zt) / 2 - 0.2))))
+        u = rnd.uniform(0.1, 0.9)
+        x, y = warp(x0 + w * u, rnd.choice((y0, y1)), u)
+        pts.append((x, y, -rnd.uniform(0.4, max(0.5, (zb + zt) / 2 - 0.2))))
     bm = bmesh.new()
     vs = [bm.verts.new(q) for q in pts]
     res = bmesh.ops.convex_hull(bm, input=vs)
     bmesh.ops.delete(bm, geom=list(set(res.get("geom_interior", []) + res.get("geom_unused", []))), context="VERTS")
     bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:])
-    bevel(bm, min(0.12, w * 0.05, h * 0.05), 1)
+    bevel(bm, min(rnd.uniform(0.05, 0.14), w * 0.05, h * 0.05), 1)
     p.add(bm, col, mat=ROCK, jitter=0.0, sharp=35.0)
 
 
-def moss_cap(p, x0, x1, y, z_front, depth, rnd):
-    w = (x1 - x0) * rnd.uniform(0.55, 0.9)
-    cx = (x0 + x1) / 2 + rnd.uniform(-0.15, 0.15) * (x1 - x0)
-    p.add(rbox((w, 0.1, depth), (cx, y + 0.02, z_front + depth / 2 + 0.05), 0.04, 1), lin(rnd.choice(["#7fa84a", "#8fb556"])) + [0.0],
-          mat="moss_tuft", jitter=0.0)
-    p.add(blob((cx + rnd.uniform(-w * 0.3, w * 0.3), y - 0.05, z_front + 0.02), (w * 0.28, 0.12, 0.08), 1, 0.2, rnd.randint(0, 999)),
-          lin("#6f9a40") + [0.0], mat="moss_tuft", jitter=0.0)
+MOSS_TOP, MOSS_MID, MOSS_EDGE = lin("#88a856"), lin("#6f9446"), lin("#587a3a")
+
+
+def down_hit(tree, x, z, y_from, y_min):
+    """Highest upward-facing surface below y_from at (x, z), skipping undersides (rays may start inside an upper mass)."""
+    y_ = y_from
+    for _ in range(6):
+        hit = tree.ray_cast(Vector((x, y_, z)), Vector((0, -1, 0)), y_ - y_min)
+        if hit[0] is None:
+            return None
+        if hit[1].y > 0.3:
+            return hit[0].y
+        y_ = hit[0].y - 0.002
+    return None
+
+
+def moss_cap(p, x0, x1, y, z_front, depth, rnd, creep=(0.25, 0.9), tree=None):
+    """Painted moss cap (AD r84): a soft sheet over the rock top that rolls over the lip and creeps down the face in uneven
+    tongues, thinning and darkening toward the edge. One regular grid per cap (rows: back of the top -> lip -> down the
+    face); every vertex is snapped to the nearest rock surface and lifted 5 cm along its normal, so it hugs the stone."""
+    from mathutils.bvhtree import BVHTree
+    if tree is None:
+        p.bm.normal_update()
+        tree = BVHTree.FromBMesh(p.bm)
+    w = (x1 - x0) * rnd.uniform(0.6, 0.95)
+    cx = (x0 + x1) / 2 + rnd.uniform(-0.12, 0.12) * (x1 - x0)
+    nx = max(5, int(w / 0.25))
+    ph = rnd.uniform(0, 6.28)
+    TOP = (1.0, 0.65, 0.35, 0.12)                 # fractions of the top depth behind the lip
+    FACE = (0.1, 0.35, 0.7, 1.0)                  # fractions of the tongue length down the face
+    cols_ = []
+    for i in range(nx + 1):
+        u = i / nx
+        end = math.sin(math.pi * u) ** 0.6       # 0 at the ends -> rounded outline
+        x = cx - w / 2 + w * u + rnd.uniform(-0.03, 0.03)
+        lip = None
+        for j in range(12):                       # the real lip: first upward-facing top scanning from the front
+            zz = z_front - 0.9 + j * 0.15
+            h_ = down_hit(tree, x, zz, y + 0.9, y - 1.6)
+            if h_ is not None:
+                lip = (h_, zz)
+                break
+        if lip is None:
+            cols_.append(None)
+            continue
+        yt, zl = lip
+        cr = max(0.12, (creep[0] + (creep[1] - creep[0]) * (0.5 + 0.5 * math.sin(u * 7.0 + ph) * math.sin(u * 3.1 + ph * 0.7))) * end)
+        dp = max(0.1, depth * (0.35 + 0.65 * end))
+        pts = [(x, yt + 0.05, zl + dp * t) for t in TOP] + [(x, yt - 0.02, zl - 0.06)] + [(x, yt - cr * t, zl - 0.05) for t in FACE]
+        snapped = []
+        for q in pts:
+            loc, nrm, _i, dist = tree.find_nearest(Vector(q), 0.7)
+            snapped.append(None if loc is None else (loc + nrm * 0.05))
+        cols_.append(snapped)
+    nrow = len(TOP) + 1 + len(FACE)
+    rowcol = [mixc(MOSS_TOP, MOSS_MID, 0.6 * k / len(TOP)) for k in range(len(TOP))] + [MOSS_MID] + \
+             [mixc(MOSS_MID, MOSS_EDGE, (k + 1) / len(FACE)) for k in range(len(FACE))]
+    bm = bmesh.new()
+    cl = bm.loops.layers.float_color.new("Color")
+    vv = [[(bm.verts.new(q) if q is not None else None) for q in c] if c else None for c in cols_]
+    for i in range(nx):
+        a_, b_ = vv[i], vv[i + 1]
+        if a_ is None or b_ is None:
+            continue
+        for k in range(nrow - 1):
+            quad = (a_[k], b_[k], b_[k + 1], a_[k + 1])
+            if None in quad:
+                continue
+            f = bm.faces.new(quad)
+            for lp, kk in zip(f.loops, (k, k, k + 1, k + 1)):
+                c = rowcol[kk]
+                lp[cl] = (c[0], c[1], c[2], 1.0)
+    bmesh.ops.delete(bm, geom=[v for v in bm.verts if not v.link_faces], context="VERTS")
+    if not bm.faces:
+        bm.free()
+        return
+    bm.normal_update()                           # winding: +x then back->lip->down => normals up / toward -Z
+    if sum(f.normal.y - f.normal.z for f in bm.faces) < 0:
+        bmesh.ops.reverse_faces(bm, faces=bm.faces[:])
+    lips = [v.co.copy() for c in vv if c for v in [c[len(TOP)]] if v is not None and v.is_valid]
+    fcols = [[tuple(lp[cl]) for lp in f.loops] for f in bm.faces]
+    n0 = len(p.bm.faces)
+    p.add(bm, [1, 1, 1, 0], mat="moss_tuft", jitter=0.0, sharp=80.0)
+    p.bm.faces.ensure_lookup_table()
+    for fi, fc in zip(range(n0, len(p.bm.faces)), fcols):      # keep the painted gradient (Piece.add sets a flat colour)
+        for c_, b_ in zip(fc, p.bm.faces[fi].loops):
+            b_[p.cl] = c_
+    for _ in range(min(len(lips), rnd.randint(1, 3))):         # a few soft clumps along the lip
+        q = rnd.choice(lips)
+        p.add(blob((q[0], q[1] + 0.02, q[2] - 0.02), (rnd.uniform(0.1, 0.2), 0.07, 0.05), 1, 0.3, rnd.randint(0, 999)),
+              MOSS_EDGE + [0.0], mat="moss_tuft", jitter=0.05)
 
 
 D0 = 2.8          # how far the face stands out of the back plane at the bottom of a piece (m)
@@ -117,12 +232,18 @@ def wall_face(p, x0, x1, H, rnd, overhang=True):
     """Few big masses (primary 3-8 m, secondary 1-2 m) in 1-3 tiers. Each tier is battered back 8-18 deg (a 72-82 deg face)
     and recessed 0.3-0.6 m from the one below, so ledges step back as the cliff rises; vertical fissures between masses show
     the darker backing; one buttress may run the full height. Returns (ledges, front_fn, top_front)."""
-    core = span_box(x0, x1, 0.0, H, -0.9, -0.03, 0.0)     # full-height rock backing: no see-through slits between stacked pieces
+    core = span_box(x0, x1, 0.0, H, -1.0, -0.03, 0.0)     # full-height rock backing: no see-through slits between stacked pieces
     p.add(core, [c * 0.62 for c in mixc(GREY, SAND, 0.3)] + [0.0], mat=ROCK, jitter=0.0)
     ntier = 1 if H <= 4 else (2 if H <= 6 else rnd.choice((2, 3)))
     cuts = sorted(rnd.uniform(0.32, 0.68) * H for _ in range(ntier - 1)) if ntier > 1 else []
     ys = [0.0] + cuts + [H]
-    batter = math.tan(math.radians(rnd.uniform(6, 12)))   # 78-84 deg face, plus the tier recesses
+    batter = math.tan(math.radians(rnd.uniform(5, 10)))   # 80-85 deg face, plus the tier recesses
+    recess = [rnd.uniform(0.2, 0.35) for _ in range(ntier)]
+    total = H * batter + sum(recess[:-1])
+    if total > D0 - 1.5:                                   # keep the top tier >= 1.5 m proud of the backing
+        k = (D0 - 1.5) / total
+        batter *= k
+        recess = [r_ * k for r_ in recess]
     ledges, tiers = [], []
     d = D0
     # optional buttress: one tall mass that stands proud through every tier
@@ -156,20 +277,31 @@ def wall_face(p, x0, x1, H, rnd, overhang=True):
             top = ty1 + (rnd.uniform(-0.5, 0.6) if i == ntier - 1 else rnd.uniform(-0.15, 0.25))
             oz = rnd.uniform(-0.25, 0.3)
             ztop = zt + (rnd.uniform(0.0, 0.35) if (overhang and i == ntier - 1 and rnd.random() < 0.3) else 0.0)
-            mass(p, mx0, mx1, ty0 - (0.05 if i else 0.0), top, zb + oz, ztop + oz, rnd, slab_tone(rnd, (ty0 + ty1) / 2 / H))
+            mass(p, mx0, mx1, ty0 - (0.05 if i else 0.0), top, zb + oz, ztop + oz, rnd, slab_tone(rnd, (ty0 + ty1) / 2 / H),
+                 maxdrop=1.6 if i == ntier - 1 else 0.5)
             if i < ntier - 1 or rnd.random() < 0.5:
                 ledges.append((mx0, mx1, top, -(ztop + oz)))
             x += w
-        d = zt - rnd.uniform(0.25, 0.45)
+        d = zt - recess[i]
+    from mathutils.bvhtree import BVHTree
+    p.bm.normal_update()
+    tree = BVHTree.FromBMesh(p.bm)
     for (lx0, lx1, ly, lz) in ledges:
-        if ly < H - 0.2 and rnd.random() < 0.85:
-            moss_cap(p, lx0, lx1, ly, lz, rnd.uniform(0.5, 0.9), rnd)
-    # a few small detail blocks resting on ledges
+        if rnd.random() < (0.85 if ly < H - 0.2 else 0.6):
+            moss_cap(p, lx0, lx1, ly, lz, rnd.uniform(0.45, 0.85), rnd, tree=tree)
+    # a few small detail blocks resting on ledges (dropped onto the real rock top, skipped where there is none)
+    p.bm.normal_update()
+    tree = BVHTree.FromBMesh(p.bm)
     for _ in range(rnd.randint(2, 4)):
         lx0, lx1, ly, lz = rnd.choice(ledges)
         s_ = rnd.uniform(0.35, 0.7)
-        rock_slab(p, rnd.uniform(lx0 + s_, max(lx0 + s_, lx1 - s_)), ly + s_ * 0.3, s_ * 1.2, s_ * 0.6, s_, rnd,
-                  (rnd.uniform(-8, 8), rnd.uniform(0, 40), rnd.uniform(-8, 8)), slab_tone(rnd, ly / H), moss=0.6, zc=lz + s_ * 0.6)
+        bx = rnd.uniform(lx0 + s_, max(lx0 + s_, lx1 - s_))
+        bz = lz + s_ * 0.6
+        hy = down_hit(tree, bx, bz, ly + 0.9, ly - 1.6)
+        if hy is None:
+            continue
+        rock_slab(p, bx, hy + s_ * 0.22, s_ * 1.2, s_ * 0.6, s_, rnd,
+                  (rnd.uniform(-8, 8), rnd.uniform(0, 40), rnd.uniform(-8, 8)), slab_tone(rnd, ly / H), moss=0.6, zc=bz)
 
     def front(x_, y_):
         for (a0, a1, zb_, zt_) in tiers:
@@ -179,20 +311,60 @@ def wall_face(p, x0, x1, H, rnd, overhang=True):
     return ledges, front, tiers[-1][3]
 
 
-def ivy(p, x, y_top, length, rnd, front):
-    """Cascading trailing ivy: a chain of leafy clumps hanging from a lip, widest at the top, following the face."""
-    n = max(3, int(length / 0.22))
+VINE_GREENS = ["#5f9a40", "#6fae4a", "#4f8a3a", "#7fb556", "#86b85c", "#557f36"]
+
+
+def leaf(p, x, y, z, s, rnd, two_sided=False):
+    """One leaf: a pointed oval, folded slightly along its midrib (4 tris, 8 if two-sided), facing out of the wall (-Z),
+    spun to a random angle and tilted a little."""
+    bm = bmesh.new()
+    w = s * rnd.uniform(0.5, 0.7)
+    vs = [bm.verts.new(q) for q in ((0, -s * 0.9, 0), (-w, 0.05 * s, 0.01), (0, s * 1.1, 0), (w, 0.05 * s, 0.01), (0, 0.05 * s, -0.03 * s - 0.01))]
+    b_, l_, t_, r_, c_ = vs
+    for tri in ((b_, c_, l_), (l_, c_, t_), (t_, c_, r_), (r_, c_, b_)):
+        bm.faces.new(tri)
+    bm.normal_update()
+    if sum(f.normal.z for f in bm.faces) > 0:
+        bmesh.ops.reverse_faces(bm, faces=bm.faces[:])
+    if two_sided:
+        cp = bmesh.ops.duplicate(bm, geom=bm.faces[:])
+        bmesh.ops.reverse_faces(bm, faces=[g for g in cp["geom"] if isinstance(g, bmesh.types.BMFace)])
+    tx(bm, loc=(x, y, z), rot=(rnd.uniform(-25, 25), rnd.uniform(-25, 25), rnd.uniform(0, 360)))
+    p.add(bm, lin(rnd.choice(VINE_GREENS)) + [0.0], mat="vine_green", jitter=0.1, sharp=80.0)
+
+
+def ivy(p, x, y_top, length, rnd, front, free=None):
+    """Trailing ivy (AD r84): a thin stem that wanders down the face with leaves of mixed size (big near the top, small toward
+    the tip, uneven spacing), a few sparse sub-strands, and 1-2 strands that hang free of the rock under their own weight."""
+    step = 0.16
+    n = max(4, int(length / step))
     xx = x
-    for i in range(n):
+    path = []
+    for i in range(n + 1):
         t = i / n
-        width = 1.0 - 0.6 * t
-        xx += rnd.uniform(-0.07, 0.07)
-        y = y_top - i * 0.22
-        z = front(xx, y)
-        for k in range(2 if t < 0.35 else 1):
-            p.add(blob((xx + rnd.uniform(-0.2, 0.2) * width, y + rnd.uniform(-0.05, 0.05), z - rnd.uniform(0.0, 0.06)),
-                       (0.26 * width + 0.07, 0.15 * width + 0.05, 0.08), 1, 0.25, rnd.randint(0, 999)),
-                  lin(rnd.choice(GREENS)) + [0.0], mat="vine_green", jitter=0.06)
+        xx += rnd.uniform(-0.05, 0.05) + 0.03 * math.sin(i * 0.7 + x)
+        y = y_top - i * step
+        z = front(xx, y) - 0.04
+        path.append((xx, y, z))
+        if rnd.random() < 0.85 - 0.3 * t:
+            for k in range(rnd.choice((1, 1, 2, 3)) if t < 0.5 else 1):
+                s_ = rnd.choice((rnd.uniform(0.06, 0.1), rnd.uniform(0.1, 0.17), rnd.uniform(0.17, 0.26))) * (1.15 - 0.55 * t)
+                leaf(p, xx + rnd.uniform(-0.18, 0.18) * (1.2 - t), y + rnd.uniform(-0.07, 0.07), z - 0.02 - rnd.uniform(0.0, 0.05), s_, rnd)
+    p.add(tube(path, 0.014, 4, True), lin("#5d6a3a") + [0.0], mat="vine_green", jitter=0.0)
+    nfree = rnd.choice((1, 1, 2)) if free is None else free
+    for _ in range(nfree):
+        j = rnd.randint(0, max(0, n // 3))
+        sx, sy, sz = path[j]
+        L = rnd.uniform(0.8, min(2.2, max(0.9, sy - 0.2)))
+        out = rnd.uniform(0.15, 0.35)
+        fp = []
+        m = max(4, int(L / 0.14))
+        for i in range(m + 1):
+            t = i / m
+            fp.append((sx + 0.06 * math.sin(t * 5 + sx), sy - L * t, sz - out * math.sin(min(1.0, t * 2.2) * math.pi / 2)))
+            if i and rnd.random() < 0.6:
+                leaf(p, fp[-1][0] + rnd.uniform(-0.05, 0.05), fp[-1][1], fp[-1][2], rnd.uniform(0.06, 0.14) * (1.1 - 0.5 * t), rnd, True)
+        p.add(tube(fp, 0.01, 4, True), lin("#5d6a3a") + [0.0], mat="vine_green", jitter=0.0)
 
 
 def piece_wall(name, H, seed, W=6.0, cascades=2):
@@ -336,16 +508,43 @@ def piece_boulder(name, seed, size=2.4):
     return p
 
 
+def rubble_size(rnd, k):
+    """Mixed sizes: a couple of big fallen blocks, some mid stones, lots of small ones."""
+    r = rnd.random() if k > 1 else 0.0
+    return rnd.uniform(0.9, 1.4) if r < 0.15 else (rnd.uniform(0.4, 0.8) if r < 0.5 else rnd.uniform(0.15, 0.4))
+
+
+def rubble(p, x, y, z, s_, rnd):
+    """One piece of fallen rock, half-buried: random proportions (slab, chunk or rounded stone), sunk 35-55 % into the ground,
+    tilted, with grass growing up round it."""
+    kind = rnd.random()
+    if kind < 0.35:         # rounded stone
+        sink = rnd.uniform(0.35, 0.55)
+        hh = s_ * rnd.uniform(0.45, 0.7)
+        p.add(blob((x, y + hh * (0.5 - sink), z), (s_ * rnd.uniform(0.45, 0.6), hh / 2, s_ * rnd.uniform(0.4, 0.55)), 1, 0.18, rnd.randint(0, 999)),
+              slab_tone(rnd, 0.1), mat=ROCK, jitter=0.0, sharp=50.0)
+    else:
+        w = s_ * rnd.uniform(0.8, 1.5)
+        h = s_ * (rnd.uniform(0.3, 0.5) if kind < 0.7 else rnd.uniform(0.6, 0.9))
+        d = s_ * rnd.uniform(0.7, 1.1)
+        sink = rnd.uniform(0.35, 0.55)
+        rock_slab(p, x, y + h * (0.5 - sink), w, h, d, rnd, (rnd.uniform(-20, 20), rnd.uniform(0, 180), rnd.uniform(-20, 20)),
+                  slab_tone(rnd, 0.1), moss=0.45 if s_ > 0.35 else 0.1, zc=z)
+    if s_ > 0.3:
+        for _ in range(rnd.randint(1, 3)):
+            a_ = rnd.uniform(0, 6.28)
+            grass_tuft(p, x + math.cos(a_) * s_ * 0.55, y, z + math.sin(a_) * s_ * 0.5, rnd, rnd.uniform(0.7, 1.1))
+
+
 def piece_scree(name, seed):
     """Scree skirt: 3.5 x 2 m of tumbled small slabs and grass, walkable (not climbable)."""
     rnd = R(seed)
     p = Piece(name)
-    for k in range(14):
-        s = rnd.uniform(0.25, 0.6)
-        x, z = rnd.uniform(-1.7, 1.7), rnd.uniform(-1.9, -0.1)
-        rock_slab(p, x, s * 0.2, s * 1.3, s * 0.55, s, rnd, (rnd.uniform(-15, 15), rnd.uniform(0, 90), rnd.uniform(-15, 15)), slab_tone(rnd, 0.3), moss=0.25)
-    for k in range(4):
-        grass_tuft(p, rnd.uniform(-1.6, 1.6), 0.0, rnd.uniform(-1.8, -0.2), rnd)
+    for k in range(11):
+        x, z = rnd.uniform(-1.6, 1.6), rnd.uniform(-1.8, -0.2)
+        rubble(p, x, 0.0, z, rubble_size(rnd, k), rnd)
+    for k in range(9):
+        grass_tuft(p, rnd.uniform(-1.6, 1.6), 0.0, rnd.uniform(-1.8, -0.2), rnd, rnd.uniform(0.8, 1.3))
     return p
 
 
@@ -383,84 +582,15 @@ def piece_foot(name, seed, W=6.0):
             t = (co.z - z_out) / (z_wall - z_out)
             c = mixc(mixc(g1, g2, 0.5 + 0.5 * math.sin(co.x * 2.3 + co.z)), dirt, ss(0.55, 0.95, t + 0.1 * math.sin(co.x * 3.0)))
             lp[p.cl] = (c[0], c[1], c[2], 1.0)
-    for k in range(18):
-        s_ = rnd.uniform(0.25, 0.7) if k > 2 else rnd.uniform(1.0, 1.5)
+    for k in range(15):
+        s_ = rubble_size(rnd, k)
         x = rnd.uniform(-W / 2, W / 2)
-        z = rnd.uniform(z_out + 0.8, z_wall - 0.2) if k > 2 else rnd.uniform(z_wall - 1.6, z_wall - 0.4)
-        rock_slab(p, x, hgt(x, z) + s_ * 0.18, s_ * 1.25, s_ * 0.6, s_, rnd,
-                  (rnd.uniform(-18, 18), rnd.uniform(0, 90), rnd.uniform(-18, 18)), slab_tone(rnd, 0.1), moss=0.4, zc=z)
-    for k in range(6):
-        x, z = rnd.uniform(-W / 2 + 0.3, W / 2 - 0.3), rnd.uniform(z_out + 0.4, z_wall - 1.0)
-        grass_tuft(p, x, hgt(x, z), z, rnd, 1.1)
-    return p
-
-
-def piece_smooth(name, H, seed, W=6.0):
-    """Non-climbable: a dark wet grey-green slate face worn smooth by water. Rounded water-worn bulges, edges that roll back into
-    the slope (no rectangle), a ragged rounded top, a streaky sheen, moss along the edges and two thin trickles."""
-    rnd = R(seed)
-    p = Piece(name)
-    p.add(span_box(-W / 2 + 0.6, W / 2 - 0.6, 0.0, H - 0.4, -1.0, -0.03, 0.0), lin("#33403a") + [0.0], mat="polished_wet_gloss", jitter=0.0)
-    bumps = [(rnd.uniform(-W / 2 + 0.8, W / 2 - 0.8), rnd.uniform(0.6, H - 0.6), rnd.uniform(0.7, 1.4), rnd.uniform(0.15, 0.35)) for _ in range(7)]
-
-    def surf(x, y):
-        u = (x + W / 2) / W
-        roll = 1.0 - ss(0.0, 0.16, u) * ss(0.0, 0.16, 1.0 - u)            # 1 at the side edges -> rolls back into the slope
-        z = -1.5 + 1.2 * roll ** 1.5 - 0.05 * math.sin(x * 2.1 + 0.4 * math.sin(y))
-        for (bx, by, br, bh) in bumps:
-            z -= bh * math.exp(-((x - bx) ** 2 + (y - by) ** 2 * 0.6) / (br * br))
-        return z
-
-    def top(x):
-        return H - 0.35 + 0.35 * math.sin((x + W / 2) / W * math.pi) + 0.15 * math.sin(x * 2.7)
-    nx, ny = 22, 14
-    bm = bmesh.new()
-    grid = []
-    for i in range(nx + 1):
-        row = []
-        for j in range(ny + 1):
-            x = -W / 2 + W * i / nx
-            y = top(x) * j / ny
-            if i in (0, nx):
-                x *= 1.0 - 0.07 * (1 + math.sin(y * 1.3 + i))      # wavy side outline
-            row.append(bm.verts.new((x, y, surf(x, y))))
-        grid.append(row)
-    for i in range(nx):
-        for j in range(ny):
-            bm.faces.new((grid[i][j], grid[i + 1][j], grid[i + 1][j + 1], grid[i][j + 1]))
-    # round top rolling back over the crest
-    crest = [bm.verts.new((-W / 2 + W * i / nx, top(-W / 2 + W * i / nx) + 0.25, -0.5)) for i in range(nx + 1)]
-    for i in range(nx):
-        bm.faces.new((grid[i][ny], grid[i + 1][ny], crest[i + 1], crest[i]))
-    bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:])
-    for f in bm.faces:
-        f.normal_update()
-    if sum(f.normal.z for f in bm.faces) > 0:
-        bmesh.ops.reverse_faces(bm, faces=bm.faces[:])
-    n0 = len(p.bm.faces)
-    p.add(bm, [1, 1, 1, 0], mat="polished_wet_gloss", jitter=0.0, sharp=89.0)
-    dark, mid, light = lin("#3a4741"), lin("#566760"), lin("#8fa099")   # dark wet grey-green slate
-    p.bm.faces.ensure_lookup_table()
-    for fi in range(n0, len(p.bm.faces)):
-        for lp in p.bm.faces[fi].loops:
-            co = lp.vert.co
-            st = 0.5 + 0.5 * math.sin(co.x * 7.5 + 1.4 * math.sin(co.y * 0.9))
-            c = mixc(dark, mid, st * 0.75)
-            c = mixc(c, light, 0.3 * ss(0.88, 1.0, st) * ss(0.2, 0.8, co.y / H))
-            lp[p.cl] = (c[0], c[1], c[2], 1.0)
-    # moss along the side edges and crest
-    for k in range(16):
-        side = k % 3
-        if side == 2:
-            x = rnd.uniform(-W / 2 + 0.3, W / 2 - 0.3); y = top(x) + 0.15
-        else:
-            x = (-1 if side == 0 else 1) * rnd.uniform(W / 2 - 0.55, W / 2 - 0.2); y = rnd.uniform(0.3, H - 0.6)
-        p.add(blob((x, y, surf(x, y) + 0.02), (rnd.uniform(0.2, 0.38), rnd.uniform(0.12, 0.3), 0.12), 1, 0.25, rnd.randint(0, 999)),
-              lin(rnd.choice(["#4f7a36", "#5f8a3a", "#6a9440"])) + [0.0], mat="moss_tuft", jitter=0.05)
-    for tx0 in (-1.1, 1.3):
-        pts = [(tx0 + 0.1 * math.sin(j * 0.9 + tx0), top(tx0) * (1 - j / 14), 0.0) for j in range(15)]
-        pts = [(x_, y_, surf(x_, y_) - 0.03) for (x_, y_, _z) in pts]
-        p.add(tube(pts, 0.045, 5, True, flat=0.35, up=(0, 0, 1)), lin("#cfe8f2") + [0.0], mat="trickle_gloss", jitter=0.0)
+        # big blocks rest high on the talus against the face, small stuff trickles down to the toe
+        z = rnd.uniform(z_wall - 1.8, z_wall - 0.4) if s_ > 0.9 else rnd.uniform(z_out + 0.6, z_wall - 0.3)
+        rubble(p, x, hgt(x, z), z, s_, rnd)
+    for k in range(14):
+        x, z = rnd.uniform(-W / 2 + 0.3, W / 2 - 0.3), rnd.uniform(z_out + 0.4, z_wall - 0.4)
+        grass_tuft(p, x, hgt(x, z), z, rnd, rnd.uniform(0.8, 1.4))
     return p
 
 
@@ -501,7 +631,6 @@ PIECES = {
     "cliff_boulder": (lambda: piece_boulder("cliff_boulder", 51), True, [2.4, 2.4, 2.4]),
     "cliff_scree": (lambda: piece_scree("cliff_scree", 52), False, [3.5, 0.5, 2.0]),
     "cliff_foot": (lambda: piece_foot("cliff_foot", 53), False, [6.4, 1.9, 4.8]),
-    "cliff_wall_smooth_6": (lambda: piece_smooth("cliff_wall_smooth_6", 6.0, 61), False, [6, 6, 1.6]),
 }
 
 
@@ -536,7 +665,8 @@ if __name__ == "__main__":
         if name in TOP_FRONT:
             meta[name]["base_front_m"] = D0
             meta[name]["top_front_m"] = TOP_FRONT[name]
-    json.dump({"kit": "cliff", "spec": "v32", "version": 2,
+    meta.pop("cliff_wall_smooth_6", None)
+    json.dump({"kit": "cliff", "spec": "v32", "version": 4,
                "notes": "face looks -Z; back plane z=0; origin bottom centre; walls 6 m wide (masses overlap seams slightly); "
                         "battered faces: stack the next piece at z += (base_front_m - top_front_m of the piece below) so ledges recess; "
                         "cliff_foot sits at the bottom of a column at the same position; climbable -> set the `climbable` physics "
