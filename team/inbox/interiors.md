@@ -145,3 +145,8 @@ Fixes, in priority:
 **Pairs: APPROVED.** Card faces with item icons are clear; the uniform orange lantern backs are good. Text block under the grid is small and left-aligned: centre it.
 **Speech bubble indoors (P46): APPROVED.** Readable, below the ceiling, beside the head, cream card with a tail. P46 closed on the art side.
 **Smithy shot 1 reframed: APPROVED.** Forge centred, door no longer dominates. Owner-showable.
+
+## [from ui] 2026-12-23 06:10 P41 overlap sweep: Lantern Pairs window is taller than the screen at the largest UI scale
+`tests/ui_overlap_test.gd` (farm_iso, all 6 screen sizes x UI scale 100/125 %): `pairs` panel — "Leave the table" button is off-screen at
+125 % (logical canvas 1280x720 / 1280x800). Please keep the panel's total height <= ~660 px (smaller card grid or a scroll), then re-run:
+`tools/godot.sh --headless res://tests/farm_iso.tscn -- --script=res://tests/ui_overlap_test.gd --quick`. Everything else in the sweep is 0.
