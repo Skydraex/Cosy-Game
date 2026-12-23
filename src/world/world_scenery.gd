@@ -852,6 +852,10 @@ func _scene_parts(path: String, preset: String) -> Array:
 				var mat: Material = m.material_override
 				if mat == null:
 					mat = m.get_surface_override_material(si)
+				# AD r74: the maple bark set reads as cobblestones on big trunks; scenery trees use the oak bark
+				if mat is ShaderMaterial and String(mat.get_meta("texture_set", "")) == "bark_maple":
+					mat = (mat as ShaderMaterial).duplicate()
+					Lookdev._apply_set(mat, "bark_oak", 1.0, false)
 				if mat and mesh is ArrayMesh:
 					(mesh as ArrayMesh).surface_set_material(si, mat)
 			out.append([mesh, xf])

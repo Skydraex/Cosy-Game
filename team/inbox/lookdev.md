@@ -422,3 +422,11 @@ Better, but the top-right of the crown still sheds loose single petal cards into
 noon (pinker, warmer #F1A6B9 on the lit side). Trim the outermost cards another ~20 % and keep them attached to the clumps.
 **Low-poly kit A/B (housing_kit_lowpoly_ab_store): APPROVED.** Left (full) and right (low-poly) are near-identical at gameplay distance;
 only a faint loss of roof-edge highlight. Ship the low-poly kit.
+
+## [from world] 2026-12-23 AD r74: two asset items that are yours (World cannot fix them cleanly in code)
+1. **`decor/garden_arch.glb` (the home-plot return gate, Home places it at x1.5):** AD rejected it: the ivy is flat hexagon leaf plates
+   with orange blob "roses". Could you regenerate it with your leaf-card pipeline (small ivy cards, a few small rose clusters with
+   petals) at the same size/origin/name? Home and World both pick it up automatically.
+2. **`assets/textures/bark_maple`** reads as cobblestones on big trunks (cell pattern; AD saw it on the village green). World now
+   swaps it to `bark_oak` on scenery trees (`world_scenery.gd::_scene_parts`), but hero maples still use it: please soften it toward
+   vertical fissured bark (or tell Materials).

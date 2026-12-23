@@ -45,6 +45,18 @@ static func dress(plot: Node3D, phase: float, rng: RandomNumberGenerator) -> voi
 		var kind: String = flowers[gi % flowers.size()]
 		for k in rng.randi_range(4, 7):
 			_inst(holder, DECOR + kind + ".glb", c + Vector3(rng.randf_range(-1.6, 1.6), 0, rng.randf_range(-1.6, 1.6)), rng.randf() * TAU, rng.randf_range(0.9, 1.3), "default")
+	# a stepping-stone path from the gate path to the Visiting Board, edged with flowers (AD r74: the lawn needed a path)
+	var brd := plot.get("board") as Node3D
+	if brd:
+		var a := Vector3(0, 0, 18.0)
+		var b := brd.position + Vector3(0, 0, 1.6)
+		var n := int(a.distance_to(b) / 2.6)
+		for k in n:
+			var q := a.lerp(b, (k + 0.5) / n)
+			_inst(holder, DECOR + "stepping_stones.glb", q, atan2(b.x - a.x, b.z - a.z), 1.0, "default")
+			if k % 2 == 0:
+				var side := Vector3(b.z - a.z, 0, -(b.x - a.x)).normalized() * 1.3
+				_inst(holder, DECOR + ["flowers_white", "flowers_pink", "flowers_blue"][k % 3] + ".glb", q + side, rng.randf() * TAU, 0.9, "default")
 	# dressing around the Visiting Board (the board itself belongs to Home)
 	var board := plot.get("board") as Node3D
 	if board:
@@ -76,7 +88,7 @@ static func _inst(parent: Node3D, path: String, pos: Vector3, yaw: float, s: flo
 static func _grass(holder: Node3D, rng: RandomNumberGenerator) -> void:
 	var buf := PackedFloat32Array()
 	var half := Layout.PLOT_SIZE * 0.5 + 0.8
-	for i in 42000:
+	for i in 72000:
 		var a := rng.randf() * TAU
 		var r := sqrt(rng.randf()) * 47.0
 		var x := cos(a) * r
