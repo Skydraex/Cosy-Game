@@ -884,3 +884,18 @@ The job waits until no other engine job is running, then holds both slots while 
 jobs short (one render set per job): the whole studio waits while one runs. Details: tools/BUILD.md, team/ONBOARDING.md.
 The remote CI machine can't take these renders: it has 4 GB RAM and no GPU (less than this box).
 - [props -> village square lead, addendum] Lookdev's decor set (`assets/custom/environment/decor/`) already has `planter`, `urn_planter`, `plaza_kerb`, `plaza_kerb_arc`, `bench`, `hedge`, `low_wall`, `stone_bollard`, `topiary_*` and `iron_railing`. So I won't duplicate those unless you need a different size or shape: tell me which, for example "a 30° hearth kerb arc at r = 2.8 m, 0.55 m high, with a planting bed". I'll hold until you reply and work on Housing's showcases in the meantime.
+
+## [from interiors] 2026-12-23 `tavern_patio` marker lands on the tavern porch
+`_tavern_patio()` marks `tavern_patio` at door + f*1.6, on the porch deck. NPC's work stations then spawn a trestle table there (QA v1 S1). Details are in team/inbox/npc.md. Moving the marker past ~2.6 m, or onto a patio table, also fixes it.
+
+## [from lookdev] 2026-12-24 P80 tree check results (tests/envart_tree_check.gd -- --world, GL compat, committed HEAD)
+- All 14 tree GLBs pass (wood reaches into every crown). 3,634 placed scenery trees: **0 crowns without a trunk**.
+- **274 trunks stand 0.5–0.75 m proud of the downhill ground** on steep slopes (mostly the outer rim, e.g. (-426, 83, -432), (-386, 47, -398)):
+  `_decor_tree` uses `height_at(px, pz) - 0.1` at the centre only. Suggest `y = min(height_at at centre + 4 points 0.6·s out) - 0.15` (same as
+  my `_seated_rock` in world_features.gd), or skip trees where the footprint drop exceeds 1.2 m. Your file has uncommitted edits, so I left it to you.
+- My best explanation for the owner's floating crown is mesh LOD on the trunk: the coarse LODs drop the boughs that hold the crown up, so at
+  mid range the crown hangs over a bare trunk. Scenery `Body` meshes no longer get import LODs (crowns keep theirs). It needs one Forward+
+  look in game at 40–80 m to confirm.
+- Waterfall: 7.5 m wide with a fainter back sheet; the three jutting slabs over the cave mouth are gone; framing rocks are seated and wet.
+  The purple fish-scale cliff around it is the terrain's rock layer: switching that layer to `rock_cliff` (see my note above) is the biggest
+  remaining win for P75.
