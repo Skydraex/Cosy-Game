@@ -16,7 +16,7 @@ func build(gen: TerrainGen) -> void:
 	var T := "res://assets/textures/"
 	var maps := {"grass_tex": "grass/grass_albedo", "grass_nrm": "grass/grass_normal", "forest_tex": "forest_floor/forest_floor_albedo",
 		"path_tex": "dirt_path/dirt_path_albedo", "path_nrm": "dirt_path/dirt_path_normal", "sand_tex": "sand/sand_albedo",
-		"rock_tex": "rock/rock_albedo", "cobble_tex": "cobble/cobble_albedo", "cobble_nrm": "cobble/cobble_normal",
+		"rock_tex": "rock_cliff/rock_cliff_albedo", "cobble_tex": "cobble/cobble_albedo", "cobble_nrm": "cobble/cobble_normal",
 		"flag_tex": "flagstone/flagstone_albedo"}
 	var ok := true
 	for k in maps:

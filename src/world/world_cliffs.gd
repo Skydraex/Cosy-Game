@@ -1,0 +1,126 @@
+class_name WorldCliffs
+extends RefCounted
+## World team, AD r84: skins the landform cliff faces with Props' cliff kit v3 so they read as cliffs, not ruins.
+## Rules followed (team/inbox/world.md, AD round 84):
+##  1. never on flat ground: the terrain face (WorldLandforms.face_height) is sculpted first; the kit only skins the steep part
+##  2. bases buried 1.5 m in a talus apron (terrain) + a cliff_foot scree piece at every lower column
+##  3. no flat top line: column tops stop 0.4-1.4 m under the crest/ledge (varied), so the grass lip rolls over them
+##  4. no vertical ends: the band crest ramps down at the start and drops over 22 m at the end; columns shrink with it
+##     and stop where the face is under 4.5 m
+##  5. two tiers on faces over 14 m, with a 3.5 m grassy ledge between them; the tier height wanders along the band
+##  7. columns turn +-4 deg and shift +-0.35 m in depth; 8a/8b alternate at random
+## Kit facts (cliffs.json): face looks -Z, back plane z = 0, origin bottom centre, 6 m wide; stack the next piece
+## (base_front_m - top_front_m) further back (+Z). The terrain face behind is ~6.3:1, the same batter as the kit.
+## Collision stays the terrain's (climbable by slope, SPEC v36.1); the kit is visual only, its front 0.3 m proud.
+
+const DIR := "res://assets/custom/environment/cliffs/"
+const STEP := 5.6
+const BURY := 1.5
+const KIT := {
+	"cliff_wall_4": [4.0, 2.8, 2.29], "cliff_wall_6": [6.0, 2.8, 1.63],
+	"cliff_wall_8a": [8.0, 2.8, 1.5], "cliff_wall_8b": [8.0, 2.8, 1.5],
+}
+
+var sc: WorldScenery
+var rng := RandomNumberGenerator.new()
+var placed := 0
+
+func build(scenery: WorldScenery) -> void:
+	sc = scenery
+	rng.seed = Layout.SEED + 84
+	if sc._scene_parts(DIR + "cliff_wall_8a.glb", "nature").is_empty():
+		push_warning("WorldCliffs: cliff kit missing, faces stay terrain-only")
+		return
+	WorldLandforms._prep()
+	for k in WorldLandforms.BANDS:
+		_band(k)
+	waterfall()
+
+## AD r86: the waterfall hill's arc (WorldFeatures.falls_face_x / falls_top), skinned with columns facing the pool.
+## The middle 9 m stays open for the water curtain and the cave mouth behind it.
+func waterfall() -> void:
+	var fx: float = WorldFeatures.FALLS.x
+	var fz: float = WorldFeatures.FALLS.z
+	var dz := -23.0
+	while dz <= 23.0:
+		if absf(dz) > 4.5:
+			var top := WorldFeatures.falls_top(dz)
+			if top >= 4.5:
+				var n := Vector2(1.0, 0.024 * dz).normalized()        # arc normal, toward the pool (east)
+				var foot := Vector2(WorldFeatures.falls_face_x(dz), fz + dz)
+				var yaw := atan2(-n.x, -n.y) + deg_to_rad(rng.randf_range(-4.0, 4.0))
+				_column(foot - n * 2.5, 0.0, top, yaw, true)
+		dz += STEP
+
+func _band(key: String) -> void:
+	var b: Array = WorldLandforms.BANDS[key]
+	var pts: Array = b[0]
+	var hgt: float = b[1]
+	var w: float = b[2]
+	var total: float = WorldLandforms._lens[key]
+	var s := STEP * 0.5
+	while s < total:
+		var pn: Array = _point_at(pts, s)
+		var p: Vector2 = pn[0]
+		var n: Vector2 = pn[1]                          # unit normal toward the valley (village side)
+		var crest := WorldLandforms._crest(s, total, hgt)
+		if crest >= 4.5:
+			var L: Array = WorldLandforms.face_layout(crest, s)
+			var yaw := atan2(-n.x, -n.y) + deg_to_rad(rng.randf_range(-4.0, 4.0))
+			var depth := rng.randf_range(-0.35, 0.35)
+			if float(L[3]) > 0.0:
+				# lower tier: foot -> just under the ledge; upper tier: ledge -> just under the crest
+				_column(p + n * (w + float(L[2]) - 2.5 + depth), 0.0, float(L[3]) - 0.6, yaw, true)
+				_column(p + n * (w + float(L[0]) - 2.5 + depth * 0.5), float(L[3]) - 0.6, crest, yaw + deg_to_rad(rng.randf_range(-3.0, 3.0)), false)
+			else:
+				_column(p + n * (w + float(L[2]) - 2.5 + depth), 0.0, crest, yaw, true)
+		s += STEP
+
+## Point and valley-side unit normal at arc length s along the band polyline.
+func _point_at(pts: Array, s: float) -> Array:
+	var acc := 0.0
+	for i in range(1, pts.size()):
+		var a: Vector2 = pts[i - 1]
+		var c: Vector2 = pts[i]
+		var l := a.distance_to(c)
+		if acc + l >= s or i == pts.size() - 1:
+			var t := clampf((s - acc) / l, 0.0, 1.0)
+			var q := a.lerp(c, t)
+			var d := (c - a).normalized()
+			var n := Vector2(-d.y, d.x)
+			if n.dot(-q) < 0.0:
+				n = -n
+			return [q, n]
+		acc += l
+	return [pts[0], Vector2.ZERO]
+
+## One column of stacked wall pieces from (terrain) height `from_h` to just under `to_h`, back plane at `at`.
+func _column(at: Vector2, from_h: float, to_h: float, yaw: float, with_foot: bool) -> void:
+	var ground := sc.gen.height_at(at.x, at.y)
+	var base := ground - BURY if from_h <= 0.0 else from_h - 0.8
+	var top := to_h - rng.randf_range(0.4, 1.4)
+	if top - base < 3.0:
+		return
+	var basis := Basis(Vector3.UP, yaw)
+	var origin := Vector3(at.x, base, at.y)
+	var back := 0.0
+	var y := 0.0
+	while base + y < top - 2.0:
+		var left := top - (base + y)
+		var piece := "cliff_wall_4"
+		if left > 7.0:
+			piece = "cliff_wall_8a" if rng.randf() < 0.5 else "cliff_wall_8b"
+		elif left > 5.0:
+			piece = "cliff_wall_6"
+		var spec: Array = KIT[piece]
+		_put(piece, Transform3D(basis, origin + basis * Vector3(0, y, back)))
+		back += float(spec[1]) - float(spec[2])
+		y += float(spec[0])
+	if with_foot:
+		_put("cliff_foot", Transform3D(basis, Vector3(at.x, ground - 0.7, at.y)))
+
+func _put(piece: String, xf: Transform3D) -> void:
+	var parts: Array = sc._scene_parts(DIR + piece + ".glb", "nature")
+	for i in parts.size():
+		sc._add_inst("cliff:%s:%d" % [piece, i], parts[i][0], null, xf * (parts[i][1] as Transform3D), Color(1, 1, 1, 1), 0.0, true, 64.0)
+	placed += 1

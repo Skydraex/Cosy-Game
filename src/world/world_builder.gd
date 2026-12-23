@@ -41,14 +41,18 @@ func _ensure_built() -> void:
 	_built = true
 	gen = TerrainGen.new()
 	gen.generate()
+	var tm := TerrainGen.BootTimer.new()
 	spawns = WorldSpawns.new(gen)
 	spawns.generate()
+	tm.lap("spawns")
 	if async_build and is_inside_tree():
 		_build_rest_async.call_deferred()
 		return
 	for st in STAGES:
 		call(st)
+		tm.lap(st)
 	_finish_build()
+	tm.lap("perf.tune")
 
 const STAGES := ["_stage_terrain", "_stage_water", "_stage_scenery", "_stage_fx", "_stage_nav"]
 
@@ -186,7 +190,11 @@ func get_weather() -> Dictionary:
 
 # ------------------------------------------------------------------------------------------ markers
 func _m(n: String, x: float, z: float, lift := 0.0) -> void:
-	_markers[n] = Vector3(x, gen.height_at(x, z) + lift, z)
+	var p := Vector3(x, gen.height_at(x, z), z)
+	# QA S1: a ground marker must never sit in water (villagers walked into the lake to reach lake_shore_east)
+	if gen.is_water(x, z) or p.y < Layout.WATER_Y + 0.2:
+		p = nearest_land(p, 30.0)
+	_markers[n] = p + Vector3(0, lift, 0)
 
 ## Villager -> home (Narrative's mapping). home_<id> = that building's door.
 const HOMES := {"maple": "bakery", "pip": "bakery", "brann": "smithy", "marigold": "tavern_back_door", "fennick": "market",

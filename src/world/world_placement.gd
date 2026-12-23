@@ -180,23 +180,28 @@ func _build_grid() -> void:
 	_wet.resize(n)
 	_grove.fill(0.0)
 	_patch.fill(0.0)
+	# rock faces (bands, outcrops), not every steep slope (v36.1); computed once, then "foot" = rock within 2 cells (8 m)
+	var rock := PackedByteArray()
+	rock.resize(n)
+	for i in n:
+		rock[i] = 1 if WorldLandforms.climbable_at(_cx(i), _cz(i)) else 0
 	for i in n:
 		var x := _cx(i)
 		var z := _cz(i)
 		var f := 0
-		var on_rock := WorldLandforms.climbable_at(x, z)      # rock faces (bands, outcrops), not every steep slope (v36.1)
+		var on_rock := rock[i] == 1
 		if on_rock:
 			f |= F_ROCK
 		var foot := on_rock
 		if not foot:
-			for r in [4.0, 8.0]:
-				for k in 8:
-					var a := k * TAU / 8.0
-					if WorldLandforms.climbable_at(x + cos(a) * r, z + sin(a) * r):
+			var ci := i % GN
+			var cj := i / GN
+			for dj in range(-2, 3):
+				for di in range(-2, 3):
+					var ii := ci + di
+					var jj := cj + dj
+					if ii >= 0 and jj >= 0 and ii < GN and jj < GN and rock[jj * GN + ii] == 1:
 						foot = true
-						break
-				if foot:
-					break
 		if foot:
 			f |= F_FOOT
 		if WorldLandforms.outcrop_top(x, z):

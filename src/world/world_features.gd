@@ -71,6 +71,14 @@ static func pond_sd(x: float, z: float, noise: FastNoiseLite) -> float:
 	return best
 
 ## Applied after the base terrain + water carve, before village/plot flattening.
+## Waterfall hill (AD r86): crest height along the arc (dz = z - FALLS.z): ~15 m at the fall, tapering to 0 over 14-26 m.
+static func falls_top(dz: float) -> float:
+	return (CLIFF_TOP + 2.0 + sin(dz * 0.3) * 0.8) * (1.0 - smoothstep(14.0, 26.0, absf(dz)))
+
+## x of the cliff foot along the arc (concave, opening east), recessed where the water pours.
+static func falls_face_x(dz: float) -> float:
+	return FALLS.x + 1.4 - 0.012 * dz * dz - 1.2 * (1.0 - smoothstep(2.0, 6.0, absf(dz)))
+
 static func shape(x: float, z: float, h: float) -> float:
 	var p := Vector2(x, z)
 	# --- glade: bowl floor + steep ring of hills, opened only by the tunnel
@@ -89,15 +97,25 @@ static func shape(x: float, z: float, h: float) -> float:
 			h = lerpf(h, lerpf(GLADE_FLOOR, GLADE_FLOOR + 0.6, td[1]), tw)
 	# --- waterfall cliff + cave corridor
 	var fd := p.distance_to(Vector2(FALLS.x, FALLS.z))
-	if fd < 40.0:
-		# raise a rounded cliff west of the falls so the water has something to tumble from
-		var behind := smoothstep(FALLS.x - 1.5, FALLS.x - 7.0, x) * (1.0 - smoothstep(14.0, 30.0, absf(z - FALLS.z)))
-		h = maxf(h, lerpf(h, CLIFF_TOP + (1.0 - absf(z - FALLS.z) / 30.0) * 3.0, behind))
-		# plunge pool
+	if fd < 70.0:
+		# AD r86: a real cliff hill (kit-skinned, see WorldCliffs.waterfall) instead of the rounded mound: a concave arc of
+		# ~81 deg face opening east onto the pool, notched where the water pours, tapering into the slope at both ends,
+		# with a flat crest and a walkable back slope to the west.
+		var dz := z - FALLS.z
+		var top := falls_top(dz)
+		if top > 0.05:
+			var e := falls_face_x(dz) - x
+			if e > 0.0:
+				var hill := minf(top, e * 6.3)
+				var e_top := top / 6.3 + 6.0
+				if e > e_top:
+					hill = top - (e - e_top) * 0.3
+				h = maxf(h, hill)
+		# plunge pool, blended over a wide band (the old 4 m cut-off left a hard step at the water's edge)
 		var pd := p.distance_to(Vector2(FALLS_POOL.x, FALLS_POOL.z)) - FALLS_POOL_R
-		if pd < 4.0:
-			var pool_h := Layout.WATER_Y - 0.05 - 1.6 * (1.0 - exp(minf(pd, 0.0) * 0.5)) + maxf(pd, 0.0) * 0.4
-			h = minf(h, pool_h)
+		if pd < 8.0:
+			var pool_h := Layout.WATER_Y - 0.05 - 1.6 * (1.0 - exp(minf(pd, 0.0) * 0.5)) + maxf(pd, 0.0) * 0.35
+			h = lerpf(h, minf(h, pool_h), 1.0 - smoothstep(2.0, 8.0, pd))
 		var cd: Array = _seg_dist(p, CAVE_A, CAVE_B)
 		var chamber := p.distance_to(CAVE_B) - 5.5
 		var cwd := minf(cd[0] - CAVE_HW, chamber)
@@ -527,11 +545,21 @@ func _build_waterfall() -> void:
 	# rocks framing the fall + the rock face above the cave mouth (the lip the water pours over).
 	# Owner P75: these used fixed heights and floated once the terrain changed (800 m stretch, smoothing): every rock is now
 	# seated in the ground under it (never higher than the terrain allows), so none can hang in the air.
-	for sgn: float in [-1.0, 1.0]:
-		for k in 4:
-			_seated_rock(Vector3(FALLS.x - 1.8 - k * 0.6, CLIFF_TOP - 1.5 - k * 3.6, FALLS.z + sgn * (width * 0.5 + 1.6)), Vector3(3.4, 4.0, 3.0), _rng.randf() * TAU, 0.7)
-	# (QA/P75: the three wide slabs that faced the cave mouth jutted out mid-fall as flat plates; the terrain cliff is the face now)
-	_seated_rock(Vector3(FALLS.x - 1.6, CLIFF_TOP - 0.6, FALLS.z), Vector3(4.0, 1.4, width + 2.0), 0.0, 0.9)
+	# AD r86: the framing rocks and the lip slab (which seated itself mid-fall as a floating "mushroom shelf") are gone;
+	# the cliff kit columns (WorldCliffs.waterfall) are the face. Base rocks sit IN the pool, tops 0.3-1.0 m out of the
+	# water; each is a "falls_foam_spot" (group) for Lookdev's foam rings.
+	var bases := [Vector2(3.2, -2.6), Vector2(4.6, 1.8), Vector2(2.4, 3.9), Vector2(6.2, -0.6), Vector2(5.4, -4.4)]
+	for k in bases.size():
+		var bp: Vector2 = bases[k]
+		var s := 1.3 + 0.35 * float(k % 3)
+		var pos := Vector3(FALLS.x + bp.x, Layout.WATER_Y + _rng.randf_range(0.3, 1.0) - s * 0.9, FALLS.z + bp.y)
+		_rock(pos, Vector3(s * 1.2, s, s), _rng.randf() * TAU, 0.6, true)
+		var foam := Marker3D.new()
+		foam.name = "FallsFoam%d" % k
+		foam.position = Vector3(pos.x, Layout.WATER_Y, pos.z)
+		foam.set_meta("radius", s * 0.9)
+		foam.add_to_group("falls_foam_spot")
+		add_child(foam)
 	# (mist and spray at the foot are drawn by the Water team: WorldWater._build_falls_mist)
 
 func _build_cave() -> void:

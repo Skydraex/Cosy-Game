@@ -40,10 +40,42 @@ const OUTCROPS := [[Vector2(-125, -95), 12.0], [Vector2(150, -45), 10.0], [Vecto
 const BOULDER_FIELDS := [[Vector2(-60, -130), 18.0], [Vector2(-120, -245), 30.0], [Vector2(175, 95), 26.0],
 	[Vector2(-310, 300), 24.0], [Vector2(40, 330), 22.0]]
 
+## Boot perf: 32 m cell -> indices of the outcrops / boulder fields touching it (the tests below ran over all of them
+## for every one of the 805k terrain samples).
+static var _oidx := {}
+static var _fidx := {}
+
+static func _index() -> void:
+	if not _oidx.is_empty():
+		return
+	for i in OUTCROPS.size():
+		_stamp_idx(_oidx, OUTCROPS[i][0], float(OUTCROPS[i][1]) + 6.0, i)
+	for i in BOULDER_FIELDS.size():
+		_stamp_idx(_fidx, BOULDER_FIELDS[i][0], float(BOULDER_FIELDS[i][1]) + 6.0, i)
+	if _oidx.is_empty():
+		_oidx[Vector2i(99999, 99999)] = []
+
+static func _stamp_idx(idx: Dictionary, c: Vector2, r: float, i: int) -> void:
+	for cz in range(floori((c.y - r) / 32.0), floori((c.y + r) / 32.0) + 1):
+		for cx in range(floori((c.x - r) / 32.0), floori((c.x + r) / 32.0) + 1):
+			var k := Vector2i(cx, cz)
+			if not idx.has(k):
+				idx[k] = []
+			idx[k].append(i)
+
+static func _near_outcrops(x: float, z: float) -> Array:
+	_index()
+	return _oidx.get(Vector2i(floori(x / 32.0), floori(z / 32.0)), [])
+
+static func _near_fields(x: float, z: float) -> Array:
+	_index()
+	return _fidx.get(Vector2i(floori(x / 32.0), floori(z / 32.0)), [])
+
 static func outcrop_h(x: float, z: float) -> float:
 	var p := Vector2(x, z)
 	var h := 0.0
-	for o in OUTCROPS:
+	for oi in _near_outcrops(x, z):
+		var o: Array = OUTCROPS[oi]
 		var r: float = o[1]
 		var d := p.distance_to(o[0])
 		if d < r:
@@ -54,7 +86,8 @@ static func outcrop_h(x: float, z: float) -> float:
 
 static func in_outcrop_rim(x: float, z: float, pad := 0.0) -> bool:
 	var p := Vector2(x, z)
-	for o in OUTCROPS:
+	for oi in _near_outcrops(x, z):
+		var o: Array = OUTCROPS[oi]
 		var d := p.distance_to(o[0])
 		if d > float(o[1]) * 0.5 - pad and d < float(o[1]) + pad:
 			return true
@@ -62,14 +95,16 @@ static func in_outcrop_rim(x: float, z: float, pad := 0.0) -> bool:
 
 static func outcrop_top(x: float, z: float) -> bool:
 	var p := Vector2(x, z)
-	for o in OUTCROPS:
+	for oi in _near_outcrops(x, z):
+		var o: Array = OUTCROPS[oi]
 		if p.distance_to(o[0]) < float(o[1]) * 0.45:
 			return true
 	return false
 
 static func in_boulder_field(x: float, z: float) -> bool:
 	var p := Vector2(x, z)
-	for b in BOULDER_FIELDS:
+	for bi in _near_fields(x, z):
+		var b: Array = BOULDER_FIELDS[bi]
 		if p.distance_to(b[0]) < float(b[1]):
 			return true
 	return false
@@ -147,17 +182,54 @@ static func shape(x: float, z: float, h: float) -> float:
 		if d <= w:
 			hb = crest
 		elif c[2]:
-			# valley face: steep slabs (risers + narrow ledges) over the face width, scaled with the crest height
-			var f: float = maxf(3.0, float(b[3]) * crest / float(b[1]))
-			var u := 1.0 - smoothstep(w, w + f, d)
-			var hh := crest * u
-			var kk := floorf(hh / SLAB)
-			var fr := hh / SLAB - kk
-			hb = minf(crest, (kk + smoothstep(0.55, 1.0, fr)) * SLAB) if crest > SLAB * 1.5 else hh
+			# AD r84: steep tiered face the cliff kit skins (see face_profile), with a talus apron burying its base
+			hb = face_height(crest, d - w, c[1])
 		else:
 			# back slope: even, about 30 deg, into the rim
 			hb = crest * (1.0 - smoothstep(w, w + crest * 2.5, d))
 		h = maxf(h, hb)
+	return h
+
+## AD r84 face profile (valley side), measured from the crest edge (e = d - w, metres outward):
+##  upper face (~81 deg) from the crest down to the tier ledge, a 3.5 m grassy ledge falling 0.6 m, lower face to the
+##  foot, then a ~30 deg talus apron (2.2 m high, 5 m out) that buries the base of the kit columns.
+## Faces under 14 m have one tier. The tier height wanders along the band (s) so the face height varies.
+const FACE_GRAD := 6.3
+const LEDGE_W := 3.5
+const TALUS_H := 2.2
+const TALUS_W := 5.0
+
+static func tier_h(crest: float, s: float) -> float:
+	if crest < 14.0:
+		return 0.0
+	return crest * (0.42 + 0.1 * sin(s * 0.045))
+
+## [upper face foot e, ledge outer e, lower face foot e, ledge height] for a crest height at arc length s
+static func face_layout(crest: float, s: float) -> Array:
+	var t := tier_h(crest, s)
+	if t <= 0.0:
+		var e_foot := crest / FACE_GRAD
+		return [e_foot, e_foot, e_foot, 0.0]
+	var e1 := (crest - t) / FACE_GRAD
+	var e2 := e1 + LEDGE_W
+	var e3 := e2 + (t - 0.6) / FACE_GRAD
+	return [e1, e2, e3, t]
+
+static func face_height(crest: float, e: float, s: float) -> float:
+	var L := face_layout(crest, s)
+	var h: float
+	if float(L[3]) <= 0.0:
+		h = crest * (1.0 - clampf(e / float(L[0]), 0.0, 1.0))
+	elif e < float(L[0]):
+		h = crest - e * FACE_GRAD
+	elif e < float(L[1]):
+		h = float(L[3]) - 0.6 * smoothstep(float(L[0]), float(L[1]), e)
+	else:
+		h = maxf(0.0, float(L[3]) - 0.6 - (e - float(L[1])) * FACE_GRAD)
+	# talus apron at the foot (scree slope; also hides where the kit meets the lawn)
+	var ef := float(L[2])
+	if e > ef - 1.5:
+		h = maxf(h, TALUS_H * (1.0 - smoothstep(ef - 1.0, ef + TALUS_W, e)))
 	return h
 
 ## Climbable rock: the valley cliff faces and the far-end drops (not crests, ramps or back slopes).
@@ -176,8 +248,8 @@ static func climbable_at(x: float, z: float) -> bool:
 		if crest < 4.0:
 			continue
 		var w: float = b[2]
-		var f: float = maxf(3.0, float(b[3]) * crest / float(b[1]))
-		if c[2] and c[0] > w - 0.5 and c[0] < w + f + 0.5:
+		var f: float = float(face_layout(crest, c[1])[2])
+		if c[2] and c[0] > w - 0.5 and c[0] < w + f + 0.3:
 			return true
 		if c[1] > float(_lens[k]) - END_LEN and c[0] <= w + f:
 			return true

@@ -80,6 +80,11 @@ func _run() -> void:
 		"v32_folly_perch": [Vector3(40, 0, -321), Vector3(0, 0, 0), 16.0],
 		"v32_escarpment": [Vector3(349, 0, 60), Vector3(0, 0, 0), 17.0],
 		"v32_north_cliff": [Vector3(40, 0, -215), Vector3(40, 0, -330), 10.5],
+		# AD r86: the rebuilt waterfall hill from the north shore of the lake
+		"r86_waterfall": [Vector3(-284, 0, 190), Vector3(-295, 0, 221), 15.0],
+		# AD r84: the kit-skinned north cliff from the gameplay camera at ~30 m and at its foot
+		"r84_cliff_30m": [Vector3(40, 0, -268), Vector3(40, 0, -330), 10.5],
+		"r84_cliff_foot": [Vector3(28, 0, -293), Vector3(48, 0, -330), 10.5],
 	}
 	for key in GP:
 		if only.size() > 0 and not only.has(key):

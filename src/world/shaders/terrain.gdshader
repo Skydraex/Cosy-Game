@@ -146,8 +146,11 @@ void fragment() {
 			rc = vec3(0.6, 0.56, 0.52);
 		}
 		float gh = clamp((wpos.y + 2.0) / 30.0, 0.0, 1.0);
-		rc = mix(rc, vec3(0.66, 0.58, 0.52), 0.5);                              // calm the texture contrast (AD: no fish-scale pattern)
-		vec3 grad = mix(vec3(0.9, 0.84, 0.96), vec3(1.1, 1.02, 0.9), gh);    // soft lilac low -> warm sandstone high
+		// AD r86: Lookdev's rock_cliff set (tint-ready broad planes) in the kit's cream stone, so terrain rock and the cliff
+		// kit read as one material where they meet; only a faint cool tone low down (no purple fish-scale mound)
+		float rl = dot(rc, vec3(0.3, 0.59, 0.11));
+		rc = vec3(0.86, 0.80, 0.70) * (0.55 + rl * 0.9);
+		vec3 grad = mix(vec3(0.95, 0.94, 0.97), vec3(1.06, 1.02, 0.95), gh);    // faint cool low -> warm sandstone high
 		rc *= grad;
 		col = mix(col, rc, rock);
 		// (v0.2, owner P4) no derivative-normal faceting here: on a GPU it drew thin dark lines along every cliff triangle edge

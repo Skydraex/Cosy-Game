@@ -84,9 +84,11 @@ func generate() -> void:
 	path_dist.resize(total)
 	river_sd.fill(1.0e6)
 	path_dist.fill(1.0e6)
+	var tm := BootTimer.new()
 	_build_paths()
 	_raster_water()
 	_build_lanes()
+	tm.lap("terrain.paths+water+lanes")
 	for iz in N:
 		var z := -EXTENT + iz * CELL
 		var row := iz * N
@@ -98,10 +100,24 @@ func generate() -> void:
 			# SPEC v33: no biome discs. g = tree cover (groves), b = flower/forage patches, a = rocky ground (cliff feet,
 			# outcrops, boulder fields), so ground colour, grass density and decor follow the real geography.
 			masks[i] = Color(pw, WorldPlacement.grove_at(x, z), WorldPlacement.patch_at(x, z) * 0.8, _rocky_w(x, z))
+	tm.lap("terrain.heights+masks")
 	_grade_paths()
+	tm.lap("terrain.grade_paths")
 	_smooth_walkable()
+	tm.lap("terrain.smooth_walkable")
 	_apply_pads()
 	_build_climb()
+	tm.lap("terrain.pads+climb")
+
+## Boot-time profiling (--world-timing): prints "[world_t] <phase> <ms> ms <static MB> MB" per lap.
+class BootTimer:
+	var on := OS.get_cmdline_user_args().has("--world-timing")
+	var t := Time.get_ticks_usec()
+	func lap(label: String) -> void:
+		if on:
+			var now := Time.get_ticks_usec()
+			print("[world_t] %-34s %7.0f ms  %5d MB" % [label, (now - t) / 1000.0, OS.get_static_memory_usage() / 1048576])
+			t = now
 
 func _build_paths() -> void:
 	path_polylines.clear()

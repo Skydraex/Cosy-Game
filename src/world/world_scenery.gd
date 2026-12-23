@@ -47,21 +47,33 @@ func build(g: TerrainGen, s: WorldSpawns, sk: SkyCycle) -> void:
 	spawns = s
 	sky = sk
 	_rng.seed = Layout.SEED + 101
+	var tm := TerrainGen.BootTimer.new()
 	village = WorldVillage.new()
 	village.build(self, self)
 	buildings = village.buildings
+	tm.lap("scenery.village")
 	_build_bridge()
 	_build_old_plot_land()
+	tm.lap("scenery.bridge+plots")
 	_build_trees()
+	tm.lap("scenery.trees")
 	_build_boulders()
+	tm.lap("scenery.boulders")
+	var cliffs = preload("res://src/world/world_cliffs.gd").new()        # AD r84: cliff kit v3 skins the landform faces
+	cliffs.build(self)
+	tm.lap("scenery.cliffs (%d pieces)" % cliffs.placed)
 	_build_mountains()
 	_build_water_plants()
+	tm.lap("scenery.mountains+water_plants")
 	_build_foliage()
+	tm.lap("scenery.foliage")
 	features = WorldFeatures.new()
 	add_child(features)
 	features.build(gen, self)
 	_build_plot_surrounds()
+	tm.lap("scenery.features+surrounds")
 	_flush_batches()
+	tm.lap("scenery.flush_batches")
 	grass = preload("res://src/world/world_grass.gd").new()
 	add_child(grass)
 	grass.setup(self)
@@ -539,6 +551,12 @@ func _build_bridge() -> void:
 		if i % 5 == 0:
 			for s: float in [-1.55, 1.55]:
 				_wood_plank(root, Vector3(0.2, 1.0, 0.2), Vector3(s, y + 0.5, z), Color(0.4, 0.27, 0.17))
+			# piers down to the bed (QA: up to 3.4 m of air under the deck)
+			var gp := root.transform * Vector3(0, 0, z)
+			var bed := gen.height_at(gp.x, gp.z) - root.position.y - 0.4
+			if y - 0.4 - bed > 0.3:
+				for s: float in [-1.15, 1.15]:
+					_wood_plank(root, Vector3(0.26, y - 0.4 - bed, 0.26), Vector3(s, (y - 0.4 + bed) * 0.5, z), Color(0.36, 0.25, 0.15))
 		var cur := Vector3(0, y, z)
 		if i > 0:
 			var mid := (prev + cur) * 0.5
@@ -558,6 +576,13 @@ func _build_bridge() -> void:
 				rc.position = mid + Vector3(s, 0.6, 0)
 				rc.rotation.x = -atan2(seg.y, seg.z)
 				body.add_child(rc)
+			# QA: stringers under the planks so the deck is carried, not floating treads
+			for sx: float in [-1.15, 1.15]:
+				var beam := MeshInstance3D.new()
+				beam.mesh = WorldMeshes.box(Vector3(0.24, 0.32, seg.length() + 0.06), WorldMeshes.mat(Color(0.38, 0.26, 0.16)))
+				beam.position = mid + Vector3(sx, -0.24, 0)
+				beam.rotation.x = -atan2(seg.y, seg.z)
+				root.add_child(beam)
 			# railing
 			var rail := MeshInstance3D.new()
 			rail.mesh = WorldMeshes.box(Vector3(0.12, 0.12, seg.length() + 0.04), WorldMeshes.mat(Color(0.45, 0.31, 0.19)))
@@ -960,14 +985,14 @@ func _build_boulders() -> void:
 		for k in int(4 + r * 0.4):
 			var a := _rng.randf() * TAU
 			var d := _rng.randf_range(r * 0.85, r + 4.0)
-			_try_boulder(c.x + cos(a) * d, c.y + sin(a) * d, Vector2(1.4, 3.6), 0.5)
+			_try_boulder(c.x + cos(a) * d, c.y + sin(a) * d, Vector2(1.2, 3.0), 0.5)
 	for bf in WorldLandforms.BOULDER_FIELDS:
 		var c: Vector2 = bf[0]
 		var r: float = bf[1]
 		for k in int(r * r / 26.0):
 			var a := _rng.randf() * TAU
 			var d := sqrt(_rng.randf()) * r
-			_try_boulder(c.x + cos(a) * d, c.y + sin(a) * d, Vector2(1.2, 4.2) if _rng.randf() < 0.7 else Vector2(0.6, 1.2), 0.55)
+			_try_boulder(c.x + cos(a) * d, c.y + sin(a) * d, Vector2(1.0, 3.0) if _rng.randf() < 0.7 else Vector2(0.6, 1.2), 0.55)
 	var foot := 0
 	for t in 40000:
 		if foot >= 170:
@@ -976,7 +1001,7 @@ func _build_boulders() -> void:
 		var z := _rng.randf_range(-392, 392)
 		if gen.climbable_at(x, z) or not (gen.climbable_at(x + 5.0, z) or gen.climbable_at(x - 5.0, z) or gen.climbable_at(x, z + 5.0) or gen.climbable_at(x, z - 5.0)):
 			continue
-		if _try_boulder(x, z, Vector2(1.6, 4.5), 0.45):
+		if _try_boulder(x, z, Vector2(1.4, 3.2), 0.45):
 			foot += 1
 	var bank := 0
 	for t in 20000:
