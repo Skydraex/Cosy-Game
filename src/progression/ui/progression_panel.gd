@@ -34,6 +34,7 @@ func refresh() -> void:
 		var b := UiStyle.button(String(t[1]), "TabButton")
 		b.toggle_mode = true
 		b.button_pressed = _tab == t[0]
+		b.add_theme_font_size_override("font_size", UiStyle.type_size(UiStyle.BODY))
 		var id := String(t[0])
 		b.pressed.connect(func():
 			_tab = id

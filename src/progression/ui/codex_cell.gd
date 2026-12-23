@@ -18,6 +18,7 @@ var unlocked := false
 var equipped := false
 var _tex: Texture2D
 var _hover := false
+var _theme := ""     # titles: the skill or theme they belong to (woodcutting, fishing, social, rares, home, default)
 
 func setup(e: Dictionary) -> void:
 	entry = e
@@ -27,6 +28,9 @@ func setup(e: Dictionary) -> void:
 	mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	var icon := String(e.get("icon", ""))
 	_tex = null
+	_theme = CodexCell.title_theme(e) if String(e.get("category", "")) == "title" else ""
+	if _theme != "" and UiStyle.SKILL_ICON_ITEMS.has(_theme):
+		icon = String(ItemDB.get_item(String(UiStyle.SKILL_ICON_ITEMS[_theme])).get("icon", ""))   # skill emblem on a plaque
 	if icon != "" and ResourceLoader.exists(icon):
 		_tex = load(icon) as Texture2D
 	tooltip_text = String(e.get("name", ""))    # non-empty so _make_custom_tooltip runs
@@ -85,6 +89,16 @@ static func tooltip_for(e: Dictionary, is_unlocked: bool, is_equipped: bool) -> 
 		v.add_child(UiStyle.label(foot, UiStyle.CAPTION, UiStyle.INK_SOFT, "text"))
 	return p
 
+## Which skill/theme a title belongs to, from the accomplishment that awards it.
+static func title_theme(e: Dictionary) -> String:
+	var acc := Accomplishments.get_acc(String(e.get("accomplishment", "")))
+	if acc.is_empty(): return "default"
+	var sec := String(acc.get("section", ""))
+	for s in Accomplishments.sections():
+		if String(s.id) == sec:
+			return String(s.skill) if String(s.skill) != "" else sec
+	return sec
+
 # ------------------------------------------------------------------ drawing
 func _draw() -> void:
 	var cat := String(entry.get("category", ""))
@@ -95,8 +109,10 @@ func _draw() -> void:
 	draw_style_box(UiStyle.box(bg, UiStyle.R_SM, border, 2 if equipped or _hover or has_focus() else 1, 0, 0), tile)
 	var inner := tile.grow(-10)
 	var a := 1.0 if unlocked else 0.42
+	if cat == "title":
+		_draw_plaque(inner, a)
 	if _tex:
-		draw_texture_rect(_tex, inner, false, Color(1, 1, 1, a))
+		draw_texture_rect(_tex, inner.grow(-6) if cat == "title" else inner, false, Color(1, 1, 1, a))
 	else:
 		_draw_motif(cat, inner, Color(col, a))
 	if not unlocked:
@@ -127,6 +143,8 @@ func _draw_motif(cat: String, r: Rect2, col: Color) -> void:
 	var c := r.get_center()
 	var data: Dictionary = entry.get("data", {}) if entry.get("data") is Dictionary else {}
 	match cat:
+		"title" when _theme in ["social", "rares", "home", "default"]:
+			_draw_theme_emblem(_theme, c, col)
 		"title":   # a small banner ribbon
 			var w := r.size.x * 0.9
 			var band := Rect2(c - Vector2(w * 0.5, 9), Vector2(w, 18))
@@ -169,3 +187,35 @@ func _draw_motif(cat: String, r: Rect2, col: Color) -> void:
 			draw_arc(c, 16.0, PI * 0.65, PI * 2.35, 24, col, 6.0, true)
 		_:
 			draw_rect(r.grow(-6), col)
+
+## Titles sit on a small plaque in their skill's colour (skill emblem drawn on top).
+func _draw_plaque(r: Rect2, a: float) -> void:
+	var tc: Color = UiStyle.SKILL_COLORS.get(_theme, {"social": UiStyle.BERRY, "rares": UiStyle.PLUM, "home": UiStyle.WOOD_LIGHT}.get(_theme, UiStyle.GOLD))
+	draw_style_box(UiStyle.box(Color(tc.lightened(0.55), 0.9 * a), UiStyle.R_SM, Color(tc, a), 1, 0, 0), r)
+
+func _draw_theme_emblem(theme: String, c: Vector2, col: Color) -> void:
+	var ink := Color(UiStyle.INK, col.a)
+	match theme:
+		"social":   # a heart
+			var hc := Color(UiStyle.BERRY, col.a)
+			draw_circle(c + Vector2(-7, -4), 8.0, hc)
+			draw_circle(c + Vector2(7, -4), 8.0, hc)
+			draw_colored_polygon(PackedVector2Array([c + Vector2(-14.5, -1), c + Vector2(14.5, -1), c + Vector2(0, 15)]), hc)
+		"rares":    # a faceted gem
+			var gc := Color(UiStyle.PLUM, col.a)
+			var pts := PackedVector2Array([c + Vector2(-14, -6), c + Vector2(-7, -14), c + Vector2(7, -14), c + Vector2(14, -6), c + Vector2(0, 15)])
+			draw_colored_polygon(pts, gc)
+			draw_polyline(PackedVector2Array([c + Vector2(-14, -6), c + Vector2(14, -6)]), Color(1, 1, 1, 0.5 * col.a), 1.5, true)
+			draw_polyline(PackedVector2Array([c + Vector2(-7, -14), c + Vector2(-4, -6), c + Vector2(0, 15), c + Vector2(4, -6), c + Vector2(7, -14)]), Color(1, 1, 1, 0.35 * col.a), 1.2, true)
+		"home":     # a little house
+			var wc := Color(UiStyle.WOOD, col.a)
+			draw_colored_polygon(PackedVector2Array([c + Vector2(-15, -2), c + Vector2(0, -15), c + Vector2(15, -2)]), Color(UiStyle.BERRY_DARK, col.a))
+			draw_rect(Rect2(c + Vector2(-11, -2), Vector2(22, 16)), wc)
+			draw_rect(Rect2(c + Vector2(-3, 5), Vector2(6, 9)), Color(UiStyle.CREAM, col.a))
+		_:          # a rolled scroll (starter title)
+			var sc := Color(UiStyle.PARCHMENT.darkened(0.08), col.a)
+			draw_rect(Rect2(c + Vector2(-12, -12), Vector2(24, 24)), sc)
+			draw_circle(c + Vector2(-12, -12), 4.0, Color(UiStyle.WOOD_LIGHT, col.a))
+			draw_circle(c + Vector2(12, 12), 4.0, Color(UiStyle.WOOD_LIGHT, col.a))
+			for i in 3:
+				draw_line(c + Vector2(-7, -5 + i * 5), c + Vector2(7, -5 + i * 5), Color(ink, 0.5 * col.a), 1.5)

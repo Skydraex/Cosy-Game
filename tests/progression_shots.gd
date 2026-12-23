@@ -7,6 +7,7 @@ func _ready() -> void:
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--out="): out = a.substr(6)
 	set_anchors_preset(Control.PRESET_FULL_RECT)
+	size = get_viewport_rect().size     # full-screen like the HUD layer, so the panel centres
 	var bg := ColorRect.new()
 	bg.color = Color("6f8f6a")
 	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -24,6 +25,10 @@ func _ready() -> void:
 	for i in 20: await get_tree().process_frame
 	await RenderingServer.frame_post_draw
 	get_viewport().get_texture().get_image().save_png(out + "_codex.png")
+	p.open({"tab": "codex", "category": "title"})
+	for i in 20: await get_tree().process_frame
+	await RenderingServer.frame_post_draw
+	get_viewport().get_texture().get_image().save_png(out + "_titles.png")
 	p.open({"tab": "accomplishments", "section": "fishing"})
 	for i in 20: await get_tree().process_frame
 	await RenderingServer.frame_post_draw

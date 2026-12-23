@@ -81,7 +81,7 @@ func refresh() -> void:
 		var b := UiStyle.button("%s %d/%d" % [label, n.x, n.y] if c != "mount" else label, "TabButton")
 		b.toggle_mode = true
 		b.button_pressed = c == category
-		b.add_theme_font_size_override("font_size", UiStyle.type_size(UiStyle.CAPTION))
+		b.add_theme_font_size_override("font_size", UiStyle.type_size(UiStyle.SMALL))   # AD r77: tabs on the type scale, not caption
 		b.pressed.connect(func():
 			category = c
 			UiStyle.sfx("ui_tab")
