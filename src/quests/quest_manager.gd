@@ -274,6 +274,62 @@ func _init_objective(qid: String, i: int) -> void:
 	elif o.type == "plant":
 		# P37: seeds already in the ground on your home plot count (planting before talking to the giver)
 		state().active[qid].p[i] = mini(planted_on_my_plot(String(o.target)), int(o.count))
+	else:
+		# P55: no main-line step may be soft-locked by doing the work early. Whatever the world or your bag already shows
+		# counts the moment the step starts (soil placed, room built, crops harvested and kept, ore gathered, dish cooked...).
+		var pre := already_done(o)
+		if pre > 0: state().active[qid].p[i] = mini(pre, int(o.count))
+		# a one-of-a-kind quest item you no longer have (sold, binned, stored) is handed back so the turn-in can happen
+		if o.type == "deliver": _restore_key_item(o)
+
+## P55: how much of objective `o` the character has ALREADY done (read from the world / bag). 0 when it can't be told.
+func already_done(o: Dictionary) -> int:
+	var t := String(o.get("target", ""))
+	match String(o.type):
+		"build":
+			if t == "room": return maxi(0, _my_room_count() - 1)       # the starter room doesn't count
+			if t == "any" or t == "": 
+				var n := 0
+				for k in _count_my_buildings(): n += int(_count_my_buildings()[k])
+				return n
+			return int(_count_my_buildings().get(t, 0))
+		"harvest":
+			if t == "any" or t == "": return _bag_category("crop")
+			return Inventory.count(t.trim_prefix("seed_"))
+		"gather", "craft", "catch_bug":
+			if t == "any" or t == "" or t == "pool": return 0
+			if t.begins_with("cat:"): return _bag_category(t.substr(4))
+			return Inventory.count(t)
+		"catch_fish":
+			if t == "pool": return 0
+			if t == "any" or t == "": return _bag_category("fish")
+			return Inventory.count(t)
+	return 0
+
+func _bag_category(cat: String) -> int:
+	var n := 0
+	var bag := _count_bag()
+	for id in bag:
+		if String(ItemDB.get_item(String(id)).get("category", "")) == cat: n += int(bag[id])
+	return n
+
+func _my_room_count() -> int:
+	var hs := _team("Housing")
+	var hm := _home()
+	if hs == null or not hs.has_method("house_data"): return 0
+	var pid := int(hm.plot_of(_my_name())) if hm and hm.has_method("plot_of") else -1
+	if pid < 0: return 0
+	return (hs.house_data(pid).get("rooms", {}) as Dictionary).size()
+
+## P55: key items (category "quest", e.g. Orrin's Hearthspark) can't be bought or crafted again; if a deliver step needs one
+## the character no longer carries, it is given back (quietly owed if the bag is full).
+func _restore_key_item(o: Dictionary) -> void:
+	var id := String(o.get("target", ""))
+	if String(ItemDB.get_item(id).get("category", "")) != "quest": return
+	var missing := int(o.get("count", 1)) - Inventory.count(id)
+	if missing > 0:
+		give_item(id, missing)
+		Events.toast.emit("You find %s tucked in your pocket after all." % ItemDB.display_name(id), "info")
 
 ## P37: how many crops matching `target` (crop or seed id, "any") are growing on the local character's home plot.
 ## Used when a plant objective starts, and polled as a safety net so planting inside the plot instance can never be missed.
