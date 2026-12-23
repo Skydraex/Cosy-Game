@@ -29,10 +29,11 @@ static func run(tree: SceneTree) -> void:
 		return
 	var res = mgr.res
 	var me := Net.local_player()
-	for i in 30:
+	for i in 240:              # staged world build: the local player can arrive a minute or more after the manager
 		if me: break
-		await tree.process_frame
+		await tree.create_timer(0.5).timeout
 		me = Net.local_player()
+	ok(me != null, "local player is in the world (needed for tonic, compass, assist and pity checks)")
 	# ---------------------------------------------------------------- items / recipes / bundles data
 	for id in ["wishwood", "skyglass_ore", "moonscale", "glimmerwing_dust", "silverfleece", "woodsense_tonic", "oreseeker_tonic",
 			"anglers_brew", "buzzseeker_tonic", "hunters_draught", "greater_woodsense_tonic"]:
