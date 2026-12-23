@@ -12,9 +12,6 @@ const MAX_DMG_PER_HIT := 4.0
 ## Quest hooks (local player only).
 signal bug_caught(bug_id: String)
 signal crafted(recipe_id: String, item_id: String, qty: int)
-## SPEC v21: host-side, a swing's contact was accepted for this node (after the reach check). Fired on the host only,
-## once per accepted damaging hit, before the hit is broadcast. hit_pos: where the tool met the node (world).
-signal hit_confirmed(node_id: String, peer_id: int, hit_pos: Vector3)
 
 var nodes: Dictionary = {}      # node_id -> ResourceNode
 var fish_spots: Array = []      # legacy; fishing is owned by src/fishing now
@@ -34,9 +31,6 @@ func _ready() -> void:
 	_spawn_bugs()
 	_spawn_stations()
 	_spawn_content()
-	var gs: Node = GatherSwing.new()     # SPEC v21: left-click axe/pickaxe swings with real contact
-	gs.set("manager", self)
-	add_child(gs)
 	ambience = preload("res://src/gameplay/ambience.gd").new()
 	ambience.name = "Ambience"
 	add_child(ambience)
@@ -196,29 +190,6 @@ func _on_world_loaded() -> void:
 
 # ====================================================================== depletion (host-authoritative)
 ## Called by a ResourceNode on the gathering peer at the moment of impact.
-const GatherSwing := preload("res://src/gameplay/gather_swing.gd")
-## SPEC v21 host validation: the client's swing said its tool met this node; the host checks the swinger is plausibly
-## close enough. Tolerance covers latency (the host sees remote players a little behind) and a sprinting swing.
-const HIT_REACH_TOLERANCE := 1.5
-static func hit_in_reach(n: ResourceNode, player: Node3D) -> bool:
-	if player == null or not is_instance_valid(player):
-		return true          # no body known on the host (headless tools, just-joined peer): trust the client's contact
-	var z: Array = GatherSwing.strike_zone(n)
-	var c: Vector3 = z[0]
-	var flat := Vector2(c.x - player.global_position.x, c.z - player.global_position.z).length()
-	return flat <= float(z[1]) + GatherSwing.max_reach() + HIT_REACH_TOLERANCE
-
-## Where a swing from this player meets the node: the strike zone's rim, on the player's side, at tool height.
-static func hit_point(n: ResourceNode, player: Node3D) -> Vector3:
-	var z: Array = GatherSwing.strike_zone(n)
-	var c: Vector3 = z[0]
-	if player == null or not is_instance_valid(player):
-		return c + Vector3(0, 0.8, 0)
-	var to := player.global_position - c
-	to.y = 0.0
-	var dir := to.normalized() if to.length() > 0.01 else Vector3.FORWARD
-	return Vector3(c.x, player.global_position.y + 0.8, c.z) + dir * float(z[1])
-
 func send_hit(id: String, dmg: float) -> void:
 	if Net.is_host():
 		_host_hit(id, dmg, Net.my_id())
@@ -235,15 +206,6 @@ func _host_hit(id: String, dmg: float, peer: int) -> void:
 	var n: ResourceNode = nodes.get(id)
 	if n == null or GameState.world.nodes.has(id) or grace().has(id):
 		return
-	# SPEC v27: one swing takes ~0.7 s at best, so more than 2 hits a second is a macro / rapid-click script; and a
-	# player whose movement is under suspicion (speed / teleport) is range-checked from their last clean position
-	if not Authority.rate(peer, "gather_hit", 2.0, 3.0, "gather"):
-		return
-	if not Authority.near(peer, n.global_position, 6.0, "gather"):
-		return
-	if not hit_in_reach(n, Net.player_nodes.get(peer, null)):
-		return
-	hit_confirmed.emit(id, peer, hit_point(n, Net.player_nodes.get(peer, null)))
 	dmg = clampf(dmg, 0.0, MAX_DMG_PER_HIT)
 	var now := Time.get_ticks_msec()
 	var st: Dictionary = _hp.get(id, {})
@@ -320,10 +282,6 @@ func request_grace_harvest(id: String) -> void:
 
 func _host_grace_harvest(id: String, peer: int) -> void:
 	if not grace().has(id):
-		return
-	if nodes.has(id) and not Authority.near(peer, nodes[id].global_position, 6.0, "gather"):
-		return
-	if nodes.has(id) and not hit_in_reach(nodes[id], Net.player_nodes.get(peer, null)):
 		return
 	var who: Array = grace()[id].who
 	if peer in who:
