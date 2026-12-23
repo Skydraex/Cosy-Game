@@ -170,3 +170,19 @@ Owner: "Everything kind of needs more polish." Polish is the priority theme goin
   - "panel" hitches (opening or closing any UI panel or menu) cost ~150 ms, the biggest single source: probably panels being built or instanced on open, the character preview viewport, or font/shader first use. Panels must be pre-built or cached, with no allocation on open.
   - "gain" (item pickup feed / XP popups) and "use"/"leave" also hitch: check the toast, feed and popup instancing.
   - Interior "enter" spikes up to several seconds of process time (tavern), confirming P63.
+
+## P73–P82 (owner, v0.2.2, 23 Dec 12:36). "We need to do a full polish check of pretty much everything."
+- P73 Forage (wild berries, fibergrass, wildflowers): picking one up just shrinks it. Each forageable should be its own node that disappears on pickup (a little pop/pluck VFX) and respawns later, like trees and rocks.
+- P74 Wildflowers have their own grass patch (a grass-card base) on top of the world grass, so it's grass on grass. Remove the baked grass base from forage models and sit them in the world grass.
+- P75 Village waterfall: doesn't look like it's flowing. Make it as convincing as the open water: scrolling layered flow, foam at the top lip and the base, spray/mist, ripples in the plunge pool, wet rocks. Remove the floating rocks on the waterfall.
+- P76 Water surface: flickering shimmers of light when moving the camera (specular aliasing or sparkle noise on the water shader, TAA flicker). Stabilise: specular AA, clamped sparkle, temporal-stable normals.
+- P77 Water/stream audio is incredibly loud and harsh. Lower it a lot, soften the high end, use proper distance attenuation, and blend between calm stream and river.
+- P78 Fisherman's shack on the river:
+  - No proper way up to it or onto the pier: the player can't get onto the pier, and NPCs walk down the side of the pier into the water and float.
+  - Add a real path, steps or ramp to the pier and shack, and fix the NPC nav (no water walking).
+  - Clipping textures on the shack wall.
+  - Possibly enlarge the shack.
+- P79 Under the pier, turning the camera makes nearly the whole world unload until you turn back. Same family as P50: culling or occlusion is wrong under or inside structures. "Lots of camera checks, basically anywhere someone's walking."
+- P80 A tree's top (crown) floats, not attached to the trunk. Audit every tree variant and every placed tree on the terrain for crown/trunk detachment, especially after the 800 m stretch and terrain smoothing.
+- P81 General: "if it's just a first round, completely fine", but polish is now the top priority across the board.
+- P82 Climbing isn't in yet. Expected: climbing and gliding are scheduled with mounts after the animation polish (SPEC v32). Told the owner.
