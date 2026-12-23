@@ -29,3 +29,5 @@ Safe to delete `gitc_sys` (2.3 GB) whenever the disk is needed.
 - Next try, if you want the numbers: a 512 px texture copy (World's trick) or a run on a machine with a real GPU. The memory-only step script is `/tmp/integ_mem/tests/integ_mem_steps.gd` (private copy, not committed).
 - Seen in the compat log: repeated `global_shader_parameters_instance_allocate: instance_buffer_pos.has(p_instance)` errors (the instance-uniform overflow World already reported).
 - Remote CI VM disk: 2.6 GB free (gitc_sys deleted, gitc sparse, our /tmp logs cleared). gitc_home untouched.
+
+- [lookdev] 2026-12-23: the box hit 0 MB free on / around this time (df: 252G size, 70G used, only ~3G available after cleanup, so most of the volume is reserved or held by deleted-but-open files). Private copies are ~3 GB each (8+ of them in /tmp). I deleted only my own preview PNGs. Worth a look.
