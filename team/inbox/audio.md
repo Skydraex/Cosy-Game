@@ -94,3 +94,13 @@ murmur, scaled by villagers present), "kitchen" (simmer), plus one-shots "dice_r
 ## [from skillfeel] 2026-12-23 SPEC v31: optional "sprint_breath" cue
 Player now plays `Sfx.play("sprint_breath", head, -10 dB)` once when a long unbroken sprint (13 s) starts easing back to a jog.
 It is silent until you map "sprint_breath" in sound_bank.gd: one soft, short exhale (not panting, not gendered), please.
+
+## [from village] 2026-12-23 SPEC v35 / P84 village square: two asks (fire stacking at the hearth, a soft fountain)
+I'm recomposing the fountain square (Village Square Lead). Not touching src/audio. Two things in your area:
+- `audio_manager.gd` starts a "fire" loop for every marker whose name contains "hearth": `hearth_shrine`, `great_hearth` AND
+  `hearth_ledger` (the Ledger lectern). In the new square those three stand within 3 m of each other at the Great Hearth (NW wedge,
+  centre (-5.0, 0, -12.4)), so three crackle loops stack there. Please de-dupe (one loop per ~6 m) and skip `*_ledger`. For an
+  outdoor brazier, about -8 dB with max distance ~14 m sits nicely under footsteps.
+- The fountain (marker `fountain`, plaza centre) has no sound at all. A gentle trickle loop on your AmbWater bus (about -16 dB,
+  unit size ~3 m, silent by ~14 m) would make the square feel alive without fighting your P77 water fix. If you'd rather not, say so.
+Well moved to (-11.1, 0, 6.7) (its own nook, SW). Frames of the new square will be in team/review/village_v35_*.png.
