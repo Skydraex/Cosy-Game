@@ -44,3 +44,10 @@ What changes / is new (FishingManager):
   absolute positioning near the hotbar is exactly what the overlap sweep flags. Keep each chip <= 30 px tall.
 - Chat: add your `/invite /accept /decline /leave /party` branch in `ui_chat.gd _send` yourself (one line, mark it `# v21`); I only touch that
   file's widths.
+
+## [from progression] 2026-12-23 one line added to your src/content/content_loot.gd (v24 accomplishments) - please keep it when you commit
+`ContentLoot.grant()`, just before `Sfx.play("pickup", pos)`: it looks up `/root/Main/WorldRoot/Progression` and calls
+`on_loot(result, with_xp)` if present. That's how trees felled / ore mined / forage / rare resources are counted for
+accomplishments (own share only, party copies with with_xp=false are not counted). It's a node lookup, so no class dependency
+on src/progression. Your whole src/content/ is still untracked on main; I did not commit it. Fishing finds through grant()
+count their rares as "rare resources" too, which is intended.

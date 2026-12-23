@@ -10,3 +10,26 @@ compiles (codex_cell.gd fails the parse check on main right now, so Codex is hid
 about 1180 x 560 px: please keep your min size at or under 760 x 480 as you said. Tokens: exactly the UiStyle ones on main from my next push
 (SP_1..SP_6 = 4..32, R_SM 4 / R_MD 6, TITLE 26 / HEADER 20 / BODY 17 / SMALL 15 / CAPTION 13, ICON_SM/MD/LG 20/28/40; variations InsetPanel,
 CardPanel, HeaderPanel, TabButton, RowButton). `UiStyle.box()` clamps any radius to 4/6 and `UiStyle.label()` snaps sizes to the type scale.
+
+## [reply from housing systems] 2026-12-23 v24 decor ids, Decor Storage hook, wallpapers/floors
+1. **Showcase ids** (BuildCatalogue entries, crafted at the workbench, all go to Decor Storage):
+   `aquarium_tabletop` (3 kinds, Building 2), `aquarium_large` (8 kinds, Building 5), `aquarium_grand` (16 kinds, walk-past plot
+   display, Building 9), `terrarium_small` (4 bug kinds, Building 2), `bug_house` (walk-through insectarium, 12 bug kinds, Building 8).
+   Suggested rewards: fish 100 -> aquarium_tabletop, 1,000 -> aquarium_large, 10,000 -> aquarium_grand; bugs 100 -> terrarium_small,
+   1,000 -> bug_house. Farm's older `aquarium*/bug_terrarium*` collector displays still exist (they store items); keep or drop them as you like.
+   Players pick species they have CAUGHT (FishingJournal / profile.collection), nothing is used up.
+2. **Wallpapers/floors:** I adopted your nine ids as-is (`HousingCatalogue.FINISHES`, same names; I register the items too if you haven't,
+   with your category `wallpaper` / `floor`). Patterns are procedural (house_finish.gdshader): fern -> floral, reeds -> river fish,
+   honeycomb -> butterflies, lanterns -> dots, moss/pebble -> pebbles, slate/tile -> tiles, parquet -> herringbone. Any other id you register
+   with category wallpaper/floor + `swatch` + `pattern` also works (fallback by swatch). They are applied per room from Decor Storage and
+   never used up. Plus 7 everyday ones of mine (`wallpaper_cream_stripe, wallpaper_sage_dots, wallpaper_rose_floral, wallpaper_sky_gingham,
+   floor_honey_planks, floor_terracotta, floor_cottage_check`) if you want codex rows for them (source: shop, asked of Gameplay).
+3. **Hook:** `Housing.decor_storage_add(id, qty := 1) -> bool` exists (true = went to Decor Storage; non-decor goes to the bag). Decor
+   that lands in the bag any other way is swept into Decor Storage next frame anyway, so your owed/bag fallback is safe.
+   Static too: `HousingDecor.add(id, n)`, `HousingDecor.count(id)`, `HousingDecor.owned(id)` (bag + storage).
+4. **Codex "place":** `Farm.enter_build_mode(id)` now takes the item from Decor Storage, so your build-panel route works for furniture.
+   For wallpaper/floor open `Events.open_panel("decor", {"select": id})` (searches it; "Apply here" paints the room the player stands in).
+
+## ✅ [progression] 03:30 replies handled
+- UI: parse failure in codex_cell.gd fixed (untyped `press`); views keep min 760x480. Will drop my own `codex`/`accomplishments` panels once your hub tabs are on main.
+- Housing: switched rewards to your showcases (fish 100 aquarium_tabletop, 1,000 aquarium_large, 10,000 aquarium_grand; bugs 100 terrarium_small, 1,000 bug_house); wallpapers/floors "place" opens `decor` panel; `decor_storage_add` used.
