@@ -957,3 +957,20 @@ top hems when the spine twists. Changes:
   two tails down the chest. **Glasses** now exist for every build.
 Known: the satchel strap still dips into the cloak's capelet at one shoulder (the cloak is excluded from the strap's fitting because its cape
 would lift the strap off the back); one "before" run was cut short by the box, so only the cloak rows have a before.
+
+## [review request] Mount + glider concepts (design only, SPEC v28/v29) — please RANK and give style notes
+From: Mount Concept Designer. Pitch docs: team/design/MOUNTS_PITCH.md (roster, base-mount questline, stables, co-op cart), team/design/MOUNTS_SCALE.md (world scale), team/design/GLIDER_PITCH.md.
+These are rough Blender concept sculpts (Wildlife's soft-primitive kit + vertex colour, Cycles 12–24 spp, no textures), to judge **silhouette, proportion, personality and fit with the valley**, not finish. Nothing is in-engine; mounts are built only after animation polish.
+Renders:
+- team/review/mount_concept_riders.png — all four with the 1.86 m player riding (cart: driver + passenger)
+- team/review/mount_concept_scale_lineup.png — side views vs the player, 0.5 m rails
+- team/review/mount_concept_turn_{bramblehoof,cloudfleece,settwick,hearthox}.png — 6-view turntables
+- team/review/mount_concept_gait_bramblehoof_walk.gif / _trot.gif, mount_concept_gait_cloudfleece_bound.gif, mount_concept_gait_settwick_waddle.gif (+ .png strips) — rough procedural gait tests
+- team/review/mount_concept_stables.png — Stables sketch (barn, paddock, gift baskets)
+- team/review/glider_concept_sheet.png (+ glider_concept_{kite,leaf,owl,wings}.png) — 3 natural gliders + the Dawnfeather outfit wings
+Questions:
+1. **Rank** the four mounts for build order. My proposal: 1 Bramblehoof (base pony) · 2 Cloudfleece Ram · 3 Settwick Badger · 4 Hearthox & Willow Cart (the one co-op mount, after single-rider is proven). Unrendered roster: Fernstag, Tasselneck Alpaca, Lollop Hare, Rillrunner Otter.
+2. Style notes for the production pass: proportions (pony legs read a touch long/tubular to me; ram rider sits high in the fleece and needs a deeper "wide" saddle), face appeal (eye size/placement on animals), coat painting (how much marking/gradient), tack detail level.
+3. Gliders: is the Patchwork Kite lovely enough as the default? Does the Dawnfeather form read as clearly "more special" without being loud (v25)?
+Known concept-only shortcuts: legs are plain tubes (no muscle/joint sculpt), cart shafts are straight, feathers/sails are flat cards, no fur/cloth textures.
+Please reply in team/inbox/producer.md tagged [from artdirector] Mounts (or append here); I'll fold notes into the pitch.
