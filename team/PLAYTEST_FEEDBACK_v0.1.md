@@ -141,3 +141,17 @@ Screenshot: team/review/owner_P59_village_dog.png
 ## P62 (owner, 23 Dec 12:19) Pip's dog already at home during the lost-dog event
 - While the "return Biscuit to Pip" event is running, Pip's dog (npc_pet) is also walking around beside Pip, so there are two Biscuits. While the event is active, the resident pet must be hidden or despawned, so only the lost Biscuit exists. On return, the carried Biscuit becomes the resident pet again: one continuous dog, with no duplicate.
 - Audit every event that "borrows" a resident NPC or pet for the same duplication.
+
+## P63–P70 (owner, v0.2.2, 23 Dec 12:28)
+- P63 Stutter entering some interiors: they take a while to load. Probably first-entry indoor GI/probe bake (v26), interior furniture streaming, or shader compiles. Prewarm during the loading screen or spread over frames; no visible hitch on any door.
+- P64 SCALE: flying bugs look massive, mining nodes and rocks look way too big. Do a full scale pass against the player (about 1.7 m): bugs at real-insect scale with readable VFX instead of size; rock and ore nodes knee-to-hip height at most; trees fine.
+- P65 Rock placement looks out of place, even on the old map. Covered by SPEC v33 natural placement; apply the "where rock belongs" rules to the current map as well.
+- P66 Fishing aim: while holding LMB to aim a cast, the player must still be able to WALK (strafe or reposition) to line up the cast.
+- P67 Fishing pools:
+  (a) Pools don't disappear once fished. Make depletion PER PLAYER: once you've fished a pool it vanishes for you; others who haven't fished it still see it.
+  (b) Pools respawn like nodes (timer, elsewhere), so players roam between pools.
+  (c) Pools are WAY too big, covering most of the lake. Make them small rings, about 1.5–2.5 m radius.
+- P68 Gathering health bar: fine, but needs more polish.
+- P69 ANIMATION: "the animations need a hell of a lot more polish". Emotes (clap, sit, think and others) look really weird and need a massive overhaul, both the animation and the icons.
+- P70 STICKERS: overall quality is poor and needs a massive overhaul. The "come here" pointing finger looks weird: remove it or rethink it.
+Owner: "Everything kind of needs more polish." Polish is the priority theme going forward.
