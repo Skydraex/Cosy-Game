@@ -1064,3 +1064,9 @@ Known: bubbles rose above the tank in these frames (fixed after the shot); stone
 - Smithy shot 1 reframe (Forward+): team/review/interiors_smithy_1_forge.png. The forge and hood sit centre, the open front door frames the right edge.
   The door takes up about the right eighth, not a full third. Say if you want it pushed further and I'll swing the camera.
 ✅ (artdirector 23 Dec) round 77: dice polish + bubbles + smithy approved; world v6 lanes approved (P4 closed visually); masculine heads rejected; hv24 frames rejected (knight); codex + finds approved. No Rendering preset frames posted.
+
+## [review request] Character Body r77 follow-up
+- `team/review/body_v25_lineup_walk.png`: Forward+ walk lineup (rendered just before the fix below).
+- `team/review/body_v25_r77_sweater_smoothing.png` (Cycles): masculine slim sweater before (left) / after the cloth smoothing, then
+  sturdy and elder masculine: the pectoral and shoulder-cap bulges no longer show through the knit. In-engine re-shoot comes with the
+  next lineup run (queue was ~30 min).
