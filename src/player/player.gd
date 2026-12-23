@@ -1004,21 +1004,10 @@ func _update_animation(delta: float) -> void:
 	if net_speed < 0.05 and _anim_speed < 0.05: _anim_speed = 0.0
 	if not is_local(): _fwd_accel = lerpf(_fwd_accel, (_anim_speed - prev_speed) / maxf(delta, 0.0001), 1.0 - exp(-8.0 * delta))
 	var speed := _anim_speed
-	if _loco_nat.is_empty(): _loco_nat = model.loco_speeds()
-	var w: float = _loco_nat.walk
-	var r: float = maxf(_loco_nat.run, w + 0.1)
-	var blend := 0.0
-	var scale_t := 1.0
-	if speed > 0.05:
-		if speed < w:
-			blend = speed / w
-			scale_t = lerpf(0.85, 1.0, blend)
-		else:
-			var f := clampf((speed - w) / (r - w), 0.0, 1.0)
-			blend = 1.0 + f
-			scale_t = clampf(speed / lerpf(w, r, f), float(t.gait_scale_min), float(t.gait_scale_max))
-	model.set_locomotion(blend, scale_t)
-	model._idle_weight_target = 1.0 if speed < 0.1 else 0.0
+	# Animation Polish (P69): the model phase-syncs walk / jog / sprint and takes its cadence from the REAL ground speed
+	# (no lag, so feet never keep running after the body stops); gait weights ease on their own. Sitting / swimming /
+	# actions don't use the locomotion branch, so it's driven every frame.
+	model.drive_locomotion(net_speed if not (sitting or swim) else 0.0, delta, "player")
 	# lean into turns and (a little) into speeding up / braking; upright in the air, in poses and during actions
 	if air or sitting or swim or (_busy and not _action_upper) or _getup_lock > 0.0:
 		model.set_lean(0.0, seat_lean if sitting else 0.0)     # v13 interiors hook: seated reactions at table games

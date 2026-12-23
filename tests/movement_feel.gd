@@ -361,7 +361,7 @@ func _run() -> void:
 	for s in speeds:
 		lo = minf(lo, s)
 		hi = maxf(hi, s)
-	var rb := float(remote.model.anim_tree.get("parameters/loco/blend_position"))
+	var rb := float(remote.model.gait_blend()) if remote.model.has_method("gait_blend") else float(remote.model.anim_tree.get("parameters/loco/blend_position"))
 	print("[mv] remote player drawn speed at 4.8 m/s fed at 20 Hz: min %.2f max %.2f m/s; gait blend %.2f" % [lo, hi, rb])
 	_check(not remote.is_local(), "second player is a remote one")
 	_check(lo > 4.3 and hi < 5.3, "remote player moves at an even speed (no 20 Hz pulsing)")

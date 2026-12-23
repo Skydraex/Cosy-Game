@@ -9,34 +9,65 @@ def smooth(x):
     return x * x * (3 - 2 * x)
 
 
-def foot_at(p, duty, L, H, toe=30.0, heel=-18.0):
-    """Foot offset (r,f,u) + pitch for one leg at phase p (0 = heel strike at the front)."""
+def pos_part(x, a=0.3):
+    """Smooth max(0, x) (C1, Huber-style): no kink at 0 (a kink is a velocity jump = a visible flick of the hand)."""
+    if x <= 0.0:
+        return 0.0
+    if x < a:
+        return x * x / (2 * a)
+    return x - a / 2
+
+
+def foot_at(p, duty, L, H, toe=30.0, heel=-18.0, push=0.5, flat=0.2):
+    """Foot offset (forward, up) + pitch for one leg at phase p (0 = heel strike at the front).
+    Polish (P69): every curve is C1-continuous through contact and toe-off. The swing leaves and lands with part of the
+    stance foot's ground velocity (push), so the foot doesn't stop dead in mid-air before touching down (a slap/pop),
+    and the toe roll / heel reach blend smoothly instead of switching between piecewise formulas."""
     p %= 1.0
+    toe_p, heel_p = toe * 0.6, heel * 0.8
     if p < duty:
         s = p / duty
         f = L / 2 - L * s
-        u = 0.0
-        # roll onto the toes at the very end of stance
-        pitch = 0.0 if s < 0.75 else toe * 0.6 * ((s - 0.75) / 0.25) ** 2
-        return f, u, pitch
+        pitch = heel_p * (1 - smooth(min(1.0, s / flat))) + toe_p * smooth(max(0.0, (s - 0.62) / 0.38))
+        return f, 0.0, pitch
     s = (p - duty) / (1 - duty)
-    f = -L / 2 + L * smooth(s)
-    u = H * math.sin(math.pi * s) ** 1.2 + 0.03 * math.sin(math.pi * min(1.0, s * 1.6))
-    pitch = (toe * 0.6 * (1 - s) + heel * s) * min(1.0, 4 * math.sin(math.pi * s) + (0.0 if s > 0.5 else 1.0))
-    if s > 0.85:
-        pitch = heel * (1 - (s - 0.85) / 0.15) * 0.8
+    m = -L * (1 - duty) / max(duty, 1e-3) * push          # d f / d s at both ends (a share of the ground velocity)
+    h00, h10 = 2 * s ** 3 - 3 * s ** 2 + 1, s ** 3 - 2 * s ** 2 + s
+    h01, h11 = -2 * s ** 3 + 3 * s ** 2, s ** 3 - s ** 2
+    f = h00 * (-L / 2) + h10 * m + h01 * (L / 2) + h11 * m
+    u = H * math.sin(math.pi * s) ** 1.2 + 0.03 * math.sin(math.pi * s) ** 2 * (1.4 - s)
+    pitch = toe_p * (1 - smooth(min(1.0, s / 0.5))) + heel_p * smooth(max(0.0, (s - 0.45) / 0.55))
     return f, u, pitch
 
 
+def turn_at(p, duty, Y):
+    """Turn-on-the-spot foot yaw (degrees, + = rotated to the character's right) for one leg at phase p: while planted the
+    foot keeps its place on the ground, so relative to the turning body it sweeps from +Y/2 to -Y/2; the swing brings it back."""
+    p %= 1.0
+    if p < duty:
+        return Y / 2 - Y * (p / duty)
+    return -Y / 2 + Y * smooth((p - duty) / (1 - duty))
+
+
 def gait(name, cycle, duty, L, H, bob, bounce, sway, twist, arm_swing, arm_out, lean, head_bob,
-         n=16, hands=None, extra=None, speed_note=""):
+         n=16, hands=None, extra=None, speed_note="", head_stab=0.0, arm_lag=0.0, yaw=0.0, foot_r0=0.095, heel=-18.0,
+         flat=0.2):
+    """head_stab 0..1: the head counters the chest's bob / roll / twist (eyes stay level, polish pass P69).
+    arm_lag: the arm swing trails the legs by this share of a cycle (follow-through). yaw: degrees per planted step for an
+    on-the-spot turning step (to the right; play backwards to turn left)."""
     keys = []
     for i in range(n):
         p = i / n
         pose = {}
         for side, ph, sx in (("l", p, -1), ("r", p + 0.5, 1)):
-            f, u, pitch = foot_at(ph, duty, L, H)
-            pose["foot_" + side] = Foot(P(0.0, f, u), R(fwd=-pitch))
+            f, u, pitch = foot_at(ph, duty, L, H, heel=heel, flat=flat)
+            if yaw:
+                a = math.radians(turn_at(ph, duty, yaw))
+                r0 = sx * foot_r0
+                pose["foot_" + side] = Foot(P(r0 * (math.cos(a) - 1), f - r0 * math.sin(a), u),
+                                            R(fwd=-pitch * 0.4, turn=math.degrees(a)))
+            else:
+                pose["foot_" + side] = Foot(P(0.0, f, u), R(fwd=-pitch))
             pose["knee_" + side] = P(sx * 0.22, 1.0, 0.45)
         # two bounces per cycle: lowest just after each heel strike
         c2 = math.cos(4 * math.pi * (p - 0.06))
@@ -46,11 +77,18 @@ def gait(name, cycle, duty, L, H, bob, bounce, sway, twist, arm_swing, arm_out, 
         tw = twist * math.cos(2 * math.pi * p)                      # + = pelvis turned right (left leg forward)
         pose["hips"] = R(fwd=lean * 0.3, side=-sway * 60 * math.sin(2 * math.pi * (p + 0.08)), turn=tw)
         pose["spine"] = R(fwd=lean * 0.3, turn=-tw * 0.4)
-        pose["chest"] = R(fwd=lean * 0.6 + 2 * c2, turn=-tw * 0.9,
-                          side=sway * 40 * math.sin(2 * math.pi * (p + 0.08)))
-        pose["head"] = R(fwd=-lean * 0.8 + head_bob * c2, side=head_bob * 0.8 * math.sin(2 * math.pi * p), turn=tw * 0.2)
+        chest_side = sway * 40 * math.sin(2 * math.pi * (p + 0.08))
+        pose["chest"] = R(fwd=lean * 0.6 + 2 * c2, turn=-tw * 0.9, side=chest_side)
+        # head: a stabilised camera on the shoulders. With head_stab it cancels the chest's pitch bob, the roll of the
+        # hips+spine+chest and their net twist, keeping only a soft nod (head_bob) - no bobble-head.
+        hs = head_stab
+        net_side = -sway * 60 * math.sin(2 * math.pi * (p + 0.08)) + chest_side
+        net_turn = tw - tw * 0.4 - tw * 0.9
+        pose["head"] = R(fwd=-lean * 0.8 + head_bob * c2 * (1 - 0.6 * hs) - hs * 2 * c2,
+                         side=head_bob * 0.8 * math.sin(2 * math.pi * p) * (1 - hs) - hs * net_side,
+                         turn=tw * 0.2 * (1 - hs) - hs * net_turn)
         if hands is None:
-            a = math.cos(2 * math.pi * p)        # +1: right hand forward (left foot forward)
+            a = math.cos(2 * math.pi * (p - arm_lag))        # +1: right hand forward (left foot forward)
             for side, sg, sx in (("r", 1, 1), ("l", -1, -1)):
                 fwd = arm_swing * a * sg
                 # relaxed arms (AD round 45 / wardrobe): hands hang at hip height close to the thigh (upper arm
@@ -62,6 +100,16 @@ def gait(name, cycle, duty, L, H, bob, bounce, sway, twist, arm_swing, arm_out, 
                 pose["elbow_" + side] = P(sx * 0.35, -0.6, 0.85)
         else:
             pose.update(hands(p))
+        # Polish (P69): hand targets ride WITH the body. They're authored in absolute KayKit space and remapped relative
+        # to the posed shoulder, so without this the arms had to soak up the hips' bounce (the elbow snapped 40-75
+        # degrees in one frame in jog/sprint, a visible arm pop). Shift every hand/elbow target by the hips' travel.
+        dz = z + 0.055
+        for k in list(pose.keys()):
+            v = pose[k]
+            if k.startswith("hand_") and isinstance(v, Hand) and not v.world:
+                pose[k] = Hand(v.pos + P(side_r, 0.0, dz), v.fingers, v.back, v.rot, v.face, v.world, v.ground)
+            elif k.startswith("elbow_"):
+                pose[k] = v + P(side_r, 0.0, dz)
         if extra:
             pose.update(extra(p))
         keys.append(Key(cycle * p, pose, "smooth"))
@@ -69,13 +117,18 @@ def gait(name, cycle, duty, L, H, bob, bounce, sway, twist, arm_swing, arm_out, 
     return keys, speed
 
 
+# hand / elbow targets follow the hips' timing (hips_loc leads by 0.035 s), so the arm shape stays locked to the torso
+ARMS_WITH_HIPS = {"hand_l": -0.035, "hand_r": -0.035, "elbow_l": -0.035, "elbow_r": -0.035}
+
+
 def make(c):
     out = []
     # ------------------------------------------------------------------ happy walk: bouncy, arms swinging high
     keys, speed = gait("walk_happy", cycle=0.84, duty=0.56, L=0.30, H=0.09, bob=0.02, bounce=0.035,
-                       sway=0.025, twist=10, arm_swing=0.15, arm_out=0.0, lean=-2, head_bob=5)
+                       sway=0.025, twist=10, arm_swing=0.17, arm_out=0.0, lean=-2, head_bob=3,
+                       head_stab=0.8, arm_lag=0.05)
     cl = Clip("walk_happy", 0.84, keys, loop=True, replaces="Walking_A",
-              notes="Bouncy happy walk (in place). Natural ground speed in 'speed'.", delay={"head": 0.08, "chest": 0.03})
+              notes="Bouncy happy walk (in place). Natural ground speed in 'speed'.", delay=dict(ARMS_WITH_HIPS, head=0.08, chest=0.03))
     cl.events = {"step_l": 0.0, "step_r": 0.5}
     cl.speed = speed
     out.append(cl)
@@ -90,15 +143,16 @@ def make(c):
             # hand lags the shoulder (phase delay below).
             sw = math.cos(2 * math.pi * (p - 0.04)) * sg          # +1 = this hand forward; lags the legs a touch
             fwd = 0.25 * sw - 0.03
-            up = 0.80 + 0.10 * max(0, sw) ** 1.5 - 0.05 * max(0, -sw)
-            d["hand_" + side] = Hand(P(sx * 0.285 - sx * 0.05 * max(0, sw), 0.10 + fwd, up),
-                                     D(-sx * 0.12, 0.75 + 0.3 * sw, 0.15 - 0.55 * max(0, -sw)), D(sx * 0.95, -0.05, 0.25))
+            up = 0.80 + 0.10 * pos_part(sw) ** 1.5 - 0.05 * pos_part(-sw)
+            d["hand_" + side] = Hand(P(sx * 0.285 - sx * 0.05 * pos_part(sw), 0.10 + fwd, up),
+                                     D(-sx * 0.12, 0.78 + 0.18 * sw, 0.12 - 0.3 * pos_part(-sw)), D(sx * 0.95, -0.05, 0.25))
             d["elbow_" + side] = P(sx * 0.42, -1.0, 0.75)
         return d
     keys, speed = gait("jog", cycle=0.52, duty=0.36, L=0.36, H=0.16, bob=0.015, bounce=0.06,
-                       sway=0.015, twist=16, arm_swing=0.0, arm_out=0.0, lean=10, head_bob=3, hands=jog_hands)
+                       sway=0.015, twist=16, arm_swing=0.0, arm_out=0.0, lean=10, head_bob=2, hands=jog_hands,
+                       head_stab=0.8, heel=-9.0, flat=0.45)
     cl = Clip("jog", 0.52, keys, loop=True, replaces="Running_A",
-              notes="Springy jog with a flight phase and pumping arms (in place).", delay={"head": 0.05, "chest": 0.02})
+              notes="Springy jog with a flight phase and pumping arms (in place).", delay=dict(ARMS_WITH_HIPS, head=0.05, chest=0.02))
     cl.events = {"step_l": 0.0, "step_r": 0.5}
     cl.speed = speed
     out.append(cl)
@@ -110,8 +164,9 @@ def make(c):
              "elbow_r": P(0.7, -0.4, 0.7), "elbow_l": P(-0.7, -0.4, 0.7)}
         return d
     keys, speed = gait("walk_carry", cycle=0.9, duty=0.6, L=0.26, H=0.06, bob=0.02, bounce=0.0,
-                       sway=0.03, twist=5, arm_swing=0.0, arm_out=0.0, lean=-6, head_bob=2, hands=carry_hands)
-    cl = Clip("walk_carry", 0.9, keys, loop=True, replaces="",
+                       sway=0.03, twist=5, arm_swing=0.0, arm_out=0.0, lean=-6, head_bob=2, hands=carry_hands,
+                       head_stab=0.7)
+    cl = Clip("walk_carry", 0.9, keys, loop=True, replaces="", delay=dict(ARMS_WITH_HIPS),
               notes="Carrying something in both hands in front of the chest (attach the item between the palms / chest).")
     cl.events = {"step_l": 0.0, "step_r": 0.5}
     cl.speed = speed
@@ -199,5 +254,80 @@ def make(c):
               "drawing up, kick while the arms shoot forward, glide. About 2.6 m/s. Feet never touch the ground.")
     cl.speed = 2.6
     cl.events = {"kick": 1.08 / 1.6}
+    out.append(cl)
+    # ================================================================== polish pass (Animation Polish, v0.3 / P69)
+    # ------------------------------------------------------------------ sprint: SPEC v31 (eases back to the jog).
+    # Same cycle length and phase as the jog (left heel strike at 0), so the runtime's phase-synced blend can mix them
+    # at any weight without the legs crossing. Longer stride and flight, deeper lean, big pumping arms (fists soft),
+    # the hips lead, the head stays level.
+    def sprint_hands(p):
+        d = {}
+        for side, sg, sx in (("r", 1, 1), ("l", -1, -1)):
+            sw = math.cos(2 * math.pi * (p - 0.05)) * sg          # +1 = this hand forward; trails the legs (overlap)
+            fwd = 0.34 * sw - 0.02
+            up = 0.84 + 0.17 * pos_part(sw) ** 1.4 - 0.04 * pos_part(-sw)
+            d["hand_" + side] = Hand(P(sx * 0.27 - sx * 0.07 * pos_part(sw), 0.12 + fwd, up),
+                                     D(-sx * 0.16, 0.78 + 0.12 * sw, 0.16 - 0.22 * pos_part(-sw)), D(sx * 0.95, -0.05, 0.25))
+            d["elbow_" + side] = P(sx * 0.40, -1.0, 0.72)
+        return d
+    jog_len = 16 / 30.0
+    keys, speed = gait("sprint", cycle=jog_len, duty=0.31, L=0.47, H=0.21, bob=0.012, bounce=0.07,
+                       sway=0.012, twist=19, arm_swing=0.0, arm_out=0.0, lean=17, head_bob=1.5, hands=sprint_hands,
+                       head_stab=0.85, heel=-6.0, flat=0.45)
+    cl = Clip("sprint", jog_len, keys, loop=True, replaces="",
+              notes="Sprint (in place): same cycle and phase as jog, longer stride with a flight phase, deep lean, pumping "
+                    "arms. Blended with jog by the runtime as the v31 sprint eases off.", delay=dict(ARMS_WITH_HIPS, head=0.05, chest=0.02))
+    cl.events = {"step_l": 0.0, "step_r": 0.5}
+    cl.speed = speed
+    out.append(cl)
+    # ------------------------------------------------------------------ turning on the spot: small stepping turn
+    # Each planted foot keeps its place on the ground while the body turns over it (sweeps -yaw relative to the body),
+    # the other foot lifts and re-places. Authored turning RIGHT; the runtime plays it backwards for a left turn.
+    keys, _sp = gait("step_turn", cycle=0.6, duty=0.58, L=0.0, H=0.055, bob=0.008, bounce=0.0,
+                     sway=0.018, twist=0, arm_swing=0.035, arm_out=0.0, lean=0, head_bob=1, head_stab=0.9, yaw=36.0)
+    cl = Clip("step_turn", 0.6, keys, loop=True, replaces="",
+              notes="Turn on the spot to the right, 36 degrees per planted step (play backwards to turn left). "
+                    "Natural turning speed 36 / (0.58 * 0.6) = 103 deg/s.")
+    cl.events = {"step_l": 0.0, "step_r": 0.5}
+    cl.speed = 0.0
+    out.append(cl)
+    # ------------------------------------------------------------------ air + landing (replace KayKit's chibi Jump_*)
+    # Anime/Disney principles kept grounded: a clear airborne silhouette (one knee up, arms lifted out for balance),
+    # a soft cushion on touchdown with the arms following through down and forward, quick settle to the idle stance.
+    def air(k):
+        # k: 0 = rising, 1 = falling (arms rise a little as the body drops: overlap)
+        d = {"hips_loc": P(0.0, 0.0, 0.0), "hips": R(fwd=-3 + 2 * k), "spine": R(fwd=2), "chest": R(fwd=-2 - 3 * k),
+             "head": R(fwd=4 - 2 * k),
+             "foot_l": Foot(P(0.01, 0.10, 0.20 - 0.05 * k), R(fwd=-25)), "knee_l": P(-0.2, 1.0, 0.5),
+             "foot_r": Foot(P(-0.01, -0.07, 0.11 - 0.04 * k), R(fwd=-40)), "knee_r": P(0.2, 1.0, 0.4)}
+        for side, sx in (("r", 1), ("l", -1)):
+            d["hand_" + side] = Hand(P(sx * (0.44 + 0.04 * k), 0.06, 0.86 + 0.08 * k), D(sx * 0.7, 0.2, -0.3), D(sx * 0.2, 0.1, 1.0))
+            d["elbow_" + side] = P(sx * 0.6, -0.5, 0.6)
+        return merge(c.idle, d)
+    cl = Clip("fall", 1.2, [Key(0.0, air(0.0), stop=True), Key(0.6, air(1.0), "inout", stop=True), Key(1.2, air(0.0), "inout", stop=True)],
+              loop=True, replaces="Jump_Idle", fingers={"l": "relaxed", "r": "relaxed"},
+              notes="Airborne loop: one knee up, arms lifted out for balance, slow float (replaces KayKit Jump_Idle).")
+    out.append(cl)
+    touch = merge(air(1.0), {"foot_l": Foot(P(0.0, 0.03, 0.0), R()), "foot_r": Foot(P(0.0, -0.03, 0.0), R()),
+                             "knee_l": P(-0.2, 1.0, 0.45), "knee_r": P(0.2, 1.0, 0.45)})
+    def cushion(depth, arm_k, fwd):
+        d = {"hips_loc": P(0.0, -0.01, -depth), "hips": R(fwd=6 * fwd), "spine": R(fwd=4 * fwd), "chest": R(fwd=8 * fwd),
+             "head": R(fwd=-6 * fwd),
+             "foot_l": Foot(P(0.0, 0.03, 0.0), R()), "foot_r": Foot(P(0.0, -0.03, 0.0), R()),
+             "knee_l": P(-0.25, 1.0, 0.45), "knee_r": P(0.25, 1.0, 0.45)}
+        for side, sx in (("r", 1), ("l", -1)):
+            d["hand_" + side] = Hand(P(sx * (0.33 + 0.05 * arm_k), 0.10 + 0.08 * arm_k, 0.62 + 0.10 * arm_k),
+                                     D(sx * 0.2, 0.4, -0.9), D(sx * 1.0, 0.1, 0.1))
+            d["elbow_" + side] = P(sx * 0.4, -0.5, 0.8)
+        return merge(c.idle, d)
+    cl = Clip("land_soft", 0.5, [
+        Key(0.0, touch, stop=True),
+        Key(0.09, cushion(0.05, 0.6, 1.0), "out3"),            # absorb: knees give, arms swing down and forward
+        Key(0.2, cushion(0.015, 0.0, 0.5), "inout"),           # rebound up, arms settle past the hips
+        Key(0.5, stand(-1.0), "inout", stop=True),             # = hv/idle frame 0
+    ], replaces="Jump_Land", fingers={"l": "relaxed", "r": "relaxed"},
+        notes="Soft landing: cushion with bent knees, arms follow through down and forward, quick settle into the idle "
+              "stance (ends on hv/idle frame 0). Feet planted from the first frame. Replaces KayKit Jump_Land.")
+    cl.events = {"touch": 0.0}
     out.append(cl)
     return out

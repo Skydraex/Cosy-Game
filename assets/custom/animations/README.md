@@ -158,3 +158,19 @@ feet planted. Rule for every skill clip since v14: anticipation ≥ 30% of the c
 - Face: only the Jaw is keyed; brows/eyes/blinks are blend shapes → procedural in Player.
 - Bed clips assume the KayKit bed height (0.55 m); other beds need the model offset vertically.
 - Transitional frames (bed leg swing, ground-sit getting up) have hand targets a little out of reach; poses read fine.
+
+## Animation Polish pass (v0.3, P69): locomotion
+New clips (all builds + KayKit): `sprint` (same cycle and phase as `jog`, longer stride, deep lean, pumping arms), `step_turn`
+(turning on the spot, 36 degrees per planted step, played backwards for a left turn), `fall` (air loop, replaces KayKit
+`Jump_Idle` in the air state), `land_soft` (cushion + settle into `hv/idle` frame 0, replaces `Jump_Land`). `walk_happy`,
+`jog`, `walk_carry`: same names, lengths and `step_l`/`step_r` events; the arms no longer pop (hand targets now ride with the
+hips' bounce and share its timing: the elbow used to snap 40-75 degrees in one frame), smooth C1 foot curves (no heel slap),
+stabilised head (it cancels the chest's bob, roll and twist).
+Runtime (CharacterModel): walk / jog / sprint / step_turn are seeked to ONE shared stride phase (no leg crossing while
+blending clips of different lengths); cadence = real ground speed / the build's measured stride (`stance_speed()`), so the
+planted foot travels with the ground; `drive_locomotion(speed, delta)` is the one call for players, villagers and remotes
+(`set_locomotion` still works for old callers). `foot_lock.gd` (SkeletonModifier3D) pins planted feet in the world during
+locomotion and re-solves the legs. Arm bone rests are re-based on the idle pose so crossfades blend the short way round.
+Check: `tools/godot.sh --headless res://tests/anim_quality_test.tscn` (foot slide cm/step, stride match, transition pops,
+stop and turn skate, entry/exit distance of every clip). Review clips: `tests/anim_review_shots.tscn` +
+`tools/anim/review_webp.py` -> `team/review/anim/`.

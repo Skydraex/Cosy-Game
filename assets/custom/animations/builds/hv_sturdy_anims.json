@@ -231,6 +231,13 @@
     "notes": "Sleepy yawn: a slow inhale with the mouth opening, a big stretch up onto the toes with a shiver at the top, everything sags, a hand pats the yawn closed, an eye rub, a droopy settle.",
     "replaces": ""
   },
+  "fall": {
+    "held": "",
+    "length": 1.20000004768372,
+    "loop": true,
+    "notes": "Airborne loop: one knee up, arms lifted out for balance, slow float (replaces KayKit Jump_Idle).",
+    "replaces": "Jump_Idle"
+  },
   "fish_cast": {
     "events": {
       "release": 0.4
@@ -371,6 +378,16 @@
     "replaces": "Running_A",
     "speed": 4.81
   },
+  "land_soft": {
+    "events": {
+      "touch": 0.0
+    },
+    "held": "",
+    "length": 0.5,
+    "loop": false,
+    "notes": "Soft landing: cushion with bent knees, arms follow through down and forward, quick settle into the idle stance (ends on hv/idle frame 0). Feet planted from the first frame. Replaces KayKit Jump_Land.",
+    "replaces": "Jump_Land"
+  },
   "lean_counter": {
     "held": "",
     "length": 4.0,
@@ -495,6 +512,30 @@
     "loop": true,
     "notes": "Loop: seated at a table (seat 0.46 m, top 0.76 m), forearms resting on the top about 0.4 m in front of the hips, feet tucked under the chair; looks around, taps a finger twice. Same placement as sit_bench_idle.",
     "replaces": ""
+  },
+  "sprint": {
+    "events": {
+      "step_l": 0.0,
+      "step_r": 0.5
+    },
+    "held": "",
+    "length": 0.533333361148834,
+    "loop": true,
+    "notes": "Sprint (in place): same cycle and phase as jog, longer stride with a flight phase, deep lean, pumping arms. Blended with jog by the runtime as the v31 sprint eases off.",
+    "replaces": "",
+    "speed": 7.11
+  },
+  "step_turn": {
+    "events": {
+      "step_l": 0.0,
+      "step_r": 0.5
+    },
+    "held": "",
+    "length": 0.600000023841858,
+    "loop": true,
+    "notes": "Turn on the spot to the right, 36 degrees per planted step (play backwards to turn left). Natural turning speed 36 / (0.58 * 0.6) = 103 deg/s.",
+    "replaces": "",
+    "speed": 0.0
   },
   "sweep": {
     "held": "",

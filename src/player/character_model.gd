@@ -235,6 +235,7 @@ var _upper_target := 0.0
 var _upper_amount := 0.0
 var _upper_anim := ""
 var _life: SkeletonModifier3D
+var _foot_lock: SkeletonModifier3D = null
 var _idle_weight_target := 1.0
 var _jiggles: Array = []                  # [{pivot: Node3D, kind: "cape"|"hat", ang: Vector2, vel: Vector2, prev: Vector3, pvel: Vector3}]
 var _squash_tween: Tween
@@ -249,6 +250,24 @@ var _blink_t := randf_range(1.0, 5.0)   # staggered so villagers loaded together
 ## Enable/disable procedural secondary motion (capes/hats), breathing and look-around.
 var secondary_motion := true
 var _loco_clips: Array = ["Idle", "Walking_A", "Running_A"]   # movement: logical clips of the idle/walk/run blend
+## Animation Polish (P69 / v0.3): phase-synced locomotion. Walk, jog, sprint (and the on-the-spot turning step) share ONE
+## normalised stride phase (left heel strike = 0) and are seeked to it every frame, so blending gaits of different
+## lengths never crosses the legs; the cadence comes from the real ground speed (planted feet don't skate).
+var _sprint_clip := ""                      # "hv/sprint" when this rig has it (else the run clip doubles as sprint)
+var _turn_clip := ""                        # "hv/step_turn" when present
+var _fall_clip := ""                        # "hv/fall" replaces KayKit Jump_Idle in the air state
+var _land_clip := ""                        # "hv/land_soft" replaces KayKit Jump_Land
+var _loco_len := [1.0, 1.0, 1.0, 1.0]       # walk, run, sprint, turn clip lengths (s)
+var _loco_nat := [1.5, 4.5, 4.5]            # walk, run, sprint natural ground speeds (m/s)
+var _phase := 0.0                           # shared stride phase 0..1
+var _turn_phase := 0.0
+var _w_gait := 0.0                          # 0 = standing (idle / turn), 1 = striding
+var _w_run := 0.0                           # walk -> run
+var _w_sprint := 0.0                        # run -> sprint
+var _w_turn := 0.0
+var _last_yaw := NAN
+var _yaw_rate := 0.0                        # deg/s, smoothed (+ = turning left)
+var _loco_driven := false                   # drive_locomotion() was used this frame (else set_locomotion's legacy mapping)
 var _lean := Vector2.ZERO                   # movement: x = roll into turns, y = pitch (radians), eased
 var _lean_goal := Vector2.ZERO
 var _hair_spring = null                     # hairkit sway: HairSpring SkeletonModifier3D (null for rigid styles / hats)
@@ -543,6 +562,7 @@ func get_appearance() -> Dictionary:
 ## Names are KayKit clip names (see SPEC). Locomotion names ("Idle", "Walking_A", "Running_A") are fine too.
 func play(anim: String, loop := true) -> void:
 	if anim == "Idle" and _loco_clips[0] != "Idle": anim = _loco_clips[0]      # the standing idle in use (creator preview etc.)
+	if anim == "Jump_Land" and _land_clip != "": anim = _land_clip              # Animation Polish: soft hv landing
 	if not _has_anim(anim):
 		_warn_once("anim:" + anim, "CharacterModel: unknown animation '%s'" % anim)
 		return
@@ -581,7 +601,7 @@ func natural_speed(clip: String) -> float:
 
 ## {walk, run} natural speeds of the locomotion blend points (for foot-locked playback speed).
 func loco_speeds() -> Dictionary:
-	return {"walk": natural_speed(_loco_clips[1]), "run": natural_speed(_loco_clips[2])}
+	return {"walk": _loco_nat[0], "run": _loco_nat[1], "sprint": _loco_nat[2]}
 
 func _measure_speed(a: Animation, clip := "") -> float:
 	var feet := [skeleton.find_bone("LeftFoot" if rig_kind == "humanoid" else "foot.l"),
@@ -641,9 +661,16 @@ func play_air() -> void:
 	anim_tree.set("parameters/state/transition_request", "air")
 
 ## blend: 0 = idle, 1 = walk, 2 = run.  speed_scale: playback speed of the gait.
+## (Legacy callers; drive_locomotion is preferred.) The stride stays phase-synced either way.
 func set_locomotion(blend: float, speed_scale := 1.0) -> void:
-	anim_tree.set("parameters/loco/blend_position", blend)
-	anim_tree.set("parameters/loco_speed/scale", speed_scale)
+	_w_gait = clampf(blend, 0.0, 1.0)
+	_w_run = clampf(blend - 1.0, 0.0, 1.0)
+	_w_sprint = 0.0
+	_w_turn = 0.0
+	_legacy_rate = speed_scale / maxf(_cycle_length(), 0.05) if blend > 0.001 else 0.0
+	_apply_loco()
+
+var _legacy_rate := 0.0
 
 ## Upper-body overlay (arms/torso/head) on top of whatever the legs are doing.
 func play_upper(anim: String, loop := false) -> void:
@@ -974,6 +1001,11 @@ func _build() -> void:
 	_life.chest_bone = _bone_chest
 	_life.breath_scale = float(MT.current().idle_breath)
 	skeleton.add_child(_life)
+	if rig_kind == "humanoid":        # Animation Polish: planted feet stay put in the world (foot_lock.gd)
+		_foot_lock = preload("res://src/player/foot_lock.gd").new()
+		_foot_lock.name = "FootLock"
+		_foot_lock.model = self
+		skeleton.add_child(_foot_lock)
 
 	anim_tree = AnimationTree.new()
 	anim_tree.name = "AnimationTree"
@@ -987,6 +1019,8 @@ func _build() -> void:
 	_register_extra_libs()
 	anim_tree.tree_root = _make_tree()
 	anim_tree.active = true
+	_refresh_loco_nat()
+	_rest_arms_to_idle()
 	set_locomotion(0.0, 1.0)
 	play_locomotion()
 
@@ -1045,6 +1079,25 @@ func _register_extra_libs() -> void:
 				anim_tree.remove_animation_library(lname)
 				anim_tree.add_animation_library(lname, want)
 
+## Animation Polish (P69): blending reference for the arms. Godot blends every bone rotation as a slerp away from the
+## skeleton REST (a RESET animation is ignored for bones: animation_mixer.cpp). This rig's T-pose rest leaves the upper
+## arms, forearms and hands 130-175 degrees from any real pose, so mid-crossfade (idle -> jog, jog -> sprint, idle ->
+## any action) the partial rotations composed badly and a hand flicked up to ~10000 deg/s for a frame. Re-basing those
+## rests on the standing idle keeps every blend short. Animation values are absolute local poses, so no clip changes at
+## full weight, the skin uses its own bind poses, and nothing reads arm rests after the held-item socket is computed
+## (call this AFTER _palm_socket()).
+const _ARM_REST_BONES := ["LeftShoulder", "RightShoulder", "LeftUpperArm", "RightUpperArm", "LeftLowerArm", "RightLowerArm", "LeftHand", "RightHand"]
+func _rest_arms_to_idle() -> void:
+	if rig_kind != "humanoid" or anim_tree == null or not anim_tree.has_animation("hv/idle"): return
+	var idle: Animation = anim_tree.get_animation("hv/idle")
+	for bn in _ARM_REST_BONES:
+		var bi := skeleton.find_bone(bn)
+		var ti := idle.find_track(NodePath(_track_prefix + ":" + bn), Animation.TYPE_ROTATION_3D)
+		if bi < 0 or ti < 0: continue
+		var r := skeleton.get_bone_rest(bi)
+		skeleton.set_bone_rest(bi, Transform3D(Basis(idle.rotation_track_interpolate(ti, 0.0)).scaled(r.basis.get_scale()), r.origin))
+	if anim_tree.has_method("clear_caches"): anim_tree.clear_caches()
+
 func _upper_bones() -> Array:
 	if rig_kind == "kaykit": return UPPER_BONES
 	var out: Array = []
@@ -1101,10 +1154,13 @@ func _apply_build(build: String) -> Array:
 		mi.set_meta("charart", true)
 		out.append(mi)
 	_build_name = build
-	if anim_tree: _register_extra_libs()
+	if anim_tree:
+		_register_extra_libs()
+		_refresh_loco_nat()
 	if _held_root and _hand_attach and _hand_attach.bone_name == "RightHand":
 		_held_rest = _palm_socket()
 		_held_root.transform = _held_rest
+	_rest_arms_to_idle()
 	return out
 
 func _make_attach(bone: String) -> BoneAttachment3D:
@@ -1114,23 +1170,26 @@ func _make_attach(bone: String) -> BoneAttachment3D:
 	b.bone_name = bone
 	return b
 
+static var _ease_curve_res: Curve
+## Smoothstep 0..1 curve shared by every crossfade.
+static func _ease_curve() -> Curve:
+	if _ease_curve_res == null:
+		_ease_curve_res = Curve.new()
+		for i in 9:
+			var x := float(i) / 8.0
+			_ease_curve_res.add_point(Vector2(x, x * x * (3.0 - 2.0 * x)))
+		_ease_curve_res.bake()
+	return _ease_curve_res
+
 func _make_tree() -> AnimationNodeBlendTree:
 	var bt := AnimationNodeBlendTree.new()
-	var loco := AnimationNodeBlendSpace1D.new()
-	loco.min_space = 0.0
-	loco.max_space = 2.0
-	loco.sync = true
 	_pick_loco_clips()
-	for i in _loco_clips.size():
-		var a := AnimationNodeAnimation.new()
-		a.animation = _resolve(_loco_clips[i], true)
-		loco.add_blend_point(a, float(i))
-	bt.add_node("loco", loco, Vector2(0, 0))
+	bt.add_node("loco", _make_loco_tree(), Vector2(0, 0))
 	bt.add_node("loco_speed", AnimationNodeTimeScale.new(), Vector2(200, 0))
 	bt.connect_node("loco_speed", 0, "loco")
 
 	var air := AnimationNodeAnimation.new()
-	air.animation = "loop/Jump_Idle"
+	air.animation = _resolve(_fall_clip, true) if _fall_clip != "" else "loop/Jump_Idle"
 	bt.add_node("air", air, Vector2(0, 150))
 	for slot in ["act_a", "act_b"]:
 		var a := AnimationNodeAnimation.new()
@@ -1141,6 +1200,7 @@ func _make_tree() -> AnimationNodeBlendTree:
 
 	var tr := AnimationNodeTransition.new()
 	tr.xfade_time = float(MT.current().xfade)
+	tr.xfade_curve = _ease_curve()      # Animation Polish: eased crossfades (a linear fade kinks bone velocity at both ends)
 	for input_name in ["loco", "air", "act_a", "act_b"]:
 		tr.add_input(input_name)
 	bt.add_node("state", tr, Vector2(400, 150))
@@ -1164,16 +1224,178 @@ func _make_tree() -> AnimationNodeBlendTree:
 	bt.connect_node("output", 0, "upper")
 	return bt
 
+## Locomotion sub-tree: idle + turning step (standing) mixed with walk / run / sprint, each gait seeked to the shared phase.
+func _make_loco_tree() -> AnimationNodeBlendTree:
+	var lt := AnimationNodeBlendTree.new()
+	var names := [_loco_clips[1], _loco_clips[2], _sprint_clip if _sprint_clip != "" else _loco_clips[2],
+		_turn_clip if _turn_clip != "" else _loco_clips[0]]
+	var ids := ["walk", "run", "sprint", "turn"]
+	for i in 4:
+		var a := AnimationNodeAnimation.new()
+		a.animation = _resolve(names[i], true)
+		lt.add_node(ids[i], a, Vector2(0, 120 * i))
+		var sk := AnimationNodeTimeSeek.new()
+		lt.add_node(ids[i] + "_seek", sk, Vector2(200, 120 * i))
+		lt.connect_node(ids[i] + "_seek", 0, ids[i])
+		var anim: Animation = anim_tree.get_animation(_resolve(names[i], true)) if anim_tree.has_animation(_resolve(names[i], true)) else null
+		_loco_len[i] = anim.length if anim else 1.0
+	var idle := AnimationNodeAnimation.new()
+	idle.animation = _resolve(_loco_clips[0], true)
+	lt.add_node("idle", idle, Vector2(0, 520))
+	for n in ["gait_wr", "gait_rs", "still", "mix"]: lt.add_node(n, AnimationNodeBlend2.new(), Vector2(450, 0))
+	lt.connect_node("gait_wr", 0, "walk_seek")
+	lt.connect_node("gait_wr", 1, "run_seek")
+	lt.connect_node("gait_rs", 0, "gait_wr")
+	lt.connect_node("gait_rs", 1, "sprint_seek")
+	lt.connect_node("still", 0, "idle")
+	lt.connect_node("still", 1, "turn_seek")
+	lt.connect_node("mix", 0, "still")
+	lt.connect_node("mix", 1, "gait_rs")
+	lt.connect_node("output", 0, "mix")
+	return lt
+
+## Ground speed (m/s) at which this clip's planted foot doesn't skate on THIS build, measured from the final (levelled,
+## retargeted) tracks: median backward speed of the lower foot. Falls back to natural_speed(). Cached per build.
+func stance_speed(clip: String) -> float:
+	var key := "stance/%s/%s/%s" % [rig_kind, _build_name, clip]
+	if _loco_speed_cache.has(key): return _loco_speed_cache[key]
+	var v := 0.0
+	var res := _resolve(clip, true)
+	var a: Animation = anim_tree.get_animation(res) if anim_tree and anim_tree.has_animation(res) else null
+	var feet := [skeleton.find_bone("LeftFoot" if rig_kind == "humanoid" else "foot.l"),
+		skeleton.find_bone("RightFoot" if rig_kind == "humanoid" else "foot.r")]
+	if a and feet[0] >= 0 and feet[1] >= 0:
+		var tracks := {}
+		for t in a.get_track_count():
+			var b := skeleton.find_bone(String(a.track_get_path(t)).get_slice(":", 1))
+			if b >= 0: tracks[[b, a.track_get_type(t)]] = t
+		var n := 96
+		var pos: Array = []
+		var to_model := (skeleton.get_parent() as Node3D).transform * skeleton.transform
+		for k in n:
+			var time := a.length * k / n
+			var g: Array = []
+			g.resize(skeleton.get_bone_count())
+			for i in skeleton.get_bone_count():
+				var rest := skeleton.get_bone_rest(i)
+				var basis := rest.basis
+				var origin := rest.origin
+				if tracks.has([i, Animation.TYPE_ROTATION_3D]): basis = Basis(a.rotation_track_interpolate(tracks[[i, Animation.TYPE_ROTATION_3D]], time))
+				if tracks.has([i, Animation.TYPE_POSITION_3D]): origin = a.position_track_interpolate(tracks[[i, Animation.TYPE_POSITION_3D]], time) * skeleton.motion_scale
+				var lt := Transform3D(basis, origin)
+				var pi := skeleton.get_bone_parent(i)
+				g[i] = (g[pi] * lt) if pi >= 0 else lt
+			pos.append([to_model * (g[feet[0]] as Transform3D).origin, to_model * (g[feet[1]] as Transform3D).origin])
+		var vs: Array = []
+		var dt := a.length / n
+		var ymin := [INF, INF]
+		for k in n:
+			for f in 2: ymin[f] = minf(ymin[f], (pos[k][f] as Vector3).y)
+		for k in n:
+			var p0: Array = pos[(k - 1 + n) % n]
+			var p1: Array = pos[(k + 1) % n]
+			var cur: Array = pos[k]
+			var f := 0 if (cur[0] as Vector3).y <= (cur[1] as Vector3).y else 1
+			if (cur[f] as Vector3).y > float(ymin[f]) + 0.015: continue        # stance samples only
+			vs.append(-((p1[f] as Vector3).z - (p0[f] as Vector3).z) / (2.0 * dt))
+		if vs.size() >= 4:
+			vs.sort()
+			v = float(vs[vs.size() / 2])
+	if v <= 0.05: v = natural_speed(clip)
+	_loco_speed_cache[key] = v
+	return v
+
+func _refresh_loco_nat() -> void:
+	_loco_nat = [stance_speed(_loco_clips[1]), stance_speed(_loco_clips[2]),
+		stance_speed(_sprint_clip) if _sprint_clip != "" else stance_speed(_loco_clips[2])]
+
+## Distance (m) the blended gait covers per stride cycle at the current weights.
+func _cycle_distance() -> float:
+	var dw: float = _loco_nat[0] * _loco_len[0]
+	var dr: float = _loco_nat[1] * _loco_len[1]
+	var ds: float = _loco_nat[2] * _loco_len[2]
+	return lerpf(lerpf(dw, dr, _w_run), ds, _w_sprint)
+
+## Natural cycle length (s) of the blended gait.
+func _cycle_length() -> float:
+	return lerpf(lerpf(_loco_len[0], _loco_len[1], _w_run), _loco_len[2], _w_sprint)
+
+## Drive idle / walk / jog / sprint / turn-on-the-spot from the REAL horizontal ground speed (m/s). Call once per frame
+## (player, villagers, remotes). who: "player" | "npc" (same rules; kept for tuning and tests).
+func drive_locomotion(speed: float, delta: float, _who := "player") -> void:
+	_loco_driven = true
+	var w: float = _loco_nat[0]
+	var r: float = maxf(_loco_nat[1], w + 0.1)
+	var k := 1.0 - exp(-14.0 * delta)                 # weights settle in ~0.15 s: soft, never a pop
+	var moving := speed > 0.05
+	var g_t := smoothstep(0.05, 0.55 * w, speed)
+	_w_run = lerpf(_w_run, clampf((speed - w) / (r - w), 0.0, 1.0), k)
+	# sprint only ABOVE the default pace (MovementTuning run -> sprint speed), so the everyday jog is always the jog on every
+	# build (short-legged builds have a lower natural jog speed) and the v31 ease-off blends sprint -> jog exactly
+	var t := MT.current()
+	var pace := float(t.run_speed)
+	var top := maxf(float(t.sprint_speed), pace + 0.1)
+	_w_sprint = lerpf(_w_sprint, clampf((speed - pace) / (top - pace), 0.0, 1.0) if _sprint_clip != "" else 0.0, k)
+	# turning on the spot: yaw rate of the model itself
+	var yaw := global_rotation.y if is_inside_tree() else 0.0
+	if not is_nan(_last_yaw) and delta > 0.0:
+		_yaw_rate = lerpf(_yaw_rate, rad_to_deg(wrapf(yaw - _last_yaw, -PI, PI)) / delta, 1.0 - exp(-20.0 * delta))
+	_last_yaw = yaw
+	var turning := _turn_clip != "" and speed < 0.4 and absf(_yaw_rate) > 35.0
+	_w_turn = lerpf(_w_turn, 1.0 if turning else 0.0, 1.0 - exp(-16.0 * delta))
+	if turning:
+		# step_turn turns RIGHT (yaw decreasing) at TURN_NATURAL deg/s; backwards for a left turn
+		var ts := clampf(-_yaw_rate / TURN_NATURAL, -3.5, 3.5)
+		_turn_phase = fposmod(_turn_phase + delta * ts / maxf(_loco_len[3], 0.05), 1.0)
+	if moving:
+		if _w_gait < 0.02:
+			_phase = 0.5 if _phase < 0.25 or _phase >= 0.75 else 0.0   # first step: the foot that's free lifts at once
+			_phase = fposmod(_phase + 0.2, 1.0)                          # start from mid-stance, feet under the hips
+		_w_gait = lerpf(_w_gait, g_t, 1.0 - exp(-22.0 * delta))
+		# cadence from ground speed: planted feet travel exactly with the ground
+		var rate := speed / maxf(_cycle_distance() * maxf(_w_gait, 0.35), 0.05)
+		rate = minf(rate, 1.9 / _cycle_length())          # slow walks just step slower (FootLock covers the rest)
+		_phase = fposmod(_phase + rate * delta, 1.0)
+	else:
+		# stop: the stride freezes with the body (cadence follows speed down to 0) and the gait eases into the idle;
+		# FootLock keeps the planted foot on its spot while the legs gather under the hips
+		_w_gait = lerpf(_w_gait, 0.0, 1.0 - exp(-11.0 * delta))
+		if _w_gait < 0.005: _w_gait = 0.0
+	_apply_loco()
+	_idle_weight_target = 1.0 if speed < 0.1 else 0.0
+
+## 0 idle .. 1 walk .. 2 run .. 3 sprint (the old blend-space position, for tests and debug overlays).
+func gait_blend() -> float:
+	return _w_gait * (1.0 + _w_run + _w_sprint)
+
+const TURN_NATURAL := 103.0      # deg/s the step_turn clip turns at playback speed 1 (36 deg per planted step)
+
+func _apply_loco() -> void:
+	if anim_tree == null: return
+	var ids := ["walk", "run", "sprint", "turn"]
+	for i in 4:
+		var ph := _turn_phase if i == 3 else _phase
+		anim_tree.set("parameters/loco/%s_seek/seek_request" % ids[i], ph * _loco_len[i])
+	anim_tree.set("parameters/loco/gait_wr/blend_amount", _w_run)
+	anim_tree.set("parameters/loco/gait_rs/blend_amount", _w_sprint)
+	anim_tree.set("parameters/loco/still/blend_amount", _w_turn)
+	anim_tree.set("parameters/loco/mix/blend_amount", _w_gait)
+
 func _process(delta: float) -> void:
+	if not _loco_driven and _legacy_rate > 0.0:
+		_phase = fposmod(_phase + _legacy_rate * delta, 1.0)
+		_apply_loco()
+	_loco_driven = false
 	if not is_equal_approx(_upper_amount, _upper_target):
 		_upper_amount = move_toward(_upper_amount, _upper_target, delta / XFADE)
-		anim_tree.set("parameters/upper/blend_amount", _upper_amount)
+		anim_tree.set("parameters/upper/blend_amount", _upper_amount * _upper_amount * (3.0 - 2.0 * _upper_amount))
 	if _lean != _lean_goal or _lean != Vector2.ZERO:
 		_lean = _lean.lerp(_lean_goal, 1.0 - exp(-float(MT.current().lean_sharpness) * delta))
 		if _lean.length() < 0.0005 and _lean_goal == Vector2.ZERO: _lean = Vector2.ZERO
 		# model faces +Z: forward pitch = +X rotation, roll to its right (-X side) = +Z rotation
 		_base.rotation = Vector3(_lean.y, 0.0, _lean.x)
 	var in_loco := _current_action == ""
+	if _foot_lock: _foot_lock.locomotion = in_loco and visible
 	_life.idle_weight = (_idle_weight_target if in_loco and _upper_target == 0.0 else 0.0) if secondary_motion else 0.0
 	if _hair_spring and is_instance_valid(_hair_spring) and _hair_spring.active != secondary_motion:
 		_hair_spring.active = secondary_motion
@@ -1591,6 +1813,10 @@ static func _warn_once(key: String, msg: String) -> void:
 func _pick_loco_clips() -> void:
 	var t := MT.current()
 	_loco_clips = [_first_clip(t.idle_clips, "Idle"), _first_clip(t.walk_clips, "Walking_A"), _first_clip(t.run_clips, "Running_A")]
+	_sprint_clip = _first_clip(PackedStringArray(["hv/sprint"]), "") if String(_loco_clips[2]).begins_with("hv/") else ""
+	_turn_clip = _first_clip(PackedStringArray(["hv/step_turn"]), "") if String(_loco_clips[0]).begins_with("hv/") else ""
+	_fall_clip = _first_clip(PackedStringArray(["hv/fall"]), "") if String(_loco_clips[0]).begins_with("hv/") else ""
+	_land_clip = _first_clip(PackedStringArray(["hv/land_soft"]), "") if String(_loco_clips[0]).begins_with("hv/") else ""
 
 ## Lowers both upper arms of a still pose so they hang `angle_deg` from vertical (in the body's side plane).
 static func _relax_arms(a: Animation, rest: Dictionary, angle_deg: float) -> void:
@@ -1662,8 +1888,8 @@ func _first_clip(candidates: PackedStringArray, fallback: String) -> String:
 func loco_clips() -> Array:
 	return _loco_clips.duplicate()
 
-const _LEVEL_WALK := ["Walking_A", "Walking_B", "Walking_C", "walk_happy", "walk_carry"]
-const _LEVEL_RUN := ["Running_A", "Running_B", "jog"]
+const _LEVEL_WALK := ["Walking_A", "Walking_B", "Walking_C", "walk_happy", "walk_carry", "step_turn"]
+const _LEVEL_RUN := ["Running_A", "Running_B", "jog", "sprint"]
 const _LEVEL_SWING := ["axe_chop_2h", "axe_chop_1h", "pickaxe_strike", "hoe_till", "hammer_tap", "net_swoop", "water_pour", "fish_cast"]
 const _LEG_CHAINS := [["LeftUpperLeg", "LeftLowerLeg", "LeftFoot"], ["RightUpperLeg", "RightLowerLeg", "RightFoot"]]
 static var _rest_cache: Dictionary = {}     # build -> {bone: [parent name, rest Transform3D]}

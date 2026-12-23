@@ -628,20 +628,10 @@ func _present(delta: float) -> void:
 		model.set_held(net_held)
 	if (_umbrella != null and _umbrella.visible) != net_umbrella:
 		_show_umbrella(net_umbrella)
-	# locomotion blend from actual speed (0 idle, 1 walk, 2 run) with gait speed matched to ground speed
+	# locomotion from the actual ground speed (Animation Polish, P69): the model picks walk / jog weights from its own
+	# build's natural stride speeds (the old fixed 2.2 / 5.2 m/s refs made every hv walk skate 30-50 %) and phase-syncs them
 	_vis_speed = lerpf(_vis_speed, _speed, 1.0 - exp(-12.0 * delta))
-	var s := _vis_speed / _scale            # a child's shorter legs cycle faster for the same ground speed
-	model.set_move_speed(s)
-	var blend := 0.0
-	var scale_t := 1.0
-	if s > 0.03:
-		if s <= WALK_REF:
-			blend = clampf(s / 0.9, 0.0, 1.0)          # reach the full walk cycle quickly...
-			scale_t = clampf(s / WALK_REF, 0.45, 1.0)  # ...and slow its playback to match the ground
-		else:
-			blend = 1.0 + clampf((s - WALK_REF) / (RUN_REF - WALK_REF), 0.0, 1.0)
-			scale_t = lerpf(1.0, s / RUN_REF, clampf((s - WALK_REF) / (RUN_REF - WALK_REF), 0.0, 1.0)) if s < RUN_REF else s / RUN_REF
-	model.set_locomotion(blend, scale_t)
+	model.drive_locomotion(_speed / _scale, delta, "npc")   # a child's shorter legs cycle faster for the same ground speed
 	_update_lod(delta)
 	_update_overhead(delta)
 	_update_voice(delta)
