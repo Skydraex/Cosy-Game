@@ -52,6 +52,31 @@ static func need_item_text(id: String) -> String:
 		return "Craft a %s at a workbench first" % e.get("name", id)
 	return "Buy a %s at the shop first" % e.get("name", id)
 
+## Housing SPEC v24 Decor Storage, reached by path (Farm still compiles and runs without Housing's scripts):
+## owned(id) = bag + Decor Storage; decor_add / decor_take are Farm's grant hooks (false = not decor / not handled).
+static var _decor = null
+static var _decor_checked := false
+static func _decor_script():
+	if not _decor_checked:
+		_decor_checked = true
+		var p := "res://src/housing/housing_decor.gd"
+		if ResourceLoader.exists(p):
+			var s = load(p)
+			if s and s.has_method("owned") and s.has_method("take_owned"): _decor = s
+	return _decor
+
+static func owned(id: String) -> int:
+	var d = _decor_script()
+	return int(d.owned(id)) if d else Inventory.count(id)
+
+static func decor_add(id: String, n: int) -> bool:
+	var d = _decor_script()
+	return bool(d.add(id, n)) if d else false
+
+static func decor_take(id: String, n: int) -> bool:
+	var d = _decor_script()
+	return bool(d.take_owned(id, n)) if d else false
+
 static func by_category(cat: String) -> Array:
 	return all().filter(func(e): return e.category == cat)
 
@@ -143,7 +168,7 @@ static func _build() -> void:
 	_add("armchair", "Cosy Armchair", "furniture", {"plank": 6, "fiber": 12}, _furn("furn_armchair", "armchair_pillows.gltf"),
 		Vector2i(1, 1), 2, {"xp": 20, "use": "sit", "desc": "A plump teal armchair with a mustard cushion."})
 	_add("dresser", "Painted Dresser", "furniture", {"plank": 10, "copper_bar": 1}, _furn("furn_dresser", "cabinet_medium.gltf"),
-		Vector2i(1, 1), 2, {"xp": 20, "desc": "Three painted drawers, brass knobs and a little mirror."})
+		Vector2i(1, 1), 2, {"xp": 20, "use": "wardrobe", "desc": "Three painted drawers, brass knobs and a little mirror. Your home wardrobe: change and save outfits here."})   # UI v18: home wardrobe
 	_add("couch", "Comfy Couch", "furniture", {"plank": 10, "fiber": 16}, FURN + "couch_pillows.gltf",
 		Vector2i(3, 2), 3, {"xp": 30, "use": "sit"})
 	_add("rug", "Striped Rug", "furniture", {"fiber": 12}, FURN + "rug_rectangle_stripes_A.gltf",
@@ -178,6 +203,16 @@ static func _add_external() -> void:
 			if model == "" or not ResourceLoader.exists(model): model = CUSTOM + x[0] + ".glb"
 			_add(x[0], String(it.get("name", x[1])), "decor", {}, model, Vector2i(1, 1), 1,
 				{"xp": 15, "item_only": true, "desc": x[2], "glow_at_night": x[3]})
+	# Housing (SPEC v24): placeable starter props + showcases (src/housing/housing_catalogue.gd), by path so Farm
+	# still compiles when Housing's script is missing.
+	var housing := "res://src/housing/housing_catalogue.gd"
+	if ResourceLoader.exists(housing):
+		var hc = load(housing)
+		if hc and hc.has_method("buildables"):
+			for e in hc.buildables():
+				if e is Dictionary and e.has("id") and not _by_id.has(e.id):
+					_cache.append(e)
+					_by_id[e.id] = e
 	var social := "res://src/social/social_items.gd"
 	if ResourceLoader.exists(social):
 		var sc = load(social)

@@ -9,6 +9,7 @@ signal confirmed(name: String, appearance: Dictionary)
 signal cancelled
 
 const FaceStyle := preload("res://assets/custom/characters/v2/kits/facestyle/face_style.gd")   # facecustom (preload: no class-cache dependency)
+const BodyTypes := preload("res://assets/custom/characters/v2/body_types.gd")   # SPEC v25: Masculine / Feminine body (Character Body lead)
 const MODEL_SCRIPT := "res://src/player/character_model.gd"
 const COLOUR_WORDS := ["color", "colour", "tint", "palette"]
 const FACE_TAB_COLOURS := ["skin", "eye_color"]   # shown on the Face tab (facecustom) instead of Colours
@@ -55,7 +56,7 @@ func _ready() -> void:
 	left.add_child(lv)
 	preview = UiCharacterPreview.new()
 	preview.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	preview.custom_minimum_size = Vector2(360, 420)
+	preview.custom_minimum_size = Vector2(360, 420) if mode == "create" else Vector2(300, 300)   # wardrobe must fit 1280x720 (P41)
 	lv.add_child(preview)
 	var anims := UiStyle.hbox(10)
 	anims.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -102,13 +103,18 @@ func _ready() -> void:
 	var back := UiStyle.button("Back" if mode == "create" else "Cancel", "")
 	back.pressed.connect(func(): cancelled.emit())
 	foot.add_child(back)
-	_confirm_btn = UiStyle.button("Create!" if mode == "create" else "Save outfit", "PrimaryButton", 170)
+	_confirm_btn = UiStyle.button("Create!" if mode == "create" else "Wear this look", "PrimaryButton", 170)
 	_confirm_btn.pressed.connect(_on_confirm)
 	foot.add_child(_confirm_btn)
 	_build_tabs()
 	_title.text = "Create your villager" if mode == "create" else "Choose your look"
+	_title.visible = mode == "create"   # the wardrobe window already says "Wardrobe" (saves height for the outfit slots)
 	preview.set_appearance(appearance)
 	_select_tab("name" if mode == "create" else (String(_parts[0].key) if _parts.size() > 0 else "colours"))
+
+## Rebuilds the current tab (after setup() loaded a new appearance, e.g. a saved outfit in the wardrobe).
+func refresh_tab() -> void:
+	if _current_tab != "": _select_tab(_current_tab)
 
 ## Load the editor with an existing character (wardrobe / editing).
 func setup(p_name: String, p_appearance: Dictionary) -> void:
@@ -301,7 +307,61 @@ func _validate() -> bool:
 		_name_error.text = err if char_name != "" else ""
 	return err == ""
 
+## SPEC v25 (Character Body lead): the Body tab is "Body type: Masculine / Feminine" + "Build: Slim / Sturdy / Elder".
+## appearance.body = "<build>" (feminine) or "<build>_m" (masculine); old saves are feminine at their build.
+func _build_body_tab(p: Dictionary) -> void:
+	var cur := String(appearance.get("body", "slim"))
+	var ids: Array = p.options.map(func(o): return String(o.id))
+	_section("Body type")
+	var tg := GridContainer.new()
+	tg.columns = 2
+	tg.add_theme_constant_override("h_separation", 10)
+	var tgroup := ButtonGroup.new()
+	for t in BodyTypes.TYPES:
+		if not ids.has(BodyTypes.body_id(BodyTypes.base_build(cur), t)): continue
+		var b := Button.new()
+		b.theme_type_variation = "RowButton"
+		b.text = BodyTypes.TYPE_LABELS[t]
+		b.toggle_mode = true
+		b.button_group = tgroup
+		b.custom_minimum_size = Vector2(150, 56)
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		b.button_pressed = BodyTypes.type_of(cur) == t
+		var tt: String = t
+		b.pressed.connect(func():
+			appearance = BodyTypes.switch_type(appearance, tt)
+			_normalize_face()
+			preview.set_appearance(appearance)
+			_select_tab(p.key))
+		tg.add_child(b)
+	_content_box.add_child(tg)
+	_section("Build")
+	var bg := GridContainer.new()
+	bg.columns = 3
+	bg.add_theme_constant_override("h_separation", 10)
+	var bgroup := ButtonGroup.new()
+	for build in BodyTypes.PLAYER_BUILDS:
+		var bid := BodyTypes.body_id(build, BodyTypes.type_of(cur))
+		if not ids.has(bid): continue
+		var b := Button.new()
+		b.theme_type_variation = "RowButton"
+		b.text = BodyTypes.BUILD_LABELS.get(build, build.capitalize())
+		b.toggle_mode = true
+		b.button_group = bgroup
+		b.custom_minimum_size = Vector2(120, 56)
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		b.button_pressed = cur == bid
+		b.pressed.connect(func(): _set_value("body", bid))
+		bg.add_child(b)
+	_content_box.add_child(bg)
+	var tip := UiStyle.label("Every outfit comes in a version made for each body type.", 16, UiStyle.INK_SOFT, "text")
+	tip.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_content_box.add_child(tip)
+
 func _build_part_tab(p: Dictionary) -> void:
+	if p.key == "body" and p.options.any(func(o): return BodyTypes.is_masc(String(o.id))):
+		_build_body_tab(p)
+		return
 	_section(p.label)
 	if p.options.is_empty(): return
 	var grid := GridContainer.new()
@@ -311,7 +371,10 @@ func _build_part_tab(p: Dictionary) -> void:
 	var group := ButtonGroup.new()
 	var cur = appearance.get(p.key, null)
 	if cur == null and p.options.size() > 0: cur = p.options[0].id
+	var body := String(appearance.get("body", "slim"))
 	for o in p.options:
+		# SPEC v25: a feminine cut still waiting for its designed masculine counterpart is not offered on a masculine body
+		if p.key in BodyTypes.GARMENT_CATEGORIES and str(o.id) != str(cur) and not BodyTypes.offered(p.key, str(o.id), body): continue
 		var b := Button.new()
 		b.theme_type_variation = "RowButton"
 		b.text = o.label
@@ -519,12 +582,12 @@ func _build_face_tab() -> void:
 	pg.columns = 4
 	pg.add_theme_constant_override("h_separation", 8)
 	pg.add_theme_constant_override("v_separation", 8)
-	for p in FaceStyle.PRESETS:
+	for p in BodyTypes.face_presets(String(appearance.get("body", "slim"))):   # masculine faces first on a masculine body
 		var b := UiStyle.button(p.label, "AccentButton" if f.get("preset", "") == p.id else "")
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		var id: String = p.id
 		b.pressed.connect(func():
-			appearance = FaceStyle.with_preset(appearance, id)
+			appearance = BodyTypes.with_face_preset(appearance, id)
 			preview.set_appearance(appearance)
 			_select_tab("face"))
 		pg.add_child(b)

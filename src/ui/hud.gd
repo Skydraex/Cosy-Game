@@ -195,6 +195,8 @@ func _build_widgets() -> void:
 	_hud_widgets.add_child(water_meter)
 	# key hints bottom right (above XP popups area)
 	_hud_widgets.add_child(_key_hints())
+	# P41: bottom half re-laid out by containers (feed+chat | prompt+hotbar | XP+key hints): nothing can overlap
+	UiHudLayout.apply(self)
 
 func _key_hints() -> Control:
 	var h := UiStyle.hbox(14)
@@ -246,7 +248,7 @@ func _on_photo_closed() -> void:
 	Events.ui_panel_toggled.emit("photo", false)
 
 # ------------------------------------------------------------------ public API for other teams
-const SLOTS := ["top_center", "right_quest", "bottom_left_dialogue", "top_left"]
+const SLOTS := ["top_center", "right_quest", "bottom_left_dialogue", "top_left", "buffs"]   # "buffs": row above the hotbar (UiHudLayout)
 
 func _slot_box(parent: Control, slot: String, align: int) -> VBoxContainer:
 	var v := UiStyle.vbox(8)
@@ -282,14 +284,9 @@ func supports_panel(panel_name: String) -> bool:
 func register_panel(panel_name: String, script_path: String, key_hint: String = "") -> void:
 	_extra_panels[panel_name] = script_path
 	if key_hint != "":
-		var hints := _hud_widgets.get_node_or_null("KeyHints")
+		var hints := _hud_widgets.find_child("KeyHints", true, false)
 		if hints:
-			var row := UiStyle.hbox(5)
-			row.mouse_filter = Control.MOUSE_FILTER_IGNORE
-			row.add_child(UiStyle.key_cap(key_hint, 14))
-			var l := UiStyle.label(panel_name.capitalize(), 16, Color.WHITE, "bold")
-			UiStyle.outlined(l, UiStyle.WOOD_DARK, 6)
-			row.add_child(l)
+			var row := UiHudLayout.hint_row(key_hint, panel_name.capitalize())
 			hints.add_child(row)
 			hints.move_child(row, hints.get_child_count() - 2)
 
@@ -391,7 +388,7 @@ func _on_build_mode(active: bool) -> void:
 	if active and current_panel != "":
 		_close_current(true)
 	hotbar.modulate.a = 0.5 if active else 1.0
-	var hints := _hud_widgets.get_node_or_null("KeyHints")
+	var hints := _hud_widgets.find_child("KeyHints", true, false)
 	if hints: hints.visible = not active
 	# Farm team draws its own build hint bar (FarmOverlay); add ours only if it is missing.
 	if active and get_tree().root.find_child("FarmOverlay", true, false) == null:

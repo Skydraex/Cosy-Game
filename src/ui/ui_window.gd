@@ -1,7 +1,8 @@
 class_name UiWindow
 extends VBoxContainer
-## Cozy framed window: cream card with a wooden title ribbon overlapping its top edge and an
-## optional round close button. Put your content into `body`.
+## Framed window: cream card with a crisp 2 px wood frame, a header strip (title left, optional widgets and the
+## close button right) and the content in `body`. Nothing overlaps: the header is a normal row of the card (P41).
+## API kept for every team: `title`, `body`, `card`, `header_right`, `close_button()`, signal close_requested.
 
 signal close_requested
 
@@ -11,82 +12,64 @@ var title := "":
 		if _title_label: _title_label.text = v
 var body: VBoxContainer
 var card: PanelContainer
+var header: PanelContainer
 var header_right: HBoxContainer   # small widgets aligned right on the header row (e.g. coins)
 var _title_label: Label
 var _close: Button
-var _close_holder: Node2D
 var _show_close := true
 
 func _init(p_title: String = "", show_close := true, min_size := Vector2(0, 0)) -> void:
 	title = p_title
 	_show_close = show_close
 	custom_minimum_size = min_size
-	add_theme_constant_override("separation", -30)
+	add_theme_constant_override("separation", 0)
 	mouse_filter = Control.MOUSE_FILTER_STOP
-	# ribbon row
-	var top := HBoxContainer.new()
-	top.z_index = 2
-	top.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	top.add_theme_constant_override("separation", 0)
-	add_child(top)
-	var lpad := UiStyle.spacer(0, 64)
-	top.add_child(lpad)
-	top.add_child(UiStyle.expander())
-	var ribbon := PanelContainer.new()
-	ribbon.theme_type_variation = "RibbonPanel"
-	ribbon.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_title_label = UiStyle.label(title, 28, UiStyle.CREAM, "head")
-	UiStyle.outlined(_title_label, UiStyle.WOOD_DARK, 4)
-	_title_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_title_label.custom_minimum_size.x = 160
-	ribbon.add_child(_title_label)
-	top.add_child(ribbon)
-	top.add_child(UiStyle.expander())
-	var rbox := Control.new()
-	rbox.custom_minimum_size = Vector2(64, 0)
-	rbox.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	top.add_child(rbox)
-	# card
 	card = PanelContainer.new()
+	card.name = "Card"
 	card.theme_type_variation = "WindowPanel"
 	card.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	add_child(card)
-	var inner := UiStyle.vbox(12)
+	var inner := UiStyle.vbox(UiStyle.SP_4)
 	card.add_child(inner)
-	var head := HBoxContainer.new()
-	head.custom_minimum_size.y = 26
+	# header strip
+	header = PanelContainer.new()
+	header.name = "Header"
+	header.theme_type_variation = "HeaderPanel"
+	header.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	inner.add_child(header)
+	var head := UiStyle.hbox(UiStyle.SP_3)
 	head.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	inner.add_child(head)
-	head.add_child(UiStyle.expander())
-	header_right = UiStyle.hbox(10)
+	header.add_child(head)
+	_title_label = UiStyle.label(title, UiStyle.TITLE, UiStyle.INK, "head")
+	_title_label.name = "Title"
+	_title_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_title_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_title_label.text_overrun_behavior = TextServer.OVERRUN_NO_TRIMMING
+	head.add_child(_title_label)
+	header_right = UiStyle.hbox(UiStyle.SP_2)
+	header_right.alignment = BoxContainer.ALIGNMENT_END
+	header_right.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	head.add_child(header_right)
-	body = UiStyle.vbox(12)
-	body.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	inner.add_child(body)
-	# Close button. It overlaps the card's top edge, and Controls are hit-tested in tree order (z_index only changes
-	# drawing), so it must come AFTER the card in the tree or the card swallows its clicks (playtest P11). A Node2D
-	# holder keeps it out of this VBox's layout while still following the window's position and pop-in scale.
 	if _show_close:
-		_close_holder = Node2D.new()
-		_close_holder.name = "CloseHolder"
-		_close_holder.z_index = 3
-		add_child(_close_holder)
 		_close = UiStyle.button("×", "CloseButton")
 		_close.name = "CloseButton"
-		_close.custom_minimum_size = Vector2(46, 46)
-		_close.size = Vector2(46, 46)
+		_close.custom_minimum_size = Vector2(32, 32)
+		_close.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		_close.tooltip_text = "Close (Esc)"
 		_close.focus_mode = Control.FOCUS_NONE
 		_close.set_meta("no_juice", true)
 		_close.pressed.connect(func():
 			UiStyle.sfx("ui_click")
 			close_requested.emit())
-		_close_holder.add_child(_close)
-		resized.connect(_place_close)
-		_place_close()
-
-func _place_close() -> void:
-	if _close_holder: _close_holder.position = Vector2(size.x - 68.0, 14.0)
+		head.add_child(_close)
+	body = UiStyle.vbox(UiStyle.SP_3)
+	body.name = "Body"
+	body.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	inner.add_child(body)
 
 func close_button() -> Button:
 	return _close
+
+## Hides the header strip (windows that draw their own top, e.g. the character screen's name plate).
+func set_header_visible(v: bool) -> void:
+	header.visible = v

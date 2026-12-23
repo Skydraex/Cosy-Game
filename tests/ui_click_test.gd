@@ -284,9 +284,9 @@ static func run(tree: SceneTree) -> void:
 	await tree.process_frame
 	check(got[0], "UiWindow: X emits close_requested from a real click (centre)")
 	got[0] = false
-	click_at(root, w.close_button().get_global_rect().position + Vector2(23, 40))
+	click_at(root, w.close_button().get_global_rect().position + Vector2(5, 5))
 	await tree.process_frame
-	check(got[0], "UiWindow: X works on the part that overlaps the card")
+	check(got[0], "UiWindow: X works near its corner (header row, nothing on top of it)")
 	layer.queue_free()
 	print("[ui_click] pass=%d fail=%d" % [passes, fails])
 

@@ -9,23 +9,26 @@ var _name_tw: Tween
 var _last_id := "~"
 
 func _ready() -> void:
-	add_theme_constant_override("separation", 6)
+	add_theme_constant_override("separation", UiStyle.SP_1)
 	alignment = BoxContainer.ALIGNMENT_END
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_name = UiStyle.label("", 22, Color.WHITE, "bold")
-	UiStyle.outlined(_name, UiStyle.WOOD_DARK, 8)
+	_name = UiStyle.label("", UiStyle.BODY, Color("fffaf0"), "bold")
+	UiStyle.outlined(_name, UiStyle.WOOD_DARK, 3)
 	_name.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_name.modulate.a = 0.0
 	add_child(_name)
 	var p := PanelContainer.new()
-	p.add_theme_stylebox_override("panel", UiStyle.hud_box(0.9, 24))
+	var sb := UiStyle.hud_box(0.9, UiStyle.R_MD)
+	sb.set_content_margin_all(UiStyle.SP_1 + 2)
+	p.add_theme_stylebox_override("panel", sb)
 	p.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	add_child(p)
-	var h := UiStyle.hbox(8)
+	var h := UiStyle.hbox(UiStyle.SP_1)
 	p.add_child(h)
 	for i in Inventory.HOTBAR:
-		var s := UiSlot.new("bag", i, 74)
+		var s := UiSlot.new("bag", i, UiStyle.SLOT)
 		s.hotkey = str(i + 1)
+		s.set_meta("tip_source", "hotbar")
 		s.clicked.connect(_on_click)
 		s.dropped_on.connect(_on_drop)
 		s.focus_mode = Control.FOCUS_NONE

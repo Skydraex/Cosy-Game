@@ -1,6 +1,6 @@
 class_name UiSlot
 extends Button
-## One item slot (bag, hotbar, chest, shop). Draws a rounded cream tile, the item icon (or fallback),
+## One item slot (bag, hotbar, chest, shop, character-screen tools). Draws a crisp cream tile (4 px radius), the item icon (or fallback),
 ## a stack count, an optional hotkey number and selection glow. Supports drag & drop between slots.
 ## Owner listens to: clicked(slot, mouse_button), dropped_on(slot, from_source, from_index).
 
@@ -46,8 +46,8 @@ func _init(p_source: String = "bag", p_index: int = -1, p_size: float = 72.0) ->
 	mouse_exited.connect(func(): queue_redraw())
 
 func _layout() -> void:
-	var pad := size.x * 0.16
-	_icon.position = Vector2(pad, pad * 0.8)
+	var pad := roundf(size.x * 0.14)
+	_icon.position = Vector2(pad, pad)
 	_icon.size = size - Vector2(pad * 2, pad * 2)
 	pivot_offset = size * 0.5
 
@@ -72,17 +72,20 @@ func _tooltip(it: Dictionary) -> String:
 
 func _make_custom_tooltip(_for_text: String) -> Object:
 	if item_id == "": return null
-	return UiItemTooltip.make(item_id, qty, source)
+	if has_meta("owned") and not bool(get_meta("owned")): return null   # character screen: tool kind not owned yet
+	return UiItemTooltip.make(item_id, qty, String(get_meta("tip_source", source)))
+
+## Gained-item feedback: a brief flash of the frame (no scaling: a slot never grows into its neighbours, P41).
+var _flash := 0.0
 
 func bump() -> void:
-	var tw := create_tween().set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-	scale = Vector2(1.12, 1.12)
-	tw.tween_property(self, "scale", Vector2.ONE, 0.25)
+	_flash = 1.0
+	var tw := create_tween()
+	tw.tween_property(self, "_flash", 0.0, 0.35)
+	tw.parallel().tween_method(func(_v): queue_redraw(), 0.0, 1.0, 0.35)
 
 func _animate_select() -> void:
-	if not is_inside_tree(): return
-	var tw := create_tween().set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-	tw.tween_property(self, "scale", Vector2(1.08, 1.08) if selected else Vector2.ONE, 0.18)
+	queue_redraw()
 
 func _on_gui_input(e: InputEvent) -> void:
 	if e is InputEventMouseButton and e.pressed:
@@ -95,37 +98,35 @@ func _pressed() -> void:
 
 func _draw() -> void:
 	var r := Rect2(Vector2.ZERO, size)
-	if selected:
-		var glow := StyleBoxFlat.new()
-		glow.bg_color = Color(0, 0, 0, 0)
-		glow.draw_center = false
-		glow.set_corner_radius_all(18)
-		glow.border_color = UiStyle.GOLD
-		glow.set_border_width_all(4)
-		glow.set_expand_margin_all(3)
-		glow.shadow_color = Color(UiStyle.GOLD, 0.45)
-		glow.shadow_size = 8
-		draw_style_box(glow, r)
+	if selected or _flash > 0.01:
+		var ring := StyleBoxFlat.new()
+		ring.draw_center = false
+		ring.set_corner_radius_all(UiStyle.R_SM)
+		ring.border_color = Color(UiStyle.GOLD_DARK, 1.0 if selected else _flash)
+		ring.set_border_width_all(2)
+		ring.anti_aliasing_size = 0.6
+		draw_style_box(ring, r)
+		if selected:
+			draw_rect(Rect2(r.position + Vector2(3, 3), r.size - Vector2(6, 6)), Color(UiStyle.GOLD, 0.10))
 	if qty > 1 or (qty == 1 and item_id != "" and int(ItemDB.get_item(item_id).get("stack", 99)) > 1 and source != "shop"):
 		var f := UiStyle.font("bold")
-		var fs := int(size.y * 0.25)
+		var fs := clampi(int(size.y * 0.22), 11, 16)
 		var t := str(qty)
 		var tw := f.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
-		var p := Vector2(size.x - tw - size.x * 0.1, size.y - size.y * 0.1)
-		draw_string_outline(f, p, t, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, 6, UiStyle.WOOD_DARK)
-		draw_string(f, p, t, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color.WHITE)
+		var p := Vector2(size.x - tw - 4.0, size.y - 4.0)
+		draw_string_outline(f, p, t, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, 3, Color(UiStyle.WOOD_DARK.darkened(0.3), 0.9))
+		draw_string(f, p, t, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color("fffaf0"))
 	if hotkey != "":
 		var f2 := UiStyle.font("bold")
-		var fs2 := int(size.y * 0.2)
-		var p2 := Vector2(size.x * 0.11, size.y * 0.27)
-		draw_string_outline(f2, p2, hotkey, HORIZONTAL_ALIGNMENT_LEFT, -1, fs2, 5, Color(1, 1, 1, 0.9))
-		draw_string(f2, p2, hotkey, HORIZONTAL_ALIGNMENT_LEFT, -1, fs2, UiStyle.INK_SOFT)
+		var fs2 := clampi(int(size.y * 0.18), 10, 13)
+		var p2 := Vector2(4.0, 3.0 + fs2 * 0.8)
+		draw_string(f2, p2, hotkey, HORIZONTAL_ALIGNMENT_LEFT, -1, fs2, Color(UiStyle.INK_SOFT, 0.85))
 	if locked:
-		var lc := Vector2(size.x * 0.2, size.y * 0.78)
-		var u := size.x / 80.0
-		draw_circle(lc, 12 * u, UiStyle.BERRY)
-		draw_arc(lc + Vector2(0, -5) * u, 4.5 * u, PI, TAU, 12, Color.WHITE, 2.2 * u, true)
-		draw_rect(Rect2(lc + Vector2(-6, -4) * u, Vector2(12, 9) * u), Color.WHITE)
+		var u := size.x / 64.0
+		var lc := Vector2(11, size.y - 12) * Vector2(u, 1.0)
+		draw_rect(Rect2(lc + Vector2(-8, -8) * u, Vector2(16, 16) * u), UiStyle.BERRY_DARK)
+		draw_arc(lc + Vector2(0, -3) * u, 3.5 * u, PI, TAU, 10, Color("fffaf0"), 1.6 * u, true)
+		draw_rect(Rect2(lc + Vector2(-4.5, -3) * u, Vector2(9, 7) * u), Color("fffaf0"))
 	if show_price > 0:
 		var f3 := UiStyle.font("bold")
 		var fs3 := int(size.y * 0.2)
@@ -133,8 +134,8 @@ func _draw() -> void:
 		var w3 := f3.get_string_size(t3, HORIZONTAL_ALIGNMENT_LEFT, -1, fs3).x
 		var p3 := Vector2((size.x - w3) * 0.5 + 6, size.y - 6)
 		draw_circle(Vector2(p3.x - 9, p3.y - fs3 * 0.35), fs3 * 0.38, UiStyle.GOLD)
-		draw_string_outline(f3, p3, t3, HORIZONTAL_ALIGNMENT_LEFT, -1, fs3, 5, UiStyle.WOOD_DARK)
-		draw_string(f3, p3, t3, HORIZONTAL_ALIGNMENT_LEFT, -1, fs3, Color.WHITE)
+		draw_string_outline(f3, p3, t3, HORIZONTAL_ALIGNMENT_LEFT, -1, fs3, 3, Color(UiStyle.WOOD_DARK.darkened(0.3), 0.9))
+		draw_string(f3, p3, t3, HORIZONTAL_ALIGNMENT_LEFT, -1, fs3, Color("fffaf0"))
 
 # ------------------------------------------------------------------ drag & drop
 func _get_drag_data(_at: Vector2) -> Variant:

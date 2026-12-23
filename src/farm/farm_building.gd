@@ -220,6 +220,8 @@ func get_interact_text(player) -> String:
 			return "Cook" if farm.can(plot_id, who, "stations") else ""
 		"sit":
 			return "Sit"
+		"wardrobe":   # UI v18 (SPEC v18): home wardrobe furniture, outfits are built and saved here
+			return "Open Wardrobe"
 		"well":
 			return "Refill Watering Can" if farm.water_capacity() != 0 and farm.can(plot_id, who, "stations") else ""
 	return ""
@@ -239,6 +241,8 @@ func interact(player) -> void:
 			else:
 				farm.open_chest_uid = uid
 				Events.open_panel.emit("chest", {"chest_uid": uid, "plot_id": plot_id})
+		"wardrobe":   # UI v18
+			Events.open_panel.emit("wardrobe", {"from": "home"})
 		"workbench":
 			Events.open_panel.emit("crafting", {"station": "workbench"})
 		"cooking":

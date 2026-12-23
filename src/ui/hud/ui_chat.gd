@@ -19,7 +19,7 @@ func _ready() -> void:
 	add_theme_constant_override("separation", 6)
 	alignment = BoxContainer.ALIGNMENT_END
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
-	custom_minimum_size = Vector2(370, 0)
+	custom_minimum_size = Vector2(240, 0)   # P41: the HUD layout gives the chat its column's width
 	_bg = PanelContainer.new()
 	_bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_bg.add_theme_stylebox_override("panel", UiStyle.box(Color(0.2, 0.13, 0.08, 0.0), 14, Color.TRANSPARENT, 0, 0, 10))
@@ -44,14 +44,14 @@ func add_line(from_name: String, text: String) -> void:
 	l.scroll_active = false
 	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	l.custom_minimum_size.x = 350
+	l.size_flags_horizontal = Control.SIZE_FILL   # P41: width comes from the HUD's left column (no fixed 350 px)
 	l.add_theme_font_override("normal_font", UiStyle.font("text"))
 	l.add_theme_font_override("bold_font", UiStyle.font("bold"))
 	l.add_theme_font_size_override("normal_font_size", 17)
 	l.add_theme_font_size_override("bold_font_size", 17)
 	l.add_theme_color_override("default_color", Color.WHITE)
 	l.add_theme_color_override("font_outline_color", Color(0.25, 0.15, 0.08, 0.95))
-	l.add_theme_constant_override("outline_size", 6)
+	l.add_theme_constant_override("outline_size", 3)   # P41 professional pass: thin outline
 	var col := _name_color(from_name).to_html(false)
 	l.text = "[b][color=#%s]%s[/color][/b]  %s" % [col, _esc(from_name), _esc(text)]
 	_log.add_child(l)

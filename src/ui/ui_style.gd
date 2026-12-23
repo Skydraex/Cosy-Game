@@ -3,30 +3,69 @@ extends RefCounted
 ## Shared palette, StyleBox factories and small widget helpers for every Hearthvale screen.
 ## The global Theme (theme/hearthvale_theme.tres) is generated from these values by
 ## theme/theme_builder.gd — keep them in one place so the whole UI stays cohesive.
+##
+## v0.2.2 professional pass (owner P41, SPEC v18): warm and cozy, but crisp and grown-up.
+##   corners  R_SM 4 px (slots, chips, inputs) / R_MD 6 px (buttons, cards, windows); nothing pill-shaped.
+##            box() clamps any radius a caller passes onto this scale, so every team's UI follows it.
+##   borders  1 px hairlines (LINE) on cards and insets, 2 px frames on windows and selection.
+##   spacing  4 / 8 px grid: SP_1..SP_6 = 4, 8, 12, 16, 24, 32.
+##   type     Bitter (serif) for titles and headers, Source Sans 3 for body and captions.
+##            TITLE 26, HEADER 20, BODY 17, SMALL 15, CAPTION 13 (label() snaps any size onto this scale).
+##   shadows  restrained: windows 10 px at 20 % alpha, HUD widgets 3 px.
+##   icons    ICON_SM 20, ICON_MD 28, ICON_LG 40; item slots SLOT 64 (HUD) / SLOT_PANEL 60.
 
 # ------------------------------------------------------------------ palette
-const CREAM := Color("fff7e8")
-const CREAM_2 := Color("f6ead3")       # inset / slot background
-const CREAM_3 := Color("ead8b8")       # borders on cream
-const PARCHMENT := Color("fdf0d5")
-const WOOD := Color("9a6a43")
-const WOOD_DARK := Color("6b4529")
-const WOOD_LIGHT := Color("c4925f")
-const INK := Color("4a3426")           # main text
-const INK_SOFT := Color("7d6450")      # secondary text
-const LEAF := Color("72b04f")
-const LEAF_DARK := Color("4f8a37")
-const LEAF_LIGHT := Color("94c973")
-const GOLD := Color("f3bb45")
-const GOLD_DARK := Color("c98b1c")
-const SKY := Color("6fb6dc")
-const SKY_DARK := Color("3f88b4")
-const BERRY := Color("e2725b")
-const BERRY_DARK := Color("b44c38")
-const PLUM := Color("9a78c9")
-const SHADOW := Color(0.24, 0.14, 0.06, 0.28)
-const DIM := Color(0.16, 0.11, 0.07, 0.45)
+const CREAM := Color("fbf4e6")
+const CREAM_2 := Color("f3e7d0")       # inset / slot background
+const CREAM_3 := Color("e2cfae")       # borders on cream
+const PARCHMENT := Color("f8eedb")
+const WOOD := Color("8f6440")
+const WOOD_DARK := Color("5e3f27")
+const WOOD_LIGHT := Color("b98a5c")
+const INK := Color("3f2d21")           # main text
+const INK_SOFT := Color("74604f")      # secondary text
+const LEAF := Color("5f9a42")
+const LEAF_DARK := Color("467a2f")
+const LEAF_LIGHT := Color("8dbd6c")
+const GOLD := Color("e2a93b")
+const GOLD_DARK := Color("a8771c")
+const SKY := Color("5f9fc8")
+const SKY_DARK := Color("3a7aa6")
+const BERRY := Color("c9604b")
+const BERRY_DARK := Color("9c4433")
+const PLUM := Color("8a6bb8")
+const LINE := Color("dcc7a3")          # 1 px hairline on cream
+const LINE_SOFT := Color("e9dcc3")
+const HEADER_BG := Color("f1e4c9")     # window header strip
+const SHADOW := Color(0.20, 0.12, 0.05, 0.20)
+const DIM := Color(0.12, 0.08, 0.05, 0.50)
 
+# spacing grid (4 / 8)
+const SP_1 := 4
+const SP_2 := 8
+const SP_3 := 12
+const SP_4 := 16
+const SP_5 := 24
+const SP_6 := 32
+# corner radii
+const R_SM := 4
+const R_MD := 6
+# type scale
+const TITLE := 26
+const HEADER := 20
+const BODY := 17
+const SMALL := 15
+const CAPTION := 13
+# icon sizes
+const ICON_SM := 20
+const ICON_MD := 28
+const ICON_LG := 40
+const SLOT := 64
+const SLOT_PANEL := 60
+
+const FONT_SERIF := "res://src/ui/fonts/bitter-variable.ttf"          # SIL OFL 1.1 (OFL-Bitter.txt)
+const FONT_SANS := "res://src/ui/fonts/source-sans-3-variable.ttf"    # SIL OFL 1.1 (OFL-SourceSans3.txt)
+# legacy files (kept for any code that loads them by path)
 const FONT_HEAD := "res://src/ui/fonts/fredoka-latin-600-normal.woff2"
 const FONT_HEAD_EXT := "res://src/ui/fonts/fredoka-latin-ext-600-normal.woff2"
 const FONT_BOLD := "res://src/ui/fonts/fredoka-latin-700-normal.woff2"
@@ -35,6 +74,11 @@ const FONT_BODY := "res://src/ui/fonts/fredoka-latin-500-normal.woff2"
 const FONT_BODY_EXT := "res://src/ui/fonts/fredoka-latin-ext-500-normal.woff2"
 const FONT_TEXT := "res://src/ui/fonts/nunito-latin-700-normal.woff2"
 const FONT_TEXT_EXT := "res://src/ui/fonts/nunito-latin-ext-700-normal.woff2"
+## kind -> [file, weight]
+const FONT_KINDS := {
+	"head": [FONT_SERIF, 640], "title": [FONT_SERIF, 700],
+	"bold": [FONT_SANS, 700], "body": [FONT_SANS, 600], "text": [FONT_SANS, 500],
+}
 
 const SKILL_COLORS := {
 	"woodcutting": Color("b9804a"), "mining": Color("8d97a8"), "foraging": Color("8cc063"),
@@ -64,59 +108,92 @@ static var _font_cache := {}
 # ------------------------------------------------------------------ fonts
 static func font(kind: String = "body") -> Font:
 	if _font_cache.has(kind): return _font_cache[kind]
-	var pair: Array = {"head": [FONT_HEAD, FONT_HEAD_EXT], "bold": [FONT_BOLD, FONT_BOLD_EXT],
-		"body": [FONT_BODY, FONT_BODY_EXT], "text": [FONT_TEXT, FONT_TEXT_EXT]}.get(kind, [FONT_BODY, FONT_BODY_EXT])
+	var spec: Array = FONT_KINDS.get(kind, FONT_KINDS["body"])
 	var fv := FontVariation.new()
-	if ResourceLoader.exists(pair[0]):
-		fv.base_font = load(pair[0])
-		if ResourceLoader.exists(pair[1]):
-			fv.fallbacks = [load(pair[1])]
+	var path: String = spec[0]
+	var base: Font = null
+	if ResourceLoader.exists(path):
+		base = load(path)
+	if base == null:
+		# fonts not imported yet (fresh checkout before --import): fall back to the old bundled files
+		var old: String = {"head": FONT_HEAD, "title": FONT_HEAD, "bold": FONT_BOLD, "body": FONT_BODY}.get(kind, FONT_TEXT)
+		if ResourceLoader.exists(old): base = load(old)
+	if base:
+		fv.base_font = base
+		fv.variation_opentype = {TextServerManager.get_primary_interface().name_to_tag("weight"): int(spec[1])}
 	_font_cache[kind] = fv
 	return fv
 
+## Snaps any font size onto the type scale (callers across teams pass many sizes).
+static func type_size(s: int) -> int:
+	if s >= 40: return s            # display sizes (title logo, big numbers) stay as asked
+	if s >= 34: return 32
+	if s >= 25: return TITLE
+	if s >= 20: return HEADER
+	if s >= 17: return BODY
+	if s >= 15: return SMALL
+	return maxi(12, CAPTION if s >= 13 else s)
+
+## Snaps a corner radius onto the restrained scale (4 / 6 px). 0-3 stay as given.
+static func corner(r: int) -> int:
+	if r <= 3: return r
+	if r <= 9: return R_SM
+	return R_MD
+
 # ------------------------------------------------------------------ styleboxes
-static func box(bg: Color, radius: int = 16, border: Color = Color.TRANSPARENT, border_w: int = 0,
+static func box(bg: Color, radius: int = R_MD, border: Color = Color.TRANSPARENT, border_w: int = 0,
 		shadow: int = 0, pad: int = 12) -> StyleBoxFlat:
 	var s := StyleBoxFlat.new()
 	s.bg_color = bg
-	s.set_corner_radius_all(radius)
-	s.corner_detail = 10
+	s.set_corner_radius_all(corner(radius))
+	s.corner_detail = 5
 	s.anti_aliasing = true
+	s.anti_aliasing_size = 0.6
 	if border_w > 0:
 		s.border_color = border
-		s.set_border_width_all(border_w)
+		s.set_border_width_all(mini(border_w, 2))
 	if shadow > 0:
+		var sh := mini(shadow, 6)
 		s.shadow_color = SHADOW
-		s.shadow_size = shadow
-		s.shadow_offset = Vector2(0, shadow * 0.45)
-	s.set_content_margin_all(pad)
+		s.shadow_size = sh
+		s.shadow_offset = Vector2(0, ceili(sh * 0.5))
+	s.set_content_margin_all(_grid(pad))
 	return s
 
-## A chunky "pressable" box: lighter face with a darker bottom lip.
-static func lip_box(face: Color, lip: Color, radius: int = 14, lip_h: int = 5, pad_h: int = 22, pad_v: int = 10) -> StyleBoxFlat:
+## Rounds a padding onto the 4 px grid.
+static func _grid(v: float) -> int:
+	return int(roundf(v / 4.0) * 4.0) if v >= 3.0 else int(v)
+
+## Button face: flat fill, 1 px border in the darker tone and a 2 px base line (a crisp hint of depth, no chunky lip).
+static func lip_box(face: Color, lip: Color, radius: int = R_MD, lip_h: int = 2, pad_h: int = 16, pad_v: int = 8) -> StyleBoxFlat:
 	var s := box(face, radius)
 	s.border_color = lip
-	s.border_width_bottom = lip_h
-	s.content_margin_left = pad_h
-	s.content_margin_right = pad_h
-	s.content_margin_top = pad_v
-	s.content_margin_bottom = pad_v + lip_h * 0.5
-	s.shadow_color = Color(SHADOW, 0.18)
-	s.shadow_size = 3
-	s.shadow_offset = Vector2(0, 2)
+	s.set_border_width_all(1)
+	s.border_width_bottom = clampi(lip_h, 1, 2)
+	s.content_margin_left = _grid(mini(pad_h, 20))
+	s.content_margin_right = _grid(mini(pad_h, 20))
+	s.content_margin_top = _grid(mini(pad_v, 10))
+	s.content_margin_bottom = _grid(mini(pad_v, 10))
 	return s
 
+## Window card: cream, 2 px warm-wood frame, small radius, one restrained shadow.
 static func window_box() -> StyleBoxFlat:
-	var s := box(CREAM, 26, WOOD_LIGHT, 0, 22, 22)
-	s.border_color = Color("f1dfbf")
-	s.set_border_width_all(4)
-	s.border_width_bottom = 8
+	var s := box(CREAM, R_MD, WOOD_LIGHT, 2, 0, SP_5)
+	s.border_color = Color("a77d54")
+	s.shadow_color = Color(0.12, 0.07, 0.03, 0.22)
+	s.shadow_size = 10
+	s.shadow_offset = Vector2(0, 4)
+	s.content_margin_top = SP_4
 	return s
 
-static func hud_box(alpha: float = 0.93, radius: int = 18) -> StyleBoxFlat:
-	var s := box(Color(CREAM, alpha), radius, Color(CREAM_3, alpha), 0, 8, 10)
-	s.border_color = Color("ecd9b6")
-	s.border_width_bottom = 4
+## HUD widget background: translucent cream, 1 px hairline, tiny shadow.
+static func hud_box(alpha: float = 0.93, radius: int = R_MD) -> StyleBoxFlat:
+	var s := box(Color(CREAM, alpha), radius, Color(LINE, alpha), 1, 0, SP_2)
+	s.shadow_color = Color(0.10, 0.06, 0.02, 0.14 * alpha)
+	s.shadow_size = 3
+	s.shadow_offset = Vector2(0, 1)
+	s.content_margin_left = SP_3
+	s.content_margin_right = SP_3
 	return s
 
 # ------------------------------------------------------------------ widgets
@@ -124,13 +201,17 @@ static func label(text: String, size: int = 20, color: Color = INK, kind: String
 	var l := Label.new()
 	l.text = text
 	l.add_theme_font_override("font", font(kind))
-	l.add_theme_font_size_override("font_size", size)
+	l.add_theme_font_size_override("font_size", type_size(size))
 	l.add_theme_color_override("font_color", color)
 	return l
 
-static func outlined(l: Label, outline: Color = WOOD_DARK, w: int = 6) -> Label:
-	l.add_theme_color_override("font_outline_color", outline)
-	l.add_theme_constant_override("outline_size", w)
+## Light text on the 3D world: a thin dark outline plus a soft drop shadow (no thick sticker outline).
+static func outlined(l: Label, outline: Color = WOOD_DARK, w: int = 4) -> Label:
+	l.add_theme_color_override("font_outline_color", Color(outline.darkened(0.25), 0.9))
+	l.add_theme_constant_override("outline_size", clampi(w, 2, 4))
+	l.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.35))
+	l.add_theme_constant_override("shadow_offset_x", 0)
+	l.add_theme_constant_override("shadow_offset_y", 1)
 	return l
 
 static func button(text: String, variation: String = "", min_w: float = 0.0) -> Button:
@@ -154,14 +235,14 @@ static func expander() -> Control:
 	c.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	return c
 
-static func hbox(sep: int = 10) -> HBoxContainer:
+static func hbox(sep: int = SP_2) -> HBoxContainer:
 	var h := HBoxContainer.new()
-	h.add_theme_constant_override("separation", sep)
+	h.add_theme_constant_override("separation", _grid(sep))
 	return h
 
-static func vbox(sep: int = 10) -> VBoxContainer:
+static func vbox(sep: int = SP_2) -> VBoxContainer:
 	var v := VBoxContainer.new()
-	v.add_theme_constant_override("separation", sep)
+	v.add_theme_constant_override("separation", _grid(sep))
 	return v
 
 static func panel(style: StyleBox) -> PanelContainer:
@@ -175,13 +256,16 @@ static func margin(all: int) -> MarginContainer:
 		m.add_theme_constant_override("margin_" + side, all)
 	return m
 
-static func key_cap(key: String, size: int = 18) -> PanelContainer:
+static func key_cap(key: String, size: int = 15) -> PanelContainer:
 	var p := PanelContainer.new()
 	p.theme_type_variation = "KeyCap"
-	var l := label(key, size, INK, "bold")
+	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var l := label(key, mini(size, 15), INK, "bold")
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	p.add_child(l)
-	p.custom_minimum_size = Vector2(size * 1.7, 0)
+	p.custom_minimum_size = Vector2(24, 24)
 	return p
 
 static func skill_color(skill: String) -> Color:
@@ -218,7 +302,7 @@ static func sfx(name: String) -> void:
 			return
 
 ## Hover/press scale tween + click sound. Safe to call more than once per button.
-static func juice(b: BaseButton, scale_to: float = 1.05) -> void:
+static func juice(b: BaseButton, scale_to: float = 1.02) -> void:
 	if b.has_meta("_juiced") or b.has_meta("no_juice"): return
 	b.set_meta("_juiced", true)
 	b.resized.connect(_center_pivot.bind(b))
@@ -247,28 +331,30 @@ static func _tween_scale(b: Control, s: float, t: float) -> void:
 	if b.has_meta("_scale_tw"):
 		var old = b.get_meta("_scale_tw")
 		if old is Tween and old.is_valid(): old.kill()
-	var tw := b.create_tween().set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-	tw.tween_property(b, "scale", Vector2(s, s), t)
+	# professional pass: hover lifts by at most 2 %, no springy overshoot (and never grows into a neighbour)
+	s = clampf(s, 0.97, 1.02)
+	var tw := b.create_tween().set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	tw.tween_property(b, "scale", Vector2(s, s), minf(t, 0.12))
 	b.set_meta("_scale_tw", tw)
 
 ## Call from a root's get_tree().node_added handler: juices new buttons under `root`.
 static func maybe_juice(root: Node, n: Node) -> void:
 	if n is BaseButton and is_instance_valid(root) and root.is_ancestor_of(n):
 		var b: BaseButton = n
-		_juice_later.call_deferred(weakref(b), 1.04 if b.custom_minimum_size.x > 260 else 1.06)
+		_juice_later.call_deferred(weakref(b), 1.01 if b.custom_minimum_size.x > 260 else 1.02)
 
 static func _juice_later(ref: WeakRef, s: float) -> void:
 	var b = ref.get_ref()
 	if b != null and is_instance_valid(b) and b is BaseButton: juice(b, s)
 
 ## Pop-in: fade + scale from 0.9.
-static func pop_in(c: Control, t: float = 0.22, from: float = 0.92) -> void:
+static func pop_in(c: Control, t: float = 0.16, from: float = 0.98) -> void:
 	c.pivot_offset = c.size * 0.5
 	c.modulate.a = 0.0
-	c.scale = Vector2(from, from)
-	var tw := c.create_tween().set_parallel().set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-	tw.tween_property(c, "modulate:a", 1.0, t * 0.7)
-	tw.tween_property(c, "scale", Vector2.ONE, t)
+	c.scale = Vector2(maxf(from, 0.97), maxf(from, 0.97))
+	var tw := c.create_tween().set_parallel().set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	tw.tween_property(c, "modulate:a", 1.0, minf(t, 0.16))
+	tw.tween_property(c, "scale", Vector2.ONE, minf(t, 0.16))
 
 static func first_focusable(root: Node) -> Control:
 	for c in root.find_children("*", "Control", true, false):
@@ -278,7 +364,7 @@ static func first_focusable(root: Node) -> Control:
 
 static func juice_all(root: Node) -> void:
 	for c in root.find_children("*", "BaseButton", true, false):
-		juice(c, 1.04 if c.custom_minimum_size.x > 260 else 1.06)
+		juice(c, 1.01 if c.custom_minimum_size.x > 260 else 1.02)
 
 ## Removes and frees all children immediately (so fresh children can be queried right away).
 static func clear(n: Node) -> void:
@@ -302,12 +388,12 @@ static func requirement_text(item: Dictionary) -> String:
 	return "Requires %s %d" % [Skills.SKILLS[r.skill].name, r.level]
 
 ## Small rounded badge: "Requires Mining 6" (berry when unmet, leaf when met).
-static func req_badge(text: String, met: bool, size: int = 14) -> PanelContainer:
+static func req_badge(text: String, met: bool, size: int = CAPTION) -> PanelContainer:
 	var col := LEAF_DARK if met else BERRY
-	var p := panel(box(Color(col, 0.14), 10, Color(col, 0.6), 2, 0, 3))
+	var p := panel(box(Color(col, 0.12), R_SM, Color(col, 0.55), 1, 0, 2))
 	var st: StyleBoxFlat = p.get_theme_stylebox("panel")
-	st.content_margin_left = 8
-	st.content_margin_right = 8
+	st.content_margin_left = SP_2
+	st.content_margin_right = SP_2
 	var l := label(text, size, col.darkened(0.15), "bold")
 	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	p.add_child(l)
@@ -322,10 +408,10 @@ static func window(title: String, show_close := true, min_size := Vector2.ZERO) 
 
 ## Cream card panel (rounded, soft shadow) — the standard content card.
 static func card(pad: int = 14) -> PanelContainer:
-	return panel(box(Color("fffbf2"), 18, Color("efdfc2"), 2, 4, pad))
+	return panel(box(Color("fffaf0"), R_MD, LINE, 1, 0, pad))
 
 ## Translucent cream HUD panel for on-screen widgets (trackers, banners).
-static func hud_panel(alpha: float = 0.93, radius: int = 18) -> PanelContainer:
+static func hud_panel(alpha: float = 0.93, radius: int = R_MD) -> PanelContainer:
 	return panel(hud_box(alpha, radius))
 
 ## Inset (sunken) panel for lists and grids.
@@ -335,22 +421,20 @@ static func inset() -> PanelContainer:
 	return p
 
 ## Wood ribbon label (titles on banners).
-static func ribbon(text: String, size: int = 26) -> PanelContainer:
+static func ribbon(text: String, size: int = HEADER) -> PanelContainer:
 	var p := PanelContainer.new()
 	p.theme_type_variation = "RibbonPanel"
-	var l := outlined(label(text, size, CREAM, "head"), WOOD_DARK, 4)
+	var l := label(text, size, CREAM, "head")
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	p.add_child(l)
 	return p
 
 ## Themed progress bar in any colour.
-static func progress(color: Color = LEAF, height: int = 14) -> ProgressBar:
+static func progress(color: Color = LEAF, height: int = 8) -> ProgressBar:
 	var b := ProgressBar.new()
 	b.show_percentage = false
-	b.custom_minimum_size = Vector2(0, height)
-	var fill := box(color, height / 2, Color.TRANSPARENT, 0, 0, 0)
-	fill.border_color = Color(1, 1, 1, 0.3)
-	fill.border_width_top = 2
+	b.custom_minimum_size = Vector2(0, mini(height, 10))
+	var fill := box(color, 2, Color.TRANSPARENT, 0, 0, 0)
 	b.add_theme_stylebox_override("fill", fill)
-	b.add_theme_stylebox_override("background", box(Color("e9d8b8"), height / 2, Color.TRANSPARENT, 0, 0, 0))
+	b.add_theme_stylebox_override("background", box(Color("e6d6b8"), 2, Color(LINE.darkened(0.08), 0.8), 1, 0, 0))
 	return b

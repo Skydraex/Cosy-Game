@@ -60,11 +60,11 @@ func toast(text: String, kind: String = "info") -> void:
 			return
 	var col: Color = {"good": UiStyle.LEAF, "warn": UiStyle.BERRY, "info": UiStyle.SKY}.get(kind, UiStyle.SKY)
 	var p := PanelContainer.new()
-	var sb := UiStyle.hud_box(0.96, 30)
-	sb.content_margin_left = 10
-	sb.content_margin_right = 22
-	sb.content_margin_top = 8
-	sb.content_margin_bottom = 10
+	var sb := UiStyle.hud_box(0.96)
+	sb.content_margin_left = UiStyle.SP_2
+	sb.content_margin_right = UiStyle.SP_4
+	sb.content_margin_top = UiStyle.SP_2
+	sb.content_margin_bottom = UiStyle.SP_2
 	p.add_theme_stylebox_override("panel", sb)
 	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	p.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
@@ -75,11 +75,16 @@ func toast(text: String, kind: String = "info") -> void:
 	var badge := UiToastBadge.new()
 	badge.kind = kind
 	badge.color = col
-	badge.custom_minimum_size = Vector2(30, 30)
+	badge.custom_minimum_size = Vector2(UiStyle.ICON_SM + 4, UiStyle.ICON_SM + 4)
 	badge.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	h.add_child(badge)
-	var l := UiStyle.label(text, 19, UiStyle.INK, "body")
+	var l := UiStyle.label(text, UiStyle.BODY, UiStyle.INK, "body")
 	l.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	# long toasts wrap inside the top-centre column instead of running under the clock / roster (P41)
+	var tw_px := UiStyle.font("body").get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, UiStyle.BODY).x
+	if tw_px > 520.0:
+		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		l.custom_minimum_size.x = 520
 	h.add_child(l)
 	_toasts.add_child(p)
 	while _toasts.get_child_count() > 4:
@@ -118,7 +123,7 @@ func item_gained(item_id: String, qty: int) -> void:
 	var h := UiStyle.hbox(8)
 	p.add_child(h)
 	var ic := UiItemIcon.new(item_id)
-	ic.custom_minimum_size = Vector2(40, 40)
+	ic.custom_minimum_size = Vector2(UiStyle.ICON_MD + 4, UiStyle.ICON_MD + 4)
 	h.add_child(ic)
 	var l := UiStyle.label("+%d  %s" % [qty, ItemDB.display_name(item_id)], 19, UiStyle.INK, "head")
 	l.size_flags_vertical = Control.SIZE_SHRINK_CENTER
@@ -153,13 +158,13 @@ func xp_gained(skill: String, amount: int, total: int) -> void:
 	sb.content_margin_right = 16
 	p.add_theme_stylebox_override("panel", sb)
 	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	p.custom_minimum_size.x = 320
+	p.custom_minimum_size.x = 280     # fits the HUD's right column at 1280x720 logical (P41)
 	p.size_flags_horizontal = Control.SIZE_SHRINK_END
 	var h := UiStyle.hbox(10)
 	p.add_child(h)
 	var badge := UiSkillBadge.new()
 	badge.skill = skill
-	badge.custom_minimum_size = Vector2(48, 48)
+	badge.custom_minimum_size = Vector2(UiStyle.ICON_LG, UiStyle.ICON_LG)
 	h.add_child(badge)
 	var v := UiStyle.vbox(3)
 	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -177,10 +182,10 @@ func xp_gained(skill: String, amount: int, total: int) -> void:
 	var bar := ProgressBar.new()
 	bar.show_percentage = false
 	bar.max_value = 1.0
-	bar.custom_minimum_size = Vector2(0, 12)
-	var fill := UiStyle.box(col, 6, Color.TRANSPARENT, 0, 0, 0)
+	bar.custom_minimum_size = Vector2(0, 6)
+	var fill := UiStyle.box(col, 2, Color.TRANSPARENT, 0, 0, 0)
 	bar.add_theme_stylebox_override("fill", fill)
-	bar.add_theme_stylebox_override("background", UiStyle.box(Color("e9d8b8"), 6, Color.TRANSPARENT, 0, 0, 0))
+	bar.add_theme_stylebox_override("background", UiStyle.box(Color("e6d6b8"), 2, Color.TRANSPARENT, 0, 0, 0))
 	bar.value = clampf(prog - float(amount) / maxf(1.0, float(Skills.xp_for_level(lvl + 1) - Skills.xp_for_level(lvl))), 0.0, 1.0)
 	v.add_child(bar)
 	_xp.add_child(p)

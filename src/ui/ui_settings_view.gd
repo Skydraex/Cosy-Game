@@ -104,22 +104,54 @@ func _video_page() -> Control:
 	var p := _page()
 	_toggle(p, "Fullscreen", "video", "fullscreen")
 	_toggle(p, "V-Sync", "video", "vsync")
+	# Graphics quality (Rendering, SPEC v26): Auto picks from the GPU; choosing a preset also sets its shadow quality
+	var gq := OptionButton.new()
+	gq.name = "GraphicsQuality"
+	for n in ["Auto", "Low", "Medium", "High", "Ultra"]: gq.add_item(n)
+	gq.selected = clampi(int(UiSettings.get_value("video", "quality")) + 1, 0, 4)
+	gq.custom_minimum_size.x = 200
+	var gqh := HBoxContainer.new()
+	gqh.add_child(gq)
+	_row(p, "Graphics quality", gqh)
 	_slider(p, "Render scale", "video", "render_scale", 0.5, 1.0, 0.05, func(v: float) -> String: return "%d%%" % roundi(v * 100))
 	var ob := OptionButton.new()
 	for n in ["Off", "Low", "Medium", "High"]: ob.add_item(n)
 	ob.selected = clampi(int(UiSettings.get_value("video", "shadows")), 0, 3)
+	gq.item_selected.connect(func(i: int):
+		var q := i - 1
+		UiSettings.set_value("video", "quality", q)
+		var pr: int = q if q >= 0 else RenderQuality.detect_default()
+		var shq: int = int(RenderQuality.get_preset(pr).shadow_setting)
+		UiSettings.set_value("video", "shadows", shq)
+		ob.selected = shq
+		UiSettings.save())
 	ob.item_selected.connect(func(i: int): UiSettings.set_value("video", "shadows", i))
 	var holder := HBoxContainer.new()
 	ob.custom_minimum_size.x = 200
 	holder.add_child(ob)
 	_row(p, "Shadow quality", holder)
+	# UI scale (P41): discrete steps, applied at once; every step is checked by tests/ui_overlap_test.gd
+	var sc := OptionButton.new()
+	sc.name = "UiScale"
+	var cur := float(UiSettings.get_value("ui", "scale"))
+	for i in UiSettings.UI_SCALES.size():
+		var v: float = UiSettings.UI_SCALES[i]
+		sc.add_item("%d%%" % roundi(v * 100.0))
+		if absf(v - cur) < 0.01: sc.selected = i
+	sc.item_selected.connect(func(i: int):
+		UiSettings.set_value("ui", "scale", UiSettings.UI_SCALES[i])
+		UiSettings.save())
+	sc.custom_minimum_size.x = 200
+	var sh := HBoxContainer.new()
+	sh.add_child(sc)
+	_row(p, "UI scale", sh)
 	return p
 
 func _controls_page() -> Control:
 	var p := _page()
 	_slider(p, "Mouse sensitivity", "controls", "mouse_sensitivity", 0.1, 3.0, 0.05, func(v: float) -> String: return "%.2fx" % v)
 	_toggle(p, "Invert camera Y", "controls", "invert_y")
-	var keys := UiStyle.label("WASD move • Shift sprint • Space jump • E / Click interact • 1–9 hotbar • Tab bag • K skills • B build • Enter chat • G wave • X sit", 16, UiStyle.INK_SOFT, "text")
+	var keys := UiStyle.label("WASD move · Shift sprint · Space jump · E / Click interact · 1–9 hotbar · Tab character · K skills · B build · M map · Enter chat · G wave · X sit", 16, UiStyle.INK_SOFT, "text")
 	keys.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	keys.custom_minimum_size.x = 560
 	p.add_child(UiStyle.spacer(6))

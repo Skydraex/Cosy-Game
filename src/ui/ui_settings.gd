@@ -3,16 +3,21 @@ extends RefCounted
 ## Player settings stored in user://settings.cfg and applied at startup (main menu / HUD call apply_all()).
 ##   [audio]    master, music, sfx            0..1 linear
 ##   [controls] mouse_sensitivity             0.1..3.0  (read by the Player team's camera)
-##   [video]    fullscreen, vsync, render_scale (0.5..1.0), shadows (0 off,1 low,2 medium,3 high)
+##   [video]    fullscreen, vsync, render_scale (0.5..1.0), shadows (0 off,1 low,2 medium,3 high),
+##              quality (-1 auto, 0 Low .. 3 Ultra: Rendering's RenderQuality presets, applied by the RenderDirector autoload)
 ##   [ui]       seen_controls                 first-play controls hint shown
+##              scale                         UI scale (one of UI_SCALES); Window.content_scale_factor on top of the
+##                                            canvas_items stretch, so 1.25 at 1920x1080 lays the UI out on 1280x720
 
 const PATH := "user://settings.cfg"
 const DEFAULTS := {
 	"audio": {"master": 0.8, "music": 0.7, "sfx": 0.8, "ambience": 0.8},
 	"controls": {"mouse_sensitivity": 1.0, "invert_y": false},
-	"video": {"fullscreen": false, "vsync": true, "render_scale": 1.0, "shadows": 2},
-	"ui": {"seen_controls": false},
+	"video": {"fullscreen": false, "vsync": true, "render_scale": 1.0, "shadows": 2, "quality": -1},
+	"ui": {"seen_controls": false, "scale": 1.0},
 }
+## UI scale steps offered in Settings > Video (the overlap test checks the largest one at every screen size).
+const UI_SCALES := [0.8, 0.9, 1.0, 1.1, 1.25]
 
 static var _cfg: ConfigFile
 
@@ -63,9 +68,20 @@ static func apply_one(section: String, key: String) -> void:
 			DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_ENABLED if v else DisplayServer.VSYNC_DISABLED)
 		"video/render_scale":
 			var tree := Engine.get_main_loop() as SceneTree
-			if tree and tree.root:
+			var rd: Node = tree.root.get_node_or_null("RenderDirector") if tree and tree.root else null
+			if rd and not bool(rd.get("legacy")):
+				rd.call("refresh_scaling")       # the quality preset picks FSR 1 / FSR 2 and the base scale
+			elif tree and tree.root:
 				tree.root.scaling_3d_scale = clampf(float(v), 0.5, 1.0)
 				tree.root.scaling_3d_mode = Viewport.SCALING_3D_MODE_BILINEAR if float(v) >= 0.99 else Viewport.SCALING_3D_MODE_FSR
+		"ui/scale":
+			var tree := Engine.get_main_loop() as SceneTree
+			if tree and tree.root:
+				tree.root.content_scale_factor = clampf(float(v), UI_SCALES[0], UI_SCALES[UI_SCALES.size() - 1])
+		"video/quality":
+			var tree := Engine.get_main_loop() as SceneTree
+			var rd: Node = tree.root.get_node_or_null("RenderDirector") if tree and tree.root else null
+			if rd: rd.call("set_preset", int(v))
 		"video/shadows":
 			var q := int(v)
 			var sizes := [512, 2048, 4096, 8192]

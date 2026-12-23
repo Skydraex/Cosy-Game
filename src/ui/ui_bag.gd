@@ -76,6 +76,32 @@ static func use_slot(index: int) -> bool:
 	Inventory.select(target)
 	return false
 
+## First empty slot in [from, to), or -1.
+static func first_empty(from: int = 0, to: int = -1) -> int:
+	if to < 0: to = Inventory.SIZE
+	for i in range(from, mini(to, Inventory.SIZE)):
+		if Inventory.slots[i].is_empty(): return i
+	return -1
+
+## Moves half of a stack (rounded down) into the first empty backpack slot (hotbar as a last resort).
+static func split(index: int) -> bool:
+	var s: Dictionary = Inventory.slots[index]
+	if s.is_empty() or int(s.qty) < 2: return false
+	var t := first_empty(Inventory.HOTBAR)
+	if t < 0: t = first_empty(0, Inventory.HOTBAR)
+	if t < 0: return false
+	var half := int(s.qty) / 2
+	s.qty = int(s.qty) - half
+	Inventory.slots[t] = {"id": s.id, "qty": half}
+	_changed()
+	return true
+
+## Quest items can't be thrown away; everything else can (with a confirm in the UI).
+static func can_discard(id: String) -> bool:
+	if id == "": return false
+	var it := ItemDB.get_item(id)
+	return String(it.get("category", "")) != "quest" and not bool(it.get("no_discard", false))
+
 static func _changed() -> void:
 	Events.inventory_changed.emit()
 	Events.hotbar_selected.emit(Inventory.selected, Inventory.selected_id())
