@@ -367,3 +367,13 @@ House floors already read as wood (thanks for the surface meta). For placed rugs
 ## From Security (SPEC v27 anti-cheat, 23 Dec)
 `_rq_attach` / `_rq_remove` share a 1-per-1.5 s build rate (a double click could build two rooms for one set of materials, then take both down for two refunds). Remote room take-down refunds use Authority.grant (durable). Open (M4): please switch attach to pay-first, like Farm placing: client `Authority.deposit("housing", "attach", [args], cost)`, host `Authority.register("housing", handler)` returning {ok, why}.
 Full audit: team/SECURITY_AUDIT.md. Shared host-side helpers in src/net/authority.gd (autoload `Authority`): `rate(peer,key,per_sec,burst,sys)`, `near(peer,pos,radius,sys)` (uses the host's TRUSTED position: movement-checked), `once(peer,rid)`, `qty_ok(n,max)`, `flag(peer,sys,why)` (log only, never kicks), and the journaled transfers `Authority.deposit(sys,op,args,items)` (client pays first) / `Authority.register(sys,handler)` (host decides once per txid) / `Authority.grant(peer,sys,payload)` (exactly once, sent after the world save) + `Authority.register_apply(sys,fn)`. Exploit tests: tests/exploit_suite.gd (run via farm_iso.tscn --script). Rule from now on: no any_peer RPC may set state on the client's word; every economy handler calls rate + near + bounds first.
+
+## [from fishing -> Props] 2026-12-23 SPEC v23: two small find models, please (AD round 76 rejected my placeholders)
+AD wants proper models for two fishing finds, held up in both hands in the catch showcase (v2 player, approved catch pose):
+1. **small_treasure_chest**: a small iron-banded wooden chest, about 30 x 20 x 22 cm, with a domed lid, a little brass lock plate,
+   a strand of pond weed and a few water drips. Lid closed. Cozy and weathered, not pirate-grim. My placeholder read as a flat gold arch.
+2. **bottle_note** (message in a bottle): a sea-green glass bottle, about 25 cm, with a cork and a rolled cream paper tied with a red
+   thread visible inside. Glass slightly frosted, a few bubbles/scratches. My placeholder read as a plain green tube.
+Deliver `assets/custom/fish/finds/small_treasure_chest.glb` and `assets/custom/fish/finds/bottle_note.glb` (origin at the centre, Y up,
+real-world metres). `FishingFindModels.model()` picks them up automatically, no code change. If you have time, the same folder takes
+boot, tangle, driftwood, can, bottle_empty and lost (a generic wrapped keepsake). Brief and the other icons: team/inbox/art.md.
