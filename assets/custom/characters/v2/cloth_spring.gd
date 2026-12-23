@@ -60,6 +60,7 @@ var _leg_u := 1.0
 ## [leg share, left/right split width, shin share] of skirt_weights in the builder, per garment (default skirts).
 static func _follow_params(bone_name: String) -> Array:
 	if bone_name.contains("kilt"): return [0.88, 0.22, 0.30]
+	if bone_name.contains("hooded_cloak"): return [0.6, 0.3, 0.2]
 	return [0.86, 0.15, 0.34]
 
 

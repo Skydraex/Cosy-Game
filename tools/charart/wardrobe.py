@@ -1244,7 +1244,7 @@ def _back_y(cx, x, z):
     return float(ys[j]) if j > 0 else float(cx.cy)
 
 
-def _lined(ob, th):
+def _lined(ob, th, rim_lining=True):
     """Felt shell with a lining: inner face and turned edges are the secondary colour, the outside primary."""
     me = ob.data
     me.materials.clear()
@@ -1257,7 +1257,7 @@ def _lined(ob, th):
     m.use_rim = True
     m.use_even_offset = False
     m.material_offset = 1              # the solidified copy (the inner face here) is the lining
-    m.material_offset_rim = 1          # and the turned edge shows it too
+    m.material_offset_rim = 1 if rim_lining else 0     # the turned edge shows it too (or stays the outer colour)
     b = ob.modifiers.new("bevel", "BEVEL")
     b.width = th * 0.4
     b.segments = 2
@@ -1314,7 +1314,7 @@ def top_hooded_cloak(cx):
     cap = shell_from_body(cx, "Mantle", lambda c: c[2] > zc - 0.08 and c[2] < L["head"][2] and abs(c[0]) < cx.sx + 0.2, cuts)
     fit_off_body(cx, cap, lambda co: np.full(len(co), 0.034 * k) + 0.008 * k * sm((np.abs(co[:, 0]) - cx.sx * 0.6) / (0.1 * k)),
                  iters=14, snaps=[(nc["co"], nc["no"])])
-    _lined(cap, 0.006 * k)
+    _lined(cap, 0.006 * k, rim_lining=False)          # AD r90: no pale line along the capelet hem
     # cloak body: a loft all the way round, open at the front
     z_top = zc_top + 0.03 * k
     hem = float(L["knee"][2]) - 0.12 * k                  # back hem (calf); the fronts end at the knee
@@ -1390,6 +1390,9 @@ def top_hooded_cloak(cx):
     W["Hips"][:] = sm((tz - 0.5) / 0.5) * 0.4
     cc.set_weights(cape, cx.arm, W)
     cc.tidy_weights(cape)
+    # AD r90: in a lunge or swing the leading thigh came through the front panels: below the hips the cloak follows
+    # the legs a little (wide, soft split), like a long skirt. cloth_spring.gd _follow_params mirrors these numbers.
+    skirt_weights(cx, cape, float(L["hips"][2]), leg_max=0.6, split=0.3, shin_max=0.2)
     Pfull = np.zeros((rows, 72, 3))
     th72 = np.linspace(0, 2 * np.pi, 72, endpoint=False)
     for i in range(rows):
