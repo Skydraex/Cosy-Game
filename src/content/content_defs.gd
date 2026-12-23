@@ -52,24 +52,33 @@ const FAMILIES := {
 }
 
 ## ---- SPEC v19.1 population per map (data-tunable per map) ----
-##   target     live rares per family on this map at the reference player count
-##   hard_max   never more than this alive per family (pity spawns included)
-##   per_player extra target per additional player (fraction; rounded), capped by hard_max
+## Live rares per family = f(players in the session):
+##   1 player -> solo; ramps to `target` at `full_at` players; then +1 per `extra_per` players, never above `cap`.
+## Map 1: 1 solo, 2 for a small group, 3 from 10 players (the owner's "3 alive"), up to 8 on a 100-player server.
+## Why solo is 1, not 3: tests/content_rare_sim.gd shows a solo player with a 50 m tonic finds one every ~5 min when 3 are
+## up on a map this size, against the 10-20 min target; with 1 up it's ~12-16 min (and the floor rule keeps one up).
+## Set "solo": 3, "full_at": 1 to force 3 always.
 const MAPS := {
-	"map1": {"area_m2": 160000.0, "target": 3, "hard_max": 3, "per_player": 0.0},
-	"map2": {"area_m2": 250000.0, "target": 4, "hard_max": 5, "per_player": 0.02},
-	"map3": {"area_m2": 250000.0, "target": 4, "hard_max": 6, "per_player": 0.03},
+	"map1": {"area_m2": 160000.0, "solo": 1, "full_at": 10, "target": 3, "extra_per": 15, "cap": 8},
+	"map2": {"area_m2": 250000.0, "solo": 2, "full_at": 10, "target": 4, "extra_per": 12, "cap": 10},
+	"map3": {"area_m2": 250000.0, "solo": 2, "full_at": 10, "target": 4, "extra_per": 12, "cap": 10},
 }
 const CURRENT_MAP := "map1"
 
 ## Live target for a family on `map` with `players` in the session (SPEC v19.1).
 static func target_live(players: int, map := CURRENT_MAP) -> int:
 	var m: Dictionary = MAPS.get(map, MAPS.map1)
-	var t := float(m.target) * (1.0 + float(m.per_player) * maxf(0.0, float(players - 1)))
-	return clampi(int(round(t)), 1, int(m.hard_max))
+	var n := maxi(1, players)
+	var t: float
+	if n >= int(m.full_at):
+		t = float(m.target) + floorf(float(n - int(m.full_at)) / float(m.extra_per))
+	else:
+		t = lerpf(float(m.solo), float(m.target), float(n - 1) / maxf(1.0, float(int(m.full_at) - 1)))
+	return clampi(int(round(t)), 1, int(m.cap))
 
+## Node slots per family (the population can never exceed this).
 static func hard_max(map := CURRENT_MAP) -> int:
-	return int(MAPS.get(map, MAPS.map1).hard_max)
+	return int(MAPS.get(map, MAPS.map1).cap)
 
 const TUNING := {
 	# ---- respawn + placement (SPEC v19.1) ----
@@ -95,9 +104,9 @@ const TUNING := {
 	"activity_window_s": 90.0,      # gathering XP within this window counts as active time
 	# tonics
 	"tonic_seconds": 720.0,         # 12 real minutes
-	"tonic_range": 60.0,            # m: rare nodes appear on the compass only inside this
+	"tonic_range": 50.0,            # m: rare nodes appear on the compass only inside this (sim-tuned, SPEC v19.1)
 	"greater_seconds": 1200.0,      # 20 real minutes
-	"greater_range": 90.0,
+	"greater_range": 75.0,
 	# compass
 	"compass_fov_deg": 180.0,       # degrees across the bar
 	"quest_range": 100000.0,        # always shown (clamped to the edge when behind you)

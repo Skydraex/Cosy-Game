@@ -41,7 +41,11 @@ static func run(tree: SceneTree) -> void:
 	ok(Recipes.get_recipe("hunters_draught").is_empty(), "Hunter's Draught not craftable while hunting is pending")
 	ok(not Recipes.get_recipe("rare_star_globe").is_empty(), "rare craft: star globe from Skyglass Ore")
 	# ---------------------------------------------------------------- population (SPEC v19.1)
+	mgr.target_override = 3      # a 10-player server's population (solo is 1: see ContentDefs.MAPS)
+	mgr.host_tick()
+	await tree.process_frame
 	var tgt = mgr.target("woodcutting")
+	ok(_CD.target_live(1) == 1 and _CD.target_live(10) == 3 and _CD.target_live(100) == 8, "population scales with players (1 -> 1, 10 -> 3, 100 -> 8)")
 	for fam in _CD.FAMILIES:
 		if not _CD.enabled(fam):
 			continue
@@ -60,8 +64,7 @@ static func run(tree: SceneTree) -> void:
 	if tree_id != "":
 		var old_spot := int(mgr.slots()[tree_id].spot)
 		var n: ResourceNode = res.nodes[tree_id]
-		for k in 12:
-			res._host_hit(tree_id, 4.0, Net.my_id())
+		_fell(res, tree_id)
 		ok(n.state == ResourceNode.GRACE, "rare tree enters the SPEC v5 shared harvest window")
 		mgr.host_tick()
 		ok(int(mgr.slots()[tree_id].live) == 2, "slot marked as in its harvest window")
@@ -157,12 +160,19 @@ static func run(tree: SceneTree) -> void:
 	_CP.parties = {1: [1, 4]}
 	ok(_CL.recipients(1, [1], pos, {4: pos + Vector3(10, 0, 0)}) == [[4, false]], "party member standing near gets the copy (no XP)")
 	ok(_CL.recipients(1, [1], pos, {4: pos + Vector3(200, 0, 0)}).is_empty(), "party member far away gets nothing")
-	# identical duplicate actually lands in the bag
-	_CP.parties = {1: [Net.my_id(), 77]}
-	var before := Inventory.count("moonscale")
-	var r := {"items": [["moonscale", 2]], "rares": [], "skill": "fishing", "xp": 0}
-	mgr.host_share(77, "test_node", JSON.stringify(r), [77, Net.my_id()], me.global_position if me else Vector3.ZERO)
-	ok(Inventory.count("moonscale") == before + 2, "party copy is identical (2 Moonscale, nothing halved)")
+	# identical duplicate actually lands in the bag: a real harvest by party mate 77 (sharer must be in the window)
+	var sid := ""
+	for id in mgr.ready_slots("woodcutting"):
+		sid = id
+	if sid != "":
+		_CP.parties = {1: [Net.my_id(), 77]}
+		_fell(res, sid, [77, Net.my_id()])
+		var before = Inventory.count("wishwood")
+		var r := {"items": [["wishwood", 2]], "rares": [], "skill": "woodcutting", "xp": 0}
+		var got = mgr.host_share(77, sid, JSON.stringify(r), [77, Net.my_id()], mgr.slot_world_pos(sid))
+		ok(got.size() == 1 and Inventory.count("wishwood") == before + 2, "party copy is identical (2 Wishwood Heart, nothing halved)")
+		got = mgr.host_share(77, sid, JSON.stringify(r), [77, Net.my_id()], mgr.slot_world_pos(sid))
+		ok(got.is_empty(), "the same harvest can't be shared twice (SPEC v27 check)")
 	_CP.parties.clear()
 	# ---------------------------------------------------------------- hunting near-miss (hook; hunting pending)
 	ok(_CM.is_contributing_shot(Vector3.ZERO, Vector3(2.0, 0, 0), 2.5, false), "near miss inside 2.5 m counts")
@@ -178,14 +188,34 @@ static func run(tree: SceneTree) -> void:
 	if me:
 		me.global_position = Vector3(0, GameplayAssets.ground_y(0, 0), 0)
 		ok(_CM.pity_chance(0.0) == 0.0 and _CM.pity_chance(3600.0) > 0.4, "pity chance grows with active time")
+		var before_pos := {}
+		for id in mgr.slots():
+			before_pos[id] = _CM.slot_pos(mgr.slots()[id])
 		var fired = mgr.host_pity(Net.my_id(), "mining", 99999.0, true)
 		ok(fired, "pity spawn placed a rare in the player's wider area")
 		if fired:
 			var best := INF
 			for id in mgr.ready_slots("mining"):
-				best = minf(best, _CM._flat_d(mgr.slot_world_pos(id), me.global_position))
+				if _CM.slot_pos(mgr.slots()[id]).distance_to(before_pos.get(id, Vector3.INF)) > 0.1:
+					best = _CM._flat_d(mgr.slot_world_pos(id), me.global_position)
 			ok(best >= float(_CD.TUNING.player_clear) - 0.01 and best <= float(_CD.TUNING.pity_near_max) + 0.01,
 				"pity rare is %.0f m away (never in view, within the wider area)" % best)
+	# ---------------------------------------------------------------- solo population: the only rare -> replaced at once (floor)
+	mgr.target_override = 1
+	for id in mgr.slots():
+		var so: Dictionary = mgr.slots()[id]
+		if String(so.fam) == "bug_catching" and int(so.live) > 0:
+			so.live = 0
+			so.at = _CM.now_s() + 9999.0
+	mgr.host_tick()
+	var only = mgr.ready_slots("bug_catching")
+	ok(only.size() == 1, "solo: one Glimmerwing Swarm up")
+	if only.size() == 1:
+		mgr._host_spot_harvest(only[0], Net.my_id())
+		_CM.clock_offset += 61.0
+		mgr.host_tick()
+		ok(mgr.ready_slots("bug_catching").size() == 1, "solo: after its harvest window a replacement is up at once (floor rule)")
+	mgr.target_override = -1
 	# ---------------------------------------------------------------- HUD: compass + buff strip don't overlap others
 	_CT.drink("woodsense_tonic")
 	await tree.create_timer(0.4).timeout
@@ -213,6 +243,16 @@ static func run(tree: SceneTree) -> void:
 	print("[content] done fails=%d" % fails)
 	if not ("--no-sim" in OS.get_cmdline_user_args()):
 		load("res://tests/content_rare_sim.gd").run(tree)
+
+## Felling exactly like resource_manager._host_hit does at hp 0 (no rate / reach checks: those belong to Skill-feel's tests).
+static func _fell(res, id: String, who: Array = []) -> void:
+	var me := Net.my_id()
+	if who.is_empty(): who = [me]
+	var secs: float = float(GameplayNodeDefs.TUNING.grace_seconds)
+	var until: int = GameState.total_minutes() + int(ceil(secs / GameState.REAL_SECONDS_PER_GAME_MINUTE))
+	res.grace()[id] = {"until": until, "who": who.duplicate()}
+	res._grace_end_ms[id] = Time.get_ticks_msec() + int(secs * 1000.0)
+	res.apply_deplete(id, until, who.duplicate(), me)
 
 static func _rare_markers(mgr: _CM) -> Array:
 	return mgr.compass_markers().filter(func(m): return String(m.id).begins_with("rare_"))

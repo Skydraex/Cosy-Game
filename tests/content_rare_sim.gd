@@ -6,14 +6,14 @@ const _CM = preload("res://src/content/content_manager.gd")
 ## recent-spot rule, relax steps and soft pity from ContentDefs. Reports the time between finds per player and the
 ## live-population stats.
 ##   runs at the end of tests/content_v19_test.gd, or alone: smoke_test.tscn -- --script=res://tests/content_rare_sim.gd [--hours=4]
-## Player model (tunable below): wander between random points, running 5.5 m/s with a 10 s gathering stop every
-## ~35 m (≈2.6 m/s effective, "normal gathering"); a rare inside DETECT m is walked to and harvested (12 s).
-## DETECT = tonic range (60 m) for players with a tonic, 25 m (sees the glow) without.
+## Player model (tunable below): wander between random points, running 5.5 m/s with a 15 s gathering stop every
+## 30 m (≈1.9 m/s effective, "normal gathering"); a rare inside DETECT m is walked to and harvested (12 s).
+## DETECT = tonic range (50 m) for players with a tonic, 25 m (sees the glow) without.
 
 const HALF := 190.0
 const RUN := 5.5
-const STOP_EVERY := 35.0
-const STOP_S := 10.0
+const STOP_EVERY := 30.0
+const STOP_S := 15.0
 const HARVEST_S := 12.0
 const SIGHT := 25.0
 const LAKE := Vector3(-120, 0, 115)
@@ -63,7 +63,7 @@ func _run(spots: Array, n: int, tonic_share: float, hours: float) -> void:
 		players[i].goal = _rand_point()
 	var slots: Array = []
 	for i in _CD.hard_max():
-		slots.append({"live": 0, "at": 0.0, "spot": -1, "pos": Vector3.INF, "fail": -1.0, "grace": 0.0})
+		slots.append({"live": 0, "at": 1.0e18, "spot": -1, "pos": Vector3.INF, "fail": -1.0, "grace": 0.0, "strict_failed": false})
 	var recent: Array = []
 	var t := 0.0
 	var end := hours * 3600.0
@@ -79,6 +79,14 @@ func _run(spots: Array, n: int, tonic_share: float, hours: float) -> void:
 				s.live = 0
 				s.at = t + rng.randf_range(float(T.respawn_min_s), float(T.respawn_max_s))
 			if s.live > 0: live += 1
+		var queued := 0
+		for s0 in slots:
+			if s0.live == 0 and s0.at < 1.0e18: queued += 1
+		for s0 in slots:
+			if live + queued >= target: break
+			if s0.live == 0 and s0.at >= 1.0e18:
+				s0.at = t
+				queued += 1
 		var order := range(slots.size())
 		order.sort_custom(func(a, b): return slots[a].at < slots[b].at)
 		for i in order:
@@ -184,12 +192,18 @@ func _spawn(s: Dictionary, slots: Array, spots: Array, players: Array, recent: A
 	var waited: float = t - s.fail
 	var rec: Array = recent.duplicate()
 	var clear := float(T.player_clear)
-	if waited >= float(T.relax_after_s): rec = [s.spot]
-	if waited >= 2.0 * float(T.relax_after_s): clear = float(T.player_clear_min)
+	var zero := true
+	for o in slots:
+		if o.live > 0: zero = false
+	var floor_relax: bool = zero and bool(s.get("strict_failed", false))
+	if waited >= float(T.relax_after_s) or floor_relax: rec = [s.spot]
+	if waited >= 2.0 * float(T.relax_after_s) or floor_relax: clear = float(T.player_clear_min)
 	var i := _CM.pick_spot(spots, others, pp, rec, float(T.family_spacing), clear, rng, near)
 	if i < 0:
 		if not near.is_empty(): s.fail = -1.0
+		s.strict_failed = true
 		return false
+	s.strict_failed = false
 	recent.append(i)
 	while recent.size() > int(T.recent_spots): recent.pop_front()
 	s.spot = i

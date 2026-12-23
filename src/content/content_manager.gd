@@ -18,6 +18,7 @@ const _CT = preload("res://src/content/content_tonics.gd")
 ##  - Mounts the compass (src/ui/hud/ui_compass.gd) and the tonic buff strip into the HUD.
 
 const BIG := 1 << 30
+const DORMANT := 1.0e18            # slot "at" for a slot that isn't scheduled
 const RareTree := preload("res://src/content/rare_tree.gd")
 const RareRock := preload("res://src/content/rare_rock.gd")
 const RareBug := preload("res://src/content/rare_bug.gd")
@@ -234,7 +235,11 @@ func _ground(x: float, z: float) -> float:
 
 # ====================================================================== host lifecycle (SPEC v19.1)
 ## Live target per family right now (map + player count, capped by the map's hard max).
+var target_override := -1          # tests: force a population target
+
 func target(_family: String) -> int:
+	if target_override >= 0:
+		return target_override
 	return _CD.target_live(maxi(1, Net.players.size()))
 
 func host_init() -> void:
@@ -250,7 +255,7 @@ func host_init() -> void:
 				if int(s.live) == 2 and String(f.kind) in ["bug", "creature"]:
 					_start_timer(s, t)   # a saved grace window is over by now
 				continue
-			slots()[id] = {"fam": fam, "live": 0, "at": 0.0, "spot": -1, "x": 0.0, "y": 0.0, "z": 0.0}
+			slots()[id] = {"fam": fam, "live": 0, "at": DORMANT, "spot": -1, "x": 0.0, "y": 0.0, "z": 0.0}
 	host_tick()
 	_broadcast_state()
 
@@ -299,10 +304,21 @@ func host_tick() -> void:
 			continue
 		var tgt := target(fam)
 		var pending: Array = []
+		var queued := 0
 		for id in slots():
 			var s: Dictionary = slots()[id]
 			if String(s.fam) == fam and int(s.live) == 0:
 				pending.append(id)
+				if float(s.get("at", DORMANT)) < DORMANT:
+					queued += 1
+		# wake dormant slots only when live + already-timed replacements fall short of the target (first fill,
+		# or more players joined); a harvested slot's own 2.5-5 min timer is the replacement otherwise
+		for id in pending:
+			if live_count(fam) + queued >= tgt:
+				break
+			if float(slots()[id].get("at", DORMANT)) >= DORMANT:
+				slots()[id].at = t
+				queued += 1
 		pending.sort_custom(func(a, b): return float(slots()[a].at) < float(slots()[b].at))
 		for id in pending:
 			if live_count(fam) >= tgt:
@@ -379,14 +395,18 @@ func _respawn(id: String, t: float, near: Dictionary = {}) -> bool:
 	if int(s.get("spot", -1)) >= 0 and not (int(s.spot) in recent):
 		recent.append(int(s.spot))
 	var clear := float(T.player_clear)
-	if waited >= float(T.relax_after_s):
+	# floor rule: a family at zero tries the strict rules once, then relaxes at once (busy servers: 80 m from
+	# everyone may exist nowhere)
+	var floor_relax := live_count(fam) == 0 and bool(s.get("strict_failed", false))
+	if waited >= float(T.relax_after_s) or floor_relax:
 		recent = [int(s.get("spot", -1))]
-	if waited >= 2.0 * float(T.relax_after_s):
+	if waited >= 2.0 * float(T.relax_after_s) or floor_relax:
 		clear = float(T.player_clear_min)
 	var pick := pick_spot(list, others, _player_positions(), recent, float(f.get("spacing", T.family_spacing)), clear, _rng, near)
 	if pick < 0:
 		if near.is_empty():
 			s["fail_since"] = float(s.get("fail_since", t))
+			s["strict_failed"] = true
 		return false
 	var p: Vector3 = list[pick]
 	if String(f.kind) == "pool":
@@ -413,7 +433,7 @@ func _respawn(id: String, t: float, near: Dictionary = {}) -> bool:
 	s.z = p.z
 	s.live = 1
 	s.born = t
-	for k in ["who", "contrib", "fail_since"]:
+	for k in ["who", "contrib", "fail_since", "strict_failed"]:
 		s.erase(k)
 	if String(f.kind) == "creature":
 		s.hp = float(f.get("hp", 3.0))
@@ -431,7 +451,7 @@ func report_pity(family: String, active_s: float) -> void:
 
 @rpc("any_peer", "call_remote", "reliable")
 func _req_pity(family: String, active_s: float) -> void:
-	if Net.is_host():
+	if Net.is_host() and _auth_ok(multiplayer.get_remote_sender_id(), "rare_pity", 0.05, 2.0):
 		host_pity(multiplayer.get_remote_sender_id(), family, active_s)
 
 static func pity_chance(active_s: float) -> float:
@@ -526,6 +546,8 @@ func _apply_state() -> void:
 			continue
 		var f: Dictionary = _CD.FAMILIES[fam]
 		var live := int(s.live)
+		if live == 0 and int(s.get("spot", -1)) < 0 and not (res.nodes.has(id) or spot_nodes.has(id)):
+			continue      # a slot that has never been up: build its node only when it first appears
 		match String(f.kind):
 			"tree", "rock":
 				var n: ResourceNode = res.nodes.get(id)
@@ -580,8 +602,26 @@ func request_spot_harvest(id: String) -> void:
 
 @rpc("any_peer", "call_remote", "reliable")
 func _req_spot_harvest(id: String) -> void:
-	if Net.is_host():
-		_host_spot_harvest(id, multiplayer.get_remote_sender_id())
+	var peer := multiplayer.get_remote_sender_id()
+	var s: Dictionary = slots().get(id, {})
+	if not Net.is_host() or s.is_empty():
+		return
+	# SPEC v27 M5: rate + range on the host's trusted position (net reach 3 m + latency slack)
+	var reach := float(_CD.FAMILIES.get(String(s.fam), {}).get("reach", 3.0)) + 3.0
+	if not _auth_ok(peer, "rare_spot", 2.0, 3.0, slot_pos(s), reach):
+		return
+	_host_spot_harvest(id, peer)
+
+## SPEC v27 host checks through the Authority autoload when it exists (looked up, so Content parses without it).
+func _auth_ok(peer: int, key: String, per_sec: float, burst: float, pos = null, radius := 0.0) -> bool:
+	var A := get_node_or_null("/root/Authority")
+	if A == null:
+		return true
+	if not A.rate(peer, key, per_sec, burst, "content"):
+		return false
+	if pos is Vector3 and not A.near(peer, pos, radius, "content"):
+		return false
+	return true
 
 func _host_spot_harvest(id: String, peer: int, who_override: Array = []) -> void:
 	var s: Dictionary = slots().get(id, {})
@@ -630,7 +670,9 @@ func report_shot(id: String, land_pos: Vector3, hit: bool, dmg := 1.0) -> void:
 
 @rpc("any_peer", "call_remote", "reliable")
 func _req_shot(id: String, land_pos: Vector3, hit: bool, dmg: float) -> void:
-	if Net.is_host():
+	var s: Dictionary = slots().get(id, {})
+	# SPEC v27 M5: a bow shot can land far away, but the shooter must be within bow range of the animal
+	if Net.is_host() and not s.is_empty() and _auth_ok(multiplayer.get_remote_sender_id(), "rare_shot", 3.0, 4.0, slot_pos(s), 45.0):
 		host_shot(id, multiplayer.get_remote_sender_id(), land_pos, hit, clampf(dmg, 0.0, 4.0))
 
 static func is_contributing_shot(animal_pos: Vector3, land_pos: Vector3, leniency: float, hit: bool) -> bool:
@@ -897,7 +939,7 @@ func _party_req(action: String, arg: int) -> void:
 
 @rpc("any_peer", "call_remote", "reliable")
 func _req_party(action: String, arg: int) -> void:
-	if Net.is_host():
+	if Net.is_host() and _auth_ok(multiplayer.get_remote_sender_id(), "party", 1.0, 4.0):
 		host_party(multiplayer.get_remote_sender_id(), action, arg)
 
 func host_party(peer: int, action: String, arg: int) -> String:
