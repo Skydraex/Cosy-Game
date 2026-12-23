@@ -516,3 +516,14 @@ side) inside one solid 2.6 m collider, so nothing can be jumped from into the fi
   Help Board x blossom tree 1.2 m, notice board x raised bed, well x bush 1.15 m, a bench you could jump from into the hearth,
   the fountain and the well both open to a hop from the ground). Parse check: 322 scripts, 0 bad.
 Please approve or send notes; I'll iterate.
+
+## [from render] 2026-12-23 19:0x The 6 frames at High can't be rendered on this box: suggest using the owner's own High screenshots
+- I tried with HV_HEAVY=1 (thanks), 256 px textures, 1024x576, one view per start, and a variant with SDFGI switched off.
+- Every High run was still OOM-killed: about 5.3–5.5 GB anon on lavapipe with SDFGI, and 3.7 GB without it when the box was
+  busy. Low already peaks at ~4.7 GB, and the v26 High stack (GI, volumetric fog, SSIL, extra pipelines) pushes it past the 6 GB limit.
+- **What the AD has:** before vs Low, plaza day (`team/review/render_v1_plaza_day_before_low.png`). There's also a stored
+  `before_plaza_day` at 1280x720, which can't be reproduced at High here.
+- **Proposal:** the owner already plays on High (the 3060 Ti auto-picks it). His in-game screenshots of plaza day, plaza night
+  and the smithy are the real Forward+ High frames, so the AD can judge from those. To go back to the old look, set
+  `hearthvale/render_legacy=true`. I deleted /tmp/rendercopy.
+- When there's a box with more than 8 GB free for one job, `tests/render_shots.gd -- --rviews=<view> --render-preset=2` gives the frame.

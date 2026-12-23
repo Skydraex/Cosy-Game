@@ -51,6 +51,10 @@ func _run() -> void:
 		RenderingServer.environment_set_sdfgi_frames_to_converge(RenderingServer.ENV_SDFGI_CONVERGE_IN_5_FRAMES)
 		RenderingServer.environment_set_sdfgi_frames_to_update_light(RenderingServer.ENV_SDFGI_UPDATE_LIGHT_IN_1_FRAME)
 		frames = maxi(frames, 18)
+	if rd and OS.get_cmdline_user_args().has("--no-sdfgi") and rd.get("env"):
+		# the software renderer here has a 6 GB limit: High with SDFGI does not fit, so frames say "SDFGI off"
+		(rd.get("env") as Environment).sdfgi_enabled = false
+		print("[render_shots] SDFGI off for this run (memory)")
 	DirAccess.make_dir_recursive_absolute("/tmp/render_out")
 	var GP := {
 		"plaza_day": [Vector3(3.0, 0, 10.0), Vector3(0, 0, 0), 12.5],
