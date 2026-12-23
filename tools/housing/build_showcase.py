@@ -79,6 +79,27 @@ def frame_rails(p, x0, x1, y, z0, z1, th, col, mat=None, w=None):
         p.add(span_box(x - w / 2, x + w / 2, y - th / 2, y + th / 2, z0 + w / 2, z1 - w / 2, th * 0.25), col, mat=mat, uv="long", jitter=0.03)
 
 
+def round_rails(p, x0, x1, y, z0, z1, r, col=None, mat="hs_brass"):
+    """A rectangular ring of ROUND rail (12-sided tube with rounded corners): highlights roll along it, unlike flat boxes."""
+    col = col or C("brass")
+    c = r * 1.5
+    pts = []
+    for (cx, cz, a0) in ((x1 - c, z1 - c, 0.0), (x0 + c, z1 - c, 90.0), (x0 + c, z0 + c, 180.0), (x1 - c, z0 + c, 270.0)):
+        for k in range(4):
+            a = math.radians(a0 + 90.0 * k / 3)
+            pts.append((cx + math.cos(a) * c, y, cz + math.sin(a) * c))
+    pts.append(pts[0])
+    p.add(tube(pts, r, 12, False), col, mat=mat, jitter=0.0, sharp=80)
+
+
+def round_posts(p, x0, x1, y0, y1, z0, z1, r, col=None, mat="hs_brass"):
+    col = col or C("brass")
+    for x in (x0, x1):
+        for z in (z0, z1):
+            p.add(cyl((x, y0, z), (x, y1, z), r, r, 12), col, mat=mat, jitter=0.0, sharp=80)
+            p.add(blob((x, y1, z), (r * 1.6, r * 1.6, r * 1.6), 2), col, mat=mat, jitter=0.0, sharp=80)    # ball finial
+
+
 def corner_posts(p, x0, x1, y0, y1, z0, z1, w, col, mat=None):
     for x in (x0, x1):
         for z in (z0, z1):
@@ -117,13 +138,13 @@ def sand_bed(p, x0, x1, y, z0, z1, rnd, h=0.05, col=SAND, mat="hs_main", nx=10, 
 
 
 def pebble(p, x, y, z, r, rnd, col=None):
-    p.add(blob((x, y + r * 0.35, z), (r, r * 0.6, r * 0.85), 1, 0.15, rnd.randint(0, 999)),
-          rgb(col or rnd.choice(PEBBLES)), mat="hs_stone", jitter=0.06, sharp=60)
+    p.add(blob((x, y + r * 0.35, z), (r, r * 0.6, r * 0.85), 2, 0.1, rnd.randint(0, 999)),
+          rgb(col or rnd.choice(PEBBLES)), mat="hs_stone", jitter=0.06, sharp=75)
 
 
 def rock(p, x, y, z, r, rnd, tall=1.0):
-    p.add(blob((x, y + r * 0.55 * tall, z), (r, r * 0.8 * tall, r * 0.85), 1, 0.22, rnd.randint(0, 999)),
-          rgb(rnd.choice(["#a49a8c", "#b5a894", "#9a9086"])), mat="hs_stone", jitter=0.05, sharp=40)
+    p.add(blob((x, y + r * 0.55 * tall, z), (r, r * 0.8 * tall, r * 0.85), 2, 0.16, rnd.randint(0, 999)),
+          rgb(rnd.choice(["#a49a8c", "#b5a894", "#9a9086"])), mat="hs_stone", jitter=0.05, sharp=60)
 
 
 def weed(p, x, y, z, h, rnd, n=None, col=None, width=None):
@@ -193,9 +214,9 @@ def build_aquarium_tabletop():
     slim_stand(p, 0.7, 0.44, B, PAINT_SAGE)
     x0, x1, z0, z1 = -sx / 2, sx / 2, -sz / 2, sz / 2
     rim = 0.025
-    frame_rails(p, x0, x1, B + rim / 2, z0, z1, rim, C("brass"), mat="hs_brass")
-    frame_rails(p, x0, x1, B + sy - rim / 2, z0, z1, rim, C("brass"), mat="hs_brass")
-    corner_posts(p, x0, x1, B, B + sy, z0, z1, 0.014, C("brass"), mat="hs_brass")
+    round_rails(p, x0, x1, B + rim / 2, z0, z1, rim / 2)
+    round_rails(p, x0, x1, B + sy - rim / 2, z0, z1, rim / 2)
+    round_posts(p, x0, x1, B, B + sy, z0, z1, 0.008)
     p.add(span_box(x0, x1, B, B + 0.012, z0, z1, 0.0), rgb("#3a3a36"), mat="hs_main", jitter=0.0)       # tank floor
     top = sand_bed(p, x0 + 0.01, x1 - 0.01, B + 0.012, z0 + 0.01, z1 - 0.01, rnd, h=0.03)
     pebble(p, -0.12, top(-0.12, 0.06), 0.06, 0.03, rnd)
@@ -357,15 +378,15 @@ def build_terrarium_small():
     x0, x1, z0, z1 = -sx / 2, sx / 2, -sz / 2, sz / 2
     # brass Wardian-case frame: base tray, rails, corner posts, pitched roof ribs, ridge finial
     p.add(span_box(x0 - 0.015, x1 + 0.015, B, B + 0.06, z0 - 0.015, z1 + 0.015, 0.008), C("brass"), mat="hs_brass", jitter=0.0)
-    frame_rails(p, x0, x1, B + wall, z0, z1, 0.014, C("brass"), mat="hs_brass")
-    corner_posts(p, x0, x1, B + 0.06, B + wall, z0, z1, 0.014, C("brass"), mat="hs_brass")
+    round_rails(p, x0, x1, B + wall, z0, z1, 0.008)
+    round_posts(p, x0, x1, B + 0.06, B + wall, z0, z1, 0.007)
     rise = sy - wall
     for x in (x0, 0.0, x1):
         for s in (-1, 1):
-            p.add(cyl((x, B + wall, s * sz / 2), (x, B + sy, 0.0), 0.007, 0.007, 6), C("brass"), mat="hs_brass", jitter=0.0)
-    p.add(cyl((x0, B + sy, 0), (x1, B + sy, 0), 0.008, 0.008, 6), C("brass"), mat="hs_brass", jitter=0.0)
+            p.add(cyl((x, B + wall, s * sz / 2), (x, B + sy, 0.0), 0.006, 0.006, 12), C("brass"), mat="hs_brass", jitter=0.0, sharp=80)
+    p.add(cyl((x0, B + sy, 0), (x1, B + sy, 0), 0.008, 0.008, 12), C("brass"), mat="hs_brass", jitter=0.0, sharp=80)
     for x in (x0, x1):
-        p.add(blob((x, B + sy + 0.02, 0), (0.016, 0.022, 0.016), 1), C("brass"), mat="hs_brass", jitter=0.0)
+        p.add(blob((x, B + sy + 0.02, 0), (0.016, 0.022, 0.016), 2), C("brass"), mat="hs_brass", jitter=0.0, sharp=80)
     # soil, moss mounds, a branch, ferns, flowers
     top = sand_bed(p, x0 + 0.01, x1 - 0.01, B + 0.03, z0 + 0.01, z1 - 0.01, rnd, h=0.05, col=rgb("#6b4a30"))
     for k in range(7):
@@ -426,7 +447,7 @@ def build_bug_house():
           vary=lambda co: 0.92 + 0.1 * math.sin(co.x * 31 + co.z * 23) * math.sin(co.z * 17))
     for k in range(26):               # gravel stones on the path
         x, z = rnd.uniform(-door + 0.08, door - 0.08), rnd.uniform(-hz - 0.3, hz + 0.3)
-        p.add(blob((x, 0.03, z), (rnd.uniform(0.025, 0.05), 0.015, rnd.uniform(0.025, 0.05)), 1, 0.2, rnd.randint(0, 999)), rgb(rnd.choice(PEBBLES)), mat="hs_stone", jitter=0.05)
+        p.add(blob((x, 0.03, z), (rnd.uniform(0.025, 0.05), 0.018, rnd.uniform(0.025, 0.05)), 2, 0.12, rnd.randint(0, 999)), rgb(rnd.choice(PEBBLES)), mat="hs_stone", jitter=0.05, sharp=75)
     # timber frame: sills, posts, eaves, rafters, ridge, door posts and lintels
     T = C("timber")
     posts_x = [-hx, -hx / 3, hx / 3, hx]
@@ -469,19 +490,7 @@ def build_bug_house():
             p.add(span_box(cx - 0.455, cx + 0.455, y, y + 0.012, -hz + 0.195, hz - 0.195, 0.0), C("timber"), uv="long", jitter=0.0)
         p.add(span_box(cx - 0.5, cx + 0.5, 0.46, 0.5, -hz + 0.16, hz - 0.16, 0.012), C("timber"), uv="long", jitter=0.03)   # cap rail
         p.add(span_box(cx - 0.41, cx + 0.41, 0.44, 0.5, -hz + 0.24, hz - 0.24, 0.0), rgb("#6b4a30"), mat="hs_main", jitter=0.0)
-        for k in range(12):
-            x, z = cx + rnd.uniform(-0.3, 0.3), rnd.uniform(-hz + 0.35, hz - 0.35)
-            round_plant(p, x, 0.49, z, rnd.uniform(0.12, 0.2), rnd, 5)
-        for k in range(22):
-            x, z = cx + rnd.uniform(-0.33, 0.33), rnd.uniform(-hz + 0.32, hz - 0.32)
-            flower(p, x, 0.49, z, rnd, rnd.choice(["#f2a7b8", "#f7d36b", "#b9a6e8", "#fff6ea", "#ff9a7a"]), rnd.uniform(1.6, 2.4))
-        # a few tall foxglove-like spikes at the back corners
-        for z in (-hz + 0.45, hz - 0.45):
-            x = cx + s * 0.25
-            p.add(cyl((x, 0.49, z), (x, 1.25, z), 0.012, 0.006, 5, cap=False), rgb("#5f9a48"), mat="hs_main", jitter=0.0)
-            for k in range(8):
-                y = 0.8 + k * 0.055
-                p.add(blob((x + math.cos(k * 2.2) * 0.03, y, z + math.sin(k * 2.2) * 0.03), (0.025, 0.03, 0.025), 1), rgb("#d98ac8"), mat="hs_main", jitter=0.06)
+        # flowers: bug_house_flora.glb (Lookdev flower cards, build_showcase_flora.py), instanced by housing_showcase.gd
     # hanging basket from the ridge
     p.add(cyl((0, H + rise - 0.05, 0), (0, 2.35, 0), 0.006, 0.006, 4, cap=False), C("rope"), mat="hs_rope", jitter=0.0)
     p.add(blob((0, 2.28, 0), (0.18, 0.09, 0.18), 1), rgb("#b88a56"), mat="hs_main", jitter=0.0)
@@ -489,7 +498,6 @@ def build_bug_house():
         a = 2 * math.pi * k / 8
         p.add(tube([(math.cos(a) * 0.15, 2.32, math.sin(a) * 0.15), (math.cos(a) * 0.24, 2.18, math.sin(a) * 0.24), (math.cos(a) * 0.25, 1.98, math.sin(a) * 0.25)],
                    0.012, 4, True), rgb(rnd.choice(LEAF)), mat="hs_main", jitter=0.05)
-        flower(p, math.cos(a) * 0.1, 2.3, math.sin(a) * 0.1, rnd, rnd.choice(["#f2a7b8", "#fff6ea"]), 0.8)
     # glass: side walls full, end walls either side of the doorway + a transom over it, roof panes
     g = p.child("Glass")
     t = 0.01

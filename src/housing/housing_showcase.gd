@@ -98,6 +98,15 @@ func _art_case() -> bool:
 		if nm.begins_with("Glass") or nm.begins_with("Water"):
 			(g as GeometryInstance3D).material_override = _mat("glass" if nm.begins_with("Glass") else "water")
 			(g as GeometryInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	# bug house: the planter flowers are Lookdev flower cards (AD r88), a separate GLB that keeps Lookdev's own materials
+	var flora_path := "res://assets/custom/housing/showcase/%s_flora.glb" % variant
+	if ResourceLoader.exists(flora_path):
+		var fl: Node3D = (load(flora_path) as PackedScene).instantiate()
+		fl.name = "Flora"
+		add_child(fl)
+		Lookdev.apply(fl, "default")
+		for g in HouseKit.geoms(fl):
+			(g as GeometryInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	var box := n.find_child("Inner", true, false) as Node3D
 	if box:
 		var xf := box.transform

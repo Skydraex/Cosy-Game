@@ -3,7 +3,7 @@ usage: source /home/claude/tools/bpyenv/bin/activate && python tools/art/gen_fin
 import sys, os, math, random
 sys.path.insert(0, os.path.dirname(__file__))
 from hvlib import *
-from hvlib import _bm, bmesh
+from hvlib import _bm, bmesh, _lin
 
 
 def centre(m):
@@ -252,141 +252,223 @@ def lost():
 # Held in both hands in the catch showcase: long side along Y, the "face" (paint, emblem, label) toward +X and -X.
 # Sizes are a touch storybook-big (8-17 cm) so each reads at showcase distance.
 
+def _rgb(h):
+    return tuple(_lin(h))
+
+
+def treble(m, top, s=1.0, col="steel_hi"):
+    """A real treble hook hanging below `top` (x, y, z): an eye ring, a shank, three bends spaced 120 deg, each turning up into
+    a sharp point with a small barb. Round wire (8 sides), smooth shaded."""
+    x0, y0, z0 = top
+    r = 0.0011 * s
+    eye = [(x0 + math.cos(2 * math.pi * k / 12) * 0.0028 * s, y0, z0 + 0.0028 * s + math.sin(2 * math.pi * k / 12) * 0.0028 * s) for k in range(13)]
+    m.add(tube(eye, radius=r * 0.9, segs=8, closed_ends=False), col, mat="metal", grad=False, sharp=80)
+    L = 0.016 * s
+    m.add(tube([(x0, y0, z0), (x0, y0, z0 - L)], radius=r, segs=8), col, mat="metal", grad=False, sharp=80)
+    for k in range(3):
+        a = 2 * math.pi * k / 3 + 0.3
+        ca, sa = math.cos(a), math.sin(a)
+        pts = []
+        for j in range(10):
+            t = j / 9
+            ang = math.pi * 1.15 * t                       # the bend: down, round, and back up
+            rr = 0.0042 * s
+            d = rr * (1 - math.cos(ang))
+            h = -L - rr * math.sin(ang) * 1.1 + (0.004 * s * max(0.0, t - 0.6) / 0.4 if t > 0.6 else 0.0)
+            pts.append((x0 + ca * d, y0 + sa * d, z0 + h))
+        m.add(tube(pts, segs=8, radii=[r * (1.0 - 0.55 * (j / 9) ** 3) for j in range(10)]), col, mat="metal", grad=False, sharp=80)
+        tip = pts[-1]
+        m.add(tube([(tip[0] - ca * 0.0004 * s, tip[1] - sa * 0.0004 * s, tip[2] - 0.0024 * s), (tip[0] - ca * 0.0016 * s, tip[1] - sa * 0.0016 * s, tip[2] - 0.0034 * s)],
+                   segs=6, radii=[r * 0.6, r * 0.15]), col, mat="metal", grad=False, sharp=80)   # barb
+
+
 def lost_barnabys_lure():
-    """Hand-painted red-and-white fishing plug ~10 cm, glass-bead eyes, a metal lip, two treble hooks, tooth nicks."""
+    """Barnaby's lucky lure ~10 cm: one smooth glossy body hand-painted red head / white back with red bars (painted in the
+    vertex colour, no shells), glass-bead eyes, a steel diving lip, a line eye and two real treble hooks on split rings."""
     m = Model("lost_barnabys_lure")
-    prof = [(0.0, 0.0), (0.006, 0.004), (0.011, 0.015), (0.014, 0.035), (0.014, 0.055), (0.012, 0.07), (0.008, 0.085), (0.003, 0.095), (0.0, 0.097)]
-    body = lathe(prof, 16, scale=(1.0, 0.8, 1.0))
+    key = [(0.0, 0.0), (0.003, 0.002), (0.007, 0.007), (0.010, 0.014), (0.0125, 0.024), (0.014, 0.036), (0.0145, 0.05),
+           (0.014, 0.062), (0.0128, 0.074), (0.0108, 0.084), (0.0078, 0.092), (0.004, 0.097), (0.0, 0.099)]
+    prof = [key[0]]
+    for (r0, z0), (r1, z1) in zip(key, key[1:]):          # resample densely (every ~1.5 mm) so the painted bars stay crisp
+        n = max(1, int((z1 - z0) / 0.0015))
+        for j in range(1, n + 1):
+            t = j / n
+            prof.append((r0 + (r1 - r0) * t, z0 + (z1 - z0) * t))
+    body = lathe(prof, 32, scale=(1.0, 0.8, 1.0))
     rnd = random.Random(8)
-    for v in body.verts:                                   # tooth nicks
-        if 0.03 < v.co.z < 0.06 and rnd.random() < 0.12:
-            v.co.x *= 0.9; v.co.y *= 0.9
-    red = [v for v in body.verts]
-    m.add(body, "white", mat="gloss", surf="smooth")
-    # red head band painted over the front half (a slightly larger shell on the head)
-    m.add(lathe([(0.0, 0.058), (0.0125, 0.06), (0.0145, 0.07)][0:1] + [(0.0125, 0.06), (0.0128, 0.07), (0.0088, 0.085), (0.0033, 0.0955), (0.0, 0.098)], 16, scale=(1.02, 0.82, 1.0)),
-          "red_paint", mat="gloss", grad=False)
-    for k in range(3):                                     # painted red bars down the white back
-        z = 0.012 + k * 0.014
-        m.add(lathe([(0.0, z), (0.0001, z), (0.0142 - 0.001 * (2 - k), z + 0.002), (0.0145 - 0.001 * (2 - k), z + 0.006), (0.0, z + 0.008)][1:], 16, scale=(1.03, 0.83, 1.0)), "red_paint", mat="gloss", grad=False)
-    for sx in (-1, 1):                                     # eyes
-        m.add(sphere(0.0042, 10, 6, loc=(sx * 0.0105, 0.0, 0.078)), "eye_hi", mat="gloss", grad=False)
-        m.add(sphere(0.0026, 8, 5, loc=(sx * 0.0128, 0.0, 0.078)), "black", mat="gloss", grad=False)
-    m.add(box(0.02, 0.0015, 0.016, bevel=0.0007, seg=1, loc=(0, 0.007, 0.1), rot=(35, 0, 0)), "steel_hi", mat="metal")   # diving lip
-    m.add(tube([(0, -0.002, 0.096), (0, -0.004, 0.104)], radius=0.0011, segs=5), "steel_hi", mat="metal", grad=False)    # line eye
-    for z in (0.028, 0.072):                               # treble hooks on split rings
-        m.add(tube([(0, -0.011, z), (0, -0.017, z)], radius=0.0012, segs=5), "iron", mat="metal", grad=False)
-        for k in range(3):
-            a = 2 * math.pi * k / 3
-            ca, sa = math.cos(a), math.sin(a)
-            pts = [(0, -0.018, z)] + [(ca * r, -0.018 - d, z + sa * r) for (r, d) in ((0.002, 0.004), (0.005, 0.009), (0.007, 0.013), (0.005, 0.016), (0.003, 0.014))]
-            m.add(tube(pts, radius=0.0008, segs=4), "iron", mat="metal", grad=False)
-    m.xform(rot=(90, 0, 0))                                 # lie it along Y
+    for v in body.verts:                                   # two soft tooth nicks on the back
+        for (zc, ac) in ((0.044, 0.6), (0.052, 2.5)):
+            a = math.atan2(v.co.y, v.co.x)
+            d = math.hypot((v.co.z - zc) / 0.004, (a - ac) / 0.25)
+            if d < 1.0:
+                k = 1.0 - 0.07 * (1 - d)
+                v.co.x *= k; v.co.y *= k
+    red, white = _rgb("#d8392c"), _rgb("#f6f2ea")
+
+    def paint_of(co):
+        z = co.z
+        if z > 0.06 + 0.004 * math.sin(math.atan2(co.y, co.x) * 3):
+            return red
+        for zc in (0.016, 0.03, 0.044):
+            if abs(z - zc) < 0.0035 + 0.0006 * math.sin(math.atan2(co.y, co.x) * 5):
+                return red
+        return white
+    body.verts.index_update()
+    paint = {v.index: paint_of(v.co) for v in body.verts}     # painted in the lathe's own frame (before the model is laid down)
+    m.add(body, "white", mat="gloss", surf="smooth", sharp=85, paint=paint)
+    for sx in (-1, 1):                                     # domed glass-bead eyes: yellow iris, black pupil
+        m.add(sphere(0.0045, 16, 10, loc=(sx * 0.0098, 0.0, 0.078), scale=(0.6, 1, 1)), "flower_yellow", mat="gloss", grad=False, sharp=85)
+        m.add(sphere(0.0024, 12, 8, loc=(sx * 0.0124, 0.0, 0.078), scale=(0.5, 1, 1)), "black", mat="gloss", grad=False, sharp=85)
+    lip = box(0.02, 0.0016, 0.017, bevel=0.0007, seg=3, loc=(0, 0.007, 0.104), rot=(35, 0, 0))
+    m.add(lip, "steel_hi", mat="metal", surf="metal", sharp=60)
+    eye = [(0.0, -0.0005 + 0.0025 * math.cos(2 * math.pi * k / 12), 0.1 + 0.0025 + 0.0025 * math.sin(2 * math.pi * k / 12)) for k in range(13)]
+    m.add(tube(eye, radius=0.0007, segs=8, closed_ends=False), "steel_hi", mat="metal", grad=False, sharp=80)
+    for z in (0.028, 0.072):                               # screw eye + split ring + treble, hanging below the belly
+        m.add(tube([(0, -0.0105, z), (0, -0.0135, z)], radius=0.0009, segs=8), "steel_hi", mat="metal", grad=False, sharp=80)
+        ring = [(0.0, -0.016 + 0.0026 * math.cos(2 * math.pi * k / 14), z + 0.0026 * math.sin(2 * math.pi * k / 14)) for k in range(15)]
+        m.add(tube(ring, radius=0.0006, segs=6, closed_ends=False), "steel_hi", mat="metal", grad=False, sharp=80)
+        top = (0.0, -0.0186, z)
+        mm = Model("tmp")
+        treble(mm, (0, 0, 0))
+        for p_ in mm.parts:                                 # hang it from the ring: hook axis along -Y (down when the lure lies flat)
+            xf(p_["bm"], rot=(-90, 0, 0), loc=top)
+            m.parts.append(p_)
+    m.xform(rot=(90, 0, 0))
     return centre(m)
 
 
 def lost_pips_sailboat():
-    """Pip's 'Explorer': a little carved wooden toy boat ~17 cm with a painted stripe, a dowel mast and a red-checked
-    handkerchief sail, a pennant and a string tow loop."""
+    """Pip's 'Explorer': a carved toy boat ~17 cm, wood-grain hull with a painted blue stripe, dowel mast and boom, a linen
+    handkerchief sail with a hemmed edge, a stitched seam and a red check border, a red pennant and a tow string."""
     m = Model("lost_pips_sailboat")
     L, B, Hh = 0.17, 0.065, 0.035
-    rows = []
     bm = _bm()
-    nl, nw = 10, 6
+    nl, nw = 18, 12
     grid = []
+
+    def half_w(t):
+        bow = 1.0 - max(0.0, (t - 0.55) / 0.45) ** 1.7 * 0.96
+        stern = 0.86 + 0.14 * min(1.0, t * 4)
+        return B / 2 * bow * stern
+
     for i in range(nl + 1):
         t = i / nl
         y = -L / 2 + L * t
-        bow = 1.0 - max(0.0, (t - 0.6) / 0.4) ** 1.6 * 0.95       # pointed bow at +Y
-        stern = 0.85 + 0.15 * min(1.0, t * 4)
-        half = B / 2 * bow * stern
+        hw = half_w(t)
         ring = []
         for j in range(nw + 1):
-            u = j / nw                                       # 0 = port gunwale, 1 = starboard gunwale, round bottom between
-            a = math.pi * u
-            x = -math.cos(a) * half
-            z = Hh - math.sin(a) * Hh * (0.9 + 0.1 * bow) + 0.004 * (t - 0.5) ** 2 * 10
+            a = math.pi * j / nw
+            x = -math.cos(a) * hw
+            z = Hh - math.sin(a) ** 0.8 * Hh * (0.9 + 0.1 * (1.0 - max(0.0, (t - 0.55) / 0.45))) + 0.012 * (t - 0.45) ** 2
             ring.append(bm.verts.new((x, y, z)))
         grid.append(ring)
     for i in range(nl):
         for j in range(nw):
             bm.faces.new((grid[i][j], grid[i][j + 1], grid[i + 1][j + 1], grid[i + 1][j]))
-    bm.faces.new([grid[0][j] for j in range(nw + 1)])          # transom
-    deck = bmesh.ops.contextual_create(bm, geom=[grid[i][0] for i in range(nl + 1)] + [grid[i][nw] for i in range(nl + 1)])
+    bm.faces.new([grid[0][j] for j in range(nw + 1)])
+    bmesh.ops.contextual_create(bm, geom=[grid[i][0] for i in range(nl + 1)] + [grid[i][nw] for i in range(nl + 1)])
     bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:])
-    m.add(bm, "wood_light", surf="wood", sharp=50)
-    # deck plank + painted stripe along both sides
-    m.add(box(B * 0.78, L * 0.72, 0.004, bevel=0.0015, seg=1, loc=(0, -0.012, Hh + 0.001)), "wood", surf="wood")
-    for sx in (-1, 1):
-        m.add(tube([(sx * B / 2 * 0.86 * (1.0 - max(0.0, (t - 0.6) / 0.4) ** 1.6 * 0.95) * (0.85 + 0.15 * min(1.0, t * 4)) * 1.03,
-                     -L / 2 + L * t, Hh - 0.008) for t in [k / 8 for k in range(8)]], radius=0.0028, segs=5), "blue_paint", grad=False)
-    # mast, boom, sail
-    m.add(cyl(0.004, 0.0032, 0.15, segs=8, loc=(0, 0.01, Hh)), "wood", surf="wood")
-    m.add(cyl(0.003, 0.003, 0.08, segs=6, loc=(0, 0.01, Hh + 0.025), rot=(90, 0, 0)), "wood", surf="wood")
+    m.add(bm, "wood_light", surf="wood", sharp=70)
+    m.add(box(B * 0.78, L * 0.72, 0.004, bevel=0.0015, seg=3, loc=(0, -0.012, Hh + 0.001)), "wood", surf="wood", sharp=60)
+    for sx in (-1, 1):                                       # painted stripe just under the gunwale
+        pts = [(sx * half_w(t) * 1.015, -L / 2 + L * t, Hh - 0.007 + 0.012 * (t - 0.45) ** 2) for t in [k / 14 for k in range(14)]]
+        m.add(tube(pts, radius=0.0026, segs=8), "blue_paint", mat="gloss", grad=False, sharp=80)
+    m.add(cyl(0.0042, 0.0034, 0.15, segs=14, loc=(0, 0.01, Hh)), "wood", surf="wood", sharp=80)
+    m.add(sphere(0.0048, 12, 8, loc=(0, 0.01, Hh + 0.151)), "wood", surf="wood", sharp=80)
+    m.add(cyl(0.003, 0.003, 0.08, segs=12, loc=(0, 0.01, Hh + 0.025), rot=(90, 0, 0)), "wood", surf="wood", sharp=80)
+    # linen sail: a finely divided billowed triangle, two-sided, with a rolled hem along all three edges and a seam
+    P0, P1, P2 = Vector((0, 0.006, Hh + 0.03)), Vector((0, -0.066, Hh + 0.03)), Vector((0, 0.006, Hh + 0.146))
+    def sail_pt(u, v):
+        p = P0 + (P1 - P0) * u + (P2 - P0) * v
+        w = 1.0 - u - v
+        p.x -= 0.018 * (u * v + u * w * 0.6 + v * w * 0.3) * 4.0 * 0.5
+        return p
+    N = 10
     sail = _bm()
-    sv = [sail.verts.new(q) for q in ((0, 0.006, Hh + 0.03), (0, -0.065, Hh + 0.03), (0, 0.006, Hh + 0.145))]
-    sail.faces.new(sv)
-    bmesh.ops.subdivide_edges(sail, edges=sail.edges[:], cuts=3, use_grid_fill=True)
-    for v in sail.verts:                                     # billow
-        d = (v.co.y - 0.006) * (v.co.z - Hh - 0.145)
-        v.co.x += 9.0 * d * -1.0
-    sail2 = sail.copy()
-    bmesh.ops.reverse_faces(sail2, faces=sail2.faces[:])
-    m.add(sail, "cloth_cream", surf="cloth", sharp=80)
-    m.add(sail2, "cloth_cream", surf="cloth", sharp=80)
-    m.add(flat_shape([(0, 0), (0, 0.02), (0.03, 0.01)], thick=0.0015, loc=(0, 0.01, Hh + 0.152), rot=(90, 0, 90)), "cloth_red", grad=False)  # pennant
-    m.add(tube([(0, L / 2 - 0.01, Hh + 0.004), (0.006, L / 2 + 0.01, Hh - 0.004), (0.004, L / 2 + 0.028, Hh - 0.02), (-0.004, L / 2 + 0.02, Hh - 0.025)],
-               radius=0.0011, segs=4), "rope", grad=False)    # tow string
+    vid = {}
+    for i in range(N + 1):
+        for j in range(N + 1 - i):
+            vid[(i, j)] = sail.verts.new(sail_pt(i / N, j / N))
+    for i in range(N):
+        for j in range(N - i):
+            sail.faces.new((vid[(i, j)], vid[(i + 1, j)], vid[(i, j + 1)]))
+            if j < N - i - 1:
+                sail.faces.new((vid[(i + 1, j)], vid[(i + 1, j + 1)], vid[(i, j + 1)]))
+    back = sail.copy()
+    bmesh.ops.reverse_faces(back, faces=back.faces[:])
+    m.add(sail, "cloth_cream", surf="cloth", sharp=85)
+    m.add(back, "cloth_cream", surf="cloth", sharp=85)
+    for (a_, b_) in (((0, 0), (1, 0)), ((1, 0), (0, 1)), ((0, 1), (0, 0))):    # hems
+        pts = [sail_pt(a_[0] + (b_[0] - a_[0]) * t, a_[1] + (b_[1] - a_[1]) * t) for t in [k / 12 for k in range(13)]]
+        m.add(tube([tuple(p) for p in pts], radius=0.0012, segs=6, closed_ends=False), "cloth_red", surf="cloth", grad=False, sharp=80)
+    pts = [sail_pt(0.5 * t, 0.45 * (1 - t)) for t in [k / 10 for k in range(11)]]
+    m.add(tube([tuple(p + Vector((-0.0004, 0, 0))) for p in pts], radius=0.0005, segs=5, closed_ends=False), "tag_cream", grad=False, sharp=80)  # seam
+    pen = flat_shape([(0, 0), (0, 0.02), (0.032, 0.008)], thick=0.0012, loc=(0, 0.01, Hh + 0.155), rot=(90, 0, 90))
+    m.add(pen, "cloth_red", surf="cloth", grad=False, sharp=60)
+    m.add(tube([(0, L / 2 - 0.012, Hh + 0.004), (0.006, L / 2 + 0.006, Hh - 0.003), (0.006, L / 2 + 0.024, Hh - 0.018), (-0.004, L / 2 + 0.02, Hh - 0.026)],
+               radius=0.0011, segs=6), "rope", grad=False, sharp=80)
     return centre(m)
 
 
 def lost_posys_thimble():
-    """Posy's grandmother's silver thimble (dimpled, a tiny engraved daisy on the band) sitting on a little spool of red thread."""
+    """Posy's grandmother's silver thimble: a finely turned dome with real knurled dimples pressed into it (smooth-shaded
+    geometry, no dots), a polished band with a tiny engraved daisy, sitting on a wooden spool of red thread."""
     m = Model("lost_posys_thimble")
-    # spool: wooden flanges + wound thread
-    m.add(cyl(0.022, 0.022, 0.006, segs=18, bevel=0.0015, seg=1), "wood_light", surf="wood")
-    m.add(cyl(0.017, 0.017, 0.032, segs=18, loc=(0, 0, 0.006)), "thread_red", surf="rope")
-    m.add(cyl(0.022, 0.022, 0.006, segs=18, bevel=0.0015, seg=1, loc=(0, 0, 0.038)), "wood_light", surf="wood")
-    m.add(tube([(0.017, 0, 0.02), (0.026, -0.01, 0.012), (0.03, -0.03, 0.004)], radius=0.0009, segs=4), "thread_red", grad=False)  # loose end
-    # thimble on top, a little tilted
+    m.add(cyl(0.022, 0.022, 0.006, segs=32, bevel=0.0015, seg=3), "wood_light", surf="wood", sharp=60)
+    thread = cyl(0.017, 0.017, 0.032, segs=32, loc=(0, 0, 0.006))
+    m.add(thread, "thread_red", surf="rope", sharp=80)
+    for k in range(9):                                        # wound turns
+        z = 0.0085 + k * 0.0034
+        m.add(lathe([(0.0168, z), (0.0176, z + 0.0012), (0.0176, z + 0.0022), (0.0168, z + 0.0034)], 24), "thread_red", surf="rope", grad=False, sharp=80)
+    m.add(cyl(0.022, 0.022, 0.006, segs=32, bevel=0.0015, seg=3, loc=(0, 0, 0.038)), "wood_light", surf="wood", sharp=60)
+    m.add(tube([(0.0176, 0, 0.02), (0.026, -0.01, 0.012), (0.031, -0.03, 0.004)], radius=0.0009, segs=6), "thread_red", grad=False, sharp=80)
     z0 = 0.044
-    prof = [(0.0, 0.0), (0.0128, 0.0), (0.0135, 0.0015), (0.0132, 0.006), (0.0126, 0.019), (0.011, 0.025), (0.0065, 0.0285), (0.0, 0.0295)]
-    th = lathe(prof, 24)
-    m.add(xf(th, rot=(8, 0, 0), loc=(0, 0, z0)), "steel_hi", mat="metal", surf="metal_soft", sharp=70)
-    for row in range(4):                                     # dimples: rows of little dark pits above the band
-        zz = 0.0095 + row * 0.0035
-        r_ = 0.0129 - 0.00012 * row * row * 3
-        n_ = 18 - row * 2
-        for k in range(n_):
-            a = 2 * math.pi * (k + 0.5 * (row % 2)) / n_
-            m.add(xf(ico(0.00075, 0, loc=(math.cos(a) * r_, math.sin(a) * r_, zz), scale=(1, 1, 1)), rot=(8, 0, 0), loc=(0, 0, z0)),
-                  "iron_dark", mat="metal", grad=False)
-    for k in range(6):                                       # and a few on the crown
-        a = 2 * math.pi * k / 6
-        m.add(xf(ico(0.0007, 0, loc=(math.cos(a) * 0.0045, math.sin(a) * 0.0045, 0.0283)), rot=(8, 0, 0), loc=(0, 0, z0)), "iron_dark", mat="metal", grad=False)
-    m.add(xf(lathe([(0.0133, 0.0015), (0.0138, 0.002), (0.0138, 0.0065), (0.0133, 0.007)], 24), rot=(8, 0, 0), loc=(0, 0, z0)), "iron", mat="metal", grad=False)
-    for sx in (-1, 1):                                      # engraved daisy on the band, both sides
-        c = (sx * 0.0141, 0.0, z0 + 0.0042)
+    rings = 34
+    prof = []
+    for i in range(rings + 1):
+        t = i / rings
+        if t < 0.22:                                          # band
+            r, z = 0.0134 - 0.0006 * (t / 0.22) ** 2, 0.0065 * t / 0.22
+        else:
+            u = (t - 0.22) / 0.78
+            a = u * math.pi / 2
+            r, z = 0.0128 * math.cos(a) ** 0.85, 0.0065 + 0.0215 * math.sin(a)
+        prof.append((max(r, 0.0), z))
+    prof = [(0.0, 0.0), (0.0128, 0.0)] + prof[1:-1] + [(0.0, 0.0285)]
+    th = lathe(prof, 48)
+    for v in th.verts:                                        # dimples pressed into the dome (not the band)
+        r = math.hypot(v.co.x, v.co.y)
+        if v.co.z > 0.0085 and r > 0.001:
+            a = math.atan2(v.co.y, v.co.x)
+            d = (0.5 - 0.5 * math.cos(a * 16)) * (0.5 - 0.5 * math.cos((v.co.z - 0.0085) / 0.0034 * 2 * math.pi))
+            k = 1.0 - 0.06 * d
+            v.co.x *= k; v.co.y *= k
+            v.co.z -= 0.0003 * d
+    m.add(xf(th, rot=(8, 0, 0), loc=(0, 0, z0)), "steel_hi", mat="metal", surf="metal_soft", sharp=85)
+    for sx in (-1, 1):                                        # engraved daisy on the band, both sides
+        c = (sx * 0.0137, 0.0, 0.0038)
         for k in range(6):
             a = 2 * math.pi * k / 6
-            m.add(sphere(0.0013, 6, 4, loc=(c[0], c[1] + math.cos(a) * 0.0022, c[2] + math.sin(a) * 0.0022), scale=(0.4, 1, 1)), "flower_white", mat="gloss", grad=False)
-        m.add(sphere(0.001, 6, 4, loc=c, scale=(0.5, 1, 1)), "flower_yellow", mat="gloss", grad=False)
-    m.xform(scale=1.6)                                      # storybook size: spool 7 cm, thimble ~4.4 cm across
+            pet = sphere(0.0012, 10, 6, loc=(c[0], c[1] + math.cos(a) * 0.0021, c[2] + math.sin(a) * 0.0021), scale=(0.35, 1, 0.7), rot=(math.degrees(a), 0, 0))
+            m.add(xf(pet, rot=(8, 0, 0), loc=(0, 0, z0)), "iron", mat="metal", grad=False, sharp=85)
+        m.add(xf(sphere(0.0009, 10, 6, loc=c, scale=(0.4, 1, 1)), rot=(8, 0, 0), loc=(0, 0, z0)), "gold", mat="metal", grad=False, sharp=85)
+    m.xform(scale=1.6)
     return centre(m)
 
 
 def lost_rowans_rule():
-    """Rowan's folding rule: four boxwood leaves with brass joints, half unfolded into a zig-zag, tick marks, ~16 cm."""
+    """Rowan's folding rule: four boxwood leaves (wood grain, softly bevelled) with turned brass joints and tips, half unfolded
+    into a zig-zag, inked tick marks, ~15 cm."""
     m = Model("lost_rowans_rule")
     Ls, W, T = 0.07, 0.02, 0.005
     x, y = 0.0, 0.0
-    ang = [35, -50, 55, -40]                                 # half unfolded: a compact zig-zag ~15 cm long
+    ang = [35, -50, 55, -40]
     pts = [(x, y)]
     for k, a in enumerate(ang):
         r = math.radians(a)
         cx, cy = x + math.sin(r) * Ls / 2, y + math.cos(r) * Ls / 2
-        m.add(box(W, Ls, T, bevel=0.0012, seg=1, loc=(cx, cy, k * T * 0.95), rot=(0, 0, -a)), "wood_light", surf="wood")
-        for j in range(1, 12):                               # ticks on the top face, every 7.5 mm, longer every 4th
+        m.add(box(W, Ls, T, bevel=0.0012, seg=3, loc=(cx, cy, k * T * 0.95), rot=(0, 0, -a)), "wood_light", surf="wood", sharp=60)
+        for j in range(1, 12):
             tl = 0.006 if j % 4 else 0.01
             t = -Ls / 2 + j * Ls / 12
             px, py = cx + math.sin(r) * t, cy + math.cos(r) * t
@@ -394,102 +476,133 @@ def lost_rowans_rule():
             m.add(box(tl, 0.0007, 0.0006, loc=(px + ox, py + oy, k * T * 0.95 + T / 2 + 0.0002), rot=(0, 0, -a)), "ink", grad=False)
         x, y = x + math.sin(r) * Ls, y + math.cos(r) * Ls
         pts.append((x, y))
-    for k, (px, py) in enumerate(pts):                       # brass tips and joints
-        m.add(cyl(W * 0.55, W * 0.55, T * 2.1, segs=14, loc=(px, py, (k - 1) * T * 0.95 - T * 0.05 if k else -T / 2)), "brass", mat="metal", grad=False)
-        m.add(cyl(0.0022, 0.0022, T * 2.4, segs=8, loc=(px, py, (k - 1) * T * 0.95 - T * 0.2 if k else -T * 0.7)), "gold_dark", mat="metal", grad=False)
-    m.xform(rot=(0, 0, 0))
+    for k, (px, py) in enumerate(pts):
+        z = (k - 1) * T * 0.95 - T * 0.05 if k else -T / 2
+        m.add(cyl(W * 0.55, W * 0.55, T * 2.1, segs=28, bevel=0.0012, seg=3, loc=(px, py, z)), "brass", mat="metal", surf="metal", sharp=70)
+        m.add(sphere(0.0026, 12, 8, loc=(px, py, z + T * 2.15), scale=(1, 1, 0.45)), "gold_dark", mat="metal", grad=False, sharp=85)
     return centre(m)
 
 
 def lost_orrins_spectacles():
-    """Orrin's spectacles case, open: a rounded clamshell in dark leather with a purple velvet lining, round brass reading
-    glasses folded inside, ~13 cm."""
+    """Orrin's spectacles case, open: a rounded clamshell in soft dark leather (well bevelled), purple velvet lining, a brass
+    hinge and clasp, round brass reading glasses with glass lenses folded inside, ~13 cm."""
     m = Model("lost_orrins_spectacles")
     L, W, H = 0.13, 0.05, 0.018
-    shell = box(W, L, H, bevel=0.012, seg=3, base=True)
-    m.add(shell, "boot_leather", surf="leather")
-    m.add(box(W - 0.008, L - 0.008, 0.003, bevel=0.002, seg=1, loc=(0, 0, H - 0.002)), "cloth_purple", surf="cloth")
-    # lid hinged open at the back (-X), standing up ~100 deg, lining facing +X
-    lid = box(W, L, H * 0.8, bevel=0.011, seg=3)
+    m.add(box(W, L, H, bevel=0.014, seg=5, base=True), "boot_leather", surf="leather", sharp=70)
+    m.add(box(W - 0.008, L - 0.008, 0.003, bevel=0.0018, seg=3, loc=(0, 0, H - 0.002)), "cloth_purple", surf="cloth", sharp=70)
+    lid = box(W, L, H * 0.8, bevel=0.012, seg=5)
     xf(lid, loc=(W / 2, 0, 0))
     xf(lid, rot=(0, -100, 0), loc=(-W / 2, 0, H))
-    m.add(lid, "boot_leather", surf="leather")
-    lin_ = box(0.003, L - 0.008, W - 0.008, bevel=0.0015, seg=1)
+    m.add(lid, "boot_leather", surf="leather", sharp=70)
+    lin_ = box(0.003, L - 0.008, W - 0.008, bevel=0.0014, seg=3)
     xf(lin_, loc=(-W / 2 + 0.0045 + 0.0055, 0, H + W / 2 - 0.004))
-    m.add(lin_, "cloth_purple", surf="cloth")
-    m.add(cyl(0.0025, 0.0025, L * 0.8, segs=8, loc=(-W / 2, -L * 0.4, H), rot=(-90, 0, 0)), "brass", mat="metal", grad=False)  # hinge
-    m.add(box(0.008, 0.012, 0.004, bevel=0.001, seg=1, loc=(W / 2, 0, H - 0.003)), "brass", mat="metal", grad=False)         # clasp
-    # round spectacles lying in the case
+    m.add(lin_, "cloth_purple", surf="cloth", sharp=70)
+    m.add(cyl(0.0025, 0.0025, L * 0.8, segs=16, loc=(-W / 2, -L * 0.4, H), rot=(-90, 0, 0)), "brass", mat="metal", surf="metal", grad=False, sharp=80)
+    m.add(box(0.008, 0.012, 0.004, bevel=0.0012, seg=3, loc=(W / 2, 0, H - 0.003)), "brass", mat="metal", surf="metal", grad=False, sharp=70)
     zg = H + 0.003
     for sy in (-1, 1):
         c = (0.004, sy * 0.024, zg)
-        ring = [(c[0] + math.cos(2 * math.pi * k / 14) * 0.017, c[1] + math.sin(2 * math.pi * k / 14) * 0.017, zg) for k in range(15)]
-        m.add(tube(ring, radius=0.0013, segs=5, closed_ends=False), "gold", mat="metal", grad=False)
-        m.add(cyl(0.0165, 0.0165, 0.0012, segs=16, loc=(c[0], c[1], zg - 0.0006)), "glass", mat="gloss", grad=False)
+        ring = [(c[0] + math.cos(2 * math.pi * k / 28) * 0.017, c[1] + math.sin(2 * math.pi * k / 28) * 0.017, zg) for k in range(29)]
+        m.add(tube(ring, radius=0.0013, segs=8, closed_ends=False), "brass", mat="metal", surf="metal", grad=False, sharp=85)
+        lens = lathe([(0.0, -0.0006), (0.016, -0.0004), (0.0165, 0.0), (0.016, 0.0004), (0.0, 0.0008)], 28, loc=(c[0], c[1], zg))
+        m.add(lens, "glass", mat="glass", surf="smooth", grad=False, sharp=85)
         m.add(tube([(c[0] - 0.012, c[1] + sy * 0.012, zg), (c[0] - 0.014, c[1] + sy * 0.03, zg + 0.001), (c[0] - 0.02, c[1] + sy * 0.034, zg + 0.002)],
-                   radius=0.0009, segs=4), "gold", mat="metal", grad=False)   # folded temple arms
-    m.add(tube([(0.004 + 0.006, -0.007, zg), (0.004 + 0.009, 0, zg + 0.003), (0.004 + 0.006, 0.007, zg)], radius=0.001, segs=4), "gold", mat="metal", grad=False)  # bridge
-    m.xform(rot=(0, 0, 0))
+                   radius=0.0009, segs=6), "brass", mat="metal", grad=False, sharp=85)
+    m.add(tube([(0.01, -0.007, zg), (0.013, 0, zg + 0.003), (0.01, 0.007, zg)], radius=0.001, segs=6), "brass", mat="metal", grad=False, sharp=85)
     return centre(m)
 
 
 def lost_marigolds_tankard():
-    """The Snug Lantern's pewter house tankard: ~12 cm, hinged lid with a thumb-lift, a curled handle, a dent, and a
-    stamped lantern emblem on both sides."""
+    """The Snug Lantern's pewter house tankard ~12 cm: finely turned (40 sides), soft pewter shine with darker wear in the
+    recesses and polished rims, a dent, a hinged lid with a ball thumb-lift, a smooth C handle, a brass lantern stamp."""
     m = Model("lost_marigolds_tankard")
-    prof = [(0.0, 0.0), (0.036, 0.0), (0.039, 0.004), (0.038, 0.012), (0.035, 0.016), (0.034, 0.09), (0.036, 0.1), (0.036, 0.104), (0.032, 0.104), (0.031, 0.02), (0.0, 0.02)]
-    t = lathe(prof, 24)
-    for v in t.verts:                                       # a dent on one side
+    prof = [(0.0, 0.0), (0.035, 0.0), (0.0385, 0.002), (0.0392, 0.006), (0.0385, 0.011), (0.036, 0.015), (0.0345, 0.02), (0.034, 0.088),
+            (0.0352, 0.096), (0.0362, 0.101), (0.0362, 0.1045), (0.034, 0.105), (0.032, 0.103), (0.031, 0.02), (0.0, 0.02)]
+    t = lathe(prof, 40)
+    for v in t.verts:
         d = (Vector((v.co.x, v.co.y, v.co.z)) - Vector((0.03, -0.02, 0.06))).length
-        if d < 0.022 and math.hypot(v.co.x, v.co.y) > 0.033:
-            f = 1.0 - 0.09 * (1.0 - d / 0.022)
+        if d < 0.024 and math.hypot(v.co.x, v.co.y) > 0.032:
+            f = 1.0 - 0.08 * (1.0 - d / 0.024) ** 1.5
             v.co.x *= f; v.co.y *= f
-    m.add(t, "iron", mat="metal", surf="metal_soft", sharp=60)
-    for z in (0.03, 0.08):                                  # turned bands
-        m.add(lathe([(0.0345, z), (0.0365, z + 0.002), (0.0365, z + 0.005), (0.0345, z + 0.007)], 24), "iron_dark", mat="metal", grad=False)
-    # lid + thumb-lift + hinge, slightly open
-    lid = lathe([(0.0, 0.006), (0.024, 0.006), (0.036, 0.002), (0.038, 0.0), (0.0, 0.0)], 24)
-    xf(lid, loc=(0.0, 0.0, 0.0))
+    pew, pew_dark, pew_hi = _rgb("#a9b0b5"), _rgb("#6f777e"), _rgb("#d8dde0")
+
+    def wear(co):
+        r = math.hypot(co.x, co.y)
+        z = co.z
+        c = list(pew)
+        if z < 0.016 or z > 0.098:                          # rims rubbed bright
+            c = [pew_hi[i] * 0.8 + c[i] * 0.2 for i in range(3)]
+        if 0.016 < z < 0.024 or 0.084 < z < 0.094:          # recesses darker
+            c = [pew_dark[i] * 0.7 + c[i] * 0.3 for i in range(3)]
+        n = 0.94 + 0.06 * math.sin(co.x * 400 + co.z * 230) * math.sin(co.y * 310)
+        return tuple(x * n for x in c)
+    m.add(t, "iron", mat="metal", surf="metal_soft", sharp=80, paint=wear)
+    for z in (0.03, 0.078):
+        m.add(lathe([(0.0342, z), (0.0362, z + 0.0018), (0.0366, z + 0.0035), (0.0362, z + 0.0052), (0.0342, z + 0.007)], 40), "iron", mat="metal",
+              surf="metal_soft", grad=False, sharp=80, paint=lambda co: pew_dark)
+    lid = lathe([(0.0, 0.009), (0.012, 0.0088), (0.024, 0.0075), (0.033, 0.004), (0.0375, 0.0012), (0.0378, 0.0), (0.0, 0.0)], 40)
     xf(lid, loc=(0.0, 0.038, 0.0))
-    xf(lid, rot=(-12, 0, 0), loc=(0, -0.038, 0.104))
-    m.add(lid, "iron", mat="metal", surf="metal_soft")
-    m.add(sphere(0.006, 10, 6, loc=(0, -0.042, 0.115), scale=(1.4, 0.8, 1)), "iron_dark", mat="metal", grad=False)
-    m.add(cyl(0.004, 0.004, 0.016, segs=8, loc=(-0.008, -0.04, 0.106), rot=(0, 90, 0)), "iron_dark", mat="metal", grad=False)
+    xf(lid, rot=(-12, 0, 0), loc=(0, -0.038, 0.105))
+    m.add(lid, "iron", mat="metal", surf="metal_soft", sharp=80, paint=wear)
+    m.add(sphere(0.006, 16, 10, loc=(0, -0.042, 0.116), scale=(1.4, 0.8, 1)), "iron", mat="metal", grad=False, sharp=85, paint=lambda co: pew_hi)
+    m.add(cyl(0.0042, 0.0042, 0.017, segs=16, bevel=0.0008, seg=2, loc=(-0.0085, -0.04, 0.106), rot=(0, 90, 0)), "iron", mat="metal", grad=False, sharp=70)
     hp = []
-    for k in range(13):                                     # a smooth C-curve handle with a little curl at the foot
-        t = k / 12
-        a = math.pi * (0.5 - t)
-        hp.append((0, -0.035 - 0.026 * math.cos(a) - 0.004 * math.sin(t * math.pi), 0.057 + 0.034 * math.sin(a)))
-    hp.append((0, -0.04, 0.019))
-    m.add(tube(hp, segs=8, radii=[0.0055 + 0.0012 * math.sin(math.pi * k / 13) for k in range(14)]), "iron", mat="metal")
-    for sx in (-1, 1):                                      # stamped lantern emblem (brass inlay)
-        m.add(box(0.002, 0.014, 0.018, bevel=0.0007, seg=1, loc=(sx * 0.0345, 0, 0.055)), "brass", mat="metal", grad=False)
-        m.add(box(0.0024, 0.008, 0.009, loc=(sx * 0.0348, 0, 0.055)), "glow_warm", mat="gloss", grad=False)
-        m.add(box(0.002, 0.006, 0.003, loc=(sx * 0.0345, 0, 0.066)), "brass", mat="metal", grad=False)
+    for k in range(17):
+        tt = k / 16
+        a = math.pi * (0.5 - tt)
+        hp.append((0, -0.035 - 0.026 * math.cos(a) - 0.004 * math.sin(tt * math.pi), 0.057 + 0.034 * math.sin(a)))
+    hp.append((0, -0.0405, 0.019))
+    m.add(tube(hp, segs=12, radii=[0.0055 + 0.0012 * math.sin(math.pi * k / 17) for k in range(18)]), "iron", mat="metal", surf="metal_soft", sharp=85, paint=wear)
+    for sx in (-1, 1):                                      # brass lantern stamp
+        m.add(box(0.002, 0.014, 0.018, bevel=0.0008, seg=3, loc=(sx * 0.0345, 0, 0.055)), "brass", mat="metal", surf="metal", grad=False, sharp=70)
+        m.add(box(0.0024, 0.008, 0.009, bevel=0.0005, seg=2, loc=(sx * 0.0348, 0, 0.055)), "glow_warm", mat="gloss", grad=False, sharp=70)
+        m.add(sphere(0.0025, 12, 8, loc=(sx * 0.0345, 0, 0.066), scale=(0.6, 1, 0.8)), "brass", mat="metal", grad=False, sharp=85)
     return centre(m)
 
 
 def lost_maples_tin():
-    """Maple's recipe tin: a sealed oblong tin ~14 cm, painted cream with a teal band and wheat sprig, lid sealed with a
-    brass clasp, a dusting of flour, a recipe card's corner peeking from under the lid."""
+    """Maple's recipe tin ~14 cm: painted tin (glossy cream body, teal lid and band, rolled edges), a cream label hand-lettered
+    in ink ("Recipes" as a flowing script stroke) with a wheat sprig, a brass clasp, a card corner peeking out and a soft
+    flour dusting (thin drifts and fine specks, not confetti)."""
     m = Model("lost_maples_tin")
     L, W, H = 0.14, 0.09, 0.07
-    m.add(box(W, L, H * 0.8, bevel=0.008, seg=2, base=True), "plank_paint", mat="gloss", surf="smooth")
-    m.add(box(W + 0.004, L + 0.004, H * 0.24, bevel=0.008, seg=2, base=True, loc=(0, 0, H * 0.78)), "teal_paint", mat="gloss", surf="smooth")
-    m.add(box(W + 0.0015, L + 0.0015, 0.012, bevel=0.002, seg=1, base=True, loc=(0, 0, 0.018)), "teal_paint", mat="gloss", grad=False)  # band
-    for sx in (-1, 1):                                      # cream label with a wheat sprig, both long sides
-        m.add(box(0.002, 0.07, 0.026, bevel=0.001, seg=1, loc=(sx * (W / 2 + 0.0005), 0, 0.044)), "tag_cream", surf="paper")
-        x = sx * (W / 2 + 0.0018)
-        m.add(tube([(x, 0.0, 0.034), (x, 0.004, 0.044), (x, 0.012, 0.054)], radius=0.0008, segs=4), "wheat_stalk", grad=False)
+    m.add(box(W, L, H * 0.8, bevel=0.009, seg=4, base=True), "plank_paint", mat="gloss", surf="smooth", sharp=70)
+    m.add(box(W + 0.004, L + 0.004, H * 0.24, bevel=0.009, seg=4, base=True, loc=(0, 0, H * 0.78)), "teal_paint", mat="gloss", surf="smooth", sharp=70)
+    m.add(box(W + 0.0015, L + 0.0015, 0.012, bevel=0.003, seg=3, base=True, loc=(0, 0, 0.018)), "teal_paint", mat="gloss", grad=False, sharp=70)
+    for sx in (-1, 1):
+        m.add(box(0.0016, 0.072, 0.028, bevel=0.0007, seg=2, loc=(sx * (W / 2 + 0.0004), 0, 0.044)), "tag_cream", surf="paper", sharp=70)
+        x = sx * (W / 2 + 0.0014)
+        # hand-lettered script: one flowing ink stroke of loops along the label, plus an underline flourish
+        pts = []
+        for k in range(60):
+            u = k / 59
+            yy = -0.026 + 0.046 * u
+            zz = 0.048 + 0.0045 * math.sin(u * 2 * math.pi * 5.5) * (1.0 if u < 0.9 else 0.3) + 0.002 * math.sin(u * 23)
+            yy += 0.0022 * math.cos(u * 2 * math.pi * 5.5)
+            pts.append((x, yy * sx, zz))
+        m.add(tube(pts, radius=0.00045, segs=5, closed_ends=True), "ink", grad=False, sharp=80)
+        m.add(tube([(x, (-0.026 + 0.05 * u) * sx, 0.0385 + 0.0015 * math.sin(u * 3.0)) for u in [k / 20 for k in range(21)]], radius=0.0004, segs=5), "ink", grad=False, sharp=80)
+        xs = sx * (W / 2 + 0.0018)
+        m.add(tube([(xs, 0.024 * sx, 0.034), (xs, 0.027 * sx, 0.044), (xs, 0.031 * sx, 0.054)], radius=0.0007, segs=6), "wheat_stalk", grad=False, sharp=80)
         for k in range(5):
-            m.add(sphere(0.0022, 6, 4, loc=(x, 0.004 + k * 0.0022, 0.044 + k * 0.0023), scale=(0.6, 0.7, 1.3)), "wheat", grad=False)
-    m.add(box(0.012, 0.006, 0.02, bevel=0.0015, seg=1, loc=(0, -L / 2 - 0.003, H * 0.8)), "brass", mat="metal", grad=False)  # clasp
-    m.add(box(0.05, 0.002, 0.012, loc=(0.012, L / 2 + 0.0015, H * 0.8 - 0.004), rot=(0, 6, 0)), "paper", surf="paper")       # card corner
+            m.add(sphere(0.0022, 10, 6, loc=(xs, (0.027 + k * 0.0009) * sx, 0.044 + k * 0.0022), scale=(0.5, 0.7, 1.3)), "wheat", grad=False, sharp=85)
+    m.add(box(0.012, 0.006, 0.02, bevel=0.0018, seg=3, loc=(0, -L / 2 - 0.003, H * 0.8)), "brass", mat="metal", surf="metal", grad=False, sharp=70)
+    m.add(box(0.05, 0.002, 0.012, bevel=0.0006, seg=2, loc=(0.012, L / 2 + 0.0015, H * 0.8 - 0.004), rot=(0, 6, 0)), "paper", surf="paper", sharp=70)
     rnd = random.Random(12)
-    for k in range(14):                                     # flour dust on the lid
-        m.add(sphere(rnd.uniform(0.002, 0.005), 6, 3, loc=(rnd.uniform(-W / 2.4, W / 2.4), rnd.uniform(-L / 2.4, L / 2.4), H * 1.02), scale=(1, 1, 0.2)),
-              "white", grad=False)
-    m.xform(rot=(0, 0, 0))
+    top = H * 0.78 + H * 0.24
+    for k in range(3):                                       # thin soft drifts of flour on the lid: low domes with feathered edges
+        cx_, cy_ = rnd.uniform(-W / 3.5, W / 3.5), rnd.uniform(-L / 3.5, L / 3.5)
+        d = lathe([(0.0, 0.0), (0.013, 0.0), (0.011, 0.00025), (0.007, 0.0006), (0.0, 0.0008)], 32, loc=(cx_, cy_, top + 0.0002),
+                  scale=(rnd.uniform(0.9, 1.5), rnd.uniform(0.7, 1.1), 1))
+        for v in d.verts:
+            a = math.atan2(v.co.y - cy_, v.co.x - cx_)
+            f = 1.0 + 0.12 * math.sin(a * 3 + k) + 0.05 * math.sin(a * 5 + 2 * k)
+            v.co.x = cx_ + (v.co.x - cx_) * f
+            v.co.y = cy_ + (v.co.y - cy_) * f
+        m.add(d, "cloth_cream", surf="smooth", grad=False, sharp=89)
+    for k in range(30):                                      # fine specks
+        m.add(sphere(rnd.uniform(0.0005, 0.001), 6, 3, loc=(rnd.uniform(-W / 2.3, W / 2.3), rnd.uniform(-L / 2.3, L / 2.3), top + 0.0003), scale=(1, 1, 0.3)),
+              "cloth_cream", surf="smooth", grad=False, sharp=85)
     return centre(m)
 
 

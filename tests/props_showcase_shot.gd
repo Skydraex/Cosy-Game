@@ -6,6 +6,7 @@ extends Node
 
 var cam: Camera3D
 var root: Node3D
+var cases: Array = []
 const KEEPSAKES := ["lost_barnabys_lure", "lost_pips_sailboat", "lost_posys_thimble", "lost_rowans_rule", "lost_orrins_spectacles",
 	"lost_marigolds_tankard", "lost_maples_tin"]
 
@@ -65,10 +66,16 @@ func _case(variant: String, pos: Vector3, sp: Array) -> Node3D:
 	for m in ["_build_creatures", "_build_bubbles"]:
 		if sc.has_method(m): sc.call(m)
 	if sc.has_method("_set_active"): sc.call("_set_active", true)
+	cases.append(sc)
 	return sc
 
+## The showcase only animates its fish / bugs on a placed building (it returns early without one); drive them here.
+func _process(delta: float) -> void:
+	for sc in cases:
+		if sc.has_method("_update_creatures"): sc.call("_update_creatures", delta)
+
 func _build() -> void:
-	_case("aquarium_tabletop", Vector3(-3.2, 0, 0), ["minnow", "perch", "koi"])
+	_case("aquarium_tabletop", Vector3(-3.2, 0, 0), ["minnow", "perch", "carp"])
 	_case("aquarium_large", Vector3(-0.6, 0, 0), ["koi", "minnow", "salmon"])
 	_case("terrarium_small", Vector3(1.8, 0, 0), ["ladybug", "moth"])
 	_case("aquarium_grand", Vector3(-1.0, 0, -5.0), ["koi", "sturgeon", "catfish", "moonfish", "bass", "trout"])
@@ -114,3 +121,8 @@ func _shots() -> void:
 	await _look(Vector3(6.5, 1.6, -3.2), Vector3(6.5, 1.0, -5.0), "/tmp/props_show_d.png", 70.0)      # inside the bug house
 	await _look(Vector3(-10.98, 1.45, 0.75), Vector3(-10.98, 0.98, 0.0), "/tmp/props_show_e.png", 48.0)   # keepsakes row
 	await _look(Vector3(-3.2, 1.25, 0.9), Vector3(-3.2, 0.95, 0.0), "/tmp/props_show_f.png", 50.0)    # tabletop close
+	await _look(Vector3(1.8, 1.25, 0.85), Vector3(1.8, 0.95, 0.0), "/tmp/props_show_g.png", 50.0)     # terrarium close
+	await _look(Vector3(-0.6, 1.2, 1.4), Vector3(-0.6, 1.05, 0.0), "/tmp/props_show_h.png", 55.0)     # large tank close
+	for i in KEEPSAKES.size():     # one close-up per keepsake, the catch-showcase distance
+		var x := -12.0 + i * 0.34
+		await _look(Vector3(x + 0.07, 1.06, 0.19), Vector3(x, 0.985, 0.0), "/tmp/props_show_k%d.png" % i, 34.0)
