@@ -209,6 +209,7 @@ class Blurred:
     each point. A function of POSITION only, so every layer of a garment (shirt under vest, cloak over shirt) gets the same
     smooth displacement where they overlap: layers can never cross (mesh-based smoothing could)."""
     def __init__(self, F, sigma=0.025):
+        F = F.draped() if hasattr(F, "draped") else F      # loose cloth drapes over the chest (AD r83)
         self.F, self.b, self.p = F, F.b, F.p
         g = np.array([-1.0, 0.0, 1.0]) * sigma
         self.off = np.array([[a, b, c] for a in g for b in g for c in g])

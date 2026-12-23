@@ -12,12 +12,14 @@ func _ready() -> void:
 	var close := false
 	var outfit := {}          # --top=ca_vest_shirt --legs=... --acc=... --hat=... (P49 repro)
 	var only: Array = []      # --bodies=slim_m,sturdy_m
+	var turn := 0.0           # --turn=35: models turned (three-quarter view)
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--out="): out = a.substr(6)
 		if a == "--walk": walk = true
 		if a == "--back": back = true
 		if a == "--close": close = true
-		for k in ["top", "legs", "shoes", "hat", "acc"]:
+		if a.begins_with("--turn="): turn = float(a.substr(7))
+		for k in ["top", "legs", "shoes", "hat", "acc", "hair", "top_color", "top_color2", "legs_color", "legs_color2", "shoes_color", "acc_color", "hair_color"]:
 			if a.begins_with("--%s=" % k): outfit[k] = a.substr(k.length() + 3)
 		if a.begins_with("--bodies="): only = Array(a.substr(9).split(","))
 	var env := WorldEnvironment.new()
@@ -66,6 +68,7 @@ func _ready() -> void:
 		add_child(m)
 		m.position = Vector3((i - (bodies.size() - 1) * 0.5) * 1.05, 0, 0)
 		m.set_appearance(a)
+		m.rotation_degrees.y = turn
 		if walk:
 			m.play_locomotion()
 			m.set_move_speed(1.3)
@@ -90,7 +93,7 @@ func _ready() -> void:
 	await RenderingServer.frame_post_draw
 	var img := get_viewport().get_texture().get_image()
 	DirAccess.make_dir_recursive_absolute(out.get_base_dir())
-	var path := out + ("_walk" if walk else "_idle") + ("_back" if back else "") + ("_close" if close else "") + ".png"
+	var path := out + ("_walk" if walk else "_idle") + ("_back" if back else "") + ("_close" if close else "") + ("_t%d" % int(turn) if turn != 0.0 else "") + ".png"
 	img.save_png(path)
 	print("[btlineup] wrote ", path)
 	get_tree().quit()

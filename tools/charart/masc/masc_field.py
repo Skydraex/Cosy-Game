@@ -66,7 +66,7 @@ class Field:
         self._torso_maps(np.asarray(torso, float))
         self._neck_axis(np.asarray(neck_pts if neck_pts is not None else torso, float))
 
-    _STATE = ("gx", "gy", "zb", "bulge", "tent", "wc", "zc", "z_seat_c", "neck_y", "neck_z", "neck_line")
+    _STATE = ("gx", "gy", "zb", "bulge", "bulge_drape", "tent", "wc", "zc", "z_seat_c", "neck_y", "neck_z", "neck_line")
     _SCAL = ("y_sh", "x_sh", "x_wr", "y_neck", "y_head", "y_hip", "y_chest", "y_spine", "y_upper", "x_leg", "y_knee", "y_ank")
 
     def save(self, path):
@@ -88,6 +88,7 @@ class Field:
             setattr(f, k, float(v) if v.ndim == 0 else v)
         f.arm = [f.J["LeftUpperArm"], f.J["LeftLowerArm"], f.J["LeftHand"]]
         f.torso_n = None
+        f.drape = False
         return f
 
     # ------------------------------------------------------------------ landmarks from the feminine torso
@@ -145,6 +146,7 @@ class Field:
             sh = np.vstack([np.repeat(self.bulge[:1], s, 0), self.bulge[:-s]])
             tent = np.maximum(tent, sh * (1 - s / (up + 1)))
         self.tent = tent
+        self._drape_map()
         # where the bust shaped the cloth, loose cloth also comes closer (a loose knit over a flat chest)
         self.wc = np.clip(_blur1d(_blur1d(tent, 3, 0), 3, 1) / 0.012, 0, 1)
         # spine line (centre depth) per y for the front weight
@@ -157,6 +159,32 @@ class Field:
         # hips / seat landmarks from the same torso + legs (centre depth near the hips)
         m = np.abs(T[:, 1] - self.y_hip) < 0.03
         self.z_seat_c = float(np.median(T[m, 2])) if m.sum() else 0.0
+
+    def _drape_map(self):
+        """Drape target for loose / outer cloth (AD r83: thin outer layers drape, not cling): the chest front as cloth hangs
+        from it - from the clavicles down, each column keeps the highest point above it, falling away by DRAPE_FALL m per m,
+        then softened sideways. Cloth sits over the pectoral apex and falls straight past the fold below it, so the
+        pectoral outline does not print through a cloak or capelet."""
+        zt = self.zb - self.bulge
+        zd = zt.copy()
+        dy = 0.005
+        for a in range(len(self.gy) - 2, -1, -1):          # rows run bottom -> top; sweep from the top down
+            zd[a] = np.maximum(zd[a], zd[a + 1] - 0.35 * dy)
+        zd = _blur1d(zd, 3, 1)
+        zd = np.maximum(zd, zt)
+        # only over the chest band (the drape must not move cloth on the belly far below or on the shoulders)
+        Y = self.gy[:, None]
+        X = self.gx[None, :]
+        w = ss(self.y_chest - 0.10, self.y_chest - 0.02, Y) * (1 - ss(self.y_sh - 0.02, self.y_sh + 0.04, Y)) * (1 - ss(0.15, 0.20, np.abs(X)))
+        self.bulge_drape = self.zb - (zt + (zd - zt) * w)
+        self.drape = False
+
+    def draped(self):
+        """A view of this field that uses the drape target for cloth in front of the chest."""
+        import copy
+        f = copy.copy(self)
+        f.drape = True
+        return f
 
     def _neck_axis(self, H):
         """Straight neck axis z(y) fitted through slice centres (front/back extremes) between the shoulders and the jaw."""
@@ -274,7 +302,7 @@ class Field:
         ax = np.abs(x)
 
         # 5. flat chest: remap depth in front of the torso (body skin -> target; cloth keeps its clearance, layers keep order)
-        bul = self._grid(self.bulge, x, y)
+        bul = self._grid(self.bulge_drape if getattr(self, "drape", False) else self.bulge, x, y)
         ten = self._grid(self.tent, x, y)
         zb = self._grid(self.zb, x, y)
         zcen = np.interp(y, self.gy, self.zc)
