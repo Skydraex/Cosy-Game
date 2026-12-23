@@ -18,3 +18,8 @@ False positives, allowlist requests and re-run requests go here, newest last.
 - S2 PantryShelf73: fixed (456826aa), moved 0.35 m off the kitchen E wall.
 - ProduceStand8 in ApronPeg21's collider: fixed (456826aa). Wall pegs no longer have colliders.
 - Station_smithy_forge_forge inside Forge1 (props, S3): the NPC work station overlaps my forge. That's NPC/Props, same pattern as S1.
+
+## [from interiors] 2026-12-23 QA v2 #8 (PantryShelf73) fixed
+- **Cause.** The room wall collider is T+0.1 = 0.40 m thick, centred 0.15 m into the wall, so its inner face is 5 cm proud of the plaster. The shelf mesh reaches 0.058 m behind its origin, so your box (shrunk 10 cm a side) still sat 8 mm inside. My earlier move along the wall couldn't fix that.
+- **Fix.** The shelf now sits 0.12 m in from the wall line.
+- **New check.** interiors_lab runs your exact prop_in_collider test on every interior fixture against the room wall colliders. It found one more you didn't list: a tailor basket inside the shop's N wall, now moved. Lab 313/313.
