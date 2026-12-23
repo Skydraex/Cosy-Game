@@ -89,7 +89,8 @@ func _ready() -> void:
 	_check(String(CharacterModel.sanitize({"body": "child"}).body) == "slim", "player child still migrates to slim (SPEC v15)")
 	_check(String(CharacterModel.sanitize({}).body) == "slim", "a save without a body is feminine slim")
 	var sw := BodyTypes.switch_type(_look("sturdy"), BodyTypes.MASC)
-	_check(String(sw.body) == "sturdy_m" and String(sw.face.get("liner", "")) == "tight" and String(sw.face.get("lashes", "")) == "none",
+	_check(String(sw.body) == "sturdy_m" and String(sw.face.get("liner", "")) == "tight" and String(sw.face.get("lashes", "")) in ["none", "natural"] \
+		and float(sw.face.get("lip_amt", 1.0)) == 0.0 and String(sw.face.get("shadow", "")) == "none",      # Face Artist: "natural" = the masculine kit's short lash line
 		"switching an untouched look to masculine keeps the build and gives a masculine face")
 	_check(String(BodyTypes.switch_type(sw, BodyTypes.FEM).body) == "sturdy", "and back to feminine")
 	# ---- bodies

@@ -61,6 +61,12 @@ uniform vec4 lip_col : source_color = vec4(0.82, 0.38, 0.45, 1.0);
 uniform float lip_amt = 0.0;
 uniform float lip_gloss = 0.35;
 uniform int lip_style = 0;            // 0 full 1 blotted 2 ombre 3 lined
+// facial hair shadow (Face Artist, SPEC v25; FACE_BRIEF §5 facial hair "stubble"): 0 none 1 light stubble 2 beard shadow 3 full stubble
+uniform int stubble_style = 0;
+uniform float stubble_amt = 0.6;
+uniform vec4 stubble_col : source_color = vec4(0.22, 0.15, 0.11, 1.0);
+// soft painted age cues (elder masculine default): gentle smile lines, faint crow's feet, soft under-eye; never modelled creases
+uniform float age_lines = 0.0;
 
 #include "res://assets/custom/characters/v2/kits/facestyle/face_brow_shape.gdshaderinc"
 
@@ -113,6 +119,15 @@ float mk_strands(float u01, float v, float lenscale) {
 vec2 mk_eye_q(vec2 p) { return vec2((abs(p.x) - eye_x) / eye_r - open_dx, p.y / eye_r); }
 float mk_upper(float u) { return lid_y * sqrt(max(1.0 - u * u, 0.0)) + lid_tilt * u; }
 float mk_lower(float u) { return low_y * sqrt(max(1.0 - u * u, 0.0)) + lid_tilt * u * 0.5; }
+
+float lip_mask(vec2 q) {
+	float x = abs(q.x);
+	float e = sqrt(max(1.0 - pow(x / 1.06, 2.0), 0.0));
+	float yu = 0.35 * pow(e, 0.85) * (1.0 - 0.17 * exp(-pow(q.x / 0.17, 2.0))) + 0.05 * x * x;
+	float yl = -0.45 * pow(e, 0.75) + 0.05 * x * x;
+	float d = min(yu - q.y, q.y - yl);
+	return smoothstep(0.0, 0.07, d) * step(x, 1.06);
+}
 
 void face_makeup(vec2 p, inout vec3 col, inout float shine, inout vec3 emit) {
 	if (abs(p.x) > 0.2 || abs(p.y) > 0.25) return;
@@ -249,6 +264,42 @@ void face_makeup(vec2 p, inout vec3 col, inout float shine, inout vec3 emit) {
 			mk_over(col, brow_col.rgb * (0.94 + 0.08 * ba.y - 0.06 * (1.0 - clamp(s.x, 0.0, 1.0))), ba.x * brow_opacity);
 		}
 	}
+	// ---- age cues (soft, low contrast; the face stays smooth)
+	if (age_lines > 0.0) {
+		vec2 ap = vec2(abs(p.x), p.y);
+		float t;
+		float d = mk_seg(ap, vec2(0.024, -0.050), vec2(0.036, -0.074), t);
+		float t2;
+		float d2 = mk_seg(ap, vec2(0.036, -0.074), vec2(0.041, -0.096), t2);
+		float smile_l = max((1.0 - smoothstep(0.0012, 0.0045, d)) * smoothstep(0.0, 0.25, t), (1.0 - smoothstep(0.0012, 0.0045, d2)) * (1.0 - smoothstep(0.6, 1.0, t2)));
+		float crow = 0.0;
+		for (int i = 0; i < 3; i++) {
+			float fi = float(i) - 1.0;
+			float tc;
+			float dc = mk_seg(ap, vec2(0.079, -0.004 + fi * 0.004), vec2(0.091, -0.002 + fi * 0.009), tc);
+			crow = max(crow, (1.0 - smoothstep(0.0006, 0.0018, dc)) * (1.0 - tc * 0.7));
+		}
+		float under = mk_gauss(ap, vec2(0.046, -0.026), vec2(0.020, 0.005), 0.12);
+		mk_over(col, col * vec3(0.80, 0.66, 0.66), (smile_l * 0.30 + crow * 0.22 + under * 0.16) * age_lines);
+	}
+	// ---- facial hair shadow / stubble (jaw, chin, upper lip, cheeks below the cheekbone, short sideburns; lips kept clear)
+	if (stubble_style > 0 && stubble_amt > 0.0) {
+		float ax = abs(p.x);
+		float top = -0.060 + 0.030 * smoothstep(0.045, 0.085, ax) + 0.050 * smoothstep(0.085, 0.102, ax);
+		float reg = smoothstep(top + 0.006, top - 0.004, p.y) * smoothstep(-0.178, -0.150, p.y);
+		reg *= 1.0 - smoothstep(0.100, 0.112, ax) * smoothstep(-0.03, 0.0, p.y);     // sideburn stops at the ear
+		reg *= 1.0 - 0.55 * mk_gauss(p, vec2(0.0, -0.103), vec2(0.010, 0.006), 0.0);  // soft lighter patch under the lower lip
+		vec2 q = (p - mouth_c) / max(mouth_w, 1e-4);
+		reg *= 1.0 - 0.95 * smoothstep(0.0, 0.5, lip_mask(q * vec2(0.97, 0.9)));      // lips stay clear
+		float strength = stubble_style == 1 ? 0.30 : (stubble_style == 2 ? 0.48 : 0.62);
+		vec2 g = p / 0.0011;
+		vec2 id = floor(g);
+		float h = mk_hash(id + 17.0);
+		float dotm = step(0.5, h) * (1.0 - smoothstep(0.22, 0.42, length(fract(g) - 0.5 - (vec2(mk_hash(id + 3.0), mk_hash(id + 5.0)) - 0.5) * 0.3)));
+		float grain = stubble_style == 2 ? 0.15 : 0.45;
+		float a = reg * stubble_amt * strength * (1.0 - grain + grain * (0.4 + 1.2 * dotm));
+		mk_over(col, col * mix(vec3(1.0), stubble_col.rgb * 1.7 + vec3(0.03, 0.04, 0.07), 0.85), clamp(a, 0.0, 0.85));
+	}
 	// ---- beauty mark
 	if (mark_on > 0.5) {
 		float d = length(p - mark_pos);
@@ -290,14 +341,6 @@ void face_makeup(vec2 p, inout vec3 col, inout float shine, inout vec3 emit) {
 
 // ---- lips: q in mouth half-widths (x right, y up), natural = this head's natural lip colour
 // Analytic lip shape (full, soft cupid's bow, slightly lifted corners): 1 inside, soft clean vermilion edge.
-float lip_mask(vec2 q) {
-	float x = abs(q.x);
-	float e = sqrt(max(1.0 - pow(x / 1.06, 2.0), 0.0));
-	float yu = 0.35 * pow(e, 0.85) * (1.0 - 0.17 * exp(-pow(q.x / 0.17, 2.0))) + 0.05 * x * x;
-	float yl = -0.45 * pow(e, 0.75) + 0.05 * x * x;
-	float d = min(yu - q.y, q.y - yl);
-	return smoothstep(0.0, 0.07, d) * step(x, 1.06);
-}
 vec3 lip_colour(vec2 q, vec3 natural) {
 	float r = length(q * vec2(0.95, 2.0));
 	vec3 c = natural;

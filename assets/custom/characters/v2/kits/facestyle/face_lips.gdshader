@@ -13,6 +13,7 @@ uniform float child_soft = 0.0;    // 1 = child mouth: painted lips 80 % size, c
 uniform vec4 child_tint : source_color = vec4(0.80, 0.36, 0.38, 1.0);   // eyeface/AD r71: warm rose (#CC5C61) laid over the skin at child_tint_amt (reads as a soft natural lip)
 uniform float child_tint_amt = 0.27;   // AD r73: 25-28 % over the skin (20 % vanished at 2.4 m); a natural tint, not lipstick
 uniform vec4 skin_tone : source_color = vec4(0.94, 0.73, 0.57, 1.0);
+uniform float masc_bare = 0.0;      // Face Artist (SPEC v25): masculine bare lips = natural, matte, low contrast (skin + a little lip tone, no gloss)
 uniform bool tex_natural = true;    // bare lip = the kit's own painted lip colour (approved soft rose); lipstick mixes over it
 
 void fragment() {
@@ -24,11 +25,12 @@ void fragment() {
 	vec3 c = tex_natural ? mix(lip_colour(q, t.rgb), lip_colour(q, t.rgb) * clamp(shade, 0.7, 1.2), lip_amt * 0.5)
 		: lip_colour(q, lip_natural.rgb) * clamp(mix(1.0, shade, 0.6), 0.6, 1.3);
 	c = mix(c, mix(skin_tone.rgb, child_tint.rgb, child_tint_amt), child_soft);   // child: skin + ~18 % rose-peach, no shaped lip
+	c = mix(c, mix(skin_tone.rgb, lip_natural.rgb, 0.42) * clamp(mix(1.0, shade, 0.25), 0.9, 1.05), masc_bare);   // masculine: close to the skin
 	ALBEDO = c;
-	ALPHA = mix(t.a, smoothstep(0.08, 0.6, t.a), child_soft);        // child: full tint on the lip, soft fade at the edge = no outline
+	ALPHA = mix(mix(t.a, smoothstep(0.08, 0.6, t.a), child_soft), smoothstep(0.05, 0.75, t.a) * 0.9, masc_bare);        // child: full tint on the lip, soft fade at the edge = no outline
 	float gl = lip_amt > 0.001 ? lip_gloss : 0.25;          // bare lips: satin, never a gloss streak
-	ROUGHNESS = lip_amt > 0.001 ? lip_rough(q) : mix(0.55, 0.8, child_soft);
-	SPECULAR = mix(mix(0.3, 0.7, gl), 0.2, child_soft);          // child: matte, no gloss
+	ROUGHNESS = lip_amt > 0.001 ? lip_rough(q) : mix(mix(0.55, 0.8, child_soft), 0.78, masc_bare);
+	SPECULAR = mix(mix(mix(0.3, 0.7, gl), 0.2, child_soft), 0.22, masc_bare);          // child / masculine bare: matte, no gloss
 }
 
 void light() {

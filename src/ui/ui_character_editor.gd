@@ -601,7 +601,7 @@ func _build_face_tab() -> void:
 	_content_box.add_child(pg)
 	var rnd := UiStyle.button("Randomise face", "SkyButton")
 	rnd.pressed.connect(func():
-		var nf := FaceStyle.random_face()
+		var nf := FaceStyle.random_face(FaceStyle.is_masc_look(appearance))
 		for k in ["hair_pattern", "hair_color2", "hair_blend"]: nf[k] = f.get(k, nf[k])
 		nf["child_makeup"] = false
 		appearance["face"] = FaceStyle.sanitize(nf, FaceStyle.is_child_look(appearance))
@@ -648,6 +648,10 @@ func _build_face_tab() -> void:
 	_slider("Strength", "brow_opacity")
 	_section("Lashes")
 	_choice_grid("lashes")
+	_section("Facial hair")          # SPEC v25 (Face Artist): stubble / beard shadow, any body
+	_choice_grid("stubble", 4)
+	_slider("Stubble", "stubble_amt")
+	_face_swatches("stubble_color", FaceStyle.HAIR_COLOURS.slice(0, 24), "Match hair")
 	_section("Freckles & marks")
 	_choice_grid("freckles", 5)
 	_slider("Freckles", "freckle_amt")

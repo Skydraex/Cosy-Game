@@ -37,6 +37,7 @@ const DEFAULTS := {
 	"mark": "none", "paint": "none", "paint_color": "#f2a6c0",
 	"face_shape": "oval", "nose": "button", "mouth": "full", "expression": "gentle",
 	"hair_pattern": "none", "hair_color2": "#e8c473", "hair_blend": 0.6,
+	"stubble": "none", "stubble_amt": 0.6, "stubble_color": "",      # facial-hair shadow (Face Artist, SPEC v25); "" colour = hair darkened
 	"child_makeup": false,      # true once the player edits makeup on a child body (otherwise child looks stay makeup-free)
 }
 ## AD round 65: a child look has no makeup at all and a soft natural face. Applied on every child path (default, presets,
@@ -44,7 +45,7 @@ const DEFAULTS := {
 const CHILD_FACE := {
 	"shadow": "none", "shadow_amt": 0.0, "shimmer": 0.0, "liner": "none", "liner_thick": 0.0,
 	"lip_amt": 0.0, "lip_gloss": 0.15, "lip_style": "full", "paint": "none", "mark": "none",
-	"blush": "apples", "blush_color": "", "blush_amt": 0.3, "expression": "gentle",
+	"blush": "apples", "blush_color": "", "blush_amt": 0.3, "expression": "gentle", "stubble": "none",
 }
 ## Face keys edited on the Makeup tab (editing one on a child body sets child_makeup).
 const MAKEUP_KEYS := ["shadow", "shadow_amt", "shimmer", "shadow_color", "shadow_color2", "liner", "liner_thick", "liner_color",
@@ -54,7 +55,7 @@ const LID_COVER := {"lo": 0.20, "hi": 0.30, "child_lo": 0.20, "child_hi": 0.25} 
 ## AD round 67, child: lower lid ~1 mm lower (fc_low_lid) and the eye slightly larger (eye_size offset).
 const CHILD_EYE := {"fc_low_lid": 1.0, "eye_size": 0.3}
 ## Colour keys that may be "" (= automatic: derived from skin / hair / liner).
-const AUTO_COLOURS := ["eye_color2", "brow_color", "lash_color", "blush_color", "freckle_color"]
+const AUTO_COLOURS := ["eye_color2", "brow_color", "lash_color", "blush_color", "freckle_color", "stubble_color"]
 ## Slider ranges (everything else 0..1).
 const RANGES := {"eye_size": [-1.0, 1.0]}
 
@@ -78,6 +79,7 @@ const OPTIONS := {
 	"paint": [["none", "None"], ["hearts", "Hearts"], ["stars", "Stars"], ["whiskers", "Whiskers"], ["flower", "Flower"],
 		["sparkle", "Sparkle"], ["freckle_stars", "Star Freckles"]],
 	"expression": [["gentle", "Gentle Smile"], ["cheerful", "Cheerful"], ["sleepy", "Sleepy-Content"]],
+	"stubble": [["none", "None"], ["light", "Light Stubble"], ["shadow", "Beard Shadow"], ["full", "Full Stubble"]],
 	"hair_pattern": [["none", "One Colour"], ["ombre", "Ombré Tips"], ["roots", "Dark Roots"]],
 	# shape-key families authored by the eye/face kit (shown in the creator only when the head has them)
 	"face_shape": [["oval", "Oval"], ["round", "Round"], ["heart", "Heart"], ["soft_square", "Soft Square"], ["long_soft", "Long"],
@@ -251,6 +253,12 @@ static func _childify(f: Dictionary) -> Dictionary:
 static func is_child_look(appearance: Dictionary) -> bool:
 	return String(appearance.get("body", "")).contains("child")
 
+## SPEC v25 masculine body (<build>_m): bare lips are matte and close to the skin; elder_m adds soft painted age cues.
+static func is_masc_look(appearance: Dictionary) -> bool:
+	return String(appearance.get("body", "")).ends_with("_m")
+
+const MASC_AGE_LINES := {"elder_m": 0.55}      # Face Artist: gentle smile lines / crow's feet strength per masculine body
+
 static func _has_option(key: String, id: String) -> bool:
 	for o in OPTIONS[key]:
 		if o[0] == id: return true
@@ -260,7 +268,7 @@ static func option_ids(key: String) -> Array:
 	return OPTIONS.get(key, []).map(func(o): return o[0])
 
 ## A pretty random face (keeps makeup tasteful: one statement at most).
-static func random_face() -> Dictionary:
+static func random_face(masc := false) -> Dictionary:
 	var f := default_face()
 	for k in ["eye_shape", "brow", "lashes", "blush", "expression"]:
 		f[k] = option_ids(k).pick_random()
@@ -283,6 +291,21 @@ static func random_face() -> Dictionary:
 	f.lip_gloss = randf_range(0.2, 0.85)
 	f.mark = "none" if randf() < 0.75 else option_ids("mark").pick_random()
 	for k in SK_FAMILIES: f[k] = option_ids(k).pick_random()
+	if masc:
+		# masculine body (SPEC v25, Face Artist): no makeup by default, natural brows/lashes, optional stubble
+		for k in ["shadow", "lip_amt", "shimmer", "mark", "paint"]: f[k] = DEFAULTS[k]
+		f.lip_amt = 0.0
+		f.lip_gloss = 0.15
+		f.liner = ["tight", "tight", "none"].pick_random()
+		f.lashes = ["natural", "natural", "none"].pick_random()
+		f.brow = ["straight", "natural_full", "bushy", "angled", "soft_arch"].pick_random()
+		f.brow_thick = randf_range(0.55, 0.85)
+		f.eye_size = randf_range(-0.3, 0.1)
+		f.blush = ["low", "none", "apples"].pick_random()
+		f.blush_color = ""
+		f.blush_amt = randf_range(0.15, 0.35)
+		f.stubble = ["none", "none", "light", "shadow", "full"].pick_random()
+		f.face_shape = ["soft_square", "long_soft", "oval", "wide_cheek", "full"].pick_random()
 	return f
 
 static func random_skin() -> String:
@@ -371,6 +394,8 @@ static func apply(root: Node, appearance: Dictionary) -> void:
 	var meshes: Array = root.find_children("*", "MeshInstance3D", true, false)
 	var fr := _frame(meshes)
 	var u := _face_uniforms(f, skin, fr, hair)
+	var masc := is_masc_look(appearance)
+	u.age_lines = float(MASC_AGE_LINES.get(String(appearance.get("body", "")), 0.0))
 	var deep := 1.0 - clampf((_luma(skin) - 0.25) / 0.5, 0.0, 1.0)
 	# Eye/face kit head: at DEFAULT options the kit's own approved art is shown untouched (brow strips, liner, lash cards, lips,
 	# iris + catch-light decals, FacePaint blush), so the in-engine face matches the approved bust. An option that differs from
@@ -443,6 +468,7 @@ static func apply(root: Node, appearance: Dictionary) -> void:
 					_set_all(sm, u)
 					sm.set_shader_parameter("child_soft", 1.0 if child and float(f.lip_amt) <= 0.001 else 0.0)   # small, soft, no adult shaping
 					sm.set_shader_parameter("skin_tone", _skin_albedo(skin))
+					sm.set_shader_parameter("masc_bare", 1.0 if masc and not child and float(f.lip_amt) <= 0.001 else 0.0)
 				"eye", "kit_iris":
 					var c := eye
 					if nm.contains("Right") and String(f.eye_color2) != "": c = _hex(f.eye_color2, eye)
@@ -786,6 +812,9 @@ static func _face_uniforms(f: Dictionary, skin: Color, fr: Dictionary, hair := C
 	u.lip_amt = float(f.lip_amt)
 	u.lip_gloss = float(f.lip_gloss)
 	u.lip_style = _idx("lip_style", f.lip_style)
+	u.stubble_style = _idx("stubble", f.stubble)
+	u.stubble_amt = float(f.stubble_amt)
+	u.stubble_col = _hex(f.stubble_color, hair.darkened(0.35))
 	# brows / lashes painted in face space (heads without the eye/face kit's brow strips / lash cards)
 	u.brow_on = 1.0 if fr.has("brow_c") else 0.0
 	if fr.has("brow_c"):

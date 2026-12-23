@@ -66,3 +66,19 @@ The GLBs embed every texture, so any viewer shows the kit. In-game:
 - `kit_liner`, `kit_lash`, `kit_lash_lower`, `kit_lidshadow`, `kit_facepaint`, `kit_lips`, `kit_catchlight*`: keep the imported
   alpha materials (alpha blend; lashes may use alpha scissor 0.35 + `cull_disabled`). Catch-lights unshaded/emissive white.
 - Sort: render_priority Lips/FacePaint +1 over skin; LidShadow +1 over the eyeball; Lashes/Liner +2.
+
+## Masculine kits (SPEC v25, Face Artist v0.2.2, AD round 77)
+`face/face_<b>_m.glb`, `eyes/eyes_<b>_m.glb`, `face/sockets_<b>_m.json` for `slim_m`, `sturdy_m`, `elder_m` (the masculine body ids;
+`CharArtV2.face_kit_paths(body)` picks them by body id, so masculine bodies get them with no code change).
+- Built natively on the masculine body cache: `python tools/charart/eyekit/build.py --build <b>_m --export` (bpyenv). Face source
+  `masc` (slim_m, sturdy_m) / `masc_elder` (elder_m): MakeHuman male-leaning head (`cleanhead.FACE_SOURCES`) + `facekit.PRESETS["masc"/"masc_elder"]`
+  (FACE_BRIEF 2.1 male column): narrower lidded eyes (h/w ~0.50, E ~0.21 W), no liner wing, short lash cards, no lower lashes, lower flatter
+  thicker brow strip, wider nose, wider mouth (~0.95 x iris-centre distance) with thinner flush lips, squarer jaw (`jaw_corner`) and
+  stronger chin; elder_m adds heavier lids and lower, softer cheeks. Textures: `eyes/textures_m/`, `face/textures_m/` (`paint.py --masc`).
+- Same bones, mesh names, material slots and blend-shape keys as every other kit (gate + binding tests unchanged).
+- Cranium: `tools/charart/eyekit/masc_cranium.py` (run by build.py on export) gives the back / sides of the skull the feminine kit's exact
+  positions, so hair kits and hats (which use the base build's files) fit unchanged. Neck seam: `neck_seam.py` runs on export, 0 open.
+- `tools/charart/masc/mascify.py kits` skips a build whose `sockets_<b>_m.json` has `face_src` = masc* (never overwrites these).
+- Facestyle layer: masculine bare lips are matte and close to the skin (`face_lips.gdshader masc_bare`); `face.stubble`
+  (none / light / shadow / full) + `stubble_amt` + `stubble_color` paint a soft beard shadow on any body (creator: Face tab, Facial hair);
+  elder_m gets soft painted age cues (`age_lines`, FaceStyle.MASC_AGE_LINES). Makeup defaults to none on masculine faces and can be added.

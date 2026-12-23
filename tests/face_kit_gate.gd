@@ -9,6 +9,8 @@ extends Node3D
 const FaceStyle := preload("res://assets/custom/characters/v2/kits/facestyle/face_style.gd")
 const BUILDS := ["slim", "sturdy", "elder"]          # player builds (owner, SPEC v15: no child player; children are NPCs)
 const PRESETS := ["rosebud", "maple", "clover"]
+const BodyTypes := preload("res://assets/custom/characters/v2/body_types.gd")
+const MASC_BUILDS := ["slim_m", "sturdy_m", "elder_m"]   # SPEC v25 masculine bodies: masculine face kit (Face Artist)
 var out := "/tmp/fc/gate"
 var fails := 0
 var cam: Camera3D
@@ -25,7 +27,7 @@ func _look(build: String, preset: String) -> Dictionary:
 	a.hair = "ca_hk_long_waves"
 	a.hat = "none"
 	a.eye_color = "#2e8049"
-	if preset != "": a = FaceStyle.with_preset(a, preset)
+	if preset != "": a = BodyTypes.with_face_preset(a, preset) if preset.begins_with("m_") else FaceStyle.with_preset(a, preset)
 	a.body = build
 	if build == "child": a.face = FaceStyle.sanitize(a.face, true)
 	return a
@@ -38,11 +40,12 @@ func _ready() -> void:
 	var rnd_ok := true
 	for i in 30:
 		var ra := CharacterModel.random_appearance()
-		if String(ra.get("body", "")) != "slim" or CharacterModel.creator_hidden("hat", String(ra.get("hat", ""))): rnd_ok = false
-	_check(rnd_ok, "random looks stay slim and never pick a hidden creator option")
+		if not String(ra.get("body", "")) in ["slim", "slim_m"] or CharacterModel.creator_hidden("hat", String(ra.get("hat", ""))): rnd_ok = false
+	_check(rnd_ok, "random looks stay slim (feminine or masculine, SPEC v25) and never pick a hidden creator option")
 	_no_child_player()
 	_child_rules()
 	await _lids()
+	await _masc()
 	await _creator()
 	await _motion()
 	print("[gate] done, fails=%d" % fails)
@@ -120,8 +123,9 @@ func _child_rules() -> void:
 func _lids() -> void:
 	var worst := [1.0, 0.0]
 	var bad := []
-	for b in BUILDS + ["child"]:
-		for pid in [""] + FaceStyle.PRESETS.map(func(p): return p.id):
+	for b in BUILDS + MASC_BUILDS + ["child"]:
+		var pids: Array = [""] + (BodyTypes.MASC_PRESETS.map(func(p): return p.id) if String(b).ends_with("_m") else FaceStyle.PRESETS.map(func(p): return p.id))
+		for pid in pids:
 			var m := _npc(_look(b, pid))                       # child = villager (NPC) path; adults behave the same either way
 			var c := FaceStyle.lid_cover(m, {"blink": float(m.get_meta("fc_blink_rest", 0.0))})
 			worst = [minf(worst[0], c), maxf(worst[1], c)]
@@ -132,6 +136,66 @@ func _lids() -> void:
 			m.queue_free()
 		await get_tree().process_frame
 	_check(bad.is_empty(), "upper lid covers 20-30 %% of the iris (child 20-25 %%) on every preset and build, seen straight on (range %.0f-%.0f %%) %s" % [worst[0] * 100.0, worst[1] * 100.0, str(bad)])
+
+# ------------------------------------------------------------------ SPEC v25 masculine faces (Face Artist, AD round 77)
+## Every masculine body wears its own masculine kit (face_<b>_m.glb / eyes_<b>_m.glb), bound, with the same keys; bare matte lips and no
+## makeup by default; stubble and the elder age cues reach the skin shader; makeup can still be added.
+func _masc() -> void:
+	for b in MASC_BUILDS:
+		var m := _npc(_look(b, "m_cedar"))
+		await get_tree().process_frame
+		_check(_kit_ok(m, "masc " + b), "%s wears a bound kit head" % b)
+		var head: MeshInstance3D = null
+		var lips: MeshInstance3D = null
+		var lash: MeshInstance3D = null
+		for n in m.find_children("*", "MeshInstance3D", true, false):
+			match String(n.name):
+				"HeadKit": head = n
+				"Lips": lips = n
+				"LashesLeft": lash = n
+		var kit_mesh: Mesh = null
+		var ks := load(CharArtV2.face_kit_paths(b)[0]) as PackedScene
+		if ks:
+			var ki := ks.instantiate()
+			var kh := ki.find_child("HeadKit", true, false) as MeshInstance3D
+			if kh: kit_mesh = kh.mesh
+			ki.free()
+		var src_mesh: Mesh = (head.get_meta("fc_src") if head.has_meta("fc_src") else head.mesh) if head else null
+		_check(kit_mesh != null and src_mesh == kit_mesh, "%s wears the masculine face kit face_%s.glb" % [b, b])
+		var keys_ok := head != null and lash != null
+		if keys_ok:
+			for k in ["smile", "soft_smile", "open", "O", "E", "sad", "wink", "smirk", "fs_soft_square", "ns_wide_soft", "ms_wide_smile"]:
+				if head.find_blend_shape_by_name(k) < 0: keys_ok = false
+			if lash.find_blend_shape_by_name("blink") < 0: keys_ok = false
+		_check(keys_ok, "%s masculine kit carries the expression / creator / blink keys" % b)
+		var f: Dictionary = m.get_appearance().get("face", {})
+		_check(float(f.lip_amt) == 0.0 and String(f.shadow) == "none" and String(f.liner) in ["tight", "none"], "%s default face has no makeup" % b)
+		var lm := lips.get_surface_override_material(0) as ShaderMaterial if lips else null
+		_check(lm != null and float(lm.get_shader_parameter("masc_bare")) == 1.0, "%s bare lips are the matte masculine lip" % b)
+		var hm := head.get_surface_override_material(0) as ShaderMaterial if head else null
+		var age := float(hm.get_shader_parameter("age_lines")) if hm else -1.0
+		_check(hm != null and (age > 0.0) == (b == "elder_m"), "%s age cues only on the elder (%.2f)" % [b, age])
+		var a2 := _look(b, "m_cedar")
+		a2.face.stubble = "shadow"
+		a2.face.lip_amt = 0.6
+		a2.face.lip_color = "#c98472"
+		m.set_appearance(a2)
+		await get_tree().process_frame
+		hm = head.get_surface_override_material(0) as ShaderMaterial if is_instance_valid(head) else null
+		if hm == null:
+			for n in m.find_children("HeadKit", "MeshInstance3D", true, false): hm = (n as MeshInstance3D).get_surface_override_material(0) as ShaderMaterial
+		_check(hm != null and int(hm.get_shader_parameter("stubble_style")) == 2, "%s stubble toggles on the skin layer" % b)
+		var lm2: ShaderMaterial = null
+		for n in m.find_children("Lips", "MeshInstance3D", true, false): lm2 = (n as MeshInstance3D).get_surface_override_material(0) as ShaderMaterial
+		_check(lm2 != null and float(lm2.get_shader_parameter("masc_bare")) == 0.0 and float(lm2.get_shader_parameter("lip_amt")) > 0.5, "%s lipstick can still be added" % b)
+		m.queue_free()
+		await get_tree().process_frame
+	var fem := _npc(_look("slim", ""))
+	await get_tree().process_frame
+	var fl: ShaderMaterial = null
+	for n in fem.find_children("Lips", "MeshInstance3D", true, false): fl = (n as MeshInstance3D).get_surface_override_material(0) as ShaderMaterial
+	_check(fl != null and float(fl.get_shader_parameter("masc_bare")) == 0.0, "feminine lips unchanged (no masculine lip)")
+	fem.queue_free()
 
 # ------------------------------------------------------------------ creator
 func _creator() -> void:
