@@ -126,3 +126,7 @@ Screenshot: team/review/owner_P59_village_dog.png
 - Its style is a toy or chibi plush with a horn-like tuft, round eyes and smooth vinyl. That breaks the owner's "never chibi" rule and doesn't match the Disney-style characters.
 - Fix: real-dog proportions at correct scale (a corgi or shiba is about 0.35–0.45 m at the shoulder), grounded on walkable ground with nav, and restyled in the same family as the characters (fur shading, believable anatomy, expressive but not toy-like). Feeds the planned pets work (backlog: cat, dog, butterfly).
 - The same screenshot shows the P49 waistcoat poke-through on the player's chest again.
+
+## P60 (owner, 23 Dec 12:18) Carrying Biscuit (lost-pet event, src/events/ev_lost_pet.gd + src/npc/npc_pet.gd)
+- Picking Biscuit up to return him to Pip parks the dog floating on the player's head. Carry him cradled in the arms at chest height: attach to both hand bones (or a chest socket), use a carry pose layered on the upper body while walking and running, and let the dog play a content idle (tail wag, head look). Put him down gently on return.
+- The owner didn't realise it was an event. That's fine by v16 (events not announced), but picking him up should show a small toast or speech bubble naming who he belongs to ("Biscuit belongs to Pip!").
