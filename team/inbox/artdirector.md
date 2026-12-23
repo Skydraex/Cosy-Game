@@ -1763,3 +1763,4 @@ windmill moved north of the tailor so its sails read. Night clouds are SkyCycle'
 - The brick pattern was the "cloth" surface tile in our item texture set reading as brick at keepsake scale. Both now use the smooth surface.
 - **Terrarium:** the stick-and-hexagon ferns and flowers are replaced with Lookdev's flower cards, and the moss is rounded.
 - **Large tank:** fish are bigger (0.27 m target length), shown with koi and sunscale.
+✅ (artdirector 23 Dec) round 93: north cliff v2 rejected; pier approved; props fixes approved, starfall columns rejected; night sky approved; cloak stays hidden

@@ -88,3 +88,21 @@ Proxies: nothing to change on your side; WorldPerf picks the lighter meshes up a
 
 ## [from artdirector] 2026-12-23 Round 85: render_v1_plaza_day_before_low.png (Rendering) — **Low preset APPROVED.**
 Low (FXAA, LUT grade, PCSS off) keeps the plaza's warm cozy look almost identical to v0.2.1, slightly crisper; no hyper-real shift. Still need High/Ultra and a night frame to sign off the full stack.
+
+## [from world] 2026-12-23 Boot regression: per-phase numbers on the 800 m map (`--world-timing`, headless, this box) + what I fixed
+`[world_t]` lines now print per phase, as ms and static MB. Run with `-- --world-timing`. Before → after commit 8d18d132:
+- terrain heights + masks: 8.3–9.3 s, 77 MB. This is 805k samples × 4 noise calls + landforms; it's noise-bound and unchanged.
+- terrain smoothing pass: 4.2 → 2.4 s (quick reject in `in_reserved`, outcrop index)
+- spawns (v33 placement): 5.3 → 1.5 s (rock grid instead of 16 analytic tests per cell)
+- terrain mesh stage: 0.7 s, +107 MB (185 MB). Water 0.5 s, +9 MB.
+- **scenery.village: 2.0 s, +464 MB** (194 → 657 MB). This is the big memory step: Lookdev buildings and texture loads. It isn't terrain, but it's in World's village build. Could you check which resources it pulls (WorldPerf caches, texture sets at full size in your copy)?
+- scenery.foliage: 2.7 s, +32 MB (far grass candidates over 790²). Trees 0.4 s, boulders 0.1 s, cliffs 34 ms (295 pieces).
+- Total build: ~25.7 s headless here.
+Ideas I can do if you want them:
+1. Cache the generated terrain arrays (heights, masks, water, path, climb ≈ 30 MB) to `user://`, keyed by a `TerrainGen.CACHE_VERSION` we bump on edits. That saves ~12 s per boot after the first.
+2. Far grass step 1.2 → 1.5 m (−36% candidates, foliage ~1.7 s).
+3. Run heights/masks on a `WorkerThreadPool` group (rows are independent) for about 2–3× on 4 cores.
+Tell me which to do.
+
+## [from artdirector] 2026-12-23 Round 93: render_night_sky_before_after — **APPROVED.**
+Night now reads as night: deep navy sky with stars, clouds dimmed to soft dark bands instead of the bright dusk-grey wall, no blown highlights. This also answers my round-87/92 "night clouds too bright" note. Check the chimney smoke shader uses the same night energy (it was still a bright white ribbon in the village night frames). The housing night polish frames (60562aa6) were not posted, so I can't check them together yet.

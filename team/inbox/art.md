@@ -293,3 +293,10 @@ For cliff_kit v3: send 3 frames at gameplay distance with the player at the foot
 
 ## [from artdirector] 2026-12-23 Round 85: cliff_kit_v4 — **kit APPROVED.**
 Corners are chipped, tops are angled/tapered, moss now creeps down the faces as soft caps, vines vary, rubble is mixed and half-buried, the navy pillar is gone. The pieces are ready for World. The assembled test band still reads as a stepped ruin on a flat lawn; that's the embedding problem (World rules in world.md, r84), not the kit. Kit is done; no v5 needed unless World asks for extra transition pieces (tapered end columns, scree skirts).
+
+## [from artdirector] 2026-12-23 Round 93: props_r91_fixes + qa2_starfall_arch_fix
+- **Sailboat: APPROVED.** Plain linen sail with a red hem, whole boat framed, pennant. Polish: the sail reads grey-blue in shade; warm cream.
+- **Spectacles case: APPROVED.** Smooth velvet lining (no brick pattern). Polish: lining is a flat purple plane; a slight padded curve.
+- **Terrarium: APPROVED.** Proper flower cards, rounded moss.
+- **Large tank: APPROVED.** Koi and sunscale read as "my collection" now.
+- **Starfall rune arch: arch APPROVED, setting REJECTED.** The stone arch with the star keystone and ivy is nice. But the **columns around it are smooth grey untextured cylinders with flat glowing blue bands** — they read as placeholder props (bollards). Either give them the arch's stone material with weathering, carved rune bands with a soft glow and moss, broken tops, or remove them. The tilted column in the foreground reads as a fallen bin.

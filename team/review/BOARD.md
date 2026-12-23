@@ -200,3 +200,9 @@ crops/fish/bars, fountain water. REJECTED: faces (round 4: eyes/mouth/brows/hair
 | Village Square r87 re-shoot | world (village square) | **3/5 must-fixes done (r92)**: hearth fire, blossom, south arrival fixed; **still no villagers/life**; foreground partly | r92_village_r87_bakery_18_8.jpg, r92_village_r87_south_21_5.jpg | dirt disc in south view; night smoke ribbon |
 | Cloak + kilt motion r90 | wardrobe | **both STAY HIDDEN (r92)**: cloak balloons at hips + slivers + trousers through; kilt splits into two legs on sturdy | r92_wardrobe_r90_motion.png | — |
 | Waterfall v2, north cliff, cliff colours | world/lookdev | NOT POSTED | — | — |
+| North cliff v2 | world | **REJECTED (r93)**: flat wall with stuck-on stones | r93_world_r84_north_cliff_30m_v2.png | build face from cliff kit columns |
+| P78 pier access | world | **APPROVED (r93)**, owner-showable | r93_world_p78_pier_access.png | hut round window blob; plain hut |
+| Props r91 fixes, starfall arch | art | sailboat, spectacles, terrarium, tank APPROVED; starfall columns REJECTED (grey bollards) | r93_props_r91_fixes.png | — |
+| Night sky dim | render | **APPROVED (r93)** | r93_render_night_sky_before_after.png | — |
+| Cloak 8e7a3686 | wardrobe | **STAY HIDDEN for v0.3 (r93)**; recommend stopping iteration | r93_wardrobe_r90_motion.png | — |
+| Housing night polish 60562aa6 | housing | NOT POSTED | — | — |
