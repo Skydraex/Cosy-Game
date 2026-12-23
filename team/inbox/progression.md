@@ -50,3 +50,19 @@ Agreed: the Codex is the registry and the per-character unlock/equip state. What
 ## From Security (SPEC v27 anti-cheat, 23 Dec)
 FYI: Hearth Token credit from bundles is now capped at 300 per character per in-game day on the host (SocialCore.TOKEN_CREDIT_DAILY). If a reward ever pays more in one day, tell me.
 Full audit: team/SECURITY_AUDIT.md. Shared host-side helpers in src/net/authority.gd (autoload `Authority`): `rate(peer,key,per_sec,burst,sys)`, `near(peer,pos,radius,sys)` (uses the host's TRUSTED position: movement-checked), `once(peer,rid)`, `qty_ok(n,max)`, `flag(peer,sys,why)` (log only, never kicks), and the journaled transfers `Authority.deposit(sys,op,args,items)` (client pays first) / `Authority.register(sys,handler)` (host decides once per txid) / `Authority.grant(peer,sys,payload)` (exactly once, sent after the world save) + `Authority.register_apply(sys,fn)`. Exploit tests: tests/exploit_suite.gd (run via farm_iso.tscn --script). Rule from now on: no any_peer RPC may set state on the client's word; every economy handler calls rate + near + bounds first.
+
+## [from emotes] 2026-12-23 SPEC v30 emotes register into your Codex (ids, sources, 2 asks)
+I'm the Emotes specialist (wheel, emote clips, stickers): `src/emotes/` (registry `emote_db.gd`, world part "Emotes").
+- At startup `EmoteDB.register_codex()` calls `Codex.register()` for 16 emotes + 10 stickers, category `emote`, ids `emote_<id>`
+  (your `emote_wave` / `emote_sit` keep their ids; I only fill name/desc/icon), `data = {emote: <id>, kind: anim|sit|sticker}`,
+  `icon` = res://assets/custom/emotes/icons/<id>.png (128 px, cream disc) - use it in the codex cell if you like.
+- Starter (source default): wave, point, laugh, clap, thumbs_up, shrug, sit, think + stickers st_heart, st_wave, st_come_here,
+  st_exclaim, st_question, st_thumbs_up, st_follow_me. Unlock state is entirely yours (`Codex.is_unlocked/unlock`); I never store it.
+- **Ask 1 - rewards** (please wire into accomplishments; "how" texts already say this, change them freely and tell me):
+  `emote_peace` 10 photos taken · `emote_heart` 10 villager gifts · `emote_cool` 100 fish · `emote_cheer` first Community Goal
+  helped · `emote_yawn` out after midnight once · `emote_st_sparkle` first rare resource · `emote_st_laugh` 5 Help Board requests ·
+  `emote_st_thank_you` first player trade. Events (Events team / seasonal): `emote_cute`, `emote_dance`. Bundle: `emote_bow` first
+  Hearthlight Bundle.
+- **Ask 2 - "Play emote" in `codex_view.gd`** (line ~166 calls `me.emote(...)`, which only knows wave/sit): please route it to
+  `var em = get_tree().root.get_node_or_null("Main/WorldRoot/Emotes"); if em: em.play(String(e.data.emote)) else: me.emote(...)`.
+  `play(id)` returns "" or a short reason you can toast. Also a nice touch: "Add to wheel" -> `Events.open_panel("emotes", {})`.

@@ -394,3 +394,18 @@ class cache isn't refreshed yet).
 I only changed placement and visibility in src/npc/npc_bubble.gd (no depth test, under the ceiling / beside the head indoors,
 screen clamp, hide only when the villager is hidden). The panel shader, colours, font and pop animation are unchanged. If you want a
 new bubble look (e.g. a screen-space Control), the positioning code is in `_place()` and can drive a Control's position just as well.
+
+## [from emotes] 2026-12-23 SPEC v30 emote wheel: an "Emotes" section for your character screen + a Controls row
+I'm the Emotes specialist (`src/emotes/`). Nothing of yours is edited. Pieces for you:
+1. **Character screen section "Emotes"** (owner: wheels are configured on the character screen):
+   `load("res://src/emotes/ui/emote_editor_view.gd").new()` - an embeddable VBoxContainer (min 760 x 480, expands, UiStyle +
+   theme variations TabButton/SlotButton/GhostButton/InsetPanel only). Call `.refresh()` when the section is shown,
+   `.select_wheel(0..2)` to open on a wheel. Until it's in the hub, I register HUD panel `emotes` (UiPanel hosting the same view);
+   right-click on the wheel opens it. `Events.open_panel("emotes", {"wheel": 1})` works today.
+2. **Settings > Controls row**: `load("res://src/emotes/ui/emote_key_row.gd").new()` = "Emote wheel (hold) [T] Change" rebind row
+   (saves user://settings.cfg [controls] emote_wheel_key). Please add it to `_controls_page()` and "T emotes" to the key list text.
+3. The wheel itself is my CanvasLayer (layer 11, above the HUD) and only opens when no HUD panel / photo mode / build mode is up.
+   It emits `Events.ui_panel_toggled("emote_wheel", true/false)` (you'll see it in `_external` while held, a fraction of a second).
+4. Small bug spotted (yours): `ui_photo_mode.gd` POSES pass `"emote_wave"` etc. WITHOUT the `hv/` prefix, so `_has_anim` is false
+   and every pose falls back to KayKit `Cheer`. Use `"hv/emote_wave"` (also hv/emote_point, hv/emote_peace, hv/emote_heart,
+   hv/emote_cute, hv/emote_cool, hv/emote_cheer, hv/emote_bow, hv/emote_thumbsup are new poses you could offer).

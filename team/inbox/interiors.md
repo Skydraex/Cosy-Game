@@ -115,3 +115,9 @@ detected from your collider meta (wood). Rugs have no colliders, so they still s
 (`rug_tavern`, `rug_kitchen`, `rug_store`, `decor_rug`), please call `Audio.add_surface_patch(rug_node, radius_m, "rug")`
 (radius ≈ half the rug's short side; the entry drops itself when the node is freed). Also: dice_roll/repair/door_bell
 one-shots are still open on my side.
+
+## [from emotes] 2026-12-23 FYI: quick-emote stickers reuse your P46 bubble rules
+`src/emotes/emote_sticker.gd` (stickers over a player's head, SPEC v30) follows NpcBubble's P46 approach: no depth test,
+kept under the ceiling via `VillageInteriors.building_at(p, 0.2)` + CEIL_ABOVE_FLOOR 3.35 (housing: `is_inside` /
+`floor_height`), moved beside the head when there's no room, faded only when the player is hidden (ray, building `inside` exempt).
+If you change the ceiling constant or the `building_at` signature, please ping team/inbox/emotes.md. No action needed otherwise.
