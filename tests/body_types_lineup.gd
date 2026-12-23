@@ -9,10 +9,17 @@ var out := "/tmp/bt/lineup"
 func _ready() -> void:
 	var walk := false
 	var back := false
+	var close := false
+	var outfit := {}          # --top=ca_vest_shirt --legs=... --acc=... --hat=... (P49 repro)
+	var only: Array = []      # --bodies=slim_m,sturdy_m
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--out="): out = a.substr(6)
 		if a == "--walk": walk = true
 		if a == "--back": back = true
+		if a == "--close": close = true
+		for k in ["top", "legs", "shoes", "hat", "acc"]:
+			if a.begins_with("--%s=" % k): outfit[k] = a.substr(k.length() + 3)
+		if a.begins_with("--bodies="): only = Array(a.substr(9).split(","))
 	var env := WorldEnvironment.new()
 	env.environment = Environment.new()
 	env.environment.background_mode = Environment.BG_COLOR
@@ -41,7 +48,8 @@ func _ready() -> void:
 	gm.albedo_color = Color("8fb07a")
 	ground.material_override = gm
 	add_child(ground)
-	var bodies := ["slim", "slim_m", "sturdy", "sturdy_m", "elder", "elder_m"]
+	var bodies: Array = ["slim", "slim_m", "sturdy", "sturdy_m", "elder", "elder_m"]
+	if not only.is_empty(): bodies = only
 	var hair := {"slim": "ca_hk_long_waves", "sturdy": "ca_hk_messy_bun", "elder": "ca_hk_bob_fringe",
 		"slim_m": "ca_hk_tousled_crop", "sturdy_m": "ca_hk_side_part", "elder_m": "ca_hk_swept_undercut"}
 	var hair_col := {"slim": "#7a4a2c", "slim_m": "#4b3024", "sturdy": "#a0472a", "sturdy_m": "#2a2321", "elder": "#c8c8cc", "elder_m": "#9a9a9e"}
@@ -53,9 +61,10 @@ func _ready() -> void:
 		a.body = body
 		a.hair = hair[body]
 		a.hair_color = hair_col[body]
+		for k in outfit: a[k] = outfit[k]
 		var m := CharacterModel.new()
 		add_child(m)
-		m.position = Vector3((i - 2.5) * 1.05, 0, 0)
+		m.position = Vector3((i - (bodies.size() - 1) * 0.5) * 1.05, 0, 0)
 		m.set_appearance(a)
 		if walk:
 			m.play_locomotion()
@@ -74,11 +83,14 @@ func _ready() -> void:
 	add_child(cam)
 	var z := -6.2 if back else 6.2
 	cam.look_at_from_position(Vector3(-0.6 if not back else 0.6, 1.45, z), Vector3(0, 0.95, 0))
+	if close:      # creator-like framing: chest, shoulders and hands
+		cam.fov = 26
+		cam.look_at_from_position(Vector3(-0.3, 1.3, 5.6 if not back else -5.6), Vector3(0, 1.1, 0))
 	await get_tree().create_timer(2.4 if walk else 1.6).timeout
 	await RenderingServer.frame_post_draw
 	var img := get_viewport().get_texture().get_image()
 	DirAccess.make_dir_recursive_absolute(out.get_base_dir())
-	var path := out + ("_walk" if walk else "_idle") + ("_back" if back else "") + ".png"
+	var path := out + ("_walk" if walk else "_idle") + ("_back" if back else "") + ("_close" if close else "") + ".png"
 	img.save_png(path)
 	print("[btlineup] wrote ", path)
 	get_tree().quit()

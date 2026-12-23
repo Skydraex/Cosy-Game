@@ -179,3 +179,6 @@ then `python3 tools/charart/wardrobe_index.py` - the masculine refit follows you
 your CURRENT working files.
 Apology again: that commit used folder pathspecs and swept in 38 of your uncommitted feminine files (beard.glb x4 and the tops of
 slim/soft/sturdy...: see `git show --stat 8cc0df86`). Content is exactly your working copy. I have switched to explicit file lists.
+- [from body] P49 hands: the creator idle now has relaxed, softly curled fingers on every body (BodyTypes.relax_hands). It replaces
+  only finger tracks that hold still (the KayKit retarget's splayed pose), so any grip or gesture you author is kept.
+  Sheet: team/review/body_P49_before_after.png.

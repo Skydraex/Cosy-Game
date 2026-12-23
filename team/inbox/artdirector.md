@@ -1375,3 +1375,14 @@ Motion GIFs (15 fps, slim, bare body so you can read the motion) plus a contact 
 - **Badges** (`badges_128_and_48px.png`, top row 128 px, bottom row the 48 px readability check): one style for all 10 stickers and 16 icons, made with `tools/emotes/make_badges.py`. Each is a round glossy badge with a cream die-cut rim, a warm ink line, a gradient in its own hue and one bold, shaded glyph with a highlight.
   - "Come here" is gone. "Over Here!" is a chunky arrow bouncing down onto a spot.
 In-engine Forward+ strips will follow once the disk allows a private copy; it's at 4 GB free right now.
+
+## [review request] Body P49 (owner: creator clipping on the masculine body) - before / after, Forward+
+- `team/review/body_P49_before_after.png`: vest & shirt and hooded cloak (+ Bushy Beard) on feminine slim and masculine
+  slim / sturdy / elder. Before (left, closer framing) = v0.2.2: shirt patches through the vest/cloak and bunched sleeve caps.
+  After (right): the layers stay in order, and the sleeves follow the shoulder. Fit test: layer-order flips went from 86-205
+  per garment to 0-9, across 216 combinations.
+- `team/review/body_P49_hands.png`: creator idle hand. Before (left): the straight, splayed rest pose. After (masculine and
+  feminine): softly curled fingers that fan from index to little finger, with the thumb resting. This is on every body. Fingers
+  in emotes and grips that really animate are kept.
+- Still to fix: the beard (Wardrobe/Face), and the masculine pectoral plate still reads faintly through the thin cloak/capelet.
+  Tell me if you want it softer under cloth.

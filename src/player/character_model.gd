@@ -1025,6 +1025,9 @@ func _register_extra_libs() -> void:
 		if rig_kind == "humanoid" and BodyTypes.is_masc(_build_name):      # SPEC v25: wider stance, less hip sway
 			lib_once = BodyTypes.tune_library(lib_once, _build_rest(_build_name), _build_name)
 			lib_loop = BodyTypes.tune_library(lib_loop, _build_rest(_build_name), _build_name)
+		if rig_kind == "humanoid":              # owner P49: softly curled fingers wherever a clip does not animate them
+			lib_once = BodyTypes.relax_hands(lib_once, _build_rest(_build_name), _build_name)
+			lib_loop = BodyTypes.relax_hands(lib_loop, _build_rest(_build_name), _build_name)
 		anim_tree.add_animation_library(logical, lib_once)
 		anim_tree.add_animation_library(logical + "_loop", lib_loop)
 	if rig_kind == "humanoid":
@@ -1035,6 +1038,7 @@ func _register_extra_libs() -> void:
 			if base == null or not anim_tree.has_animation_library(lname): continue
 			var want: AnimationLibrary = BuildRetarget.convert(base, _build_rest("slim"), _build_rest(_build_name), _build_name)
 			want = BodyTypes.tune_library(want, _build_rest(_build_name), _build_name)   # masculine gait (no-op on feminine bodies)
+			want = BodyTypes.relax_hands(want, _build_rest(_build_name), _build_name)    # owner P49: relaxed, softly curled hands
 			if anim_tree.get_animation_library(lname) != want:
 				anim_tree.remove_animation_library(lname)
 				anim_tree.add_animation_library(lname, want)
