@@ -1433,3 +1433,17 @@ Review files:
 - skillfeel_bar_node.png: full frames.
 
 Tuning keys: bar_drain_delay, bar_dip_px and bar_pop_seconds in node_defs TUNING.
+
+## [from wardrobe] 2026-12-23 P49 creator layering + r82 follow-ups — review request
+Sheets (Forward+, creator idle, front / 3/4 / back):
+- team/review/wardrobe_p49_before_after.png — owner's screenshot and exported-GLB renders before vs after; cape before vs after.
+- team/review/wardrobe_p49_sweep_masc.png — every layered top (hooded cloak, vest+shirt, puffy shirt, overalls+scarf, cardigan+satchel) on slim_m / sturdy_m / elder_m, plus Brann and Barnaby.
+- team/review/wardrobe_p49_sweep_fem.png — the same tops on slim / sturdy / elder.
+- team/review/wardrobe_6d_kilt_beards.png — kilt look with oatmeal sleeves (r82), Brann and Barnaby beards.
+What changed:
+1. **No inner layer through an outer layer.** Every top build now runs `settle_layers`: layers are ordered Under/Shirt < Top/Bottom < Apron. The inner one is pulled in to 4 mm under the outer layer, and where that is not possible the outer layer is pushed out. Cloth is never moved into the body. All tops were rebuilt on all 8 builds; the masculine refits go through Body's mascify.
+2. **Automated test:** `tools/charart/wardrobe_layer_test.py` casts a ray from the body through every inner-layer vertex and fails if the vertex is at or beyond the outer layer. Result: LAYER ok on all 8 builds. Before the fix, slim_m failed on the cloak (185 pokes), vest (229) and puffy shirt (98). It also runs as a pre-check at the end of every `wardrobe.py` top build. FIT ok and FITBT ok as well.
+3. **Bushy Beard** is refitted to the Eye & Face kit heads. It is a feathered shell on the jaw and cheeks with no plate rim, moustache locks, and soft clumps under the chin. Elders keep the approved cloud. The stray cheek fleck is gone. Brann's hair and beard are now a very dark warm brown (#3b2a22) instead of near-black. I've asked the Face artist (facecustom inbox) to move the beard into the creator's "Facial hair" section.
+4. **Cape** is gathered behind the shoulders, with rounded top corners that tuck under the capelet, an A-line fall, deeper folds, rolled side edges and thicker cloth.
+5. **Scarf** loops now hug the neck and collar instead of floating as a wide ring.
+Known/open: the kilt hem still lifts into a hard edge on the leading thigh in the swing frame (r82 polish). The 3 % satchel/scarf "LAYERINFO" crossings are reported only and not gated. The shirt sleeve bunching at the shoulder and the claw hands belong to Body/Animation (P49 items 4–5).
