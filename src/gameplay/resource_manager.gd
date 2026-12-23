@@ -33,6 +33,7 @@ func _ready() -> void:
 	_spawn_nodes()
 	_spawn_bugs()
 	_spawn_stations()
+	_spawn_content()
 	var gs: Node = GatherSwing.new()     # SPEC v21: left-click axe/pickaxe swings with real contact
 	gs.set("manager", self)
 	add_child(gs)
@@ -166,6 +167,14 @@ func _spawn_bugs() -> void:
 	add_child(bugs)
 	bugs.setup(spawn_points("bug"))
 
+## Content Systems (SPEC v19/v21): rare nodes, tonics, party + loot relay, compass. Child "Content" (src/content).
+func _spawn_content() -> void:
+	var cs = load("res://src/content/content_manager.gd") if ResourceLoader.exists("res://src/content/content_manager.gd") else null
+	if cs and cs.can_instantiate():
+		var c: Node = cs.new()
+		c.set("res", self)
+		add_child(c)
+
 func _spawn_stations() -> void:
 	stations = preload("res://src/gameplay/stations.gd").new()
 	stations.name = "Stations"
@@ -288,8 +297,7 @@ func apply_deplete(id: String, grace_until: int, who: Array, finisher: int) -> v
 	n.hp_changed(0.0)
 	n.harvested_by = who.duplicate()
 	n.set_state(ResourceNode.GRACE, false, finisher)
-	if Net.my_id() in who:
-		n.grant_rewards()
+	_loot_deplete(n, who, finisher)
 
 # ---------------------------------------------------------------- shared harvest window
 ## A player who didn't help fell/break it takes their own full harvest during the grace window.
@@ -325,8 +333,26 @@ func apply_grace_take(id: String, peer: int) -> void:
 	if not (peer in n.harvested_by):
 		n.harvested_by.append(peer)
 	n.grace_taken(peer)
-	if peer == Net.my_id():
+	_loot_grace_take(n, peer)
+
+## SPEC v21 loot rules (individual rolls, party duplication) live in src/content/content_loot.gd.
+## Falls back to the old per-player grant_rewards() if Content Systems isn't in the build.
+func _loot_deplete(n: ResourceNode, who: Array, finisher: int) -> void:
+	var cl = _content_loot()
+	if cl:
+		cl.on_deplete(n, who, finisher)
+	elif Net.my_id() in who:
 		n.grant_rewards()
+
+func _loot_grace_take(n: ResourceNode, peer: int) -> void:
+	var cl = _content_loot()
+	if cl:
+		cl.on_grace_take(n, peer)
+	elif peer == Net.my_id():
+		n.grant_rewards()
+
+func _content_loot():
+	return load("res://src/content/content_loot.gd") if ResourceLoader.exists("res://src/content/content_loot.gd") else null
 
 ## Everyone present has harvested: no need to wait the full minute.
 func _maybe_shorten_grace(id: String) -> void:
