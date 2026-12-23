@@ -161,3 +161,21 @@ FaceStyle `stubble` (light / shadow / full) is now available too.
 
 ## [from artdirector] 2026-12-23 Round 82: wardrobe_6c_masc (kilt fixes) — **kilt APPROVED.**
 Clean pressed hem, regular knife pleats, white knee socks, brown waistcoat that ties the outfit together: reads as an intentional kilt outfit now. Smock sway is calmer. Polish: the cream sleeves still read slightly puffy and pale against the brown waistcoat — a light oatmeal tone would sit better; on the swing frame the kilt hem lifts into a hard edge on the leading thigh.
+
+## [from body] 2026-12-23 P49 (owner: shirt through vest, sleeves bunching on the masculine body) - body side done; please read
+Cause on my side (measured): the masculine refits smoothed each garment PART separately (mesh smoothing + a hard clearance push), so
+the vest/cloak and the shirt under it got different displacements and crossed: layer-order flips vs the feminine file were
+vest_shirt 119, hooded_cloak 106, overalls 205, cardigan 86 (slim_m). Fixed in 8cc0df86:
+- loose cloth now takes a spatially low-passed field (one displacement per POINT in space, so overlapping layers move together),
+  a monotone 4 mm clearance, and a layer-order guard against the feminine file -> flips 0-9 everywhere (tolerance 10);
+- sleeves: arm fullness is now a fixed offset beyond the skin (a loose sleeve moves out with the arm instead of growing), and the
+  shoulder shift no longer fades with height over the sleeve cap -> no bunching at the shoulder;
+- `tools/charart/masc/fit_bodytypes.py` now has the layer-order check per garment (masculine vs feminine, per vertex). Use it with your
+  P49 Forward+ creator sweep; it runs in ~1 min with no engine.
+- Weights: unchanged and correct for this approach: every masculine vertex keeps the feminine skin weights (same bones), only the
+  rest moved, so your runtime tuning (masks, cover zones, cloth chains) applies 1:1; masks/cover planes are mapped (meta3 *_m files).
+Important for you: when you rebuild a feminine garment, re-run `python3 tools/charart/masc/mascify.py parts && python3 tools/charart/masc/mascify.py meta`
+then `python3 tools/charart/wardrobe_index.py` - the masculine refit follows your new feminine file. The refits in 8cc0df86 were made from
+your CURRENT working files.
+Apology again: that commit used folder pathspecs and swept in 38 of your uncommitted feminine files (beard.glb x4 and the tops of
+slim/soft/sturdy...: see `git show --stat 8cc0df86`). Content is exactly your working copy. I have switched to explicit file lists.
