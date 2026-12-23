@@ -49,7 +49,7 @@ func _ready() -> void:
 	var left := PanelContainer.new()
 	left.theme_type_variation = "CardPanel"
 	left.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	left.size_flags_stretch_ratio = 0.9
+	left.size_flags_stretch_ratio = 0.9 if mode == "create" else 0.62   # wardrobe (AD r76): more room so the tabs fit one line
 	left.add_theme_stylebox_override("panel", UiStyle.box(Color("fffbf2"), 26, Color("efdfc2"), 3, 6, 6))
 	add_child(left)
 	var lv := VBoxContainer.new()
@@ -62,7 +62,7 @@ func _ready() -> void:
 	anims.alignment = BoxContainer.ALIGNMENT_CENTER
 	var idle := UiStyle.button("Idle", "")
 	idle.pressed.connect(func(): preview.play_idle())
-	var cheer := UiStyle.button("Cheer!", "AccentButton")
+	var cheer := UiStyle.button("Cheer!", "")      # one accent colour per screen (AD r76): green for the main action only
 	cheer.pressed.connect(func(): preview.cheer())
 	anims.add_child(idle)
 	anims.add_child(cheer)
@@ -79,7 +79,7 @@ func _ready() -> void:
 	_title = UiStyle.label("", 30, UiStyle.INK, "head")
 	rv.add_child(_title)
 	_tab_bar = HFlowContainer.new()
-	_tab_bar.add_theme_constant_override("h_separation", 8)
+	_tab_bar.add_theme_constant_override("h_separation", 2 if mode != "create" else 8)
 	_tab_bar.add_theme_constant_override("v_separation", 8)
 	rv.add_child(_tab_bar)
 	var inset := PanelContainer.new()
@@ -96,7 +96,7 @@ func _ready() -> void:
 	# footer
 	var foot := UiStyle.hbox(12)
 	rv.add_child(foot)
-	var rnd := UiStyle.button("Randomise all", "SkyButton")
+	var rnd := UiStyle.button("Randomise all", "")
 	rnd.pressed.connect(randomise_all)
 	foot.add_child(rnd)
 	foot.add_child(UiStyle.expander())
@@ -240,6 +240,13 @@ func _add_tab(key: String, text: String) -> void:
 	var b := UiStyle.button(text, "TabButton")
 	b.toggle_mode = true
 	b.button_group = _tab_group
+	if mode != "create":   # wardrobe: compact tabs so all of them sit on one line (AD r76)
+		b.add_theme_font_size_override("font_size", UiStyle.SMALL)
+		for st in ["normal", "hover", "pressed", "hover_pressed"]:
+			var sb: StyleBox = b.get_theme_stylebox(st, "TabButton").duplicate()
+			sb.content_margin_left = UiStyle.SP_2
+			sb.content_margin_right = UiStyle.SP_2
+			b.add_theme_stylebox_override(st, sb)
 	b.set_meta("tab", key)
 	b.pressed.connect(_select_tab.bind(key))
 	_tab_bar.add_child(b)

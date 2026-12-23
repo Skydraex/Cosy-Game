@@ -61,13 +61,14 @@ func _outfit_bar() -> Control:
 	_status.clip_text = true
 	_status.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	head.add_child(_status)
-	var row := UiStyle.hbox(UiStyle.SP_2)
-	v.add_child(row)
+	# AD r76: the six slots get the full width; name + actions on their own line below
 	var slots := HBoxContainer.new()
 	slots.name = "Slots"
-	slots.add_theme_constant_override("separation", UiStyle.SP_1)
+	slots.add_theme_constant_override("separation", UiStyle.SP_2)
 	slots.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	row.add_child(slots)
+	v.add_child(slots)
+	var row := UiStyle.hbox(UiStyle.SP_2)
+	v.add_child(row)
 	var group := ButtonGroup.new()
 	for i in UiOutfits.MAX:
 		var b := UiStyle.button("", "RowButton")
@@ -75,7 +76,7 @@ func _outfit_bar() -> Control:
 		b.toggle_mode = true
 		b.button_group = group
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		b.custom_minimum_size = Vector2(72, 32)
+		b.custom_minimum_size = Vector2(96, 36)
 		b.clip_text = true
 		b.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 		b.add_theme_font_size_override("font_size", UiStyle.SMALL)
@@ -86,10 +87,11 @@ func _outfit_bar() -> Control:
 	_name_edit.name = "OutfitName"
 	_name_edit.placeholder_text = "Outfit name"
 	_name_edit.max_length = UiOutfits.NAME_MAX
-	_name_edit.custom_minimum_size = Vector2(150, 0)
+	_name_edit.custom_minimum_size = Vector2(220, 0)
+	_name_edit.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_name_edit.text_submitted.connect(func(_t): _on_save())
 	row.add_child(_name_edit)
-	_save_btn = UiStyle.button("Save look", "PrimaryButton")
+	_save_btn = UiStyle.button("Save look", "")
 	_save_btn.name = "SaveOutfit"
 	_save_btn.tooltip_text = "Save the look in the preview into the selected slot"
 	_save_btn.pressed.connect(_on_save)
@@ -102,7 +104,7 @@ func _outfit_bar() -> Control:
 	_delete_btn.name = "Delete"
 	_delete_btn.pressed.connect(_on_delete)
 	row.add_child(_delete_btn)
-	_wear_btn = UiStyle.button("Wear", "WoodButton")
+	_wear_btn = UiStyle.button("Wear", "")
 	_wear_btn.name = "WearOutfit"
 	_wear_btn.pressed.connect(_on_wear_slot)
 	row.add_child(_wear_btn)
