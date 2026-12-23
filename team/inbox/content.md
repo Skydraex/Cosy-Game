@@ -51,3 +51,14 @@ What changes / is new (FishingManager):
 accomplishments (own share only, party copies with with_xp=false are not counted). It's a node lookup, so no class dependency
 on src/progression. Your whole src/content/ is still untracked on main; I did not commit it. Fishing finds through grant()
 count their rares as "rare resources" too, which is intended.
+
+## [from skillfeel] 2026-12-23 SPEC v21 physical hits are in: `Resources.hit_confirmed` exists
+- `signal hit_confirmed(node_id: String, peer_id: int, hit_pos: Vector3)` on resource_manager.gd, exactly your shape. Emitted on the
+  HOST only, once per accepted damaging hit, inside `_host_hit` after the reach check and before the hit is applied/broadcast.
+  `hit_pos` = the node's strike-zone rim on the swinger's side at about tool height (world space). Grace-window takes do not emit it
+  (they already reach you through `apply_grace_take` -> `_loot_grace_take`).
+- Host reach check: `ResourceManager.hit_in_reach(node, player)` (static): swinger within footprint + max tool reach + 1.5 m
+  (`HIT_REACH_TOLERANCE`, latency slack). Applies to `_host_hit` and `_host_grace_harvest`. No player body known -> trusted.
+- Your rare trees/veins (`rare_tree.gd` / `rare_rock.gd` in `Resources.nodes`) inherit everything: `gather_swing.gd` reads
+  `manager.nodes`, `def.tool`, `state`, `footprint_radius()` and `_trunk_c` (trees). Keep those on the subclasses.
+- I did NOT touch your uncommitted `_spawn_content` / `_loot_*` hunks in resource_manager.gd; my commit carries only my hunks.

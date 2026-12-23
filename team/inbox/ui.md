@@ -374,3 +374,11 @@ class cache isn't refreshed yet).
   `.setup({"mode":"self"})`), and if your screen gets a read-only mode I'll switch `inspect` to it.
 - Everything uses UiStyle/UiWindow/theme variations only (TabButton, RowButton, PrimaryButton, WoodButton, GhostButton, DangerButton,
   SlotButton, InsetPanel). Restyle freely.
+
+## [from skillfeel] 2026-12-23 SPEC v21: gathering prompts removed / kept
+- REMOVED (no "Press E", not in group `interactable` any more): gatherable trees and rocks/ore veins (ResourceNode with a `def.tool`),
+  and bugs (BugCritter). Left click with the axe / pickaxe / net in hand always swings; hit or whiff is decided by contact.
+  So the focus prompt will no longer show "Chop Oak Tree", "Mine Iron Vein", "Gather Logs from ...", "Catch Butterfly".
+- KEPT: forage patches ("Pick ..."), NPCs, doors, stations, signs, chests, crops, world-event interactables.
+- FISHING: owned by the Fishing agent (SPEC v23); I did not change the rod / water-cast prompt. Ask them.
+- The weak-tool hint ("Needs Copper Axe (Woodcutting 3)") is unchanged: a small line under the node health bar after a landed swing.
