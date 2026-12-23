@@ -21,11 +21,15 @@ const FALLBACK := {
 const VILLAGE_RINGS := [[10.0, 16], [19.0, 20], [26.0, 24]]
 const SPOKE_EVERY_DEG := 30.0
 const DIRECT_DIST := 9.0
+const PIER_CHAIN := ["pier_landing", "pier_start", "pier_mid", "pier_end", "pier_bench"]
+const MAX_WADE := 0.12        # QA: a villager leg may not cross water deeper than this
+const MAX_STEP := 0.5         # QA: nor drop/climb more than this between 1 m samples (ledges, walls) unless on real steps
 
 var world: Node
 var _markers: Dictionary = {}
 var _astar := AStar3D.new()
 var _next_id := 0
+var _dock_set: Dictionary = {}      # graph ids on the pier deck (authored chain: never pruned)
 var _home_doors: Array = []
 var _assigned_homes: Dictionary = {}
 
@@ -77,12 +81,8 @@ func facing(place, at: Vector3) -> float:
 
 ## Seat point for sitting at a place (benches' markers sit 0.6 m behind the seat).
 func seat(place, at: Vector3) -> Vector3:
-	var n := String(place) if place is String or place is StringName else ""
-	if n.begins_with("plaza_bench"):
-		var flat := Vector3(at.x, 0, at.z)
-		if flat.length() > 7.0:      # old layout: marker sat 0.6 m behind the seat
-			var r := flat.length()
-			return at - flat / r * 0.6
+	# SPEC v35 (Village Square lead): bench markers are now the exact seat point; the old 0.6 m shift is gone (it sat
+	# villagers on air in front of the single benches, P61)
 	return at
 
 ## Where to walk for a place: indoor places (X_inside, inside_<id>, bed_<id>) resolve to their door.
@@ -158,6 +158,8 @@ func surface_above_ground(p: Vector3) -> float:
 
 ## P58: place -> yaw, set by NpcWorkStations so a villager at a work spot always faces the bench/anvil/table.
 var station_yaw: Dictionary = {}
+## P58: place -> true where no station prop may stand (porch, patio, bench...): villagers do hands-free work there.
+var station_free: Dictionary = {}
 
 static func _yaw_to(from: Vector3, to: Vector3) -> float:
 	return atan2(to.x - from.x, to.z - from.z)
@@ -182,19 +184,26 @@ static var floor_hook: Callable
 
 func _route_plain(a: Vector3, b: Vector3) -> PackedVector3Array:
 	var out := PackedVector3Array()
+	b = dry(b)
 	var flat := Vector2(b.x - a.x, b.z - a.z).length()
-	if flat < DIRECT_DIST:
+	if flat < DIRECT_DIST and (not colliders_ready() or leg_ok(a, b)):
 		out.append(b)
 		return out
 	var nav := _nav_route(a, b)
+	if nav.size() >= 2 and colliders_ready():
+		# QA S2: a navmesh path can be older than props placed after the bake: use it only if every leg is clear
+		for i in range(1, nav.size()):
+			if not leg_ok(nav[i - 1], nav[i]):
+				nav = PackedVector3Array()
+				break
 	if nav.size() >= 2:
 		nav.remove_at(0)
 		nav[nav.size() - 1] = b
 		return nav
-	var ia := _astar.get_closest_point(a)
-	var ib := _astar.get_closest_point(b)
+	var ia := _closest_reachable(a)
+	var ib := _closest_reachable(b)
 	if ia >= 0 and ib >= 0 and ia != ib:
-		var ids := _astar.get_id_path(ia, ib)
+		var ids := _astar_path_checked(ia, ib)
 		for id in ids:
 			var p := _astar.get_point_position(id)
 			# skip graph points that would make us double back at the ends
@@ -275,17 +284,124 @@ func _build_graph() -> void:
 	# markers: connect each to its nearest existing graph points
 	var base_ids := _astar.get_point_ids()
 	var dock_ids := {}
-	for k in ["pier_start", "pier_end"]:
-		if _markers.has(k): dock_ids[k] = _add_point(_markers[k])
-	if dock_ids.has("pier_start"):
-		_connect_nearest(dock_ids["pier_start"], base_ids, 2)
-		if dock_ids.has("pier_end"): _astar.connect_points(dock_ids["pier_start"], dock_ids["pier_end"])
+	# P78/QA: the pier is walked in order landing -> start -> mid -> end -> bench; only the landing (on the bank at the
+	# foot of the plank steps) joins the rest of the graph, so nobody cuts from a deck marker straight to the bank
+	var chain: Array = []
+	for k in PIER_CHAIN:
+		if _markers.has(k):
+			dock_ids[k] = _add_point(_markers[k])
+			chain.append(dock_ids[k])
+	for i in range(1, chain.size()):
+		_astar.connect_points(chain[i - 1], chain[i])
+	for c in chain: _dock_set[c] = true
+	if not chain.is_empty():
+		_connect_nearest(chain[0], base_ids, 2 if dock_ids.has("pier_landing") else 1)
 	for k in _markers:
 		if dock_ids.has(k): continue
 		var p: Vector3 = _markers[k]
 		if Vector2(p.x, p.z).length() < VILLAGE_RINGS[0][0] - 1.0: continue   # plaza interior: walk straight
 		var id := _add_point(p)
-		_connect_nearest(id, base_ids, 2)
+		_connect_nearest(id, base_ids, 3)
+
+## QA sweep v1: a walking leg is fine when every metre of it is on dry, walkable ground (or a real deck/bridge/step),
+## never more than MAX_WADE deep in water, never a sudden MAX_STEP ledge, and (with colliders) not through a solid prop.
+func leg_ok(a: Vector3, b: Vector3, check_props := true) -> bool:
+	if world == null or not world.has_method("height_at"): return true
+	var flat := Vector2(b.x - a.x, b.z - a.z)
+	var n := maxi(1, int(ceil(flat.length())))
+	var prev_y := walk_y(a)
+	for i in range(1, n + 1):
+		var t := float(i) / float(n)
+		var p := a.lerp(b, t)
+		var y := walk_y(Vector3(p.x, lerpf(a.y, b.y, t), p.z))
+		if water_depth_at(p.x, p.z, y) > MAX_WADE: return false
+		if absf(y - prev_y) > MAX_STEP: return false
+		prev_y = y
+	if check_props and world.is_inside_tree() and world is Node3D:
+		var space := (world as Node3D).get_world_3d().direct_space_state
+		for h in [0.45, 1.1]:
+			var q := PhysicsRayQueryParameters3D.create(Vector3(a.x, walk_y(a) + h, a.z), Vector3(b.x, walk_y(b) + h, b.z), 1)
+			var hit := space.intersect_ray(q)
+			var tries := 0
+			while not hit.is_empty() and hit.collider is AnimatableBody3D and tries < 4:   # other villagers aren't walls
+				q.exclude = q.exclude + [hit.rid]
+				hit = space.intersect_ray(q)
+				tries += 1
+			if not hit.is_empty() and not (hit.collider is AnimatableBody3D) and (hit.normal as Vector3).y < 0.7: return false
+	return true
+
+## Height a villager walks at near p: a real deck/bridge/step surface there, else the ground.
+func walk_y(p: Vector3) -> float:
+	var g := ground_y(p.x, p.z, p.y)
+	var top := surface_above_ground(Vector3(p.x, maxf(p.y, g) + 0.3, p.z))
+	return top if top > -INF else g
+
+## How deep the water is where you would stand (0 on land, on a deck or on a bridge).
+func water_depth_at(x: float, z: float, stand_y: float) -> float:
+	if world == null or not world.has_method("is_water") or not world.is_water(x, z): return 0.0
+	var wy: float = float(world.water_surface_at(x, z)) if world.has_method("water_surface_at") else Layout.WATER_Y
+	return maxf(0.0, wy - stand_y)
+
+## A spot a villager can stand at for p: p itself on land / a deck, else the nearest dry land (a marker left under water
+## by a terrain change, e.g. lake_shore_east, QA S1).
+func dry(p: Vector3) -> Vector3:
+	if water_depth_at(p.x, p.z, walk_y(p)) <= MAX_WADE: return p
+	if world and world.has_method("nearest_land"):
+		var l: Vector3 = world.nearest_land(p, 30.0)
+		if l.is_finite(): return l
+	return p
+
+## Closest graph point that can be walked to from p in a straight line (dry, no ledge), else the plain closest.
+func _closest_reachable(p: Vector3) -> int:
+	var cands: Array = []
+	for id in _astar.get_point_ids():
+		var q := _astar.get_point_position(id)
+		cands.append([Vector2(q.x - p.x, q.z - p.z).length_squared(), id])
+	cands.sort_custom(func(x, y): return x[0] < y[0])
+	if colliders_ready():
+		for i in mini(10, cands.size()):
+			if leg_ok(p, _astar.get_point_position(cands[i][1]), false): return cands[i][1]
+	return _astar.get_closest_point(p)
+
+## QA S1/S2: an AStar path whose legs are all walkable. A leg that crosses water or a ledge (checked on first use, when the
+## world's colliders - decks, bridges, steps - exist) is cut from the graph for good and the path is searched again.
+var _edge_ok: Dictionary = {}
+var _colliders_ready := false
+func colliders_ready() -> bool:
+	if _colliders_ready: return true
+	if world == null or not world.is_inside_tree() or not (world is Node3D): return false
+	var sp := Vector3(Layout.SPAWN)
+	var space := (world as Node3D).get_world_3d().direct_space_state
+	_colliders_ready = not space.intersect_ray(PhysicsRayQueryParameters3D.create(sp + Vector3(0, 50, 0), sp - Vector3(0, 50, 0), 1)).is_empty()
+	return _colliders_ready
+
+func _astar_path_checked(ia: int, ib: int) -> PackedInt64Array:
+	if not colliders_ready(): return _astar.get_id_path(ia, ib)     # decks/bridges not built yet: don't judge edges
+	for attempt in 8:
+		var ids := _astar.get_id_path(ia, ib)
+		var bad := false
+		for i in range(1, ids.size()):
+			var u: int = mini(ids[i - 1], ids[i])
+			var v: int = maxi(ids[i - 1], ids[i])
+			var key := u * 100000 + v
+			if not _edge_ok.has(key):
+				_edge_ok[key] = (_dock_set.has(u) and _dock_set.has(v)) or leg_ok(_astar.get_point_position(u), _astar.get_point_position(v), false)
+			if not bool(_edge_ok[key]):
+				_astar.disconnect_points(u, v)
+				bad = true
+				break
+		if not bad: return ids
+	return _astar.get_id_path(ia, ib)
+
+## Drops graph edges that cross water or ledges (terrain only; props are checked per route). Called after the graph is built.
+func _prune_graph() -> void:
+	for id in _astar.get_point_ids():
+		for nb in _astar.get_point_connections(id):
+			if nb < id: continue
+			if _dock_set.has(id) and _dock_set.has(nb): continue
+			var a := _astar.get_point_position(id)
+			var b := _astar.get_point_position(nb)
+			if not leg_ok(a, b, false): _astar.disconnect_points(id, nb)
 
 func _connect_nearest(id: int, candidates: PackedInt64Array, k: int) -> void:
 	var p := _astar.get_point_position(id)

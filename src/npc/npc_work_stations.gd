@@ -16,6 +16,14 @@ const PROPS := {
 	"cook": "res://assets/custom/interiors/prep_table.glb",
 }
 const TOL := 0.15
+## Places where a table must never be dropped (porches, patios, benches, lawns, shores, doors, the shrine): a villager whose
+## schedule asks for bench/hammer work there does a hands-free version instead (station_free), nothing is placed.
+const NO_PROP_PLACES := ["patio", "porch", "bench", "lawn", "shore", "picnic", "plaza", "door", "shrine", "well", "square", "hearth"]
+
+static func prop_allowed(place: String) -> bool:
+	for w in NO_PROP_PLACES:
+		if place.contains(w): return false
+	return true
 const NO_STATION_VERBS := ["stoke", "bank_fire", "build_fire", "haggle", "fix_fence", "fix_swing", "build_own_house"]
 
 ## Verb kind for a schedule entry ("" = no station needed).
@@ -51,6 +59,10 @@ static func surface_gap(space: PhysicsDirectSpaceState3D, c: Vector3, yaw: float
 		if not hit.is_empty() and not (hit.collider is AnimatableBody3D):
 			best = minf(best, (hit.position as Vector3).distance_to(c))
 	return best
+
+## Spots that still need a station (test hook): everything except the hands-free ones.
+static func checked_spots(manager: Node) -> Array:
+	return spots(manager).filter(func(s): return not manager.places.station_free.has(s.place))
 
 ## Every outdoor station spot in the villagers' schedules: [{id, place, feet, yaw, kind, entry}].
 static func spots(manager: Node) -> Array:
@@ -89,6 +101,9 @@ static func ensure(manager: Node, parent: Node3D) -> Array:
 		var c := contact_point(feet, yaw, s.kind)
 		manager.places.station_yaw[s.place] = yaw          # the villager always faces the work
 		if surface_gap(space, c, yaw) <= TOL: continue
+		if not prop_allowed(String(s.place)):
+			manager.places.station_free[s.place] = true       # no table on the tavern porch etc.: hands-free work
+			continue
 		var n := _prop(String(PROPS.get(s.kind, PROPS.bench)), feet, yaw, c.y - feet.y, parent)
 		if n:
 			n.name = "Station_%s_%s" % [s.place, s.kind]

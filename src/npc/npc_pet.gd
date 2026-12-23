@@ -94,8 +94,10 @@ func _animate(delta: float) -> void:
 	for i in _ears.size():
 		(_ears[i] as Node3D).rotation.x = -0.3 + sin(phase + i) * 0.25 * moving + sin(_hop * PI) * 0.5
 
+const BODY_SCALE := 0.8
 func _build(col: Color) -> void:
 	_body = Node3D.new()
+	_body.scale = Vector3.ONE * BODY_SCALE      # P59: a real corgi, ~0.42 m at the shoulder, ~0.62 m to the ear tips
 	add_child(_body)
 	var fur := StandardMaterial3D.new()
 	fur.albedo_color = col
@@ -142,7 +144,8 @@ func _build(col: Color) -> void:
 		leg.add_child(_blob(Vector3(0, -0.19, 0.02), Vector3(0.06, 0.035, 0.07), belly))
 		_legs.append(leg)
 	bubble = NpcBubble.new()
-	bubble.position = Vector3(0, 0.95, 0)
+	bubble.name = "Bubble"
+	bubble.position = Vector3(0, 0.8, 0)
 	add_child(bubble)
 
 static func _blob(pos: Vector3, radii: Vector3, mat: Material) -> MeshInstance3D:

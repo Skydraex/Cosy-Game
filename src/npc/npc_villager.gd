@@ -532,6 +532,9 @@ func _unhide() -> void:
 	state = "idle"
 
 func _work_anim() -> String:
+	# P58: no station at this spot (tavern porch, benches...): never mime hammering/kneading on thin air
+	if manager and manager.places and manager.places.station_free.has(str(place)):
+		return A("hv/emote_think", "Idle")
 	var a := String(entry.get("anim", ""))
 	if a != "" and NpcVillager.model_has(model, a): return a
 	var v := String(entry.get("activity", ""))
@@ -539,6 +542,7 @@ func _work_anim() -> String:
 	return "Interact"
 
 func _work_held() -> String:
+	if manager and manager.places and manager.places.station_free.has(str(place)): return ""
 	var h := String(entry.get("held", ""))
 	if h != "": return h
 	var v := String(entry.get("activity", ""))

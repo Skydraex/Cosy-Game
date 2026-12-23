@@ -43,7 +43,8 @@ func _run() -> void:
 		if bool(npcs.get("_stations_done")): break
 		await wait(0.5)
 	var space := (npcs.world as Node3D).get_world_3d().direct_space_state
-	var spots: Array = WS.spots(npcs)
+	var spots: Array = WS.checked_spots(npcs)
+	ok((npcs.stations_placed as Array).all(func(x): return WS.prop_allowed(String(x.place))), "no station prop on a porch / patio / bench / lawn (P58)")
 	ok(spots.size() >= 3, "%d outdoor work spots in the schedules (placed %d station props)" % [spots.size(), (npcs.stations_placed as Array).size()])
 	for sp in spots:
 		var c: Vector3 = WS.contact_point(sp.feet, float(sp.yaw), String(sp.kind))

@@ -81,26 +81,16 @@ func _ready() -> void:
 	data = NpcData.new()
 	data.load_all()
 	places = NpcPlaces.new(world)
+	# Performance (staged load): one villager per frame instead of all eleven in one frame (their models/rigs are the
+	# heavy part). Ids and order exist at once (so every lookup works), the nodes join the tree over ~12 frames.
 	var i := 0
 	for v in data.villagers:
-		var n := NpcVillager.new()
-		n.setup(v.id, v, i, self)
-		add_child(n)
-		villagers[v.id] = n
 		_order.append(v.id)
-		if not Net.offline:
-			_add_sync(n)
+		_spawn_queue.append([v, i])
 		i += 1
-	for id in _order:
-		var pd = data.by_id[id].get("pet", null)
-		if pd is Dictionary and pet == null:
-			pet = PET_SCRIPT.new()
-			pet.setup(id, villagers[id], Color(String(pd.get("colour", pd.get("color", "#d9a05b")))))
-			add_child(pet)
 	_raining = _poll_rain()
 	_weather_seen = weather_state()
-	_resync()
-	if pet: pet.global_position = villagers[pet.owner_id].global_position + Vector3(0.9, 0, 0)
+	_spawn_staged.call_deferred()
 	var ev := get_node_or_null("../Events")
 	if ev:
 		if ev.has_signal("event_started"): ev.event_started.connect(_on_event_started)
@@ -206,6 +196,7 @@ func is_dialogue_open() -> bool:
 
 ## Re-place every villager at its scheduled activity (after a time skip / world load).
 func resync() -> void:
+	if not spawned: return          # staged spawn still running: it ends with its own _resync()
 	_resync()
 
 # =================================================================== frame
@@ -215,6 +206,7 @@ func _process(delta: float) -> void:
 	PerfSpans.add("npc_manager", Time.get_ticks_usec() - t0)
 
 func _process_body(delta: float) -> void:
+	if not spawned: return
 	if not _stations_done: _try_stations(delta)
 	_weather_t -= delta
 	if _weather_t <= 0.0:
@@ -304,6 +296,7 @@ func _resync() -> void:
 	_last_total = GameState.total_minutes()
 
 func _update_schedules() -> void:
+	if not spawned: return
 	var now := GameState.total_minutes()
 	for id in _overrides.keys():
 		if now >= int(_overrides[id].until): _overrides.erase(id)
@@ -411,11 +404,39 @@ func _plan_all() -> Dictionary:
 					dest += side2 * ((k - (n - 1) * 0.5) * 1.5)
 		if dest != base and world and world.has_method("height_at") and not _is_elevated(base):
 			dest.y = world.height_at(dest.x, dest.z)
+		if r.act != "fish": dest = places.dry(dest)      # QA S1: never send anyone to stand in the lake (fishers keep the shore)
 		var e: Dictionary = r.entry
 		var key := "%s|%s|%s|%.2f|%d" % [str(r.place), r.act, String(e.get("anim", "")), float(e.get("at", -1.0)), k]
 		out[id] = {"entry": e, "place": r.place, "dest": dest, "yaw": yaw, "key": key}
 	_spread_plan(out)
 	return out
+
+signal villagers_spawned
+var _spawn_queue: Array = []
+var spawned := false
+
+func _spawn_staged() -> void:
+	for e in _spawn_queue:
+		var v: Dictionary = e[0]
+		var n := NpcVillager.new()
+		n.setup(v.id, v, int(e[1]), self)
+		villagers[v.id] = n
+		add_child(n)
+		if not Net.offline:
+			_add_sync(n)
+		await get_tree().process_frame
+		if not is_inside_tree(): return
+	_spawn_queue.clear()
+	for id in _order:
+		var pd = data.by_id[id].get("pet", null)
+		if pd is Dictionary and pet == null:
+			pet = PET_SCRIPT.new()
+			pet.setup(id, villagers[id], Color(String(pd.get("colour", pd.get("color", "#d9a05b")))))
+			add_child(pet)
+	_resync()
+	if pet: pet.global_position = villagers[pet.owner_id].global_position + Vector3(0.9, 0, 0)
+	spawned = true
+	villagers_spawned.emit()
 
 ## P58: once the world's colliders exist, make sure every outdoor work spot has its station (see npc_work_stations.gd).
 func _try_stations(delta: float) -> void:
@@ -432,12 +453,19 @@ func _try_stations(delta: float) -> void:
 	if not stations_placed.is_empty():
 		print("[npc] P58 placed %d missing work stations: %s" % [stations_placed.size(), stations_placed.map(func(x): return "%s@%s" % [x.id, x.place])])
 		_resync()
+		# QA S2: the navmesh was baked before these tables existed; bake once more so routes go around them
+		var nv = world.get("nav")
+		if nv is NavigationRegion3D and not (OS.get_cmdline_user_args().has("--no-nav")):
+			if bool(world.get("nav_ready")): (nv as NavigationRegion3D).bake_navigation_mesh(true)
+			elif world.has_signal("nav_baked"):
+				world.connect("nav_baked", func(): (nv as NavigationRegion3D).bake_navigation_mesh(true), CONNECT_ONE_SHOT)
 
 func _is_elevated(p: Vector3) -> bool:
 	if world == null or not world.has_method("height_at") or p.y <= world.height_at(p.x, p.z) + 0.25: return false
 	return places == null or places.surface_above_ground(p) > -INF      # P54: only on something really solid
 
 func _on_rain_changed() -> void:
+	if not spawned: return
 	for id in _order:
 		var v: NpcVillager = villagers[id]
 		v.net_umbrella = _raining and v._has_umbrella() and v.state != "hidden" and not v._is_indoor_entry()
@@ -458,7 +486,7 @@ func _on_event_started(ev_id: String) -> void:
 		pet.set_hidden(true)
 		if Net.is_host() and villagers.has(pet.owner_id):
 			gather(places.home_door(pet.owner_id, String(data.by_id[pet.owner_id].home), _order.find(pet.owner_id)), [pet.owner_id], 3.0, "worried")
-	if not Net.is_host(): return
+	if not Net.is_host() or not spawned: return
 	for id in _order:
 		var v: NpcVillager = villagers[id]
 		var el: Dictionary = v.data.get("event_lines", {})
@@ -971,6 +999,7 @@ func _add_sync(v: NpcVillager) -> void:
 
 func _on_peer_ready(peer_id: int) -> void:
 	if peer_id == 1: return
+	if not spawned: await villagers_spawned
 	for id in _order:
 		var s: MultiplayerSynchronizer = villagers[id].get_node_or_null("Sync")
 		if s: s.set_visibility_for(peer_id, true)
