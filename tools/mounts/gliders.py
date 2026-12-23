@@ -111,7 +111,7 @@ def leaf(c, bar_c):
     top = bar_c + Vector((0, 0.1, 0.95))
 
     def outline(x):
-        t = abs(x) / (span * 0.5)
+        t = min(1.0, abs(x) / (span * 0.5))
         # three soft lobes along the span (sycamore-ish), pointed tips
         lobes = 0.78 + 0.22 * math.cos(t * math.pi * 2.0)
         return chord * 0.5 * (1 - t ** 2.2) ** 0.5 * lobes + 0.06
@@ -229,7 +229,7 @@ def build(kind, outdir):
     holder.location = (0, 0, 2.6)
     holder.rotation_euler = (math.radians(-10), math.radians(6), 0)
     # camera: below and in front-left, looking up a little (player faces -Y)
-    L.camera((-5.0, -6.2, 6.8), (0, 0.3, 3.7), lens=40)
+    L.camera((-5.2, -7.0, 10.0), (0, 0.4, 4.3), lens=42)
     out = os.path.join(outdir, f"glider_{kind}.png")
     L.render(out)
 
