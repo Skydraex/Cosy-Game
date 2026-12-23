@@ -164,16 +164,34 @@ func load_character(name: String) -> bool:
 
 func delete_character(name: String) -> void:
 	DirAccess.remove_absolute(_char_path(name))
+	DirAccess.remove_absolute(_char_path(name) + ".bak")
 
-func _write_json(path: String, data) -> void:
-	var f := FileAccess.open(path, FileAccess.WRITE)
-	if f: f.store_string(JSON.stringify(data, "\t"))
+## SPEC v27: atomic save. Write a temp file, flush, keep the previous save as .bak, then rename over the real file,
+## so a crash or kill mid-write can never leave a half-written (or empty) world / character.
+func _write_json(path: String, data) -> bool:
+	var tmp := path + ".tmp"
+	var f := FileAccess.open(tmp, FileAccess.WRITE)
+	if f == null: return false
+	f.store_string(JSON.stringify(data, "\t"))
+	f.flush()
+	var ok := f.get_error() == OK
+	f.close()
+	if not ok:
+		DirAccess.remove_absolute(tmp)
+		return false
+	if FileAccess.file_exists(path):
+		DirAccess.remove_absolute(path + ".bak")
+		DirAccess.rename_absolute(path, path + ".bak")
+	return DirAccess.rename_absolute(tmp, path) == OK
 
 func _read_json(path: String):
-	if not FileAccess.file_exists(path): return null
-	var f := FileAccess.open(path, FileAccess.READ)
-	var d = JSON.parse_string(f.get_as_text())
-	return d if d is Dictionary else null
+	for p in [path, path + ".bak"]:   # a missing or corrupt save falls back to the previous good one
+		if not FileAccess.file_exists(p): continue
+		var f := FileAccess.open(p, FileAccess.READ)
+		if f == null: continue
+		var d = JSON.parse_string(f.get_as_text())
+		if d is Dictionary: return d
+	return null
 
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_WM_CLOSE_REQUEST and in_game:

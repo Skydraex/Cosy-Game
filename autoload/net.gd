@@ -109,7 +109,12 @@ func send_chat(text: String) -> void:
 
 @rpc("any_peer", "call_local", "reliable")
 func _chat(from_name: String, text: String) -> void:
-	Events.chat_message.emit(from_name, text)
+	# SPEC v27: a peer can't speak as someone else - remote lines always show the SENDER's registered name
+	var sender := multiplayer.get_remote_sender_id()
+	if sender != 0 and sender != my_id():
+		if not players.has(sender): return
+		from_name = player_name(sender)
+	Events.chat_message.emit(from_name, text.left(200))
 
 ## Host -> everyone: authoritative time.
 func broadcast_time() -> void:
@@ -141,7 +146,9 @@ func _my_public_profile() -> Dictionary:
 
 func _on_connected_to_server() -> void:
 	_relax_timeout(1)
-	_register.rpc_id(1, PROTOCOL, _my_public_profile())
+	var info := _my_public_profile()
+	info["cid"] = Authority.my_token()   # private character token (SPEC v27 identity); the host strips it
+	_register.rpc_id(1, PROTOCOL, info)
 
 ## A joiner's world build can block its main thread for a minute on slow PCs; don't drop it meanwhile.
 func _relax_timeout(peer_id: int) -> void:
@@ -157,11 +164,22 @@ func _register(protocol: int, info: Dictionary) -> void:
 	if protocol != PROTOCOL:
 		_kick.rpc_id(id, "Version mismatch: update your game.")
 		return
+	if players.has(id): return            # registers once per connection
+	# SPEC v27: only name + appearance are kept (and broadcast); the character token is checked, never stored raw
+	var token := String(info.get("cid", "")).left(128)
+	var app = info.get("appearance", {})
+	info = {"name": String(info.get("name", "Traveller")).strip_edges().left(20), "appearance": app if app is Dictionary else {}}
+	if String(info.name) == "": info.name = "Traveller"
 	# unique names in a session
-	var name := String(info.get("name", "Traveller")).left(20)
+	var name := String(info.name)
 	for pid in players:
 		if players[pid].name == name:
 			name += " (%d)" % id
+	# a name in this world belongs to the character that first used it (storage, plot, boxes, tokens...)
+	if not Authority.bind_identity(name, token):
+		Authority.flag(id, "identity", "name '%s' belongs to another character" % name)
+		name = "%s (guest %d)" % [name.left(12), id]
+		Authority.bind_identity(name, token)
 	info.name = name
 	players[id] = info
 	_set_players.rpc(players)
