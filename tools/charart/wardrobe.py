@@ -1294,14 +1294,14 @@ def top_hooded_cloak(cx):
 
     # capelet: round, over the shoulders - its hem follows a U curve (lowest across the chest, rising out over the
     # upper arms), cut by planes tangent to that curve and softened by the bevel
-    zc = float(L["chest"][2]) - 0.035 * k
+    zc = float(L["chest"][2]) - 0.065 * k                # AD r88: a deeper capelet, well over the top of the cloak body
     nc = neck_cut(cx, drop=0.0, dz=0.012)
     yc0 = float(cx.cy)
     # AD r86: no spiky shoulder points - the capelet runs out over the upper arm (sleeve cut further out) and its hem
     # stops rising below the top of the arm, so it drapes over the arm like a capelet
-    cuts = [nc] + sleeve_cut(cx, cx.sx + 0.12 * k) + v_cuts(zc - 0.01 * k, 0.012 * k)
+    cuts = [nc] + sleeve_cut(cx, cx.sx + 0.17 * k) + v_cuts(zc - 0.01 * k, 0.012 * k)
     cu = 5.0 / k                                         # curvature of the hem: z = zc + cu * x^2 (the offset fit pulls it flatter)
-    z_cap = float(L["shoulder"][2]) - 0.035 * k          # the hem never climbs above the upper arm
+    z_cap = float(L["shoulder"][2]) - 0.05 * k           # the hem never climbs above the upper arm (covers its top half)
     cuts.append(dict(co=np.array([0.0, yc0, zc]), no=np.array([0.0, 0.0, -1.0])))
     x_c = math.sqrt(max(z_cap - zc, 0.01) / cu)          # where the U hem reaches the arm line: level from there out
     for sg in (1, -1):
@@ -1311,7 +1311,7 @@ def top_hooded_cloak(cx):
         for sg in (1, -1):
             x_ = sg * xi * k
             cuts.append(dict(co=np.array([x_, yc0, zc + cu * x_ * x_]), no=unit([sg * 2 * cu * xi * k, 0.0, -1.0])))
-    cap = shell_from_body(cx, "Mantle", lambda c: c[2] > zc - 0.08 and c[2] < L["head"][2] and abs(c[0]) < cx.sx + 0.16, cuts)
+    cap = shell_from_body(cx, "Mantle", lambda c: c[2] > zc - 0.08 and c[2] < L["head"][2] and abs(c[0]) < cx.sx + 0.2, cuts)
     fit_off_body(cx, cap, lambda co: np.full(len(co), 0.034 * k) + 0.008 * k * sm((np.abs(co[:, 0]) - cx.sx * 0.6) / (0.1 * k)),
                  iters=14, snaps=[(nc["co"], nc["no"])])
     _lined(cap, 0.006 * k)
@@ -1334,12 +1334,20 @@ def top_hooded_cloak(cx):
     side_x = cx.sx + 0.105 * k                            # the lowered arms hang inside the cloak
     for i in range(rows):
         t = i / (rows - 1)
-        zc_row = z_top + (z_hem_c - z_top) * t            # per column (shorter at the front)
+        # the top edge rides up under the capelet at the front and back (no gap at the capelet hem), and stays below
+        # the armpit at the sides (so it never meets the arm)
+        x_top = np.abs(np.sin(np.pi + u_col * np.pi)) * cx.sx      # rough x of each column at the top edge
+        z_top_c = np.minimum(zc + cu * x_top ** 2, z_cap) + 0.03 * k                      # 3 cm up under the capelet hem
+        z_top_c = np.minimum(z_top_c, float(L["shoulder"][2]) - 0.10 * k)                # below the arm at the sides
+        zc_row = z_top_c + (z_hem_c - z_top_c) * t        # per column (shorter at the front)
+        # AD r90: a soft hem - it dips under each fold and lifts between them instead of one straight line
+        zc_row = zc_row - 0.02 * k * t ** 3 * (0.5 + 0.5 * np.sin(u_col * np.pi * (np.pi - 0.1 * np.pi) / np.pi * 7.0 + 0.5 * np.pi))
         z = float(np.mean(zc_row))
         open_half = (0.035 + 0.07 * t) * np.pi           # the V opening below the clasp
         angs = np.pi + u_col * (np.pi - open_half)
         ROWANG[i] = angs
         cl = 0.045 + 0.035 * sm((float(L["hip"][2]) - z) / (0.25 * k))
+        cl = 0.022 + (cl - 0.022) * sm(t / 0.22)          # the top tucks close under the capelet, then falls free
         ring = smooth_ring(cx.ring(z, cl * k, 96, rmax=0.3 * k + 0.05), 2)
         thr = np.linspace(0, 2 * np.pi, 96, endpoint=False)
         r = np.interp(angs % (2 * np.pi), thr, ring, period=2 * np.pi)
@@ -1353,7 +1361,7 @@ def top_hooded_cloak(cx):
         r = np.where(r > 0.02, r, prev if prev is not None else 0.15 * k)
         # falls from the shoulder line: at the sides it stays out past the hanging arms (eases in only at the very top)
         sa = np.abs(np.sin(angs))
-        r = np.maximum(r, sm((sa - 0.55) / 0.35) * side_x / np.maximum(sa, 0.3) * (0.93 + 0.07 * sm(t / 0.15)))
+        r = np.maximum(r, sm((sa - 0.55) / 0.35) * side_x / np.maximum(sa, 0.3) * (0.8 + 0.2 * sm(t / 0.2)))
         # soft folds all round, deeper toward the hem and on the fronts (AD r88: no flat front)
         amp = (0.006 + 0.02 * t ** 0.7) * k * (1.0 + 0.6 * front_w)
         r = r + 0.025 * k * t ** 0.8 + amp * np.sin((angs - np.pi) * 7.0 + 0.5 * np.pi)
@@ -1891,14 +1899,14 @@ def m_bot_kilt(cx):
     skirt_weights(cx, sk, top, leg_max=0.88, split=0.22, shin_max=0.30)     # AD r88: a little softer, no hard lift on the thigh
     add_cloth_chains(cx, "kilt", P, th, start, hem, [sk], share_max=0.35, n_chains=16)
     # knee socks: a shell of the shin from just below the knee to the ankle, turned-down cuff in the secondary colour
-    s_top = float(L["knee"][2]) - 0.04 * k
+    s_top = float(L["knee"][2]) - 0.025 * k          # AD r90: up to just under the knee (no dark band at the knee)
     s_bot = float(L["ankle"][2]) + 0.02 * k
     cuts = [dict(co=(0, 0, s_top), no=(0, 0, 1)), dict(co=(0, 0, s_bot), no=(0, 0, -1))]
     loops = [dict(co=(0, 0, s_top - 0.04 * k), no=(0, 0, 1), clear=False)]
     socks = shell_from_body(cx, "Socks", lambda c: s_bot - 0.05 < c[2] < s_top + 0.05, cuts + loops)
     fit_off_body(cx, socks, lambda co: np.full(len(co), 0.004 * k), iters=8, snaps=[((0, 0, s_top), (0, 0, 1)), ((0, 0, s_bot), (0, 0, 1))])
     raise_band(socks, lambda co: co[:, 2] > s_top - 0.04 * k - 1e-4, 0.004 * k)
-    set_mats(socks, lambda c: np.where(c[:, 2] > s_top - 0.04 * k, "secondary", "fixed_lace"))
+    set_mats(socks, lambda c: np.full(len(c), "fixed_lace", dtype=object))     # cream knit, cuff included
     thicken(socks, 0.003 * k, 0.001 * k)
     cc.transfer_weights(cx.body, socks, cx.arm)
     socks["wr_legs"] = True
@@ -1951,8 +1959,10 @@ def m_bot_kilt(cx):
         co = cc.vcoords(o)
         cc.set_weights(o, cx.arm, {"Hips": np.ones(len(co), np.float32)})
     kilt = join([sk, belt, bk, spo, flap, chain, socks], "Bottom")
-    cx.mask_box((None, None, max(hem + 0.075 * k, float(L["knee"][2]) + 0.10 * k)), (None, None, top - 0.03 * k))
-    return [kilt], dict(label="Twirl Kilt", colours={"primary": "Kilt", "secondary": "Hem, sporran & sock cuffs"},
+    # AD r90: the body is hidden only where the kilt never lifts (hips / top of the thigh). Hiding down to the knee
+    # left see-through holes over the thigh when a lunge or swing lifted the front panel.
+    cx.mask_box((None, None, float(L["hip"][2]) - 0.04 * k), (None, None, top - 0.03 * k))
+    return [kilt], dict(label="Twirl Kilt", colours={"primary": "Kilt", "secondary": "Hem & sporran"},
                         fabric={"primary": "fabric_linen", "secondary": "fabric_cotton"})
 
 
@@ -2200,7 +2210,7 @@ def build(slot, pid, build_name, out=None):
         settle_layers(cx, obs)
     for o in obs:
         write_uvs(cx, o)
-        paint(cx, o, ao=0.2 if pid == "hooded_cloak" and o.name in ("Top", "Mantle") else 0.32)
+        paint(cx, o, ao=0.1 if pid == "hooded_cloak" and o.name in ("Top", "Mantle") else 0.32)
     path = out or out_path(slot, pid, build_name)
     export(path, cx.arm, obs)
     # mask zones are stored in glTF space (Y up): blender (x, y, z) -> (x, z, -y)

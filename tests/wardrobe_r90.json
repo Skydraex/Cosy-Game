@@ -1,0 +1,114 @@
+[
+ {
+  "tag": "slim_m_cloak",
+  "creator": true,
+  "body": "slim_m",
+  "hair": "ca_hk_swept_undercut",
+  "top": "ca_hooded_cloak",
+  "top_color": "#7d8c66",
+  "top_color2": "#e6dcc6",
+  "legs": "ca_trousers",
+  "legs_color": "#5a4a3a"
+ },
+ {
+  "tag": "sturdy_cloak",
+  "creator": true,
+  "body": "sturdy",
+  "hair": "ca_hk_side_part",
+  "top": "ca_hooded_cloak",
+  "top_color": "#7d8c66",
+  "top_color2": "#e6dcc6",
+  "legs": "ca_trousers",
+  "legs_color": "#5a4a3a"
+ },
+ {
+  "tag": "elder_m_cloak",
+  "creator": true,
+  "body": "elder_m",
+  "hair": "ca_hk_curly_crop",
+  "top": "ca_hooded_cloak",
+  "top_color": "#7d8c66",
+  "top_color2": "#e6dcc6",
+  "legs": "ca_trousers",
+  "legs_color": "#5a4a3a"
+ },
+ {
+  "tag": "slim_cloak",
+  "creator": true,
+  "body": "slim",
+  "hair": "ca_hk_side_part",
+  "top": "ca_hooded_cloak",
+  "top_color": "#7d8c66",
+  "top_color2": "#e6dcc6",
+  "legs": "ca_trousers",
+  "legs_color": "#5a4a3a"
+ },
+ {
+  "tag": "sturdy_m_cloak",
+  "creator": true,
+  "body": "sturdy_m",
+  "hair": "ca_hk_curly_crop",
+  "top": "ca_hooded_cloak",
+  "top_color": "#7d8c66",
+  "top_color2": "#e6dcc6",
+  "legs": "ca_trousers",
+  "legs_color": "#5a4a3a"
+ },
+ {
+  "tag": "elder_cloak",
+  "creator": true,
+  "body": "elder",
+  "hair": "ca_hk_side_part",
+  "top": "ca_hooded_cloak",
+  "top_color": "#7d8c66",
+  "top_color2": "#e6dcc6",
+  "legs": "ca_trousers",
+  "legs_color": "#5a4a3a"
+ },
+ {
+  "tag": "slim_m_cloak_move",
+  "body": "slim_m",
+  "hair": "ca_hk_swept_undercut",
+  "top": "ca_hooded_cloak",
+  "top_color": "#7d8c66",
+  "top_color2": "#e6dcc6",
+  "legs": "ca_trousers",
+  "legs_color": "#5a4a3a"
+ },
+ {
+  "tag": "sturdy_cloak_move",
+  "body": "sturdy",
+  "hair": "ca_hk_side_part",
+  "top": "ca_hooded_cloak",
+  "top_color": "#7d8c66",
+  "top_color2": "#e6dcc6",
+  "legs": "ca_trousers",
+  "legs_color": "#5a4a3a"
+ },
+ {
+  "tag": "c_slim_m_shirt_kilt",
+  "body": "slim_m",
+  "top": "ca_blouse",
+  "legs": "ca_skirt",
+  "top_color": "#cbb592",
+  "top_color2": "#6b4f3a",
+  "legs_color": "#4f6b57",
+  "hair": "ca_hk_swept_undercut",
+  "legs_color2": "#3d3d44",
+  "shoes": "ca_ankle_boots",
+  "shoes_color": "#5a3a28"
+ },
+ {
+  "tag": "c_sturdy_m_shirt_kilt",
+  "body": "sturdy_m",
+  "top": "ca_blouse",
+  "legs": "ca_skirt",
+  "top_color": "#cbb592",
+  "top_color2": "#6b4f3a",
+  "legs_color": "#4f6b57",
+  "hair": "ca_hk_curly_crop",
+  "legs_color2": "#3d3d44",
+  "shoes": "ca_ankle_boots",
+  "shoes_color": "#5a3a28"
+ }
+]
