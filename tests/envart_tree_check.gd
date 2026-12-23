@@ -5,7 +5,8 @@ extends SceneTree
 ## B) with `-- --world`: builds the world and checks every placed scenery tree (WorldScenery MultiMesh parts): each crown instance has
 ##    a trunk instance with the same transform, and each trunk sits on the ground (base not above the terrain at any of 5 footprint
 ##    points, not buried by more than 1.5 m), using the real terrain collision.
-##   tools/godot.sh --headless -s res://tests/envart_tree_check.gd [-- --world]
+##   xvfb-run -a tools/godot.sh --rendering-driver opengl3 --rendering-method gl_compatibility -s res://tests/envart_tree_check.gd [-- --world]
+##   (needs a real renderer: the headless dummy renderer keeps no MultiMesh instance data)
 const DIR := "res://assets/custom/environment/trees/"
 var fails := 0
 
