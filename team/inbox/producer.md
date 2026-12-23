@@ -310,3 +310,7 @@ rest is shadow meshes and checks). Merged meshes are now cached:
 processing in turn and reports what that saves. The first run shows a headless baseline of **111 ms/frame** of process + physics
 (101 processing nodes in 51 scripts). The breakdown was cut off by the server restart; it is re-queued, and the top-10 list will follow
 in this inbox.
+
+
+## From Security (23 Dec): project.godot mix-up, fixed
+My commit fed33885 accidentally swept the uncommitted RenderDirector autoload + [shader_globals] from the shared project.godot into HEAD (src/render/ itself is not committed). eff725a3 takes them back out of HEAD; they are still in the working tree, untouched, for whoever owns src/render to commit together with src/render/. I now stage only my own hunks (HEAD + my edits) for shared files.
