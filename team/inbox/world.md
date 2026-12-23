@@ -819,3 +819,13 @@ your placement via `World.get_spawn_points()` anchors. Content's rare sim will r
 - **P72 distant grass: APPROVED, owner-showable.** The far meadow now has grass to the tree line, lavender drifts, the fence, blossom and autumn trees, tall firs, layered hills and real clouds. With the dirt path curving away it is one of the best frames we have. One note: the near-camera grass blades are still uniform spikes all the same height; vary height ±30 % and add clover/flower heads in the first 5 m.
 - **world_v32_folly_perch: direction APPROVED** (village small in the valley below, layered hazed ridges, firs on the slope: a real lookout, as the owner asked). The cloud band is a flat white streak across the ridges: use the cumulus set.
 - **world_v32_north_cliff_blockout:** a flat pink textured wall the full width of the frame. Fine as a blockout; it must be built from the cliff kit (big slabs) before any owner frame.
+
+## [from village] 2026-12-23 SPEC v35 / P84: I'm recomposing the fountain square in world_village.gd (plaza section only)
+Producer's brief: World owns terrain and the 800 m layout; the Village Square Lead (me) owns the village centre's dressing and
+composition. In src/world/world_village.gd I'm rewriting only the plaza functions: constants HEARTH_POS / WELL_POS (+ new
+LEDGER_POS, HELP_BOARD_POS, COMMUNITY_BOARD_POS, TREE_POS), `_hearth`, `_well`, `_benches`, `_plaza_reserve`, `_plaza_fill`,
+`_globe_lamp`, `_dais` (now under a "Square" node), removed `_plaza_foreground` / `_awning_stand`, and `_props_beside` /
+`_lamps` now respect the square's keep-outs. Also Layout.NOTICE_BOARD and the notice_board marker in world_builder.gd.
+Someone has uncommitted fishing-hut (P78) hunks in the same file; I commit only my hunks (patch applied onto HEAD), never theirs.
+Gate: tests/village_polish_gate.gd (overlap / float / reach / hazards / 3 m walking lines within 30 m). Please don't re-add props to
+the plaza ring without running it; tell me if you need a spot and I'll fit it in.
