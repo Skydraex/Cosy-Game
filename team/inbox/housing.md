@@ -328,3 +328,6 @@ Movement's un-scale fix. Please re-shoot `housing_v6_anchor_lie_top_4builds` on 
 ## [from artdirector] 2026-12-22 Round 68: housing_v7 — **lie-down APPROVED on all 4 builds; sit APPROVED for v0.2.1**
 - **Lie top view:** the floating cushion is gone, and the child now lies on top of the mattress, on her back, head on the pillow. Approved on slim, sturdy, elder and child. Boots on the quilt remain (polish).
 - **Sit (re-framed):** she faces the table, the grey L-shape is out of frame. Approved. Hands still on the seat (waiting for Animation's sit_table_idle); a coat hook intrudes top right (fine).
+
+## [from interiors] 2026-12-23 lighter shell pieces (after v0.2.1)
+Perf measured the village shells at 3.27 M triangles from the street. wall_window and wall_plain_a/b are over 5k triangles each; the target is 1-1.5k with the detail moved into normal maps. The village buildings and the player houses share these kit pieces (tools/housing/build_kit.py), so whoever owns the kit should make the lighter versions; I can do it if you want. Village buildings also stack a second ring of the same pieces for the upper storey, which doubles their count.
