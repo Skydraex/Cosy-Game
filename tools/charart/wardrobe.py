@@ -1987,15 +1987,19 @@ def _spread(delta, ob, iters=4):
     return delta
 
 
+# layer order of a top's own meshes, inside out (Under = the cardigan's shirt, Bottom = the overalls' bib and legs)
+LAYER_RANK = {"Under": 0, "Shirt": 0, "Top": 1, "Bottom": 1, "Apron": 2}
+
+
 def settle_layers(cx, obs, gap=0.004, floor=0.0015, reach=0.03):
     """Owner P49: an inner layer (the Shirt) must never show through an outer layer of the same top (capelet, vest,
     bib, apron). Along the body normal through each shirt vertex, the shirt is pulled in to sit `gap` under the outer
     layer's inner surface (never closer than `floor` to the skin); where that is not enough the outer layer is pushed
     out instead. Offsets are spread over the neighbours so nothing creases. Rest pose (what the creator shows); the
     shared skin weights keep the order in motion. tools/charart/wardrobe_layer_test.py checks the exported result."""
-    inner = [o for o in obs if o.name.split(".")[0] == "Shirt"]
-    outers = [o for o in obs if o.type == "MESH" and o.name.split(".")[0] != "Shirt"]
-    if not inner or not outers:
+    rank = lambda o: LAYER_RANK.get(o.name.split(".")[0], 1)
+    meshes = [o for o in obs if o.type == "MESH" and o.name.split(".")[0] in LAYER_RANK]
+    if len({rank(o) for o in meshes}) < 2:
         return
     dg = bpy.context.evaluated_depsgraph_get()
     bme = cx.body.evaluated_get(dg).to_mesh()
@@ -2013,7 +2017,10 @@ def settle_layers(cx, obs, gap=0.004, floor=0.0015, reach=0.03):
             D.append(d.normalized() if d.length > 1e-6 else nb.normalized())
         return Q, D, np.array(L)
 
-    for sh in inner:
+    for sh in sorted(meshes, key=rank, reverse=True):          # the apron first, then the top under it, then the shirt
+        outers = [o for o in meshes if rank(o) > rank(sh)]
+        if not outers:
+            continue
         sco = cc.vcoords(sh)
         Q, D, Ls = frame(sco)
         want = Ls.copy()
@@ -2031,7 +2038,10 @@ def settle_layers(cx, obs, gap=0.004, floor=0.0015, reach=0.03):
         pull = _spread(np.maximum(Ls - want, 0.0), sh)
         newL = np.maximum(Ls - pull, np.minimum(Ls, floor))
         moved = int((pull > 1e-4).sum())
-        cc.set_vcoords(sh, np.array([np.array(Q[i]) + np.array(D[i]) * newL[i] for i in range(len(sco))]))
+        nco = np.array([np.array(Q[i]) + np.array(D[i]) * newL[i] for i in range(len(sco))])
+        inside = (cx.sdf(nco) < np.minimum(cx.sdf(sco), floor)) & (np.linalg.norm(nco - sco, axis=1) > 1e-5)   # never into the body
+        nco[inside] = sco[inside]
+        cc.set_vcoords(sh, nco)
         # what is still too close: push the outer layer out over the settled shirt
         stree = _tri_tree(cc.vcoords(sh), sh)
         pushed = 0
@@ -2048,8 +2058,12 @@ def settle_layers(cx, obs, gap=0.004, floor=0.0015, reach=0.03):
                     need[i] = t + gap - OL[i]
             need = _spread(np.maximum(need, 0.0), o)
             pushed += int((need > 1e-4).sum())
-            cc.set_vcoords(o, np.array([np.array(OQ[i]) + np.array(OD[i]) * (OL[i] + need[i]) for i in range(len(oco))]))
-        print(f"settle_layers {cx.pid}: shirt verts pulled in {moved}, outer verts pushed out {pushed}")
+            nco = np.array([np.array(OQ[i]) + np.array(OD[i]) * (OL[i] + need[i]) for i in range(len(oco))])
+            moved_o = np.linalg.norm(nco - oco, axis=1) > 1e-5
+            bad = moved_o & (cx.sdf(nco) < np.minimum(cx.sdf(oco), floor))   # never move cloth into the body
+            nco[bad] = oco[bad]
+            cc.set_vcoords(o, nco)
+        print(f"settle_layers {cx.pid}: {sh.name} verts pulled in {moved}, outer verts pushed out {pushed}")
 
 
 

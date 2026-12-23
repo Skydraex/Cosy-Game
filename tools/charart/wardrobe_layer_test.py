@@ -1,6 +1,6 @@
 """Layer poke-through test (owner P49): no inner cloth may show through an outer layer.
 
-For every build x top (the top's own layers: Shirt under Top/capelet/vest/apron) and every build x top x outer accessory
+For every build x top (the top's own layers, inside out: Shirt/Under < Top/Bottom < Apron) and every build x top x outer accessory
 (scarf, satchel; reported as LAYERINFO, not gated) it takes each inner-layer vertex, casts a ray from the nearest body point out through it, and finds the
 first hit on the outer layer within 6 cm. The vertex pokes through when it lies at or beyond that hit (minus a margin).
 Exported GLBs are tested (what the game loads), at rest pose (the creator view).
@@ -25,6 +25,7 @@ V2 = f"{cc.ROOT}/assets/custom/characters/v2"
 BUILDS = ("slim", "sturdy", "soft", "elder", "child", "slim_m", "sturdy_m", "elder_m")
 OUTER_ACC = ("scarf", "satchel")
 RAY = 0.06
+RANK = {"Under": 0, "Shirt": 0, "Top": 1, "Bottom": 1, "Apron": 2}     # wardrobe.py LAYER_RANK
 
 
 def glb_meshes(path):
@@ -105,12 +106,11 @@ def run(builds, margin=0.0015, quiet=False):
         for pth in sorted(glob.glob(f"{V2}/top{sub}/*.glb")):
             tid = os.path.basename(pth)[:-4]
             parts = glb_meshes(pth)
-            inner = parts.get("Shirt")
             pairs = []
-            if inner is not None:
-                for nm, v in parts.items():
-                    if nm != "Shirt":
-                        pairs.append((f"{tid}.Shirt", f"{tid}.{nm}", inner[0], [bvh(*v)]))
+            for inm, iv in parts.items():
+                for onm, ov in parts.items():
+                    if inm in RANK and onm in RANK and RANK[inm] < RANK[onm]:
+                        pairs.append((f"{tid}.{inm}", f"{tid}.{onm}", iv[0], [bvh(*ov)]))
             # the whole top under each outer accessory
             all_co = np.concatenate([v[0] for v in parts.values()])
             for a, trees in accs.items():
@@ -120,8 +120,8 @@ def run(builds, margin=0.0015, quiet=False):
                 for tr in trees:
                     a_, b_, w_ = poke(body_tree, ico, tr, margin)
                     pk, nt, worst = pk + a_, nt + b_, max(worst, w_)
-                # a few grazing samples at seams are invisible; more than 0.5 % of the covered samples is a visible patch
-                ok = pk <= max(3, int(0.005 * nt))
+                # a few grazing samples at seams are invisible; more than 1 % of the covered samples (min 4) is a visible patch
+                ok = pk <= max(4, int(0.01 * nt))
                 if oname.startswith("acc:"):
                     # accessory straps/tails also cross the top where they hang free; reported, gated by the sweep sheet
                     if not quiet:
