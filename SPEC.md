@@ -663,3 +663,17 @@ The owner reports that running through the village entrance archway instantly te
    Both are server-validated (no use mid-trade or mid-event).
 5. The quest text, the map marker (grid cell), render_occluders and the tutorial point at the new gate. Old saves are unaffected.
 Acceptance: an integration test runs the player straight through the arch both ways 10 times and asserts no teleport. E at the gate goes home, and the map/pause "Go home" works and cancels on move.
+
+## v35 (23 Dec 2026, owner P84): the next build is gated on a polished, complete map 1 and village
+The next build (v0.3) does not ship until the village centre and map 1 pass a polish gate:
+1. **The village square is redesigned as a composed space**, not a pile of props:
+   - a clear central plaza around the fountain with open walking lines to every shop door
+   - landmarks (fountain, Help Board, notice board, well, hearth flame, Ledger) each in their own considered spot, with breathing room and a purpose
+   - benches in sociable groupings facing each other or a view, never stacked rows
+   - planting framing the edges, never intersecting props
+   - lanterns and lighting composed for dusk and night
+2. **Zero intersections and zero floating** anywhere in the village (QA sweep: floating, overlap, reachability all at 0 for the village).
+3. **Lively:** villagers grounded and doing real things at real stations (P54, P58, P61); ambient life (birds, butterflies at real scale, smoke from chimneys, wind in trees, water sounds at sane volume).
+4. **Every owner item P49–P84 closed or explicitly deferred** with the owner told.
+5. **Map 1 built to SPEC v33** (exploration layout, cliffs v3, natural node placement), with the v32 verticality kept.
+6. **A first-time-player walkthrough** by a reviewer who hasn't worked on it: a Forward+ video or frame sequence from spawn through the village at day, dusk and night. The AD signs off.

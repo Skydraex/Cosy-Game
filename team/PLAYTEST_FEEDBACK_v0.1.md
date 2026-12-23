@@ -189,3 +189,12 @@ Owner: "Everything kind of needs more polish." Polish is the priority theme goin
 
 ## P83 (owner, 23 Dec 12:37) Running through the village archway teleports you home
 - You have to run around the arch to enter the village. See SPEC v34: no walk-through trigger, a separate Home Gate beside the road with "E Go home", plus "Go home" on the map and pause menu.
+
+## P84 (owner, 23 Dec 12:41) Village square: congested, props colliding. Owner wants the next build's first map to be COMPLETE and polished
+- The fountain square still feels too congested.
+- The notice board pokes through flower beds and sits right in front of the baker's area.
+- The Help Board pokes through a tree that has benches around it.
+- Two benches face the fountain one behind the other (stacked in a row), which looks odd.
+- The well is "plopped" there and pokes through a bush.
+- A small forge or hearth-flame brazier with ember particles next to the Hearthlight Ledger: unclear what it is. You can jump from a nearby bench INTO the flame. It needs a clear purpose or label, proper collision, and no bench next to it to jump from.
+- Owner: "I want a completely, fully polished first map that looks great, feels lively, characters aren't floating around. Don't make any errors with it this time around. I want to feel like this is now the completed first map on the next time that I load the game."
