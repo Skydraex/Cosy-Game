@@ -164,9 +164,15 @@ func decor(item: String, pos: Vector3, yaw: float, collide := false, parent: Nod
 	n.scale = Vector3.ONE * scale
 	(parent if parent else root).add_child(n)
 	Lookdev.apply(n, "default")
+	if item in NO_SHADOW_DECOR:
+		for gi in n.find_children("*", "GeometryInstance3D", true, false):
+			(gi as GeometryInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	if collide:
 		sc._add_box(n.transform, _scene_aabb(n), 0.9)
 	return n
+
+## Thin overhead pieces whose shadows became long hairline streaks across the ground at a low sun (owner P4).
+const NO_SHADOW_DECOR := ["string_lights", "lantern_row", "bunting", "iron_railing", "fence", "fence_picket", "lantern", "signpost"]
 
 ## Yaw that points a -Z-front model at `target` from `pos`.
 static func face_yaw(pos: Vector3, target: Vector3) -> float:

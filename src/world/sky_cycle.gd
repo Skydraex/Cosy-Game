@@ -58,7 +58,10 @@ func _ready() -> void:
 	env.glow_bloom = 0.04
 	env.glow_hdr_threshold = 1.1
 	env.glow_blend_mode = Environment.GLOW_BLEND_MODE_SOFTLIGHT
-	env.ssao_enabled = RenderingServer.get_current_rendering_method() == "forward_plus"
+	# owner P4 ("black lines / sketches around everything" on an RTX 3060 Ti with MSAA 2x): SSAO in Forward+ reads the
+	# MSAA-resolved depth/normal buffer and darkens a thin band along every silhouette. It is off whenever MSAA is on.
+	var msaa_on := int(ProjectSettings.get_setting("rendering/anti_aliasing/quality/msaa_3d", 0)) > 0
+	env.ssao_enabled = RenderingServer.get_current_rendering_method() == "forward_plus" and not msaa_on
 	# owner P4 ("sketch lines around everything" in the Forward+ build): AO kept very gentle
 	env.ssao_radius = 0.6
 	env.ssao_intensity = 0.55
