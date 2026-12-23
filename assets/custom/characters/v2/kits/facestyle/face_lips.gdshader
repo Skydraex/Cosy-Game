@@ -10,6 +10,8 @@ uniform sampler2D lips_tex : source_color, hint_default_white, filter_linear_mip
 uniform float kit_half_w = 0.031;   // lip half-width (m), set from the Lips mesh
 uniform float lip_frame = 0.045;    // eye/face kit lips UV frame half-size (m)
 uniform float child_soft = 0.0;    // 1 = child mouth: painted lips 80 % size, colour close to the skin, soft edge, no gloss
+uniform vec4 child_tint : source_color = vec4(0.91, 0.60, 0.55, 1.0);   // eyeface/AD r71: warm rose-peach child lip default
+uniform float child_tint_amt = 0.18;   // ~15-20 % over the skin: a natural tint, not lipstick
 uniform vec4 skin_tone : source_color = vec4(0.94, 0.73, 0.57, 1.0);
 uniform bool tex_natural = true;    // bare lip = the kit's own painted lip colour (approved soft rose); lipstick mixes over it
 
@@ -21,12 +23,12 @@ void fragment() {
 	float shade = dot(t.rgb, vec3(0.299, 0.587, 0.114)) / 0.47;
 	vec3 c = tex_natural ? mix(lip_colour(q, t.rgb), lip_colour(q, t.rgb) * clamp(shade, 0.7, 1.2), lip_amt * 0.5)
 		: lip_colour(q, lip_natural.rgb) * clamp(mix(1.0, shade, 0.6), 0.6, 1.3);
-	c = mix(c, mix(skin_tone.rgb, c, 0.45), child_soft);               // child: a soft rosy mouth, not a shaped lip
+	c = mix(c, mix(skin_tone.rgb, child_tint.rgb, child_tint_amt), child_soft);   // child: skin + ~18 % rose-peach, no shaped lip
 	ALBEDO = c;
-	ALPHA = mix(t.a, smoothstep(0.15, 0.95, t.a) * 0.85, child_soft);
+	ALPHA = mix(t.a, smoothstep(0.05, 0.95, t.a), child_soft);       // child: fades out over the whole lip edge = no outline
 	float gl = lip_amt > 0.001 ? lip_gloss : 0.25;          // bare lips: satin, never a gloss streak
-	ROUGHNESS = lip_amt > 0.001 ? lip_rough(q) : mix(0.55, 0.7, child_soft);
-	SPECULAR = mix(0.3, 0.7, gl);
+	ROUGHNESS = lip_amt > 0.001 ? lip_rough(q) : mix(0.55, 0.8, child_soft);
+	SPECULAR = mix(mix(0.3, 0.7, gl), 0.2, child_soft);          // child: matte, no gloss
 }
 
 void light() {

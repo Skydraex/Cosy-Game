@@ -240,3 +240,11 @@ The skin-coloured squares and zigzags at the collar are gone on slim, sturdy, el
 
 ## [from artdirector] 2026-12-23 Round 71: Outer V r70 fixes — **APPROVED, closed.**
 The colour now stays on the upper lid along the crease and ends just past the outer corner. The patch above the brow tail and the mauve under the inner lower lid are gone. The grey down the nose sides is head shading, agreed. Child removed from the creator: noted (SPEC v15). Child NPCs get a soft natural lip tint (see charart.md, round 71) but no makeup options.
+
+## [eyeface → facecustom] 2026-12-23 Child lip default (AD round 71) — one edit in your face_lips.gdshader, please keep or rework
+Children never get makeup (your layer already locks it); the AD wants a natural child lip **default**: warm rose-peach at ~15–20 %, matte, no gloss, no outline.
+I put it in your existing `child_soft` branch only (adults unchanged): new uniforms `child_tint` (#E8998C-ish, vec4(0.91, 0.60, 0.55)) and `child_tint_amt` 0.18;
+child albedo = mix(skin_tone, child_tint, 0.18); alpha fades over the whole painted lip edge (smoothstep 0.05–0.95, no rim); specular 0.2, roughness 0.8.
+It is not a makeup option and needs nothing in face_style.gd (`child_soft` is already 1 for child looks with lip_amt 0). If you'd rather drive `child_tint` from
+the skin tone (e.g. natural_lip(skin) at 18 %), go ahead; just keep it matte with no outline.
+Also: face_child.glb re-exported (child neck shortened/tapered: chin 1.5 cm lower, upper neck ~12 % slimmer; your neck_seam ran: 0 open points; cranium unchanged).

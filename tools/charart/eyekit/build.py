@@ -77,7 +77,7 @@ def build_kit(build="soft", iris="green", skin=(0.82, 0.44, 0.31), hair=(0.125, 
     W0 = max(2 * np.abs(co[(np.abs(co[:, 2] - z) < 0.002) & (co[:, 1] < hy[1] - 0.04), 0]).max() for z in np.linspace(eyez0 - 0.04, eyez0, 9))
     chin_t = crown - W0 / f["WH"]
     neck_z = float(arm.data.bones["Neck"].head_local[2])
-    chin_t = min(chin_t, (eyez0 - 0.014) - 0.74 * ((eyez0 - 0.014) - chin0))      # never compress the lower face below 0.74
+    chin_t = min(chin_t, (eyez0 - 0.014) - f.get("compress_min", 0.74) * ((eyez0 - 0.014) - chin0))      # never compress the lower face below this
     co, cz, k = CH.lower_face_compress(co, eyez0 - 0.014, chin0, max(chin_t, chin0), neck_z, fd["w"])
     if f.get("keep_neck", 0.0) > 0:
         # child: the lower-face compress also lifts the back of the neck; there the kit keeps the cached (body-fitted) neck so it
@@ -87,6 +87,18 @@ def build_kit(build="soft", iris="green", skin=(0.82, 0.44, 0.31), hair=(0.125, 
         back = FK.sstep(hy[1] - 0.04, hy[1] + 0.0, co_c[:, 1])
         wn = (FK.sstep(0.3, 0.7, nw) * FK.sstep(chin0 + 0.01, chin0 - 0.02, zc_) * np.maximum(back, FK.sstep(chin0 - 0.02, chin0 - 0.06, zc_)) * f["keep_neck"])[:, None]
         co = co * (1 - wn) + nz(co_c) * wn
+    if f.get("neck_taper", 0.0) > 0:
+        # child (AD round 71): the neck read long and thick. Taper it toward the jaw (narrower under the chin, full width at the
+        # base) and keep the bottom band untouched, so facecustom's neck seam still lands on the torso opening
+        nlo = float(nz(np.array([0.0, 0.0, neck_z]))[2])          # Neck bone head (normalised) ~ the torso's neck opening
+        ch_ = max(chin_t, chin0)
+        wt = FK.sstep(nlo + 0.020, nlo + 0.045, co[:, 2]) * FK.sstep(ch_ + 0.004, ch_ - 0.012, co[:, 2])
+        wt *= FK.sstep(hy[1] + 0.06, hy[1] + 0.02, co[:, 1])          # not the back of the skull
+        ax = np.array([0.0, float(np.median(co[(np.abs(co[:, 2] - (nlo + 0.04)) < 0.005), 1])) if (np.abs(co[:, 2] - (nlo + 0.04)) < 0.005).any() else hy[1]])
+        sc = 1 - f["neck_taper"] * wt
+        co[:, 0] = co[:, 0] * sc
+        co[:, 1] = ax[1] + (co[:, 1] - ax[1]) * (1 - 0.6 * f["neck_taper"] * wt)
+        print("NECK taper band", round(nlo, 4), "->", round(ch_, 4))
     print("COMPRESS k", round(k, 3), "chin", round(chin0, 4), "->", round(chin_t, 4), "W0", round(W0, 4), "s", round(fd["s"], 3))
     # smaller occiput (AD round 30): back of the skull pulled in; hair shells still cover it
     y0 = hy[1] + 0.015

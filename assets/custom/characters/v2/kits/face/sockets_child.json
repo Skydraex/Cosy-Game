@@ -16,29 +16,29 @@
   ]
  },
  "eye_bone_heads_moved_to_centres": false,
- "mouth_half_width": 0.0271,
+ "mouth_half_width": 0.02782,
  "measure": {
-  "H": 0.2784,
-  "W": 0.2194,
-  "W_over_H": 0.788,
-  "eye_line": 0.576,
+  "H": 0.2921,
+  "W": 0.2245,
+  "W_over_H": 0.769,
+  "eye_line": 0.549,
   "E": 0.0498,
-  "E_over_W": 0.227,
+  "E_over_W": 0.222,
   "gap_over_E": 1.14,
   "h_over_w": 0.55,
-  "jaw_mouth_over_W": 0.807,
-  "chin_over_W": 0.38,
-  "mouth_line": 0.858,
-  "nose_len": 0.177,
-  "nose_tip_vs_lips_mm": 5.7,
-  "mouth_w_over_iris": 0.72
+  "jaw_mouth_over_W": 0.806,
+  "chin_over_W": 0.445,
+  "mouth_line": 0.847,
+  "nose_len": 0.194,
+  "nose_tip_vs_lips_mm": 6.7,
+  "mouth_w_over_iris": 0.73
  },
  "canon": {
   "z_actual": [
-   -0.10586240949321044,
-   -0.08440984288493066,
-   -0.05623527266545341,
-   -0.030869003328003197,
+   -0.11565586369266696,
+   -0.09420329708438717,
+   -0.062290963079201754,
+   -0.03619578604007457,
    0.0,
    0.06435769982483937
   ],
@@ -54,8 +54,8 @@
  },
  "mouth_line": [
   0.0,
-  -0.14596,
-  1.15922
+  -0.14599,
+  1.15316
  ],
  "eye_params": {
   "R": 0.033,
@@ -79,12 +79,12 @@
   "rim_l": 1.042
  },
  "face_params": {
-  "WH": 0.82,
-  "face_w": 1.06,
+  "WH": 0.785,
+  "face_w": 1.085,
   "chin_fwd": 0.0,
   "jaw_fill": 0.0,
   "chin_fill": 0.0,
-  "cheeks": 0.006,
+  "cheeks": 0.007,
   "chin_taper": 0.1,
   "neck": 1.0,
   "toe_in": 2.0,
@@ -107,6 +107,8 @@
   "mouth_w": 1.28,
   "lip_up": 4.4,
   "lip_lo": 5.6,
+  "neck_taper": 0.12,
+  "compress_min": 0.84,
   "keep_neck": 1.0,
   "skull_clamp": 1.0
  },
