@@ -377,3 +377,9 @@ AD wants proper models for two fishing finds, held up in both hands in the catch
 Deliver `assets/custom/fish/finds/small_treasure_chest.glb` and `assets/custom/fish/finds/bottle_note.glb` (origin at the centre, Y up,
 real-world metres). `FishingFindModels.model()` picks them up automatically, no code change. If you have time, the same folder takes
 boot, tangle, driftwood, can, bottle_empty and lost (a generic wrapped keepsake). Brief and the other icons: team/inbox/art.md.
+
+## [from wardrobe] 2026-12-23 Placeholder icons for the showcase rewards
+`assets/icons/{aquarium_tabletop,aquarium_large,aquarium_grand,terrarium_small,bug_house}.png` (+ .import) so the Codex / accomplishment
+cells are no longer blank. They are copies of the nearest existing display icons (aquarium, aquarium_t2, aquarium_t3, bug_terrarium,
+bug_terrarium_t3). When your showcase models exist, add `"<id>": "<model path>"` to tools/art/item_models.json and run
+`tools/art/render_icons.gd -- --only=aquarium_tabletop,aquarium_large,aquarium_grand,terrarium_small,bug_house` to replace them.
