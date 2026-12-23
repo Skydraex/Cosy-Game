@@ -12,6 +12,11 @@ var fig: Node3D
 var frames := 8
 var prefix := "after"
 var legacy := false
+# loaded at run time: these scripts reference autoloads, which a -s SceneTree script cannot see at compile time
+var VI: GDScript
+var HK: GDScript
+var HR: GDScript
+var HV: GDScript
 
 func _initialize() -> void:
 	_run.call_deferred()
@@ -25,6 +30,10 @@ func _run() -> void:
 	legacy = OS.get_cmdline_user_args().has("--render-legacy")
 	if legacy:
 		root.msaa_3d = Viewport.MSAA_2X          # what the v0.2.1 build ran with (project setting)
+	VI = load("res://src/interiors/village_interiors.gd")
+	HK = load("res://src/housing/house_kit.gd")
+	HR = load("res://src/housing/house_room.gd")
+	HV = load("res://src/housing/house_view.gd")
 	w = load("res://src/world/world_builder.gd").new()
 	root.add_child(w)
 	cam = Camera3D.new()
@@ -44,6 +53,7 @@ func _run() -> void:
 		frames = maxi(frames, 18)
 	DirAccess.make_dir_recursive_absolute("/tmp/render_out")
 	var GP := {
+		"plaza_day": [Vector3(3.0, 0, 10.0), Vector3(0, 0, 0), 12.5],
 		"plaza_golden": [Vector3(3.0, 0, 10.0), Vector3(0, 0, 0), 17.3],
 		"plaza_night": [Vector3(3.0, 0, 10.0), Vector3(0, 0, 0), 21.5],
 		"street": [Vector3(-2.6, 0, 36.0), Vector3(0, 0, 6.0), 16.8],
@@ -98,18 +108,18 @@ func _rd_effects() -> String:
 
 func _interior(site: String) -> void:
 	var b: Node3D = null
-	for n in VillageInteriors.buildings:
+	for n in VI.buildings:
 		if is_instance_valid(n) and String(n.site_id) == site: b = n
 	if b == null:
 		print("[render_shots] no building ", site)
 		return
 	# the largest room: camera in one corner at eye height, the figure in the middle, looking across the room
-	var best: Node3D = null
-	for r in b.rooms.values():
+	var best = null
+	for r in (b.get("rooms") as Dictionary).values():
 		if best == null or r.size > best.size: best = r
-	var c: Vector3 = b.to_global(best.position)
-	var half: float = HouseKit.half(best.size) - HouseKit.T
-	var floor_y := c.y + HouseKit.FLOOR_Y
+	var c: Vector3 = b.to_global(best.position as Vector3)
+	var half: float = float(HK.half(best.size)) - float(HK.T)
+	var floor_y: float = c.y + float(HK.FLOOR_Y)
 	var corner: Vector3 = b.to_global(best.position + Vector3(half * 0.8, 0, half * 0.8))
 	fig.position = Vector3(c.x, floor_y, c.z)
 	var fwd := (c - corner)
@@ -132,22 +142,22 @@ func _home() -> void:
 		{"m": "plant_floor", "x": 1.62, "z": 1.6, "r": 0.0}, {"m": "curtains", "x": 0.0, "z": -1.95, "r": 180.0},
 		{"m": "curtains", "x": 1.95, "z": 0.0, "r": 90.0}, {"m": "shelf_books", "x": 1.95, "z": 1.25, "r": 90.0},
 		{"m": "frame_a", "x": -1.28, "z": -1.95, "r": 180.0}, {"m": "chest", "x": 1.0, "z": 1.62, "r": 180.0}]}
-	var front: String = HouseRoom.segment_edge(room, "S", 1).key
-	var hv := HouseView.new()
+	var front: String = HR.segment_edge(room, "S", 1).key
+	var hv = HV.new()
 	hv.setup(0)
 	root.add_child(hv)
 	hv.rebuild({"rooms": {"r1": room}, "doors": [], "front": front, "next": 2})
 	hv.set_night(0.0)
 	await process_frame
-	var r: Node3D = hv.rooms.values()[0]
+	var r = (hv.get("rooms") as Dictionary).values()[0]
 	var c: Vector3 = hv.to_global(r.position)
-	var half: float = HouseKit.half(r.size) - HouseKit.T
-	var floor_y := c.y + HouseKit.FLOOR_Y
+	var half: float = float(HK.half(r.size)) - float(HK.T)
+	var floor_y: float = c.y + float(HK.FLOOR_Y)
 	fig.position = Vector3(c.x + 0.3, floor_y, c.z + 0.4)
 	fig.rotation.y = PI * 0.75
 	cam.global_position = Vector3(c.x + half * 0.85, floor_y + 1.7, c.z + half * 0.85)
 	cam.look_at(Vector3(c.x - 0.4, floor_y + 0.9, c.z - 0.6), Vector3.UP)
-	hv.inside = true
+	hv.set("inside", true)
 	await _shoot("home", 10.5)
 
 func _lake_under() -> void:
