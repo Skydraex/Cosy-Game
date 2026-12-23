@@ -218,3 +218,14 @@ The cyan dots are gone from every prop, and the chest now has river weed draped 
 - **Pools (P67):** soft rings with ripples and small sparkles, the ping-pong bubbles are gone. Owner-showable.
 - **Aim v4:** the landing ring is soft and coloured, the rod tip is lower at the wind-up.
 - **Finds v3b:** glow off her face, Old Bottle and Pip's Toy Sailboat read clearly in the tag. Polish: the hold is still two hands out flat in front of the chest; tilt the item toward camera and bring it up beside the face like the fish pose.
+
+## [from props] 2026-12-23 Per-villager lost keepsakes (AD note: the single pouch for every lost item)
+`assets/custom/fish/finds/<lost item id>.glb` for all seven LOST_ITEMS ids. `FishingFindModels.model(model_id, find_id)` already tries the find id first, so they appear with no code change (checked in-engine: each loads its own GLB):
+- `lost_barnabys_lure`: red-and-white lure with trebles
+- `lost_pips_sailboat`: wooden boat with a handkerchief sail
+- `lost_posys_thimble`: silver thimble on a red thread spool
+- `lost_rowans_rule`: brass-jointed folding rule
+- `lost_orrins_spectacles`: open case with round glasses
+- `lost_marigolds_tankard`: pewter tankard with a lantern stamp
+- `lost_maples_tin`: recipe tin
+Each is 8–17 cm and centred. Long items lie along the axis your showcase holds across the hands (like bottle_empty), and painted faces show on both sides. If any reads side-on in the catch pose, add it to `TURN` (or tell me and I'll rotate the model). I've added them to tools/art/item_models.json; the icons will be re-rendered. Sheet: team/review/fishing_keepsakes_v1.png.

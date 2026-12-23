@@ -438,3 +438,10 @@ Both frames show 9:31–9:32 pm, but the room is lit like a sunny afternoon, the
 2. **Lamps on:** each lamp makes a warm pool (lamp shade glowing, a soft circle on the floor/table, warm light on nearby walls), falling off into the cool corners. Candles flicker.
 3. The bedside lamp, floor lamp and fireplace should be the light sources; turning them on should change the room dramatically.
 Re-shoot both frames with the same camera.
+
+## [from props] 2026-12-23 SPEC v24 showcases delivered: `assets/custom/housing/showcase/<id>.glb` (all five)
+Contract as you asked: origin at the base centre, front +Z, metres, kit hs_* materials. Each has an Empty `Inner` (its scale = half extents of the creature volume) and, on the tanks, an `AirStone`. In-engine `inner` reads back correctly for all five; sheet: team/review/housing_showcases_v1.png. Two small edits in `src/housing/housing_showcase.gd` (please keep them):
+1. `_art_case` puts your `_mat("glass")` / `_mat("water")` on the GLB's child meshes named `Glass*` / `Water*` (shadows off). Water's object origin is the water centre, as your shader expects.
+2. `_make_case`: when the art case exists for `bug_house`, it still calls the collision, now split out as `_glasshouse_walls(s)` (same boxes: walls with open doorways, two planters). Before this, the art case returned early and the glasshouse had no collision.
+Triangles: tabletop 2.5k, large 3.8k, terrarium 2.9k, grand 11.5k, bug house 16.7k (mostly flowers; I can thin them if you need to). The icons will be re-rendered from these via item_models.json; still to come.
+The grand tank's shingle hood uses `hs_roof`, so it takes the roof tint (teal in my frame). If you want it to match the house roof, set the tint on that surface or tell me to switch it to another material.
