@@ -41,7 +41,7 @@ func _check(ok: bool, what: String) -> void:
 
 func _wait(secs: float) -> void:
 	for i in maxi(1, int(round(secs * 30.0))):
-		await get_tree().physics_frame
+		await get_tree().process_frame
 
 func _key(code: int, down: bool) -> void:
 	var e := InputEventKey.new()

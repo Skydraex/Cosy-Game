@@ -43,6 +43,7 @@ var _sticker_log: Dictionary = {}   # peer id -> [times]
 var _stickers: Dictionary = {}      # peer id -> EmoteSticker node
 var _panel_registered := false
 var _prev_mouse := Input.MOUSE_MODE_CAPTURED
+var _clock := 0.0             # game-time seconds (rate limits follow game time, not the wall clock)
 
 static func instance() -> Node:
 	var t := Engine.get_main_loop() as SceneTree
@@ -99,7 +100,8 @@ func _input(event: InputEvent) -> void:
 			close_wheel(false)
 			get_viewport().set_input_as_handled()
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
+	_clock += delta
 	if _open and not Input.is_action_pressed(EmoteDB.ACTION):
 		close_wheel(true)
 
@@ -193,7 +195,7 @@ func play(id: String) -> String:
 	if me == null: return "No character."
 	if EmoteDB.is_sticker(id):
 		return _send_sticker(id)
-	var now := Time.get_ticks_msec() / 1000.0
+	var now := _clock
 	if now - _last_emote_t < EMOTE_GAP: return ""
 	var e := EmoteDB.get_emote(id)
 	if String(e.kind) == "sit":
@@ -243,7 +245,7 @@ func _rpc_sticker(id: String) -> void:
 
 ## True if `peer` may show a sticker now (records it).
 func _allow_sticker(peer: int) -> bool:
-	var now := Time.get_ticks_msec() / 1000.0
+	var now := _clock
 	var log: Array = _sticker_log.get(peer, [])
 	while not log.is_empty() and now - float(log[0]) > STICKER_WINDOW:
 		log.pop_front()
