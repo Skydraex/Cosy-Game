@@ -14,7 +14,7 @@ python3 tools/qa/qa_report.py /tmp/qa_out team/qa/QA_SWEEP_vN.md
 - **Not `--headless`**: the headless renderer can't read MultiMesh transforms back (every tree, boulder and bush would sit at the origin) and it skips the navmesh bake. 3D drawing is switched off while sweeping, so the GL run is cheap. On a busy box it can still be OOM-killed while Forward+ jobs run; just re-queue.
 - Offline asset check (no engine): `python3 tools/qa/glb_parts_audit.py assets/custom/environment assets/custom/nodes` (part AABBs from glTF bounds: crowns vs trunks, bulbs vs lamps).
 - Evidence shots: `tests/qa_shots.gd` (World-only boot) with a JSON list of positions; shots are in `team/review/qa/` (13 shots, 800×450 JPEG). qa01–qa05 are Forward+. Forward+ boots were OOM-killed three times on the shared box today, so qa07–qa15 are GL compatibility: fine for placement, not for lighting. Resource nodes, NPCs, stations and Social boards aren't in World-only frames.
-- This run's data is the run-3 output of the committed tests. Later ownership routing and severity calls made after looking at the shots (bridge and tunnel orbs S1→S2, pier_end S2→S1, bench band, golden_shoal is open water by design) were applied to the JSON in `team/qa/raw/`. They are in the committed code too, but a full re-run with it was OOM-killed twice.
+- This run's data is the run-3 output of the committed tests. Later ownership routing and severity calls made after looking at the shots (bridge and tunnel orbs S1→S2, pier_end S2→S1, bench band, golden_shoal is open water by design) were applied to the JSON in `team/qa/raw_v1/`. They are in the committed code too, but a full re-run with it was OOM-killed twice.
 
 | test | what it checks |
 |---|---|
@@ -160,7 +160,7 @@ Columns: severity, kind, position x / z (map grid cell), object path, detail. Fo
 | S3 | sunk | 6.8 / -133.3 (KG) | `World/Scenery/Batches/@MultiMeshInstance3D@4303#0` | boulder base 0.59 m under the surface (18% of its 3.38 m height) |  |
 | S3 | sunk | 189.4 / -108.9 (OH) | `World/Scenery/Batches/@MultiMeshInstance3D@4224#1` | boulder base 0.59 m under the surface (15% of its 4.05 m height) |  |
 
-... 88 more folded rows in the JSON (team/qa/raw/).
+... 88 more folded rows in the JSON (team/qa/raw_v1/).
 
 ### Lookdev: trees, waterfall (688)
 
@@ -207,7 +207,7 @@ Columns: severity, kind, position x / z (map grid cell), object path, detail. Fo
 | S3 | sunk | 18.9 / -428.1 (KA) | `World/Scenery/Batches/@MultiMeshInstance3D@3756#1` | fir base 0.58 m under the surface (3% of its 18.60 m height) |  |
 | S3 | sunk | -222.6 / 302.7 (ER) | `World/Scenery/Batches/@MultiMeshInstance3D@4154#1` | willow base 0.58 m under the surface (8% of its 6.92 m height) |  |
 
-... 638 more folded rows in the JSON (team/qa/raw/).
+... 638 more folded rows in the JSON (team/qa/raw_v1/).
 
 ### Props (58)
 
@@ -254,7 +254,7 @@ Columns: severity, kind, position x / z (map grid cell), object path, detail. Fo
 | S3 | prop_overlap | -5.5 / 21.2 (JK) | `World/Scenery/Village/@MeshInstance3D@1129 {box}  x  World/Station_herb_garden_bench` | @MeshInstance3D@1129 {box} pokes 0.19 m into Station_herb_garden_bench (6 sample vertices deeper than 10 cm) |  |
 | S3 | prop_overlap | -3.7 / 49.4 (JL) | `World/Scenery/Village/@MeshInstance3D@1157 {box}  x  World/Scenery/Village/low_wall` | @MeshInstance3D@1157 {box} pokes 0.19 m into low_wall (3 sample vertices deeper than 10 cm) |  |
 
-... 18 more folded rows in the JSON (team/qa/raw/).
+... 18 more folded rows in the JSON (team/qa/raw_v1/).
 
 ### Interiors (4)
 
@@ -355,7 +355,7 @@ Columns: severity, kind, position x / z (map grid cell), object path, detail. Fo
 | S3 | sunk | 41.4 / 198.6 (LO) | `Resources/Nodes/rare_woodcutting_0` | prop base 0.42 m under the surface (2% of its 17.08 m height) |  |
 | S3 | sunk | 29.3 / -265.3 (KD) | `Resources/Nodes/tree_oak_4` | node_tree base 0.41 m under the surface (3% of its 15.87 m height) |  |
 
-... 4 more folded rows in the JSON (team/qa/raw/).
+... 4 more folded rows in the JSON (team/qa/raw_v1/).
 
 ### Housing (0)
 
