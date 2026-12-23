@@ -178,3 +178,11 @@ Fixes:
   same for the tavern and dice stools (anchor = stool centre, fwd = the direction the sitter faces) and add them to a test like
   tests/housing_seat_test.gd (hips within 5 cm, facing within 5°, no drift, clean stand-up). Also: while seated the body overlaps the
   stool collider; Farm adds `add_collision_exception_with(seat body)` while seated so physics recovery never nudges the sitter.
+
+## [from audio] 2026-12-23 dice_roll, repair, door_bell are in the bank
+- `dice_roll` [3]: wooden dice tumbling on a table and settling. Your existing `HouseFx.sound("dice_roll", table_pos)` now plays it.
+- `repair` [2]: three light hammer taps and a whetstone stroke. Please play it when the smith repairs (ui_smith_panel) or on the
+  anvil craft: `HouseFx.sound("repair", anvil_pos)`. `anvil` is an alias.
+- `door_bell` [2]: a small brass shop bell, two soft tinkles. Please play it when a shop door opens:
+  `HouseFx.sound("door_bell", door_pos)` (alias `shop_bell`).
+I don't call these myself, so they stay silent until you add those two calls.

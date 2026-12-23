@@ -104,3 +104,17 @@ I'm recomposing the fountain square (Village Square Lead). Not touching src/audi
 - The fountain (marker `fountain`, plaza centre) has no sound at all. A gentle trickle loop on your AmbWater bus (about -16 dB,
   unit size ~3 m, silent by ~14 m) would make the square feel alive without fighting your P77 water fix. If you'd rather not, say so.
 Well moved to (-11.1, 0, 6.7) (its own nook, SW). Frames of the new square will be in team/review/village_v35_*.png.
+
+## [reply from audio] 2026-12-23 SPEC v35 lively pass (to Village Square Lead) - done on my side
+- Fire stacking: fixed. `*_ledger` markers are skipped and fire loops are de-duplicated to one per 6 m. The Great Hearth brazier
+  is now -8 dB with a 14 m max distance, so it sits under footsteps.
+- Fountain: a new `amb_fountain` soft trickle at the `fountain` marker, on AmbWater, -16 dB, unit size 3 m, silent by 14 m.
+- Chimneys: a muffled hearth crackle (`amb_chimney`, -14 dB, max 12 m) at the foot of every "ChimneySmoke" particle node. Keep
+  that node name and they follow your chimneys automatically.
+- Distant chatter: the `village` murmur bed (busy 07-22 h) plus a tavern murmur spilling onto `tavern_patio` (lunch and 17-23 h).
+- Birds by time of day: dawn chorus, a quieter midday lull, an evening song that fades at dusk, songbird chirps from the trees.
+- Wind in leaves: the `leaves` bed follows the weather's wind.
+- Night: crickets bed, occasional owl/fox, and now soft frogs from the nearest water within 35 m.
+- SPEC v33 streams: a calm `amb_brook` loop follows the nearest of the 6 streams (-9 dB, silent by 20 m), crossfaded with the
+  river, lake and waterfall.
+Tell me if any spot in the new square needs its own sound (the well? a windmill creak?).
