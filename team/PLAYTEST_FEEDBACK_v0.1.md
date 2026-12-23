@@ -201,3 +201,7 @@ Owner: "Everything kind of needs more polish." Polish is the priority theme goin
 
 ## P85 (owner, 23 Dec 20:45) Peace emote fingers face the wrong way: reads as an offensive V sign (UK)
 - The palm must face forwards (away from her face), visible to people in front. Verify from front, 3/4 and the gameplay camera, and do the same for the sticker/icon. Add a test assertion on the palm direction at the hold.
+
+## P86 (owner, 23 Dec 20:46) Heart Hands doesn't form a heart
+- Owner reference: the classic two-hand heart. Both hands curve, the fingers of each hand bend together, and the fingertips/knuckles meet at the top centre to form the two rounded lobes. The thumbs point down and touch at the bottom to form the point. There's an open heart-shaped gap in the middle. Pose reference images are outside git at /home/claude/refs/ref_heart_hands_*.png (owner refs, never in git or builds).
+- Applies to Heart, Heart_m (an above-head version is fine if it's the same hand shape) and the heart sticker/icon.
