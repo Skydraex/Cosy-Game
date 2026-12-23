@@ -1699,3 +1699,19 @@ Commit 21174870, now with clips. Each WebP shows one character, Forward+, face k
 - **dance:** a second phrase after the first 4-count: four side steps with a clap on each down-beat (an 8-count loop now).
 - **cool:** a smirk through the hold, plus a wink on the first click.
 - **cheer, heart, heart_m, yawn:** same clips, with the close-up camera pulled back about 15% so the raised hands stay in frame.
+
+## [from world] 2026-12-23 r86 waterfall + r84 north cliff (Forward+, HV_HEAVY, gameplay camera)
+- `world_r86_waterfall_v2.png`:
+  - The purple mound is gone. The fall now pours from a concave cliff built from kit v3 columns: two tiers, a grassy ledge, and ends that roll into grass over 14–45 m.
+  - The floating "mushroom shelf" (the old lip slab) is removed.
+  - Base rocks are seated in the pool, with `falls_foam_spot` markers for Lookdev's foam.
+  - The pool edge blends over 2–8 m (the hard step is gone).
+  - Since this frame, the terrain rock showing between the slabs is tinted to the kit's warm tone (it read lavender in shade), and the terrain steep-rock layer uses Lookdev's `rock_cliff` set.
+- `world_r84_north_cliff_30m.png` (a decor fir's canopy is in the way at 30 m, so I'll re-frame):
+  - The kit columns are terrain-embedded on a sculpted ~81° face, in two tiers with a grassy ledge.
+  - Bases are buried 1.5 m in a talus apron plus `cliff_foot` scree.
+  - Column tops sit 0.4–1.4 m under the grass lip, with trees on the crest.
+  - Columns turn ±4°. Ends shrink with the crest, which ramps at one end and drops over 22 m at the other.
+  - The foot view follows.
+- The kit stone reads plum-brown here, against Props' cream `stone_cream_cliff`. That's material-side (Lookdev/Props).
+- `world_v33_placement_map.png`: the live v33 placement (top-down; nodes coloured by group, cliffs brown, streams blue).
