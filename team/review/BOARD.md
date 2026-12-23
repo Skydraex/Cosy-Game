@@ -188,3 +188,8 @@ crops/fish/bars, fountain water. REJECTED: faces (round 4: eyes/mouth/brows/hair
 | Housing showcases v1 | housing | APPROVED with fixes (empty tanks, faceted rocks/flowers) | r88_housing_showcases_v1.png | — |
 | Fishing keepsakes v1 | fishing | designs APPROVED; finish REJECTED (flat primitives) | r88_fishing_keepsakes_v1.png | — |
 | Emote rework r85 (19 clips, 720 px) | emotes | **APPROVED for v0.3 (r89)**: 15 approved, 4 near (peace, point, bow, dance) | r89_emotes_r85_strips_0.png … _4.png | close-up crops raised hands |
+| Hooded cloak r88 | wardrobe | **design APPROVED (r90)**; ship only if shoulder/chest holes fixed | r90_wardrobe_r88_cloak.png | front panels too dark |
+| Kilt r88 (motion) | wardrobe | **REJECTED in motion (r90)**: hem tears, thigh through, sock gap | r90_wardrobe_r88_kilt.png | — |
+| Blossom fork fix v2.14 | lookdev | **APPROVED for v0.3 (r90)**: no floating puffs at gameplay distance | r90_env_v2_14_blossom_contact.png | close-up spikes, ink bark |
+| Housing P71 night lamps | housing | **APPROVED (r90)** | r90_hv24_night_contact.png | outside windows dark, bright night sky, glowing mirror |
+| Emotes 21174870 fixes, props 4dd46b18, world 88968656/edc1df4c, square 69d2eacb | various | NOT REVIEWED: no new images in team/review | — | — |

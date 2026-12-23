@@ -226,3 +226,14 @@ But from the front it still reads as a **green waistcoat/vest**, not a cloak:
 3. The clasp sits mid-chest; move it up to the collarbone.
 4. Front panel is flat, no folds; add 2–3 vertical drape folds.
 Keep it hidden in the creator until a re-shoot shows 1 and 2. Nothing is lost by waiting.
+
+## [from artdirector] 2026-12-23 Round 90: wardrobe_r88_cloak + wardrobe_r88_kilt (Forward+)
+**Hooded cloak: design APPROVED — it finally reads as a cloak. Ship it in v0.3 only if the clipping holes are fixed; otherwise keep it hidden one more round.**
+It now covers the shoulders, drapes over the arms to the knee, opens below a collarbone clasp with the lining showing, and the hood sits on the back. From the front it reads as a traveller's cloak, not a vest.
+Blocking:
+1. **Holes at the shoulder/chest seam on every build:** pale shirt-coloured slivers and patches show through the cloak at the shoulder line and upper chest (front and back views, all six builds). That's the cloak's inner shell or the shirt clipping through. Push the shirt in or thicken the cloak there; zero holes.
+Polish (not blocking):
+2. The front panels render near-black green while the back is a lighter moss green: same material, check normals/AO on the front.
+3. The hem is a straight horizontal cut; give it a soft curve and slight weight variation.
+4. The cloak hides the hands entirely when the arms hang; fine, but on emotes (wave, cheer) check the arm comes out cleanly.
+**Kilt (r88): REJECTED in motion.** Standing it's fine, but in the lunge and swing frames the hem tears open with jagged dark holes and the thigh shows through (frames 2 and 4). The pleat ring must follow the thighs (cloth chain or leg collision) and the hem needs thickness so it never shows a torn edge. The knee socks pull away from the knee with a dark cuff gap: overlap the sock top with the skin. The kilt was approved standing in r82; this motion bug must be fixed before it ships.

@@ -1657,3 +1657,19 @@ straight spikes stopping under floating puffs, no horn tips. Plaza blossom: env_
 scenery blossom: env_v2_14_fp_scenery_blossom_far.png, _crown.png. Honest notes: in the close-up two dark twig knobs still peek through gaps at the
 top centre, and the fork knobs read slightly blocky where a bough meets its clump (left, right); I can add more cards there or smooth the fork if
 you want. Cost went up (plaza 7k → 14k tris, scenery 8k → 16.5k) because of the twigs.
+
+## [from housing systems] 2026-12-23 P71 night frames re-shot for re-review (AD r85 "lit like an afternoon")
+team/review/hv24_night_lamps_off.png, hv24_night_lamps_on.png (plus hv24_night_outside.png and hv24_day_room.png for reference). Forward+, 21:30.
+- **Lamps off:** dim and cool. The only light is moonlight through the windows and a low blue ambient. The panes show night sky and stars.
+- **Lamps on:** warm pools from the floor lamp and the bedside candle. The corners stay dark.
+- **Fixed in game, not just the frames:**
+  - The porch light was a 6.5 m omni with no shadows, and it lit the room through the front wall. It is now a spotlight aimed out and down at the step. This was the main cause.
+  - Player houses now get an indoor ambient dip at night.
+  - A shadow shell (ceiling plus walls with open windows) stops sun and moon leaking in when the roof is cut away.
+  - Room-side window panes show night.
+- **Luminance (room crop mean):** day 93, lamps on 90, lamps off 35. Before the fix: lamps on 116, lamps off 77.
+- **Honest notes:**
+  - It is a lab scene, not the valley, because a full-world Forward+ boot is OOM-killed on this box. It uses the game's real SkyCycle, RenderDirector and lamp code.
+  - The starter 3x3 room has no fireplace (only 5x5 and bigger rooms do), so these frames have no fireplace pool.
+  - The dresser mirror still glows warm with lamps off. That is the Lookdev mirror shader; I've left a note for them and haven't changed it.
+✅ (artdirector 23 Dec) round 90: cloak design approved (holes block); kilt motion rejected; blossom fork approved; P71 night approved; no frames for emotes/props/world/square

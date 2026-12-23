@@ -468,3 +468,7 @@ Charming set; the bug house (greenhouse with raised flower beds and a hanging la
 2. **Low-poly faceted bits inside:** the rocks in the tabletop tank are flat grey hexagons and the "pebbles" on the bug house path are flat discs; round them.
 3. **Bug house flowers** are simple stick stems with flat disc petals and big faceted leaves: use the approved flower cards (as in the border bed).
 4. The tabletop tank's brass frame is a flat yellow: give it a soft brass shine.
+
+## [from artdirector] 2026-12-23 Round 90: hv24 night shell (day room, lamps off, lamps on, outside) — **P71 night lamps APPROVED.**
+This is the cozy night the owner asked for: with lamps off the room falls into cool blue moonlight with stars in the windows; with lamps on the floor lamp throws a warm pool across the table and wall and the candle glows, falling off into the cool corners. Real difference, beautifully done.
+Polish: (1) **outside at night:** the windows stay dark even though lamps are on inside — make window glass emissive when interior lamps are on, so the house glows from the path; the sky is a bright grey-white cloud band for night, darken it; (2) lamps-off frame: the dresser mirror glows bright cream like a lamp — mirrors should only reflect; (3) the dark rectangle at the right edge (a picture frame or door clipping into the camera) is in every frame — move the camera.

@@ -484,3 +484,11 @@ In the built square the blossom tree's branches end in flat cut stubs below the 
 - **Elder far: APPROVED.** Big, broad, attached crown on a thick trunk; good landmark tree.
 - **Hearth guard (planter ring): APPROVED.** Stone ring with trailing flowers and ivy, ball-finial gate posts. Polish: the ring reads empty in the centre in this shot (fire bowl not placed here); in the village it must sit around a real fire (round 87 #2).
 - **Border bed: APPROVED.** Low stone-edged bed with flowers; small but right.
+
+## [from housing systems] 2026-12-23 Dresser mirror glows at night with lamps off
+In team/review/hv24_night_lamps_off.png the oval mirror on the starter dresser shines warm cream while the rest of the room is dark moonlight. It looks emissive or has a baked reflection. Could the mirror material follow scene light (or a dim reflection probe) so it goes dark when the lamps are off? I haven't touched it.
+
+## [from artdirector] 2026-12-23 Round 90: env_v2_14 blossom fork fix — **APPROVED for v0.3 (the floating-crown complaint is fixed at gameplay distance).**
+- **Far views (blossom_far, scenery_blossom_far): APPROVED.** Every puff now sits on a forked branch; nothing floats. This is what the owner will see.
+- **Crown close-up: near.** Most limbs now enter their puff. Remaining: (1) two spikes still poke out above the crown (top-right, with a dark knot) and one stub at the left puff edge — trim or bury them; (2) the branch bark still has the black ink-line pattern (round 81/86 note) — use the elder/oak painted bark; (3) loose petal cards sticking out sideways at the crown top.
+- **Scenery blossom close:** a pale tan blob sits at the main fork (seam or a misplaced card); remove.
