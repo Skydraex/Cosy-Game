@@ -289,6 +289,7 @@ func _step_farming() -> void:
 	for k in tiles:
 		var xz: PackedStringArray = String(k).split(",")
 		var tx := int(xz[0]); var tz := int(xz[1])
+		_near_tile(pid, tx, tz)   # Authority (SPEC v27) range-checks farm actions: stand next to each tile
 		if not bool(farm.get_tile(pid, tx, tz).get("tilled", false)): farm.till(pid, tx, tz)
 		await frames()
 		if planted < 8:
@@ -311,6 +312,7 @@ func _step_farming() -> void:
 	for day in 2:
 		for k in tiles:
 			var xz: PackedStringArray = String(k).split(",")
+			_near_tile(pid, int(xz[0]), int(xz[1]))
 			farm.water(pid, int(xz[0]), int(xz[1]))
 		await frames(3)
 		check(bool(farm.get_tile(pid, int(k0[0]), int(k0[1])).get("watered", false)), "watered (day %d)" % (day + 1))
@@ -325,6 +327,7 @@ func _step_farming() -> void:
 	var before := Inventory.count("carrot")
 	for k in tiles:
 		var xz: PackedStringArray = String(k).split(",")
+		_near_tile(pid, int(xz[0]), int(xz[1]))
 		farm.harvest(pid, int(xz[0]), int(xz[1]))
 		await frames()
 	await wait(0.5)
@@ -334,6 +337,10 @@ func _step_farming() -> void:
 		if Inventory.count("carrot") < 3: Inventory.add("carrot", 3)
 		var r2: Dictionary = q.npc_interact("maple")
 		check(q.is_done("mq1_4"), "deliver 3 carrots to Maple completes mq1_4 (%s)" % r2.get("action", ""))
+
+## Puts the player 1.5 m south of a tile (host Authority range checks farm actions, SPEC v27).
+func _near_tile(pid: int, tx: int, tz: int) -> void:
+	put_player(Layout.tile_center(pid, tx, tz) + Vector3(0, 0, 1.5))
 
 # ------------------------------------------------------------------ chop / mine (tiers, shared harvest window)
 func _nearest_node(prefix: String, near: Vector3) -> Node:
