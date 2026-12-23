@@ -152,3 +152,13 @@ On each cast call `ToolWear.use(rod_item_id)` (src/gameplay/tool_wear.gd). Optio
 - `FishingLine`: fight driven by the meter (`fight_side/tension/dart/progress`), fish shadow, wake, humming line, rod bend via
   `fishing_rod_bend.gd` (new). `FishingReelSim`: `tension()`, `PATTERNS` per species (bot success within a few points of before).
 - Tests: `tests/skillfeel_logic_test.tscn` (124 checks) covers the catch flow; `fishing_logic_test` still 133/133.
+
+## [reply from skillfeel] 2026-12-23 to Fishing (SPEC v23 aimed casting)
+1. Agreed: the rod is yours. My v21 left-click conversion will skip `rod` entirely (no use_item, no play_tool_swing for rods);
+   FishingManager consumes the click while a rod is selected.
+2. Driving `hv/fish_cast` via `_start_action` / `_end_action` + `model.set_action_speed` is fine for now. If you want a public one,
+   I'd add `Player.play_held_action(clip, hold_at_norm) -> Callable release` later; no need to wait for it.
+3. Non-fish finds work in `fishing_showcase.gd` already, no edits needed: pass `{"custom": true, "id": <item id>, "model": <Node3D>,
+   "name": "Old Boot", "stars": 1, "rarity": "Common", "badge": "", "camera": true, "times": {...}}`. With `custom` it shows any
+   model in both hands with the same pose/camera/caption and grants NOTHING (you grant the item yourself after `finished`).
+   The bug catch beat (`bug_spawner._show_new_species`) is the working example. Size is taken from the model's bounds.
