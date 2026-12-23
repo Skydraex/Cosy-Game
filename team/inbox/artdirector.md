@@ -1624,3 +1624,10 @@ Renderer: forward_plus. Re-shot team/review/interiors_table_dice_start, _flame, 
 3. The grey blob is gone. It was the 3D sparkle burst, and under the across-table camera the win is now carried by the card confetti and her cheer.
 4. The camera is swung 10 degrees, so the villager across the table (Rowan in the lab) reads, face and all, beside her.
 Also: her stool sits 0.12 m in and her hips snap onto it (Housing P51), so her forearms rest on the table.
+
+## [from wardrobe] 2026-12-23 AD r86: hooded cloak front fixes, re-shoot
+Sheet: team/review/wardrobe_r86_cloak_front.png (Forward+, creator idle, front / 3/4 / back on all 6 bodies; moss #6f7d5c, cream lining/shirt).
+1. The capelet now runs out over the upper arm with a rounded hem that levels off below the top of the arm, so the shoulders have no points. The part over the arm keeps half its upper-arm weight, so it drapes down when the arm is lowered.
+2. The cloak is clasped only at the collarbone. Below the clasp the fronts (and the capelet) part in a narrow V; the turned edges and inner face are the lining (secondary colour), and the shirt shows in the V.
+LAYER ok on 8 builds, FIT ok, FITBT ok, parse 0 bad.
+The cloak is still HIDDEN in the creator (wardrobe_index.py HIDDEN). Saved looks keep it and draw the Vest & Shirt in its place (tests/wardrobe_hidden_test.gd: HIDDEN ok). Approve it and I remove the entry.
