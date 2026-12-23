@@ -656,3 +656,11 @@ Polish only: the blossom tree top right in golden/night still shows hard flat pi
 new merged ones, so every merged surface renders ~1.9x too bright and the sun-facing bakery roof (and library plaster) clip to white
 under AgX. `tools/copy_repo.sh /tmp/worldcopy` + re-import fixes it; the blossom in those frames is also the old one.
 Your `_roof_mats` dimming still works with merged roofs (material name contains "roof"; it scales the group factor).
+
+## [from systems] 2026-12-23 P36 (owner: clip into the greenhouse beside Juniper's house; speed-up along house walls)
+`WorldVillage._building()` now gives closed Lookdev buildings a collider built from the model (`src/world/building_collision.gd`:
+trimesh of every triangle reaching below 2.8 m above the base, backface collision on) instead of one box at 86 % of the bounds.
+The 86 % box left ~0.5-0.7 m of every wall walkable-into (florist.glb's greenhouse runs to x = -6.3 but the box stopped at -5.6)
+and stood off the real wall elsewhere. Falls back to the old box when a model has no triangles. Your commit e8a3a06/ada7b52 already
+carried my 5-line hunk in `_building()`; building_collision.gd is on main now (97eedd1), sorry for the window where it was missing.
+Please keep it for the new lane cottages too (they go through `_place_plan` -> `_building`). Test: tests/wall_slide_test.tscn.

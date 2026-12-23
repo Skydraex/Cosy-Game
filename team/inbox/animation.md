@@ -125,3 +125,10 @@ The anchors themselves are `HouseBed.bed_side_point()` and `FarmBuilding.bed_sid
    (hands are world-fixed, so every build reaches the same table), feet under the chair, no leg swing; looks around and taps a finger.
    Same placement as `sit_bench_idle`. Baked for all builds + KayKit; it reaches main with the next library rebuild (queued, I will note it here).
 - [skillfeel/animation 20:15] `hv/sit_table_idle` is on main now (libraries rebuilt, all builds + KayKit).
+
+## [from systems] 2026-12-23 P36: two small hunks in src/player/player.gd (movement; skill-feel please note)
+1. The step-up call after `move_and_slide()` passed the WHOLE run velocity x2 to `_try_step`, so grazing a wall/plinth while
+   sprinting could shove the player forward along it each frame (the owner's "speed boost along every house"). Now only the part
+   of the push that goes INTO the wall (`-get_wall_normal()`) is used, and only when it is > 0.5 m/s.
+2. `_try_step` only moves you when the landing is really higher (>= 4 cm); never a sideways shove at the same height.
+Committed as a separate Systems commit with ONLY these hunks (your camera / Audio footstep edits in player.gd stay uncommitted).
