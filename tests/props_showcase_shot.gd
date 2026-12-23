@@ -117,26 +117,19 @@ func _ruin(c: Vector3) -> void:
 		var a := arch_a + TAU * (i + 0.5) / 9.0
 		var p := c + Vector3(cos(a) * 6.0, 0, sin(a) * 6.0)
 		var h: float = [3.2, 1.4, 2.6, 0.9, 3.4, 2.0, 1.2, 2.9, 1.7][i]
-		var col := MeshInstance3D.new()
-		var cm := CylinderMesh.new()
-		cm.top_radius = 0.38
-		cm.bottom_radius = 0.45
-		cm.height = h
-		col.mesh = cm
-		col.material_override = stone
-		col.position = p + Vector3(0, h * 0.5 - 0.1, 0)
-		root.add_child(col)
-		var band := MeshInstance3D.new()
-		var bm := CylinderMesh.new()
-		var band_y := minf(h - 0.3, 1.2) - (h * 0.5 - 0.1)
-		var r_at := lerpf(0.45, 0.38, (band_y + h * 0.5) / h) + 0.03
-		bm.top_radius = r_at
-		bm.bottom_radius = r_at
-		bm.height = 0.12
-		band.mesh = bm
-		band.material_override = rune
-		band.position = col.position + Vector3(0, band_y, 0)
-		root.add_child(band)
+		var hs := [1.0, 1.7, 2.6, 3.3]
+		var best := 0
+		for k in hs.size():
+			if absf(hs[k] - h) < absf(hs[best] - h): best = k
+		var st: Node3D = (load("res://assets/custom/environment/ruin/rune_column_%d.glb" % (best + 1)) as PackedScene).instantiate()
+		st.position = p
+		var d := c - p
+		st.rotation.y = atan2(-d.x, -d.z) + 0.1 * sin(i * 2.3)
+		st.scale = Vector3(1.0, h / float(hs[best]), 1.0)
+		root.add_child(st)
+		Lookdev.apply(st, "nature")
+		var runes := st.find_child("Runes", true, false) as MeshInstance3D
+		if runes: runes.material_override = rune
 	var arch: Node3D = (load("res://assets/custom/environment/ruin/starfall_arch.glb") as PackedScene).instantiate()
 	arch.position = c + Vector3(cos(arch_a) * 6.0, 0, sin(arch_a) * 6.0)
 	root.add_child(arch)
@@ -164,6 +157,7 @@ func _shots() -> void:
 	await _look(Vector3(-0.6, 1.2, 1.4), Vector3(-0.6, 1.05, 0.0), "/tmp/props_show_h.png", 55.0)     # large tank close
 	await _look(Vector3(24.0, 2.2, 22.5), Vector3(20.0, 1.6, 14.0), "/tmp/props_show_r1.png", 55.0)     # starfall ring: arch between columns
 	await _look(Vector3(20.6, 1.7, 18.0), Vector3(20.0, 1.8, 14.0), "/tmp/props_show_r2.png", 60.0)     # the arch from inside the ring
+	await _look(Vector3(20.0, 1.6, 20.5), Vector3(24.0, 1.3, 16.0), "/tmp/props_show_r3.png", 55.0)     # rune stones close (glyphs face the centre)
 	for i in KEEPSAKES.size():     # one close-up per keepsake, framed on its own bounds (the whole boat, mast and all)
 		var n: Node3D = root.get_node_or_null("Find_" + KEEPSAKES[i])
 		var bb := _bounds(n) if n else AABB(Vector3(-12.0 + i * 0.34, 0.95, 0), Vector3(0.1, 0.1, 0.1))

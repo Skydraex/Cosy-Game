@@ -2069,13 +2069,32 @@ func _starfall_ruin() -> void:
 		var p := Vector3(c.x + cos(a) * 6.0, 0, c.z + sin(a) * 6.0)
 		p.y = gen.height_at(p.x, p.z)
 		var h: float = [3.2, 1.4, 2.6, 0.9, 3.4, 2.0, 1.2, 2.9, 1.7][i]
-		var col := _part(sc._cyl(0.38, 0.45, h, 12), stone, p + Vector3(0, h * 0.5 - 0.1, 0))
-		col.rotation = Vector3(_rng.randf_range(-0.08, 0.08), 0, _rng.randf_range(-0.08, 0.08))
-		var band_y := minf(h - 0.3, 1.2) - (h * 0.5 - 0.1)          # band height in the column's own frame
-		var r_at := lerpf(0.45, 0.38, (band_y + h * 0.5) / h) + 0.03 # column radius there + a hair
-		var band := _part(sc._cyl(r_at, r_at, 0.12, 12), rune, Vector3.ZERO)
-		band.transform = col.transform * Transform3D(Basis(), Vector3(0, band_y, 0))
-		band.name = "Rune"
+		# AD r93: weathered rune stones (Props' GLBs: drums, broken mossy tops, carved glyphs) instead of grey cylinders with bands
+		var cols := ["rune_column_1", "rune_column_2", "rune_column_3", "rune_column_4"]
+		var hs := [1.0, 1.7, 2.6, 3.3]
+		var best := 0
+		for k in hs.size():
+			if absf(hs[k] - h) < absf(hs[best] - h): best = k
+		var cpath := "res://assets/custom/environment/ruin/%s.glb" % cols[best]
+		if ResourceLoader.exists(cpath):
+			var stone_n: Node3D = (load(cpath) as PackedScene).instantiate()
+			stone_n.name = "RuneStone"
+			stone_n.position = p
+			stone_n.rotation.y = face_yaw(p, c) + _rng.randf_range(-0.25, 0.25)    # glyph faces toward the ring centre
+			_rng.randf()                                  # same draws as the old cylinder path: the village after this stays as it was
+			stone_n.scale = Vector3(1.0, h / float(hs[best]), 1.0)
+			root.add_child(stone_n)
+			Lookdev.apply(stone_n, "nature")
+			var runes := stone_n.find_child("Runes", true, false) as MeshInstance3D
+			if runes: runes.material_override = rune
+		else:
+			var col := _part(sc._cyl(0.38, 0.45, h, 12), stone, p + Vector3(0, h * 0.5 - 0.1, 0))
+			col.rotation = Vector3(_rng.randf_range(-0.08, 0.08), 0, _rng.randf_range(-0.08, 0.08))
+			var band_y := minf(h - 0.3, 1.2) - (h * 0.5 - 0.1)
+			var r_at := lerpf(0.45, 0.38, (band_y + h * 0.5) / h) + 0.03
+			var band := _part(sc._cyl(r_at, r_at, 0.12, 12), rune, Vector3.ZERO)
+			band.transform = col.transform * Transform3D(Basis(), Vector3(0, band_y, 0))
+			band.name = "Rune"
 		sc._add_cylinder(p, 0.45, h)
 	var ap := Vector3(c.x + cos(arch_a) * 6.0, 0, c.z + sin(arch_a) * 6.0)
 	ap.y = gen.height_at(ap.x, ap.z)

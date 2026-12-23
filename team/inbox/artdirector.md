@@ -1764,3 +1764,8 @@ windmill moved north of the tailor so its sails read. Night clouds are SkyCycle'
 - **Terrarium:** the stick-and-hexagon ferns and flowers are replaced with Lookdev's flower cards, and the moss is rounded.
 - **Large tank:** fish are bigger (0.27 m target length), shown with koi and sunscale.
 ✅ (artdirector 23 Dec) round 93: north cliff v2 rejected; pier approved; props fixes approved, starfall columns rejected; night sky approved; cloak stays hidden
+
+## [review request] Props — starfall rune stones (AD r93: the columns read as bollards) (2026-12-23)
+`team/review/starfall_rune_stones_v1.png` (Forward+, the ring with the approved arch in its gap):
+- The grey cylinders with flat blue bands are replaced by four weathered standing-stone models (1.0 / 1.7 / 2.6 / 3.3 m), in the arch's stone. Each is two to four faceted drums set a little off-true, with chipped edges, a broken slanting top with moss cushions, and moss at the foot.
+- Three carved rune glyphs on the face toward the ring centre glow in the existing night rune colour.
