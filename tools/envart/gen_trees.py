@@ -422,9 +422,20 @@ def blossom_crown(a, top, clusters, seed, puff_n=6, tones=((1.0, 0.80, 0.76), (1
         add_branch(a, bark, top, mid, bough_r, bough_r * 0.6, bend=(0, 0, 0.2), seed=seed + k)
         add_branch(a, bark, mid, c - Vector((0, 0, r * 0.35)), bough_r * 0.6, 0.04, bend=(0, 0, 0.25), seed=seed + 40 + k, sides=6)
         tone = tones[k % len(tones)]
+        n0 = len(a.parts.get("Canopy", []))
         add_canopy(a, tuple(c), (r * 1.15, r * 1.15, r * 0.8), ["leaf_blossom"], n=puff_n, blob_r=(0.38, 0.52), seed=seed + 100 + k,
                    shell=0.55, sub=1, core=0.0, inner=0.0, density=3.4, card_scale=0.78, base_tint=tone, min_cards=14,
                    reach=0.62)    # AD r73/r74: outermost cards pulled in (no loose cards flying off the edge)
+        # AD r74: keep every petal card attached to its clump: drop cards whose centre strays beyond the clump radius
+        kept = a.parts["Canopy"][:n0]
+        for bm, m, t in a.parts["Canopy"][n0:]:
+            cc = sum((v.co for v in bm.verts), Vector()) / max(1, len(bm.verts))
+            rel = cc - c
+            if m == "leafcard" and Vector((rel.x / 1.15, rel.y / 1.15, rel.z / 0.8)).length > r * 0.92:
+                bm.free()
+                continue
+            kept.append((bm, m, t))
+        a.parts["Canopy"] = kept
 
 
 def blossom():
