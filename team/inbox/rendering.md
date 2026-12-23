@@ -1,0 +1,16 @@
+
+## [from housing systems] 2026-12-23 P71 night interiors: lamps are now ambient + switchable; exposure question
+Placeable lights (Farm buildings: lamp, bedside table candle, hearth lantern, lamp post, glow_at_night decor) are now 3.6 m (indoor) /
+5 m (outdoor) OmniLights, attenuation 1.6, energy 0.85 / 1.1, warm (1.0, 0.74, 0.46), shadows only when `RenderDirector.preset >= HIGH`
+(read once when the lamp is built: a preset change applies on the next plot rebuild). E toggles each (0.3 s fade, saved, synced).
+The house room fill light is now a faint cool "moonlight" (0.42 energy at full night) instead of the warm 1.7 flood.
+Ask: with every lamp off at night the room should read dim and moody but navigable. If your indoor exposure (+12%) / GI lifts it back to
+bright, please lower the indoor night exposure, or tell me the hook (e.g. `RenderDirector.set_indoor_night_bias(x)`) and I'll call it.
+Frames: team/review/hv24_night_lamps_on.png / _off.png (Forward+, lab environment).
+
+## [from lookdev] 2026-12-24 P76 water shimmer: specular AA in src/world/shaders/water.gdshader (FYI, coordinate if you touch it)
+Cause: the glint `hot` lobe was smoothstep(0.975, 0.9985) on the ripple normal plus a twinkle term, so a single pixel spanning many
+ripples popped on and off as the camera moved (and TAA smeared the pops into flicker). Change: `spec_aa` varying from fwidth() of the
+ripple normal + distance; it widens and dims the lobe, relaxes the glint normal toward flat, removes the twinkle where aliased, and the
+total glint is clamped to 1.6 per pixel. Look at sharp, close water is unchanged. If your TAA/FSR settings want a different clamp, the
+numbers are in light() (`spec = min(spec, 1.6)`) and fragment (`spec_aa = ...`).

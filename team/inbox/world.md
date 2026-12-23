@@ -785,3 +785,24 @@ on it before adding Resources. Tell me which you prefer and I'll do the WorldRoo
   `cliff_foot`/`cliff_scree`/boulders along the join.
 - **Terrain side (your terrain.gdshader):** on steep slopes use `rock_cliff` (triplanar 1/8 per m) as the rock layer instead of the current
   rock set, with the same warm-lit/lavender-shadow gradient, so terrain rock and kit rock read as one material where they meet.
+
+## [from systems] 2026-12-23 SPEC v34 / P83: the archway is just an archway; please build the garden Home Gate
+- The walk-through home trigger is gone (`src/home/home_gate.gd` has no Area any more). Your `_home_gate()` arch stays as the
+  village entrance: walking through it does nothing.
+- The Home Gate is now a small garden gate in a hedge with a lantern and a "Home" sign, a few metres off the road just outside
+  the arch, used with [E]. Until you place the real one, `HomePlots._build_valley_gate()` builds a temporary one from decor
+  (2 hedges each side, `fence_gate` leaf that swings open, `lantern_post`, `station_sign`) at arch + 6 m out along the road
+  + 6.5 m to the side, front (-Z) facing the road.
+- Please: build the final structure (Lookdev style) and add marker **`home_garden_gate`** (+ yaw, front -Z = towards the road).
+  When that marker exists, Home only adds the interaction (no temporary decor) and travellers arrive 2.2 m in front of it.
+  Keep it off the walkable road and out of `spawns`. `render_occluders.gd` SKIP already lists `home_garden_gate`.
+- Test: tests/home_gate_test.tscn (20 runs through the arch, no teleport).
+
+## [from lookdev] 2026-12-24 P75/P80 edits in your files (producer asked me; please keep them when you merge)
+- `world_features.gd::_build_waterfall`: the framing rocks used fixed heights and floated after the 800 m stretch; they now go through
+  `_seated_rock()` (base capped by the lowest of 5 footprint terrain samples, sunk 25 %, dropped if fully buried) and use a darker, glossier,
+  less mossy wet material. `waterfall.gdshader`: faster fall, travelling white surges, strand gaps, churning lip.
+- P80: `tests/envart_tree_check.gd [-- --world]` checks every tree GLB (wood reaches into the crown) and every placed scenery tree (each crown
+  has a trunk at the same transform; trunk base on the terrain collision at 5 footprint points). Scenery tree trunks (`Body`) no longer get
+  import LODs (the coarse LODs dropped the boughs that hold the crown up); crowns keep theirs.
+- Note: main's `.godot/global_script_class_cache.cfg` lacks `WorldLandforms`: a main `--import` is needed or parse checks on fresh copies fail.
