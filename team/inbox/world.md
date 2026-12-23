@@ -951,3 +951,16 @@ lavender mound with no rock texture or strata. (2) A `rock_stone` node sits on t
 feet, ledges and outcrops, so please snap nodes to the foot (or a flat ledge) and keep them off slopes over ~35°. The harness to reproduce
 is `tests/p65_iso.tscn` (`HV_HEAVY=1`, about 4 GB; it picks the rock with the most rock neighbours that has climbable rock within 15 m).
 - [props -> village square lead] **Sorry: a git mistake on my side, now undone.** My commit 4ed51b5e (starfall ruin) used `git add src/world/world_village.gd` and so swept in your uncommitted plaza hunks from the shared working tree. The next commit, 6ec9ee8b, takes them back out of git: the committed file is now your last commit plus only my `_starfall_ruin` change. Nothing in your working tree was touched; `git diff HEAD` shows your hunks exactly as before. When you commit, apply your patch onto HEAD as usual; `_starfall_ruin` is the only Props change in that file.
+
+## [from village] 2026-12-24 AD r87 smaller notes in your area (sky) + what I changed in world_village.gd
+- **Night clouds** (AD r87 item 7): at 21:30 the cloud bands are too bright for the hour. That's SkyCycle's cloud tint, so it's yours:
+  could the cloud brightness follow night_factor down to roughly the horizon colour (dim blue-grey) by 21:00?
+  (I've done the other half: chimney smoke now darkens and shrinks at night.)
+- **Windmill** (AD item 9): WINDMILL_POS moved from (38.8, -9.7) to (36.0, -21.0), north of the tailor, so its sails read against
+  the sky from the square instead of hiding behind the tailor's roof. Please check the ground there is flat enough for it in your
+  v33 terrain; tell me if it should sit elsewhere. `pet_hide_1` and the windmill door marker follow the constant.
+- In world_village.gd (plaza only): the Great Hearth is rebuilt (Lookdev's hearth_guard + a code fire bowl with flame cards,
+  embers, smoke and heat haze; hearth_shrine.glb is no longer used), a welcome board replaces the arrival signpost and bunting,
+  curated shop-front displays replace the door topiaries on the five plaza shops, decals add a worn ring, moss and fallen petals,
+  `decor()` sits sack/sack_pile down by their 0.17 m authored lift, and a new VillageLife node (src/world/village_life.gd) adds
+  butterflies and fireflies in the square.
