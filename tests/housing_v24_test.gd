@@ -177,6 +177,18 @@ func run() -> void:
 	check(node_of(pid, chair_u).get_interact_text(me) == "Sit", "chair offers Sit")
 	var chest_u: String = uids_of(pid, "chest")[0]
 	check(farm.storage_capacity("Tester") == 40, "starter chest gives 40 storage slots")
+	# P71: lamps are cosy pools you can switch off with E (saved in the building data)
+	var lamp_u: String = uids_of(pid, "lamp")[0]
+	var lamp_n := node_of(pid, lamp_u)
+	var ll := lamp_n.get_node_or_null("LampLight") as OmniLight3D
+	check(ll != null and ll.omni_range <= 5.0 and ll.light_energy <= 1.2, "lamp light is ambient (range %.1f m, energy %.2f)" % [ll.omni_range if ll else -1.0, ll.light_energy if ll else -1.0])
+	check(lamp_n.is_in_group("interactable") and lamp_n.get_interact_text(me).begins_with("Turn off"), "the lamp offers Turn off")
+	housing.toggle_light(pid, lamp_u)
+	await frames(2)
+	check(bool(bldgs(pid)[lamp_u].get("lit", true)) == false and not node_of(pid, lamp_u).is_lit(), "E switches the lamp off (saved as lit=false)")
+	housing.toggle_light(pid, lamp_u)
+	await frames(2)
+	check(bool(bldgs(pid)[lamp_u].get("lit", false)) == true, "and on again")
 
 	# ---- move every starter prop out onto the lawn (rotated), then back into its spot
 	var spots := []
@@ -475,6 +487,54 @@ func _shots_edit(pid: int, centre: Vector3) -> void:
 	await snap("/tmp/hv24_edit.png")
 	farm.build_mode._end_carry(false)
 	farm.exit_build_mode()
+	# P71 night interior: lamps on, then every lamp off (moonlight fill only)
+	GameState.set_time(GameState.day(), 21 * 60 + 30)
+	housing._update_night(true)
+	for b in farm.plot_nodes[pid].buildings.values(): b.update_light()
+	var sun := get_tree().root.get_node_or_null("Main/WorldRoot/Sun") as DirectionalLight3D
+	if sun:
+		sun.light_energy = 0.12
+		sun.light_color = Color(0.55, 0.62, 0.9)
+		sun.rotation_degrees = Vector3(-30, 60, 0)
+	# a real night (the lab has no SkyCycle): dark blue sky, low cool ambient
+	var envs: Array = []
+	for w in get_tree().root.find_children("*", "WorldEnvironment", true, false):
+		var e: Environment = (w as WorldEnvironment).environment
+		envs.append([e, e.duplicate()])
+		e.background_mode = Environment.BG_COLOR
+		e.background_color = Color(0.05, 0.07, 0.16)
+		e.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+		e.ambient_light_color = Color(0.3, 0.36, 0.55)
+		e.ambient_light_energy = 0.18
+		e.tonemap_exposure = 1.0
+	me.global_position = centre + Vector3(-0.9, HouseKit.FLOOR_Y, 1.3)
+	me.rotation.y = PI * 0.25
+	look(centre + Vector3(1.7, 1.65, 1.75), centre + Vector3(-0.6, 0.8, -1.0))
+	await wait(1.0)
+	await snap("/tmp/hv24_night_lamps_on.png")
+	for u in bldgs(pid):
+		var n := node_of(pid, u)
+		if n and n.get_node_or_null("LampLight") and n.is_lit(): housing.toggle_light(pid, u)
+	await wait(1.0)
+	await snap("/tmp/hv24_night_lamps_off.png")
+	for u in bldgs(pid):
+		var n2 := node_of(pid, u)
+		if n2 and n2.get_node_or_null("LampLight") and not n2.is_lit(): housing.toggle_light(pid, u)
+	for pair in envs:
+		var e2: Environment = pair[0]
+		var o: Environment = pair[1]
+		e2.background_mode = o.background_mode
+		e2.background_color = o.background_color
+		e2.ambient_light_source = o.ambient_light_source
+		e2.ambient_light_color = o.ambient_light_color
+		e2.ambient_light_energy = o.ambient_light_energy
+		e2.tonemap_exposure = o.tonemap_exposure
+	if sun:
+		sun.light_energy = 1.3
+		sun.light_color = Color(1.0, 0.9, 0.75)
+		sun.rotation_degrees = Vector3(-42, -35, 0)
+	GameState.set_time(GameState.day(), 16 * 60)
+	housing._update_night(true)
 	# decor storage panel over the room
 	HousingDecor.add("wallpaper_rose_floral", 1)
 	HousingDecor.add("floor_honey_planks", 1)

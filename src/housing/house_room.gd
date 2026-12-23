@@ -250,7 +250,10 @@ func _add_front_door(sn: Node3D, lx: float, h: float) -> void:
 func set_night(v: float) -> void:
 	_night = v
 	if interior_light:
-		interior_light.light_energy = 1.7 * v
+		# P71: no warm floodlight at night any more: a faint cool "moonlight through the windows" fill, so a room with
+		# every lamp switched off is dim and moody but navigable. Lamps (Farm buildings) bring the warm pools.
+		interior_light.light_color = Color(0.62, 0.7, 0.95).lerp(Color(1.0, 0.74, 0.46), 1.0 - v)
+		interior_light.light_energy = 0.42 * v
 		interior_light.visible = v > 0.01
 	if porch_light:
 		porch_light.light_energy = 2.2 * v

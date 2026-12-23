@@ -62,14 +62,23 @@ func setup(f: FarmManager, pid: int, id: String, d: Dictionary) -> void:
 	if String(entry.get("display", "")) in ["fish", "bug"] and FarmModels.exists(String(entry.get("model", ""))):
 		_add_glass(String(entry.display))
 	if bid == "lamp_post" or bid == "lamp" or bid == "hearth_lantern" or bool(entry.get("glow_at_night", false)):
+		# P71 (Housing): cosy ambient pools, not floodlights. ~3.5 m indoors / 5 m outdoors, soft falloff, warm, modest
+		# energy; soft shadows only on High+; E toggles it (state "lit" in the building data, saved + synced by Housing).
+		var indoor := String(entry.get("category", "")) == "furniture"
 		_light = OmniLight3D.new()
-		_light.light_color = Color(1.0, 0.78, 0.48)
-		_light.light_energy = 1.6
-		_light.omni_range = 8.0
-		_light.shadow_enabled = false
+		_light.name = "LampLight"
+		_light.light_color = Color(1.0, 0.74, 0.46)
+		_lit_energy = 0.85 if indoor else 1.1
+		_light.light_energy = _lit_energy
+		_light.omni_range = 3.6 if indoor else 5.0
+		_light.omni_attenuation = 1.6
+		_light.light_size = 0.12
+		var rd := get_node_or_null("/root/RenderDirector")
+		_light.shadow_enabled = rd != null and int(rd.get("preset")) >= 2   # RenderQuality.HIGH and up
 		_light.position = Vector3(_aabb.get_center().x, _aabb.end.y - 0.35, _aabb.get_center().z)
 		add_child(_light)
 		update_light()
+		add_to_group("interactable")
 
 ## Art's displays have no glass (no alpha in their pipeline): add a soft glass front / water tint in code.
 func _add_glass(kind: String) -> void:
@@ -190,10 +199,34 @@ func set_highlight(on: bool) -> void:
 		_hl_mat.render_priority = 2
 	CropTile._set_overlay(model, _hl_mat if on else null)
 
+var _lit_energy := 0.85
+var _light_tw: Tween = null
+
+func is_lit() -> bool:
+	return bool(data.get("lit", true))
+
 func update_light() -> void:
 	if _light == null: return
 	var h := GameState.hour_float()
-	_light.visible = h >= 18.5 or h < 6.0
+	if _light_tw and _light_tw.is_running(): return
+	_light.visible = (h >= 18.5 or h < 6.0) and is_lit()
+	_light.light_energy = _lit_energy
+
+## P71: switch the lamp on / off with a soft 0.3 s fade (Housing calls this on every peer).
+func set_lit(on: bool) -> void:
+	data["lit"] = on
+	if _light == null: return
+	var h := GameState.hour_float()
+	var night := h >= 18.5 or h < 6.0
+	if _light_tw: _light_tw.kill()
+	if not night:
+		_light.visible = false
+		return
+	_light.visible = true
+	if on: _light.light_energy = 0.0
+	_light_tw = create_tween()
+	_light_tw.tween_property(_light, "light_energy", _lit_energy if on else 0.0, 0.3)
+	if not on: _light_tw.tween_callback(func(): _light.visible = false)
 
 func local_aabb() -> AABB:
 	return _aabb
@@ -222,6 +255,11 @@ func bed_axis() -> Array:
 # ---------------------------------------------------------------- interactable contract
 func get_interact_text(player) -> String:
 	if farm == null: return ""
+	if _light != null and String(entry.get("use", "")) == "" and String(entry.get("display", "")) == "":
+		var hm := farm.get_node_or_null("../Housing")
+		if hm and hm.has_method("can_toggle_light") and hm.can_toggle_light(plot_id, uid, farm.name_of(player)):
+			return ("Turn off the %s" if is_lit() else "Turn on the %s") % String(entry.get("name", bid)).to_lower()
+		return ""
 	var who: String = farm.name_of(player)
 	if String(entry.get("display", "")) != "":
 		return ("Stock %s" if String(data.get("owner", "")) == who else "Look at %s") % entry.get("name", bid)
@@ -244,6 +282,10 @@ func get_interact_text(player) -> String:
 
 func interact(player) -> void:
 	if farm == null: return
+	if _light != null and String(entry.get("use", "")) == "" and String(entry.get("display", "")) == "":
+		var hm := farm.get_node_or_null("../Housing")
+		if hm and hm.has_method("toggle_light"): hm.toggle_light(plot_id, uid)
+		return
 	if String(entry.get("display", "")) != "":
 		Events.open_panel.emit("display", {"uid": uid, "plot_id": plot_id, "display_id": bid, "kind": entry.display, "types": int(entry.get("types", 0)),
 			"owner": String(data.get("owner", "")), "can_edit": String(data.get("owner", "")) == farm.name_of(player)})

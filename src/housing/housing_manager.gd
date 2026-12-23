@@ -333,6 +333,43 @@ func _peer_of(who: String) -> int:
 		if String(Net.players[id].get("name", "")) == who: return int(id)
 	return 0
 
+# ================================================================= P71: lamps switch on / off (E), saved + synced
+## The owner, whoever placed the lamp, or a visitor allowed to move things may switch it.
+func can_toggle_light(pid: int, uid: String, who: String) -> bool:
+	var f: Node = farm()
+	if f == null or who == "": return false
+	var b: Dictionary = f.plot_data(pid).buildings.get(uid, {})
+	if b.is_empty(): return false
+	return who == plot_owner(pid) or who == String(b.get("owner", "")) or bool(f.can(pid, who, "move"))
+
+func toggle_light(pid: int, uid: String) -> void:
+	_send("_rq_light", [pid, uid])
+
+@rpc("any_peer", "call_remote", "reliable")
+func _rq_light(pid: int, uid: String) -> void:
+	if not Net.is_host(): return
+	var peer := _sender()
+	if not Authority.rate(peer, "house_light", 6.0, 6.0, "housing"): return
+	var f: Node = farm()
+	if f == null or pid < 0 or pid >= plot_count(): return
+	var b: Dictionary = f.plot_data(pid).buildings.get(uid, {})
+	if b.is_empty() or not can_toggle_light(pid, uid, peer_name(peer)): return
+	var on := not bool(b.get("lit", true))
+	b["lit"] = on
+	if Net.offline: _apply_light(pid, uid, on)
+	else: _apply_light.rpc(pid, uid, on)
+
+@rpc("authority", "call_local", "reliable")
+func _apply_light(pid: int, uid: String, on: bool) -> void:
+	var f: Node = farm()
+	if f == null: return
+	var b: Dictionary = f.plot_data(pid).buildings.get(uid, {})
+	if not b.is_empty(): b["lit"] = on
+	var n = f.plot_nodes[pid].buildings.get(uid, null) if "plot_nodes" in f and pid < f.plot_nodes.size() else null
+	if n and n.has_method("set_lit"):
+		n.set_lit(on)
+		HouseFx.sound("ui_click", n.global_position)
+
 # ================================================================= SPEC v24: showcases (aquarium, bug house)
 ## Species a showcase shows (building data "tank"), in order.
 func showcase_species(pid: int, uid: String) -> Array:
