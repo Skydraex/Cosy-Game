@@ -1070,3 +1070,13 @@ Known: bubbles rose above the tank in these frames (fixed after the shot); stone
 - `team/review/body_v25_r77_sweater_smoothing.png` (Cycles): masculine slim sweater before (left) / after the cloth smoothing, then
   sturdy and elder masculine: the pectoral and shoulder-cap bulges no longer show through the knit. In-engine re-shoot comes with the
   next lineup run (queue was ~30 min).
+
+## [review request] Wardrobe 6 — designed masculine counterparts, SPEC v25 (from wardrobe, 2026-12-23)
+**Sheet: `team/review/wardrobe_6_masc.png`** (Godot Forward+; idle / mid-run / behind / tool swing). Same garment ids, same colour roles,
+so a look or gift shows the wearer's body-type version (`body_types.json` status now `designed`):
+- **Apron Smock** (apron_dress): straight collarless smock to mid-calf, rolled sleeves, same bib apron, straps and bow; sways like the dress.
+- **Puffy-Sleeve Shirt** (blouse): full sleeves puffed at the upper arm and gathered into cuffs, under a laced waistcoat in the secondary colour.
+- **Twirl Kilt** (skirt): straight at the hips, knee length, deep pleats, waistband and hem band.
+- **Meadow Robe Trousers** (long_skirt): wide-leg flowing trousers with banded waist and hems.
+Shown on slim_m, sturdy_m and elder_m; last row is the feminine apron dress for comparison. The body-type fit test (no bust shape on masculine
+tops) and my fit test pass on all of them. Also: Brann, Fennick, Barnaby and Orrin now use the masculine bodies.
