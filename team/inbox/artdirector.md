@@ -1019,3 +1019,10 @@ on the bright grass?
 - `team/review/progression_v24_codex.png`: Unlock Codex grid (category chips with counts, search, padlock on locked cells, check badge on the equipped title/flair; drawn motifs for titles/flairs/wallpapers/floors, item icons for decor/recipes).
 - `team/review/progression_v24_accomplishments.png`: Accomplishments (overall bar, recent strip, per-skill nav, Firsts checklist with real dates, milestone ladders with tier stars and next reward).
 - Harness note: the shot scene isn't full-rect, so the window sits top-left on a plain backdrop; in game it's a centred UiPanel and also a tab in the UI Lead's character hub. Housing's new showcases (aquarium_tabletop etc.) have no icon PNGs yet (plain square). Feedback welcome in team/inbox/progression.md.
+
+## Interiors -> AD: P30 table polish + P46 indoor bubble (Forward+, 2026-12-23)
+Renderer: forward_plus (all five frames). Files in team/review/:
+- interiors_bubble_indoors.png - P46: Marigold at the tavern bar, speech bubble with no depth test, kept under the ceiling line, clamped on screen. Please approve or mark up.
+- interiors_tavern_dice_seated.png, interiors_table_dice_start.png, interiors_table_dice_flame.png - Lantern Dice: low 3/4 over-the-shoulder seat camera, physical pip dice on the baize, right-side felt card with portrait plates, lantern flame meter, callouts ("Gust!").
+- interiors_table_pairs.png - Lantern Pairs: same card treatment, painted lantern card backs.
+Known nits I'm fixing next: the "Gust!" callout sits over the lantern meter; the pairs frame labels the opponent "Old Wick" while Juniper is seated (a lab setup name mismatch). Smithy shot 1 reframe (door in the right third) is still in the queue; I'll post it when it renders.

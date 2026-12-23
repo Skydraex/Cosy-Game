@@ -537,6 +537,21 @@ func _extras() -> void:
 	await _settle(0.35)
 	await snap("interiors_table_pairs")
 	pp.queue_free()
+	mgr.pairs_sit(false)
+	await _settle(0.6)
+	# P46: a speech bubble from a villager standing at the bar, seen from inside the hall
+	var bar: Array = wm["tavern_bar"]
+	var mv := _villager("marigold")
+	mv.global_position = bar[0]
+	var bub := NpcBubble.new()
+	mv.add_child(bub)
+	bub.position = Vector3(0, 2.45, 0)
+	bub.show_text("Kitchen's open! Tansy's stew is nearly there, love.", 30.0)
+	cam.fov = 64
+	cam.global_position = tav.to_global(c + Vector3(-2.2, 2.1, -0.6))
+	cam.look_at(bar[0] + Vector3(0, 1.8, 0), Vector3.UP)
+	await _settle(1.4)
+	await snap("interiors_bubble_indoors")
 
 func _settle(secs: float) -> void:
 	var n := mini(int(secs / 0.05), 10)     # few real frames: software rendering on the shared box is very slow
