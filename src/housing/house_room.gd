@@ -152,6 +152,7 @@ func build(room_id: String, d: Dictionary, ctx: Dictionary) -> void:
 		add_child(interior_light)
 		_build_furniture(d.get("furn", []))
 		_build_finishes()
+		_build_shadow_shell(n, h)
 
 ## What a wall segment should be. Returns {kind, key, free (connector with nothing attached)}.
 func edge_info(side: String, i: int, ctx: Dictionary) -> Dictionary:
@@ -359,6 +360,63 @@ func _build_furniture(list: Array) -> void:
 				l.position.y = float(def.light)
 			holder.add_child(l)
 		furniture.add_child(holder)
+
+# ------------------------------------------------------------------ P71: shadow shell
+## The roof and the camera-side walls dither away while you're inside (cut-away), and a cut-away piece casts no shadow, so
+## the sun / moon used to pour straight into the room ("lit like an afternoon at 21:30"). An invisible shadows-only shell
+## (ceiling slab + the four walls above the stone base) keeps the room shaded whatever the camera cuts away.
+static var _shell_mat: StandardMaterial3D = null
+
+func _build_shadow_shell(n: int, h: float) -> void:
+	if _shell_mat == null:
+		_shell_mat = StandardMaterial3D.new()
+		_shell_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	var root := Node3D.new()
+	root.name = "ShadowShell"
+	add_child(root)
+	var t := 0.12
+	var top := HouseKit.WALL_H
+	_shell_box(root, Vector3(n * HouseKit.U, t, n * HouseKit.U), Vector3(0, top + t * 0.5, 0), 0.0)
+	# walls, per segment, in each side's frame: plain = solid; window = solid with the pane left open (so sun and moon
+	# still come in through the glass); door / arch = open below the lintel
+	var y0 := HouseKit.CUT_KEEP
+	for side in HouseKit.SIDES:
+		var yaw: float = HouseKit.SIDE_YAW[side]
+		for i in n:
+			var lx: float = -h + HouseKit.U * (i + 0.5)
+			var kind := String(segment_kind.get(side + str(i), "plain"))
+			var z := -h + t * 0.5
+			if kind.begins_with("plain"):
+				_shell_box(root, Vector3(HouseKit.U, top - y0, t), _side_pt(yaw, lx, (y0 + top) * 0.5, z), yaw)
+			elif kind == "window":
+				var w0 := WIN_SILL_Y
+				var w1 := WIN_HEAD_Y
+				_shell_box(root, Vector3(HouseKit.U, w0 - y0, t), _side_pt(yaw, lx, (y0 + w0) * 0.5, z), yaw)
+				_shell_box(root, Vector3(HouseKit.U, top - w1, t), _side_pt(yaw, lx, (w1 + top) * 0.5, z), yaw)
+				var side_w := (HouseKit.U - WIN_W) * 0.5
+				for sx in [-1.0, 1.0]:
+					_shell_box(root, Vector3(side_w, w1 - w0, t), _side_pt(yaw, lx + sx * (WIN_W + side_w) * 0.5, (w0 + w1) * 0.5, z), yaw)
+			else:
+				_shell_box(root, Vector3(HouseKit.U, top - DOOR_HEAD_Y, t), _side_pt(yaw, lx, (DOOR_HEAD_Y + top) * 0.5, z), yaw)
+
+const WIN_W := 0.8            # window opening (tools/housing/hkit.py: WIN_W 0.72 + a little)
+const WIN_SILL_Y := 1.4
+const WIN_HEAD_Y := 2.75
+const DOOR_HEAD_Y := 3.1
+
+func _side_pt(yaw: float, lx: float, y: float, z: float) -> Vector3:
+	return Basis(Vector3.UP, yaw) * Vector3(lx, y, z)
+
+func _shell_box(root: Node3D, size: Vector3, pos: Vector3, yaw: float) -> void:
+	var mi := MeshInstance3D.new()
+	var bm := BoxMesh.new()
+	bm.size = size
+	mi.mesh = bm
+	mi.material_override = _shell_mat
+	mi.position = pos
+	mi.rotation.y = yaw
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
+	root.add_child(mi)
 
 # ------------------------------------------------------------------ SPEC v24 wallpaper + floors
 static var _finish_mats: Dictionary = {}

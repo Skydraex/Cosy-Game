@@ -69,12 +69,17 @@ func run() -> void:
 	var pid := 0
 	farm.claim_plot(pid)
 	await get_tree().create_timer(1.0).timeout
-	GameState.set_time(GameState.day(), 21 * 60 + 30)
 	var centre: Vector3 = HouseView.origin_of(pid) + Vector3(2.25, 0, 2.25)
 	me.global_position = centre + Vector3(-0.9, HouseKit.FLOOR_Y, 1.3)
 	me.rotation.y = PI * 0.25
 	cam.global_position = centre + Vector3(1.7, 1.65, 1.75)
 	cam.look_at(centre + Vector3(-0.6, 0.8, -1.0), Vector3.UP)
+	# the same room by day (afternoon), to check the shadow shell + mood don't make days gloomy
+	GameState.set_time(GameState.day(), 15 * 60)
+	housing._update_night(true)
+	await get_tree().create_timer(5.0).timeout
+	await snap("/tmp/hv_day_room.png")
+	GameState.set_time(GameState.day(), 21 * 60 + 30)
 	housing._update_night(true)
 	for b in farm.plot_nodes[pid].buildings.values(): b.update_light()
 	await get_tree().create_timer(6.0).timeout   # sky, exposure, house mood settle
@@ -85,6 +90,29 @@ func run() -> void:
 		if b.get_node_or_null("LampLight") and b.is_lit(): housing.toggle_light(pid, b.uid)
 	await get_tree().create_timer(1.5).timeout
 	await snap("/tmp/hv_night_lamps_off.png")
+	if "--diag" in OS.get_cmdline_user_args():
+		# which light keeps a lamps-off room bright? switch them off one by one
+		var view: HouseView = housing.view(pid)
+		for r in view.rooms.values():
+			if r.interior_light: r.interior_light.visible = false
+		await get_tree().create_timer(0.5).timeout
+		await snap("/tmp/hv_diag_nofill.png")
+		var skyc = get_tree().root.find_children("*", "SkyCycle", true, false)[0]
+		skyc.sun.visible = false
+		await get_tree().create_timer(0.5).timeout
+		await snap("/tmp/hv_diag_nomoon.png")
+		var env: Environment = skyc.env
+		env.ambient_light_energy = 0.0
+		await get_tree().create_timer(0.5).timeout
+		await snap("/tmp/hv_diag_noamb.png")
+		print("[night] sdfgi=%s ssil=%s probes=%d vgi=%d omni=%d" % [env.sdfgi_enabled, env.ssil_enabled,
+			get_tree().root.find_children("*", "ReflectionProbe", true, false).size(), get_tree().root.find_children("*", "VoxelGI", true, false).size(),
+			get_tree().root.find_children("*", "OmniLight3D", true, false).filter(func(l): return l.visible).size()])
+		for l in get_tree().root.find_children("*", "OmniLight3D", true, false):
+			if l.visible: print("[night] omni ", l.get_path(), " e=", l.light_energy, " r=", l.omni_range)
+		skyc.sun.visible = true
+		for r in view.rooms.values():
+			if r.interior_light: r.interior_light.visible = true
 	for b in farm.plot_nodes[pid].buildings.values():
 		if b.get_node_or_null("LampLight") and not b.is_lit(): housing.toggle_light(pid, b.uid)
 	me.global_position = centre + Vector3(0.0, 0.0, 7.0)
