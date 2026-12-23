@@ -411,44 +411,64 @@ def blossom_crown(a, top, clusters, seed, puff_n=6, tones=((1.0, 0.80, 0.76), (1
     rnd = random.Random(seed)
     for k, (c, r) in enumerate(clusters):
         c = Vector(c)
-        mid = top.lerp(c, 0.55) + Vector((rnd.uniform(-0.3, 0.3), rnd.uniform(-0.3, 0.3), 0.25))
-        # AD: one continuous tapering bough per clump (no seam ring where two tubes met, no square pale cut end):
-        # a quadratic curve from inside the trunk top to the clump centre, radius tapering to a point hidden in the puffs
+        tone = tones[k % len(tones)]
+        puffs = _blossom_puffs(c, r, rnd, puff_n)
+        # AD r88: the bough must FORK and END INSIDE the puffs (no spike stopping under a floating puff, no horn tips).
+        # Main bough: trunk top -> fork point a little below the clump centre, keeping a real thickness there;
+        # then one twig per puff from the fork to that puff's centre, ending in a rounded knob deep inside the cards.
+        fork = c - Vector((0, 0, r * 0.18))
+        mid = top.lerp(fork, 0.55) + Vector((rnd.uniform(-0.3, 0.3), rnd.uniform(-0.3, 0.3), 0.25))
         start = top - Vector((0, 0, 0.35))
+        r_fork = max(0.05, bough_r * 0.5)
         pts, rads = [], []
         for q in range(12):
             t = q / 11
-            p = start * (1 - t) ** 2 + mid * 2 * t * (1 - t) + c * t * t
+            p = start * (1 - t) ** 2 + mid * 2 * t * (1 - t) + fork * t * t
             pts.append(p + Vector((0.06 * math.sin(q * 1.7 + k), 0.06 * math.cos(q * 1.3 + k), 0)) * math.sin(math.pi * t))
-            rads.append(max(0.012, bough_r * (1 - t) ** 0.8))
+            rads.append(bough_r + (r_fork - bough_r) * t)
         a.add(tube(pts, rads, sides=7, uv=True), bark)
-        tone = tones[k % len(tones)]
-        _blossom_clump(a, c, r, tone, rnd, puff_n)
+        a.add(sphere(r_fork * 1.05, 8, 6, loc=tuple(fork)), bark, sharp=None)
+        for pc, rp in puffs:
+            end = pc + (fork - pc).normalized() * rp * 0.05 if (fork - pc).length > 1e-3 else pc
+            ctrl = fork.lerp(end, 0.5) + Vector((0, 0, rp * 0.15))
+            tp, tr = [], []
+            for q in range(6):
+                t = q / 5
+                tp.append(fork * (1 - t) ** 2 + ctrl * 2 * t * (1 - t) + end * t * t)
+                tr.append(r_fork * (1 - 0.55 * t))
+            a.add(tube(tp, tr, sides=6, uv=True), bark)
+            a.add(sphere(tr[-1] * 1.1, 6, 5, loc=tuple(end)), bark, sharp=None)     # rounded end, hidden in the puff
+        for pc, rp in puffs:
+            _blossom_puff(a, pc, rp, tone, rnd)
 
 
-def _blossom_clump(a, c, r, tone, rnd, puffs):
-    """Dense rounded clump (AD r74): a few overlapping puffs, each a tight ball of FEW BIG blossom-cluster cards that all sit
-    inside the puff (no card centre beyond 0.6 of the puff radius, card size ~0.75 of it), facing outward with a soft upward
-    bias, lit side lighter/warmer, underside a touch deeper rose. A small light-pink inner ball fills any gap between cards."""
-    cell = ATLAS_CELL["leaf_blossom"]
+def _blossom_puffs(c, r, rnd, puffs):
+    """Puff centres + radii for one clump: a few overlapping balls around c."""
+    out = []
     puffs = max(3, min(puffs, 6))
     for pi in range(puffs):
         ang = 2 * math.pi * pi / puffs + rnd.uniform(-0.4, 0.4)
         el = rnd.uniform(-0.25, 0.55)
         off = Vector((math.cos(ang) * (1 - el * el) ** 0.5, math.sin(ang) * (1 - el * el) ** 0.5, el * 0.7)) * r * 0.45
-        pc = c + off
-        rp = r * rnd.uniform(0.55, 0.68)
-        n = int(26 + 14 * rp)          # no core volume: its lavender-lit facets showed between cards
-        for q in range(n):
-            e = rnd.uniform(-0.45, 1.0)
-            az = rnd.uniform(0, 2 * math.pi)
-            d = Vector((math.cos(az) * (1 - e * e) ** 0.5, math.sin(az) * (1 - e * e) ** 0.5, e))
-            p = pc + d * rp * rnd.uniform(0.3, 0.6)
-            facing = (d * 0.75 + Vector((0, 0, 0.25))).normalized()
-            lit = max(0.0, min(1.0, 0.5 + 0.5 * d.z))
-            v = 0.86 + 0.22 * lit + rnd.uniform(-0.03, 0.03)
-            a.add(leaf_card(p, facing, rp * rnd.uniform(0.68, 0.85), cell, rnd), "leafcard", obj="Canopy", sharp=None,
-                  tint=(v * tone[0], v * tone[1] * (0.96 + 0.04 * lit), v * tone[2] * (0.94 + 0.06 * lit)))
+        out.append((c + off, r * rnd.uniform(0.55, 0.68)))
+    return out
+
+
+def _blossom_puff(a, pc, rp, tone, rnd):
+    """Dense rounded puff (AD r74): FEW BIG blossom-cluster cards, all inside the puff, facing outward with a soft upward bias,
+    lit side lighter/warmer. Cards fill from 0.15 to 0.6 of the radius so the twig end inside is hidden."""
+    cell = ATLAS_CELL["leaf_blossom"]
+    n = int(28 + 14 * rp)
+    for q in range(n):
+        e = rnd.uniform(-0.6, 1.0)
+        az = rnd.uniform(0, 2 * math.pi)
+        d = Vector((math.cos(az) * (1 - e * e) ** 0.5, math.sin(az) * (1 - e * e) ** 0.5, e))
+        p = pc + d * rp * rnd.uniform(0.15, 0.6)
+        facing = (d * 0.75 + Vector((0, 0, 0.25))).normalized()
+        lit = max(0.0, min(1.0, 0.5 + 0.5 * d.z))
+        v = 0.86 + 0.22 * lit + rnd.uniform(-0.03, 0.03)
+        a.add(leaf_card(p, facing, rp * rnd.uniform(0.68, 0.85), cell, rnd), "leafcard", obj="Canopy", sharp=None,
+              tint=(v * tone[0], v * tone[1] * (0.96 + 0.04 * lit), v * tone[2] * (0.94 + 0.06 * lit)))
 
 
 def blossom():
