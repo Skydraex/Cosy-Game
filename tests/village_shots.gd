@@ -1,0 +1,93 @@
+extends SceneTree
+## Village Square review frames (SPEC v35 / P84): a lean scene with the World, the notice board (Stations), the Help and
+## Community Boards (Social site) and the Hearthlight Ledger, then a top-down orthographic plan + 4 eye-level views.
+## Forward+ on the software Vulkan driver (the Windows build's renderer):
+##   VK_ICD_FILENAMES=/opt/lavapipe/lvp_icd.json xvfb-run -a -s "-screen 0 1280x720x24" tools/godot.sh --audio-driver Dummy \
+##     --rendering-driver vulkan --rendering-method forward_plus --resolution 1280x720 -s res://tests/village_shots.gd \
+##     -- --vout=/tmp/vsq --vprefix=before_ --vhours=13 [--vviews=top,south]
+## Output: <vout>/<prefix><view>_<hour>.png
+const VIEWS := {
+	# eye level (1.7 m) views that frame the square's landmarks
+	"south": [Vector3(1.5, 1.7, 23.0), Vector3(0, 1.4, 0)],          # arrival street -> fountain
+	"bakery": [Vector3(-3.0, 1.7, 1.5), Vector3(10.0, 1.2, 12.0)],   # bakery, notice board, help board (NE)
+	"hearth": [Vector3(4.0, 1.7, -1.0), Vector3(-10.0, 1.2, 7.0)],   # Great Hearth + Ledger (SW)
+	"well": [Vector3(7.0, 1.7, 0.5), Vector3(-4.0, 1.0, -11.0)],     # well + library frontage (N)
+}
+
+static func _arg(key: String, def: String) -> String:
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--" + key + "="):
+			return a.substr(key.length() + 3)
+	return def
+
+func _initialize() -> void:
+	_run.call_deferred()
+
+func _snap(path: String) -> void:
+	await RenderingServer.frame_post_draw
+	root.get_texture().get_image().save_png(path)
+	print("[village_shots] saved ", path)
+
+func _run() -> void:
+	var out := _arg("vout", "/tmp/vsq")
+	DirAccess.make_dir_recursive_absolute(out)
+	var prefix := _arg("vprefix", "")
+	var only := _arg("vviews", "").split(",", false)
+	var hours := _arg("vhours", "13").split(",", false)
+	print("[village_shots] renderer=", RenderingServer.get_current_rendering_method())
+	var w = load("res://src/world/world_builder.gd").new()
+	w.name = "World"
+	root.add_child(w)
+	await process_frame
+	var st = load("res://src/gameplay/stations.gd").new()
+	st.name = "Stations"
+	root.add_child(st)
+	var soc = load("res://src/social/social_manager.gd").new()
+	root.add_child(soc)
+	var m: Dictionary = w.markers()
+	if m.has("hearth_ledger"):
+		var led: Node3D = load("res://src/quests/ledger_spot.gd").new()
+		root.add_child(led)
+		var p: Vector3 = m["hearth_ledger"]
+		led.global_position = Vector3(p.x, maxf(p.y, w.height_at(p.x, p.z)), p.z)
+		led.rotation.y = float(w.get_marker_yaw("hearth_ledger"))
+	var hp = load("res://src/home/home_plots.gd")
+	if hp and _arg("vhome", "0") == "1":
+		var h = hp.new()
+		h.name = "Home"
+		root.add_child(h)
+	await create_timer(2.0).timeout
+	root.msaa_3d = Viewport.MSAA_2X if _arg("vmsaa", "1") == "1" else Viewport.MSAA_DISABLED
+	var cam := Camera3D.new()
+	cam.far = 1200.0
+	cam.fov = 60.0
+	root.add_child(cam)
+	cam.current = true
+	for hs in hours:
+		var hour := float(hs)
+		w.sky.force_hour(hour)
+		if only.is_empty() or only.has("top"):
+			cam.projection = Camera3D.PROJECTION_ORTHOGONAL
+			cam.size = float(_arg("vtopsize", "46"))
+			cam.global_position = Vector3(0, 90, 1.0)
+			cam.look_at(Vector3(0, 0, 1.0), Vector3(0, 0, -1))
+			for i in 8:
+				await process_frame
+			await _snap("%s/%stop_%s.png" % [out, prefix, hs])
+		cam.projection = Camera3D.PROJECTION_PERSPECTIVE
+		for key in VIEWS:
+			if only.size() > 0 and not only.has(key):
+				continue
+			var v: Array = VIEWS[key]
+			var eye: Vector3 = v[0]
+			eye.y += w.height_at(eye.x, eye.z)
+			var tgt: Vector3 = v[1]
+			tgt.y += w.height_at(tgt.x, tgt.z)
+			cam.global_position = eye
+			cam.look_at(tgt, Vector3.UP)
+			if w.scenery.grass and _arg("vgrass", "1") == "1":
+				w.scenery.grass.fill_now(cam.global_position)
+			for i in 8:
+				await process_frame
+			await _snap("%s/%s%s_%s.png" % [out, prefix, key, hs])
+	quit(0)

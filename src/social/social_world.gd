@@ -21,6 +21,15 @@ const UNLOCK_MODELS := {
 	"plaza_bunting": [DEC + "bunting.glb"],
 	"plaza_fountain_lights": [DEC + "string_lights.glb", DEC + "lantern_post.glb"],
 }
+## SPEC v35 / P84: where each piece of an unlock stands (local x, metres; front -Z), so no two pieces intersect.
+## World gives every unlock its own spot sized for it (marker "plaza_unlock_<id>").
+const UNLOCK_LAYOUT := {
+	"plaza_flower_tubs": [0.0, -1.25, 1.2],
+	"plaza_lantern_arch": [0.0, 1.75],
+	"plaza_harvest_cart": [-0.5, 2.9, -2.2],
+	"plaza_bunting": [0.0],
+	"plaza_fountain_lights": [0.0, 3.8],
+}
 
 var mgr: Node
 var world: Node
@@ -229,7 +238,7 @@ func _build_help_board() -> void:
 	var top: float = (_aabb(table).end.y if table else 0.75)
 	_place(stall, _model(DEC + "mushrooms_glow.glb"), Vector3(0.22, top, -0.05))
 	_place(stall, _model(DEC + "flower_pot_yellow.glb"), Vector3(-0.28, top, 0.05))
-	_place(stall, _model(DEC + "birdhouse.glb"), Vector3(-1.3, 0, 0.4))            # on its own pole beside the stall
+	_place(stall, _model(DEC + "birdhouse.glb"), Vector3(-0.95, 0, 0.95))          # on its own pole behind the stall, clear of the board post (P84)
 	_lamp(stall, Vector3(1.25, 0, 0.35), 0.7)
 	_plaque(stall, "hearth_token", Vector3(0, top + 0.24, 0.32), 0.32)   # propped on the table
 	_spot(board_root, Vector3(0, 1.2, -0.4), func(_p): return "Read the Help Board",
@@ -335,9 +344,10 @@ func _build_community_board() -> void:
 	if board == null: board = _fallback_board()
 	_place(cboard_root, board, Vector3.ZERO)
 	var bb := Transform3D(Basis.from_scale(board.scale), Vector3.ZERO) * _aabb(board)
-	_garland(cboard_root, DEC + "bunting.glb", Vector3(0, 0, 0.55), 0.0, bb.end.y + 0.75)   # posts on the ground, behind the board
-	_place(cboard_root, _model(DEC + "flower_bed.glb"), Vector3(-bb.size.x * 0.5 - 0.9, 0, -0.4))
-	_place(cboard_root, _model(DEC + "flower_bed.glb"), Vector3(bb.size.x * 0.5 + 0.9, 0, -0.4))
+	# SPEC v35 / P84: the board's own wedge of the square is 6 m wide: a flower pot each side, clear of its posts (the old
+	# flower beds poked through the board and the 6 m bunting garland crowded both walking lines)
+	_place(cboard_root, _model(DEC + "flower_pot.glb"), Vector3(-bb.size.x * 0.5 - 0.55, 0, -0.25))
+	_place(cboard_root, _model(DEC + "flower_pot_yellow.glb"), Vector3(bb.size.x * 0.5 + 0.55, 0, -0.25))
 	_plaque(cboard_root, "trade_road_map", Vector3(0, bb.end.y + 0.02, bb.position.z + bb.size.z * 0.5), 0.42)
 	# two painted progress bars pinned to the board face (one per running goal); details are in the panel
 	var bw: float = bb.size.x * 0.56
@@ -485,6 +495,8 @@ func _refresh_unlocks() -> void:
 		if _shown_unlocks.has(id) or not UNLOCK_MODELS.has(id):
 			continue
 		var spot := "plaza_unlock_%d" % idx
+		if world and world.has_method("markers") and world.markers().has("plaza_unlock_" + String(id)):
+			spot = "plaza_unlock_" + String(id)      # its own spot (SPEC v35)
 		var pos: Vector3
 		var yaw := 0.0
 		if world and world.has_method("markers") and world.markers().has(spot):
@@ -501,8 +513,9 @@ func _refresh_unlocks() -> void:
 		root.position = pos
 		root.rotation.y = yaw
 		var paths: Array = UNLOCK_MODELS[id]
+		var lay: Array = UNLOCK_LAYOUT.get(id, [])
 		for j in paths.size():
-			var off := Vector3((j - (paths.size() - 1) * 0.5) * 1.3, 0, 0)
+			var off := Vector3(float(lay[j]) if j < lay.size() else (j - (paths.size() - 1) * 0.5) * 1.3, 0, 0)
 			_place(root, _model(paths[j], 0.0 if j > 0 else 0.0), off)
 		if id in ["plaza_lantern_arch", "plaza_fountain_lights"]:
 			_soft_light(root, Vector3(0, 2.4, 0), 0.9)

@@ -15,7 +15,7 @@ const SHOP := Vector3(0, 0, -12)        # market stall (buy seeds/tools, sell go
 const WARDROBE := Vector3(14, 0, -6)    # changing booth (edit appearance)
 const WORKBENCH := Vector3(-14, 0, -6)  # public crafting bench
 const COOKING := Vector3(-16, 0, 6)     # public cooking station
-const NOTICE_BOARD := Vector3(8, 0, 12) # how-to-play board
+const NOTICE_BOARD := Vector3(3.92, 0, 12.81)   # how-to-play board: SPEC v35 polar(73, 13.4), beside the arrival street, clear of the bakery door
 
 # Home plots (DESIGN v12): there are NO plots on the shared map. Every character has an instanced plot far outside the
 # valley (see the home section at the end of this file). A plot is a PLOT_SIZE square with a grid of 2 m tiles (16x16).

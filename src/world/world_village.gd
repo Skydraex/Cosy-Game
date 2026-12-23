@@ -48,7 +48,7 @@ const FOUNTAIN_SCALE := 1.45
 const HEARTH_POS := Vector3(-5.02, 0, -12.42)   # polar(248, 13.4): NW wedge, forest road <-> library
 const HEARTH_SCALE := 0.85                      # 4.2 m across (the model was 5 m: it crowded both walking lines)
 const LEDGER_POS := Vector3(-2.04, 0, -10.81)   # polar(259.3, 11.0): at the Great Hearth's library side
-const HELP_BOARD_POS := Vector3(5.47, 0, -13.75)      # polar(291.7, 14.8): NE wedge, library <-> quarry road (centre of the 7 m group)
+const HELP_BOARD_POS := Vector3(5.91, 0, -13.79)      # polar(293.2, 15.0): NE wedge, library <-> quarry road (centre of the 7 m group)
 const COMMUNITY_BOARD_POS := Vector3(-4.98, 0, 12.98) # polar(111, 13.9): SW wedge, arrival street <-> florist
 const TREE_POS := Vector3(10.57, 0, 6.86)        # polar(33, 12.6): the blossom tree + ring bench, meadow road <-> bakery
 const WINDMILL_POS := Vector3(38.8, 0, -9.7)
@@ -301,7 +301,8 @@ func _place_plan(model: String, role: String, fallback: String, front: Vector3, 
 	_mark(role + "_door", door, atan2(-facing.x, -facing.z))
 	_mark(role + "_inside", pos + facing * (depth * 0.25))
 	var ax := Vector2(facing.z, -facing.x)
-	_rects.append([Vector2(pos.x, pos.z), ax, width * 0.5, depth * 0.5, buildings.size() - 1])
+	var ac: Vector3 = n.transform * aabb.get_center()     # P84: the footprint follows the model's real (off-centre) bounds
+	_rects.append([Vector2(ac.x, ac.z), ax, width * 0.5, depth * 0.5, buildings.size() - 1])
 	sc.spawns.occupy(pos.x, 0, pos.z, maxf(width, depth) * 0.5)
 	_take(door, 2.0)
 	_props_beside(pos, facing, width * 0.5)
@@ -500,7 +501,7 @@ func _hearth() -> void:
 	ring.name = "HearthRing"
 	ring.position = c
 	_square().add_child(ring)
-	var ring_r := rad + 0.45
+	var ring_r := rad + 0.65
 	var to_ledger := Vector3(LEDGER_POS.x - c.x, 0, LEDGER_POS.z - c.z).normalized()
 	var n_ring := 11
 	for k in n_ring:
