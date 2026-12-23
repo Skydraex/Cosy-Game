@@ -47,10 +47,8 @@ func participation_centre() -> Vector3:
 func on_started() -> void:
 	if EvFx.has_marker("observatory"):
 		EvFx.gather_villagers("observatory", ["orrin"], 2.5, "idle")
-	var fl := EvFx.flavour(id)
-	var tips: Array = fl.get("tips", [])
-	if not tips.is_empty():
-		Events.toast.emit(String(tips[randi() % tips.size()]), "info")
+	# SPEC v16: no tip toast at start (that announced the event to everyone); EventManager shows a tip
+	# to each player the first time they join in.
 
 func tracker_pos() -> Vector3:
 	# point at the nearest unmined landed starstone

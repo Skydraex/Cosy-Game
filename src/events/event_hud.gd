@@ -1,6 +1,6 @@
 extends CanvasLayer
 ## Event announcements + tracker (Events team).
-##  * Banner: slides down from the top centre when an event starts (title, blurb, hint, glyph).
+##  * (Disabled by SPEC v16 — see ANNOUNCE.) Banner: slides down from the top centre when an event starts (title, blurb, hint, glyph).
 ##    If the UI exposes a "top_center" slot (HUD.get_slot("top_center")) the banner lives there.
 ##  * Tracker: small pills under the top edge for each active event: glyph, name, distance and an
 ##    arrow pointing toward it relative to the camera, so players can find events without a map.
@@ -81,8 +81,12 @@ static func _lbl(text: String, size: int, color: Color, font_path: String) -> La
 	return l
 
 # ============================================================ banner
+## SPEC v16 (P38, owner 23 Dec): world events are discovered, not announced. No banner, no top-of-screen pills,
+## no minimap pins. Kept as the CanvasLayer the merchant panel lives on; announce/refresh are inert unless re-enabled.
+const ANNOUNCE := false
+
 func announce(d: Dictionary) -> void:
-	if d.is_empty(): return
+	if not ANNOUNCE or d.is_empty(): return
 	_queue.append(d)
 	if not _showing:
 		_next()
@@ -169,6 +173,8 @@ func _next() -> void:
 func refresh() -> void:
 	var mgr := get_parent()
 	if mgr == null or not mgr.has_method("active_events"): return
+	if not ANNOUNCE:
+		return
 	var seen := {}
 	for e in mgr.active_events():
 		seen[e.uid] = true

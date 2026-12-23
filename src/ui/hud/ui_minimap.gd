@@ -4,6 +4,7 @@ extends Control
 ## World node (height, water, paths, trees) + Layout (village, plots, biomes); markers are drawn live:
 ## stations, farm plots (yours in gold), other players' dots and your heading arrow.
 
+const MapGrid = preload("res://src/ui/ui_map_grid.gd")   # SPEC v16 grid (Systems)
 const WORLD_PATH := "/root/Main/WorldRoot/World"
 const RES := 320
 const SHADER := """
@@ -218,7 +219,7 @@ func _process(delta: float) -> void:
 	var half := Layout.WORLD_HALF
 	_mat.set_shader_parameter("center_uv", Vector2((_player_pos.x + half) / (half * 2), (_player_pos.z + half) / (half * 2)))
 	_mat.set_shader_parameter("span", view_m / (half * 2))
-	_label.text = _area_name(_player_pos)
+	_label.text = "%s  ·  %s" % [_area_name(_player_pos), MapGrid.cell_name(_player_pos)]   # SPEC v16 grid cell
 	_label.size.x = size.x
 	_label.position = Vector2(0, size.y - 6)
 	_marks.queue_redraw()

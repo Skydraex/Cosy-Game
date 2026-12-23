@@ -19,6 +19,7 @@ const PANELS := {
 	"collection": "res://src/ui/panels/ui_collection_panel.gd",
 	"visiting_board": "res://src/ui/panels/ui_visit_board_panel.gd",
 	"friends": "res://src/ui/panels/ui_visit_board_panel.gd",
+	"map": "res://src/ui/panels/ui_world_map_panel.gd",          # SPEC v16 world map with the lettered grid (Systems)
 }
 const ALIASES := {"bag": "inventory", "cooking": "crafting", "workbench": "crafting", "settings": "pause", "menu": "pause", "help": "controls"}
 
@@ -92,6 +93,11 @@ func _ensure_actions() -> void:
 		var ce := InputEventKey.new()
 		ce.physical_keycode = KEY_N
 		InputMap.action_add_event("collection_journal", ce)
+	if not InputMap.has_action("world_map"):          # SPEC v16: M opens the world map (grid for "event in DJ")
+		InputMap.add_action("world_map")
+		var me_ := InputEventKey.new()
+		me_.physical_keycode = KEY_M
+		InputMap.action_add_event("world_map", me_)
 	if not InputMap.has_action("photo_mode"):
 		InputMap.add_action("photo_mode")
 		var pe := InputEventKey.new()
@@ -199,7 +205,7 @@ func _key_hints() -> Control:
 	h.offset_right = -24
 	h.offset_bottom = -26
 	h.modulate.a = 0.92
-	for k in [["Tab", "Bag"], ["K", "Skills"], ["B", "Build"], ["Esc", "Menu"]]:
+	for k in [["Tab", "Bag"], ["K", "Skills"], ["B", "Build"], ["M", "Map"], ["Esc", "Menu"]]:
 		var row := UiStyle.hbox(5)
 		row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		row.add_child(UiStyle.key_cap(k[0], 14))
@@ -456,6 +462,9 @@ func _input(e: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 	elif e.is_action_pressed("collection_journal"):
 		toggle_panel("collection")
+		get_viewport().set_input_as_handled()
+	elif e.is_action_pressed("world_map"):
+		toggle_panel("map")
 		get_viewport().set_input_as_handled()
 
 func _on_any_panel_toggled(panel: String, open: bool) -> void:

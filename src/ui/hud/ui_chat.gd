@@ -5,6 +5,7 @@ extends VBoxContainer
 
 signal typing_changed(active: bool)
 
+const MapGrid = preload("res://src/ui/ui_map_grid.gd")   # SPEC v16 grid (Systems)
 const MAX_LINES := 8
 const FADE_AFTER := 12.0
 
@@ -88,7 +89,16 @@ func _set_bg(on: bool) -> void:
 
 func _send(t: String) -> void:
 	var text := t.strip_edges()
-	if text != "":
+	var cmd := text.to_lower()
+	if cmd in ["/where", "/grid", "/loc"]:
+		# SPEC v16: your map grid cell, only to you
+		var w := MapGrid.where(get_tree())
+		add_line("Map", "You are in grid %s  (%s)" % [w.cell, w.place])
+	elif cmd == "/here":
+		# share your cell with everyone ("I'm in grid DJ")
+		var w2 := MapGrid.where(get_tree())
+		if Net.has_method("send_chat"): Net.send_chat("I'm in grid %s%s" % [w2.cell, "" if bool(w2.home) else "  (%s)" % w2.place])
+	elif text != "":
 		if Net.has_method("send_chat"): Net.send_chat(text)
 	close_input()
 

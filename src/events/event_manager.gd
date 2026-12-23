@@ -137,6 +137,7 @@ func _on_new_day(_day: int) -> void:
 func _on_time_changed(_day: int, _minute: int) -> void:
 	if not is_host(): return
 	_ensure_plan()
+	_welcome_newcomers()
 	var now := GameState.total_minutes()
 	for entry in _st().plan:
 		if bool(entry.get("started", false)): continue
@@ -171,20 +172,17 @@ func _roll_plan(day: int) -> Array:
 	var slots := ["morning", "afternoon", "evening", "night"]
 	var picks := []
 	# festival every 7th day
-	if day % 7 == 0:
+	if _festival_day():
 		picks.append(["lantern_night", "evening"])
 		slots.erase("evening")
 	# a giant crop some dawns, if anyone is growing something
 	if rng.randf() < 0.45 and _eligible("giant_crop", day):
 		picks.append(["giant_crop", "dawn"])
 	var count := 2 + (1 if rng.randf() < 0.6 else 0) + (1 if rng.randf() < 0.2 else 0)
-	if day == 1: count = maxi(count, 3)
+	# SPEC v17: no "first world day" bonus; newcomers get their own first event (_welcome_newcomers), on any world
 	_shuffle(slots, rng)
-	if day == 1 and slots.has("morning"):  # first day: guarantee something soon
-		slots.erase("morning")
-		slots.push_front("morning")
 	for slot in slots:
-		if picks.size() >= count + (1 if day % 7 == 0 else 0): break
+		if picks.size() >= count + (1 if _festival_day() else 0): break
 		var cand := []
 		var weights := []
 		for id in EvDefs.ORDER:
@@ -203,10 +201,7 @@ func _roll_plan(day: int) -> Array:
 		var at := base + rng.randi_range(int(r[0]), int(r[1]))
 		at = at - at % 10
 		if at < now + 3:
-			if p[1] == "morning" and day == 1:
-				at = now + 20      # first morning: soon after you arrive
-			else:
-				continue
+			continue
 		out.append({"id": p[0], "at": at, "started": false})
 	out.sort_custom(func(a, b): return int(a.at) < int(b.at))
 	return out
@@ -218,8 +213,56 @@ func _eligible(event_id: String, day: int) -> bool:
 	if day - last < int(d.cooldown): return false
 	match String(d.needs):
 		"crops": return _any_crops()
-		"day7": return day % 7 == 0
+		"day7": return _festival_day()
 	return true
+
+## SPEC v17: festival day follows the REAL calendar (Saturdays, UTC), never an in-game day count.
+## (test hook: world events state "festival_override" = true/false)
+func _festival_day() -> bool:
+	var o = _st().get("festival_override", null)
+	if o is bool: return o
+	return int(Time.get_date_dict_from_system(true).get("weekday", 0)) == 6
+
+## SPEC v17 (was "day 1 guarantees events"): every character's FIRST visit to a world gets an event soon after
+## they arrive, however old the world is. Host remembers who was welcomed in the world's events state.
+const WELCOME_DELAY_MIN := 20
+func _welcome_newcomers() -> void:
+	if not _st().has("welcomed") or not (_st().welcomed is Dictionary): _st()["welcomed"] = {}
+	var w: Dictionary = _st().welcomed
+	var newcomers: Array = []
+	for peer in Net.players:
+		var nm := String(Net.players[peer].get("name", ""))
+		if nm != "" and not w.has(nm): newcomers.append(nm)
+	if newcomers.is_empty(): return
+	var now := GameState.total_minutes()
+	for nm in newcomers: w[nm] = int(Time.get_unix_time_from_system())
+	# already something on, or something planned within the hour: that is their first event
+	if not _st().active.is_empty(): return
+	for e in _st().plan:
+		if not bool(e.get("started", false)) and int(e.at) >= now and int(e.at) <= now + 60: return
+	var h := GameState.hour_float()
+	var slot := "night"
+	for s in ["dawn", "morning", "afternoon", "evening"]:
+		var r: Array = EvDefs.SLOTS.get(s, [0, 0])
+		var m := int(h * 60.0)
+		if m >= int(r[0]) and m <= int(r[1]): slot = s
+	var cand: Array = []
+	for id in EvDefs.ORDER:
+		var d := EvDefs.get_def(id)
+		if float(d.weight) <= 0.0 or String(d.needs) != "": continue
+		if not (d.slots as Array).has(slot): continue
+		cand.append(id)
+	if cand.is_empty():
+		for id in EvDefs.ORDER:
+			if float(EvDefs.get_def(id).weight) > 0.0 and String(EvDefs.get_def(id).needs) == "": cand.append(id)
+	if cand.is_empty(): return
+	var pick := String(cand[randi() % cand.size()])
+	_st().plan.append({"id": pick, "at": now + WELCOME_DELAY_MIN, "started": false, "welcome": true})
+	_st().plan.sort_custom(func(a, b): return int(a.at) < int(b.at))
+
+## Names that have had their first-visit event (tests / debug).
+func welcomed_names() -> Array:
+	return (_st().get("welcomed", {}) as Dictionary).keys()
 
 func _any_crops() -> bool:
 	for pid in GameState.world.get("plots", {}):
@@ -418,10 +461,11 @@ func _rpc_start(s: Dictionary) -> void:
 	var fl := EvFx.flavour(String(s.id))
 	if fl.has("announce"): d["blurb"] = String(fl.announce)
 	if fl.has("name"): d["name"] = String(fl.name)
-	if _hud: _hud.announce(d)
-	if not EvFx.stinger("event_announce", -2.0):
-		EvFx.play("chime", null, -4.0)
+	# SPEC v16 (P38): events are discovered, not announced. No banner, no global stinger; the event
+	# chimes where it happens so players nearby hear it (positional, ~70 m), and its own lights do the rest.
 	var n: Node = _nodes.get(String(s.uid))
+	if n is Node3D and n.is_inside_tree():
+		EvFx.play("chime", (n as Node3D).global_position + Vector3(0, 3, 0), 2.0)
 	if n and n.has_method("on_started"): n.on_started()
 	event_started.emit(String(s.id))
 
@@ -437,6 +481,7 @@ func _rpc_done(u: String) -> void:
 func _rpc_end(u: String, names: Array) -> void:
 	var s: Dictionary = _st().active.get(u, {})
 	_st().active.erase(u)
+	var was_mine := _attended.has(u)
 	_attended.erase(u)
 	var n: Node = _nodes.get(u)
 	_nodes.erase(u)
@@ -446,12 +491,15 @@ func _rpc_end(u: String, names: Array) -> void:
 	if s.is_empty(): return
 	var d := EvDefs.get_def(String(s.id))
 	if _hud: _hud.refresh()
-	var fl := EvFx.flavour(String(s.id))
-	var msg := String(fl.get("end", "%s has ended." % d.get("name", s.id)))
-	if names.size() > 1:
-		msg += "  (%d friends took part!)" % names.size()
-	Events.toast.emit(msg, "info")
-	EvFx.play("chime_end", null, -12.0)
+	# SPEC v16: only players who took part get the closing note (it is their feedback, not a broadcast)
+	var me_name := String(Net.players.get(Net.my_id(), {}).get("name", GameState.profile.get("name", "")))
+	if names.has(me_name) or was_mine:
+		var fl := EvFx.flavour(String(s.id))
+		var msg := String(fl.get("end", "%s has ended." % d.get("name", s.id)))
+		if names.size() > 1:
+			msg += "  (%d friends took part!)" % names.size()
+		Events.toast.emit(msg, "info")
+		EvFx.play("chime_end", null, -12.0)
 	event_ended.emit(String(s.id), names)
 
 @rpc("authority", "call_local", "reliable")
@@ -462,6 +510,10 @@ func _rpc_participant(u: String, peer: int, who: String) -> void:
 	s.participants[str(peer)] = who
 	if peer == Net.my_id() and not _attended.has(u):
 		_attended[u] = true
+		# SPEC v16: you only hear about an event once you have found it (first time you join in)
+		var tips: Array = EvFx.flavour(String(s.id)).get("tips", [])
+		if not tips.is_empty():
+			Events.toast.emit(String(tips[randi() % tips.size()]), "info")
 		event_attended.emit(String(s.id))
 		event_participated.emit(String(s.id))
 	var n: Node = _nodes.get(u)

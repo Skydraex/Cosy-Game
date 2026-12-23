@@ -7,7 +7,7 @@ const KEYS := [
 	[["E", "Click"], "Interact / use tool"], [["1", "–", "9"], "Pick hotbar slot"], [["Tab"], "Bag"],
 	[["K"], "Skills"], [["B"], "Build on your plot"], [["Enter"], "Chat"],
 	[["G"], "Wave"], [["X"], "Sit"], [["F"], "Fishing journal"], [["Q"], "Change bait (rod held)"],
-	[["J"], "Quest journal"], [["N"], "Collection journal"], [["P"], "Photo mode"], [["Esc"], "Menu"], [["RMB"], "Orbit camera"],
+	[["J"], "Quest journal"], [["N"], "Collection journal"], [["M"], "Map (grid)"], [["P"], "Photo mode"], [["Esc"], "Menu"], [["RMB"], "Orbit camera"],
 ]
 
 const BUILD_KEYS := [

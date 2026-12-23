@@ -1,6 +1,16 @@
 # Events (src/events) — random world events
 
-Host-driven, replicated world events that make the valley feel alive: announced with a banner + chime,
+Host-driven, replicated world events that make the valley feel alive.
+
+**SPEC v16 (P38, 23 Dec): events are discovered, not announced.** No banner, no top-of-screen pill, no minimap pin,
+no start toast. An event chimes where it happens (positional, ~70 m) and its own lights/VFX show at a distance; players
+find it and call it out by map grid cell ("Starfall Shower in grid DJ", world map on M, `/where` in chat). A tip toast
+shows only to a player the first time they join in; the end note only to players who took part. `event_hud.gd` is inert
+(`ANNOUNCE := false`) and stays only as the CanvasLayer the merchant panel lives on.
+**SPEC v17:** no in-game day counts drive content: Lantern Night's "festival day" is a real Saturday (UTC); there is no
+"day 1" bonus: every character's first visit to a world gets one event ~20 game minutes after arriving
+(`_welcome_newcomers`, `GameState.world.events.welcomed`). Real-life seasons: `season_calendar.gd`.
+(Old text below kept for reference:) announced with a banner + chime,
 
 ## Walkable dry ground (playtest P24)
 Wisp Chase led the owner into the lake. Every event spot, pickup and path point now goes through `event_fx.gd`:
@@ -39,9 +49,9 @@ Host rolls the plan and starts events (`_rpc_start` with the full state dict, ca
 who sends a request.
 
 ## Timing
-1 game minute = 1 real second. Each day the host plans 2–4 events (3+ on day 1, first one soon after you arrive):
+1 game minute = 1 real second. Each in-game day the host plans 2–4 events (a newcomer's first visit adds one soon after they arrive):
 slots dawn 5–7, morning 7:30–11, afternoon 11:30–16, evening 16:30–19:30, night 20:30–01:30, with per-event cooldowns.
-Lantern Night is guaranteed every 7th day. Rainbow Bloom also triggers when Weather goes from rain/storm to clear
+Lantern Night is guaranteed on real-world Saturdays (UTC). Rainbow Bloom also triggers when Weather goes from rain/storm to clear
 (or "rainbow") between 6:00 and 17:00. Rewards scale with `coop_mult(n) = 1 + 0.35·(n−1)` (cap 8 players).
 
 ## Events
