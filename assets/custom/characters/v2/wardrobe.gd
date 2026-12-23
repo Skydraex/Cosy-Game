@@ -51,6 +51,16 @@ static func display_id(category: String, id: String) -> String:
 	if not is_hidden(category, id): return id
 	return "ca_" + String(data().get("hidden", {})[slot(category) + "/" + key(id)])
 
+## Same, for a piece hidden on masculine bodies only (wardrobe.json "hidden_masc"; v0.3: the kilt).
+static func is_hidden_on(category: String, id: String, build: String) -> bool:
+	if is_hidden(category, id): return true
+	return not show_hidden and build.ends_with("_m") and data().get("hidden_masc", {}).has(slot(category) + "/" + key(id))
+
+static func display_id_on(category: String, id: String, build: String) -> String:
+	if not show_hidden and build.ends_with("_m") and data().get("hidden_masc", {}).has(slot(category) + "/" + key(id)):
+		return "ca_" + String(data().get("hidden_masc", {})[slot(category) + "/" + key(id)])
+	return display_id(category, id)
+
 ## Filter + order the parts found on disk for the creator. list = [{id, label, path}]. Unknown categories pass through.
 static func creator_list(category: String, list: Array) -> Array:
 	var want: Array = data().get("creator", {}).get(slot(category), [])
@@ -70,7 +80,7 @@ static func creator_list(category: String, list: Array) -> Array:
 ## mesh made for another skeleton).
 static func path_for(category: String, id: String, build: String) -> String:
 	var s := slot(category)
-	var k := key(display_id(category, id))
+	var k := key(display_id_on(category, id, build))
 	var p := DIR + s + "/" + (k + ".glb" if build == "slim" else build + "/" + k + ".glb")
 	if ResourceLoader.exists(p): return p
 	var e := entry(category, id)
@@ -87,7 +97,7 @@ static func apply(part_nodes: Dictionary, appearance: Dictionary, build: String)
 	for cat in ["top", "legs", "shoes", "hat", "acc"]:
 		var id := String(appearance.get(cat, "none"))
 		if id in ["", "none"]: continue
-		var e := entry(cat, id)
+		var e := entry(cat, display_id_on(cat, id, build))
 		if e.is_empty(): continue
 		if cat == "legs" and hidden.has("slot:bottom"): continue
 		for h in e.get("hides", []): hidden[String(h)] = true
@@ -98,12 +108,12 @@ static func apply(part_nodes: Dictionary, appearance: Dictionary, build: String)
 	if hidden.has("slot:bottom"):
 		zones.clear()
 		for cat in ["top", "shoes", "hat", "acc"]:
-			var e := entry(cat, String(appearance.get(cat, "none")))
+			var e := entry(cat, display_id_on(cat, String(appearance.get(cat, "none")), build))
 			var m: Dictionary = e.get("mask", {})
 			if m.has(build): zones.append_array(m[build])
 	# cover zones: a top worn over the bottoms (work apron) hides the bottoms' cloth behind it, like the body mask
 	var cover: Array = []
-	var te := entry("top", String(appearance.get("top", "none")))
+	var te := entry("top", display_id_on("top", String(appearance.get("top", "none")), build))
 	var cv: Dictionary = te.get("cover", {})
 	if cv.has(build): cover = cv[build]
 	for n in part_nodes.get("legs", []):

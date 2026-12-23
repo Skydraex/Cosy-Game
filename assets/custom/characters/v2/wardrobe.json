@@ -52,6 +52,9 @@
  "hidden": {
   "top/hooded_cloak": "vest_shirt"
  },
+ "hidden_masc": {
+  "bottom/skirt": "trousers"
+ },
  "retired": {
   "top": [],
   "bottom": [],
@@ -862,7 +865,21 @@
        0.0,
        -1.0,
        -0.0,
-       0.60504
+       0.09163
+      ],
+      [
+       0.0,
+       1.0,
+       -0.0,
+       -0.49341
+      ]
+     ],
+     [
+      [
+       0.0,
+       -1.0,
+       -0.0,
+       0.85807
       ],
       [
        0.0,
@@ -894,7 +911,21 @@
        0.0,
        -1.0,
        -0.0,
-       0.64812
+       0.09713
+      ],
+      [
+       0.0,
+       1.0,
+       -0.0,
+       -0.52813
+      ]
+     ],
+     [
+      [
+       0.0,
+       -1.0,
+       -0.0,
+       0.93524
       ],
       [
        0.0,
@@ -942,7 +973,21 @@
        0.0,
        -1.0,
        -0.0,
-       0.6532
+       0.0989
+      ],
+      [
+       0.0,
+       1.0,
+       -0.0,
+       -0.53191
+      ]
+     ],
+     [
+      [
+       0.0,
+       -1.0,
+       -0.0,
+       0.95813
       ],
       [
        0.0,
@@ -966,12 +1011,12 @@
    "tris": {
     "child": 8192,
     "elder": 8216,
-    "elder_m": 8216,
+    "elder_m": 50736,
     "slim": 8312,
-    "slim_m": 8312,
+    "slim_m": 50796,
     "soft": 8236,
     "sturdy": 8326,
-    "sturdy_m": 8326
+    "sturdy_m": 50954
    },
    "body_types": {
     "fem": {
@@ -985,7 +1030,7 @@
      ]
     },
     "masc": {
-     "status": "designed",
+     "status": "needs_design",
      "label": "Twirl Kilt",
      "brief": "Masculine counterpart: pleated kilt-style wrap or knee breeches with the same waistband trim and hem colour; straight at the hips.",
      "builds": [

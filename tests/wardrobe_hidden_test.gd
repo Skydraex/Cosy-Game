@@ -1,4 +1,5 @@
 extends SceneTree
+const BodyTypes := preload("res://assets/custom/characters/v2/body_types.gd")
 const Wardrobe := preload("res://assets/custom/characters/v2/wardrobe.gd")
 ## Hidden-piece flag (Producer, AD r84): a piece under redesign is not offered in the creator, a saved look that uses it
 ## still loads and is drawn as its fallback, and review tests can show it with Wardrobe.show_hidden.
@@ -30,5 +31,16 @@ func _init() -> void:
 			if not mp.ends_with("/" + fb + ".glb"):
 				print("HIDDEN FAIL model draws ", mp, " for ", id, " on ", b); fails += 1
 		print("HIDDEN ", k, " -> ", fb)
+	for k in Wardrobe.data().get("hidden_masc", {}):
+		var cat2 := String(k).split("/")[0]
+		var id2 := "ca_" + String(k).split("/")[1]
+		var fb2 := String(Wardrobe.data().hidden_masc[k])
+		if not Wardrobe.path_for(cat2, id2, "sturdy_m").ends_with("/" + fb2 + ".glb"):
+			print("HIDDEN FAIL masculine ", id2, " not drawn as ", fb2); fails += 1
+		if not Wardrobe.path_for(cat2, id2, "sturdy").ends_with("/" + String(k).split("/")[1] + ".glb"):
+			print("HIDDEN FAIL feminine ", id2, " should stay"); fails += 1
+		if BodyTypes.offered(cat2 if cat2 != "bottom" else "legs", id2, "slim_m"):
+			print("HIDDEN FAIL masculine ", id2, " still offered"); fails += 1
+		print("HIDDEN masc ", k, " -> ", fb2)
 	print("HIDDEN ok" if fails == 0 else "HIDDEN FAIL")
 	quit(1 if fails else 0)

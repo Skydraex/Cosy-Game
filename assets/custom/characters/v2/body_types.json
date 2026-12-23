@@ -33,7 +33,7 @@
   },
   "bottom/skirt": {
    "masc": {
-    "status": "designed",
+    "status": "needs_design",
     "label": "Twirl Kilt",
     "brief": "Masculine counterpart: pleated kilt-style wrap or knee breeches with the same waistband trim and hem colour; straight at the hips."
    }
