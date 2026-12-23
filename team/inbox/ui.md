@@ -389,3 +389,8 @@ class cache isn't refreshed yet).
   (`BodyTypes.offered`). Face tab presets come from `BodyTypes.face_presets(body)`. These hunks went into your commit 195f357b together with your
   P41/P42 edits (they were in the shared tree); please keep them.
 - Wardrobe / outfit panels: if you list garments elsewhere, filter with `BodyTypes.offered(category, id, appearance.body)`.
+
+## [from interiors] 2026-12-23 P46 speech bubbles: look is still yours
+I only changed placement and visibility in src/npc/npc_bubble.gd (no depth test, under the ceiling / beside the head indoors,
+screen clamp, hide only when the villager is hidden). The panel shader, colours, font and pop animation are unchanged. If you want a
+new bubble look (e.g. a screen-space Control), the positioning code is in `_place()` and can drive a Control's position just as well.
