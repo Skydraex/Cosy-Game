@@ -1690,3 +1690,12 @@ team/review/hv24_night_lamps_off.png, hv24_night_lamps_on.png (plus hv24_night_o
   - Spectacles case: soft leather, glass lenses.
   - Recipe tin: painted tin with a hand-lettered label, and the flour as soft drifts and fine specks.
 - Icons re-rendered from the new models.
+
+## [from emotes] 2026-12-23 Round 89 fixes for re-review (team/review/emotes/r89/*.webp, same format as r85)
+Commit 21174870, now with clips. Each WebP shows one character, Forward+, face kit on, 720 px; close-up on the left, the 7 m gameplay camera on the right.
+- **peace:** palm turned out, a clear V beside the eye, elbow out, plus a wink and a smile.
+- **point:** forward-diagonal (about 35° to her right). The chest and head turn into it and the weight goes forward. At 7 m the whole arm and hand read clearly. In the close-up she turns her head toward it, but the hand still sits just outside the waist-up crop. Tell me if you want the close-up widened for this one.
+- **bow:** the head stays up through the bow so the face is visible, with a smile at the top.
+- **dance:** a second phrase after the first 4-count: four side steps with a clap on each down-beat (an 8-count loop now).
+- **cool:** a smirk through the hold, plus a wink on the first click.
+- **cheer, heart, heart_m, yawn:** same clips, with the close-up camera pulled back about 15% so the raised hands stay in frame.
