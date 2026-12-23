@@ -3,6 +3,7 @@ extends UiPanel
 
 const STEP := 0.85
 const COLS := 4
+const CARD := Vector2(68, 68)     # UI P41: the whole card stays <= ~620 px tall, so it fits at 125 % UI scale (1280x720 logical)
 
 var game: LanternPairs
 var _grid: GridContainer
@@ -17,47 +18,50 @@ var _reported := false
 func _init() -> void:
 	super()
 	title = "Lantern Pairs"
-	window_size = Vector2(470, 680)
+	window_size = Vector2(400, 600)
 	dim_alpha = 0.0
 
 func _ready() -> void:
 	super()
-	TableUi.dock_side(self, 480.0)
+	TableUi.dock_side(self, 410.0)
 
 var _flip_pos := -1
 
 func _build() -> void:
-	var row := UiStyle.vbox(12)
+	var row := UiStyle.vbox(8)
 	row.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	win.body.add_child(row)
 	_grid = GridContainer.new()
-	_grid.columns = 4
-	_grid.add_theme_constant_override("h_separation", 10)
-	_grid.add_theme_constant_override("v_separation", 10)
+	_grid.columns = COLS
+	_grid.add_theme_constant_override("h_separation", 8)
+	_grid.add_theme_constant_override("v_separation", 8)
+	_grid.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	row.add_child(_grid)
-	var side := UiStyle.vbox(12)
+	var side := UiStyle.vbox(6)
 	side.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	row.add_child(side)
 	_score = Label.new()
 	_score.add_theme_font_override("font", UiStyle.font("bold"))
-	_score.add_theme_font_size_override("font_size", 22)
+	_score.add_theme_font_size_override("font_size", 18)
 	_score.add_theme_color_override("font_color", TableUi.CREAM)
-	_score.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_score.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER     # AD r80: centre the text block under the grid
 	side.add_child(_score)
 	_msg = Label.new()
 	_msg.add_theme_font_override("font", UiStyle.font("body"))
-	_msg.add_theme_font_size_override("font_size", 18)
+	_msg.add_theme_font_size_override("font_size", 16)
 	_msg.add_theme_color_override("font_color", Color(TableUi.CREAM, 0.9))
-	_msg.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_msg.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	side.add_child(_msg)
 	var rules := Label.new()
-	rules.text = "Turn over two cards. A pair is yours and you go again. Most pairs wins."
-	rules.add_theme_font_size_override("font_size", 15)
+	rules.text = "Turn two cards. A pair is yours, go again. Most pairs wins."
+	rules.add_theme_font_size_override("font_size", 13)
 	rules.add_theme_color_override("font_color", Color(TableUi.CREAM, 0.65))
+	rules.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	rules.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	side.add_child(rules)
 	side.add_child(UiStyle.expander())
-	_again = TableUi.big_button("Deal again", Color("5c9a4a"), 190)
+	_again = TableUi.big_button("Deal again", Color("5c9a4a"), 170, 50, 20)
+	_again.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	_again.pressed.connect(func(): _new_game())
 	side.add_child(_again)
 	var leave := Button.new()
@@ -95,7 +99,7 @@ func _rebuild() -> void:
 	UiStyle.clear(_grid)
 	for i in game.cards.size():
 		var b := Button.new()
-		b.custom_minimum_size = Vector2(88, 92)
+		b.custom_minimum_size = CARD
 		b.focus_mode = Control.FOCUS_NONE
 		var up: bool = game.is_face_up(i)
 		var mine: bool = game.taken[i] == 0
@@ -114,7 +118,7 @@ func _rebuild() -> void:
 			var ic := UiItemIcon.new(String(game.cards[i]))
 			ic.show_bundle_badge = false
 			ic.set_anchors_preset(Control.PRESET_FULL_RECT)
-			ic.offset_left = 10; ic.offset_top = 16; ic.offset_right = -10; ic.offset_bottom = -16
+			ic.offset_left = 9; ic.offset_top = 9; ic.offset_right = -9; ic.offset_bottom = -9
 			ic.dim = theirs
 			b.add_child(ic)
 		else:
@@ -124,19 +128,19 @@ func _rebuild() -> void:
 			back.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			back.draw.connect(func():
 				var c := back.size * 0.5
-				back.draw_rect(Rect2(Vector2(8, 8), back.size - Vector2(16, 16)), Color(TableUi.BRASS, 0.55), false, 2.0)
-				TableUi.draw_lantern(back, c, 44.0, 0.85, Color("ffcf6a")))
+				back.draw_rect(Rect2(Vector2(7, 7), back.size - Vector2(14, 14)), Color(TableUi.BRASS, 0.55), false, 2.0)
+				TableUi.draw_lantern(back, c, 36.0, 0.85, Color("ffcf6a")))
 			b.add_child(back)
 		b.disabled = up or bool(game.current().get("ai", false)) or game.second != -1
 		b.pressed.connect(func(): _on_card(i))
 		_grid.add_child(b)
 		if i == _flip_pos:      # the card just turned: a quick flip
-			b.pivot_offset = Vector2(44, 46)
+			b.pivot_offset = CARD * 0.5
 			b.scale = Vector2(0.05, 1.0)
 			b.create_tween().tween_property(b, "scale", Vector2.ONE, 0.18).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	_flip_pos = -1
 	var turn_txt := "" if game.is_over() else ("Your turn" if game.turn == 0 else "%s's turn" % String(game.players[game.turn].name))
-	_score.text = "%s\nYou  %d pairs\n%s  %d pairs" % [turn_txt, int(game.players[0].pairs), String(game.players[1].name), int(game.players[1].pairs)]
+	_score.text = "%s\nYou %d  ·  %s %d" % [turn_txt if turn_txt != "" else "Game over", int(game.players[0].pairs), String(game.players[1].name), int(game.players[1].pairs)]
 	_again.visible = game.is_over()
 
 func _on_card(i: int) -> void:
