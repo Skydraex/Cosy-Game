@@ -128,6 +128,16 @@ static func shape(x: float, z: float, h: float) -> float:
 ## No decorative trees/boulders here (keeps secret spaces open). `clear` grows the zones.
 static func in_reserved(x: float, z: float, clear: float) -> bool:
 	var p := Vector2(x, z)
+	# boot perf: quick reject unless near one of the few reserved areas (the full tests allocate per call)
+	var near := p.distance_squared_to(Vector2(GLADE.x, GLADE.z)) < pow(52.0 + clear, 2.0) \
+		or p.distance_squared_to(Vector2(FALLS.x, FALLS.z)) < pow(40.0 + clear, 2.0) \
+		or p.distance_squared_to(Vector2(SUNKEN.x, SUNKEN.z)) < pow(32.0 + clear, 2.0) \
+		or p.distance_squared_to(Vector2(RIVER_END.x, RIVER_END.z)) < pow(10.0 + clear, 2.0)
+	if not near:
+		for k in CLEARINGS:
+			if p.distance_to(CLEARINGS[k][0]) < float(CLEARINGS[k][1]) + clear:
+				return true
+		return false
 	if p.distance_to(Vector2(GLADE.x, GLADE.z)) < GLADE_R + 3.0 + clear:
 		return true
 	if (_seg_dist(p, TUNNEL_A, TUNNEL_B)[0] as float) < TUNNEL_HW + 3.0 + clear:
@@ -293,7 +303,45 @@ func _arch(a: Vector2, b: Vector2, hw: float, floor_a: float, floor_b: float, he
 	body.add_child(cs)
 	add_child(body)
 
-func _lantern(pos: Vector3, col: Color, with_light: bool) -> void:
+## QA (floating orbs): every lantern hangs from a chain (ceiling given) or stands on a slim post with a cap.
+func _lantern(pos: Vector3, col: Color, with_light: bool, ceiling := -1000.0) -> void:
+	var iron := StandardMaterial3D.new()
+	iron.albedo_color = Color(0.16, 0.15, 0.14)
+	iron.roughness = 0.7
+	var cap := MeshInstance3D.new()
+	var cm := CylinderMesh.new()
+	cm.top_radius = 0.06
+	cm.bottom_radius = 0.22
+	cm.height = 0.14
+	cm.material = iron
+	cap.mesh = cm
+	cap.position = pos + Vector3(0, 0.2, 0)
+	add_child(cap)
+	var mount := MeshInstance3D.new()
+	var mm := CylinderMesh.new()
+	mm.material = iron
+	if ceiling > pos.y:
+		mm.top_radius = 0.02
+		mm.bottom_radius = 0.02
+		mm.height = ceiling - pos.y - 0.25
+		mount.position = pos + Vector3(0, 0.27 + mm.height * 0.5, 0)
+	else:
+		var gy := _y(pos.x, pos.z)
+		mm.top_radius = 0.05
+		mm.bottom_radius = 0.08
+		mm.height = maxf(0.2, pos.y - 0.2 - gy + 0.3)
+		mount.position = Vector3(pos.x, gy - 0.3 + mm.height * 0.5, pos.z)
+		var arm := MeshInstance3D.new()
+		var am := CylinderMesh.new()
+		am.top_radius = 0.03
+		am.bottom_radius = 0.03
+		am.height = 0.5
+		am.material = iron
+		arm.mesh = am
+		arm.position = pos + Vector3(0, 0.3, 0)
+		add_child(arm)
+	mount.mesh = mm
+	add_child(mount)
 	var m := StandardMaterial3D.new()
 	m.albedo_color = col
 	m.emission_enabled = true
@@ -370,7 +418,7 @@ func _build_tunnel() -> void:
 		bm.scale = Vector3.ONE * _rng.randf_range(1.4, 2.2)
 		add_child(bm)
 	var lp := TUNNEL_A.lerp(TUNNEL_B, 0.5)
-	_lantern(Vector3(lp.x, (fa + fb) * 0.5 + 3.2, lp.y), Color(0.6, 0.85, 1.0), true)
+	_lantern(Vector3(lp.x, (fa + fb) * 0.5 + 3.2, lp.y), Color(0.6, 0.85, 1.0), true, (fa + fb) * 0.5 + 4.2)
 
 func _build_glade() -> void:
 	var cols := [Color(0.45, 0.8, 1.0), Color(0.75, 0.55, 1.0), Color(0.5, 1.0, 0.85)]
@@ -386,7 +434,7 @@ func _build_glade() -> void:
 		var x := GLADE.x + cos(a) * (GLADE_R - 2.0)
 		var z := GLADE.z + sin(a) * (GLADE_R - 2.0)
 		_rock(Vector3(x, _y(x, z) - 0.2, z), Vector3(1.1, 3.4, 1.0), a, 0.8)
-	_lantern(Vector3(GLADE.x, GLADE_FLOOR + 3.5, GLADE.z), Color(0.55, 0.75, 1.0), true)
+	_lantern(Vector3(GLADE.x, GLADE_FLOOR + 2.4, GLADE.z), Color(0.55, 0.75, 1.0), true)
 	# "where the first tree fell": a huge mossy elder stump
 	var sp := "res://assets/custom/environment/trees/elder_stump.glb"
 	var stump_pos := Vector3(GLADE.x - 5.0, 0, GLADE.z + 4.0)
@@ -523,7 +571,7 @@ func _build_river_end() -> void:
 		var a := -PI * 0.5 + PI * float(i) / 6.0
 		var p := c + Vector3(cos(a) * 1.5, 0, sin(a) * 7.0)
 		_rock(Vector3(p.x, base_y, p.z), Vector3(4.5, 5.5 + absf(sin(a * 2.0)) * 2.0, 4.0), _rng.randf() * TAU, 0.85)
-	_rock(c + Vector3(0.5, 3.8, 0), Vector3(6.0, 3.0, 13.0), 0.1, 1.0, false)
+	_rock(c + Vector3(0.5, minf(3.8, _y(c.x + 0.5, c.z) + 0.6), 0), Vector3(6.0, 3.0, 13.0), 0.1, 1.0, false)
 	for k in 6:
 		var p := c + Vector3(_rng.randf_range(-8, 4), 0, _rng.randf_range(-11, 11))
 		if absf(p.z - c.z) < 5.0 and p.x > c.x - 6.0:

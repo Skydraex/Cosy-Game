@@ -1541,3 +1541,16 @@ Sheet: team/review/wardrobe_r84_cloak_beard_sleeves.png (Forward+, creator idle,
 - **Brann's beard:** about 70 locks over the shell give it volume and clumps. Their tips break the outline into tufts, so the edge no longer reads as a hard cutout. Elders keep the approved cloud.
 - **Sturdy masculine puffy shirt:** less fullness at the forearm, and a pinch at the elbow, so the sleeve no longer balloons there.
 - **Creator:** per the Producer, the hooded cloak is HIDDEN in the creator until you approve it (wardrobe.json "hidden": top/hooded_cloak -> vest_shirt). Saved looks keep the id and are drawn as the Vest & Shirt. Review shots use `--show_hidden`. On approval I remove the entry from tools/charart/wardrobe_index.py HIDDEN.
+
+## [from lookdev] 2026-12-24 P75 waterfall / P76 water shimmer / P80 tree crowns (Forward+, 960x540: memory limits)
+- **Waterfall:** team/review/env_v2_12_fp_falls.png, env_v2_12_fp_falls_close.png. 7.5 m wide with a fainter back sheet for depth, faster
+  fall with travelling white surges, strand gaps and a churning lip; framing rocks seated on the terrain (none floating) and wet-dark; the flat
+  slabs that jutted mid-fall are removed (the one still visible left of the fall in the close-up, the cave-mouth roof slab, is removed after
+  these frames: not re-shot). Not solved: the purple fish-scale cliff around it is the terrain's rock layer (World's terrain.gdshader); I
+  have asked World to switch it to the new painted `rock_cliff` set. That is the biggest remaining win.
+- **Water shimmer (P76):** specular anti-aliasing on the water glints (lobe widens/dims where a pixel covers many ripples or at distance) and
+  a per-pixel glint clamp. A still frame cannot show flicker; it needs a look in motion in the build.
+- **Tree crowns (P80):** every tree GLB passes the new crown/trunk check and every placed scenery tree has its trunk (0 orphan crowns).
+  Likely cause: coarse mesh LODs dropping the boughs under the crown; scenery trunks no longer get LODs. 274 rim trees stand 0.5–0.75 m proud
+  on steep slopes: World is fixing placement.
+- Earlier today: bark (env_v2_11_fp_elder_trunk.png) and doors (env_v2_11_fp_doors_r78.png) are in your inbox above.
