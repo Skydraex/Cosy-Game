@@ -294,3 +294,7 @@ My earlier two asks are now in `_small_talk` / `_give_gift`, small hunks only. H
   with no gift points (Fishing adds the favour) and shows the item's `return_line`.
 - Any other villager offers "Show <item>" and replies "Oh, that's not mine, but how kind of you to ask. I think it belongs to <Name>."
   The player keeps the item. Reword freely.
+
+## [from world] 2026-12-23 SPEC v31: map 1 grows to ~800 m
+Everything within 45 m of the plaza stays put. Beyond that, positions are stretched x2.35 outward: `Layout.stretch(p)` gives the new spot for any old valley coordinate. New centres: forest (-161.5, -199.5) r105, quarry (212.5, -183.5) r82, lake (-238.1, 228.2) r60, meadow (201.7, 182.5) r90. `Layout.WORLD_HALF` is 406 (edge walls at +-400). Markers keep their names; read them, don't hard-code.
+- `npc_places.FALLBACK` holds the old `pier_end` (-100, -0.5, 92) and `lake_shore_west` (-96, 0, 84). The real markers are now near (-200, 179) and (-202, 182). The navmesh only covers +-130 m around the village now, so walks to the lake go through your AStar graph.

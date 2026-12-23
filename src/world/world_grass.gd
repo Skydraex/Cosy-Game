@@ -71,7 +71,7 @@ func _build(t: Vector2i) -> Node3D:
 	rng.seed = hash(t) ^ Layout.SEED
 	var x0 := t.x * TILE
 	var z0 := t.y * TILE
-	if absf(x0 + TILE * 0.5) > 200.0 or absf(z0 + TILE * 0.5) > 200.0:
+	if absf(x0 + TILE * 0.5) > 404.0 or absf(z0 + TILE * 0.5) > 404.0:
 		return null
 	var buf := PackedFloat32Array()
 	var cbuf := PackedFloat32Array()
@@ -83,7 +83,7 @@ func _build(t: Vector2i) -> Node3D:
 		var r1 := rng.randf()
 		var r2 := rng.randf()
 		var r3 := rng.randf()
-		if absf(x) > 192.0 or absf(z) > 192.0 or not sc._foliage_ground_ok(x, z):
+		if absf(x) > 396.0 or absf(z) > 396.0 or not sc._foliage_ground_ok(x, z):
 			continue
 		var m := gen.mask_at(x, z)
 		# thinner on the forest floor and quarry dust, patchy everywhere (soft clearings, never rows)

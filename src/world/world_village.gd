@@ -45,11 +45,11 @@ const FOUNTAIN_SCALE := 1.45
 const HEARTH_POS := Vector3(-9.95, 0, 6.71)     # polar(146, 12): beside the fountain, clear of the florist
 const WINDMILL_POS := Vector3(38.8, 0, -9.7)
 const WELL_POS := Vector3(-3.97, 0, -10.9)      # polar(250, 11.6): on the plaza, off the forest lane
-const HOLLOW_OAK := Vector3(-56, 0, -128)
-const STARFALL := Vector3(108, 0, 98)
-const WAYSTONES := {"waystone_forest": Vector3(-56, 0, -70), "waystone_quarry": Vector3(88, -0, -66),
-	"waystone_meadow": Vector3(84, 0, 66), "waystone_lake": Vector3(-104, 0, 74)}
-const FOREST_CABIN := Vector3(-48, 0, -80)
+const HOLLOW_OAK := Vector3(-107.3, 0, -245.1)
+const STARFALL := Vector3(206.2, 0, 187.0)
+const WAYSTONES := {"waystone_forest": Vector3(-93.6, 0, -117.1), "waystone_quarry": Vector3(158.2, 0, -118.6),
+	"waystone_meadow": Vector3(149.6, 0, 117.6), "waystone_lake": Vector3(-194.9, 0, 138.7)}
+const FOREST_CABIN := Vector3(-81.5, 0, -135.9)
 
 var sc: WorldScenery
 var gen: TerrainGen
@@ -1664,6 +1664,8 @@ func _calm_roof(n: Node, model: String, sat: float) -> void:
 			continue
 		for si in m.mesh.get_surface_count():
 			var mat := m.get_surface_override_material(si)
+			if mat == null:
+				mat = m.mesh.surface_get_material(si)          # Lookdev leaves most materials on the mesh, not as overrides
 			if not (mat is ShaderMaterial) or not ("roof" in String(mat.resource_name)):
 				continue
 			var key := model + ":" + str(mat.get_instance_id())

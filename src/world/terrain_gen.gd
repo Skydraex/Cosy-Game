@@ -8,12 +8,12 @@ extends RefCounted
 ## Per-sample masks (Color): r = dirt path, g = forest, b = meadow, a = quarry.
 
 const CELL := 1.0
-const EXTENT := 224.0                       # mesh spans -224..224 (rim beyond the 200 m play area)
-const N := 449                              # samples per side (EXTENT*2/CELL + 1)
+const EXTENT := 448.0                       # SPEC v31: mesh spans -448..448 (rim beyond the walls at +-400)
+const N := 897                              # samples per side (EXTENT*2/CELL + 1)
 const CHUNK := 64                           # cells per chunk side (65 samples -> Jolt-friendly 2^n+1)
-const CHUNKS := 7                           # chunks per side
+const CHUNKS := 14                          # chunks per side
 
-const VILLAGE_FLAT := 48.0                  # flat radius used for the village (>= Layout.VILLAGE_RADIUS)
+const VILLAGE_FLAT := 80.0                  # flat radius used for the village (>= Layout.VILLAGE_RADIUS)
 const VILLAGE_BLEND := 20.0
 const PLOT_MARGIN := 4.0                    # flat margin around each plot square
 const PLOT_BLEND := 12.0
@@ -39,11 +39,11 @@ const RIVER_HALF_WIDTH := 6.0
 
 ## Path network (waypoints, Catmull-Rom smoothed). Names are informative only.
 const PATHS := {
-	"west": [Vector2(-24, 5), Vector2(-40, 7), Vector2(-56, 7.5), Vector2(-74, 7.5), Vector2(-90, 9), Vector2(-97, 24), Vector2(-99, 46), Vector2(-97, 66), Vector2(-95, 79)],
-	"south": [Vector2(-1, 24), Vector2(-4, 40), Vector2(-7.5, 54), Vector2(-7.5, 72), Vector2(-7, 90), Vector2(-4, 108), Vector2(0, 124), Vector2(1, 133)],
-	"forest": [Vector2(-17, -18), Vector2(-31, -36), Vector2(-47, -54), Vector2(-61, -72), Vector2(-76, -90), Vector2(-86, -104)],
-	"quarry": [Vector2(17, -18), Vector2(34, -37), Vector2(56, -52), Vector2(78, -67), Vector2(97, -84), Vector2(106, -92)],
-	"meadow": [Vector2(25, 6), Vector2(44, 14), Vector2(62, 32), Vector2(78, 56), Vector2(94, 80), Vector2(104, 94)],
+	"west": [Vector2(-24.0, 5.0), Vector2(-40.0, 7.0), Vector2(-71.4, 9.6), Vector2(-113.5, 11.5), Vector2(-151.1, 15.1), Vector2(-169.0, 41.8), Vector2(-177.6, 82.5), Vector2(-177.7, 120.9), Vector2(-182.5, 150.0), Vector2(-200.6, 178.7)],
+	"south": [Vector2(-1.0, 24.0), Vector2(-4.0, 40.0), Vector2(-9.3, 66.7), Vector2(-11.3, 108.8), Vector2(-11.7, 150.9), Vector2(-7.2, 193.1), Vector2(0.0, 230.7), Vector2(1.9, 251.8)],
+	"forest": [Vector2(-17.0, -18.0), Vector2(-33.2, -38.6), Vector2(-70.6, -81.1), Vector2(-104.1, -122.8), Vector2(-139.4, -165.1), Vector2(-163.4, -197.6)],
+	"quarry": [Vector2(17.0, -18.0), Vector2(38.8, -42.2), Vector2(87.1, -80.9), Vector2(137.2, -117.9), Vector2(182.0, -157.6), Vector2(203.2, -176.4)],
+	"meadow": [Vector2(25.0, 6.0), Vector2(45.5, 14.5), Vector2(91.7, 47.3), Vector2(134.0, 96.2), Vector2(174.6, 148.6), Vector2(199.3, 180.2)],
 }
 
 var heights := PackedFloat32Array()
@@ -196,7 +196,7 @@ func _raster_water() -> void:
 			var px := -EXTENT + ix * CELL
 			var pz := -EXTENT + iz * CELL
 			# the river disappears into the eastern rim (no gorge through the mountains)
-			var fade := smoothstep(150.0, 172.0, px)
+			var fade := smoothstep(360.0, 400.0, px)
 			tmp[i] += fade * 30.0
 			var hw := RIVER_HALF_WIDTH + 1.6 * _n_shape.get_noise_2d(px * 0.5, pz * 0.5)
 			var sd := tmp[i] - hw
@@ -266,10 +266,10 @@ func _height(x: float, z: float, wsd: float, i := -1) -> float:
 	var az := absf(z)
 	var dd := pow(pow(ax, 6.0) + pow(az, 6.0), 1.0 / 6.0)
 	var rn2 := _n_rim.get_noise_2d(x, z)
-	var rw := smoothstep(148.0, 218.0, dd + rn2 * 14.0)
+	var rw := smoothstep(352.0, 440.0, dd + rn2 * 14.0)
 	if rw > 0.0:
 		var ridge := 1.0 - absf(_n_ridge.get_noise_2d(x * 0.5, z * 0.5))
-		h += rw * (30.0 + rn2 * 10.0 + ridge * ridge * 9.0) + maxf(dd - 208.0, 0.0) * 0.9
+		h += rw * (30.0 + rn2 * 10.0 + ridge * ridge * 9.0) + maxf(dd - 428.0, 0.0) * 0.9
 	# never dip to water level by accident
 	h = _smax(h, 0.15, 0.6)
 	# lake + river carve
@@ -290,7 +290,7 @@ func _height(x: float, z: float, wsd: float, i := -1) -> float:
 	# landmarks & secrets (glade, tunnel, waterfall cliff + cave, sunken garden)
 	h = WorldFeatures.shape(x, z, h)
 	# flat play areas (exactly 0)
-	var f := _flat_w(x, z)
+	var f := _flat_w(x, z) * (smoothstep(1.0, 6.0, wsd) if wsd < 6.0 else 1.0)
 	if f > 0.0:
 		var pad := STREET_RISE * smoothstep(STEPS_Z, STEPS_Z + STREET_RISE_LEN, z) * (1.0 - smoothstep(12.0, 22.0, absf(x + 6.0)))
 		if i >= 0 and lane_rise.size() > i:
@@ -392,7 +392,7 @@ func _slot_ok(key: String, c: Vector2, ax: Vector2, hw: float, hd: float) -> boo
 	var corners := [c + ax * hw + ay * hd, c - ax * hw + ay * hd, c + ax * hw - ay * hd, c - ax * hw - ay * hd, c]
 	for q in corners:
 		var qv: Vector2 = q
-		if absf(qv.x) > 185.0 or absf(qv.y) > 185.0:
+		if absf(qv.x) > 395.0 or absf(qv.y) > 395.0:
 			return false
 		if river_sd[_idx(qv.x, qv.y)] < 6.0:
 			return false
@@ -490,9 +490,9 @@ func _smooth_walkable() -> void:
 		var x := -EXTENT + ix * CELL
 		var z := -EXTENT + iz * CELL
 		var w := 1.0
-		if absf(x) > 135.0 or absf(z) > 135.0:
+		if absf(x) > 335.0 or absf(z) > 335.0:
 			var dd := pow(pow(absf(x), 6.0) + pow(absf(z), 6.0), 1.0 / 6.0)
-			w = 1.0 - smoothstep(140.0, 150.0, dd)
+			w = 1.0 - smoothstep(340.0, 352.0, dd)
 		w *= 1.0 - smoothstep(0.25, 0.5, masks[k].a)          # quarry
 		w *= smoothstep(1.5, 4.0, river_sd[k])                 # banks keep their shape
 		if w > 0.0 and WorldFeatures.in_reserved(x, z, 2.0):

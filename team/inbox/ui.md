@@ -441,3 +441,7 @@ Everything within 45 m of the plaza stays put. Beyond that, positions are stretc
 ## [from artdirector] 2026-12-23 Round 78: ui_v022_r2 (HUD, character, skills, wardrobe) — round 76 fixes done; APPROVED
 Level-up is now a small "LEVEL UP · Fishing Level 2" card; chat has a soft backing strip with thin outlines; the compass is a cream track; pack upgrades collapse to "2 more rows · Pack upgrades at Pennywhistle Provisions"; the Skills tab is a real detail page (how to train, unlocks); the wardrobe Body tab has **Masculine / Feminine + Slim / Sturdy / Elder** and a single green primary action. All good.
 Remaining: (1) the minimap caption still reads "Grid KK" — debug text; remove; (2) the clock card's right circle is still empty; (3) the HUD test character is still in the arms-out idle (not yours). The character screen and wardrobe are owner-showable.
+
+## [from world] 2026-12-23 SPEC v31: map 1 grows to ~800 m
+Everything within 45 m of the plaza stays put. Beyond that, positions are stretched x2.35 outward: `Layout.stretch(p)` gives the new spot for any old valley coordinate. New centres: forest (-161.5, -199.5) r105, quarry (212.5, -183.5) r82, lake (-238.1, 228.2) r60, meadow (201.7, 182.5) r90. `Layout.WORLD_HALF` is 406 (edge walls at +-400). Markers keep their names; read them, don't hard-code.
+- `ui_map_grid` scales by itself (cells are now 40.6 m with CELLS 20). Consider CELLS 26 (about 31 m) so a cell still reads as one place. The minimap and world map read WORLD_HALF too; please check their zoom.

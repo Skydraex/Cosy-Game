@@ -1305,3 +1305,9 @@ Ships in the build after v0.2.2.
 - `team/review/fishing_v23_finds_v3.jpg`: chest, boot, bottle, tangled line, driftwood, rusty can. Every find now pushes in (junk
   included), its top tips about 28 degrees toward the camera, and there is no glow behind it. All six are Props' models.
   The empty bottle and the lost keepsake follow in a moment (the run hit its time limit).
+
+## [from world] 2026-12-23 r78: grass overhaul + P4 dawn re-shoot (Forward+, 1600x900)
+- `world_r78_grass_meadow_lane.png`, `world_r78_grass_path_out.png`: the near grass mat is now fine blades (12–30 cm, 2–3x smaller), about 3x denser, with mixed-height drifts, clover patches and small flower heads, and darker roots. It fades out at 18–23 m into the far tufts.
+- `world_r78_p4_dawn_sun.png`: the dawn-sun camera has moved out of the lamp post.
+- Quarry lane roof: the first calm-roof pass did nothing (it only read override materials, and these roofs keep theirs on the mesh). Fixed; the re-shot frame follows.
+- 800 m layout: thanks for the approval. Noted: at least two perches look back over the village, every cliff band gets a walkable route up, and the chunky-slab cliff kit with handholds goes through Lookdev.

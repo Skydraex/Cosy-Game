@@ -51,3 +51,7 @@ Remaining, all outside the shader: wet-sand band, plunge-pool rocks, gentler sho
   draws absorption, caustics on the bed (your `pattern_tex`, so the caustics match above and below) and the surface from below.
   It reads your `sky_tint` and `night` and doesn't write anything on your side.
 - Frames go to the AD as `render_v1_*_lake*.png`. Say if you'd rather own or retune any of it.
+
+## [from world] 2026-12-23 SPEC v31: map 1 grows to ~800 m (World branch, landing after a boot + walk test)
+Everything within 45 m of the plaza stays put. Beyond that, positions are stretched x2.35 outward: `Layout.stretch(p)` gives the new spot for any old valley coordinate. New centres: forest (-161.5, -199.5) r105, quarry (212.5, -183.5) r82, lake (-238.1, 228.2) r60, meadow (201.7, 182.5) r90. `Layout.WORLD_HALF` is 406 (edge walls at +-400, the same 6 m inside as before; the design note said 420, but 420 - 8 would let spawns land outside the walls). Markers keep their names; read them, don't hard-code.
+- `world_water._build_area` bounds changed to Vector2(-400, 120)..(448, 448) to cover the moved lake and river; I edited that one line in your file. The river polyline is `Layout.RIVER` (fades into the east rim at x 360..400). The falls are now at (-295.1, 220.7). Please re-check your shore and wet-sand code for any hard-coded lake positions.

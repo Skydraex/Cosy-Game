@@ -16,7 +16,7 @@ const BUSH_SHADER := preload("res://src/world/shaders/bush.gdshader")
 const CLOUD_SHADER := preload("res://src/world/shaders/cloud.gdshader")
 
 const BATCH_CELL := 64.0
-const PLAY_LIMIT := 196.0
+const PLAY_LIMIT := 398.0
 
 var gen: TerrainGen
 var spawns: WorldSpawns
@@ -90,8 +90,8 @@ func _process(delta: float) -> void:
 	for cl in _clouds:
 		var n := cl as Node3D
 		n.position.x += delta * n.get_meta("speed", 1.0)
-		if n.position.x > 340.0:
-			n.position.x = -340.0
+		if n.position.x > 720.0:
+			n.position.x = -720.0
 	if village:
 		village.update(nf, delta, wind)
 	if _water:
@@ -229,7 +229,7 @@ func _ground(x: float, z: float) -> Vector3:
 
 # ================================================================================ village
 ## Outlying cottages: [role, position, model, colour]
-const COTTAGES := [["forest_cabin", Vector3(-48, 0, -80), "cottage_tall", "green"]]
+const COTTAGES := [["forest_cabin", Vector3(-81.5, 0, -135.9), "cottage_tall", "green"]]
 
 ## Lookdev models override KayKit ones when present: assets/custom/environment/buildings/<role|model>.glb
 const ENV_DIR := "res://assets/custom/environment/"
@@ -684,7 +684,7 @@ const SINGLES := ["tree_single_A", "tree_single_B"]
 const CLUMPS := ["trees_A_large", "trees_B_large", "trees_A_medium", "trees_B_medium"]
 
 func _tree_ok(x: float, z: float, clear: float) -> bool:
-	if absf(x) > 216.0 or absf(z) > 216.0:
+	if absf(x) > 436.0 or absf(z) > 436.0:
 		return false
 	if WorldFeatures.in_reserved(x, z, clear):
 		return false
@@ -706,10 +706,10 @@ func _build_trees() -> void:
 	var step := 5.6
 	var y_axis := Vector3.UP
 	var i := 0
-	var z := -216.0
-	while z < 216.0:
-		var x := -216.0
-		while x < 216.0:
+	var z := -436.0
+	while z < 436.0:
+		var x := -436.0
+		while x < 436.0:
 			i += 1
 			var px := x + _rng.randf_range(-2.6, 2.6)
 			var pz := z + _rng.randf_range(-2.6, 2.6)
@@ -726,13 +726,13 @@ func _build_trees() -> void:
 				p *= 0.5
 			if m.a > 0.3:
 				p = 0.0 if m.a > 0.6 else 0.05
-			if dd > 150.0:
-				p = maxf(p, 0.42 * smoothstep(150.0, 175.0, dd))
+			if dd > 350.0:
+				p = maxf(p, 0.42 * smoothstep(350.0, 380.0, dd))
 				clump_bias = 0.75
 			if lake_d > Layout.LAKE.radius * 1.1 and lake_d < Layout.LAKE.radius * 1.6:
 				p = maxf(p, 0.1)
 			# a forest belt along the north between the woods and the quarry
-			if pz < -130.0 and px > -40.0 and px < 70.0:
+			if pz < -300.0 and px > -90.0 and px < 160.0:
 				p = maxf(p, 0.3)
 			var noise := gen._n_shape.get_noise_2d(px * 0.5, pz * 0.5)
 			p *= 0.6 + noise * 0.8 + 0.4
@@ -740,7 +740,7 @@ func _build_trees() -> void:
 				continue
 			# v3: everything the player can reach or see up close uses Lookdev's leaf-card *scenery* variants (never the
 			# five gatherable species). Cheap KayKit pines only on the outermost strip beyond the play boundary.
-			if dd < 204.0 or _have_tree("scenery_fir"):      # (AD round 15: no cone pines in any frame; KayKit only if the fir is missing)
+			if dd < 430.0 or _have_tree("scenery_fir"):      # (AD round 15: no cone pines in any frame; KayKit only if the fir is missing)
 				if not _tree_ok(px, pz, 4.5):
 					continue
 				var near_lake := lake_d > Layout.LAKE.radius * 1.05 and lake_d < Layout.LAKE.radius * 1.7
@@ -789,13 +789,13 @@ func _scenery_species(forest: float, near_lake: bool, dv: float, dd: float) -> A
 	var big := 1.0
 	if near_lake and r < 0.5:
 		species = "willow"
-	elif dd > 150.0:
+	elif dd > 350.0:
 		species = "scenery_fir" if r < 0.6 else (broad if r < 0.92 else "scenery_autumn")
 		big = 1.25 if species == "scenery_fir" else 1.1
 	elif forest > 0.3:
 		species = "scenery_fir" if r < 0.45 else (broad if r < 0.93 else "scenery_autumn")
 		big = 1.15
-	elif dv < 120.0 and r < 0.2:
+	elif dv < 220.0 and r < 0.2:
 		species = "blossom_tree"
 	elif r < 0.32:
 		species = "scenery_autumn"
@@ -805,12 +805,12 @@ func _scenery_species(forest: float, near_lake: bool, dv: float, dd: float) -> A
 		big *= 1.55                 # the odd grand old tree
 	# budget (Lookdev): broadleaves are 6-10k tris, so they stand near the village and paths; firs carry the mass forest
 	if species.begins_with("scenery_broadleaf") or species == "scenery_autumn":
-		if dv > 130.0 or _broad_count >= 150 or _rng.randf() < 0.6:
+		if dv > 240.0 or _broad_count >= 220 or _rng.randf() < 0.6:
 			species = "scenery_fir"
 		else:
 			_broad_count += 1
 	if not _have_tree(species):
-		species = "fir" if species == "scenery_fir" or forest > 0.3 or dd > 150.0 else "blossom_tree"
+		species = "fir" if species == "scenery_fir" or forest > 0.3 or dd > 350.0 else "blossom_tree"
 	return [species, big]
 
 ## Lookdev scenery species as MultiMesh parts. Returns false if unavailable.
@@ -958,7 +958,7 @@ func _build_boulders() -> void:
 		[Layout.FOREST.center, 0.0, Layout.FOREST.radius * 1.1, 26, Vector2(1.8, 4.0), 0.9],
 		[Layout.MEADOW.center, 0.0, Layout.MEADOW.radius * 1.1, 8, Vector2(1.6, 3.2), 0.6],
 		[Layout.LAKE.center, Layout.LAKE.radius * 1.05, Layout.LAKE.radius * 1.5, 12, Vector2(1.6, 3.5), 0.7],
-		[Vector3.ZERO, 60.0, 175.0, 26, Vector2(2.0, 4.5), 0.6],
+		[Vector3.ZERO, 90.0, 380.0, 90, Vector2(2.0, 4.5), 0.6],
 	]
 	for ar in areas:
 		var placed := 0
@@ -969,7 +969,7 @@ func _build_boulders() -> void:
 			var r: float = sqrt(_rng.randf()) * (ar[2] - ar[1]) + ar[1]
 			var x: float = ar[0].x + cos(a) * r
 			var z: float = ar[0].z + sin(a) * r
-			if absf(x) > 190.0 or absf(z) > 190.0:
+			if absf(x) > 392.0 or absf(z) > 392.0:
 				continue
 			if not _tree_ok(x, z, 2.5):
 				continue
@@ -977,9 +977,9 @@ func _build_boulders() -> void:
 			_boulder_at(Vector3(x, gen.height_at(x, z) - 0.25 * s * 0.3, z), s, ar[5], true)
 			placed += 1
 	# pebbles (no collision)
-	for k in 900:
-		var x := _rng.randf_range(-185, 185)
-		var z := _rng.randf_range(-185, 185)
+	for k in 3600:
+		var x := _rng.randf_range(-390, 390)
+		var z := _rng.randf_range(-390, 390)
 		var m := gen.mask_at(x, z)
 		var chance := 0.06 + m.a * 0.35 + m.g * 0.2
 		if _rng.randf() > chance:
@@ -1021,10 +1021,10 @@ func _build_mountains() -> void:
 	dn.seed = Layout.SEED + 56
 	dn.frequency = 0.02
 	# two layers: nearer green-blue foothills and a taller far range
-	_mountain_layer(n, dn, 0, [[214.0, 0.0], [232.0, 0.3], [248.0, 0.75], [262.0, 1.0], [280.0, 0.7], [300.0, 0.3]], 28.0, 62.0, 0.0)
-	_mountain_layer(n, dn, 1, [[250.0, 0.0], [285.0, 0.45], [315.0, 0.85], [335.0, 1.0], [360.0, 0.75], [400.0, 0.3]], 55.0, 120.0, 0.62)
+	_mountain_layer(n, dn, 0, [[440.0, 0.0], [470.0, 0.3], [500.0, 0.75], [530.0, 1.0], [570.0, 0.7], [610.0, 0.3]], 42.0, 95.0, 0.0)
+	_mountain_layer(n, dn, 1, [[520.0, 0.0], [580.0, 0.45], [640.0, 0.85], [690.0, 1.0], [740.0, 0.75], [820.0, 0.3]], 85.0, 180.0, 0.62)
 	# third plane: tall, far and almost sky-coloured (layered depth, ref_23)
-	_mountain_layer(n, dn, 2, [[420.0, 0.0], [470.0, 0.5], [520.0, 0.9], [560.0, 1.0], [610.0, 0.7], [680.0, 0.3]], 110.0, 230.0, 0.84)
+	_mountain_layer(n, dn, 2, [[860.0, 0.0], [960.0, 0.5], [1060.0, 0.9], [1140.0, 1.0], [1240.0, 0.7], [1380.0, 0.3]], 170.0, 340.0, 0.84)
 
 func _mountain_layer(n: FastNoiseLite, dn: FastNoiseLite, layer: int, rows: Array, hmin: float, hmax: float, haze: float) -> void:
 	var seg := 480
@@ -1114,14 +1114,14 @@ func _build_water_plants() -> void:
 	# reeds along every shoreline (lake + river)
 	var reeds := 0
 	tries = 0
-	while reeds < 260 and tries < 12000:
+	while reeds < 620 and tries < 30000:
 		tries += 1
-		var x := _rng.randf_range(-175, 195)
-		var z := _rng.randf_range(60, 190)
+		var x := _rng.randf_range(-390, 395)
+		var z := _rng.randf_range(120, 400)
 		var sd := gen.water_sd_at(x, z)
 		if sd < -1.6 or sd > 0.8:
 			continue
-		if absf(x) > 192.0 or spawns.is_occupied(x, z, 0.8) or gen.path_dist_at(x, z) < 3.0:
+		if absf(x) > 395.0 or spawns.is_occupied(x, z, 0.8) or gen.path_dist_at(x, z) < 3.0:
 			continue
 		var y := maxf(gen.height_at(x, z), Layout.WATER_Y - 0.6)
 		if _decor_inst("reeds", Vector3(x, y - 0.15, z), _rng.randf_range(0.85, 1.35), 130.0):
@@ -1208,9 +1208,9 @@ func _build_foliage() -> void:
 	var fl := WorldMeshes.flower()
 	var fm := _flower_mat()
 	var bushes := [WorldMeshes.bush(0), WorldMeshes.bush(1), WorldMeshes.bush(2)]
-	var lim := 190.0
+	var lim := 395.0
 	# grass + flowers on a jittered grid
-	var step := 0.95
+	var step := 1.2      # v31: far tufts only (the near mat carries the close-up look); 800 m map
 	var z := -lim
 	while z < lim:
 		var x := -lim
@@ -1242,7 +1242,7 @@ func _build_foliage() -> void:
 			_add_inst("grass", grass, _grass_mat, xf, Color(m.g, m.b, _rng.randf(), 0), 66.0, false, 32.0)
 		z += step
 	# bushes
-	for k in 2600:
+	for k in 9000:
 		var px := _rng.randf_range(-lim, lim)
 		var pz := _rng.randf_range(-lim, lim)
 		var m := gen.mask_at(px, pz)
@@ -1284,7 +1284,7 @@ func _build_clouds() -> void:
 		var s := _rng.randf_range(9.0, 17.0)
 		mi.scale = Vector3(s, s * 0.8, s)
 		mi.rotation.y = _rng.randf() * TAU
-		mi.position = Vector3(_rng.randf_range(-330, 330), _rng.randf_range(95, 140), _rng.randf_range(-320, 320))
+		mi.position = Vector3(_rng.randf_range(-700, 700), _rng.randf_range(110, 170), _rng.randf_range(-700, 700))
 		mi.set_meta("speed", _rng.randf_range(0.6, 1.4))
 		root.add_child(mi)
 		_clouds.append(mi)

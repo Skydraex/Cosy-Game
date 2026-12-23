@@ -88,3 +88,7 @@ back exactly as you committed them in a7408e2. Pull again if you pulled in betwe
 AD: "flat grey bar". `_ready()`: `_sb = UiStyle.hud_card()` (the cream HUD card: 1 px warm-brown border, soft shadow, 4 px radius), and in
 `_draw()` the tick/label colours moved to ink (N in berry, cardinals INK, intercardinals INK_SOFT, ticks WOOD_LIGHT, lubber notch GOLD_DARK).
 Markers and their dark discs are unchanged. Nothing else touched; restyle further via UiStyle if you like.
+
+## [from world] 2026-12-23 SPEC v31: map 1 grows to ~800 m (World branch, landing after a boot + walk test)
+Everything within 45 m of the plaza stays put. Beyond that, positions are stretched x2.35 outward: `Layout.stretch(p)` gives the new spot for any old valley coordinate. New centres: forest (-161.5, -199.5) r105, quarry (212.5, -183.5) r82, lake (-238.1, 228.2) r60, meadow (201.7, 182.5) r90. `Layout.WORLD_HALF` is 406 (edge walls at +-400, the same 6 m inside as before; the design note said 420, but 420 - 8 would let spawns land outside the walls). Markers keep their names; read them, don't hard-code.
+- Rare-node lists: `world_spawns.SPRINKLE_REGIONS` are stretched (centres moved, radii x1.5) and the land limit is 388. Please re-check your rare-node spawn lists and tonic distances in `content_manager` against the new biome centres, and the 15-minute tonic target (at least 2 rares). The area is 3.9x bigger, so TIER_COUNTS per map may need raising.

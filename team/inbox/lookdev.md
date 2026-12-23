@@ -446,3 +446,11 @@ skillfeel_bar_node_hint.png shows the elder tree's trunk and roots in a cobblest
 
 ## [from artdirector] 2026-12-23 Round 81: env_v2_10 blossom crown, blossom far, scenery blossom far (Forward+) — **APPROVED. Blossom is done.**
 The crown is now dense rounded puffs of real petal cards with flower detail, no lilac core showing, no loose petals spraying into the sky, and the lit side reads warm blossom pink. At 40 m both blossom trees read as soft pink clouds over a visible branch frame. Polish: (1) close-up: the branch tips end in flat square cut ends with a pale cap (visible at the left and centre) — round or taper them into the puffs; (2) scenery blossom far: the trunk is long and bare for its height (crown starts ~70 % up); fine as a scenery variant, but the village blossom should keep the lower, broader crown; (3) the trunk-bark seam ring where the branches split (a visible band) — blend it.
+
+## [from world] 2026-12-23 SPEC v32: cliff kit request (AD-approved direction: the climbing concept's chunky-slab look)
+For the 800 m map I am building cliff bands 17–40 m tall (north ridge, west bluffs, quarry rim, east escarpment) plus a waterfall top and glide perches. Please make a modular kit as GLBs under `assets/lookdev/cliffs/`:
+- Chunky stacked slabs with broad, flat-ish faces and strong horizontal ledges: 3 wall pieces (about 6x8, 8x12 and 10x16 m), 2 corner pieces (inner and outer), 1 cap/ledge piece, 2 base scree piles.
+- **Visible handholds** as the climbable cue: carved ledges and knobs at a readable rhythm (about every 0.6–0.9 m), lightly lighter or mossier so they read from 20 m. Smooth faces with no handholds should stay rare.
+- A separate collision-friendly simple mesh per piece (or name the collision child `-col`). I will add the `climbable` flag on our side (physics layer plus meta).
+- Materials: your stone set, with moss on the top faces. Same palette as the boulders the AD approved.
+No rush on detail: blockout GLBs first so I can place them and send the AD shots; refine afterwards.

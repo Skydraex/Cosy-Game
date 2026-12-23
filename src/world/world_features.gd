@@ -7,34 +7,34 @@ extends Node3D
 ##  - Ponds: small lily ponds (fishable water).
 ## Static functions shape the terrain (called by TerrainGen); build() adds the meshes.
 
-const GLADE := Vector3(-122, 0, -138)
+const GLADE := Vector3(-217.0, 0, -249.0)
 const GLADE_FLOOR := 3.0
 const GLADE_R := 14.0
 const GLADE_WALL := 11.0
-const TUNNEL_A := Vector2(-111.0, -128.0)      # inside the glade
-const TUNNEL_B := Vector2(-94.0, -113.0)       # forest side entrance
+const TUNNEL_A := Vector2(-206.0, -239.0)      # inside the glade
+const TUNNEL_B := Vector2(-189.0, -224.0)       # forest side entrance
 const TUNNEL_HW := 2.6
 
-const FALLS := Vector3(-158, 0, 110)           # where the curtain falls (in front of the cave mouth)
-const FALLS_POOL := Vector3(-152, 0, 110)      # plunge pool (joins the lake)
+const FALLS := Vector3(-295.1, 0, 220.7)           # where the curtain falls (in front of the cave mouth)
+const FALLS_POOL := Vector3(-289.1, 0, 220.7)      # plunge pool (joins the lake)
 const FALLS_POOL_R := 6.5
-const CAVE_A := Vector2(-160.5, 110.0)         # cave mouth (behind the falls)
-const CAVE_B := Vector2(-182.0, 108.0)         # back of the cave
+const CAVE_A := Vector2(-297.6, 220.7)         # cave mouth (behind the falls)
+const CAVE_B := Vector2(-319.1, 218.7)         # back of the cave
 const CAVE_HW := 2.8
 const CAVE_FLOOR := -0.75
 const CLIFF_TOP := 13.0
 
-const SUNKEN := Vector3(128, 0, 18)
+const SUNKEN := Vector3(240.6, 0, 33.8)
 const SUNKEN_R := 10.0
 const SUNKEN_FLOOR := -0.3
 const SUNKEN_WALL := 3.6
-const STAIR_A := Vector2(119.0, 23.0)          # bottom of the hidden stair (inside)
-const STAIR_B := Vector2(110.0, 28.0)          # top (outside, behind the hedge)
+const STAIR_A := Vector2(231.6, 38.8)          # bottom of the hidden stair (inside)
+const STAIR_B := Vector2(222.6, 43.8)          # top (outside, behind the hedge)
 
 ## Open clearings kept free of trees/rocks for world events: name -> [centre, radius]
-const CLEARINGS := {"grand_oak_glade": [Vector2(-42, -102), 12.0], "fairy_glade": [Vector2(-104, -72), 6.0]}
+const CLEARINGS := {"grand_oak_glade": [Vector2(-75.6, -183.5), 12.0], "fairy_glade": [Vector2(-194.5, -134.6), 6.0]}
 
-const PONDS := [[Vector2(-108, -42), 8.0], [Vector2(56, 80), 6.0], [Vector2(118, 112), 7.0], [Vector2(-30, 70), 7.5]]   # last: garden pond on a retired plot (v12)
+const PONDS := [[Vector2(-197.2, -76.7), 8.0], [Vector2(96.8, 138.2), 6.0], [Vector2(233.2, 221.4), 7.0], [Vector2(-30, 70), 7.5]]   # last: garden pond on a retired plot (v12)
 
 # ------------------------------------------------------------------------------------------ terrain
 static func _seg_dist(p: Vector2, a: Vector2, b: Vector2) -> Array:
@@ -155,7 +155,7 @@ static func blocks_spawns(x: float, z: float) -> bool:
 		var w: Vector3 = WorldVillage.WAYSTONES[k]
 		if p.distance_to(Vector2(w.x, w.z)) < 3.5:
 			return true
-	if p.distance_to(Vector2(-95, 79)) < 14.0:      # fishing hut + pier at the west path's lake end
+	if p.distance_to(Vector2(-200.6, 178.7)) < 14.0:      # fishing hut + pier at the west path's lake end (TerrainGen.PATHS west)
 		return true
 	if p.distance_to(Vector2(42, 34)) < 6.0:        # playground tree
 		return true
@@ -461,7 +461,7 @@ func _build_cave() -> void:
 	_lantern(Vector3(CAVE_B.x, CAVE_FLOOR + 2.5, CAVE_B.y), Color(0.5, 0.7, 1.0), true)
 
 ## The river slips away under a mossy rock arch at the foot of the eastern hills.
-const RIVER_END := Vector3(166, 0, 168.5)
+const RIVER_END := Vector3(392, 0, 363.0)
 func _build_river_end() -> void:
 	var c := RIVER_END
 	var base_y := Layout.WATER_Y - 0.6

@@ -13,7 +13,7 @@ const ALIASES := {"tree": "tree_birch", "rock": "rock_stone", "ore_copper": "roc
 	"ore_gold": "rock_gold", "ore_crystal": "rock_crystal"}
 
 ## Magical starwood glade: a clearing deep in the forest (no decorative trees inside).
-const GLADE_CENTER := Vector3(-122, 0, -138)
+const GLADE_CENTER := Vector3(-217.0, 0, -249.0)
 const GLADE_RADIUS := 14.0
 
 ## Clearance radius (m) each kind keeps from other spawns and from decorative scenery.
@@ -36,9 +36,9 @@ const TIER_COUNTS := {
 }
 ## Valley regions in different biomes: [centre, radius].
 const SPRINKLE_REGIONS := [
-	[Vector3(-85, 0, -105), 55.0], [Vector3(105, 0, 95), 45.0], [Vector3(-120, 0, 115), 50.0], [Vector3(110, 0, -95), 50.0],
-	[Vector3(20, 0, -140), 35.0], [Vector3(-150, 0, -10), 30.0], [Vector3(0, 0, 115), 35.0], [Vector3(140, 0, 10), 30.0],
-	[Vector3(-60, 0, 60), 30.0], [Vector3(60, 0, -60), 30.0], [Vector3(-40, 0, -40), 25.0], [Vector3(60, 0, 40), 25.0],
+	[Vector3(-161.5, 0, -199.5), 82.5], [Vector3(201.7, 0, 182.5), 67.5], [Vector3(-238.1, 0, 228.2), 75.0], [Vector3(212.5, 0, -183.5), 75.0],
+	[Vector3(38.4, 0, -268.9), 52.5], [Vector3(-291.9, 0, -19.5), 45.0], [Vector3(0.0, 0, 209.5), 52.5], [Vector3(268.4, 0, 19.2), 45.0],
+	[Vector3(-98.0, 0, 98.0), 45.0], [Vector3(98.0, 0, -98.0), 45.0], [Vector3(-51.0, 0, -51.0), 37.5], [Vector3(90.5, 0, 60.3), 37.5],
 ]
 var gen: TerrainGen
 var points := {}                 # kind -> Array[Vector3]
@@ -136,7 +136,7 @@ func _scatter(kind: String, count: int, center: Vector3, rmin: float, rmax: floa
 ## Land suitable for a gatherable or decoration: inside the valley, dry, not steep,
 ## not in the village / plots / on a path.
 func land_ok(x: float, z: float, min_normal_y: float = 0.85) -> bool:
-	if absf(x) > 178.0 or absf(z) > 178.0:
+	if absf(x) > 388.0 or absf(z) > 388.0:
 		return false
 	if Vector2(x - Layout.VILLAGE.x, z - Layout.VILLAGE.z).length() < TerrainGen.VILLAGE_FLAT + 6.0:
 		return false
@@ -188,7 +188,7 @@ func _fish_river(count: int) -> void:
 		var p := a.lerp(b, t)
 		var nrm := (b - a).normalized().orthogonal()
 		p += nrm * _rng.randf_range(-3.0, 3.0)
-		if absf(p.x) > 170.0 or absf(p.y) > 170.0:
+		if absf(p.x) > 380.0 or absf(p.y) > 380.0:
 			continue
 		if Vector2(p.x - Layout.LAKE.center.x, p.y - Layout.LAKE.center.z).length() < Layout.LAKE.radius * 1.5:
 			continue

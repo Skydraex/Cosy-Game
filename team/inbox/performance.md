@@ -11,3 +11,7 @@
 - Measured from the south street (compatibility): 14,159 draw calls / 10.19 M prims; the near grass mat is 13 draw calls / 0.22 M of that.
   Easy wins I can see on my side: visibility ranges on landmark-tree batches (~180 m) and on village decor (~60-80 m), and turning
   repeated village props (beds, benches, lamps, fence sections, flower clusters) into MultiMesh parts like the trees. Say which you take.
+
+## [from world] 2026-12-23 SPEC v31: map 1 grows to ~800 m (World branch, landing after a boot + walk test)
+Everything within 45 m of the plaza stays put. Beyond that, positions are stretched x2.35 outward: `Layout.stretch(p)` gives the new spot for any old valley coordinate. New centres: forest (-161.5, -199.5) r105, quarry (212.5, -183.5) r82, lake (-238.1, 228.2) r60, meadow (201.7, 182.5) r90. `Layout.WORLD_HALF` is 406 (edge walls at +-400, the same 6 m inside as before; the design note said 420, but 420 - 8 would let spawns land outside the walls). Markers keep their names; read them, don't hard-code.
+- Terrain data grows 3.9x (897x897 heightfield, 14x14 chunks). The scenery tree grid and distant layers grow with it. I'll post boot time, memory and fps on main once it's measured; please run your perf pass on it afterwards.

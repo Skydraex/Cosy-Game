@@ -200,9 +200,9 @@ func _build_markers() -> void:
 	var bridge := scenery.get_node_or_null("Bridge") as Node3D
 	if bridge:
 		_markers["river_bridge"] = bridge.to_global(Vector3(0, 1.8, 7.0))
-	_m("lake_shore_west", -96, 84)
-	_m("lake_shore_east", -82, 112)
-	_m("lake_shore_south", -118, 160)
+	_m("lake_shore_west", -202.1, 181.7)
+	_m("lake_shore_east", -181.1, 223.7)
+	_m("lake_shore_south", -235.1, 295.7)
 	var paths := TerrainGen.PATHS
 	var fp: Array = paths["forest"]
 	_m("forest_gate", fp[fp.size() - 2].x, fp[fp.size() - 2].y)
@@ -229,7 +229,7 @@ func _build_markers() -> void:
 		var c: Vector3 = Layout.PLOTS[i]
 		_m("plot_%d_centre" % i, c.x, c.z)
 	# event spots (Events team)
-	_m("starfall_field", 88, 112)
+	_m("starfall_field", 176.2, 208.0)
 	for k in WorldFeatures.CLEARINGS:
 		var cc: Vector2 = WorldFeatures.CLEARINGS[k][0]
 		_m(k, cc.x, cc.y)
@@ -258,8 +258,8 @@ func nearest_land(pos: Vector3, max_radius := 60.0) -> Vector3:
 		var steps := maxi(1, int(TAU * r / 1.5))
 		for i in steps:
 			var a := TAU * i / steps
-			var x := clampf(pos.x + cos(a) * r, -194.0, 194.0)
-			var z := clampf(pos.z + sin(a) * r, -194.0, 194.0)
+			var x := clampf(pos.x + cos(a) * r, -396.0, 396.0)
+			var z := clampf(pos.z + sin(a) * r, -396.0, 396.0)
 			var h := gen.height_at(x, z)
 			if h > Layout.WATER_Y + 0.25 and gen.normal_at(x, z).y > 0.75:
 				return Vector3(x, h, z)
@@ -515,7 +515,7 @@ func _build_navigation() -> void:
 	nm.geometry_source_group_name = &"world_nav_source"
 
 	nm.geometry_collision_mask = 1
-	nm.filter_baking_aabb = AABB(Vector3(-178, -6, -178), Vector3(356, 50, 356))
+	nm.filter_baking_aabb = AABB(Vector3(-130, -6, -130), Vector3(260, 50, 260))   # v31: villagers live in the village; baking 800 m would take minutes
 	nav.navigation_mesh = nm
 	add_child(nav)
 	add_to_group("world_nav_source")
@@ -540,7 +540,7 @@ func _build_edge_walls() -> void:
 	var body := StaticBody3D.new()
 	body.name = "EdgeWalls"
 	add_child(body)
-	var lim := 194.0
+	var lim := 400.0
 	for i in 4:
 		var shape := BoxShape3D.new()
 		var cs := CollisionShape3D.new()

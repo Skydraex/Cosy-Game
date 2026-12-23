@@ -46,7 +46,7 @@ func build(p_gen: TerrainGen) -> void:
 	_disturb.resize(MAX_DISTURB)
 	material.set_shader_parameter("disturb", _disturb)
 	# bounds: lake + river corridor, then each pond
-	_build_area(Vector2(-180, 60), Vector2(204, 204))
+	_build_area(Vector2(-400, 120), Vector2(448, 448))     # SPEC v31 (World): lake + river on the 800 m map
 	for pd in WorldFeatures.PONDS:
 		var c: Vector2 = pd[0]
 		var r: float = pd[1] * 1.4 + 4.0

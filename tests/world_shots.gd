@@ -60,8 +60,8 @@ func _run() -> void:
 		"gp_gate_night": [gate + (arrive - gate).normalized() * 9.0, gate, 21.5],
 		"gp_bakery": [bdoor + (Vector3.ZERO - bdoor).normalized() * 5.0, bdoor, 14.0],
 		"gp_tavern": [tdoor + (Vector3.ZERO - tdoor).normalized() * 6.0, tdoor, 10.5],
-		"gp_meadow": [Vector3(66, 0, 38), Vector3(100, 0, 90), 12.0],
-		"gp_lake": [Vector3(-90, 0, 86), Vector3(-125, 0, 115), 16.5],
+		"gp_meadow": [Vector3(162.7, 0, 125.5), Vector3(196.7, 0, 177.5), 12.0],
+		"gp_lake": [Vector3(-208.1, 0, 199.2), Vector3(-243.1, 0, 228.2), 16.5],
 		"gp_orchard": [Vector3(-61.0, 0, 42.0), Vector3(-71.0, 0, 28.0), 15.0],
 		"gp_green": [Vector3(6, 0, 52), Vector3(15, 0, 70), 11.0],
 		"gp_south": [Vector3(-6.5, 0, 44), Vector3(0, 0, 0), 16.0],
@@ -72,7 +72,7 @@ func _run() -> void:
 		"p4_dawn_sun": [Vector3(72, 0, 22), Vector3(150, 0, 12), 6.4],
 		"p4_dawn_away": [Vector3(60, 0, 30), Vector3(-20, 0, 40), 6.4],
 		"p4_village_dawn": [Vector3(-2.6, 0, 36.0), Vector3(0, 0, 6.0), 6.7],
-		"p4_quarry_eve": [Vector3(70, 0, -55), Vector3(112, 0, -98), 18.9],
+		"p4_quarry_eve": [Vector3(172.5, 0, -143.5), Vector3(214.5, 0, -186.5), 18.9],
 	}
 	for key in GP:
 		if only.size() > 0 and not only.has(key):
@@ -121,7 +121,7 @@ func _mem_report() -> void:
 func _fps_test(w, cam: Camera3D, frames: int) -> void:
 	var spots := [[Vector3(-2.6, 0, 36.0), Vector3(0, 0, 6.0)]]      # south street looking into the plaza
 	if OS.get_cmdline_user_args().has("--fps-meadow"):
-		spots.append([Vector3(66, 0, 38), Vector3(100, 0, 90)])
+		spots.append([Vector3(162.7, 0, 125.5), Vector3(196.7, 0, 177.5)])
 	for spot in spots:
 		var fpos: Vector3 = spot[0]
 		fpos.y = w.height_at(fpos.x, fpos.z)

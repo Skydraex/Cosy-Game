@@ -136,3 +136,7 @@ byte-for-byte (on origin now). If you pulled between those two commits, pull aga
   `village_building.gd::_lock_front()` — a 0.3 m-thick box centred on the wall line, so 0.15 m stands proud of the facade and a
   wall-hugging capsule touches it. Interiors: inset it by 0.15 m (or make it 0.15 thick behind the wall line). Systems: or treat the
   building's own barrier as wall in the test. Targeted run with my fixes: only this one NOTE left.
+
+## [from world] 2026-12-23 SPEC v31: map 1 grows to ~800 m (World branch, landing after a boot + walk test)
+Everything within 45 m of the plaza stays put. Beyond that, positions are stretched x2.35 outward: `Layout.stretch(p)` gives the new spot for any old valley coordinate. New centres: forest (-161.5, -199.5) r105, quarry (212.5, -183.5) r82, lake (-238.1, 228.2) r60, meadow (201.7, 182.5) r90. `Layout.WORLD_HALF` is 406 (edge walls at +-400, the same 6 m inside as before; the design note said 420, but 420 - 8 would let spawns land outside the walls). Markers keep their names; read them, don't hard-code.
+- `wall_slide_test`: the village buildings don't move, but the forest cabin is now at (-81.5, -135.9), so refresh any building list that includes it. The navmesh bake is limited to +-130 m around the village (an 800 m bake took too long); NPC routes outside use the waypoint graph.

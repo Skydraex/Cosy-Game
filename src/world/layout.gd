@@ -3,7 +3,7 @@ extends RefCounted
 ## Shared world layout. EVERY team reads positions from here so the pieces line up.
 ## Units: metres. +X east, -Z north, Y up. Flat play areas sit at y = 0.
 
-const WORLD_HALF := 200.0               # playable terrain spans -200..200 on X and Z
+const WORLD_HALF := 406.0               # SPEC v31: map 1 is ~800 m; edge walls at +-400 (6 m inside, as before), terrain to +-448
 const WATER_Y := -1.2                   # lake/river surface height
 const SEED := 20261220
 
@@ -29,12 +29,13 @@ const LEGACY_PLOTS := [                  # where the four shared plots used to b
 	Vector3(15, 0, 70),
 ]
 
+# Biomes (centre, radius). SPEC v31: centres stretched x2.35 beyond 45 m from the village (Layout.stretch), radii x1.5.
 # Biomes (centre, radius). World team shapes terrain + scenery, and returns spawn points here.
-const FOREST := {"center": Vector3(-85, 0, -105), "radius": 70.0}   # dense trees, bushes, mushrooms
-const QUARRY := {"center": Vector3(110, 0, -95), "radius": 55.0}    # hills, rocks, ore
-const LAKE := {"center": Vector3(-120, 0, 115), "radius": 42.0}     # fishing
-const MEADOW := {"center": Vector3(105, 0, 95), "radius": 60.0}     # flowers, bugs, berries
-const RIVER := [Vector3(-120, 0, 115), Vector3(-40, 0, 140), Vector3(60, 0, 150), Vector3(200, 0, 175)]  # polyline
+const FOREST := {"center": Vector3(-161.5, 0, -199.5), "radius": 105.0}   # dense trees, bushes, mushrooms
+const QUARRY := {"center": Vector3(212.5, 0, -183.5), "radius": 82.0}    # hills, rocks, ore
+const LAKE := {"center": Vector3(-238.1, 0, 228.2), "radius": 60.0}     # fishing
+const MEADOW := {"center": Vector3(201.7, 0, 182.5), "radius": 90.0}     # flowers, bugs, berries
+const RIVER := [Vector3(-238.1, 0, 228.2), Vector3(-77.3, 0, 270.6), Vector3(118.4, 0, 296.1), Vector3(470, 0, 380)]  # polyline
 
 static func plot_rect(id: int) -> Rect2:
 	var c := plot_center(id)
@@ -89,3 +90,12 @@ static func home_cell_at(pos: Vector3) -> int:
 ## Centre of a plot (= its home instance).
 static func plot_center(id: int) -> Vector3:
 	return home_center(id)
+
+## SPEC v31 resize helper: where a v0.2 coordinate lands on the 800 m map (unchanged within 45 m of the village, stretched
+## x2.35 beyond). Other teams with hard-coded valley positions from before 23 Dec can pass them through this.
+static func stretch(p: Vector3) -> Vector3:
+	var r := Vector2(p.x, p.z).length()
+	if r <= 45.0:
+		return p
+	var f := (45.0 + (r - 45.0) * 2.35) / r
+	return Vector3(p.x * f, p.y, p.z * f)
