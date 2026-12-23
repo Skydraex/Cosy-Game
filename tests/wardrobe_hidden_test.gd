@@ -22,6 +22,9 @@ func _init() -> void:
 		if not Wardrobe.path_for(cat, id, "slim").ends_with("/" + String(k).split("/")[1] + ".glb"):
 			print("HIDDEN FAIL show_hidden does not show ", id); fails += 1
 		Wardrobe.show_hidden = false
+		var ap := CharacterModel.sanitize({cat if cat != "bottom" else "legs": id})
+		if String(ap.get(cat if cat != "bottom" else "legs", "")) != id:
+			print("HIDDEN FAIL a saved look loses ", id, " (got ", ap.get(cat), ")"); fails += 1
 		print("HIDDEN ", k, " -> ", fb)
 	print("HIDDEN ok" if fails == 0 else "HIDDEN FAIL")
 	quit(1 if fails else 0)

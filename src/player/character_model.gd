@@ -338,6 +338,8 @@ static func sanitize(d: Dictionary, allow_child := false) -> Dictionary:
 			v = HAIR_KIT_PREFIX + String(HAIR_KIT_ALIAS[v])      # hairkit: retired v2/hair id -> closest kit style
 		if v is String and _option_exists(cat, v):
 			out[cat.id] = v
+		elif v is String and Wardrobe.data().get("hidden", {}).has(Wardrobe.slot(cat.id) + "/" + Wardrobe.key(v)):
+			out[cat.id] = v          # wardrobe: hidden while it is redesigned - kept in the save, drawn as its fallback
 		elif not out.has(cat.id) and not (cat.options as Array).is_empty():
 			out[cat.id] = cat.options[0].id
 	for c in opts.colors:

@@ -1,0 +1,68 @@
+[
+ {
+  "tag": "slim_m_cloak",
+  "creator": true,
+  "body": "slim_m",
+  "top": "ca_hooded_cloak",
+  "top_color": "#6f7d5c",
+  "top_color2": "#e6dcc6",
+  "legs": "ca_trousers",
+  "legs_color": "#5a4a3a",
+  "hair": "ca_hk_swept_undercut"
+ },
+ {
+  "tag": "sturdy_m_cloak",
+  "creator": true,
+  "body": "sturdy_m",
+  "top": "ca_hooded_cloak",
+  "top_color": "#6f7d5c",
+  "top_color2": "#e6dcc6",
+  "legs": "ca_trousers",
+  "legs_color": "#5a4a3a",
+  "hair": "ca_hk_curly_crop"
+ },
+ {
+  "tag": "elder_m_cloak",
+  "creator": true,
+  "body": "elder_m",
+  "top": "ca_hooded_cloak",
+  "top_color": "#6f7d5c",
+  "top_color2": "#e6dcc6",
+  "legs": "ca_trousers",
+  "legs_color": "#5a4a3a",
+  "hair": "ca_hk_curly_crop"
+ },
+ {
+  "tag": "slim_cloak",
+  "creator": true,
+  "body": "slim",
+  "top": "ca_hooded_cloak",
+  "top_color": "#6f7d5c",
+  "top_color2": "#e6dcc6",
+  "legs": "ca_trousers",
+  "legs_color": "#5a4a3a",
+  "hair": "ca_hk_side_part"
+ },
+ {
+  "tag": "sturdy_cloak",
+  "creator": true,
+  "body": "sturdy",
+  "top": "ca_hooded_cloak",
+  "top_color": "#6f7d5c",
+  "top_color2": "#e6dcc6",
+  "legs": "ca_trousers",
+  "legs_color": "#5a4a3a",
+  "hair": "ca_hk_side_part"
+ },
+ {
+  "tag": "elder_cloak",
+  "creator": true,
+  "body": "elder",
+  "top": "ca_hooded_cloak",
+  "top_color": "#6f7d5c",
+  "top_color2": "#e6dcc6",
+  "legs": "ca_trousers",
+  "legs_color": "#5a4a3a",
+  "hair": "ca_hk_side_part"
+ }
+]
