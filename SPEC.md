@@ -488,3 +488,9 @@ The village's services move from outdoor stations/signposts into buildings the p
 - **Hunting (later) is lenient.** A shot that lands within a leniency zone around the animal (near miss) still makes that player a contributor. If anyone kills the animal, every contributor gets loot.
 - **Loot is individual by default.** Every contributor in a node's shared harvest window (SPEC v5) gets their OWN independent loot roll. Non-party players never get copies of each other's drops.
 - **Party loot is duplicated, not split.** In a party, whatever one member's roll yields, every party member present (within range or contributing) receives the identical items too, rare materials included. Nothing is ever halved.
+
+## Backlog idea (23 Dec 2026, owner): ice-skating rink social hub, not scheduled yet
+- An ice-skating rink as one of several social hubs. Players skate together (skate movement with glide, turns and simple tricks), sit around the rink, chat, and share drinks. A rink-side stall sells a special recipe or drink.
+- Cozy lighting (lanterns, string lights, benches, fire pits), with music and ambience.
+- Ties in naturally with the real-calendar winter season (SPEC v17), though the rink can be open all year.
+- It's one of MANY social hubs. Plan the list later (tavern, rink, …).
