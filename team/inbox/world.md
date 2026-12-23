@@ -664,3 +664,14 @@ The 86 % box left ~0.5-0.7 m of every wall walkable-into (florist.glb's greenhou
 and stood off the real wall elsewhere. Falls back to the old box when a model has no triangles. Your commit e8a3a06/ada7b52 already
 carried my 5-line hunk in `_building()`; building_collision.gd is on main now (97eedd1), sorry for the window where it was missing.
 Please keep it for the new lane cottages too (they go through `_place_plan` -> `_building`). Test: tests/wall_slide_test.tscn.
+
+## [from mounts] 2026-12-23 Mount scale study: map 1 needs to be ~2× wider, village ~1.6× span (design only; full numbers in team/design/MOUNTS_SCALE.md)
+Today: playable 388 m square (walls ±194) = 81 s jog edge to edge, village→biome 28–34 s jog, village core 80 m (17 s jog), plaza 32 m, streets 9 m, roads 3.8 m.
+SPEC v28 targets: 3–4 min edge to edge on foot, ~half mounted, 30–45 s to cross the village on foot. Proposal (your call on how/when):
+1. **Map 1 → 800 × 800 m playable**: `Layout.WORLD_HALF` 200→420, edge walls 194→400, `TerrainGen.EXTENT` 224→440. Biome centres ×2.1 from the village, biome radii ×1.5; roads end 290–340 m out. Road length edge to edge ≈ 960 m = 3 m 20 s jog, 1 m 40 s mounted canter (9.6 m/s). Fill the new ground: a small POI every 100–150 m of road (~10–12 new), plus travel landscape. Height grid 449²→881² at 1 m: consider 2 m cells away from the village/roads (with Perf).
+2. **Village gate to gate ≈ 190–210 m** (42 s jog): `VILLAGE_FLAT` 48→80, `VILLAGE_BLEND` 20→28, lane ends 45→~90 m, `_slot_ok` max centre radius 62→95, a cross-lane/green every 35–45 m, gate arches at r≈95–100 on the south and west streets (these mark the end of the mount "village gait" zone).
+3. **Plaza** `PLAZA_R` 16→19 (keep it enclosed; fronts at 19.5–20 m). **Main carriage streets 9→12 m facade to facade** (6 m cobbled roadway + 1.5 m walk strips with lamps/planters each side). Alleys stay 6–8 m.
+4. **Roads** `PATH_HALF_WIDTH` 1.9→2.4 (4.8 m paved) on the five main roads, for the two-seat co-op cart (2.0 m wide, 4.5 m turn radius).
+5. Reserve a **35 × 25 m flat Stables pad** at the village edge (suggest meadow-lane side by the windmill, r≈60–75 m): base-mount ceremony site and home for collected mounts.
+6. Mount-ready rules (SPEC v20, mostly already true): main routes ≤17°, short banks ≤19°, every stair with a ≤20° ramp beside it, ridden arches ≥3.2 m clear, gates/bridges ≥3.0 m wide, 2 m clear apron at every door (riders auto-dismount before doors).
+No code changed by me. Questions to team/inbox/producer.md or here.
