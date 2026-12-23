@@ -261,64 +261,139 @@ def leaf_rustle(v=0):
 
 
 # ====================================================================== footsteps
-def step(surface="grass", v=0):
-    if surface == "grass":
-        dur = 0.22
-        out = dsp.mix_at(np.zeros(secs(dur)), thump(95, 60, 0.07, 0.35), 0)
-        sw = dsp.bp(dsp.pink(0.16), 1800, 6500) * dsp.env_ad(0.16, 0.012, 4) * 0.5
-        out = dsp.mix_at(out, sw, U(0, 0.01))
-        out = dsp.mix_at(out, grains(0.15, 160, 2000, 7500, 0.7, 0.002, 3), 0.005)
-        return dsp.lp(out, 7000)
-    if surface == "dirt":
-        dur = 0.22
-        out = dsp.mix_at(np.zeros(secs(dur)), thump(105, 55, 0.09, 0.6), 0)
-        out = dsp.mix_at(out, dsp.bp(dsp.pink(0.12), 500, 2500) * dsp.env_ad(0.12, 0.004, 5) * 0.45, 0)
-        out = dsp.mix_at(out, grains(0.14, 130, 900, 5000, 0.6, 0.0025, 3.5), 0.01)
-        return dsp.lp(out, 6000)
-    if surface == "stone":
-        dur = 0.25
-        out = dsp.mix_at(np.zeros(secs(dur)), click(0.004, 1500, 6500, 0.5), 0)
-        out = dsp.mix_at(out, dsp.modal([U(700, 900), U(1300, 1700), U(2200, 2800)], [0.018, 0.012, 0.008], [1, 0.6, 0.3], 0.1) * 0.5, 0)
-        out = dsp.mix_at(out, thump(120, 70, 0.06, 0.4), 0)
-        out = dsp.mix_at(out, dsp.bp(dsp.pink(0.1), 2500, 7000) * dsp.env_ad(0.1, 0.01, 6) * 0.18, 0.03)  # scuff
-        return space(dsp.lp(out, 7000), 0.1, 0.5)
-    if surface == "wood":
-        dur = 0.3
-        out = dsp.mix_at(np.zeros(secs(dur)), wood_body(U(130, 170), 0.3, 1.2, 6, 1.0) * 0.6, 0)
-        out = dsp.mix_at(out, thump(110, 70, 0.08, 0.45), 0)
-        out = dsp.mix_at(out, click(0.003, 1200, 5000, 0.25), 0)
-        if v % 2 == 1:
-            out = dsp.mix_at(out, creak(0.18, U(160, 200), 140, 0.5, 0.07, (700, 1400, 2600)), 0.02)
-        return space(dsp.lp(out, 6000), 0.08, 0.5)
-    if surface == "sand":
-        dur = 0.22
-        out = dsp.mix_at(np.zeros(secs(dur)), thump(90, 55, 0.07, 0.3), 0)
-        out = dsp.mix_at(out, dsp.bp(dsp.white(0.18), 2500, 8000) * dsp.env_ad(0.18, 0.02, 3) * 0.35, 0)
-        out = dsp.mix_at(out, grains(0.17, 300, 3000, 9000, 0.4, 0.0015, 2), 0)
-        return dsp.lp(out, 8500)
-    if surface == "water":
-        dur = 0.35
-        out = dsp.mix_at(np.zeros(secs(dur)), dsp.bp(dsp.pink(0.3), 500, 4000) * dsp.env_ad(0.3, 0.01, 4) * 0.6, 0)
-        for _ in range(4):
-            out = dsp.mix_at(out, bubble(U(500, 1400), U(0.02, 0.05), U(0.2, 0.5)), U(0.02, 0.15))
-        out = dsp.mix_at(out, thump(80, 50, 0.08, 0.3), 0)
-        return dsp.lp(out, 6000)
-    raise ValueError(surface)
+# v0.2.2 (P39 "footsteps too harsh, thudding"): soft heel-toe scuffs instead of sine thumps + clicks.
+#  - no sub/low thump at all; every set is high-passed (hard surfaces 170-190 Hz, soft ones 120-150 Hz)
+#  - rounded attacks (4-15 ms raised-cosine) instead of 0.5 ms clicks -> low crest factor, no "tick"
+#  - heel then toe/scuff 55-95 ms later (walk) or 30-50 ms (run), toe quieter, so a step reads as a roll
+#  - 6 walk + 6 run variants per surface; run = tighter roll, a touch brighter, same softness
+STEP_SURFACES = ("grass", "dirt", "stone", "wood", "sand", "water", "rug")
+
+
+def soft_env(dur, a=0.006, curve=5.0):
+    """Raised-cosine attack (no click) then exponential decay to zero at dur."""
+    n = secs(dur)
+    na = max(2, min(n - 1, secs(a)))
+    e = np.empty(n)
+    e[:na] = 0.5 - 0.5 * np.cos(np.linspace(0, np.pi, na))
+    r = n - na
+    e[na:] = np.exp(-curve * np.linspace(0, 1, r)) * np.linspace(1, 0, r) ** 0.5
+    return e
+
+
+def burst(dur, lo, hi, a=0.006, curve=5.0, kind="pink", amp=1.0):
+    x = dsp.pink(dur) if kind == "pink" else dsp.white(dur)
+    return dsp.bp(x, lo, hi) * soft_env(dur, a, curve) * amp
+
+
+def soft_grains(dur, rate, lo, hi, amp=1.0, a=0.0012):
+    """Sparse grit/leaf/sand crackles with rounded (not clicky) grains."""
+    n = secs(dur)
+    x = np.zeros(n)
+    for t0 in np.sort(dsp.rng.uniform(0, dur * 0.85, max(1, int(rate * dur)))):
+        gl = U(0.004, 0.009)
+        g = dsp.white(gl) * soft_env(gl, a, 6) * U(0.25, 1.0)
+        i = secs(t0)
+        x[i:i + len(g)] += g[:n - i]
+    return dsp.bp(x, lo, hi) * np.exp(-3.0 * np.linspace(0, 1, n)) * amp
+
+
+def soften(x, over_db=3.0, ratio=5.0, rel=0.03):
+    """Transient softener: look-ahead peak-hold envelope; everything more than over_db above the sound's own
+    30 ms RMS body is compressed (ratio:1) with smooth gain, so heel strikes keep their shape but lose the
+    spiky 'tick' that makes steps fatiguing."""
+    from scipy.ndimage import maximum_filter1d
+    env = maximum_filter1d(np.abs(x), secs(0.004))           # centred -> 2 ms look-ahead
+    k = np.exp(-1.0 / (rel * SR))
+    env = dsp.signal.lfilter([1 - k], [1, -k], env)           # smooth release
+    env = np.maximum(env, maximum_filter1d(np.abs(x), secs(0.002)))
+    w = secs(0.03)
+    body = np.sqrt(np.max(np.convolve(x ** 2, np.ones(w) / w, mode="same")) + 1e-12)
+    thr = body * 10 ** (over_db / 20)
+    g = np.maximum(env / thr, 1.0) ** (1.0 / ratio - 1.0)
+    g = np.convolve(g, np.hanning(secs(0.003)) / np.hanning(secs(0.003)).sum(), mode="same")
+    return x * g
+
+
+def step(surface="grass", v=0, run=False):
+    gap = U(0.03, 0.045) if run else U(0.06, 0.09)       # heel -> toe roll
+    toe = U(0.45, 0.65) if not run else U(0.6, 0.8)        # toe level relative to the heel
+    bright = 1.25 if run else 1.0
+    dur = 0.32
+    out = np.zeros(secs(dur))
+    if surface == "stone":       # village cobbles / tiles / stone steps: soft leather tap + light grit scuff
+        heel = burst(0.06, 350, 2600 * bright, U(0.004, 0.006), 7.0)
+        tock = dsp.modal([U(650, 800), U(1150, 1450)], [0.012, 0.008], [1.0, 0.45], 0.05) * soft_env(0.05, 0.003, 4)
+        heel = dsp.add(heel, dsp.lp(tock, 2500) * 0.35)
+        scuff = dsp.add(burst(0.08, 1200, 5200 * bright, U(0.008, 0.012), 5.0, amp=0.32), soft_grains(0.07, 120, 2500, 7000, 0.10))
+        out = dsp.mix_at(out, heel, 0)
+        out = dsp.mix_at(out, burst(0.05, 400, 2200, 0.005, 7.0, amp=toe * 0.7), gap)
+        out = dsp.mix_at(out, scuff, gap * 0.6)
+        out = space(out, 0.05, 0.35, 0.7)
+        hp_fc, lp_fc = 190, 5500 * bright
+    elif surface == "dirt":      # packed earth path: muffled crunch
+        heel = dsp.add(burst(0.07, 250, 1800, U(0.006, 0.009), 6.0), soft_grains(0.08, 140, 900, 3800, 0.25))
+        toe_s = dsp.add(burst(0.07, 600, 3200 * bright, 0.009, 5.0, amp=toe * 0.6), soft_grains(0.07, 120, 1200, 4500, 0.18))
+        out = dsp.mix_at(out, heel, 0)
+        out = dsp.mix_at(out, toe_s, gap)
+        hp_fc, lp_fc = 150, 5000 * bright
+    elif surface == "grass":     # soft swish, no impact
+        heel = dsp.add(burst(0.11, 900, 4200 * bright, U(0.010, 0.015), 4.0), soft_grains(0.10, 170, 1800, 6500, 0.22))
+        toe_s = dsp.add(burst(0.10, 1400, 5500 * bright, 0.012, 4.0, amp=toe * 0.7), soft_grains(0.08, 140, 2200, 7000, 0.18))
+        out = dsp.mix_at(out, heel, 0)
+        out = dsp.mix_at(out, toe_s, gap * 1.1)
+        hp_fc, lp_fc = 140, 6500 * bright
+    elif surface == "wood":      # interior floorboards: gentle hollow tap, a little creak now and then
+        f0 = U(260, 330)
+        body = dsp.modal([f0, f0 * 1.9, f0 * 3.1, f0 * 4.6], [0.035, 0.022, 0.014, 0.009], [1.0, 0.5, 0.25, 0.1], 0.1)
+        heel = dsp.add(body * soft_env(0.1, U(0.004, 0.006), 3.5) * 0.55, burst(0.05, 500, 2500, 0.005, 6.0, amp=0.35))
+        toe_s = dsp.add(dsp.modal([f0 * 1.15, f0 * 2.2], [0.02, 0.012], [1.0, 0.4], 0.06) * soft_env(0.06, 0.004, 4) * 0.35 * toe,
+                        burst(0.05, 900, 3500 * bright, 0.007, 6.0, amp=0.22 * toe))
+        out = dsp.mix_at(out, heel, 0)
+        out = dsp.mix_at(out, toe_s, gap)
+        if v % 3 == 1 and not run:
+            out = dsp.mix_at(out, creak(0.16, U(150, 190), 130, 0.45, 0.06, (600, 1200, 2300)) * 0.5, 0.04)
+        out = space(out, 0.06, 0.3, 0.75)
+        hp_fc, lp_fc = 170, 4200 * bright
+    elif surface == "sand":      # soft shhh with fine grains
+        heel = dsp.add(burst(0.13, 1500, 6000 * bright, U(0.012, 0.018), 3.5, "white", 0.8), soft_grains(0.12, 300, 3000, 8000, 0.18))
+        toe_s = burst(0.10, 2000, 7000 * bright, 0.012, 4.0, "white", toe * 0.55)
+        out = dsp.mix_at(out, heel, 0)
+        out = dsp.mix_at(out, toe_s, gap * 1.2)
+        hp_fc, lp_fc = 200, 7500
+    elif surface == "water":     # shallow water: small slosh + a couple of bubbles
+        out = dsp.mix_at(out, burst(0.22, 350, 2600 * bright, U(0.010, 0.016), 3.5, amp=0.8), 0)
+        for _ in range(3):
+            b = bubble(U(500, 1200), 0.03, U(0.08, 0.2))
+            out = dsp.mix_at(out, b * soft_env(0.03, 0.004, 3)[:len(b)], U(0.03, 0.14))
+        out = dsp.mix_at(out, burst(0.12, 800, 3500, 0.01, 4.0, amp=toe * 0.4), gap * 1.3)
+        hp_fc, lp_fc = 150, 5500
+    elif surface == "rug":       # muffled cloth pat
+        heel = burst(0.06, 180, 1200, U(0.007, 0.010), 6.0)
+        toe_s = burst(0.05, 300, 1600, 0.008, 6.0, amp=toe * 0.6)
+        out = dsp.mix_at(out, heel, 0)
+        out = dsp.mix_at(out, toe_s, gap)
+        hp_fc, lp_fc = 120, 2000
+    else:
+        raise ValueError(surface)
+    out = dsp.hp(dsp.hp(out, hp_fc, 2), hp_fc, 2)    # 4th-order low cut: no thud
+    out = dsp.lp(out, lp_fc, 2)
+    return dsp.trim_tail(soften(out, 4.0 if run else 3.0), -60, 0.12)
 
 
 def jump(v=0):
-    w = whoosh(0.22, 400, 1800, 0.35, 0.9, 0.7)
-    cloth = dsp.bp(dsp.pink(0.15), 800, 3500) * dsp.env_ad(0.15, 0.01, 5) * 0.3
-    out = dsp.mix_at(w, cloth, 0)
-    out = dsp.mix_at(out, thump(90, 70, 0.05, 0.25), 0)
-    return dsp.lp(out, 6000)
+    # cloth flutter + a light push-off scuff (no thump)
+    w = whoosh(0.2, 500, 1800, 0.35, 0.9, 0.45)
+    out = dsp.mix_at(w, burst(0.06, 600, 3000, 0.006, 6.0, amp=0.35), 0)
+    return dsp.lp(dsp.hp(dsp.hp(out, 160), 160), 5500)
 
 
 def land(v=0):
-    out = thump(85, 40, 0.22, 0.9)
-    out = dsp.mix_at(out, dsp.bp(dsp.pink(0.25), 900, 5000) * dsp.env_ad(0.25, 0.005, 5) * 0.35, 0)
-    out = dsp.mix_at(out, grains(0.2, 140, 1500, 6500, 0.45, 0.002, 3), 0.01)
-    return dsp.lp(out, 6500)
+    # both feet: two soft scuffs a few ms apart, no sub thump
+    out = np.zeros(secs(0.3))
+    out = dsp.mix_at(out, dsp.add(burst(0.09, 300, 2400, U(0.006, 0.009), 5.0), soft_grains(0.1, 140, 1200, 5000, 0.2)), 0)
+    out = dsp.mix_at(out, burst(0.08, 400, 2800, 0.008, 5.0, amp=0.7), U(0.02, 0.035))
+    out = dsp.mix_at(out, burst(0.12, 900, 4000, 0.02, 4.0, amp=0.25), 0.03)   # cloth settle
+    return dsp.trim_tail(soften(dsp.lp(dsp.hp(dsp.hp(out, 150), 150), 5000), 3.0), -60, 0.12)
 
 
 # ====================================================================== pickups, economy, jingles
@@ -1021,10 +1096,11 @@ for tier in ROCK_TIERS:
 reg("tree_fall", tree_fall, 2, "big")
 reg("rock_break", rock_break, 3, "impact")
 reg("leaf_rustle", leaf_rustle, 4, "soft")
-for s in ("grass", "dirt", "stone", "wood", "sand", "water"):
-    reg(f"step_{s}", (lambda s: lambda v: step(s, v))(s), 4, "step")
+for s in STEP_SURFACES:
+    reg(f"step_{s}", (lambda s: lambda v: step(s, v))(s), 6, "step")
+    reg(f"step_{s}_run", (lambda s: lambda v: step(s, v, True))(s), 6, "step_run")
 reg("jump", jump, 2, "step")
-reg("land", land, 2, "step")
+reg("land", land, 3, "step")
 reg("pickup", pickup, 3, "reward")
 reg("coin", coin, 3, "reward")
 reg("coins_many", coins_many, 1, "reward")
@@ -1099,11 +1175,22 @@ reg("bark", bark, 3, "critter")
 # Category -> (target short-term loudness dBFS-ish for volume_db calc, pitch variance, max_distance m, bus)
 CATS = {
     "impact": (-16, 0.05, 40, "SFX"), "big": (-15, 0.03, 80, "SFX"), "soft": (-24, 0.08, 20, "SFX"),
-    "step": (-25, 0.08, 18, "SFX"), "reward": (-19, 0.0, 25, "SFX"), "jingle": (-17, 0.0, 30, "SFX"),
-    "action": (-19, 0.05, 30, "SFX"), "action_soft": (-24, 0.03, 20, "SFX"), "ui": (-21, 0.03, 0, "UI"),
-    "ui_soft": (-28, 0.04, 0, "UI"), "critter": (-24, 0.07, 45, "SFX"), "critter_soft": (-28, 0.05, 20, "SFX"),
+    "step": (-26, 0.065, 16, "SFX"), "step_run": (-24.5, 0.065, 18, "SFX"), "reward": (-19, 0.0, 25, "SFX"), "jingle": (-17, 0.0, 30, "SFX"),
+    "action": (-19, 0.05, 30, "SFX"), "action_soft": (-24, 0.03, 20, "SFX"), "ui": (-23, 0.03, 0, "UI"),
+    "ui_soft": (-29, 0.04, 0, "UI"), "critter": (-24, 0.07, 45, "SFX"), "critter_soft": (-28, 0.05, 20, "SFX"),
     "voice": (-24, 0.0, 20, "SFX"),
 }
+
+# Extra per-sound trim (dB) on top of the category target: surfaces sit at natural relative levels
+# (cobbles/boards a touch more present than grass, sand, rugs) - P39.
+TRIM = {"grass": -1.5, "sand": -2.0, "rug": -3.5, "water": 0.0, "dirt": -0.5, "stone": 0.0, "wood": 0.0}
+# v0.2.2 harshness pass (P39 follow-up): per-sound trims for things that repeat a lot or stuck out.
+SFX_TRIM = {"eat": -4.0, "fish_jump": -4.0, "mine_iron": -1.5, "mine_stone": -1.0}
+# Per-category clean-up applied to every variant before levelling: (low-cut Hz, transient softener over-dB or 0).
+# Removes sub thumps from doors/planting/tilling and takes the spiky first millisecond off hits and clicks.
+POST = {"impact": (90, 9.0), "action": (110, 9.0), "action_soft": (110, 8.0), "ui": (150, 8.0), "ui_soft": (150, 8.0)}
+# Random volume spread (+- dB) applied per play by the director, per category.
+VRAND = {"step": 2.0, "step_run": 2.0}
 
 # Legacy / convenience aliases (Gameplay's old Sfx names and obvious synonyms)
 ALIASES = {
@@ -1111,7 +1198,8 @@ ALIASES = {
     "fishing_catch": "catch", "fishing_catch_rare": "catch_rare", "fishing_fail": "line_snap", "fishing_plop": "plop",
     "fishing_ui_click": "ui_click", "fishing_sparkle": "sparkle", "fishing_pool": "rare_pool", "fishing_jump": "fish_jump",
     "chop": "chop_birch", "chop_wood": "chop_birch", "mine": "mine_stone", "mine_copper_ore": "mine_copper",
-    "rustle": "leaf_rustle", "step": "step_grass", "level": "level_up", "fail": "ui_error", "error": "ui_error",
+    "rustle": "leaf_rustle", "step": "step_grass", "step_cobble": "step_stone", "step_tile": "step_stone",
+    "step_carpet": "step_rug", "step_floor": "step_wood", "level": "level_up", "fail": "ui_error", "error": "ui_error",
     "catch_fanfare": "catch", "bug_net": "net", "swoosh": "net", "water": "watering", "hammer": "build_hammer",
     "place": "build_pop", "build": "build_pop", "remove": "build_remove", "door": "door_open", "toast": "notify",
     "chop_log": "chop_birch", "chime": "notify", "event": "event_announce", "quest_done": "quest_complete",
@@ -1148,6 +1236,11 @@ def render(names_filter=None):
             x = np.asarray(fn(v), float)
             x = dsp.fade(x - np.mean(x[:64]) * 0, 0.0015, 0.015)
             x = dsp.hp(x, 35, 2)
+            if cat in POST:
+                lc, od = POST[cat]
+                x = dsp.hp(dsp.hp(x, lc, 2), lc, 2)
+                if od > 0:
+                    x = soften(x, od, 3.0, 0.05)
             outs.append(x)
         # match loudness within the set, then common peak normalise to -1 dBFS
         lv = [loudness_db(x) for x in outs]
@@ -1163,9 +1256,12 @@ def render(names_filter=None):
             dsp.write_ogg(os.path.join(OUT, fn_), x, 5)
             paths.append("res://assets/audio/sfx/" + fn_)
         target, pv, maxd, bus = CATS[cat]
-        vol = round(float(np.clip(target - loud, -30, 6)), 1)
+        trim = TRIM.get(name.removeprefix("step_").removesuffix("_run"), 0.0) if name.startswith("step_") else SFX_TRIM.get(name, 0.0)
+        vol = round(float(np.clip(target - loud + trim, -30, 6)), 1)
         bank[name] = {"paths": paths, "vol": vol, "pitch": pv, "maxd": maxd, "bus": bus, "cat": cat,
-                      "len": round(len(outs[0]) / SR, 2)}
+                      "len": round(max(len(x) for x in outs) / SR, 2)}
+        if cat in VRAND:
+            bank[name]["vrand"] = VRAND[cat]
         print(f"  {name:18s} x{nvar}  {cat:12s} loud {loud:6.1f}  vol {vol:+5.1f} dB  {len(outs[0]) / SR:.2f}s")
     return bank
 

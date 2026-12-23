@@ -6,7 +6,8 @@ extends RefCounted
 ##   Audio.play("chop_oak", global_position)       # positional one-shot (Vector3 or Node3D), random variant + pitch
 ##   Audio.play("coin")                             # 2D one-shot
 ##   Audio.play_ui("ui_click")                      # UI bus, never positional
-##   Audio.footstep("grass", pos)                   # surface: grass/dirt/stone/wood/sand/water, "" = auto-detect
+##   Audio.footstep("grass", pos)                   # surface: grass/dirt/stone/wood/sand/water/rug, "" = auto-detect
+##   FootstepTracker.attach(body, model, local, speed_fn)  # steps on the real foot plants (players, villagers)
 ##   Audio.stinger("level_up")                      # jingle that ducks the music
 ##   Audio.music("menu") / Audio.music_auto()       # explicit track or let the world pick by time + weather
 ##   Audio.emitter("fire", hearth_node)             # looping positional bed parented to a node
@@ -14,7 +15,12 @@ extends RefCounted
 ##   Audio.set_indoors(true)                        # muffles outdoor ambience, small-room reverb
 
 const Director := preload("res://src/audio/audio_director.gd")
-const SURFACES := ["grass", "dirt", "stone", "wood", "sand", "water"]
+const SURFACES := ["grass", "dirt", "stone", "wood", "sand", "water", "rug"]
+
+## Soft surface patches registered at runtime (rugs, mats): [{node: Node3D, r: float, s: String}].
+static var _patches: Array = []
+## Tests only: route footsteps to another bus (tests/audio_footstep_test records them on their own). "" = normal.
+static var step_bus := ""
 
 static func _d() -> AudioDirector:
 	return AudioDirector.get_instance()
@@ -57,23 +63,64 @@ static func sound_names() -> PackedStringArray:
 	return PackedStringArray(Director.Bank.SFX.keys())
 
 # ------------------------------------------------------------------ footsteps
-## surface: "grass" | "dirt" | "stone" | "wood" | "sand" | "water" ("" or "auto" = detect from the ground).
-## Aliases accepted: path/soil/farm -> dirt, cobble/rock/plaza -> stone, plank/floor/bridge/indoor -> wood.
-static func footstep(surface: String, pos: Vector3, volume_db := 0.0) -> void:
-	if not _ready_or_queue(func(): Audio.footstep(surface, pos, volume_db)):
+## surface: "grass" | "dirt" | "stone" | "wood" | "sand" | "water" | "rug" ("" or "auto" = detect from the ground).
+## Aliases accepted: path/soil/farm -> dirt, cobble/tile/rock/plaza/steps -> stone, plank/floor/bridge/indoor -> wood,
+## carpet/mat -> rug. run = the crisper run set (step_<s>_run) when it exists.
+## Players and villagers should not call this per stride: FootstepTracker plays it on the real foot plants.
+static func footstep(surface: String, pos: Vector3, volume_db := 0.0, run := false) -> void:
+	if not _ready_or_queue(func(): Audio.footstep(surface, pos, volume_db, run)):
 		return
 	var s := normalize_surface(surface)
 	if s == "":
 		s = detect_surface(pos)
-	_d().play("step_" + s, pos, volume_db)
+	_play_step(s, pos, volume_db, run)
+
+## Detects the surface, plays the step and returns the surface used (FootstepTracker, tests).
+static func footstep_auto(pos: Vector3, run := false, volume_db := 0.0) -> String:
+	var d := _d()
+	if d == null or not d.is_inside_tree():
+		return ""
+	var s := detect_surface(pos)
+	_play_step(s, pos, volume_db, run)
+	return s
+
+static func _play_step(s: String, pos: Vector3, volume_db: float, run: bool) -> void:
+	var n := "step_" + s + ("_run" if run else "")
+	if not _d().has_sound(n):
+		n = "step_" + s
+	_d().play(n, pos, volume_db, 1.0, step_bus)
+
+## Registers a soft patch (rug, mat) centred on `node` with radius `radius` m: steps inside it use `surface`.
+## The entry disappears when the node is freed. Interiors/Housing call this for rugs (they have no colliders).
+static func add_surface_patch(node: Node3D, radius: float, surface := "rug") -> void:
+	if node == null:
+		return
+	_patches.append({"node": node, "r": radius, "s": normalize_surface(surface)})
+
+static func _patch_at(pos: Vector3) -> String:
+	if _patches.is_empty():
+		return ""
+	var i := _patches.size() - 1
+	while i >= 0:
+		var e: Dictionary = _patches[i]
+		var nd = e.node
+		if not is_instance_valid(nd) or not (nd as Node3D).is_inside_tree():
+			_patches.remove_at(i)
+		else:
+			var c := (nd as Node3D).global_position
+			if absf(c.y - pos.y) < 0.6 and Vector2(c.x - pos.x, c.z - pos.z).length() < float(e.r):
+				return String(e.s)
+		i -= 1
+	return ""
 
 static func normalize_surface(surface: String) -> String:
 	var s := surface.to_lower()
 	match s:
 		"", "auto": return ""
-		"path", "soil", "farm", "mud", "earth", "tilled": return "dirt"
-		"cobble", "rock", "plaza", "brick", "cave": return "stone"
-		"plank", "floor", "bridge", "indoor", "pier", "dock": return "wood"
+		"path", "soil", "farm", "mud", "earth", "tilled", "gravel": return "dirt"
+		"cobble", "cobbles", "tile", "tiles", "rock", "plaza", "brick", "cave", "steps", "stairs", "stone_steps": return "stone"
+		"plank", "floor", "bridge", "indoor", "pier", "dock", "boards": return "wood"
+		"carpet", "mat", "cloth": return "rug"
 		"beach": return "sand"
 		"shallow", "puddle": return "water"
 	return s if s in SURFACES else "grass"
@@ -84,6 +131,9 @@ static func detect_surface(pos: Vector3) -> String:
 	var d := _d()
 	if d == null or not d.is_inside_tree():
 		return "grass"
+	var patch := _patch_at(pos)
+	if patch != "":
+		return patch
 	var w3d := d.get_viewport().find_world_3d()
 	if w3d:
 		var q := PhysicsRayQueryParameters3D.create(pos + Vector3.UP * 0.4, pos + Vector3.DOWN * 1.0)
@@ -96,10 +146,15 @@ static func detect_surface(pos: Vector3) -> String:
 				for s in SURFACES:
 					if (c as Node).is_in_group("surface_" + s):
 						return s
+	if Layout.in_home_space(pos.x, pos.z):
+		return _home_surface(d, pos)
 	var world := d.get_node_or_null("/root/Main/WorldRoot/World")
 	if world:
+		# wading: the foot is under the water surface (surface_at only knows dry ground)
+		if world.has_method("is_in_water") and world.is_in_water(pos + Vector3.UP * 0.05):
+			return "water"
 		if world.has_method("surface_at"):
-			var r := normalize_surface(str(world.surface_at(pos.x, pos.z)))
+			var r := normalize_surface(str(world.surface_at(pos.x, pos.z, pos.y)))
 			if r != "":
 				return r
 		if world.has_method("is_water") and world.is_water(pos.x, pos.z) and pos.y < 0.0:
@@ -111,6 +166,25 @@ static func detect_surface(pos: Vector3) -> String:
 		return "grass"
 	if flat < Layout.VILLAGE_RADIUS:
 		return "dirt"
+	return "grass"
+
+## Home plot instance (flat y = 0 meadow far from the valley): tilled soil -> dirt, the entrance path -> dirt, else grass.
+static func _home_surface(d: Node, pos: Vector3) -> String:
+	var pid := Layout.home_cell_at(pos)
+	if pid < 0:
+		return "grass"
+	var c := Layout.home_center(pid)
+	var lx := pos.x - c.x
+	var lz := pos.z - c.z
+	if absf(lx) < 1.5 and lz > Layout.PLOT_SIZE * 0.5 - 1.0 and lz < Layout.HOME_RETURN_GATE.z + 1.5:
+		return "dirt"
+	var farm := d.get_tree().get_first_node_in_group("farm")
+	if farm and farm.has_method("get_tile"):
+		var fp := int(farm.call("plot_at", pos))
+		if fp >= 0:
+			var t: Vector2i = farm.call("tile_at", fp, pos)
+			if bool((farm.get_tile(fp, t.x, t.y) as Dictionary).get("tilled", false)):
+				return "dirt"
 	return "grass"
 
 # ------------------------------------------------------------------ music

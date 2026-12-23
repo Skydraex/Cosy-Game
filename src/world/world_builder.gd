@@ -305,25 +305,32 @@ func nearest_standable_shore_point(pos: Vector3, max_depth: float = 0.0, ok: Cal
 func nearest_shore_point(pos: Vector3) -> Vector3:
 	return nearest_standable_shore_point(pos)
 
-## Footstep surface: "stone" | "wood" | "dirt" | "sand" | "grass" (Audio team).
-func surface_at(x: float, z: float) -> String:
+## Footstep surface: "stone" | "wood" | "dirt" | "sand" | "grass" (Audio team). Thresholds follow what the terrain
+## shader actually paints (P39: no hard cobble/rock steps on grass beside a path or the plaza).
+## y (optional): the foot height; deck/bridge wood only counts when standing above the ground there.
+func surface_at(x: float, z: float, y: float = NAN) -> String:
 	_ensure_built()
 	var p := Vector2(x, z)
-	if p.length() < WorldVillage.PLAZA_R + 0.5:
+	if p.length() < WorldVillage.PLAZA_R + 0.2:          # shader: cobbles fade out across PLAZA_R +-1.2 m
 		return "stone"
-	for key in ["pier_start", "pier_end", "river_bridge"]:
-		if _markers.has(key):
-			var mv: Vector3 = _markers[key]
-			if p.distance_to(Vector2(mv.x, mv.z)) < 5.5:
-				return "wood"
-	if gen.path_dist_at(x, z) < TerrainGen.PATH_HALF_WIDTH + 0.4:
-		return "dirt"
 	var h := gen.height_at(x, z)
-	if h < Layout.WATER_Y + 1.0 and gen.water_sd_at(x, z) < 8.0:
+	var raised := is_nan(y) or y > h + 0.12
+	if raised:
+		for key in ["pier_start", "pier_end", "river_bridge"]:
+			if _markers.has(key):
+				var mv: Vector3 = _markers[key]
+				if p.distance_to(Vector2(mv.x, mv.z)) < 5.5:
+					return "wood"
+	var m := gen.mask_at(x, z)
+	if m.r > 0.5:                                       # shader: path = smoothstep(0.38, 0.62, mask.r + noise)
+		return "dirt"
+	if h < Layout.WATER_Y + 0.55 and gen.water_sd_at(x, z) < 8.0:   # shader: sand below water_y + 0.3..0.75
 		return "sand"
-	if gen.mask_at(x, z).a > 0.5 or gen.normal_at(x, z).y < 0.7:
+	if gen.normal_at(x, z).y < 0.64:                    # shader: rock where slope > 0.36
 		return "stone"
-	if WorldFeatures.in_hard_reserved(x, z):
+	if m.a > 0.55:                                      # quarry dust (gravelly ground)
+		return "dirt"
+	if WorldFeatures.in_hard_reserved(x, z):            # tunnel, cave mouth, stone stairs
 		return "stone"
 	return "grass"
 

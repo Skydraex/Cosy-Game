@@ -10,7 +10,9 @@ Audio.play("coin")                         # 2D one-shot (pos null)
 Audio.play("quack", pos, -3.0, 1.1)        # optional volume trim (dB) and pitch multiplier
 Audio.play_ui("ui_click")                  # UI bus, never positional
 Audio.stinger("quest_complete")            # jingle; ducks the music while it plays
-Audio.footstep("grass", foot_pos)          # grass|dirt|stone|wood|sand|water. "" = auto-detect from the ground
+Audio.footstep("grass", foot_pos)          # grass|dirt|stone|wood|sand|water|rug. "" = auto-detect from the ground
+FootstepTracker.attach(body, model, local, speed_fn)   # steps on the real foot plants (player + villagers do this)
+Audio.add_surface_patch(rug_node, 1.2, "rug")          # soft patch for things without colliders (rugs, mats)
 Audio.music("menu") / Audio.music_auto()   # force a track / go back to automatic choice (time + weather)
 Audio.ambience("tavern", 0.8)              # manually drive a 2D bed (0..1). The world already drives the usual ones
 Audio.emitter("fire", hearth_node)         # looping positional sound parented to a node (free the node to stop it)
@@ -29,7 +31,9 @@ or louder than normal.
 ## Available sound names (variants in brackets are picked at random, never the same one twice in a row)
 - **Woodcutting** (one per tree tier): `chop_birch` `chop_oak` `chop_maple` `chop_elder` `chop_starwood` [3 each], `tree_fall` [2], `leaf_rustle` [4]
 - **Mining** (one per rock tier): `mine_stone` `mine_copper` `mine_iron` `mine_gold` `mine_crystal` `mine_starstone` [3 each], `rock_break` [3]
-- **Footsteps**: `step_grass` `step_dirt` `step_stone` `step_wood` `step_sand` `step_water` [4 each], `jump` [2], `land` [2]
+- **Footsteps** (v0.2.2, P39): `step_grass` `step_dirt` `step_stone` `step_wood` `step_sand` `step_water` `step_rug` [6 each]
+  plus a crisper `_run` set of each [6] used while sprinting; `jump` [2], `land` [3]. Aliases `step_cobble`/`step_tile`
+  → stone, `step_carpet` → rug, `step_floor` → wood.
 - **Rewards**: `pickup` [3], `coin` [3], `coins_many` (selling), `sparkle` [2], `magic_poof` [2], `gift`, `friendship_up`, `friendship_down`, `quest_accept`
 - **Jingles** (use `Audio.stinger` for these): `level_up`, `quest_complete`, `event_announce`, `catch`, `catch_rare`, `rainbow`, `hearth_blaze` (about 7 s finale swell for the Great Hearth)
 - **UI**: `ui_click` [3], `ui_hover` [2], `ui_open`, `ui_close`, `ui_tab` [2], `ui_error`, `notify`, `page_turn` [2]
@@ -110,16 +114,40 @@ python3 tools/audio/compose.py [tracks]        # music (needs pip: tinysoundfont
 python3 tools/audio/gen_ambience.py [beds]     # ambience
 python3 tools/audio/build_bank.py              # -> src/audio/sound_bank.gd
 python3 tools/audio/plot_check.py out.png assets/audio/sfx       # waveform/spectrogram sheet + peak/clip report
+python3 tools/audio/step_check.py [--music] [--wav rec.wav]      # footstep levels/character + simulated walk mix
 python3 tools/audio/music_check.py out.png assets/audio/music/*.ogg  # loudness curve, LUFS, loop-seam check
 tools/godot.sh --headless -s res://tools/audio/audio_test.gd     # loads everything + exercises the API
 ```
 Python deps: `pip install --break-system-packages numpy scipy soundfile pyloudnorm matplotlib` and
 `pip install --break-system-packages --no-deps tinysoundfont`.
 
+## Footsteps (v0.2.2, owner P39 "too harsh, thudding on the tiles")
+- **Sound**: soft heel-then-toe scuffs (toe 55–95 ms after the heel walking, 30–45 ms running), rounded 4–15 ms
+  attacks, a transient softener on every file, and a 4th-order low cut (120–200 Hz by surface) so there is no
+  thump. Cobbles/tiles = soft leather tap + light grit; wood floors = gentle hollow tap, a small creak on some
+  variants; grass = swish; dirt = muffled crunch; sand = shhh; shallow water = small slosh; rug = muffled pat.
+- **Mix**: ±6.5 % pitch and ±2 dB level per step (bank `vrand`), never the same variant twice in a row. Levels
+  (`tools/audio/step_check.py`, game mix simulated at the default 5.4 m camera distance and default bus settings):
+  walking ≈ −36 LUFS short-term at Master, the default jog ≈ −33 to −35, sprint ≈ −32 to −34; step peaks −15 to
+  −21 dBFS (were −11 to −18, with 25–70 % of their energy below 150 Hz; now 0 %). In game (Master recording,
+  tests/audio_footstep_test) the village mix standing still is ≈ −24 LUFS, so steps sit ≈ 9–12 LU under it.
+- **Timing**: `FootstepTracker` (src/audio/footstep_tracker.gd) watches the two foot bones; a step plays when the
+  foot that hasn't planted yet becomes the lower foot and stops descending. Feet strictly alternate (no doubled
+  steps across walk/jog/sprint blends); 0.16 s minimum gap; stride-timer fallback without foot bones. The player's
+  run set plays only while sprinting (default pace is a jog and uses the normal set).
+- **Others**: remote players and villagers use the same tracker at −5 dB, only within 16 m of the camera
+  (inverse-distance, unit size 4 m, max 16–18 m).
+- **Surfaces**: collider meta/group first (house floors are wood), rug patches, wading (`World.is_in_water`), home
+  plots (meadow grass, entrance path and tilled soil = dirt), then `World.surface_at(x, z, y)`, whose thresholds
+  follow the terrain shader (plaza ≤ PLAZA_R + 0.2, painted path mask > 0.5, sand below water + 0.55, rock where the
+  slope shader paints rock, quarry dust = dirt, bridge/pier wood only when standing above the ground).
+- **Test**: `tools/godot.sh --headless res://tests/audio_footstep_test.tscn` (surfaces, step/gait sync, alternation,
+  villagers, and a Master-bus recording to /tmp/audio_p39) → `python3 tools/audio/step_check.py --wav <file>`.
+
 ## Known gaps
 - Footstep detection works best when colliders carry `set_meta("surface", "wood")` or are in a
-  `surface_<kind>` group, or when World implements `surface_at(x, z)`. Without those it falls back to layout
-  heuristics: the plaza is stone, plots are grass and the village edge is dirt.
+  `surface_<kind>` group. Rugs have no colliders: Interiors/Housing should call `Audio.add_surface_patch(rug, r)`
+  (asked in their inboxes). Stone stairs in the world use `stone` (no separate set yet).
 - The director is created on first use. Until core autoloads it or the main menu calls `Audio.music_auto()`,
   the menu theme starts on the first UI sound.
 - No dedicated tavern music yet. The `tavern` ambience bed plays at `tavern_inside` markers.

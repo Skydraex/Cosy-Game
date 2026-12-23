@@ -237,6 +237,9 @@ func play(sound: String, pos = null, volume_db := 0.0, pitch := 1.0, bus := "") 
 	var pv: float = e.pitch
 	var ps := pitch * (1.0 + randf_range(-pv, pv))
 	var vol: float = float(e.vol) + volume_db
+	var vr: float = float(e.get("vrand", 0.0))     # per-play level spread (footsteps: +-2 dB, P39)
+	if vr > 0.0:
+		vol += randf_range(-vr, vr)
 	var b: String = bus if bus != "" else String(e.bus)
 	if b == "UI":
 		return _play_2d(_pui, st, vol, ps, "UI")

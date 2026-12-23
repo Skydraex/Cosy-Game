@@ -91,6 +91,7 @@ var _build_mode := false
 var _tag_height := NAME_TAG_HEIGHT
 var _pivot_height := 1.85
 var _stride_accum := 0.0
+var _steps: FootstepTracker = null   # Audio team: footsteps on the foot plants
 var _night_light: OmniLight3D
 var tune: Resource = MT.current()
 var _capsule: CapsuleShape3D
@@ -158,6 +159,9 @@ func _ready() -> void:
 	model.rotation.y = PI       # KayKit faces +Z, Godot forward is -Z
 	model.scale = Vector3.ONE * MODEL_SCALE
 	add_child(model)
+	_steps = FootstepTracker.attach(self, model, false, _step_speed)
+	_steps.run_from = float(tune.run_speed) + 0.5
+	_steps.planted.connect(func(p: Vector3, run: bool, _foot: int): footstep.emit(p, run))
 	# rig-dependent framing: KayKit chibi (big head, 2.35 m) vs humanoid storybook body (~1.85 m)
 	var head_y := _head_rest_height()
 	if model.rig_kind == "humanoid":
@@ -943,6 +947,11 @@ func _remote_frame(delta: float) -> void:
 	_turn_rate = lerpf(_turn_rate, angle_difference(prev_yaw, _yaw) / maxf(delta, 0.0001), 1.0 - exp(-10.0 * delta))
 	rotation.y = _yaw
 
+## Ground speed for footsteps: 0 in the air, sitting, swimming or while an action holds the legs.
+func _step_speed() -> float:
+	if net_air != 0 or (_busy and not _action_upper): return 0.0
+	return _anim_speed
+
 func _update_animation(delta: float) -> void:
 	if model == null: return
 	var t := tune
@@ -991,17 +1000,7 @@ func _update_animation(delta: float) -> void:
 		var roll := clampf(-rad_to_deg(_turn_rate) * float(t.lean_turn_gain) * frac, -float(t.lean_turn_deg), float(t.lean_turn_deg))
 		var pitch := clampf(_fwd_accel / maxf(float(t.accel), 1.0), -1.0, 1.0) * float(t.lean_accel_deg)
 		model.set_lean(deg_to_rad(roll), deg_to_rad(pitch))
-	# footsteps
-	if not air and not sitting and speed > 0.6:
-		_stride_accum += speed * delta
-		var stride := 1.05 if speed < 3.0 else 1.45
-		if _stride_accum >= stride:
-			_stride_accum = 0.0
-			footstep.emit(global_position, speed > float(t.run_speed) + 0.5)
-			var au = _audio()
-			if au: au.footstep("", global_position, 0.0 if is_local() else -4.0)
-	else:
-		_stride_accum = 0.6
+	# footsteps: FootstepTracker (Audio, P39) plays them on the real foot plants and re-emits `footstep`
 	if _night_light: _update_night_light(delta)
 
 	if sitting or swim or (_busy and not _action_upper):

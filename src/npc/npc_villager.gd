@@ -161,6 +161,8 @@ func _ready() -> void:
 	model.anim_tree.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
 	model.play_locomotion()
 	model.set_locomotion(0.0, 1.0)
+	# Audio (P39): soft, spatialised steps on the real foot plants, only near the camera
+	FootstepTracker.attach(self, model, false, func() -> float: return _vis_speed if (net_anim == "loco" or net_anim == "") and not net_hidden else 0.0)
 	_build_collider()
 	bubble = NpcBubble.new()
 	bubble.name = "Bubble"
