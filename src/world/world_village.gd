@@ -884,8 +884,8 @@ func _plaza_foreground() -> void:
 	_take(fb, 1.2)
 	_globe_lamp(bp + Vector3(1.9, 0, 0.6))
 	for pp in [bp + Vector3(-1.4, 0, 0.6), bp + Vector3(1.0, 0, 1.4)]:
-		decor("flower_pot" if pp.x < bp.x else "flower_pot_yellow", pp, _rng.randf() * TAU, true)
-		_take(pp, 0.4)
+		decor("bush_flowering" if pp.x < bp.x else "bush_hydrangea", pp, _rng.randf() * TAU, true, null, 0.8)     # (the pink pot read as a cactus)
+		_take(pp, 0.5)
 	print_verbose("[village] plaza foreground vignette at ", bp)
 
 func _topiary_kind(kind: String, p: Vector3, s: float) -> void:
