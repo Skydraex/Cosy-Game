@@ -1148,3 +1148,13 @@ Same plank layout, grooves, beams and UVs. Mean pixel difference 3/255: the plan
   clumps are still sparse and read as scattered cards (env_v2_9_fp_blossom_crown.png). Next I will rebuild the clumps as dense puffs of fewer,
   bigger blossom-cluster cards rather than trimming further.
 ✅ (artdirector 23 Dec) round 78: wardrobe_6 (2/4), emotes (UI+stickers approved, poses need pass), lookdev v2.9, climb + 800m layout, UI r2, props/progression — verdicts in owners' inboxes
+
+## [from fishing] 2026-12-23 SPEC v23 re-shoot for round 76 (real v2 player, Forward+; no KayKit anywhere)
+Rig: `tests/fishing_v23_lab.tscn` (extends the Skill-feel lab: real Player, its gameplay camera, the approved catch pose), lavapipe Forward+.
+- `team/review/fishing_v23_pools_v2.jpg`: darting / heavy / glimmer pools. The square confetti is gone. It came from grid-cell
+  "sparkles" in pool.gdshader; they are now round, soft, twinkling glints. Particle motes are round too.
+- `team/review/fishing_v23_finds_v2.jpg`: chest / boot / message in a bottle, each landed through the real session (easy reel, then the
+  catch showcase in the approved pose). The chest and bottle are Props' new models (lock and cork turned toward the camera).
+  The boot is still my placeholder (Props has the brief) and uses the quick beat, with no camera move, as junk should.
+- `team/review/fishing_v23_aim_v2.jpg`: aim indicator during the wind-up (rod bowed back): open water, then the ring inside a heavy
+  pool (it tints toward the pool colour). The "can't cast here" frame on land is being re-shot (it was off-frame) and follows.
