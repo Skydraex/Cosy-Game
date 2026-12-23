@@ -36,7 +36,7 @@ MATS = {
     "leaf_blossom": ("#F6B4B4", 0.9), "leaf_ivy": ("#4f9a40", 0.9), "leaf_hedge": ("#4c9a48", 0.9),
     "leafcard": ("#ffffff", 0.9), "leafcore_fir": ("#1F4A3A", 0.95), "leafcore_autumn": ("#7A4A1E", 0.95),
     "leafcore_willow": ("#44682E", 0.95), "leafcore": ("#2E5A3A", 0.95), "leafcore_birch": ("#4A6E33", 0.95),
-    "leafcore_maple": ("#6E2E1E", 0.95), "leafcore_blossom": ("#C98A9E", 0.95), "leafcore_star": ("#33307A", 0.95),
+    "leafcore_maple": ("#6E2E1E", 0.95), "leafcore_blossom": ("#E7A9A6", 0.95), "leafcore_star": ("#33307A", 0.95),
     "grass_tuft": ("#79AE48", 0.9), "rock_cliff": ("#B7A28C", 0.9), "m_plaster": ("#ffffff", 0.9), "m_roof": ("#ffffff", 0.8), "m_thatch": ("#ffffff", 0.95), "m_wood": ("#ffffff", 0.85),
     "m_stone": ("#ffffff", 0.9), "m_palette": ("#ffffff", 0.8), "m_glow": ("#ffe2a0", 0.3, "#ffbf5a", 0.6), "hs_roof": ("#ffffff", 0.85),
     # stones (stone shader adds moss on top)

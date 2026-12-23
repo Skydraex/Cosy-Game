@@ -422,20 +422,34 @@ def blossom_crown(a, top, clusters, seed, puff_n=6, tones=((1.0, 0.80, 0.76), (1
         add_branch(a, bark, top, mid, bough_r, bough_r * 0.6, bend=(0, 0, 0.2), seed=seed + k)
         add_branch(a, bark, mid, c - Vector((0, 0, r * 0.35)), bough_r * 0.6, 0.04, bend=(0, 0, 0.25), seed=seed + 40 + k, sides=6)
         tone = tones[k % len(tones)]
-        n0 = len(a.parts.get("Canopy", []))
-        add_canopy(a, tuple(c), (r * 1.15, r * 1.15, r * 0.8), ["leaf_blossom"], n=puff_n, blob_r=(0.38, 0.52), seed=seed + 100 + k,
-                   shell=0.55, sub=1, core=0.0, inner=0.0, density=3.4, card_scale=0.78, base_tint=tone, min_cards=14,
-                   reach=0.62)    # AD r73/r74: outermost cards pulled in (no loose cards flying off the edge)
-        # AD r74: keep every petal card attached to its clump: drop cards whose centre strays beyond the clump radius
-        kept = a.parts["Canopy"][:n0]
-        for bm, m, t in a.parts["Canopy"][n0:]:
-            cc = sum((v.co for v in bm.verts), Vector()) / max(1, len(bm.verts))
-            rel = cc - c
-            if m == "leafcard" and Vector((rel.x / 1.15, rel.y / 1.15, rel.z / 0.8)).length > r * 0.92:
-                bm.free()
-                continue
-            kept.append((bm, m, t))
-        a.parts["Canopy"] = kept
+        _blossom_clump(a, c, r, tone, rnd, puff_n)
+
+
+def _blossom_clump(a, c, r, tone, rnd, puffs):
+    """Dense rounded clump (AD r74): a few overlapping puffs, each a tight ball of FEW BIG blossom-cluster cards that all sit
+    inside the puff (no card centre beyond 0.6 of the puff radius, card size ~0.75 of it), facing outward with a soft upward
+    bias, lit side lighter/warmer, underside a touch deeper rose. A small light-pink inner ball fills any gap between cards."""
+    cell = ATLAS_CELL["leaf_blossom"]
+    puffs = max(3, min(puffs, 6))
+    for pi in range(puffs):
+        ang = 2 * math.pi * pi / puffs + rnd.uniform(-0.4, 0.4)
+        el = rnd.uniform(-0.25, 0.55)
+        off = Vector((math.cos(ang) * (1 - el * el) ** 0.5, math.sin(ang) * (1 - el * el) ** 0.5, el * 0.7)) * r * 0.45
+        pc = c + off
+        rp = r * rnd.uniform(0.55, 0.68)
+        a.add(blob(rp * 0.36, loc=tuple(pc), sub=1, amp=0.15, seed=int(rnd.random() * 999)), "leafcore_blossom", obj="Canopy",
+              sharp=None, tint=(1, 1, 1))
+        n = int(22 + 12 * rp)
+        for q in range(n):
+            e = rnd.uniform(-0.45, 1.0)
+            az = rnd.uniform(0, 2 * math.pi)
+            d = Vector((math.cos(az) * (1 - e * e) ** 0.5, math.sin(az) * (1 - e * e) ** 0.5, e))
+            p = pc + d * rp * rnd.uniform(0.3, 0.6)
+            facing = (d * 0.75 + Vector((0, 0, 0.25))).normalized()
+            lit = max(0.0, min(1.0, 0.5 + 0.5 * d.z))
+            v = 0.86 + 0.22 * lit + rnd.uniform(-0.03, 0.03)
+            a.add(leaf_card(p, facing, rp * rnd.uniform(0.68, 0.85), cell, rnd), "leafcard", obj="Canopy", sharp=None,
+                  tint=(v * tone[0], v * tone[1] * (0.96 + 0.04 * lit), v * tone[2] * (0.94 + 0.06 * lit)))
 
 
 def blossom():
