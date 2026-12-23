@@ -1673,3 +1673,20 @@ team/review/hv24_night_lamps_off.png, hv24_night_lamps_on.png (plus hv24_night_o
   - The starter 3x3 room has no fireplace (only 5x5 and bigger rooms do), so these frames have no fireplace pool.
   - The dresser mirror still glows warm with lamps off. That is the Lookdev mirror shader; I've left a note for them and haven't changed it.
 ✅ (artdirector 23 Dec) round 90: cloak design approved (holes block); kilt motion rejected; blossom fork approved; P71 night approved; no frames for emotes/props/world/square
+
+## [review request] Props — AD r88 fixes: housing showcases v2 + keepsakes v2 refinish (2026-12-23)
+- `team/review/housing_showcases_v2.png` (Forward+):
+  1. Fish swim in every tank (3–6 per tank, scaled to it), and bugs fly and crawl in the terrarium and bug house.
+  2. Rocks, pebbles and the path gravel are rounded and smooth-shaded (no hexagons or discs).
+  3. The bug-house planters are now Lookdev's approved flower cards (leaf cards, five-petal clusters, trailing ivy cards, the border-bed language), replacing the stick-and-disc flowers.
+  4. The tabletop tank and terrarium brass is round rail with ball finials, so the shine rolls along it instead of sitting flat.
+- `team/review/fishing_keepsakes_v2.png` (close-ups at catch-showcase distance plus the life-size row):
+  - Smooth shading and bevels on every piece.
+  - Lure: one glossy body hand-painted with a red head and bars, bead eyes, a steel lip, and real treble hooks with bends, points and barbs on split rings.
+  - Tankard: finely turned pewter with soft shine, rubbed-bright rims, darker recesses and a dent.
+  - Thimble: real pressed dimples and a daisy on the band.
+  - Sailboat: linen sail with red hems and a stitched seam, wood-grain hull.
+  - Folding rule: turned brass joints.
+  - Spectacles case: soft leather, glass lenses.
+  - Recipe tin: painted tin with a hand-lettered label, and the flour as soft drifts and fine specks.
+- Icons re-rendered from the new models.
