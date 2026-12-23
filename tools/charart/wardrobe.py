@@ -1267,6 +1267,9 @@ def top_hooded_cloak(cx):
     hem = float(L["knee"][2]) - 0.12 * k
     rows, cols = 22, 33
     angs = np.linspace(0.42 * np.pi, 1.58 * np.pi, cols)
+    u_col = np.linspace(-1.0, 1.0, cols)
+    edge = sm((np.abs(u_col) - 0.8) / 0.2)               # the two outer column bands
+    ROWANG = np.zeros((rows, cols))
     LS, _ = skirt_surface(cx, cx.waist_z, float(L["ankle"][2]) + 0.14 * k, n=72, rows=24, flare=(0.17, 0.19), wave=0.04, nwave=9,
                           clear=0.004, start=float(L["hips"][2]) - 0.055 * k)
     TS, _ = skirt_surface(cx, cx.waist_z, float(L["knee"][2]) + 0.03 * k, n=72, rows=24, flare=(0.15, 0.17), wave=0.05, nwave=10,
@@ -1276,6 +1279,11 @@ def top_hooded_cloak(cx):
     for i in range(rows):
         t = i / (rows - 1)
         z = z_top + (hem - z_top) * t
+        # owner P49: the cape fell as a flat sheet with hard edges by the arms. It is gathered behind the shoulders
+        # (narrower at the top) and falls open to the hem (A-line), with deeper folds lower down and rolled side edges.
+        half = (0.47 + 0.13 * t ** 0.7) * np.pi
+        angs = np.pi + u_col * half
+        ROWANG[i] = angs
         # clearance grows below the hips so puffy bottoms (bloomers: +3 cm at the knee) stay under the cape
         cl = 0.045 + 0.035 * sm((float(L["hip"][2]) - z) / (0.25 * k))
         ring = smooth_ring(cx.ring(z, cl * k, 96, rmax=0.3 * k + 0.05), 2)
@@ -1290,17 +1298,19 @@ def top_hooded_cloak(cx):
                 o = np.argsort(ths)
                 r = np.maximum(r, np.interp(angs % (2 * np.pi), ths[o], rs[o], period=2 * np.pi) + 0.035 * k)
         r = np.where(r > 0.02, r, prev if prev is not None else 0.15 * k)
-        r = r + 0.03 * k * t ** 0.8 + 0.008 * k * t * np.sin(angs * 9)
+        r = r + 0.03 * k * t ** 0.8 + (0.004 + 0.02 * t ** 0.8) * k * np.sin((angs - np.pi) * 6.0 + 0.5 * np.pi)
+        r = r - 0.014 * k * edge * (0.4 + 0.6 * t)       # rolled edges turn back toward the body
         if prev is not None:
             r = np.maximum(r, prev - 0.003 * k)
         prev = r
         P[i, :, 0] = np.sin(angs) * r
         P[i, :, 1] = cx.cy - np.cos(angs) * r
-        P[i, :, 2] = z
+        # rounded top corners that tuck under the capelet, and a hem a little longer at the centre back
+        P[i, :, 2] = z - 0.07 * k * np.abs(u_col) ** 3 * (1 - t) ** 2 - 0.035 * k * (1 - u_col ** 2) * t ** 3
     cape = grid("Cape", P)
     face_outward(cape, (0, cx.cy, (z_top + hem) / 2))
     one_mat(cape, "primary")
-    thicken(cape, 0.005 * k, 0.0016 * k)
+    thicken(cape, 0.007 * k, 0.0028 * k)
     cc.transfer_weights(cx.body, cape, cx.arm)
     co = cc.vcoords(cape)
     W = cc.get_weights(cape)
@@ -1320,10 +1330,10 @@ def top_hooded_cloak(cx):
     th72 = np.linspace(0, 2 * np.pi, 72, endpoint=False)
     for i in range(rows):
         rr = np.hypot(P[i, :, 0], P[i, :, 1] - cx.cy)
-        r72 = np.interp(th72, angs, rr, left=rr[0], right=rr[-1])
+        r72 = np.interp(th72, ROWANG[i], rr, left=rr[0], right=rr[-1])
         Pfull[i, :, 0] = np.sin(th72) * r72
         Pfull[i, :, 1] = cx.cy - np.cos(th72) * r72
-        Pfull[i, :, 2] = P[i, 0, 2]
+        Pfull[i, :, 2] = P[i, cols // 2, 2]
     add_cloth_chains(cx, "hooded_cloak", Pfull, th72, z_top - 0.12 * k, hem, [cape], share_max=0.75, n_chains=12)
     # hood lying down at the back of the neck + clasp
     nzz, ny = float(L["neck"][2]), float(L["neck"][1])
@@ -1945,6 +1955,104 @@ def export(path, arm, obs):
         export_influence_nb=4, export_yup=True, export_apply=False, export_materials="EXPORT", export_image_format="NONE")
 
 
+def _tri_tree(co, ob):
+    from mathutils.bvhtree import BVHTree
+    tris = []
+    for p in ob.data.polygons:
+        vs = list(p.vertices)
+        for i in range(1, len(vs) - 1):
+            tris.append((vs[0], vs[i], vs[i + 1]))
+    return BVHTree.FromPolygons([Vector(c) for c in co], tris)
+
+
+def _adjacency(ob):
+    n = len(ob.data.vertices)
+    e = np.zeros(len(ob.data.edges) * 2, np.int64)
+    ob.data.edges.foreach_get("vertices", e)
+    e = e.reshape(-1, 2)
+    return e, n
+
+
+def _spread(delta, ob, iters=4):
+    """Smooth falloff of a per-vertex offset over the mesh so a settled patch has no crease."""
+    e, n = _adjacency(ob)
+    for _ in range(iters):
+        acc = np.zeros(n)
+        cnt = np.zeros(n)
+        np.add.at(acc, e[:, 0], delta[e[:, 1]])
+        np.add.at(acc, e[:, 1], delta[e[:, 0]])
+        np.add.at(cnt, e[:, 0], 1)
+        np.add.at(cnt, e[:, 1], 1)
+        delta = np.maximum(delta, 0.6 * acc / np.maximum(cnt, 1))
+    return delta
+
+
+def settle_layers(cx, obs, gap=0.004, floor=0.0015, reach=0.03):
+    """Owner P49: an inner layer (the Shirt) must never show through an outer layer of the same top (capelet, vest,
+    bib, apron). Along the body normal through each shirt vertex, the shirt is pulled in to sit `gap` under the outer
+    layer's inner surface (never closer than `floor` to the skin); where that is not enough the outer layer is pushed
+    out instead. Offsets are spread over the neighbours so nothing creases. Rest pose (what the creator shows); the
+    shared skin weights keep the order in motion. tools/charart/wardrobe_layer_test.py checks the exported result."""
+    inner = [o for o in obs if o.name.split(".")[0] == "Shirt"]
+    outers = [o for o in obs if o.type == "MESH" and o.name.split(".")[0] != "Shirt"]
+    if not inner or not outers:
+        return
+    dg = bpy.context.evaluated_depsgraph_get()
+    bme = cx.body.evaluated_get(dg).to_mesh()
+    bco = np.array([cx.body.matrix_world @ v.co for v in bme.vertices])
+    btree = _tri_tree(bco, cx.body)
+
+    def frame(co):
+        Q, D, L = [], [], []
+        for p in co:
+            pv = Vector(p)
+            q, nb, _i, _d = btree.find_nearest(pv)
+            d = pv - q
+            Q.append(q)
+            L.append(d.length)
+            D.append(d.normalized() if d.length > 1e-6 else nb.normalized())
+        return Q, D, np.array(L)
+
+    for sh in inner:
+        sco = cc.vcoords(sh)
+        Q, D, Ls = frame(sco)
+        want = Ls.copy()
+        for o in outers:
+            tree = _tri_tree(cc.vcoords(o), o)
+            for i in range(len(sco)):
+                hit = tree.ray_cast(Q[i] + D[i] * 0.0005, D[i], 0.08)
+                if hit[0] is None:
+                    continue
+                t = (hit[0] - Q[i]).length
+                if t > Ls[i] + reach:
+                    continue
+                if Ls[i] > t - gap:
+                    want[i] = min(want[i], max(t - gap, floor))
+        pull = _spread(np.maximum(Ls - want, 0.0), sh)
+        newL = np.maximum(Ls - pull, np.minimum(Ls, floor))
+        moved = int((pull > 1e-4).sum())
+        cc.set_vcoords(sh, np.array([np.array(Q[i]) + np.array(D[i]) * newL[i] for i in range(len(sco))]))
+        # what is still too close: push the outer layer out over the settled shirt
+        stree = _tri_tree(cc.vcoords(sh), sh)
+        pushed = 0
+        for o in outers:
+            oco = cc.vcoords(o)
+            OQ, OD, OL = frame(oco)
+            need = np.zeros(len(oco))
+            for i in range(len(oco)):
+                hit = stree.ray_cast(OQ[i] + OD[i] * 0.0005, OD[i], OL[i] + 0.02)
+                if hit[0] is None:
+                    continue
+                t = (hit[0] - OQ[i]).length
+                if t > OL[i] - 0.002 and t < OL[i] + 0.01:      # the shirt reaches the outer layer here
+                    need[i] = t + gap - OL[i]
+            need = _spread(np.maximum(need, 0.0), o)
+            pushed += int((need > 1e-4).sum())
+            cc.set_vcoords(o, np.array([np.array(OQ[i]) + np.array(OD[i]) * (OL[i] + need[i]) for i in range(len(oco))]))
+        print(f"settle_layers {cx.pid}: shirt verts pulled in {moved}, outer verts pushed out {pushed}")
+
+
+
 def build(slot, pid, build_name, out=None):
     cx = Ctx(build_name)
     cx.pid = pid
@@ -1967,6 +2075,9 @@ def build(slot, pid, build_name, out=None):
         tm = o.modifiers.new("tri", "TRIANGULATE")
         tm.min_vertices = 5
         cc.apply_mods(o)
+    if slot == "top":
+        settle_layers(cx, obs)
+    for o in obs:
         write_uvs(cx, o)
         paint(cx, o, ao=0.2 if pid == "hooded_cloak" and o.name == "Top" else 0.32)
     path = out or out_path(slot, pid, build_name)
@@ -2003,4 +2114,10 @@ if __name__ == "__main__":
                     except Exception:
                         import traceback
                         traceback.print_exc()
+    if not args or any(a in REGISTRY["top"] for a in args):
+        # owner P49 pre-check: no inner layer of a top may show through its outer layer on the builds just built
+        import wardrobe_layer_test
+        fails, _ = wardrobe_layer_test.run(builds, quiet=True)
+        if fails:
+            print(f"WARDROBE PRECHECK FAIL: {fails} layer poke-through(s), see LAYER lines above")
     cc.finish()

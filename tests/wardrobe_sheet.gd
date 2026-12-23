@@ -57,7 +57,7 @@ func _look(a: Dictionary) -> CharacterModel:
 			fails += 1
 	return m
 
-func _snap(label: String, m: CharacterModel, back: bool, head := false, dist := 0.0) -> void:
+func _snap(label: String, m: CharacterModel, back: bool, head := false, dist := 0.0, view := "") -> void:
 	var h := m.head_position().y
 	var tgt := Vector3(0, h - 0.12, 0) if head else Vector3(0, h * 0.52, 0)
 	var d := 1.9 if head else 6.4
@@ -67,6 +67,10 @@ func _snap(label: String, m: CharacterModel, back: bool, head := false, dist := 
 		tgt = Vector3(0, h * 0.5, 0)
 		cam.fov = 50.0          # roughly the game camera's field of view, so "3 m" reads as in play
 	var dir := Vector3(-0.45, 0.12, -1.0).normalized() if back else Vector3(0.5, 0.1, 1.0).normalized()
+	match view:                     # creator-view sweep (owner P49): straight front, 3/4, straight back
+		"front": dir = Vector3(0, 0.08, 1).normalized()
+		"q34": dir = Vector3(0.7, 0.08, 0.7).normalized()
+		"back": dir = Vector3(0, 0.08, -1).normalized()
 	cam.global_position = tgt + dir * d
 	cam.look_at(tgt)
 	await get_tree().process_frame
@@ -324,8 +328,19 @@ func _combos(path: String) -> void:
 		var a: Dictionary = (look as Dictionary).duplicate()
 		var tag := String(a.get("tag", "combo"))
 		a.erase("tag")
+		var creator := bool(a.get("creator", false))
+		a.erase("creator")
 		var m := _look(a)
 		_report(tag, m)
+		if creator:                     # creator idle, close camera, three views
+			m.play_locomotion()
+			m.set_locomotion(0.0)
+			await _wait(0.6)
+			for v in ["front", "q34", "back"]:
+				await _snap(tag + "_" + v, m, false, false, 2.6, v)
+			m.queue_free()
+			await get_tree().process_frame
+			continue
 		m.play_locomotion()
 		m.set_locomotion(0.0)
 		await _wait(0.45)

@@ -46,10 +46,5 @@
    }
   }
  },
- "designed": [
-  "top/apron_dress",
-  "top/blouse",
-  "bottom/skirt",
-  "bottom/long_skirt"
- ]
+ "designed": ["top/apron_dress", "top/blouse", "bottom/skirt", "bottom/long_skirt", "acc/beard"]
 }

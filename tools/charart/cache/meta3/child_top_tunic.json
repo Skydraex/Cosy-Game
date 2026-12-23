@@ -40,7 +40,16 @@
    ]
   ]
  ],
- "cover": [],
+ "cover": [
+  [
+   [
+    0,
+    -1,
+    0,
+    0.7258934864686029
+   ]
+  ]
+ ],
  "materials": [
   "fixed_brass",
   "primary",
