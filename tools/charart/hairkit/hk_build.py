@@ -44,7 +44,9 @@ def build(style, build="slim", seed=None):
     K.decimate_to(hair, max(spec.get("budget", 22000) - cap_tris, 8000))
     hair = K.join([hair, cap], "Locks")
     hair.data.name = "Locks"
-    K.clear_head(H, hair)
+    # styles that cover the ears are pushed out over the kit ear (Pip's bob showed the ear through the fringe, AD r71)
+    covers_ears = long_ or style in ("bob_fringe", "curly_crop")
+    K.clear_head(H, hair, max_push=0.03 if covers_ears else 0.009)
     col = PREVIEW_COLORS.get(style, (0.3, 0.13, 0.06))
     K.assign(hair, K.hair_material(col))
     obs = [hair]
@@ -83,6 +85,8 @@ def build(style, build="slim", seed=None):
     # hat-compatible variant
     for o in obs:
         K.squash_for_hat(H, o)
+        if o.name.startswith("Locks"):
+            K.clear_head(H, o, max_push=0.03 if covers_ears else 0.009)     # the press must not pull hair back onto the skin
     K.export_glb(f"{K.KIT}/{sub}{style}_hat.glb", H.arm, obs)
     bpy.ops.wm.save_as_mainfile(filepath=f"{CACHE}/{build}_{style}_hat.blend", compress=True)
     print(f"HAIRKIT {build} {style}: {len(spec['locks'])} locks, {tris} tris")

@@ -41,6 +41,15 @@ def mask_full(az, el):
 CAP_PEAK = [(0, 4.5), (12, 5.5), (24, 8.0), (34, 11.0), (48, 6.5), (60, 0.0), (75, -11.5)] + FULL[4:]   # wide low shoulders: no notch beside the parting (child)
 
 
+# Bob: the fringe crosses the temples below the hairline, so its cap reaches lower at the temples (no skin window between
+# cap edge and fringe from 3/4 views: Pip, AD r71)
+CAP_BOB = [(0, 15.5), (12, 16), (30, 12.0), (45, 2.0), (58, -6.0), (75, -14.0)] + FULL[4:]
+
+
+def mask_bob(az, el):
+    return el - hairline(az, CAP_BOB)
+
+
 def mask_peak(az, el):
     return el - hairline(az, CAP_PEAK)
 
@@ -354,7 +363,7 @@ def bob_fringe(H, rng):
         keys = [(ra + az * 0.3, re, -0.002), (az * 0.8 - 4, 32, 0.022), (az - 6, 14, 0.024), (az - 12, -2 - 3 * abs(u - 0.4), 0.018)]
         L.append(Lock(via(H, keys), 0.058, flat=0.52, twist=jitter(rng, 0.2), layer=1.0, tip=4.5, swell=0.2, spacing=0.012,
                       tip_round=1.0))
-    return dict(locks=L, cap=mask_full, budget=20000)
+    return dict(locks=L, cap=mask_bob, budget=20000)
 
 
 # ------------------------------------------------------------------ 5. braided pigtails

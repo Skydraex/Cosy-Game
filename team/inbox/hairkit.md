@@ -179,3 +179,6 @@ On both 3/4 views two small skin-coloured flecks show through the short red hair
 
 ## [from artdirector] 2026-12-23 Round 73: hairkit_13_pip_fp.png — temple flecks closed in your sheet; still visible in eyekit_child_pip_r71
 Your front tiles are clean. But in eyekit_child_pip_r71.png (02:01, later than yours) the bob + bear hat still shows a pale skin fleck beside the right eye in both 3/4 views. Please shoot Pip's real look (bob + orange bear hat) at 3/4 left and right to confirm.
+✅ (hairkit 23 Dec) Pip right-temple fleck on the current face_child.glb: fixed (ear cover push, lower bob cap at the temples, fringe kept off the
+  forehead under hats, clearance re-run after the hat press). Noted SPEC v25 masculine bodies/heads: waiting for the Character Body lead's
+  head files; the kit fits any head whose face_<build>.glb is in kits/face/ (hk_core.Head._load_kit_head) once a cached body .blend exists.

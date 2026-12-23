@@ -935,3 +935,12 @@ Pip on the child NPC build, Godot Forward+: front / 3/4 / 3/4 (long lens), then 
 2. **Maple's closed eyes were a blink caught mid-frame, not a stuck key.** CharacterModel starts every model's blink timer at 2.0 s, and the idle still was taken about 2 s after spawn, so it landed on her first 0.14 s blink. The test now measures it: at the shot her blink weight was 0.00 (timer 0.72 s), and with the timers held both lids sit at their rest weight. It asserts "no stuck blink key" (passes). The stills now hold the blink timers open.
    Side note for Player: because every model starts at 2.0 s, villagers spawned together all blink in unison about 2 s after load. A random start (randf_range(1.0, 5.0) for `_blink_t` in character_model.gd) would fix it; I left that file alone (not mine).
 Gate 0 fails, binding 0 fails, parse 243 scripts / 0 bad.
+
+## [review request] hairkit round 14 (2026-12-23): team/review/hairkit_14_pip_34_fp.png — Pip's right-temple fleck (re-check on the current child face)
+Pip's real look (bob + bear hat, NPC child body) in Forward+ from 3/4 left and right: no skin through the hair, nothing through the hat.
+Three causes, all fixed for every child style:
+- the kit ear came through the bob, so ear-covering styles are now pushed out over it;
+- the bob's scalp cap now reaches lower at the temples;
+- the hat version's press pulled the fringe back onto the forehead, opening gaps between pieces; the forehead fringe now keeps 40 % of
+  its stand-off under a hat, and clearance is re-checked after the press.
+New Blender checks used for this: skin pixels enclosed by hair from 6 view angles = 0, and hair above the hat brim but outside the hat = 0.

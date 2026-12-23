@@ -689,6 +689,11 @@ def hat_plane_z(head, y):
     return head.C[2] + 0.004 * s - (y - head.C[1]) * 0.06
 
 
+def _hairline_front(az):
+    """Front hairline elevation (deg) of the full cap, for |az| < 60 (same table as hk_styles.FULL)."""
+    return float(np.interp(abs(az), [0, 30, 55, 75], [20, 17, 6, -10]))
+
+
 def squash_for_hat(head, ob, keep_off=0.005, blend=0.05, band=0.06, tuck=0.6):
     """Hat-compatible variant: everything above the hat line is pressed onto the skull (hidden by the hat), with a soft
     blend below it so locks emerge from under the brim. In a `band` below the line the hair is also tucked in toward the
@@ -701,9 +706,16 @@ def squash_for_hat(head, ob, keep_off=0.005, blend=0.05, band=0.06, tuck=0.6):
         az, el, r = head.azel(p)
         if el < -70:
             continue
+        # fringe hanging over the forehead below the hairline keeps its stand-off: pressed flat, the gaps between fringe
+        # pieces opened onto bare forehead (Pip under the bear hat, AD r71); it sits under the brim anyway
+        fringe = abs(az) < 32 and el < _hairline_front(az) - 2.0
         R = head.radius(az, el)
         off = r - R
         if off <= keep_off:
+            continue
+        if fringe:          # keep 40 % of the stand-off: pieces still overlap, but stay under the brim
+            tgt = head.C + (p - head.C) / r * (R + keep_off + (off - keep_off) * 0.4)
+            out[i] = tgt
             continue
         f = (p[2] - (zh - blend)) / blend
         if f > 0:
@@ -722,7 +734,7 @@ def squash_for_hat(head, ob, keep_off=0.005, blend=0.05, band=0.06, tuck=0.6):
     set_vco(ob, out)
 
 
-def clear_head(head, ob, margin=0.005, smooth=3):
+def clear_head(head, ob, margin=0.005, smooth=3, max_push=0.009):
     """Final per-VERTEX clearance: every hair vertex above the neck is moved radially out to at least `margin` outside the
     in-game kit head (and the body head). Lock clearance before this was only enforced on lock centrelines, so twisted lock
     surfaces could sit 0-0.5 mm off the skin and the head poked through in game (Pip fleck, AD round 71)."""
@@ -738,7 +750,7 @@ def clear_head(head, ob, margin=0.005, smooth=3):
         az, el = math.degrees(math.atan2(d[i, 0], -d[i, 1])), math.degrees(math.asin(max(-1.0, min(1.0, d[i, 2]))))
         R = max(kr, head.radius(az, el))
         need = R + margin * head.scale - r[i]
-        if 0 < need < 0.009 * head.scale:      # deeper = hair that legitimately sits behind an ear / under the jaw line
+        if 0 < need < max_push * head.scale:   # deeper = hair meant to sit behind a visible ear (short styles); ear-covering styles push further
             push[i] = need
     if smooth and push.any():
         me = ob.data
