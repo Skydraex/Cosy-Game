@@ -524,3 +524,20 @@ The village's services move from outdoor stations/signposts into buildings the p
   - lost items for villagers' small quests
   - seasonal finds tied to real-calendar seasons (SPEC v17)
   Keep the tables data-driven. The team designs the list.
+
+## v24 (23 Dec 2026, owner): unlock codex, accomplishments, home showcases, free decor storage
+- **UNLOCK CODEX:** a screen (a section of the character hub) listing EVERYTHING unlockable: titles, name flairs, outfits and clothing, decorations, wallpapers, floors, recipes, emotes, mounts later, and so on.
+  - Locked entries show a lock icon. Hovering shows how to get it.
+  - Unlocked entries drop the lock and can be clicked to equip or use, where that applies.
+  - Filters by category, plus search.
+- **ACCOMPLISHMENTS:** a full character progression page of long-term, account-style achievements.
+  - **Firsts:** first tree, first node mined, first fish, first epic fish or bug, first rare resource, and so on.
+  - **Tiered counts:** e.g. trees cut 100 / 1,000 / 5,000 / 10,000, and the same for ore, fish, bugs, crops, crafts, cooking and social goals.
+  - **Rewards** along the way: skill-themed titles and flairs, home decorations, wallpapers and floors (e.g. a fishing wallpaper), and showcase furniture.
+  - Progress bars, recent unlocks, and per-skill sections. Rewards feed the codex.
+- **HOME SHOWCASES** (inspired by museum-style collections, but personal and in the player's home):
+  - AQUARIUM: a placeable aquarium for your plot or house. You place fish you've caught into it and they swim inside. Sizes range from a small tank to a large walk-through display.
+  - INSECTARIUM / bug house: a placeable display or walk-through for caught bugs.
+  - Both are movable like any furniture, earned through accomplishments or crafted. They show the species' name plaques.
+- **STARTER HOME:** a very basic home, but EVERY prop (bed, chests, drawers, table, rug, lamps…) is an individual placed item. It can be moved, rotated, or picked up into storage.
+- **DECOR STORAGE:** decorations, furniture, wallpapers and floors do NOT use inventory or chest capacity. They live in a separate, unlimited Decor Storage, reachable in build mode and from any home chest. Collect freely.
