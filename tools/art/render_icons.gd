@@ -97,6 +97,8 @@ func _pose_for(id: String, path: String) -> Basis:
 	## Orientation of the model inside the icon. Models face -Z (Godot); we show a 3/4 view.
 	var custom := "/custom/" in path and not ("/custom/housing/" in path)   # housing furniture faces +Z like KayKit
 	var front := PI if custom else 0.0     # custom models face -Z, KayKit ones face +Z
+	if id in ["painting_meadow", "painting_harbour", "wall_clock"]:
+		front += PI   # Housing wall pieces hang facing -Z (the room side when placed against a wall)
 	var b := Basis(Vector3.UP, front + deg_to_rad(-35.0))
 	if "/tools/" in path:
 		# tools: lean diagonally (head top-right) so the long handle fills the square

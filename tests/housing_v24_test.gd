@@ -58,12 +58,15 @@ func _ready() -> void:
 	cam.fov = 55
 	wr.add_child(cam)
 	cam.current = true
-	me = load("res://assets/kaykit/characters/Knight.glb").instantiate()
+	# the real v2 player body (never the KayKit knight in review shots: AD r77) standing in as the local player
+	me = Node3D.new()
+	me.name = "Hero"
 	me.add_to_group("local_player")
 	wr.add_child(me)
-	for n in ["Knight_Helmet", "1H_Sword", "Badge_Shield", "Rectangle_Shield", "Round_Shield", "Spike_Shield", "1H_Sword_Offhand", "2H_Sword", "Knight_Cape"]:
-		var c := me.find_child(n, true, false)
-		if c: c.visible = false
+	var cm := CharacterModel.new()
+	cm.rotation.y = PI
+	me.add_child(cm)
+	cm.play("Idle", true)
 	GameState.in_game = true
 	await frames(3)
 	Net.notify_world_ready()
@@ -410,8 +413,8 @@ func look(from: Vector3, to: Vector3) -> void:
 func _shots_edit(pid: int, centre: Vector3) -> void:
 	GameState.set_time(GameState.day(), 16 * 60)
 	housing._update_night(true)
-	me.global_position = centre + Vector3(0.2, HouseKit.FLOOR_Y, 1.3)
-	me.rotation.y = PI
+	me.global_position = centre + Vector3(1.1, HouseKit.FLOOR_Y, 1.0)
+	me.rotation.y = PI * 0.8
 	await wait(0.5)
 	# build mode: carrying the armchair, ghost shown in a new spot
 	farm.enter_build_mode("")

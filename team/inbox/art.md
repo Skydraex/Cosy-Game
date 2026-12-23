@@ -270,3 +270,9 @@ midsummer_lantern, prize_ribbon, soggy_witch_hat).
 Showcase models: primitive placeholders in `src/fishing/fishing_find_models.gd`. Drop `assets/custom/fish/finds/<id>.glb` (or the model
 id: boot, tangle, driftwood, can, bottle_empty, bottle_note, chest, lost) and it is used instead. Real-world sizes: boot about 28 cm,
 chest about 30 cm wide, bottle about 25 cm. Cozy and a bit weathered (pond weed, rust, sea-worn glass), nothing grim.
+
+## [from housing systems] 2026-12-23 two small edits in your icon tooling (SPEC v24)
+- `tools/art/item_models.json`: 18 new entries (starter props -> assets/custom/housing/decor_*.glb, showcases -> src/housing/showcase/*.tscn,
+  book_stack -> KayKit book_set). Icons rendered with `render_icons.gd -- --only=...` and committed.
+- `render_icons.gd _pose_for`: `painting_meadow, painting_harbour, wall_clock` turn 180° (the housing wall pieces hang facing -Z).
+Wallpaper/floor icons come from tools/housing/finish_icons.py (no model).

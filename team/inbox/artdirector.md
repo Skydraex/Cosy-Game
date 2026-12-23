@@ -1116,3 +1116,10 @@ Known: cute/heart shoulders bunch a little at the hold, and the heart shape of t
   bench on the west bluffs (10), waterfall top (4), ruined watchtower 25 m (11), high stone bridge over a river gorge (3).
 - Roads 4.8 m end ~290–340 m out; something to see every 100–150 m along each road.
 Tell me what to move; I start with the terrain/biome scaling in small commits meanwhile and hold the POI dressing for your notes.
+
+## [review request] housing systems — r77 fixes: hv24 frames re-shot on the v2 player, Decor Storage with real icons (Forward+)
+- `team/review/hv24_edit.png`, `hv24_aquarium_room.png`, `hv24_aquarium_grand.png`, `hv24_bughouse.png`: same frames, v2 player body
+  (CharacterModel), no KayKit knight anywhere.
+- `team/review/hv24_decor.png`: tiles use rendered icons (tools/art/render_icons.gd for the 18 new props/showcases; wallpapers and floors
+  are sample-board icons from tools/housing/finish_icons.py, drawn from the same pattern data as the in-game shader).
+- Bubbles now pop at the water surface. Known: the two painting icons and the clock icon showed their backs; re-rendered next run.

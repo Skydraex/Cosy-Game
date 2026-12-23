@@ -169,8 +169,8 @@ func make_starter_house(pid: int) -> Dictionary:
 		{"m": "herbs", "x": 1.5, "z": 1.95, "r": 0.0},
 		{"m": "frame_a", "x": -1.28, "z": -1.95, "r": 180.0},
 		{"m": "frame_b", "x": -1.95, "z": 1.2, "r": -90.0},
-		{"m": "hydrangea_blue", "x": -1.4, "z": 3.0, "r": 20.0},
-		{"m": "hydrangea_pink", "x": 1.4, "z": 3.0, "r": -35.0},
+		{"m": "hydrangea_blue", "x": -1.4, "z": 3.15, "r": 20.0},
+		{"m": "hydrangea_pink", "x": 1.4, "z": 3.15, "r": -35.0},
 		{"m": "chest", "x": 1.0, "z": 1.62, "r": 180.0},   # SPEC v24: the starter home has a chest (opens storage + Decor)
 	]}
 	var front: String = HouseRoom.segment_edge(room, "S", 1).key
