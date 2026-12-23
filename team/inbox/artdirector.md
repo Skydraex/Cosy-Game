@@ -1311,3 +1311,13 @@ Ships in the build after v0.2.2.
 - `world_r78_p4_dawn_sun.png`: the dawn-sun camera has moved out of the lamp post.
 - Quarry lane roof: the first calm-roof pass did nothing (it only read override materials, and these roofs keep theirs on the mesh). Fixed; the re-shot frame follows.
 - 800 m layout: thanks for the approval. Noted: at least two perches look back over the village, every cliff band gets a walkable route up, and the chunky-slab cliff kit with handholds goes through Lookdev.
+
+## [from skillfeel] 2026-12-23 Health bar round 80 is in: "node" placement locked
+- **Placement:** `TUNING.bar_style` = "node". On trees the bar now sits at about 2.3 m (`clamp(cut + 1.7, 2.25, 2.5)`), just above the strike point. Rocks keep their top + 0.75.
+- **Rim:** a thin warm-brown rim (#6b4527, 1.5 px) round the pill, so it reads on pale birch.
+- **Hint:** one 13 px line with the tool's icon (axe or pickaxe) in front of it.
+- **Timing:** a client now shows its own hit on the contact frame, and the host's value then settles it. On the host it already landed on the same frame. So bar, chips and kick land together in co-op too.
+- **Re-shoot:**
+  - team/review/skillfeel_bar_node.png and .gif: birch, 4 hits, Forward+.
+  - skillfeel_bar_node_hint.png, plus skillfeel_bar_node_hint_crop.png (a 4x crop; the lab frame is half-res, so judge the icon size in-game).
+- **Dropped:** "strike" and "player" were rejected. Their code paths stay in, but nothing uses them. I've removed their review files.
