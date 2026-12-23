@@ -223,6 +223,27 @@ func _offset_spot(a: Vector3, kind: String, rng: RandomNumberGenerator) -> Vecto
 		return Vector3(x, y, z)
 	return Vector3.INF
 
+## Adds up to 6 valid spots for `family` in the band [rmin, rmax] around `center` (same ground rules as the curated list).
+func _extend_spots(family: String, center: Vector3, rmin: float, rmax: float) -> int:
+	var list := spots_for(family)
+	var kind := String(_CD.FAMILIES[family].kind)
+	var added := 0
+	for i in 60:
+		if added >= 6:
+			break
+		var ang := _rng.randf() * TAU
+		var r := _rng.randf_range(rmin + 8.0, rmax - 8.0)
+		var anchor := center + Vector3(cos(ang) * r, 0, sin(ang) * r)
+		var p := _offset_spot(anchor, kind, _rng)
+		if p == Vector3.INF:
+			continue
+		var d := _flat_d(p, center)
+		if d < rmin or d > rmax:
+			continue
+		list.append(p)
+		added += 1
+	return added
+
 func _near_gatherable(x: float, z: float, r: float) -> bool:
 	if res == null or not ("nodes" in res):
 		return false
@@ -498,7 +519,9 @@ func host_assist(peer: int, family: String) -> bool:
 	if not _respawn(slot, now_s(), near):
 		near.erase("dir")      # nothing ahead: anywhere in the band
 		if not _respawn(slot, now_s(), near):
-			return false
+			# no curated spot in the band (sparse family / map edge): add a few valid spots there and try again
+			if _extend_spots(family, me, float(T.assist_min), float(T.assist_max)) == 0 or not _respawn(slot, now_s(), near):
+				return false
 	_broadcast_state()
 	return true
 
@@ -581,7 +604,8 @@ func host_pity(peer: int, family: String, active_s: float, force := false) -> bo
 		if slot == "":
 			return false
 	if not _respawn(slot, t, near):
-		return false
+		if _extend_spots(family, near.pos, float(near.min), float(near.max)) == 0 or not _respawn(slot, t, near):
+			return false
 	_pity_cool[key] = t + 600.0
 	_broadcast_state()
 	return true

@@ -74,7 +74,8 @@ func _build_visual() -> void:
 	add_child(visual)
 	var vein: Color = def.get("vein", ROCK_COL)
 	var species: String = def.get("species", "stone")
-	var m := GameplayAssets.instance([def.get("model", ""), def.get("fallback", "")])
+	var m := GameplayAssets.instance(NodeScale.rock_models(species, def))
+	NodeScale.dress_ore(m, species, vein)      # AD r83: rounded nugget clusters + crystal gradients, no hexagon patches
 	var s := rng.randf_range(0.9, 1.15)
 	if species == "starstone" and not GameplayAssets.exists(def.get("model", "")):
 		# no dedicated model yet: tint the crystal fallback starsteel-violet
@@ -101,6 +102,7 @@ func _build_visual() -> void:
 	GameplayAssets.set_visibility_range(visual, 220.0)
 	add_collision(_size * 0.8, _top * 0.9)
 	if def.get("species", "") in ["crystal", "starstone"]:
+		NodeScale.add_base_glow(visual, vein, _size)
 		var light := OmniLight3D.new()
 		light.light_color = vein
 		light.light_energy = 0.6

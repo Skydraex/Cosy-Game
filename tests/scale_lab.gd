@@ -92,7 +92,7 @@ func _scale(out: String) -> void:
 				print("[scale] %-13s before %.3f m" % [sp, maxf(bb.size.x, maxf(bb.size.y, bb.size.z))], "  after %.3f m" % float(NodeScale.BUG_SIZE.get(sp, NodeScale.BUG_DEFAULT)))
 			else:
 				var s := NodeScale.fit_bug(bm, sp)
-				NodeScale.add_glint(holder, Color(spec.get("glow", spec.wing)).lightened(0.3), s)
+				NodeScale.add_glint(holder, Color(spec.get("glow", spec.color)).lightened(0.15), s)
 				after.add_child(holder)
 		bx += 0.55
 	await _place_player(Vector3(1.0, 0.05, 1.0), Vector3(1.0, 0, 10))

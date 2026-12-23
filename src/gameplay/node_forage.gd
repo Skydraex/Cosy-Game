@@ -146,7 +146,7 @@ func _on_respawn_fx(instant: bool) -> void:
 # ------------------------------------------------------------------ P74: no baked grass cards
 static var _strip_cache: Dictionary = {}   # mesh instance id -> Mesh (the same mesh with ground cards removed)
 
-## Removes flat, wide ground-card surfaces (a baked grass/leaf base: under 25% of the model's height and spanning at
+## Removes flat, wide ground-card surfaces (a baked grass/leaf base or mound: in the lower half of the model and spanning at
 ## least 60% of its width) from every mesh under `root`. Cached per source mesh.
 static func strip_ground_cards(root: Node) -> void:
 	if root is MeshInstance3D and (root as MeshInstance3D).mesh:
@@ -175,7 +175,7 @@ static func _stripped(mesh: Mesh) -> Mesh:
 		for v in verts:
 			lo = lo.min(v)
 			hi = hi.max(v)
-		var flat := (hi.y - total.position.y) <= 0.25 * total.size.y
+		var flat := (hi.y - total.position.y) <= 0.5 * total.size.y     # AD r83: the leafy mound under the flowers goes too
 		var wide := maxf(hi.x - lo.x, hi.z - lo.z) >= 0.6 * maxf(total.size.x, total.size.z)
 		if not (flat and wide):
 			keep.append(i)

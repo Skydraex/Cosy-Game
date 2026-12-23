@@ -45,7 +45,7 @@ func _ready() -> void:
 		_model = GameplayAssets.build_bug(spec.color, spec.wing)
 	var bug_size := NodeScale.fit_bug(_model, species)
 	add_child(_model)
-	NodeScale.add_glint(self, Color(spec.get("glow", spec.wing)).lightened(0.3), bug_size)
+	NodeScale.add_glint(self, Color(spec.get("glow", spec.color)).lightened(0.15), bug_size)
 	_wing_l = _model.find_child("WingL", true, false) as Node3D
 	_wing_r = _model.find_child("WingR", true, false) as Node3D
 	GameplayAssets.set_shadows(_model, false)
