@@ -464,3 +464,8 @@ The village's services move from outdoor stations/signposts into buildings the p
 - No in-game seasons. Seasonal looks and seasonal events (e.g. winter festival, spring blossom, harvest fair, Halloween) are tied to REAL-LIFE calendar dates (server or UTC date windows), so players know when to show up and everyone shares them.
 - Recurring rhythms that need a cycle (shop rotation, NPC schedules, weekly community goals) use real-world day and week boundaries, or rolling timers, never an in-game day count.
 - Random world events (SPEC v16) still spawn at random times and places, with no banner.
+
+## v18 (23 Dec 2026, owner): character screen hub, saved outfits, professional UI
+- One CHARACTER SCREEN (Tab), centred on a live preview of your character, shows everything about you: all skill levels with progress, equipped tools and accessories, the backpack/inventory, the current outfit, and currencies. K may still jump to the skills section, but skills are fully visible on the character screen.
+- Outfits: you can't change individual clothing pieces on the fly. You build outfits at a WARDROBE (the housing wardrobe furniture and the tailor) and save them as named outfits (several slots). Saved outfits can then be switched freely from the character screen, anywhere.
+- UI quality bar: nothing overlaps (text, hints, hotbar, panels) at any supported resolution (1280x720 to 3840x2160, 16:9 and 16:10, UI scale settings). Look professional, not generic or "AI-rounded": restrained corner radii, crisp borders, a consistent spacing grid, aligned baselines, and clear type hierarchy.
