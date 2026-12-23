@@ -715,6 +715,13 @@ func _tree_ok(x: float, z: float, clear: float) -> bool:
 		return false
 	if WorldLandforms.climbable_at(x, z) or WorldLandforms.in_glide_lane(x, z, clear):     # v32: bare cliff slabs, clear glide lines
 		return false
+	# QA re-run: trees at a drop hung 2-5 m over it (footprint half over the edge): keep 3.5 m back from any steep ground
+	for k in 6:
+		var aa := k * TAU / 6.0
+		if gen.climbable_at(x + cos(aa) * 3.5, z + sin(aa) * 3.5):
+			return false
+	if WorldLandforms.outcrop_h(x, z) > 0.3:
+		return false
 	if Vector2(x, z).length() < 58.0:
 		return false
 	var half := Layout.PLOT_SIZE * 0.5 + 8.0

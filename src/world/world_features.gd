@@ -600,7 +600,7 @@ func _build_river_end() -> void:
 		var a := -PI * 0.5 + PI * float(i) / 6.0
 		var p := c + Vector3(cos(a) * 1.5, 0, sin(a) * 7.0)
 		_rock(Vector3(p.x, base_y, p.z), Vector3(4.5, 5.5 + absf(sin(a * 2.0)) * 2.0, 4.0), _rng.randf() * TAU, 0.85)
-	_rock(c + Vector3(0.5, minf(3.8, _y(c.x + 0.5, c.z) + 0.6), 0), Vector3(6.0, 3.0, 13.0), 0.1, 1.0, false)
+	_rock(Vector3(c.x + 0.5, _y(c.x + 0.5, c.z) - 0.6, c.z), Vector3(6.0, 3.0, 13.0), 0.1, 1.0, false)      # seated (QA: floated 0.97 m)
 	for k in 6:
 		var p := c + Vector3(_rng.randf_range(-8, 4), 0, _rng.randf_range(-11, 11))
 		if absf(p.z - c.z) < 5.0 and p.x > c.x - 6.0:

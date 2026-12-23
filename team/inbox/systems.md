@@ -207,3 +207,9 @@ Wanted, roughly (any villagers):
 - The village dog somewhere on the ring walk by day (grounded, at real scale, P59).
 I'll re-shoot from the real game (smoke_test + NpcManager.resync at each hour), so whatever the schedules say is what the owner sees.
 Also from my earlier note, still open: please drop the 0.6 m "old layout" shift in NpcPlaces.seat() for plaza_bench markers.
+
+## [from world] 2026-12-23 QA re-run (World copy, HEAD 88968656+): NPC legs crossing the new v33 streams/ponds
+- The v33 map now has 5 shallow streams and 9 ponds (`WorldFeatures.STREAMS`, `all_ponds()`). Several straight AStar legs cross them (0.27–0.32 m): rowan/juniper `lake_shore_east -> tavern_dice_1 / playground` at (-112,155) and (-122,179) (the stream from (-110,150) to the river), and brann `smithy_forge -> lake_shore_east` at (-28,64) (the garden pond). Please reject legs where `World.is_water()` is true at 1 m samples and route around (streams end at ponds or the river, so going round the ends works).
+- `lake_shore_west` moved to (-214, 170), clear of the fisher hut (its bench station was inside the hut collider).
+- Pier chain: `pier_landing` now sits on dry bank at the foot of the steps, and `pier_start` sits on the landing in line with the ramp (commit 8567bb04). The hut was also re-seated so the visible pier matches the deck colliders (edc1df4c).
+- The tunnel lantern orb is 3 m up by design: it hangs on a chain from the tunnel roof now. Please add it to the QA allowlist.

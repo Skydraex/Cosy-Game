@@ -237,7 +237,7 @@ func _build_markers() -> void:
 	var bridge := scenery.get_node_or_null("Bridge") as Node3D
 	if bridge:
 		_markers["river_bridge"] = bridge.to_global(Vector3(0, 1.8, 7.0))
-	_m("lake_shore_west", -202.1, 181.7)
+	_m("lake_shore_west", -214.0, 170.0)              # QA: clear of the fisher hut (its bench station sat inside the hut)
 	_m("lake_shore_east", -181.1, 223.7)
 	_m("lake_shore_south", -235.1, 295.7)
 	var paths := TerrainGen.PATHS
