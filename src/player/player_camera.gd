@@ -63,6 +63,8 @@ func _ready() -> void:
 	_load_settings()
 	_apply_transform(1.0)
 	try_capture()
+	if not Events.world_ready.is_connected(_reapply_capture):
+		Events.world_ready.connect(_reapply_capture.call_deferred)
 
 func attach(p: Node3D) -> void:
 	target = p
@@ -132,6 +134,38 @@ func on_panel_toggled(panel: String, open: bool) -> void:
 func _ui_open() -> bool:
 	return _locked or not _open_panels.is_empty()
 
+## P31 safety net. True when a panel is really on screen: the HUD has a panel open, or the player is input-locked (every
+## modal UI - dialogue, journal, merchant, fishing journal, chat - locks the player while it is up).
+func ui_really_open() -> bool:
+	if _locked:
+		return true
+	if target and target.has_method("is_input_locked") and target.is_input_locked():
+		return true
+	var hud := get_node_or_null("/root/Main/WorldRoot/HUD")
+	if hud and hud.has_method("is_panel_open") and hud.is_panel_open():
+		return true
+	return false
+
+## A click reached the world while the mouse is free. If nothing is really open, any panel ids still in _open_panels are
+## stale (a panel that announced "open" but never "closed"): drop them and capture. Returns true if it captured.
+func recover_capture() -> bool:
+	if _alt_held or ui_really_open():
+		return false
+	if not _open_panels.is_empty():
+		push_warning("PlayerCamera: dropping stale open panels %s (P31 safety net)" % str(_open_panels.keys()))
+		_open_panels.clear()
+	return try_capture()
+
+## P31: set the capture again from scratch (VISIBLE then CAPTURED), so the OS-side clip and hidden cursor are re-applied.
+func _reapply_capture() -> void:
+	if not is_inside_tree() or _ui_open() or _alt_held:
+		return
+	if not DisplayServer.window_is_focused():
+		return
+	if Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
+		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+
 ## Capture the mouse if nothing needs the cursor. Returns true if it changed the mode.
 func try_capture() -> bool:
 	if _ui_open() or _alt_held: return false
@@ -169,9 +203,53 @@ func _unhandled_input(event: InputEvent) -> void:
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_APPLICATION_FOCUS_OUT:
 		_alt_held = false
+	elif what == NOTIFICATION_APPLICATION_FOCUS_IN:
+		_reapply_capture.call_deferred()
 
 func _process(delta: float) -> void:
+	# P31: after a long frozen frame (the world build takes many seconds on a first load) Windows may have dropped the
+	# OS-side cursor clip while Godot still reports MOUSE_MODE_CAPTURED, so motion never turns the camera and clicks never
+	# recapture. Re-apply the capture after any hitch.
+	if delta > 0.5:
+		_reapply_capture.call_deferred()
 	_apply_transform(delta)
+	_update_hint(delta)
+
+# ------------------------------------------------------------------ "Click to look around" (P31)
+var _hint: CanvasLayer
+var _hint_label: Label
+var _hint_t := 0.0
+
+## Shown when the mouse is free in the world with no UI open (after half a second, so it never flickers past a panel).
+func _update_hint(delta: float) -> void:
+	if target == null or not target.has_method("is_local") or not target.is_local():
+		return
+	var free := Input.mouse_mode != Input.MOUSE_MODE_CAPTURED and not _alt_held and not ui_really_open() \
+		and DisplayServer.window_is_focused()
+	_hint_t = _hint_t + delta if free else 0.0
+	var want := _hint_t > 0.5
+	if want and _hint == null:
+		_hint = CanvasLayer.new()
+		_hint.layer = 5
+		_hint_label = Label.new()
+		_hint_label.text = "Click to look around"
+		_hint_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_hint_label.add_theme_font_size_override("font_size", 18)
+		_hint_label.add_theme_color_override("font_color", Color(1, 0.97, 0.9))
+		_hint_label.add_theme_color_override("font_outline_color", Color(0.25, 0.15, 0.07, 0.85))
+		_hint_label.add_theme_constant_override("outline_size", 6)
+		if ResourceLoader.exists("res://src/ui/ui_style.gd"):
+			var us = load("res://src/ui/ui_style.gd")
+			var f = us.font("bold")
+			if f: _hint_label.add_theme_font_override("font", f)
+		_hint_label.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
+		_hint_label.grow_horizontal = Control.GROW_DIRECTION_BOTH
+		_hint_label.position.y -= 150.0
+		_hint_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		_hint.add_child(_hint_label)
+		add_child(_hint)
+	if _hint:
+		_hint.visible = want
 
 func _apply_transform(delta: float) -> void:
 	if target == null or not is_instance_valid(target): return

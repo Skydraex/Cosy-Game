@@ -1082,9 +1082,10 @@ func _unhandled_input(event: InputEvent) -> void:
 			Inventory.select(posmod(Inventory.selected + step, Inventory.HOTBAR))
 			get_viewport().set_input_as_handled()
 			return
-		if mb.button_index == MOUSE_BUTTON_LEFT and Input.mouse_mode != Input.MOUSE_MODE_CAPTURED:
-			# First click back into the world just recaptures the mouse.
-			if camera and camera.try_capture():
+		if (mb.button_index == MOUSE_BUTTON_LEFT or mb.button_index == MOUSE_BUTTON_RIGHT) and Input.mouse_mode != Input.MOUSE_MODE_CAPTURED:
+			# First click back into the world just recaptures the mouse. If a panel id was left behind as "open" while
+			# nothing is on screen (P31), the camera drops it and captures anyway.
+			if camera and (camera.try_capture() or camera.recover_capture()):
 				get_viewport().set_input_as_handled()
 				return
 	if _input_locked: return
