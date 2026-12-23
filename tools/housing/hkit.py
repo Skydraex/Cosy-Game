@@ -97,7 +97,14 @@ def tx(bm, loc=(0, 0, 0), rot=(0, 0, 0), scale=(1, 1, 1)):
     return bm
 
 
+# Low-poly budget switch (v0.2.2): build_kit sets this to 1 so every kit bevel is a single smooth-shaded chamfer.
+# The decor/furniture scripts leave it at None (full bevels).
+MAX_BEVEL_SEG = None
+
+
 def bevel(bm, w, seg=2):
+    if MAX_BEVEL_SEG is not None:
+        seg = min(seg, MAX_BEVEL_SEG)
     if w > 0:
         bmesh.ops.bevel(bm, geom=bm.edges[:], offset=w, segments=seg, profile=0.5, affect="EDGES", clamp_overlap=True)
     return bm

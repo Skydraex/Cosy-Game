@@ -16,6 +16,8 @@ Pieces (Godot space, see hkit.py for the shared dimensions):
 import sys, os, math, random
 sys.path.insert(0, os.path.dirname(__file__))
 from hkit import *  # noqa
+import hkit
+hkit.MAX_BEVEL_SEG = 1   # v0.2.2 budget: single-chamfer bevels on every kit piece (walls ~1-1.5k tris)
 
 R = random.Random
 
@@ -24,10 +26,10 @@ R = random.Random
 def stone_base(p, x0, x1, seed, moss=0.4, y0=-0.14, y1=STONE_TOP):
     """Fieldstone-textured plinth (mortar is in the texture) + a few chunky stones breaking the silhouette + moss."""
     rnd = R(seed)
-    base = slab(x0, x1, y0, y1 - 0.02, -0.07, T - 0.02, bulge=0.025, cuts=4)
+    base = slab(x0, x1, y0, y1 - 0.02, -0.07, T - 0.02, bulge=0.025, cuts=1)
     bevel(base, 0.035, 2)
     p.add(base, C("stone"), jitter=0.03, ao=(y0, 0.4, 0.82))
-    for _ in range(rnd.randint(1, 3)):
+    for _ in range(rnd.randint(1, 2)):
         w = rnd.uniform(0.28, 0.42)
         h = rnd.uniform(0.2, 0.28)
         cx = rnd.uniform(x0 + w / 2, x1 - w / 2)
@@ -51,7 +53,7 @@ def wainscot(p, x0, x1, seed):
     x = x0
     while x < x1 - 0.02:
         w = min(0.19, x1 - x)
-        p.add(span_box(x + 0.006, x + w - 0.006, FLOOR_Y, 1.02, T - 0.01, T + 0.035, 0.008, 1),
+        p.add(span_box(x + 0.006, x + w - 0.006, FLOOR_Y, 1.02, T - 0.01, T + 0.035, 0.0, 1),
               C("timber_light"), jitter=0.07, ao=(FLOOR_Y, 0.6, 0.8), uv="long", uv_off=(rnd.random(), rnd.random()))
         x += w
     p.add(span_box(x0, x1, 1.0, 1.08, T - 0.01, T + 0.06, 0.015, 1), C("timber_light"), jitter=0.02)
@@ -113,7 +115,7 @@ def wall_core(p, kind, seed):
     pl = C("plaster", 0.5)
     vary = lambda co: 0.94 + 0.06 * math.sin(co.x * 7.1 + co.y * 3.3) * math.sin(co.y * 5.7)  # painted unevenness
     if kind in ("plain_a", "plain_b"):
-        p.add(slab(-0.70, 0.70, SILL_Y - 0.01, PLATE_Y + 0.01, 0.0, T), pl, jitter=0.02, vary=vary, ao=(SILL_Y, SILL_Y + 0.5, 0.9))
+        p.add(slab(-0.70, 0.70, SILL_Y - 0.01, PLATE_Y + 0.01, 0.0, T, cuts=2), pl, jitter=0.02, vary=vary, ao=(SILL_Y, SILL_Y + 0.5, 0.9))
         if kind == "plain_a":
             if rnd.random() < 0.5:
                 brace_line(p, (-0.62, SILL_Y + 0.04), (0.62, PLATE_Y - 0.04), seed=seed)
@@ -128,30 +130,30 @@ def wall_core(p, kind, seed):
                     a = math.radians(90 * i / 8)
                     path.append((s * (0.64 - 0.66 * (1 - math.cos(a))), PLATE_Y - 0.66 * math.sin(a), -0.02))
                 path = list(reversed(path))
-                p.add(tube(path, 0.07, 6, True, flat=0.5, up=(0, 0, 1)), C("timber_dark"), jitter=0.05)
+                p.add(tube(path[::2], 0.07, 5, True, flat=0.5, up=(0, 0, 1)), C("timber_dark"), jitter=0.05)
             # little heart-shaped vent? keep it simple: a round plaque
-            p.add(cyl((0, 1.85, -0.05), (0, 1.85, 0.02), 0.13, segs=16), C("timber_light"), jitter=0.03)
-            p.add(cyl((0, 1.85, -0.07), (0, 1.85, -0.04), 0.08, segs=16), C("flower_pink"), jitter=0.03)
+            p.add(cyl((0, 1.85, -0.05), (0, 1.85, 0.02), 0.13, segs=12), C("timber_light"), jitter=0.03)
+            p.add(cyl((0, 1.85, -0.07), (0, 1.85, -0.04), 0.08, segs=12), C("flower_pink"), jitter=0.03)
     elif kind == "window":
-        hole = arch_pts(WIN_W / 2, WIN_SPRING, 12, WIN_SILL)
+        hole = arch_pts(WIN_W / 2, WIN_SPRING, 8, WIN_SILL)
         outer = [(-0.70, SILL_Y - 0.01), (-0.70, PLATE_Y + 0.01), (0.70, PLATE_Y + 0.01), (0.70, SILL_Y - 0.01)]
-        p.add(panel_hole(outer, hole, 0.0, T, True, 3, 0.012, 48), pl, jitter=0.02, vary=vary)
+        p.add(panel_hole(outer, hole, 0.0, T, True, 1, 0.0, 24), pl, jitter=0.02, vary=vary)
         window_dressing(p, seed)
     else:
-        hole = arch_pts(OPEN_W / 2, ARCH_SPRING, 14, FLOOR_Y - 0.02)
+        hole = arch_pts(OPEN_W / 2, ARCH_SPRING, 10, FLOOR_Y - 0.02)
         outer = [(-0.70, FLOOR_Y - 0.02), (-0.70, PLATE_Y + 0.01), (0.70, PLATE_Y + 0.01), (0.70, FLOOR_Y - 0.02)]
-        p.add(panel_hole(outer, hole, 0.01, T - 0.01, False, 2, 0.0, 40), pl, jitter=0.02, vary=vary)
+        p.add(panel_hole(outer, hole, 0.01, T - 0.01, False, 1, 0.0, 26), pl, jitter=0.02, vary=vary)
         # threshold
         p.add(span_box(-0.66, 0.66, -0.14, FLOOR_Y + 0.015, -0.02, T + 0.02, 0.03), C("timber_light"), jitter=0.04)
         # stone plinths under the posts
         for x in (-0.75, 0.75):
             p.add(rbox((0.3, 0.42, T + 0.16), (x, 0.07, T / 2), 0.06), C("stone3"), jitter=0.06)
         # inner timber arch trim
-        ti = arch_pts(OPEN_W / 2 + 0.12, ARCH_SPRING, 14, ARCH_SPRING - 0.4)
-        tin = arch_pts(OPEN_W / 2, ARCH_SPRING, 14, ARCH_SPRING - 0.4)
-        p.add(panel_hole(ti, tin, T - 0.02, T + 0.06, False, 1, 0.0, 40), C("timber_light"), jitter=0.03)
+        ti = arch_pts(OPEN_W / 2 + 0.12, ARCH_SPRING, 10, ARCH_SPRING - 0.4)
+        tin = arch_pts(OPEN_W / 2, ARCH_SPRING, 10, ARCH_SPRING - 0.4)
+        p.add(panel_hole(ti, tin, T - 0.02, T + 0.06, False, 1, 0.0, 22), C("timber_light"), jitter=0.03)
         if kind == "arch":
-            p.add(panel_hole(ti, tin, -0.07, 0.02, False, 1, 0.0, 40), C("timber_light"), jitter=0.03)
+            p.add(panel_hole(ti, tin, -0.07, 0.02, False, 1, 0.0, 22), C("timber_light"), jitter=0.03)
         else:
             door_dressing(p, seed)
 
@@ -160,18 +162,17 @@ def window_dressing(p, seed):
     rnd = R(seed + 11)
     hw = WIN_W / 2
     # frame
-    fo = arch_pts(hw + 0.09, WIN_SPRING, 12, WIN_SILL - 0.09)
-    fi = arch_pts(hw, WIN_SPRING, 12, WIN_SILL)
-    p.add(panel_hole(fo, fi, -0.06, T * 0.55, True, 1, 0.0, 40), C("timber_light"), jitter=0.03)
-    p.add(panel_hole(fo, fi, T * 0.55, T + 0.05, True, 1, 0.0, 40), C("timber_light"), jitter=0.03)
+    fo = arch_pts(hw + 0.09, WIN_SPRING, 8, WIN_SILL - 0.09)
+    fi = arch_pts(hw, WIN_SPRING, 8, WIN_SILL)
+    p.add(panel_hole(fo, fi, -0.06, T + 0.05, True, 1, 0.0, 22), C("timber_light"), jitter=0.03)   # one frame through the wall
     # glass + mullions
     gz = T * 0.5
     glass = prism([(x, y) for x, y in reversed(fi)], gz - 0.008, gz)
     p.add(glass, C("glass"), mat="hs_glass", jitter=0.0)
     # room side of the pane: its own material so Godot can paint a soft sky/garden view instead of the night glow
     p.add(prism([(x, y) for x, y in reversed(fi)], gz, gz + 0.008), C("glass"), mat="hs_glassin", jitter=0.0)
-    p.add(span_box(-0.025, 0.025, WIN_SILL, WIN_SPRING + hw - 0.01, gz - 0.035, gz + 0.035, 0.012, 1), C("timber_light"), jitter=0.02)
-    p.add(span_box(-hw, hw, WIN_SPRING - 0.02, WIN_SPRING + 0.03, gz - 0.035, gz + 0.035, 0.012, 1), C("timber_light"), jitter=0.02)
+    p.add(span_box(-0.025, 0.025, WIN_SILL, WIN_SPRING + hw - 0.01, gz - 0.035, gz + 0.035, 0.0, 1), C("timber_light"), jitter=0.02)
+    p.add(span_box(-hw, hw, WIN_SPRING - 0.02, WIN_SPRING + 0.03, gz - 0.035, gz + 0.035, 0.0, 1), C("timber_light"), jitter=0.02)
     # sills
     p.add(span_box(-0.55, 0.55, WIN_SILL - 0.12, WIN_SILL - 0.04, -0.16, T * 0.5, 0.025), C("timber_light"), jitter=0.03)
     p.add(span_box(-0.5, 0.5, WIN_SILL - 0.1, WIN_SILL - 0.03, T * 0.5, T + 0.12, 0.02), C("timber_light"), jitter=0.03)
@@ -191,34 +192,30 @@ def window_dressing(p, seed):
                 lp[sh.loops.layers.uv["UVMap"]].uv = (v, u)
         p.add(sh, [1.0, 1.0, 1.0, 0.0], mat="hs_paint", jitter=0.06)
         for yy in (WIN_SILL + 0.15, top - 0.12):
-            p.add(span_box(x0 + 0.02, x1 - 0.02, yy, yy + 0.05, -0.115, -0.095, 0.01, 1), C("iron"), jitter=0.02)
+            p.add(span_box(x0 + 0.02, x1 - 0.02, yy, yy + 0.05, -0.115, -0.095, 0.0, 1), C("iron"), jitter=0.02)
         # tiny heart cut-out look: a dark dot
         p.add(blob(((x0 + x1) / 2, (WIN_SILL + top) / 2 + 0.05, -0.105), (0.03, 0.035, 0.01), 1), C("timber_dark"), jitter=0.0)
     # flower box
     by0, by1 = WIN_SILL - 0.42, WIN_SILL - 0.13
     p.add(span_box(-0.52, 0.52, by0, by1, -0.36, -0.03, 0.03), C("timber_dark"), jitter=0.04)
     for xx in (-0.35, -0.12, 0.12, 0.35):
-        p.add(span_box(xx - 0.1, xx + 0.1, by0 + 0.02, by1 - 0.02, -0.375, -0.355, 0.008, 1), C(rnd.choice(["plank2", "timber"])), jitter=0.05)
+        p.add(span_box(xx - 0.1, xx + 0.1, by0 + 0.02, by1 - 0.02, -0.375, -0.355, 0.0, 1), C(rnd.choice(["plank2", "timber"])), jitter=0.05)
     for xx in (-0.38, 0.38):  # brackets
-        p.add(beam((xx, by0 - 0.22, -0.02), (xx, by0, -0.28), 0.05, 0.07, 0.015), C("timber_dark"), jitter=0.03)
-    p.add(span_box(-0.48, 0.48, by1 - 0.06, by1 + 0.01, -0.33, -0.06, 0.02), C("soil"), jitter=0.05)
+        p.add(beam((xx, by0 - 0.22, -0.02), (xx, by0, -0.28), 0.05, 0.07, 0.0), C("timber_dark"), jitter=0.03)
+    p.add(span_box(-0.48, 0.48, by1 - 0.06, by1 + 0.01, -0.33, -0.06, 0.0), C("soil"), jitter=0.05)
     palette = rnd.sample(["flower_pink", "flower_yellow", "flower_white", "flower_lav", "flower_red"], 3)
-    for i in range(14):
-        fx = -0.44 + 0.88 * (i + rnd.uniform(-0.2, 0.2)) / 13
+    for i in range(9):
+        fx = -0.44 + 0.88 * (i + rnd.uniform(-0.2, 0.2)) / 8
         fz = rnd.uniform(-0.3, -0.1)
         fy = by1 + rnd.uniform(0.05, 0.2)
         p.add(blob((fx, fy - 0.06, fz), (0.075, 0.06, 0.07), 1, 0.25, rnd.randint(0, 9999)), C(rnd.choice(["leaf", "leaf2"])), jitter=0.08)
         if rnd.random() < 0.75:
             col = C(palette[i % 3])
-            for k in range(5):
-                a = 2 * math.pi * k / 5 + rnd.random()
-                p.add(blob((fx + math.cos(a) * 0.04, fy + 0.02, fz + math.sin(a) * 0.04), (0.032, 0.022, 0.032), 1),
-                      col, jitter=0.05)
-            p.add(blob((fx, fy + 0.035, fz), (0.022, 0.018, 0.022), 1), C("flower_yellow" if palette[i % 3] != "flower_yellow" else "flower_white"), jitter=0.03)
+            p.add(blob((fx, fy + 0.02, fz), (0.07, 0.035, 0.07), 1, 0.18, rnd.randint(0, 999)), col, jitter=0.05)   # flower head (petals in one soft dome)
     # trailing ivy
-    for i in range(3):
+    for i in range(2):
         fx = rnd.uniform(-0.4, 0.4)
-        for k in range(rnd.randint(2, 4)):
+        for k in range(rnd.randint(2, 3)):
             p.add(blob((fx + rnd.uniform(-0.03, 0.03), by0 + 0.12 - k * 0.09, -0.39), (0.05, 0.045, 0.025), 1, 0.2, rnd.randint(0, 999)),
                   C(rnd.choice(["leaf", "moss_dark"])), jitter=0.08)
 
@@ -227,7 +224,7 @@ def door_dressing(p, seed):
     rnd = R(seed + 21)
     hw = OPEN_W / 2
     # stone voussoirs around the arch, outside
-    n = 9
+    n = 7
     for i in range(n):
         a0 = math.pi * i / n
         a1 = math.pi * (i + 1) / n
@@ -244,15 +241,15 @@ def door_dressing(p, seed):
     for s in (-1, 1):
         y = 0.18
         while y < ARCH_SPRING - 0.05:
-            h = min(rnd.uniform(0.32, 0.45), ARCH_SPRING - y)
+            h = min(rnd.uniform(0.42, 0.6), ARCH_SPRING - y)
             w = 0.2 if int(y * 10) % 2 else 0.27
             cx = s * (hw + w / 2 + 0.0)
             p.add(rbox((w, h - 0.03, 0.14), (cx, y + h / 2, -0.04), 0.045), C(rnd.choice(["stone", "stone3", "stone_lav"])), jitter=0.06)
             y += h
     # front step
     poly = []
-    for i in range(17):
-        a = math.pi * i / 16
+    for i in range(11):
+        a = math.pi * i / 10
         poly.append((math.cos(a) * 0.95, -math.sin(a) * 0.62))
     poly = [(x, z) for x, z in poly]
     st = prism([(x, z) for x, z in poly], 0, 1)
@@ -263,7 +260,7 @@ def door_dressing(p, seed):
     bmesh.ops.recalc_face_normals(st, faces=st.faces[:])
     bevel(st, 0.04, 2)
     p.add(st, C("step"), jitter=0.04)
-    for i in range(5):
+    for i in range(3):
         a = rnd.uniform(0.3, 2.8)
         p.add(blob((math.cos(a) * 0.9, 0.0, -math.sin(a) * 0.6), (0.09, 0.05, 0.06), 1, 0.3, rnd.randint(0, 999)),
               C(rnd.choice(["moss", "moss2"])), jitter=0.06)
@@ -446,17 +443,17 @@ def gables(p, h, rise, seed, thatch=False):
         for wz, wy in wins:
             r = 0.3 if h < 6 else 0.36
             ring = []
-            for k in range(24):
-                a = 2 * math.pi * k / 24
+            for k in range(14):
+                a = 2 * math.pi * k / 14
                 ring.append((wz + math.cos(a) * (r + 0.08), wy + math.sin(a) * (r + 0.08)))
-            inner = [(wz + math.cos(2 * math.pi * k / 24) * r, wy + math.sin(2 * math.pi * k / 24) * r) for k in range(24)]
-            bm = panel_hole(ring, inner, 0, 0.12, True, 1, 0.0, 24)
+            inner = [(wz + math.cos(2 * math.pi * k / 14) * r, wy + math.sin(2 * math.pi * k / 14) * r) for k in range(14)]
+            bm = panel_hole(ring, inner, 0, 0.12, True, 1, 0.0, 14)
             for v in bm.verts:
                 a, y, e = v.co
                 v.co = Vector((xo + side * (e - 0.06), y, a))
             bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:])
             p.add(bm, C("timber_light"), jitter=0.02)
-            disc = cyl((xo - side * 0.05, wy, wz), (xo - side * 0.03, wy, wz), r, segs=24)
+            disc = cyl((xo - side * 0.05, wy, wz), (xo - side * 0.03, wy, wz), r, segs=14)
             p.add(disc, C("glass"), mat="hs_glass", jitter=0.0)
             p.add(rbox((0.05, 2 * r, 0.05), (xo - side * 0.01, wy, wz), 0.01, 1), C("timber_light"), jitter=0.0)
             p.add(rbox((0.05, 0.05, 2 * r), (xo - side * 0.01, wy, wz), 0.01, 1), C("timber_light"), jitter=0.0)
@@ -467,8 +464,8 @@ def barge_boards(p, h, rise, col, rad=0.085):
         x = side * (h + GABLE_O - 0.04)
         for s in (-1, 1):
             path = []
-            for i in range(25):
-                d = (h + EAVE_O) * (1 - i / 24)
+            for i in range(13):
+                d = (h + EAVE_O) * (1 - i / 12)
                 path.append((x, roof_y(d, h, rise) + 0.04, s * d))
             # curl at the eave end
             d0 = h + EAVE_O
@@ -478,13 +475,13 @@ def barge_boards(p, h, rise, col, rad=0.085):
                 a = math.radians(-90 + k * 40)
                 curl.append((x, y0 - 0.16 + 0.16 * math.sin(math.radians(90 + k * 40)) * 0 + 0.16 * (math.cos(a) * 0 + 0) , s * (d0 + 0.0)))
             spiral = []
-            for k in range(10):
-                a = math.radians(k * 36)
-                rr = 0.17 * (1 - k / 14)
+            for k in range(6):
+                a = math.radians(k * 60)
+                rr = 0.17 * (1 - k / 8.4)
                 spiral.append((x, y0 - rr + rr * math.cos(a) - 0.0, s * (d0 + rr * math.sin(a))))
             full = list(reversed(spiral[1:])) + path
             full = [spiral[0]] + path if False else full
-            p.add(tube(full, rad, 6, True, flat=1.3, up=(0, 1, 0)), col, jitter=0.03)
+            p.add(tube(full, rad, 5, True, flat=1.3, up=(0, 1, 0)), col, jitter=0.03)
 
 
 def roof_surface(p, h, rise, thick, col, mat, lift=0.0):
@@ -540,8 +537,8 @@ def eave_tabs(p, h, rise, seed, rows=2):
                 cx = x + TW / 2 + rnd.uniform(-0.012, 0.012)
                 w = TW * rnd.uniform(0.92, 0.99)
                 chip = rnd.random() < 0.25
-                outline = [(w / 2, TL), (-w / 2, TL)] + [(-math.cos(math.pi * k / 6) * w / 2,
-                            w / 2 - math.sin(math.pi * k / 6) * w / 2 * (0.75 if chip and k in (2, 3) else 1.0)) for k in range(7)]
+                outline = [(w / 2, TL), (-w / 2, TL)] + [(-math.cos(math.pi * k / 4) * w / 2,
+                            w / 2 - math.sin(math.pi * k / 4) * w / 2 * (0.75 if chip and k == 2 else 1.0)) for k in range(5)]
                 top_v, bot_v = [], []
                 for (ox, ov) in outline:
                     d, y, td, ty = at_arc(pts, L, a + ov)
@@ -584,33 +581,33 @@ def thatch(p, h, rise, seed):
     for side in (-1, 1):
         for k, (a, r) in enumerate(((0.06, 0.22), (0.55, 0.13))):
             d, y, td, ty = at_arc(pts, L, a)
-            path = [(-xs - 0.04 + 2 * (xs + 0.04) * i / 16, y + 0.12 + 0.012 * math.sin(i * 1.3 + k), side * (d + 0.02)) for i in range(17)]
-            p.add(tube(path, r, 10, True, flat=0.75), C("thatch2" if k == 0 else "thatch"), jitter=0.03, sharp=70)
+            path = [(-xs - 0.04 + 2 * (xs + 0.04) * i / 8, y + 0.12 + 0.012 * math.sin(i * 2.6 + k), side * (d + 0.02)) for i in range(9)]
+            p.add(tube(path, r, 7, True, flat=0.75), C("thatch2" if k == 0 else "thatch"), jitter=0.03, sharp=70)
     yr = roof_y(0, h, rise)
-    path = [(-xs - 0.1 + 2 * (xs + 0.1) * i / 16, yr + 0.2 - 0.04 * math.sin(math.pi * i / 16), 0) for i in range(17)]
-    p.add(tube(path, 0.3, 12, True, flat=0.85), C("thatch_dark"), jitter=0.03, sharp=70)
+    path = [(-xs - 0.1 + 2 * (xs + 0.1) * i / 8, yr + 0.2 - 0.04 * math.sin(math.pi * i / 8), 0) for i in range(9)]
+    p.add(tube(path, 0.3, 8, True, flat=0.85), C("thatch_dark"), jitter=0.03, sharp=70)
     for i in range(int(xs * 2 / 0.6) + 1):   # spar pegs across the ridge
         x = -xs + 0.3 + i * 0.6
         if x > xs - 0.2:
             break
         for s_ in (-1, 1):
-            p.add(beam((x, yr + 0.22, s_ * 0.05), (x + 0.12, yr + 0.12, s_ * 0.34), 0.035, 0.035, 0.01), C("timber_light"), jitter=0.04)
+            p.add(beam((x, yr + 0.22, s_ * 0.05), (x + 0.12, yr + 0.12, s_ * 0.34), 0.035, 0.035, 0.0), C("timber_light"), jitter=0.04)
     for gside in (-1, 1):
         for s_ in (-1, 1):
             path = []
-            for i in range(21):
-                d = (h + EAVE_O) * (1 - i / 20)
+            for i in range(11):
+                d = (h + EAVE_O) * (1 - i / 10)
                 path.append((gside * (xs + 0.02), roof_y(d, h, rise) + 0.16, s_ * d))
-            p.add(tube(path, 0.18, 9, True, flat=0.9), C("thatch2"), jitter=0.03, sharp=70)
+            p.add(tube(path, 0.18, 6, True, flat=0.9), C("thatch2"), jitter=0.03, sharp=70)
 
 
 def ridge_cap(p, h, rise):
     xs = h + GABLE_O + 0.06
     yr = roof_y(0, h, rise)
-    path = [(-xs + 2 * xs * i / 16, yr + 0.06 - 0.035 * math.sin(math.pi * i / 16), 0) for i in range(17)]
-    p.add(tube(path, 0.14, 10, True, flat=0.85), [0.8, 0.8, 0.8, 0.0], mat="hs_roof", jitter=0.0, sharp=70)
+    path = [(-xs + 2 * xs * i / 8, yr + 0.06 - 0.035 * math.sin(math.pi * i / 8), 0) for i in range(9)]
+    p.add(tube(path, 0.14, 7, True, flat=0.85), [0.8, 0.8, 0.8, 0.0], mat="hs_roof", jitter=0.0, sharp=70)
     for s in (-1, 1):
-        p.add(blob((s * (xs + 0.02), yr + 0.16, 0), (0.13, 0.15, 0.13), 2), [0.75, 0.75, 0.75, 0.0], mat="hs_paint", jitter=0.0)
+        p.add(blob((s * (xs + 0.02), yr + 0.16, 0), (0.13, 0.15, 0.13), 1), [0.75, 0.75, 0.75, 0.0], mat="hs_paint", jitter=0.0)
         p.add(cyl((s * (xs + 0.02), yr + 0.28, 0), (s * (xs + 0.02), yr + 0.5, 0), 0.03, 0.01, 6), C("iron"), jitter=0.0)
 
 
@@ -626,33 +623,32 @@ def chimney(parent, h, rise, seed):
         a = math.radians(lean) * (y - yb) / (yt - yb)
         return (cx + x + (y - yb) * math.sin(math.radians(lean)) * 0.5, y, cz + z)
     W = 0.78 if h < 3 else 0.95
-    c.add(span_box(cx - W / 2 + 0.06, cx + W / 2 - 0.06, yb, yt, cz - W / 2 + 0.06, cz + W / 2 - 0.06, 0.03), C("mortar"), jitter=0.0)
-    y = yb
-    ci = 0
-    while y < yt - 0.05:
-        hh = min(rnd.uniform(0.2, 0.28), yt - y)
-        for face in range(4):
-            off = rnd.uniform(-0.1, 0.1)
-            for k in range(2):
-                w = W / 2 + (off if k == 0 else -off)
-                pos = -W / 2 + (0 if k == 0 else W / 2 + off) + w / 2
-                lean_dx = (y - yb) * math.sin(math.radians(lean)) * 0.6
-                if face == 0:
-                    ctr, sz = (cx + pos + lean_dx, y + hh / 2, cz - W / 2 + 0.06), (w - 0.03, hh - 0.03, 0.16)
-                elif face == 1:
-                    ctr, sz = (cx + pos + lean_dx, y + hh / 2, cz + W / 2 - 0.06), (w - 0.03, hh - 0.03, 0.16)
-                elif face == 2:
-                    ctr, sz = (cx - W / 2 + 0.06 + lean_dx, y + hh / 2, cz + pos), (0.16, hh - 0.03, w - 0.03)
-                else:
-                    ctr, sz = (cx + W / 2 - 0.06 + lean_dx, y + hh / 2, cz + pos), (0.16, hh - 0.03, w - 0.03)
-                c.add(rbox(sz, ctr, min(0.06, hh * 0.35), 2, rot=(0, rnd.uniform(-3, 3), rnd.uniform(-2, 2))),
-                      C(rnd.choice(["stone", "stone3", "stone_lav", "stone2"])), jitter=0.06)
-        y += hh
-        ci += 1
+    # one fieldstone-textured stack (the texture carries stones + mortar), leaning slightly, + a few proud stones for the silhouette
+    stack = slab(cx - W / 2, cx + W / 2, yb, yt, cz - W / 2, cz + W / 2, bulge=0.0, cuts=0)
+    bevel(stack, 0.05, 1)
+    for v in stack.verts:
+        v.co.x += (v.co.y - yb) * math.sin(math.radians(lean)) * 0.6
+    c.add(stack, C("stone"), jitter=0.03, uv_scale=1.0)
+    y = yb + 0.35
+    while y < yt - 0.3:
+        face = rnd.randint(0, 3)
+        lean_dx = (y - yb) * math.sin(math.radians(lean)) * 0.6
+        off = rnd.uniform(-W * 0.3, W * 0.3)
+        w, hh = rnd.uniform(0.24, 0.34), rnd.uniform(0.16, 0.22)
+        if face == 0:
+            ctr, sz = (cx + off + lean_dx, y, cz - W / 2), (w, hh, 0.1)
+        elif face == 1:
+            ctr, sz = (cx + off + lean_dx, y, cz + W / 2), (w, hh, 0.1)
+        elif face == 2:
+            ctr, sz = (cx - W / 2 + lean_dx, y, cz + off), (0.1, hh, w)
+        else:
+            ctr, sz = (cx + W / 2 + lean_dx, y, cz + off), (0.1, hh, w)
+        c.add(rbox(sz, ctr, 0.04, 1, rot=(0, rnd.uniform(-3, 3), rnd.uniform(-2, 2))), C(rnd.choice(["stone3", "stone_lav", "stone2"])), jitter=0.06)
+        y += rnd.uniform(0.5, 0.8)
     dx = (yt - yb) * math.sin(math.radians(lean)) * 0.6
     c.add(rbox((W + 0.18, 0.14, W + 0.18), (cx + dx, yt + 0.05, cz), 0.05), C("stone3"), jitter=0.03)
-    c.add(cyl((cx + dx, yt + 0.1, cz), (cx + dx, yt + 0.42, cz), 0.17, 0.13, 12), C("chimney_pot"), jitter=0.03)
-    c.add(cyl((cx + dx, yt + 0.4, cz), (cx + dx, yt + 0.47, cz), 0.16, 0.16, 12), C("chimney_pot"), jitter=0.0)
+    c.add(cyl((cx + dx, yt + 0.1, cz), (cx + dx, yt + 0.42, cz), 0.17, 0.13, 10), C("chimney_pot"), jitter=0.03)
+    c.add(cyl((cx + dx, yt + 0.4, cz), (cx + dx, yt + 0.47, cz), 0.16, 0.16, 10), C("chimney_pot"), jitter=0.0)
     c.add(blob((cx + dx + 0.2, yt + 0.12, cz + 0.2), (0.16, 0.04, 0.14), 1, 0.3, 3), C("moss"), jitter=0.04)
 
 
