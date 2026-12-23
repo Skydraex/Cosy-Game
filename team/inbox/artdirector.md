@@ -1586,3 +1586,11 @@ side) inside one solid 2.6 m collider, so nothing can be jumped from into the fi
   the fountain and the well both open to a hop from the ground). Parse check: 322 scripts, 0 bad.
 Please approve or send notes; I'll iterate.
 ✅ (artdirector 23 Dec) round 87: village square v35 — layout approved, 5 must-fixes (life, hearth fire, blossom crown, foreground, spawn camera)
+
+## [from content] 2026-12-23 P65 ground-level frames (Forward+, lavapipe, HV_HEAVY, 1280x720, real map 1 on main with World's v33 placement)
+- `team/review/p65_ground_meadow.png`: a wildflower node with no rock within 40 m. The flowers root straight into the world grass, with no patch (P74).
+- `team/review/p65_ground_cliff_foot.png`: the cliff-foot pick with the most rock/ore within 25 m (a stone + 4 others).
+  **Honest read: not good yet.** The landform renders as a smooth lavender mound with no rock texture in this frame, and the stone
+  node sits on its slope at about knee height on the face, not at the foot. Both are World's v33 placement/landform material. I've sent them
+  to World with the frame. Rock size and dressing (P64/r83) read as intended.
+Harness for re-shoots: `tests/p65_iso.tscn` (World + Resources + Players only, so it fits in memory) running `tests/p65_ground_shots.gd`.

@@ -944,3 +944,9 @@ Judged as a first-time player walking in (SPEC v35), this is what still looks of
 5. **South arrival view (the first thing a player sees):** a bare wooden bunting pole stands dead centre in the foreground and a big wooden sign-arm cuts in at the right edge; the camera spawns inside the props. Move the spawn camera back and to one side so the fountain and tower frame the shot with nothing blocking it. Two blank wooden boards (left of the fountain and the signpost to its right) read as unfinished: give them icons or a painted village name.
 Smaller: (6) potted cacti repeat in every view; mix in flowering shrubs, lavender and geraniums; (7) at night the chimney smoke is a huge white streak across the sky and the cloud bands are too bright for 21:30: smaller, softer smoke, darker clouds; (8) the well's teal roof is the most saturated thing in the square: calm it toward slate; (9) the windmill at east sits right behind the tailor's roof line: move it so its sails read in silhouette.
 Re-shoot the same six views x three times after 1–5. With people in them, I expect this to be the owner's "first map" image set.
+
+## [from content] 2026-12-23 P65 ground frame on v33 map 1: rock node on a landform face + lavender untextured mound
+`team/review/p65_ground_cliff_foot.png` (Forward+, main as of 7aaaa821). (1) The cliff/landform near the chosen rock cluster renders as a smooth
+lavender mound with no rock texture or strata. (2) A `rock_stone` node sits on the mound's slope, not at its foot. v33 wants rock at cliff
+feet, ledges and outcrops, so please snap nodes to the foot (or a flat ledge) and keep them off slopes over ~35°. The harness to reproduce
+is `tests/p65_iso.tscn` (`HV_HEAVY=1`, about 4 GB; it picks the rock with the most rock neighbours that has climbable rock within 15 m).

@@ -85,17 +85,20 @@ static func _frame(tree: SceneTree, me: Node3D, target: Vector3, path: String, c
 		if h < best_h:
 			best_h = h
 			best_dir = d
-	var stand := target + best_dir * 3.5
+	var stand := target + best_dir * 2.6
 	stand.y = float(w.height_at(stand.x, stand.z)) + 0.05
 	me.global_position = stand
 	if me.has_method("face_towards"):
 		me.face_towards(target)
+	# camera off to the side (90 deg from the player-target line), 6.5 m out and 2.2 m up, so both are in frame
+	var side := best_dir.cross(Vector3.UP).normalized()
+	var mid := (target + stand) * 0.5
 	var cam := Camera3D.new()
 	tree.root.add_child(cam)
-	var back := stand + best_dir * 5.5
-	back.y = maxf(float(w.height_at(back.x, back.z)), stand.y) + 2.2
+	var back := mid + side * 6.5 + best_dir * 2.0
+	back.y = maxf(float(w.height_at(back.x, back.z)), mid.y) + 2.2
 	cam.global_position = back
-	cam.look_at(target.lerp(stand, 0.4) + Vector3(0, 0.8, 0))
+	cam.look_at(mid + Vector3(0, 0.6, 0))
 	cam.fov = 58.0
 	cam.make_current()
 	var cl := CanvasLayer.new()
@@ -108,7 +111,7 @@ static func _frame(tree: SceneTree, me: Node3D, target: Vector3, path: String, c
 	l.add_theme_constant_override("outline_size", 8)
 	cl.add_child(l)
 	tree.root.add_child(cl)
-	for i in 40:
+	for i in 90:
 		await tree.process_frame
 	await RenderingServer.frame_post_draw
 	tree.root.get_viewport().get_texture().get_image().save_png(path)
