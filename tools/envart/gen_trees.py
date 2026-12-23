@@ -115,7 +115,7 @@ def add_leaves(a, center, radii, mats, count, size, seed=0, obj="Canopy", weight
 
 def add_canopy(a, center, radii, mats, n=16, blob_r=(0.45, 0.7), seed=0, amp=0.18, shell=0.75, blend=0.85,
                obj="Canopy", flat_bottom=0.35, sub=2, weights=None, leaves=None, leaf_size=None, density=1.0,
-               core=0.45, inner=0.6, card_scale=1.0, base_tint=(1, 1, 1), min_cards=10):
+               core=0.45, inner=0.6, card_scale=1.0, base_tint=(1, 1, 1), min_cards=10, reach=1.0):
     """Painted-leaf crown (DESIGN v4 / refs): n CLUMPS on an ellipsoid shell, each a dense cluster of alpha-cut
     leaf cards from the leaves atlas around a small dark core, plus a dark inner volume that fills the gaps.
     Inner cards are darker, outer/top cards lighter, so each clump reads as a soft painted ball of leaves."""
@@ -144,9 +144,9 @@ def add_canopy(a, center, radii, mats, n=16, blob_r=(0.45, 0.7), seed=0, amp=0.1
             az = rnd.uniform(0, 2 * math.pi)
             dlocal = Vector((math.cos(az) * (1 - el * el) ** 0.5, math.sin(az) * (1 - el * el) ** 0.5, el))
             rd = rnd.random() ** 0.55
-            p = pos + dlocal * br * (0.22 + 0.8 * rd)
+            p = pos + dlocal * br * (0.22 + 0.8 * rd * reach)
             facing = (dlocal * 0.55 + out_c * 0.45).normalized()
-            s_ = br * rnd.uniform(0.62, 0.95) * card_scale
+            s_ = br * rnd.uniform(0.62, 0.95) * card_scale * (1.0 - (1.0 - reach) * rd)   # outer cards shrink with reach
             bm = leaf_card(p, facing, s_, cell, rnd)
             top = max(0.0, min(1.0, (p.z - (cz - rz)) / (2 * rz)))
             # broad light/shadow masses: sunlit top/outer cards lighter + warmer, under/inner darker + cooler
@@ -423,7 +423,8 @@ def blossom_crown(a, top, clusters, seed, puff_n=6, tones=((1.0, 0.86, 0.92), (1
         add_branch(a, bark, mid, c - Vector((0, 0, r * 0.35)), bough_r * 0.6, 0.04, bend=(0, 0, 0.25), seed=seed + 40 + k, sides=6)
         tone = tones[k % len(tones)]
         add_canopy(a, tuple(c), (r * 1.15, r * 1.15, r * 0.8), ["leaf_blossom"], n=puff_n, blob_r=(0.38, 0.52), seed=seed + 100 + k,
-                   shell=0.55, sub=1, core=0.0, inner=0.0, density=3.4, card_scale=0.78, base_tint=tone, min_cards=14)
+                   shell=0.55, sub=1, core=0.0, inner=0.0, density=3.4, card_scale=0.78, base_tint=tone, min_cards=14,
+                   reach=0.8)     # AD r73: outermost cards pulled in ~20 % (no loose cards flying off the edge)
 
 
 def blossom():
