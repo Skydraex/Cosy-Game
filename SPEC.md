@@ -626,3 +626,16 @@ The village's services move from outdoor stations/signposts into buildings the p
   - The map grid (v16) scales its cells to the new size.
 - **Sprint eases back to a jog** after a long continuous sprint. There is no visible stamina bar. The ease is gentle, and stopping or walking briefly restores full sprint. Mounts keep their value.
 - **Rare spots: always keep 3 live per family** on map 1, scaling up on busy servers. Pacing rule from the owner: a focused player who drinks a 15-minute tracking tonic must find AT LEAST 2 rares in that window. Tonic duration is 15 min. Tune tonic range, spawn spacing and respawn delay with the simulator until that holds on the 800 m map: p10 ≥ 2 finds per tonic for a solo player, and still ≥ 2 on a busy server.
+
+## v32 (23 Dec 2026, owner): vertical world for gliding and climbing
+- The 800 m map is built with verticality in mind for the glider (v29) and CLIMBING:
+  - real hills and ridges
+  - cliffs and bluffs to climb and glide from
+  - towers
+  - a waterfall with a reachable top
+  - high bridges
+  - lookout and scenic spots with views over the village and valley (e.g. a bridge overlook, the waterfall top, a hilltop folly, a cliffside bench)
+- **Smooth where you walk, dramatic where it's meant to be.** v20 still holds for paths and open walkable ground (gentle, mount-ready). Height comes from deliberate cliffs, ridges and landmarks, never from bumpy noise.
+- **Glide routes:** several launch perches of 20–40 m with long, readable glide lines to landing areas. A glide from a high point should reach a meaningful distance (glide ratio about 4:1, per GLIDER_PITCH.md).
+- **Climbing (new mechanic):** players can climb most rock faces, cliffs and suitable walls, with a climbing stamina bar, in the style of classic open-world adventure games. The bar is visible only while climbing (or gliding, if gliding uses stamina), drains as you climb, and refills on solid ground. When it runs out you slide or drop. It must stay cozy: generous stamina, ledges to rest on, and no fall damage beyond a soft stumble. Some surfaces are not climbable (smooth walls, buildings by default), marked clearly by material. Sprint still has NO stamina bar (v31).
+- **Build order:** world layout (cliffs, towers, lookouts, perches) is designed into the 800 m resize now. Climbing and gliding mechanics and animations come with the mount/glider phase, after animation polish.
