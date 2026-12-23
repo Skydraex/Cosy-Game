@@ -188,7 +188,7 @@ func _on_hit_fx(player, _local: bool) -> void:
 	# the whole tree answers every hit: the trunk takes the blow, the crown shudders and lets leaves go
 	GameplayFx.burst(global_position + Vector3(0, _height * 0.78, 0), "leaves", _leaf, 12, 0.7, Vector3.DOWN, 80.0)
 	GameplayFx.burst(global_position + Vector3(0, _height * 0.6, 0), "leaves", _leaf.lightened(0.15), 6, 0.5, Vector3.DOWN, 60.0)
-	GameplayFx.jolt(visual, d * 0.04, 0.16)
+	GameplayFx.jolt(visual, d * 0.04, 0.22, 0.4)       # P68: the trunk takes the blow and shakes back once
 	if _canopy:
 		GameplayFx.shiver(_canopy, 0.04, 0.42, Vector3(d.z, 0, -d.x))
 	Sfx.play("chop_" + String(def.get("species", "birch")), hit)

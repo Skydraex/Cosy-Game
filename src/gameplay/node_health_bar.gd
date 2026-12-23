@@ -54,6 +54,11 @@ var _punch := 0.0
 var _shake := 0.0
 var _t := 0.0
 var _closing := false
+var _delay := 0.0          # P68: drain waits out the hit-stop
+var _dip := 0.0            # px, downward knock (spring)
+var _dip_v := 0.0
+var _pop := 0.0            # 1 -> 0 over the final-hit pop
+var _flakes: Array = []    # P68: the removed chunk breaks off and drops: {x0, x1, y, vy, vx, life, max, speck}
 
 static func layer() -> CanvasLayer:
 	if _layer and is_instance_valid(_layer):
@@ -124,6 +129,9 @@ func set_health(new_frac: float, chunk_frac: float, hint_text: String) -> void:
 	elif new_frac < frac - 0.001:
 		_from = shown
 		_drain_t = 0.0
+		_delay = float(GameplayNodeDefs.TUNING.get("bar_drain_delay", 0.0))
+		_dip_v = float(GameplayNodeDefs.TUNING.get("bar_dip_px", 4.0)) * 28.0
+		_spawn_flakes(new_frac, frac, new_frac <= 0.0)
 		ghost = maxf(ghost, frac)
 		_ghost_from = ghost
 		_ghost_t = 0.0
@@ -138,6 +146,19 @@ func set_health(new_frac: float, chunk_frac: float, hint_text: String) -> void:
 		_punch = maxf(_punch, 0.6)
 	_idle = 0.0
 	queue_redraw()
+
+## P68: a sliver of the removed chunk breaks off and drops (plus a few specks); the final hit bursts the whole bar.
+func _spawn_flakes(lo: float, hi: float, final: bool) -> void:
+	var w := float(STYLES[style].w)
+	_flakes.append({"x0": w * lo, "x1": w * hi, "y": 0.0, "vy": -40.0, "vx": 0.0, "life": 0.0, "max": 0.32, "speck": false})
+	var n := 10 if final else 3
+	for i in n:
+		var x := lerpf(w * lo, w * hi, randf()) if not final else randf() * w
+		var ang := randf_range(-PI * 0.9, -PI * 0.1)
+		var sp := randf_range(40.0, 110.0) * (1.4 if final else 1.0)
+		_flakes.append({"x0": x, "x1": x, "y": 0.0, "vy": sin(ang) * sp, "vx": cos(ang) * sp, "life": 0.0, "max": randf_range(0.22, 0.38), "speck": true})
+	if final:
+		_pop = 1.0
 
 func close(instant := false) -> void:
 	_closing = true
@@ -157,8 +178,8 @@ func _process(delta: float) -> void:
 	var hold := float(tu.bar_hold_seconds)
 	var fade := float(tu.bar_fade_seconds)
 	if frac <= 0.0:
-		hold = float(tu.bar_drain_seconds) + 0.1    # emptied: let the drain land, then go; the node is breaking
-		fade = 0.15
+		hold = float(tu.get("bar_drain_delay", 0.0)) + float(tu.get("bar_pop_seconds", 0.24))   # emptied: pop, then go
+		fade = 0.12
 	var want := 0.0 if (_closing or _idle > hold) else 1.0
 	_alpha = move_toward(_alpha, want, delta / (float(tu.bar_fade_in_seconds) if want > _alpha else fade))
 	if _alpha <= 0.0 and want == 0.0:
@@ -167,7 +188,10 @@ func _process(delta: float) -> void:
 		queue_free()
 		return
 	# fill: cubic ease-out from where it was to the new health
-	_drain_t = minf(1.0, _drain_t + delta / maxf(0.01, float(tu.bar_drain_seconds)))
+	if _delay > 0.0:
+		_delay -= delta
+	else:
+		_drain_t = minf(1.0, _drain_t + delta / maxf(0.01, float(tu.bar_drain_seconds)))
 	shown = lerpf(_from, frac, ease_out_cubic(_drain_t))
 	# ghost: holds, then eases after the fill
 	if _ghost_hold > 0.0:
@@ -176,6 +200,17 @@ func _process(delta: float) -> void:
 		_ghost_t = minf(1.0, _ghost_t + delta / maxf(0.01, float(tu.bar_ghost_seconds)))
 		ghost = maxf(frac, lerpf(_ghost_from, frac, ease_in_out(_ghost_t)))
 	_punch = maxf(0.0, _punch - delta * 7.0)
+	# dip: a stiff, well-damped spring (one small bounce)
+	_dip_v += (-_dip * 520.0 - _dip_v * 26.0) * delta
+	_dip += _dip_v * delta
+	_pop = maxf(0.0, _pop - delta / maxf(0.05, float(tu.get("bar_pop_seconds", 0.24))))
+	for f in _flakes:
+		f.life += delta
+		f.vy += 420.0 * delta
+		f.y += f.vy * delta
+		f.x0 += f.vx * delta
+		f.x1 += f.vx * delta
+	_flakes = _flakes.filter(func(f) -> bool: return f.life < f.max)
 	_shake = maxf(0.0, _shake - delta * 3.5)
 	_place()
 	queue_redraw()
@@ -215,8 +250,9 @@ func _place() -> void:
 	visible = true
 	# squash on the hit: a touch wider and flatter, back within ~0.15 s
 	var p := _punch * _punch
-	scale = Vector2(s * (1.0 + 0.05 * p), s * (1.0 - 0.28 * p))
-	position = sp - Vector2(w / 2.0, h / 2.0) + Vector2(sin(_t * 46.0) * 3.0 * _shake, 0)
+	var pop := sin(clampf(1.0 - _pop, 0.0, 1.0) * PI) * 0.22 if _pop > 0.0 else 0.0    # final hit: swell and let go
+	scale = Vector2(s * (1.0 + 0.05 * p + pop), s * (1.0 - 0.28 * p + pop * 0.6))
+	position = sp - Vector2(w / 2.0, h / 2.0) + Vector2(sin(_t * 46.0) * 3.0 * _shake, _dip)
 	var far := 1.0 if style == "player" else clampf((float(GameplayNodeDefs.TUNING.bar_max_distance) - dist) / 6.0, 0.0, 1.0)
 	modulate.a = _alpha * far
 
@@ -251,6 +287,14 @@ func _draw() -> void:
 		_pill(Rect2(Vector2.ZERO, Vector2(w * ghost, h)), GHOST)
 	if shown > 0.002:
 		_pill(Rect2(Vector2.ZERO, Vector2(maxf(h, w * shown), h)), fill_now())
+	if _pop > 0.0:      # final hit: the empty bar flashes warm-white as it swells
+		_pill(Rect2(Vector2.ZERO, Vector2(w, h)), Color(1.0, 0.96, 0.86, 0.85 * _pop))
+	for f in _flakes:
+		var a: float = 1.0 - float(f.life) / float(f.max)
+		if f.speck:
+			draw_rect(Rect2(Vector2(f.x0 - 1.0, f.y + h * 0.5 - 1.0), Vector2(2.5, 2.5)), Color(FILL, a), true)
+		else:
+			_pill(Rect2(Vector2(f.x0, f.y), Vector2(maxf(h, f.x1 - f.x0), h)), Color(GHOST, 0.9 * a))
 	if hint != "":
 		var f := UiStyle.font("bold")
 		var tw := f.get_string_size(hint, HORIZONTAL_ALIGNMENT_LEFT, -1, TEXT_SIZE).x

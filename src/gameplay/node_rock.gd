@@ -150,7 +150,7 @@ func _on_hit_fx(player, _local: bool) -> void:
 	GameplayFx.burst(hit, "sparks", Color(1.0, 0.9, 0.55) if _is_stone() else vein.lightened(0.35), 12, 1.0, -d + Vector3(0, 0.7, 0), 38.0)
 	GameplayFx.burst(hit, "stone", ROCK_COL, 6, 0.9, -d + Vector3(0, 0.9, 0), 42.0)
 	GameplayFx.burst(hit, "dust", Color(0.80, 0.70, 0.56, 0.35), 2, 0.4)
-	GameplayFx.jolt(visual, d * 0.012 + Vector3(0, -0.008, 0), 0.13)
+	GameplayFx.jolt(visual, d * 0.016 + Vector3(0, -0.008, 0), 0.18, 0.5)   # P68: a firmer knock with a short shake
 	Sfx.play("mine_" + String(def.get("species", "stone")), hit)
 	if not _is_stone() and hp_frac < 0.75:
 		# the ore is showing: it glints when struck

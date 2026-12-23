@@ -237,7 +237,8 @@ static func punch_scale(n: Node3D, amount := 0.08, secs := 0.25) -> void:
 
 ## A short push away and back (no rotation, no scale): the struck thing takes the blow and is still again.
 ## Critically damped feel: fast out, eased return, nothing left over.
-static func jolt(n: Node3D, offset: Vector3, secs := 0.16) -> void:
+## `rebound` > 0 adds a small damped shake: it swings back past rest by that share of the push, then settles.
+static func jolt(n: Node3D, offset: Vector3, secs := 0.16, rebound := 0.0) -> void:
 	if n == null or not n.is_inside_tree(): return
 	var base: Vector3 = n.get_meta("jolt_base") if n.has_meta("jolt_base") else n.position
 	n.set_meta("jolt_base", base)
@@ -247,7 +248,12 @@ static func jolt(n: Node3D, offset: Vector3, secs := 0.16) -> void:
 	n.position = base
 	var tw := n.create_tween()
 	tw.tween_property(n, "position", base + offset, secs * 0.22).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
-	tw.tween_property(n, "position", base, secs * 0.78).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	if rebound > 0.0:
+		tw.tween_property(n, "position", base - offset * rebound, secs * 0.26).set_trans(Tween.TRANS_SINE)
+		tw.tween_property(n, "position", base + offset * rebound * 0.35, secs * 0.22).set_trans(Tween.TRANS_SINE)
+		tw.tween_property(n, "position", base, secs * 0.30).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+	else:
+		tw.tween_property(n, "position", base, secs * 0.78).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 	n.set_meta("jolt_tw", tw)
 
 ## Quick damped shiver about the node's rest rotation (leaf canopies, bushes). Settles within `secs`.

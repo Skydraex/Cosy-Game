@@ -81,12 +81,14 @@ func _run() -> void:
 	near(bar.chunk, birch.chunk_fraction(), "the bar knows the local player's damage")
 	ok(bar.hint == "", "no hint with a good enough tool")
 	ok(bar._punch > 0.9, "a hit squashes / flashes the bar")
+	ok(bar._flakes.size() >= 2 and bar._pop == 0.0, "a sliver of the removed chunk breaks off (no final pop yet)")
 	bar._process(0.1)
 	ok(bar.shown < 1.0 and bar.shown > bar.frac + 0.005, "fill is easing down after 0.1 s (%.3f)" % bar.shown)
 	near(bar.ghost, 1.0, "ghost still holds after 0.1 s")
-	for i in 4:
+	for i in 5:
 		bar._process(0.05)
-	near(bar.shown, bar.frac, "fill landed by 0.3 s", 0.002)
+	near(bar.shown, bar.frac, "fill landed by 0.35 s (holds through the hit-stop, then dips)", 0.002)
+	ok(absf(bar._dip) < 1.5, "the knock-down dip has sprung back (%.2f px)" % bar._dip)
 	ok(bar._punch < 0.05, "squash settled")
 	for i in 6:
 		bar._process(0.05)
@@ -109,6 +111,8 @@ func _run() -> void:
 	ok(birch.has_meta("health_bar") and is_instance_valid(birch.get_meta("health_bar")), "bar re-appears for a friend's hit")
 	mgr.send_hit("tree_birch_0", 4.0)
 	ok(birch.state == ResourceNode.GRACE and birch.hp_frac == 0.0, "felled: health 0, harvest window")
+	var last_bar = birch.get_meta("health_bar") if birch.has_meta("health_bar") else null
+	ok(last_bar != null and last_bar._pop > 0.9 and last_bar._flakes.size() >= 8, "the final hit pops the bar")
 	# healing after the idle time resets what the bar would show
 	var oak = mgr.nodes["tree_oak_0"]
 	mgr.send_hit("tree_oak_0", 1.0)

@@ -25,6 +25,9 @@ const TUNING := {
 	"bar_fade_seconds": 0.4,
 	"bar_fade_in_seconds": 0.1,
 	"bar_drain_seconds": 0.25,    # the fill eases down to the new health over this long (cubic out)
+	"bar_drain_delay": 0.06,      # P68: the fill holds through the player's hit-stop, then dips
+	"bar_dip_px": 4.0,            # P68: the bar is knocked down this far on a hit and springs back
+	"bar_pop_seconds": 0.24,      # P68: the final hit pops the bar (swell, flash, specks) over this long
 	"bar_chunk_delay": 0.14,      # the trailing ghost segment waits this long ...
 	"bar_ghost_seconds": 0.3,     # ... then eases down after the fill
 	"bar_almost_done": 0.25,      # at or below this the bar goes quietly warm and breathes
