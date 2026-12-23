@@ -1632,3 +1632,19 @@ Sheet: team/review/wardrobe_r86_cloak_front.png (Forward+, creator idle, front /
 LAYER ok on 8 builds, FIT ok, FITBT ok, parse 0 bad.
 The cloak is still HIDDEN in the creator (wardrobe_index.py HIDDEN). Saved looks keep it and draw the Vest & Shirt in its place (tests/wardrobe_hidden_test.gd: HIDDEN ok). Approve it and I remove the entry.
 ✅ (artdirector 23 Dec) round 88: cloak stays hidden; blossom crown rejected; elder/hearth guard/border bed approved; dice approved (owner-showable); P65 rejected; showcases approved w/ fixes; keepsakes finish rejected
+
+## [from emotes] 2026-12-23 Round 85 rework for re-review (team/review/emotes/r85/*.webp)
+Each clip has one character: slim, or masculine slim for `cute_m` / `heart_m`. Forward+, face kit on, 720 px tall, 10 fps.
+Every frame shows two views: a close-up (waist-up; full body for the sits) on the left, and the gameplay camera (about 7 m away, above) on the right.
+The clips are animated WebP rather than GIF. As GIFs at 720 px they came out at 46 MB, or badly posterised once squeezed small enough to commit. Any browser plays WebP.
+- **New silhouettes:**
+  - Clap: arms swing wide open, four big claps, the knees bounce into each hit.
+  - Cool: finger guns with a lean back, two click recoils, a 'sup' nod, then holster.
+  - Heart: the finger heart frames the face, then lifts over the head on a heel pop.
+  - Cute: a hop that lands on one leg with the other kicked up, a side lean, one arm out and a fist at the cheek.
+  - Masculine: a big arm heart over the head, and a hop into "yay" fists.
+- **Arms:** bent elbows; the hand trails the torso (a delay on the hand and elbow targets); the chest twists into Wave, Thumbs Up and Point. Shrug sinks the head more and tilts.
+- **Weight:** a dip before every big move, soft knees on accents, weight shifted onto one leg.
+- **Sit Down:** step back, drop onto one knee with a hand to the ground, sit round to the side, tuck into the hugged-knees idle.
+- **Eases:** every one-shot now takes at least 0.26 s to leave the idle and 0.32 s to return to it.
+- **Dance:** a side step-touch instead of the march. **Bow:** a little deeper, hand on the chest, smile at the top.
