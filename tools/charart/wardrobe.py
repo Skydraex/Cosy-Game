@@ -1277,15 +1277,12 @@ def top_hooded_cloak(cx):
     shirt, scol, snc = _tee_shell(cx, "Shirt", float(L["hips"][2]) - 0.01 * k, wr, drop=0.04, cuff_w=0.035)
     set_mats(shirt, lambda c: np.full(len(c), "secondary", dtype=object))
     thicken(shirt, 0.0035 * k, 0.0011 * k)
-    # AD r84: the cloak read as a flat black bib over a band of shirt. Now: a closed front body to the hip (buttoned
-    # down the centre), a ROUNDED shoulder capelet over it, the back cape, and a hood with volume and a lining.
-    zc_top = float(L["upper_chest"][2]) - 0.05 * k                              # cape and clasp stay where AD r72 approved them
-    hem_f = float(L["hips"][2]) - 0.035 * k                                     # front body closes down to the hip
-    ncb = neck_cut(cx, drop=0.02, dz=0.006)
-    cuts = [dict(co=(0, 0, hem_f), no=(0, 0, -1)), ncb] + sleeve_cut(cx, cx.sx - 0.005 * k)
-    # AD r86: clasped only at the collarbone; below it the fronts part in a narrow V (lining on the turned edges)
-    z_clasp = zc_top + 0.05 * k
-    v_hem = 0.055 * k
+    # AD r88: from the front the cloak read as a waistcoat. It is now a real cloak: one lofted body all the way round
+    # that falls from the shoulders to the knee (calf at the back) in soft folds, wide enough at the sides to cover
+    # the lowered arms, parting in a narrow V below a clasp at the collarbone; a rounded capelet over the shoulders
+    # and upper arms; the hood with its lining down the back.
+    zc_top = float(L["upper_chest"][2]) - 0.05 * k
+    z_clasp = float(L["neck"][2]) - 0.035 * k                                 # the clasp sits at the collarbone
 
     def v_cuts(z_lo, w_lo):
         out = []
@@ -1294,19 +1291,6 @@ def top_hooded_cloak(cx):
             out.append(dict(co=np.array([sgn * w_lo, 0.0, z_lo]), no=unit([-sgn, 0.0, slope]),
                             within=(lambda c, sgn=sgn: c[1] < cx.cy and c[0] * sgn >= -1e-4 and c[2] < z_clasp)))
         return out
-    cuts += v_cuts(hem_f, v_hem)
-    front = shell_from_body(cx, "Top", lambda c: c[2] > hem_f - 0.05 and c[2] < L["head"][2] and abs(c[0]) < cx.sx + 0.06, cuts)
-
-    def tf_front(co):
-        t = np.full(len(co), 0.017 * k)
-        t += 0.016 * k * sm((cx.waist_z - co[:, 2]) / (0.16 * k))                # a little flare over the hips
-        # felt drapes from the chest instead of clinging under the bust (and the masculine refit stays flat-chested)
-        t += 0.014 * k * np.exp(-((co[:, 2] - (float(L["chest"][2]) - 0.08 * k)) / (0.07 * k)) ** 2) * (np.abs(co[:, 0]) < cx.sx) * (co[:, 1] < cx.cy)
-        t += 0.004 * k * sm((np.abs(co[:, 0]) - cx.sx * 0.7) / (0.08 * k))
-        return t
-    fit_off_body(cx, front, tf_front, iters=16,
-                 snaps=[((0, 0, hem_f), (0, 0, 1)), (ncb["co"], ncb["no"])] + [(c["co"], c["no"]) for c in sleeve_cut(cx, cx.sx - 0.005 * k)])
-    _lined(front, 0.006 * k)
 
     # capelet: round, over the shoulders - its hem follows a U curve (lowest across the chest, rising out over the
     # upper arms), cut by planes tangent to that curve and softened by the bevel
@@ -1331,13 +1315,15 @@ def top_hooded_cloak(cx):
     fit_off_body(cx, cap, lambda co: np.full(len(co), 0.034 * k) + 0.008 * k * sm((np.abs(co[:, 0]) - cx.sx * 0.6) / (0.1 * k)),
                  iters=14, snaps=[(nc["co"], nc["no"])])
     _lined(cap, 0.006 * k)
-    # cape: back arc grid
+    # cloak body: a loft all the way round, open at the front
     z_top = zc_top + 0.03 * k
-    hem = float(L["knee"][2]) - 0.12 * k
-    rows, cols = 22, 33
-    angs = np.linspace(0.42 * np.pi, 1.58 * np.pi, cols)
+    hem = float(L["knee"][2]) - 0.12 * k                  # back hem (calf); the fronts end at the knee
+    hem_front = float(L["knee"][2]) - 0.01 * k
+    rows, cols = 24, 61
     u_col = np.linspace(-1.0, 1.0, cols)
-    edge = sm((np.abs(u_col) - 0.8) / 0.2)               # the two outer column bands
+    front_w = np.abs(u_col) ** 2                          # 0 at the centre back, 1 at the front edges
+    edge = sm((np.abs(u_col) - 0.9) / 0.1)                # the two front edge bands
+    z_hem_c = hem + (hem_front - hem) * front_w
     ROWANG = np.zeros((rows, cols))
     LS, _ = skirt_surface(cx, cx.waist_z, float(L["ankle"][2]) + 0.14 * k, n=72, rows=24, flare=(0.17, 0.19), wave=0.04, nwave=9,
                           clear=0.004, start=float(L["hips"][2]) - 0.055 * k)
@@ -1345,20 +1331,18 @@ def top_hooded_cloak(cx):
                           clear=0.004, start=float(L["hips"][2]) - 0.055 * k)
     P = np.zeros((rows, cols, 3))
     prev = None
+    side_x = cx.sx + 0.105 * k                            # the lowered arms hang inside the cloak
     for i in range(rows):
         t = i / (rows - 1)
-        z = z_top + (hem - z_top) * t
-        # owner P49: the cape fell as a flat sheet with hard edges by the arms. It is gathered behind the shoulders
-        # (narrower at the top) and falls open to the hem (A-line), with deeper folds lower down and rolled side edges.
-        half = (0.47 + 0.13 * t ** 0.7) * np.pi
-        angs = np.pi + u_col * half
+        zc_row = z_top + (z_hem_c - z_top) * t            # per column (shorter at the front)
+        z = float(np.mean(zc_row))
+        open_half = (0.035 + 0.07 * t) * np.pi           # the V opening below the clasp
+        angs = np.pi + u_col * (np.pi - open_half)
         ROWANG[i] = angs
-        # clearance grows below the hips so puffy bottoms (bloomers: +3 cm at the knee) stay under the cape
         cl = 0.045 + 0.035 * sm((float(L["hip"][2]) - z) / (0.25 * k))
         ring = smooth_ring(cx.ring(z, cl * k, 96, rmax=0.3 * k + 0.05), 2)
         thr = np.linspace(0, 2 * np.pi, 96, endpoint=False)
-        r = np.interp(angs, thr, ring, period=2 * np.pi)
-        # owner P34: a skirt under the cloak came out through the cape: the cape also clears the widest skirt (maxi) + 3 cm
+        r = np.interp(angs % (2 * np.pi), thr, ring, period=2 * np.pi)
         for SK in (LS, TS):
             if SK[:, 0, 2].min() - 0.02 < z < SK[:, 0, 2].max():
                 ii = int(np.argmin(np.abs(SK[:, 0, 2] - z)))
@@ -1367,19 +1351,22 @@ def top_hooded_cloak(cx):
                 o = np.argsort(ths)
                 r = np.maximum(r, np.interp(angs % (2 * np.pi), ths[o], rs[o], period=2 * np.pi) + 0.035 * k)
         r = np.where(r > 0.02, r, prev if prev is not None else 0.15 * k)
-        r = r + 0.03 * k * t ** 0.8 + (0.004 + 0.02 * t ** 0.8) * k * np.sin((angs - np.pi) * 6.0 + 0.5 * np.pi)
-        r = r - 0.014 * k * edge * (0.4 + 0.6 * t)       # rolled edges turn back toward the body
+        # falls from the shoulder line: at the sides it stays out past the hanging arms (eases in only at the very top)
+        sa = np.abs(np.sin(angs))
+        r = np.maximum(r, sm((sa - 0.55) / 0.35) * side_x / np.maximum(sa, 0.3) * (0.93 + 0.07 * sm(t / 0.15)))
+        # soft folds all round, deeper toward the hem and on the fronts (AD r88: no flat front)
+        amp = (0.006 + 0.02 * t ** 0.7) * k * (1.0 + 0.6 * front_w)
+        r = r + 0.025 * k * t ** 0.8 + amp * np.sin((angs - np.pi) * 7.0 + 0.5 * np.pi)
+        r = r - 0.01 * k * edge * (0.3 + 0.7 * t)        # the front edges roll in a little
         if prev is not None:
             r = np.maximum(r, prev - 0.003 * k)
         prev = r
         P[i, :, 0] = np.sin(angs) * r
         P[i, :, 1] = cx.cy - np.cos(angs) * r
-        # rounded top corners that tuck under the capelet, and a hem a little longer at the centre back
-        P[i, :, 2] = z - 0.07 * k * np.abs(u_col) ** 3 * (1 - t) ** 2 - 0.035 * k * (1 - u_col ** 2) * t ** 3
-    cape = grid("Cape", P)
+        P[i, :, 2] = zc_row
+    cape = grid("Top", P)
     face_outward(cape, (0, cx.cy, (z_top + hem) / 2))
-    one_mat(cape, "primary")
-    thicken(cape, 0.007 * k, 0.0028 * k)
+    _lined(cape, 0.007 * k)
     cc.transfer_weights(cx.body, cape, cx.arm)
     co = cc.vcoords(cape)
     W = cc.get_weights(cape)
@@ -1403,7 +1390,7 @@ def top_hooded_cloak(cx):
         Pfull[i, :, 0] = np.sin(th72) * r72
         Pfull[i, :, 1] = cx.cy - np.cos(th72) * r72
         Pfull[i, :, 2] = P[i, cols // 2, 2]
-    add_cloth_chains(cx, "hooded_cloak", Pfull, th72, z_top - 0.12 * k, hem, [cape], share_max=0.75, n_chains=12)
+    add_cloth_chains(cx, "hooded_cloak", Pfull, th72, z_top - 0.12 * k, hem, [cape], share_max=0.75, n_chains=16)
     # hood lying down at the back of the neck + clasp
     nzz, ny = float(L["neck"][2]), float(L["neck"][1])
     hz_ = nzz - 0.05 * k
@@ -1460,7 +1447,7 @@ def top_hooded_cloak(cx):
         return "secondary" if (c[2] > nzz2 - 0.03 * k and rr < rr0 + 0.002 * k) else "primary"
     set_mats(hood, lambda c: np.array([lining(ci) for ci in c], dtype=object))
     cc.shade_smooth(hood)
-    zcl = zc_top + 0.05 * k                                                      # clasp at the collarbone
+    zcl = z_clasp                                                                # clasp at the collarbone
     yc = cx.front_y(0.0, zcl, 0.05 * k)
     bpy.ops.mesh.primitive_cylinder_add(vertices=16, radius=0.016 * k, depth=0.006 * k, location=(0, yc - 0.003 * k, zcl),
                                         rotation=(math.pi / 2, 0, 0))
@@ -1468,7 +1455,6 @@ def top_hooded_cloak(cx):
     one_mat(clasp, "fixed_brass")
     for o in (cap, hood, clasp):
         cc.transfer_weights(cx.body, o, cx.arm)
-    cc.transfer_weights(cx.body, front, cx.arm)
     # the capelet rests on the shoulders: arm weights go to the shoulder bones, so lowering the arms slides them out under it
     W = cc.get_weights(cap)
     nv = len(cc.vcoords(cap))
@@ -1483,11 +1469,11 @@ def top_hooded_cloak(cx):
                 W[kn] = W[kn] * keep
     cc.set_weights(cap, cx.arm, W)
     cc.tidy_weights(cap)
-    cloak = join([cap, cape, hood, clasp], "Mantle")
+    cloak = join([cap, hood, clasp], "Mantle")
     ncn = unit(snc["no"])
     cx.mask_box((-(wr - 0.035 * k), None, float(L["hips"][2]) + 0.02 * k), (wr - 0.035 * k, None, None),
                 extra=[plane(snc["co"] - ncn * 0.055 * k, ncn)])
-    return [cloak, front, shirt], dict(label="Hooded Cloak", colours={"primary": "Cloak", "secondary": "Shirt & hood lining"},
+    return [cloak, cape, shirt], dict(label="Hooded Cloak", colours={"primary": "Cloak", "secondary": "Shirt & hood lining"},
                                 fabric={"primary": "fabric_felt", "secondary": "fabric_linen"})
 
 
@@ -1902,7 +1888,7 @@ def m_bot_kilt(cx):
     # a heavy wool kilt: a strong leg share so a raised knee carries the front panel (a weak share let the knee poke
     # through in the run/swing, AD r80 re-shoot) with a wider, soft left/right split so the hem does not tear open
     # between the legs. cloth_spring.gd _follow_params mirrors these numbers.
-    skirt_weights(cx, sk, top, leg_max=0.92, split=0.20, shin_max=0.30)
+    skirt_weights(cx, sk, top, leg_max=0.88, split=0.22, shin_max=0.30)     # AD r88: a little softer, no hard lift on the thigh
     add_cloth_chains(cx, "kilt", P, th, start, hem, [sk], share_max=0.35, n_chains=16)
     # knee socks: a shell of the shin from just below the knee to the ankle, turned-down cuff in the secondary colour
     s_top = float(L["knee"][2]) - 0.04 * k
