@@ -320,6 +320,7 @@ func _is_blocked(x: float, z: float, h: float) -> bool:
 	var blocked := false
 	if not r.is_empty():
 		blocked = r.position.y > h + 0.35 and not (r.collider is Node and (r.collider as Node).is_in_group("player"))
+	if r.is_empty(): return false      # colliders not built yet here: don't remember a guess
 	_blocked[key] = blocked
 	return blocked
 
@@ -411,9 +412,27 @@ func _spawn_spot(c: Vector3, rng: RandomNumberGenerator) -> Vector3:
 		var a := rng.randf() * TAU
 		var p := c + Vector3(cos(a), 0, sin(a)) * rng.randf_range(0.0, 3.5)
 		p.y = world.height_at(p.x, p.z)
-		if walkable(p.x, p.z, c.y):
+		if walkable(p.x, p.z, c.y) and not _inside_solid(p):
 			return p
 	return Vector3.INF
+
+## QA v2 (Systems): a critter never spawns inside a wall / prop collider (the smithy store wall rabbit). Live check, never
+## cached, so colliders built after the homes (walk-in buildings, station props) count too. Terrain doesn't count.
+func _inside_solid(p: Vector3) -> bool:
+	if not is_inside_tree(): return false
+	var space := get_world_3d().direct_space_state
+	var sh := SphereShape3D.new()
+	sh.radius = 0.22
+	var q := PhysicsShapeQueryParameters3D.new()
+	q.shape = sh
+	q.transform = Transform3D(Basis(), p + Vector3(0, 0.3, 0))
+	q.collision_mask = 1
+	for h in space.intersect_shape(q, 6):
+		var srid: RID = PhysicsServer3D.body_get_shape(h.rid, h.shape)
+		if PhysicsServer3D.shape_get_type(srid) == PhysicsServer3D.SHAPE_HEIGHTMAP: continue
+		if h.collider is Node and (h.collider as Node).is_in_group("player"): continue
+		return true
+	return false
 
 func _take(kind: String) -> WildCritter:
 	var pool: Array = pools.get(kind, [])
