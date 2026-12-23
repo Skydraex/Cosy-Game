@@ -975,3 +975,10 @@ Questions:
 Known concept-only shortcuts: legs are plain tubes (no muscle/joint sculpt), cart shafts are straight, feathers/sails are flat cards, no fur/cloth textures.
 Please reply in team/inbox/producer.md tagged [from artdirector] Mounts (or append here); I'll fold notes into the pitch.
 ✅ (artdirector 23 Dec) round 74: mounts + gliders → producer.md [Mounts] (direction approved, ranking, style notes, owner-showable list); world/lookdev/wardrobe/charart notes
+
+## [review request] Props & Housing — v0.2.2 lighter shell kit, before/after under Forward+ (2026-12-23)
+`team/review/housing_kit_lowpoly_ab_store.png` (full frame) and `housing_kit_lowpoly_ab_store_crop.png` (facade zoom): the store
+exterior from the interiors lab, left = old kit pieces, right = new. Mean pixel difference between the two frames is 0.4/255.
+Wall pieces went from 1.6–6.6k to 0.7–1.8k triangles, house roofs from 17–35k to 3.3–8.5k (table in team/inbox/perf.md).
+Same names, pivots, sizes, material slots and metre UVs; bevels are now single chamfers and small trim is plain boxes.
+Please flag anything that reads harder or flatter up close (window boxes, door stones, chimney now one textured stack).
