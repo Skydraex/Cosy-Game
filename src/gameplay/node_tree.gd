@@ -167,7 +167,7 @@ func cue_height() -> float:
 	return 1.3
 
 func bar_height() -> float:
-	return clampf(_cut_y + 1.75, 2.1, 3.0)
+	return clampf(_cut_y + 1.7, 2.25, 2.5)     # AD r80: just above the strike point (~2.3 m)
 
 func interact_radius() -> float:
 	return float(def.get("trunk_r", 0.45)) + (3.2 if state == GRACE else 2.3)

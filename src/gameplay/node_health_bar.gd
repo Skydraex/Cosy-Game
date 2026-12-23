@@ -22,8 +22,10 @@ const FILL := Color("f2dca0")          # one soft warm cream-gold
 const FILL_LOW := Color("f1b98e")      # "almost done": a quiet apricot
 const GHOST := Color(1.0, 0.97, 0.90, 0.80)
 const TRACK := Color(0.13, 0.085, 0.05, 0.55)
-const RIM := Color(0.98, 0.94, 0.86, 0.30)
-const TEXT_SIZE := 12
+const RIM := Color("6b4527")           # AD r80: thin warm-brown rim so it reads on pale birch bark
+const RIM_W := 1.5
+const TEXT_SIZE := 13
+const ICON_SIZE := 15.0
 const HINT_GAP := 5.0
 
 static var _layer: CanvasLayer
@@ -37,6 +39,9 @@ var ghost := 1.0           # pale trailing segment, eases down to frac after a s
 var shown := 1.0           # what the fill draws right now
 var chunk := 0.0           # fraction one hit of the local player's tool removes (kept for callers; v2 draws no ticks)
 var hint := ""             # "Needs Copper Axe (Woodcutting 3)"
+var hint_icon := ""        # the tool's icon, drawn before the hint (AD r80)
+var _icon_tex: Texture2D
+var _icon_path := ""
 var style := "node"
 var _from := 1.0
 var _drain_t := 1.0
@@ -240,7 +245,7 @@ func _draw() -> void:
 	var h := float(st.h)
 	# soft drop shadow, rim, track
 	_pill(Rect2(Vector2(0, 1.5), Vector2(w, h)), Color(0.10, 0.06, 0.03, 0.22))
-	_pill(Rect2(Vector2(-1, -1), Vector2(w + 2, h + 2)), RIM)
+	_pill(Rect2(Vector2(-RIM_W, -RIM_W), Vector2(w + RIM_W * 2.0, h + RIM_W * 2.0)), RIM)
 	_pill(Rect2(Vector2.ZERO, Vector2(w, h)), TRACK)
 	if ghost > shown + 0.002:
 		_pill(Rect2(Vector2.ZERO, Vector2(w * ghost, h)), GHOST)
@@ -249,6 +254,12 @@ func _draw() -> void:
 	if hint != "":
 		var f := UiStyle.font("bold")
 		var tw := f.get_string_size(hint, HORIZONTAL_ALIGNMENT_LEFT, -1, TEXT_SIZE).x
-		var pos := Vector2((w - tw) / 2.0, h + HINT_GAP + TEXT_SIZE)
+		if hint_icon != _icon_path:
+			_icon_path = hint_icon
+			_icon_tex = load(hint_icon) as Texture2D if hint_icon != "" and ResourceLoader.exists(hint_icon) else null
+		var iw := ICON_SIZE + 4.0 if _icon_tex else 0.0
+		var pos := Vector2((w - tw - iw) / 2.0 + iw, h + HINT_GAP + TEXT_SIZE)
+		if _icon_tex:
+			draw_texture_rect(_icon_tex, Rect2(Vector2(pos.x - iw, pos.y - TEXT_SIZE + 0.5), Vector2(ICON_SIZE, ICON_SIZE)), false)
 		draw_string_outline(f, pos, hint, HORIZONTAL_ALIGNMENT_LEFT, -1, TEXT_SIZE, 4, Color(0.13, 0.08, 0.05, 0.85))
 		draw_string(f, pos, hint, HORIZONTAL_ALIGNMENT_LEFT, -1, TEXT_SIZE, UiStyle.CREAM)

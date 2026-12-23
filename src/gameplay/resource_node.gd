@@ -177,6 +177,10 @@ func _on_tool_impact(player, token: int) -> void:
 			manager.send_hit(node_id, float(GameplayNodeDefs.TUNING.weak_tool_damage))
 		return
 	_on_hit_fx(player, true)
+	# the bar lands with the chips and the camera kick: a client shows its own hit at once (the host's value then
+	# settles it, normally to the same number); the host applies it in send_hit on this same frame
+	if not Net.is_host() and float(def.get("hp", 1.0)) > 1.0:
+		show_health_bar(maxf(0.02, current_frac() - chunk_fraction()))
 	if manager:
 		manager.send_hit(node_id, hit_damage())
 
@@ -213,7 +217,9 @@ func chunk_fraction() -> float:
 func show_health_bar(frac: float, hint := "") -> void:
 	if not is_inside_tree():
 		return
-	NodeHealthBar.show_for(self, bar_height(), frac, 0.0 if hint != "" else chunk_fraction(), hint)
+	var bar = NodeHealthBar.show_for(self, bar_height(), frac, 0.0 if hint != "" else chunk_fraction(), hint)
+	if bar and hint != "":
+		bar.hint_icon = String(ItemDB.get_item(String(def.get("tool", ""))).get("icon", ""))
 
 ## Feedback for a swing with a tool that is too weak: no flash, one small chip, a dull knock.
 func _on_weak_hit_fx(player) -> void:

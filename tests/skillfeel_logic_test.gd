@@ -121,6 +121,7 @@ func _run() -> void:
 	elder._on_tool_impact(null, elder._swing_token)
 	ok(not mgr._hp.has("tree_elder_0") and elder.hp_frac == 1.0, "weak swing does no damage")
 	ok(elder.has_meta("health_bar") and elder.get_meta("health_bar").hint == "Needs Gold Axe (Woodcutting 10)", "bar shows the tool hint")
+	ok(String(elder.get_meta("health_bar").hint_icon).ends_with("/axe.png"), "the hint line carries the axe icon")
 	var crystal = mgr.nodes["rock_crystal_0"]
 	Inv.remove("pickaxe", 1)
 	ok(not crystal.can_weak_swing(), "no pickaxe at all: no swing (toast instead)")
