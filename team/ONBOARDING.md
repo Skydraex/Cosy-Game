@@ -19,3 +19,10 @@ Many agents share this one working tree. NEVER run git stash, git checkout -- <p
 - **Commit small, commit often.** The studio server restarts several times a day and kills every running agent and job. Uncommitted work in the shared tree survives, but it's fragile. Push each passing, parse-checked increment straight away; don't hold a big batch to the end.
 - tools/copy_repo.sh now skips team/ and *.blend1. Set HV_COPY_TEAM=1 only if your task needs team/ inside your copy.
 - **Never commit a shared file copied from your private copy.** This has happened twice now, both times with player.gd. The copy goes stale, and copying it back over main silently reverts other teams' pushed fixes. To commit, edit the file in the shared tree at the current origin/main (`git fetch` and check `git log -1 origin/main -- <file>`), stage only your hunks with `git add -p <file>`, and before you push, check `git diff origin/main -- <file>` shows only your lines.
+
+## Shared index rule (added 23 Dec, after three swept-in commits)
+The shared tree has ONE git index, so anything another team has `git add`-ed gets swept into your plain `git commit`.
+- Always commit with explicit paths: `git commit -m "..." -- path/a path/b`. This commits only those paths, whatever else is staged.
+- Never use `git commit -a`, and never use a bare `git commit` in the shared tree.
+- Before pushing, check `git show --stat HEAD`. Every file listed must be yours.
+- Don't leave files staged in the shared tree for long. Commit them or unstage them (`git restore --staged <your paths>` is allowed for YOUR paths only).
