@@ -198,6 +198,9 @@ func _gif_frames() -> void:
 						var back := 1.15 if id in ["cheer", "heart", "heart_m", "yawn"] else 1.0
 						cam.position = Vector3(x + 0.35 * back, 1.45 + 0.08 * (back - 1.0) * 6.0, 2.3 * back)
 						cam.look_at(Vector3(x, 1.18 + 0.12 * (back - 1.0) * 6.0, 0))
+						if id == "point":      # AD r91: wide enough that the pointing hand (to her right = screen left) stays in frame
+							cam.position = Vector3(x - 0.15, 1.40, 3.2)
+							cam.look_at(Vector3(x - 0.28, 1.15, 0))
 				else:
 					cam.fov = 50
 					cam.position = Vector3(x + 3.6, 3.4, 5.8)

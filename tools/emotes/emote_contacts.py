@@ -48,6 +48,11 @@ def main(argv):
         pb = A.pose.bones
         best_palm, touch, best_chin, hips = 9.0, [], 9.0, []
         tips = {"index": 9.0, "thumb": 9.0, "mouth": 9.0}
+        palm_at = opts.get("palm_at")           # --palm_at=0.45: palm-normal angle to forward (deg) of the RIGHT hand there
+        heart_at = opts.get("heart_at")         # --heart_at=0.5: index tips / thumb tips / gap of the heart there
+        wr_r = rig.actual("wrist.r")
+        _f, back_rest = rig._hand_dirs("r")
+        back_local = rig.Bact[wr_r].to_3x3().inverted() @ back_rest
         low_foot, slide = 9.0, 0.0
         foot0 = None
         for i, fr in enumerate(frames):
@@ -73,6 +78,19 @@ def main(argv):
                     # offset to move the fingertip onto the chin, in character terms (right, fwd, up)
                     dv = chin - tip
                     chin_fix = (-dv.x, -dv.y, dv.z)
+            if palm_at is not None and i == int(round(float(palm_at) * (len(frames) - 1))):
+                back = (pb[wr_r].matrix.to_3x3() @ back_local).normalized()
+                palm = -back
+                fwd = Vector((0, -1, 0))
+                import math as _m
+                print("PALM %s f%d palm-vs-forward %.0f deg (palm %s)" % (n, i, _m.degrees(palm.angle(fwd)), tuple(round(x, 2) for x in palm)))
+            if heart_at is not None and i == int(round(float(heart_at) * (len(frames) - 1))):
+                il, ir = world(A, pb, "LeftIndexDistal", True), world(A, pb, "RightIndexDistal", True)
+                tl, tr = world(A, pb, "LeftThumbDistal", True), world(A, pb, "RightThumbDistal", True)
+                top, bot = (il + ir) / 2, (tl + tr) / 2
+                print("HEART %s f%d index %.3f thumb %.3f gap(top-bottom) %.3f lobes-apart %.3f top-above-bottom %.3f" % (
+                    n, i, (il - ir).length, (tl - tr).length, (top - bot).length,
+                    (world(A, pb, "LeftMiddleIntermediate") - world(A, pb, "RightMiddleIntermediate")).length, top.z - bot.z))
             hp = world(A, pb, "Hips")
             if hp is not None: hips.append(hp.z)
             fl = [world(A, pb, b) for b in ("LeftFoot", "RightFoot", "LeftToes", "RightToes")]

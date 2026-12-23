@@ -195,6 +195,42 @@ func _run() -> void:
 	GameState.delete_character(nm)
 	holder.queue_free()
 
+	# ---------------------------------------------------------------- hand shapes (owner P85 / P86)
+	await _wait(1.0)
+	var sk: Skeleton3D = player.model.skeleton
+	var gp := func(n: String) -> Vector3:
+		var i := sk.find_bone(n)
+		return sk.get_bone_global_pose(i).origin if i >= 0 else Vector3.INF
+	var tip := func(fin: String, side: String) -> Vector3:
+		var d: Vector3 = gp.call(side + fin + "Distal")
+		var m: Vector3 = gp.call(side + fin + ("Proximal" if fin == "Thumb" else "Intermediate"))
+		return d + (d - m) * 0.8          # the fingertip: one more segment past the distal joint
+	cx.unlock("emote_peace")              # peace is an accomplishment emote: unlock it for the test
+	why = mgr.play("peace")
+	await _wait(1.0)                      # inside the hold
+	var hand: Vector3 = gp.call("RightHand")
+	var fdir: Vector3 = (gp.call("RightMiddleProximal") - hand).normalized()
+	var tdir: Vector3 = gp.call("RightThumbProximal") - hand
+	tdir = (tdir - fdir * tdir.dot(fdir)).normalized()
+	var hback := fdir.cross(tdir).normalized()         # same construction as the authoring rig (right hand)
+	var palm := -hback
+	var fwd_model := Vector3(0, 0, 1)                   # CharacterModel faces +Z (Player turns it by PI)
+	var ang := rad_to_deg(palm.angle_to(fwd_model))
+	_check(why == "" and ang <= 45.0, "peace: the V hand's palm faces forward (%.0f deg from her forward, limit 45)" % ang)
+	player.cancel_action()
+	await _wait(1.0)
+	why = mgr.play("heart")
+	await _wait(1.0)                      # face-height heart hold
+	var it := (tip.call("Index", "Left") as Vector3).distance_to(tip.call("Index", "Right"))
+	var tt := (tip.call("Thumb", "Left") as Vector3).distance_to(tip.call("Thumb", "Right"))
+	var top: Vector3 = (tip.call("Index", "Left") + tip.call("Index", "Right")) * 0.5
+	var bot: Vector3 = (tip.call("Thumb", "Left") + tip.call("Thumb", "Right")) * 0.5
+	var gap := top.distance_to(bot)
+	_check(why == "" and it <= 0.015, "heart: index fingertips meet (<= 1.5 cm, %.1f cm)" % (it * 100.0))
+	_check(tt <= 0.02, "heart: thumb tips meet (<= 2 cm, %.1f cm)" % (tt * 100.0))
+	_check(gap >= 0.05 and top.y > bot.y, "heart: open gap, lobes above the point (%.1f cm)" % (gap * 100.0))
+	player.cancel_action()
+
 	# ---------------------------------------------------------------- face keys (AD round 78)
 	await _wait(1.0)
 	var meshes: Array = Manager._face_meshes(player.model)

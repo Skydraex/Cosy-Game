@@ -332,19 +332,31 @@ def ic_clap():
 
 
 def ic_peace():
+    # P85: PALM toward the viewer - index + middle up in a V, ring and little finger folded down over the palm with
+    # the thumb holding them (we see the finger pads and the palm crease, never the back of the hand)
     g = Glyph("skin")
-    g.ell(128, 168, 42, 38)
-    g.cap(110, 148, 94, 64, 22).cap(146, 148, 166, 64, 22)
-    g.cap(92, 176, 80, 148, 20)
-    g.top(sheen(96, 80, 5, 12, -10, 0.85))
-    return badge_svg("lilac", [g])
+    g.ell(128, 170, 42, 40)
+    g.cap(110, 146, 92, 60, 22).cap(146, 146, 166, 60, 22)
+    g.cap(84, 182, 74, 152, 20)
+    fold = Glyph("skin").cap(116, 150, 150, 156, 18).cap(118, 172, 150, 174, 17)        # folded ring + little fingers
+    thumb = Glyph("skin").cap(86, 178, 128, 164, 18)                                      # thumb across them
+    lines = (line("M 102 200 q 26 10 52 0", 4, "#d99a72", 0.75) + dot(150, 154, 4, "#ffb3a0", 0.8) + dot(150, 174, 4, "#ffb3a0", 0.8)
+             + sheen(96, 80, 5, 12, -10, 0.85))
+    return badge_svg("lilac", [g, fold, thumb, lines])
 
 
 def ic_heart():
-    h = Glyph("red").path(heart_d(128, 112, 52))
-    h.top(sheen(106, 90, 11, 7, -35))
-    hands = Glyph("skin").cap(78, 196, 108, 152, 28).cap(178, 196, 148, 152, 28)
-    return badge_svg("rose", [hands, h])
+    # P86: finger-heart hands - two curved hands whose fingertips meet at the top centre (the lobes) and whose thumbs
+    # touch at the bottom (the point), an open heart-shaped gap in the middle
+    l = Glyph("skin")
+    l.path("M 126 92 C 112 60 64 58 56 92 C 50 120 70 152 98 172 C 108 180 118 190 124 204 L 112 206 "
+           "C 104 192 92 184 80 176 C 46 154 26 120 36 86 C 48 42 112 40 134 84 Z")
+    r = Glyph("skin")
+    r.path("M 130 92 C 144 60 192 58 200 92 C 206 120 186 152 158 172 C 148 180 138 190 132 204 L 144 206 "
+           "C 152 192 164 184 176 176 C 210 154 230 120 220 86 C 208 42 144 40 122 84 Z")
+    inner = '<path d="%s" fill="#ff8f9d" opacity="0.55"/>' % heart_d(128, 128, 40)
+    nails = dot(124, 88, 5, "#fff", 0.7) + dot(132, 88, 5, "#fff", 0.7)
+    return badge_svg("rose", [inner, l, r, nails])
 
 
 def ic_cute():

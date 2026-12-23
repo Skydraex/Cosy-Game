@@ -72,6 +72,28 @@ HANDS = {
 }
 
 
+CURL_ANG = (70.0, 90.0, 60.0)
+THUMB_ANG = (30.0, 40.0, 45.0)
+
+
+def expand_fingers(v):
+    """Hand shape -> 17 numbers: 15 flex angles in degrees (finger-major, 3 phalanges each), spread, thumb swing.
+    Accepts the classic 6-tuple (curl per finger 0..1 + spread) or a full 17-vector (per-phalanx posing)."""
+    v = list(v)
+    if len(v) >= 17:
+        return v[:17]
+    out = []
+    for fi in range(5):
+        tab = THUMB_ANG if fi == 0 else CURL_ANG
+        out += [tab[k] * v[fi] for k in range(3)]
+    return out + [v[5] if len(v) > 5 else 0.0, 0.0]
+
+
+def phalanges(thumb, index, middle, ring, little, spread=0.0, thumb_swing=0.0):
+    """Full finger posing: each finger is a (proximal, middle, distal) flex triple in degrees."""
+    return tuple(thumb) + tuple(index) + tuple(middle) + tuple(ring) + tuple(little) + (spread, thumb_swing)
+
+
 def _frame(y, z_hint):
     y = Vector(y).normalized()
     x = y.cross(Vector(z_hint))
@@ -254,7 +276,7 @@ class Engine:
             self.remap.set_pose(self._cur_hips, _q("hips"), pose.get("_seated", False), _q("spine"), _q("chest"), _q("head"))
         if ch in ("fingers_l", "fingers_r"):
             v = HANDS[spec] if isinstance(spec, str) else spec
-            return ("v", Vector(v))
+            return ("v", Vector(expand_fingers(v)))
         if ch in ("legik",):
             return ("v", Vector((float(spec), 0.0, 0.0)))
         if ch == "hips_loc":
@@ -504,17 +526,19 @@ class Engine:
             bpy.context.view_layer.update()
 
     def apply_fingers(self, side, v):
+        """v = expand_fingers() vector: 15 flex angles (deg; thumb, index, middle, ring, little x 3 phalanges),
+        spread (0..1), thumb swing (deg, the thumb metacarpal turning across / away from the palm)."""
         pb = self.arm.pose.bones
-        curl_ang = {0: 70.0, 1: 90.0, 2: 60.0}
-        thumb_ang = {0: 30.0, 1: 40.0, 2: 45.0}
         order = {"Thumb": 0, "Index": 1, "Middle": 2, "Ring": 3, "Little": 4}
         spread_sign = {"Index": 1.0, "Middle": 0.2, "Ring": -0.6, "Little": -1.0, "Thumb": 1.2}
+        v = expand_fingers(v)
         for b, fi, k, axis, back in self.rig.fingers[side]:
-            c = v[order[fi]]
-            ang = (thumb_ang if fi == "Thumb" else curl_ang)[k] * c
+            ang = v[order[fi] * 3 + k]
             q = Quaternion(axis, math.radians(ang))
-            if k == 0 and len(v) > 5:
-                sp = spread_sign[fi] * v[5] * 9.0 * (1 if side == "l" else -1)
+            if k == 0:
+                sp = spread_sign[fi] * v[15] * 9.0 * (1 if side == "l" else -1)
+                if fi == "Thumb":
+                    sp += v[16] * (1 if side == "l" else -1)
                 q = Quaternion(back, math.radians(sp)) @ q
             Bq = self.rig.Bact[b].to_quaternion()
             pb[b].rotation_quaternion = Bq.inverted() @ q @ Bq

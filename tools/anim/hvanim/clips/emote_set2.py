@@ -7,7 +7,7 @@ overlap via per-channel delays; real finger shapes; contacts placed in the bakin
 tools/emotes/emote_contacts.py (heart: index and thumb tips meet; cute: palms meet; feet never slide).
 """
 import math
-from ..engine import Clip, Key, P, D, R, Hand, Foot
+from ..engine import Clip, Key, P, D, R, Hand, Foot, phalanges
 from ..poses import merge
 from .emote_wheel import idle_stand
 from .emote_starters import DELAY, SOFT, FIST, FLAT
@@ -16,6 +16,7 @@ PEACE = (0.82, 0.0, 0.0, 0.95, 0.95, 0.6)
 HEART = (0.32, 0.55, 0.62, 0.66, 0.7, 0.0)
 CLASP = (0.45, 0.6, 0.65, 0.7, 0.75, 0.0)
 OPEN = (0.05, 0.0, 0.03, 0.05, 0.08, 0.7)
+HEART_SHAPE = phalanges((26.8, 17.4, 5.5), (30.1, 52.4, 32.5), (30.1, 52.4, 32.5), (30.1, 52.4, 32.5), (30.1, 52.4, 32.5), 0.0, 127.5)
 
 
 def make(c):
@@ -48,77 +49,87 @@ def make(c):
         k = "foot_" + side
         return {k: Foot(P(0.0, back, up), R(fwd=rot)), "knee_" + side: P(-0.2 if side == "l" else 0.2, 1.0, 0.25)}
 
-    # =============================================================== PEACE SIGN (3.3 s)
-    # Little hop-dip, hip pops out to the left while the right hand flicks up through an arc to a V beside the eye
-    # (wrist snaps last), head tilts into it, toe pointed; the V wiggles twice with a counter-tilt, release.
-    def peace_pose(tilt=1.0, k=1.0):
-        return lean(N, hips_loc=P(-0.08 * k, 0.0, -0.02), hips=R(side=9 * k, turn=-6), spine=R(side=-5 * k), chest=R(fwd=-2, side=-7 * k, turn=6),
-                    head=R(fwd=4, side=17 * tilt, turn=-7), hand_r=Hand(P(0.31, 0.30, 1.26), D(0.12, 0.1, 1), D(0.2, 1, 0.0)),
-                    elbow_r=P(1.0, -0.2, 0.0), fingers_r=PEACE, hand_l=HIP_L, fingers_l=SOFT,
-                    foot_r=Foot(P(0.03, 0.07, 0.03), R(fwd=-24, turn=14)))
-    flick = lean(N, hips_loc=P(-0.05, 0.0, -0.025), chest=R(fwd=1, side=-4, turn=3), head=R(fwd=2, side=8),
-                 hand_r=Hand(P(0.34, 0.28, 1.06), D(0.5, 0.4, 0.7), D(0.3, -0.9, 0)), elbow_r=P(1.0, 0.0, -0.5), fingers_r=SOFT)
-    clip("emote_peace", 3.3, [
-        Key(0.0, N, stop=True), Key(0.22, dip, "inout", stop=True), Key(0.38, flick, "out"),
-        Key(0.52, peace_pose(1.15, 1.1), "back", stop=True), Key(0.80, peace_pose(), "inout"),
-        Key(1.20, lean(peace_pose(1.25), hand_r=Hand(P(0.32, 0.31, 1.29), D(0.22, 0.1, 1), D(0.2, 1, 0.0))), "inout"),
-        Key(1.55, peace_pose(0.95), "inout"),
-        Key(1.90, lean(peace_pose(1.25), hand_r=Hand(P(0.32, 0.31, 1.29), D(0.22, 0.1, 1), D(0.2, 1, 0.0))), "inout"),
-        Key(2.35, peace_pose(), "inout", stop=True),
-        Key(2.75, lean(N, hips_loc=P(-0.04, 0.0, -0.02), hand_r=Hand(P(0.33, 0.14, 0.86), D(0.2, 0.2, -0.95), D(1, 0, 0)), fingers_r=SOFT), "inout"),
-        Key(3.3, N, "inout", stop=True),
-    ], "Peace sign: dip, hip pops out, the hand flicks up on an arc into a V beside the eye (wrist last), head tilts "
-       "into it with a pointed toe, two little V wiggles with counter-tilts, release.")
+    # =============================================================== PEACE SIGN (3.0 s) - owner P85 + anime-style feel
+    # PALM FACES FORWARD (the inside of the V toward whoever is in front of her, back of the hand toward her own face):
+    # the other way round is an offensive gesture in the UK. tools/emotes/emote_contacts.py --palm_at and
+    # tests/emote_test.gd check the palm normal stays within 45 degrees of her forward direction through the hold.
+    # Anime-style timing: a quick crouch, a SNAP up with a little heel-pop into a strong pose that HOLDS (moving hold),
+    # one quick V wiggle, a fast settle; the hair and sleeve overlap on the settle.
+    def V(fx=0.0, up=1.26):
+        # fingers up, palm forward: back of the hand points backward (toward her face)
+        return Hand(P(0.31 + fx, 0.33, up), D(0.12, 0.08, 1), D(-0.1, -1, 0.0))
+    def peace_pose(tilt=1.0, k=1.0, hand=None, pop=0.0):
+        d = lean(N, hips_loc=P(-0.08 * k, 0.0, -0.02 + pop), hips=R(side=9 * k, turn=-6), spine=R(side=-5 * k), chest=R(fwd=-2, side=-7 * k, turn=6),
+                 head=R(fwd=4, side=17 * tilt, turn=-7), hand_r=hand or V(), elbow_r=P(1.0, -0.3, -0.2), fingers_r=PEACE,
+                 hand_l=HIP_L, fingers_l=SOFT, foot_r=Foot(P(0.03, 0.07, 0.03), R(fwd=-24, turn=14)))
+        if pop > 0:
+            d["foot_l"] = Foot(P(0.015, 0.02, 0.03), R(fwd=-18, turn=-7))
+        return d
+    crouch = lean(dip, hips_loc=P(-0.03, 0.0, -0.07), chest=R(fwd=8), head=R(fwd=9),
+                  hand_r=Hand(P(0.26, 0.20, 0.90), D(0.2, 0.4, 0.8), D(-0.1, -1, 0.1)), fingers_r=SOFT)
+    clip("emote_peace", 3.0, [
+        Key(0.0, N, stop=True), Key(0.22, crouch, "inout", stop=True),
+        Key(0.34, peace_pose(1.25, 1.2, V(0.02, 1.30), 0.03), "out3", stop=True),           # snap + heel-pop
+        Key(0.46, peace_pose(1.1, 1.05), "in", stop=True),                                   # land into the pose
+        Key(1.10, peace_pose(1.15, 1.05, V(0.0, 1.27)), "inout", stop=True),                 # moving hold
+        Key(1.22, peace_pose(1.3, 1.1, V(0.03, 1.29)), "out3"), Key(1.34, peace_pose(1.0), "in"),   # quick V wiggle
+        Key(2.15, peace_pose(1.05, 1.0, V(0.0, 1.27)), "inout", stop=True),                  # hold
+        Key(2.42, lean(N, hips_loc=P(-0.04, 0.0, -0.03), hand_r=Hand(P(0.33, 0.14, 0.86), D(0.2, 0.2, -0.95), D(1, 0, 0)), fingers_r=SOFT), "out3"),
+        Key(3.0, N, "inout", stop=True),
+    ], "Peace sign (palm forward): quick crouch, snap up with a heel-pop into a V beside the eye, hip out, big head "
+       "tilt, wink and a big smile; a held pose with one quick V wiggle, fast settle.")
 
     # =============================================================== HEART HANDS (3.6 s) + masculine variant - AD round 85
     # Distinct silhouette: the hands rise to FACE height and frame the face with a finger heart held beside the cheek
     # (elbows up and out), the head leans into it; then the heart lifts above the head on a heel pop, comes back down
     # beside the face, release. Index tips touch (rig-space targets).
+    # Owner P86 (reference: two curved hands): fingers of each hand held together and bent (every phalanx posed),
+    # index/middle knuckles meet at the top centre as the two lobes, thumbs point down and touch as the point, an open
+    # heart-shaped gap in the middle, palms toward her, the heart facing the viewer. Hand frames fitted on the rig by
+    # /tmp-free search (tools/emotes/emote_contacts.py --heart_at): index tips 0.7 cm, thumb tips 0.0 cm, gap 10 cm.
     def heart_hands(up, fwd, dx=0.0, eu=0.3):
-        return {"hand_r": Hand(W(0.030 + dx, fwd, up), D(-0.7, 0.05, 0.72), D(0.05, 1, 0.1), world=True),
-                "hand_l": Hand(W(-0.030 + dx, fwd, up), D(0.7, 0.05, 0.72), D(-0.05, 1, 0.1), world=True),
-                "elbow_r": P(1.0, -0.2, eu), "elbow_l": P(-1.0, -0.2, eu), "fingers_r": HEART, "fingers_l": HEART}
-    FACE_UP, FACE_DX = 0.965, 0.13            # heart centre: cheek height, beside the face (fraction of head height / m)
+        return {"hand_r": Hand(W(0.0228 + dx, fwd, up), D(-0.311, 0.068, 1.0), D(1.087, 0.144, 0.0), world=True),
+                "hand_l": Hand(W(-0.0228 + dx, fwd, up), D(0.311, 0.068, 1.0), D(-1.087, 0.144, 0.0), world=True),
+                "elbow_r": P(1.0, -0.2, eu), "elbow_l": P(-1.0, -0.2, eu), "fingers_r": HEART_SHAPE, "fingers_l": HEART_SHAPE}
+    FACE_UP, FACE_DX = 0.86, 0.02             # P86: heart held up in front of the chin, facing the viewer (fraction of head height / m)
     gather = lean(N, hips_loc=P(-0.02, 0.0, -0.045), chest=R(fwd=8), head=R(fwd=10, side=-4),
                   hand_r=Hand(P(0.16, 0.24, 0.96), D(-0.4, 0.3, 0.8), D(0.3, 1, 0)), hand_l=Hand(P(-0.10, 0.24, 0.96), D(0.4, 0.3, 0.8), D(-0.3, 1, 0)),
                   fingers_r="cup", fingers_l="cup")
-    def frame(k=1.0, bob=0.0):
-        return lean(N, heart_hands(FACE_UP + bob, 0.22, FACE_DX * k), hips_loc=P(-0.07 * k, 0.0, -0.025), hips=R(side=8 * k, turn=-4 * k),
+    def frame(k=1.0, bob=0.0, up=None, fwd=0.32):
+        return lean(N, heart_hands((up or FACE_UP) + bob, fwd, FACE_DX * k), hips_loc=P(-0.07 * k, 0.0, -0.025), hips=R(side=8 * k, turn=-4 * k),
                     spine=R(side=-4 * k), chest=R(fwd=-2, side=-6 * k, turn=8 * k), head=R(fwd=4, side=16 * k, turn=-6 * k))
-    over = lean(N, heart_hands(1.13, 0.10, 0.0, 0.6), {"foot_l": Foot(P(0, 0, 0.04), R(fwd=-22)), "foot_r": Foot(P(0, 0, 0.04), R(fwd=-22))},
-                hips_loc=P(0.0, 0.0, 0.02), chest=R(fwd=-8), head=R(fwd=-6, side=-6))
-    clip("emote_heart", 3.7, [
-        Key(0.0, N, stop=True), Key(0.30, gather, "inout", stop=True),
-        Key(0.58, frame(1.1), "back", stop=True), Key(0.95, frame(1.0), "inout", stop=True),
-        Key(1.30, frame(1.0, 0.012), "inout"), Key(1.60, frame(1.0), "inout", stop=True),
-        Key(1.82, lean(gather, hips_loc=P(0.0, 0.0, -0.06)), "inout"),                          # dip before the big lift
-        Key(2.08, over, "back", stop=True), Key(2.40, lean(over, head=R(fwd=-6, side=6)), "inout", stop=True),
-        Key(2.75, frame(0.9), "inout", stop=True),
-        Key(3.12, lean(N, hips_loc=P(-0.02, 0.0, -0.02), hand_r=rest_r, hand_l=rest_l, fingers_r=SOFT, fingers_l=SOFT), "inout"),
-        Key(3.7, N, "inout", stop=True),
-    ], "Heart hands: the hands rise to frame the face with a finger heart beside the cheek, hip out and head leaning in, "
-       "a little bob; dip, then the heart lifts above the head on a heel pop, back beside the face, release.")
+    heelpop = {"foot_l": Foot(P(0, 0, 0.035), R(fwd=-20)), "foot_r": Foot(P(0, 0, 0.035), R(fwd=-20))}
+    # raised: the same heart lifted to forehead height and pushed out toward the viewer (reads at 7 m)
+    over = lean(N, heart_hands(1.0, 0.33, 0.0, 0.5), heelpop, hips_loc=P(0.0, 0.0, 0.02), chest=R(fwd=-6), head=R(fwd=-2, side=-8))
+    clip("emote_heart", 3.4, [
+        # anime-style: quick gather, SNAP into the heart with a heel-pop, a strong held pose (moving hold, wink, ^^ eyes),
+        # a quick dip, snap the heart up and out, hold, fast settle
+        Key(0.0, N, stop=True), Key(0.24, gather, "inout", stop=True),
+        Key(0.36, lean(frame(1.2, 0.02), heelpop), "out3", stop=True), Key(0.48, frame(1.1), "in", stop=True),
+        Key(1.05, frame(1.0, 0.008), "inout"), Key(1.45, frame(1.05), "inout", stop=True),
+        Key(1.60, lean(gather, hips_loc=P(0.0, 0.0, -0.06)), "inout"),                          # dip before the lift
+        Key(1.74, over, "out3", stop=True), Key(1.86, lean(over, hips_loc=P(0.0, 0.0, 0.0), foot_l=Foot(), foot_r=Foot()), "in", stop=True),
+        Key(2.55, lean(over, hips_loc=P(0.0, 0.0, 0.005), foot_l=Foot(), foot_r=Foot(), head=R(fwd=-2, side=8)), "inout", stop=True),
+        Key(2.80, lean(N, hips_loc=P(-0.02, 0.0, -0.03), hand_r=rest_r, hand_l=rest_l, fingers_r=SOFT, fingers_l=SOFT), "out3"),
+        Key(3.4, N, "inout", stop=True),
+    ], "Heart hands (owner P86): curved hands, fingertips meeting as the two lobes, thumbs touching as the point, an open "
+       "heart in the middle. Snaps up in front of the chin with a heel-pop, hip out, wink; dips, then lifts the heart to "
+       "forehead height toward you, fast settle.")
     wide = {"foot_l": Foot(P(-0.07, 0.02, 0), R(turn=-12)), "foot_r": Foot(P(0.07, -0.01, 0), R(turn=12)),
             "knee_l": P(-0.5, 1.0, 0.45), "knee_r": P(0.5, 1.0, 0.45)}
-    # masculine: playful, not coy - a big ARM heart over the head (hands meet on top, elbows wide), broad stance, grin
-    def arm_heart(k=0.0, bounce=0.0):
-        return lean(N, wide, hips_loc=P(0.02 * k, 0.0, -0.035 + bounce), hips=R(side=-3 * k), chest=R(fwd=-4, side=3 * k), head=R(fwd=2, side=-5 * k),
-                    hand_r=Hand(W(0.04, 0.10, 1.05), D(-0.9, 0.1, -0.4), D(0.1, 0.2, 1), world=True),
-                    hand_l=Hand(W(-0.04, 0.10, 1.05), D(0.9, 0.1, -0.4), D(-0.1, 0.2, 1), world=True),
-                    elbow_r=P(1.0, 0.0, 0.3), elbow_l=P(-1.0, 0.0, 0.3), fingers_r=SOFT, fingers_l=SOFT)
-    clip("emote_heart_m", 3.4, [
-        Key(0.0, N, stop=True), Key(0.28, lean(dip, wide), "inout", stop=True),
-        Key(0.50, lean(arm_heart(), hand_r=Hand(P(0.40, 0.10, 1.40), D(0.3, 0.1, 1), D(0.9, -0.3, 0)),
-                       hand_l=Hand(P(-0.40, 0.10, 1.40), D(-0.3, 0.1, 1), D(-0.9, -0.3, 0))), "out"),
-        Key(0.68, arm_heart(0, 0.02), "back", stop=True),
-        Key(1.00, arm_heart(1.0), "inout"), Key(1.30, arm_heart(-1.0, 0.02), "inout"), Key(1.60, arm_heart(1.0), "inout"),
-        Key(1.90, arm_heart(0.0, 0.02), "inout", stop=True),
-        Key(2.40, lean(N, wide, hips_loc=P(0.0, 0.0, -0.03), hand_r=Hand(P(0.36, 0.14, 1.06), D(0.2, 0.2, 0.9), D(0.9, -0.3, 0)),
-                       hand_l=Hand(P(-0.36, 0.14, 1.06), D(-0.2, 0.2, 0.9), D(-0.9, -0.3, 0)), fingers_r=SOFT, fingers_l=SOFT), "inout"),
-        Key(2.85, lean(N, hips_loc=P(0.0, 0.0, -0.02), hand_r=rest_r, hand_l=rest_l, fingers_r=SOFT, fingers_l=SOFT), "inout"),
-        Key(3.4, N, "inout", stop=True),
-    ], "Masculine Heart Hands: broad stance, the arms swing up into a big heart over the head (hands meet on top, elbows "
-       "wide), sways side to side with a grin and a wink, release. Playful, not coy.")
+    # masculine: playful, not coy - the same finger heart (P86) pushed out at forehead height from a broad stance, grin
+    def heart_m(k=0.0, bounce=0.0, up=1.0):
+        return lean(N, wide, heart_hands(up, 0.33, 0.0, 0.5), hips_loc=P(0.02 * k, 0.0, -0.035 + bounce), hips=R(side=-3 * k),
+                    chest=R(fwd=-3, side=3 * k), head=R(fwd=0, side=-5 * k))
+    clip("emote_heart_m", 3.2, [
+        Key(0.0, N, stop=True), Key(0.24, lean(dip, wide, hips_loc=P(0.0, 0.0, -0.07)), "inout", stop=True),
+        Key(0.38, heart_m(0, 0.03, 1.03), "out3", stop=True), Key(0.50, heart_m(0, -0.01), "in", stop=True),
+        Key(0.90, heart_m(1.0, 0.0), "inout"), Key(1.20, heart_m(-1.0, 0.02), "inout"), Key(1.50, heart_m(1.0), "inout"),
+        Key(2.10, heart_m(0.0, 0.01), "inout", stop=True),
+        Key(2.45, lean(N, hips_loc=P(0.0, 0.0, -0.03), hand_r=rest_r, hand_l=rest_l, fingers_r=SOFT, fingers_l=SOFT), "out3"),
+        Key(3.2, N, "inout", stop=True),
+    ], "Masculine Heart Hands: broad stance, snaps a finger heart (P86 shape) up to forehead height toward you with a grin "
+       "and a wink, sways side to side, fast settle. Playful, not coy.")
 
     # =============================================================== CUTE (3.4 s) + masculine variant - AD round 85
     # Distinct silhouette: a little HOP, landing on one leg with the other heel kicked up behind, a big side lean,
