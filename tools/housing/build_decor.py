@@ -261,31 +261,58 @@ def build_rug(seed=11):
 
 # ------------------------------------------------------------------ porch hydrangea
 def build_hydrangea(seed=13, tone="blue"):
+    """Porch hydrangea (AD: no clay blobs): a mound of broad, pointed, curved leaves (folded along the midrib, darker inside,
+    lighter tips) under 7 domed mopheads of small four-petal florets. ~7k tris (was 30k)."""
     rnd = R(seed)
     p = Piece("decor_hydrangea_" + tone)
     pal = {"blue": ["#8fb3f0", "#a99ef0", "#b9d0f8", "#7d9be0"], "pink": ["#f4a7c3", "#e889b0", "#f8c4d6", "#d98ad0"]}[tone]
-    # leafy mound: many smaller smooth leaf clumps (darker inside, lighter on top)
-    for i in range(34):
+    # soil/stem base so nothing hovers
+    p.add(blob((0, 0.05, 0), (0.42, 0.08, 0.42), 1, 0.1, 3), lin("#5b4632") + [0.0], mat="hs_main", jitter=0.03)
+    for i in range(46):
         a = rnd.uniform(0, 6.28)
-        r = rnd.uniform(0.0, 0.46)
-        hgt = rnd.uniform(0.12, 0.5) * (1.0 - r * 0.5)
-        sz = rnd.uniform(0.11, 0.17)
-        p.add(blob((math.cos(a) * r, hgt, math.sin(a) * r), (sz, sz * 0.7, sz), 3, 0.08, rnd.randint(0, 999)),
-              C("leaf_dark" if hgt < 0.3 else rnd.choice(["leaf", "leaf_dark", "moss_dark"])), jitter=0.07)
-    # flower heads: domed mopheads of overlapping florets
-    for i in range(8):
-        a = rnd.uniform(0, 6.28) + i
-        r = rnd.uniform(0.12, 0.4)
-        cy = rnd.uniform(0.48, 0.66)
+        r = rnd.uniform(0.05, 0.42)
+        base = Vector((math.cos(a) * r * 0.5, 0.08 + rnd.uniform(0.0, 0.32) * (1 - r), math.sin(a) * r * 0.5))
+        d = Vector((math.cos(a), rnd.uniform(0.25, 0.7), math.sin(a))).normalized()
+        L = rnd.uniform(0.2, 0.3)
+        side = d.cross(Vector((0, 1, 0)))
+        if side.length < 1e-3:
+            side = Vector((1, 0, 0))
+        side.normalize()
+        up = side.cross(d).normalized()
+        bm = bmesh.new()
+        rows = []
+        for k in range(5):
+            t = k / 4
+            wv = math.sin(math.pi * min(1.0, t * 1.05)) ** 0.8 * L * 0.32
+            c = base + d * (L * t) + up * (-0.06 * t * t)            # droops toward the tip
+            fold = up * (wv * 0.25)
+            rows.append((bm.verts.new(c - side * wv + fold), bm.verts.new(c), bm.verts.new(c + side * wv + fold)))
+        for k in range(4):
+            r0, r1 = rows[k], rows[k + 1]
+            bm.faces.new((r0[0], r1[0], r1[1], r0[1])); bm.faces.new((r0[1], r1[1], r1[2], r0[2]))
+        bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:])
+        bmesh.ops.solidify(bm, geom=bm.faces[:], thickness=0.008)
+        n0 = len(p.bm.faces)
+        p.add(bm, C("leaf_dark"), mat="hs_main", jitter=0.05, sharp=89.0)
+        tip = lin("#7fb556")
+        dk = lin(COL["leaf_dark"])
+        recolour_new(p, n0, lambda co, base=base, L=L: [dk[i] + (tip[i] - dk[i]) * min(1.0, (co - base).length / L) for i in range(3)])
+    for i in range(7):
+        a = 2 * math.pi * i / 7 + rnd.uniform(-0.3, 0.3)
+        r = rnd.uniform(0.12, 0.34) if i else 0.0
+        cy = rnd.uniform(0.5, 0.62)
         cx, cz = math.cos(a) * r, math.sin(a) * r
         base = rnd.choice(pal)
-        for k in range(30):
+        p.add(blob((cx, cy, cz), (0.12, 0.08, 0.12), 2), lin(base) + [0.0], mat="hs_main", jitter=0.05)   # solid core under the florets
+        for k in range(16):
             u = rnd.uniform(0, 6.28)
-            v = rnd.uniform(0.0, 1.0)
-            rr = 0.14
-            q = (cx + math.cos(u) * math.sqrt(1 - v * v) * rr, cy + v * rr * 0.75, cz + math.sin(u) * math.sqrt(1 - v * v) * rr)
+            v = rnd.uniform(0.1, 1.0)
+            rr = 0.13
+            q = (cx + math.cos(u) * math.sqrt(1 - v * v) * rr, cy + v * rr * 0.7, cz + math.sin(u) * math.sqrt(1 - v * v) * rr)
             col = rgb(base if rnd.random() < 0.7 else rnd.choice(pal))
-            p.add(blob(q, (0.04, 0.022, 0.04), 2, 0.1, k), col, jitter=0.08)
+            for pk in range(4):                                   # four-petal floret
+                pa = u + pk * math.pi / 2
+                p.add(blob((q[0] + math.cos(pa) * 0.018, q[1] + 0.01, q[2] + math.sin(pa) * 0.018), (0.02, 0.008, 0.02), 1), col, jitter=0.06)
     return p
 
 
@@ -414,16 +441,32 @@ def build_chair(seed=25):
 
 
 def build_lamp(seed=27):
+    """Floor lamp: weighted brass base, stem, socket + harp holding a closed fabric drum shade (lined, with a top cap so nothing
+    reads open from above), bulb seated in its socket inside the shade, finial on top, pull chain, scalloped trim (owner P53)."""
     p = Piece("furn_lamp")
-    p.add(cyl((0, 0.0, 0), (0, 0.05, 0), 0.2, 0.17, 20), C("brass"), mat="hs_brass", jitter=0.0)
+    p.add(cyl((0, 0.0, 0), (0, 0.05, 0), 0.2, 0.17, 24), C("brass"), mat="hs_brass", jitter=0.0)
     p.add(blob((0, 0.07, 0), (0.1, 0.04, 0.1), 2), C("brass"), mat="hs_brass", jitter=0.0)
-    p.add(cyl((0, 0.05, 0), (0, 1.45, 0), 0.022, segs=10), C("brass"), mat="hs_brass", jitter=0.0)
+    p.add(cyl((0, 0.05, 0), (0, 1.42, 0), 0.022, segs=12), C("brass"), mat="hs_brass", jitter=0.0)
     for y in (0.5, 1.0):
-        p.add(blob((0, y, 0), (0.04, 0.03, 0.04), 1), C("brass"), mat="hs_brass", jitter=0.0)
-    p.child("Bulb").add(blob((0, 1.5, 0), (0.06, 0.08, 0.06), 3), C("glow"), mat="hs_fire", jitter=0.0)
-    shade = cyl((0, 1.38, 0), (0, 1.72, 0), 0.3, 0.17, 24, cap=False)
-    p.add(shade, rgb("#f1dcb4"), mat="hs_cloth", jitter=0.0)
-    p.add(cyl((0, 1.38, 0), (0, 1.72, 0), 0.29, 0.16, 24, cap=False), rgb("#f1dcb4"), mat="hs_cloth", jitter=0.0)
+        p.add(blob((0, y, 0), (0.04, 0.03, 0.04), 2), C("brass"), mat="hs_brass", jitter=0.0)
+    # socket + bulb (bulb sits in the socket, fully under the shade)
+    p.add(cyl((0, 1.42, 0), (0, 1.5, 0), 0.032, 0.03, 14), C("brass"), mat="hs_brass", jitter=0.0)
+    p.add(cyl((0, 1.5, 0), (0, 1.52, 0), 0.026, 0.024, 14), C("iron"), jitter=0.0)
+    p.child("Bulb").add(blob((0, 1.585, 0), (0.05, 0.07, 0.05), 3), C("glow"), mat="hs_fire", jitter=0.0)
+    # harp: two brass wires from below the socket up to the finial over the shade top
+    for sx in (-1, 1):
+        p.add(tube([(sx * 0.03, 1.43, 0), (sx * 0.12, 1.55, 0), (sx * 0.08, 1.7, 0), (0, 1.75, 0)], 0.006, 6, True), C("brass"), mat="hs_brass", jitter=0.0)
+    # closed drum shade: outer cloth wall, inner lining (warm, lit), top cap disc with a vent ring, bottom rim
+    p.add(cyl((0, 1.38, 0), (0, 1.72, 0), 0.3, 0.17, 28, cap=False), rgb("#f1dcb4"), mat="hs_cloth", jitter=0.0)
+    p.add(cyl((0, 1.385, 0), (0, 1.715, 0), 0.29, 0.162, 28, cap=False), rgb("#fff0cf"), mat="hs_glass", jitter=0.0)
+    p.add(cyl((0, 1.716, 0), (0, 1.728, 0), 0.172, 0.168, 28), rgb("#f1dcb4"), mat="hs_cloth", jitter=0.0)
+    p.add(tube([(math.cos(a) * 0.17, 1.725, math.sin(a) * 0.17) for a in [2 * math.pi * k / 24 for k in range(25)]], 0.008, 6, False), C("brass"), mat="hs_brass", jitter=0.0)
+    p.add(tube([(math.cos(a) * 0.3, 1.38, math.sin(a) * 0.3) for a in [2 * math.pi * k / 28 for k in range(29)]], 0.009, 6, False), C("brass"), mat="hs_brass", jitter=0.0)
+    p.add(cyl((0, 1.728, 0), (0, 1.75, 0), 0.03, 0.025, 12), C("brass"), mat="hs_brass", jitter=0.0)
+    p.add(blob((0, 1.775, 0), (0.025, 0.03, 0.025), 2), C("brass"), mat="hs_brass", jitter=0.0)      # finial
+    # pull chain with a little bead
+    p.add(cyl((0.05, 1.47, 0.0), (0.06, 1.3, 0.0), 0.003, segs=4), C("brass"), mat="hs_brass", jitter=0.0)
+    p.add(blob((0.06, 1.29, 0.0), (0.012, 0.016, 0.012), 1), C("brass"), mat="hs_brass", jitter=0.0)
     for k in range(24):   # scalloped trim
         a = 2 * math.pi * k / 24
         p.add(blob((math.cos(a) * 0.3, 1.36, math.sin(a) * 0.3), (0.035, 0.03, 0.035), 1), rgb("#cf8f84"), mat="hs_cloth", jitter=0.0)
