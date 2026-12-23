@@ -173,3 +173,8 @@ spawn spot needs the old direction. Stall crates/barrels still come from KayKit 
   Internal day indices (plan_day, last, rain_day) stay internal. Real-life seasons: `src/events/season_calendar.gd`.
 - Please make every event readable from afar now that there is no tracker (beacon light / particles above the treeline, a sound bed).
   Test: tests/calendar_grid_test.tscn.
+
+
+## From Security (SPEC v27 anti-cheat, 23 Dec)
+event_manager.gd `_handle_request` now checks before any event sees a request: 3/s per event, 45 m range from the event node, args <= 8, once-only actions (lantern_night release/gift, lost_pet return, wisp_chase open, mushroom_ring dance), golden_shoal caught/catch 1 per 4 s. Before: lantern "release" paid 10 coins per packet and "caught" a golden scale every other packet, from anywhere. If you add an event action that grants items, add it to REQ_ONCE or REQ_SLOW.
+Full audit: team/SECURITY_AUDIT.md. Shared host-side helpers in src/net/authority.gd (autoload `Authority`): `rate(peer,key,per_sec,burst,sys)`, `near(peer,pos,radius,sys)` (uses the host's TRUSTED position: movement-checked), `once(peer,rid)`, `qty_ok(n,max)`, `flag(peer,sys,why)` (log only, never kicks), and the journaled transfers `Authority.deposit(sys,op,args,items)` (client pays first) / `Authority.register(sys,handler)` (host decides once per txid) / `Authority.grant(peer,sys,payload)` (exactly once, sent after the world save) + `Authority.register_apply(sys,fn)`. Exploit tests: tests/exploit_suite.gd (run via farm_iso.tscn --script). Rule from now on: no any_peer RPC may set state on the client's word; every economy handler calls rate + near + bounds first.

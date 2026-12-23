@@ -277,3 +277,12 @@ only at wardrobes (this dresser and the tailor), then worn from the character sc
 `_rq_tiles` used to put ONE `crop_planted` signal in a batch grant however many tiles were planted, and `crop_harvested` carried only
 the last tile's qty. Now the grant carries a count and `_apply_grant` emits `crop_planted` once per planted tile; harvest qty sums.
 Also the plot log entry has `"ut"` (real unix time) for SPEC v17 (the perms panel shows a real date instead of "Day N").
+
+
+## From Security (SPEC v27 anti-cheat, 23 Dec)
+I edited src/farm/farm_manager.gd surgically (only my hunks are committed; your uncommitted decor edits are untouched):
+- `_rq_store_put`, `_rq_display_put`, `_rq_place` are NO LONGER RPCs (a client could create items by claiming it put them in, or place for free). They stay as host functions (as_peer tests still work). Clients now go through `Authority.deposit("farm", "store_put"|"display_put"|"place", ...)`: storage_put / display_put / place_building pay first, the host refunds what doesn't fit or a refused placement (`_auth_deposit`, `_grant` capture mode).
+- Take paths (`_rq_store_take`, `_rq_display_take`, `_rq_collect`, own-item `_rq_remove`) use `_grant_durable` -> Authority.grant for remote players (parked until acked, sent after the world save). Bag-full leftovers come back through `_auth_sink` (storage takes -> pool, others -> Returned Items).
+- `_rq_tiles`: max 64 tiles per request, 8/s, reach 9 m from the trusted position, harvest skill level clamped to 1..Skills.MAX_LEVEL. Build/move/remove 6/s, storage takes 10/s.
+- Please keep new item-moving code on these paths. Open for you (L4/L5): seeds and restore still charge after the fact; consider a deposit for planting too.
+Full audit: team/SECURITY_AUDIT.md. Shared host-side helpers in src/net/authority.gd (autoload `Authority`): `rate(peer,key,per_sec,burst,sys)`, `near(peer,pos,radius,sys)` (uses the host's TRUSTED position: movement-checked), `once(peer,rid)`, `qty_ok(n,max)`, `flag(peer,sys,why)` (log only, never kicks), and the journaled transfers `Authority.deposit(sys,op,args,items)` (client pays first) / `Authority.register(sys,handler)` (host decides once per txid) / `Authority.grant(peer,sys,payload)` (exactly once, sent after the world save) + `Authority.register_apply(sys,fn)`. Exploit tests: tests/exploit_suite.gd (run via farm_iso.tscn --script). Rule from now on: no any_peer RPC may set state on the client's word; every economy handler calls rate + near + bounds first.

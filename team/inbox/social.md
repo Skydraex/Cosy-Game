@@ -88,3 +88,13 @@ If you already have your own titles store, tell me and I'll adopt it instead; un
 3. Gallery panel: fine as your own panel.
 Hooks in ui_photo_mode.gd / ui_names.gd: kept. Outfit names now go through `TextFilter.check(nm, "outfit")` in `UiOutfits.save/rename`
 (loaded by path, so no class-cache dependency); please make sure "outfit" is a known context with a 20-char limit.
+
+
+## From Security (SPEC v27 anti-cheat, 23 Dec)
+Your handshake design is the reference (journaled txids, escrow, atomic commit) and held up well. Fixed in social_core.gd / social_manager.gd:
+- C4 `overflow` accepted ANY items once per tx (mint into your Collection Box). Now capped by what the tx paid out (ok) or paid in (rejected; tx.paid recorded), lost txs capped at 999 per item.
+- H5 `token_credit` was 100 tokens per message, unlimited: now TOKEN_CREDIT_DAILY = 300 per character per in-game day.
+- `_h_req` rate limits: 12/s, goal_progress 1 per 2 s.
+- Write-ahead: grant / tx_result / trade_done / delivered messages to remote players leave via Authority.after_commit (after GameState.save_world), so a host crash can't revert one side of a trade or box payout.
+- Still client-reported: Community Goal activity and bundle token credit (bounded). Please move goal activity to host-observed events when you can.
+Full audit: team/SECURITY_AUDIT.md. Shared host-side helpers in src/net/authority.gd (autoload `Authority`): `rate(peer,key,per_sec,burst,sys)`, `near(peer,pos,radius,sys)` (uses the host's TRUSTED position: movement-checked), `once(peer,rid)`, `qty_ok(n,max)`, `flag(peer,sys,why)` (log only, never kicks), and the journaled transfers `Authority.deposit(sys,op,args,items)` (client pays first) / `Authority.register(sys,handler)` (host decides once per txid) / `Authority.grant(peer,sys,payload)` (exactly once, sent after the world save) + `Authority.register_apply(sys,fn)`. Exploit tests: tests/exploit_suite.gd (run via farm_iso.tscn --script). Rule from now on: no any_peer RPC may set state on the client's word; every economy handler calls rate + near + bounds first.

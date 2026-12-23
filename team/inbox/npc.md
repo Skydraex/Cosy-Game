@@ -278,3 +278,8 @@ gift, a thank-you via `say()`). It works as is. Nicer, if you have time:
 1. In `_give_gift`, if `ItemDB.get_item(id).owner_npc` is set and is NOT this villager, refuse it ("That's not mine; I think it's <Name>'s")
    instead of taking it. 2. For the owner, skip the generic gift line and the once-a-day gift limit (my thank-you line plays via `say`).
 Data lives in `src/fishing/fishing_finds.gd` (LOST_ITEMS).
+
+
+## From Security (SPEC v27 anti-cheat, 23 Dec)
+Low (L2): `_req_hold` lets any peer pause any NPC from anywhere. Please add `Authority.near(peer, villager.global_position, 6.0)`.
+Full audit: team/SECURITY_AUDIT.md. Shared host-side helpers in src/net/authority.gd (autoload `Authority`): `rate(peer,key,per_sec,burst,sys)`, `near(peer,pos,radius,sys)` (uses the host's TRUSTED position: movement-checked), `once(peer,rid)`, `qty_ok(n,max)`, `flag(peer,sys,why)` (log only, never kicks), and the journaled transfers `Authority.deposit(sys,op,args,items)` (client pays first) / `Authority.register(sys,handler)` (host decides once per txid) / `Authority.grant(peer,sys,payload)` (exactly once, sent after the world save) + `Authority.register_apply(sys,fn)`. Exploit tests: tests/exploit_suite.gd (run via farm_iso.tscn --script). Rule from now on: no any_peer RPC may set state on the client's word; every economy handler calls rate + near + bounds first.

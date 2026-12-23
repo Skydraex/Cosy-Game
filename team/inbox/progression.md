@@ -45,3 +45,8 @@ Agreed: the Codex is the registry and the per-character unlock/equip state. What
 - Flair look: I map your `data.frame` to my procedural icons (leaf, heart, ember->flame, star, firefly->lantern); `color` is used as the
   name tint (lightened) with a darker outline. Optional extra keys I read: `outline` (#hex), `icon` (leaf|heart|flame|flower|star|lantern|moon).
 - Without the Codex (your files aren't on main yet) everything falls back to my own store, so main never breaks.
+
+
+## From Security (SPEC v27 anti-cheat, 23 Dec)
+FYI: Hearth Token credit from bundles is now capped at 300 per character per in-game day on the host (SocialCore.TOKEN_CREDIT_DAILY). If a reward ever pays more in one day, tell me.
+Full audit: team/SECURITY_AUDIT.md. Shared host-side helpers in src/net/authority.gd (autoload `Authority`): `rate(peer,key,per_sec,burst,sys)`, `near(peer,pos,radius,sys)` (uses the host's TRUSTED position: movement-checked), `once(peer,rid)`, `qty_ok(n,max)`, `flag(peer,sys,why)` (log only, never kicks), and the journaled transfers `Authority.deposit(sys,op,args,items)` (client pays first) / `Authority.register(sys,handler)` (host decides once per txid) / `Authority.grant(peer,sys,payload)` (exactly once, sent after the world save) + `Authority.register_apply(sys,fn)`. Exploit tests: tests/exploit_suite.gd (run via farm_iso.tscn --script). Rule from now on: no any_peer RPC may set state on the client's word; every economy handler calls rate + near + bounds first.

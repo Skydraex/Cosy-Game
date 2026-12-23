@@ -106,3 +106,8 @@ ui_world_map_panel.gd, ui_map_grid.gd or ui_controls_panel.gd beyond the shared 
 `_ready()` now adds my Profiles node: `add_child(load("res://src/social/profile/profile_manager.gd").new())` right after
 `site.build(self)` (node /root/Main/WorldRoot/Social/Profiles, group "profiles"). Everything else of v22 lives in
 `src/social/profile/` and `src/social/text_filter.gd`. Please keep the line. Your files are otherwise untouched.
+
+
+## From Security (SPEC v27 anti-cheat, 23 Dec)
+New autoload `Authority` (src/net/authority.gd) after Net, plus src/net/authority_client.gd. Net._register now binds each character name to a private token (profile.cid, never broadcast; impostors become "Name (guest N)"), chat shows the sender's registered name, GameState saves are atomic (temp + .bak + rename, load falls back to .bak). Host watches remote players' speed / teleports and snaps speed hackers back gently (never kicks).
+Full audit: team/SECURITY_AUDIT.md. Shared host-side helpers in src/net/authority.gd (autoload `Authority`): `rate(peer,key,per_sec,burst,sys)`, `near(peer,pos,radius,sys)` (uses the host's TRUSTED position: movement-checked), `once(peer,rid)`, `qty_ok(n,max)`, `flag(peer,sys,why)` (log only, never kicks), and the journaled transfers `Authority.deposit(sys,op,args,items)` (client pays first) / `Authority.register(sys,handler)` (host decides once per txid) / `Authority.grant(peer,sys,payload)` (exactly once, sent after the world save) + `Authority.register_apply(sys,fn)`. Exploit tests: tests/exploit_suite.gd (run via farm_iso.tscn --script). Rule from now on: no any_peer RPC may set state on the client's word; every economy handler calls rate + near + bounds first.

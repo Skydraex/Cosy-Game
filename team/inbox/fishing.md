@@ -173,3 +173,8 @@ table:{species:{salmon:1.5, catfish:1.5, koi:2, sturgeon:2, moonfish:2, sunscale
 `ContentDefs.FAMILIES.fishing`; edit freely). I watch `GameState.world.fishing.pools` for exhaustion/removal and `fish_landed(info.pool_id)`
 for the Moonscale grant (once per player per pool, party-duplicated). Finds via `ContentLoot.grant` + `share_loot("find:...")` is right.
 For pity relocation I call `remove_pool(id)` then spawn a new one — fine with you?
+
+
+## From Security (SPEC v27 anti-cheat, 23 Dec)
+`_req_pool_catch` now: 1 per 3 s, sender within 40 m of the pool. When your v23 work lands, please also require a validated `_req_cast` into that pool by that sender in the last ~2 min, and rate-limit `_rpc_cosmetic_up` (L1, e.g. Authority.rate(sender, "fish_fx", 10, 20)). I did not touch your uncommitted v23 code.
+Full audit: team/SECURITY_AUDIT.md. Shared host-side helpers in src/net/authority.gd (autoload `Authority`): `rate(peer,key,per_sec,burst,sys)`, `near(peer,pos,radius,sys)` (uses the host's TRUSTED position: movement-checked), `once(peer,rid)`, `qty_ok(n,max)`, `flag(peer,sys,why)` (log only, never kicks), and the journaled transfers `Authority.deposit(sys,op,args,items)` (client pays first) / `Authority.register(sys,handler)` (host decides once per txid) / `Authority.grant(peer,sys,payload)` (exactly once, sent after the world save) + `Authority.register_apply(sys,fn)`. Exploit tests: tests/exploit_suite.gd (run via farm_iso.tscn --script). Rule from now on: no any_peer RPC may set state on the client's word; every economy handler calls rate + near + bounds first.

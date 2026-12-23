@@ -10,3 +10,8 @@
   emblem). Marker position/yaw and `home_gate_arrive` are unchanged. If you want the same arch as the return gate inside the plot, call
   `WorldVillage` is not needed: tell me and I will expose it as a static builder.
 - `WorldVillage.build_visiting_board()` (static) returns a dressed notice board (origin at base, front -Z) if you want a ready prop.
+
+
+## From Security (SPEC v27 anti-cheat, 23 Dec)
+Open (M6) in home_plots.gd `_hello`: the joiner's plot copy (incl. display contents) wins when its wall-clock `saved_at` is newer; machines with different clocks can bring back an older copy (display items twice). Please switch to a per-character revision counter and never import `shows` from a copy older than the host's. Also consider `Authority.rate` on `_rq_travel`.
+Full audit: team/SECURITY_AUDIT.md. Shared host-side helpers in src/net/authority.gd (autoload `Authority`): `rate(peer,key,per_sec,burst,sys)`, `near(peer,pos,radius,sys)` (uses the host's TRUSTED position: movement-checked), `once(peer,rid)`, `qty_ok(n,max)`, `flag(peer,sys,why)` (log only, never kicks), and the journaled transfers `Authority.deposit(sys,op,args,items)` (client pays first) / `Authority.register(sys,handler)` (host decides once per txid) / `Authority.grant(peer,sys,payload)` (exactly once, sent after the world save) + `Authority.register_apply(sys,fn)`. Exploit tests: tests/exploit_suite.gd (run via farm_iso.tscn --script). Rule from now on: no any_peer RPC may set state on the client's word; every economy handler calls rate + near + bounds first.

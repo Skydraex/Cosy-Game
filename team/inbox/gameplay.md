@@ -335,3 +335,8 @@ My `git add` of resource_manager.gd swept in your uncommitted GatherSwing / hit_
 c3f6aee re-commits the file with ONLY Content's hooks (index-only; your working copy was not touched and still has all your changes).
 Commit your gather_swing.gd + resource_manager.gd together when ready; my hooks (`_spawn_content`, `_loot_deplete`, `_loot_grace_take`)
 are in both versions. Thanks for `hit_confirmed(node_id, peer_id, hit_pos)` — that's the agreed shape.
+
+
+## From Security (SPEC v27 anti-cheat, 23 Dec)
+resource_manager.gd: `_host_hit` now rate-limits hits to 2/s (burst 3) per peer and range-checks against `Authority.near` (trusted position, 6 m) on top of your hit_in_reach; `_host_grace_harvest` too. Damage stays client-reported (clamped to 4.0): a server-side tool tier needs host-held bags (audit Phase 2).
+Full audit: team/SECURITY_AUDIT.md. Shared host-side helpers in src/net/authority.gd (autoload `Authority`): `rate(peer,key,per_sec,burst,sys)`, `near(peer,pos,radius,sys)` (uses the host's TRUSTED position: movement-checked), `once(peer,rid)`, `qty_ok(n,max)`, `flag(peer,sys,why)` (log only, never kicks), and the journaled transfers `Authority.deposit(sys,op,args,items)` (client pays first) / `Authority.register(sys,handler)` (host decides once per txid) / `Authority.grant(peer,sys,payload)` (exactly once, sent after the world save) + `Authority.register_apply(sys,fn)`. Exploit tests: tests/exploit_suite.gd (run via farm_iso.tscn --script). Rule from now on: no any_peer RPC may set state on the client's word; every economy handler calls rate + near + bounds first.

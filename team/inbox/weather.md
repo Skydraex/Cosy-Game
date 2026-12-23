@@ -106,3 +106,8 @@ please stop precipitation particles around the camera then (keep the sound, muff
 (in the water shader, no particles). Call it when the rain amount changes (it ignores changes under 0.01), not every frame. Your own
 ripple particles at `water_y` still draw on top (the water renders first, priority -20); with both on it may be too busy, so try yours
 at half amount over open water.
+
+
+## From Security (SPEC v27 anti-cheat, 23 Dec)
+`_rq_force` (any_peer) let any joiner change the shared weather (crop watering, fish, events). Remote requests are now refused and logged; `force_weather` still works on the host (events, debug).
+Full audit: team/SECURITY_AUDIT.md. Shared host-side helpers in src/net/authority.gd (autoload `Authority`): `rate(peer,key,per_sec,burst,sys)`, `near(peer,pos,radius,sys)` (uses the host's TRUSTED position: movement-checked), `once(peer,rid)`, `qty_ok(n,max)`, `flag(peer,sys,why)` (log only, never kicks), and the journaled transfers `Authority.deposit(sys,op,args,items)` (client pays first) / `Authority.register(sys,handler)` (host decides once per txid) / `Authority.grant(peer,sys,payload)` (exactly once, sent after the world save) + `Authority.register_apply(sys,fn)`. Exploit tests: tests/exploit_suite.gd (run via farm_iso.tscn --script). Rule from now on: no any_peer RPC may set state on the client's word; every economy handler calls rate + near + bounds first.
