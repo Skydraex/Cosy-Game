@@ -18,6 +18,7 @@ GameState="*res://autoload/game_state.gd"
 Inventory="*res://autoload/inventory.gd"
 Skills="*res://autoload/skills.gd"
 Net="*res://autoload/net.gd"
+PerfTelemetry="*res://src/debug/perf_telemetry.gd"
 
 [display]
 
