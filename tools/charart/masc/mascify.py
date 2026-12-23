@@ -150,6 +150,60 @@ def chest_smooth(P, N, idx, F, iters=8, lam=0.5):
     return P2, N2
 
 
+def smooth_displacement(W, Wn, idx, iters=30, lam=0.6):
+    """Low-pass the field's displacement over the cloth surface (welded topology): the garment keeps its own folds and
+    detail, but the field's local bumps (pectoral plate, shoulder-cap and arm fullness) no longer print through loose
+    cloth as muscle bulges (AD round 77)."""
+    wid = _weld(W)
+    nw = wid.max() + 1
+    T = wid[idx.reshape(-1, 3)]
+    E = np.concatenate([T[:, [0, 1]], T[:, [1, 2]], T[:, [2, 0]]])
+    E = np.concatenate([E, E[:, ::-1]])
+    D = np.zeros((nw, 3))
+    cnt = np.zeros(nw)
+    np.add.at(D, wid, Wn - W)
+    np.add.at(cnt, wid, 1)
+    D /= np.maximum(cnt, 1)[:, None]
+    deg = np.bincount(E[:, 0], minlength=nw).astype(float)
+    for _ in range(iters):
+        acc = np.zeros((nw, 3))
+        np.add.at(acc, E[:, 0], D[E[:, 1]])
+        avg = np.where(deg[:, None] > 0, acc / np.maximum(deg, 1)[:, None], D)
+        D = D + lam * (avg - D)
+    return W + D[wid]
+
+
+_MBODY = {}
+
+
+def masc_body(build):
+    """(points, normals, cKDTree) of the masculine body, for the clearance floor after smoothing."""
+    if build not in _MBODY:
+        from scipy.spatial import cKDTree
+        g = Glb(os.path.join(V2, "body", build + MASC_SUFFIX + ".glb"))
+        P, N = [], []
+        for m in g.j["meshes"]:
+            if m["name"] in ("Body_Torso", "Body_Arms", "Body_Legs"):
+                for pr in m["primitives"]:
+                    P.append(g.acc(pr["attributes"]["POSITION"]).astype(float))
+                    N.append(g.acc(pr["attributes"]["NORMAL"]).astype(float))
+        P, N = np.concatenate(P), np.concatenate(N)
+        _MBODY[build] = (P, N, cKDTree(P))
+    return _MBODY[build]
+
+
+def clearance_floor(W_fem, Wn, F, clear=0.004):
+    """Cloth that sat >= `clear` outside the feminine body may not end up closer than `clear` to the masculine body."""
+    P, N, tree = masc_body(F.b)
+    d, i = tree.query(Wn)
+    sd = np.einsum("ij,ij->i", Wn - P[i], N[i])
+    push = (sd < clear) & (d < 0.06)
+    if push.any():
+        Wn = Wn.copy()
+        Wn[push] += N[i[push]] * (clear - sd[push])[:, None]
+    return Wn
+
+
 def transform(src, dst, F, smooth=False):
     g = Glb(src)
     j = g.j
@@ -224,7 +278,10 @@ def transform(src, dst, F, smooth=False):
                 N2 = np.einsum("nij,nj->ni", Jit, N)
                 N2 /= np.linalg.norm(N2, axis=1, keepdims=True) + 1e-12
             if smooth and not pr.get("targets") and "indices" in pr:
-                Wn, N2 = chest_smooth(Wn, N2, g.acc(pr["indices"]).astype(np.int64).reshape(-1), F)
+                ix = g.acc(pr["indices"]).astype(np.int64).reshape(-1)
+                Wn = smooth_displacement(W, Wn, ix)
+                Wn, N2 = chest_smooth(Wn, N2, ix, F)
+                Wn = clearance_floor(W, Wn, F)
             g.write(pa, (Wn - Mm[:3, 3]) @ Mi[:3, :3].T)
             if N2 is not None and at["NORMAL"] not in done:
                 done.add(at["NORMAL"])
