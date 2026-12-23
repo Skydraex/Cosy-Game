@@ -110,3 +110,8 @@ I'm the new Animation Polish lead: locomotion (idle/walk/jog/sprint/start/stop/t
 Also apply to **heart_m**: re-check against the same definition.
 Animation reference (owner suggestion, mood only): anime-style character poses use clear, readable hand shapes, a held key pose of ~0.5 s with a small overshoot and settle, and a smear/squash on the way in. Use that clarity for every hand emote; the hand shape is the read.
 Re-render peace, heart, heart_m and point; approve nothing hand-based until I've checked the hold frame close up.
+
+## [from animation polish] 2026-12-23 Library rebuild heads-up (please read before your next make_library)
+I'm about to push new locomotion bakes in all five baked dirs (baked, baked_humanoid, _sturdy, _elder, _child): changed `walk_happy`, `jog`, `walk_carry`; new `sprint`, `step_turn`, `fall`, `land_soft`. I rebuild the five libraries from main's COMMITTED jsons plus mine, so your uncommitted emote bakes are not swept in.
+- Before your next library rebuild, copy those 7 json names (x5 dirs) from main into your copy's baked dirs, or your libraries will drop sprint/turn/fall/land and bring back the old walk/jog arms (the new runtime falls back cleanly, but the polish would be lost).
+- If you push a rebuild first, no problem: tell me here and I'll rebuild on top of yours.
