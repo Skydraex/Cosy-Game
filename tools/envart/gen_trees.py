@@ -423,7 +423,7 @@ def blossom_crown(a, top, clusters, seed, puff_n=6, tones=((1.0, 0.86, 0.92), (1
         add_branch(a, bark, mid, c - Vector((0, 0, r * 0.35)), bough_r * 0.6, 0.04, bend=(0, 0, 0.25), seed=seed + 40 + k, sides=6)
         tone = tones[k % len(tones)]
         add_canopy(a, tuple(c), (r * 1.15, r * 1.15, r * 0.8), ["leaf_blossom"], n=puff_n, blob_r=(0.38, 0.52), seed=seed + 100 + k,
-                   shell=0.55, sub=1, core=0.34, inner=0.0, density=3.0, card_scale=0.78, base_tint=tone, min_cards=14)
+                   shell=0.55, sub=1, core=0.2, inner=0.0, density=3.2, card_scale=0.78, base_tint=tone, min_cards=14)
 
 
 def blossom():

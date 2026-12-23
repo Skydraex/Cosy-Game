@@ -36,8 +36,9 @@ MATS = {
     "leaf_blossom": ("#F1A6B9", 0.9), "leaf_ivy": ("#4f9a40", 0.9), "leaf_hedge": ("#4c9a48", 0.9),
     "leafcard": ("#ffffff", 0.9), "leafcore_fir": ("#1F4A3A", 0.95), "leafcore_autumn": ("#7A4A1E", 0.95),
     "leafcore_willow": ("#44682E", 0.95), "leafcore": ("#2E5A3A", 0.95), "leafcore_birch": ("#4A6E33", 0.95),
-    "leafcore_maple": ("#6E2E1E", 0.95), "leafcore_blossom": ("#A35A72", 0.95), "leafcore_star": ("#33307A", 0.95),
-    "grass_tuft": ("#79AE48", 0.9), "rock_cliff": ("#B7A28C", 0.9), "hs_roof": ("#ffffff", 0.85),
+    "leafcore_maple": ("#6E2E1E", 0.95), "leafcore_blossom": ("#C98A9E", 0.95), "leafcore_star": ("#33307A", 0.95),
+    "grass_tuft": ("#79AE48", 0.9), "rock_cliff": ("#B7A28C", 0.9), "m_plaster": ("#ffffff", 0.9), "m_roof": ("#ffffff", 0.8), "m_thatch": ("#ffffff", 0.95), "m_wood": ("#ffffff", 0.85),
+    "m_stone": ("#ffffff", 0.9), "m_palette": ("#ffffff", 0.8), "m_glow": ("#ffe2a0", 0.3, "#ffbf5a", 0.6), "hs_roof": ("#ffffff", 0.85),
     # stones (stone shader adds moss on top)
     "stone": ("#A6957F", 0.9), "stone_warm": ("#C9B18A", 0.9), "stone_cool": ("#A6957F", 0.9),
     "stone_dark": ("#7d7a80", 0.9), "cobble": ("#A6957F", 0.9), "stone_path": ("#C9B18A", 0.9),
@@ -647,6 +648,62 @@ def unit(bm, s=0.25):
 # ---------------------------------------------------------------------------------- asset
 # ENV_BRIEF §2.3 (binding sizes vs the 1.86 m player): fences ~1.0 m, railing ~1.1 m, bollard ~0.87 m, mailbox ~1.25 m,
 # street lamp ~4.3 m, lantern post ~2.6 m.
+# ---------------------------------------------------------------------------------- building material merge (perf v0.2.1)
+# Each GLB material is one draw call per mesh. Buildings had 20-35. At export, parts are regrouped into <= 8 shared materials;
+# the authored colour moves into the vertex colour, and Lookdev normalises each group's texture to a neutral mean so
+# colour x texture-detail matches the old per-material look. Group names are mapped in src/lookdev/lookdev.gd MAT_TEXTURES.
+GROUP_ROOF = {"roof_blue": "#8C9DB8", "roof_plum": "#9C7488", "roof_slate": "#7E8696", "roof_moss": "#8B9A6C",
+              "roof_rose": "#C9707A", "roof_teal": "#5E8E92", "roof_terracotta": "#C2765A"}
+
+
+def merge_group(m):
+    if m.startswith("plaster"):
+        return "m_plaster"
+    if m.startswith("roof") or m == "hs_roof":
+        return "m_roof"
+    if m.startswith("thatch") or m == "hay":
+        return "m_thatch"
+    if m.startswith("wood") or m in ("timber", "plank", "log_end") or m.startswith("door") or m.startswith("bark"):
+        return "m_wood"
+    if m.startswith("stone") or m in ("fieldstone", "cobble", "rock_cliff"):
+        return "m_stone"
+    if m == "brick":
+        return "brick"
+    if "glow" in m:
+        return "m_glow"
+    if m in ("leafcard", "glass", "mirror", "water"):
+        return m
+    return "m_palette"
+
+
+FOLD = [("water", "m_palette"), ("mirror", "glass"), ("brick", "m_stone"), ("m_thatch", "m_roof"), ("m_glow", "m_palette")]
+
+
+def merge_parts(parts, limit=8):
+    used = {merge_group(m) for plist in parts.values() for _, m, _ in plist}
+    fold = {}
+    for a, b in FOLD:
+        if len(used) <= limit:
+            break
+        if a in used:
+            used.discard(a)
+            used.add(b)
+            fold[a] = b
+    for obj, plist in parts.items():
+        out = []
+        for bm, m, tint in plist:
+            g = merge_group(m)
+            g = fold.get(g, g)
+            if g in ("leafcard", "glass", "mirror", "water") or g == m:
+                out.append((bm, g, tint))
+                continue
+            c = _hex(GROUP_ROOF.get(m, MATS[m][0])) if m in MATS or m in GROUP_ROOF else [1, 1, 1]
+            t = tint if tint is not None else (1.0, 1.0, 1.0)
+            out.append((bm, g, (t[0] * c[0], t[1] * c[1], t[2] * c[2])))
+        parts[obj] = out
+    return used
+
+
 RESIZE = {"fence": 0.74, "fence_picket": 0.8, "fence_gate": 0.72, "fence_post": 0.74, "iron_railing": 0.82,
           "stone_bollard": 0.72, "mailbox": 0.75, "lamp_post": 1.2, "lantern_post": 1.6, "hearth_shrine": 1.6}
 
@@ -751,6 +808,9 @@ class Asset:
                 for bm, _, _ in plist:
                     bmesh.ops.scale(bm, vec=(k, k, k), verts=bm.verts)
             self.origins = {o: v * k for o, v in self.origins.items()}
+        if subdir == "buildings" and os.environ.get("ENVART_NOMERGE") != "1":
+            used = merge_parts(self.parts)
+            print("[envart] merged materials:", len(used), sorted(used))
         objs = self.build()
         path = os.path.join(os.environ.get("ENVART_OUT", ENV), subdir, (fname or self.name) + ".glb")
         os.makedirs(os.path.dirname(path), exist_ok=True)

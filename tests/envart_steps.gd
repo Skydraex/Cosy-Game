@@ -121,6 +121,8 @@ static func _run_set(tree: SceneTree, set_name: String, last: bool) -> void:
 	if set_name == "plaza":
 		await _plaza_scene(tree, stage)
 		return
+	if OS.get_environment("ENVART_NOLOD") == "1":
+		root.mesh_lod_threshold = 0.0     # "before" frames for the LOD comparison
 	var files := _set_files(set_name)
 	if OS.get_environment("ENVART_HERO") == "1" or set_name.begins_with("hero_"):
 		await _hero_shots(tree, stage, files, raw)
@@ -195,7 +197,7 @@ static func _run_set(tree: SceneTree, set_name: String, last: bool) -> void:
 	cam.far = 1000
 	cam.current = true
 	await tree.create_timer(1.0).timeout
-	await root.get_node("SmokeTest").snap("/tmp/env_%s.png" % set_name)
+	await root.get_node("SmokeTest").snap("/tmp/env_%s%s.png" % [set_name, OS.get_environment("ENVART_SUFFIX")])
 	var extra := OS.get_environment("ENVART_SHOT2")
 	if extra != "":
 		await root.get_node("SmokeTest").snap(extra.replace(".png", "_a.png"))

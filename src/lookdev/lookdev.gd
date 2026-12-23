@@ -41,6 +41,14 @@ const TEX_ROOT := "res://assets/textures/"
 ## material's own colour tints the texture (true for near-neutral sets like plaster/roof/fabric; false for full-colour
 ## sets; a float = tint by the colour lerped that far towards white, for full-colour sets that still need variety).
 const MAT_TEXTURES := [
+	# merged building groups (tools/envart/envlib.py merge_parts): colour lives in the vertex colour, the texture is
+	# normalised to a neutral mean (GROUP_NORM) so it only adds detail
+	["m_plaster", ["plaster_clean"], true],
+	["m_roof", ["roof_shingle_clay"], true],
+	["m_thatch", ["thatch"], true],
+	["m_wood", ["wood_planks_tint"], true],
+	["m_stone", ["fieldstone"], 0.0],
+	["m_palette", [], false],
 	["plaster", ["plaster_clean", "plaster"], true],
 	["roof_slate", ["roof_shingle_slate", "roof_slate"], true],
 	["roof_moss", ["roof_mossy", "roof_shingle_wood", "roof_shingle_clay"], false],
@@ -99,6 +107,10 @@ const MAT_TEXTURES := [
 ## Tint-ready roof sets: softer dusty tints than the raw palette (review v2.2: royal blue / violet were too loud in shade).
 const ROOF_TINTS := {"roof_blue": "#8C9DB8", "roof_plum": "#9C7488", "roof_slate": "#7E8696", "roof_moss": "#8B9A6C",
 	"roof": "#B98A78"}
+
+## 1 / linear mean albedo of each group's texture set: texture x this = detail around 1.0, the vertex colour supplies the hue.
+const GROUP_NORM := {"m_plaster": Color(1.567, 1.658, 1.842), "m_roof": Color(1.724, 1.739, 1.730),
+	"m_thatch": Color(1.582, 1.658, 1.808), "m_wood": Color(1.876, 1.876, 1.876), "m_stone": Color(2.388, 2.741, 3.193)}
 
 static var _cache := {}
 static var _tex_sets := {}
@@ -458,6 +470,12 @@ static func _convert(src: Material, mi: MeshInstance3D, mesh: Mesh, surface: int
 				var c: Color = std.albedo_color if std else Color.WHITE
 				m.set_shader_parameter("albedo", c.lerp(Color.WHITE, tint))
 			m.set_shader_parameter("noise_strength", 0.03)
+			var gk := mname.get_slice(".", 0)
+			if GROUP_NORM.has(gk):
+				m.set_shader_parameter("albedo", GROUP_NORM[gk])
+				m.set_shader_parameter("use_vertex_color", true)
+				if gk == "m_stone":
+					m.set_shader_parameter("tex_saturation", 0.6)     # the fieldstone set is orange: keep its detail, not its hue
 			# AD colour pass: dusty roofs (the lavender shade pushes saturated blue/plum to royal/violet) and warm wall stone
 			if ROOF_TINTS.has(mname.get_slice(".", 0)) and tint is bool and tint:
 				m.set_shader_parameter("albedo", Color(ROOF_TINTS[mname.get_slice(".", 0)]))
@@ -508,7 +526,7 @@ static func _convert(src: Material, mi: MeshInstance3D, mesh: Mesh, surface: int
 				m.set_shader_parameter("moss_amount", opts["_moss_amount"])
 			if "nomoss" in mname or "ore" in mname or "vein" in mname or "crystal" in mname:
 				m.set_shader_parameter("moss_amount", 0.0)
-			elif "stone_block" in mname or "stone_path" in mname or "stone_cream" in mname or "cobble" in mname:
+			elif "stone_block" in mname or "stone_path" in mname or "stone_cream" in mname or "cobble" in mname or mname.begins_with("m_stone"):
 				# dressed building stone: moss only in the crevices, not caps
 				m.set_shader_parameter("moss_amount", 0.25)
 				m.set_shader_parameter("moss_threshold", 0.8)
