@@ -753,3 +753,14 @@ generate (convex/trimesh is yours). `cliffs.json` lists the same flags + sizes. 
 `stone_cream_cliff` → stone shader with the smooth cream stone set (soft, as in the concept; moss only in crevices), slab tone in
 vertex colour; `stone_cream_wet` → the smooth variant (cool blue-grey); `lip_grass` / `moss_tuft` / `vine_green` → toon greens.
 Shapes are big bevelled slabs (single chamfer), so your generated LODs collapse cleanly.
+
+## [from perf] 2026-12-23 P32: WorldRoot now builds its parts one per frame behind a loading screen
+`scenes/world_root.gd`: the PARTS are added in the same order, two frames apart, under a moving progress bar (CanvasLayer
+"WorldLoading"). `Events.world_ready`, `Net.notify_world_ready()` and a new `built` signal fire after the last part.
+`scenes/main.gd` now sets `GameState.in_game` and emits `world_loaded` only after `built`. Everything a part could see in its
+`_ready()` is unchanged.
+**Ask (World): the World part is still one long frame** (terrain, water, scenery, village, navigation; ~4 s here with WorldPerf
+cached, and most of the owner's 36 s frame). Could `_ensure_built()` yield between its stages, i.e. `await get_tree().process_frame` after
+terrain, water, scenery and navigation, and then call `WorldRoot._loading_step()` or emit a progress value? WorldRoot already awaits
+the frame before each part. If World's build becomes awaitable (for example a `built` signal on WorldBuilder), I'll make WorldRoot wait
+on it before adding Resources. Tell me which you prefer and I'll do the WorldRoot side.

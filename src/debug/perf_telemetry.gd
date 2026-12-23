@@ -19,7 +19,10 @@ const KEEP_SESSIONS := 10
 const NEAR_RADIUS := 30.0
 const COLUMNS := ["kind", "t_s", "clock", "fps", "ft_avg_ms", "ft_p95_ms", "ft_max_ms", "process_ms", "physics_ms",
 	"draw_calls", "primitives", "objects", "static_mb", "video_mb", "texture_mb", "area", "near", "x", "y", "z",
-	"time_of_day", "weather", "players_near", "npcs_near", "indoors", "swimming", "last_action", "gpu_ms", "render_preset"]
+	"time_of_day", "weather", "players_near", "npcs_near", "indoors", "swimming", "last_action", "gpu_ms", "render_preset",
+	"systems"]
+const HITCH_GAP_MS := 500          # at most one hitch row per 0.5 s (a burst of slow frames is one row with its worst frame)
+const PerfSpans = preload("res://src/debug/perf_spans.gd")
 
 var enabled := false
 var dir := ""
@@ -38,6 +41,9 @@ var _overlay: CanvasLayer = null
 var _overlay_label: Label = null
 var _overlay_graph: Control = null
 var _last_ctx := {}
+var _last_hitch_ms := -100000
+var _hitch_worst := 0.0
+var _span_frames := 0
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
@@ -148,10 +154,24 @@ func _row(kind: String, ft: Array) -> void:
 		"%.1f" % (Performance.get_monitor(Performance.RENDER_VIDEO_MEM_USED) / 1048576.0),
 		"%.1f" % (Performance.get_monitor(Performance.RENDER_TEXTURE_MEM_USED) / 1048576.0),
 		c.area, c.near, "%.1f" % c.pos.x, "%.1f" % c.pos.y, "%.1f" % c.pos.z, "%.2f" % c.tod, c.weather,
-		c.players, c.npcs, int(c.indoors), int(c.swimming), _last_action] + _render_cols()
+		c.players, c.npcs, int(c.indoors), int(c.swimming), _last_action] + _render_cols() + [_systems_col(kind)]
 	var s := PackedStringArray()
 	for v in vals: s.append(str(v).replace(",", ";"))
 	_f.store_line(",".join(s))
+
+## Per-system script time (ms per frame) since the last sample, largest first: "npc:0.42|world_perf:0.05|...".
+## Systems report through PerfSpans.add(); hitch rows leave the column empty (spans are per sample window).
+func _systems_col(kind: String) -> String:
+	if kind != "sample": return ""
+	var sp: Dictionary = PerfSpans.take()
+	var fr: float = maxf(1.0, float(_span_frames))
+	_span_frames = 0
+	var ks := sp.keys()
+	ks.sort_custom(func(a, b): return sp[a] > sp[b])
+	var parts := PackedStringArray()
+	for k in ks.slice(0, 8):
+		parts.append("%s:%.2f" % [k, float(sp[k]) / 1000.0 / fr])
+	return "|".join(parts)
 
 # ------------------------------------------------------------------ rendering (RenderDirector, SPEC v26)
 ## GPU frame time (ms, measured by the viewport) and the graphics preset, appended to every CSV row.
@@ -182,8 +202,14 @@ func _process(delta: float) -> void:
 	if _overlay and _overlay.visible:
 		_graph.append(ms)
 		if _graph.size() > 180: _graph = _graph.slice(_graph.size() - 180)
+	_span_frames += 1
 	if enabled and ms > HITCH_MS and Time.get_ticks_msec() - _t0 > 3000:
-		_row("hitch", [ms, ms, ms])
+		_hitch_worst = maxf(_hitch_worst, ms)
+		var now := Time.get_ticks_msec()
+		if now - _last_hitch_ms >= HITCH_GAP_MS:
+			_last_hitch_ms = now
+			_row("hitch", [_hitch_worst, _hitch_worst, _hitch_worst])
+			_hitch_worst = 0.0
 	_sample_acc += delta
 	if _sample_acc >= SAMPLE_SECS:
 		_sample_acc = 0.0

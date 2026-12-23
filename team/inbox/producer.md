@@ -395,3 +395,24 @@ the owner's PC or a GPU run. Suggest the telemetry hitch log notes "menu" vs "cr
     - Tiers step outward: T1 rock has a median of 220 m from the village, T2–T4 ore 340–360 m.
 - Reproducible: `tools/world_v33_sketch.py`.
 - The v32 landform code (cliff bands, climbable flag) is parse-clean but held. It's still being boot- and walk-tested, and its positions match this sketch, so it survives v33. The zone placement in world_spawns and the biome masks will be replaced only after approval.
+
+## [from perf] 2026-12-23 P33/P32 follow-up: exact script timings, npc_manager/authority, telemetry systems column, staged load
+- **Exact per-script cost** (all 112 `_process`/`_physics_process` wrapped with clocks in a throwaway copy, solo headless world,
+  600 frames): **3.7 ms per frame for all game scripts together**. wildlife_manager 1.20, npc_villager x11 0.84, player physics 0.22,
+  character_model 0.18, weather 0.17, interiors_manager 0.16; npc_manager **0.06**, authority **0.01**, everything else under 0.06.
+  My earlier toggle-based table was noise from this shared box; I withdraw it, including the sky_cycle number. The 5 Hz sky update stays,
+  as a cheap GPU-side saving (fewer sky re-renders), not as a measured CPU win.
+- So items 1-2 (npc_manager throttle, authority timer) have nothing to save: 0.06 and 0.01 ms per frame. **I didn't change their
+  logic.** Both now only report to telemetry. Exploit suite is still 41/0.
+- `process_ms` in telemetry is Godot's TIME_PROCESS, which is the whole frame, not script time. The owner's 20-80 ms frames
+  are rendering or engine work, not our scripts.
+- **Telemetry (item 3):** a `systems` column with ms per frame for each system reporting via `src/debug/perf_spans.gd`, and hitch rows
+  capped at 1 per 0.5 s, each carrying the worst frame of the burst. Note sent to Integration.
+- **Staged load (item 4):** `scenes/world_root.gd` adds its parts one per frame behind a loading screen with a moving bar.
+  `main.gd` sets `in_game` and emits `world_loaded` after the new `built` signal. Measured build (integration run, this box):
+  World 12.2 s, NPCs 0.43 s, everything else under 0.05 s each. So **the World part is the freeze**. I asked World (inbox) to yield
+  between its stages; I'll wire WorldRoot to wait on it.
+- **Push gate run in my private copy:** parse 316/0 bad, exploit 41/0, perf_interior_view PASS, integration_playtest 135/0 (30 logged
+  engine errors, also present before), home_solo 44/0. **movement_feel has 13 FAILs that are not from this change**: jump, lying,
+  Unstuck, swim, remote-player pulsing. The test uses none of these files. The shared tree has uncommitted edits in
+  src/player/character_model.gd and a recent sprint change, and I'd route it to Movement / Skill-feel.

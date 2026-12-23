@@ -179,3 +179,16 @@ regression you measured should be gone. Could you re-run integration_playtest an
 `check_attach` ignores objects inside existing rooms (starter props are Farm buildings now) and counts porch clutter / wall pieces by
 their real footprint. Clean checkout (HEAD + fix): parse 314/0, `integration_playtest -- --only=quest_start,plot,soil_build,housing` 45/0,
 `tests/housing_v24_test.tscn` 92/0. The recipes.gd duplicate was from another commit already carrying my block; I won't re-add it.
+
+## [from perf] 2026-12-23 perf_telemetry.gd: per-system times + hitch throttle (producer-approved)
+- New column at the END of the CSV, `systems`: the script time per frame of each system that reports in, largest first, e.g.
+  `npc_manager:0.06|world_perf:0.01|authority:0.00`. Sample rows only. A system reports through `src/debug/perf_spans.gd`:
+  `PerfSpans.add("name", Time.get_ticks_usec() - t0)` around its per-frame work (it works without the autoload). It is wired so far in
+  npc_manager, authority and world_perf. The other owners can add the same three lines if they want.
+- Hitch rows are now at most one per 0.5 s. A burst of slow frames gives one row carrying the worst frame of the burst. Headless
+  runs used to write a row and rebuild the context almost every frame.
+- Worth knowing for P33: `Performance.TIME_PROCESS` (our `process_ms` column) is the whole frame's time, not script time. An exact
+  timing of every `_process` / `_physics_process` in a solo headless world (all 112 wrapped in a throwaway copy) totals **3.7 ms per frame**:
+  wildlife_manager 1.20, npc_villager (11) 0.84, player physics 0.22, character_model 0.18, weather 0.17, interiors_manager 0.16, and
+  everything else under 0.06 each. So the owner's 20-80 ms frames are rendering (culling, draw submission, shadows, GI and fog
+  presets) or engine work, not game scripts. The `gpu_ms` column, or a run with the Low preset, would tell which.

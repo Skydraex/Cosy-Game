@@ -33,20 +33,90 @@ const PARTS := [
 
 var _time_sync_accum := 0.0
 
+## Emitted once every part is in the tree (after Events.world_ready). main.gd waits for it before world_loaded.
+signal built
+var is_built := false
+## Loading screen text per part (P32: the load used to be one frozen frame; now one part per frame behind a moving bar).
+const PART_LABELS := {"World": "Growing the valley", "Resources": "Scattering stones and blossoms", "Home": "Fencing your plot",
+	"Farm": "Tilling the fields", "Housing": "Raising the cottages", "Interiors": "Lighting the shops",
+	"NPCs": "Waking the villagers", "Quests": "Writing the notice board", "Players": "Finding you a spot", "HUD": "Almost there"}
+
 func _ready() -> void:
+	_build.call_deferred()
+
+## Builds the parts in order, one per frame, so the loading screen can draw and its bar keeps moving.
+## Same order and same dependency rules as before: a part's _ready still sees every part listed above it.
+func _build() -> void:
+	var ui := _loading_ui()
+	var i := 0
+	var t_all := Time.get_ticks_msec()
 	for p in PARTS:
+		i += 1
+		_loading_step(ui, i, String(PART_LABELS.get(p[0], "Preparing %s" % String(p[0]).to_lower())))
+		await get_tree().process_frame               # let the bar draw before the part's (possibly long) build
+		await get_tree().process_frame
+		if not is_inside_tree(): return              # left to the menu while loading
 		var script = load(p[1]) if ResourceLoader.exists(p[1]) else null
 		if script == null or not (script is Script) or not script.can_instantiate():
 			# A team's work-in-progress must never take the whole session down.
 			push_warning("World part unavailable (missing or failing to parse): %s" % p[1])
 			continue
+		var t0 := Time.get_ticks_msec()
 		var n: Node = script.new()
 		n.name = p[0]
 		add_child(n)
+		_part_ms[p[0]] = Time.get_ticks_msec() - t0
+	_loading_step(ui, PARTS.size() + 1, "Welcome to Hearthvale")
+	await get_tree().process_frame
+	if ui: ui.queue_free()
+	print("[world_root] built in %d ms: %s" % [Time.get_ticks_msec() - t_all, str(_part_ms)])
+	is_built = true
 	Events.world_ready.emit()
 	Net.notify_world_ready()
+	built.emit()
+
+var _part_ms := {}
+
+## A plain full-screen loading card (UI can restyle it: node "WorldLoading", children "Title" Label and "Bar" ProgressBar).
+func _loading_ui() -> CanvasLayer:
+	if DisplayServer.get_name() == "headless": return null
+	var cl := CanvasLayer.new()
+	cl.name = "WorldLoading"
+	cl.layer = 100
+	var bg := ColorRect.new()
+	bg.color = Color(0.13, 0.16, 0.2)
+	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
+	cl.add_child(bg)
+	var box := VBoxContainer.new()
+	box.set_anchors_preset(Control.PRESET_CENTER)
+	box.custom_minimum_size = Vector2(520, 0)
+	box.position = Vector2(-260, -30)
+	box.add_theme_constant_override("separation", 14)
+	bg.add_child(box)
+	var title := Label.new()
+	title.name = "Title"
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	title.add_theme_font_size_override("font_size", 26)
+	title.add_theme_color_override("font_color", Color(1.0, 0.94, 0.82))
+	box.add_child(title)
+	var bar := ProgressBar.new()
+	bar.name = "Bar"
+	bar.show_percentage = false
+	bar.custom_minimum_size = Vector2(520, 14)
+	bar.max_value = PARTS.size() + 1
+	box.add_child(bar)
+	add_child(cl)
+	return cl
+
+func _loading_step(ui: CanvasLayer, i: int, text: String) -> void:
+	if ui == null: return
+	var t := ui.find_child("Title", true, false) as Label
+	var b := ui.find_child("Bar", true, false) as ProgressBar
+	if t: t.text = text + "…"
+	if b: b.value = i - 1
 
 func _process(delta: float) -> void:
+	if not is_built: return
 	_time_sync_accum += delta
 	if _time_sync_accum > 5.0:
 		_time_sync_accum = 0.0

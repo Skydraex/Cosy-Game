@@ -1,5 +1,6 @@
 class_name WorldPerf
 extends Node
+const PerfSpans = preload("res://src/debug/perf_spans.gd")   # telemetry per-system time (Performance, P33)
 ## Render budget for the World (v0.2.1, Performance specialist). Measured with tests/perf_profile.gd; numbers in
 ## team/inbox/producer.md. WorldBuilder adds one node once the world is built:
 ##     var perf := WorldPerf.new(); add_child(perf); perf.tune(self)
@@ -544,6 +545,11 @@ static func _same(a, b) -> bool:
 
 # ------------------------------------------------------------------ per tick
 func _process(delta: float) -> void:
+	var t0 := Time.get_ticks_usec()
+	_process_body(delta)
+	PerfSpans.add("world_perf", Time.get_ticks_usec() - t0)
+
+func _process_body(delta: float) -> void:
 	for site in _sites:
 		if float(site.fade) != float(site.fade_to):
 			_step_fade(site, delta)

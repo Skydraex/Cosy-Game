@@ -1,5 +1,6 @@
 class_name NpcManager
 extends Node3D
+const PerfSpans = preload("res://src/debug/perf_spans.gd")   # telemetry per-system time (Performance, P33)
 ## Villager runtime (node "NPCs" under WorldRoot). See src/npc/README.md for the public API.
 ##  - Loads Narrative's data (NpcData), spawns NpcVillager nodes, drives their daily schedules by game
 ##    hour (host-authoritative, replicated with low-rate MultiplayerSynchronizers), runs NPC-to-NPC
@@ -205,6 +206,11 @@ func resync() -> void:
 
 # =================================================================== frame
 func _process(delta: float) -> void:
+	var t0 := Time.get_ticks_usec()
+	_process_body(delta)
+	PerfSpans.add("npc_manager", Time.get_ticks_usec() - t0)
+
+func _process_body(delta: float) -> void:
 	_weather_t -= delta
 	if _weather_t <= 0.0:
 		_weather_t = WEATHER_TICK

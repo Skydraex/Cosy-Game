@@ -1,4 +1,5 @@
 extends Node
+const PerfSpans = preload("res://src/debug/perf_spans.gd")   # telemetry per-system time (Performance, P33)
 ## Authority (autoload "Authority") - SPEC v27 anti-cheat / anti-dupe. Owner: Security.
 ##
 ## ONE place for server-side validation, so the host today and a dedicated server tomorrow run the same code.
@@ -437,6 +438,11 @@ func _c(kind: String, data: Dictionary) -> void:
 
 # ====================================================================== movement sanity (host, remote players)
 func _physics_process(delta: float) -> void:
+	var t0 := Time.get_ticks_usec()
+	_physics_process_body(delta)
+	PerfSpans.add("authority", Time.get_ticks_usec() - t0)
+
+func _physics_process_body(delta: float) -> void:
 	if not Net.is_host() or Net.offline: return
 	_sample_acc += delta
 	if _sample_acc < MOVE_SAMPLE_S: return

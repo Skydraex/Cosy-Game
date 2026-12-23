@@ -59,6 +59,11 @@ func _on_connected() -> void:
 		_menu = null
 	_world = load(WORLD_SCENE).instantiate()
 	add_child(_world)
+	# P32: WorldRoot builds its parts over several frames behind a loading screen; in_game and world_loaded wait until
+	# every part exists (they used to follow add_child at once, when the build was one frozen frame).
+	if _world.has_signal("built") and not bool(_world.get("is_built")):
+		await _world.built
+	if not is_instance_valid(_world): return
 	GameState.in_game = true
 	if Net.is_host():
 		GameState.world_loaded.emit()
