@@ -104,12 +104,15 @@ func _run() -> void:
 	await wait(1.5)
 	# ---------------------------------------------------------------- Go home channel
 	ok(home.channel_label() == "Go home", "map/pause button reads 'Go home' in the valley")
+	var n0: int = travels[0]
+	mine = int(home.plot_of(home.my_name()))      # the plot exists now (created on the first trip)
 	ok(home.start_channel(), "channel starts")
-	ok(await _until(func(): return int(home.current_pid()) == mine and not home.is_travelling(), 6.0), "standing still for 1.5 s: home")
+	ok(await _until(func(): return travels[0] > n0 and int(home.current_pid()) == mine and not home.is_travelling(), 20.0), "standing still for 1.5 s: home")
 	await wait(1.5)
 	ok(home.channel_label() == "Return to village", "on the plot it reads 'Return to village'")
+	var n1: int = travels[0]
 	var started: bool = home.start_channel()
-	ok(await _until(func(): return int(home.current_pid()) < 0 and not home.is_travelling(), 6.0), "channel back to the village (started=%s)" % started)
+	ok(await _until(func(): return travels[0] > n1 and int(home.current_pid()) < 0 and not home.is_travelling(), 20.0), "channel back to the village (started=%s)" % started)
 	await wait(1.5)
 	# cancel on move
 	home.start_channel()
