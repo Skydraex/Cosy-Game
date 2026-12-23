@@ -210,16 +210,17 @@ def st_wave():
 
 
 def st_beckon():
-    # palm up, index finger curled back towards you: "come here"
+    # AD round 78: upright hand, palm toward you, index finger curling toward the viewer: "come here"
     g = G()
-    g.ell(118, 168, 62, 34, HAND, -6)                      # palm, facing up
-    g.cap(62, 170, 40, 138, 22, HAND)                      # thumb
-    g.cap(150, 150, 176, 104, 22, HAND)                    # index rising...
-    g.cap(176, 104, 156, 80, 22, HAND)                     # ...and curling back towards you
-    g.cap(170, 166, 196, 150, 19, HAND)                    # the other fingers, loosely curled
-    g.cap(164, 184, 190, 176, 18, HAND)
-    g.detail(stroke("M 128 70 q -14 -10 -30 -4", 8, LEAF_D)).detail(stroke("M 120 44 q -26 -16 -54 -4", 7, LEAF, 'opacity="0.85"'))
-    g.detail(stroke("M 72 166 q 46 16 92 -2", 4, HAND_D, 'opacity="0.6"'))
+    g.ell(126, 160, 44, 48, HAND)                          # palm, upright, facing the viewer
+    g.cap(84, 172, 58, 132, 20, HAND)                      # thumb out to the side
+    g.cap(110, 120, 108, 72, 21, HAND)                     # index up...
+    g.cap(108, 72, 124, 92, 21, HAND)                      # ...and hooking forward, toward you
+    for x, top in ((134, 118), (154, 122), (172, 130)):    # the other fingers folded down over the palm
+        g.cap(x, 128, x - 2, top + 22, 19, HAND)
+    g.detail(stroke("M 150 52 q 18 10 20 32", 7, LEAF_D)).detail(stroke("M 166 30 q 30 18 32 56", 6, LEAF, 'opacity="0.85"'))
+    g.detail(stroke("M 132 148 q 22 6 40 0", 4, HAND_D, 'opacity="0.6"'))
+    g.detail(stroke("M 116 82 q 4 6 2 12", 4, HAND_D, 'opacity="0.7"'))
     return g
 
 

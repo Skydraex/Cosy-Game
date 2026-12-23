@@ -2,6 +2,7 @@
 import math
 from ..engine import Clip, Key, P, D, R, Hand, Tool, OnTool, Foot
 from ..poses import merge
+from .emote_wheel import idle_stand
 
 HIP_L = Hand(P(-0.30, 0.02, 0.64), D(0.2, 0.3, -1), D(-1, 0.1, 0.2))
 HIP_R = Hand(P(0.30, 0.02, 0.64), D(-0.2, 0.3, -1), D(1, 0.1, 0.2))
@@ -11,20 +12,23 @@ DOWN_R = Hand(P(0.36, 0.04, 0.60), D(0.1, 0.1, -1), D(1, 0, 0))
 
 def make(c):
     out = []
-    idle = c.idle
+    idle = idle_stand(c, -1.0)      # Emotes / AD round 78: blend from and to the CURRENT player idle
     # ------------------------------------------------------------------ wave
     up = merge(idle, hips_loc=P(-0.01, 0, -0.01), chest=R(fwd=-4, side=-4, turn=-6), head=R(fwd=-4, side=-8, turn=-4),
                hand_l=HIP_L, elbow_r=P(1.0, 0.2, 0.8))
     def wv(ang, bob):
-        f = D(0.5 * math.sin(math.radians(ang)), 0.2, math.cos(math.radians(ang)))
-        return merge(up, hips_loc=P(-0.01, 0, -0.01 - bob), head=R(fwd=-4, side=-8 + ang * 0.15, turn=-4),
-                     hand_r=Hand(P(0.46 + 0.05 * math.sin(math.radians(ang)), 0.16, 1.48), f, D(0, -1, 0.1)))
+        f = D(0.75 * math.sin(math.radians(ang)), 0.2, math.cos(math.radians(ang)))
+        # AD round 78: the whole forearm swings from the elbow (hand travels ~0.3 m), not just the wrist
+        return merge(up, hips_loc=P(-0.03 + 0.01 * math.sin(math.radians(ang)), 0, -0.01 - bob),
+                     chest=R(fwd=-5, side=-6 + ang * 0.06, turn=-8), head=R(fwd=-6, side=-10 + ang * 0.2, turn=-6),
+                     hand_r=Hand(P(0.44 + 0.15 * math.sin(math.radians(ang)), 0.16, 1.46 - 0.03 * abs(math.sin(math.radians(ang)))), f, D(0, -1, 0.1)),
+                     elbow_r=P(1.0, 0.1, -0.4))
     keys = [Key(0.0, idle, stop=True),
             Key(0.20, merge(idle, hips_loc=P(0, 0, -0.05), chest=R(fwd=4), head=R(fwd=6),
                             hand_r=Hand(P(0.34, 0.08, 0.72), D(0.3, 0.2, -1), D(1, 0, 0)), hand_l=HIP_L), "inout", stop=True),
             Key(0.42, wv(-25, 0.0), "back", stop=True)]
     t = 0.42
-    for i, ang in enumerate([30, -30, 30, -30, 25]):
+    for i, ang in enumerate([34, -34, 34, -34, 28]):
         t += 0.2
         keys.append(Key(t, wv(ang, 0.025 if i % 2 == 0 else 0.0), "inout"))
     keys.append(Key(t + 0.45, idle, "inout", stop=True))
@@ -70,11 +74,11 @@ def make(c):
 
     # ------------------------------------------------------------------ clap (loop, 1 clap)
     apart = merge(idle, hips_loc=P(0, 0, -0.005), chest=R(fwd=-3), head=R(fwd=-4, side=4),
-                  hand_r=Hand(P(0.22, 0.34, 1.0), D(-0.2, 0.6, 0.6), D(1, 0.2, 0.1)),
-                  hand_l=Hand(P(-0.22, 0.34, 1.0), D(0.2, 0.6, 0.6), D(-1, 0.2, 0.1)))
+                  hand_r=Hand(P(0.24, 0.40, 1.24), D(-0.2, 0.5, 0.8), D(1, 0.2, 0.1)),
+                  hand_l=Hand(P(-0.24, 0.40, 1.24), D(0.2, 0.5, 0.8), D(-1, 0.2, 0.1)))
     clap = merge(idle, hips_loc=P(0, 0, -0.035), chest=R(fwd=2), head=R(fwd=2, side=2),
-                 hand_r=Hand(P(0.045, 0.38, 0.96), D(-0.1, 0.5, 0.8), D(1, 0, 0)),
-                 hand_l=Hand(P(-0.045, 0.38, 0.96), D(0.1, 0.5, 0.8), D(-1, 0, 0)))
+                 hand_r=Hand(P(0.045, 0.46, 1.22), D(-0.1, 0.4, 0.9), D(1, 0, 0)),
+                 hand_l=Hand(P(-0.045, 0.46, 1.22), D(0.1, 0.4, 0.9), D(-1, 0, 0)))
     out.append(Clip("emote_clap", 0.44, [
         Key(0.0, apart, stop=True), Key(0.22, clap, "in", stop=True),
     ], loop=True, impact=0.5, replaces="", notes="Loop: one enthusiastic clap per cycle (impact = hands meet)."))
@@ -109,8 +113,8 @@ def make(c):
 
     # ------------------------------------------------------------------ laugh
     belly_r = Hand(P(0.14, 0.30, 0.76), D(-0.6, 0.3, -0.2), D(0.3, 1, 0))
-    back = merge(idle, hips_loc=P(0, -0.02, -0.02), hips=R(fwd=-4), spine=R(fwd=-6), chest=R(fwd=-10),
-                 head=R(fwd=-16, side=4), hand_r=belly_r,
+    back = merge(idle, hips_loc=P(0, -0.03, -0.01), hips=R(fwd=-6), spine=R(fwd=-9), chest=R(fwd=-15),
+                 head=R(fwd=-26, side=6), hand_r=belly_r,
                  hand_l=Hand(P(-0.40, 0.12, 0.70), D(-0.5, 0.3, -0.6), D(-0.6, -0.2, 0.7)))
     def chuckle(i):
         a = 1 if i % 2 == 0 else -1

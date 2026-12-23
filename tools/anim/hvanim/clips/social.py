@@ -169,11 +169,15 @@ def make(c):
     sf = kaykit_pose(rig, "Sit_Floor_Idle", 0, with_feet=True)
     fl = Vector(sf["hips_loc"])
     gh = lambda sx, f: Hand(Vector((sx * 0.30, fl.y + 0.22 + f, 0.10)), D(sx * 0.3, 0.7, -0.6), D(sx * 0.5, -0.3, 0.8))
-    g0 = merge(sf, _seated=True, hips=R(fwd=-12), spine=R(fwd=-4), chest=R(fwd=2), head=R(fwd=4), hand_r=gh(-1, 0), hand_l=gh(1, 0))
+    # Emotes / AD round 78: a cozy sit, knees drawn up together and feet tucked in close (no sideways splay)
+    tuck = {"foot_l": Foot(Vector(sf["foot_l"].off) + P(0.07, -0.10, 0.0), R(fwd=-8, turn=8)),
+            "foot_r": Foot(Vector(sf["foot_r"].off) + P(-0.05, -0.08, 0.0), R(fwd=-4, turn=-6)),
+            "knee_l": P(0.15, 0.5, 1.0), "knee_r": P(-0.15, 0.5, 1.0)}
+    g0 = merge(sf, tuck, _seated=True, hips=R(fwd=-12), spine=R(fwd=-4), chest=R(fwd=2), head=R(fwd=4), hand_r=gh(-1, 0), hand_l=gh(1, 0))
     g1 = merge(g0, head=R(fwd=0, side=6, turn=12), chest=R(fwd=0, side=2, turn=4),
-               foot_l=Foot(Vector(sf["foot_l"].off) + P(0, 0, 0.02), R(fwd=12)))
+               foot_l=Foot(Vector(sf["foot_l"].off) + P(0.07, -0.10, 0.02), R(fwd=4, turn=8)))
     g2 = merge(g0, head=R(fwd=-6, side=-4, turn=-10), chest=R(fwd=1, side=-2, turn=-3),
-               foot_r=Foot(Vector(sf["foot_r"].off) + P(0, 0, 0.02), R(fwd=12)))
+               foot_r=Foot(Vector(sf["foot_r"].off) + P(-0.05, -0.08, 0.02), R(fwd=8, turn=-6)))
     g3 = merge(g0, head=R(fwd=-14, side=2), hips_loc=fl + P(0, 0, 0.005), chest=R(fwd=-4))
     out.append(Clip("sit_ground_idle", 5.0, [
         Key(0.0, g0), Key(1.0, g1), Key(2.0, g0), Key(3.0, g2), Key(4.0, g3),

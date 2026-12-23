@@ -1629,38 +1629,42 @@ def acc_scarf(cx):
 
 # ====================================================================== SPEC v25: designed masculine counterparts (<build>_m bodies)
 def m_top_apron_smock(cx):
-    """Apron Smock (masculine apron_dress): a straight, collarless smock to mid-calf with rolled sleeves and the same bib apron,
-    bow and fabric roles. No waist seam at the bust line; the smock hangs straight from the shoulders with a soft flare."""
+    """Apron Smock (masculine apron_dress, AD r78): a work outfit, not a dress. A rolled-sleeve work shirt tucked into
+    straight trousers (part of this one-piece, so it still replaces the bottoms), with a long bib apron over them, straps
+    crossing the back. Primary = shirt AND trousers (the dress colour), secondary = apron (the dress's apron colour)."""
     L, k = cx.L, cx.k
     hz = float(L["hips"][2])
-    sl = abs(float(L["elbow"][0])) + 0.05 * k                  # rolled to just below the elbow
-    body, col, nc = _tee_shell(cx, "Top", hz - 0.005 * k, sl, drop=0.035, col_w=0.016, cuff_w=0.045, extra_t=0.006)
-    in_cuff = lambda c: np.abs(c[:, 0]) > sl - 0.045 * k
-    set_mats(body, lambda c: np.where(col(c) | in_cuff(c), "secondary", "primary"))
-    thicken(body, 0.0045 * k, 0.0014 * k)
-    top_z = hz + 0.02 * k
-    hem = float(L["knee"][2]) - 0.16 * k                       # mid-calf
-    P, th = skirt_surface(cx, top_z, hem, rows=22, flare=(0.07, 0.09), wave=0.02, nwave=7, clear=0.03)
-    sk = grid("Skirt", P, closed_u=True)
-    face_outward(sk, (0, cx.cy, (top_z + hem) / 2))
-    one_mat(sk, "primary")
-    thicken(sk, 0.005 * k, 0.0016 * k)
+    sl = abs(float(L["elbow"][0])) + 0.04 * k                    # rolled to just below the elbow
+    shirt, col, nc = _tee_shell(cx, "Shirt", hz - 0.01 * k, sl, drop=0.045, col_w=0.016, cuff_w=0.04)
+    in_cuff = lambda c: np.abs(c[:, 0]) > sl - 0.04 * k
+    set_mats(shirt, lambda c: np.where(col(c) | in_cuff(c), "secondary", "primary"))
+    thicken(shirt, 0.0035 * k, 0.0011 * k)
+    mask_before = list(cx.mask)
+    legs_obs, _m = bot_trousers(cx, base=0.014)
+    cx.mask = mask_before
+    legs = legs_obs[0]
+    REST.pop(legs.name, None)
+    one_mat(legs, "primary")
     wz = cx.waist_z
-    wb, apron, bib, straps, bow, rw = make_apron(cx, wz, th, float(L["knee"][2]) - 0.04 * k, clear=0.05, extra=0.006,
-                                                 flare=(0.09, 0.11), wave=0.015, lift=0.012, band_clear=0.03, bib_clear=0.03,
-                                                 strap_clear=0.03, bib_w=0.11, bib_top=0.05, half_ang=0.34 * np.pi)
-    for o in (sk, apron, wb, bib, bow, *straps):
+    n = 72
+    th = np.linspace(0, 2 * np.pi, n, endpoint=False)
+    ap_bot = float(L["knee"][2]) - 0.03 * k
+    wb, apron, bib, straps, bow, rw = make_apron(cx, wz, th, ap_bot, clear=0.046, extra=0.006, flare=(0.08, 0.10), wave=0.01,
+                                                 lift=0.01, band_clear=0.03, bib_clear=0.03, strap_clear=0.03, bib_w=0.115,
+                                                 bib_top=0.06, half_ang=0.34 * np.pi, with_bow=False)
+    for o in (apron, wb, bib, *straps):
         cc.transfer_weights(cx.body, o, cx.arm)
-    skirt_weights(cx, sk, top_z, top_blend=0.05)
     skirt_weights(cx, apron, wz)
-    add_cloth_chains(cx, "apron_dress", P, th, top_z, hem, [sk, apron], share_max=0.5)
-    apr = join([apron, wb, bib, bow, *straps], "Apron")
-    smock = join([body, sk], "Top")
+    P_ch, th_ch = skirt_surface(cx, wz, ap_bot, clear=0.046, flare=(0.08, 0.10), wave=0.01)
+    add_cloth_chains(cx, "apron_dress", P_ch, th_ch, wz - 0.05 * k, ap_bot, [apron], share_max=0.95, ramp=0.35, n_chains=24)
+    apr = join([apron, wb, bib, *straps], "Apron")
+    cx.cover = [[plane((0, cx.cy - 0.03 * k, 0), (0, 1, 0)), (0, 0, -1, float(L["knee"][2]) + 0.10 * k), (0, 0, 1, -(wz - 0.06 * k)),
+                 (1, 0, 0, -0.095 * k), (-1, 0, 0, -0.095 * k)]]
     ncn = unit(nc["no"])
-    cx.mask_box((-(sl - 0.035 * k), None, hz - 0.03 * k), (sl - 0.035 * k, None, None), extra=[plane(nc["co"] - ncn * 0.055 * k, ncn)])
-    cx.mask_box((None, None, hem + 0.07 * k), (None, None, hz + 0.02 * k))
-    return [smock, apr], dict(label="Apron Smock", replaces=["bottom"], colours={"primary": "Smock", "secondary": "Apron"},
-                              fabric={"primary": "fabric_cotton", "secondary": "fabric_linen"})
+    cx.mask_box((-(sl - 0.03 * k), None, hz + 0.03 * k), (sl - 0.03 * k, None, None), extra=[plane(nc["co"] - ncn * 0.055 * k, ncn)])
+    cx.mask_box((None, None, float(L["ankle"][2]) + 0.12 * k), (None, None, hz + 0.05 * k))
+    return [shirt, legs, apr], dict(label="Apron Smock", replaces=["bottom"], colours={"primary": "Shirt & trousers", "secondary": "Apron"},
+                                    fabric={"primary": "fabric_cotton", "secondary": "fabric_linen"})
 
 
 def m_top_puffy_shirt(cx):
@@ -1682,8 +1686,8 @@ def m_top_puffy_shirt(cx):
     def tfun(co):
         x = np.abs(co[:, 0])
         t = np.full(len(co), 0.012 * k)
-        t += 0.026 * k * np.exp(-((x - (cx.sx + 0.09 * k)) / (0.07 * k)) ** 2) * (x > cx.sx - 0.02 * k)     # puffed upper sleeve
-        t += 0.016 * k * np.exp(-((x - (ex + 0.12 * k)) / (0.07 * k)) ** 2)                                  # full forearm
+        t += 0.012 * k * np.exp(-((x - (cx.sx + 0.09 * k)) / (0.07 * k)) ** 2) * (x > cx.sx - 0.02 * k)     # full upper sleeve (AD r78: not a costume puff)
+        t += 0.010 * k * np.exp(-((x - (ex + 0.12 * k)) / (0.07 * k)) ** 2)                                  # full forearm
         t *= 1 - 0.55 * sm((x - (wr - 0.07 * k)) / (0.04 * k))                                               # gathered at the cuff
         t += 0.012 * k * sm((hem + 0.10 * k - co[:, 2]) / (0.10 * k)) * (x < cx.sx + 0.02)
         return t
@@ -1724,10 +1728,97 @@ def m_top_puffy_shirt(cx):
 
 
 def m_bot_kilt(cx):
-    """Twirl Kilt (masculine skirt): straight at the hips, knee length, deep regular pleats, same waistband and hem colour."""
-    sk = _skirt_bottom(cx, float(cx.L["knee"][2]) + 0.02 * cx.k, (0.06, 0.07), 0.07, 18, tier=1)
-    return [sk], dict(label="Twirl Kilt", colours={"primary": "Kilt", "secondary": "Waistband & hem"},
-                      fabric={"primary": "fabric_cotton", "secondary": "fabric_cotton"})
+    """Twirl Kilt (masculine skirt, AD r78): a heavy pleated kilt. Flat apron panel at the front, deep knife pleats round the
+    sides and back (a sawtooth, constant from hip to hem: pleats are pressed, they do not grow), knee length with a clean
+    hem band, a wide leather belt with a buckle and a sporran pouch in front."""
+    L, k = cx.L, cx.k
+    top = cx.waist_z
+    hem = float(L["knee"][2]) + 0.03 * k
+    n, rows = 144, 20
+    th = np.linspace(0, 2 * np.pi, n, endpoint=False)
+    start = float(L["hips"][2]) - 0.04 * k
+    P = np.zeros((rows, n, 3))
+    prev = None
+    npl = 22
+    front = (np.abs(((th + np.pi) % (2 * np.pi)) - np.pi) < 0.55)           # flat front apron panel (+-31 deg)
+    saw = ((th * npl / (2 * np.pi)) % 1.0)
+    pleat = np.where(front, 0.0, 0.011 * k * (saw - 0.5) * 2)              # knife pleats: a sawtooth +-11 mm
+    for i in range(rows):
+        t = i / (rows - 1)
+        z = top + (hem - top) * t
+        rb = smooth_ring(cx.ring(z, 0.006 * k, n), 1)
+        if prev is not None:
+            rb = np.where(rb > 0.02, rb, prev)
+        hipr = smooth_ring(cx.ring(start, 0.016 * k, n), 2)
+        r = rb if z > start else np.maximum(rb, hipr + 0.01 * k * sm((start - z) / (0.2 * k)))
+        r = np.maximum(r, prev - 0.002 * k) if prev is not None else r
+        prev = r
+        rr = r + pleat * sm((start + 0.03 * k - z) / (0.06 * k)) + 0.012 * k * sm((start - z) / (0.1 * k))
+        P[i, :, 0] = np.sin(th) * rr
+        P[i, :, 1] = cx.cy - np.cos(th) * rr
+        P[i, :, 2] = z
+    sk = grid("Bottom", P, closed_u=True)
+    face_outward(sk, (0, cx.cy, (top + hem) / 2))
+    me = sk.data
+    me.materials.append(cc.material("primary"))
+    me.materials.append(cc.material("secondary"))
+    idx = np.array([1 if (i // n) >= rows - 3 else 0 for i in range(len(me.polygons))], np.int32)    # hem band
+    me.polygons.foreach_set("material_index", idx)
+    thicken(sk, 0.005 * k, 0.0016 * k)
+    cc.transfer_weights(cx.body, sk, cx.arm)
+    skirt_weights(cx, sk, top)
+    add_cloth_chains(cx, "skirt", P, th, start, hem, [sk], share_max=0.45)
+    # belt + buckle + sporran
+    rows_b = np.array([0.022, 0.018, 0.0, -0.018, -0.022]) * k
+    outs = np.array([0.008, 0.014, 0.016, 0.014, 0.008]) * k
+    thb = np.linspace(0, 2 * np.pi, 72, endpoint=False)
+    rw = smooth_ring(cx.ring(top, 0.01 * k, 72), 3)
+    B = np.zeros((5, 72, 3))
+    for i in range(5):
+        rr = np.maximum(smooth_ring(cx.ring(top + rows_b[i], 0.01 * k, 72), 3), rw - 0.004 * k) + outs[i]
+        B[i, :, 0] = np.sin(thb) * rr
+        B[i, :, 1] = cx.cy - np.cos(thb) * rr
+        B[i, :, 2] = top + rows_b[i]
+    belt = grid("Belt", B, closed_u=True)
+    face_outward(belt, (0, cx.cy, top))
+    one_mat(belt, "fixed_leather")
+    bpy.ops.mesh.primitive_cube_add(size=1, location=(0, cx.cy - float(rw[0]) - 0.021 * k, top))
+    bk = bpy.context.active_object
+    bk.scale = (0.04 * k, 0.006 * k, 0.034 * k)
+    cc.select_only(bk)
+    bpy.ops.object.transform_apply(location=False, rotation=False, scale=True)
+    bv = bk.modifiers.new("b", "BEVEL")
+    bv.width = 0.003 * k
+    bv.segments = 2
+    cc.apply_mods(bk)
+    one_mat(bk, "fixed_brass")
+    yfront = float(P[3, 0, 1])
+    sp_z = top - 0.12 * k
+    bpy.ops.mesh.primitive_uv_sphere_add(segments=16, ring_count=10, radius=1.0, location=(0, yfront - 0.03 * k, sp_z))
+    spo = bpy.context.active_object
+    spo.scale = (0.06 * k, 0.022 * k, 0.075 * k)
+    cc.select_only(spo)
+    bpy.ops.object.transform_apply(location=False, rotation=False, scale=True)
+    one_mat(spo, "secondary")
+    cc.shade_smooth(spo)
+    bpy.ops.mesh.primitive_uv_sphere_add(segments=14, ring_count=8, radius=1.0, location=(0, yfront - 0.044 * k, sp_z + 0.04 * k))
+    flap = bpy.context.active_object
+    flap.scale = (0.062 * k, 0.012 * k, 0.034 * k)
+    cc.select_only(flap)
+    bpy.ops.object.transform_apply(location=False, rotation=False, scale=True)
+    one_mat(flap, "fixed_leather")
+    cc.shade_smooth(flap)
+    bpy.ops.mesh.primitive_cylinder_add(vertices=6, radius=0.0025 * k, depth=0.11 * k, location=(0, yfront - 0.012 * k, top - 0.05 * k))
+    chain = bpy.context.active_object
+    one_mat(chain, "fixed_leather")
+    for o in (belt, bk, spo, flap, chain):
+        cc.transfer_weights(cx.body, o, cx.arm)
+        co = cc.vcoords(o)
+        cc.set_weights(o, cx.arm, {"Hips": np.ones(len(co), np.float32)})
+    kilt = join([sk, belt, bk, spo, flap, chain], "Bottom")
+    cx.mask_box((None, None, max(hem + 0.075 * k, float(L["knee"][2]) + 0.10 * k)), (None, None, top - 0.03 * k))
+    return [kilt], dict(label="Twirl Kilt", colours={"primary": "Kilt", "secondary": "Hem & sporran"},
+                        fabric={"primary": "fabric_linen", "secondary": "fabric_cotton"})
 
 
 def m_bot_robe_trousers(cx):

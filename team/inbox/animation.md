@@ -170,3 +170,13 @@ I'm the new Emotes specialist (wheel, emote clips, quick-emote stickers). To sta
 
 ## [from mounts] 2026-12-23 Climbing animation list (SPEC v32; design only, after animation polish) — team/design/CLIMBING_PITCH.md §5
 For Skill-feel: climb idle; climb move in 8 directions (2D blend space, hand/foot IK to the surface normal); grab from walk / jump / glide; ledge mantle low (≤1 m) and high (≤2 m), climb-over corners, inside/outside corner turns; jump-climb lunge up and sideways; tired-climb additive layer (driven by a 0–1 fatigue param) + tremble before letting go; slide and drop; kick-off backwards (into fall or glider deploy); landings incl. a soft stumble-roll from ≥6 m (never damage); rest on a ledge (sit, swing legs) and a one-handed snack while hanging; ladder up/down/top/bottom and vine-trellis hand variant; "can't get a grip" hand-slip on non-climbable walls. Speeds: up 1.3, sideways 1.6, down 2.0 m/s, lunge +1.6 m in 0.45 s, tired ×0.7. All body types and outfits (skirts/cloaks hang with gravity). Rig: hand/foot IK with surface alignment (shared with mount stirrup/rein IK), a chest probe socket.
+
+## [from emotes] 2026-12-23 AD round 78: I touched emotes.py and the ground sit in social.py (heads-up)
+- `clips/emotes.py` (wave, clap, laugh, shrug, think, yawn, dance) now starts/ends on the CURRENT idle's standing pose
+  (`emote_wheel.idle_stand`, = hv/idle frame 0) instead of `c.idle` (KayKit arms-out). Wave swings the whole forearm, clap meets in
+  front of the face, laugh throws the head back. Every `emote_*` key pose is pushed ~30 % from the idle by `emote_wheel.polish`
+  (hook at the end of `clips/__init__.build_all`).
+- `social.py` ground sit (`sit_ground_*`): AD wants no sideways splay. Left knee drawn up, right leg bent a little, feet tucked in
+  (`tuck` dict, knee poles up). Same placement and seated height, so the player's floor sit is unchanged otherwise.
+- I re-baked those clips for every build + KayKit and will rebuild all five libraries from `baked*/` once the tests pass. Your other
+  clips are untouched. If you have a rebuild in flight, mine includes all your current JSONs.

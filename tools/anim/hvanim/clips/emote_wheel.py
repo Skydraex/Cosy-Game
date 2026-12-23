@@ -23,23 +23,53 @@ HIP_L = Hand(P(-0.30, 0.02, 0.66), D(0.2, 0.3, -1), D(-1, 0.1, 0.2))
 HIP_R = Hand(P(0.30, 0.02, 0.66), D(-0.2, 0.3, -1), D(1, 0.1, 0.2))
 
 
+def idle_stand(c, w=-1.0, hips_dz=-0.012):
+    """The CURRENT player idle's standing pose (hand-made `idle`, locomotion.py `stand`), w = -1 weight on the left leg
+    .. +1 right. Every emote starts and ends here (AD round 78: never the old arms-out KayKit idle)."""
+    d = {
+        "foot_l": Foot(P(0.015, 0.02, 0), R(turn=-7)), "foot_r": Foot(P(-0.015, -0.02, 0), R(turn=9)),
+        "knee_l": P(-0.2, 1.0, 0.45), "knee_r": P(0.2, 1.0, 0.45),
+        "hips_loc": P(0.032 * w, 0.0, hips_dz),
+        "hips": R(side=-3.0 * w, turn=2.0 * w), "spine": R(side=1.5 * w, fwd=1), "chest": R(side=2.0 * w, turn=-1.5 * w, fwd=1),
+        "head": R(side=-1.5 * w, turn=-3.0 * w, fwd=2),
+        "fingers_l": "relaxed", "fingers_r": "relaxed",
+    }
+    for side, sx in (("r", 1), ("l", -1)):
+        d["hand_" + side] = Hand(P(sx * 0.305 + 0.012 * w, 0.03, 0.605), D(sx * 0.03, 0.12, -1), D(sx * 1, 0.08, 0.04))
+        d["elbow_" + side] = P(sx * 0.35, -0.5, 0.85)
+    return merge(c.idle, d)
+
+
+PUSH = 1.3     # AD round 78: key poses ~30 % further (body lean / twist / tilt and hip travel, measured from the idle)
+
+
+def push(pose, base, k=PUSH):
+    """Exaggerates a pose away from `base`: hips/spine/chest/head rotations and the hip offset times k."""
+    out = dict(pose)
+    for ch in ("hips", "spine", "chest", "head"):
+        a, b = pose.get(ch), base.get(ch)
+        if isinstance(a, R) and isinstance(b, R):
+            out[ch] = R(b.fwd + (a.fwd - b.fwd) * k, b.side + (a.side - b.side) * k, b.turn + (a.turn - b.turn) * k)
+    a, b = pose.get("hips_loc"), base.get("hips_loc")
+    if a is not None and b is not None and not isinstance(a, R):
+        out["hips_loc"] = b + (a - b) * k
+    return out
+
+
+def polish(clips, c):
+    """Applied by clips/__init__.build_all to every emote clip: push every key pose (not the idle ends)."""
+    base = idle_stand(c, -1.0)
+    for cl in clips.values():
+        if not cl.name.startswith("emote_"): continue
+        for kk in cl.keys:
+            kk.pose = push(kk.pose, base)
+
+
 def make(c):
     out = []
 
     def stand(w, hips_dz=-0.012):
-        """The hand-made idle's standing pose (locomotion.py `stand`), w = -1 weight on the left leg .. +1 right."""
-        d = {
-            "foot_l": Foot(P(0.015, 0.02, 0), R(turn=-7)), "foot_r": Foot(P(-0.015, -0.02, 0), R(turn=9)),
-            "knee_l": P(-0.2, 1.0, 0.45), "knee_r": P(0.2, 1.0, 0.45),
-            "hips_loc": P(0.032 * w, 0.0, hips_dz),
-            "hips": R(side=-3.0 * w, turn=2.0 * w), "spine": R(side=1.5 * w, fwd=1), "chest": R(side=2.0 * w, turn=-1.5 * w, fwd=1),
-            "head": R(side=-1.5 * w, turn=-3.0 * w, fwd=2),
-            "fingers_l": "relaxed", "fingers_r": "relaxed",
-        }
-        for side, sx in (("r", 1), ("l", -1)):
-            d["hand_" + side] = Hand(P(sx * 0.305 + 0.012 * w, 0.03, 0.605), D(sx * 0.03, 0.12, -1), D(sx * 1, 0.08, 0.04))
-            d["elbow_" + side] = P(sx * 0.35, -0.5, 0.85)
-        return merge(c.idle, d)
+        return idle_stand(c, w, hips_dz)
 
     N = stand(-1.0)
 
@@ -51,11 +81,11 @@ def make(c):
 
     # ------------------------------------------------------------------ point ("look, over there!")
     point_hand = Hand(P(0.20, 0.64, 1.14), D(0.08, 1, 0.05), D(0, 0.1, 1))
-    point = merge(N, hips_loc=P(0.0, 0.02, -0.01), hips=R(turn=-4), spine=R(fwd=2), chest=R(fwd=4, turn=-8, side=-2),
-                  head=R(fwd=-2, turn=-6, side=-3), hand_r=point_hand, elbow_r=P(0.9, -0.3, 0.2), fingers_r="point",
+    point = merge(N, hips_loc=P(0.02, 0.06, -0.02), hips=R(fwd=3, turn=-4), spine=R(fwd=4), chest=R(fwd=8, turn=-6, side=-2),
+                  head=R(fwd=0, turn=10, side=-2), hand_r=point_hand, elbow_r=P(0.9, -0.3, 0.2), fingers_r="point",
                   hand_l=HIP_L, fingers_l="relaxed")
-    jab = merge(point, hand_r=Hand(P(0.21, 0.70, 1.16), D(0.08, 1, 0.07), D(0, 0.1, 1)), chest=R(fwd=6, turn=-9, side=-2),
-                head=R(fwd=-4, turn=-7, side=-4))
+    jab = merge(point, hand_r=Hand(P(0.21, 0.72, 1.16), D(0.08, 1, 0.07), D(0, 0.1, 1)), chest=R(fwd=10, turn=-7, side=-2),
+                head=R(fwd=-2, turn=12, side=-3), hips_loc=P(0.02, 0.08, -0.025))
     wind = merge(N, hips_loc=P(-0.02, -0.01, -0.04), chest=R(fwd=2, turn=10), head=R(fwd=2, turn=6),
                  hand_r=Hand(P(0.22, 0.20, 0.98), D(0.1, 0.6, 0.6), D(0.8, 0, 0.4)), elbow_r=P(0.9, -0.6, 0.4),
                  fingers_r="point", hand_l=HIP_L)
@@ -71,8 +101,8 @@ def make(c):
 
     # ------------------------------------------------------------------ peace sign (the silly finger pose)
     peace_hand = Hand(P(0.31, 0.36, 1.36), D(0.25, 0.05, 1), D(0.1, -1, 0.0), face=True)
-    peace = merge(N, hips_loc=P(-0.07, 0.0, -0.02), hips=R(side=8, turn=-6), spine=R(side=-4), chest=R(fwd=-2, side=-6, turn=6),
-                  head=R(fwd=4, side=14, turn=-6), hand_r=peace_hand, elbow_r=P(1.0, 0.2, -0.6), fingers_r=PEACE,
+    peace = merge(N, hips_loc=P(-0.09, 0.0, -0.02), hips=R(side=10, turn=-6), spine=R(side=-5), chest=R(fwd=-2, side=-8, turn=6),
+                  head=R(fwd=5, side=18, turn=-8), hand_r=peace_hand, elbow_r=P(1.0, 0.2, -0.6), fingers_r=PEACE,
                   hand_l=HIP_L, fingers_l="relaxed",
                   foot_r=Foot(P(0.02, 0.06, 0.03), R(fwd=-22, turn=14)))
     peace_b = merge(peace, head=R(fwd=6, side=18, turn=-8), chest=R(fwd=-1, side=-7, turn=7),
@@ -91,10 +121,10 @@ def make(c):
         return {"hand_r": Hand(P(0.055 + dx, f, z), D(-0.55, 0.15, 0.82), D(0.15, 1, 0.1)),
                 "hand_l": Hand(P(-0.055 - dx, f, z), D(0.55, 0.15, 0.82), D(-0.15, 1, 0.1)),
                 "elbow_r": P(1.0, -0.2, -0.3), "elbow_l": P(-1.0, -0.2, -0.3), "fingers_r": HEART, "fingers_l": HEART}
-    heart = merge(N, heart_hands(1.06, 0.40), hips_loc=P(0.0, 0.0, -0.02), hips=R(side=-2), chest=R(fwd=3, side=2),
-                  head=R(fwd=6, side=-12, turn=4))
-    offer = merge(N, heart_hands(1.10, 0.52), hips_loc=P(0.01, 0.02, -0.005), chest=R(fwd=7, side=-1),
-                  head=R(fwd=4, side=10, turn=-3),
+    heart = merge(N, heart_hands(1.16, 0.40, 0.0), hips_loc=P(0.07, 0.0, -0.02), hips=R(side=-8, turn=4), spine=R(side=4),
+                  chest=R(fwd=3, side=5), head=R(fwd=6, side=-18, turn=6))
+    offer = merge(N, heart_hands(1.14, 0.52), hips_loc=P(-0.04, 0.02, -0.005), hips=R(side=6), chest=R(fwd=8, side=-4),
+                  head=R(fwd=5, side=16, turn=-5),
                   foot_l=Foot(P(0.0, -0.10, 0.10), R(fwd=-55)), knee_l=P(-0.2, 1.0, 0.3))
     gather = merge(N, hips_loc=P(-0.02, 0.0, -0.05), chest=R(fwd=8), head=R(fwd=12, side=-4),
                    hand_r=Hand(P(0.14, 0.24, 0.92), D(-0.4, 0.3, 0.8), D(0.3, 1, 0)),
@@ -115,8 +145,8 @@ def make(c):
     clasp_l = Hand(P(-0.05, 0.27, 1.10), D(0.5, 0.25, 0.8), D(-0.2, 1, -0.1))
     def cute(s):
         """s = -1 tilt left .. +1 tilt right; the opposite heel is kicked up behind."""
-        d = merge(N, hips_loc=P(0.035 * s, 0.0, -0.015), hips=R(side=-4 * s, turn=3 * s), spine=R(side=3 * s),
-                  chest=R(fwd=2, side=5 * s, turn=-3 * s), head=R(fwd=6, side=-16 * s, turn=5 * s),
+        d = merge(N, hips_loc=P(0.06 * s, 0.0, -0.02), hips=R(side=-8 * s, turn=4 * s), spine=R(side=4 * s),
+                  chest=R(fwd=3, side=6 * s, turn=-3 * s), head=R(fwd=7, side=-20 * s, turn=6 * s),
                   hand_r=clasp_r, hand_l=clasp_l, elbow_r=P(0.35, 0.2, -1.0), elbow_l=P(-0.35, 0.2, -1.0),
                   fingers_r=CLASP, fingers_l=CLASP)
         kick = "foot_l" if s > 0 else "foot_r"
@@ -156,14 +186,14 @@ def make(c):
     ], notes="Cool / serious: arms fold across the chest, weight sinks onto one hip, chin up; a slow 'sup' nod, a look aside, relaxes."))
 
     # ------------------------------------------------------------------ cheer (both fists up, onto the toes)
-    toes = {"foot_l": Foot(P(0, 0, 0.05), R(fwd=-24)), "foot_r": Foot(P(0, 0, 0.05), R(fwd=-24))}
+    toes = {"foot_l": Foot(P(0, 0, 0.07), R(fwd=-30)), "foot_r": Foot(P(0, 0, 0.07), R(fwd=-30))}     # heel lift, toes stay down
     crouch = merge(N, hips_loc=P(0.0, -0.02, -0.11), hips=R(fwd=6), spine=R(fwd=6), chest=R(fwd=10), head=R(fwd=8),
                    hand_r=Hand(P(0.20, 0.22, 0.70), D(-0.2, 0.4, -0.8), D(0.6, -0.3, 0.3)),
                    hand_l=Hand(P(-0.20, 0.22, 0.70), D(0.2, 0.4, -0.8), D(-0.6, -0.3, 0.3)),
                    fingers_r="fist", fingers_l="fist", knee_l=P(-0.3, 1.0, 0.4), knee_r=P(0.3, 1.0, 0.4))
-    up = merge(N, toes, hips_loc=P(0.0, 0.0, 0.045), hips=R(fwd=-3), spine=R(fwd=-4), chest=R(fwd=-10), head=R(fwd=-16),
-               hand_r=Hand(P(0.42, 0.08, 1.66), D(0.25, 0.1, 1), D(0.9, -0.3, 0)),
-               hand_l=Hand(P(-0.42, 0.08, 1.66), D(-0.25, 0.1, 1), D(-0.9, -0.3, 0)),
+    up = merge(N, toes, hips_loc=P(0.0, 0.0, 0.07), hips=R(fwd=-3), spine=R(fwd=-5), chest=R(fwd=-12), head=R(fwd=-18),
+               hand_r=Hand(P(0.34, 0.06, 1.84), D(0.15, 0.05, 1), D(0.9, -0.3, 0)),
+               hand_l=Hand(P(-0.34, 0.06, 1.84), D(-0.15, 0.05, 1), D(-0.9, -0.3, 0)),
                elbow_r=P(1, -0.3, 0.6), elbow_l=P(-1, -0.3, 0.6), fingers_r="fist", fingers_l="fist")
     pump = merge(up, hips_loc=P(0.0, 0.0, 0.0), chest=R(fwd=-4), head=R(fwd=-8),
                  hand_r=Hand(P(0.40, 0.10, 1.48), D(0.2, 0.1, 1), D(0.9, -0.3, 0)),

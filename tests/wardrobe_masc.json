@@ -1,8 +1,54 @@
 [
- {"tag": "a_slim_m_smock", "body": "slim_m", "top": "ca_apron_dress", "top_color": "#8a5a3c", "top_color2": "#e8a0a8", "hair": "ca_hk_swept_undercut"},
- {"tag": "b_sturdy_m_smock", "body": "sturdy_m", "top": "ca_apron_dress", "top_color": "#7fa37a", "top_color2": "#f4ecd8", "hair": "ca_hk_curly_crop"},
- {"tag": "c_slim_m_shirt_kilt", "body": "slim_m", "top": "ca_blouse", "legs": "ca_skirt", "top_color": "#f2e6c8", "top_color2": "#5f3c7a", "legs_color": "#2f5e3a", "hair": "ca_hk_swept_undercut"},
- {"tag": "d_elder_m_shirt_robe", "body": "elder_m", "top": "ca_blouse", "legs": "ca_long_skirt", "top_color": "#c8b4ec", "top_color2": "#2f4170", "legs_color": "#3d3d5a", "hair": "ca_hk_curly_crop"},
- {"tag": "e_sturdy_m_tee_robe", "body": "sturdy_m", "top": "ca_tshirt", "legs": "ca_long_skirt", "top_color": "#c4622d", "legs_color": "#6b4632", "hair": "ca_hk_swept_undercut"},
- {"tag": "f_slim_fem_dress_ref", "body": "slim", "top": "ca_apron_dress", "top_color": "#8a5a3c", "top_color2": "#e8a0a8"}
+ {
+  "tag": "a_slim_m_smock",
+  "body": "slim_m",
+  "top": "ca_apron_dress",
+  "top_color": "#8a5a3c",
+  "top_color2": "#e8a0a8",
+  "hair": "ca_hk_swept_undercut"
+ },
+ {
+  "tag": "b_sturdy_m_smock",
+  "body": "sturdy_m",
+  "top": "ca_apron_dress",
+  "top_color": "#7fa37a",
+  "top_color2": "#f4ecd8",
+  "hair": "ca_hk_curly_crop"
+ },
+ {
+  "tag": "c_slim_m_shirt_kilt",
+  "body": "slim_m",
+  "top": "ca_blouse",
+  "legs": "ca_skirt",
+  "top_color": "#f2e6c8",
+  "top_color2": "#5f3c7a",
+  "legs_color": "#2f5e3a",
+  "hair": "ca_hk_swept_undercut"
+ },
+ {
+  "tag": "d_elder_m_shirt_robe",
+  "body": "elder_m",
+  "top": "ca_blouse",
+  "legs": "ca_long_skirt",
+  "top_color": "#c8b4ec",
+  "top_color2": "#2f4170",
+  "legs_color": "#3d3d5a",
+  "hair": "ca_hk_curly_crop"
+ },
+ {
+  "tag": "e_sturdy_m_tee_robe",
+  "body": "sturdy_m",
+  "top": "ca_tshirt",
+  "legs": "ca_long_skirt",
+  "top_color": "#c4622d",
+  "legs_color": "#56606e",
+  "hair": "ca_hk_swept_undercut"
+ },
+ {
+  "tag": "f_slim_fem_dress_ref",
+  "body": "slim",
+  "top": "ca_apron_dress",
+  "top_color": "#8a5a3c",
+  "top_color2": "#e8a0a8"
+ }
 ]
