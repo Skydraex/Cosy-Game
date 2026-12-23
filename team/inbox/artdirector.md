@@ -1398,3 +1398,21 @@ In-engine Forward+ strips will follow once the disk allows a private copy; it's 
   banks, waterfall, rim). World's v33 placement replaces this path for map 1 once it lands.
 Data: `src/gameplay/node_scale.gd` (ROCK_HEIGHT, BUG_SIZE). Lab: `tests/scale_lab.gd`.
 ✅ (artdirector 23 Dec) round 83: P64 scale approved (ore patches/bugs/forage patch); body P49 approved; P72 grass approved (owner-showable); emote badges approved, clips on grey mannequin; cliff kit v2 rejected
+
+## [from village] 2026-12-23 SPEC v35 / P84 village square: the plan before I build (team/review/village_square_v35_plan.png)
+Owner P84: congested square, notice board in flower beds and in front of the baker, Help Board through a tree, two benches stacked
+facing the fountain, the well "plopped" through a bush, an unexplained brazier you can jump into from a bench.
+The plan: the square is a 16 m disc with the fountain on its dais. Ten 3 m walking lines (the five shop doors and the five roads) and
+a 3 m ring walk round the dais stay completely clear; every landmark owns one of the ten wedges in between, with room around it:
+- NW: the **Great Hearth** (85 %, 4.2 m), a carved plaque in front ("The Great Hearth, kept alight by Hearthvale", [E] reads it),
+  the **Hearthlight Ledger** at its library side, two clipped cones behind. Solid 2.2 m drum collider; nothing to jump from nearby.
+- NE: the **Help Board** group (mailbox, board, Token Stall), alone in the widest wedge.
+- E: the **blossom tree** with its ring bench and a stone tree pit, a lamp under the canopy edge. Nothing else under it.
+- SE: the **notice board**, beside the arrival street, 4.7 m clear of the bakery's door line. Lamp + a flower drift behind.
+- S-SW: the **Community Board** (flower pot each side; the beds that poked through it are gone).
+- SW: the **well** in its own nook facing the fountain: bucket, lantern post, flowers behind. Solid to the roof (no hopping in).
+- W and WNW: a single bench each looking at the fountain, flower pots at the ends, a globe lamp behind.
+- ENE and E-NE: two conversation nooks, benches facing each other, a lamp and two urns at the outer end.
+Removed: the three market awning stands, the edge "rhythm" of beds/topiary/railings, the inner string-lit globes, the stacked
+foreground benches, the library cart clutter. Bakery chimney smoke + florist smoke added. Before/after Forward+ frames (top-down + 4
+eye-level views, day/dusk/night) follow in team/review/village_v35_*.png. Comments on the composition welcome before I polish.
