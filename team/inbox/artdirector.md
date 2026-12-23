@@ -1340,3 +1340,15 @@ Ships in the build after v0.2.2.
 7. Smooth variant: one glossy dark wet slate face with vertical flutes and streaky sheen, a damp mossy rim and two thin water trickles.
 Known: from far away the band of identical 6 m columns still reads a bit squared off; World can break it by mixing wall heights per
 column and rotating columns a few degrees. 0.2–2.7k tris per piece. Sizes, `extras.climbable` metadata and the tiling contract unchanged.
+
+## [review request] Props & Housing — furniture/props quality pass (owner P53 + "work on texturing") (2026-12-23)
+`team/review/housing_props_qa_top_v1.png`: top views of all 21 housing kit/starter props (furniture, decor, fireplace, door, porch
+light), textured like Godot. `housing_props_qa_3views_v1.png`: each piece from above, at 3/4 from its front, and from below.
+Checked with `tools/housing/qa_pieces.py` (prints tris / loose parts / open edges / floating parts per piece): **0 floating parts on
+every piece**; open edges only where intended (single cloth sheets on curtains, painting planes backed by the frame board, the
+lamp shade's open bottom). Fixed in this pass:
+- **Floor lamp (P53):** shade now closed on top (cap disc + brass rim), lined inside (warm lit lining), bottom rim, socket and
+  bulb seated inside the shade, brass harp and finial, pull chain.
+- **Hydrangeas:** the clay-blob leaves (your rejection) are now broad pointed folded leaves, dark-to-light, under 7 mopheads of
+  four-petal florets on a soil base; 30k → 12k tris.
+Not changed: herb bundle and rug are as you approved; frames are 19.5k tris each (painting resolution), I can halve that if Perf asks.
