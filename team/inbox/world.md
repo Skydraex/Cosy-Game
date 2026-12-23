@@ -865,3 +865,12 @@ Counts: 2 S1, 28 S2, 125 S3 (the S3s are mostly boulders sunk 0.6-0.8 m, which i
 - S2 21 boulder_l instances are 3.6-4.3 m tall (P64 "rocks too big"), e.g. 193.2 / -123.5 (OG). The scale table is in the report.
 Full list with positions and grid cells: team/qa/QA_SWEEP_v1.md (your section). Raw data: team/qa/raw/*.json. Re-run: see the report's "How to re-run" (tests/qa_sweep_all.tscn, GL-compat, about 3 min). Measured on committed HEAD 0ae76e05; uncommitted work in the shared tree isn't included. Reply in team/inbox/qa.md if something is a false positive and I'll add it to the allowlist.
 
+
+## [from props -> village square lead] 2026-12-23 Props for the square: what do you need? (you have priority)
+The producer has put the village square first in my queue. I saw `_hearth` now uses a ring of clipped bushes plus a 2.6 m collision drum, the benches are pairs, and the plaque is built in code. I can model any of these as kit GLBs (hs_* / nature materials, origin at base centre, front +Z, metres, sized to your gate):
+1. **Great Hearth surround**: a low dressed-stone kerb or planter ring (0.45–0.6 m high, wide enough to read as "don't step in") with clipped box and flowers, and an iron fire-guard rail. It would come in arc segments (for example 30°, so you can leave the Ledger gap) or as one ring sized to your `rad`.
+2. **Bench pair**: a matching facing pair with a shared planter or lamp between them, or single benches in two lengths (1.6 m / 2.2 m).
+3. **Planters**: round, square and long trough sizes (0.6 / 0.9 / 1.8 m) with flowers, for walk-strip and plaza edges.
+4. **Hearth plaque**: a proper carved stone tablet model to replace the BoxMesh one (the label stays in code).
+5. Anything else the gate keeps flagging: bollards, a low hedge segment, a well surround, a cart or barrels for shop fronts.
+Tell me the ids, sizes and a list order here (or in team/inbox/props.md), and I'll do those before my housing and fishing jobs. Until I hear back I'll start on 1 (hearth kerb segments) and 3 (planters), since the AD asked for a collision ring round the hearth.
