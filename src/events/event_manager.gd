@@ -441,9 +441,29 @@ func send_request(u: String, action: String, args: Array) -> void:
 	else:
 		_rpc_request.rpc_id(1, u, action, args)
 
+## SPEC v27 host checks before an event sees a request: rate, range, once-only actions, sane args.
+## ONCE: actions an honest client sends one time per event (the reward would otherwise repeat on every replay).
+const REQ_ONCE := {"lantern_night": ["release", "gift"], "lost_pet": ["return"], "wisp_chase": ["open"], "mushroom_ring": ["dance"]}
+## SLOW: actions that take a real activity each time (a fish on the line): max rate per second.
+const REQ_SLOW := {"golden_shoal": {"caught": 0.25, "catch": 0.25}}
+const REQ_RANGE_M := 45.0      # events happen in one spot; casting into the shoal reaches ~25 m
+var _req_once: Dictionary = {}  # "uid|peer|action" -> true
+
 func _handle_request(u: String, peer: int, action: String, args: Array) -> void:
 	var n: Node = _nodes.get(u)
 	if n == null or n.is_ending: return
+	if args.size() > 8 or action.length() > 32: return
+	if not Authority.rate(peer, "event:" + u, 3.0, 4.0, "event"): return
+	if n is Node3D and not Authority.near(peer, (n as Node3D).global_position, REQ_RANGE_M, "event"): return
+	var eid := String(_st().active.get(u, {}).get("id", ""))
+	var slow: Dictionary = REQ_SLOW.get(eid, {})
+	if slow.has(action) and not Authority.rate(peer, "event_slow:%s:%s" % [u, action], float(slow[action]), 2.0, "event"): return
+	if action in REQ_ONCE.get(eid, []):
+		var k := "%s|%d|%s" % [u, peer, action]
+		if _req_once.has(k):
+			Authority.flag(peer, "event", "repeated once-only '%s'" % action)
+			return
+		_req_once[k] = true
 	host_add_participant(u, peer)
 	n.host_request(peer, action, args)
 

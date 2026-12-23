@@ -230,8 +230,10 @@ func _apply_data(d: Dictionary) -> void:
 
 @rpc("any_peer", "call_remote", "reliable")
 func _rq_force(new_state: String, minutes: int, instant: bool) -> void:
+	# SPEC v27: weather is shared world state (it waters crops, picks fish and events); a joiner can't set it.
+	# Forcing stays a host / debug tool. Remote requests are refused and logged.
 	if Net.is_host():
-		_do_force(new_state, minutes, instant)
+		Authority.flag(multiplayer.get_remote_sender_id(), "weather", "remote weather force refused")
 
 func _do_force(new_state: String, minutes: int, instant: bool) -> void:
 	_ensure_days()

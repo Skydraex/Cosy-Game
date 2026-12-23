@@ -28,6 +28,7 @@ var _excluded: Array = []            # RIDs excluded from the camera spring arm 
 func _ready() -> void:
 	add_to_group("housing")
 	_register_items()
+	Authority.register_apply("housing", _apply_grant)   # SPEC v27 durable grants (room take-down refunds)
 	attach = HousingAttachMode.new()
 	attach.mgr = self
 	add_child(attach)
@@ -429,6 +430,11 @@ func request_remove(pid: int, rid: String) -> void:
 func _rq_attach(pid: int, bp: String, gx: int, gz: int, rot: int, style: int, door_key: String) -> void:
 	if not Net.is_host(): return
 	var peer := _sender()
+	# SPEC v27: the room's cost is charged after the fact (client-owned bag), so a double click inside one round trip
+	# could build two rooms for one set of materials, then take both down for two refunds. One build per 1.5 s.
+	if not Authority.rate(peer, "house_build", 0.67, 1.0, "housing"):
+		_grant(peer, {"fail": "One room at a time."})
+		return
 	var who := peer_name(peer)
 	var b: Dictionary = HouseKit.blueprint(bp)
 	if b.is_empty(): return
@@ -474,6 +480,7 @@ func _apply_room(pid: int, rid: String, room: Dictionary, door_key: String) -> v
 func _rq_remove(pid: int, rid: String) -> void:
 	if not Net.is_host(): return
 	var peer := _sender()
+	if not Authority.rate(peer, "house_build", 0.67, 1.0, "housing"): return
 	var why: String = check_remove(pid, rid, peer_name(peer))
 	if why != "":
 		_grant(peer, {"fail": why})
@@ -494,7 +501,9 @@ func _rq_remove(pid: int, rid: String) -> void:
 		for k in add: f._mail_add(owner, k, int(add[k]))
 		_grant(peer, {"toast": "Room taken down — materials sent to %s's Returned Items." % owner})
 	else:
-		_grant(peer, {"add": add, "toast": "Room taken down — blueprint and materials returned."})
+		var pay := {"add": add, "toast": "Room taken down — blueprint and materials returned."}
+		if peer != Net.my_id() and peer != 0: Authority.grant(peer, "housing", pay)   # durable, after the world save
+		else: _grant(peer, pay)
 
 func _remove_room(h: Dictionary, rid: String) -> Array:
 	var r: Dictionary = h.rooms[rid]

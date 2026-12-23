@@ -21,6 +21,7 @@ const BOARD_PANEL := "res://src/social/ui/social_board_panel.gd"
 const TRADE_PANEL := "res://src/social/ui/social_trade_panel.gd"
 const BOOTH_LEAVE_DIST := 5.5
 const ACTIVITY_FLUSH := 3.0
+const ITEM_MSGS := ["grant", "tx_result", "trade_done", "delivered"]
 
 var core: SocialCore                        # host only
 var client: SocialClient
@@ -102,6 +103,11 @@ func _h_req(kind: String, data: Dictionary) -> void:
 	var pid := multiplayer.get_remote_sender_id()
 	if not Net.players.has(pid):
 		return
+	# SPEC v27: rate limits (spam / scripted loops); activity reports are batched every 3 s by honest clients
+	if not Authority.rate(pid, "social", 12.0, 30.0, "social"):
+		return
+	if kind == "goal_progress" and not Authority.rate(pid, "social_goal", 0.5, 2.0, "social"):
+		return
 	_host_handle(String(Net.players[pid].name), kind, data)
 
 func _host_handle(who: String, kind: String, data: Dictionary) -> void:
@@ -125,7 +131,15 @@ func _flush() -> void:
 		if msgs.is_empty():
 			break
 		for m in msgs:
-			_deliver(String(m.to), String(m.kind), m.data)
+			# SPEC v27 write-ahead: anything that hands items/coins to a remote player leaves only after the world
+			# recording it is saved, so a host crash can't leave a trade or a box payout in two places
+			if String(m.kind) in ITEM_MSGS and not Net.offline and Net.players.size() > 1:
+				var to := String(m.to)
+				var kind := String(m.kind)
+				var data: Dictionary = m.data
+				Authority.after_commit(func(): _deliver(to, kind, data))
+			else:
+				_deliver(String(m.to), String(m.kind), m.data)
 	if not core.effects.is_empty():
 		_pending_effects.append_array(core.effects)
 		core.effects = []

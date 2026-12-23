@@ -41,6 +41,8 @@ var goals: SocialGoalBackend           # Community Goals (DESIGN v10); swap for 
 var effects: Array = []               # host-side world effects for SocialManager: [{type, event|unlock, ...}]
 
 const TOKEN_CREDIT_MAX := 100         # Hearth Tokens one "token_credit" message may add (bundle rewards are 5-40)
+const TOKEN_CREDIT_DAILY := 300       # SPEC v27: client-reported token credit per character per in-game day (spam cap)
+const LOST_OVERFLOW_MAX := 999        # SPEC v27: per item, for a "lost" tx's refund that didn't fit the bag
 const VILLAGER_REQUESTS := 2          # villager requests kept on the board (solo worlds need someone to help)
 const VILLAGER_POSTERS := ["Maple", "Brann", "Posy", "Fennick", "Barnaby", "Juniper", "Rowan", "Marigold"]
 ## [item, qty, thank-you line]
@@ -259,6 +261,8 @@ func deposit(who: String, txid: String, kind: String, payload: Dictionary, items
 	if res.get("pending", false):
 		return          # trade escrow: decided at commit / abort
 	_record(txid, who, kind, res)
+	s.tx[txid]["paid"] = it.duplicate()     # SPEC v27: bounds a later "overflow" for this tx
+	if coins > 0: s.tx[txid]["paid_coins"] = coins
 	_send(who, "tx_result", _tx_msg(txid))
 
 func _record(txid: String, who: String, kind: String, res: Dictionary) -> void:
@@ -396,6 +400,15 @@ func credit_tokens(who: String, n: int, why := "") -> void:
 	if n <= 0:
 		return
 	var r := rep(who)
+	# SPEC v27: bundle rewards are reported by the client (bundles are per character), so cap them per day
+	if int(r.get("credit_day", -1)) != today():
+		r["credit_day"] = today()
+		r["credit_today"] = 0
+	n = mini(n, TOKEN_CREDIT_DAILY - int(r.get("credit_today", 0)))
+	if n <= 0:
+		_toast(who, "That's all the Hearth Tokens the Ledger can pay out today.", "info")
+		return
+	r["credit_today"] = int(r.get("credit_today", 0)) + n
 	r.tokens = int(r.tokens) + n
 	r.earned = int(r.earned) + n
 	_toast(who, "+%d Hearth Tokens%s" % [n, (" (" + why + ")") if why != "" else ""], "good")
@@ -549,6 +562,22 @@ func overflow(who: String, txid: String, items) -> void:
 	if not s.tx.has(txid) or String(s.tx[txid].by) != who or s.tx[txid].get("overflowed", false):
 		return
 	var it := clean_items(items)
+	if it.is_empty():
+		return
+	# SPEC v27: never more than this tx actually handed back (accepted: the payout; rejected: what was paid in)
+	var t: Dictionary = s.tx[txid]
+	var allowed: Dictionary = {}
+	if bool(t.get("ok", false)):
+		allowed = Dictionary(t.get("give", {})).get("items", {})
+	elif t.has("paid"):
+		allowed = t.paid
+	else:
+		for k in it: allowed[k] = LOST_OVERFLOW_MAX      # "lost": the host never saw it (client-trust, bounded)
+	var capped := {}
+	for k in it:
+		var n: int = min(int(it[k]), int(allowed.get(k, 0)))
+		if n > 0: capped[k] = n
+	it = capped
 	if it.is_empty():
 		return
 	s.tx[txid].overflowed = true
@@ -792,6 +821,7 @@ func _abort(b: Dictionary, why: String) -> void:
 	for side in b.held:
 		if b.tx.has(side):
 			_record(b.tx[side], side, "trade", {"ok": false, "why": why})
+			s.tx[b.tx[side]]["paid"] = Dictionary(b.held[side].get("items", {})).duplicate()
 			_send(side, "tx_result", _tx_msg(b.tx[side]))
 	for side in [b.a, b.b]:
 		if side != "":

@@ -235,6 +235,12 @@ func _host_hit(id: String, dmg: float, peer: int) -> void:
 	var n: ResourceNode = nodes.get(id)
 	if n == null or GameState.world.nodes.has(id) or grace().has(id):
 		return
+	# SPEC v27: one swing takes ~0.7 s at best, so more than 2 hits a second is a macro / rapid-click script; and a
+	# player whose movement is under suspicion (speed / teleport) is range-checked from their last clean position
+	if not Authority.rate(peer, "gather_hit", 2.0, 3.0, "gather"):
+		return
+	if not Authority.near(peer, n.global_position, 6.0, "gather"):
+		return
 	if not hit_in_reach(n, Net.player_nodes.get(peer, null)):
 		return
 	hit_confirmed.emit(id, peer, hit_point(n, Net.player_nodes.get(peer, null)))
@@ -314,6 +320,8 @@ func request_grace_harvest(id: String) -> void:
 
 func _host_grace_harvest(id: String, peer: int) -> void:
 	if not grace().has(id):
+		return
+	if nodes.has(id) and not Authority.near(peer, nodes[id].global_position, 6.0, "gather"):
 		return
 	if nodes.has(id) and not hit_in_reach(nodes[id], Net.player_nodes.get(peer, null)):
 		return
