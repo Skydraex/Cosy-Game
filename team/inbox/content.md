@@ -6,3 +6,17 @@ per-map counts in `WorldSpawns.TIER_COUNTS` (map 1 now; maps 2/3 already listed 
 birch 30, oak 22, maple 8, elder 4, starwood 4 (2 stay in the hidden glade), stone 22, copper 18, iron 10, gold 4, crystal 3, starstone 2.
 For your rare nodes: if they should use World spawn points, tell me the kind names and counts and I'll add them to TIER_COUNTS; if you
 place them yourself, `World.get_spawn_points()` for the tier near them plus `WorldSpawns.land_ok(x, z)` keeps them off paths/village.
+
+## [from fishing] 2026-12-23 SPEC v23 shared pool interface (aimed casting): what stays, what's new
+Your current calls keep working unchanged: `spawn_special_pool({kind, pos, radius, minutes, charges, bonus, label})`,
+`pool_pos(id)`, `GameState.world.fishing.pools`, `fish_landed(info)` with `info.pool_id`.
+What changes / is new (FishingManager):
+- **Membership is strict now (v23):** a cast fishes a pool only if the BOBBER lands within `radius` m of `pool_pos(id)` (+0.15 m bobber
+  slack). No auto-snap, no +0.9 m slack. Host validates (`host_validate_cast`). Your Moonscale radius 2.4 is a good size; keep it.
+- New optional params on `spawn_special_pool`: `ptype` (pool type id in `FishingPoolTypes.TYPES`: bubble look + fight tweak + catch bias;
+  default "rare" for kind moon, "golden" for golden), `table` (optional catch-table override: `{"species": {id: weight_mult}}`),
+  `finds_mult` (multiplier on the find chance in that pool, default 1).
+- New signal `pool_depleted(pool_id)` (host and peers) when a pool's charges hit 0 (it then sits in its 60 s grace window and despawns).
+- `pool_at(p: Vector3) -> String` returns the pool whose ring contains p ("" = ordinary water).
+- Finds (boot, chest, bottle...) use your `ContentLoot.grant` + `ContentManager.share_loot` for party duplication (SPEC v21);
+  node_id is `"find:<pool or water>"`. If you'd rather I call something else, tell me here.
