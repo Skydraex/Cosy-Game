@@ -6,8 +6,13 @@ extends Node
 ##   tools/godot.sh --headless res://tests/qa_sweep_all.tscn
 ## Findings go to <out>/<sweep>.json (default /tmp/qa_sweep; pass `-- --qa-out=DIR`) and are summarised on stdout.
 ## tools/qa/qa_report.py turns the JSON into team/qa/QA_SWEEP_v<N>.md.
-## Logic only: no rendering is needed, so the sweeps run headless. The world boots with `--no-world-perf` semantics
-## ignored: WorldPerf's PerfMultiMesh copies and HLOD proxies are skipped by name, the originals are measured.
+## RUN IT UNDER GL COMPATIBILITY, NOT --headless: the headless renderer can't read MultiMesh transforms back (all World
+## scatter, trees and boulders would sit at the origin) and headless skips the navmesh bake. Nothing is drawn (3D is off
+## while sweeping), so it is cheap:
+##   xvfb-run -a -s "-screen 0 640x360x24" /home/claude/tools/godot.bin --audio-driver Dummy --path <repo> \
+##     --rendering-driver opengl3 --rendering-method gl_compatibility --resolution 320x180 res://tests/qa_sweep_all.tscn \
+##     -- --qa-out=/tmp/qa_out
+## WorldPerf's PerfMultiMesh copies and HLOD proxies are skipped by name; the originals are measured.
 
 const MapGrid := preload("res://src/ui/ui_map_grid.gd")
 
