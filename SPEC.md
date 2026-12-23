@@ -457,3 +457,10 @@ The village's services move from outdoor stations/signposts into buildings the p
 - No top-of-screen banners or HUD trackers for world events (Starfall Shower, wisps, merchant, etc.). Events spawn at random places and times and are found by exploring and by word of mouth.
 - The world map (M) has a coordinate grid, with lettered columns and rows (e.g. "DJ") drawn over the map, and the player's current grid cell is shown. Players say "Starfall Shower in grid DJ" in chat and others flock there.
 - Events can still be seen in the world itself (lights and sounds at a distance). Optional later: a "rumour" from villagers.
+
+## v17 (23 Dec 2026, owner): no day counter; seasons and events follow the real-world calendar
+- No "Day 1 / Day 2 / Day 300" counter anywhere: HUD, clock, journal, saves shown to players, chat or quests. The day/night cycle stays (time of day, sun, lighting, NPC daily routines), but days are never numbered or shown as progress.
+- Goal: an MMO feel with no FOMO. Someone who joins a server "late" is never behind. No content, unlock, quest, shop stock or event depends on how many in-game days have passed.
+- No in-game seasons. Seasonal looks and seasonal events (e.g. winter festival, spring blossom, harvest fair, Halloween) are tied to REAL-LIFE calendar dates (server or UTC date windows), so players know when to show up and everyone shares them.
+- Recurring rhythms that need a cycle (shop rotation, NPC schedules, weekly community goals) use real-world day and week boundaries, or rolling timers, never an in-game day count.
+- Random world events (SPEC v16) still spawn at random times and places, with no banner.

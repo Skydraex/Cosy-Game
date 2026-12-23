@@ -50,3 +50,5 @@
 ## 2026-12-23 — Producer: felled-tree logs stay visual
 - Felled trees split into 3 visual logs; each harvest share in the 60 s shared window carries one log to that player. No walk-over pickups — keeps SPEC v5's shared harvest-window rule intact.
 - (23 Dec 02:13) After the on-device sha256 check passes, the producer deletes the _install leftovers (zips, split parts). The owner's folder should hold only Hearthvale.exe, Hearthvale.pck, PLAYTEST_NOTES.md and old_vX folders.
+
+## 2026-12-23 02:32: Owner: SPEC v17, no day counter; real-world calendar for seasons and events (no FOMO for late joiners)
