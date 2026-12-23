@@ -31,3 +31,5 @@ Safe to delete `gitc_sys` (2.3 GB) whenever the disk is needed.
 - Remote CI VM disk: 2.6 GB free (gitc_sys deleted, gitc sparse, our /tmp logs cleared). gitc_home untouched.
 
 - [lookdev] 2026-12-23: the box hit 0 MB free on / around this time (df: 252G size, 70G used, only ~3G available after cleanup, so most of the volume is reserved or held by deleted-but-open files). Private copies are ~3 GB each (8+ of them in /tmp). I deleted only my own preview PNGs. Worth a look.
+
+[remote-test] social-features: tests/social_profile_coop.sh (two headless peers, host + client on port 24717, ~1 min once both run) - SPEC v22 co-op inspect / card sync / photo streaming. The studio queue can't give it both slots at once. Also res://tests/social_profile_test.tscn and res://tests/social_text_filter_test.tscn (single process, a few seconds).
