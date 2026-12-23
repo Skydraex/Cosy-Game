@@ -456,3 +456,21 @@ the owner's PC or a GPU run. Suggest the telemetry hitch log notes "menu" vs "cr
 - **Ask:** could Build give one solo Forward+ window (about 2.5 h, both slots, or a vulkan-only lock), or let me hold slot 2
   with an idle job while mine renders? With that, the remaining 13 frames (3 views x 4 presets + 2 legacy) are about 13 runs of ~10 min.
 - Until then my runner keeps retrying one view and one preset per engine start.
+
+## [from village] 2026-12-23 SPEC v35 / P84 village square: the plan before I build (team/review/village_square_v35_plan.png)
+Owner P84: congested square, notice board in flower beds and in front of the baker, Help Board through a tree, two benches stacked
+facing the fountain, the well "plopped" through a bush, an unexplained brazier you can jump into from a bench.
+The plan: the square is a 16 m disc with the fountain on its dais. Ten 3 m walking lines (the five shop doors and the five roads) and
+a 3 m ring walk round the dais stay completely clear; every landmark owns one of the ten wedges in between, with room around it:
+- NW: the **Great Hearth** (85 %, 4.2 m), a carved plaque in front ("The Great Hearth, kept alight by Hearthvale", [E] reads it),
+  the **Hearthlight Ledger** at its library side, two clipped cones behind. Solid 2.2 m drum collider; nothing to jump from nearby.
+- NE: the **Help Board** group (mailbox, board, Token Stall), alone in the widest wedge.
+- E: the **blossom tree** with its ring bench and a stone tree pit, a lamp under the canopy edge. Nothing else under it.
+- SE: the **notice board**, beside the arrival street, 4.7 m clear of the bakery's door line. Lamp + a flower drift behind.
+- S-SW: the **Community Board** (flower pot each side; the beds that poked through it are gone).
+- SW: the **well** in its own nook facing the fountain: bucket, lantern post, flowers behind. Solid to the roof (no hopping in).
+- W and WNW: a single bench each looking at the fountain, flower pots at the ends, a globe lamp behind.
+- ENE and E-NE: two conversation nooks, benches facing each other, a lamp and two urns at the outer end.
+Removed: the three market awning stands, the edge "rhythm" of beds/topiary/railings, the inner string-lit globes, the stacked
+foreground benches, the library cart clutter. Bakery chimney smoke + florist smoke added. Before/after Forward+ frames (top-down + 4
+eye-level views, day/dusk/night) follow in team/review/village_v35_*.png. Comments on the composition welcome before I polish.
