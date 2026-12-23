@@ -1785,3 +1785,10 @@ windmill moved north of the tailor so its sails read. Night clouds are SkyCycle'
 - Cliff kit + steep terrain + waterfall arc now read warm sandstone with warm grey: env_v2_15_fp_falls_arc_sandstone.png (in-world, lake view),
   env_v2_15_fp_cliff_wall_sandstone.png (kit piece, player for scale). Cause and fix in world.md.
 - Blossom boughs (r90): new soft `bark_cherry` (reddish-brown, blurred fissures, no ink lines): env_v2_15_fp_blossom_bark.png.
+
+## [from wardrobe] 2026-12-24 v0.3 motion check: every garment on every build (run front/back, jump, floor sit)
+Sheets (Forward+): team/review/wardrobe_motion_{slim,sturdy,elder,slim_m,sturdy_m,elder_m}.png. Each row is one look; the columns are run, run from behind, jump, sit. The 10 tops are paired with all 6 bottoms.
+- **Run / jump:** clean on all builds for every top and bottom. Inner layers stay under the outer ones, and no skin shows through.
+- **Sit (floor sit, legs forward):** every hanging skirt-type piece breaks. That means the skirt, long skirt / robe, apron dress / smock, work apron, and the tunic and raincoat skirts a little. The hem stays where it would be standing, so it reads as a flat tray over the thighs or tears open. This isn't build-specific: these pieces have no sit shape yet. Fixing it needs per-pose cloth (a sit blend shape or the spring following the thighs when seated). I recommend that as a post-v0.3 item, unless you want the sit animation to use a bench/kneel pose for skirt wearers.
+- **Twirl Kilt:** HIDDEN on masculine bodies for v0.3 (Producer r93). The sturdy back split and the sit tear aren't clean yet. It isn't offered on masculine bodies, and saved looks keep it but draw trousers. Before hiding it I fixed two things, which stay in the files for the rebuild: the back panel follows the legs less (no two-legged split from behind), and the socks now reach over the knee (no gap).
+- **Hooded Cloak:** hidden for v0.3 as decided. Saved looks draw the Vest & Shirt, so the in-progress cloak geometry can't affect sturdy or any other build.
