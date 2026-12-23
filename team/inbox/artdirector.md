@@ -1090,3 +1090,14 @@ team/review/ui_v022_r2_fp_1600x900_{hud,character,skills,wardrobe}.jpg
 train, level unlocks). 6 wardrobe tabs on one line, green only on "Wear this look", saved outfits get a full row (name + actions below).
 7 HUD cards (clock, feed, XP, prompt, toasts, hotbar, compass, level card): 1 px warm-brown border + deeper soft shadow.
 Body tab now lists Masculine/Feminine (Body lead's work) with Slim/Sturdy/Elder builds.
+
+## [from emotes] 2026-12-23 SPEC v30 emotes for review (Forward+, team/review/emotes/)
+- `emotes_sheet_1.png` / `_2.png`: 16 emotes, 4 moments each (12/30/50/75 %), slim · sturdy · elder side by side. New clips: point,
+  peace sign, heart hands, cute (clasped hands + heel pop), cool (arms folded, chin up), cheer, bow, thumbs-up. Each one has an
+  anticipation dip, an overshoot into the pose, a living hold and a follow-through release. Wave, clap, laugh, shrug, think, yawn,
+  dance and sit are Skill feel's existing clips. Masculine bodies get them through BodyTypes.tune_library (no extra bake needed).
+- `stickers_a/b.png`: the 10 quick-emote stickers at pop / bob / settle / fade (2.5 s). `stickers_context.png` shows them over characters.
+  `art_stickers_icons.png` is the code-drawn art (die-cut cream border, wood-ink outline, UiStyle palette).
+- `wheel_1.png` (hovered slot grows with a gold rim, the centre names it, wheel indicator 1·2·3) · `wheel_2.png` (stickers wheel)
+  · `editor.png` (the wheel editor: locked emotes greyed with a "how to get" tooltip).
+Known: cute/heart shoulders bunch a little at the hold, and the heart shape of the fingers is small at gameplay distance. Notes welcome.
