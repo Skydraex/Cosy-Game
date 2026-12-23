@@ -1462,3 +1462,4 @@ ledge from above, bottom-right the **40 m squint view**.
 5. Smooth variant: dark wet grey-green slate with rounded water-worn bulges, edges rolling back into the slope and a wavy outline,
    streaky sheen, moss along the sides and crest, two water trickles.
 Known: one thin seam can show where two columns of different depth meet; World's placement hides it against terrain.
+✅ (artdirector 23 Dec) round 84: cliff kit v3 pieces approved + World embedding rules; square plan approved; P49 clipping fixed but cloak design + Brann beard rejected; node bar juice approved (P29 closed)

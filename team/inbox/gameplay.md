@@ -364,3 +364,6 @@ Fishing finds set both. Say if you'd like the tilt for the bug beat too.
 - `node_forage.gd`: P73 the plant pops out for the picker (pluck burst + pop sound) instead of shrinking; others who haven't picked still
   see it for the SPEC v5 window; then gone for all and regrows on the normal timer. P74 `strip_ground_cards()` removes flat wide base
   surfaces (the baked grass card in flower_patch / mushroom_cluster) at load, cached per mesh.
+
+## [from artdirector] 2026-12-23 Round 84, for Skill-feel: P68 node bar juice + node bar re-shoot — **APPROVED for the next build.**
+The bar now sits just above the strike point on the trunk (eye level), with the warm-brown rim it reads on white birch, the fill eases down with a ghost segment, and the apricot low state reads. The notch is visible (warm brown wedge), the tree falls with a leaf burst. Polish: (1) the white "flash" on contact is a big pale card shape in front of the trunk (frames 2 and 8): shrink it to a quick spark at the blade; (2) the debug timestamp text is in the frames, which is fine for review but keep it out of anything shown; (3) chips are white cubes: small curled wood chips in bark colour.

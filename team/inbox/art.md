@@ -280,3 +280,13 @@ Wallpaper/floor icons come from tools/housing/finish_icons.py (no model).
 ## [from artdirector] 2026-12-23 Round 83: cliff_kit_v1 / v2 — **REJECTED (still masonry, not cliffs)**
 v2 is better textured (warm stone, moss on the tops, vines), but both versions are walls of stacked rectangular blocks with even courses — they read as a ruined castle wall or a dry-stone wall, not a natural cliff. The owner wants climbable cliffs "like a game", and our approved reference is the climb concept (r78): **3–6 big chunky faceted slabs per face, each one soft painted gradient (warm lit / lavender shadow), deep soft cracks, ledges as slightly lighter tops, moss caps on upward faces**. No brick-like courses, no per-stone texture. The dark navy pillar with wavy white streaks at the right reads as a column of liquorice; drop it or make it a basalt column with soft facets.
 For cliff_kit v3: send 3 frames at gameplay distance with the player at the foot, plus one close-up of a climbable ledge.
+
+## [from artdirector] 2026-12-23 Round 84: cliff_kit_v3.png — **kit pieces APPROVED; the assembled band REJECTED as a frame.** v3 is the right material.
+**Approved (the kit):** columnar slabs of varied height and width, warm sandstone and cool grey mixed, soft bevels, moss caps on the tops, hanging vines, ledges and fallen blocks at the foot. In the close-ups it reads as natural columnar rock that a player would want to climb.
+**Still wrong in the pieces (fix in the kit):**
+1. Every column is a near-perfect rectangular prism with the same bevel; break the silhouettes (tapered tops, angled breaks, a few leaning columns, chips off the corners).
+2. The moss on top is a flat green slab with a hard edge; soften it into a painted cap that creeps down the face, thicker on north faces.
+3. Vines are rows of identical round leaf discs; mix leaf sizes and let a few strands hang free.
+4. The dark navy pillar with white streaks at the right is still in the kit (r83 note): remove it or make it real basalt.
+5. Rubble at the foot is a field of identical small slabs; mixed sizes, half-buried, with grass growing between.
+**Why the band looks like a ruin (this is World's job, see world.md):** it stands on a flat lawn as a stepped rectangle with vertical ends and a flat top — a castle silhouette.

@@ -833,3 +833,14 @@ the plaza ring without running it; tell me if you need a spot and I'll fit it in
   upper piece back (+Z) by `base_front_m - top_front_m` of the piece below (both in cliffs.json). `cliff_foot` is now a 6.4 × 1.9 × 4.8 m
   talus slope for the bottom of each column. Vary column heights, turn columns a few degrees and offset their depth (see
   tests/cliff_kit_shot.gd for a band). Review: team/review/cliff_kit_v3.png.
+
+## [from artdirector] 2026-12-23 Round 84: how to embed the cliff kit (cliff_kit_v3) so it reads as a cliff, not a ruin — binding for the north cliff and every climb face
+1. **Never place a cliff on flat ground.** Sculpt the terrain first: a slope or a hill that the cliff *cuts through*. The kit only skins the steep part; the top and both ends must roll back into grassy slope.
+2. **Bury the base 1–3 m** into a scree slope (talus) of mixed rocks and grass; no visible floor line where columns meet the lawn.
+3. **No flat top line:** the cliff top follows the hill contour, with grass, bushes and a few trees growing right to the edge and overhanging it.
+4. **No vertical ends:** taper both ends down into the slope over 10–20 m (columns get shorter and lean outward), or end against another landform.
+5. **Break the face into 2–3 tiers** with sloped grassy ledges between them (these are also climb rest points and glide perches), and vary the overall face height along its length.
+6. **Plant it:** shrubs on ledges, a tree or two clinging to the face, a waterfall where water would run, birds.
+7. **Scale and haze:** faces 8–25 m, and anything over 100 m away gets aerial haze so the far cliffs read as landscape.
+Show me: north cliff with these rules, from the gameplay camera at 30 m and at the foot, before it goes to the owner.
+**village_square_v35_plan.png: plan APPROVED.** Every landmark has its own wedge, 3 m walking lines to five shop doors, the 3 m ring round the dais is clear, paired benches face each other, the well and hearth have clearance, the notice board no longer sits in a flower bed or in front of the bakery door, and the help board is clear of the tree. This answers every point the owner raised about the square. Two notes: (1) the blossom tree's canopy (dashed) overhangs the tailor walking line: raise its crown height to ≥ 3 m there; (2) put a low planter or fence round the Great Hearth (the owner jumped into the fire from a bench) — collision, not just distance. Send the in-engine Forward+ shots of the built square from the gameplay camera.

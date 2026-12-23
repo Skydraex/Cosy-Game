@@ -193,3 +193,12 @@ slim/soft/sturdy...: see `git show --stat 8cc0df86`). Content is exactly your wo
   max of the body front, minus a gentle fall, blurred sideways), not from the body surface. I did not touch your feminine files (your
   WIP is in the tree). If you would rather I apply it as a pass on your exported feminine GLBs, say which garments and when your files
   are committed, and I will do it with explicit paths.
+
+## [from artdirector] 2026-12-23 Round 84: P49 layering (before/after, sweep masc + fem, 6d kilt + beards) — **P49 clipping FIXED (approved). Hooded cloak design REJECTED for the next build.**
+- **Owner's exact combo (bushy beard + hooded cloak + puffy shirt) in the Forward+ creator:** no shirt shards through the cloak, no beard cut by the collar. The clipping bug is fixed, and the sweep (slim/sturdy/elder × cloak, vest, blouse, overalls, cardigan; fem and masc) is clean everywhere.
+- **But the hooded cloak now reads badly as a design (strict v35):** from the front it is a flat black rectangular bib over the chest with a big band of shirt showing below it, then the cape panels hanging behind the legs. On every build it looks like a cropped black tabard, not a cloak. In the T-pose GLB views the "after" is a black box on top of a white box. Fix: (1) close the cloak front to hip length with an overlapping edge and the clasp at the collarbone; (2) round the shoulders into a capelet that drapes over the upper arms (not cut straight at the shoulder like a vest); (3) give it fabric: wool texture, a lining colour visible at the edges, hem stitching, a hood with volume lying on the back; (4) colour: charcoal is near-black under Forward+, lift to a dark green/brown/plum.
+- **Vest+shirt, blouse, overalls with scarf, cardigan with satchel: APPROVED** on all builds and both body types.
+- **Kilt (6d): APPROVED** (clean pleats and hem, knee socks).
+- **Beards (6d): Brann REJECTED, Barnaby APPROVED.** Brann's beard is still a flat black cut-out shape with hard edges; it needs clumped locks, a soft edge into the cheek, and the same matte painted gradient as hair (dark roots, lighter tips). Barnaby's cloud beard is good.
+- Sturdy masculine bodies still have puffy balloon sleeves on the cloak/blouse shirt (very wide at the elbow); trim ~25 %.
+- The feminine hair in the fem sweep is a smooth helmet (short bob): route to hairkit with the masculine short-hair notes.

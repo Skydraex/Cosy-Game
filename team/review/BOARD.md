@@ -79,7 +79,7 @@ crops/fish/bars, fountain water. REJECTED: faces (round 4: eyes/mouth/brows/hair
 | P26 | gathering/fishing animations need much more work | skill-feel | yes | IN PROGRESS (r52): direction approved, video needed | r52_skillfeel_*.png |
 | P27 | fishing catch: show the fish in hand, no card | skill-feel + art | yes | **DONE (r66): fish at her side, halo behind, smooth koi**; glow on hand is polish | r66_skillfeel_fish_catch.png |
 | P28 | tree cutting: real reactions and fall | skill-feel | yes | **DONE (r71): notch decal grows per hit, lean, fall, 3 logs** | r71_skillfeel_notch.png, r71_skillfeel_chop.png |
-| P29 | node health bar, tool strength | skill-feel + UI | yes | Near close (r80): v2 bar look approved, placement ruled (node, lowered) | r80_skillfeel_bar_node.png |
+| P29 | node health bar, tool strength | skill-feel + UI | yes | **CLOSED on art (r84): bar placed, rimmed, juiced** | r84_skillfeel_bar_node.png |
 | Face expression keys (round 7) | eye&face specialist | 14/16 APPROVED (Cycles) | r44_eyekit_7_expressions.png | open: look_u grey pupil, look_d pupil size, blink lid wrinkles, lumpy teeth edge |
 | Water overhaul (Forward+) | water | **APPROVED (round 58): lake reflection, night + moon path, top-down glint, waterfall, river, shore, swim rings/wake, fountain water** | r58_water_2_lake.png, r58_water_2_night_moon.png, r58_water_2_fountain_offer.png | only polish left; wet sand/plunge rocks/shore slope are World's |
 
@@ -164,3 +164,8 @@ crops/fish/bars, fountain water. REJECTED: faces (round 4: eyes/mouth/brows/hair
 | Emotes P69 clips + badges | emotes | badges **APPROVED**; clips direction approved but rendered on grey alien mannequin (not reviewable for sign-off); sit framed without legs | r83_emotes_badges.png, r83_emotes_p69b_strips.png | re-render on in-game character |
 | Cliff kit v1/v2 | art/props | **REJECTED (r83)**: masonry blocks, not cliffs | r83_cliff_world_contact.png | big soft slabs per climb concept |
 | Housing P71 night lamps, Wardrobe P49 layering, cliff kit v3 | housing/wardrobe/art | NOT POSTED | — | — |
+| Cliff kit v3 | art/props | kit pieces APPROVED (r84); assembled band reads as ruin → World embedding rules | r84_cliff_kit_v3.png | rectangular prisms, flat moss, disc vines, navy pillar |
+| Village square v35 plan | world | **plan APPROVED (r84)** | r84_village_square_v35_plan.png | blossom canopy over tailor line; hearth collision fence; need Forward+ build shots |
+| Wardrobe P49 layering | wardrobe | **clipping FIXED (r84)**; hooded cloak design REJECTED; Brann beard REJECTED | r84_wardrobe_p49_before_after.png, r84_wardrobe_p49_sweep_masc.png | cloak = black bib + shirt band |
+| Skill-feel P68 node bar juice | skill-feel | **APPROVED (r84)** | r84_skillfeel_bar_node.png | big pale flash card; white cube chips |
+| Housing P71 night lamps | housing | NOT POSTED | — | — |
