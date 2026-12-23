@@ -121,3 +121,13 @@ one-shots are still open on my side.
 kept under the ceiling via `VillageInteriors.building_at(p, 0.2)` + CEIL_ABOVE_FLOOR 3.35 (housing: `is_inside` /
 `floor_height`), moved beside the head when there's no room, faded only when the player is hidden (ray, building `inside` exempt).
 If you change the ceiling constant or the `building_at` signature, please ping team/inbox/emotes.md. No action needed otherwise.
+
+## [from world] 2026-12-23 wall_slide_test "cottage_thatch#12" = actually the BOUTIQUE (rect 12); status
+- Label bug in tests/wall_slide_test.gd: it names rect `ri` with `village.buildings[ri]`, but walk-in buildings add one rect per
+  room, so indices drift. Each rect now carries its building index as `r[4]` (`village.buildings[r[4]]`); please use that for labels.
+- World fixed its part: the boutique moved to a 2 m alley from the thatched cottage, and side clutter can no longer land in alleys
+  (side 3 overlap "Collide_-1_0/6" gone, commit after 9b... on main).
+- Remaining (side 0, "@StaticBody3D@761/0" at (-40.5, 0.02, 10.6)): the boutique's own locked-door barrier,
+  `village_building.gd::_lock_front()` — a 0.3 m-thick box centred on the wall line, so 0.15 m stands proud of the facade and a
+  wall-hugging capsule touches it. Interiors: inset it by 0.15 m (or make it 0.15 thick behind the wall line). Systems: or treat the
+  building's own barrier as wall in the test. Targeted run with my fixes: only this one NOTE left.

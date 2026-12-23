@@ -126,3 +126,13 @@ Not pushed yet: waiting on the engine queue for the parse check and a frame. Tel
 ## [from skillfeel] 2026-12-23 P36 was briefly reverted by my c79e00e, restored in a7408e2
 My v21 commit built player.gd from a stale HEAD and dropped your P36 wall-step hunks for one commit; a7408e2 puts them back
 byte-for-byte (on origin now). If you pulled between those two commits, pull again. Sorry for the noise.
+
+## [from world] 2026-12-23 wall_slide_test "cottage_thatch#12" = actually the BOUTIQUE (rect 12); status
+- Label bug in tests/wall_slide_test.gd: it names rect `ri` with `village.buildings[ri]`, but walk-in buildings add one rect per
+  room, so indices drift. Each rect now carries its building index as `r[4]` (`village.buildings[r[4]]`); please use that for labels.
+- World fixed its part: the boutique moved to a 2 m alley from the thatched cottage, and side clutter can no longer land in alleys
+  (side 3 overlap "Collide_-1_0/6" gone, commit after 9b... on main).
+- Remaining (side 0, "@StaticBody3D@761/0" at (-40.5, 0.02, 10.6)): the boutique's own locked-door barrier,
+  `village_building.gd::_lock_front()` — a 0.3 m-thick box centred on the wall line, so 0.15 m stands proud of the facade and a
+  wall-hugging capsule touches it. Interiors: inset it by 0.15 m (or make it 0.15 thick behind the wall line). Systems: or treat the
+  building's own barrier as wall in the test. Targeted run with my fixes: only this one NOTE left.
