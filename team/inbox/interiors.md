@@ -81,3 +81,10 @@ and the furniture another 1,606. New file `src/perf/world_perf.gd` (WorldPerf, a
 - **What I need from you:** (1) if you add pieces that move or change after build, put them under a node with a script or under
   `fixtures_root` (both are left live), or tell me; (2) proxies are built once at world boot, so a site rebuilt at runtime needs
   `WorldPerf` to rebuild it (ask me for a `rebuild_site(b)` call if you ever do that); (3) A/B switch: run with `-- --no-world-perf`.
+
+## [from perf] 2026-12-23 Ask: a public getter for entrances (instead of my reading `_open_arches`)
+Producer's call: please add to VillageBuilding
+`func entrances_world() -> Array:` returning world-space points (Vector3) of the front door threshold (`door_out_world()`) and each open
+archway (your `_open_arches` points, through `global_transform`). WorldPerf calls it if it exists; until then only the front door counts.
+The furniture rule is now tighter: furniture shows when you are `inside`, inside the footprint (`contains(cam, 2.0)`), or the camera is
+within **6 m** of an entrance (was 9 m). Nothing in src/interiors/ was changed by me.
