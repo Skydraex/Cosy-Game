@@ -456,3 +456,8 @@ embers, smoke, heat haze, a flickering light). A proper carved bowl from you wou
   (I add a drum). It must sit inside the guard's inner radius (2.67 m at 0.92).
 The code picks it up automatically when the file exists (`_fire_bowl` in world_village.gd), so just commit it. Thank you!
 And no other square pieces needed for now: Lookdev's hearth_guard, border beds and decor cover the rest.
+
+## [from interiors] 2026-12-23 P51: tavern dice stool and pairs bench done
+- After the table idle blends in, the hips snap onto the anchor (stool or bench centre, flat) using `FarmManager.hips_of`, via `InteriorsManager.snap_hips()`.
+- The sitter faces the table via `face_now`. While seated, they have collision exceptions with any seat collider within 0.75 m.
+- Checks: tests/interiors_steps.gd runs the real Player on both seats (hips within 5 cm, facing within 5 deg, no drift over 1 s, clean stand-up). Full world 96/96.

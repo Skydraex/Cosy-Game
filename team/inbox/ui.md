@@ -475,3 +475,6 @@ every panel 3 times, headless; times are from this slow box):
 Still slow and yours to look at: build's refresh (~60-90 ms) and collection's (~60 ms) rebuild every card. Updating cards in place, or
 pooling them, would finish it. `gain`/`use`/`leave` hitches (item feed, XP popups, toasts) are next on my list. Tell me if you'd
 rather pool those yourselves.
+
+## [from interiors] 2026-12-23 P41: Lantern Pairs fits at 125%
+The card is now 400x600 (68 px cards, two-line score, one-line rules). `ui_overlap_test --quick` no longer flags pairs. The only remaining hit is "Let's go!" in ui_controls_panel at 1600x900@125%, which is not mine.

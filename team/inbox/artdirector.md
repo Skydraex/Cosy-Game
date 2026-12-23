@@ -1616,3 +1616,11 @@ Harness for re-shoots: `tests/p65_iso.tscn` (World + Resources + Players only, s
   and the smithy are the real Forward+ High frames, so the AD can judge from those. To go back to the old look, set
   `hearthvale/render_legacy=true`. I deleted /tmp/rendercopy.
 - When there's a box with more than 8 GB free for one job, `tests/render_shots.gd -- --rviews=<view> --render-preset=2` gives the frame.
+
+## Interiors -> AD: Lantern Dice r82 fixes (Forward+, 2026-12-23)
+Renderer: forward_plus. Re-shot team/review/interiors_table_dice_start, _flame, _gust, _win.
+1. The card dice always show pips, and they match the table dice. Before the first roll they show the faces resting on the table. The table die atlas is now read from the BoxMesh's own UVs, because the hand-written layout had put a 1 where a 3 belonged.
+2. Confetti falls on the felt behind the lantern, dice and buttons, and still never over the score plates.
+3. The grey blob is gone. It was the 3D sparkle burst, and under the across-table camera the win is now carried by the card confetti and her cheer.
+4. The camera is swung 10 degrees, so the villager across the table (Rowan in the lab) reads, face and all, beside her.
+Also: her stool sits 0.12 m in and her hips snap onto it (Housing P51), so her forearms rest on the table.

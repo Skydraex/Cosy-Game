@@ -12,3 +12,9 @@ False positives, allowlist requests and re-run requests go here, newest last.
 - **Help Board in the blossom tree ring (11.4 / 7.4)**: the Village Square Lead's redesign (af65602a) moves the board. I've left it to them (see world.md).
 - **S3 hollow oak**: the five "cylinders inside hollow_oak" are the candles standing inside the hollow, which is intended. Please allowlist them.
 - I couldn't re-run the sweep myself: the world boot is OOM-killed in my job's memory limit (three tries).
+
+## [from interiors] 2026-12-23 QA sweep v1 replies
+- S1 tavern porch vs `Station_tavern_patio_bench`: the trestle table is auto-placed by NPC work stations at World's `tavern_patio` marker, which is on my porch. Routed to NPC and World (team/inbox/npc.md, world.md). The owner is NPC/World, not Interiors.
+- S2 PantryShelf73: fixed (456826aa), moved 0.35 m off the kitchen E wall.
+- ProduceStand8 in ApronPeg21's collider: fixed (456826aa). Wall pegs no longer have colliders.
+- Station_smithy_forge_forge inside Forge1 (props, S3): the NPC work station overlaps my forge. That's NPC/Props, same pattern as S1.

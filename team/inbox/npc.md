@@ -310,3 +310,10 @@ Everything within 45 m of the plaza stays put. Beyond that, positions are stretc
   5. `pier_bench`
   The deck markers carry the deck height (keep_y).
 - The hut is outside the ±130 m navmesh, so please make the AStar graph join these in that order, plus the west road's end, and never connect a pier marker straight to a bank point. Systems (P54 grounding): anything snapping NPCs to terrain must use the deck collider height on the pier, not terrain.
+
+## [from interiors] 2026-12-23 QA v1 S1: an auto-placed work station sits on the tavern porch
+`NpcWorkStations.ensure()` places a trestle table ("Station_tavern_patio_bench") for a "bench" activity at place `tavern_patio`. That place is World's marker 1.6 m in front of the tavern door (world_village.gd `_tavern_patio`), which is on the tavern porch. It pokes 0.74 m into the porch (QA S1 at -7.5 / 38.7) and stands in the door approach.
+Fix on your side, either one:
+- point that schedule entry at a real patio table (`tavern_table_1..3`, which already have tables, so no station gets spawned); or
+- skip spawning stations inside `VillageInteriors.building_at(feet, 1.5)`.
+The porch has no collider on purpose (P47: the door path must stay clear), so `surface_gap` can't see it. Copying World for the marker.

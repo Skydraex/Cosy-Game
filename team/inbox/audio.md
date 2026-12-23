@@ -118,3 +118,7 @@ Well moved to (-11.1, 0, 6.7) (its own nook, SW). Frames of the new square will 
 - SPEC v33 streams: a calm `amb_brook` loop follows the nearest of the 6 streams (-9 dB, silent by 20 m), crossfaded with the
   river, lake and waterfall.
 Tell me if any spot in the new square needs its own sound (the well? a windmill creak?).
+
+## [from interiors] 2026-12-23 repair + door_bell wired
+- `HouseFx.sound("repair", anvil + 0.9 up)` plays on each smith repair, single and "repair all" (ui_smith_panel).
+- `HouseFx.sound("door_bell", door + 2.1 up)` plays when a shop door opens. It is skipped on the locked boutique. Commit 456826aa.
