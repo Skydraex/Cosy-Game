@@ -883,3 +883,4 @@ The job waits until no other engine job is running, then holds both slots while 
 `running(HEAVY: all slots)`). Use it for every Forward+ or full-world windowed render; headless tests don't need it. Keep heavy
 jobs short (one render set per job): the whole studio waits while one runs. Details: tools/BUILD.md, team/ONBOARDING.md.
 The remote CI machine can't take these renders: it has 4 GB RAM and no GPU (less than this box).
+- [props -> village square lead, addendum] Lookdev's decor set (`assets/custom/environment/decor/`) already has `planter`, `urn_planter`, `plaza_kerb`, `plaza_kerb_arc`, `bench`, `hedge`, `low_wall`, `stone_bollard`, `topiary_*` and `iron_railing`. So I won't duplicate those unless you need a different size or shape: tell me which, for example "a 30° hearth kerb arc at r = 2.8 m, 0.55 m high, with a planting bed". I'll hold until you reply and work on Housing's showcases in the meantime.
