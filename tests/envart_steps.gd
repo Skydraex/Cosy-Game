@@ -24,6 +24,9 @@ static func _set_files(set_name: String) -> Array:
 		"hero_props":
 			for f in ["buildings/home_gate.glb", "rocks/cliff_b.glb", "rocks/boulder_l.glb", "decor/stone_steps.glb", "decor/fountain_grand.glb"]:
 				out.append(ENV + f)
+		"hero_v021":
+			for f in ["trees/birch.glb", "trees/blossom_tree.glb", "trees/scenery_blossom.glb"]:
+				out.append(ENV + f)
 		"hero_bld":
 			for s in ["bakery", "florist", "library", "tavern"]:
 				out.append(ENV + "buildings/%s.glb" % s)
@@ -274,14 +277,24 @@ static func _hero_shots(tree: SceneTree, stage: Node3D, files: Array, raw: bool)
 		if only == "" and RenderingServer.get_current_rendering_method() == "forward_plus":
 			only = "far"      # software Vulkan is slow: one view per model unless asked
 		# 1.86 m player-height figure beside every hero model
-		var fig := MeshInstance3D.new()
-		var cap := CapsuleMesh.new()
-		cap.radius = 0.24
-		cap.height = 1.86
-		fig.mesh = cap
-		fig.material_override = Lookdev.toon_material(Color("#E9C9A8"))
-		fig.position = Vector3(a.position.x - 0.8, 0.93, a.position.z - 1.2)
-		n.add_child(fig)
+		var figpos := Vector3(a.position.x - 0.8, 0.0, a.position.z - 1.2)
+		if OS.get_environment("ENVART_PLAYER") == "1":
+			# the real player model (default appearance), facing the camera
+			var cm := CharacterModel.new()
+			cm.secondary_motion = false
+			n.add_child(cm)
+			cm.set_appearance(CharacterModel.default_appearance())
+			cm.position = figpos
+			cm.rotation.y = PI
+		else:
+			var fig := MeshInstance3D.new()
+			var cap := CapsuleMesh.new()
+			cap.radius = 0.24
+			cap.height = 1.86
+			fig.mesh = cap
+			fig.material_override = Lookdev.toon_material(Color("#E9C9A8"))
+			fig.position = figpos + Vector3(0, 0.93, 0)
+			n.add_child(fig)
 		for v in views:
 			if only != "" and not (v in only.split(",")):
 				continue

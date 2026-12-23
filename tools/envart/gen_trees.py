@@ -410,20 +410,41 @@ def starwood():
 
 
 # ---------------------------------------------------------------------------------- decorative
+def blossom_crown(a, top, clusters, seed, puff_n=6, tones=((1.0, 0.86, 0.92), (1.04, 0.95, 0.98), (0.92, 0.72, 0.82)),
+                  bark="bark_dark", bough_r=0.16):
+    """Cherry-blossom crown as separate clustered clumps (AD 2026-12-23: no big flat pink plates). A bough runs from the top of
+    the trunk to each cluster; each cluster is a few small puffs of small blossom cards around a small dark-pink core, in one
+    of three tones (soft pink, near-white, deep rose). Clusters are spaced so the sky shows between them."""
+    rnd = random.Random(seed)
+    for k, (c, r) in enumerate(clusters):
+        c = Vector(c)
+        mid = top.lerp(c, 0.55) + Vector((rnd.uniform(-0.3, 0.3), rnd.uniform(-0.3, 0.3), 0.25))
+        add_branch(a, bark, top, mid, bough_r, bough_r * 0.6, bend=(0, 0, 0.2), seed=seed + k)
+        add_branch(a, bark, mid, c - Vector((0, 0, r * 0.35)), bough_r * 0.6, 0.04, bend=(0, 0, 0.25), seed=seed + 40 + k, sides=6)
+        tone = tones[k % len(tones)]
+        add_canopy(a, tuple(c), (r * 1.15, r * 1.15, r * 0.8), ["leaf_blossom"], n=puff_n, blob_r=(0.38, 0.52), seed=seed + 100 + k,
+                   shell=0.55, sub=1, core=0.34, inner=0.0, density=3.0, card_scale=0.78, base_tint=tone, min_cards=14)
+
+
 def blossom():
     a = Asset("blossom_tree", 61)
     pts = spine(2.8, (0.4, 0.0), 8, 0.12, seed=21)
     rad = trunk_radii(8, 0.32, 0.2, 0.5, 4)
     bark_set(a, pts, rad, "bark_dark")
     add_roots(a, "bark_dark", 0.32, 5, 0.8, 61, rr=0.45, height=0.5)
-    top = pts[-1]
-    for k in range(4):
-        ang = 2 * math.pi * k / 4 + 0.2
-        p1 = Vector((math.cos(ang) * 2.0 + 0.4, math.sin(ang) * 1.8, 4.2))
-        add_branch(a, "bark_dark", top - Vector((0, 0, 0.2)), p1, 0.16, 0.05, bend=(0, 0, 0.3), seed=k + 90)
-    add_canopy(a, (0.4, 0.0, 4.6), (3.0, 2.8, 1.8), ["leaf_blossom", "petal_white"], n=24, blob_r=(0.42, 0.62), seed=91,
-               weights=[0.85, 0.15])
-    a.set_proxy("Canopy", (Vector((0.4, 0.0, 4.5)), Vector((3.3, 3.1, 2.1)), 0.85))
+    top = pts[-1] - Vector((0, 0, 0.2))
+    rnd = random.Random(62)
+    clusters = []
+    for k in range(9):                                         # an open, layered crown: low wide skirt + a higher middle
+        ang = 2 * math.pi * k / 7 + rnd.uniform(-0.25, 0.25)
+        if k < 7:
+            rr, z, r = rnd.uniform(1.8, 2.5), rnd.uniform(3.9, 4.8), rnd.uniform(0.85, 1.1)
+        else:
+            rr, z, r = rnd.uniform(0.4, 0.9), rnd.uniform(5.2, 5.7), rnd.uniform(0.9, 1.05)
+        clusters.append(((0.4 + math.cos(ang) * rr, math.sin(ang) * rr * 0.92, z), r))
+    blossom_crown(a, top, clusters, 91, puff_n=8)
+    # a few fallen-petal flecks are World's job (ground decal); keep the tree itself clean
+    a.set_proxy("Canopy", (Vector((0.4, 0.0, 4.6)), Vector((3.3, 3.1, 2.1)), 0.6))
     a.export("trees")
 
 
@@ -534,12 +555,34 @@ def scenery(name, seed, leaf, height=7.0, crown=(5.5, 5.2, 4.3), n=14, lean_=(0.
     a.export("trees")
 
 
+def scenery_blossom():
+    """Landmark blossom (~13 m): thick rooted trunk + the clustered crown, bigger clusters, fewer puffs per cluster (budget)."""
+    a = Asset("scenery_blossom", 306)
+    pts = spine(6.0, (-0.3, -0.2), 7, 0.22, seed=306)
+    r0 = 0.5 + 6.0 * 0.06
+    a.add(tube(pts, trunk_radii(7, r0, r0 * 0.62, 0.6, 4), sides=10, uv=True), "bark_dark")
+    add_roots(a, "bark_dark", r0, 6, r0 * 2.0, 306, rr=0.5, height=r0 * 1.3)
+    top = pts[-1]
+    rnd = random.Random(307)
+    clusters = []
+    for k in range(11):
+        ang = 2 * math.pi * k / 8 + rnd.uniform(-0.25, 0.25)
+        if k < 8:
+            rr, z, r = rnd.uniform(3.0, 4.2), 6.0 + rnd.uniform(0.8, 2.4), rnd.uniform(1.5, 1.9)
+        else:
+            rr, z, r = rnd.uniform(0.5, 1.8), 6.0 + rnd.uniform(3.4, 4.6), rnd.uniform(1.5, 1.8)
+        clusters.append(((top.x + math.cos(ang) * rr, top.y + math.sin(ang) * rr, z), r))
+    blossom_crown(a, top, clusters, 306, puff_n=5, bough_r=0.32)
+    a.set_proxy("Canopy", (Vector((top.x, top.y, 8.5)), Vector((5.5, 5.5, 3.5)), 0.6))
+    a.export("trees")
+
+
 def scenery_all():
     scenery("scenery_broadleaf_a", 301, "leaf_oak", 7.0, (5.6, 5.3, 4.4), n=14)                                   # ~16 m
     scenery("scenery_broadleaf_b", 302, "leaf_generic", 9.5, (4.6, 4.4, 5.2), n=14, lean_=(-0.4, 0.2), tint=(0.95, 1.0, 0.85))  # ~19 m
     scenery("scenery_broadleaf_c", 304, "leaf_birch", 6.5, (4.8, 4.6, 3.9), n=12, lean_=(0.4, -0.2), bark="bark_birch")  # ~14 m
     scenery("scenery_autumn", 303, "leaf_autumn", 7.5, (5.4, 5.1, 4.5), n=14, lean_=(0.2, -0.3), bark="bark_maple")      # ~16.5 m
-    scenery("scenery_blossom", 306, "leaf_blossom", 6.0, (5.0, 4.8, 3.6), n=12, lean_=(-0.3, -0.2), bark="bark_dark")    # ~13 m
+    scenery_blossom()                                                                                                    # ~13 m
     # tall narrow fir: 20 m x 6 m
     a = Asset("scenery_fir", 305)
     pts = spine(19.0, (0.15, 0.1), 6, 0.06, seed=45)
@@ -555,7 +598,7 @@ def scenery_all():
 # Trees are grown, not stretched: trunk, boughs and the dark core scale by K; leaf cards move out with the crown but only
 # grow by ~sqrt(K), and are doubled so the bigger crown stays covered (cards stay leaf-sized against the 1.86 m player).
 GROW = {"oak": 1.65, "birch": 1.42, "maple": 1.45, "elder": 1.6, "willow": 1.55, "starwood": 1.3, "blossom_tree": 1.35}
-_NO_DOUBLE = ("elder", "willow")
+_NO_DOUBLE = ("elder", "willow", "blossom_tree")
 _export0 = Asset.export
 
 
