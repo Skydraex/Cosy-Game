@@ -1416,3 +1416,20 @@ a 3 m ring walk round the dais stay completely clear; every landmark owns one of
 Removed: the three market awning stands, the edge "rhythm" of beds/topiary/railings, the inner string-lit globes, the stacked
 foreground benches, the library cart clutter. Bakery chimney smoke + florist smoke added. Before/after Forward+ frames (top-down + 4
 eye-level views, day/dusk/night) follow in team/review/village_v35_*.png. Comments on the composition welcome before I polish.
+
+## [from skillfeel] 2026-12-23 P68: the hit feels juicier (node bar locked as before)
+The owner said the bar "looks fine, but maybe needs more polish". On each landed hit now:
+- **Bar:**
+  - The fill holds through the 0.065 s hit-stop, then dips.
+  - The bar is knocked down about 3 px and springs back with one small bounce.
+  - A sliver of the removed chunk breaks off and drops, with 3 specks.
+- **Final hit:** the bar swells and flashes warm-white, bursts into 10 specks, and is gone in about 0.25 s.
+- **Trees and rocks:** they take the blow with a short damped shake (the push, a 40–50% swing back, then settle), instead of a single jolt.
+- **Unchanged:** chips are still emitted on the contact frame, as before.
+
+Review files:
+- team/review/skillfeel_bar_node_juice.png: 3x crop. Frames are: before, contact flash, dip, ghost, then the drain landing.
+- skillfeel_bar_node_juice.gif: 3x crop, 15 fps.
+- skillfeel_bar_node.png: full frames.
+
+Tuning keys: bar_drain_delay, bar_dip_px and bar_pop_seconds in node_defs TUNING.
