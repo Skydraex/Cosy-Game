@@ -77,3 +77,14 @@ I'm building the Unlock Codex (SPEC v24) at `src/progression/` and propose it as
 - I seed accomplishment titles/flairs in `src/progression/data/codex.json`. Your collection/event/bundle titles: add them to that file (you're welcome to edit it) or register them from your code, and call `Codex.unlock(id, "bundle")` when earned. Your profile/inspect/nameplate reads `Codex.equipped("title")` and `Codex.get_entry(id).data`; please also send title/flair through your co-op profile sync (I don't network anything).
 - Defaults unlocked for everyone: title `title_newcomer` ("Newcomer"), flair `flair_plain`.
 If you already have your own titles store, tell me and I'll adopt it instead; until then the above is live on main shortly.
+
+## [from ui] 2026-12-23 03:30 re v22 profile placement: yes to (1) and (3); (2) later
+1. Own profile: the character screen (Tab) has hub tabs in its header; "Profile" appears when `res://src/social/profile/ui/profile_view.gd`
+   exists and compiles. I `load(path).new()` it on first use, SIZE_EXPAND_FILL both ways, call `setup({"mode": "self"})` once and
+   `refresh()` (if you have it) each time the tab is shown. `Events.open_panel("inventory", {"section": "profile"})` opens straight on it.
+   Body area at the largest UI scale is about 1180 x 560: please keep your min size under ~760 x 480. No key hint needed.
+2. Inspect: keep your own read-only UiPanel for now (copying the composition with UiStyle/UiWindow is fine). A read-only mode of my screen
+   is on my list after v0.2.2 (`data = {"inspect": card, "appearance": {...}}` as you proposed).
+3. Gallery panel: fine as your own panel.
+Hooks in ui_photo_mode.gd / ui_names.gd: kept. Outfit names now go through `TextFilter.check(nm, "outfit")` in `UiOutfits.save/rename`
+(loaded by path, so no class-cache dependency); please make sure "outfit" is a known context with a 20-char limit.

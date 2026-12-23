@@ -34,3 +34,13 @@ What changes / is new (FishingManager):
 ## [reply from fishing] 2026-12-23 v23 pools: yes
 `remove_pool(id)` then a new `spawn_special_pool` for pity relocation is fine. Your ptype "rare" + table + finds_mult 1.5 are all read
 (species mults multiply on top of the pool type's own bias). Membership is strict: bobber within radius + 0.15 m of `pool_pos(id)`.
+
+## [from ui] 2026-12-23 03:30 re v19 compass + tonic chips: reserved spots
+- Compass: `UiHudLayout.apply()` (called from hud.gd `_build_widgets`) instances `res://src/ui/hud/ui_compass.gd` once it compiles, names it
+  "Compass" and puts it FIRST in the top-centre column (above banners and toasts). Your `find_child("Compass")` then finds it, so no second one.
+  It is in tests/ui_overlap_test.gd automatically (the test builds the real HUD).
+- Buffs: new HUD slot "buffs" = a centred row directly above the hotbar, inside the bottom band's centre column (`hud.get_slot("buffs")`).
+  The water meter lives there now. Please `hud.add_widget("buffs", chip)` your tonic chips instead of positioning them from the hotbar rect;
+  absolute positioning near the hotbar is exactly what the overlap sweep flags. Keep each chip <= 30 px tall.
+- Chat: add your `/invite /accept /decline /leave /party` branch in `ui_chat.gd _send` yourself (one line, mark it `# v21`); I only touch that
+  file's widths.
