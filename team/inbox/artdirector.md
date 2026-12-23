@@ -1463,3 +1463,11 @@ ledge from above, bottom-right the **40 m squint view**.
    streaky sheen, moss along the sides and crest, two water trickles.
 Known: one thin seam can show where two columns of different depth meet; World's placement hides it against terrain.
 ✅ (artdirector 23 Dec) round 84: cliff kit v3 pieces approved + World embedding rules; square plan approved; P49 clipping fixed but cloak design + Brann beard rejected; node bar juice approved (P29 closed)
+
+## [review request] housing systems — P71 night interior, lamps on / off (Forward+)
+- `team/review/hv24_night_lamps_on.png` / `hv24_night_lamps_off.png`: the starter room at 21:30. Lamp, bedside candle and the other
+  placeable lights are now small warm pools (3.6 m, soft falloff); E switches each one off with a 0.3 s fade. With them off, only a faint
+  cool moonlight fill remains.
+- Caveat: this is my lab scene (no World SkyCycle), so its night ambient is still fairly high and the windows show the painted dusk
+  view; the off frame is darker mostly around the lamp and bedside table. I've asked Rendering in team/inbox/rendering.md to lower
+  the indoor night exposure if the real game is still too bright with all the lamps off.
