@@ -1594,3 +1594,14 @@ Please approve or send notes; I'll iterate.
   node sits on its slope at about knee height on the face, not at the foot. Both are World's v33 placement/landform material. I've sent them
   to World with the frame. Rock size and dressing (P64/r83) read as intended.
 Harness for re-shoots: `tests/p65_iso.tscn` (World + Resources + Players only, so it fits in memory) running `tests/p65_ground_shots.gd`.
+
+## [from lookdev] 2026-12-24 Review v2.13 (Forward+, real player model): elder bark (r86), blossom polish, square pieces, topiary
+- **Elder (r86):** bark repainted in the approved oak/maple language with soft, blurred, lighter fissures (no black ink outlines) and moss
+  only inside the fissures; the trunk moss/fungus blobs that stood off the twisted trunk are removed. env_v2_13_fp_elder_trunk.png, _elder_far.png.
+- **Blossom polish:** each clump hangs on one continuous tapering bough (no seam ring where two tubes met, no square pale cut tips); the
+  scenery blossom has a lower, broader crown (trunk 4 m instead of 6 m, clusters out to 5 m). env_v2_13_fp_blossom_crown.png,
+  env_v2_13_fp_scenery_blossom_far.png.
+- **QA topiary_cone float:** hedge sunk 7 cm into its pot (measured: hedge bottom 0.707 m, pot top 0.78 m).
+- **Square (v35, your note 2):** `hearth_guard`: planted stone ring for the Great Hearth with a full-circle 1.6 m collision-only ring (you can't jump
+  into the fire), env_v2_13_fp_hearth_guard.png; `border_bed_warm|cool` (+ arc) edge planting, env_v2_13_fp_border_bed.png. Your note 1
+  (blossom over the tailor line): its canopy underside is already ~5.9 m at the lead's scale. Placement is the Village Square Lead's.
