@@ -152,7 +152,7 @@ func _draw() -> void:
 			var edge := 1.0 - clampf((absf(dd) - half * 0.55) / (half * 0.45), 0.0, 1.0)
 			var ib := int(round(b)) % 360
 			if CARD.has(ib):
-				_text(CARD[ib], Vector2(x, BAR_H * 0.5), 17, Color(UiStyle.BERRY_DARK if ib == 0 else UiStyle.INK, edge))
+				_text(CARD[ib], Vector2(x, BAR_H * 0.5), 17, Color(UiStyle.GOLD_DARK if ib == 0 else UiStyle.INK, edge))
 			elif INTER.has(ib):
 				_text(INTER[ib], Vector2(x, BAR_H * 0.5), 12, Color(UiStyle.INK_SOFT, 0.85 * edge))
 			else:

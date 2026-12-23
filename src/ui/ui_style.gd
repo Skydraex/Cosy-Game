@@ -188,9 +188,9 @@ static func window_box() -> StyleBoxFlat:
 
 ## HUD widget background (AD r76): cream, 1 px warm-brown border and a deeper soft shadow, so cards hold up over
 ## bright grass and sky. HUD cards only; panels inside windows keep the lighter LINE hairline.
-const HUD_BORDER := Color("9c7350")
+const HUD_BORDER := Color("b9824a")   # AD r76: warm brown at 60 %
 static func hud_box(alpha: float = 0.93, radius: int = R_MD) -> StyleBoxFlat:
-	var s := box(Color(CREAM, maxf(alpha, 0.9)), radius, Color(HUD_BORDER, 0.85 * alpha), 1, 0, SP_2)
+	var s := box(Color(CREAM, maxf(alpha, 0.9)), radius, Color(HUD_BORDER, 0.6), 1, 0, SP_2)
 	s.shadow_color = Color(0.12, 0.07, 0.03, 0.30 * alpha)
 	s.shadow_size = 6
 	s.shadow_offset = Vector2(0, 2)

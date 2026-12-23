@@ -24,11 +24,19 @@ func _init() -> void:
 func _build() -> void:
 	var cols := UiStyle.hbox(UiStyle.SP_4)
 	cols.name = "Columns"
-	win.body.add_child(cols)
+	cols.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	# never taller than the screen at the largest UI scale (P41): the whole body scrolls if a long bio needs it
+	var outer := ScrollContainer.new()
+	outer.name = "BodyScroll"
+	outer.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	outer.custom_minimum_size.y = minf(get_viewport_rect().size.y - 180.0, 560.0)
+	outer.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	win.body.add_child(outer)
+	outer.add_child(cols)
 	# left: skills
 	var sk := _card()
 	sk.name = "Skills"
-	sk.custom_minimum_size.x = 280
+	sk.custom_minimum_size.x = 250
 	cols.add_child(sk)
 	var sv := UiStyle.vbox(UiStyle.SP_2)
 	sk.add_child(sv)
@@ -54,7 +62,7 @@ func _build() -> void:
 	# centre: plate + preview
 	var c := UiStyle.vbox(UiStyle.SP_2)
 	c.name = "Centre"
-	c.custom_minimum_size.x = 280
+	c.custom_minimum_size.x = 250
 	cols.add_child(c)
 	_plate_holder = UiStyle.vbox(0)
 	c.add_child(_plate_holder)
@@ -73,7 +81,7 @@ func _build() -> void:
 			# scrolls instead of making the window taller than a 1280x720 (UI scale 125 %) screen (P41)
 			var scr := ScrollContainer.new()
 			scr.name = "ProfileScroll"
-			scr.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+			scr.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO   # its own min width must not widen the window
 			scr.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			scr.custom_minimum_size = Vector2(420, 0)
 			cols.add_child(scr)
