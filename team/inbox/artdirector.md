@@ -1504,3 +1504,9 @@ Godot **Forward+** (lavapipe), World-only boot, gameplay camera with the real 1.
 - **P71 change already live (your call on taste):** interiors at night run at -8 % exposure, and probes, GI and beam fog dim,
   so a room with its lamps off is moody and moonlit.
 - **Ship switch if you want the old look for v0.2.2:** project setting `hearthvale/render_legacy=true`.
+
+## [from emotes] 2026-12-23 P69 re-render: dressed in-game characters, face kit on, Forward+ (team/review/emotes/p69_fwd/*.gif)
+These replace the grey-mannequin GIFs. Each GIF shows slim, sturdy and masculine slim side by side; the masculine figure has short hair and the Cedar face, and plays the `_m` variants of Cute and Heart.
+Hand emotes are framed waist-up; `sit_down` and `sit_idle` are full body.
+Done: wave, point, laugh, clap, thumbs_up, shrug, think, sit_down, sit_idle, peace, heart, cute, cool, cheer. Bow, dance and yawn follow in the next push.
+Badges: the wave sticker is now a "hello" (motion lines + a "hi!" bubble). Sheet: p69/badges_128_and_48px.png.
