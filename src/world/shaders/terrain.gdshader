@@ -68,6 +68,25 @@ void fragment() {
 		col = tint * (0.93 + 0.12 * hv_vnoise(p * 2.7));
 	}
 
+	// P72: far grass must still read as grass (the painted texture mips to a flat average past ~25 m, and the 3D tufts
+	// are gone past ~85 m). Tuft-scale mottling, clump-scale patches, blade-tip sheen at grazing angles and a bumpy normal
+	// fade in with distance, so the ground keeps a grassy texture all the way to the horizon.
+	float cdist = distance(CAMERA_POSITION_WORLD, wpos);
+	float far_g = smoothstep(22.0, 60.0, cdist);
+	if (far_g > 0.001) {
+		float tuft = hv_vnoise(p * 1.6) * 0.6 + hv_vnoise(p * 4.1) * 0.4;          // ~0.25-0.6 m tufts with dark gaps
+		float clump = hv_fbm(p * 0.18);                                            // 5-10 m clumps (taller/shorter grass)
+		vec3 mott = col * (0.8 + 0.34 * tuft) * (0.9 + 0.2 * clump);
+		vec3 V = normalize(CAMERA_POSITION_WORLD - wpos);
+		float graze = pow(1.0 - clamp(V.y, 0.0, 1.0), 3.0);                        // low view angle: you see blade sides/tips
+		vec3 tips = col * vec3(1.1, 1.17, 0.9) + vec3(0.015, 0.035, 0.0);
+		mott = mix(mott, tips * (0.92 + 0.16 * clump), graze * (0.35 + 0.3 * clump));
+		col = mix(col, mott, far_g);
+		vec2 tg = vec2(hv_vnoise(p * 1.6 + vec2(0.37, 0.0)) - hv_vnoise(p * 1.6 - vec2(0.37, 0.0)),
+			hv_vnoise(p * 1.6 + vec2(0.0, 0.37)) - hv_vnoise(p * 1.6 - vec2(0.0, 0.37)));
+		nmap = mix(nmap, normalize(vec3(-tg.x * 1.8, -tg.y * 1.8, 1.0)) * 0.5 + 0.5, far_g * 0.6);
+	}
+
 	// quarry dust
 	vec3 dust = mix(vec3(0.66, 0.58, 0.47), vec3(0.58, 0.53, 0.47), n1);
 	if (use_textures) dust *= 0.75 + 0.5 * dot(tex2(path_tex, p / 2.0, nbig), vec3(0.33));

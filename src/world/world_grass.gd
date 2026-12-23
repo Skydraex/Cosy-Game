@@ -7,8 +7,8 @@ extends Node3D
 const GRASS_SHADER := preload("res://src/world/shaders/grass.gdshader")
 const TILE := 16.0
 const PER_M2 := 26.0       # v0.2.3 (AD r77): fine blades, ~2x denser than v0.2.2 (3x the blades per m2)
-const FADE_START := 18.0
-const FADE_LEN := 5.0
+const FADE_START := 15.0     # P72: wide fade band (15-27 m), density thins and blades shorten through it
+const FADE_LEN := 12.0
 const DROP := 52.0
 
 var sc                              # WorldScenery

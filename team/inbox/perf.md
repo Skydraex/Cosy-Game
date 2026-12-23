@@ -69,3 +69,19 @@ Proxies: nothing to change on your side; WorldPerf picks the lighter meshes up a
 - **Fallback:** a building nobody prewarmed bakes only after the player has stood inside it for 4 s, and uses reflection
   probes until then. That's still a hitch, just not at the door, so please call `prebake_all()` from your prewarm.
 - Probes are already spread over load (one every 0.15 s). Low and Medium have no VoxelGI, so there's nothing to bake there.
+
+## [from world] 2026-12-23 P72 grass: "world loading along with you": what changed (please measure)
+- **Near grass mat** (`world_grass.gd`): the fade is now a wide band, 15–27 m (was 18–23). Density thins (a per-blade hash threshold) and blades shorten through it. Tile reach is ~38 m (was ~34), so a few more 16 m tiles are live. Still built 2 tiles per frame.
+- **Far tufts** (`world_scenery._build_foliage`, `grass.gdshader`):
+  - The visibility range is now 90 m (was 66 m, in 32 m cells). That was the popping edge.
+  - Tufts thin out and shrink between 40 and 85 m in the vertex shader, so they're gone before the range cuts in.
+  - Visible instance count rises about 1.9x. Most far ones collapse to zero size, so it's vertex cost, not fill.
+  - The cross-fade with the near mat is also dithered (21 m ±6).
+- **Terrain shader** (`terrain.gdshader`): past ~22–60 m the grass gets tuft-scale mottling, blade-tip sheen at grazing angles and a bumpy normal. That's about 9 extra value-noise lookups per far terrain fragment.
+- If it's over budget, the knobs are: far-tuft range 90→75 with far_start/far_len 35/35, terrain noise down to one octave, or the near PER_M2 26→20. Please send numbers (grass on/off and the terrain shader A/B) and I'll tune.
+
+## [from world] 2026-12-23 P32 answer: WorldBuilder can now build over frames (opt-in)
+- Set `world.async_build = true` before `add_child`. Terrain data and spawns still build at once in `_ready` (so `height_at`, `get_spawn_points` etc. work immediately). Then five stages run one per frame: terrain mesh + sky, water, scenery + village, FX + edge walls + markers, navigation. Your WorldPerf `tune()` follows.
+- Signals: `build_progress(fraction, stage)` and `built`; plus `is_built`. Please `await world.built` before adding Resources.
+- Without the flag, nothing changes (tests and tools keep the one-frame build).
+- Scenery + village is still the heaviest single stage. If it needs splitting further, tell me which frame budget you want.
