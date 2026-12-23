@@ -35,10 +35,15 @@ static func dock_side(p: UiPanel, width: float) -> void:
 	p.win.card.add_theme_stylebox_override("panel", felt_box())   # UiWindow draws its background on .card
 
 ## Round portrait medallion: the villager's portrait colour with their initial (the player gets a lantern).
-static func draw_medallion(ci: CanvasItem, c: Vector2, r: float, col: Color, initial: String, active: bool) -> void:
+static func draw_medallion(ci: CanvasItem, c: Vector2, r: float, col: Color, initial: String, active: bool, face: Texture2D = null) -> void:
 	if active: ci.draw_circle(c, r + 5.0, Color(EMBER, 0.55))
 	ci.draw_circle(c, r + 2.5, WALNUT)
 	ci.draw_circle(c, r, col)
+	if face:     # rendered face portrait (TablePortraits), already cut to a circle
+		ci.draw_circle(c, r, col.lightened(0.45))
+		ci.draw_texture_rect(face, Rect2(c - Vector2(r, r), Vector2(r, r) * 2.0), false)
+		ci.draw_arc(c, r, 0.0, TAU, 32, BRASS if active else WALNUT_LIGHT, 2.0, true)
+		return
 	ci.draw_circle(c + Vector2(-r * 0.3, -r * 0.35), r * 0.45, Color(1, 1, 1, 0.18))
 	if initial == "":
 		draw_lantern(ci, c, r * 1.3, 0.9, Color("ffcf6a"))
@@ -46,42 +51,136 @@ static func draw_medallion(ci: CanvasItem, c: Vector2, r: float, col: Color, ini
 		var f := UiStyle.font("bold")
 		ci.draw_string(f, c + Vector2(-r, r * 0.38), initial, HORIZONTAL_ALIGNMENT_CENTER, r * 2.0, int(r * 1.1), CREAM)
 
-## Hanging brass lantern whose flame grows with `level` 0..1 (the pot); `gust` 0..1 blows it sideways and dims it.
-static func draw_lantern_flame(ci: CanvasItem, c: Vector2, h: float, level: float, gust: float, t: float) -> void:
-	var w := h * 0.62
-	# hook + cap
-	ci.draw_line(c + Vector2(0, -h * 0.62), c + Vector2(0, -h * 0.5), WALNUT, 4.0)
-	ci.draw_arc(c + Vector2(0, -h * 0.66), h * 0.06, 0.0, TAU, 12, BRASS, 3.0)
-	var cap := PackedVector2Array([c + Vector2(-w * 0.5, -h * 0.38), c + Vector2(w * 0.5, -h * 0.38), c + Vector2(w * 0.22, -h * 0.5), c + Vector2(-w * 0.22, -h * 0.5)])
-	ci.draw_colored_polygon(cap, BRASS.darkened(0.15))
-	# glass + warm glow inside
-	var glass := Rect2(c + Vector2(-w * 0.42, -h * 0.38), Vector2(w * 0.84, h * 0.7))
-	var glow := clampf(level, 0.0, 1.0) * (1.0 - gust * 0.8)
-	ci.draw_rect(glass, Color(0.13, 0.1, 0.09))
-	if glow > 0.0:
-		ci.draw_circle(glass.get_center() + Vector2(0, h * 0.1), w * (0.25 + 0.4 * glow), Color(1.0, 0.6, 0.2, 0.28 * glow))
-	# the flame: three nested teardrops, height follows the pot
-	if level > 0.01 and gust < 0.95:
-		var base := Vector2(c.x + gust * w * 0.25, glass.end.y - h * 0.06)
-		var fh := h * (0.12 + 0.48 * clampf(level, 0.0, 1.0)) * (1.0 + 0.06 * sin(t * 13.0) + 0.04 * sin(t * 21.0 + 1.3))
-		var cols := [Color(1.0, 0.36, 0.08, 0.9), Color(1.0, 0.64, 0.16, 0.95), Color(1.0, 0.92, 0.58, 1.0)]
+## The pot lantern (AD r77: "the heart of the game"). A brass hanging lantern with amber glass, a wick and a pilot ember.
+## level 0..1: the flame grows with every point in the pot. bump 0..1: a flare right after points are added.
+## puff 0..1 (1 = just blown): the flame is snuffed sideways, smoke curls up, then the pilot ember relights.
+static func draw_pot_lantern(ci: CanvasItem, c: Vector2, h: float, level: float, puff: float, bump: float, t: float) -> void:
+	level = clampf(level, 0.0, 1.0)
+	puff = clampf(puff, 0.0, 1.0)
+	var w := h * 0.56
+	# puff phases (1 -> 0): 1..0.62 the flame bends and shrinks away, 0.62..0.25 dark with smoke, 0.25..0 the pilot relights
+	var lit := level
+	var lean := 0.0
+	var pilot := 1.0
+	if puff > 0.0:
+		var sn := clampf((puff - 0.62) / 0.38, 0.0, 1.0)
+		lit = level * sn
+		lean = 1.0 - sn
+		pilot = 0.0 if puff >= 0.25 else 1.0 - puff / 0.25
+	var glow := clampf(0.12 * pilot + lit * 0.88 + bump * 0.2, 0.0, 1.2)
+	var glass := Rect2(c + Vector2(-w * 0.4, -h * 0.3), Vector2(w * 0.8, h * 0.52))
+	var core := glass.get_center() + Vector2(0, glass.size.y * 0.18)
+	# halo on the felt behind the lantern
+	for k in 5:
+		var rr := w * (0.55 + 0.28 * k) * (0.7 + 0.6 * glow)
+		ci.draw_circle(core, rr, Color(1.0, 0.66, 0.25, 0.07 * glow * (1.0 - k * 0.16)))
+	# chain and hanging ring
+	for k in 3:
+		ci.draw_arc(c + Vector2(0, -h * (0.62 + k * 0.05)), h * 0.022, 0.0, TAU, 10, BRASS.darkened(0.2), 2.0)
+	ci.draw_arc(c + Vector2(0, -h * 0.53), h * 0.05, PI, TAU, 14, BRASS, 3.5)
+	# domed crown with a finial and a vented band
+	var dome := PackedVector2Array()
+	for k in 19:
+		var a := PI + PI * float(k) / 18.0
+		dome.append(c + Vector2(cos(a) * w * 0.38, -h * 0.4 + sin(a) * h * 0.11))
+	ci.draw_colored_polygon(dome, BRASS.darkened(0.1))
+	ci.draw_colored_polygon(PackedVector2Array([c + Vector2(-w * 0.2, -h * 0.47), c + Vector2(w * 0.05, -h * 0.5), c + Vector2(-w * 0.05, -h * 0.43)]), Color(1, 0.95, 0.75, 0.35))
+	ci.draw_circle(c + Vector2(0, -h * 0.515), h * 0.025, BRASS.lightened(0.15))
+	var band := Rect2(c + Vector2(-w * 0.46, -h * 0.4), Vector2(w * 0.92, h * 0.1))
+	ci.draw_rect(band, BRASS.darkened(0.25))
+	for k in 5:
+		var vx := band.position.x + band.size.x * (0.14 + 0.18 * k)
+		ci.draw_rect(Rect2(Vector2(vx - w * 0.03, band.position.y + h * 0.025), Vector2(w * 0.06, h * 0.05)), Color(0.18, 0.1, 0.06))
+		ci.draw_rect(Rect2(Vector2(vx - w * 0.03, band.position.y + h * 0.025), Vector2(w * 0.06, h * 0.05)), Color(1.0, 0.6, 0.2, 0.55 * glow))
+	# the glass: smoky amber when cold, honey gold when lit (never an empty black box)
+	ci.draw_rect(glass, Color(0.24, 0.15, 0.09))
+	ci.draw_rect(glass, Color(0.95, 0.62, 0.3, 0.16 + 0.42 * glow))
+	for k in 4:
+		var gr := glass.size.x * (0.2 + 0.16 * k) * (0.6 + 0.6 * glow)
+		ci.draw_circle(core, gr, Color(1.0, 0.78, 0.4, 0.1 * glow))
+	# wick cup + wick + pilot ember
+	var base := Vector2(c.x, glass.end.y - h * 0.05)
+	ci.draw_rect(Rect2(base + Vector2(-w * 0.12, 0), Vector2(w * 0.24, h * 0.05)), BRASS.darkened(0.3))
+	ci.draw_line(base, base + Vector2(0, -h * 0.03), Color(0.12, 0.08, 0.06), 3.0)
+	ci.draw_circle(base + Vector2(0, -h * 0.035), h * 0.014 * (1.0 + 0.2 * sin(t * 9.0)), Color(1.0, 0.55, 0.18, 0.9 * clampf(pilot, 0.0, 1.0)))
+	# the flame: three nested teardrops; height and width follow the pot, flares on each new point, bends away on a gust
+	if lit > 0.01:
+		var fbase := base + Vector2(0, -h * 0.03)
+		var fh := glass.size.y * (0.18 + 0.66 * lit) * (1.0 + 0.18 * bump) * (1.0 + 0.06 * sin(t * 13.0) + 0.04 * sin(t * 21.0 + 1.3))
+		var cols := [Color(1.0, 0.36, 0.08, 0.92), Color(1.0, 0.64, 0.16, 0.96), Color(1.0, 0.94, 0.62, 1.0)]
 		for li in 3:
 			var hh := fh * (1.0 - li * 0.26)
-			var ww := (w * 0.36) * (1.0 - li * 0.3) * (0.7 + 0.3 * level)
+			var ww := (w * 0.34) * (1.0 - li * 0.3) * (0.62 + 0.38 * lit) * (1.0 + 0.25 * bump)
 			var pts := PackedVector2Array()
 			for k in 17:
 				var a := float(k) / 16.0
 				var half := ww * 0.5 * sin(PI * (1.0 - a * 0.92)) * (1.0 - a * 0.35)
-				pts.append(base + Vector2(-half + (sin(t * 6.0 + a * 4.0) * 2.0 + gust * 14.0) * a, -hh * a))
+				pts.append(fbase + Vector2(-half + (sin(t * 6.0 + a * 4.0) * 2.0 + lean * w * 0.5) * a, -hh * a))
 			for k in range(16, -1, -1):
 				var a2 := float(k) / 16.0
 				var half2 := ww * 0.5 * sin(PI * (1.0 - a2 * 0.92)) * (1.0 - a2 * 0.35)
-				pts.append(base + Vector2(half2 + (sin(t * 6.0 + a2 * 4.0) * 2.0 + gust * 14.0) * a2, -hh * a2))
+				pts.append(fbase + Vector2(half2 + (sin(t * 6.0 + a2 * 4.0) * 2.0 + lean * w * 0.5) * a2, -hh * a2))
 			ci.draw_colored_polygon(pts, cols[li])
+		# embers lifting off a big flame
+		if lit > 0.45:
+			for k in 4:
+				var ph := fmod(t * 0.7 + k * 0.27, 1.0)
+				var ep := fbase + Vector2(sin(t * 2.0 + k * 1.9) * w * 0.12, -fh * (0.8 + ph * 0.5))
+				if glass.has_point(ep): ci.draw_circle(ep, 1.6 + lit, Color(1.0, 0.8, 0.4, (1.0 - ph) * (lit - 0.4)))
+	# smoke curling up after a gust
+	if puff > 0.0:
+		var sm := 1.0 - puff
+		for k in 4:
+			var ph := clampf(sm * 1.3 - k * 0.12, 0.0, 1.0)
+			if ph <= 0.0: continue
+			var sp := base + Vector2(sin(ph * 5.0 + k) * w * 0.14 + ph * w * 0.1, -ph * h * 0.66)
+			ci.draw_circle(sp, h * (0.05 + 0.08 * ph), Color(0.55, 0.5, 0.48, 0.3 * (1.0 - ph)))
+			ci.draw_circle(sp + Vector2(-h * 0.01, -h * 0.01), h * (0.035 + 0.06 * ph), Color(0.93, 0.91, 0.88, 0.62 * (1.0 - ph)))
+		if puff > 0.5:     # the snuff itself: a little grey burst at the wick
+			var bp := (puff - 0.5) / 0.5
+			ci.draw_circle(base + Vector2(w * 0.08, -h * 0.08), h * 0.09 * (1.4 - bp), Color(0.9, 0.88, 0.85, 0.55 * bp))
+	# panes, frame bars and highlights
+	ci.draw_rect(Rect2(glass.position + Vector2(glass.size.x * 0.1, glass.size.y * 0.06), Vector2(glass.size.x * 0.06, glass.size.y * 0.8)), Color(1, 1, 1, 0.16))
+	ci.draw_rect(Rect2(glass.position + Vector2(glass.size.x * 0.2, glass.size.y * 0.06), Vector2(glass.size.x * 0.025, glass.size.y * 0.55)), Color(1, 1, 1, 0.12))
 	ci.draw_rect(glass, BRASS, false, 3.0)
-	for x in [-0.14, 0.14]:
-		ci.draw_line(Vector2(glass.position.x + glass.size.x * (0.5 + x), glass.position.y), Vector2(glass.position.x + glass.size.x * (0.5 + x), glass.end.y), Color(BRASS, 0.5), 1.5)
-	ci.draw_rect(Rect2(c + Vector2(-w * 0.5, h * 0.32), Vector2(w, h * 0.08)), BRASS.darkened(0.15))
+	for x in [0.5]:
+		ci.draw_line(Vector2(glass.position.x + glass.size.x * x, glass.position.y), Vector2(glass.position.x + glass.size.x * x, glass.end.y), Color(BRASS.darkened(0.1), 0.65), 2.0)
+	# base: stepped brass foot
+	ci.draw_rect(Rect2(Vector2(glass.position.x - w * 0.06, glass.end.y), Vector2(glass.size.x + w * 0.12, h * 0.06)), BRASS.darkened(0.15))
+	ci.draw_colored_polygon(PackedVector2Array([Vector2(c.x - w * 0.5, glass.end.y + h * 0.13), Vector2(c.x + w * 0.5, glass.end.y + h * 0.13), Vector2(c.x + w * 0.38, glass.end.y + h * 0.06), Vector2(c.x - w * 0.38, glass.end.y + h * 0.06)]), BRASS.darkened(0.3))
+	ci.draw_line(Vector2(glass.position.x - w * 0.06, glass.end.y + 1), Vector2(glass.end.x + w * 0.06, glass.end.y + 1), Color(1, 0.95, 0.75, 0.4), 1.5)
+
+## Score bar (AD r77: replaces the lantern pips). `shown` = the animated score, `ghost` = what banking the pot would reach.
+static func draw_score_bar(ci: CanvasItem, r: Rect2, shown: float, ghost: float, target: float, col: Color, t: float) -> void:
+	var track := StyleBoxFlat.new()
+	track.bg_color = Color(WALNUT, 0.85)
+	track.set_corner_radius_all(int(r.size.y * 0.5))
+	track.border_color = Color(0, 0, 0, 0.25)
+	track.border_width_top = 2
+	ci.draw_style_box(track, r)
+	var inner := r.grow(-2.0)
+	if ghost > shown:
+		var gw := inner.size.x * clampf(ghost / target, 0.0, 1.0)
+		var gs := StyleBoxFlat.new()
+		gs.bg_color = Color(EMBER, 0.32 + 0.12 * sin(t * 5.0))
+		gs.set_corner_radius_all(int(inner.size.y * 0.5))
+		ci.draw_style_box(gs, Rect2(inner.position, Vector2(maxf(gw, inner.size.y), inner.size.y)))
+	var fw := inner.size.x * clampf(shown / target, 0.0, 1.0)
+	if fw > 0.5:
+		var fr := Rect2(inner.position, Vector2(maxf(fw, inner.size.y), inner.size.y))
+		var fs := StyleBoxFlat.new()
+		fs.bg_color = col
+		fs.set_corner_radius_all(int(inner.size.y * 0.5))
+		ci.draw_style_box(fs, fr)
+		var hl := StyleBoxFlat.new()
+		hl.bg_color = Color(1, 1, 1, 0.3)
+		hl.set_corner_radius_all(int(inner.size.y * 0.25))
+		ci.draw_style_box(hl, Rect2(fr.position + Vector2(inner.size.y * 0.35, 2), Vector2(maxf(fr.size.x - inner.size.y * 0.7, 0.0), inner.size.y * 0.28)))
+		ci.draw_circle(Vector2(fr.end.x - inner.size.y * 0.5, fr.get_center().y), inner.size.y * (0.75 + 0.1 * sin(t * 6.0)), Color(col.lightened(0.4), 0.35))
+	for k in range(1, int(target / 10.0)):
+		var x := inner.position.x + inner.size.x * (k * 10.0 / target)
+		ci.draw_line(Vector2(x, inner.position.y + 3), Vector2(x, inner.end.y - 3), Color(CREAM, 0.28), 1.0)
+	draw_lantern(ci, Vector2(r.end.x + r.size.y * 0.7, r.get_center().y), r.size.y * 1.2, 1.0 if shown >= target else 0.0, BRASS)
 
 static func felt_box() -> StyleBoxFlat:
 	var s := StyleBoxFlat.new()
@@ -107,13 +206,13 @@ static func plate_box(active: bool, accent: Color) -> StyleBoxFlat:
 	return s
 
 ## Big rounded wooden button with a coloured face (Roll = ember, Bank = brass).
-static func big_button(text: String, face: Color, w := 170.0) -> Button:
+static func big_button(text: String, face: Color, w := 170.0, h := 64.0, fs := 26) -> Button:
 	var b := Button.new()
 	b.text = text
-	b.custom_minimum_size = Vector2(w, 64)
+	b.custom_minimum_size = Vector2(w, h)
 	b.focus_mode = Control.FOCUS_NONE
 	b.add_theme_font_override("font", UiStyle.font("bold"))
-	b.add_theme_font_size_override("font_size", 26)
+	b.add_theme_font_size_override("font_size", fs)
 	for st in [["normal", face, 0], ["hover", face.lightened(0.12), 0], ["pressed", face.darkened(0.12), 3], ["disabled", Color(0.55, 0.5, 0.45), 0]]:
 		var s := StyleBoxFlat.new()
 		s.bg_color = st[1]
