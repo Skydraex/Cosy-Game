@@ -296,6 +296,7 @@ func _update_mirror(me: Node3D) -> void:
 
 func _setup_dice(holder: Node3D) -> void:
 	var dice: Array = []
+	var rest := [5, 3]     # faces showing before anyone has rolled (the side card shows the same, AD r80)
 	for i in 2:
 		var d := MeshInstance3D.new()
 		var bm := BoxMesh.new()
@@ -307,10 +308,15 @@ func _setup_dice(holder: Node3D) -> void:
 		m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 		d.material_override = m
 		d.position = Vector3(-0.1 + i * 0.2, 0.81, -0.05 + i * 0.06)
-		d.rotation.y = 0.4 + i
+		d.rotation = _face_up(int(rest[i])) + Vector3(0, 0.4 + i, 0)
 		holder.add_child(d)
 		dice.append(d)
-	_dice = {"table": holder, "dice": dice, "t": 0.0, "cd": 4.0, "roll": 0.0}
+	_dice = {"table": holder, "dice": dice, "t": 0.0, "cd": 4.0, "roll": 0.0, "rest": rest}
+
+## The faces showing on the table dice right now ([a, b], each 1..6).
+func dice_faces() -> Array:
+	var r: Array = _dice.get("rest", [])
+	return r if r.size() == 2 else [5, 3]
 
 ## Godot's BoxMesh lays its six faces out in a 3x2 atlas: (+X, -X, +Y / -Y, +Z, -Z) by column/row. Painting the pips
 ## into that layout gives real dice; _face_up() turns a die so a given value is on top.
@@ -323,8 +329,7 @@ static func _pip_atlas(base: Color) -> ImageTexture:
 	var cell := 96
 	var img := Image.create(cell * 3, cell * 2, false, Image.FORMAT_RGBA8)
 	img.fill(base)
-	# BoxMesh UV layout: row 0 = +X, -X, +Y ; row 1 = -Y, +Z, -Z (Godot 4)
-	var order := ["px", "nx", "py", "ny", "pz", "nz"]
+	var order := atlas_order()     # read from BoxMesh's own UVs (the hand-written layout put a 1 where a 3 belonged)
 	for k in 6:
 		var ox := (k % 3) * cell
 		var oy := (k / 3) * cell
@@ -346,6 +351,39 @@ static func _pip_atlas(base: Color) -> ImageTexture:
 	var t := ImageTexture.create_from_image(img)
 	_atlas_cache[key] = t
 	return t
+
+## Which face ("px", "nx", "py", "ny", "pz", "nz") each 3x2 atlas cell maps to on a BoxMesh, cell k = row * 3 + col,
+## measured from the mesh's normals and UVs.
+static var _atlas_order: Array = []
+
+static func atlas_order() -> Array:
+	if not _atlas_order.is_empty(): return _atlas_order
+	var out := ["px", "nx", "py", "ny", "pz", "nz"]
+	var arr: Array = BoxMesh.new().get_mesh_arrays()
+	var nrm: PackedVector3Array = arr[Mesh.ARRAY_NORMAL]
+	var uv: PackedVector2Array = arr[Mesh.ARRAY_TEX_UV]
+	var sums := {}
+	for i in nrm.size():
+		var nv: Vector3 = nrm[i]
+		var key := ""
+		if nv.x > 0.9: key = "px"
+		elif nv.x < -0.9: key = "nx"
+		elif nv.y > 0.9: key = "py"
+		elif nv.y < -0.9: key = "ny"
+		elif nv.z > 0.9: key = "pz"
+		elif nv.z < -0.9: key = "nz"
+		if key == "": continue
+		var acc: Array = sums.get(key, [Vector2.ZERO, 0])
+		sums[key] = [(acc[0] as Vector2) + uv[i], int(acc[1]) + 1]
+	if sums.size() == 6:
+		var cells := ["", "", "", "", "", ""]
+		for key in sums:
+			var m: Vector2 = (sums[key][0] as Vector2) / float(sums[key][1])
+			var k := clampi(int(m.y * 2.0), 0, 1) * 3 + clampi(int(m.x * 3.0), 0, 2)
+			cells[k] = key
+		if not cells.has(""): out = cells
+	_atlas_order = out
+	return out
 
 static func _pip_points(v: int) -> Array:
 	match v:
@@ -398,14 +436,10 @@ func dice_sit(on: bool) -> void:
 		var tav := VillageInteriors.building("tavern")
 		var wm: Dictionary = tav.world_markers() if tav else {}
 		if wm.has("tavern_dice_seat"):
-			# AD r80: sit 0.15 m in from the stool centre so the forearms rest on the table edge (hv/sit_table_idle)
-			var at: Vector3 = wm["tavern_dice_seat"][0]
-			var to_t := table.global_position - at
-			to_t.y = 0.0
-			if to_t.length() > 0.3: at += to_t.normalized() * 0.15
+			var at: Vector3 = wm["tavern_dice_seat"][0]     # the stool centre (P51: the hips snap onto it)
 			if me.has_method("sit_on_seat"): me.sit_on_seat(at, table.global_position)
 			table_view(true, table.global_position, at, table_cam_variant)
-			_table_pose(me)
+			_table_pose(me, at, table.global_position)
 		elif me.has_method("face_towards"):
 			me.face_towards(table.global_position)
 	else:
@@ -426,7 +460,7 @@ var _table_tw: Tween = null
 ## camera round the table, across is past the table centre (away from the player), aim_right pushes the player left of
 ## the side card.
 const TABLE_CAMS := [
-	[0.95, 1.25, 1.6, 0.42, 46.0],
+	[0.95, 1.25, 1.6, 0.42, 46.0, -10.0],     # [.., yaw_deg] AD r82: swung ~10 deg right so the villager across reads
 	[-0.95, 1.25, 1.6, 0.42, 46.0],
 	[0.45, 1.5, 1.78, 0.36, 42.0],
 ]
@@ -450,7 +484,9 @@ func table_cam_xf(table: Vector3, seat: Vector3, variant: int) -> Array:
 	f.y = 0.0
 	var right := f.normalized().cross(Vector3.UP)
 	var look := chest + right * float(c[3])
-	return [Transform3D(Basis.looking_at(look - pos, Vector3.UP), pos), float(c[4])]
+	var b := Basis.looking_at(look - pos, Vector3.UP)
+	if c.size() > 5: b = Basis(Vector3.UP, deg_to_rad(float(c[5]))) * b     # optional yaw_deg (< 0 swings right)
+	return [Transform3D(b, pos), float(c[4])]
 
 func table_view(on: bool, table: Vector3, seat: Vector3, variant := -1) -> void:
 	if on:
@@ -493,9 +529,10 @@ func table_flourish(won: bool) -> void:
 			if wm.has("tavern_seat_5"): c = ((wm["tavern_seat_5"][0] as Vector3) + (wm["tavern_seat_6"][0] as Vector3)) * 0.5
 	# AD r80: the table camera now looks back across the table, so the burst goes up over the player's head (over the
 	# table it sat between the lens and her face)
-	var me := local_player()
-	var at_head: Vector3 = me.global_position + Vector3(0, 1.75, 0) if (me and _table_cam) else c + Vector3(0, 1.1, 0)
-	GameplayFx.burst(at_head, "sparkle", Color("ffd36b") if won else Color("fff3d6"), 12 if won else 6, 0.6)
+	# AD r82: no 3D burst under the across-the-table dice camera (it read as a grey steam blob over her head); the card's
+	# confetti and her cheer carry the win. Lantern Pairs (r73 shoulder view) keeps the sparkle over the table.
+	if not (_sitting and table_cam_variant >= 0 and _table_cam):
+		GameplayFx.burst(c + Vector3(0, 1.1, 0), "sparkle", Color("ffd36b") if won else Color("fff3d6"), 22 if won else 10, 1.1)
 	if won: player_table_react("win")      # upper body only: the player stays seated
 	table_react("lose" if won else "win")
 
@@ -513,8 +550,10 @@ func pairs_sit(on: bool) -> void:
 	if on:
 		if me.has_method("sit_on_seat"): me.sit_on_seat(wm["tavern_seat_6"][0], table)
 		table_view(true, table, wm["tavern_seat_6"][0])
+		_table_pose(me, wm["tavern_seat_6"][0], table)
 	else:
 		table_view(false, table, Vector3.ZERO)
+		_end_table_pose(me)
 		if me.has_method("is_sitting") and me.is_sitting() and me.has_method("_stand_up"): me._stand_up()
 
 ## A table-game moment the seated villagers react to: "gust", "lights_out", "bank", "win", "lose", "match".
@@ -612,7 +651,10 @@ func _update_dice(delta: float) -> void:
 			if r <= 0.0:
 				d.position = Vector3(randf_range(-0.2, 0.2), 0.81, randf_range(-0.2, 0.15))
 				var fv: Array = _dice.get("faces", [])
-				d.rotation = _face_up(int(fv[i]) if fv.size() > i else randi_range(1, 6)) + Vector3(0, randf() * TAU, 0)
+				var face: int = int(fv[i]) if fv.size() > i else randi_range(1, 6)
+				d.rotation = _face_up(face) + Vector3(0, randf() * TAU, 0)
+				var ra: Array = _dice.get("rest", [])
+				if ra.size() > i: ra[i] = face
 		if r <= 0.0: _dice.erase("faces")
 
 const DICE_BARKS := ["Feed the flame!", "A gust! No!", "Bank it, bank it...", "Double ones. Lights out for me.", "One more roll.", "Ha! Thirty already.", "Your throw."]
@@ -628,18 +670,55 @@ func _villager_dice_bark() -> void:
 
 # ------------------------------------------------------------------ the player at the table (AD r80)
 ## Seated at a game: forearms on the table (hv/sit_table_idle) once the sit-down has played, and small reactions.
-func _table_pose(me: Node) -> void:
+## P51 (Housing seats): once the table idle has blended in, the hips are moved onto the seat anchor (the stool or bench
+## centre, flat), facing the table; while seated the sitter ignores the seat's own collider so physics never nudges them.
+func _table_pose(me: Node, anchor: Vector3, look: Vector3) -> void:
 	var tok := randi()
 	set_meta("table_pose_tok", tok)
+	_seat_exceptions(me, anchor, true)
 	get_tree().create_timer(1.05).timeout.connect(func():
 		if not is_instance_valid(me) or get_meta("table_pose_tok", 0) != tok: return
 		if not (me.has_method("is_sitting") and me.is_sitting()): return
 		var m = me.get("model")
-		if m and CharacterModel.has_animation("hv/sit_table_idle"): m.play("hv/sit_table_idle", true))
+		if m and CharacterModel.has_animation("hv/sit_table_idle"): m.play("hv/sit_table_idle", true)
+		get_tree().create_timer(0.35).timeout.connect(func():
+			if is_instance_valid(me) and get_meta("table_pose_tok", 0) == tok: snap_hips(me, anchor, look)))
+
+## Move a seated body so its hips sit on `anchor` (flat), keeping the facing. Returns the remaining flat offset.
+func snap_hips(me: Node, anchor: Vector3, look: Vector3) -> float:
+	if not (me is Node3D) or not (me.has_method("is_sitting") and me.is_sitting()): return -1.0
+	if me.has_method("face_now"): me.face_now(look)
+	var hp: Variant = FarmManager.hips_of(me)
+	if hp == null: return -1.0
+	var d := Vector3(anchor.x - (hp as Vector3).x, 0.0, anchor.z - (hp as Vector3).z)
+	if d.length() > 0.8: return d.length()     # no pose yet: leave it
+	(me as Node3D).global_position += d
+	return 0.0
+
+var _seat_ex: Array = []     # seat colliders the sitter currently ignores
+
+func _seat_exceptions(me: Node, anchor: Vector3, on: bool) -> void:
+	if not (me is PhysicsBody3D): return
+	var pb := me as PhysicsBody3D
+	for b in _seat_ex:
+		if is_instance_valid(b): pb.remove_collision_exception_with(b)
+	_seat_ex.clear()
+	if not on: return
+	var bld := VillageInteriors.building_at(anchor, 0.5)
+	if bld == null: return
+	for b in bld.get("_extra_bodies"):
+		var sb := b as PhysicsBody3D
+		if sb == null or not is_instance_valid(sb): continue
+		var cs := sb.get_child(0) as Node3D
+		var at: Vector3 = cs.global_position if cs else sb.global_position
+		if Vector2(at.x - anchor.x, at.z - anchor.z).length() < 0.75:
+			pb.add_collision_exception_with(sb)
+			_seat_ex.append(sb)
 
 func _end_table_pose(me: Node) -> void:
 	set_meta("table_pose_tok", 0)
 	if me == null: return
+	_seat_exceptions(me, Vector3.ZERO, false)
 	if "seat_lean" in me: me.seat_lean = 0.0
 	var m = me.get("model")
 	if m:

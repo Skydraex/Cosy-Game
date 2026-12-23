@@ -50,6 +50,7 @@ func _ready() -> void:
 	_fx.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_fx.draw.connect(_draw_fx)
 	win.card.add_child(_fx)
+	win.card.move_child(_fx, 0)     # AD r82: confetti falls on the felt behind the lantern, dice and buttons, never over them
 
 func _build() -> void:
 	var col := UiStyle.vbox(8)
@@ -338,7 +339,7 @@ func _draw_table() -> void:
 	if game.is_over(): pot_txt = "" if game.winner == 0 else "Out for tonight"
 	_table.draw_string(f, Vector2(sz.x * 0.3 - 80, sz.y - 2), pot_txt, HORIZONTAL_ALIGNMENT_CENTER, 160, 16, TableUi.CREAM)
 	# the last roll (the real dice land on the table; this repeats the result for reading)
-	var vals := [_shown.x, _shown.y] if tumble else ([game.last_roll.x, game.last_roll.y] if game.last_roll != Vector2i.ZERO else [0, 0])
+	var vals := faces_to_draw()
 	for i in 2:
 		var hop: float = absf(sin(k * PI * 3.0)) * 18.0 * k if tumble else 0.0
 		var c := Vector2(sz.x * 0.74, sz.y * 0.3 + i * 64.0 - hop)
@@ -355,6 +356,16 @@ func _draw_table() -> void:
 			_table.draw_arc(c, 35.0, 0.0, TAU, 28, Color(TableUi.GUST, _gusting * 0.8), 4.0)
 	if not tumble and game.last_roll != Vector2i.ZERO and game.last_event == "roll":
 		_table.draw_string(f, Vector2(sz.x * 0.74 - 40, sz.y * 0.3 + 112), "+%d" % (game.last_roll.x + game.last_roll.y), HORIZONTAL_ALIGNMENT_CENTER, 80, 20, TableUi.EMBER)
+
+## The two faces the card shows (each 1..6, never blank): tumbling faces while rolling, the last roll after one, and
+## before the first roll the faces resting on the table dice.
+func faces_to_draw() -> Array:
+	if _roll_t > 0.0: return [clampi(_shown.x, 1, 6), clampi(_shown.y, 1, 6)]
+	if game and game.last_roll != Vector2i.ZERO: return [clampi(game.last_roll.x, 1, 6), clampi(game.last_roll.y, 1, 6)]
+	var m := _mgr()
+	var rest: Array = m.dice_faces() if m and m.has_method("dice_faces") else []
+	if rest.size() == 2: return [clampi(int(rest[0]), 1, 6), clampi(int(rest[1]), 1, 6)]
+	return [clampi(_shown.x, 1, 6), clampi(_shown.y, 1, 6)]
 
 static func _pips(v: int) -> Array:
 	match v:
