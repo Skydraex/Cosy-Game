@@ -527,7 +527,33 @@ func _extras() -> void:
 		dp._on_roll()
 		await _settle(1.2)
 		if dp.game.turn != 0: break
+	# AD r77 frames, set up so they always show the same states: a big pot (lantern lit, ghost on the score bar),
+	# a gust mid-puff (smoke, state line), and the win flourish
+	dp.game.turn = 0
+	dp.game.players[0].score = 18
+	dp.game.players[1].score = 27
+	dp.game.pot = 22
+	dp._flame_h = 22.0
+	dp._update()
+	dp._callout("Your turn!", TableUi.EMBER)
+	await _settle(1.0)
 	await snap("interiors_table_dice_flame")
+	dp.game.pot = 0
+	dp._flame_h = 0.0
+	dp._puff_level = 0.75
+	dp._puff = 0.55
+	dp._update()
+	dp._callout("Gust!", TableUi.GUST)
+	await _settle(0.12)
+	await snap("interiors_table_dice_gust")
+	dp._puff = 0.0
+	dp.game.players[0].score = 42
+	dp.game.pot = 9
+	dp._flame_h = 9.0
+	dp._update()
+	dp._do_bank()
+	await _settle(0.45)
+	await snap("interiors_table_dice_win")
 	dp.queue_free()
 	mgr.dice_sit(false)
 	await _settle(0.9)
