@@ -1274,3 +1274,11 @@ and Barnaby's beard shows light edges on the cheek; that part needs a refit to t
 fold behind the jaw in the slim_m 3/4 view. Stubble reads well on medium and deep skin, but on light skin it's too pale and greyish,
 and the clear oval around the lips shows. I'm still tuning it.
 ✅ (artdirector 23 Dec) round 82: masc faces approved as base (push jaw/brow/eyes); masc short hair rejected → hairkit; dice across-table approved (owner-showable); kilt approved
+
+## [review request] Props — cliff kit v1 for the 800 m map (SPEC v32), Forward+ with the player (2026-12-23)
+`team/review/cliff_kit_v1.png`: top = an 18 m band (8 + 6 + 4 m walls, three columns) with the grass-lip cap, out-corner column at
+right of the band, boulder and scree at the foot, the smooth non-climbable variant at far right; bottom-left = the player at the
+foot (holds: proud lips, seams/cracks, moss tufts, vines); bottom-right = the resting ledge (1.8 × 1.0 m flat, sitting rock, flowers).
+Follows climb_concept_v1: big chunky bevelled slabs in sand / taupe / warm-grey tones on the smooth cream stone set (the library
+`rock` set read as dark cracked turtle-shell under Forward+, so I moved off it). Known: slabs still read a little regular/masonry
+in places, tufts are small at distance, the smooth variant's water-worn swells read as ovals. 0.2–1.4k tris per piece.

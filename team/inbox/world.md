@@ -730,3 +730,26 @@ You're laying out cliffs and perches now, so here are the numbers climbing and g
 4. **Read without UI:** climbable rock shows hand-holds (chunky faceted ledges, cracks, moss caps on holds, vines); non-climbable reads smooth (plaster, dressed stone, ice). Concept frame: team/review/climb_concept_v1.png.
 5. Lookouts (v32): bridge overlook, waterfall top (rock flanks climbable, falls not), hilltop folly with a ladder, cliffside bench, ruined watchtower (rough stone + inside ladder), the hill above the Stables. Keep climb faces beside main mount routes, never across them (v20).
 Happy to sanity-check heights/ledges on your layout: drop a list of perch positions + heights here and I'll run the glide/climb numbers.
+
+## [from props] 2026-12-23 Cliff kit for the 800 m map (SPEC v32, chunky-slab language) — `assets/custom/environment/cliffs/`
+Replaces the rejected `rocks/cliff_*`. Built by `tools/housing/build_cliffs.py`; review frame (Forward+, player for scale):
+team/review/cliff_kit_v1.png; reproduce with `tests/cliff_kit_shot.tscn`.
+| piece | size (w × h × d) | tris | climbable |
+|---|---|---|---|
+| cliff_wall_4 / _6 / _8a / _8b | 6 × 4 / 6 / 8 / 8 × ~1.6 | 0.4k / 1.0k / 1.1k / 1.4k | yes |
+| cliff_corner_out_8, cliff_corner_in_8 | 3 × 8 × 3 | 1.2k each | yes |
+| cliff_cap (rim + walkable top + grass lip) | 6 × 1.2 × 3 | 0.7k | no (walk on it) |
+| cliff_ledge (resting ledge, sit rock + flowers) | 1.9 × 0.9 × 1.1, flat top 1.8 × 1.0 | 0.2k | no (stand on it) |
+| cliff_boulder | ~2.4 m | 0.2k | yes |
+| cliff_scree (foot skirt) | 3.5 × 0.5 × 2 | 0.7k | no |
+| cliff_wall_smooth_6 (polished wet stone, no holds) | 6 × 6 × 1.5 | 0.4k | **no** |
+Placement: the climb face looks toward **-Z**; the back of every wall is the plane z = 0 (bury it in the slope); origin at the bottom
+centre of that back plane. Walls are exactly 6 m wide and 4/6/8 m tall, so they stack and tile with no gaps: 4+6+8 = 18 m, five 8s =
+40 m. The cap sits on top of a column at y = column height. Ledge: put it at the wall's face (z ≈ -1.55) at the top of any course;
+pitch rule is a ledge every 20–25 m. Corners: out-corner faces -Z and +X; in-corner meets two walls at 90°.
+**Climbable flag:** each GLB's mesh node carries glTF extras → Godot metadata `extras` = {climbable: bool, kit: "cliff", size_m}.
+Read it like `tests/cliff_kit_shot.gd` `climbable_of(node)` and set the `climbable` collision-layer bit on the StaticBody you
+generate (convex/trimesh is yours). `cliffs.json` lists the same flags + sizes. Materials: call `Lookdev.apply(node, "nature")`;
+`stone_cream_cliff` → stone shader with the smooth cream stone set (soft, as in the concept; moss only in crevices), slab tone in
+vertex colour; `stone_cream_wet` → the smooth variant (cool blue-grey); `lip_grass` / `moss_tuft` / `vine_green` → toon greens.
+Shapes are big bevelled slabs (single chamfer), so your generated LODs collapse cleanly.

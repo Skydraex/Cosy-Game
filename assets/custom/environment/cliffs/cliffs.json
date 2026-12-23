@@ -1,0 +1,106 @@
+{
+ "kit": "cliff",
+ "spec": "v32",
+ "notes": "face looks -Z; back plane z=0; origin bottom centre; walls 6 m wide; climbable -> set the `climbable` physics layer bit (CLIMBING_PITCH 4.1). Node metadata carries the same flag.",
+ "pieces": {
+  "cliff_wall_4": {
+   "climbable": true,
+   "size_m": [
+    6,
+    4,
+    1.6
+   ],
+   "tris": 398
+  },
+  "cliff_wall_6": {
+   "climbable": true,
+   "size_m": [
+    6,
+    6,
+    1.6
+   ],
+   "tris": 966
+  },
+  "cliff_wall_8a": {
+   "climbable": true,
+   "size_m": [
+    6,
+    8,
+    1.6
+   ],
+   "tris": 1132
+  },
+  "cliff_wall_8b": {
+   "climbable": true,
+   "size_m": [
+    6,
+    8,
+    1.6
+   ],
+   "tris": 1378
+  },
+  "cliff_corner_out_8": {
+   "climbable": true,
+   "size_m": [
+    3,
+    8,
+    3
+   ],
+   "tris": 1164
+  },
+  "cliff_corner_in_8": {
+   "climbable": true,
+   "size_m": [
+    3,
+    8,
+    3
+   ],
+   "tris": 1164
+  },
+  "cliff_cap": {
+   "climbable": false,
+   "size_m": [
+    6,
+    1.2,
+    3
+   ],
+   "tris": 744
+  },
+  "cliff_ledge": {
+   "climbable": false,
+   "size_m": [
+    1.9,
+    0.9,
+    1.1
+   ],
+   "tris": 224
+  },
+  "cliff_boulder": {
+   "climbable": true,
+   "size_m": [
+    2.4,
+    2.4,
+    2.4
+   ],
+   "tris": 216
+  },
+  "cliff_scree": {
+   "climbable": false,
+   "size_m": [
+    3.5,
+    0.5,
+    2.0
+   ],
+   "tris": 704
+  },
+  "cliff_wall_smooth_6": {
+   "climbable": false,
+   "size_m": [
+    6,
+    6,
+    1.5
+   ],
+   "tris": 404
+  }
+ }
+}
