@@ -61,6 +61,13 @@ func _binds(m: Node) -> Array:
 		if mi.has_meta("hairkit"): hair += 1
 	return [bad, heads, old_head, hair, n]
 
+func _empty_glb(path: String) -> bool:
+	if path == "" or not ResourceLoader.exists(path): return true
+	var inst: Node = (load(path) as PackedScene).instantiate()
+	var empty := inst.find_children("*", "MeshInstance3D", true, false).is_empty()
+	inst.free()
+	return empty
+
 func _global_rest(sk: Skeleton3D, bone: String) -> Transform3D:
 	var i := sk.find_bone(bone)
 	return sk.get_bone_global_rest(i) if i >= 0 else Transform3D()
@@ -126,6 +133,9 @@ func _ready() -> void:
 				var nodes: Array = m._part_nodes.get(cat, [])
 				var r := _binds(m)
 				var ok: bool = p.contains(want) and not nodes.is_empty() and int(r[0]) == 0
+				if nodes.is_empty() and p.contains(want) and _empty_glb(Wardrobe.path_for(cat, "ca_" + String(k), BodyTypes.base_build(body))):
+					print("[bodytypes]   WARN %s %s/%s: the feminine file is empty too (wardrobe issue, not body-type)" % [body, slot, k])
+					ok = true
 				if not ok: print("[bodytypes]   %s %s/%s -> %s nodes=%d unbound=%d" % [body, slot, k, p, nodes.size(), r[0]])
 				else: n_ok += 1
 		m.queue_free()

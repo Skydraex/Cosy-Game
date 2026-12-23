@@ -21,6 +21,7 @@ const HairSpring := preload("res://assets/custom/characters/v2/kits/hair/hair_sp
 const HAIR_KIT_PREFIX := "ca_hk_"
 const Wardrobe := preload("res://assets/custom/characters/v2/wardrobe.gd")   # wardrobe: creator list, per-build files, body mask, fabric
 const BuildRetarget := preload("res://assets/custom/characters/v2/build_retarget.gd")   # wardrobe P2: slim clips re-expressed per build (bone rolls differ)
+const BodyTypes := preload("res://assets/custom/characters/v2/body_types.gd")   # SPEC v25: masculine bodies "<build>_m" (Character Body lead)
 const MT := preload("res://src/player/movement_tuning.gd")   # movement: every feel number lives there
 const HAIR_KIT_ALIAS := {"ca_bob": "bob_fringe", "ca_braids": "braided_pigtails", "ca_pigtails": "braided_pigtails",
 	"ca_curly_puff": "curly_crop", "ca_long_wavy": "long_waves", "ca_man_bun": "messy_bun", "ca_ponytail": "shoulder_straight",
@@ -162,8 +163,9 @@ const LOCO_ANIMS := ["Idle", "Walking_A", "Running_A"]
 ## v2 humanoid rig (Charart, SkeletonProfileHumanoid names, T-pose, skeleton "Rig/Skeleton3D"). Used automatically
 ## when assets/custom/characters/v2/body/slim.glb exists; the KayKit rig stays as the fallback.
 const V2_DIR := "res://assets/custom/characters/v2/"
-const V2_BUILDS := ["slim", "sturdy", "elder", "child"]
-const V2_BUILD_LABELS := {"slim": "Slim", "sturdy": "Sturdy", "elder": "Elder", "child": "Child"}
+const V2_BUILDS := ["slim", "sturdy", "elder", "child", "slim_m", "sturdy_m", "elder_m"]   # "<build>_m" = masculine body (BodyTypes)
+const V2_BUILD_LABELS := {"slim": "Feminine Slim", "sturdy": "Feminine Sturdy", "elder": "Feminine Elder", "child": "Child",
+	"slim_m": "Masculine Slim", "sturdy_m": "Masculine Sturdy", "elder_m": "Masculine Elder"}
 const V2_SLOTS := {"hair": "hair", "top": "top", "bottom": "legs", "shoes": "shoes", "hat": "hat", "acc": "acc"}
 ## KayKit clips baked onto the v2 rig (src/player/retarget/bake_kaykit_v2.gd).
 const RETARGET_LIB := "res://src/player/retarget/kaykit_v2.res"
@@ -298,12 +300,17 @@ static func random_appearance() -> Dictionary:
 		for cat in o.categories:
 			var opts: Array = cat.options
 			r[cat.id] = opts[randi() % opts.size()].id
-		if r.has("body"): r.body = "slim"                      # AD round 60: only the slim build is reviewed with the new head
+		if r.has("body"): r.body = ["slim", "slim_m"].pick_random()   # AD round 60: slim build; SPEC v25: either body type
+		if r.has("body") and BodyTypes.is_masc(String(r.body)):
+			for cat in ["top", "legs"]:                          # a garment still waiting for its masculine design is not rolled
+				if r.has(cat) and not BodyTypes.offered(cat, String(r[cat]), String(r.body)): r[cat] = "ca_" + ("sweater" if cat == "top" else "trousers")
 		if creator_hidden("hat", String(r.get("hat", ""))): r.hat = "none"
 		for c in o.colors:
 			var pal: Array = c.palette
 			r[c.id] = pal[randi() % pal.size()]
 		r["face"] = FaceStyle.random_face()
+		if r.has("body") and BodyTypes.is_masc(String(r.body)):
+			r = BodyTypes.with_face_preset(r, (BodyTypes.MASC_PRESETS.pick_random() as Dictionary).id)
 		return r
 	var a := {}
 	for cat in OPTIONS.categories:
@@ -863,11 +870,14 @@ static func _default_rig() -> String:
 ## File key of the library to use for a logical name on a rig/build ("" if none).
 static func _pick(logical: String, rig: String, build := "slim") -> String:
 	var fallback := ""
+	var base := BodyTypes.base_build(build)       # masculine body: the feminine build's library (same rest rotations, same hips)
 	for key in _extra_info:
 		var inf: Dictionary = _extra_info[key]
 		if inf.name != logical or inf.rig != rig: continue
 		if rig == "kaykit" or inf.build == build: return key
-		if inf.build == "slim" or fallback == "": fallback = key
+		if inf.build == base and base != build: fallback = key
+		elif inf.build == "slim" and (fallback == "" or _extra_info[fallback].build != base): fallback = key
+		elif fallback == "": fallback = key
 	return fallback
 
 ## True if a clip exists ("Idle", "hv/axe_chop_2h", ...).
@@ -1012,6 +1022,9 @@ func _register_extra_libs() -> void:
 			# wardrobe P2: a slim-baked library on another build twists the torso (bone rolls differ) -> re-express it
 			lib_once = BuildRetarget.convert(lib_once, _build_rest("slim"), _build_rest(_build_name), _build_name)
 			lib_loop = BuildRetarget.convert(lib_loop, _build_rest("slim"), _build_rest(_build_name), _build_name)
+		if rig_kind == "humanoid" and BodyTypes.is_masc(_build_name):      # SPEC v25: wider stance, less hip sway
+			lib_once = BodyTypes.tune_library(lib_once, _build_rest(_build_name), _build_name)
+			lib_loop = BodyTypes.tune_library(lib_loop, _build_rest(_build_name), _build_name)
 		anim_tree.add_animation_library(logical, lib_once)
 		anim_tree.add_animation_library(logical + "_loop", lib_loop)
 	if rig_kind == "humanoid":
@@ -1021,6 +1034,7 @@ func _register_extra_libs() -> void:
 			var base: AnimationLibrary = pair[1]
 			if base == null or not anim_tree.has_animation_library(lname): continue
 			var want: AnimationLibrary = BuildRetarget.convert(base, _build_rest("slim"), _build_rest(_build_name), _build_name)
+			want = BodyTypes.tune_library(want, _build_rest(_build_name), _build_name)   # masculine gait (no-op on feminine bodies)
 			if anim_tree.get_animation_library(lname) != want:
 				anim_tree.remove_animation_library(lname)
 				anim_tree.add_animation_library(lname, want)
@@ -1284,7 +1298,8 @@ func _set_part(category: String, id: String, a: Dictionary = {}) -> void:
 		if category == "body":
 			nodes = _apply_build(id)
 		elif category == "hair" and id.begins_with(HAIR_KIT_PREFIX):
-			nodes = _attach_hair_kit(id.trim_prefix(HAIR_KIT_PREFIX), String(a.get("body", _build_name)), _hat_presses_hair(a))
+			# masculine bodies share the feminine build's head exactly (BodyTypes): same hair kit file
+			nodes = _attach_hair_kit(id.trim_prefix(HAIR_KIT_PREFIX), BodyTypes.base_build(String(a.get("body", _build_name))), _hat_presses_hair(a))
 		elif id.begins_with("ca_"):
 			var path := _v2_part_path(category, id, String(a.get("body", _build_name)))
 			if path != "": nodes = _attach_charart(path)
