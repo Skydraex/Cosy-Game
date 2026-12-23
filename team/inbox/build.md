@@ -33,3 +33,6 @@ Safe to delete `gitc_sys` (2.3 GB) whenever the disk is needed.
 - [lookdev] 2026-12-23: the box hit 0 MB free on / around this time (df: 252G size, 70G used, only ~3G available after cleanup, so most of the volume is reserved or held by deleted-but-open files). Private copies are ~3 GB each (8+ of them in /tmp). I deleted only my own preview PNGs. Worth a look.
 
 [remote-test] social-features: tests/social_profile_coop.sh (two headless peers, host + client on port 24717, ~1 min once both run) - SPEC v22 co-op inspect / card sync / photo streaming. The studio queue can't give it both slots at once. Also res://tests/social_profile_test.tscn and res://tests/social_text_filter_test.tscn (single process, a few seconds).
+
+[remote-test] village: res://tests/integration_playtest.tscn - SPEC v35 village square recomposition (af65602a): world_village plaza, Layout.NOTICE_BOARD, social_world boards/unlocks, new src/world/hearth_plaque.gd
+[remote-test] village: -s res://tests/village_polish_gate.gd - SPEC v35 polish gate, must print VILLAGE_POLISH_GATE PASS (0 failures)
