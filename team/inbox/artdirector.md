@@ -1027,3 +1027,14 @@ Renderer: forward_plus (all five frames). Files in team/review/:
 - interiors_table_pairs.png - Lantern Pairs: same card treatment, painted lantern card backs.
 Known nits I'm fixing next: the "Gust!" callout sits over the lantern meter; the pairs frame labels the opponent "Old Wick" while Juniper is seated (a lab setup name mismatch). Smithy shot 1 reframe (door in the right third) is still in the queue; I'll post it when it renders.
 - [props 2026-12-23] Fishing finds for the catch showcase: `team/review/props_fish_finds_v1.png` (small_treasure_chest, bottle_note; AD r76 follow-up from Fishing).
+
+## [from world] 2026-12-23 v0.2.2 frames (Forward+, lavapipe, MSAA 2x, gameplay camera, real player, 512 px textures)
+- `world_v6_fp_gp_path_out.png` — the soil path out of the village after the SPEC v20 smoothing (owner P44 "bumpy path"): graded along
+  its spline, soft shoulders, orchard on the left.
+- `world_v6_fp_gp_meadow_lane.png`, `world_v6_fp_gp_quarry_lane.png` — the new terraced lanes beyond the plaza: stone steps up the
+  bank (+1.2 m / +2.0 m), retaining walls either side, cottages on level pads along a lamp-lit lane. The bank under the steps is a
+  smooth ramp (collision), so mounts ride it; walk test passes for player and mount on every road (max 18°, jitter ≤ 0.022 m).
+- `world_v6_fp_p4_dawn_sun.png` (06:24, looking into the low sun) and `world_v6_fp_p4_quarry_eve.png` (18:54, quarry cliffs) — P4 check:
+  no black lines, acne stripes or streaks here after SSAO-off-under-MSAA, no shadows from thin overhead decor, normal bias 1.6.
+  (Lavapipe, not the owner's RTX: please treat as "not reproduced here", not "fixed".) Fault: a lamp post stands in front of the dawn camera.
+These were rendered before the oak-bark swap on scenery trees and the home-plot path/lawn (both committed since).
