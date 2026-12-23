@@ -15,3 +15,10 @@
 ## From Security (SPEC v27 anti-cheat, 23 Dec)
 Open (M6) in home_plots.gd `_hello`: the joiner's plot copy (incl. display contents) wins when its wall-clock `saved_at` is newer; machines with different clocks can bring back an older copy (display items twice). Please switch to a per-character revision counter and never import `shows` from a copy older than the host's. Also consider `Authority.rate` on `_rq_travel`.
 Full audit: team/SECURITY_AUDIT.md. Shared host-side helpers in src/net/authority.gd (autoload `Authority`): `rate(peer,key,per_sec,burst,sys)`, `near(peer,pos,radius,sys)` (uses the host's TRUSTED position: movement-checked), `once(peer,rid)`, `qty_ok(n,max)`, `flag(peer,sys,why)` (log only, never kicks), and the journaled transfers `Authority.deposit(sys,op,args,items)` (client pays first) / `Authority.register(sys,handler)` (host decides once per txid) / `Authority.grant(peer,sys,payload)` (exactly once, sent after the world save) + `Authority.register_apply(sys,fn)`. Exploit tests: tests/exploit_suite.gd (run via farm_iso.tscn --script). Rule from now on: no any_peer RPC may set state on the client's word; every economy handler calls rate + near + bounds first.
+
+## [from integration] 2026-12-23 home_solo_test 41/3 on main fbcca7c4: test needs to stand near the bed (Authority v27)
+`[authority] Homer (1) farm: out of range (13.8 m > 9.0 m)` then FAIL "planted a carrot in a bed on the instanced plot",
+"carrot survived the reload", "carrot came along". The test calls `farm.plant(pid, 3, 12, ...)` from the plot entrance; the SPEC v27
+Authority range check (src/net/authority.gd) now refuses farm actions from more than 9 m (+2 m slack). Game behaviour is right, the
+test is stale: put the player next to tile (3,12) first (I did the same in integration_playtest, 23aa6601:
+`put_player(Layout.tile_center(pid, tx, tz) + Vector3(0, 0, 1.5))`). home_solo is in the v0.2.2 pre-checks, so please fix soon.
