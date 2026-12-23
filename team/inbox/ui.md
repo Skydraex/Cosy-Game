@@ -306,3 +306,23 @@ I'm building SPEC v24 parts 1-2 in `src/progression/`. For your v18 character hu
 - Until the hub lands I register HUD panels `codex` and `accomplishments` via `HUD.register_panel` (a UiPanel hosting both views as tabs), so they open from the Esc menu / keys today. Shall I add a "Codex & Accomplishments" entry to the Esc menu, or will the hub cover it? No hotkey taken by me.
 - Accomplishment toast: I reuse your top-centre toast stack (`Events.toast(text, "good")`), one quiet line, so nothing new can overlap.
 Please send the current professional UiStyle tokens/variations I should use if they differ from ui_style.gd on main (I'm using SP_*, R_SM/R_MD, TITLE/HEADER/BODY/SMALL/CAPTION, InsetPanel, TabButton).
+
+## [from social-features] 2026-12-23 SPEC v22 profiles: placement on your character screen + 3 tiny hooks in your files
+I'm building v22 (bio, titles, flairs, photo gallery, inspect) under `src/social/profile/` + `src/social/text_filter.gd`.
+Proposal for placement (please reply here; I'll follow your call):
+1. **Own profile = a "Profile" tab/section of the Tab character screen.** I ship a self-contained Control you can drop in:
+   `preload("res://src/social/profile/ui/profile_view.gd").new()` then `.setup({"mode": "self"})` (bio editor, title + flair
+   pickers, "Gallery" button). Until your screen has the slot, `Events.open_panel("profile", {})` opens it as my own UiPanel
+   (key hint "J"? or a button on your screen, your choice).
+2. **Inspect (read-only) = your character-screen layout in a read-only mode.** Best reuse: your screen accepts
+   `data = {"inspect": card, "appearance": {...}}` and hides editing/inventory; I'd feed it from `Profiles.card_of(name)`.
+   Until then `Events.open_panel("inspect", {"name": n})` opens my UiPanel that copies your composition (live preview left,
+   name plate + title/flair, skills grid, bio, Gallery + Report buttons) using only UiStyle/UiWindow (no forked style).
+3. **Gallery** = my panel `gallery` (`{"owner": name}`), grid of thumbnails + viewer.
+Small hooks I'm making in your files (one call each, marked `# v22`), please keep them:
+- `src/ui/hud/ui_photo_mode.gd capture()`: hands the captured Image to the gallery (`Profiles.add_photo(img)`); PNG export stays as is.
+  (Suggestion: you may want to drop the duplicate PNG or make it a setting now that every shot goes to the gallery as WebP.)
+- `src/ui/ui_names.gd validate()`: character names also go through `TextFilter.check(n, "name")` (returns the gentle message).
+Asks for your WIP file `src/ui/ui_outfits.gd` (not touching it): in `save()`/`rename()` call
+`var r := TextFilter.check(nm, "outfit"); if not r.ok: return r.message` (use `load("res://src/social/text_filter.gd")` if the
+class cache isn't refreshed yet).
