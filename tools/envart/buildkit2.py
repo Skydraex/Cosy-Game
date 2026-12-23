@@ -29,6 +29,8 @@ def lock_tile_uv(bm, o, pu, pv, rnd, cell):
 
 # asset name -> (tile width, row height, segments per tile): roofs that cost > 50k tris at the default 0.44 / 0.36 / 6
 BIG_ROOFS = {"tavern": (0.58, 0.46, 4), "general_store": (0.58, 0.46, 4)}
+# assets whose roofs are built as low-poly course strips (see tile_roof): the walk-in roof overlays (budget < 8k tris)
+STRIP_ROOFS = set()
 
 
 def tile_roof(a, w, d, z, h, mat, overhang=0.6, tile_w=0.44, row_h=0.36, th=0.07, seed=0, axis="x",
@@ -49,7 +51,41 @@ def tile_roof(a, w, d, z, h, mat, overhang=0.6, tile_w=0.44, row_h=0.36, th=0.07
     ntiles = max(4, int(2 * hw / tile_w))
     rnd = random.Random(seed)
     R = Matrix.Rotation(math.radians(90), 4, "Z") if axis == "y" else Matrix()
+    strip = getattr(a, "name", "") in STRIP_ROOFS
     for side in (-1, 1):
+        if strip:
+            # low-poly: each course is ONE strip (top surface + front lip) with scalloped tile tails along its lower edge;
+            # the tiled roof texture / normal map supplies the per-tile detail (Housing's shell-kit approach)
+            for r in range(rows):
+                v0 = r / rows
+                v1 = min(1.04, (r + 1) / rows + 0.45 / rows)
+                off = 0.5 * (r % 2)
+                lift = 0.035 + 0.03 * ((r % 3) / 2)
+                us = []
+                for t in range(-1, ntiles + 1):
+                    for i in range(nseg):
+                        q = i / nseg
+                        u = -1 + 2 * (t + off + q * 0.98) / ntiles
+                        if -1 <= u <= 1:
+                            xr = 2 * q - 1
+                            us.append((u, 0.11 / rows * (1 - math.sqrt(max(0.0, 1 - xr * xr * 0.98)))))   # gentle scallop: texture draws the round tails
+                us = sorted(set([(-1.0, 0.0)] + us + [(1.0, 0.0)]))
+                bm = bmesh.new()
+                up, lo, lip = [], [], []
+                for u, tab in us:
+                    p0 = f(u, v0, side); p0.z += lift
+                    p1 = f(u, min(v1 - tab, 1.04), side); p1.z += lift + 0.035
+                    up.append(bm.verts.new(p0)); lo.append(bm.verts.new(p1)); lip.append(bm.verts.new(p1 - Vector((0, 0, th))))
+                for k in range(len(us) - 1):
+                    bm.faces.new((up[k], up[k + 1], lo[k + 1], lo[k]))
+                    bm.faces.new((lo[k], lo[k + 1], lip[k + 1], lip[k]))
+                bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+                for fc in bm.faces:                                    # point outward (up / away from the ridge)
+                    if fc.normal.z < -0.2:
+                        fc.normal_flip()
+                bmesh.ops.transform(bm, matrix=Matrix.Translation(Vector((0, 0, z))) @ R, verts=bm.verts)
+                a.add(bm, mat, sharp=50, tint=tuple([1 + rnd.uniform(-0.06, 0.04)] * 3))
+            continue
         for r in range(rows):
             v0 = r / rows
             v1 = min(1.04, (r + 1) / rows + 0.45 / rows)    # overlap onto the next row down
@@ -84,12 +120,13 @@ def tile_roof(a, w, d, z, h, mat, overhang=0.6, tile_w=0.44, row_h=0.36, th=0.07
                     m = rnd.choices([x[0] for x in mats], weights=[x[1] for x in mats])[0]
                 a.add(bm, m, sharp=50, tint=tuple([1 + rnd.uniform(-0.07, 0.05)] * 3))
     # chunky ridge cap made of overlapping half-round tiles
-    n = int(2 * hw / 0.5) + 1
+    cap_len, cap_seg = (0.8, 6) if strip else (0.55, 10)
+    n = int(2 * hw / (cap_len - 0.05)) + 1
     for i in range(n):
         u = -1 + 2 * i / (n - 1)
         p = f(u, 0.0, 1) + Vector((0, 0, z + 0.1))
-        cap = cyl(0.16, 0.16, 0.55, 10, rot=(0, 90, 0), loc=(0, 0, 0))
-        bmesh.ops.transform(cap, matrix=R @ Matrix.Translation(p - Vector((0.27, 0, 0))), verts=cap.verts)
+        cap = cyl(0.16, 0.16, cap_len, cap_seg, rot=(0, 90, 0), loc=(0, 0, 0))
+        bmesh.ops.transform(cap, matrix=R @ Matrix.Translation(p - Vector((cap_len / 2, 0, 0))), verts=cap.verts)
         a.add(cap, ridge_mat, sharp=60)
     return f
 

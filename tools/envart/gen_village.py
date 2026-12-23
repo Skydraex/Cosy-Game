@@ -161,7 +161,8 @@ def village_roof_tiles():
         xs, hd = h + GABLE_O, h + EAVE_O
         name = "roof_%d_village_tiles" % n
         a = A(name, 540 + n, ao=0.0)
-        b2.BIG_ROOFS[name] = (0.56, 0.44, 4)
+        b2.BIG_ROOFS[name] = (0.7, 0.5, 2) if n == 10 else (0.6, 0.46, 2)
+        b2.STRIP_ROOFS.add(name)
         real = b2.roof_surface
         b2.roof_surface = lambda L, S, hh, ov, **kw: (lambda u, v, side: Vector((u * xs, side * v * hd, rise * (1.0 - v * hd / h))))
         try:

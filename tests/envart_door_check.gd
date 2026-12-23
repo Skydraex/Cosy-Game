@@ -6,6 +6,16 @@ extends SceneTree
 const DIR := "res://assets/custom/environment/buildings/"
 const SHRINK := 0.9
 
+## Transform of node relative to the scene root `top` (global_transform is not valid in _init: the tree is not running yet).
+func _xf(node: Node, top: Node) -> Transform3D:
+	var t := Transform3D.IDENTITY
+	var p := node
+	while p != null and p != top:
+		if p is Node3D:
+			t = (p as Node3D).transform * t
+		p = p.get_parent()
+	return t
+
 func _init() -> void:
 	var fails := 0
 	var checked := 0
@@ -23,7 +33,7 @@ func _init() -> void:
 		var vols: Array = []
 		for c in n.find_children("DoorVolume*", "", true, false):
 			if c is Node3D:
-				vols.append((c as Node3D).global_transform.affine_inverse())
+				vols.append(_xf(c, n).affine_inverse())
 		if vols.is_empty():
 			print("[doors] %s: no doors" % f)
 			n.free()
@@ -34,7 +44,7 @@ func _init() -> void:
 			var m := (mi as MeshInstance3D).mesh
 			if m == null:
 				continue
-			var xf: Transform3D = (mi as MeshInstance3D).global_transform
+			var xf: Transform3D = _xf(mi, n)
 			for s in m.get_surface_count():
 				var arr := m.surface_get_arrays(s)
 				var v: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
@@ -63,6 +73,10 @@ func _init() -> void:
 								break
 						if hit:
 							bad += 1
+							if bad <= 3 and OS.get_environment("DOORCHECK_DEBUG") == "1":
+								var mat := m.surface_get_material(s)
+								print("   tri in %s surf %d (%s) uv2=%s local=%s" % [mi.name, s, mat.resource_name if mat else "-",
+									str([uv2[i0], uv2[i1], uv2[i2]]) if has_mask else "none", str((inv as Transform3D) * ((a + b + c) / 3.0))])
 							break
 		checked += 1
 		if bad > 0:
