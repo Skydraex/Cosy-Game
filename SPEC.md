@@ -541,3 +541,16 @@ The village's services move from outdoor stations/signposts into buildings the p
   - Both are movable like any furniture, earned through accomplishments or crafted. They show the species' name plaques.
 - **STARTER HOME:** a very basic home, but EVERY prop (bed, chests, drawers, table, rug, lamps…) is an individual placed item. It can be moved, rotated, or picked up into storage.
 - **DECOR STORAGE:** decorations, furniture, wallpapers and floors do NOT use inventory or chest capacity. They live in a separate, unlimited Decor Storage, reachable in build mode and from any home chest. Collect freely.
+
+## v25 (23 Dec 2026, owner): masculine and feminine bodies, gender-fitted outfits, pets, outfit auras and idles
+- **Body types:** the creator offers a clear masculine body and a clear feminine body, each in several builds (slim / sturdy / elder; child for NPCs only). The masculine body has a flat chest, broader shoulders, narrower hips and a masculine stance and walk tuning. Today every build reads feminine (breast shape), which is wrong. Faces, hair and all customisation work on both.
+- **Every outfit has a proper variant for each body type.** A dress-style outfit (e.g. a witch outfit) has a designed masculine counterpart (robe, coat, tunic cut) that keeps the outfit's theme, colours and motifs. It must never be the feminine garment stretched onto a masculine body. The same applies to cosmetics from shops, events and future mystery/premium skins: you always receive the version that fits your character's body type. No one should feel an outfit "belongs to the other gender". The fit test covers every outfit on every body type and build.
+- **Pets:** cosmetic companions that follow you (cat, dog, fox, bunny, a butterfly or fluttering sprite, a small owl…). They don't affect gameplay. They have idle and follow behaviour, sit when you sit, and are visible to others. Summon and dismiss them from the character hub; they're unlocked via the codex.
+- **Outfit auras and special idles:** special outfits can carry a tasteful effect: soft sparkle, petals, gentle glow motes, frost glints, fireflies. Cozy and elegant, never a loud cartoon-game aura. Rules:
+  - capped intensity and particle count
+  - fades with distance, so far players aren't a light show
+  - respects a "reduce effects" setting
+  - lighting that sells the materials: proper sheen, glints and subsurface
+  - the effect only, not loud
+  Special outfits can also have a unique idle animation that plays when the full outfit is worn.
+- All of this is original Hearthvale design. Other games are reference for quality only, never copied.
