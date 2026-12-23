@@ -1179,7 +1179,7 @@ func _foliage_ground_ok(x: float, z: float) -> bool:
 	var pr := Vector2(x, z).length()
 	if pr < WorldVillage.PLAZA_R + 0.2:
 		return false
-	if village and pr < 60.0 and village.in_footprint(x, z, 0.4):
+	if village and pr < 80.0 and village.in_footprint(x, z, 0.4):
 		return false
 	if pr < WorldVillage.PLAZA_R + 1.5 and gen._n_detail.get_noise_2d(x * 2.0, z * 2.0) < 0.15:
 		return false     # grass pockets break the cobble edge

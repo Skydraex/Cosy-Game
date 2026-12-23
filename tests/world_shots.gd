@@ -16,6 +16,10 @@ func _run() -> void:
 			only = a.substr(8).split(",")
 		if a.begins_with("--frames="):
 			frames = int(a.substr(9))
+	# owner's PC renders with MSAA 2x (project setting); --no-ssao / --no-msaa for A/B
+	root.msaa_3d = Viewport.MSAA_DISABLED if OS.get_cmdline_user_args().has("--no-msaa") else Viewport.MSAA_2X
+	if OS.get_cmdline_user_args().has("--no-ssao") and w.sky and w.sky.env:
+		w.sky.env.ssao_enabled = false
 	var cam := Camera3D.new()
 	cam.far = 2000.0
 	cam.fov = 60.0
@@ -61,6 +65,14 @@ func _run() -> void:
 		"gp_orchard": [Vector3(-61.0, 0, 42.0), Vector3(-71.0, 0, 28.0), 15.0],
 		"gp_green": [Vector3(6, 0, 52), Vector3(15, 0, 70), 11.0],
 		"gp_south": [Vector3(-6.5, 0, 44), Vector3(0, 0, 0), 16.0],
+		# P4 repro (owner: black lines/streaks from the sun, "sketches around everything"): low sun, toward and away from it
+		"gp_meadow_lane": [Vector3(34.0, 0, 10.0), Vector3(60.0, 0, 21.0), 15.5],
+		"gp_quarry_lane": [Vector3(22.0, 0, -24.0), Vector3(42.0, 0, -44.0), 10.5],
+		"gp_path_out": [Vector3(-60.0, 0, 7.5), Vector3(-92.0, 0, 12.0), 11.0],
+		"p4_dawn_sun": [Vector3(60, 0, 30), Vector3(140, 0, 20), 6.4],
+		"p4_dawn_away": [Vector3(60, 0, 30), Vector3(-20, 0, 40), 6.4],
+		"p4_village_dawn": [Vector3(-2.6, 0, 36.0), Vector3(0, 0, 6.0), 6.7],
+		"p4_quarry_eve": [Vector3(70, 0, -55), Vector3(112, 0, -98), 18.9],
 	}
 	for key in GP:
 		if only.size() > 0 and not only.has(key):

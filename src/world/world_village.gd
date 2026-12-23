@@ -86,6 +86,7 @@ func build(scenery: WorldScenery, parent: Node3D) -> void:
 	_carpenter_yard()
 	_picnic_and_playground()
 	_street_steps()
+	_lane_banks()
 	_village_gate()
 	_fishing_hut()
 	_forest_cabin()
@@ -142,10 +143,14 @@ func _building(model: String, fallback: String, pos: Vector3, toward: Vector3, c
 	n.position = pos
 	root.add_child(n)
 	if collide:
-		var aabb := _scene_aabb(n)
-		sc._add_box(n.transform, aabb, 0.86)
+		# P36 (Systems): collide with the real walls (trimesh below eave height), not a box shrunk to 86 %
+		if absf(pos.x) > WorldScenery.PLAY_LIMIT or absf(pos.z) > WorldScenery.PLAY_LIMIT \
+				or not BuildingCollision.add_wall_collider(n, sc._body_for(pos.x, pos.z)):
+			var aabb := _scene_aabb(n)
+			sc._add_box(n.transform, aabb, 0.86)
 	return n
 
+const BuildingCollision = preload("res://src/world/building_collision.gd")   # P36 (Systems)
 const DECOR := "res://assets/custom/environment/decor/"
 
 ## Lookdev decor piece (front -Z) facing `yaw` (radians, rotation.y). Null when the file is missing.
@@ -203,6 +208,9 @@ func _ring() -> void:
 		_place_plan(e[3], e[4], e[5], front, facing)
 	for e in STREET_PLAN:
 		_place_plan(e[0], e[1], e[2], e[3], (e[4] as Vector3).normalized())
+	# v0.2.2 lanes: cottages on flat pads along the meadow and quarry roads, beyond their terrace banks (TerrainGen.lane_slots)
+	for sl in gen.lane_slots:
+		_place_plan(String(sl.model), String(sl.role), "building_home_A_blue", sl.front, (sl.facing as Vector3).normalized())
 	if OS.get_cmdline_user_args().has("--world-timing"):
 		_check_overlaps()
 	# role-specific spots (walk-in buildings bring their own, see _place_plan)
@@ -258,7 +266,7 @@ func _place_plan(model: String, role: String, fallback: String, front: Vector3, 
 			var c1 := Vector2((room[1] as Vector3).x, (room[1] as Vector3).z)
 			var c3 := Vector2((room[3] as Vector3).x, (room[3] as Vector3).z)
 			var c2 := Vector2((room[2] as Vector3).x, (room[2] as Vector3).z)
-			_rects.append([(c0 + c1 + c2 + c3) * 0.25, (c1 - c0).normalized(), c0.distance_to(c1) * 0.5, c0.distance_to(c3) * 0.5])
+			_rects.append([(c0 + c1 + c2 + c3) * 0.25, (c1 - c0).normalized(), c0.distance_to(c1) * 0.5, c0.distance_to(c3) * 0.5, buildings.size() - 1])
 		var cc: Vector3 = cr[0]
 		sc.spawns.occupy(cc.x, 0, cc.z, float(cr[1]) + 1.0)
 		_take(front + facing * 1.2, 2.2)
@@ -276,7 +284,7 @@ func _place_plan(model: String, role: String, fallback: String, front: Vector3, 
 	_mark(role + "_door", door, atan2(-facing.x, -facing.z))
 	_mark(role + "_inside", pos + facing * (depth * 0.25))
 	var ax := Vector2(facing.z, -facing.x)
-	_rects.append([Vector2(pos.x, pos.z), ax, width * 0.5, depth * 0.5])
+	_rects.append([Vector2(pos.x, pos.z), ax, width * 0.5, depth * 0.5, buildings.size() - 1])
 	sc.spawns.occupy(pos.x, 0, pos.z, maxf(width, depth) * 0.5)
 	_take(door, 2.0)
 	_props_beside(pos, facing, width * 0.5)
@@ -299,10 +307,10 @@ func _check_overlaps() -> void:
 			var b: Array = _rects[j]
 			var pa := _rect_poly(a)
 			var pb := _rect_poly(b)
+			if a.size() > 4 and b.size() > 4 and a[4] == b[4]:
+				continue      # rooms of one walk-in building touch by design
 			if not Geometry2D.intersect_polygons(pa, pb).is_empty():
-				# rooms of one walk-in building touch by design; only report rects whose centres are far apart
-				if (a[0] as Vector2).distance_to(b[0]) > float(a[2]) + float(b[2]) * 0.2 + 3.0:
-					print("[world] footprint overlap: ", a[0], " / ", b[0])
+				print("[world] footprint overlap: ", a[0], " / ", b[0])
 
 static func _rect_poly(r: Array) -> PackedVector2Array:
 	var c: Vector2 = r[0]
@@ -1127,6 +1135,57 @@ func _picnic_and_playground() -> void:
 	_mark("playground", swing + Vector3(1.2, 0, 0), -PI * 0.5)
 	sc.spawns.occupy(pg.x, 0, pg.z, 5.0)
 
+## v0.2.2 terraces: where each lane road climbs its bank (TerrainGen.LANES) a flight of stone steps crosses the road and
+## retaining walls hold the bank on both sides; urns at the top, lamps along the lane every ~12 m.
+func _lane_banks() -> void:
+	var stone := _stand_mat("stone_foundation", Color(1, 1, 1), Color(0.66, 0.6, 0.55))
+	var flag := _stand_mat("flagstone", Color(1, 1, 1), Color(0.72, 0.66, 0.6))
+	for lane in TerrainGen.LANES:
+		var key := String(lane[0])
+		var s0: float = lane[1]
+		var bl: float = lane[2]
+		var rise: float = lane[3]
+		var steps := maxi(3, int(round(rise / 0.17)))
+		for k in steps:
+			var sk := s0 + (k + 0.5) * bl / steps
+			var rp: Array = gen.road_at(key, sk)
+			var p: Vector2 = rp[0]
+			var dir: Vector2 = rp[1]
+			var yaw := atan2(dir.x, dir.y)
+			var h := rise * (k + 1) / steps + 0.06
+			var slab := _part(BoxMesh.new(), stone, Vector3(p.x, (h - 0.3) * 0.5, p.y))
+			(slab.mesh as BoxMesh).size = Vector3(5.2, h + 0.3, bl / steps + 0.04)
+			slab.rotation.y = yaw
+			var top := _part(BoxMesh.new(), flag, Vector3(p.x, h + 0.01, p.y))
+			(top.mesh as BoxMesh).size = Vector3(5.0, 0.02, bl / steps - 0.02)
+			top.rotation.y = yaw
+		var mid: Array = gen.road_at(key, s0 + bl * 0.5)
+		var mp: Vector2 = mid[0]
+		var md: Vector2 = mid[1]
+		var n := Vector2(-md.y, md.x)
+		for sgn: float in [-1.0, 1.0]:
+			for k in 3:
+				var wp2 := mp + n * sgn * (4.6 + k * 4.0)
+				var wp := Vector3(wp2.x, rise - 1.3, wp2.y)
+				if in_footprint(wp.x, wp.z, 0.5):
+					continue
+				if decor("retaining_wall", wp, face_yaw(wp, wp - Vector3(md.x, 0, md.y)), true) == null:
+					var wb := _part(BoxMesh.new(), stone, wp + Vector3(0, 0.7, 0))
+					(wb.mesh as BoxMesh).size = Vector3(4.0, 1.4, 0.6)
+					wb.rotation.y = atan2(md.x, md.y)
+			var top_p: Vector2 = (gen.road_at(key, s0 + bl + 0.8)[0] as Vector2) + n * sgn * 3.1
+			decor("urn_planter", Vector3(top_p.x, gen.height_at(top_p.x, top_p.y), top_p.y), 0.0, true)
+		sc.spawns.occupy(mp.x, 0, mp.y, 4.0)
+		var sl: float = lane[4]
+		var sgn2 := 1.0
+		while sl < float(lane[5]):
+			var lp: Array = gen.road_at(key, sl)
+			var q: Vector2 = (lp[0] as Vector2) + Vector2(-(lp[1] as Vector2).y, (lp[1] as Vector2).x) * 3.3 * sgn2
+			if not in_footprint(q.x, q.y, 0.6):
+				lamp(_ground(q.x, q.y), true, root)
+			sgn2 = -sgn2
+			sl += 12.0
+
 ## The south street climbs 0.48 m to the village gate (TerrainGen.STREET_RISE): three dressed stone steps across the road
 ## and low walls holding the bank on either side. The terrain itself carries the rise, so collision is the ground.
 func _street_steps() -> void:
@@ -1138,14 +1197,14 @@ func _street_steps() -> void:
 	var stone := _stand_mat("stone_foundation", Color(1, 1, 1), Color(0.66, 0.6, 0.55))
 	var flag := _stand_mat("flagstone", Color(1, 1, 1), Color(0.72, 0.66, 0.6))
 	for k in 3:
-		var along: float = (k + 0.5) * 0.47
+		var along: float = (k + 0.5) * TerrainGen.STREET_RISE_LEN / 3.0
 		var p := Vector3(cx, 0, z0) + dirv * along
 		var h := TerrainGen.STREET_RISE * (k + 1) / 3.0
 		var slab := _part(BoxMesh.new(), stone, Vector3(p.x, h * 0.5 - 0.02, p.z))
-		(slab.mesh as BoxMesh).size = Vector3(5.2, h + 0.04, 0.5)
+		(slab.mesh as BoxMesh).size = Vector3(5.2, h + 0.04, TerrainGen.STREET_RISE_LEN / 3.0 + 0.03)
 		slab.rotation.y = yaw
 		var top := _part(BoxMesh.new(), flag, Vector3(p.x, h + 0.01, p.z))
-		(top.mesh as BoxMesh).size = Vector3(5.0, 0.02, 0.44)
+		(top.mesh as BoxMesh).size = Vector3(5.0, 0.02, TerrainGen.STREET_RISE_LEN / 3.0 - 0.06)
 		top.rotation.y = yaw
 	for sgn: float in [-1.0, 1.0]:
 		for k in 3:

@@ -22,6 +22,17 @@ const PATH_HALF_WIDTH := 1.9
 ## The south street climbs to the village gate: the ground rises STREET_RISE over the steps at z = STEPS_Z..+1.4 (WorldVillage dresses them).
 const STEPS_Z := 48.0
 const STREET_RISE := 0.48
+const STREET_RISE_LEN := 2.4      # v20: 0.48 m over 2.4 m (peak ~17 deg), so mounts ride the slope beside the steps
+## v0.2.2 village terraces + lanes (ENV_BRIEF §3.3/§4): beyond the plaza two roads climb onto terraces, each through a
+## bank with stone steps (WorldVillage dresses them), and are lined with cottages on flat pads.
+## [road key, bank start (m along the road), bank length, rise (m), lane start, lane end]
+const LANES := [["meadow", 13.0, 5.5, 1.2, 19.5, 46.0], ["quarry", 11.0, 10.5, 2.0, 22.5, 45.0]]     # bank lengths keep the road under ~19 deg (mounts, SPEC v20)
+## Lane cottages: [model, width, depth] (measured from the GLBs), used in turn.
+const LANE_HOUSES := [["cottage_stone", 8.5, 7.6], ["cottage_round", 7.5, 8.2], ["cottage_thatch", 8.3, 7.4], ["cottage_tall", 9.0, 7.8]]
+## Kept clear of lane cottages: [centre, radius] (windmill, trading post, plaza buildings' backs, picnic lawn).
+const LANE_KEEP := [[Vector2(38.8, -9.7), 8.5], [Vector2(31.0, 20.0), 8.5], [Vector2(19.7, -6.4), 7.0], [Vector2(13.3, 18.6), 8.5],
+	[Vector2(0.0, -20.6), 8.0], [Vector2(22.0, 12.5), 3.5]]
+
 const LAKE_DEPTH := 2.3
 const RIVER_DEPTH := 1.4
 const RIVER_HALF_WIDTH := 6.0
@@ -40,6 +51,9 @@ var masks := PackedColorArray()
 var river_sd := PackedFloat32Array()        # signed distance to water edge (lake/river), metres; big when far
 var path_dist := PackedFloat32Array()       # distance to nearest path centreline
 var path_polylines: Array = []              # Array[PackedVector2Array] (smoothed)
+var lane_rise := PackedFloat32Array()       # terrace height added inside the village pad
+## Lane cottage slots: {model, role, front: Vector3, facing: Vector3, centre: Vector2, axis: Vector2, hw, hd, y}
+var lane_slots: Array = []
 
 var _n_base := FastNoiseLite.new()
 var _n_detail := FastNoiseLite.new()
@@ -48,7 +62,7 @@ var _n_rim := FastNoiseLite.new()
 var _n_shape := FastNoiseLite.new()
 
 func _init() -> void:
-	_setup_noise(_n_base, 1, 0.0055, 4, FastNoiseLite.FRACTAL_FBM)
+	_setup_noise(_n_base, 1, 0.0055, 2, FastNoiseLite.FRACTAL_FBM)     # v20: 2 octaves (4 made 0.4 m bumps every ~11 m)
 	_setup_noise(_n_detail, 2, 0.045, 2, FastNoiseLite.FRACTAL_FBM)
 	_setup_noise(_n_ridge, 3, 0.02, 3, FastNoiseLite.FRACTAL_RIDGED)
 	_setup_noise(_n_rim, 4, 0.011, 4, FastNoiseLite.FRACTAL_FBM)
@@ -72,15 +86,19 @@ func generate() -> void:
 	path_dist.fill(1.0e6)
 	_build_paths()
 	_raster_water()
+	_build_lanes()
 	for iz in N:
 		var z := -EXTENT + iz * CELL
 		var row := iz * N
 		for ix in N:
 			var x := -EXTENT + ix * CELL
 			var i := row + ix
-			heights[i] = _height(x, z, river_sd[i])
+			heights[i] = _height(x, z, river_sd[i], i)
 			var pw := 1.0 - smoothstep(PATH_HALF_WIDTH - 0.6, PATH_HALF_WIDTH + 1.0, path_dist[i])
 			masks[i] = Color(pw, _biome_w(x, z, Layout.FOREST, 1.1), _biome_w(x, z, Layout.MEADOW, 1.1), _biome_w(x, z, Layout.QUARRY, 1.25))
+	_grade_paths()
+	_smooth_walkable()
+	_apply_pads()
 
 func _build_paths() -> void:
 	path_polylines.clear()
@@ -211,19 +229,20 @@ static func _smin(a: float, b: float, k: float) -> float:
 static func _smax(a: float, b: float, k: float) -> float:
 	return -_smin(-a, -b, k)
 
-func _height(x: float, z: float, wsd: float) -> float:
+func _height(x: float, z: float, wsd: float, i := -1) -> float:
 	var n := _n_base.get_noise_2d(x, z)
 	var dn := _n_detail.get_noise_2d(x, z)
-	var h := 1.0 + n * 3.4 + dn * 0.3
+	var h := 1.0 + n * 3.4 + dn * 0.08
 	# meadow: soft, gentle rolls
 	var mw := _biome_w(x, z, Layout.MEADOW, 1.15)
 	if mw > 0.0:
-		h = lerpf(h, 0.9 + n * 1.6 + dn * 0.15, mw)
+		h = lerpf(h, 0.9 + n * 1.6 + dn * 0.05, mw)
 	# forest: knolls and hollows
 	var fw := _biome_w(x, z, Layout.FOREST, 1.2)
 	if fw > 0.0:
-		var r := 1.0 - absf(_n_ridge.get_noise_2d(x, z))
-		h += fw * (r * r * 4.5 + n * 1.5)
+		# v20: rounded knolls from smooth noise (ridged noise left sharp creases underfoot)
+		var r := _n_shape.get_noise_2d(x * 0.6, z * 0.6) * 0.5 + 0.5
+		h += fw * (r * r * 3.5 + n * 1.5)
 	# quarry: flat-ish floor ringed by terraced cliffs, open towards the village
 	var qc: Vector3 = Layout.QUARRY.center
 	var qr: float = Layout.QUARRY.radius
@@ -270,16 +289,256 @@ func _height(x: float, z: float, wsd: float) -> float:
 			h = _smin(h, target, 0.8)
 	# landmarks & secrets (glade, tunnel, waterfall cliff + cave, sunken garden)
 	h = WorldFeatures.shape(x, z, h)
-	# paths sit in a shallow worn dip (ENV_BRIEF: sunk 0.1-0.2 m); the flat play areas below override it
-	var pd := path_dist[_idx(x, z)]
-	if pd < PATH_HALF_WIDTH + 2.2 and wsd > 3.0:
-		h -= 0.16 * (1.0 - smoothstep(PATH_HALF_WIDTH - 0.4, PATH_HALF_WIDTH + 2.2, pd))
 	# flat play areas (exactly 0)
 	var f := _flat_w(x, z)
 	if f > 0.0:
-		var pad := STREET_RISE * smoothstep(STEPS_Z, STEPS_Z + 1.4, z) * (1.0 - smoothstep(12.0, 22.0, absf(x + 6.0)))
+		var pad := STREET_RISE * smoothstep(STEPS_Z, STEPS_Z + STREET_RISE_LEN, z) * (1.0 - smoothstep(12.0, 22.0, absf(x + 6.0)))
+		if i >= 0 and lane_rise.size() > i:
+			pad += lane_rise[i]
 		h = lerpf(h, pad, f)
 	return h
+
+# ------------------------------------------------------------------------------------------ lanes + terraces
+## Point and unit direction at arc length `s` along a road polyline: [Vector2, Vector2].
+func road_at(key: String, s: float) -> Array:
+	var poly: PackedVector2Array = path_polylines[PATHS.keys().find(key)]
+	var acc := 0.0
+	for j in poly.size() - 1:
+		var seg := poly[j + 1] - poly[j]
+		var l := seg.length()
+		if acc + l >= s or j == poly.size() - 2:
+			var t := clampf((s - acc) / maxf(l, 0.001), 0.0, 1.0)
+			return [poly[j] + seg * t, seg / maxf(l, 0.001)]
+		acc += l
+	return [poly[poly.size() - 1], Vector2.RIGHT]
+
+func _dist_to_poly(poly: PackedVector2Array, p: Vector2) -> float:
+	var best := 1.0e9
+	for j in poly.size() - 1:
+		best = minf(best, Geometry2D.get_closest_point_to_segment(p, poly[j], poly[j + 1]).distance_to(p))
+	return best
+
+## Terrace field (rise beyond each lane's bank, fading out 16-26 m to the side of the road) and the lane cottage slots.
+func _build_lanes() -> void:
+	lane_rise.resize(N * N)
+	lane_rise.fill(0.0)
+	var best_d := PackedFloat32Array()
+	best_d.resize(N * N)
+	best_d.fill(1.0e6)
+	var band := 26.0
+	for lane in LANES:
+		var poly: PackedVector2Array = path_polylines[PATHS.keys().find(String(lane[0]))]
+		var s0: float = lane[1]
+		var bl: float = lane[2]
+		var rise: float = lane[3]
+		var acc := 0.0
+		for j in poly.size() - 1:
+			var a := poly[j]
+			var b := poly[j + 1]
+			var ab := b - a
+			var l := ab.length()
+			if acc > float(lane[5]) + 30.0:
+				break
+			var x0 := clampi(int(floor((minf(a.x, b.x) - band + EXTENT) / CELL)), 0, N - 1)
+			var x1 := clampi(int(ceil((maxf(a.x, b.x) + band + EXTENT) / CELL)), 0, N - 1)
+			var z0 := clampi(int(floor((minf(a.y, b.y) - band + EXTENT) / CELL)), 0, N - 1)
+			var z1 := clampi(int(ceil((maxf(a.y, b.y) + band + EXTENT) / CELL)), 0, N - 1)
+			for iz in range(z0, z1 + 1):
+				var pz := -EXTENT + iz * CELL
+				for ix in range(x0, x1 + 1):
+					var px := -EXTENT + ix * CELL
+					var t := clampf(((px - a.x) * ab.x + (pz - a.y) * ab.y) / maxf(l * l, 0.0001), 0.0, 1.0)
+					var d := Vector2(px - (a.x + ab.x * t), pz - (a.y + ab.y * t)).length()
+					var k := iz * N + ix
+					if d < best_d[k]:
+						best_d[k] = d
+						var sv := acc + t * l
+						lane_rise[k] = rise * smoothstep(s0, s0 + bl, sv) * (1.0 - smoothstep(16.0, 26.0, d))
+			acc += l
+	# cottage slots: both sides of each lane, setback 4.5-5.5 m, 2.0-3.5 m gaps, models in turn
+	lane_slots.clear()
+	var rng := RandomNumberGenerator.new()
+	rng.seed = Layout.SEED + 77
+	var hk := 0
+	var role_n := 7
+	for lane in LANES:
+		var key := String(lane[0])
+		for side: float in [1.0, -1.0]:
+			var cur: float = lane[4]
+			while cur < float(lane[5]):
+				var spec: Array = LANE_HOUSES[hk % LANE_HOUSES.size()]
+				var w: float = spec[1]
+				var dpt: float = spec[2]
+				var rp: Array = road_at(key, cur + w * 0.5)
+				var p: Vector2 = rp[0]
+				var dir: Vector2 = rp[1]
+				var n := Vector2(-dir.y, dir.x) * side
+				var front := p + n * rng.randf_range(4.5, 5.5)
+				var centre := front + n * dpt * 0.5
+				var axis := dir
+				if _slot_ok(key, centre, axis, w * 0.5, dpt * 0.5):
+					lane_slots.append({"model": spec[0], "role": "home_%d" % role_n, "front": Vector3(front.x, 0, front.y),
+						"facing": Vector3(-n.x, 0, -n.y), "centre": centre, "axis": axis, "hw": w * 0.5, "hd": dpt * 0.5, "y": 0.0})
+					role_n += 1
+					hk += 1
+					cur += w + rng.randf_range(2.0, 3.5)
+				else:
+					cur += 2.0
+
+func _slot_ok(key: String, c: Vector2, ax: Vector2, hw: float, hd: float) -> bool:
+	if c.length() < 26.0 or c.length() > 62.0:
+		return false
+	var ay := ax.orthogonal()
+	var corners := [c + ax * hw + ay * hd, c - ax * hw + ay * hd, c + ax * hw - ay * hd, c - ax * hw - ay * hd, c]
+	for q in corners:
+		var qv: Vector2 = q
+		if absf(qv.x) > 185.0 or absf(qv.y) > 185.0:
+			return false
+		if river_sd[_idx(qv.x, qv.y)] < 6.0:
+			return false
+		for kp in LANE_KEEP:
+			if qv.distance_to(kp[0]) < float(kp[1]):
+				return false
+		for k2 in PATHS:
+			if k2 == key:
+				continue
+			if _dist_to_poly(path_polylines[PATHS.keys().find(k2)], qv) < 4.5:
+				return false
+	for sl in lane_slots:
+		if (sl.centre as Vector2).distance_to(c) < hw + float(sl.hw) + 1.5:
+			return false
+	return true
+
+# ------------------------------------------------------------------------------------------ v20 smooth ground
+## Paths: each road gets a smooth elevation profile along its spline (natural height averaged over ~24 m, slope capped at
+## 0.3 = 17 deg), and the ground within 7.5 m of the centreline blends to it (full on the road, soft shoulders).
+func _grade_paths() -> void:
+	var best := PackedFloat32Array()
+	best.resize(N * N)
+	best.fill(1.0e6)
+	var target := PackedFloat32Array()
+	target.resize(N * N)
+	var band := 7.5
+	for poly in path_polylines:
+		var pl: PackedVector2Array = poly
+		var m := pl.size()
+		var prof := PackedFloat32Array()
+		prof.resize(m)
+		var cum := PackedFloat32Array()
+		cum.resize(m)
+		for k in m:
+			prof[k] = heights[_idx(pl[k].x, pl[k].y)]
+			cum[k] = 0.0 if k == 0 else cum[k - 1] + pl[k].distance_to(pl[k - 1])
+		for it in 6:      # moving average (~ +-12 m)
+			var nxt := prof.duplicate()
+			for k in m:
+				var acc := 0.0
+				var wsum := 0.0
+				for q in range(maxi(0, k - 3), mini(m, k + 4)):
+					acc += prof[q]
+					wsum += 1.0
+				nxt[k] = acc / wsum
+			prof = nxt
+		for it in 2:      # cap the slope both ways
+			for k in range(1, m):
+				var dl := maxf(cum[k] - cum[k - 1], 0.01)
+				prof[k] = clampf(prof[k], prof[k - 1] - dl * 0.3, prof[k - 1] + dl * 0.3)
+			for k in range(m - 2, -1, -1):
+				var dl2 := maxf(cum[k + 1] - cum[k], 0.01)
+				prof[k] = clampf(prof[k], prof[k + 1] - dl2 * 0.3, prof[k + 1] + dl2 * 0.3)
+		for j in m - 1:
+			var a := pl[j]
+			var b := pl[j + 1]
+			var ab := b - a
+			var l2 := maxf(ab.length_squared(), 0.0001)
+			var x0 := clampi(int(floor((minf(a.x, b.x) - band + EXTENT) / CELL)), 0, N - 1)
+			var x1 := clampi(int(ceil((maxf(a.x, b.x) + band + EXTENT) / CELL)), 0, N - 1)
+			var z0 := clampi(int(floor((minf(a.y, b.y) - band + EXTENT) / CELL)), 0, N - 1)
+			var z1 := clampi(int(ceil((maxf(a.y, b.y) + band + EXTENT) / CELL)), 0, N - 1)
+			for iz in range(z0, z1 + 1):
+				var pz := -EXTENT + iz * CELL
+				for ix in range(x0, x1 + 1):
+					var px := -EXTENT + ix * CELL
+					var t := clampf(((px - a.x) * ab.x + (pz - a.y) * ab.y) / l2, 0.0, 1.0)
+					var d := Vector2(px - (a.x + ab.x * t), pz - (a.y + ab.y * t)).length()
+					var k2 := iz * N + ix
+					if d < best[k2]:
+						best[k2] = d
+						target[k2] = lerpf(prof[j], prof[j + 1], t)
+	for k in N * N:
+		var d: float = best[k]
+		if d > band or river_sd[k] < 2.5:
+			continue
+		var ix := k % N
+		var iz := k / N
+		var x := -EXTENT + ix * CELL
+		var z := -EXTENT + iz * CELL
+		if WorldFeatures.in_hard_reserved(x, z):
+			continue
+		var w := 1.0 - smoothstep(PATH_HALF_WIDTH + 0.3, band, d)
+		w *= 1.0 - _flat_w(x, z)          # the village pad is already level
+		heights[k] = lerpf(heights[k], target[k], w)
+
+## Two light box-blur passes over walkable ground (not cliffs, quarry walls, the mountain rim, water banks or secret
+## features): removes the last small bumps without changing the shape of the land.
+func _smooth_walkable() -> void:
+	var wgt := PackedFloat32Array()
+	wgt.resize(N * N)
+	for k in N * N:
+		var ix := k % N
+		var iz := k / N
+		var x := -EXTENT + ix * CELL
+		var z := -EXTENT + iz * CELL
+		var w := 1.0
+		if absf(x) > 135.0 or absf(z) > 135.0:
+			var dd := pow(pow(absf(x), 6.0) + pow(absf(z), 6.0), 1.0 / 6.0)
+			w = 1.0 - smoothstep(140.0, 150.0, dd)
+		w *= 1.0 - smoothstep(0.25, 0.5, masks[k].a)          # quarry
+		w *= smoothstep(1.5, 4.0, river_sd[k])                 # banks keep their shape
+		if w > 0.0 and WorldFeatures.in_reserved(x, z, 2.0):
+			w = 0.0
+		wgt[k] = w
+	for it in 2:
+		var src := heights.duplicate()
+		for iz in range(1, N - 1):
+			for ix in range(1, N - 1):
+				var k := iz * N + ix
+				var w: float = wgt[k]
+				if w <= 0.0:
+					continue
+				var avg := (src[k] * 4.0 + src[k - 1] + src[k + 1] + src[k - N] + src[k + N]) / 8.0
+				heights[k] = lerpf(src[k], avg, w)
+
+## Flattens each cottage's footprint (+3 m soft margin) to the ground height at its centre; records it as the slot's y.
+func _apply_pads() -> void:
+	for sl in lane_slots:
+		var c: Vector2 = sl.centre
+		var y := heights[_idx(c.x, c.y)]
+		sl.y = y
+		sl.front = Vector3((sl.front as Vector3).x, y, (sl.front as Vector3).z)
+		var ax: Vector2 = sl.axis
+		var ay := ax.orthogonal()
+		var hw: float = sl.hw
+		var hd: float = sl.hd
+		var r := maxf(hw, hd) + 7.0
+		for iz in range(clampi(int((c.y - r + EXTENT) / CELL), 0, N - 1), clampi(int((c.y + r + EXTENT) / CELL), 0, N - 1) + 1):
+			for ix in range(clampi(int((c.x - r + EXTENT) / CELL), 0, N - 1), clampi(int((c.x + r + EXTENT) / CELL), 0, N - 1) + 1):
+				var q := Vector2(-EXTENT + ix * CELL, -EXTENT + iz * CELL) - c
+				var ox := maxf(absf(q.dot(ax)) - (hw + 0.6), 0.0)
+				var oz := maxf(absf(q.dot(ay)) - (hd + 0.6), 0.0)
+				var w := 1.0 - smoothstep(0.0, 6.0, Vector2(ox, oz).length())
+				if w > 0.0:
+					var k := iz * N + ix
+					heights[k] = lerpf(heights[k], y, w)
+
+## True inside a lane cottage footprint (+margin): spawns and scenery keep out.
+func in_lane_slot(x: float, z: float, margin := 0.0) -> bool:
+	for sl in lane_slots:
+		var q := Vector2(x, z) - (sl.centre as Vector2)
+		var ax: Vector2 = sl.axis
+		if absf(q.dot(ax)) < float(sl.hw) + margin and absf(q.dot(ax.orthogonal())) < float(sl.hd) + margin:
+			return true
+	return false
 
 func _lake_dist(x: float, z: float) -> float:
 	var lc: Vector3 = Layout.LAKE.center

@@ -23,6 +23,23 @@ const CLEAR := {"tree_birch": 3.2, "tree_oak": 3.4, "tree_maple": 3.4, "tree_eld
 
 const HASH_CELL := 8.0
 
+## Which map this valley is. Map 1 = Hearthvale valley; maps 2/3 (later) get more of the top tiers.
+var map_id := 1
+## Nodes per tier per map, sprinkled valley-wide (plus the quarry/forest/glade extras in generate()).
+const TIER_COUNTS := {
+	1: {"tree_birch": 22, "tree_oak": 14, "tree_maple": 8, "tree_elder": 4, "tree_starwood": 2,
+		"rock_stone": 12, "rock_copper": 10, "rock_iron": 7, "rock_gold": 4, "rock_crystal": 3, "rock_starstone": 2},
+	2: {"tree_birch": 12, "tree_oak": 14, "tree_maple": 14, "tree_elder": 10, "tree_starwood": 5,
+		"rock_stone": 8, "rock_copper": 10, "rock_iron": 12, "rock_gold": 9, "rock_crystal": 6, "rock_starstone": 4},
+	3: {"tree_birch": 8, "tree_oak": 8, "tree_maple": 12, "tree_elder": 14, "tree_starwood": 10,
+		"rock_stone": 6, "rock_copper": 6, "rock_iron": 10, "rock_gold": 12, "rock_crystal": 10, "rock_starstone": 9},
+}
+## Valley regions in different biomes: [centre, radius].
+const SPRINKLE_REGIONS := [
+	[Vector3(-85, 0, -105), 55.0], [Vector3(105, 0, 95), 45.0], [Vector3(-120, 0, 115), 50.0], [Vector3(110, 0, -95), 50.0],
+	[Vector3(20, 0, -140), 35.0], [Vector3(-150, 0, -10), 30.0], [Vector3(0, 0, 115), 35.0], [Vector3(140, 0, 10), 30.0],
+	[Vector3(-60, 0, 60), 30.0], [Vector3(60, 0, -60), 30.0], [Vector3(-40, 0, -40), 25.0], [Vector3(60, 0, 40), 25.0],
+]
 var gen: TerrainGen
 var points := {}                 # kind -> Array[Vector3]
 var _hash := {}                  # Vector2i -> Array of Vector4(x, y, z, radius)
@@ -48,29 +65,22 @@ func generate() -> void:
 	var F: Dictionary = Layout.FOREST
 	var M: Dictionary = Layout.MEADOW
 	var L: Dictionary = Layout.LAKE
-	# quarry: higher tiers sit deeper (closer to the quarry centre); rarest first so they get the best spots
-	_scatter("rock_starstone", 3, Q.center, 0.0, Q.radius * 0.2, 0.93)
-	_scatter("rock_crystal", 4, Q.center, 0.0, Q.radius * 0.32, 0.93)
-	_scatter("rock_gold", 5, Q.center, Q.radius * 0.12, Q.radius * 0.45, 0.93)
-	_scatter("rock_iron", 9, Q.center, Q.radius * 0.25, Q.radius * 0.56, 0.92)
-	_scatter("rock_copper", 14, Q.center, Q.radius * 0.35, Q.radius * 0.66, 0.9)
-	_scatter("rock_stone", 12, Q.center, Q.radius * 0.4, Q.radius * 0.68, 0.88)
-	_scatter("rock_stone", 4, F.center, F.radius * 0.3, F.radius * 1.1, 0.88)
-	_scatter("rock_stone", 4, M.center, M.radius * 0.5, M.radius * 1.15, 0.9)
-	_scatter("rock_stone", 3, Vector3(40, 0, -60), 0.0, 30.0, 0.9)
-	# trees: starwood in the glade, elder in the old-growth heart, maple deeper in, oak around the edge,
-	# birch everywhere else (groves by the lake, meadow, plots and village outskirts)
-	_scatter("tree_starwood", 4, GLADE_CENTER, 4.0, GLADE_RADIUS * 0.8, 0.84)
-	_scatter("tree_elder", 8, F.center, 0.0, F.radius * 0.3, 0.84)
-	_scatter("tree_maple", 14, F.center, F.radius * 0.3, F.radius * 0.65, 0.84)
-	_scatter("tree_oak", 18, F.center, F.radius * 0.65, F.radius * 1.05, 0.84)
-	_scatter("tree_birch", 8, F.center, F.radius * 0.95, F.radius * 1.3, 0.85)
-	_scatter("tree_birch", 6, L.center, L.radius * 1.15, L.radius * 1.7, 0.86)
-	_scatter("tree_birch", 6, M.center, M.radius * 0.85, M.radius * 1.25, 0.86)
-	_scatter("tree_birch", 5, Vector3(-40, 0, 105), 0.0, 22.0, 0.86)
-	_scatter("tree_birch", 5, Vector3(60, 0, -15), 0.0, 25.0, 0.86)
-	_scatter("tree_birch", 4, Vector3(-115, 0, -20), 0.0, 22.0, 0.86)
-	_scatter("tree_oak", 4, Vector3(50, 0, 40), 0.0, 20.0, 0.86)
+	# v20 (P43): tiers are spread over the whole valley, rarer the higher they go. Low tiers common everywhere,
+	# high tiers a light sprinkle in varied biomes. Per-map counts live in TIER_COUNTS (maps 2/3 carry the top tiers later).
+	var tc: Dictionary = TIER_COUNTS[map_id]
+	# quarry keeps the densest stone/copper and a few of each ore, as the "mining place"
+	_scatter("rock_stone", 10, Q.center, Q.radius * 0.3, Q.radius * 0.7, 0.88)
+	_scatter("rock_copper", 8, Q.center, Q.radius * 0.2, Q.radius * 0.66, 0.9)
+	_scatter("rock_iron", 3, Q.center, 0.0, Q.radius * 0.56, 0.92)
+	for kind in ["rock_starstone", "rock_crystal", "rock_gold", "rock_iron", "rock_copper", "rock_stone"]:
+		_sprinkle(kind, int(tc.get(kind, 0)), 0.9)
+	# trees: starwood keeps two in the hidden glade (lore), the rest of every species is sprinkled across the valley
+	_scatter("tree_starwood", 2, GLADE_CENTER, 4.0, GLADE_RADIUS * 0.8, 0.84)
+	for kind in ["tree_starwood", "tree_elder", "tree_maple", "tree_oak", "tree_birch"]:
+		_sprinkle(kind, int(tc.get(kind, 0)), 0.85)
+	# the forest stays leafy with low tiers
+	_scatter("tree_birch", 8, F.center, F.radius * 0.5, F.radius * 1.3, 0.85)
+	_scatter("tree_oak", 8, F.center, F.radius * 0.3, F.radius * 1.05, 0.84)
 	# forage
 	_scatter("mushroom", 14, F.center, 0.0, F.radius * 0.9, 0.84)
 	_scatter("berry_bush", 8, F.center, F.radius * 0.55, F.radius * 1.15, 0.86)
@@ -92,6 +102,15 @@ func generate() -> void:
 	_fish_extra()
 
 # ------------------------------------------------------------------------------------------ helpers
+## Spread `count` nodes over the valley, one region at a time in turn, so no tier clumps in one place.
+func _sprinkle(kind: String, count: int, min_normal_y: float) -> void:
+	if count <= 0:
+		return
+	var start := _rng.randi() % SPRINKLE_REGIONS.size()
+	for k in count:
+		var reg: Array = SPRINKLE_REGIONS[(start + k * 3) % SPRINKLE_REGIONS.size()]
+		_scatter(kind, 1, reg[0], 0.0, reg[1], min_normal_y)
+
 func _scatter(kind: String, count: int, center: Vector3, rmin: float, rmax: float, min_normal_y: float) -> void:
 	var placed := 0
 	var tries := 0
@@ -126,6 +145,8 @@ func land_ok(x: float, z: float, min_normal_y: float = 0.85) -> bool:
 		if absf(x - c.x) < half and absf(z - c.z) < half:
 			return false
 	if gen.path_dist_at(x, z) < 4.0:
+		return false
+	if gen.in_lane_slot(x, z, 3.0):
 		return false
 	if WorldFeatures.blocks_spawns(x, z):
 		return false
