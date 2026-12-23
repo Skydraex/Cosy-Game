@@ -605,3 +605,14 @@ The village's services move from outdoor stations/signposts into buildings the p
 - **Outfit-tied glider skins.** Special outfits can carry a unique glide form usable only while that outfit is worn. For example, a winged outfit sprouts wings on the double jump and glides with them. These are clearly more special: unique silhouette, motion and subtle aura (v25 rules: tasteful, distance-faded).
 - **Tiering rule (gliders, mounts, outfits).** Unique and special skins must look clearly distinct and more special than defaults (silhouette, animation, effects, materials), while defaults stay attractive enough that people enjoy them. Paid items, if any, are cosmetic only (v28).
 - **Build order.** Like mounts: design now, build after core animation polish.
+
+## v30 (23 Dec 2026, owner): emote wheel, emotes and quick-emote stickers
+- **Emote wheel.** Hold T to open a radial wheel of your unlocked emotes, release on one to play it. You can have several wheels (1, 2, 3…); while T is held, the mouse wheel cycles between them. Wheels are configured on the character screen by dragging unlocked emotes into wheel slots (e.g. 8 per wheel). Keybind is rebindable.
+- **Emotes (animations).** Personality poses and actions:
+  - sit on the ground, point, laugh, clap, wave
+  - peace sign / finger-out silly pose, heart hands
+  - cute poses, serious and cool poses
+  - shrug, cheer, bow, dance, think, sleepy yawn
+  Each works on every body type (v25), loops or one-shots as appropriate, blends cleanly in and out, cancels on movement, and is visible in co-op.
+- **Quick emotes (stickers).** Small animated stickers that pop above your head without a body animation: a heart, a waving hand, "come here", "!" / "?", a sparkle, a laugh, a thumbs-up, "follow me", "thank you". Cozy and fitting the game's style. They're on their own section of the wheel (or a second hold key) and visible to nearby players. Rate-limited, with no spam.
+- **Unlocks.** A starter set by default. More via accomplishments, events, bundles and the codex (v24). Paid, if ever, is cosmetic only.
