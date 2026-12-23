@@ -651,3 +651,15 @@ The owner rejected the single forest, quarry, meadow and lake zones. Gathering m
 - **No hotspots.** Spawn density is evened out so no single area carries most of the nodes of a type, e.g. no 100 m cell holds more than about 15% of a resource's nodes. Respawns and relocations prefer other parts of the map.
 - Content's rare-spawn and tonic sim re-runs on the real placement.
 - World redoes the 800 m layout sketch on these rules before building. It keeps the v32 verticality (cliffs, perches, lookouts, waterfall, bridge) and the village at the centre, and shows node-distribution heatmaps per resource. The AD and the owner review it first.
+
+## v34 (23 Dec 2026, owner P83): Home Gate must never catch you by accident
+The owner reports that running through the village entrance archway instantly teleports you home, so you have to run AROUND the arch to get into the village. Producer decision, combining the team's options:
+1. **No walk-through trigger, ever.** Going home is always a deliberate interaction. Remove the trigger volume from the archway.
+2. **The archway is just an archway.** Walking through it enters or leaves the village normally.
+3. **The Home Gate is its own structure beside the road, not in the path:** a little garden gate in a hedge, with a lantern and a "Home" sign, a few metres off the main road just outside the arch. Walking up shows "E  Go home". Pressing E plays a short gate-open transition, then the plot loads. Walking past does nothing.
+4. **Extra ways home**, so you never have to trek back:
+   - a "Go home" button on the M map and in the pause menu (with a 1.5 s channel and a cozy swirl; cancels if you move)
+   - "Return to village" from your plot via the matching gate on the plot
+   Both are server-validated (no use mid-trade or mid-event).
+5. The quest text, the map marker (grid cell), render_occluders and the tutorial point at the new gate. Old saves are unaffected.
+Acceptance: an integration test runs the player straight through the arch both ways 10 times and asserts no teleport. E at the gate goes home, and the map/pause "Go home" works and cancels on move.

@@ -186,3 +186,6 @@ Owner: "Everything kind of needs more polish." Polish is the priority theme goin
 - P80 A tree's top (crown) floats, not attached to the trunk. Audit every tree variant and every placed tree on the terrain for crown/trunk detachment, especially after the 800 m stretch and terrain smoothing.
 - P81 General: "if it's just a first round, completely fine", but polish is now the top priority across the board.
 - P82 Climbing isn't in yet. Expected: climbing and gliding are scheduled with mounts after the animation polish (SPEC v32). Told the owner.
+
+## P83 (owner, 23 Dec 12:37) Running through the village archway teleports you home
+- You have to run around the arch to enter the village. See SPEC v34: no walk-through trigger, a separate Home Gate beside the road with "E Go home", plus "Go home" on the map and pause menu.
