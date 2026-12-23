@@ -152,7 +152,15 @@ func _controls_page() -> Control:
 	var p := _page()
 	_slider(p, "Mouse sensitivity", "controls", "mouse_sensitivity", 0.1, 3.0, 0.05, func(v: float) -> String: return "%.2fx" % v)
 	_toggle(p, "Invert camera Y", "controls", "invert_y")
-	var keys := UiStyle.label("WASD move · Shift sprint · Space jump · E / Click interact · 1–9 hotbar · Tab character · K skills · B build · M map · Enter chat · G wave · X sit", 16, UiStyle.INK_SOFT, "text")
+	# SPEC v30: Emotes specialist's ready-made rebind row ("Emote wheel (hold) [T] Change"), loaded by path
+	var ek := "res://src/emotes/ui/emote_key_row.gd"
+	if ResourceLoader.exists(ek):
+		var sc = load(ek)
+		if sc is GDScript and (sc as GDScript).can_instantiate():
+			var row: Control = sc.new()
+			row.name = "EmoteKeyRow"
+			p.add_child(row)
+	var keys := UiStyle.label("WASD move · Shift sprint · Space jump · E / Click interact · 1–9 hotbar · Tab character · K skills · B build · M map · T emotes (hold) · Enter chat · G wave · X sit", 16, UiStyle.INK_SOFT, "text")
 	keys.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	keys.custom_minimum_size.x = 560
 	p.add_child(UiStyle.spacer(6))

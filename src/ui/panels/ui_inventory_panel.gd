@@ -18,6 +18,7 @@ const ACCESSORY_SLOTS := 4
 ## Extra hub pages delivered by other teams as embeddable views (SPEC v24, Progression): [key, tab label, script].
 ## A page only appears when its script exists and compiles; it is built the first time its tab is opened.
 const HUB_PAGES := [["profile", "Profile", "res://src/social/profile/ui/ui_profile_view.gd"],
+	["emotes", "Emotes", "res://src/emotes/ui/emote_editor_view.gd"],
 	["codex", "Codex", "res://src/progression/ui/codex_view.gd"],
 	["accomplishments", "Accomplishments", "res://src/progression/ui/accomplishments_view.gd"]]
 
@@ -425,7 +426,9 @@ func open(p_data: Dictionary) -> void:
 	super.open(p_data)
 	section = String(p_data.get("section", "backpack"))
 	if _preview: _preview.set_appearance(UiOutfits.current_appearance())
-	show_page(section if section in ["skills", "profile", "codex", "accomplishments"] else "overview")
+	show_page(section if section in ["skills", "profile", "emotes", "codex", "accomplishments"] else "overview")
+	if _page == "emotes" and p_data.has("wheel") and (_pages["emotes"] as Object).has_method("select_wheel"):
+		_pages["emotes"].select_wheel(int(p_data.wheel))
 	if _page == "skills": _select_skill(_detail_skill)
 
 func _flash_skills() -> void:
