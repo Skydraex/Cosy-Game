@@ -293,7 +293,7 @@ func _update_notch(depth: float) -> void:
 		_notch = dec
 	_notch.visible = true
 	var dec2 := _notch as Decal
-	var wide := clampf(_trunk_r * 1.5, 0.22, 0.9)
+	var wide := clampf(_trunk_r * 1.9, 0.3, 0.9)
 	var size := Vector3(wide * lerpf(0.55, 1.0, depth), 1.6, wide * lerpf(0.22, 0.5, depth))
 	var tw := dec2.create_tween()
 	tw.tween_property(dec2, "size", size, 0.08).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)

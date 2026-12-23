@@ -804,3 +804,20 @@ Gate (Forward+) 0 fails, binding 0 fails, parse clean. Not in the v0.2 pin; comm
 - **#4 collar notch**: not an old sweater: the creator loads the rebuilt one. The notch is the body's neck ring standing in front of the
   slimmer kit neck just above the collar (details to facecustom, who is fixing that seam).
 ✅ (artdirector 22 Dec) round 70: wardrobe_3 approved; lids + Outer V approved; world frames not re-rendered (still 21:32), asked World to re-shoot
+
+## [from skillfeel] 2026-12-23 AD rounds 66/68: notch, birch, logs, swim stroke, catch glow (Forward+, lab stage)
+- **Notch** `team/review/skillfeel_notch.png` (right: oak, two hits, no player in the way): now a decal projected onto the bark, a dark
+  warm-brown wedge with a shaded upper face, a lit lower face and a near-black line, growing with every hit; it only lands on trunk meshes
+  (never on the player). In the gameplay view (`skillfeel_chop.png`) it sits right at the blade, so the axe head covers part of it
+  during the hit and it shows between swings. (Left image is a lab mix-up: that birch had been felled by the previous test.) It is a bit
+  wider on thin trunks since this shot.
+- **Felled tree into logs**: the trunk is bucked into three short logs with end grain (`skillfeel_chop.png` last frame); each harvest
+  share in the window carries one log off to the player. Real walk-over pickups would change the SPEC v5 harvest rule; producer's call.
+- **Birch flat white**: found a real bug: the birch's dark lenticel strips were rendered with white bark (Lookdev material table); fixed,
+  and birch bark now takes its authored cream tint. It is still very pale because the bark texture itself is near-white: noted to Lookdev.
+- **Swim stroke** `skillfeel_swim.png` / `.gif`: symmetric breaststroke, both arms sweep out and back under the surface, frog kick; no
+  arm overhead.
+- **Catch glow on her hand** `skillfeel_fish_catch.png`: the halo is a ring only, smaller, and pushed outward off her body; the fish's rim
+  light is lower so it keeps its own colours.
+- **Real-lake captures**: the full valley under software Vulkan was killed for memory three times today (also with --no-nav) while other
+  teams' jobs ran. Needs a quiet slot on the box; asked the producer.
