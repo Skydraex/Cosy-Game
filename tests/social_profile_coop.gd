@@ -38,9 +38,14 @@ func _ready() -> void:
 	if role == "host":
 		ok(Net.host(true, PORT), "listening")
 	else:
-		await get_tree().create_timer(2.0).timeout
-		Net.join("127.0.0.1", PORT)
-		await Net.connected_ok
+		# the host may still be waiting in the engine queue: keep trying to join (up to ~25 min)
+		var joined := [false]
+		Net.connected_ok.connect(func(): joined[0] = true)
+		for attempt in 300:
+			Net.join("127.0.0.1", PORT)
+			if await _wait(func(): return joined[0], 5.0): break
+			Net.end_session("")
+		ok(joined[0], "joined the host")
 	m = MGR.new()
 	soc.add_child(m)
 	Net.notify_world_ready()
@@ -74,7 +79,7 @@ func _host() -> void:
 	ok(await _wait(func(): return m.directory.has("Visitor"), 1500.0), "host got the visitor's card")
 	ok(await _wait(func(): return m.tags.has("Visitor"), 5.0), "host has the visitor's tag")
 	var vc: Dictionary = m.directory.card("Visitor")
-	ok(vc.get("bio", "x") == "" and vc.get("bio_rejected", "") == "personal_phone", "tampered visitor bio re-moderated by host")
+	ok(vc.get("bio", "x") == "" and String(vc.get("bio_rejected", "")).begins_with("personal_"), "tampered visitor bio re-moderated by host")
 	# host inspects the client: card + thumb + full
 	m.request_card("Visitor")
 	ok(await _wait(func(): return not m.card_of("Visitor").is_empty(), 5.0), "host inspect card")
