@@ -55,6 +55,8 @@ func _make_case() -> void:
 	var case_size: Vector3 = cfg.case
 	var base := float(cfg.stand)
 	if _art_case():
+		if variant == "bug_house":
+			_glasshouse_walls(case_size)      # the art is visual only: keep the code collision (doorways open)
 		return
 	match variant:
 		"aquarium_tabletop", "aquarium_large":
@@ -90,6 +92,12 @@ func _art_case() -> bool:
 	if n == null: return false
 	n.name = "Case"
 	add_child(n)
+	# Props' GLB: child meshes "Glass" / "Water" get the showcase's own transparent glass and water shader
+	for g in HouseKit.geoms(n):
+		var nm := String((g as Node).name)
+		if nm.begins_with("Glass") or nm.begins_with("Water"):
+			(g as GeometryInstance3D).material_override = _mat("glass" if nm.begins_with("Glass") else "water")
+			(g as GeometryInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	var box := n.find_child("Inner", true, false) as Node3D
 	if box:
 		var xf := box.transform
@@ -288,7 +296,14 @@ func _glasshouse(s: Vector3) -> void:
 			stem.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			_sphere(rng.randf_range(0.06, 0.1), p + Vector3(0, 0.3, 0), _mat(["petal_a", "petal_b", "petal_c"][i % 3]), 0.7)
 			_sphere(0.09, p + Vector3(rng.randf_range(-0.1, 0.1), 0.08, 0), _mat("leaf"), 0.6)
-	# collision: the four walls (with the doorways open); FarmBuilding adds none for this entry ("collide": false)
+	_glasshouse_walls(s)
+
+## Collision for the bug house: the four walls (doorways open) and the two planters. FarmBuilding adds none for this entry
+## ("collide": false), so both the code-built and the Props GLB case use this.
+func _glasshouse_walls(s: Vector3) -> void:
+	var hx := s.x * 0.5
+	var hz := s.z * 0.5
+	var door := 0.65
 	var body := StaticBody3D.new()
 	body.name = "Walls"
 	add_child(body)

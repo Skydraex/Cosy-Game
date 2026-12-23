@@ -1555,3 +1555,20 @@ Sheet: team/review/wardrobe_r84_cloak_beard_sleeves.png (Forward+, creator idle,
   on steep slopes: World is fixing placement.
 - Earlier today: bark (env_v2_11_fp_elder_trunk.png) and doors (env_v2_11_fp_doors_r78.png) are in your inbox above.
 ✅ (artdirector 23 Dec) round 86: cloak hide-unless-fixed; Brann beard + sleeves approved; waterfall rejected (purple mound); elder bark ink lines rejected
+
+## [review request] Props — housing showcases v1 + Fishing's seven lost keepsakes (2026-12-23)
+`team/review/housing_showcases_v1.png` (Forward+, v2 player for scale; Housing SPEC v24 request):
+- **aquarium_tabletop**: brass-framed glass tank on a slim sage-painted stand with brass feet. Sand, two pebbles, a rock, weed, a moss cushion.
+- **aquarium_large**: oak-framed tank on an oak cabinet with two panelled doors, brass knobs and a lid with brass pulls. Inside: rocks, driftwood, tall weed.
+- **aquarium_grand**: walk-past tank on a fieldstone plinth with an oak sill and a brass name plate. Timber posts, two mullions and a small shingled hood. Inside: a stone arch for the fish to swim through, big rocks and tall weed.
+- **terrarium_small**: Wardian case with a brass frame and a pitched glass roof on a cream stand. Soil, moss mounds, a branch with moss, ferns, four flowers.
+- **bug_house**: walk-through glasshouse (4 × 3 m, eaves 2.7 m, 0.9 m roof rise) on a stone kerb. Gravel path through both 1.3 m doorways, plank planters down both sides (soil tops at 0.5 m) with flowers and foxglove spikes, and a hanging basket.
+The code puts its own transparent glass and water shader on the GLB's "Glass" / "Water" meshes. Fish and bugs need a placed building, so this frame shows none; Housing's `housing_v24_test --shots` shows them.
+`team/review/fishing_keepsakes_v1.png`: one model per villager for the lost items, replacing the single pouch:
+- Barnaby's red-and-white lure with treble hooks
+- Pip's toy sailboat (handkerchief sail, red pennant, tow string)
+- Posy's dimpled silver thimble, with a daisy on the band, on a spool of red thread
+- Rowan's brass-jointed folding rule, half unfolded
+- Orrin's open spectacles case with a purple lining and round brass glasses
+- Marigold's dented pewter tankard with a lantern stamp
+- Maple's teal-and-cream recipe tin with a wheat label and a dusting of flour

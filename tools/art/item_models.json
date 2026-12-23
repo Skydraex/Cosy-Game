@@ -225,5 +225,12 @@
  "aquarium_large": "res://src/housing/showcase/aquarium_large.tscn",
  "aquarium_grand": "res://src/housing/showcase/aquarium_grand.tscn",
  "terrarium_small": "res://src/housing/showcase/terrarium_small.tscn",
- "bug_house": "res://src/housing/showcase/bug_house.tscn"
+ "bug_house": "res://src/housing/showcase/bug_house.tscn",
+ "lost_barnabys_lure": "res://assets/custom/fish/finds/lost_barnabys_lure.glb",
+ "lost_pips_sailboat": "res://assets/custom/fish/finds/lost_pips_sailboat.glb",
+ "lost_posys_thimble": "res://assets/custom/fish/finds/lost_posys_thimble.glb",
+ "lost_rowans_rule": "res://assets/custom/fish/finds/lost_rowans_rule.glb",
+ "lost_orrins_spectacles": "res://assets/custom/fish/finds/lost_orrins_spectacles.glb",
+ "lost_marigolds_tankard": "res://assets/custom/fish/finds/lost_marigolds_tankard.glb",
+ "lost_maples_tin": "res://assets/custom/fish/finds/lost_maples_tin.glb"
 }
