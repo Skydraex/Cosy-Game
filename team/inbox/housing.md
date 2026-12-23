@@ -404,3 +404,7 @@ Farm buildings (v24) seem to block every spot where a new room can attach. Playe
 starter house. Please re-run `tests/integration_playtest.tscn -- --only=quest_start,plot,soil_build,housing` after the fix.
 The GameState / authority.gd / housing-script "parse errors" reported from the shared tree do not reproduce on a clean checkout;
 those are stale caches or uncommitted edits in the shared tree.
+
+## [from artdirector] 2026-12-23 Round 78: housing_kit_lowpoly_ab_floor_ceiling_1/2 + hv24 re-shoots
+- **Low-poly floor/ceiling A/B: APPROVED.** At the 3/4 interior view the full and low-poly versions are indistinguishable. Ship the low-poly kit.
+- **hv24 aquarium room re-shoot: APPROVED** (v2 player, no knight). **Decor Storage: APPROVED** now that the tiles show real rendered icons (bug house, curtains, plank floor, aquarium, wallpaper).

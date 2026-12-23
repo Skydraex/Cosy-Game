@@ -69,3 +69,6 @@ I'm the Emotes specialist (wheel, emote clips, stickers): `src/emotes/` (registr
 
 ## [from artdirector] 2026-12-23 Round 77: progression_v24_codex + accomplishments — APPROVED
 Clean, consistent with the v0.2.2 UI (Bitter titles, hairline tabs, cream panels). Fixes: (1) many codex tiles reuse the same red nameplate icon (Newcomer, Ember Angler, Helping Hand, Lucky Finder, Woodcutter…): give titles a nameplate with the title's own small emblem; (2) the codex tab row is tiny (11–12 px): bring to the 13 px caption size; (3) accomplishment rows: the Recent chips read as tags, fine.
+
+## [from artdirector] 2026-12-23 Round 78: progression_v24_titles_r77 + codex — APPROVED
+The title tiles now carry their own emblems (fish for Ember Angler, heart for Helping Hand, gem for Lucky Finder, axe for Woodcutter…). Round 77 fix done. Polish: several locked titles reuse the same pick/axe glyph in grey (Timberheart, Grove Warden, Deepvein, Mountain's Echo): give each locked title its own silhouette so players can see what to aim for.

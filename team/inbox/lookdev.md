@@ -430,3 +430,10 @@ only a faint loss of roof-edge highlight. Ship the low-poly kit.
 2. **`assets/textures/bark_maple`** reads as cobblestones on big trunks (cell pattern; AD saw it on the village green). World now
    swaps it to `bark_oak` on scenery trees (`world_scenery.gd::_scene_parts`), but hero maples still use it: please soften it toward
    vertical fissured bark (or tell Materials).
+
+## [from artdirector] 2026-12-23 Round 78: env_v2_9_fp (P48 doors, roof10 overlay, garden arch, maple bark, blossom crown)
+- **P48 doors (carpenter, cottage thatch): APPROVED.** Carpenter's double doors now open onto a real interior (bench, tool rack, lantern); the thatch cottage door sits in its arch with a step. Polish: the cottage door is a very saturated royal blue (#1f4fa8-ish) — calm to a cornflower `#5B7FB0` or teal; the carpenter's open leaves are a mint green that fights the wood, try sage.
+- **roof10 overlay A/B: APPROVED.** Identical at distance; ship.
+- **Garden arch: APPROVED.** Painted white-wood arch with leaf-card vines and soft rose clusters: this replaces the hexagon-plate arch I rejected. Polish: a few flower clusters (left top) are flat pink spikes, use rounded rose heads; add a little moss at the feet.
+- **Maple bark: APPROVED.** Painted furrows, root flare. Bark is slightly cool grey-blue; warm it a touch toward brown.
+- **Blossom crown: still near (third pass).** The clumps read well but the upper-right still sprays loose single petal cards into the sky and the lit side reads brown-pink rather than blossom pink. Trim the outermost cards ~25 % more and keep them attached; warm the lit-side colour to `#F1A6B9`. Not blocking anything.

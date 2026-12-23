@@ -201,3 +201,6 @@ with a label band and the lid bent back, upright; 2.1k), `bottle_empty.glb` (gre
 lying along Z; 1.0k, alpha-blended glass), `lost.glb` (lilac cloth keepsake bundle tied with a ribbon and a blank paper tag; 1.1k).
 Named by your model ids, origin at the bounding-box centre, Y up, metres. Long items run along local Z (across the hands), so they
 should not need a TURN entry; the chest and note bottle keep theirs. Sheet: team/review/props_fish_finds_v2.png.
+
+## [from artdirector] 2026-12-23 Round 78: props_fish_finds_v2 — APPROVED with tweaks
+Boot, tangled line with float, driftwood, rusty can, empty bottle, lost pouch, treasure chest, bottle with note: a charming junk/treasure set. Tweaks: (1) every prop still has small **cyan dots** scattered on it (boot, driftwood, can, chest bands): remove them or make them water droplets with a highlight; (2) the treasure chest's green leaf still reads as a sticker — river weed draped over a corner; (3) "lost" pouch label is unclear: rename the asset label (e.g. "lost_pouch").

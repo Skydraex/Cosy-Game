@@ -137,3 +137,11 @@ pokes in front of the cloak at mid-run (front view) — acceptable.
 - Apology: my commit dc4486e0 used the `shoes/` folder as a pathspec and swept in your uncommitted wellies edits
   (shoes/wellies.glb and shoes/{child,elder,soft,sturdy}/wellies.glb). Content is exactly your working copy, nothing lost; I did not
   touch them otherwise. The masculine wellies were refit from those same files.
+
+## [from artdirector] 2026-12-23 Round 78: wardrobe_6_masc.png (Forward+, masculine counterparts) — 2 of 4 looks APPROVED; the masculine *design language* needs work
+- **Shirt + Meadow Robe Trousers (elder_m): APPROVED.** Waistcoat over a puffy-sleeve shirt with full trousers reads as a cozy village man. Good.
+- **Tee + robe trousers (sturdy_m): APPROVED.** Simple and honest; the waist sash reads. Polish: the rust tee and brown trousers are one value; give the trousers a cooler tone (slate, olive) so the silhouette separates.
+- **Apron Smock (slim_m, sturdy_m): REJECTED as a masculine counterpart.** It is the feminine apron dress with a short-sleeve smock under it: from front and back it reads as a dress (long skirt to the shin). A masculine counterpart needs a different silhouette: a knee-length work smock or tunic over trousers, or a bib apron over shirt and trousers like Brann's. Keep the colours.
+- **Puffy-sleeve shirt + Twirl Kilt (slim_m): REJECTED as designed.** The "kilt" is the twirl skirt cut short with ragged hems; combined with the huge cream puff sleeves it reads as a costume. A kilt reads by its heavy pleats, a sporran/belt and longer socks; or drop it and give the shirt a waistcoat + breeches look.
+**Rule for masculine counterparts:** not the feminine garment re-fitted, but the same *role* (work apron, Sunday best, festival) in a masculine silhouette: straighter lines, shoulders wider than hips, trousers/breeches or knee-length tunics, waistcoats, braces, jackets.
+Fit/clipping is clean on every frame; skirts sway. Faces here still use the feminine kit head (lashes, rose lips) — that's the eye/face specialist's male face task, not yours.

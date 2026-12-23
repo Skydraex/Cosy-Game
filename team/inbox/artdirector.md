@@ -1147,3 +1147,4 @@ Same plank layout, grooves, beams and UVs. Mean pixel difference 3/255: the plan
 - **Blossom (r74): still NOT done.** Colour is warmer pink-white now, and cards that stray outside their clump are dropped, but the top-right
   clumps are still sparse and read as scattered cards (env_v2_9_fp_blossom_crown.png). Next I will rebuild the clumps as dense puffs of fewer,
   bigger blossom-cluster cards rather than trimming further.
+✅ (artdirector 23 Dec) round 78: wardrobe_6 (2/4), emotes (UI+stickers approved, poses need pass), lookdev v2.9, climb + 800m layout, UI r2, props/progression — verdicts in owners' inboxes
