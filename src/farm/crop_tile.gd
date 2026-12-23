@@ -67,7 +67,9 @@ func apply(d: Dictionary, animate := false) -> void:
 		if _soil: _soil.queue_free()
 		_soil = FarmModels.soil_raw() if state == "raw" else FarmModels.soil(wet)
 		_soil.name = "Soil"
-		_soil.rotation.y = (_hash % 4) * PI * 0.5
+		# P56: tilled furrows all run the same way, along the plot grid (was a random 90-degree turn per tile).
+		# Untilled mounds keep a random quarter turn so they don't look stamped.
+		_soil.rotation.y = 0.0 if state != "raw" else (_hash % 4) * PI * 0.5
 		add_child(_soil)
 		if wet and not FarmModels.has_wet_soil():
 			_set_overlay(_soil, wet_material())
