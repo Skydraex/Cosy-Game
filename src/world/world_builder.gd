@@ -65,6 +65,10 @@ func _ensure_built() -> void:
 	_build_markers()
 	_build_player_light()
 	_build_navigation()
+	var perf: Node = preload("res://src/perf/world_perf.gd").new()      # Performance v0.2.1 (src/perf/): walk-in building HLOD proxies, prop distance fade
+	perf.name = "WorldPerf"
+	add_child(perf)
+	perf.tune(self)
 	if OS.is_debug_build() and OS.get_cmdline_user_args().has("--world-timing"):
 		print("[world] terrain %d ms, spawns %d ms, mesh %d ms, scenery %d ms, static mem %d MB" % [t1 - t0, t2 - t1, t3 - t2, t4 - t3, OS.get_static_memory_usage() / 1048576])
 		var counts := {}

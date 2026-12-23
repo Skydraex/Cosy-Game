@@ -1,0 +1,343 @@
+class_name WorldPerf
+extends Node
+## Render budget for the World (v0.2.1, Performance specialist). Measured with tests/perf_profile.gd; numbers in
+## team/inbox/producer.md. WorldBuilder adds one node once the world is built:
+##     var perf := WorldPerf.new(); add_child(perf); perf.tune(self)
+## What it does (standard Godot techniques only, nothing is removed from the scene):
+## 1. Walk-in village buildings (Interiors' VillageBuilding): the static shell (kit walls, floors, roofs, tiles, upper storey,
+##    shadow shell) is merged into one mesh per material (HLOD proxy) with generated LODs and a single-draw shadow mesh. The real
+##    pieces stay in the tree (cut-away, colliders, doors and every script keep working on them) and take over whenever the
+##    local player is inside the building. The proxy uses the very same material objects, so the cut-away fade still shows.
+## 2. Interior furniture (VillageBuilding.fixtures_root) is hidden unless the player is inside or the camera is near a door
+##    or open archway of that building.
+## 3. Small props, decor and furniture: distance fade (visibility_range) by size, and no sun shadow for the smallest ones.
+## Off switch for A/B checks: run with `-- --no-world-perf`.
+
+const FIXTURE_SHOW_R := 9.0        # camera within this of a door / archway -> the building's furniture shows
+const TICK := 0.2
+## [max size (m), visibility_range_end (m), casts sun shadow]. Size = longest side of the world AABB.
+const PROP_TIERS := [[0.6, 24.0, false], [1.3, 45.0, false], [3.0, 90.0, true], [8.0, 180.0, true]]
+const SHADOW_LOD_BIAS := 0.5      # shadow-only meshes may pick a coarser LOD (the 4096 shadow map hides it)
+const FIXTURE_NO_SHADOW := 0.6     # interior furniture smaller than this casts no sun shadow (it is lit by room lights)
+
+var _sites: Array = []             # {b, proxies: Array[MeshInstance3D], sources: Array[GeometryInstance3D], detail: bool, fix: int}
+var _t := 0.0
+var stats := {}
+
+func tune(world: Node3D) -> void:
+	if OS.get_cmdline_user_args().has("--no-world-perf"):
+		set_process(false)
+		return
+	var t0 := Time.get_ticks_msec()
+	var buildings: Array = []
+	for n in world.find_children("*", "Node3D", true, false):
+		if n is VillageBuilding:
+			buildings.append(n)
+	var props := 0
+	var shadows_off := 0
+	for g in world.find_children("*", "GeometryInstance3D", true, false):
+		if _skip_generic(g as GeometryInstance3D, world):
+			continue
+		var r := _tune_prop(g as GeometryInstance3D)
+		props += r[0]
+		shadows_off += r[1]
+	var twins := 0
+	for g in world.find_children("*", "MeshInstance3D", true, false):
+		if not _skip_generic(g as GeometryInstance3D, world, true) and _shadow_twin(g as MeshInstance3D):
+			twins += 1
+	var merged := 0
+	var proxy_surf := 0
+	for b in buildings:
+		var site := _build_proxy(b)
+		_sites.append(site)
+		merged += (site.sources as Array).size()
+		for p in site.proxies:
+			proxy_surf += ((p as MeshInstance3D).mesh as Mesh).get_surface_count()
+		if b.get("fixtures_root"):
+			for g in (b.fixtures_root as Node).find_children("*", "GeometryInstance3D", true, false):
+				var gi := g as GeometryInstance3D
+				if gi.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_ON and _size(gi) < FIXTURE_NO_SHADOW:
+					gi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+					shadows_off += 1
+	stats = {"buildings": buildings.size(), "merged_pieces": merged, "proxy_surfaces": proxy_surf, "props_ranged": props, "shadow_twins": twins,
+		"shadows_off": shadows_off, "ms": Time.get_ticks_msec() - t0}
+	print("[world_perf] ", stats)
+	_update(true)
+
+# ------------------------------------------------------------------ small props / decor
+func _skip_generic(g: GeometryInstance3D, world: Node3D, ranged_ok := false) -> bool:
+	if not ranged_ok and (g.visibility_range_end > 0.0 or g.visibility_range_begin > 0.0):
+		return true                                    # already budgeted by its owner (World's MultiMesh batches)
+	var p: Node = g
+	while p and p != world:
+		if p is VillageBuilding or p is TerrainChunks or p is WorldWater or p is CanvasLayer:
+			return true
+		if p.name == "Batches" or (p is Node3D and p.get_script() == preload("res://src/world/world_grass.gd")):
+			return true
+		p = p.get_parent()
+	return false
+
+func _tune_prop(g: GeometryInstance3D) -> Array:
+	if g is GPUParticles3D or g is CPUParticles3D or _is_glow(g):
+		return [0, 0]                                  # fires, lanterns, bulbs and window glow read from far away at night
+	var s := _size(g)
+	for tier in PROP_TIERS:
+		if s <= float(tier[0]):
+			g.visibility_range_end = float(tier[1])
+			g.visibility_range_end_margin = float(tier[1]) * 0.12
+			g.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF
+			var off := 0
+			if not bool(tier[2]) and g.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_ON:
+				g.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+				off = 1
+			return [1, off]
+	return [0, 0]
+
+static func _is_glow(g: GeometryInstance3D) -> bool:
+	var mats: Array = [g.material_override]
+	if g is MeshInstance3D and (g as MeshInstance3D).mesh:
+		for s in (g as MeshInstance3D).mesh.get_surface_count():
+			mats.append((g as MeshInstance3D).get_active_material(s))
+	for m in mats:
+		if m is BaseMaterial3D and (m as BaseMaterial3D).emission_enabled:
+			return true
+		if m is ShaderMaterial:
+			var e = (m as ShaderMaterial).get_shader_parameter("emission_energy")
+			if e != null and float(e) > 0.0:
+				return true
+	return false
+
+static func _size(g: GeometryInstance3D) -> float:
+	var a: AABB = g.global_transform * g.get_aabb()
+	return maxf(a.size.x, maxf(a.size.y, a.size.z))
+
+# ------------------------------------------------------------------ walk-in building proxies (HLOD)
+## Pieces are grouped by their height in the building (house / toon shaders read the object-space height for the dirt band,
+## gradient and window view), so each proxy sits at that height and every vertex keeps its object-space y.
+## Plain opaque casters render without shadow; their shape goes into one single-surface shadow-only mesh instead
+## (a draw per shadow split, not one per material).
+func _build_proxy(b: Node3D) -> Dictionary:
+	var site := {"b": b, "proxies": [], "sources": [], "detail": true, "fix": -1}
+	var fix: Node = b.get("fixtures_root")
+	var buckets := {}       # key -> {st, mat, cast, y}
+	var shadows := {}       # room -> SurfaceTool
+	var inv := b.global_transform.affine_inverse()
+	for n in b.find_children("*", "MeshInstance3D", true, false):
+		var mi := n as MeshInstance3D
+		if not _mergeable(mi, b, fix):
+			continue
+		var rel: Transform3D = inv * mi.global_transform
+		if not rel.basis.y.is_equal_approx(Vector3.UP) or absf(rel.basis.x.y) > 0.001 or absf(rel.basis.z.y) > 0.001:
+			continue                                      # tilted or y-scaled piece: object-space height would change
+		var ylev := snappedf(rel.origin.y, 0.01)
+		var room := _room_of(mi, b)                    # one proxy per room and height: culls and LODs like a room, not a whole shop
+		var xf := Transform3D(rel.basis, rel.origin - Vector3(0, ylev, 0))
+		for s in mi.mesh.get_surface_count():
+			var mat: Material = mi.get_active_material(s)
+			if mi.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY:
+				_shadow_add(shadows, room, mi.mesh, s, rel)
+				continue
+			var cast := GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			if mi.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_ON:
+				if _plain_caster(mat):
+					_shadow_add(shadows, room, mi.mesh, s, rel)
+				else:
+					cast = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+			var fmt := -1                                  # PrimitiveMesh: one fixed format
+			if mi.mesh is ArrayMesh:
+				fmt = (mi.mesh as ArrayMesh).surface_get_format(s) & (Mesh.ARRAY_FORMAT_NORMAL | Mesh.ARRAY_FORMAT_TANGENT | Mesh.ARRAY_FORMAT_COLOR | Mesh.ARRAY_FORMAT_TEX_UV | Mesh.ARRAY_FORMAT_TEX_UV2)
+			var pk := "%s|%.2f|%d" % [room, ylev, cast]
+			var key := "%s|%d|%d" % [pk, mat.get_instance_id() if mat else 0, fmt]
+			if not buckets.has(key):
+				buckets[key] = {"st": SurfaceTool.new(), "mat": mat, "cast": cast, "y": ylev, "pk": pk}
+			(buckets[key].st as SurfaceTool).append_from(mi.mesh, s, xf)
+		site.sources.append(mi)
+	if site.sources.is_empty():
+		return site
+	var per := {}           # pk -> [ImporterMesh, y, cast]
+	for key in buckets:
+		var e: Dictionary = buckets[key]
+		if not per.has(e.pk):
+			per[e.pk] = [ImporterMesh.new(), e.y, e.cast]
+		(per[e.pk][0] as ImporterMesh).add_surface(Mesh.PRIMITIVE_TRIANGLES, (e.st as SurfaceTool).commit_to_arrays(), [], {}, e.mat)
+	for pk in per:
+		var im: ImporterMesh = per[pk][0]
+		im.generate_lods(60.0, 25.0, [])
+		var pm := MeshInstance3D.new()
+		pm.name = "PerfProxy"
+		pm.mesh = im.get_mesh()
+		pm.position = Vector3(0, float(per[pk][1]), 0)
+		pm.cast_shadow = per[pk][2]
+		b.add_child(pm)
+		site.proxies.append(pm)
+	for room in shadows:
+		var sm := MeshInstance3D.new()
+		sm.name = "PerfShadowProxy"
+		sm.mesh = _shadow_mesh(shadows[room])
+		sm.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
+		sm.lod_bias = SHADOW_LOD_BIAS
+		b.add_child(sm)
+		site.proxies.append(sm)
+	return site
+
+static func _shadow_add(shadows: Dictionary, room: String, mesh: Mesh, s: int, xf: Transform3D) -> void:
+	if not shadows.has(room):
+		shadows[room] = SurfaceTool.new()
+	(shadows[room] as SurfaceTool).append_from(mesh, s, xf)
+
+static func _room_of(n: Node, b: Node) -> String:
+	var p: Node = n
+	while p and p != b:
+		if p is HouseRoom:
+			return String(p.name)
+		p = p.get_parent()
+	return "_"
+
+## One surface, positions + normals only, with LODs: the shape a sun shadow needs.
+static func _shadow_mesh(st: SurfaceTool) -> ArrayMesh:
+	var a: Array = st.commit_to_arrays()
+	for i in [Mesh.ARRAY_TANGENT, Mesh.ARRAY_COLOR, Mesh.ARRAY_TEX_UV, Mesh.ARRAY_TEX_UV2, Mesh.ARRAY_CUSTOM0, Mesh.ARRAY_CUSTOM1, Mesh.ARRAY_CUSTOM2, Mesh.ARRAY_CUSTOM3, Mesh.ARRAY_BONES, Mesh.ARRAY_WEIGHTS]:
+		a[i] = null
+	var im := ImporterMesh.new()
+	im.add_surface(Mesh.PRIMITIVE_TRIANGLES, a)
+	im.generate_lods(60.0, 25.0, [])
+	return im.get_mesh()
+
+## Opaque, back-face culled, no vertex animation, no alpha cut-out: a default-material depth pass draws the same shadow.
+static var _plain_cache := {}
+static func _plain_caster(m: Material) -> bool:
+	if m == null:
+		return true
+	if _plain_cache.has(m):
+		return _plain_cache[m]
+	var ok := false
+	if m is BaseMaterial3D:
+		var bm := m as BaseMaterial3D
+		ok = bm.transparency == BaseMaterial3D.TRANSPARENCY_DISABLED and bm.cull_mode == BaseMaterial3D.CULL_BACK \
+			and bm.billboard_mode == BaseMaterial3D.BILLBOARD_DISABLED and not bm.grow
+	elif m is ShaderMaterial and (m as ShaderMaterial).shader:
+		var code := (m as ShaderMaterial).shader.code
+		var sc = (m as ShaderMaterial).get_shader_parameter("alpha_scissor")
+		ok = not code.contains("cull_disabled") and not code.contains("cull_front") and not code.contains("VERTEX +=") \
+			and not code.contains("VERTEX =") and not code.contains("ALPHA") and not (sc != null and float(sc) > 0.0)
+	_plain_cache[m] = ok
+	return ok
+
+## Shadow twin for a multi-material static mesh outside the walk-in buildings (Lookdev building GLBs, big decor):
+## the visible mesh stops casting and a single-surface twin casts instead. Shared per mesh resource.
+static var _twin_cache := {}
+func _shadow_twin(mi: MeshInstance3D) -> bool:
+	var mesh := mi.mesh
+	if mesh == null or mesh.get_surface_count() < 3 or mi.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_ON:
+		return false
+	if mi.get_script() != null or mi.skeleton != NodePath("") and mi.skin != null:
+		return false
+	if mesh is ArrayMesh and (mesh as ArrayMesh).get_blend_shape_count() > 0:
+		return false
+	for s in mesh.get_surface_count():
+		if not _plain_caster(mi.get_active_material(s)):
+			return false
+		if mesh is ArrayMesh and (mesh as ArrayMesh).surface_get_primitive_type(s) != Mesh.PRIMITIVE_TRIANGLES:
+			return false
+	if not _twin_cache.has(mesh):
+		var st := SurfaceTool.new()
+		for s in mesh.get_surface_count():
+			st.append_from(mesh, s, Transform3D.IDENTITY)
+		_twin_cache[mesh] = _shadow_mesh(st)
+	var tw := MeshInstance3D.new()
+	tw.name = "PerfShadowTwin"
+	tw.mesh = _twin_cache[mesh]
+	tw.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
+	tw.lod_bias = SHADOW_LOD_BIAS
+	tw.visibility_range_end = mi.visibility_range_end
+	tw.visibility_range_end_margin = mi.visibility_range_end_margin
+	mi.add_child(tw)
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	return true
+
+func _mergeable(mi: MeshInstance3D, b: Node3D, fix: Node) -> bool:
+	if mi.mesh == null or not mi.is_visible_in_tree() or mi.get_script() != null:
+		return false
+	if mi.material_overlay != null or mi.visibility_range_end > 0.0 or mi.visibility_range_begin > 0.0:
+		return false
+	if mi.mesh is ArrayMesh and (mi.mesh as ArrayMesh).get_blend_shape_count() > 0:
+		return false
+	if mi.skeleton != NodePath("") and mi.skin != null:
+		return false
+	for s in mi.mesh.get_surface_count():
+		if mi.mesh is ArrayMesh and (mi.mesh as ArrayMesh).surface_get_primitive_type(s) != Mesh.PRIMITIVE_TRIANGLES:
+			return false
+	if not _no_instance_uniforms(mi):
+		return false
+	var p: Node = mi
+	while p and p != b:
+		if p == fix or p.is_queued_for_deletion():
+			return false
+		if p != mi and p.get_script() != null and not (p is HouseRoom):
+			return false                                   # doors, animated or scripted parts stay live
+		p = p.get_parent()
+	return p == b
+
+## Per-instance shader values cannot be carried into a merged mesh: leave such pieces live.
+static func _no_instance_uniforms(g: GeometryInstance3D) -> bool:
+	var rid := g.get_instance()
+	if not rid.is_valid():
+		return true
+	for u in RenderingServer.instance_geometry_get_shader_parameter_list(rid):
+		var nm: StringName = (u as Dictionary).get("name", &"")
+		var v = g.get_instance_shader_parameter(nm)
+		if v != null and not _same(v, RenderingServer.instance_geometry_get_shader_parameter_default_value(rid, nm)):
+			return false
+	return true
+
+static func _same(a, b) -> bool:
+	if a is Color: a = Vector4(a.r, a.g, a.b, a.a)
+	if b is Color: b = Vector4(b.r, b.g, b.b, b.a)
+	if typeof(a) != typeof(b): return false
+	return a == b
+
+# ------------------------------------------------------------------ per tick
+func _process(delta: float) -> void:
+	_t -= delta
+	if _t > 0.0:
+		return
+	_t = TICK
+	_update(false)
+
+func _update(force: bool) -> void:
+	var vp := get_viewport()
+	var cam: Camera3D = vp.get_camera_3d() if vp else null
+	for site in _sites:
+		var b: Node3D = site.b
+		if not is_instance_valid(b):
+			continue
+		var inside: bool = bool(b.get("inside"))
+		# proxy whenever the player is outside this building; the live pieces when inside (cut-away, doors)
+		var detail := inside or (site.proxies as Array).is_empty()
+		if detail != bool(site.detail) or force:
+			site.detail = detail
+			for p in site.proxies:
+				if is_instance_valid(p):
+					(p as MeshInstance3D).visible = not detail
+			for g in site.sources:
+				if is_instance_valid(g):
+					(g as GeometryInstance3D).visibility_range_begin = 0.0 if detail else 1.0e9
+		var fix: Node3D = b.get("fixtures_root")
+		if fix == null:
+			continue
+		var show := inside or cam == null or _near_entrance(b, cam.global_position)
+		if int(site.fix) != int(show) or force:
+			site.fix = int(show)
+			fix.visible = show
+
+func _near_entrance(b, cp: Vector3) -> bool:
+	if b.has_method("contains") and b.contains(cp, 2.0):
+		return true
+	if b.has_method("door_out_world") and cp.distance_to(b.door_out_world()) < FIXTURE_SHOW_R:
+		return true
+	var arches = b.get("_open_arches")
+	if arches is Array:
+		for a in arches:
+			if cp.distance_to((b as Node3D).global_transform * (a[0] as Vector3)) < FIXTURE_SHOW_R:
+				return true
+	return false
