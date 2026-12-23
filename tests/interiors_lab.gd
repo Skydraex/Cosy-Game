@@ -59,6 +59,10 @@ func _ready() -> void:
 	if only_sites == "": _logic()
 	if DisplayServer.get_name() != "headless" and OS.get_cmdline_user_args().has("--shots"):
 		await _shots()
+	if DisplayServer.get_name() != "headless" and OS.get_cmdline_user_args().has("--extras"):
+		await _extras()
+	if DisplayServer.get_name() != "headless" and OS.get_cmdline_user_args().has("--probe-roof"):
+		await _probe_roof()
 	print("[interiors] %s %d/%d checks" % ["PASS" if fails == 0 else "FAILED", checks - fails, checks])
 	get_tree().quit(1 if fails > 0 else 0)
 
@@ -387,3 +391,88 @@ func _shots() -> void:
 			mgr._process(0.05)
 			await get_tree().process_frame
 		await snap("interiors_%s_ext" % b.site_id)
+
+# ------------------------------------------------------------------ extras: seated player, villagers at the table, game panels
+## The full world does not fit in memory on the shared box, so these frames are taken in the lab: the stand-in plays the same
+## seat clips Player.sit_on_seat() uses (hv/sit_bench_*, fallback Sit_Chair_*), two villagers (their own looks from
+## villagers.json) sit at the dice table, and the real UI panels are opened over the scene.
+func _seat_clip(m: CharacterModel) -> String:
+	if m.anim_tree and m.anim_tree.has_animation("hv/sit_bench_idle"): return "hv/sit_bench_idle"
+	return "Sit_Chair_Idle" if CharacterModel.has_animation("Sit_Chair_Idle") else "Sit_Floor_Idle"
+
+func _villager(id: String) -> CharacterModel:
+	var m := CharacterModel.new()
+	wr.add_child(m)
+	var vs = JSON.parse_string(FileAccess.get_file_as_string("res://src/story/data/villagers.json"))
+	for v in vs.get("villagers", []):
+		if String(v.get("id", "")) == id:
+			m.set_appearance(v.get("look", {}).get("appearance", {}))
+	return m
+
+func _sit_at(m: Node3D, model: CharacterModel, at: Array, table: Vector3) -> void:
+	m.global_position = (at[0] as Vector3) + Vector3(0, 0.0, 0)
+	var d := table - m.global_position
+	m.global_rotation.y = atan2(d.x, d.z)
+	model.play(_seat_clip(model), true)
+
+func _extras() -> void:
+	var tav: Node3D = VillageInteriors.building("tavern")
+	if tav == null: return
+	GameState.set_time(GameState.day(), int(19.5 * 60.0))
+	mgr._night_cd = 0.0
+	var wm: Dictionary = tav.world_markers()
+	var table: Vector3 = (wm["tavern_dice_1"][0] + wm["tavern_dice_2"][0] + wm["tavern_dice_3"][0] + wm["tavern_dice_seat"][0]) * 0.25
+	var me_model: CharacterModel = me.get_child(0)
+	_sit_at(me, me_model, wm["tavern_dice_seat"], table)
+	for e in [["rowan", "tavern_dice_1"], ["posy", "tavern_dice_2"], ["fennick", "tavern_dice_3"]]:
+		var v := _villager(String(e[0]))
+		_sit_at(v, v, wm[e[1]], table)
+	var c: Vector3 = tav.room_centre("hall")
+	cam.fov = 60
+	cam.global_position = tav.to_global(c + Vector3(2.9, 2.1, 3.6))
+	cam.look_at(table + Vector3(0, 0.6, 0), Vector3.UP)
+	for i in 30:
+		mgr._process(0.05)
+		await get_tree().process_frame
+	await snap("interiors_tavern_dice_seated")
+	var layer := CanvasLayer.new()
+	layer.layer = 20
+	wr.add_child(layer)
+	for pn in [["pairs", "res://src/interiors/ui/ui_pairs_panel.gd"], ["dice", "res://src/interiors/ui/ui_dice_panel.gd"]]:
+		var p: Control = load(pn[1]).new()
+		p.panel_name = pn[0]
+		layer.add_child(p)
+		p.open({})
+		await wait(0.8)
+		if pn[0] == "pairs":      # flip two cards so the frame shows faces as well as backs
+			p._on_card(0)
+			await wait(0.2)
+			p._on_card(1)
+			await wait(0.3)
+		else:
+			p._on_roll()
+			await wait(0.7)
+		await snap("interiors_panel_%s" % pn[0])
+		p.queue_free()
+		await get_tree().process_frame
+
+## Roof colour probe: the smithy's forge-room roof renders white in gl_compatibility only. Same camera, three frames:
+## as built, forge lights hidden, forge particles hidden.
+func _probe_roof() -> void:
+	var b: Node3D = VillageInteriors.building("smithy")
+	if b == null: return
+	me.global_position = b.to_global(Vector3(0.9, 0, 2.2))
+	cam.fov = 60
+	cam.global_position = b.to_global(Vector3(4.5, 1.9, 15.0))
+	cam.look_at(b.to_global(Vector3(0.6, 5.4, -2.0)), Vector3.UP)
+	var forge: Node = b.fixtures_root.find_child("Forge*", false, false)
+	for step in ["asis", "nolights", "noparticles"]:
+		if step == "nolights":
+			for l in forge.find_children("*", "OmniLight3D", true, false): (l as Light3D).visible = false
+		if step == "noparticles":
+			for l in forge.find_children("*", "OmniLight3D", true, false): (l as Light3D).visible = true
+			for pr in forge.find_children("*", "CPUParticles3D", true, false): (pr as Node3D).visible = false
+		for i in 12:
+			mgr._process(0.05)
+			await get_tree().process_frame
+		await snap("probe_roof_" + step)

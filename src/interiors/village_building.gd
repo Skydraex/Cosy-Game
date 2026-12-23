@@ -382,6 +382,14 @@ func door_out_world() -> Vector3:
 func door_in_world() -> Vector3:
 	return to_global(door_in)
 
+## World-space thresholds of every way in: the front door step and each archway open to the street (for WorldPerf's
+## furniture culling and anything else that needs "is the camera near a door").
+func entrances_world() -> Array:
+	var out: Array = [door_out_world()]
+	for a in _open_arches:
+		out.append(to_global(a[0] as Vector3))
+	return out
+
 ## Door waypoints to walk from outside to `inside_pos` (world): [outside the nearest entrance, just inside it].
 func entry_points(inside_pos: Vector3) -> Array:
 	var best_out := door_out_world()
