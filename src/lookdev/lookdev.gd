@@ -73,6 +73,7 @@ const MAT_TEXTURES := [
 	["bark_maple", ["bark_maple", "bark_oak"], false],
 	["bark_elder", ["bark_elder", "bark_oak"], false],
 	["bark_star", ["bark_starwood", "bark_birch"], true],
+	["bark_dark", ["bark_cherry", "bark_oak"], false],   # blossom boughs (AD r90: soft bark, no ink lines)
 	["bark", ["bark_oak"], false],
 	["brick", ["brick"], false],
 	["chimney_pot", ["terracotta", "brick"], true],
@@ -549,6 +550,14 @@ static func _convert(src: Material, mi: MeshInstance3D, mesh: Mesh, surface: int
 	if kind == "stone" and mname.get_slice(".", 0).ends_with("_cliff"):
 		# any cliff-kit rock (Props' stone_cream_cliff, rock_cliff): damp-earth blend at the foot so it sits in the terrain
 		m.set_shader_parameter("base_blend_h", 0.9)
+		# warm sandstone with grey, never plum/purple (AD since r15; World r86 frame): the lavender shadow bounce times the warm
+		# slab tone gave plum-brown, so cliffs bounce a warm grey instead, the noise drift stays warm-neutral, and the value is lifted
+		m.set_shader_parameter("ld_shadow_tint", Vector3(0.86, 0.82, 0.78))
+		m.set_shader_parameter("ld_shadow_fill", 0.22)
+		m.set_shader_parameter("stone_cool", Vector3(0.95, 0.95, 0.94))
+		m.set_shader_parameter("stone_warm", Vector3(1.06, 1.01, 0.92))
+		var al: Color = m.get_shader_parameter("albedo")
+		m.set_shader_parameter("albedo", Color(minf(al.r * 1.12, 1.0), minf(al.g * 1.10, 1.0), minf(al.b * 1.02, 1.0), al.a))
 	for k in opts:
 		if not String(k).begins_with("_"):
 			m.set_shader_parameter(k, opts[k])

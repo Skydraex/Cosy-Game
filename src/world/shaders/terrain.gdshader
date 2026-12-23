@@ -149,8 +149,10 @@ void fragment() {
 		// AD r86: Lookdev's rock_cliff set (tint-ready broad planes) in the kit's cream stone, so terrain rock and the cliff
 		// kit read as one material where they meet; only a faint cool tone low down (no purple fish-scale mound)
 		float rl = dot(rc, vec3(0.3, 0.59, 0.11));
-		// r86 frame: the cream read lavender-blue in shade between the kit slabs; match the kit's warm plum-brown mid tone
-		rc = vec3(0.64, 0.50, 0.44) * (0.6 + rl * 0.8);
+		// warm sandstone with grey (no plum, no lavender: AD since r15): sandstone up top, a soft warm grey low down
+		vec3 sand = vec3(0.78, 0.66, 0.50);
+		vec3 greyst = vec3(0.64, 0.61, 0.57);
+		rc = mix(greyst, sand, smoothstep(0.1, 0.7, gh)) * (0.62 + rl * 0.8);
 		vec3 grad = mix(vec3(0.97, 0.93, 0.9), vec3(1.08, 1.0, 0.92), gh);      // warm throughout, a touch lighter high up
 		rc *= grad;
 		col = mix(col, rc, rock);

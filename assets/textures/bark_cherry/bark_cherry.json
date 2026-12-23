@@ -1,0 +1,8 @@
+{
+ "tile_m": 1.0,
+ "size": 1024,
+ "group": "bark",
+ "tint_ready": false,
+ "notes": "U around the trunk, V up the trunk; long vertical plates with wandering fissures (lookdev, AD r74)",
+ "source": "procedural (tools/envart/gen_bark.py cherry), Hearthvale original"
+}

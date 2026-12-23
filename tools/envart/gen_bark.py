@@ -13,13 +13,14 @@ PRESETS = {
     # name: (warm, grey, dark, fissure freq, plate stretch, moss amount, seed)
     "maple": ((0.50, 0.40, 0.32), (0.56, 0.52, 0.47), (0.20, 0.15, 0.12), 18, 0.16, 0.0, 1207),
     "elder": ((0.47, 0.41, 0.33), (0.55, 0.53, 0.47), (0.30, 0.25, 0.20), 18, 0.15, 0.45, 1311),   # AD r86: soft fissures like oak/maple, no ink
+    "cherry": ((0.42, 0.30, 0.25), (0.47, 0.38, 0.33), (0.30, 0.22, 0.19), 22, 0.15, 0.0, 1503),   # AD r90: blossom boughs, soft, no ink
     "oak": ((0.48, 0.36, 0.25), (0.52, 0.45, 0.37), (0.18, 0.12, 0.08), 16, 0.2, 0.12, 1409),
 }
 
 
 def main(name="maple"):
     warm_c, grey_c, dark_c, ffreq, stretch, moss_amt, seed = PRESETS[name]
-    fk = 0.6 if name == "elder" else 0.85     # fissure darkness: elder's twisted trunk showed them as ink outlines
+    fk = 0.6 if name in ("elder", "cherry") else 0.85     # fissure darkness: elder's twisted trunk showed them as ink outlines
     rng = np.random.default_rng(seed)
     OUT = os.path.join(ROOT, "bark_" + name)
     # fissure field: noise stretched up the trunk (low frequency along y), domain-warped so lines wander and branch
@@ -39,7 +40,7 @@ def main(name="maple"):
     g = (0.35 + 0.3 * smoothstep(0.3, 0.8, drift))[..., None]
     col = warm * (1 - g) + grey * g
     col *= (0.88 + 0.22 * plate + 0.08 * (fine - 0.5))[..., None]
-    fiss = blur(fiss, 1.2) if name == "elder" else fiss
+    fiss = blur(fiss, 1.2 if name == "elder" else 1.6) if name in ("elder", "cherry") else fiss
     col = col * (1 - fk * fiss[..., None]) + dark * fk * fiss[..., None]
     lichen = smoothstep(0.78, 0.9, fbm(N, 14, rng, octaves=3)) * plate
     col = col * (1 - 0.35 * lichen[..., None]) + np.array([0.66, 0.68, 0.58]) * 0.35 * lichen[..., None]
