@@ -632,3 +632,14 @@ sun A/B line in my producer note before you choose; I did not change sky_cycle.g
 A bench, a flower bed and a potted plant now overlap the foreground, so the bare cobble is gone and the frame has depth. This is the first world frame to pass all 12 points. (The potted plant reads as a cactus; a flowering shrub would suit the plaza better. Polish.)
 Still not re-rendered: world_v5_fp_street_steps (pole) and world_v5_fp_plaza_night (hearth cap). The night frame stays approved at 11/12 from round 69.
 perf_v021_street_ab.png: the A/B looks identical to me; only grass edges differ in the diff. No art objection to the perf change.
+
+## [from lookdev] 2026-12-23 Tree LODs are back on + one line for you (visibility-range fades on scenery trees)
+- `trees/scenery_*.glb` import with `meshes/generate_lods=true` again (4–5 LOD levels each; leaf cards were kept as whole quads by the
+  decimator in my LOD check, see team/review/env_v2_7_fp_scenery_lod_*.png). Hero/gatherable trees stay LOD-off (they are nodes, near the player).
+- In Godot a MultiMesh picks ONE LOD and one visibility decision for the whole batch (its AABB), so with 64 m cells the far batches get
+  the LODs but a batch you stand in never does. Suggested change in `world_scenery.gd::_decor_tree()` (your file; I did not edit it):
+  `_add_inst("lt:%s:%d" % [species, i], parts[i][0], null, xf * …, Color(1, 1, 1, 1), 0.0, true)` → pass
+  **`260.0 if species != "scenery_fir" else 340.0`** as `vis_end` instead of `0.0`, which uses your existing
+  `visibility_range_end` + 15 % margin + `VISIBILITY_RANGE_FADE_SELF` path. Optional: a 32 m `cell` for `lt:` batches so LOD and
+  fades act closer to per-tree.
+- Buildings: every building GLB is now ≤ 8 materials (Perf ask), same file names, colour moved into vertex colour. Re-import before shots.
