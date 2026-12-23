@@ -84,12 +84,19 @@ void fragment() {
 		float h = smoothstep(1.45, 2.65, v_obj.y);
 		vec3 day = mix(vec3(0.80, 0.88, 0.90), vec3(0.50, 0.68, 0.88), h);
 		vec3 dusk = mix(vec3(1.0, 0.58, 0.34), vec3(0.34, 0.34, 0.62), smoothstep(0.0, 0.75, h));   // clear orange band at the horizon
-		vec3 sky = mix(day, dusk * 0.8, night);
+		// P71: day -> dusk (night 0..0.5) -> deep night-blue with stars and a dark hill line (night 0.5..1)
+		vec3 deep = mix(vec3(0.05, 0.07, 0.17), vec3(0.02, 0.03, 0.09), h);
+		vec2 sp = floor(v_obj.xy * 46.0);
+		float star = step(0.985, fract(sin(dot(sp, vec2(12.9898, 78.233))) * 43758.5453)) * smoothstep(1.7, 2.2, v_obj.y);
+		deep += vec3(0.85, 0.88, 1.0) * star * (0.7 + 0.3 * sin(TIME * 1.7 + sp.x));
+		float dusk_k = smoothstep(0.0, 0.5, night);
+		float night_k = smoothstep(0.45, 1.0, night);
+		vec3 sky = mix(mix(day, dusk * 0.8, dusk_k), deep, night_k);
 		float hill = 1.62 + 0.07 * sin(v_obj.x * 5.0 + 1.0) + 0.04 * sin(v_obj.x * 11.0);
-		vec3 green = mix(vec3(0.42, 0.56, 0.36), vec3(0.20, 0.27, 0.28), night);
+		vec3 green = mix(mix(vec3(0.42, 0.56, 0.36), vec3(0.20, 0.27, 0.28), dusk_k), vec3(0.015, 0.025, 0.04), night_k);
 		sky = mix(green, sky, smoothstep(hill - 0.03, hill + 0.05, v_obj.y));
 		ALBEDO = sky * 0.2;
-		EMISSION = sky * 0.95;
+		EMISSION = sky * mix(0.95, 0.6, night_k);
 		ROUGHNESS = 1.0;      // no lamp hot-spots on the painted view
 		SPECULAR = 0.0;
 	} else if (is_glass) {

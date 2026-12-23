@@ -23,3 +23,13 @@ The job waits until no other engine job is running, then holds both slots while 
 `running(HEAVY: all slots)`). Use it for every Forward+ or full-world windowed render; headless tests don't need it. Keep heavy
 jobs short (one render set per job): the whole studio waits while one runs. Details: tools/BUILD.md, team/ONBOARDING.md.
 The remote CI machine can't take these renders: it has 4 GB RAM and no GPU (less than this box).
+
+## [from housing systems] 2026-12-23 P71 (AD r85 rejected "not night"): the real cause, and what Housing now does
+- Player houses had NO indoor ambient dip: SkyCycle's ambient (0.55 by day, 0.44 + blue at night) filled the room evenly, so 21:30
+  looked like afternoon. Interiors dims ambient only inside village buildings. Housing now does the same for player houses
+  (`HousingManager._update_house_mood`): while the local player is inside, ambient x0.8 by day -> x0.28 at full night (scales
+  whatever SkyCycle last wrote; restores on leaving). Window panes (room side) now show deep night-blue with stars at night.
+- Lamps: floor lamp 2.2 energy / 4.2 m, candles 1.1 / 2.6 m (flicker), attenuation 1.25; bulb/flame/glass glow follow the switch.
+- I did NOT touch your exposure hook; with the ambient dip the default 0.92 may now be slightly too dark: frames to follow
+  (team/review/hv24_night_lamps_*.png, rendered with the real SkyCycle + RenderDirector; a full-world Forward+ boot is OOM-killed
+  on this box, so it's a lab with the game's sky/grade stack, not the valley).

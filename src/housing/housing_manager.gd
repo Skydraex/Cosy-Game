@@ -951,10 +951,52 @@ func _process(delta: float) -> void:
 				break
 	if now != _inside_view:
 		_set_inside(now)
+	_update_house_mood(delta)
 	var cam := get_viewport().get_camera_3d()
 	var focus: Vector3 = me.global_position + Vector3(0, 1.0, 0) if me else Vector3.ZERO
 	for v in views.values():
 		v.update_cutaway(delta, cam, focus)
+
+# ---------------------------------------------------------------- P71: house mood (the sky's ambient doesn't fill a room)
+## While the local player is inside a house, the outdoor ambient light (SkyCycle writes it, ~0.44 even at night) is scaled
+## down to the room's level, so the lamps, candles and fireplace carry the room at night and the window side reads as
+## moonlight. Same pattern as Interiors' village-building mood: scale whatever the sky last wrote, restore on leaving.
+const HOUSE_AMBIENT_DAY := 0.8
+const HOUSE_AMBIENT_NIGHT := 0.18
+var _mood := 1.0
+var _amb_written := -1.0
+var _amb_base := -1.0
+var _house_env: Environment = null
+
+func _env_for_mood() -> Environment:
+	if _house_env and is_instance_valid(_house_env): return _house_env
+	var w := get_node_or_null("../World")
+	var sky = w.get("sky") if w else null
+	if sky and sky.get("env") is Environment:
+		_house_env = sky.get("env")
+		return _house_env
+	for n in get_tree().root.find_children("*", "SkyCycle", true, false):
+		if n.get("env") is Environment:
+			_house_env = n.get("env")
+			return _house_env
+	return null
+
+func _update_house_mood(delta: float) -> void:
+	var want := 1.0
+	if _inside_view != null:
+		want = lerpf(HOUSE_AMBIENT_DAY, HOUSE_AMBIENT_NIGHT, HouseKit.night_level)
+	if is_equal_approx(_mood, 1.0) and is_equal_approx(want, 1.0) and _amb_written < 0.0: return
+	_mood = move_toward(_mood, want, delta * 0.9)
+	var env := _env_for_mood()
+	if env == null: return
+	if _amb_written < 0.0 or not is_equal_approx(env.ambient_light_energy, _amb_written):
+		_amb_base = env.ambient_light_energy
+	if is_equal_approx(_mood, 1.0) and is_equal_approx(want, 1.0):
+		env.ambient_light_energy = _amb_base
+		_amb_written = -1.0
+		return
+	_amb_written = _amb_base * _mood
+	env.ambient_light_energy = _amb_written
 
 func _refresh_inside() -> void:
 	var v: HouseView = _inside_view

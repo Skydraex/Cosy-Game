@@ -178,7 +178,10 @@ static func surface_material(mname: String) -> ShaderMaterial:
 	_mats[key] = m
 	return m
 
+static var night_level := 0.0   # last night factor set (0 day .. 1 night), for Housing's room mood
+
 static func set_night(v: float) -> void:
+	night_level = v
 	_ensure_mats()
 	mat_glass.set_shader_parameter("night", v)
 	mat_glass_in.set_shader_parameter("night", v)

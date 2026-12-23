@@ -65,13 +65,15 @@ func setup(f: FarmManager, pid: int, id: String, d: Dictionary) -> void:
 		# P71 (Housing): cosy ambient pools, not floodlights. ~3.5 m indoors / 5 m outdoors, soft falloff, warm, modest
 		# energy; soft shadows only on High+; E toggles it (state "lit" in the building data, saved + synced by Housing).
 		var indoor := String(entry.get("category", "")) == "furniture"
+		_candle = model.find_child("Flame", true, false) != null and model.find_child("Bulb", true, false) == null
 		_light = OmniLight3D.new()
 		_light.name = "LampLight"
-		_light.light_color = Color(1.0, 0.74, 0.46)
-		_lit_energy = 0.85 if indoor else 1.1
+		_light.light_color = Color(1.0, 0.66, 0.36) if _candle else Color(1.0, 0.72, 0.44)
+		# AD r85: each lamp makes a real warm pool that falls off into cool corners; candles are smaller and flicker
+		_lit_energy = (1.4 if _candle else 2.8) if indoor else 1.4
 		_light.light_energy = _lit_energy
-		_light.omni_range = 3.6 if indoor else 5.0
-		_light.omni_attenuation = 1.6
+		_light.omni_range = (2.6 if _candle else 4.2) if indoor else 5.0
+		_light.omni_attenuation = 1.25
 		_light.light_size = 0.12
 		var rd := get_node_or_null("/root/RenderDirector") if is_inside_tree() else (Engine.get_main_loop() as SceneTree).root.get_node_or_null("RenderDirector")
 		_light.shadow_enabled = rd != null and int(rd.get("preset")) >= 2   # RenderQuality.HIGH and up
@@ -139,6 +141,9 @@ func refresh_display() -> void:
 
 ## Gentle life in displays: fish swim, bugs flutter, gems turn slowly.
 func _process(delta: float) -> void:
+	if _candle and _light and _light.visible and not (_light_tw and _light_tw.is_running()):
+		_flick_t += delta
+		_light.light_energy = _lit_energy * (0.86 + 0.1 * sin(_flick_t * 11.0) * sin(_flick_t * 6.7 + 1.3) + randf_range(-0.03, 0.03))
 	if _show_nodes.is_empty(): return
 	_t += delta
 	var kind := String(entry.get("display", ""))
@@ -217,10 +222,43 @@ func update_light() -> void:
 	if _light_tw and _light_tw.is_running(): return
 	_light.visible = (h >= 18.5 or h < 6.0) and is_lit()
 	_light.light_energy = _lit_energy
+	_show_glow(is_lit())
+	set_process(not _show_nodes.is_empty() or (_candle and _light.visible))   # candles flicker while lit at night
+
+var _candle := false
+var _flick_t := 0.0
+static var _dull_fire: StandardMaterial3D = null
+static var _dull_glass: StandardMaterial3D = null
+
+## The lamp's glowing parts (bulb, candle flame, glowing glass) follow its switch: off = dark bulb, no flame.
+func _show_glow(on: bool) -> void:
+	if model == null: return
+	if _dull_fire == null:
+		_dull_fire = StandardMaterial3D.new()
+		_dull_fire.albedo_color = Color(0.86, 0.82, 0.72)
+		_dull_fire.roughness = 0.4
+		_dull_glass = StandardMaterial3D.new()
+		_dull_glass.albedo_color = Color(0.5, 0.52, 0.55, 0.5)
+		_dull_glass.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		_dull_glass.roughness = 0.1
+	var flame := model.find_child("Flame", true, false) as Node3D
+	if flame: flame.visible = on
+	for mi in model.find_children("*", "MeshInstance3D", true, false):
+		var m := mi as MeshInstance3D
+		if m.mesh == null: continue
+		for s in m.mesh.get_surface_count():
+			var src: Material = m.mesh.surface_get_material(s)
+			var hk = FarmModels._house_kit()   # Housing's kit materials, by path (Farm runs without Housing)
+			var is_fire: bool = src != null and hk != null and src == hk.mat_fire
+			var is_glass: bool = src != null and src is ShaderMaterial and (src as ShaderMaterial).get_shader_parameter("is_glass") == true \
+				and (src as ShaderMaterial).get_shader_parameter("glass_inside") != true
+			if is_fire: m.set_surface_override_material(s, null if on else _dull_fire)
+			elif is_glass: m.set_surface_override_material(s, null if on else _dull_glass)
 
 ## P71: switch the lamp on / off with a soft 0.3 s fade (Housing calls this on every peer).
 func set_lit(on: bool) -> void:
 	data["lit"] = on
+	_show_glow(on)
 	if _light == null: return
 	var h := GameState.hour_float()
 	var night := h >= 18.5 or h < 6.0

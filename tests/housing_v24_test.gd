@@ -181,7 +181,7 @@ func run() -> void:
 	var lamp_u: String = uids_of(pid, "lamp")[0]
 	var lamp_n := node_of(pid, lamp_u)
 	var ll := lamp_n.get_node_or_null("LampLight") as OmniLight3D
-	check(ll != null and ll.omni_range <= 5.0 and ll.light_energy <= 1.2, "lamp light is ambient (range %.1f m, energy %.2f)" % [ll.omni_range if ll else -1.0, ll.light_energy if ll else -1.0])
+	check(ll != null and ll.omni_range <= 5.0 and ll.light_energy <= 3.0, "lamp light is ambient (range %.1f m, energy %.2f)" % [ll.omni_range if ll else -1.0, ll.light_energy if ll else -1.0])
 	check(lamp_n.is_in_group("interactable") and lamp_n.get_interact_text(me).begins_with("Turn off"), "the lamp offers Turn off")
 	housing.toggle_light(pid, lamp_u)
 	await frames(2)
