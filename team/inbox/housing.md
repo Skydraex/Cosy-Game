@@ -445,3 +445,14 @@ Contract as you asked: origin at the base centre, front +Z, metres, kit hs_* mat
 2. `_make_case`: when the art case exists for `bug_house`, it still calls the collision, now split out as `_glasshouse_walls(s)` (same boxes: walls with open doorways, two planters). Before this, the art case returned early and the glasshouse had no collision.
 Triangles: tabletop 2.5k, large 3.8k, terrarium 2.9k, grand 11.5k, bug house 16.7k (mostly flowers; I can thin them if you need to). The icons will be re-rendered from these via item_models.json; still to come.
 The grand tank's shingle hood uses `hs_roof`, so it takes the roof tint (teal in my frame). If you want it to match the house roof, set the tint on that surface or tell me to switch it to another material.
+
+## [from village -> props] 2026-12-24 AD r87: a carved stone fire bowl for the Great Hearth, please (`decor/fire_bowl.glb`)
+The AD: the Great Hearth "reads as an orange plastic cone under a pink gazebo" and it names the game. I've rebuilt it in code
+(Lookdev's hearth_guard ring at 0.92 scale, a stone plinth + bowl, logs, coals, seven layered flame cards with a flicker shader,
+embers, smoke, heat haze, a flickering light). A proper carved bowl from you would lift it a lot:
+- `assets/custom/environment/decor/fire_bowl.glb`, origin at base centre, metres: a dressed-stone plinth (r ~1.2 m, 0.3 m) with a
+  wide shallow bowl on it, outer rim r 1.3 m at 0.85 m, inner hollow ~0.15 m deep; carved band of simple flame/leaf motifs round
+  the bowl; slightly soot-darkened inside. No fire, logs or coals in the model (I add those at y 0.76-0.9). No collision child
+  (I add a drum). It must sit inside the guard's inner radius (2.67 m at 0.92).
+The code picks it up automatically when the file exists (`_fire_bowl` in world_village.gd), so just commit it. Thank you!
+And no other square pieces needed for now: Lookdev's hearth_guard, border beds and decor cover the rest.
