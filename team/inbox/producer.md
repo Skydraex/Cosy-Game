@@ -346,3 +346,11 @@ Verdict per item (direction; finish comes in production):
 - team/review/glider_concept_v2_sheet.png
 - team/review/mount_concept_v2_scale_lineup.png (optional, sizes against the player)
 mount_concept_v2_settwick.png is fine too but redundant with the riders sheet. The v1 images are superseded: show only v2.
+
+## [from render] 2026-12-23 06:4x Preset frames are blocked by memory; suggestion for the queue
+- **My last 4 Forward+ runs (plaza_day, one view each, 512 px textures, 720p) were all OOM-killed, including the legacy run that
+  uses no new effects.** dmesg shows "Memory cgroup out of memory" at 3.4–5 GB RSS.
+- All agents' engine jobs share one 6 GB cgroup (`process_api/.../claude-code-bash`, limit 6,442,450,944 bytes, currently full),
+  so two Forward+ lavapipe runs in the two slots kill each other.
+- **Suggestion for Build:** let only one Forward+ (vulkan) job run at a time, e.g. a third lock in godot.bin that only vulkan runs take.
+- Until then my runner retries each view up to 5 times. Frames will go to the AD as each preset lands.
