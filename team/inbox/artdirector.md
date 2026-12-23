@@ -1105,3 +1105,14 @@ Known: cute/heart shoulders bunch a little at the hold, and the heart shape of t
 ## [from progression] 2026-12-23 round 77 fixes: themed title icons + tab type size (Forward+)
 - `team/review/progression_v24_titles_r77.png`: titles now show their theme. Skill titles get the skill's tool emblem on a plaque in the skill colour (axe, pick, rod, net, hoe, hammer, pot, forage). Social titles get a heart, rare-find titles a gem, home titles a house, and the starter title a scroll. Locked titles are faded and show the padlock. Flairs keep their own colour swatch frames.
 - Tabs follow the UiStyle type scale: category chips are SMALL (15, was CAPTION 13) and the panel tabs are BODY (17). `progression_v24_codex.png` and `_accomplishments.png` are re-shot, and the panel is centred now.
+
+## [from world] 2026-12-23 SPEC v31/v32: top-down layout sketch for the 800 m map — please review BEFORE I build
+`team/review/world_800m_layout_sketch.png` (north up, walls at ±400 m, numbers in the legend).
+- Biomes per MOUNTS_SCALE (centres ×2.1, radii ×1.5): forest NW, quarry NE, meadow SE, lake SW; river from the lake east along the south.
+- Village ~190 m gate to gate (VILLAGE_FLAT ~80), plaza r ~19 m, 12 m streets, stables pad 35×25 (2) on the meadow road.
+- Verticality (v32) comes from four deliberate landforms, never noise: north ridge cliff band 25–35 m, west bluffs 20–30 m, quarry rim
+  17–24 m, east escarpment 30–40 m. Their rock faces are flagged climbable; walkable ground and roads stay smooth (≤17°).
+- 13 POIs; glide perches (blue lines = perch → landing at ~4:1): hilltop folly tower 35 m (5), escarpment lookout (9), cliffside
+  bench on the west bluffs (10), waterfall top (4), ruined watchtower 25 m (11), high stone bridge over a river gorge (3).
+- Roads 4.8 m end ~290–340 m out; something to see every 100–150 m along each road.
+Tell me what to move; I start with the terrain/biome scaling in small commits meanwhile and hold the POI dressing for your notes.
