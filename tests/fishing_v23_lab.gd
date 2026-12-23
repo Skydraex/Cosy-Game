@@ -67,7 +67,7 @@ func _run() -> void:
 	if "aim" in only:
 		var to_pool := fm.pool_pos(ph) - player.global_position
 		to_pool.y = 0.0
-		for c in [["open", Vector3(-0.55, 0, -1), 0.55], ["pool", to_pool, 0.0], ["land", Vector3(0.9, 0, 0.45), 0.35]]:
+		for c in [["open", Vector3(-0.55, 0, -1), 0.55], ["pool", to_pool, 0.0], ["land", Vector3(-1.0, 0, 0.12), 0.45]]:
 			fm.debug_aim_dir = (c[1] as Vector3).normalized()
 			fm.begin_aim()
 			fm.aim_hold = float(c[2])

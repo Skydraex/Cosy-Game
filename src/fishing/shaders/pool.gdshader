@@ -29,8 +29,15 @@ void fragment() {
 	float swirl = noise(vec2(a * 2.2 + t * 0.6 + r * 3.0, r * 4.0 - t * 0.9));
 	swirl = smoothstep(0.45, 0.95, swirl) * (1.0 - smoothstep(0.55, 0.85, r));
 	float core = (1.0 - smoothstep(0.0, 0.8, r)) * 0.18;
-	// sparkles
-	float sp = step(0.985, hash(floor(p * 14.0) + floor(t * 3.0))) * (1.0 - smoothstep(0.6, 0.9, r));
+	// sparkles (AD round 76: ROUND glints, never square cells). A few cells per moment hold one soft dot,
+	// placed off-centre inside its cell and twinkling in and out.
+	vec2 g = p * 9.0;
+	vec2 cell = floor(g);
+	float on_seed = hash(cell + floor(t * 1.5) * 7.13);
+	vec2 dot_c = vec2(hash(cell + 3.1), hash(cell + 7.7)) * 0.6 + 0.2;
+	float d = length(fract(g) - dot_c);
+	float twinkle = 0.5 + 0.5 * sin(t * 6.0 + on_seed * 40.0);
+	float sp = step(0.93, on_seed) * smoothstep(0.16, 0.02, d) * twinkle * (1.0 - smoothstep(0.6, 0.9, r));
 	float v = ring * 0.95 + wave + swirl * 0.55 + core + sp * 1.2;
 	v *= 1.0 - smoothstep(0.92, 1.0, r);
 	vec3 col = mix(tint.rgb, vec3(1.0), clamp(ring * 0.15 + sp * 0.6, 0.0, 1.0));

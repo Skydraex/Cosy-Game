@@ -1075,6 +1075,10 @@ func host_validate_cast(peer_pos: Vector3, landing: Vector3, rod_tier: int, who 
 func _req_cast(seq: int, landing: Vector3, rod_tier: int) -> void:
 	if not Net.is_host(): return
 	var sender := multiplayer.get_remote_sender_id()
+	# SPEC v27: a cast takes a wind-up and a flight; more than ~1 a second is not a person casting
+	if not Authority.rate(sender, "fish_cast", 1.0, 3.0, "fishing"):
+		_rpc_cast_result.rpc_id(sender, seq, false, "")
+		return
 	var pnode: Node3D = Net.player_nodes.get(sender, null)
 	var pos: Vector3 = pnode.global_position if pnode and is_instance_valid(pnode) else landing
 	var r := host_validate_cast(pos, landing, clampi(rod_tier, 1, 5), Net.player_name(sender))

@@ -4,12 +4,23 @@ extends RefCounted
 ## Sizes are real-world-ish (a boot is ~28 cm long, a small chest ~30 cm wide).
 
 const GLB_DIR := "res://assets/custom/fish/finds/"
+## Per-model turn for the catch showcase, which holds a model with its local Z across the hands and looks along X.
+## Props' chest is 30 cm along X with the lock on -Z; the bottle lies along X. A quarter turn puts the long side across the
+## hands and the chest's lock toward the camera.
+const TURN := {"small_treasure_chest": Vector3(0, PI / 2.0, 0), "bottle_note": Vector3(0, PI / 2.0, 0)}
 
 static func model(model_id: String, find_id := "") -> Node3D:
 	for id in [find_id, model_id]:
 		if id != "" and ResourceLoader.exists(GLB_DIR + id + ".glb"):
 			var ps := load(GLB_DIR + id + ".glb") as PackedScene
-			if ps: return ps.instantiate()
+			if ps:
+				var holder := Node3D.new()
+				holder.name = "Find_" + id
+				var inst := ps.instantiate() as Node3D
+				if inst:
+					inst.rotation = TURN.get(id, Vector3.ZERO)
+					holder.add_child(inst)
+				return holder
 	var root := Node3D.new()
 	root.name = "Find_" + model_id
 	match model_id:
