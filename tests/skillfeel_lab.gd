@@ -514,7 +514,7 @@ func _notch(out: String) -> void:
 	print("[lab] saved notch sheet")
 
 # ------------------------------------------------------------------ health bar v2 variants (for the AD)
-## --only=bars [--styles=node,strike,player]: chops an oak per bar placement with a still camera and saves a strip
+## --only=bars [--styles=node,strike,player] [--tree=tree_birch]: chops a tree per bar placement with a still camera and saves a strip
 ## (first hit: before / contact / easing / landed, a later hit, almost done, felled) plus a weak-tool hint frame,
 ## and every recorded frame as PNG under out/bar_<style>/ for a GIF.
 func _bars(out: String) -> void:
@@ -522,7 +522,7 @@ func _bars(out: String) -> void:
 	rec_every = 1
 	for st in String(args.get("styles", "node,strike,player")).split(","):
 		Bar.style_override = st
-		var tree := _make_node("tree_oak", Vector3(0, 0, 4))
+		var tree := _make_node(String(args.get("tree", "tree_birch")), Vector3(0, 0, 4))
 		await _place_player(Vector3(0, 0.05, 4.0 + float(tree.def.get("trunk_r", 0.4)) + 1.25), tree.global_position)
 		_view(Vector3(2.3, 2.3, 9.6), Vector3(0.0, 1.2, 4.6), 50.0)
 		await wait(0.3)
