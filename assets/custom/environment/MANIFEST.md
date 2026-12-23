@@ -90,6 +90,10 @@ Decor props (origin base centre, front -Z).
 - `decor/basket_apples.glb` — Basket of apples.
 - `decor/bench.glb` — Wooden bench with curly iron legs (sit facing -Z).
 - `decor/birdhouse.glb` — Birdhouse on a pole.
+- `decor/border_bed_cool.glb` — Edge planting bed, blue/white/pink/purple flowers.
+- `decor/border_bed_cool_arc.glb` — Same, 2 m arc for r 12 m.
+- `decor/border_bed_warm.glb` — Edge planting bed 2 × 0.9 m, 0.35/0.42 m stone kerbs, yellow/orange/white flowers; tiles along X.
+- `decor/border_bed_warm_arc.glb` — Same, 2 m arc for a radius-12 m plaza edge.
 - `decor/bucket.glb` — Wooden bucket with water.
 - `decor/bunting.glb` — 6 m string of pennant flags between two poles (child 'Flags').
 - `decor/bush_flowering.glb` — Flowering bush (pink/white).
@@ -123,6 +127,7 @@ Decor props (origin base centre, front -Z).
 - `decor/grass_tuft.glb` — Grass tuft.
 - `decor/hay_bale.glb` — Square hay bale.
 - `decor/hay_round.glb` — Round hay bale.
+- `decor/hearth_guard.glb` — Planted stone ring round the Great Hearth: inner r 2.9 m, 0.55 m wall + coping + flowers, 0.9 m opening on -Z; child HearthGuard-colonly = 1.6 m collision ring (full circle).
 - `decor/hearth_shrine.glb` — Hearth shrine: stone ring with an eternal flame (child 'Flame') and three lantern posts.
 - `decor/hedge.glb` — 2 m soft hedge section (foliage shader).
 - `decor/hollow_oak.glb` — Huge hollow oak stump you can walk into (secret_hollow_oak); opening faces -Z, glowing mushrooms inside.

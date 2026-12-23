@@ -173,7 +173,89 @@ def village_roof_tiles():
         a.export("roofs")
 
 
-ALL = {"home_gate": home_gate, "lantern_row": lantern_row, "wall_lantern": wall_lantern, "village_roof_tiles": village_roof_tiles}
+def hearth_guard():
+    """Low planted stone ring round the Great Hearth (AD r84/v35: the owner jumped into the fire from a bench). Inner radius 2.9 m
+    (the shrine is 4.5 m wide), 0.55 m fieldstone wall + cream coping + flowers and leaf cards; a 0.9 m opening on -Z so the
+    flame stays visible and the shrine can be tended, but too narrow to read as a walkway. Collision: the child
+    `HearthGuard-colonly` (Godot import makes it a StaticBody) is 1.6 m tall round the full ring, so nobody can jump or walk in."""
+    a = A("hearth_guard", 560, ao=0.3)
+    R, H, n = 2.9, 0.55, 28
+    gap = 0.9 / R                                  # radians
+    rnd = random.Random(560)
+    for k in range(n):
+        a0 = -math.pi / 2 + gap / 2 + (2 * math.pi - gap) * k / n
+        a1 = -math.pi / 2 + gap / 2 + (2 * math.pi - gap) * (k + 1) / n - 0.01
+        am = (a0 + a1) / 2
+        L = R * (a1 - a0) + 0.02
+        c = Vector((math.cos(am) * R, math.sin(am) * R, 0))
+        rot = math.degrees(am) + 90
+        a.add(rbox(L + 0.1, 0.42, H, bev=0.05, loc=tuple(c + Vector((0, 0, H / 2))), rot=(0, 0, rot)), "fieldstone",
+              tint=tuple([1 + rnd.uniform(-0.06, 0.04)] * 3))
+        a.add(rbox(L + 0.16, 0.56, 0.1, bev=0.03, loc=tuple(c + Vector((0, 0, H + 0.04))), rot=(0, 0, rot)), "stone_cream",
+              tint=tuple([1 + rnd.uniform(-0.05, 0.04)] * 3))
+        if True:           # planting along the outer half of the coping: flowers face outward, never over the fire
+            M = Matrix.Translation(c * 1.07 + Vector((0, 0, H + 0.06))) @ Matrix.Rotation(am - math.pi / 2, 4, "Z")
+            b2.planting(a, M, L * 1.6, 0.0, 0.0, seed=560 + k, petals=(("petal_yellow", "petal_white", "petal_orange")[k % 3],), depth=0.18)
+    for sgn in (-1, 1):                            # stone posts with ball finials flank the opening
+        ang = -math.pi / 2 + sgn * gap / 2
+        p = Vector((math.cos(ang) * R, math.sin(ang) * R, 0))
+        a.add(rbox(0.5, 0.5, 0.85, bev=0.06, loc=tuple(p + Vector((0, 0, 0.42)))), "stone_block")
+        a.add(sphere(0.2, 12, 8, loc=tuple(p + Vector((0, 0, 1.0)))), "stone_cream", sharp=None)
+    # invisible collision ring (full circle, no gap), 1.6 m tall
+    for k in range(20):
+        am = 2 * math.pi * (k + 0.5) / 20
+        c = Vector((math.cos(am) * R, math.sin(am) * R, 0))
+        a.add(rbox(2 * math.pi * R / 20 + 0.1, 0.5, 1.6, bev=0.0, seg=1, loc=tuple(c + Vector((0, 0, 0.8))), rot=(0, 0, math.degrees(am) + 90)),
+              "stone_cream", obj="HearthGuard-colonly", tint=(1, 1, 1))
+    a.export("decor")
+
+
+def border_beds():
+    """Edge planting for the square (v35: "planting framing the edges, never intersecting props"): a low stone-edged bed,
+    0.35 m kerb, soil, leaf cards and clustered flowers, in a 2 m straight piece and a 2 m arc for r = 12 m. Pieces tile end to end
+    along X. Colour variants: border_bed_warm (yellows/oranges), border_bed_cool (blues/whites/pinks)."""
+    for name, petals in (("border_bed_warm", ("petal_yellow", "petal_orange", "petal_white")),
+                         ("border_bed_cool", ("petal_blue", "petal_white", "petal_pink", "petal_purple"))):
+        for arc in (False, True):
+            nm = name + ("_arc" if arc else "")
+            a = A(nm, 570 + arc, ao=0.2)
+            rnd = random.Random(570 + arc + len(name))
+            segs = 4
+            for k in range(segs):
+                u0, u1 = -1.0 + 2.0 * k / segs, -1.0 + 2.0 * (k + 1) / segs
+                for side, y in (("front", -0.4), ("back", 0.4)):
+                    if arc:
+                        R = 12.0 + y
+                        th0, th1 = u0 / 12.0, u1 / 12.0
+                        pm = Vector((math.sin((th0 + th1) / 2) * R, 12.0 - math.cos((th0 + th1) / 2) * R, 0))
+                        rot = math.degrees((th0 + th1) / 2)
+                        L = R * (th1 - th0) + 0.01
+                    else:
+                        pm = Vector(((u0 + u1) / 2, y, 0)); rot = 0.0; L = u1 - u0 + 0.01
+                    a.add(rbox(L, 0.16, 0.35 if side == "front" else 0.42, bev=0.04, loc=tuple(pm + Vector((0, 0, 0.17)))), "stone_block",
+                          tint=tuple([1 + rnd.uniform(-0.06, 0.04)] * 3))
+                    bm = a.parts["Body"][-1][0]
+                    bmesh.ops.rotate(bm, verts=bm.verts, cent=pm, matrix=Matrix.Rotation(math.radians(rot), 3, "Z"))
+            soil = rbox(2.0, 0.66, 0.06, bev=0.0, seg=1, loc=(0, 0, 0.29))
+            if arc:
+                for v in soil.verts:
+                    th = v.co.x / 12.0
+                    R = 12.0 + v.co.y
+                    v.co.x, v.co.y = math.sin(th) * R, 12.0 - math.cos(th) * R
+            a.add(soil, "soil")
+            for k in range(segs):
+                u = -0.75 + 0.5 * k
+                if arc:
+                    th = u / 12.0
+                    pos = Vector((math.sin(th) * 12.0, 12.0 - math.cos(th) * 12.0, 0.3)); ang = th
+                else:
+                    pos = Vector((u, 0, 0.3)); ang = 0.0
+                M = Matrix.Translation(pos) @ Matrix.Rotation(ang, 4, "Z") @ Matrix.Translation(Vector((0, -0.15, 0)))
+                b2.planting(a, M, 0.5, 0.0, 0.0, seed=580 + k + arc * 10, petals=(petals[k % len(petals)],), depth=0.5)
+            a.export("decor")
+
+
+ALL = {"home_gate": home_gate, "lantern_row": lantern_row, "wall_lantern": wall_lantern, "village_roof_tiles": village_roof_tiles, "hearth_guard": hearth_guard, "border_beds": border_beds}
 
 if __name__ == "__main__":
     want = [x for x in sys.argv[1:] if x in ALL] or list(ALL)
