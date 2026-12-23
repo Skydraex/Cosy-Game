@@ -45,7 +45,32 @@ static func pick(rng: RandomNumberGenerator, _mgr) -> Dictionary:
 
 func _hide_pos() -> Vector3:
 	var h: Array = data("kpos", data("hide", [0, 0, 0]))
-	return Vector3(float(h[0]), float(h[1]), float(h[2]))
+	return _free_ground(Vector3(float(h[0]), float(h[1]), float(h[2])))
+
+## P59: Biscuit stands on open walkable ground: the terrain, never on top of a planter / rock / fence (a stale marker y
+## or a prop at the hide spot). Spirals out up to 3 m for a spot with nothing solid where he stands.
+func _free_ground(p: Vector3) -> Vector3:
+	var best := EvFx.grounded(p)
+	if not is_inside_tree(): return best
+	var space := get_world_3d().direct_space_state
+	var sh := SphereShape3D.new()
+	sh.radius = 0.32
+	var q := PhysicsShapeQueryParameters3D.new()
+	q.shape = sh
+	q.collision_mask = 1
+	for ring in 7:
+		var r := ring * 0.5
+		var n := 1 if ring == 0 else 8
+		for i in n:
+			var a := TAU * float(i) / float(n)
+			var c := EvFx.grounded(p + Vector3(cos(a), 0, sin(a)) * r)
+			q.transform = Transform3D(Basis(), c + Vector3(0, 0.45, 0))
+			var hits := space.intersect_shape(q, 4)
+			var blocked := false
+			for h in hits:
+				if not (PhysicsServer3D.shape_get_type(PhysicsServer3D.body_get_shape(h.rid, h.shape)) == PhysicsServer3D.SHAPE_HEIGHTMAP): blocked = true
+			if not blocked: return c
+	return best
 
 func participation_centre() -> Vector3:
 	if _pet and is_instance_valid(_pet): return _pet.global_position
@@ -80,7 +105,9 @@ func build() -> void:
 		_bush.global_position = _hide_pos() + Vector3(0.6, 0, -0.4)
 	_pet = _make_dog()
 	add_child(_pet)
+	_true_size()
 	_pet.global_position = _hide_pos()
+	_resident_pet(false)      # P62: one Biscuit only - Pip's everyday dog is away while he's lost
 	_hint = EvFx.title_label("woof?", Color("fff3e6"), 30)
 	_hint.pixel_size = 0.005
 	_hint.position = Vector3(0, 1.0, 0)
@@ -181,21 +208,30 @@ func _make_dog() -> Node3D:
 	tri.rotation = Vector3(0.35, 0, PI)
 	k.add_child(tri)
 	k.add_child(EvFx.sphere(0.025, EvFx.gem(Color("f3d27a"), 0.6), Vector3(0, 0.43, 0.37)))
-	k.scale = Vector3.ONE * 1.3
 	return k
+
+## P59: a real corgi-sized dog, about 0.42 m at the shoulder (his back top is 0.49 m in model units), whatever the
+## parents' scale (the event root can be scaled by pop-ins).
+const DOG_SCALE := 0.86
+func _true_size() -> void:
+	if _pet == null or not is_instance_valid(_pet) or not _pet.is_inside_tree(): return
+	var ps: float = _pet.get_parent().global_transform.basis.get_scale().x if _pet.get_parent() is Node3D else 1.0
+	var want := DOG_SCALE / maxf(ps, 0.01)
+	if absf(_pet.scale.x - want) > 0.01: _pet.scale = Vector3.ONE * want
 
 func _process(dt: float) -> void:
 	if is_ending or _pet == null: return
 	var t := Time.get_ticks_msec() * 0.001
 	_tail.rotation.z = sin(t * (9.0 if _carried_by != 0 or _returned else 3.0)) * 0.6
 	_head.rotation.y = sin(t * 0.7) * 0.4
+	if not _returned: _true_size()
 	if _carried_by != 0:
 		var p := player_of(_carried_by)
 		if p:
-			# Biscuit rides on the carrier's shoulder, looking around
-			var target := p.global_position + Vector3(0, 2.05, 0) + p.global_transform.basis.x * 0.25
-			_pet.global_position = _pet.global_position.lerp(target, clampf(dt * 12.0, 0, 1))
-			_pet.rotation.y = p.rotation.y + PI
+			# P60: cradled in the arms at chest height, lying across them, head on the carrier's left
+			var target := chest_socket(p)
+			_pet.global_position = _pet.global_position.lerp(target, clampf(dt * 18.0, 0, 1))
+			_pet.rotation = Vector3(0, p.rotation.y + PI * 0.5, 0)
 	if _returned: return
 	_bark_t -= dt
 	if _bark_t <= 0.0:
@@ -216,6 +252,39 @@ func _process(dt: float) -> void:
 		if me:
 			var d := me.global_position - _owner_fallback.global_position
 			_owner_fallback.rotation.y = lerp_angle(_owner_fallback.rotation.y, atan2(d.x, d.z), dt * 3.0)
+
+## P60: where a carried pet sits: in front of the chest, at the forearms (the carry pose's arm cradle).
+static func chest_socket(p: Node3D) -> Vector3:
+	var base: Vector3 = p.visual_position() if p.has_method("visual_position") else p.global_position
+	var h := float(p.get("_pivot_height")) if p.get("_pivot_height") != null else 1.85
+	var fwd := Vector3(0, 0, -1).rotated(Vector3.UP, p.rotation.y)
+	return base + Vector3.UP * maxf(h * 0.5, 0.85) + fwd * 0.32     # his paws/belly rest on the forearms at about waist-chest height
+
+## P60: the carrier's arms hold him (upper-body carry pose over whatever the legs are doing).
+func _carry_pose(peer: int, on: bool) -> void:
+	var p := player_of(peer)
+	if p == null: return
+	var m = p.get("model")
+	if m == null: return
+	if on and m.has_method("play_upper"): m.play_upper("hv/walk_carry", true)
+	elif not on and m.has_method("stop_upper"): m.stop_upper()
+
+## P62: Pip's resident dog (NpcPet) hides while Biscuit is lost and comes back exactly where the event dog is handed over.
+func _resident_pet(on: bool, at := Vector3.INF) -> void:
+	var npcs := EvFx.part("NPCs")
+	var rp = npcs.get("pet") if npcs else null
+	if rp == null or not is_instance_valid(rp) or String(rp.get("owner_id")) != OWNER: return
+	if on and at != Vector3.INF: rp.global_position = at
+	rp.set_hidden(not on)
+
+## Number of Biscuits visible in the world right now (test hook, P62).
+func biscuits_visible() -> int:
+	var n := 0
+	if _pet and is_instance_valid(_pet) and _pet.is_visible_in_tree() and _pet.scale.x > 0.05: n += 1
+	var npcs := EvFx.part("NPCs")
+	var rp = npcs.get("pet") if npcs else null
+	if rp and is_instance_valid(rp) and String(rp.get("owner_id")) == OWNER and rp.is_visible_in_tree(): n += 1
+	return n
 
 func host_tick(_dt: float) -> void:
 	var c := int(data("carrier", 0))
@@ -238,15 +307,27 @@ func on_data(key: String, value) -> void:
 					EvFx.burst(self, _pet.global_position + Vector3(0, 0.5, 0), Color("ffb0c8"), 14, 2.0, 0.25)
 				if c == Net.my_id():
 					Events.toast.emit("You picked up %s! Carry him home to %s." % [PET_NAME, OWNER_NAME], "info")
-			elif was != 0:
+				# P60: small bubble over him so nobody wonders whose dog this is
+				_hint.text = "%s belongs to %s!" % [PET_NAME, OWNER_NAME]
+				_hint.visible = true
+				_hint.modulate.a = 1.0
+				var bt := _hint.create_tween()
+				bt.tween_interval(2.6)
+				bt.tween_property(_hint, "modulate:a", 0.0, 0.5)
+				_bark_t = maxf(_bark_t, 3.5)
+				_carry_pose(c, true)
+			if was != 0 and was != c: _carry_pose(was, false)
+			if c == 0 and was != 0:
 				_pet.global_position = _hide_pos()
 		"kpos":
 			if _carried_by == 0 and _pet:
 				_pet.global_position = _hide_pos()
 		"returned":
 			if bool(value) and not _returned:
+				var carrier := _carried_by
 				_returned = true
 				_carried_by = 0
+				if carrier != 0: _carry_pose(carrier, false)
 				_reunite()
 
 func _reunite() -> void:
@@ -259,9 +340,14 @@ func _reunite() -> void:
 	if _owner_fallback: front = _owner_fallback.global_position + _owner_fallback.global_transform.basis.z * 0.9
 	front.y = EvFx.ground(front.x, front.z, at.y)
 	if fresh() and is_inside_tree():
+		# P60: a gentle put-down (lowered to the ground, a little hop off the arms), then P62: he IS Pip's dog again
 		var tw := _pet.create_tween()
 		var from := _pet.global_position
-		tw.tween_method(func(k: float): _pet.global_position = from.lerp(front, k) + Vector3(0, sin(k * PI) * 1.0, 0), 0.0, 1.0, 0.6)
+		tw.tween_method(func(k: float): _pet.global_position = from.lerp(front, k) + Vector3(0, sin(k * PI) * 0.12, 0), 0.0, 1.0, 0.9).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+		tw.tween_interval(1.6)
+		tw.tween_callback(func():
+			_resident_pet(true, _pet.global_position)
+			_pet.visible = false)
 		EvFx.play("bark", at, 2.0, 1.25)
 		EvFx.villager_say(OWNER, "BISCUIT! You found him! Thank you thank you thank you!")
 		EvFx.burst(self, at + Vector3(0, 1.5, 0), Color("ffb0c8"), 40, 3.5, 0.35)
@@ -275,6 +361,8 @@ func _reunite() -> void:
 		_hearts(at + Vector3(0, 2.2, 0))
 	else:
 		_pet.global_position = front
+		_resident_pet(true, front)
+		_pet.visible = false
 
 func _hearts(at: Vector3) -> void:
 	for i in 6:
@@ -338,9 +426,19 @@ func reward_on_timeout() -> bool:
 func ending() -> void:
 	if _owner_inter and is_instance_valid(_owner_inter) and _owner_node:
 		_owner_inter.queue_free()
+	if _carried_by != 0: _carry_pose(_carried_by, false)
 	if not _returned and _pet:
-		# Biscuit trots home on his own
+		# Biscuit trots home on his own: the event dog fades out, Pip's dog is back by his side (P62: still one dog)
 		var tw := _pet.create_tween()
 		tw.tween_property(_pet, "scale", Vector3(0.01, 0.01, 0.01), 0.6)
+		tw.tween_callback(func(): _resident_pet(true))
+	elif _returned and _pet:
+		_resident_pet(true)
+		_pet.visible = false
 	await get_tree().create_timer(0.7).timeout
 	await super.ending()
+
+## P62: however the event ends (even freed without its outro), Pip's own dog is never left hidden.
+func _exit_tree() -> void:
+	if _carried_by != 0: _carry_pose(_carried_by, false)
+	_resident_pet(true)
