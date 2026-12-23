@@ -8,6 +8,7 @@ extends RefCounted
 ## Extra entry fields used here (BuildCatalogue keeps unknown keys):
 ##   wall: bool      — hangs on a wall (curtains, frames, clock). Never blocks, or is blocked by, other objects.
 ##   clutter: bool   — small tuck-in pieces (plants, basket, books): same overlap rule as wall pieces.
+##   tabletop: bool  — may stand on a SURFACES piece (table, bedside table, dresser): placed on its top.
 ##   glow_at_night   — FarmBuilding adds a warm night light.
 ##   showcase: String — "fish" | "bug": a HousingShowcase (src/housing/housing_showcase.gd) with `slots` species.
 
@@ -25,6 +26,9 @@ const STARTER_MAP := {
 	# KayKit leftovers from the very first starter set
 	"rug": "rug", "shelf": "shelf", "plant": "potted_plant", "books": "book_stack",
 }
+
+## Surfaces small "tabletop" decor can stand on: buildable id -> top height above the floor (m).
+const SURFACES := {"table": 0.78, "bedside_table": 0.55, "dresser": 0.95}
 
 ## Wall pieces were authored with their back on the wall line (|x| or |z| = 1.95 in a 3×3 room). Moved 3 cm into the
 ## room on migration so "inside the house" (floor height) is never decided by float noise on the boundary.
@@ -93,9 +97,9 @@ static func buildables() -> Array:
 	f.call("bedside_table", "Bedside Table", "furniture", {"plank": 4}, _kit("decor_bedside"), Vector2i(1, 1), 1,
 		{"glow_at_night": true, "desc": "A little table with a candle for bedtime reading."})
 	f.call("yarn_basket", "Yarn Basket", "furniture", {"fiber": 6}, _kit("decor_basket"), Vector2i(1, 1), 1,
-		{"clutter": true, "desc": "A woven basket of yarn balls, ready for a quiet evening."})
+		{"clutter": true, "tabletop": true, "desc": "A woven basket of yarn balls, ready for a quiet evening."})
 	f.call("floor_plant", "Potted Fern", "furniture", {"stone": 2, "sweet_herb": 1}, _kit("decor_plant"), Vector2i(1, 1), 1,
-		{"clutter": true, "desc": "A leafy fern in a glazed pot."})
+		{"clutter": true, "tabletop": true, "desc": "A leafy fern in a glazed pot."})
 	f.call("curtains", "Cottage Curtains", "furniture", {"fiber": 8}, _kit("decor_curtains"), Vector2i(2, 1), 1,
 		{"collide": false, "wall": true, "desc": "Curtains with a scalloped pelmet. Hang them by a window."})
 	f.call("wall_clock", "Wall Clock", "furniture", {"plank": 2, "copper_bar": 1}, _kit("decor_clock"), Vector2i(1, 1), 2,
@@ -113,7 +117,7 @@ static func buildables() -> Array:
 	f.call("hydrangea_pink", "Pink Hydrangea", "decor", {"wildflower": 3, "fiber": 2}, _kit("decor_hydrangea_pink"), Vector2i(1, 1), 1,
 		{"collide": false, "clutter": true, "desc": "A plump pink hydrangea bush for the porch."})
 	f.call("book_stack", "Stack of Books", "furniture", {"plank": 1, "fiber": 2}, KAYKIT_FURN + "book_set.gltf", Vector2i(1, 1), 1,
-		{"collide": false, "clutter": true, "scale": 0.6, "desc": "A small pile of favourite books."})
+		{"collide": false, "clutter": true, "tabletop": true, "scale": 0.6, "desc": "A small pile of favourite books."})
 	# --- showcases ------------------------------------------------------------------------------------
 	var costs := {"aquarium_tabletop": [{"plank": 4, "crystal": 1}, 2, Vector2i(1, 1)],
 		"aquarium_large": [{"plank": 10, "crystal": 3, "copper_bar": 2}, 5, Vector2i(2, 1)],

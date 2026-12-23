@@ -1436,6 +1436,9 @@ func check_place(pid: int, id: String, pos: Vector3, rot_deg: float, who: String
 		var be := BuildCatalogue.get_entry(String(b.id))
 		if not soil and int(be.get("soil", 0)) == 0 and bool(be.get("floor", false)) != bool(e.get("floor", false)):
 			continue  # rugs can go under/over furniture
+		if bool(e.get("tabletop", false)) and housing and housing.has_method("surface_top") and float(housing.surface_top(pid, pos, id)) > 0.0 \
+				and float(housing.surface_height_of(String(b.id))) > 0.0:
+			continue  # Housing v24: small decor standing on a table / bedside table / dresser
 		if bool(be.get("wall", false)) or bool(e.get("wall", false)) or bool(be.get("clutter", false)) or bool(e.get("clutter", false)):
 			continue  # Housing SPEC v24: wall decor hangs above furniture; small clutter (plants, baskets) may tuck in beside it
 		var t2 := test
@@ -1937,15 +1940,22 @@ func lie_down_with(player, bed: Node3D) -> void:
 	var stand: Vector3 = player.global_position
 	if bed:
 		var side: Vector3 = bed.bed_side_point() if bed.has_method("bed_side_point") else bed.global_position + bed.global_transform.basis.x * 1.8
-		var away := side + (side - bed.global_position) * Vector3(1, 0, 1)
+		# P52: face straight away from the bed's long side (its local +X), at once: the old "away from the bed origin" was
+		# diagonal whenever the side point wasn't level with the origin, and a lerped turn laid you down at an angle
+		var out := bed.global_transform.basis.x
+		out.y = 0.0
+		var away := side + out.normalized()
 		stand = Vector3(side.x, player.global_position.y, side.z)
 		player.global_position = stand
-		if player.has_method("face_towards"): player.face_towards(away)
+		if player.has_method("face_now"): player.face_now(away)
+		elif player.has_method("face_towards"): player.face_towards(away)
+		_pose_exception(player, bed, true)
 	if "velocity" in player: player.velocity = Vector3.ZERO
 	_lie_stand = stand
 	await player.play_action("hv/bed_get_in", -1)
 	if _lie_phase == 1 and is_instance_valid(player):
 		_lie_phase = 2
+		if bed and bed.has_method("bed_axis"): _snap_lie.call_deferred(player, bed)
 		# Movement stays LOCKED for the whole pose (playtest P5: an unlocked pose let the player slide around lying down).
 		# Farm itself watches the move / jump / interact input and turns it into get_up() (see _process, _unhandled_input).
 		await player.play_action("hv/bed_sleep", 3600.0, "", true)
@@ -1959,6 +1969,7 @@ func lie_down_with(player, bed: Node3D) -> void:
 			await player.play_action("hv/bed_get_out", -1)
 	_lie_phase = 0
 	_lie_player = null
+	if is_instance_valid(player): _pose_exception(player, bed, false)
 
 ## True from the moment the player starts getting in until they are standing again.
 func is_lying() -> bool:
@@ -1995,15 +2006,82 @@ func _unhandled_input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 
 ## Sit on a chair/couch with the hv/sit_bench_* clips (back to the seat).
+## P51: sit centred on the seat, facing its front, until any move / jump input stands you up (Player.sit_on_seat:
+## movement is locked while seated). The hips are pulled onto the seat anchor once the sit-down clip has played.
+const SEAT_ROOT_FWD := 0.28            # first guess: root this far in front of the anchor (the bench clips sit back)
+static var seat_hips_back := -1.0      # learned: how far behind the root the hips land in the seated idle (m)
+
 func sit_with(player, seat: Node3D) -> void:
-	if player == null or not player.has_method("play_action"): return
-	var front: Vector3 = seat.seat_front_point() if seat.has_method("seat_front_point") else seat.global_position
-	player.global_position = Vector3(front.x, player.global_position.y, front.z)
-	if player.has_method("face_towards"):
-		player.face_towards(front + (front - seat.global_position) * Vector3(1, 0, 1))
-	await player.play_action("hv/sit_bench_down", -1)
-	await player.play_action("hv/sit_bench_idle", 8.0, "", false)
-	await player.play_action("hv/sit_bench_up", -1)
+	if player == null: return
+	if player.has_method("is_sitting") and player.is_sitting(): return
+	var fwd: Vector3 = seat.global_transform.basis.z
+	fwd.y = 0.0
+	fwd = fwd.normalized()
+	var anchor: Vector3 = seat.seat_anchor() if seat.has_method("seat_anchor") else seat.global_position
+	var back := seat_hips_back if seat_hips_back > 0.0 else SEAT_ROOT_FWD
+	var at := Vector3(anchor.x, player.global_position.y, anchor.z) + fwd * back
+	if not player.has_method("sit_on_seat"):
+		# older Player: the timed clip fallback (movement locked)
+		player.global_position = at
+		if player.has_method("face_towards"): player.face_towards(at + fwd)
+		await player.play_action("hv/sit_bench_down", -1)
+		await player.play_action("hv/sit_bench_idle", 8.0)
+		await player.play_action("hv/sit_bench_up", -1)
+		return
+	_pose_exception(player, seat, true)
+	if not player.sit_on_seat(at, at + fwd):
+		_pose_exception(player, seat, false)
+		return
+	await get_tree().create_timer(CharacterModel.anim_length("hv/sit_bench_down") + 0.15).timeout
+	if is_instance_valid(player) and player.is_sitting():
+		snap_hips(player, anchor, fwd)
+	while is_instance_valid(player) and player.is_sitting():
+		await get_tree().create_timer(0.1).timeout
+	if not is_instance_valid(player): return
+	# stand up clear of the seat (its collider comes back): just in front of it, same facing
+	if is_instance_valid(seat) and seat.has_method("seat_front_point"):
+		var clear: Vector3 = seat.seat_front_point() + fwd * 0.3
+		player.global_position = Vector3(clear.x, player.global_position.y, clear.z)
+	_pose_exception(player, seat, false)
+
+## Move a seated player so the Hips bone sits over `anchor` (flat), and remember the clip's hips offset.
+func snap_hips(player, anchor: Vector3, fwd: Vector3) -> void:
+	var hp: Variant = hips_of(player)
+	if hp == null: return
+	var d := Vector3(anchor.x - hp.x, 0.0, anchor.z - hp.z)
+	if d.length() > 0.8: return   # something's off (no skeleton pose yet): leave it
+	player.global_position += d
+	seat_hips_back = clampf((Vector3(player.global_position.x, 0, player.global_position.z) - Vector3(anchor.x, 0, anchor.z)).dot(fwd), 0.0, 0.8)
+
+## P52: once lying, slide the body sideways so the hips are on the bed's long axis (centred on the mattress).
+func _snap_lie(player, bed: Node3D) -> void:
+	await get_tree().create_timer(0.2).timeout
+	if _lie_phase != 2 or not is_instance_valid(player) or not is_instance_valid(bed): return
+	var hp: Variant = hips_of(player)
+	if hp == null: return
+	var ax: Array = bed.bed_axis()
+	var c: Vector3 = ax[0]
+	var dir: Vector3 = ax[1]
+	var rel := Vector3(hp.x - c.x, 0.0, hp.z - c.z)
+	var perp := rel - dir * rel.dot(dir)
+	if perp.length() < 0.6: player.global_position -= perp
+
+## World position of a player's Hips bone (null if the model has no skeleton).
+static func hips_of(player) -> Variant:
+	var cm = player.get("model")
+	var sk: Skeleton3D = cm.get("skeleton") if cm else null
+	if sk == null: return null
+	var i := sk.find_bone("Hips")
+	if i < 0: return null
+	return sk.global_transform * sk.get_bone_global_pose(i).origin
+
+## While seated / lying the body overlaps the furniture's collider on purpose: no collision between them.
+func _pose_exception(player, piece: Node, on: bool) -> void:
+	if not (player is PhysicsBody3D) or piece == null: return
+	var body := piece.get_node_or_null("Body") as PhysicsBody3D
+	if body == null: return
+	if on: (player as PhysicsBody3D).add_collision_exception_with(body)
+	else: (player as PhysicsBody3D).remove_collision_exception_with(body)
 
 @rpc("authority", "call_local", "reliable")
 func _notify(text: String, kind: String) -> void:

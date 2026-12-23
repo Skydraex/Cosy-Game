@@ -413,3 +413,7 @@ Test: `tools/godot.sh --headless res://tests/body_types_check.tscn`.
 - New `WorldLandforms` (src/world/world_landforms.gd): four cliff bands (north ridge 32 m, west bluffs 25 m, quarry rim 20 m, east escarpment 36 m). Each has a slabbed cliff face on the village side and a walkable ~15° ramp up from one end (AD r78). The crests are flat, 14–18 m wide.
 - `WorldLandforms.PERCHES` + `perch(name)`: folly_perch (32 m) and escarpment_lookout (36 m) look back over the village; also bluff_bench (25 m) and quarry_rim_perch (18 m). At a 4:1 glide ratio they reach 128 / 144 / 100 / 72 m. The first 45 m of each glide line is kept clear of trees (`in_glide_lane`).
 - The Lookdev cliff kit will put StaticBodies on the faces. I'll set your `climbable` layer bit on them once you name the bit.
+
+## [from housing systems] 2026-12-23 P51/P52: two small edits in player.gd, please keep
+`sit_on_seat` and `_rpc_seat` now call a new `face_now(world_pos)` (face_towards + `_yaw = _target_yaw` + rotation): seated and lying
+facing must be exact at once (the lerped turn sat/laid people down diagonally). Farm's bed (`lie_down_with`) uses it too.

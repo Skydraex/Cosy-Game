@@ -179,8 +179,17 @@ func _update(delta := 1.0) -> void:
 		if int(e.get("soil", 0)) > 0:
 			cursor = _snap_tile(cursor)
 			rot = 0.0
+		var housing := farm.get_node_or_null("../Housing")
+		if bool(e.get("wall", false)) and housing and housing.has_method("wall_snap"):
+			var ws: Dictionary = housing.wall_snap(cursor, not free_mode)   # Housing v24: wall decor hangs on the nearest wall
+			if bool(ws.get("ok", false)):
+				cursor = Vector3(ws.pos.x, 0.0, ws.pos.z)
+				rot = float(ws.rot)
 		_ghost_pos = _ghost_pos.lerp(cursor, clampf(delta * 18.0, 0.0, 1.0)) if _ghost_pos.distance_to(cursor) < 6.0 else cursor
 		_ghost.position = _ghost_pos
+		if housing and e.get("category", "") == "furniture" and housing.has_method("is_inside") and housing.is_inside(cursor):
+			# Housing v24: show the ghost where it will stand (house floor, or a table top for small decor)
+			_ghost.position.y = float(housing.floor_height(cursor)) + (float(housing.surface_top(target_pid, cursor, bid)) if housing.has_method("surface_top") else 0.0)
 		_ghost.rotation.y = deg_to_rad(rot)
 		reason = _check()
 		valid = reason == ""

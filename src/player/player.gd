@@ -1064,12 +1064,18 @@ func sit_on_seat(at: Vector3, look_at_pos: Vector3) -> bool:
 	if _sitting or _busy: return false
 	global_position = at
 	velocity = Vector3.ZERO
-	face_towards(look_at_pos)
+	face_now(look_at_pos)   # P51: seated facing is exact at once (a lerped turn sat you down diagonally, off the seat)
 	_seat_clips = true
 	_sitting = true
 	_start_sit_anim()
 	if _net_active(): _rpc_seat.rpc(at, look_at_pos)
 	return true
+
+## Face a point instantly (no turn lerp): seats and beds (P51/P52).
+func face_now(world_pos: Vector3) -> void:
+	face_towards(world_pos)
+	_yaw = _target_yaw
+	rotation.y = _yaw
 
 func is_sitting() -> bool:
 	return _sitting
@@ -1077,7 +1083,7 @@ func is_sitting() -> bool:
 @rpc("authority", "call_remote", "reliable")
 func _rpc_seat(at: Vector3, look_at_pos: Vector3) -> void:
 	global_position = at
-	face_towards(look_at_pos)
+	face_now(look_at_pos)
 	_seat_clips = true
 	_sitting = true
 	_start_sit_anim()

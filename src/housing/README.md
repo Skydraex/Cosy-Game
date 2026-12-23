@@ -45,7 +45,7 @@ Grid unit 1.5 m; walls 3.6 m, doorway 1.28 × ~3.1 m (KayKit character is 2.45 m
 ## Data (host-authoritative, saved with the world)
 `GameState.world.plots[str(pid)]["house"] = {rooms: {rid: {size, gx, gz, rot, style, [furn]}}, doors: [edge_key], front: edge_key, next}`
 Edge key = segment midpoint in half grid units. Grid origin per plot = `HouseView.origin_of(pid)` (starter room = cells 0..2 at the
-plot's north-centre, inside Farm's 7×7 m reserve). Clients send `_rq_attach/_rq_remove` → host validates → `_apply_*` (call_local).
+plot's north-centre, inside Farm's 7×7 m reserve). Attach is pay-first (SPEC v27 M4): `request_attach` makes an `Authority.deposit("housing", "attach", args, blueprint+materials)`; the host `_auth_deposit` → `_do_attach` builds (keeps the deposit) or refuses (refund). `_rq_remove` → host validates → `_apply_*` (call_local), refunds are durable `Authority.grant`s.
 Late joiners build from the snapshot. Starter house is created by the host on `Events.plot_claimed` (and for owned plots on load).
 
 ## Public API

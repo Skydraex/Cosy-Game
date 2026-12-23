@@ -32,6 +32,7 @@ func setup(f: FarmManager, pid: int, id: String, d: Dictionary) -> void:
 	var housing := f.get_node_or_null("../Housing")
 	if entry.get("category", "") == "furniture" and housing and housing.has_method("is_inside") and housing.is_inside(position):
 		position.y = float(housing.floor_height(position)) if housing.has_method("floor_height") else 0.2
+		if housing.has_method("surface_top"): position.y += float(housing.surface_top(pid, position, bid))   # v24 table tops
 	rotation.y = deg_to_rad(float(d.get("rot", 0.0)))
 	model = FarmModels.building(bid)
 	add_child(model)
@@ -206,6 +207,17 @@ func bed_side_point() -> Vector3:
 ## Floor point in front of a seat (+Z), for hv/sit_bench_* (player stands with their back to it).
 func seat_front_point() -> Vector3:
 	return global_transform * Vector3(_aabb.get_center().x, 0, _aabb.end.z + 0.05)
+
+## P51: where the hips go on a seat (floor level): centred across, a little forward of the middle (the back is at -Z).
+func seat_anchor() -> Vector3:
+	return global_transform * Vector3(_aabb.get_center().x, 0, lerpf(_aabb.position.z, _aabb.end.z, 0.58))
+
+## P52: the bed's long axis through its middle (world): [centre point at floor level, unit direction head -> foot].
+func bed_axis() -> Array:
+	var c := global_transform * Vector3(_aabb.get_center().x, 0, _aabb.get_center().z)
+	var d := global_transform.basis.z
+	d.y = 0.0
+	return [c, d.normalized()]
 
 # ---------------------------------------------------------------- interactable contract
 func get_interact_text(player) -> String:

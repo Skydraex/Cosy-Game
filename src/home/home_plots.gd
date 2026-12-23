@@ -37,6 +37,7 @@ var _valley_gate: HomeGate
 var _friends_sent := ""
 var _poll := 0.0
 var _mirror_hash := 0
+var _rev_hash: Dictionary = {}          # host: pid -> content hash at the last revision (SPEC v27 M6)
 var _pending_friends: Dictionary = {}   # host: owner name -> friends (sent before their plot existed)
 var _test_sender := 0
 
@@ -519,7 +520,8 @@ func _set_friends(who: String, list: Array) -> void:
 
 # ================================================================= per-character copy (single-player first)
 ## The local character's plot as stored in the character file: positions relative to the plot centre.
-## saved_at = when its content last changed (this machine's clock); the newer copy wins when a character joins a world.
+## rev = the host's revision of this plot when it was mirrored; a copy replaces a world's plot only with a higher rev
+## (SPEC v27 M6). saved_at is kept for display / old saves only.
 func export_home() -> Dictionary:
 	var pid := plot_of(my_name())
 	if pid < 0: return {}
@@ -537,17 +539,48 @@ func export_home() -> Dictionary:
 	if h != _mirror_hash or t <= 0.0:
 		t = Time.get_unix_time_from_system()
 	_mirror_hash = h
-	return {"saved_at": t, "plot": rec}
+	return {"saved_at": t, "rev": int(_rec(pid).get("rev", 0)), "plot": rec}
 
 func _profile_blob() -> Dictionary:
 	var b = GameState.profile.get("home", {})
 	return b if b is Dictionary else {}
 
 func _mirror_to_profile() -> void:
-	if plot_of(my_name()) < 0: return
 	if Net.is_host():
-		for pid in instances: _stamp(pid)
+		for pid in instances:
+			_stamp(pid)
+			_bump_rev(int(pid))
+	if plot_of(my_name()) < 0: return
 	GameState.profile["home"] = export_home()
+
+# ---------------------------------------------------------------- SPEC v27 M6: revision counter, not wall-clock time
+## Every plot record carries "rev", raised by the HOST whenever the plot's content changes. A character's copy
+## remembers the rev it mirrored; on joining, the copy replaces the world's plot only if its rev is HIGHER.
+## (saved_at was this machine's clock: a joiner with a different clock could bring back an older copy and
+## duplicate what sits in displays.)
+const REV_SKIP := ["log", "saved_at", "rev", "visit", "friends"]
+
+static func content_hash(rec: Dictionary) -> int:
+	var r: Dictionary = rec.duplicate(true)
+	for k in REV_SKIP: r.erase(k)
+	return hash(r)
+
+## Host: raise the plot's revision if its content changed since the last check (first look only records it).
+func _bump_rev(pid: int) -> void:
+	var r := _rec(pid)
+	if r.is_empty(): return
+	var h := content_hash(r)
+	if _rev_hash.has(pid) and int(_rev_hash[pid]) != h:
+		_to_all("_apply_meta", [pid, {"rev": int(r.get("rev", 0)) + 1}])
+	_rev_hash[pid] = h
+
+## Host decision for a joiner's plot copy (pure, tested by tests/exploit_suite.gd M6):
+## no plot here -> take it; a copy without a revision (old save) or with a rev not above ours -> keep ours.
+static func should_import(blob: Dictionary, host_rec: Dictionary) -> bool:
+	if not (blob.get("plot", null) is Dictionary): return false
+	if host_rec.is_empty(): return true
+	if not blob.has("rev"): return false
+	return int(blob.rev) > int(host_rec.get("rev", 0))
 
 @rpc("any_peer", "call_remote", "reliable")
 func _rq_hello(blob: Dictionary, friends: Array) -> void:
@@ -558,7 +591,7 @@ func _hello(peer: int, blob: Dictionary, friends: Array) -> void:
 	var who := peer_name(peer)
 	if plots_enabled and blob.get("plot", null) is Dictionary and JSON.stringify(blob).length() <= MAX_BLOB_CHARS:
 		var mine := plot_of(who)
-		if mine < 0 or float(blob.get("saved_at", 0.0)) > float(_rec(mine).get("saved_at", 0.0)):
+		if should_import(blob, _rec(mine) if mine >= 0 else {}):   # SPEC v27 M6: revision, not clock time
 			_import_home(who, blob)
 	_set_friends(who, friends)
 
@@ -570,6 +603,8 @@ func _import_home(who: String, blob: Dictionary) -> void:
 		pid = _first_free_pid()
 	rec["owner"] = who
 	rec["saved_at"] = float(blob.get("saved_at", 0.0))
+	rec["rev"] = maxi(0, int(blob.get("rev", 0)))
+	_rev_hash.erase(pid)
 	if not (rec.get("log", null) is Array): rec["log"] = []
 	if pid >= plot_count(): _set_count(pid + 1)
 	_shift_buildings(rec, center(pid))

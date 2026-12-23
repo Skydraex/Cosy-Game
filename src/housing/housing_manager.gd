@@ -30,6 +30,7 @@ func _ready() -> void:
 	add_to_group("housing")
 	_register_items()
 	Authority.register_apply("housing", _apply_grant)   # SPEC v27 durable grants (room take-down refunds)
+	Authority.register("housing", _auth_deposit)        # SPEC v27 M4: rooms are pay-first (blueprint + materials)
 	attach = HousingAttachMode.new()
 	attach.mgr = self
 	add_child(attach)
@@ -243,6 +244,94 @@ func lift_indoor_furniture() -> void:
 			var e: Dictionary = b.get("entry") if b.get("entry") is Dictionary else {}
 			if String(e.get("category", "")) == "furniture" and is_inside(b.position) and b.position.y < HouseKit.FLOOR_Y - 0.01:
 				b.position.y = floor_height(b.position)
+
+## Host: wall decor (curtains, frames, clock, shelf) hanging where a new doorway was cut goes back to its placer's
+## Decor Storage (online: durable grant; offline: their Returned Items, which sweep into Decor Storage when collected).
+func _clear_doorway(pid: int, door_key: String) -> void:
+	var f: Node = farm()
+	if f == null or not f.has_method("plot_data"): return
+	var xz := door_key.split(",")
+	if xz.size() != 2: return
+	var o: Vector3 = HouseView.origin_of(pid)
+	var mid := Vector2(o.x + float(xz[0]) * 0.5 * HouseKit.U, o.z + float(xz[1]) * 0.5 * HouseKit.U)
+	var blds: Dictionary = f.plot_data(pid).get("buildings", {})
+	var moved := {}   # placer -> [names]
+	for uid in blds.keys():
+		var b: Dictionary = blds[uid]
+		if not bool(BuildCatalogue.get_entry(String(b.id)).get("wall", false)): continue
+		if Vector2(float(b.x), float(b.z)).distance_to(mid) > DOORWAY_CLEAR_M: continue
+		var placer := String(b.get("owner", plot_owner(pid)))
+		f._apply_building.rpc(pid, uid, {}, "remove")
+		f._log(pid, placer, "moved to Decor Storage (new doorway)", String(b.id), uid)
+		var peer := _peer_of(placer)
+		if peer != 0 and f.has_method("_grant_durable"):
+			f._grant_durable(peer, {"add": {String(b.id): 1}})
+		elif f.has_method("_mail_add"):
+			f._mail_add(placer, String(b.id), 1)
+		if not moved.has(placer): moved[placer] = []
+		moved[placer].append(BuildCatalogue.get_entry(String(b.id)).get("name", b.id))
+	for placer in moved:
+		var peer := _peer_of(placer)
+		if peer != 0:
+			_grant(peer, {"toast": "%s went back to your Decor Storage: the new doorway cut that wall." % ", ".join(PackedStringArray(moved[placer]))})
+
+const DOORWAY_CLEAR_M := 0.8
+
+# ================================================================= SPEC v24: wall snapping + table tops (Farm build mode asks)
+## Nearest inner wall face of a house room within `reach` of a world point: {ok, pos, rot (deg, facing into the room)}.
+## Wall pieces were authored with their back on the wall line, facing -Z; rot 0 = hangs on the room's +Z wall.
+## grid: snap along the wall in 0.25 m steps (Z free placement: no snapping along it).
+func wall_snap(pos: Vector3, grid := true, reach := 1.3) -> Dictionary:
+	var best := {"ok": false}
+	var best_d := reach
+	for pid in views:
+		var v: HouseView = views[pid]
+		for rid in v.rooms:
+			var rm: HouseRoom = v.rooms[rid]
+			var inner: float = HouseKit.half(rm.size) - HouseKit.T - HousingCatalogue.WALL_INSET
+			var lp: Vector3 = rm.global_transform.affine_inverse() * pos
+			if absf(lp.x) > inner + reach or absf(lp.z) > inner + reach: continue
+			# [normal-axis value, along, local rot]
+			for w in [[Vector3(0, 0, -1), 180.0], [Vector3(0, 0, 1), 0.0], [Vector3(1, 0, 0), 90.0], [Vector3(-1, 0, 0), -90.0]]:
+				var n: Vector3 = w[0]
+				var d := absf(lp.dot(n) - inner)
+				if d >= best_d: continue
+				var t := Vector3(-n.z, 0, n.x)
+				var along := clampf(lp.dot(t), -inner + 0.35, inner - 0.35)
+				if grid: along = snappedf(along, 0.25)
+				var local := n * inner + t * along
+				# don't hang it in a doorway / arch: the segment there must be a plain or window wall
+				var side := "N" if n.z < 0 else ("S" if n.z > 0 else ("E" if n.x > 0 else "W"))
+				var seg := clampi(int(floor((along + HouseKit.half(rm.size)) / HouseKit.U)), 0, rm.size - 1)   # t = the side's local x
+				var kind := String(rm.segment_kind.get(side + str(seg), "plain"))
+				if kind in ["arch", "door"]: continue
+				best_d = d
+				best = {"ok": true, "pos": rm.global_transform * local, "rot": fposmod(float(w[1]) + rad_to_deg(rm.rotation.y), 360.0), "pid": int(pid)}
+	return best
+
+## Top height of a surface piece (table, bedside table, dresser) above its floor; 0 = not a surface.
+func surface_height_of(bid: String) -> float:
+	return float(HousingCatalogue.SURFACES.get(bid, 0.0))
+
+## Small "tabletop" decor standing on a table / bedside table / dresser: height of that surface above the floor (0 = none).
+func surface_top(pid: int, pos: Vector3, bid: String) -> float:
+	if not bool(BuildCatalogue.get_entry(bid).get("tabletop", false)): return 0.0
+	var f: Node = farm()
+	if f == null or not f.has_method("building_rect"): return 0.0
+	var best := 0.0
+	for uid in f.plot_data(pid).get("buildings", {}):
+		var b: Dictionary = f.plot_data(pid).buildings[uid]
+		var top := float(HousingCatalogue.SURFACES.get(String(b.id), 0.0))
+		if top <= 0.0: continue
+		var r: Rect2 = f.building_rect(String(b.id), Vector3(float(b.x), 0, float(b.z)), float(b.get("rot", 0.0)))
+		if r.grow(-0.05).has_point(Vector2(pos.x, pos.z)): best = maxf(best, top)
+	return best
+
+func _peer_of(who: String) -> int:
+	if who == my_name(): return Net.my_id()
+	for id in Net.players:
+		if String(Net.players[id].get("name", "")) == who: return int(id)
+	return 0
 
 # ================================================================= SPEC v24: showcases (aquarium, bug house)
 ## Species a showcase shows (building data "tank"), in order.
@@ -641,24 +730,42 @@ func _send(method: String, args: Array) -> void:
 	else:
 		callv("rpc_id", [1, method] + args)
 
+## SPEC v27 M4: pay first (journaled Authority deposit of the blueprint + materials); the host builds or refunds.
+## A double click can't build two rooms for one set of materials.
 func request_attach(pid: int, bp: String, gx: int, gz: int, rot: int, style: int, door_key: String) -> void:
-	_send("_rq_attach", [pid, bp, gx, gz, rot, style, door_key])
+	var cost := attach_cost(bp)
+	if cost.is_empty(): return
+	if Authority.deposit("housing", "attach", [pid, bp, gx, gz, rot, style, door_key], cost) == "":
+		Events.toast.emit("You don't have the blueprint and materials for that room.", "warn")
+
+## Blueprint + materials a room costs ({} = unknown blueprint).
+static func attach_cost(bp: String) -> Dictionary:
+	var b: Dictionary = HouseKit.blueprint(bp)
+	if b.is_empty(): return {}
+	var cost: Dictionary = {bp: 1}
+	for k in b.cost: cost[k] = int(cost.get(k, 0)) + int(b.cost[k])
+	return cost
+
+## Authority deposit handler (host). The client has ALREADY handed over `items` (journaled).
+## {ok: true} keeps them (room built); {ok: false, why} gives everything back.
+func _auth_deposit(peer: int, who: String, op: String, args: Array, items: Dictionary, coins: int) -> Dictionary:
+	if coins != 0 or op != "attach" or args.size() < 7: return {"ok": false, "why": "That isn't something you can do here."}
+	var bp := String(args[1])
+	var cost := attach_cost(bp)
+	if cost.is_empty() or not SocialCore.items_equal(cost, items): return {"ok": false, "why": "That isn't what the room costs."}
+	var why := _do_attach(peer, who, int(args[0]), bp, int(args[2]), int(args[3]), int(args[4]), int(args[5]), String(args[6]))
+	return {"ok": why == "", "why": why}
 
 func request_remove(pid: int, rid: String) -> void:
 	_send("_rq_remove", [pid, rid])
 
-@rpc("any_peer", "call_remote", "reliable")
-func _rq_attach(pid: int, bp: String, gx: int, gz: int, rot: int, style: int, door_key: String) -> void:
-	if not Net.is_host(): return
-	var peer := _sender()
-	# SPEC v27: the room's cost is charged after the fact (client-owned bag), so a double click inside one round trip
-	# could build two rooms for one set of materials, then take both down for two refunds. One build per 1.5 s.
-	if not Authority.rate(peer, "house_build", 0.67, 1.0, "housing"):
-		_grant(peer, {"fail": "One room at a time."})
-		return
-	var who := peer_name(peer)
+## Host only (reached through the "attach" deposit). No longer an RPC: a client could build without paying.
+## Returns "" when the room was built (the deposit is kept), else the reason (the deposit is refunded).
+func _do_attach(peer: int, who: String, pid: int, bp: String, gx: int, gz: int, rot: int, style: int, door_key: String) -> String:
+	if not Net.is_host(): return "Only the host builds."
+	if not Authority.rate(peer, "house_build", 0.67, 1.0, "housing"): return "One room at a time."
 	var b: Dictionary = HouseKit.blueprint(bp)
-	if b.is_empty(): return
+	if b.is_empty(): return "That isn't a blueprint."
 	var n := int(b.size)
 	var why: String = check_attach(pid, n, gx, gz, who)
 	if why == "":
@@ -669,9 +776,7 @@ func _rq_attach(pid: int, bp: String, gx: int, gz: int, rot: int, style: int, do
 				var beyond: Vector2 = c.mid + Vector2(c.out) * 0.5
 				ok = Rect2(gx, gz, n, n).has_point(beyond)
 		if not ok: why = "That doorway is taken."
-	if why != "":
-		_grant(peer, {"fail": why})
-		return
+	if why != "": return why
 	var h: Dictionary = house_data(pid)
 	var rid := "r%d" % int(h.get("next", 2))
 	h["next"] = int(h.get("next", 2)) + 1
@@ -679,10 +784,11 @@ func _rq_attach(pid: int, bp: String, gx: int, gz: int, rot: int, style: int, do
 	h.rooms[rid] = room
 	h.doors.append(door_key)
 	_apply_room.rpc(pid, rid, room, door_key)
+	_clear_doorway(pid, door_key)
 	_log(pid, who, "built a room", bp)
-	var remove: Dictionary = {bp: 1}
-	for k in b.cost: remove[k] = int(b.cost[k])
-	_grant(peer, {"remove": remove, "xp": {"building": int(b.xp)}, "toast": "Your %s is built!" % b.name.replace(" Blueprint", "")})
+	# paid already (deposit): only XP + the toast go back
+	_grant(peer, {"xp": {"building": int(b.xp)}, "toast": "Your %s is built!" % b.name.replace(" Blueprint", "")})
+	return ""
 
 @rpc("authority", "call_local", "reliable")
 func _apply_room(pid: int, rid: String, room: Dictionary, door_key: String) -> void:

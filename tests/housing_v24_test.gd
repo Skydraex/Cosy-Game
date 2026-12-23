@@ -397,6 +397,53 @@ func run() -> void:
 	await frames(2)
 	check(HousingDecor.count("aquarium_large") == aq_before + 1, "picked-up aquarium returns to Decor Storage")
 
+	# ---- wall snapping + table tops (build mode helpers)
+	var ws: Dictionary = housing.wall_snap(centre + Vector3(1.4, 0, 0.3))
+	check(bool(ws.get("ok", false)) and absf(float(ws.rot) - 90.0) < 0.1 and absf(ws.pos.x - (centre.x + 1.92)) < 0.02, "wall decor snaps to the east wall, facing in (%s)" % [ws])
+	var ws2: Dictionary = housing.wall_snap(centre + Vector3(0.0, 0, 1.6))
+	check(not bool(ws2.get("ok", false)) or absf(ws2.pos.x - centre.x) > 0.5, "never snaps into the front doorway")
+	HousingDecor.add("table", 1)
+	HousingDecor.add("book_stack", 1)
+	farm.place_building(pid, "table", centre + Vector3(1.2, 0, -0.35), 0.0, true)
+	await frames(3)
+	farm.place_building(pid, "book_stack", centre + Vector3(1.2, 0, -0.35), 30.0, true)
+	await frames(3)
+	var bk := uids_of(pid, "book_stack")
+	check(bk.size() == 1 and absf(node_of(pid, bk[0]).position.y - (HouseKit.FLOOR_Y + 0.78)) < 0.01, "a stack of books stands on the table top")
+
+	# ---- SPEC v27 M4: rooms are pay-first; a doorway cut through a wall sends its curtains to Decor Storage
+	HousingDecor.add("curtains", 1)
+	farm.place_building(pid, "curtains", centre + Vector3(1.92, 0, 0.0), 90.0, true)
+	await frames(3)
+	var curt_before := HousingDecor.count("curtains")
+	check(uids_of(pid, "curtains").size() == 1, "curtains hung on the east window wall")
+	for it in [{"id": "plank", "name": "Plank"}, {"id": "stone", "name": "Stone"}]:
+		if not ItemDB.has(it.id): ItemDB.register(it)
+	Inventory.add("blueprint_room_3x3", 1)
+	Inventory.add("stone", 15)
+	var planks_before := Inventory.count("plank")
+	Inventory.add("plank", 20)
+	var rooms0: int = housing.house_data(pid).rooms.size()
+	housing.enter_attach_mode("blueprint_room_3x3")
+	housing.attach.cursor_override = HouseView.origin_of(pid) + Vector3(7.5, 0, 2.2)
+	housing.attach._update(1.0)
+	var cand: Dictionary = housing.attach.cand.duplicate()
+	housing.exit_attach_mode()
+	check(bool(cand.get("valid", false)), "east attach spot is valid (%s)" % cand.get("reason", ""))
+	housing.request_attach(cand.pid, "blueprint_room_3x3", cand.gx, cand.gz, cand.rot, cand.style, cand.door)
+	housing.request_attach(cand.pid, "blueprint_room_3x3", cand.gx, cand.gz, cand.rot, cand.style, cand.door)   # double click
+	await wait(1.0)
+	check(housing.house_data(pid).rooms.size() == rooms0 + 1, "pay-first attach built exactly one room (double click)")
+	check(Inventory.count("blueprint_room_3x3") == 0 and Inventory.count("plank") == planks_before and Inventory.count("stone") == 0, "blueprint + materials charged exactly once")
+	check(uids_of(pid, "curtains").is_empty() and HousingDecor.count("curtains") == curt_before + 1, "curtains in the new doorway went back to Decor Storage")
+	# refused attach (same spot again) refunds everything
+	Inventory.add("blueprint_room_3x3", 1)
+	Inventory.add("plank", 20)
+	Inventory.add("stone", 15)
+	housing.request_attach(cand.pid, "blueprint_room_3x3", cand.gx, cand.gz, cand.rot, cand.style, cand.door)
+	await wait(2.0)
+	check(Inventory.count("blueprint_room_3x3") == 1 and Inventory.count("stone") == 15, "a refused attach gives the blueprint and materials back")
+
 	if shots:
 		await _shots_showcase(pid, pc, gr_u, bh_u)
 

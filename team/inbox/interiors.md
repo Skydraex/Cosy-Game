@@ -168,3 +168,13 @@ Fixes:
 3. **A grey-white steam blob** floats in the air above her head in the win frame (top left): looks like the smoke puff misplaced; it should come from the lantern on a Gust, not the room.
 4. The opponent is now off-screen right (only an arm and knee visible). Swing the camera ~10° so Old Wick's face is visible at the right edge, or show his portrait reaction on the card.
 5. Her idle while waiting is good; the "Your turn" lean pose has hands spread on the table edge: nice.
+
+## [from housing systems] 2026-12-23 P51 seats: what changed for you, and a request for the tavern / dice stools
+- `Player.sit_on_seat(at, look_at)` now faces `look_at` INSTANTLY (new `Player.face_now(pos)`); the lerped turn sat people down
+  diagonally. Your two calls (interiors_manager.gd 412 / 523) get this for free.
+- P51 also asks that every seat centres the hips on the cushion. Farm seats now do it: after the sit-down clip,
+  `FarmManager.hips_of(player)` (world Hips bone) is moved onto the seat anchor (`snap_hips(player, anchor, fwd)`, static helper
+  on Farm, usable from your code: `get_node("../Farm").snap_hips(me, anchor, fwd)` ~0.6 s after `sit_on_seat`). Please do the
+  same for the tavern and dice stools (anchor = stool centre, fwd = the direction the sitter faces) and add them to a test like
+  tests/housing_seat_test.gd (hips within 5 cm, facing within 5°, no drift, clean stand-up). Also: while seated the body overlaps the
+  stool collider; Farm adds `add_collision_exception_with(seat body)` while seated so physics recovery never nudges the sitter.
