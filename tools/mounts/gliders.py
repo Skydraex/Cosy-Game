@@ -86,23 +86,23 @@ def kite(c, bar_c):
         elif seam < 0.09:
             base = mix(base, hexc("#FFF6E8"), 0.25)
         return base
-    c.add("G", sheet(40, 24, fn, col), col, mat="cloth")
+    c.add("Body", sheet(90, 50, fn, col), col, mat="cloth")
     wood = "#B9824A"
-    c.add("G", tube([top + Vector((-span * 0.5 + 0.1, 0, -0.1)), top + Vector((0, 0, 0.3)), top + Vector((span * 0.5 - 0.1, 0, -0.1))], [0.025] * 3, segs=8, smooth=4), wood, mat="wood")
-    c.add("G", tube([top + Vector((0, -chord * 0.5, 0.18)), top + Vector((0, 0, 0.32)), top + Vector((0, chord * 0.5, 0.16))], [0.025] * 3, segs=8, smooth=4), wood, mat="wood")
+    c.add("Body", tube([top + Vector((-span * 0.5 + 0.1, 0, -0.1)), top + Vector((0, 0, 0.3)), top + Vector((span * 0.5 - 0.1, 0, -0.1))], [0.025] * 3, segs=8, smooth=4), wood, mat="wood")
+    c.add("Body", tube([top + Vector((0, -chord * 0.5, 0.18)), top + Vector((0, 0, 0.32)), top + Vector((0, chord * 0.5, 0.16))], [0.025] * 3, segs=8, smooth=4), wood, mat="wood")
     for s in (-1, 1):   # struts down to the bar, brass ferrules
-        c.add("G", tube([top + Vector((s * 0.5, 0, 0.27)), bar_c + Vector((s * 0.38, 0, 0))], [0.015, 0.015], segs=6), "#7A4A2B", mat="wood")
-        c.add("G", ball(0.03, loc=top + Vector((s * 0.5, 0, 0.27))), "#C79B43", mat="metal")
-    c.add("G", tube([bar_c + Vector((-0.42, 0, 0)), bar_c + Vector((0.42, 0, 0))], [0.022, 0.022], segs=8), "#7A4A2B", mat="wood")
+        c.add("Body", tube([top + Vector((s * 0.5, 0, 0.27)), bar_c + Vector((s * 0.38, 0, 0))], [0.015, 0.015], segs=6), "#7A4A2B", mat="wood")
+        c.add("Body", ball(0.03, loc=top + Vector((s * 0.5, 0, 0.27))), "#C79B43", mat="metal")
+    c.add("Body", tube([bar_c + Vector((-0.42, 0, 0)), bar_c + Vector((0.42, 0, 0))], [0.022, 0.022], segs=8), "#7A4A2B", mat="wood")
     # ribbon tail with bows streaming behind (+Y)
     pts = [top + Vector((0, chord * 0.5 + 0.05, 0.1))]
     for k in range(1, 9):
         pts.append(pts[0] + Vector((0.12 * math.sin(k * 0.9), k * 0.28, -0.05 * k + 0.04 * math.cos(k))))
-    c.add("G", tube(pts, [0.012] * len(pts), segs=6, smooth=3), "#D9483B", mat="cloth")
+    c.add("Body", tube(pts, [0.012] * len(pts), segs=6, smooth=3), "#D9483B", mat="cloth")
     for k in (2, 4, 6, 8):
         p = pts[k]
         for s in (-1, 1):
-            c.add("G", egg(0.07, 0.03, 0.045, loc=p + Vector((s * 0.06, 0, 0)), rot=(0, 0, s * 20)), pal[k % len(pal)], mat="cloth")
+            c.add("Body", egg(0.07, 0.03, 0.045, loc=p + Vector((s * 0.06, 0, 0)), rot=(0, 0, s * 20)), pal[k % len(pal)], mat="cloth")
 
 
 # ------------------------------------------------------------------ 4.2 Sycamore Leaf
@@ -138,12 +138,12 @@ def leaf(c, bar_c):
         if edge < 0.06:
             base = mix(base, hexc("#F2D38A"), 0.5)
         return base
-    c.add("G", sheet(44, 26, fn, col), col, mat="cloth")
-    c.add("G", tube([top + Vector((0, -0.2, 0.25)), top + Vector((0, -1.25, 0.1)), top + Vector((0.05, -1.45, -0.05))], [0.03, 0.022, 0.012], segs=8, smooth=3), "#7A4A2B", mat="wood")
+    c.add("Body", sheet(96, 56, fn, col), col, mat="cloth")
+    c.add("Body", tube([top + Vector((0, -0.2, 0.25)), top + Vector((0, -1.25, 0.1)), top + Vector((0.05, -1.45, -0.05))], [0.03, 0.022, 0.012], segs=8, smooth=3), "#7A4A2B", mat="wood")
     for s in (-1, 1):
-        c.add("G", tube([top + Vector((0, 0, 0.27)), top + Vector((s * 0.8, 0.05, 0.2)), top + Vector((s * 1.45, 0.1, 0.02))], [0.02, 0.016, 0.01], segs=6, smooth=3), "#8C6A48", mat="wood")
-        c.add("G", tube([top + Vector((s * 0.4, 0, 0.26)), bar_c + Vector((s * 0.36, 0, 0))], [0.013, 0.013], segs=6), "#8C6A48", mat="wood")
-    c.add("G", tube([bar_c + Vector((-0.42, 0, 0)), bar_c + Vector((0.42, 0, 0))], [0.022, 0.022], segs=8), "#7A4A2B", mat="wood")
+        c.add("Body", tube([top + Vector((0, 0, 0.27)), top + Vector((s * 0.8, 0.05, 0.2)), top + Vector((s * 1.45, 0.1, 0.02))], [0.02, 0.016, 0.01], segs=6, smooth=3), "#8C6A48", mat="wood")
+        c.add("Body", tube([top + Vector((s * 0.4, 0, 0.26)), bar_c + Vector((s * 0.36, 0, 0))], [0.013, 0.013], segs=6), "#8C6A48", mat="wood")
+    c.add("Body", tube([bar_c + Vector((-0.42, 0, 0)), bar_c + Vector((0.42, 0, 0))], [0.022, 0.022], segs=8), "#7A4A2B", mat="wood")
 
 
 # ------------------------------------------------------------------ 4.3 Wicker Owl-Frame
@@ -156,7 +156,7 @@ def owl(c, bar_c):
             ln = 1.75 - k * 0.12
             tip = hub + Vector((s * ln * math.cos(a * 0.35), 0.05 + k * 0.17, 0.25 - 0.05 * k))
             mid = (hub + tip) * 0.5 + Vector((0, 0, 0.12))
-            c.add("G", tube([hub, mid, tip], [0.028, 0.022, 0.012], segs=6, smooth=3), wicker if k % 2 else "#B98A48", mat="wood")
+            c.add("Body", tube([hub, mid, tip], [0.028, 0.022, 0.012], segs=6, smooth=3), wicker if k % 2 else "#B98A48", mat="wood")
             # feather cards along each rib, layered, barn-owl cream with tawny bars
             for f_ in range(5):
                 t = 0.35 + f_ * 0.15
@@ -166,11 +166,11 @@ def owl(c, bar_c):
                 xf(fe, rot=(0, 0, s * (6 + 4 * k) * 0.6))
                 xf(fe, loc=p)
                 bar = lambda co, n, p=p: hexc("#B98A48") if int(((co - p).length) / 0.09) % 2 else hexc("#F4E6CC")
-                c.add("G", fe, bar, mat="cloth")
-    c.add("G", ball(0.07, loc=hub), "#C79B43", mat="metal")
+                c.add("Body", fe, bar, mat="cloth")
+    c.add("Body", ball(0.07, loc=hub), "#C79B43", mat="metal")
     for s in (-1, 1):
-        c.add("G", tube([hub, bar_c + Vector((s * 0.36, 0, 0))], [0.015, 0.015], segs=6), "#7A4A2B", mat="wood")
-    c.add("G", tube([bar_c + Vector((-0.42, 0, 0)), bar_c + Vector((0.42, 0, 0))], [0.022, 0.022], segs=8), "#7A4A2B", mat="wood")
+        c.add("Body", tube([hub, bar_c + Vector((s * 0.36, 0, 0))], [0.015, 0.015], segs=6), "#7A4A2B", mat="wood")
+    c.add("Body", tube([bar_c + Vector((-0.42, 0, 0)), bar_c + Vector((0.42, 0, 0))], [0.022, 0.022], segs=8), "#7A4A2B", mat="wood")
 
 
 # ------------------------------------------------------------------ 5.1 Dawnfeather wings (outfit-tied)
@@ -182,7 +182,7 @@ def wings(c, back):
         # wing arm (soft bone line), slightly raised and swept back
         elbow = root + Vector((s * 0.7, 0.18, 0.28))
         wrist = root + Vector((s * 1.45, 0.3, 0.32))
-        c.add("G", tube([root, elbow, wrist], [0.07, 0.06, 0.04], segs=10, smooth=3), pearl, mat="soft")
+        c.add("Body", tube([root, elbow, wrist], [0.07, 0.06, 0.04], segs=10, smooth=3), pearl, mat="soft")
         rows = ((8, 0.95, 0.2, 0.0), (9, 0.6, 0.17, 0.06), (10, 0.32, 0.12, 0.11))   # primaries/secondaries, mid, coverts
         for r, (n, ln, w, lift) in enumerate(rows):
             for k in range(n):
@@ -198,11 +198,11 @@ def wings(c, back):
                     colf = lambda co, n, p=p, ln=ln: mix(hexc(pearl), hexc(gold), smooth01(((co - p).length - ln * 0.55) / (ln * 0.4)))
                 else:
                     colf = lambda co, n: hexc(pearl)
-                c.add("G", fe, colf, mat="soft")
+                c.add("Body", fe, colf, mat="soft")
     rnd = random.Random(8)
     for k in range(14):   # a few soft motes shedding from the trailing edge (capped, v25)
         p = back + Vector((rnd.uniform(-1.6, 1.6), rnd.uniform(0.8, 2.2), rnd.uniform(-0.4, 0.3)))
-        c.add("G", ball(rnd.uniform(0.012, 0.025), loc=p), "#FFE8B0", mat="glow")
+        c.add("Body", ball(rnd.uniform(0.012, 0.025), loc=p), "#FFE8B0", mat="glow")
 
 
 def build(kind, outdir):
@@ -229,7 +229,7 @@ def build(kind, outdir):
     holder.location = (0, 0, 2.6)
     holder.rotation_euler = (math.radians(-10), math.radians(6), 0)
     # camera: below and in front-left, looking up a little (player faces -Y)
-    L.camera((-4.2, -6.6, 2.3), (0, 0.3, 3.9), lens=40)
+    L.camera((-5.0, -6.2, 6.8), (0, 0.3, 3.7), lens=40)
     out = os.path.join(outdir, f"glider_{kind}.png")
     L.render(out)
 
