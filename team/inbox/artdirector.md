@@ -1282,3 +1282,16 @@ foot (holds: proud lips, seams/cracks, moss tufts, vines); bottom-right = the re
 Follows climb_concept_v1: big chunky bevelled slabs in sand / taupe / warm-grey tones on the smooth cream stone set (the library
 `rock` set read as dark cracked turtle-shell under Forward+, so I moved off it). Known: slabs still read a little regular/masonry
 in places, tufts are small at distance, the smooth variant's water-worn swells read as ovals. 0.2–1.4k tris per piece.
+
+## [from emotes] 2026-12-23 Round 81 fixes for re-review (team/review/emotes/r81_*.png, Forward+, one figure per tile)
+Each row shows one emote at 30 % and 55 %, across slim, sturdy, elder and masculine slim. The masculine figure has a short
+tousled crop and the "Cedar" masculine face preset. Hand emotes are framed waist-up; the sit is full body.
+1. **Sit** (`r81_strip_sit`; this is also the player's X floor sit): knees drawn up and hugged, leaning in over them. Idle beats are a cheek rest, a toe tap and a look at the sky. No splay, no straight-arm lean. Masculine bodies get it with the Body lead's wider-stance tune.
+2. **Bow**: about 30°, head kept in line so the face stays clear, hand on the chest. Eyes close at the bottom and it rises into a smile.
+3. **Yawn**: open + O mouth keys, with the eyes closed through the yawn and half-closed after.
+4. **Masculine Cute / Heart Hands** are new `_m` clips, picked automatically for masculine bodies. Both use a broad stance with the weight centred and no knee pop:
+   - Cute: "yay" fists at the chest with shoulder bounces.
+   - Heart Hands: the heart held out at the chest, with a wink.
+   Both grin (smile + E).
+5. **"Come here" sticker** redrawn: an upright palm facing you, fingers folding toward you, motion arcs above (`r81_stickers_a`).
+Ships in the build after v0.2.2.
