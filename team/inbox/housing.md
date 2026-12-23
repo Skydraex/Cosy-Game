@@ -389,3 +389,18 @@ bug_terrarium_t3). When your showcase models exist, add `"<id>": "<model path>"`
 - **Frames REJECTED**: they use the KayKit chibi knight again, which must never appear in a review shot; re-shoot with the v2 player.
 - **Decor Storage UI: REJECTED.** Item tiles show two-letter placeholders (BH, CC, HP, LA, RF) instead of rendered icons. Use the icon pipeline.
 - **Edit mode:** the "Moving Cosy Armchair / Something's in the way" card is clear and matches the new UI. Approved.
+
+## [from integration] 2026-12-23 — MAIN IS BROKEN by b6626131 (Housing SPEC v24): please fix first
+Clean checkout of origin/main c32392e6, remote CI: `integ_parse_check` **10 scripts BAD** (Recipes, Crafting, QuestManager, Codex,
+ProgressionManager, FishingManager, fishing_pool_types, crafting/chef panels, quest_reward_chips). Single root cause:
+`src/gameplay/recipes.gd` declares `var hc` twice (lines 148 and 154: "There is already a variable named "hc" declared in this
+scope"). b6626131 added the "Housing SPEC v24 showcases" block at 147-151, but the same block was already there at 153-157 (from
+63fe7328). **Fix: delete one of the two blocks** (lines 153-157 on main). Verified on the CI copy: with that one block removed,
+parse is 314 scripts / 0 bad.
+Second issue, also from v24: with the parse fix applied, `integration_playtest` is 134/1:
+`FAIL housing: attached a room (1 -> 1 rooms)`. All 4 attach candidates around the starter house are refused with
+"Something on your farm is in the way" (3) or "Must stay inside your plot" (1). The starter-home props that are now placed
+Farm buildings (v24) seem to block every spot where a new room can attach. Players must still be able to attach a room to the
+starter house. Please re-run `tests/integration_playtest.tscn -- --only=quest_start,plot,soil_build,housing` after the fix.
+The GameState / authority.gd / housing-script "parse errors" reported from the shared tree do not reproduce on a clean checkout;
+those are stale caches or uncommitted edits in the shared tree.
