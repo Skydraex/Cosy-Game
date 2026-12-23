@@ -64,7 +64,16 @@ func _build() -> void:
 		var t0 := Time.get_ticks_msec()
 		var n: Node = script.new()
 		n.name = p[0]
+		# P32: World builds its heavy stages one per frame (World's opt-in), so the bar keeps moving through the world build
+		var staged := "async_build" in n and n.has_signal("built")
+		if staged:
+			n.set("async_build", true)
+			if n.has_signal("build_progress") and ui:
+				n.connect("build_progress", func(f: float, stage: String): _loading_sub(ui, i, f, stage))
 		add_child(n)
+		if staged and not bool(n.get("is_built")):
+			await n.built
+			if not is_inside_tree(): return
 		_part_ms[p[0]] = Time.get_ticks_msec() - t0
 	# Parts can warm up heavy things here, still behind the loading screen (P72 panels, P63 interiors): `func prewarm()`
 	# is awaited if present (spread it over frames with `await get_tree().process_frame`).
@@ -128,6 +137,14 @@ func _loading_ui() -> CanvasLayer:
 	box.add_child(bar)
 	add_child(cl)
 	return cl
+
+## Progress inside one part (World's stages): the bar moves between step i-1 and i.
+func _loading_sub(ui: CanvasLayer, i: int, f: float, stage: String) -> void:
+	if ui == null or not is_instance_valid(ui): return
+	var b := ui.find_child("Bar", true, false) as ProgressBar
+	if b: b.value = (i - 1) + clampf(f, 0.0, 1.0)
+	var t := ui.find_child("Title", true, false) as Label
+	if t and stage != "" and stage != "done": t.text = "Growing the valley: %s…" % stage.trim_prefix("_stage_")
 
 func _loading_step(ui: CanvasLayer, i: int, text: String) -> void:
 	if ui == null: return

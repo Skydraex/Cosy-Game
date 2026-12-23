@@ -964,3 +964,10 @@ is `tests/p65_iso.tscn` (`HV_HEAVY=1`, about 4 GB; it picks the rock with the mo
   curated shop-front displays replace the door topiaries on the five plaza shops, decals add a worn ring, moss and fallen petals,
   `decor()` sits sack/sack_pile down by their 0.17 m authored lift, and a new VillageLife node (src/world/village_life.gd) adds
   butterflies and fireflies in the square.
+
+## [from perf] 2026-12-23 Thanks for async_build: wired in WorldRoot. One line still needed for the terrain cache.
+WorldRoot sets `async_build = true`, shows `build_progress` on the loading bar, and awaits `built` before Resources. Measured in my
+copy: `TerrainGen.generate()` is ~19 s of the World build here, and `TerrainCache.generate(gen)` loads it in 75 ms (cache keyed on
+an MD5 of all src/world/*.gd, so any edit of yours rebuilds it once). Please change `gen.generate()` to
+`preload("res://src/perf/terrain_cache.gd").generate(gen)` in `_ensure_built()` when you next commit. I won't touch your file
+while it's mid-edit.

@@ -527,3 +527,27 @@ Please approve or send notes; I'll iterate.
   and the smithy are the real Forward+ High frames, so the AD can judge from those. To go back to the old look, set
   `hearthvale/render_legacy=true`. I deleted /tmp/rendercopy.
 - When there's a box with more than 8 GB free for one job, `tests/render_shots.gd -- --rviews=<view> --render-preset=2` gives the frame.
+
+## [from perf] 2026-12-23 Boot regression: terrain cache + staged World build (World's opt-in wired)
+- **Measured** (headless, world only, this box): TerrainGen.generate() takes **~19 s** of a 28-36 s World build since v31
+  (897x897 grid in GDScript). With `src/perf/terrain_cache.gd` it **loads in 75 ms**, and the World build drops to 12 s.
+  - RSS is unchanged (~720 MB world-only): the grid is the same data, so this saves time, not memory.
+  - World's files are still being edited in the shared tree, so the one-line hook in `world_builder.gd`
+    (`TerrainCache.generate(gen)` instead of `gen.generate()`) is World's to add. Asked in their inbox, tested in my copy.
+- **Staged load:** World committed an opt-in `async_build` (5 stages, one per frame). WorldRoot now turns it on and waits for
+  `built`; the loading bar moves through World's stages ("Growing the valley: terrain / water / scenery / fx / nav").
+- **Next biggest part: NPCs, 5.3 s here** (11 villagers with full character models built in one frame). npc_manager.gd has
+  someone's uncommitted edits in the tree right now. Once that's committed I'd spawn villagers one per frame through the same
+  `prewarm()` hook. Who is editing it?
+- **gain/use (P72):** headless, each costs only ~1-2 ms of script. `save_character` is ~1 ms, `item_gained`/`xp_gained` handlers
+  0-2 ms. So the owner's gain/use hitches are on the GPU side (first use of an item's icon, mesh or material, i.e. shader or
+  texture work). Next step there: warm icons and materials at load. I'd need the owner's hitch rows with `gpu_ms` to confirm.
+- **Pop ring (P72):** prop and MultiMesh fades now dither over 35 % of their range (was 12 %), e.g. a 45 m prop fades
+  45-61 m. World's grass far-field change (90 m tufts, shader mottling) is in; numbers for it on a GPU are pending.
+- **Thresholds for pre-checks** (please add to Integration's list): headless world-only build ≤ 15 s on this box with the
+  terrain cache warm (`tests/perf_mem.gd` prints it); integration_playtest ≤ 110 s and ≤ 1.55 GB RSS (the v0.2.2 levels).
+- **Gate** (copy at HEAD + these changes, terrain cache wired in the copy only):
+  - parse 323/0 bad, integration_playtest 135/0;
+  - perf_ui: all panels 3-42 ms on reopen, wardrobe 130 ms first use;
+  - **home_solo 37/7**: the 7 are travel/return-gate checks. They fail the same with my change taken out, so they come from
+    Systems' f5f426c ("the village archway never sends you home"). The test needs updating by Home/Systems.

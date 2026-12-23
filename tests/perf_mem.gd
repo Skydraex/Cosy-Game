@@ -25,4 +25,6 @@ func _run() -> void:
 		"OFF" if OS.get_cmdline_user_args().has("--no-world-perf") else "ON", DisplayServer.get_name(), (t1 - t0) / 1000.0,
 		str(wp.stats.get("ms", "-")) if wp else "-", r0, _rss("VmRSS"), _rss("VmHWM"), OS.get_static_memory_usage() / 1048576.0,
 		str(wp.stats) if wp else "{}"])
+	var tc = load("res://src/perf/terrain_cache.gd")
+	print("[perf_mem] terrain: %s ms via %s" % [str(tc.get("last_ms")), str(tc.get("last_source"))])
 	quit()

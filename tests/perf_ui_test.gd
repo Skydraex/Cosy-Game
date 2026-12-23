@@ -45,4 +45,20 @@ func _run() -> void:
 			closes.append(snappedf((e - c) / 1000.0, 0.1))
 			for i in 5: await get_tree().process_frame
 		print("[perf_ui] %-15s open %s ms, next frame %s ms, close+frame %s ms" % [pn, str(opens), str(frames), str(closes)])
+	# gain / use hitches (P72): the costs behind the item feed and XP popups, and a character save
+	for what in ["save_character", "item_gain", "xp_gain", "coins"]:
+		var ts := []
+		for r in 4:
+			var a := Time.get_ticks_usec()
+			match what:
+				"save_character": GameState.save_character()
+				"item_gain": Inventory.add("wood" if r % 2 == 0 else "stone", 1)
+				"xp_gain": Skills.add_xp("foraging", 5)
+				"coins": Inventory.add_coins(3)
+			var b := Time.get_ticks_usec()
+			await get_tree().process_frame
+			var c := Time.get_ticks_usec()
+			ts.append("%.1f+%.1f" % [(b - a) / 1000.0, (c - b) / 1000.0])
+			for i in 10: await get_tree().process_frame
+		print("[perf_ui] %-15s call+next frame ms: %s" % [what, ", ".join(ts)])
 	get_tree().quit()

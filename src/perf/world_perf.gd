@@ -114,7 +114,7 @@ func _tune_prop(g: GeometryInstance3D) -> Array:
 	for tier in PROP_TIERS:
 		if s <= float(tier[0]):
 			g.visibility_range_end = float(tier[1])
-			g.visibility_range_end_margin = float(tier[1]) * 0.12
+			g.visibility_range_end_margin = float(tier[1]) * 0.35      # P72: a long dither fade, no pop ring
 			g.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF
 			var off := 0
 			if not bool(tier[2]) and g.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_ON:
@@ -212,7 +212,7 @@ func _multimesh_props(world: Node3D) -> Dictionary:
 			mmi.cast_shadow = g.cast
 			if float(g.end) > 0.0:
 				mmi.visibility_range_end = float(g.end) + MM_CELL * 0.7
-				mmi.visibility_range_end_margin = mmi.visibility_range_end * 0.12
+				mmi.visibility_range_end_margin = mmi.visibility_range_end * 0.35
 				mmi.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF
 			holder.add_child(mmi)
 			for mi in list:
