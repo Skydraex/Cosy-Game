@@ -522,7 +522,19 @@ static func end_static_kit() -> void:
 		(e[0] as Mesh).surface_set_material(int(e[1]), e[2])
 	_kit_swaps.clear()
 
+static var _bound_meshes: Dictionary = {}   # Mesh -> true once its surfaces carry our materials
+
+## Binds kit / variant / plain-uniform materials onto a model's meshes. Meshes are shared between instances, so this runs
+## once per mesh: binding an already-bound mesh again would read our twins' (unnamed) materials as "hs_main" and turn,
+## for example, Lookdev's roof tiles white wherever a second building used the same roof size.
 static func _bind(n: Node) -> void:
+	var fresh := false
+	var all_mi: Array = n.find_children("*", "MeshInstance3D", true, false)
+	if n is MeshInstance3D: all_mi.append(n)
+	for mi0 in all_mi:
+		var me0: Mesh = (mi0 as MeshInstance3D).mesh
+		if me0 and not _bound_meshes.has(me0): fresh = true
+	if not fresh: return
 	# remember the glTF material names, let HouseKit bind its surfaces, then put our variants on the "iv_" ones
 	var mine: Array = []
 	var mis: Array = []
@@ -549,6 +561,7 @@ static func _bind(n: Node) -> void:
 			var orig: Material = mesh2.surface_get_material(si2)
 			var st := static_material(orig, DEFAULT_PAINT, DEFAULT_PLASTER)
 			if st != orig: mesh2.surface_set_material(si2, st)
+		_bound_meshes[mesh2] = true
 
 ## Instance a fixture: `m` names assets/custom/interiors/<m>.glb (materials bound through HouseKit), null if missing.
 static func fixture(model: String) -> Node3D:
