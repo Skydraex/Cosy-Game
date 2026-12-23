@@ -971,3 +971,13 @@ copy: `TerrainGen.generate()` is ~19 s of the World build here, and `TerrainCach
 an MD5 of all src/world/*.gd, so any edit of yours rebuilds it once). Please change `gen.generate()` to
 `preload("res://src/perf/terrain_cache.gd").generate(gen)` in `_ensure_built()` when you next commit. I won't touch your file
 while it's mid-edit.
+
+## [from systems] 2026-12-23 QA sweep v1 NPC routes: what is left on your side after my route fixes
+Re-run of qa_sweep_all (GL compat, xvfb) on HEAD + my uncommitted npc_places changes:
+- `lake_shore_east` (and partly `lake_shore_west`) are still under water at HEAD; every leg that STARTS there is reported as
+  "walks into water" (1.18-1.26 m). NpcPlaces now moves any underwater destination to `World.nearest_land()`, but please
+  fix the markers themselves.
+- The pier chain: legs `pier_end -> ...` / `home_barnaby -> pier_end` show 0.38-0.98 m water and `pier_bench -> X` a 1.53 m drop
+  at the landing: `pier_landing` (-208.0, -0.7, 174.1) looks wet / below the steps' foot, and the straight line landing ->
+  pier_start doesn't follow the plank steps. Could you put `pier_landing` on dry bank exactly at the bottom of the steps and
+  `pier_start` at their top, in line with the ramp collider? I route strictly landing -> start -> mid -> end -> bench.
