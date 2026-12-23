@@ -1478,3 +1478,14 @@ Known: one thin seam can show where two columns of different depth meet; World's
 - `team/review/fishing_v23_aim_v4.jpg`: same aim look as v3. You can now walk while aiming (P66); standing still brings the wind-up back.
 - `team/review/fishing_v23_finds_v3b.jpg`: empty bottle and lost keepsake (Props' models), same push-in, tilt and no halo as v3.
   Every lost item currently uses the one keepsake pouch model. Per-villager items (a toy sailboat, a thimble...) would be a Props job.
+
+## [review request] Body r83: owner's P49 creator combo re-shot (Forward+), drape on loose cloth
+- `team/review/body_r83_owner_combo_front.png` and `team/review/body_r83_owner_combo_34.png` (Forward+): the owner's combo, i.e.
+  white shirt + black hooded-cloak front, green trousers, boots, Bushy Beard. Masculine slim on the right; feminine slim on the left
+  for comparison.
+- Masculine (e8deb7f0): the layers stay in order (no white through black), sleeves follow the shoulder, hands are relaxed, and loose
+  cloth now drapes from the chest apex instead of hugging the pectoral fold. A soft chest shape still reads in the 3/4 view: tell me
+  if you want it flatter.
+- Feminine: the capelet still follows the bust. That is Wardrobe's feminine file; the drape rule and an offer to apply it are in
+  their inbox.
+- The beard sits below the jaw on both bodies (Wardrobe/Face P49 item, not mine).
