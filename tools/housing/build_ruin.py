@@ -70,8 +70,11 @@ def voussoir(p, a0, a1, rnd, outer=RO, tone_t=0.7):
 def build():
     rnd = R(77)
     p = Piece("starfall_arch")
-    # pillars: plinth block + three fitted blocks each, slightly different heights per side
+    root = p
+    # QA v2: separate meshes per pillar / crown / fallen block, so per-part overlap boxes stay tight round the stone
+    # (one concave mesh gave a 3.9 m box that swallowed the neighbouring rune columns)
     for s in (-1, 1):
+        p = root.child("PillarL" if s < 0 else "PillarR")
         x0, x1 = s * RI, s * RO
         lo, hi = min(x0, x1), max(x0, x1)
         block(p, lo - 0.08, hi + 0.08, -0.25, 0.3, rnd, 0.2)          # plinth, buried 0.25 m
@@ -80,6 +83,7 @@ def build():
             block(p, lo + rnd.uniform(-0.03, 0.02), hi + rnd.uniform(-0.02, 0.03), ys[k] - 0.01, ys[k + 1] + 0.01, rnd, 0.3 + 0.15 * k)
         # impost (springer) course, a little proud
         block(p, lo - 0.05, hi + 0.05, SPRING - 0.12, SPRING + 0.02, rnd, 0.8)
+    p = root
     # the arch: 9 voussoirs over 180 deg, joints touching; the keystone stands proud
     n = 9
     for k in range(n):
@@ -109,21 +113,24 @@ def build():
     front = lambda x_, y_: -DEPTH / 2 - 0.02
     bc.ivy(p, -RI - PW * 0.4, SPRING + 0.9, 2.4, rnd, front, free=1)
     bc.ivy(p, RI + PW * 0.6, SPRING + 0.4, 1.3, rnd, lambda x_, y_: DEPTH / 2 + 0.06, free=0)
-    # one fallen voussoir half-buried at the right foot
+    # one fallen voussoir half-buried at the foot, on the passage side (inside the ring, clear of the columns)
+    p = root.child("Fallen")
     bm = hull([(0, 0, 0), (0.5, 0, 0), (0.45, 0.32, 0), (0.05, 0.32, 0), (0, 0, 0.55), (0.5, 0, 0.55), (0.45, 0.32, 0.55), (0.05, 0.32, 0.55)])
     bevel(bm, 0.03, 1)
-    tx(bm, loc=(RO + 0.35, -0.12, -0.75), rot=(8, 35, -12))
+    tx(bm, loc=(RO - 0.2, -0.12, 0.75), rot=(8, 35, -12))
     p.add(bm, bc.slab_tone(rnd, 0.5), mat=bc.ROCK, jitter=0.0, sharp=35.0)
-    return p
+    return root
 
 
 if __name__ == "__main__":
     p = build()
     bc.shade(p)
+    for c in p.children:
+        bc.shade(c)
     bpy.ops.wm.read_factory_settings(use_empty=True)
     ob = hkit._to_object(p)
     os.makedirs(OUT, exist_ok=True)
     path = os.path.join(OUT, "starfall_arch.glb")
     bpy.ops.export_scene.gltf(filepath=path, export_format="GLB", export_vertex_color="ACTIVE", export_all_vertex_colors=False,
                               export_normals=True, export_apply=True, export_yup=True, export_materials="EXPORT", use_selection=False)
-    print("[ruin] wrote %s tris=%d" % (path, sum(len(pl.vertices) - 2 for pl in ob.data.polygons)))
+    print("[ruin] wrote %s tris=%d" % (path, sum(sum(len(pl.vertices) - 2 for pl in o.data.polygons) for o in bpy.data.objects if o.type == "MESH")))

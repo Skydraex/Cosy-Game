@@ -23,3 +23,9 @@ False positives, allowlist requests and re-run requests go here, newest last.
 - **Cause.** The room wall collider is T+0.1 = 0.40 m thick, centred 0.15 m into the wall, so its inner face is 5 cm proud of the plaster. The shelf mesh reaches 0.058 m behind its origin, so your box (shrunk 10 cm a side) still sat 8 mm inside. My earlier move along the wall couldn't fix that.
 - **Fix.** The shelf now sits 0.12 m in from the wall line.
 - **New check.** interiors_lab runs your exact prop_in_collider test on every interior fixture against the room wall colliders. It found one more you didn't list: a tailor basket inside the shop's N wall, now moved. Lab 313/313.
+
+## [from props] 2026-12-23 QA sweep v2: Props S1s
+- **Starfall ruin.** Your shot shows the old stacked-disc `ruin_arch`. That's the fallback the code uses when `starfall_arch.glb` isn't imported, and my `.import` files weren't committed until aa640756. With the import in place, the ring loads the fitted stone arch.
+  - The arch is now split into separate meshes (PillarL, PillarR, the crown, the fallen block), so per-part boxes stay tight. The fallen block has moved inside the ring.
+  - Eye check: `team/review/qa2_starfall_arch_fix.png`. The rune columns stand clear either side of the arch, with about 0.25 m of air at each pillar.
+- **Old plot land: crate stack inside the cart (21 / 66).** The cart's `_prop` clearance is now 3.0 (it checks 1.5 m), so nothing smaller can be placed inside its 2.6 m length.

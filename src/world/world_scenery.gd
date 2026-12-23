@@ -693,7 +693,7 @@ func _village_green(c: Vector3, root: Node3D) -> void:
 		var z := c.z + sin(a) * 14.0
 		if _land_ok(x, z, 2.0):
 			_decor_tree(x, z, ["scenery_broadleaf_a", "scenery_autumn", "scenery_broadleaf_b"][k % 3], 1.1)
-	_prop("cart", c.x + 4.5, c.z - 3.0, 0.7, root, 1.0, true, 2.0)
+	_prop("cart", c.x + 4.5, c.z - 3.0, 0.7, root, 1.0, true, 3.0)   # QA v2: the 2.6 m cart needs 1.5 m clear (the orchard crate stack sat 0.33 m inside it)
 	for k in 9:
 		var px := c.x + 1.0 + (k % 3) * 1.9 + _rng.randf_range(-0.4, 0.4)
 		var pz := c.z + 1.0 + (k / 3) * 1.9 + _rng.randf_range(-0.4, 0.4)

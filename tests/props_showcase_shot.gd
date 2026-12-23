@@ -76,7 +76,7 @@ func _process(delta: float) -> void:
 
 func _build() -> void:
 	_case("aquarium_tabletop", Vector3(-3.2, 0, 0), ["minnow", "perch", "carp"])
-	_case("aquarium_large", Vector3(-0.6, 0, 0), ["koi", "minnow", "salmon"])
+	_case("aquarium_large", Vector3(-0.6, 0, 0), ["koi", "sunscale", "salmon"])
 	_case("terrarium_small", Vector3(1.8, 0, 0), ["ladybug", "moth"])
 	_case("aquarium_grand", Vector3(-1.0, 0, -5.0), ["koi", "sturgeon", "catfish", "moonfish", "bass", "trout"])
 	_case("bug_house", Vector3(6.5, 0, -3.5), ["butterfly", "beetle", "dragonfly"])
@@ -84,6 +84,7 @@ func _build() -> void:
 	cm.position = Vector3(0.6, 0.0, 1.6)
 	root.add_child(cm)
 	if cm.has_method("play"): cm.play("Idle", true)
+	_ruin(Vector3(20, 0, 20))
 	# keepsakes on a little table row, life size
 	var models: Script = load("res://src/fishing/fishing_find_models.gd")
 	for i in KEEPSAKES.size():
@@ -102,6 +103,44 @@ func _build() -> void:
 		n.position = Vector3(x, 0.98, 0)
 		root.add_child(n)
 		print("[props] keepsake %s glb=%s" % [id, str(n.name == "Find_" + id and n.get_child_count() == 1)])
+
+## Eye-check copy of world_village.gd::_starfall_ruin's layout (QA v2): the rune column ring with the arch in its gap.
+func _ruin(c: Vector3) -> void:
+	var stone := StandardMaterial3D.new()
+	stone.albedo_color = Color(0.76, 0.73, 0.7)
+	var rune := StandardMaterial3D.new()
+	rune.albedo_color = Color(0.55, 0.75, 1.0)
+	rune.emission_enabled = true
+	rune.emission = Color(0.55, 0.75, 1.0)
+	var arch_a := -PI * 0.5
+	for i in 9:
+		var a := arch_a + TAU * (i + 0.5) / 9.0
+		var p := c + Vector3(cos(a) * 6.0, 0, sin(a) * 6.0)
+		var h: float = [3.2, 1.4, 2.6, 0.9, 3.4, 2.0, 1.2, 2.9, 1.7][i]
+		var col := MeshInstance3D.new()
+		var cm := CylinderMesh.new()
+		cm.top_radius = 0.38
+		cm.bottom_radius = 0.45
+		cm.height = h
+		col.mesh = cm
+		col.material_override = stone
+		col.position = p + Vector3(0, h * 0.5 - 0.1, 0)
+		root.add_child(col)
+		var band := MeshInstance3D.new()
+		var bm := CylinderMesh.new()
+		var band_y := minf(h - 0.3, 1.2) - (h * 0.5 - 0.1)
+		var r_at := lerpf(0.45, 0.38, (band_y + h * 0.5) / h) + 0.03
+		bm.top_radius = r_at
+		bm.bottom_radius = r_at
+		bm.height = 0.12
+		band.mesh = bm
+		band.material_override = rune
+		band.position = col.position + Vector3(0, band_y, 0)
+		root.add_child(band)
+	var arch: Node3D = (load("res://assets/custom/environment/ruin/starfall_arch.glb") as PackedScene).instantiate()
+	arch.position = c + Vector3(cos(arch_a) * 6.0, 0, sin(arch_a) * 6.0)
+	root.add_child(arch)
+	Lookdev.apply(arch, "nature")
 
 func _look(from: Vector3, to: Vector3, path: String, fov := 55.0) -> void:
 	cam.fov = fov
@@ -123,6 +162,22 @@ func _shots() -> void:
 	await _look(Vector3(-3.2, 1.25, 0.9), Vector3(-3.2, 0.95, 0.0), "/tmp/props_show_f.png", 50.0)    # tabletop close
 	await _look(Vector3(1.8, 1.25, 0.85), Vector3(1.8, 0.95, 0.0), "/tmp/props_show_g.png", 50.0)     # terrarium close
 	await _look(Vector3(-0.6, 1.2, 1.4), Vector3(-0.6, 1.05, 0.0), "/tmp/props_show_h.png", 55.0)     # large tank close
-	for i in KEEPSAKES.size():     # one close-up per keepsake, the catch-showcase distance
-		var x := -12.0 + i * 0.34
-		await _look(Vector3(x + 0.07, 1.06, 0.19), Vector3(x, 0.985, 0.0), "/tmp/props_show_k%d.png" % i, 34.0)
+	await _look(Vector3(24.0, 2.2, 22.5), Vector3(20.0, 1.6, 14.0), "/tmp/props_show_r1.png", 55.0)     # starfall ring: arch between columns
+	await _look(Vector3(20.6, 1.7, 18.0), Vector3(20.0, 1.8, 14.0), "/tmp/props_show_r2.png", 60.0)     # the arch from inside the ring
+	for i in KEEPSAKES.size():     # one close-up per keepsake, framed on its own bounds (the whole boat, mast and all)
+		var n: Node3D = root.get_node_or_null("Find_" + KEEPSAKES[i])
+		var bb := _bounds(n) if n else AABB(Vector3(-12.0 + i * 0.34, 0.95, 0), Vector3(0.1, 0.1, 0.1))
+		var c := bb.get_center()
+		var r := maxf(bb.size.length() * 0.5, 0.05)
+		var d := r / tan(deg_to_rad(34.0) * 0.5) * 1.05
+		await _look(c + Vector3(0.3, 0.35, 0.89).normalized() * d, c, "/tmp/props_show_k%d.png" % i, 34.0)
+
+func _bounds(n: Node) -> AABB:
+	var bb := AABB()
+	var first := true
+	for g in n.find_children("*", "MeshInstance3D", true, false):
+		var mi := g as MeshInstance3D
+		var b := mi.global_transform * mi.get_aabb()
+		bb = b if first else bb.merge(b)
+		first = false
+	return bb
