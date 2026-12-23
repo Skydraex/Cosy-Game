@@ -53,6 +53,20 @@ func _run() -> void:
 		for i in 6:
 			await process_frame
 		await _snap("%s/%s%s.png" % [out, prefix, key])
+	if only.has("falls_now") or only.has("falls_close"):
+		# P75: the village waterfall wherever WorldFeatures puts it now (the fixed "waterfall" view predates the 800 m map)
+		var f: Vector3 = WorldFeatures.FALLS
+		var gy: float = Layout.WATER_Y
+		for vk in ["falls_now", "falls_close"]:
+			if not only.has(vk):
+				continue
+			var d := 26.0 if vk == "falls_now" else 12.0
+			cam.global_position = Vector3(f.x + d, gy + (6.0 if vk == "falls_now" else 3.0), f.z + d * 0.35)
+			cam.look_at(Vector3(f.x, gy + (6.0 if vk == "falls_now" else 4.0), f.z), Vector3.UP)
+			w.sky.force_hour(15.0)
+			for i in 6:
+				await process_frame
+			await _snap("%s/%s%s.png" % [out, prefix, vk])
 	if only.is_empty() or only.has("moon"):
 		# night, looking across the lake straight toward the moon so its path lies on the water
 		w.sky.force_hour(22.5)
