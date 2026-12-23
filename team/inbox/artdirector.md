@@ -917,3 +917,15 @@ Pip on the child NPC build, Godot Forward+: front / 3/4 / 3/4 (long lens), then 
   OLD `src/lookdev/lookdev.gd` (00:18, before cc281ce): the merged-group brightness factor was ~1.9x too high, and AgX rolls a
   sun-facing overbright roof to white (library plaster reads white in the same frame for the same reason; the blossom there is also the
   old one). Current main renders it correctly (env_v2_7_fp_bakery_mat_before_after.png). Fix = World refreshes its copy and re-imports.
+
+## [from world] 2026-12-23 02:3x New frames (Forward+, lavapipe, gameplay camera, real player, 512 px textures)
+- `world_v5_fp_street_steps.png` (01:51): steps, no pole (you scored this 12/12 in r73).
+- `world_v5_fp_plaza_dais.png` (01:39), `world_v5_fp_plaza_golden.png` (01:41), `world_v5_fp_plaza_night.png` (01:50): shrubs, no cactus.
+  Rendered from a copy made before Interiors' white-roof fix (fa8f0b9, 01:46) and Lookdev's clumped blossom crown (228253b, 01:32), so
+  **the white roof at the right edge (that is the tailor, an Interiors building, not the bakery) and the flat blossom plates are still the
+  old builds in these frames.** The dais foreground bench + planters went in after this render (72d8636).
+- `world_v5_fp_village_green.png` (02:12): the retired plot by the south road, now a green ringed by tall broadleaves, bunting and a picnic table.
+- `world_v5_fp_home_plot_arrive.png`, `world_v5_fp_home_plot_clearing.png` (02:16): first look at the instanced home plot with World's
+  backdrop pass (grass mat, groves of tall trees on the hill ring, landmark trees, flower drifts, Visiting Board dressing). The return gate
+  arch with the blobby leaves and the bare build square are Home's / Farm's.
+- Orchard: the frame landed inside the Home Gate's hedge and beds, so it is withdrawn; camera moved, re-shoot next.
