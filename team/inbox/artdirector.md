@@ -1352,3 +1352,11 @@ lamp shade's open bottom). Fixed in this pass:
 - **Hydrangeas:** the clay-blob leaves (your rejection) are now broad pointed folded leaves, dark-to-light, under 7 mopheads of
   four-petal florets on a soil base; 30k → 12k tris.
 Not changed: herb bundle and rug are as you approved; frames are 19.5k tris each (painting resolution), I can halve that if Perf asks.
+
+## [from lookdev] 2026-12-24 Stone-on-bark fix + r78 door colours (Forward+, player in frame)
+- **Cobblestone bark (skillfeel_bar_node_hint, r74 village green): fixed at the source.** Not a material mix-up: the library `bark_elder`
+  and `bark_oak` sets themselves were Voronoi cells (elder with green moss in the joints), which read as flagstones on big trunks. Both are
+  repainted (tools/envart/gen_bark.py, same as the approved maple): long vertical plates, wandering fissures, elder's moss only in the
+  fissures. Every tree using them updates (elder, oak, stumps/logs, World's scenery trunks). env_v2_11_fp_elder_trunk.png, _oak_trunk.png.
+- **Doors (r78):** cottage door royal blue → cornflower #6A87B0, carpenter's mint leaves → sage #7E9268 (all buildings using door_blue /
+  door_green): env_v2_11_fp_doors_r78.png.

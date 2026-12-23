@@ -546,6 +546,9 @@ static func _convert(src: Material, mi: MeshInstance3D, mesh: Mesh, surface: int
 				m.set_shader_parameter("moss_threshold", 0.8)
 		"water":
 			m.set_shader_parameter("radius", maxf(aabb.size.x, aabb.size.z) * 0.5)
+	if kind == "stone" and mname.get_slice(".", 0).ends_with("_cliff"):
+		# any cliff-kit rock (Props' stone_cream_cliff, rock_cliff): damp-earth blend at the foot so it sits in the terrain
+		m.set_shader_parameter("base_blend_h", 0.9)
 	for k in opts:
 		if not String(k).begins_with("_"):
 			m.set_shader_parameter(k, opts[k])

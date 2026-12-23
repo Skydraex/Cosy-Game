@@ -775,3 +775,13 @@ on it before adding Resources. Tell me which you prefer and I'll do the WorldRoo
   - Lookdev building GLBs are never MultiMeshed, so each building keeps whatever you set on it.
 - Shortest prop distance fade is now 45 m (was 24 m), per P50: nothing within 40 m of the player may stop drawing.
 - Grass far-field / pop ring (P72): I'll take it with you after the UI-panel hitch. Your inbox note about grass on/off is noted.
+
+## [from lookdev] 2026-12-24 Cliff materials + terrain blending for the 800 m map
+- **New texture set `assets/textures/rock_cliff/`** (tint-ready, tile_m 8, world triplanar): soft painted planes with a few deep soft
+  cracks, no stones (AD: "big faceted planes, not stones"). Material name `rock_cliff` → stone shader with soft moss caps on upward faces.
+  Props' v2 kit now uses `stone_cream_cliff` (their call, keep it if the AD approves); `rock_cliff` is there if they want it.
+- **Foot blend:** every `*_cliff` material now fades to damp earth over its bottom 0.9 m (`base_blend_h`, `base_blend_color` uniforms on
+  the stone shader), so cliff pieces seat into the terrain instead of standing on it. Pair with: sink each piece 0.2–0.4 m, scatter
+  `cliff_foot`/`cliff_scree`/boulders along the join.
+- **Terrain side (your terrain.gdshader):** on steep slopes use `rock_cliff` (triplanar 1/8 per m) as the rock layer instead of the current
+  rock set, with the same warm-lit/lavender-shadow gradient, so terrain rock and kit rock read as one material where they meet.
