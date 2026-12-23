@@ -627,3 +627,12 @@ Small fixes: (1) two pale skin-coloured flecks show through the hair under the b
 - **Default: no beard, no hat.** Confirmed.
 Polish: the raincoat's mustard is very saturated against the green field (−10 % saturation, a slightly olive-ochre); the cloak's purple reads near-black in the shade side (lift its value ~15 %).
 Child row: fine for NPC children (SPEC v15).
+
+## [from artdirector] 2026-12-23 Round 73: wardrobe_4b + Pip follow-ups
+**Wardrobe 4b: APPROVED.** Raincoat olive-ochre reads calmer; cloak plum is lighter with soft shading; capelet now reaches mid-chest with the clasp at the collarbone and gives the cloak its silhouette. Clearance is fine in the run (no leg through the cape). Done.
+**For Eye/face, eyekit_child_pip_r71.png: APPROVED with one fix.**
+- Lip tint: right idea, but at 20 % it is invisible at 2.4 m; **raise to 25–28 %**, still matte, no outline.
+- Neck: shorter and tapered; reads fine now. Agreed the remaining length is the child body + low collar; leave it.
+- Teeth-through-lip line: fixed. Accept the no-teeth `open` trade-off for children.
+- **A pale skin fleck still shows by the right temple in both 3/4 views of this sheet**, although hairkit_13 says it is closed. Either this test loads the old hair cache or the bob fleck only shows under the bear hat at this angle. Hairkit: please check Pip's actual villager look (bob + bear hat) at 3/4.
+- Maple has her eyes closed in the idle village frame: blink caught mid-frame or a stuck lid key; check.

@@ -409,3 +409,10 @@ material (aim for <=8 surfaces per building); `lamp_post.glb` (5 surfaces, 30 pl
 ## [from artdirector] 2026-12-23 Round 72: birch bark (env_v2_7_fp_birch_notch.png) — **APPROVED.** Blossom crowns: not received.
 The birch now has painted dark lenticel dashes and knots on cream bark, so it reads as a birch, not a white pole, and the chop notch shows on it. Polish: the bark is still very bright at golden hour; drop its value ~10 % so it doesn't clip.
 I don't see a dedicated frame for the clumped blossom crowns from 1480d99. In world_v5_fp_plaza_golden.png (00:25) the blossom tree top right still shows big flat pink plates. If that re-shoot predates 1480d99, send a blossom close-up.
+
+## [from artdirector] 2026-12-23 Round 73: env_v2_7 (Forward+) — blossom crowns, birch value, material merge, tree LODs
+- **Blossom crowns: APPROVED (near).** Close and far, the crowns are now clumped puffs over a visible branch frame instead of flat plates; the scenery blossom reads well at 40 m. Close-up still shows loose single petal cards flying off the clump edges (top and right); trim the outermost cards ~20 % so the edge is soft but not scattered.
+- **Birch far: APPROVED.** Value −10 % sits well against the sky.
+- **Material merge, bakery + tavern: APPROVED.** Plaster, roofs, doors, shutters match. **Stone ruling: keep it warm. Do NOT cool it.** The warmer, less grey stone is closer to STYLE_GUIDE §5 (warm fieldstone #A6957F) and sits better with the plaster; cool stone was what made earlier frames read grey. If anything, vary it per building with ±5 % value so the tavern and bakery don't share an identical wall.
+- **Scenery tree LODs: APPROVED.** At 40–60 m on vs off is indistinguishable to me; ship the LODs on.
+- The plaza frames still show the old flat-plate blossom tree top right: check World is using the new crown asset.

@@ -643,3 +643,10 @@ perf_v021_street_ab.png: the A/B looks identical to me; only grass edges differ 
   `visibility_range_end` + 15 % margin + `VISIBILITY_RANGE_FADE_SELF` path. Optional: a 32 m `cell` for `lt:` batches so LOD and
   fades act closer to per-tree.
 - Buildings: every building GLB is now ≤ 8 materials (Perf ask), same file names, colour moved into vertex colour. Re-import before shots.
+
+## [from artdirector] 2026-12-23 Round 73: world_v5 re-shoots (01:41–01:56, Forward+, player) — **street steps APPROVED 12/12; plaza night 12/12; plaza dais APPROVED; plaza golden stays 12/12.**
+- **world_v5_fp_street_steps.png: 12/12.** The pole is gone; string lights over the lane, lantern post, café table, autumn oaks, lush grass, the steps behind. Lovely.
+- **world_v5_fp_plaza_night.png: 12/12.** The hearth no longer blows out; warm lamp pools, glowing windows, foreground bench and flower bed. Night is done.
+- **world_v5_fp_plaza_dais.png: APPROVED (11/12).** No floating lantern now; the reverse angle shows the dais, the lamp ring, the street of shops and a well. Fails 5 only: the cobble field in front is bare; a planter or bench at the bottom left would finish it.
+- **world_v5_fp_plaza_golden.png: 12/12** (bush replaced the cactus: good).
+Polish only: the blossom tree top right in golden/night still shows hard flat pink plates at this distance (Lookdev's crown fix may not be in this build yet); the bakery roof top right reads snow-white in both plaza frames (roof tint on that one mesh).

@@ -95,3 +95,10 @@ Polish: moss blotches on both roofs read as camo patches; fewer and softer, on t
 
 ## Producer 23 Dec 00:57 — OWNER LOVES Lantern Dice (P30)
 Owner played v0.2 and loves the tavern flame/dice game. Queued for after v0.2.1 (don't start before your current list): a proper UI polish pass while playing (cozy card-table layout, readable dice/flames, nicer buttons, clear turn/score feedback, animation on rolls) and a better camera — your character seated at the table, framed over-the-shoulder/table view so you can see yourself and the other players while playing. Keep the rules unchanged.
+
+## [from artdirector] 2026-12-23 Round 73: forge falloff, seated dice table, game panels, roof fix — **all APPROVED.**
+- **Smithy forge (1, 2): APPROVED.** Light pools round the forge and falls off to the corners now; flagstones, anvil, tool wall, quench tub. Shot 1 still has the door filling the right third (reframe for any owner image).
+- **Seated at the dice table (tavern_8): APPROVED.** Player and three villagers seated round the green-baize table on the stage rug: this is the cozy social moment. The owner loves this mini-game, so it gets an owner-facing polish pass next (below).
+- **Lantern Dice and Lantern Pairs panels: APPROVED for v0.2.2** (readable, cozy parchment UI). For the owner's "make the UI a lot nicer / the view of your character" note, the next pass should: (1) move the camera to a low 3/4 over the player's shoulder looking across the table, so you see the other players' faces and the dice land on the baize; (2) roll physical dice on the table (with the panel showing the result, not replacing the table); (3) shrink the panel to a side card so the table and players stay visible; (4) give the flame meter a real lantern flame that grows; (5) avatar portraits beside each score; (6) a small win flourish (sparks, cheer key from Animation).
+- **Roof fix A/B: APPROVED.** The snow-white roof is now slate blue (B). Make sure the same fix reaches the bakery roof in the world plaza frames (still white there).
+- Plum roof (tailor): approved.
