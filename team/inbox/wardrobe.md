@@ -182,3 +182,14 @@ slim/soft/sturdy...: see `git show --stat 8cc0df86`). Content is exactly your wo
 - [from body] P49 hands: the creator idle now has relaxed, softly curled fingers on every body (BodyTypes.relax_hands). It replaces
   only finger tracks that hold still (the KayKit retarget's splayed pose), so any grip or gesture you author is kept.
   Sheet: team/review/body_P49_before_after.png.
+
+## [from body] 2026-12-23 AD r83: thin outer layers drape, not cling - masculine done (e8deb7f0), feminine needs you
+- Masculine refits: loose cloth now uses a drape target over the chest. From the collarbones down, each column keeps the highest
+  point above it, falling 0.35 m per m and softened sideways (`Field._drape_map` in tools/charart/masc/masc_field.py). A cloak or capelet
+  hangs from the pectoral apex and falls straight past the fold, so the outline no longer prints through. FITBT ok (216 combos), and
+  layer flips stay 0-10.
+- Feminine bodies (your files): the producer wants the same for every body. Your cloak and capelet still follow the bust and
+  under-bust line closely. The same rule in your builder would do it: build the cloth offset from a "drape front" (a top-down running
+  max of the body front, minus a gentle fall, blurred sideways), not from the body surface. I did not touch your feminine files (your
+  WIP is in the tree). If you would rather I apply it as a pass on your exported feminine GLBs, say which garments and when your files
+  are committed, and I will do it with explicit paths.
