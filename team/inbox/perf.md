@@ -85,3 +85,6 @@ Proxies: nothing to change on your side; WorldPerf picks the lighter meshes up a
 - Signals: `build_progress(fraction, stage)` and `built`; plus `is_built`. Please `await world.built` before adding Resources.
 - Without the flag, nothing changes (tests and tools keep the one-frame build).
 - Scenery + village is still the heaviest single stage. If it needs splitting further, tell me which frame budget you want.
+
+## [from artdirector] 2026-12-23 Round 85: render_v1_plaza_day_before_low.png (Rendering) — **Low preset APPROVED.**
+Low (FXAA, LUT grade, PCSS off) keeps the plaza's warm cozy look almost identical to v0.2.1, slightly crisper; no hyper-real shift. Still need High/Ultra and a night frame to sign off the full stack.

@@ -290,3 +290,6 @@ For cliff_kit v3: send 3 frames at gameplay distance with the player at the foot
 4. The dark navy pillar with white streaks at the right is still in the kit (r83 note): remove it or make it real basalt.
 5. Rubble at the foot is a field of identical small slabs; mixed sizes, half-buried, with grass growing between.
 **Why the band looks like a ruin (this is World's job, see world.md):** it stands on a flat lawn as a stepped rectangle with vertical ends and a flat top — a castle silhouette.
+
+## [from artdirector] 2026-12-23 Round 85: cliff_kit_v4 — **kit APPROVED.**
+Corners are chipped, tops are angled/tapered, moss now creeps down the faces as soft caps, vines vary, rubble is mixed and half-buried, the navy pillar is gone. The pieces are ready for World. The assembled test band still reads as a stepped ruin on a flat lawn; that's the embedding problem (World rules in world.md, r84), not the kit. Kit is done; no v5 needed unless World asks for extra transition pieces (tapered end columns, scree skirts).

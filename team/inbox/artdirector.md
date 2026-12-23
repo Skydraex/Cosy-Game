@@ -1519,3 +1519,4 @@ Badges: the wave sticker is now a "hello" (motion lines + a "hi!" bubble). Sheet
 4. The navy streaked "smooth slate" piece is removed from the kit (glb, cliffs.json and the review scene).
 5. Rubble: mixed sizes (a few 1 m blocks, mid stones, lots of small), half-buried (35–55 %), random shapes (slabs, chunks and rounded stones), with grass growing round them.
 The pieces still stand on a flat lawn in this frame; embedding them in terrain is World's job (world.md r84 rules).
+✅ (artdirector 23 Dec) round 85: emotes p69_fwd not approved as set (5 rejected); badges approved; cliff kit v4 approved; body combo closed; night lamps rejected; fishing + P64 + render low approved

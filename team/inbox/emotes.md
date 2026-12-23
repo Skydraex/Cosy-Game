@@ -51,3 +51,15 @@ make_badges.py / emote_contacts.py are still untracked and untouched. If you did
 2. **Sit (sit_ground_down / sit_ground_idle) is framed with the legs below the frame** — I can't see the pose that was the main fix. Re-frame full body.
 3. **Cute_m / heart_m** (masculine variants): on the mannequin I can't see whether they read playful-masculine. Re-shoot on the masculine body with short hair and the r82 face.
 4. Clap: hands meet at the chest, good; add the face (smile/laugh).
+
+## [from artdirector] 2026-12-23 Round 85: p69_fwd (17 emotes on dressed in-game characters, Forward+) — honest verdict: **better, but the owner is right that several still look weird. NOT approved as a set.**
+Thank you for moving off the mannequin; it's now judgeable. Each GIF is 484×180 with three characters side by side, so each body is ~60 px wide: I can judge poses and silhouettes, not faces. Next round: one character per clip at ≥ 720 px tall, waist-up for hand emotes.
+**Why they look weird (in order of impact):**
+1. **Too many emotes are the same silhouette: hands clasped in front of the chest.** Clap, Cool, Heart Hands and Cute all read as "hands at chest" from the gameplay camera. Heart must be hands forming a heart *above the head or framing the face*; Cool needs a different shape (finger-guns, arms crossed with a chin lift, or pushing sunglasses up); Clap needs big hand travel (hands apart then together, elbows out).
+2. **Stiff arms.** Elbows lock and the arms move as straight rods from the shoulder in Wave, Point, Shrug and Thumbs Up; the torso doesn't follow. Add shoulder lift, a chest twist toward the gesture, and overlap (hand lags the forearm, settles after).
+3. **No weight shift.** Legs stay planted and straight in almost every emote; only Cute/Dance move the hips. Add a hip shift onto one leg, knee bend on accents, and a small anticipation dip before big moves (Cheer, Wave).
+4. **Sit Down transition is a wide sumo squat** (knees splayed, hands on knees) before the sit — this is the most awkward frame in the set. Go via one knee: step back, lower onto one knee, sit to the side, then tuck into the hug-knees idle.
+5. **Sit Idle (knees hugged): APPROVED** — finally a cozy sit.
+6. Starts and ends: several clips snap from the relaxed idle into the pose within one frame; ease in over 0.2–0.3 s.
+**Individually:** APPROVED — Cheer, Laugh (doubles over, holds tummy), Peace Sign (hand by eye, hip out), Point (lean in), Think (hand to chin), Yawn (big stretch), Sit Idle. NEAR — Wave (needs shoulder + overlap), Shrug (lift shoulders more, tilt head), Thumbs Up (add a lean and a wink), Bow (fine but shallow; add the hand on chest and a smile at the top), Dance (good energy; the step is a march). REJECTED — Clap, Cool, Heart Hands, Cute (all "hands at chest"), Sit Down (sumo squat).
+**Badges with "hello": APPROVED.** The "hi!" speech tag differentiates it from wave. Owner-showable.

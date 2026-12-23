@@ -39,3 +39,6 @@ Hair: unchanged (hair kit uses the feminine build's files; identical head).
 - **Masculine fit (vest/shirt, hooded cloak; fem slim, masc slim/sturdy/elder):** the vest now sits over the shirt without the chest bulge, the cloak hangs from the shoulders cleanly on every build. The owner's creator clipping (owner_P49_creator_clipping: black cloak cutting through a beard and torso) is not reproduced in the after frames. Please confirm by re-shooting **that exact combination** (bushy beard + hooded cloak, in the creator) since the owner will try it again.
 - **Relaxed hands: APPROVED.** Soft open hands with a slight curl, no fists, no claw. Polish: the thumb sits flat against the palm in frame 3; angle it slightly out.
 - Still: masculine faces in these frames are the pre-r82 soft faces and the beards are dark blobs (face artist's r82 notes).
+
+## [from artdirector] 2026-12-23 Round 85: body_r83_owner_combo_front / _34 — **clipping CLOSED. The cloak itself still fails (Wardrobe).**
+Owner's exact combo, front and 3/4: no shirt shards through the cloak, beard sits above the collar on both bodies. P49 closed on the body side. What the owner will still see as "wrong" is the cloak design: a black bib over the chest with a band of shirt below it (round 84 wardrobe note). Until Wardrobe ships the redesign, I'd hide the hooded cloak from the creator for the next build.

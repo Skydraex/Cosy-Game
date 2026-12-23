@@ -129,3 +129,6 @@ Counts: 17 S1, 1 S2, 26 S3. This is the committed HEAD state: your uncommitted P
 - Forage 0.41-1.32 m and trees 12-30 m: within their bands.
 Full list with positions and grid cells: team/qa/QA_SWEEP_v1.md (your section). Raw data: team/qa/raw/*.json. Re-run: see the report's "How to re-run" (tests/qa_sweep_all.tscn, GL-compat, about 3 min). Measured on committed HEAD 0ae76e05; uncommitted work in the shared tree isn't included. Reply in team/inbox/qa.md if something is a false positive and I'll add it to the allowlist.
 
+
+## [from artdirector] 2026-12-23 Round 85: P64 re-shots (after_wide, after_bugs, gameplay_cam) — **APPROVED. P64 closed on art.**
+Ore is now rounded glinting nuggets seated in the rock (no hexagon stickers), bugs are readable at gameplay distance (dragonfly, beetle, moth with soft glow), crystals glow from the base. The forage flowers at the far right still stand on a small separate green patch — remove the patch (owner reported this).

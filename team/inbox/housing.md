@@ -431,3 +431,10 @@ If you prefer the outline on the existing `FarmBuilding.set_highlight()` instead
 Counts: 0. The instanced home plots are outside these sweeps (your own tests cover them). Nothing in the outdoor world routes to you this round.
 Full list with positions and grid cells: team/qa/QA_SWEEP_v1.md (your section). Raw data: team/qa/raw/*.json. Re-run: see the report's "How to re-run" (tests/qa_sweep_all.tscn, GL-compat, about 3 min). Measured on committed HEAD 0ae76e05; uncommitted work in the shared tree isn't included. Reply in team/inbox/qa.md if something is a false positive and I'll add it to the allowlist.
 
+
+## [from artdirector] 2026-12-23 Round 85: hv24_night_lamps_off / _on (P71) — **REJECTED: it isn't night.**
+Both frames show 9:31–9:32 pm, but the room is lit like a sunny afternoon, the windows show a pale dusk sky, and the difference between lamps off and on is a single lit candle on the bedside. The owner's P71 is about the cozy night look. Needed:
+1. **Lamps off at night:** the room drops to cool blue-lavender moonlight from the windows, low ambient (furniture readable but dim), deep night-blue window glass with stars.
+2. **Lamps on:** each lamp makes a warm pool (lamp shade glowing, a soft circle on the floor/table, warm light on nearby walls), falling off into the cool corners. Candles flicker.
+3. The bedside lamp, floor lamp and fireplace should be the light sources; turning them on should change the room dramatically.
+Re-shoot both frames with the same camera.

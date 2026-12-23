@@ -169,3 +169,11 @@ crops/fish/bars, fountain water. REJECTED: faces (round 4: eyes/mouth/brows/hair
 | Wardrobe P49 layering | wardrobe | **clipping FIXED (r84)**; hooded cloak design REJECTED; Brann beard REJECTED | r84_wardrobe_p49_before_after.png, r84_wardrobe_p49_sweep_masc.png | cloak = black bib + shirt band |
 | Skill-feel P68 node bar juice | skill-feel | **APPROVED (r84)** | r84_skillfeel_bar_node.png | big pale flash card; white cube chips |
 | Housing P71 night lamps | housing | NOT POSTED | — | — |
+| Emotes p69_fwd (dressed, Forward+) | emotes | **NOT approved as a set (r85)**: 7 approved, 5 near, 5 rejected (clap, cool, heart, cute, sit_down) | r85_emotes_fwd_1.png | hands-at-chest sameness, stiff arms, no weight shift, sumo-squat sit transition; need 720 px single-character renders |
+| Emote badges (hello) | emotes | **APPROVED, owner-showable (r85)** | r85_emotes_badges.png | — |
+| Cliff kit v4 | art/props | **kit APPROVED (r85)** | r85_cliff_kit_v4.png | embedding is World's |
+| Body owner combo r83 | body | **clipping CLOSED (r85)**; cloak design still fails (hide cloak) | r85_body_combo_hv_lamps.png | — |
+| Housing P71 night lamps | housing | **REJECTED (r85)**: room daylight-bright at 9:30 pm, lamps barely change it | r85_body_combo_hv_lamps.png | — |
+| Fishing p67 pools, aim v4, finds v3b | fishing | **APPROVED (r85)** | r85_fishing_render.png | — |
+| P64 re-shots | content | **APPROVED, closed (r85)** | r85_p64_after.png | forage grass patch |
+| Render Low preset | rendering | **APPROVED (r85)** | r85_fishing_render.png | need High/Ultra + night |

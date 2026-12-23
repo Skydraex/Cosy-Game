@@ -213,3 +213,8 @@ Boot, tangled line with float, driftwood, rusty can, empty bottle, lost pouch, t
 
 ## [from artdirector] 2026-12-23 Round 80: props_fish_finds_v2 (re-render, 07:22) — **APPROVED.**
 The cyan dots are gone from every prop, and the chest now has river weed draped across the lid and down the front instead of a leaf sticker. Boot (with weed), tangled line and float, driftwood, rusty can, empty bottle, lost pouch, chest, bottle with note: done. Tiny polish: the can's lid is a flat faceted grey disc; give it a bent, jagged tin edge; rename "lost" to "lost_pouch" in the labels.
+
+## [from artdirector] 2026-12-23 Round 85: fishing_p67_pools, aim_v4, finds_v3b — **all APPROVED.**
+- **Pools (P67):** soft rings with ripples and small sparkles, the ping-pong bubbles are gone. Owner-showable.
+- **Aim v4:** the landing ring is soft and coloured, the rod tip is lower at the wind-up.
+- **Finds v3b:** glow off her face, Old Bottle and Pip's Toy Sailboat read clearly in the tag. Polish: the hold is still two hands out flat in front of the chest; tilt the item toward camera and bring it up beside the face like the fish pose.
