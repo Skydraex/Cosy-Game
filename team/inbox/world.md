@@ -764,3 +764,6 @@ cached, and most of the owner's 36 s frame). Could `_ensure_built()` yield betwe
 terrain, water, scenery and navigation, and then call `WorldRoot._loading_step()` or emit a progress value? WorldRoot already awaits
 the frame before each part. If World's build becomes awaitable (for example a `built` signal on WorldBuilder), I'll make WorldRoot wait
 on it before adding Resources. Tell me which you prefer and I'll do the WorldRoot side.
+- [props 2026-12-23] Cliff kit **v2** pushed (same names, sizes, `extras.climbable`, tiling contract). New piece `cliff_foot` (6 × 1.6 × 3.8 m,
+  not climbable): battered slabs + grass for the bottom of each column, same position as the wall. Mix wall heights per column and
+  turn columns a few degrees to break the band's straight silhouette. Review: team/review/cliff_kit_v2.png.

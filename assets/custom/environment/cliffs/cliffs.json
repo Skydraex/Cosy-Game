@@ -1,43 +1,44 @@
 {
  "kit": "cliff",
  "spec": "v32",
- "notes": "face looks -Z; back plane z=0; origin bottom centre; walls 6 m wide; climbable -> set the `climbable` physics layer bit (CLIMBING_PITCH 4.1). Node metadata carries the same flag.",
+ "version": 2,
+ "notes": "face looks -Z; back plane z=0; origin bottom centre; walls 6 m wide (slabs overlap seams slightly); cliff_foot sits at the bottom of a column at the same position; climbable -> set the `climbable` physics layer bit (CLIMBING_PITCH 4.1). Node metadata `extras` carries the same flag.",
  "pieces": {
   "cliff_wall_4": {
    "climbable": true,
    "size_m": [
     6,
     4,
-    1.6
+    2.2
    ],
-   "tris": 398
+   "tris": 1036
   },
   "cliff_wall_6": {
    "climbable": true,
    "size_m": [
     6,
     6,
-    1.6
+    2.6
    ],
-   "tris": 966
+   "tris": 1836
   },
   "cliff_wall_8a": {
    "climbable": true,
    "size_m": [
     6,
     8,
-    1.6
+    2.7
    ],
-   "tris": 1132
+   "tris": 2676
   },
   "cliff_wall_8b": {
    "climbable": true,
    "size_m": [
     6,
     8,
-    1.6
+    2.7
    ],
-   "tris": 1378
+   "tris": 2712
   },
   "cliff_corner_out_8": {
    "climbable": true,
@@ -46,7 +47,7 @@
     8,
     3
    ],
-   "tris": 1164
+   "tris": 1948
   },
   "cliff_corner_in_8": {
    "climbable": true,
@@ -55,25 +56,25 @@
     8,
     3
    ],
-   "tris": 1164
+   "tris": 2092
   },
   "cliff_cap": {
    "climbable": false,
    "size_m": [
     6,
-    1.2,
-    3
+    1.5,
+    3.3
    ],
-   "tris": 744
+   "tris": 2404
   },
   "cliff_ledge": {
    "climbable": false,
    "size_m": [
-    1.9,
+    1.95,
     0.9,
-    1.1
+    1.15
    ],
-   "tris": 224
+   "tris": 448
   },
   "cliff_boulder": {
    "climbable": true,
@@ -82,7 +83,7 @@
     2.4,
     2.4
    ],
-   "tris": 216
+   "tris": 224
   },
   "cliff_scree": {
    "climbable": false,
@@ -91,16 +92,25 @@
     0.5,
     2.0
    ],
-   "tris": 704
+   "tris": 824
   },
   "cliff_wall_smooth_6": {
    "climbable": false,
    "size_m": [
     6,
     6,
-    1.5
+    1.6
    ],
-   "tris": 404
+   "tris": 1510
+  },
+  "cliff_foot": {
+   "climbable": false,
+   "size_m": [
+    6,
+    1.6,
+    3.8
+   ],
+   "tris": 1000
   }
  }
 }

@@ -78,16 +78,18 @@ func _build() -> void:
 		_piece("cliff_cap", Vector3(-6.0 + c * 6.0, y, 0.0))
 	_piece("cliff_corner_out_8", Vector3(10.5, 0.0, -1.5))
 	_piece("cliff_corner_out_8", Vector3(10.5, 8.0, -1.5))
-	_piece("cliff_ledge", Vector3(-1.5, 8.0, -1.55))        # resting ledge on top of the first course
-	_piece("cliff_boulder", Vector3(-4.5, 0.0, -4.2), 25.0)
-	_piece("cliff_scree", Vector3(3.0, 0.0, -1.4))
+	for c in 3:
+		_piece("cliff_foot", Vector3(-6.0 + c * 6.0, 0.0, 0.0))      # battered foot at the bottom of each column
+	_piece("cliff_ledge", Vector3(-1.5, 8.0, -2.0))        # resting ledge on the 8 m course
+	_piece("cliff_boulder", Vector3(-4.0, 0.0, -5.4), 25.0)
+	_piece("cliff_scree", Vector3(5.0, 0.0, -4.0))
 	_piece("cliff_wall_smooth_6", Vector3(-16.5, 0.0, 0.0))
 	_piece("cliff_wall_smooth_6", Vector3(-16.5, 6.0, 0.0))
 	_piece("cliff_corner_in_8", Vector3(-11.0, 0.0, 1.5), 0.0)
 	# the player, 1.86 m, at the foot of the climb
 	if ClassDB.class_exists("CharacterModel") or ResourceLoader.exists("res://src/player/character_model.gd"):
 		var cm: Node3D = load("res://src/player/character_model.gd").new()
-		cm.position = Vector3(0.6, 0.0, -2.4)
+		cm.position = Vector3(1.6, 0.0, -4.9)
 		cm.rotation.y = 0.0
 		root.add_child(cm)
 		if cm.has_method("play"): cm.play("Idle", true)
@@ -117,6 +119,6 @@ func _look(from: Vector3, to: Vector3, path: String) -> void:
 
 func _shots() -> void:
 	await get_tree().create_timer(1.5).timeout
-	await _look(Vector3(4.0, 7.0, -30.0), Vector3(-2.0, 9.0, 0.0), "/tmp/cliff_kit_a.png")        # whole band + smooth variant
-	await _look(Vector3(2.6, 1.7, -7.5), Vector3(-0.5, 3.2, 0.0), "/tmp/cliff_kit_b.png")         # player at the foot, holds up close
-	await _look(Vector3(1.0, 10.5, -6.5), Vector3(-1.5, 8.3, -0.8), "/tmp/cliff_kit_c.png")       # resting ledge from above
+	await _look(Vector3(4.0, 7.0, -34.0), Vector3(-2.0, 9.0, 0.0), "/tmp/cliff_kit_a.png")        # whole band + smooth variant
+	await _look(Vector3(4.2, 1.9, -11.5), Vector3(0.5, 4.0, -1.5), "/tmp/cliff_kit_b.png")         # player at the foot, holds up close
+	await _look(Vector3(1.5, 11.0, -8.0), Vector3(-1.5, 8.3, -1.8), "/tmp/cliff_kit_c.png")       # resting ledge from above

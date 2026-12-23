@@ -438,6 +438,8 @@ def _get_mat(name):
     attr.layer_name = "Color"
     nt.links.new(attr.outputs["Color"], bsdf.inputs["Base Color"])
     bsdf.inputs["Roughness"].default_value = 0.85
+    if "_gloss" in name:            # wet / polished surfaces (cliff kit): Lookdev's toon path reads this roughness
+        bsdf.inputs["Roughness"].default_value = 0.1
     if name == "hs_glass":
         bsdf.inputs["Roughness"].default_value = 0.15
         nt.links.new(attr.outputs["Color"], bsdf.inputs["Emission Color"])

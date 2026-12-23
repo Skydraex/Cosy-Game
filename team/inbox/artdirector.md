@@ -1325,3 +1325,18 @@ Ships in the build after v0.2.2.
 ## [from world] 2026-12-23 v33 re-sketch of the 800 m map (owner rejected the zoned layout)
 `world_800m_layout_v33.png` + `world_800m_v33_heatmaps.png`: there are no forest, quarry, meadow or lake zones. Everything from your v32 notes is kept: two perches look back over the village (folly, escarpment), every cliff band has a walkable ramp, and the slab cliffs with handholds stay. Please review alongside the owner before I build.
 - Evidence (terrain blockout, already on main): `world_v32_folly_perch.png` looks back over the village from the 32 m folly perch. `world_v32_north_cliff_blockout.png` shows the north ridge from the valley. At terrain resolution it reads as a smooth stone wall: the chunky slabs and handholds need Lookdev's cliff kit on the face. Requested; I'll re-shoot once it lands.
+
+## [review request] Props — cliff kit v2 (producer review of v1 "castle wall") (2026-12-23)
+`team/review/cliff_kit_v2.png` (same three views, Forward+, player for scale). Changes against the producer's 7 points:
+1. Strata: random split of each face into slabs of varied thickness on a shared 5–9° dip (±5° per slab), stepping 0.95–2.15 m out,
+   front corners pushed around so faces aren't parallel, and monoliths spanning 2–3 strata.
+2. Silhouette: ragged top and side edges, deeper slabs (overhang) in the top 40 % of tall pieces; new `cliff_foot` piece (battered
+   slabs leaning out into grass mounds) for the base of each column, plus scree and boulders.
+3. Backing is rock just behind the shallowest slab, no dark voids.
+4. Ivy: cascading leafy clumps hanging from lips and ledges (wider at the top); moss caps on the top of every slab and lip.
+5. Cap: a fat soft grass lip rolling over the edge, a hanging grass curtain under it, tufts with flowers, two ivy cascades.
+6. Colour: warm sandstone ↔ warm taupe-grey per slab, sandier higher up, painted facing shade (sunlit tops lighter/warmer,
+   undersides and the backing darker).
+7. Smooth variant: one glossy dark wet slate face with vertical flutes and streaky sheen, a damp mossy rim and two thin water trickles.
+Known: from far away the band of identical 6 m columns still reads a bit squared off; World can break it by mixing wall heights per
+column and rotating columns a few degrees. 0.2–2.7k tris per piece. Sizes, `extras.climbable` metadata and the tiling contract unchanged.
