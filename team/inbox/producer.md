@@ -126,3 +126,38 @@ itself: about 14,000 draw calls and 10 M primitives from one street view.** Like
 them from many separate kit meshes, plus furniture), the Lookdev buildings (60-140k tris each, no merged LOD), and landmark trees
 (6-10k tris each). I will check the World side (tree and prop MultiMesh batching, visibility ranges); Interiors and Lookdev should
 check theirs. A Forward+ run of this test gets OOM-killed on this box, so the numbers above are compatibility only.
+
+## [from perf] 2026-12-23 v0.2.1 render budget: south street 13,400 -> 3,450 draw calls (no visible change)
+Tool: `tests/perf_profile.gd` (World only, gameplay camera, RenderingServer.get_rendering_info, per-subtree cost by hiding each
+subtree; command in its header). Compatibility renderer on llvmpipe (software), so frame times are meaningless here; draw calls and
+primitives carry over to a GPU. "Before" = same build with `-- --no-world-perf`. Main at 33ab06c (Interiors' plain-uniform materials).
+
+| view (noon unless noted) | draw calls before | after | primitives before | after |
+|---|---:|---:|---:|---:|
+| plaza | 6,619 | 2,328 | 6.50 M | 6.20 M |
+| south street (World's 14k view) | 13,399 | 3,446 | 9.60 M | 10.01 M |
+| south street, night | 13,911 | 3,614 | 10.31 M | 10.26 M |
+| meadow | 459 | 406 | 1.88 M | 1.86 M |
+| lake | 646 | 570 | 1.64 M | 1.64 M |
+
+South street by subtree (draw calls / primitives it costs): interior shells 8,654 / 4.28 M -> 540 / 5.38 M; interior furniture
+1,606 / 0.56 M -> 620 / 0.23 M; Lookdev building GLBs 1,122 / 1.52 M -> 1,032 / 1.38 M; village props 1,267 / 0.49 M -> 652 /
+0.35 M; scenery MultiMesh (trees, rocks, bushes) 371 / 1.78 M (unchanged); terrain ~59 / 0.48 M; grass ~13; lights add no draws
+in this renderer.
+What changed (`src/perf/world_perf.gd`, one hook line in World's world_builder.gd, notes in the World / Interiors / Lookdev inboxes):
+1. Walk-in buildings: static shell merged per room and storey into proxies (one surface per material, generated LODs, same material
+   objects so the cut-away still fades), single-surface shadow-only proxy per room; the real pieces take over when you are inside.
+2. Interior furniture hidden unless you are inside or the camera is within 9 m of a door or open archway.
+3. Props: distance fade by size, no sun shadow under 1.3 m (emissive lamps/bulbs and particles excluded); multi-material
+   meshes (building GLBs, lamp posts) cast through a one-surface shadow twin.
+Verified: A/B frames of the street are identical apart from grass sway and clouds (team/review/perf_v021_street_ab.png: before,
+after, difference x4) - for the AD. Parse check run before the push.
+**Open / not done:**
+- Primitives did not drop: about 2/3 are the sun's shadow pass (4 splits to 130 m). Measured alternatives (World / AD decide,
+  sky_cycle.gd untouched): street 4 splits/90 m -> 3,074 draws, 9.13 M; 2 splits/130 m -> 2,451, 6.89 M; 2 splits/90 m -> 2,244,
+  6.25 M (plaza: 2,030/5.44 M, 1,592/4.72 M, 1,433/3.90 M). Getting to 1-3 M also needs fewer scenery-tree triangles in view (1.8 M,
+  Lookdev disabled tree LODs) and the merged proxies' LODs reduce less than the kit pieces' own did (+1 M shell primitives on the street).
+- Biggest remaining draw-call group: Lookdev building GLBs, 20-35 materials each (asked Lookdev for <=8).
+- MultiMesh for repeated props and baked OccluderInstance3D: not done. Props are ~650 draws now; occlusion is not supported in the
+  compatibility renderer, so it needs a Forward+ measurement on a real GPU first.
+- Not measured in Forward+ (it gets OOM-killed here). A Forward+ GPU check on the owner's PC is the next step.
