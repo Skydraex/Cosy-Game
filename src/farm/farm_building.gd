@@ -45,6 +45,10 @@ func setup(f: FarmManager, pid: int, id: String, d: Dictionary) -> void:
 		box.size = Vector3(maxf(0.2, _aabb.size.x * shrink), _aabb.size.y, maxf(0.2, _aabb.size.z * shrink))
 		cs.shape = box
 		cs.position = _aabb.get_center()
+		if entry.get("category", "") == "furniture" and box.size.y < 1.4:
+			# Housing v24 wall-slide test: low furniture (bedside table, bed, chairs) must not be a step the player climbs onto
+			box.size.y = 1.4
+			cs.position.y = _aabb.position.y + 0.7
 		body.add_child(cs)
 		add_child(body)
 	if String(entry.get("use", "")) != "" or String(entry.get("display", "")) != "":

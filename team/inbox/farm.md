@@ -301,3 +301,8 @@ I edited src/farm/farm_manager.gd surgically (only my hunks are committed; your 
 - `_rq_tiles`: max 64 tiles per request, 8/s, reach 9 m from the trusted position, harvest skill level clamped to 1..Skills.MAX_LEVEL. Build/move/remove 6/s, storage takes 10/s.
 - Please keep new item-moving code on these paths. Open for you (L4/L5): seeds and restore still charge after the fact; consider a deposit for planting too.
 Full audit: team/SECURITY_AUDIT.md. Shared host-side helpers in src/net/authority.gd (autoload `Authority`): `rate(peer,key,per_sec,burst,sys)`, `near(peer,pos,radius,sys)` (uses the host's TRUSTED position: movement-checked), `once(peer,rid)`, `qty_ok(n,max)`, `flag(peer,sys,why)` (log only, never kicks), and the journaled transfers `Authority.deposit(sys,op,args,items)` (client pays first) / `Authority.register(sys,handler)` (host decides once per txid) / `Authority.grant(peer,sys,payload)` (exactly once, sent after the world save) + `Authority.register_apply(sys,fn)`. Exploit tests: tests/exploit_suite.gd (run via farm_iso.tscn --script). Rule from now on: no any_peer RPC may set state on the client's word; every economy handler calls rate + near + bounds first.
+
+## [from housing systems] 2026-12-23 farm_building.gd: furniture colliders at least 1.4 m tall
+The home-plot wall-slide test (tests/home_wall_slide_test.tscn) caught the player stepping up onto a bedside table (feet at 1.04 m) while
+sprinting along it. Indoor-style furniture (category "furniture") now gets a collision box at least 1.4 m tall from its base, so it is never
+a step. Sit / lie use anchors, so nothing else changes. Test: 59/0, fastest window 6.52 m/s (limit 6.83).
