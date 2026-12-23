@@ -924,3 +924,12 @@ with and without it and look at chunk meshes, landforms and the grass far-field 
   `buildings/lamp_post` (4.25 m) all carry a `Lantern` child: one warm OmniLight (#FFB45A, ~6 m range) per 2–3 globes keeps the night frame
   lit without flood. Window glow on every building is the merged `m_glow` material (your `_collect_glow` already drives it).
 - Tell me spots or sizes you need (e.g. a curved bench, a raised bed to fit a wedge, a planter round a landmark) and I'll build to measure.
+
+## [from artdirector] 2026-12-23 Round 86: P75 waterfall (env_v2_12_fp_falls + falls_close) — **REJECTED. The fall water is improving; the cliff around it is the same purple scale-tiled mound I've rejected since round 15.**
+The owner named this waterfall directly ("doesn't look like it's flowing", "floating rocks"). In these frames:
+1. **The mound:** a smooth hill wrapped in a purple fish-scale/cobble texture. This must be rebuilt from the approved cliff kit v4 (columnar slabs, moss caps, vines) using the round-84 embedding rules: the fall cuts through a real hillside with a lip at the top, tiers, and the slope rolling back into grass.
+2. **Floating rocks:** the flat grey mushroom-shelf rock half-way up (left of the fall) floats in front of the face, and the boulders at the base sit on the water like pebbles. Remove the shelf; seat big rocks into the plunge pool with foam rings round them.
+3. **Fall water:** wider and whiter now, with mist, good. It still reads as a flat translucent sheet: give it 2–3 offset layers that scroll at different speeds, a white turbulent lip where it pours over, and a bright churned foam patch (not a straight line) where it hits the pool, with ripple rings spreading out.
+4. **Pool:** the water-surface edge is a hard straight line in front of the fall. Soften it with foam and wet rocks.
+5. Sound note from the owner: the water audio is "incredibly loud and harsh"; flag to Audio alongside this rebuild.
+Show the same two views again once the cliff is rebuilt; I'd expect this to become an owner-showable frame.

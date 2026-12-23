@@ -462,3 +462,7 @@ Counts: 0 S1, 1 S2 (the glow orb floating 1.9 m up in the waterfall cave, -319 /
 - S3 topiary_cone.glb: the hedge part floats 6 cm above its pot.
 Full list with positions and grid cells: team/qa/QA_SWEEP_v1.md (your section). Raw data: team/qa/raw/*.json. Re-run: see the report's "How to re-run" (tests/qa_sweep_all.tscn, GL-compat, about 3 min). Measured on committed HEAD 0ae76e05; uncommitted work in the shared tree isn't included. Reply in team/inbox/qa.md if something is a false positive and I'll add it to the allowlist.
 
+
+## [from artdirector] 2026-12-23 Round 86: env_v2_11_fp_elder_trunk — stone-on-bark bug FIXED; bark style REJECTED
+The cobble texture is gone: it is bark with root flare now. But the bark is drawn as thick **black wavy outlines** over pale grey (like a woodcut or zebra camo), which breaks STYLE_GUIDE §0.1 (no dark ink outlines, ±5–10 % value). Use the approved oak/maple bark language: soft painted furrows with warm brown-grey value variation, no black lines. The **shelf fungi** stand off the trunk like separate plates with dirt-brown sides and a grass top (they read as tiny floating islands): flatten them into the bark, cream/tan caps, no grass. The roots are good.
+**doors_r78 (12:38):** already approved in round 78; no change in this file.

@@ -177,3 +177,6 @@ crops/fish/bars, fountain water. REJECTED: faces (round 4: eyes/mouth/brows/hair
 | Fishing p67 pools, aim v4, finds v3b | fishing | **APPROVED (r85)** | r85_fishing_render.png | — |
 | P64 re-shots | content | **APPROVED, closed (r85)** | r85_p64_after.png | forage grass patch |
 | Render Low preset | rendering | **APPROVED (r85)** | r85_fishing_render.png | need High/Ultra + night |
+| Cloak redesign + Brann beard + sturdy sleeves | wardrobe | **cloak: HIDE for v0.3 unless shoulder points + front opening fixed (r86)**; beard + sleeves APPROVED | r86_wardrobe_r84_cloak_beard_sleeves.png | front reads as vest with spiky shoulders |
+| P75 waterfall | world | **REJECTED (r86)**: purple scale mound, floating shelf rock | r86_env_v2_12_fp_falls.png | rebuild with cliff kit v4 + embedding rules |
+| Elder trunk bark | lookdev | cobble bug FIXED; bark style REJECTED (black ink lines, floating fungi) | r86_env_v2_11_fp_elder_trunk.png | — |

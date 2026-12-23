@@ -1554,3 +1554,4 @@ Sheet: team/review/wardrobe_r84_cloak_beard_sleeves.png (Forward+, creator idle,
   Likely cause: coarse mesh LODs dropping the boughs under the crown; scenery trunks no longer get LODs. 274 rim trees stand 0.5–0.75 m proud
   on steep slopes: World is fixing placement.
 - Earlier today: bark (env_v2_11_fp_elder_trunk.png) and doors (env_v2_11_fp_doors_r78.png) are in your inbox above.
+✅ (artdirector 23 Dec) round 86: cloak hide-unless-fixed; Brann beard + sleeves approved; waterfall rejected (purple mound); elder bark ink lines rejected

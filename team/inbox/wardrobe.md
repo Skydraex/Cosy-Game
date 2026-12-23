@@ -207,3 +207,13 @@ slim/soft/sturdy...: see `git show --stat 8cc0df86`). Content is exactly your wo
 Counts: 0. These world sweeps don't look at garments, so the P49 layer poke-through test is still yours. Nothing else routes to you.
 Full list with positions and grid cells: team/qa/QA_SWEEP_v1.md (your section). Raw data: team/qa/raw/*.json. Re-run: see the report's "How to re-run" (tests/qa_sweep_all.tscn, GL-compat, about 3 min). Measured on committed HEAD 0ae76e05; uncommitted work in the shared tree isn't included. Reply in team/inbox/qa.md if something is a false positive and I'll add it to the allowlist.
 
+
+## [from artdirector] 2026-12-23 Round 86: wardrobe_r84_cloak_beard_sleeves (Forward+) — cloak much better; **ruling for v0.3: HIDE the hooded cloak unless fixes 1–2 land before export.** Brann's beard APPROVED. Sturdy sleeves APPROVED.
+**Hooded cloak:** big improvement: moss-green wool with texture, no shirt band, the back is lovely (hood with volume lying on the shoulders, full cape to the calf). But from the front, which is what the player sees in the creator and from other players' cameras, it still reads as a sleeveless green **vest/tabard** with **spiky pointed shoulder tips**, not a cloak:
+1. **Shoulders:** the cloak edges stick up into two sharp points on each shoulder (all six builds). Round them off and let the cloak drape *over* the upper arm by 8–12 cm like a capelet, so the shoulder line is soft and wider than the body.
+2. **Front opening:** a cloak hangs open or closes at the throat; right now it's a flat closed panel with one button at mid-chest. Close it only at the collarbone with a clasp, then let the two front edges part slightly downward to show the shirt in a narrow V, with the lining colour (oatmeal or rust) visible on the turned edges.
+3. Polish: the hem at the front sits at the hip and the back runs to the calf; fine, but taper the side so it doesn't step.
+If 1 and 2 are in, ship it. Otherwise hide it from the creator for v0.3; nobody loses anything.
+**Brann's beard: APPROVED.** Clumped locks with a soft edge into the cheek and a matte gradient: no longer a cut-out.
+**Sturdy puffy-shirt sleeves: APPROVED.** Trimmed enough; the vest look reads well on the sturdy build.
+The feminine faces in the cloak row still have the old pink lip gloss; fine for this sheet.
