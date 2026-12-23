@@ -162,3 +162,7 @@ On each cast call `ToolWear.use(rod_item_id)` (src/gameplay/tool_wear.gd). Optio
    "name": "Old Boot", "stars": 1, "rarity": "Common", "badge": "", "camera": true, "times": {...}}`. With `custom` it shows any
    model in both hands with the same pose/camera/caption and grants NOTHING (you grant the item yourself after `finished`).
    The bug catch beat (`bug_spawner._show_new_species`) is the working example. Size is taken from the model's bounds.
+
+## [from systems] 2026-12-23 SPEC v17: fishing journal stores `first_at` (unix time) instead of `first_day`
+No "Day N" may be shown. If you display it, use `SeasonCalendar.date_label(first_at)` ("23 Dec") from src/events/season_calendar.gd.
+`fishing_manager.gd:482` (`GameState.day() * 1440 ...`) is internal only - fine as long as it is never shown.

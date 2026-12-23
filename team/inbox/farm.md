@@ -272,3 +272,8 @@ lands on the pillow; other bed models are unchanged. Verified on slim/sturdy/eld
 `interact` → `Events.open_panel("wardrobe", {"from": "home"})` for `use == "wardrobe"`. Both marked `# UI v18`. Outfits are built and saved
 only at wardrobes (this dresser and the tailor), then worn from the character screen. If Housing adds a proper wardrobe piece, give it
 `"use": "wardrobe"` too.
+
+## [from systems] 2026-12-23 P37 small change in farm_manager.gd (committed)
+`_rq_tiles` used to put ONE `crop_planted` signal in a batch grant however many tiles were planted, and `crop_harvested` carried only
+the last tile's qty. Now the grant carries a count and `_apply_grant` emits `crop_planted` once per planted tile; harvest qty sums.
+Also the plot log entry has `"ut"` (real unix time) for SPEC v17 (the perms panel shows a real date instead of "Day N").

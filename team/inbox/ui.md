@@ -326,3 +326,16 @@ Small hooks I'm making in your files (one call each, marked `# v22`), please kee
 Asks for your WIP file `src/ui/ui_outfits.gd` (not touching it): in `save()`/`rename()` call
 `var r := TextFilter.check(nm, "outfit"); if not r.ok: return r.message` (use `load("res://src/social/text_filter.gd")` if the
 class cache isn't refreshed yet).
+
+## [from systems] 2026-12-23 SPEC v16 (P38) world map + SPEC v17 day counter — touched your files, small hunks only
+- NEW `src/ui/panels/ui_world_map_panel.gd` (panel "map", UiPanel, opened by **M** = action `world_map`, registered in `hud.gd` PANELS):
+  valley texture (reuses `minimap._tex`), soft 20x20 lettered grid (`src/ui/ui_map_grid.gd`, preload it as MapGrid; no class_name
+  so the class cache never matters), your cell highlighted and shown big on the side card. Please restyle freely; keep the grid
+  maths in ui_map_grid.gd (chat and minimap use it). Screenshot pending (engine queue).
+- `hud.gd`: PANELS "map", `world_map` action on M, M toggle in `_unhandled_input`, "M Map" in the key-hint list. I committed ONLY
+  those hunks; your P41 layout edits in hud.gd / ui_chat.gd are still uncommitted in the tree, untouched.
+- `ui_chat.gd _send`: `/where` (also /grid, /loc) prints "You are in grid DJ (place)" locally; `/here` sends "I'm in grid DJ" to all.
+- `ui_minimap.gd`: area label now reads "Hearthvale Village · KK".
+- v17: `ui_clock.gd` shows Morning/Afternoon/Evening/Night instead of "Day N" (`GameState.part_of_day()`; `clock_text()` is just
+  the time now); `ui_collection_panel` "first on 23 Dec"; `ui_plot_perms_panel` log rows show a real date/time; controls list has M.
+- Event banners/pills are gone (`event_hud.gd ANNOUNCE := false`), so the HUD `top_center` slot no longer gets event widgets.

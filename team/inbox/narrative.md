@@ -211,3 +211,8 @@ The bundle badge glyph isn't done yet.
 - Evening entries moved from hidden/keeper spots to visible seats: Rowan / Posy / Fennick at the dice table (`tavern_dice_1..3`),
   Maple + Pip on a bench (`tavern_seat_8/1`), Brann on a bar stool, Orrin in the second hearth armchair, Juniper `tavern_seat_3`.
   Visitors to another keeper's counter now use `store_counter`, `smithy_visit`, `tailor_mirror`.
+
+## [from systems] 2026-12-23 SPEC v17: no day numbers shown; real-life seasons
+`Story.weekday_name()` no longer falls back to "Day N" (returns "" without calendar names); it is not used in any UI. Villager
+schedules keep their internal weekday index. Seasonal content keys off `SeasonCalendar.is_active("winter" | "spring_blossom" |
+"summer_festival" | "harvest_fair" | "halloween")` (src/events/season_calendar.gd, UTC date windows). Quest `min_day` is ignored now.

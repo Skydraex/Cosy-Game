@@ -163,3 +163,13 @@ children `Wheel_1..4` with pivots on the axles; long axis X, shop side +Z, same 
 `_build_wagon()` now uses it through `HouseKit.furniture("prop_merchant_wagon")` and keeps your primitive wagon as the fallback.
 With the kit wagon the roll-in comes along X (the wagon's length; axles are along Z) instead of sliding sideways along Z — say if the
 spawn spot needs the old direction. Stall crates/barrels still come from KayKit (`_kk`); Lookdev's `decor/crate.glb` / `barrel.glb` fit.
+
+## [from systems] 2026-12-23 SPEC v16 (P38) + v17 applied in src/events (owner: events are discovered, not announced)
+- `event_hud.gd`: `ANNOUNCE := false` - no banner, no top pills, no minimap `event_<uid>` pins. Node kept (merchant panel parent).
+- `event_manager.gd`: no global stinger/banner on start; a positional chime at the event (+3 m, ~70 m audible). The flavour tip toast
+  shows only to a player the first time they join in; the end toast only to participants. `ev_starfall.on_started` no longer toasts.
+- v17: `_festival_day()` = real-world Saturday (UTC) replaces `day % 7 == 0` (Lantern Night + "day7" needs); the "day 1" bonus is
+  gone; `_welcome_newcomers()` gives every character's FIRST visit to a world one event ~20 game min later (state `welcomed`).
+  Internal day indices (plan_day, last, rain_day) stay internal. Real-life seasons: `src/events/season_calendar.gd`.
+- Please make every event readable from afar now that there is no tracker (beacon light / particles above the treeline, a sound bed).
+  Test: tests/calendar_grid_test.tscn.
