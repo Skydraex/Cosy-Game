@@ -25,7 +25,7 @@ const STREET_PLAN := [
 	["blacksmith", "smithy", "building_blacksmith_red", Vector3(1.9, 0, 32.8), Vector3(-0.983, 0, -0.184)],
 	["carpenter", "home_3", "building_lumbermill_yellow", Vector3(-33.0, 0, 1.6), Vector3(0, 0, 1)],
 	["cottage_thatch", "home_6", "building_home_B_blue", Vector3(-30.0, 0, 11.0), Vector3(0, 0, -1)],
-	["cottage_rose", "home_5", "building_home_A_red", Vector3(-37.5, 0, 11.0), Vector3(0, 0, -1)],
+	["cottage_rose", "home_5", "building_home_A_red", Vector3(-39.0, 0, 11.0), Vector3(0, 0, -1)],      # 2 m alley to the thatched cottage (wall-slide test)
 ]
 ## Legacy ring (v0.2), kept only because tests/interiors_lab.gd builds its isolated lab from it. The village uses the plans above.
 const RING := [
@@ -295,6 +295,20 @@ func _place_plan(model: String, role: String, fallback: String, front: Vector3, 
 	_take(door, 2.0)
 	_props_beside(pos, facing, width * 0.5)
 
+## True when p is within `margin` of any building footprint except the one just placed (the last rect).
+func _near_other_building(p: Vector3, margin: float) -> bool:
+	var q := Vector2(p.x, p.z)
+	var last := _rects.size() - 1
+	for i in _rects.size():
+		var r: Array = _rects[i]
+		if i == last or (r.size() > 4 and _rects[last].size() > 4 and r[4] == _rects[last][4]):
+			continue
+		var d: Vector2 = q - (r[0] as Vector2)
+		var ax: Vector2 = r[1]
+		if absf(d.dot(ax)) < float(r[2]) + margin and absf(d.dot(ax.orthogonal())) < float(r[3]) + margin:
+			return true
+	return false
+
 ## True when (x, z) lies inside a building footprint grown by `margin` metres (scenery and grass keep out).
 func in_footprint(x: float, z: float, margin := 0.0) -> bool:
 	var q := Vector2(x, z)
@@ -343,6 +357,8 @@ func _props_beside(pos: Vector3, to_c: Vector3, half_w: float) -> void:
 			var p := anchor + Vector3(_rng.randf_range(-0.9, 0.9), 0, _rng.randf_range(-0.9, 0.9))
 			p.y = gen.height_at(p.x, p.z)
 			var m: String = choices[_rng.randi() % choices.size()]
+			if _near_other_building(p, 1.4):
+				continue       # keep alleys between buildings walkable (wall-slide test)
 			if decor(m, p, _rng.randf() * TAU, true) == null:
 				var n := sc._place(PROPS + "barrel.gltf", p, _rng.randf() * TAU, 5.0, true, root)
 				if n:
