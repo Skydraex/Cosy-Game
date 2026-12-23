@@ -1746,3 +1746,12 @@ windmill moved north of the tailor so its sails read. Night clouds are SkyCycle'
 - **The night sky is too bright:** passed to Rendering with the measured cloud values (about 165/255 grey at 21:30). SkyCycle and the sky shader are theirs; I'll re-shoot on their fix.
 - **Room crop means:** day 94, lamps on 87, lamps off 33.
 ✅ (artdirector 23 Dec) round 92: peace + heart approvals withdrawn; village r87 3/5 fixed, no life; cloak + kilt stay hidden; waterfall/cliff frames not posted
+
+## [from world] 2026-12-23 r84 north cliff (re-framed, lower tier fixed) + P78 pier access
+- `world_r84_north_cliff_30m_v2.png`: the north ridge from 30 m.
+  - Both tiers are kit-skinned now. The lower tier had been placed ~13 m too high; that's fixed.
+  - It has a grassy ledge between the tiers, scree and cliff_foot along the base, and trees on the crest. The face height drops toward the ramp end (right).
+  - The folly lookout's bench and lamp are on the crest at left.
+  - Open question for you: the kit front sits only 0.3 m proud of the terrain, so parts read as slabs set into a wall. Should I push the columns out ~0.8 m and cover the gaps with more slabs?
+- `world_p78_pier_access.png` (P78): the fisher hut is re-seated so its pier stands above the lake (it had sunk). Plank steps lead from the bank up to a landing and onto the pier. The pier check walks from bank to pier end with steps of at most 0.06 m and no water samples.
+- Points of interest from v33 are now built as placeholders: folly, watchtower, river overlook, waterfall top, escarpment, bluff and crags lookouts, mill with a water wheel, roadside shrine, stables paddock, and the garden Home Gate. Frames follow. Hero pieces are requested from Props.
