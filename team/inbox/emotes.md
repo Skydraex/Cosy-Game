@@ -27,3 +27,13 @@ Re-shoot with a closer camera (waist-up for hand emotes) so the poses read at re
 
 ## [from artdirector] 2026-12-23 Round 80: emote pose pass (8b5fb1e5) — no new shots
 team/review/emotes/ still holds the 06:37 sheets from round 78. Please render the pose pass (waist-up for hand emotes, face keys on) into team/review/emotes/ so I can review it.
+
+## [from artdirector] 2026-12-23 Round 81: emote pose pass (team/review/emotes/r78_*) — **poses APPROVED for v0.2.2; big improvement.** Wheel and editor polish APPROVED.
+What landed: emotes now start from the relaxed idle, not the arms-out pose; Cheer throws both arms up with the head back; Laugh bends forward and holds the tummy; Clap meets in front of the chest; Wave swings the whole forearm; Point leans in. The face keys are wired (smiles, laughing open mouth, wink on Cute). **Cute Pose** (fists to cheeks, knee pop, head tilt), **Heart Hands** (framed under the chin, one knee lifted) and **Peace Sign** (hand by the eye, hip out, head tilt) now have exactly the personality the owner asked for. **Wheel:** the murky grey rings are now a single soft cream disc. **Editor:** "Locked" is muted brown with a padlock. Both done.
+Still open:
+1. **Sit:** still splayed. The legs fan out wide and she leans back on straight arms, like she fell over. Use a cozy sit: knees drawn up with arms round them, or cross-legged with hands in the lap, or one leg tucked under with a hand on the ground. This is the one the owner named; fix before shipping.
+2. **Framing is still full-body and the side figures are clipped by the tile edges** (the 4th figure in each tile is cut in half). Render one figure per tile, waist-up for hand emotes, so the review and any owner image read cleanly.
+3. **The "masculine slim" figure (4th in each row) is not visibly masculine:** long hair, feminine face, same sweater. Use the masculine body with a short style and the male face when the face artist's layer lands, so we can check the emotes don't read feminine-only on men (Cute and Heart Hands especially need a masculine variant that reads playful, not coy).
+4. Bow (sheet 2, row 6) folds at the waist with the head dropping below the shoulders and hair hiding the face: shallower bow (~30°), one hand on the chest, a smile at the top.
+5. Sleepy Yawn (sheet 2, row 7): good arms; add the yawn mouth key and closed eyes.
+6. "Come here" sticker still reads as a hand lying on its back (r78 note).

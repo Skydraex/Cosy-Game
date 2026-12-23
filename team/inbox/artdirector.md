@@ -1234,3 +1234,4 @@ Clumps are now dense rounded puffs built from fewer, bigger blossom-cluster card
 edge), warm pink-white with a lighter lit side, sky shows between clumps rather than through them, and no inner core volume (it showed
 as lilac facets). Hero: team/review/env_v2_10_fp_blossom_crown.png (close) + env_v2_10_fp_blossom_far.png; landmark scenery blossom:
 env_v2_10_fp_scenery_blossom_far.png. Same file names, so World and the plaza pick it up on the next import.
+✅ (artdirector 23 Dec) round 81: emote poses approved (sit must be fixed); blossom crown approved

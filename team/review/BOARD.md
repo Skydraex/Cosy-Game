@@ -153,3 +153,5 @@ crops/fish/bars, fountain water. REJECTED: faces (round 4: eyes/mouth/brows/hair
 | Fish finds sheet v2 (re-render) | fishing | **APPROVED (r80)** | r80_props_fish_finds_v2.png | can lid |
 | Node health bar v2 | skill-feel | **look APPROVED; placement = NODE, lowered (r80)**; strike + player rejected | r80_skillfeel_bar_node.png | bar too high; hint text too small; stone texture on elder trunk (Lookdev) |
 | Emote pose pass (8b5fb1e5), blossom crown (617e8f3c) | emotes / lookdev | NOT REVIEWED: no new renders | — | requested |
+| Emote pose pass (r78 shots) | emotes | **poses APPROVED for v0.2.2 (r81)**; wheel + editor polish approved | r81_emotes_strips_contact.png | sit still splayed (must fix); figures clipped by tile edges; masc figure not masculine; bow too deep |
+| Blossom crown v2.10 | lookdev | **APPROVED (r81)** | r81_env_v2_10_fp_blossom_crown.png | square branch tips; trunk seam ring |
