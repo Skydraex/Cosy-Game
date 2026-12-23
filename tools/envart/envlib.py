@@ -56,7 +56,7 @@ MATS = {
     "roof_teal": ("#3E7E86", 0.8), "roof_rose": ("#C9707A", 0.8), "roof_blue": ("#5B7FB0", 0.8),
     "roof_plum": ("#7C4C78", 0.8), "roof_moss": ("#6E8B4A", 0.8), "roof_terracotta": ("#C0603E", 0.8),
     "roof_slate": ("#55627A", 0.8), "thatch": ("#C7A057", 0.95), "thatch_dark": ("#b88c40", 0.95),
-    "door_green": ("#5C9C3A", 0.8), "door_blue": ("#3E6FB6", 0.8), "door_red": ("#D9483B", 0.8),
+    "door_green": ("#7E9268", 0.8), "door_blue": ("#6A87B0", 0.8), "door_red": ("#D9483B", 0.8),
     "door_teal": ("#3E7E86", 0.8), "door_wood": ("#8a5a36", 0.8),
     "window_glow": ("#ffe2a0", 0.3, "#ffbf5a", 0.6), "glass": ("#bfe4f2", 0.2), "mirror": ("#cfe3ee", 0.05),
     "iron_black": ("#3F434D", 0.5), "brass": ("#C79B43", 0.35), "copper_metal": ("#C06E3B", 0.4),
