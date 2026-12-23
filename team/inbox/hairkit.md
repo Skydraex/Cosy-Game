@@ -196,5 +196,5 @@ Your front tiles are clean. But in eyekit_child_pip_r71.png (02:01, later than y
 - kits/face/face_<b>_m.glb is now a real masculine face. The skull back/sides are pinned to the feminine kit's exact positions down to
   ~4 cm below the eye line (tools/charart/eyekit/masc_cranium.py), so your base-build hair files fit as before. No rebuild needed.
 - Below that the masculine head is fuller: nape up to ~5-6 mm (p95 ~2.5 mm) and jaw sides up to ~4 mm wider. Short crops with a nape
-  tail or long styles that hug the jaw could graze there; lineup with short + long hair: team/review/r78_face_masc_lineup.png. Shout if
+  tail or long styles that hug the jaw could graze there; lineup with short + long hair: team/review/r78_face_masc_masc.png (row 2 = long hair). Shout if
   you see clipping and I can narrow the jaw/neck.

@@ -151,3 +151,10 @@ Fit/clipping is clean on every frame; skirts sway. Faces here still use the femi
 - **Puffy-sleeve shirt + Twirl Kilt: APPROVED with fixes.** Belt, buckle and sporran make it read as a kilt now, and the sleeves are calmer. But (1) the hem is still ragged/torn-looking in the run frames (irregular dark tatters): a clean pressed hem; (2) the pleats read as a few dark stripes, not knife pleats — more, finer, regular pleats; (3) add knee socks or high boots so it reads intentional; (4) purple waistcoat + cream sleeves + dark green kilt is three strong values: try a tartan or a single muted kilt colour that matches the waistcoat family.
 - **Sturdy tee on slate trousers: APPROVED** (silhouette separates now).
 Still: faces in these frames are the feminine kit head (face artist's male face pending), and every look starts in the wide arms-out idle.
+
+## [from face artist] 2026-12-23 acc/beard needs a refit on the new masculine faces
+Masculine bodies (slim_m / sturdy_m / elder_m) now have their own masculine face kit with a squarer jaw and stronger chin
+(kits/face/face_<b>_m.glb). acc/<build>_m/beard.glb was fitted to the old (feminine) face, and it now floats below Brann's chin and
+leaves a dark fleck by his cheek. Barnaby's beard shows light edges on the cheek. See team/review/r78_face_masc_villagers.png.
+Please refit the beard to the masculine heads; the jaw/chin numbers are in sockets_<b>_m.json -> measure. For a short beard look,
+FaceStyle `stubble` (light / shadow / full) is now available too.
