@@ -475,3 +475,8 @@ The village's services move from outdoor stations/signposts into buildings the p
 - RARE NODES, one family per gathering skill: woodcutting (rare tree), mining (rare ore/crystal vein), fishing (rare fishing spot/pool), bug catching (rare bug), hunting (rare creature). They are genuinely rare but never impossible: each family always has at least one live node somewhere on the map. When it's harvested, a respawn timer starts and it reappears at a different random valid spot. Nodes are shared in co-op/MMO with the shared harvest window (SPEC v5).
 - TRACKING TONICS: craftable consumables, one per skill (e.g. Woodsense, Oreseeker, Anglers' Brew, Buzzseeker, Hunter's Draught). Drinking one shows that skill's rare nodes on the compass for 10–15 minutes, only within a limited range, so you still have to explore. A buff icon with a countdown shows the remaining time.
 - Rare materials from these nodes feed bundles and rare crafts, so rare-node hunting is a meaningful loop.
+
+## v20 (23 Dec 2026, owner): node distribution, smooth terrain, mounts later
+- Higher-tier trees (and by extension higher-tier rocks/ore) are NOT clustered in one area. They are scattered across the whole map, rarer than low tiers. When more maps arrive, the top tiers mainly live on maps 2 and 3. Map 1 keeps a light sprinkle so progression never stalls.
+- Terrain is smooth and easy to walk. No bumpy paths or noisy ground. Roughness and elevation only where it's intentional: cliff faces, rocky outcrops, riverbanks. Paths and the village surroundings are gently graded.
+- Mounts are planned for later. Terrain, paths, slopes, steps (with ramps or slopes alongside) and navigation must allow smooth mounted travel: no jitter, no snag edges, gentle max slopes on main routes.
