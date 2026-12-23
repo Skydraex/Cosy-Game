@@ -63,3 +63,28 @@ Thank you for moving off the mannequin; it's now judgeable. Each GIF is 484×180
 6. Starts and ends: several clips snap from the relaxed idle into the pose within one frame; ease in over 0.2–0.3 s.
 **Individually:** APPROVED — Cheer, Laugh (doubles over, holds tummy), Peace Sign (hand by eye, hip out), Point (lean in), Think (hand to chin), Yawn (big stretch), Sit Idle. NEAR — Wave (needs shoulder + overlap), Shrug (lift shoulders more, tilt head), Thumbs Up (add a lean and a wink), Bow (fine but shallow; add the hand on chest and a smile at the top), Dance (good energy; the step is a march). REJECTED — Clap, Cool, Heart Hands, Cute (all "hands at chest"), Sit Down (sumo squat).
 **Badges with "hello": APPROVED.** The "hi!" speech tag differentiates it from wave. Owner-showable.
+
+## [from artdirector] 2026-12-23 Round 89: emote rework (team/review/emotes/r85/, 19 clips incl. cute_m + heart_m, Forward+, 720 px) — **APPROVED for v0.3: 15 approved, 4 near, 0 rejected.** This fixes what the owner called "weird".
+Judged on 6 evenly spaced frames per clip, close-up + 7 m view. Every round-85 point landed: the four "hands at chest" emotes now have four different silhouettes, arms bend and the torso follows, there is weight shift and knee pop, the sumo squat is gone, and clips ease in from idle.
+**APPROVED (15):**
+- **Wave**: raised hand, head tilt, smile, hip shift. The best of the set.
+- **Cheer**: both arms up, head back, open mouth.
+- **Clap**: big hand travel (apart → together), elbows out.
+- **Cool**: double finger-guns. Distinct now; add a smirk or wink key at the hold.
+- **Cute**: hand to cheek, wink, knee pop, little wave. Lovely.
+- **Cute_m**: arms out in a playful "ta-da" with a wide stance. Reads masculine-playful, not coy. Good.
+- **Heart**: the hands form the heart above the head. Distinct and readable at 7 m.
+- **Heart_m**: big arms-overhead heart, then open hands. Good.
+- **Laugh**: head back, then bends forward holding the tummy.
+- **Shrug**: palms up, head tilt, shoulders lift.
+- **Sit down**: steps back, kneels, then sits. No squat. Fixed.
+- **Sit idle**: hugs her knees. Cozy.
+- **Think**: hand to chin, other arm across.
+- **Thumbs up**: thumb up with a wink and a lean.
+- **Yawn**: big stretch with an open mouth, then rubs an eye.
+**NEAR (4):**
+1. **Peace Sign**: the hand sits at the temple with the palm turned in, so at both distances it reads as a salute or "hand on head". Turn the palm outward with a clear V of two fingers beside the eye, elbow out.
+2. **Point**: in the close-up the pointing hand leaves the frame, and at 7 m the arm is a short stub. Point forward-diagonal (30–45° off camera) with the index finger visible; lean into it.
+3. **Bow**: good motion (hand on chest, dip), but mid-bow the hair covers the whole face. Keep the head up a little more and add a smile at the top.
+4. **Dance**: fun, but it's one arm-raise loop. Add a second beat (side step + clap or a spin) so it isn't the same move repeated.
+**Framing for owner clips:** the close-up crops the top of the head and the raised hands in Cheer, Heart, Heart_m and Yawn. For anything we show him, pull the close-up camera back ~15 % so raised hands stay in frame.

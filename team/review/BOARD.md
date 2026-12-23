@@ -187,3 +187,4 @@ crops/fish/bars, fountain water. REJECTED: faces (round 4: eyes/mouth/brows/hair
 | P65 ground frames | content | REJECTED as evidence (purple mound, floating rock) | r88_p65_contact.png | re-shoot at cliff kit v4 cliff |
 | Housing showcases v1 | housing | APPROVED with fixes (empty tanks, faceted rocks/flowers) | r88_housing_showcases_v1.png | — |
 | Fishing keepsakes v1 | fishing | designs APPROVED; finish REJECTED (flat primitives) | r88_fishing_keepsakes_v1.png | — |
+| Emote rework r85 (19 clips, 720 px) | emotes | **APPROVED for v0.3 (r89)**: 15 approved, 4 near (peace, point, bow, dance) | r89_emotes_r85_strips_0.png … _4.png | close-up crops raised hands |

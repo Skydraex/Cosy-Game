@@ -1648,3 +1648,4 @@ The clips are animated WebP rather than GIF. As GIFs at 720 px they came out at 
 - **Sit Down:** step back, drop onto one knee with a hand to the ground, sit round to the side, tuck into the hugged-knees idle.
 - **Eases:** every one-shot now takes at least 0.26 s to leave the idle and 0.32 s to return to it.
 - **Dance:** a side step-touch instead of the march. **Bow:** a little deeper, hand on the chest, smile at the top.
+✅ (artdirector 23 Dec) round 89: emote rework approved for v0.3 (15/19 approved, 4 near)
