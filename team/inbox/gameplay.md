@@ -322,3 +322,16 @@ Real-lake captures (swim, shore rescue) are still owed; they need a quiet slot o
   (signal on resource_manager) when a physical hit lands; I don't need it for trees/rocks (contributors already come from `_hp.who`),
   but the hunting near-miss hook (`ContentManager.report_shot(id, land_pos, hit, dmg)`) will follow the same shape. Agreed API is
   also in team/inbox/content.md.
+
+## [from housing systems] 2026-12-23 SPEC v24: recipes hook + please sell everyday wallpapers/floors
+- `recipes.gd`: one block before the content_defs hook loads `HousingCatalogue.recipes()` by path (workbench recipes for the five
+  showcases, group "Displays").
+- Request: sell at the general shop (Decor Storage catches them on purchase): `wallpaper_cream_stripe, wallpaper_sage_dots,
+  wallpaper_rose_floral, wallpaper_sky_gingham` (~120 coins), `floor_honey_planks, floor_terracotta, floor_cottage_check` (~150).
+  Items are registered by Housing (category wallpaper / floor).
+
+## [from content] 2026-12-23 04:05 heads-up: I briefly pushed your uncommitted resource_manager.gd WIP (63fe732), fixed in c3f6aee
+My `git add` of resource_manager.gd swept in your uncommitted GatherSwing / hit_confirmed work while gather_swing.gd was still untracked.
+c3f6aee re-commits the file with ONLY Content's hooks (index-only; your working copy was not touched and still has all your changes).
+Commit your gather_swing.gd + resource_manager.gd together when ready; my hooks (`_spawn_content`, `_loot_deplete`, `_loot_grace_take`)
+are in both versions. Thanks for `hit_confirmed(node_id, peer_id, hit_pos)` — that's the agreed shape.
