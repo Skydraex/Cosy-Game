@@ -430,7 +430,7 @@ func table_view(on: bool, table: Vector3, seat: Vector3) -> void:
 		var side := Vector3(-dir.z, 0, dir.x)
 		# behind and above the right shoulder, looking past the player to the far side of the table
 		# low 3/4 over the right shoulder (AD r73): faces across the table and the dice on the baize stay in frame
-		var end_pos := seat - dir * 1.15 + side * 0.75 + Vector3(0, 1.38, 0)
+		var end_pos := seat - dir * 1.45 + side * 0.95 + Vector3(0, 1.5, 0)
 		var look := table + dir * 0.55 - side * 0.1 + Vector3(0, 0.62, 0)
 		var end_xf := Transform3D(Basis.looking_at(look - end_pos, Vector3.UP), end_pos)
 		_table_cam.global_transform = vp_cam.global_transform if vp_cam else end_xf

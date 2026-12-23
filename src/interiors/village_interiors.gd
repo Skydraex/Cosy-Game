@@ -82,7 +82,7 @@ const SITES := {
 			{"m": "anvil", "room": "forge", "x": 1.55, "z": 1.0, "r": 20,
 				"station": {"label": "Make Tools at the Anvil", "panel": "crafting", "data": {"station": "workbench", "groups": ["Tools"], "title": "Anvil"}, "radius": 1.7, "focus": Vector3(0, 0.9, 0)}},
 			{"m": "quench_trough", "room": "forge", "x": 2.2, "z": -2.95, "fx": "steam"},
-			{"m": "bucket", "room": "forge", "x": 2.45, "z": 0.1}, {"m": "bucket_empty", "room": "forge", "x": 0.95, "z": -2.9, "r": 40},
+			{"m": "bucket", "room": "forge", "x": 2.85, "z": 1.15},   # out of the store arch (P47) {"m": "bucket_empty", "room": "forge", "x": 0.95, "z": -2.9, "r": 40},
 			{"m": "grindstone", "room": "forge", "x": -0.6, "z": -2.85, "r": 90},
 			{"m": "ingot_stack", "room": "forge", "x": 2.75, "z": 1.9, "r": 90},
 			{"m": "counter_smith", "room": "forge", "x": -2.45, "z": 1.7, "r": -90,
@@ -193,7 +193,7 @@ const SITES := {
 			{"k": "furn_chair", "room": "dining", "x": 1.9, "z": -2.6, "r": 0}, {"k": "furn_chair", "room": "dining", "x": 1.9, "z": -0.9, "r": 180},
 			{"m": "sideboard", "room": "dining", "wall": "E", "t": 0.0, "paint": Color("#f1e6d0")},
 			{"m": "rug_tavern", "room": "dining", "x": -1.5, "z": -1.8, "s": 0.8, "solid": false},
-			{"k": "furn_armchair", "room": "dining", "x": -2.6, "z": -1.3, "r": 110, "pal": CLOTH_PLUM},
+			{"k": "furn_armchair", "room": "dining", "x": -2.55, "z": -2.55, "r": 135, "pal": CLOTH_PLUM},   # clear of the hall arch (P47)
 			{"m": "lantern", "room": "dining", "x": 0.0, "z": 0.0, "y": 3.3, "light": 1.2},
 			{"k": "decor_frame_a", "room": "dining", "wall": "W", "t": 2.6}, {"k": "decor_plant", "room": "dining", "x": 3.0, "z": 3.0},
 			# --- kitchen
@@ -259,7 +259,7 @@ const SITES := {
 			{"m": "sack_pile", "room": "shop", "x": -2.7, "z": 1.35, "s": 0.7, "r": 90, "pal": WOOD_NATURAL},
 			{"m": "cask_stack", "room": "shop", "x": 2.85, "z": 1.3, "s": 0.7, "r": 90, "pal": WOOD_NATURAL},
 			{"m": "bucket_empty", "room": "shop", "x": 1.55, "z": -1.05, "s": 0.9}, {"m": "bucket", "room": "shop", "x": -0.95, "z": -1.0, "s": 0.8},
-			{"k": "decor_basket", "room": "shop", "x": -1.2, "z": 2.4}, {"k": "decor_plant", "room": "shop", "x": 0.95, "z": 3.0},
+			{"k": "decor_basket", "room": "shop", "x": -1.2, "z": 2.4}, {"k": "decor_plant", "room": "shop", "x": 1.7, "z": 3.0},   # out of the front walkway (P47)
 			{"m": "apron_peg", "room": "shop", "wall": "S", "t": -3.0},
 			{"m": "lantern", "room": "shop", "x": 0.0, "z": -2.3, "y": 3.3, "light": 0.9},
 			{"m": "lantern", "room": "shop", "x": -1.5, "z": 0.6, "y": 3.3, "light": 1.1},

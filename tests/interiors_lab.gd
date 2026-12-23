@@ -56,7 +56,7 @@ func _ready() -> void:
 	wr.add_child(me)
 	await get_tree().process_frame
 	await get_tree().process_frame
-	if only_sites == "": _logic()
+	if only_sites == "": await _logic()
 	if DisplayServer.get_name() != "headless" and OS.get_cmdline_user_args().has("--shots"):
 		await _shots()
 	if DisplayServer.get_name() != "headless" and OS.get_cmdline_user_args().has("--extras"):
@@ -117,6 +117,7 @@ func _env() -> void:
 
 # ------------------------------------------------------------------ logic
 func _logic() -> void:
+	for i in 3: await get_tree().physics_frame
 	var bs: Array = VillageInteriors.buildings
 	ok(bs.size() == 5, "five sites built (got %d)" % bs.size())
 	# no two buildings overlap (rooms + 0.6 m eave margin, world space)
@@ -189,8 +190,70 @@ func _logic() -> void:
 	me.global_position = Vector3(0, 0, 0)
 	mgr._process(0.1)
 	ok(mgr.current == null and not sm.inside, "leaving clears it")
+	await _logic_doors()
 	_logic_wear()
 	_logic_dice()
+
+# ------------------------------------------------------------------ P47: every doorway is walkable and clear
+## For each building: the front door, every archway open to the street and every archway between two rooms. A 1.86 m
+## player capsule (r 0.35) must sweep straight through from 1.6 m on one side to 1.8 m on the other, and no fixture
+## collider may sit in the walkway box (1.4 m wide, 1.8 m deep on each side of the opening), which also covers the
+## inward door swing.
+func _logic_doors() -> void:
+	var body := CharacterBody3D.new()
+	body.collision_mask = 1
+	body.collision_layer = 0
+	var cs := CollisionShape3D.new()
+	var cap := CapsuleShape3D.new()
+	cap.radius = 0.35
+	cap.height = 1.86
+	cs.shape = cap
+	cs.position.y = 0.93
+	body.add_child(cs)
+	wr.add_child(body)
+	await get_tree().physics_frame
+	var space := body.get_world_3d().direct_space_state
+	for b in VillageInteriors.buildings:
+		if b.locked: continue
+		var id: String = b.site_id
+		var passages: Array = []    # [label, a (local), b (local)] across the opening, both on the floor
+		passages.append(["front door", Vector3(0, 0, 1.6), Vector3(0, 0, -1.8)])
+		for a in b._open_arches:
+			var m: Vector3 = a[0]
+			var o: Vector3 = a[1]
+			passages.append(["street arch", m + o * 1.6, m - o * 1.8])
+		for k in b.house.get("doors", []):
+			var parts := String(k).split(",")
+			var mid: Vector3 = b.origin() + Vector3(float(parts[0]) * 0.5 * HouseKit.U, 0, float(parts[1]) * 0.5 * HouseKit.U)
+			for axis in [Vector3(1, 0, 0), Vector3(0, 0, 1)]:
+				var pa: Vector3 = mid + axis * 1.4
+				var pb: Vector3 = mid - axis * 1.4
+				if b.contains(b.to_global(pa + Vector3(0, 0.3, 0))) and b.contains(b.to_global(pb + Vector3(0, 0.3, 0))):
+					passages.append(["arch " + String(k), pa, pb])
+		for pz in passages:
+			var la: Vector3 = pz[1]
+			var lb: Vector3 = pz[2]
+			var y := HouseKit.FLOOR_Y + 0.06
+			var wa: Vector3 = b.to_global(Vector3(la.x, y, la.z))
+			var wb: Vector3 = b.to_global(Vector3(lb.x, y, lb.z))
+			body.global_position = wa
+			var hit: bool = body.test_move(body.global_transform, wb - wa)
+			ok(not hit, "%s %s: the player capsule walks straight through" % [id, pz[0]])
+			# fixture footprints in the walkway / door swing
+			var dir: Vector3 = wb - wa
+			dir.y = 0
+			var mid_w: Vector3 = (wa + wb) * 0.5
+			var q := PhysicsShapeQueryParameters3D.new()
+			var box := BoxShape3D.new()
+			box.size = Vector3(1.4, 1.6, dir.length())
+			q.shape = box
+			q.transform = Transform3D(Basis.looking_at(dir.normalized(), Vector3.UP), mid_w + Vector3(0, 0.95, 0))
+			q.collision_mask = 1
+			var blockers: Array = []
+			for r in space.intersect_shape(q, 16):
+				if r.collider in b._extra_bodies: blockers.append(String((r.collider as Node).get_parent().name))
+			ok(blockers.is_empty(), "%s %s: walkway and door swing clear of props %s" % [id, pz[0], blockers])
+	body.queue_free()
 
 func _in_collider(b: Node3D, p: Vector3) -> bool:
 	for body in b._extra_bodies:
@@ -476,10 +539,10 @@ func _extras() -> void:
 	pp.queue_free()
 
 func _settle(secs: float) -> void:
-	var n := int(secs / 0.05)
+	var n := mini(int(secs / 0.05), 10)     # few real frames: software rendering on the shared box is very slow
 	var t0 := Time.get_ticks_msec()
 	for i in n:
-		mgr._process(0.05)
+		mgr._process(secs / float(n))
 		await get_tree().process_frame
 	print("[interiors] settle %.1fs took %d ms" % [secs, Time.get_ticks_msec() - t0])
 

@@ -20,7 +20,7 @@ static func dock_bottom(p: UiPanel, height: float) -> void:
 	c.offset_bottom = -18.0
 	for ch in p.get_children():
 		if ch is ColorRect: (ch as ColorRect).color = Color(0, 0, 0, 0)    # no dim, and clicks outside do nothing
-	p.win.add_theme_stylebox_override("panel", felt_box())
+	p.win.card.add_theme_stylebox_override("panel", felt_box())   # UiWindow draws its background on .card
 
 ## Re-dock as a side card on the right (AD r73): the table, the dice on the baize and the other players stay in view.
 static func dock_side(p: UiPanel, width: float) -> void:
@@ -32,7 +32,7 @@ static func dock_side(p: UiPanel, width: float) -> void:
 	c.offset_bottom = -22.0
 	for ch in p.get_children():
 		if ch is ColorRect: (ch as ColorRect).color = Color(0, 0, 0, 0)
-	p.win.add_theme_stylebox_override("panel", felt_box())
+	p.win.card.add_theme_stylebox_override("panel", felt_box())   # UiWindow draws its background on .card
 
 ## Round portrait medallion: the villager's portrait colour with their initial (the player gets a lantern).
 static func draw_medallion(ci: CanvasItem, c: Vector2, r: float, col: Color, initial: String, active: bool) -> void:

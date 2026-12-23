@@ -1,7 +1,10 @@
 class_name NpcBubble
 extends Node3D
 ## A cosy speech bubble floating above a villager: cream rounded panel with a little tail, ink text,
-## pops in with a squash-and-stretch, fades with distance. Billboarded; occluded by buildings.
+## pops in with a squash-and-stretch, fades with distance. Billboarded.
+## P46 (always readable): drawn on top with no depth test, so ceilings and walls never cut it; indoors it stays under the
+## ceiling, or sits beside the head when the gap is too small; it is clamped inside the screen; it only fades when the
+## villager themself is hidden from the camera (a ray test), not because a faded wall or the ceiling is in the way.
 
 const PIXEL := 0.0042
 const FONT_SIZE := 30
@@ -12,7 +15,7 @@ const VISIBLE_DIST := 22.0
 
 const BUBBLE_SHADER := """
 shader_type spatial;
-render_mode unshaded, cull_disabled, depth_draw_never, shadows_disabled;
+render_mode unshaded, cull_disabled, depth_draw_never, depth_test_disabled, shadows_disabled;
 uniform vec2 size_px = vec2(200.0, 80.0);   // panel size (without tail)
 uniform float tail_px = 16.0;
 uniform vec4 fill : source_color = vec4(1.0, 0.97, 0.91, 1.0);
@@ -86,7 +89,7 @@ func _init() -> void:
 	_label.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_label.alpha_cut = Label3D.ALPHA_CUT_DISABLED
 	_label.double_sided = true
-	_label.no_depth_test = false
+	_label.no_depth_test = true
 	add_child(_label)
 	visible = false
 
@@ -134,7 +137,8 @@ func _process(delta: float) -> void:
 		var d := cam.global_position.distance_to(global_position)
 		dist_f = 1.0 - smoothstep(VISIBLE_DIST - 6.0, VISIBLE_DIST, d)
 	_alpha = move_toward(_alpha, _target_alpha, delta * 5.0)
-	var a := _alpha * dist_f
+	_place(cam, delta)
+	var a := _alpha * dist_f * _seen
 	_mat.set_shader_parameter("alpha", a)
 	_label.modulate.a = a
 	# pop: overshooting scale ease (Disney-ish squash and stretch)
@@ -151,3 +155,84 @@ static func _elastic(t: float) -> float:
 	if t <= 0.0: return 0.0
 	if t >= 1.0: return 1.0
 	return pow(2.0, -9.0 * t) * sin((t * 10.0 - 0.75) * TAU / 3.0) + 1.0
+
+# ------------------------------------------------------------------ P46: placement, screen clamp, visibility
+const CEIL_ABOVE_FLOOR := 3.35     # kit ceiling height above the room floor (houses and village buildings)
+const SCREEN_MARGIN := 14.0
+var _seen := 1.0                   # 0 when the villager is hidden from the camera
+var _seen_target := 1.0
+var _ray_cd := 0.0
+
+## Ceiling height (world y) over `p` when it is inside a building, else INF.
+func _ceiling_at(p: Vector3) -> float:
+	# kit buildings put the ceiling CEIL_ABOVE_FLOOR above their ground origin
+	if ResourceLoader.exists("res://src/interiors/village_interiors.gd"):
+		var b: Node3D = VillageInteriors.building_at(p, 0.2)
+		if b: return b.global_position.y + CEIL_ABOVE_FLOOR
+	var h := get_tree().get_first_node_in_group("housing") if is_inside_tree() else null
+	if h and h.has_method("is_inside") and h.is_inside(p):
+		var fy: float = h.floor_height(p) if h.has_method("floor_height") else HouseKit.FLOOR_Y
+		return fy - HouseKit.FLOOR_Y + CEIL_ABOVE_FLOOR
+	return INF
+
+func _place(cam: Camera3D, delta: float) -> void:
+	var base := global_position          # tail tip, set by the villager above its head
+	var w := _size_world.x * scale.x
+	var h := _size_world.y * scale.y
+	var right := Vector3.RIGHT
+	var up := Vector3.UP
+	if cam:
+		right = cam.global_transform.basis.x.normalized()
+		up = cam.global_transform.basis.y.normalized()
+	# indoors: keep the whole bubble under the ceiling; if it cannot fit above the head, move it beside the head
+	var off := Vector3.ZERO
+	var ceil_y := _ceiling_at(base - Vector3(0, 0.4, 0))
+	if ceil_y < INF:
+		var room := ceil_y - 0.1 - (base.y + h)
+		if room < 0.0:
+			var lowest := base.y - 0.55              # roughly the top of the head
+			var drop := minf(-room, base.y - lowest)
+			off.y -= drop
+			if -room > drop + 0.01:                  # still too tall: sit beside the head instead
+				off += right * (w * 0.5 + 0.3)
+				off.y -= minf(-room - drop, 0.5)
+	# keep it on screen
+	if cam and cam.is_inside_tree():
+		var vp := get_viewport().get_visible_rect().size
+		var p0 := base + off
+		if not cam.is_position_behind(p0):
+			var d := maxf(cam.global_position.distance_to(p0), 0.5)
+			var wpp := 2.0 * d * tan(deg_to_rad(cam.fov) * 0.5) / maxf(vp.y, 1.0)   # metres per pixel at that depth
+			var l := cam.unproject_position(p0 - right * w * 0.5)
+			var r := cam.unproject_position(p0 + right * w * 0.5)
+			var t := cam.unproject_position(p0 + up * h)
+			var dx := 0.0
+			var dy := 0.0
+			if l.x < SCREEN_MARGIN: dx = SCREEN_MARGIN - l.x
+			elif r.x > vp.x - SCREEN_MARGIN: dx = (vp.x - SCREEN_MARGIN) - r.x
+			if t.y < SCREEN_MARGIN: dy = t.y - SCREEN_MARGIN       # positive = move down on screen
+			off += right * dx * wpp - up * dy * wpp
+	_panel.global_position = base + off + up * (_size_world.y * 0.5 * scale.y)
+	_label.global_position = base + off + up * ((TAIL + (_size_world.y / PIXEL - TAIL) * 0.5) * PIXEL * scale.y)
+	# visibility: a ray from the camera to the head; walls of the room the camera is in do not count
+	_ray_cd -= delta
+	if _ray_cd <= 0.0 and cam:
+		_ray_cd = 0.2
+		_seen_target = 1.0 if _villager_visible(cam, base - Vector3(0, 0.5, 0)) else 0.0
+	_seen = move_toward(_seen, _seen_target, delta * 4.0)
+
+func _villager_visible(cam: Camera3D, head: Vector3) -> bool:
+	if ResourceLoader.exists("res://src/interiors/village_interiors.gd"):
+		var bh: Node3D = VillageInteriors.building_at(head, 0.3)
+		if bh and bh.get("inside"): return true            # we are in the same building: its walls are cut away
+	var hs := get_tree().get_first_node_in_group("housing")
+	if hs and hs.has_method("is_inside") and hs.is_inside(head):
+		var me := get_tree().get_first_node_in_group("local_player") as Node3D
+		if me and hs.is_inside(me.global_position): return true
+	var space := get_world_3d().direct_space_state
+	var from := cam.global_position
+	var to := head + (from - head).normalized() * 0.45       # stop short of the villager's own body
+	var q := PhysicsRayQueryParameters3D.create(from, to, 1)
+	var parent := get_parent()
+	if parent is CollisionObject3D: q.exclude = [(parent as CollisionObject3D).get_rid()]
+	return space.intersect_ray(q).is_empty()
