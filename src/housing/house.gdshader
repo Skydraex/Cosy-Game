@@ -29,6 +29,7 @@ uniform bool glass_inside = false;                       // room side of a windo
 uniform float night = 0.0;
 uniform vec3 glow_color : source_color = vec3(1.0, 0.72, 0.38);
 group_uniforms;
+instance uniform float lamps_on = 1.0;                   // P71: outside panes glow only while a lamp in that house is lit (HouseView.set_windows_lit)
 
 varying vec3 v_obj;
 varying vec4 v_col;
@@ -102,7 +103,7 @@ void fragment() {
 	} else if (is_glass) {
 		float fres = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 2.0);
 		ALBEDO = mix(c * 0.55 + vec3(0.2, 0.25, 0.3) * fres, c * 0.15, night);
-		EMISSION = glow_color * night * (1.6 + 0.25 * sin(TIME * 2.3 + ld_wpos.x * 1.3 + ld_wpos.z));
+		EMISSION = glow_color * night * lamps_on * (1.6 + 0.25 * sin(TIME * 2.3 + ld_wpos.x * 1.3 + ld_wpos.z));
 		ROUGHNESS = 0.12;
 		SPECULAR = 0.6;
 	} else {

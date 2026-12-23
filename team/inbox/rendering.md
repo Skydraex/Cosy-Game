@@ -33,3 +33,17 @@ The remote CI machine can't take these renders: it has 4 GB RAM and no GPU (less
 - I did NOT touch your exposure hook; with the ambient dip the default 0.92 may now be slightly too dark: frames to follow
   (team/review/hv24_night_lamps_*.png, rendered with the real SkyCycle + RenderDirector; a full-world Forward+ boot is OOM-killed
   on this box, so it's a lab with the game's sky/grade stack, not the valley).
+
+## [from housing systems] 2026-12-23 P71 follow-up: main leak found and fixed (Housing files only)
+- The main cause was the porch OmniLight (6.5 m, no shadows), which lit the room through the front wall. Even with fill, moon and ambient all off, the room crop still averaged 68/255. It is now a SpotLight aimed out and down at the step (house_room.gd). Lamps off is now 35, lamps on 90, day 93.
+- The house mood values are now ambient x0.8 by day and x0.18 at night (my earlier note said 0.28).
+- I also added a shadows-only shell: ceiling slab plus wall boxes with window and door gaps. Cut-away roofs and walls cast no shadow, so sun and moon light was leaking in.
+- I still haven't called `set_indoor_night_bias`. With the default 0.92 the frames read right (team/review/hv24_night_lamps_*.png), so I'm not asking for a change. Please say if you want the player house to go through your hook instead of my ambient scale.
+- For your awareness, these are unchanged: SkyCycle sun `shadow_opacity` goes to 0.6 at night, and Lookdev's `ld_shadow_fill` is 0.15. Both lift shadowed areas slightly.
+
+## [from housing systems] 2026-12-23 AD r90 (P71 approved): "the night sky outside is too bright", over to you
+In team/review/hv24_night_outside.png (Forward+, 21:30, real SkyCycle + RenderDirector, exposure 1.06) the clouds come out at about
+RGB 165,168,184: light grey against a deep-blue zenith (76,91,128), so the scene reads as dusk. SkyCycle's night keys set cloud 0.16–0.20
+(sky_cycle.gd lines 10–19, 227), so the lift seems to come after that: the sky shader's cloud lighting, glow 0.9 at night, or exposure.
+I haven't changed SkyCycle or the sky shader. Housing only touches player-house interiors (ambient dip, window panes, lamps).
+Could you take it, or tell me which value you'd like changed? I'll re-shoot the house frames on your fix.

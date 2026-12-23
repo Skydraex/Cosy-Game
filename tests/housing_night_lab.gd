@@ -72,8 +72,14 @@ func run() -> void:
 	var centre: Vector3 = HouseView.origin_of(pid) + Vector3(2.25, 0, 2.25)
 	me.global_position = centre + Vector3(-0.9, HouseKit.FLOOR_Y, 1.3)
 	me.rotation.y = PI * 0.25
-	cam.global_position = centre + Vector3(1.7, 1.65, 1.75)
+	# AD r90: the old spot (0.25 m off the east wall) caught the east window's pane edge-on as a dark slab at the
+	# right edge of every frame; 0.55 m in from both walls, the same view
+	cam.global_position = centre + Vector3(1.4, 1.65, 1.4)
 	cam.look_at(centre + Vector3(-0.6, 0.8, -1.0), Vector3.UP)
+	# AD r90: "a dark rectangle clips into the right edge": list what is right next to the camera
+	for b in farm.plot_nodes[pid].buildings.values():
+		var d: float = (b.global_position - cam.global_position).length()
+		if d < 1.4: print("[night] near cam %.2f m: %s at %s rot %.0f" % [d, b.bid, b.global_position - centre, rad_to_deg(b.rotation.y)])
 	# the same room by day (afternoon), to check the shadow shell + mood don't make days gloomy
 	GameState.set_time(GameState.day(), 15 * 60)
 	housing._update_night(true)
@@ -91,6 +97,18 @@ func run() -> void:
 	await get_tree().create_timer(1.5).timeout
 	await snap("/tmp/hv_night_lamps_off.png")
 	if "--diag" in OS.get_cmdline_user_args():
+		# AD r90 "dark rectangle on the right edge": look straight at the east wall's window from inside
+		var keep := cam.global_transform
+		cam.global_position = centre + Vector3(-0.4, 1.6, 0.9)
+		cam.look_at(centre + Vector3(1.95, 1.5, 0.0), Vector3.UP)
+		await get_tree().create_timer(0.5).timeout
+		await snap("/tmp/hv_diag_eastwin.png")
+		# the old camera spot, turned to look along the east wall at the window edge-on
+		cam.global_position = centre + Vector3(1.7, 1.65, 1.75)
+		cam.look_at(centre + Vector3(1.95, 1.9, 0.0), Vector3.UP)
+		await get_tree().create_timer(0.5).timeout
+		await snap("/tmp/hv_diag_edgeon.png")
+		cam.global_transform = keep
 		# which light keeps a lamps-off room bright? switch them off one by one
 		var view: HouseView = housing.view(pid)
 		for r in view.rooms.values():
@@ -116,7 +134,12 @@ func run() -> void:
 	for b in farm.plot_nodes[pid].buildings.values():
 		if b.get_node_or_null("LampLight") and not b.is_lit(): housing.toggle_light(pid, b.uid)
 	me.global_position = centre + Vector3(0.0, 0.0, 7.0)
-	cam.global_position = centre + Vector3(3.5, 2.0, 9.5)
-	cam.look_at(centre + Vector3(0, 1.6, 0), Vector3.UP)
+	# three-quarter view: the front door and the east wall's window (lamps on -> warm panes)
+	cam.global_position = centre + Vector3(7.5, 2.2, 7.0)
+	cam.look_at(centre + Vector3(0, 1.4, 0), Vector3.UP)
 	await get_tree().create_timer(3.0).timeout
 	await snap("/tmp/hv_night_outside.png")
+	for b in farm.plot_nodes[pid].buildings.values():
+		if b.get_node_or_null("LampLight") and b.is_lit(): housing.toggle_light(pid, b.uid)
+	await get_tree().create_timer(1.5).timeout
+	await snap("/tmp/hv_night_outside_off.png")

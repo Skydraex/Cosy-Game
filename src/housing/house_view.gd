@@ -47,6 +47,8 @@ func rebuild(h: Dictionary, anim_rid := "") -> void:
 	rooms.clear()
 	_fade.clear()
 	_geo_cache.clear()
+	_glass_geoms = []
+	_windows_lit = -1.0
 	if house.is_empty(): return
 	var c: Dictionary = ctx()
 	for rid in house.get("rooms", {}):
@@ -60,6 +62,33 @@ func rebuild(h: Dictionary, anim_rid := "") -> void:
 func set_night(v: float) -> void:
 	for r in rooms.values():
 		r.set_night(v)
+
+var _glass_geoms: Array = []
+var _windows_lit := -1.0
+
+func _under_porch_light(n: Node) -> bool:
+	while n and n != self:
+		if n.name == &"PorchLight": return true
+		n = n.get_parent()
+	return false
+
+## P71: the outside window panes glow warm at night only while a lamp in this house is lit (instance uniform
+## `lamps_on` of house.gdshader, so the shared glass material stays shared). Cheap to call every second.
+func set_windows_lit(v: float) -> void:
+	if is_equal_approx(v, _windows_lit) and _glass_geoms.all(func(g): return is_instance_valid(g)): return
+	if _glass_geoms.is_empty() or not _glass_geoms.all(func(g): return is_instance_valid(g)):
+		_glass_geoms = []
+		var glass: Material = HouseKit.mat_glass
+		for mi in find_children("*", "MeshInstance3D", true, false):
+			var m := mi as MeshInstance3D
+			if m.mesh == null or _under_porch_light(m): continue   # the porch lantern stays lit
+			for s in m.mesh.get_surface_count():
+				if m.get_surface_override_material(s) == glass or m.mesh.surface_get_material(s) == glass:
+					_glass_geoms.append(m)
+					break
+	_windows_lit = v
+	for g in _glass_geoms:
+		(g as GeometryInstance3D).set_instance_shader_parameter("lamps_on", v)
 
 func contains(pos: Vector3, grow := 0.0) -> bool:
 	for r in rooms.values():

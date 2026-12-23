@@ -386,6 +386,7 @@ func _apply_light(pid: int, uid: String, on: bool) -> void:
 	if n and n.has_method("set_lit"):
 		n.set_lit(on)
 		HouseFx.sound("ui_click", n.global_position)
+	_refresh_windows(pid)
 
 # ================================================================= SPEC v24: showcases (aquarium, bug house)
 ## Species a showcase shows (building data "tank"), in order.
@@ -1049,3 +1050,20 @@ func _update_night(_force: bool) -> void:
 	HouseKit.set_night(n)
 	for v in views.values():
 		v.set_night(n)
+	for pid in views:
+		_refresh_windows(int(pid))
+
+## P71 (AD r90): a house's outside window panes glow warm only while one of its indoor lamps is switched on.
+func _refresh_windows(pid: int) -> void:
+	var v: HouseView = views.get(pid, null)
+	var f: Node = farm()
+	if v == null or f == null or not ("plot_nodes" in f) or pid < 0 or pid >= f.plot_nodes.size(): return
+	var pn = f.plot_nodes[pid]
+	if pn == null: return
+	var lit := 0.0
+	for b in pn.buildings.values():
+		if is_instance_valid(b) and b.get_node_or_null("LampLight") and b.has_method("is_lit") and b.is_lit() \
+				and v.contains(b.global_position, 0.05):
+			lit = 1.0
+			break
+	v.set_windows_lit(lit)

@@ -197,7 +197,32 @@ static func furniture(name_or_path: String, paint := Color(0.243, 0.494, 0.525),
 	var n := piece(name_or_path if name_or_path.begins_with(KIT_DIRS[1]) else name_or_path.get_file().get_basename())
 	if n:
 		set_tints(n, paint, plaster)
+		if not _is_light_piece(name_or_path):
+			_prop_glass(n)
 	return n
+
+## AD r90: hs_glass is the window pane material and glows warm at night (lit-window look). On furniture (the
+## dresser mirror, cabinet doors, showcase fronts) that read as a lamp in a dark room, so non-light furniture
+## gets a plain glass that never glows. Lamps, lanterns and candles keep the glowing glass (FarmBuilding._show_glow).
+static var mat_glass_prop: ShaderMaterial = null
+
+static func _is_light_piece(name: String) -> bool:
+	var f := name.get_file().to_lower()
+	for k in ["lamp", "lantern", "candle", "sconce", "chandelier", "light"]:
+		if k in f: return true
+	return false
+
+static func _prop_glass(n: Node) -> void:
+	if mat_glass_prop == null:
+		mat_glass_prop = ShaderMaterial.new()
+		mat_glass_prop.shader = _shader
+		mat_glass_prop.set_shader_parameter("is_glass", true)   # "night" stays 0: reflective glass, no glow
+	for g in geoms(n):
+		var mi := g as MeshInstance3D
+		if mi == null or mi.mesh == null: continue
+		for s in mi.mesh.get_surface_count():
+			if mi.mesh.surface_get_material(s) == mat_glass:
+				mi.mesh.surface_set_material(s, mat_glass_prop)
 
 ## Folders whose GLBs use the kit's hs_* materials (housing kit + the Interiors team's fixtures).
 const KIT_DIRS := ["res://assets/custom/housing/", "res://assets/custom/interiors/"]

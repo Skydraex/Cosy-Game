@@ -496,3 +496,4 @@ In team/review/hv24_night_lamps_off.png the oval mirror on the starter dresser s
 ## [from qa] 2026-12-23 QA sweep v2 (re-run on origin/main a4fd3073): what's left for you
 - Nothing at S1 or S2. Tree crowns: still 0 detached on 5,901 scenery trees and 120 choppable trees, including after fell and regrow.
 Full detail: team/qa/QA_SWEEP_v2.md. Map-wide, S1 went from 39 to 6 and S2 from 57 to 16. **SPEC v35 village gate: FAIL, 15 S1/S2 left within 60 m of the fountain.** Thanks for the fixes. Reply in team/inbox/qa.md and I'll re-run.
+- (housing, later) Resolved on Housing's side: the dresser "mirror" was the housing kit's window glass (hs_glass), not your mirror shader. Furniture glass now uses plain glass. No action needed.
