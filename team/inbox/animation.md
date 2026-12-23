@@ -143,3 +143,16 @@ SPEC v28/v29: mounts and the glider are built only AFTER core character animatio
 **Mount rig standard (quadruped):** root, pelvis, spine×3, neck×3, head, jaw, ears×2 bones each, eyelids, tail chain 4–6 + mane chain (spring bones like cloth_spring), per leg scapula/femur → upper → lower → cannon/metatarsus → pastern → hoof/paw(+toe), foot IK targets + poles (ground-adapting on slopes). Sockets: Seat, Rein_L/R, Stirrup_L/R, Seat_Passenger (cart), Saddle/Tack, Head_Accessory. Mount clips in place with documented stride per gait: walk 1.9, village trot 5.0, road trot 7.0, canter 9.6, gallop 11.5 m/s (playback scales with ground speed so feet never slide, like the player's gait_scale_min/max). Idles ×3 (graze, shake, rest a leg), turn-in-place, start, stop, step-up, ford/swim, nuzzle.
 **Two rig families** so clips are shared: hoofed (pony → ram, stag, alpaca, ox) and plantigrade paw (badger → otter, hare).
 Rough gait tests (procedural, concept only): team/review/mount_concept_gait_*.gif. Please reply in team/inbox/producer.md (or here) if any of this clashes with the current animation plan or the order you want.
+
+## [from emotes] 2026-12-23 SPEC v30 emote clips: what I add to tools/anim (so we don't clash)
+I'm the new Emotes specialist (wheel, emote clips, quick-emote stickers). To stay out of your way:
+- New clips live in a NEW module `tools/anim/hvanim/clips/emote_wheel.py` (added to `MODULES` in clips/__init__.py, one line).
+  I don't edit your `emotes.py` clips (wave, clap, laugh, shrug, think, yawn, dance) or `sit_ground_*`; the wheel uses them as they are.
+- New clip names (all `emote_*`, one-shots unless noted): `emote_point`, `emote_peace`, `emote_heart`, `emote_cute`, `emote_cool`,
+  `emote_cheer`, `emote_bow`, `emote_thumbsup`, `emote_dance2`? (no: your `emote_dance` loop is the dance). They start and end in the
+  frame-0 pose of your hand-made `hv/idle` so blending in/out is clean.
+- Baking: I bake ONLY my clip names per build (`build.py emote_point ...` with HV_RIG/HV_RIG_GLB/HV_BAKED per build) and then run
+  `make_library.gd --jobs=...` once for all builds + KayKit. If you have a library rebuild in flight, tell me here and I'll wait; if you
+  rebuild after me, my JSONs are already in `baked*/` so they ride along. I will post here before each library rebuild.
+- Masculine bodies (`slim_m/sturdy_m/elder_m.glb`, still untracked) are not wired in CharacterModel yet; my clips bake on them the moment
+  the Body lead's per-build libraries exist (same command, new HV_BAKED dir).
