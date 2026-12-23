@@ -144,6 +144,64 @@
   "normal_scale": 0.6
  },
  "parts": {
+  "acc/satchel": {
+   "label": "Forager's Satchel",
+   "v": 3,
+   "builds": [
+    "child",
+    "elder",
+    "slim",
+    "soft",
+    "sturdy"
+   ],
+   "mask": {},
+   "hides": [],
+   "replaces": [],
+   "fabric": {
+    "primary": "leather",
+    "secondary": "leather"
+   },
+   "colours": {
+    "primary": "Bag",
+    "secondary": "Flap"
+   },
+   "tris": {
+    "child": 4360,
+    "elder": 4400,
+    "slim": 4394,
+    "soft": 4400,
+    "sturdy": 4408
+   }
+  },
+  "acc/scarf": {
+   "label": "Knitted Scarf",
+   "v": 3,
+   "builds": [
+    "child",
+    "elder",
+    "slim",
+    "soft",
+    "sturdy"
+   ],
+   "mask": {},
+   "hides": [],
+   "replaces": [],
+   "fabric": {
+    "primary": "fabric_knit",
+    "secondary": "fabric_knit"
+   },
+   "colours": {
+    "primary": "Scarf",
+    "secondary": "Stripes"
+   },
+   "tris": {
+    "child": 3720,
+    "elder": 3720,
+    "slim": 3720,
+    "soft": 3720,
+    "sturdy": 3720
+   }
+  },
   "bottom/bloomers": {
    "label": "Puffy Pantaloons",
    "v": 3,
@@ -1803,11 +1861,63 @@
     "secondary": "Shirt"
    },
    "tris": {
-    "child": 23196,
-    "elder": 22996,
-    "slim": 22514,
-    "soft": 22730,
-    "sturdy": 23198
+    "child": 22672,
+    "elder": 22588,
+    "slim": 22240,
+    "soft": 22368,
+    "sturdy": 22928
+   },
+   "cover": {
+    "child": [
+     [
+      [
+       0,
+       -1,
+       0,
+       0.7258934864686029
+      ]
+     ]
+    ],
+    "elder": [
+     [
+      [
+       0,
+       -1,
+       0,
+       0.957206607802731
+      ]
+     ]
+    ],
+    "slim": [
+     [
+      [
+       0,
+       -1,
+       0,
+       1.0326372886653326
+      ]
+     ]
+    ],
+    "soft": [
+     [
+      [
+       0,
+       -1,
+       0,
+       0.9908469516919918
+      ]
+     ]
+    ],
+    "sturdy": [
+     [
+      [
+       0,
+       -1,
+       0,
+       1.0504373264149427
+      ]
+     ]
+    ]
    }
   },
   "top/overalls": {
@@ -3427,7 +3537,11 @@
    "label": "Round Glasses",
    "v": 2,
    "builds": [
-    "slim"
+    "slim",
+    "sturdy",
+    "soft",
+    "elder",
+    "child"
    ],
    "mask": {},
    "replaces": [],
@@ -3435,36 +3549,6 @@
    "fabric": {},
    "colours": {
     "primary": "Frames"
-   }
-  },
-  "acc/satchel": {
-   "label": "Forager's Satchel",
-   "v": 2,
-   "builds": [
-    "slim"
-   ],
-   "mask": {},
-   "replaces": [],
-   "hides": [],
-   "fabric": {},
-   "colours": {
-    "primary": "Bag",
-    "secondary": "Flap"
-   }
-  },
-  "acc/scarf": {
-   "label": "Knitted Scarf",
-   "v": 2,
-   "builds": [
-    "slim"
-   ],
-   "mask": {},
-   "replaces": [],
-   "hides": [],
-   "fabric": {},
-   "colours": {
-    "primary": "Scarf",
-    "secondary": "Stripes"
    }
   }
  }

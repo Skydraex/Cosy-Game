@@ -154,6 +154,11 @@ func _run() -> void:
 	for c in opts.categories:
 		if String(c.id) in ["top", "legs", "shoes", "hat", "acc"]:
 			print("WARDROBE offered ", c.id, ": ", (c.options as Array).map(func(o): return o.id))
+	if args.has("combos"):
+		await _combos(String(args.combos))
+		print("WARDROBE ok" if fails == 0 else "WARDROBE FAIL (%d)" % fails)
+		get_tree().quit(0 if fails == 0 else 1)
+		return
 	if args.has("regrow"):
 		var d0 := CharacterModel.default_appearance()
 		print("WARDROBE creator default: acc=%s hat=%s" % [d0.get("acc"), d0.get("hat")])
@@ -308,4 +313,36 @@ func _regrow() -> void:
 			print("WARDROBE sway %s: %s, max swing %.1f deg" % [tag, "cloth spring on" if m.skeleton.get_node_or_null("ClothSpring") else "no spring", sw])
 			m.queue_free()
 			await get_tree().process_frame
+
+
+## Owner P34: the worst creator combinations from tools/charart/wardrobe_sweep.py (JSON list of looks with a "tag").
+## Per look: idle front, mid-run front, mid-run behind, tool swing front.
+func _combos(path: String) -> void:
+	var fa := FileAccess.open(path, FileAccess.READ)
+	var list = JSON.parse_string(fa.get_as_text()) if fa else []
+	for look in list:
+		var a: Dictionary = (look as Dictionary).duplicate()
+		var tag := String(a.get("tag", "combo"))
+		a.erase("tag")
+		var m := _look(a)
+		_report(tag, m)
+		m.play_locomotion()
+		m.set_locomotion(0.0)
+		await _wait(0.45)
+		await _snap(tag + "_idle", m, false)
+		m.set_locomotion(2.0)
+		await _wait(0.72)
+		await _snap(tag + "_run", m, false)
+		await _wait(0.2)
+		await _snap(tag + "_run_back", m, true)
+		m.set_locomotion(0.0)
+		await _wait(0.3)
+		for clip in ["hv/axe_chop_2h", "hv/axe_chop_1h", "1H_Melee_Attack_Chop"]:
+			if CharacterModel.has_animation(clip):
+				m.play(clip, false)
+				break
+		await _wait(0.42)
+		await _snap(tag + "_swing", m, false)
+		m.queue_free()
+		await get_tree().process_frame
 

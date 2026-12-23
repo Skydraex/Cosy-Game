@@ -1,0 +1,10 @@
+[
+ {"tag": "a_slim_cloak_twirl", "body": "slim", "top": "ca_hooded_cloak", "legs": "ca_skirt", "top_color": "#7a5596", "top_color2": "#f2e6c8", "legs_color": "#a83a32"},
+ {"tag": "b_sturdy_cloak_maxi", "body": "sturdy", "top": "ca_hooded_cloak", "legs": "ca_long_skirt", "top_color": "#2f5e3a", "top_color2": "#f2e6c8", "legs_color": "#6b4632"},
+ {"tag": "c_sturdy_blouse_twirl", "body": "sturdy", "top": "ca_blouse", "legs": "ca_skirt", "top_color": "#c8b4ec", "legs_color": "#5f3c7a"},
+ {"tag": "d_slim_sweater_satchel", "body": "slim", "top": "ca_sweater", "legs": "ca_trousers", "acc": "ca_satchel", "top_color": "#2f4170"},
+ {"tag": "e_slim_vest_satchel", "body": "slim", "top": "ca_vest_shirt", "legs": "ca_work_trousers", "acc": "ca_satchel", "top_color": "#6b4632"},
+ {"tag": "f_elder_raincoat_scarf", "body": "elder", "top": "ca_raincoat", "legs": "ca_trousers", "acc": "ca_scarf", "top_color": "#cfa53f", "acc_color": "#a83a32"},
+ {"tag": "g_sturdy_tee_maxi", "body": "sturdy", "top": "ca_tshirt", "legs": "ca_long_skirt", "acc": "ca_satchel", "top_color": "#e07a8a", "legs_color": "#2f4170"},
+ {"tag": "h_slim_cloak_glasses", "body": "slim", "top": "ca_hooded_cloak", "legs": "ca_trousers", "acc": "ca_glasses", "top_color": "#7a5596", "top_color2": "#f2e6c8"}
+]

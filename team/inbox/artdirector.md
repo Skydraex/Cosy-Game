@@ -944,3 +944,16 @@ Three causes, all fixed for every child style:
 - the hat version's press pulled the fringe back onto the forehead, opening gaps between pieces; the forehead fringe now keeps 40 % of
   its stand-off under a hat, and clearance is re-checked after the press.
 New Blender checks used for this: skin pixels enclosed by hair from 6 view angles = 0, and hair above the hat brim but outside the hat = 0.
+
+## [review request] Wardrobe P34 — creator clipping sweep, accessories, slimmer capelet (from wardrobe, 2026-12-23)
+**Sheet: `team/review/wardrobe_5_p34.png`** (Godot Forward+). New tool `tools/charart/wardrobe_sweep.py` runs every top x bottom (x satchel /
+scarf) on slim, sturdy, elder in idle / walk / run / swing and ranks clipping. Worst by far was the hooded cloak over the twirl and maxi skirts (the
+skirt came out through the back of the cape: up to ~250 sample points); rows 1–2 show those before and after. Next were skirts showing through
+top hems when the spine twists. Changes:
+- Cape clears every skirt (+3.5 cm) and lifts clear of a back kick; tops hide the bottom's cloth above the hips (like the body mask).
+- **Capelet** hugs the shoulders (2.3 cm off the body instead of 3 + 2 cm over the shoulder caps): no more big rounded shoulders.
+- **Satchel** rebuilt: the strap is laid on the outside of every top of that build (sweater, raincoat, cloak...), across chest and back,
+  never over the arm; the bag sits at the hip on the hips bone (no swinging with the leg). **Scarf**: two loops on the outside of any collar,
+  two tails down the chest. **Glasses** now exist for every build.
+Known: the satchel strap still dips into the cloak's capelet at one shoulder (the cloak is excluded from the strap's fitting because its cape
+would lift the strap off the back); one "before" run was cut short by the box, so only the cloak rows have a before.

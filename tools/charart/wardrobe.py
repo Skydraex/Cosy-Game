@@ -17,6 +17,7 @@ Out:  assets/custom/characters/v2/<slot>/[<build>/]<id>.glb + tools/charart/cach
 import sys
 import os
 import json
+import glob
 import math
 import numpy as np
 
@@ -1256,7 +1257,8 @@ def top_hooded_cloak(cx):
     nc = neck_cut(cx, drop=0.0, dz=0.012)
     cuts = [dict(co=(0, 0, zc), no=(0, 0, -1)), nc] + sleeve_cut(cx, cx.sx + 0.025 * k)
     cap = shell_from_body(cx, "Capelet", lambda c: c[2] > zc - 0.05 and c[2] < L["head"][2] and abs(c[0]) < cx.sx + 0.1, cuts)
-    fit_off_body(cx, cap, lambda co: np.full(len(co), 0.03 * k) + 0.02 * k * sm((np.abs(co[:, 0]) - cx.sx * 0.6) / (0.1 * k)),
+    # owner P34: "too big and rounded": the capelet hugs the shoulders (was 3 cm + 2 cm over the shoulder caps)
+    fit_off_body(cx, cap, lambda co: np.full(len(co), 0.023 * k) + 0.006 * k * sm((np.abs(co[:, 0]) - cx.sx * 0.6) / (0.1 * k)),
                  iters=14, snaps=[((0, 0, zc), (0, 0, 1)), (nc["co"], nc["no"])])
     one_mat(cap, "primary")
     thicken(cap, 0.005 * k, 0.0016 * k)
@@ -1265,6 +1267,10 @@ def top_hooded_cloak(cx):
     hem = float(L["knee"][2]) - 0.12 * k
     rows, cols = 22, 33
     angs = np.linspace(0.42 * np.pi, 1.58 * np.pi, cols)
+    LS, _ = skirt_surface(cx, cx.waist_z, float(L["ankle"][2]) + 0.14 * k, n=72, rows=24, flare=(0.17, 0.19), wave=0.04, nwave=9,
+                          clear=0.004, start=float(L["hips"][2]) - 0.055 * k)
+    TS, _ = skirt_surface(cx, cx.waist_z, float(L["knee"][2]) + 0.03 * k, n=72, rows=24, flare=(0.15, 0.17), wave=0.05, nwave=10,
+                          clear=0.004, start=float(L["hips"][2]) - 0.055 * k)
     P = np.zeros((rows, cols, 3))
     prev = None
     for i in range(rows):
@@ -1275,6 +1281,14 @@ def top_hooded_cloak(cx):
         ring = smooth_ring(cx.ring(z, cl * k, 96, rmax=0.3 * k + 0.05), 2)
         thr = np.linspace(0, 2 * np.pi, 96, endpoint=False)
         r = np.interp(angs, thr, ring, period=2 * np.pi)
+        # owner P34: a skirt under the cloak came out through the cape: the cape also clears the widest skirt (maxi) + 3 cm
+        for SK in (LS, TS):
+            if SK[:, 0, 2].min() - 0.02 < z < SK[:, 0, 2].max():
+                ii = int(np.argmin(np.abs(SK[:, 0, 2] - z)))
+                rs = np.hypot(SK[ii, :, 0], SK[ii, :, 1] - cx.cy)
+                ths = np.arctan2(SK[ii, :, 0], -(SK[ii, :, 1] - cx.cy)) % (2 * np.pi)
+                o = np.argsort(ths)
+                r = np.maximum(r, np.interp(angs % (2 * np.pi), ths[o], rs[o], period=2 * np.pi) + 0.035 * k)
         r = np.where(r > 0.02, r, prev if prev is not None else 0.15 * k)
         r = r + 0.03 * k * t ** 0.8 + 0.008 * k * t * np.sin(angs * 9)
         if prev is not None:
@@ -1378,6 +1392,241 @@ def bot_bloomers(cx):
                       fabric={"primary": "fabric_linen", "secondary": "fabric_cotton"})
 
 
+# ====================================================================== accessories (owner P34: wrap around the body)
+def outfit_envelope(cx, skip=("hooded_cloak",), z_max=None):
+    """Ray-cast surface of the body UNION every rebuilt top of this build (rest pose): accessories are fitted on its outside so
+    straps and bags sit on any top instead of sinking into a sweater. Arms (T-pose) and, with z_max, the head/neck are left out."""
+    from mathutils.bvhtree import BVHTree
+    arm_x = cx.sx - 0.01 * cx.k                 # shoulder joint: nothing beyond it (T-posed arms, sleeve caps)
+    z_max = z_max if z_max is not None else float(cx.L["head"][2])
+    verts, faces = [], []
+
+    def add(co, polys):
+        off = sum(len(v) for v in verts)
+        keep = (np.abs(co[:, 0]) < arm_x) & (co[:, 2] < z_max)
+        verts.append(co)
+        for p_ in polys:
+            if all(keep[i] for i in p_):
+                faces.append(tuple(i + off for i in p_))
+    add(cx.co, [tuple(p_.vertices) for p_ in cx.body.data.polygons])
+    for path in sorted(glob.glob(f"{cc.ROOT}/tools/charart/cache/w3_{cx.build}_*.blend")):
+        pid = os.path.basename(path)[len(f"w3_{cx.build}_"):-6]
+        mp = f"{META}/{cx.build}_top_{pid}.json"
+        if pid in skip or not os.path.exists(mp):
+            continue
+        with bpy.data.libraries.load(path) as (src, dst):
+            dst.objects = [o for o in src.objects if o in ("Top", "Shirt", "Under", "Apron", "Bottom")]
+        for o in dst.objects:
+            if o is None or o.type != "MESH":
+                continue
+            add(cc.vcoords(o), [tuple(p_.vertices) for p_ in o.data.polygons])
+            bpy.data.objects.remove(o, do_unlink=True)
+    allv = np.concatenate(verts)
+    return BVHTree.FromPolygons([Vector(v) for v in allv], faces)
+
+
+def march_in(env, origin, direction, clear, rmax=0.45):
+    """Outermost surface point of the envelope on the ray from origin along `direction` (searching inwards from rmax), pushed
+    out by `clear`. None if the ray misses."""
+    d = Vector(unit(direction))
+    start = Vector(np.asarray(origin, np.float64)) + d * rmax
+    hit = env.ray_cast(start, -d, rmax)
+    if hit[0] is None:
+        return None
+    return np.array(hit[0]) + np.asarray(d) * clear
+
+
+def tube_band(name, path, width, up, role):
+    """Flat band (3 verts across) along a polyline; `up` (N,3) gives the across direction per point."""
+    hw = width / 2
+    S_ = np.stack([path - up * hw, path, path + up * hw], 1)
+    ob = grid(name, S_)
+    one_mat(ob, role)
+    return ob
+
+
+def smooth_path(P, it=4, closed=False):
+    P = P.copy()
+    for _ in range(it):
+        if closed:
+            P = (np.roll(P, 1, 0) + 2 * P + np.roll(P, -1, 0)) / 4
+        else:
+            P[1:-1] = (P[:-2] + 2 * P[1:-1] + P[2:]) / 4
+    return P
+
+
+def acc_satchel(cx):
+    """Cross-body bag: a strap from the left shoulder across the chest and back to the right hip, laid on the outside of any
+    top (outfit envelope), and a rounded leather bag at the right hip, a little behind the hand."""
+    L, k = cx.L, cx.k
+    env = outfit_envelope(cx, z_max=float(L["neck"][2]) + 0.02 * k)       # torso only: the strap never climbs the neck
+    sx = cx.sx
+    c0 = np.array([0.0, cx.cy, (float(L["upper_chest"][2]) + float(L["hips"][2])) / 2])
+    a = np.array([-sx + 0.045 * k, cx.cy + 0.005 * k, float(L["shoulder"][2]) + 0.06 * k])      # over the left shoulder
+    b = np.array([sx + 0.01 * k, cx.cy + 0.03 * k, float(L["hips"][2]) - 0.01 * k])             # right hip, slightly back
+    ax_ = unit(b - a)
+    fwd = unit(np.array([0.0, -1.0, 0.0]) - ax_ * np.dot([0.0, -1.0, 0.0], ax_))   # in-plane: towards the front of the torso
+    nrm_plane = unit(np.cross(ax_, fwd))              # the strap's width direction
+    mid = (a + b) / 2
+    pts, dirs = [], []
+    n = 96
+    for i in range(n):
+        t = 2 * np.pi * i / n
+        dirv = unit(ax_ * np.cos(t) * 0.62 + fwd * np.sin(t))
+        q = march_in(env, mid, dirv, 0.006 * k, rmax=0.5)
+        if q is None or abs(q[0]) > sx - 0.02 * k:
+            # over the shoulder: never out past the shoulder joint; lay it on the top of the shoulder instead
+            q2 = march_in(env, np.array([np.clip(mid[0] + dirv[0] * 0.3, -(sx - 0.05 * k), sx - 0.05 * k), mid[1], mid[2]]),
+                          np.array([0.0, dirv[1], abs(dirv[2]) + 0.3]) / np.linalg.norm([0.0, dirv[1], abs(dirv[2]) + 0.3]),
+                          0.006 * k, rmax=0.5)
+            q = q2 if q2 is not None else (q if q is not None else mid + dirv * 0.2)
+        pts.append(q)
+    P = smooth_path(np.array(pts), 6, closed=True)
+    P = np.vstack([P, P[:1]])
+    across = np.repeat(nrm_plane[None, :], len(P), 0)
+    strap = tube_band("Strap", P, 0.036 * k, across, "fixed_leather")
+    face_outward(strap, mid)
+    thicken(strap, 0.004 * k, 0.0012 * k)
+    # bag: at the strap's lowest point, outside the envelope
+    lo = P[int(np.argmin(P[:, 2]))]
+    out = unit(np.array([lo[0], lo[1] - cx.cy, 0.0]))
+    surf = march_in(env, np.array([0.0, cx.cy, lo[2] - 0.06 * k]), out, 0.004 * k, rmax=0.5)
+    bc = (surf if surf is not None else lo) + out * 0.035 * k
+    bc[2] = lo[2] - 0.045 * k
+    yaw = np.arctan2(out[0], -out[1])
+    bpy.ops.mesh.primitive_cube_add(size=1, location=tuple(map(float, bc)), rotation=(0, 0, float(-yaw)))
+    bag = bpy.context.active_object
+    bag.scale = (0.2 * k, 0.06 * k, 0.16 * k)
+    cc.select_only(bag)
+    bpy.ops.object.transform_apply(location=False, rotation=True, scale=True)
+    bv = bag.modifiers.new("b", "BEVEL")
+    bv.width = 0.02 * k
+    bv.segments = 4
+    sub = bag.modifiers.new("s", "SUBSURF")
+    sub.levels = 1
+    cc.apply_mods(bag)
+    one_mat(bag, "primary")
+    cc.shade_smooth(bag)
+    # flap over the top half of the outer face, with a brass stud
+    fl_c = bc + out * 0.032 * k + np.array([0, 0, 0.03 * k])
+    bpy.ops.mesh.primitive_cube_add(size=1, location=tuple(map(float, fl_c)), rotation=(0, 0, float(-yaw)))
+    flap = bpy.context.active_object
+    flap.scale = (0.202 * k, 0.012 * k, 0.1 * k)
+    cc.select_only(flap)
+    bpy.ops.object.transform_apply(location=False, rotation=True, scale=True)
+    bv = flap.modifiers.new("b", "BEVEL")
+    bv.width = 0.01 * k
+    bv.segments = 3
+    cc.apply_mods(flap)
+    one_mat(flap, "secondary")
+    cc.shade_smooth(flap)
+    st = bc + out * 0.041 * k - np.array([0, 0, 0.015 * k])
+    bpy.ops.mesh.primitive_uv_sphere_add(segments=10, ring_count=6, radius=0.009 * k, location=tuple(map(float, st)))
+    stud = bpy.context.active_object
+    one_mat(stud, "fixed_brass")
+    for o in (strap, bag, flap, stud):
+        cc.transfer_weights(cx.body, o, cx.arm)
+    # the bag rides the hips (a little spine), never an arm or a leg
+    for o in (bag, flap, stud):
+        co = cc.vcoords(o)
+        W = {"Hips": np.full(len(co), 0.75, np.float32), "Spine": np.full(len(co), 0.25, np.float32)}
+        cc.set_weights(o, cx.arm, W)
+    # the strap: no arm or finger weights (body transfer can pick the upper arm at the shoulder)
+    W = cc.get_weights(strap)
+    nv = len(cc.vcoords(strap))
+    for kn in list(W):
+        if any(kn.startswith(s_ + p_) for s_ in ("Left", "Right") for p_ in ("UpperArm", "LowerArm", "Hand", "Thumb", "Index", "Middle",
+                                                                            "Ring", "Little", "UpperLeg", "LowerLeg")):
+            sh = "LeftShoulder" if kn.startswith("Left") else "RightShoulder"
+            if "Leg" in kn:
+                sh = "Hips"
+            W.setdefault(sh, np.zeros(nv, np.float32))
+            W[sh] = W[sh] + W[kn]
+            W[kn] = np.zeros(nv, np.float32)
+    cc.set_weights(strap, cx.arm, W)
+    cc.tidy_weights(strap)
+    sat = join([strap, bag, flap, stud], "Accessory")
+    return [sat], dict(label="Forager's Satchel", colours={"primary": "Bag", "secondary": "Flap"},
+                       fabric={"primary": "leather", "secondary": "leather"})
+
+
+def acc_scarf(cx):
+    """Knitted scarf: two soft loops around the neck on the outside of any collar, two tails down the chest."""
+    L, k = cx.L, cx.k
+    env = outfit_envelope(cx)
+    nz, ny = float(L["neck"][2]), float(L["neck"][1])
+    loops = []
+    for dz, r_tube, tilt in ((-0.035 * k, 0.019 * k, 0.10), (-0.002 * k, 0.016 * k, 0.05)):
+        pts = []
+        n = 64
+        for i in range(n):
+            t = 2 * np.pi * i / n
+            dirv = np.array([np.sin(t), -np.cos(t), 0.0])
+            zc = nz + dz - tilt * 0.1 * np.cos(t) * k       # a little lower at the front
+            q = march_in(env, np.array([0.0, ny, zc]), dirv, r_tube + 0.003 * k, rmax=0.25)
+            if q is None:
+                q = np.array([0.0, ny, zc]) + dirv * 0.09 * k
+            pts.append(q)
+        P = smooth_path(np.array(pts), 4, closed=True)
+        # sweep a circle along the closed loop
+        m = 10
+        ring = []
+        for i in range(n):
+            tan = unit(P[(i + 1) % n] - P[i - 1])
+            out = unit(np.cross(tan, [0, 0, 1]))
+            if np.dot(out, P[i] - np.array([0, ny, P[i][2]])) < 0:
+                out = -out
+            up = np.cross(out, tan)
+            ring.append([P[i] + (out * np.cos(2 * np.pi * j / m) + up * np.sin(2 * np.pi * j / m)) * r_tube for j in range(m)])
+        R = np.array(ring)
+        ob = grid("Loop", R, closed_u=True)
+        me = ob.data
+        # close along the loop (last ring -> first ring)
+        import bmesh as _bm
+        bm = _bm.new()
+        bm.from_mesh(me)
+        bm.verts.ensure_lookup_table()
+        last = [bm.verts[(n - 1) * m + j] for j in range(m)]
+        first = [bm.verts[j] for j in range(m)]
+        for j in range(m):
+            bm.faces.new((last[j], last[(j + 1) % m], first[(j + 1) % m], first[j]))
+        _bm.ops.recalc_face_normals(bm, faces=bm.faces)
+        bm.to_mesh(me)
+        bm.free()
+        one_mat(ob, "primary")
+        cc.shade_smooth(ob)
+        loops.append(ob)
+    # tails: flat knitted bands from the front of the loop down the chest, one a little longer
+    tails = []
+    for sgn, ln in ((1, 0.26), (-1, 0.20)):
+        path = []
+        for f in np.linspace(0, 1, 18):
+            z = nz - 0.045 * k - ln * k * f
+            x = sgn * (0.03 + 0.025 * f) * k
+            q = march_in(env, np.array([x, cx.cy, z]), np.array([0.0, -1.0, 0.0]), 0.012 * k, rmax=0.4)
+            path.append(q if q is not None else np.array([x, cx.cy - 0.15, z]))
+        path = smooth_path(np.array(path), 3)
+        across = np.repeat(np.array([[1.0, 0.0, 0.0]]), len(path), 0)
+        t_ = tube_band("Tail", path, 0.075 * k, across, "primary")
+        face_outward(t_, np.array([0.0, cx.cy, nz - 0.1]))
+        thicken(t_, 0.008 * k, 0.003 * k)
+        tails.append(t_)
+    for o in loops + tails:
+        cc.transfer_weights(cx.body, o, cx.arm)
+    for o in loops:
+        co = cc.vcoords(o)
+        t = np.clip((co[:, 2] - (nz - 0.05 * k)) / (0.07 * k), 0, 1)
+        cc.set_weights(o, cx.arm, {"Neck": t * 0.6, "UpperChest": 1 - t * 0.6})
+    for o in tails:
+        co = cc.vcoords(o)
+        t = np.clip((nz - 0.05 * k - co[:, 2]) / (0.2 * k), 0, 1)
+        cc.set_weights(o, cx.arm, {"UpperChest": 1 - 0.5 * t, "Chest": 0.5 * t})
+    sc = join(loops + tails, "Accessory")
+    set_mats(sc, lambda c: np.where(np.sin(c[:, 2] * 70 / k) > 0.55, "secondary", "primary"))
+    return [sc], dict(label="Knitted Scarf", colours={"primary": "Scarf", "secondary": "Stripes"},
+                      fabric={"primary": "fabric_knit", "secondary": "fabric_knit"})
+
+
 # ====================================================================== cloth sway chains (cloth_spring.gd)
 def add_cloth_chains(cx, pid, P, th, z_pivot, z_hem, obs, n_chains=12, share_max=0.4, ramp=1.0):
     """Chains Cloth_<pid>_<kk>_1 (pivot on the ring at z_pivot) -> _2 (hem), parented to Hips, and give every vertex of
@@ -1434,7 +1683,8 @@ REGISTRY = {"top": {"apron_dress": top_apron_dress, "sweater": top_sweater, "tsh
                     "vest_shirt": top_vest_shirt, "raincoat": top_raincoat, "hooded_cloak": top_hooded_cloak},
             "bottom": {"trousers": bot_trousers, "shorts": bot_shorts, "skirt": bot_skirt, "long_skirt": bot_long_skirt,
                        "work_trousers": bot_work_trousers, "bloomers": bot_bloomers},
-            "shoes": {"wellies": shoe_wellies}}
+            "shoes": {"wellies": shoe_wellies},
+            "acc": {"satchel": acc_satchel, "scarf": acc_scarf}}
 
 
 FOLDER = {"top": "top", "bottom": "bottom", "shoes": "shoes"}
@@ -1483,6 +1733,12 @@ def build(slot, pid, build_name, out=None):
     export(path, cx.arm, obs)
     # mask zones are stored in glTF space (Y up): blender (x, y, z) -> (x, z, -y)
     zones = [[[p[0], p[2], -p[1], p[3]] for p in zone] for zone in cx.mask]
+    if slot == "top" and "bottom" not in meta.get("replaces", []):
+        # owner P34: a bottom's waistband / skirt top under a top's hem pokes through it when the spine twists. Everything of the
+        # bottom more than ~4.5 cm above the hips is always under the top (every top's hem, or its inner shirt's, ends lower), so
+        # it is hidden at runtime like the body mask (Wardrobe.apply). The top's own body mask hides the skin there too.
+        zc_cov = float(cx.L["hips"][2]) + 0.045 * cx.k
+        cx.cover = list(getattr(cx, "cover", [])) + [[(0, 0, -1, zc_cov)]]
     cover = [[[p[0], p[2], -p[1], p[3]] for p in zone] for zone in getattr(cx, "cover", [])]
     meta.update(slot=slot, id=pid, build=build_name, tris=cc.mesh_stats(obs), mask=zones, cover=cover,
                 materials=sorted({m.name.split(".")[0] for o in obs for m in o.data.materials}))
