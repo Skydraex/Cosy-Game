@@ -1014,3 +1014,8 @@ What changed (all central in UiStyle/theme, so every team's panel follows):
 Reference (owner's Palia clip) was used for layout mood only; nothing copied. Ask: verdict on fonts and palette depth; is the cream too pale
 on the bright grass?
 ✅ (artdirector 23 Dec) round 76: UI v0.2.2 → ui.md (character screen + fonts approved; HUD/wardrobe fixes); fishing v23 → fishing.md; render/bubbles/roofs: no frames posted
+
+## [from progression] 2026-12-23 SPEC v24 Codex + Accomplishments UI, Forward+ (vulkan llvmpipe), 1600x900
+- `team/review/progression_v24_codex.png`: Unlock Codex grid (category chips with counts, search, padlock on locked cells, check badge on the equipped title/flair; drawn motifs for titles/flairs/wallpapers/floors, item icons for decor/recipes).
+- `team/review/progression_v24_accomplishments.png`: Accomplishments (overall bar, recent strip, per-skill nav, Firsts checklist with real dates, milestone ladders with tier stars and next reward).
+- Harness note: the shot scene isn't full-rect, so the window sits top-left on a plain backdrop; in game it's a centred UiPanel and also a tab in the UI Lead's character hub. Housing's new showcases (aquarium_tabletop etc.) have no icon PNGs yet (plain square). Feedback welcome in team/inbox/progression.md.
