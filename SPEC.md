@@ -677,3 +677,11 @@ The next build (v0.3) does not ship until the village centre and map 1 pass a po
 4. **Every owner item P49–P84 closed or explicitly deferred** with the owner told.
 5. **Map 1 built to SPEC v33** (exploration layout, cliffs v3, natural node placement), with the v32 verticality kept.
 6. **A first-time-player walkthrough** by a reviewer who hasn't worked on it: a Forward+ video or frame sequence from spawn through the village at day, dusk and night. The AD signs off.
+
+## v36 (23 Dec 2026, owner): climb (almost) anything. This supersedes v32's "only natural rock is climbable"
+- **Freedom to climb anywhere:** every hill, mountain, slope, cliff, rock, boulder, wall and building exterior, fence and large tree trunk can be climbed. "Can I get up there?" is always answered by "yes, if you have the stamina". This works in the style of open-world climbing: stamina is the only gate.
+- **Short exclusion list:** water and waterfalls, moving objects (NPCs, players, mounts, carts), other players' home plots where you lack the visitor permission, interior ceilings, and the outer map edge walls (soft-blocked with a gentle "the mountains are too high here" at the boundary).
+- **Surfaces change cost, not permission:** rough rock and wood cost normal stamina. Smooth or wet stone and waterfall-polished faces cost about 2× stamina and slow you (you can still climb them). Rain makes everything slightly slippery (×1.25 cost, a cozy "slippery!" bark), never blocked.
+- **Consequences for World and Props:** the climbable flag becomes the default-on physics layer for all static geometry; only exclusions opt out. The cliff kit's "smooth non-climbable" variant becomes "slippery: costs more". Routes, perches, resting ledges and the walk-up paths from v32 still matter: climbing everywhere must stay cozy (generous stamina, ledges on tall faces, no fall damage).
+- **Security:** the authority server validates climb speed and stamina (v27), and there's no climbing into closed interiors or through ceilings.
+- Climbing still ships with the mount/glider phase; the world is built for it now.
