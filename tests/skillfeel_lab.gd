@@ -522,9 +522,10 @@ func _bars(out: String) -> void:
 	rec_every = 1
 	for st in String(args.get("styles", "node,strike,player")).split(","):
 		Bar.style_override = st
+		mgr.hp.clear()      # each variant chops a fresh tree (the lab ids repeat)
 		var tree := _make_node(String(args.get("tree", "tree_birch")), Vector3(0, 0, 4))
 		await _place_player(Vector3(0, 0.05, 4.0 + float(tree.def.get("trunk_r", 0.4)) + 1.25), tree.global_position)
-		_view(Vector3(2.3, 2.3, 9.6), Vector3(0.0, 1.2, 4.6), 50.0)
+		_view(Vector3(1.7, 2.1, 8.3), Vector3(0.0, 1.45, 4.6), 44.0)
 		await wait(0.3)
 		var hits := [0]
 		var ccb := func(_k, _p):
@@ -558,8 +559,10 @@ func _bars(out: String) -> void:
 		tree.queue_free()
 		await wait(0.3)
 		# weak tool: an elder tree with a worn axe shows the hint line
+		mgr.hp.clear()
 		var elder := _make_node("tree_elder", Vector3(0, 0, 4))
 		await _place_player(Vector3(0, 0.05, 4.0 + float(elder.def.get("trunk_r", 0.4)) + 1.25), elder.global_position)
+		_view(Vector3(3.5, 3.4, 13.5), Vector3(0.0, 1.8, 4.6), 48.0)
 		tag = "bar %s  weak tool" % st
 		start_rec()
 		player.tool_impact.connect(ccb)
