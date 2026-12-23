@@ -85,3 +85,15 @@ Producer read:
 - The shirt sleeves bunch at the shoulders, and the hands are splayed like claws in the creator idle.
 Owner: Wardrobe (layering + beard refit), Body (masculine chest/shoulder fit), Face (beard to Facial hair).
 Acceptance: every top × outer layer combination on all 6 bodies is checked in a Forward+ creator-view sweep with no inner layer visible through an outer one. Add an automated "layer poke-through" test (sample the outer garment's depth vs the inner garment's) so this cannot ship again.
+
+## P50 (owner, v0.2.2, 23 Dec 12:12) Rowan Birchwell's carpenter house: the open barn-door workshop bay with the tool board
+- With the player inside the open workshop bay and the camera looking OUT, a load of world props unload or vanish.
+- With the camera looking IN, the player character starts to disappear.
+- Probable causes to check:
+  (a) WorldPerf or interior culling treats the new P48 workshop bay as an "inside" volume and hides the exterior, or the bay is missing from the door/entrance list, so the interior logic flips.
+  (b) occlusion culling occluders baked from the old solid back wall (the wall was removed in P48);
+  (c) the camera collision/fade, or the "hide player when the camera is too close" rule, firing on the bay's walls and beams;
+  (d) the merged-mesh perf cache (perf_bake) still holding the pre-P48 building.
+- Owner asks whether it happens elsewhere. Sweep every building with an open doorway, archway or bay.
+Owners: Performance (WorldPerf, occluders, cache), Lookdev (the P48 bay geometry), Skill-feel/Player camera (the fade rule).
+Acceptance: a new test walks into every open bay or archway, turns the camera 360° and asserts that no exterior prop within 40 m stops drawing and the player is never hidden while the camera is more than 0.6 m from the player.
