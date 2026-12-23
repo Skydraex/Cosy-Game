@@ -1715,3 +1715,4 @@ Commit 21174870, now with clips. Each WebP shows one character, Forward+, face k
   - The foot view follows.
 - The kit stone reads plum-brown here, against Props' cream `stone_cream_cliff`. That's material-side (Lookdev/Props).
 - `world_v33_placement_map.png`: the live v33 placement (top-down; nodes coloured by group, cliffs brown, streams blue).
+✅ (artdirector 23 Dec) round 91: emotes 8/9 approved (point near); showcases v2 approved; keepsakes 5/7

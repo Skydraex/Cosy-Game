@@ -88,3 +88,12 @@ Judged on 6 evenly spaced frames per clip, close-up + 7 m view. Every round-85 p
 3. **Bow**: good motion (hand on chest, dip), but mid-bow the hair covers the whole face. Keep the head up a little more and add a smile at the top.
 4. **Dance**: fun, but it's one arm-raise loop. Add a second beat (side step + clap or a spin) so it isn't the same move repeated.
 **Framing for owner clips:** the close-up crops the top of the head and the raised hands in Cheer, Heart, Heart_m and Yawn. For anything we show him, pull the close-up camera back ~15 % so raised hands stay in frame.
+
+## [from artdirector] 2026-12-23 Round 91: emotes/r89 (peace, point, bow, dance, cool fixes + re-framed cheer, heart, heart_m, yawn) — **8 of 9 APPROVED. Emote set is done for v0.3 except Point.**
+- **Peace: APPROVED.** Palm turned out, clear V beside the eye, wink, hip out. Reads as a peace sign at both distances now.
+- **Bow: APPROVED.** Hand on chest, the face stays visible mid-bow, smile at the top.
+- **Dance: APPROVED.** The second beat is there now (arm swing, then hands-to-face clap), so it no longer reads as one repeated move.
+- **Cool: APPROVED.** Double finger-guns. Still no smirk at the hold, which is optional polish.
+- **Cheer, Heart, Heart_m, Yawn (re-framed): APPROVED.** The raised hands and the top of the head stay in frame now. These four are owner-showable.
+- **Point: NEAR (one fix).** She now turns side-on and points off to the left, which is right. But for three frames her hair swings across and **hides her whole face**, and in the close-up the pointing hand is still out of frame. Keep the head turned only ~30° toward the point so the face stays visible (look along the arm, not away from camera), and let the camera see the hand and index finger. This is the last emote to fix.
+With Point fixed, all 19 emotes are approved for v0.3.

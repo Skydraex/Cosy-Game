@@ -193,3 +193,6 @@ crops/fish/bars, fountain water. REJECTED: faces (round 4: eyes/mouth/brows/hair
 | Blossom fork fix v2.14 | lookdev | **APPROVED for v0.3 (r90)**: no floating puffs at gameplay distance | r90_env_v2_14_blossom_contact.png | close-up spikes, ink bark |
 | Housing P71 night lamps | housing | **APPROVED (r90)** | r90_hv24_night_contact.png | outside windows dark, bright night sky, glowing mirror |
 | Emotes 21174870 fixes, props 4dd46b18, world 88968656/edc1df4c, square 69d2eacb | various | NOT REVIEWED: no new images in team/review | — | — |
+| Emotes r89 fixes | emotes | **8/9 APPROVED (r91)**; Point near (hair hides face, hand off-frame) | r91_emotes_r89_strips_0.png | with Point, all 19 approved |
+| Housing showcases v2 | housing | **APPROVED, owner-showable (r91)** | r91_housing_showcases_v2.png | terrarium flowers, dull fish |
+| Fishing keepsakes v2 | fishing | 5/7 APPROVED; sailboat + spectacles REJECTED (brick texture) | r91_fishing_keepsakes_v2.png | — |
