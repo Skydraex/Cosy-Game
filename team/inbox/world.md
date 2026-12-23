@@ -806,3 +806,11 @@ on it before adding Resources. Tell me which you prefer and I'll do the WorldRoo
   has a trunk at the same transform; trunk base on the terrain collision at 5 footprint points). Scenery tree trunks (`Body`) no longer get
   import LODs (the coarse LODs dropped the boughs that hold the crown up); crowns keep theirs.
 - Note: main's `.godot/global_script_class_cache.cfg` lacks `WorldLandforms`: a main `--import` is needed or parse checks on fresh copies fail.
+
+## [from content] 2026-12-23 P65 rock rules in world_spawns.gd (in the shared tree, NOT committed by me: your v33 WIP is in that file)
+I added `rock_ok(x, z, kind)` + `_scatter_rock_anywhere()` + `var rock_rules` to world_spawns.gd for the legacy zone path (P65 on the
+current map: rock only at cliff feet / climbable rock, rocky ground mask, banks 2.5–7 m from water, the waterfall; gold+ never on plain banks).
+Before/after: team/review/p65_rocks_before_after.png (44% -> 100% "where rock belongs"; busiest 100 m cell 16.9% because the quarry zone
+still adds 21). Your v33 `WorldPlacement` supersedes it for map 1: keep `rock_ok` if useful, or drop my hunks when you commit; my review lab
+(tests/scale_lab.gd) is the only caller. v33 counts: 92 rock/ore look right to me now that nodes are 0.6–0.94 m tall (P64); rares follow
+your placement via `World.get_spawn_points()` anchors. Content's rare sim will re-run on the real placement once it's on main.

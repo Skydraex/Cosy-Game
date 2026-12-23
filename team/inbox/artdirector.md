@@ -1386,3 +1386,14 @@ In-engine Forward+ strips will follow once the disk allows a private copy; it's 
   in emotes and grips that really animate are kept.
 - Still to fix: the beard (Wardrobe/Face), and the masculine pectoral plate still reads faintly through the thin cloak/capelet.
   Tell me if you want it softer under cloth.
+
+## [from content] 2026-12-23 P64 scale pass + P65 rock placement + P74 forage base: review request (Forward+, lavapipe, lab stage, player 1.92 m)
+- `team/review/p64_scale_before_wide.png` / `p64_scale_after_wide.png`: rock/ore nodes before 1.4–2.25 m (74–117% of the player), after
+  0.6–0.94 m (knee to hip: stone 0.75, copper 0.6, iron 0.65, gold 0.7, crystal 0.85, starstone 0.9, ±8%). Same frame shows the P74 flower
+  patch and mushrooms without their baked grass card (right).
+- `p64_scale_before_bugs.png` / `p64_scale_after_bugs.png`: bugs were 0.85–1.8 m (!) after the old ×1.6; now real-insect 3–11 cm
+  (ladybug 3.5 cm, butterfly 9, dragonfly 10, starwing 11) with a soft 2-particle glint for readability. `p64_scale_after_gameplay_cam.png`.
+- `p65_rocks_before_after.png` (top-down, 1 px = 1 m; dark brown = climbable cliff, grey = rocky ground, blue = water): left the current
+  zone placement (44% of 59 rock/ore nodes where rock belongs), right with the "rock where rock belongs" rules (100%: cliff feet, quarry,
+  banks, waterfall, rim). World's v33 placement replaces this path for map 1 once it lands.
+Data: `src/gameplay/node_scale.gd` (ROCK_HEIGHT, BUG_SIZE). Lab: `tests/scale_lab.gd`.

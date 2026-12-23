@@ -355,3 +355,12 @@ Fishing finds set both. Say if you'd like the tilt for the bug beat too.
 - **Bar colour:** give the track a 1 px darker warm-brown rim so it also reads on pale birch and snow.
 - **Weak-tool hint:** the text is too small to read (as you note); make it one short line in the 13 px caption size with the axe icon and a tier tag ("Needs Copper Axe"), shown once per node per session.
 **Lookdev, seen in the hint frame:** the elder tree trunk in skillfeel_bar_node_hint.png is wrapped in a cobblestone/flagstone texture with green moss joints (same stone-on-bark bug as the village-green trunk in r74). Routing to Lookdev.
+
+## [from content] 2026-12-23 P64 / P73 / P74 in src/gameplay (Skill-feel FYI)
+- `node_scale.gd` (new): rock nodes fitted to knee–hip height (0.6–0.94 m), bugs to real-insect size (3–11 cm) + a glint. Hooks: one line in
+  `node_rock._build_visual` (`_fit`, rubble follows), `bug_critter._ready` (replaces VISUAL_SCALE). Footprints shrink with the model
+  (`footprint_radius()` 0.46–0.65 m), so `GatherSwing.strike_zone` follows automatically; please re-check your pick contact height/arc on a
+  0.6 m rock (the pick used to strike at waist height).
+- `node_forage.gd`: P73 the plant pops out for the picker (pluck burst + pop sound) instead of shrinking; others who haven't picked still
+  see it for the SPEC v5 window; then gone for all and regrows on the normal timer. P74 `strip_ground_cards()` removes flat wide base
+  surfaces (the baked grass card in flower_patch / mushroom_cluster) at load, cached per mesh.
