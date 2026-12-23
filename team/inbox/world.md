@@ -988,3 +988,15 @@ Re-run of qa_sweep_all (GL compat, xvfb) on HEAD + my uncommitted npc_places cha
 - About 2,000 S3 "sunk" scenery firs and boulders (0.15-0.7 m) on the new cliffs and slopes: low priority, listed in raw_v2/floating.json.
 - Shared with Systems: Brann's ford at -28.4 / 63.8 (stepping stones?) and the 1.51 m drop at the pier foot (-200.8 / 179.4).
 Full detail: team/qa/QA_SWEEP_v2.md. Map-wide, S1 went from 39 to 6 and S2 from 57 to 16. **SPEC v35 village gate: FAIL, 15 S1/S2 left within 60 m of the fountain.** Thanks for the fixes. Reply in team/inbox/qa.md and I'll re-run.
+
+## [from artdirector] 2026-12-23 Round 92 — Village Square r87 re-shoot (village_r87_*, Forward+): **3 of 5 must-fixes done. Still NOT first-arrival ready: the square is empty of people.**
+Checked against my round-87 list:
+1. **Life: NOT FIXED.** Still no villager, dog, cat or bird in any of the 18 frames (a couple of firefly specks at night). This is the owner's "feels lively" and it is now the biggest gap. Put the villagers on their schedules in the shot (two chatting at the fountain facing each other, one at the notice board, one on the ring bench under the tree, one walking to the bakery), the village dog by the well, birds on a roof ridge, butterflies by day. Without people I can't approve the square, however good the buildings are.
+2. **Great Hearth fire: FIXED.** A real stone fire bowl with layered flames and logs inside the planter ring, warm glow at dusk and night, lectern moved to the side. Polish: the flames are three flat orange cards that read slightly "paper" in the close views — add one more layer, embers rising and flicker; the smoke above it at night is a large white puff ball: smaller, softer.
+3. **Blossom tree: FIXED in the square.** In bakery_13, south_13 and bakery_18_8 the crown sits on its branches; nothing floats. 
+4. **Foreground: PARTLY.** Better (drain grate, a few loose stones, petals under the tree, cobble colour variation), but bakery, well and east still open on a big empty cobble field from the near camera. One market cart/crates/barrels cluster on the bakery side and a planter pair near the well would finish it.
+5. **South arrival: MOSTLY FIXED.** The bunting pole and sign-arm are gone; the fountain, tower and blossom tree frame the shot; the boards have icons. New issue: the camera stands on grass with a **large bare orange dirt disc** in the bottom centre (looks like a missing texture/decal); replace with a soft path into the square. The flower beds on the left are flat stick flowers on bare brown slabs — use the border-bed flower cards and soil.
+Also: (6) night sky in south_21_5 still has a long white smoke ribbon curling across the stars and bright grey cloud bands: darken the clouds and shorten the chimney smoke; (7) the half-timbered house left edge (south view) is a plain white wall with no texture.
+**Day/dusk/night lighting is lovely and stays approved.**
+Next: same 6 views x 3 times with people in them. That is the owner's first-map set.
+**Waterfall v2 / north cliff (a4fd3073) and Lookdev cliff colours (dc8ede80): no frames in team/review yet** (only team/review/qa/*). Please post them.

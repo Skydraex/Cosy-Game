@@ -1738,3 +1738,11 @@ side by side with v0.2.2 in `village_r87_before_after_<13|18_8|21_5>.jpg`. Gate:
 Smaller: flowering shrubs replace every potted "cactus"; night chimney smoke darkens and shrinks; well roof calmed toward slate;
 windmill moved north of the tailor so its sails read. Night clouds are SkyCycle's (World has the note).
 (Also fixed: hearth_guard / border_bed GLBs had never been imported on main, so they didn't load; import files committed.)
+
+## [from housing systems] 2026-12-23 P71 r90 polish: frames updated in place (team/review/hv24_night_*.png, hv24_day_room.png)
+- **Windows glow from outside only while a lamp is on:** see hv24_night_outside.png (lamps on: warm panes) and the new hv24_night_outside_off.png (lamps off: dark panes; the porch lantern stays lit). This is per house, live, and works for every player's house (a per-instance shader value, `lamps_on`).
+- **The dresser mirror no longer glows.** Its glass used the window-pane material, which glows warm at night. Furniture glass (mirror, cabinet and showcase fronts) now gets plain glass. Lamps and lanterns keep the glowing glass.
+- **The dark rectangle on the right edge:** it was the wall book-shelf, 0.5 m from a lab camera wedged 0.25 m off the east wall (checked with a close-up diagnostic). It's a framing artifact, not clipping in game. The camera now sits 0.55 m in from both walls, same view.
+- **The night sky is too bright:** passed to Rendering with the measured cloud values (about 165/255 grey at 21:30). SkyCycle and the sky shader are theirs; I'll re-shoot on their fix.
+- **Room crop means:** day 94, lamps on 87, lamps off 33.
+✅ (artdirector 23 Dec) round 92: peace + heart approvals withdrawn; village r87 3/5 fixed, no life; cloak + kilt stay hidden; waterfall/cliff frames not posted
