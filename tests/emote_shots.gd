@@ -55,7 +55,7 @@ func _ready() -> void:
 	cam.fov = 32
 	add_child(cam)
 	var builds := ["slim", "sturdy", "elder"]
-	if gifs: builds = ["slim", "sturdy"]
+	if gifs: builds = ["slim"]
 	if "slim_m" in CharacterModel.V2_BUILDS: builds.append("slim_m")
 	var BT = load("res://assets/custom/characters/v2/body_types.gd") if ResourceLoader.exists("res://assets/custom/characters/v2/body_types.gd") else null
 	for i in builds.size():
@@ -159,49 +159,63 @@ func _strip(id: String, clip: String, loop: bool) -> void:
 ## P69 review: motion frames on the dressed in-game characters with the face kit on (Forward+). Every 2nd frame of each
 ## clip, one figure per tile (waist-up; full body for the sit), for GIFs assembled outside the engine.
 func _gif_frames() -> void:
+	# AD round 85: ONE character per clip (slim; the masculine "_m" variants on masculine slim), each frame = a close-up
+	# panel (waist-up, full body for the sit) + a gameplay-camera panel (about 7 m away, above, 3/4), 540 x 720 each.
 	var clips: Array = []
 	for em in EmoteDB.all("anim"):
 		var id := String(em.id)
 		if id == "sit":
-			clips.append(["sit_down", "hv/sit_ground_down", false])
-			clips.append(["sit_idle", "hv/sit_ground_idle", true])
+			clips.append(["sit_down", "hv/sit_ground_down", false, 0])
+			clips.append(["sit_idle", "hv/sit_ground_idle", true, 0])
 		else:
-			clips.append([id, EmoteDB.clip_for(id), bool(em.loop)])
+			clips.append([id, EmoteDB.clip_for(id), bool(em.loop), 0])
+			var mc := EmoteDB.clip_for(id, true)
+			if models.size() > 1 and mc != EmoteDB.clip_for(id): clips.append([id + "_m", mc, bool(em.loop), 1])
 	for cdef in clips:
 		var id: String = cdef[0]
 		if not only.is_empty() and not id in only: continue
+		var m = models[int(cdef[3])]
+		var x: float = m.position.x
 		var full := id.begins_with("sit")
-		var per: Array = []
-		for i in models.size():
-			var c: String = cdef[1]
-			if not full and String(BUILDS_USED[i]).ends_with("_m"): c = EmoteDB.clip_for(id, true)
-			per.append(c)
-			models[i].play(c, bool(cdef[2]))
-			models[i].set_action_speed(0.0)
+		m.play(String(cdef[1]), bool(cdef[2]))
+		m.set_action_speed(0.0)
 		var length := CharacterModel.anim_length(String(cdef[1]))
 		if bool(cdef[2]): length = minf(length, 3.2)
 		DirAccess.make_dir_recursive_absolute("%s/gif/%s" % [out, id])
 		var t := 0.0
 		var k := 0
 		while t <= length + 0.001:
-			for i in models.size():
-				Manager.apply_face(models[i], String(per[i]), t, length, bool(cdef[2]))
-				_frame_cam(full, i)
+			Manager.apply_face(m, String(cdef[1]), t, length, bool(cdef[2]))
+			var panels: Array = []
+			for view in 2:
+				if view == 0:
+					cam.fov = 30
+					if full:
+						cam.position = Vector3(x + 0.6, 1.1, 3.3)
+						cam.look_at(Vector3(x, 0.6, 0))
+					else:
+						cam.position = Vector3(x + 0.35, 1.45, 2.3)
+						cam.look_at(Vector3(x, 1.18, 0))
+				else:
+					cam.fov = 50
+					cam.position = Vector3(x + 3.6, 3.4, 5.8)
+					cam.look_at(Vector3(x, 1.0, 0))
 				await _frames(1)
 				var img: Image = await _grab()
-				var crop := img.get_region(Rect2i(int(img.get_width() * 0.25), 0, int(img.get_width() * 0.5), img.get_height()))
-				crop.resize(crop.get_width() / 2, crop.get_height() / 2, Image.INTERPOLATE_BILINEAR)
-				crop.save_png("%s/gif/%s/%s_f%03d.png" % [out, id, BUILDS_USED[i], k])
-			# advance every figure by 2 frames of clip time, then freeze again
-			for m in models: m.set_action_speed(1.0)
-			await _frames(2)
-			for m in models: m.set_action_speed(0.0)
-			t += 2.0 / 30.0
-			k += 1
-		for m in models:
+				panels.append(img.get_region(Rect2i(int((img.get_width() - 540) / 2), 0, 540, mini(720, img.get_height()))))
+			var o := Image.create(1084, panels[0].get_height(), false, Image.FORMAT_RGB8)
+			o.fill(Color("3f2d21"))
+			o.blit_rect(panels[0], Rect2i(0, 0, 540, panels[0].get_height()), Vector2i(0, 0))
+			o.blit_rect(panels[1], Rect2i(0, 0, 540, panels[1].get_height()), Vector2i(544, 0))
+			o.save_jpg("%s/gif/%s/f%03d.jpg" % [out, id, k], 0.9)
 			m.set_action_speed(1.0)
-			m.play_locomotion()
-		await _frames(6)
+			await _frames(3)
+			m.set_action_speed(0.0)
+			t += 3.0 / 30.0
+			k += 1
+		m.set_action_speed(1.0)
+		m.play_locomotion()
+		await _frames(8)
 
 ## Tiny caption bar (no font rendering into Images: draw it as a cream band; the file name carries the clip name).
 func _label(img: Image, _text: String) -> void:

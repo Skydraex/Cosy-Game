@@ -189,10 +189,27 @@ def make(c):
     gpre = merge(idle, hips_loc=P(0, -0.02, -0.12), chest=R(fwd=10), head=R(fwd=6),
                  hand_r=Hand(P(0.30, -0.02, 0.50), D(0.1, -0.2, -1), D(1, 0, 0)), hand_l=Hand(P(-0.30, -0.02, 0.50), D(-0.1, -0.2, -1), D(-1, 0, 0)))
     gplop = merge(g0, hips_loc=fl + P(0, 0, -0.02), chest=R(fwd=8), head=R(fwd=8))
-    out.append(Clip("sit_ground_down", 1.1, [
-        Key(0.0, idle, stop=True), Key(0.35, gpre, "inout", stop=True), Key(0.62, gplop, "in", stop=True),
-        Key(0.8, merge(g0, hips_loc=fl + P(0, 0, 0.01), head=R(fwd=-4)), "out"), Key(1.1, g0, "inout", stop=True),
-    ], replaces="Sit_Floor_Down", notes="Squat and plop onto the ground; ends in sit_ground_idle.", events={"seated": 0.62 / 1.1}))
+    # Emotes / AD round 85: sit down via one knee (no sumo squat): weight shifts onto the left leg, the right foot steps
+    # back, the body lowers onto the right knee with a hand reaching to the ground, then sits round to the side and
+    # tucks into the hugged-knees idle.
+    from .emote_wheel import idle_stand
+    N0 = idle_stand(c, -1.0)
+    stepback = merge(N0, hips_loc=P(-0.03, -0.05, -0.06), hips=R(fwd=4, side=3), chest=R(fwd=8), head=R(fwd=10, side=-4),
+                     foot_r=Foot(P(0.02, -0.26, 0.02), R(fwd=-20)), knee_l=P(-0.3, 1.0, 0.45), knee_r=P(0.3, 0.9, 0.3),
+                     hand_r=Hand(P(0.30, 0.0, 0.62), D(0.1, 0.1, -1), D(1, 0, 0)), hand_l=Hand(P(-0.22, 0.18, 0.62), D(0.1, 0.6, -0.8), D(-0.8, 0, 0.5)))
+    kneel = merge(N0, hips_loc=P(0.0, -0.08, -0.24), hips=R(fwd=-2, turn=6), spine=R(fwd=8), chest=R(fwd=12, turn=-6), head=R(fwd=8, side=-6),
+                  foot_l=Foot(P(-0.02, 0.14, 0.0), R(turn=-6)), foot_r=Foot(P(0.02, -0.26, 0.03), R(fwd=-70)),
+                  knee_l=P(-0.25, 1.0, 0.5), knee_r=P(0.2, 0.9, -0.2),
+                  hand_l=Hand(P(-0.12, 0.30, 0.42), D(0.1, 0.5, -0.8), D(-0.3, 0.8, 0.5)),          # on the left knee
+                  hand_r=Hand(P(0.40, -0.06, 0.20), D(0.1, 0.1, -1), D(0.9, 0, 0.3), ground=True))  # reaching for the ground
+    side_sit = merge(g0, hips_loc=fl + P(0.03, 0.0, 0.015), hips=R(fwd=-6, side=3), spine=R(fwd=2), chest=R(fwd=4, side=4),
+                     head=R(fwd=-2, side=6), hand_r=Hand(Vector((-0.22, fl.y + 0.12, 0.16)), D(-0.3, 0.7, -0.6), D(-0.5, -0.3, 0.8)), fingers_r="flat")
+    out.append(Clip("sit_ground_down", 1.6, [
+        Key(0.0, N0, stop=True), Key(0.34, stepback, "inout", stop=True), Key(0.72, kneel, "inout", stop=True),
+        Key(1.02, side_sit, "in", stop=True), Key(1.22, merge(side_sit, hips_loc=fl + P(0.015, 0.0, -0.01)), "out"),
+        Key(1.6, g0, "inout", stop=True),
+    ], replaces="Sit_Floor_Down", notes="Step back, lower onto one knee with a hand to the ground, sit round to the side, "
+       "tuck into the hugged-knees idle.", events={"seated": round(1.02 / 1.6, 4)}))
     out.append(Clip("sit_ground_up", 1.1, [
         Key(0.0, g0, stop=True),
         Key(0.3, merge(g0, chest=R(fwd=22), head=R(fwd=-4), hand_r=gh(-1, 0.12), hand_l=gh(1, 0.12)), "inout", stop=True),

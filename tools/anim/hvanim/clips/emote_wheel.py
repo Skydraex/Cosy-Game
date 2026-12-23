@@ -57,11 +57,35 @@ def push(pose, base, k=PUSH):
     return out
 
 
+EASE_IN, EASE_OUT = 0.26, 0.32     # AD round 85: never leave or return to the idle faster than this
+
+
+def ease_ends(cl):
+    """One-shots: the first move away from the idle takes >= EASE_IN s and the return >= EASE_OUT s (keys shifted,
+    the clip lengthened, impact/events re-normalised)."""
+    if cl.loop or len(cl.keys) < 3: return
+    old = cl.length
+    ks = sorted(cl.keys, key=lambda k: k.t)
+    lead = max(0.0, EASE_IN - ks[1].t)
+    tail = max(0.0, EASE_OUT - (ks[-1].t - ks[-2].t))
+    if lead <= 0 and tail <= 0: return
+    for k in ks[1:]: k.t += lead
+    ks[-1].t += tail
+    cl.length = ks[-1].t
+    cl.keys = ks
+    fix = lambda u: round((u * old + lead) / cl.length, 4)
+    if cl.impact is not None: cl.impact = fix(cl.impact)
+    cl.events = {k: fix(v) for k, v in cl.events.items()}
+
+
 def polish(clips, c):
     """Applied by clips/__init__.build_all to every emote clip: push every key pose (not the idle ends)."""
     base = idle_stand(c, -1.0)
     for cl in clips.values():
-        if not cl.name.startswith("emote_") or getattr(cl, "authored", False): continue
+        if getattr(cl, "authored", False) or cl.name == "sit_ground_down":
+            ease_ends(cl)
+            continue
+        if not cl.name.startswith("emote_"): continue
         for kk in cl.keys:
             kk.pose = push(kk.pose, base)
 

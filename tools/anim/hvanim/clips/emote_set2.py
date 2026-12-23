@@ -70,100 +70,129 @@ def make(c):
     ], "Peace sign: dip, hip pops out, the hand flicks up on an arc into a V beside the eye (wrist last), head tilts "
        "into it with a pointed toe, two little V wiggles with counter-tilts, release.")
 
-    # =============================================================== HEART HANDS (3.6 s) + masculine variant
-    # The hands gather at the chest, then form the heart in front of the upper chest: palms toward you, curled
-    # fingers make the lobes with the index tips touching on top, thumbs meet at the point (world-space targets).
-    def heart_hands(up=0.765, fwd=0.32, dx=0.0):
+    # =============================================================== HEART HANDS (3.6 s) + masculine variant - AD round 85
+    # Distinct silhouette: the hands rise to FACE height and frame the face with a finger heart held beside the cheek
+    # (elbows up and out), the head leans into it; then the heart lifts above the head on a heel pop, comes back down
+    # beside the face, release. Index tips touch (rig-space targets).
+    def heart_hands(up, fwd, dx=0.0, eu=0.3):
         return {"hand_r": Hand(W(0.030 + dx, fwd, up), D(-0.7, 0.05, 0.72), D(0.05, 1, 0.1), world=True),
                 "hand_l": Hand(W(-0.030 + dx, fwd, up), D(0.7, 0.05, 0.72), D(-0.05, 1, 0.1), world=True),
-                "elbow_r": P(1.0, -0.1, -0.4), "elbow_l": P(-1.0, -0.1, -0.4), "fingers_r": HEART, "fingers_l": HEART}
+                "elbow_r": P(1.0, -0.2, eu), "elbow_l": P(-1.0, -0.2, eu), "fingers_r": HEART, "fingers_l": HEART}
+    FACE_UP, FACE_DX = 0.965, 0.13            # heart centre: cheek height, beside the face (fraction of head height / m)
     gather = lean(N, hips_loc=P(-0.02, 0.0, -0.045), chest=R(fwd=8), head=R(fwd=10, side=-4),
-                  hand_r=Hand(P(0.12, 0.26, 0.92), D(-0.4, 0.3, 0.8), D(0.3, 1, 0)), hand_l=Hand(P(-0.12, 0.26, 0.92), D(0.4, 0.3, 0.8), D(-0.3, 1, 0)),
+                  hand_r=Hand(P(0.16, 0.24, 0.96), D(-0.4, 0.3, 0.8), D(0.3, 1, 0)), hand_l=Hand(P(-0.10, 0.24, 0.96), D(0.4, 0.3, 0.8), D(-0.3, 1, 0)),
                   fingers_r="cup", fingers_l="cup")
-    def heart_pose(k=1.0, up=0.765, fwd=0.32):
-        return lean(N, heart_hands(up, fwd), hips_loc=P(0.07 * k, 0.0, -0.02), hips=R(side=-8 * k, turn=4), spine=R(side=4 * k),
-                    chest=R(fwd=3, side=5 * k), head=R(fwd=6, side=-18 * k, turn=6))
-    offer = lean(heart_pose(-0.6, 0.75, 0.40), heel("l"), chest=R(fwd=8, side=-3), head=R(fwd=4, side=15, turn=-5))
-    clip("emote_heart", 3.6, [
+    def frame(k=1.0, bob=0.0):
+        return lean(N, heart_hands(FACE_UP + bob, 0.22, FACE_DX * k), hips_loc=P(-0.07 * k, 0.0, -0.025), hips=R(side=8 * k, turn=-4 * k),
+                    spine=R(side=-4 * k), chest=R(fwd=-2, side=-6 * k, turn=8 * k), head=R(fwd=4, side=16 * k, turn=-6 * k))
+    over = lean(N, heart_hands(1.13, 0.10, 0.0, 0.6), {"foot_l": Foot(P(0, 0, 0.04), R(fwd=-22)), "foot_r": Foot(P(0, 0, 0.04), R(fwd=-22))},
+                hips_loc=P(0.0, 0.0, 0.02), chest=R(fwd=-8), head=R(fwd=-6, side=-6))
+    clip("emote_heart", 3.7, [
         Key(0.0, N, stop=True), Key(0.30, gather, "inout", stop=True),
-        Key(0.56, heart_pose(1.15), "back", stop=True), Key(0.90, heart_pose(), "inout", stop=True),
-        Key(1.45, offer, "inout", stop=True), Key(1.85, lean(offer, head=R(fwd=4, side=18, turn=-6)), "inout"),
-        Key(2.25, offer, "inout"), Key(2.70, heart_pose(), "inout", stop=True),
-        Key(3.05, lean(N, hips_loc=P(0.02, 0.0, -0.02), hand_r=rest_r, hand_l=rest_l, fingers_r=SOFT, fingers_l=SOFT), "inout"),
-        Key(3.6, N, "inout", stop=True),
-    ], "Heart hands: gather at the chest, pop a heart in front of the upper chest (index tips and thumbs touching) "
-       "with a hip shift and a shy tilt, offer it forward on one foot, sway, back, release.")
+        Key(0.58, frame(1.1), "back", stop=True), Key(0.95, frame(1.0), "inout", stop=True),
+        Key(1.30, frame(1.0, 0.012), "inout"), Key(1.60, frame(1.0), "inout", stop=True),
+        Key(1.82, lean(gather, hips_loc=P(0.0, 0.0, -0.06)), "inout"),                          # dip before the big lift
+        Key(2.08, over, "back", stop=True), Key(2.40, lean(over, head=R(fwd=-6, side=6)), "inout", stop=True),
+        Key(2.75, frame(0.9), "inout", stop=True),
+        Key(3.12, lean(N, hips_loc=P(-0.02, 0.0, -0.02), hand_r=rest_r, hand_l=rest_l, fingers_r=SOFT, fingers_l=SOFT), "inout"),
+        Key(3.7, N, "inout", stop=True),
+    ], "Heart hands: the hands rise to frame the face with a finger heart beside the cheek, hip out and head leaning in, "
+       "a little bob; dip, then the heart lifts above the head on a heel pop, back beside the face, release.")
     wide = {"foot_l": Foot(P(-0.07, 0.02, 0), R(turn=-12)), "foot_r": Foot(P(0.07, -0.01, 0), R(turn=12)),
             "knee_l": P(-0.5, 1.0, 0.45), "knee_r": P(0.5, 1.0, 0.45)}
-    def heart_m(k=1.0, fwd=0.36, bounce=0.0):
-        return lean(N, wide, heart_hands(0.75, fwd), hips_loc=P(0.0, 0.0, -0.035 + bounce), chest=R(fwd=4, side=2 * k),
-                    head=R(fwd=3, side=-7 * k, turn=4 * k))
+    # masculine: playful, not coy - a big ARM heart over the head (hands meet on top, elbows wide), broad stance, grin
+    def arm_heart(k=0.0, bounce=0.0):
+        return lean(N, wide, hips_loc=P(0.02 * k, 0.0, -0.035 + bounce), hips=R(side=-3 * k), chest=R(fwd=-4, side=3 * k), head=R(fwd=2, side=-5 * k),
+                    hand_r=Hand(W(0.04, 0.10, 1.05), D(-0.9, 0.1, -0.4), D(0.1, 0.2, 1), world=True),
+                    hand_l=Hand(W(-0.04, 0.10, 1.05), D(0.9, 0.1, -0.4), D(-0.1, 0.2, 1), world=True),
+                    elbow_r=P(1.0, 0.0, 0.3), elbow_l=P(-1.0, 0.0, 0.3), fingers_r=SOFT, fingers_l=SOFT)
     clip("emote_heart_m", 3.4, [
-        Key(0.0, N, stop=True), Key(0.28, lean(gather, wide), "inout", stop=True),
-        Key(0.52, heart_m(1.1, 0.40), "back", stop=True), Key(0.85, heart_m(1.0, 0.44), "inout"),
-        Key(1.10, heart_m(-0.6, 0.44, 0.02), "inout"), Key(1.35, heart_m(-0.6, 0.44), "inout"),
-        Key(1.60, heart_m(0.8, 0.44, 0.02), "inout"), Key(1.85, heart_m(0.8, 0.44), "inout", stop=True),
-        Key(2.40, heart_m(0.4, 0.38), "inout", stop=True),
+        Key(0.0, N, stop=True), Key(0.28, lean(dip, wide), "inout", stop=True),
+        Key(0.50, lean(arm_heart(), hand_r=Hand(P(0.40, 0.10, 1.40), D(0.3, 0.1, 1), D(0.9, -0.3, 0)),
+                       hand_l=Hand(P(-0.40, 0.10, 1.40), D(-0.3, 0.1, 1), D(-0.9, -0.3, 0))), "out"),
+        Key(0.68, arm_heart(0, 0.02), "back", stop=True),
+        Key(1.00, arm_heart(1.0), "inout"), Key(1.30, arm_heart(-1.0, 0.02), "inout"), Key(1.60, arm_heart(1.0), "inout"),
+        Key(1.90, arm_heart(0.0, 0.02), "inout", stop=True),
+        Key(2.40, lean(N, wide, hips_loc=P(0.0, 0.0, -0.03), hand_r=Hand(P(0.36, 0.14, 1.06), D(0.2, 0.2, 0.9), D(0.9, -0.3, 0)),
+                       hand_l=Hand(P(-0.36, 0.14, 1.06), D(-0.2, 0.2, 0.9), D(-0.9, -0.3, 0)), fingers_r=SOFT, fingers_l=SOFT), "inout"),
         Key(2.85, lean(N, hips_loc=P(0.0, 0.0, -0.02), hand_r=rest_r, hand_l=rest_l, fingers_r=SOFT, fingers_l=SOFT), "inout"),
         Key(3.4, N, "inout", stop=True),
-    ], "Masculine Heart Hands: broad stance, the heart pushed out at chest height with a grin and a wink, two little "
-       "bounces side to side, release. Playful, not coy.")
+    ], "Masculine Heart Hands: broad stance, the arms swing up into a big heart over the head (hands meet on top, elbows "
+       "wide), sways side to side with a grin and a wink, release. Playful, not coy.")
 
-    # =============================================================== CUTE (3.4 s) + masculine variant
-    # Hands clasped under the chin (palms really together), shoulders up, head tilt, one heel kicked up behind;
-    # swaps sides with a little bounce through the middle.
-    def clasp(dz=0.0):
-        return {"hand_r": Hand(W(0.016, 0.24, 0.84 + dz), D(-0.15, 0.25, 0.95), D(1, 0.05, -0.05), world=True),
-                "hand_l": Hand(W(-0.016, 0.24, 0.84 + dz - 0.006), D(0.12, 0.27, 0.95), D(-1, 0.0, 0.05), world=True),
-                "elbow_r": P(0.35, 0.2, 0.3), "elbow_l": P(-0.35, 0.2, 0.3), "fingers_r": CLASP, "fingers_l": CLASP}
+    # =============================================================== CUTE (3.4 s) + masculine variant - AD round 85
+    # Distinct silhouette: a little HOP, landing on one leg with the other heel kicked up behind, a big side lean,
+    # one fist tucked under the cheek and the other arm flung out for balance; a second hop to the other side.
     def cute(sd, k=1.0):
-        d = lean(N, clasp(), hips_loc=P(0.06 * sd * k, 0.0, -0.02), hips=R(side=-8 * sd * k, turn=4 * sd), spine=R(side=4 * sd),
-                 chest=R(fwd=3, side=6 * sd * k, turn=-3 * sd), head=R(fwd=7, side=-20 * sd * k, turn=6 * sd))
-        d.update(heel("l" if sd > 0 else "r"))
+        out_h = Hand(P(0.48 * sd, 0.16, 1.00), D(0.8 * sd, 0.1, 0.55), D(0.2 * sd, 1, 0.1))
+        cheek = Hand(P(-0.12 * sd, 0.36, 1.30), D(0.3 * sd, 0.3, 0.9), D(-0.6 * sd, 0.8, 0.0), face=True)
+        d = lean(N, hips_loc=P(-0.07 * sd * k, 0.0, -0.03), hips=R(side=10 * sd * k, turn=-4 * sd), spine=R(side=6 * sd * k),
+                 chest=R(fwd=2, side=8 * sd * k, turn=4 * sd), head=R(fwd=6, side=-14 * sd * k, turn=-6 * sd),
+                 elbow_r=P(1.0, -0.1, 0.0) if sd > 0 else P(0.6, 0.2, -0.8), elbow_l=P(-1.0, -0.1, 0.0) if sd < 0 else P(-0.6, 0.2, -0.8))
+        d["hand_r" if sd > 0 else "hand_l"] = out_h
+        d["hand_l" if sd > 0 else "hand_r"] = cheek
+        d["fingers_r" if sd > 0 else "fingers_l"] = OPEN
+        d["fingers_l" if sd > 0 else "fingers_r"] = FIST
+        d.update(heel("l" if sd > 0 else "r", up=0.20, back=-0.18, rot=-75))
         return d
-    mid = lean(N, clasp(-0.01), hips_loc=P(0.0, 0.0, -0.05), chest=R(fwd=5), head=R(fwd=9))
+    def hop(sd):
+        return lean(N, {"foot_l": Foot(P(0, 0, 0.07), R(fwd=-15)), "foot_r": Foot(P(0, 0, 0.07), R(fwd=-15))},
+                    hips_loc=P(-0.03 * sd, 0.0, 0.06), chest=R(fwd=-4, side=4 * sd), head=R(fwd=-6),
+                    hand_r=Hand(P(0.30, 0.16, 0.94), D(0.2, 0.3, 0.9), D(0.9, -0.3, 0)), hand_l=Hand(P(-0.30, 0.16, 0.94), D(-0.2, 0.3, 0.9), D(-0.9, -0.3, 0)),
+                    fingers_r=SOFT, fingers_l=SOFT)
+    land = lambda sd: lean(cute(sd), hips_loc=P(-0.07 * sd, 0.0, -0.06))                          # squash on landing
     clip("emote_cute", 3.4, [
-        Key(0.0, N, stop=True), Key(0.24, dip, "inout", stop=True), Key(0.40, mid, "out"),
-        Key(0.56, cute(1, 1.15), "back", stop=True), Key(1.25, cute(1), "inout", stop=True),
-        Key(1.55, mid, "inout"), Key(1.78, cute(-1, 1.1), "back", stop=True), Key(2.45, cute(-1), "inout", stop=True),
-        Key(2.85, lean(N, hips_loc=P(-0.02, 0.0, -0.02), hand_r=rest_r, hand_l=rest_l, fingers_r=SOFT, fingers_l=SOFT), "inout"),
+        Key(0.0, N, stop=True), Key(0.26, lean(dip, hips_loc=P(-0.02, 0.0, -0.06)), "inout", stop=True),
+        Key(0.42, hop(1), "out"), Key(0.56, land(1), "in", stop=True), Key(0.74, cute(1, 1.1), "out", stop=True),
+        Key(1.30, cute(1), "inout", stop=True),
+        Key(1.48, lean(dip, hips_loc=P(0.0, 0.0, -0.06)), "inout"), Key(1.62, hop(-1), "out"), Key(1.76, land(-1), "in", stop=True),
+        Key(1.94, cute(-1, 1.1), "out", stop=True), Key(2.50, cute(-1), "inout", stop=True),
+        Key(2.88, lean(N, hips_loc=P(-0.02, 0.0, -0.025), hand_r=rest_r, hand_l=rest_l, fingers_r=SOFT, fingers_l=SOFT), "inout"),
         Key(3.4, N, "inout", stop=True),
-    ], "Cute pose: dip, palms clasped under the chin, big head tilt with one heel kicked up behind, a bounce through "
-       "the middle to the other side, release.")
-    def cute_m(sd, bounce=0.0):
-        return lean(N, wide, hips_loc=P(0.02 * sd, 0.0, -0.035 + bounce), hips=R(side=-3 * sd, turn=5 * sd), spine=R(side=2 * sd),
-                    chest=R(fwd=4, side=3 * sd, turn=-6 * sd), head=R(fwd=2, side=-7 * sd, turn=8 * sd),
-                    hand_r=Hand(P(0.20, 0.34, 1.08), D(-0.3, 0.5, 0.8), D(0.7, 0.6, -0.1)),
-                    hand_l=Hand(P(-0.20, 0.34, 1.08), D(0.3, 0.5, 0.8), D(-0.7, 0.6, -0.1)),
-                    elbow_r=P(1.0, -0.2, -0.6), elbow_l=P(-1.0, -0.2, -0.6), fingers_r=FIST, fingers_l=FIST)
+    ], "Cute pose: dip, a little hop, lands on one leg with the other heel kicked up, big side lean, a fist under the "
+       "cheek and the other arm flung out; a second hop to the other side, release.")
+    def yay(sd, bounce=0.0):
+        return lean(N, wide, hips_loc=P(0.03 * sd, 0.0, -0.04 + bounce), hips=R(side=-4 * sd, turn=5 * sd), spine=R(side=3 * sd),
+                    chest=R(fwd=-4, side=5 * sd, turn=-6 * sd), head=R(fwd=-4, side=-6 * sd, turn=8 * sd),
+                    hand_r=Hand(P(0.52, 0.12, 1.42), D(0.4, 0.1, 0.9), D(0.9, -0.3, 0)),
+                    hand_l=Hand(P(-0.52, 0.12, 1.42), D(-0.4, 0.1, 0.9), D(-0.9, -0.3, 0)),
+                    elbow_r=P(1.0, -0.3, -0.3), elbow_l=P(-1.0, -0.3, -0.3), fingers_r=FIST, fingers_l=FIST)
     clip("emote_cute_m", 3.2, [
-        Key(0.0, N, stop=True), Key(0.24, lean(dip, wide), "inout", stop=True),
-        Key(0.46, cute_m(1), "back", stop=True), Key(0.68, cute_m(1, 0.025), "inout"), Key(0.88, cute_m(1), "inout"),
-        Key(1.25, cute_m(-1), "inout", stop=True), Key(1.47, cute_m(-1, 0.025), "inout"), Key(1.67, cute_m(-1), "inout"),
-        Key(2.05, cute_m(0.3), "inout", stop=True),
-        Key(2.6, lean(N, hips_loc=P(0.0, 0.0, -0.02), hand_r=rest_r, hand_l=rest_l, fingers_r=SOFT, fingers_l=SOFT), "inout"),
+        Key(0.0, N, stop=True), Key(0.26, lean(dip, wide, hips_loc=P(0.0, 0.0, -0.07)), "inout", stop=True),
+        Key(0.42, lean(hop(1), foot_l=Foot(P(-0.07, 0.02, 0.07), R(fwd=-15)), foot_r=Foot(P(0.07, -0.01, 0.07), R(fwd=-15))), "out"), Key(0.56, yay(1, -0.02), "in", stop=True), Key(0.74, yay(1), "out"),
+        Key(1.00, yay(1, 0.02), "inout"), Key(1.22, yay(-1), "inout"), Key(1.44, yay(-1, 0.02), "inout"), Key(1.66, yay(1), "inout"),
+        Key(2.05, yay(0.3), "inout", stop=True),
+        Key(2.6, lean(N, hips_loc=P(0.0, 0.0, -0.025), hand_r=rest_r, hand_l=rest_l, fingers_r=SOFT, fingers_l=SOFT), "inout"),
         Key(3.2, N, "inout", stop=True),
-    ], "Masculine Cute pose: broad stance, 'yay' fists at the chest, shoulder bounces side to side, big grin.")
+    ], "Masculine Cute: a hop into a broad 'yay!' - both fists thrown up and out at head height, shoulder bounces side "
+       "to side with a big grin, release.")
 
-    # =============================================================== COOL / SERIOUS (3.6 s)
-    # Weight sinks onto one hip, the arms fold (the right forearm slides over the left, hands tuck at the opposite
-    # elbows), chin lifts; a slow "sup" nod with the head leading the chest, a sideways look, release.
-    fold = lean(N, hips_loc=P(0.05, -0.01, -0.012), hips=R(side=-5, turn=8), spine=R(fwd=-2, side=2), chest=R(fwd=-5, side=3, turn=-6),
-                head=R(fwd=-8, side=-4, turn=-10),
-                hand_r=Hand(P(0.06, 0.26, 0.93), D(-0.9, 0.1, 0.2), D(0, 1, 0.3)), hand_l=Hand(P(-0.06, 0.30, 0.99), D(0.9, 0.1, 0.25), D(0, 1, 0.4)),
-                elbow_r=P(1.0, 0.1, -0.5), elbow_l=P(-1.0, 0.1, -0.5), fingers_r="flat", fingers_l="relaxed",
-                foot_l=Foot(P(-0.05, 0.05, 0), R(turn=-16)))
-    cross = lean(N, hips_loc=P(0.02, 0.0, -0.035), chest=R(fwd=4, turn=4), head=R(fwd=6),
-                 hand_r=Hand(P(0.12, 0.22, 0.82), D(-0.6, 0.3, 0.3), D(0, 1, 0.2)), hand_l=Hand(P(-0.12, 0.24, 0.86), D(0.6, 0.3, 0.3), D(0, 1, 0.2)))
-    clip("emote_cool", 3.6, [
-        Key(0.0, N, stop=True), Key(0.30, cross, "inout"), Key(0.58, fold, "back", stop=True),
-        Key(1.15, lean(fold, head=R(fwd=-10, side=-4, turn=-10)), "inout", stop=True),
-        Key(1.35, lean(fold, head=R(fwd=5, side=-3, turn=-8), hips_loc=P(0.05, -0.01, -0.02)), "in"),
-        Key(1.62, fold, "out", stop=True),
-        Key(2.30, lean(fold, head=R(fwd=-6, side=-2, turn=10), chest=R(fwd=-4, side=3, turn=-3)), "inout", stop=True),
-        Key(2.85, fold, "inout", stop=True),
-        Key(3.6, N, "inout", stop=True),
-    ], "Cool / serious: weight onto one hip, arms fold, chin up; a slow 'sup' nod led by the head, a look aside, release.")
+    # =============================================================== COOL (3.4 s) - AD round 85: finger guns
+    # Distinct silhouette: lean back onto the back leg with the hips pushed forward, both hands shoot out as finger guns
+    # (right arm long, left short, thumbs up), two "click" recoils with a head nod and a wink, then a chin-up nod
+    # and the guns holster back to the hips.
+    GUN = (0.0, 0.0, 0.95, 0.95, 0.95, 0.0)
+    def guns(rec=0.0, k=1.0):
+        return lean(N, hips_loc=P(0.04, 0.03, -0.03), hips=R(fwd=-3, side=-4, turn=-10), spine=R(fwd=-4), chest=R(fwd=-7, side=3, turn=-12),
+                    head=R(fwd=-6 + rec * 30, side=-6, turn=6),
+                    hand_r=Hand(P(0.22, 0.50 * k, 1.12 + rec), D(-0.15, 1, 0.08 + rec * 6), D(1, 0.05, 0.0)),
+                    hand_l=Hand(P(-0.10, 0.40 * k, 1.04 + rec * 0.6), D(0.1, 1, 0.06 + rec * 4), D(-1, 0.05, 0.0)),
+                    elbow_r=P(1.0, -0.5, -0.4), elbow_l=P(-1.0, -0.6, -0.4), fingers_r=GUN, fingers_l=GUN,
+                    foot_r=Foot(P(0.02, 0.10, 0.0), R(turn=10)), knee_r=P(0.3, 1.0, 0.4), knee_l=P(-0.3, 1.0, 0.5))
+    draw = lean(N, hips_loc=P(0.0, -0.02, -0.05), chest=R(fwd=4, turn=8), head=R(fwd=6),
+                hand_r=Hand(P(0.30, 0.04, 0.78), D(-0.1, 0.6, -0.6), D(1, 0, 0)), hand_l=Hand(P(-0.30, 0.04, 0.78), D(0.1, 0.6, -0.6), D(-1, 0, 0)),
+                fingers_r=GUN, fingers_l=GUN)
+    clip("emote_cool", 3.4, [
+        Key(0.0, N, stop=True), Key(0.28, draw, "inout", stop=True),
+        Key(0.46, guns(0.0, 1.08), "back", stop=True), Key(0.70, guns(), "inout", stop=True),
+        Key(0.80, guns(0.05), "out"), Key(0.96, guns(), "inout", stop=True),
+        Key(1.14, guns(0.05), "out"), Key(1.30, guns(), "inout", stop=True),
+        Key(1.80, lean(guns(), head=R(fwd=-12, side=-4, turn=4)), "inout", stop=True),          # chin up
+        Key(2.05, lean(guns(), head=R(fwd=4, side=-5, turn=4)), "in"), Key(2.30, guns(), "out", stop=True),   # 'sup' nod
+        Key(2.75, lean(draw, hand_r=HIP_R, hand_l=HIP_L, fingers_r=SOFT, fingers_l=SOFT), "inout"),           # holster
+        Key(3.4, N, "inout", stop=True),
+    ], "Cool: lean back onto the back leg, both hands shoot out as finger guns (thumbs up), two click recoils with a "
+       "nod and a wink, chin up, a 'sup' nod, holster to the hips, release.")
 
     # =============================================================== CHEER (2.3 s)
     toes = {"foot_l": Foot(P(0, 0, 0.05), R(fwd=-26)), "foot_r": Foot(P(0, 0, 0.05), R(fwd=-26))}
@@ -193,7 +222,7 @@ def make(c):
     tuck_l = Hand(P(-0.22, -0.10, 0.70), D(0.5, -0.3, -0.6), D(-0.3, -1, 0))
     prep = lean(N, hips_loc=P(-0.01, 0.0, 0.01), chest=R(fwd=-3), head=R(fwd=-4), hand_r=heart_hand, elbow_r=P(0.9, -0.3, 0.2),
                 hand_l=tuck_l, elbow_l=P(-0.8, -0.6, 0.6), fingers_r="flat", fingers_l="relaxed", foot_r=Foot(P(0.0, -0.06, 0.0), R(turn=12)))
-    bowed = lean(prep, hips_loc=P(-0.01, -0.045, -0.02), hips=R(fwd=13), spine=R(fwd=8), chest=R(fwd=6), head=R(fwd=3),
+    bowed = lean(prep, hips_loc=P(-0.01, -0.06, -0.03), hips=R(fwd=17), spine=R(fwd=10), chest=R(fwd=7), head=R(fwd=2),
                  hand_r=Hand(P(0.07, 0.40, 0.92), D(-0.9, 0.2, -0.1), D(0, 0.7, 0.7)))
     clip("emote_bow", 2.8, [
         Key(0.0, N, stop=True), Key(0.32, prep, "inout", stop=True),
@@ -211,8 +240,10 @@ def make(c):
         sd = 1 if i % 2 == 0 else -1
         d = lean(N, hips_loc=P(0.06 * sd, 0.0, -0.07), hips=R(side=-7 * sd, turn=9 * sd), spine=R(side=4 * sd),
                  chest=R(fwd=4, side=8 * sd, turn=-7 * sd), head=R(fwd=4, side=-10 * sd, turn=6 * sd),
-                 foot_l=Foot(P(-0.04, 0.03, 0.05 if sd < 0 else 0.0), R(fwd=-25 if sd < 0 else 0)),
-                 foot_r=Foot(P(0.04, 0.03, 0.05 if sd > 0 else 0.0), R(fwd=-25 if sd > 0 else 0)))
+                 # AD round 85: a side step-touch (the step foot goes out sideways, the other taps in beside it), not a march
+                 foot_r=Foot(P(0.10, 0.0, 0.0), R(turn=10)) if sd > 0 else Foot(P(-0.08, 0.02, 0.02), R(fwd=-20, turn=-6)),
+                 foot_l=Foot(P(-0.10, 0.0, 0.0), R(turn=-10)) if sd < 0 else Foot(P(0.08, 0.02, 0.02), R(fwd=-20, turn=6)),
+                 knee_l=P(-0.3, 1.0, 0.45), knee_r=P(0.3, 1.0, 0.45))
         arm = i % 4
         if arm == 0:
             d.update(hand_r=Hand(P(0.40, 0.10, 1.52), D(0.3, 0, 1), D(1, -0.3, 0)), hand_l=HIP_L, elbow_r=P(1, 0, 0.8), fingers_r=FIST, fingers_l=SOFT)
@@ -227,7 +258,10 @@ def make(c):
         return d
     def lift(i):
         sd = 1 if i % 2 == 0 else -1
-        return lean(step(i), hips_loc=P(0.02 * sd, 0.0, 0.0), chest=R(fwd=-2, side=4 * sd), head=R(fwd=-4, side=-4 * sd))
+        d = lean(step(i), hips_loc=P(0.02 * sd, 0.0, -0.01), chest=R(fwd=-2, side=4 * sd), head=R(fwd=-4, side=-4 * sd))
+        tap = "foot_l" if sd > 0 else "foot_r"                       # the tapping foot lifts: it steps out on the next beat
+        d[tap] = Foot(P(0.0, 0.02, 0.05), R(fwd=-12))
+        return d
     keys = []
     for i in range(4):
         keys.append(Key(i * beat, step(i), "in", stop=True))           # down on the beat (gravity: accelerate in)
