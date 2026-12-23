@@ -452,3 +452,8 @@ The village's services move from outdoor stations/signposts into buildings the p
 ## v15 (22 Dec 2026, owner)
 - No child option for the playable character. Children appear only as NPC villagers.
 - Child NPCs are non-romanceable — hard rule for any future romance/relationship system.
+
+## v16 (23 Dec 2026, owner): world events are discovered, not announced
+- No top-of-screen banners or HUD trackers for world events (Starfall Shower, wisps, merchant, etc.). Events spawn at random places and times and are found by exploring and by word of mouth.
+- The world map (M) has a coordinate grid, with lettered columns and rows (e.g. "DJ") drawn over the map, and the player's current grid cell is shown. Players say "Starfall Shower in grid DJ" in chat and others flock there.
+- Events can still be seen in the world itself (lights and sounds at a distance). Optional later: a "rumour" from villagers.
