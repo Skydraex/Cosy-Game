@@ -243,7 +243,7 @@ var _held_len := 0.8
 ## NPC villager models only: may use the child build (players never can; SPEC v15). Set before set_appearance().
 var allow_child := false
 var _eyes: Array = []                  # meshes with a "blink" blend shape
-var _blink_t := 2.0
+var _blink_t := randf_range(1.0, 5.0)   # staggered so villagers loaded together don't blink in unison
 ## Enable/disable procedural secondary motion (capes/hats), breathing and look-around.
 var secondary_motion := true
 var _loco_clips: Array = ["Idle", "Walking_A", "Running_A"]   # movement: logical clips of the idle/walk/run blend
