@@ -130,3 +130,10 @@ Screenshot: team/review/owner_P59_village_dog.png
 ## P60 (owner, 23 Dec 12:18) Carrying Biscuit (lost-pet event, src/events/ev_lost_pet.gd + src/npc/npc_pet.gd)
 - Picking Biscuit up to return him to Pip parks the dog floating on the player's head. Carry him cradled in the arms at chest height: attach to both hand bones (or a chest socket), use a carry pose layered on the upper body while walking and running, and let the dog play a content idle (tail wag, head look). Put him down gently on return.
 - The owner didn't realise it was an event. That's fine by v16 (events not announced), but picking him up should show a small toast or speech bubble naming who he belongs to ("Biscuit belongs to Pip!").
+
+## P61 (owner screenshot, 23 Dec 12:19) Returning Biscuit to Pip Clover. Screenshot: team/review/owner_P61_pip_clover.png
+- P60 confirmed: Biscuit is giant and floats above the player's head.
+- Pip Clover (child NPC) sits in mid-air: a sit pose with no seat under her. The elder villager in blue (bottom) also looks crouched or sitting on nothing. NPCs may only play a sit pose at a real seat anchor (bench, stool, ledge, ground-sit clip on the ground); otherwise stand.
+- Pip's name label ("Pip Clover / Young Explorer") renders half-hidden behind the signpost. Labels should draw on top (no depth occlusion by props) or offset clear, the same as the speech-bubble always-readable rule.
+- There's a second, smaller dog beside Pip, also in the plush/toy style (see P59 restyle).
+- The signpost appears to intersect the flower planter.
