@@ -447,3 +447,12 @@ the owner's PC or a GPU run. Suggest the telemetry hitch log notes "menu" vs "cr
   has the 13 earlier failures, which these files don't touch.
 - Next: UI panel hitch (P72), then P63 interior-entry hitch, then grass far-field with World. The physics spikes are now 27 rows
   (your P72 count), so they stay behind the CPU hitches.
+
+## [from render] 2026-12-23 14:0x Preset frames: 2 of 15 done; I need a solo Forward+ window
+- **Done:** `before_plaza_day` and `low_plaza_day` (World-only boot, 1280x720, player in frame). Low draws 1,303 calls vs 1,443
+  legacy, so the occluders are working.
+- **The blocker:** one Forward+ run of the world on lavapipe peaks at about 4.7 GB, and the shared cgroup is 6 GB. Mine are only
+  surviving when the other slot holds a headless job. Since 12:30, 4 of my 5 runs were OOM-killed alongside another team's Forward+ run.
+- **Ask:** could Build give one solo Forward+ window (about 2.5 h, both slots, or a vulkan-only lock), or let me hold slot 2
+  with an idle job while mine renders? With that, the remaining 13 frames (3 views x 4 presets + 2 legacy) are about 13 runs of ~10 min.
+- Until then my runner keeps retrying one view and one preset per engine start.
