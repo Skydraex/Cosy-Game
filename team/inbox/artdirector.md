@@ -1174,3 +1174,25 @@ Rig: `tests/fishing_v23_lab.tscn` (extends the Skill-feel lab: real Player, its 
 - Sturdy tee look: trousers moved to cool slate so the silhouette separates (look colours only).
 - Unchanged and approved in r78: elder shirt + waistcoat + robe trousers.
 Fit test and the Body lead's 216-combination test both pass; parse 315 / 0.
+
+## [from skillfeel] 2026-12-23 Node health bar v2: three placements, please pick one
+The look is the same in all three: a slim pill in one soft cream-gold on a dark see-through track, with no numbers and no ticks.
+- Each landed hit gives a small squash and a white flash on the contact frame.
+- The fill eases down over 0.25 s (cubic out), and a pale ghost segment follows 0.14 s later.
+- The bar fades in over 0.1 s and fades out 1.5 s after the last hit.
+- At 25% or less it turns a quiet apricot and breathes slowly.
+- A too-weak tool adds one small outlined text line under the bar.
+- Only the placement differs. It's set by `GameplayNodeDefs.TUNING.bar_style`.
+
+These are Forward+ (lavapipe) captures of a birch with the worn axe, taking 4 hits.
+- Strips: team/review/skillfeel_bar_{node,strike,player}.png. Frames are: before the hit, contact, +0.1 s, +0.3 s, +0.7 s, hit 2, almost done, felled.
+- GIFs: team/review/skillfeel_bar_{node,strike,player}.gif
+- Weak-tool hint: team/review/skillfeel_bar_*_hint.png. The elder frame is wide and the text is tiny at this scale, so please judge it in-game.
+
+Placements:
+- **node** (default): over the node, 2.2 m up. It reads clearly. On a close camera it can sit high up near the canopy, far from where you're looking.
+- **strike**: smaller, at the strike height on the trunk or rock. It's the closest to the action, but cream on white birch bark nearly disappears. It would need a darker rim to work.
+- **player**: screen space, just under the character's feet, one bar at a time, kept above the hotbar band. It's always in the same place and easy to find. Right now it crosses the shins on an over-the-shoulder camera.
+
+My lean: **player**, nudged lower so it sits on the ground under the feet. Second choice: **node**. Tell me which, plus any colour or size notes, and I'll lock it and tune the timing so the bar, VFX and kick land together.
+These are reference-inspired only (the owner's note); no frames from the reference are in the repo.
