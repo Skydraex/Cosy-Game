@@ -25,6 +25,8 @@ for b in builds:
     body_min = float(body_ring[body_ring > 0.02].min())
     for path in sorted(glob.glob(f"{cc.ROOT}/tools/charart/cache/w3_{b}_*.blend")):
         pid = os.path.basename(path)[len(f"w3_{b}_"):-6]
+        if pid.startswith("m_") and f"{b}_m" in W.BUILDS:
+            continue                       # w3_slim_* also globs the masculine build's w3_slim_m_* files
         with bpy.data.libraries.load(path) as (src, dst):
             dst.objects = [o for o in src.objects if o in ("Top", "Bottom", "Apron", "Hat")]
         inside = 0

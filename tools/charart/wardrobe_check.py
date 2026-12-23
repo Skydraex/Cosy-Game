@@ -135,7 +135,7 @@ def main():
         set_pose(arm, POSES[pn])
         cov, _, bco = covered(body, garments, reach=0.12)
         poke = cov0 & used & ~cov
-        print(f"POSE {pn}: {int(poke.sum())} skin verts poke out of the cloth" + (f" (z {bco[poke][:, 2].min():.2f}-{bco[poke][:, 2].max():.2f})" if poke.any() else ""))
+        print(f"POSE {pn}: {int(poke.sum())} skin verts poke out of the cloth" + (f" (z {bco[poke][:, 2].min():.2f}-{bco[poke][:, 2].max():.2f})" if poke.any() else "") + (f" [below 0.9: {int((poke & (bco[:, 2] < 0.9)).sum())}]" if poke.any() else ""))
         if out == "-":
             continue
         for view, loc in (("front", (0.9, -3.6, 1.25)), ("back", (-1.2, 3.5, 1.3))):

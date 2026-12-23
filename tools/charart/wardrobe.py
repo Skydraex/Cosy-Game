@@ -417,7 +417,7 @@ def paint(cx, ob, ao=0.32):
 
 
 # ====================================================================== weights
-def skirt_weights(cx, ob, z_top, top_blend=0.07):
+def skirt_weights(cx, ob, z_top, top_blend=0.07, leg_max=0.86, split=0.15, shin_max=0.34):
     """Hanging cloth below the waist: the waist ring follows the body (transferred weights), then hips, then mostly the
     thighs with a soft left/right split, and a little shin below the knee so a bent knee pushes the hem back."""
     L = cx.L
@@ -430,9 +430,9 @@ def skirt_weights(cx, ob, z_top, top_blend=0.07):
     hz, kz = float(L["hip"][2]), float(L["knee"][2])
     k = cx.k
     f = sm((z_top - z) / (top_blend * k))
-    leg = 0.86 * sm((hz + 0.04 * k - z) / (0.24 * k))
-    shin = 0.34 * sm((kz + 0.03 * k - z) / (0.16 * k))
-    side = sm((co[:, 0] + 0.075 * k) / (0.15 * k))
+    leg = leg_max * sm((hz + 0.04 * k - z) / (0.24 * k))
+    shin = shin_max * sm((kz + 0.03 * k - z) / (0.16 * k))
+    side = sm((co[:, 0] + split / 2 * k) / (split * k))
     A = {"Hips": 1 - leg, "LeftUpperLeg": leg * side * (1 - shin), "RightUpperLeg": leg * (1 - side) * (1 - shin),
          "LeftLowerLeg": leg * side * shin, "RightLowerLeg": leg * (1 - side) * shin}
     for kn in W:
@@ -1656,7 +1656,7 @@ def m_top_apron_smock(cx):
         cc.transfer_weights(cx.body, o, cx.arm)
     skirt_weights(cx, apron, wz)
     P_ch, th_ch = skirt_surface(cx, wz, ap_bot, clear=0.046, flare=(0.08, 0.10), wave=0.01)
-    add_cloth_chains(cx, "apron_dress", P_ch, th_ch, wz - 0.05 * k, ap_bot, [apron], share_max=0.95, ramp=0.35, n_chains=24)
+    add_cloth_chains(cx, "apron_smock", P_ch, th_ch, wz - 0.05 * k, ap_bot, [apron], share_max=0.95, ramp=0.35, n_chains=24)
     apr = join([apron, wb, bib, *straps], "Apron")
     cx.cover = [[plane((0, cx.cy - 0.03 * k, 0), (0, 1, 0)), (0, 0, -1, float(L["knee"][2]) + 0.10 * k), (0, 0, 1, -(wz - 0.06 * k)),
                  (1, 0, 0, -0.095 * k), (-1, 0, 0, -0.095 * k)]]
@@ -1734,15 +1734,15 @@ def m_bot_kilt(cx):
     L, k = cx.L, cx.k
     top = cx.waist_z
     hem = float(L["knee"][2]) + 0.03 * k
-    n, rows = 144, 20
+    n, rows = 336, 20
     th = np.linspace(0, 2 * np.pi, n, endpoint=False)
     start = float(L["hips"][2]) - 0.04 * k
     P = np.zeros((rows, n, 3))
     prev = None
-    npl = 22
+    npl = 56                                                                 # fine knife pleats (~1 cm each at the back)
     front = (np.abs(((th + np.pi) % (2 * np.pi)) - np.pi) < 0.55)           # flat front apron panel (+-31 deg)
     saw = ((th * npl / (2 * np.pi)) % 1.0)
-    pleat = np.where(front, 0.0, 0.011 * k * (saw - 0.5) * 2)              # knife pleats: a sawtooth +-11 mm
+    pleat = np.where(front, 0.0, 0.0055 * k * (saw - 0.5) * 2)             # knife pleats: a sawtooth +-5.5 mm
     for i in range(rows):
         t = i / (rows - 1)
         z = top + (hem - top) * t
@@ -1754,6 +1754,8 @@ def m_bot_kilt(cx):
         r = np.maximum(r, prev - 0.002 * k) if prev is not None else r
         prev = r
         rr = r + pleat * sm((start + 0.03 * k - z) / (0.06 * k)) + 0.012 * k * sm((start - z) / (0.1 * k))
+        raw = cx.ring(z, 0.006 * k, n)
+        rr = np.maximum(rr, np.where(raw > 0.02, raw, 0.0))          # a pleat valley never dips into the hip
         P[i, :, 0] = np.sin(th) * rr
         P[i, :, 1] = cx.cy - np.cos(th) * rr
         P[i, :, 2] = z
@@ -1764,10 +1766,26 @@ def m_bot_kilt(cx):
     me.materials.append(cc.material("secondary"))
     idx = np.array([1 if (i // n) >= rows - 3 else 0 for i in range(len(me.polygons))], np.int32)    # hem band
     me.polygons.foreach_set("material_index", idx)
-    thicken(sk, 0.005 * k, 0.0016 * k)
+    thicken(sk, 0.007 * k, 0.0022 * k)
     cc.transfer_weights(cx.body, sk, cx.arm)
-    skirt_weights(cx, sk, top)
-    add_cloth_chains(cx, "skirt", P, th, start, hem, [sk], share_max=0.45)
+    # a heavy wool kilt: a strong leg share so a raised knee carries the front panel (a weak share let the knee poke
+    # through in the run/swing, AD r80 re-shoot) with a wider, soft left/right split so the hem does not tear open
+    # between the legs. cloth_spring.gd _follow_params mirrors these numbers.
+    skirt_weights(cx, sk, top, leg_max=0.92, split=0.20, shin_max=0.30)
+    add_cloth_chains(cx, "kilt", P, th, start, hem, [sk], share_max=0.35, n_chains=16)
+    # knee socks: a shell of the shin from just below the knee to the ankle, turned-down cuff in the secondary colour
+    s_top = float(L["knee"][2]) - 0.04 * k
+    s_bot = float(L["ankle"][2]) + 0.02 * k
+    cuts = [dict(co=(0, 0, s_top), no=(0, 0, 1)), dict(co=(0, 0, s_bot), no=(0, 0, -1))]
+    loops = [dict(co=(0, 0, s_top - 0.04 * k), no=(0, 0, 1), clear=False)]
+    socks = shell_from_body(cx, "Socks", lambda c: s_bot - 0.05 < c[2] < s_top + 0.05, cuts + loops)
+    fit_off_body(cx, socks, lambda co: np.full(len(co), 0.004 * k), iters=8, snaps=[((0, 0, s_top), (0, 0, 1)), ((0, 0, s_bot), (0, 0, 1))])
+    raise_band(socks, lambda co: co[:, 2] > s_top - 0.04 * k - 1e-4, 0.004 * k)
+    set_mats(socks, lambda c: np.where(c[:, 2] > s_top - 0.04 * k, "secondary", "fixed_lace"))
+    thicken(socks, 0.003 * k, 0.001 * k)
+    cc.transfer_weights(cx.body, socks, cx.arm)
+    socks["wr_legs"] = True
+    cx.mask_box((None, None, s_bot + 0.01 * k), (None, None, s_top - 0.02 * k))
     # belt + buckle + sporran
     rows_b = np.array([0.022, 0.018, 0.0, -0.018, -0.022]) * k
     outs = np.array([0.008, 0.014, 0.016, 0.014, 0.008]) * k
@@ -1815,9 +1833,9 @@ def m_bot_kilt(cx):
         cc.transfer_weights(cx.body, o, cx.arm)
         co = cc.vcoords(o)
         cc.set_weights(o, cx.arm, {"Hips": np.ones(len(co), np.float32)})
-    kilt = join([sk, belt, bk, spo, flap, chain], "Bottom")
+    kilt = join([sk, belt, bk, spo, flap, chain, socks], "Bottom")
     cx.mask_box((None, None, max(hem + 0.075 * k, float(L["knee"][2]) + 0.10 * k)), (None, None, top - 0.03 * k))
-    return [kilt], dict(label="Twirl Kilt", colours={"primary": "Kilt", "secondary": "Hem & sporran"},
+    return [kilt], dict(label="Twirl Kilt", colours={"primary": "Kilt", "secondary": "Hem, sporran & sock cuffs"},
                         fabric={"primary": "fabric_linen", "secondary": "fabric_cotton"})
 
 

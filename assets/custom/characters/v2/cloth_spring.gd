@@ -41,18 +41,24 @@ func reset() -> void:
 
 ## Swing multiplier per garment: heavy cloth (the leather work apron) swings less (AD round 70: it flared out like a cape).
 static func _calm(bone_name: String) -> float:
-	return 0.6 if bone_name.contains("work_apron") else 1.0
+	return 0.6 if (bone_name.contains("work_apron") or bone_name.contains("apron_smock")) else 1.0
 
 
 ## Layers worn over trousers sit further off the leg (work apron, tunic flare), so their hem must clear the trouser leg too.
 static func _extra_clearance(bone_name: String) -> float:
 	if bone_name.contains("hooded_cloak"): return 0.085      # the cape hangs behind the legs (and over a maxi skirt): a back kick lifts it clear
-	for over in ["work_apron", "tunic", "raincoat"]:
+	for over in ["work_apron", "apron_smock", "tunic", "raincoat"]:
 		if bone_name.contains(over): return 0.022
 	return 0.0
 
 
 var _leg_u := 1.0
+
+
+## [leg share, left/right split width, shin share] of skirt_weights in the builder, per garment (default skirts).
+static func _follow_params(bone_name: String) -> Array:
+	if bone_name.contains("kilt"): return [0.92, 0.20, 0.30]
+	return [0.86, 0.15, 0.34]
 
 
 func _setup(sk: Skeleton3D) -> void:
@@ -79,7 +85,7 @@ func _setup(sk: Skeleton3D) -> void:
 		var head_r := sk.get_bone_global_rest(i).origin
 		var tip_r := sk.get_bone_global_rest(tip).origin
 		_chains.append({"b1": i, "tip": tip, "len": head_r.distance_to(tip_r), "p": Vector3.ZERO, "prev": Vector3.ZERO,
-			"tip_rest": tip_r, "follow": _leg_follow(sk, tip_r), "extra": _extra_clearance(nm) * _leg_u, "calm": _calm(nm)})
+			"tip_rest": tip_r, "follow": _leg_follow(sk, tip_r, _follow_params(nm)), "extra": _extra_clearance(nm) * _leg_u, "calm": _calm(nm)})
 	_acc = 0.0
 	_has_prev = false
 	_ready_sim = not _chains.is_empty()
@@ -93,7 +99,7 @@ func _setup(sk: Skeleton3D) -> void:
 ## Hips / thigh / shin weights of a hem point, the same blend the garment builder gives the cloth's leg-following
 ## share (tools/charart/wardrobe.py skirt_weights): the chain's resting target is where the cloth would be WITHOUT
 ## sway, so a stride carries the hem forward exactly as before and the spring only adds lag and swing on top.
-static func _leg_follow(sk: Skeleton3D, p: Vector3) -> Array:
+static func _leg_follow(sk: Skeleton3D, p: Vector3, fp: Array = [0.86, 0.15, 0.34]) -> Array:
 	var hips := sk.find_bone("Hips")
 	var lu := sk.find_bone("LeftUpperLeg")
 	var ru := sk.find_bone("RightUpperLeg")
@@ -106,9 +112,9 @@ static func _leg_follow(sk: Skeleton3D, p: Vector3) -> Array:
 	var sm := func(x: float) -> float:
 		x = clampf(x, 0.0, 1.0)
 		return x * x * (3.0 - 2.0 * x)
-	var leg: float = 0.86 * float(sm.call((hz + 0.04 * k - p.y) / (0.24 * k)))
-	var shin: float = 0.34 * float(sm.call((kz + 0.03 * k - p.y) / (0.16 * k)))
-	var side: float = float(sm.call((p.x + 0.075 * k) / (0.15 * k)))
+	var leg: float = float(fp[0]) * float(sm.call((hz + 0.04 * k - p.y) / (0.24 * k)))
+	var shin: float = float(fp[2]) * float(sm.call((kz + 0.03 * k - p.y) / (0.16 * k)))
+	var side: float = float(sm.call((p.x + float(fp[1]) * 0.5 * k) / (float(fp[1]) * k)))
 	return [[hips, 1.0 - leg], [lu, leg * side * (1.0 - shin)], [ru, leg * (1.0 - side) * (1.0 - shin)],
 		[ll, leg * side * shin], [rl, leg * (1.0 - side) * shin]]
 

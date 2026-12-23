@@ -20,10 +20,13 @@
   "body": "slim_m",
   "top": "ca_blouse",
   "legs": "ca_skirt",
-  "top_color": "#f2e6c8",
-  "top_color2": "#5f3c7a",
-  "legs_color": "#2f5e3a",
-  "hair": "ca_hk_swept_undercut"
+  "top_color": "#e9dfc8",
+  "top_color2": "#6b4f3a",
+  "legs_color": "#4f6b57",
+  "hair": "ca_hk_swept_undercut",
+  "legs_color2": "#3d3d44",
+  "shoes": "ca_ankle_boots",
+  "shoes_color": "#5a3a28"
  },
  {
   "tag": "d_elder_m_shirt_robe",
