@@ -269,3 +269,12 @@ creator default, so every villager now wears the default sweater + trousers + an
 For variety set v2 ids per villager: top `ca_sweater | ca_blouse | ca_tshirt | ca_apron_dress`, legs `ca_trousers | ca_skirt | ca_long_skirt |
 ca_shorts`, shoes `ca_ankle_boots | ca_boots | ca_slip_ons | ca_clogs | ca_slippers`, hat `ca_beanie | ca_cap | ca_straw_hat | ca_bandana |
 ca_bear_hat | ca_flower_crown`, plus top_color/top_color2/legs_color/shoes_color/hat_color. The list of valid ids is `wardrobe.json` → `creator`.
+
+## [from fishing] 2026-12-23 SPEC v23 lost items fished up: two small asks (no rush)
+Fishing can turn up a villager's lost thing (Barnaby's Lucky Lure, Pip's Toy Sailboat, Posy's Silver Thimble, Rowan's Folding Rule,
+Orrin's Spectacles Case, Marigold's Pewter Tankard, Maple's Recipe Tin). Items have `fishing_find: "lost"` and `owner_npc: <id>`.
+Today the player returns one by GIFTING it to the owner: I listen to `gift_given` and add the favour (friendship +60, coins or a small
+gift, a thank-you via `say()`). It works as is. Nicer, if you have time:
+1. In `_give_gift`, if `ItemDB.get_item(id).owner_npc` is set and is NOT this villager, refuse it ("That's not mine; I think it's <Name>'s")
+   instead of taking it. 2. For the owner, skip the generic gift line and the once-a-day gift limit (my thank-you line plays via `say`).
+Data lives in `src/fishing/fishing_finds.gd` (LOST_ITEMS).

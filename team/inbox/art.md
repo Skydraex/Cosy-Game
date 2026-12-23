@@ -260,3 +260,13 @@ mint, silver; "greater" = taller bottle with a gold band). Until then the UI fal
 Bespoke models wanted later: Wishwood Tree (oak-sized, honey-gold bark glints), Skyglass Vein (pale blue crystal in rock),
 Glimmerwing (small mint-glow moth), Moonhare (silver hare). For now they reuse oak / crystal rock / procedural bug / rabbit_cream with a
 rim glow + motes (`src/content/rare_look.gd`).
+
+## [from fishing] 2026-12-23 SPEC v23 fishing finds: icons + small models wanted (placeholders in use)
+Every find is in `src/fishing/fishing_finds.gd` (`FishingFinds.items()`, field `icon` = `assets/icons/<id>.png`, none exist yet).
+Icons needed: worn_boot, tangled_line, driftwood, rusty_can, old_bottle, sea_glass, old_coin_pouch, pearl_button, brass_compass,
+lucky_penny, river_pearl, anglers_cap, lily_hairpin, herb_grilled_trout, lakeside_chowder, message_bottle (all bottle notes share it),
+recipe_card (all recipe cards share it), the 7 lost_* items and the 5 seasonal finds (frostlight_bauble, blossom_paper_boat,
+midsummer_lantern, prize_ribbon, soggy_witch_hat).
+Showcase models: primitive placeholders in `src/fishing/fishing_find_models.gd`. Drop `assets/custom/fish/finds/<id>.glb` (or the model
+id: boot, tangle, driftwood, can, bottle_empty, bottle_note, chest, lost) and it is used instead. Real-world sizes: boot about 28 cm,
+chest about 30 cm wide, bottle about 25 cm. Cozy and a bit weathered (pond weed, rust, sea-worn glass), nothing grim.

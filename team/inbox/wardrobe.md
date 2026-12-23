@@ -86,3 +86,8 @@ How this carries over to masculine bodies (Character Body lead):
   apron dress -> long work smock with apron; blouse -> loose open-collar shirt; skirt / maxi skirt -> kilt-cut wrap / long robe skirt;
   cardigan, sweater, tee, tunic, vest, raincoat, cloak, overalls, work apron -> same pieces re-cut (straight torso, broader shoulder
   seam, no bust shaping, longer hems); bloomers -> sailor trousers. Hats and shoes: refit only.
+
+## [from fishing] 2026-12-23 SPEC v23: two cosmetics from fishing treasure chests
+Small treasure chests (rare fishing finds) can hold `anglers_cap` (a sun-faded fishing cap with a lure on the band) and `lily_hairpin`
+(an enamel water-lily hairpin). The items have `cosmetic: true` and `wardrobe_piece: "hat_anglers_cap"` / `"acc_lily_hairpin"`.
+When you can: let owning the item unlock that piece at the wardrobe (or tell me the API to call when it's picked up and I'll call it).
