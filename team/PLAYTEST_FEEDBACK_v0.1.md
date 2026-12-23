@@ -161,3 +161,12 @@ Owner: "Everything kind of needs more polish." Polish is the priority theme goin
 - Make every placeable light a cozy, warm ambient light: small range (about 3–5 m), soft falloff, modest energy, warm colour, optional soft shadow on High+. Several lamps should build a cozy room, never floodlight it.
 - Every light decor can be toggled on/off with interact (E), with a soft click sound and a fade of about 0.3 s. The state is saved per light and synced to visitors. Optional later: a dimmer and colour temperature.
 - Check v26 indoor exposure (+12%) and the indoor GI with lamps off: a room at night with all lamps off should be dim and moody but navigable (moonlight through the windows).
+
+## P72 (owner, 23 Dec 12:33) Stutter while walking + distant grass missing / world "loading with you"
+- In the distance the ground looks perfectly smooth, as if no grass is loaded. As you walk, grass and details appear around you, so the world visibly streams in. That looks wrong. Fix: grass LOD with distance impostors or a far-field texture so the far ground reads as grassy (colour and normal variation, low-cost far blades or a shell-textured terrain), and hide the fade ring by fading blade density/height over a wide band instead of a hard visibility range. Apply the same to small props (no visible pop ring).
+- Producer analysis of perf_20261223_120545 (v0.2.2, ~26 min, High, 1600x900):
+  - In-world fps: forest 56, village 53, plaza 50, valley 58, home 70, tavern 55, tailor 44.
+  - 667 hitch rows; 640 are CPU (process) dominated, only 27 physics. By last_action: panel 271 (!), gain 83, leave 73, use 71, travel 62, enter 18, build 5.
+  - "panel" hitches (opening or closing any UI panel or menu) cost ~150 ms, the biggest single source: probably panels being built or instanced on open, the character preview viewport, or font/shader first use. Panels must be pre-built or cached, with no allocation on open.
+  - "gain" (item pickup feed / XP popups) and "use"/"leave" also hitch: check the toast, feed and popup instancing.
+  - Interior "enter" spikes up to several seconds of process time (tavern), confirming P63.
