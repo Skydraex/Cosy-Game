@@ -145,6 +145,9 @@ func load_character(name: String) -> bool:
 	var d = _read_json(_char_path(name))
 	if d == null: return false
 	profile = d.get("profile", profile)
+	# facecustom (owner, SPEC v15): no child player body. Old saves migrate to slim; hair, outfit and face stay as they were.
+	if profile.get("appearance") is Dictionary and String((profile.appearance as Dictionary).get("body", "")) == "child":
+		profile.appearance["body"] = "slim"
 	Inventory.from_dict(d.get("inventory", {}))
 	Skills.from_dict(d.get("skills", {}))
 	var p: Array = d.get("position", [0, 0, 0])

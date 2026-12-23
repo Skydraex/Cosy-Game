@@ -151,6 +151,7 @@ func _ready() -> void:
 	body.name = "Body"
 	add_child(body)
 	model = CharacterModel.new()
+	model.allow_child = true      # facecustom (SPEC v15): child villagers keep the child build; players never get it
 	model.name = "Model"
 	body.add_child(model)
 	model.set_appearance(data.get("appearance", {}))

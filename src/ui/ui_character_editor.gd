@@ -375,7 +375,6 @@ func _normalize_face() -> void:
 	appearance["face"] = FaceStyle.sanitize(appearance.get("face", {}), FaceStyle.is_child_look(appearance))
 
 func randomise_all() -> void:
-	var keep_child := FaceStyle.is_child_look(appearance)     # randomising on the child body keeps a child
 	var done := false
 	if _model_script:
 		for m in _model_script.get_script_method_list():
@@ -391,7 +390,6 @@ func randomise_all() -> void:
 			appearance[c.key] = _colour_value(c, randi() % c.palette.size())
 	if mode == "create" and char_name.strip_edges() == "":
 		char_name = UiNames.random_name()
-	if keep_child and appearance.has("body"): appearance["body"] = "child"
 	_normalize_face()
 	preview.set_appearance(appearance)
 	_select_tab(_current_tab)

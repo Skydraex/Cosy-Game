@@ -7,8 +7,8 @@ extends Node3D
 ## Asserts: one skinned HeadKit per character, every head-region bind resolves, eye bones stay put relative to the Head bone while
 ## walking / running / turning, blink + smile keys exist and take a weight. Exit code 1 on any failure.
 const FaceStyle := preload("res://assets/custom/characters/v2/kits/facestyle/face_style.gd")
-const BUILDS := ["slim", "sturdy", "elder", "child"]
-const PRESETS := ["rosebud", "maple", "clover", ""]      # child: the plain default (AD frame "child")
+const BUILDS := ["slim", "sturdy", "elder"]          # player builds (owner, SPEC v15: no child player; children are NPCs)
+const PRESETS := ["rosebud", "maple", "clover"]
 var out := "/tmp/fc/gate"
 var fails := 0
 var cam: Camera3D
@@ -27,6 +27,7 @@ func _look(build: String, preset: String) -> Dictionary:
 	a.eye_color = "#2e8049"
 	if preset != "": a = FaceStyle.with_preset(a, preset)
 	a.body = build
+	if build == "child": a.face = FaceStyle.sanitize(a.face, true)
 	return a
 
 func _ready() -> void:
@@ -39,6 +40,7 @@ func _ready() -> void:
 		var ra := CharacterModel.random_appearance()
 		if String(ra.get("body", "")) != "slim" or CharacterModel.creator_hidden("hat", String(ra.get("hat", ""))): rnd_ok = false
 	_check(rnd_ok, "random looks stay slim and never pick a hidden creator option")
+	_no_child_player()
 	_child_rules()
 	await _lids()
 	await _creator()
@@ -47,6 +49,45 @@ func _ready() -> void:
 	get_tree().quit(1 if fails > 0 else 0)
 
 # ------------------------------------------------------------------ AD round 65: children, lid cover
+## A villager-style model (NPC path: allow_child = true), e.g. a child villager like Pip.
+func _npc(look: Dictionary) -> CharacterModel:
+	var m := CharacterModel.new()
+	m.secondary_motion = false
+	m.allow_child = true
+	add_child(m)
+	m.set_appearance(look)
+	return m
+
+func _no_child_player() -> void:
+	var offered := false
+	for c in CharacterModel.get_options().categories:
+		if c.id == "body":
+			for o in c.options:
+				if String(o.id) == "child": offered = true
+	_check(not offered, "player body options offer no child build")
+	var rnd := true
+	for i in 40:
+		if String(CharacterModel.random_appearance().get("body", "")) == "child": rnd = false
+	_check(rnd, "random player looks are never a child")
+	# an old save with a child player: migrates to slim, keeps hair / outfit / face where they exist on slim
+	var opts := {}
+	for c in CharacterModel.get_options().categories: opts[c.id] = c.options.map(func(o): return String(o.id))
+	var old := CharacterModel.default_appearance()
+	old.body = "child"
+	if (opts.get("hair", []) as Array).size() > 1: old.hair = opts.hair[1]
+	if (opts.get("top", []) as Array).size() > 1: old.top = opts.top[1]
+	old.face = FaceStyle.default_face()
+	old.face.eye_shape = "doe"
+	old.face.brow = "rounded"
+	var mig := CharacterModel.sanitize(old)
+	_check(String(mig.body) == "slim" and String(mig.hair) == String(old.hair) and String(mig.top) == String(old.top) \
+		and String(mig.face.eye_shape) == "doe" and String(mig.face.brow) == "rounded", "old child save migrates to slim, keeps hair / top / face")
+	var pm := CharacterModel.new()                         # a player model (no allow_child) given a child look
+	add_child(pm)
+	pm.set_appearance(old)
+	_check(String(pm.get_appearance().body) == "slim", "a player model never shows the child build")
+	pm.queue_free()
+
 func _no_makeup(f: Dictionary) -> bool:
 	return f.shadow == "none" and float(f.shimmer) == 0.0 and f.liner == "none" and float(f.lip_amt) == 0.0 and f.paint == "none"
 
@@ -54,37 +95,34 @@ func _child_rules() -> void:
 	_check(FaceStyle.EYE_KEYS.has("fc_low_lid") and float(FaceStyle.CHILD_EYE.fc_low_lid) > 0.0, "child lower-lid key is part of the face layer")
 	var d := CharacterModel.default_appearance()
 	d.body = "child"
-	_check(_no_makeup(CharacterModel.sanitize(d).face), "child default: no makeup")
+	_check(_no_makeup(CharacterModel.sanitize(d, true).face), "NPC child default: no makeup")
 	var all_ok := true
 	for p in FaceStyle.PRESETS:
 		var a := d.duplicate(true)
 		a = FaceStyle.with_preset(a, p.id)
-		if not _no_makeup(CharacterModel.sanitize(a).face): all_ok = false
-	_check(all_ok, "every preset on the child body: no makeup")
+		if not _no_makeup(CharacterModel.sanitize(a, true).face): all_ok = false
+	_check(all_ok, "every preset on an NPC child: no makeup")
 	all_ok = true
 	for i in 20:
 		var a := d.duplicate(true)
 		a.face = FaceStyle.random_face()
-		if not _no_makeup(CharacterModel.sanitize(a).face): all_ok = false
-	_check(all_ok, "random faces on the child body: no makeup")
+		if not _no_makeup(CharacterModel.sanitize(a, true).face): all_ok = false
+	_check(all_ok, "random faces on an NPC child: no makeup")
 	var v := {"body": "child", "face": FaceStyle.preset("maple").face}      # villager-style data with an adult face block
-	_check(_no_makeup(CharacterModel.sanitize(v).face), "villager child data: no makeup")
+	_check(_no_makeup(CharacterModel.sanitize(v, true).face), "villager child data: no makeup")
 	var own := d.duplicate(true)
 	own.face = FaceStyle.default_face()
 	own.face.child_makeup = true
 	own.face.lip_amt = 0.5
-	_check(float(CharacterModel.sanitize(own).face.lip_amt) == 0.5, "makeup the player adds on a child body is kept")
+	_check(float(CharacterModel.sanitize(own, true).face.lip_amt) == 0.5, "makeup set explicitly on an NPC child is kept")
 
 ## Upper-lid cover of the iris on every preset and every build (and the plain default).
 func _lids() -> void:
 	var worst := [1.0, 0.0]
 	var bad := []
-	for b in BUILDS:
+	for b in BUILDS + ["child"]:
 		for pid in [""] + FaceStyle.PRESETS.map(func(p): return p.id):
-			var m := CharacterModel.new()
-			m.secondary_motion = false
-			add_child(m)
-			m.set_appearance(_look(b, pid))
+			var m := _npc(_look(b, pid))                       # child = villager (NPC) path; adults behave the same either way
 			var c := FaceStyle.lid_cover(m, {"blink": float(m.get_meta("fc_blink_rest", 0.0))})
 			worst = [minf(worst[0], c), maxf(worst[1], c)]
 			var kid: bool = String(b) == "child"
@@ -116,6 +154,12 @@ func _creator() -> void:
 				for o in p.options:
 					if CharacterModel.creator_hidden(p.key, String(o.id)): shown_hidden = true
 			_check(not shown_hidden, "creator hides every option in CREATOR_HIDDEN (%s)" % str(CharacterModel.CREATOR_HIDDEN))
+			var body_child := false
+			for p in ed._parts:
+				if p.key == "body":
+					for o in p.options:
+						if String(o.id) == "child": body_child = true
+			_check(not body_child, "creator Body tab offers no child")
 			var plain := UiCharacterEditor.new("create")          # a brand-new character: default look, what the owner sees first
 			plain.set_anchors_preset(Control.PRESET_FULL_RECT)
 			plain.offset_left = 40; plain.offset_top = 30; plain.offset_right = -40; plain.offset_bottom = -30
@@ -216,6 +260,7 @@ func _motion() -> void:
 	var rel0 := []
 	for i in looks.size():
 		var m := CharacterModel.new()
+		m.allow_child = String(looks[i].body) == "child"          # the child here is a villager (NPC path)
 		add_child(m)
 		m.set_appearance(looks[i])
 		m.position = Vector3((i - 1.5) * 1.1, 0, 0)
@@ -224,6 +269,8 @@ func _motion() -> void:
 	for m in models:
 		_check(_kit_ok(m, "motion"), "motion %s has a bound kit head" % String(m.get_appearance().body))
 		rel0.append(_eye_rel(m))
+	var kid: CharacterModel = models[3]
+	_check(String(kid.get_appearance().body) == "child" and _no_makeup(kid.get_appearance().face), "NPC child keeps the child build, kit head and no makeup")
 	cam.position = Vector3(0, 1.45, 6.2)
 	cam.look_at(Vector3(0, 1.15, 0))
 	var worst := 0.0

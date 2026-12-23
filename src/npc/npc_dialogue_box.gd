@@ -331,6 +331,7 @@ func _build_portrait_scene() -> void:
 	rim.rotation_degrees = Vector3(-15, 160, 0)
 	root.add_child(rim)
 	_model = CharacterModel.new()
+	_model.allow_child = true     # facecustom (SPEC v15): the speaking villager may be a child
 	root.add_child(_model)
 	_cam = Camera3D.new()
 	_cam.fov = 26

@@ -240,6 +240,8 @@ var _trail: MeshInstance3D
 var _trail_on := false
 var _trail_pts: Array = []                # [[tip: Vector3, mid: Vector3, age: float]]
 var _held_len := 0.8
+## NPC villager models only: may use the child build (players never can; SPEC v15). Set before set_appearance().
+var allow_child := false
 var _eyes: Array = []                  # meshes with a "blink" blend shape
 var _blink_t := 2.0
 ## Enable/disable procedural secondary motion (capes/hats), breathing and look-around.
@@ -317,7 +319,9 @@ static func random_appearance() -> Dictionary:
 	return a
 
 ## Fills missing/invalid keys from the default appearance.
-static func sanitize(d: Dictionary) -> Dictionary:
+## allow_child: only NPC villager models may use the child build (owner, SPEC v15: no child player; children are NPCs only).
+## Every player path passes false, so an old save or a synced look with body "child" migrates to slim, keeping what fits slim.
+static func sanitize(d: Dictionary, allow_child := false) -> Dictionary:
 	var out := default_appearance()
 	if d == null: return out
 	var opts := get_options()
@@ -335,6 +339,8 @@ static func sanitize(d: Dictionary) -> Dictionary:
 			out[c.id] = "#" + Color.html(v).to_html(false)
 		elif not out.has(c.id):
 			out[c.id] = c.palette[0]
+	if allow_child and d != null and String(d.get("body", "")) == "child" and ResourceLoader.exists(V2_DIR + "body/child.glb"):
+		out["body"] = "child"                                    # NPC child (not offered to players)
 	if humanoid_available():
 		out["face"] = FaceStyle.sanitize(d.get("face", {}), String(out.get("body", d.get("body", ""))).contains("child"))   # facecustom: old saves get defaults; children no makeup
 	# storybook (Charart) body needs a Charart face + hair; classic needs a KayKit head
@@ -391,6 +397,7 @@ static func _humanoid_options() -> Dictionary:
 	var cats: Array = []
 	var builds: Array = []
 	for b in V2_BUILDS:
+		if b == "child": continue          # owner, SPEC v15: no child player body (NPC children use allow_child)
 		if ResourceLoader.exists(V2_DIR + "body/%s.glb" % b): builds.append({"id": b, "label": V2_BUILD_LABELS[b]})
 	cats.append({"id": "body", "label": "Body", "options": builds})
 	var labels := {"hair": "Hair", "top": "Top", "legs": "Bottoms", "shoes": "Shoes", "hat": "Hat", "acc": "Accessory"}
@@ -496,7 +503,7 @@ static func _charart_path(category: String, id: String) -> String:
 	return ""
 
 func set_appearance(d: Dictionary) -> void:
-	var a := sanitize(d)
+	var a := sanitize(d, allow_child)
 	var story := is_storybook(a)
 	var mode_changed := story != is_storybook(_appearance) or _appearance.is_empty() \
 		or (rig_kind == "humanoid" and String(a.get("body", "")) != String(_appearance.get("body", "")))

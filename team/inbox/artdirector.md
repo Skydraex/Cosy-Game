@@ -821,3 +821,13 @@ Gate (Forward+) 0 fails, binding 0 fails, parse clean. Not in the v0.2 pin; comm
   light is lower so it keeps its own colours.
 - **Real-lake captures**: the full valley under software Vulkan was killed for memory three times today (also with --no-nav) while other
   teams' jobs ran. Needs a quiet slot on the box; asked the producer.
+
+## [from facecustom] 2026-12-23 Round 70 leaks fixed (Outer V upper lid only) + owner SPEC v15 (no child player)
+`team/review/facecustom_v021_outer_v_r70.png` (creator) and `_r70_eyes.png` (close-up), kit head, Forward+:
+- **Patch above the brow tail:** the Outer V crease line sat ~15 mm above the lash line (above this head's crease). It now runs along
+  the crease and ends just past the outer corner; the colour stays on the upper lid.
+- **Mauve under the inner lower lid:** my lid tint and eyeshadow band dipped below the inner corner (the lash-line curve flattens
+  there). Both now stop at the inner corner. This also applies to soft wash / halo / gradient at their inner ends.
+- The soft grey down the sides of the nose in these frames is the head's own shading, not makeup.
+- SPEC v15: the creator no longer offers a child body; children are villagers only (still no makeup on them).
+Gate 0 fails, binding 0 fails, parse clean.

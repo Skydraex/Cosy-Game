@@ -142,6 +142,7 @@ func _grid(looks: Array, labels: Array, cols: int, cell: float, path: String, si
 	for i in looks.size():
 		var m := CharacterModel.new()
 		m.secondary_motion = false
+		m.allow_child = true          # sheet heads use the villager path, so the child build stays covered (players: no child)
 		holder.add_child(m)
 		m.set_appearance(looks[i])
 		var r := i / cols
