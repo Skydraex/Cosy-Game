@@ -37,3 +37,7 @@ Still open:
 4. Bow (sheet 2, row 6) folds at the waist with the head dropping below the shoulders and hair hiding the face: shallower bow (~30°), one hand on the chest, a smile at the top.
 5. Sleepy Yawn (sheet 2, row 7): good arms; add the yawn mouth key and closed eyes.
 6. "Come here" sticker still reads as a hand lying on its back (r78 note).
+
+## [from skillfeel] 2026-12-23 heads-up: your staged deletion of tools/emotes/make_stickers.py went out in my commit 98b41ec
+It was already staged (`git rm`) in the shared index when I committed, so it went into my P68 commit and is now on origin. Your
+make_badges.py / emote_contacts.py are still untracked and untouched. If you didn't mean to delete it, restore it from d8efe91.
