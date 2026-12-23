@@ -1244,6 +1244,32 @@ def _back_y(cx, x, z):
     return float(ys[j]) if j > 0 else float(cx.cy)
 
 
+def _lined(ob, th):
+    """Felt shell with a lining: inner face and turned edges are the secondary colour, the outside primary."""
+    me = ob.data
+    me.materials.clear()
+    me.materials.append(cc.material("primary"))
+    me.materials.append(cc.material("secondary"))
+    me.polygons.foreach_set("material_index", np.zeros(len(me.polygons), np.int32))
+    m = ob.modifiers.new("solid", "SOLIDIFY")
+    m.thickness = th
+    m.offset = 1.0
+    m.use_rim = True
+    m.use_even_offset = False
+    m.material_offset = 1              # the solidified copy (the inner face here) is the lining
+    m.material_offset_rim = 1          # and the turned edge shows it too
+    b = ob.modifiers.new("bevel", "BEVEL")
+    b.width = th * 0.4
+    b.segments = 2
+    b.limit_method = "ANGLE"
+    b.angle_limit = math.radians(55)
+    cc.select_only(ob)
+    for md in list(ob.modifiers):
+        if md.type != "ARMATURE":
+            bpy.ops.object.modifier_apply(modifier=md.name)
+    cc.shade_smooth(ob)
+
+
 def top_hooded_cloak(cx):
     """Long-sleeved shirt, a shoulder capelet with a clasp, a calf-length cape down the back that sways, and the hood lying down."""
     L, k = cx.L, cx.k
@@ -1257,6 +1283,18 @@ def top_hooded_cloak(cx):
     hem_f = float(L["hips"][2]) - 0.035 * k                                     # front body closes down to the hip
     ncb = neck_cut(cx, drop=0.02, dz=0.006)
     cuts = [dict(co=(0, 0, hem_f), no=(0, 0, -1)), ncb] + sleeve_cut(cx, cx.sx - 0.005 * k)
+    # AD r86: clasped only at the collarbone; below it the fronts part in a narrow V (lining on the turned edges)
+    z_clasp = zc_top + 0.05 * k
+    v_hem = 0.055 * k
+
+    def v_cuts(z_lo, w_lo):
+        out = []
+        for sgn in (1, -1):
+            slope = (0.0 - w_lo) / (z_clasp - z_lo)
+            out.append(dict(co=np.array([sgn * w_lo, 0.0, z_lo]), no=unit([-sgn, 0.0, slope]),
+                            within=(lambda c, sgn=sgn: c[1] < cx.cy and c[0] * sgn >= -1e-4 and c[2] < z_clasp)))
+        return out
+    cuts += v_cuts(hem_f, v_hem)
     front = shell_from_body(cx, "Top", lambda c: c[2] > hem_f - 0.05 and c[2] < L["head"][2] and abs(c[0]) < cx.sx + 0.06, cuts)
 
     def tf_front(co):
@@ -1268,27 +1306,31 @@ def top_hooded_cloak(cx):
         return t
     fit_off_body(cx, front, tf_front, iters=16,
                  snaps=[((0, 0, hem_f), (0, 0, 1)), (ncb["co"], ncb["no"])] + [(c["co"], c["no"]) for c in sleeve_cut(cx, cx.sx - 0.005 * k)])
-    one_mat(front, "primary")
-    thicken(front, 0.006 * k, 0.002 * k)
-    btn = _front_buttons(cx, hem_f, float(L["chest"][2]) - 0.075 * k, ncb, 0.0, 0.0, "fixed_brass", n=3, r=0.008, clear=0.03, side=0.0)
-    front = join([front] + btn, "Top")
+    _lined(front, 0.006 * k)
+
     # capelet: round, over the shoulders - its hem follows a U curve (lowest across the chest, rising out over the
     # upper arms), cut by planes tangent to that curve and softened by the bevel
     zc = float(L["chest"][2]) - 0.035 * k
     nc = neck_cut(cx, drop=0.0, dz=0.012)
     yc0 = float(cx.cy)
-    cuts = [nc] + sleeve_cut(cx, cx.sx + 0.06 * k)
-    cu = 7.0 / k                                         # curvature of the hem: z = zc + cu * x^2 (the offset fit pulls it flatter)
+    # AD r86: no spiky shoulder points - the capelet runs out over the upper arm (sleeve cut further out) and its hem
+    # stops rising below the top of the arm, so it drapes over the arm like a capelet
+    cuts = [nc] + sleeve_cut(cx, cx.sx + 0.12 * k) + v_cuts(zc - 0.01 * k, 0.012 * k)
+    cu = 5.0 / k                                         # curvature of the hem: z = zc + cu * x^2 (the offset fit pulls it flatter)
+    z_cap = float(L["shoulder"][2]) - 0.035 * k          # the hem never climbs above the upper arm
     cuts.append(dict(co=np.array([0.0, yc0, zc]), no=np.array([0.0, 0.0, -1.0])))
-    for xi in (0.03, 0.06, 0.09, 0.12, 0.15, 0.18):
+    x_c = math.sqrt(max(z_cap - zc, 0.01) / cu)          # where the U hem reaches the arm line: level from there out
+    for sg in (1, -1):
+        cuts.append(dict(co=np.array([0.0, yc0, z_cap]), no=np.array([0.0, 0.0, -1.0]),
+                         within=(lambda c, sg=sg: c[0] * sg > x_c)))
+    for xi in [f * x_c / k for f in (0.25, 0.5, 0.75, 0.95)]:
         for sg in (1, -1):
             x_ = sg * xi * k
             cuts.append(dict(co=np.array([x_, yc0, zc + cu * x_ * x_]), no=unit([sg * 2 * cu * xi * k, 0.0, -1.0])))
-    cap = shell_from_body(cx, "Mantle", lambda c: c[2] > zc - 0.08 and c[2] < L["head"][2] and abs(c[0]) < cx.sx + 0.12, cuts)
+    cap = shell_from_body(cx, "Mantle", lambda c: c[2] > zc - 0.08 and c[2] < L["head"][2] and abs(c[0]) < cx.sx + 0.16, cuts)
     fit_off_body(cx, cap, lambda co: np.full(len(co), 0.034 * k) + 0.008 * k * sm((np.abs(co[:, 0]) - cx.sx * 0.6) / (0.1 * k)),
                  iters=14, snaps=[(nc["co"], nc["no"])])
-    one_mat(cap, "primary")
-    thicken(cap, 0.006 * k, 0.0025 * k)
+    _lined(cap, 0.006 * k)
     # cape: back arc grid
     z_top = zc_top + 0.03 * k
     hem = float(L["knee"][2]) - 0.12 * k
@@ -1434,8 +1476,11 @@ def top_hooded_cloak(cx):
         W.setdefault(side + "Shoulder", np.zeros(nv, np.float32))
         for kn in list(W):
             if kn.startswith(side) and kn != side + "Shoulder":
-                W[side + "Shoulder"] = W[side + "Shoulder"] + W[kn]
-                W[kn] = np.zeros(nv, np.float32)
+                # AD r86: the part over the upper arm keeps half its arm weight, so it drapes down with a lowered arm
+                # instead of sticking out as a point
+                keep = 0.5 if kn == side + "UpperArm" else 0.0
+                W[side + "Shoulder"] = W[side + "Shoulder"] + W[kn] * (1 - keep)
+                W[kn] = W[kn] * keep
     cc.set_weights(cap, cx.arm, W)
     cc.tidy_weights(cap)
     cloak = join([cap, cape, hood, clasp], "Mantle")
