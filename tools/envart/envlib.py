@@ -679,6 +679,82 @@ def merge_group(m):
 FOLD = [("water", "m_palette"), ("mirror", "glass"), ("brick", "m_stone"), ("m_thatch", "m_roof"), ("m_glow", "m_palette")]
 
 
+_SETMEAN = {}
+_LOOKDEV_TABLE = None
+
+
+def _set_mean(name):
+    """Linear mean albedo of a library texture set (None if missing). From tools/envart/texmeans.json (system python + PIL
+    writes it: bpy's python has no PIL). Regenerate after Materials changes a set."""
+    global _SETMEAN
+    if not _SETMEAN:
+        import json
+        _SETMEAN = json.load(open(os.path.join(os.path.dirname(__file__), "texmeans.json")))
+    return _SETMEAN.get(name)
+
+
+def _set_tint_ready(name):
+    try:
+        import json
+        return bool(json.load(open(os.path.join(ROOT, "assets", "textures", name, name + ".json"))).get("tint_ready", False))
+    except Exception:
+        return False
+
+
+def _lookdev_rows():
+    """MAT_TEXTURES and ROOF_TINTS parsed from src/lookdev/lookdev.gd (single source of truth for the old per-material look)."""
+    global _LOOKDEV_TABLE
+    if _LOOKDEV_TABLE is None:
+        import re
+        txt = open(os.path.join(ROOT, "src", "lookdev", "lookdev.gd")).read()
+        body = txt[txt.index("const MAT_TEXTURES := ["):txt.index("]\n\n", txt.index("const MAT_TEXTURES := ["))]
+        rows = []
+        for m in re.finditer(r'\["([a-z_]+)", \[([^\]]*)\], ([a-z0-9.]+)\]', body):
+            cands = re.findall(r'"([a-z_]+)"', m.group(2))
+            t = m.group(3)
+            rows.append((m.group(1), cands, True if t == "true" else (False if t == "false" else float(t))))
+        rt = dict(re.findall(r'"(roof[a-z_]*)": "(#[0-9A-Fa-f]{6})"', txt[txt.index("const ROOF_TINTS"):txt.index("}", txt.index("const ROOF_TINTS"))]))
+        _LOOKDEV_TABLE = (rows, rt)
+    return _LOOKDEV_TABLE
+
+
+def old_look(m):
+    """Linear mean colour a material had in Godot before the merge: Lookdev's set lookup x tint rule (see _texture_for_material)."""
+    col = _hex(GROUP_ROOF.get(m, MATS[m][0])) if (m in MATS or m in GROUP_ROOF) else [1.0, 1.0, 1.0]
+    rows, roof_tints = _lookdev_rows()
+    set_name, tint = None, None
+    if _set_mean(m) is not None and m not in ("roof_slate", "fieldstone") and not m.startswith("plaster"):
+        set_name, tint = m, _set_tint_ready(m)
+    else:
+        for key, cands, t in rows:
+            if key.startswith("m_"):
+                continue
+            if key in m:
+                for c in cands:
+                    if _set_mean(c) is not None:
+                        set_name = c
+                        tint = True if _set_tint_ready(c) else (t if isinstance(t, float) else False)
+                        break
+                break
+    if set_name is None:
+        return col
+    if tint is True and m in roof_tints:
+        col = _hex(roof_tints[m])
+    if tint is True:
+        c = col
+    elif isinstance(tint, float):
+        c = [x + (1 - x) * tint for x in col]
+    else:
+        c = [1.0, 1.0, 1.0]
+    mean = _set_mean(set_name)
+    out = [c[i] * mean[i] for i in range(3)]
+    if set_name == "fieldstone":
+        out = [out[0] * 1.10, out[1], out[2] * 0.84]
+        lum = 0.299 * out[0] + 0.587 * out[1] + 0.114 * out[2]
+        out = [lum + (x - lum) * 0.7 for x in out]
+    return out
+
+
 def merge_parts(parts, limit=8):
     used = {merge_group(m) for plist in parts.values() for _, m, _ in plist}
     fold = {}
@@ -697,7 +773,7 @@ def merge_parts(parts, limit=8):
             if g in ("leafcard", "glass", "mirror", "water") or g == m:
                 out.append((bm, g, tint))
                 continue
-            c = _hex(GROUP_ROOF.get(m, MATS[m][0])) if m in MATS or m in GROUP_ROOF else [1, 1, 1]
+            c = old_look(m) if g != "m_glow" else _hex(MATS[m][0]) if m in MATS else [1, 1, 1]
             t = tint if tint is not None else (1.0, 1.0, 1.0)
             out.append((bm, g, (t[0] * c[0], t[1] * c[1], t[2] * c[2])))
         parts[obj] = out
