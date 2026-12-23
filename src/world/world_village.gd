@@ -1179,7 +1179,7 @@ func _welcome_board(p: Vector3) -> void:
 const SHOP_FRONTS := {
 	"bakery": [["cart", 3.55, 1.2, 0.9], ["basket_apples", -2.4, 0.7, 1.0], ["bush_flowering", -3.5, 0.8, 0.6]],
 	"home_2": [["planter", -2.95, 0.7, 1.0], ["bush_hydrangea", -4.2, 0.8, 0.65], ["flowers_tulips", 2.6, 0.6, 1.1], ["bush_flowering", 3.6, 0.8, 0.6]],
-	"library": [["border_bed_cool", -3.2, 0.7, 1.0], ["border_bed_warm", 3.2, 0.7, 1.0]],
+	"library": [],       # (its front is flanked by the Great Hearth ring and the Help Board: no room for a display)
 	"market": [["crate_produce", 2.8, 1.45, 1.0], ["sack_pile", 3.8, 1.45, 0.9], ["barrel", -2.8, 1.45, 1.0], ["bush_hydrangea", -3.8, 1.45, 0.6]],
 	"home_1": [["planter", 3.0, 0.7, 1.0], ["bush_flowering", -2.9, 0.8, 0.65]],
 }
