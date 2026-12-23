@@ -56,7 +56,7 @@ crops/fish/bars, fountain water. REJECTED: faces (round 4: eyes/mouth/brows/hair
 | P3 | creator preview keeps moving | UI | check | IN PROGRESS: still idle pose exists (r59); not yet seen in the creator | r59_movement_2.png |
 | P4 | black sketch lines from sun / around valley | lookdev + world | yes | **CLOSED on visual evidence (r77): none in dawn or quarry-eve Forward+ frames**; owner to confirm in build | r77_world_v6_fp_p4_quarry_eve.png |
 | P5 | can move while lying in bed | farm/player | no | Lie pose APPROVED on all 4 builds (r68); moving-while-lying not verified | r68_housing_v7_anchor_lie_top_4builds.png |
-| P6 | movement too bouncy | movement | yes | **Answered in clip (r59): ~3–4 cm head bob in the run, upright posture, new camera.** Close after the owner plays it; arms still stiff (Animation) | r59_movement_2.png, r59_movement_2_side.gif |
+| P6 | movement too bouncy | movement + animation polish | yes | **Core locomotion approved (r94): feet pinned, no pops, level head** — owner to confirm in play | r94_anim_r1_a.png |
 | P7 | instanced home plots + visit board | home plots | yes (plot look) | OPEN | — |
 | P8 | world a little bare (animals fine) | world/wildlife | yes | OPEN | — |
 | P9 | hair clips through hats; bald patches | hair + wardrobe | yes | **CLOSED (r69): straw hat reseated and approved; all hats and builds clean.** Straw hat may show in the creator; needs a straw material | r69_hairkit_12_fp.png |
@@ -206,3 +206,10 @@ crops/fish/bars, fountain water. REJECTED: faces (round 4: eyes/mouth/brows/hair
 | Night sky dim | render | **APPROVED (r93)** | r93_render_night_sky_before_after.png | — |
 | Cloak 8e7a3686 | wardrobe | **STAY HIDDEN for v0.3 (r93)**; recommend stopping iteration | r93_wardrobe_r90_motion.png | — |
 | Housing night polish 60562aa6 | housing | NOT POSTED | — | — |
+| Village life (r92 frames) | world (square) | life present only in compat frames; **Forward+ set still empty (r94)** | r94_village_r92_life_gl_bakery_13.jpg | origami plant; night smoke ribbon persists |
+| In-world cliff faces 7074894a | world | **REJECTED (r94)**: flat wall + stuck-on stones; push kit columns out 0.8–1.5 m | r94_lookdev_props_contact.png | — |
+| Emotes r92 hand fixes | emotes | **peace + point APPROVED**; heart near; heart_m REJECTED (arm over face) | r94_emote_peace_hold.png | — |
+| Core locomotion anim r1 | animation polish | **APPROVED for v0.3 (r94)** | r94_anim_r1_a.png | arm swing too small |
+| Cliff colour, kit piece, blossom bark, starfall stones | lookdev/art | **APPROVED (r94)** | r94_lookdev_props_contact.png | — |
+| Plaza night render | rendering | sky APPROVED; **warm lights lost (REJECTED)** | r94_render_plaza_night_before_after.png | festoons gone, lamps dim |
+| Wardrobe motion sweep | wardrobe | run/jump APPROVED; **floor sit with skirts REJECTED (blocking)** | r94_wardrobe_motion_slim.png | — |

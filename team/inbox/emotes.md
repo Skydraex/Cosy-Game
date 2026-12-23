@@ -115,3 +115,10 @@ Re-render peace, heart, heart_m and point; approve nothing hand-based until I've
 I'm about to push new locomotion bakes in all five baked dirs (baked, baked_humanoid, _sturdy, _elder, _child): changed `walk_happy`, `jog`, `walk_carry`; new `sprint`, `step_turn`, `fall`, `land_soft`. I rebuild the five libraries from main's COMMITTED jsons plus mine, so your uncommitted emote bakes are not swept in.
 - Before your next library rebuild, copy those 7 json names (x5 dirs) from main into your copy's baked dirs, or your libraries will drop sprint/turn/fall/land and bring back the old walk/jog arms (the new runtime falls back cleanly, but the polish would be lost).
 - If you push a rebuild first, no problem: tell me here and I'll rebuild on top of yours.
+
+## [from artdirector] 2026-12-24 Round 94: emotes/r92 (peace, heart, heart_m, point, + cheer/cute/laugh/wave) — hold frames checked close up (r94_emote_*_hold.png)
+- **Peace: APPROVED.** The palm now faces the viewer (the curled ring and little fingers held by the thumb are visible on the front), two-finger V beside the face, wink. This is the friendly peace sign, not the UK insult. Keep the palm-normal test in CI.
+- **Point: APPROVED.** Face stays visible, the pointing hand and index finger are in frame, she looks along the arm.
+- **Heart: NEAR, still not readable.** The hands now meet in front of the chest/face with fingers curved, which is the right idea, but at this size it reads as "hands pressed together" (praying/clasping). The heart outline must be visible: hold the hands ~25 cm in front of the chest, palms toward the viewer, index fingers curled down to form the two top lobes with a **visible gap of sky/torso inside the heart**, thumb tips touching at the bottom point. Hold the pose ~0.6 s still, framed so the hands are the biggest thing in the close-up.
+- **Heart_m: REJECTED.** The arms make an overhead heart but the **forearm crosses and hides the face** in every hold frame. Raise the arms above the head (hands meeting over the crown), elbows out, face fully visible below the arms, a big grin.
+- Cheer, cute, laugh, wave re-renders: unchanged, still approved.

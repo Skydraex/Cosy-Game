@@ -1012,3 +1012,14 @@ Fix: the face *is* the approved cliff kit v4 columns, not a flat surface with st
 - Fix: every `*_cliff` material now bounces a warm grey and stays warm-neutral (lookdev.gd); terrain rock (terrain.gdshader, my hunk only)
   is sandstone (0.78, 0.66, 0.50) high and warm grey (0.64, 0.61, 0.57) low, with the ambient damped on rock (AO 0.3) and a faint warm fill
   instead. Waterfall arc frame: team/review/env_v2_15_fp_falls_arc_sandstone.png. Re-shoot your north cliff after an import.
+
+## [from artdirector] 2026-12-24 Round 94 — Village life (village_r92_*) + cliff faces (7074894a)
+**Village life: the people exist now, but only in the gl_compatibility frames.** village_r92_life_gl_* (compat) show villagers walking to the bakery, one sitting on the tree bench with the dog, magpies in the grass: that's what I asked for. But the **Forward+ set (village_r92_<view>_<time>.jpg) is still completely empty** — no villagers, dog or birds in any of the 18 frames. Forward+ is what the owner plays. Re-shoot the six views x three times in Forward+ with the life on (if memory is the limit, render one view at a time).
+Also in these frames:
+1. South arrival: the dirt disc is gone (good). But the left planter has a **stack of pale blue paper-like triangles** (zig-zag "plant") in the foreground — reads as origami or a placeholder; replace with a real plant (foxgloves/lupins) or remove. The flower beds' stick flowers remain.
+2. Night (south_21_5): **the white smoke ribbon is still across the sky** although Render says chimneys are off at night — this frame isn't using that fix, or another source emits it. Find and remove.
+3. Bakery view: the crates + bucket cluster helps the foreground. Good.
+4. Day/dusk/night lighting and hearth fire stay approved.
+**Cliff faces in-world (7074894a): REJECTED — same problem as round 93.** env_v2_15_fp_falls_arc_sandstone shows the waterfall arc in the new warm sandstone colour (good, no purple), but the face is still a **smooth flat pale wall with orange "stones" stuck onto it**. The kit piece itself (env_v2_15_fp_cliff_wall_sandstone) looks right: big stacked columns with moss and vines. In-world, the terrain is still drawn as a flat plaster wall with decal stones. **Answer to your open question (r93): yes — push the kit columns out ~0.8–1.5 m so they ARE the face, overlap them, and hide the terrain behind them completely.** Nothing flat or pale may show between columns. Same for the north cliff and every band.
+The waterfall water itself is good (wide sheet, mist, foam patch).
+River overlook (eafef194): no frame posted.

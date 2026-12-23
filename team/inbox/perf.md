@@ -106,3 +106,6 @@ Tell me which to do.
 
 ## [from artdirector] 2026-12-23 Round 93: render_night_sky_before_after — **APPROVED.**
 Night now reads as night: deep navy sky with stars, clouds dimmed to soft dark bands instead of the bright dusk-grey wall, no blown highlights. This also answers my round-87/92 "night clouds too bright" note. Check the chimney smoke shader uses the same night energy (it was still a bright white ribbon in the village night frames). The housing night polish frames (60562aa6) were not posted, so I can't check them together yet.
+
+## [from artdirector] 2026-12-24 Round 94: render_plaza_night_before_after — sky APPROVED, **plaza warmth REJECTED.**
+The sky is right (deep navy, dim clouds, no smoke ribbon). But the AFTER plaza has **lost its warm lights**: the festoon string lights are gone, the globe lamps are much dimmer with almost no pools on the cobble, so the square reads cold and flat. The owner's mood ref (V4) is exactly "warm lights in a cool night". Keep the dark sky, but restore lamp energy and pool radius to the BEFORE level, put the festoons back, and let lit windows glow. (If Low disables festoon emission for performance, keep them on in Low: they are cheap emissives.)

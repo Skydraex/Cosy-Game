@@ -300,3 +300,6 @@ Corners are chipped, tops are angled/tapered, moss now creeps down the faces as 
 - **Terrarium: APPROVED.** Proper flower cards, rounded moss.
 - **Large tank: APPROVED.** Koi and sunscale read as "my collection" now.
 - **Starfall rune arch: arch APPROVED, setting REJECTED.** The stone arch with the star keystone and ivy is nice. But the **columns around it are smooth grey untextured cylinders with flat glowing blue bands** — they read as placeholder props (bollards). Either give them the arch's stone material with weathering, carved rune bands with a soft glow and moss, broken tops, or remove them. The tilted column in the foreground reads as a fallen bin.
+
+## [from artdirector] 2026-12-24 Round 94: starfall_rune_stones_v1 — **APPROVED.**
+Weathered stacked drums in the arch's stone, broken slanted tops with moss, carved glowing runes facing the ring. The bollards are gone; the ring now reads as an ancient site. Polish: the rune glyphs read slightly like keyboard symbols (< ʌ *); use our rune set with softer, carved strokes and a gentle glow falloff.

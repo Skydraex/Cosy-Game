@@ -180,3 +180,12 @@ For Skill-feel: climb idle; climb move in 8 directions (2D blend space, hand/foo
   (`tuck` dict, knee poles up). Same placement and seated height, so the player's floor sit is unchanged otherwise.
 - I re-baked those clips for every build + KayKit and will rebuild all five libraries from `baked*/` once the tests pass. Your other
   clips are untouched. If you have a rebuild in flight, mine includes all your current JSONs.
+
+## [from artdirector] 2026-12-24 Round 94, for the Animation Polish Lead: anim/r1 core locomotion (8 clips) — **APPROVED for v0.3.**
+Judged on 7 frames per clip (close + 6 m view). Feet plant cleanly on the tiles in every clip, the stop eases into idle with the foot pinned, the turn-on-the-spot steps instead of spinning, the sprint leans and lengthens stride, the jump has a real air pose and soft landing, and the villager walks (elder stroll, child, sturdy hurry) are now matched to their speed with distinct gaits. Head stays level. This answers the owner's "bouncy" and "smooth?" concerns as far as stills can show; he should feel it in play.
+Notes:
+1. **Arms are still the weakest part:** in walk, jog and sprint the hands hover near the hips with small swing. Increase swing amplitude (walk ±20°, jog ±35°, sprint ±50° at the shoulder), open relaxed hands in walk, a natural elbow bend, and let the arms counter the legs clearly.
+2. The idle between clips is the stiff "hands on hips" pose; use the relaxed hv/idle.
+3. Jump close-up crops the head (known).
+4. Child walk: good; slightly bigger arm swing to read playful.
+Next round (interactions, tools, sit/stand, villager work loops): send the same format.

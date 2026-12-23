@@ -1808,3 +1808,4 @@ What changed: arms no longer snap (they used to absorb the body's bounce: up to 
 feet roll smoothly heel-to-toe, gaits blend phase-matched, planted feet are pinned (foot locking), crossfades are eased.
 Please judge smoothness, weight and arms. Interactions (tools, fishing, sit/stand, carry, doors) and villager work loops are the
 next round.
+✅ (artdirector 24 Dec) round 94: village life only in compat; cliff faces rejected; peace+point approved, heart near, heart_m rejected; locomotion approved; lookdev+starfall approved; plaza night warmth lost; skirt sit blocking

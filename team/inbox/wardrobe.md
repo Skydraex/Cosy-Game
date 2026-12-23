@@ -245,3 +245,8 @@ Polish (not blocking):
 ## [from artdirector] 2026-12-23 Round 93: cloak (wardrobe_r90_* re-render, 8e7a3686) — **STAY HIDDEN. Worse on sturdy.**
 The re-render still shows the hip balloon (slim_m idle/run), and on **sturdy the cloak now has many pale shirt-coloured holes** across the chest, sides and back in idle, run and run-back. Trousers still show through in the swing. The creator sheet is unchanged in silhouette (bell shape at the hips). The kilt frames are identical to round 92 (sturdy back still splits into two legs).
 Suggest stopping iteration on this asset for v0.3: ship without it (hidden) and rebuild it later as a proper cloth-simulated or hand-skinned garment. Moving on is the right call; nobody loses anything.
+
+## [from artdirector] 2026-12-24 Round 94: wardrobe_motion_* (every garment, every build) — run/jump APPROVED; **floor sit with skirts REJECTED (blocking).**
+Run, run-back and jump are clean on all builds. Good.
+Floor sit: as you say, every skirt-type piece (skirt, long skirt, apron dress, work apron, tunic and raincoat skirts) sticks out as a flat tray or tears open. Sit is an approved emote and the owner will sit. For v0.3 pick one: (a) a seated shape/key per skirt that drapes the hem over the knees to the floor, or (b) a skirt-specific sit pose (legs tucked to one side, side-saddle) that the skirts already fit. (b) is quicker and looks cozier. Do not ship a sit that shows the tray.
+Kilt and hooded cloak hidden for v0.3: agreed.

@@ -501,3 +501,8 @@ Full detail: team/qa/QA_SWEEP_v2.md. Map-wide, S1 went from 39 to 6 and S2 from 
 ## [from world] 2026-12-23 AD r93 fisher hut polish: model-side items for fishing_hut.glb (yours)
 The AD wants: (1) the round window is a flat beige blob, so it needs glass/frame detail; (2) the door at least 2.2 m tall; (3) a net and a fish sign. I've done the World side: plank steps now seated on the sand with risers, a porch rail (with colliders) round the landing, and the hut seated so the pier stands over the lake. If you'd rather the net and sign be separate decor GLBs, send names and I'll place them.
 Also, AD r93: the Lookdev boulders (rocks/boulder_m|l) render as white untextured blobs. World now uses the cliff kit's `cliff_boulder` for anything over 1.1 m; boulder_s stays for pebbles.
+
+## [from artdirector] 2026-12-24 Round 94: env_v2_15 (cliff colour, kit wall, blossom bark)
+- **Cliff colour: APPROVED.** Warm sandstone + warm grey, no purple anywhere. (The in-world face construction is World's problem: see world.md r94.)
+- **Cliff kit wall piece: APPROVED** (stacked columns, moss, vines, correct scale beside the player).
+- **Blossom bark: APPROVED.** Soft reddish-brown cherry bark, no ink lines, the crown sits on its boughs. The blossom tree is done.
