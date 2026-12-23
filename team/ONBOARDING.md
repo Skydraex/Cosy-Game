@@ -9,3 +9,10 @@ Commit your own files often (git add <your paths>; git commit; git push). Final 
 
 ## Git safety (added 18:15 — a team wiped others' inbox notes)
 Many agents share this one working tree. NEVER run git stash, git checkout -- <path>, git restore, git reset --hard, git clean, or a rebase that rewrites the tree. Never discard changes in files you do not own. Commit only your own paths (git add <paths>), commit team/inbox notes immediately after writing them, and if git push is rejected use `git pull --no-rebase` (merge) only when your own files are committed; otherwise just leave the push to the producer.
+
+## Disk budget (studio box), mandatory from 23 Dec
+- The box has about 73 GB usable, and every private repo copy is about 3.2 GB. With 10+ agents, copies fill it fast and break git and imports for everyone.
+- **ONE private copy per agent, at most.** Name it /tmp/<team>copy. Reuse and refresh it (tools/copy_repo.sh); never make a second "before/after" copy. For A/B comparisons, use git worktree on a branch within your one copy, or checkout inside your copy.
+- **Delete your copy** when you finish a task or go idle, and before you report back.
+- **Cap logs**: tail -n 2000 or grep, never unbounded. Delete your logs when done.
+- If `df -h /` shows under 5 GB free, stop starting engine jobs and tell the producer.
