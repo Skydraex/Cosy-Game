@@ -300,20 +300,44 @@ def garden_arch():
     for sy in (-0.3, 0.3):
         pts = [Vector((math.cos(t) * 0.95, sy, 2.2 + math.sin(t) * 0.95)) for t in [k * math.pi / 14 for k in range(15)]]
         a.add(tube(pts, 0.06, sides=6), "paint_white", sharp=None)
+    # climbing rose (AD r74): a woody vine wound up both posts and over the arch, dense small leaf cards in three tones
+    # (thicker at the feet), and a few small rose clusters (3-5 five-petal blooms each) - no blob plates
+    from gen_trees import leaf_card
     rnd = random.Random(74)
-    for k in range(26):
-        t = k / 25
+    def arch_pt(t):
         if t < 0.3:
-            p = Vector((-0.95, 0, 0.4 + t / 0.3 * 1.8))
-        elif t < 0.7:
+            return Vector((-0.95, 0, 0.15 + t / 0.3 * 2.05))
+        if t < 0.7:
             ang = math.pi - (t - 0.3) / 0.4 * math.pi
-            p = Vector((math.cos(ang) * 0.95, 0, 2.2 + math.sin(ang) * 0.95))
-        else:
-            p = Vector((0.95, 0, 2.2 - (t - 0.7) / 0.3 * 1.8))
-        p += Vector((rnd.uniform(-0.1, 0.1), rnd.uniform(-0.25, 0.25), rnd.uniform(-0.1, 0.1)))
-        a.add(blob(0.2, loc=p, sub=2, amp=0.25, seed=k), "leaf_ivy", obj="Leaves", sharp=None)
-        if k % 2 == 0:
-            a.add(blob(0.08, loc=p + Vector((0, rnd.choice((-0.18, 0.18)), 0.05)), sub=1, amp=0.2, seed=k), rnd.choice(["petal_pink", "petal_red", "petal_white"]), obj="Leaves", sharp=None)
+            return Vector((math.cos(ang) * 0.95, 0, 2.2 + math.sin(ang) * 0.95))
+        return Vector((0.95, 0, 2.2 - (t - 0.7) / 0.3 * 2.05))
+    for sy in (-0.3, 0.3):
+        pts = [arch_pt(k / 40) + Vector((0.05 * math.sin(k * 1.7), sy + 0.06 * math.cos(k * 1.3), 0)) for k in range(41)]
+        a.add(tube(pts, 0.022, sides=5), "bark_dark", obj="Leaves", sharp=None)
+    for k in range(330):
+        t = rnd.random()
+        foot = 1.0 if (t < 0.12 or t > 0.88) else 0.0
+        if rnd.random() < 0.35 and not foot:
+            t = rnd.choice((rnd.uniform(0.0, 0.15), rnd.uniform(0.85, 1.0)))     # denser at the feet
+        base = arch_pt(t)
+        side = rnd.choice((-1, 1))
+        p = base + Vector((rnd.uniform(-0.14, 0.14), side * rnd.uniform(0.2, 0.42), rnd.uniform(-0.12, 0.12)))
+        out = (p - Vector((0, 0, 2.2))) if 0.3 <= t <= 0.7 else Vector((math.copysign(1, base.x), 0, 0))
+        d = (out.normalized() * 0.4 + Vector((0, side, 0)) * 0.6 + Vector((0, 0, 0.3))).normalized()
+        tone = rnd.choice((0.62, 0.8, 1.0))
+        a.add(leaf_card(p, d, rnd.uniform(0.17, 0.26), (3, 0), rnd), "leafcard", obj="Leaves", sharp=None,
+              tint=(tone * 0.9, tone, tone * 0.85))
+    for c in range(9):
+        t = (c + 0.5) / 9 + rnd.uniform(-0.03, 0.03)
+        side = (-1, 1)[c % 2]
+        cen = arch_pt(t) + Vector((rnd.uniform(-0.08, 0.08), side * 0.38, rnd.uniform(-0.05, 0.08)))
+        col = ("petal_pink", "petal_pink", "petal_white", "petal_red")[c % 4]
+        for b in range(rnd.randint(3, 5)):
+            q = cen + Vector((rnd.uniform(-0.12, 0.12), side * rnd.uniform(0.0, 0.06), rnd.uniform(-0.1, 0.1)))
+            pb, cc, _ = flower(tuple(q), size=rnd.uniform(0.09, 0.12), petals=5,
+                               tilt=(90 * side + rnd.uniform(-25, 25), rnd.uniform(-20, 20), rnd.uniform(0, 70)))
+            a.add(pb, col, obj="Leaves", sharp=None)
+            a.add(cc, "flower_center", obj="Leaves", sharp=None)
     a.export("decor")
 
 
