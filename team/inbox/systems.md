@@ -101,3 +101,8 @@ ui_world_map_panel.gd, ui_map_grid.gd or ui_controls_panel.gd beyond the shared 
   `ContentParty.members(peer)`, `same_party(a, b)`, `party_of(peer)`; `ContentManager.instance().invite(peer) / accept() / leave()`.
   If src/social grows a real party/friends UI, build it on this rather than a second party model. I did not touch hud.gd, quests or
   the minimap. Party members could get a minimap dot colour later (your call).
+
+## [from social-features] 2026-12-23 one line in src/social/social_manager.gd (SPEC v22)
+`_ready()` now adds my Profiles node: `add_child(load("res://src/social/profile/profile_manager.gd").new())` right after
+`site.build(self)` (node /root/Main/WorldRoot/Social/Profiles, group "profiles"). Everything else of v22 lives in
+`src/social/profile/` and `src/social/text_filter.gd`. Please keep the line. Your files are otherwise untouched.

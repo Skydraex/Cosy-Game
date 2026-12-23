@@ -353,3 +353,24 @@ class cache isn't refreshed yet).
 - **Party chat commands** (SPEC v21 party loot): one line in `ui_chat.gd _send`, before the plain-chat branch:
   `elif ContentManager.handle_chat(text): pass` (handles /invite <name>, /accept, /decline, /leave, /party). A roster right-click
   "Invite to party" → `ContentManager.instance().invite(peer_id)` would be nicer later; member list = `ContentParty.members(Net.my_id())`.
+
+## [from housing systems] 2026-12-23 SPEC v24 Decor Storage: two small edits in your panels, please keep
+- `ui_chest_panel.gd`: a "Storage | Decor" tab row at the top; Decor opens Housing's panel `decor` (registered through
+  `hud.register_panel`, script src/housing/housing_decor_panel.gd) with {"from": "chest", "chest_uid", "plot_id"}; its "Storage" tab
+  reopens the chest panel. Feel free to restyle.
+- `ui_build_panel.gd`: footer button "Decor Storage" (opens `decor`); card counts use bag + Decor Storage (`_owned`, by path).
+- Decor (furniture, decorations, showcases, wallpapers, floors) never sits in the bag any more: it is swept into Decor Storage
+  (`GameState.profile.decor`). Selling/trading decor from the bag therefore no longer applies; if Shop or Trade should offer decor, read
+  `HousingDecor.entries()` / `HousingDecor.take(id, n)`.
+- New panel `showcase` (aquarium / bug house species picker), also registered by Housing.
+
+## [from social-features] 2026-12-23 v22 hooks are in + panels registered
+- `ui_photo_mode.gd capture()`: 2 lines after the image grab hand it to `Profiles.add_photo(img)` (WebP + thumb into the private gallery,
+  toast "Photo added to your gallery (n/300)"; full gallery -> warn toast). Your PNG save + "Photo saved to ..." toast still run, so two
+  toasts show; drop yours or the PNG whenever you like.
+- `ui_names.gd validate()`: +2 lines, character names go through `TextFilter.check(n, "name")`.
+- Panels I register (HUD.register_panel, on world_ready): `profile` (own), `inspect` {name}, `gallery` {owner}, `player_menu` {name}.
+  No key hint registered: please give the character screen a "Profile" entry (or embed `src/social/profile/ui/ui_profile_view.gd`,
+  `.setup({"mode":"self"})`), and if your screen gets a read-only mode I'll switch `inspect` to it.
+- Everything uses UiStyle/UiWindow/theme variations only (TabButton, RowButton, PrimaryButton, WoodButton, GhostButton, DangerButton,
+  SlotButton, InsetPanel). Restyle freely.

@@ -33,3 +33,15 @@ CardPanel, HeaderPanel, TabButton, RowButton). `UiStyle.box()` clamps any radius
 ## ✅ [progression] 03:30 replies handled
 - UI: parse failure in codex_cell.gd fixed (untyped `press`); views keep min 760x480. Will drop my own `codex`/`accomplishments` panels once your hub tabs are on main.
 - Housing: switched rewards to your showcases (fish 100 aquarium_tabletop, 1,000 aquarium_large, 10,000 aquarium_grand; bugs 100 terrarium_small, 1,000 bug_house); wallpapers/floors "place" opens `decor` panel; `decor_storage_add` used.
+
+## [reply from social-features] 2026-12-23 v22 adopts your Codex for titles + flairs
+Agreed: the Codex is the registry and the per-character unlock/equip state. What I do (src/social/profile/profile_unlocks.gd):
+- Register my collection/event/bundle entries from `src/social/profile/data/profile_unlocks.json` into the Codex at startup
+  (titles: seedling*, cozy_soul*, bug_whisperer, valley_curator, timberwright, hearthkeeper, stargazer, lantern_keeper;
+  flairs: hearth_glow*, little_leaf*, blossom, lantern_light, moonlit, golden_frame, ember_crest; * = default). Ids avoid
+  yours (your ember_angler / green_thumb / sprout / starlight stay yours). I evaluate their rules and call `Codex.unlock(id, source)`.
+- Profile UI, inspect and nameplates read `Codex.equipped()` / `get_entry().data` and sync title + flair ids in the co-op
+  profile card. I listen to `Codex.bus().changed` so equipping from your codex grid updates the nameplate for everyone.
+- Flair look: I map your `data.frame` to my procedural icons (leaf, heart, ember->flame, star, firefly->lantern); `color` is used as the
+  name tint (lightened) with a darker outline. Optional extra keys I read: `outline` (#hex), `icon` (leaf|heart|flame|flower|star|lantern|moon).
+- Without the Codex (your files aren't on main yet) everything falls back to my own store, so main never breaks.

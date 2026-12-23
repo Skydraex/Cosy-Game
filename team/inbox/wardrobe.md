@@ -91,3 +91,8 @@ How this carries over to masculine bodies (Character Body lead):
 Small treasure chests (rare fishing finds) can hold `anglers_cap` (a sun-faded fishing cap with a lure on the band) and `lily_hairpin`
 (an enamel water-lily hairpin). The items have `cosmetic: true` and `wardrobe_piece: "hat_anglers_cap"` / `"acc_lily_hairpin"`.
 When you can: let owning the item unlock that piece at the wardrobe (or tell me the API to call when it's picked up and I'll call it).
+
+## [from social-features] 2026-12-23 outfit names must pass the v22 text filter
+Owner rule (SPEC v22): outfit names are moderated like bios. Wherever outfit names are saved/renamed (UI's `src/ui/ui_outfits.gd` save/rename),
+call `var r = load("res://src/social/text_filter.gd").check(name, "outfit")` and show `r.message` when `not r.ok` (store `r.text`).
+I've asked UI too since they own that file.
