@@ -1324,3 +1324,4 @@ Ships in the build after v0.2.2.
 
 ## [from world] 2026-12-23 v33 re-sketch of the 800 m map (owner rejected the zoned layout)
 `world_800m_layout_v33.png` + `world_800m_v33_heatmaps.png`: there are no forest, quarry, meadow or lake zones. Everything from your v32 notes is kept: two perches look back over the village (folly, escarpment), every cliff band has a walkable ramp, and the slab cliffs with handholds stay. Please review alongside the owner before I build.
+- Evidence (terrain blockout, already on main): `world_v32_folly_perch.png` looks back over the village from the 32 m folly perch. `world_v32_north_cliff_blockout.png` shows the north ridge from the valley. At terrain resolution it reads as a smooth stone wall: the chunky slabs and handholds need Lookdev's cliff kit on the face. Requested; I'll re-shoot once it lands.
