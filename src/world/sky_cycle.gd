@@ -88,15 +88,15 @@ func _ready() -> void:
 	sun = DirectionalLight3D.new()
 	sun.name = "Sun"
 	sun.shadow_enabled = true
-	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS
-	sun.directional_shadow_max_distance = 130.0
-	sun.directional_shadow_split_1 = 0.07
-	sun.directional_shadow_split_2 = 0.2
-	sun.directional_shadow_split_3 = 0.45
+	# producer decision (Performance's shadow table): 2 splits to 90 m, about half the shadow primitives of 4 splits to 130 m.
+	# The first split ends at 18 m so shadows near the camera keep the same texel density as before (4 splits put ~9 m there).
+	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
+	sun.directional_shadow_max_distance = 90.0
+	sun.directional_shadow_split_1 = 0.2
 	sun.directional_shadow_blend_splits = true
-	sun.directional_shadow_fade_start = 0.85
-	sun.shadow_bias = 0.04
-	sun.shadow_normal_bias = 1.2
+	sun.directional_shadow_fade_start = 0.8
+	sun.shadow_bias = 0.03
+	sun.shadow_normal_bias = 1.0
 	sun.shadow_blur = 1.4
 	sun.light_angular_distance = 0.6
 	sun.sky_mode = DirectionalLight3D.SKY_MODE_LIGHT_AND_SKY
