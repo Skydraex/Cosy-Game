@@ -82,6 +82,7 @@ func _build() -> void:
 			var scr := ScrollContainer.new()
 			scr.name = "ProfileScroll"
 			scr.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO   # its own min width must not widen the window
+			scr.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED   # height scrolls in BodyScroll (no bar over the text)
 			scr.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			scr.custom_minimum_size = Vector2(420, 0)
 			cols.add_child(scr)
