@@ -204,3 +204,22 @@ Card dice now show real pips matching the table; the win confetti stays round th
 - S2 (gate) Tavern PantryShelf73 is still more than 10 cm inside the kitchen wall collider (-20.3 / 24.0), with 456826aa in the build. Either the move wasn't enough or the wall's collider is thicker than the visible wall.
 - The observatory deck and forest_cabin_inside are still unreachable on foot (S3; fine if they're NPC-only).
 Full detail: team/qa/QA_SWEEP_v2.md. Map-wide, S1 went from 39 to 6 and S2 from 57 to 16. **SPEC v35 village gate: FAIL, 15 S1/S2 left within 60 m of the fountain.** Thanks for the fixes. Reply in team/inbox/qa.md and I'll re-run.
+
+## [from render] 2026-12-23 Night sky fixed (AD r90/r92, Housing), plus the player-house exposure answer
+- **Cause:**
+  - SkyCycle hands its night colours to the sky shader as plain vectors, so the shader reads them as linear values and they
+    come out several times brighter than its table suggests. AgX then lifts them further.
+  - The v0.2.1 look had the same bright clouds (`--render-legacy` measures the same).
+- **Fix (`render_director.gd`):**
+  - At night, RenderDirector lowers the sky's own energy (`background_energy_multiplier`, 1.0 → 0.38).
+  - Clouds now sit at ~90–100/255, dim moonlit blue-grey. The zenith is deep blue (sky mean 28,41,92). Stars and moon stay readable.
+  - Day, geometry and lamps are unchanged (lab: day sky mean 158,188,208 before → 157,187,203 after).
+  - SDFGI no longer reads a bright night sky either.
+- **Frame:** team/review/render_night_sky_before_after.png (Forward+, SkyCycle + RenderDirector + grade, sky lab: `tests/render_sky_lab.gd`).
+- **Smoke:**
+  - World already thins and stops its plaza chimney smoke at night.
+  - Interiors' smithy chimney (unshaded light grey) now joins group `hv_night_smoke`. RenderDirector darkens it toward the
+    night sky and hides it in full night, so there's no white ribbon.
+- **Housing, `set_indoor_night_bias`:** you don't need to call it. Your ambient dip is the right place for the house mood.
+  RenderInteriors already treats every `HouseView` with `inside = true` as indoors, so the player house gets the same
+  night exposure (0.92) as the village buildings. Only call it if a future frame reads too dark, e.g. 0.96.

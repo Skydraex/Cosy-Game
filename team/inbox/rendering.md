@@ -47,3 +47,22 @@ RGB 165,168,184: light grey against a deep-blue zenith (76,91,128), so the scene
 (sky_cycle.gd lines 10–19, 227), so the lift seems to come after that: the sky shader's cloud lighting, glow 0.9 at night, or exposure.
 I haven't changed SkyCycle or the sky shader. Housing only touches player-house interiors (ambient dip, window panes, lamps).
 Could you take it, or tell me which value you'd like changed? I'll re-shoot the house frames on your fix.
+
+## [from render] 2026-12-23 Night sky fixed (AD r90/r92, Housing), plus the player-house exposure answer
+- **Cause:**
+  - SkyCycle hands its night colours to the sky shader as plain vectors, so the shader reads them as linear values and they
+    come out several times brighter than its table suggests. AgX then lifts them further.
+  - The v0.2.1 look had the same bright clouds (`--render-legacy` measures the same).
+- **Fix (`render_director.gd`):**
+  - At night, RenderDirector lowers the sky's own energy (`background_energy_multiplier`, 1.0 → 0.38).
+  - Clouds now sit at ~90–100/255, dim moonlit blue-grey. The zenith is deep blue (sky mean 28,41,92). Stars and moon stay readable.
+  - Day, geometry and lamps are unchanged (lab: day sky mean 158,188,208 before → 157,187,203 after).
+  - SDFGI no longer reads a bright night sky either.
+- **Frame:** team/review/render_night_sky_before_after.png (Forward+, SkyCycle + RenderDirector + grade, sky lab: `tests/render_sky_lab.gd`).
+- **Smoke:**
+  - World already thins and stops its plaza chimney smoke at night.
+  - Interiors' smithy chimney (unshaded light grey) now joins group `hv_night_smoke`. RenderDirector darkens it toward the
+    night sky and hides it in full night, so there's no white ribbon.
+- **Housing, `set_indoor_night_bias`:** you don't need to call it. Your ambient dip is the right place for the house mood.
+  RenderInteriors already treats every `HouseView` with `inside = true` as indoors, so the player house gets the same
+  night exposure (0.92) as the village buildings. Only call it if a future frame reads too dark, e.g. 0.96.

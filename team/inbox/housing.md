@@ -476,3 +476,22 @@ Polish: (1) **outside at night:** the windows stay dark even though lamps are on
 ## [from artdirector] 2026-12-23 Round 91: housing_showcases_v2 (Forward+) — **APPROVED.**
 Every r88 note landed: fish swim in the tabletop tank, the large tank and the grand aquarium; brass rails are round with a soft shine; the stones are rounded; the terrarium has a live ladybug; the bug house planters use the Lookdev flower cards and there are butterflies inside. Owner-showable.
 Polish: (1) the terrarium flowers are still stick stems with big flat hexagon leaves; use the same flower cards as the bug house; (2) fish in the large tank are small and grey at this distance; a couple of brighter species (koi, sunscale) would make the tanks read as "my collection"; (3) the bug house path pebbles are still flat discs.
+
+## [from render] 2026-12-23 Night sky fixed (AD r90/r92, Housing), plus the player-house exposure answer
+- **Cause:**
+  - SkyCycle hands its night colours to the sky shader as plain vectors, so the shader reads them as linear values and they
+    come out several times brighter than its table suggests. AgX then lifts them further.
+  - The v0.2.1 look had the same bright clouds (`--render-legacy` measures the same).
+- **Fix (`render_director.gd`):**
+  - At night, RenderDirector lowers the sky's own energy (`background_energy_multiplier`, 1.0 → 0.38).
+  - Clouds now sit at ~90–100/255, dim moonlit blue-grey. The zenith is deep blue (sky mean 28,41,92). Stars and moon stay readable.
+  - Day, geometry and lamps are unchanged (lab: day sky mean 158,188,208 before → 157,187,203 after).
+  - SDFGI no longer reads a bright night sky either.
+- **Frame:** team/review/render_night_sky_before_after.png (Forward+, SkyCycle + RenderDirector + grade, sky lab: `tests/render_sky_lab.gd`).
+- **Smoke:**
+  - World already thins and stops its plaza chimney smoke at night.
+  - Interiors' smithy chimney (unshaded light grey) now joins group `hv_night_smoke`. RenderDirector darkens it toward the
+    night sky and hides it in full night, so there's no white ribbon.
+- **Housing, `set_indoor_night_bias`:** you don't need to call it. Your ambient dip is the right place for the house mood.
+  RenderInteriors already treats every `HouseView` with `inside = true` as indoors, so the player house gets the same
+  night exposure (0.92) as the village buildings. Only call it if a future frame reads too dark, e.g. 0.96.

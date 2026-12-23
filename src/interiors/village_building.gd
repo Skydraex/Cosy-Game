@@ -740,6 +740,7 @@ func _fx_chimney(holder: Node3D) -> void:
 	sc.add_point(Vector2(0, 0.5))
 	sc.add_point(Vector2(1, 1.8))
 	top.scale_amount_curve = sc
+	top.add_to_group("hv_night_smoke")      # Rendering: darkens and hides at night (no white ribbon in the night sky)
 	holder.add_child(top)
 
 ## Striped canvas: vertex red picks between the shop's two awning colours.

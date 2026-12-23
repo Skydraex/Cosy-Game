@@ -378,7 +378,27 @@ func _process(delta: float) -> void:
 	elif grade_mat:
 		grade_mat.set_shader_parameter("lut_amount", 0.0)
 	if interiors: interiors.call("set_night", night)
+	_night_sky(night, float(w.get("cloudiness", 0.0)))
 	_set_global("hv_wet", clampf(float(w.get("wetness", 0.0)), 0.0, 1.0))
+
+## AD r90/r92 + Housing: the night sky read as dusk (clouds ~165/255 at 21:30). SkyCycle hands its colours to the sky shader as
+## plain vectors (linear values), so the night keys come out several times brighter than they look in its table, and AgX lifts
+## them further. The sky's own energy steps down at night (clouds dim moonlit blue-grey, zenith deep blue; stars and moon stay
+## readable points), which also stops SDFGI reading a bright night sky. Geometry and lamps are untouched.
+## Unshaded chimney smoke (group "hv_night_smoke") darkens toward the night sky and thins, so it never draws a white ribbon.
+const NIGHT_SKY_ENERGY := 0.38
+var _smoke_nf := -1.0
+func _night_sky(night: float, cloudiness: float) -> void:
+	env.background_energy_multiplier = lerpf(1.0, NIGHT_SKY_ENERGY, smoothstep(0.05, 0.9, night))
+	if absf(night - _smoke_nf) < 0.04: return
+	_smoke_nf = night
+	var k := smoothstep(0.15, 0.8, night)
+	for p in get_tree().get_nodes_in_group("hv_night_smoke"):
+		if p is CPUParticles3D or p is GPUParticles3D:
+			if not p.has_meta("hv_day_color"): p.set_meta("hv_day_color", p.get("color") if p is CPUParticles3D else Color.WHITE)
+			if p is CPUParticles3D:
+				(p as CPUParticles3D).color = (p.get_meta("hv_day_color") as Color).lerp(Color(0.30, 0.32, 0.40, 0.35), k)
+			p.visible = night < 0.85                         # gone in full night: no ribbon across the stars
 
 static func _key(keys: Array, h: float) -> float:
 	h = fposmod(h, 24.0)
