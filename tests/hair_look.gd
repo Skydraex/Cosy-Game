@@ -46,8 +46,10 @@ func _ready() -> void:
 	var models: Array = []
 	for i in n:
 		var m := CharacterModel.new()
+		if args.has("body"): m.allow_child = String(args.body) == "child"      # NPC-only build (SPEC v15)
 		add_child(m)
 		var ap := CharacterModel.default_appearance()
+		if args.has("body"): ap["body"] = String(args.body)
 		ap["hair"] = "ca_hk_" + styles[i]
 		ap["hair_color"] = colors[i % colors.size()]
 		if ap.has("hat"): ap["hat"] = hats[i % hats.size()] if not hats.is_empty() else "none"

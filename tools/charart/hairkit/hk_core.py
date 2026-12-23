@@ -114,9 +114,14 @@ class Head:
             return p
         v = np.asarray(p, float) - self.C
         r = float(np.linalg.norm(v))
-        if r < 1e-6 or v[2] / r < -0.62:          # down to ~38 deg below the cranium centre: covers the kit ears
+        if r < 1e-6 or v[2] / r < -0.86:          # down to ~60 deg below the cranium centre: kit ears, temples and cheeks beside the eyes (locks only)
             return p
         kr = self.kit_radius(v / r)
+        # outer eye corners / temples: FaceStyle's runtime eye-shape keys move this area out a few mm (Pip fleck, AD r71)
+        el = math.degrees(math.asin(max(-1.0, min(1.0, v[2] / r))))
+        az = abs(math.degrees(math.atan2(v[0], -v[1])))
+        if -48 < el < -12 and 42 < az < 100:
+            margin = margin + 0.004 * self.scale
         if kr > 0 and r < kr + margin:
             return self.C + v / r * (kr + margin)
         return p
@@ -715,6 +720,43 @@ def squash_for_hat(head, ob, keep_off=0.005, blend=0.05, band=0.06, tuck=0.6):
         tgt = head.C + (p - head.C) / r * (R + new_off)
         out[i] = p * (1 - f) + tgt * f
     set_vco(ob, out)
+
+
+def clear_head(head, ob, margin=0.005, smooth=3):
+    """Final per-VERTEX clearance: every hair vertex above the neck is moved radially out to at least `margin` outside the
+    in-game kit head (and the body head). Lock clearance before this was only enforced on lock centrelines, so twisted lock
+    surfaces could sit 0-0.5 mm off the skin and the head poked through in game (Pip fleck, AD round 71)."""
+    co = vco(ob).astype(np.float64)
+    v = co - head.C
+    r = np.linalg.norm(v, axis=1)
+    d = v / np.maximum(r, 1e-9)[:, None]
+    push = np.zeros(len(co))
+    for i in range(len(co)):
+        if r[i] < 1e-6 or d[i, 2] < -0.86:
+            continue
+        kr = head.kit_radius(d[i])
+        az, el = math.degrees(math.atan2(d[i, 0], -d[i, 1])), math.degrees(math.asin(max(-1.0, min(1.0, d[i, 2]))))
+        R = max(kr, head.radius(az, el))
+        need = R + margin * head.scale - r[i]
+        if 0 < need < 0.009 * head.scale:      # deeper = hair that legitimately sits behind an ear / under the jaw line
+            push[i] = need
+    if smooth and push.any():
+        me = ob.data
+        nb = [[] for _ in range(len(co))]
+        for e in me.edges:
+            a_, b_ = e.vertices
+            nb[a_].append(b_)
+            nb[b_].append(a_)
+        for _ in range(smooth):
+            p2 = push.copy()
+            for i in np.nonzero(push > 0)[0]:
+                for j in nb[i]:
+                    p2[j] = max(p2[j], push[i] * 0.5)
+            push = p2
+    moved = int((push > 1e-5).sum())
+    set_vco(ob, co + d * push[:, None])
+    print("clear_head moved", moved, "verts, max", round(float(push.max()) * 1000, 1), "mm")
+    return moved
 
 
 def decimate_to(ob, target):

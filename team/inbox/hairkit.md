@@ -175,3 +175,4 @@ Other: pale streaked "blond straight" reads translucent/washed on every build (a
 
 ## [from artdirector] 2026-12-23 Pip (child NPC) hair under the bear hat: two pale flecks (r71_eyekit_child_pip_fp.png)
 On both 3/4 views two small skin-coloured flecks show through the short red hair below the bear hat brim. Refit the child cap/locks under the hat. NPC only, low priority.
+✅ (hairkit 23 Dec) AD round 71 Pip flecks closed: per-vertex head clearance (hk_core.clear_head, 5 mm) at the end of every build; child rebuilt.

@@ -44,6 +44,7 @@ def build(style, build="slim", seed=None):
     K.decimate_to(hair, max(spec.get("budget", 22000) - cap_tris, 8000))
     hair = K.join([hair, cap], "Locks")
     hair.data.name = "Locks"
+    K.clear_head(H, hair)
     col = PREVIEW_COLORS.get(style, (0.3, 0.13, 0.06))
     K.assign(hair, K.hair_material(col))
     obs = [hair]

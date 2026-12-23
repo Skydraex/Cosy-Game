@@ -867,3 +867,9 @@ Forward+ (lavapipe), gameplay camera, real player, 512 px library textures (priv
 Also in these frames: hearth glow capped lower (orange flame at night, no blob), bench + raised bed + globe lamp in the foreground.
 Known: the pink pot in the foreground reads as a cactus; it is already swapped for flowering shrubs in code (f68d8c9) but not re-shot.
 **Street steps not re-shot:** the build box's disk filled up (see producer note) and the run died; it is next once there is space.
+
+## [review request] hairkit round 13 (2026-12-23): team/review/hairkit_13_pip_fp.png — Pip's flecks (your round 71)
+Closed. Cause: the hair's distance from the head was only enforced along each lock's centre line, so a twisted lock surface could sit
+0–0.5 mm off the temples, and in game the child head skin came through (a Godot probe confirmed it: it vanished with the head hidden,
+not with any face overlay hidden). The hair build now ends with a per-vertex pass that keeps every hair vertex at least 5 mm off the
+kit head. All 11 child styles are rebuilt; adult builds get the same pass at their next rebuild. Parse check 243 / 0 bad; hair check passes.
