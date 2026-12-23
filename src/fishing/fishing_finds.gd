@@ -343,7 +343,7 @@ static func items() -> Array:
 			"stack": 9, "icon": ICON_DIR + "recipe_card.png", "fishing_find": "recipe", "teaches": String(r[0]), "usable": true})
 	for l in LOST_ITEMS:
 		out.append({"id": l[0], "name": l[2], "category": "quest", "sell": 0, "desc": l[3], "stack": 1, "icon": ICON_DIR + String(l[0]) + ".png",
-			"fishing_find": "lost", "owner_npc": l[1], "no_sell": true})
+			"fishing_find": "lost", "owner_npc": l[1], "no_sell": true, "return_line": l[4]})
 	for e in SEASONAL:
 		out.append({"id": e[0], "name": e[2], "category": "curio", "sell": int(e[4]), "desc": e[3], "stack": 99, "icon": ICON_DIR + String(e[0]) + ".png",
 			"fishing_find": "seasonal", "season": e[1], "rare_find": true})

@@ -762,7 +762,13 @@ func _small_talk(npc_id: String) -> void:
 		var opts: Array = []
 		var acts: Array = []
 		var held := Inventory.selected_id()
-		if held != "" and _giftable(held) and int(r.get("gift_day", -1)) != GameState.day():
+		# SPEC v23 lost items (fishing finds): the owner always takes it back (no daily gift limit); anyone else
+		# gently points you to the owner and you keep it.
+		var lost_owner := String(ItemDB.get_item(held).get("owner_npc", "")) if held != "" else ""
+		if lost_owner != "":
+			opts.append(("Give back %s" if lost_owner == npc_id else "Show %s") % ItemDB.display_name(held))
+			acts.append("gift" if lost_owner == npc_id else "lost_wrong")
+		elif held != "" and _giftable(held) and int(r.get("gift_day", -1)) != GameState.day():
 			opts.append("Give %s" % ItemDB.display_name(held))
 			acts.append("gift")
 		var services: Array = []   # v13 interiors hook
@@ -803,6 +809,9 @@ func _small_talk(npc_id: String) -> void:
 					v._gesture_left = CharacterModel.anim_length(g)
 				if await _box_result == -2: return
 				text = _fmt(String(lines[randi() % lines.size()]))
+			"lost_wrong":
+				var on := String(data.by_id.get(lost_owner, {}).get("name", lost_owner.capitalize())).split(" ")[0]
+				text = _fmt("Oh, that's not mine, but how kind of you to ask. I think it belongs to %s." % on)
 			"about":
 				asked_about = true
 				text = _fmt(String(d.bio))
@@ -843,6 +852,12 @@ func _give_gift(npc_id: String, item_id: String) -> Array:
 	var reaction := NpcData.gift_reaction(d, item_id)
 	var line := ""
 	var pts: int = GIFT_POINTS[reaction]
+	var it := ItemDB.get_item(item_id)
+	if String(it.get("owner_npc", "")) == npc_id:
+		# SPEC v23: a lost item handed back. Fishing (gift_given) adds the favour; no daily limit, no extra gift points.
+		Audio.play("gift")
+		gift_given.emit(npc_id, item_id, "like")
+		return ["like", String(it.get("return_line", "Oh! I've been looking everywhere for this. Thank you!"))]
 	var sr = data.story("gift_reaction", [npc_id, item_id], null)
 	if sr is Dictionary and GIFT_POINTS.has(String(sr.get("tier", ""))):
 		reaction = String(sr.tier)
