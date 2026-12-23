@@ -1,5 +1,6 @@
 {
  "build": "sturdy_m",
+ "face_src": "masc",
  "coords": "Blender (Z up, -Y forward); glTF/Godot: x, z, -y",
  "eye_radius_m": 0.03276,
  "norm_scale": 1.0075,
@@ -422,6 +423,5 @@
    "wink",
    "smirk"
   ]
- },
- "face_src": "masc"
+ }
 }

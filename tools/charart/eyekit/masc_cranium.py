@@ -20,10 +20,11 @@ def sstep(a, b, x):
 
 def weights(P, ey, ez):
     """1 = feminine cranium (behind the face: back, top-back, sides behind the temples), 0 = the masculine face. glTF: +z = front."""
-    back = sstep(ez - 0.045, ez - 0.075, P[:, 2])                  # behind the temples / ear line
+    back = sstep(ez - 0.055, ez - 0.085, P[:, 2])                  # behind the temples / ear line
     top = sstep(ey + 0.05, ey + 0.08, P[:, 1]) * sstep(ez - 0.0, ez - 0.03, P[:, 2])   # upper skull behind the hairline
     w = np.maximum(back, top)
-    w *= sstep(ey - 0.13, ey - 0.09, P[:, 1])                       # not the nape / neck (the neck seam owns that band)
+    # skull only: stop above the jaw / neck (a blend there made a fold behind the jaw on the masculine neck, AD lineup r78)
+    w *= sstep(ey - 0.075, ey - 0.035, P[:, 1])
     return w
 
 
