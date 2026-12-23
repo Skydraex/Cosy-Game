@@ -626,8 +626,14 @@ func _local_physics(delta: float) -> void:
 	if is_on_floor():
 		floor_snap_length = float(t.floor_snap)
 	# step up small ledges (fences' bases, rocks, stairs)
+	# P36: the step-up REPLACES this frame's slide (it starts again from where the frame began and moves exactly this
+	# frame's run motion). It used to add twice the run velocity on top of the slide whenever you grazed a wall or plinth,
+	# so sprinting along any house went ~3x sprint speed (owner's "speed boost along buildings").
 	if is_on_floor() and is_on_wall() and target_h.length() > 0.5:
-		_try_step(Vector3(pre_vel.x, 0, pre_vel.z) * delta * 2.0)
+		var wn := get_wall_normal()
+		wn.y = 0.0
+		if wn.length() > 0.01 and -wn.normalized().dot(Vector3(pre_vel.x, 0, pre_vel.z)) > 0.5:
+			_try_step(Vector3(pre_vel.x, 0, pre_vel.z) * delta, pre_pos)
 	# a sudden change of height while grounded (step up, snap down a kerb) is eased for the drawn body and the camera;
 	# anything a walkable slope explains is left alone
 	if on_floor and is_on_floor():
@@ -679,9 +685,11 @@ func _update_visual(delta: float) -> void:
 	_vis_pos = _vis_prev.lerp(_vis_cur, f) + Vector3.UP * _vis_off_y
 	if model: model.global_position = _vis_pos
 
-func _try_step(motion: Vector3) -> void:
+func _try_step(motion: Vector3, from := Vector3.INF) -> void:
 	if motion.length() < 0.01: return
 	var xf := global_transform
+	if from != Vector3.INF: xf.origin = from
+	var start_y := xf.origin.y
 	var step_h := float(tune.step_height)
 	var up := Vector3.UP * step_h
 	if test_move(xf, up): return
@@ -692,7 +700,10 @@ func _try_step(motion: Vector3) -> void:
 	var col := KinematicCollision3D.new()
 	if test_move(xf, Vector3.DOWN * step_h * 1.5, col):
 		if col.get_normal().y > 0.7:
-			global_position = xf.origin + col.get_travel()
+			var dest := xf.origin + col.get_travel()
+			# P36: a real step only (the ground there is higher); never a free horizontal shove at the same height
+			if dest.y - start_y < 0.04: return
+			global_position = dest
 
 ## Never fall through or below the terrain; put back on safe ground if we somehow left the world.
 func _ground_safety() -> void:
