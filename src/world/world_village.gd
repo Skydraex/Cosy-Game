@@ -132,6 +132,8 @@ func _building(model: String, fallback: String, pos: Vector3, toward: Vector3, c
 		n = (load(path) as PackedScene).instantiate()
 		n.rotation.y = atan2(-d.x, -d.z)
 		Lookdev.apply(n, "building")
+		if CALM_ROOFS.has(model):
+			_calm_roof(n, model, float(CALM_ROOFS[model]))
 		_collect_glow(n)
 	else:
 		# ENV_BRIEF: ring buildings must be Lookdev models. Logged so pre-export checks can count fallbacks (Integration).
@@ -1652,6 +1654,25 @@ func _chat_spots() -> void:
 		_mark("chat_spot_%d" % (i + 1), spots[i])
 
 ## Called every frame by WorldScenery with the smooth night factor.
+## AD r77: the stone cottage's royal-blue roof shouts in the lane frames; these models get a calmer (desaturated) roof copy.
+const CALM_ROOFS := {"cottage_stone": 0.5, "cottage_tall": 0.7}
+static var _calm_cache := {}
+func _calm_roof(n: Node, model: String, sat: float) -> void:
+	for mi in n.find_children("*", "MeshInstance3D", true, false):
+		var m := mi as MeshInstance3D
+		if m.mesh == null:
+			continue
+		for si in m.mesh.get_surface_count():
+			var mat := m.get_surface_override_material(si)
+			if not (mat is ShaderMaterial) or not ("roof" in String(mat.resource_name)):
+				continue
+			var key := model + ":" + str(mat.get_instance_id())
+			if not _calm_cache.has(key):
+				var d := (mat as ShaderMaterial).duplicate() as ShaderMaterial
+				d.set_shader_parameter("saturation", sat)
+				_calm_cache[key] = d
+			m.set_surface_override_material(si, _calm_cache[key])
+
 ## Window and lantern glass on Lookdev buildings: brighter and warmer as night falls (materials are shared, so this is cheap).
 func _collect_glow(n: Node) -> void:
 	for mi in n.find_children("*", "MeshInstance3D", true, false):
