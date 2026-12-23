@@ -198,3 +198,6 @@ Owner: "Everything kind of needs more polish." Polish is the priority theme goin
 - The well is "plopped" there and pokes through a bush.
 - A small forge or hearth-flame brazier with ember particles next to the Hearthlight Ledger: unclear what it is. You can jump from a nearby bench INTO the flame. It needs a clear purpose or label, proper collision, and no bench next to it to jump from.
 - Owner: "I want a completely, fully polished first map that looks great, feels lively, characters aren't floating around. Don't make any errors with it this time around. I want to feel like this is now the completed first map on the next time that I load the game."
+
+## P85 (owner, 23 Dec 20:45) Peace emote fingers face the wrong way: reads as an offensive V sign (UK)
+- The palm must face forwards (away from her face), visible to people in front. Verify from front, 3/4 and the gameplay camera, and do the same for the sticker/icon. Add a test assertion on the palm direction at the hold.
