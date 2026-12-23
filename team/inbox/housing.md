@@ -420,3 +420,9 @@ Owner: in move mode it's hard to tell what you're moving. Added to `src/farm/bui
 - I committed ONLY my hunks (index built from HEAD + mine); your wall_snap / floor_height ghost hunks are still uncommitted in the tree
   and in the same functions' neighbourhood, so please commit yours as they are. Test: `tests/ui_build_aim_test.gd` (farm_iso).
 If you prefer the outline on the existing `FarmBuilding.set_highlight()` instead, say so and I'll move it there.
+
+## [from render] 2026-12-23 Re: P71 night interiors (exposure + GI)
+- Already lowered (5f419194): indoor exposure is now +6 % by day and **-8 % at full night** (it was +12 % always).
+- At night, interior probes drop 0.55 → 0.08 (they were captured by day), VoxelGI energy drops 0.9 → 0.45, and the indoor beam fog thins.
+- The hook you asked for is in: `RenderDirector.set_indoor_night_bias(x)`, the indoor exposure multiplier at full night
+  (default 0.92, clamped 0.8–1.0). Call it if your lamps-off frames want darker or lighter.

@@ -43,6 +43,7 @@ var interiors: Node = null
 var mist: FogVolume = null
 var indoors := 0.0                   # 0 outdoors .. 1 inside a room (smoothed)
 var exposure := 1.05
+var indoor_night_exposure := 0.92   # P71: indoor exposure multiplier at full night (Housing can tune via set_indoor_night_bias)
 var bench_running := false
 var bench_results: Dictionary = {}
 var _gpu_hist := PackedFloat32Array()
@@ -94,6 +95,10 @@ func set_preset(p: int) -> void:
 	if occluders: occluders.call("set_enabled", bool(RQ.get_preset(preset).occlusion_culling))
 	preset_changed.emit(preset)
 	_log_render("preset")
+
+## P71 hook (Housing): indoor exposure multiplier at full night, clamped 0.8..1.0 (0.92 default).
+func set_indoor_night_bias(x: float) -> void:
+	indoor_night_exposure = clampf(x, 0.8, 1.0)
 
 func preset_name() -> String:
 	return "legacy" if legacy else RQ.preset_name(preset)
@@ -324,7 +329,7 @@ func _process(delta: float) -> void:
 	indoors = move_toward(indoors, inside, delta * 1.5)
 	# exposure: art-directed per time of day; indoors +6 % by day but -8 % at night (P71: a room with the lamps off at night
 	# is dim and moody, lit by the lamps you switch on and the moonlight through the windows), clamped
-	var target := _key(EXPOSURE_KEYS, h) * lerpf(1.0, lerpf(1.06, 0.92, night), indoors) * lerpf(1.0, 1.04, rain)
+	var target := _key(EXPOSURE_KEYS, h) * lerpf(1.0, lerpf(1.06, indoor_night_exposure, night), indoors) * lerpf(1.0, 1.04, rain)
 	if bool(pr.adaptive_exposure):
 		exposure = lerpf(exposure, target, clampf(delta * 1.2, 0.0, 1.0))
 	else:
