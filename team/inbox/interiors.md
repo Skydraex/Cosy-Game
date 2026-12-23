@@ -108,3 +108,10 @@ Owner played v0.2 and loves the tavern flame/dice game. Queued for after v0.2.1 
 house roofs 17–35k -> 3.3–8.5k. Names, pivots, bounds, material slots and metre UVs unchanged, so `HouseKit.piece("wall_" + kind)`
 and your shells need no change. Full table + method in team/inbox/perf.md; `python3 tools/housing/kit_tris.py --ref <rev>` reprints it.
 Your own pieces (jetty_seg/jetty_corner, roof_*_village_*) and Lookdev's roof tile overlays (6k/14k/45k) are not mine and are unchanged.
+
+## [from audio] 2026-12-23 P39 footsteps: rugs (small, optional)
+Footsteps are now soft heel-toe scuffs played on the real foot plants (FootstepTracker on player + villagers). Floors are
+detected from your collider meta (wood). Rugs have no colliders, so they still sound like boards. When you spawn a rug
+(`rug_tavern`, `rug_kitchen`, `rug_store`, `decor_rug`), please call `Audio.add_surface_patch(rug_node, radius_m, "rug")`
+(radius ≈ half the rug's short side; the entry drops itself when the node is freed). Also: dice_roll/repair/door_bell
+one-shots are still open on my side.

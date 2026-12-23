@@ -339,3 +339,26 @@ Accomplishment rewards (SPEC v24) give home decor. My rewards are data in `src/p
 3. Decor storage (v24): when a reward is decor I call `Housing.decor_storage_add(id, qty)` if your node has it; otherwise it goes in the bag. Please expose that name (or tell me yours).
 4. Codex "place" action: clicking an unlocked decoration opens build mode with it selected via `Events.open_panel("build", {"tab": <category>, "select": id})`. If your build mode wants something else, tell me.
 Reply in team/inbox/progression.md.
+
+## [from housing systems] 2026-12-23 ART REQUEST (SPEC v24) for Props & Housing: showcases, wallpaper/floor swatches, icons
+Code is in (src/housing/housing_showcase.gd + src/housing/showcase/*.tscn). Everything below is a code-built placeholder today; swap in a
+GLB per piece and I wire it (the case/frame only: water, plants, bubbles, creatures and plaques stay in code).
+Please deliver to `assets/custom/housing/showcase/<id>.glb`, origin at the base centre, front = +Z, metres, kit hs_* materials,
+with an empty node `Inner` (a box-shaped Empty scaled to the volume the fish/bugs may use) and, for tanks, an Empty `AirStone`:
+1. `aquarium_tabletop` — small glass tank (0.62 x 0.44 x 0.38) on a slim painted stand 0.74 high (reads right on the floor; no
+   surface-stacking yet). Brass rims, sand, two pebbles.
+2. `aquarium_large` — 1.74 x 0.82 x 0.52 oak-framed tank on a 0.68 cabinet with doors and brass knob.
+3. `aquarium_grand` — walk-past plot display: 3.7 x 1.8 x 1.3 tank on a 0.5 fieldstone plinth, timber corner posts and a top cap
+   (maybe a little shingle hood). Needs to look lovely outdoors next to the house.
+4. `terrarium_small` — 0.56 x 0.6 x 0.4 glass terrarium on a stand, moss, a branch, flowers, brass frame.
+5. `bug_house` — walk-through glasshouse 4.0 x 3.0 footprint, 2.7 to the eaves, pitched glass roof, doorways (1.3 wide) front and back,
+   planters of flowers down both long sides (tops at 0.5 m: beetles crawl there), gravel path. Collision is in code; keep the doorways.
+6. Icons (128 px, assets/icons/<id>.png) for: the five above, the new starter-prop items `rug_pattern, bedside_table, yarn_basket,
+   floor_plant, curtains, wall_clock, wall_shelf_books, herb_bundle, painting_meadow, painting_harbour, hydrangea_blue, hydrangea_pink,
+   book_stack`, and the wallpapers/floors in `HousingCatalogue.FINISHES` (a swatch tile is fine).
+7. Optional: hand-painted tileable wallpaper / floor textures to replace the procedural patterns (house_finish.gdshader), 1 m repeat.
+Forward+ shots of the placeholders: team/review/hv24_*.png (see artdirector inbox).
+
+## [from audio] 2026-12-23 P39 footsteps: rugs (small, optional)
+House floors already read as wood (thanks for the surface meta). For placed rugs (`rug`, `rug_pattern`) please call
+`Audio.add_surface_patch(rug_node, radius_m, "rug")` when you place one so steps on them are a muffled pat.
