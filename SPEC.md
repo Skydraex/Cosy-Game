@@ -502,3 +502,25 @@ The village's services move from outdoor stations/signposts into buildings the p
 - **Photo mode → gallery:** every photo taken goes into your private gallery. You choose which ones to PUBLISH to your public gallery, which others can view. Unpublished photos stay private. You can delete any photo. There are caps: public gallery max 100, private gallery a generous cap (e.g. 300), with a clear "gallery full" message. Photos are stored compressed with thumbnails.
 - **Inspect:** walk up to another player and inspect them to open a read-only profile view: their character screen (live preview, outfit, title and flair, skill levels), bio, and a Gallery button that opens their published photos. A Report button sits there too.
 - **Privacy and safety:** nothing personal leaves the game automatically, and photos only become public when published. Moderation hooks are designed so a future server-side check can run on publish and bio updates.
+
+## v19.1 (23 Dec 2026, owner): rare node population and pacing (supersedes v19's "at least 1")
+- Per family, keep a LIVE POPULATION of rares: a target of 3 alive at all times on a map of map-1 size, scaled by map area and the server's player count, with a hard max per family (about 3 on map 1; more on bigger maps or busier servers). If 100 people are running around, there's always a rare out there to find.
+- When one is harvested, a replacement spawns after a short delay (a few minutes, not 20–40), at a DIFFERENT valid spot that is:
+  - at least a minimum distance from every other live rare of that family (e.g. ≥ 120 m on map 1)
+  - not within the harvesting players' view or close range (e.g. ≥ 80 m from any player when it appears)
+  - not at one of the family's last few spawn spots
+  This stops "run 2 seconds and find another" and stops camping.
+- Pacing target: it should feel like a real find. A focused player using a tracking tonic should find one roughly every 10–20 minutes of active searching. Without a tonic, rares are found occasionally while doing normal gathering. Soft pity: the longer a player goes actively gathering in that skill without a rare, the higher the chance a nearby rare spawns within their wider area (never in view). Nobody should go days without one. All of this is data-tunable, with telemetry counters (time between finds per player) to balance against.
+- Rares are shared per SPEC v21: individual rolls, with party duplication.
+
+## v23 (23 Dec 2026, owner): fishing rework: aimed casting into pools, plus finds
+- Casting is aimed. Hold left mouse to show a landing indicator (an arc and a ring on the water) that moves further out the longer you hold, steered by where you face and aim. Release to cast. The bobber lands where the ring was, with no auto-snap.
+- Fishing POOLS (bubbling spots) hold their own catch table: better fish, the rare pool for the rare family. The bobber must land INSIDE the pool's ring to fish that pool. Land just outside and you fish ordinary water.
+- Pools can carry a small mini-game flavour per pool type: the bubble pattern hints at the fish (e.g. darting bubbles mean a quick fish), and the fight stays as it is.
+- Finds: fishing can also turn up cozy, realistic oddities at low rates:
+  - junk: worn boot, tangled line, driftwood, rusty can, recyclable for crafting
+  - treasures: a small treasure chest with coins or a cosmetic
+  - message in a bottle: a lore note, or a rare RECIPE (cooking or crafting) tied to fishing
+  - lost items for villagers' small quests
+  - seasonal finds tied to real-calendar seasons (SPEC v17)
+  Keep the tables data-driven. The team designs the list.
