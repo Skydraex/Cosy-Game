@@ -46,3 +46,6 @@
 - Every build is delivered straight into C:\Users\lthar\Desktop\Hearthvale fully unpacked and joined: Hearthvale.exe + Hearthvale.pck + PLAYTEST_NOTES.md at the top level, ready to double-click.
 - The owner never unzips or runs anything (no JOIN_DATA.bat steps). The producer does any unzip/join on the device and verifies the pck sha256 there.
 - PLAYTEST_NOTES "How to run" = just "double-click Hearthvale.exe". Zips/parts/checksums go in _install, never the top level.
+
+## 2026-12-23 — Producer: felled-tree logs stay visual
+- Felled trees split into 3 visual logs; each harvest share in the 60 s shared window carries one log to that player. No walk-over pickups — keeps SPEC v5's shared harvest-window rule intact.
