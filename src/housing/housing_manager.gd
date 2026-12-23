@@ -500,7 +500,24 @@ func check_attach(pid: int, n: int, gx: int, gz: int, who: String) -> String:
 	var wr := Rect2(o.x + gx * HouseKit.U, o.z + gz * HouseKit.U, n * HouseKit.U, n * HouseKit.U)
 	if not Layout.plot_rect(pid).encloses(wr.grow(0.55)): return "Must stay inside your plot"
 	var f: Node = farm()
-	if f and f.has_method("is_area_free"):
+	if f and f.has_method("is_area_free") and f.has_method("building_rect"):
+		# SPEC v24: furniture standing INSIDE the existing rooms (the starter props are Farm buildings) can't be in the new
+		# room's way: the new room only shares a wall with them. Only objects outside the house count.
+		var mine: Array = house_rects(pid)
+		var test2 := wr.grow(0.3)
+		for uid in f.plot_data(pid).get("buildings", {}):
+			var b: Dictionary = f.plot_data(pid).buildings[uid]
+			var bp := Vector2(float(b.x), float(b.z))
+			var indoors := false
+			for hr in mine:
+				if (hr as Rect2).has_point(bp): indoors = true
+			if indoors: continue
+			var br: Rect2 = f.building_rect(String(b.id), Vector3(bp.x, 0, bp.y), float(b.get("rot", 0.0)))
+			# porch flowers / pots (clutter) may stand right against a wall: only their real footprint counts, no margin
+			var e: Dictionary = BuildCatalogue.get_entry(String(b.id))
+			var soft := bool(e.get("clutter", false)) or bool(e.get("wall", false))
+			if br.grow(-0.05).intersects(wr if soft else test2): return "Something on your farm is in the way"
+	elif f and f.has_method("is_area_free"):
 		if not f.is_area_free(pid, wr.grow(0.3)): return "Something on your farm is in the way"
 	elif f and f.has_method("plot_data"):
 		var pd: Dictionary = f.plot_data(pid)
