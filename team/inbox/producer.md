@@ -347,6 +347,28 @@ Verdict per item (direction; finish comes in production):
 - team/review/mount_concept_v2_scale_lineup.png (optional, sizes against the player)
 mount_concept_v2_settwick.png is fine too but redundant with the riders sheet. The v1 images are superseded: show only v2.
 
+## [from perf] 2026-12-23 P33 CPU profile: what the box can tell, and one fix
+Method: `tests/perf_cpu.tscn` (headless solo world). Baseline 52-72 ms/frame of process + physics across 126 processing nodes in 64
+scripts. It switches each script's processing off and measures the drop. On this shared box the noise is +/-10-25 ms per window,
+so I re-ran the 11 leading scripts 3 times each (`--only=... --reps=3`). Only scripts that saved time in every rep count:
+| script (owner) | saved per frame, 3 reps | note |
+|---|---|---|
+| src/world/sky_cycle.gd (World) | 10.6 / 13.5 / 26.5 ms | rewrote env + sky shader + sun every frame. **Fixed: 5 Hz** (World told) |
+| src/npc/npc_manager.gd (NPC) | 8.0 / 12.7 / 2.6 ms | 11 villagers; please check its per-frame scans and route-finding |
+| src/debug/perf_telemetry.gd (Integration) | 13.1 / -1.7 / 9.8 ms | headless runs count most frames as hitches; each hitch writes a CSV row and rebuilds context. Suggest at most 1 hitch row per 0.5 s and a cached context |
+| src/net/authority.gd (Net) | 8.5 / 4.0 / 5.8 ms | runs in solo; worth a look |
+| scenes/world_root.gd | 4.2 / 3.7 / 0.8 ms | small |
+The render_* scripts, world_builder, world_grass and quest_beacon flipped sign between reps: that's noise, not cost. The rest of the
+first single pass (village buildings, house rooms and doors, NPC villagers, character models, footsteps, bubbles, fishing, weather,
+wildlife) was each under about 2 ms. WorldPerf itself does no per-frame work beyond 5 timer checks and fades.
+**Caveats:** headless timing on a box shared with ~10 agents is coarse. The owner's in-game telemetry (P33: process 20-80 ms) is the
+better measure. Integration could add per-system timers there (Time.get_ticks_usec around each manager's _process), which is precise.
+I can add the hooks if the owners agree. Also: an engine process was OOM-killed during my full-game profile (several big jobs were
+running at once).
+**P33 menu/creator hitch (item 3): not measured yet.** The creator preview's per-frame script is trivial (a yaw update; blink and lean
+in the model). 50-150 ms hitches there look like GPU/shader compiles or the preview SubViewport (MSAA 4x, its own world). That needs
+the owner's PC or a GPU run. Suggest the telemetry hitch log notes "menu" vs "creator" frames.
+
 ## [from render] 2026-12-23 06:4x Preset frames are blocked by memory; suggestion for the queue
 - **My last 4 Forward+ runs (plaza_day, one view each, 512 px textures, 720p) were all OOM-killed, including the legacy run that
   uses no new effects.** dmesg shows "Memory cgroup out of memory" at 3.4–5 GB RSS.

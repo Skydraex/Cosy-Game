@@ -121,8 +121,15 @@ func current_hour() -> float:
 		return GameState.hour_float()
 	return 10.0
 
+var _upd_t := 0.0
 func _process(delta: float) -> void:
 	lightning = maxf(lightning - delta * 4.0, 0.0)
+	# Performance (P33): the sky, environment and sun only move a fraction of a degree per second, so update them 5x a
+	# second instead of every frame (every write re-dirties the sky material and environment). Lightning stays per frame.
+	_upd_t -= delta
+	if _upd_t > 0.0 and lightning <= 0.0:
+		return
+	_upd_t = 0.2
 	update_now()
 
 func set_weather(params: Dictionary) -> void:
