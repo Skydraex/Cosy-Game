@@ -119,6 +119,7 @@ func _walk() -> void:
 	hedge.position = Vector3(2.4, 0.45, -3.0)
 	add_child(hedge)
 	var kid := CharacterModel.new()
+	kid.allow_child = true          # NPC path (SPEC v15): only villager models keep the child build
 	add_child(kid)
 	kid.set_appearance(pip)
 	var adult := CharacterModel.new()
@@ -131,6 +132,7 @@ func _walk() -> void:
 	var hb := kid.skeleton.find_bone("Head")
 	var hy: float = (kid.skeleton.global_transform * kid.skeleton.get_bone_global_pose(hb)).origin.y
 	print("[child] Pip head height %.2f m" % hy)
+	_check(String(kid.get_appearance().get("body", "")) == "child" and hy < 1.3, "Pip renders on the child build (head at %.2f m)" % hy)
 	# portraits: long lens, front and 3/4 (idle)
 	adult.visible = false
 	for v in [["front", 0.0], ["34", 32.0], ["34r", -32.0]]:

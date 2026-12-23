@@ -109,6 +109,8 @@
   "lip_lo": 5.6,
   "neck_taper": 0.12,
   "compress_min": 0.84,
+  "teeth_back": 0.004,
+  "teeth_up": 0.0052,
   "keep_neck": 1.0,
   "skull_clamp": 1.0
  },

@@ -63,7 +63,7 @@ PRESETS = {
     # child (~8-10): FACE_BRIEF 2.1 child column. Same eye kit, rounder/rounder-set face from the MakeHuman child head,
     # eyes lower on a taller forehead, short soft button nose, small round chin, small mouth.
     "child": dict(eye=dict(iris=32.5, Hu=18.5, Hl=31.0, b_out=2.0, A_in=48.5, A_out=49.5, half_ipd=0.0530, raise_=0.003),
-                  face=dict(WH=0.785, face_w=1.085, cheeks=0.007, neck_taper=0.12, compress_min=0.84, chin_taper=0.10, chin_fwd=0.0, occiput=0.92, neck=1.0, keep_neck=1.0, skull_clamp=1.0,
+                  face=dict(WH=0.785, face_w=1.085, cheeks=0.007, neck_taper=0.12, compress_min=0.84, teeth_back=0.004, teeth_up=0.0052, chin_taper=0.10, chin_fwd=0.0, occiput=0.92, neck=1.0, keep_neck=1.0, skull_clamp=1.0,
                             nose_proj=0.70, nose_w=0.82, nose_turn=15.0, nose_tip_r=0.0055, nose_smooth=0.5,
                             mouth_w=1.28, upper_v=1.0, lower_v=1.05, lip_keep=0.70, corners=0.0012, smile_curve=0.0026,
                             lip_up=4.4, lip_lo=5.6),
@@ -1631,7 +1631,7 @@ def build_teeth(co, L, mats):
     for r_i, (dz_, dy_) in enumerate(rows):
         for i, x_ in enumerate(xs):
             edge = (r_i == len(rows) - 1)
-            V.append((x_, sy[i] + dy_ + arch[i] + groove[i], mo[2] + 0.0005 + dz_ * size[i] + (scal[i] if edge else 0.0)))
+            V.append((x_, sy[i] + dy_ + arch[i] + groove[i] + FACE.get("teeth_back", 0.0), mo[2] + 0.0005 + FACE.get("teeth_up", 0.0) + dz_ * size[i] + (scal[i] if edge else 0.0)))
             sh = (1 - 0.35 * abs(u[i]) ** 2) * (0.75 if r_i == 0 else 1.0) * (1 - 0.5 * (1 - abs(np.sin(np.pi * ph[i]))) ** 3)
             tcol.append((sh, sh * 0.985, sh * 0.96))
     n = len(xs)
