@@ -1257,3 +1257,19 @@ Renderer: forward_plus. Re-shot team/review/interiors_table_dice_start, _flame, 
   - A Gust now gives a smoke puff: a soft cloud bursts off the wick and rolls out of the crown.
 - The 3D win sparkle moved above her head, since it used to sit between the lens and her face.
 Lantern Pairs keeps the r73 over-the-shoulder view. Say if you want the across-the-table view there too.
+
+## [review request] Face Artist v0.2.2: masculine faces for slim_m / sturdy_m / elder_m (AD r77/r78 "feminine face on male bodies")
+All Forward+ in engine (Vulkan, warm key + lavender fill), default creator path (switch to Masculine = Cedar face, no makeup):
+- `team/review/r78_face_masc_masc.png`: masculine slim / sturdy / elder, front + 3/4. Row 1 short hair, row 2 long hair,
+  row 3 options (slim beard shadow, sturdy full stubble, elder with makeup added: classic liner + soft wash + clay lip).
+- `team/review/r78_face_masc_vs_fem.png`: feminine (top) vs masculine (bottom), same skin and hair colour per build.
+- `team/review/r78_face_masc_villagers.png`: Brann, Fennick, Barnaby close-up (their own villager looks).
+- `team/review/r78_face_masc_gameplay.png`: 8 m gameplay distance, masculine slim / sturdy / elder + the three villagers, front and 3/4.
+What changed: a real masculine kit per build (MakeHuman male-leaning source). Narrower lidded eyes, no liner wing, short lash line and no
+lower lashes (no lash fan anywhere), lower flatter thicker brows, wider nose, wider mouth with thinner matte lips close to the skin
+(no gloss, no rose), squarer jaw, stronger chin, fuller neck. Elder_m: heavier lids, lower softer cheeks, soft painted smile lines.
+Same rig, keys and slots; cranium is the feminine kit's, so hair fits unchanged. Gate 0 fails, binding 0 fails, parse 0 bad, neck seam 0 open.
+Known, not yet fixed: Brann's beard accessory (acc/beard) no longer sits on the new jaw (floats under the chin, a dark fleck by the cheek),
+and Barnaby's beard shows light edges on the cheek; that part needs a refit to the masculine faces (Wardrobe/charart). There's a small
+fold behind the jaw in the slim_m 3/4 view. Stubble reads well on medium and deep skin, but on light skin it's too pale and greyish,
+and the clear oval around the lips shows. I'm still tuning it.
