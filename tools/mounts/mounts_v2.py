@@ -190,15 +190,15 @@ def settwick():
     c.add("Body", egg(0.42, 0.45, 0.31, loc=(0, -0.68, 0.6)), body_col)
     c.add("Body", egg(0.39, 0.38, 0.3, loc=(0, 0.48, 0.58)), body_col)
     rnd = random.Random(5)
-    for i in range(110):   # coarse grizzled fur: locks sweeping back, dark roots, silver tips
+    for i in range(220):   # coarse grizzled fur: locks sweeping back, dark roots, silver tips
         y = rnd.uniform(-1.05, 0.7)
         a = rnd.uniform(-1.25, 1.25)
         st = Vector((0.4 * math.sin(a), y, 0.6 + 0.28 * math.cos(a)))
         if st.z < 0.5 or (abs(st.x) < 0.28 and -0.45 < y < 0.15):
             continue
         out = Vector((math.sin(a), 0, math.cos(a)))
-        ln = rnd.uniform(0.16, 0.24)
-        c.add("Body", lock(st - out * 0.03, Vector((0, -1, 0)) + out * 0.06, out, ln, 0.075, flat=0.35, curl=-0.015), lock_col(st, ln, grey_d, silver))
+        ln = rnd.uniform(0.13, 0.2)
+        c.add("Body", lock(st - out * 0.02, Vector((rnd.uniform(-0.15, 0.15), -1, 0)) + out * 0.1, out, ln, 0.042, flat=0.6, curl=-0.01, ring=6), lock_col(st, ln, grey_d, silver))
     # neck + small wedge head with the bold mask (white blaze, two black stripes nose -> eyes -> back over the head)
     c.node("Head", (0, 0.72, 0.64))
 
@@ -206,7 +206,7 @@ def settwick():
         y = co.y
         ax = abs(co.x)
         w_lo = 0.03 + 0.03 * smooth01((1.2 - y) / 0.5)
-        w_hi = w_lo + 0.05 + 0.04 * smooth01((1.2 - y) / 0.5)
+        w_hi = w_lo + 0.075 + 0.05 * smooth01((1.2 - y) / 0.5)
         if co.z < 0.56 + 0.06 * smooth01((y - 0.8) / 0.4) and ax > 0.04:
             return hexc(belly_c)
         if w_lo < ax < w_hi:
@@ -214,13 +214,13 @@ def settwick():
         return hexc(white)
     c.add("Head", egg(0.2, 0.2, 0.15, loc=(0, 0.78, 0.66)), mask)              # neck/back of head (stripes run on)
     c.add("Head", egg(0.15, 0.17, 0.12, loc=(0, 0.95, 0.66)), mask)
-    c.add("Head", tube([(0, 0.98, 0.65), (0, 1.15, 0.61), (0, 1.28, 0.57)], [0.11, 0.07, 0.04], segs=14, smooth=3), mask)
-    c.add("Head", egg(0.035, 0.03, 0.028, loc=(0, 1.31, 0.565)), black, mat="gloss")
+    c.add("Head", tube([(0, 0.98, 0.65), (0, 1.1, 0.62), (0, 1.2, 0.585)], [0.115, 0.08, 0.05], segs=14, smooth=3), mask)
+    c.add("Head", egg(0.042, 0.032, 0.032, loc=(0, 1.235, 0.578)), black, mat="gloss")
     for s in (-1, 1):
-        lidded_eye(c, "Head", (s * 0.078, 1.05, 0.69), 0.022, (s * 1.0, 0.7, 0.1), black, lid_cover=0.25)
+        lidded_eye(c, "Head", (s * 0.07, 1.05, 0.69), 0.021, (s * 1.0, 0.8, 0.15), black, lid_cover=0.25)
         c.add("Head", egg(0.045, 0.02, 0.045, loc=(s * 0.14, 0.86, 0.76), rot=(0, s * 25, 0)), white)                 # tiny round ears
         c.add("Head", egg(0.03, 0.012, 0.03, loc=(s * 0.143, 0.872, 0.762), rot=(0, s * 25, 0)), "#3C3742", mat="soft")
-    c.add("Head", tube([(-0.03, 1.26, 0.535), (0, 1.27, 0.53), (0.03, 1.26, 0.535)], [0.005] * 3, segs=6, smooth=3), black, mat="soft")
+    c.add("Head", tube([(-0.03, 1.19, 0.548), (0, 1.2, 0.543), (0.03, 1.19, 0.548)], [0.005] * 3, segs=6, smooth=3), black, mat="soft")
     lc = _grad(grey_d, black, 0.15, 0.4)
     for nm, x, y in (("LegFL", -0.3, 0.5), ("LegFR", 0.3, 0.5), ("LegBL", -0.31, -0.78), ("LegBR", 0.31, -0.78)):
         paw_leg(c, nm, (x, y, 0.5), y + 0.06, (0.16, 0.12, 0.11, 0.115), grey_d, lc, claw="#EEE4D0")

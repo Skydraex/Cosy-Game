@@ -1,6 +1,6 @@
 # Glider — Design Pitch (SPEC v29) · concept, design only
 Mount Concept Designer · 23 Dec 2026 · build after core character-animation polish, like mounts (v28).
-Concept renders: `team/review/glider_concept_*.png`. All designs original Hearthvale work.
+Concept renders: `team/review/glider_concept_*.png` (v2 after AD round 74: `glider_concept_v2_*.png`). All designs original Hearthvale work.
 
 ---
 ## 1. What it is (and isn't)
@@ -59,8 +59,8 @@ Every natural glider is crafted-looking: real seams, frame joints, painted gradi
   cornflower) with soft stitched seams, a honey-wood cross spar, brass ferrules, a ribbon tail of bows that streams behind.
 4.2 **Sycamore Leaf** · *rendered* — a giant pressed leaf on a twig frame; raised veins, a bright edge, seasonal tint (spring green,
   summer deep green, autumn gold-to-rust, winter frosted). Earned: Foraging accomplishments.
-4.3 **Wicker Owl-Frame** · *rendered* — woven willow ribs fanned like a wing, layered painted feather cards in barn-owl creams and
-  tawny bars. Earned: wildlife/birdwatching codex.
+4.3 **Wicker Owl-Frame** · *rendered (v2, rebuilt after AD r74)* — a solid feathered wing membrane over a woven willow frame
+  (wrapped leading-edge spar, two ribs): layered coverts, barred barn-owl primaries splayed at the tips, cream and tawny. Earned: wildlife/birdwatching codex.
 4.4 **Dandelion Puff** — a round seed-head parachute: cream filament canopy over a slender stem grip; seeds drift off one at a time
   as you land. Earned: spring Hearthlight bundle.
 4.5 **Moth Silk** — soft dusty moth-wing panels (cream, lavender, a pale eye-spot), feathery antenna ribs. Earned: night-catch accomplishments.

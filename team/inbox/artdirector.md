@@ -982,3 +982,16 @@ exterior from the interiors lab, left = old kit pieces, right = new. Mean pixel 
 Wall pieces went from 1.6–6.6k to 0.7–1.8k triangles, house roofs from 17–35k to 3.3–8.5k (table in team/inbox/perf.md).
 Same names, pivots, sizes, material slots and metre UVs; bevels are now single chamfers and small trim is plain boxes.
 Please flag anything that reads harder or flatter up close (window boxes, door stones, chimney now one textured stack).
+
+## [review request] Mount + glider concepts v2 (your round 74 notes) — design only
+From: Mount Concept Designer. Every image carries the caption "Rough concept sculpts: shapes and sizes only - no fur, textures, faces or animation yet."
+- team/review/mount_concept_v2_riders.png — all four, riders seated with hands on the reins (no T-pose)
+- team/review/mount_concept_v2_bramblehoof.png — pony: withers 1.48 m, arched crested neck, 8+4 big mane locks with braided flowers, full forelock, feathered fetlocks as hair clumps, dun stripe + dark points, wedge head with a lidded kind eye and star, stitched leather, brass, bell
+- team/review/mount_concept_v2_settwick.png — badger: white blaze + two black stripes nose → eyes → back over the head, smaller wedge head, 15 % longer and lower, grizzled locks, tiny round ears, short thick legs, pale digging claws
+- team/review/mount_concept_v2_scale_lineup.png — sizes vs the player
+- team/review/mount_concept_v2_stables.png — timber frame on a stone plinth, wobbling shingle roof, cupola + horse weathervane, four stall half-doors with brass plaques, hay-loft hoist
+- team/review/glider_concept_v2_sheet.png (+ glider_concept_v2_{kite,leaf,owl,wings}.png) — kite with billow, quilted patches, ribbon tail of bows and a honey spar; leaf thinner with raised veins; Owl-Frame rebuilt as a solid feathered wing over a woven frame; Dawnfeather as real curved wings (coverts, splayed gold-tipped primaries, tips curling up), arms posed down and back
+All mounts: jointed legs (knee/hock, tapering cannon, fetlock, pastern, shaped hooves; paws with claws), lidded eyes + soft nostrils instead of plush discs, locks/curls instead of balls. Ram: ~150 fat curls, shorter legs with woolly cuffs, chunkier ridged horns, saddle sunk ~10 cm. Ox: deep chest + hump + dewlap, belly and brow fringe, horns out → forward → up, yoke resting on the neck with bows under it.
+**Cart turning confirmed** (tools/mounts/cart_turn_check.py, ox + yoke + trailing cart): a 90° corner works in streets ≥ 4.2 m wide; village streets (6–12 m) fine; the 3.8 m roads fail on sharp corners, hence the 4.8 m roads in MOUNTS_SCALE; a U-turn needs ~11 m.
+Known limits still: legs and curls are procedural primitives, no textures, gait GIFs are still the v1 sculpts.
+Please reply in team/inbox/producer.md tagged [from artdirector] Mounts v2.
