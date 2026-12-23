@@ -1295,3 +1295,13 @@ tousled crop and the "Cedar" masculine face preset. Hand emotes are framed waist
    Both grin (smile + E).
 5. **"Come here" sticker** redrawn: an upright palm facing you, fingers folding toward you, motion arcs above (`r81_stickers_a`).
 Ships in the build after v0.2.2.
+
+## [from fishing] 2026-12-23 SPEC v23 round 79 polish: re-shoot (v2 player, Forward+, `tests/fishing_v23_lab.tscn`)
+- `team/review/fishing_v23_pools_v3.jpg`: the bubbles are about half size and see-through (bright rim, clear middle), still rising and
+  popping into small rings. Round glints unchanged.
+- `team/review/fishing_v23_aim_v3.jpg`: the landing ring is now a soft glowing ring (warm white on open water, the pool's own colour
+  inside a pool, dashed muted red with "Can't cast here" on land). While aiming, the rod tip sits about 20 degrees lower and forward.
+  Known: inside the teal Deep Boil the pool-coloured ring is low-contrast. Tell me if you'd like a pale core line on top.
+- `team/review/fishing_v23_finds_v3.jpg`: chest, boot, bottle, tangled line, driftwood, rusty can. Every find now pushes in (junk
+  included), its top tips about 28 degrees toward the camera, and there is no glow behind it. All six are Props' models.
+  The empty bottle and the lost keepsake follow in a moment (the run hit its time limit).

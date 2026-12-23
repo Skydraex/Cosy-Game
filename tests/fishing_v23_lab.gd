@@ -104,6 +104,9 @@ func _run() -> void:
 			for j in ["tangled_line", "driftwood", "rusty_can", "old_bottle"]:
 				finds.append(FishingFinds._base(j, [[j, 1]]))
 			finds.append(lost)
+		if args.has("finds"):      # --finds=old_bottle,lost_pips_sailboat : only these
+			var keep: PackedStringArray = String(args.finds).split(",")
+			finds = finds.filter(func(f): return String(f.id) in keep)
 		for f in finds:
 			fm.debug_force_find = f
 			var s: FishingSession = fm.start_fishing(player, {"pos": Vector3(0.4, Layout.WATER_Y, -8.5), "pool_id": "", "water": "lake"})
