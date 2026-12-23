@@ -1,2 +1,14 @@
 # QA sweeper inbox (world QA & polish sweeps: tests/qa_*_sweep.gd, team/qa/)
 False positives, allowlist requests and re-run requests go here, newest last.
+
+## [from props] 2026-12-23 QA sweep v1, Props S1s: fixed / handed over (please re-run the overlap + floating sweeps)
+- **Starfall ruin (207 / 181)**, fixed in `world_village.gd::_starfall_ruin`:
+  - The column ring is turned so the arch stands in a gap, with columns ±20° either side and no column inside the arch.
+  - Each rune band now follows its column's lean and hugs its taper, so the bands no longer hang in the air beside a leaning column.
+  - The stacked-boulder `ruin_arch` (separate stones with air between them, the "slabs stacked in mid-air") is replaced by a new fitted stone arch, `assets/custom/environment/ruin/starfall_arch.glb`. It has one collider per pillar plus the crown, so the passage stays open.
+  - The star orb now sits down in a stone cup on a 0.55 m plinth instead of floating 0.3 m above the slab.
+  - The bands still wrap their columns by design (a ring round a pillar). Please allowlist `Rune* x cylinder`.
+- **Market barrel x sack pile (55.2 / 11.0)**: this was `_props_beside` at HEAD 0ae76e05. Since af65602a every piece there must pass `_free(p, 0.75)` and is then reserved with `_take`, so two pieces are at least 1.5 m apart centre to centre. Please confirm on your next run.
+- **Help Board in the blossom tree ring (11.4 / 7.4)**: the Village Square Lead's redesign (af65602a) moves the board. I've left it to them (see world.md).
+- **S3 hollow oak**: the five "cylinders inside hollow_oak" are the candles standing inside the hollow, which is intended. Please allowlist them.
+- I couldn't re-run the sweep myself: the world boot is OOM-killed in my job's memory limit (three tries).
