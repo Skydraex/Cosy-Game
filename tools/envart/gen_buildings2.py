@@ -497,6 +497,37 @@ def florist():
     a.export("buildings")
 
 
+def _barn_bay(a, M):
+    """Shallow workshop bay behind the open barn doorway (wall frame M: +y out of the wall): plank floor, back wall
+    with a tool board, side walls, low ceiling, all facing inward, plus the timber arch frame round the opening."""
+    D, W, H = 2.4, 3.1, 3.7
+    bay = rbox(W, D, H, bev=0.0, seg=1, loc=(0, -D / 2 - 0.02, H / 2 + 0.02))
+    bmesh.ops.delete(bay, geom=[f for f in bay.faces if f.normal.y > 0.9], context="FACES")   # open front
+    bmesh.ops.reverse_faces(bay, faces=bay.faces[:])                                         # seen from inside
+    put(a, bay, "wood_dark", M.copy(), sharp=30)
+    for k in range(6):                                                                       # floor planks
+        put(a, rbox(W - 0.1, 0.38, 0.04, bev=0.01, loc=(0, -0.25 - k * 0.4, 0.04)), "plank", M.copy())
+    put(a, rbox(2.2, 0.05, 1.2, bev=0.02, loc=(0, -D + 0.06, 1.7)), "wood_honey", M.copy())  # tool board
+    for k, x in enumerate((-0.8, -0.35, 0.15, 0.6)):
+        put(a, rbox(0.05, 0.05, 0.55 + 0.1 * (k % 2), bev=0.01, loc=(x, -D + 0.12, 1.75)), "wood", M.copy())
+        put(a, rbox(0.2 if k % 2 else 0.12, 0.04, 0.1, bev=0.01, loc=(x, -D + 0.13, 2.05 + 0.05 * (k % 2))), "iron_black", M.copy())
+    put(a, rbox(1.8, 0.7, 0.08, bev=0.02, loc=(0, -D + 0.45, 0.9)), "wood_honey", M.copy())  # workbench
+    for x in (-0.8, 0.8):
+        put(a, rbox(0.08, 0.6, 0.86, bev=0.02, loc=(x, -D + 0.45, 0.45)), "wood", M.copy())
+    lantern(a, M @ Matrix.Translation(Vector((0.0, -1.0, 3.0))), 0.5)
+    pts = [Vector((1.62, 0.1, 0))] + [Vector((x, 0.1, z)) for x, z in arch_profile(3.24, 3.72, 12)[2:]] + [Vector((-1.62, 0.1, 0))]
+    put(a, tube(pts, 0.17, sides=7), "timber", M.copy(), sharp=None)
+
+
+def _barn_doors(a, M):
+    for sgn in (-1, 1):
+        dm = M @ Matrix.Translation(Vector((sgn * 1.55, 0.1, 0))) @ Matrix.Rotation(math.radians(sgn * -100), 4, "Z")
+        put(a, rbox(1.5, 0.1, 3.0, bev=0.04, loc=(sgn * -0.75, 0, 1.5)), "door_green", dm.copy())
+        put(a, rbox(1.4, 0.06, 0.12, bev=0.02, loc=(sgn * -0.75, 0.06, 0.6)), "wood_dark", dm.copy())
+        put(a, rbox(1.4, 0.06, 0.12, bev=0.02, loc=(sgn * -0.75, 0.06, 2.4)), "wood_dark", dm.copy())
+        put(a, rbox(1.75, 0.06, 0.12, bev=0.02, loc=(sgn * -0.75, 0.06, 1.5), rot=(0, sgn * 48, 0)), "wood_dark", dm.copy())
+
+
 def carpenter():
     a = Asset("carpenter", 210)
     w, d, zt = 8.0, 6.6, 4.4
@@ -516,17 +547,14 @@ def carpenter():
             put(a, rbox(L - 0.2, 0.08, 0.3, bev=0.03, loc=(0, 0.02, 0), rot=(4, 0, 0)), "wood_honey" if i % 2 else "wood", wall_mat(side, w, d, 0, 0, z))
     timber_frame(a, w, d, 0.4, zt, openings={"front": [(0, 3.4)], "back": [(0, 1.4)], "right": [(0, 1.4)], "left": [(0, 1.4)]}, seed=13, braces=False, studs=4.0)
     shell(a, w, d, zt, 3.8, "wood_honey", "roof_moss", seed=13)
-    # wide open barn doorway with doors swung open
+    # wide open barn doorway with doors swung open (owner P48): a real opening through the front wall onto a shallow lit
+    # workshop bay (floor, back wall with tools, side walls), not a flat dark plate on a solid wall
     M = wall_mat("front", w, d, 0, 0.0, 0.0)
-    put(a, prism(arch_profile(3.0, 3.6, 12), 0.1, axis="y"), "black" if False else "wood_dark", M @ Matrix.Translation(Vector((0, -0.02, 0))))
-    pts = [Vector((1.62, 0.1, 0))] + [Vector((x, 0.1, z)) for x, z in arch_profile(3.24, 3.72, 12)[2:]] + [Vector((-1.62, 0.1, 0))]
-    put(a, tube(pts, 0.17, sides=7), "timber", M.copy(), sharp=None)
-    for sgn in (-1, 1):
-        dm = M @ Matrix.Translation(Vector((sgn * 1.55, 0.1, 0))) @ Matrix.Rotation(math.radians(sgn * -100), 4, "Z")
-        put(a, rbox(1.5, 0.1, 3.0, bev=0.04, loc=(sgn * -0.75, 0, 1.5)), "door_green", dm.copy())
-        put(a, rbox(1.4, 0.06, 0.12, bev=0.02, loc=(sgn * -0.75, 0.06, 0.6)), "wood_dark", dm.copy())
-        put(a, rbox(1.4, 0.06, 0.12, bev=0.02, loc=(sgn * -0.75, 0.06, 2.4)), "wood_dark", dm.copy())
-        put(a, rbox(1.75, 0.06, 0.12, bev=0.02, loc=(sgn * -0.75, 0.06, 1.5), rot=(0, sgn * 48, 0)), "wood_dark", dm.copy())
+    add_door_volume(a, M, -1.5, 1.5, -0.6, 0.45, 0.02, 3.6 - 0.45, "open")
+    with door_scope(a):
+        _barn_bay(a, M)
+    with door_scope(a):
+        _barn_doors(a, M)
     window_round(a, "front", w, d, 0, 5.4, 0.5, flowers=False)
     window_arch(a, "right", w, d, 0, 1.4, 1.0, 1.4, shutters="door_green", seed=90)
     window_arch(a, "left", w, d, 0, 1.4, 1.0, 1.4, shutters="door_green", seed=91)

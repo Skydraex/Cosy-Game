@@ -784,6 +784,96 @@ RESIZE = {"fence": 0.74, "fence_picket": 0.8, "fence_gate": 0.72, "fence_post": 
           "stone_bollard": 0.72, "mailbox": 0.75, "lamp_post": 1.2, "lantern_post": 1.6, "hearth_shrine": 1.6}
 
 
+# ---------------------------------------------------------------------------------- doors (owner P48)
+# Every door registers a frame volume. At export, geometry that is not part of the door (plinths, timber plates, studs, ivy,
+# flower boxes, wall bulges...) is cut out of that volume and the cut ends are capped, so nothing crosses a door. Open doors use a
+# volume that goes through the wall (with a recess behind them). Door triangles carry UV2 = (1, 1) ("DoorMask") and each volume is
+# exported as an empty "DoorVolume_<i>_<closed|open>" (unit cube -1..1), so tests/envart_door_check.gd can verify the GLBs.
+class door_scope:
+    """with door_scope(a): ...  -> every part added inside the block belongs to the door (never clipped, flagged in UV2)."""
+    def __init__(self, a):
+        self.a = a
+
+    def __enter__(self):
+        self.before = {o: len(l) for o, l in self.a.parts.items()}
+        return self
+
+    def __exit__(self, *exc):
+        for o, l in self.a.parts.items():
+            if o == "__doorvol__":
+                continue
+            for bm, _, _ in l[self.before.get(o, 0):]:
+                self.a._doorparts.add(id(bm))
+        return False
+
+
+def add_door_volume(a, M, x0, x1, y0, y1, z0, z1, kind="closed"):
+    """Box in the door's wall frame M (x along the wall, +y out of the wall, z up). Stored as a 4-vertex probe part so
+    later whole-asset transforms (rotate_all, lean, resize) move it with the building."""
+    bm = bmesh.new()
+    for p in ((x0, y0, z0), (x1, y0, z0), (x0, y1, z0), (x0, y0, z1)):
+        bm.verts.new(M @ Vector(p))
+    a.parts.setdefault("__doorvol__", []).append((bm, kind, None))
+
+
+def _on(v, axis, val, eps=2e-4):
+    return abs(v.co[axis] - val) < eps
+
+
+def clip_box(bm, eps=1e-4):
+    """Remove the part of bm inside the unit cube (0..1)^3 (bm already in cube space). Caps cut ends on every cube plane.
+    Returns True if anything was removed."""
+    if not bm.verts:
+        return False
+    lo = [min(v.co[i] for v in bm.verts) for i in range(3)]
+    hi = [max(v.co[i] for v in bm.verts) for i in range(3)]
+    if any(hi[i] <= eps or lo[i] >= 1 - eps for i in range(3)):
+        return False
+    for axis in range(3):
+        for val in (0.0, 1.0):
+            if lo[axis] < val < hi[axis]:
+                no = Vector((0, 0, 0))
+                no[axis] = 1.0
+                co = Vector((0.5, 0.5, 0.5))
+                co[axis] = val
+                bmesh.ops.bisect_plane(bm, geom=bm.verts[:] + bm.edges[:] + bm.faces[:], dist=1e-5, plane_co=co, plane_no=no)
+    inside = []
+    for f in bm.faces:
+        c = f.calc_center_median()
+        if all(eps < c[i] < 1 - eps for i in range(3)):
+            inside.append(f)
+    if not inside:
+        return False
+    bmesh.ops.delete(bm, geom=inside, context="FACES")
+    # caps: per cube plane, close the boundary loop lying on it (adding the missing edges along cube edges) and fill
+    for axis in range(3):
+        for val in (0.0, 1.0):
+            bnd = [e for e in bm.edges if e.is_boundary and _on(e.verts[0], axis, val) and _on(e.verts[1], axis, val)]
+            vs = {v for e in bnd for v in e.verts}
+            # boundary verts on this plane with only one boundary edge on the plane = open ends, joined along cube edges
+            ends = [v for v in vs if sum(1 for e in v.link_edges if e in bnd) == 1]
+            for other in range(3):
+                if other == axis:
+                    continue
+                for oval in (0.0, 1.0):
+                    pts = [v for v in ends if _on(v, other, oval)]
+                    if len(pts) < 2:
+                        continue
+                    third = 3 - axis - other
+                    pts.sort(key=lambda v: v.co[third])
+                    for k in range(0, len(pts) - 1, 2):
+                        if bm.edges.get((pts[k], pts[k + 1])) is None:
+                            bnd.append(bm.edges.new((pts[k], pts[k + 1])))
+            if bnd:
+                try:
+                    res = bmesh.ops.holes_fill(bm, edges=bnd, sides=0)
+                    if res.get("faces"):
+                        bmesh.ops.recalc_face_normals(bm, faces=res["faces"])
+                except Exception:
+                    pass
+    return True
+
+
 class Asset:
     def __init__(self, name, seed=0):
         self.name = name
@@ -793,6 +883,8 @@ class Asset:
         self.ao_height = 0.6
         self.tint_jitter = 0.06
         self.origins = {}          # obj -> origin (object location; mesh is stored relative)
+        self._doorparts = set()    # id(bm) of parts that belong to a door (never clipped)
+        self._doorvols = []        # [(Matrix unit-cube -> asset space, kind)] filled at export
 
     def add(self, bm, mat, obj="Body", sharp=40, smooth=True, tint=None):
         if tint is None:
@@ -825,6 +917,7 @@ class Asset:
             big = bmesh.new()
             tmp = bpy.data.meshes.new("tmp")
             col_layer_vals = []
+            door_ranges = []
             for bm, m, tint in plist:
                 idx = mats.index(m)
                 for f in bm.faces:
@@ -834,6 +927,8 @@ class Asset:
                 before = len(big.verts)
                 big.from_mesh(tmp)
                 col_layer_vals.append((before, len(big.verts), tint))
+                if id(bm) in self._doorparts:
+                    door_ranges.append((before, len(big.verts)))
             bpy.data.meshes.remove(tmp)
             me = bpy.data.meshes.new(oname)
             big.to_mesh(me)
@@ -856,6 +951,16 @@ class Asset:
                     vals[vi * 4:vi * 4 + 4] = [min(1.0, tint[0] * ao), min(1.0, tint[1] * ao), min(1.0, tint[2] * ao), 1.0]
             ca.data.foreach_set("color", vals)
             me.color_attributes.active_color = ca
+            if self._doorvols:
+                uvm = me.uv_layers.new(name="DoorMask")
+                isdoor = bytearray(len(me.vertices))
+                for (a0, b0) in door_ranges:
+                    isdoor[a0:b0] = b"\x01" * (b0 - a0)
+                for poly in me.polygons:
+                    val = 1.0 if isdoor[poly.vertices[0]] else 0.0
+                    for li in poly.loop_indices:
+                        uvm.data[li].uv = (val, val)
+                me.uv_layers.active_index = 0
             if proxy:
                 c, r, blend = proxy
                 nrm = []
@@ -884,10 +989,42 @@ class Asset:
                 for bm, _, _ in plist:
                     bmesh.ops.scale(bm, vec=(k, k, k), verts=bm.verts)
             self.origins = {o: v * k for o, v in self.origins.items()}
+        self._doorvols = []
+        for pbm, kind, _ in self.parts.pop("__doorvol__", []):
+            pbm.verts.ensure_lookup_table()
+            o, px, py, pz = [v.co.copy() for v in pbm.verts]
+            A = Matrix.Identity(4)
+            for r_ in range(3):
+                A[r_][0], A[r_][1], A[r_][2], A[r_][3] = (px - o)[r_], (py - o)[r_], (pz - o)[r_], o[r_]
+            self._doorvols.append((A, kind))
+            pbm.free()
+        if self._doorvols:
+            cut = 0
+            for A, kind in self._doorvols:
+                Ai = A.inverted()
+                for obj, plist in self.parts.items():
+                    for bm, _, _ in plist:
+                        if id(bm) in self._doorparts:
+                            continue
+                        bmesh.ops.transform(bm, matrix=Ai, verts=bm.verts)
+                        cut += clip_box(bm)
+                        bmesh.ops.transform(bm, matrix=A, verts=bm.verts)
+            print("[envart] doors:", len(self._doorvols), "parts clipped:", cut)
         if subdir == "buildings" and os.environ.get("ENVART_NOMERGE") != "1":
             used = merge_parts(self.parts)
             print("[envart] merged materials:", len(used), sorted(used))
         objs = self.build()
+        for i, (A, kind) in enumerate(self._doorvols):
+            ex, ey, ez = [Vector((A[0][c], A[1][c], A[2][c])) for c in range(3)]
+            cen = A @ Vector((0.5, 0.5, 0.5))
+            xa = ex.normalized()
+            za = (ez - xa * ez.dot(xa)).normalized()
+            ya = za.cross(xa)
+            emp = bpy.data.objects.new("DoorVolume_%d_%s" % (i, kind), None)
+            R = Matrix((xa, ya, za)).transposed().to_4x4()
+            emp.matrix_world = Matrix.Translation(cen) @ R @ Matrix.Diagonal((ex.length / 2, abs(ey.dot(ya)) / 2, ez.dot(za) / 2, 1.0))
+            bpy.context.scene.collection.objects.link(emp)
+            objs.append(emp)
         path = os.path.join(os.environ.get("ENVART_OUT", ENV), subdir, (fname or self.name) + ".glb")
         os.makedirs(os.path.dirname(path), exist_ok=True)
         bpy.ops.object.select_all(action="DESELECT")
@@ -896,13 +1033,15 @@ class Asset:
         bpy.ops.export_scene.gltf(filepath=path, use_selection=True, export_format="GLB", export_apply=True,
                                   export_normals=True, export_vertex_color="ACTIVE", export_yup=True,
                                   export_animations=False, export_materials="EXPORT")
-        tris = sum(sum(len(p.vertices) - 2 for p in o.data.polygons) for o in objs)
+        tris = sum(sum(len(p.vertices) - 2 for p in o.data.polygons) for o in objs if o.type == "MESH")
         print("[envart] wrote", os.path.relpath(path, ROOT), "tris", tris)
         for o in objs:
             me = o.data
             bpy.data.objects.remove(o)
-            bpy.data.meshes.remove(me)
+            if me is not None:
+                bpy.data.meshes.remove(me)
         self.parts.clear()
+        self._doorparts = set()
         return path
 
 

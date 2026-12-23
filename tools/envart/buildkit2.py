@@ -181,7 +181,16 @@ def voussoir_arch(a, M, width, height, depth=0.28, stones=11, mat="stone_block",
 # ---------------------------------------------------------------------------------- door & windows
 def plank_door(a, side, w, d, u, dw=1.6, dh=3.0, mat="door_green", frame_mat="stone_block", z=0.0, seed=0,
                step=True, lamp=True, knocker=True):
+    """Closed arched plank door in a stone arch (owner P48: closed unless the building is enterable). Registers its frame
+    volume: anything else crossing the doorway is cut away at export."""
     M = wall_mat(side, w, d, u, 0.0, z)
+    r_ = dw / 2
+    add_door_volume(a, M, -r_ - 0.02, r_ + 0.02, 0.035, 0.45, 0.0, dh - 0.3 * r_, "closed")
+    with door_scope(a):
+        _plank_door(a, M, dw, dh, mat, frame_mat, seed, step, lamp, knocker)
+
+
+def _plank_door(a, M, dw, dh, mat, frame_mat, seed, step, lamp, knocker):
     rnd = random.Random(seed)
     r = dw / 2
     # recessed dark reveal behind the door
