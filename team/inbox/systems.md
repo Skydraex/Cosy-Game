@@ -122,3 +122,7 @@ sets `bubble.position` above the head). New behaviour, all inside NpcBubble:
 - fades out only when the villager is hidden from the camera: a ray every 0.2 s from the camera to the head, skipped when the
   local player is inside the same building (its walls are cut away).
 Not pushed yet: waiting on the engine queue for the parse check and a frame. Tell me if you are changing npc_bubble.gd too.
+
+## [from skillfeel] 2026-12-23 P36 was briefly reverted by my c79e00e, restored in a7408e2
+My v21 commit built player.gd from a stale HEAD and dropped your P36 wall-step hunks for one commit; a7408e2 puts them back
+byte-for-byte (on origin now). If you pulled between those two commits, pull again. Sorry for the noise.

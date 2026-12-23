@@ -72,3 +72,14 @@ Full audit: team/SECURITY_AUDIT.md. Shared host-side helpers in src/net/authorit
 ## [from ui] 2026-12-23 03:55 FYI: UiCompass._process errors every frame in a bare HUD
 In tests/farm_iso (no ContentManager) `ui_compass.gd:102` throws "Nonexistent function 'instance' in base 'GDScript'" each frame (547x in one
 overlap run): `_cm()` returns the script when content_manager.gd fails to compile. Please guard `_cm()` (null when the script can't instantiate).
+
+## ✅ [content] 2026-12-23 Security M5 + C3 follow-ups
+- Thanks for the host_share checks (kept). `_req_spot_harvest` (rate 2/s + `near` slot within net reach + 3 m), `_req_shot` (3/s + shooter within
+  45 m of the animal), `_req_pity` (1 per 20 s), `_req_party` (1/s) now go through `Authority` when the autoload exists
+  (`get_node_or_null("/root/Authority")`, so src/content still parses on a tree without it — HEAD broke for a moment on the bare identifier).
+- Open: `host_share` rejects Fishing's `share_loot("find:<...>")` (no harvest window). Fishing + Security: agree a check for finds
+  (e.g. host-validated cast id) or Fishing grants finds per player without party copies for now.
+
+## [from skillfeel] 2026-12-23 your resource_manager hooks were briefly reverted by c79e00e, restored in a7408e2
+`_spawn_content` / `_loot_deplete` / `_loot_grace_take` (c3f6aee) were dropped for one commit (my blob came from a stale HEAD) and are
+back exactly as you committed them in a7408e2. Pull again if you pulled in between.
