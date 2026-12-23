@@ -30,9 +30,16 @@ const DISABLE_LEGACY_GAMEPLAY_FISHING := true
 const OWNS_FISHING := true
 const POOL_COUNT := 4
 const POOL_RADIUS := 1.8
-const POOL_MIN_MINUTES := 60.0
-const POOL_MAX_MINUTES := 120.0
-const POOL_CHARGES := 5
+## P67: pools live a while (game minutes = real seconds), then move elsewhere through a respawn timer, like nodes.
+const POOL_MIN_MINUTES := 360.0
+const POOL_MAX_MINUTES := 720.0
+## P67a: depletion is PER PLAYER. Each player lands up to POOL_PER_PLAYER pool catches, then the pool is gone FOR THEM
+## (hidden on their screen, refused by the host); everyone else still sees it. POOL_CHARGES caps the total across players.
+const POOL_PER_PLAYER := 3
+const POOL_CHARGES := 12
+## P67c: small rings fitted to the water body (radius clamped to this range and to the open water around the spot).
+const POOL_RADIUS_MIN := 1.5
+const POOL_RADIUS_MAX := 2.5
 const POOL_SPACING := 16.0
 ## DESIGN v5: an exhausted pool lingers (fading) for this many game minutes (= real seconds, 1 s = 1 min)
 ## so every OTHER player who hasn't fished it yet can still land one pool catch; then it despawns and a
@@ -88,8 +95,13 @@ var _rod_tilt: Node3D = null            # held rod tipped forward during the hol
 var _rod_tilt_orig := Transform3D()
 const WINDUP_TIP_LOWER_DEG := 20.0
 var _aim_token := -1
+## P66: you can walk while aiming. Standing still = the wind-up pose; walking = the rod stays in hand, the arc and ring
+## keep updating, and the wind-up comes back when you stop. Releasing while walking plays the normal cast swing.
+var _aim_posed := false
+var _aim_still_t := 0.0
 var _remote_aims: Dictionary = {}       # peer_id -> FishingAim (friends aiming)
 var _cast_seq := 0
+var _cast_pools: Dictionary = {}        # host: peer -> pool id their last validated cast landed in ("" = open water)
 var _depleted_seen: Dictionary = {}     # pool ids we already announced as depleted
 const RodBend := preload("res://src/fishing/fishing_rod_bend.gd")
 
@@ -422,6 +434,8 @@ func begin_aim() -> void:
 	aim.rod_tier = int(aim_rod.get("tier", 1))
 	add_child(aim)
 	_windup_pose(me, String(aim_rod.get("id", "fishing_rod")))
+	_aim_posed = true
+	_aim_still_t = 0.0
 	_update_aim(0.0)
 	FishingFx.sound("ui_click", me.global_position, -10.0, 0.8)
 	cosmetic("aim", [aim.rod_tier, String(aim_rod.get("id", "fishing_rod"))])
@@ -430,7 +444,8 @@ func begin_aim() -> void:
 func _windup_pose(p: Node3D, rod_id: String) -> void:
 	if p == null or not p.has_method("_start_action"): return
 	var clip := anim("cast")
-	var token := int(p.call("_start_action", clip, false, FishingModels.rod_model(rod_id), true))
+	# lock_move false (P66): the player may walk away from the pose; FishingManager drops it as soon as they do
+	var token := int(p.call("_start_action", clip, false, FishingModels.rod_model(rod_id), false))
 	if p == Net.local_player(): _aim_token = token
 	var model = p.get("model")
 	if model == null or not model.has_method("set_action_speed"): return
@@ -447,13 +462,24 @@ func _update_aim(delta: float) -> void:
 	if aim == null or me == null: return
 	aim_hold += delta
 	aim_dir = _aim_direction(me)
-	if me.has_method("face_towards"): me.face_towards(me.global_position + aim_dir)
+	var v = me.get("velocity")
+	var moving: bool = v is Vector3 and Vector2((v as Vector3).x, (v as Vector3).z).length() > 0.4
+	if moving:
+		_aim_still_t = 0.0
+		if _aim_posed: _drop_windup(me)
+	else:
+		_aim_still_t += delta
+		if not _aim_posed and _aim_still_t > 0.12:
+			_windup_pose(me, String(aim_rod.get("id", "fishing_rod")))
+			_aim_posed = true
+			cosmetic("aim_pose", [true, String(aim_rod.get("id", "fishing_rod"))])
+		if me.has_method("face_towards"): me.face_towards(me.global_position + aim_dir)
 	var p := aim_point_now()
 	var ok := can_land(p)
 	var pid := pool_at(p) if ok else ""
 	aim.set_aim(p, ok, int(aim_rod.get("tier", 1)), pool_color(pid) if pid != "" else Color(0, 0, 0, 0))
 	# AD round 79: the wind-up held the rod straight up; tip it ~20 degrees forward and down while aiming
-	if _rod_tilt == null and me.has_method("get_held_node"):
+	if _aim_posed and _rod_tilt == null and me.has_method("get_held_node"):
 		var h = me.get_held_node()
 		if h is Node3D and (h as Node3D).is_inside_tree():
 			_rod_tilt = h
@@ -472,7 +498,7 @@ func _update_aim(delta: float) -> void:
 			_rod_tilt.transform = _rod_tilt_orig
 			_rod_tilt.rotate_object_local(Vector3.RIGHT, best * deg_to_rad(WINDUP_TIP_LOWER_DEG))
 	# rod flex: the tip bows back further as you wind up
-	if _aim_bend == null:
+	if _aim_posed and _aim_bend == null:
 		var b = RodBend.new()
 		_aim_bend = b if b.attach(me) else false
 	if _aim_bend is RefCounted:
@@ -482,6 +508,18 @@ func _update_aim(delta: float) -> void:
 	if _aim_send_t <= 0.0:
 		_aim_send_t = 0.12
 		cosmetic("aimpt", [p.x, p.z, ok])
+
+## Walking while aiming (P66): leave the wind-up, keep the rod in hand (the arc and ring stay live).
+func _drop_windup(me: Node3D) -> void:
+	if _rod_tilt and is_instance_valid(_rod_tilt): _rod_tilt.transform = _rod_tilt_orig
+	_rod_tilt = null
+	if _aim_bend is RefCounted: _aim_bend.release()
+	_aim_bend = null
+	if me.has_method("_end_action"): me.call("_end_action", true)
+	var model = me.get("model")
+	if model and model.has_method("set_held"): model.set_held(FishingModels.rod_model(String(aim_rod.get("id", "fishing_rod"))))
+	_aim_posed = false
+	cosmetic("aim_pose", [false, String(aim_rod.get("id", "fishing_rod"))])
 
 func _end_aim_visuals() -> void:
 	if aim and is_instance_valid(aim): aim.queue_free()
@@ -496,6 +534,10 @@ func cancel_aim() -> void:
 	_end_aim_visuals()
 	var me := Net.local_player()
 	if me and me.has_method("cancel_action"): me.cancel_action()
+	if me and not _aim_posed:
+		var model = me.get("model")
+		if model and model.has_method("set_held"): model.set_held("")
+	_aim_posed = false
 	cosmetic("aim_end", [])
 
 ## Release: cast exactly at the ring (with the tier's small scatter), or a gentle "can't cast here".
@@ -514,8 +556,14 @@ func release_aim() -> FishingSession:
 		return null
 	var landing := aimed if debug_no_scatter else FishingAim.scatter(aimed, int(aim_rod.get("tier", 1)), _rng)
 	if not can_land(landing): landing = aimed
+	var posed := _aim_posed
+	_aim_posed = false
+	if posed and "_action_lock_move" in me: me.set("_action_lock_move", true)    # plant the feet for the strike
+	elif not posed:
+		var model = me.get("model")
+		if model and model.has_method("set_held"): model.set_held("")
 	return start_fishing(me, {"pos": landing, "aimed": aimed, "pool_id": pool_at(landing), "water": water_kind_at(landing.x, landing.z),
-		"from_aim": true, "hold": aim_hold})
+		"from_aim": posed, "hold": aim_hold})
 
 func _unhandled_input(e: InputEvent) -> void:
 	if e.is_action_pressed("fishing_journal") and not e.is_echo():
@@ -753,7 +801,8 @@ func get_pools() -> Array:
 	for id in _pools():
 		var d: Dictionary = _pools()[id]
 		out.append({"id": id, "pos": pool_pos(id), "kind": d.get("kind", "shimmer"), "label": d.get("label", ""), "special": d.get("special", false),
-			"ptype": pool_type(id), "radius": float(d.get("radius", POOL_RADIUS)), "charges": int(d.get("charges", 0)), "exhausted": bool(d.get("exhausted", false))})
+			"ptype": pool_type(id), "radius": float(d.get("radius", POOL_RADIUS)), "charges": int(d.get("charges", 0)), "exhausted": bool(d.get("exhausted", false)),
+			"fishable": can_fish_pool(id)})       # false: this player has fished it out (hidden for them, P67a)
 	return out
 
 ## EVENTS HOOK (host only). params (all optional):
@@ -764,12 +813,13 @@ func spawn_special_pool(params: Dictionary = {}) -> String:
 	if not Net.is_host(): return ""
 	var kind := String(params.get("kind", "golden"))
 	var anchor = params.get("pos", null)
-	var d := _make_pool(anchor, float(params.get("radius", 2.6)), String(params.get("water", "")))
+	var d := _make_pool(anchor, clampf(float(params.get("radius", 2.2)), POOL_RADIUS_MIN, POOL_RADIUS_MAX), String(params.get("water", "")))
 	if d.is_empty(): return ""
 	d.kind = kind
 	d.special = true
 	d.bonus = int(params.get("bonus", 2))
 	d.charges = int(params.get("charges", 12))
+	d.per_player = int(params.get("per_player", maxi(1, mini(int(d.charges), POOL_PER_PLAYER))))
 	d.until = _now() + float(params.get("minutes", 90.0))
 	d.label = String(params.get("label", "Golden Shoal" if kind == "golden" else "Shimmering Pool"))
 	d.ptype = String(params.get("ptype", FishingPoolTypes.default_for_kind(kind)))
@@ -813,15 +863,35 @@ func _make_pool(anchor, radius: float, water := "", avoid_recent := true) -> Dic
 			if not (is_deep_water(b.x, b.z, 0.5) and is_deep_water(mid.x, mid.z, 0.5)):
 				b = a
 			if not (anchor is Vector3) and avoid_recent and _near_recent((a + b) * 0.5): continue
-			fs.seq = int(fs.get("seq", 0)) + 1
 			var pt := FishingPoolTypes.pick_for_water(water_kind_at(a.x, a.z), _rng)
+			var want_r := radius
 			if not (anchor is Vector3) and radius == POOL_RADIUS:
-				radius = float(FishingPoolTypes.get_type(pt).get("radius", POOL_RADIUS))
+				want_r = float(FishingPoolTypes.get_type(pt).get("radius", POOL_RADIUS))
+			# P67c: the ring must sit in open water at both ends of its drift, and stays small on small water
+			var fit := minf(_open_water(a), _open_water(b))
+			var r_fit := clampf(minf(want_r, fit * 0.35), POOL_RADIUS_MIN, POOL_RADIUS_MAX)
+			if fit < r_fit + 0.5 and attempt < 13: continue
+			fs.seq = int(fs.get("seq", 0)) + 1
+			radius = r_fit
 			return {"id": "pool_%d" % fs.seq, "ptype": pt, "ax": a.x, "az": a.z, "bx": b.x, "bz": b.z, "born": _now(),
 				"period": _rng.randf_range(40.0, 80.0), "until": _now() + _rng.randf_range(POOL_MIN_MINUTES, POOL_MAX_MINUTES),
-				"kind": "shimmer", "bonus": 1, "charges": POOL_CHARGES, "radius": radius, "special": false,
+				"kind": "shimmer", "bonus": 1, "charges": POOL_CHARGES, "per_player": POOL_PER_PLAYER, "radius": radius, "special": false,
 				"label": "Shimmering Pool"}
 	return {}
+
+## Metres of deep water around p (up to 12 m), the shortest of 8 directions: how big a ring fits here.
+func _open_water(p: Vector3) -> float:
+	var best := 12.0
+	for i in 8:
+		var dir := Vector3.FORWARD.rotated(Vector3.UP, i * TAU / 8.0)
+		var d := 0.5
+		while d < best:
+			var q := p + dir * d
+			if not is_deep_water(q.x, q.z, 0.4):
+				break
+			d += 0.5
+		best = minf(best, d)
+	return best
 
 func _host_tick() -> void:
 	if not Net.is_host(): return
@@ -840,6 +910,9 @@ func _host_tick() -> void:
 				changed = true
 		elif float(pd.get("until", 0.0)) <= now:
 			_pools().erase(id)
+			if not pd.get("special", false):     # P67b: like a node: a timer, then somewhere else
+				_remember_spot(pd)
+				fs.respawn_at.append(now + _rng.randf_range(POOL_RESPAWN_MIN, POOL_RESPAWN_MAX))
 			changed = true
 	# respawn timers that are still running hold their slot empty
 	var pending: Array = fs.respawn_at.filter(func(t): return float(t) > now)
@@ -865,25 +938,31 @@ func _host_tick() -> void:
 	if first_fill: fs.next_spawn = now
 	if changed: _broadcast_pools()
 
-## Host: someone (`who` = character name) landed a fish in pool `id`. Returns false if the catch
-## doesn't count as a pool catch (pool gone, or exhausted and `who` already fished it).
+## Host: someone (`who` = character name) landed a fish in pool `id`. Returns false if the catch doesn't count as a pool
+## catch: pool gone, that player already took their POOL_PER_PLAYER catches (P67a), or it ran dry and they already had theirs.
 func _host_pool_catch(id: String, who: String = "") -> bool:
 	if not _pools().has(id): return false
 	if who == "": who = String(GameState.profile.get("name", "host"))
+	if not _can_fish_pool_as(id, who): return false
 	var d: Dictionary = _pools()[id]
+	if not (d.get("fished", null) is Dictionary): d["fished"] = {}
+	d.fished[who] = _fished_by(d, who) + 1
 	if not (d.get("fishers", null) is Dictionary): d["fishers"] = {}
-	if d.get("exhausted", false):
-		if d.fishers.has(who): return false
-		d.fishers[who] = true           # their one grace catch
-		_broadcast_pools(id)
-		return true
-	d.fishers[who] = true
-	d.charges = int(d.get("charges", 1)) - 1
-	if int(d.charges) <= 0:
-		d.exhausted = true
-		d.grace_until = _now() + POOL_GRACE_MINUTES
+	d.fishers[who] = true            # (kept for old readers: "has fished here")
+	if not d.get("exhausted", false):
+		d.charges = int(d.get("charges", 1)) - 1
+		if int(d.charges) <= 0:
+			d.exhausted = true
+			d.grace_until = _now() + POOL_GRACE_MINUTES
 	_broadcast_pools(id)
 	return true
+
+## Pool catches `who` has landed in this pool (old saves: "fishers" = one each).
+static func _fished_by(d: Dictionary, who: String) -> int:
+	var f = d.get("fished", null)
+	if f is Dictionary and (f as Dictionary).has(who): return int(f[who])
+	var o = d.get("fishers", null)
+	return 1 if (o is Dictionary and (o as Dictionary).has(who)) else 0
 
 func _near_recent(p: Vector3) -> bool:
 	for r in GameState.world.fishing.get("recent", []):
@@ -900,14 +979,26 @@ func _remember_spot(pd: Dictionary) -> void:
 @rpc("any_peer", "call_remote", "reliable")
 func _req_pool_catch(id: String) -> void:
 	if Net.is_host():
-		# SPEC v27: a catch takes a cast + a fight (several seconds) and happens within rod range of the pool
 		var peer := multiplayer.get_remote_sender_id()
+		# SPEC v27: a catch takes a cast + a fight (several seconds) and happens within rod range of the pool
 		if not Authority.rate(peer, "pool_catch", 0.34, 2.0, "fishing"): return
 		var pd: Dictionary = _pools().get(id, {})
 		if pd.has("ax"):
 			var c := Vector3((float(pd.get("ax", 0)) + float(pd.get("bx", 0))) * 0.5, 0.0, (float(pd.get("az", 0)) + float(pd.get("bz", 0))) * 0.5)
 			if not Authority.near(peer, c, 40.0, "fishing"): return
-		_host_pool_catch(id, Net.player_name(peer))
+		host_claim_pool_catch(peer, id, Net.player_name(peer))
+
+## Host: a remote player claims a pool catch. Only the pool their last host-validated cast landed in counts, once per cast
+## (no claiming a pool you never cast into, no replaying one cast for many catches), and only while they still have
+## catches left in it (P67a, per player). Returns whether it counted.
+func host_claim_pool_catch(peer: int, id: String, who: String) -> bool:
+	if String(_cast_pools.get(peer, "")) != id or id == "": return false
+	_cast_pools.erase(peer)
+	return _host_pool_catch(id, who)
+
+## Host: remember which pool a validated cast landed in (tests use it to stand in for _req_cast).
+func host_note_cast(peer: int, pool_id: String) -> void:
+	_cast_pools[peer] = pool_id
 
 ## Local view: would a fish landed in this pool right now count as a pool catch for me?
 func can_fish_pool(id: String) -> bool:
@@ -916,8 +1007,10 @@ func can_fish_pool(id: String) -> bool:
 func _can_fish_pool_as(id: String, who: String) -> bool:
 	if not _pools().has(id): return false
 	var d: Dictionary = _pools()[id]
-	if not d.get("exhausted", false): return true
-	return not (d.get("fishers", {}) as Dictionary).has(who)
+	var n := _fished_by(d, who)
+	if not d.get("exhausted", false):
+		return n < int(d.get("per_player", POOL_PER_PLAYER))
+	return n == 0      # ran dry: anyone who never fished it still gets one catch in the grace window (SPEC v5)
 
 func pool_is_exhausted(id: String) -> bool:
 	return bool(_pools().get(id, {}).get("exhausted", false))
@@ -955,7 +1048,13 @@ func _sync_pool_visuals() -> void:
 			if is_instance_valid(pool_nodes[id]): pool_nodes[id].vanish()
 			pool_nodes.erase(id)
 			pool_removed.emit(id)
+	for id in pool_nodes.keys():      # P67a: a pool I've fished out is gone for me (others still see it)
+		if pools.has(id) and not can_fish_pool(id):
+			if is_instance_valid(pool_nodes[id]): pool_nodes[id].vanish()
+			pool_nodes.erase(id)
+			pool_removed.emit(id)
 	for id in pools:
+		if not can_fish_pool(id): continue
 		if pool_nodes.has(id) and is_instance_valid(pool_nodes[id]):
 			pool_nodes[id].set_exhausted(bool(pools[id].get("exhausted", false)))
 		if not pool_nodes.has(id):
@@ -1037,6 +1136,14 @@ func _show_cosmetic(peer_id: int, kind: String, args: Array) -> void:
 			_remote_aims[peer_id] = ra
 			_windup_pose(p, String(args[1]) if args.size() > 1 else "fishing_rod")
 			return
+		"aim_pose":   # a friend walks while aiming (pose off, rod in hand) or stops again (wind-up back)
+			if bool(args[0]):
+				_windup_pose(p, String(args[1]))
+			else:
+				if p.has_method("_end_action"): p.call("_end_action", false)
+				var pm2 = p.get("model")
+				if pm2 and pm2.has_method("set_held"): pm2.set_held(FishingModels.rod_model(String(args[1])))
+			return
 		"aimpt":
 			var a2: FishingAim = _remote_aims.get(peer_id, null)
 			if a2 and is_instance_valid(a2):
@@ -1106,6 +1213,7 @@ func _req_cast(seq: int, landing: Vector3, rod_tier: int) -> void:
 	var pnode: Node3D = Net.player_nodes.get(sender, null)
 	var pos: Vector3 = pnode.global_position if pnode and is_instance_valid(pnode) else landing
 	var r := host_validate_cast(pos, landing, clampi(rod_tier, 1, 5), Net.player_name(sender))
+	_cast_pools[sender] = String(r.pool_id)          # the one pool this cast may claim a catch from
 	_rpc_cast_result.rpc_id(sender, seq, bool(r.ok), String(r.pool_id))
 
 @rpc("authority", "call_remote", "reliable")

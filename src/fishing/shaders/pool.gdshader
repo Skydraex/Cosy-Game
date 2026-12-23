@@ -23,8 +23,9 @@ void fragment() {
 	float ring_r = 0.78 + 0.03 * sin(t * 1.7);
 	float ring = exp(-pow((r - ring_r) * 15.0, 2.0));
 	// second, fainter ripple ring travelling outward
-	float wave_r = fract(t * 0.35) * 1.0;
-	float wave = exp(-pow((r - wave_r) * 16.0, 2.0)) * (1.0 - wave_r) * 0.7;
+	// (P67c: stays inside the ring, so the pool's footprint is its fishing radius, not more)
+	float wave_r = fract(t * 0.35) * 0.78;
+	float wave = exp(-pow((r - wave_r) * 16.0, 2.0)) * (1.0 - wave_r / 0.78) * 0.7;
 	// swirling shimmer inside
 	float swirl = noise(vec2(a * 2.2 + t * 0.6 + r * 3.0, r * 4.0 - t * 0.9));
 	swirl = smoothstep(0.45, 0.95, swirl) * (1.0 - smoothstep(0.55, 0.85, r));
@@ -39,7 +40,7 @@ void fragment() {
 	float twinkle = 0.5 + 0.5 * sin(t * 6.0 + on_seed * 40.0);
 	float sp = step(0.93, on_seed) * smoothstep(0.16, 0.02, d) * twinkle * (1.0 - smoothstep(0.6, 0.9, r));
 	float v = ring * 0.95 + wave + swirl * 0.55 + core + sp * 1.2;
-	v *= 1.0 - smoothstep(0.92, 1.0, r);
+	v *= 1.0 - smoothstep(0.82, 0.92, r);
 	vec3 col = mix(tint.rgb, vec3(1.0), clamp(ring * 0.15 + sp * 0.6, 0.0, 1.0));
 	ALBEDO = col * v * intensity * fade;
 	ALPHA = clamp(v * fade, 0.0, 1.0);

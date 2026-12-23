@@ -81,6 +81,21 @@ Took over the v1 fishing from Gameplay (their spot/minigame/catch card/data), re
 - Tests: `tools/godot.sh --headless res://tests/fishing_v23_test.tscn` (aim, strict rings, host validation, type bias + fight,
   statistical find rates, grants, favours, depleted pool moves). Review frames: `tests/fishing_v23_lab.tscn` (real v2 player, Forward+; extends the Skill-feel lab).
 
+## Owner playtest P66/P67 (23 Dec)
+- **P66 walk while aiming**: holding left mouse no longer roots you. Standing still shows the wind-up pose. As soon as you move,
+  the pose drops, the rod stays in hand, and the arc and ring keep following the camera. Stop and the wind-up returns. Releasing while
+  walking plays the normal cast swing; releasing from the pose plays the quick strike.
+- **P67a per-player depletion**: each player lands up to `POOL_PER_PLAYER` (3) pool catches, then the pool is gone FOR THEM
+  (hidden on their screen, `get_pools()[i].fishable == false`, ordinary water if they cast there, refused by the host). Everyone else
+  still sees and fishes it. `charges` (12) caps the total; when it runs dry, the old 60 s grace window lets anyone who never fished it
+  land one. Counts live in `pool.fished[name]` (old saves: `fishers`).
+- **P67b respawn like nodes**: pools live 6-12 min, then (or when run dry) leave and start a 1-2 min respawn timer, coming back at
+  least `POOL_MOVE_MIN` from their last spots.
+- **P67c small rings**: radius 1.5-2.5 m, the type's size shrunk to fit the open water around the spot (`_open_water`), 16 m apart;
+  special pools are clamped too. The glow no longer spreads past the ring.
+- **Host**: a pool catch only counts for the pool the host itself validated that player's last cast into, once
+  (`host_claim_pool_catch`). Exploit checks Fi1-Fi5 are in `tests/exploit_suite.gd`.
+
 ## Public API (FishingManager)
 | member | notes |
 |---|---|

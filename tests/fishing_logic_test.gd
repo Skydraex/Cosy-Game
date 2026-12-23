@@ -198,17 +198,25 @@ func _run() -> void:
 	ok(p0.distance_to(p1) <= span + 0.01, "pool drifts within its path")
 	# cast into a pool
 	ok(m.pool_contains(pid, m.pool_pos(pid)) and m.pool_bonus(pid) == 1, "pool contains its centre, bonus 1")
-	# charges: each pool catch uses one; then a shared grace window (DESIGN v5)
+	# P67a: depletion is per player. Each player gets per_player pool catches, then the pool is gone for them only.
 	for k in GameState.world.fishing.pools: GameState.world.fishing.pools[k].until = 1.0e12
-	var ch := int(d.charges)
-	for i in ch:
-		m._host_pool_catch(pid)
+	var per := int(d.get("per_player", FishingManager.POOL_PER_PLAYER))
+	var got_all := true
+	for i in per:
+		if not m._host_pool_catch(pid): got_all = false
+	ok(got_all, "a player lands %d pool catches" % per)
+	ok(not m.can_fish_pool(pid), "then the pool is gone for them")
+	ok(not m.pool_nodes.has(pid), "...and hidden on their screen")
+	ok(not m._host_pool_catch(pid), "host refuses one more from the same player")
+	ok(GameState.world.fishing.pools.has(pid) and m._can_fish_pool_as(pid, "Friend"), "others still see and fish it")
+	var n := 0
+	while not bool(GameState.world.fishing.pools[pid].get("exhausted", false)) and n < 40:
+		m._host_pool_catch(pid, "Friend%d" % (n / per))
+		n += 1
 	var pools_now: Dictionary = GameState.world.fishing.pools
-	ok(pools_now.has(pid) and pools_now[pid].exhausted, "exhausted pool lingers in its grace window")
-	ok(not m.can_fish_pool(pid), "the player who emptied it gets no more pool catches")
-	ok(not m._host_pool_catch(pid), "host rejects a second grace catch from the same player")
-	ok(m._host_pool_catch(pid, "Friend"), "another player still lands one pool catch in the grace window")
-	ok(not m._host_pool_catch(pid, "Friend"), "...but only one")
+	ok(pools_now.has(pid) and pools_now[pid].exhausted, "when the total runs dry it lingers in its grace window")
+	ok(m._host_pool_catch(pid, "Late"), "someone who never fished it still lands one in the grace window")
+	ok(not m._host_pool_catch(pid, "Late"), "...but only one")
 	var spot_count := m.get_pools().size()
 	GameState.world.time.minute += 30
 	m._host_tick()
@@ -222,16 +230,19 @@ func _run() -> void:
 	GameState.world.time.minute += 121
 	m._host_tick()
 	ok(m.get_pools().size() == spot_count and GameState.world.fishing.respawn_at.is_empty(), "pool re-appears elsewhere after the timer")
-	# expiry -> relocation
+	# P67b: an expired pool also goes through a respawn timer, then reappears elsewhere (like a node)
 	for k in GameState.world.fishing.pools: GameState.world.fishing.pools[k].until = 0.0
 	var before: Array = GameState.world.fishing.pools.keys()
-	GameState.world.time.day += 1
+	GameState.world.time.minute += 1
+	m._host_tick()
+	ok(GameState.world.fishing.pools.is_empty() and GameState.world.fishing.respawn_at.size() == before.size(), "expired pools leave and start respawn timers")
+	GameState.world.time.minute += int(FishingManager.POOL_RESPAWN_MAX) + 1
 	m._host_tick()
 	var after: Array = GameState.world.fishing.pools.keys()
 	var renewed := true
 	for id in before:
 		if after.has(id): renewed = false
-	ok(renewed and after.size() >= 1, "expired pools relocate (new ids)")
+	ok(renewed and after.size() >= 1, "expired pools relocate (new ids) after their timers")
 	# events hook
 	var sid := m.spawn_special_pool({"kind": "golden", "pos": Vector3(0, 0, 0), "minutes": 30, "charges": 3})
 	ok(sid != "" and GameState.world.fishing.pools[sid].bonus == 2 and GameState.world.fishing.pools[sid].kind == "golden", "spawn_special_pool golden +2")
