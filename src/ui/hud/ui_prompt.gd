@@ -20,10 +20,9 @@ func _ready() -> void:
 	Events.interact_prompt.connect(show_prompt)
 
 func _style() -> StyleBoxFlat:
-	var s := UiStyle.box(Color(UiStyle.CREAM, 0.96), 40, Color("ecd9b6"), 0, 8, 8)
-	s.border_width_bottom = 4
-	s.content_margin_left = 10
-	s.content_margin_right = 22
+	var s := UiStyle.hud_box(0.96)
+	s.content_margin_left = UiStyle.SP_2
+	s.content_margin_right = UiStyle.SP_4
 	return s
 
 func show_prompt(text: String) -> void:

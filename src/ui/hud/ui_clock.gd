@@ -52,17 +52,27 @@ func _add_weather_badge() -> void:
 	var s = load(p)
 	if s == null or not s.can_instantiate(): return
 	var b: Control = s.new()
-	b.custom_minimum_size = Vector2(48, 48)
+	b.custom_minimum_size = Vector2(40, 40)
 	b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	_weather_holder.add_child(b)
+	_wbadge = b
+	_wbadge.visible = get_tree().get_first_node_in_group("weather") != null
+
+var _wbadge: Control
+var _wcheck := 0.0
 
 func _update_time() -> void:
 	_day.text = GameState.part_of_day()
 	_time.text = GameState.clock_text()
 	_dial.hour = GameState.hour_float()
 
-func _process(_d: float) -> void:
+func _process(d: float) -> void:
 	_dial.hour = GameState.hour_float()
+	# AD r76: no empty circle when there is no weather system to show (the badge appears once Weather exists)
+	_wcheck -= d
+	if _wbadge and _wcheck <= 0.0:
+		_wcheck = 1.0
+		_wbadge.visible = get_tree().get_first_node_in_group("weather") != null
 
 func _on_coins(n: int) -> void:
 	if _coin_tw and _coin_tw.is_valid(): _coin_tw.kill()

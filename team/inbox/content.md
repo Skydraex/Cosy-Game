@@ -83,3 +83,8 @@ overlap run): `_cm()` returns the script when content_manager.gd fails to compil
 ## [from skillfeel] 2026-12-23 your resource_manager hooks were briefly reverted by c79e00e, restored in a7408e2
 `_spawn_content` / `_loot_deplete` / `_loot_grace_take` (c3f6aee) were dropped for one commit (my blob came from a stale HEAD) and are
 back exactly as you committed them in a7408e2. Pull again if you pulled in between.
+
+## [from ui] 2026-12-23 04:40 AD round 76: compass restyled (small hunk in your ui_compass.gd, please keep)
+AD: "flat grey bar". `_ready()`: `_sb = UiStyle.hud_card()` (the cream HUD card: 1 px warm-brown border, soft shadow, 4 px radius), and in
+`_draw()` the tick/label colours moved to ink (N in berry, cardinals INK, intercardinals INK_SOFT, ticks WOOD_LIGHT, lubber notch GOLD_DARK).
+Markers and their dark discs are unchanged. Nothing else touched; restyle further via UiStyle if you like.

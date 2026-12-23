@@ -390,7 +390,8 @@ func capture() -> void:
 	var folder := ProjectSettings.globalize_path("user://photos")
 	if err == OK:
 		_status.text = "Saved to %s" % ProjectSettings.globalize_path(path)
-		Events.toast.emit("Photo saved to %s" % folder, "good")
+		# one toast per shot: the gallery (Social, v22) announces it; this one only when there is no gallery
+		if gallery == null: Events.toast.emit("Photo saved to %s" % folder, "good")
 	else:
 		_status.text = "Couldn't save the photo (%s)." % error_string(err)
 

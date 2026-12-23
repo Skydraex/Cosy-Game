@@ -35,11 +35,9 @@ func _ready() -> void:
 	fov_deg = float(_CD.TUNING.compass_fov_deg)
 	_font = UiStyle.font("bold")
 	# dark translucent band, crisp 1 px border, small radius (SPEC v18: professional, not bubbly)
-	_sb = StyleBoxFlat.new()
-	_sb.bg_color = Color(UiStyle.WOOD_DARK.darkened(0.35), 0.62)
-	_sb.border_color = Color(UiStyle.CREAM_3, 0.55)
-	_sb.set_border_width_all(1)
-	_sb.set_corner_radius_all(4)
+	# UI Lead (AD r76): same cream HUD card as the clock and hotbar (warm-brown 1 px border, soft shadow), ink ticks
+	_sb = UiStyle.hud_card()
+	_sb.set_corner_radius_all(UiStyle.R_SM)
 
 # ------------------------------------------------------------------ public (tests)
 ## Camera heading in degrees [0, 360): 0 north (-Z), 90 east (+X).
@@ -154,14 +152,14 @@ func _draw() -> void:
 			var edge := 1.0 - clampf((absf(dd) - half * 0.55) / (half * 0.45), 0.0, 1.0)
 			var ib := int(round(b)) % 360
 			if CARD.has(ib):
-				_text(CARD[ib], Vector2(x, BAR_H * 0.5), 17, Color(UiStyle.GOLD if ib == 0 else UiStyle.CREAM, edge))
+				_text(CARD[ib], Vector2(x, BAR_H * 0.5), 17, Color(UiStyle.BERRY_DARK if ib == 0 else UiStyle.INK, edge))
 			elif INTER.has(ib):
-				_text(INTER[ib], Vector2(x, BAR_H * 0.5), 12, Color(UiStyle.CREAM_2, 0.8 * edge))
+				_text(INTER[ib], Vector2(x, BAR_H * 0.5), 12, Color(UiStyle.INK_SOFT, 0.85 * edge))
 			else:
-				draw_line(Vector2(x, BAR_H * 0.32), Vector2(x, BAR_H * 0.68), Color(UiStyle.CREAM_3, 0.55 * edge), 1.0)
+				draw_line(Vector2(x, BAR_H * 0.34), Vector2(x, BAR_H * 0.66), Color(UiStyle.WOOD_LIGHT, 0.7 * edge), 1.0)
 		d += 15
 	# lubber line: a small gold notch at the top centre
-	draw_colored_polygon(PackedVector2Array([Vector2(cx - 5, 0), Vector2(cx + 5, 0), Vector2(cx, 6)]), UiStyle.GOLD)
+	draw_colored_polygon(PackedVector2Array([Vector2(cx - 5, 0), Vector2(cx + 5, 0), Vector2(cx, 6)]), UiStyle.GOLD_DARK)
 	var vis := visible_markers()
 	vis.sort_custom(func(a, b): return float(a.dist) > float(b.dist))
 	var nearest := ""
@@ -196,7 +194,7 @@ func _draw() -> void:
 			if absf(lx - cx) < 46.0:
 				readout = ""
 	if readout != "":
-		_text(readout, Vector2(cx, BAR_H + READOUT_H * 0.5 + 1), 11, Color(UiStyle.CREAM, 0.6), true)
+		_text(readout, Vector2(cx, BAR_H + READOUT_H * 0.5 + 1), 11, Color(UiStyle.CREAM, 0.85), true)
 
 func _text(t: String, center: Vector2, sz: int, col: Color, shadow := false) -> void:
 	if _font == null:

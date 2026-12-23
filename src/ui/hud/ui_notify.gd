@@ -114,9 +114,11 @@ func item_gained(item_id: String, qty: int) -> void:
 		_bounce(r.node)
 		return
 	var p := PanelContainer.new()
-	var sb := UiStyle.box(Color(UiStyle.CREAM, 0.92), 28, Color.TRANSPARENT, 0, 4, 6)
-	sb.content_margin_left = 8
-	sb.content_margin_right = 18
+	var sb := UiStyle.hud_box(0.94)
+	sb.content_margin_top = UiStyle.SP_1
+	sb.content_margin_bottom = UiStyle.SP_1
+	sb.content_margin_left = UiStyle.SP_2
+	sb.content_margin_right = UiStyle.SP_4
 	p.add_theme_stylebox_override("panel", sb)
 	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	p.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN

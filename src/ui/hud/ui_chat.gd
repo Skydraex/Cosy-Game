@@ -51,7 +51,12 @@ func add_line(from_name: String, text: String) -> void:
 	l.add_theme_font_size_override("bold_font_size", 17)
 	l.add_theme_color_override("default_color", Color.WHITE)
 	l.add_theme_color_override("font_outline_color", Color(0.25, 0.15, 0.08, 0.95))
-	l.add_theme_constant_override("outline_size", 3)   # P41 professional pass: thin outline
+	l.add_theme_constant_override("outline_size", 3)   # P41 / AD r76: thin outline on a soft backing strip
+	var strip := UiStyle.box(Color(0.12, 0.08, 0.05, 0.40), UiStyle.R_SM, Color.TRANSPARENT, 0, 0, 2)
+	strip.content_margin_left = UiStyle.SP_2
+	strip.content_margin_right = UiStyle.SP_2
+	l.add_theme_stylebox_override("normal", strip)
+	l.add_theme_color_override("default_color", Color("fffaf0"))
 	var col := _name_color(from_name).to_html(false)
 	l.text = "[b][color=#%s]%s[/color][/b]  %s" % [col, _esc(from_name), _esc(text)]
 	_log.add_child(l)

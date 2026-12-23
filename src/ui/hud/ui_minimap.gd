@@ -219,7 +219,7 @@ func _process(delta: float) -> void:
 	var half := Layout.WORLD_HALF
 	_mat.set_shader_parameter("center_uv", Vector2((_player_pos.x + half) / (half * 2), (_player_pos.z + half) / (half * 2)))
 	_mat.set_shader_parameter("span", view_m / (half * 2))
-	_label.text = "%s  ·  %s" % [_area_name(_player_pos), MapGrid.cell_name(_player_pos)]   # SPEC v16 grid cell
+	_label.text = "%s  ·  Grid %s" % [_area_name(_player_pos), MapGrid.cell_name(_player_pos)]   # SPEC v16 grid cell (AD r76: labelled, not a bare code)
 	_label.size.x = size.x
 	_label.position = Vector2(0, size.y - 6)
 	_marks.queue_redraw()

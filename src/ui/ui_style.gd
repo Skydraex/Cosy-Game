@@ -186,12 +186,14 @@ static func window_box() -> StyleBoxFlat:
 	s.content_margin_top = SP_4
 	return s
 
-## HUD widget background: translucent cream, 1 px hairline, tiny shadow.
+## HUD widget background (AD r76): cream, 1 px warm-brown border and a deeper soft shadow, so cards hold up over
+## bright grass and sky. HUD cards only; panels inside windows keep the lighter LINE hairline.
+const HUD_BORDER := Color("9c7350")
 static func hud_box(alpha: float = 0.93, radius: int = R_MD) -> StyleBoxFlat:
-	var s := box(Color(CREAM, alpha), radius, Color(LINE, alpha), 1, 0, SP_2)
-	s.shadow_color = Color(0.10, 0.06, 0.02, 0.14 * alpha)
-	s.shadow_size = 3
-	s.shadow_offset = Vector2(0, 1)
+	var s := box(Color(CREAM, maxf(alpha, 0.9)), radius, Color(HUD_BORDER, 0.85 * alpha), 1, 0, SP_2)
+	s.shadow_color = Color(0.12, 0.07, 0.03, 0.30 * alpha)
+	s.shadow_size = 6
+	s.shadow_offset = Vector2(0, 2)
 	s.content_margin_left = SP_3
 	s.content_margin_right = SP_3
 	return s
@@ -409,6 +411,10 @@ static func window(title: String, show_close := true, min_size := Vector2.ZERO) 
 ## Cream card panel (rounded, soft shadow) — the standard content card.
 static func card(pad: int = 14) -> PanelContainer:
 	return panel(box(Color("fffaf0"), R_MD, LINE, 1, 0, pad))
+
+## Standalone HUD card stylebox (level-up card, toasts, trackers): hud_box at full strength.
+static func hud_card() -> StyleBoxFlat:
+	return hud_box(0.97)
 
 ## Translucent cream HUD panel for on-screen widgets (trackers, banners).
 static func hud_panel(alpha: float = 0.93, radius: int = R_MD) -> PanelContainer:
