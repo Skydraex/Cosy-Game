@@ -71,17 +71,27 @@ static func _near_fields(x: float, z: float) -> Array:
 	_index()
 	return _fidx.get(Vector2i(floori(x / 32.0), floori(z / 32.0)), [])
 
+## AD r84 rules for outcrops too: a flat grassy top and a steep (~6.3:1) rock face the cliff kit skins, with a lumpy
+## outline (radius varies +-8% around the rim). Height ~0.55 x radius.
+static func outcrop_r(i: int, ang: float) -> float:
+	var r: float = OUTCROPS[i][1]
+	return r * (1.0 + 0.08 * sin(ang * 3.0 + r) + 0.04 * sin(ang * 7.0 + r * 1.7))
+
+static func outcrop_height(i: int) -> float:
+	return float(OUTCROPS[i][1]) * 0.55
+
 static func outcrop_h(x: float, z: float) -> float:
 	var p := Vector2(x, z)
 	var h := 0.0
 	for oi in _near_outcrops(x, z):
-		var o: Array = OUTCROPS[oi]
-		var r: float = o[1]
-		var d := p.distance_to(o[0])
-		if d < r:
-			# flat-ish top, steep rim (~60 deg), a little lumpy so it is not a perfect cylinder
-			var lump := 0.12 * sin(atan2(z - o[0].y, x - o[0].x) * 3.0 + r)
-			h = maxf(h, r * 0.55 * (1.0 + lump) * (1.0 - smoothstep(r * 0.55, r, d)))
+		var c: Vector2 = OUTCROPS[oi][0]
+		var d := p.distance_to(c)
+		var re := outcrop_r(oi, atan2(z - c.y, x - c.x))
+		if d < re:
+			var hh := outcrop_height(oi)
+			var r_top := re - hh / 6.3
+			var v := hh if d <= r_top else hh - (d - r_top) * 6.3
+			h = maxf(h, v)
 	return h
 
 static func in_outcrop_rim(x: float, z: float, pad := 0.0) -> bool:

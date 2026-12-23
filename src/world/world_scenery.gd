@@ -1060,6 +1060,17 @@ func _boulder_at(pos: Vector3, s: float, moss: float, collide: bool) -> void:
 	var tint := Color(1, 1, 1, 1)
 	# Lookdev boulders (rocks/boulder_s|m|l, 0.6 / 1.6 / 3.5 m) instead of the faceted code rocks
 	var lk := "boulder_l" if s > 2.6 else ("boulder_m" if s > 1.1 else "boulder_s")
+	# AD r93: the Lookdev boulders read as white untextured blobs; anything over 1.1 m uses the cliff kit boulder (same
+	# stone as the cliffs). Small ones keep boulder_s.
+	if s > 1.1 and not _scene_parts(WorldCliffs.DIR + "cliff_boulder.glb", "nature").is_empty():
+		var kparts := _scene_parts(WorldCliffs.DIR + "cliff_boulder.glb", "nature")
+		var kxf := Transform3D(Basis(Vector3.UP, _rng.randf() * TAU).scaled(Vector3(s, s * _rng.randf_range(0.75, 1.0), s) / 2.4), pos)
+		for ki in kparts.size():
+			_add_inst("lr:kitb:%d" % ki, kparts[ki][0], null, kxf * (kparts[ki][1] as Transform3D), tint, 300.0, collide)
+		if collide:
+			_add_box(xf, AABB(Vector3(-0.45, 0, -0.45), Vector3(0.9, 0.7, 0.9)), 0.9)
+			spawns.occupy(pos.x, pos.y, pos.z, s * 0.6)
+		return
 	var lparts := _scene_parts("res://assets/custom/environment/rocks/%s.glb" % lk, "nature")
 	if lparts.is_empty():
 		_add_inst("boulder%d_%s" % [v, snappedf(moss, 0.1)], WorldMeshes.boulder(v), _stone_mat(moss), xf, tint, 140.0 if not collide else 300.0, collide)

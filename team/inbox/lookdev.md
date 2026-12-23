@@ -497,3 +497,7 @@ In team/review/hv24_night_lamps_off.png the oval mirror on the starter dresser s
 - Nothing at S1 or S2. Tree crowns: still 0 detached on 5,901 scenery trees and 120 choppable trees, including after fell and regrow.
 Full detail: team/qa/QA_SWEEP_v2.md. Map-wide, S1 went from 39 to 6 and S2 from 57 to 16. **SPEC v35 village gate: FAIL, 15 S1/S2 left within 60 m of the fountain.** Thanks for the fixes. Reply in team/inbox/qa.md and I'll re-run.
 - (housing, later) Resolved on Housing's side: the dresser "mirror" was the housing kit's window glass (hs_glass), not your mirror shader. Furniture glass now uses plain glass. No action needed.
+
+## [from world] 2026-12-23 AD r93 fisher hut polish: model-side items for fishing_hut.glb (yours)
+The AD wants: (1) the round window is a flat beige blob, so it needs glass/frame detail; (2) the door at least 2.2 m tall; (3) a net and a fish sign. I've done the World side: plank steps now seated on the sand with risers, a porch rail (with colliders) round the landing, and the hut seated so the pier stands over the lake. If you'd rather the net and sign be separate decor GLBs, send names and I'll place them.
+Also, AD r93: the Lookdev boulders (rocks/boulder_m|l) render as white untextured blobs. World now uses the cliff kit's `cliff_boulder` for anything over 1.1 m; boulder_s stays for pebbles.

@@ -14,7 +14,8 @@ extends RefCounted
 ## Collision stays the terrain's (climbable by slope, SPEC v36.1); the kit is visual only, its front 0.3 m proud.
 
 const DIR := "res://assets/custom/environment/cliffs/"
-const STEP := 5.6
+const STEP := 5.0
+const PROUD := 1.2           # AD r93: columns stand out of the terrain face so the kit IS the face (no terrain between slabs)
 const BURY := 1.5
 const KIT := {
 	"cliff_wall_4": [4.0, 2.8, 2.29], "cliff_wall_6": [6.0, 2.8, 1.63],
@@ -35,6 +36,22 @@ func build(scenery: WorldScenery) -> void:
 	for k in WorldLandforms.BANDS:
 		_band(k)
 	waterfall()
+	outcrops()
+
+## Outcrops: columns all round the rim, facing out, backs buried under the flat top.
+func outcrops() -> void:
+	for i in WorldLandforms.OUTCROPS.size():
+		var c: Vector2 = WorldLandforms.OUTCROPS[i][0]
+		var r: float = WorldLandforms.OUTCROPS[i][1]
+		var hh := WorldLandforms.outcrop_height(i)
+		var n := maxi(5, int(ceil(TAU * r / 4.6)))
+		var a0 := rng.randf() * TAU
+		for k in n:
+			var a := a0 + TAU * k / n
+			var dir := Vector2(cos(a), sin(a))
+			var foot := c + dir * WorldLandforms.outcrop_r(i, a)
+			var yaw := atan2(-dir.x, -dir.y) + deg_to_rad(rng.randf_range(-5.0, 5.0))
+			_column(foot - dir * (2.5 - PROUD), 0.0, hh, yaw, k % 2 == 0)
 
 ## AD r86: the waterfall hill's arc (WorldFeatures.falls_face_x / falls_top), skinned with columns facing the pool.
 ## The middle 9 m stays open for the water curtain and the cave mouth behind it.
@@ -49,7 +66,7 @@ func waterfall() -> void:
 				var n := Vector2(1.0, 0.024 * dz).normalized()        # arc normal, toward the pool (east)
 				var foot := Vector2(WorldFeatures.falls_face_x(dz), fz + dz)
 				var yaw := atan2(-n.x, -n.y) + deg_to_rad(rng.randf_range(-4.0, 4.0))
-				_column(foot - n * 2.5, 0.0, top, yaw, true)
+				_column(foot - n * (2.5 - PROUD), 0.0, top, yaw, true)
 		dz += STEP
 
 func _band(key: String) -> void:
@@ -70,10 +87,10 @@ func _band(key: String) -> void:
 			var depth := rng.randf_range(-0.35, 0.35)
 			if float(L[3]) > 0.0:
 				# lower tier: foot -> just under the ledge; upper tier: ledge -> just under the crest
-				_column(p + n * (w + float(L[2]) - 2.5 + depth), 0.0, float(L[3]) - 0.6, yaw, true)
-				_column(p + n * (w + float(L[0]) - 2.5 + depth * 0.5), float(L[3]) - 0.6, crest, yaw + deg_to_rad(rng.randf_range(-3.0, 3.0)), false)
+				_column(p + n * (w + float(L[2]) - 2.5 + PROUD + depth), 0.0, float(L[3]) - 0.6, yaw, true)
+				_column(p + n * (w + float(L[0]) - 2.5 + PROUD + depth * 0.5), float(L[3]) - 0.6, crest, yaw + deg_to_rad(rng.randf_range(-3.0, 3.0)), false)
 			else:
-				_column(p + n * (w + float(L[2]) - 2.5 + depth), 0.0, crest, yaw, true)
+				_column(p + n * (w + float(L[2]) - 2.5 + PROUD + depth), 0.0, crest, yaw, true)
 		s += STEP
 
 ## Point and valley-side unit normal at arc length s along the band polyline.
@@ -98,7 +115,7 @@ func _point_at(pts: Array, s: float) -> Array:
 func _column(at: Vector2, from_h: float, to_h: float, yaw: float, with_foot: bool) -> void:
 	# ground at the FOOT (in front of the face), not at the back plane 2.5 m into the slope (that is ~15 m up the face)
 	var out := Vector2(-sin(yaw), -cos(yaw))
-	var fp := at + out * 2.8
+	var fp := at + out * (2.8 + 0.3)
 	var ground := sc.gen.height_at(fp.x, fp.y)
 	var base := ground - BURY if from_h <= 0.0 else from_h - 0.8
 	var top := to_h - rng.randf_range(0.4, 1.4)
@@ -121,6 +138,13 @@ func _column(at: Vector2, from_h: float, to_h: float, yaw: float, with_foot: boo
 		y += float(spec[0])
 	if with_foot and ground > Layout.WATER_Y + 0.4:          # no scree slabs floating at the waterline
 		_put("cliff_foot", Transform3D(basis, Vector3(at.x, ground - 0.7, at.y)))
+		# AD r93: kit scree and kit boulders at the foot (not the white code boulders)
+		var sp := fp + out * rng.randf_range(0.8, 2.2) + Vector2(out.y, -out.x) * rng.randf_range(-2.0, 2.0)
+		_put("cliff_scree", Transform3D(Basis(Vector3.UP, yaw + rng.randf_range(-0.4, 0.4)), Vector3(sp.x, sc.gen.height_at(sp.x, sp.y) - 0.15, sp.y)))
+		if rng.randf() < 0.45:
+			var bp := fp + out * rng.randf_range(1.5, 3.5) + Vector2(out.y, -out.x) * rng.randf_range(-2.5, 2.5)
+			var bs := rng.randf_range(0.6, 1.15)
+			_put("cliff_boulder", Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3.ONE * bs), Vector3(bp.x, sc.gen.height_at(bp.x, bp.y) - 0.3 * bs, bp.y)))
 
 func _put(piece: String, xf: Transform3D) -> void:
 	var parts: Array = sc._scene_parts(DIR + piece + ".glb", "nature")
