@@ -325,6 +325,7 @@ func _regrow() -> void:
 ## Owner P34: the worst creator combinations from tools/charart/wardrobe_sweep.py (JSON list of looks with a "tag").
 ## Per look: idle front, mid-run front, mid-run behind, tool swing front.
 func _combos(path: String) -> void:
+	var motion_all := args.has("motion")
 	var fa := FileAccess.open(path, FileAccess.READ)
 	var list = JSON.parse_string(fa.get_as_text()) if fa else []
 	for look in list:
@@ -332,9 +333,30 @@ func _combos(path: String) -> void:
 		var tag := String(a.get("tag", "combo"))
 		a.erase("tag")
 		var creator := bool(a.get("creator", false))
+		var is_motion := bool(a.get("motion", false))
 		a.erase("creator")
+		a.erase("motion")
 		var m := _look(a)
 		_report(tag, m)
+		if is_motion or motion_all:      # motion sheet: run (front + back), jump, sit
+			m.play_locomotion()
+			m.set_locomotion(2.0)
+			await _wait(0.72)
+			await _snap(tag + "_run", m, false)
+			await _wait(0.2)
+			await _snap(tag + "_run_back", m, true)
+			m.play_air()
+			await _wait(0.4)
+			await _snap(tag + "_jump", m, false)
+			for clip in ["Sit_Floor_Idle", "hv/sit_bench_idle", "Sit_Chair_Idle", "Sit_Floor_Down", "hv/sit_bench_down"]:
+				if CharacterModel.has_animation(clip):
+					m.play(clip, false)
+					break
+			await _wait(0.9)
+			await _snap(tag + "_sit", m, false)
+			m.queue_free()
+			await get_tree().process_frame
+			continue
 		if creator:                     # creator idle, close camera, three views
 			m.play_locomotion()
 			m.set_locomotion(0.0)

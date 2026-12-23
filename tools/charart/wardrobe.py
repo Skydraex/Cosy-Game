@@ -1915,9 +1915,23 @@ def m_bot_kilt(cx):
     # through in the run/swing, AD r80 re-shoot) with a wider, soft left/right split so the hem does not tear open
     # between the legs. cloth_spring.gd _follow_params mirrors these numbers.
     skirt_weights(cx, sk, top, leg_max=0.88, split=0.22, shin_max=0.30)     # AD r88: a little softer, no hard lift on the thigh
+    # Producer r93: from behind the sturdy kilt split into two short trouser legs. The back panel follows the legs
+    # much less (45 %), so it hangs as one piece behind a stride. cloth_spring.gd _follow_params mirrors it.
+    _co = cc.vcoords(sk)
+    _W = cc.get_weights(sk)
+    back = sm((_co[:, 1] - cx.cy) / 0.06)
+    keep = 1.0 - 0.55 * back
+    moved = np.zeros(len(_co), np.float32)
+    for kn in ("LeftUpperLeg", "RightUpperLeg", "LeftLowerLeg", "RightLowerLeg"):
+        if kn in _W:
+            moved += _W[kn] * (1 - keep)
+            _W[kn] = _W[kn] * keep
+    _W["Hips"] = _W.get("Hips", np.zeros(len(_co), np.float32)) + moved
+    cc.set_weights(sk, cx.arm, _W)
+    cc.tidy_weights(sk)
     add_cloth_chains(cx, "kilt", P, th, start, hem, [sk], share_max=0.35, n_chains=16)
     # knee socks: a shell of the shin from just below the knee to the ankle, turned-down cuff in the secondary colour
-    s_top = float(L["knee"][2]) - 0.025 * k          # AD r90: up to just under the knee (no dark band at the knee)
+    s_top = float(L["knee"][2]) + 0.005 * k          # Producer r93: over the knee, so no gap shows under the hem in a stride
     s_bot = float(L["ankle"][2]) + 0.02 * k
     cuts = [dict(co=(0, 0, s_top), no=(0, 0, 1)), dict(co=(0, 0, s_bot), no=(0, 0, -1))]
     loops = [dict(co=(0, 0, s_top - 0.04 * k), no=(0, 0, 1), clear=False)]

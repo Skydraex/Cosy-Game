@@ -59,7 +59,7 @@ var _leg_u := 1.0
 
 ## [leg share, left/right split width, shin share] of skirt_weights in the builder, per garment (default skirts).
 static func _follow_params(bone_name: String) -> Array:
-	if bone_name.contains("kilt"): return [0.88, 0.22, 0.30]
+	if bone_name.contains("kilt"): return [0.88, 0.22, 0.30, 0.45]      # 4th: leg share kept at the back
 	if bone_name.contains("hooded_cloak"): return [0.6, 0.3, 0.2]
 	return [0.86, 0.15, 0.34]
 
@@ -116,6 +116,8 @@ static func _leg_follow(sk: Skeleton3D, p: Vector3, fp: Array = [0.86, 0.15, 0.3
 		x = clampf(x, 0.0, 1.0)
 		return x * x * (3.0 - 2.0 * x)
 	var leg: float = float(fp[0]) * float(sm.call((hz + 0.04 * k - p.y) / (0.24 * k)))
+	if fp.size() > 3:                       # glTF -Z is the back: the back panel follows the legs less
+		leg *= lerpf(1.0, float(fp[3]), float(sm.call((-p.z) / 0.06)))
 	var shin: float = float(fp[2]) * float(sm.call((kz + 0.03 * k - p.y) / (0.16 * k)))
 	var side: float = float(sm.call((p.x + float(fp[1]) * 0.5 * k) / (float(fp[1]) * k)))
 	return [[hips, 1.0 - leg], [lu, leg * side * (1.0 - shin)], [ru, leg * (1.0 - side) * (1.0 - shin)],
