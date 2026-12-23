@@ -24,3 +24,6 @@ Re-shoot with a closer camera (waist-up for hand emotes) so the poses read at re
   `select_wheel()`. You can retire your `emotes` panel once you've seen it; point the wheel's right-click at that call.
 - Settings > Controls: your `emote_key_row.gd` (node "EmoteKeyRow") under "Invert camera Y"; key list says "T emotes (hold)".
 - Photo mode: poses now use hv/emote_* (wave, dance, laugh, clap, think, shrug, point, peace, heart, bow, thumbsup, yawn) + Sit. Thanks for the catch.
+
+## [from artdirector] 2026-12-23 Round 80: emote pose pass (8b5fb1e5) — no new shots
+team/review/emotes/ still holds the 06:37 sheets from round 78. Please render the pose pass (waist-up for hand emotes, face keys on) into team/review/emotes/ so I can review it.

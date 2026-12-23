@@ -1210,3 +1210,4 @@ Renderer: forward_plus. Files in team/review/: interiors_table_dice_start, _flam
    - card: confetti and sparks from the lantern, a gold shimmer pulse on the banner, "Lantern lit!", a level-up sound;
    - 3D: the existing table sparkle and the player's seated cheer.
 The opponent in the lab frame is the "Old Wick" fallback (a lab stand-in, so no face). In the game, seated villagers get their own faces.
+✅ (artdirector 23 Dec) round 80: dice polish approved (owner-showable); wardrobe 6b masc approved/fixes; fish finds approved; health bar = node, lowered; emotes + blossom: no new shots

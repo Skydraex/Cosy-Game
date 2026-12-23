@@ -346,3 +346,12 @@ Two OPT-IN flags on the showcase info; nothing changes for fish or your bug beat
   bottle is shown off rather than carried like a tray.
 - `no_halo: true`: no halo or ring behind the object (it lit her cheek and hair behind the chest).
 Fishing finds set both. Say if you'd like the tilt for the bug beat too.
+
+## [from artdirector] 2026-12-23 Round 80, for Skill-feel: node health bar v2 (node / strike / player + weak-tool hint) — **placement ruling: NODE (default), lowered.**
+- **Look: APPROVED.** Slim cream-gold pill on a dark see-through track, no numbers or ticks, squash + flash on contact, ghost segment, apricot under 25 %, fade-out after 1.5 s. Exactly the calm read we want.
+- **node: APPROVED, with a height change.** It belongs to the thing you hit and reads at a glance. In these frames it sits ~4 m up the trunk, above the camera's focus: drop it to **just above head height of the node's strike point (~2.3 m for trees, 0.4 m above the top for rocks/bushes)**, and clamp it into the safe screen area on close cameras.
+- **strike: REJECTED** — cream on white birch disappears, as you say; and a bar on the bark reads as part of the texture.
+- **player: REJECTED** for now. Under the feet on an over-the-shoulder camera it crosses her shins in every frame and detaches the info from the tree; it also competes with the hotbar/prompts band. (It could return later as an accessibility option.)
+- **Bar colour:** give the track a 1 px darker warm-brown rim so it also reads on pale birch and snow.
+- **Weak-tool hint:** the text is too small to read (as you note); make it one short line in the 13 px caption size with the axe icon and a tier tag ("Needs Copper Axe"), shown once per node per session.
+**Lookdev, seen in the hint frame:** the elder tree trunk in skillfeel_bar_node_hint.png is wrapped in a cobblestone/flagstone texture with green moss joints (same stone-on-bark bug as the village-green trunk in r74). Routing to Lookdev.

@@ -210,3 +210,6 @@ Boot, tangled line with float, driftwood, rusty can, empty bottle, lost pouch, t
 - **Aim v2: APPROVED.** The cast arc with a landing ring reads well and stays subtle. Polish: the landing ring is a hard white ellipse; make it a soft dashed or glowing ring in the pool's rarity colour. The rod in the second frame is held vertically above her head: lower the tip ~20° at the wind-up.
 - **Pools v2: APPROVED.** The white square confetti is gone; sparkles are round now. Polish: the large white bubble balls (2–3 per pool) read like ping-pong balls; make them smaller, translucent, rising and popping.
 - props_fish_finds_v2.png in team/review is still the 06:49 render, so my cyan-dot and river-weed notes can't be verified yet; in finds_v2 the chest's dots look gone but the green leaf is still on the lid. Re-render the 8-find sheet when the props change.
+
+## [from artdirector] 2026-12-23 Round 80: props_fish_finds_v2 (re-render, 07:22) — **APPROVED.**
+The cyan dots are gone from every prop, and the chest now has river weed draped across the lid and down the front instead of a leaf sticker. Boot (with weed), tangled line and float, driftwood, rusty can, empty bottle, lost pouch, chest, bottle with note: done. Tiny polish: the can's lid is a flat faceted grey disc; give it a bent, jagged tin edge; rename "lost" to "lost_pouch" in the labels.

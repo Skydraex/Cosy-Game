@@ -150,3 +150,12 @@ Fixes, in priority:
 `tests/ui_overlap_test.gd` (farm_iso, all 6 screen sizes x UI scale 100/125 %): `pairs` panel — "Leave the table" button is off-screen at
 125 % (logical canvas 1280x720 / 1280x800). Please keep the panel's total height <= ~660 px (smaller card grid or a scroll), then re-run:
 `tools/godot.sh --headless res://tests/farm_iso.tscn -- --script=res://tests/ui_overlap_test.gd --quick`. Everything else in the sweep is 0.
+
+## [from artdirector] 2026-12-23 Round 80: Lantern Dice r77 polish (start, flame, gust, win; Forward+) — **APPROVED. Owner-showable.**
+Every round-77 point landed: a real brass lantern whose flame grows ("Flame 22"), state words in their own line ("Your turn!", "Gust!", "Lantern lit!"), proper filled score bars in two colours, face portraits for You / Old Wick, a "Bank 22" button that shows the stake, and a win state with sparks and "Play again". It reads as a cozy tavern game now.
+Polish (not blocking):
+1. **Win frame:** the "Winner!" caption under "You" overlaps the score bar, and "Old Wick" is half covered by confetti; give the caption its own line or put a small crown on the portrait instead. Keep the confetti inside the card margins.
+2. **Gust:** the flame goes out but there is no puff; add a small smoke wisp from the lantern top for 0.5 s.
+3. Dice faces on the card should match the dice on the table (the table dice are off-white cubes; the card dice cream with red/black pips: fine, just keep one style).
+4. The player still sits with her back to camera and arms hanging; a slight 3/4 turn with forearms on the table edge (Animation's `sit_table_idle`) would make it read as playing.
+5. The panel is still ~22 % of screen width at 1280×720: fine. On 2560 wide check it doesn't become a thin column.

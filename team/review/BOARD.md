@@ -79,7 +79,7 @@ crops/fish/bars, fountain water. REJECTED: faces (round 4: eyes/mouth/brows/hair
 | P26 | gathering/fishing animations need much more work | skill-feel | yes | IN PROGRESS (r52): direction approved, video needed | r52_skillfeel_*.png |
 | P27 | fishing catch: show the fish in hand, no card | skill-feel + art | yes | **DONE (r66): fish at her side, halo behind, smooth koi**; glow on hand is polish | r66_skillfeel_fish_catch.png |
 | P28 | tree cutting: real reactions and fall | skill-feel | yes | **DONE (r71): notch decal grows per hit, lean, fall, 3 logs** | r71_skillfeel_notch.png, r71_skillfeel_chop.png |
-| P29 | node health bar, tool strength | skill-feel + UI | yes | IN PROGRESS, near (r57): bars work on tree and rock, hide after break; position still high | r57_skillfeel_chop.png, r57_skillfeel_mine.png |
+| P29 | node health bar, tool strength | skill-feel + UI | yes | Near close (r80): v2 bar look approved, placement ruled (node, lowered) | r80_skillfeel_bar_node.png |
 | Face expression keys (round 7) | eye&face specialist | 14/16 APPROVED (Cycles) | r44_eyekit_7_expressions.png | open: look_u grey pupil, look_d pupil size, blink lid wrinkles, lumpy teeth edge |
 | Water overhaul (Forward+) | water | **APPROVED (round 58): lake reflection, night + moon path, top-down glint, waterfall, river, shore, swim rings/wake, fountain water** | r58_water_2_lake.png, r58_water_2_night_moon.png, r58_water_2_fountain_offer.png | only polish left; wet sand/plunge rocks/shore slope are World's |
 
@@ -148,3 +148,8 @@ crops/fish/bars, fountain water. REJECTED: faces (round 4: eyes/mouth/brows/hair
 | Fishing aim/finds/pools v2 | fishing | **APPROVED (r79)** on the v2 player | r79_fishing_v23_finds_v2.jpg | glow on cheek; tray-flat holds; hard landing ring; ping-pong bubbles |
 | Masculine face layer (987d0597) | face artist | NOT REVIEWED: no lineup frame posted | — | asked for face_masc_lineup_*.png |
 | Blossom crown (617e8f3c), fish finds sheet | lookdev / fishing | NOT VERIFIED: images predate the fixes | — | re-render requested |
+| Lantern Dice r77 polish (P30) | interiors | **APPROVED, owner-showable (r80)** | r80_interiors_dice_contact.png, r80_interiors_table_dice_flame.png | win caption overlaps bar; gust smoke; player pose |
+| Wardrobe 6b masculine | wardrobe | smock + sturdy tee APPROVED; kilt APPROVED with fixes | r80_wardrobe_6b_masc.png | ragged kilt hem, few pleats, smock sway |
+| Fish finds sheet v2 (re-render) | fishing | **APPROVED (r80)** | r80_props_fish_finds_v2.png | can lid |
+| Node health bar v2 | skill-feel | **look APPROVED; placement = NODE, lowered (r80)**; strike + player rejected | r80_skillfeel_bar_node.png | bar too high; hint text too small; stone texture on elder trunk (Lookdev) |
+| Emote pose pass (8b5fb1e5), blossom crown (617e8f3c) | emotes / lookdev | NOT REVIEWED: no new renders | — | requested |

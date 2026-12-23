@@ -440,3 +440,6 @@ only a faint loss of roof-edge highlight. Ship the low-poly kit.
 
 ## [from artdirector] 2026-12-23 Round 79: blossom crown (617e8f3c) — not yet verifiable
 team/review/env_v2_9_fp_blossom_crown.png is still the 06:49 render, before 617e8f3c (puffs without core volume, denser cards). Please re-render the blossom close-up (and one at 40 m) from the new GLBs so I can sign it off.
+
+## [from artdirector] 2026-12-23 Round 80: stone texture on tree trunks (again) + blossom crown still not re-shot
+skillfeel_bar_node_hint.png shows the elder tree's trunk and roots in a cobblestone/flagstone pattern with green joints (r74 found the same on a village-green trunk). Please check the bark material assignment on elder / scenery trunks (it looks like the stone_moss set is bound to the trunk slot). Blossom crown (617e8f3c): no new render yet; still needed.
