@@ -98,7 +98,7 @@ def beard(h, arm, bname, kit):
     def shell(P):
         m = region(P)
         inside = np.clip(-m / 0.03, 0, 1)
-        th = 0.0015 + (0.010 if not cloud else 0.013) * inside * inside * (3 - 2 * inside)   # feathered edge
+        th = 0.0015 + (0.013 if not cloud else 0.013) * inside * inside * (3 - 2 * inside)   # feathered edge
         # clumped relief like the hair kit: soft vertical locks (wavy in x) plus a little lumpy noise
         lock = np.sin(P[..., 0] * 210.0 + 40.0 * P[..., 2] * P[..., 0] + 3.0 * S.noise3(P, 40.0, 5))
         th = th + (0.0026 * lock + 0.002 * S.noise3(P, 90.0, 3)) * inside
@@ -132,6 +132,20 @@ def beard(h, arm, bname, kit):
             tip = c + np.array([a * 0.006, 0.004, -rng.uniform(0.022, 0.034)], np.float32)
             prims.append(("c", c, tip, rng.uniform(0.014, 0.017), 0.006))
     k_cl = 0.01 if cloud else 0.006
+    if not cloud:
+        # AD r84: the short beard read as a flat cutout. Locks over the whole beard area give it volume and clumps,
+        # and their tips break the outline into soft tufts (hair-kit style) instead of a hard painted edge.
+        head_c = np.array([0.0, float(eye[1]) + 0.07, 0.0])
+        cand = kco[(region(kco) < -0.004) & (kco[:, 2] > chin_z - 0.045)]
+        if len(cand):
+            pick = cand[rng.choice(len(cand), size=min(70, len(cand)), replace=False)]
+            for p_ in pick:
+                n_ = np.array([p_[0] - head_c[0], p_[1] - head_c[1], 0.0])
+                n_ = n_ / (np.linalg.norm(n_) + 1e-9)
+                base = p_ + n_ * 0.006
+                ln = rng.uniform(0.02, 0.034)
+                tip = base + n_ * 0.006 + np.array([0.0, 0.0, -ln]) + np.array([p_[0] * 0.08, 0.0, 0.0])
+                prims.append(("c", base.astype(np.float32), tip.astype(np.float32), rng.uniform(0.008, 0.011), 0.0035))
 
     def clumps(P):
         d = None

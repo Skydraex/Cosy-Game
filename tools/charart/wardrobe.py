@@ -1251,17 +1251,44 @@ def top_hooded_cloak(cx):
     shirt, scol, snc = _tee_shell(cx, "Shirt", float(L["hips"][2]) - 0.01 * k, wr, drop=0.04, cuff_w=0.035)
     set_mats(shirt, lambda c: np.full(len(c), "secondary", dtype=object))
     thicken(shirt, 0.0035 * k, 0.0011 * k)
-    # capelet: shoulders and upper chest, from the body mesh
+    # AD r84: the cloak read as a flat black bib over a band of shirt. Now: a closed front body to the hip (buttoned
+    # down the centre), a ROUNDED shoulder capelet over it, the back cape, and a hood with volume and a lining.
     zc_top = float(L["upper_chest"][2]) - 0.05 * k                              # cape and clasp stay where AD r72 approved them
-    zc = float(L["chest"][2]) - 0.015 * k      # capelet hem at mid-chest, below the bust (AD r72; was upper chest - 5 cm)
+    hem_f = float(L["hips"][2]) - 0.035 * k                                     # front body closes down to the hip
+    ncb = neck_cut(cx, drop=0.02, dz=0.006)
+    cuts = [dict(co=(0, 0, hem_f), no=(0, 0, -1)), ncb] + sleeve_cut(cx, cx.sx - 0.005 * k)
+    front = shell_from_body(cx, "Top", lambda c: c[2] > hem_f - 0.05 and c[2] < L["head"][2] and abs(c[0]) < cx.sx + 0.06, cuts)
+
+    def tf_front(co):
+        t = np.full(len(co), 0.017 * k)
+        t += 0.016 * k * sm((cx.waist_z - co[:, 2]) / (0.16 * k))                # a little flare over the hips
+        # felt drapes from the chest instead of clinging under the bust (and the masculine refit stays flat-chested)
+        t += 0.014 * k * np.exp(-((co[:, 2] - (float(L["chest"][2]) - 0.08 * k)) / (0.07 * k)) ** 2) * (np.abs(co[:, 0]) < cx.sx) * (co[:, 1] < cx.cy)
+        t += 0.004 * k * sm((np.abs(co[:, 0]) - cx.sx * 0.7) / (0.08 * k))
+        return t
+    fit_off_body(cx, front, tf_front, iters=16,
+                 snaps=[((0, 0, hem_f), (0, 0, 1)), (ncb["co"], ncb["no"])] + [(c["co"], c["no"]) for c in sleeve_cut(cx, cx.sx - 0.005 * k)])
+    one_mat(front, "primary")
+    thicken(front, 0.006 * k, 0.002 * k)
+    btn = _front_buttons(cx, hem_f, float(L["chest"][2]) - 0.075 * k, ncb, 0.0, 0.0, "fixed_brass", n=3, r=0.008, clear=0.03, side=0.0)
+    front = join([front] + btn, "Top")
+    # capelet: round, over the shoulders - its hem follows a U curve (lowest across the chest, rising out over the
+    # upper arms), cut by planes tangent to that curve and softened by the bevel
+    zc = float(L["chest"][2]) - 0.035 * k
     nc = neck_cut(cx, drop=0.0, dz=0.012)
-    cuts = [dict(co=(0, 0, zc), no=(0, 0, -1)), nc] + sleeve_cut(cx, cx.sx + 0.025 * k)
-    cap = shell_from_body(cx, "Capelet", lambda c: c[2] > zc - 0.05 and c[2] < L["head"][2] and abs(c[0]) < cx.sx + 0.1, cuts)
-    # owner P34: "too big and rounded": the capelet hugs the shoulders (was 3 cm + 2 cm over the shoulder caps)
-    fit_off_body(cx, cap, lambda co: np.full(len(co), 0.023 * k) + 0.006 * k * sm((np.abs(co[:, 0]) - cx.sx * 0.6) / (0.1 * k)),
-                 iters=14, snaps=[((0, 0, zc), (0, 0, 1)), (nc["co"], nc["no"])])
+    yc0 = float(cx.cy)
+    cuts = [nc] + sleeve_cut(cx, cx.sx + 0.06 * k)
+    cu = 7.0 / k                                         # curvature of the hem: z = zc + cu * x^2 (the offset fit pulls it flatter)
+    cuts.append(dict(co=np.array([0.0, yc0, zc]), no=np.array([0.0, 0.0, -1.0])))
+    for xi in (0.03, 0.06, 0.09, 0.12, 0.15, 0.18):
+        for sg in (1, -1):
+            x_ = sg * xi * k
+            cuts.append(dict(co=np.array([x_, yc0, zc + cu * x_ * x_]), no=unit([sg * 2 * cu * xi * k, 0.0, -1.0])))
+    cap = shell_from_body(cx, "Mantle", lambda c: c[2] > zc - 0.08 and c[2] < L["head"][2] and abs(c[0]) < cx.sx + 0.12, cuts)
+    fit_off_body(cx, cap, lambda co: np.full(len(co), 0.034 * k) + 0.008 * k * sm((np.abs(co[:, 0]) - cx.sx * 0.6) / (0.1 * k)),
+                 iters=14, snaps=[(nc["co"], nc["no"])])
     one_mat(cap, "primary")
-    thicken(cap, 0.005 * k, 0.0016 * k)
+    thicken(cap, 0.006 * k, 0.0025 * k)
     # cape: back arc grid
     z_top = zc_top + 0.03 * k
     hem = float(L["knee"][2]) - 0.12 * k
@@ -1339,12 +1366,57 @@ def top_hooded_cloak(cx):
     nzz, ny = float(L["neck"][2]), float(L["neck"][1])
     hz_ = nzz - 0.05 * k
     back_y = max(_back_y(cx, x, hz_ + dz) for x in (-0.09 * k, 0.0, 0.09 * k) for dz in (-0.07 * k, 0.0, 0.07 * k))
-    bpy.ops.mesh.primitive_uv_sphere_add(segments=18, ring_count=10, radius=1.0, location=(0, back_y + 0.062 * k, hz_))
-    hood = bpy.context.active_object
-    hood.scale = (0.12 * k, 0.05 * k, 0.075 * k)
-    cc.select_only(hood)
+    # hood lying down (AD r84: volume + a visible lining): a soft roll of cloth around the back of the neck whose inner
+    # face shows the lining, and the hood's crown folded flat down the back below it
+    nzz2 = float(L["neck"][2]) - 0.03 * k
+    _rg = cx.ring(nzz2, 0.0, 72)
+    rr0 = float(_rg[_rg > 0.02].mean()) + 0.08 * k
+    pts = []
+    for a_ in np.linspace(0.62 * np.pi, 1.38 * np.pi, 36):          # behind the neck, between the shoulder tops
+        r_ = rr0 + 0.012 * k * np.cos(a_ - np.pi)
+        pts.append([np.sin(a_) * r_, cx.cy + float(L["neck"][1]) * 0 - np.cos(a_) * r_ * 0.85 + (back_y - cx.cy) * 0.0,
+                    nzz2 - 0.02 * k * np.cos(a_ - np.pi) ** 2])
+    pts = np.array(pts)
+    pts[:, 1] += float(L["neck"][1]) - cx.cy
+    pts[:, 2] += 0.3 * np.maximum(0.0, np.abs(pts[:, 0]) - 0.06 * k)      # the ends ride up over the shoulder slope
+    m_ring = 14
+    tube = []
+    for i in range(len(pts)):
+        tan = unit(pts[min(i + 1, len(pts) - 1)] - pts[max(i - 1, 0)])
+        c_ = np.array([0.0, float(L["neck"][1]), pts[i][2]])
+        out = unit(np.array([pts[i][0] - c_[0], pts[i][1] - c_[1], 0.0]))
+        up = np.cross(out, tan)
+        up = up if up[2] > 0 else -up
+        fade = sm(min(i, len(pts) - 1 - i) / 8.0)                 # tapers into the capelet at both ends
+        rt = (0.003 + 0.045 * fade) * k                            # closes to a point at both ends (no open tube)
+        # an open fold, not a sausage: the inner (neck-side) half of the section is flattened and turned up so the
+        # lining shows above the capelet
+        sec = []
+        for j in range(m_ring):
+            ang = 2 * np.pi * j / m_ring
+            ox, oz = np.cos(ang) * 1.2, np.sin(ang)
+            if ox < 0:
+                ox *= 0.45
+                oz = oz * 1.25 + 0.35 * (-ox)
+            sec.append(pts[i] + (out * ox + up * oz) * rt)
+        tube.append(sec)
+    hood = grid("Hood", np.array(tube), closed_u=True)
+    # crown: a flattened pouch hanging down the back from the roll
+    bpy.ops.mesh.primitive_uv_sphere_add(segments=24, ring_count=12, radius=1.0,
+                                         location=(0, back_y + 0.092 * k, nzz2 - 0.11 * k))
+    crown = bpy.context.active_object
+    crown.scale = (0.13 * k, 0.05 * k, 0.12 * k)
+    cc.select_only(crown)
     bpy.ops.object.transform_apply(location=False, rotation=False, scale=True)
-    one_mat(hood, "primary")
+    hood = join([hood, crown], "Hood")
+    # lining: faces that look at the neck / upward on the roll, and the crown's inner face, are the secondary colour
+    hco = cc.vcoords(hood)
+
+    def lining(c):
+        d_ = np.array([c[0], c[1] - float(L["neck"][1]), 0.0])
+        rr = np.hypot(d_[0], d_[1])
+        return "secondary" if (c[2] > nzz2 - 0.03 * k and rr < rr0 + 0.002 * k) else "primary"
+    set_mats(hood, lambda c: np.array([lining(ci) for ci in c], dtype=object))
     cc.shade_smooth(hood)
     zcl = zc_top + 0.05 * k                                                      # clasp at the collarbone
     yc = cx.front_y(0.0, zcl, 0.05 * k)
@@ -1354,6 +1426,7 @@ def top_hooded_cloak(cx):
     one_mat(clasp, "fixed_brass")
     for o in (cap, hood, clasp):
         cc.transfer_weights(cx.body, o, cx.arm)
+    cc.transfer_weights(cx.body, front, cx.arm)
     # the capelet rests on the shoulders: arm weights go to the shoulder bones, so lowering the arms slides them out under it
     W = cc.get_weights(cap)
     nv = len(cc.vcoords(cap))
@@ -1365,11 +1438,11 @@ def top_hooded_cloak(cx):
                 W[kn] = np.zeros(nv, np.float32)
     cc.set_weights(cap, cx.arm, W)
     cc.tidy_weights(cap)
-    cloak = join([cap, cape, hood, clasp], "Top")
+    cloak = join([cap, cape, hood, clasp], "Mantle")
     ncn = unit(snc["no"])
     cx.mask_box((-(wr - 0.035 * k), None, float(L["hips"][2]) + 0.02 * k), (wr - 0.035 * k, None, None),
                 extra=[plane(snc["co"] - ncn * 0.055 * k, ncn)])
-    return [cloak, shirt], dict(label="Hooded Cloak", colours={"primary": "Cloak", "secondary": "Shirt"},
+    return [cloak, front, shirt], dict(label="Hooded Cloak", colours={"primary": "Cloak", "secondary": "Shirt & hood lining"},
                                 fabric={"primary": "fabric_felt", "secondary": "fabric_linen"})
 
 
@@ -1697,9 +1770,10 @@ def m_top_puffy_shirt(cx):
 
     def tfun(co):
         x = np.abs(co[:, 0])
-        t = np.full(len(co), 0.012 * k)
-        t += 0.012 * k * np.exp(-((x - (cx.sx + 0.09 * k)) / (0.07 * k)) ** 2) * (x > cx.sx - 0.02 * k)     # full upper sleeve (AD r78: not a costume puff)
-        t += 0.010 * k * np.exp(-((x - (ex + 0.12 * k)) / (0.07 * k)) ** 2)                                  # full forearm
+        t = np.full(len(co), 0.010 * k)
+        t += 0.011 * k * np.exp(-((x - (cx.sx + 0.08 * k)) / (0.055 * k)) ** 2) * (x > cx.sx - 0.02 * k)    # full upper sleeve (AD r78: not a costume puff)
+        t += 0.006 * k * np.exp(-((x - (ex + 0.12 * k)) / (0.06 * k)) ** 2)                                  # softer forearm
+        t -= 0.005 * k * np.exp(-((x - ex) / (0.035 * k)) ** 2) * (x > cx.sx)                                # AD r84: no balloon at the elbow
         t *= 1 - 0.55 * sm((x - (wr - 0.07 * k)) / (0.04 * k))                                               # gathered at the cuff
         t += 0.012 * k * sm((hem + 0.10 * k - co[:, 2]) / (0.10 * k)) * (x < cx.sx + 0.02)
         return t
@@ -1990,10 +2064,10 @@ def _spread(delta, ob, iters=4):
 
 
 # layer order of a top's own meshes, inside out (Under = the cardigan's shirt, Bottom = the overalls' bib and legs)
-LAYER_RANK = {"Under": 0, "Shirt": 0, "Top": 1, "Bottom": 1, "Apron": 2}
+LAYER_RANK = {"Under": 0, "Shirt": 0, "Top": 1, "Bottom": 1, "Apron": 2, "Mantle": 2}
 
 
-def settle_layers(cx, obs, gap=0.004, floor=0.0015, reach=0.03):
+def settle_layers(cx, obs, gap=0.006, floor=0.0015, reach=0.03):
     """Owner P49: an inner layer (the Shirt) must never show through an outer layer of the same top (capelet, vest,
     bib, apron). Along the body normal through each shirt vertex, the shirt is pulled in to sit `gap` under the outer
     layer's inner surface (never closer than `floor` to the skin); where that is not enough the outer layer is pushed
@@ -2095,7 +2169,7 @@ def build(slot, pid, build_name, out=None):
         settle_layers(cx, obs)
     for o in obs:
         write_uvs(cx, o)
-        paint(cx, o, ao=0.2 if pid == "hooded_cloak" and o.name == "Top" else 0.32)
+        paint(cx, o, ao=0.2 if pid == "hooded_cloak" and o.name in ("Top", "Mantle") else 0.32)
     path = out or out_path(slot, pid, build_name)
     export(path, cx.arm, obs)
     # mask zones are stored in glTF space (Y up): blender (x, y, z) -> (x, z, -y)

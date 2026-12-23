@@ -25,7 +25,7 @@ V2 = f"{cc.ROOT}/assets/custom/characters/v2"
 BUILDS = ("slim", "sturdy", "soft", "elder", "child", "slim_m", "sturdy_m", "elder_m")
 OUTER_ACC = ("scarf", "satchel")
 RAY = 0.06
-RANK = {"Under": 0, "Shirt": 0, "Top": 1, "Bottom": 1, "Apron": 2}     # wardrobe.py LAYER_RANK
+RANK = {"Under": 0, "Shirt": 0, "Top": 1, "Bottom": 1, "Apron": 2, "Mantle": 2}     # wardrobe.py LAYER_RANK
 
 
 def glb_meshes(path):
