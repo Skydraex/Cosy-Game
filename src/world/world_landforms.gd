@@ -1,0 +1,159 @@
+class_name WorldLandforms
+extends RefCounted
+## World team, SPEC v32: deliberate high ground for gliding and climbing on the 800 m map (never noise).
+## Each band is a ridge along a polyline:
+##  - Valley side (toward the village): a cliff face built from stacked slabs (3.5 m risers with narrow ledges), which
+##    is climbable rock (`climbable_at`).
+##  - Back side: a steep but even slope.
+##  - Walkable route up (AD r78): every band rises from its first point along a ~15 deg ramp, so you can walk onto
+##    the crest. The far end drops as a short cliff.
+## The crest is a flat top WIDTH m each side of the line, used for perches and lookouts.
+## Heights are metres above the valley floor.
+
+const RAMP_SLOPE := 0.26          # rise per metre along the ramp (~14.6 deg, under the 17 deg road cap)
+const END_LEN := 22.0             # the far end of a band drops over this many metres
+const SLAB := 3.5                 # cliff slab height (one riser + ledge)
+
+## name: [points (Vector2, the first point is the ramp foot), crest height, crest half-width, cliff face width]
+const BANDS := {
+	"north_ridge": [[Vector2(-150, -332), Vector2(-60, -302), Vector2(40, -330), Vector2(140, -322)], 32.0, 9.0, 10.0],
+	"west_bluffs": [[Vector2(-345, 165), Vector2(-340, 120), Vector2(-350, 40), Vector2(-332, -60)], 25.0, 8.0, 8.0],
+	"quarry_rim": [[Vector2(170, -262), Vector2(230, -292), Vector2(300, -252)], 20.0, 7.0, 7.0],
+	"east_escarpment": [[Vector2(330, 232), Vector2(342, 140), Vector2(360, 60), Vector2(342, -40)], 36.0, 9.0, 12.0],
+}
+
+## Perches and lookouts on the crests (World places the props; Glider/Quests read these). [band, point, faces toward]
+const PERCHES := {
+	"folly_perch": [Vector2(40, -325), Vector2(0, 0)],              # north ridge: looks back over the village
+	"escarpment_lookout": [Vector2(352, 60), Vector2(0, 0)],        # east escarpment: looks back over the meadow and village
+	"bluff_bench": [Vector2(-345, 40), Vector2(-240, 60)],          # west bluffs: cliffside bench over the west fields
+	"quarry_rim_perch": [Vector2(230, -287), Vector2(212, -183)],   # over the quarry bowl
+}
+
+static var _bbox := {}
+static var _lens := {}
+
+static func _prep() -> void:
+	if not _bbox.is_empty():
+		return
+	for k in BANDS:
+		var b: Array = BANDS[k]
+		var pts: Array = b[0]
+		var r: float = float(b[2]) + float(b[1]) * 2.6 + 4.0     # crest + back slope reach
+		var lo := Vector2(INF, INF)
+		var hi := Vector2(-INF, -INF)
+		var total := 0.0
+		for i in pts.size():
+			var p: Vector2 = pts[i]
+			lo = Vector2(minf(lo.x, p.x), minf(lo.y, p.y))
+			hi = Vector2(maxf(hi.x, p.x), maxf(hi.y, p.y))
+			if i > 0:
+				total += p.distance_to(pts[i - 1])
+		_bbox[k] = Rect2(lo - Vector2(r, r), hi - lo + Vector2(r, r) * 2.0)
+		_lens[k] = total
+
+## [distance, arc length s at the closest point, valley side (true when the point is on the village side)]
+static func _closest(pts: Array, p: Vector2) -> Array:
+	var best := INF
+	var best_s := 0.0
+	var best_valley := false
+	var acc := 0.0
+	for i in range(1, pts.size()):
+		var a: Vector2 = pts[i - 1]
+		var b: Vector2 = pts[i]
+		var ab := b - a
+		var l := ab.length()
+		var t := clampf((p - a).dot(ab) / (l * l), 0.0, 1.0)
+		var q := a + ab * t
+		var d := p.distance_to(q)
+		if d < best:
+			best = d
+			best_s = acc + t * l
+			# valley side = nearer the village (origin) than the ridge line; smooth across corners
+			best_valley = p.length() < q.length()
+		acc += l
+	return [best, best_s, best_valley]
+
+## Crest height along the band at arc length s: walkable ramp up from the first point, short cliff drop at the far end.
+static func _crest(s: float, total: float, hgt: float) -> float:
+	var up := maxf(s, 0.0) * RAMP_SLOPE
+	# smooth-min into the crest height: the ramp rounds over onto the top instead of kinking
+	var k := 3.0
+	var t := clampf(0.5 + 0.5 * (hgt - up) / k, 0.0, 1.0)
+	var top := lerpf(hgt, up, t) - k * t * (1.0 - t)
+	var end := 1.0 - smoothstep(total - END_LEN, total, s)
+	return maxf(top, 0.0) * end
+
+## Terrain height with the bands applied (called from TerrainGen._height after WorldFeatures.shape).
+static func shape(x: float, z: float, h: float) -> float:
+	_prep()
+	var p := Vector2(x, z)
+	for k in BANDS:
+		if not (_bbox[k] as Rect2).has_point(p):
+			continue
+		var b: Array = BANDS[k]
+		var c: Array = _closest(b[0], p)
+		var crest := _crest(c[1], _lens[k], b[1])
+		if crest <= 0.05:
+			continue
+		var w: float = b[2]
+		var d: float = c[0]
+		var hb: float
+		if d <= w:
+			hb = crest
+		elif c[2]:
+			# valley face: steep slabs (risers + narrow ledges) over the face width, scaled with the crest height
+			var f: float = maxf(3.0, float(b[3]) * crest / float(b[1]))
+			var u := 1.0 - smoothstep(w, w + f, d)
+			var hh := crest * u
+			var kk := floorf(hh / SLAB)
+			var fr := hh / SLAB - kk
+			hb = minf(crest, (kk + smoothstep(0.55, 1.0, fr)) * SLAB) if crest > SLAB * 1.5 else hh
+		else:
+			# back slope: even, about 30 deg, into the rim
+			hb = crest * (1.0 - smoothstep(w, w + crest * 2.5, d))
+		h = maxf(h, hb)
+	return h
+
+## Climbable rock: the valley cliff faces and the far-end drops (not crests, ramps or back slopes).
+## For the Climbing/Systems teams; the Lookdev cliff kit pieces carry the same flag on their colliders.
+static func climbable_at(x: float, z: float) -> bool:
+	_prep()
+	var p := Vector2(x, z)
+	for k in BANDS:
+		if not (_bbox[k] as Rect2).has_point(p):
+			continue
+		var b: Array = BANDS[k]
+		var c: Array = _closest(b[0], p)
+		var crest := _crest(c[1], _lens[k], b[1])
+		if crest < 4.0:
+			continue
+		var w: float = b[2]
+		var f: float = maxf(3.0, float(b[3]) * crest / float(b[1]))
+		if c[2] and c[0] > w - 0.5 and c[0] < w + f + 0.5:
+			return true
+		if c[1] > float(_lens[k]) - END_LEN and c[0] <= w + f:
+			return true
+	return false
+
+## 0..1 weight of a cliff face here: TerrainGen keeps its smoothing pass off the slabs.
+static func face_w(x: float, z: float) -> float:
+	return 1.0 if climbable_at(x, z) else 0.0
+
+## Crest top position (y = crest height) for a perch or lookout.
+static func perch(name: String) -> Vector3:
+	var p: Vector2 = PERCHES[name][0]
+	return Vector3(p.x, shape(p.x, p.y, 0.0), p.y)
+
+## Glide lanes (SPEC v32): the first 45 m from each perch toward what it faces is kept clear of trees and tall props.
+static func in_glide_lane(x: float, z: float, clear := 0.0) -> bool:
+	var p := Vector2(x, z)
+	for k in PERCHES:
+		var a: Vector2 = PERCHES[k][0]
+		var dir := ((PERCHES[k][1] as Vector2) - a).normalized()
+		var t := (p - a).dot(dir)
+		if t < -6.0 or t > 45.0:
+			continue
+		if absf((p - a).dot(Vector2(-dir.y, dir.x))) < 8.0 + t * 0.15 + clear:
+			return true
+	return false

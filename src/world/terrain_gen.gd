@@ -99,6 +99,7 @@ func generate() -> void:
 	_grade_paths()
 	_smooth_walkable()
 	_apply_pads()
+	_build_climb()
 
 func _build_paths() -> void:
 	path_polylines.clear()
@@ -289,6 +290,8 @@ func _height(x: float, z: float, wsd: float, i := -1) -> float:
 			h = _smin(h, target, 0.8)
 	# landmarks & secrets (glade, tunnel, waterfall cliff + cave, sunken garden)
 	h = WorldFeatures.shape(x, z, h)
+	# SPEC v32: ridges, bluffs and escarpments for climbing and gliding (deliberate landforms, walkable ramp up each)
+	h = WorldLandforms.shape(x, z, h)
 	# flat play areas (exactly 0)
 	var f := _flat_w(x, z) * (smoothstep(1.0, 6.0, wsd) if wsd < 6.0 else 1.0)
 	if f > 0.0:
@@ -497,6 +500,8 @@ func _smooth_walkable() -> void:
 		w *= smoothstep(1.5, 4.0, river_sd[k])                 # banks keep their shape
 		if w > 0.0 and WorldFeatures.in_reserved(x, z, 2.0):
 			w = 0.0
+		if w > 0.0 and WorldLandforms.climbable_at(x, z):
+			w = 0.0                                             # keep the cliff slabs crisp
 		wgt[k] = w
 	for it in 2:
 		var src := heights.duplicate()
@@ -575,6 +580,35 @@ func height_at(x: float, z: float) -> float:
 		return h00 + (h10 - h00) * tx + (h11 - h10) * tz
 	var h01 := heights[i + N]
 	return h00 + (h11 - h01) * tx + (h01 - h00) * tz
+
+## SPEC v32 / CLIMBING_PITCH 4.2: per-sample climbable flag (1 = climbable rock). A sample is climbable where the slope is
+## 50 deg or more AND it is rock: a landform cliff face (WorldLandforms), the quarry, the mountain rim or the waterfall cliff.
+## Steep grass banks stay walk-or-slide. The climb probe reads `climbable_at` (a lookup, no maths per frame).
+var climb := PackedByteArray()
+const CLIMB_MIN_GRAD := 1.19          # tan(50 deg)
+
+func _build_climb() -> void:
+	climb.resize(N * N)
+	climb.fill(0)
+	var fx := Vector2(WorldFeatures.FALLS.x, WorldFeatures.FALLS.z)
+	for iz in range(1, N - 1):
+		for ix in range(1, N - 1):
+			var k := iz * N + ix
+			var gx := (heights[k + 1] - heights[k - 1]) * 0.5 / CELL
+			var gz := (heights[k + N] - heights[k - N]) * 0.5 / CELL
+			if gx * gx + gz * gz < CLIMB_MIN_GRAD * CLIMB_MIN_GRAD:
+				continue
+			var x := -EXTENT + ix * CELL
+			var z := -EXTENT + iz * CELL
+			var rock := masks[k].a > 0.5 or WorldLandforms.climbable_at(x, z)
+			if not rock:
+				var dd := pow(pow(absf(x), 6.0) + pow(absf(z), 6.0), 1.0 / 6.0)
+				rock = dd > 352.0 or Vector2(x, z).distance_to(fx) < 40.0
+			if rock:
+				climb[k] = 1
+
+func climbable_at(x: float, z: float) -> bool:
+	return climb.size() == N * N and climb[_idx(x, z)] == 1
 
 func normal_at(x: float, z: float) -> Vector3:
 	var e := 0.75

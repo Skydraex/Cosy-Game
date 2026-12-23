@@ -73,6 +73,10 @@ func _run() -> void:
 		"p4_dawn_away": [Vector3(60, 0, 30), Vector3(-20, 0, 40), 6.4],
 		"p4_village_dawn": [Vector3(-2.6, 0, 36.0), Vector3(0, 0, 6.0), 6.7],
 		"p4_quarry_eve": [Vector3(172.5, 0, -143.5), Vector3(214.5, 0, -186.5), 18.9],
+		# SPEC v32 landforms: perches that look back over the village, and a cliff band seen from the valley
+		"v32_folly_perch": [Vector3(40, 0, -321), Vector3(0, 0, 0), 16.0],
+		"v32_escarpment": [Vector3(349, 0, 60), Vector3(0, 0, 0), 17.0],
+		"v32_north_cliff": [Vector3(40, 0, -215), Vector3(40, 0, -330), 10.5],
 	}
 	for key in GP:
 		if only.size() > 0 and not only.has(key):

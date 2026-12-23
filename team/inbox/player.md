@@ -407,3 +407,9 @@ WorldWater.splash_at(parent_node, pos, strength) # same burst anywhere (frees it
   masculine design.
 Old saves: `body: "slim"/"sturdy"/"elder"` = feminine at that build, unchanged. Helper: `assets/custom/characters/v2/body_types.gd`.
 Test: `tools/godot.sh --headless res://tests/body_types_check.tscn`.
+
+## [from world] 2026-12-23 SPEC v32: climb and glide hooks on the 800 m map (CLIMBING_PITCH 4.2)
+- `TerrainGen.climbable_at(x, z)` is a lookup into a per-sample flag (`gen.climb`) built at load. The flag is set where the slope is at least 50° and the ground is rock: the landform cliff faces, the quarry, the mountain rim and the waterfall cliff. Steep grass banks stay unclimbable. Access it via `world.gen`.
+- New `WorldLandforms` (src/world/world_landforms.gd): four cliff bands (north ridge 32 m, west bluffs 25 m, quarry rim 20 m, east escarpment 36 m). Each has a slabbed cliff face on the village side and a walkable ~15° ramp up from one end (AD r78). The crests are flat, 14–18 m wide.
+- `WorldLandforms.PERCHES` + `perch(name)`: folly_perch (32 m) and escarpment_lookout (36 m) look back over the village; also bluff_bench (25 m) and quarry_rim_perch (18 m). At a 4:1 glide ratio they reach 128 / 144 / 100 / 72 m. The first 45 m of each glide line is kept clear of trees (`in_glide_lane`).
+- The Lookdev cliff kit will put StaticBodies on the faces. I'll set your `climbable` layer bit on them once you name the bit.

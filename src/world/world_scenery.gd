@@ -688,6 +688,8 @@ func _tree_ok(x: float, z: float, clear: float) -> bool:
 		return false
 	if WorldFeatures.in_reserved(x, z, clear):
 		return false
+	if WorldLandforms.climbable_at(x, z) or WorldLandforms.in_glide_lane(x, z, clear):     # v32: bare cliff slabs, clear glide lines
+		return false
 	if Vector2(x, z).length() < 58.0:
 		return false
 	var half := Layout.PLOT_SIZE * 0.5 + 8.0
