@@ -1275,6 +1275,21 @@ def top_hooded_cloak(cx):
     L, k = cx.L, cx.k
     wr = abs(float(L["wrist"][0])) - 0.012 * k
     shirt, scol, snc = _tee_shell(cx, "Shirt", float(L["hips"][2]) - 0.01 * k, wr, drop=0.04, cuff_w=0.035)
+    # AD r90: pale shirt slivers came through the cloak at the shoulder line and upper chest. Under a closed cloak the
+    # shirt body is never seen: keep only the sleeves and a strip down the front opening.
+    import bmesh as _bmx
+    _b = _bmx.new()
+    _b.from_mesh(shirt.data)
+    _dead = []
+    for f_ in _b.faces:
+        c_ = f_.calc_center_median()
+        in_torso = abs(c_.x) < cx.sx - 0.005 * k
+        in_v = c_.y < cx.cy and abs(c_.x) < 0.075 * k
+        if in_torso and not in_v:
+            _dead.append(f_)
+    _bmx.ops.delete(_b, geom=_dead, context="FACES")
+    _b.to_mesh(shirt.data)
+    _b.free()
     set_mats(shirt, lambda c: np.full(len(c), "secondary", dtype=object))
     thicken(shirt, 0.0035 * k, 0.0011 * k)
     # AD r88: from the front the cloak read as a waistcoat. It is now a real cloak: one lofted body all the way round
@@ -1374,7 +1389,7 @@ def top_hooded_cloak(cx):
         P[i, :, 2] = zc_row
     cape = grid("Top", P)
     face_outward(cape, (0, cx.cy, (z_top + hem) / 2))
-    _lined(cape, 0.007 * k)
+    _lined(cape, 0.007 * k, rim_lining=False)          # AD r90: no pale rim where the top edge meets the capelet
     cc.transfer_weights(cx.body, cape, cx.arm)
     co = cc.vcoords(cape)
     W = cc.get_weights(cape)
