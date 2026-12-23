@@ -56,7 +56,7 @@ func _add_weather_badge() -> void:
 	b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	_weather_holder.add_child(b)
 	_wbadge = b
-	_wbadge.visible = get_tree().get_first_node_in_group("weather") != null
+	_wbadge.visible = _badge_has_icon()
 
 var _wbadge: Control
 var _wcheck := 0.0
@@ -72,7 +72,13 @@ func _process(d: float) -> void:
 	_wcheck -= d
 	if _wbadge and _wcheck <= 0.0:
 		_wcheck = 1.0
-		_wbadge.visible = get_tree().get_first_node_in_group("weather") != null
+		_wbadge.visible = _badge_has_icon()
+
+## AD r78: the badge shows only when it really has a weather icon to draw (never an empty circle).
+func _badge_has_icon() -> bool:
+	if _wbadge == null or get_tree().get_first_node_in_group("weather") == null: return false
+	var t = _wbadge.get("_tex")
+	return t is Texture2D
 
 func _on_coins(n: int) -> void:
 	if _coin_tw and _coin_tw.is_valid(): _coin_tw.kill()
