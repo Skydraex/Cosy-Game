@@ -13,7 +13,7 @@ extends Node
 ## 3. Small props, decor and furniture: distance fade (visibility_range) by size, and no sun shadow for the smallest ones.
 ## Off switch for A/B checks: run with `-- --no-world-perf`.
 
-const FIXTURE_SHOW_R := 9.0        # camera within this of a door / archway -> the building's furniture shows
+const FIXTURE_SHOW_R := 6.0        # camera within this of a door / archway -> the building's furniture shows
 const TICK := 0.2
 ## [max size (m), visibility_range_end (m), casts sun shadow]. Size = longest side of the world AABB.
 const PROP_TIERS := [[0.6, 24.0, false], [1.3, 45.0, false], [3.0, 90.0, true], [8.0, 180.0, true]]
@@ -41,6 +41,7 @@ func tune(world: Node3D) -> void:
 		var r := _tune_prop(g as GeometryInstance3D)
 		props += r[0]
 		shadows_off += r[1]
+	var mm := _multimesh_props(world)
 	var twins := 0
 	for g in world.find_children("*", "MeshInstance3D", true, false):
 		if not _skip_generic(g as GeometryInstance3D, world, true) and _shadow_twin(g as MeshInstance3D):
@@ -59,7 +60,7 @@ func tune(world: Node3D) -> void:
 				if gi.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_ON and _size(gi) < FIXTURE_NO_SHADOW:
 					gi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 					shadows_off += 1
-	stats = {"buildings": buildings.size(), "merged_pieces": merged, "proxy_surfaces": proxy_surf, "props_ranged": props, "shadow_twins": twins,
+	stats = {"buildings": buildings.size(), "merged_pieces": merged, "proxy_surfaces": proxy_surf, "props_ranged": props, "shadow_twins": twins, "multimesh": mm,
 		"shadows_off": shadows_off, "ms": Time.get_ticks_msec() - t0}
 	print("[world_perf] ", stats)
 	_update(true)
@@ -111,6 +112,119 @@ static func _size(g: GeometryInstance3D) -> float:
 	var a: AABB = g.global_transform * g.get_aabb()
 	return maxf(a.size.x, maxf(a.size.y, a.size.z))
 
+# ------------------------------------------------------------------ repeated props -> MultiMesh
+const MM_CELL := 48.0              # one MultiMesh per mesh per 48 m cell, so frustum and distance culling still work
+const MM_MIN := 3                  # a mesh placed fewer times than this stays a plain MeshInstance3D
+
+## Repeated village pieces (urn planters, lamp globes, flower clumps, bunting, signposts, lamp posts, kit parts...) become
+## MultiMeshInstance3D per mesh, material set and cell. Same mesh and material objects, so sway shaders and World's night
+## glow changes still apply. The originals stay in the tree, range-hidden (visibility_range_begin = 1e9), lights and other
+## children untouched. Left alone: anything World shows or hides at runtime (fountain water), scripted or uniform-driven pieces.
+func _multimesh_props(world: Node3D) -> Dictionary:
+	var village: Node3D = null
+	var sc = world.get("scenery")
+	if sc and sc.get("village") and sc.village.get("root"):
+		village = sc.village.root
+	if village == null:
+		return {}
+	var skip_under: Array = []
+	var fw = sc.village.get("fountain_water")
+	if fw is Node:
+		skip_under.append(fw)
+	var groups := {}        # key -> {mesh, mats, override, cast, end, items: Array[MeshInstance3D]}
+	for n in village.find_children("*", "MeshInstance3D", true, false):
+		var mi := n as MeshInstance3D
+		if not _mm_ok(mi, village, skip_under):
+			continue
+		var mats := []
+		for si in mi.mesh.get_surface_count():
+			var m: Material = mi.get_surface_override_material(si)
+			mats.append(m if m else mi.mesh.surface_get_material(si))
+		var ids := []
+		for m in mats:
+			ids.append(m.get_instance_id() if m else 0)
+		var ov_id: int = mi.material_override.get_instance_id() if mi.material_override else 0
+		var key := "%d|%s|%d|%d|%d" % [mi.mesh.get_instance_id(), str(ids), ov_id, mi.cast_shadow, int(mi.visibility_range_end)]
+		if not groups.has(key):
+			groups[key] = {"mesh": mi.mesh, "mats": mats, "override": mi.material_override, "cast": mi.cast_shadow,
+				"end": mi.visibility_range_end, "items": []}
+		groups[key].items.append(mi)
+	var holder := Node3D.new()
+	holder.name = "PerfMultiMesh"
+	world.add_child(holder)
+	var inv := holder.global_transform.affine_inverse()
+	var nodes := 0
+	var pieces := 0
+	for key in groups:
+		var g: Dictionary = groups[key]
+		if (g.items as Array).size() < MM_MIN:
+			continue
+		var cells := {}
+		for mi in g.items:
+			var o: Vector3 = (mi as MeshInstance3D).global_position
+			var c := Vector2i(floori(o.x / MM_CELL), floori(o.z / MM_CELL))
+			if not cells.has(c):
+				cells[c] = []
+			cells[c].append(mi)
+		var mesh: Mesh = _mesh_with(g.mesh, g.mats)
+		for c in cells:
+			var list: Array = cells[c]
+			if list.size() < 2:
+				continue
+			var mmr := MultiMesh.new()
+			mmr.transform_format = MultiMesh.TRANSFORM_3D
+			mmr.mesh = mesh
+			mmr.instance_count = list.size()
+			for i in list.size():
+				mmr.set_instance_transform(i, inv * (list[i] as MeshInstance3D).global_transform)
+			var mmi := MultiMeshInstance3D.new()
+			mmi.multimesh = mmr
+			mmi.material_override = g.override
+			mmi.cast_shadow = g.cast
+			if float(g.end) > 0.0:
+				mmi.visibility_range_end = float(g.end) + MM_CELL * 0.7
+				mmi.visibility_range_end_margin = mmi.visibility_range_end * 0.12
+				mmi.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF
+			holder.add_child(mmi)
+			for mi in list:
+				(mi as MeshInstance3D).visibility_range_begin = 1.0e9
+			nodes += 1
+			pieces += list.size()
+	return {"nodes": nodes, "pieces": pieces}
+
+func _mm_ok(mi: MeshInstance3D, village: Node3D, skip_under: Array) -> bool:
+	if mi.mesh == null or not mi.is_visible_in_tree() or mi.get_script() != null or mi.material_overlay != null:
+		return false
+	if mi.visibility_range_begin > 0.0 or mi.skeleton != NodePath("") and mi.skin != null:
+		return false
+	if mi.mesh is ArrayMesh and (mi.mesh as ArrayMesh).get_blend_shape_count() > 0:
+		return false
+	if not _no_instance_uniforms(mi):
+		return false
+	var p: Node = mi.get_parent()
+	while p and p != village:
+		if p is VillageBuilding or skip_under.has(p) or p.get_script() != null:
+			return false
+		p = p.get_parent()
+	return p == village
+
+## The mesh with these materials on its surfaces (Lookdev sets them as per-instance overrides). Shared per combination.
+static var _mesh_mats := {}
+static func _mesh_with(mesh: Mesh, mats: Array) -> Mesh:
+	var same := true
+	for si in mats.size():
+		if mesh.surface_get_material(si) != mats[si]:
+			same = false
+	if same:
+		return mesh
+	var key := "%d|%s" % [mesh.get_instance_id(), str(mats.map(func(m): return m.get_instance_id() if m else 0))]
+	if not _mesh_mats.has(key):
+		var cp: Mesh = mesh.duplicate()
+		for si in mats.size():
+			cp.surface_set_material(si, mats[si])
+		_mesh_mats[key] = cp
+	return _mesh_mats[key]
+
 # ------------------------------------------------------------------ walk-in building proxies (HLOD)
 ## Pieces are grouped by their height in the building (house / toon shaders read the object-space height for the dirt band,
 ## gradient and window view), so each proxy sits at that height and every vertex keeps its object-space y.
@@ -120,7 +234,7 @@ func _build_proxy(b: Node3D) -> Dictionary:
 	var site := {"b": b, "proxies": [], "sources": [], "detail": true, "fix": -1}
 	var fix: Node = b.get("fixtures_root")
 	var buckets := {}       # key -> {st, mat, cast, y}
-	var shadows := {}       # room -> SurfaceTool
+	var shadows := {}       # room -> accumulator
 	var inv := b.global_transform.affine_inverse()
 	for n in b.find_children("*", "MeshInstance3D", true, false):
 		var mi := n as MeshInstance3D
@@ -149,8 +263,8 @@ func _build_proxy(b: Node3D) -> Dictionary:
 			var pk := "%s|%.2f|%d" % [room, ylev, cast]
 			var key := "%s|%d|%d" % [pk, mat.get_instance_id() if mat else 0, fmt]
 			if not buckets.has(key):
-				buckets[key] = {"st": SurfaceTool.new(), "mat": mat, "cast": cast, "y": ylev, "pk": pk}
-			(buckets[key].st as SurfaceTool).append_from(mi.mesh, s, xf)
+				buckets[key] = {"acc": _acc_new(), "mat": mat, "cast": cast, "y": ylev, "pk": pk}
+			_acc_add(buckets[key].acc, mi.mesh, s, xf)
 		site.sources.append(mi)
 	if site.sources.is_empty():
 		return site
@@ -159,10 +273,14 @@ func _build_proxy(b: Node3D) -> Dictionary:
 		var e: Dictionary = buckets[key]
 		if not per.has(e.pk):
 			per[e.pk] = [ImporterMesh.new(), e.y, e.cast]
-		(per[e.pk][0] as ImporterMesh).add_surface(Mesh.PRIMITIVE_TRIANGLES, (e.st as SurfaceTool).commit_to_arrays(), [], {}, e.mat)
+		var c := _acc_commit(e.acc)
+		(per[e.pk][0] as ImporterMesh).add_surface(Mesh.PRIMITIVE_TRIANGLES, c[0], [], c[1], e.mat)
+		if (c[1] as Dictionary).is_empty():
+			per[e.pk].append(true)                          # generate LODs for this proxy
 	for pk in per:
 		var im: ImporterMesh = per[pk][0]
-		im.generate_lods(60.0, 25.0, [])
+		if (per[pk] as Array).size() > 3:
+			im.generate_lods(60.0, 25.0, [])
 		var pm := MeshInstance3D.new()
 		pm.name = "PerfProxy"
 		pm.mesh = im.get_mesh()
@@ -182,8 +300,8 @@ func _build_proxy(b: Node3D) -> Dictionary:
 
 static func _shadow_add(shadows: Dictionary, room: String, mesh: Mesh, s: int, xf: Transform3D) -> void:
 	if not shadows.has(room):
-		shadows[room] = SurfaceTool.new()
-	(shadows[room] as SurfaceTool).append_from(mesh, s, xf)
+		shadows[room] = _acc_new()
+	_acc_add(shadows[room], mesh, s, xf)
 
 static func _room_of(n: Node, b: Node) -> String:
 	var p: Node = n
@@ -193,14 +311,30 @@ static func _room_of(n: Node, b: Node) -> String:
 		p = p.get_parent()
 	return "_"
 
+# ------------------------------------------------------------------ merge accumulators
+## Merged surfaces get LODs generated on the merged mesh (ImporterMesh.generate_lods). Reusing each kit piece's imported LOD
+## lists was tried: Godot 4.5.1 RenderingServer.mesh_get_surface() hands GDScript a self-referencing "lods" array, so those
+## index lists cannot be read from script.
+static func _acc_new() -> Dictionary:
+	return {"st": SurfaceTool.new()}
+
+static func _acc_add(acc: Dictionary, mesh: Mesh, s: int, xf: Transform3D) -> void:
+	(acc.st as SurfaceTool).append_from(mesh, s, xf)
+
+## [arrays, lods Dictionary (always empty: callers generate LODs)]
+static func _acc_commit(acc: Dictionary) -> Array:
+	return [(acc.st as SurfaceTool).commit_to_arrays(), {}]
+
 ## One surface, positions + normals only, with LODs: the shape a sun shadow needs.
-static func _shadow_mesh(st: SurfaceTool) -> ArrayMesh:
-	var a: Array = st.commit_to_arrays()
+static func _shadow_mesh(acc: Dictionary) -> ArrayMesh:
+	var c := _acc_commit(acc)
+	var a: Array = c[0]
 	for i in [Mesh.ARRAY_TANGENT, Mesh.ARRAY_COLOR, Mesh.ARRAY_TEX_UV, Mesh.ARRAY_TEX_UV2, Mesh.ARRAY_CUSTOM0, Mesh.ARRAY_CUSTOM1, Mesh.ARRAY_CUSTOM2, Mesh.ARRAY_CUSTOM3, Mesh.ARRAY_BONES, Mesh.ARRAY_WEIGHTS]:
 		a[i] = null
 	var im := ImporterMesh.new()
-	im.add_surface(Mesh.PRIMITIVE_TRIANGLES, a)
-	im.generate_lods(60.0, 25.0, [])
+	im.add_surface(Mesh.PRIMITIVE_TRIANGLES, a, [], c[1])
+	if (c[1] as Dictionary).is_empty():
+		im.generate_lods(60.0, 25.0, [])
 	return im.get_mesh()
 
 ## Opaque, back-face culled, no vertex animation, no alpha cut-out: a default-material depth pass draws the same shadow.
@@ -230,6 +364,8 @@ func _shadow_twin(mi: MeshInstance3D) -> bool:
 	var mesh := mi.mesh
 	if mesh == null or mesh.get_surface_count() < 3 or mi.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_ON:
 		return false
+	if mi.visibility_range_begin > 0.0:
+		return false                                   # drawn by a PerfMultiMesh now
 	if mi.get_script() != null or mi.skeleton != NodePath("") and mi.skin != null:
 		return false
 	if mesh is ArrayMesh and (mesh as ArrayMesh).get_blend_shape_count() > 0:
@@ -240,10 +376,10 @@ func _shadow_twin(mi: MeshInstance3D) -> bool:
 		if mesh is ArrayMesh and (mesh as ArrayMesh).surface_get_primitive_type(s) != Mesh.PRIMITIVE_TRIANGLES:
 			return false
 	if not _twin_cache.has(mesh):
-		var st := SurfaceTool.new()
+		var acc := _acc_new()
 		for s in mesh.get_surface_count():
-			st.append_from(mesh, s, Transform3D.IDENTITY)
-		_twin_cache[mesh] = _shadow_mesh(st)
+			_acc_add(acc, mesh, s, Transform3D.IDENTITY)
+		_twin_cache[mesh] = _shadow_mesh(acc)
 	var tw := MeshInstance3D.new()
 	tw.name = "PerfShadowTwin"
 	tw.mesh = _twin_cache[mesh]
@@ -335,9 +471,8 @@ func _near_entrance(b, cp: Vector3) -> bool:
 		return true
 	if b.has_method("door_out_world") and cp.distance_to(b.door_out_world()) < FIXTURE_SHOW_R:
 		return true
-	var arches = b.get("_open_arches")
-	if arches is Array:
-		for a in arches:
-			if cp.distance_to((b as Node3D).global_transform * (a[0] as Vector3)) < FIXTURE_SHOW_R:
+	if b.has_method("entrances_world"):              # Interiors: door + open archways, world space (asked in their inbox)
+		for e in b.entrances_world():
+			if cp.distance_to(e as Vector3) < FIXTURE_SHOW_R:
 				return true
 	return false

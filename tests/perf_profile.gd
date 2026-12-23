@@ -48,6 +48,9 @@ func _run() -> void:
 	var split_views := _arg("split-views", "").split(",", false)     # only these views get the per-subtree breakdown
 	if OS.get_cmdline_user_args().has("--list"):
 		_list_cats()
+	var o2 := []
+	OS.execute("grep", ["-E", "VmRSS", "/proc/%d/status" % OS.get_process_id()], o2)
+	print("[perf] after world build: ", String(o2[0]).strip_edges() if o2.size() > 0 else "")
 	var wp = w.get_node_or_null("WorldPerf")
 	if wp:
 		print("[perf] WorldPerf active: ", wp.get("stats"))
@@ -110,7 +113,9 @@ func _run() -> void:
 				await process_frame
 		rows.append(row)
 	_write_md(tag, inv, rows)
-	print("[perf] done in %.1f s" % ((Time.get_ticks_msec() - t0) / 1000.0))
+	var out := []
+	OS.execute("grep", ["-E", "VmHWM", "/proc/%d/status" % OS.get_process_id()], out)
+	print("[perf] done in %.1f s, static mem %.0f MB, %s" % [(Time.get_ticks_msec() - t0) / 1000.0, OS.get_static_memory_usage() / 1048576.0, String(out[0]).strip_edges() if out.size() > 0 else ""])
 	quit()
 
 ## Sun shadow variants (World / Lookdev decide): the shadow pass is most of the primitives.
@@ -168,6 +173,8 @@ func _cat_of(n: Node, grass: Node) -> String:
 	while p and p != w:
 		if p == grass:
 			return "grass"
+		if p.name == "PerfMultiMesh":
+			return "props"
 		if p is WorldWater:
 			return "water"
 		if p is TerrainChunks:
