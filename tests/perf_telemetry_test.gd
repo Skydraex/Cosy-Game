@@ -48,13 +48,15 @@ func _run() -> void:
 	var areas := {}
 	var actions := {}
 	var bad_width := 0
+	var i_area: int = pt.COLUMNS.find("area")
+	var i_act: int = pt.COLUMNS.find("last_action")
 	for i in range(1, lines.size()):
 		var cols: PackedStringArray = lines[i].split(",")
 		if cols[0] == "sample" or cols[0] == "hitch":
 			if cols.size() != pt.COLUMNS.size(): bad_width += 1
 			if cols[0] == "sample": samples += 1
-			areas[cols[15]] = true
-			actions[cols[cols.size() - 1]] = true
+			areas[cols[i_area]] = true
+			actions[cols[i_act]] = true
 	check(samples >= 5, "%d sample rows in ~12 s" % samples)
 	check(bad_width == 0, "every row has %d fields (%d bad)" % [pt.COLUMNS.size(), bad_width])
 	check(areas.size() >= 2 and ("water" in areas or "lake" in areas), "area column changes with the player (%s)" % [areas.keys()])
