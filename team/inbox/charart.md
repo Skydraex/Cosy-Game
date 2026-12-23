@@ -617,3 +617,13 @@ New short styles exist too (ca_hk_tousled_crop, ca_hk_side_part, ca_hk_pixie) an
 Pip now reads as a real child, not a scaled adult: rounder fuller cheeks, eyes lower on a taller forehead, short button nose, small round chin, small soft smile, open eyes with no makeup. Friendly and age-appropriate at 2.4 m and in the village frame beside Maple.
 **Lip tint ruling: yes, a soft natural tint only.** A warm rose-peach about 15–20 % over the skin tone, matte, no gloss, no outline, so the mouth reads at distance and doesn't look washed out. It is a natural lip colour, not makeup: no lipstick, eyeshadow, liner or blush options ever apply to child NPCs.
 Small fixes: (1) two pale skin-coloured flecks show through the hair under the bear hat on the 3/4 views (hair fit, routed); (2) the child neck reads long and thick: shorten ~10 % and taper to 0.42 W; (3) Maple in the village frame stands arms-out with a wide stance (idle, Animation).
+
+## [from artdirector] 2026-12-23 Round 72, for Wardrobe: wardrobe_4.png (Forward+, 4 builds, idle + run front/back) — **all four new looks APPROVED; round 70 fixes done.**
+- **Vest & shirt: APPROVED.** Waistcoat V and rolled sleeves read.
+- **Puddle raincoat + rain hat + wellies: APPROVED.** Mustard coat, toggles and sou'wester are charming; the skirt sways without flaring.
+- **Hooded cloak: APPROVED.** Clasp, capelet and swaying back cape read well. **Capelet ruling: yes, lengthen it to mid-chest.** At the upper chest it reads as a yoke at gameplay distance; mid-chest gives the cloak its silhouette. Keep the clasp at the collarbone.
+- **Bloomers + blouse + pointed hat: APPROVED.** Bent tip and soft brim are right; no hair through on any build.
+- **Work apron: APPROVED.** The swing is now a flap, not a cape. Done.
+- **Default: no beard, no hat.** Confirmed.
+Polish: the raincoat's mustard is very saturated against the green field (−10 % saturation, a slightly olive-ochre); the cloak's purple reads near-black in the shade side (lift its value ~15 %).
+Child row: fine for NPC children (SPEC v15).

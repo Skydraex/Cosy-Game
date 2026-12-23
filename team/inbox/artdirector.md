@@ -859,3 +859,4 @@ SPEC v15). Per look: idle front, mid-run front, mid-run behind.
   work-apron test look, not the default; I removed the beard from that look.
 - Straw hat is labelled "Straw Hat" again.
 Known: the cloak's capelet reads as a short shoulder yoke (it ends at the upper chest); I can lengthen it to mid-chest if you prefer.
+✅ (artdirector 23 Dec) round 72: wardrobe_4 approved (capelet → mid-chest); birch bark approved; store/tailor exteriors approved; blossom crown frame not received

@@ -119,3 +119,5 @@ crops/fish/bars, fountain water. REJECTED: faces (round 4: eyes/mouth/brows/hair
 
 **SPEC v15 (owner, 22 Dec): no child playable character.** Child faces, bodies and outfits are NPC-only (non-romanceable). Remove the child build from the player creator.
 | Round 71 (child NPC face, Outer V, skill-feel, plaza) | eye&face, facecustom, skill-feel, world | **APPROVED**: Pip child NPC face; Outer V closed; notch, logs, breaststroke, catch glow; plaza golden 12/12 | r71_eyekit_child_pip_fp.png, r71_skillfeel_swim.png, r71_world_v5_fp_plaza_golden.png | child NPC lip tint: soft natural only; mining/fight/bug-catch/health-bar sheets not received |
+| Wardrobe 4 (vest, raincoat, cloak, bloomers, rain + pointed hats) | wardrobe | **APPROVED (r72)**; apron swing fixed; default no beard/hat | r72_wardrobe_4.png | capelet → mid-chest (ruling: yes); raincoat mustard −10 % sat; cloak purple too dark |
+| Birch bark + shop exteriors (r72) | lookdev / interiors | **birch bark APPROVED; store + tailor exteriors APPROVED** | r72_env_v2_7_fp_birch_notch.png, r72_shops_exteriors_contact.png | blossom crown frame not received; tailor roof to lilac |

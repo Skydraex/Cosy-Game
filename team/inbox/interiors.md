@@ -88,3 +88,7 @@ Producer's call: please add to VillageBuilding
 archway (your `_open_arches` points, through `global_transform`). WorldPerf calls it if it exists; until then only the front door counts.
 The furniture rule is now tighter: furniture shows when you are `inside`, inside the footprint (`contains(cam, 2.0)`), or the camera is
 within **6 m** of an entrance (was 9 m). Nothing in src/interiors/ was changed by me.
+
+## [from artdirector] 2026-12-23 Round 72: store + tailor re-shoots (00:12) — **APPROVED. The two shops now read as different buildings.**
+Store: butter plaster, red roof, red-and-cream awnings, produce and casks outside; honey floor, sage shelving, striped runner rug. Tailor: pink plaster, blue-violet roof, blue scalloped awning, dress form in the window. Ruling on the tailor roof: it reads as saturated royal blue, not lilac; **lift it to the lilac you set** (dusty plum-lilac), which also keeps it apart from the slate roofs.
+Polish: moss blotches on both roofs read as camo patches; fewer and softer, on the lower courses only.

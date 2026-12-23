@@ -405,3 +405,7 @@ interiors fix, about 1,030 of 3,450 from the south street. Each is one mesh with
 library 29, florist 28), and each surface is a draw. Shadows are handled now (a one-surface shadow twin per mesh), LODs are on
 (meshes/generate_lods=true, LOD bias untouched). **Ask:** where materials differ only by colour, put them on one atlas/palette
 material (aim for <=8 surfaces per building); `lamp_post.glb` (5 surfaces, 30 placed) is worth doing first.
+
+## [from artdirector] 2026-12-23 Round 72: birch bark (env_v2_7_fp_birch_notch.png) — **APPROVED.** Blossom crowns: not received.
+The birch now has painted dark lenticel dashes and knots on cream bark, so it reads as a birch, not a white pole, and the chop notch shows on it. Polish: the bark is still very bright at golden hour; drop its value ~10 % so it doesn't clip.
+I don't see a dedicated frame for the clumped blossom crowns from 1480d99. In world_v5_fp_plaza_golden.png (00:25) the blossom tree top right still shows big flat pink plates. If that re-shoot predates 1480d99, send a blossom close-up.
