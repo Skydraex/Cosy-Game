@@ -29,8 +29,11 @@ Cross-file references use `preload` consts (`_CD`, `_CT`, …), never class_name
 | Hunting | Moonhare | Silverfleece 1–2 | — | **PENDING** (disabled): data, slots, compass, near-miss hook only |
 
 ## Population + pacing (SPEC v19.1) — `ContentDefs.MAPS` / `TUNING`
-- Live per family scales with players (`ContentDefs.target_live`): map 1 = 1 solo, 2 for small groups, 3 from 10 players, +1 per 15 more,
-  cap 8. Unused slots are dormant; a harvested slot's own timer is its replacement.
+- Live per family (`ContentDefs.target_live`, SPEC v31): map 1 = always 3, +1 per 15 players past 10 (100 players -> 9).
+  Unused slots are dormant; a harvested slot's own timer is its replacement.
+- Tonic assist (v31: a focused 15-min tonic must give >= 2 finds): while a tonic runs with < 2 finds, no find for 180 s and no rare of
+  that family within 140 m, the client asks the host, which places one 90-140 m ahead of the player (60 deg cone, >= 80 m from
+  everyone, 60 m family spacing), up to target + 6 live.
 - After the 60 s harvest window, a replacement appears after 150–300 s at a curated spot that is ≥ 120 m from other live rares of the
   family (70 m for shoals), ≥ 80 m from every player, and not one of the family's last 4 spots. If nothing fits for 240 s the
   recent-spot rule drops; after 480 s player clearance shrinks to 50 m (never less). A family never sits at zero (floor rule:
@@ -40,7 +43,7 @@ Cross-file references use `preload` consts (`_CD`, `_CT`, …), never class_name
 - Telemetry: `perf_logs/rare_finds_<stamp>.csv` (`unix_time,player,family,secs_since_last_find,active_gather_s,tonic,source`).
 
 ## Tonics (stove, Cooking 3; greater: Cooking 6)
-Woodsense, Oreseeker, Angler's Brew, Buzzseeker (Hunter's Draught pending): 12 min, 50 m. Greater: 20 min, 75 m.
+Woodsense, Oreseeker, Angler's Brew, Buzzseeker (Hunter's Draught pending): 15 min, 110 m. Greater: 20 min, 140 m.
 
 ## Loot (SPEC v21)
 Every contributor / grace-window taker rolls their own. In a party, the lowest peer id among the party's contributors rolls once and
