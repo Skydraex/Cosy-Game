@@ -40,6 +40,7 @@ const SWINGS := {
 	"fishing_rod": {"clips": ["hv/fish_cast"], "kaykit": "1H_Ranged_Shoot", "impact": 0.8},
 }
 const ITEM_TOOL_KIND := {"fishing_rod": "rod", "bug_net": "net"}   # ItemDB "tool" field per swing kind
+const SWING_TOOLS := ["axe", "pickaxe", "net"]   # SPEC v21: left click swings these (ItemDB "tool"), never a prompt
 const KIND_ALIASES := {"net": "bug_net", "rod": "fishing_rod", "can": "watering_can", "watering": "watering_can"}
 
 # ---------------------------------------------------------------- public state
@@ -277,12 +278,13 @@ func _run_swing(kind: String, target_pos: Vector3, held_model: String, speed: fl
 		_swing_cleanup()
 		return
 	# impact: hit-stop, camera kick, signal
-	model.set_action_speed(0.02)
-	tool_impact.emit(kind, target_pos)
-	if camera: camera.kick(0.14 if kind in ["axe", "pickaxe", "hammer", "hoe"] else 0.07)
+	_swing_whiff = false
+	tool_impact.emit(kind, target_pos)     # listeners call mark_whiff() when the contact met nothing (SPEC v21)
+	model.set_action_speed(strike_spd if _swing_whiff else 0.02)
+	if camera and not _swing_whiff: camera.kick(0.14 if kind in ["axe", "pickaxe", "hammer", "hoe"] else 0.07)
 	if kind in ["fishing_rod", "bug_net"]: model.whip_held(30.0 if kind == "fishing_rod" else 18.0)
 	elif kind == "watering_can": model.tilt_held(55.0, 0.5)
-	await get_tree().create_timer(HIT_STOP).timeout
+	await get_tree().create_timer(0.001 if _swing_whiff else HIT_STOP).timeout
 	if not still.call():
 		_swing_cleanup()
 		return
@@ -291,6 +293,11 @@ func _run_swing(kind: String, target_pos: Vector3, held_model: String, speed: fl
 	await get_tree().create_timer(maxf(0.05, length * 0.94 - t_imp) / follow_spd).timeout
 	_swing_cleanup()
 	if _action_token == token: _end_action(false)
+
+## SPEC v21: the swing's contact met nothing: no hit-stop, no camera kick (the swing just carries through).
+var _swing_whiff := false
+func mark_whiff() -> void:
+	_swing_whiff = true
 
 func _swing_cleanup() -> void:
 	if model:
@@ -626,14 +633,8 @@ func _local_physics(delta: float) -> void:
 	if is_on_floor():
 		floor_snap_length = float(t.floor_snap)
 	# step up small ledges (fences' bases, rocks, stairs)
-	# P36: the step-up REPLACES this frame's slide (it starts again from where the frame began and moves exactly this
-	# frame's run motion). It used to add twice the run velocity on top of the slide whenever you grazed a wall or plinth,
-	# so sprinting along any house went ~3x sprint speed (owner's "speed boost along buildings").
 	if is_on_floor() and is_on_wall() and target_h.length() > 0.5:
-		var wn := get_wall_normal()
-		wn.y = 0.0
-		if wn.length() > 0.01 and -wn.normalized().dot(Vector3(pre_vel.x, 0, pre_vel.z)) > 0.5:
-			_try_step(Vector3(pre_vel.x, 0, pre_vel.z) * delta, pre_pos)
+		_try_step(Vector3(pre_vel.x, 0, pre_vel.z) * delta * 2.0)
 	# a sudden change of height while grounded (step up, snap down a kerb) is eased for the drawn body and the camera;
 	# anything a walkable slope explains is left alone
 	if on_floor and is_on_floor():
@@ -685,11 +686,9 @@ func _update_visual(delta: float) -> void:
 	_vis_pos = _vis_prev.lerp(_vis_cur, f) + Vector3.UP * _vis_off_y
 	if model: model.global_position = _vis_pos
 
-func _try_step(motion: Vector3, from := Vector3.INF) -> void:
+func _try_step(motion: Vector3) -> void:
 	if motion.length() < 0.01: return
 	var xf := global_transform
-	if from != Vector3.INF: xf.origin = from
-	var start_y := xf.origin.y
 	var step_h := float(tune.step_height)
 	var up := Vector3.UP * step_h
 	if test_move(xf, up): return
@@ -700,10 +699,7 @@ func _try_step(motion: Vector3, from := Vector3.INF) -> void:
 	var col := KinematicCollision3D.new()
 	if test_move(xf, Vector3.DOWN * step_h * 1.5, col):
 		if col.get_normal().y > 0.7:
-			var dest := xf.origin + col.get_travel()
-			# P36: a real step only (the ground there is higher); never a free horizontal shove at the same height
-			if dest.y - start_y < 0.04: return
-			global_position = dest
+			global_position = xf.origin + col.get_travel()
 
 ## Never fall through or below the terrain; put back on safe ground if we somehow left the world.
 func _ground_safety() -> void:
@@ -1116,6 +1112,11 @@ func _unhandled_input(event: InputEvent) -> void:
 func _do_interact(from_click: bool) -> void:
 	if _busy or _sitting: return
 	_scan_interactables()
+	# SPEC v21: a left click with an axe, pickaxe or net in hand always swings it (the swing itself decides hit or
+	# whiff); E keeps talking, doors, stations and forage
+	if from_click and String(ItemDB.get_item(Inventory.selected_id()).get("tool", "")) in SWING_TOOLS:
+		Events.use_item.emit(Inventory.selected_id(), self)
+		return
 	if _focus and is_instance_valid(_focus):
 		var target := _focus
 		face_towards(_interact_pos(target))

@@ -38,7 +38,10 @@ func setup(id: String, k: String, d: Dictionary, mgr: Node) -> void:
 	name = id
 
 func _ready() -> void:
-	add_to_group("interactable")
+	# SPEC v21: trees and rocks are not "Press E" interactables any more; they are struck by left-click tool swings
+	# (gather_swing.gd). Forage keeps its simple pick (E or left click).
+	if String(def.get("tool", "")) == "":
+		add_to_group("interactable")
 	add_to_group("resource_node")
 	_build_visual()
 	var gr: Dictionary = GameState.world.get("node_grace", {})
@@ -176,6 +179,10 @@ func _on_tool_impact(player, token: int) -> void:
 	_on_hit_fx(player, true)
 	if manager:
 		manager.send_hit(node_id, hit_damage())
+
+## SPEC v21: a left-click swing's contact arc met this node (gather_swing.gd). Same outcome as a landed swing.
+func tool_hit(player) -> void:
+	_on_tool_impact(player, _swing_token)
 
 ## v14: the player holds a tool of the right kind, just not a good enough one (or lacks the skill level).
 func can_weak_swing() -> bool:

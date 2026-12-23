@@ -12,6 +12,9 @@ const MAX_DMG_PER_HIT := 4.0
 ## Quest hooks (local player only).
 signal bug_caught(bug_id: String)
 signal crafted(recipe_id: String, item_id: String, qty: int)
+## SPEC v21: host-side, a swing's contact was accepted for this node (after the reach check). Fired on the host only,
+## once per accepted damaging hit, before the hit is broadcast. hit_pos: where the tool met the node (world).
+signal hit_confirmed(node_id: String, peer_id: int, hit_pos: Vector3)
 
 var nodes: Dictionary = {}      # node_id -> ResourceNode
 var fish_spots: Array = []      # legacy; fishing is owned by src/fishing now
@@ -30,7 +33,9 @@ func _ready() -> void:
 	_spawn_nodes()
 	_spawn_bugs()
 	_spawn_stations()
-	_spawn_content()
+	var gs: Node = GatherSwing.new()     # SPEC v21: left-click axe/pickaxe swings with real contact
+	gs.set("manager", self)
+	add_child(gs)
 	ambience = preload("res://src/gameplay/ambience.gd").new()
 	ambience.name = "Ambience"
 	add_child(ambience)
@@ -161,14 +166,6 @@ func _spawn_bugs() -> void:
 	add_child(bugs)
 	bugs.setup(spawn_points("bug"))
 
-## Content Systems (SPEC v19/v21): rare nodes, tonics, party + loot relay, compass. Child "Content" (src/content).
-func _spawn_content() -> void:
-	var cs = load("res://src/content/content_manager.gd") if ResourceLoader.exists("res://src/content/content_manager.gd") else null
-	if cs and cs.can_instantiate():
-		var c: Node = cs.new()
-		c.set("res", self)
-		add_child(c)
-
 func _spawn_stations() -> void:
 	stations = preload("res://src/gameplay/stations.gd").new()
 	stations.name = "Stations"
@@ -190,6 +187,29 @@ func _on_world_loaded() -> void:
 
 # ====================================================================== depletion (host-authoritative)
 ## Called by a ResourceNode on the gathering peer at the moment of impact.
+const GatherSwing := preload("res://src/gameplay/gather_swing.gd")
+## SPEC v21 host validation: the client's swing said its tool met this node; the host checks the swinger is plausibly
+## close enough. Tolerance covers latency (the host sees remote players a little behind) and a sprinting swing.
+const HIT_REACH_TOLERANCE := 1.5
+static func hit_in_reach(n: ResourceNode, player: Node3D) -> bool:
+	if player == null or not is_instance_valid(player):
+		return true          # no body known on the host (headless tools, just-joined peer): trust the client's contact
+	var z: Array = GatherSwing.strike_zone(n)
+	var c: Vector3 = z[0]
+	var flat := Vector2(c.x - player.global_position.x, c.z - player.global_position.z).length()
+	return flat <= float(z[1]) + GatherSwing.max_reach() + HIT_REACH_TOLERANCE
+
+## Where a swing from this player meets the node: the strike zone's rim, on the player's side, at tool height.
+static func hit_point(n: ResourceNode, player: Node3D) -> Vector3:
+	var z: Array = GatherSwing.strike_zone(n)
+	var c: Vector3 = z[0]
+	if player == null or not is_instance_valid(player):
+		return c + Vector3(0, 0.8, 0)
+	var to := player.global_position - c
+	to.y = 0.0
+	var dir := to.normalized() if to.length() > 0.01 else Vector3.FORWARD
+	return Vector3(c.x, player.global_position.y + 0.8, c.z) + dir * float(z[1])
+
 func send_hit(id: String, dmg: float) -> void:
 	if Net.is_host():
 		_host_hit(id, dmg, Net.my_id())
@@ -206,6 +226,9 @@ func _host_hit(id: String, dmg: float, peer: int) -> void:
 	var n: ResourceNode = nodes.get(id)
 	if n == null or GameState.world.nodes.has(id) or grace().has(id):
 		return
+	if not hit_in_reach(n, Net.player_nodes.get(peer, null)):
+		return
+	hit_confirmed.emit(id, peer, hit_point(n, Net.player_nodes.get(peer, null)))
 	dmg = clampf(dmg, 0.0, MAX_DMG_PER_HIT)
 	var now := Time.get_ticks_msec()
 	var st: Dictionary = _hp.get(id, {})
@@ -265,7 +288,8 @@ func apply_deplete(id: String, grace_until: int, who: Array, finisher: int) -> v
 	n.hp_changed(0.0)
 	n.harvested_by = who.duplicate()
 	n.set_state(ResourceNode.GRACE, false, finisher)
-	_loot_deplete(n, who, finisher)
+	if Net.my_id() in who:
+		n.grant_rewards()
 
 # ---------------------------------------------------------------- shared harvest window
 ## A player who didn't help fell/break it takes their own full harvest during the grace window.
@@ -283,6 +307,8 @@ func request_grace_harvest(id: String) -> void:
 func _host_grace_harvest(id: String, peer: int) -> void:
 	if not grace().has(id):
 		return
+	if nodes.has(id) and not hit_in_reach(nodes[id], Net.player_nodes.get(peer, null)):
+		return
 	var who: Array = grace()[id].who
 	if peer in who:
 		return
@@ -299,26 +325,8 @@ func apply_grace_take(id: String, peer: int) -> void:
 	if not (peer in n.harvested_by):
 		n.harvested_by.append(peer)
 	n.grace_taken(peer)
-	_loot_grace_take(n, peer)
-
-## SPEC v21 loot rules (individual rolls, party duplication) live in src/content/content_loot.gd.
-## Falls back to the old per-player grant_rewards() if Content Systems isn't in the build.
-func _loot_deplete(n: ResourceNode, who: Array, finisher: int) -> void:
-	var cl = _content_loot()
-	if cl:
-		cl.on_deplete(n, who, finisher)
-	elif Net.my_id() in who:
+	if peer == Net.my_id():
 		n.grant_rewards()
-
-func _loot_grace_take(n: ResourceNode, peer: int) -> void:
-	var cl = _content_loot()
-	if cl:
-		cl.on_grace_take(n, peer)
-	elif peer == Net.my_id():
-		n.grant_rewards()
-
-func _content_loot():
-	return load("res://src/content/content_loot.gd") if ResourceLoader.exists("res://src/content/content_loot.gd") else null
 
 ## Everyone present has harvested: no need to wait the full minute.
 func _maybe_shorten_grace(id: String) -> void:

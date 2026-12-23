@@ -90,7 +90,22 @@ READY → (hp 0) **GRACE** → **GONE** → READY.
 - **Respawn** (game minutes): birch 1440, oak 1800, maple 2160, elder 2880, starwood 4320; stone/copper/iron/gold 1440, crystal 2160,
   starstone 2880; forage next 6am (moonpetal 2 days). Host checks every `respawn_check_minutes`; a node only regrows (elastic grow-in)
   when no player is within its radius + `respawn_clearance` (1.2 m).
-- Only spawned gatherables are `interactable`; World's scenery trees have no prompt. Gatherable trees/rocks within 16 m of you show a faint golden glint.
+- Only spawned forage patches are `interactable` (E or left click picks). Trees and rocks have NO prompt since SPEC v21 (see below);
+  World's scenery trees have no prompt either. Gatherable trees/rocks within 16 m of you show a faint golden glint.
+
+## Left-click tool use with real hits (SPEC v21) — `gather_swing.gd` (node "GatherSwing" under Resources, no class_name)
+- Left click with an axe, pickaxe or net selected ALWAYS swings (player.gd `_do_interact(true)` emits `Events.use_item`, skipping any
+  prompt focus); holding the button keeps swinging. E stays for talking, doors, stations, forage. Rods belong to Fishing (SPEC v23).
+- On the clip's contact frame (`Player.tool_impact`) the tool's arc (`TUNING[kind].reach/arc/slack`) is tested against each node's
+  real footprint (`strike_zone`: trunk/rock radius; felled logs / broken rocks in their harvest window are struck at their remains).
+  Hit: `ResourceNode.tool_hit(player)` (same outcome as before: damage, weak-tool hint, or your grace share). Miss: a soft whoosh,
+  `Player.mark_whiff()` (no hit-stop, no camera kick), no VFX, no damage, no bar. Nets: `BugSpawner.in_sweep` (55 deg half-angle,
+  ground to 2.6 m) must contain the bug on the contact frame.
+- Aim assist: a node within `assist_cone_deg` (34 deg) and reach + 0.9 m makes the body turn toward it over the wind-up with the
+  normal smoothed, rate-limited turn (never a snap, never long range). Contact uses where the body really faces at impact.
+- Co-op: the client's contact decides the swing; the host checks the swinger is within footprint + max reach + 1.5 m (latency
+  tolerance, `HIT_REACH_TOLERANCE`) in `_host_hit` / `_host_grace_harvest`, then emits `hit_confirmed(node_id, peer_id, hit_pos)`
+  (host only, once per accepted damaging hit).
 
 ## Gathering feel (DESIGN v14) — numbers in `node_defs.gd` `TUNING`
 - **Health bar** (`node_health_bar.gd`): appears over the node on a hit, the removed chunk flashes white then drains, tick marks show

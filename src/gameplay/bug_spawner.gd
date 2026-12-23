@@ -159,6 +159,40 @@ func _scare_check(me: Node3D) -> void:
 		if b.global_position.distance_to(me.global_position) < radius:
 			b.startle(me.global_position)
 
+## SPEC v21: the net's sweep at the contact frame: in reach, in front (the sweep covers about 55 degrees each side),
+## from the ground up to about 2.6 m. Pure geometry: headless-testable.
+const SWEEP_HALF_DEG := 55.0
+static func in_sweep(pos: Vector3, fwd: Vector3, bug_pos: Vector3, reach: float) -> bool:
+	var d := bug_pos - pos
+	var flat := Vector3(d.x, 0, d.z)
+	if flat.length() > reach or d.y > 2.6 or d.y < -0.6:
+		return false
+	if flat.length() < 0.35:
+		return true
+	return fwd.dot(flat.normalized()) >= cos(deg_to_rad(SWEEP_HALF_DEG))
+
+static func _fwd(player: Node3D) -> Vector3:
+	var f: Vector3 = player.get_forward() if player.has_method("get_forward") else -player.global_transform.basis.z
+	f.y = 0.0
+	return f.normalized() if f.length() > 0.01 else Vector3(0, 0, -1)
+
+## A bug worth turning toward during the wind-up: within 34 degrees of where you face and within reach + 0.8 m.
+func assist_bug(player: Node3D, reach: float) -> BugCritter:
+	var fwd := _fwd(player)
+	var best: BugCritter = null
+	var bd := INF
+	for b in active_bugs():
+		var d: Vector3 = b.global_position - player.global_position
+		var flat := Vector3(d.x, 0, d.z)
+		if flat.length() > reach + 0.8 or flat.length() < 0.05:
+			continue
+		if fwd.dot(flat.normalized()) < cos(deg_to_rad(34.0)):
+			continue
+		if flat.length() < bd:
+			bd = flat.length()
+			best = b
+	return best
+
 func nearest_bug(pos: Vector3, max_dist: float) -> BugCritter:
 	var best: BugCritter = null
 	var bd := max_dist
@@ -188,7 +222,7 @@ func swing(player: Node3D, target: BugCritter = null) -> void:
 	var tier: int = int(net.get("tier", 1))
 	var reach := REACH + (tier - 1) * 0.3
 	if target == null:
-		target = nearest_bug(player.global_position, reach + 1.5)
+		target = assist_bug(player, reach)        # SPEC v21: only a bug in a narrow cone in front, in reach
 	if target and player.has_method("face_towards"):
 		player.face_towards(target.global_position)
 	var sneaking := player_speed < 2.6
@@ -199,7 +233,7 @@ func swing(player: Node3D, target: BugCritter = null) -> void:
 		get_tree().create_timer(0.15).timeout.connect(func() -> void:
 			if is_instance_valid(target): target.startle(player.global_position))
 	Sfx.play("net", player.global_position)
-	var aim: Vector3 = target.global_position if target else player.global_position - player.global_transform.basis.z * 2.0
+	var aim := Vector3.INF     # SPEC v21: the body turns toward an assisted bug with its normal smoothed turn, no snap
 	if player.has_method("play_tool_swing") and player.has_signal("tool_impact"):
 		# resolve exactly on the swing's impact frame
 		var nargs := 0
@@ -222,14 +256,19 @@ func swing(player: Node3D, target: BugCritter = null) -> void:
 func _resolve(player: Node3D, target, reach: float) -> void:
 	if not is_instance_valid(player):
 		return
-	var front := player.global_position + Vector3(0, 1.0, 0)
-	if not is_instance_valid(target) or target.is_caught():
-		target = nearest_bug(front, reach)
+	var fwd := _fwd(player)
+	if not is_instance_valid(target) or target.is_caught() or not in_sweep(player.global_position, fwd, target.global_position, reach):
+		target = null
+		for b in active_bugs():       # any bug the sweep actually contains at the contact frame
+			if in_sweep(player.global_position, fwd, b.global_position, reach):
+				target = b
+				break
 	if not is_instance_valid(target):
+		Sfx.play("swoosh", player.global_position + Vector3(0, 1.0, 0), -8.0, 1.1)     # a clean whiff
+		if player.has_method("mark_whiff"):
+			player.mark_whiff()
 		return
-	var d: Vector3 = target.global_position - player.global_position
-	var flat := Vector2(d.x, d.z).length()
-	if flat > reach or d.y > 3.0:
+	if not in_sweep(player.global_position, fwd, target.global_position, reach):
 		GameplayFx.burst(target.global_position, "leaves", Color(1, 1, 1, 0.5), 3, 0.3)
 		return
 	var sp: String = target.species

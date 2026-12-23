@@ -124,6 +124,7 @@ func _run() -> void:
 	ok(copper.state == ResourceNode.READY and copper.visual.visible and copper.hp_frac == 1.0 and copper._crack_mat == null, "regrown clean")
 	mgr.apply_respawn("tree_birch_0")
 	ok(birch.visual.visible and birch._notch == null and birch.hp_frac == 1.0, "tree regrown without a notch")
+	await _gather_v21(mgr)
 	await _fishing()
 	print("[skillfeel-test] %d checks, %d failed" % [checks, fails])
 	get_tree().quit(1 if fails > 0 else 0)
@@ -135,6 +136,8 @@ class MockPlayer extends Node3D:
 	func play_action(anim: String, _dur: float = -1.0, _held: String = "", _lock := true) -> void: actions.append(anim)
 	func get_forward() -> Vector3: return Vector3(0, 0, -1)
 	func is_busy() -> bool: return false
+	var whiffed := false
+	func mark_whiff() -> void: whiffed = true
 
 ## Runs a showcase's timeline by hand (dt steps) until it ends or `until` seconds have passed.
 func _spin(sc: Node, until := 30.0, dt := 0.05) -> float:
@@ -271,3 +274,80 @@ func _fishing() -> void:
 	sim.fish_x = 0.95
 	sim.overlap = false
 	ok(sim.tension() > calm + 0.3 and calm < 0.45, "line strain is low in the zone, high outside it")
+
+## SPEC v21: left-click swings land only where the tool really meets the node (tree, rock, net); gentle aim assist;
+## host reach check and hit_confirmed.
+func _gather_v21(mgr: Node) -> void:
+	const GatherSwing := preload("res://src/gameplay/gather_swing.gd")
+	print("[skillfeel-test] v21 contact: facing / 90 degrees away / out of reach")
+	var pick := func(kind: String) -> ResourceNode:
+		for n in mgr.nodes.values():
+			var used: bool = GameState.world.nodes.has(n.node_id) or mgr.grace().has(n.node_id) or mgr._hp.has(n.node_id)
+			if String(n.def.get("tool", "")) == kind and n.state == ResourceNode.READY and int(n.def.get("tier", 1)) == 1 and n.hp_frac == 1.0 and not used:
+				return n
+		return null
+	var tree: ResourceNode = pick.call("axe")
+	var rock: ResourceNode = pick.call("pickaxe")
+	ok(tree != null and rock != null, "a fresh tier-1 tree and rock to swing at")
+	if tree == null or rock == null:
+		return
+	ok(not tree.is_in_group("interactable") and not rock.is_in_group("interactable"), "trees and rocks have no Press E prompt")
+	var forage: ResourceNode = null
+	for n in mgr.nodes.values():
+		if String(n.def.get("tool", "")) == "":
+			forage = n
+			break
+	ok(forage == null or forage.is_in_group("interactable"), "forage keeps its simple pick (E)")
+	ok(mgr.get_node_or_null("GatherSwing") != null, "GatherSwing lives under Resources")
+	for pair in [[tree, "axe"], [rock, "pickaxe"]]:
+		var n: ResourceNode = pair[0]
+		var kind: String = pair[1]
+		var z: Array = GatherSwing.strike_zone(n)
+		var c: Vector3 = z[0]
+		var r: float = z[1]
+		var side := Vector3(1, 0, 0)
+		var pos := Vector3(c.x, n.global_position.y, c.z) + side * (r + 0.6)
+		var face := -side
+		ok(GatherSwing.contact_node(pos, face, kind, [n]) == n, "%s: facing it in reach hits" % kind)
+		ok(GatherSwing.contact_node(pos, face.rotated(Vector3.UP, PI * 0.5), kind, [n]) == null, "%s: facing 90 degrees away misses" % kind)
+		ok(GatherSwing.contact_node(pos, face.rotated(Vector3.UP, -PI * 0.5), kind, [n]) == null, "%s: facing 90 degrees the other way misses" % kind)
+		var far := Vector3(c.x, n.global_position.y, c.z) + side * (r + 3.0)
+		ok(GatherSwing.contact_node(far, face, kind, [n]) == null, "%s: out of reach misses" % kind)
+		ok(GatherSwing.contact_node(pos, face, "pickaxe" if kind == "axe" else "axe", [n]) == null, "%s: the wrong tool never lands" % kind)
+		ok(GatherSwing.assist_target(pos, face.rotated(Vector3.UP, deg_to_rad(25.0)), kind, [n]) == n, "%s: aim assist inside its cone" % kind)
+		ok(GatherSwing.assist_target(pos, face.rotated(Vector3.UP, deg_to_rad(50.0)), kind, [n]) == null, "%s: no assist outside the cone" % kind)
+		ok(GatherSwing.assist_target(Vector3(c.x, 0, c.z) + side * (r + 3.5), face, kind, [n]) == null, "%s: no long-range assist" % kind)
+		# a whiff: soft whoosh, no damage, no bar, and the swing loses its hit-stop / camera kick
+		var mp := MockPlayer.new()
+		mgr.add_child(mp)
+		mp.global_position = pos
+		mp.look_at(pos + face.rotated(Vector3.UP, PI * 0.5), Vector3.UP)
+		var gs: Node = mgr.get_node("GatherSwing")
+		gs._contact(mp, kind, [n])
+		ok(mp.whiffed and n.hp_frac == 1.0 and not n.has_meta("health_bar"), "%s: a whiff does nothing to the node" % kind)
+		# host reach check: a far-away swinger's hit is refused, a close one is accepted and confirmed
+		var heard: Array = []
+		var cb := func(id: String, peer: int, at: Vector3) -> void: heard.append([id, peer, at])
+		mgr.hit_confirmed.connect(cb)
+		mp.global_position = far + side * 6.0
+		Net.register_player_node(9, mp)
+		mgr._host_hit(n.node_id, 1.0, 9)
+		ok(n.hp_frac == 1.0 and heard.is_empty(), "%s: host refuses a hit from out of reach" % kind)
+		mp.global_position = pos
+		mgr._host_hit(n.node_id, 1.0, 9)
+		ok(n.hp_frac < 1.0 and heard.size() == 1 and heard[0][0] == n.node_id and heard[0][1] == 9, "%s: host accepts a hit in reach and confirms it (%s frac %.2f heard %d)" % [kind, n.node_id, n.hp_frac, heard.size()])
+		if heard.size() == 1:
+			var at: Vector3 = heard[0][2]
+			ok(Vector2(at.x - c.x, at.z - c.z).length() <= r + 0.01 and (at - c).dot(side) > 0.0, "%s: hit point is on the swinger's side" % kind)
+		mgr.hit_confirmed.disconnect(cb)
+		Net.unregister_player_node(9)
+		mp.queue_free()
+	# ---------------------------------------------------------- net sweep
+	var Bugs := preload("res://src/gameplay/bug_spawner.gd")
+	var o := Vector3(3, 0, 4)
+	var f := Vector3(0, 0, -1)
+	var bug := o + f * 1.2 + Vector3(0, 0.9, 0)
+	ok(Bugs.in_sweep(o, f, bug, 1.6), "net: facing the bug in reach catches")
+	ok(not Bugs.in_sweep(o, f.rotated(Vector3.UP, PI * 0.5), bug, 1.6), "net: facing 90 degrees away misses")
+	ok(not Bugs.in_sweep(o, f, o + f * 4.0 + Vector3(0, 0.9, 0), 1.6), "net: out of reach misses")
+	ok(not Bugs.in_sweep(o, f, o + f * 1.0 + Vector3(0, 3.5, 0), 1.6), "net: a bug high overhead misses")

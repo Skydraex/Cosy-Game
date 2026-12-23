@@ -28,6 +28,11 @@ Owner's words: no "bonking" trees, no catch cards, a health bar on what you hit,
 | **Bug net** | Wind-up, lunge, net claps down; small leaf puff. | New species: character lifts the net and looks at the catch for a beat, caption only. | Card for every bug. |
 | **Foraging** | Plant bends toward the hand, snaps, springs back shorter; petals or spores puff. | – | Instant vanish. |
 
+**Tool use (SPEC v21).** Left click always swings the axe, pickaxe or net in hand; there is no "Press E" on trees, rocks or bugs.
+A swing counts only if the tool's arc meets the node (or the net's sweep holds the bug) on the contact frame. A miss is a clean
+whoosh with no hit pause, no camera kick, no chips and no bar. Aim assist is a gentle turn over the wind-up toward a node inside
+34 degrees and in reach; it never snaps and never reaches far. Forage keeps a simple pick (E or left click, no bar).
+
 ## Rules for every skill clip
 Anticipation ≥ 30% of the clip, strike ≤ 0.16 s, contact on the `impact` frame of the sidecar, follow-through and a
 settle that ends in the idle pose. Feet stay planted from wind-up to settle (no hops, no pogo). Tool sits in

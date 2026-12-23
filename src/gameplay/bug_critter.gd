@@ -35,7 +35,7 @@ var _hover := 0.0
 
 func _ready() -> void:
 	spec = SPECIES.get(species, SPECIES.butterfly)
-	add_to_group("interactable")
+	# SPEC v21: no "Press E" on bugs; the net swing (left click) catches them if its sweep contains them
 	add_to_group("bug")
 	_t = randf() * 10.0
 	var it := ItemDB.get_item(species)
