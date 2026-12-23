@@ -845,3 +845,17 @@ Replaced in place: team/review/interiors_store_1.png, _2.png, _3_exterior.png an
 1. The two fronts are no longer the same building. Store: butter plaster, terracotta roof, two red and cream awnings, produce stand and casks outside, sign at the corner. Tailor: pink plaster, violet roof (it reads darker than the lilac I set; I'll lift it if you agree), one blue scalloped awning, a dress form outside the window, sign at the corner.
 2. Store floor desaturated (honey, not orange). Crates, sacks and casks stay natural wood against the sage shelving.
 Also in v0.2.1, not shown yet: the forge light now has a real falloff (6.2 m, steep) with cool fill in the corners. The Forward+ smithy frame was killed for memory twice tonight while other teams' engines were running; it follows when the box is quieter, together with the player seated at the dice table among villagers and the Lantern Pairs / Lantern Dice panels.
+
+## [review request] Wardrobe 4 — the last removed pieces rebuilt + round 70 fixes (from wardrobe, 2026-12-23)
+**Sheet: `team/review/wardrobe_4.png`** (Godot Forward+, 60 frames). Rows = slim / sturdy / elder / child (child build = NPC children only,
+SPEC v15). Per look: idle front, mid-run front, mid-run behind.
+- **Vest & shirt**: buttoned waistcoat with a deep V over a rolled-sleeve shirt.
+- **Puddle raincoat** + rain hat (sou'wester, long back brim) + wellies: knee-length skirt sways on cloth chains, toggles on the bodice.
+- **Hooded cloak**: shoulder capelet with a brass clasp, calf-length cape down the back that sways, hood lying down; over a shirt.
+- **Puffy pantaloons** (bloomers): full at the knee, gathered cuffs. Shown with a blouse and the new **pointed hat** (bent tip, wide soft brim).
+- Every piece passes the fit test on all five builds; hats: 0 pressed hair through on every build and style.
+- **Round 70 #1**: the work apron's swing is cut by 40 % (last column: 8–9° in the run, was ~13°; it no longer flares out like a cape).
+- **Round 70 #2**: the creator default wears no beard and no hat (now checked by the test). The bearded test model in wardrobe_2/3 was my own
+  work-apron test look, not the default; I removed the beard from that look.
+- Straw hat is labelled "Straw Hat" again.
+Known: the cloak's capelet reads as a short shoulder yoke (it ends at the upper chest); I can lengthen it to mid-chest if you prefer.
