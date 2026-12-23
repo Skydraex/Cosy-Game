@@ -1,4 +1,5 @@
 extends CanvasLayer
+const FishingFinds := preload("res://src/fishing/fishing_finds.gd")
 ## Fishing Journal (F): every species with its silhouette, stars, where/when it bites, the bait
 ## it needs, how many you've caught and your personal best. Uncaught fish stay mysterious.
 
@@ -48,6 +49,7 @@ func _ready() -> void:
 	v.add_child(grid)
 	for f in FishingSpecies.FISH:
 		grid.add_child(_card(f))
+	v.add_child(_finds_strip())
 	v.add_child(UiStyle.label("Better bait reaches higher tiers  ·  Rare bubbling pools give rarer fish  ·  Q changes bait while holding a rod", 15, UiStyle.INK_SOFT, "text"))
 	# open
 	_prev_mouse = Input.mouse_mode
@@ -101,6 +103,32 @@ func _card(f: Dictionary) -> Control:
 	else:
 		v.add_child(UiStyle.label("Not caught yet", 15, UiStyle.INK_SOFT, "body"))
 	return card
+
+## SPEC v23: oddities that came up on the line. Found ones show their name and count; the rest stay "???".
+func _finds_strip() -> Control:
+	var box := UiStyle.vbox(6)
+	var fd = GameState.profile.get("fishing", {}).get("finds", {}) if GameState.profile.get("fishing", {}) is Dictionary else {}
+	var counts: Dictionary = fd.get("count", {}) if fd is Dictionary else {}
+	var returned: Dictionary = fd.get("returned", {}) if fd is Dictionary else {}
+	var notes: Dictionary = fd.get("notes", {}) if fd is Dictionary else {}
+	var total := 0
+	for k in counts: total += int(counts[k])
+	box.add_child(UiStyle.label("Finds  ·  %d brought up  ·  %d of %d bottle notes read  ·  %d of %d lost things returned" % [total, notes.size(),
+		FishingFinds.BOTTLE_NOTES.size(), returned.size(), FishingFinds.LOST_ITEMS.size()], 18, UiStyle.INK, "bold"))
+	var flow := HFlowContainer.new()
+	flow.add_theme_constant_override("h_separation", 8)
+	flow.add_theme_constant_override("v_separation", 6)
+	flow.custom_minimum_size = Vector2(1040, 0)
+	box.add_child(flow)
+	var ids: Array = FishingFinds.FINDS.keys()
+	for e in FishingFinds.SEASONAL: ids.append(e[0])
+	for id in ids:
+		var n := int(counts.get(id, 0))
+		var nm: String = FishingFinds._name(String(id)) if n > 0 else "???"
+		var chip := UiStyle.panel(UiStyle.box(UiStyle.CREAM_2 if n > 0 else Color("efe3cc"), 10, UiStyle.CREAM_3, 2, 0, 6))
+		chip.add_child(UiStyle.label(("%s x%d" % [nm, n]) if n > 0 else nm, 14, UiStyle.INK if n > 0 else UiStyle.INK_SOFT, "body"))
+		flow.add_child(chip)
+	return box
 
 func _draw_fish(c: Control, f: Dictionary, caught: bool) -> void:
 	var ctr := c.size / 2.0

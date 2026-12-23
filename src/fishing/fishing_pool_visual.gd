@@ -1,5 +1,6 @@
 class_name FishingPoolVisual
 extends Node3D
+const FishingPoolTypes := preload("res://src/fishing/fishing_pool_types.gd")
 ## Look of one rare bubbling pool: glowing swirl ring on the water, rising bubbles that pop into
 ## ripples, drifting sparkle motes, fish shadows circling below, and a soft light at night.
 ## Pure cosmetics; position is driven by FishingManager from the shared pool state.
@@ -19,12 +20,20 @@ var _t := 0.0
 var _fade := 0.0
 var _dying := false
 var _exhausted := false
+## SPEC v23 pool type (FishingPoolTypes): the bubbles hint at the fish. "" = the old look.
+var ptype := ""
+var _bub := {}
+var _rim_mat: StandardMaterial3D
 
-func setup(id: String, k: String, r: float) -> void:
+func setup(id: String, k: String, r: float, pool_type := "") -> void:
 	pool_id = id
 	kind = k
 	radius = r
 	tint = KIND_COLORS.get(k, KIND_COLORS.shimmer)
+	ptype = pool_type
+	if ptype != "" and FishingPoolTypes.has(ptype):
+		tint = FishingPoolTypes.tint(ptype)
+		_bub = FishingPoolTypes.bubbles(ptype)
 
 func _ready() -> void:
 	_t = randf() * 10.0
@@ -41,22 +50,42 @@ func _ready() -> void:
 	disc.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	disc.position.y = 0.04
 	add_child(disc)
+	# SPEC v23: a crisp ring exactly at the fishing edge, so you can see where the pool ends when you aim
+	var rim := MeshInstance3D.new()
+	var tm := TorusMesh.new()
+	tm.inner_radius = radius - 0.06
+	tm.outer_radius = radius + 0.02
+	tm.rings = 64
+	tm.ring_segments = 4
+	rim.mesh = tm
+	rim.scale = Vector3(1, 0.25, 1)
+	_rim_mat = StandardMaterial3D.new()
+	_rim_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	_rim_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	_rim_mat.albedo_color = Color(tint.lightened(0.35), 0.0)
+	rim.material_override = _rim_mat
+	rim.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	rim.position.y = 0.05
+	add_child(rim)
 	# fish shadows
 	var sm := StandardMaterial3D.new()
 	sm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	sm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	sm.albedo_color = Color(0.05, 0.12, 0.18, 0.32)
 	sm.albedo_texture = GameplayFx.soft_texture()
-	for i in (3 if kind == "golden" else 2):
+	# shadow size + speed hint at the fish too: darting = small and quick, heavy = big and slow
+	var sh_size: float = {"darting": 0.7, "heavy": 1.6, "glimmer": 1.0, "rare": 1.2}.get(ptype, 1.0)
+	var sh_speed: float = {"darting": 2.2, "heavy": 0.45, "glimmer": 0.9, "rare": 0.8}.get(ptype, 1.0)
+	for i in (3 if kind == "golden" or ptype == "darting" else 2):
 		var s := MeshInstance3D.new()
 		var q := PlaneMesh.new()
-		q.size = Vector2(0.32, 0.9) * (1.0 + i * 0.15)
+		q.size = Vector2(0.32, 0.9) * (1.0 + i * 0.15) * sh_size
 		s.mesh = q
 		s.material_override = sm
 		s.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		s.position.y = 0.02
 		add_child(s)
-		_shadows.append({"n": s, "phase": i * TAU / 3.0 + randf(), "r": radius * randf_range(0.35, 0.6), "speed": randf_range(0.35, 0.6) * (1 if i % 2 == 0 else -1)})
+		_shadows.append({"n": s, "phase": i * TAU / 3.0 + randf(), "r": radius * randf_range(0.35, 0.6), "speed": randf_range(0.35, 0.6) * sh_speed * (1 if i % 2 == 0 else -1)})
 	# bubbles
 	var bub := CPUParticles3D.new()
 	var bm := SphereMesh.new()
@@ -90,6 +119,23 @@ func _ready() -> void:
 	c.add_point(Vector2(0, 0.2)); c.add_point(Vector2(0.7, 1.0)); c.add_point(Vector2(1, 0.0))
 	bub.scale_amount_curve = c
 	bub.position.y = 0.0
+	if not _bub.is_empty():
+		bm.radius = float(_bub.size)
+		bm.height = float(_bub.size) * 2.0
+		bub.amount = int(_bub.rate)
+		var rise := float(_bub.rise)
+		bub.initial_velocity_min = 0.35 * rise
+		bub.initial_velocity_max = 0.7 * rise
+		bub.lifetime = clampf(0.9 / maxf(0.3, rise), 0.4, 2.2)
+		bub.spread = 8.0 + 40.0 * float(_bub.jitter)
+		bub.explosiveness = float(_bub.get("burst", 0.0))
+		bub.emission_box_extents = Vector3(radius * float(_bub.spread), 0.02, radius * float(_bub.spread))
+		if float(_bub.get("spiral", 0.0)) > 0.0:
+			bub.tangential_accel_min = 0.6 * float(_bub.spiral)
+			bub.tangential_accel_max = 1.2 * float(_bub.spiral)
+		if float(_bub.jitter) > 0.6:
+			bub.linear_accel_min = -0.6
+			bub.linear_accel_max = 0.6
 	add_child(bub)
 	# sparkle motes
 	var mo := CPUParticles3D.new()
@@ -166,6 +212,7 @@ func _process(delta: float) -> void:
 	var f := _fade
 	if _exhausted and not _dying: f *= 0.4 + 0.15 * sin(_t * 3.0)
 	_mat.set_shader_parameter("fade", f)
+	if _rim_mat: _rim_mat.albedo_color.a = 0.55 * clampf(f, 0.0, 1.0)
 	var night := 0.0
 	var w := GameplayAssets.world()
 	if w and w.has_method("night_factor"): night = float(w.night_factor())
@@ -180,8 +227,15 @@ func _process(delta: float) -> void:
 	# bubbles popping into tiny ripples (only when someone's around to see it)
 	_pop_t -= delta
 	if _pop_t <= 0.0 and not _dying:
-		_pop_t = randf_range(0.35, 0.8)
+		var big := float(_bub.get("size", 0.05)) >= 0.09
+		var quick := float(_bub.get("jitter", 0.3)) >= 0.8
+		_pop_t = randf_range(1.0, 1.8) if big else (randf_range(0.12, 0.3) if quick else randf_range(0.35, 0.8))
 		var me := Net.local_player()
 		if me and me.global_position.distance_to(global_position) < 60.0:
 			var off := Vector3(randf_range(-1, 1), 0, randf_range(-1, 1)) * radius * 0.6
-			FishingFx.ripple(global_position + off + Vector3(0, 0.05, 0), randf_range(0.4, 0.8), 0.9, 0.55)
+			if big:   # a fat slow bubble: a wide, lazy ring
+				FishingFx.ripple(global_position + off * 0.6 + Vector3(0, 0.05, 0), randf_range(0.9, 1.3), 1.6, 0.6)
+			elif quick:
+				FishingFx.ripple(global_position + off + Vector3(0, 0.05, 0), randf_range(0.2, 0.4), 0.5, 0.5)
+			else:
+				FishingFx.ripple(global_position + off + Vector3(0, 0.05, 0), randf_range(0.4, 0.8), 0.9, 0.55)

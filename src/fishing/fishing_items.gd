@@ -1,5 +1,6 @@
 class_name FishingItems
 extends RefCounted
+const FishingFinds := preload("res://src/fishing/fishing_finds.gd")
 ## Item definitions the fishing feature needs (baits, the five new fish species, rod tiers 4-5).
 ## Format = ItemDB fields (autoload/item_db.gd). Gameplay's item_data.gd is asked to append
 ## FishingItems.items() so they exist before a saved character is loaded; until then
@@ -47,6 +48,7 @@ static func items() -> Array:
 			"buy": 0, "sell": 16 * r[2] * 2, "stack": 1, "icon": ICON_DIR + "fishing_rod.png",
 			"model": _first(["res://assets/custom/tools/%s.glb" % id, "res://assets/custom/tools/fishing_rod.glb"]),
 			"base_tool": "fishing_rod"})
+	out.append_array(FishingFinds.items())     # SPEC v23 finds, keepsakes, recipe cards, chest contents
 	return out
 
 static func _first(paths: Array) -> String:

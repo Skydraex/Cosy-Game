@@ -40,6 +40,9 @@ const PATTERNS := {
 	"sunscale": "feint",
 }
 var pattern := "plain"
+## SPEC v23 pool fight flavour (FishingPoolTypes.fight): >1 = the fish changes direction / darts more often. 1 = unchanged.
+var turn_mult := 1.0
+var dart_mult := 1.0
 var _beat := 0
 var _dir := 1.0
 var _feint_t := 0.0
@@ -130,8 +133,8 @@ func step(dt: float, holding: bool) -> int:
 				fish_speed *= 0.5
 				dart_p = 0.0
 		fish_target = clampf(fish_x + move, 0.04, 0.96)
-		_retarget = gap
-		darting = rng.randf() < dart_p or force_dart
+		_retarget = gap / maxf(0.2, turn_mult)
+		darting = rng.randf() < clampf(dart_p * dart_mult, 0.0, 0.9) or force_dart
 		if darting: fish_speed *= 2.2
 		if pattern == "feint" and absf(move) > span * 0.3 and _beat % 3 == 0:
 			_feint_target = fish_target

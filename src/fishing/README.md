@@ -47,6 +47,40 @@ Took over the v1 fishing from Gameplay (their spot/minigame/catch card/data), re
 - Species dart differently (`FishingReelSim.PATTERNS`: jitter, lazy, zigzag, lunge, sweep, feint). Rules of the minigame are unchanged.
 - `fishing_reveal.gd` (`FishingReveal`) is no longer used.
 
+## SPEC v23 rework (aimed cast, pool types, finds), 23 Dec
+- **Aimed cast** (`fishing_aim.gd`, no class_name, preload it): with a rod selected and the mouse captured, HOLD left mouse to aim.
+  The ring starts 2.5 m out and eases out to the rod's max range over 1.35 s (tier 1: 8 m, +1.5 m per tier, tier 5: 14 m), steered
+  by the camera's facing; the character turns with it. A soft dotted arc runs from the rod tip. RELEASE to cast: the bobber lands at
+  the ring, give or take the tier's scatter (0.45 m at tier 1 down to 0.12 m at tier 5; the ring's size shows it). No snapping.
+  On land the ring turns muted red, blinks and says "Can't cast here"; releasing there casts nothing. Right click or Esc cancels.
+  Wind-up: the cast clip eases into the back-swing and holds there while the rod bows back (`fishing_rod_bend.gd`); release
+  plays the strike, the rod whip and a small camera kick. The "[E] Cast Line" interactable is off (SPEC v21). `find_cast()` stays as a
+  helper for scripts and tests.
+- **Pools are strict**: a cast fishes a pool only if the bobber lands within `radius + POOL_BOBBER_SLACK` (0.15 m) of its centre.
+  Each pool now draws a crisp rim at its exact edge. `pool_at(p)` returns the pool (or ""). The host decides:
+  `host_validate_cast(peer_pos, landing, tier, who)` checks the water and the reach, then sends back the pool (`_req_cast` / `_rpc_cast_result`).
+- **Pool types** (`fishing_pool_types.gd`): normal pools roll a type by water kind. Each type sets the bubble look, a species bias,
+  a size bonus and the fight flavour:
+  `darting` (Quickwater Riffle: lots of small quick bubbles, trout/salmon/minnow; the fish turns 1.4x and darts 1.5x as often),
+  `heavy` (Deep Boil: a few big slow bubbles and wide lazy rings, carp/catfish/sturgeon, +10% size, lazy pattern),
+  `glimmer` (Glimmer Ring: fine spiralling bubbles, koi/moonfish/sunscale, sweep pattern),
+  `rare` (Content's Moonscale Shoal) and `golden` (events). The fight rules don't change (`FishingReelSim.turn_mult/dart_mult`, default 1).
+- **Depleted pools move**: when its charges run out, a pool emits `pool_depleted(id)`, sits in its 60 s grace window, despawns, and comes
+  back after the respawn timer at least `POOL_MOVE_MIN` (12 m) from its last `POOL_RECENT` (4) dry spots (`world.fishing.recent`).
+- **Finds** (`fishing_finds.gd`, all data): a hooked bite is a find 7% of the time in open water and 3.5% in a pool (x the pool type's
+  `finds_mult`, x1.3 with no bait). A find has an easy lazy reel, then the showcase holds up its own placeholder model
+  (`fishing_find_models.gd`; Props can drop in `assets/custom/fish/finds/<id>.glb`) with its own badge, caption and pose timings.
+  The showcase grants nothing in custom mode, so `grant_find` does it once, even if the showcase is interrupted.
+  Party copies go through Content's `share_loot("find:<id>")`.
+  Categories: junk 66, bottle 12, treasure 8, lost 7, seasonal 7 (empty categories are dropped and the rest renormalised).
+  Junk is recyclable at the workbench ("Recycling" group). Bottles hold a lore note (read with Use; logged) or a recipe card (30%,
+  only for recipes you haven't learned; Use teaches it). The small treasure chest holds 1 or 2 coin pouches (60 coins each, Use to
+  count them), a 50% trinket and a 15% wardrobe cosmetic. Lost items turn up once per character until returned; give one to its owner
+  as a gift for friendship and coins or a small gift. Seasonal finds only appear in their real-calendar window (SeasonCalendar).
+  Journal (F) has a Finds strip.
+- Tests: `tools/godot.sh --headless res://tests/fishing_v23_test.tscn` (aim, strict rings, host validation, type bias + fight,
+  statistical find rates, grants, favours, depleted pool moves). Review frames: `tests/fishing_v23_shot.tscn` (Forward+).
+
 ## Public API (FishingManager)
 | member | notes |
 |---|---|

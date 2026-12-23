@@ -169,6 +169,7 @@ static func odds(ctx: Dictionary) -> Dictionary:
 	var cap := tier_cap(rod_t, bait_t, pool)
 	var rare_bias: float = float(bait(BAITS[clampi(bait_t - 1, 0, 4)].id).rare) if bait_t > 0 else 0.0
 	var floor_t := maxi(1, cap - 1) if pool > 0 else 1
+	var sp_mult: Dictionary = ctx.get("species_mult", {})
 	var ext: Dictionary = ctx.get("weather_mult", {})     # Weather team's per-fish multipliers (replace ours)
 	var cands := available(water, bucket, weather).filter(func(f): return int(f.tier) <= cap)
 	if pool > 0:
@@ -182,6 +183,7 @@ static func odds(ctx: Dictionary) -> Dictionary:
 		w *= float(pref.get(bucket, 1.0)) * wm * float(pref.get(water, 1.0))
 		w *= 1.0 + rare_bias * (int(f.tier) - 1)
 		if pool > 0 and int(f.stars) >= 4: w *= 1.5
+		w *= float(sp_mult.get(f.id, 1.0))        # SPEC v23 pool type bias (FishingPoolTypes)
 		weights.append([f.id, w])
 	# Pools: the highest tier you can reach gets a fixed share of the odds (65%, event pools 75%),
 	# so casting into one means "a better fish by default", not just a nudge.

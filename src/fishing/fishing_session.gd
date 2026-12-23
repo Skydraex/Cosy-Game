@@ -1,5 +1,6 @@
 class_name FishingSession
 extends Node
+const FishingPoolTypes := preload("res://src/fishing/fishing_pool_types.gd")
 ## One local fishing attempt, start to finish:
 ##   cast (rod whips, bobber arcs) -> wait (bobbing, 1-3 nibbles) -> BITE (dip, splash, "!")
 ##   -> hook it (click/E within the window) -> reel minigame -> catch reveal  (or it gets away)
@@ -27,6 +28,14 @@ var _cancel := false
 var _locked := false
 var showcase = null             # catch showcase while state == "showcase"
 var catch_info: Dictionary = {} # prepared catch; granted by the showcase (or by _finish if it never got to run)
+# ---- SPEC v23
+var from_aim := false            # the aimed cast already wound up (FishingManager.begin_aim); play only the strike
+var pool_type := ""              # FishingPoolTypes id of the pool the bobber landed in
+var cast_seq := 0
+var validated := false           # the host answered (offline/host: at once)
+var valid := true                # host says the landing point is fair
+var find: Dictionary = {}        # a find on the line instead of a fish (FishingFinds.roll_find)
+var _find_landed := false        # the find's reel succeeded: it is the player's however the showcase ends
 const FishingShowcase := preload("res://src/fishing/fishing_showcase.gd")
 
 func rod_model() -> String:
@@ -70,7 +79,19 @@ func run() -> void:
 	manager.add_child(line)
 	FishingFx.sound("cast", player.global_position)
 	manager.cosmetic("cast", [target.x, target.y, target.z])
-	if player.has_method("play_tool_swing") and player.has_signal("tool_impact"):
+	if from_aim and player.get("model") and player.get("model").has_method("set_action_speed"):
+		# SPEC v23: the wind-up is already held; snap through the strike, whip the rod, release the line.
+		var model = player.get("model")
+		model.set_action_speed(1.8)
+		await get_tree().create_timer(0.12).timeout
+		if _alive() and is_instance_valid(model):
+			model.set_action_speed(0.05)
+			if model.has_method("whip_held"): model.whip_held(30.0)
+			var cam = player.get("camera")
+			if cam and cam.has_method("kick"): cam.kick(0.06)
+			get_tree().create_timer(0.07).timeout.connect(func() -> void:
+				if is_instance_valid(model): model.set_action_speed(1.05))
+	elif player.has_method("play_tool_swing") and player.has_signal("tool_impact"):
 		# Player's swing: wind-up -> whip (rod flick) -> tool_impact at the release frame.
 		var released := [false]
 		var on_imp := func(_k, _p): released[0] = true
@@ -91,6 +112,10 @@ func run() -> void:
 	await line.cast_to(target, 0.45 + player.global_position.distance_to(target) * 0.03)
 	if not _alive():
 		_finish("cancelled")
+		return
+	if validated and not valid:
+		Events.toast.emit("The line didn't quite reach the water.", "info")
+		await _reel_back("cancelled")
 		return
 	# ------------------------------------------------------------------ wait for a bite
 	state = "wait"
@@ -147,9 +172,25 @@ func run() -> void:
 		await _reel_back("missed")
 		return
 	# ------------------------------------------------------------------ hooked: roll + reel
-	in_pool = pool_id != "" and manager.pool_contains(pool_id, line.bobber.global_position) and manager.can_fish_pool(pool_id)
-	fish = manager.roll_fish(water, rod_tier, bait_tier, manager.pool_bonus(pool_id) if in_pool else 0)
-	if not in_pool: pool_id = ""
+	# SPEC v23: pool membership was decided where the bobber LANDED (host-validated), never snapped.
+	var wv := 0.0
+	while not validated and wv < 2.0 and _alive():
+		await get_tree().process_frame
+		wv += get_process_delta_time()
+	if not _alive():
+		_finish("cancelled")
+		return
+	in_pool = validated and pool_id != "" and manager.can_fish_pool(pool_id)
+	if not in_pool:
+		pool_id = ""
+		pool_type = ""
+	find = manager.roll_find(in_pool, pool_id, bait_tier)
+	if find.is_empty():
+		fish = manager.roll_fish(water, rod_tier, bait_tier, manager.pool_bonus(pool_id) if in_pool else 0, pool_type,
+			manager.pool_table(pool_id) if in_pool else {})
+	else:
+		# a boot doesn't fight back: an easy, heavy, lazy reel
+		fish = {"id": String(find.id), "tier": 1, "diff": 0.05, "stars": 1}
 	state = "reel"
 	line.fight()
 	manager.cosmetic("fight", [])
@@ -159,9 +200,11 @@ func run() -> void:
 		player.set_input_locked(true)
 		_locked = true
 	reel = FishingReel.new()
-	reel.configure(FishingSpecies.reel_difficulty(fish), int(fish.tier), rod_tier, Skills.level("fishing"),
+	reel.configure(0.04 if not find.is_empty() else FishingSpecies.reel_difficulty(fish), int(fish.tier), rod_tier, Skills.level("fishing"),
 		GameplayBuffs.well_fed(), in_pool, manager.pool_color(pool_id))
-	reel.sim.pattern = FishingReelSim.pattern_for(String(fish.id))
+	reel.sim.pattern = "lazy" if not find.is_empty() else FishingReelSim.pattern_for(String(fish.id))
+	if in_pool and find.is_empty():
+		apply_pool_fight(reel.sim, pool_type)
 	get_tree().root.add_child(reel)
 	line.fight_driven = true
 	line.fight_tier = int(fish.tier)
@@ -180,6 +223,10 @@ func run() -> void:
 		return
 	# ------------------------------------------------------------------ landed!
 	state = "landed"
+	if not find.is_empty():
+		_find_landed = true
+		await _land_find()
+		return
 	# The catch is decided here; it is granted when the showcase ends, or by _finish if anything interrupts.
 	catch_info = manager.prepare_catch(String(fish.id), bait_id, pool_id, water)
 	var from := line.bobber.global_position
@@ -203,6 +250,36 @@ func run() -> void:
 		await showcase.finished
 	_finish("caught")
 
+## SPEC v23: a pool's fish fights in its own way (FishingPoolTypes.fight). Same rules, different movement.
+static func apply_pool_fight(sim: FishingReelSim, ptype: String) -> void:
+	if ptype == "" or not FishingPoolTypes.has(ptype): return
+	var f := FishingPoolTypes.fight(ptype)
+	if String(f.get("pattern", "")) != "": sim.pattern = String(f.pattern)
+	sim.turn_mult = float(f.get("turn_mult", 1.0))
+	sim.dart_mult = float(f.get("dart_mult", 1.0))
+
+## A find comes up on the line: lift it out, show it off (custom showcase, grants nothing), then it goes in the bag.
+func _land_find() -> void:
+	find["bait"] = ""   # finds don't eat bait
+	var from := line.bobber.global_position
+	_play(manager.anim("land"), -1.0)
+	line.reel_in(0.5)
+	FishingFx.splash(from + Vector3(0, 0.2, 0), 12, 0.8)
+	FishingFx.sound("splash", from)
+	await get_tree().create_timer(0.45).timeout
+	if not _alive():
+		_finish("caught")
+		return
+	state = "showcase"
+	if line and is_instance_valid(line):
+		line.queue_free()
+		line = null
+	manager.cosmetic("find", [String(find.get("model", "")), String(find.get("id", ""))])
+	showcase = FishingShowcase.start(manager, player, manager.find_showcase_info(find))
+	if showcase:
+		await showcase.finished
+	_finish("caught")
+
 func _play(anim: String, dur: float, held := "") -> void:
 	if is_instance_valid(player) and player.has_method("play_action"):
 		player.play_action(anim, dur, held if held != "" else rod_model())
@@ -216,6 +293,8 @@ func _settle_catch() -> void:
 		showcase.finish_now()
 	if not catch_info.is_empty() and not bool(catch_info.get("granted", false)):
 		manager.grant_catch(catch_info)
+	if _find_landed and not bool(find.get("granted", false)):
+		manager.grant_find(find, player.global_position if is_instance_valid(player) else target)
 
 func _reel_back(result: String) -> void:
 	if is_instance_valid(player) and player.has_method("cancel_action"):
