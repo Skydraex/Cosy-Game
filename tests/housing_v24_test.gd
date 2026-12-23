@@ -422,6 +422,36 @@ func run() -> void:
 	await frames(3)
 	var bk := uids_of(pid, "book_stack")
 	check(bk.size() == 1 and absf(node_of(pid, bk[0]).position.y - (HouseKit.FLOOR_Y + 0.78)) < 0.01, "a stack of books stands on the table top")
+	# the books ride along when the table moves and turns, and come off with it when it's picked up
+	var tb: String = uids_of(pid, "table")[0]
+	var to := centre + Vector3(-0.2, 0, 0.6)
+	farm.move_building(pid, tb, to, 90.0)
+	await frames(3)
+	var bkd: Dictionary = bldgs(pid).get(bk[0], {})
+	var want := to + Vector3(0, 0, 0).rotated(Vector3.UP, deg_to_rad(90.0))
+	check(not bkd.is_empty() and Vector2(float(bkd.x), float(bkd.z)).distance_to(Vector2(want.x, want.z)) < 0.02 and absf(float(bkd.rot) - 120.0) < 0.1,
+		"books moved and turned with the table")
+	check(absf(node_of(pid, bk[0]).position.y - (HouseKit.FLOOR_Y + 0.78)) < 0.01, "books still on the table top after the move")
+	var books_before := HousingDecor.count("book_stack")
+	var tables_before := HousingDecor.count("table")
+	farm.remove_building(pid, tb)
+	await frames(3)
+	check(not bldgs(pid).has(bk[0]) and HousingDecor.count("book_stack") == books_before + 1 and HousingDecor.count("table") == tables_before + 1,
+		"picking up the table takes the books with it (both to Decor Storage)")
+	# P71: lamp shadows follow a quality preset change live
+	var rd := get_tree().root.get_node_or_null("RenderDirector")
+	if uids_of(pid, "lamp").is_empty():
+		HousingDecor.add("lamp", 1)
+		farm.place_building(pid, "lamp", centre + Vector3(1.62, 0, -1.62), 0.0, true)
+		await frames(3)
+	var lamp_now := node_of(pid, uids_of(pid, "lamp")[0]) if not uids_of(pid, "lamp").is_empty() else null
+	if rd and rd.has_signal("preset_changed") and lamp_now:
+		rd.preset_changed.emit(0)
+		var off_ok := not (lamp_now.get_node("LampLight") as OmniLight3D).shadow_enabled
+		rd.preset_changed.emit(3)
+		check(off_ok and (lamp_now.get_node("LampLight") as OmniLight3D).shadow_enabled, "lamp shadows switch with the quality preset, live")
+	else:
+		check(lamp_now == null, "(no lamp placed at this point: preset check skipped)")
 
 	# ---- SPEC v27 M4: rooms are pay-first; a doorway cut through a wall sends its curtains to Decor Storage
 	HousingDecor.add("curtains", 1)

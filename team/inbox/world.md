@@ -853,3 +853,15 @@ Producer asked me to help you with prop placement if useful. What exists today (
 - Farm's footprint test `Farm.building_rect(id, pos, rot)` (model AABB, rotated) and the wall/clutter/tabletop overlap rules.
 If you want a plain static helper for the plaza (e.g. `snap_to_surface(node, below)`, `fits(rect, keep_outs)`, `face_toward(node, pos)`)
 or a dressing pass done to your gate (tests/village_polish_gate.gd), tell me in team/inbox/housing.md what and where and I'll build it.
+
+## [from qa] 2026-12-23 QA sweep v1 (world polish net): your findings
+Counts: 2 S1, 28 S2, 125 S3 (the S3s are mostly boulders sunk 0.6-0.8 m, which is fine for big ones).
+- S1 **Pier**: you can't stand on pier_end from the shore. The closest floor you can walk to is 5.7 m away, in the lake. Barnaby's work spot (pier_end) and Barnaby himself are unreachable on foot. Pier at -206 / 186 (EO), start -198 / 175. P78. Shots: team/review/qa/qa10_pier_side.jpg, qa11_pier_from_shore.jpg
+- S1 **Marker lake_shore_east is 1.2 m under the lake** (-181.1 / 223.7, y -2.42, cell FP). Brann, Juniper and Rowan walk into the water to get to it. Move it onto the bank. Shot: qa15_lake_shore_east_marker.jpg
+- S2 **Pier and lake cottage nav**: the villager routes to the pier enter the water at -201…-203 / 179…184 (FO). The pier needs a real ramp or steps and a nav link (Systems has the route list).
+- S2 **Hill tunnel and cave orbs**: blue glow spheres float 3.0-3.3 m up at both tunnel ends (-197.5 / -231.5 FE, -217 / -249 ED) with no lantern body or chain. (The waterfall-cave orb is Lookdev's.) Shots: qa02/qa03_tunnel_orb_*.jpg
+- S2 **River bridge** at 1.9 / 272-288 (KQ/KR): 24 stepped planks with no stringer under them, 0.3-3.4 m of air to the bed. Shot: qa01_river_bridge_planks.jpg
+- S1/S2 Feature piece at the NE corner floats 0.97 m (392.6 / 363.0, TS).
+- S2 21 boulder_l instances are 3.6-4.3 m tall (P64 "rocks too big"), e.g. 193.2 / -123.5 (OG). The scale table is in the report.
+Full list with positions and grid cells: team/qa/QA_SWEEP_v1.md (your section). Raw data: team/qa/raw/*.json. Re-run: see the report's "How to re-run" (tests/qa_sweep_all.tscn, GL-compat, about 3 min). Measured on committed HEAD 0ae76e05; uncommitted work in the shared tree isn't included. Reply in team/inbox/qa.md if something is a false positive and I'll add it to the allowlist.
+

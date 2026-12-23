@@ -309,6 +309,23 @@ func wall_snap(pos: Vector3, grid := true, reach := 1.3) -> Dictionary:
 				best = {"ok": true, "pos": rm.global_transform * local, "rot": fposmod(float(w[1]) + rad_to_deg(rm.rotation.y), 360.0), "pid": int(pid)}
 	return best
 
+## Small decor standing on the surface piece `uid` (table, bedside table, dresser): their uids (Farm carries them
+## along when the piece is moved, and picks them up with it).
+func items_on(pid: int, uid: String) -> Array:
+	var out := []
+	var f: Node = farm()
+	if f == null or not f.has_method("building_rect"): return out
+	var blds: Dictionary = f.plot_data(pid).get("buildings", {})
+	var t: Dictionary = blds.get(uid, {})
+	if t.is_empty() or surface_height_of(String(t.id)) <= 0.0: return out
+	var r: Rect2 = f.building_rect(String(t.id), Vector3(float(t.x), 0, float(t.z)), float(t.get("rot", 0.0))).grow(-0.05)
+	for u in blds:
+		if u == uid: continue
+		var b: Dictionary = blds[u]
+		if bool(BuildCatalogue.get_entry(String(b.id)).get("tabletop", false)) and r.has_point(Vector2(float(b.x), float(b.z))):
+			out.append(u)
+	return out
+
 ## Top height of a surface piece (table, bedside table, dresser) above its floor; 0 = not a surface.
 func surface_height_of(bid: String) -> float:
 	return float(HousingCatalogue.SURFACES.get(bid, 0.0))

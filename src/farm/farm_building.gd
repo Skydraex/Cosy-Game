@@ -73,8 +73,10 @@ func setup(f: FarmManager, pid: int, id: String, d: Dictionary) -> void:
 		_light.omni_range = 3.6 if indoor else 5.0
 		_light.omni_attenuation = 1.6
 		_light.light_size = 0.12
-		var rd := get_node_or_null("/root/RenderDirector")
+		var rd := get_node_or_null("/root/RenderDirector") if is_inside_tree() else (Engine.get_main_loop() as SceneTree).root.get_node_or_null("RenderDirector")
 		_light.shadow_enabled = rd != null and int(rd.get("preset")) >= 2   # RenderQuality.HIGH and up
+		if rd and rd.has_signal("preset_changed"):
+			rd.preset_changed.connect(_on_render_preset)   # follows a quality change live (freed with this node)
 		_light.position = Vector3(_aabb.get_center().x, _aabb.end.y - 0.35, _aabb.get_center().z)
 		add_child(_light)
 		update_light()
@@ -198,6 +200,10 @@ func set_highlight(on: bool) -> void:
 		_hl_mat.albedo_color = Color(0.45, 0.32, 0.08)
 		_hl_mat.render_priority = 2
 	CropTile._set_overlay(model, _hl_mat if on else null)
+
+## P71: soft lamp shadows only on High and Ultra, switched live when the player changes the quality preset.
+func _on_render_preset(preset: int) -> void:
+	if _light: _light.shadow_enabled = preset >= 2
 
 var _lit_energy := 0.85
 var _light_tw: Tween = null

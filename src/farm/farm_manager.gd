@@ -1546,11 +1546,24 @@ func _rq_move(pid: int, uid: String, x: float, z: float, rot_deg: float) -> void
 		_grant(peer, {"fail": err})
 		return
 	var before := {"x": b.x, "z": b.z, "rot": b.rot}
+	var housing := get_node_or_null("../Housing")
+	var riders: Array = housing.items_on(pid, uid) if housing and housing.has_method("items_on") else []
 	var nb := b.duplicate(true)
 	nb.x = x
 	nb.z = z
 	nb.rot = rot_deg
 	_apply_building.rpc(pid, uid, nb, "move")
+	# Housing v24: small decor on this table / dresser rides along (same offset and turn relative to it)
+	var dr := deg_to_rad(rot_deg - float(before.rot))
+	for ru in riders:
+		var r: Dictionary = plot_data(pid).buildings.get(ru, {})
+		if r.is_empty(): continue
+		var rel := Vector3(float(r.x) - float(before.x), 0.0, float(r.z) - float(before.z)).rotated(Vector3.UP, dr)
+		var nr := r.duplicate(true)
+		nr.x = x + rel.x
+		nr.z = z + rel.z
+		nr.rot = fposmod(float(r.get("rot", 0.0)) + rot_deg - float(before.rot), 360.0)
+		_apply_building.rpc(pid, String(ru), nr, "")
 	_log(pid, who, "moved", String(b.id), uid, {"kind": "move", "from": before} if who != plot_owner(pid) else {})
 
 ## Pick an object up. Where it goes (anti-grief, SPEC v7):
@@ -1567,6 +1580,10 @@ func _rq_remove(pid: int, uid: String) -> void:
 	var who := peer_name(peer)
 	if pid < 0 or pid >= plot_count(): return
 	if not Authority.rate(peer, "farm_build", 6.0, 10.0, "farm"): return
+	_do_remove(peer, who, pid, uid, true)
+
+## The pick-up itself (host). cascade: small decor standing on this table / dresser is picked up with it (Housing v24).
+func _do_remove(peer: int, who: String, pid: int, uid: String, cascade: bool) -> void:
 	var b: Dictionary = plot_data(pid).buildings.get(uid, {})
 	if b.is_empty(): return
 	var owner_name := plot_owner(pid)
@@ -1578,6 +1595,9 @@ func _rq_remove(pid: int, uid: String) -> void:
 	if _soil_has_crops(pid, b):
 		_grant(peer, {"fail": "Harvest the crops in it first."})
 		return
+	var housing := get_node_or_null("../Housing")
+	if cascade and housing and housing.has_method("items_on"):
+		for iu in housing.items_on(pid, uid): _do_remove(peer, who, pid, String(iu), false)
 	var bid := String(b.id)
 	var to := who
 	if placer != who:
