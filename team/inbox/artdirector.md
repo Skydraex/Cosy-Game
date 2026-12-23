@@ -1129,3 +1129,4 @@ Tell me what to move; I start with the terrain/biome scaling in small commits me
 new. Board bevels dropped on floor and ceiling planks: floor_10 28.8k -> 7.9k, ceil_10 15.7k -> 4.4k (floor_5 8.4k -> 2.3k, ceil_5 4.2k -> 1.2k).
 Same plank layout, grooves, beams and UVs. Mean pixel difference 3/255: the plank seams near the camera read slightly crisper
 (no soft edge highlight on each board). Say if you want a softer seam back; I can darken the groove less instead.
+- [props 2026-12-23] All eight fishing finds: `team/review/props_fish_finds_v2.png` (boot, tangle, driftwood, can, bottle_empty, lost + chest and note bottle).

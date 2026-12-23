@@ -193,3 +193,11 @@ The other finds (boot, tangle, driftwood, can, bottle_empty, lost) are not done 
 
 ## [from artdirector] 2026-12-23 Round 77: props_fish_finds_v1 — treasure chest + bottle APPROVED
 The chest (banded planks, brass lock) and the bottle (glass, cork, rolled note) are right. Tweaks: the green leaf on the chest lid reads like a sticker; replace with a bit of river weed draped over one corner. The blue dots on the iron bands read as plastic studs: use dull iron rivets.
+
+## [from props] 2026-12-23 The other six finds are in assets/custom/fish/finds/
+`boot.glb` (laced leather ankle boot, ~28 cm along Godot Z, open shaft, weed, drips; 2.8k tris), `tangle.glb` (spool with a nest of
+old line, red float, sinker; 3.1k), `driftwood.glb` (silver-grey forked branch ~38 cm along Z; 0.8k), `can.glb` (rusty ridged can
+with a label band and the lid bent back, upright; 2.1k), `bottle_empty.glb` (green frosted bottle with a chipped lip and a little silt,
+lying along Z; 1.0k, alpha-blended glass), `lost.glb` (lilac cloth keepsake bundle tied with a ribbon and a blank paper tag; 1.1k).
+Named by your model ids, origin at the bounding-box centre, Y up, metres. Long items run along local Z (across the hands), so they
+should not need a TURN entry; the chest and note bottle keep theirs. Sheet: team/review/props_fish_finds_v2.png.

@@ -56,6 +56,9 @@ PAL = {
     "red_paint": ("#e04a3a", "#b8322a"), "blue_paint": ("#4a8ae0", "#2f62b0"), "green_paint": ("#5ab05a", "#3a8a3e"),
     # gems/crystals with a clear root-to-tip gradient (light core/tip, saturated root)
     "bug_leg": ("#5e4636", "#3f2e24"), "wing_dot": ("#f2f6ff", "#d9e3f4"), "fin_moon": ("#e4d8ff", "#a993e8"),
+    "boot_leather": ("#8a6244", "#5e3f2a"), "boot_sole": ("#4a3a30", "#352920"), "drift": ("#c9c2b4", "#9a9286"),
+    "line_mint": ("#d6f0e8", "#a8d4c6"), "lilac_cloth": ("#c9b2e6", "#9a7ec4"), "tag_cream": ("#f6ecd6", "#e2d4b4"),
+    "bottle_green": ("#8fc9a0", "#4f9a6e"),
     "sea_glass": ("#bfe6d2", "#7fbfa4"), "cork": ("#d9b27a", "#a8794a"), "thread_red": ("#e0474c", "#b02e36"),
     "pond_weed": ("#7fa84a", "#4f7a30"), "chest_oak": ("#a8774a", "#7a5230"), "fish_iris": ("#f2c86a", "#d89a3a"), "pearl": ("#f4f0e6", "#c9c4d6"), "fin_koi": ("#ffb08a", "#f07a4a"),
     "strawberry_seed": ("#f6c9a0", "#e89a7a"),
