@@ -52,3 +52,10 @@ Owner decision on water (19:43): water is NOT off limits and swimming should be 
 
 ## v0.2 owner playtest (23 Dec 00:57)
 - **P30 (LOVED, polish later):** Lantern Dice ("the flame mini-game in the tavern with the dice") — owner loves it. Later: make the game UI a lot nicer while playing, and improve the camera/view of your character during play (seated at the table, framed well). Owner: "defo some proper work to do to that later on". Owner: Interiors (Lantern Dice). Priority: after v0.2.1; keep the game rules as they are.
+
+## v0.2.1 owner playtest (23 Dec 02:16–02:17) — telemetry session perf_20261223_021334 (RTX 3060 Ti, Ryzen 7 2700X, 16 GB, 1600x900 window, vsync on)
+- **P31 (BLOCKER): can't move the camera** in v0.2.1. Camera code unchanged since v0.2 → likely PlayerCamera stays uncaptured: a panel left in _open_panels or set_locked(true) never released (new code paths: fish/bug showcase, dice seat, bed, interiors panels, telemetry?). Hotfix v0.2.1a.
+- **P32: load took a lot longer.** Telemetry: world build is one ~36 s frozen frame (process_ms 36224 at t=122.9 s). v0.2 was much faster. Suspect WorldPerf tune()/merges + LOD generation at runtime. Also menu/creator had constant 50–150 ms hitches.
+- **P33: in-world FPS avg 42 (min 9) on an RTX 3060 Ti at 1600x900** — CPU-bound: process_ms 20–80 ms per frame, draw calls 1–1.8k, prims 4–6 M, VRAM 1.43 GB. Needs script-side profiling (per-frame GDScript cost), not just GPU work.
+- **P34: clothing clips in odd places on a new character**; satchel and accessories not wrapped around the body; the cloak's capelet/arm top looks too big and rounded — not fitted. (Owner: fine to do later.)
+- **P4 still open: black lines/streaks from the sun still visible.** (Owner: fine if later.)
