@@ -214,7 +214,22 @@ func _logic_doors() -> void:
 	await get_tree().physics_frame
 	var space := body.get_world_3d().direct_space_state
 	for b in VillageInteriors.buildings:
-		if b.locked: continue
+		if b.locked:
+			# closed shop: the barrier still blocks the door, but sits behind the facade so a wall-hugging capsule outside is clear
+			var y0 := HouseKit.FLOOR_Y + 0.06
+			var oa: Vector3 = b.to_global(Vector3(0, y0, 1.6))
+			body.global_position = oa
+			ok(body.test_move(body.global_transform, b.to_global(Vector3(0, y0, -1.8)) - oa), "%s locked door: the barrier blocks entry" % b.site_id)
+			var qc := PhysicsShapeQueryParameters3D.new()
+			qc.shape = cap
+			qc.transform = Transform3D(Basis(), b.to_global(Vector3(0, y0 + 0.93, 0.37)))
+			qc.collision_mask = 1
+			var proud: Array = []
+			for r in space.intersect_shape(qc, 8):
+				var par: Node = (r.collider as Node).get_parent()
+				if par != null and par.has_method("set_open"): proud.append(String((r.collider as Node).name))
+			ok(proud.is_empty(), "%s locked door: barrier does not stand proud of the facade %s" % [b.site_id, proud])
+			continue
 		var id: String = b.site_id
 		var passages: Array = []    # [label, a (local), b (local)] across the opening, both on the floor
 		passages.append(["front door", Vector3(0, 0, 1.6), Vector3(0, 0, -1.8)])

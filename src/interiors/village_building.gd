@@ -834,7 +834,8 @@ func _hang_sign(icon: String, at: Vector3, out: Vector3) -> void:
 		host.add_child(q)
 
 func _lock_front() -> void:
-	for r in rooms.values():
+	for rid in rooms.keys():
+		var r = rooms[rid]
 		if r.door:
 			r.door.set_process(false)
 			if r.door.has_method("set_open"): r.door.set_open(false, true)
@@ -842,8 +843,16 @@ func _lock_front() -> void:
 			sb.collision_mask = 0
 			var cs := CollisionShape3D.new()
 			var bs := BoxShape3D.new()
-			bs.size = Vector3(HouseKit.OPEN_HALF * 2.0 + 0.2, 3.2, 0.3)
+			# 0.15 m thick and wholly behind the wall line (inside), so nothing stands proud of the facade
+			bs.size = Vector3(HouseKit.OPEN_HALF * 2.0 + 0.2, 3.2, 0.15)
 			cs.shape = bs
-			cs.position = Vector3(HouseKit.OPEN_HALF, 1.6, 0)
+			var dxf := Transform3D.IDENTITY
+			var n: Node = r.door
+			while n != null and n != self:
+				if n is Node3D: dxf = (n as Node3D).transform * dxf
+				n = n.get_parent()
+			var inward: float = signf((dxf.affine_inverse() * room_centre(String(rid))).z)
+			if inward == 0.0: inward = -1.0
+			cs.position = Vector3(HouseKit.OPEN_HALF, 1.6, inward * 0.09)
 			sb.add_child(cs)
 			r.door.add_child(sb)
