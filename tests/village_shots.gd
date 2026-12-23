@@ -7,11 +7,12 @@ extends SceneTree
 ##     -- --vout=/tmp/vsq --vprefix=before_ --vhours=13 [--vviews=top,south]
 ## Output: <vout>/<prefix><view>_<hour>.png
 const VIEWS := {
-	# eye level (1.7 m) views that frame the square's landmarks
-	"south": [Vector3(1.5, 1.7, 23.0), Vector3(0, 1.4, 0)],          # arrival street -> fountain
-	"bakery": [Vector3(-3.0, 1.7, 1.5), Vector3(10.0, 1.2, 12.0)],   # bakery, notice board, help board (NE)
-	"hearth": [Vector3(4.0, 1.7, -1.0), Vector3(-10.0, 1.2, 7.0)],   # Great Hearth + Ledger (SW)
-	"well": [Vector3(7.0, 1.7, 0.5), Vector3(-4.0, 1.0, -11.0)],     # well + library frontage (N)
+	# eye level (1.7 m) from the ring walk round the fountain dais, framing the square's wedges
+	"south": [Vector3(1.5, 1.7, 23.0), Vector3(0, 1.4, 0)],          # arrival street -> fountain, library behind
+	"bakery": [Vector3(-8.3, 1.7, 4.8), Vector3(7.0, 1.2, 13.5)],    # SE: notice board, bakery door, community board
+	"hearth": [Vector3(4.8, 1.7, -8.3), Vector3(-5.0, 1.0, -12.4)],  # NW: Great Hearth, Ledger, Help Board (N)
+	"well": [Vector3(0.0, 1.7, 9.6), Vector3(-11.1, 1.0, 6.7)],      # SW: the well nook, florist, west benches
+	"east": [Vector3(1.65, 1.7, 9.36), Vector3(12.0, 1.5, -2.0)],    # E: blossom tree, conversation nooks, tailor
 }
 
 static func _arg(key: String, def: String) -> String:
