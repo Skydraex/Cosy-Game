@@ -66,9 +66,29 @@ Rooms attach only at free doorway connectors (any non-corner wall segment), stay
 overlap rooms or farm things (`Farm.is_area_free`). Costs: one blueprint + materials (`HouseKit.BLUEPRINTS`). Removing refunds both;
 the front-door room and rooms that other rooms depend on can't be removed.
 
+## SPEC v24 (v0.2.2): placed starter props, Decor Storage, wallpaper/floors, showcases
+| file | class | role |
+|---|---|---|
+| `housing_catalogue.gd` | HousingCatalogue | starter-prop + showcase buildables (Farm's BuildCatalogue pulls them by path), `STARTER_MAP` (old baked id -> buildable), `SHOWCASES`, `FINISHES` (wallpapers/floors), workbench `recipes()` |
+| `housing_decor.gd` | HousingDecor | Decor Storage: `GameState.profile.decor`, unlimited, per character; node "Decor" sweeps decor out of the bag; `is_decor/count/owned/add/take/take_owned/entries/category_of/finish_kind` |
+| `housing_decor_panel.gd` | HousingDecorPanel | HUD panel `decor`: search, category tabs, sort, Place / Apply here, Storage|Decor tabs when opened from a chest |
+| `housing_showcase.gd` + `showcase/*.tscn` | HousingShowcase | aquarium_tabletop / _large / _grand, terrarium_small, bug_house: case (placeholder or `assets/custom/housing/showcase/<id>.glb`), MultiMesh fish/bugs (wings flap), paths, plaques, bubbles; animates only when near + on screen; visibility range 35 m |
+| `housing_showcase_panel.gd` | HousingShowcasePanel | HUD panel `showcase`: tick caught species up to the slot limit (owner/placer), read-only for visitors |
+| `house_finish.gdshader` | — | procedural wallpaper / floor patterns with the house cut-away dither |
+- **Every starter prop is a Farm building** (owner = plot owner, `starter: true`): build mode moves / rotates / picks it up; per-visitor
+  permissions are Farm's. `make_starter_house()` still lists the set (plus a Small Chest); the host turns any room `furn` list into
+  buildings (`migrate_props(pid, live, fx)`): new plots, old saves (on world load) and imported plot copies (HouseView.rebuild hook).
+  Wall pieces (`wall: true`) never block other objects. `lift_indoor_furniture()` puts indoor furniture on the floor after load.
+- **Decor Storage**: Farm's grants route decor there (pick-up) and take from it (placing); anything decor that lands in the bag is swept.
+  `Housing.decor_storage_add(id, qty)` for other teams. Wallpaper/floors: `apply_finish(pid, rid, "wall"|"floor", id)` (room keys
+  `wallpaper` / `flooring`; never used up); `local_room()`, `room_finish()`.
+- **Showcases**: data `buildings[uid].tank = [species]` via `set_showcase(pid, uid, list)` (host checks placer/owner + slots).
+  Species offered = caught ones (`caught_species(kind)`: FishingJournal / profile.collection).
+- Test: `tests/housing_v24_test.tscn` (headless logic; `-- --shots` for Forward+ shots to /tmp/hv24_*.png).
+
 ## Known gaps
-- Indoor furniture placement belongs to Farm's build mode (needs their support for `floor_height` / inside exemption).
-- No stairs/second storeys; decor is a fixed starter set (placing/moving it is Farm's build mode); interior walls are plaster + wainscot only (no wallpaper choice).
+- Wall decor has no wall snapping (it keeps its authored height and can be put anywhere); no surface stacking (tabletop tank has its own stand).
+- No stairs/second storeys. Decor can't be sold/traded from Decor Storage yet.
 - One whole-house rebuild per change (fine for ≤ ~10 rooms).
 
 ## Testing

@@ -278,6 +278,21 @@ only at wardrobes (this dresser and the tailor), then worn from the character sc
 the last tile's qty. Now the grant carries a count and `_apply_grant` emits `crop_planted` once per planted tile; harvest qty sums.
 Also the plot log entry has `"ut"` (real unix time) for SPEC v17 (the perms panel shows a real date instead of "Day N").
 
+## [from housing systems] 2026-12-23 SPEC v24: small edits in your files (movable starter props + Decor Storage), please keep
+- `build_catalogue.gd`: `_add_external()` pulls `HousingCatalogue.buildables()` by path (starter props `rug_pattern, bedside_table,
+  yarn_basket, floor_plant, curtains, wall_clock, wall_shelf_books, herb_bundle, painting_meadow, painting_harbour, hydrangea_blue/pink,
+  book_stack` + showcases `aquarium_tabletop/large/grand, terrarium_small, bug_house`). New statics `owned(id)` (bag + Decor Storage),
+  `decor_add(id, n)`, `decor_take(id, n)`, reaching Housing's `housing_decor.gd` by path (Farm still runs without it).
+- `farm_manager.gd`: `_apply_grant` add -> `decor_add` first (picked-up furniture/decor goes to Decor Storage, never the bag);
+  remove -> `decor_take` first (placing from Decor Storage). `enter_build_mode` uses `owned()`. `check_place`: entries with `wall: true`
+  (curtains, frames, clock, wall shelf) never block / are blocked by other objects.
+- `build_mode.gd`: three `Inventory.has/count(bid)` -> `BuildCatalogue.owned(bid)`; hint "From your things (xN)".
+- Every starter-house prop is now an ordinary Farm building (owner = plot owner, `starter: true`), created by Housing on the host
+  (new plots and old saves: `Housing.migrate_props`). Housing also lifts indoor furniture to the house floor after load
+  (`lift_indoor_furniture`), because Farm builds its objects before Housing exists (FarmBuilding.setup can't see the house yet).
+- FYI the starter house now includes one Small Chest (owner's), so new characters have storage from the start.
+Tests: tests/housing_v24_test.tscn.
+
 
 ## From Security (SPEC v27 anti-cheat, 23 Dec)
 I edited src/farm/farm_manager.gd surgically (only my hunks are committed; your uncommitted decor edits are untouched):

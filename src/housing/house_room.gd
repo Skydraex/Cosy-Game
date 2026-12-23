@@ -151,6 +151,7 @@ func build(room_id: String, d: Dictionary, ctx: Dictionary) -> void:
 		interior_light.shadow_enabled = false
 		add_child(interior_light)
 		_build_furniture(d.get("furn", []))
+		_build_finishes()
 
 ## What a wall segment should be. Returns {kind, key, free (connector with nothing attached)}.
 func edge_info(side: String, i: int, ctx: Dictionary) -> Dictionary:
@@ -355,6 +356,74 @@ func _build_furniture(list: Array) -> void:
 				l.position.y = float(def.light)
 			holder.add_child(l)
 		furniture.add_child(holder)
+
+# ------------------------------------------------------------------ SPEC v24 wallpaper + floors
+static var _finish_mats: Dictionary = {}
+
+## Material for a wallpaper / floor id (HousingCatalogue.FINISHES), shared by every room that uses it.
+static func finish_material(id: String) -> ShaderMaterial:
+	if _finish_mats.has(id): return _finish_mats[id]
+	var d: Dictionary = HousingCatalogue.FINISHES.get(id, {})
+	if d.is_empty():
+		# a wallpaper / floor another team registered (ItemDB: category, swatch "#hex", pattern name)
+		var it := ItemDB.get_item(id)
+		var cat := String(it.get("category", ""))
+		if not cat in ["wallpaper", "floor"]: return null
+		var sw := Color.from_string(String(it.get("swatch", "#d8c8a8")), Color("d8c8a8"))
+		var pat := {"stripe": 0, "reeds": 0, "dots": 1, "lanterns": 1, "check": 2, "gingham": 2, "floral": 3, "fern": 3,
+			"fish": 4, "wings": 5, "honeycomb": 5, "planks": 0, "tile": 1, "slate": 1, "parquet": 3, "pebble": 4, "moss": 4}
+		d = {"kind": "floor" if cat == "floor" else "wallpaper", "pattern": int(pat.get(String(it.get("pattern", "")), 0)),
+			"a": sw.lightened(0.25), "b": sw.darkened(0.15)}
+	var m := ShaderMaterial.new()
+	m.shader = load("res://src/housing/house_finish.gdshader")
+	m.set_shader_parameter("is_floor", String(d.kind) == "floor")
+	m.set_shader_parameter("pattern", int(d.pattern))
+	m.set_shader_parameter("color_a", d.a)
+	m.set_shader_parameter("color_b", d.b)
+	_finish_mats[id] = m
+	return m
+
+const PAPER_Y0 := 1.09      # top of the timber wainscot cap
+const PAPER_Y1 := 3.30      # under the ceiling beams
+const PAPER_HALF := 0.64    # between the posts of a 1.5 m segment
+
+## Wallpaper over the plaster of every plain wall segment (windows, arches and doors keep their frames), and a floor
+## covering inside the walls. Room data keys: "wallpaper", "flooring" (ids), set by HousingManager.apply_finish.
+func _build_finishes() -> void:
+	var wid := String(data.get("wallpaper", ""))
+	var fid := String(data.get("flooring", ""))
+	var wm := HouseRoom.finish_material(wid) if wid != "" else null
+	var fm := HouseRoom.finish_material(fid) if fid != "" else null
+	var h: float = HouseKit.half(size)
+	if fm:
+		var mi := MeshInstance3D.new()
+		mi.name = "Flooring"
+		var pm := PlaneMesh.new()
+		pm.size = Vector2.ONE * (h - HouseKit.T) * 2.0
+		mi.mesh = pm
+		mi.material_override = fm
+		mi.position.y = HouseKit.FLOOR_Y + 0.004
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(mi)
+	if wm == null: return
+	for side in HouseKit.SIDES:
+		var sn: Node3D = sides.get(side)
+		if sn == null: continue
+		for i in size:
+			if not String(segment_kind.get(side + str(i), "")).begins_with("plain"): continue
+			var lx: float = -h + HouseKit.U * (i + 0.5)
+			var x0 := maxf(lx - PAPER_HALF, -h + HouseKit.T)
+			var x1 := minf(lx + PAPER_HALF, h - HouseKit.T)
+			if x1 - x0 < 0.2: continue
+			var q := MeshInstance3D.new()
+			q.name = "Wallpaper%d" % i
+			var qm := QuadMesh.new()
+			qm.size = Vector2(x1 - x0, PAPER_Y1 - PAPER_Y0)
+			q.mesh = qm
+			q.material_override = wm
+			q.position = Vector3((x0 + x1) * 0.5, (PAPER_Y0 + PAPER_Y1) * 0.5, -h + HouseKit.T + 0.008)
+			q.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			sn.add_child(q)   # child of the side: fades with it in the cut-away
 
 static var _ld = null
 

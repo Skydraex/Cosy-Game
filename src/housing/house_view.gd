@@ -35,6 +35,13 @@ func ctx(extra_rooms := {}, extra_doors := []) -> Dictionary:
 ## Rebuild everything from data. anim_rid: room to play the assemble animation on.
 func rebuild(h: Dictionary, anim_rid := "") -> void:
 	house = h
+	# SPEC v24: a plot record that arrived with baked room furniture (an old character copy / old save) is unpacked
+	# into placed props by the host right after this rebuild.
+	if Net.is_host() and get_parent() and get_parent().has_method("migrate_props"):
+		for rd in h.get("rooms", {}).values():
+			if rd is Dictionary and rd.has("furn"):
+				get_parent().migrate_props.call_deferred(plot_id, true)
+				break
 	for r in rooms.values():
 		r.queue_free()
 	rooms.clear()

@@ -36,6 +36,19 @@ func _farm_call(m: String, args: Array = [], fallback = null):
 	return fallback
 
 func _build() -> void:
+	# Housing SPEC v24: Storage | Decor tabs (Decor Storage is unlimited and separate from these slots)
+	var tabs := UiStyle.hbox(8)
+	win.body.add_child(tabs)
+	var t_store := UiStyle.button("Storage", "TabButton")
+	t_store.toggle_mode = true
+	t_store.button_pressed = true
+	tabs.add_child(t_store)
+	var t_decor := UiStyle.button("Decor", "TabButton")
+	t_decor.toggle_mode = true
+	t_decor.pressed.connect(func():
+		var hd := hud()
+		if hd: hd.open_panel("decor", {"from": "chest", "chest_uid": _uid(), "plot_id": int(data.get("plot_id", -1))}))
+	tabs.add_child(t_decor)
 	var h := UiStyle.hbox(22)
 	win.body.add_child(h)
 	var left := UiStyle.vbox(8)

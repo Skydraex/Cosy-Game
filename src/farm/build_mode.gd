@@ -131,7 +131,7 @@ func _apply_ghost_mat(n: Node, m: Material) -> void:
 func _process(delta: float) -> void:
 	if not active: return
 	_update(delta)
-	if from_item and bid != "" and not _busy and not Inventory.has(bid):
+	if from_item and bid != "" and not _busy and BuildCatalogue.owned(bid) <= 0:
 		# placed the last one from the bag
 		if BuildCatalogue.has(bid) and not BuildCatalogue.get_entry(bid).get("item_only", false) and _can_afford_materials():
 			from_item = false
@@ -174,7 +174,7 @@ func _check() -> String:
 	if Skills.level("building") < int(e.get("level", 1)):
 		return "Needs Building level %d" % int(e.level)
 	if from_item:
-		if not Inventory.has(bid): return "You don't have one"
+		if BuildCatalogue.owned(bid) <= 0: return "You don't have one"
 	elif e.get("item_only", false):
 		return BuildCatalogue.need_item_text(bid)
 	elif not _can_afford_materials():
@@ -287,7 +287,7 @@ func _hint_text() -> Dictionary:
 		var e := BuildCatalogue.get_entry(bid)
 		title = e.name
 		if from_item or e.get("item_only", false):
-			lines.append("From your bag (x%d)" % Inventory.count(bid))
+			lines.append("From your things (x%d)" % BuildCatalogue.owned(bid))   # bag + Decor Storage (SPEC v24)
 		else:
 			for k in e.cost:
 				var have := Inventory.count(k)

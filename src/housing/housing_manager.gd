@@ -23,6 +23,7 @@ var _open_panels: Dictionary = {}
 var _night_cd := 0.0
 var _inside_view: HouseView = null
 var _excluded: Array = []            # RIDs excluded from the camera spring arm while inside
+var decor: HousingDecor = null       # SPEC v24 Decor Storage (node "Decor": bag sweeper + changed signal)
 
 # ================================================================= setup
 func _ready() -> void:
@@ -32,11 +33,18 @@ func _ready() -> void:
 	attach = HousingAttachMode.new()
 	attach.mgr = self
 	add_child(attach)
+	decor = HousingDecor.new()
+	add_child(decor)
 	if Net.is_host():
 		for pid in plot_count():
 			if plot_owner(pid) != "" and house_data(pid).is_empty():
 				_set_house(pid, make_starter_house(pid))
 	sync_views()
+	if Net.is_host():
+		for pid in plot_count():
+			migrate_props(pid, false)   # SPEC v24: old baked starter furniture -> individually placed props
+	lift_indoor_furniture()
+	_register_panels.call_deferred()
 	Events.plot_claimed.connect(_on_plot_claimed)
 	Events.use_item.connect(_on_use_item)
 	Events.ui_panel_toggled.connect(func(p, o): _open_panels[p] = o)
@@ -46,6 +54,17 @@ func _register_items() -> void:
 	for d in HouseKit.item_defs():
 		if not ItemDB.has(d.id):
 			ItemDB.register(d)
+	HousingCatalogue.register_items()
+
+## SPEC v24 panels through the HUD's panel manager (dim, mouse release, input lock, Esc).
+func _register_panels() -> void:
+	var hud := get_node_or_null("../HUD")
+	if hud == null:
+		await get_tree().process_frame
+		hud = get_node_or_null("../HUD")
+	if hud and hud.has_method("register_panel"):
+		hud.register_panel("decor", "res://src/housing/housing_decor_panel.gd")
+		hud.register_panel("showcase", "res://src/housing/housing_showcase_panel.gd")
 
 # ================================================================= plots (SPEC v12: instanced home plots)
 ## Number of plot ids (0..count-1): the same range Farm uses (the Home part is its provider).
@@ -150,8 +169,9 @@ func make_starter_house(pid: int) -> Dictionary:
 		{"m": "herbs", "x": 1.5, "z": 1.95, "r": 0.0},
 		{"m": "frame_a", "x": -1.28, "z": -1.95, "r": 180.0},
 		{"m": "frame_b", "x": -1.95, "z": 1.2, "r": -90.0},
-		{"m": "hydrangea_blue", "x": -1.4, "z": 2.75, "r": 20.0},
-		{"m": "hydrangea_pink", "x": 1.4, "z": 2.75, "r": -35.0},
+		{"m": "hydrangea_blue", "x": -1.4, "z": 3.0, "r": 20.0},
+		{"m": "hydrangea_pink", "x": 1.4, "z": 3.0, "r": -35.0},
+		{"m": "chest", "x": 1.0, "z": 1.62, "r": 180.0},   # SPEC v24: the starter home has a chest (opens storage + Decor)
 	]}
 	var front: String = HouseRoom.segment_edge(room, "S", 1).key
 	return {"rooms": {"r1": room}, "doors": [], "front": front, "next": 2}
@@ -160,7 +180,191 @@ func _on_plot_claimed(pid: int, owner_name: String) -> void:
 	if not Net.is_host() or owner_name == "" or not house_data(pid).is_empty(): return
 	var h: Dictionary = make_starter_house(pid)
 	_set_house(pid, h)
-	_apply_house.rpc(pid, h, "build")
+	migrate_props(pid, true, "build")   # sends the house, then its starter props as placed objects
+
+# ================================================================= SPEC v24: placed starter props
+## Host: turns a plot's baked room furniture ("furn" lists: the old starter set, or a fresh starter house) into Farm
+## buildings in exactly the same spots, owned by the plot owner, so build mode can move / rotate / pick each one up.
+## The house is re-sent without "furn" first (so clients have the floor before the props arrive). live=false: world boot
+## (no peers yet; writes the data and the local views directly). Returns the number of props created.
+func migrate_props(pid: int, live := true, fx := "") -> int:
+	if not Net.is_host(): return 0
+	var f: Node = farm()
+	var h: Dictionary = house_data(pid)
+	var owner := plot_owner(pid)
+	if f == null or not f.has_method("plot_data") or h.is_empty() or owner == "": return 0
+	var props: Array = []
+	var o: Vector3 = HouseView.origin_of(pid)
+	for rid in h.get("rooms", {}):
+		var r: Dictionary = h.rooms[rid]
+		if not r.has("furn"): continue
+		var list = r.get("furn", [])
+		r.erase("furn")
+		if not (list is Array): continue
+		var n := int(r.get("size", 3))
+		var centre := o + Vector3((int(r.gx) + n * 0.5) * HouseKit.U, 0.0, (int(r.gz) + n * 0.5) * HouseKit.U)
+		var yaw := -int(r.get("rot", 0)) * PI * 0.5
+		var inner: float = HouseKit.half(n) - HouseKit.T
+		for it in list:
+			if not (it is Dictionary): continue
+			var bid := String(HousingCatalogue.STARTER_MAP.get(String(it.get("m", "")), ""))
+			if bid == "" or not BuildCatalogue.has(bid): continue
+			var lx := float(it.get("x", 0.0))
+			var lz := float(it.get("z", 0.0))
+			if bool(BuildCatalogue.get_entry(bid).get("wall", false)):
+				if absf(lx) > inner - HousingCatalogue.WALL_INSET: lx = signf(lx) * (inner - HousingCatalogue.WALL_INSET)
+				if absf(lz) > inner - HousingCatalogue.WALL_INSET: lz = signf(lz) * (inner - HousingCatalogue.WALL_INSET)
+			var wp: Vector3 = centre + Basis(Vector3.UP, yaw) * Vector3(lx, 0.0, lz)
+			props.append({"id": bid, "x": wp.x, "z": wp.z, "rot": fposmod(float(it.get("r", 0.0)) + rad_to_deg(yaw), 360.0),
+				"owner": owner, "starter": true})
+	if props.is_empty() and fx == "": return 0
+	if live: _apply_house.rpc(pid, h, fx)
+	else: _view(pid).rebuild(h)
+	for b in props:
+		var uid: String = f._new_uid()
+		if live:
+			f._apply_building.rpc(pid, uid, b, "")
+		else:
+			f.plot_data(pid).buildings[uid] = b
+			if f.has_method("_plot_node"): f._plot_node(pid).set_building(uid, b, "")
+	if not props.is_empty() and f.has_method("_log"):
+		f._log(pid, owner, "unpacked the starter furniture", "house")
+	return props.size()
+
+## Farm builds its objects before Housing exists, so indoor furniture loaded from a save starts on the ground (y 0).
+## Lift every indoor "furniture" object to the house floor (called after the views are built).
+func lift_indoor_furniture() -> void:
+	var f: Node = farm()
+	if f == null or not ("plot_nodes" in f): return
+	for pn in f.plot_nodes:
+		if not ("buildings" in pn): continue
+		for b in pn.buildings.values():
+			if not (b is Node3D) or not is_instance_valid(b): continue
+			var e: Dictionary = b.get("entry") if b.get("entry") is Dictionary else {}
+			if String(e.get("category", "")) == "furniture" and is_inside(b.position) and b.position.y < HouseKit.FLOOR_Y - 0.01:
+				b.position.y = floor_height(b.position)
+
+# ================================================================= SPEC v24: showcases (aquarium, bug house)
+## Species a showcase shows (building data "tank"), in order.
+func showcase_species(pid: int, uid: String) -> Array:
+	var f: Node = farm()
+	if f == null: return []
+	var b: Dictionary = f.plot_data(pid).buildings.get(uid, {})
+	var t = b.get("tank", [])
+	return (t as Array).duplicate() if t is Array else []
+
+## Species the local character may put into a showcase of `kind` ("fish" | "bug"): every one they have ever caught.
+static func caught_species(kind: String) -> Array:
+	var out := []
+	var ids: Array = []
+	if kind == "fish":
+		ids = FishingSpecies.ids()
+	else:
+		for it in ItemDB.by_category("bug"): ids.append(String(it.id))
+	var col = GameState.profile.get("collection", {})
+	for id in ids:
+		var seen := col is Dictionary and (col as Dictionary).has(id)
+		if kind == "fish" and FishingJournal.count(id) > 0: seen = true
+		if seen: out.append(String(id))
+	return out
+
+## True if `who` may change what a showcase holds (the person who placed it, or the plot owner).
+func can_edit_showcase(pid: int, uid: String, who: String) -> bool:
+	var f: Node = farm()
+	if f == null or who == "": return false
+	var b: Dictionary = f.plot_data(pid).buildings.get(uid, {})
+	if b.is_empty(): return false
+	return String(b.get("owner", "")) == who or plot_owner(pid) == who
+
+## Progression (accomplishment rewards) and anyone else granting decor: straight into the local Decor Storage.
+## Not decor -> the bag. Returns true if it went to Decor Storage.
+func decor_storage_add(id: String, qty := 1) -> bool:
+	if HousingDecor.add(id, qty): return true
+	Inventory.add(id, qty)
+	return false
+
+func set_showcase(pid: int, uid: String, species: Array) -> void:
+	_send("_rq_showcase", [pid, uid, species])
+
+@rpc("any_peer", "call_remote", "reliable")
+func _rq_showcase(pid: int, uid: String, species: Array) -> void:
+	if not Net.is_host(): return
+	var peer := _sender()
+	var f: Node = farm()
+	if f == null: return
+	var b: Dictionary = f.plot_data(pid).buildings.get(uid, {})
+	var e: Dictionary = BuildCatalogue.get_entry(String(b.get("id", "")))
+	var kind := String(e.get("showcase", ""))
+	if b.is_empty() or kind == "": return
+	if not can_edit_showcase(pid, uid, peer_name(peer)):
+		_grant(peer, {"fail": "Only the person who placed it can change what's inside."})
+		return
+	var clean := []
+	for s in species:
+		var id := String(s)
+		if id in clean: continue
+		var ok := FishingSpecies.is_fish(id) if kind == "fish" else String(ItemDB.get_item(id).get("category", "")) == "bug"
+		if ok: clean.append(id)
+	if clean.size() > int(e.get("slots", 1)):
+		_grant(peer, {"fail": "That only holds %d kinds." % int(e.get("slots", 1))})
+		return
+	var nb: Dictionary = b.duplicate(true)
+	nb["tank"] = clean
+	f._apply_building.rpc(pid, uid, nb, "showcase")
+
+# ================================================================= SPEC v24: wallpaper + floors
+## [pid, rid] of the house room the local player stands in, if they may decorate it (owner or "build"), else [].
+func local_room() -> Array:
+	var me: Node3D = local_player()
+	if me == null: return []
+	for pid in views:
+		var v: HouseView = views[pid]
+		for rid in v.rooms:
+			var a: AABB = v.rooms[rid].interior_aabb()
+			a.position.y -= 0.6
+			a.size.y += 0.6
+			if a.has_point(me.global_position):
+				return [int(pid), String(rid)] if can_build(int(pid), my_name()) else []
+	return []
+
+func room_finish(pid: int, rid: String) -> Dictionary:
+	var r: Dictionary = house_data(pid).get("rooms", {}).get(rid, {})
+	return {"wall": String(r.get("wallpaper", "")), "floor": String(r.get("flooring", ""))}
+
+## Paint a room's walls ("wall") or floor ("floor") with a wallpaper / floor from Decor Storage ("" = back to plain).
+## Never used up: owning one lets you use it in every room.
+func apply_finish(pid: int, rid: String, kind: String, id: String) -> void:
+	if id != "" and HousingDecor.owned(id) <= 0:
+		Events.toast.emit("You don't have that in your Decor Storage.", "warn")
+		return
+	_send("_rq_finish", [pid, rid, kind, id])
+
+@rpc("any_peer", "call_remote", "reliable")
+func _rq_finish(pid: int, rid: String, kind: String, id: String) -> void:
+	if not Net.is_host(): return
+	var peer := _sender()
+	var who := peer_name(peer)
+	var h: Dictionary = house_data(pid)
+	if not h.get("rooms", {}).has(rid) or not kind in ["wall", "floor"]: return
+	if not can_build(pid, who):
+		_grant(peer, {"fail": "%s hasn't let you decorate this house." % plot_owner(pid)})
+		return
+	if id != "" and HousingDecor.finish_kind(id) != kind: return
+	_apply_finish.rpc(pid, rid, kind, id)
+	_log(pid, who, "decorated a room", id if id != "" else "plain")
+
+@rpc("authority", "call_local", "reliable")
+func _apply_finish(pid: int, rid: String, kind: String, id: String) -> void:
+	var h: Dictionary = house_data(pid)
+	var r = h.get("rooms", {}).get(rid, null)
+	if not (r is Dictionary): return
+	var key := "wallpaper" if kind == "wall" else "flooring"
+	if id == "": r.erase(key)
+	else: r[key] = id
+	_view(pid).rebuild(h)
+	_refresh_inside()
+	var live := HousingDecor.live()
+	if live: live.changed.emit()
 
 # ================================================================= queries (public)
 ## World rects (XZ) of each room's footprint on a plot.
@@ -197,9 +401,9 @@ func house_at(pos: Vector3) -> int:
 ## True if a ground rect (world XZ) overlaps a house footprint (incl. a little porch room) — Farm uses this.
 func blocks_rect(pid: int, r: Rect2) -> bool:
 	for hr in house_rects(pid):
-		if (hr as Rect2).grow(0.4).intersects(r): return true
+		if (hr as Rect2).grow(0.15).intersects(r): return true   # SPEC v24: porch flowers / pots may stand against the walls
 	var d: Vector3 = get_house_door(pid)
-	if d != Vector3.ZERO and Rect2(d.x - 0.9, d.z - 0.9, 1.8, 1.8).intersects(r): return true
+	if d != Vector3.ZERO and Rect2(d.x - 0.7, d.z - 0.9, 1.4, 1.8).intersects(r): return true   # keep the step clear
 	return false
 
 ## Farm calls this before placing soil/decor/fences (same as blocks_rect).

@@ -37,6 +37,11 @@ func _build() -> void:
 	var foot := UiStyle.hbox(10)
 	win.body.add_child(foot)
 	foot.add_child(UiStyle.expander())
+	var decor := UiStyle.button("Decor Storage", "WoodButton")   # Housing SPEC v24
+	decor.pressed.connect(func():
+		var h := hud()
+		if h: h.open_panel("decor", {"from": "build"}))
+	foot.add_child(decor)
 	var move := UiStyle.button("Move / remove things", "WoodButton")
 	move.pressed.connect(func(): _enter(""))
 	foot.add_child(move)
@@ -88,7 +93,7 @@ func _card(e: Dictionary, has_plot: bool) -> Control:
 	var id := String(e.id)
 	var lvl := int(e.get("level", 1))
 	var locked := Skills.level("building") < lvl
-	var from_bag := Inventory.count(id)
+	var from_bag := _owned(id)   # bag + Decor Storage (Housing, SPEC v24)
 	var afford := true
 	var cost: Dictionary = e.get("cost", {})
 	for k in cost:
@@ -118,7 +123,7 @@ func _card(e: Dictionary, has_plot: bool) -> Control:
 		l.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		v.add_child(l)
 	elif from_bag > 0:
-		var l2 := UiStyle.label("%d in your bag" % from_bag, 15, UiStyle.LEAF_DARK, "bold")
+		var l2 := UiStyle.label("%d owned" % from_bag, 15, UiStyle.LEAF_DARK, "bold")
 		l2.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		l2.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		v.add_child(l2)
@@ -157,6 +162,11 @@ func _card(e: Dictionary, has_plot: bool) -> Control:
 		b.modulate = Color(1, 1, 1, 0.85)
 	b.pressed.connect(_enter.bind(id))
 	return b
+
+## Bag + Housing's Decor Storage (by path, like the rest of this panel's Farm calls).
+func _owned(id: String) -> int:
+	var bc = load("res://src/farm/build_catalogue.gd") if ResourceLoader.exists("res://src/farm/build_catalogue.gd") else null
+	return int(bc.owned(id)) if bc and bc.has_method("owned") else Inventory.count(id)
 
 func _enter(id: String) -> void:
 	var f := UiBag.farm()

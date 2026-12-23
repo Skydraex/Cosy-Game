@@ -552,8 +552,10 @@ func _apply_grant(p: Dictionary) -> void:
 	if p.has("fail"):
 		Events.toast.emit(String(p.fail), "warn")
 	for id in p.get("remove", {}):
-		Inventory.remove(id, int(p.remove[id]))
+		if not BuildCatalogue.decor_take(id, int(p.remove[id])):   # SPEC v24: placed decor comes out of Decor Storage
+			Inventory.remove(id, int(p.remove[id]))
 	for id in p.get("add", {}):
+		if BuildCatalogue.decor_add(id, int(p.add[id])): continue   # SPEC v24: picked-up decor goes to Decor Storage (unlimited)
 		var left := Inventory.add(id, int(p.add[id]))
 		if left > 0 and p.has("store_overflow"):
 			_send("_rq_store_put", [id, left, true])   # bag full: back into storage, ignoring capacity
@@ -1341,6 +1343,8 @@ func check_place(pid: int, id: String, pos: Vector3, rot_deg: float, who: String
 		var be := BuildCatalogue.get_entry(String(b.id))
 		if not soil and int(be.get("soil", 0)) == 0 and bool(be.get("floor", false)) != bool(e.get("floor", false)):
 			continue  # rugs can go under/over furniture
+		if bool(be.get("wall", false)) or bool(e.get("wall", false)) or bool(be.get("clutter", false)) or bool(e.get("clutter", false)):
+			continue  # Housing SPEC v24: wall decor hangs above furniture; small clutter (plants, baskets) may tuck in beside it
 		var t2 := test
 		if bool(be.get("fence", false)) and bool(e.get("fence", false)):
 			# fence pieces may overlap at their posts (shrink along the length only)
@@ -1382,7 +1386,7 @@ func _soil_has_crops(pid: int, b: Dictionary) -> bool:
 ## SPEC API. Enter build mode for a buildable (uses one from the bag if you carry it, else materials).
 ## id "" = move/remove mode.
 func enter_build_mode(buildable_id: String = "") -> bool:
-	return build_mode.enter(buildable_id, buildable_id != "" and Inventory.has(buildable_id))
+	return build_mode.enter(buildable_id, buildable_id != "" and BuildCatalogue.owned(buildable_id) > 0)   # bag or Decor Storage (SPEC v24)
 
 func exit_build_mode() -> void:
 	build_mode.exit()
