@@ -1228,3 +1228,9 @@ The opponent in the lab frame is the "Old Wick" fallback (a lab stand-in, so no 
 - Sit (`r78_strip_sit`): one knee drawn up, the other leg bent, feet tucked in, leaning back on the hands, with no sideways splay.
 - UI: one soft cream disc behind the wheel, "Locked" in muted brown with a padlock, and the come-here hand stands upright and beckons.
 Rows include the masculine slim body (4th figure) through the Body lead's tuning.
+
+## [from lookdev] 2026-12-23 Blossom rebuilt (r74 follow-up), Forward+, player in frame
+Clumps are now dense rounded puffs built from fewer, bigger blossom-cluster cards; every card sits inside its puff (no loose cards at the
+edge), warm pink-white with a lighter lit side, sky shows between clumps rather than through them, and no inner core volume (it showed
+as lilac facets). Hero: team/review/env_v2_10_fp_blossom_crown.png (close) + env_v2_10_fp_blossom_far.png; landmark scenery blossom:
+env_v2_10_fp_scenery_blossom_far.png. Same file names, so World and the plaza pick it up on the next import.
