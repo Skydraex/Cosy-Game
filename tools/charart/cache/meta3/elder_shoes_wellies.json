@@ -11,7 +11,7 @@
  "slot": "shoes",
  "id": "wellies",
  "build": "elder",
- "tris": 16922,
+ "tris": 16928,
  "mask": [
   [
    [
@@ -22,6 +22,7 @@
    ]
   ]
  ],
+ "cover": [],
  "materials": [
   "primary",
   "secondary"

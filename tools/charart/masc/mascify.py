@@ -204,6 +204,90 @@ def clearance_floor(W_fem, Wn, F, clear=0.004):
     return Wn
 
 
+class Blurred:
+    """Spatially low-passed field for loose cloth (P49): the average displacement of F over a 3x3x3 lattice +-sigma around
+    each point. A function of POSITION only, so every layer of a garment (shirt under vest, cloak over shirt) gets the same
+    smooth displacement where they overlap: layers can never cross (mesh-based smoothing could)."""
+    def __init__(self, F, sigma=0.025):
+        self.F, self.b, self.p = F, F.b, F.p
+        g = np.array([-1.0, 0.0, 1.0]) * sigma
+        self.off = np.array([[a, b, c] for a in g for b in g for c in g])
+        w = np.exp(-0.5 * (np.linalg.norm(self.off, axis=1) / sigma) ** 2)
+        self.w = w / w.sum()
+
+    def __call__(self, P):
+        P = np.asarray(P, float)
+        one = P.ndim == 1
+        P = np.atleast_2d(P)
+        D = np.zeros_like(P)
+        for o, w in zip(self.off, self.w):
+            D += w * (self.F(P + o) - (P + o))
+        out = P + D
+        return out[0] if one else out
+
+    def jacobian(self, P, eps=2e-4):
+        J = np.empty((len(P), 3, 3))
+        for k in range(3):
+            d = np.zeros(3)
+            d[k] = eps
+            J[:, :, k] = (self(P + d) - self(P - d)) / (2 * eps)
+        return J
+
+
+def clearance_soft(Wn, b, c=0.004):
+    """Monotone clearance against the masculine body (layer order kept): signed distance s -> s + push(s), push = 0 above 2c,
+    (2c - s)/2 down to -c, tapering to 0 at -3c (deeper cloth was hidden on the feminine body too)."""
+    P, N, tree = masc_body(b)
+    d, i = tree.query(Wn)
+    s = np.einsum("ij,ij->i", Wn - P[i], N[i])
+    push = np.where(s >= 2 * c, 0.0, np.where(s >= -c, (2 * c - s) / 2, np.clip((s + 3 * c) / (2 * c), 0, 1) * 1.5 * c))
+    push *= (d < 0.06)
+    return Wn + N[i] * push[:, None]
+
+
+def layer_guarded(g, G, mesh_nodes, F, gap=0.0015, near=0.012):
+    """Loose-cloth positions for every primitive of a garment (blurred field + soft clearance), then a LAYER-ORDER GUARD
+    (owner P49: the shirt showed through the vest): wherever a vertex of one primitive lies on the outer side of another
+    primitive in the feminine file (measured along the body normal), it is kept on that side by at least
+    min(its feminine gap, `gap`) in the masculine file. Returns {POSITION accessor: world positions}."""
+    from scipy.spatial import cKDTree
+    Fb = Blurred(F)
+    prims = []
+    seen = set()
+    for mi in mesh_nodes:
+        Mm = G[mi]
+        for pr in g.j["meshes"][g.j["nodes"][mi]["mesh"]]["primitives"]:
+            pa = pr["attributes"]["POSITION"]
+            if pa in seen:
+                continue
+            seen.add(pa)
+            W = g.acc(pa).astype(float) @ Mm[:3, :3].T + Mm[:3, 3]
+            prims.append([pa, W, clearance_soft(Fb(W), F.b)])
+    if len(prims) > 1:
+        P, N, tree = masc_body(F.b)
+        for _ in range(4):
+            for a in range(len(prims)):
+                for b_ in range(len(prims)):
+                    if a == b_:
+                        continue
+                    Wa, Wna = prims[a][1], prims[a][2]
+                    Wb, Wnb = prims[b_][1], prims[b_][2]
+                    d, k = cKDTree(Wb).query(Wa)
+                    m = np.nonzero(d < near)[0]
+                    if len(m) == 0:
+                        continue
+                    _, bi = tree.query(Wna[m])
+                    n = N[bi]
+                    s0 = np.einsum("ij,ij->i", Wa[m] - Wb[k[m]], n)
+                    s1 = np.einsum("ij,ij->i", Wna[m] - Wnb[k[m]], n)
+                    # a outside b here: keep it outside; a inside b: keep it inside (trim bands wrap hems on both sides)
+                    want = np.where(s0 > 0, np.minimum(s0, gap), np.maximum(s0, -gap))
+                    fix = ((s0 > 0.0005) & (s1 < want)) | ((s0 < -0.0005) & (s1 > want))
+                    if fix.any():
+                        Wna[m[fix]] += n[fix] * (0.5 * (want[fix] - s1[fix]))[:, None]   # half each side (b gets the rest)
+    return {pa: Wn for pa, W, Wn in prims}
+
+
 def transform(src, dst, F, smooth=False):
     g = Glb(src)
     j = g.j
@@ -256,6 +340,7 @@ def transform(src, dst, F, smooth=False):
             out[k] = np.linalg.inv(gnew(jn)) @ (G[jn] @ ib[k])
         g.write(ai, out.transpose(0, 2, 1).reshape(-1, 16))
     # vertices (mesh node transforms are identity in every v2 file; transform through them anyway)
+    pre = layer_guarded(g, G, mesh_nodes, F) if smooth else {}
     done = set()
     for mi in mesh_nodes:
         Mm = G[mi]
@@ -269,19 +354,17 @@ def transform(src, dst, F, smooth=False):
             done.add(pa)
             P = g.acc(pa).astype(float)
             W = P @ Mm[:3, :3].T + Mm[:3, 3]
-            Wn = F(W)
-            Jac = F.jacobian(W)
+            Fv = Blurred(F) if smooth else F            # loose cloth: the low-passed field (joints always use F itself)
+            Wn = Fv(W)
+            Jac = Fv.jacobian(W)
             N2 = None
             if "NORMAL" in at:
                 N = g.acc(at["NORMAL"]).astype(float)
                 Jit = np.linalg.inv(Jac).transpose(0, 2, 1)
                 N2 = np.einsum("nij,nj->ni", Jit, N)
                 N2 /= np.linalg.norm(N2, axis=1, keepdims=True) + 1e-12
-            if smooth and not pr.get("targets") and "indices" in pr:
-                ix = g.acc(pr["indices"]).astype(np.int64).reshape(-1)
-                Wn = smooth_displacement(W, Wn, ix)
-                Wn, N2 = chest_smooth(Wn, N2, ix, F)
-                Wn = clearance_floor(W, Wn, F)
+            if pa in pre:
+                Wn = pre[pa]
             g.write(pa, (Wn - Mm[:3, 3]) @ Mi[:3, :3].T)
             if N2 is not None and at["NORMAL"] not in done:
                 done.add(at["NORMAL"])

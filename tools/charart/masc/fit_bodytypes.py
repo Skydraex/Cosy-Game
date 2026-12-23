@@ -31,6 +31,7 @@ BUILDS = ["slim", "sturdy", "elder"]
 TYPES = {"fem": "", "masc": M.MASC_SUFFIX}
 TOL = 25
 BUST_MM = 12.0
+LAYER_TOL = 10
 
 
 def part_path(slot, pid, build):
@@ -100,6 +101,41 @@ def bust_mm(path, build):
     return worst
 
 
+def prim_positions(g):
+    out = []
+    for m in g.j.get("meshes", []):
+        for pr in m["primitives"]:
+            out.append(g.acc(pr["attributes"]["POSITION"]).astype(float))
+    return out
+
+
+def layer_flips(fem_path, masc_path, build):
+    """Layer order inside one garment (shirt under vest, cloak over shirt): for every vertex of one primitive near another
+    primitive (< 12 mm), the side it is on relative to that primitive's nearest vertex, measured along the body normal, must
+    be the same on the masculine file as on the feminine one (P49: the inner layer showed through the outer)."""
+    A = prim_positions(Glb(fem_path))
+    B = prim_positions(Glb(masc_path))
+    if len(A) < 2 or len(A) != len(B) or any(len(a) != len(b_) for a, b_ in zip(A, B)):
+        return 0          # different topology: a designed (or rebuilt) masculine piece, not a refit of this feminine file
+    P, N, tree, J = body(build)
+    flips = 0
+    for i in range(len(A)):
+        for j in range(len(A)):
+            if i == j or len(A[j]) == 0:
+                continue
+            tj = cKDTree(A[j])
+            d, k = tj.query(A[i])
+            near = d < 0.012
+            if not near.any():
+                continue
+            _, bi = tree.query(A[i][near])
+            n = N[bi]
+            s0 = np.einsum("ij,ij->i", A[i][near] - A[j][k[near]], n)
+            s1 = np.einsum("ij,ij->i", B[i][near] - B[j][k[near]], n)
+            flips += int(((np.sign(s0) != np.sign(s1)) & (np.abs(s0) > 0.0015)).sum())
+    return flips
+
+
 def skel_ok(g, build):
     Jb = body(build)[3]
     Jg = joints(g)
@@ -147,6 +183,13 @@ def main():
                         if ref is not None and n_in > ref + max(TOL, int(0.75 * ref)):
                             ok = False
                             msg.append(f"worse than fem ({ref})")
+                        fem_path = part_path(slot, pid, b)
+                        if slot in ("top", "acc") and os.path.exists(fem_path):
+                            fl = layer_flips(fem_path, path, bb)
+                            msg.append(f"layer_flips={fl}")
+                            if fl > LAYER_TOL:
+                                ok = False
+                                msg.append("LAYERS")
                         if slot == "top":
                             bm = bust_mm(path, bb)
                             msg.append(f"chest_relief={bm:.0f}mm")

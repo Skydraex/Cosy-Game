@@ -19,10 +19,10 @@ import numpy as np
 
 PARAMS = {
     #             shoulder  hips   waist  seat   neck   arm    hand   foot   pec    flat
-    "slim":   dict(shoulder=0.022, hips=0.80, waist=0.07, seat=0.22, neck=0.14, arm=0.07, hand=1.08, foot=1.07, pec=0.010, flat=1.0, snug=0.65),
-    "sturdy": dict(shoulder=0.016, hips=0.88, waist=0.04, seat=0.15, neck=0.12, arm=0.06, hand=1.07, foot=1.06, pec=0.013, flat=1.0, snug=0.5),
-    "elder":  dict(shoulder=0.018, hips=0.84, waist=0.06, seat=0.18, neck=0.12, arm=0.05, hand=1.07, foot=1.06, pec=0.009, flat=1.0, snug=0.65),
-    "soft":   dict(shoulder=0.020, hips=0.82, waist=0.06, seat=0.20, neck=0.12, arm=0.06, hand=1.08, foot=1.07, pec=0.010, flat=1.0, snug=0.65),
+    "slim":   dict(shoulder=0.022, hips=0.80, waist=0.07, seat=0.22, neck=0.14, arm=0.07, hand=1.08, foot=1.07, pec=0.010, flat=1.0, snug=0.5),
+    "sturdy": dict(shoulder=0.016, hips=0.88, waist=0.04, seat=0.15, neck=0.12, arm=0.06, hand=1.07, foot=1.06, pec=0.013, flat=1.0, snug=0.4),
+    "elder":  dict(shoulder=0.018, hips=0.84, waist=0.06, seat=0.18, neck=0.12, arm=0.05, hand=1.07, foot=1.06, pec=0.009, flat=1.0, snug=0.5),
+    "soft":   dict(shoulder=0.020, hips=0.82, waist=0.06, seat=0.20, neck=0.12, arm=0.06, hand=1.08, foot=1.07, pec=0.010, flat=1.0, snug=0.5),
 }
 MASC_SUFFIX = "_m"
 
@@ -232,9 +232,13 @@ class Field:
         r = np.hypot(y - cy, z - cz)
         wa = ss(self.x_sh - 0.03, self.x_sh + 0.02, ax) * (1 - ss(0.07, 0.11, r)) * (1 - 0.5 * t)
         wa *= 1 - ss(self.x_wr - 0.02, self.x_wr + 0.01, ax) * 0.6
-        k = 1 + p["arm"] * wa
-        P[:, 1] = cy + (y - cy) * k
-        P[:, 2] = cz + (z - cz) * k
+        # fullness is a fixed OFFSET beyond the skin, not a scale: loose sleeves move out with the arm under them instead of
+        # growing (P49: sleeves bunched at the shoulders). r' = r + arm * w * R0 * tanh(r / R0), monotone in r.
+        R0 = 0.05
+        rn = r + p["arm"] * wa * R0 * np.tanh(r / R0)
+        kk = np.where(r > 1e-9, rn / np.maximum(r, 1e-9), 1.0)
+        P[:, 1] = cy + (y - cy) * kk
+        P[:, 2] = cz + (z - cz) * kk
         x, y, z = P[:, 0], P[:, 1], P[:, 2]
 
         # 3. thicker neck: radial about the neck axis, full at the base, gone before the jaw / chin
@@ -290,7 +294,10 @@ class Field:
 
         # 6. broader shoulders: lateral shift, full at the shoulder joint and outward, fading down the ribcage to the waist
         a = ss(0.035, self.x_sh, ax)
-        v = ss(y_w, self.y_sh - 0.10, y) * (1 - ss(self.y_sh + 0.06, self.y_sh + 0.13, y))
+        # the arm and the cloth over the shoulder cap move together (no fade with height out on the arm: P49 sleeve bunching);
+        # near the neck the shift still fades with height, and nothing at head height moves
+        v = ss(y_w, self.y_sh - 0.10, y) * (1 - ss(self.y_sh + 0.06, self.y_sh + 0.13, y) * (1 - ss(self.x_sh - 0.06, self.x_sh - 0.01, ax)))
+        v *= 1 - ss(self.y_neck + 0.02, self.y_neck + 0.08, y)
         P[:, 0] = x + sg * p["shoulder"] * a * v
         return P
 
