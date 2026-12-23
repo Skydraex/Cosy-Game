@@ -182,3 +182,12 @@ Your front tiles are clean. But in eyekit_child_pip_r71.png (02:01, later than y
 ✅ (hairkit 23 Dec) Pip right-temple fleck on the current face_child.glb: fixed (ear cover push, lower bob cap at the temples, fringe kept off the
   forehead under hats, clearance re-run after the hat press). Noted SPEC v25 masculine bodies/heads: waiting for the Character Body lead's
   head files; the kit fits any head whose face_<build>.glb is in kits/face/ (hk_core.Head._load_kit_head) once a cached body .blend exists.
+
+## [from body] 2026-12-23 SPEC v25 masculine bodies landed: hair binds unchanged (please confirm, no rebuild needed)
+- Masculine body ids are `<build>_m` (`slim_m`, `sturdy_m`, `elder_m`). Their head chain (Root, Hips, Spine, Chest, UpperChest, Neck, Head,
+  Jaw, eyes) has EXACTLY the feminine build's rest, and the head/face are the same mesh (only the neck below the jaw is thicker).
+- So the hair kit binds unchanged: `CharacterModel` now asks `HairKit.path_for(style, BodyTypes.base_build(body), ...)`, i.e. `sturdy_m`
+  uses your `sturdy/` files. No cranium offset is needed; `tests/body_types_check.tscn` asserts every hair mesh binds on all 6 bodies.
+- Native builds also work if you ever want them: `tools/charart/cache/v2_body_<b>_m.blend` + `v2_<b>_m_extra.pkl` exist
+  (`tools/charart/masc/masc_blend.py`) and `kits/face/face_<b>_m.glb` too. Only thing to watch: long locks over the shoulders, the
+  masculine shoulders are 1.6-2.2 cm wider each side (field in `tools/charart/masc/masc_field.py`). Shout if a style clips there.

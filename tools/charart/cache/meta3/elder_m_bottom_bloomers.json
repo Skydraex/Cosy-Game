@@ -1,0 +1,38 @@
+{
+ "label": "Puffy Pantaloons",
+ "colours": {
+  "primary": "Pantaloons",
+  "secondary": "Waistband & cuffs"
+ },
+ "fabric": {
+  "primary": "fabric_linen",
+  "secondary": "fabric_cotton"
+ },
+ "slot": "bottom",
+ "id": "bloomers",
+ "build": "elder_m",
+ "tris": 7482,
+ "mask": [
+  [
+   [
+    0.0,
+    -1.0,
+    -0.0,
+    0.14745
+   ],
+   [
+    0.0,
+    1.0,
+    -0.0,
+    -1.03016
+   ]
+  ]
+ ],
+ "cover": [],
+ "materials": [
+  "primary",
+  "secondary"
+ ],
+ "hides": [],
+ "masc_of": "elder"
+}

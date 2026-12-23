@@ -1,0 +1,32 @@
+{
+ "label": "Puddle Wellies",
+ "colours": {
+  "primary": "Rubber",
+  "secondary": "Trim & sole"
+ },
+ "fabric": {
+  "primary": "fabric_felt",
+  "secondary": "fabric_felt"
+ },
+ "slot": "shoes",
+ "id": "wellies",
+ "build": "elder_m",
+ "tris": 16928,
+ "mask": [
+  [
+   [
+    0.0,
+    1.0,
+    -0.0,
+    -0.40038
+   ]
+  ]
+ ],
+ "cover": [],
+ "materials": [
+  "primary",
+  "secondary"
+ ],
+ "hides": [],
+ "masc_of": "elder"
+}

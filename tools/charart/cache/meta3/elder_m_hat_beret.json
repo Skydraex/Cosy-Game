@@ -1,0 +1,23 @@
+{
+ "label": "Painter's Beret",
+ "colours": {
+  "primary": "Felt",
+  "secondary": "Band"
+ },
+ "fabric": {
+  "primary": "fabric_felt",
+  "secondary": "fabric_felt"
+ },
+ "slot": "hat",
+ "id": "beret",
+ "build": "elder_m",
+ "tris": 4218,
+ "mask": [],
+ "hides": [],
+ "hair_out": 0,
+ "materials": [
+  "primary",
+  "secondary"
+ ],
+ "masc_of": "elder"
+}

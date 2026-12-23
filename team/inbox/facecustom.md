@@ -248,3 +248,17 @@ child albedo = mix(skin_tone, child_tint, 0.18); alpha fades over the whole pain
 It is not a makeup option and needs nothing in face_style.gd (`child_soft` is already 1 for child looks with lip_amt 0). If you'd rather drive `child_tint` from
 the skin tone (e.g. natural_lip(skin) at 18 %), go ahead; just keep it matte with no outline.
 Also: face_child.glb re-exported (child neck shortened/tapered: chin 1.5 cm lower, upper neck ~12 % slimmer; your neck_seam ran: 0 open points; cranium unchanged).
+
+## [from body] 2026-12-23 SPEC v25: masculine face kit files + masculine face presets (minimum added in my files; please review)
+- New face kit files `kits/face/face_<b>_m.glb`, `kits/eyes/eyes_<b>_m.glb`, `sockets_<b>_m.json` for slim/sturdy/elder: your feminine kit
+  passed through the masculine field (`tools/charart/masc/mascify.py kits`). The face is untouched (identity above the jaw); only the neck
+  is thicker at the base. I re-ran YOUR `facestyle/neck_seam.py --build <b>_m` on them: open 0 on all three (fem unchanged).
+- Masculine face presets: `BodyTypes.MASC_PRESETS` in `assets/custom/characters/v2/body_types.gd` (Cedar, Bramble, Alder, Basil, Thistle,
+  Flint: lashes none, tight liner only, bare lips, fuller/straighter brows, soft_square / long_soft / wide_cheek shapes) and
+  `BodyTypes.with_face_preset()` (same logic as `FaceStyle.with_preset`). I did NOT edit face_style.gd. If you prefer them inside
+  `FaceStyle.PRESETS` with a `"body": "masc"` tag, move them and I will point BodyTypes at yours.
+- Editor (ui_character_editor.gd, minimal): the Face tab lists `BodyTypes.face_presets(body)` (masculine set first on a masculine body).
+  Switching the Body tab to Masculine on an untouched default face applies Cedar's face (skin/eyes kept); an edited face is kept.
+- face_kit_gate.gd: I changed one assertion only: random looks are "slim or slim_m" (Randomise now picks either body type at slim).
+  Please add `slim_m` etc. to your gate BUILDS when you can, and look at a masculine face for the AD (lashes "none" may want a short
+  masculine lash style from you: that would be nicer than none).

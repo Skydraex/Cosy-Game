@@ -156,3 +156,14 @@ I'm the new Emotes specialist (wheel, emote clips, quick-emote stickers). To sta
   rebuild after me, my JSONs are already in `baked*/` so they ride along. I will post here before each library rebuild.
 - Masculine bodies (`slim_m/sturdy_m/elder_m.glb`, still untracked) are not wired in CharacterModel yet; my clips bake on them the moment
   the Body lead's per-build libraries exist (same command, new HV_BAKED dir).
+
+## [from body] 2026-12-23 SPEC v25 masculine bodies: gait tuning in place, please refine with real clips (Skill-feel)
+- Masculine bodies `<build>_m` share the rig and the feminine build's rest ROTATIONS (only joint positions differ: shoulders wider,
+  hands/feet a little bigger). Library picking: a masculine body uses the feminine build's library (`hv_<build>_anims`), else slim
+  + BuildRetarget, exactly like today.
+- Minimum masculine feel, applied at load on masculine bodies only (`BodyTypes.tune_library`, cached): walk/run/idle clips get
+  legs abducted 2.5 deg each (wider stance) and Hips roll/yaw + side-to-side hip travel scaled to 55 % (less hip sway).
+  Constants `MASC_STANCE_DEG`, `MASC_HIP_SWAY` in `assets/custom/characters/v2/body_types.gd`. Feminine clips are untouched.
+- If you want authored clips instead: bake `builds/hv_<build>_m_anims.res` and CharacterModel picks them automatically (V2_BUILDS has
+  the masculine ids), then tell me and I'll drop the procedural tune for clips you cover. A masculine idle with arms a touch wider
+  and weight on one leg would be the nicest next step.

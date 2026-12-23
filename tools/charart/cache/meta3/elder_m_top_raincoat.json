@@ -1,0 +1,50 @@
+{
+ "label": "Puddle Raincoat",
+ "colours": {
+  "primary": "Coat",
+  "secondary": "Collar, cuffs & toggles"
+ },
+ "fabric": {
+  "primary": "fabric_canvas",
+  "secondary": "leather"
+ },
+ "slot": "top",
+ "id": "raincoat",
+ "build": "elder_m",
+ "tris": 18540,
+ "mask": [
+  [
+   [
+    -1.0,
+    1.860385392487958e-26,
+    3.906465090849451e-28,
+    -0.6086599999999889
+   ],
+   [
+    1.0,
+    6.273897635505232e-27,
+    2.6427355303097035e-28,
+    -0.6086599999999889
+   ],
+   [
+    0.0,
+    -1.0,
+    -0.0,
+    0.91535
+   ],
+   [
+    -2.084691365088123e-05,
+    0.9753854794309885,
+    0.22050661232849067,
+    -1.3595498715753198
+   ]
+  ]
+ ],
+ "cover": [],
+ "materials": [
+  "primary",
+  "secondary"
+ ],
+ "hides": [],
+ "masc_of": "elder"
+}

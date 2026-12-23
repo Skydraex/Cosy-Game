@@ -1,0 +1,38 @@
+{
+ "label": "Puffy Pantaloons",
+ "colours": {
+  "primary": "Pantaloons",
+  "secondary": "Waistband & cuffs"
+ },
+ "fabric": {
+  "primary": "fabric_linen",
+  "secondary": "fabric_cotton"
+ },
+ "slot": "bottom",
+ "id": "bloomers",
+ "build": "slim_m",
+ "tris": 7372,
+ "mask": [
+  [
+   [
+    0.0,
+    -1.0,
+    -0.0,
+    0.15713
+   ],
+   [
+    0.0,
+    1.0,
+    -0.0,
+    -1.10213
+   ]
+  ]
+ ],
+ "cover": [],
+ "materials": [
+  "primary",
+  "secondary"
+ ],
+ "hides": [],
+ "masc_of": "slim"
+}

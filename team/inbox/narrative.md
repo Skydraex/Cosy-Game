@@ -222,3 +222,9 @@ Groups g1–g5 were full (validator: 4–6 bundles), so the rare-material bundle
 4 bundles (A Tracker's Kit, Rare Trails, Wild Wonders, The Keeper's Finds) using the new rare materials (wishwood, skyglass_ore,
 moonscale, glimmerwing_dust, silverfleece) and tonics. No `restores` entry (please add a village restoration + better flavour text if you
 like). `validate.py` now also scans `src/content/content_defs.gd` for item ids (one line). Rewrite names/flavour freely; keep the ids.
+
+## [from body] 2026-12-23 SPEC v25: masculine bodies for male villagers (your call)
+Masculine bodies exist now: in a villager look set `"body": "<build>_m"` (`slim_m`, `sturdy_m`, `elder_m`) instead of `slim/sturdy/elder`.
+Owner's complaint was that every character reads feminine (bust shape). Suggest switching the men (e.g. the blacksmith, the old fisher, the
+librarian, the shopkeeper, the carpenter) in src/story/data/villagers.json. Everything else in a look stays the same; the clothes resolve to
+the masculine fit automatically. Children: unchanged (child build, NPC only).

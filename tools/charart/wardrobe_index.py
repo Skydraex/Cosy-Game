@@ -9,6 +9,11 @@ V2 = ROOT + "/assets/custom/characters/v2"
 TEX = "res://assets/textures"
 BUILDS = ["slim", "sturdy", "soft", "elder", "child"]
 PLAYER_BUILDS = ["slim", "sturdy", "soft", "elder"]
+# Character Body lead (SPEC v25): masculine bodies <build>_m, one file per garment per body (assets/custom/characters/v2/body_types.json)
+BODY_TYPES = json.load(open(V2 + "/body_types.json")) if os.path.exists(V2 + "/body_types.json") else {}
+MASC = [b + BODY_TYPES.get("suffix", "_m") for b in BODY_TYPES.get("player_builds", [])]
+BUILDS += MASC
+PLAYER_BUILDS += MASC
 
 # What the creator offers, in order. The FIRST entry of top / bottom / shoes is the default outfit.
 # Only pieces that passed the pose audit (tools/charart/wardrobe_check.py) and exist for every body build are listed.
@@ -76,6 +81,16 @@ for slot, entries in cat["parts"].items():
         builds = [b for b in BUILDS if os.path.exists(f"{V2}/{slot}/{'' if b == 'slim' else b + '/'}{pid}.glb")]
         parts[k] = {"label": e.get("label", pid), "v": 2, "builds": builds, "mask": {}, "replaces": e.get("replaces", []),
                     "hides": [h for h in e.get("hides", []) if h != "HairTop"], "fabric": {}, "colours": e.get("colours", {})}
+
+# per-body-type variant info (body_types.json): every part gets fem + masc blocks; the runtime resolves the file by body id
+for k, e in parts.items():
+    g = BODY_TYPES.get("garments", {}).get(k, {})
+    fem_b = [b for b in e["builds"] if b not in MASC]
+    masc_b = [b for b in e["builds"] if b in MASC]
+    mi = dict(g.get("masc", {}))
+    mi.setdefault("status", "designed" if k in BODY_TYPES.get("designed", []) else "refit")
+    mi["builds"] = masc_b
+    e["body_types"] = {"fem": dict(g.get("fem", {}), status=g.get("fem", {}).get("status", "designed"), builds=fem_b), "masc": mi}
 
 missing = []
 for slot, ids in CREATOR.items():

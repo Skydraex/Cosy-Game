@@ -1,0 +1,23 @@
+{
+ "label": "Bobble Beanie",
+ "colours": {
+  "primary": "Knit",
+  "secondary": "Cuff & bobble"
+ },
+ "fabric": {
+  "primary": "fabric_knit",
+  "secondary": "fabric_knit_rib"
+ },
+ "slot": "hat",
+ "id": "beanie",
+ "build": "elder_m",
+ "tris": 4460,
+ "mask": [],
+ "hides": [],
+ "hair_out": 0,
+ "materials": [
+  "primary",
+  "secondary"
+ ],
+ "masc_of": "elder"
+}

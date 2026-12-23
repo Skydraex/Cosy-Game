@@ -1,0 +1,23 @@
+{
+ "label": "Straw Hat",
+ "colours": {
+  "primary": "Straw",
+  "secondary": "Ribbon"
+ },
+ "fabric": {
+  "primary": "straw",
+  "secondary": "ribbon"
+ },
+ "slot": "hat",
+ "id": "straw_hat",
+ "build": "elder_m",
+ "tris": 7086,
+ "mask": [],
+ "hides": [],
+ "hair_out": 0,
+ "materials": [
+  "primary",
+  "secondary"
+ ],
+ "masc_of": "elder"
+}

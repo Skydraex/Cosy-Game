@@ -1,0 +1,23 @@
+{
+ "label": "Pointed Hat",
+ "colours": {
+  "primary": "Felt",
+  "secondary": "Band"
+ },
+ "fabric": {
+  "primary": "fabric_felt",
+  "secondary": "fabric_cotton"
+ },
+ "slot": "hat",
+ "id": "witch_hat",
+ "build": "slim_m",
+ "tris": 12062,
+ "mask": [],
+ "hides": [],
+ "hair_out": 0,
+ "materials": [
+  "primary",
+  "secondary"
+ ],
+ "masc_of": "slim"
+}

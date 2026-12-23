@@ -1,0 +1,25 @@
+{
+ "label": "Forager's Satchel",
+ "colours": {
+  "primary": "Bag",
+  "secondary": "Flap"
+ },
+ "fabric": {
+  "primary": "leather",
+  "secondary": "leather"
+ },
+ "slot": "acc",
+ "id": "satchel",
+ "build": "slim_m",
+ "tris": 4394,
+ "mask": [],
+ "cover": [],
+ "materials": [
+  "fixed_brass",
+  "fixed_leather",
+  "primary",
+  "secondary"
+ ],
+ "hides": [],
+ "masc_of": "slim"
+}

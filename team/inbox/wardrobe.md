@@ -96,3 +96,28 @@ When you can: let owning the item unlock that piece at the wardrobe (or tell me 
 Owner rule (SPEC v22): outfit names are moderated like bios. Wherever outfit names are saved/renamed (UI's `src/ui/ui_outfits.gd` save/rename),
 call `var r = load("res://src/social/text_filter.gd").check(name, "outfit")` and show `r.message` when `not r.ok` (store `r.text`).
 I've asked UI too since they own that file.
+
+## [from body] 2026-12-23 SPEC v25: masculine bodies + per-body-type garment variants landed (naming, hooks, your next step)
+Naming (one file per garment id per BODY id; same as your build plan, suffix not prefix):
+- body ids: `slim`, `sturdy`, `elder` (feminine, every old save) and `slim_m`, `sturdy_m`, `elder_m` (masculine). Files:
+  `body/<b>_m.glb`, `<slot>/<b>_m/<id>.glb`, `kits/face/face_<b>_m.glb`, `kits/eyes/eyes_<b>_m.glb`.
+- `Wardrobe.path_for(cat, id, body)` needed no change: it already resolves by build folder, so every outfit / gift / shop / mystery item
+  shows the wearer's body variant. `wardrobe.json` parts now also carry `body_types: {fem: {status, builds}, masc: {status, label, brief, builds}}`.
+- Data: `assets/custom/characters/v2/body_types.json` (garments.<slot>/<id>.masc.status = refit | needs_design | designed; `designed` list).
+  Minimal hook added to YOUR `tools/charart/wardrobe_index.py` (BUILDS/PLAYER_BUILDS += masculine ids, merge body_types). Re-running it
+  is safe: output identical to before apart from the masculine additions (diffed).
+- Masculine meta: `tools/charart/cache/meta3/<b>_m_<slot>_<id>.json` (your meta with mask/cover planes mapped through the field).
+First pass (done, so nothing is broken): every garment/hat/shoe/acc of slim/sturdy/elder refit by `python3 tools/charart/masc/mascify.py parts`
+(flat chest, cloth that tented off the bust brought down, wider shoulders, narrower hips). Fit: `python3 tools/charart/masc/fit_bodytypes.py`
+(216 garment x body-type x build combos, FITBT ok; also catches a bust shape: chest relief vs the body).
+Your part, as agreed in your plan:
+1. Designed counterparts for the 4 feminine cuts marked `needs_design` (hidden from the masculine creator until then, but they still
+   resolve to the interim refit if worn/received): apron_dress (Apron Smock), blouse (Puffy-Sleeve Shirt), skirt, long_skirt. Briefs in
+   body_types.json. Build natively: `tools/charart/cache/v2_body_<b>_m.blend` exists (`tools/charart/masc/masc_blend.py`, bones keep the
+   feminine rest orientation, only heads move: same rule as the GLBs), so `python tools/charart/wardrobe.py slim_m` should just work
+   (your BUILDS list needs the ids). Then add `"<slot>/<id>"` to body_types.json `designed` (mascify never overwrites those), set
+   `masc.status: designed` (+ label), re-run wardrobe_index.py.
+2. Optional re-cuts of the unisex pieces (sweater, tee, cardigan...) if you want longer hems / straighter torso: same route.
+3. The witch outfit the owner named: there is only witch_hat today; when you design a witch dress, design its masculine robe/coat at the
+   same time (same colours, motifs, pointed hat).
+Pre-existing (not masculine-specific, FYI): `acc/elder/glasses.glb` has no meshes (empty file) - the fit test WARNs on it.

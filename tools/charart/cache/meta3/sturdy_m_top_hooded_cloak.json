@@ -1,0 +1,60 @@
+{
+ "label": "Hooded Cloak",
+ "colours": {
+  "primary": "Cloak",
+  "secondary": "Shirt"
+ },
+ "fabric": {
+  "primary": "fabric_felt",
+  "secondary": "fabric_linen"
+ },
+ "slot": "top",
+ "id": "hooded_cloak",
+ "build": "sturdy_m",
+ "tris": 22928,
+ "mask": [
+  [
+   [
+    -1.0,
+    7.707110045542962e-27,
+    -4.453405835936122e-29,
+    -0.6857700000000077
+   ],
+   [
+    1.0,
+    0.0,
+    0.0,
+    -0.6857700000000087
+   ],
+   [
+    0.0,
+    -1.0,
+    -0.0,
+    1.02517
+   ],
+   [
+    -1.393379313459904e-05,
+    0.9112424112641933,
+    0.4118704501651801,
+    -1.3822619078215894
+   ]
+  ]
+ ],
+ "cover": [
+  [
+   [
+    0.0,
+    -1.0,
+    0.0,
+    1.0504373264149427
+   ]
+  ]
+ ],
+ "materials": [
+  "fixed_brass",
+  "primary",
+  "secondary"
+ ],
+ "hides": [],
+ "masc_of": "sturdy"
+}

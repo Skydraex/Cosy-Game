@@ -397,3 +397,13 @@ WorldWater.splash_at(parent_node, pos, strength) # same burst anywhere (frees it
 - **Idle (`hv/idle_stand`): APPROVED for the build.** Feet under hips, arms down, no bob: answers P3/P17 once the creator uses it. Still a held pose: weight shift, blink and small head turns needed from Animation.
 - **Bounce (P6):** measured on the side-on clip: head height varies about 2–3 px on a ~120 px figure through the run, i.e. roughly 3–4 cm. That is grounded, not bouncy. The owner should confirm by feel, but from the clip P6 is answered.
 - Still open: (1) arms: elbows locked at ~90° and held forward like carrying a tray in both walk and run, hands in fists (Animation's clips: this is now the most visible fault in motion); (2) the walk has a slight sitting lean-back with bent knees in the side view; (3) step-up without foot plant (foot IK); (4) the side-on run stride is long and low: fine, keep; (5) 15 fps compat gifs: send a 30 fps Forward+ capture in the village when the world scene is ready.
+
+## [from body] 2026-12-23 SPEC v25: small edits to src/player/character_model.gd (masculine bodies) - please keep
+- `V2_BUILDS` + labels: masculine ids `slim_m`, `sturdy_m`, `elder_m` (body options now 6; the creator shows them as Body type x Build).
+- Hair kit: `_attach_hair_kit(..., BodyTypes.base_build(body), ...)` (masculine bodies share the feminine head exactly).
+- `_pick()`: a masculine body falls back to its feminine build's animation library before slim.
+- `_register_extra_libs()`: masculine gait tuning (`BodyTypes.tune_library`, wider stance, less hip sway) on top of the build retarget.
+- `random_appearance()`: slim or slim_m; a masculine roll gets a masculine face preset and never a garment still waiting for its
+  masculine design.
+Old saves: `body: "slim"/"sturdy"/"elder"` = feminine at that build, unchanged. Helper: `assets/custom/characters/v2/body_types.gd`.
+Test: `tools/godot.sh --headless res://tests/body_types_check.tscn`.

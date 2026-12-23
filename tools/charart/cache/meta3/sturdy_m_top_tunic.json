@@ -1,0 +1,51 @@
+{
+ "label": "Adventurer Tunic",
+ "colours": {
+  "primary": "Tunic",
+  "secondary": "Belt & cuffs"
+ },
+ "fabric": {
+  "primary": "fabric_linen",
+  "secondary": "leather"
+ },
+ "slot": "top",
+ "id": "tunic",
+ "build": "sturdy_m",
+ "tris": 17876,
+ "mask": [
+  [
+   [
+    -1.0,
+    1.4817343999422222e-26,
+    4.83465422434602e-28,
+    -0.6857700000000095
+   ],
+   [
+    1.0,
+    -1.12901294390823e-26,
+    -8.639152519282637e-29,
+    -0.68577000000001
+   ],
+   [
+    0.0,
+    -1.0,
+    -0.0,
+    1.00496
+   ],
+   [
+    9.328577504132028e-06,
+    0.7517755801726962,
+    0.6594190450457005,
+    -1.1360272552820472
+   ]
+  ]
+ ],
+ "cover": [],
+ "materials": [
+  "fixed_brass",
+  "primary",
+  "secondary"
+ ],
+ "hides": [],
+ "masc_of": "sturdy"
+}

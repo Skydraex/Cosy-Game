@@ -1,0 +1,19 @@
+{
+ "version": 1,
+ "owner": "Character Body lead (tools/charart/masc/, body_types.gd). Wardrobe specialist edits garments.*.masc when a designed counterpart lands.",
+ "notes": "A body id is <build> (feminine) or <build>_m (masculine). Every garment id has one file per body id: <slot>/<id>.glb (slim), <slot>/<build>/<id>.glb, <slot>/<build>_m/<id>.glb. masc.status: refit = the automatic masculine refit (tools/charart/masc/mascify.py) is the proper fit for this unisex cut; needs_design = an interim refit exists so nothing is ever broken, but the cut is feminine, so the masculine creator does not offer it until the Wardrobe specialist's designed counterpart lands; designed = the Wardrobe specialist's masculine counterpart (mascify never overwrites it). Garments not listed are refit.",
+ "suffix": "_m",
+ "types": {"fem": {"label": "Feminine"}, "masc": {"label": "Masculine"}},
+ "player_builds": ["slim", "sturdy", "elder"],
+ "garments": {
+  "top/apron_dress": {"masc": {"status": "needs_design", "label": "Apron Smock",
+   "brief": "Masculine counterpart: knee-length smock or tunic-coat with the same apron bib, same fabric roles and colours, rolled sleeves; straight cut, no waist seam at the bust line."}},
+  "top/blouse": {"masc": {"status": "needs_design", "label": "Puffy-Sleeve Shirt",
+   "brief": "Masculine counterpart: full-sleeve peasant shirt with the same puffed sleeves and cuffs; the bodice becomes a short laced waistcoat in the secondary colour."}},
+  "bottom/skirt": {"masc": {"status": "needs_design", "label": "Twirl Kilt",
+   "brief": "Masculine counterpart: pleated kilt-style wrap or knee breeches with the same waistband trim and hem colour; straight at the hips."}},
+  "bottom/long_skirt": {"masc": {"status": "needs_design", "label": "Meadow Robe Trousers",
+   "brief": "Masculine counterpart: wide-leg flowing trousers or an ankle-length split robe skirt over trousers, same tiers as bands, same colours."}}
+ },
+ "designed": []
+}

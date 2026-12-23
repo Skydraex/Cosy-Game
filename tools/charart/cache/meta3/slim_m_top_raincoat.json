@@ -1,0 +1,50 @@
+{
+ "label": "Puddle Raincoat",
+ "colours": {
+  "primary": "Coat",
+  "secondary": "Collar, cuffs & toggles"
+ },
+ "fabric": {
+  "primary": "fabric_canvas",
+  "secondary": "leather"
+ },
+ "slot": "top",
+ "id": "raincoat",
+ "build": "slim_m",
+ "tris": 18280,
+ "mask": [
+  [
+   [
+    -0.999999998571563,
+    5.276684387491903e-05,
+    8.516706512783298e-06,
+    -0.621283921140046
+   ],
+   [
+    0.9999999986383356,
+    5.14780565631163e-05,
+    8.563793531611166e-06,
+    -0.6212820971175239
+   ],
+   [
+    0.0,
+    -1.0,
+    -0.0,
+    0.98764
+   ],
+   [
+    -6.321393409580823e-06,
+    0.975076459940729,
+    0.22186909931195087,
+    -1.444043722542895
+   ]
+  ]
+ ],
+ "cover": [],
+ "materials": [
+  "primary",
+  "secondary"
+ ],
+ "hides": [],
+ "masc_of": "slim"
+}

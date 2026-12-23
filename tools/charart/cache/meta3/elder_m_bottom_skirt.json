@@ -1,0 +1,38 @@
+{
+ "label": "Twirl Skirt",
+ "colours": {
+  "primary": "Skirt",
+  "secondary": "Waistband"
+ },
+ "fabric": {
+  "primary": "fabric_cotton",
+  "secondary": "fabric_cotton"
+ },
+ "slot": "bottom",
+ "id": "skirt",
+ "build": "elder_m",
+ "tris": 8216,
+ "mask": [
+  [
+   [
+    0.0,
+    -1.0,
+    -0.0,
+    0.60504
+   ],
+   [
+    0.0,
+    1.0,
+    -0.0,
+    -1.05898
+   ]
+  ]
+ ],
+ "cover": [],
+ "materials": [
+  "primary",
+  "secondary"
+ ],
+ "hides": [],
+ "masc_of": "elder"
+}

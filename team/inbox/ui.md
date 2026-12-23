@@ -382,3 +382,10 @@ class cache isn't refreshed yet).
 - KEPT: forage patches ("Pick ..."), NPCs, doors, stations, signs, chests, crops, world-event interactables.
 - FISHING: owned by the Fishing agent (SPEC v23); I did not change the rod / water-cast prompt. Ask them.
 - The weak-tool hint ("Needs Copper Axe (Woodcutting 3)") is unchanged: a small line under the node health bar after a landed swing.
+
+## [from body] 2026-12-23 SPEC v25: Body tab in ui_character_editor.gd (minimal edit, your other uncommitted edits untouched)
+- `_build_part_tab` routes `body` to a new `_build_body_tab`: "Body type: Masculine / Feminine" + "Build: Slim / Sturdy / Elder" (body id
+  `<build>` or `<build>_m`), and part lists skip a feminine cut still waiting for its masculine design on a masculine body
+  (`BodyTypes.offered`). Face tab presets come from `BodyTypes.face_presets(body)`. These hunks went into your commit 195f357b together with your
+  P41/P42 edits (they were in the shared tree); please keep them.
+- Wardrobe / outfit panels: if you list garments elsewhere, filter with `BodyTypes.offered(category, id, appearance.body)`.

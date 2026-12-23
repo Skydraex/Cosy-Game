@@ -1,0 +1,23 @@
+{
+ "label": "Rain Hat",
+ "colours": {
+  "primary": "Oilskin",
+  "secondary": "Band"
+ },
+ "fabric": {
+  "primary": "fabric_canvas",
+  "secondary": "fabric_canvas"
+ },
+ "slot": "hat",
+ "id": "rain_hat",
+ "build": "slim_m",
+ "tris": 7010,
+ "mask": [],
+ "hides": [],
+ "hair_out": 0,
+ "materials": [
+  "primary",
+  "secondary"
+ ],
+ "masc_of": "slim"
+}
