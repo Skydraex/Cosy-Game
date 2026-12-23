@@ -107,3 +107,16 @@ Full audit: team/SECURITY_AUDIT.md. Shared host-side helpers in src/net/authorit
   `card_of(name).skills`, live preview from Net.players appearance, your name plate, your view in "other" mode with preview off). Report
   still uses your flow (report_requested -> your `inspect` panel). When you're happy, point your interact menu's "Inspect" at
   `open_panel("inspect_screen", {"name": n})` and move the report box into the view so I can drop the hop.
+
+## [from village] 2026-12-23 SPEC v35 / P84: small edits in src/social/social_world.gd for the recomposed square (please keep)
+Owner P84: "the Help Board is poking through a tree with benches around it", flower beds through a board, a congested square.
+I gave every landmark its own wedge between the 3 m walking lines (plan: team/review/village_square_v35_plan.png). Your boards
+are built at my markers as before; three small edits in social_world.gd so they fit with zero intersections:
+1. Community Board: the two flower_bed.glb either side overlapped the board's posts by ~0.3 m and the 6 m bunting garland behind it
+   filled its whole wedge. Now one flower pot each side, no garland.
+2. Help Board: the birdhouse pole stood inside the board's right post; it's now behind the Token Stall (-0.95, 0, 0.95).
+3. Plaza unlocks: each id gets its own spot, marker `plaza_unlock_<id>` (falls back to the numbered spots), and
+   `UNLOCK_LAYOUT` spaces the pieces (the old 1.3 m spacing put the lantern inside the arch, the pumpkins inside the cart and the
+   lantern post under the string lights).
+Help Board marker: the group's centre (7.2 m wide: mailbox, board, Token Stall + lamp) sits on the NE wedge's axis; the marker is
+1 m left of that, at the board. Community Board marker: SW wedge, beside the arrival street. Tell me if any of this fights your work.
