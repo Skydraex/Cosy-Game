@@ -52,6 +52,13 @@ func _run() -> void:
 		var p: Vector3 = m["hearth_ledger"]
 		led.global_position = Vector3(p.x, maxf(p.y, w.height_at(p.x, p.z)), p.z)
 		led.rotation.y = float(w.get_marker_yaw("hearth_ledger"))
+	# life (AD r87): villagers on their schedules + the village dog, and Wildlife's birds (--vlife=1; needs more than 6 GB under lavapipe)
+	var npcs = null
+	if _arg("vlife", "0") == "1":     # villagers + wildlife push a Forward+ render past the box's 6 GB: opt-in
+		npcs = load("res://src/npc/npc_manager.gd").new()
+		root.add_child(npcs)
+		var wl = load("res://src/wildlife/wildlife_manager.gd").new()
+		root.add_child(wl)
 	var hp = load("res://src/home/home_plots.gd")
 	if hp and _arg("vhome", "0") == "1":
 		var h = hp.new()
@@ -67,6 +74,14 @@ func _run() -> void:
 	for hs in hours:
 		var hour := float(hs)
 		w.sky.force_hour(hour)
+		var gs = root.get_node_or_null("GameState")
+		if gs: gs.world.time.minute = int(hour * 60.0)
+		if npcs and npcs.has_method("resync"):
+			npcs.resync()
+			await create_timer(4.0).timeout
+			for id in npcs.npc_ids():
+				var nv = npcs.get_npc(id)
+				print("[life] %s %s at %s do=%s hidden=%s" % [hs, id, nv.global_position.snapped(Vector3.ONE * 0.1), nv.activity(), nv.net_hidden])
 		if only.is_empty() or only.has("top"):
 			cam.projection = Camera3D.PROJECTION_ORTHOGONAL
 			cam.size = float(_arg("vtopsize", "46"))
