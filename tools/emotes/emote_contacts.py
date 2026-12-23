@@ -1,0 +1,105 @@
+"""Emote contact checks + motion GIF frames (Emotes team, P69).
+
+  source /home/claude/tools/bpyenv/bin/activate
+  HV_RIG=humanoid [HV_RIG_GLB=.../sturdy.glb] python tools/emotes/emote_contacts.py emote_clap emote_think [--gif=/tmp/g] [--view=front34]
+
+Per clip it bakes (in memory) and prints:
+  palms   closest distance between the two palm centres (Left/RightHandSlot), and the frames where they touch (< 4.5 cm)
+  chin    closest distance from the right index fingertip to the chin (a point fixed to the Head bone)
+  hips    lowest / highest hips height; feet: lowest toe/foot height and the largest planted-foot slide
+With --gif=<dir> it also renders every 2nd frame (Cycles, small) to <dir>/<clip>/f_###.png; assemble with make_gif.py.
+"""
+import os, sys
+HERE = os.path.dirname(os.path.abspath(__file__))
+ANIM = os.path.join(HERE, "..", "anim")
+sys.path.insert(0, ANIM)
+import bpy
+from mathutils import Vector
+from hvanim.rig import Rig
+from hvanim.engine import Engine
+from hvanim import preview
+from hvanim import clips as clipdefs
+
+CHIN_REST = Vector((0.0, -0.128, 1.568))     # slim adult, armature space; scaled with the head for other builds
+
+
+def world(A, pb, name, tail=False):
+    b = pb.get(name)
+    if b is None: return None
+    return A.matrix_world @ (b.tail if tail else b.head)
+
+
+def main(argv):
+    names = [a for a in argv if not a.startswith("--")]
+    opts = {a.split("=")[0][2:]: (a.split("=")[1] if "=" in a else True) for a in argv if a.startswith("--")}
+    rig = Rig()
+    eng = Engine(rig)
+    lib = clipdefs.build_all(rig, eng)
+    A = rig.arm
+    head_rest = rig.Bact.get("Head")
+    hz = rig.B["head"].to_translation().z
+    chin_local = None
+    if head_rest is not None:
+        chin_local = head_rest.inverted() @ (CHIN_REST * (hz / 1.647))
+    for n in names:
+        clip = lib[n]
+        frames = eng.bake(clip)
+        pb = A.pose.bones
+        best_palm, touch, best_chin, hips = 9.0, [], 9.0, []
+        low_foot, slide = 9.0, 0.0
+        foot0 = None
+        for i, fr in enumerate(frames):
+            eng.apply_baked(fr)
+            l, r = world(A, pb, "LeftHandSlot"), world(A, pb, "RightHandSlot")
+            if l is not None and r is not None:
+                d = (l - r).length
+                best_palm = min(best_palm, d)
+                if d < 0.045: touch.append(i)
+                if os.environ.get("HV_DBG"): print("DBG", i, round(d, 3))
+            tip = world(A, pb, "RightIndexDistal", tail=True)
+            if tip is not None and chin_local is not None:
+                chin = A.matrix_world @ (pb["Head"].matrix @ chin_local)
+                if (tip - chin).length < best_chin:
+                    best_chin = (tip - chin).length
+                    # offset to move the fingertip onto the chin, in character terms (right, fwd, up)
+                    dv = chin - tip
+                    chin_fix = (-dv.x, -dv.y, dv.z)
+            hp = world(A, pb, "Hips")
+            if hp is not None: hips.append(hp.z)
+            fl = [world(A, pb, b) for b in ("LeftFoot", "RightFoot", "LeftToes", "RightToes")]
+            fl = [p for p in fl if p is not None]
+            if fl:
+                low_foot = min(low_foot, min(p.z for p in fl))
+                if foot0 is None: foot0 = fl[:2]
+                slide = max(slide, max(Vector((p.x - q.x, p.y - q.y, 0)).length for p, q in zip(fl[:2], foot0)))
+        if best_chin < 0.3: print("CHINFIX %s right %.3f fwd %.3f up %.3f" % ((n,) + chin_fix))
+        print("CONTACT %s palms %.3f m touch@%s | chin %.3f m | hips %.2f..%.2f | feet low %.3f slide %.3f" % (
+            n, best_palm, _ranges(touch), best_chin, min(hips or [0]), max(hips or [0]), low_foot, slide))
+        if "gif" in opts:
+            d = os.path.join(opts["gif"], n)
+            os.makedirs(d, exist_ok=True)
+            sc = preview.setup_scene(w=int(opts.get("w", 240)), h=int(opts.get("h", 300)), samples=int(opts.get("samples", 8)))
+            tgt = tuple(float(x) for x in opts.get("target", "0,0,1.15").split(","))
+            preview.set_view(opts.get("view", "front34"), float(opts.get("zoom", 0.45)), tgt)
+            step = int(opts.get("step", 2))
+            for k, i in enumerate(range(0, len(frames), step)):
+                eng.apply_baked(frames[i])
+                sc.render.filepath = os.path.join(d, "f_%03d.png" % k)
+                bpy.ops.render.render(write_still=True)
+            print("GIFFRAMES", d)
+
+
+def _ranges(idx):
+    if not idx: return "-"
+    out, a, b = [], idx[0], idx[0]
+    for i in idx[1:]:
+        if i == b + 1: b = i
+        else:
+            out.append("%d-%d" % (a, b) if b > a else str(a))
+            a = b = i
+    out.append("%d-%d" % (a, b) if b > a else str(a))
+    return ",".join(out)
+
+
+if __name__ == "__main__":
+    main(sys.argv[1:])

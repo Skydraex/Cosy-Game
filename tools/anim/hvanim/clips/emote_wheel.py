@@ -61,7 +61,7 @@ def polish(clips, c):
     """Applied by clips/__init__.build_all to every emote clip: push every key pose (not the idle ends)."""
     base = idle_stand(c, -1.0)
     for cl in clips.values():
-        if not cl.name.startswith("emote_"): continue
+        if not cl.name.startswith("emote_") or getattr(cl, "authored", False): continue
         for kk in cl.keys:
             kk.pose = push(kk.pose, base)
 

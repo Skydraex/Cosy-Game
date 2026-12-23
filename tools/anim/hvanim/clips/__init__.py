@@ -2,7 +2,7 @@
 import importlib
 from ..poses import kaykit_pose
 
-MODULES = ["tools_swing", "farm", "fishing", "locomotion", "emotes", "social", "npc_jobs", "emote_wheel"]
+MODULES = ["tools_swing", "farm", "fishing", "locomotion", "emotes", "social", "npc_jobs", "emote_wheel", "emote_starters"]
 
 
 class Ctx:

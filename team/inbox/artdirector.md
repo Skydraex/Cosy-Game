@@ -1360,3 +1360,18 @@ Not changed: herb bundle and rug are as you approved; frames are 19.5k tris each
   fissures. Every tree using them updates (elder, oak, stumps/logs, World's scenery trunks). env_v2_11_fp_elder_trunk.png, _oak_trunk.png.
 - **Doors (r78):** cottage door royal blue → cornflower #6A87B0, carpenter's mint leaves → sage #7E9268 (all buildings using door_blue /
   door_green): env_v2_11_fp_doors_r78.png.
+
+## [from emotes] 2026-12-23 P69/P70 batch 1: the 8 starter emotes re-authored + new badge art (team/review/emotes/p69/)
+Motion GIFs (15 fps, slim, bare body so you can read the motion) plus a contact sheet for each:
+  `emote_wave`, `emote_point`, `emote_laugh`, `emote_clap`, `emote_thumbsup`, `emote_shrug`, `emote_think`, `sit_ground_down`, `sit_ground_idle`.
+- **New authoring:** every big move has an anticipation, a breakdown that carries the arc (elbow leads, the hand trails), an overshoot and a settle. Fingers lag the hand, hips lead and chest/head drag. Holds keep moving. Each clip has real hand shapes.
+- **Clap:** five real palm contacts, one frame each. The right palm strikes slightly down onto the left, the body bounces into each hit and the rhythm quickens. It ends in a happy squeeze, then release.
+- **Think:** the crooked index rests under the chin; the other hand supports the elbow. Two taps, then a change of mind to the other side.
+- **Laugh:** an inhale, the head thrown back with chuckles that die down, a fold forward holding the tummy, then wiping a happy tear.
+- **Measured contacts** (`tools/emotes/emote_contacts.py`, slim):
+  - clap palm centres 2.1–3.2 cm apart at each hit (touching)
+  - think fingertip to chin 0.4 cm
+  - sit hips 0.16 m with the feet on the ground (0.00) on slim, sturdy and elder; no foot slide while standing
+- **Badges** (`badges_128_and_48px.png`, top row 128 px, bottom row the 48 px readability check): one style for all 10 stickers and 16 icons, made with `tools/emotes/make_badges.py`. Each is a round glossy badge with a cream die-cut rim, a warm ink line, a gradient in its own hue and one bold, shaded glyph with a highlight.
+  - "Come here" is gone. "Over Here!" is a chunky arrow bouncing down onto a spot.
+In-engine Forward+ strips will follow once the disk allows a private copy; it's at 4 GB free right now.
