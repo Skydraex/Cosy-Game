@@ -318,7 +318,7 @@ def build_ceiling(n, seed=31):
             L = rnd.uniform(1.6, 3.2)
             xa, xb = max(x, -hi), min(x + L, hi)
             if xb - xa > 0.15:
-                p.add(span_box(xa + 0.003, xb - 0.003, y0 + rnd.uniform(-0.003, 0.003), y0 + 0.05, z + 0.003, min(z + bw, hi) - 0.003, 0.008, 1),
+                p.add(span_box(xa + 0.003, xb - 0.003, y0 + rnd.uniform(-0.003, 0.003), y0 + 0.05, z + 0.003, min(z + bw, hi) - 0.003, 0.0, 1),
                       C("door"), jitter=0.05, uv="long", uv_off=(rnd.uniform(0, 1.2), rnd.uniform(0, 1.0)))
             x += L
         z += bw
@@ -346,7 +346,7 @@ def build_floor(n, seed=11):
             xa, xb = max(x, -h), min(x + L, h)
             if xb - xa > 0.15:
                 row = rnd.randint(0, 5)
-                p.add(span_box(xa + 0.003, xb - 0.003, 0.12, FLOOR_Y + rnd.uniform(-0.003, 0.003), z + 0.003, min(z + bw, h) - 0.003, 0.008, 1),
+                p.add(span_box(xa + 0.003, xb - 0.003, 0.12, FLOOR_Y + rnd.uniform(-0.003, 0.003), z + 0.003, min(z + bw, h) - 0.003, 0.0, 1),
                       C("plank"), jitter=0.06, uv="box", uv_off=(rnd.uniform(0, 1.2), row * bw - z))
             x += L
         z += bw
