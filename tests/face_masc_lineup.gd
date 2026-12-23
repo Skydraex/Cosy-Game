@@ -4,6 +4,8 @@ extends Node3D
 ##     res://tests/face_masc_lineup.tscn -- --out=/tmp/fm/r78
 ## Writes <out>_masc.png      rows: short hair / long hair / options (stubble, makeup); cols: slim, sturdy, elder x front, 3/4
 ##        <out>_vs_fem.png    rows: feminine / masculine; cols: slim, sturdy, elder (front + 3/4), same hair colour per build
+##        <out>_villagers.png Brann, Fennick, Barnaby (their villagers.json looks, masculine bodies): front + 3/4 close-ups
+##        <out>_gameplay.png  8 m gameplay distance: masculine slim / sturdy / elder + the three villagers (front, then 3/4)
 const BodyTypes := preload("res://assets/custom/characters/v2/body_types.gd")
 const FaceStyle := preload("res://assets/custom/characters/v2/kits/facestyle/face_style.gd")
 var out := "/tmp/fm/r78"
@@ -13,6 +15,7 @@ var slot := 0
 func _ready() -> void:
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--out="): out = a.substr(6)
+	get_tree().create_timer(1500.0).timeout.connect(get_tree().quit)      # watchdog: never hold a queue slot
 	var env := WorldEnvironment.new()
 	env.environment = Environment.new()
 	env.environment.background_mode = Environment.BG_COLOR
@@ -48,7 +51,7 @@ func _ready() -> void:
 			var a := _masc(b, skins[b], hair_col[b])
 			a.hair = short[b] if row != 1 else "ca_hk_long_waves"
 			if row == 2:
-				var opt := {"slim": {"stubble": "shadow", "stubble_amt": 0.7}, "sturdy": {"stubble": "full", "stubble_amt": 0.6},
+				var opt: Dictionary = {"slim": {"stubble": "shadow", "stubble_amt": 0.7}, "sturdy": {"stubble": "full", "stubble_amt": 0.6},
 					"elder": {"liner": "classic", "lip_amt": 0.45, "lip_color": "#b87462", "shadow": "soft", "shadow_color": "#8e6a5a", "shadow_amt": 0.6}}[b]
 				for k in opt: a.face[k] = opt[k]
 				a.face = FaceStyle.sanitize(a.face)
@@ -73,7 +76,53 @@ func _ready() -> void:
 			tiles += await _shots(a)
 		cmp.append(tiles)
 	_sheet(cmp, out + "_vs_fem.png")
+	# ---- male villagers (their own looks from villagers.json; no face{} -> the masculine default face)
+	var vil: Array = []
+	var vtiles: Array = []
+	var looks := _villager_looks(["brann", "fennick", "barnaby"])
+	for v in looks: vtiles += await _shots(v)
+	vil.append(vtiles)
+	_sheet(vil, out + "_villagers.png")
+	# ---- gameplay distance (8 m, slightly above, like the follow camera)
+	var gp: Array = []
+	for ang in [0.0, 35.0]:
+		var row: Array = []
+		for b in builds:
+			var a := _masc(b, skins[b], hair_col[b])
+			a.hair = short[b]
+			row.append(await _far(a, ang))
+		for v in looks: row.append(await _far(v, ang))
+		gp.append(row)
+	_sheet(gp, out + "_gameplay.png")
 	get_tree().quit()
+
+func _villager_looks(ids: Array) -> Array:
+	var d = JSON.parse_string(FileAccess.get_file_as_string("res://src/story/data/villagers.json"))
+	var vs: Array = d.get("villagers", []) if d is Dictionary else d
+	var res: Array = []
+	for id in ids:
+		for v in vs:
+			if v is Dictionary and String(v.get("id", "")) == id:
+				res.append((v.get("look", {}) as Dictionary).get("appearance", {}).duplicate(true))
+	return res
+
+func _far(a: Dictionary, ang: float) -> Image:
+	var m := CharacterModel.new()
+	m.secondary_motion = false
+	add_child(m)
+	slot += 1
+	m.position = Vector3(slot * 6.0, 0, 0)
+	m.set_appearance(a)
+	await get_tree().create_timer(0.9).timeout
+	m.set("_blink_t", 4.0)
+	var tgt := m.global_position + Vector3(0, 1.1, 0)
+	var dir := Vector3(sin(deg_to_rad(ang)), 0.35, cos(deg_to_rad(ang))).normalized()
+	cam.look_at_from_position(tgt + dir * 8.0, tgt)
+	await get_tree().create_timer(0.25).timeout
+	await RenderingServer.frame_post_draw
+	var img := get_viewport().get_texture().get_image()
+	m.queue_free()
+	return img
 
 func _masc(b: String, skin: String, hc: String) -> Dictionary:
 	var a := CharacterModel.default_appearance()
