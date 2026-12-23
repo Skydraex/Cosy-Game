@@ -86,11 +86,34 @@ func _gameplay_cam(fpos: Vector3, toward: Vector3) -> void:
 	cam.global_position = Vector3(cpos.x, maxf(w.height_at(cpos.x, cpos.z), fpos.y) + 2.1, cpos.z)
 	cam.look_at(fpos + fwd * 9.0 + Vector3(0, 3.0, 0), Vector3.UP)
 
+## --rpresets=2,1,0,3: shoot the same view once per preset in this one engine start (prefixes high/medium/low/ultra)
 func _shoot(key: String, hour: float) -> void:
+	var presets: Array = []
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--rpresets="):
+			for t in a.substr(11).split(","): presets.append(int(t))
+	var rd: Node = root.get_node_or_null("RenderDirector")
+	if presets.is_empty() or legacy or rd == null:
+		await _shoot_one(key, hour)
+		return
+	var keep := prefix
+	for p in presets:
+		rd.call("set_preset", p)
+		RenderingServer.environment_set_sdfgi_frames_to_converge(RenderingServer.ENV_SDFGI_CONVERGE_IN_5_FRAMES)
+		RenderingServer.environment_set_sdfgi_frames_to_update_light(RenderingServer.ENV_SDFGI_UPDATE_LIGHT_IN_1_FRAME)
+		prefix = ["low", "medium", "high", "ultra"][p]
+		if rd.get("interiors"):
+			for i in 3: await process_frame          # re-dress after the preset change, then prewarm GI (P63 path)
+			rd.get("interiors").call("prebake_all")
+		await _shoot_one(key, hour)
+	prefix = keep
+
+func _shoot_one(key: String, hour: float) -> void:
 	w.sky.force_hour(hour)
 	if w.scenery.grass: w.scenery.grass.fill_now(cam.global_position)
 	for i in frames:
 		await process_frame
+		print("[render_shots] %s %s frame %d static=%dMB" % [prefix, key, i, OS.get_static_memory_usage() / 1048576])
 	await RenderingServer.frame_post_draw
 	var path := "/tmp/render_out/%s_%s.png" % [prefix, key]
 	root.get_texture().get_image().save_png(path)
@@ -130,6 +153,10 @@ func _interior(site: String) -> void:
 	cam.look_at(Vector3(c.x, floor_y + 1.1, c.z) + fwd * half * 0.6, Vector3.UP)
 	b.set("inside", true)
 	if b.has_method("set_night"): b.set_night(0.0)
+	var rd: Node = root.get_node_or_null("RenderDirector")
+	if rd and rd.get("interiors"):
+		for i in 3: await process_frame              # let the dressing tick register the building
+		print("[render_shots] prebaked ", rd.get("interiors").call("prebake_all"))
 	await _shoot(site, 16.5)
 	b.set("inside", false)
 

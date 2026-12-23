@@ -2,14 +2,18 @@ extends Node
 ## RenderInteriors (Rendering & Lighting, SPEC v26): lighting dressing for every walk-in room (village shops, tavern, smithy,
 ## the player's home). Child of the RenderDirector autoload; HouseViews register themselves as they enter the tree.
 ##  - Reflection probe per room (Medium+): box-projected, interior, captured once (staggered so loading never spikes).
-##  - VoxelGI for the building you are in (High+): baked the first time you enter (a short one-off hitch), kept for the
-##    session; bounce light from the hearth, lamps and windows. Outdoors SDFGI covers the valley.
+##  - VoxelGI for the building you are in (High+): bounce light from the hearth, lamps and windows. Outdoors SDFGI covers the valley.
+##    P63: never baked at the door. Performance prewarms with prebake_all() / prebake_next() during loading; a building that
+##    was not prewarmed bakes only after the player has stood inside it for BAKE_AFTER seconds, and until then uses probes.
+##  - P71: at night (set_night from RenderDirector) probes, VoxelGI and beam fog step down, so GI never lifts a dark room:
+##    a room with the lamps off at night stays dim, lit by the moon through the windows.
 ##  - Dust motes (Medium+): a few lit specks per room that only sparkle where a sunbeam or lamp light hits them.
 ##  - Beam fog (High+, with volumetric fog): a little extra density inside the room so window light reads as soft shafts.
 ## Nothing here touches the room meshes or Interiors' / Housing's scripts.
 
 const PROBE_GAP := 0.15                 # seconds between probe captures while dressing at load
 const VGI_SUBDIV := VoxelGI.SUBDIV_64
+const BAKE_AFTER := 4.0                 # seconds inside before a not-prewarmed building bakes its VoxelGI
 
 var _pr: Dictionary = {}
 var _views: Array = []                  # [weakref(HouseView)]
@@ -19,6 +23,55 @@ var _t := 0.0
 var _probe_t := 0.0
 var _inside: HouseView = null
 var bake_ms: Dictionary = {}            # view name -> VoxelGI bake time (ms), for the perf log
+var _night := 0.0
+var _inside_t := 0.0
+
+## Night factor 0..1 (RenderDirector, every frame): dims the indirect light that was captured or baked.
+func set_night(n: float) -> void:
+	if absf(n - _night) < 0.01: return
+	_night = n
+	for id in _dressed:
+		_apply_night(_dressed[id])
+
+func _apply_night(d: Dictionary) -> void:
+	if is_instance_valid(d.holder):
+		for c in d.holder.get_children():
+			if c is ReflectionProbe: c.intensity = lerpf(0.55, 0.08, _night)   # probes are captured once (by day)
+	for f in d.fog:
+		if is_instance_valid(f) and f.material: (f.material as FogMaterial).density = lerpf(0.035, 0.008, _night)
+	var g: VoxelGI = d.vgi
+	if g and is_instance_valid(g) and g.data:
+		g.data.energy = lerpf(0.9, 0.45, _night)
+		g.data.propagation = lerpf(0.6, 0.4, _night)
+
+## P63 (Performance): bake every not-yet-baked building's VoxelGI now (call during a loading screen). Returns how many.
+func prebake_all() -> int:
+	var n := 0
+	while prebake_next(): n += 1
+	return n
+
+## Bakes ONE not-yet-baked building (spread over frames: call once per frame/tick). False when nothing is left.
+func prebake_next() -> bool:
+	for w in _views:
+		var v = w.get_ref()
+		if v == null or not is_instance_valid(v) or not v.is_inside_tree(): continue
+		_dress(v)
+		var d: Dictionary = _dressed.get(v.get_instance_id(), {})
+		if d.is_empty() or d.vgi == null or d.baked: continue
+		_bake(v, d)
+		return true
+	return false
+
+func _bake(v: Node, d: Dictionary) -> void:
+	var g: VoxelGI = d.vgi
+	var t0 := Time.get_ticks_msec()
+	g.bake(v, false)
+	d.baked = true
+	if g.data:
+		g.data.normal_bias = 0.5
+		g.data.interior = true            # no sky light inside: the room's own lamps, hearth and windows
+	_apply_night(d)
+	bake_ms[String(v.name)] = Time.get_ticks_msec() - t0
 
 func set_preset(pr: Dictionary) -> void:
 	_pr = pr
@@ -42,8 +95,18 @@ func _process(delta: float) -> void:
 	if _probe_t <= 0.0 and not _queue.is_empty():
 		_probe_t = PROBE_GAP
 		var q: Array = _queue.pop_front()
-		if is_instance_valid(q[0]): q[0].add_child(q[1])     # a ONCE probe captures when it enters the tree
+		if is_instance_valid(q[0]):
+			q[1].intensity = lerpf(0.55, 0.08, _night)
+			q[0].add_child(q[1])     # a ONCE probe captures when it enters the tree
 		elif is_instance_valid(q[1]): q[1].free()
+	if _inside and is_instance_valid(_inside):
+		_inside_t += delta
+		var di: Dictionary = _dressed.get(_inside.get_instance_id(), {})
+		if not di.is_empty() and di.vgi != null and not di.baked and _inside_t > BAKE_AFTER:
+			_bake(_inside, di)
+			if is_instance_valid(di.vgi): di.vgi.visible = true
+	else:
+		_inside_t = 0.0
 	_t -= delta
 	if _t > 0.0: return
 	_t = 0.25
@@ -59,6 +122,7 @@ func _process(delta: float) -> void:
 	if now != _inside:
 		if _inside and is_instance_valid(_inside): _set_active(_inside, false)
 		_inside = now
+		_inside_t = 0.0
 		if _inside: _set_active(_inside, true)
 
 ## Room layout signature: rebuild the dressing when the player edits the house.
@@ -134,6 +198,7 @@ func _dress(v: HouseView) -> void:
 		holder.add_child(g)
 		d.vgi = g
 	_dressed[id] = d
+	_apply_night(d)
 	if v == _inside: _set_active(v, true)
 
 func _set_active(v: HouseView, on: bool) -> void:
@@ -147,18 +212,7 @@ func _set_active(v: HouseView, on: bool) -> void:
 		if is_instance_valid(f): f.visible = on
 	var g: VoxelGI = d.vgi
 	if g and is_instance_valid(g):
-		if on and not d.baked:
-			var t0 := Time.get_ticks_msec()
-			g.bake(v, false)
-			d.baked = true
-			var g_data := g.data
-			if g_data:
-				g_data.energy = 0.9
-				g_data.propagation = 0.6
-				g_data.normal_bias = 0.5
-				g_data.interior = true            # no sky light inside: the room's own lamps, hearth and windows
-			bake_ms[String(v.name)] = Time.get_ticks_msec() - t0
-		g.visible = on
+		g.visible = on and d.baked             # P63: never bake at the door (see _process / prebake_next)
 
 ## Lit dust specks: no emission, so they only show where light (a sunbeam, a lamp) actually falls on them.
 static func _dust(ext: Vector3) -> GPUParticles3D:

@@ -416,3 +416,14 @@ the owner's PC or a GPU run. Suggest the telemetry hitch log notes "menu" vs "cr
   engine errors, also present before), home_solo 44/0. **movement_feel has 13 FAILs that are not from this change**: jump, lying,
   Unstuck, swim, remote-player pulsing. The test uses none of these files. The shared tree has uncommitted edits in
   src/player/character_model.gd and a recent sprint change, and I'd route it to Movement / Skill-feel.
+
+## [from render] 2026-12-23 P71 / P63 / legacy toggle
+- **P71, night interiors:**
+  - Indoor exposure is now +6 % by day and -8 % at night (it was +12 % at all times).
+  - At night, interior probes drop from 0.55 to 0.08, because they were captured by day and lifted dark rooms.
+  - VoxelGI energy drops from 0.9 to 0.45, and the indoor beam and volumetric fog thin out.
+  - Result: a room with its lamps off at night is lit by moonlight through the windows plus Interiors' ambient. Housing owns the lamps.
+- **P63:** VoxelGI is no longer baked at the door. Performance gets `prebake_all()` / `prebake_next()` (note in perf.md).
+- **Legacy toggle:** `hearthvale/render_legacy` in project.godot (false). True means the v0.2.1 look, the same as `-- --render-legacy`.
+  A preset the player picks by hand in Settings still switches the v26 stack on.
+- **Preset frames:** the multi-preset runs are still OOM-killed in the shared 6 GB cgroup. The runner retries; AD post as soon as they land.

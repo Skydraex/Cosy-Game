@@ -55,8 +55,11 @@ func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	process_priority = 50
 	var args := OS.get_cmdline_user_args()
-	legacy = args.has("--render-legacy")
 	preset = _preset_from_settings()
+	# Ship switch (producer): project setting hearthvale/render_legacy=true runs the v0.2.1 look, like `-- --render-legacy`.
+	# A preset the player picks by hand in Settings > Video still turns the v26 stack on (Auto stays on the old look).
+	var picked := int(UiSettings.cfg().get_value("video", "quality", -1)) >= 0
+	legacy = args.has("--render-legacy") or (bool(ProjectSettings.get_setting("hearthvale/render_legacy", false)) and not picked)
 	for a in args:
 		if a.begins_with("--render-preset="):
 			preset = clampi(int(a.substr(16)), 0, 3)
@@ -78,7 +81,12 @@ func _preset_from_settings() -> int:
 # ------------------------------------------------------------------ public API
 ## Settings > Video > Graphics quality calls this (through UiSettings "video/quality"; -1 = auto-detect).
 func set_preset(p: int) -> void:
-	if legacy: return
+	if legacy:
+		if OS.get_cmdline_user_args().has("--render-legacy") or p < 0: return
+		legacy = false                       # the player chose a preset: switch the v26 stack on now
+		set_process(true)
+		_measure_gpu(true)
+		_attach_existing()
 	preset = RQ.detect_default() if p < 0 else clampi(p, 0, 3)
 	_apply_globals()
 	_apply_env()
@@ -314,8 +322,9 @@ func _process(delta: float) -> void:
 	var inside := 0.0
 	if interiors: inside = 1.0 if interiors.call("player_inside") else 0.0
 	indoors = move_toward(indoors, inside, delta * 1.5)
-	# exposure: art-directed per time of day, +12 % indoors (adaptive, not a luminance meter: see notes), clamped
-	var target := _key(EXPOSURE_KEYS, h) * lerpf(1.0, 1.12, indoors) * lerpf(1.0, 1.04, rain)
+	# exposure: art-directed per time of day; indoors +6 % by day but -8 % at night (P71: a room with the lamps off at night
+	# is dim and moody, lit by the lamps you switch on and the moonlight through the windows), clamped
+	var target := _key(EXPOSURE_KEYS, h) * lerpf(1.0, lerpf(1.06, 0.92, night), indoors) * lerpf(1.0, 1.04, rain)
 	if bool(pr.adaptive_exposure):
 		exposure = lerpf(exposure, target, clampf(delta * 1.2, 0.0, 1.0))
 	else:
@@ -340,7 +349,7 @@ func _process(delta: float) -> void:
 	# volumetric fog density (shafts), lifted in fog and rain; denser in rooms so window beams read
 	if env.volumetric_fog_enabled:
 		var dens := _key(VFOG_KEYS, h) * (1.0 + float(w.get("fog", 0.0)) * 2.5 + rain * 0.8)
-		env.volumetric_fog_density = lerpf(dens, 0.006, indoors * 0.5)
+		env.volumetric_fog_density = lerpf(dens, lerpf(0.006, 0.002, night), indoors * 0.5)   # no lamp-lit haze lifting rooms at night
 		env.volumetric_fog_emission = Color(0.0, 0.0, 0.0)
 		if sun:
 			sun.light_volumetric_fog_energy = lerpf(1.0, 0.5, night)
@@ -363,6 +372,7 @@ func _process(delta: float) -> void:
 		grade_mat.set_shader_parameter("lut_amount", LUT_AMOUNT)
 	elif grade_mat:
 		grade_mat.set_shader_parameter("lut_amount", 0.0)
+	if interiors: interiors.call("set_night", night)
 	_set_global("hv_wet", clampf(float(w.get("wetness", 0.0)), 0.0, 1.0))
 
 static func _key(keys: Array, h: float) -> float:

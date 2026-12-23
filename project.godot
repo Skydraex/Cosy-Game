@@ -36,6 +36,7 @@ theme/custom="res://src/ui/theme/hearthvale_theme.tres"
 [hearthvale]
 
 playtest=true
+render_legacy=false
 
 [input]
 

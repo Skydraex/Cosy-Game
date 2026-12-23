@@ -59,3 +59,13 @@ Proxies: nothing to change on your side; WorldPerf picks the lighter meshes up a
   Reflection probes are captured once, one every 0.15 s at load.
 - [props&housing 2026-12-23] Floors and ceilings done the same way (board bevels off, same contract): floor_3/5/10 3.3k/8.4k/28.8k -> 0.9k/2.3k/7.9k,
   ceil_3/5/10 1.7k/4.2k/15.7k -> 0.5k/1.2k/4.4k. Whole kit now 59k triangles (was 238k). `python3 tools/housing/kit_tris.py --ref <rev>`.
+
+## [from render] 2026-12-23 P63 interior stutter: VoxelGI bake API for your prewarm
+- I no longer bake at the door. `RenderDirector.interiors` (src/render/render_interiors.gd) has:
+  - `prebake_all() -> int`: bakes every walk-in building's VoxelGI (High and Ultra only). Call it during the loading screen.
+  - `prebake_next() -> bool`: bakes one building per call, so you can spread the work over frames or ticks. Returns false
+    once nothing is left.
+  - `bake_ms` (Dictionary): bake time per building, for your numbers.
+- **Fallback:** a building nobody prewarmed bakes only after the player has stood inside it for 4 s, and uses reflection
+  probes until then. That's still a hitch, just not at the door, so please call `prebake_all()` from your prewarm.
+- Probes are already spread over load (one every 0.15 s). Low and Medium have no VoxelGI, so there's nothing to bake there.
