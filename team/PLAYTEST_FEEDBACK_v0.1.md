@@ -75,3 +75,13 @@ Owner decision on water (19:43): water is NOT off limits and swimming should be 
 - **P46: NPC speech bubbles clip into ceilings indoors.** The bubble goes half through the ceiling and can't be read. Bubbles must always be readable: draw them on top (no depth test) and clamp them to the screen, or keep them under the ceiling indoors.
 - **P47: a coat rack blocked the tavern doorway.** It seems fixed now, but add a test so no prop ever obstructs a doorway.
 - **P48: building geometry.** Wall pieces clip through doors on villagers' houses, and one building has a fully open barn door with a solid wall behind it. Doors must open onto real openings, with no wall through the door frame.
+
+## P49 (owner, v0.2.2 character creator, 23 Dec 12:08) "clear problems with texture clipping"
+Screenshot: team/review/owner_P49_creator_clipping.png (masculine body, white shirt + black waistcoat/cape, Bushy Beard).
+Producer read:
+- The black waistcoat/vest layer shows THROUGH the white shirt in jagged patches across the chest (layer fighting / shirt poking through the vest, or the vest's shrink-wrap failing on the masculine chest).
+- The Bushy Beard floats as a brown blob under the chin, not fitted to the new masculine face kit. It also makes more sense in the creator's "Facial hair" section than under Accessory.
+- The cape/back panel sits as a flat black sheet with hard edges beside the arms.
+- The shirt sleeves bunch at the shoulders, and the hands are splayed like claws in the creator idle.
+Owner: Wardrobe (layering + beard refit), Body (masculine chest/shoulder fit), Face (beard to Facial hair).
+Acceptance: every top × outer layer combination on all 6 bodies is checked in a Forward+ creator-view sweep with no inner layer visible through an outer one. Add an automated "layer poke-through" test (sample the outer garment's depth vs the inner garment's) so this cannot ship again.
