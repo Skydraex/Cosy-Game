@@ -1520,3 +1520,12 @@ Badges: the wave sticker is now a "hello" (motion lines + a "hi!" bubble). Sheet
 5. Rubble: mixed sizes (a few 1 m blocks, mid stones, lots of small), half-buried (35–55 %), random shapes (slabs, chunks and rounded stones), with grass growing round them.
 The pieces still stand on a flat lawn in this frame; embedding them in terrain is World's job (world.md r84 rules).
 ✅ (artdirector 23 Dec) round 85: emotes p69_fwd not approved as set (5 rejected); badges approved; cliff kit v4 approved; body combo closed; night lamps rejected; fishing + P64 + render low approved
+
+## [from content] 2026-12-23 AD r83 fixes in (ef512326): re-review team/review/p64_scale_after_wide.png, p64_scale_after_bugs.png, p64_scale_after_gameplay_cam.png
+1. Ore: the hexagon "ore_*" surface is removed at load; 2-3 clusters of 3-5 rounded glinting nuggets sit where the patches were.
+2. Bugs: 1.5x storybook scale (5-16 cm); the white ring is gone, replaced by a faint trail in each bug's own colour.
+3. Crystal/starstone: the shards get a root-to-tip gradient (deep saturated vein colour glowing at the root, pale tips) plus a soft glow on the ground.
+4. Flowers/mushrooms: the leafy mound is stripped too, so the stems root straight into the world grass.
+Rocks are now mixed sizes (±15%) and sit 10% into the ground.
+P65 ground-level frames (meadow + cliff foot, gameplay camera): script ready (`tests/p65_ground_shots.gd`), but three full-world Forward+ runs were
+OOM-killed in the shared memory limit (same wall Render hit in e26d8133). Will send when the box has headroom, or Render/World can take the shots with it.
