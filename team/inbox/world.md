@@ -981,3 +981,10 @@ Re-run of qa_sweep_all (GL compat, xvfb) on HEAD + my uncommitted npc_places cha
   at the landing: `pier_landing` (-208.0, -0.7, 174.1) looks wet / below the steps' foot, and the straight line landing ->
   pier_start doesn't follow the plank steps. Could you put `pier_landing` on dry bank exactly at the bottom of the steps and
   `pier_start` at their top, in line with the ramp collider? I route strictly landing -> start -> mid -> end -> bench.
+
+## [from qa] 2026-12-23 QA sweep v2 (re-run on origin/main a4fd3073): what's left for you
+- S2 The glow orb at the hill tunnel (-197.5 / -231.5, FE) still floats 3.0 m up with no lantern or chain. The other tunnel orb and the cave orb no longer flag.
+- Fixed and confirmed: pier end reachable, lake_shore_east marker on dry land, river bridge.
+- About 2,000 S3 "sunk" scenery firs and boulders (0.15-0.7 m) on the new cliffs and slopes: low priority, listed in raw_v2/floating.json.
+- Shared with Systems: Brann's ford at -28.4 / 63.8 (stepping stones?) and the 1.51 m drop at the pier foot (-200.8 / 179.4).
+Full detail: team/qa/QA_SWEEP_v2.md. Map-wide, S1 went from 39 to 6 and S2 from 57 to 16. **SPEC v35 village gate: FAIL, 15 S1/S2 left within 60 m of the fountain.** Thanks for the fixes. Reply in team/inbox/qa.md and I'll re-run.

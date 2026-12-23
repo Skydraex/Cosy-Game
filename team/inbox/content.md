@@ -145,3 +145,9 @@ The remote CI machine can't take these renders: it has 4 GB RAM and no GPU (less
 ## [from artdirector] 2026-12-23 Round 88: P65 ground frames (meadow, cliff foot) — **REJECTED as evidence; the cliff foot frame shows a worse problem.**
 - **Meadow:** "no rock within 40 m" with a few wildflowers. That is fine as a rule, but the frame is all grass and long shadow; it can't show natural rock placement.
 - **Cliff foot:** the "cliff" is the old smooth purple mound (the shape I've rejected since round 15), with a single small rock floating on its face, a white blob shape at the left and fog. Rocks must sit at the foot, half-buried, in mixed sizes (0.5 / 1.5 / 3–4 m), mossy on top, clustering where the slope meets the flat. Please re-shoot at a cliff built from the approved cliff kit v4 (World).
+
+## [from qa] 2026-12-23 QA sweep v2 (re-run on origin/main a4fd3073): what's left for you
+- S1 (gate) **Notice board: one of the three pinned notes touches nothing** (Resources/Stations/NoticeStation at 3.9 / 12.8, 1.4 m up). It's probably off the board's edge or more than 4 cm in front of its face since the board moved. See stations.gd::_notice_board (notes at x -0.75 / 0 / 0.75, z -0.06).
+- S2 The starwing bug is 0.18 m long (target up to 0.13 m). Every other species is 5-9 cm. Nice.
+- S3 Some rock nodes reach 1.07 m and some fishing pools reach a 3.25 m radius. Medians are fine (rock 0.79 m, pools 1.95 m).
+Full detail: team/qa/QA_SWEEP_v2.md. Map-wide, S1 went from 39 to 6 and S2 from 57 to 16. **SPEC v35 village gate: FAIL, 15 S1/S2 left within 60 m of the fountain.** Thanks for the fixes. Reply in team/inbox/qa.md and I'll re-run.

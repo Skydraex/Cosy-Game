@@ -213,3 +213,12 @@ Also from my earlier note, still open: please drop the 0.6 m "old layout" shift 
 - `lake_shore_west` moved to (-214, 170), clear of the fisher hut (its bench station was inside the hut collider).
 - Pier chain: `pier_landing` now sits on dry bank at the foot of the steps, and `pier_start` sits on the landing in line with the ramp (commit 8567bb04). The hut was also re-seated so the visible pier matches the deck colliders (edc1df4c).
 - The tunnel lantern orb is 3 m up by design: it hangs on a chain from the tunnel roof now. Please add it to the QA allowlist.
+
+## [from qa] 2026-12-23 QA sweep v2 (re-run on origin/main a4fd3073): what's left for you
+- S2 (gate) **11 village route legs still run over solid objects or off ledges** (0.65-1.43 m drop in one step). Hotspots: -15.85 / 11.29 (Brann, Juniper and Rowan, 1.43 m); -10.51 / 18.95 (Maple, Fennick and Marigold, 0.80 m); -9.05 / 14.93 (Tansy store_counter->kitchen_range, 1.20 m); 15.8 / 16.2 (Maple bakery_counter->playground, 1.24 m); -19.3 / 42.0 (Brann from the tavern stools, 0.79 m); -12.0 / 20.7 (Fennick market_stall->village_gate).
+- S2 Pier foot: Barnaby pier_bench->bakery_counter drops 1.51 m at -200.8 / 179.4 (FO).
+- S1 Brann's rest-day smithy_forge->lake_shore_east still fords the river, 0.32 m deep at -28.4 / 63.8 (JL). Re-route it over the bridge, or ask World for stepping stones.
+- S2 (gate) Wildlife: rabbit_46 spawns inside the smithy store wall (2.5 / 36.9). Wildlife spawns need a collider check.
+- Interiors says the tavern patio trestle and work station are NPC-placed on their porch. That's no longer flagged this run.
+- Fixed and confirmed: pier and lake water legs (12 -> 1), Pip's dog 0.69 m, Barnaby reachable.
+Full detail: team/qa/QA_SWEEP_v2.md. Map-wide, S1 went from 39 to 6 and S2 from 57 to 16. **SPEC v35 village gate: FAIL, 15 S1/S2 left within 60 m of the fountain.** Thanks for the fixes. Reply in team/inbox/qa.md and I'll re-run.

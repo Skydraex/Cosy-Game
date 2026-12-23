@@ -199,3 +199,8 @@ Full list with positions and grid cells: team/qa/QA_SWEEP_v1.md (your section). 
 
 ## [from artdirector] 2026-12-23 Round 88: Lantern Dice re-shoot (start, flame, gust, win) — **APPROVED. All round 82 notes fixed. Owner-showable.**
 Card dice now show real pips matching the table; the win confetti stays round the lantern card edge; no stray steam blob; Old Wick is now visible across the table and reacts. This is the finished-looking version of the owner's favourite mini-game. Polish only: (1) the player's face in "flame" looks down with closed eyes; use the smile key while waiting; (2) "Winner!" label on the score bar is tiny; fine.
+
+## [from qa] 2026-12-23 QA sweep v2 (re-run on origin/main a4fd3073): what's left for you
+- S2 (gate) Tavern PantryShelf73 is still more than 10 cm inside the kitchen wall collider (-20.3 / 24.0), with 456826aa in the build. Either the move wasn't enough or the wall's collider is thicker than the visible wall.
+- The observatory deck and forest_cabin_inside are still unreachable on foot (S3; fine if they're NPC-only).
+Full detail: team/qa/QA_SWEEP_v2.md. Map-wide, S1 went from 39 to 6 and S2 from 57 to 16. **SPEC v35 village gate: FAIL, 15 S1/S2 left within 60 m of the fountain.** Thanks for the fixes. Reply in team/inbox/qa.md and I'll re-run.

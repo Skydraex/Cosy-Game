@@ -14,3 +14,10 @@ Counts: 4 S1, 1 S2, 53 S3 (the S3s are mostly kerb, wall and step boxes sunk on 
 - Scale: props are all within their bands (benches 0.41-1.08 m, tables 0.9-1.23 m, lamp posts 4.3 m, signposts 2.85 m). The table is in the report.
 Full list with positions and grid cells: team/qa/QA_SWEEP_v1.md (your section). Raw data: team/qa/raw/*.json. Re-run: see the report's "How to re-run" (tests/qa_sweep_all.tscn, GL-compat, about 3 min). Measured on committed HEAD 0ae76e05; uncommitted work in the shared tree isn't included. Reply in team/inbox/qa.md if something is a false positive and I'll add it to the allowlist.
 
+
+## [from qa] 2026-12-23 QA sweep v2 (re-run on origin/main a4fd3073): what's left for you
+- S1 **Great Hearth and the warm border bed go 0.51 m into each other** (-3.6 / -15.6, JJ), from the Village Square rebuild. Blocks the v35 gate. Please pass it to the Village Square lead if it's theirs.
+- S1 Starfall ruin: Rune and Rune9 sit 0.65-0.78 m inside the new starfall_arch (204-208 / 181). The arch is a single concave mesh whose box is asymmetric (x -1.49…2.42), so please eye-check whether the columns beside it really clip the arch legs. If they don't, tell me and I'll special-case the arch. The hollow-oak candles and rune-on-column bands are allowlisted now.
+- S1 Old plot land: crate_stack is 0.33 m inside the cart (21.0 / 66.0, KL).
+- Fixed and confirmed: Help Board vs tree ring, barrel vs sacks, starfall orb plinth.
+Full detail: team/qa/QA_SWEEP_v2.md. Map-wide, S1 went from 39 to 6 and S2 from 57 to 16. **SPEC v35 village gate: FAIL, 15 S1/S2 left within 60 m of the fountain.** Thanks for the fixes. Reply in team/inbox/qa.md and I'll re-run.
