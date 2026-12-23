@@ -175,18 +175,18 @@ def make(c):
     # The eyes and head lead: a glance at the target, then the body follows - weight forward, the arm unfolds
     # (elbow leads, then the forearm whips out) into a pointing hand with an overshoot; a second little jab, then the
     # head turns back to you ("see?") while the arm stays, release.
-    pt_hand = Hand(P(0.22, 0.66, 1.16), D(0.1, 1, 0.04), D(0, 0.08, 1))
+    pt_hand = Hand(P(0.46, 0.56, 1.16), D(0.65, 1, 0.04), D(0, 0.08, 1))   # AD r89: forward-diagonal
     glance = lean(N, head=R(fwd=-2, turn=14, side=-2), chest=R(turn=4))
     gather = lean(N, hips_loc=P(-0.02, -0.02, -0.03), chest=R(fwd=2, turn=8), head=R(fwd=0, turn=16, side=-3),
                   hand_r=Hand(P(0.20, 0.18, 0.96), D(0.2, 0.6, 0.7), D(0.8, -0.2, 0.5)), elbow_r=P(1.0, -0.4, 0.3),
                   fingers_r=POINT, hand_l=Hand(P(-0.30, 0.04, 0.64), D(0.1, 0.2, -1), D(-1, 0.1, 0.1)))
-    reach_out = lean(N, hips_loc=P(0.03, 0.08, -0.03), hips=R(fwd=4, turn=-6), spine=R(fwd=4), chest=R(fwd=9, turn=-6, side=-2),
-                     head=R(fwd=-2, turn=12, side=-3), hand_r=Hand(P(0.23, 0.72, 1.18), D(0.1, 1, 0.06), D(0, 0.08, 1)),
-                     elbow_r=P(1.0, 0.0, -0.2), fingers_r=POINT, hand_l=HIP_L)
-    hold = lean(reach_out, hips_loc=P(0.03, 0.06, -0.025), hand_r=pt_hand, chest=R(fwd=7, turn=-6, side=-2))
-    jab = lean(hold, hand_r=Hand(P(0.23, 0.71, 1.17), D(0.1, 1, 0.05), D(0, 0.08, 1)), hips_loc=P(0.03, 0.075, -0.03),
-               chest=R(fwd=9, turn=-6, side=-2))
-    look_back = lean(hold, head=R(fwd=0, turn=-4, side=6), chest=R(fwd=5, turn=-3, side=-1), hips_loc=P(0.02, 0.04, -0.02))
+    reach_out = lean(N, hips_loc=P(0.05, 0.08, -0.03), hips=R(fwd=4, turn=6), spine=R(fwd=4, turn=4), chest=R(fwd=9, turn=10, side=-2),
+                     head=R(fwd=-2, turn=22, side=-3), hand_r=Hand(P(0.48, 0.60, 1.18), D(0.65, 1, 0.06), D(0, 0.08, 1)),
+                     elbow_r=P(1.0, -0.3, -0.2), fingers_r=POINT, hand_l=HIP_L)
+    hold = lean(reach_out, hips_loc=P(0.05, 0.06, -0.025), hand_r=pt_hand, chest=R(fwd=7, turn=10, side=-2))
+    jab = lean(hold, hand_r=Hand(P(0.47, 0.60, 1.17), D(0.65, 1, 0.05), D(0, 0.08, 1)), hips_loc=P(0.05, 0.075, -0.03),
+               chest=R(fwd=9, turn=10, side=-2))
+    look_back = lean(hold, head=R(fwd=0, turn=2, side=6), chest=R(fwd=5, turn=6, side=-1), hips_loc=P(0.02, 0.04, -0.02))
     clip("emote_point", 2.5, [
         Key(0.0, N, stop=True),
         Key(0.16, glance, "inout"),

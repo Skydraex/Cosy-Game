@@ -53,17 +53,17 @@ def make(c):
     # (wrist snaps last), head tilts into it, toe pointed; the V wiggles twice with a counter-tilt, release.
     def peace_pose(tilt=1.0, k=1.0):
         return lean(N, hips_loc=P(-0.08 * k, 0.0, -0.02), hips=R(side=9 * k, turn=-6), spine=R(side=-5 * k), chest=R(fwd=-2, side=-7 * k, turn=6),
-                    head=R(fwd=4, side=17 * tilt, turn=-7), hand_r=Hand(P(0.31, 0.36, 1.36), D(0.25, 0.05, 1), D(0.1, -1, 0.0), face=True),
-                    elbow_r=P(1.0, 0.2, -0.6), fingers_r=PEACE, hand_l=HIP_L, fingers_l=SOFT,
+                    head=R(fwd=4, side=17 * tilt, turn=-7), hand_r=Hand(P(0.31, 0.30, 1.26), D(0.12, 0.1, 1), D(0.2, 1, 0.0)),
+                    elbow_r=P(1.0, -0.2, 0.0), fingers_r=PEACE, hand_l=HIP_L, fingers_l=SOFT,
                     foot_r=Foot(P(0.03, 0.07, 0.03), R(fwd=-24, turn=14)))
     flick = lean(N, hips_loc=P(-0.05, 0.0, -0.025), chest=R(fwd=1, side=-4, turn=3), head=R(fwd=2, side=8),
                  hand_r=Hand(P(0.34, 0.28, 1.06), D(0.5, 0.4, 0.7), D(0.3, -0.9, 0)), elbow_r=P(1.0, 0.0, -0.5), fingers_r=SOFT)
     clip("emote_peace", 3.3, [
         Key(0.0, N, stop=True), Key(0.22, dip, "inout", stop=True), Key(0.38, flick, "out"),
         Key(0.52, peace_pose(1.15, 1.1), "back", stop=True), Key(0.80, peace_pose(), "inout"),
-        Key(1.20, lean(peace_pose(1.25), hand_r=Hand(P(0.32, 0.37, 1.39), D(0.35, 0.05, 1), D(0.1, -1, 0.0), face=True)), "inout"),
+        Key(1.20, lean(peace_pose(1.25), hand_r=Hand(P(0.32, 0.31, 1.29), D(0.22, 0.1, 1), D(0.2, 1, 0.0))), "inout"),
         Key(1.55, peace_pose(0.95), "inout"),
-        Key(1.90, lean(peace_pose(1.25), hand_r=Hand(P(0.32, 0.37, 1.39), D(0.35, 0.05, 1), D(0.1, -1, 0.0), face=True)), "inout"),
+        Key(1.90, lean(peace_pose(1.25), hand_r=Hand(P(0.32, 0.31, 1.29), D(0.22, 0.1, 1), D(0.2, 1, 0.0))), "inout"),
         Key(2.35, peace_pose(), "inout", stop=True),
         Key(2.75, lean(N, hips_loc=P(-0.04, 0.0, -0.02), hand_r=Hand(P(0.33, 0.14, 0.86), D(0.2, 0.2, -0.95), D(1, 0, 0)), fingers_r=SOFT), "inout"),
         Key(3.3, N, "inout", stop=True),
@@ -222,12 +222,12 @@ def make(c):
     tuck_l = Hand(P(-0.22, -0.10, 0.70), D(0.5, -0.3, -0.6), D(-0.3, -1, 0))
     prep = lean(N, hips_loc=P(-0.01, 0.0, 0.01), chest=R(fwd=-3), head=R(fwd=-4), hand_r=heart_hand, elbow_r=P(0.9, -0.3, 0.2),
                 hand_l=tuck_l, elbow_l=P(-0.8, -0.6, 0.6), fingers_r="flat", fingers_l="relaxed", foot_r=Foot(P(0.0, -0.06, 0.0), R(turn=12)))
-    bowed = lean(prep, hips_loc=P(-0.01, -0.06, -0.03), hips=R(fwd=17), spine=R(fwd=10), chest=R(fwd=7), head=R(fwd=2),
+    bowed = lean(prep, hips_loc=P(-0.01, -0.06, -0.03), hips=R(fwd=17), spine=R(fwd=10), chest=R(fwd=7), head=R(fwd=-10),   # AD r89: face stays visible
                  hand_r=Hand(P(0.07, 0.40, 0.92), D(-0.9, 0.2, -0.1), D(0, 0.7, 0.7)))
     clip("emote_bow", 2.8, [
         Key(0.0, N, stop=True), Key(0.32, prep, "inout", stop=True),
         Key(0.62, lean(bowed, hips=R(fwd=6), spine=R(fwd=4), head=R(fwd=6)), "in"),          # breakdown: head leads down
-        Key(0.88, bowed, "out", stop=True), Key(1.40, lean(bowed, head=R(fwd=5)), "inout", stop=True),
+        Key(0.88, bowed, "out", stop=True), Key(1.40, lean(bowed, head=R(fwd=-6)), "inout", stop=True),
         Key(1.70, lean(prep, hips=R(fwd=6), head=R(fwd=0)), "in"),
         Key(1.95, lean(prep, chest=R(fwd=-5), head=R(fwd=-6, side=6)), "back", stop=True),
         Key(2.8, N, "inout", stop=True),
@@ -262,12 +262,28 @@ def make(c):
         tap = "foot_l" if sd > 0 else "foot_r"                       # the tapping foot lifts: it steps out on the next beat
         d[tap] = Foot(P(0.0, 0.02, 0.05), R(fwd=-12))
         return d
+    def clapstep(i):
+        # AD r89 second phrase: a wide side step with a clap in front of the face on the down-beat
+        sd = 1 if i % 2 == 0 else -1
+        d = lean(step(i), hips_loc=P(0.09 * sd, 0.0, -0.08), chest=R(fwd=6, side=-6 * sd, turn=5 * sd), head=R(fwd=2, side=8 * sd),
+                 hand_r=Hand(W(0.015, 0.30, 0.86), D(-0.1, 0.35, 0.93), D(1, 0.02, -0.06), world=True),
+                 hand_l=Hand(W(-0.015, 0.30, 0.85), D(0.06, 0.38, 0.92), D(-1, 0.0, 0.05), world=True),
+                 elbow_r=P(1.0, -0.2, -0.3), elbow_l=P(-1.0, -0.2, -0.3), fingers_r=FLAT, fingers_l=FLAT)
+        return d
+    def clapopen(i):
+        sd = 1 if i % 2 == 0 else -1
+        return lean(lift(i), hand_r=Hand(P(0.42, 0.20, 1.12), D(0.4, 0.4, 0.8), D(0.8, -0.5, 0)), hand_l=Hand(P(-0.42, 0.20, 1.12), D(-0.4, 0.4, 0.8), D(-0.8, -0.5, 0)),
+                    fingers_r=OPEN, fingers_l=OPEN)
     keys = []
     for i in range(4):
         keys.append(Key(i * beat, step(i), "in", stop=True))           # down on the beat (gravity: accelerate in)
         keys.append(Key(i * beat + beat * 0.45, lift(i), "out"))       # spring up (decelerate)
-    clip("emote_dance", beat * 4, keys, "Loop: a bouncy 4-count dance - down on the beat, spring up between, hips swing "
-         "and the chest counters, fist pump, jazz hands, other fist, spirit fingers.", loop=True, events={"beat": 0.0})
+    for i in range(4):
+        t0 = (4 + i) * beat
+        keys.append(Key(t0, clapstep(i), "in", stop=True))
+        keys.append(Key(t0 + beat * 0.45, clapopen(i), "out"))
+    clip("emote_dance", beat * 8, keys, "Loop: a bouncy 4-count dance - down on the beat, spring up between, hips swing "
+         "and the chest counters, fist pump, jazz hands, other fist, spirit fingers; then four side steps with a clap on each.", loop=True, events={"beat": 0.0})
 
     # =============================================================== SLEEPY YAWN (3.6 s)
     # The yawn builds: a slow inhale (chest rises, head back, the mouth opens - face keys), arms stretch up and out

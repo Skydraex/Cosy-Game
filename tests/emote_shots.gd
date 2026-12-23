@@ -191,11 +191,13 @@ func _gif_frames() -> void:
 				if view == 0:
 					cam.fov = 30
 					if full:
-						cam.position = Vector3(x + 0.6, 1.1, 3.3)
-						cam.look_at(Vector3(x, 0.6, 0))
+						cam.position = Vector3(x + 0.7, 1.25, 4.8)
+						cam.look_at(Vector3(x, 0.8, 0))
 					else:
-						cam.position = Vector3(x + 0.35, 1.45, 2.3)
-						cam.look_at(Vector3(x, 1.18, 0))
+						# AD r89: raised-hand emotes pulled back ~15 % so the hands stay in frame
+						var back := 1.15 if id in ["cheer", "heart", "heart_m", "yawn"] else 1.0
+						cam.position = Vector3(x + 0.35 * back, 1.45 + 0.08 * (back - 1.0) * 6.0, 2.3 * back)
+						cam.look_at(Vector3(x, 1.18 + 0.12 * (back - 1.0) * 6.0, 0))
 				else:
 					cam.fov = 50
 					cam.position = Vector3(x + 3.6, 3.4, 5.8)
