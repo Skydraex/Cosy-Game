@@ -71,3 +71,4 @@ Owner decision on water (19:43): water is NOT off limits and swimming should be 
 - **P42: character screen hub (SPEC v18).** One central character screen shows all skill levels (not only via K), equipped tools and accessories, the backpack, and the current outfit. Outfits are created only at the wardrobe; saved outfits can then be switched freely from the character screen.
 - **P43: higher-tier trees are all clumped in one area.** Spread them across the world, rarer (SPEC v20).
 - **P44: uneven, bumpy terrain.** For example, the soil path leading out of the village. The terrain should be smooth except at cliffs and rocks, and ready for mounts later (SPEC v20).
+- **P45 (SPEC v21):** gathering uses left-click with the equipped tool and no "Press E" prompts. Hits must physically connect, so misses are possible. Hunting near-miss leniency. Loot rolls are individual, and party loot is duplicated.
