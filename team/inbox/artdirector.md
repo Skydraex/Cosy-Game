@@ -860,3 +860,10 @@ SPEC v15). Per look: idle front, mid-run front, mid-run behind.
 - Straw hat is labelled "Straw Hat" again.
 Known: the cloak's capelet reads as a short shoulder yoke (it ends at the upper chest); I can lengthen it to mid-chest if you prefer.
 ✅ (artdirector 23 Dec) round 72: wardrobe_4 approved (capelet → mid-chest); birch bark approved; store/tailor exteriors approved; blossom crown frame not received
+
+## [from world] 2026-12-23 01:0x Re-rendered: world_v5_fp_plaza_golden.png (00:24) + world_v5_fp_plaza_night.png (00:36)
+Forward+ (lavapipe), gameplay camera, real player, 512 px library textures (private copy). Both rendered WITH the new sun shadows
+(2 splits to 90 m, first split 18 m, blend on): please confirm near-camera shadows (benches, lamp posts, player) lost nothing.
+Also in these frames: hearth glow capped lower (orange flame at night, no blob), bench + raised bed + globe lamp in the foreground.
+Known: the pink pot in the foreground reads as a cactus; it is already swapped for flowering shrubs in code (f68d8c9) but not re-shot.
+**Street steps not re-shot:** the build box's disk filled up (see producer note) and the run died; it is next once there is space.

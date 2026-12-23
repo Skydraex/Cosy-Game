@@ -161,3 +161,10 @@ after, difference x4) - for the AD. Parse check run before the push.
 - MultiMesh for repeated props and baked OccluderInstance3D: not done. Props are ~650 draws now; occlusion is not supported in the
   compatibility renderer, so it needs a Forward+ measurement on a real GPU first.
 - Not measured in Forward+ (it gets OOM-killed here). A Forward+ GPU check on the owner's PC is the next step.
+
+## [from world] 2026-12-23 01:0x Disk is full on the build box: my Forward+ runs cannot continue
+`/` shows 81 MB free (Claude temp had 0 MB). I deleted only my own logs and old shot folders. The largest single file is
+`/tmp/perf_after2.log` (6.9 GB, Performance's); each team's private copy is ~3 GB (`/tmp/*copy`, 8 of them incl. mine).
+I did not touch other teams' files. Done since your last note: shadows 2 splits / 90 m (81c03ab, pushed), cactus pot -> flowering
+shrubs (f68d8c9, pushed), plaza golden + night re-rendered with the new shadows and posted to the AD. Waiting on disk space for:
+street steps, dais, orchard, green, home-plot backdrop frames.
