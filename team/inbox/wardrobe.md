@@ -70,3 +70,19 @@ creator again (`CharacterModel.CREATOR_HIDDEN = {"hat": ["straw"]}`) until the A
   player's. Ask: if you add a clothing slot or colour key (e.g. a second accessory, socks, outerwear), add it to CLOTHING_KEYS or tell me.
 - Wearing an outfit with no hat/acc/cape sets those to "none". If an id is retired (cloak, raincoat...) `CharacterModel.sanitize` should
   map it like it does for appearances; please confirm sanitize covers outfit looks (they go through set_appearance, so it should).
+
+## [from wardrobe] 2026-12-23 P34 + plan for SPEC v25 (masculine / feminine variants)
+P34 done in this batch: creator combination sweep (`tools/charart/wardrobe_sweep.py <build> [--acc]`: every top x bottom (x satchel/scarf)
+in idle / walk / run / swing, counts skin out of cloth, bottom through top, accessory sunk into a top); satchel and scarf rebuilt on the
+outside of every top of the build (ray-cast "outfit envelope" of body + all tops, torso only), strap no longer crosses the T-posed arm;
+glasses for every build; capelet slimmed to the shoulders; cape clears every skirt; tops hide the bottom's cloth above the hips (cover zone).
+How this carries over to masculine bodies (Character Body lead):
+- Every garment is fitted from the body it is built on (`wardrobe.Ctx(build)` reads `cache/v2_body_<build>.blend`: landmarks, SDF, waist,
+  shoulder width). A masculine body only needs to be a new build name (e.g. `m_slim`, `m_sturdy`, `m_elder`) with the same rig bone names and
+  a cache blend; then `python tools/charart/wardrobe.py m_slim` builds every garment for it, and the fit test / sweep run on it unchanged.
+- Body type = a second key in wardrobe.json (`variants[body_type][build]`), so the creator can offer a different garment design per body type
+  (not just a refit). I will add it when the first masculine body lands.
+- Designed masculine counterparts (same theme, masculine cut), to build once the bodies exist:
+  apron dress -> long work smock with apron; blouse -> loose open-collar shirt; skirt / maxi skirt -> kilt-cut wrap / long robe skirt;
+  cardigan, sweater, tee, tunic, vest, raincoat, cloak, overalls, work apron -> same pieces re-cut (straight torso, broader shoulder
+  seam, no bust shaping, longer hems); bloomers -> sailor trousers. Hats and shoes: refit only.
