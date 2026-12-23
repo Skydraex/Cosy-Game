@@ -1782,10 +1782,9 @@ func _fishing_hut() -> void:
 		return
 	var n: Node3D = (load(path) as PackedScene).instantiate()
 	n.rotation.y = basis_y
-	# P78: the model's deck top is 2.82 m above its origin (the hut stands on stilts). Seat the hut so that deck is a
-	# real pier 0.9 m over the water (stilts bury into the bank), and give the deck, walls and a landing + steps from
-	# the bank colliders that match what you see. Before, the collider deck sat ~2 m below the visible one.
-	const DECK_TOP := 2.82
+	# P78: seat the hut so its pier deck (0.53 m above the model origin) is a real pier ~0.9 m over the water, and give
+	# the deck, walls and a landing + steps from the bank colliders that match what you see.
+	const DECK_TOP := 0.53      # deck plank tops in fishing_hut.glb (vertex heights; the 2.78 m values are the pier lantern)
 	var back := hp + Vector3(-dir.x, 0, -dir.y) * 1.5
 	var deck_w := maxf(Layout.WATER_Y + 0.9, gen.height_at(back.x, back.z) + 0.05)
 	n.position = Vector3(hp.x, deck_w - DECK_TOP, hp.z)
