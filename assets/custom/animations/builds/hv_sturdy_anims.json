@@ -96,12 +96,40 @@
     "notes": "Lift the food, chomp, happy chewing wiggle, 'mmm!' tummy pat with a little heel lift.",
     "replaces": "Use_Item"
   },
+  "emote_bow": {
+    "held": "",
+    "length": 2.70000004768372,
+    "loop": false,
+    "notes": "Polite bow: rises a touch, right hand to the heart, left tucked behind, a slow bow from the hips, rises with a little lean back and a head tilt, relaxes.",
+    "replaces": ""
+  },
+  "emote_cheer": {
+    "held": "",
+    "length": 2.29999995231628,
+    "loop": false,
+    "notes": "Cheer: crouches with fists low, springs onto the toes with both fists thrown up, two pumps, settles back.",
+    "replaces": ""
+  },
   "emote_clap": {
     "held": "",
     "impact": 0.5,
     "length": 0.433333337306976,
     "loop": true,
     "notes": "Loop: one enthusiastic clap per cycle (impact = hands meet).",
+    "replaces": ""
+  },
+  "emote_cool": {
+    "held": "",
+    "length": 3.59999990463257,
+    "loop": false,
+    "notes": "Cool / serious: arms fold across the chest, weight sinks onto one hip, chin up; a slow 'sup' nod, a look aside, relaxes.",
+    "replaces": ""
+  },
+  "emote_cute": {
+    "held": "",
+    "length": 3.40000009536743,
+    "loop": false,
+    "notes": "Cute pose: hands clasped under the chin, head tilted, one heel kicked up behind; swaps sides once, relaxes.",
     "replaces": ""
   },
   "emote_dance": {
@@ -114,6 +142,13 @@
     "notes": "Loop: bouncy 4-beat happy dance (100 bpm-ish): fist up, jazz arms, other fist, spirit fingers.",
     "replaces": ""
   },
+  "emote_heart": {
+    "held": "",
+    "length": 3.59999990463257,
+    "loop": false,
+    "notes": "Heart hands: gathers the hands at the chest, pops a finger heart in front of it with a shy head tilt, offers it forward on one foot (heel kicked up), sways, back to the chest, relaxes.",
+    "replaces": ""
+  },
   "emote_laugh": {
     "events": {
       "slap": 0.61
@@ -122,6 +157,20 @@
     "length": 2.06666660308838,
     "loop": false,
     "notes": "Big belly laugh: rocks back holding the tummy with quick chuckles, then knee slaps.",
+    "replaces": ""
+  },
+  "emote_peace": {
+    "held": "",
+    "length": 3.29999995231628,
+    "loop": false,
+    "notes": "Silly peace sign: little dip, hip pops out, V-fingers beside the face with a big head tilt and a toe point, rocks the tilt twice, relaxes.",
+    "replaces": ""
+  },
+  "emote_point": {
+    "held": "",
+    "length": 2.5,
+    "loop": false,
+    "notes": "'Look, over there!': draws the hand in to the chest, shoots a pointing arm forward with an overshoot, jabs once for emphasis, glances back to you, relaxes.",
     "replaces": ""
   },
   "emote_shrug": {
@@ -136,6 +185,13 @@
     "length": 3.20000004768372,
     "loop": true,
     "notes": "Loop: hand on chin, head tilted, finger taps, eyes drift.",
+    "replaces": ""
+  },
+  "emote_thumbsup": {
+    "held": "",
+    "length": 2.20000004768372,
+    "loop": false,
+    "notes": "Thumbs-up: winds the fist back, punches a thumbs-up forward with a head tilt and a nod, relaxes.",
     "replaces": ""
   },
   "emote_wave": {

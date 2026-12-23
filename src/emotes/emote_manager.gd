@@ -1,0 +1,277 @@
+class_name EmoteManager
+extends Node
+## SPEC v30 emote wheel, emotes and quick-emote stickers (Emotes team). World part "Emotes"
+## (/root/Main/WorldRoot/Emotes, built by scenes/world_root.gd).
+##
+##  - Hold the wheel key (action "emote_wheel", T by default, rebindable) to open the radial wheel; the mouse wheel cycles
+##    wheels 1-3; release over a slot to play it, release in the centre to cancel; right-click opens the wheel editor.
+##    The wheel announces itself as panel "emote_wheel" through Events.ui_panel_toggled, so the camera frees the mouse
+##    while it is held and captures it again on release (PlayerCamera.on_panel_toggled, the P31 path).
+##  - Body emotes play through Player.play_action(clip, …, lock_move = false), which is already synced to every peer;
+##    any move or jump input cancels them (Player.cancel_action broadcasts the end). Loops play until you move.
+##  - Stickers: a little animated sticker over the head (EmoteSticker), sent to every peer (rpc), shown within 30 m.
+##    Rate-limited on the sender AND on every receiver (no spam even from a modified client).
+##
+## Public API:  play(id) -> String ("" = ok, else a short reason)   open_wheel() / close_wheel(select)   is_wheel_open()
+##              show_sticker(peer_id, id)   current_emote()   open_editor()
+
+const EmoteDB := preload("res://src/emotes/emote_db.gd")
+const WheelUi := preload("res://src/emotes/ui/emote_wheel_ui.gd")
+const Sticker := preload("res://src/emotes/emote_sticker.gd")
+const EDITOR_PANEL := "res://src/emotes/ui/emote_panel.gd"
+const PANEL_ID := "emote_wheel"
+
+## stickers: at most STICKER_BURST in STICKER_WINDOW seconds, and STICKER_GAP between two
+const STICKER_GAP := 0.9
+const STICKER_BURST := 4
+const STICKER_WINDOW := 10.0
+const EMOTE_GAP := 0.35
+const LOOP_SECONDS := 3600.0
+const STICKER_RANGE := 30.0
+
+signal emote_started(id: String)
+signal emote_ended(id: String)
+signal sticker_shown(peer_id: int, id: String, node: Node3D)
+
+var _layer: CanvasLayer
+var _wheel: WheelUi
+var _open := false
+var _current := ""            # emote id playing on the local player ("" none)
+var _current_clip := ""
+var _last_emote_t := -10.0
+var _sticker_log: Dictionary = {}   # peer id -> [times]
+var _stickers: Dictionary = {}      # peer id -> EmoteSticker node
+var _panel_registered := false
+var _prev_mouse := Input.MOUSE_MODE_CAPTURED
+
+static func instance() -> Node:
+	var t := Engine.get_main_loop() as SceneTree
+	return t.root.get_node_or_null("Main/WorldRoot/Emotes") if t else null
+
+func _ready() -> void:
+	EmoteDB.ensure_action()
+	EmoteDB.register_codex()
+	_layer = CanvasLayer.new()
+	_layer.layer = 11            # just above the HUD (10); the wheel only opens when no panel is up
+	_layer.name = "EmoteWheelLayer"
+	add_child(_layer)
+	_wheel = WheelUi.new()
+	_wheel.wheel_scrolled.connect(_cycle)
+	_wheel.edit_requested.connect(func():
+		close_wheel(false)
+		open_editor())
+	_layer.add_child(_wheel)
+	Events.world_ready.connect(_register_panel, CONNECT_DEFERRED)
+	_register_panel.call_deferred()
+
+func _register_panel() -> void:
+	if _panel_registered: return
+	var hud = get_parent().get_node_or_null("HUD") if get_parent() else null
+	if hud and hud.has_method("register_panel"):
+		hud.register_panel("emotes", EDITOR_PANEL)
+		_panel_registered = true
+
+# ------------------------------------------------------------------ input
+func _unhandled_input(event: InputEvent) -> void:
+	if _open: return
+	if event is InputEventKey and event.pressed and not event.echo and event.is_action_pressed(EmoteDB.ACTION):
+		if open_wheel():
+			get_viewport().set_input_as_handled()
+
+func _input(event: InputEvent) -> void:
+	if not _open: return
+	# while the wheel is up, the scroll belongs to it (never the hotbar), and number keys pick a wheel
+	if event is InputEventMouseButton and event.pressed:
+		var mb := event as InputEventMouseButton
+		if mb.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]:
+			_cycle(-1 if mb.button_index == MOUSE_BUTTON_WHEEL_UP else 1)
+			get_viewport().set_input_as_handled()
+		elif mb.button_index == MOUSE_BUTTON_RIGHT:
+			close_wheel(false)
+			open_editor()
+			get_viewport().set_input_as_handled()
+	elif event is InputEventKey and event.pressed and not event.echo:
+		var k: int = (event as InputEventKey).physical_keycode
+		if k >= KEY_1 and k < KEY_1 + EmoteDB.WHEELS:
+			_set_wheel(k - KEY_1)
+			get_viewport().set_input_as_handled()
+		elif k == KEY_ESCAPE:
+			close_wheel(false)
+			get_viewport().set_input_as_handled()
+
+func _process(_delta: float) -> void:
+	if _open and not Input.is_action_pressed(EmoteDB.ACTION):
+		close_wheel(true)
+
+func _physics_process(_delta: float) -> void:
+	if _current == "": return
+	var me = _local_player()
+	if me == null:
+		_current = ""
+		return
+	# finished on its own (one-shot ended, or something else replaced it)
+	var still: bool = me.has_method("is_busy") and me.is_busy() and me.model and me.model.current_action() == _current_clip
+	if _current == "sit": still = me.has_method("is_sitting") and me.is_sitting()
+	if not still:
+		_finish()
+		return
+	# any move or jump input cancels (the sit stands itself up in Player)
+	if _current != "sit" and _move_input():
+		me.cancel_action()
+		_finish()
+
+func _move_input() -> bool:
+	if Input.get_vector("move_left", "move_right", "move_forward", "move_back").length() > 0.2: return true
+	return Input.is_action_just_pressed("jump")
+
+func _finish() -> void:
+	var id := _current
+	_current = ""
+	_current_clip = ""
+	emote_ended.emit(id)
+
+# ------------------------------------------------------------------ wheel
+func is_wheel_open() -> bool:
+	return _open
+
+## Opens the wheel if nothing else owns the screen. Returns true when it opened.
+func open_wheel() -> bool:
+	if _open: return true
+	var me = _local_player()
+	if me == null: return false
+	if me.has_method("is_input_locked") and me.is_input_locked(): return false
+	var hud = get_parent().get_node_or_null("HUD") if get_parent() else null
+	if hud and hud.has_method("is_panel_open") and hud.is_panel_open(): return false
+	if hud and hud.get("photo") and is_instance_valid(hud.photo) and (hud.photo as Control).visible: return false
+	if _build_mode(): return false
+	_open = true
+	_prev_mouse = Input.mouse_mode
+	_wheel.show_wheel(EmoteDB.current_wheel())
+	Events.ui_panel_toggled.emit(PANEL_ID, true)       # camera frees the mouse and stops orbiting
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	var vp := get_viewport()
+	if vp: Input.warp_mouse(vp.get_visible_rect().size * 0.5)
+	UiStyle.sfx("ui_open")
+	return true
+
+## Closes the wheel; select = play the hovered slot.
+func close_wheel(select: bool) -> void:
+	if not _open: return
+	var id: String = _wheel.hovered_id() if select else ""
+	_open = false
+	_wheel.hide_wheel()
+	Events.ui_panel_toggled.emit(PANEL_ID, false)      # camera captures the mouse again (no panel left open)
+	if id != "":
+		var why := play(id)
+		if why != "": Events.toast.emit(why, "info")
+
+func _cycle(step: int) -> void:
+	_set_wheel(posmod(EmoteDB.current_wheel() + step, EmoteDB.WHEELS))
+
+func _set_wheel(i: int) -> void:
+	EmoteDB.set_current_wheel(i)
+	_wheel.set_wheel(EmoteDB.current_wheel())
+	UiStyle.sfx("ui_tab")
+
+func open_editor() -> void:
+	_register_panel()
+	Events.open_panel.emit("emotes", {})
+
+func _build_mode() -> bool:
+	var farm = get_parent().get_node_or_null("Farm") if get_parent() else null
+	return farm != null and farm.has_method("is_build_mode_active") and bool(farm.is_build_mode_active())
+
+# ------------------------------------------------------------------ playing
+func current_emote() -> String:
+	return _current
+
+## Plays an emote or sticker on the local player. Returns "" when it played, else a short player-facing reason.
+func play(id: String) -> String:
+	if not EmoteDB.has(id): return "Unknown emote."
+	if not EmoteDB.is_unlocked(id): return "You haven't unlocked that emote yet."
+	var me = _local_player()
+	if me == null: return "No character."
+	if EmoteDB.is_sticker(id):
+		return _send_sticker(id)
+	var now := Time.get_ticks_msec() / 1000.0
+	if now - _last_emote_t < EMOTE_GAP: return ""
+	var e := EmoteDB.get_emote(id)
+	if String(e.kind) == "sit":
+		if me.has_method("emote"): me.emote("sit")
+		_last_emote_t = now
+		if me.has_method("is_sitting") and me.is_sitting():
+			_current = "sit"
+			emote_started.emit(id)
+		return ""
+	if me.has_method("is_sitting") and me.is_sitting(): return "Stand up first."
+	if me.has_method("is_swimming") and me.is_swimming(): return "Not while swimming."
+	if me.has_method("is_airborne") and me.is_airborne(): return ""
+	var hv := Vector3(me.velocity.x, 0, me.velocity.z)
+	if hv.length() > 0.6: return "Stand still to emote."
+	if me.has_method("is_posed") and me.is_posed(): return "You're busy."
+	var clip := EmoteDB.clip_for(id)
+	if clip == "": return "That emote isn't available on this character yet."
+	var loop := bool(e.loop)
+	_last_emote_t = now
+	_current = id
+	_current_clip = clip
+	me.play_action(clip, LOOP_SECONDS if loop else -1.0, "", false)
+	emote_started.emit(id)
+	return ""
+
+func _local_player() -> Node:
+	var me: Node = Net.local_player()
+	if me == null: me = get_tree().get_first_node_in_group("local_player")
+	return me
+
+# ------------------------------------------------------------------ stickers
+## Sender-side check + local show + broadcast.
+func _send_sticker(id: String) -> String:
+	var my_id := multiplayer.get_unique_id() if multiplayer.has_multiplayer_peer() else 1
+	if not _allow_sticker(my_id): return "Easy there - one at a time."
+	show_sticker(my_id, id)
+	if _net_active():
+		_rpc_sticker.rpc(id)
+	return ""
+
+@rpc("any_peer", "call_remote", "reliable")
+func _rpc_sticker(id: String) -> void:
+	var from := multiplayer.get_remote_sender_id()
+	if not EmoteDB.is_sticker(id): return
+	if not _allow_sticker(from): return          # a receiver never shows more than the rate allows
+	show_sticker(from, id)
+
+## True if `peer` may show a sticker now (records it).
+func _allow_sticker(peer: int) -> bool:
+	var now := Time.get_ticks_msec() / 1000.0
+	var log: Array = _sticker_log.get(peer, [])
+	while not log.is_empty() and now - float(log[0]) > STICKER_WINDOW:
+		log.pop_front()
+	if not log.is_empty() and now - float(log[-1]) < STICKER_GAP: return false
+	if log.size() >= STICKER_BURST: return false
+	log.append(now)
+	_sticker_log[peer] = log
+	return true
+
+## Shows a sticker over a player's head (any peer). Replaces that player's previous sticker. Returns the node or null.
+func show_sticker(peer_id: int, id: String) -> Node3D:
+	var who: Node3D = Net.player_nodes.get(peer_id)
+	if who == null or not is_instance_valid(who):
+		var me = _local_player()
+		if me and peer_id == (multiplayer.get_unique_id() if multiplayer.has_multiplayer_peer() else 1): who = me as Node3D
+	if who == null: return null
+	var cam := get_viewport().get_camera_3d()
+	if cam and cam.global_position.distance_to(who.global_position) > STICKER_RANGE: return null
+	var old = _stickers.get(peer_id)
+	if old and is_instance_valid(old): old.queue_free()
+	var s: Node3D = Sticker.make(who, id, EmoteDB.sticker_texture(id))
+	add_child(s)
+	_stickers[peer_id] = s
+	var au = get_parent().get_node_or_null("Audio") if get_parent() else null
+	if au and au.has_method("play_sfx"): au.play_sfx("plop", who.global_position, -8.0, 1.25)
+	sticker_shown.emit(peer_id, id, s)
+	return s
+
+func _net_active() -> bool:
+	var mp := multiplayer.multiplayer_peer
+	return mp != null and not (mp is OfflineMultiplayerPeer) and mp.get_connection_status() == MultiplayerPeer.CONNECTION_CONNECTED

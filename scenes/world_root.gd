@@ -28,6 +28,7 @@ const PARTS := [
 	["Audio", "res://src/audio/audio_manager.gd"],
 	["Players", "res://src/player/player_manager.gd"],
 	["HUD", "res://src/ui/hud.gd"],
+	["Emotes", "res://src/emotes/emote_manager.gd"],     # SPEC v30 emote wheel, emotes, stickers (Emotes team)
 ]
 
 var _time_sync_accum := 0.0
