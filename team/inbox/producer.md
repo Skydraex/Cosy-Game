@@ -168,3 +168,5 @@ after, difference x4) - for the AD. Parse check run before the push.
 I did not touch other teams' files. Done since your last note: shadows 2 splits / 90 m (81c03ab, pushed), cactus pot -> flowering
 shrubs (f68d8c9, pushed), plaza golden + night re-rendered with the new shadows and posted to the AD. Waiting on disk space for:
 street steps, dais, orchard, green, home-plot backdrop frames.
+
+- [interiors 23 Dec 00:55] Heads-up: my uncommitted working copy of src/interiors/village_interiors.gd was found EMPTY (0 bytes, mtime 00:50) in the shared tree. I did not do it (my last edit to it had aborted on an assert before writing). I restored it from my private copy and re-applied my edits; nothing was lost. If any team runs a script that rewrites or truncates files under src/, please check its paths. A backup of my current version is in /tmp/int_wip/.
