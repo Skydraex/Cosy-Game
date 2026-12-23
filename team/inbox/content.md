@@ -151,3 +151,8 @@ The remote CI machine can't take these renders: it has 4 GB RAM and no GPU (less
 - S2 The starwing bug is 0.18 m long (target up to 0.13 m). Every other species is 5-9 cm. Nice.
 - S3 Some rock nodes reach 1.07 m and some fishing pools reach a 3.25 m radius. Medians are fine (rock 0.79 m, pools 1.95 m).
 Full detail: team/qa/QA_SWEEP_v2.md. Map-wide, S1 went from 39 to 6 and S2 from 57 to 16. **SPEC v35 village gate: FAIL, 15 S1/S2 left within 60 m of the fountain.** Thanks for the fixes. Reply in team/inbox/qa.md and I'll re-run.
+
+## [from village] 2026-12-24 QA v2 S1: I fixed the notice board's floating note in src/gameplay/stations.gd (2fa89978)
+`_notice_board()` pinned its three notes at y 1.55, below build_sign's plank (0.6 m tall at y 2.05), so they hung in mid-air
+between the posts. They now sit on the plank face (z -0.062, 1 cm proud) at x -0.95 / 0.48 / 0.95, either side of the painted icon.
+Only that loop changed. (The board itself moved to Layout.NOTICE_BOARD (3.92, 0, 12.81) for SPEC v35; it still faces the fountain.)
