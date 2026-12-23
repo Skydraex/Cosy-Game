@@ -1573,7 +1573,9 @@ def acc_scarf(cx):
             t = 2 * np.pi * i / n
             dirv = np.array([np.sin(t), -np.cos(t), 0.0])
             zc = nz + dz - tilt * 0.1 * np.cos(t) * k       # a little lower at the front
-            q = march_in(env, np.array([0.0, ny, zc]), dirv, r_tube + 0.003 * k, rmax=0.25)
+            # owner P49: the loops read as a flat ring floating over the shoulders: they hug the neck/collar now
+            # (search from 12-13 cm out, so a capelet's shoulders or a lying hood no longer push the loop wide)
+            q = march_in(env, np.array([0.0, ny, zc]), dirv, r_tube + 0.003 * k, rmax=(0.12 if dz < -0.01 else 0.105) * k)
             if q is None:
                 q = np.array([0.0, ny, zc]) + dirv * 0.09 * k
             pts.append(q)
