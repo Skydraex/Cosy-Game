@@ -139,15 +139,17 @@ func _ready() -> void:
 	add_child(bub)
 	# sparkle motes
 	var mo := CPUParticles3D.new()
-	var qm := QuadMesh.new()
-	qm.size = Vector2(0.12, 0.12)
+	# AD round 76: round sparkles, never flat squares. Tiny unshaded spheres read as round glints from every angle.
+	var qm := SphereMesh.new()
+	qm.radius = 0.022
+	qm.height = 0.044
+	qm.radial_segments = 8
+	qm.rings = 4
 	mo.mesh = qm
 	var mm := StandardMaterial3D.new()
 	mm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	mm.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
 	mm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	mm.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
-	mm.albedo_texture = GameplayFx.soft_texture()
 	mm.vertex_color_use_as_albedo = true
 	mo.material_override = mm
 	mo.amount = 18 if kind != "golden" else 34
@@ -161,6 +163,10 @@ func _ready() -> void:
 	mo.gravity = Vector3.ZERO
 	mo.scale_amount_min = 0.6
 	mo.scale_amount_max = 1.6
+	var tw_c := Curve.new()      # twinkle: pop in, glint, fade
+	tw_c.add_point(Vector2(0, 0.0)); tw_c.add_point(Vector2(0.15, 1.0)); tw_c.add_point(Vector2(0.3, 0.55))
+	tw_c.add_point(Vector2(0.45, 1.0)); tw_c.add_point(Vector2(1, 0.0))
+	mo.scale_amount_curve = tw_c
 	var g := Gradient.new()
 	g.set_color(0, Color(tint, 0.0))
 	g.add_point(0.2, Color(tint.lightened(0.4), 1.0))

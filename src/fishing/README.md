@@ -79,7 +79,7 @@ Took over the v1 fishing from Gameplay (their spot/minigame/catch card/data), re
   as a gift for friendship and coins or a small gift. Seasonal finds only appear in their real-calendar window (SeasonCalendar).
   Journal (F) has a Finds strip.
 - Tests: `tools/godot.sh --headless res://tests/fishing_v23_test.tscn` (aim, strict rings, host validation, type bias + fight,
-  statistical find rates, grants, favours, depleted pool moves). Review frames: `tests/fishing_v23_shot.tscn` (Forward+).
+  statistical find rates, grants, favours, depleted pool moves). Review frames: `tests/fishing_v23_lab.tscn` (real v2 player, Forward+; extends the Skill-feel lab).
 
 ## Public API (FishingManager)
 | member | notes |

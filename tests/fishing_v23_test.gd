@@ -47,10 +47,12 @@ func _flat(a: Vector3, b: Vector3) -> float:
 	return Vector2(a.x - b.x, a.z - b.z).length()
 
 func _run() -> void:
+	printerr("[v23] start")
 	FishingItems.ensure_registered()
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 2312
 	# ------------------------------------------------------------------ aim maths
+	printerr("[v23] step 1")
 	ok(is_equal_approx(FishingAim.distance_for(0.0, 1), FishingAim.range_for(1).x), "hold starts at min range")
 	ok(is_equal_approx(FishingAim.distance_for(99.0, 1), FishingAim.range_for(1).y), "long hold caps at the tier's max range")
 	ok(FishingAim.distance_for(0.5, 1) > FishingAim.distance_for(0.2, 1), "ring moves out the longer you hold")
@@ -64,6 +66,7 @@ func _run() -> void:
 	ok(worst <= FishingAim.scatter_radius(1) + 0.0001 and worst > FishingAim.scatter_radius(1) * 0.8, "scatter stays inside the tier radius (max %.3f m)" % worst)
 
 	# ------------------------------------------------------------------ world + manager
+	printerr("[v23] step 2")
 	var root := Node3D.new()
 	root.name = "FakeWorldRoot"
 	get_tree().root.add_child(root)
@@ -82,6 +85,7 @@ func _run() -> void:
 	ok(not m.can_land(Vector3(31.5, Layout.WATER_Y, 0)), "land does not (can't-cast styling)")
 
 	# ------------------------------------------------------------------ a real aimed cast lands at the aimed point
+	printerr("[v23] step 3")
 	var me := FakePlayer.new()
 	me.name = "Me"
 	root.add_child(me)
@@ -122,6 +126,7 @@ func _run() -> void:
 	ok(m.aim == null and m.session == null, "right click cancels the aim")
 
 	# ------------------------------------------------------------------ pools: strict ring
+	printerr("[v23] step 4")
 	var pid := m.spawn_special_pool({"kind": "shimmer", "pos": Vector3(22, 0, 0), "radius": 2.0, "minutes": 999, "charges": 3, "bonus": 1, "ptype": "darting"})
 	ok(pid != "", "pool spawned")
 	var pd: Dictionary = GameState.world.fishing.pools[pid]
@@ -158,6 +163,7 @@ func _run() -> void:
 	ok(not bool(hv.ok), "host rejects a landing on land")
 
 	# ------------------------------------------------------------------ pool types: catch bias + fight flavour
+	printerr("[v23] step 5")
 	# within the reachable top tier (lake, rod 4, bait 3, pool +1 -> koi vs sturgeon) a heavy pool favours the heavy fish
 	var base_ctx := {"water": "lake", "hour": 12.0, "weather": "clear", "rod_tier": 4, "bait_tier": 3, "pool_bonus": 1}
 	var heavy_ctx := base_ctx.duplicate()
@@ -193,6 +199,7 @@ func _run() -> void:
 	ok(FishingReelSim.bot_success_rate(0.3, 2, 120) > 0.5, "plain fight balance unchanged by the new knobs")
 
 	# ------------------------------------------------------------------ finds: configured rates (statistical)
+	printerr("[v23] step 6")
 	var all_lost: Array = FishingFinds.LOST_ITEMS.map(func(l): return String(l[0]))
 	var all_rec: Array = FishingFinds.BOTTLE_RECIPES.map(func(r): return String(r[0]))
 	var fctx := {"in_pool": false, "bait_tier": 1, "seasons": ["winter"], "lost_open": all_lost, "recipes_open": all_rec, "notes_unseen": []}
@@ -249,6 +256,7 @@ func _run() -> void:
 	ok(not Recipes.get_recipe("herb_grilled_trout").is_empty() and Recipes.get_recipe("herb_grilled_trout").get("unlock", "") == "quest", "bottle recipe registered, locked until learned")
 
 	# ------------------------------------------------------------------ grant: items, recipe card, lost item favour
+	printerr("[v23] step 7")
 	var chest := FishingFinds.roll_chest(rng)
 	var coins0 := Inventory.coins
 	m.grant_find(chest, Vector3.ZERO)
@@ -273,6 +281,7 @@ func _run() -> void:
 	ok(int(GameState.profile.fishing.finds.count.get("small_treasure_chest", 0)) == 1, "journal counts finds")
 
 	# ------------------------------------------------------------------ a depleted pool moves
+	printerr("[v23] step 8")
 	m.remove_pool(pid)
 	GameState.world.fishing.pools = {}
 	GameState.world.fishing.respawn_at = []

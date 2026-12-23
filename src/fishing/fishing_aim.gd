@@ -17,7 +17,7 @@ const TUNING := {
 	"fill_time": 1.35,          # s of holding to reach max range
 	"min_depth": 0.3,           # water this deep or more takes a bobber
 	"scatter": {1: 0.45, 2: 0.36, 3: 0.27, 4: 0.19, 5: 0.12},   # max landing error (m) by rod tier
-	"ring_base": 0.32,          # ring radius = ring_base + scatter
+	"ring_base": 0.45,          # ring radius = ring_base + scatter (readable at gameplay distance)
 	"arc_segments": 28,
 	"ok_color": Color(1.0, 0.97, 0.86, 0.9),
 	"pool_color_mix": 0.55,     # ring tints toward the pool colour when it sits fully inside a pool
@@ -82,7 +82,7 @@ func _ready() -> void:
 	global_transform = Transform3D.IDENTITY
 	_ring = MeshInstance3D.new()
 	var tm := TorusMesh.new()
-	tm.inner_radius = 0.9
+	tm.inner_radius = 0.84
 	tm.outer_radius = 1.0
 	tm.rings = 48
 	tm.ring_segments = 6
@@ -100,7 +100,7 @@ func _ready() -> void:
 	dm.radial_segments = 40
 	_inner.mesh = dm
 	_inner.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	_inner.material_override = _unlit(Color(1, 1, 1, 0.12))
+	_inner.material_override = _unlit(Color(1, 1, 1, 0.18))
 	_inner.top_level = true
 	add_child(_inner)
 	_arc_mesh = ImmediateMesh.new()
@@ -162,7 +162,7 @@ func _process(delta: float) -> void:
 	elif pool_tint.a > 0.0:
 		c = c.lerp(Color(pool_tint, c.a), float(TUNING.pool_color_mix))
 	_ring_mat.albedo_color = c
-	(_inner.material_override as StandardMaterial3D).albedo_color = Color(c, 0.1 if valid else 0.06)
+	(_inner.material_override as StandardMaterial3D).albedo_color = Color(c, 0.16 if valid else 0.08)
 	_label.visible = not valid
 	_label.global_position = Vector3(point.x, ground_y + 0.6, point.z)
 	_draw_arc(c, ground_y)

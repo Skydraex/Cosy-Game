@@ -81,6 +81,7 @@ var aim_hold := 0.0                     # seconds held
 var aim_dir := Vector3.FORWARD
 var aim_rod: Dictionary = {}
 var debug_no_scatter := false           # tests: land exactly on the aimed point
+var debug_aim_dir := Vector3.ZERO       # tests / review shots: fixed aim direction instead of the camera's
 var _aim_send_t := 0.0
 var _aim_bend = null                    # FishingRodBend while winding up
 var _aim_token := -1
@@ -388,6 +389,7 @@ func _can_aim() -> bool:
 
 ## Horizontal aim direction: the camera's facing (the character turns with it), else the character's.
 func _aim_direction(me: Node3D) -> Vector3:
+	if debug_aim_dir != Vector3.ZERO: return Vector3(debug_aim_dir.x, 0, debug_aim_dir.z).normalized()
 	var cam := get_viewport().get_camera_3d()
 	var d := Vector3.ZERO
 	if cam: d = -cam.global_transform.basis.z
