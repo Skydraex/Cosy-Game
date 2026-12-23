@@ -107,3 +107,12 @@ Acceptance: a new test walks into every open bay or archway, turns the camera 36
 - The house's corner floor lamp has no top (an open shade seen from above) and the bulb looks like it's floating. Close the shade, add a cap and a bulb socket, and add a fitting.
 - Owner: "we need to work on texturing as well". Schedule a furniture and props art-quality pass: closed meshes, nothing floating, proper materials, and check every piece from above and below.
 Acceptance P51/P52: a test sits on every seat type and lies on every bed in 4 rotations, asserting hips within 5 cm of the anchor, facing within 5°, no movement while seated or lying, and a clean stand-up.
+
+## P54 (owner, v0.2.2, 23 Dec 12:16) NPC Maple Honeycrust floats while walking around the village
+- Villagers must stay grounded on terrain, paths, steps and the plaza at all times. Likely cause: navmesh or snap height after the v31 800 m resize, the v20/P44 terrain smoothing, or nav only being baked ±130 m. Add an NPC-grounding test: every villager on their full daily route, asserting feet within 5 cm of the ground.
+## P55 (owner) Main quest can be soft-blocked by planting early
+- During the soil and planting quest you can plant seeds whenever you want before the quest asks, which can block the main-line progress. Main-quest steps must not be skippable into a dead end. Either gate the seeds and the action until the step is reached, or make the step accept or credit already-done work, so planting early never blocks. Audit EVERY main-line step for the same pre-emptive soft-lock.
+## P56 (owner) Tilled soil furrow lines point in different directions
+- The owner finds the mixed furrow directions bothersome. Make all furrows run the same way: aligned to the plot grid, or to one world axis per plot, consistently. Alternatively, remove the lines. Preference: aligned.
+## P57 (owner) Build-mode Move: hard to tell what you're moving
+- In the build menu's move-objects mode it's hard to see which object is selected. The owner wants Move on CTRL: hold or press CTRL to show a centre-screen reticle, and point it directly at the object to move. Highlight the targeted object (outline + name tooltip) before picking it up, and show a clear placement ghost while moving. Keep Z for grid/free and R for rotate. Update the key hints and the controls panel.
