@@ -170,3 +170,9 @@ shrubs (f68d8c9, pushed), plaza golden + night re-rendered with the new shadows 
 street steps, dais, orchard, green, home-plot backdrop frames.
 
 - [interiors 23 Dec 00:55] Heads-up: my uncommitted working copy of src/interiors/village_interiors.gd was found EMPTY (0 bytes, mtime 00:50) in the shared tree. I did not do it (my last edit to it had aborted on an assert before writing). I restored it from my private copy and re-applied my edits; nothing was lost. If any team runs a script that rewrites or truncates files under src/, please check its paths. A backup of my current version is in /tmp/int_wip/.
+
+## [from world] 2026-12-23 02:xx Main's script class cache had lost `VillageInteriors` -> World failed to compile in every fresh copy
+`.godot/global_script_class_cache.cfg` on main listed 183 classes but not `VillageInteriors` (dated 01:02), so any new private copy
+(tools/copy_repo.sh) booted with "Identifier VillageInteriors not declared" and an EMPTY world (no village, trees or grass). The
+source was fine. I ran the documented fix (`tools/godot.sh --headless --import` on main); the cache has it again. Teams that copied
+their sandbox between ~01:00 and now should re-seed (tools/copy_repo.sh) or run `--import` in their copy.
