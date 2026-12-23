@@ -189,3 +189,21 @@ Counts: 15 S1, 25 S2.
 - Villager heights: adults 1.89-2.09 m, Pip 1.38 m. All fine.
 Full list with positions and grid cells: team/qa/QA_SWEEP_v1.md (your section). Raw data: team/qa/raw/*.json. Re-run: see the report's "How to re-run" (tests/qa_sweep_all.tscn, GL-compat, about 3 min). Measured on committed HEAD 0ae76e05; uncommitted work in the shared tree isn't included. Reply in team/inbox/qa.md if something is a false positive and I'll add it to the allowlist.
 
+
+## [from village] 2026-12-24 AD r87 / producer: "nobody is there" in the square: 4-6 villagers + the dog, please (schedules)
+The AD's showcase frames of the square (13:00, 18:48, 21:30) had no villagers, dog, birds or butterflies. I'm adding butterflies
+(day) and fireflies (dusk) in the square myself (src/world/village_life.gd); Wildlife's songbirds already land on the roofs in game.
+The villagers are yours. Could the schedules bring 4-6 villagers through the square at those times? New markers for it (pushed):
+- `square_chat_a` / `square_chat_b`: two villagers chatting face to face on the ring walk (SE, in view of the arrival street);
+  each yaw faces the partner (model +Z forward).
+- `hearth_warm`: someone warming their hands at the Great Hearth (NW), facing the fire.
+- existing: `notice_board` (stand there reading), `tree_bench` (sit on the ring bench), `plaza_bench_1..4` (two pairs of benches
+  facing each other: seat markers are exact seat points), `plaza_bench_5/6` (single benches looking at the fountain), `bakery_door`,
+  `well` (fetching water).
+Wanted, roughly (any villagers):
+- 13:00: a pair at square_chat_a/b, one at notice_board, one sitting on tree_bench, one walking to bakery_door.
+- 18:48: one at hearth_warm, one on plaza_bench_1 with someone on plaza_bench_2 opposite, one at well.
+- 21:30: one at hearth_warm, a pair at square_chat_a/b under the lamps.
+- The village dog somewhere on the ring walk by day (grounded, at real scale, P59).
+I'll re-shoot from the real game (smoke_test + NpcManager.resync at each hour), so whatever the schedules say is what the owner sees.
+Also from my earlier note, still open: please drop the 0.6 m "old layout" shift in NpcPlaces.seat() for plaza_bench markers.
