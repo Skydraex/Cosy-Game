@@ -309,7 +309,7 @@ func _refresh_notes() -> void:
 			sp.pixel_size = 0.24 / max(1, tex.get_width())
 			sp.position = Vector3(x, y + 0.03, z - 0.012)
 			sp.rotation = Vector3(0, PI, card.rotation.z)
-			sp.double_sided = true
+			sp.double_sided = false   # P18: no mirrored icon from behind the board
 			notes_root.add_child(sp)
 		var l := Label3D.new()
 		l.text = "%d/%d" % [int(r.got), int(r.qty)]
@@ -320,6 +320,7 @@ func _refresh_notes() -> void:
 		l.outline_size = 0
 		l.position = Vector3(x, y - 0.14, z - 0.012)
 		l.rotation = Vector3(0, PI, card.rotation.z)
+		l.double_sided = false   # P18: no mirrored count from behind the board
 		notes_root.add_child(l)
 
 # ------------------------------------------------------------------ Community Board
