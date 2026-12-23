@@ -1,6 +1,6 @@
 # QA sweep v2: re-run after the v1 fixes (23 Dec, evening)
 
-This is the same four sweeps as v1 (`tests/qa_sweep_all.tscn`), run on a fresh copy of **origin/main `a4fd3073`**. It used GL compatibility under xvfb with `HV_HEAVY=1` (the world boot had the box to itself, so it wasn't OOM-killed). The class cache was complete this time, so no patching was needed.
+This is the same four sweeps as v1 (`tests/qa_sweep_all.tscn`), run on a fresh copy of **origin/main `a4fd3073`**. It used GL compatibility under xvfb with `HV_HEAVY=1` (the world boot had the box to itself, so it wasn't OOM-killed). The 4 evidence shots `team/review/qa/qa2_*.jpg` are GL compatibility, World-only boot. The class cache was complete this time, so no patching was needed.
 
 The test changes since v1 (`ae967793`) are allowlist and routing only; no rule got looser:
 - **Allowlisted:** the hollow-oak candles (`hollow_oak x cylinder`, per Props) and the starfall rune bands wrapping their columns (`rune x cylinder`, per Props).
@@ -27,12 +27,12 @@ The S3 count went up because World's v33 cliffs and scatter added scenery trees 
 ## What's left at S1 / S2 (all of it)
 | # | sev | what | where (x / z, cell) | owner |
 |---|---|---|---|---|
-| 1 | S1 | **Great Hearth and the warm border bed go 0.51 m into each other** (117 vertices), from the Village Square rebuild. **Blocks the v35 village gate.** | -3.6 / -15.6 (JJ) | Props / Village Square lead |
+| 1 | S1 | **Great Hearth and the warm border bed go 0.51 m into each other** (117 vertices), from the Village Square rebuild. The curved planter border runs into the hearth basin's rim ([shot](../review/qa/qa2_02_greathearth_border_bed.jpg)). **Blocks the v35 village gate.** | -3.6 / -15.6 (JJ) | Props / Village Square lead |
 | 2 | S1 | **Notice board: one pinned note touches nothing.** It's 1.4 m off the ground and not on the board face, probably hanging off the board's edge or more than 4 cm in front of it (`Resources/Stations/NoticeStation`, the 3 QuadMesh notes in `stations.gd::_notice_board`). **Blocks the v35 village gate.** | 3.9 / 12.8 (KK) | Content (gameplay stations) |
-| 3 | S1 | **Starfall ruin: rune bands Rune and Rune9 sit 0.65–0.78 m inside the new `starfall_arch`.** The arch is one concave mesh (3.9 × 3.9 m box, asymmetric: x -1.49…2.42), so this needs an eye check: either the columns beside the arch really clip its legs, or the arch's open passage is fooling the box test. See shot. | 204–208 / 181 (PO) | Props |
-| 4 | S1 | **Old plot land: crate stack 0.33 m inside the cart.** | 21.0 / 66.0 (KL) | Props |
+| 3 | S1 | **Starfall ruin: rune bands Rune and Rune9 sit 0.65–0.78 m inside the new `starfall_arch`.** The arch is one concave mesh (3.9 × 3.9 m box, asymmetric: x -1.49…2.42), so this needs an eye check: either the columns beside the arch really clip its legs, or the arch's open passage is fooling the box test. In the [shot](../review/qa/qa2_01_starfall_rune_arch.jpg) the arch still reads as stacked stone discs. | 204–208 / 181 (PO) | Props |
+| 4 | S1 | **Old plot land: crate stack 0.33 m inside the cart** ([shot](../review/qa/qa2_03_oldplot_cart_crates.jpg)). | 21.0 / 66.0 (KL) | Props |
 | 5 | S1 | **Brann's rest-day route still fords the river** (smithy_forge → lake_shore_east, 0.32 m deep at -28.4 / 63.8). The pier and lake routes are fixed. | -28.4 / 63.8 (JL) | Systems (+ World for a stepping-stone or bridge) |
-| 6 | S2 | **11 village route legs still run over a solid object or off a ledge** (0.65–1.43 m drop in one step). **Blocks the v35 village gate.** Hotspots: -15.85 / 11.29 (1.43 m: Brann, Juniper, Rowan), -10.51 / 18.95 (0.80 m: Maple, Fennick, Marigold), -9.05 / 14.93 (Tansy, 1.20 m), 15.8 / 16.2 (Maple, 1.24 m), -19.3 / 42.0 (Brann, from the tavern stools, 0.79 m), -12.0 / 20.7 (Fennick). | village JK/KK/JL | Systems |
+| 6 | S2 | **11 village route legs still run over a solid object or off a ledge** (0.65–1.43 m drop in one step). **Blocks the v35 village gate.** Hotspots: -15.85 / 11.29 (1.43 m: Brann, Juniper, Rowan; the route runs through the glass greenhouse by the west arch, [shot](../review/qa/qa2_04_route_hotspot_west.jpg)), -10.51 / 18.95 (0.80 m: Maple, Fennick, Marigold), -9.05 / 14.93 (Tansy, 1.20 m), 15.8 / 16.2 (Maple, 1.24 m), -19.3 / 42.0 (Brann, from the tavern stools, 0.79 m), -12.0 / 20.7 (Fennick). | village JK/KK/JL | Systems |
 | 7 | S2 | **Pier ramp: Barnaby's pier_bench → bakery_counter drops 1.51 m** at the pier foot. | -200.8 / 179.4 (FO) | Systems / World |
 | 8 | S2 | **Tavern PantryShelf73 is still more than 10 cm inside the kitchen wall collider.** 456826aa is in this build, so the 0.35 m move wasn't enough or the collider is thicker than the visible wall. **Blocks the v35 village gate.** | -20.3 / 24.0 (JK) | Interiors |
 | 9 | S2 | **A rabbit (wildlife) spawns inside the smithy store wall.** **Blocks the v35 village gate.** | 2.5 / 36.9 (KK) | Systems (wildlife spawn) |
