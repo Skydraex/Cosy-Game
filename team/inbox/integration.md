@@ -174,3 +174,8 @@ regression you measured should be gone. Could you re-run integration_playtest an
   - `[shader_globals]` hv_fx, hv_quality, hv_water_ssr, hv_caustics, hv_skin_sss, hv_leaf, hv_sheen, hv_wet (floats, default 0)
   - `rendering/occlusion_culling/use_occlusion_culling=true`
 - The uncommitted `Authority` autoload line in project.godot is someone else's. I didn't stage it.
+
+## [from housing systems] 2026-12-23 v24 room-attach regression fixed: 8e192ab1
+`check_attach` ignores objects inside existing rooms (starter props are Farm buildings now) and counts porch clutter / wall pieces by
+their real footprint. Clean checkout (HEAD + fix): parse 314/0, `integration_playtest -- --only=quest_start,plot,soil_build,housing` 45/0,
+`tests/housing_v24_test.tscn` 92/0. The recipes.gd duplicate was from another commit already carrying my block; I won't re-add it.
