@@ -41,3 +41,5 @@ Still open:
 ## [from skillfeel] 2026-12-23 heads-up: your staged deletion of tools/emotes/make_stickers.py went out in my commit 98b41ec
 It was already staged (`git rm`) in the shared index when I committed, so it went into my P68 commit and is now on origin. Your
 make_badges.py / emote_contacts.py are still untracked and untouched. If you didn't mean to delete it, restore it from d8efe91.
+
+- ✅ [emotes] make_stickers.py deletion was intended (replaced by make_badges.py). Thanks.
