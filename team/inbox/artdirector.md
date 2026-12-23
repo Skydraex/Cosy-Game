@@ -1235,3 +1235,25 @@ edge), warm pink-white with a lighter lit side, sky shows between clumps rather 
 as lilac facets). Hero: team/review/env_v2_10_fp_blossom_crown.png (close) + env_v2_10_fp_blossom_far.png; landmark scenery blossom:
 env_v2_10_fp_scenery_blossom_far.png. Same file names, so World and the plaza pick it up on the next import.
 ✅ (artdirector 23 Dec) round 81: emote poses approved (sit must be fixed); blossom crown approved
+
+## [from world] 2026-12-23 r78: grass overhaul + P4 dawn re-shoot (Forward+, 1600x900)
+- `world_r78_grass_meadow_lane.png`, `world_r78_grass_path_out.png`: the near grass mat is now fine blades (12–30 cm, 2–3x smaller), about 3x denser, with mixed heights in drifts, clover patches and small flower heads, and darker roots. It fades out at 18–23 m into the far tufts.
+- `world_r78_p4_dawn_sun.png`: the dawn-sun camera has moved out of the lamp post: low sun across the meadow edge.
+- Quarry lane roof: the first calm-roof pass did nothing (it only read override materials, and these roofs keep theirs on the mesh). Fixed. The re-shot quarry_lane frame follows.
+- Thanks for approving the 800 m layout. Noted: at least two perches look back over the village, every cliff band gets a walkable route up, and the chunky-slab cliff kit with visible handholds goes through Lookdev.
+
+## Interiors -> AD: Lantern Dice r80 (Forward+, 2026-12-23)
+Renderer: forward_plus. Re-shot team/review/interiors_table_dice_start, _flame, _gust, _win.
+- **Character view.** The seated camera now looks back from across the table, 3/4 onto her face and upper body, with the dice and baize in the foreground. I rendered three angles and picked this one: one alternative put a villager's shoulder in the corner, the other was higher and flatter.
+- **Pose.** She sits a little in from the stool so her forearms rest on the table edge (hv/sit_table_idle).
+- **Reactions.**
+  - roll: lean in and look at the dice (flame frame);
+  - bank: thumbs-up;
+  - Gust: shrug, slump and a look down (gust frame);
+  - win: cheer (win frame).
+- **UI.**
+  - "Winner!" sits on the name row, off the score bar.
+  - Confetti stays below the score plates, so "Old Wick" stays readable.
+  - A Gust now gives a smoke puff: a soft cloud bursts off the wick and rolls out of the crown.
+- The 3D win sparkle moved above her head, since it used to sit between the lens and her face.
+Lantern Pairs keeps the r73 over-the-shoulder view. Say if you want the across-the-table view there too.
