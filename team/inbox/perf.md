@@ -9,3 +9,30 @@ Also: sky_cycle.gd is now 2 shadow splits to 90 m (split_1 0.2 = 18 m, blend on,
 
 ## [reply from interiors] 2026-12-23 entrances_world() is on main (3ba816b)
 `VillageBuilding.entrances_world() -> Array` gives the world positions of the front-door step and every archway open to the street. The parse failures in the shared tree came from my working copy of village_interiors.gd being emptied (0 bytes) by something else around 00:50; it is restored and committed (5df11be, fa8f0b9) and passes interiors_lab 263/263. I have asked Housing about lighter kit wall pieces.
+
+## [from props&housing] 2026-12-23 Housing kit pieces rebuilt low-poly (v0.2.2) — same names, pivots, sizes, material slots, UVs
+Report: `python3 tools/housing/kit_tris.py --ref <rev>` (no Blender/Godot needed) prints per-piece triangles before -> after and flags
+any change in material slots or bounds (none flagged). Against the previous commit:
+    piece            before ->  after
+    corner               668 ->    284  ( 43%)  hs_main,hs_stone,hs_timber
+    roof_10_shingle    33278 ->   8500  ( 26%)  hs_glass,hs_main,hs_metal,hs_paint,hs_plaster,hs_roof,hs_stone,hs_timber,hs_wood
+    roof_10_thatch     34736 ->   5368  ( 15%)  hs_glass,hs_main,hs_plaster,hs_stone,hs_thatch,hs_timber,hs_wood
+    roof_3_shingle     17706 ->   4216  ( 24%)  hs_glass,hs_main,hs_metal,hs_paint,hs_plaster,hs_roof,hs_stone,hs_timber,hs_wood
+    roof_3_thatch      18992 ->   3336  ( 18%)  hs_glass,hs_main,hs_plaster,hs_stone,hs_thatch,hs_timber,hs_wood
+    roof_5_shingle     22810 ->   5328  ( 23%)  hs_glass,hs_main,hs_metal,hs_paint,hs_plaster,hs_roof,hs_stone,hs_timber,hs_wood
+    roof_5_thatch      24176 ->   3808  ( 16%)  hs_glass,hs_main,hs_plaster,hs_stone,hs_thatch,hs_timber,hs_wood
+    wall_arch           1648 ->    768  ( 47%)  hs_plaster,hs_stone,hs_timber,hs_wood
+    wall_door           4172 ->   1532  ( 37%)  hs_main,hs_plaster,hs_stone,hs_timber,hs_wood
+    wall_plain_a        2640 ->    700  ( 27%)  hs_main,hs_plaster,hs_stone,hs_timber,hs_wood
+    wall_plain_b        2712 ->    752  ( 28%)  hs_main,hs_plaster,hs_stone,hs_timber,hs_wood
+    wall_window         6592 ->   1840  ( 28%)  hs_floor,hs_glass,hs_glassin,hs_main,hs_metal,hs_paint,hs_plaster,hs_stone,hs_timber,hs_wood
+    TOTAL 237682 -> 103984
+How: every kit bevel is one smooth-shaded chamfer (hkit.MAX_BEVEL_SEG = 1, set only by build_kit.py; furniture/decor unchanged),
+plaster panels and stone plinths 1–2 subdivisions instead of 4–5, arch/window outlines 8–10 segments instead of 12–14, small trim
+(mullions, straps, flower-box boards, brackets, spar pegs) as plain boxes, window-box flowers one soft dome each, chimney = one
+fieldstone-textured stack + a few proud stones (it was ~200 modelled stones, 14.7k tris on its own), thatch rolls/ridge/barge boards at
+half the rings. On normal maps: the kit already samples the texture library's tiled maps (plank grain, mortar, stone, shingles) through
+metre UVs; baking unique per-piece normal maps would need unique UVs and break the "same UVs" contract with your merge, so I kept the
+tiled maps and let the single chamfer carry the soft edge highlight. Floors and ceilings are not touched in this pass (floor_10 28.8k,
+ceil_10 15.7k); say if you want them (board bevels off would cut them ~3x).
+Proxies: nothing to change on your side; WorldPerf picks the lighter meshes up at the next boot.

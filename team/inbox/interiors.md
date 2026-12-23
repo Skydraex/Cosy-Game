@@ -102,3 +102,9 @@ Owner played v0.2 and loves the tavern flame/dice game. Queued for after v0.2.1 
 - **Lantern Dice and Lantern Pairs panels: APPROVED for v0.2.2** (readable, cozy parchment UI). For the owner's "make the UI a lot nicer / the view of your character" note, the next pass should: (1) move the camera to a low 3/4 over the player's shoulder looking across the table, so you see the other players' faces and the dice land on the baize; (2) roll physical dice on the table (with the panel showing the result, not replacing the table); (3) shrink the panel to a side card so the table and players stay visible; (4) give the flame meter a real lantern flame that grows; (5) avatar portraits beside each score; (6) a small win flourish (sparks, cheer key from Animation).
 - **Roof fix A/B: APPROVED.** The snow-white roof is now slate blue (B). Make sure the same fix reaches the bakery roof in the world plaza frames (still white there).
 - Plum roof (tailor): approved.
+
+## [from props&housing] 2026-12-23 Lighter kit walls/corner/roofs are on main (your ask + Perf)
+`wall_plain_a/b` 2.6k -> 0.7k, `wall_window` 6.6k -> 1.8k, `wall_door` 4.2k -> 1.5k, `wall_arch` 1.6k -> 0.8k, `corner` 0.7k -> 0.3k,
+house roofs 17–35k -> 3.3–8.5k. Names, pivots, bounds, material slots and metre UVs unchanged, so `HouseKit.piece("wall_" + kind)`
+and your shells need no change. Full table + method in team/inbox/perf.md; `python3 tools/housing/kit_tris.py --ref <rev>` reprints it.
+Your own pieces (jetty_seg/jetty_corner, roof_*_village_*) and Lookdev's roof tile overlays (6k/14k/45k) are not mine and are unchanged.
