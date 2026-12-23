@@ -577,3 +577,11 @@ The village's services move from outdoor stations/signposts into buildings the p
   - Graphics quality presets (Low / Medium / High / Ultra) in Settings.
   - Every effect can be scaled or disabled.
   - The Art Director signs off every look change.
+
+## v27 (23 Dec 2026, owner): no cheating, no duplication
+- The game must be exploit-free: no item or currency duplication, no inventory, chest or bank desync between players, no trading or Trading Post exploits, no client-side editing of items, skills or currency, no speed or teleport hacks, and no harvesting nodes from outside range or faster than allowed.
+- **Server-authoritative design.** Every economy-affecting action (inventory moves, crafting, trading, shop buy/sell, Help Board requests, booths, bundles, Community Goals, chest and storage-pool transfers, harvest and loot grants, decor storage, gifting, mail later) is a REQUEST to the authority (host now, dedicated server later). The authority validates it and applies it atomically, with unique transaction ids for idempotency, so a duplicated or replayed packet can never grant twice. Clients only display the result.
+- **Validation:** range and line-of-sight checks, cooldowns and rates, tool tier, ownership and permissions (plot perms), inventory capacity, and sane movement speed. Reject and log anything that fails. No client RPC may set state directly.
+- **Persistence:** saves are written atomically (temp file + rename), and multi-party transfers either commit fully or not at all, so a crash or disconnect mid-trade can't dupe or delete.
+- **Honest limit:** in today's host/join co-op, the HOST's own machine could be modified. Full protection needs a dedicated server, which the code must be ready to move to (the same request/validate APIs). Never trust client saves for shared-world economy data.
+- **Tests:** an automated exploit suite covering replayed and duplicated requests, simultaneous chest access by two players, disconnect mid-trade, a full inventory during a trade, negative or overflow quantities, out-of-range harvests, rapid clicks, and save/kill/reload races.
