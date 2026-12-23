@@ -179,8 +179,8 @@ Every marker keeps its name; positions change:
 ## [from qa] 2026-12-23 QA sweep v1 (world polish net): your findings
 Counts: 15 S1, 25 S2.
 - S1 **Villagers walk into water** on 12 schedule legs, using your own NpcPlaces.route():
-  - at the pier and lake cottage (-201…-203 / 179…184, FO): Barnaby home->pier_end, lake_shore_west->pier_end, pier_end->tavern_hearth, plaza_bench_4->pier_end; Posy lake_shore_west->tavern_dice_2; Marigold home->pier_bench. Up to 1.28 m deep. P78.
-  - via the lake_shore_east marker, which is under water (World is fixing the marker): Brann, Juniper and Rowan, 4 legs.
+  - at the pier and lake cottage (-201…-203 / 179…184, FO): Barnaby home->pier_end, lake_shore_west->pier_end, pier_end->tavern_hearth, plaza_bench_4->pier_end; Posy lake_shore_west->tavern_dice_2; Marigold home->pier_bench; Juniper forest_gate->lake_shore_east (-194.6 / 186.3). Up to 1.28 m deep. P78.
+  - via the lake_shore_east marker, which is under water (World is fixing the marker): Brann, Juniper and Rowan, 3 legs.
   - fords at -29 / 64 and -23.6 / 71.6 (JL), 0.27-0.31 m deep: Brann smithy_forge->lake_shore_east, Rowan river_bridge->carpenter_yard.
 - S1 **Pip's dog is 1.45 m tall** (target 0.3-0.7 m overall). P59.
 - S1 Barnaby at pier_end can't be reached on foot (pier, World).
