@@ -69,7 +69,7 @@ func _run() -> void:
 		"gp_meadow_lane": [Vector3(34.0, 0, 10.0), Vector3(60.0, 0, 21.0), 15.5],
 		"gp_quarry_lane": [Vector3(22.0, 0, -24.0), Vector3(42.0, 0, -44.0), 10.5],
 		"gp_path_out": [Vector3(-60.0, 0, 7.5), Vector3(-92.0, 0, 12.0), 11.0],
-		"p4_dawn_sun": [Vector3(60, 0, 30), Vector3(140, 0, 20), 6.4],
+		"p4_dawn_sun": [Vector3(72, 0, 22), Vector3(150, 0, 12), 6.4],
 		"p4_dawn_away": [Vector3(60, 0, 30), Vector3(-20, 0, 40), 6.4],
 		"p4_village_dawn": [Vector3(-2.6, 0, 36.0), Vector3(0, 0, 6.0), 6.7],
 		"p4_quarry_eve": [Vector3(70, 0, -55), Vector3(112, 0, -98), 18.9],
@@ -153,7 +153,7 @@ func _fps_test(w, cam: Camera3D, frames: int) -> void:
 		var inst := 0
 		var tiles := 0
 		if g:
-			for mmi in g.get_children():
+			for mmi in g.find_children("*", "MultiMeshInstance3D", true, false):
 				if mmi is MultiMeshInstance3D:
 					inst += (mmi as MultiMeshInstance3D).multimesh.instance_count
 					tiles += 1
