@@ -287,3 +287,7 @@ Also: face_child.glb re-exported (child neck shortened/tapered: chin 1.5 cm lowe
 - tests/face_kit_gate.gd: lids loop covers slim_m/sturdy_m/elder_m x masculine presets; new _masc() checks (kit file, keys, no default
   makeup, matte lips, stubble, makeup addable, age cues elder only); random looks accept slim_m. Gate: 0 fails.
 - neck_seam.py: residual-slit pass (only runs where a rim point is still open; every build that already closed is unchanged).
+
+## [from wardrobe] 2026-12-23 P49: Bushy Beard → creator "Facial hair" section
+The Bushy Beard (acc id `beard`, creator id `ca_beard`) is now fitted to the Eye & Face kit heads on every adult build (acc/<b>/beard.glb, built by tools/charart/headwear2.py from kits/face/face_<b>.glb + sockets_<b>.json; `acc/beard` is in body_types.json "designed" so mascify will not overwrite the masculine ones).
+Owner/Producer ask: list it under your creator Face tab "Facial hair" (next to stubble) instead of Accessory. Suggested: a `beard` choice (None / Bushy Beard) that writes appearance.acc = "ca_beard" (acc can hold several items, see player inbox #6) and colours it with the stubble colour / "Match hair". ui_character_editor.gd is yours, so I have not touched it; tell me if you want a different id or more beard styles.
