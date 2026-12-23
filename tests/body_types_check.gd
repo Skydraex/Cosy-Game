@@ -125,7 +125,7 @@ func _ready() -> void:
 				var want := ("/%s/" % body) if body != "slim" else ("/%s/%s.glb" % [slot, k])
 				var nodes: Array = m._part_nodes.get(cat, [])
 				var r := _binds(m)
-				var ok := p.contains(want) and not nodes.is_empty() and r[0] == 0
+				var ok: bool = p.contains(want) and not nodes.is_empty() and int(r[0]) == 0
 				if not ok: print("[bodytypes]   %s %s/%s -> %s nodes=%d unbound=%d" % [body, slot, k, p, nodes.size(), r[0]])
 				else: n_ok += 1
 		m.queue_free()
