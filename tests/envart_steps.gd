@@ -274,6 +274,7 @@ static func _hero_shots(tree: SceneTree, stage: Node3D, files: Array, raw: bool)
 			"far": [Vector3(c.x + 3.5, 1.9 + h * 0.25, a.position.z - maxf(10.0, h * 1.3)), Vector3(c.x, h * 0.42, c.z)],
 			"close": [Vector3(c.x + 1.2, 2.0, a.position.z - 3.2), Vector3(c.x - 0.2, 1.7, a.position.z + 0.5)],
 			"side": [Vector3(a.end.x + h * 0.7, h * 0.55, a.position.z - h * 0.75), Vector3(c.x, h * 0.38, c.z)],
+			"crown": [Vector3(c.x + h * 0.3, h * 0.5, a.position.z - h * 0.35), Vector3(c.x, h * 0.72, c.z)],
 		}
 		var only := OS.get_environment("ENVART_HEROVIEWS")
 		if only == "" and RenderingServer.get_current_rendering_method() == "forward_plus":
