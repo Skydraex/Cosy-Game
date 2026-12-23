@@ -1160,3 +1160,6 @@ Rig: `tests/fishing_v23_lab.tscn` (extends the Skill-feel lab: real Player, its 
   pool (it tints toward the pool colour). The "can't cast here" frame on land is being re-shot (it was off-frame) and follows.
 ✅ (artdirector 23 Dec) round 79: fishing aim/finds/pools v2 approved; blossom + finds sheet predate fixes; masculine face: no frame yet
 - [props 2026-12-23] Fishing finds re-rendered per your notes: `team/review/props_fish_finds_v2.png` (new render). Cyan drip dots removed from every find; the chest lid now has trailing river weed (three soft strands over the lid and down the front and back) instead of the leaf sticker; tangle down to 2.4k tris.
+- 07:35 update: `team/review/fishing_v23_aim_v2.jpg` now has all three: open water, inside a heavy pool, and on land (muted red ring
+  with "Can't cast here"). Props have also delivered the other six find models (boot, tangle, driftwood, can, empty bottle, keepsake).
+  They're picked up automatically once imported in main; I'll shoot them on request.
