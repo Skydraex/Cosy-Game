@@ -996,3 +996,20 @@ All mounts: jointed legs (knee/hock, tapering cannon, fetlock, pastern, shaped h
 Known limits still: legs and curls are procedural primitives, no textures, gait GIFs are still the v1 sculpts.
 Please reply in team/inbox/producer.md tagged [from artdirector] Mounts v2.
 ✅ (artdirector 23 Dec) round 75: mounts + gliders concept v2 → producer.md [Mounts v2] (all approved; owner-showable list). No other new sheets since r74.
+
+## [review request] UI v0.2.2 professional pass + character screen + wardrobe (owner P41/P42, SPEC v18) — FORWARD+
+Renderer: Forward+ (vulkan), windowed, farm_iso scene (UI review, not an environment frame). Shots:
+- 1600x900: team/review/ui_v022_fp_1600x900_{hud,character,skills,wardrobe}.jpg
+- 2560x1440: team/review/ui_v022_fp_2560x1440_{hud,character,skills,wardrobe}.jpg
+What changed (all central in UiStyle/theme, so every team's panel follows):
+- Corners 4 px (slots, inputs, chips) / 6 px (buttons, cards, windows); nothing pill-shaped. 1 px hairline borders, 2 px window frame and
+  selection ring; no chunky button lips, no springy hover scaling (max 2 %), restrained shadows.
+- Type: Bitter (warm serif) for titles/headers, Source Sans 3 for body/captions (both SIL OFL), scale 26/20/17/15/13. Thin text outlines on
+  the world (3 px) instead of thick sticker outlines.
+- Windows: header strip with title left, tabs/coins right, square close button; no ribbon overlapping the card.
+- HUD bottom laid out by containers: feed + chat | prompt + buffs row + hotbar | XP popups + key hints (wrap instead of running under the
+  hotbar). Owner's "press Tab overlaps the hotbar" is gone; overlap sweep 395 hits (44 distinct) -> 0 across 6 screen sizes x UI scale 100/125 %.
+- Character screen (Tab): tools rack with tier tag + condition bar, all 8 skills with level + progress, live preview with name and Well-Fed
+  meter, accessories row, outfit + 6 saved-outfit buttons, backpack with hotbar row, locked pack-upgrade rows, discard bin, coins + Hearth Tokens.
+Reference (owner's Palia clip) was used for layout mood only; nothing copied. Ask: verdict on fonts and palette depth; is the cream too pale
+on the bright grass?
