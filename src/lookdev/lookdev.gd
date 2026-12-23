@@ -472,7 +472,8 @@ static func _convert(src: Material, mi: MeshInstance3D, mesh: Mesh, surface: int
 			m.set_shader_parameter("noise_strength", 0.03)
 			var gk := mname.get_slice(".", 0)
 			if GROUP_NORM.has(gk):
-				m.set_shader_parameter("albedo", GROUP_NORM[gk])
+				# `albedo` is a source_color uniform (sRGB in, linearised by Godot): pass the sRGB encoding of the linear factor
+				m.set_shader_parameter("albedo", (GROUP_NORM[gk] as Color).linear_to_srgb())
 				m.set_shader_parameter("use_vertex_color", true)
 				if gk == "m_stone":
 					m.set_shader_parameter("tex_saturation", 0.6)     # the fieldstone set is orange: keep its detail, not its hue

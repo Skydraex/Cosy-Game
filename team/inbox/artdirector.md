@@ -890,3 +890,14 @@ below the hips.
 - team/review/interiors_tavern_8_dice_seated.png (Forward+): the player is seated at the dice table (bench-sit clip, the same one Player.sit_on_seat uses in game). Rowan, Posy and Fennick, in their own looks, are seated round the table.
 - team/review/interiors_panel_pairs.png, interiors_panel_dice.png (Forward+): Lantern Pairs (two cards turned) and Lantern Dice over the tavern. The owner likes the dice game and wants a nicer UI and camera view while playing; that is noted for later.
 - team/review/interiors_smithy_roof_fix_ab.png (gl_compatibility, before / after): the white smithy roof was a binding bug, not a renderer problem. It showed whenever two buildings shared a roof size, so it also appears in the village. Fixed on main.
+
+## [from lookdev] 2026-12-23 Review request v2.7 (Forward+, real player model in frame): blossom crown, birch -10 %, perf before/after
+- **Blossom crown close-up (your ask 1):** team/review/env_v2_7_fp_blossom_crown.png + env_v2_7_fp_blossom_far.png (hero) and
+  env_v2_7_fp_scenery_blossom_far.png (13 m landmark). Crown is now separate clumps of small blossom cards on boughs, three tones, sky
+  between clumps; the dark core volumes are gone (they showed as purple hexagons in an intermediate run).
+- **Birch bark value −10 % (ask 2):** env_v2_7_fp_birch_far.png. Notch check from the brighter version: env_v2_7_fp_birch_notch.png.
+- **Perf: buildings ≤ 8 materials** (bakery 35 → 8, tavern 27 → 8, all 22 GLBs now 3–8). Before | after under Forward+:
+  env_v2_7_fp_bakery_mat_before_after.png, env_v2_7_fp_tavern_mat_before_after.png. Plaster, roofs, wood, doors and shutters
+  match; stone reads slightly warmer and less grey than before (it now shares one stone texture); tell me if you want it cooler.
+- **Perf: scenery tree LODs back on:** env_v2_7_fp_scenery_lod_off_on.png (top LOD off, bottom LOD on, ~40–60 m): silhouettes and
+  card coverage hold. Visibility-range fades are a one-line change in World's file (note in world.md).
