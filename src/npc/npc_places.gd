@@ -61,6 +61,7 @@ func pos(place) -> Vector3:
 ## Facing (yaw, model +Z forward) a villager should take at a place, or NAN if any facing is fine.
 func facing(place, at: Vector3) -> float:
 	var n := String(place) if place is String or place is StringName else ""
+	if station_yaw.has(n): return float(station_yaw[n])      # P58: work spots face their station
 	var yaws = world.get("_yaws") if world else null
 	if yaws is Dictionary and yaws.has(n) and absf(float(yaws[n])) > 0.0001:
 		return float(yaws[n])
@@ -127,6 +128,36 @@ func ground_y(x: float, z: float, fallback: float) -> float:
 	if world and world.has_method("height_at"):
 		return world.height_at(x, z)
 	return fallback
+
+## P54/P61 (Systems): the height a villager may stand/sit at near `p`. Terrain (or an interior floor) unless something solid
+## really is there above the terrain (pier deck, bridge, steps, a bench seat): then the top of that surface. A stale y from
+## a marker or a navmesh point that floats above the ground (after the 800 m stretch / terrain smoothing) is ignored.
+const ELEVATED_MIN := 0.15
+func support_y(p: Vector3) -> float:
+	var g := ground_y(p.x, p.z, p.y)
+	if p.y - g <= ELEVATED_MIN: return g
+	var top := surface_above_ground(p)
+	return top if top > -INF else g
+
+## Top of a solid surface near p.y (within 0.6 m) that stands higher than the terrain, else -INF.
+func surface_above_ground(p: Vector3) -> float:
+	if world == null or not world.is_inside_tree() or not (world is Node3D): return -INF
+	var g := ground_y(p.x, p.z, p.y)
+	var space := (world as Node3D).get_world_3d().direct_space_state
+	var q := PhysicsRayQueryParameters3D.create(Vector3(p.x, p.y + 0.6, p.z), Vector3(p.x, g + 0.05, p.z), 1)
+	var hit := space.intersect_ray(q)
+	var tries := 0
+	while not hit.is_empty() and tries < 3 and hit.collider is AnimatableBody3D:   # villagers' own capsules aren't ground
+		q.exclude = q.exclude + [hit.rid]
+		hit = space.intersect_ray(q)
+		tries += 1
+	if hit.is_empty() or hit.collider is AnimatableBody3D: return -INF
+	var y: float = (hit.position as Vector3).y
+	if y - g < ELEVATED_MIN or (hit.normal as Vector3).y < 0.6: return -INF
+	return y
+
+## P58: place -> yaw, set by NpcWorkStations so a villager at a work spot always faces the bench/anvil/table.
+var station_yaw: Dictionary = {}
 
 static func _yaw_to(from: Vector3, to: Vector3) -> float:
 	return atan2(to.x - from.x, to.z - from.z)

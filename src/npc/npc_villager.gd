@@ -207,7 +207,8 @@ func place_at(p_entry: Dictionary, p_place, p_dest: Vector3, p_yaw: float) -> vo
 	_pending = []
 	_sitting = false
 	_speed = 0.0
-	global_position = p_dest
+	# P54: never trust a stored y (markers from before the map stretch / terrain smoothing): stand on what is really there
+	global_position = Vector3(p_dest.x, manager.places.support_y(p_dest), p_dest.z) if manager and manager.places else p_dest
 	if not is_nan(p_yaw): _yaw = p_yaw
 	body.rotation.y = _yaw
 	net_hidden = false
@@ -316,7 +317,7 @@ func _settle(delta: float) -> void:
 	_speed = move_toward(_speed, 0.0, DECEL * delta)
 	# glide the last few centimetres onto the spot
 	var pos := global_position.lerp(dest, 1.0 - exp(-8.0 * delta))
-	pos.y = _ground_y(pos) if not _is_elevated(dest) else dest.y
+	pos.y = _ground_y(pos) if not _is_elevated(dest) else manager.places.support_y(dest)
 	global_position = pos
 	var aligned := true
 	if not is_nan(dest_yaw):
@@ -340,6 +341,15 @@ func _begin_activity() -> void:
 		manager.say(id, bub)
 	match d:
 		"sit", "eat":
+			# P61: sit only on a real seat. No seat under the hips here (bench moved / never placed): sit on the ground
+			# with the ground clip if the rig has it, else just stand. Never sit on air.
+			if not has_seat_at(global_position, _yaw):
+				_sitting = false
+				_ground_sit = NpcVillager.model_has(model, "hv/sit_ground_idle") and _ground_flat(global_position)
+				net_anim = "hv/sit_ground_idle" if _ground_sit else _idle_anim()
+				_act_t = randf_range(8.0, 14.0)
+				if d == "eat": _set_held(String(entry.get("held", "")))
+				return
 			_sitting = true
 			var down := A("hv/sit_bench_down", "Sit_Chair_Down")
 			net_anim = "!" + down
@@ -365,6 +375,25 @@ func _begin_activity() -> void:
 		_:
 			net_anim = _idle_anim()
 			_act_t = randf_range(5.0, 12.0)
+
+var _ground_sit := false
+
+## P61: a seat surface (bench, stool, ledge) 0.3-0.7 m above the ground under the hips of someone standing at `feet`
+## facing `yaw` (the hips land a little behind the feet when sitting down).
+func has_seat_at(feet: Vector3, yaw: float) -> bool:
+	var back := -Vector3(sin(yaw), 0, cos(yaw))
+	for off in [0.25, 0.1, 0.4]:
+		var h: Vector3 = feet + back * float(off)
+		var g: float = manager.places.ground_y(h.x, h.z, feet.y)
+		var top: float = manager.places.surface_above_ground(Vector3(h.x, g + 0.75, h.z))
+		if top > -INF and top - g >= 0.3 and top - g <= 0.75: return true
+	return false
+
+func _ground_flat(p: Vector3) -> bool:
+	var g: float = manager.places.ground_y(p.x, p.z, p.y)
+	for o in [Vector3(0.4, 0, 0), Vector3(-0.4, 0, 0), Vector3(0, 0, 0.4), Vector3(0, 0, -0.4)]:
+		if absf(manager.places.ground_y(p.x + o.x, p.z + o.z, p.y) - g) > 0.12: return false
+	return true
 
 func _idle_anim() -> String:
 	var v := String(entry.get("activity", ""))
@@ -399,6 +428,11 @@ func _activity(delta: float) -> void:
 		_turn_towards(dest_yaw, delta, 0.5)
 	match d:
 		"sit", "eat":
+			if not _sitting:
+				if _act_t <= 0.0:
+					_act_t = randf_range(8.0, 14.0)
+					if d == "eat" and not in_convo: gesture(A("hv/eat", "Use_Item"))
+				return
 			if _act_phase == 0 and _act_t <= 0.0:
 				_act_phase = 1
 				net_anim = A("hv/sit_bench_idle", "Sit_Chair_Idle")
@@ -530,8 +564,10 @@ func _fwd() -> Vector3:
 static func _flat(v: Vector3) -> Vector3:
 	return Vector3(v.x, 0, v.z)
 
+## P54/P61: elevated only when a real surface holds it up (deck, bridge, steps, seat); a stale marker / nav y never lifts us.
 func _is_elevated(p: Vector3) -> bool:
-	return p.y > manager.places.ground_y(p.x, p.z, p.y) + 0.25
+	if p.y <= manager.places.ground_y(p.x, p.z, p.y) + 0.25: return false
+	return manager.places.support_y(p) > manager.places.ground_y(p.x, p.z, p.y) + 0.1
 
 ## Ground height, following raised walkways (pier deck, bridge) between path points.
 func _ground_y(p: Vector3) -> float:
@@ -542,9 +578,11 @@ func _ground_y(p: Vector3) -> float:
 		if _is_elevated(b) or _is_elevated(a):
 			var ab := _flat(b - a)
 			var t := clampf(_flat(p - a).dot(ab) / maxf(ab.length_squared(), 0.001), 0.0, 1.0)
-			g = maxf(g, lerpf(a.y, b.y, t))
+			# P54: follow the walkway only where something solid is under us; otherwise the terrain
+			var walk: float = manager.places.surface_above_ground(Vector3(p.x, lerpf(a.y, b.y, t), p.z))
+			if walk > -INF: g = maxf(g, walk)
 	elif state != "travel" and _is_elevated(dest) and _flat(dest - p).length() < 1.5:
-		g = maxf(g, dest.y)
+		g = maxf(g, manager.places.support_y(dest))
 	return g
 
 # =================================================================== clients
@@ -666,7 +704,7 @@ func _build_tag() -> void:
 	_tag.outline_modulate = UiStyle.WOOD_DARK
 	_tag.outline_size = 12
 	_tag.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-	_tag.no_depth_test = false
+	_tag.no_depth_test = true          # P61: names stay readable in front of signposts/props (as speech bubbles do)
 	_tag.render_priority = 3
 	_tag.outline_render_priority = 2
 	_tag.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -681,6 +719,7 @@ func _build_tag() -> void:
 	_tag_title.outline_modulate = UiStyle.WOOD_DARK
 	_tag_title.outline_size = 10
 	_tag_title.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	_tag_title.no_depth_test = true
 	_tag_title.render_priority = 3
 	_tag_title.outline_render_priority = 2
 	_tag_title.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF

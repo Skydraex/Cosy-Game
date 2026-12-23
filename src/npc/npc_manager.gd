@@ -69,6 +69,10 @@ var _played_once: Dictionary = {}
 var pet                               # NpcPet (Pip's dog)
 var _pending_unlock_line := ""
 var _weather_seen := ""
+const WorkStations = preload("res://src/npc/npc_work_stations.gd")   # P58 (Systems)
+var stations_placed: Array = []      # P58: spots that needed a station prop
+var _stations_done := false
+var _stations_t := 0.0
 
 func _ready() -> void:
 	name = "NPCs"
@@ -211,6 +215,7 @@ func _process(delta: float) -> void:
 	PerfSpans.add("npc_manager", Time.get_ticks_usec() - t0)
 
 func _process_body(delta: float) -> void:
+	if not _stations_done: _try_stations(delta)
 	_weather_t -= delta
 	if _weather_t <= 0.0:
 		_weather_t = WEATHER_TICK
@@ -412,8 +417,25 @@ func _plan_all() -> Dictionary:
 	_spread_plan(out)
 	return out
 
+## P58: once the world's colliders exist, make sure every outdoor work spot has its station (see npc_work_stations.gd).
+func _try_stations(delta: float) -> void:
+	_stations_t -= delta
+	if _stations_t > 0.0: return
+	_stations_t = 1.0
+	if world == null or not world.is_inside_tree() or not (world is Node3D): return
+	var space := (world as Node3D).get_world_3d().direct_space_state
+	var s := Vector3(Layout.SPAWN)
+	var hit := space.intersect_ray(PhysicsRayQueryParameters3D.create(s + Vector3(0, 50, 0), s - Vector3(0, 50, 0), 1))
+	if hit.is_empty(): return            # world still loading
+	_stations_done = true
+	stations_placed = WorkStations.ensure(self, world as Node3D)
+	if not stations_placed.is_empty():
+		print("[npc] P58 placed %d missing work stations: %s" % [stations_placed.size(), stations_placed.map(func(x): return "%s@%s" % [x.id, x.place])])
+		_resync()
+
 func _is_elevated(p: Vector3) -> bool:
-	return world != null and world.has_method("height_at") and p.y > world.height_at(p.x, p.z) + 0.25
+	if world == null or not world.has_method("height_at") or p.y <= world.height_at(p.x, p.z) + 0.25: return false
+	return places == null or places.surface_above_ground(p) > -INF      # P54: only on something really solid
 
 func _on_rain_changed() -> void:
 	for id in _order:
