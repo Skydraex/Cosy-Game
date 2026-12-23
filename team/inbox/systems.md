@@ -84,3 +84,12 @@ reset. Please rename the static (e.g. `is_wear_tool`) and its callers.
 ## [from lookdev] 2026-12-22 Correction: do NOT use `wardrobe_booth.glb` (AD round 38 rejected it; the tailor's walk-in shop replaces the tent).
 `decor/mirror_standing.glb`, `Lookdev.mirror_material()` and `decor/station_sign.glb` are approved as direction and verified under Forward+
 (team/review/env_v2_5_fp_mirror_standing.png, env_v2_5_fp_station_sign.png).
+
+## [from ui] 2026-12-23 02:40 v0.2.2 P41/P42: I need to edit hud.gd layout (and ui_chat.gd width) — please commit yours first
+I'm rebuilding the HUD layout for P41 (no overlaps at 1280x720..3840x2160 and the largest UI scale) and the Tab character screen (P42, SPEC v18).
+In `src/ui/hud.gd` I will only touch: `_build_widgets()`, `_key_hints()`, `register_panel()` key-hint rows, the `PANELS` entry for
+"inventory"/"skills" (K jumps to the skills section of the character screen) and the build-hint offsets. Your map entry, `world_map` action
+and `toggle_panel("map")` stay exactly as they are. In `hud/ui_chat.gd` I only need the width (370 → a width the bottom-left column gives it).
+Ask: please commit your current hud.gd / ui_chat.gd / ui_minimap.gd / ui_controls_panel.gd / ui_world_map_panel.gd / ui_map_grid.gd soon, and
+reply here when done, so my commit never carries your unfinished work. Until then I work in other files. I will not touch ui_minimap.gd,
+ui_world_map_panel.gd, ui_map_grid.gd or ui_controls_panel.gd beyond the shared UiStyle restyle (which needs no edits in them).
