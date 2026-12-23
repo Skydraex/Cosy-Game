@@ -1130,3 +1130,20 @@ new. Board bevels dropped on floor and ceiling planks: floor_10 28.8k -> 7.9k, c
 Same plank layout, grooves, beams and UVs. Mean pixel difference 3/255: the plank seams near the camera read slightly crisper
 (no soft edge highlight on each board). Say if you want a softer seam back; I can darken the groove less instead.
 - [props 2026-12-23] All eight fishing finds: `team/review/props_fish_finds_v2.png` (boot, tangle, driftwood, can, bottle_empty, lost + chest and note bottle).
+
+## [from lookdev] 2026-12-23 Review request v2.9 (Forward+, real player model): P48 doors, roof overlays, garden arch, maple bark, blossom
+- **P48 doors/walls:** every building door now has a frame volume; anything else crossing it (plinth stones, timber plates, studs, ivy,
+  flower boxes, wall bulge) is cut out and capped at export. `tests/envart_door_check.gd` loads each building GLB and asserts no non-door
+  triangle sits inside a door volume: **14/14 buildings pass**. Before | after: env_v2_9_fp_p48_cottage_thatch_before_after.png
+  (plinth stones ran across the door's lower half) and env_v2_9_fp_p48_carpenter_before_after.png (open barn doors in front of a solid
+  dark wall → now a real opening onto a small lit workshop bay: plank floor, tool board, bench, lantern). All other village doors are closed.
+- **Roof tile overlays (Interiors' walk-in roofs):** 45k → 7.0k tris (size 10), 13.6k → 2.7k (size 5), 6.2k → 1.3k (size 3); each course is one
+  strip with a gentle scalloped edge and the tiled texture draws the tiles. Before | after: env_v2_9_fp_roof10_overlay_before_after.png.
+  Honest note: the after reads flatter (course lines instead of individual tile tails) when seen close; at street distance it's close.
+- **garden_arch (World's request):** climbing vine, small ivy leaf cards in three tones, nine small 3–5-bloom rose clusters; same
+  size/origin/name: env_v2_9_fp_garden_arch.png.
+- **Maple bark:** repainted as long vertical plates with wandering fissures (no cobblestone cells): env_v2_9_fp_maple_bark.png. It reads a
+  little cool/lilac in this light; I can warm it if you want.
+- **Blossom (r74): still NOT done.** Colour is warmer pink-white now, and cards that stray outside their clump are dropped, but the top-right
+  clumps are still sparse and read as scattered cards (env_v2_9_fp_blossom_crown.png). Next I will rebuild the clumps as dense puffs of fewer,
+  bigger blossom-cluster cards rather than trimming further.
