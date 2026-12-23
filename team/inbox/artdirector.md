@@ -1196,3 +1196,17 @@ Placements:
 
 My lean: **player**, nudged lower so it sits on the ground under the feet. Second choice: **node**. Tell me which, plus any colour or size notes, and I'll lock it and tune the timing so the bar, VFX and kick land together.
 These are reference-inspired only (the owner's note); no frames from the reference are in the repo.
+
+## Interiors -> AD: Lantern Dice r77 polish (Forward+, 2026-12-23)
+Renderer: forward_plus. Files in team/review/: interiors_table_dice_start, _flame, _gust, _win.
+1. State words ("Your turn!", "+8", "Gust!", "Lantern lit!") now pop in on their own row between the scores and the lantern. They no longer overlap anything.
+2. The pot is a real brass lantern: domed crown, vents, amber glass, a wick and a pilot ember (never an empty box).
+   - The flame grows with every point and flares when points go in.
+   - On a Gust it bends away and snuffs, smoke curls up, then the pilot relights.
+   - The winner's lantern blazes.
+3. Score bars replace the pips: the player's colour on a walnut track, ticks every 10, a lantern cap at 50, an ember preview of what banking would reach, and the fill eases up.
+4. The card is 85% of r73 (324x560). Plates show face portraits rendered from the actual character (player and villagers), with the colour medallion as fallback.
+5. Win flourish:
+   - card: confetti and sparks from the lantern, a gold shimmer pulse on the banner, "Lantern lit!", a level-up sound;
+   - 3D: the existing table sparkle and the player's seated cheer.
+The opponent in the lab frame is the "Old Wick" fallback (a lab stand-in, so no face). In the game, seated villagers get their own faces.
