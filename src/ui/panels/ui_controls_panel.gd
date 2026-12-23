@@ -12,7 +12,8 @@ const KEYS := [
 
 const BUILD_KEYS := [
 	[["LMB"], "Place / carry & drop"], [["R"], "Turn 90°"], [["Wheel"], "Fine turn (Shift = 1°)"],
-	[["Z"], "Grid ⇄ Free placement"], [["X", "RMB"], "Pick up"], [["Esc", "B"], "Leave build mode"],
+	[["Ctrl"], "Aim: point at an object to move it"], [["Z"], "Grid ⇄ Free placement"], [["X", "RMB"], "Pick up"],
+	[["Esc", "B"], "Leave build mode"],
 ]
 
 func _init() -> void:

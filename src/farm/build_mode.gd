@@ -6,6 +6,9 @@ extends Node3D
 ## Works on your own plot and on friends' plots where the owner granted place / move / remove (SPEC v7).
 ## (B belongs to the UI build menu.)
 ## bid == "" means "move / remove" mode (no ghost; picking something up lets you place it again).
+## CTRL (owner P57, UI Lead): tap to toggle / hold to show an AIM reticle (screen centre while the camera has the mouse,
+## else at the mouse). The object under it is picked by a real 3D ray against each object's bounds, gets an outline and
+## a name card; LMB moves it, X / RMB picks it up. While carrying or placing, the ghost follows the reticle.
 
 const SNAP := 0.5
 const FINE_ROT := 15.0
@@ -36,6 +39,21 @@ var _carry_node: FarmBuilding = null
 var _mat_ok: StandardMaterial3D
 var _mat_bad: StandardMaterial3D
 var _decal_mat: ShaderMaterial
+# P57 aim reticle (UI Lead)
+var aim_on := false
+var _ctrl_t := 0.0
+var _ctrl_down := false
+var _reticle: CanvasLayer = null
+var _outline_mat: ShaderMaterial
+const AIM_HOLD := 0.25            # CTRL held longer than this = "hold to aim" (released = off); a tap latches it on
+const OUTLINE_SHADER := """
+shader_type spatial;
+render_mode unshaded, cull_front, depth_draw_never, shadows_disabled;
+uniform vec4 color : source_color = vec4(1.0, 0.78, 0.30, 1.0);
+uniform float width = 0.035;
+void vertex() { VERTEX += NORMAL * width; }
+void fragment() { ALBEDO = color.rgb; ALPHA = color.a; }
+"""
 
 func _ready() -> void:
 	name = "BuildMode"
@@ -52,6 +70,16 @@ func _ready() -> void:
 	_decal.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_decal.visible = false
 	add_child(_decal)
+	_outline_mat = ShaderMaterial.new()
+	var sh := Shader.new()
+	sh.code = OUTLINE_SHADER
+	_outline_mat.shader = sh
+	var rp := "res://src/ui/hud/ui_build_reticle.gd"
+	if ResourceLoader.exists(rp):
+		var rs = load(rp)
+		if rs is GDScript and (rs as GDScript).can_instantiate():
+			_reticle = rs.new()
+			add_child(_reticle)
 	set_process(false)
 
 func _ghost_mat(c: Color) -> StandardMaterial3D:
@@ -115,6 +143,7 @@ func exit() -> void:
 		_ghost.queue_free()
 		_ghost = null
 	_decal.visible = false
+	set_aim(false)
 	_set_hover(null)
 	set_process(false)
 	farm.overlay.hide_build_hint()
@@ -164,7 +193,8 @@ func _update(delta := 1.0) -> void:
 		_decal.scale = Vector3(fp.x, 1, fp.y)
 		_decal_mat.set_shader_parameter("tint", Color(0.55, 1.0, 0.6, 0.9) if valid else Color(1.0, 0.4, 0.35, 0.9))
 		_decal_mat.set_shader_parameter("size", fp)
-	_set_hover(_find_hover())
+	_set_hover(_find_aimed() if aim_on and bid == "" else _find_hover())
+	_update_reticle()
 	farm.overlay.show_build_hint(_hint_text())
 
 func _check() -> String:
@@ -205,8 +235,7 @@ func _ray_point() -> Vector3:
 	var fp := FarmModels.footprint_m(bid) if bid != "" else Vector2.ONE
 	var reach := maxf(fp.x, fp.y) * 0.5 + 1.6
 	if cam:
-		var vp := get_viewport()
-		var sp: Vector2 = vp.get_mouse_position() if Input.mouse_mode == Input.MOUSE_MODE_VISIBLE else vp.get_visible_rect().size * 0.5
+		var sp: Vector2 = aim_screen_point()   # P57: the ghost follows the same point as the reticle
 		var o := cam.project_ray_origin(sp)
 		var d := cam.project_ray_normal(sp)
 		if d.y < -0.02:
@@ -275,9 +304,65 @@ func _find_hover() -> FarmBuilding:
 
 func _set_hover(b: FarmBuilding) -> void:
 	if b == hover: return
-	if is_instance_valid(hover): hover.set_highlight(false)
+	if is_instance_valid(hover): CropTile._set_overlay(hover.model, null)
 	hover = b
-	if is_instance_valid(hover): hover.set_highlight(true)
+	if is_instance_valid(hover): CropTile._set_overlay(hover.model, _outline_mat)   # P57: outline, not a glow
+
+# ---------------------------------------------------------------- P57 aim reticle
+## Where the player is pointing on screen: the centre while the camera has the mouse, else the mouse.
+var aim_point_override = null      # Vector2: tests/automation (headless has no real mouse position)
+func aim_screen_point() -> Vector2:
+	if aim_point_override != null: return aim_point_override
+	var vp := get_viewport()
+	return vp.get_mouse_position() if Input.mouse_mode == Input.MOUSE_MODE_VISIBLE else vp.get_visible_rect().size * 0.5
+
+func set_aim(on: bool) -> void:
+	aim_on = on
+	if _reticle and _reticle.has_method("set_active"): _reticle.set_active(on and active)
+	if active: _update()
+
+## Nearest object hit by the 3D ray through the reticle (bounds of each placed object on nearby plots), within reach.
+func _find_aimed() -> FarmBuilding:
+	var cam := get_viewport().get_camera_3d()
+	if cam == null: return null
+	var sp := aim_screen_point()
+	var o := cam.project_ray_origin(sp)
+	var d := cam.project_ray_normal(sp)
+	var me := farm.local_player()
+	var best: FarmBuilding = null
+	var best_t := INF
+	for pn in farm.plot_nodes:
+		if pn == null: continue
+		for b in pn.buildings.values():
+			if not is_instance_valid(b) or not b.visible: continue
+			if me and me.global_position.distance_to(b.global_position) > MAX_REACH: continue
+			var inv: Transform3D = b.global_transform.affine_inverse()
+			var lo: Vector3 = inv * o
+			var ld: Vector3 = (inv.basis * d).normalized()
+			var box: AABB = b._aabb if b._aabb.size.length() > 0.05 else AABB(Vector3(-0.5, 0, -0.5), Vector3(1, 1, 1))
+			var hit = box.grow(0.05).intersects_ray(lo, ld)
+			if hit == null: continue
+			var t: float = (b.global_transform * (hit as Vector3)).distance_to(o)
+			if t < best_t:
+				best_t = t
+				best = b
+	return best
+
+func _update_reticle() -> void:
+	if _reticle == null: return
+	if not aim_on or not active:
+		if _reticle.visible: _reticle.set_active(false)
+		return
+	if not _reticle.visible: _reticle.set_active(true)
+	_reticle.set_screen_point(aim_screen_point())
+	if bid != "":
+		var nm := String(BuildCatalogue.get_entry(bid).get("name", bid))
+		_reticle.set_target(("Moving %s" % nm) if carry_uid != "" else nm, "LMB %s  ·  R rotate  ·  Z grid/free" % ("drop" if carry_uid != "" else "place") if valid else reason, valid)
+	elif is_instance_valid(hover):
+		var can_move: bool = farm.can(hover.plot_id, farm.my_name(), "move")
+		_reticle.set_target(String(hover.entry.get("name", hover.bid)), "LMB move  ·  X / RMB pick up" if can_move else "Not yours to move", can_move)
+	else:
+		_reticle.set_target("", "", false)
 
 func _hint_text() -> Dictionary:
 	var lines := []
@@ -301,9 +386,9 @@ func _hint_text() -> Dictionary:
 	if soil: mode = "Farm grid (soil beds always snap to tiles)"
 	var keys := ""
 	if bid != "":
-		keys = ("[LMB] Drop   " if carry_uid != "" else "[LMB] Place   ") + "[R] Rotate   [Wheel] Rotate (Shift: fine)   [Z] Grid/Free   [X/RMB] Pick up   [Esc] " + ("Cancel" if carry_uid != "" else "Exit")
+		keys = ("[LMB] Drop   " if carry_uid != "" else "[LMB] Place   ") + "[R] Rotate   [Wheel] Rotate (Shift: fine)   [Z] Grid/Free   [X/RMB] Pick up   [Ctrl] Aim   [Esc] " + ("Cancel" if carry_uid != "" else "Exit")
 	else:
-		keys = "[LMB] Move   [X/RMB] Pick up   [Z] Grid/Free   [Esc] Exit"
+		keys = "[Ctrl] Aim   [LMB] Move   [X/RMB] Pick up   [Z] Grid/Free   [Esc] Exit"
 	if hover and bid == "":
 		status = "%s" % hover.entry.get("name", hover.bid)
 	if target_pid >= 0 and farm.plot_owner(target_pid) != farm.my_name() and farm.plot_owner(target_pid) != "":
@@ -435,6 +520,18 @@ func try_remove() -> void:
 # ---------------------------------------------------------------- input
 func _input(event: InputEvent) -> void:
 	if not active or farm.ui_blocking(): return
+	# P57: CTRL = aim reticle. Tap toggles it; hold shows it while held.
+	if event is InputEventKey and (event as InputEventKey).keycode == KEY_CTRL and not event.echo:
+		if event.pressed:
+			_ctrl_down = true
+			_ctrl_t = Time.get_ticks_msec() / 1000.0
+			if not aim_on: set_aim(true)
+			else: set_aim(false)
+		elif _ctrl_down:
+			_ctrl_down = false
+			if aim_on and Time.get_ticks_msec() / 1000.0 - _ctrl_t > AIM_HOLD: set_aim(false)
+		get_viewport().set_input_as_handled()
+		return
 	if event is InputEventMouseButton and event.pressed:
 		var step := (SHIFT_ROT if event.shift_pressed else (FREE_ROT if free_mode else FINE_ROT))
 		match event.button_index:

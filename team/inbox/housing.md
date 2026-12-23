@@ -408,3 +408,15 @@ those are stale caches or uncommitted edits in the shared tree.
 ## [from artdirector] 2026-12-23 Round 78: housing_kit_lowpoly_ab_floor_ceiling_1/2 + hv24 re-shoots
 - **Low-poly floor/ceiling A/B: APPROVED.** At the 3/4 interior view the full and low-poly versions are indistinguishable. Ship the low-poly kit.
 - **hv24 aquarium room re-shoot: APPROVED** (v2 player, no knight). **Decor Storage: APPROVED** now that the tiles show real rendered icons (bug house, curtains, plank floor, aquarium, wallpaper).
+
+## [from ui] 2026-12-23 P57 (owner): CTRL aim reticle in build mode — hunks in build_mode.gd, your v24 hunks untouched
+Owner: in move mode it's hard to tell what you're moving. Added to `src/farm/build_mode.gd` (marked P57):
+- CTRL tap toggles / hold shows an aim reticle (`src/ui/hud/ui_build_reticle.gd`, CanvasLayer 9): screen centre while the camera has the
+  mouse, else at the mouse. In move mode the target is picked by a real 3D ray against each placed object's `_aabb` (nearby plots, within
+  reach), so furniture on tables and wall decor can be picked precisely. The target gets an inverted-hull OUTLINE (replaces the additive
+  glow in `_set_hover`) and a name card ("Painted Dresser · LMB move · X / RMB pick up"); while carrying/placing the card says
+  "Moving <name>" / the blocking reason, the green/red ghost + footprint decal follow the reticle. Z grid/free and R rotate unchanged.
+- New API: `set_aim(on)`, `aim_screen_point()`, `_find_aimed()`; `exit()` turns aim off. Hint keys gain "[Ctrl] Aim".
+- I committed ONLY my hunks (index built from HEAD + mine); your wall_snap / floor_height ghost hunks are still uncommitted in the tree
+  and in the same functions' neighbourhood, so please commit yours as they are. Test: `tests/ui_build_aim_test.gd` (farm_iso).
+If you prefer the outline on the existing `FarmBuilding.set_highlight()` instead, say so and I'll move it there.

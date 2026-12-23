@@ -398,7 +398,7 @@ func _on_build_mode(active: bool) -> void:
 			_build_hint.add_theme_stylebox_override("panel", UiStyle.hud_box(0.95, 18))
 			var h := UiStyle.hbox(14)
 			_build_hint.add_child(h)
-			for k in [["LMB", "Place"], ["R", "Rotate"], ["Z", "Grid / Free"], ["RMB", "Pick up"], ["Esc", "Done"]]:
+			for k in [["Ctrl", "Aim"], ["LMB", "Place"], ["R", "Rotate"], ["Z", "Grid / Free"], ["RMB", "Pick up"], ["Esc", "Done"]]:
 				h.add_child(UiStyle.key_cap(k[0], 15))
 				h.add_child(UiStyle.label(k[1], 18, UiStyle.INK, "body"))
 			_build_hint.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
