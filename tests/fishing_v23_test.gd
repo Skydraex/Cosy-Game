@@ -293,14 +293,45 @@ func _run() -> void:
 	for id in pools:
 		if not FishingPoolTypes.has(m.pool_type(id)): types_ok = false
 	ok(types_ok, "every normal pool has a type")
+	# P67c: small rings fitted to the water, spaced apart
+	var sizes_ok := true
+	var spaced := true
+	var pids: Array = pools.keys()
+	for i in pids.size():
+		var ri := float(pools[pids[i]].radius)
+		if ri < FishingManager.POOL_RADIUS_MIN - 0.001 or ri > FishingManager.POOL_RADIUS_MAX + 0.001: sizes_ok = false
+		for j in range(i + 1, pids.size()):
+			if _flat(m.pool_pos(pids[i]), m.pool_pos(pids[j])) < FishingManager.POOL_SPACING - 6.0: spaced = false
+	ok(sizes_ok, "pool radii stay within %.1f-%.1f m" % [FishingManager.POOL_RADIUS_MIN, FishingManager.POOL_RADIUS_MAX])
+	ok(spaced, "pools keep their spacing")
+	ok(float(GameState.world.fishing.pools[m.spawn_special_pool({"kind": "golden", "pos": Vector3(-20, 0, 0), "radius": 6.0})].radius) <= FishingManager.POOL_RADIUS_MAX, "even a big special pool request is clamped small")
+	# P67a: per-player depletion + host claim rules (exploits)
+	var pp: String = pids[0]
+	for k in pools: pools[k].until = 1.0e12
+	ok(not m.host_claim_pool_catch(7, pp, "Mallory"), "exploit: claiming a pool catch with no validated cast is refused")
+	m.host_note_cast(7, pids[1] if pids.size() > 1 else "")
+	ok(not m.host_claim_pool_catch(7, pp, "Mallory"), "exploit: claiming a DIFFERENT pool than the cast landed in is refused")
+	m.host_note_cast(7, pp)
+	ok(m.host_claim_pool_catch(7, pp, "Mallory"), "a validated cast into the pool claims one catch")
+	ok(not m.host_claim_pool_catch(7, pp, "Mallory"), "exploit: replaying the same cast for a second catch is refused")
+	for i in FishingManager.POOL_PER_PLAYER:
+		m.host_note_cast(7, pp)
+		m.host_claim_pool_catch(7, pp, "Mallory")
+	m.host_note_cast(7, pp)
+	ok(not m.host_claim_pool_catch(7, pp, "Mallory"), "exploit: no more than %d catches per player per pool" % FishingManager.POOL_PER_PLAYER)
+	ok(m._can_fish_pool_as(pp, "Trent") and not m._can_fish_pool_as(pp, "Mallory"), "the pool is gone for Mallory only")
+	var hv2 := m.host_validate_cast(m.pool_pos(pp) + Vector3(4, 0, 0), m.pool_pos(pp), 3, "Mallory")
+	ok(String(hv2.pool_id) == "", "host validation: casting into a pool you fished out is ordinary water")
 	var depleted := []
 	m.pool_depleted.connect(func(id): depleted.append(id))
 	var old_id: String = pools.keys()[0]
 	var od: Dictionary = pools[old_id]
 	var old_mid := Vector3((float(od.ax) + float(od.bx)) * 0.5, 0, (float(od.az) + float(od.bz)) * 0.5)
 	for k in pools: pools[k].until = 1.0e12
-	for i in int(od.charges):
-		m._host_pool_catch(old_id)
+	var nn := 0
+	while not bool(pools[old_id].get("exhausted", false)) and nn < 60:
+		m._host_pool_catch(old_id, "P%d" % (nn / FishingManager.POOL_PER_PLAYER))
+		nn += 1
 	ok(depleted.has(old_id), "pool_depleted fires when the charges run out")
 	GameState.world.time.minute += int(FishingManager.POOL_GRACE_MINUTES) + 1
 	m._host_tick()
