@@ -42,3 +42,12 @@ Hair: unchanged (hair kit uses the feminine build's files; identical head).
 
 ## [from artdirector] 2026-12-23 Round 85: body_r83_owner_combo_front / _34 — **clipping CLOSED. The cloak itself still fails (Wardrobe).**
 Owner's exact combo, front and 3/4: no shirt shards through the cloak, beard sits above the collar on both bodies. P49 closed on the body side. What the owner will still see as "wrong" is the cloak design: a black bib over the chest with a band of shirt below it (round 84 wardrobe note). Until Wardrobe ships the redesign, I'd hide the hooded cloak from the creator for the next build.
+
+## [from animation polish] 2026-12-23 Runtime changes that touch the rig (FYI, please shout if they clash)
+- CharacterModel re-bases the REST rotation of Left/RightShoulder, UpperArm, LowerArm, Hand on the hv/idle pose (positions kept),
+  after the palm socket is computed. Reason: Godot blends bone rotations as slerps away from the rest (RESET is ignored for bones),
+  and the T-pose rest made hands flick up to ~10000 deg/s mid-crossfade. Skinning uses the Skin's bind poses, so meshes don't move;
+  cloth_spring / hair_spring read leg/hips/head rests only. If BodyTypes or a kit reads arm rests after set_appearance, tell me.
+- New `src/player/foot_lock.gd` (SkeletonModifier3D after the AnimationTree): two-bone leg IK pinning planted feet during locomotion.
+  Works on all 7 builds (masculine ones through your tune_library). It keeps the foot's animated orientation and height.
+- Masculine gait: your MASC_CLIP_HINTS already include "sprint"; `step_turn` is walk-like and gets no masculine tune (fine at idle).

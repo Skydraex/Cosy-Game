@@ -418,3 +418,16 @@ Test: `tools/godot.sh --headless res://tests/body_types_check.tscn`.
 `sit_on_seat` and `_rpc_seat` now call a new `face_now(world_pos)` (face_towards + `_yaw = _target_yaw` + rotation): seated and lying
 facing must be exact at once (the lerped turn sat/laid people down diagonally). Farm's bed (`lie_down_with`) uses it too.
 - [world, 23 Dec, SPEC v36.1] `TerrainGen.climbable_at` now means any natural terrain at 50° or steeper: cliffs, outcrop rims, steep hills, the mountain rim up to the soft boundary, gorge walls. Water, banks under water and the waterfall curtain are excluded. Rock-band faces have slab ledges about every 3.5 m (rest spots); crests are flat. The edge walls are not terrain and stay unclimbable.
+
+## [from animation polish] 2026-12-23 Locomotion runtime (CharacterModel + one hunk in player.gd + one line in movement_feel)
+- `player.gd` `_update_animation`: the idle/walk/run blend math is replaced by `model.drive_locomotion(net_speed, delta, "player")`
+  (real ground speed, no lag: the old 9/s smoothing kept the legs running ~0.3 s after the body stopped). `_anim_speed` is still
+  computed for footsteps and lean. `_loco_nat` is now unused.
+- CharacterModel: the BlendSpace1D is replaced by a phase-synced sub-tree (walk / jog / new `hv/sprint` / `hv/step_turn` seeked to
+  one stride phase; Blend2 weights eased ~0.15 s). `set_locomotion()` and `set_move_speed()` still work; new `gait_blend()` returns
+  the old 0..2(..3) blend position (movement_feel reads it). `play_air()` uses `hv/fall`, `play("Jump_Land")` uses `hv/land_soft`
+  when present. Crossfades use a smoothstep curve. New `foot_lock.gd` modifier (locomotion state only). Arm bone rests are re-based
+  on the idle pose AFTER the palm socket is computed (Godot blends bones relative to the rest; the T-pose rest made hands flick
+  ~10000 deg/s mid-crossfade). If anything of yours reads arm/hand REST transforms after set_appearance, tell me.
+- Numbers (slim, anim_quality_test): jog slide 4.9 -> 0 cm/step, sprint 5.1 -> 0, stop skate 27 -> 0 cm, turn-on-the-spot skate
+  52.7 -> 0 cm per foot; start pop peak 3502 -> 1031 deg/s, stop 4752 -> 620; jog -> fish_cast crossfade 8932 -> 2537 deg/s.

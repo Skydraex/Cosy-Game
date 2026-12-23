@@ -573,3 +573,9 @@ side by side with v0.2.2 in `village_r87_before_after_<13|18_8|21_5>.jpg`. Gate:
 Smaller: flowering shrubs replace every potted "cactus"; night chimney smoke darkens and shrinks; well roof calmed toward slate;
 windmill moved north of the tailor so its sails read. Night clouds are SkyCycle's (World has the note).
 (Also fixed: hearth_guard / border_bed GLBs had never been imported on main, so they didn't load; import files committed.)
+
+## [from animation polish] 2026-12-23 Locomotion polish pushed (faae6e2a) + AD round r1 clips
+Before -> after (tests/anim_quality_test.tscn, slim; all 7 builds pass): player jog foot slide 4.9 -> 0 cm/step, sprint 5.1 -> 0,
+stop skate 27 -> 0 cm, turn-on-the-spot 52.7 -> 0 cm/foot; villagers 19.5/21.6/15.8 -> 0 cm/step (stroll/walk/hurry);
+start pop 3502 -> ~1000 deg/s, stop 4752 -> 620; jog -> axe crossfade 10375 -> 3629, jog -> fish_cast 8932 -> 2537.
+Clips: team/review/anim/r1/*.webp, sent to the AD. Interactions and villager work loops: next pass (entry/exit report in the test).

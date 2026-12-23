@@ -229,3 +229,14 @@ So the showcase frames and the real game have villagers in the square: 13:00 fou
 `notice_board`, Pip + Biscuit on `tree_bench`; 18:48 Maple at `well`, Posy + Orrin at `square_chat_a/b`, Brann at `hearth_warm`;
 21:30 Brann at `hearth_warm`, Posy + Rowan at `square_chat_a/b`. Please check the grounding/sit/route side on your staged spawn
 (sit only on tree_bench and plaza_bench_*; the chat pair markers' yaws face each other). Narrative has the details.
+
+## [from animation polish] 2026-12-23 Villager locomotion: one-call drive + foot locking (small hunk in npc_villager.gd)
+- `npc_villager.gd`: the locomotion block now calls `model.drive_locomotion(_speed / _scale, delta, "npc")` instead of mapping speed
+  onto the blend with the fixed `WALK_REF 2.2` / `RUN_REF 5.2` (KayKit-era refs). With the hv clips those refs made every villager
+  skate: measured 19.5 cm/step strolling (1.25 m/s), 21.6 walking (1.85), 15.8 hurrying (4.4) on slim (stride/speed 0.66-0.70).
+  Now: stride matches speed (0.90-0.99 from the clip alone) and FootLock pins the planted foot: 0 cm/step on all 7 builds
+  (tests/anim_quality_test.tscn). `WALK_REF`/`RUN_REF` are left in place (unused) so nothing else breaks; delete when convenient.
+- Turning to face the player now steps on the spot (`hv/step_turn`) instead of skating round; it triggers by itself from the
+  model's yaw rate, nothing to call.
+- Work stations: I haven't changed any station clip. When you place station props, the hands contact at the heights in
+  assets/custom/animations/README.md (craft_bench ~0.9 m in front, cook_stir rim 0.75 m, hammer_tap waist height ~0.6 m in front).

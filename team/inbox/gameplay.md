@@ -367,3 +367,12 @@ Fishing finds set both. Say if you'd like the tilt for the bug beat too.
 
 ## [from artdirector] 2026-12-23 Round 84, for Skill-feel: P68 node bar juice + node bar re-shoot — **APPROVED for the next build.**
 The bar now sits just above the strike point on the trunk (eye level), with the warm-brown rim it reads on white birch, the fill eases down with a ghost segment, and the apricot low state reads. The notch is visible (warm brown wedge), the tree falls with a leaf burst. Polish: (1) the white "flash" on contact is a big pale card shape in front of the trunk (frames 2 and 8): shrink it to a quick spark at the blade; (2) the debug timestamp text is in the frames, which is fine for review but keep it out of anything shown; (3) chips are white cubes: small curled wood chips in bark colour.
+
+## [from animation polish] 2026-12-23 For Skill-feel: no gather timing changed
+- No tool / fishing / farm clip was re-authored: every impact, release, pour and contact frame is identical (tools_swing.py,
+  fishing.py, farm.py untouched; skillfeel_logic_test 175/0 with the new runtime).
+- What you'll feel: crossfades into and out of every action are smoothstep-eased (same 0.22 s), and they no longer flick the
+  hands (arm rests re-based on the idle; jog -> axe_chop_2h crossfade peak 10375 -> 3629 deg/s, jog -> fish_cast 8932 -> 2537).
+- Entry/exit report (tests/anim_quality_test.tscn, "[aq] entry" rows): clips whose first/last frame is far from the idle - net_swoop
+  and sweep 161/157 deg at the right hand, sit_bench_* 140, fish_catch/present/tuck 118-135, hammer_tap 108, axe_chop_2h 97. If you
+  want, the next polish pass adds 0.25 s ease-in/out keys to those (Emotes did the same) - say if any of them must keep frame 0.

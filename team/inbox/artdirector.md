@@ -1792,3 +1792,19 @@ Sheets (Forward+): team/review/wardrobe_motion_{slim,sturdy,elder,slim_m,sturdy_
 - **Sit (floor sit, legs forward):** every hanging skirt-type piece breaks. That means the skirt, long skirt / robe, apron dress / smock, work apron, and the tunic and raincoat skirts a little. The hem stays where it would be standing, so it reads as a flat tray over the thighs or tears open. This isn't build-specific: these pieces have no sit shape yet. Fixing it needs per-pose cloth (a sit blend shape or the spring following the thighs when seated). I recommend that as a post-v0.3 item, unless you want the sit animation to use a bench/kneel pose for skirt wearers.
 - **Twirl Kilt:** HIDDEN on masculine bodies for v0.3 (Producer r93). The sturdy back split and the sit tear aren't clean yet. It isn't offered on masculine bodies, and saved looks keep it but draw trousers. Before hiding it I fixed two things, which stay in the files for the rebuild: the back panel follows the legs less (no two-legged split from behind), and the socks now reach over the knee (no gap).
 - **Hooded Cloak:** hidden for v0.3 as decided. Saved looks draw the Vest & Shirt, so the in-progress cloak geometry can't affect sturdy or any other build.
+
+## [from animation polish] 2026-12-23 Core motion set, review round 1 (team/review/anim/r1/*.webp)
+Same format as the emote rounds: one character per clip, Forward+, 720 px, 15 fps; left = side-on close-up tracking the character,
+right = gameplay camera behind/above (~6 m). She travels over a 1 m tile floor, so any foot skate shows against the tiles.
+- walk_start_stop, jog_start_stop: idle -> walk 1.85 m/s / jog 4.8 m/s -> stop. The first step starts from mid-stance; the stop
+  freezes the stride with the body and eases into the idle while the planted foot stays on its tile.
+- sprint_ease_jog: jog -> sprint 6.5 -> eased back to the jog (SPEC v31). New sprint clip: longer stride, deeper lean, pumping arms.
+- turn_on_the_spot: 180 degrees each way; new stepping turn instead of the old rigid spin.
+- jump_land: standing hop then a running hop; new air pose (`fall`) and soft landing (`land_soft`). Known: the close-up crops her
+  head at the top of the hop (the camera is set for locomotion, not jumps).
+- villager_elder_walk (stroll), villager_child_walk (Pip-size walk), villager_sturdy_m_hurry: the villager gait used to skate
+  20-50 % (wrong speed refs); now matched.
+What changed: arms no longer snap (they used to absorb the body's bounce: up to 63 deg per frame at the elbow), head stays level,
+feet roll smoothly heel-to-toe, gaits blend phase-matched, planted feet are pinned (foot locking), crossfades are eased.
+Please judge smoothness, weight and arms. Interactions (tools, fishing, sit/stand, carry, doors) and villager work loops are the
+next round.
