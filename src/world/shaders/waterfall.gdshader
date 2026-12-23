@@ -7,7 +7,9 @@ render_mode blend_mix, cull_disabled, depth_draw_never, shadows_disabled, ambien
 uniform vec3 water_col : source_color = vec3(0.36, 0.78, 0.80);
 uniform vec3 foam_col : source_color = vec3(0.918, 0.969, 0.949);
 uniform float night = 0.0;
-uniform float fall_speed = 1.55;   // P75: faster, it read as a still sheet
+uniform float fall_speed = 1.55;
+uniform float layer_seed = 0.0;     // back sheet uses its own strand pattern
+uniform float layer_alpha = 1.0;   // P75: faster, it read as a still sheet
 
 float wf_hash(vec2 p) {
 	p = fract(p * vec2(0.1031, 0.1030));
@@ -35,9 +37,9 @@ float sheet(vec2 uv, float cols, float rows, float speed, float seed) {
 void fragment() {
 	vec2 uv = clamp(UV, vec2(0.0005), vec2(0.9995));      // MSAA can push UV just outside 0..1 (pow of a negative = black specks)
 	float sp = 1.5 * fall_speed;
-	float s1 = sheet(uv, 7.0, 1.6, sp, 0.0);                 // broad back sheet
-	float s2 = sheet(uv, 13.0, 2.4, sp * 1.35, 1.7);         // mid strands
-	float s3 = sheet(uv, 24.0, 3.6, sp * 1.8, 4.1);          // fine fast front strands
+	float s1 = sheet(uv, 7.0, 1.6, sp, layer_seed);                 // broad back sheet
+	float s2 = sheet(uv, 13.0, 2.4, sp * 1.35, 1.7 + layer_seed);         // mid strands
+	float s3 = sheet(uv, 24.0, 3.6, sp * 1.8, 4.1 + layer_seed);          // fine fast front strands
 	float foam = smoothstep(0.50, 0.70, s1) * 0.40 + smoothstep(0.54, 0.72, s2) * 0.50 + smoothstep(0.60, 0.76, s3) * 0.45;
 	// P75 flow cues: bright travelling surges (pulses of white water running down the curtain) and dark gaps between strands
 	float surge = smoothstep(0.62, 0.9, wf_noise(vec2(uv.x * 2.5, pow(uv.y, 0.8) * 2.2 - TIME * sp * 0.9)));
@@ -70,5 +72,5 @@ void fragment() {
 	EMISSION = c * (0.50 * day) + vec3(0.03, 0.05, 0.10) * night * foam;
 	ROUGHNESS = 0.45;
 	SPECULAR = 0.2;
-	ALPHA = clamp((0.46 + core * 0.24 + foam * 0.46 - gap * 0.18) * edge, 0.0, 1.0);   // gaps let the rock show through: reads as moving water
+	ALPHA = clamp((0.46 + core * 0.24 + foam * 0.46 - gap * 0.18) * edge * layer_alpha, 0.0, 1.0);   // gaps let the rock show through: reads as moving water
 }

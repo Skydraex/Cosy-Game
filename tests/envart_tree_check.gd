@@ -68,7 +68,7 @@ func _check_world() -> void:
 	root.add_child(w)
 	for i in 4:
 		await physics_frame
-	var space := (w as Node3D).get_world_3d().direct_space_state
+	var gen = w.get("gen")
 	var trunks := {}     # rounded origin key -> true
 	var crowns := []
 	var checked := 0
@@ -83,7 +83,10 @@ func _check_world() -> void:
 			if mat:
 				mname += String(mat.resource_name) + " "
 		var is_wood := "bark" in mname
-		var is_crown := "foliage" in mname and ("leafcard" in mname or "leafcore" in mname)
+		var tall := mm.mesh.get_aabb().end.y > 3.0          # tree crowns, not bushes/topiary/hedges
+		var is_crown := tall and "foliage" in mname and ("leafcard" in mname or "leafcore" in mname)
+		if is_wood and not tall:
+			continue                                          # logs, stumps, fences
 		if not (is_wood or is_crown):
 			continue
 		var gx := (mmi as Node3D).global_transform
@@ -95,19 +98,18 @@ func _check_world() -> void:
 				continue
 			trunks[key] = true
 			checked += 1
+			# terrain height from the generator (the render mesh and HeightMapShape are built from it); a raycast would hit the
+			# tree's own collision cylinder
 			var r := 0.6 * xf.basis.get_scale().x
 			var lo := 1e9
 			var hi := -1e9
 			for o in [Vector3.ZERO, Vector3(r, 0, 0), Vector3(-r, 0, 0), Vector3(0, 0, r), Vector3(0, 0, -r)]:
-				var q := PhysicsRayQueryParameters3D.create(xf.origin + o + Vector3(0, 60, 0), xf.origin + o - Vector3(0, 60, 0), 1)
-				var hit := space.intersect_ray(q)
-				if hit.is_empty():
-					continue
-				lo = minf(lo, hit.position.y)
-				hi = maxf(hi, hit.position.y)
+				var gy: float = gen.height_at(xf.origin.x + o.x, xf.origin.z + o.z)
+				lo = minf(lo, gy)
+				hi = maxf(hi, gy)
 			if lo > 1e8:
 				continue
-			if xf.origin.y > lo + 0.25 or xf.origin.y < hi - 1.5:
+			if xf.origin.y > lo + 0.5 or xf.origin.y < hi - 1.5:     # roots/flare cover up to ~0.5 m on the downhill side
 				bad_ground += 1
 				if bad_ground <= 10:
 					print("[trees]   ungrounded trunk at %s: base y %.2f, ground %.2f..%.2f" % [str(xf.origin.round()), xf.origin.y, lo, hi])

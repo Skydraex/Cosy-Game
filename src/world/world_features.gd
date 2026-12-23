@@ -435,7 +435,7 @@ func _build_waterfall() -> void:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var rows := 14
-	var width := 6.0
+	var width := 7.5        # QA/P75: the 6 m sheet read as a narrow flat strip
 	var pts := []
 	for r in rows + 1:
 		var t := float(r) / rows
@@ -457,19 +457,32 @@ func _build_waterfall() -> void:
 			st.add_vertex(v[idx][0])
 	_falls_mat = ShaderMaterial.new()
 	_falls_mat.shader = preload("res://src/world/shaders/waterfall.gdshader")
+	var mesh := st.commit()
 	var mi := MeshInstance3D.new()
-	mi.mesh = st.commit()
+	mi.mesh = mesh
 	mi.material_override = _falls_mat
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(mi)
+	# P75 depth: a second, wider, fainter sheet just behind the front one with its own strand pattern, so the fall has volume
+	var back_mat := _falls_mat.duplicate() as ShaderMaterial
+	back_mat.set_shader_parameter("layer_seed", 17.3)
+	back_mat.set_shader_parameter("layer_alpha", 0.6)
+	back_mat.set_shader_parameter("fall_speed", 1.3)
+	var back := MeshInstance3D.new()
+	back.mesh = mesh
+	back.material_override = back_mat
+	back.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	back.position = Vector3(-0.55, 0.0, 0.0)
+	back.scale = Vector3(1.0, 1.0, 1.12)
+	back.position.z = FALLS.z * (1.0 - 1.12)      # scale about the fall's centre line
+	add_child(back)
 	# rocks framing the fall + the rock face above the cave mouth (the lip the water pours over).
 	# Owner P75: these used fixed heights and floated once the terrain changed (800 m stretch, smoothing): every rock is now
 	# seated in the ground under it (never higher than the terrain allows), so none can hang in the air.
 	for sgn: float in [-1.0, 1.0]:
 		for k in 4:
 			_seated_rock(Vector3(FALLS.x - 1.8 - k * 0.6, CLIFF_TOP - 1.5 - k * 3.6, FALLS.z + sgn * (width * 0.5 + 1.6)), Vector3(3.4, 4.0, 3.0), _rng.randf() * TAU, 0.7)
-	for k in 3:
-		_seated_rock(Vector3(FALLS.x - 2.2, 4.6 + k * 3.0, FALLS.z), Vector3(3.2, 3.6, width + 1.0), 0.0, 0.6)
+	# (QA/P75: the three wide slabs that faced the cave mouth jutted out mid-fall as flat plates; the terrain cliff is the face now)
 	_seated_rock(Vector3(FALLS.x - 1.6, CLIFF_TOP - 0.6, FALLS.z), Vector3(4.0, 1.4, width + 2.0), 0.0, 0.9)
 	# (mist and spray at the foot are drawn by the Water team: WorldWater._build_falls_mist)
 
