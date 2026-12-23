@@ -71,6 +71,10 @@ func _ready() -> void:
 	Events.use_item.connect(_on_use_item)
 	Events.time_changed.connect(_on_time_changed)
 	Events.ui_panel_toggled.connect(_on_panel_toggled)
+	# SPEC v27: item hand-overs (storage, displays, placing) go through the journaled Authority handshake
+	Authority.register("farm", _auth_deposit)
+	Authority.register_apply("farm", _apply_grant)
+	Authority.overflow_sink = _auth_sink
 
 func _register_items() -> void:
 	for d in CropData.item_defs() + BuildCatalogue.item_defs():
@@ -423,7 +427,7 @@ func _rq_collect() -> void:
 	if box.is_empty(): return
 	_mailboxes().erase(who)
 	_mail_sync()
-	_grant(peer, {"add": box, "toast": "Collected your returned items.", "toast_kind": "good"})
+	_grant_durable(peer, {"add": box, "toast": "Collected your returned items.", "toast_kind": "good"})
 
 # ---------------------------------------------------------------- owner: send a visitor to the plot edge
 func push_visitor(pid: int, who: String) -> void:
@@ -538,6 +542,15 @@ func _send(method: String, args: Array) -> void:
 ## payload keys: add {item: qty}, remove {item: qty}, xp {skill: amount}, fail String, toast String,
 ##               chest String (uid to return overflow into)
 func _grant(peer: int, payload: Dictionary) -> void:
+	if _cap_peer != 0 and peer == _cap_peer:
+		# inside an Authority deposit: the client already paid, so "add" becomes the deposit's refund and the
+		# legacy "remove" charge is dropped (never charge twice, never refund twice)
+		if payload.has("fail"): _cap_failed = true
+		for k in payload.get("add", {}): _cap_refund[k] = int(_cap_refund.get(k, 0)) + int(payload.add[k])
+		payload = payload.duplicate()
+		payload.erase("add")
+		payload.erase("remove")
+		if payload.is_empty(): return
 	if _test_names.has(peer):
 		if not _test_grants.has(peer): _test_grants[peer] = []
 		_test_grants[peer].append(payload)
@@ -546,6 +559,79 @@ func _grant(peer: int, payload: Dictionary) -> void:
 		_apply_grant(payload)
 	else:
 		_apply_grant.rpc_id(peer, payload)
+
+## SPEC v27: items handed out of host-held state (storage pool, displays, Returned box, pick-ups) to a REMOTE player go
+## through Authority.grant: parked in the world until acked, sent only after the world is saved (no crash dupes).
+func _grant_durable(peer: int, payload: Dictionary) -> void:
+	var remote := peer != Net.my_id() and peer != 0 and _cap_peer == 0
+	if remote and (not _test_names.has(peer) or Authority.test_wire.is_valid()):
+		Authority.grant(peer, "farm", payload)
+	else:
+		_grant(peer, payload)
+
+var _cap_peer := 0
+var _cap_refund: Dictionary = {}
+var _cap_failed := false
+const TILES_PER_REQUEST := 64          # SPEC v27: one click covers a handful of tiles (the best can 5x5), never a plot
+const TILE_REACH_M := 9.0
+
+## Authority deposit handler (host). The client has ALREADY removed `items` from its bag (journaled).
+## Returns {ok, why, refund}: rejected = everything comes back; ok + refund = the part that didn't fit.
+func _auth_deposit(peer: int, _who: String, op: String, args: Array, items: Dictionary, coins: int) -> Dictionary:
+	if coins != 0: return {"ok": false, "why": "Coins can't go in there."}
+	if not Authority.rate(peer, "farm_dep", 8.0, 16.0, "farm"): return {"ok": false, "why": "Slow down a little."}
+	_cap_peer = peer
+	_cap_refund = {}
+	_cap_failed = false
+	_test_sender = peer
+	var res := {"ok": false, "why": "That isn't something you can do here."}
+	match op:
+		"store_put", "display_put":
+			var id := String(args[0]) if args.size() > 0 else ""
+			if items.size() == 1 and items.has(id) and Authority.qty_ok(int(items[id]), STORAGE_STACK * 99):
+				if op == "store_put":
+					if String(ItemDB.get_item(id).get("category", "")) == "tool": res = {"ok": false, "why": "Keep your tools with you."}
+					else:
+						_rq_store_put(id, int(items[id]), false)
+						res = {"ok": true}
+				elif args.size() >= 2:
+					_rq_display_put(String(args[1]), id, int(items[id]))
+					res = {"ok": true}
+		"place":
+			if args.size() >= 6:
+				var id := String(args[1])
+				var e := BuildCatalogue.get_entry(id)
+				var cost: Dictionary = {id: 1} if bool(args[5]) else Dictionary(e.get("cost", {}))
+				if not e.is_empty() and SocialCore.items_equal(cost, items):
+					_rq_place(int(args[0]), id, float(args[2]), float(args[3]), float(args[4]), bool(args[5]))
+					res = {"ok": not _cap_failed, "why": ""}
+				else:
+					res = {"ok": false, "why": "That isn't what it costs."}
+	if bool(res.get("ok", false)): res["refund"] = _cap_refund.duplicate()
+	_cap_peer = 0
+	_cap_refund = {}
+	_test_sender = 0
+	return res
+
+## Authority: items a player's full bag couldn't take. Storage takes go back to the pool; the rest to Returned Items.
+func _auth_sink(who: String, items: Dictionary, payload: Dictionary = {}) -> void:
+	for id in items:
+		if bool(payload.get("store_overflow", false)):
+			var pool := _pool(who)
+			var left := int(items[id])
+			for s in pool:
+				if left <= 0: break
+				if String(s.get("id", "")) == id and int(s.qty) < STORAGE_STACK:
+					var put := mini(STORAGE_STACK - int(s.qty), left)
+					s.qty = int(s.qty) + put
+					left -= put
+			while left > 0:
+				pool.append({"id": id, "qty": mini(STORAGE_STACK, left)})
+				left -= STORAGE_STACK
+			if not Net.offline: _apply_storage.rpc(who, pool)
+			else: _apply_storage(who, pool)
+		else:
+			_mail_add(who, String(id), int(items[id]))
 
 @rpc("authority", "call_remote", "reliable")
 func _apply_grant(p: Dictionary) -> void:
@@ -747,6 +833,13 @@ func _rq_tiles(pid: int, coords: Array, action: String, arg: String) -> void:
 	if not Net.is_host(): return
 	var peer := _sender()
 	var who := peer_name(peer)
+	# SPEC v27: batch size cap, rate, and reach (from the host's trusted position of that player)
+	if coords.size() > TILES_PER_REQUEST * 2: coords = coords.slice(0, TILES_PER_REQUEST * 2)
+	if not Authority.rate(peer, "farm_tiles", 8.0, 16.0, "farm"): return
+	if coords.size() >= 2 and pid >= 0 and pid < plot_count() \
+			and not Authority.near(peer, tile_center(pid, int(coords[0]), int(coords[1])), TILE_REACH_M, "farm"):
+		_grant(peer, {"fail": "You're too far away."})
+		return
 	var tiles: Dictionary = plot_data(pid).tiles if pid >= 0 and pid < plot_count() else {}
 	var changes := {}
 	var grant := {"xp": {}, "add": {}, "remove": {}}
@@ -779,7 +872,7 @@ func _rq_tiles(pid: int, coords: Array, action: String, arg: String) -> void:
 				var crop := String(d.crop)
 				var c := CropData.get_crop(crop)
 				var qty := randi_range(int(c["yield"][0]), int(c["yield"][1]))
-				var lvl := int(arg) if arg.is_valid_int() else 1
+				var lvl := clampi(int(arg), 1, Skills.MAX_LEVEL) if arg.is_valid_int() else 1   # client-reported: clamp
 				var owner_name := plot_owner(pid)
 				if who != owner_name:
 					# helpers keep their harvest but the owner gets a share; bonus seeds stay the owner's (SPEC v7)
@@ -1402,9 +1495,13 @@ func _new_uid() -> String:
 	return "b%d" % n
 
 func place_building(pid: int, id: String, pos: Vector3, rot_deg: float, from_item: bool) -> void:
-	_send("_rq_place", [pid, id, pos.x, pos.z, rot_deg, from_item])
+	# SPEC v27: pay first (journaled), the host places or refunds. A double click can't place two for the price of one.
+	var cost: Dictionary = {id: 1} if from_item else Dictionary(BuildCatalogue.get_entry(id).get("cost", {}))
+	if Authority.deposit("farm", "place", [pid, id, pos.x, pos.z, rot_deg, from_item], cost) == "":
+		Events.toast.emit("You don't have everything that needs.", "warn")
 
-@rpc("any_peer", "call_remote", "reliable")
+## Host only (reached through the "place" deposit, or as_peer in tests). No longer an RPC: a client could
+## place without paying.
 func _rq_place(pid: int, id: String, x: float, z: float, rot_deg: float, from_item: bool) -> void:
 	if not Net.is_host(): return
 	var peer := _sender()
@@ -1435,6 +1532,7 @@ func move_building(pid: int, uid: String, pos: Vector3, rot_deg: float) -> void:
 func _rq_move(pid: int, uid: String, x: float, z: float, rot_deg: float) -> void:
 	if not Net.is_host(): return
 	var peer := _sender()
+	if not Authority.rate(peer, "farm_build", 6.0, 10.0, "farm"): return
 	var who := peer_name(peer)
 	var b: Dictionary = plot_data(pid).buildings.get(uid, {}) if pid >= 0 and pid < plot_count() else {}
 	if b.is_empty(): return
@@ -1465,6 +1563,7 @@ func _rq_remove(pid: int, uid: String) -> void:
 	var peer := _sender()
 	var who := peer_name(peer)
 	if pid < 0 or pid >= plot_count(): return
+	if not Authority.rate(peer, "farm_build", 6.0, 10.0, "farm"): return
 	var b: Dictionary = plot_data(pid).buildings.get(uid, {})
 	if b.is_empty(): return
 	var owner_name := plot_owner(pid)
@@ -1491,7 +1590,7 @@ func _rq_remove(pid: int, uid: String) -> void:
 		undo = {"kind": "remove", "b": bcopy, "to": to}
 	_log(pid, who, "picked up", bid, uid, undo)
 	if to == who:
-		_grant(peer, {"add": {bid: 1}})
+		_grant_durable(peer, {"add": {bid: 1}})
 	else:
 		_mail_add(to, bid, 1)
 		_grant(peer, {"toast": "Sent to %s's Returned Items." % to, "toast_kind": "info"})
@@ -1611,9 +1710,8 @@ func storage_put(inv_slot: int, qty: int = -1) -> bool:
 	var n: int = s.qty if qty < 0 else mini(qty, s.qty)
 	if n <= 0: return false
 	var id: String = s.id
-	Inventory.remove_at(inv_slot, n)
-	_send("_rq_store_put", [id, n, false])
-	return true
+	# SPEC v27: journaled hand-over (Authority) instead of "remove, then tell the host how many you put in"
+	return Authority.deposit("farm", "store_put", [id], {id: n}) != ""
 
 ## Take qty (-1 = all) of an item id out of storage into the bag.
 func storage_take(item_id: String, qty: int = -1) -> bool:
@@ -1631,7 +1729,8 @@ func chest_take(uid: String, index: int, qty: int = -1) -> bool:
 	if index < 0 or index >= pool.size(): return false
 	return storage_take(String(pool[index].id), qty)
 
-@rpc("any_peer", "call_remote", "reliable")
+## Host only (reached through the "store_put" deposit / overflow paths, or as_peer in tests). No longer an RPC:
+## it trusted the client's word for what it put in.
 func _rq_store_put(id: String, qty: int, returning: bool) -> void:
 	if not Net.is_host(): return
 	var peer := _sender()
@@ -1665,6 +1764,7 @@ func _rq_store_take(id: String, qty: int) -> void:
 	if not Net.is_host(): return
 	var peer := _sender()
 	var who := peer_name(peer)
+	if not Authority.rate(peer, "farm_store", 10.0, 20.0, "farm"): return
 	if storage_capacity(who) <= 0: return       # no chest placed → no access
 	var pool := _pool(who)                       # only ever the requester's own pool
 	var have := 0
@@ -1682,7 +1782,7 @@ func _rq_store_take(id: String, qty: int) -> void:
 		left -= t
 		if int(s.qty) <= 0: pool.remove_at(i)
 	_apply_storage.rpc(who, pool)
-	_grant(peer, {"add": {id: n}, "store_overflow": true})
+	_grant_durable(peer, {"add": {id: n}, "store_overflow": true})
 
 @rpc("authority", "call_local", "reliable")
 func _apply_storage(who: String, pool: Array) -> void:
@@ -1725,16 +1825,15 @@ func display_put(uid: String, inv_slot: int, qty: int = -1) -> bool:
 		Events.toast.emit("That doesn't belong in this display.", "info")
 		return false
 	var n: int = s.qty if qty < 0 else mini(qty, s.qty)
+	if n <= 0: return false
 	var id: String = s.id
-	Inventory.remove_at(inv_slot, n)
-	_send("_rq_display_put", [uid, id, n])
-	return true
+	return Authority.deposit("farm", "display_put", [id, uid], {id: n}) != ""   # SPEC v27 journaled hand-over
 
 func display_take(uid: String, item_id: String, qty: int = -1) -> bool:
 	_send("_rq_display_take", [uid, item_id, qty])
 	return true
 
-@rpc("any_peer", "call_remote", "reliable")
+## Host only (the "display_put" deposit, or as_peer in tests). No longer an RPC.
 func _rq_display_put(uid: String, id: String, qty: int) -> void:
 	if not Net.is_host() or qty <= 0: return
 	var peer := _sender()
@@ -1776,7 +1875,7 @@ func _rq_display_take(uid: String, id: String, qty: int) -> void:
 		shows[i].qty = int(shows[i].qty) - n
 		if int(shows[i].qty) <= 0: shows.remove_at(i)
 		_apply_display.rpc(fb[0], uid, shows)
-		_grant(peer, {"add": {id: n}, "store_overflow": true})
+		_grant_durable(peer, {"add": {id: n}, "store_overflow": true})
 		return
 
 @rpc("authority", "call_local", "reliable")

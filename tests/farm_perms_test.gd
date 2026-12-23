@@ -185,6 +185,8 @@ static func run(tree: SceneTree) -> void:
 	farm.place_building(pid, "chest", c + Vector3(-12, 0, 6), 0, false)
 	await tree.process_frame
 	check(farm.storage_capacity(me) == 0 and bldg_of(farm, pid, "chest") == "", "chests are crafted-then-placed: no building one straight from materials")
+	Inventory.add("chest", 1)          # SPEC v27: placing is pay-first now (the item must really be in the bag)
+	Inventory.add("chest_sturdy", 1)
 	farm.place_building(pid, "chest", c + Vector3(-12, 0, 6), 0, true)
 	await tree.process_frame
 	check(farm.storage_capacity(me) == 40, "Small Chest = 40 slots")
@@ -234,6 +236,7 @@ static func run(tree: SceneTree) -> void:
 	await tree.process_frame
 
 	# ---------------------------------------------------------------- collector display (v7.3)
+	BuildCatalogue.decor_add("aquarium", 1) or Inventory.add("aquarium", 1)   # SPEC v27 pay-first placing
 	farm.place_building(pid, "aquarium", c + Vector3(-6, 0, 12), 0, true)
 	await tree.process_frame
 	var aq := bldg_of(farm, pid, "aquarium")
