@@ -254,10 +254,18 @@ static func is_child_look(appearance: Dictionary) -> bool:
 	return String(appearance.get("body", "")).contains("child")
 
 ## SPEC v25 masculine body (<build>_m): bare lips are matte and close to the skin; elder_m adds soft painted age cues.
+## The face{} to sanitize: a masculine body with no face data at all (villagers, pre-v25 data) gets MASC_FACE, not the feminine default.
+static func face_or_default(face, body: String):
+	if body.ends_with("_m") and (not (face is Dictionary) or (face as Dictionary).is_empty()): return MASC_FACE.duplicate()
+	return face
+
 static func is_masc_look(appearance: Dictionary) -> bool:
 	return String(appearance.get("body", "")).ends_with("_m")
 
-const MASC_AGE_LINES := {"elder_m": 0.55}      # Face Artist: gentle smile lines / crow's feet strength per masculine body
+const MASC_AGE_LINES := {"elder_m": 0.55}
+## A masculine look with no face{} at all (villagers, very old saves): the masculine no-makeup default instead of the feminine one.
+const MASC_FACE := {"liner": "tight", "liner_thick": 0.35, "blush": "low", "blush_amt": 0.25, "brow": "straight", "brow_thick": 0.7,
+	"lip_amt": 0.0, "lip_gloss": 0.15, "face_shape": "soft_square", "nose": "soft_straight", "mouth": "wide_smile"}      # Face Artist: gentle smile lines / crow's feet strength per masculine body
 
 static func _has_option(key: String, id: String) -> bool:
 	for o in OPTIONS[key]:
@@ -387,7 +395,7 @@ const HEAD_PREFIXES := ["Body_Head", "Head", "Lid", "Liner", "Lash", "Brow", "Li
 static func apply(root: Node, appearance: Dictionary) -> void:
 	if root == null: return
 	var child := is_child_look(appearance)
-	var f := sanitize(appearance.get("face", {}), child)
+	var f := sanitize(face_or_default(appearance.get("face", {}), String(appearance.get("body", ""))), child)
 	var skin := _hex(appearance.get("skin", ""), Color("efbb92"))
 	var hair := _hex(appearance.get("hair_color", ""), Color("7a4a2c"))
 	var eye := _hex(appearance.get("eye_color", ""), Color("2e8049"))

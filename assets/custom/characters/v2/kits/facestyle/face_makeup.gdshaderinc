@@ -285,12 +285,12 @@ void face_makeup(vec2 p, inout vec3 col, inout float shine, inout vec3 emit) {
 	// ---- facial hair shadow / stubble (jaw, chin, upper lip, cheeks below the cheekbone, short sideburns; lips kept clear)
 	if (stubble_style > 0 && stubble_amt > 0.0) {
 		float ax = abs(p.x);
-		float top = -0.060 + 0.030 * smoothstep(0.045, 0.085, ax) + 0.050 * smoothstep(0.085, 0.102, ax);
-		float reg = smoothstep(top + 0.006, top - 0.004, p.y) * smoothstep(-0.178, -0.150, p.y);
-		reg *= 1.0 - smoothstep(0.100, 0.112, ax) * smoothstep(-0.03, 0.0, p.y);     // sideburn stops at the ear
+		float top = -0.060 + 0.022 * smoothstep(0.040, 0.075, ax);
+		float reg = smoothstep(top + 0.008, top - 0.008, p.y) * smoothstep(-0.180, -0.145, p.y);
+		reg *= 1.0 - smoothstep(0.050, 0.074, ax);      // fade out before the side of the face (face space ends there: no hard edge)
 		reg *= 1.0 - 0.55 * mk_gauss(p, vec2(0.0, -0.103), vec2(0.010, 0.006), 0.0);  // soft lighter patch under the lower lip
 		vec2 q = (p - mouth_c) / max(mouth_w, 1e-4);
-		reg *= 1.0 - 0.95 * smoothstep(0.0, 0.5, lip_mask(q * vec2(0.97, 0.9)));      // lips stay clear
+		reg *= 1.0 - 0.9 * smoothstep(0.1, 0.9, lip_mask(q));      // lips stay clear
 		float strength = stubble_style == 1 ? 0.30 : (stubble_style == 2 ? 0.48 : 0.62);
 		vec2 g = p / 0.0011;
 		vec2 id = floor(g);
@@ -298,7 +298,8 @@ void face_makeup(vec2 p, inout vec3 col, inout float shine, inout vec3 emit) {
 		float dotm = step(0.5, h) * (1.0 - smoothstep(0.22, 0.42, length(fract(g) - 0.5 - (vec2(mk_hash(id + 3.0), mk_hash(id + 5.0)) - 0.5) * 0.3)));
 		float grain = stubble_style == 2 ? 0.15 : 0.45;
 		float a = reg * stubble_amt * strength * (1.0 - grain + grain * (0.4 + 1.2 * dotm));
-		mk_over(col, col * mix(vec3(1.0), stubble_col.rgb * 1.7 + vec3(0.03, 0.04, 0.07), 0.85), clamp(a, 0.0, 0.85));
+		vec3 shade = mix(col, stubble_col.rgb, 0.6) * vec3(0.92, 0.93, 0.97);      // toward the hair colour, slightly cool: always darker than skin
+		mk_over(col, min(shade, col), clamp(a, 0.0, 0.85));
 	}
 	// ---- beauty mark
 	if (mark_on > 0.5) {

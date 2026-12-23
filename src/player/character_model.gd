@@ -349,7 +349,7 @@ static func sanitize(d: Dictionary, allow_child := false) -> Dictionary:
 	if allow_child and d != null and String(d.get("body", "")) == "child" and ResourceLoader.exists(V2_DIR + "body/child.glb"):
 		out["body"] = "child"                                    # NPC child (not offered to players)
 	if humanoid_available():
-		out["face"] = FaceStyle.sanitize(d.get("face", {}), String(out.get("body", d.get("body", ""))).contains("child"))   # facecustom: old saves get defaults; children no makeup
+		out["face"] = FaceStyle.sanitize(FaceStyle.face_or_default(d.get("face", {}), String(out.get("body", ""))), String(out.get("body", d.get("body", ""))).contains("child"))   # facecustom: old saves get defaults; children no makeup
 	# storybook (Charart) body needs a Charart face + hair; classic needs a KayKit head
 	if is_storybook(out):
 		if not String(out.get("hair", "")).begins_with("ca_"):
