@@ -17,10 +17,11 @@ const FILTERS := {
 	"Golden Hour": {"tint": Color(1.14, 0.98, 0.78), "sat": 1.15, "contrast": 1.06, "lift": 0.03, "bloom": 0.25},
 	"Moonlit": {"tint": Color(0.82, 0.92, 1.15), "sat": 0.7, "contrast": 1.05, "lift": 0.04, "bloom": 0.2},
 }
-const POSES := [
-	["Wave", "emote_wave", "Cheer"], ["Dance", "emote_dance", "Cheer"], ["Laugh", "emote_laugh", "Cheer"],
-	["Clap", "emote_clap", ""], ["Think", "emote_think", ""], ["Shrug", "emote_shrug", ""],
-	["Stargaze", "point_sky", ""], ["Read", "read_book", ""], ["Yawn", "emote_yawn", ""], ["Sit", "@sit", ""],
+const POSES := [   # hv/ = Hearthvale clip library (Emotes specialist found the missing prefix: every pose fell back to Cheer)
+	["Wave", "hv/emote_wave", "Cheer"], ["Dance", "hv/emote_dance", "Cheer"], ["Laugh", "hv/emote_laugh", "Cheer"],
+	["Clap", "hv/emote_clap", ""], ["Think", "hv/emote_think", ""], ["Shrug", "hv/emote_shrug", ""],
+	["Point", "hv/emote_point", ""], ["Peace", "hv/emote_peace", ""], ["Heart", "hv/emote_heart", ""],
+	["Bow", "hv/emote_bow", ""], ["Thumbs up", "hv/emote_thumbsup", ""], ["Yawn", "hv/emote_yawn", ""], ["Sit", "@sit", ""],
 ]
 const SHADER := """
 shader_type canvas_item;
@@ -296,10 +297,10 @@ func _pose_page() -> Control:
 	var p := UiStyle.vbox(10)
 	p.add_child(UiStyle.label("Strike a pose!", 19, UiStyle.INK, "head"))
 	var grid := GridContainer.new()
-	grid.columns = 2
+	grid.columns = 3
 	for pose in POSES:
 		var b := UiStyle.button(pose[0], "RowButton")
-		b.custom_minimum_size = Vector2(150, 44)
+		b.custom_minimum_size = Vector2(108, 36)
 		b.alignment = HORIZONTAL_ALIGNMENT_CENTER
 		b.pressed.connect(_pose.bind(pose[1], pose[2]))
 		grid.add_child(b)
