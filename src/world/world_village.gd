@@ -644,8 +644,7 @@ func _hearth_fx() -> void:
 	hearth_light.light_energy = 1.2
 	hearth_light.shadow_enabled = false
 	hearth_light.position = base + Vector3(0, 1.9, 0)
-	root.add_child(hearth_light)
-	sc.light_pool(base, 5.0)
+	root.add_child(hearth_light)      # (no light-pool quad: the flickering OmniLight lights the cobbles; the 10 m pool quad read as a lit rectangle)
 	var sparks := GPUParticles3D.new()
 	sparks.name = "HearthEmbers"
 	sparks.amount = 36
