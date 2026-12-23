@@ -437,9 +437,7 @@ def _blossom_clump(a, c, r, tone, rnd, puffs):
         off = Vector((math.cos(ang) * (1 - el * el) ** 0.5, math.sin(ang) * (1 - el * el) ** 0.5, el * 0.7)) * r * 0.45
         pc = c + off
         rp = r * rnd.uniform(0.55, 0.68)
-        a.add(blob(rp * 0.36, loc=tuple(pc), sub=1, amp=0.15, seed=int(rnd.random() * 999)), "leafcore_blossom", obj="Canopy",
-              sharp=None, tint=(1, 1, 1))
-        n = int(22 + 12 * rp)
+        n = int(26 + 14 * rp)          # no core volume: its lavender-lit facets showed between cards
         for q in range(n):
             e = rnd.uniform(-0.45, 1.0)
             az = rnd.uniform(0, 2 * math.pi)
