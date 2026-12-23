@@ -44,6 +44,8 @@ vec3 tex2(sampler2D t, vec2 uv, float n) {
 }
 
 void fragment() {
+	float rock_mask = 0.0;
+	vec3 rock_fill = vec3(0.0);
 	vec2 p = wpos.xz;
 	float n1 = hv_fbm(p * 0.35);
 	float nbig = hv_fbm(p * 0.03);
@@ -156,6 +158,8 @@ void fragment() {
 		vec3 grad = mix(vec3(0.97, 0.93, 0.9), vec3(1.08, 1.0, 0.92), gh);      // warm throughout, a touch lighter high up
 		rc *= grad;
 		col = mix(col, rc, rock);
+		rock_mask = rock;
+		rock_fill = rc * vec3(0.30, 0.25, 0.19);
 		// (v0.2, owner P4) no derivative-normal faceting here: on a GPU it drew thin dark lines along every cliff triangle edge
 	}
 
@@ -167,6 +171,11 @@ void fragment() {
 		NORMAL_MAP = nmap;
 		NORMAL_MAP_DEPTH = 0.7 * (1.0 - rock);
 	}
+	// steep rock: the lavender sky ambient turned shaded sandstone faces violet (waterfall arc, r86): damp the ambient on rock
+	// and give it a faint warm fill instead, so terrain rock matches the cliff-kit slabs (warm-grey bounce) in shade
+	AO = mix(1.0, 0.3, rock_mask);
+	AO_LIGHT_AFFECT = 0.0;
+	EMISSION = rock_fill * rock_mask;
 	ROUGHNESS = mix(mix(0.92, 0.6, wet), 0.25, soak);
 	SPECULAR = mix(0.3, 0.6, soak);
 }

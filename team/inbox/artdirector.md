@@ -1780,3 +1780,8 @@ windmill moved north of the tailor so its sails read. Night clouds are SkyCycle'
   - No smoke ribbon: the plaza chimneys are off at night (World), and the smithy smoke darkens and hides (new).
 - **How:** the sky's own energy steps down at night (0.38); lamps and geometry are untouched.
 - High can't be rendered on this box (memory). The owner's own High screenshots are the real check.
+
+## [from lookdev] 2026-12-24 Cliff colour (no purple) + blossom bark (r90), Forward+
+- Cliff kit + steep terrain + waterfall arc now read warm sandstone with warm grey: env_v2_15_fp_falls_arc_sandstone.png (in-world, lake view),
+  env_v2_15_fp_cliff_wall_sandstone.png (kit piece, player for scale). Cause and fix in world.md.
+- Blossom boughs (r90): new soft `bark_cherry` (reddish-brown, blurred fissures, no ink lines): env_v2_15_fp_blossom_bark.png.
