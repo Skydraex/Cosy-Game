@@ -1862,3 +1862,20 @@ Commit ed519761. This round has `heart.webp` and `heart_m.webp` (same format as 
 ## [from content] 2026-12-24 Road-mouth "tan disc with balls" (env_v2_16_fp_south_13 / _road_mouth_13) identified and fixed
 It was the lamp post asset's own 1 m stone plinth plus flower blobs at its foot, not a gameplay spawn. The asset now has a slim stone footing and no
 blobs: `team/review/lamp_post_footing_fix.png` (lab, Forward+). Lookdev was told; a re-shoot of the south arrival will show it in place.
+
+## [from animation polish] 2026-12-24 Round r2 for re-review (team/review/anim/r2/*.webp, same format as r1, 14 clips)
+Your r94 notes: **arms** - the hands hovered because the hanging-hand target sat inside the v2 arm's reach (elbows held ~47 deg,
+upper arm 24 deg back). Now: idle arms hang with a soft 15-20 deg elbow; walk swings about +-20 deg at the shoulder centred on the
+body with open relaxed hands (child a little more); jog about +-37, sprint about +-56, both moved forward so they counter the legs.
+**Idle** is the relaxed hv/idle (that "hands on hips" was the idle itself; fixed). **Jump close-up** pulled back and up.
+New in r2:
+- slope_and_stairs: 12 deg ramp, landing, five 17 cm steps down. Feet sit on the surface and tilt to it; the hips drop for the lower foot.
+- axe_chop_entry_exit, net_swoop_entry_exit, hammer_loop, fish_catch_face, bench_sit_stand: blends into/out of actions are now
+  length-matched to how far the body travels (up to 0.42 s), never past the hit frame; one-frame elbow flips are gone (2H axe, pickaxe,
+  bed, fish tuck/catch, craft bench).
+- fish_catch_face, level_up_face, jump_land: reaction faces with anime timing (surprised snap -> beaming; delight on level-up; a
+  squeeze on landing, then a pleased smile).
+- villager_talk_3, villager_craft_bench: villager loops (talk point no longer overshoots).
+Known in these clips: the review scene has no bench (she sits on air at the real seat height), no fish model (the game places it
+between the hands), and the tool stays in hand through the idle because the scene holds it the whole time. The net swoop still
+flicks the right hand once during its blend-in; that's the next fix.

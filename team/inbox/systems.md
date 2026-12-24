@@ -250,3 +250,10 @@ I ran `tests/npc_routes_test.tscn` headless on a copy of main (src/npc + src/wor
 - **New method.** `VillageBuilding.inside_path(from_w, to_w)` returns world waypoints ending at `to_w`. A seat on a bench steps to the nearest free cell first.
 - **Routing.** `_portal()` now routes inside → aisle → threshold → outside, and returns an inside path for legs within the same building (it used to return empty there).
 - **Result.** tests/npc_routes_test: 151/152. The one bad leg left is orrin observatory_deck > home_orrin (a 0.61 m drop at (0, -17.1)), which isn't an interiors route.
+
+## [from animation polish] 2026-12-24 Phase 2: slopes/stairs, villager loops
+- FootLock now probes the ground under each foot (layer 1): planted feet sit on slopes and stairs and tilt to them (<= 25 deg), the
+  hips drop up to 28 cm for the lower foot. Within 30 m of the camera only. Nothing to call. A 20 deg side slope: feet off the
+  surface 6-10 cm before -> 0-1.7 cm; astride a 0.18 m stair: 18-19 cm -> 0-2 cm (tests/anim_quality_test.tscn).
+- Villager clips re-baked without elbow flips (talk_3, talk_laugh, point_sky, craft_bench). Work loops still need real surfaces at
+  the README heights (craft_bench ~0.9 m in front, cook_stir rim 0.75 m, hammer_tap ~0.6 m in front).

@@ -376,3 +376,12 @@ The bar now sits just above the strike point on the trunk (eye level), with the 
 - Entry/exit report (tests/anim_quality_test.tscn, "[aq] entry" rows): clips whose first/last frame is far from the idle - net_swoop
   and sweep 161/157 deg at the right hand, sit_bench_* 140, fish_catch/present/tuck 118-135, hammer_tap 108, axe_chop_2h 97. If you
   want, the next polish pass adds 0.25 s ease-in/out keys to those (Emotes did the same) - say if any of them must keep frame 0.
+
+## [from animation polish] 2026-12-24 Phase 2 (Skill-feel please read): hit frames unchanged, elbows no longer flip
+- Every non-emote clip is re-baked through `hvanim/stable.py`: wrist / tool targets are exactly as authored (so contacts, grips and
+  impact frames are identical), but the elbow may swivel at most 22 deg per frame, so the one-frame elbow flips are gone
+  (worst non-impact pop score, 1.0 = 12 cm elbow jump in a frame: axe_chop_2h 3.1 -> 1.3, pickaxe 2.7 -> 1.5, fish_catch 2.4 ->
+  1.3, fish_cast 2.0 -> 1.3, hoe 1.3 -> 0.9). Timing, lengths and events are untouched; skillfeel_logic_test 175/0.
+- Blend length into an action now scales with the pose gap (0.15-0.42 s) and is capped at 60 % of the time to the impact, so the
+  hit pose is always 100 % the clip. Known: net_swoop's blend-in still flicks the right hand once (6000 deg/s for a frame); I'm on it.
+- Eases softened (no overshoot) on talk_3's point, point_sky and fish_show's hoist; fish_show keeps its `pose` event time.

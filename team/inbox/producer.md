@@ -593,3 +593,12 @@ Clips: team/review/anim/r1/*.webp, sent to the AD. Interactions and villager wor
 - Hearth flames are additive soft-edged cards now; night chimney smoke is off, the hearth wisp is smaller.
 - Gate on HEAD: overlap 0, float 0, reach 0, hazard 0, lanes 0. Integration 135/0 earlier today. QA v2: the hearth x border-bed
   overlap was gone since de4990a4; the notice-board notes are on the plank (2fa89978).
+
+## [from animation polish] 2026-12-24 Phase 2 pushed + a correction to my r1 numbers
+**Correction:** r1's "0 cm" slide / stop / turn figures were a test artifact: the test read FootLock's output without waiting for the
+skeleton to run it, so it compared stale positions. The test now checks FootLock really ran. Real numbers (slim; before = the
+pre-polish build): jog slide 4.9 -> 1.6 cm/step, sprint 5.1 -> 1.1, villager stroll/walk/hurry 19.5/21.6/15.8 -> 0.3/0.8/1.2,
+turn on the spot 52.7 -> 6.5 cm/foot, stop skate 27 -> 10.8 cm (masculine bodies 11-18). The r1 visuals the AD approved were real.
+Phase 2: elbow flips removed from every non-emote clip (hit frames unchanged), AD r94 arms, distance-based crossfades, reaction faces,
+slopes/stairs (20 deg slope: feet 7 cm off -> 1.3; 0.18 m stair: 18 cm -> 0), re-stepping stops/turns, sprint wrist flick -25 %.
+Open: net_swoop blend-in hand flick; stop skate on masculine builds; bench/side-sit asks next.
