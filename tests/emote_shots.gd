@@ -17,6 +17,7 @@ var out := "/tmp/emoteshots"
 var only: Array = []
 var models: Array = []
 var BUILDS_USED: Array = []
+var heart_checked: Dictionary = {}
 var cam: Camera3D
 var strips: Array = []
 var gifs := false            # --gifs: every 2nd frame of every clip on each body -> <out>/gif/<clip>/<build>_f###.png
@@ -175,6 +176,7 @@ func _gif_frames() -> void:
 		var id: String = cdef[0]
 		if not only.is_empty() and not id in only: continue
 		var m = models[int(cdef[3])]
+		m.rotation_degrees.y = 0.0 if id.begins_with("heart") else -14.0
 		var x: float = m.position.x
 		var full := id.begins_with("sit")
 		m.play(String(cdef[1]), bool(cdef[2]))
@@ -198,6 +200,9 @@ func _gif_frames() -> void:
 						var back := 1.15 if id in ["cheer", "heart", "heart_m", "yawn"] else 1.0
 						cam.position = Vector3(x + 0.35 * back, 1.45 + 0.08 * (back - 1.0) * 6.0, 2.3 * back)
 						cam.look_at(Vector3(x, 1.18 + 0.12 * (back - 1.0) * 6.0, 0))
+						if id.begins_with("heart"):   # r96: square to the heart - straight in front of her, chest height
+							cam.position = Vector3(x, 1.32, 2.4)
+							cam.look_at(Vector3(x, 1.22, 0))
 						if id == "point":      # AD r91: wide enough that the pointing hand (to her right = screen left) stays in frame
 							cam.position = Vector3(x - 0.15, 1.40, 3.2)
 							cam.look_at(Vector3(x - 0.28, 1.15, 0))
@@ -208,6 +213,9 @@ func _gif_frames() -> void:
 				await _frames(1)
 				var img: Image = await _grab()
 				panels.append(img.get_region(Rect2i(int((img.get_width() - 540) / 2), 0, 540, mini(720, img.get_height()))))
+				if view == 0 and id.begins_with("heart") and t >= 0.6 and t <= 1.0 and not heart_checked.has(id):
+					heart_checked[id] = true
+					_heart_pixel_check(id, m, img)
 			var o := Image.create(1084, panels[0].get_height(), false, Image.FORMAT_RGB8)
 			o.fill(Color("3f2d21"))
 			o.blit_rect(panels[0], Rect2i(0, 0, 540, panels[0].get_height()), Vector2i(0, 0))
@@ -221,6 +229,48 @@ func _gif_frames() -> void:
 		m.set_action_speed(1.0)
 		m.play_locomotion()
 		await _frames(8)
+
+## r96: the heart must have an OPEN centre. Project the point midway between the meeting index tips and the meeting
+## thumb tips into the close-up frame and sample a small patch: it must not be skin (the hands), i.e. something
+## behind the heart shows through. Prints [heartcheck] PASS/FAIL (+ saves the patch location).
+func _heart_pixel_check(id: String, m, img: Image) -> void:
+	var sk: Skeleton3D = m.skeleton
+	var gp := func(n: String) -> Vector3:
+		var i := sk.find_bone(n)
+		return sk.global_transform * sk.get_bone_global_pose(i).origin
+	var tip := func(fin: String, side: String) -> Vector3:
+		var d: Vector3 = gp.call(side + fin + "Distal")
+		var q: Vector3 = gp.call(side + fin + ("Proximal" if fin == "Thumb" else "Intermediate"))
+		return d + (d - q) * 0.8
+	var top: Vector3 = (tip.call("Index", "Left") + tip.call("Index", "Right")) * 0.5
+	var bot: Vector3 = (tip.call("Thumb", "Left") + tip.call("Thumb", "Right")) * 0.5
+	# calibrate against the head attachment (a BoneAttachment3D, always where the head is drawn): the raw skeleton pose
+	# maths came out ~0.25 m off in r96's first run
+	var hb := sk.find_bone("Head")
+	var corr: Vector3 = m.head_position() - sk.global_transform * sk.get_bone_global_pose(hb).origin
+	top += corr
+	bot += corr
+	var c := (top + bot) * 0.5
+	# unproject_position works in the viewport's own size (project window 1600x900), the grabbed image is the render
+	# size (1280x720): scale between them
+	var vp := get_viewport().get_visible_rect().size
+	var k := Vector2(img.get_width() / vp.x, img.get_height() / vp.y)
+	var px := cam.unproject_position(c) * k
+	var skin := Color(String(m.get_appearance().get("skin", "#efbb92")))
+	var skin_n := 0
+	var n := 0
+	for dy in range(-4, 5, 2):
+		for dx in range(-4, 5, 2):
+			var x := clampi(int(px.x) + dx, 0, img.get_width() - 1)
+			var y := clampi(int(px.y) + dy, 0, img.get_height() - 1)
+			var col := img.get_pixel(x, y)
+			n += 1
+			# skin under the scene lighting: same hue family, close in chroma; count near-matches
+			if absf(col.h - skin.h) < 0.05 and absf(col.s - skin.s) < 0.18 and col.v > 0.35: skin_n += 1
+	var ok := skin_n <= n / 4
+	print("[heartcheck] %s %s centre pixel (%d,%d): %d/%d skin samples | index tips at %s, thumbs at %s, image %dx%d" % ["PASS" if ok else "FAIL", id, int(px.x), int(px.y), skin_n, n,
+		str(cam.unproject_position(top) * k), str(cam.unproject_position(bot) * k), img.get_width(), img.get_height()])
+	img.save_png("%s/heartcheck_%s.png" % [out, id])
 
 ## Tiny caption bar (no font rendering into Images: draw it as a cream band; the file name carries the clip name).
 func _label(img: Image, _text: String) -> void:

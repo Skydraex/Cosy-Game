@@ -199,8 +199,9 @@ func _run() -> void:
 	await _wait(1.0)
 	var sk: Skeleton3D = player.model.skeleton
 	var gp := func(n: String) -> Vector3:
-		var i := sk.find_bone(n)
-		return sk.get_bone_global_pose(i).origin if i >= 0 else Vector3.INF
+		var skel: Skeleton3D = player.model.skeleton       # read live: the model is rebuilt when the body changes
+		var i := skel.find_bone(n)
+		return skel.get_bone_global_pose(i).origin if i >= 0 else Vector3.INF
 	var tip := func(fin: String, side: String) -> Vector3:
 		var d: Vector3 = gp.call(side + fin + "Distal")
 		var m: Vector3 = gp.call(side + fin + ("Proximal" if fin == "Thumb" else "Intermediate"))
@@ -230,6 +231,23 @@ func _run() -> void:
 	_check(tt <= 0.02, "heart: thumb tips meet (<= 2 cm, %.1f cm)" % (tt * 100.0))
 	_check(gap >= 0.05 and top.y > bot.y, "heart: open gap, lobes above the point (%.1f cm)" % (gap * 100.0))
 	player.cancel_action()
+	# the masculine variant, measured on a masculine body (it plays the slim bake on broader shoulders)
+	if "slim_m" in CharacterModel.V2_BUILDS:
+		await _wait(1.0)
+		var app := player.get_appearance().duplicate()
+		app["body"] = "slim_m"
+		player.set_appearance(app)
+		await _wait(0.5)
+		why = mgr.play("heart")
+		await _wait(1.0)
+		var it_m := (tip.call("Index", "Left") as Vector3).distance_to(tip.call("Index", "Right"))
+		var tt_m := (tip.call("Thumb", "Left") as Vector3).distance_to(tip.call("Thumb", "Right"))
+		_check(why == "" and player.model.current_action() == "hv/emote_heart_m" and it_m <= 0.02 and tt_m <= 0.025,
+			"heart_m on a masculine body: index tips %.1f cm, thumbs %.1f cm (%s)" % [it_m * 100.0, tt_m * 100.0, player.model.current_action()])
+		player.cancel_action()
+		app["body"] = "slim"
+		player.set_appearance(app)
+		await _wait(0.5)
 
 	# ---------------------------------------------------------------- face keys (AD round 78)
 	await _wait(1.0)

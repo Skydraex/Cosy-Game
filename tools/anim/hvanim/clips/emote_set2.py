@@ -87,9 +87,9 @@ def make(c):
     # index/middle knuckles meet at the top centre as the two lobes, thumbs point down and touch as the point, an open
     # heart-shaped gap in the middle, palms toward her, the heart facing the viewer. Hand frames fitted on the rig by
     # /tmp-free search (tools/emotes/emote_contacts.py --heart_at): index tips 0.7 cm, thumb tips 0.0 cm, gap 10 cm.
-    def heart_hands(up, fwd, dx=0.0, eu=0.3):
-        return {"hand_r": Hand(W(0.0282 + dx, fwd, up), D(-0.247, 0.102, 1.000), D(1.084, -0.717, 0.039), world=True),
-                "hand_l": Hand(W(-0.0282 + dx, fwd, up), D(0.247, 0.102, 1.000), D(-1.084, -0.717, 0.039), world=True),
+    def heart_hands(up, fwd, dx=0.0, eu=0.3, pinch=0.0):
+        return {"hand_r": Hand(W(0.0282 - pinch + dx, fwd, up), D(-0.247, 0.102, 1.000), D(1.084, -0.717, 0.039), world=True),
+                "hand_l": Hand(W(-0.0282 + pinch + dx, fwd, up), D(0.247, 0.102, 1.000), D(-1.084, -0.717, 0.039), world=True),
                 "elbow_r": P(1.0, -0.2, eu), "elbow_l": P(-1.0, -0.2, eu), "fingers_r": HEART_SHAPE, "fingers_l": HEART_SHAPE}
     FACE_UP, FACE_DX = 0.80, 0.0              # r96: centred in front of the upper chest, squared to the camera
     gather = lean(N, hips_loc=P(-0.02, 0.0, -0.045), chest=R(fwd=8), head=R(fwd=10, side=-4),
@@ -120,9 +120,12 @@ def make(c):
     wide = {"foot_l": Foot(P(-0.07, 0.02, 0), R(turn=-12)), "foot_r": Foot(P(0.07, -0.01, 0), R(turn=12)),
             "knee_l": P(-0.5, 1.0, 0.45), "knee_r": P(0.5, 1.0, 0.45)}
     # masculine: playful, not coy - the same finger heart (P86) pushed out at forehead height from a broad stance, grin
+    # heart_m only ever plays on masculine bodies, which use the slim library on broader shoulders: the hands are
+    # pinched in so the fingertips meet on the masculine body (tools/emotes cross-check), not on slim
+    MASC_PINCH = 0.017
     def heart_m(k=0.0, bounce=0.0, up=0.79):
         # AD r94: chest height, pushed out, elbows low, so the forearms never cross the face
-        return lean(N, wide, heart_hands(up, 0.45, 0.0, 0.3), hips_loc=P(0.02 * k, 0.0, -0.035 + bounce), hips=R(side=-3 * k),
+        return lean(N, wide, heart_hands(up, 0.45, 0.0, 0.3, MASC_PINCH), hips_loc=P(0.02 * k, 0.0, -0.035 + bounce), hips=R(side=-3 * k),
                     chest=R(fwd=-3, side=3 * k), head=R(fwd=0, side=-5 * k))
     clip("emote_heart_m", 3.2, [
         Key(0.0, N, stop=True), Key(0.24, lean(dip, wide, hips_loc=P(0.0, 0.0, -0.07)), "inout", stop=True),
