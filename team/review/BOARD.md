@@ -213,3 +213,8 @@ crops/fish/bars, fountain water. REJECTED: faces (round 4: eyes/mouth/brows/hair
 | Cliff colour, kit piece, blossom bark, starfall stones | lookdev/art | **APPROVED (r94)** | r94_lookdev_props_contact.png | — |
 | Plaza night render | rendering | sky APPROVED; **warm lights lost (REJECTED)** | r94_render_plaza_night_before_after.png | festoons gone, lamps dim |
 | Wardrobe motion sweep | wardrobe | run/jump APPROVED; **floor sit with skirts REJECTED (blocking)** | r94_wardrobe_motion_slim.png | — |
+| North cliff kit face r93 | world | **NOT APPROVED (r95)**: reads as masonry wall (level courses, straight top, flat shelf) | r95_world_r93_north_cliff_kit_face.png | vertical varied columns, curve, sloped ledges |
+| Waterfall kit face r93 | world | near (r95): ghosted tree in front hides the fall | r95_world_r93_waterfall_kit_face.png | — |
+| Hut steps + rail | world | **APPROVED (r95)** | r95_world_r93_hut_steps_rail.png | round window blob |
+| Village life (GL) all times | world (square) | **life APPROVED in GL (r95)**; Forward+ life frame still missing | r95_village_life_gl_east_13.jpg | floating flame icon by hearth |
+| Heart hands refit (ed519761), skirt floor-sit (59f3136e) | emotes / wardrobe | NOT POSTED | — | — |
