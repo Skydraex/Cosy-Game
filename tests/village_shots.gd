@@ -39,6 +39,30 @@ func _run() -> void:
 	var w = load("res://src/world/world_builder.gd").new()
 	w.name = "World"
 	root.add_child(w)
+	# memory (Forward+ on lavapipe compiles a pipeline per visible material): --vtrim=R frees scenery, water and effects
+	# farther than R metres from the square before the first frame is drawn (the terrain and the sky stay)
+	var trim := float(_arg("vtrim", "0"))
+	if trim > 0.0:
+		var freed := 0
+		for n in w.find_children("*", "GeometryInstance3D", true, false):
+			var gi := n as GeometryInstance3D
+			if gi is MeshInstance3D and String(gi.get_parent().name).begins_with("Terrain"): continue
+			var keep_far := false
+			var anc: Node = gi
+			while anc and anc != w:
+				var an := String(anc.name)
+				if an.begins_with("DistantRange") or an.begins_with("FarRange") or an == "WorldBackdrop" or an == "Clouds" or an.begins_with("Terrain"):
+					keep_far = true
+					break
+				anc = anc.get_parent()
+			if keep_far: continue
+			var a: AABB = gi.get_aabb()
+			var c: Vector3 = gi.global_transform * a.get_center()
+			var reach := a.size.length() * 0.5
+			if Vector2(c.x, c.z).length() - reach > trim:
+				gi.queue_free()
+				freed += 1
+		print("[village_shots] trimmed %d far pieces beyond %.0f m" % [freed, trim])
 	await process_frame
 	var st = load("res://src/gameplay/stations.gd").new()
 	st.name = "Stations"
@@ -65,8 +89,9 @@ func _run() -> void:
 			npcs._order = npcs._order.filter(func(id): return keep.has(String(id)))
 		for i in 20:
 			await process_frame
-		var wl = load("res://src/wildlife/wildlife_manager.gd").new()
-		root.add_child(wl)
+		if _arg("vwild", "1") == "1":
+			var wl = load("res://src/wildlife/wildlife_manager.gd").new()
+			root.add_child(wl)
 	var hp = load("res://src/home/home_plots.gd")
 	if hp and _arg("vhome", "0") == "1":
 		var h = hp.new()
