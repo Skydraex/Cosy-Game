@@ -1,7 +1,8 @@
 extends RefCounted
 ## (No class_name: users preload it as `const MapGrid = preload("res://src/ui/ui_map_grid.gd")`.)
-## SPEC v16 (P38): the map's coordinate grid, so players can say "Starfall Shower in grid DJ" and others find it.
-## Lettered columns west->east (A..), lettered rows north->south (A..). A cell reads column then row: "DJ".
+## SPEC v16 (P38): the map's coordinate grid, so players can say "Starfall Shower at K11" and others find it.
+## AD r97: lettered columns west->east (A..Z), NUMBERED rows north->south (1..26). A cell reads column then row: "K11"
+## (two letters like "KK" read as debug codes).
 ## The playable valley (Layout.WORLD_HALF, about -400..400 m) is split into CELLS x CELLS squares of CELL_M metres
 ## (26 x 26 cells, A-Z: ~31 m on the 800 m map - a short walk across). Shared by the world map (M), the minimap and chat /where.
 
@@ -14,6 +15,10 @@ static func cell_m() -> float:
 static func letter(i: int) -> String:
 	return LETTERS[clampi(i, 0, CELLS - 1)]
 
+## Row label: 1..CELLS.
+static func row_label(i: int) -> String:
+	return str(clampi(i, 0, CELLS - 1) + 1)
+
 ## Column / row index of a world position (clamped to the grid).
 static func cell_index(p: Vector3) -> Vector2i:
 	var half := Layout.WORLD_HALF
@@ -21,17 +26,19 @@ static func cell_index(p: Vector3) -> Vector2i:
 	var r := int(floor((p.z + half) / cell_m()))
 	return Vector2i(clampi(c, 0, CELLS - 1), clampi(r, 0, CELLS - 1))
 
-## "DJ" for a world position (column letter, then row letter).
+## "K11" for a world position (column letter, then row number).
 static func cell_name(p: Vector3) -> String:
 	var i := cell_index(p)
-	return letter(i.x) + letter(i.y)
+	return letter(i.x) + row_label(i.y)
 
-## Centre of a cell ("DJ", case-insensitive) in world space (y = 0), or Vector3.INF when the name is not a cell.
+## Centre of a cell ("K11", case-insensitive) in world space (y = 0), or Vector3.INF when the name is not a cell.
 static func cell_center(cell: String) -> Vector3:
 	var s := cell.strip_edges().to_upper()
-	if s.length() != 2: return Vector3.INF
+	if s.length() < 2 or s.length() > 3: return Vector3.INF
 	var c := LETTERS.find(s[0])
-	var r := LETTERS.find(s[1])
+	var num := s.substr(1)
+	if not num.is_valid_int(): return Vector3.INF
+	var r := int(num) - 1
 	if c < 0 or r < 0 or c >= CELLS or r >= CELLS: return Vector3.INF
 	var half := Layout.WORLD_HALF
 	return Vector3(-half + (c + 0.5) * cell_m(), 0.0, -half + (r + 0.5) * cell_m())

@@ -774,7 +774,23 @@ func _update_waypoint() -> void:
 		elif mm.has_method("set_waypoint"):
 			mm.set_waypoint("quest", p, UiStyle.GOLD)
 
+## AD r97: with the staged world load the HUD is added after Quests, so the tracker started in a fallback holder pinned
+## at y = 300 (under the clock, i.e. behind the minimap). As soon as the HUD exists the tracker moves into its
+## "right_quest" slot (laid out under the minimap, never overlapping it).
+func _adopt_hud_slot() -> void:
+	if tracker == null or not tracker.follow_minimap: return
+	var h := _team("HUD")
+	if h == null or not h.has_method("add_widget"): return
+	_hud = h
+	var holder := tracker.get_parent()
+	if holder: holder.remove_child(tracker)
+	tracker.follow_minimap = false
+	tracker.position = Vector2.ZERO
+	h.add_widget("right_quest", tracker)
+	if holder and holder.name == "TrackerHolder": holder.queue_free()
+
 func _minimap() -> Object:
+	if _hud == null or not is_instance_valid(_hud): _hud = _team("HUD")      # staged load: HUD may come after us
 	if _hud and is_instance_valid(_hud) and "minimap" in _hud and _hud.minimap and is_instance_valid(_hud.minimap):
 		return _hud.minimap
 	return null
@@ -1077,6 +1093,7 @@ func _process(delta: float) -> void:
 	_poll += delta
 	if _poll < POLL_SECS: return
 	_poll = 0.0
+	_adopt_hud_slot()
 	_hook_retry += POLL_SECS
 	if _hook_retry > 3.0:
 		_hook_retry = 0.0

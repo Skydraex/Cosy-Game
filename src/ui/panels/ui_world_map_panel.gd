@@ -1,6 +1,6 @@
 extends UiPanel
 ## World map (M). SPEC v16 (P38): the valley map with a soft lettered grid (columns A.. west->east, rows A.. north->south)
-## so players can call out "Starfall Shower in grid DJ" and meet there. Shows your current cell, area names and you.
+## so players can call out "Starfall Shower at K11" and meet there. Shows your current cell, area names and you.
 ## World events are NOT drawn: they are found by exploring and by word of mouth.
 
 const MapGrid = preload("res://src/ui/ui_map_grid.gd")
@@ -33,14 +33,14 @@ func _build() -> void:
 	side.add_child(card)
 	var cv := UiStyle.vbox(4)
 	card.add_child(cv)
-	cv.add_child(UiStyle.label("You are in grid", 18, UiStyle.INK_SOFT, "body"))
+	cv.add_child(UiStyle.label("You are at", 18, UiStyle.INK_SOFT, "body"))
 	_cell_l = UiStyle.label("--", 64, UiStyle.WOOD_DARK, "bold")
 	cv.add_child(_cell_l)
 	_place_l = UiStyle.label("", 19, UiStyle.INK, "head")
 	_place_l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	cv.add_child(_place_l)
-	var tip := UiStyle.label("Found something happening? Tell everyone where: \"Starfall Shower in grid DJ!\"\n\n"
-		+ "Read a cell as column then row: D along the top, J down the side.\n\nType /where in chat to see your cell, or /here to share it.",
+	var tip := UiStyle.label("Found something happening? Tell everyone where: \"Starfall Shower at K11!\"\n\n"
+		+ "Read a cell as column then row: K along the top, 11 down the side.\n\nType /where in chat to see your cell, or /here to share it.",
 		16, UiStyle.INK_SOFT, "text")
 	tip.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	tip.custom_minimum_size = Vector2(280, 0)
@@ -77,7 +77,7 @@ func _update_where() -> void:
 		_home_btn.text = String(hm.channel_label())
 	if _cell_l.text != String(w.cell): _cell_l.text = String(w.cell)
 	var place := String(w.place)
-	if bool(w.home): place += "\n(Home Gate, grid %s)" % w.cell
+	if bool(w.home): place += "\n(Home Gate, %s)" % w.cell
 	if _place_l.text != place: _place_l.text = place
 	_map.home = bool(w.home)
 	_map.queue_redraw()
@@ -122,17 +122,18 @@ class MapView extends Control:
 		var cell_r := Rect2(r.position + Vector2(ci.x, ci.y) * cs, Vector2(cs, cs))
 		draw_rect(cell_r, Color(UiStyle.GOLD, 0.22))
 		draw_rect(cell_r, Color(UiStyle.GOLD, 0.95), false, 2.0)
-		# edge letters (current column / row highlighted)
+		# edge labels: letters across, numbers down (AD r97), current column / row highlighted
 		for i in n:
 			var L := MapGrid.letter(i)
+			var R := MapGrid.row_label(i)
 			var cx := r.position.x + (i + 0.5) * cs
 			var cy := r.position.y + (i + 0.5) * cs
 			var col_c := UiStyle.GOLD_DARK if i == ci.x else UiStyle.INK_SOFT
 			var row_c := UiStyle.GOLD_DARK if i == ci.y else UiStyle.INK_SOFT
 			for yy in [r.position.y - 7.0, r.end.y + 19.0]:
-				draw_string(f, Vector2(cx - 6, yy), L, HORIZONTAL_ALIGNMENT_CENTER, 12, 15, col_c)
-			for xx in [r.position.x - 20.0, r.end.x + 6.0]:
-				draw_string(f, Vector2(xx, cy + 5), L, HORIZONTAL_ALIGNMENT_CENTER, 14, 15, row_c)
+				draw_string(f, Vector2(cx - 9, yy), L, HORIZONTAL_ALIGNMENT_CENTER, 18, 15, col_c)   # 18 px: wide letters (W, M) fit
+			for xx in [r.position.x - 24.0, r.end.x + 3.0]:
+				draw_string(f, Vector2(xx, cy + 5), R, HORIZONTAL_ALIGNMENT_CENTER, 21, 13, row_c)
 		# area names
 		var areas := [[Layout.VILLAGE, "Hearthvale"], [Layout.FOREST.center, "Whisperwood"], [Layout.QUARRY.center, "Copperback Quarry"],
 			[Layout.LAKE.center, "Mirror Lake"], [Layout.MEADOW.center, "Sunpatch Meadow"]]

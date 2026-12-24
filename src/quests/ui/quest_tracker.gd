@@ -161,7 +161,15 @@ func _follow() -> void:
 	var right := vp.x - 22.0
 	var top := 300.0
 	if mm and mm is Control and mm.is_visible_in_tree():
-		var r: Rect2 = mm.get_global_rect()
+		# AD r97: the minimap can be drawn scaled (HUD layout / hover zoom) and puts its area label just under its rect,
+		# so use the transformed rect plus the label, never the unscaled get_global_rect() (it clipped the quest card)
+		var c := mm as Control
+		var r: Rect2 = c.get_global_transform() * Rect2(Vector2.ZERO, c.size)
+		var lbl_h := 0.0
+		for ch in c.get_children():
+			if ch is Label and (ch as Label).visible:
+				var lr: Rect2 = (ch as Label).get_global_transform() * Rect2(Vector2.ZERO, (ch as Label).size)
+				lbl_h = maxf(lbl_h, lr.end.y - r.end.y)
 		right = r.end.x
-		top = r.end.y + 14.0
+		top = r.end.y + maxf(lbl_h, 0.0) + 14.0
 	position = Vector2(right - size.x, top)

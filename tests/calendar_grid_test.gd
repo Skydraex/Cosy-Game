@@ -51,13 +51,15 @@ func _run() -> void:
 	ok(SeasonCalendar.date_label(1798000000.0) != "" and not SeasonCalendar.date_label(1798000000.0).contains("Day"), "date label reads like '%s'" % SeasonCalendar.date_label(1798000000.0))
 	# ------------------------------------------------ grid maths
 	var half := Layout.WORLD_HALF
-	ok(MapGrid.cell_name(Vector3(-half, 0, -half)) == "AA", "north-west corner is AA")
-	var last := MapGrid.letter(MapGrid.CELLS - 1)
-	ok(MapGrid.cell_name(Vector3(half - 0.1, 0, half - 0.1)) == last + last, "south-east corner is %s%s (%d x %d cells)" % [last, last, MapGrid.CELLS, MapGrid.CELLS])
+	ok(MapGrid.cell_name(Vector3(-half, 0, -half)) == "A1", "north-west corner is A1 (letters across, numbers down - AD r97)")
+	var last := MapGrid.letter(MapGrid.CELLS - 1) + str(MapGrid.CELLS)
+	ok(MapGrid.cell_name(Vector3(half - 0.1, 0, half - 0.1)) == last, "south-east corner is %s (%d x %d cells)" % [last, MapGrid.CELLS, MapGrid.CELLS])
 	ok(MapGrid.CELLS <= 26 and MapGrid.cell_m() <= 35.0, "at most 26 x 26 cells, a short walk across (%.0f m)" % MapGrid.cell_m())
-	var cc := MapGrid.cell_center("dj")
-	ok(cc != Vector3.INF and MapGrid.cell_name(cc) == "DJ", "cell_center('dj') round-trips to DJ")
-	ok(MapGrid.cell_center("Z9") == Vector3.INF, "nonsense cell names are rejected")
+	var cc := MapGrid.cell_center("k11")
+	ok(cc != Vector3.INF and MapGrid.cell_name(cc) == "K11", "cell_center('k11') round-trips to K11")
+	ok(MapGrid.cell_center("KK") == Vector3.INF and MapGrid.cell_center("K0") == Vector3.INF and MapGrid.cell_center("K27") == Vector3.INF, "two-letter / out-of-range names are rejected")
+	var re := RegEx.create_from_string("^[A-Z][0-9]{1,2}$")
+	ok(re.search(MapGrid.cell_name(Vector3(37, 0, -112))) != null, "cell names read like K11 (%s)" % MapGrid.cell_name(Vector3(37, 0, -112)))
 
 	# ------------------------------------------------ real world
 	var main: Node = load("res://scenes/main.tscn").instantiate()
@@ -168,7 +170,7 @@ func _run() -> void:
 	chat._send("/where")
 	await wait(0.2)
 	var log_txt := _texts(chat)
-	ok(log_txt.any(func(s): return String(s).contains("grid " + cell)), "/where prints 'grid %s'" % cell)
+	ok(log_txt.any(func(s): return String(s).contains("You are at " + cell)), "/where prints 'You are at %s'" % cell)
 	_finish()
 
 func _finish() -> void:
