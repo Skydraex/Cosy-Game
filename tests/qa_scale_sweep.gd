@@ -12,7 +12,7 @@ const BANDS := {
 	"tree_node": [6.0, 24.0, "h", "content", "choppable trees (owner P64: trees are fine)"],
 	"forage_node": [0.12, 1.1, "h", "content", "berries, fibergrass, wildflowers, herbs, mushrooms"],
 	"other_node": [0.1, 2.5, "h", "content", ""],
-	"bug": [0.02, 0.13, "long", "content", "P64: real-insect scale"],
+	"bug": [0.03, 0.2, "long", "content", "P64 + AD r83: storybook 1.5x real-insect scale (node_scale.gd BUG_SIZE x BUG_STORYBOOK)"],
 	"pet": [0.3, 0.7, "h", "systems", "P59: corgi/shiba 0.35-0.45 m at the shoulder"],
 	"npc_adult": [1.45, 2.05, "h", "systems", ""],
 	"npc_child": [0.95, 1.45, "h", "systems", ""],

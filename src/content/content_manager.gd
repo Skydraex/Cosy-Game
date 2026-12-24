@@ -7,6 +7,7 @@ const _CPi = preload("res://src/content/content_pity.gd")
 const _CRL = preload("res://src/content/rare_look.gd")
 const _CRS = preload("res://src/content/rare_spot.gd")
 const _CT = preload("res://src/content/content_tonics.gd")
+const _SC = preload("res://src/gameplay/spawn_check.gd")
 ## Content Systems (SPEC v19 + v21). Node "Content" (group "content_manager"), created by Gameplay's
 ## resource_manager (one-line hook) so it exists on every peer at the same path.
 ##  - Rare nodes: one family per gathering skill, host-authoritative slots in GameState.world.rare_nodes,
@@ -220,6 +221,8 @@ func _offset_spot(a: Vector3, kind: String, rng: RandomNumberGenerator) -> Vecto
 			continue
 		if _near_gatherable(x, z, float(T.node_clearance)):
 			continue
+		if not _SC.clear_at(get_viewport().get_world_3d() if is_inside_tree() else null, Vector3(x, y, z), 0.6, 1.2):
+			continue          # QA S2: never inside or under a wall / prop collider
 		return Vector3(x, y, z)
 	return Vector3.INF
 

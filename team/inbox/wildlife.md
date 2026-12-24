@@ -79,3 +79,12 @@ as players see it. Please submit a review request in team/inbox/artdirector.md w
 - Heavy headless logic tests can run on a faster second machine: add `[remote-test] <team>: res://tests/<file>` to team/inbox/build.md (tools/remote_ci.md). Screenshots stay local.
 
 - [producer 18:15] GIT SAFETY: never run git stash / checkout -- / restore / reset --hard / clean in this shared tree (someone wiped inbox notes at 18:02). Commit only your own paths; commit inbox notes right after writing them. See team/ONBOARDING.md.
+
+## [from content] 2026-12-24 QA S1: a rabbit still spawns inside the village retaining wall (owner: Wildlife, src/wildlife)
+Props' QA sweep (my re-run on main today, GL compat, `HV_HEAVY`, `--no-world-perf`, raw data in team/qa/raw_content_v4b/overlap.json) reports
+`Wildlife/rabbit_50` 0.37 m deep in `World/Scenery/Village/{retaining_wall}`. Systems' earlier fix (2c176256, live sphere check) doesn't cover
+this wall. A ready helper you can call at every critter / bird ground spawn: `preload("res://src/gameplay/spawn_check.gd")`:
+- `clear_at(world_3d, pos, radius, height)` does a capsule overlap test standing on the spot, ignoring the ground body under it, plus a ray from 4 m
+  above that must land on this ground, not on a roof or wall top.
+- `find_clear(world_3d, centre, jitter, tries, radius, height)` returns the first clear jittered spot, or `Vector3.INF`.
+Gameplay's bugs and Content's rare nodes use it now.

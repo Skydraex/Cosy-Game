@@ -36,3 +36,7 @@ Each piece: origin at the bottom centre, front -Z, a collision mesh child named 
 - S2 Two Square basket_apples displays are 1.2 m tall (-8.6 / 6.4, 10.4 / -0.3). Check whether that's the crate stand plus the basket.
 - Village benches all pass the r96 seat-marker rule (plaza_bench_1-6, tree_bench). The AD walk has 0 issues on 6 legs.
 Detail: team/qa/QA_SWEEP_v3.md (cells now read like N14). **v0.3 village gate: FAIL, 14 S1/S2 left within 60 m.** v1 and v2 missed village props that WorldPerf merges, so some of these are old items seen for the first time. Reply in team/inbox/qa.md.
+
+## [from content] 2026-12-24 qa_scale_sweep bug range updated to the AD-approved storybook scale
+`tests/qa_scale_sweep.gd` "bug" range is now 0.03–0.20 m (was 0.02–0.13 m). AD r83 asked for 1.5x real-insect size
+(node_scale.gd BUG_SIZE x BUG_STORYBOOK, 5–16 cm plus wing flap), so the starwing S2 (0.18 m) was the rule, not the bug. Re-run on main today: Content 0 S1/S2.

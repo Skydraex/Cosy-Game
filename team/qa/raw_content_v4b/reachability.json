@@ -1,0 +1,234 @@
+{
+  "findings": [
+    {
+      "cell": "I23",
+      "detail": "node_forage sits on or beside climbable rock and can't be walked to (closest walkable floor 13.0 m away): fine once climbing ships; give it a walk-up if it's meant for everyone",
+      "kind": "climb_only",
+      "owner": "content",
+      "path": "Resources/Nodes/flower_25",
+      "sev": "S3",
+      "value": 12.981,
+      "x": -145.89,
+      "y": 7.46,
+      "z": 298.63
+    },
+    {
+      "cell": "K9",
+      "detail": "marker can't be reached on foot from the plaza (closest reachable floor 3.4 m away, floor y 0.60 vs target y 0.60; 2580 cells searched)",
+      "kind": "unreachable",
+      "owner": "world",
+      "path": "marker:forest_cabin_inside",
+      "sev": "S3",
+      "value": 3.354,
+      "x": -81.5,
+      "y": 0.6,
+      "z": -135.9
+    },
+    {
+      "cell": "O3",
+      "detail": "marker sits on or beside climbable rock and can't be walked to (closest walkable floor 3.9 m away): fine once climbing ships; give it a walk-up if it's meant for everyone",
+      "kind": "climb_only",
+      "owner": "world",
+      "path": "marker:perch_folly",
+      "sev": "S3",
+      "value": 3.905,
+      "x": 39.08,
+      "y": 18.2,
+      "z": -314.56
+    },
+    {
+      "cell": "V9",
+      "detail": "marker can't be reached on foot from the plaza (closest reachable floor inf m away, ; 176 cells searched)",
+      "kind": "unreachable",
+      "owner": "world",
+      "path": "marker:poi_watchtower",
+      "sev": "S3",
+      "value": -1.0,
+      "x": 265.0,
+      "y": 9.54,
+      "z": -125.0
+    },
+    {
+      "cell": "M6",
+      "detail": "marker can't be reached on foot from the plaza (closest reachable floor 3.4 m away, floor y 0.00 vs target y 0.07; 2591 cells searched)",
+      "kind": "unreachable",
+      "owner": "world",
+      "path": "marker:poi_old_mill",
+      "sev": "S3",
+      "value": 3.354,
+      "x": -2.71,
+      "y": 0.07,
+      "z": -245.35
+    },
+    {
+      "cell": "M13",
+      "detail": "orrin's route observatory_deck -> home_orrin drops 8.50 m in one step: the route runs over a solid object or off a ledge (prop, wall top, deck or bank edge)",
+      "kind": "npc_route_ledge",
+      "owner": "systems",
+      "path": "NPCs/orrin schedule: observatory_deck -> home_orrin",
+      "sev": "S2",
+      "value": 8.5,
+      "x": -4.04,
+      "y": 0.0,
+      "z": -24.79
+    }
+  ],
+  "stats": {
+    "climb_only": 2,
+    "fine_ok": 9,
+    "key_markers": {
+      "cave_inside": [
+        -319.1,
+        -0.4,
+        218.7
+      ],
+      "forest_cabin_door": [
+        -85.9,
+        0.6,
+        -133.4
+      ],
+      "forest_cabin_inside": [
+        -81.5,
+        0.6,
+        -135.9
+      ],
+      "lake_cottage_door": [
+        -198.1,
+        0.2,
+        175.4
+      ],
+      "observatory": [
+        -5.0,
+        8.6,
+        -27.0
+      ],
+      "observatory_deck": [
+        -5.0,
+        8.6,
+        -27.0
+      ],
+      "observatory_lookout": [
+        -5.0,
+        8.6,
+        -27.0
+      ],
+      "observatory_stair_foot": [
+        -3.6,
+        0.0,
+        -26.1
+      ],
+      "observatory_stair_landing": [
+        5.6,
+        4.3,
+        -27.0
+      ],
+      "observatory_stair_top": [
+        -3.3,
+        8.5,
+        -28.0
+      ],
+      "perch_bluff_bench": [
+        -343.0,
+        18.0,
+        40.0
+      ],
+      "perch_crags_perch": [
+        230.0,
+        7.6,
+        -285.0
+      ],
+      "perch_escarpment_lookout": [
+        350.0,
+        36.0,
+        60.0
+      ],
+      "perch_falls_top": [
+        -301.1,
+        15.4,
+        228.2
+      ],
+      "perch_folly": [
+        39.1,
+        18.2,
+        -314.6
+      ],
+      "perch_observatory": [
+        -5.0,
+        8.6,
+        -27.0
+      ],
+      "pier_bench": [
+        -203.9,
+        0.3,
+        181.9
+      ],
+      "pier_end": [
+        -206.1,
+        0.3,
+        185.5
+      ],
+      "pier_landing": [
+        -207.8,
+        -0.8,
+        174.3
+      ],
+      "pier_mid": [
+        -204.1,
+        0.3,
+        182.7
+      ],
+      "pier_start": [
+        -203.7,
+        0.3,
+        177.3
+      ],
+      "poi_crags_perch": [
+        230.0,
+        7.6,
+        -285.0
+      ],
+      "poi_escarpment_lookout": [
+        350.0,
+        36.0,
+        60.0
+      ],
+      "poi_observatory": [
+        -5.0,
+        0.0,
+        -27.0
+      ],
+      "river_bridge": [
+        1.9,
+        1.1,
+        278.8
+      ],
+      "secret_waterfall_cave": [
+        -317.1,
+        -0.4,
+        218.7
+      ],
+      "waterfall": [
+        -295.3,
+        -0.8,
+        225.3
+      ],
+      "waterfall_pool": [
+        -295.7,
+        -0.7,
+        225.2
+      ]
+    },
+    "ms": 2760,
+    "nav_ok": 159,
+    "npc_route_bad": 1,
+    "npc_route_segments": 152,
+    "skipped_water": 0,
+    "swimming_enabled": true,
+    "targets": 443,
+    "terrain_cells_reachable": 39241,
+    "terrain_cells_total": 39601,
+    "terrain_ok": 270,
+    "unreachable": 3
+  },
+  "sweep": "reachability"
+}

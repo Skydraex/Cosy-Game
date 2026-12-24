@@ -1,0 +1,180 @@
+{
+  "findings": [
+    {
+      "cell": "M13",
+      "detail": "SackPile9 pokes 0.32 m into DecorPlant20 (17 sample vertices deeper than 10 cm)",
+      "kind": "prop_overlap",
+      "owner": "interiors",
+      "path": "World/Scenery/Village/Interior_store/Fixtures/SackPile9  x  World/Scenery/Village/Interior_store/Fixtures/DecorPlant20",
+      "sev": "S1",
+      "value": 0.319,
+      "x": -16.48,
+      "y": 0.52,
+      "z": -6.67
+    },
+    {
+      "cell": "N15",
+      "detail": "rabbit_45 pokes 0.14 m into rabbit_46 (36 sample vertices deeper than 10 cm)",
+      "kind": "prop_overlap",
+      "owner": "world",
+      "path": "Wildlife/rabbit_45  x  Wildlife/rabbit_46",
+      "sev": "S3",
+      "value": 0.144,
+      "x": 1.06,
+      "y": 0.12,
+      "z": 37.86
+    },
+    {
+      "cell": "O14",
+      "detail": "@MeshInstance3D@1578 {box} pokes 0.10 m into @MeshInstance3D@1579 {box} (6 sample vertices deeper than 10 cm)",
+      "kind": "prop_overlap",
+      "owner": "props",
+      "path": "World/Scenery/Village/@MeshInstance3D@1578 {box}  x  World/Scenery/Village/@MeshInstance3D@1579 {box}",
+      "sev": "S3",
+      "value": 0.104,
+      "x": 39.46,
+      "y": 0.94,
+      "z": 13.75
+    },
+    {
+      "cell": "N13",
+      "detail": "@MeshInstance3D@1613 {box} pokes 0.13 m into @MeshInstance3D@1614 {box} (6 sample vertices deeper than 10 cm)",
+      "kind": "prop_overlap",
+      "owner": "props",
+      "path": "World/Scenery/Village/@MeshInstance3D@1613 {box}  x  World/Scenery/Village/@MeshInstance3D@1614 {box}",
+      "sev": "S3",
+      "value": 0.133,
+      "x": 26.67,
+      "y": 0.41,
+      "z": -26.91
+    },
+    {
+      "cell": "N13",
+      "detail": "@MeshInstance3D@1627 {box} pokes 0.14 m into @MeshInstance3D@1628 {box} (6 sample vertices deeper than 10 cm)",
+      "kind": "prop_overlap",
+      "owner": "props",
+      "path": "World/Scenery/Village/@MeshInstance3D@1627 {box}  x  World/Scenery/Village/@MeshInstance3D@1628 {box}",
+      "sev": "S3",
+      "value": 0.135,
+      "x": 30.52,
+      "y": 1.58,
+      "z": -30.63
+    },
+    {
+      "cell": "N12",
+      "detail": "rabbit_50 pokes 0.37 m into @Node3D@1636 {retaining_wall} (1620 sample vertices deeper than 10 cm)",
+      "kind": "prop_overlap",
+      "owner": "props",
+      "path": "World/Scenery/Village/@Node3D@1636 {retaining_wall}  x  Wildlife/rabbit_50",
+      "sev": "S1",
+      "value": 0.374,
+      "x": 20.29,
+      "y": 1.79,
+      "z": -37.0
+    },
+    {
+      "cell": "M13",
+      "detail": "SackPile9 (prop) sits more than 10 cm inside collider World/Scenery/Village/Interior_store/Fixtures/DecorPlant20/@StaticBody3D@380/@CollisionShape3D@379",
+      "kind": "prop_in_collider",
+      "owner": "interiors",
+      "path": "World/Scenery/Village/Interior_store/Fixtures/SackPile9  x  World/Scenery/Village/Interior_store/Fixtures/DecorPlant20/@StaticBody3D@380/@CollisionShape3D@379",
+      "sev": "S3",
+      "value": 0.0,
+      "x": -16.16,
+      "y": 0.56,
+      "z": -7.62
+    },
+    {
+      "cell": "M13",
+      "detail": "DecorPlant20 (prop) sits more than 10 cm inside collider World/Scenery/Village/Interior_store/Fixtures/SackPile9/@StaticBody3D@360/@CollisionShape3D@359",
+      "kind": "prop_in_collider",
+      "owner": "interiors",
+      "path": "World/Scenery/Village/Interior_store/Fixtures/DecorPlant20  x  World/Scenery/Village/Interior_store/Fixtures/SackPile9/@StaticBody3D@360/@CollisionShape3D@359",
+      "sev": "S3",
+      "value": 0.0,
+      "x": -16.41,
+      "y": 0.68,
+      "z": -6.54
+    },
+    {
+      "cell": "N15",
+      "detail": "Forge1 (prop) sits more than 10 cm inside collider World/Scenery/Village/Interior_smithy/Fixtures/Bellows2/@StaticBody3D@1136/@CollisionShape3D@1135",
+      "kind": "prop_in_collider",
+      "owner": "interiors",
+      "path": "World/Scenery/Village/Interior_smithy/Fixtures/Forge1  x  World/Scenery/Village/Interior_smithy/Fixtures/Bellows2/@StaticBody3D@1136/@CollisionShape3D@1135",
+      "sev": "S3",
+      "value": 0.0,
+      "x": 5.98,
+      "y": 2.4,
+      "z": 33.56
+    },
+    {
+      "cell": "G19",
+      "detail": "@Node3D@1771 {reeds} (prop) sits more than 10 cm inside collider World/Scenery/Village/fishing_hut/@StaticBody3D@1714/@CollisionShape3D@1735",
+      "kind": "prop_in_collider",
+      "owner": "props",
+      "path": "World/Scenery/Village/@Node3D@1771 {reeds}  x  World/Scenery/Village/fishing_hut/@StaticBody3D@1714/@CollisionShape3D@1735",
+      "sev": "S3",
+      "value": 0.0,
+      "x": -205.86,
+      "y": -0.68,
+      "z": 176.95
+    },
+    {
+      "cell": "G19",
+      "detail": "@Node3D@1777 {reeds} (prop) sits more than 10 cm inside collider World/Scenery/Village/fishing_hut/@StaticBody3D@1714/@CollisionShape3D@1735",
+      "kind": "prop_in_collider",
+      "owner": "props",
+      "path": "World/Scenery/Village/@Node3D@1777 {reeds}  x  World/Scenery/Village/fishing_hut/@StaticBody3D@1714/@CollisionShape3D@1735",
+      "sev": "S3",
+      "value": 0.0,
+      "x": -205.29,
+      "y": -0.78,
+      "z": 177.58
+    },
+    {
+      "cell": "M6",
+      "detail": "@Node3D@5715 {log_pile} (prop) sits more than 10 cm inside collider World/Scenery/cottage_stone/@StaticBody3D@5703/@CollisionShape3D@5702",
+      "kind": "prop_in_collider",
+      "owner": "props",
+      "path": "World/Scenery/Village/@Node3D@5715 {log_pile}  x  World/Scenery/cottage_stone/@StaticBody3D@5703/@CollisionShape3D@5702",
+      "sev": "S3",
+      "value": 0.0,
+      "x": -5.48,
+      "y": 1.14,
+      "z": -242.04
+    },
+    {
+      "cell": "N6",
+      "detail": "@Node3D@5717 {sack_pile} (prop) sits more than 10 cm inside collider World/Scenery/cottage_stone/@StaticBody3D@5703/@CollisionShape3D@5702",
+      "kind": "prop_in_collider",
+      "owner": "props",
+      "path": "World/Scenery/Village/@Node3D@5717 {sack_pile}  x  World/Scenery/cottage_stone/@StaticBody3D@5703/@CollisionShape3D@5702",
+      "sev": "S3",
+      "value": 0.0,
+      "x": 1.32,
+      "y": 0.48,
+      "z": -247.59
+    },
+    {
+      "cell": "H13",
+      "detail": "tree_birch_36 (node_tree) sits more than 10 cm inside collider Resources/Nodes/rare_woodcutting_2/Body/@CollisionShape3D@10436",
+      "kind": "prop_in_collider",
+      "owner": "content",
+      "path": "Resources/Nodes/tree_birch_36  x  Resources/Nodes/rare_woodcutting_2/Body/@CollisionShape3D@10436",
+      "sev": "S3",
+      "value": 0.0,
+      "x": -160.7,
+      "y": 6.91,
+      "z": -20.25
+    }
+  ],
+  "stats": {
+    "ms": 443,
+    "prop_overlaps": 6,
+    "prop_pairs_tested": 360,
+    "props": 967,
+    "wall_hits": 8
+  },
+  "sweep": "overlap"
+}

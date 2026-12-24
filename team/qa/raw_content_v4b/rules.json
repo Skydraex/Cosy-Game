@@ -1,0 +1,145 @@
+{
+  "findings": [
+    {
+      "cell": "D20",
+      "detail": "4 steep (> 52 deg) dry cells in this 16 m cell are not climbable (within 7 m of the waterfall): you can neither walk nor climb them; SPEC v36.1 lists steep slopes, gorges and rock tiers as climbable landscape",
+      "kind": "steep_not_climbable",
+      "owner": "world",
+      "path": "terrain:slope",
+      "sev": "S2",
+      "value": 0.0,
+      "x": -300.0,
+      "y": 8.67,
+      "z": 216.0
+    },
+    {
+      "cell": "D21",
+      "detail": "13 steep (> 52 deg) dry cells in this 16 m cell are not climbable (within 7 m of the waterfall): you can neither walk nor climb them; SPEC v36.1 lists steep slopes, gorges and rock tiers as climbable landscape",
+      "kind": "steep_not_climbable",
+      "owner": "world",
+      "path": "terrain:slope",
+      "sev": "S2",
+      "value": 0.0,
+      "x": -300.0,
+      "y": 4.58,
+      "z": 224.0
+    },
+    {
+      "cell": "N14",
+      "detail": "tree_bench_b (seat RingBench): the marker is inside the seat's footprint (the sit starts standing in the seat)",
+      "kind": "seat_marker",
+      "owner": "props",
+      "path": "marker:tree_bench_b",
+      "sev": "S2",
+      "value": 0.0,
+      "x": 9.57,
+      "y": 0.0,
+      "z": 5.13
+    },
+    {
+      "cell": "G19",
+      "detail": "pier_bench (seat bench): marker - facing x 0.40 (where the hips land) misses the seat; marker is -0.00 m in front of the bench origin (want ~0.42)",
+      "kind": "seat_marker",
+      "owner": "props",
+      "path": "marker:pier_bench",
+      "sev": "S3",
+      "value": 0.0,
+      "x": -203.88,
+      "y": 0.27,
+      "z": 181.86
+    },
+    {
+      "cell": "C15",
+      "detail": "poi_bluff_bench (seat @Node3D@5696): the marker is inside the seat's footprint (the sit starts standing in the seat); marker - facing x 0.40 (where the hips land) misses the seat; marker is -0.42 m in front of the bench origin (want ~0.42)",
+      "kind": "seat_marker",
+      "owner": "props",
+      "path": "marker:poi_bluff_bench",
+      "sev": "S3",
+      "value": 0.0,
+      "x": -343.0,
+      "y": 17.99,
+      "z": 40.0
+    },
+    {
+      "cell": "C15",
+      "detail": "perch_bluff_bench (seat @Node3D@5696): the marker is inside the seat's footprint (the sit starts standing in the seat); marker - facing x 0.40 (where the hips land) misses the seat; marker is -0.42 m in front of the bench origin (want ~0.42)",
+      "kind": "seat_marker",
+      "owner": "props",
+      "path": "marker:perch_bluff_bench",
+      "sev": "S3",
+      "value": 0.0,
+      "x": -343.0,
+      "y": 17.99,
+      "z": 40.0
+    },
+    {
+      "cell": "N14",
+      "detail": "AD village walk, leg great hearth -> bakery door: the player capsule doesn't fit (prop or wall in the way)",
+      "kind": "walk_path_blocked",
+      "owner": "props",
+      "path": "walk:great hearth -> bakery door",
+      "sev": "S2",
+      "value": 0.0,
+      "x": 8.95,
+      "y": 0.0,
+      "z": 6.21
+    },
+    {
+      "cell": "N14",
+      "detail": "AD village walk, leg tree bench -> east road: the player capsule doesn't fit (prop or wall in the way)",
+      "kind": "walk_path_blocked",
+      "owner": "props",
+      "path": "walk:tree bench -> east road",
+      "sev": "S2",
+      "value": 0.0,
+      "x": 11.43,
+      "y": 0.0,
+      "z": 5.43
+    }
+  ],
+  "stats": {
+    "cliff_kit_not_climbable_pieces": [
+      "cliff_cap",
+      "cliff_ledge",
+      "cliff_scree",
+      "cliff_foot"
+    ],
+    "climb_cells_checked": 4974,
+    "climb_kit_flag_conflicts": 0,
+    "climb_on_object_cells": 79,
+    "climb_on_object_families": {
+      "ignored_features": 25,
+      "ignored_tree/rock collider (World scatter)": 51
+    },
+    "climb_on_water": 0,
+    "home_arch_at": [
+      -48.9,
+      7.8
+    ],
+    "home_gate_at": [
+      -55.4,
+      0.0,
+      1.8
+    ],
+    "home_gate_prompt_at_gate": "Go home",
+    "home_gate_prompt_on_road_samples": 0,
+    "home_gate_road_dist": 6.1,
+    "ms": 1053,
+    "prompt_calibration_notice_board": "Read the Notice Board",
+    "seat_markers_checked": 13,
+    "steep_not_climbable_cells": 25,
+    "walk_path_issues": 2,
+    "walk_path_legs": 7,
+    "walk_stops": [
+      "south arrival -7.9/58.3",
+      "fountain 0.0/8.0",
+      "great hearth -4.2/-8.0",
+      "bakery door 9.4/12.1",
+      "notice board 3.9/12.8",
+      "well -9.1/5.5",
+      "tree bench 8.7/6.2",
+      "east road 32.5/7.6"
+    ]
+  },
+  "sweep": "rules"
+}

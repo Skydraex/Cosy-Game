@@ -5,6 +5,7 @@ extends Node3D
 ## Day: butterflies / ladybugs (meadow), beetles / ladybugs (forest), dragonflies (near water).
 ## Night: fireflies and moths everywhere.
 
+const SpawnCheck := preload("res://src/gameplay/spawn_check.gd")
 const NEAR := 60.0
 const FAR := 80.0
 const COOLDOWN_MIN := 150      # in-game minutes before a point repopulates after a catch
@@ -131,7 +132,12 @@ func _spawn(i: int, night: bool) -> void:
 		b.spawner = self
 		b.point_index = i
 		var p: Vector3 = points[i]
-		b.home = p + Vector3(randf_range(-1.5, 1.5), 0, randf_range(-1.5, 1.5))
+		# QA S2: never inside or under a wall/prop collider (crawlers sit on the ground; fliers hover from it)
+		var home := SpawnCheck.find_clear(get_world_3d(), p, 1.5, 6, 0.12, 0.3)
+		if home == Vector3.INF:
+			b.free()
+			continue
+		b.home = home
 		add_child(b)
 		list.append(b)
 	_bugs[i] = list
