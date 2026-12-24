@@ -16,7 +16,7 @@ PEACE = (0.82, 0.0, 0.0, 0.95, 0.95, 0.6)
 HEART = (0.32, 0.55, 0.62, 0.66, 0.7, 0.0)
 CLASP = (0.45, 0.6, 0.65, 0.7, 0.75, 0.0)
 OPEN = (0.05, 0.0, 0.03, 0.05, 0.08, 0.7)
-HEART_SHAPE = phalanges((48.2, 16.2, 1.4), (6.0, 36.0, 26.7), (6.0, 36.0, 26.7), (6.0, 36.0, 26.7), (6.0, 36.0, 26.7), 0.0, 58.2)
+HEART_SHAPE = phalanges((24.3, 21.1, 9.3), (48.9, 58.5, 37.3), (48.9, 58.5, 37.3), (48.9, 58.5, 37.3), (48.9, 58.5, 37.3), -0.30, -115.2)
 
 
 def make(c):
@@ -88,19 +88,20 @@ def make(c):
     # heart-shaped gap in the middle, palms toward her, the heart facing the viewer. Hand frames fitted on the rig by
     # /tmp-free search (tools/emotes/emote_contacts.py --heart_at): index tips 0.7 cm, thumb tips 0.0 cm, gap 10 cm.
     def heart_hands(up, fwd, dx=0.0, eu=0.3):
-        return {"hand_r": Hand(W(0.0497 + dx, fwd, up), D(-0.912, 0.370, 1.0), D(1.245, 0.322, -0.375), world=True),
-                "hand_l": Hand(W(-0.0497 + dx, fwd, up), D(0.912, 0.370, 1.0), D(-1.245, 0.322, -0.375), world=True),
+        return {"hand_r": Hand(W(0.0282 + dx, fwd, up), D(-0.247, 0.102, 1.000), D(1.084, -0.717, 0.039), world=True),
+                "hand_l": Hand(W(-0.0282 + dx, fwd, up), D(0.247, 0.102, 1.000), D(-1.084, -0.717, 0.039), world=True),
                 "elbow_r": P(1.0, -0.2, eu), "elbow_l": P(-1.0, -0.2, eu), "fingers_r": HEART_SHAPE, "fingers_l": HEART_SHAPE}
-    FACE_UP, FACE_DX = 0.86, 0.02             # P86: heart held up in front of the chin, facing the viewer (fraction of head height / m)
+    FACE_UP, FACE_DX = 0.80, 0.0              # r96: centred in front of the upper chest, squared to the camera
     gather = lean(N, hips_loc=P(-0.02, 0.0, -0.045), chest=R(fwd=8), head=R(fwd=10, side=-4),
                   hand_r=Hand(P(0.16, 0.24, 0.96), D(-0.4, 0.3, 0.8), D(0.3, 1, 0)), hand_l=Hand(P(-0.10, 0.24, 0.96), D(0.4, 0.3, 0.8), D(-0.3, 1, 0)),
                   fingers_r="cup", fingers_l="cup")
-    def frame(k=1.0, bob=0.0, up=None, fwd=0.32):
-        return lean(N, heart_hands((up or FACE_UP) + bob, fwd, FACE_DX * k), hips_loc=P(-0.07 * k, 0.0, -0.025), hips=R(side=8 * k, turn=-4 * k),
-                    spine=R(side=-4 * k), chest=R(fwd=-2, side=-6 * k, turn=8 * k), head=R(fwd=4, side=16 * k, turn=-6 * k))
+    def frame(k=1.0, bob=0.0, up=None, fwd=0.45):
+        # hip shift and a head tilt for personality, but the chest stays square so the heart faces the viewer
+        return lean(N, heart_hands((up or FACE_UP) + bob, fwd, 0.0), hips_loc=P(-0.05 * k, 0.0, -0.025), hips=R(side=6 * k, turn=0),
+                    spine=R(side=-3 * k), chest=R(fwd=-1, side=-3 * k, turn=0), head=R(fwd=3, side=12 * k, turn=0))
     heelpop = {"foot_l": Foot(P(0, 0, 0.035), R(fwd=-20)), "foot_r": Foot(P(0, 0, 0.035), R(fwd=-20))}
     # raised: the same heart lifted to forehead height and pushed out toward the viewer (reads at 7 m)
-    over = lean(N, heart_hands(1.0, 0.33, 0.0, 0.5), heelpop, hips_loc=P(0.0, 0.0, 0.02), chest=R(fwd=-6), head=R(fwd=-2, side=-8))
+    over = lean(N, heart_hands(0.95, 0.42, 0.0, 0.3), heelpop, hips_loc=P(0.0, 0.0, 0.02), chest=R(fwd=-6), head=R(fwd=-2, side=-8))
     clip("emote_heart", 3.4, [
         # anime-style: quick gather, SNAP into the heart with a heel-pop, a strong held pose (moving hold, wink, ^^ eyes),
         # a quick dip, snap the heart up and out, hold, fast settle
@@ -121,7 +122,7 @@ def make(c):
     # masculine: playful, not coy - the same finger heart (P86) pushed out at forehead height from a broad stance, grin
     def heart_m(k=0.0, bounce=0.0, up=0.79):
         # AD r94: chest height, pushed out, elbows low, so the forearms never cross the face
-        return lean(N, wide, heart_hands(up, 0.40, 0.0, -0.3), hips_loc=P(0.02 * k, 0.0, -0.035 + bounce), hips=R(side=-3 * k),
+        return lean(N, wide, heart_hands(up, 0.45, 0.0, -0.3), hips_loc=P(0.02 * k, 0.0, -0.035 + bounce), hips=R(side=-3 * k),
                     chest=R(fwd=-3, side=3 * k), head=R(fwd=0, side=-5 * k))
     clip("emote_heart_m", 3.2, [
         Key(0.0, N, stop=True), Key(0.24, lean(dip, wide, hips_loc=P(0.0, 0.0, -0.07)), "inout", stop=True),
