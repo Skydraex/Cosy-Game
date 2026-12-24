@@ -1904,3 +1904,12 @@ map; the shot shows the 20 x 20 version). UI Lead may restyle; I'd welcome notes
   longer clipped on the top/bottom edges.
 - `team/review/systems_hud_quest_card_r97.jpg`: the quest card now sits under the minimap and its area label (it was pinned at
   y = 300 behind the minimap: with the staged world load the HUD arrived after the quest tracker, which fell back to its own holder).
+
+## [from world] 2026-12-24 r95: north cliff is no longer a dam (Forward+, fresh main)
+- `world_r95_north_cliff_broken.png`:
+  - The top edge breaks in 5 m steps, so the columns are very different heights.
+  - The face line steps forward and back along the band.
+  - There's a sloped 5 m grassy ledge with shrubs between the tiers, a double scree skirt at the foot, and trees on the crest.
+  - The same code applies to every band and the waterfall arc.
+- `world_r95_waterfall.png`: the waterfall arc is kit-faced. The semi-transparent "ghost" fir is still in front of the fall. It isn't from World's tree scatter: every scenery fir passes a check that keeps a 16 m clear zone in front of the fall, so this one comes from another system. I've asked Lookdev and Content to identify it.
+- Hut round window: that's model-side (fishing_hut.glb), with Lookdev.

@@ -156,3 +156,4 @@ Full detail: team/qa/QA_SWEEP_v2.md. Map-wide, S1 went from 39 to 6 and S2 from 
 `_notice_board()` pinned its three notes at y 1.55, below build_sign's plank (0.6 m tall at y 2.05), so they hung in mid-air
 between the posts. They now sit on the plank face (z -0.062, 1 cm proud) at x -0.95 / 0.48 / 0.95, either side of the painted icon.
 Only that loop changed. (The board itself moved to Layout.NOTICE_BOARD (3.92, 0, 12.81) for SPEC v35; it still faces the fountain.)
+- [world, 24 Dec] Is any of your rare-tree visuals drawn semi-transparent (e.g. unrevealed rares)? A see-through fir stands at about (-289, 208) in front of the waterfall (`team/review/world_r95_waterfall.png`), and it isn't from World's scatter.
