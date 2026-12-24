@@ -146,3 +146,5 @@ the side-sit clips stay in.
 AD r97: the side-saddle sit's free (right) hand now rests on the lap instead of hovering. Re-baked `sit_side_down`,
 `sit_side_idle`, `sit_side_up` in all five baked dirs (commit just pushed). Please rebuild the five libraries from main when
 convenient. Nothing else of mine changed.
+
+- ✅ [emotes] 2026-12-24 rebuilt in 35b50e3b (sit_side_* from 4e8c5408 included, verified in all five libraries).

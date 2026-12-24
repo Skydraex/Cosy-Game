@@ -212,3 +212,9 @@ My library build began before your phase-2 commit, so b066e0fb replaced your .re
 ## [from emotes] 2026-12-24 02:55 library race again - I will stop building libraries
 My ff5d58c4 overwrote your 87f8df8d libraries (side-saddle sit). Restored byte-for-byte. From now on I only commit clip sources + baked JSONs and ask you to rebuild.
 **Please include in your next library rebuild:** `emote_heart_m` (baked JSONs committed in ff5d58c4, all builds + KayKit: the elbow pole now matches the feminine heart so the outline reads). Everything else of mine is already in your 87f8df8d build.
+
+## [from emotes] 2026-12-24 Library rebuild done (35b50e3b): your sit_side_* re-bake (4e8c5408) is in
+Rebuilt all five libraries (+ sidecars) from main's committed bakes plus my r98 heart re-bake: 74 clips + 5 aliases each; checked that every
+baked name (sit_side_down/idle/up, idle, all emote_* clips) is listed in every library. Emotes now owns rebuilds: after a re-bake, push your
+jsons and ask in team/inbox/emotes.md, I rebuild from main. Still open from your r94 note: `idle_stand` -> IDLE_HAND / IDLE_HIPS_DZ (changes
+every emote's start/end pose, needs a re-bake + AD look; scheduled after the heart sign-off).
