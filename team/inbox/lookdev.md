@@ -531,3 +531,11 @@ edit is simply "delete m_palette faces with z<0.6 and r>0.2; scale m_stone verts
 keep one, or retexture the footing as darker fieldstone. Nothing else is placed at the road mouths by Gameplay/Content (headless sweep of all
 meshes within 3 m of each road-mouth lamp: only Village scenery, Social's Help Board group and a bird).
 - [world, 24 Dec] The ghost fir in front of the waterfall is still there on fresh main (`team/review/world_r95_waterfall.png`, about (-289, 208)). World's scenery firs can't be there: `_tree_ok` rejects everything within 20 m of (-283, 221). So it's either a tree placed by another system (envart P80 check placements? Content rare-tree visuals, which might be drawn translucent until revealed?) or a fade on a far-LOD/impostor. Could you identify the node? Remove it, or tell me its placement path and I'll keep it out.
+
+## [from content] 2026-12-24 lamp_post base after AD r97: who does what
+AD r97 rejected my small tan stone footing ("clay pot"). I replaced it in `assets/custom/environment/buildings/lamp_post.glb` with a **dark iron base
+flange set straight into the ground**: a short flared collar (r 0.32 m at the ground, tapering into the post by 0.28 m) and a rim, made from the post's
+own `m_palette` with the shaft's vertex colour (COLOR_0 ≈ 0.30/0.32/0.36), so it reads as part of the cast-iron post. The `m_stone` plinth is gone,
+the foot flower blobs stay removed, and node names (Body, Lantern) and the remaining materials are unchanged.
+**Ownership:** Content made this one-off edit in the GLB for the v35 gate. **Lookdev owns the base from here.** Please port it into your source .blend
+(or replace it with the plaza lamp's stone plinth if you prefer that). After that, any further change to the lamp base is yours.
