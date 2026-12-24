@@ -1585,7 +1585,9 @@ func _lane_banks() -> void:
 			var top_p: Vector2 = (gen.road_at(key, s0 + bl + 0.8)[0] as Vector2) + n * sgn * 3.1
 			decor("urn_planter", Vector3(top_p.x, gen.height_at(top_p.x, top_p.y), top_p.y), 0.0, true)
 		sc.spawns.occupy(mp.x, 0, mp.y, 4.0)
-		var sl: float = lane[4]
+		# QA v3 (S1): the first lamp stood on the bank-top urn (lane[4] is only 0.2 m past it); start 2.2 m further so the
+		# urn (r ~0.45) clears the lamp's 0.64 m iron flange with walking room between
+		var sl: float = float(lane[4]) + 2.2
 		var sgn2 := 1.0
 		while sl < float(lane[5]):
 			var lp: Array = gen.road_at(key, sl)
@@ -1725,7 +1727,7 @@ func _home_gate() -> void:
 		var tp := c + across * 5.4 * sgn - along * 2.2
 		tp.y = gen.height_at(tp.x, tp.z)
 		decor("topiary_cone", tp, 0.0, true, null, 1.35)
-		var rb := c + across * 5.6 * sgn - along * 4.0
+		var rb := c + across * 5.6 * sgn - along * 4.7      # QA v3 (S2): 4.0 put the bed's end inside the 1.35x cone
 		rb.y = gen.height_at(rb.x, rb.z)
 		decor("raised_bed" if sgn > 0.0 else "raised_bed_warm", rb, yaw + PI * 0.5, true)
 		var lp := c + across * 3.6 * sgn - along * 5.6
@@ -1892,7 +1894,7 @@ func _dress_hut(n: Node3D) -> void:
 		["flower_pot", 1.5, 2.7, 0.0, 1.0, false], ["flower_pot_yellow", -1.4, 2.7, 0.0, 1.0, false],
 		["bench", 7.4, 1.6, 0.0, 1.0, true], ["signpost", 4.6, 6.8, 0.6, 1.0, true], ["crate", 2.2, 4.2, 0.3, 0.9, true],
 		["rock_cluster", -6.5, -1.5, 0.4, 1.3, true], ["rock_cluster", 6.4, -5.6, 2.0, 1.1, true], ["rock_small", 9.2, -0.4, 1.0, 1.4, false],
-		["rock_small", -5.2, 0.6, 2.2, 1.6, false], ["bush_flowering", -5.6, 3.6, 0.0, 1.1, false], ["bush_hydrangea", 6.2, 4.2, 0.0, 1.1, false],
+		["rock_small", -5.9, 0.1, 2.2, 1.6, false], ["bush_flowering", -5.6, 3.6, 0.0, 1.1, false], ["bush_hydrangea", 6.2, 4.2, 0.0, 1.1, false],
 		["flowers_wild", -4.2, 5.2, 0.0, 1.2, false], ["flowers_white", 3.4, 5.4, 0.0, 1.1, false], ["flowers_blue", -6.8, 2.2, 0.0, 1.1, false],
 	]
 	for it in items:
@@ -2088,6 +2090,8 @@ func _starfall_ruin() -> void:
 	var arch_a := -PI * 0.5                       # the arch sits on the ring at -Z
 	for i in 9:
 		var a := arch_a + TAU * (i + 0.5) / 9.0    # columns at +-20 deg either side of the arch, never on it
+		if i == 0: a += deg_to_rad(5.0)              # QA v3: the stones beside the arch get ~0.5 m more air (moss + chipped drums)
+		elif i == 8: a -= deg_to_rad(5.0)
 		var p := Vector3(c.x + cos(a) * 6.0, 0, c.z + sin(a) * 6.0)
 		p.y = gen.height_at(p.x, p.z)
 		var h: float = [3.2, 1.4, 2.6, 0.9, 3.4, 2.0, 1.2, 2.9, 1.7][i]
