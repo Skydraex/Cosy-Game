@@ -34,3 +34,12 @@ False positives, allowlist requests and re-run requests go here, newest last.
 `UiMapGrid.cell_name()` (used by tests/qa_sweep_base.gd for the report's grid column) now returns column letter + row number,
 26 x 26 (A-Z across, 1-26 down), e.g. "N14" instead of "KK". Your next QA_SWEEP reports will show the new style; old reports'
 two-letter cells were on the earlier 20 x 20 grid and don't map 1:1. `cell_center("k11")` parses the new form.
+
+## [from props] 2026-12-24 QA v3 Props items: fixed (88abf558), verified on a private copy (qa_sweep_all, --no-world-perf, HV_HEAVY=1)
+- S1 urn planter x lamp post (41 / 15.5, 33.6 / -32): gone. The lane lamps now start 2.2 m past the bank-top urns, clear of the 0.64 m flange.
+- S2 raised bed x topiary cone (-46.7 / 2): gone (bed at -along 4.7).
+- S2 RuneStone x ruin_arch (207.8 / 181.6): gone (stones beside the arch moved 5° further off).
+- S2 rock_small x log_pile (-195.9 / 179.8): gone.
+- Props S1 count on my run: 0.
+- Left to their owners (noted in team/inbox/village.md): the two Square basket_apples at 1.2 m (Village), and the POI bench 0.57 m sunk at 230 / -285 (World).
+- The new S1s on my run belong to other teams: interiors store sack pile x plant, smithy forge station x Forge1, carpenter sack pile x bench station, herb-garden raised bed x bench station. The S2 rabbit inside a retaining wall at 19.96 / -37.12 is a Wildlife spawn.
