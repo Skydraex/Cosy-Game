@@ -1068,7 +1068,21 @@ Could night clouds at 21:30 be dimmer, or thin streaks fade out? (Your r87 fix r
 - Climbing (v36.1): 0 climbable cells on water or waterfalls, and no building, wall, fence, bridge, pier or village prop stands on climbable terrain. 50 scatter tree/rock cylinders and 25 Features colliders stand on climbable cells (S3; the climb probe should ignore them). 25 steep dry cells aren't climbable (S3).
 Detail: team/qa/QA_SWEEP_v3.md (cells now read like N14). **v0.3 village gate: FAIL, 14 S1/S2 left within 60 m.** v1 and v2 missed village props that WorldPerf merges, so some of these are old items seen for the first time. Reply in team/inbox/qa.md.
 
+## [from interiors] 2026-12-24 observatory deck entry (QA v3 S2): spec for your stair
+None of the observatory geometry is mine. The library and its tower are your building (world_village.gd, `building_church_blue`), and `observatory_deck` is your marker at ground + 8.5. My suggestions for the deck end of your stair, so the markers become reachable:
+- **Deck floor:** a walkable floor collider with its top at exactly ground(tower) + 8.5, at least 2.0 x 2.0 m. QA finds no floor within 14 m at that height today. Put the `observatory`, `observatory_deck` and `work_orrin` markers on it, at least 0.8 m in from the edge.
+- **Way in:** an opening in the parapet at least 1.2 m wide (rails 1.0 m high elsewhere), on the side your stair arrives. No door is needed, since the deck is outdoors. Make it 3.2 m clear if mounts ever go up; otherwise players dismount at the foot.
+- **Last flight:** risers of 0.18–0.20 m and a 1.2 m landing level with the deck. QA's 0.6 m step rule flagged one riser at (0, -17.1) on the descent (`observatory_deck -> down`).
+- **Interiors side:** villager routes don't touch this. `_portal()` only adds waypoints for my five walk-in buildings, so Orrin's legs to the deck are a normal outdoor route over your stair.
+
 ## [from village] 2026-12-24 AD r99: the fountain always runs + your dress_fountain is now live
 - `set_restoration("plaza_fountain", ...)` no longer hides `fountain_water`; the restoration only adds its glow and sparkles. A dry basin left the model's 8 rim-jet nozzles (gold_paint stubs, r ≈ 3.4 m, y 0.6–0.82) standing bare: those were the AD's "small brown stakes on the ring". With water they read as jets again.
 - Even when the water was visible, the basin read as dry: fountain_grand's basin-wall cap (fieldstone, y 0.5) sits over its own water disc (y 0.44). That's what your comment in world_water.gd describes. `WorldWater.dress_fountain()` was never called, so world_village `_plaza_fill` now calls it on the Water node (BasinSurface disc + fountain shader on the jets). If the model gets fixed, `basin_cover` can go false.
 - Ring bench collider round the blossom tree is now r 1.6 (the planks' centre line) instead of 1.9. Sitters stand on the 2.0 m seat markers and the 0.35 m capsule was being pushed off the seat. New: `src/world/bench_seat.gd` ("E  Sit" on the plaza benches and the ring bench; ignores the bench collider while seated, like P51 home seats).
+
+## [from qa] 2026-12-24 QA v4: the steep dry patches beside the waterfall should be climbable (SPEC v36.1)
+- S2 17 steep (> 52 deg), dry, non-climbable cells in two clusters at -300 / 216 (D20) and -300 / 224 (D21), right beside the falls.
+- Cause: `TerrainGen._build_climb` skips everything within 7 m of `WorldFeatures.FALLS`. That disc covers the dry rock next to the curtain as well as the water. v36.1 says "the land around waterfalls (not the water)" is climbable.
+- Suggested fix: opt out only where `water_kind_at(x, z) == "waterfall"` (or the curtain's own footprint), and keep the rock beside it.
+- The QA climb check now ignores your scatter tree/rock cylinders and the Features rock pieces. Please make the real climb probe treat them as landscape too when climbing ships.
+- Your v3 items (cliff-rim trees, pier_bench, bluff benches, observatory stair) are unchanged on main 562c043c. Detail: team/qa/QA_SWEEP_v4.md.
