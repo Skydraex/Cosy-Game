@@ -174,19 +174,27 @@ func _portal(a: Vector3, b: Vector3) -> PackedVector3Array:
 	var ba := VillageInteriors.building_at(a, 0.3)
 	var bb := VillageInteriors.building_at(b, 0.3)
 	var out := PackedVector3Array()
-	if ba == bb: return out
+	if ba == bb:
+		# both inside the same building: round the furniture (Systems QA v2); both outside: nothing to add
+		return ba.inside_path(a, b) if ba != null and ba.has_method("inside_path") else out
 	if ba != null and bb == null:
 		var e: Array = ba.entry_points(a)
-		# inside -> threshold -> outside, then a normal route from there is taken by the next repath
-		out.append(e[1]); out.append(e[0]); out.append(b)
+		# inside -> (aisles round the furniture) -> threshold -> outside; a normal route from there is taken by the next repath
+		out.append_array(ba.inside_path(a, e[1]))
+		out.append(e[0]); out.append(b)
 		return out
 	if bb != null and ba == null:
 		var e2: Array = bb.entry_points(b)
-		out.append(e2[0]); out.append(e2[1]); out.append(b)
+		out.append(e2[0])
+		out.append(e2[1])
+		var tail: PackedVector3Array = bb.inside_path(e2[1], b)
+		out.append_array(tail)
 		return out
 	var ea: Array = ba.entry_points(a)
 	var eb: Array = bb.entry_points(b)
-	out.append(ea[1]); out.append(ea[0]); out.append(eb[0]); out.append(eb[1]); out.append(b)
+	out.append_array(ba.inside_path(a, ea[1]))
+	out.append(ea[0]); out.append(eb[0]); out.append(eb[1])
+	out.append_array(bb.inside_path(eb[1], b))
 	return out
 
 func _npcs() -> Node:

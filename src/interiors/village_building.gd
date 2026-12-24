@@ -407,6 +407,126 @@ func entry_points(inside_pos: Vector3) -> Array:
 			best_in = i
 	return [best_out, best_in]
 
+# ------------------------------------------------------------------ walking inside (villager routes, Systems QA v2)
+## A 0.25 m walk grid over the rooms, built once from the building's real static colliders (walls, counters, tables,
+## benches): a cell is free when a villager capsule (r 0.3, from knee to head) fits there. Routes inside go round the
+## furniture instead of across it (tavern seat 3 and 7 to the door crossed table and bench tops).
+const WALK_CELL := 0.25
+var _walk: Dictionary = {}       # {"o": Vector2 local min corner, "w": int, "h": int, "free": PackedByteArray}
+
+func _walk_grid() -> Dictionary:
+	if not _walk.is_empty() or not is_inside_tree(): return _walk
+	var mn := Vector2(INF, INF)
+	var mx := Vector2(-INF, -INF)
+	for r in rooms.values():
+		var h: float = HouseKit.half(r.size)
+		var c: Vector3 = r.position
+		mn = Vector2(minf(mn.x, c.x - h), minf(mn.y, c.z - h))
+		mx = Vector2(maxf(mx.x, c.x + h), maxf(mx.y, c.z + h))
+	if mn.x == INF: return _walk
+	var w := int(ceil((mx.x - mn.x) / WALK_CELL))
+	var hh := int(ceil((mx.y - mn.y) / WALK_CELL))
+	var free := PackedByteArray()
+	free.resize(w * hh)
+	var space := get_world_3d().direct_space_state
+	var cap := CapsuleShape3D.new()
+	cap.radius = 0.3
+	cap.height = 1.3
+	var q := PhysicsShapeQueryParameters3D.new()
+	q.shape = cap
+	q.collide_with_areas = false
+	for j in hh:
+		for i in w:
+			var lp := Vector3(mn.x + (i + 0.5) * WALK_CELL, HouseKit.FLOOR_Y, mn.y + (j + 0.5) * WALK_CELL)
+			var ok := false
+			for r in rooms.values():
+				var h2: float = HouseKit.half(r.size) - 0.02     # walls block through their colliders; doorways between rooms stay open
+				if absf(lp.x - r.position.x) <= h2 and absf(lp.z - r.position.z) <= h2: ok = true
+			if ok:
+				q.transform = Transform3D(Basis(), to_global(lp + Vector3(0, 0.95, 0)))     # capsule 0.3 .. 1.6 m
+				for hit in space.intersect_shape(q, 4):
+					if hit.collider is StaticBody3D: ok = false
+			free[j * w + i] = 1 if ok else 0
+	_walk = {"o": mn, "w": w, "h": hh, "free": free}
+	return _walk
+
+func _cell_of(g: Dictionary, lp: Vector3) -> Vector2i:
+	return Vector2i(clampi(int((lp.x - g.o.x) / WALK_CELL), 0, int(g.w) - 1), clampi(int((lp.z - g.o.y) / WALK_CELL), 0, int(g.h) - 1))
+
+func _cell_pos(g: Dictionary, c: Vector2i) -> Vector3:
+	return Vector3(g.o.x + (c.x + 0.5) * WALK_CELL, HouseKit.FLOOR_Y, g.o.y + (c.y + 0.5) * WALK_CELL)
+
+func _is_free(g: Dictionary, c: Vector2i) -> bool:
+	if c.x < 0 or c.y < 0 or c.x >= int(g.w) or c.y >= int(g.h): return false
+	return (g.free as PackedByteArray)[c.y * int(g.w) + c.x] == 1
+
+func _nearest_free(g: Dictionary, c: Vector2i) -> Vector2i:
+	if _is_free(g, c): return c
+	for rad in range(1, 10):
+		var best := Vector2i(-1, -1)
+		var bd := INF
+		for dy in range(-rad, rad + 1):
+			for dx in range(-rad, rad + 1):
+				if maxi(absi(dx), absi(dy)) != rad: continue
+				var n := c + Vector2i(dx, dy)
+				if _is_free(g, n) and Vector2(dx, dy).length() < bd:
+					bd = Vector2(dx, dy).length()
+					best = n
+		if best.x >= 0: return best
+	return c
+
+func _clear_line(g: Dictionary, a: Vector2i, b: Vector2i) -> bool:
+	var d := Vector2(b - a)
+	var n := int(ceil(d.length() * 2.0)) + 1
+	for k in n + 1:
+		var p := Vector2(a) + d * (float(k) / float(n))
+		if not _is_free(g, Vector2i(roundi(p.x), roundi(p.y))): return false
+	return true
+
+## World waypoints from `from_w` to `to_w`, both inside this building, round the furniture (string-pulled A*). The last
+## point is `to_w`. Empty if there's no grid; a straight line if no path is found.
+func inside_path(from_w: Vector3, to_w: Vector3) -> PackedVector3Array:
+	var out := PackedVector3Array()
+	var g := _walk_grid()
+	if g.is_empty():
+		out.append(to_w)
+		return out
+	var a := _nearest_free(g, _cell_of(g, to_local(from_w)))
+	var b := _nearest_free(g, _cell_of(g, to_local(to_w)))
+	var cells: Array = _astar(g, a, b)
+	if cells.is_empty():
+		out.append(to_w)
+		return out
+	# string-pull: keep only the corners the straight line can't skip
+	var keep: Array = [cells[0]]
+	var i := 0
+	while i < cells.size() - 1:
+		var j := cells.size() - 1
+		while j > i + 1 and not _clear_line(g, cells[i], cells[j]): j -= 1
+		keep.append(cells[j])
+		i = j
+	var sa := _cell_of(g, to_local(from_w))
+	if sa != a: out.append(to_global(_cell_pos(g, a)))      # step off the seat onto the aisle first
+	for k in range(1, keep.size()):
+		out.append(to_global(_cell_pos(g, keep[k])))
+	out.append(to_w)
+	return out
+
+func _astar(g: Dictionary, a: Vector2i, b: Vector2i) -> Array:
+	if not _is_free(g, a) or not _is_free(g, b): return []
+	var ag: AStarGrid2D = g.get("astar")
+	if ag == null:
+		ag = AStarGrid2D.new()
+		ag.region = Rect2i(0, 0, int(g.w), int(g.h))
+		ag.cell_size = Vector2.ONE
+		ag.diagonal_mode = AStarGrid2D.DIAGONAL_MODE_ONLY_IF_NO_OBSTACLES
+		ag.update()
+		for j in int(g.h):
+			for i in int(g.w):
+				if not _is_free(g, Vector2i(i, j)): ag.set_point_solid(Vector2i(i, j), true)
+		g["astar"] = ag
+	return Array(ag.get_id_path(a, b))
+
 # ------------------------------------------------------------------ fixtures
 func _add_fixture(f: Dictionary, idx: int, roof_c: Color, plaster_c: Color) -> void:
 	var rid := String(f.get("room", ""))
