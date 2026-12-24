@@ -2269,9 +2269,18 @@ def _pose_cloth_chains(cx):
 
 
 SIT_CLIP = f"{cc.ROOT}/tools/anim/baked_humanoid/sit_ground_idle.json"
+# corrective drape shapes: "sit" = the player's Sit emote (KayKit Sit_Floor_Idle, knees up, dumped from the engine by
+# tests/wardrobe_pose_dump.tscn), "sit_cross" = the NPC ground sit (hv/sit_ground_idle, cross-legged)
+SIT_POSES = (("sit", f"{cc.ROOT}/tools/charart/poses/sit_floor_idle.json"), ("sit_cross", SIT_CLIP))
 
 
 def bake_sit_shape(cx, obs, slot="bottom"):
+    for key, src in SIT_POSES:
+        if os.path.exists(src):
+            _bake_sit_one(cx, obs, slot, key, src)
+
+
+def _bake_sit_one(cx, obs, slot, key, src):
     """AD r94: skirt-type cloth follows the thighs, so in the floor sit (the cross-legged sit_ground_idle clip) it stuck
     out as a flat tray or tore. Each piece with cloth below the hips that follows the legs gets a "sit" shape key: at
     the sit pose the cloth lies over the legs like a blanket (a legs-only height field) and pools on the floor beside
@@ -2303,7 +2312,7 @@ def bake_sit_shape(cx, obs, slot="bottom"):
         return
     cc.rest_pose(cx.arm)
     bpy.context.view_layer.update()
-    J = clip_pose.joints(cx.arm, SIT_CLIP)
+    J = clip_pose.joints(cx.arm, src) if src.endswith(".json") and "baked_humanoid" in src else clip_pose.joints_dump(src)
     clip_pose.aim(cx.arm, J, ["Hips", "LeftUpperLeg", "LeftLowerLeg", "LeftFoot", "RightUpperLeg", "RightLowerLeg", "RightFoot"])
     _pose_cloth_chains(cx)
     dg = bpy.context.evaluated_depsgraph_get()
@@ -2397,9 +2406,9 @@ def bake_sit_shape(cx, obs, slot="bottom"):
             delta[i] = np.linalg.solve(M / ws, D[i] - P[i])
         if not o.data.shape_keys:
             o.shape_key_add(name="Basis", from_mix=False)
-        sk = o.shape_key_add(name="sit", from_mix=False)
+        sk = o.shape_key_add(name=key, from_mix=False)
         sk.data.foreach_set("co", (co + delta).astype(np.float32).ravel())
-        print(f"sit shape {cx.pid}/{o.name}: {int((np.abs(delta).sum(1) > 1e-4).sum())} verts drape, floor {floor:.3f}")
+        print(f"{key} shape {cx.pid}/{o.name}: {int((np.abs(delta).sum(1) > 1e-4).sum())} verts drape, floor {floor:.3f}")
     cc.rest_pose(cx.arm)
     bpy.context.view_layer.update()
 

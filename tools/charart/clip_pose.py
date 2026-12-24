@@ -53,3 +53,9 @@ def aim(arm, J, names):
         pb.matrix = N
         bpy.context.view_layer.update()
     return off
+
+
+def joints_dump(path):
+    """Joint positions dumped from the engine (tests/wardrobe_pose_dump.gd; Godot skeleton space, Y up) -> Blender."""
+    d = json.load(open(path))
+    return {n: Vector((v[0], -v[2], v[1])) for n, v in d.items()}

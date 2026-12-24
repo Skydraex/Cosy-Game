@@ -239,13 +239,37 @@ static func _thigh_raise(sk: Skeleton3D, side: String) -> float:
 	return rest.angle_to(now)
 
 
+var cross_weight := 0.0
+
+
+## Knees above the hip joints (knees-up sit) -> 0, knees below them (cross-legged) -> 1.
+static func _cross(sk: Skeleton3D) -> float:
+	var h := sk.find_bone("Hips")
+	var l := sk.find_bone("LeftLowerLeg")
+	var r := sk.find_bone("RightLowerLeg")
+	var lu := sk.find_bone("LeftUpperLeg")
+	if h < 0 or l < 0 or r < 0 or lu < 0: return 0.0
+	var hp := sk.get_bone_global_pose(h)
+	var up := (hp.basis * sk.get_bone_global_rest(h).basis.inverse()) * Vector3.UP
+	var hy := up.dot(sk.get_bone_global_pose(lu).origin)
+	var ky := up.dot((sk.get_bone_global_pose(l).origin + sk.get_bone_global_pose(r).origin) * 0.5)
+	var x := clampf((hy - ky) / 0.12 + 0.5, 0.0, 1.0)
+	return x * x * (3.0 - 2.0 * x)
+
+
 func _update_sit(sk: Skeleton3D) -> void:
 	if sit_meshes.is_empty(): return
 	var up := minf(_thigh_raise(sk, "Left"), _thigh_raise(sk, "Right"))
 	var x := clampf((up - deg_to_rad(30.0)) / deg_to_rad(22.0), 0.0, 1.0)
 	var target := x * x * (3.0 - 2.0 * x)
-	sit_weight = lerpf(sit_weight, target, clampf(get_process_delta_time() * 8.0, 0.0, 1.0))
+	var a := clampf(get_process_delta_time() * 8.0, 0.0, 1.0)
+	sit_weight = lerpf(sit_weight, target, a)
+	cross_weight = lerpf(cross_weight, _cross(sk), a)
 	for mi in sit_meshes:
 		if not is_instance_valid(mi): continue
-		var idx: int = (mi as MeshInstance3D).find_blend_shape_by_name("sit")
-		if idx >= 0: (mi as MeshInstance3D).set_blend_shape_value(idx, sit_weight)
+		var m := mi as MeshInstance3D
+		var i1 := m.find_blend_shape_by_name("sit")
+		var i2 := m.find_blend_shape_by_name("sit_cross")
+		var c := cross_weight if i2 >= 0 else 0.0
+		if i1 >= 0: m.set_blend_shape_value(i1, sit_weight * (1.0 - c))
+		if i2 >= 0: m.set_blend_shape_value(i2, sit_weight * c)
