@@ -15,6 +15,19 @@ def palm_up(side, pos, out=0.4):
     return Hand(pos, D(sx * out, 0.8, 0.15), D(0, 0.15, -1))
 
 
+# Side-saddle sit (armature space, KayKit units, relative to the floor-sit hips and the standing foot rest; tune here)
+SIDE_SIT = {
+    "hips_dz": -0.03,                    # hips height vs. the KayKit floor sit (seated on the folded legs' side)
+    "hips_turn": 12.0,                   # pelvis turned a little to her right, toward the folded legs
+    "foot_r": (-0.18, -0.12, 0.012),     # right foot: beside the right hip (x is scaled ~0.6, y ~2.4 onto the v2 body)
+    "foot_l": (-0.62, -0.06, 0.012),     # left foot: tucked further right, a little behind (legs together)
+    "foot_rot": (-55.0, -35.0, -70.0),   # feet lie on their outer side, soles toward the back-right
+    "knee_l": (-0.35, 1.0, 0.1), "knee_r": (-0.2, 1.0, 0.1),   # knees point forward-left
+    "hand_l": (-0.34, 0.04, 0.10),       # left hand on the ground by the left hip
+    "hand_r": (-0.04, 0.30, 0.28),       # right hand resting on the lap / thigh
+}
+
+
 def make(c):
     out = []
     idle = c.idle
@@ -217,6 +230,54 @@ def make(c):
         Key(0.85, merge(idle, hips_loc=P(0, 0, 0.02), chest=R(fwd=-4)), "out"),
         Key(1.1, idle, "inout", stop=True),
     ], replaces="Sit_Floor_StandUp", notes="Rock forward onto the hands and pop back up."))
+
+    # ================================================================== side-saddle floor sit (owner/AD r96: skirt outfits)
+    # "Yokozuwari": sitting on the ground with both legs bent and folded together to her RIGHT, knees pointing forward-left,
+    # weight on the left hip with the left hand on the ground beside it, right hand resting on the lap, head tilted. Cozy and
+    # cute, legs together so long skirts drape over them (Wardrobe drapes the skirts on this pose). Same placement and seat
+    # height as sit_ground_* (KayKit Sit_Floor_*), so the player's floor sit just picks these clips for skirt outfits.
+    SS = SIDE_SIT
+    def side_pose(lean=1.0, tilt=1.0, breathe=0.0):
+        hl = fl + Vector((0.0, 0.0, SS["hips_dz"] + breathe))
+        ft_r = Foot(Vector(SS["foot_r"]), R(fwd=SS["foot_rot"][0], side=SS["foot_rot"][1], turn=SS["foot_rot"][2]))
+        ft_l = Foot(Vector(SS["foot_l"]), R(fwd=SS["foot_rot"][0], side=SS["foot_rot"][1], turn=SS["foot_rot"][2]))
+        return merge(sf, _seated=True, hips_loc=hl, foot_r=ft_r, foot_l=ft_l,
+                     knee_l=P(*SS["knee_l"]), knee_r=P(*SS["knee_r"]),
+                     hips=R(fwd=-4, side=-6 * lean, turn=SS["hips_turn"]), spine=R(fwd=4, side=-3 * lean),
+                     chest=R(fwd=4, side=-4 * lean, turn=-SS["hips_turn"] * 0.6),
+                     head=R(fwd=-4, side=10 * tilt, turn=-6 * tilt),
+                     hand_l=Hand(P(*SS["hand_l"]), D(-0.2, 0.5, -0.85), D(-0.3, -0.2, 0.9), ground=True),
+                     hand_r=Hand(P(*SS["hand_r"]), D(-0.75, 0.45, -0.2), D(0.1, 0.1, 1.0)),
+                     elbow_l=P(-0.8, -0.6, 0.6), elbow_r=P(0.8, -0.2, 0.5), fingers_l="flat", fingers_r="relaxed")
+    s_a = side_pose()
+    s_b = side_pose(1.15, 1.3, 0.004)                    # leans a touch more, bigger head tilt (moving hold)
+    s_c = merge(side_pose(0.9, -0.4), head=R(fwd=-12, side=-4, turn=10))    # glances up and the other way
+    out.append(Clip("sit_side_idle", 6.0, [
+        Key(0.0, s_a), Key(1.8, s_b, "inout"), Key(3.2, s_a, "inout"), Key(4.4, s_c, "inout"),
+    ], loop=True, replaces="", fingers={"l": "flat", "r": "relaxed"},
+        notes="Loop: side-saddle floor sit (legs together folded to her right, left hand on the ground, right hand on the lap, "
+              "head tilt). For skirt outfits. Placement as sit_ground_idle."))
+    # enter: step the right foot back, kneel on both knees (legs together), then settle the hips down to the LEFT of the
+    # feet (anime timing: a quick dip, a soft plop, a little settle)
+    kneel2 = merge(N0, hips_loc=P(0.0, -0.04, -0.13), hips=R(fwd=-4), spine=R(fwd=6), chest=R(fwd=8), head=R(fwd=6, side=4),
+                   foot_l=Foot(P(0.0, -0.18, 0.02), R(fwd=-70)), foot_r=Foot(P(0.0, -0.20, 0.02), R(fwd=-70)),
+                   knee_l=P(-0.1, 1.0, -0.2), knee_r=P(0.1, 1.0, -0.2),
+                   hand_l=Hand(P(-0.20, 0.30, 0.40), D(0.2, 0.6, -0.8), D(-0.3, 0.8, 0.5)),
+                   hand_r=Hand(P(0.20, 0.30, 0.40), D(-0.2, 0.6, -0.8), D(0.3, 0.8, 0.5)))
+    lower = merge(side_pose(0.6, 0.3), hips_loc=fl + Vector((0.0, 0.0, SS["hips_dz"] + 0.05)), chest=R(fwd=10), head=R(fwd=6))
+    out.append(Clip("sit_side_down", 1.5, [
+        Key(0.0, N0, stop=True), Key(0.32, stepback, "inout", stop=True), Key(0.68, kneel2, "inout", stop=True),
+        Key(1.0, lower, "in", stop=True), Key(1.18, merge(side_pose(1.1, 1.2), hips_loc=fl + Vector((0.0, 0.0, SS["hips_dz"] - 0.012))), "out"),
+        Key(1.5, s_a, "inout", stop=True),
+    ], replaces="", events={"seated": round(1.0 / 1.5, 4)}, fingers={"l": "flat", "r": "relaxed"},
+        notes="Step back, kneel with the legs together, settle the hips down beside the feet into sit_side_idle."))
+    out.append(Clip("sit_side_up", 1.2, [
+        Key(0.0, s_a, stop=True),
+        Key(0.3, merge(lower, chest=R(fwd=16), head=R(fwd=-2), hand_r=Hand(P(0.26, 0.20, 0.16), D(0.1, 0.5, -0.85), D(0.3, -0.2, 0.9), ground=True)), "inout", stop=True),
+        Key(0.62, kneel2, "out", stop=True),
+        Key(0.9, merge(idle, hips_loc=P(0, -0.02, -0.04), chest=R(fwd=4)), "out"),
+        Key(1.2, idle, "inout", stop=True),
+    ], replaces="", fingers={"l": "flat", "r": "relaxed"}, notes="Push up onto both knees, rise to standing (no hop)."))
 
     # ================================================================== bed: get in / sleep / get out
     # Convention: stand on the floor beside the bed's long side, BACK to the bed (like sitting on a chair).

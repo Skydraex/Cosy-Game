@@ -37,7 +37,9 @@ const ACTIONS := [
 	["axe_chop_entry_exit", "slim", "res://assets/custom/tools/axe.glb", [["loco", 0.6], ["hv/axe_chop_2h", 1.05], ["hv/axe_chop_2h", 1.05], ["loco", 1.0]]],
 	["net_swoop_entry_exit", "slim", "res://assets/custom/tools/bug_net.glb", [["loco", 0.6], ["hv/net_swoop", 1.25], ["loco", 1.0]]],
 	["fish_catch_face", "slim", "res://assets/custom/tools/fishing_rod.glb", [["hv/fish_wait", 0.8], ["hv/fish_catch", 1.1], ["hv/fish_lift", 0.55], ["hv/fish_present", 0.65], ["hv/fish_present_hold", 1.2], ["loco", 0.8]]],
-	["bench_sit_stand", "slim", "", [["loco", 0.6], ["hv/sit_bench_down", 1.0], ["hv/sit_bench_idle", 1.6], ["hv/sit_bench_up", 0.8], ["loco", 0.8]]],
+	["bench_sit_stand", "slim", "", [["loco", 0.6], ["hv/sit_bench_down", 1.0], ["hv/sit_bench_idle", 1.6], ["hv/sit_bench_up", 0.8], ["loco", 0.8]], {"bench": true}],
+	["side_sit_skirt", "slim", "", [["loco", 0.6], ["hv/sit_side_down", 1.5], ["hv/sit_side_idle", 3.0], ["hv/sit_side_up", 1.2], ["loco", 0.6]], {"app": {"legs": "ca_long_skirt"}}],
+	["side_sit_apron_dress", "sturdy", "", [["loco", 0.4], ["hv/sit_side_down", 1.5], ["hv/sit_side_idle", 2.0], ["hv/sit_side_up", 1.2]], {"app": {"top": "ca_apron_dress"}}],
 	["hammer_loop", "sturdy", "res://assets/custom/tools/hammer.glb", [["loco", 0.6], ["hv/hammer_tap", 2.5], ["loco", 0.8]]],
 	["villager_talk_3", "elder", "", [["loco", 0.5], ["hv/talk_3", 3.0], ["loco", 0.6]]],
 	["villager_craft_bench", "sturdy_m", "", [["hv/craft_bench", 3.2], ["loco", 0.6]]],
@@ -189,6 +191,11 @@ func _shoot(id: String, k: int) -> void:
 
 # ------------------------------------------------------------------ r2: slope + stairs lane (z = TERRAIN_Z)
 const TERRAIN_Z := 20.0
+var _bench: Node3D = null
+## Where the sitter must stand: 0.42 m in front of the bench origin. sit_bench_down moves the hips 0.40 m back (the KayKit
+## Sit_Chair convention), so they land on the seat centre. The village's markers are 0.05 m in front, which starts the sit
+## standing INSIDE the seat (r3 note to Village / Systems).
+const BENCH_STAND_OFF := 0.42
 ## Ramp up 12 degrees (x 2..6), flat top (6..7.5), five 0.17 m steps down (0.35 m deep), flat.
 func _ground(x: float) -> float:
 	var top := tan(deg_to_rad(12.0)) * 4.0
@@ -246,11 +253,25 @@ func _action(c: Array) -> void:
 		var BT = load("res://assets/custom/characters/v2/body_types.gd")
 		if BT: app = BT.with_face_preset(app, "m_cedar")
 		app["body"] = c[1]
+	var opts: Dictionary = c[4] if c.size() > 4 else {}
+	for k in opts.get("app", {}): app[k] = opts.app[k]
 	model.set_appearance(app)
 	model.anim_tree.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
 	if model.get("_foot_lock") != null: model.get("_foot_lock").step_dt = 1.0 / 30.0
 	model.position = Vector3(0, 0, 0)
 	model.rotation.y = PI * 0.35
+	if _bench: _bench.queue_free()
+	_bench = null
+	if opts.get("bench", false):
+		# the village's own bench, placed the way world_village._bench_at places it: the seat marker (where the sitter
+		# stands, facing f) is 5 cm in front of the bench origin, bench yaw = face_yaw(bench, bench + f)
+		var f := Vector3(sin(model.rotation.y), 0, cos(model.rotation.y))
+		var bp := "res://assets/custom/environment/decor/bench.glb"
+		if ResourceLoader.exists(bp):
+			_bench = (load(bp) as PackedScene).instantiate()
+			add_child(_bench)
+			_bench.position = model.position - f * BENCH_STAND_OFF
+			_bench.rotation.y = atan2(-f.x, -f.z)
 	if String(c[2]) != "": model.set_held(String(c[2]))
 	await _frames(12)
 	DirAccess.make_dir_recursive_absolute("%s/%s" % [out, id])
@@ -280,7 +301,7 @@ func _shoot_action(id: String, k: int) -> void:
 	for view in 2:
 		if view == 0:
 			cam.fov = 30
-			var full := id.begins_with("bench") or id.begins_with("villager")
+			var full := id.begins_with("bench") or id.begins_with("villager") or id.begins_with("side_sit")
 			cam.position = p + f * (3.6 if full else 2.6) - r * 1.2 + Vector3(0, 1.2 if full else 1.45, 0)
 			cam.look_at(p + Vector3(0, 0.85 if full else 1.2, 0))
 		else:

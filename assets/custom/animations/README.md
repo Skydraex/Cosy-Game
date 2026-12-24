@@ -184,3 +184,5 @@ stop and turn skate, entry/exit distance of every clip). Review clips: `tests/an
   `CharacterModel.react_face("land" | "catch" | "level_up")`; FootLock adapts planted feet to slopes / stairs and re-steps a foot
   (lift + place) instead of sliding it when a stop or turn stretches the lock.
 - Known: net_swoop's blend-in flicks the right hand once; child "player" gait rows are informational (players can't be child).
+- `sit_side_down` / `sit_side_idle` / `sit_side_up` (r96): side-saddle floor sit for skirt outfits (Player swaps to them via
+  `Wardrobe.drapes()`); legs together folded to her right, placement as `sit_ground_*`; tune in social.py `SIDE_SIT`.
