@@ -2,10 +2,10 @@ extends RefCounted
 ## (No class_name: users preload it as `const MapGrid = preload("res://src/ui/ui_map_grid.gd")`.)
 ## SPEC v16 (P38): the map's coordinate grid, so players can say "Starfall Shower in grid DJ" and others find it.
 ## Lettered columns west->east (A..), lettered rows north->south (A..). A cell reads column then row: "DJ".
-## The playable valley (Layout.WORLD_HALF, -200..200 m) is split into CELLS x CELLS squares of CELL_M metres
-## (20 x 20 cells of 20 m: a few seconds' walk across). Shared by the world map (M), the minimap and chat /where.
+## The playable valley (Layout.WORLD_HALF, about -400..400 m) is split into CELLS x CELLS squares of CELL_M metres
+## (26 x 26 cells, A-Z: ~31 m on the 800 m map - a short walk across). Shared by the world map (M), the minimap and chat /where.
 
-const CELLS := 20
+const CELLS := 26
 const LETTERS := "ABCDEFGHIJKLMNOPQRSTUVWXYZ"
 
 static func cell_m() -> float:

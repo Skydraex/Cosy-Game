@@ -52,8 +52,9 @@ func _run() -> void:
 	# ------------------------------------------------ grid maths
 	var half := Layout.WORLD_HALF
 	ok(MapGrid.cell_name(Vector3(-half, 0, -half)) == "AA", "north-west corner is AA")
-	ok(MapGrid.cell_name(Vector3(half - 0.1, 0, half - 0.1)) == "TT", "south-east corner is TT (20 x 20 cells)")
-	ok(MapGrid.cell_m() >= 15.0 and MapGrid.cell_m() <= 25.0, "cells are a short walk across (%.0f m)" % MapGrid.cell_m())
+	var last := MapGrid.letter(MapGrid.CELLS - 1)
+	ok(MapGrid.cell_name(Vector3(half - 0.1, 0, half - 0.1)) == last + last, "south-east corner is %s%s (%d x %d cells)" % [last, last, MapGrid.CELLS, MapGrid.CELLS])
+	ok(MapGrid.CELLS <= 26 and MapGrid.cell_m() <= 35.0, "at most 26 x 26 cells, a short walk across (%.0f m)" % MapGrid.cell_m())
 	var cc := MapGrid.cell_center("dj")
 	ok(cc != Vector3.INF and MapGrid.cell_name(cc) == "DJ", "cell_center('dj') round-trips to DJ")
 	ok(MapGrid.cell_center("Z9") == Vector3.INF, "nonsense cell names are rejected")

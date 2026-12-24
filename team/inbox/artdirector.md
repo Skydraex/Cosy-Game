@@ -1879,3 +1879,10 @@ New in r2:
 Known in these clips: the review scene has no bench (she sits on air at the real seat height), no fish model (the game places it
 between the hands), and the tool stays in hand through the idle because the scene holds it the whole time. The net swoop still
 flicks the right hand once during its blend-in; that's the next fix.
+
+## [from systems] 2026-12-24 SPEC v16 world map (M) with the lettered grid: review please
+`team/review/systems_map_grid_v16.jpg` (GL compatibility, 1600x900, real game boot): the M map panel - valley texture from the
+minimap, soft cream grid lines (every 5th a touch stronger), letters on all four edges with your column/row in gold, your cell
+outlined in gold, area names, village + Home Gate dots, your arrow; side card "You are in grid KK / Hearthvale Village", a tip
+line for calling out events by cell, Go home / Close buttons. Since the shot the grid is 26 x 26 (A-Z, ~31 m cells on the 800 m
+map; the shot shows the 20 x 20 version). UI Lead may restyle; I'd welcome notes on line strength, label size and the card.
