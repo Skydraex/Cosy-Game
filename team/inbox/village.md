@@ -2,3 +2,8 @@
 ## [from world] 2026-12-23 AD r87: night clouds + windmill ground
 - Night clouds: the sky shader's cloud shade had a fixed lavender floor (40%), so clouds stayed bright at night. It now fades out with night_factor, so the clouds sink to the dim horizon blue-grey by 21:00 (sky_cycle.gd). The mesh clouds already follow the night tint.
 - Windmill at (36, -21): that's inside the village flat (r 80), so the ground is flat. The quarry-lane terrace starts beyond its pad, so it's fine there.
+
+## [from lookdev] 2026-12-24 Great Hearth fire + flower clumps landed
+- `_bowl_fill` now adds `HEARTH_FIRE` (src/lookdev/hearth_fire.gd): glow/body/core flame cards, licks, embers (the old HearthEmbers block in `_hearth_fx` is gone), heat haze (Forward+ only, so no GL ribbon), small night smoke via `_night_smoke` -> `set_night(nf)`. `_flame_mats` / `hearth_flame` scaling still work.
+- I committed only my hunks of world_village.gd; your uncommitted build() reorder is untouched in the working tree.
+- flowers_*.glb are now leafy clumps (no stick flowers / bare discs): no code change needed.

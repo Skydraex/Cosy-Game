@@ -90,44 +90,56 @@ def hedge():
 
 
 # ---------------------------------------------------------------------------------- flora
-def flower_cluster(name, petals, n=7, seed=0, spread=0.4, size=0.15, leaves=True):
+def flower_cluster(name, petals, n=7, seed=0, spread=0.4, size=0.15, leaves=True, tulip=False):
+    """Ground flower clump (Lookdev v35 gate: "no stick flowers on bare slabs"). A low soil mound sunk into the ground,
+    fully covered by leafy ground cover (leaf cards in 3 tones, angled up and out), with clustered flower heads (one
+    colour per cluster) sitting IN the leaves on short hidden stems. Nothing reads as a bare disc or a lone stick."""
+    import buildkit2 as b2
     a = A(name, seed, ao=0.15)
     rnd = random.Random(seed)
-    for i in range(n):
+    R = spread + 0.2
+    # soil mound: a flattened dome, its rim 4 cm below ground so no edge ever shows
+    a.add(sphere(R * 0.95, 14, 6, loc=(0, 0, -0.04), scale=(1.0, 1.0, 0.16)), "soil", sharp=None)
+    # leafy ground cover: rings of cards, lower and flatter at the rim, taller in the middle
+    nc = int(10 + 26 * R)
+    for i in range(nc):
         ang = rnd.uniform(0, 2 * math.pi)
-        r = rnd.uniform(0.0, spread)
-        h = rnd.uniform(0.3, 0.65)
-        pb, c, st = flower((math.cos(ang) * r, math.sin(ang) * r, h), size=size * rnd.uniform(0.8, 1.2),
-                           petals=rnd.choice((5, 6)), tilt=(rnd.uniform(-20, 20), rnd.uniform(-20, 20), rnd.uniform(0, 90)))
-        a.add(pb, rnd.choice(petals), obj="Flowers", sharp=None)
-        a.add(c, "flower_center", obj="Flowers", sharp=None)
-        a.add(st, "grass_tuft", obj="Flowers", sharp=None)
-    if leaves:
-        for i in range(5):
-            ang = 2 * math.pi * i / 5 + rnd.uniform(-0.3, 0.3)
-            a.add(sphere(0.14, 8, 5, loc=(math.cos(ang) * 0.18, math.sin(ang) * 0.18, 0.05), scale=(1.3, 0.55, 0.3),
-                         rot=(0, -20, math.degrees(ang))), "leaf_bush", obj="Flowers", sharp=None)
+        r = R * math.sqrt(rnd.uniform(0.0, 1.0))
+        out = r / R
+        p = Vector((math.cos(ang) * r, math.sin(ang) * r, 0.04 + (1.0 - out) * 0.12 + rnd.uniform(0, 0.05)))
+        d = Vector((math.cos(ang) * (0.25 + out * 0.9), math.sin(ang) * (0.25 + out * 0.9), 1.0)).normalized()
+        card = b2._card(p, d, rnd.uniform(0.2, 0.3), rnd, (2, 1))
+        tone = rnd.choice((0.7, 0.85, 1.0))
+        a.add(card, "leafcard", sharp=None, tint=(tone, tone, tone * 0.92))
+    # flower clusters: 2-4 clusters of 3-6 heads, one colour each
+    ncl = max(2, min(4, int(n / 3)))
+    for c in range(ncl):
+        ca = 2 * math.pi * c / ncl + rnd.uniform(-0.4, 0.4)
+        cr = R * rnd.uniform(0.15, 0.55)
+        col = petals[c % len(petals)]
+        for _ in range(rnd.randint(3, 6)):
+            fx = math.cos(ca) * cr + rnd.uniform(-0.1, 0.1)
+            fy = math.sin(ca) * cr + rnd.uniform(-0.1, 0.1)
+            h = 0.16 + rnd.uniform(0.0, 0.14)
+            if tulip:
+                cup = sphere(0.055, 10, 8, loc=(fx, fy, h + 0.06), scale=(1, 1, 1.3))
+                for v in cup.verts:
+                    if v.co.z > h + 0.1:
+                        v.co.z = h + 0.1 + (v.co.z - h - 0.1) * 0.3
+                        v.co.x = fx + (v.co.x - fx) * 1.15
+                        v.co.y = fy + (v.co.y - fy) * 1.15
+                a.add(cup, col, obj="Flowers", sharp=None)
+                a.add(tube([(fx, fy, 0.05), (fx, fy, h + 0.02)], 0.012, sides=5), "grass_tuft", obj="Flowers", sharp=None)
+            else:
+                pb, cc, _st = flower((fx, fy, h), size=size * rnd.uniform(0.7, 0.95), petals=rnd.choice((5, 6)),
+                                     tilt=(rnd.uniform(-25, 25), rnd.uniform(-25, 25), rnd.uniform(0, 90)))
+                a.add(pb, col, obj="Flowers", sharp=None)
+                a.add(cc, "flower_center", obj="Flowers", sharp=None)
     a.export("decor")
 
 
 def tulips():
-    a = A("flowers_tulips", 31, ao=0.15)
-    rnd = random.Random(31)
-    for i in range(9):
-        ang = rnd.uniform(0, 6.28)
-        r = rnd.uniform(0, 0.35)
-        x, y = math.cos(ang) * r, math.sin(ang) * r
-        h = rnd.uniform(0.35, 0.55)
-        a.add(tube([(x, y, 0), (x + 0.02, y, h * 0.5), (x, y + 0.02, h)], 0.015, sides=5), "grass_tuft", obj="Flowers", sharp=None)
-        cup = sphere(0.07, 10, 8, loc=(x, y, h + 0.05), scale=(1, 1, 1.3))
-        for v in cup.verts:
-            if v.co.z > h + 0.1:
-                v.co.z = h + 0.1 + (v.co.z - h - 0.1) * 0.3
-                v.co.x *= 1.15
-                v.co.y *= 1.15
-        a.add(cup, rnd.choice(["petal_red", "petal_pink", "petal_yellow", "petal_orange"]), obj="Flowers", sharp=None)
-        a.add(sphere(0.06, 6, 4, loc=(x, y, 0.08), scale=(0.5, 1.6, 0.3), rot=(0, 30, rnd.uniform(0, 180))), "leaf_bush", obj="Flowers", sharp=None)
-    a.export("decor")
+    flower_cluster("flowers_tulips", ["petal_red", "petal_pink", "petal_yellow", "petal_orange"], n=9, seed=31, spread=0.35, tulip=True)
 
 
 def grass_tuft():

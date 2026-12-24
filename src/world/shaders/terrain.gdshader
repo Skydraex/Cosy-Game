@@ -9,6 +9,7 @@ render_mode diffuse_burley, specular_schlick_ggx;
 
 uniform float water_y = -1.2;
 uniform float plaza_radius = 19.0;
+const vec2 ROAD_MOUTHS[5] = vec2[5](vec2(-24.0, 5.0), vec2(-1.0, 24.0), vec2(-17.0, -18.0), vec2(17.0, -18.0), vec2(25.0, 6.0));  // TerrainGen.PATHS starts
 uniform float wetness = 0.0;      // 0 dry .. 1 soaked (weather)
 
 uniform sampler2D grass_tex : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
@@ -105,6 +106,18 @@ void fragment() {
 	// village plaza: flagstone heart, cobbles with concentric bands and radial spokes, worn centre
 	float pr = length(p);
 	float plaza = 1.0 - smoothstep(plaza_radius - 1.2, plaza_radius + 1.2, pr + (n1 - 0.5) * 4.0);
+	// Lookdev v35 gate (AD r92 "bare orange dirt disc"): each dirt road used to start ~5 m out from the plaza edge as a round
+	// dirt cap in the grass. A cobbled tongue now carries the paving out along each road mouth and over that cap, so the
+	// road runs dirt -> cobbles -> square with a soft, broken edge (grass on either side). Mouths = TerrainGen.PATHS[*][0].
+	for (int i = 0; i < 5; i++) {
+		vec2 m = ROAD_MOUTHS[i];
+		vec2 dir = normalize(m);
+		vec2 a = dir * (plaza_radius - 2.0);
+		vec2 b = m + dir * 1.6;
+		vec2 pa = p - a; vec2 ba = b - a;
+		float d = length(pa - ba * clamp(dot(pa, ba) / dot(ba, ba), 0.0, 1.0));
+		plaza = max(plaza, 1.0 - smoothstep(2.0, 2.9, d + (n1 - 0.5) * 1.4 + (edge_n - 0.5) * 0.6));
+	}
 	if (plaza > 0.001) {
 		vec3 cob;
 		if (use_textures) {

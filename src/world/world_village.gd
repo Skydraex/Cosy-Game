@@ -390,6 +390,8 @@ func _night_smoke(nf: float) -> void:
 		cp.scale_amount_min = lerpf(1.0, 0.6, nf)
 		cp.scale_amount_max = cp.scale_amount_min
 		cp.emitting = nf < 0.5           # AD r92: no smoke ribbon across the night sky
+	if _flames and _flames.get_node_or_null("HearthFire"):
+		_flames.get_node("HearthFire").set_night(nf)
 
 ## True when p is within `margin` of any building footprint except the one just placed (the last rect).
 func _near_other_building(p: Vector3, margin: float) -> bool:
@@ -523,6 +525,7 @@ const HEARTH_GUARD_SCALE := 0.92
 const HEARTH_GUARD_R := 3.31 * 0.92         # outer radius of Lookdev's hearth_guard ring at that scale
 var _flames: Node3D
 var _flame_mats: Array = []
+const HEARTH_FIRE := preload("res://src/lookdev/hearth_fire.gd")
 
 ## Stone plinth + fire bowl with logs, glowing coals and seven layered flame cards.
 func _fire_bowl(holder: Node3D) -> void:
@@ -569,43 +572,11 @@ func _bowl_fill(holder: Node3D, dark: Material) -> void:
 	_flames.position = Vector3(0, 0.82, 0)
 	holder.add_child(_flames)
 	hearth_flame = _flames
-	var sh: Shader = load("res://src/world/shaders/hearth_flame.gdshader")
-	var cards := [[Vector3(0, 0, 0), 1.2, 1.9, 1.0], [Vector3(0.3, 0, 0.15), 0.8, 1.4, 1.3], [Vector3(-0.32, 0, -0.1), 0.85, 1.5, 1.15],
-		[Vector3(0.1, 0, -0.35), 0.7, 1.1, 1.5], [Vector3(-0.15, 0, 0.36), 0.7, 1.2, 1.4], [Vector3(0.45, 0, -0.3), 0.5, 0.8, 1.8],
-		[Vector3(-0.5, 0, 0.25), 0.5, 0.85, 1.7]]
-	for i in cards.size():
-		var cd: Array = cards[i]
-		var q := QuadMesh.new()
-		q.size = Vector2(cd[1], cd[2])
-		var m := ShaderMaterial.new()
-		m.shader = sh
-		m.set_shader_parameter("seed", float(i) * 0.37 + 0.11)
-		m.set_shader_parameter("speed", cd[3])
-		m.set_shader_parameter("intensity", 1.35)
-		m.render_priority = i
-		var mi := MeshInstance3D.new()
-		mi.mesh = q
-		mi.material_override = m
-		mi.position = (cd[0] as Vector3) + Vector3(0, float(cd[2]) * 0.5, 0)
-		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		_flames.add_child(mi)
-		_flame_mats.append(m)
-	# heat haze above the flames
-	var hz := MeshInstance3D.new()
-	var hq := QuadMesh.new()
-	hq.size = Vector2(1.6, 2.2)
-	hz.mesh = hq
-	var hm := ShaderMaterial.new()
-	hm.shader = load("res://src/world/shaders/heat_shimmer.gdshader")
-	hz.material_override = hm
-	hz.position = Vector3(0, 2.4, 0)
-	hz.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	_flames.add_child(hz)
-	# a thin wisp of smoke
-	var smoke := _smoke_particles(5, Color(0.55, 0.53, 0.52), 0.45)
-	smoke.lifetime = 3.0
-	smoke.position = Vector3(0, 2.2, 0)
-	_flames.add_child(smoke)
+	# Lookdev v35 gate: layered flickering flame cards (glow / body / hot core), rising licks, embers, heat shimmer and a
+	# small smoke wisp that shrinks at night: src/lookdev/hearth_fire.gd
+	var fire := HEARTH_FIRE.new()
+	_flames.add_child(fire)
+	_flame_mats = fire.flame_mats
 
 ## A carved stone plaque at the hearth's front: names it and says what it is for (owner: "unclear what it is").
 func _hearth_plaque(p: Vector3, yaw: float) -> void:
@@ -648,39 +619,7 @@ func _hearth_fx() -> void:
 	hearth_light.shadow_enabled = false
 	hearth_light.position = base + Vector3(0, 1.9, 0)
 	root.add_child(hearth_light)      # (no light-pool quad: the flickering OmniLight lights the cobbles; the 10 m pool quad read as a lit rectangle)
-	var sparks := GPUParticles3D.new()
-	sparks.name = "HearthEmbers"
-	sparks.amount = 36
-	sparks.lifetime = 2.8
-	sparks.position = base + Vector3(0, 1.1, 0)
-	sparks.visibility_aabb = AABB(Vector3(-3, -1, -3), Vector3(6, 7, 6))
-	var pm := ParticleProcessMaterial.new()
-	pm.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_SPHERE
-	pm.emission_sphere_radius = 0.55
-	pm.direction = Vector3(0, 1, 0)
-	pm.spread = 18.0
-	pm.initial_velocity_min = 0.7
-	pm.initial_velocity_max = 1.6
-	pm.gravity = Vector3(0.05, 0.25, 0)
-	pm.turbulence_enabled = true
-	pm.turbulence_noise_strength = 0.6
-	pm.turbulence_noise_scale = 1.8
-	pm.scale_min = 0.6
-	pm.scale_max = 1.3
-	pm.color_ramp = WorldFx._ramp_tex([Color(1, 0.85, 0.45, 1), Color(1, 0.45, 0.1, 0.9), Color(0.8, 0.2, 0.05, 0)])
-	sparks.process_material = pm
-	var q := QuadMesh.new()
-	q.size = Vector2(0.05, 0.05)
-	var qm := StandardMaterial3D.new()
-	qm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	qm.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
-	qm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	qm.vertex_color_use_as_albedo = true
-	qm.albedo_texture = _soft_puff()
-	qm.albedo_color = Color(2.2, 1.6, 1.0)
-	q.material = qm
-	sparks.draw_pass_1 = q
-	root.add_child(sparks)
+	# (embers: HearthFire, inside the bowl)
 
 ## Rekindle progress for the main quest: 0 = embers, 1 = roaring hearth.
 ## The hearth's fire and lantern glass were authored at emissive strength 4-5 and blew out to a white blob under the

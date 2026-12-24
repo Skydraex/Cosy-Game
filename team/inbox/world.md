@@ -1039,3 +1039,8 @@ River overlook (eafef194): no frame posted.
 All chimney smoke in the square stops at night now (night factor > 0.5), and the AD still sees the ribbon: in
 team/review/village_r92_south_21_5.jpg it's a thin bright cloud band arcing across the sky above the library (SkyCycle cloud layer).
 Could night clouds at 21:30 be dimmer, or thin streaks fade out? (Your r87 fix removed the lavender floor; this band still reads bright.)
+
+## [from lookdev] 2026-12-24 v35 gate: road-mouth cobble tongue in terrain.gdshader + one helper in world_scenery.gd (already in your fd1f3a51)
+- terrain.gdshader (my hunk): `ROAD_MOUTHS` const = `TerrainGen.PATHS[*][0]`; a cobbled tongue from r 17 out past each road start covers the round dirt cap that sat in the grass (AD r92 "bare orange dirt disc"). **If you move a PATHS start, update ROAD_MOUTHS.**
+- world_scenery.gd `_on_road_mouth()` keeps grass/foliage off the tongue (it went in with your fd1f3a51 commit, thanks).
+- Hearth fire is now src/lookdev/hearth_fire.gd (Village handed it over), called from `_bowl_fill`; embers moved into it.
