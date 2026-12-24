@@ -60,11 +60,21 @@ func _mark(name: String, c: Vector2, yaw: float) -> void:
 	v._mark("poi_" + name, Vector3(c.x, _y(c.x, c.y), c.y), yaw, true)
 	built.append(name)
 
+static var _mas := {}
+## AD r103: dressed fieldstone (Lookdev's texture set, world triplanar) so the stair and walls read as built stone, not
+## flat blocks; mossy pieces a little greener.
+func _masonry(moss: float) -> Material:
+	var k := snappedf(moss, 0.1)
+	if not _mas.has(k):
+		var tint := Color(1.0, 0.93, 0.84).lerp(Color(0.86, 0.92, 0.78), clampf(moss, 0.0, 1.0) * 0.6)
+		_mas[k] = Lookdev.textured("fieldstone", 0.5, tint, true, "stone") if Lookdev.has_texture_set("fieldstone") else v._toon(Color(0.66, 0.55, 0.46))
+	return _mas[k]
+
 func _stone_box(parent: Node3D, size: Vector3, pos: Vector3, yaw: float, moss: float, visible := true, collide := true) -> void:
 	if visible:
 		var mi := MeshInstance3D.new()
 		# AD r103: sc._stone_mat rendered as flat untextured white; warm toon stone like the cliff kit, darker where mossy
-		mi.mesh = WorldMeshes.box(size, v._toon(Color(0.66, 0.55, 0.46).lerp(Color(0.47, 0.5, 0.36), moss * 0.5)))
+		mi.mesh = WorldMeshes.box(size, _masonry(moss))
 		mi.position = pos
 		mi.rotation.y = yaw
 		parent.add_child(mi)
