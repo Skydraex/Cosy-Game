@@ -219,9 +219,13 @@ func _process(delta: float) -> void:
 	var half := Layout.WORLD_HALF
 	_mat.set_shader_parameter("center_uv", Vector2((_player_pos.x + half) / (half * 2), (_player_pos.z + half) / (half * 2)))
 	_mat.set_shader_parameter("span", view_m / (half * 2))
-	_label.text = _area_name(_player_pos)   # AD r78: area name only; the grid cell lives on the world map (M) and in /where
-	_label.size.x = size.x
-	_label.position = Vector2(0, size.y - 6)
+	# AD r97 / producer: "Area · K11" (r78 had dropped the cell while it read like a debug code "KK"; the K11 form is the
+	# one players type in chat). The caption may be wider than the disc: widen it around the centre, never clip it.
+	var cell_txt := "%s  ·  %s" % [_area_name(_player_pos), MapGrid.cell_name(_player_pos)]
+	if _label.text != cell_txt: _label.text = cell_txt
+	var lw := maxf(size.x, _label.get_combined_minimum_size().x)
+	_label.size.x = lw
+	_label.position = Vector2((size.x - lw) * 0.5, size.y - 6)
 	_marks.queue_redraw()
 
 var _home: Dictionary = {}
