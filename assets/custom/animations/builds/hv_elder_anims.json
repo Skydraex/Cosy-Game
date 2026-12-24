@@ -506,30 +506,6 @@
     "notes": "Rock forward onto the hands and pop back up.",
     "replaces": "Sit_Floor_StandUp"
   },
-  "sit_side_down": {
-    "events": {
-      "seated": 0.667
-    },
-    "held": "",
-    "length": 1.5,
-    "loop": false,
-    "notes": "Step back, kneel with the legs together, settle the hips down beside the feet into sit_side_idle.",
-    "replaces": ""
-  },
-  "sit_side_idle": {
-    "held": "",
-    "length": 6.0,
-    "loop": true,
-    "notes": "Loop: side-saddle floor sit (legs together folded to her right, left hand on the ground, right hand on the lap, head tilt). For skirt outfits. Placement as sit_ground_idle.",
-    "replaces": ""
-  },
-  "sit_side_up": {
-    "held": "",
-    "length": 1.20000004768372,
-    "loop": false,
-    "notes": "Push up onto both knees, rise to standing (no hop).",
-    "replaces": ""
-  },
   "sit_table_idle": {
     "held": "",
     "length": 6.0,

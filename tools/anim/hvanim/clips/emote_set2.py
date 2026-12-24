@@ -122,7 +122,7 @@ def make(c):
     # masculine: playful, not coy - the same finger heart (P86) pushed out at forehead height from a broad stance, grin
     def heart_m(k=0.0, bounce=0.0, up=0.79):
         # AD r94: chest height, pushed out, elbows low, so the forearms never cross the face
-        return lean(N, wide, heart_hands(up, 0.45, 0.0, -0.3), hips_loc=P(0.02 * k, 0.0, -0.035 + bounce), hips=R(side=-3 * k),
+        return lean(N, wide, heart_hands(up, 0.45, 0.0, 0.3), hips_loc=P(0.02 * k, 0.0, -0.035 + bounce), hips=R(side=-3 * k),
                     chest=R(fwd=-3, side=3 * k), head=R(fwd=0, side=-5 * k))
     clip("emote_heart_m", 3.2, [
         Key(0.0, N, stop=True), Key(0.24, lean(dip, wide, hips_loc=P(0.0, 0.0, -0.07)), "inout", stop=True),
