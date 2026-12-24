@@ -92,7 +92,7 @@ func _run() -> void:
 		"poi_mill": [Vector3(30, 0, -228), Vector3(8, 0, -240), 11.0],
 		"poi_stables": [Vector3(48, 0, 40), Vector3(65, 0, 58), 15.0],
 		"poi_folly": [Vector3(52, 0, -326), Vector3(40, 0, -322), 17.5],      # on the crest beside the folly
-		"poi_overlook": [Vector3(-30, 0, 258), Vector3(-10, 0, 285), 16.5],
+		"poi_overlook": [Vector3(-19, 0, 261), Vector3(-22, 0, 275), 16.5],     # behind the bench, looking over the rail to the river
 		"poi_observatory": [Vector3(8, 0, -12), Vector3(-5, 0, -27), 16.0],      # from the plaza
 		"poi_obs_deck": [Vector3(-5, 0, -27.5), Vector3(0, 0, 10), 17.0, 8.6],    # from the deck over the village
 		"r99_cliff_meadow": [Vector3(88, 0, -262), Vector3(80, 0, -330), 10.5],
