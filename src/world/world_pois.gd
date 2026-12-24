@@ -90,7 +90,7 @@ func _folly() -> void:
 		_put("ruin_arch", c, yaw + a, 0.0, -3.4, 0.0, true, 0.9)
 	_put("bench", c, yaw, 0.0, -6.2, PI, true)
 	_put("lantern_post", c, yaw, 2.2, -6.0, 0.0, false)
-	_put("waystone", c, yaw, -3.6, 1.8, 0.4, true, 0.7)
+	_put("waystone", c, yaw, -4.4, 4.4, 0.4, true, 0.7)      # QA v5 (S1): at (-3.6, 1.8) it stood 0.73 m inside the west arch; now in the open corner between two arches
 	_put("flowers_wild", c, yaw, 1.6, 2.4, 0.0, false)
 	_mark("folly", c, yaw)
 	v._mark("perch_folly", Vector3(c.x, _y(c.x, c.y), c.y) + Basis(Vector3.UP, yaw) * Vector3(0, 0, -7.5), yaw, true)
