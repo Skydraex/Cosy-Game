@@ -62,5 +62,6 @@
   "primary",
   "secondary"
  ],
- "hides": []
+ "hides": [],
+ "drapes": true
 }

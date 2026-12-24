@@ -19,5 +19,6 @@
   "primary",
   "secondary"
  ],
- "masc_of": "sturdy"
+ "masc_of": "sturdy",
+ "drapes": false
 }

@@ -21,5 +21,6 @@
   "secondary"
  ],
  "hides": [],
- "masc_of": "elder"
+ "masc_of": "elder",
+ "drapes": false
 }

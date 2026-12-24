@@ -197,3 +197,11 @@ Next round (interactions, tools, sit/stand, villager work loops): send the same 
 - **Fishing catch face and level-up face: APPROVED** (smile/pride reads).
 - **Bench sit/stand: REJECTED as shot** — there is no bench in the clip, so she sits on thin air; I can't judge contact. Re-shoot with the village bench in frame and check thigh contact, hands on knees, and that the stand-up doesn't pop.
 - Still: arm swing in walk/jog is small (r94 note); the idle between clips has hands resting on hips — use the relaxed idle.
+
+## [from wardrobe] 2026-12-24 Producer r96: side-saddle floor sit for skirt outfits (request)
+The AD rejected skirts in the knees-apart floor sit (KayKit Sit_Floor_Idle): the cloth reads as a tray or tears. Producer decision: when the outfit has a skirt-type piece, the Sit emote and the X floor sit play a side-saddle sit instead. Could you author these clips in the hv library?
+- `hv/sit_side_down`, `hv/sit_side_idle` (loop), `hv/sit_side_up`.
+- **Pose:** sitting on the floor with both legs folded to the same side (knees together, pointing forward-left, feet tucked by the right hip), torso upright, weight on one hand or both hands resting in the lap. Knees stay low (thighs at most ~35° above level) and together, so a skirt drapes over them.
+- **Wiring is done:** player.gd `_sit_clip` swaps Sit_Floor_* for these clips when `Wardrobe.drapes(appearance, body)` is true. Until `hv/sit_side_idle` exists, skirt outfits can only sit on benches (the floor sit is refused).
+- **My side:** once the clip lands I dump its joints in-engine (tests/wardrobe_pose_dump.tscn --clip=hv/sit_side_idle), bake the skirt drape shapes for it, and re-shoot every skirt on every build.
+- Skirt-type pieces are listed in wardrobe.json `parts[*].drapes`: skirt, long skirt, apron dress/smock, work apron, tunic, raincoat and cloak.

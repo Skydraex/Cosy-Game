@@ -2275,9 +2275,12 @@ SIT_POSES = (("sit", f"{cc.ROOT}/tools/charart/poses/sit_floor_idle.json"), ("si
 
 
 def bake_sit_shape(cx, obs, slot="bottom"):
+    """Returns True when the piece drapes (hanging cloth that got sit shapes): the player then sits side-saddle."""
+    done = False
     for key, src in SIT_POSES:
         if os.path.exists(src):
-            _bake_sit_one(cx, obs, slot, key, src)
+            done = _bake_sit_one(cx, obs, slot, key, src) or done
+    return done
 
 
 def _bake_sit_one(cx, obs, slot, key, src):
@@ -2309,7 +2312,7 @@ def _bake_sit_one(cx, obs, slot, key, src):
         if cand.sum() > 40:
             meshes.append((o, co, W, cand))
     if not meshes:
-        return
+        return False
     cc.rest_pose(cx.arm)
     bpy.context.view_layer.update()
     J = clip_pose.joints(cx.arm, src) if src.endswith(".json") and "baked_humanoid" in src else clip_pose.joints_dump(src)
@@ -2411,6 +2414,7 @@ def _bake_sit_one(cx, obs, slot, key, src):
         print(f"{key} shape {cx.pid}/{o.name}: {int((np.abs(delta).sum(1) > 1e-4).sum())} verts drape, floor {floor:.3f}")
     cc.rest_pose(cx.arm)
     bpy.context.view_layer.update()
+    return True
 
 
 def build(slot, pid, build_name, out=None):
@@ -2438,8 +2442,7 @@ def build(slot, pid, build_name, out=None):
     if slot == "top":
         settle_layers(cx, obs)
         settle_layers(cx, obs)          # a second pass settles what the first one pushed (thin straps over a shoulder)
-    if slot in ("top", "bottom"):
-        bake_sit_shape(cx, obs, slot)
+    drapes = bake_sit_shape(cx, obs, slot) if slot in ("top", "bottom") else False
     for o in obs:
         write_uvs(cx, o)
         paint(cx, o, ao=0.1 if pid == "hooded_cloak" and o.name in ("Top", "Mantle") else 0.32)
@@ -2457,6 +2460,7 @@ def build(slot, pid, build_name, out=None):
     meta.update(slot=slot, id=pid, build=build_name, tris=cc.mesh_stats(obs), mask=zones, cover=cover,
                 materials=sorted({m.name.split(".")[0] for o in obs for m in o.data.materials}))
     meta.setdefault("hides", [])
+    meta["drapes"] = bool(drapes)
     os.makedirs(META, exist_ok=True)
     json.dump(meta, open(f"{META}/{build_name}_{slot}_{pid}.json", "w"), indent=1)
     bpy.ops.wm.save_as_mainfile(filepath=f"{cc.ROOT}/tools/charart/cache/w3_{build_name}_{pid}.blend", compress=True)

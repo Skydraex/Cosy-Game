@@ -19,5 +19,6 @@
   "primary",
   "secondary"
  ],
- "masc_of": "elder"
+ "masc_of": "elder",
+ "drapes": false
 }

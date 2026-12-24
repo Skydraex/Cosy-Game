@@ -56,5 +56,6 @@
   "secondary"
  ],
  "hides": [],
- "masc_of": "sturdy"
+ "masc_of": "sturdy",
+ "drapes": true
 }

@@ -74,6 +74,8 @@ for path in sorted(glob.glob(ROOT + "/tools/charart/cache/meta3/*.json")):
         e["mask"][b] = m["mask"]
     if m.get("cover"):
         e.setdefault("cover", {})[b] = m["cover"]
+    if m.get("drapes"):                   # skirt-type cloth: the player's floor sit becomes side-saddle (or bench only)
+        e.setdefault("drapes", []).append(b)
 
 cat = json.load(open(V2 + "/catalogue.json"))
 for slot, entries in cat["parts"].items():

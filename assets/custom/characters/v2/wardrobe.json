@@ -606,6 +606,13 @@
     "sturdy": 8096,
     "sturdy_m": 8096
    },
+   "drapes": [
+    "child",
+    "elder",
+    "slim",
+    "soft",
+    "sturdy"
+   ],
    "body_types": {
     "fem": {
      "status": "designed",
@@ -976,6 +983,16 @@
     "sturdy": 8326,
     "sturdy_m": 8326
    },
+   "drapes": [
+    "child",
+    "elder",
+    "elder_m",
+    "slim",
+    "slim_m",
+    "soft",
+    "sturdy",
+    "sturdy_m"
+   ],
    "body_types": {
     "fem": {
      "status": "designed",
@@ -2206,6 +2223,16 @@
     "sturdy_m": 24016,
     "sturdy": 24016
    },
+   "drapes": [
+    "child",
+    "elder_m",
+    "elder",
+    "slim_m",
+    "slim",
+    "soft",
+    "sturdy_m",
+    "sturdy"
+   ],
    "body_types": {
     "fem": {
      "status": "designed",
@@ -3296,6 +3323,16 @@
      ]
     ]
    },
+   "drapes": [
+    "child",
+    "elder_m",
+    "elder",
+    "slim_m",
+    "slim",
+    "soft",
+    "sturdy_m",
+    "sturdy"
+   ],
    "body_types": {
     "fem": {
      "status": "designed",
@@ -4052,6 +4089,16 @@
      ]
     ]
    },
+   "drapes": [
+    "child",
+    "elder_m",
+    "elder",
+    "slim_m",
+    "slim",
+    "soft",
+    "sturdy_m",
+    "sturdy"
+   ],
    "body_types": {
     "fem": {
      "status": "designed",
@@ -5138,6 +5185,16 @@
      ]
     ]
    },
+   "drapes": [
+    "child",
+    "elder_m",
+    "elder",
+    "slim_m",
+    "slim",
+    "soft",
+    "sturdy_m",
+    "sturdy"
+   ],
    "body_types": {
     "fem": {
      "status": "designed",
@@ -6118,6 +6175,16 @@
      ]
     ]
    },
+   "drapes": [
+    "child",
+    "elder_m",
+    "elder",
+    "slim_m",
+    "slim",
+    "soft",
+    "sturdy_m",
+    "sturdy"
+   ],
    "body_types": {
     "fem": {
      "status": "designed",

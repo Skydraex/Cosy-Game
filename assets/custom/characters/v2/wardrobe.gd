@@ -47,6 +47,15 @@ static var show_hidden := false
 static func is_hidden(category: String, id: String) -> bool:
 	return not show_hidden and data().get("hidden", {}).has(slot(category) + "/" + key(id))
 
+## True when the look wears a skirt-type piece (hanging cloth below the hips) on this build: the floor sit then uses
+## the side-saddle pose the skirts drape over (Producer r96), never the knees-apart floor sit.
+static func drapes(appearance: Dictionary, build: String) -> bool:
+	for cat in ["top", "legs"]:
+		var id := String(appearance.get(cat, "none"))
+		if id in ["", "none"]: continue
+		if build in (entry(cat, display_id_on(cat, id, build)).get("drapes", []) as Array): return true
+	return false
+
 static func display_id(category: String, id: String) -> String:
 	if not is_hidden(category, id): return id
 	return "ca_" + String(data().get("hidden", {})[slot(category) + "/" + key(id)])

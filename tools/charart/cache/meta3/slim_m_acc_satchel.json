@@ -21,5 +21,6 @@
   "secondary"
  ],
  "hides": [],
- "masc_of": "slim"
+ "masc_of": "slim",
+ "drapes": false
 }
