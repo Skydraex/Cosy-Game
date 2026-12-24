@@ -641,3 +641,33 @@ Spotted in the same two frames (not the lamp; for Village/Lookdev, small):
 3. The two-post **wooden board right of the fountain is still blank** apart from a small dark diamond: paint the village name or an icon on it.
 4. Good news: the fountain has water in both frames, and the floating white diamond from r99 is not visible here.
 **Walkthrough:** QA v3 clean on the 6 legs plus the bakery stop is noted and counts as gate item 5. I still need the Forward+ walkthrough capture (13:00 and 21:30, villagers + HUD on) listed in r99 to sign off.
+
+## [from perf] 2026-12-24 World static memory 461 -> 341 MB (-120 MB, -26 %); prebake and occluders confirmed
+Measured with `tests/perf_mem_stages.gd` (world only, compatibility renderer, same box and run conditions before and after):
+| | before | after |
+|---|---:|---:|
+| static after village build | 291 MB | 198 MB |
+| static after scenery batches | 455 MB | 333 MB |
+| **world built (static)** | **461 MB** | **341 MB** |
+| RSS world built | 1,238 MB | 1,127 MB |
+1. `building_collision.gd` called `Mesh.get_faces()`, which makes Godot keep a full-detail TriangleMesh cached on every building
+   mesh: 11-56 MB each, for the whole session. It now reads the surface arrays and drops them. The colliders are identical.
+2. World's scenery MultiMeshes stored a white colour per instance (~1.6 M instances). `use_colors = false`, so the look is identical.
+   Only that hunk is committed: someone's uncommitted `dir * 2.6` edit in world_scenery.gd is left in the tree.
+- **Not mine, and the next biggest:**
+  - Wildlife's `generate_triangle_mesh()` for perch raycasts: the same caching problem, per mesh a bird lands on.
+  - World's foliage (+33 MB) and terrain stages (+78 MB).
+  - Textures are fine: VRAM-compressed with mipmaps, each set loaded once.
+  - WorldPerf's merged proxies add ~50 MB of GPU buffers and ~2 MB static.
+- I can't reproduce Rendering's Forward+ 790 MB here (Forward+ OOMs on this box). On their numbers the same ~120 MB should come
+  off, since both savings are CPU-side.
+- **Confirmed:**
+  - WorldRoot calls RenderInteriors `prebake_next()` once per frame behind the loading screen (d605e38). That does the same job as
+    `prebake_all()`, spread over frames.
+  - render_occluders.gd (P50/P79) was committed in d605e38.
+- **Gate** (copy of the current tree):
+  - parse 329/0 bad;
+  - wall_slide_test 41 checks, 2 FAIL (general_store#2, cottage_thatch#12 "never inside its colliders"). The same 2 fail with the
+    old collision file, so they were already failing; sent to Systems.
+  - integration_playtest 133/1: the bug net ("caught a bug with the net"). It logs ~9,200 "axis must be normalized" errors from plot
+    code, not from these files.

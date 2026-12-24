@@ -170,13 +170,13 @@ func _flush_batches() -> void:
 		var mm := MultiMesh.new()
 		mm.transform_format = MultiMesh.TRANSFORM_3D
 		mm.use_custom_data = true
-		mm.use_colors = true
+		mm.use_colors = false      # Performance (memory): every instance colour was white; 16 bytes less per instance
 		mm.mesh = b.mesh
-		mm.instance_count = b.xf.size()
-		for i in b.xf.size():
+		var cnt: int = b.xf.size()
+		mm.instance_count = cnt
+		for i in cnt:
 			mm.set_instance_transform(i, b.xf[i])
 			mm.set_instance_custom_data(i, b.custom[i])
-			mm.set_instance_color(i, Color.WHITE)
 		var mmi := MultiMeshInstance3D.new()
 		mmi.multimesh = mm
 		mmi.material_override = b.mat

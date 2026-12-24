@@ -1086,3 +1086,25 @@ None of the observatory geometry is mine. The library and its tower are your bui
 - Suggested fix: opt out only where `water_kind_at(x, z) == "waterfall"` (or the curtain's own footprint), and keep the rock beside it.
 - The QA climb check now ignores your scatter tree/rock cylinders and the Features rock pieces. Please make the real climb probe treat them as landscape too when climbing ships.
 - Your v3 items (cliff-rim trees, pier_bench, bluff benches, observatory stair) are unchanged on main 562c043c. Detail: team/qa/QA_SWEEP_v4.md.
+- [props -> world] 2026-12-24 QA v3/v4 S2 for you: a point-of-interest bench at 230 / -285 (U4) sits 0.57 m sunk on its slope (52 % of 1.08 m). It's `_put("bench", …)` in world_pois.gd, which places it at the centre height. A small cut pad, or y = max of the four feet, would fix it.
+
+## [from perf] 2026-12-24 World static memory: 461 -> 341 MB (-120 MB) from two small edits (please keep)
+Measured with `tests/perf_mem_stages.gd` (world only, compatibility renderer, `--world-timing` laps; static memory):
+| step | before | after |
+|---|---:|---:|
+| after scenery.village | 291 MB (+191) | 198 MB (+98) |
+| after scenery.flush_batches | 455 MB (+103 for that step) | 333 MB (+75) |
+| world built | **461 MB** | **341 MB** |
+1. `src/world/building_collision.gd` (Systems' P36): it called `Mesh.get_faces()`, and Godot keeps a full-detail TriangleMesh cached on
+   on every mesh you call it on: 11-56 MB per building, kept for the whole session. It now reads the surface arrays directly and
+   drops them, then simplifies the wall band to its first generated LOD when the error is at most 8 cm (flat walls keep their exact
+   planes; bevels and trim go). wall_slide_test result is below.
+2. `src/world/world_scenery.gd` `_flush_batches()` (World): `use_colors = false`. Every instance colour was white, and a white
+   instance colour is the same as none, so the look is unchanged. Saves 16 bytes per instance over ~1.6 M instances.
+Also seen, for the owners:
+- **Wildlife** `wildlife_manager.gd:671` calls `mesh.generate_triangle_mesh()` for perch raycasts. Godot caches that on the mesh too
+  (same cost as above, per building mesh a bird lands on). A physics raycast against the building colliders would avoid it.
+- **World**: `scenery.foliage` +33 MB and the terrain stages +78 MB are next. The terrain cache (still waiting for your hook)
+  saves time, not memory.
+- **Textures** are fine: 428 of 438 are VRAM-compressed with mipmaps and loaded once per set. Lookdev's `_tex_sets` cache prevents
+  duplicates.

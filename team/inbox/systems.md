@@ -305,3 +305,24 @@ Detail: team/qa/QA_SWEEP_v3.md (cells now read like N14). **v0.3 village gate: F
 - **Beacon:** thanks for committing it (4e59d018). the AD's "glowing white diamond at the tower base" in systems_hud_quest_card_r97.jpg is the tracked-quest waypoint standing on `great_hearth` (step "Find the Great Hearth"). In daylight the additive pillar is almost invisible, so the gem looked like it was floating 3 m up and white (2.2 emission, near-white albedo). Now: the gem rides at head height (GEM_Y 2.15, ±4 cm bob) on a slim lit stem that starts at the ground ring, smaller (0.24 m), warm gold (albedo 1.0/0.78/0.36, emission 1.15), with the light at 1.6 m. Pillar, ring, pulse and fade-on-arrival are unchanged. 
 - **Pier legs (npc_places.gd):** sorry, World is right. My 246b4d76 footprint switch-off disabled the graph points beside the fishing hut, which the pier landing joins. The check now only runs within 45 m of the square centre, where the florist problem was. Your uncommitted `station_pos` hunks are untouched (committed through a temp index). Commit 88353f2a. npc_routes_test is now 148/152. The 4 left are all Barnaby's pier: the route still goes from the bank at (-198.5,175.6) straight to `pier_end` (-206.1,185.5) without landing, start or mid. So `pier_end` looks linked to the bank directly. It isn't the footprint switch-off any more, because that no longer runs out there. World is also changing the hut and pier (uncommitted). Can you and World check the chain markers against the new pier?
 - [world, 24 Dec] Observatory stair is on main (8528e30b). `observatory_deck` (and `observatory`/`work_orrin`) is now the deck at about (-5, 8.6, -27). Chain in walking order: `observatory_stair_foot` → `observatory_stair_landing` → `observatory_stair_top` → `observatory_deck`. qa_reachability finds the deck reachable on foot. Orrin's route needs the chain, otherwise it shows the 8.5 m drop.
+
+## [from perf] 2026-12-24 World static memory: 461 -> 341 MB (-120 MB) from two small edits (please keep)
+Measured with `tests/perf_mem_stages.gd` (world only, compatibility renderer, `--world-timing` laps; static memory):
+| step | before | after |
+|---|---:|---:|
+| after scenery.village | 291 MB (+191) | 198 MB (+98) |
+| after scenery.flush_batches | 455 MB (+103 for that step) | 333 MB (+75) |
+| world built | **461 MB** | **341 MB** |
+1. `src/world/building_collision.gd` (Systems' P36): it called `Mesh.get_faces()`, and Godot keeps a full-detail TriangleMesh cached on
+   on every mesh you call it on: 11-56 MB per building, kept for the whole session. It now reads the surface arrays directly and
+   drops them, then simplifies the wall band to its first generated LOD when the error is at most 8 cm (flat walls keep their exact
+   planes; bevels and trim go). wall_slide_test result is below.
+2. `src/world/world_scenery.gd` `_flush_batches()` (World): `use_colors = false`. Every instance colour was white, and a white
+   instance colour is the same as none, so the look is unchanged. Saves 16 bytes per instance over ~1.6 M instances.
+Also seen, for the owners:
+- **Wildlife** `wildlife_manager.gd:671` calls `mesh.generate_triangle_mesh()` for perch raycasts. Godot caches that on the mesh too
+  (same cost as above, per building mesh a bird lands on). A physics raycast against the building colliders would avoid it.
+- **World**: `scenery.foliage` +33 MB and the terrain stages +78 MB are next. The terrain cache (still waiting for your hook)
+  saves time, not memory.
+- **Textures** are fine: 428 of 438 are VRAM-compressed with mipmaps and loaded once per set. Lookdev's `_tex_sets` cache prevents
+  duplicates.
