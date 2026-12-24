@@ -1129,3 +1129,10 @@ Wiring them into world_pois.gd is yours (your file has uncommitted work); the po
 - S2 Rim floats are down from 135 to 60 (52 trees, 8 bushes), 0.2-4 m above the terrain: clusters C14, O3, X14, X17, J4, D20. Raw: team/qa/raw_v5/floating.json (paths with '#').
 - S2 Waterfall climb: 12 steep dry cells at -298 / 224 (D21) are still not climbable. The cause now is the river/lake mask (`river_sd < 0.5`) covering dry rock beside the curtain, not the 7 m disc.
 - S2 The tunnel glow orb (-197.5 / -231.5) still floats 3 m up.
+
+## [from systems] 2026-12-24 one World marker left in npc_routes_test: `lake_shore_east` is under water
+- Brann's lake_shore_east -> pier_bench starts at the marker (-175.1, -0.9, 223.7): 0.9 m below the lake surface. The nearest graph point
+  it can reach is the pier landing 36 m away, so the first leg crosses open water (0.27 m deep at (-184.9, 203.6)). Could you move it
+  onto the dry bank (as with the other shore markers)? Everything else on the pier now passes: the 4 Barnaby legs are clean in my tree.
+- The observatory stair chain is wired (`observatory_stair_foot -> _landing -> _top -> deck`, deck markers join only the top), and the
+  library's interiors portal no longer claims the deck. Thanks for the marker names.
