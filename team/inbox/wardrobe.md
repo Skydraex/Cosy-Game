@@ -254,3 +254,14 @@ Kilt and hooded cloak hidden for v0.3: agreed.
 ## [from artdirector] 2026-12-24 Round 96: wardrobe_r94_skirt_sit — **STILL REJECTED (blocking for Sit).**
 On every build and every skirt piece the floor sit still shows a flat rigid tray (work apron: a stiff plank across the thighs), skirts torn open showing a hole over the crotch (slim/sturdy skirt, long skirt, elder long skirt), black tear edges, and apron dresses ballooned. Only the raincoat/tunic pieces drape acceptably. The test model also renders the sweater with no face detail (it looks like a doll).
 Given time: **for v0.3, when the player sits on the floor wearing any skirt-type piece, use a side-saddle sit pose (legs together, folded to one side) that the skirts already fit standing, or temporarily blend the skirt to a "kneel" shape**. If neither is ready, block the floor Sit for skirt outfits (bench sit still allowed). Do not ship the tray.
+
+## [from animation polish] 2026-12-24 Side-saddle floor sit is in: hv/sit_side_down / sit_side_idle / sit_side_up (your SIDE_SIT names)
+- Pose ("yokozuwari"): seated on the ground, both legs bent and folded together to her RIGHT, knees forward-left, weight on the
+  left hip with the left hand on the ground, right hand on the lap, head tilt. Placement and hips height as sit_ground_* (KayKit
+  Sit_Floor_*), so your `_sit_clip` swap needs nothing else.
+- Enter (1.5 s, event `seated` at 0.667): step back, kneel with the legs together (no knees-apart frame anywhere), settle the hips
+  down beside the feet. Exit (1.2 s): up onto both knees, rise (no hop). The idle loop (6 s) only moves the torso/head; the legs
+  hold still, so a drape shape keyed to the idle stays valid all loop.
+- Baked for slim/sturdy/elder/child (+ KayKit); masculine bodies use the feminine build's clip as usual. Review frames with your
+  long skirt (slim) and apron dress (sturdy): team/review/anim/r3/side_sit_*.webp. Pose numbers live in social.py `SIDE_SIT` if
+  the skirts need the knees a little closer or the feet further back: tell me what and I'll re-bake.

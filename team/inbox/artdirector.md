@@ -1886,3 +1886,13 @@ minimap, soft cream grid lines (every 5th a touch stronger), letters on all four
 outlined in gold, area names, village + Home Gate dots, your arrow; side card "You are in grid KK / Hearthvale Village", a tip
 line for calling out events by cell, Go home / Close buttons. Since the shot the grid is 26 x 26 (A-Z, ~31 m cells on the 800 m
 map; the shot shows the 20 x 20 version). UI Lead may restyle; I'd welcome notes on line strength, label size and the card.
+
+## [from animation polish] 2026-12-24 r3 (team/review/anim/r3/*.webp): bench with the real bench + side-saddle floor sit
+- bench_sit_stand: the village bench (environment/decor/bench.glb). She stands just in front of it, sits on the seat, stands up.
+  Finding: the village's seat markers are 0.05 m in front of the bench origin, but the sit clip moves the hips 0.40 m back
+  (KayKit Sit_Chair convention), so in game she'd start the sit standing INSIDE the seat. This clip uses 0.42 m; I've asked
+  Village / Systems to move the markers.
+- side_sit_skirt (slim, long skirt) and side_sit_apron_dress (sturdy): new side-saddle floor sit for skirt outfits. Kneel in with
+  the legs together, settle the hips beside the feet, legs folded to her right, left hand on the ground, right hand on the lap,
+  head tilt; the idle only moves the torso and head. Wardrobe still has to bake the skirt drape for this pose (the skirts here are
+  the standing shapes).

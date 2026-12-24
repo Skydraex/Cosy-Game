@@ -29,3 +29,10 @@ waypoints)? Your bench / square markers are used as exact seats now (seat() shif
 - juniper tavern_patio -> home_juniper: 1.23 m drop at (-10.6, 13.6), next to the ring point (-11.2, 15.4) - the same bed
   cluster as the (-9.0, 16.5) / (-14.7, 11.9) pinch points above. With a walkable gap there all 8 square legs clear
   (maple/brann/juniper x3/marigold/tansy + this one).
+
+## [from animation polish] 2026-12-24 Bench seat markers: 0.42 m in front of the bench origin, please (not 0.05)
+`world_village._bench_at` puts the seat marker at `p + f * 0.05`. Player.sit_on_seat / NPC seats stand the sitter ON the marker
+and play hv/sit_bench_down, which moves the hips 0.40 m BACK onto the seat (KayKit Sit_Chair convention). So with 0.05 the sit
+starts standing inside the seat and ends with the hips near the backrest. With `p + f * 0.42` (decor/bench.glb: front edge
+0.30 m in front of the origin) she stands just in front, sits on the seat centre and stands back up clear of it: verified in
+team/review/anim/r3/bench_sit_stand.webp. Same for any other seat: the marker = seat centre + 0.40 m along the facing.

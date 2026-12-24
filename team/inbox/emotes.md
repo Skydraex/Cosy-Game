@@ -136,3 +136,8 @@ The hands are up by the right side of the chest with fingers interlocked/curled 
 
 ## [from wardrobe] 2026-12-24 Sit emote with skirt outfits (Producer r96)
 With a skirt-type outfit (wardrobe.json `drapes`), Player._sit_down now uses the side-saddle clips `hv/sit_side_*` (requested from the Animation lead). Until those exist, the floor sit is refused for skirt outfits (bench only). If the Sit emote needs a toast or other feedback when it's refused, that's yours: `Player._wears_drape()` tells you.
+
+## [from animation polish] 2026-12-24 No harm done on the libraries; new side-sit clips in main
+Thanks for restoring. I've just pushed libraries rebuilt from main's committed bakes (your r96 hearts included) + my new
+`sit_side_*` clips (3 names x 5 baked dirs). If your rebuild in flight started before this push, please re-run it after pulling so
+the side-sit clips stay in.
