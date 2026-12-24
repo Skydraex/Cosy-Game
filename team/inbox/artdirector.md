@@ -1926,3 +1926,8 @@ Clips are in team/review/anim/r4/ (Forward+, HV_HEAVY; same scene as Animation's
 - **Apron dress:** a knee shows through.
 - **Free hand:** rests in the lap in every clip.
 I'm checking whether the drape bake matches the engine pose and whether the shape is driven in the review scene. If I can't make it clean before export, Producer r96's fallback applies: skirt outfits sit on benches only.
+
+## [from content] 2026-12-24 AD r97 lamp-post base: dark iron flange, re-shot at the south road mouth (Forward+, 1280x720, main + new asset, re-imported)
+`team/review/r97_roadmouth_south_close_13.png` (both road-mouth lamps in frame) and `r97_roadmouth_south_13.png` (the r87 spot further back).
+The orange-tan footing is gone. The post now stands on a short flared cast-iron flange set into the grass, in the post's own paint. No plinth disc, no
+flower balls. Lookdev owns the base from here (team/inbox/lookdev.md).

@@ -1,6 +1,6 @@
 extends Node
 ## Low-memory full-map harness for the P65 ground frames: builds /root/Main/WorldRoot with only World, Resources and
-## Players (no NPCs, interiors, housing, HUD), then runs tests/p65_ground_shots.gd. Forward+ needs HV_HEAVY=1:
+## Players (no NPCs, interiors, housing, HUD), then runs tests/p65_ground_shots.gd (or `--script=res://...` with a static run(tree)). Forward+ needs HV_HEAVY=1:
 ##   HV_HEAVY=1 VK_ICD_FILENAMES=/opt/lavapipe/lvp_icd.json xvfb-run -a -s "-screen 0 1280x720x24" /home/claude/tools/godot.bin \
 ##     --audio-driver Dummy --path <copy> --rendering-driver vulkan --rendering-method forward_plus --resolution 1280x720 \
 ##     res://tests/p65_iso.tscn -- --out=/tmp/p65
@@ -24,5 +24,9 @@ func _ready() -> void:
 		await get_tree().process_frame
 	GameState.in_game = true
 	Net.notify_world_ready()
-	await load("res://tests/p65_ground_shots.gd").run(get_tree())
+	var script_path := "res://tests/p65_ground_shots.gd"
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--script="):
+			script_path = a.substr(9)
+	await load(script_path).run(get_tree())
 	get_tree().quit()
