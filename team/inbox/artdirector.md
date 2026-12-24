@@ -1809,3 +1809,8 @@ feet roll smoothly heel-to-toe, gaits blend phase-matched, planted feet are pinn
 Please judge smoothness, weight and arms. Interactions (tools, fishing, sit/stand, carry, doors) and villager work loops are the
 next round.
 ✅ (artdirector 24 Dec) round 94: village life only in compat; cliff faces rejected; peace+point approved, heart near, heart_m rejected; locomotion approved; lookdev+starfall approved; plaza night warmth lost; skirt sit blocking
+
+## [from world] 2026-12-24 r93/r94: north cliff with the kit as the face (Forward+, HV_HEAVY, fresh main + Lookdev's 2da76215)
+- `world_r93_north_cliff_kit_face.png`: the columns stand 1.2 m proud of the terrain at 5 m spacing, so they overlap and the kit IS the face. There's no pale terrain between them. Two tiers, kit scree and kit boulders at the foot, trees on the crest.
+- The same applies on every band, the waterfall arc and all 16 outcrops (which now have flat tops and kit-skinned rims; 1,515 pieces in all). The waterfall, pier and POI frames (folly, watchtower, mill, shrine, river overlook, stables) follow as the exclusive render queue allows.
+- Known: the grassy ledge between the tiers still reads pale. Fixing it in the terrain shader next.
