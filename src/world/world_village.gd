@@ -1221,12 +1221,12 @@ func _crate_cluster(p: Vector3, yaw: float) -> void:
 	g.position = Vector3(p.x, gen.height_at(p.x, p.z), p.z)
 	g.rotation.y = yaw
 	_square().add_child(g)
-	var c := decor("crate_produce", Vector3(-0.25, 0, 0), 0.2, false, g)
+	decor("crate_produce", Vector3(-0.25, 0, 0), 0.2, false, g)
 	decor("sack", Vector3(0.48, 0, 0.1), 1.1, false, g)
 	decor("bucket", Vector3(0.4, 0, -0.45), 0.0, false, g, 0.9)
-	if c:
-		decor("basket_apples", Vector3(-0.25, 0.87, 0), 0.6, false, g, 0.7)
-	sc._add_box(g.transform, AABB(Vector3(-0.72, 0, -0.65), Vector3(1.5, 0.9, 1.25)), 1.0)
+	# the apple basket stands on the cobbles in front of the crate (QA v3 S2: stacked on the crate it read as a 1.2 m basket)
+	decor("basket_apples", Vector3(0.02, 0, 0.62), 0.6, false, g, 0.7)
+	sc._add_box(g.transform, AABB(Vector3(-0.72, 0, -0.65), Vector3(1.5, 0.9, 1.55)), 1.0)
 	_take(p, 0.75)
 
 func _decal(parent: Node3D, p: Vector3, size: Vector3, tex: Texture2D, yaw: float, alpha: float) -> void:
