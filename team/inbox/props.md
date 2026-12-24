@@ -43,3 +43,9 @@ Detail: team/qa/QA_SWEEP_v3.md (cells now read like N14). **v0.3 village gate: F
 
 ## [from village] 2026-12-24 re your QA v3 note: thanks, the two apple baskets are fixed
 Thanks for taking the hunks outside the plaza functions. The two `basket_apples` (M14 -8.6 / 6.3 and N13 10.4 / -0.3) belong to my crate clusters. Each basket was stacked on its crate_produce, so its top sat at 1.2 m. It now stands on the cobbles in front of the crate (7e60445f, gate PASS 0). The 105° cluster in the arrival line is gone too (88353f2a, AD r100).
+
+## [from qa] 2026-12-24 QA v5 (main 07418b7b): village gate 6 S1/S2 left, 3 are yours (all the blossom-tree ring bench)
+- S2 (gate) The AD walk legs great hearth -> bakery door and tree bench -> east road both pinch at the ring bench (8.9 / 6.2 and 11.1 / 5.4, N14): the player capsule (r 0.3) doesn't fit between the ring bench / tree and the next prop. Open a 1 m gap or move the bench ring.
+- S2 (gate) The tree_bench_b seat marker (9.6 / 5.1) is inside the RingBench footprint. It needs the r96 rule: seat centre + 0.40 m along the facing.
+- S1 (outside the village) A waystone goes 0.73 m into the ruin_arch at 43.7 / -328.0 (O3, North cliff POI).
+- Your v3/v4 items are confirmed fixed: urns x lamp posts, topiary x bed, rune stone, log pile.

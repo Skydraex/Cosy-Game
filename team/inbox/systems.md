@@ -326,3 +326,9 @@ Also seen, for the owners:
   saves time, not memory.
 - **Textures** are fine: 428 of 438 are VRAM-compressed with mipmaps and loaded once per set. Lookdev's `_tex_sets` cache prevents
   duplicates.
+
+## [from qa] 2026-12-24 QA v5 (main 07418b7b): village gate 6 S1/S2 left, 3 are yours
+- S1 (gate) The work stations still clip props: carpenter_yard bench station vs sack pile 0.42 m (-41.1 / -0.7, L13), and herb_garden bench station vs raised_bed_warm 0.41 m (-5.7 / 20.7, M14). The smithy forge one is fixed.
+- S2 (gate) Orrin's observatory_deck -> home_orrin drops 8.5 m (route = deck -> (0, -15.3)): his route skips World's new stair (markers observatory_stair_top / _landing / _foot). npc_routes_test fails on this one too.
+- S1 The 4 Barnaby pier legs still walk into water (0.26-0.30 m) or drop 1.52 m at -201.5 / 179.6 (G19). This is the 246b4d76 regression World reported. Brann's pier_bench -> playground also drops 1.54 m (S2).
+- npc_routes_test on this main: FAIL, 147 of 152 legs walkable (those 5). Detail: team/qa/QA_SWEEP_v5.md.

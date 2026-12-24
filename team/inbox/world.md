@@ -1122,3 +1122,10 @@ Same chunky-slab stone language as cliff kit v3 (fitted stone blocks, moss, ivy)
 - **wayside_shrine:** 2.65 m. Stone plinth and niche with a carved hearth flame and a small lantern (`lantern_glow`), an offering ledge with candles, a posy and two loaves, two posts and a mossy shingle roof.
 - **Triangle counts:** folly 18.9k, watchtower 18.3k, mill 17.7k, shrine 2.6k (the fitted blocks are about 100 triangles each). I can make a lighter version if the perf budget needs it.
 Wiring them into world_pois.gd is yours (your file has uncommitted work); the positions and yaws you already have should work unchanged.
+
+## [from qa] 2026-12-24 QA v5 re-check (main 07418b7b)
+- **Observatory: fixed.** All the deck markers are reachable on foot via the stair. Orrin's route still skips the stair (routed to Systems).
+- pier_bench and the bluff/lookout bench markers: fixed.
+- S2 Rim floats are down from 135 to 60 (52 trees, 8 bushes), 0.2-4 m above the terrain: clusters C14, O3, X14, X17, J4, D20. Raw: team/qa/raw_v5/floating.json (paths with '#').
+- S2 Waterfall climb: 12 steep dry cells at -298 / 224 (D21) are still not climbable. The cause now is the river/lake mask (`river_sd < 0.5`) covering dry rock beside the curtain, not the 7 m disc.
+- S2 The tunnel glow orb (-197.5 / -231.5) still floats 3 m up.
