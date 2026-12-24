@@ -26,7 +26,7 @@ MATS = {
     "wood_honey": ("#C98F52", 0.8), "wood_red": ("#a65a3c", 0.8), "wood_grey": ("#9c8f80", 0.85),
     "timber": ("#4E2F1E", 0.85), "plank": ("#D3A262", 0.8), "log_end": ("#eccb8e", 0.8), "log_ring": ("#c48f55", 0.8),
     # barks
-    "bark": ("#86603f", 0.9), "bark_dark": ("#5f4330", 0.9), "bark_birch": ("#f1ece0", 0.85),
+    "bark": ("#86603f", 0.9), "bark_dark": ("#5f4330", 0.9), "bark_pine": ("#7a5640", 0.9), "bark_birch": ("#f1ece0", 0.85),
     "bark_birch_mark": ("#3e3632", 0.9), "bark_maple": ("#7b5038", 0.9), "bark_elder": ("#6a5a48", 0.9),
     "bark_star": ("#DDD6EA", 0.7), "bark_moss": ("#7f9a48", 0.95), "bark_willow": ("#7a6a4a", 0.9),
     # leaves (foliage shader)
@@ -54,7 +54,7 @@ MATS = {
     "plaster": ("#F0DFBE", 0.9), "plaster_pink": ("#E2A49C", 0.9), "plaster_yellow": ("#F2D38A", 0.9),
     "plaster_blue": ("#BCD3DE", 0.9), "plaster_green": ("#B7C79D", 0.9),
     "roof_teal": ("#3E7E86", 0.8), "roof_rose": ("#C9707A", 0.8), "roof_blue": ("#5B7FB0", 0.8),
-    "roof_plum": ("#7C4C78", 0.8), "roof_moss": ("#6E8B4A", 0.8), "roof_terracotta": ("#C0603E", 0.8),
+    "roof_plum": ("#7C4C78", 0.8), "roof_moss": ("#6E8B4A", 0.8), "roof_moss_deep": ("#5C6B47", 0.8), "roof_terracotta": ("#C0603E", 0.8),
     "roof_slate": ("#55627A", 0.8), "thatch": ("#C7A057", 0.95), "thatch_dark": ("#b88c40", 0.95),
     "door_green": ("#7E9268", 0.8), "door_blue": ("#6A87B0", 0.8), "door_red": ("#D9483B", 0.8),
     "door_teal": ("#3E7E86", 0.8), "door_wood": ("#8a5a36", 0.8),
@@ -652,7 +652,7 @@ def unit(bm, s=0.25):
 # Each GLB material is one draw call per mesh. Buildings had 20-35. At export, parts are regrouped into <= 8 shared materials;
 # the authored colour moves into the vertex colour, and Lookdev normalises each group's texture to a neutral mean so
 # colour x texture-detail matches the old per-material look. Group names are mapped in src/lookdev/lookdev.gd MAT_TEXTURES.
-GROUP_ROOF = {"roof_blue": "#8C9DB8", "roof_plum": "#9C7488", "roof_slate": "#7E8696", "roof_moss": "#8B9A6C",
+GROUP_ROOF = {"roof_blue": "#8C9DB8", "roof_plum": "#9C7488", "roof_slate": "#7E8696", "roof_moss": "#8B9A6C", "roof_moss_deep": "#6E7A58",
               "roof_rose": "#C9707A", "roof_teal": "#5E8E92", "roof_terracotta": "#C2765A"}
 
 
