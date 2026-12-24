@@ -88,3 +88,14 @@ this wall. A ready helper you can call at every critter / bird ground spawn: `pr
   above that must land on this ground, not on a roof or wall top.
 - `find_clear(world_3d, centre, jitter, tries, radius, height)` returns the first clear jittered spot, or `Vector3.INF`.
 Gameplay's bugs and Content's rare nodes use it now.
+
+## [from content] 2026-12-24 Applied the QA fix myself (no Wildlife agent active): rabbit-in-retaining-wall S1 is gone
+`src/wildlife/wildlife_manager.gd` (two small hunks; Performance's TriangleMesh/raycast perch work in the same file is theirs and untouched):
+- `walkable()` now also requires `_clear(x, z, h)`: a critter-sized capsule (r 0.45 m, covering the body plus the 10% the decor colliders are
+  shrunk by) must not overlap any collider, and a ray from above must land on this ground (no roof or wall top overhead). Terrain is ignored.
+  It's cached per 0.5 m cell once colliders exist. Spawns (`_spawn_spot`, plus Systems' `_inside_solid`), wander targets, hops and
+  per-step moves all go through `walkable`, and so do ground perch groups for songbirds.
+- Elevated bird perches / landing spots: each refined roof/fence point must pass `SpawnCheck.clear_at(…, r 0.1, h 0.25)` ignoring the perch's own
+  collider, so birds never land inside a chimney, an upper wall or a prop.
+Helper: `src/gameplay/spawn_check.gd`. Verified with `tests/qa_sweep_all.tscn -- --no-world-perf` (GL compat, HV_HEAVY) on main + this:
+0 Wildlife S1/S2 (raw: team/qa/raw_content_v4c/).

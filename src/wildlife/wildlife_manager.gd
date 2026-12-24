@@ -128,7 +128,27 @@ func walkable(x: float, z: float, ref_y: float) -> bool:
 	var h: float = world.height_at(x, z)
 	if absf(h - ref_y) > 3.5:
 		return false
-	return not _is_blocked(x, z, h)
+	return not _is_blocked(x, z, h) and _clear(x, z, h)
+
+## QA S1 (Content, 24 Dec): the rabbit in the village retaining wall. Wall/prop colliders are boxes shrunk to 90% of the
+## model, so a critter could stand against the collider with its body inside the visible wall. A critter-sized capsule
+## (r 0.45 m: body + the 10% the collider is shrunk by) must be clear, and nothing may be overhead. Cached per 0.5 m cell,
+## only once colliders exist there; terrain is ignored. spawn_check.gd is shared with Gameplay's bugs and Content's rares.
+const SpawnCheck = preload("res://src/gameplay/spawn_check.gd")
+var _clear_cache := {}
+
+func _clear(x: float, z: float, h: float) -> bool:
+	if not is_inside_tree():
+		return true
+	var key := Vector2i(floori(x * 2.0), floori(z * 2.0))
+	if _clear_cache.has(key):
+		return _clear_cache[key]
+	var ok := SpawnCheck.clear_at(get_world_3d(), Vector3(x, h, z), 0.45, 0.7)
+	var space := get_world_3d().direct_space_state
+	var probe := space.intersect_ray(PhysicsRayQueryParameters3D.create(Vector3(x, h + 4.0, z), Vector3(x, h - 1.0, z)))
+	if not probe.is_empty():
+		_clear_cache[key] = ok         # remember only where colliders (at least the ground) exist
+	return ok
 
 ## Open water at least `margin` metres from shore.
 func swimmable(x: float, z: float, margin: float) -> bool:
@@ -569,9 +589,12 @@ func _build_perches() -> void:
 	var meshes := _visual_meshes()
 	for id in cand.keys():
 		var refined: Array = []
+		var host = instance_from_id(id)
+		var host_rid: Array = [(host as CollisionObject3D).get_rid()] if host is CollisionObject3D else []
 		for p in cand[id]:
 			var rp := _refine_on_mesh(p, meshes)
-			if rp != Vector3.INF:
+			# QA (Content): a perch / landing spot must not be inside another collider (chimney, wall above, prop)
+			if rp != Vector3.INF and SpawnCheck.clear_at(get_world_3d(), rp, 0.1, 0.25, host_rid):
 				refined.append(rp)
 		cand[id] = refined
 	# split each collider's hits into perch groups by height band + proximity

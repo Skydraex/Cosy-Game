@@ -1,0 +1,120 @@
+{
+  "findings": [
+    {
+      "cell": "N15",
+      "detail": "rabbit_45 pokes 0.15 m into rabbit_46 (52 sample vertices deeper than 10 cm)",
+      "kind": "prop_overlap",
+      "owner": "world",
+      "path": "Wildlife/rabbit_45  x  Wildlife/rabbit_46",
+      "sev": "S3",
+      "value": 0.153,
+      "x": 1.03,
+      "y": 0.12,
+      "z": 37.88
+    },
+    {
+      "cell": "O14",
+      "detail": "@MeshInstance3D@1574 {box} pokes 0.10 m into @MeshInstance3D@1575 {box} (6 sample vertices deeper than 10 cm)",
+      "kind": "prop_overlap",
+      "owner": "props",
+      "path": "World/Scenery/Village/@MeshInstance3D@1574 {box}  x  World/Scenery/Village/@MeshInstance3D@1575 {box}",
+      "sev": "S3",
+      "value": 0.104,
+      "x": 39.46,
+      "y": 0.94,
+      "z": 13.75
+    },
+    {
+      "cell": "N13",
+      "detail": "@MeshInstance3D@1609 {box} pokes 0.13 m into @MeshInstance3D@1610 {box} (6 sample vertices deeper than 10 cm)",
+      "kind": "prop_overlap",
+      "owner": "props",
+      "path": "World/Scenery/Village/@MeshInstance3D@1609 {box}  x  World/Scenery/Village/@MeshInstance3D@1610 {box}",
+      "sev": "S3",
+      "value": 0.133,
+      "x": 26.67,
+      "y": 0.41,
+      "z": -26.91
+    },
+    {
+      "cell": "N13",
+      "detail": "@MeshInstance3D@1623 {box} pokes 0.14 m into @MeshInstance3D@1624 {box} (6 sample vertices deeper than 10 cm)",
+      "kind": "prop_overlap",
+      "owner": "props",
+      "path": "World/Scenery/Village/@MeshInstance3D@1623 {box}  x  World/Scenery/Village/@MeshInstance3D@1624 {box}",
+      "sev": "S3",
+      "value": 0.135,
+      "x": 30.52,
+      "y": 1.58,
+      "z": -30.63
+    },
+    {
+      "cell": "G19",
+      "detail": "@Node3D@1767 {reeds} (prop) sits more than 10 cm inside collider World/Scenery/Village/fishing_hut/@StaticBody3D@1710/@CollisionShape3D@1731",
+      "kind": "prop_in_collider",
+      "owner": "props",
+      "path": "World/Scenery/Village/@Node3D@1767 {reeds}  x  World/Scenery/Village/fishing_hut/@StaticBody3D@1710/@CollisionShape3D@1731",
+      "sev": "S3",
+      "value": 0.0,
+      "x": -205.86,
+      "y": -0.68,
+      "z": 176.95
+    },
+    {
+      "cell": "G19",
+      "detail": "@Node3D@1773 {reeds} (prop) sits more than 10 cm inside collider World/Scenery/Village/fishing_hut/@StaticBody3D@1710/@CollisionShape3D@1731",
+      "kind": "prop_in_collider",
+      "owner": "props",
+      "path": "World/Scenery/Village/@Node3D@1773 {reeds}  x  World/Scenery/Village/fishing_hut/@StaticBody3D@1710/@CollisionShape3D@1731",
+      "sev": "S3",
+      "value": 0.0,
+      "x": -205.29,
+      "y": -0.78,
+      "z": 177.58
+    },
+    {
+      "cell": "M6",
+      "detail": "@Node3D@5713 {log_pile} (prop) sits more than 10 cm inside collider World/Scenery/cottage_stone/@StaticBody3D@5701/@CollisionShape3D@5700",
+      "kind": "prop_in_collider",
+      "owner": "props",
+      "path": "World/Scenery/Village/@Node3D@5713 {log_pile}  x  World/Scenery/cottage_stone/@StaticBody3D@5701/@CollisionShape3D@5700",
+      "sev": "S3",
+      "value": 0.0,
+      "x": -5.48,
+      "y": 1.14,
+      "z": -242.04
+    },
+    {
+      "cell": "N6",
+      "detail": "@Node3D@5715 {sack_pile} (prop) sits more than 10 cm inside collider World/Scenery/cottage_stone/@StaticBody3D@5701/@CollisionShape3D@5700",
+      "kind": "prop_in_collider",
+      "owner": "props",
+      "path": "World/Scenery/Village/@Node3D@5715 {sack_pile}  x  World/Scenery/cottage_stone/@StaticBody3D@5701/@CollisionShape3D@5700",
+      "sev": "S3",
+      "value": 0.0,
+      "x": 1.32,
+      "y": 0.48,
+      "z": -247.59
+    },
+    {
+      "cell": "N6",
+      "detail": "MillWheel (prop) sits more than 10 cm inside collider World/Scenery/cottage_stone/@StaticBody3D@5701/@CollisionShape3D@5700",
+      "kind": "prop_in_collider",
+      "owner": "props",
+      "path": "World/Scenery/MillWheel  x  World/Scenery/cottage_stone/@StaticBody3D@5701/@CollisionShape3D@5700",
+      "sev": "S3",
+      "value": 0.0,
+      "x": 2.03,
+      "y": 0.05,
+      "z": -242.98
+    }
+  ],
+  "stats": {
+    "ms": 411,
+    "prop_overlaps": 4,
+    "prop_pairs_tested": 361,
+    "props": 966,
+    "wall_hits": 5
+  },
+  "sweep": "overlap"
+}
