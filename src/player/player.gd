@@ -187,6 +187,7 @@ func _ready() -> void:
 		camera.attach(self)
 		Events.ui_panel_toggled.connect(_on_ui_panel_toggled)
 		Events.build_mode_changed.connect(func(on): _build_mode = on)
+		Events.level_up.connect(func(_s, _l): if model and model.has_method("react_face"): model.react_face("level_up"))   # Animation Polish
 		_restore_position.call_deferred()
 		_make_night_light()
 	else:
@@ -1028,6 +1029,7 @@ func _update_animation(delta: float) -> void:
 		if float(t.land_squash) > 0.0: model.squash(float(t.land_squash))
 		var au = _audio()
 		if au: au.play("land", global_position)
+		if model.has_method("react_face"): model.react_face("land")     # Animation Polish: squeeze on impact, then a pleased smile
 		if speed < 1.0:
 			model.play("Jump_Land", false)
 			_land_timer = 0.25

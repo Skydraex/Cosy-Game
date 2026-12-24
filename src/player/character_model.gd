@@ -563,6 +563,7 @@ func get_appearance() -> Dictionary:
 func play(anim: String, loop := true) -> void:
 	if anim == "Idle" and _loco_clips[0] != "Idle": anim = _loco_clips[0]      # the standing idle in use (creator preview etc.)
 	if anim == "Jump_Land" and _land_clip != "": anim = _land_clip              # Animation Polish: soft hv landing
+	if anim in ["hv/fish_lift", "hv/fish_show"]: react_face("catch")
 	if not _has_anim(anim):
 		_warn_once("anim:" + anim, "CharacterModel: unknown animation '%s'" % anim)
 		return
@@ -571,6 +572,11 @@ func play(anim: String, loop := true) -> void:
 	var node: AnimationNodeAnimation = (anim_tree.tree_root as AnimationNodeBlendTree).get_node(slot)
 	node.animation = _resolve(anim, loop)
 	set_action_speed(1.0)
+	var meta := anim_meta(anim)
+	var imp := -1.0
+	if meta.get("impact") != null and anim_tree.has_animation(node.animation):
+		imp = float(meta.impact) * anim_tree.get_animation(node.animation).length
+	_set_xfade_for(node.animation, imp)
 	anim_tree.set("parameters/state/transition_request", slot)
 	_current_action = anim
 
@@ -653,12 +659,40 @@ func set_move_speed(mps: float, walk_speed := -1.0, run_speed := -1.0) -> void:
 
 func play_locomotion() -> void:
 	_current_action = ""
+	_set_xfade_for(_resolve(_loco_clips[0], true) if _w_gait < 0.5 else _resolve(_loco_clips[1], true))
 	anim_tree.set("parameters/state/transition_request", "loco")
 
 ## Airborne loop (Jump_Idle).
 func play_air() -> void:
 	_current_action = "Jump_Idle"
+	_set_xfade_for(_resolve(_fall_clip, true) if _fall_clip != "" else "loop/Jump_Idle")
 	anim_tree.set("parameters/state/transition_request", "air")
+
+## Animation Polish (P69 phase 2): crossfade length from how far the body has to travel. A clip that starts close to the
+## current pose blends in the usual ~0.17-0.22 s; one that starts far away (tool held up, seated, fish cradled: 100-160
+## degrees at the hands) gets up to 0.42 s, so limbs don't whip across in a fifth of a second. Never longer than 60 % of
+## the time to the clip's impact, so Skill-feel's contact frames land exactly as before.
+const _GAP_BONES := ["Hips", "Spine", "Chest", "Head", "LeftUpperArm", "LeftLowerArm", "LeftHand", "RightUpperArm",
+	"RightLowerArm", "RightHand", "LeftUpperLeg", "LeftLowerLeg", "RightUpperLeg", "RightLowerLeg"]
+func _set_xfade_for(anim_res: String, impact_s := -1.0) -> void:
+	var tr := (anim_tree.tree_root as AnimationNodeBlendTree).get_node("state") as AnimationNodeTransition
+	if tr == null: return
+	var base := float(MT.current().xfade)
+	var xf := base
+	var a: Animation = anim_tree.get_animation(anim_res) if anim_res != "" and anim_tree.has_animation(anim_res) else null
+	if a and rig_kind == "humanoid":
+		var gap := 0.0
+		for bn in _GAP_BONES:
+			var bi := skeleton.find_bone(bn)
+			var ti := a.find_track(NodePath(_track_prefix + ":" + bn), Animation.TYPE_ROTATION_3D)
+			if bi < 0 or ti < 0: continue
+			gap = maxf(gap, rad_to_deg(skeleton.get_bone_pose_rotation(bi).angle_to(a.rotation_track_interpolate(ti, 0.0))))
+		xf = clampf(base * 0.75 + gap / 600.0, base * 0.7, 0.42)
+	if impact_s > 0.0: xf = minf(xf, maxf(0.1, impact_s * 0.6))
+	tr.xfade_time = xf
+	_last_xfade = xf
+
+var _last_xfade := 0.22
 
 ## blend: 0 = idle, 1 = walk, 2 = run.  speed_scale: playback speed of the gait.
 ## (Legacy callers; drive_locomotion is preferred.) The stride stays phase-synced either way.
@@ -1395,6 +1429,7 @@ func _process(delta: float) -> void:
 		# model faces +Z: forward pitch = +X rotation, roll to its right (-X side) = +Z rotation
 		_base.rotation = Vector3(_lean.y, 0.0, _lean.x)
 	var in_loco := _current_action == ""
+	_update_react(delta)
 	if _foot_lock: _foot_lock.locomotion = in_loco and visible
 	_life.idle_weight = (_idle_weight_target if in_loco and _upper_target == 0.0 else 0.0) if secondary_motion else 0.0
 	if _hair_spring and is_instance_valid(_hair_spring) and _hair_spring.active != secondary_motion:
@@ -1412,6 +1447,75 @@ func _process(delta: float) -> void:
 		for e in _eyes:
 			if is_instance_valid(e): e.set_blend_shape_value(e.find_blend_shape_by_name("blink"), v)
 		if _blink_t <= 0.0: _blink_t = randf_range(2.2, 5.5)
+
+## Animation Polish (phase 2): reaction faces with anime-style timing (snap in, a held key pose, quick settle) on the
+## v2 face kit's blend shapes. kind: "land" (a little squeeze on impact, then a pleased smile), "catch" (surprised ->
+## beaming), "level_up" (big open delight). Never during emotes (Emotes drives the face then). Local and cheap.
+const REACT := {
+	# [key, weight, in_at, hold_to, out_by] seconds
+	"land": [["eyes", 0.55, 0.0, 0.10, 0.22], ["furrow", 0.35, 0.0, 0.10, 0.22], ["O", 0.35, 0.0, 0.08, 0.2],
+		["smile", 0.8, 0.12, 0.6, 0.95], ["raise", 0.35, 0.12, 0.5, 0.85]],
+	"catch": [["surprised", 0.85, 0.0, 0.3, 0.45], ["open", 0.6, 0.0, 0.3, 0.45], ["raise", 1.0, 0.0, 1.6, 2.0],
+		["smile", 1.0, 0.32, 2.0, 2.5], ["eyes", 0.6, 0.4, 1.8, 2.2], ["E", 0.3, 0.4, 1.8, 2.2]],
+	"level_up": [["raise", 1.0, 0.0, 1.4, 1.8], ["open", 0.75, 0.0, 0.9, 1.2], ["smile", 1.0, 0.0, 1.6, 2.0],
+		["eyes", 0.65, 0.15, 1.3, 1.7]],
+}
+var _react_kind := ""
+var _react_t := 0.0
+var _react_rest := {}           # mesh id -> {key: rest value}
+var _react_meshes: Array = []
+var _react_eyes0 := 0.0
+
+func react_face(kind: String) -> void:
+	if not REACT.has(kind) or _current_action.begins_with("hv/emote_"): return
+	if _react_kind == "":
+		_react_meshes.clear()
+		_react_rest.clear()
+		for n in find_children("*", "MeshInstance3D", true, false):
+			var mi := n as MeshInstance3D
+			if mi.mesh == null or mi.find_blend_shape_by_name("smile") < 0: continue
+			var sv := {}
+			for k in ["smile", "soft_smile", "open", "wink", "smirk", "surprised", "raise", "furrow", "E", "O"]:
+				var bi := mi.find_blend_shape_by_name(k)
+				if bi >= 0: sv[k] = mi.get_blend_shape_value(bi)
+			_react_meshes.append(mi)
+			_react_rest[mi.get_instance_id()] = sv
+		_react_eyes0 = float(get_meta("fc_blink_rest", 0.0))
+	_react_kind = kind
+	_react_t = 0.0
+
+static func _react_w(k: Array, t: float) -> float:
+	var w := float(k[1])
+	var a := float(k[2])
+	var h := float(k[3])
+	var b := float(k[4])
+	if t < a: return 0.0
+	if t < a + 0.07: return w * smoothstep(a, a + 0.07, t)        # snap in
+	if t <= h: return w
+	if t < b: return w * (1.0 - smoothstep(h, b, t))               # settle out
+	return 0.0
+
+func _update_react(delta: float) -> void:
+	if _react_kind == "": return
+	if _current_action.begins_with("hv/emote_"):
+		_react_t = 99.0
+	_react_t += delta
+	var keys: Array = REACT[_react_kind]
+	var end := 0.0
+	var tgt := {}
+	for k in keys:
+		end = maxf(end, float(k[4]))
+		tgt[k[0]] = maxf(float(tgt.get(k[0], 0.0)), _react_w(k, _react_t))
+	for mi in _react_meshes:
+		if not is_instance_valid(mi): continue
+		var sv: Dictionary = _react_rest.get(mi.get_instance_id(), {})
+		for k in sv:
+			var bi := (mi as MeshInstance3D).find_blend_shape_by_name(k)
+			(mi as MeshInstance3D).set_blend_shape_value(bi, maxf(float(sv[k]), float(tgt.get(k, 0.0))))
+	set_meta("fc_blink_rest", maxf(_react_eyes0, float(tgt.get("eyes", 0.0))))
+	if _react_t > end:
+		set_meta("fc_blink_rest", _react_eyes0)
+		_react_kind = ""
 
 ## Head look-at (world position) for chats/interaction; null clears.
 func look_at_point(world_pos) -> void:

@@ -174,3 +174,13 @@ locomotion and re-solves the legs. Arm bone rests are re-based on the idle pose 
 Check: `tools/godot.sh --headless res://tests/anim_quality_test.tscn` (foot slide cm/step, stride match, transition pops,
 stop and turn skate, entry/exit distance of every clip). Review clips: `tests/anim_review_shots.tscn` +
 `tools/anim/review_webp.py` -> `team/review/anim/`.
+
+## Animation Polish phase 2 (v0.3)
+- Bakes: every non-emote clip goes through `hvanim/stable.py` (elbow swivel <= 22 deg/frame; wrist / tool targets and impact frames
+  unchanged); jog/sprint wrists low-passed around the cycle. `build.py ... --nostable` bakes the old way.
+- `idle` / `walk_happy` / `jog` / `sprint` arms re-posed (AD r94): constants `IDLE_HAND`, `IDLE_HIPS_DZ`, `ARM_UP/ARM_FWD`, `RUN_FWD`
+  in locomotion.py. The old hand targets sat inside the v2 arm's reach and held the elbows ~47 deg bent.
+- Runtime: blend length into/out of actions follows the pose gap (0.15-0.42 s, <= 60 % of the time to the impact);
+  `CharacterModel.react_face("land" | "catch" | "level_up")`; FootLock adapts planted feet to slopes / stairs and re-steps a foot
+  (lift + place) instead of sliding it when a stop or turn stretches the lock.
+- Known: net_swoop's blend-in flicks the right hand once; child "player" gait rows are informational (players can't be child).

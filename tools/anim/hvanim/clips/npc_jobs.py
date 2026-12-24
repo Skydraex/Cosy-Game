@@ -57,7 +57,7 @@ def make(c):
     out.append(Clip("point_sky", 2.6, [
         Key(0.0, idle, stop=True),
         Key(0.3, merge(idle, head=R(fwd=-14), chest=R(fwd=-2), hips_loc=P(0, 0, -0.03)), "inout", stop=True),
-        Key(0.62, look, "back", stop=True), Key(1.3, look2, "inout"), Key(1.9, look, "inout", stop=True),
+        Key(0.62, look, "out", stop=True), Key(1.3, look2, "inout"), Key(1.9, look, "inout", stop=True),
         Key(2.6, idle, "inout", stop=True),
     ], fingers={"r": "point"}, notes="Looks up, points at the sky ('look, a rainbow!'), sweeps the finger, relaxes.",
         events={"point": 0.62 / 2.6}))

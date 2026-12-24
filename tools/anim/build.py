@@ -38,7 +38,11 @@ def main(argv):
             d = json.load(open(os.path.join(BAKED, n + ".json")))
             frames = baked_from_json(d)
         else:
-            frames = eng.bake(clip)
+            if n.startswith("emote_") or "nostable" in opts:
+                frames = eng.bake(clip)
+            else:
+                from hvanim import stable          # Animation Polish: elbow-swivel continuity (no one-frame elbow flips)
+                frames = stable.bake(eng, clip)
             d = frames_to_json(clip, frames, rig)
             if d.get("speed"):
                 d["speed"] = d["speed"] * eng.remap.kf   # strides scale with leg length

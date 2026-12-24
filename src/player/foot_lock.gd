@@ -6,6 +6,9 @@ extends SkeletonModifier3D
 ## A lock lets go when the clip lifts the foot, or softly (over `release_time`) when the leg would have to stretch more
 ## than `max_stretch` - never a pop. CharacterModel sets `locomotion` (locomotion only: off in actions, air, seats, water).
 ## Humanoid rig only.
+## Phase 2: ground adaptation (slopes, stairs, kerbs). Each foot probes the ground under it (one short ray, world layer 1);
+## planted feet sit on the real surface and tilt to it (up to `max_tilt_deg`), the hips drop when the lower foot can't reach,
+## and the swing foot blends in as it nears the ground. Skipped beyond `adapt_distance` from the camera.
 
 const LEGS := [["LeftUpperLeg", "LeftLowerLeg", "LeftFoot"], ["RightUpperLeg", "RightLowerLeg", "RightFoot"]]
 var locomotion := true               # set every frame by CharacterModel (locomotion state only)
@@ -13,8 +16,24 @@ var max_stretch := 0.16              # m the locked ankle may sit away from the 
 var release_time := 0.12             # s to blend a lock in / out
 var plant_height := 0.035            # m above the foot's standing height that still counts as planted
 var step_dt := -1.0                  # tests: fixed step (else real time)
+var adapt_ground := true
+var ground_mask := 1                 # world, scenery, buildings (Player.collision_mask)
+var max_tilt_deg := 25.0
+var max_hip_drop := 0.28             # m
+var adapt_distance := 30.0           # m from the active camera
+var _dy := [0.0, 0.0]                # smoothed vertical correction per foot (m)
+var _hip_drop := 0.0
+var _normals := [Vector3.UP, Vector3.UP]
+## Re-step (phase 2): when a lock would stretch (a stop, a turn on the spot), the foot does not slide back under the body:
+## it lifts and steps there in `step_time` (one foot at a time; the other stays planted).
+var step_time := 0.2
+var step_lift := 0.07
+var _step_t := [-1.0, -1.0]
+var _step_from := [Vector3.ZERO, Vector3.ZERO]
+var _floor_h := [0.0, 0.0]          # each ankle's lowest recent height (its planted height in this gait)
 ## Final ankle positions (world) after this modifier, for tests and footstep tools.
 var last_world: Array = [Vector3.ZERO, Vector3.ZERO]
+var processed := 0                   # tests: counts modifier passes (last_world is fresh when it moved on)
 
 var _ids: Array = []
 var _rest_h := [0.0, 0.0]            # ankle height above the model origin when standing (model space)
@@ -47,6 +66,7 @@ func _process_modification() -> void:
 	var sk := get_skeleton()
 	if sk == null or model == null: return
 	if _ids.is_empty() and not _setup(sk): return
+	processed += 1
 	var dt := step_dt
 	if dt <= 0.0:
 		var now := Time.get_ticks_usec()
@@ -56,6 +76,7 @@ func _process_modification() -> void:
 	if _prev_origin != Vector3.INF and org.distance_to(_prev_origin) > 1.5:    # teleport / respawn
 		_locked = [false, false]
 		_w = [0.0, 0.0]
+		_step_t = [-1.0, -1.0]
 	_prev_origin = org
 	_on = move_toward(_on, 1.0 if locomotion else 0.0, dt / maxf(release_time, 0.01))
 	var skg := sk.global_transform
@@ -63,6 +84,7 @@ func _process_modification() -> void:
 	var mg := model.global_transform
 	var heights := [0.0, 0.0]
 	var gp: Array = []
+	var probe := adapt_ground and _on > 0.01 and _near_camera(org)
 	for li in 2:
 		var ids: Array = _ids[li]
 		var gu := sk.get_bone_global_pose(ids[0])
@@ -70,12 +92,42 @@ func _process_modification() -> void:
 		var gf := sk.get_bone_global_pose(ids[2])
 		gp.append([gu, gl, gf])
 		heights[li] = (mg.affine_inverse() * (skg * gf.origin)).y - float(_rest_h[li])
+	# --- ground under each foot (relative to the body's own floor = the model origin)
+	var k_s := 1.0 - exp(-18.0 * dt)
+	for li in 2:
+		var want := 0.0
+		var nrm := Vector3.UP
+		if probe:
+			var aw: Vector3 = skg * (gp[li][2] as Transform3D).origin
+			var hit := _ray(Vector3(aw.x, org.y + 0.55, aw.z), Vector3(aw.x, org.y - 0.65, aw.z))
+			if not hit.is_empty():
+				want = clampf(float(hit.position.y) - org.y, -0.5, 0.5)
+				nrm = hit.normal
+		# the swing foot follows the terrain only as it comes down (full at the ground, none 25 cm up)
+		var near := clampf(1.0 - float(heights[li]) / 0.25, 0.0, 1.0)
+		_dy[li] = lerpf(float(_dy[li]), want * near * _on, k_s)
+		_normals[li] = (_normals[li] as Vector3).slerp(nrm, k_s).normalized()
+	# hips drop when the lower foot is below the body's floor (downhill foot on a slope, stair below)
+	var drop := clampf(minf(float(_dy[0]), float(_dy[1])), -max_hip_drop, 0.0)
+	_hip_drop = lerpf(_hip_drop, drop, k_s)
+	var hips_i := sk.find_bone("Hips")
+	if hips_i >= 0 and absf(_hip_drop) > 0.0005:
+		var hg := sk.get_bone_global_pose(hips_i)
+		var down := inv.basis * Vector3(0, _hip_drop, 0)
+		hg.origin += down
+		sk.set_bone_global_pose(hips_i, hg)
+		for li in 2:                        # the legs hang from the moved hips
+			gp[li] = [Transform3D((gp[li][0] as Transform3D).basis, (gp[li][0] as Transform3D).origin + down),
+				Transform3D((gp[li][1] as Transform3D).basis, (gp[li][1] as Transform3D).origin + down),
+				Transform3D((gp[li][2] as Transform3D).basis, (gp[li][2] as Transform3D).origin + down)]
 	for li in 2:
 		var gu: Transform3D = gp[li][0]
 		var gl: Transform3D = gp[li][1]
 		var gf: Transform3D = gp[li][2]
 		var ankle_w := skg * gf.origin
-		var planted: bool = _on > 0.5 and float(heights[li]) < plant_height and float(heights[li]) <= float(heights[1 - li]) + 0.015
+		_floor_h[li] = minf(float(heights[li]), float(_floor_h[li]) + dt * 0.08)
+		var floor_h: float = minf(float(_floor_h[li]), plant_height)
+		var planted: bool = _on > 0.5 and float(heights[li]) < floor_h + plant_height and float(heights[li]) <= float(heights[1 - li]) + 0.015 and _step_t[li] < 0.0
 		if planted and not _locked[li] and _w[li] < 0.05:
 			_locked[li] = true
 			_lock[li] = ankle_w
@@ -84,13 +136,33 @@ func _process_modification() -> void:
 		var tgt: Vector3 = _lock[li]
 		tgt.y = ankle_w.y
 		if _locked[li] and Vector2(tgt.x - ankle_w.x, tgt.z - ankle_w.z).length() > max_stretch:
-			_locked[li] = false
+			if float(_step_t[1 - li]) < 0.0:
+				_step_t[li] = 0.0                       # step it over instead of sliding it
+				_step_from[li] = _lock[li]
+				_locked[li] = false
+				_w[li] = 0.0
+			elif Vector2(tgt.x - ankle_w.x, tgt.z - ankle_w.z).length() > max_stretch * 1.8:
+				_locked[li] = false                     # both want to move: the later one slides softly
+		var stepping: bool = float(_step_t[li]) >= 0.0
+		if stepping:
+			_step_t[li] = float(_step_t[li]) + dt / maxf(step_time, 0.05)
+			if float(_step_t[li]) >= 1.0:
+				_step_t[li] = -1.0
+				stepping = false
 		_w[li] = move_toward(_w[li], 1.0 if _locked[li] else 0.0, dt / maxf(release_time, 0.01))
 		var weight: float = _w[li] * _on
-		if weight < 0.001:
+		var lift: float = float(_dy[li]) - _hip_drop          # how far this ankle must rise vs. the (dropped) body
+		if weight < 0.001 and absf(lift) < 0.002 and float(_step_t[li]) < 0.0:
 			last_world[li] = ankle_w
 			continue
-		var goal := inv * ankle_w.lerp(tgt, weight)
+		var goal_w := ankle_w.lerp(tgt, weight)
+		goal_w.y = ankle_w.y + lift                          # = animated ankle height + the ground under this foot
+		if stepping:
+			var u := float(_step_t[li])
+			var e := u * u * (3.0 - 2.0 * u)
+			var from: Vector3 = _step_from[li]
+			goal_w = Vector3(lerpf(from.x, ankle_w.x, e), ankle_w.y + lift + step_lift * sin(PI * u), lerpf(from.z, ankle_w.z, e))
+		var goal := inv * goal_w
 		var hip := gu.origin
 		var knee := gl.origin
 		var ankle := gf.origin
@@ -115,10 +187,32 @@ func _process_modification() -> void:
 		var r2 := _arc((r1 * (ankle - knee)).normalized(), (ankle_new - knee_new).normalized())
 		sk.set_bone_global_pose(_ids[li][0], Transform3D(r1 * gu.basis, hip))
 		sk.set_bone_global_pose(_ids[li][1], Transform3D(r2 * r1 * gl.basis, knee_new))
-		sk.set_bone_global_pose(_ids[li][2], Transform3D(gf.basis, ankle_new))
+		var fb := gf.basis
+		var n_local: Vector3 = (inv.basis * (_normals[li] as Vector3)).normalized()
+		var up_local := (inv.basis * Vector3.UP).normalized()
+		if n_local.angle_to(up_local) > 0.01:
+			var tilt := minf(n_local.angle_to(up_local), deg_to_rad(max_tilt_deg)) * clampf(1.0 - float(heights[li]) / 0.12, 0.0, 1.0)
+			var ax := up_local.cross(n_local)
+			if ax.length() > 1e-5: fb = Basis(ax.normalized(), tilt) * fb
+		sk.set_bone_global_pose(_ids[li][2], Transform3D(fb, ankle_new))
 		last_world[li] = skg * ankle_new
 
 static func _arc(u: Vector3, v: Vector3) -> Basis:
 	var d := u.dot(v)
 	if d > 0.999999 or d < -0.999999: return Basis.IDENTITY
 	return Basis(u.cross(v).normalized(), acos(clampf(d, -1.0, 1.0)))
+
+func _near_camera(org: Vector3) -> bool:
+	var vp: Viewport = model.get_viewport() if model.is_inside_tree() else null
+	var cam: Camera3D = vp.get_camera_3d() if vp else null
+	return cam == null or cam.global_position.distance_to(org) < adapt_distance
+
+func _ray(from: Vector3, to: Vector3) -> Dictionary:
+	if not model.is_inside_tree(): return {}
+	var w3 := model.get_world_3d()
+	if w3 == null: return {}
+	var q := PhysicsRayQueryParameters3D.create(from, to, ground_mask)
+	var body: Node = model.get_parent()
+	while body and not (body is CollisionObject3D): body = body.get_parent()
+	if body: q.exclude = [(body as CollisionObject3D).get_rid()]
+	return w3.direct_space_state.intersect_ray(q)

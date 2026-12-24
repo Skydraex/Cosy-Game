@@ -29,6 +29,19 @@ const CLIPS := [
 	["villager_elder_walk", "elder", 6.0, 8.0, [[0.6, 0.0, 0.0, ""], [3.0, 1.25, 0.0, ""], [1.0, 0.0, 0.0, ""]]],
 	["villager_child_walk", "child", 6.0, 8.0, [[0.6, 0.0, 0.0, ""], [3.0, 1.85, 0.0, ""], [1.0, 0.0, 0.0, ""]]],
 	["villager_sturdy_m_hurry", "sturdy_m", 6.0, 8.0, [[0.6, 0.0, 0.0, ""], [3.0, 4.4, 0.0, ""], [1.2, 0.0, 0.0, ""]]],
+	["slope_and_stairs", "slim", 6.0, 8.0, [[0.8, 0.0, 0.0, ""], [5.5, 1.85, 0.0, ""], [1.2, 0.0, 0.0, ""]]],
+]
+## Phase 2 (r2): actions from and back to the idle (entry/exit crossfades), reaction faces, villager loops.
+## [id, body, held model, [[clip | "loco" | "face:<kind>", seconds], ...]]
+const ACTIONS := [
+	["axe_chop_entry_exit", "slim", "res://assets/custom/tools/axe.glb", [["loco", 0.6], ["hv/axe_chop_2h", 1.05], ["hv/axe_chop_2h", 1.05], ["loco", 1.0]]],
+	["net_swoop_entry_exit", "slim", "res://assets/custom/tools/bug_net.glb", [["loco", 0.6], ["hv/net_swoop", 1.25], ["loco", 1.0]]],
+	["fish_catch_face", "slim", "res://assets/custom/tools/fishing_rod.glb", [["hv/fish_wait", 0.8], ["hv/fish_catch", 1.1], ["hv/fish_lift", 0.55], ["hv/fish_present", 0.65], ["hv/fish_present_hold", 1.2], ["loco", 0.8]]],
+	["bench_sit_stand", "slim", "", [["loco", 0.6], ["hv/sit_bench_down", 1.0], ["hv/sit_bench_idle", 1.6], ["hv/sit_bench_up", 0.8], ["loco", 0.8]]],
+	["hammer_loop", "sturdy", "res://assets/custom/tools/hammer.glb", [["loco", 0.6], ["hv/hammer_tap", 2.5], ["loco", 0.8]]],
+	["villager_talk_3", "elder", "", [["loco", 0.5], ["hv/talk_3", 3.0], ["loco", 0.6]]],
+	["villager_craft_bench", "sturdy_m", "", [["hv/craft_bench", 3.2], ["loco", 0.6]]],
+	["level_up_face", "slim", "", [["loco", 0.4], ["face:level_up", 2.0]]],
 ]
 
 func _ready() -> void:
@@ -67,9 +80,13 @@ func _ready() -> void:
 	cam = Camera3D.new()
 	cam.fov = 30
 	add_child(cam)
+	_terrain()
 	for c in CLIPS:
 		if not only.is_empty() and not String(c[0]) in only: continue
 		await _clip(c)
+	for c in ACTIONS:
+		if not only.is_empty() and not String(c[0]) in only: continue
+		await _action(c)
 	print("[animshots] done -> ", out)
 	get_tree().quit(0)
 
@@ -96,7 +113,7 @@ func _clip(c: Array) -> void:
 	model.set_appearance(app)
 	model.anim_tree.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL   # advanced by _sim only
 	if model.get("_foot_lock") != null: model.get("_foot_lock").step_dt = 1.0 / 30.0
-	model.position = Vector3(0, 0, 0)
+	model.position = Vector3(0, 0, TERRAIN_Z if id == "slope_and_stairs" else 0.0)
 	model.rotation.y = PI * 0.5          # faces +X: travels along the tiles
 	accel = c[2]
 	decel = c[3]
@@ -131,6 +148,7 @@ func _sim(dt: float) -> void:
 	model.rotation.y += deg_to_rad(yaw_rate) * dt
 	var fwd := Vector3(sin(model.rotation.y), 0, cos(model.rotation.y))
 	model.position += fwd * speed * dt
+	if absf(model.position.z - TERRAIN_Z) < 1.0 and not airborne: model.position.y = _ground(model.position.x)
 	if airborne:
 		y_vel -= (21.0 if y_vel > 0.0 else 27.0) * dt
 		model.position.y += y_vel * dt
@@ -151,12 +169,123 @@ func _shoot(id: String, k: int) -> void:
 	for view in 2:
 		if view == 0:
 			cam.fov = 30
-			cam.position = Vector3(p.x + 0.4, 1.05, 4.6)        # side-on, full body, tracking along the travel
-			cam.look_at(Vector3(p.x, 0.85, 0))
+			var up := 0.35 if id.begins_with("jump") else 0.0   # r1 AD: the hop left the close-up; pulled back + up for jumps
+			var back := 1.25 if id.begins_with("jump") else 1.0
+			cam.position = Vector3(p.x + 0.4, 1.05 + up + maxf(0.0, p.y), p.z + 4.6 * back)
+			cam.look_at(Vector3(p.x, 0.85 + up * 0.8 + maxf(0.0, p.y), p.z))
 		else:
 			cam.fov = 50
 			var back := Vector3(-1, 0, 0) if id.begins_with("turn") else -fwd
 			cam.position = p + back * 5.2 + Vector3(1.2, 2.8, 1.6)
+			cam.look_at(p + Vector3(0, 1.0, 0))
+		await _frames(1)
+		var img: Image = await _grab()
+		panels.append(img.get_region(Rect2i(int((img.get_width() - 540) / 2), 0, 540, mini(720, img.get_height()))))
+	var o := Image.create(1084, panels[0].get_height(), false, Image.FORMAT_RGB8)
+	o.fill(Color("3f2d21"))
+	o.blit_rect(panels[0], Rect2i(0, 0, 540, panels[0].get_height()), Vector2i(0, 0))
+	o.blit_rect(panels[1], Rect2i(0, 0, 540, panels[1].get_height()), Vector2i(544, 0))
+	o.save_jpg("%s/%s/f%03d.jpg" % [out, id, k], 0.9)
+
+# ------------------------------------------------------------------ r2: slope + stairs lane (z = TERRAIN_Z)
+const TERRAIN_Z := 20.0
+## Ramp up 12 degrees (x 2..6), flat top (6..7.5), five 0.17 m steps down (0.35 m deep), flat.
+func _ground(x: float) -> float:
+	var top := tan(deg_to_rad(12.0)) * 4.0
+	if x < 2.0: return 0.0
+	if x < 6.0: return tan(deg_to_rad(12.0)) * (x - 2.0)
+	if x < 7.5: return top
+	var k := int(floor((x - 7.5) / 0.35)) + 1
+	return maxf(top - 0.17 * minf(k, 5.0), top - 0.85)
+
+func _terrain() -> void:
+	var top := tan(deg_to_rad(12.0)) * 4.0
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = Color("c9b48f")
+	var mat2 := StandardMaterial3D.new()
+	mat2.albedo_color = Color("b39d78")
+	var add_box := func(pos: Vector3, size: Vector3, rot_z: float, m: Material) -> void:
+		var b := StaticBody3D.new()
+		var cs := CollisionShape3D.new()
+		var sh := BoxShape3D.new()
+		sh.size = size
+		cs.shape = sh
+		b.add_child(cs)
+		var mi := MeshInstance3D.new()
+		var bm := BoxMesh.new()
+		bm.size = size
+		mi.mesh = bm
+		mi.material_override = m
+		b.add_child(mi)
+		b.position = pos
+		b.rotation.z = rot_z
+		add_child(b)
+	# lane floor
+	add_box.call(Vector3(5.0, -0.5, TERRAIN_Z), Vector3(30.0, 1.0, 3.0), 0.0, mat2)
+	# ramp: a slab whose top surface runs from (2, 0) to (6, top)
+	var a := deg_to_rad(12.0)
+	var L := 4.0 / cos(a)
+	add_box.call(Vector3(4.0, top * 0.5, TERRAIN_Z) + Basis(Vector3(0, 0, 1), a) * Vector3(0, -0.25, 0), Vector3(L, 0.5, 2.0), a, mat)
+	# fill under the ramp top and the landing
+	add_box.call(Vector3(6.75, top * 0.5, TERRAIN_Z), Vector3(1.5, top, 2.0), 0.0, mat)
+	for k in 5:
+		var h := top - 0.17 * float(k + 1)
+		if h <= 0.001: continue
+		add_box.call(Vector3(7.5 + 0.35 * k + 0.175, h * 0.5, TERRAIN_Z), Vector3(0.35, h, 2.0), 0.0, mat)
+
+func _action(c: Array) -> void:
+	var id: String = c[0]
+	if model: model.queue_free()
+	model = CharacterModel.new()
+	model.allow_child = true
+	add_child(model)
+	var app := CharacterModel.default_appearance()
+	app["body"] = c[1]
+	if String(c[1]).ends_with("_m"):
+		app["hair"] = "ca_hk_tousled_crop"
+		var BT = load("res://assets/custom/characters/v2/body_types.gd")
+		if BT: app = BT.with_face_preset(app, "m_cedar")
+		app["body"] = c[1]
+	model.set_appearance(app)
+	model.anim_tree.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
+	if model.get("_foot_lock") != null: model.get("_foot_lock").step_dt = 1.0 / 30.0
+	model.position = Vector3(0, 0, 0)
+	model.rotation.y = PI * 0.35
+	if String(c[2]) != "": model.set_held(String(c[2]))
+	await _frames(12)
+	DirAccess.make_dir_recursive_absolute("%s/%s" % [out, id])
+	var k := 0
+	var n := 0
+	for step in c[3]:
+		var what: String = step[0]
+		if what == "loco": model.play_locomotion()
+		elif what.begins_with("face:"): model.react_face(what.substr(5))
+		else: model.play(what, what.ends_with("_idle") or what.ends_with("_hold") or what.ends_with("_wait") or what.begins_with("hv/talk") or what == "hv/hammer_tap" or what == "hv/craft_bench")
+		for f in int(round(float(step[1]) * 30.0)):
+			model.drive_locomotion(0.0, 1.0 / 30.0, "player")
+			model.anim_tree.advance(1.0 / 30.0)
+			await _frames(1)
+			n += 1
+			if n % STEP == 0:
+				await _shoot_action(id, k)
+				k += 1
+	print("[animshots] %s %d frames" % [id, k])
+
+## Close-up (face + hands, 3/4 front) + gameplay camera for a standing action.
+func _shoot_action(id: String, k: int) -> void:
+	var p := model.global_position
+	var f := Vector3(sin(model.rotation.y), 0, cos(model.rotation.y))
+	var r := f.cross(Vector3.UP)
+	var panels: Array = []
+	for view in 2:
+		if view == 0:
+			cam.fov = 30
+			var full := id.begins_with("bench") or id.begins_with("villager")
+			cam.position = p + f * (3.6 if full else 2.6) - r * 1.2 + Vector3(0, 1.2 if full else 1.45, 0)
+			cam.look_at(p + Vector3(0, 0.85 if full else 1.2, 0))
+		else:
+			cam.fov = 50
+			cam.position = p - f * 4.6 + r * 1.8 + Vector3(0, 2.9, 0)
 			cam.look_at(p + Vector3(0, 1.0, 0))
 		await _frames(1)
 		var img: Image = await _grab()

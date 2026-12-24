@@ -108,7 +108,7 @@ def make(c):
     out.append(Clip("fish_show", 2.2, [
         Key(0.0, hold_lo, stop=True),
         Key(0.22, merge(hold_lo, hips_loc=P(0, 0, -0.10), chest=R(fwd=8)), "inout", stop=True),
-        Key(0.50, hold_up, "back", stop=True),
+        Key(0.50, hold_up, "out", stop=True),
         Key(0.80, hold_up2, "inout"),
         Key(1.10, hold_up, "inout"),
         Key(1.40, hold_up2, "inout"),

@@ -55,7 +55,7 @@ def make(c):
                  hand_r=palm_up("r", P(0.30, 0.34, 0.82)), hand_l=HIP_L)
     out.append(Clip("talk_3", 3.0, [
         Key(0.0, tb), Key(0.25, merge(tb, chest=R(fwd=4, turn=6), head=R(fwd=2)), "inout"),
-        Key(0.6, point, "back", stop=True), Key(0.9, point2, "inout"), Key(1.2, point, "inout"),
+        Key(0.6, point, "out", stop=True), Key(0.9, point2, "inout"), Key(1.2, point, "inout"),
         Key(1.7, back, "inout"), Key(2.4, tb, "inout"),
     ], loop=True, notes="NPC talk loop: points off to the side, then turns back to you."))
 

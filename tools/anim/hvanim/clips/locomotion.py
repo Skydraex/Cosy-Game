@@ -1,6 +1,6 @@
 """Procedural-key locomotion: bouncy happy walk, jog, carry walk. In-place cycles (no root motion).
 Natural ground speed (m/s) is stored in the sidecar as "speed": play at speed_scale = velocity / speed."""
-import math
+import math, os
 from ..engine import Clip, Key, P, D, R, Hand, Tool, OnTool, Foot
 from ..poses import merge
 
@@ -93,11 +93,11 @@ def gait(name, cycle, duty, L, H, bob, bounce, sway, twist, arm_swing, arm_out, 
                 fwd = arm_swing * a * sg
                 # relaxed arms (AD round 45 / wardrobe): hands hang at hip height close to the thigh (upper arm
                 # about 9 degrees from the torso), swinging from the shoulder; a little more elbow bend in front
-                up = 0.615 + 0.07 * max(0.0, fwd / max(arm_swing, 1e-6)) ** 2 * (arm_swing / 0.25) \
+                up = ARM_UP + 0.07 * max(0.0, fwd / max(arm_swing, 1e-6)) ** 2 * (arm_swing / 0.25) \
                     + 0.02 * max(0.0, -fwd / max(arm_swing, 1e-6))
-                pose["hand_" + side] = Hand(P(sx * (0.305 + arm_out), 0.02 + fwd, up),
+                pose["hand_" + side] = Hand(P(sx * (0.305 + arm_out), ARM_FWD + fwd, up),
                                             D(sx * 0.05, 0.18 + fwd * 1.6, -1), D(sx * 1, 0.05, 0.05))
-                pose["elbow_" + side] = P(sx * 0.35, -0.6, 0.85)
+                pose["elbow_" + side] = P(sx * 0.35, ARM_POLE_F, 0.85)
         else:
             pose.update(hands(p))
         # Polish (P69): hand targets ride WITH the body. They're authored in absolute KayKit space and remapped relative
@@ -117,6 +117,12 @@ def gait(name, cycle, duty, L, H, bob, bounce, sway, twist, arm_swing, arm_out, 
     return keys, speed
 
 
+# walk arm rest (authoring space). AD r94: the hands hovered by the hips with the elbows held back ~35 degrees.
+ARM_UP, ARM_FWD, ARM_POLE_F = 0.53, 0.07, -0.6
+IDLE_HAND = (0.57, 0.07)     # (height, forward) of the hanging hands, authoring space
+IDLE_HIPS_DZ = -0.006         # was -0.012: legs straighter, less of a crouch
+RUN_FWD = 0.12     # extra forward shift of the jog / sprint hand path (AD r94: arms swung mostly behind the body)
+
 # hand / elbow targets follow the hips' timing (hips_loc leads by 0.035 s), so the arm shape stays locked to the torso
 ARMS_WITH_HIPS = {"hand_l": -0.035, "hand_r": -0.035, "elbow_l": -0.035, "elbow_r": -0.035}
 
@@ -124,10 +130,13 @@ ARMS_WITH_HIPS = {"hand_l": -0.035, "hand_r": -0.035, "elbow_l": -0.035, "elbow_
 def make(c):
     out = []
     # ------------------------------------------------------------------ happy walk: bouncy, arms swinging high
+    # AD r94: arms counter the legs clearly (about +-20 deg at the shoulder), a touch more on the child (reads playful)
+    kid = "child" in os.environ.get("HV_RIG_GLB", "")
     keys, speed = gait("walk_happy", cycle=0.84, duty=0.56, L=0.30, H=0.09, bob=0.02, bounce=0.035,
-                       sway=0.025, twist=10, arm_swing=0.17, arm_out=0.0, lean=-2, head_bob=3,
+                       sway=0.025, twist=10, arm_swing=0.17 if kid else 0.14, arm_out=0.0, lean=-2, head_bob=3,
                        head_stab=0.8, arm_lag=0.05)
     cl = Clip("walk_happy", 0.84, keys, loop=True, replaces="Walking_A",
+              fingers={"l": (0.15, 0.12, 0.18, 0.24, 0.3, 0.22), "r": (0.15, 0.12, 0.18, 0.24, 0.3, 0.22)},   # AD r94: open, relaxed
               notes="Bouncy happy walk (in place). Natural ground speed in 'speed'.", delay=dict(ARMS_WITH_HIPS, head=0.08, chest=0.03))
     cl.events = {"step_l": 0.0, "step_r": 0.5}
     cl.speed = speed
@@ -142,9 +151,9 @@ def make(c):
             # 120 as the hand passes the hip and trails behind); loose open hands; a little follow-through because the
             # hand lags the shoulder (phase delay below).
             sw = math.cos(2 * math.pi * (p - 0.04)) * sg          # +1 = this hand forward; lags the legs a touch
-            fwd = 0.25 * sw - 0.03
+            fwd = 0.20 * sw - 0.03
             up = 0.80 + 0.10 * pos_part(sw) ** 1.5 - 0.05 * pos_part(-sw)
-            d["hand_" + side] = Hand(P(sx * 0.285 - sx * 0.05 * pos_part(sw), 0.10 + fwd, up),
+            d["hand_" + side] = Hand(P(sx * 0.285 - sx * 0.05 * pos_part(sw), 0.10 + RUN_FWD + fwd, up),
                                      D(-sx * 0.12, 0.78 + 0.18 * sw, 0.12 - 0.3 * pos_part(-sw)), D(sx * 0.95, -0.05, 0.25))
             d["elbow_" + side] = P(sx * 0.42, -1.0, 0.75)
         return d
@@ -180,14 +189,16 @@ def make(c):
         d = {
             "foot_l": Foot(P(0.015, 0.02, 0), R(turn=-7)), "foot_r": Foot(P(-0.015, -0.02, 0), R(turn=9)),
             "knee_l": P(-0.2, 1.0, 0.45), "knee_r": P(0.2, 1.0, 0.45),
-            "hips_loc": P(0.032 * w, 0.0, -0.012),
+            "hips_loc": P(0.032 * w, 0.0, IDLE_HIPS_DZ),
             "hips": R(side=-3.0 * w, turn=2.0 * w), "spine": R(side=1.5 * w, fwd=1), "chest": R(side=2.0 * w, turn=-1.5 * w, fwd=1),
             "head": R(side=-1.5 * w, turn=-3.0 * w, fwd=2),
         }
         for side, sx in (("r", 1), ("l", -1)):
             sway = 0.012 * w
             # authoring space (KayKit proportions, remapped per rig): a hanging hand is at about 0.61, shoulders at 1.15
-            d["hand_" + side] = Hand(P(sx * 0.305 + sway, 0.03, 0.605), D(sx * 0.03, 0.12, -1), D(sx * 1, 0.08, 0.04))
+            # AD r94: the old 0.605 target sat 25 % inside the v2 arm's reach, so the idle held its elbows bent ~75 degrees
+            # ("hands on hips"). Lower and a touch forward = arms hang with a soft ~15 degree bend.
+            d["hand_" + side] = Hand(P(sx * 0.305 + sway, IDLE_HAND[1], IDLE_HAND[0]), D(sx * 0.03, 0.12, -1), D(sx * 1, 0.08, 0.04))
             d["elbow_" + side] = P(sx * 0.35, -0.5, 0.85)
         return merge(c.idle, d)
     cl = Clip("idle", 5.0, [
@@ -264,9 +275,9 @@ def make(c):
         d = {}
         for side, sg, sx in (("r", 1, 1), ("l", -1, -1)):
             sw = math.cos(2 * math.pi * (p - 0.05)) * sg          # +1 = this hand forward; trails the legs (overlap)
-            fwd = 0.34 * sw - 0.02
+            fwd = 0.27 * sw - 0.02
             up = 0.84 + 0.17 * pos_part(sw) ** 1.4 - 0.04 * pos_part(-sw)
-            d["hand_" + side] = Hand(P(sx * 0.27 - sx * 0.07 * pos_part(sw), 0.12 + fwd, up),
+            d["hand_" + side] = Hand(P(sx * 0.27 - sx * 0.07 * pos_part(sw), 0.12 + RUN_FWD + fwd, up),
                                      D(-sx * 0.16, 0.78 + 0.12 * sw, 0.16 - 0.22 * pos_part(-sw)), D(sx * 0.95, -0.05, 0.25))
             d["elbow_" + side] = P(sx * 0.40, -1.0, 0.72)
         return d
@@ -322,7 +333,7 @@ def make(c):
         return merge(c.idle, d)
     cl = Clip("land_soft", 0.5, [
         Key(0.0, touch, stop=True),
-        Key(0.09, cushion(0.05, 0.6, 1.0), "out3"),            # absorb: knees give, arms swing down and forward
+        Key(0.10, cushion(0.05, 0.35, 1.0), "out"),             # absorb: knees give, arms swing down and forward
         Key(0.2, cushion(0.015, 0.0, 0.5), "inout"),           # rebound up, arms settle past the hips
         Key(0.5, stand(-1.0), "inout", stop=True),             # = hv/idle frame 0
     ], replaces="Jump_Land", fingers={"l": "relaxed", "r": "relaxed"},
