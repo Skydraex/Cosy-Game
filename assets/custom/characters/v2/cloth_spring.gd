@@ -213,6 +213,10 @@ func _process_modification() -> void:
 			if v.length() < r:
 				p = q + (v.normalized() if v.length_squared() > 1e-10 else td) * r
 		cd = (p - head).normalized() if (p - head).length_squared() > 1e-12 else td
+		# AD r98: the side-sit drape shape is baked with each chain exactly on its leg-following target (no leg push,
+		# no sway); while it is on, the chains go there too, or the corrective shape lands on differently posed bones
+		if side_weight > 0.0:
+			cd = cd.slerp(td, clampf(side_weight * 1.5, 0.0, 1.0)).normalized()
 		p = head + cd * L
 		c.p = p
 		c.prev = prev
