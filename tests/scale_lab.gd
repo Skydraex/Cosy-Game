@@ -73,6 +73,13 @@ func _scale(out: String) -> void:
 			fa.position = Vector3(fx, -0.02, 0.6)
 			after.add_child(fa)
 		fx += 1.3
+	# road-mouth lamp post (Lookdev asset, footing cleaned up): after only
+	var lp = load("res://assets/custom/environment/buildings/lamp_post.glb")
+	if lp:
+		var lamp: Node3D = lp.instantiate()
+		lamp.position = Vector3(3.2, 0, 1.6)
+		after.add_child(lamp)
+		GameplayAssets.lookdev(lamp)
 	# bugs hover in a row in front of the rocks, at chest height
 	var bx := -2.2
 	for sp in BUGS:

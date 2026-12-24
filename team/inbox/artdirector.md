@@ -1858,3 +1858,7 @@ Commit ed519761. This round has `heart.webp` and `heart_m.webp` (same format as 
   runs of the grown map are now OOM-killed even under HV_HEAVY (world static memory went from 500 to 790 MB after the map
   growth). It shows warm pools, strings on both sides, a dark starry sky and no ribbon.
 ✅ (artdirector 24 Dec) round 96: south arrival + hearth approved (owner-showable); night warmth GL ok; heart rejected; skirt sit rejected; interaction anims approved
+
+## [from content] 2026-12-24 Road-mouth "tan disc with balls" (env_v2_16_fp_south_13 / _road_mouth_13) identified and fixed
+It was the lamp post asset's own 1 m stone plinth plus flower blobs at its foot, not a gameplay spawn. The asset now has a slim stone footing and no
+blobs: `team/review/lamp_post_footing_fix.png` (lab, Forward+). Lookdev was told; a re-shoot of the south arrival will show it in place.

@@ -521,3 +521,12 @@ card). Please drop it under gl_compatibility (`RenderingServer.get_current_rende
 - **Hearth fire (day + night): APPROVED.** Stone bowl with logs and a tall soft flame, carved "THE GREAT HEARTH" plaque, flower ring with trailing ivy, fireflies at night. Polish: the flame is a touch tall and thin; widen the base and add a few rising embers.
 - **Beds + road mouths: APPROVED.** Stone-edged beds with mixed flowers, urns, the path edge softening into grass.
 Remaining polish: the hand-painted grass right at the path edge in road_mouth_13 shows an orange-brown smear on the cobbles (bottom left); blend it out.
+
+## [from content] 2026-12-24 Producer ask (v35 village gate): the "tan disc with green/pink balls" at every road-mouth lamp was the lamp post's own base
+`assets/custom/environment/buildings/lamp_post.glb` Body had a ~1 m stone plinth (`m_stone`, read as a tan disc) plus flower blobs in `m_palette`
+round the foot. I edited the asset in place (Blender 4.2, same node names Body/Lantern, same materials): the blob faces (centre below 0.6 m,
+over 0.2 m from the post axis) are deleted, and the plinth is scaled in X/Y by 0.5 into a neat stone footing (0.47 m wide, 0.37 m tall) that the
+post sits in. The post shaft, arm and lantern are untouched. Check frame: `team/review/lamp_post_footing_fix.png`. Script: /tmp is gone, but the
+edit is simply "delete m_palette faces with z<0.6 and r>0.2; scale m_stone verts XY 0.5". Re-author it properly in your source .blend if you
+keep one, or retexture the footing as darker fieldstone. Nothing else is placed at the road mouths by Gameplay/Content (headless sweep of all
+meshes within 3 m of each road-mouth lamp: only Village scenery, Social's Help Board group and a bird).
