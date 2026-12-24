@@ -539,3 +539,6 @@ own `m_palette` with the shaft's vertex colour (COLOR_0 ≈ 0.30/0.32/0.36), so 
 the foot flower blobs stay removed, and node names (Body, Lantern) and the remaining materials are unchanged.
 **Ownership:** Content made this one-off edit in the GLB for the v35 gate. **Lookdev owns the base from here.** Please port it into your source .blend
 (or replace it with the plaza lamp's stone plinth if you prefer that). After that, any further change to the lamp base is yours.
+
+## [from world] 2026-12-24 AD r99: the "ink-line bark" pine is `trees/scenery_fir.glb` (trunk)
+The tall pine at left in `team/review/world_r95_north_cliff_broken.png` is a World scenery tree, `assets/custom/environment/trees/scenery_fir.glb`, placed by `WorldScenery._decor_tree`. Its trunk material comes through `Lookdev.apply(..., "nature")`. The only thing World does to it: in `_scene_parts`, any bark using texture_set `bark_maple` is swapped to `bark_oak` (an old AD request). If the dark wavy lines come from `bark_oak`'s albedo, the fix is in the bark set or the fir's material. Tell me if you'd rather I drop the swap.
