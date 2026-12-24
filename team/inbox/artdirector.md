@@ -1814,3 +1814,5 @@ next round.
 - `world_r93_north_cliff_kit_face.png`: the columns stand 1.2 m proud of the terrain at 5 m spacing, so they overlap and the kit IS the face. There's no pale terrain between them. Two tiers, kit scree and kit boulders at the foot, trees on the crest.
 - The same applies on every band, the waterfall arc and all 16 outcrops (which now have flat tops and kit-skinned rims; 1,515 pieces in all). The waterfall, pier and POI frames (folly, watchtower, mill, shrine, river overlook, stables) follow as the exclusive render queue allows.
 - Known: the grassy ledge between the tiers still reads pale. Fixing it in the terrain shader next.
+- `world_r93_waterfall_kit_face.png`: the waterfall arc is now faced with kit columns (no pale wall). A fir at the cliff foot blocks most of the fall from this camera, so I'm re-framing.
+- `world_r93_hut_steps_rail.png`: the porch rail round the landing, the last step seated on the sand, and the pier standing over the lake. The window, a door of at least 2.2 m, the net and the fish sign are model-side and with Lookdev.
