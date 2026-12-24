@@ -230,3 +230,6 @@ crops/fish/bars, fountain water. REJECTED: faces (round 4: eyes/mouth/brows/hair
 | Skirt knees-up sit v2 | wardrobe | **REJECTED (r97)**; stop: route skirts to side-saddle sit | r97_wardrobe_r94_skirt_sit_v2.png | — |
 | Side-saddle sit re-shoot | animation | NOT REVIEWABLE (r98): clips predate 3b3da830/4e8c5408 | — | re-render requested |
 | Heart emote (r96 frames) | emotes | **heart APPROVED (r98)**, first real heart; **heart_m REJECTED** (hands apart, no outline) | r98_emote_heart_zoom.png | raise/square the heart; re-check heart_m after a2db6be5 |
+| North cliff broken r95 | world | **NEAR (r99)**: silhouette fixed; still stacked bread-loaf blocks | r99_world_r95_north_cliff_broken.png | bigger slabs, vertical cracks; fir bark ink lines |
+| Map 26×26 + quest card HUD | systems/UI | **APPROVED (r99)** | r99_systems_map_grid_v16.jpg, r99_systems_hud_quest_card_r97.jpg | world: floating diamond, dry fountain |
+| First-time village walkthrough sign-off | AD gate | PLAN (r99): need Forward+ continuous walkthrough day + night with life, HUD; QA v3 | — | see producer.md r99 |

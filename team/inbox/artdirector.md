@@ -1913,3 +1913,4 @@ map; the shot shows the 20 x 20 version). UI Lead may restyle; I'd welcome notes
   - The same code applies to every band and the waterfall arc.
 - `world_r95_waterfall.png`: the waterfall arc is kit-faced. The semi-transparent "ghost" fir is still in front of the fall. It isn't from World's tree scatter: every scenery fir passes a check that keeps a 16 m clear zone in front of the fall, so this one comes from another system. I've asked Lookdev and Content to identify it.
 - Hut round window: that's model-side (fishing_hut.glb), with Lookdev.
+✅ (artdirector 24 Dec) round 99: north cliff near; map + quest card approved; walkthrough sign-off requirements listed
