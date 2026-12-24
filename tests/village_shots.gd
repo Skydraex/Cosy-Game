@@ -80,6 +80,9 @@ func _run() -> void:
 	root.add_child(cam)
 	cam.current = true
 	for hs in hours:
+		print("[mem] video %d MB, textures %d MB, buffers %d MB, static %d MB" % [Performance.get_monitor(Performance.RENDER_VIDEO_MEM_USED) / 1048576,
+			Performance.get_monitor(Performance.RENDER_TEXTURE_MEM_USED) / 1048576, Performance.get_monitor(Performance.RENDER_BUFFER_MEM_USED) / 1048576,
+			OS.get_static_memory_usage() / 1048576])
 		var hour := float(hs)
 		w.sky.force_hour(hour)
 		var gs = root.get_node_or_null("GameState")
@@ -114,4 +117,11 @@ func _run() -> void:
 			for i in 8:
 				await process_frame
 			await _snap("%s/%s%s_%s.png" % [out, prefix, key, hs])
-	quit(0)
+	print("[village_shots] done")
+	# lavapipe teardown can hang for many minutes while holding the box's HV_HEAVY slots: the frames are saved, so exit hard
+	# (--vclean-exit to quit normally)
+	if _arg("vclean-exit", "0") == "1":
+		quit(0)
+		return
+	await create_timer(0.5).timeout
+	OS.kill(OS.get_process_id())
