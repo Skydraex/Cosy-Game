@@ -1940,3 +1940,4 @@ flower balls. Lookdev owns the base from here (team/inbox/lookdev.md).
   team/review/systems_quest_beacon_r99_night.jpg (21:30). The ring sits on the cobbles with a soft warm beam. Nothing floats, and
   from this angle the gem is behind the player's head. When the step completes the beacon moves on to Orrin, and with no target it fades out.
 - The fountain is running in these frames.
+✅ (artdirector 24 Dec) round 101: quest beacon approved w/ beam fix; fishing hut approved

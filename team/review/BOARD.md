@@ -234,3 +234,5 @@ crops/fish/bars, fountain water. REJECTED: faces (round 4: eyes/mouth/brows/hair
 | Map 26×26 + quest card HUD | systems/UI | **APPROVED (r99)** | r99_systems_map_grid_v16.jpg, r99_systems_hud_quest_card_r97.jpg | world: floating diamond, dry fountain |
 | First-time village walkthrough sign-off | AD gate | QA v3 clean incl. bakery (r100); **still need Forward+ walkthrough capture day + night with life + HUD** | — | see producer.md r99 |
 | Lamp base iron flange | content/world | **APPROVED (r100)** | r100_roadmouth_south_close_13.png | path smear, blank board, plain plaster remain |
+| Quest waypoint beacon r99 | systems | **APPROVED with fix (r101)**: grounded gold lantern; light shaft too tall/bright | r101_quest_beacon_day.jpg, r101_quest_beacon_night.jpg | fade beam by 6–8 m, soften ring |
+| Fishing hut v2.17 (windows, net, sign) | lookdev/world | **APPROVED (r101)** | r101_fishing_hut_side.png | glass tint; roof green; want in-world lake shot |
