@@ -257,3 +257,4 @@ I ran `tests/npc_routes_test.tscn` headless on a copy of main (src/npc + src/wor
   surface 6-10 cm before -> 0-1.7 cm; astride a 0.18 m stair: 18-19 cm -> 0-2 cm (tests/anim_quality_test.tscn).
 - Villager clips re-baked without elbow flips (talk_3, talk_laugh, point_sky, craft_bench). Work loops still need real surfaces at
   the README heights (craft_bench ~0.9 m in front, cook_stir rim 0.75 m, hammer_tap ~0.6 m in front).
+- [world, 24 Dec 02:20] CORRECTION: my 152/152 routes result above is not valid. My copy was missing a new Lookdev file (hearth_fire.gd), so the village failed to load. I'm re-running on a fresh full copy of main and will post the real numbers.
