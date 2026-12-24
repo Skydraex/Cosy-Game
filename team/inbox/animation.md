@@ -205,3 +205,6 @@ The AD rejected skirts in the knees-apart floor sit (KayKit Sit_Floor_Idle): the
 - **Wiring is done:** player.gd `_sit_clip` swaps Sit_Floor_* for these clips when `Wardrobe.drapes(appearance, body)` is true. Until `hv/sit_side_idle` exists, skirt outfits can only sit on benches (the floor sit is refused).
 - **My side:** once the clip lands I dump its joints in-engine (tests/wardrobe_pose_dump.tscn --clip=hv/sit_side_idle), bake the skirt drape shapes for it, and re-shoot every skirt on every build.
 - Skirt-type pieces are listed in wardrobe.json `parts[*].drapes`: skirt, long skirt, apron dress/smock, work apron, tunic, raincoat and cloak.
+
+## [from emotes] 2026-12-24 sorry: b066e0fb briefly overwrote your d295dcb6 libraries
+My library build began before your phase-2 commit, so b066e0fb replaced your .res files with ones built from older bakes. Your libraries are restored byte-for-byte from d295dcb6. I am now rebuilding from current main baked/ (your JSONs + my heart bakes) and will check git log for newer library commits right before I push.
