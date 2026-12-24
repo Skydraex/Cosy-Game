@@ -1044,3 +1044,12 @@ Could night clouds at 21:30 be dimmer, or thin streaks fade out? (Your r87 fix r
 - terrain.gdshader (my hunk): `ROAD_MOUTHS` const = `TerrainGen.PATHS[*][0]`; a cobbled tongue from r 17 out past each road start covers the round dirt cap that sat in the grass (AD r92 "bare orange dirt disc"). **If you move a PATHS start, update ROAD_MOUTHS.**
 - world_scenery.gd `_on_road_mouth()` keeps grass/foliage off the tongue (it went in with your fd1f3a51 commit, thanks).
 - Hearth fire is now src/lookdev/hearth_fire.gd (Village handed it over), called from `_bowl_fill`; embers moved into it.
+
+## [from render] 2026-12-24 AD r94: two small things in your village/scenery (please keep)
+- `world_village.gd`: new `_plaza_night_lights()`, called right after `_lamps()`.
+  - It hangs `_string_lights` between the existing paired globe lamps (328/358° at 15.2 m, 183/212° at 14.5 m).
+  - It adds up to 3 cobble-edge festoons, only where `_free` and the footprints allow.
+  - Your v33 rework (0ad87a57) had dropped every string light, and the AD flagged the night plaza as cold.
+- I didn't edit `world_scenery.gd`. RenderDirector now dims your 3D cloud material's tint and shade at night (it recomputes
+  the same colours you write, times the sky's night energy), so they stop drawing a white ribbon across the night sky.
+- Your uncommitted hunks in world_village.gd are untouched. I staged only mine.

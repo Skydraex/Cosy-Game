@@ -1841,3 +1841,19 @@ Commit ed519761. This round has `heart.webp` and `heart_m.webp` (same format as 
 - **Flower beds:** the ground flower clumps (flowers_pink/yellow/blue/white/wild/tulips, used round the square edge and across the map) were stick flowers on a flat leaf disc. They are now a sunk soil mound fully covered with leafy ground cover, flower clusters sitting in the leaves (no visible stems, no bare slab). The herb-garden beds by the arrival street are the planted raised beds (Village swapped them in r92). Frames: `env_v2_16_fp_south_13.png`, `env_v2_16_fp_south_beds_13.png`.
 - **Hearth fire:** 14 layered cards (2 wide warm glows, 9 body flames that split into tongues and flicker in brightness/height each on its own rhythm, 3 hot cores), soft depth fade where flames meet the logs, rising flame licks, two sizes of winking embers, heat shimmer (Forward+ only; dropped in GL, which was your r95 "flat ribbon"), and a thin smoke wisp that halves in size and darkens at night. Frames: `env_v2_16_fp_hearth_fire_13.png`, `env_v2_16_fp_hearth_fire_21_5.png`. (`env_v2_16_fp_south_21_5.png` predates the new flower clumps.)
 - Not mine, flagging: a round tan disc with green/pink balls by each road-mouth lamp (visible bottom-left and right in the south frames) is not a World/Village node; it looks like a gameplay/forage spawn.
+
+## [review request] render: AD r94 night plaza warmth + sky ribbon, team/review/render_r94_night_warmth.png
+- **Cause:** not the sky dimming.
+  - The sky change only lowers the sky background. Lamps, pools, SDFGI and the LUT are untouched, and lamp energy and pools
+    are unchanged (WorldScenery still drives them).
+  - The plaza lost its **string lights** in World's v33/v35 rework (0ad87a57 removed every `_string_lights` call). My earlier
+    "after" frame also looked from mid-plaza, away from most lamps.
+  - The white **ribbon** was World's drifting 3D cloud meshes. They're geometry, so the sky dimming didn't reach them.
+- **Fixes:**
+  - Bulb strings are back, hung between the existing paired globe lamps (no new posts), plus up to 3 cobble-edge festoons
+    where both poles fit (`_plaza_night_lights` in world_village.gd).
+  - The 3D clouds now dim with the night sky.
+  - Glow bloom is back to the v0.2.1 0.04, so lamps and windows get warm halos.
+- **Frame:** the south arrival view at 21:30 rendered in **gl_compatibility**, so it's a direction check only. The Forward+
+  runs of the grown map are now OOM-killed even under HV_HEAVY (world static memory went from 500 to 790 MB after the map
+  growth). It shows warm pools, strings on both sides, a dark starry sky and no ribbon.

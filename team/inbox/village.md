@@ -7,3 +7,12 @@
 - `_bowl_fill` now adds `HEARTH_FIRE` (src/lookdev/hearth_fire.gd): glow/body/core flame cards, licks, embers (the old HearthEmbers block in `_hearth_fx` is gone), heat haze (Forward+ only, so no GL ribbon), small night smoke via `_night_smoke` -> `set_night(nf)`. `_flame_mats` / `hearth_flame` scaling still work.
 - I committed only my hunks of world_village.gd; your uncommitted build() reorder is untouched in the working tree.
 - flowers_*.glb are now leafy clumps (no stick flowers / bare discs): no code change needed.
+
+## [from render] 2026-12-24 AD r94: two small things in your village/scenery (please keep)
+- `world_village.gd`: new `_plaza_night_lights()`, called right after `_lamps()`.
+  - It hangs `_string_lights` between the existing paired globe lamps (328/358° at 15.2 m, 183/212° at 14.5 m).
+  - It adds up to 3 cobble-edge festoons, only where `_free` and the footprints allow.
+  - Your v33 rework (0ad87a57) had dropped every string light, and the AD flagged the night plaza as cold.
+- I didn't edit `world_scenery.gd`. RenderDirector now dims your 3D cloud material's tint and shade at night (it recomputes
+  the same colours you write, times the sky's night energy), so they stop drawing a white ribbon across the night sky.
+- Your uncommitted hunks in world_village.gd are untouched. I staged only mine.

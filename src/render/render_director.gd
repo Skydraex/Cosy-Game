@@ -306,7 +306,7 @@ func _apply_env() -> void:
 	env.ssr_depth_tolerance = 0.25
 	# glow: restrained; lanterns, windows and magic bloom softly, nothing else
 	env.glow_hdr_threshold = 1.0
-	env.glow_bloom = 0.03
+	env.glow_bloom = 0.04          # v0.2.1 value: warm halos round lamps and windows
 	if sun:
 		sun.light_angular_distance = float(pr.penumbra_deg)
 		sun.directional_shadow_max_distance = float(pr.shadow_distance)
@@ -388,8 +388,21 @@ func _process(delta: float) -> void:
 ## Unshaded chimney smoke (group "hv_night_smoke") darkens toward the night sky and thins, so it never draws a white ribbon.
 const NIGHT_SKY_ENERGY := 0.38
 var _smoke_nf := -1.0
+var _scenery: Node = null
 func _night_sky(night: float, cloudiness: float) -> void:
-	env.background_energy_multiplier = lerpf(1.0, NIGHT_SKY_ENERGY, smoothstep(0.05, 0.9, night))
+	var e := lerpf(1.0, NIGHT_SKY_ENERGY, smoothstep(0.05, 0.9, night))
+	env.background_energy_multiplier = e
+	# AD r94: World's drifting 3D cloud meshes are geometry, not sky, so they kept day-bright emission and drew a white ribbon
+	# across the night sky. WorldScenery re-tints them every frame before this runs; dim that tint by the same night factor.
+	if _scenery == null or not is_instance_valid(_scenery):
+		_scenery = sky.get_parent().get("scenery") if sky.get_parent() else null
+	var cm = _scenery.get("_cloud_mat") if _scenery else null
+	if cm is ShaderMaterial:
+		# same colours WorldScenery writes, times the night factor (computed, never compounded frame to frame)
+		var c: Color = sky.cloud_tint
+		var sh: Color = c.lerp(sky.horizon, 0.4).darkened(0.15)
+		cm.set_shader_parameter("tint", Vector3(c.r, c.g, c.b) * e)
+		cm.set_shader_parameter("shade", Vector3(sh.r, sh.g, sh.b) * e)
 	if absf(night - _smoke_nf) < 0.04: return
 	_smoke_nf = night
 	var k := smoothstep(0.15, 0.8, night)

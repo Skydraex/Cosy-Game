@@ -50,7 +50,7 @@ func _run() -> void:
 		# converge GI and temporal effects in a handful of frames for stills (the game uses 30 frames)
 		RenderingServer.environment_set_sdfgi_frames_to_converge(RenderingServer.ENV_SDFGI_CONVERGE_IN_5_FRAMES)
 		RenderingServer.environment_set_sdfgi_frames_to_update_light(RenderingServer.ENV_SDFGI_UPDATE_LIGHT_IN_1_FRAME)
-		frames = maxi(frames, 18)
+		if not " ".join(OS.get_cmdline_user_args()).contains("--frames="): frames = maxi(frames, 18)
 	if rd and OS.get_cmdline_user_args().has("--no-sdfgi") and rd.get("env"):
 		# the software renderer here has a 6 GB limit: High with SDFGI does not fit, so frames say "SDFGI off"
 		(rd.get("env") as Environment).sdfgi_enabled = false
@@ -60,6 +60,7 @@ func _run() -> void:
 		"plaza_day": [Vector3(3.0, 0, 10.0), Vector3(0, 0, 0), 12.5],
 		"plaza_golden": [Vector3(3.0, 0, 10.0), Vector3(0, 0, 0), 17.3],
 		"plaza_night": [Vector3(3.0, 0, 10.0), Vector3(0, 0, 0), 21.5],
+		"south_night": [Vector3(0.0, 0, 24.0), Vector3(0, 0, 0), 21.5],
 		"street": [Vector3(-2.6, 0, 36.0), Vector3(0, 0, 6.0), 16.8],
 		"meadow": [Vector3(66, 0, 38), Vector3(100, 0, 90), 7.0],
 		"meadow_noon": [Vector3(66, 0, 38), Vector3(100, 0, 90), 12.0],
