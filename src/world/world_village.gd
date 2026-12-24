@@ -721,7 +721,9 @@ func _bench_at(p: Vector3, toward: Vector3, seat := "") -> void:
 	_take(p, 1.0)
 	if seat != "":
 		var f := Vector3(toward.x - p.x, 0, toward.z - p.z).normalized()
-		_mark(seat, p + f * 0.05, atan2(f.x, f.z))
+		# Animation: the sitter stands ON the marker and sit_bench_down moves the hips 0.40 m back onto the seat, so the marker
+		# is 0.42 m in front of the bench origin (front edge at 0.30 m)
+		_mark(seat, p + f * 0.42, atan2(f.x, f.z))
 
 ## SPEC v35 / P84 seating: never a stacked row. Two conversation nooks on the east side (a pair of benches facing each
 ## other across a 1.6 m gap, a globe lamp and two urns at the outer end) and two single benches on the west side that
