@@ -56,7 +56,9 @@ func _run() -> void:
 	me.rescued.connect(func(_r): rescues[0] += 1)
 	for ri in rects.size():
 		var r: Array = rects[ri]
-		var label: String = (String(names[ri]) if ri < names.size() else "rect%d" % ri) + "#%d" % ri
+		# walk-in buildings add one rect per room, so rect index != building index: World stores the building index in r[4]
+		var bi: int = int(r[4]) if r.size() > 4 else ri
+		var label: String = (String(names[bi]) if bi >= 0 and bi < names.size() else "rect%d" % ri) + "#%d" % ri
 		if only != "" and not label.contains(only): continue
 		await _slide_rect(label, Vector3(r[0].x, 0, r[0].y), Vector3(r[1].x, 0, r[1].y), float(r[2]), float(r[3]), limit,
 			[18.0] if quick else [5.0, 30.0], [1.0] if quick else [1.0, -1.0])
@@ -174,7 +176,10 @@ func _run_once(start: Vector3, dir: Vector3, length: float) -> Dictionary:
 func _overlap(feet: Vector3) -> String:
 	var space := me.get_world_3d().direct_space_state
 	var cap := CapsuleShape3D.new()
-	cap.radius = 0.34
+	# 8 cm slimmer (as the original 0.34 vs 0.42) than the player's own capsule (it was hard-coded 0.34, which became the player's full radius when the humanoid
+	# rig moved to 0.34: plain contact with a wall at safe_margin then read as "inside"). Real penetration > 8 cm still fails.
+	var pr: float = float(me._capsule.radius) if "_capsule" in me and me._capsule else 0.42
+	cap.radius = maxf(0.2, pr - 0.08)
 	cap.height = 1.3
 	var q := PhysicsShapeQueryParameters3D.new()
 	q.shape = cap
