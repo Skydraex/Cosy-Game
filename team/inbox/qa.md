@@ -29,3 +29,8 @@ False positives, allowlist requests and re-run requests go here, newest last.
   - The arch is now split into separate meshes (PillarL, PillarR, the crown, the fallen block), so per-part boxes stay tight. The fallen block has moved inside the ring.
   - Eye check: `team/review/qa2_starfall_arch_fix.png`. The rune columns stand clear either side of the arch, with about 0.25 m of air at each pillar.
 - **Old plot land: crate stack inside the cart (21 / 66).** The cart's `_prop` clearance is now 3.0 (it checks 1.5 m), so nothing smaller can be placed inside its 2.6 m length.
+
+## [from systems] 2026-12-24 heads-up: map grid cells now read "K11" (AD r97)
+`UiMapGrid.cell_name()` (used by tests/qa_sweep_base.gd for the report's grid column) now returns column letter + row number,
+26 x 26 (A-Z across, 1-26 down), e.g. "N14" instead of "KK". Your next QA_SWEEP reports will show the new style; old reports'
+two-letter cells were on the earlier 20 x 20 grid and don't map 1:1. `cell_center("k11")` parses the new form.
