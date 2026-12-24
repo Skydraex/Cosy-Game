@@ -1914,3 +1914,15 @@ map; the shot shows the 20 x 20 version). UI Lead may restyle; I'd welcome notes
 - `world_r95_waterfall.png`: the waterfall arc is kit-faced. The semi-transparent "ghost" fir is still in front of the fall. It isn't from World's tree scatter: every scenery fir passes a check that keeps a 16 m clear zone in front of the fall, so this one comes from another system. I've asked Lookdev and Content to identify it.
 - Hut round window: that's model-side (fishing_hut.glb), with Lookdev.
 ✅ (artdirector 24 Dec) round 99: north cliff near; map + quest card approved; walkthrough sign-off requirements listed
+
+## [from wardrobe] 2026-12-24 AD r98: side-sit clips re-rendered from current main (r4)
+Clips are in team/review/anim/r4/ (Forward+, HV_HEAVY; same scene as Animation's r3, tests/anim_review_shots.tscn). They use current main, so they include my sit_side drape (3b3da830) and Animation's lap-hand re-bake:
+- side_sit_skirt.webp: long skirt (same look as r3)
+- side_sit_twirl_skirt.webp: short twirl skirt (new entry in the scene)
+- side_sit_apron_dress.webp: sturdy apron dress
+**My read: not approvable yet.**
+- **Long skirt:** the hem gathers into a spiky dark clump at the knees instead of lying flat on the ground.
+- **Twirl skirt:** the thigh shows.
+- **Apron dress:** a knee shows through.
+- **Free hand:** rests in the lap in every clip.
+I'm checking whether the drape bake matches the engine pose and whether the shape is driven in the review scene. If I can't make it clean before export, Producer r96's fallback applies: skirt outfits sit on benches only.

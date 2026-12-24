@@ -39,6 +39,7 @@ const ACTIONS := [
 	["fish_catch_face", "slim", "res://assets/custom/tools/fishing_rod.glb", [["hv/fish_wait", 0.8], ["hv/fish_catch", 1.1], ["hv/fish_lift", 0.55], ["hv/fish_present", 0.65], ["hv/fish_present_hold", 1.2], ["loco", 0.8]]],
 	["bench_sit_stand", "slim", "", [["loco", 0.6], ["hv/sit_bench_down", 1.0], ["hv/sit_bench_idle", 1.6], ["hv/sit_bench_up", 0.8], ["loco", 0.8]], {"bench": true}],
 	["side_sit_skirt", "slim", "", [["loco", 0.6], ["hv/sit_side_down", 1.5], ["hv/sit_side_idle", 3.0], ["hv/sit_side_up", 1.2], ["loco", 0.6]], {"app": {"legs": "ca_long_skirt"}}],
+	["side_sit_twirl_skirt", "slim", "", [["loco", 0.6], ["hv/sit_side_down", 1.5], ["hv/sit_side_idle", 3.0], ["hv/sit_side_up", 1.2], ["loco", 0.6]], {"app": {"legs": "ca_skirt"}}],
 	["side_sit_apron_dress", "sturdy", "", [["loco", 0.4], ["hv/sit_side_down", 1.5], ["hv/sit_side_idle", 2.0], ["hv/sit_side_up", 1.2]], {"app": {"top": "ca_apron_dress"}}],
 	["hammer_loop", "sturdy", "res://assets/custom/tools/hammer.glb", [["loco", 0.6], ["hv/hammer_tap", 2.5], ["loco", 0.8]]],
 	["villager_talk_3", "elder", "", [["loco", 0.5], ["hv/talk_3", 3.0], ["loco", 0.6]]],

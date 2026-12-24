@@ -334,10 +334,23 @@ func _combos(path: String) -> void:
 		a.erase("tag")
 		var creator := bool(a.get("creator", false))
 		var is_motion := bool(a.get("motion", false))
+		var side := bool(a.get("sideshot", false))
+		a.erase("sideshot")
 		a.erase("creator")
 		a.erase("motion")
 		var m := _look(a)
 		_report(tag, m)
+		if side:                         # AD r97: side-saddle sit (sitting down, then held), front 3/4 and side
+			m.play("hv/sit_side_down", false)
+			await _wait(0.55)
+			await _snap(tag + "_sitting_down", m, false, false, 3.0)
+			m.play("hv/sit_side_idle", true)
+			await _wait(1.2)
+			await _snap(tag + "_side_sit", m, false, false, 3.0)
+			await _snap(tag + "_side_sit_side", m, false, false, 3.0, "q34")
+			m.queue_free()
+			await get_tree().process_frame
+			continue
 		if is_motion or motion_all:      # motion sheet: run (front + back), jump, sit
 			m.play_locomotion()
 			m.set_locomotion(2.0)
