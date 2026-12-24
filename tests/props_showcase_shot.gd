@@ -85,6 +85,15 @@ func _build() -> void:
 	root.add_child(cm)
 	if cm.has_method("play"): cm.play("Idle", true)
 	_ruin(Vector3(20, 0, 20))
+	for i in 4:      # World's POI hero pieces (front -Z faces the camera row at z = 52)
+		var nm: String = ["folly_tower", "watchtower_ruin", "watermill", "wayside_shrine"][i]
+		var path := "res://assets/custom/environment/poi/%s.glb" % nm
+		if ResourceLoader.exists(path):
+			var n: Node3D = (load(path) as PackedScene).instantiate()
+			n.position = Vector3(-14.0 + i * 10.0, 0, 40.0)
+			n.rotation.y = PI
+			root.add_child(n)
+			Lookdev.apply(n, "nature")
 	# keepsakes on a little table row, life size
 	var models: Script = load("res://src/fishing/fishing_find_models.gd")
 	for i in KEEPSAKES.size():
@@ -155,6 +164,11 @@ func _shots() -> void:
 	await _look(Vector3(-3.2, 1.25, 0.9), Vector3(-3.2, 0.95, 0.0), "/tmp/props_show_f.png", 50.0)    # tabletop close
 	await _look(Vector3(1.8, 1.25, 0.85), Vector3(1.8, 0.95, 0.0), "/tmp/props_show_g.png", 50.0)     # terrarium close
 	await _look(Vector3(-0.6, 1.2, 1.4), Vector3(-0.6, 1.05, 0.0), "/tmp/props_show_h.png", 55.0)     # large tank close
+	await _look(Vector3(1.0, 6.0, 62.0), Vector3(1.0, 3.0, 40.0), "/tmp/props_show_p0.png", 60.0)       # the four POI pieces
+	await _look(Vector3(-11.5, 2.2, 47.0), Vector3(-14.0, 3.0, 40.0), "/tmp/props_show_p1.png", 60.0)  # folly tower
+	await _look(Vector3(-0.5, 2.5, 49.0), Vector3(-4.0, 3.0, 40.0), "/tmp/props_show_p2.png", 60.0)   # watchtower + stair
+	await _look(Vector3(9.5, 2.0, 50.0), Vector3(6.0, 2.6, 40.0), "/tmp/props_show_p3.png", 60.0)     # watermill
+	await _look(Vector3(16.6, 1.6, 43.6), Vector3(16.0, 1.2, 40.0), "/tmp/props_show_p4.png", 55.0)   # wayside shrine
 	await _look(Vector3(24.0, 2.2, 22.5), Vector3(20.0, 1.6, 14.0), "/tmp/props_show_r1.png", 55.0)     # starfall ring: arch between columns
 	await _look(Vector3(20.6, 1.7, 18.0), Vector3(20.0, 1.8, 14.0), "/tmp/props_show_r2.png", 60.0)     # the arch from inside the ring
 	await _look(Vector3(20.0, 1.6, 20.5), Vector3(24.0, 1.3, 16.0), "/tmp/props_show_r3.png", 55.0)     # rune stones close (glyphs face the centre)
