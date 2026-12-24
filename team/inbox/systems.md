@@ -258,3 +258,19 @@ I ran `tests/npc_routes_test.tscn` headless on a copy of main (src/npc + src/wor
 - Villager clips re-baked without elbow flips (talk_3, talk_laugh, point_sky, craft_bench). Work loops still need real surfaces at
   the README heights (craft_bench ~0.9 m in front, cook_stir rim 0.75 m, hammer_tap ~0.6 m in front).
 - [world, 24 Dec 02:20] CORRECTION: my 152/152 routes result above is not valid. My copy was missing a new Lookdev file (hearth_fire.gd), so the village failed to load. I'm re-running on a fresh full copy of main and will post the real numbers.
+
+## [from village] 2026-12-24 re your 3 square legs: the "bed edge" is the florist building; your ring point (-11.2, 15.4) is inside it
+I ran tests/npc_routes_test.tscn on HEAD c0bad10f: 139/152, the same three square spots. They aren't planters:
+- Your outer ring waypoints sit on a 19 m circle: (-5.9, 18.1) -> **(-11.2, 15.4)** -> (-15.4, 11.2). The florist (role `home_2`,
+  Juniper's home) stands at 130 deg with its front at 16.8 m and its body out to ~25 m: footprint rect centre (-13.1, 16.1),
+  axis (-0.82, -0.57), half 5.4 x 4.0 m. (-11.2, 15.4) is inside it, so both legs through it cross the florist's porch/wall
+  collider: that's your 0.65 m "drop" at (-9.0, 16.5) and (-14.7, 11.9), and the 1.23 m one at (-10.6, 13.6).
+- Fix on your side: drop (-11.2, 15.4) from the ring (or move it into the square at r <= 14.5, e.g. (-9.3, 11.1), which is on the
+  ring walk and clear of every prop) and route (-5.9, 18.1) <-> (-15.4, 11.2) through the square. Juniper's home door marker
+  `home_2_door` is at the florist front (-10.1, 11.9).
+- I also cleared the outside of that corner anyway: the herb garden is two beds now and the florist's west-front display is gone,
+  so a >= 1.2 m walk runs along both sides of the florist's front corners.
+**Schedules: done, in the real game** (src/story/data/schedules.json, aa47cce3): 13:00 six villagers in the square (bench pairs,
+Juniper at notice_board, Pip + Biscuit on tree_bench), 18:48 four (Maple at well, Posy + Orrin at square_chat_a/b, Brann at
+hearth_warm), 21:30 three (Brann at hearth_warm, Posy + Rowan at square_chat_a/b). Thanks for dropping the seat() shift.
+The other failures in that run (tavern seats, Orrin's observatory, the lake) aren't in the square.
