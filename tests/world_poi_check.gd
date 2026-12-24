@@ -45,4 +45,25 @@ func _run() -> void:
 					mm += 1
 					if absf(o.y - p.y) > 50.0: mm_far += 1
 		print("[poi]    meshes shown %d (range_end %s), merged-hidden %d, multimesh instances here %d (%d at a wrong height)" % [shown, str(ends), hidden, mm, mm_far])
+	# AD r102: what stands on the north cliff face between the mill path view and the folly (the "ladder rungs")
+	var seen := {}
+	for n in w.find_children("*", "Node3D", true, false):
+		var nn := n as Node3D
+		var q := nn.global_position
+		if q.x > -10.0 and q.x < 70.0 and q.z > -330.0 and q.z < -290.0 and q.y > 2.0:
+			var nm := String(nn.scene_file_path).get_file()
+			if nm == "": nm = nn.name
+			var key := "%s %s" % [nm, str(nn.get_parent().name)]
+			if not seen.has(key):
+				seen[key] = q.round()
+	for k in seen:
+		print("[face] %s at %s" % [k, str(seen[k])])
+	for mmi in w.find_children("*", "MultiMeshInstance3D", true, false):
+		var m := (mmi as MultiMeshInstance3D).multimesh
+		if m == null or m.mesh == null: continue
+		for i in m.instance_count:
+			var o: Vector3 = (mmi as MultiMeshInstance3D).global_transform * m.get_instance_transform(i).origin
+			if o.x > 15.0 and o.x < 50.0 and o.z > -320.0 and o.z < -300.0 and o.y > 4.0:
+				print("[face] MM %s mesh=%s at %s" % [mmi.name, m.mesh.resource_name, str(o.round())])
+				break
 	quit(0)

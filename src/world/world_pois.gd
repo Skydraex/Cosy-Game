@@ -38,7 +38,19 @@ func _put(item: String, c: Vector2, yaw: float, lx: float, lz: float, item_yaw :
 	var off: Vector3 = b * Vector3(lx, 0, lz)
 	var p := Vector3(c.x + off.x, 0, c.y + off.z)
 	p.y = _y(p.x, p.z)
-	return v.decor(item, p, yaw + item_yaw, collide, null, s)
+	var n := v.decor(item, p, yaw + item_yaw, collide, null, s)
+	if n and item in LANDMARK_ITEMS:
+		_landmark(n)
+	return n
+
+## AD r102: skyline landmarks (folly arches, waystones, shrines) must read solid from afar: WorldPerf's prop distance
+## fade (a dither band) left them as pale see-through ghosts at ~90 m. A range set here = "budgeted by its owner".
+const LANDMARK_ITEMS := ["ruin_arch", "waystone", "hearth_shrine", "signpost"]
+
+func _landmark(n: Node) -> void:
+	for g in n.find_children("*", "GeometryInstance3D", true, false):
+		(g as GeometryInstance3D).visibility_range_end = 700.0
+		(g as GeometryInstance3D).visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_DISABLED
 
 func _yaw_toward(from: Vector2, to: Vector2) -> float:
 	var d := (to - from).normalized()

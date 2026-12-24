@@ -223,7 +223,9 @@ static func jag(key: String, s: float, crest: float) -> float:
 	var h0 := _hash01(key, cell)
 	var h1 := _hash01(key, cell + 1.0)
 	var hv := lerpf(h0, h1, smoothstep(0.82, 1.0, t))      # mostly flat-topped steps with short rounded joins
-	return crest * 0.32 * pow(hv, 1.4)
+	# AD r102: deeper steps plus a slow 60 m rise-and-fall, so no stretch of the top reads level
+	var wave := 0.5 + 0.5 * sin(s * 0.105 + float(key.hash() % 50))
+	return crest * (0.42 * pow(hv, 1.2) + 0.16 * wave)
 
 static func _hash01(key: String, c: float) -> float:
 	return fposmod(sin(c * 12.9898 + float(key.hash() % 1000) * 0.731) * 43758.5453, 1.0)
