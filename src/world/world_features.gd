@@ -58,7 +58,8 @@ static func _seg_dist(p: Vector2, a: Vector2, b: Vector2) -> Array:
 ## SPEC v33 points of interest (world_pois.gd): kept clear of trees, boulders and gatherables. [centre, radius]
 const POI_SPOTS := [[Vector2(40, -322), 9.0], [Vector2(265, -125), 8.0], [Vector2(-22, 272), 6.0], [Vector2(-301, 228), 5.0],
 	[Vector2(350, 60), 6.0], [Vector2(-343, 40), 5.0], [Vector2(230, -285), 5.0], [Vector2(10, -238), 13.0],
-	[Vector2(117, -93), 6.0], [Vector2(65.4, 58.5), 21.0]]
+	[Vector2(117, -93), 6.0], [Vector2(65.4, 58.5), 21.0],
+	[Vector2(-283, 221), 16.0]]     # last: open ground in front of the waterfall (the view onto the fall)
 
 static func all_ponds() -> Array:
 	return PONDS + PONDS_V33

@@ -721,7 +721,7 @@ func _tree_ok(x: float, z: float, clear: float) -> bool:
 	# QA re-run: trees at a drop hung 2-5 m over it (footprint half over the edge): keep 3.5 m back from any steep ground
 	for k in 6:
 		var aa := k * TAU / 6.0
-		if gen.climbable_at(x + cos(aa) * 3.5, z + sin(aa) * 3.5):
+		if gen.climbable_at(x + cos(aa) * 5.0, z + sin(aa) * 5.0):      # 5 m: the kit stands 1.2 m proud of the face
 			return false
 	if WorldLandforms.outcrop_h(x, z) > 0.3:
 		return false
@@ -1267,6 +1267,8 @@ func _foliage_ground_ok(x: float, z: float) -> bool:
 		return false
 	if gen.path_dist_at(x, z) < 2.3:
 		return false
+	if pr < 30.0 and _on_road_mouth(Vector2(x, z)):
+		return false
 	if gen.water_sd_at(x, z) < 0.6:
 		return false
 	var half := Layout.PLOT_SIZE * 0.5 + 0.5
@@ -1274,6 +1276,18 @@ func _foliage_ground_ok(x: float, z: float) -> bool:
 		if absf(x - c.x) < half and absf(z - c.z) < half:
 			return false
 	return true
+
+## Lookdev v35: the cobbled tongue that joins each dirt road to the square (terrain.gdshader ROAD_MOUTHS): no grass on it.
+static func _on_road_mouth(q: Vector2) -> bool:
+	for key in TerrainGen.PATHS:
+		var m: Vector2 = TerrainGen.PATHS[key][0]
+		var dir := m.normalized()
+		var a := dir * 17.0
+		var b := m + dir * 1.6
+		var t := clampf((q - a).dot(b - a) / (b - a).length_squared(), 0.0, 1.0)
+		if q.distance_to(a + (b - a) * t) < 2.7:
+			return true
+	return false
 
 func _build_foliage() -> void:
 	_grass_mat = ShaderMaterial.new()
