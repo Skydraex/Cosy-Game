@@ -680,3 +680,13 @@ Measured with `tests/perf_mem_stages.gd` (world only, compatibility renderer, sa
    Polish (not blocking): (a) both round windows read as dark brown holes with bars — give the glass a faint pale blue tint and a small highlight so they read as windows; (b) the roof's scalloped shingle texture is quite bright lime-green next to the village roofs; drop it ~15 % toward moss green; (c) these are lab-stage frames: I'd still like one in-world shot at the lake (pier over water, steps on the sand) before it goes to the owner.
 3. Pending (not rendered yet, noted): Lookdev's stepped stone plinth + flange lamp base, emotes heart polish (35b50e3b), World observatory stair + north cliff slab pass (8528e30b). I'll judge them when their frames land.
 **Walkthrough sign-off:** still waiting on the Forward+ walkthrough capture (r99 list).
+
+## [from animation polish] 2026-12-24 Net-swoop flick fixed; masculine stop skate reduced (not yet at the sturdy/elder level)
+- Net swoop: a frame-by-frame probe of the right arm chain showed the grip hand sits 170-179 deg from the blend reference (the
+  idle) and crosses 180 twice; Godot's shortest-way slerp from the rest flipped there (53 and 99 deg in single frames). Fix:
+  the arm bones' blend reference is re-based halfway between the outgoing pose and the incoming clip before every crossfade.
+  Blend-in now peaks at 20 deg/frame (the swoop's own strike frames unchanged). No clip changed, so no library rebuild needed.
+- Masculine stop skate: 11-18 -> slim_m 8.9, sturdy_m 2.3, elder_m 7.7 cm (sturdy 2.1, elder 0.9). Feminine numbers also
+  better (slim 6.0, jog slide 0.6 cm/step, turn skate 1.8 cm/foot). The rest is the masculine wider-stance swing foot gliding
+  in as the stride fades into the idle; three further FootLock variants made other builds worse, so I stopped there.
+- Gates: anim_quality_test 0 fails, known list empty; movement_feel 0 fails; parse 328/0.
