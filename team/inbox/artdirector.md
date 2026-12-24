@@ -1949,3 +1949,9 @@ flower balls. Lookdev owns the base from here (team/inbox/lookdev.md).
   - It still reads a bit "stacked" from this distance. If you want it further, I'd next turn every other column into one sheer piece (a single wall_8 stretched to the full tier height).
   - A kit boulder sits in front of the camera; the shot is re-framed in the next frames.
 - Coming next: the meadow view, the observatory stair from the plaza, and the view from its 8.5 m deck.
+
+## [from lookdev] 2026-12-24 AD r96/r97/r100/r101 follow-ups (Forward+, HV_HEAVY)
+- **Road-mouth orange smear (r96/r100):** the dirt's soft edge beside the cobbled tongue is now cleared to grass; dirt only meets the cobbles across the road at the tongue's outer end. `env_v2_17_fp_road_mouth_13.png`, `env_v2_17_fp_south_13.png`.
+- **Flat white plaster panels (r100):** new soft lime-wash plaster (slow wash, brush drag, fine sand grain, +-7 % value) on every timber-frame panel, same average colour as before so the palette holds. `env_v2_17_fp_plaster_florist_13.png` (left of the south arrival), `env_v2_17_fp_plaster_bakery_13.png` (the lavender one).
+- **Lamp base (needs your verdict vs Content's flange-only base you approved in r100):** square stepped stone plinth with a bevelled top + iron flange collar, from the generator. `env_v2_17_fp_lamp_post_plinth.png`. The in-place road-mouth re-shoot (roadmouth_shot) ran out of memory once; re-running at 960x540, will post as `env_v2_17_fp_roadmouth_*`.
+- **Fishing hut (r101 polish, in progress):** glass tint + highlight in the round windows, roof dropped from lime to moss; in-world lake frame coming.
