@@ -132,10 +132,13 @@ def make(c):
     # masculine: playful, not coy - the same finger heart (P86) pushed out at forehead height from a broad stance, grin
     # heart_m only ever plays on masculine bodies, which use the slim library on broader shoulders: the hands are
     # pinched in so the fingertips meet on the masculine body (tools/emotes cross-check), not on slim
-    MASC_PINCH = 0.017
+    # AD r102: the fingertips must TOUCH on the masculine body (was a ~1.4 cm cleft between the lobes): pinch fitted by
+    # baking on slim and applying the bake to slim_m exactly as the game does (index tips 0.4 cm, thumbs 0.1 cm); held
+    # 4 cm closer to the chest so the elbows soften (~115 deg inside the elbow, was ~134 = nearly locked)
+    MASC_PINCH = 0.0223
     def heart_m(k=0.0, bounce=0.0, up=0.79):
         # AD r94: chest height, pushed out, elbows low, so the forearms never cross the face
-        return lean(N, wide, heart_hands(up, 0.45, 0.0, 0.3, MASC_PINCH), hips_loc=P(0.02 * k, 0.0, -0.035 + bounce), hips=R(side=-3 * k),
+        return lean(N, wide, heart_hands(up, 0.41, 0.0, 0.3, MASC_PINCH), hips_loc=P(0.02 * k, 0.0, -0.035 + bounce), hips=R(side=-3 * k),
                     chest=R(fwd=-3, side=3 * k), head=R(fwd=0, side=-5 * k))
     clip("emote_heart_m", 3.2, [
         Key(0.0, N, stop=True), Key(0.24, lean(dip, wide, hips_loc=P(0.0, 0.0, -0.07)), "inout", stop=True),

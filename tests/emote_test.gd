@@ -251,8 +251,8 @@ func _run() -> void:
 		await _wait(1.0)
 		var it_m := (tip.call("Index", "Left") as Vector3).distance_to(tip.call("Index", "Right"))
 		var tt_m := (tip.call("Thumb", "Left") as Vector3).distance_to(tip.call("Thumb", "Right"))
-		_check(why == "" and player.model.current_action() == "hv/emote_heart_m" and it_m <= 0.02 and tt_m <= 0.025,
-			"heart_m on a masculine body: index tips %.1f cm, thumbs %.1f cm (%s)" % [it_m * 100.0, tt_m * 100.0, player.model.current_action()])
+		_check(why == "" and player.model.current_action() == "hv/emote_heart_m" and it_m <= 0.005 and tt_m <= 0.01,
+			"heart_m on a masculine body: index tips touch %.2f cm (limit 0.5), thumbs %.2f cm (limit 1.0) (%s)" % [it_m * 100.0, tt_m * 100.0, player.model.current_action()])
 		player.cancel_action()
 		app["body"] = "slim"
 		player.set_appearance(app)
