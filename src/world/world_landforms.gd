@@ -205,7 +205,7 @@ static func shape(x: float, z: float, h: float) -> float:
 ##  foot, then a ~30 deg talus apron (2.2 m high, 5 m out) that buries the base of the kit columns.
 ## Faces under 14 m have one tier. The tier height wanders along the band (s) so the face height varies.
 const FACE_GRAD := 6.3
-const LEDGE_W := 3.5
+const LEDGE_W := 5.0          # 5 m so the ledge keeps flat (grassy) terrain cells between the two steep tiers
 const TALUS_H := 2.2
 const TALUS_W := 5.0
 
