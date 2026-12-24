@@ -38,6 +38,21 @@ void fragment() {
 }
 """
 
+## AD r99: the gem used to bob 3 m up with only the faint additive pillar under it, so in daylight it read as a white
+## diamond floating by the tower. It now rides at head height on a slim lit stem from the ground ring, warm gold, not white.
+const GEM_Y := 2.15
+const STEM_SHADER := """
+shader_type spatial;
+render_mode unshaded, blend_add, depth_draw_never, cull_disabled, shadows_disabled, fog_disabled;
+uniform vec4 col : source_color = vec4(1.0, 0.8, 0.38, 1.0);
+uniform float alpha = 1.0;
+void fragment() {
+	float core = pow(abs(dot(NORMAL, VIEW)), 1.5);
+	float v = smoothstep(0.0, 0.12, 1.0 - UV.y) * (0.75 + 0.25 * sin(TIME * 3.0 - UV.y * 8.0));
+	ALBEDO = col.rgb * core * v * alpha * 1.1;
+}
+"""
+
 var _target = null
 var _shown := 0.0          # 0..1 visibility
 var _t := 0.0
@@ -94,29 +109,49 @@ func _ready() -> void:
 	_pulse.position.y = 0.08
 	_pulse.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(_pulse)
+	# stem: ground ring -> gem, so the gem is visibly held up by the light
+	var ss := Shader.new(); ss.code = STEM_SHADER
+	var stem_m := ShaderMaterial.new(); stem_m.shader = ss
+	stem_m.set_shader_parameter("col", COLOR)
+	_mats.append(stem_m)
+	var sc := CylinderMesh.new()
+	sc.top_radius = 0.035
+	sc.bottom_radius = 0.09
+	sc.height = GEM_Y - 0.2
+	sc.radial_segments = 10
+	sc.rings = 1
+	sc.cap_top = false
+	sc.cap_bottom = false
+	var stem := MeshInstance3D.new()
+	stem.name = "Stem"
+	stem.mesh = sc
+	stem.material_override = stem_m
+	stem.position.y = (GEM_Y - 0.2) * 0.5
+	stem.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(stem)
 	# star gem: two soft cones (an octahedron-ish diamond)
 	_gem = Node3D.new()
 	add_child(_gem)
 	_gem_mat = StandardMaterial3D.new()
-	_gem_mat.albedo_color = Color(1.0, 0.86, 0.5)
+	_gem_mat.albedo_color = Color(1.0, 0.78, 0.36)
 	_gem_mat.emission_enabled = true
 	_gem_mat.emission = COLOR
-	_gem_mat.emission_energy_multiplier = 2.2
+	_gem_mat.emission_energy_multiplier = 1.15
 	_gem_mat.roughness = 0.3
 	_gem_mat.rim_enabled = true
 	_gem_mat.rim = 0.6
 	_gem_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	for up in [true, false]:
 		var c := CylinderMesh.new()
-		c.top_radius = 0.0 if up else 0.32
-		c.bottom_radius = 0.32 if up else 0.0
-		c.height = 0.5 if up else 0.34
+		c.top_radius = 0.0 if up else 0.24
+		c.bottom_radius = 0.24 if up else 0.0
+		c.height = 0.38 if up else 0.26
 		c.radial_segments = 6
 		c.rings = 1
 		var m := MeshInstance3D.new()
 		m.mesh = c
 		m.material_override = _gem_mat
-		m.position.y = 0.25 if up else -0.17
+		m.position.y = 0.19 if up else -0.13
 		m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		_gem.add_child(m)
 	_light = OmniLight3D.new()
@@ -124,7 +159,7 @@ func _ready() -> void:
 	_light.omni_range = 6.0
 	_light.light_energy = 0.0
 	_light.shadow_enabled = false
-	_light.position.y = 2.2
+	_light.position.y = 1.6
 	add_child(_light)
 
 ## p: Vector3 or null
@@ -160,7 +195,7 @@ func _process(delta: float) -> void:
 	var cyc := fmod(_t * 0.7, 1.0)
 	_pulse.scale = Vector3.ONE * lerpf(0.5, 1.6, cyc)
 	_pulse_mat.set_shader_parameter("alpha", _shown * (1.0 - cyc) * 0.9)
-	_gem.position.y = 3.0 + sin(_t * 2.0) * 0.18
+	_gem.position.y = GEM_Y + 0.04 + sin(_t * 2.0) * 0.04
 	_gem.rotation.y = _t * 1.6
 	var s := 0.9 + 0.1 * sin(_t * 4.0)
 	_gem.scale = Vector3(s, s, s)
