@@ -55,6 +55,7 @@ func pos(place) -> Vector3:
 		if place.size() >= 3: return _ground(Vector3(place[0], place[1], place[2]))
 		return _ground(Vector3(place[0], 0, place[1]))
 	var n := String(place)
+	if station_pos.has(n): return station_pos[n]      # QA v3 S1: work spot shifted so its station prop clears the scenery
 	if _markers.has(n): return _markers[n]
 	var alias := _alias(n)
 	if alias != "" and _markers.has(alias): return _markers[alias]
@@ -160,6 +161,8 @@ func surface_above_ground(p: Vector3) -> float:
 var station_yaw: Dictionary = {}
 ## P58: place -> true where no station prop may stand (porch, patio, bench...): villagers do hands-free work there.
 var station_free: Dictionary = {}
+## QA v3 S1: place -> feet, where NpcWorkStations moved a work spot so its table / anvil doesn't sit in a sack pile or bed.
+var station_pos: Dictionary = {}
 
 static func _yaw_to(from: Vector3, to: Vector3) -> float:
 	return atan2(to.x - from.x, to.z - from.z)
