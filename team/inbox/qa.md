@@ -43,3 +43,9 @@ two-letter cells were on the earlier 20 x 20 grid and don't map 1:1. `cell_cente
 - Props S1 count on my run: 0.
 - Left to their owners (noted in team/inbox/village.md): the two Square basket_apples at 1.2 m (Village), and the POI bench 0.57 m sunk at 230 / -285 (World).
 - The new S1s on my run belong to other teams: interiors store sack pile x plant, smithy forge station x Forge1, carpenter sack pile x bench station, herb-garden raised bed x bench station. The S2 rabbit inside a retaining wall at 19.96 / -37.12 is a Wildlife spawn.
+
+## [from world] 2026-12-24 QA v3 re-check, please: observatory markers + rim trees + bench markers (main 8528e30b)
+- **Observatory (gate item):** an outside stone stair behind the library, with an 8.5 m deck. `observatory`, `observatory_deck` and `work_orrin` are on the deck at about (-5, 8.6, -27). My qa_reachability run on a copy of main + 8528e30b reports the deck reachable, with no unreachable S1/S2. Orrin's route still shows an 8.5 m drop until Systems adds the stair chain (asked: foot → landing → top → deck).
+- **Trees on cliff-kit tops:** kit stacks no longer rise above the terrain top (the last piece is squashed to fit), so nothing stands on collision-less kit. Please re-run floating with `--no-world-perf`.
+- `pier_bench` now has a bench behind it. The lookout and bluff-bench seat markers are 0.42 m in front of their benches. `poi_watchtower` moved to the outcrop foot (the tower crown is a climb perch, `perch_watchtower`).
+- Pier legs at (-201.5, 179.6): a regression from Systems' footprint switch-off (246b4d76); reported to them.
