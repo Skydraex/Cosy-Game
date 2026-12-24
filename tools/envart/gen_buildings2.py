@@ -138,17 +138,15 @@ def well():
 
 def lamp_post():
     """Road-mouth lamp post. Content ce658544 removed the 1 m tan plinth disc and the foot flower blobs; AD r97: the post stands
-    on a square stepped stone plinth with a bevelled top and an iron flange collar (no rounded pot-like lump)."""
+    on a dark iron base flange (AD r100 approved Content's 683c93fd; r102 rejected the stepped stone plinth)."""
     a = Asset("lamp_post", 203)
     a.ao_height = 0.3
-    # square stepped plinth: a wide low step sunk 5 cm, a narrower bevelled block, an iron flange the post bolts into
-    a.add(rbox(0.56, 0.56, 0.16, bev=0.03, loc=(0, 0, 0.03)), "stone")
-    a.add(rbox(0.42, 0.42, 0.26, bev=0.05, loc=(0, 0, 0.24)), "stone")
-    a.add(cyl(0.17, 0.2, 0.06, 16, loc=(0, 0, 0.4)), "iron_black", sharp=None)
-    for k in range(4):
-        ang = math.pi / 4 + k * math.pi / 2
-        a.add(sphere(0.022, 6, 4, loc=(math.cos(ang) * 0.15, math.sin(ang) * 0.15, 0.44)), "iron_black", sharp=None)
-    pts = [(0, 0, 0.4), (0, 0, 1.5), (0.02, 0, 2.6), (0, 0, 3.2)]
+    # AD r100 (approved, Content 683c93fd) / r102: a dark iron base flange in the post's paint, set into the ground;
+    # no stone plinth (it read as a peach block at gameplay distance)
+    a.add(cyl(0.3, 0.13, 0.36, 16, loc=(0, 0, -0.05)), "iron_black", sharp=None)        # flared foot, 5 cm below ground
+    a.add(cyl(0.32, 0.32, 0.07, 16, loc=(0, 0, -0.05)), "iron_black", sharp=None)       # foot lip
+    a.add(torus(0.12, 0.035, 14, 6, loc=(0, 0, 0.3)), "iron_black", sharp=None)         # collar
+    pts = [(0, 0, 0.25), (0, 0, 1.5), (0.02, 0, 2.6), (0, 0, 3.2)]
     a.add(tube(pts, [0.11, 0.08, 0.07, 0.07], sides=10), "iron_black", sharp=None)
     a.add(torus(0.12, 0.04, 14, 6, loc=(0, 0, 0.62)), "iron_black", sharp=None)
     # curly crook arm
@@ -361,7 +359,9 @@ def hut_window(a, side, w, d, u, z, r):
     ring, cross muntins and a little sill."""
     M = wall_mat(side, w, d, u, 0.0, z) @ Matrix.Translation(Vector((0, 0.07, 0)))
     put(a, cyl(r + 0.05, r + 0.05, 0.12, 24, rot=(-90, 0, 0), loc=(0, 0.0, 0)), "wood_dark", M.copy())       # reveal
-    put(a, cyl(r - 0.02, r - 0.02, 0.03, 24, rot=(-90, 0, 0), loc=(0, 0.06, 0)), "window_glow", M.copy())    # glass
+    put(a, cyl(r - 0.02, r - 0.02, 0.03, 24, rot=(-90, 0, 0), loc=(0, 0.06, 0)), "glass", M.copy())          # glass (AD r101: tint)
+    for hx, hz, s_ in ((-0.4, 0.42, 1.0), (-0.12, 0.62, 0.55)):                                                  # soft highlight streaks
+        put(a, blob(0.06 * s_, loc=(r * hx, 0.085, r * hz), scale=(1.8, 0.12, 0.45), sub=1, amp=0.0), "paint_white", M @ Matrix.Rotation(math.radians(-35), 4, "Y"), sharp=None)
     put(a, torus(r, 0.075, 28, 8, rot=(90, 0, 0), loc=(0, 0.1, 0)), "wood", M.copy(), sharp=None)          # frame
     put(a, rbox(r * 2 - 0.04, 0.05, 0.05, bev=0.015, loc=(0, 0.09, 0)), "wood", M.copy())
     put(a, rbox(0.05, 0.05, r * 2 - 0.04, bev=0.015, loc=(0, 0.09, 0)), "wood", M.copy())
@@ -424,7 +424,7 @@ def fishing_hut():
                 continue
             put(a, rbox(L / n - 0.04, 0.06, z1 - z0 - 0.1 + rnd.uniform(-0.05, 0.05), bev=0.02, loc=(0, 0.02, (z1 - z0) / 2)),
                 "wood_grey" if i % 3 else "wood", wall_mat(side, w, d, u, 0, z0))
-    shell(a, w, d, z1, 2.4, "wood_grey", "roof_moss", seed=11, overhang=0.6, timbers=False)
+    shell(a, w, d, z1, 2.4, "wood_grey", "roof_moss_deep", seed=11, overhang=0.6, timbers=False)   # AD r101: moss, not lime
     door(a, "front", w, d, 0.6, dw=1.4, dh=2.7, mat="door_teal", frame="wood_dark", z=zf + 0.1, step=False, lamp=False, seed=11)
     # AD r93/r97: proper round windows (deep frame, glass, cross muntins, sill), clear of the net
     hut_window(a, "front", w, d, -1.3, zf + 1.9, 0.42)
