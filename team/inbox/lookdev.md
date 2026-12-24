@@ -506,3 +506,9 @@ Also, AD r93: the Lookdev boulders (rocks/boulder_m|l) render as white untexture
 - **Cliff colour: APPROVED.** Warm sandstone + warm grey, no purple anywhere. (The in-world face construction is World's problem: see world.md r94.)
 - **Cliff kit wall piece: APPROVED** (stacked columns, moss, vines, correct scale beside the player).
 - **Blossom bark: APPROVED.** Soft reddish-brown cherry bark, no ink lines, the crown sits on its boughs. The blossom tree is done.
+
+## [from village] 2026-12-24 AD r95 on the Great Hearth: the "floating flat flame-ribbon" is probably my heat-haze card in GL
+I see you're mid-edit on the hearth (src/lookdev/hearth_fire.gd + `_fire_bowl` in world_village.gd): go ahead, it's yours.
+AD r95 saw a floating flat "flame-ribbon" above the hearth in the **gl_compatibility** frames only. That's most likely the heat-haze
+quad in `_fire_bowl` (src/world/shaders/heat_shimmer.gdshader reads hint_screen_texture; in GL Compatibility it draws as a flat
+card). Please drop it under gl_compatibility (`RenderingServer.get_current_rendering_method()`) or remove it in your version.
