@@ -483,7 +483,7 @@ func _windmill() -> void:
 ## Ledger at its library side and a carved plaque in front that says what it is. Its collider is a solid drum taller than
 ## anyone can jump (2.2 m), and nothing you can stand on is within a running jump of the fire.
 var hearth_flame: Node3D
-var fountain_water: Node3D     # hide = the dry fountain state (restoration `plaza_fountain`)
+var fountain_water: Node3D     # always shown (AD r99): the rim jets' arcs; restoration `plaza_fountain` only adds a glow
 var _hearth_centre := HEARTH_POS
 
 func hearth_centre() -> Vector3:
@@ -724,6 +724,15 @@ func _bench_at(p: Vector3, toward: Vector3, seat := "") -> void:
 		# Animation: the sitter stands ON the marker and sit_bench_down moves the hips 0.40 m back onto the seat, so the marker
 		# is 0.42 m in front of the bench origin (front edge at 0.30 m)
 		_mark(seat, p + f * 0.42, atan2(f.x, f.z))
+		_seat_spot(seat, f)
+
+## AD r99: players sit on the square's benches too ("E  Sit" at the seat marker; src/world/bench_seat.gd).
+func _seat_spot(seat: String, f: Vector3) -> void:
+	var sp: Node3D = load("res://src/world/bench_seat.gd").new()
+	sp.name = "Seat_" + seat
+	_square().add_child(sp)
+	sp.position = markers[seat]
+	sp.rotation.y = atan2(f.x, f.z)
 
 ## SPEC v35 / P84 seating: never a stacked row. Two conversation nooks on the east side (a pair of benches facing each
 ## other across a 1.6 m gap, a globe lamp and two urns at the outer end) and two single benches on the west side that
@@ -880,6 +889,11 @@ func _plaza_fill() -> void:
 	if fnode:
 		fnode.name = "Fountain"
 		fountain_water = fnode.find_child("Water", true, false) as Node3D
+		# AD r99: running water whenever it's seen. The model's basin-wall cap (y 0.5) covers its own water disc (y 0.44),
+		# so the basin read dry; World's fountain shader lays a clear surface over the cap and dresses the jets' arcs.
+		if fountain_water:
+			fountain_water.visible = true
+			WorldWater.dress_fountain(fountain_water)
 		# the basin is a drum 1.25 m above the dais: you can lean on the rim but never hop into the water (P84)
 		sc._add_cylinder(fp, 4.75, 1.25)
 		sc._add_cylinder(fp, 1.0, 3.0)
@@ -948,7 +962,9 @@ func _blossom_tree() -> void:
 		seg.rotation.y = -a + PI * 0.5
 		var leg := _part(sc._cyl(0.06, 0.07, 0.42, 6), _toon(Color(0.3, 0.28, 0.3)), Vector3(cos(a), 0, sin(a)) * 1.6 + Vector3(0, 0.21, 0), ring)
 		leg.name = "Leg"
-	sc._add_cylinder(tp, 1.9, 0.5)
+	# the seat collider runs along the planks' centre line (r 1.6), not their front edge: a sitter stands on the 2.0 m
+	# markers with the player capsule (r 0.35) clear of it, so nothing pushes them off the seat (AD r99 bench sit)
+	sc._add_cylinder(tp, 1.6, 0.5)
 	var pit := Node3D.new()
 	pit.name = "TreePit"
 	pit.position = tp
@@ -960,6 +976,12 @@ func _blossom_tree() -> void:
 	decor("flowers_white", Vector3(-0.55, -0.02, 0.3), 1.0, false, pit, 0.6)
 	sc.spawns.occupy(tp.x, 0, tp.z, 3.0)
 	_mark("tree_bench", tp + Vector3(-1.0, 0, -0.35).normalized() * 2.0, atan2(-1.0, -0.35))
+	_seat_spot("tree_bench", Vector3(-1.0, 0, -0.35).normalized())
+	# a second sitting place on the 240-degree plank (facing the fountain) for players, so a villager on `tree_bench`
+	# never takes the only seat
+	var fb := Vector3(cos(deg_to_rad(240.0)), 0, sin(deg_to_rad(240.0)))
+	_mark("tree_bench_b", tp + fb * 2.0, atan2(fb.x, fb.z))
+	_seat_spot("tree_bench_b", fb)
 	_globe_lamp(_polar(22.0, 15.4))
 
 func _globe_lamp(gp: Vector3) -> void:
@@ -1183,8 +1205,10 @@ func _ground_variation() -> void:
 			pp.y = gen.height_at(pp.x, pp.z) - 0.03
 			decor("pebbles", pp, float(q[1]), false, _square(), 0.7)
 	_drain_grate(_square(), _polar(118.0, 10.9))
-	# AD r92: small market clusters on the open cobble (seen from the bakery, well and east views), off every walking line
-	for q in [[_polar(105.0, 10.8), 0.3], [_polar(143.5, 10.6), 1.9], [_polar(358.2, 10.4), 4.2]]:
+	# AD r92: small market clusters on the open cobble (seen from the bakery, well and east views), off every walking line.
+	# AD r100: none in the south arrival's line of sight to the fountain (the 105-degree one sat right in front of it):
+	# one by the well on the market side, one by the east benches
+	for q in [[_polar(143.5, 10.6), 1.9], [_polar(358.2, 10.4), 4.2]]:
 		_crate_cluster(q[0], q[1])
 
 ## A crate with a basket of apples on it, a sack and a bucket beside: about 1.5 m across.

@@ -46,6 +46,7 @@ func _run() -> void:
 		var freed := 0
 		for n in w.find_children("*", "GeometryInstance3D", true, false):
 			var gi := n as GeometryInstance3D
+			if gi is GPUParticles3D or gi is CPUParticles3D: continue     # (WorldFx keeps references to its particles)
 			if gi is MeshInstance3D and String(gi.get_parent().name).begins_with("Terrain"): continue
 			var keep_far := false
 			var anc: Node = gi

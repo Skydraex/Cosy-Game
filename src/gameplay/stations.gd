@@ -290,4 +290,16 @@ func _notice_board() -> void:
 		note.position = Vector3(note_x[i], 2.05 + (0.08 if i == 1 else -0.04), -0.062)
 		note.rotation = Vector3(0, PI, randf_range(-0.12, 0.12))
 		s.add_child(note)
+	# AD r100: the back faces the south arrival street and read as a blank plank with a dark diamond; pin notes on that
+	# side too, two either side of the painted icon, so the board reads as a notice board from both ways
+	var back_x := [-0.92, -0.47, 0.47, 0.92]
+	for i in 4:
+		var bn := MeshInstance3D.new()
+		var bq := QuadMesh.new()
+		bq.size = Vector2(0.38, 0.28) if i % 2 == 0 else Vector2(0.32, 0.4)
+		bn.mesh = bq
+		bn.material_override = A.mat(colors[(i + 1) % 3])
+		bn.position = Vector3(back_x[i], 2.05 + [-0.06, 0.04, -0.02, 0.06][i], 0.062)
+		bn.rotation = Vector3(0, 0, [0.09, -0.05, 0.07, -0.1][i])
+		s.add_child(bn)
 	_collider(s, Vector3(2.4, 2.5, 0.3), Vector3.ZERO)

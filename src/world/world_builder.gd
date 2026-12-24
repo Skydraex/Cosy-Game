@@ -410,8 +410,10 @@ func set_restoration(id: String, on: bool) -> void:
 	_restored[id] = on
 	if id == "hearth_crown" and on:
 		set_hearth_level(1.0)
+	# AD r99: the fountain always runs (a dry basin left the eight rim-jet nozzles reading as bare brown stakes);
+	# restoring it adds the glow and sparkles below, it never switches the water off.
 	if id == "plaza_fountain" and scenery.village.fountain_water:
-		scenery.village.fountain_water.visible = on
+		scenery.village.fountain_water.visible = true
 	if not RESTORATIONS.has(id) or not _markers.has(RESTORATIONS[id][0]):
 		return
 	if not _restoration_nodes.has(id):

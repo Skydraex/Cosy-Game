@@ -440,13 +440,14 @@ func _disable_blocked_points(space: PhysicsDirectSpaceState3D) -> void:
 	q.shape = sh
 	q.collision_mask = 1
 	# (village square lead) closed buildings collide only with their wall shell, so a ring point INSIDE one (the 19 m ring
-	# crosses the florist) passed the shape test below: switch off points inside any village building footprint too
+	# crosses the florist) passed the shape test below: switch off points inside a square building's footprint too
 	var sc_node = world.get("scenery") if world else null
 	var vil = sc_node.get("village") if sc_node else null
 	for id in _astar.get_point_ids():
 		if _dock_set.has(id): continue
 		var p := _astar.get_point_position(id)
-		if vil and vil.has_method("in_footprint") and vil.in_footprint(p.x, p.z, 0.3):
+		# (only round the square: by the fishing hut it switched off the points the pier landing joins, World r24)
+		if vil and vil.has_method("in_footprint") and Vector2(p.x, p.z).length() < 45.0 and vil.in_footprint(p.x, p.z, 0.3):
 			_astar.set_point_disabled(id, true)
 			blocked_points += 1
 			continue

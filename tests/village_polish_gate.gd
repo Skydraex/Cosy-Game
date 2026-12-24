@@ -147,6 +147,8 @@ func _collect_units() -> Array:
 		var n: Node3D = t[0]
 		if not (n is Node3D) or n is Light3D or n is GPUParticles3D or n is CPUParticles3D:
 			continue
+		if String(n.name).begins_with("Seat_"):      # bench sit spots (bench_seat.gd): markers, no geometry
+			continue
 		var gp: Vector3 = n.global_position
 		if Vector2(gp.x, gp.z).length() > GATE_R and String(t[1]) != "Home":
 			continue
