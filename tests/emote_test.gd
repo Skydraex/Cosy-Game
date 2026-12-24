@@ -230,6 +230,15 @@ func _run() -> void:
 	_check(why == "" and it <= 0.015, "heart: index fingertips meet (<= 1.5 cm, %.1f cm)" % (it * 100.0))
 	_check(tt <= 0.02, "heart: thumb tips meet (<= 2 cm, %.1f cm)" % (tt * 100.0))
 	_check(gap >= 0.05 and top.y > bot.y, "heart: open gap, lobes above the point (%.1f cm)" % (gap * 100.0))
+	# AD r98 polish: square to the camera (lobes straight above the point, no roll), held at upper-chest height and out
+	# from the body (both as fractions of the head bone's height, so they hold on every build)
+	var hax := top - bot
+	var hroll := rad_to_deg(atan2(hax.x, hax.y))
+	var hy: float = (gp.call("Head") as Vector3).y
+	var hc := (top + bot) * 0.5
+	var hout: float = (hc.z - (gp.call("UpperChest") as Vector3).z) / hy
+	_check(absf(hroll) <= 8.0, "heart: square to the camera (roll %.1f deg, limit 8)" % hroll)
+	_check(hc.y / hy >= 0.80 and hout >= 0.25, "heart: upper-chest height and out from the body (centre at %.2f of head height, limit 0.80; %.2f out, limit 0.25)" % [hc.y / hy, hout])
 	player.cancel_action()
 	# the masculine variant, measured on a masculine body (it plays the slim bake on broader shoulders)
 	if "slim_m" in CharacterModel.V2_BUILDS:

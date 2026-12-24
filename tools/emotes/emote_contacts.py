@@ -91,6 +91,17 @@ def main(argv):
                 print("HEART %s f%d index %.3f thumb %.3f gap(top-bottom) %.3f lobes-apart %.3f top-above-bottom %.3f" % (
                     n, i, (il - ir).length, (tl - tr).length, (top - bot).length,
                     (world(A, pb, "LeftMiddleIntermediate") - world(A, pb, "RightMiddleIntermediate")).length, top.z - bot.z))
+                # AD r98: how the heart sits for the viewer. roll = lean of the lobes->point axis in the frontal plane
+                # (0 = upright), pitch = lean toward/away from the viewer, height = centre as a fraction of head height,
+                # out = centre in front of the chest bone (m), side = centre off the body midline (m)
+                import math as _m
+                ax = top - bot
+                ctr = (top + bot) / 2
+                ch = world(A, pb, rig.actual("chest") if isinstance(rig.actual("chest"), str) else "UpperChest")
+                hp0 = world(A, pb, "Hips")
+                print("HEARTPOSE %s f%d roll %.1f deg pitch %.1f deg height %.3f out %.3f side %.3f" % (
+                    n, i, _m.degrees(_m.atan2(ax.x, ax.z)), _m.degrees(_m.atan2(-ax.y, ax.z)), ctr.z / hz,
+                    (ch.y - ctr.y) if ch is not None else -1, ctr.x - (hp0.x if hp0 is not None else 0.0)))
             hp = world(A, pb, "Hips")
             if hp is not None: hips.append(hp.z)
             fl = [world(A, pb, b) for b in ("LeftFoot", "RightFoot", "LeftToes", "RightToes")]
