@@ -1043,7 +1043,7 @@ var _was_air_vis := false
 func _sit_down() -> void:
 	# wardrobe (Producer r96): a skirt-type outfit never uses the knees-apart floor sit. It sits side-saddle (legs
 	# folded to one side, the skirt drapes over them); until that clip exists, skirt outfits sit on benches only.
-	if _wears_drape() and not CharacterModel.has_animation(SIDE_SIT[1]): return
+	if _wears_drape() and not (Wardrobe.skirt_side_sit_enabled() and CharacterModel.has_animation(SIDE_SIT[1])): return
 	_seat_clips = false
 	_sitting = true
 	_start_sit_anim()
@@ -1092,7 +1092,7 @@ func _wears_drape() -> bool:
 	return Wardrobe.drapes(ap, String(ap.get("body", "slim")))
 
 func _sit_clip(floor_clip: String, seat_clip: String, seat_fallback: String) -> String:
-	if not _seat_clips and _wears_drape():
+	if not _seat_clips and _wears_drape() and Wardrobe.skirt_side_sit_enabled():
 		var i := ["Sit_Floor_Down", "Sit_Floor_Idle", "Sit_Floor_StandUp"].find(floor_clip)
 		if i >= 0 and CharacterModel.has_animation(SIDE_SIT[i]): return SIDE_SIT[i]
 	if not _seat_clips or model == null: return floor_clip

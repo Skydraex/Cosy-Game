@@ -55,6 +55,7 @@
  "hidden_masc": {
   "bottom/skirt": "trousers"
  },
+ "skirt_side_sit_enabled": false,
  "retired": {
   "top": [],
   "bottom": [],

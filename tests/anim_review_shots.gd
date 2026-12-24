@@ -5,6 +5,7 @@ extends Node3D
 ##   xvfb-run -a tools/godot.sh --audio-driver Dummy --path <copy> --rendering-driver vulkan --rendering-method forward_plus \
 ##       --resolution 1280x720 --fixed-fps 30 res://tests/anim_review_shots.tscn -- --out=/tmp/animshots [--only=jog_start_stop,...]
 ## Writes <out>/<clip>/f###.jpg at 15 fps; tools/anim/review_webp.py turns them into animated WebP.
+var args_drape_log := false      # --drape_log: print the skirt drape blend weights (wardrobe, AD r98 diagnosis)
 const STEP := 2                    # capture every 2nd 30 Hz frame = 15 fps
 var out := "/tmp/animshots"
 var only: Array = []
@@ -51,6 +52,7 @@ func _ready() -> void:
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--out="): out = a.trim_prefix("--out=")
 		if a.begins_with("--only="): only = Array(a.trim_prefix("--only=").split(","))
+		if a == "--drape_log": args_drape_log = true
 	DirAccess.make_dir_recursive_absolute(out)
 	GameState.profile = {"name": "", "appearance": CharacterModel.default_appearance()}
 	var env := WorldEnvironment.new()
@@ -288,10 +290,22 @@ func _action(c: Array) -> void:
 			model.anim_tree.advance(1.0 / 30.0)
 			await _frames(1)
 			n += 1
+			if args_drape_log and n % 6 == 0: _log_drape(id, n, what)
 			if n % STEP == 0:
 				await _shoot_action(id, k)
 				k += 1
 	print("[animshots] %s %d frames" % [id, k])
+
+func _log_drape(id: String, n: int, what: String) -> void:
+	var line := ""
+	for mi in model.find_children("*", "MeshInstance3D", true, false):
+		var m := mi as MeshInstance3D
+		if not m.visible: continue
+		for key in ["sit_side", "sit_cross"]:
+			var i := m.find_blend_shape_by_name(key)
+			if i >= 0: line += " %s.%s=%.2f" % [m.name, key, m.get_blend_shape_value(i)]
+	var sp = model.find_children("ClothSpring", "", true, false)
+	print("[drape] %s f%d %s spring=%s act=%s%s" % [id, n, what, str(not sp.is_empty()), model.current_action(), line])
 
 ## Close-up (face + hands, 3/4 front) + gameplay camera for a standing action.
 func _shoot_action(id: String, k: int) -> void:

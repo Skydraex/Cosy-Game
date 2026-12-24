@@ -42,5 +42,10 @@ func _init() -> void:
 		if BodyTypes.offered(cat2 if cat2 != "bottom" else "legs", id2, "slim_m"):
 			print("HIDDEN FAIL masculine ", id2, " still offered"); fails += 1
 		print("HIDDEN masc ", k, " -> ", fb2)
+	if Wardrobe.skirt_side_sit_enabled():
+		print("HIDDEN FAIL skirt side sit enabled before AD approval"); fails += 1
+	if not Wardrobe.drapes({"top": "ca_sweater", "legs": "ca_long_skirt"}, "slim"):
+		print("HIDDEN FAIL long skirt not marked as draping (would floor-sit)"); fails += 1
+	print("HIDDEN skirt floor sit: bench only")
 	print("HIDDEN ok" if fails == 0 else "HIDDEN FAIL")
 	quit(1 if fails else 0)

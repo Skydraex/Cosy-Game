@@ -34,6 +34,9 @@ HIDDEN = {"top/hooded_cloak": "vest_shirt"}
 # Hidden on masculine bodies only (v0.3, Producer r93: the kilt is not clean in motion; the sit pose tears it). The
 # editor does not offer it there (body_types.json masc status "needs_design"), saved looks draw trousers.
 HIDDEN_MASC = {"bottom/skirt": "trousers"}
+# Producer (AD r98): skirt outfits get the side-saddle floor sit only once the AD approves its drape. While false they
+# are refused the floor sit (Sit emote included) and sit on benches only.
+SKIRT_SIDE_SIT_ENABLED = False
 FABRICS = {}
 # uv_scale < 1 = bigger weave than real life: the stylised, chunky knit / weave that still reads at 3 m (AD round 56 #4)
 for f, (ns, rough, uvs) in {"fabric_knit": (1.25, 0.95, 0.45), "fabric_knit_rib": (1.2, 0.95, 0.5), "fabric_linen": (0.9, 0.9, 0.6),
@@ -110,6 +113,6 @@ for slot, ids in CREATOR.items():
 out = {"version": 3, "owner": "wardrobe (tools/charart/wardrobe.py, wardrobe_hats.py, wardrobe_index.py)",
        "notes": "mask zones are in mesh space (Y up); see wardrobe.gd. creator = offered parts in order, first = default.",
        "creator": {c: [i for i in ids if f"{c}/{i}" not in HIDDEN] for c, ids in CREATOR.items()},
-       "hidden": HIDDEN, "hidden_masc": HIDDEN_MASC, "retired": RETIRED, "fabrics": FABRICS, "macro": MACRO, "parts": parts}
+       "hidden": HIDDEN, "hidden_masc": HIDDEN_MASC, "skirt_side_sit_enabled": SKIRT_SIDE_SIT_ENABLED, "retired": RETIRED, "fabrics": FABRICS, "macro": MACRO, "parts": parts}
 json.dump(out, open(V2 + "/wardrobe.json", "w"), indent=1)
 print("wardrobe.json:", len(parts), "parts;", "creator parts missing a build:", missing or "none")

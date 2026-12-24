@@ -56,6 +56,10 @@ static func drapes(appearance: Dictionary, build: String) -> bool:
 		if build in (entry(cat, display_id_on(cat, id, build)).get("drapes", []) as Array): return true
 	return false
 
+## Producer r98 flag (wardrobe.json "skirt_side_sit_enabled", default false): skirt outfits may floor-sit side-saddle.
+static func skirt_side_sit_enabled() -> bool:
+	return bool(data().get("skirt_side_sit_enabled", false))
+
 static func display_id(category: String, id: String) -> String:
 	if not is_hidden(category, id): return id
 	return "ca_" + String(data().get("hidden", {})[slot(category) + "/" + key(id)])
