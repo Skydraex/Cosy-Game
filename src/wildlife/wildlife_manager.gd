@@ -597,6 +597,7 @@ func _build_perches() -> void:
 			if rp != Vector3.INF and SpawnCheck.clear_at(get_world_3d(), rp, 0.1, 0.25, host_rid):
 				refined.append(rp)
 		cand[id] = refined
+	_tm_cache.clear()          # free the temporary triangle meshes (Performance)
 	# split each collider's hits into perch groups by height band + proximity
 	for id in cand:
 		var pts: Array = cand[id]
@@ -680,6 +681,9 @@ func _visual_meshes() -> Array:
 				grid[k].append(m)
 	return [grid]
 
+const BuildingCollision = preload("res://src/world/building_collision.gd")
+var _tm_cache := {}       # Mesh -> TriangleMesh, only during _build_perches()
+
 func _refine_on_mesh(p: Vector3, meshes: Array) -> Vector3:
 	var best := Vector3.INF
 	var g: float = world.height_at(p.x, p.z)
@@ -691,7 +695,15 @@ func _refine_on_mesh(p: Vector3, meshes: Array) -> Vector3:
 		if ab.end.y < g + 1.0:
 			continue
 		if m.tm == null:
-			m.tm = (m.mi as MeshInstance3D).mesh.generate_triangle_mesh()
+			# Performance (memory): Mesh.generate_triangle_mesh() caches a full-detail TriangleMesh on the mesh for the whole
+			# session (10-50 MB per building). Build the same TriangleMesh from the surface arrays, shared per mesh only while
+			# the perches are being found, then dropped with this lookup.
+			m.tm = _tm_cache.get((m.mi as MeshInstance3D).mesh)
+			if m.tm == null:
+				var tmesh := TriangleMesh.new()
+				if tmesh.create_from_faces(BuildingCollision._mesh_faces((m.mi as MeshInstance3D).mesh)):
+					m.tm = tmesh
+					_tm_cache[(m.mi as MeshInstance3D).mesh] = tmesh
 			m.inv = (m.mi as MeshInstance3D).global_transform.affine_inverse()
 		if m.tm == null:
 			continue

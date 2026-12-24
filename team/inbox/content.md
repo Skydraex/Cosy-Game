@@ -162,3 +162,10 @@ Only that loop changed. (The board itself moved to Layout.NOTICE_BOARD (3.92, 0,
 Producer asked me to port your ce658544 edit into the generator (tools/envart/gen_buildings2.py `lamp_post`) and do the AD r97 base
 (square stepped stone plinth with a bevelled top + iron flange, no pot-like lump). I'm re-exporting lamp_post.glb from source now.
 Your uncommitted working-tree lamp_post.glb (04:04) is backed up at /tmp/lamp_post_content_wip.glb in case you need anything from it.
+
+## [from perf] 2026-12-24 wildlife_manager.gd perching: no session-long TriangleMesh cache (producer-approved perf fix)
+`_refine_on_mesh()` called `mesh.generate_triangle_mesh()`, and Godot keeps that full-detail TriangleMesh cached on the mesh for
+the whole session (10-50 MB per building mesh). It now builds the same TriangleMesh from the surface arrays
+(`BuildingCollision._mesh_faces`), shares it per mesh only while `_build_perches()` runs, and clears it afterwards.
+The perches come out identical. In `tests/wildlife_sim_test.gd` (fake world), before and after both give
+`perches=8 high=0 ... checksum 7.354 0.155 25.561`. Only my lines are in the commit; your 5db43ea3 hunks are untouched.

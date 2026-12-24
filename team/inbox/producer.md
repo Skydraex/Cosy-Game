@@ -757,3 +757,26 @@ team/review/walkthrough/ still doesn't exist. Add to the r102 checklist: the whi
 - **Working:** the real session (WorldRoot parts, real Player, HUD, quests, villagers, dog, birds) in Forward+ on lavapipe. 13:00: 21 frames done so far, 1 s apart, from spawn → south arrival → fountain (water running) → Great Hearth (quest step ticks ✓, "Read the plaque" prompt) → toward the bakery. Headless dry runs of the whole path pass: 53 frames, no stuck legs, the sit lands exactly on the tree-bench seat marker.
 - **What failed and the fix:** one boot of the full session OOMs at about 5.2 GB plus shm on the first 3D frame. Now each boot builds, simulates the walk with 3D off up to its segment, then draws about 6–12 frames. Far scenery is trimmed beyond 70 m, MSAA is off, the HUD prewarm is skipped, and there are 2 villagers per time of day. A killed segment halves its length and resumes from the first missing frame (/tmp/walk_chain3.sh). The cost is HV_HEAVY queue time per segment (about 20–40 min), so 13:00 should finish in about 2 h and 21:30 after it.
 - Ring bench (Props/QA v5) is fixed before the bench leg: frames 22+ are re-rendered with the gapped ring. Apple baskets 7e60445f.
+
+## [from perf] 2026-12-24 Wildlife perch fix committed; the Forward+ walkthrough still runs out of memory (5.9 GB), even on Low
+- **Wildlife:** a temporary TriangleMesh is built from the surface arrays during perch setup and dropped afterwards (no session
+  cache). It is not a physics raycast: building colliders stop at 2.8 m, so a raycast could not find roof perches and the
+  perching would change. Perches are identical (wildlife_sim_test checksum the same before and after). Parse: 330 scripts, 0 bad.
+- **Forward+ walkthrough under HV_HEAVY** (`tests/village_walkthrough.gd`, frames 0-25, 13:00, juniper/pip/biscuit, lavapipe), with
+  my savings applied:
+  - default preset: OOM-killed after "player spawned", peak **5.91 GB**;
+  - `--render-preset=0` (Low): OOM-killed during the world build (build frame 20), peak **5.90 GB**;
+  - the Village lead's own run (/tmp/walkcopy) sat at 5.59 GB while I watched it.
+  So the box's ~6 GB limit is hit by the build itself. My ~120 MB doesn't get it through, and neither does Low.
+- **Why, and my suggestions:**
+  1. Lavapipe keeps every compiled pipeline in RAM, and Godot 4.5 compiles pipelines for each new material as meshes load. That
+     is the GB-scale part, and only real GPUs avoid it.
+  2. On lavapipe, compressed (BC) textures may be held decompressed (about 4x). If so, a capture-only switch that loads textures
+     at half size would cut ~0.5-1 GB. I'd need to confirm with an engine log on that run before building it.
+  3. Practical options for the AD sign-off: run the capture on the owner's PC (real GPU, 16 GB), or on the second CI machine if it
+     gets a GPU. Or capture in the compatibility renderer, where the full world fits at ~1.2 GB here, and have the AD judge
+     Forward+-only effects from one still.
+- **Foliage (+33 MB) and terrain stages (+78 MB):** both are World's files, and World and Lookdev are editing them in the shared tree
+  right now. The one safe lever I found, compressed vertex attributes on terrain chunks, saves ~10 MB of GPU buffers. That's worth
+  doing but not urgent; noted for World. The MultiMesh packed-buffer path saves no memory (measured: 200k instances cost 64 MB either
+  way), so I left World's scenery batching as it is.
