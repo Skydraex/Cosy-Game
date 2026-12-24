@@ -955,16 +955,20 @@ func _blossom_tree() -> void:
 	ring.position = tp
 	_square().add_child(ring)
 	var ring_wood: Material = Lookdev.textured("wood_planks", 1.0, Color(1, 1, 1), true) if Lookdev.has_texture_set("wood_planks") else _toon(Color(0.62, 0.43, 0.27))
-	for k in 6:
+	# QA v5: four planks of the hexagon, with gaps at 180 and 300 degrees where the ring walk passes the tree (the
+	# great hearth -> bakery door and tree bench -> east road legs used to run into the ring)
+	for k: int in [0, 1, 2, 4]:
 		var a := TAU * k / 6.0
-		var seg := _part(BoxMesh.new(), ring_wood, Vector3(cos(a), 0, sin(a)) * 1.6 + Vector3(0, 0.46, 0), ring)
+		var dir := Vector3(cos(a), 0, sin(a))
+		var seg := _part(BoxMesh.new(), ring_wood, dir * 1.6 + Vector3(0, 0.46, 0), ring)
 		(seg.mesh as BoxMesh).size = Vector3(1.75, 0.1, 0.5)
 		seg.rotation.y = -a + PI * 0.5
-		var leg := _part(sc._cyl(0.06, 0.07, 0.42, 6), _toon(Color(0.3, 0.28, 0.3)), Vector3(cos(a), 0, sin(a)) * 1.6 + Vector3(0, 0.21, 0), ring)
+		var leg := _part(sc._cyl(0.06, 0.07, 0.42, 6), _toon(Color(0.3, 0.28, 0.3)), dir * 1.6 + Vector3(0, 0.21, 0), ring)
 		leg.name = "Leg"
-	# the seat collider runs along the planks' centre line (r 1.6), not their front edge: a sitter stands on the 2.0 m
-	# markers with the player capsule (r 0.35) clear of it, so nothing pushes them off the seat (AD r99 bench sit)
-	sc._add_cylinder(tp, 1.6, 0.5)
+		# collider per plank, from the inner edge to just past the centre line (r 1.35-1.62): a sitter stands on the
+		# 2.0 m marker with the player capsule (r 0.35) clear of it (AD r99 bench sit), and the gaps stay walkable
+		var xf := Transform3D(Basis(Vector3.UP, -a + PI * 0.5), tp + dir * 1.485)
+		sc._add_box(xf, AABB(Vector3(-0.85, 0, -0.135), Vector3(1.7, 0.5, 0.27)), 1.0)
 	var pit := Node3D.new()
 	pit.name = "TreePit"
 	pit.position = tp
@@ -975,13 +979,13 @@ func _blossom_tree() -> void:
 	decor("flowers_pink", Vector3(0.62, -0.02, 0.0), 0.0, false, pit, 0.6)
 	decor("flowers_white", Vector3(-0.55, -0.02, 0.3), 1.0, false, pit, 0.6)
 	sc.spawns.occupy(tp.x, 0, tp.z, 3.0)
-	_mark("tree_bench", tp + Vector3(-1.0, 0, -0.35).normalized() * 2.0, atan2(-1.0, -0.35))
-	_seat_spot("tree_bench", Vector3(-1.0, 0, -0.35).normalized())
-	# a second sitting place on the 240-degree plank (facing the fountain) for players, so a villager on `tree_bench`
-	# never takes the only seat
-	var fb := Vector3(cos(deg_to_rad(240.0)), 0, sin(deg_to_rad(240.0)))
-	_mark("tree_bench_b", tp + fb * 2.0, atan2(fb.x, fb.z))
-	_seat_spot("tree_bench_b", fb)
+	# seats on plank centres, marker = seat centre (r 1.6) + 0.40 along the facing (r96 rule): `tree_bench` (villagers)
+	# on the 240-degree plank facing the fountain, `tree_bench_b` (a second seat, so a villager never takes the only one)
+	# on the 120-degree plank facing the south street
+	for sd in [["tree_bench", 240.0], ["tree_bench_b", 120.0]]:
+		var fb := Vector3(cos(deg_to_rad(float(sd[1]))), 0, sin(deg_to_rad(float(sd[1]))))
+		_mark(String(sd[0]), tp + fb * 2.0, atan2(fb.x, fb.z))
+		_seat_spot(String(sd[0]), fb)
 	_globe_lamp(_polar(22.0, 15.4))
 
 func _globe_lamp(gp: Vector3) -> void:
