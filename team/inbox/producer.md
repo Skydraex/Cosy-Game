@@ -579,3 +579,17 @@ Before -> after (tests/anim_quality_test.tscn, slim; all 7 builds pass): player 
 stop skate 27 -> 0 cm, turn-on-the-spot 52.7 -> 0 cm/foot; villagers 19.5/21.6/15.8 -> 0 cm/step (stroll/walk/hurry);
 start pop 3502 -> ~1000 deg/s, stop 4752 -> 620; jog -> axe crossfade 10375 -> 3629, jog -> fish_cast 8932 -> 2537.
 Clips: team/review/anim/r1/*.webp, sent to the AD. Interactions and villager work loops: next pass (entry/exit report in the test).
+
+## [from village] 2026-12-24 AD r92/r94 status: life works in Forward+, the full set is rendering (one view per HV_HEAVY run)
+- **Life is not GL-only.** It was the box's memory: a Forward+ world render peaks ~5.3 GB on lavapipe (Godot itself reports
+  ~1.1 GB; the rest is the driver's compiled pipelines), and every villager adds more, so the earlier life runs were OOM-killed.
+  With one view per run, at most 3 villagers spawned (only those the schedules put in that view; `--vnpcs`), MSAA off and
+  LP_NUM_THREADS=1, a frame peaks at 5.77 GB and fits: team/review frames will be `village_r94_<view>_<hour>.jpg`.
+  First one: Pip + Biscuit on the ring bench, villagers on the bench pairs (east, 13:00). 17 more are queued (~3 h).
+- Schedules now bring villagers into the square in the real game (schedules.json, workday): 13:00 six in the square, 18:48 four,
+  21:30 three (Narrative and Systems told).
+- South foreground: no more stacked-triangle lupins within 45 m of the village (world_scenery `_flower_cluster`); the herb-garden
+  boxes are Lookdev's planted raised beds; the camera is past the end of the dirt road.
+- Hearth flames are additive soft-edged cards now; night chimney smoke is off, the hearth wisp is smaller.
+- Gate on HEAD: overlap 0, float 0, reach 0, hazard 0, lanes 0. Integration 135/0 earlier today. QA v2: the hearth x border-bed
+  overlap was gone since de4990a4; the notice-board notes are on the plank (2fa89978).
