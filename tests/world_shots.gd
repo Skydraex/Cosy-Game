@@ -93,8 +93,9 @@ func _run() -> void:
 		"poi_stables": [Vector3(48, 0, 40), Vector3(65, 0, 58), 15.0],
 		"poi_folly": [Vector3(52, 0, -326), Vector3(40, 0, -322), 17.5],      # on the crest beside the folly
 		"poi_overlook": [Vector3(-30, 0, 258), Vector3(-10, 0, 285), 16.5],
-		"poi_observatory": [Vector3(6, 0, -42), Vector3(-2, 0, -27), 16.0],
-		"r99_cliff_meadow": [Vector3(60, 0, -250), Vector3(40, 0, -320), 10.5],
+		"poi_observatory": [Vector3(8, 0, -12), Vector3(-5, 0, -27), 16.0],      # from the plaza
+		"poi_obs_deck": [Vector3(-5, 0, -27.5), Vector3(0, 0, 10), 17.0, 8.6],    # from the deck over the village
+		"r99_cliff_meadow": [Vector3(88, 0, -262), Vector3(80, 0, -330), 10.5],
 		"r99_cliff_path": [Vector3(-2, 0, -222), Vector3(30, 0, -318), 11.0],
 	}
 	for key in GP:
@@ -102,7 +103,7 @@ func _run() -> void:
 			continue
 		var gv: Array = GP[key]
 		var fpos: Vector3 = gv[0]
-		fpos.y = w.height_at(fpos.x, fpos.z)
+		fpos.y = float(gv[3]) if gv.size() > 3 else w.height_at(fpos.x, fpos.z)      # optional 4th: stand height (decks)
 		var fwd: Vector3 = (gv[1] as Vector3) - fpos
 		fwd.y = 0.0
 		fwd = fwd.normalized()

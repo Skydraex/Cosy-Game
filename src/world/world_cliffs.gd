@@ -136,8 +136,17 @@ func _column(at: Vector2, from_h: float, to_h: float, yaw: float, with_foot: boo
 	var sx := rng.randf_range(1.5, 2.3)      # at 9.5 m spacing the narrower columns leave dark vertical cracks between slabs
 	var sy := rng.randf_range(1.45, 1.9)
 	var lean := Basis(Vector3.RIGHT, deg_to_rad(rng.randf_range(-3.0, 2.0)))
-	var sb := basis * lean * Basis.from_scale(Vector3(sx, sy, 1.0))
 	var origin := Vector3(at.x, base, at.y)
+	# AD r99: about one column in five is a single sheer slab (one wall_8 stretched over the whole tier)
+	if rng.randf() < 0.2 and top - base > 6.0:
+		var tall := basis * lean * Basis.from_scale(Vector3(sx, (top - base) / 8.0, 1.0))
+		_put("cliff_wall_8b", Transform3D(tall, origin))
+	else:
+		_stack(origin, basis, lean, sx, sy, base, top)
+	_foot_dressing(at, fp, out, ground, yaw, basis, with_foot)
+
+func _stack(origin: Vector3, basis: Basis, lean: Basis, sx: float, sy: float, base: float, top: float) -> void:
+	var sb := basis * lean * Basis.from_scale(Vector3(sx, sy, 1.0))
 	var back := 0.0
 	var y := 0.0
 	while true:
@@ -162,6 +171,8 @@ func _column(at: Vector2, from_h: float, to_h: float, yaw: float, with_foot: boo
 		_put(piece, Transform3D(sb, origin + basis * Vector3(0, y, back)))
 		back += float(spec[1]) - float(spec[2])
 		y += float(spec[0]) * sy
+
+func _foot_dressing(at: Vector2, fp: Vector2, out: Vector2, ground: float, yaw: float, basis: Basis, with_foot: bool) -> void:
 	if with_foot and ground > Layout.WATER_Y + 0.4:          # no scree slabs floating at the waterline
 		_put("cliff_foot", Transform3D(basis, Vector3(at.x, ground - 0.7, at.y)))
 		# AD r93: kit scree and kit boulders at the foot (not the white code boulders)
