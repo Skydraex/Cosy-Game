@@ -11,7 +11,7 @@ extends Node
 ## while sweeping), so it is cheap:
 ##   xvfb-run -a -s "-screen 0 640x360x24" /home/claude/tools/godot.bin --audio-driver Dummy --path <repo> \
 ##     --rendering-driver opengl3 --rendering-method gl_compatibility --resolution 320x180 res://tests/qa_sweep_all.tscn \
-##     -- --qa-out=/tmp/qa_out
+##     -- --qa-out=/tmp/qa_out --no-world-perf
 ## WorldPerf's PerfMultiMesh copies and HLOD proxies are skipped by name; the originals are measured.
 
 const MapGrid := preload("res://src/ui/ui_map_grid.gd")
@@ -63,6 +63,8 @@ func boot() -> void:
 	for i in 4: await get_tree().physics_frame
 	space = (wroot as Node3D).get_world_3d().direct_space_state if wroot else null
 	booted = true
+	if not OS.get_cmdline_user_args().has("--no-world-perf"):
+		print("[qa] NOTE: run with -- --no-world-perf so WorldPerf's merged copies don't stand in for the real props")
 	print("[qa] world booted (nav ready=%s) player=%s" % [world.is_nav_ready() if world and world.has_method("is_nav_ready") else "?", player.global_position if player else "none"])
 
 static func cleanup_saves() -> void:
@@ -192,7 +194,8 @@ func meshes_under(n: Node) -> Array:
 		if c != n and skip_node(c): continue
 		if c is MeshInstance3D and (c as MeshInstance3D).mesh != null and (c as MeshInstance3D).is_visible_in_tree():
 			var gi := c as GeometryInstance3D
-			if gi.visibility_range_begin < 1e8 and gi.transparency < 0.99 and not ((c as MeshInstance3D).mesh is QuadMesh and _is_billboard(c)):
+			# WorldPerf range-hides originals it copied into PerfMultiMesh (begin = 1e9): they still count as placed objects
+			if (gi.visibility_range_begin < 1e8 or absf(gi.visibility_range_begin - 1e9) < 1.0) and gi.transparency < 0.99 and not ((c as MeshInstance3D).mesh is QuadMesh and _is_billboard(c)):
 				out.append(c)
 		for k in c.get_children(): st.push_back(k)
 	return out

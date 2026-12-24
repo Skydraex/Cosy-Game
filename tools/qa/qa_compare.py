@@ -7,7 +7,7 @@ VILLAGE_R = 60.0
 OWNERS = ["world", "lookdev", "props", "interiors", "systems", "content", "housing", "wardrobe"]
 def load(d):
     out = []
-    for n in ["floating", "overlap", "reachability", "scale"]:
+    for n in ["floating", "overlap", "reachability", "scale", "rules"]:
         p = os.path.join(d, n + ".json")
         if os.path.exists(p):
             for f in json.load(open(p))["findings"]: out.append((n, f))
@@ -26,7 +26,7 @@ print("| sweep | v1 S1 | v1 S2 | v2 S1 | v2 S2 | v2 S3 |\n|---|---|---|---|---|-
 def vil(rows, sw):
     return collections.Counter(f["sev"] for n, f in rows if n == sw and math.hypot(f["x"], f["z"]) <= VILLAGE_R)
 tot = 0
-for sw in ["floating", "overlap", "reachability"]:
+for sw in ["floating", "overlap", "reachability", "rules"]:
     x, y = vil(a, sw), vil(b, sw)
     tot += y["S1"] + y["S2"]
     print(f"| {sw} | {x['S1']} | {x['S2']} | {y['S1']} | {y['S2']} | {y['S3']} |")

@@ -38,6 +38,7 @@ func _run() -> void:
 	await process_frame
 	for s in list:
 		var at := Vector3(s.at[0], s.at[1], s.at[2])
+		if bool(s.get("ground", false)): at.y = w.height_at(at.x, at.z) + float(s.at[1])     # at[1] = height above the terrain
 		var yaw := float(s.get("yaw", 0.6))
 		var dist := float(s.get("dist", 6.0))
 		var up := float(s.get("up", 1.8))

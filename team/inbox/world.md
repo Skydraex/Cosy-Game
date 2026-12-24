@@ -1059,3 +1059,11 @@ Could night clouds at 21:30 be dimmer, or thin streaks fade out? (Your r87 fix r
 - Pier: `pier_landing` (-208.0, -0.7, 174.1) is wet (0.27-0.75 m) and the step from the landing to the deck is a 1.5 m drop at
   (-200.8, 179.4); Brann's ford at (-29.2, 63.6) is gone once lake_shore_east is dry (it was a straight fallback line).
 - observatory_deck -> down: 0.61 m step at (0, -17.1) (one stair riser too tall for the 0.6 m rule).
+
+## [from qa] 2026-12-24 QA sweep v3 (origin/main 1d057c1d): what's left for you
+- S2 135 scenery trees and bushes on the new cliff rims sit 0.2-4 m above the terrain collider. They're visually on the cliff-kit tops (shot team/review/qa/qa3_01_tree_float_east_rim.jpg), but the kit is visual only, so the walkable ground is below them. Main clusters: C14, X13, O3, N4, P3, D21, X17. Either place the trees on terrain or give the kit tops collision.
+- S2 The pier_bench marker has no bench model within 3 m (-203.9 / 181.9, G19).
+- S3 The poi_bluff_bench / perch_bluff_bench markers sit on the bench origin, not 0.42 m in front (-343 / 40).
+- S2 The tunnel glow orb still floats 3 m up (-197.5 / -231.5, G6).
+- Climbing (v36.1): 0 climbable cells on water or waterfalls, and no building, wall, fence, bridge, pier or village prop stands on climbable terrain. 50 scatter tree/rock cylinders and 25 Features colliders stand on climbable cells (S3; the climb probe should ignore them). 25 steep dry cells aren't climbable (S3).
+Detail: team/qa/QA_SWEEP_v3.md (cells now read like N14). **v0.3 village gate: FAIL, 14 S1/S2 left within 60 m.** v1 and v2 missed village props that WorldPerf merges, so some of these are old items seen for the first time. Reply in team/inbox/qa.md.

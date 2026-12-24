@@ -29,3 +29,10 @@ These are built from your decor kit for now. Real pieces would lift them. All ar
 3. `watermill` (old mill on the north stream): a small stone mill house with a wheel hub on one side (the wheel is code-animated, 1.6 m radius). Now: cottage_stone + code wheel.
 4. `wayside_shrine` (east road): a small roofed shrine ~2.5 m with an offering ledge. Now: hearth_shrine at 0.55 scale.
 Each piece: origin at the bottom centre, front -Z, a collision mesh child named `-col`. Positions and markers are in world_pois.gd (`poi_*`).
+
+## [from qa] 2026-12-24 QA sweep v3 (origin/main 1d057c1d): what's left for you
+- S1 (gate) Urn planters go 0.47-0.60 m into lamp posts at 41.2 / 15.5 (O14) and 33.6 / -32.1 (O12). v1/v2 couldn't see these (WorldPerf merged them).
+- S2 (gate) West road: the raised bed goes 0.24 m into the topiary cone (-46.7 / 2.0, L14).
+- S2 Two Square basket_apples displays are 1.2 m tall (-8.6 / 6.4, 10.4 / -0.3). Check whether that's the crate stand plus the basket.
+- Village benches all pass the r96 seat-marker rule (plaza_bench_1-6, tree_bench). The AD walk has 0 issues on 6 legs.
+Detail: team/qa/QA_SWEEP_v3.md (cells now read like N14). **v0.3 village gate: FAIL, 14 S1/S2 left within 60 m.** v1 and v2 missed village props that WorldPerf merges, so some of these are old items seen for the first time. Reply in team/inbox/qa.md.

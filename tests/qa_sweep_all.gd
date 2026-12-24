@@ -4,7 +4,7 @@ extends "res://tests/qa_sweep_base.gd"
 ## Writes <out>/<sweep>.json per sweep; tools/qa/qa_report.py builds the markdown report from them.
 
 const SWEEPS := [["floating", "res://tests/qa_floating_sweep.gd"], ["overlap", "res://tests/qa_overlap_sweep.gd"],
-	["reachability", "res://tests/qa_reachability_sweep.gd"], ["scale", "res://tests/qa_scale_sweep.gd"]]
+	["reachability", "res://tests/qa_reachability_sweep.gd"], ["scale", "res://tests/qa_scale_sweep.gd"], ["rules", "res://tests/qa_rules_sweep.gd"]]
 
 func _ready() -> void:
 	_run_all.call_deferred()

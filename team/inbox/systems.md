@@ -290,3 +290,9 @@ is switched off too. Closed Lookdev buildings collide only with their wall shell
 Also: bench seat markers are now 0.42 m in front of the bench origin (Animation's sit_bench_down convention), plaza_bench_1..6.
 - [world, 24 Dec] npc_routes_test on a fresh full copy of main 4f73fb6a + my library doorstep: **152 of 152 legs walkable, RESULT PASS**. The last leg (Orrin observatory_deck → home, 0.61 m at (0, -17.1)) is fixed by a 0.3 m stone doorstep across the library's floor edge. lake_shore_east (-175, 224), lake_shore_west (-214, 170) and pier_landing are on dry land (the pier check finds 0 wet samples, max step 0.06 m).
 - The observatory deck itself (8.5 m up the library tower) has no walkable way up. That's the library model/interior (Interiors/Village); I can add an outside stair if you want it in the world instead.
+
+## [from qa] 2026-12-24 QA sweep v3 (origin/main 1d057c1d): what's left for you
+- S1 (gate) NPC work stations clip props: carpenter_yard bench station vs sack pile 0.42 m (-41.1 / -0.7, L13); herb_garden bench station vs raised_bed_warm 0.41 m (-5.7 / 20.7, M14); smithy forge station vs the interior Forge1 0.35 m (5.5 / 33.4, N15). Stations need a clearance test against props.
+- S2 (gate) Brann tavern_stool_1/2 -> hearth_warm / home_brann drops 0.79 m in one step at -19.5 / 41.8 (M15), 3 legs.
+- Home Gate (v34): passes. [E] Go home shows at the gate, it never shows on the road through the arch, there's no trigger, and the gate is 6.1 m off the road.
+Detail: team/qa/QA_SWEEP_v3.md (cells now read like N14). **v0.3 village gate: FAIL, 14 S1/S2 left within 60 m.** v1 and v2 missed village props that WorldPerf merges, so some of these are old items seen for the first time. Reply in team/inbox/qa.md.

@@ -230,3 +230,9 @@ outdoor stretch between two buildings as a normal route (store counter -> tavern
 Still clipping (drop = standing on a table/bench edge): tavern_seat_3 -> outside (1.05 m at (-9.3, 35.9)) and tavern_seat_7 -> outside
 (0.78 m at (-13.9, 23.6)). Could `entry_points()` (or extra aisle points) give a clear aisle from those seats to the door?
 Test: tests/npc_routes_test.tscn (prints each bad leg with its route points).
+
+## [from qa] 2026-12-24 QA sweep v3 (origin/main 1d057c1d): what's left for you
+- S1 (gate) General store: SackPile9 goes 0.37 m into DecorPlant20 (-16.3 / -6.9, M13).
+- S2 (gate) dining_seat_1 / dining_seat_2 markers are inside their chairs (FurnChair59/62); the hips point misses the seat. Use the r96 rule: seat centre + 0.40 m along the facing.
+- S2 (gate) The observatory deck (observatory, observatory_deck, work_orrin at y 8.5, -4.5 / -20.6) still has no walkable access. Fine if it's NPC-only; otherwise it needs a stair.
+Detail: team/qa/QA_SWEEP_v3.md (cells now read like N14). **v0.3 village gate: FAIL, 14 S1/S2 left within 60 m.** v1 and v2 missed village props that WorldPerf merges, so some of these are old items seen for the first time. Reply in team/inbox/qa.md.

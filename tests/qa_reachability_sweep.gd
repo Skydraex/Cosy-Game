@@ -29,6 +29,7 @@ var _n := 0
 var _half := 0.0
 var _swim := false
 var _wade := 0.9
+var _swim_climb := 2.6           # MovementTuning.swim_climb_height: climb out of the water onto a bank or deck
 
 func _init() -> void:
 	sweep_name = "reachability"
@@ -40,6 +41,7 @@ func sweep() -> void:
 			if script_name(c) == "terrain_chunks.gd": _terrain_rids.append_array(bodies_under(c))
 	_swim = bool(player.call("_can_swim")) if player and player.has_method("_can_swim") else false
 	_wade = WorldWater.WADE_DEPTH
+	if player and player.get("tune") != null and "swim_climb_height" in player.get("tune"): _swim_climb = float(player.get("tune").swim_climb_height)
 	stats["swimming_enabled"] = _swim
 	var start: Vector3 = player.global_position if player else Vector3(Layout.SPAWN)
 	_terrain_fill(start)
@@ -177,11 +179,33 @@ func _check_target(t: Dictionary, start: Vector3, counts: Dictionary) -> void:
 	if _terrain_open_near(p, r):
 		counts.terrain_ok += 1
 		return
-	# 3. physics flood fill
+	# 3. physics flood fill: walking first, then (if swimming is on) swimming and climbing out of the water
+	var keep_swim := _swim
+	_swim = false
 	var res := _fine_fill(p, r, start)
+	_swim = keep_swim
 	if res[0]:
 		counts.fine_ok += 1
 		return
+	if _swim:
+		var res2 := _fine_fill(p, r, start)
+		if res2[0]:
+			counts["swim_only"] = int(counts.get("swim_only", 0)) + 1
+			var sev2 := "S1" if ("pier" in String(t.path) or "dock" in String(t.path) or t.kind in ["door", "station", "npc_villager"]) else "S2"
+			add(sev2, "swim_only", String(t.path), p, _target_owner(t), "%s can only be reached by swimming and climbing out of the water, not on foot (closest walkable floor %.1f m away)" % [t.kind, float(res[1])], float(res[1]))
+			return
+	# climbing isn't shipped yet (P82, SPEC v36.1): spots on or beside climbable rock are "climb only", not a bug today
+	var gen = world.get("gen")
+	if gen and gen.has_method("climbable_at"):
+		var near_climb := false
+		for k in 16:
+			var ang := TAU * k / 16.0
+			for rr in [1.5, 3.0, 6.0]:
+				if gen.climbable_at(p.x + cos(ang) * rr, p.z + sin(ang) * rr): near_climb = true
+		if near_climb or gen.climbable_at(p.x, p.z):
+			counts["climb_only"] = int(counts.get("climb_only", 0)) + 1
+			add("S3", "climb_only", String(t.path), p, _target_owner(t), "%s sits on or beside climbable rock and can't be walked to (closest walkable floor %.1f m away): fine once climbing ships; give it a walk-up if it's meant for everyone" % [t.kind, float(res[1])], float(res[1]))
+			return
 	counts.unreachable += 1
 	var sev := "S1" if (t.kind in ["door", "station", "npc_villager"] or "pier" in String(t.path) or "dock" in String(t.path)) else "S2"
 	if t.kind in ["resource_node", "node_forage", "node_rock", "node_tree"]: sev = "S2"
@@ -278,6 +302,17 @@ func _fine_fill(p: Vector3, r: float, start: Vector3) -> Array:
 			var pb := Vector3(origin.x + b.x * FINE, ha, origin.y + b.y * FINE)
 			if Vector2(pb.x - p.x, pb.z - p.z).length() > FINE_R + 1.0: continue
 			var dir := (pb - pa).normalized()
+			# afloat: the player climbs out onto any bank or deck up to swim_climb_height above the feet (player.gd)
+			var a_afloat := _swim and is_water_at(pa.x, pa.z) and water_y(pa.x, pa.z) - ha < 0.5 and water_y(pa.x, pa.z) - terrain_h(pa.x, pa.z) > _wade
+			if a_afloat:
+				var hu := _ray(pb + Vector3(0, _swim_climb + 0.3, 0), pb + Vector3(0, -3.0, 0))
+				if not hu.is_empty() and (hu.normal as Vector3).y >= cos_max:
+					var hy: float = (hu.position as Vector3).y
+					var dry := not (is_water_at(pb.x, pb.z) and water_y(pb.x, pb.z) - hy > 0.5)
+					if dry and hy - ha <= _swim_climb and _capsule_fits(Vector3(pb.x, hy, pb.z)):
+						fl[b] = hy
+						q.append(b)
+						continue
 			# knee: faces steeper than the walkable slope block (a step over 0.42 m)
 			var hk := _ray(pa + Vector3(0, STEP + 0.03, 0), pb + Vector3(0, STEP + 0.03, 0) + dir * CAP_R)
 			if not hk.is_empty() and (hk.normal as Vector3).y < cos_max: continue

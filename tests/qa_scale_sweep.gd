@@ -175,7 +175,7 @@ func _category(o: Dictionary) -> Array:
 				return []        # MultiMesh tree parts: whole-tree heights come from the part regrouping in the floating sweep
 		return []
 	var words := (String(n.name) + " " + String(o.get("label", ""))).to_lower()
-	if "rack" in words or "cottage" in words or "waystone" in words or "house" in words: return []
+	if "rack" in words or "cottage" in words or "waystone" in words or "house" in words or "step" in words or "rune" in words: return []
 	if kind in BANDS and String(BANDS[kind][3]) != "content":
 		return [kind, String((n.scene_file_path if n.scene_file_path != "" else String(n.name))).get_file().get_basename()]
 	if kind in ["boulder", "rock", "stone"]: return ["rock", String(n.name)]

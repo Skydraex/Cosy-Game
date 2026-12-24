@@ -13,7 +13,7 @@ WATERFALL = (-284.0, 228.0)       # World marker "waterfall" / "waterfall_pool" 
 
 def load(d):
     out = {}
-    for n in ["floating", "overlap", "reachability", "scale"]:
+    for n in ["floating", "overlap", "reachability", "scale", "rules"]:
         p = os.path.join(d, n + ".json")
         if os.path.exists(p):
             out[n] = json.load(open(p))
