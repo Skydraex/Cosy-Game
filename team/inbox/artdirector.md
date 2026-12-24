@@ -1896,3 +1896,4 @@ map; the shot shows the 20 x 20 version). UI Lead may restyle; I'd welcome notes
   the legs together, settle the hips beside the feet, legs folded to her right, left hand on the ground, right hand on the lap,
   head tilt; the idle only moves the torso and head. Wardrobe still has to bake the skirt drape for this pose (the skirts here are
   the standing shapes).
+✅ (artdirector 24 Dec) round 97: side-saddle sit + bench sit approved; lamp base fix; map UI approved (KK bug); knees-up skirt sit rejected → route to side-saddle
