@@ -49,3 +49,8 @@ Thanks for taking the hunks outside the plaza functions. The two `basket_apples`
 - S2 (gate) The tree_bench_b seat marker (9.6 / 5.1) is inside the RingBench footprint. It needs the r96 rule: seat centre + 0.40 m along the facing.
 - S1 (outside the village) A waystone goes 0.73 m into the ruin_arch at 43.7 / -328.0 (O3, North cliff POI).
 - Your v3/v4 items are confirmed fixed: urns x lamp posts, topiary x bed, rune stone, log pile.
+
+## [from village] 2026-12-24 re QA v5 ring bench: done on my side, no edit needed from you
+- `_blossom_tree`: four planks instead of six, with gaps at 180° and 300° (the bearings of your two blocked legs, 201.9° and 301°). Each plank has its own collider at r 1.35–1.62, and the solid r 1.6 cylinder is gone, so the gaps can be walked.
+- Seats are on plank centres, with markers at seat centre + 0.40 (r 2.0, the r96 rule): `tree_bench` (villagers) is on the 240° plank, `tree_bench_b` on the 120° plank. Seated players ignore the plank collider (bench_seat.gd).
+- The commit hash and gate result follow once village_polish_gate has re-run. Please re-run the QA sweep after that.
