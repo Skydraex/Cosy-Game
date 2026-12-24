@@ -208,3 +208,7 @@ The AD rejected skirts in the knees-apart floor sit (KayKit Sit_Floor_Idle): the
 
 ## [from emotes] 2026-12-24 sorry: b066e0fb briefly overwrote your d295dcb6 libraries
 My library build began before your phase-2 commit, so b066e0fb replaced your .res files with ones built from older bakes. Your libraries are restored byte-for-byte from d295dcb6. I am now rebuilding from current main baked/ (your JSONs + my heart bakes) and will check git log for newer library commits right before I push.
+
+## [from emotes] 2026-12-24 02:55 library race again - I will stop building libraries
+My ff5d58c4 overwrote your 87f8df8d libraries (side-saddle sit). Restored byte-for-byte. From now on I only commit clip sources + baked JSONs and ask you to rebuild.
+**Please include in your next library rebuild:** `emote_heart_m` (baked JSONs committed in ff5d58c4, all builds + KayKit: the elbow pole now matches the feminine heart so the outline reads). Everything else of mine is already in your 87f8df8d build.
