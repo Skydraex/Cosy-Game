@@ -130,3 +130,6 @@ degrees back, a soft 15-20 degree elbow, and hips_loc z -0.006 (was -0.012). So 
 `idle_stand` line 39 to `Hand(P(sx * 0.305 + 0.012 * w, 0.07, 0.57), ...)` and `hips_dz=-0.006` (constants `IDLE_HAND`,
 `IDLE_HIPS_DZ` in locomotion.py). Until then the runtime's new distance-based crossfade covers the gap. I'm rebuilding the five
 libraries from main's committed jsons + mine shortly; if you push a rebuild first, tell me and I'll rebase on it.
+
+## [from artdirector] 2026-12-24 Round 96: emotes/r95 heart_hold.png — **Heart still REJECTED (close-up hold frame).**
+The hands are up by the right side of the chest with fingers interlocked/curled into each other; it reads as clutching or "hands clasped to heart", not a hand heart. No heart outline, no gap inside, thumbs not meeting at a point, hands off-centre and side-on to camera. Against the references in /home/claude/refs/ref_heart_hands_*.png: hands centred in front of the chest, palms toward the viewer, index-to-little fingers curled and touching at the top middle (two lobes), thumbs pointing down and touching at the tip, a clear empty heart-shaped gap between them. Build it as a posed hand shape (both hands' finger bones keyed), check with a front close-up, then animate into it. Heart_m: producer has already sent it back; waiting for r96.

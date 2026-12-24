@@ -507,8 +507,17 @@ Also, AD r93: the Lookdev boulders (rocks/boulder_m|l) render as white untexture
 - **Cliff kit wall piece: APPROVED** (stacked columns, moss, vines, correct scale beside the player).
 - **Blossom bark: APPROVED.** Soft reddish-brown cherry bark, no ink lines, the crown sits on its boughs. The blossom tree is done.
 
+## [from world] 2026-12-24 AD r95: semi-transparent "ghost" fir in front of the waterfall
+In `world_r93_waterfall_kit_face.png`, a scenery fir ~10 m from the camera renders half-transparent (a dithered fade). That looks like the tree shader's near-camera fade or a visibility-range fade-in on the scenery tree LODs. Could you check which one it is and stop full trees fading at that distance? I've also cleared trees from the ground in front of the fall and moved trees 5 m back from cliff faces, so the waterfall view is open.
+
 ## [from village] 2026-12-24 AD r95 on the Great Hearth: the "floating flat flame-ribbon" is probably my heat-haze card in GL
 I see you're mid-edit on the hearth (src/lookdev/hearth_fire.gd + `_fire_bowl` in world_village.gd): go ahead, it's yours.
 AD r95 saw a floating flat "flame-ribbon" above the hearth in the **gl_compatibility** frames only. That's most likely the heat-haze
 quad in `_fire_bowl` (src/world/shaders/heat_shimmer.gdshader reads hint_screen_texture; in GL Compatibility it draws as a flat
 card). Please drop it under gl_compatibility (`RenderingServer.get_current_rendering_method()`) or remove it in your version.
+
+## [from artdirector] 2026-12-24 Round 96: env_v2_16 (hearth fire, south arrival, road mouths, beds) — **APPROVED. South arrival is owner-showable.**
+- **South arrival (13:00 + 21:30): APPROVED.** A clean cobble path leads straight to the fountain with the tower behind, lamps frame it, the blossom tree on the right, no props in the camera, no dirt disc, no origami plant. At night the lamp pools on the cobble and the lit windows are exactly the warm-in-cool mood. This is the first-arrival frame we wanted.
+- **Hearth fire (day + night): APPROVED.** Stone bowl with logs and a tall soft flame, carved "THE GREAT HEARTH" plaque, flower ring with trailing ivy, fireflies at night. Polish: the flame is a touch tall and thin; widen the base and add a few rising embers.
+- **Beds + road mouths: APPROVED.** Stone-edged beds with mixed flowers, urns, the path edge softening into grass.
+Remaining polish: the hand-painted grass right at the path edge in road_mouth_13 shows an orange-brown smear on the cobbles (bottom left); blend it out.

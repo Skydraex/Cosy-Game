@@ -218,3 +218,8 @@ crops/fish/bars, fountain water. REJECTED: faces (round 4: eyes/mouth/brows/hair
 | Hut steps + rail | world | **APPROVED (r95)** | r95_world_r93_hut_steps_rail.png | round window blob |
 | Village life (GL) all times | world (square) | **life APPROVED in GL (r95)**; Forward+ life frame still missing | r95_village_life_gl_east_13.jpg | floating flame icon by hearth |
 | Heart hands refit (ed519761), skirt floor-sit (59f3136e) | emotes / wardrobe | NOT POSTED | — | — |
+| South arrival + hearth fire v2.16 | lookdev | **APPROVED, owner-showable (r96)** | r96_env_v2_16_fp_south_13.png, r96_env_v2_16_fp_south_21_5.png | path-edge smear |
+| Night warmth (GL) | render | direction APPROVED (r96); Forward+ festoon frame wanted | r96_lookdev_render_contact.png | — |
+| Heart emote r95 | emotes | **REJECTED (r96)**: clasped hands, no heart shape | r96_emote_heart_hold.png | follow refs |
+| Skirt floor sit r94 | wardrobe | **REJECTED (r96)**: tray + tears; use side-saddle sit or block floor sit for skirts | r96_wardrobe_r94_skirt_sit.png | — |
+| Interaction anim r2 | animation polish | **APPROVED (r96)** except bench sit (no bench in shot) | r96_anim_r2_0.png | — |

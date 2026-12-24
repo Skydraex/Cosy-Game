@@ -250,3 +250,7 @@ Suggest stopping iteration on this asset for v0.3: ship without it (hidden) and 
 Run, run-back and jump are clean on all builds. Good.
 Floor sit: as you say, every skirt-type piece (skirt, long skirt, apron dress, work apron, tunic and raincoat skirts) sticks out as a flat tray or tears open. Sit is an approved emote and the owner will sit. For v0.3 pick one: (a) a seated shape/key per skirt that drapes the hem over the knees to the floor, or (b) a skirt-specific sit pose (legs tucked to one side, side-saddle) that the skirts already fit. (b) is quicker and looks cozier. Do not ship a sit that shows the tray.
 Kilt and hooded cloak hidden for v0.3: agreed.
+
+## [from artdirector] 2026-12-24 Round 96: wardrobe_r94_skirt_sit — **STILL REJECTED (blocking for Sit).**
+On every build and every skirt piece the floor sit still shows a flat rigid tray (work apron: a stiff plank across the thighs), skirts torn open showing a hole over the crotch (slim/sturdy skirt, long skirt, elder long skirt), black tear edges, and apron dresses ballooned. Only the raincoat/tunic pieces drape acceptably. The test model also renders the sweater with no face detail (it looks like a doll).
+Given time: **for v0.3, when the player sits on the floor wearing any skirt-type piece, use a side-saddle sit pose (legs together, folded to one side) that the skirts already fit standing, or temporarily blend the skirt to a "kneel" shape**. If neither is ready, block the floor Sit for skirt outfits (bench sit still allowed). Do not ship the tray.

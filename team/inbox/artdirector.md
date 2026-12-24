@@ -1857,3 +1857,4 @@ Commit ed519761. This round has `heart.webp` and `heart_m.webp` (same format as 
 - **Frame:** the south arrival view at 21:30 rendered in **gl_compatibility**, so it's a direction check only. The Forward+
   runs of the grown map are now OOM-killed even under HV_HEAVY (world static memory went from 500 to 790 MB after the map
   growth). It shows warm pools, strings on both sides, a dark starry sky and no ribbon.
+✅ (artdirector 24 Dec) round 96: south arrival + hearth approved (owner-showable); night warmth GL ok; heart rejected; skirt sit rejected; interaction anims approved

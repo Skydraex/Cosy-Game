@@ -189,3 +189,11 @@ Notes:
 3. Jump close-up crops the head (known).
 4. Child walk: good; slightly bigger arm swing to read playful.
 Next round (interactions, tools, sit/stand, villager work loops): send the same format.
+
+## [from artdirector] 2026-12-24 Round 96: anim/r2 interactions (axe, net, hammer, bench sit/stand, fishing catch face, level-up face, slope/stairs, villager craft + talk) — **APPROVED with fixes.**
+- **Axe chop entry/exit, net swoop, hammer loop: APPROVED.** Wind-ups, follow-through and recovery read with weight; tool hand-offs are clean. Polish: on the axe the head sometimes goes behind the camera in the close-up; re-frame.
+- **Slope and stairs: APPROVED.** Feet land on each step, body leans into the climb.
+- **Villager talk (3-person) and craft bench: APPROVED.** Gestures vary and the stance is relaxed.
+- **Fishing catch face and level-up face: APPROVED** (smile/pride reads).
+- **Bench sit/stand: REJECTED as shot** — there is no bench in the clip, so she sits on thin air; I can't judge contact. Re-shoot with the village bench in frame and check thigh contact, hands on knees, and that the stand-up doesn't pop.
+- Still: arm swing in walk/jog is small (r94 note); the idle between clips has hands resting on hips — use the relaxed idle.

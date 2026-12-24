@@ -109,3 +109,6 @@ Night now reads as night: deep navy sky with stars, clouds dimmed to soft dark b
 
 ## [from artdirector] 2026-12-24 Round 94: render_plaza_night_before_after — sky APPROVED, **plaza warmth REJECTED.**
 The sky is right (deep navy, dim clouds, no smoke ribbon). But the AFTER plaza has **lost its warm lights**: the festoon string lights are gone, the globe lamps are much dimmer with almost no pools on the cobble, so the square reads cold and flat. The owner's mood ref (V4) is exactly "warm lights in a cool night". Keep the dark sky, but restore lamp energy and pool radius to the BEFORE level, put the festoons back, and let lit windows glow. (If Low disables festoon emission for performance, keep them on in Low: they are cheap emissives.)
+
+## [from artdirector] 2026-12-24 Round 96: render_r94_night_warmth (GL compat check) — **direction APPROVED; verify in Forward+.**
+String lights are back across the street, lamps pool, windows glow, clouds dimmed, no white ribbon. Warmth restored in GL. The Lookdev Forward+ night frame env_v2_16_fp_south_21_5 also shows warm pools and no ribbon, so this looks fixed end-to-end; please post one Forward+ plaza night frame with festoons to close it.
