@@ -1575,7 +1575,9 @@ func _lane_banks() -> void:
 		for sgn: float in [-1.0, 1.0]:
 			for k in 3:
 				var wp2 := mp + n * sgn * (4.6 + k * 4.0)
-				var wp := Vector3(wp2.x, rise - 1.3, wp2.y)
+				# QA v4 (S3): seat each wall on the ground at its own spot (a 0.25 m footing) instead of a fixed rise - 1.3,
+				# which buried 0.4-0.7 m of the 1.43 m wall on the higher stretches of the bank
+				var wp := Vector3(wp2.x, maxf(rise - 1.3, gen.height_at(wp2.x, wp2.y) - 0.25), wp2.y)
 				if in_footprint(wp.x, wp.z, 0.5):
 					continue
 				if decor("retaining_wall", wp, face_yaw(wp, wp - Vector3(md.x, 0, md.y)), true) == null:
@@ -1622,7 +1624,7 @@ func _street_steps() -> void:
 			var wp := Vector3(cx, 0, z0) + dirv * 0.7 + across * sgn * (3.9 + k * 3.0)
 			if in_footprint(wp.x, wp.z, 0.3):
 				continue
-			wp.y = 0.0
+			wp.y = gen.height_at(wp.x, wp.z) - 0.05     # QA v4 (S3): y 0 buried up to 85 % of the 0.51 m wall where the street rises
 			if decor("low_wall", wp, yaw, true) == null:
 				var wb := _part(BoxMesh.new(), stone, wp + Vector3(0, 0.25, 0))
 				(wb.mesh as BoxMesh).size = Vector3(3.0, 0.5, 0.45)
