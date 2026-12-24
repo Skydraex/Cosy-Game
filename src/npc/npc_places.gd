@@ -171,9 +171,47 @@ func route(a: Vector3, b: Vector3) -> PackedVector3Array:
 		var via = portal_hook.call(a, b)
 		if via is PackedVector3Array and via.size() >= 2:
 			var first: PackedVector3Array = _route_plain(a, via[0])
-			for i in range(1, via.size()): first.append(via[i])
-			return first
-	return _route_plain(a, b)
+			# QA v2: between two buildings the portal list jumps from one door straight to the other (44 m across
+			# the village through everything); walk the outdoor stretches as normal routes, keep the short indoor ones
+			for i in range(1, via.size()):
+				var p0: Vector3 = via[i - 1]
+				var p1: Vector3 = via[i]
+				if Vector2(p1.x - p0.x, p1.z - p0.z).length() > 4.0: first.append_array(_route_plain(p0, p1))
+				else: first.append(p1)
+			return _smooth_detours(a, first)
+	return _smooth_detours(a, _route_plain(a, b))
+
+## QA v2: any leg of a finished route that still cuts through furniture / a counter / a ledge (e.g. an interior's
+## counter -> threshold line) gets a small sidestep: one or two points beside the obstacle so both halves are clear.
+func _smooth_detours(start: Vector3, r: PackedVector3Array) -> PackedVector3Array:
+	if r.is_empty() or not colliders_ready(): return r
+	var out := PackedVector3Array()
+	var prev := start
+	for p in r:
+		if not leg_ok(prev, p):
+			var d := _detour(prev, p)
+			for m in d: out.append(m)
+		out.append(p)
+		prev = p
+	return out
+
+func _detour(a: Vector3, b: Vector3) -> PackedVector3Array:
+	var ab := Vector3(b.x - a.x, 0, b.z - a.z)
+	if ab.length() < 0.3: return PackedVector3Array()
+	var side := Vector3(-ab.z, 0, ab.x).normalized()
+	for off in [0.7, -0.7, 1.3, -1.3, 2.0, -2.0, 3.0, -3.0]:
+		for t in [0.5, 0.3, 0.7]:
+			var m: Vector3 = a.lerp(b, t) + side * float(off)
+			m.y = walk_y(m)
+			if leg_ok(a, m) and leg_ok(m, b): return PackedVector3Array([m])
+	# two points: step out sideways, walk parallel, step back in
+	for off in [1.0, -1.0, 2.0, -2.0]:
+		var m1: Vector3 = a.lerp(b, 0.2) + side * float(off)
+		var m2: Vector3 = a.lerp(b, 0.8) + side * float(off)
+		m1.y = walk_y(m1)
+		m2.y = walk_y(m2)
+		if leg_ok(a, m1) and leg_ok(m1, m2) and leg_ok(m2, b): return PackedVector3Array([m1, m2])
+	return PackedVector3Array()
 
 ## v13 interiors hooks (set by src/interiors/interiors_manager.gd).
 ##  portal_hook(a, b) -> PackedVector3Array: [] for a normal route, else the points to pass (the first is reached by a
@@ -204,6 +242,7 @@ func _route_plain(a: Vector3, b: Vector3) -> PackedVector3Array:
 	var ib := _closest_reachable(b)
 	if ia >= 0 and ib >= 0 and ia != ib:
 		var ids := _astar_path_checked(ia, ib)
+		if ids.is_empty(): ids = _astar.get_id_path(ia, ib, true)     # no full way: get as close as the graph goes
 		for id in ids:
 			var p := _astar.get_point_position(id)
 			# skip graph points that would make us double back at the ends
@@ -307,28 +346,42 @@ func _build_graph() -> void:
 ## never more than MAX_WADE deep in water, never a sudden MAX_STEP ledge, and (with colliders) not through a solid prop.
 func leg_ok(a: Vector3, b: Vector3, check_props := true) -> bool:
 	if world == null or not world.has_method("height_at"): return true
+	if not check_props or not world.is_inside_tree() or not (world is Node3D):
+		return leg_dry(a, b)
+	# walk it the way a body would (and the QA sweep does): every 0.5 m stand on the highest solid surface at most 0.6 m
+	# above the last one; a drop over 0.6 m (stepped onto a prop, off a wall/deck) or a climb over 0.35 m fails, as does water
+	var space := (world as Node3D).get_world_3d().direct_space_state
+	var last := _surface(space, a, walk_y(a) + 0.3)
 	var flat := Vector2(b.x - a.x, b.z - a.z)
-	var n := maxi(1, int(ceil(flat.length())))
-	var prev_y := walk_y(a)
+	var n := maxi(1, int(ceil(flat.length() / 0.5)))
 	for i in range(1, n + 1):
-		var t := float(i) / float(n)
-		var p := a.lerp(b, t)
-		var y := walk_y(Vector3(p.x, lerpf(a.y, b.y, t), p.z))
-		if water_depth_at(p.x, p.z, y) > MAX_WADE: return false
-		if absf(y - prev_y) > MAX_STEP: return false
-		prev_y = y
-	if check_props and world.is_inside_tree() and world is Node3D:
-		var space := (world as Node3D).get_world_3d().direct_space_state
-		for h in [0.45, 1.1]:
-			var q := PhysicsRayQueryParameters3D.create(Vector3(a.x, walk_y(a) + h, a.z), Vector3(b.x, walk_y(b) + h, b.z), 1)
-			var hit := space.intersect_ray(q)
-			var tries := 0
-			while not hit.is_empty() and hit.collider is AnimatableBody3D and tries < 4:   # other villagers aren't walls
-				q.exclude = q.exclude + [hit.rid]
-				hit = space.intersect_ray(q)
-				tries += 1
-			if not hit.is_empty() and not (hit.collider is AnimatableBody3D) and (hit.normal as Vector3).y < 0.7: return false
+		var q := a.lerp(b, float(i) / float(n))
+		var g := _surface(space, q, last + 0.6)
+		if water_depth_at(q.x, q.z, g) > MAX_WADE: return false
+		if last - g > 0.6 or g - last > 0.35: return false
+		last = g
+	# and no wall / tall prop across the way at chest height (the walker above can't see walls it starts inside)
+	var wq := PhysicsRayQueryParameters3D.create(Vector3(a.x, walk_y(a) + 1.1, a.z), Vector3(b.x, walk_y(b) + 1.1, b.z), 1)
+	var wh := space.intersect_ray(wq)
+	var tries := 0
+	while not wh.is_empty() and wh.collider is AnimatableBody3D and tries < 4:
+		wq.exclude = wq.exclude + [wh.rid]
+		wh = space.intersect_ray(wq)
+		tries += 1
+	if not wh.is_empty() and not (wh.collider is AnimatableBody3D) and (wh.normal as Vector3).y < 0.7: return false
 	return true
+
+## Highest solid surface under (p.x, p.z) at or below `top` (villager capsules ignored), else the ground.
+func _surface(space: PhysicsDirectSpaceState3D, p: Vector3, top: float) -> float:
+	var q := PhysicsRayQueryParameters3D.create(Vector3(p.x, top, p.z), Vector3(p.x, top - 10.0, p.z), 1)
+	var hit := space.intersect_ray(q)
+	var n := 0
+	while not hit.is_empty() and hit.collider is AnimatableBody3D and n < 4:
+		q.exclude = q.exclude + [hit.rid]
+		hit = space.intersect_ray(q)
+		n += 1
+	if hit.is_empty() or hit.collider is AnimatableBody3D: return ground_y(p.x, p.z, p.y)
+	return (hit.position as Vector3).y
 
 ## Height a villager walks at near p: a real deck/bridge/step surface there, else the ground.
 func walk_y(p: Vector3) -> float:
@@ -355,12 +408,13 @@ func dry(p: Vector3) -> Vector3:
 func _closest_reachable(p: Vector3) -> int:
 	var cands: Array = []
 	for id in _astar.get_point_ids():
+		if _astar.is_point_disabled(id): continue
 		var q := _astar.get_point_position(id)
 		cands.append([Vector2(q.x - p.x, q.z - p.z).length_squared(), id])
 	cands.sort_custom(func(x, y): return x[0] < y[0])
 	if colliders_ready():
 		for i in mini(10, cands.size()):
-			if leg_ok(p, _astar.get_point_position(cands[i][1]), false): return cands[i][1]
+			if leg_ok(p, _astar.get_point_position(cands[i][1])): return cands[i][1]
 	return _astar.get_closest_point(p)
 
 ## QA S1/S2: an AStar path whose legs are all walkable. A leg that crosses water or a ledge (checked on first use, when the
@@ -373,25 +427,73 @@ func colliders_ready() -> bool:
 	var sp := Vector3(Layout.SPAWN)
 	var space := (world as Node3D).get_world_3d().direct_space_state
 	_colliders_ready = not space.intersect_ray(PhysicsRayQueryParameters3D.create(sp + Vector3(0, 50, 0), sp - Vector3(0, 50, 0), 1)).is_empty()
+	if _colliders_ready: _disable_blocked_points(space)
 	return _colliders_ready
 
+## QA v2: waypoints that ended up inside a bench, planter, border bed or stall after the square was rebuilt are switched
+## off (a route through them steps up onto / through the prop). Pier deck points are kept.
+var blocked_points: int = 0
+func _disable_blocked_points(space: PhysicsDirectSpaceState3D) -> void:
+	var sh := SphereShape3D.new()
+	sh.radius = 0.4
+	var q := PhysicsShapeQueryParameters3D.new()
+	q.shape = sh
+	q.collision_mask = 1
+	for id in _astar.get_point_ids():
+		if _dock_set.has(id): continue
+		var p := _astar.get_point_position(id)
+		var g := walk_y(p)
+		var hit_any := false
+		for h in [0.55, 1.1]:
+			q.transform = Transform3D(Basis(), Vector3(p.x, g + h, p.z))
+			for r in space.intersect_shape(q, 6):
+				if r.collider is AnimatableBody3D: continue
+				var srid: RID = PhysicsServer3D.body_get_shape(r.rid, r.shape)
+				if PhysicsServer3D.shape_get_type(srid) == PhysicsServer3D.SHAPE_HEIGHTMAP: continue
+				hit_any = true
+				break
+			if hit_any: break
+		if hit_any:
+			_astar.set_point_disabled(id, true)
+			blocked_points += 1
+
 func _astar_path_checked(ia: int, ib: int) -> PackedInt64Array:
-	if not colliders_ready(): return _astar.get_id_path(ia, ib)     # decks/bridges not built yet: don't judge edges
-	for attempt in 8:
-		var ids := _astar.get_id_path(ia, ib)
+	var first := _astar.get_id_path(ia, ib)
+	if not colliders_ready() or first.is_empty(): return first     # decks/bridges not built yet: don't judge edges
+	# an edge through water, a prop or off a ledge is cut and the path searched again; if cutting leaves no way at
+	# all, the cut edges come back and the original path is kept (then _smooth_detours sidesteps what it can)
+	var cut: Array = []
+	var ids := first
+	for attempt in 80:
 		var bad := false
 		for i in range(1, ids.size()):
 			var u: int = mini(ids[i - 1], ids[i])
 			var v: int = maxi(ids[i - 1], ids[i])
 			var key := u * 100000 + v
 			if not _edge_ok.has(key):
-				_edge_ok[key] = (_dock_set.has(u) and _dock_set.has(v)) or leg_ok(_astar.get_point_position(u), _astar.get_point_position(v), false)
+				_edge_ok[key] = (_dock_set.has(u) and _dock_set.has(v)) or leg_ok(_astar.get_point_position(u), _astar.get_point_position(v))
 			if not bool(_edge_ok[key]):
 				_astar.disconnect_points(u, v)
+				cut.append([u, v])
 				bad = true
 				break
 		if not bad: return ids
-	return _astar.get_id_path(ia, ib)
+		ids = _astar.get_id_path(ia, ib)
+		if ids.is_empty():
+			for c in cut:
+				_astar.connect_points(c[0], c[1])
+				_edge_ok[int(c[0]) * 100000 + int(c[1])] = true      # the only way through: keep it
+			return first
+	return ids
+
+## Water only: never wade deeper than MAX_WADE anywhere along a-b (decks and bridges count as dry).
+func leg_dry(a: Vector3, b: Vector3) -> bool:
+	var n := maxi(1, int(ceil(Vector2(b.x - a.x, b.z - a.z).length() / 0.5)))
+	for i in range(1, n + 1):
+		var t := float(i) / float(n)
+		var p := a.lerp(b, t)
+		if water_depth_at(p.x, p.z, walk_y(Vector3(p.x, lerpf(a.y, b.y, t), p.z))) > MAX_WADE: return false
+	return true
 
 ## Drops graph edges that cross water or ledges (terrain only; props are checked per route). Called after the graph is built.
 func _prune_graph() -> void:
