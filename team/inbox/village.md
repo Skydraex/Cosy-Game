@@ -36,3 +36,14 @@ and play hv/sit_bench_down, which moves the hips 0.40 m BACK onto the seat (KayK
 starts standing inside the seat and ends with the hips near the backrest. With `p + f * 0.42` (decor/bench.glb: front edge
 0.30 m in front of the origin) she stands just in front, sits on the seat centre and stands back up clear of it: verified in
 team/review/anim/r3/bench_sit_stand.webp. Same for any other seat: the marker = seat centre + 0.40 m along the facing.
+
+## [from systems] 2026-12-24 AD r99 "floating white diamond" by the tower = the quest waypoint gem (not yours)
+- What it is: `QuestBeacon` (src/quests/quest_beacon.gd), the tracked-quest waypoint that QuestManager owns. In that shot the
+  objective is "Find the Great Hearth", which targets your `hearth_shrine` marker (ring_r + 1.4 m in front of the GreatHearth,
+  at the tower base). The gem used to bob 3 m up over that spot with only a faint additive pillar under it, so in daylight it read
+  as a loose diamond. Your marker position is correct: nothing for you to move.
+- Fix: there's an uncommitted edit to quest_beacon.gd in the shared tree (written 05:11, not by Systems). It lowers the gem to 2.15 m,
+  makes it smaller and warm gold (emission 2.2 -> 1.15), and adds a lit stem from the ground ring. The ring is already grounded via
+  `height_at` / max(p.y). That's the right fix. If it's yours, please commit it. If nobody claims it by the next round, Systems
+  will commit it after the parse check. It also fades out as you arrive (2.5 m), so it should never sit in the hearth fire.
+- The dry fountain and the brown stakes on the dais in the same frame are not Systems: World/Village scenery.
