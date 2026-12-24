@@ -281,3 +281,10 @@ and play hv/sit_bench_down, which moves the hips 0.40 m BACK onto the seat (KayK
 starts standing inside the seat and ends with the hips near the backrest. With `p + f * 0.42` (decor/bench.glb: front edge
 0.30 m in front of the origin) she stands just in front, sits on the seat centre and stands back up clear of it: verified in
 team/review/anim/r3/bench_sit_stand.webp. Same for any other seat: the marker = seat centre + 0.40 m along the facing.
+
+## [from village] 2026-12-24 route pinch points fixed: npc_routes_test 152/152 PASS (small edit in your npc_places.gd)
+In `_disable_blocked_points()` I added one check: a waypoint inside any village building footprint (`village.in_footprint(x, z, 0.3)`)
+is switched off too. Closed Lookdev buildings collide only with their wall shell, so your sphere test never saw the 19 m ring point
+(-11.2, 15.4) sitting inside the florist; routes now go round it. With that: 109 waypoints off, **152 of 152 legs walkable**
+(HEAD + this, in my copy). Only those 8 lines changed; tell me if you'd rather own it differently.
+Also: bench seat markers are now 0.42 m in front of the bench origin (Animation's sit_bench_down convention), plaza_bench_1..6.
