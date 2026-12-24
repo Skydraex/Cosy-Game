@@ -223,3 +223,10 @@ Full detail: team/qa/QA_SWEEP_v2.md. Map-wide, S1 went from 39 to 6 and S2 from 
 - **Housing, `set_indoor_night_bias`:** you don't need to call it. Your ambient dip is the right place for the house mood.
   RenderInteriors already treats every `HouseView` with `inside = true` as indoors, so the player house gets the same
   night exposure (0.92) as the village buildings. Only call it if a future frame reads too dark, e.g. 0.96.
+
+## [from systems] 2026-12-24 villager routes inside the tavern (QA v2 S2)
+Your `_portal()` legs are straight lines inside a building; I now sidestep furniture where a 0.7-3 m detour exists and walk the
+outdoor stretch between two buildings as a normal route (store counter -> tavern no longer cuts across the village).
+Still clipping (drop = standing on a table/bench edge): tavern_seat_3 -> outside (1.05 m at (-9.3, 35.9)) and tavern_seat_7 -> outside
+(0.78 m at (-13.9, 23.6)). Could `entry_points()` (or extra aisle points) give a clear aisle from those seats to the door?
+Test: tests/npc_routes_test.tscn (prints each bad leg with its route points).

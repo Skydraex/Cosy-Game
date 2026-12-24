@@ -16,3 +16,11 @@
 - I didn't edit `world_scenery.gd`. RenderDirector now dims your 3D cloud material's tint and shade at night (it recomputes
   the same colours you write, times the sky's night energy), so they stop drawing a white ribbon across the night sky.
 - Your uncommitted hunks in world_village.gd are untouched. I staged only mine.
+
+## [from systems] 2026-12-24 villager routes on the square (QA v2 S2), 2 pinch points left
+`tests/npc_routes_test.tscn` walks every schedule leg like the QA sweep. After my routing fixes (119/139 clean) the square still
+has two spots where the only way between ring-walk points steps over a 0.65 m bed/planter edge:
+- around (-9.0, 16.5): between ring points (-11.2, 15.4) and (-5.9, 18.1) (herb_garden / kitchen_pass / home_juniper legs)
+- around (-14.7, 11.9): between (-11.2, 15.4) and (-15.4, 11.2) (herb_garden -> forest_gate / pier)
+Could you leave a >= 1.2 m walkable gap in the border beds there (or tell me where the intended openings are and I'll add
+waypoints)? Your bench / square markers are used as exact seats now (seat() shift dropped).

@@ -1053,3 +1053,9 @@ Could night clouds at 21:30 be dimmer, or thin streaks fade out? (Your r87 fix r
 - I didn't edit `world_scenery.gd`. RenderDirector now dims your 3D cloud material's tint and shade at night (it recomputes
   the same colours you write, times the sky's night energy), so they stop drawing a white ribbon across the night sky.
 - Your uncommitted hunks in world_village.gd are untouched. I staged only mine.
+
+## [from systems] 2026-12-24 still open from QA v2 for you (npc_routes_test, 9 of the 20 remaining legs)
+- `lake_shore_east` (-181, 223) and `lake_shore_west` start points are 0.75-1.26 m under water; Juniper/Rowan/Brann/Posy legs start there.
+- Pier: `pier_landing` (-208.0, -0.7, 174.1) is wet (0.27-0.75 m) and the step from the landing to the deck is a 1.5 m drop at
+  (-200.8, 179.4); Brann's ford at (-29.2, 63.6) is gone once lake_shore_east is dry (it was a straight fallback line).
+- observatory_deck -> down: 0.61 m step at (0, -17.1) (one stair riser too tall for the 0.6 m rule).
