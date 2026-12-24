@@ -107,6 +107,11 @@ func _climb_rules() -> void:
 				break
 		if kind == "collide_": kind = "tree/rock collider (World scatter)"
 		if kind == "resources": continue           # gatherable rocks on cliff ledges are rock: fine to climb past
+		# Producer 24 Dec: the climb probe ignores World's scatter tree/rock cylinders and the landform Features pieces
+		# (boulders, outcrop rocks, tunnel/cave rock). Counted in stats, not reported.
+		if kind == "tree/rock collider (World scatter)" or kind == "features":
+			fam["ignored_" + kind] = int(fam.get("ignored_" + kind, 0)) + 1
+			continue
 		fam[kind] = int(fam.get(kind, 0)) + 1
 		if int(fam[kind]) <= 12:
 			var own := "world" if kind in ["bridge", "pier", "dock", "hut", "features", "tree/rock collider (World scatter)"] else ("interiors" if kind == "interior" else "props")
@@ -124,8 +129,10 @@ func _climb_rules() -> void:
 		if int(cl[k2][0]) < 4: continue
 		shown += 1
 		if shown > 20: break
-		add("S3", "steep_not_climbable", "terrain:slope", cl[k2][1], "world",
-			"%d steep (> 52 deg) dry cells in this 16 m cell are not climbable: you can neither walk nor climb them (v36.1: steep slopes are climbable)" % int(cl[k2][0]))
+		var cp: Vector3 = cl[k2][1]
+		var why := _why_not_climbable(gen, cp)
+		add("S2", "steep_not_climbable", "terrain:slope", cp, "world",
+			"%d steep (> 52 deg) dry cells in this 16 m cell are not climbable (%s): you can neither walk nor climb them; SPEC v36.1 lists steep slopes, gorges and rock tiers as climbable landscape" % [int(cl[k2][0]), why])
 	# cliff kit flags vs terrain
 	var kit_off := 0
 	var cj = JSON.parse_string(FileAccess.get_file_as_string("res://assets/custom/environment/cliffs/cliffs.json")) if FileAccess.file_exists("res://assets/custom/environment/cliffs/cliffs.json") else null
@@ -346,10 +353,22 @@ func _walk_stops() -> Array:
 	out.append(["south arrival", south])
 	for n in ["fountain", "great_hearth"]:
 		if mk.has(n): out.append([n.replace("_", " "), mk[n]])
+	# the bakery isn't a walk-in building: its front door comes from World's village plan (WorldVillage.buildings, role "bakery"),
+	# one step out from the door; a walk-in bakery (Interiors' site "bakery") wins if it exists
+	var bakery := Vector3.INF
 	var ints := get_tree().get_first_node_in_group("interiors")
 	if ints and ints.has_method("buildings"):
 		for b in ints.buildings():
-			if b and String(b.get("site_id")) == "bakery" and b.has_method("door_out_world"): out.append(["bakery door", b.door_out_world()])
+			if b and String(b.get("site_id")) == "bakery" and b.has_method("door_out_world"): bakery = b.door_out_world()
+	var sc = world.get("scenery")
+	var vil = sc.get("village") if sc != null else null
+	if bakery == Vector3.INF and vil != null and vil.get("buildings") is Array:
+		for b in vil.buildings:
+			if b is Dictionary and String(b.get("role", "")) == "bakery" and b.has("door"):
+				var f: Vector3 = b.get("facing", Vector3.ZERO)
+				bakery = (b.door as Vector3) + f.normalized() * 1.2
+	if bakery != Vector3.INF: out.append(["bakery door", Vector3(bakery.x, 0.0, bakery.z)])
+	else: add("S2", "sweep_gap", "walk:bakery", Vector3.ZERO, "world", "AD walk: the bakery's door wasn't found (no walk-in site, no village plan entry with role bakery)")
 	var nb := wroot.find_child("NoticeStation", true, false) as Node3D
 	if nb: out.append(["notice board", nb.get_interact_position() if nb.has_method("get_interact_position") else nb.global_position])
 	for n in ["well", "tree_bench"]:
@@ -426,3 +445,13 @@ func _capsule_ok(feet: Vector3) -> bool:
 	return true
 
 var _terr_cache: Array = []
+
+## Which of TerrainGen._build_climb's opt-outs dropped this steep cell (it reads the 1 m terrain gradient, the river
+## distance and the water level, and skips 7 m around the waterfall).
+func _why_not_climbable(gen, p: Vector3) -> String:
+	if gen.get("river_sd") is PackedFloat32Array and gen.has_method("_idx"):
+		var k: int = gen._idx(p.x, p.z)
+		if float(gen.river_sd[k]) < 0.5: return "inside the river/lake mask (river_sd < 0.5) though dry here"
+	if p.y < float(Layout.WATER_Y) + 0.2: return "below water level + 0.2 m though dry here"
+	if Vector2(p.x - WorldFeatures.FALLS.x, p.z - WorldFeatures.FALLS.z).length() < 7.0: return "within 7 m of the waterfall"
+	return "the 1 m heightfield gradient is under 50 deg though the rendered normal is steeper (a seam, a stamped feature or the smoothing pass)"
