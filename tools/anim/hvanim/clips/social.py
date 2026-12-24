@@ -24,7 +24,7 @@ SIDE_SIT = {
     "foot_rot": (-55.0, -35.0, -70.0),   # feet lie on their outer side, soles toward the back-right
     "knee_l": (-0.35, 1.0, 0.1), "knee_r": (-0.2, 1.0, 0.1),   # knees point forward-left
     "hand_l": (-0.34, 0.04, 0.10),       # left hand on the ground by the left hip
-    "hand_r": (-0.04, 0.30, 0.28),       # right hand resting on the lap / thigh
+    "hand_r": (-0.06, 0.26, 0.17),       # right hand resting ON the lap (AD r97: it hovered); height in metres (ground=True)
 }
 
 
@@ -247,7 +247,7 @@ def make(c):
                      chest=R(fwd=4, side=-4 * lean, turn=-SS["hips_turn"] * 0.6),
                      head=R(fwd=-4, side=10 * tilt, turn=-6 * tilt),
                      hand_l=Hand(P(*SS["hand_l"]), D(-0.2, 0.5, -0.85), D(-0.3, -0.2, 0.9), ground=True),
-                     hand_r=Hand(P(*SS["hand_r"]), D(-0.75, 0.45, -0.2), D(0.1, 0.1, 1.0)),
+                     hand_r=Hand(P(*SS["hand_r"]), D(-0.75, 0.5, -0.25), D(0.05, 0.1, 1.0), ground=True),
                      elbow_l=P(-0.8, -0.6, 0.6), elbow_r=P(0.8, -0.2, 0.5), fingers_l="flat", fingers_r="relaxed")
     s_a = side_pose()
     s_b = side_pose(1.15, 1.3, 0.004)                    # leans a touch more, bigger head tilt (moving hold)
