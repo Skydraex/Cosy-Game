@@ -832,6 +832,7 @@ func _fx_forge(holder: Node3D, model: Node3D) -> void:
 	# soot on the ceiling above the hood and on the flags round the hearth
 	for sd in [[Vector3(0, 3.32, 0), 3.6, 0.5, true], [Vector3(0, 0.035, 0), 3.4, 0.42, false]]:
 		var q := MeshInstance3D.new()
+		q.name = "FxSoot%d" % (0 if bool(sd[3]) else 1)     # a decal, not part of the forge's footprint (QA skips Fx*)
 		var qm := QuadMesh.new()
 		qm.size = Vector2(float(sd[1]), float(sd[1]))
 		q.mesh = qm

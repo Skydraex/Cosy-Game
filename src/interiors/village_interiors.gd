@@ -85,7 +85,7 @@ const SITES := {
 			{"m": "bucket", "room": "forge", "x": 2.85, "z": 1.15},   # out of the store arch (P47) {"m": "bucket_empty", "room": "forge", "x": 0.95, "z": -2.9, "r": 40},
 			{"m": "grindstone", "room": "forge", "x": -0.6, "z": -2.85, "r": 90},
 			{"m": "ingot_stack", "room": "forge", "x": 2.75, "z": 1.9, "r": 90},
-			{"m": "counter_smith", "room": "forge", "x": -2.45, "z": 1.7, "r": -90,
+			{"m": "counter_smith", "room": "forge", "x": -2.45, "z": 1.52, "r": -90,     # QA v3: 0.18 off the cask stack
 				"station": {"label": "Tool Repairs and Manuals", "panel": "smith", "radius": 1.9, "focus": Vector3(0, 1.1, -0.5)}},
 			{"m": "stool", "room": "forge", "x": -3.05, "z": 2.75, "s": 0.8},
 			{"m": "tool_rack", "room": "forge", "wall": "N", "t": 0.0},
@@ -109,9 +109,9 @@ const SITES := {
 		],
 		"markers": {
 			"smithy_anvil": ["forge", 1.65, 0.05, Vector2(0, 1)],
-			"smithy_forge": ["forge", 0.0, 1.2, Vector2(0, -1)],
-			"smithy_counter": ["forge", -3.08, 1.7, Vector2(1, 0)],
-			"smithy_visit": ["forge", -1.35, 1.9, Vector2(-1, 0)],
+			"smithy_forge": ["forge", 0.0, 1.05, Vector2(0, -1)],     # QA v3: work contact within 0.15 of the forge face, so NPC stations don't add a second forge
+			"smithy_counter": ["forge", -3.08, 1.52, Vector2(1, 0)],
+			"smithy_visit": ["forge", -1.35, 1.72, Vector2(-1, 0)],
 			"workbench": ["store", 0.6, 0.0, Vector2(1, 0)],
 		},
 		# [room, x, y, z, energy, range, (colour)]: weak warm fill + cool lavender daylight by the windows
@@ -138,8 +138,9 @@ const SITES := {
 			{"m": "smithy_chimney", "room": "hall", "outwall": "W", "t": -4.5},
 			{"m": "backbar", "room": "hall", "wall": "W", "t": -2.5},
 			{"m": "bar", "room": "hall", "x": -5.25, "z": -2.5, "r": -90},
-			{"m": "stool", "room": "hall", "x": -4.35, "z": -4.0}, {"m": "stool", "room": "hall", "x": -4.35, "z": -3.0},
-			{"m": "stool", "room": "hall", "x": -4.35, "z": -2.0}, {"m": "stool", "room": "hall", "x": -4.35, "z": -1.0},
+			# bar stools 0.67 m off the bar so the r96 standing point (stool + 0.40 toward the bar) is clear of it (QA v3)
+			{"m": "stool", "room": "hall", "x": -4.0, "z": -4.0}, {"m": "stool", "room": "hall", "x": -4.0, "z": -3.0},
+			{"m": "stool", "room": "hall", "x": -4.0, "z": -2.0}, {"m": "stool", "room": "hall", "x": -4.0, "z": -1.0},
 			{"m": "cask_stack", "room": "hall", "x": -6.35, "z": -6.3},
 			{"m": "cask_stack", "room": "hall", "x": -6.3, "z": 6.2, "r": 90},
 			# --- hearth corner (the kit fireplace sits on the back wall at x = 0.75)
@@ -188,8 +189,8 @@ const SITES := {
 			# --- dining room
 			{"m": "dining_table", "room": "dining", "x": -1.9, "z": 1.85}, {"m": "dining_table", "room": "dining", "x": 1.9, "z": 1.85},
 			{"m": "dining_table", "room": "dining", "x": 1.9, "z": -1.75},
-			{"k": "furn_chair", "room": "dining", "x": -2.75, "z": 1.85, "r": 90}, {"k": "furn_chair", "room": "dining", "x": -1.05, "z": 1.85, "r": -90},
-			{"k": "furn_chair", "room": "dining", "x": 1.05, "z": 1.85, "r": 90}, {"k": "furn_chair", "room": "dining", "x": 2.75, "z": 1.85, "r": -90},
+			{"k": "furn_chair", "room": "dining", "x": -2.95, "z": 1.85, "r": 90}, {"k": "furn_chair", "room": "dining", "x": -1.05, "z": 1.85, "r": -90},
+			{"k": "furn_chair", "room": "dining", "x": 1.05, "z": 1.85, "r": 90}, {"k": "furn_chair", "room": "dining", "x": 2.95, "z": 1.85, "r": -90},
 			{"k": "furn_chair", "room": "dining", "x": 1.9, "z": -2.6, "r": 0}, {"k": "furn_chair", "room": "dining", "x": 1.9, "z": -0.9, "r": 180},
 			{"m": "sideboard", "room": "dining", "wall": "E", "t": 0.0, "paint": Color("#f1e6d0")},
 			{"m": "rug_tavern", "room": "dining", "x": -1.5, "z": -1.8, "s": 0.8, "solid": false},
@@ -222,12 +223,14 @@ const SITES := {
 			"tavern_seat_7": ["hall", 2.25, -5.3, Vector2(-0.5, -0.87)], "tavern_seat_8": ["hall", 4.6, -2.98, Vector2(0, 1)],
 			"tavern_dice_1": ["hall", 0.7, -0.75, Vector2(0, 1)], "tavern_dice_2": ["hall", 1.75, 0.3, Vector2(-1, 0)],
 			"tavern_dice_3": ["hall", -0.35, 0.3, Vector2(1, 0)], "tavern_dice_seat": ["hall", 0.7, 1.23, Vector2(0, -1)],
-			"tavern_stool_1": ["hall", -4.35, -3.0, Vector2(-1, 0)], "tavern_stool_2": ["hall", -4.35, -1.0, Vector2(-1, 0)],
+			"tavern_stool_1": ["hall", -4.4, -3.0, Vector2(-1, 0)], "tavern_stool_2": ["hall", -4.4, -1.0, Vector2(-1, 0)],     # r96: stool + 0.40 toward the bar
 			"tavern_stage": ["hall", 5.7, -5.85, Vector2(-1, 0), 0.28],
 			"kitchen_range": ["kitchen", 0.0, -2.1, Vector2(0, -1)],
 			"cooking_station": ["kitchen", 0.0, -2.1, Vector2(0, -1)],
 			"kitchen_pass": ["kitchen", -2.85, 2.1, Vector2(1, 0)],
-			"dining_seat_1": ["dining", -2.75, 1.85, Vector2(1, 0)], "dining_seat_2": ["dining", 2.75, 1.85, Vector2(-1, 0)],
+			# r96 seat rule (QA v3): marker = chair centre + 0.40 m along the facing, so the hips land on the seat. The two
+			# chairs are pulled out 0.2 m so that standing point is at the table edge, not inside the table
+			"dining_seat_1": ["dining", -2.55, 1.85, Vector2(1, 0)], "dining_seat_2": ["dining", 2.55, 1.85, Vector2(-1, 0)],
 		},
 		"lights": [["hall", -2.5, 2.7, -3.0, 0.3, 9.0], ["hall", 3.5, 2.7, 3.5, 0.3, 9.0], ["dining", 0.0, 2.6, 0.0, 0.6, 7.0], ["kitchen", 0.0, 2.6, 0.5, 1.3, 7.5, Color(1.0, 0.9, 0.74)]],
 	},
@@ -259,7 +262,7 @@ const SITES := {
 			{"m": "sack_pile", "room": "shop", "x": -2.7, "z": 1.35, "s": 0.7, "r": 90, "pal": WOOD_NATURAL},
 			{"m": "cask_stack", "room": "shop", "x": 2.85, "z": 1.3, "s": 0.7, "r": 90, "pal": WOOD_NATURAL},
 			{"m": "bucket_empty", "room": "shop", "x": 1.55, "z": -1.05, "s": 0.9}, {"m": "bucket", "room": "shop", "x": -0.95, "z": -1.0, "s": 0.8},
-			{"k": "decor_basket", "room": "shop", "x": -1.2, "z": 2.4}, {"k": "decor_plant", "room": "shop", "x": 1.7, "z": 3.0},   # out of the front walkway (P47)
+			{"k": "decor_basket", "room": "shop", "x": -1.2, "z": 2.4},     # (the shop plant is gone: no room for it beside the sack pile, QA v3 S1)
 			{"m": "apron_peg", "room": "shop", "wall": "S", "t": -3.0, "solid": false},     # QA v1: a wall peg needs no collider (it boxed the produce stand)
 			{"m": "lantern", "room": "shop", "x": 0.0, "z": -2.3, "y": 3.3, "light": 0.9},
 			{"m": "lantern", "room": "shop", "x": -1.5, "z": 0.6, "y": 3.3, "light": 1.1},
