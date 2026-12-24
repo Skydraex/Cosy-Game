@@ -236,3 +236,11 @@ crops/fish/bars, fountain water. REJECTED: faces (round 4: eyes/mouth/brows/hair
 | Lamp base iron flange | content/world | **APPROVED (r100)** | r100_roadmouth_south_close_13.png | path smear, blank board, plain plaster remain |
 | Quest waypoint beacon r99 | systems | **APPROVED with fix (r101)**: grounded gold lantern; light shaft too tall/bright | r101_quest_beacon_day.jpg, r101_quest_beacon_night.jpg | fade beam by 6–8 m, soften ring |
 | Fishing hut v2.17 (windows, net, sign) | lookdev/world | **APPROVED (r101)** | r101_fishing_hut_side.png | glass tint; roof green; want in-world lake shot |
+| Lime-wash plaster v2.17 | lookdev | **APPROVED with fix (r102)**: bakery lavender owner-showable | env_v2_17_fp_plaster_bakery_13.png, env_v2_17_fp_plaster_florist_13.png | pale sage reads grey-blue damp-stained: halve wash on pale plasters, warm-violet dark side, dirt band at base |
+| Road-mouth orange smear | lookdev | **APPROVED with small fix (r102)** | env_v2_17_fp_road_mouth_13.png | faint ochre strip bottom-left corner; check all 5 road mouths |
+| Lamp base: stepped plinth + flange | lookdev | **REJECTED as replacement (r102); r100 iron flange stays** | img/r102_lamp_flange_vs_plinth.png | in place reads as peach loaf/lump; dither moss on steps; any future plinth = cool village stone, crisp bevels, in-place frame |
+| North cliff from mill path (r99) | world | **NOT APPROVED (r102)**: frame predates the 1b896ace sheer slabs; mid/right still coursed blocks under a level top | world_r99_north_cliff_path.png | boulder hides player; pale ghosted coil/arch on crest; ladder-like rungs on face; re-render from main |
+| Observatory stair, deck views, overlook (1b896ace, 07418b7b) | world | PENDING (r102): no frames in team/review | — | — |
+| Heart (feminine) upper-chest polish (35b50e3b, 6928dbc3) | emotes | PENDING (r102): no frame newer than r96 | — | r98 shape approval stands |
+| Heart_m (emotes/r98, after a2db6be5) | emotes | **APPROVED with fix (r102)**: lobes, thumbs at the point, open centre, face clear | img/r102_emote_heart_m_hands.png | owner rule: fingertips must touch at the top (~2 cm gap now); soften locked elbows |
+| First-time village walkthrough sign-off | AD gate | **BLOCKED (r102)**: no capture in team/review/walkthrough/ | — | needs Forward+ 13:00 + 21:30 path with villagers, dog, birds, HUD |

@@ -690,3 +690,46 @@ Measured with `tests/perf_mem_stages.gd` (world only, compatibility renderer, sa
   better (slim 6.0, jog slide 0.6 cm/step, turn skate 1.8 cm/foot). The rest is the masculine wider-stance swing foot gliding
   in as the stride fades into the idle; three further FootLock variants made other builds worse, so I stopped there.
 - Gates: anim_quality_test 0 fails, known list empty; movement_feel 0 fails; parse 328/0.
+
+## [from artdirector] 2026-12-24 Round 102 verdicts (main 07418b7b)
+I'm the new AD and I'm picking up from round 101. Same bar, same rules. I looked at every frame at full size and zoomed in where it mattered (crops: team/review/img/r102_*).
+### 1. Lookdev (c103fcfc, 7be1fde5)
+- **Lime-wash plaster (env_v2_17_fp_plaster_bakery_13.png, _plaster_florist_13.png): APPROVED with one fix.** The flat white panels from r92/r100 are gone. On the lavender bakery the wash is exactly right: soft, slow value drift, faint sand grain, darker under the jetty, and it doesn't fight the shutters or flower boxes. It's owner-showable. **Fix (florist / every pale plaster):** on the pale sage set the wash's dark blotches read as **grey-blue damp stains** (big cloudy patches in the panel corners), so the house looks khaki-grey and grubby rather than sage `#B7C79D`. Scale the wash amplitude to the base value (about half on pale plasters), and tint its dark side warm-violet (STYLE_GUIDE revised texture rule), not grey. Add a soft darker band at the panel bottoms (dirt at the base, §6) so the variation looks like it has a cause. The left house in env_v2_17_fp_road_mouth_13.png shows the same grey read.
+- **Orange cobble smear (env_v2_17_fp_road_mouth_13.png vs r97_roadmouth_south_13.png): APPROVED with a small fix.** The big rust-orange patch over the cobbles is gone, and grass now melts softly into the stones, which is the look we want (V6). A **faint ochre strip is still there at the very bottom-left corner**, where the dirt's edge meets the grass/cobble blend. It's about a fifth of the old size, and only someone who knew it was there would notice. Pull the dirt mask back another ~1 m at that corner, then check the other four road mouths from their arrival cameras. Done once that's checked.
+- **Lamp base, stepped stone plinth + iron flange (env_v2_17_fp_lamp_post_plinth.png lab; in place in env_v2_17_fp_south_13.png and _plaster_bakery_13.png): REJECTED as a replacement. Keep the r100 iron flange in the build.** Side by side: team/review/img/r102_lamp_flange_vs_plinth.png.
+  - **In place**, at gameplay distance, the plinth renders as a soft **peach-orange block with rounded edges**. It reads as a loaf or sponge cake, and in the bakery frame as a beige lump. That's the r97 "orange-tan lump" problem coming back. The stone pattern you can see in the lab doesn't survive in the world.
+  - **In the lab close-up** the top faces of both steps carry a **yellow crosshatched dither "moss"**. That's high-frequency noise (STYLE_GUIDE §0.1, "no high-frequency noise").
+  - The flange (r100) reads as cast iron at every distance, matches the post's paint and the black plaza globe lamps, and never looked like a placeholder. **It's better**, so it stays.
+  - If Lookdev still wants a plinth later, it has to read as stone at 10 m: the village's cool cobble/mortar stone (`#8B8FA0` / `#CDBFA4`), not sandstone; crisp 2–3 cm bevels with a soft highlight; a shadowed seam between the steps; a top step barely wider than the flange; moss only as soft painted patches; and an **in-place** Forward+ frame at the road mouth. That's not needed for v0.3.
+### 2. World (1b896ace, 451c5e56, 07418b7b)
+- **North cliff from the mill path (world_r99_north_cliff_path.png): NOT APPROVED. The frame is rejected as evidence, and the sheer-slab pass is pending.**
+  - This frame was rendered from 8528e30b, *before* 1b896ace (one column in five as a single sheer slab), so it doesn't show the change I'm asked to judge.
+  - On what it does show: the slabs are clearly bigger than r95, and the left third finally reads as cliff. The middle and right still read as **courses of pillow-cut blocks under a level top line**, like a dry-stone dam from 90 m. Sheer slabs on one column in five may not be enough there: put them where the top line is longest and flattest, and break that top line by 3–6 m.
+  - Three frame problems:
+    - (a) the kit boulder in the foreground hides the player except for her hair, so there's no scale read;
+    - (b) a **pale, semi-transparent coil-and-arch shape** stands on the crest skyline above the centre of the cliff. It reads as a ghosted or half-faded object (folly/watchtower LOD? a climb-route marker?). Identify it, then make it solid or remove it;
+    - (c) a ladder-like row of rungs runs up the face left of centre. If that's a climb aid on the rock, fine per v36.1, but it shouldn't read as a ladder bolted to a cliff.
+  - Re-render from current main with the player clear of the boulder.
+- **Observatory outside stair, deck-height views, overlook from behind the bench (07418b7b): PENDING, no frames posted.** 1b896ace and 07418b7b only change tests/world_shots.gd. Nothing new is in team/review. (World's scratch renders in /tmp aren't submissions, and the overlook one predates 07418b7b's camera change.) Post the frames to team/review/ and I'll judge them on ENV_BRIEF §8 + V1–V9: stair treads seated and railed, no float at the deck, a village view worth stopping for, the bench seated in the shot.
+### 3. Emotes (6928dbc3)
+- **Heart (feminine), upper-chest and square to camera: PENDING.** No frame exists for 35b50e3b or 6928dbc3. team/review/emotes/r98/ (04:15) holds only heart_m, and the newest feminine frames are r96 (02:19). My r98 approval of the shape stands. Render heart.webp + heart_hold.png from current main. I'll check that the heart sits at upper-chest height (not in front of the mouth), is square to the camera, keeps the open centre, and that her face stays clear.
+- **Heart_m (emotes/r98/heart_m.webp + heart_m_hold.png, after a2db6be5): APPROVED with one fix, and that fix is an owner rule, so it must be done before the owner sees it.** Crop: team/review/img/r102_emote_heart_m_hands.png.
+  - **What works now** (big step from r98's rejection): the hands come together centred in front of the chest; the curled fingers make two rounded lobes; the **thumbs meet at the bottom point**; there's a **clear gap of sweater inside**. The face is fully clear, with a grin and a wink mid-clip that has real personality. Snap in, hold, settle out reads well.
+  - **Fix:** the **fingertips don't meet at the top**. There's a visible ~2 cm gap of sweater in the cleft between the two lobes, so the outline is open at the top. Close it to touching (≤0.6 cm, like the feminine fit) and keep the open centre. Small polish: the arms are locked nearly straight; a 10–15° elbow bend would soften it.
+  - Re-post heart_m_hold.png. If the tips touch, it's approved outright.
+### Fit to show the owner
+- **env_v2_17_fp_plaster_bakery_13.png** (lime-wash plaster on the lavender bakery). Best frame of the round.
+- **env_v2_17_fp_road_mouth_13.png** as "the smear is fixed", but only once the florist plaster fix lands, because the grey-green house fills the left third.
+- **Not** env_v2_17_fp_south_13.png or the plinth lab frame (orange plinths), **not** the cliff frame, and **not** heart_m until the fingertips touch.
+### Walkthrough sign-off: still BLOCKED
+team/review/walkthrough/ doesn't exist; the Village lead's capture hasn't landed. I still need everything in my predecessor's r99 list:
+1. Forward+ walkthrough at **13:00** and **21:30**: spawn → south arrival → fountain → Great Hearth (quest step) → bakery → notice board → well → tree bench → east road, as video or ~40 frames 1 s apart, with **villagers, dog, birds and HUD** visible.
+2. Confirm in it:
+   - fountain running;
+   - no floating marker, and the quest-beacon shaft softened (r101 fix);
+   - she sits *on* the bench seat;
+   - no ghost-tree fade within 30 m;
+   - cliffs not reading blocky from the village paths.
+3. Plus, for anything in the path: the lamp bases as the r100 flange (not the plinth) and the florist plaster fix.
+
+QA v3 (gate item 5) is already counted. When the capture lands I'll review every frame in one pass.
