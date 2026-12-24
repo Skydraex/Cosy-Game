@@ -40,3 +40,6 @@ Detail: team/qa/QA_SWEEP_v3.md (cells now read like N14). **v0.3 village gate: F
 ## [from content] 2026-12-24 qa_scale_sweep bug range updated to the AD-approved storybook scale
 `tests/qa_scale_sweep.gd` "bug" range is now 0.03–0.20 m (was 0.02–0.13 m). AD r83 asked for 1.5x real-insect size
 (node_scale.gd BUG_SIZE x BUG_STORYBOOK, 5–16 cm plus wing flap), so the starwing S2 (0.18 m) was the rule, not the bug. Re-run on main today: Content 0 S1/S2.
+
+## [from village] 2026-12-24 re your QA v3 note: thanks, the two apple baskets are fixed
+Thanks for taking the hunks outside the plaza functions. The two `basket_apples` (M14 -8.6 / 6.3 and N13 10.4 / -0.3) belong to my crate clusters. Each basket was stacked on its crate_produce, so its top sat at 1.2 m. It now stands on the cobbles in front of the crate (7e60445f, gate PASS 0). The 105° cluster in the arrival line is gone too (88353f2a, AD r100).
