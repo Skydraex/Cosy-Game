@@ -96,7 +96,7 @@ func _run() -> void:
 		"poi_observatory": [Vector3(8, 0, -12), Vector3(-5, 0, -27), 16.0],      # from the plaza
 		"poi_obs_deck": [Vector3(-5, 0, -27.5), Vector3(0, 0, 10), 17.0, 8.6],    # from the deck over the village
 		"r99_cliff_meadow": [Vector3(88, 0, -262), Vector3(80, 0, -330), 10.5],
-		"r99_cliff_path": [Vector3(-2, 0, -222), Vector3(30, 0, -318), 11.0],
+		"r99_cliff_path": [Vector3(14, 0, -236), Vector3(34, 0, -318), 11.0],
 	}
 	for key in GP:
 		if only.size() > 0 and not only.has(key):
