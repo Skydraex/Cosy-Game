@@ -1,0 +1,55 @@
+"""Pose a Blender v2 rig from a baked humanoid clip (tools/anim/baked_humanoid/*.json) by joint positions (wardrobe)."""
+import json
+from mathutils import Quaternion, Matrix, Vector
+
+
+def joints(arm, path, frame=0, use_rest=False, xyzw=False):
+    """World joint positions (Blender coords) of a baked humanoid clip frame: chain of Godot local pos+rot."""
+    d = json.load(open(path))
+    rest, anim = d["rest"], d["bones"]
+    Q = (lambda q: Quaternion((q[3], q[0], q[1], q[2]))) if xyzw else (lambda q: Quaternion(q))
+    G = {}
+
+    def glob(bn):
+        if bn in G:
+            return G[bn]
+        par = arm.data.bones[bn].parent
+        pos = Vector(rest[bn][0])
+        rot = Q(rest[bn][1])
+        if not use_rest and bn in anim:
+            if "rot" in anim[bn]:
+                rot = Q(anim[bn]["rot"][frame])
+            if "pos" in anim[bn]:
+                pos = Vector(anim[bn]["pos"][frame])
+        L = Matrix.Translation(pos) @ rot.to_matrix().to_4x4()
+        G[bn] = (glob(par.name) @ L) if (par is not None and par.name in rest) else L
+        return G[bn]
+    out = {}
+    for b in arm.data.bones:
+        if b.name in rest:
+            t = glob(b.name).translation
+            out[b.name] = Vector((t.x, -t.z, t.y))
+    return out
+
+
+def aim(arm, J, names):
+    """Rotate the named bones (parents first) so each points from its joint to its child joint."""
+    import bpy
+    child = {"Hips": "Spine", "LeftUpperLeg": "LeftLowerLeg", "LeftLowerLeg": "LeftFoot", "LeftFoot": "LeftToes",
+             "RightUpperLeg": "RightLowerLeg", "RightLowerLeg": "RightFoot", "RightFoot": "RightToes",
+             "Spine": "Chest", "Chest": "UpperChest", "UpperChest": "Neck"}
+    root = J["Hips"]
+    off = arm.data.bones["Hips"].head_local - root          # keep the hips where the rig has them (the drop is the floor)
+    for n in names:
+        if n not in child or child[n] not in J:
+            continue
+        pb = arm.pose.bones[n]
+        want = (J[child[n]] - J[n]).normalized()
+        cur = (pb.matrix.to_3x3() @ Vector((0, 1, 0))).normalized()
+        M = pb.matrix.copy()
+        R = cur.rotation_difference(want).to_matrix()
+        N = (R @ M.to_3x3()).to_4x4()
+        N.translation = M.translation
+        pb.matrix = N
+        bpy.context.view_layer.update()
+    return off

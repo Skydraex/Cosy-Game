@@ -162,6 +162,10 @@ static func _masked(src: Mesh, zones: Array) -> ArrayMesh:
 		planes.append(zp)
 	var out := ArrayMesh.new()
 	var kept_any := false
+	if src is ArrayMesh:                # keep the morph targets (the skirt "sit" drape) on the masked copy
+		var am := src as ArrayMesh
+		out.blend_shape_mode = am.blend_shape_mode
+		for bi in am.get_blend_shape_count(): out.add_blend_shape(am.get_blend_shape_name(bi))
 	for si in src.get_surface_count():
 		var arr := src.surface_get_arrays(si)
 		var verts: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
@@ -198,7 +202,8 @@ static func _masked(src: Mesh, zones: Array) -> ArrayMesh:
 			kept_any = true
 		arr[Mesh.ARRAY_INDEX] = keep
 		var flags: int = src.surface_get_format(si) & Mesh.ARRAY_FLAG_USE_8_BONE_WEIGHTS   # typed: ":=" cannot infer here and broke CharacterModel for everyone
-		out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr, [], {}, flags)
+		var bsa: Array = (src as ArrayMesh).surface_get_blend_shape_arrays(si) if src is ArrayMesh else []
+		out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr, bsa, {}, flags)
 		var s2 := out.get_surface_count() - 1
 		out.surface_set_material(s2, src.surface_get_material(si))
 		if src is ArrayMesh: out.surface_set_name(s2, (src as ArrayMesh).surface_get_name(si))
@@ -275,6 +280,11 @@ static func add_cloth_bones(skeleton: Skeleton3D, inst: Node) -> PackedStringArr
 ## One ClothSpring per skeleton, simulating the chains of the VISIBLE garments (meta "cloth_bones" on their meshes).
 static func update_cloth_spring(skeleton: Skeleton3D, part_nodes: Dictionary, enabled := true) -> void:
 	var bones := PackedStringArray()
+	var sits: Array = []
+	for cat in part_nodes:
+		for n in part_nodes[cat]:
+			if n is MeshInstance3D and (n as MeshInstance3D).visible and (n as MeshInstance3D).find_blend_shape_by_name("sit") >= 0:
+				sits.append(n)
 	for cat in part_nodes:
 		for n in part_nodes[cat]:
 			if n is MeshInstance3D and (n as MeshInstance3D).visible and n.has_meta("cloth_bones"):
@@ -287,10 +297,14 @@ static func update_cloth_spring(skeleton: Skeleton3D, part_nodes: Dictionary, en
 		old = null
 		for i in skeleton.get_bone_count():
 			if skeleton.get_bone_name(i).begins_with("Cloth_"): skeleton.reset_bone_pose(i)
-	if bones.is_empty() or old != null: return
+	if old != null:
+		old.sit_meshes = sits
+		return
+	if bones.is_empty(): return
 	var s = ClothSpringScript.new()
 	s.name = "ClothSpring"
 	s.chain_bones = bones
+	s.sit_meshes = sits
 	s.active = enabled
 	skeleton.add_child(s)
 

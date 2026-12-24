@@ -2100,7 +2100,7 @@ def export(path, arm, obs):
     bpy.context.view_layer.objects.active = arm
     bpy.ops.export_scene.gltf(
         filepath=path, use_selection=True, export_animations=False, export_skins=True,
-        export_vertex_color="ACTIVE", export_all_vertex_colors=False, export_morph=False, export_tangents=True,
+        export_vertex_color="ACTIVE", export_all_vertex_colors=False, export_morph=True, export_morph_normal=True, export_tangents=True,
         export_influence_nb=4, export_yup=True, export_apply=False, export_materials="EXPORT", export_image_format="NONE")
 
 
@@ -2216,6 +2216,194 @@ def settle_layers(cx, obs, gap=0.006, floor=0.0015, reach=0.03):
 
 
 
+def _follow_params(name):
+    """Mirror of cloth_spring.gd _follow_params."""
+    if "kilt" in name:
+        return (0.88, 0.22, 0.30, 0.45)
+    if "hooded_cloak" in name:
+        return (0.6, 0.3, 0.2, 1.0)
+    return (0.86, 0.15, 0.34, 1.0)
+
+
+def _pose_cloth_chains(cx):
+    """Point each Cloth_*_1 bone at the tip position the runtime spring settles on (the leg-following target of
+    cloth_spring.gd _leg_follow), so a posed preview / bake matches the game at rest."""
+    arm = cx.arm
+    bones = arm.data.bones
+    need = ("Hips", "LeftUpperLeg", "RightUpperLeg", "LeftLowerLeg", "RightLowerLeg")
+    if any(n not in bones for n in need):
+        return
+    hipz = bones["Hips"].head_local.z
+    kk = max(hipz / 0.988, 0.3)
+    hz = bones["LeftUpperLeg"].head_local.z
+    kz = bones["LeftLowerLeg"].head_local.z
+    M = {n: arm.pose.bones[n].matrix @ bones[n].matrix_local.inverted() for n in need}
+    for b in bones:
+        if not (b.name.startswith("Cloth_") and b.name.endswith("_1")):
+            continue
+        tipn = b.name[:-2] + "_2"
+        if tipn not in bones:
+            continue
+        lm, sp, shm, back = _follow_params(b.name)
+        tr = bones[tipn].head_local
+        leg = lm * float(sm((hz + 0.04 * kk - tr.z) / (0.24 * kk)))
+        if back < 1.0:
+            leg *= 1.0 + (back - 1.0) * float(sm(tr.y / 0.06))          # Blender +Y is the back
+        shin = shm * float(sm((kz + 0.03 * kk - tr.z) / (0.16 * kk)))
+        side = float(sm((tr.x + sp * 0.5 * kk) / (sp * kk)))
+        ws = {"Hips": 1 - leg, "LeftUpperLeg": leg * side * (1 - shin), "RightUpperLeg": leg * (1 - side) * (1 - shin),
+              "LeftLowerLeg": leg * side * shin, "RightLowerLeg": leg * (1 - side) * shin}
+        tgt = Vector((0, 0, 0))
+        for n, w in ws.items():
+            tgt += (M[n] @ tr) * w
+        pb = arm.pose.bones[b.name]
+        head = pb.matrix.translation.copy()
+        cur = (pb.matrix.to_3x3() @ Vector((0, 1, 0))).normalized()
+        want = (tgt - head).normalized()
+        rot = cur.rotation_difference(want).to_matrix().to_4x4()
+        mtx = pb.matrix.copy()
+        new = rot @ mtx.to_3x3().to_4x4()
+        new.translation = head
+        pb.matrix = new
+    bpy.context.view_layer.update()
+
+
+SIT_CLIP = f"{cc.ROOT}/tools/anim/baked_humanoid/sit_ground_idle.json"
+
+
+def bake_sit_shape(cx, obs, slot="bottom"):
+    """AD r94: skirt-type cloth follows the thighs, so in the floor sit (the cross-legged sit_ground_idle clip) it stuck
+    out as a flat tray or tore. Each piece with cloth below the hips that follows the legs gets a "sit" shape key: at
+    the sit pose the cloth lies over the legs like a blanket (a legs-only height field) and pools on the floor beside
+    them, solved back into rest space through the vertex's skinning (a corrective shape). cloth_spring.gd sets it from
+    how far both thighs are raised."""
+    import clip_pose
+    from mathutils.bvhtree import BVHTree
+    L, k = cx.L, cx.k
+    hz = float(L["hips"][2])
+    meshes = []
+    for o in obs:
+        if o.type != "MESH":
+            continue
+        co = cc.vcoords(o)
+        W = cc.get_weights(o)
+        legs = [np.asarray(W[n]) for n in ("LeftUpperLeg", "RightUpperLeg", "LeftLowerLeg", "RightLowerLeg") if n in W]
+        if not legs:
+            continue
+        legw = sum(legs)
+        cloth = sum(np.asarray(W[n]) for n in W if n.startswith("Cloth_")) if any(n.startswith("Cloth_") for n in W) else None
+        if cloth is None or float(np.max(cloth)) < 0.01:
+            continue                     # no hanging cloth (trousers, overalls legs): never drapes
+        single = np.max(np.stack(legs), 0)
+        # hanging cloth only: blended between the legs / hips or on a cloth chain; a sock or a trouser leg sits on one bone
+        cand = (co[:, 2] < hz - 0.02 * k) & (legw > 0.15) & ((single < 0.85) | (cloth > 0.02))
+        if cand.sum() > 40:
+            meshes.append((o, co, W, cand))
+    if not meshes:
+        return
+    cc.rest_pose(cx.arm)
+    bpy.context.view_layer.update()
+    J = clip_pose.joints(cx.arm, SIT_CLIP)
+    clip_pose.aim(cx.arm, J, ["Hips", "LeftUpperLeg", "LeftLowerLeg", "LeftFoot", "RightUpperLeg", "RightLowerLeg", "RightFoot"])
+    _pose_cloth_chains(cx)
+    dg = bpy.context.evaluated_depsgraph_get()
+    bme = cx.body.evaluated_get(dg).to_mesh()
+    bco = np.array([tuple(cx.body.matrix_world @ v.co) for v in bme.vertices])
+    BW = cc.get_weights(cx.body)
+    legb = sum(BW[n] for n in BW if any(t in n for t in ("UpperLeg", "LowerLeg", "Foot", "Toes")))
+    legb = np.asarray(legb) + np.asarray(BW.get("Hips", 0.0)) * 0.0
+    is_leg = legb > 0.5
+    tris = []
+    for p_ in bme.polygons:
+        vs = list(p_.vertices)
+        if all(is_leg[v] for v in vs):
+            tris += [(vs[0], vs[i], vs[i + 1]) for i in range(1, len(vs) - 1)]
+    tree = BVHTree.FromPolygons([Vector(c) for c in bco], tris)
+    floor = float(bco[is_leg][:, 2].min()) + 0.004 * k
+    clear = 0.014 * k
+    mats = {pb.name: np.array(pb.matrix @ cx.arm.data.bones[pb.name].matrix_local.inverted()) for pb in cx.arm.pose.bones}
+    from scipy.spatial import cKDTree
+    top = float(bco[:, 2].max()) + 0.1
+    disk = [(0, 0)] + [(0.022 * k * math.cos(a), 0.022 * k * math.sin(a)) for a in np.linspace(0, 2 * math.pi, 8, endpoint=False)]
+    rec = []
+    for o, co, W, cand in meshes:
+        me = o.evaluated_get(dg).to_mesh()
+        P = np.array([tuple(o.matrix_world @ v.co) for v in me.vertices])
+        f = sm((hz - 0.02 * k - co[:, 2]) / (0.1 * k)) * cand
+        zlo = float(co[cand][:, 2].min())
+        # rings keep their order where they pool (upper rings a little higher), so the pooled cloth does not crumple
+        stack = 0.03 * k * np.clip((co[:, 2] - zlo) / max(hz - zlo, 0.05), 0, 1)
+        need = P[:, 2].copy()
+        for i in np.nonzero(f > 0)[0]:
+            h = floor
+            for dx, dy in disk:                  # the highest leg surface around the vertex: no leg shows between samples
+                hit = tree.ray_cast(Vector((P[i][0] + dx, P[i][1] + dy, top)), Vector((0, 0, -1)), 5.0)
+                if hit[0] is not None:
+                    h = max(h, hit[0].z + clear)
+            need[i] = h
+        rec.append((o, co, W, P, f, need, stack))
+    # one drape surface for every layer of the garment (smoothed in xy, never below where cloth must lie), so an apron
+    # stays over its dress; each layer then sits a little higher by rank, outer cloth faces over inner ones
+    allxy = np.concatenate([r[3][r[4] > 0, :2] for r in rec])
+    allneed = np.concatenate([r[5][r[4] > 0] for r in rec])
+    kd = cKDTree(allxy)
+    surf = allneed.copy()
+    for _ in range(2):
+        nb = kd.query_ball_point(allxy, r=0.055 * k)
+        surf = np.maximum(allneed, np.array([surf[np.array(l)].mean() for l in nb]))
+    pos = 0
+    offs = []
+    for r in rec:
+        offs.append(pos)
+        pos += int((r[4] > 0).sum())
+    order = sorted(range(len(rec)), key=lambda j: LAYER_RANK.get(rec[j][0].name.split(".")[0], 1))
+    below = None                         # BVH of the layers already draped (inner first)
+    below_pts, below_tris = [], []
+    for j in order:
+        o, co, W, P, f, need, stack = rec[j]
+        mv = np.nonzero(f > 0)[0]
+        zb = surf[offs[j]:offs[j] + len(mv)]
+        lift = 0.015 * k * (LAYER_RANK.get(o.name.split(".")[0], 1) - 1) + (0.01 * k if slot == "top" else 0.0)
+        rP = np.hypot(P[:, 0], P[:, 1] - cx.cy)
+        kdo = cKDTree(P[mv, :2])
+        nbo = kdo.query_ball_point(P[mv, :2], r=0.012 * k)
+        shell = np.array([max(0.0, rP[mv[j]] - float(rP[mv[np.array(l)]].min())) for j, l in enumerate(nbo)])
+        D = P.copy()
+        zt = zb + lift + stack[mv] + 0.6 * shell
+        if below is not None:            # never under the inner layer's draped cloth
+            for q, i in enumerate(mv):
+                h = below.ray_cast(Vector((P[i][0], P[i][1], hz - 0.03 * k)), Vector((0, 0, -1)), 5.0)
+                if h[0] is not None:
+                    zt[q] = max(zt[q], h[0].z + 0.008 * k)
+        D[mv, 2] = P[mv, 2] + (zt - P[mv, 2]) * f[mv]
+        base_i = len(below_pts)
+        below_pts += [Vector(tuple(v)) for v in D]
+        for p_ in o.data.polygons:
+            vs = list(p_.vertices)
+            below_tris += [(base_i + vs[0], base_i + vs[t], base_i + vs[t + 1]) for t in range(1, len(vs) - 1)]
+        below = BVHTree.FromPolygons(below_pts, below_tris)
+        delta = np.zeros_like(co)
+        names = [n for n in W if n in mats]
+        for i in np.nonzero(np.abs(D[:, 2] - P[:, 2]) > 1e-5)[0]:
+            M = np.zeros((3, 3))
+            ws = 0.0
+            for n in names:
+                w = float(W[n][i])
+                if w > 0:
+                    M += w * mats[n][:3, :3]
+                    ws += w
+            if ws < 1e-6:
+                continue
+            delta[i] = np.linalg.solve(M / ws, D[i] - P[i])
+        if not o.data.shape_keys:
+            o.shape_key_add(name="Basis", from_mix=False)
+        sk = o.shape_key_add(name="sit", from_mix=False)
+        sk.data.foreach_set("co", (co + delta).astype(np.float32).ravel())
+        print(f"sit shape {cx.pid}/{o.name}: {int((np.abs(delta).sum(1) > 1e-4).sum())} verts drape, floor {floor:.3f}")
+    cc.rest_pose(cx.arm)
+    bpy.context.view_layer.update()
+
+
 def build(slot, pid, build_name, out=None):
     cx = Ctx(build_name)
     cx.pid = pid
@@ -2240,6 +2428,9 @@ def build(slot, pid, build_name, out=None):
         cc.apply_mods(o)
     if slot == "top":
         settle_layers(cx, obs)
+        settle_layers(cx, obs)          # a second pass settles what the first one pushed (thin straps over a shoulder)
+    if slot in ("top", "bottom"):
+        bake_sit_shape(cx, obs, slot)
     for o in obs:
         write_uvs(cx, o)
         paint(cx, o, ao=0.1 if pid == "hooded_cloak" and o.name in ("Top", "Mantle") else 0.32)

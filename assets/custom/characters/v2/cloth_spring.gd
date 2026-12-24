@@ -19,6 +19,10 @@ var max_angle := deg_to_rad(32.0)
 var clearance := 0.03         # cloth distance kept from the leg capsules (slim metres, scaled with the legs)
 var chain_bones: PackedStringArray = PackedStringArray()
 var swing_deg := 0.0
+## AD r94: meshes with a "sit" drape shape (skirt-type cloth). Its weight follows how far BOTH thighs are raised, so a
+## floor / bench sit lays the cloth over the legs instead of a flat tray; a stride or a jump (one leg back) never sets it.
+var sit_meshes: Array = []
+var sit_weight := 0.0
 
 var _chains: Array = []       # [{b1, len (skel units), off_tip (Hips... rest-relative tip in b1 parent space), p, prev}]
 var _caps: Array = []         # [[bone_a, bone_b, radius]]
@@ -218,3 +222,30 @@ func _process_modification() -> void:
 		var rot := Quaternion(rest_dir.normalized(), cd) if rest_dir.length_squared() > 1e-12 else Quaternion(td, cd)
 		sk.set_bone_global_pose(c.b1, Transform3D(Basis(rot) * g1.basis, g1.origin))
 	swing_deg = rad_to_deg(swing)
+	_update_sit(sk)
+
+
+static func _thigh_raise(sk: Skeleton3D, side: String) -> float:
+	var a := sk.find_bone(side + "UpperLeg")
+	var b := sk.find_bone(side + "LowerLeg")
+	if a < 0 or b < 0: return 0.0
+	var rest := sk.get_bone_global_rest(b).origin - sk.get_bone_global_rest(a).origin
+	var now := sk.get_bone_global_pose(b).origin - sk.get_bone_global_pose(a).origin
+	var hips := sk.find_bone("Hips")
+	if hips >= 0:                    # measured in the hips' frame: leaning the whole body is not a sit
+		var hb := sk.get_bone_global_pose(hips).basis * sk.get_bone_global_rest(hips).basis.inverse()
+		now = hb.inverse() * now
+	if rest.length_squared() < 1e-10 or now.length_squared() < 1e-10: return 0.0
+	return rest.angle_to(now)
+
+
+func _update_sit(sk: Skeleton3D) -> void:
+	if sit_meshes.is_empty(): return
+	var up := minf(_thigh_raise(sk, "Left"), _thigh_raise(sk, "Right"))
+	var x := clampf((up - deg_to_rad(30.0)) / deg_to_rad(22.0), 0.0, 1.0)
+	var target := x * x * (3.0 - 2.0 * x)
+	sit_weight = lerpf(sit_weight, target, clampf(get_process_delta_time() * 8.0, 0.0, 1.0))
+	for mi in sit_meshes:
+		if not is_instance_valid(mi): continue
+		var idx: int = (mi as MeshInstance3D).find_blend_shape_by_name("sit")
+		if idx >= 0: (mi as MeshInstance3D).set_blend_shape_value(idx, sit_weight)
