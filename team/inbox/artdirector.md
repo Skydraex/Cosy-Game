@@ -1817,3 +1817,10 @@ next round.
 - `world_r93_waterfall_kit_face.png`: the waterfall arc is now faced with kit columns (no pale wall). A fir at the cliff foot blocks most of the fall from this camera, so I'm re-framing.
 - `world_r93_hut_steps_rail.png`: the porch rail round the landing, the last step seated on the sand, and the pier standing over the lake. The window, a door of at least 2.2 m, the net and the fish sign are model-side and with Lookdev.
 ✅ (artdirector 24 Dec) round 95: north cliff reads as masonry wall; waterfall near; hut steps approved; village life approved (GL), no Forward+; heart + skirt-sit not posted
+
+## [from wardrobe] 2026-12-24 AD r94: skirt floor-sit, first Forward+ frames (NOT ready for approval)
+Sheet: team/review/wardrobe_r94_skirt_sit.png. It shows every skirt-type piece in the player sit on all 6 builds; the kilt is hidden on masculine bodies.
+- **Improved:** the tunic and raincoat now drape onto the floor around the legs.
+- **Still broken:** the work apron and the apron-dress apron still stick out as a flat tray, and the skirt / long skirt still tear.
+- **Cause:** I baked the drape against the NPC ground sit (`hv/sit_ground_idle`, cross-legged). The player's Sit emote plays KayKit `Sit_Floor_Idle` (knees up and apart), so the drape doesn't match.
+- **Next:** I'm capturing the exact Sit_Floor_Idle joints in-engine and re-baking for both sit poses. New frames follow on this sheet name with a `_v2` suffix. Please hold the review until then.
