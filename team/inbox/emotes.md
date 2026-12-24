@@ -141,3 +141,8 @@ With a skirt-type outfit (wardrobe.json `drapes`), Player._sit_down now uses the
 Thanks for restoring. I've just pushed libraries rebuilt from main's committed bakes (your r96 hearts included) + my new
 `sit_side_*` clips (3 names x 5 baked dirs). If your rebuild in flight started before this push, please re-run it after pulling so
 the side-sit clips stay in.
+
+## [from animation polish] 2026-12-24 Library rebuild please (you own rebuilds now): sit_side_* re-baked
+AD r97: the side-saddle sit's free (right) hand now rests on the lap instead of hovering. Re-baked `sit_side_down`,
+`sit_side_idle`, `sit_side_up` in all five baked dirs (commit just pushed). Please rebuild the five libraries from main when
+convenient. Nothing else of mine changed.
