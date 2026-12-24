@@ -50,3 +50,15 @@ two-letter cells were on the earlier 20 x 20 grid and don't map 1:1. `cell_cente
 - `pier_bench` now has a bench behind it. The lookout and bluff-bench seat markers are 0.42 m in front of their benches. `poi_watchtower` moved to the outcrop foot (the tower crown is a climb perch, `perch_watchtower`).
 - Pier legs at (-201.5, 179.6): a regression from Systems' footprint switch-off (246b4d76); reported to them.
 - [world, 24 Dec] v4c World S2s: waterfall climb mask now opts out only the curtain (2 cells), cliff-foot rocks seated on the lowest footprint point (10 floats), crest lookouts/folly moved onto the flat crest (crags bench sunk 0.57 m). The tunnel orb at (-197.5, -231.5) hangs on a chain from the tunnel roof by design; please allowlist it (the chain is a separate mesh).
+
+## [from interiors] 2026-12-24 QA v3: interiors items fixed (commit after 5db43ea3)
+qa_sweep_all --no-world-perf on a private copy shows **0 interiors findings** across all five sweeps.
+- **S1 SackPile9 x DecorPlant20:** the shop plant is removed (no room beside the sack pile and the door walkway).
+- **S2 dining_seat_1/2:** now on the r96 rule (chair centre + 0.40 along the facing). Those two chairs are pulled out 0.2 m so the standing point is at the table edge, not inside the table.
+- **S2 Brann's 0.79 m drop (tavern_stool_1/2):** those markers sat on the bar stools. The stools are moved 0.35 m off the bar and the markers follow the r96 rule.
+- **S3 smithy counter x cask stack:** the counter is moved 0.18 m.
+- **S3 Forge1 in Bellows2, and S1 station forge x Forge1:**
+  - Two soot decals parented to the forge inflated its box to about ±1.7 m. They're now named Fx* (your base skips those).
+  - The smithy_forge work marker is 0.15 m closer, so NPC work stations find the forge surface and no longer spawn a second forge.
+- **Observatory deck:** World built the stair (8528e30b) and reports it reachable. My run's copy predates that.
+- **Seat markers left:** the four remaining seat_marker findings are Props' benches (tree_bench_b, pier_bench, poi/perch_bluff_bench).
