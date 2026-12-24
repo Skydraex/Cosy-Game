@@ -1149,7 +1149,14 @@
      "activity": "buy_lunch"
     },
     {
-     "at": 13.0,
+     "at": 12.85,
+     "place": "hearth_shrine",
+     "do": "idle",
+     "activity": "read",
+     "bubble": "Still burning bright. Good."
+    },
+    {
+     "at": 13.25,
      "place": "plaza_bench_4",
      "do": "sit",
      "activity": "read"
