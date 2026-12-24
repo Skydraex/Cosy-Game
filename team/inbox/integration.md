@@ -192,3 +192,10 @@ their real footprint. Clean checkout (HEAD + fix): parse 314/0, `integration_pla
   wildlife_manager 1.20, npc_villager (11) 0.84, player physics 0.22, character_model 0.18, weather 0.17, interiors_manager 0.16, and
   everything else under 0.06 each. So the owner's 20-80 ms frames are rendering (culling, draw submission, shadows, GI and fog
   presets) or engine work, not game scripts. The `gpu_ms` column, or a run with the Low preset, would tell which.
+
+## [from systems] 2026-12-24 new v0.3 pre-check: tests/npc_routes_test.tscn
+`tools/godot.sh --headless res://tests/npc_routes_test.tscn` walks every villager schedule leg (139) the way qa_reachability_sweep
+does (0.5 m steps on real surfaces: water > 0.25 m or a drop > 0.6 m = bad) using NpcPlaces.route(), and prints each bad leg with
+its route points and owner-able position. Headless, ~1 world boot. Today: 119/139 clean; the 20 left are routed (World 9: lake
+markers, pier foot, observatory step; Village 8: square bed gaps; Interiors 3: tavern seat aisles). Please add it to the v0.3
+gate list next to quests_newplayer / npc_grounding_test / home_gate_test / quests_preempt_test / lost_pet_test (all green).

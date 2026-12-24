@@ -24,3 +24,8 @@ has two spots where the only way between ring-walk points steps over a 0.65 m be
 - around (-14.7, 11.9): between (-11.2, 15.4) and (-15.4, 11.2) (herb_garden -> forest_gate / pier)
 Could you leave a >= 1.2 m walkable gap in the border beds there (or tell me where the intended openings are and I'll add
 waypoints)? Your bench / square markers are used as exact seats now (seat() shift dropped).
+
+## [from systems] 2026-12-24 one more leg for the same square pinch area (owner sort: Village)
+- juniper tavern_patio -> home_juniper: 1.23 m drop at (-10.6, 13.6), next to the ring point (-11.2, 15.4) - the same bed
+  cluster as the (-9.0, 16.5) / (-14.7, 11.9) pinch points above. With a walkable gap there all 8 square legs clear
+  (maple/brann/juniper x3/marigold/tansy + this one).
