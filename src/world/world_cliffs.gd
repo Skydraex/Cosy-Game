@@ -14,7 +14,7 @@ extends RefCounted
 ## Collision stays the terrain's (climbable by slope, SPEC v36.1); the kit is visual only, its front 0.3 m proud.
 
 const DIR := "res://assets/custom/environment/cliffs/"
-const STEP := 5.0
+const STEP := 9.5          # AD r99: far fewer, much bigger slabs (each column is a kit stack scaled ~2x wide, ~1.6x tall)
 const PROUD := 1.2           # AD r93: columns stand out of the terrain face so the kit IS the face (no terrain between slabs)
 const BURY := 1.5
 const KIT := {
@@ -44,7 +44,7 @@ func outcrops() -> void:
 		var c: Vector2 = WorldLandforms.OUTCROPS[i][0]
 		var r: float = WorldLandforms.OUTCROPS[i][1]
 		var hh := WorldLandforms.outcrop_height(i)
-		var n := maxi(5, int(ceil(TAU * r / 4.6)))
+		var n := maxi(4, int(ceil(TAU * r / 8.5)))
 		var a0 := rng.randf() * TAU
 		for k in n:
 			var a := a0 + TAU * k / n
@@ -131,20 +131,37 @@ func _column(at: Vector2, from_h: float, to_h: float, yaw: float, with_foot: boo
 	if top - base < 3.0:
 		return
 	var basis := Basis(Vector3.UP, yaw)
+	# AD r99: big slabs, not rows of 1-2 m blocks: each column's pieces are stretched ~2x wide and ~1.6x tall (blocks
+	# become 3-8 m slabs with long vertical joints); a few columns lean a little so the joints don't line up
+	var sx := rng.randf_range(1.5, 2.3)      # at 9.5 m spacing the narrower columns leave dark vertical cracks between slabs
+	var sy := rng.randf_range(1.45, 1.9)
+	var lean := Basis(Vector3.RIGHT, deg_to_rad(rng.randf_range(-3.0, 2.0)))
+	var sb := basis * lean * Basis.from_scale(Vector3(sx, sy, 1.0))
 	var origin := Vector3(at.x, base, at.y)
 	var back := 0.0
 	var y := 0.0
-	while base + y < top - 2.0:
-		var left := top - (base + y)
-		var piece := "cliff_wall_4"
-		if left > 7.0:
+	while true:
+		# QA v3: never overshoot the terrain top (kit tops without collision stood above the crest where trees grow);
+		# the last piece is the biggest that still fits
+		var left := (top - (base + y)) / sy
+		var piece := ""
+		if left >= 8.0:
 			piece = "cliff_wall_8a" if rng.randf() < 0.5 else "cliff_wall_8b"
-		elif left > 5.0:
+		elif left >= 6.0:
 			piece = "cliff_wall_6"
+		elif left >= 4.0:
+			piece = "cliff_wall_4"
+		else:
+			# cap: one wall_4 squashed to fit exactly up to the top (no bare band, no overshoot)
+			var rem := top - (base + y)
+			if rem > 1.2:
+				var cb := basis * lean * Basis.from_scale(Vector3(sx, rem / 4.0, 1.0))
+				_put("cliff_wall_4", Transform3D(cb, origin + basis * Vector3(0, y, back)))
+			break
 		var spec: Array = KIT[piece]
-		_put(piece, Transform3D(basis, origin + basis * Vector3(0, y, back)))
+		_put(piece, Transform3D(sb, origin + basis * Vector3(0, y, back)))
 		back += float(spec[1]) - float(spec[2])
-		y += float(spec[0])
+		y += float(spec[0]) * sy
 	if with_foot and ground > Layout.WATER_Y + 0.4:          # no scree slabs floating at the waterline
 		_put("cliff_foot", Transform3D(basis, Vector3(at.x, ground - 0.7, at.y)))
 		# AD r93: kit scree and kit boulders at the foot (not the white code boulders)

@@ -26,6 +26,7 @@ func build(scenery: WorldScenery) -> void:
 	_stables_pad()
 	_home_garden_gate()
 	_door_step("library", 0.3)
+	_observatory_stair()
 
 # ------------------------------------------------------------------ helpers
 func _y(x: float, z: float) -> float:
@@ -47,13 +48,15 @@ func _mark(name: String, c: Vector2, yaw: float) -> void:
 	v._mark("poi_" + name, Vector3(c.x, _y(c.x, c.y), c.y), yaw, true)
 	built.append(name)
 
-func _stone_box(parent: Node3D, size: Vector3, pos: Vector3, yaw: float, moss: float, visible := true) -> void:
+func _stone_box(parent: Node3D, size: Vector3, pos: Vector3, yaw: float, moss: float, visible := true, collide := true) -> void:
 	if visible:
 		var mi := MeshInstance3D.new()
 		mi.mesh = WorldMeshes.box(size, sc._stone_mat(moss))
 		mi.position = pos
 		mi.rotation.y = yaw
 		parent.add_child(mi)
+	if not collide:
+		return
 	var body := StaticBody3D.new()
 	body.collision_mask = 0
 	var cs := CollisionShape3D.new()
@@ -107,7 +110,11 @@ func _watchtower() -> void:
 		_stone_box(root, Vector3(5.6, hh, 0.9), Vector3(c.x, g - 0.5 + hh * 0.5, c.y) + sb * Vector3(0, 0, -2.6), sy, 0.5, false)
 	# (landmark ruin: no stair/platform; the walls are kit, the inside is open ground)
 	_put("lantern_post", c, yaw, 3.0, -6.4, 0.0, false)
-	_mark("watchtower", c, yaw)
+	# the tower crowns the outcrop (reached by climbing); its marker is at the outcrop's foot on the village side (QA v3)
+	var foot := c + (Vector2.ZERO - c).normalized() * 18.0
+	_put("signpost", foot, yaw, 1.2, 0.0, 0.4, true)
+	_mark("watchtower", foot, yaw)
+	v._mark("perch_watchtower", Vector3(c.x, g + 0.1, c.y), yaw, true)
 
 ## 3: river overlook by the south road's bridge: railing along the bank, a bench and a lamp.
 func _river_overlook() -> void:
@@ -138,8 +145,8 @@ func _falls_top_lookout() -> void:
 ## 6/7/13: crest lookouts (bench, lamp, optional railing) facing what they overlook.
 func _lookout(name: String, c: Vector2, toward: Vector2, railing: bool) -> void:
 	var yaw := _yaw_toward(c, toward)
-	_put("bench", c, yaw, 0.0, 0.0, PI, true)
-	_put("lantern_post", c, yaw, 1.9, 0.3, 0.0, false)
+	_put("bench", c, yaw, 0.0, 0.42, PI, true)          # QA v3: the seat marker sits 0.42 m in front of the bench
+	_put("lantern_post", c, yaw, 1.9, 0.7, 0.0, false)
 	if railing:
 		for k in 3:
 			_put("iron_railing", c, yaw, -2.0 + k * 1.95, -2.4, 0.0, true)
@@ -278,3 +285,112 @@ func _door_step(role: String, h: float) -> void:
 	root.name = "DoorStep_" + role
 	sc.add_child(root)
 	_stone_box(root, Vector3(2.4, h, 1.4), Vector3(c.x, g + h * 0.5, c.z), atan2(f.x, f.z), 0.1)
+
+## Producer/owner: the observatory deck is a scenic lookout. A stone switchback stair behind the library climbs to an
+## 8.5 m deck beside its tower, with railings. Walkable for players and villagers: two ~29 deg flights (smooth ramp
+## colliders under 0.18 m treads), a half-way landing, no step over 0.6 m. Markers observatory_stair_foot/_landing/_top
+## and observatory_lookout give villagers an ordered route up. Building-local axes: s = along the back wall (toward the tower = -s),
+## b = away from the back wall.
+const OBS_H := 8.5
+const OBS_RUN := 7.5
+const OBS_W := 1.7
+
+func _observatory_stair() -> void:
+	var lib: Dictionary = v._b("library")
+	if lib.is_empty():
+		return
+	var f: Vector3 = (lib.facing as Vector3).normalized()
+	var door: Vector3 = lib.get("door", (lib.pos as Vector3) + f * (float(lib.depth) * 0.5))
+	var back: Vector3 = door - f * (float(lib.depth) + 0.4)
+	var sv := Vector3(f.z, 0, -f.x)            # side3 in world_village: the tower is at -4.5 along this
+	var bv := -f
+	var g := _y(back.x, back.z)
+	var root := Node3D.new()
+	root.name = "ObservatoryStair"
+	sc.add_child(root)
+	var yaw := atan2(sv.x, sv.z)               # box local +Z along s
+	var at := func(s_: float, b_: float, h_: float) -> Vector3:
+		return back + sv * s_ + bv * b_ + Vector3(0, g + h_, 0)
+	var half := OBS_H * 0.5
+	var lane1 := 0.2 + OBS_W * 0.5              # inner lane (next to the wall)
+	var lane2 := 0.2 + OBS_W * 1.5 + 0.2        # outer lane
+	var s0 := -3.0                              # flight 1 foot
+	var s1 := s0 + OBS_RUN                      # flight 1 top / landing
+	# flights: visual treads + one smooth ramp collider each
+	for fl in 2:
+		var lane := lane1 if fl == 0 else lane2
+		var h0 := 0.0 if fl == 0 else half
+		var dirs := 1.0 if fl == 0 else -1.0
+		var sa := s0 if fl == 0 else s1
+		var n := int(ceil(half / 0.18))
+		for k in n:
+			var t0 := float(k) / n
+			var t1 := float(k + 1) / n
+			var sm := sa + dirs * OBS_RUN * (t0 + t1) * 0.5
+			var top := h0 + half * t1
+			_stone_box(root, Vector3(OBS_W, 0.3, OBS_RUN / n + 0.02), at.call(sm, lane, top - 0.15), yaw, 0.2, true, false)
+			# masonry under each tread down to the ground (a built stair, not floating slabs)
+			_stone_box(root, Vector3(OBS_W, top - 0.3, OBS_RUN / n + 0.02), at.call(sm, lane, (top - 0.3) * 0.5), yaw, 0.35, true, false)
+		var mid: Vector3 = at.call(sa + dirs * OBS_RUN * 0.5, lane, h0 + half * 0.5 - 0.12)
+		var ramp := _box_body(root, Vector3(OBS_W, 0.25, Vector2(OBS_RUN, half).length()), mid, yaw)
+		ramp.rotate_object_local(Vector3.RIGHT, atan2(half, OBS_RUN) * (-1.0 if fl == 0 else 1.0))
+	# half-way landing at s1 across both lanes, and the top deck at the tower end across both lanes
+	var lw := OBS_W * 2.0 + 0.4
+	_stone_box(root, Vector3(lw, half + 0.0, 2.2), at.call(s1 + 1.1, (lane1 + lane2) * 0.5, half * 0.5), yaw, 0.3, true, true)
+	var deck_s := s0 - 2.0
+	_stone_box(root, Vector3(lw, 0.4, 4.0), at.call(deck_s, (lane1 + lane2) * 0.5, OBS_H - 0.2), yaw, 0.2, true, true)
+	# deck pillars (the inner lane passes under the deck at ground level)
+	for ps in [[deck_s - 1.8, lane2 + OBS_W * 0.5], [deck_s - 1.8, lane1 - OBS_W * 0.5 + 0.2], [deck_s + 1.8, lane2 + OBS_W * 0.5]]:
+		_stone_box(root, Vector3(0.5, OBS_H - 0.4, 0.5), at.call(float(ps[0]), float(ps[1]), (OBS_H - 0.4) * 0.5), yaw, 0.3, true, true)
+	# railings: deck outer edges + along both flights' open sides + the landing
+	var rails := [[deck_s, lane2 + OBS_W * 0.5 + 0.15, 0.0, 4.0], [deck_s - 2.0, (lane1 + lane2) * 0.5, PI * 0.5, lw],
+		[s1 + 2.2, (lane1 + lane2) * 0.5, PI * 0.5, lw], [s1 + 1.1, lane2 + OBS_W * 0.5 + 0.15, 0.0, 2.2]]
+	for r in rails:
+		_rail(root, at.call(float(r[0]), float(r[1]), 0.0), yaw + float(r[2]), float(r[3]), (OBS_H if absf(float(r[0]) - deck_s) < 2.5 else half))
+	for fl in 2:
+		var lane := lane1 if fl == 0 else lane2
+		var h0 := 0.0 if fl == 0 else half
+		var sa := s0 if fl == 0 else s1
+		var dirs := 1.0 if fl == 0 else -1.0
+		var side_b := lane + (OBS_W * 0.5 + 0.1) * (1.0 if fl == 1 else -1.0)
+		if fl == 0:
+			side_b = lane + OBS_W * 0.5 + 0.1          # inner flight: rail on its open (outer) side, toward the gap
+		for k in 3:
+			var sm := sa + dirs * OBS_RUN * (k + 0.5) / 3.0
+			var hh := h0 + half * (k + 0.5) / 3.0
+			_rail(root, at.call(sm, side_b, 0.0), yaw, OBS_RUN / 3.0, hh)
+	var deck_p: Vector3 = at.call(deck_s, (lane1 + lane2) * 0.5, OBS_H)
+	# QA v3 / Interiors: observatory, observatory_deck and work_orrin all resolve to this deck (WorldBuilder copies them)
+	v.markers["observatory_deck"] = deck_p + Vector3(0, 0.05, 0)
+	v.yaws["observatory_deck"] = atan2(f.x, f.z)
+	v._mark("observatory_lookout", deck_p + Vector3(0, 0.05, 0), atan2(f.x, f.z), true)
+	v._mark("perch_observatory", deck_p + Vector3(0, 0.05, 0), atan2(f.x, f.z), true)
+	# villager route markers in walking order: foot -> flight 1 top (landing) -> flight 2 top -> deck
+	v._mark("observatory_stair_foot", at.call(s0 - 0.6, lane1, 0.0), yaw, true)
+	v._mark("observatory_stair_landing", at.call(s1 + 1.1, (lane1 + lane2) * 0.5, half), yaw, true)
+	v._mark("observatory_stair_top", at.call(s0 - 0.3, lane2, OBS_H), yaw, true)
+	_mark("observatory", Vector2(deck_p.x, deck_p.z), atan2(f.x, f.z))
+
+func _box_body(parent: Node3D, size: Vector3, pos: Vector3, yaw: float) -> StaticBody3D:
+	var body := StaticBody3D.new()
+	body.collision_mask = 0
+	var cs := CollisionShape3D.new()
+	var sh := BoxShape3D.new()
+	sh.size = size
+	cs.shape = sh
+	body.add_child(cs)
+	body.position = pos
+	body.rotation.y = yaw
+	parent.add_child(body)
+	return body
+
+## A 1 m iron rail of `len` metres (decor iron_railing pieces, 1.95 m each) at ground point p raised to height h,
+## plus a thin collider so nobody walks off.
+func _rail(parent: Node3D, p: Vector3, yaw: float, len_: float, h: float) -> void:
+	var n := maxi(1, int(round(len_ / 1.95)))
+	var b := Basis(Vector3.UP, yaw)
+	for k in n:
+		var off: Vector3 = b * Vector3(0, 0, -len_ * 0.5 + len_ * (k + 0.5) / n)
+		var q := p + off + Vector3(0, h, 0)
+		v.decor("iron_railing", q, yaw + PI * 0.5, false, parent)
+	_box_body(parent, Vector3(0.12, 1.1, len_), p + Vector3(0, h + 0.55, 0), yaw)

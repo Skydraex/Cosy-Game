@@ -93,6 +93,9 @@ func _run() -> void:
 		"poi_stables": [Vector3(48, 0, 40), Vector3(65, 0, 58), 15.0],
 		"poi_folly": [Vector3(52, 0, -326), Vector3(40, 0, -322), 17.5],      # on the crest beside the folly
 		"poi_overlook": [Vector3(-30, 0, 258), Vector3(-10, 0, 285), 16.5],
+		"poi_observatory": [Vector3(6, 0, -42), Vector3(-2, 0, -27), 16.0],
+		"r99_cliff_meadow": [Vector3(60, 0, -250), Vector3(40, 0, -320), 10.5],
+		"r99_cliff_path": [Vector3(-2, 0, -222), Vector3(30, 0, -318), 11.0],
 	}
 	for key in GP:
 		if only.size() > 0 and not only.has(key):

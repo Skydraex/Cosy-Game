@@ -1869,6 +1869,9 @@ func _fishing_hut() -> void:
 	var deck_y := DECK_TOP
 	_mark("pier_end", n.to_global(Vector3(0.3, deck_y + 0.05, -10.2)), atan2(dir.x, dir.y), true)
 	_mark("pier_bench", n.to_global(Vector3(0.7, deck_y + 0.05, -6.0)), atan2(dir.x, dir.y), true)
+	# QA v3: a real bench behind the pier_bench marker (0.42 m back), facing the lake
+	var bpos := n.to_global(Vector3(1.55, deck_y, -6.0))
+	decor("bench", bpos, n.rotation.y - PI * 0.5, false)
 	# villager route (P78): bank -> steps -> landing -> pier. NPCs must walk these in order, never off the deck.
 	# Systems route fix: landing exactly at the foot of the steps (dry bank), start at their top, both on the ramp axis
 	var land_p := n.to_global(foot_l + Vector3(0.5, 0, 0))
