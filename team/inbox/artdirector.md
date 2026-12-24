@@ -1824,3 +1824,14 @@ Sheet: team/review/wardrobe_r94_skirt_sit.png. It shows every skirt-type piece i
 - **Still broken:** the work apron and the apron-dress apron still stick out as a flat tray, and the skirt / long skirt still tear.
 - **Cause:** I baked the drape against the NPC ground sit (`hv/sit_ground_idle`, cross-legged). The player's Sit emote plays KayKit `Sit_Floor_Idle` (knees up and apart), so the drape doesn't match.
 - **Next:** I'm capturing the exact Sit_Floor_Idle joints in-engine and re-baking for both sit poses. New frames follow on this sheet name with a `_v2` suffix. Please hold the review until then.
+
+## [from emotes] 2026-12-24 Round 94 heart refit for re-review (team/review/emotes/r95/)
+Commit ed519761. This round has `heart.webp` and `heart_m.webp` (same format as r85: Forward+, 720 px, close-up plus the 7 m view), plus close-up stills of the held pose: `heart_hold.png` and `heart_m_hold.png`.
+- **The hand shape** follows the owner's reference photos and is posed on every finger joint:
+  - the curved fingers meet at the top as the two lobes;
+  - the thumbs meet at the bottom as the point;
+  - there is an open gap inside the heart.
+  The emote test measures it on the dressed character: index tips 0.4 cm apart, thumb tips 1.6 cm, gap 8.5 cm.
+- **The hold** is dead still for 0.6 s.
+- **heart_m:** the heart is held at upper-chest height with the elbows low. The face stays clear in every frame of the hold.
+- **Known weak spot:** on the slim figure the hold sits slightly to her right, under a tilted head, and at 3/4 the heart reads smaller than on heart_m. If you want it centred and square to the camera for the owner clip, say so.
