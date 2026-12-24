@@ -91,18 +91,18 @@ def make(c):
         return {"hand_r": Hand(W(0.0282 - pinch + dx, fwd, up), D(-0.247, 0.102, 1.000), D(1.084, -0.717, 0.039), world=True),
                 "hand_l": Hand(W(-0.0282 + pinch + dx, fwd, up), D(0.247, 0.102, 1.000), D(-1.084, -0.717, 0.039), world=True),
                 "elbow_r": P(1.0, -0.2, eu), "elbow_l": P(-1.0, -0.2, eu), "fingers_r": HEART_SHAPE, "fingers_l": HEART_SHAPE}
-    # AD r98 polish: the held heart sits at UPPER-chest height (centre ~0.85 of head height, just under the shoulder
-    # line), ~5 cm further out (arms near full reach, chest leaning 4 deg into it), SQUARE to the camera (no roll: hips,
+    # AD r98 polish: the held heart sits at UPPER-chest height (centre ~0.81 of head height, just under the collar, so
+    # the whole face stays clear above it in the close-up; 0.87 put it in front of her mouth), ~5 cm further out (arms near full reach, chest leaning 4 deg into it), SQUARE to the camera (no roll: hips,
     # spine and chest square, both hands mirrored; the heart's plane tipped back only ~5 deg so it also faces the higher
     # gameplay camera). Same approved r96 hand shape (HEART_SHAPE) and nearly the same hand frames, tipped back ~19 deg
     # and re-fitted for the new spot (Blender, slim, fingertips measured exactly as tests/emote_test.gd does): index
-    # tips 0.6 cm, thumb tips 0.6 cm, gap 9.8 cm, roll 0.0, pitch -4.5 deg, centre 0.857 of head height, 0.47 m out.
+    # tips 0.6 cm, thumb tips 0.6 cm, gap 9.8 cm, roll 0.0, pitch -4.5 deg, centre 0.807 of head height, 0.47 m out.
     def heart_front(up, fwd):
         return {"hand_r": Hand(W(0.0248, fwd, up), D(-0.263, -0.228, 0.975), D(1.083, -0.696, -0.181), world=True),
                 "hand_l": Hand(W(-0.0248, fwd, up), D(0.263, -0.228, 0.975), D(-1.083, -0.696, -0.181), world=True),
                 "elbow_r": P(1.0, -0.2, 0.3), "elbow_l": P(-1.0, -0.2, 0.3), "fingers_r": HEART_SHAPE, "fingers_l": HEART_SHAPE}
     SQUARE = {"hips_loc": P(0.0, 0.0, -0.012), "hips": R(), "spine": R(fwd=4), "chest": R(fwd=4)}
-    FACE_UP, FACE_FWD = 0.87, 0.50
+    FACE_UP, FACE_FWD = 0.82, 0.50
     gather = lean(N, hips_loc=P(-0.02, 0.0, -0.045), chest=R(fwd=8), head=R(fwd=10, side=-4),
                   hand_r=Hand(P(0.16, 0.24, 0.96), D(-0.4, 0.3, 0.8), D(0.3, 1, 0)), hand_l=Hand(P(-0.10, 0.24, 0.96), D(0.4, 0.3, 0.8), D(-0.3, 1, 0)),
                   fingers_r="cup", fingers_l="cup")

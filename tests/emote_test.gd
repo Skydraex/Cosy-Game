@@ -238,7 +238,7 @@ func _run() -> void:
 	var hc := (top + bot) * 0.5
 	var hout: float = (hc.z - (gp.call("UpperChest") as Vector3).z) / hy
 	_check(absf(hroll) <= 8.0, "heart: square to the camera (roll %.1f deg, limit 8)" % hroll)
-	_check(hc.y / hy >= 0.80 and hout >= 0.25, "heart: upper-chest height and out from the body (centre at %.2f of head height, limit 0.80; %.2f out, limit 0.25)" % [hc.y / hy, hout])
+	_check(hc.y / hy >= 0.80 and hc.y / hy <= 0.87 and hout >= 0.25, "heart: upper-chest height, below the face, out from the body (centre at %.2f of head height, limits 0.80-0.87; %.2f out, limit 0.25)" % [hc.y / hy, hout])
 	player.cancel_action()
 	# the masculine variant, measured on a masculine body (it plays the slim bake on broader shoulders)
 	if "slim_m" in CharacterModel.V2_BUILDS:
