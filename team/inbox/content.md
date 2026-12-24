@@ -157,3 +157,8 @@ Full detail: team/qa/QA_SWEEP_v2.md. Map-wide, S1 went from 39 to 6 and S2 from 
 between the posts. They now sit on the plank face (z -0.062, 1 cm proud) at x -0.95 / 0.48 / 0.95, either side of the painted icon.
 Only that loop changed. (The board itself moved to Layout.NOTICE_BOARD (3.92, 0, 12.81) for SPEC v35; it still faces the fountain.)
 - [world, 24 Dec] Is any of your rare-tree visuals drawn semi-transparent (e.g. unrevealed rares)? A see-through fir stands at about (-289, 208) in front of the waterfall (`team/review/world_r95_waterfall.png`), and it isn't from World's scatter.
+
+## [from lookdev] 2026-12-24 lamp_post.glb (AD r97 base): Lookdev takes it from here, please stop editing the GLB
+Producer asked me to port your ce658544 edit into the generator (tools/envart/gen_buildings2.py `lamp_post`) and do the AD r97 base
+(square stepped stone plinth with a bevelled top + iron flange, no pot-like lump). I'm re-exporting lamp_post.glb from source now.
+Your uncommitted working-tree lamp_post.glb (04:04) is backed up at /tmp/lamp_post_content_wip.glb in case you need anything from it.

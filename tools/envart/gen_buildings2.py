@@ -137,12 +137,20 @@ def well():
 
 
 def lamp_post():
+    """Road-mouth lamp post. Content ce658544 removed the 1 m tan plinth disc and the foot flower blobs; AD r97: the post stands
+    on a square stepped stone plinth with a bevelled top and an iron flange collar (no rounded pot-like lump)."""
     a = Asset("lamp_post", 203)
     a.ao_height = 0.3
-    a.add(boulder(0.35, scale=(1.2, 1.2, 0.6), seed=6, sub=2), "stone")
-    pts = [(0, 0, 0.1), (0, 0, 1.5), (0.02, 0, 2.6), (0, 0, 3.2)]
+    # square stepped plinth: a wide low step sunk 5 cm, a narrower bevelled block, an iron flange the post bolts into
+    a.add(rbox(0.56, 0.56, 0.16, bev=0.03, loc=(0, 0, 0.03)), "stone")
+    a.add(rbox(0.42, 0.42, 0.26, bev=0.05, loc=(0, 0, 0.24)), "stone")
+    a.add(cyl(0.17, 0.2, 0.06, 16, loc=(0, 0, 0.4)), "iron_black", sharp=None)
+    for k in range(4):
+        ang = math.pi / 4 + k * math.pi / 2
+        a.add(sphere(0.022, 6, 4, loc=(math.cos(ang) * 0.15, math.sin(ang) * 0.15, 0.44)), "iron_black", sharp=None)
+    pts = [(0, 0, 0.4), (0, 0, 1.5), (0.02, 0, 2.6), (0, 0, 3.2)]
     a.add(tube(pts, [0.11, 0.08, 0.07, 0.07], sides=10), "iron_black", sharp=None)
-    a.add(torus(0.12, 0.04, 14, 6, loc=(0, 0, 0.5)), "iron_black", sharp=None)
+    a.add(torus(0.12, 0.04, 14, 6, loc=(0, 0, 0.62)), "iron_black", sharp=None)
     # curly crook arm
     arm = [(0, 0, 3.15), (0.25, 0, 3.45), (0.65, 0, 3.5), (0.95, 0, 3.35)]
     a.add(tube(arm, 0.045, sides=8), "iron_black", sharp=None)
@@ -151,11 +159,6 @@ def lamp_post():
     a.add(sphere(0.09, 10, 6, loc=(0, 0, 3.25)), "brass", sharp=None)
     a.add(tube([(0.95, 0, 3.35), (0.95, 0, 3.05)], 0.015, sides=4), "iron_black", sharp=None)
     lantern(a, Matrix.Translation(Vector((0.95, 0, 2.45))), 0.62, obj="Lantern")
-    # a little flower cluster at the base
-    for i, pm in enumerate(("petal_yellow", "petal_white", "petal_pink")):
-        ang = i * 2.1
-        a.add(blob(0.13, loc=(math.cos(ang) * 0.45, math.sin(ang) * 0.45, 0.12), sub=1, amp=0.2, seed=i), "leaf_bush", sharp=None)
-        a.add(blob(0.07, loc=(math.cos(ang) * 0.45, math.sin(ang) * 0.45, 0.25), sub=1, amp=0.2, seed=i), pm, sharp=None)
     a.export("buildings")
 
 
@@ -353,6 +356,51 @@ def bridge():
 
 
 # ======================================================================================= fishing hut + pier
+def hut_window(a, side, w, d, u, z, r):
+    """Round porthole window standing proud of the vertical boards: dark reveal, glowing glass set in, a thick frame
+    ring, cross muntins and a little sill."""
+    M = wall_mat(side, w, d, u, 0.0, z) @ Matrix.Translation(Vector((0, 0.07, 0)))
+    put(a, cyl(r + 0.05, r + 0.05, 0.12, 24, rot=(-90, 0, 0), loc=(0, 0.0, 0)), "wood_dark", M.copy())       # reveal
+    put(a, cyl(r - 0.02, r - 0.02, 0.03, 24, rot=(-90, 0, 0), loc=(0, 0.06, 0)), "window_glow", M.copy())    # glass
+    put(a, torus(r, 0.075, 28, 8, rot=(90, 0, 0), loc=(0, 0.1, 0)), "wood", M.copy(), sharp=None)          # frame
+    put(a, rbox(r * 2 - 0.04, 0.05, 0.05, bev=0.015, loc=(0, 0.09, 0)), "wood", M.copy())
+    put(a, rbox(0.05, 0.05, r * 2 - 0.04, bev=0.015, loc=(0, 0.09, 0)), "wood", M.copy())
+    put(a, rbox(r * 1.5, 0.18, 0.07, bev=0.025, loc=(0, 0.08, -r - 0.06)), "wood_dark", M.copy())            # sill
+
+
+def fishing_net(a, M, W, H, seed=5):
+    """Drying net hung from a pole on two pegs: a sagging diamond mesh of thin rope with cork floats along the top."""
+    rnd = random.Random(seed)
+    for sx in (-1, 1):
+        put(a, cyl(0.035, 0.035, 0.2, 6, rot=(-90, 0, 0), loc=(sx * W / 2, 0.1, 0)), "wood_dark", M.copy())
+    put(a, cyl(0.03, 0.03, W + 0.3, 8, rot=(0, 90, 0), loc=(0, 0.19, 0)), "wood", M.copy())
+    nx, nz = 9, 8
+    def pt(i, k):
+        x = -W / 2 + W * i / nx
+        t = k / nz
+        sag = 0.12 * math.sin(math.pi * i / nx) * t
+        y = 0.17 - 0.06 * t + 0.03 * math.sin(i * 1.7 + k)
+        return (x * (1 - 0.12 * t), y, -H * t - sag)
+    for i in range(nx + 1):
+        put(a, tube([pt(i, k) for k in range(nz + 1)], 0.008, sides=4), "rope", M.copy(), sharp=None)
+    for k in range(1, nz + 1):
+        put(a, tube([pt(i, k) for i in range(nx + 1)], 0.008, sides=4), "rope", M.copy(), sharp=None)
+    for i in range(1, nx, 2):
+        x, y, z = pt(i, 0)
+        put(a, sphere(0.045, 8, 5, loc=(x, y + 0.01, z - 0.05), scale=(1, 1, 1.4)), "cloth_red" if i % 4 == 1 else "paint_white", M.copy(), sharp=None)
+
+
+def em_fish_sign(a, M):
+    """Fish emblem that reads at 10 m: a pale fish (body, forked tail, eye) on both faces of the dark board.
+    (hanging_sign's board is thin in X: its faces look along +-X.)"""
+    for sx in (1, -1):
+        x = 0.05 * sx
+        put(a, blob(0.15, loc=(x, -0.06, 0.0), scale=(0.2, 1.5, 0.75), sub=2, amp=0.03), "paint_white", M.copy(), sharp=None)
+        tail = prism([(0.0, 0.0), (0.16, 0.13), (0.12, 0.0), (0.16, -0.13)], 0.03, axis="x")
+        put(a, tail, "paint_white", M @ Matrix.Translation(Vector((x, 0.14, 0.0))))
+        put(a, sphere(0.024, 8, 5, loc=(x + 0.03 * sx, -0.2, 0.03)), "iron_black", M.copy(), sharp=None)
+
+
 def fishing_hut():
     """Weathered fisher's hut on stilts; pier runs out the front (+Y / Godot -Z) 9 m over the water.
     Hut floor at +0.5; pier posts reach down to -2.5 so it sits over the lake (water at -1.2)."""
@@ -378,8 +426,9 @@ def fishing_hut():
                 "wood_grey" if i % 3 else "wood", wall_mat(side, w, d, u, 0, z0))
     shell(a, w, d, z1, 2.4, "wood_grey", "roof_moss", seed=11, overhang=0.6, timbers=False)
     door(a, "front", w, d, 0.6, dw=1.4, dh=2.7, mat="door_teal", frame="wood_dark", z=zf + 0.1, step=False, lamp=False, seed=11)
-    window_round(a, "front", w, d, -1.3, zf + 1.9, 0.42, flowers=False)
-    window_round(a, "right", w, d, 0, zf + 1.9, 0.42, flowers=False)
+    # AD r93/r97: proper round windows (deep frame, glass, cross muntins, sill), clear of the net
+    hut_window(a, "front", w, d, -1.3, zf + 1.9, 0.42)
+    hut_window(a, "right", w, d, 0.7, zf + 1.9, 0.42)
     chimney(a, -1.4, -1.0, z1 - 0.5, z1 + 3.0, mat="stone", lean=0.03, w=0.6, seed=11)
     # pier
     py0, py1 = d / 2 + 0.3, d / 2 + 9.0
@@ -394,7 +443,8 @@ def fishing_hut():
             a.add(cyl(0.15, 0.17, 3.6, 10, loc=(sx * 1.3, y, -2.5)), "wood_grey")
             a.add(torus(0.17, 0.04, 12, 5, loc=(sx * 1.3, y, zf - 0.6)), "rope", sharp=None)
     # props: nets, crate of fish, rope coil, buoy, lantern pole at the end
-    a.add(blob(0.5, loc=(w / 2 + 0.1, 0.5, zf + 1.6), scale=(0.15, 1.5, 1.2), sub=2, amp=0.2, seed=3), "rope", sharp=None)
+    # a real drying net on the right wall (behind the window): pole on two pegs, sagging mesh, cork floats
+    fishing_net(a, wall_mat("right", w, d, -1.05, 0.0, zf + 2.55), 1.5, 1.5)
     crate(a, Matrix.Translation(Vector((-0.6, py0 + 1.2, zf + 0.06))), 0.6)
     produce_pile(a, Matrix.Translation(Vector((-0.6, py0 + 1.2, zf + 0.5))), "cloth_blue", n=4, r=0.09, spread=0.15, seed=2)
     a.add(torus(0.28, 0.07, 18, 6, loc=(0.6, py0 + 3.0, zf + 0.12)), "rope", sharp=None)
@@ -404,7 +454,7 @@ def fishing_hut():
     a.add(tube([(-1.1, py1 - 0.4, zf), (-1.1, py1 - 0.4, zf + 2.4), (-0.7, py1 - 0.4, zf + 2.6)], 0.07, sides=6), "timber", sharp=None)
     lantern(a, Matrix.Translation(Vector((-0.7, py1 - 0.4, zf + 1.95))), 0.45)
     barrel(a, Matrix.Translation(Vector((1.2, py0 + 0.6, zf + 0.06))), 0.8, mat="wood_grey")
-    hanging_sign(a, "front", w, d, -1.6, zf + 2.9, em_fish)
+    hanging_sign(a, "front", w, d, -1.6, zf + 2.9, em_fish_sign, board="wood_dark")
     a.export("buildings")
 
 
