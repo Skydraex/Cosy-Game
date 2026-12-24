@@ -1,0 +1,8 @@
+{
+ "tile_m": 2.0,
+ "size": 1024,
+ "group": "plaster",
+ "tint_ready": true,
+ "notes": "soft lime wash + sand grain for timber-frame panels (lookdev, AD r100)",
+ "source": "procedural (tools/envart/gen_plaster.py), Hearthvale original"
+}

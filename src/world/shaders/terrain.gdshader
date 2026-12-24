@@ -98,7 +98,25 @@ void fragment() {
 
 	// dirt paths with soft, grass-broken edges
 	float edge_n = hv_vnoise(p * 1.7) * 0.6 + n1 * 0.4;
-	float path = smoothstep(0.38, 0.62, masks.r + (edge_n - 0.5) * 0.55);
+	// Lookdev v35 gate (AD r92 "bare orange dirt disc"): each dirt road used to start ~5 m out from the plaza edge as a round
+	// dirt cap in the grass. A cobbled tongue now carries the paving out along each road mouth and over that cap, so the
+	// road runs dirt -> cobbles -> square with a soft, broken edge (grass on either side). Mouths = TerrainGen.PATHS[*][0].
+	// AD r96/r100: the dirt's soft edge beside the tongue read as an orange smear on the cobbles: alongside the tongue the
+	// dirt is cleared (grass), so dirt only meets the cobbles across the road, at the tongue's outer end.
+	float mouth_w = 0.0;
+	float mouth_clear = 0.0;
+	for (int i = 0; i < 5; i++) {
+		vec2 m = ROAD_MOUTHS[i];
+		vec2 dir = normalize(m);
+		vec2 a = dir * (plaza_radius - 2.0);
+		vec2 b = m + dir * 2.6;
+		vec2 pa = p - a; vec2 ba = b - a;
+		float t = dot(pa, ba) / dot(ba, ba);
+		float d = length(pa - ba * clamp(t, 0.0, 1.0));
+		mouth_w = max(mouth_w, 1.0 - smoothstep(2.0, 2.9, d + (n1 - 0.5) * 1.4 + (edge_n - 0.5) * 0.6));
+		mouth_clear = max(mouth_clear, (1.0 - smoothstep(3.2, 4.6, d)) * (1.0 - smoothstep(0.85, 1.0, t)));
+	}
+	float path = smoothstep(0.38, 0.62, masks.r + (edge_n - 0.5) * 0.55) * (1.0 - mouth_clear);
 	vec3 dirt = use_textures ? tex2(path_tex, p / 2.0, nbig) : mix(vec3(0.62, 0.47, 0.31), vec3(0.52, 0.39, 0.26), hv_vnoise(p * 1.1));
 	col = mix(col, dirt, path);
 	if (use_textures) nmap = mix(nmap, texture(path_nrm, p / 2.0).rgb, path);
@@ -106,18 +124,7 @@ void fragment() {
 	// village plaza: flagstone heart, cobbles with concentric bands and radial spokes, worn centre
 	float pr = length(p);
 	float plaza = 1.0 - smoothstep(plaza_radius - 1.2, plaza_radius + 1.2, pr + (n1 - 0.5) * 4.0);
-	// Lookdev v35 gate (AD r92 "bare orange dirt disc"): each dirt road used to start ~5 m out from the plaza edge as a round
-	// dirt cap in the grass. A cobbled tongue now carries the paving out along each road mouth and over that cap, so the
-	// road runs dirt -> cobbles -> square with a soft, broken edge (grass on either side). Mouths = TerrainGen.PATHS[*][0].
-	for (int i = 0; i < 5; i++) {
-		vec2 m = ROAD_MOUTHS[i];
-		vec2 dir = normalize(m);
-		vec2 a = dir * (plaza_radius - 2.0);
-		vec2 b = m + dir * 1.6;
-		vec2 pa = p - a; vec2 ba = b - a;
-		float d = length(pa - ba * clamp(dot(pa, ba) / dot(ba, ba), 0.0, 1.0));
-		plaza = max(plaza, 1.0 - smoothstep(2.0, 2.9, d + (n1 - 0.5) * 1.4 + (edge_n - 0.5) * 0.6));
-	}
+	plaza = max(plaza, mouth_w);
 	if (plaza > 0.001) {
 		vec3 cob;
 		if (use_textures) {

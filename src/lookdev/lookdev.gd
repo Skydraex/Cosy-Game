@@ -43,13 +43,13 @@ const TEX_ROOT := "res://assets/textures/"
 const MAT_TEXTURES := [
 	# merged building groups (tools/envart/envlib.py merge_parts): colour lives in the vertex colour, the texture is
 	# normalised to a neutral mean (GROUP_NORM) so it only adds detail
-	["m_plaster", ["plaster_clean"], true],
+	["m_plaster", ["plaster_wash", "plaster_clean"], true],     # AD r100: soft lime wash + grain, not flat white
 	["m_roof", ["roof_shingle_clay"], true],
 	["m_thatch", ["thatch"], true],
 	["m_wood", ["wood_planks_tint"], true],
 	["m_stone", ["fieldstone"], 0.0],
 	["m_palette", [], false],
-	["plaster", ["plaster_clean", "plaster"], true],
+	["plaster", ["plaster_wash", "plaster_clean", "plaster"], true],
 	["roof_slate", ["roof_shingle_slate", "roof_slate"], true],
 	["roof_moss", ["roof_mossy", "roof_shingle_wood", "roof_shingle_clay"], false],
 	["roof_terracotta", ["roof_terracotta", "roof_shingle_clay"], false],
@@ -74,6 +74,7 @@ const MAT_TEXTURES := [
 	["bark_elder", ["bark_elder", "bark_oak"], false],
 	["bark_star", ["bark_starwood", "bark_birch"], true],
 	["bark_dark", ["bark_cherry", "bark_oak"], false],   # blossom boughs (AD r90: soft bark, no ink lines)
+	["bark_pine", ["bark_pine", "bark_oak"], false],   # firs (AD: north-cliff pine bark without ink lines)
 	["bark", ["bark_oak"], false],
 	["brick", ["brick"], false],
 	["chimney_pot", ["terracotta", "brick"], true],

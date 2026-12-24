@@ -1283,7 +1283,7 @@ static func _on_road_mouth(q: Vector2) -> bool:
 		var m: Vector2 = TerrainGen.PATHS[key][0]
 		var dir := m.normalized()
 		var a := dir * 17.0
-		var b := m + dir * 1.6
+		var b := m + dir * 2.6
 		var t := clampf((q - a).dot(b - a) / (b - a).length_squared(), 0.0, 1.0)
 		if q.distance_to(a + (b - a) * t) < 2.7:
 			return true
