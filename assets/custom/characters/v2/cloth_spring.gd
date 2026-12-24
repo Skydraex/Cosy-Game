@@ -257,19 +257,44 @@ static func _cross(sk: Skeleton3D) -> float:
 	return x * x * (3.0 - 2.0 * x)
 
 
+var side_weight := 0.0
+var _model: Node = null
+
+
+## The CharacterModel this skeleton belongs to (for its current action).
+func _find_model() -> Node:
+	if _model != null and is_instance_valid(_model): return _model
+	var n: Node = get_parent()
+	while n != null and not n.has_method("current_action"): n = n.get_parent()
+	_model = n
+	return n
+
+
+## AD r97: skirt outfits sit side-saddle (hv/sit_side_*): the "sit_side" drape follows that action - full in the idle,
+## following the thighs while sitting down / standing up. NPCs' cross-legged ground sit uses "sit_cross" (both thighs
+## raised, knees low). The knees-up floor sit is for trousers only and has no drape.
 func _update_sit(sk: Skeleton3D) -> void:
 	if sit_meshes.is_empty(): return
-	var up := minf(_thigh_raise(sk, "Left"), _thigh_raise(sk, "Right"))
-	var x := clampf((up - deg_to_rad(30.0)) / deg_to_rad(22.0), 0.0, 1.0)
-	var target := x * x * (3.0 - 2.0 * x)
+	var m := _find_model()
+	var act := String(m.call("current_action")) if m != null else ""
+	var side_t := 0.0
+	if act.contains("sit_side_idle"):
+		side_t = 1.0
+	elif act.contains("sit_side"):
+		var up := maxf(_thigh_raise(sk, "Left"), _thigh_raise(sk, "Right"))
+		var y := clampf((up - deg_to_rad(25.0)) / deg_to_rad(35.0), 0.0, 1.0)
+		side_t = y * y * (3.0 - 2.0 * y)
+	var both := minf(_thigh_raise(sk, "Left"), _thigh_raise(sk, "Right"))
+	var x := clampf((both - deg_to_rad(30.0)) / deg_to_rad(22.0), 0.0, 1.0)
+	var cross_t := 0.0 if side_t > 0.0 else x * x * (3.0 - 2.0 * x) * _cross(sk)
 	var a := clampf(get_process_delta_time() * 8.0, 0.0, 1.0)
-	sit_weight = lerpf(sit_weight, target, a)
-	cross_weight = lerpf(cross_weight, _cross(sk), a)
+	side_weight = lerpf(side_weight, side_t, a)
+	cross_weight = lerpf(cross_weight, cross_t, a)
+	sit_weight = maxf(side_weight, cross_weight)
 	for mi in sit_meshes:
 		if not is_instance_valid(mi): continue
-		var m := mi as MeshInstance3D
-		var i1 := m.find_blend_shape_by_name("sit")
-		var i2 := m.find_blend_shape_by_name("sit_cross")
-		var c := cross_weight if i2 >= 0 else 0.0
-		if i1 >= 0: m.set_blend_shape_value(i1, sit_weight * (1.0 - c))
-		if i2 >= 0: m.set_blend_shape_value(i2, sit_weight * c)
+		var mm := mi as MeshInstance3D
+		var i1 := mm.find_blend_shape_by_name("sit_side")
+		var i2 := mm.find_blend_shape_by_name("sit_cross")
+		if i1 >= 0: mm.set_blend_shape_value(i1, side_weight)
+		if i2 >= 0: mm.set_blend_shape_value(i2, cross_weight)

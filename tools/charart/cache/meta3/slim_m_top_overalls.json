@@ -64,6 +64,6 @@
   "secondary"
  ],
  "hides": [],
- "masc_of": "slim",
- "drapes": false
+ "drapes": false,
+ "masc_of": "slim"
 }

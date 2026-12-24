@@ -292,7 +292,7 @@ static func update_cloth_spring(skeleton: Skeleton3D, part_nodes: Dictionary, en
 	var sits: Array = []
 	for cat in part_nodes:
 		for n in part_nodes[cat]:
-			if n is MeshInstance3D and (n as MeshInstance3D).visible and (n as MeshInstance3D).find_blend_shape_by_name("sit") >= 0:
+			if n is MeshInstance3D and (n as MeshInstance3D).visible and ((n as MeshInstance3D).find_blend_shape_by_name("sit_side") >= 0 or (n as MeshInstance3D).find_blend_shape_by_name("sit_cross") >= 0):
 				sits.append(n)
 	for cat in part_nodes:
 		for n in part_nodes[cat]:

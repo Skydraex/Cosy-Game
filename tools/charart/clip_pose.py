@@ -19,8 +19,9 @@ def joints(arm, path, frame=0, use_rest=False, xyzw=False):
         if not use_rest and bn in anim:
             if "rot" in anim[bn]:
                 rot = Q(anim[bn]["rot"][frame])
-            if "pos" in anim[bn]:
-                pos = Vector(anim[bn]["pos"][frame])
+            for kp in ("pos", "loc"):
+                if kp in anim[bn]:
+                    pos = Vector(anim[bn][kp][frame])
         L = Matrix.Translation(pos) @ rot.to_matrix().to_4x4()
         G[bn] = (glob(par.name) @ L) if (par is not None and par.name in rest) else L
         return G[bn]

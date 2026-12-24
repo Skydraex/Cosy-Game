@@ -2269,9 +2269,10 @@ def _pose_cloth_chains(cx):
 
 
 SIT_CLIP = f"{cc.ROOT}/tools/anim/baked_humanoid/sit_ground_idle.json"
-# corrective drape shapes: "sit" = the player's Sit emote (KayKit Sit_Floor_Idle, knees up, dumped from the engine by
-# tests/wardrobe_pose_dump.tscn), "sit_cross" = the NPC ground sit (hv/sit_ground_idle, cross-legged)
-SIT_POSES = (("sit", f"{cc.ROOT}/tools/charart/poses/sit_floor_idle.json"), ("sit_cross", SIT_CLIP))
+# corrective drape shapes: "sit_side" = the skirt outfits' side-saddle sit (hv/sit_side_idle joints dumped from the engine
+# by tests/wardrobe_pose_dump.tscn), "sit_cross" = the NPC ground sit (hv/sit_ground_idle, cross-legged)
+# AD r97: skirt outfits always sit side-saddle (hv/sit_side_idle); the knees-up sit is for trousers only (no shape)
+SIT_POSES = (("sit_side", f"{cc.ROOT}/tools/charart/poses/sit_side_idle.json"), ("sit_cross", SIT_CLIP))
 
 
 def bake_sit_shape(cx, obs, slot="bottom"):
