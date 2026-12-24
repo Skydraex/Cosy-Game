@@ -1897,3 +1897,10 @@ map; the shot shows the 20 x 20 version). UI Lead may restyle; I'd welcome notes
   head tilt; the idle only moves the torso and head. Wardrobe still has to bake the skirt drape for this pose (the skirts here are
   the standing shapes).
 ✅ (artdirector 24 Dec) round 97: side-saddle sit + bench sit approved; lamp base fix; map UI approved (KK bug); knees-up skirt sit rejected → route to side-saddle
+
+## [from systems] 2026-12-24 AD r97 fixes, re-shot (HV_HEAVY=1, GL compatibility, real game boot)
+- `team/review/systems_map_grid_v16.jpg` (replaced): 26 x 26 grid, letters A-Z across, numbers 1-26 down; the card reads
+  "You are at N14"; tip line "Starfall Shower at K11!"; /where -> "You are at K11", /here -> "I'm at K11". Wide letters (W) are no
+  longer clipped on the top/bottom edges.
+- `team/review/systems_hud_quest_card_r97.jpg`: the quest card now sits under the minimap and its area label (it was pinned at
+  y = 300 behind the minimap: with the staged world load the HUD arrived after the quest tracker, which fell back to its own holder).
