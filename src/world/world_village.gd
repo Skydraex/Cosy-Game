@@ -94,13 +94,7 @@ func build(scenery: WorldScenery, parent: Node3D) -> void:
 	_carpenter_yard()
 	_picnic_and_playground()
 	_street_steps()
-	_lane_banks()
-	_village_gate()
-	_fishing_hut()
-	_forest_cabin()
-	_waystones()
-	_hollow_oak()
-	_starfall_ruin()
+	# the square's own finishing (before the outlying landmarks, so a missing far-away asset can never strip the square)
 	_chat_spots()
 	_plaza_pockets()
 	_shop_fronts()
@@ -108,6 +102,13 @@ func build(scenery: WorldScenery, parent: Node3D) -> void:
 	_life = VillageLife.new()
 	root.add_child(_life)
 	_life.setup(_blooms, [_polar(40.0, 18.5), _polar(125.0, 18.0), _polar(205.0, 18.5), _polar(300.0, 18.5), HEARTH_POS + Vector3(0, 0, 3.6)], Layout.SEED + 35)
+	_lane_banks()
+	_village_gate()
+	_fishing_hut()
+	_forest_cabin()
+	_waystones()
+	_hollow_oak()
+	_starfall_ruin()
 
 # ------------------------------------------------------------------------------------------ helpers
 func _mark(n: String, p: Vector3, yaw := 0.0, keep_y := false) -> void:
@@ -704,7 +705,7 @@ func _well() -> void:
 		sc._lamps.append(l)
 		sc.light_pool(lp, 3.0)
 	_take(lp, 0.7)
-	for q in [[c - to_c * 2.1 + side * 1.2, "flowers_blue", 1.0], [c - to_c * 2.0 - side * 1.3, "flowers_white", 1.0]]:
+	for q in [[c - to_c * 2.35 + side * 1.25, "flowers_blue", 1.0], [c - to_c * 2.25 - side * 1.4, "flowers_white", 1.0]]:
 		var qp: Vector3 = q[0]
 		qp.y = gen.height_at(qp.x, qp.z) - 0.02
 		decor(q[1], qp, _rng.randf() * TAU, false, _square(), q[2])
@@ -1016,7 +1017,7 @@ func _plaza_pockets() -> void:
 		var p := _polar(deg, r)
 		var kind: String = kinds[_rng.randi() % kinds.size()]
 		var bush := kind.begins_with("bush")
-		if not _free(p, 1.0 if bush else 0.6):
+		if not _free(p, 1.0 if bush else 0.8):
 			continue
 		if gen.path_dist_at(p.x, p.z) < 2.6 or sc.spawns.is_occupied(p.x, p.z, 0.8):
 			continue
@@ -1037,7 +1038,7 @@ func _plaza_pockets() -> void:
 			if not bush:
 				for k in _rng.randi_range(1, 2):
 					var q := p + Vector3(_rng.randf_range(-0.9, 0.9), 0, _rng.randf_range(-0.9, 0.9))
-					if _free(q, 0.3) and gen.path_dist_at(q.x, q.z) > 2.4:
+					if _free(q, 0.55) and gen.path_dist_at(q.x, q.z) > 2.4:
 						decor(kind, q, _rng.randf() * TAU, false, null, _rng.randf_range(0.7, 1.1))
 
 ## The fountain's stone dais: two 0.18 m steps of flagstone with a dressed stone kerb (the plaza's level change).
@@ -1135,7 +1136,7 @@ func _welcome_board(p: Vector3) -> void:
 ## [role, item list: [model, along-front offset (m, + = right looking out of the door), out from the facade (m), scale]]
 const SHOP_FRONTS := {
 	"bakery": [["cart", 3.55, 1.2, 0.9], ["basket_apples", -2.4, 0.7, 1.0], ["bush_flowering", -3.5, 0.8, 0.6]],
-	"home_2": [["planter", -2.95, 0.7, 1.0], ["bush_hydrangea", -4.2, 0.8, 0.65], ["flowers_tulips", 2.6, 0.6, 1.1], ["bush_flowering", 3.6, 0.8, 0.6]],
+	"home_2": [["flowers_tulips", 2.6, 0.95, 1.1], ["bush_flowering", 3.6, 0.8, 0.6]],      # (west side kept open: villagers walk along that facade)
 	"library": [],       # (its front is flanked by the Great Hearth ring and the Help Board: no room for a display)
 	"market": [["crate_produce", 2.8, 1.45, 1.0], ["sack_pile", 3.8, 1.45, 0.9], ["barrel", -2.8, 1.45, 1.0], ["bush_hydrangea", -3.8, 1.45, 0.6]],
 	"home_1": [["planter", 3.0, 0.7, 1.0], ["bush_flowering", -2.9, 0.8, 0.65]],
@@ -1429,7 +1430,7 @@ func _herb_garden() -> void:
 	var side := Vector3(to_c.z, 0, -to_c.x)
 	var c := Vector3(-6.5, 0, 20.0)
 	# AD r92: Lookdev's planted raised beds (leafy, full of blooms) instead of bare wooden boxes with stick flowers
-	for k in 3:
+	for k in 2:            # (two beds: the third closed the walk between the florist's corner and the street, Systems routes)
 		var bp := c + side * (k - 1) * 2.2
 		bp.y = gen.height_at(bp.x, bp.z)
 		var yaw := atan2(to_c.x, to_c.z) + PI * 0.5        # the bed's long side runs toward the road

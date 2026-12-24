@@ -26,6 +26,7 @@ const ALLOW := [
 	["string_lights", "lamp_globe"],     # the bulb string's end loops hang on the lamp heads by design
 	["plaza_kerb", "plaza_kerb_arc"],    # kerb segments butt together
 	["Dais", "fountain_grand"],          # the basin is bedded 7 cm into the dais top
+	["blossom_tree", "TreePit"],         # the stone pit is set round the trunk's root flare by design
 ]
 ## Round pieces (footprint tested as a circle, not their square box): basins, braziers, wells, planters, lamps, foliage.
 const ROUND := ["hearth_shrine", "well", "fountain_grand", "fountain", "urn_planter", "lamp_globe", "topiary_ball", "topiary_cone",
@@ -300,6 +301,8 @@ func _check_overlaps(units: Array) -> void:
 			if a.bare and b.bare: continue          # code-built composites (steps + treads, walls + caps) are made of touching parts
 			if not (a.box as AABB).grow(0.01).intersects(b.box): continue
 			if _allowed(a.kind, b.kind): continue
+			# overhead strings and bunting hang above head height between their own poles: only tall things can touch them
+			if (a.overhead and (b.box as AABB).end.y - float(b.ground) < 2.2) or (b.overhead and (a.box as AABB).end.y - float(a.ground) < 2.2): continue
 			var worst := 0.0
 			if a.round or b.round:
 				worst = _round_pen(a, b)
