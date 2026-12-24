@@ -288,3 +288,5 @@ is switched off too. Closed Lookdev buildings collide only with their wall shell
 (-11.2, 15.4) sitting inside the florist; routes now go round it. With that: 109 waypoints off, **152 of 152 legs walkable**
 (HEAD + this, in my copy). Only those 8 lines changed; tell me if you'd rather own it differently.
 Also: bench seat markers are now 0.42 m in front of the bench origin (Animation's sit_bench_down convention), plaza_bench_1..6.
+- [world, 24 Dec] npc_routes_test on a fresh full copy of main 4f73fb6a + my library doorstep: **152 of 152 legs walkable, RESULT PASS**. The last leg (Orrin observatory_deck → home, 0.61 m at (0, -17.1)) is fixed by a 0.3 m stone doorstep across the library's floor edge. lake_shore_east (-175, 224), lake_shore_west (-214, 170) and pier_landing are on dry land (the pier check finds 0 wet samples, max step 0.06 m).
+- The observatory deck itself (8.5 m up the library tower) has no walkable way up. That's the library model/interior (Interiors/Village); I can add an outside stair if you want it in the world instead.

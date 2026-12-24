@@ -25,6 +25,7 @@ func build(scenery: WorldScenery) -> void:
 	_shrine()
 	_stables_pad()
 	_home_garden_gate()
+	_door_step("library", 0.3)
 
 # ------------------------------------------------------------------ helpers
 func _y(x: float, z: float) -> float:
@@ -262,3 +263,18 @@ func _home_garden_gate() -> void:
 	_put("flowers_pink", c, yaw, 3.0, -1.0, 0.0, false)
 	v._mark("home_garden_gate", Vector3(c.x, _y(c.x, c.y), c.y), yaw, true)
 	built.append("home_garden_gate")
+
+## npc_routes_test (v35 gate): the library threshold is a 0.61 m drop onto the plaza (one riser over the 0.6 m rule).
+## A half-height stone doorstep (collider + slab) right in front of the door splits it into two easy steps.
+func _door_step(role: String, h: float) -> void:
+	var b: Dictionary = v._b(role)
+	if b.is_empty():
+		return
+	var f: Vector3 = (b.facing as Vector3).normalized()
+	var front: Vector3 = b.get("door", (b.pos as Vector3) + f * (float(b.depth) * 0.5))
+	var c := front - f * 0.45          # the raised floor ends ~0.6 m inside the door point: the 1.4 m step bridges that edge
+	var g := _y(c.x, c.z)
+	var root := Node3D.new()
+	root.name = "DoorStep_" + role
+	sc.add_child(root)
+	_stone_box(root, Vector3(2.4, h, 1.4), Vector3(c.x, g + h * 0.5, c.z), atan2(f.x, f.z), 0.1)
