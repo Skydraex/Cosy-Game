@@ -82,15 +82,24 @@ func _band(key: String) -> void:
 		var n: Vector2 = pn[1]                          # unit normal toward the valley (village side)
 		var crest := WorldLandforms._crest(s, total, hgt)
 		if crest >= 4.5:
-			var L: Array = WorldLandforms.face_layout(crest, s)
-			var yaw := atan2(-n.x, -n.y) + deg_to_rad(rng.randf_range(-4.0, 4.0))
+			# AD r95: same broken top and forward/back face line as the terrain (WorldLandforms.jag / face_off)
+			var top := crest - WorldLandforms.jag(key, s, crest)
+			var we := w + WorldLandforms.face_off(key, s)
+			var L: Array = WorldLandforms.face_layout(crest, s, top)
+			var yaw := atan2(-n.x, -n.y) + deg_to_rad(rng.randf_range(-6.0, 6.0))
 			var depth := rng.randf_range(-0.35, 0.35)
+			var ledge_top := float(L[3]) - WorldLandforms.LEDGE_DROP
 			if float(L[3]) > 0.0:
-				# lower tier: foot -> just under the ledge; upper tier: ledge -> just under the crest
-				_column(p + n * (w + float(L[2]) - 2.5 + PROUD + depth), 0.0, float(L[3]) - 0.6, yaw, true)
-				_column(p + n * (w + float(L[0]) - 2.5 + PROUD + depth * 0.5), float(L[3]) - 0.6, crest, yaw + deg_to_rad(rng.randf_range(-3.0, 3.0)), false)
+				_column(p + n * (we + float(L[2]) - 2.5 + PROUD + depth), 0.0, ledge_top, yaw, true)
+				if top - float(L[3]) > 1.5:
+					_column(p + n * (we + float(L[0]) - 2.5 + PROUD + depth * 0.5), float(L[3]) - 0.4, top, yaw + deg_to_rad(rng.randf_range(-4.0, 4.0)), false)
+				# shrubs and flowers on the sloped grassy ledge
+				if rng.randf() < 0.6:
+					var lp := p + n * (we + (float(L[0]) + float(L[1])) * 0.5 + PROUD)
+					var items := ["bush_round", "bush_small", "flowers_wild", "bush_flowering"]
+					sc.village.decor(items[rng.randi() % items.size()], Vector3(lp.x, sc.gen.height_at(lp.x, lp.y), lp.y), rng.randf() * TAU, false, null, rng.randf_range(0.9, 1.4))
 			else:
-				_column(p + n * (w + float(L[2]) - 2.5 + PROUD + depth), 0.0, crest, yaw, true)
+				_column(p + n * (we + float(L[2]) - 2.5 + PROUD + depth), 0.0, top, yaw, true)
 		s += STEP
 
 ## Point and valley-side unit normal at arc length s along the band polyline.
@@ -118,7 +127,7 @@ func _column(at: Vector2, from_h: float, to_h: float, yaw: float, with_foot: boo
 	var fp := at + out * (2.8 + 0.3)
 	var ground := sc.gen.height_at(fp.x, fp.y)
 	var base := ground - BURY if from_h <= 0.0 else from_h - 0.8
-	var top := to_h - rng.randf_range(0.4, 1.4)
+	var top := to_h - rng.randf_range(0.3, 1.0)
 	if top - base < 3.0:
 		return
 	var basis := Basis(Vector3.UP, yaw)
@@ -141,6 +150,8 @@ func _column(at: Vector2, from_h: float, to_h: float, yaw: float, with_foot: boo
 		# AD r93: kit scree and kit boulders at the foot (not the white code boulders)
 		var sp := fp + out * rng.randf_range(0.8, 2.2) + Vector2(out.y, -out.x) * rng.randf_range(-2.0, 2.0)
 		_put("cliff_scree", Transform3D(Basis(Vector3.UP, yaw + rng.randf_range(-0.4, 0.4)), Vector3(sp.x, sc.gen.height_at(sp.x, sp.y) - 0.15, sp.y)))
+		var sp2 := fp + out * rng.randf_range(2.0, 3.6) + Vector2(out.y, -out.x) * rng.randf_range(-2.5, 2.5)
+		_put("cliff_scree", Transform3D(Basis(Vector3.UP, yaw + PI + rng.randf_range(-0.5, 0.5)), Vector3(sp2.x, sc.gen.height_at(sp2.x, sp2.y) - 0.2, sp2.y)))
 		if rng.randf() < 0.45:
 			var bp := fp + out * rng.randf_range(1.5, 3.5) + Vector2(out.y, -out.x) * rng.randf_range(-2.5, 2.5)
 			var bs := rng.randf_range(0.6, 1.15)

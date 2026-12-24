@@ -186,17 +186,18 @@ static func shape(x: float, z: float, h: float) -> float:
 		var crest := _crest(c[1], _lens[k], b[1])
 		if crest <= 0.05:
 			continue
-		var w: float = b[2]
 		var d: float = c[0]
+		var top := crest - jag(k, c[1], crest)
+		var w: float = float(b[2]) + (face_off(k, c[1]) if c[2] else 0.0)
 		var hb: float
 		if d <= w:
-			hb = crest
+			hb = top
 		elif c[2]:
-			# AD r84: steep tiered face the cliff kit skins (see face_profile), with a talus apron burying its base
-			hb = face_height(crest, d - w, c[1])
+			# AD r84/r95: steep tiered face the cliff kit skins, broken top, face line stepping forward and back
+			hb = face_height(crest, d - w, c[1], top)
 		else:
 			# back slope: even, about 30 deg, into the rim
-			hb = crest * (1.0 - smoothstep(w, w + crest * 2.5, d))
+			hb = top * (1.0 - smoothstep(w, w + top * 2.5, d))
 		h = maxf(h, hb)
 	return h
 
@@ -209,33 +210,60 @@ const LEDGE_W := 5.0          # 5 m so the ledge keeps flat (grassy) terrain cel
 const TALUS_H := 2.2
 const TALUS_W := 5.0
 
+## AD r95: no dam. The top edge breaks in 5 m steps (one per kit column, very different heights) and the face line steps
+## forward and back along the band. Terrain and kit (WorldCliffs) read the same two functions, so no bare face shows.
+const JAG_STEP := 5.0
+const LEDGE_DROP := 1.8         # sloped grassy ledge (falls 1.8 m over its width)
+
+static func jag(key: String, s: float, crest: float) -> float:
+	if crest < 6.0:
+		return 0.0
+	var cell := floorf(s / JAG_STEP)
+	var t := s / JAG_STEP - cell
+	var h0 := _hash01(key, cell)
+	var h1 := _hash01(key, cell + 1.0)
+	var hv := lerpf(h0, h1, smoothstep(0.82, 1.0, t))      # mostly flat-topped steps with short rounded joins
+	return crest * 0.32 * pow(hv, 1.4)
+
+static func _hash01(key: String, c: float) -> float:
+	return fposmod(sin(c * 12.9898 + float(key.hash() % 1000) * 0.731) * 43758.5453, 1.0)
+
+static func face_off(key: String, s: float) -> float:
+	var k := float(key.hash() % 97)
+	return 2.6 * sin(s * 0.045 + k) + 1.5 * sin(s * 0.117 + k * 1.7)
+
 static func tier_h(crest: float, s: float) -> float:
 	if crest < 14.0:
 		return 0.0
 	return crest * (0.42 + 0.1 * sin(s * 0.045))
 
 ## [upper face foot e, ledge outer e, lower face foot e, ledge height] for a crest height at arc length s
-static func face_layout(crest: float, s: float) -> Array:
+static func face_layout(crest: float, s: float, top := -1.0) -> Array:
+	var tp := crest if top < 0.0 else top
 	var t := tier_h(crest, s)
-	if t <= 0.0:
-		var e_foot := crest / FACE_GRAD
+	if t <= 0.0 or tp - t < 2.5:
+		var e_foot := tp / FACE_GRAD
+		if t > 0.0:
+			e_foot = (tp - t) / FACE_GRAD + LEDGE_W + (t - LEDGE_DROP) / FACE_GRAD
+			return [maxf(tp - t, 0.0) / FACE_GRAD, maxf(tp - t, 0.0) / FACE_GRAD + LEDGE_W, e_foot, t]
 		return [e_foot, e_foot, e_foot, 0.0]
-	var e1 := (crest - t) / FACE_GRAD
+	var e1 := (tp - t) / FACE_GRAD
 	var e2 := e1 + LEDGE_W
-	var e3 := e2 + (t - 0.6) / FACE_GRAD
+	var e3 := e2 + (t - LEDGE_DROP) / FACE_GRAD
 	return [e1, e2, e3, t]
 
-static func face_height(crest: float, e: float, s: float) -> float:
-	var L := face_layout(crest, s)
+static func face_height(crest: float, e: float, s: float, top := -1.0) -> float:
+	var tp := crest if top < 0.0 else top
+	var L := face_layout(crest, s, tp)
 	var h: float
 	if float(L[3]) <= 0.0:
-		h = crest * (1.0 - clampf(e / float(L[0]), 0.0, 1.0))
+		h = tp * (1.0 - clampf(e / float(L[0]), 0.0, 1.0))
 	elif e < float(L[0]):
-		h = crest - e * FACE_GRAD
+		h = tp - e * FACE_GRAD
 	elif e < float(L[1]):
-		h = float(L[3]) - 0.6 * smoothstep(float(L[0]), float(L[1]), e)
+		h = float(L[3]) - LEDGE_DROP * smoothstep(float(L[0]), float(L[1]), e)
 	else:
-		h = maxf(0.0, float(L[3]) - 0.6 - (e - float(L[1])) * FACE_GRAD)
+		h = maxf(0.0, float(L[3]) - LEDGE_DROP - (e - float(L[1])) * FACE_GRAD)
 	# talus apron at the foot (scree slope; also hides where the kit meets the lawn)
 	var ef := float(L[2])
 	if e > ef - 1.5:
@@ -257,8 +285,8 @@ static func climbable_at(x: float, z: float) -> bool:
 		var crest := _crest(c[1], _lens[k], b[1])
 		if crest < 4.0:
 			continue
-		var w: float = b[2]
-		var f: float = float(face_layout(crest, c[1])[2])
+		var w: float = float(b[2]) + (face_off(k, c[1]) if c[2] else 0.0)
+		var f: float = float(face_layout(crest, c[1], crest - jag(k, c[1], crest))[2])
 		if c[2] and c[0] > w - 0.5 and c[0] < w + f + 0.3:
 			return true
 		if c[1] > float(_lens[k]) - END_LEN and c[0] <= w + f:

@@ -91,7 +91,7 @@ func _run() -> void:
 		"poi_shrine": [Vector3(106, 0, -82), Vector3(117, 0, -93), 16.0],
 		"poi_mill": [Vector3(30, 0, -228), Vector3(8, 0, -240), 11.0],
 		"poi_stables": [Vector3(48, 0, 40), Vector3(65, 0, 58), 15.0],
-		"poi_folly": [Vector3(40, 0, -300), Vector3(40, 0, -322), 17.5],
+		"poi_folly": [Vector3(52, 0, -326), Vector3(40, 0, -322), 17.5],      # on the crest beside the folly
 		"poi_overlook": [Vector3(-30, 0, 258), Vector3(-10, 0, 285), 16.5],
 	}
 	for key in GP:

@@ -46,12 +46,13 @@ func _mark(name: String, c: Vector2, yaw: float) -> void:
 	v._mark("poi_" + name, Vector3(c.x, _y(c.x, c.y), c.y), yaw, true)
 	built.append(name)
 
-func _stone_box(parent: Node3D, size: Vector3, pos: Vector3, yaw: float, moss: float) -> void:
-	var mi := MeshInstance3D.new()
-	mi.mesh = WorldMeshes.box(size, sc._stone_mat(moss))
-	mi.position = pos
-	mi.rotation.y = yaw
-	parent.add_child(mi)
+func _stone_box(parent: Node3D, size: Vector3, pos: Vector3, yaw: float, moss: float, visible := true) -> void:
+	if visible:
+		var mi := MeshInstance3D.new()
+		mi.mesh = WorldMeshes.box(size, sc._stone_mat(moss))
+		mi.position = pos
+		mi.rotation.y = yaw
+		parent.add_child(mi)
 	var body := StaticBody3D.new()
 	body.collision_mask = 0
 	var cs := CollisionShape3D.new()
@@ -78,7 +79,7 @@ func _folly() -> void:
 	_mark("folly", c, yaw)
 	v._mark("perch_folly", Vector3(c.x, _y(c.x, c.y), c.y) + Basis(Vector3.UP, yaw) * Vector3(0, 0, -7.5), yaw, true)
 
-## 11: ruined watchtower on the east outcrop: a broken square stone tower with a stair up its side to a 4.5 m platform.
+## 11: ruined watchtower on the east outcrop: a broken square tower of cliff-kit stone (landmark; Props' hero piece to follow).
 func _watchtower() -> void:
 	var c := Vector2(265, -125)
 	var yaw := _yaw_toward(c, Vector2.ZERO)
@@ -88,22 +89,24 @@ func _watchtower() -> void:
 	sc.add_child(root)
 	var b := Basis(Vector3.UP, yaw)
 	# walls (3 full, the village-facing one broken to a low wall), and the platform
-	for w in [[Vector3(0, 0, 2.2), 6.5], [Vector3(-2.2, 0, 0), 7.5], [Vector3(2.2, 0, 0), 5.8], [Vector3(0, 0, -2.2), 2.4]]:
-		var o: Vector3 = w[0]
-		var h: float = w[1]
-		var size := Vector3(4.8, h, 0.7) if absf(o.z) > 0.1 else Vector3(0.7, h, 4.8)
-		_stone_box(root, size, Vector3(c.x, g - 0.4 + h * 0.5, c.y) + b * o, yaw, 0.5)
-	_stone_box(root, Vector3(3.8, 0.4, 3.8), Vector3(c.x, g + 4.5, c.y), yaw, 0.3)
-	# stair: stone steps climbing along the outside of the tower to the platform level
-	for k in 4:
-		var sp: Vector3 = b * Vector3(-3.6, 0, -2.0 + k * 1.9)
-		var step_y := g - 0.2 + k * 1.12
-		var n := v.decor("stone_steps", Vector3(c.x + sp.x, step_y, c.y + sp.z), yaw + PI * 0.5, true, null, 1.0)
-		if n == null:
-			_stone_box(root, Vector3(1.9, 1.1, 2.0), Vector3(c.x + sp.x, step_y + 0.55, c.y + sp.z), yaw, 0.4)
-	_put("lantern_post", c, yaw, 3.6, -3.2, 0.0, false)
+	# AD r95: built from the cliff kit (same stone as the cliffs), not plain code boxes: four walls of stacked 4 m
+	# courses facing out (8 m, 8 m, 4+... broken to 4 m on the village side), invisible box colliders behind them
+	var kit := WorldCliffs.DIR
+	for side in 4:
+		var sy := yaw + side * PI * 0.5
+		var sb := Basis(Vector3.UP, sy)
+		var courses := 1 if side == 0 else 2
+		for k in courses:
+			var piece := "cliff_wall_4"
+			var parts: Array = sc._scene_parts(kit + piece + ".glb", "nature")
+			var o := Vector3(c.x, g - 0.5 + k * 4.0, c.y) + sb * Vector3(0, 0, -1.9 + k * 0.5)     # back plane 1.9 m out, front faces out
+			for pi in parts.size():
+				sc._add_inst("poi:%s:%d" % [piece, pi], parts[pi][0], null, Transform3D(sb, o) * (parts[pi][1] as Transform3D), Color(1, 1, 1, 1), 0.0, true, 64.0)
+		var hh := 4.0 * courses
+		_stone_box(root, Vector3(5.6, hh, 0.9), Vector3(c.x, g - 0.5 + hh * 0.5, c.y) + sb * Vector3(0, 0, -2.6), sy, 0.5, false)
+	# (landmark ruin: no stair/platform; the walls are kit, the inside is open ground)
+	_put("lantern_post", c, yaw, 3.0, -6.4, 0.0, false)
 	_mark("watchtower", c, yaw)
-	v._mark("perch_watchtower", Vector3(c.x, g + 4.75, c.y), yaw, true)
 
 ## 3: river overlook by the south road's bridge: railing along the bank, a bench and a lamp.
 func _river_overlook() -> void:
