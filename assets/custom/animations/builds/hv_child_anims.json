@@ -157,16 +157,16 @@
   },
   "emote_heart": {
     "held": "",
-    "length": 3.70000004768372,
+    "length": 3.43333339691162,
     "loop": false,
-    "notes": "Heart hands: the hands rise to frame the face with a finger heart beside the cheek, hip out and head leaning in, a little bob; dip, then the heart lifts above the head on a heel pop, back beside the face, release.",
+    "notes": "Heart hands (owner P86): curved hands, fingertips meeting as the two lobes, thumbs touching as the point, an open heart in the middle. Snaps up in front of the chin with a heel-pop, hip out, wink; dips, then lifts the heart to forehead height toward you, fast settle.",
     "replaces": ""
   },
   "emote_heart_m": {
     "held": "",
-    "length": 3.40000009536743,
+    "length": 3.23333334922791,
     "loop": false,
-    "notes": "Masculine Heart Hands: broad stance, the arms swing up into a big heart over the head (hands meet on top, elbows wide), sways side to side with a grin and a wink, release. Playful, not coy.",
+    "notes": "Masculine Heart Hands: broad stance, snaps a finger heart (P86 shape) up to forehead height toward you with a grin and a wink, sways side to side, fast settle. Playful, not coy.",
     "replaces": ""
   },
   "emote_laugh": {
@@ -181,9 +181,9 @@
   },
   "emote_peace": {
     "held": "",
-    "length": 3.33333325386047,
+    "length": 3.03333330154419,
     "loop": false,
-    "notes": "Peace sign: dip, hip pops out, the hand flicks up on an arc into a V beside the eye (wrist last), head tilts into it with a pointed toe, two little V wiggles with counter-tilts, release.",
+    "notes": "Peace sign (palm forward): quick crouch, snap up with a heel-pop into a V beside the eye, hip out, big head tilt, wink and a big smile; a held pose with one quick V wiggle, fast settle.",
     "replaces": ""
   },
   "emote_point": {
@@ -219,7 +219,7 @@
   },
   "emote_wave": {
     "held": "",
-    "length": 2.29999995231628,
+    "length": 2.43333339691162,
     "loop": false,
     "notes": "Wave: weight shift, elbow-led rise, hand pops open by the head, five elbow-pivot waves on an arc with body counter-sway (last ones smaller), elbow drops first, hand trails down.",
     "replaces": ""

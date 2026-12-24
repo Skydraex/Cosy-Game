@@ -16,7 +16,7 @@ PEACE = (0.82, 0.0, 0.0, 0.95, 0.95, 0.6)
 HEART = (0.32, 0.55, 0.62, 0.66, 0.7, 0.0)
 CLASP = (0.45, 0.6, 0.65, 0.7, 0.75, 0.0)
 OPEN = (0.05, 0.0, 0.03, 0.05, 0.08, 0.7)
-HEART_SHAPE = phalanges((26.8, 17.4, 5.5), (30.1, 52.4, 32.5), (30.1, 52.4, 32.5), (30.1, 52.4, 32.5), (30.1, 52.4, 32.5), 0.0, 127.5)
+HEART_SHAPE = phalanges((48.2, 16.2, 1.4), (6.0, 36.0, 26.7), (6.0, 36.0, 26.7), (6.0, 36.0, 26.7), (6.0, 36.0, 26.7), 0.0, 58.2)
 
 
 def make(c):
@@ -88,8 +88,8 @@ def make(c):
     # heart-shaped gap in the middle, palms toward her, the heart facing the viewer. Hand frames fitted on the rig by
     # /tmp-free search (tools/emotes/emote_contacts.py --heart_at): index tips 0.7 cm, thumb tips 0.0 cm, gap 10 cm.
     def heart_hands(up, fwd, dx=0.0, eu=0.3):
-        return {"hand_r": Hand(W(0.0228 + dx, fwd, up), D(-0.311, 0.068, 1.0), D(1.087, 0.144, 0.0), world=True),
-                "hand_l": Hand(W(-0.0228 + dx, fwd, up), D(0.311, 0.068, 1.0), D(-1.087, 0.144, 0.0), world=True),
+        return {"hand_r": Hand(W(0.0497 + dx, fwd, up), D(-0.912, 0.370, 1.0), D(1.245, 0.322, -0.375), world=True),
+                "hand_l": Hand(W(-0.0497 + dx, fwd, up), D(0.912, 0.370, 1.0), D(-1.245, 0.322, -0.375), world=True),
                 "elbow_r": P(1.0, -0.2, eu), "elbow_l": P(-1.0, -0.2, eu), "fingers_r": HEART_SHAPE, "fingers_l": HEART_SHAPE}
     FACE_UP, FACE_DX = 0.86, 0.02             # P86: heart held up in front of the chin, facing the viewer (fraction of head height / m)
     gather = lean(N, hips_loc=P(-0.02, 0.0, -0.045), chest=R(fwd=8), head=R(fwd=10, side=-4),
@@ -106,7 +106,8 @@ def make(c):
         # a quick dip, snap the heart up and out, hold, fast settle
         Key(0.0, N, stop=True), Key(0.24, gather, "inout", stop=True),
         Key(0.36, lean(frame(1.2, 0.02), heelpop), "out3", stop=True), Key(0.48, frame(1.1), "in", stop=True),
-        Key(1.05, frame(1.0, 0.008), "inout"), Key(1.45, frame(1.05), "inout", stop=True),
+        Key(1.08, frame(1.1), "linear", stop=True),                                          # AD r94: dead-still 0.6 s hold
+        Key(1.45, frame(1.05), "inout", stop=True),
         Key(1.60, lean(gather, hips_loc=P(0.0, 0.0, -0.06)), "inout"),                          # dip before the lift
         Key(1.74, over, "out3", stop=True), Key(1.86, lean(over, hips_loc=P(0.0, 0.0, 0.0), foot_l=Foot(), foot_r=Foot()), "in", stop=True),
         Key(2.55, lean(over, hips_loc=P(0.0, 0.0, 0.005), foot_l=Foot(), foot_r=Foot(), head=R(fwd=-2, side=8)), "inout", stop=True),
@@ -118,13 +119,15 @@ def make(c):
     wide = {"foot_l": Foot(P(-0.07, 0.02, 0), R(turn=-12)), "foot_r": Foot(P(0.07, -0.01, 0), R(turn=12)),
             "knee_l": P(-0.5, 1.0, 0.45), "knee_r": P(0.5, 1.0, 0.45)}
     # masculine: playful, not coy - the same finger heart (P86) pushed out at forehead height from a broad stance, grin
-    def heart_m(k=0.0, bounce=0.0, up=1.0):
-        return lean(N, wide, heart_hands(up, 0.33, 0.0, 0.5), hips_loc=P(0.02 * k, 0.0, -0.035 + bounce), hips=R(side=-3 * k),
+    def heart_m(k=0.0, bounce=0.0, up=0.79):
+        # AD r94: chest height, pushed out, elbows low, so the forearms never cross the face
+        return lean(N, wide, heart_hands(up, 0.40, 0.0, -0.3), hips_loc=P(0.02 * k, 0.0, -0.035 + bounce), hips=R(side=-3 * k),
                     chest=R(fwd=-3, side=3 * k), head=R(fwd=0, side=-5 * k))
     clip("emote_heart_m", 3.2, [
         Key(0.0, N, stop=True), Key(0.24, lean(dip, wide, hips_loc=P(0.0, 0.0, -0.07)), "inout", stop=True),
-        Key(0.38, heart_m(0, 0.03, 1.03), "out3", stop=True), Key(0.50, heart_m(0, -0.01), "in", stop=True),
-        Key(0.90, heart_m(1.0, 0.0), "inout"), Key(1.20, heart_m(-1.0, 0.02), "inout"), Key(1.50, heart_m(1.0), "inout"),
+        Key(0.38, heart_m(0, 0.03, 0.82), "out3", stop=True), Key(0.50, heart_m(0, -0.01), "in", stop=True),
+        Key(1.10, heart_m(0, -0.01), "linear", stop=True),                                   # still 0.6 s hold
+        Key(1.40, heart_m(1.0, 0.0), "inout"), Key(1.70, heart_m(-1.0, 0.02), "inout"),
         Key(2.10, heart_m(0.0, 0.01), "inout", stop=True),
         Key(2.45, lean(N, hips_loc=P(0.0, 0.0, -0.03), hand_r=rest_r, hand_l=rest_l, fingers_r=SOFT, fingers_l=SOFT), "out3"),
         Key(3.2, N, "inout", stop=True),

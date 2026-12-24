@@ -88,6 +88,7 @@ func build(scenery: WorldScenery, parent: Node3D) -> void:
 	_well()
 	_benches()
 	_lamps()
+	_plaza_night_lights()
 	_tavern_patio()
 	_herb_garden()
 	_carpenter_yard()
@@ -1037,6 +1038,21 @@ func _globe_lamp(gp: Vector3) -> void:
 	if lan == null:
 		l.position = Vector3(0, 3.0, 0)
 	sc._lamps.append(l)
+
+## AD r94 (Rendering): the night plaza lost its warmth when the v35 layout dropped the inner globe lamps and the festoons.
+## Back as light only, never clutter: bulb strings hung between existing globe lamps, plus a few edge festoons where free.
+func _plaza_night_lights() -> void:
+	# bulb strings between the paired globe lamps beside the bench pairs (no new posts: the lamps carry them)
+	for pair in [[_polar(328.0, 15.2), _polar(358.0, 15.2)], [_polar(183.0, 14.5), _polar(212.0, 14.5)]]:
+		_string_lights(_ground(pair[0].x, pair[0].z), _ground(pair[1].x, pair[1].z))
+	# a few festoons along the cobble edge, only where both poles fit clear of everything
+	for arc in [[42.0, 62.0], [116.0, 128.0], [250.0, 264.0]]:
+		var pa := _polar(arc[0], 15.2)
+		var pb := _polar(arc[1], 15.2)
+		if _free(pa, 0.35) and _free(pb, 0.35) and not in_footprint(pa.x, pa.z, 0.4) and not in_footprint(pb.x, pb.z, 0.4):
+			_string_lights(pa, pb)
+			_take(pa, 0.45)
+			_take(pb, 0.45)
 
 ## A 6 m string of bulbs (own poles at x=±3) stretched between a and b.
 func _string_lights(a: Vector3, b: Vector3) -> void:
