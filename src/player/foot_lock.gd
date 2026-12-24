@@ -30,7 +30,12 @@ var step_time := 0.2
 var step_lift := 0.07
 var _step_t := [-1.0, -1.0]
 var _step_from := [Vector3.ZERO, Vector3.ZERO]
-var _floor_h := [0.0, 0.0]          # each ankle's lowest recent height (its planted height in this gait)
+var _step_land := [Vector3.ZERO, Vector3.ZERO]
+var _step_pinned := [false, false]
+var _floor_h := [0.0, 0.0]
+var _still := 0.0                    # 1 = the body has stopped (step sooner, one foot after the other, never slide)
+var still_stretch := 0.08            # m: stretch that triggers a re-step once the body is still (a stop / turn)
+var hold_cap := 0.32                 # m: a foot waiting for the other's step holds its spot up to this far          # each ankle's lowest recent height (its planted height in this gait)
 ## Final ankle positions (world) after this modifier, for tests and footstep tools.
 var last_world: Array = [Vector3.ZERO, Vector3.ZERO]
 var processed := 0                   # tests: counts modifier passes (last_world is fresh when it moved on)
@@ -77,6 +82,10 @@ func _process_modification() -> void:
 		_locked = [false, false]
 		_w = [0.0, 0.0]
 		_step_t = [-1.0, -1.0]
+	var body_speed := 0.0
+	if _prev_origin != Vector3.INF and dt > 0.0:
+		body_speed = Vector2(org.x - _prev_origin.x, org.z - _prev_origin.z).length() / dt
+	_still = lerpf(_still, 1.0 if body_speed < 0.3 else 0.0, 1.0 - exp(-12.0 * dt))
 	_prev_origin = org
 	_on = move_toward(_on, 1.0 if locomotion else 0.0, dt / maxf(release_time, 0.01))
 	var skg := sk.global_transform
@@ -127,7 +136,10 @@ func _process_modification() -> void:
 		var ankle_w := skg * gf.origin
 		_floor_h[li] = minf(float(heights[li]), float(_floor_h[li]) + dt * 0.08)
 		var floor_h: float = minf(float(_floor_h[li]), plant_height)
-		var planted: bool = _on > 0.5 and float(heights[li]) < floor_h + plant_height and float(heights[li]) <= float(heights[1 - li]) + 0.015 and _step_t[li] < 0.0
+		# once the body has stopped, a foot coming down is pinned a little before it touches (its last few cm of glide
+		# toward the idle stance were the remaining stop skate); the re-step then moves it if it has to
+		var plant_h := plant_height * (1.0 + 1.2 * _still)
+		var planted: bool = _on > 0.5 and float(heights[li]) < floor_h + plant_h and float(heights[li]) <= float(heights[1 - li]) + 0.015 + 0.03 * _still and _step_t[li] < 0.0
 		if planted and not _locked[li] and _w[li] < 0.05:
 			_locked[li] = true
 			_lock[li] = ankle_w
@@ -135,21 +147,24 @@ func _process_modification() -> void:
 			_locked[li] = false
 		var tgt: Vector3 = _lock[li]
 		tgt.y = ankle_w.y
-		if _locked[li] and Vector2(tgt.x - ankle_w.x, tgt.z - ankle_w.z).length() > max_stretch:
+		var trigger := lerpf(max_stretch, still_stretch, _still)
+		if _locked[li] and Vector2(tgt.x - ankle_w.x, tgt.z - ankle_w.z).length() > trigger:
 			if float(_step_t[1 - li]) < 0.0:
 				_step_t[li] = 0.0                       # step it over instead of sliding it
+				_step_pinned[li] = false
 				_step_from[li] = _lock[li]
 				_locked[li] = false
 				_w[li] = 0.0
-			elif Vector2(tgt.x - ankle_w.x, tgt.z - ankle_w.z).length() > max_stretch * 1.8:
-				_locked[li] = false                     # both want to move: the later one slides softly
+			elif Vector2(tgt.x - ankle_w.x, tgt.z - ankle_w.z).length() > hold_cap:
+				_locked[li] = false                     # only past the hold cap: the later one slides softly
 		var stepping: bool = float(_step_t[li]) >= 0.0
 		if stepping:
 			_step_t[li] = float(_step_t[li]) + dt / maxf(step_time, 0.05)
 			if float(_step_t[li]) >= 1.0:
 				_step_t[li] = -1.0
 				stepping = false
-		_w[li] = move_toward(_w[li], 1.0 if _locked[li] else 0.0, dt / maxf(release_time, 0.01))
+		var blend_t := lerpf(release_time, 0.04, _still) if _locked[li] else release_time
+		_w[li] = move_toward(_w[li], 1.0 if _locked[li] else 0.0, dt / maxf(blend_t, 0.01))
 		var weight: float = _w[li] * _on
 		var lift: float = float(_dy[li]) - _hip_drop          # how far this ankle must rise vs. the (dropped) body
 		if weight < 0.001 and absf(lift) < 0.002 and float(_step_t[li]) < 0.0:
@@ -158,10 +173,19 @@ func _process_modification() -> void:
 		var goal_w := ankle_w.lerp(tgt, weight)
 		goal_w.y = ankle_w.y + lift                          # = animated ankle height + the ground under this foot
 		if stepping:
+			# a real step: the foot lifts first, travels while it is up, and sets down in place (no scuff at either end)
 			var u := float(_step_t[li])
-			var e := u * u * (3.0 - 2.0 * u)
+			var e := clampf((u - 0.2) / 0.6, 0.0, 1.0)
+			e = e * e * (3.0 - 2.0 * e)
 			var from: Vector3 = _step_from[li]
-			goal_w = Vector3(lerpf(from.x, ankle_w.x, e), ankle_w.y + lift + step_lift * sin(PI * u), lerpf(from.z, ankle_w.z, e))
+			goal_w = Vector3(lerpf(from.x, ankle_w.x, e), ankle_w.y + lift + step_lift * pow(sin(PI * u), 0.6), lerpf(from.z, ankle_w.z, e))
+			if u >= 0.8 and _still > 0.5:                  # stopped: set down in place, from here the foot only lowers
+				if not _step_pinned[li]:
+					_step_land[li] = Vector3(goal_w.x, 0.0, goal_w.z)
+					_step_pinned[li] = true
+				goal_w.x = (_step_land[li] as Vector3).x
+				goal_w.z = (_step_land[li] as Vector3).z
+			_step_land[li] = Vector3(goal_w.x, 0.0, goal_w.z) if not _step_pinned[li] else _step_land[li]
 		var goal := inv * goal_w
 		var hip := gu.origin
 		var knee := gl.origin

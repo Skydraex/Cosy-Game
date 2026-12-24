@@ -183,6 +183,9 @@ stop and turn skate, entry/exit distance of every clip). Review clips: `tests/an
 - Runtime: blend length into/out of actions follows the pose gap (0.15-0.42 s, <= 60 % of the time to the impact);
   `CharacterModel.react_face("land" | "catch" | "level_up")`; FootLock adapts planted feet to slopes / stairs and re-steps a foot
   (lift + place) instead of sliding it when a stop or turn stretches the lock.
-- Known: net_swoop's blend-in flicks the right hand once; child "player" gait rows are informational (players can't be child).
+- Blend reference (phase 2b): before every crossfade the arm bones' rests are re-based halfway between the pose being left
+  and the clip being entered (Godot slerps each bone away from its rest the short way; a hand 170-179 deg from the rest
+  flipped mid-blend - the net-swoop flick). FootLock re-steps one foot at a time once the body is still and pins a stepping
+  foot as it sets down. Known list in anim_quality_test is empty.
 - `sit_side_down` / `sit_side_idle` / `sit_side_up` (r96): side-saddle floor sit for skirt outfits (Player swaps to them via
   `Wardrobe.drapes()`); legs together folded to her right, placement as `sit_ground_*`; tune in social.py `SIDE_SIT`.

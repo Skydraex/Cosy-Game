@@ -45,9 +45,9 @@ func _check(ok: bool, what: String) -> void:
 	if not ok: fails += 1
 	print("[aq] %s %s" % ["PASS" if ok else "FAIL", what])
 
-## Open items reported to the producer (print as KNOWN, don't fail the gate): the net swoop entry still flicks the right hand
-## mid-crossfade (161 deg hand gap, impact 0.51 s in); child "player" rows are informational (players can't be child, SPEC v15).
-const KNOWN := ["crossfade into hv/net_swoop", "child player "]
+## Open items reported to the producer (print as KNOWN, don't fail the gate). Empty: the net-swoop blend-in flick (fixed by the
+## per-crossfade blend reference) and the child "player" rows (now under the bar) are closed.
+const KNOWN: Array = []
 
 # ------------------------------------------------------------------ model setup / stepping
 func _make(build: String) -> CharacterModel:
@@ -120,7 +120,7 @@ func _legacy_drive(m: CharacterModel, speed: float, who: String) -> void:
 	m.set_locomotion(blend, scale_t)
 
 # ------------------------------------------------------------------ sampling
-class Sample:
+class Sample extends RefCounted:
 	var t := 0.0
 	var speed := 0.0
 	var yaw := 0.0
@@ -144,6 +144,7 @@ func _sample(m: CharacterModel, t: float, speed: float, yaw: float) -> Sample:
 		s.rot[b] = (inv.basis * g.basis).get_rotation_quaternion()
 	s.origin_y = m.global_position.y
 	var fl = m.get("_foot_lock")
+	if fl: s.set_meta("fl", "lock=%s w=%s step=%s still=%.2f" % [str(fl.get("_locked")), str(fl.get("_w")), str(fl.get("_step_t")), float(fl.get("_still"))])
 	for fi in 2:
 		var fb: String = ["LeftFoot", "RightFoot"][fi]
 		if fl and float(fl.get("_on")) > 0.001: s.feet_w[fb] = (fl.last_world as Array)[fi]
@@ -268,6 +269,12 @@ func _test_build(build: String) -> void:
 		_check(ratio <= MAX_POP_RATIO, "%s transition %s pop ratio %.2f <= %.2f (%s)" % [build, tr, ratio, MAX_POP_RATIO, a2.bone])
 	# the stop: feet must not skate while the body stops and settles into the idle
 	var st: Dictionary = _slide(S, sp["stop"][0], sp["idle1"][0] + 30)
+	if OS.get_cmdline_user_args().has("--debug-stop"):
+		for k in range(sp["stop"][0], sp["idle1"][0] + 30):
+			var s0: Sample = S[k]
+			var L: Vector3 = s0.feet_w["LeftFoot"]
+			var Rf: Vector3 = s0.feet_w["RightFoot"]
+			print("[dbg] %s k=%d v=%.2f L=(%.3f %.3f %.3f) R=(%.3f %.3f %.3f) %s" % [build, k, s0.speed, L.x, L.y - s0.origin_y, L.z, Rf.x, Rf.y - s0.origin_y, Rf.z, s0.get_meta("fl", "")])
 	_row(build, "stop skate", st)
 	_check(st.cm_total <= 20.0, "%s stop: feet skate %.1f cm in total while stopping <= 20" % [build, st.cm_total])
 	# --- villager: stroll / walk / hurry (Systems' speeds)

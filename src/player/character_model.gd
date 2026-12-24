@@ -680,6 +680,7 @@ func _set_xfade_for(anim_res: String, impact_s := -1.0) -> void:
 	var base := float(MT.current().xfade)
 	var xf := base
 	var a: Animation = anim_tree.get_animation(anim_res) if anim_res != "" and anim_tree.has_animation(anim_res) else null
+	_rebase_arms_for(a)
 	if a and rig_kind == "humanoid":
 		var gap := 0.0
 		for bn in _GAP_BONES:
@@ -1121,6 +1122,12 @@ func _register_extra_libs() -> void:
 ## full weight, the skin uses its own bind poses, and nothing reads arm rests after the held-item socket is computed
 ## (call this AFTER _palm_socket()).
 const _ARM_REST_BONES := ["LeftShoulder", "RightShoulder", "LeftUpperArm", "RightUpperArm", "LeftLowerArm", "RightLowerArm", "LeftHand", "RightHand"]
+## Phase 2b (net-swoop probe): Godot blends each bone as slerp(rest -> pose), the SHORTEST way, so a pose near 180 degrees
+## from the rest flips direction mid-blend: net_swoop's grip hand is 170-179 degrees from the idle hand and its blend-in
+## jumped 53 and 99 degrees in single frames. No single fixed reference fits every pose the arms take (tool grips, fish,
+## emotes span almost the whole sphere at the hands), so the reference is re-based per crossfade: for the arm bones it is
+## set to the halfway rotation between the pose we're leaving and the clip we're entering, which keeps both ends within
+## ~90 degrees of it. Only the blend reference changes: a clip at full weight and the skin are unaffected.
 func _rest_arms_to_idle() -> void:
 	if rig_kind != "humanoid" or anim_tree == null or not anim_tree.has_animation("hv/idle"): return
 	var idle: Animation = anim_tree.get_animation("hv/idle")
@@ -1131,6 +1138,23 @@ func _rest_arms_to_idle() -> void:
 		var r := skeleton.get_bone_rest(bi)
 		skeleton.set_bone_rest(bi, Transform3D(Basis(idle.rotation_track_interpolate(ti, 0.0)).scaled(r.basis.get_scale()), r.origin))
 	if anim_tree.has_method("clear_caches"): anim_tree.clear_caches()
+
+## Re-base the arm bones' blend reference halfway between the current pose and `a` at time 0 (called before each crossfade).
+func _rebase_arms_for(a: Animation) -> void:
+	if rig_kind != "humanoid" or a == null: return
+	var changed := false
+	for bn in _ARM_REST_BONES:
+		var bi := skeleton.find_bone(bn)
+		var ti := a.find_track(NodePath(_track_prefix + ":" + bn), Animation.TYPE_ROTATION_3D)
+		if bi < 0 or ti < 0: continue
+		var cur := skeleton.get_bone_pose_rotation(bi).normalized()
+		var tgt := a.rotation_track_interpolate(ti, 0.0).normalized()
+		var mid := cur.slerp(tgt, 0.5).normalized()
+		var r := skeleton.get_bone_rest(bi)
+		if r.basis.get_rotation_quaternion().angle_to(mid) < 0.02: continue
+		skeleton.set_bone_rest(bi, Transform3D(Basis(mid).scaled(r.basis.get_scale()), r.origin))
+		changed = true
+	if changed and anim_tree.has_method("clear_caches"): anim_tree.clear_caches()
 
 func _upper_bones() -> Array:
 	if rig_kind == "kaykit": return UPPER_BONES
