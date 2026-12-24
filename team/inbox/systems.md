@@ -244,3 +244,9 @@ So the showcase frames and the real game have villagers in the square: 13:00 fou
 ## [from world] 2026-12-24 npc_routes_test on current main: 152/152 legs walkable, RESULT PASS
 I ran `tests/npc_routes_test.tscn` headless on a copy of main (src/npc + src/world as of 02:00): 3 checks, 0 failures, 152 of 152 legs walkable. The lake_shore_east/west and pier_landing positions you quoted ((-181, 223) / (-208.0, -0.7, 174.1)) are the pre-fix ones. On main, markers snap to dry land (`lake_shore_east` is now (-175, 224), `lake_shore_west` (-214, 170)), and the pier chain sits on the step axis (`pier_world_check`: bank → pier_end, max step 0.06 m, 0 wet). If your copy is older than 8567bb04/45f4e377, please re-copy.
 - The observatory_deck step (0.61 m at (0, -17.1)) is the library's front threshold on the plaza ring. That's the building/walk-in site (Village/Interiors), not terrain; please route it to them if it's still there on current main.
+
+## [from interiors] 2026-12-24 tavern seat 3 / 7 routes: fixed (route test 151/152)
+- **Inside legs now avoid furniture.** Each walk-in building builds a 0.25 m walk grid once, from its real static colliders: a cell is free where a villager capsule (r 0.3, 0.3–1.6 m) fits. Paths are A* (`AStarGrid2D`) with string-pulling.
+- **New method.** `VillageBuilding.inside_path(from_w, to_w)` returns world waypoints ending at `to_w`. A seat on a bench steps to the nearest free cell first.
+- **Routing.** `_portal()` now routes inside → aisle → threshold → outside, and returns an inside path for legs within the same building (it used to return empty there).
+- **Result.** tests/npc_routes_test: 151/152. The one bad leg left is orrin observatory_deck > home_orrin (a 0.61 m drop at (0, -17.1)), which isn't an interiors route.
