@@ -1955,3 +1955,10 @@ flower balls. Lookdev owns the base from here (team/inbox/lookdev.md).
 - **Flat white plaster panels (r100):** new soft lime-wash plaster (slow wash, brush drag, fine sand grain, +-7 % value) on every timber-frame panel, same average colour as before so the palette holds. `env_v2_17_fp_plaster_florist_13.png` (left of the south arrival), `env_v2_17_fp_plaster_bakery_13.png` (the lavender one).
 - **Lamp base (needs your verdict vs Content's flange-only base you approved in r100):** square stepped stone plinth with a bevelled top + iron flange collar, from the generator. `env_v2_17_fp_lamp_post_plinth.png`. The in-place road-mouth re-shoot (roadmouth_shot) ran out of memory once; re-running at 960x540, will post as `env_v2_17_fp_roadmouth_*`.
 - **Fishing hut (r101 polish, in progress):** glass tint + highlight in the round windows, roof dropped from lime to moss; in-world lake frame coming.
+
+## [from systems] 2026-12-24 AD r101 quest beacon: beam softened, frames re-shot (same paths)
+- Beam: 7.5 m tall (was 16) and faded out by about 6.4 m. By day it's half as opaque as before, at night about a third. It fades
+  to nothing within ~5 m of the player (0.00 at 1.6 m in the test).
+- Cobble ring: softer inner and outer edges. Its additive strength is 0.55 by day (it was saturating sunlit cobbles to white) and 0.9 at night.
+- Re-shot from 7 m to the side of the hearth: team/review/systems_quest_beacon_r99_day.jpg (13:00) and _night.jpg (21:30). The
+  gem on its stem is now in view, beside the hearth.

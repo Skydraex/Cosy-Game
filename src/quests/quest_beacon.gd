@@ -4,7 +4,13 @@ extends Node3D
 ## above the spot, a pulsing ground ring and a warm light. Fades away as you arrive.
 
 const COLOR := Color(1.0, 0.8, 0.38)
-const PILLAR_H := 16.0
+## AD r101: the beam read as a searchlight. It is now 7.5 m tall and fades out well before the top, at about half the old
+## strength by day and less again at night, and it fades away inside ~5 m of the player.
+const PILLAR_H := 7.5
+const PILLAR_DAY := 0.5
+const PILLAR_NIGHT := 0.32
+const RING_DAY := 0.55        # additive on sunlit cobbles saturated to a hard white edge
+const RING_NIGHT := 0.9
 
 const PILLAR_SHADER := """
 shader_type spatial;
@@ -16,7 +22,7 @@ varying float h;
 void vertex() { h = VERTEX.y / height + 0.5; }
 void fragment() {
 	float core = pow(abs(dot(NORMAL, VIEW)), 2.2);
-	float fall = pow(1.0 - clamp(h, 0.0, 1.0), 1.7) * smoothstep(0.0, 0.04, h);
+	float fall = pow(1.0 - smoothstep(0.0, 0.85, h), 1.6) * smoothstep(0.0, 0.04, h);
 	float pulse = 0.82 + 0.18 * sin(TIME * 2.2 - h * 9.0);
 	ALBEDO = col.rgb * (core * 0.75 + 0.06) * fall * pulse * alpha * 0.85;
 }
@@ -32,7 +38,7 @@ void fragment() {
 	vec2 uv = UV * 2.0 - 1.0;
 	float r = length(uv);
 	float w0 = mix(0.6, 0.86, thin);
-	float ring = smoothstep(w0, w0 + 0.1, r) * (1.0 - smoothstep(0.9, 0.99, r));
+	float ring = smoothstep(w0, w0 + 0.2, r) * (1.0 - smoothstep(0.78, 0.99, r));
 	float inner = (1.0 - smoothstep(0.0, 0.85, r)) * 0.22 * (1.0 - thin);
 	ALBEDO = col.rgb * (ring + inner) * alpha;
 }
@@ -62,6 +68,9 @@ var _ring: MeshInstance3D
 var _pulse: MeshInstance3D
 var _light: OmniLight3D
 var _mats: Array[ShaderMaterial] = []
+var _pillar_mat: ShaderMaterial
+var _ring_mat: ShaderMaterial
+var _near := 1.0          # 0 when the player stands at the spot, 1 from ~5 m out
 var _pulse_mat: ShaderMaterial
 var _gem_mat: StandardMaterial3D
 
@@ -83,6 +92,7 @@ func _ready() -> void:
 	pm.set_shader_parameter("col", COLOR)
 	pm.set_shader_parameter("height", PILLAR_H)
 	_mats.append(pm)
+	_pillar_mat = pm
 	_pillar = MeshInstance3D.new()
 	_pillar.mesh = cyl
 	_pillar.material_override = pm
@@ -94,6 +104,7 @@ func _ready() -> void:
 	var rm := ShaderMaterial.new(); rm.shader = rs
 	rm.set_shader_parameter("col", COLOR)
 	_mats.append(rm)
+	_ring_mat = rm
 	_ring = MeshInstance3D.new()
 	_ring.mesh = quad
 	_ring.material_override = rm
@@ -188,16 +199,25 @@ func _process(delta: float) -> void:
 		if me:
 			var d := Vector2(me.global_position.x - global_position.x, me.global_position.z - global_position.z).length()
 			want = clampf((d - 2.5) / 6.0, 0.15, 1.0)
+			_near = clampf((d - 1.5) / 3.5, 0.0, 1.0)
 	_shown = move_toward(_shown, want, delta * 1.8)
 	visible = _shown > 0.01
 	if not visible: return
 	for m in _mats: m.set_shader_parameter("alpha", _shown)
+	var day := _daylight()
+	_pillar_mat.set_shader_parameter("alpha", _shown * _near * lerpf(PILLAR_NIGHT, PILLAR_DAY, day))
+	_ring_mat.set_shader_parameter("alpha", _shown * lerpf(RING_NIGHT, RING_DAY, day))
 	var cyc := fmod(_t * 0.7, 1.0)
 	_pulse.scale = Vector3.ONE * lerpf(0.5, 1.6, cyc)
-	_pulse_mat.set_shader_parameter("alpha", _shown * (1.0 - cyc) * 0.9)
+	_pulse_mat.set_shader_parameter("alpha", _shown * (1.0 - cyc) * 0.9 * lerpf(RING_NIGHT, RING_DAY, day))
 	_gem.position.y = GEM_Y + 0.04 + sin(_t * 2.0) * 0.04
 	_gem.rotation.y = _t * 1.6
 	var s := 0.9 + 0.1 * sin(_t * 4.0)
 	_gem.scale = Vector3(s, s, s)
 	_gem_mat.albedo_color.a = _shown
 	_light.light_energy = 1.4 * _shown * (0.85 + 0.15 * sin(_t * 3.0))
+
+## 1 in full day, 0 at night, smooth through dawn (5:30-7:00) and dusk (19:00-20:30).
+func _daylight() -> float:
+	var h := GameState.hour_float() if GameState.has_method("hour_float") else 12.0
+	return smoothstep(5.5, 7.0, h) * (1.0 - smoothstep(19.0, 20.5, h))
