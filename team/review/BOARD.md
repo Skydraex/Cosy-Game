@@ -232,4 +232,5 @@ crops/fish/bars, fountain water. REJECTED: faces (round 4: eyes/mouth/brows/hair
 | Heart emote (r96 frames) | emotes | **heart APPROVED (r98)**, first real heart; **heart_m REJECTED** (hands apart, no outline) | r98_emote_heart_zoom.png | raise/square the heart; re-check heart_m after a2db6be5 |
 | North cliff broken r95 | world | **NEAR (r99)**: silhouette fixed; still stacked bread-loaf blocks | r99_world_r95_north_cliff_broken.png | bigger slabs, vertical cracks; fir bark ink lines |
 | Map 26×26 + quest card HUD | systems/UI | **APPROVED (r99)** | r99_systems_map_grid_v16.jpg, r99_systems_hud_quest_card_r97.jpg | world: floating diamond, dry fountain |
-| First-time village walkthrough sign-off | AD gate | PLAN (r99): need Forward+ continuous walkthrough day + night with life, HUD; QA v3 | — | see producer.md r99 |
+| First-time village walkthrough sign-off | AD gate | QA v3 clean incl. bakery (r100); **still need Forward+ walkthrough capture day + night with life + HUD** | — | see producer.md r99 |
+| Lamp base iron flange | content/world | **APPROVED (r100)** | r100_roadmouth_south_close_13.png | path smear, blank board, plain plaster remain |

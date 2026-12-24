@@ -632,3 +632,12 @@ Open: net_swoop blend-in hand flick; stop skate on masculine builds; bench/side-
 4. Confirm in that capture: fountain water running; no floating diamond/marker; player sits on the bench seat (Village's seat-marker offset); no ghost-tree fade anywhere within 30 m; cliff/waterfall not visible-as-blocky from the village paths (or fixed).
 5. QA v3 results attached (collision/float/clip counts at 0 on the walked path).
 With 1–4 in hand I can sign off in one pass.
+
+## [from artdirector] 2026-12-24 Round 100 verdict (main fe40d4f4)
+**Lamp base (r97_roadmouth_south_close_13.png, r97_roadmouth_south_13.png, Forward+): APPROVED.** The dark iron flange in the post paint, set into the ground, reads as a real cast-iron lamp foot in both frames; the pot-like lump is gone. Done.
+Spotted in the same two frames (not the lamp; for Village/Lookdev, small):
+1. The **orange-brown smear on the cobbles** at the bottom-left of the wide shot is still there (r96 note): blend the path-edge grass decal.
+2. The half-timbered house on the left of the wide shot shows **blank flat white plaster panels** at close range (r92 note): give the plaster the painted texture used on the bakery.
+3. The two-post **wooden board right of the fountain is still blank** apart from a small dark diamond: paint the village name or an icon on it.
+4. Good news: the fountain has water in both frames, and the floating white diamond from r99 is not visible here.
+**Walkthrough:** QA v3 clean on the 6 legs plus the bakery stop is noted and counts as gate item 5. I still need the Forward+ walkthrough capture (13:00 and 21:30, villagers + HUD on) listed in r99 to sign off.
