@@ -88,3 +88,27 @@ def apply_dump_full(arm, path):
         M.translation = C_G2B @ Vector(e["o"])
         arm.pose.bones[b.name].matrix = M
         bpy.context.view_layer.update()
+
+
+def apply_skin_dump(arm, path):
+    """Pose the rig so Blender's deform matrix of every bone equals the engine's skinning matrix S (bone pose * bind,
+    dumped by tests/wardrobe_pose_dump.tscn --skin): deform = C^-1 S C, pose matrix = deform @ matrix_local. Exact
+    regardless of the engine skeleton's rest or bone rolls (deform = C S C^-1, C = Godot->Blender). Bones not in the dump stay at rest."""
+    import bpy
+    d = json.load(open(path))
+    # the wardrobe garments' own binds (every wardrobe GLB is exported from the same Blender rest): Bottom first
+    S = {}
+    for k in ("__skin__Top", "__skin__Bottom"):
+        S.update(d.get(k, {}))
+    if not S:
+        raise ValueError("no garment skin matrices in " + path)
+    Ci = C_G2B.inverted()
+    for b in sorted(arm.data.bones, key=lambda b: len(b.parent_recursive)):
+        v = S.get(b.name)
+        if v is None or b.name.startswith("Cloth_"):
+            continue
+        G = Matrix(((v[0], v[3], v[6], v[9]), (v[1], v[4], v[7], v[10]), (v[2], v[5], v[8], v[11]), (0, 0, 0, 1)))
+        C4 = C_G2B.to_4x4()
+        deform = C4 @ G @ C4.inverted()      # Blender -> Godot, engine skin, back to Blender
+        arm.pose.bones[b.name].matrix = deform @ b.matrix_local
+        bpy.context.view_layer.update()

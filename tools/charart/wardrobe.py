@@ -2323,7 +2323,11 @@ def _bake_sit_one(cx, obs, slot, key, src):
         # AD r98: the exact engine transforms (twist included). Pointing bones at joint targets left the thigh twist
         # arbitrary, which rotated every solved delta (the clumped / spiky hem in-engine). Per-build dump if present.
         pb = src.replace(".json", f"_{cx.build}.json") if hasattr(cx, "build") else src
-        clip_pose.apply_dump_full(cx.arm, pb if os.path.exists(pb) else src)
+        sk_path = f"{cc.ROOT}/tools/charart/poses/sit_side_skin_{cx.build}.json"
+        if os.path.exists(sk_path):        # exact engine skinning matrices (bone pose * bind): preferred
+            clip_pose.apply_skin_dump(cx.arm, sk_path)
+        else:
+            clip_pose.apply_dump_full(cx.arm, pb if os.path.exists(pb) else src)
     _pose_cloth_chains(cx)
     dg = bpy.context.evaluated_depsgraph_get()
     bme = cx.body.evaluated_get(dg).to_mesh()
