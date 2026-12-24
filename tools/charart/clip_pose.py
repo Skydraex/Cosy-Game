@@ -1,5 +1,6 @@
 """Pose a Blender v2 rig from a baked humanoid clip (tools/anim/baked_humanoid/*.json) by joint positions (wardrobe)."""
 import json
+import math
 from mathutils import Quaternion, Matrix, Vector
 
 
@@ -60,3 +61,30 @@ def joints_dump(path):
     """Joint positions dumped from the engine (tests/wardrobe_pose_dump.gd; Godot skeleton space, Y up) -> Blender."""
     d = json.load(open(path))
     return {n: Vector((v[0], -v[2], v[1])) for n, v in d.items()}
+
+
+C_G2B = Matrix(((1, 0, 0), (0, 0, -1), (0, 1, 0)))       # Godot/glTF Y-up -> Blender Z-up
+
+
+def _basis(v):
+    # Godot Basis columns x, y, z
+    return Matrix(((v[0], v[3], v[6]), (v[1], v[4], v[7]), (v[2], v[5], v[8])))
+
+
+def apply_dump_full(arm, path):
+    """Pose the rig with the EXACT bone transforms dumped from the engine (tests/wardrobe_pose_dump.tscn --full):
+    each bone gets the engine's world delta from its rest (G_pose * G_rest^-1, twist included) at the engine joint
+    position. Exact for the hips, spine and legs that skirts skin to (there the engine rest is the GLB bind); the
+    retargeted arms' engine rest differs from the bind, so arms in a preview can look odd - they carry no skirt."""
+    import bpy
+    d = json.load(open(path))
+    bones = sorted(arm.data.bones, key=lambda b: len(b.parent_recursive))
+    for b in bones:
+        e = d.get(b.name)
+        if not isinstance(e, dict):
+            continue
+        D = C_G2B @ (_basis(e["b"]) @ _basis(e["rb"]).inverted()) @ C_G2B.inverted()
+        M = (D @ b.matrix_local.to_3x3()).to_4x4()
+        M.translation = C_G2B @ Vector(e["o"])
+        arm.pose.bones[b.name].matrix = M
+        bpy.context.view_layer.update()

@@ -2272,7 +2272,7 @@ SIT_CLIP = f"{cc.ROOT}/tools/anim/baked_humanoid/sit_ground_idle.json"
 # corrective drape shapes: "sit_side" = the skirt outfits' side-saddle sit (hv/sit_side_idle joints dumped from the engine
 # by tests/wardrobe_pose_dump.tscn), "sit_cross" = the NPC ground sit (hv/sit_ground_idle, cross-legged)
 # AD r97: skirt outfits always sit side-saddle (hv/sit_side_idle); the knees-up sit is for trousers only (no shape)
-SIT_POSES = (("sit_side", f"{cc.ROOT}/tools/charart/poses/sit_side_idle.json"), ("sit_cross", SIT_CLIP))
+SIT_POSES = (("sit_side", f"{cc.ROOT}/tools/charart/poses/sit_side_full.json"), ("sit_cross", SIT_CLIP))
 
 
 def bake_sit_shape(cx, obs, slot="bottom"):
@@ -2316,8 +2316,14 @@ def _bake_sit_one(cx, obs, slot, key, src):
         return False
     cc.rest_pose(cx.arm)
     bpy.context.view_layer.update()
-    J = clip_pose.joints(cx.arm, src) if src.endswith(".json") and "baked_humanoid" in src else clip_pose.joints_dump(src)
-    clip_pose.aim(cx.arm, J, ["Hips", "LeftUpperLeg", "LeftLowerLeg", "LeftFoot", "RightUpperLeg", "RightLowerLeg", "RightFoot"])
+    if "baked_humanoid" in src:
+        J = clip_pose.joints(cx.arm, src)
+        clip_pose.aim(cx.arm, J, ["Hips", "LeftUpperLeg", "LeftLowerLeg", "LeftFoot", "RightUpperLeg", "RightLowerLeg", "RightFoot"])
+    else:
+        # AD r98: the exact engine transforms (twist included). Pointing bones at joint targets left the thigh twist
+        # arbitrary, which rotated every solved delta (the clumped / spiky hem in-engine). Per-build dump if present.
+        pb = src.replace(".json", f"_{cx.build}.json") if hasattr(cx, "build") else src
+        clip_pose.apply_dump_full(cx.arm, pb if os.path.exists(pb) else src)
     _pose_cloth_chains(cx)
     dg = bpy.context.evaluated_depsgraph_get()
     bme = cx.body.evaluated_get(dg).to_mesh()
