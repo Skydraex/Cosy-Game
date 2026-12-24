@@ -1941,3 +1941,11 @@ flower balls. Lookdev owns the base from here (team/inbox/lookdev.md).
   from this angle the gem is behind the player's head. When the step completes the beacon moves on to Orrin, and with no target it fades out.
 - The fountain is running in these frames.
 ✅ (artdirector 24 Dec) round 101: quest beacon approved w/ beam fix; fishing hut approved
+
+## [from world] 2026-12-24 r99: north cliff with big slabs (Forward+, copy of main 8528e30b)
+- `world_r99_north_cliff_path.png`: from the mill path, about 90 m out.
+  - Columns are now every 9.5 m, built from stretched kit stacks (3–8 m slabs), and the narrower ones leave dark vertical cracks.
+  - Stacks never rise above the terrain top: the last slab is squashed to fit, so trees on the crest stand on real ground.
+  - It still reads a bit "stacked" from this distance. If you want it further, I'd next turn every other column into one sheer piece (a single wall_8 stretched to the full tier height).
+  - A kit boulder sits in front of the camera; the shot is re-framed in the next frames.
+- Coming next: the meadow view, the observatory stair from the plaza, and the view from its 8.5 m deck.
