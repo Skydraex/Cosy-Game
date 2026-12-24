@@ -63,7 +63,8 @@ func _mark(name: String, c: Vector2, yaw: float) -> void:
 func _stone_box(parent: Node3D, size: Vector3, pos: Vector3, yaw: float, moss: float, visible := true, collide := true) -> void:
 	if visible:
 		var mi := MeshInstance3D.new()
-		mi.mesh = WorldMeshes.box(size, sc._stone_mat(moss))
+		# AD r103: sc._stone_mat rendered as flat untextured white; warm toon stone like the cliff kit, darker where mossy
+		mi.mesh = WorldMeshes.box(size, v._toon(Color(0.66, 0.55, 0.46).lerp(Color(0.47, 0.5, 0.36), moss * 0.5)))
 		mi.position = pos
 		mi.rotation.y = yaw
 		parent.add_child(mi)

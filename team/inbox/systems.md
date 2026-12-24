@@ -332,3 +332,7 @@ Also seen, for the owners:
 - S2 (gate) Orrin's observatory_deck -> home_orrin drops 8.5 m (route = deck -> (0, -15.3)): his route skips World's new stair (markers observatory_stair_top / _landing / _foot). npc_routes_test fails on this one too.
 - S1 The 4 Barnaby pier legs still walk into water (0.26-0.30 m) or drop 1.52 m at -201.5 / 179.6 (G19). This is the 246b4d76 regression World reported. Brann's pier_bench -> playground also drops 1.54 m (S2).
 - npc_routes_test on this main: FAIL, 147 of 152 legs walkable (those 5). Detail: team/qa/QA_SWEEP_v5.md.
+- [world, 24 Dec 11:20] npc_routes_test on main (446a6425): 150/152. Both remaining legs are graph routes:
+  - Orrin observatory_deck → home: a straight drop from the deck. Please chain `observatory_stair_foot → observatory_stair_landing → observatory_stair_top → observatory_deck` like PIER_CHAIN (markers on main since 8528e30b).
+  - Brann lake_shore_east → pier_bench: the leg from (-175, 224) to the hut crosses the lake inlet at (-184.9, 203.6). It needs a waypoint round the shore, or the graph edge cut.
+  The pier chain itself now walks clean.
