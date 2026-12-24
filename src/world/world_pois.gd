@@ -18,9 +18,9 @@ func build(scenery: WorldScenery) -> void:
 	_watchtower()
 	_river_overlook()
 	_falls_top_lookout()
-	_lookout("escarpment_lookout", Vector2(350, 60), Vector2(0, 0), true)
-	_lookout("bluff_bench", Vector2(-343, 40), Vector2(-240, 60), false)
-	_lookout("crags_perch", Vector2(230, -285), Vector2(212, -183), false)
+	_lookout("escarpment_lookout", Vector2(356, 60), Vector2(0, 0), true)
+	_lookout("bluff_bench", Vector2(-347, 40), Vector2(-240, 60), false)
+	_lookout("crags_perch", Vector2(230, -290), Vector2(212, -183), false)
 	_mill()
 	_shrine()
 	_stables_pad()
@@ -71,7 +71,7 @@ func _stone_box(parent: Node3D, size: Vector3, pos: Vector3, yaw: float, moss: f
 # ------------------------------------------------------------------ POIs
 ## 5: hilltop folly on the north ridge crest: an open pavilion of four ruined arches, a bench looking back over the village.
 func _folly() -> void:
-	var c := Vector2(40, -322)
+	var c := Vector2(40, -327)
 	var yaw := _yaw_toward(c, Vector2.ZERO)
 	for k in 4:
 		var a := k * PI * 0.5

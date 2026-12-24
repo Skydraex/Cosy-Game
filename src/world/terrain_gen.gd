@@ -639,7 +639,7 @@ func _build_climb() -> void:
 				continue
 			var x := -EXTENT + ix * CELL
 			var z := -EXTENT + iz * CELL
-			if Vector2(x, z).distance_to(fx) < 7.0:          # the waterfall curtain itself
+			if absf(z - fx.y) < 4.8 and absf(x - fx.x) < 2.5:   # SPEC v36.1: only the water curtain itself is opted out
 				continue
 			climb[k] = 1
 

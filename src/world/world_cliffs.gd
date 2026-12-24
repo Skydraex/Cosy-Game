@@ -177,13 +177,20 @@ func _foot_dressing(at: Vector2, fp: Vector2, out: Vector2, ground: float, yaw: 
 		_put("cliff_foot", Transform3D(basis, Vector3(at.x, ground - 0.7, at.y)))
 		# AD r93: kit scree and kit boulders at the foot (not the white code boulders)
 		var sp := fp + out * rng.randf_range(0.8, 2.2) + Vector2(out.y, -out.x) * rng.randf_range(-2.0, 2.0)
-		_put("cliff_scree", Transform3D(Basis(Vector3.UP, yaw + rng.randf_range(-0.4, 0.4)), Vector3(sp.x, sc.gen.height_at(sp.x, sp.y) - 0.15, sp.y)))
+		_put("cliff_scree", Transform3D(Basis(Vector3.UP, yaw + rng.randf_range(-0.4, 0.4)), Vector3(sp.x, _low(sp, 1.8) - 0.12, sp.y)))
 		var sp2 := fp + out * rng.randf_range(2.0, 3.6) + Vector2(out.y, -out.x) * rng.randf_range(-2.5, 2.5)
-		_put("cliff_scree", Transform3D(Basis(Vector3.UP, yaw + PI + rng.randf_range(-0.5, 0.5)), Vector3(sp2.x, sc.gen.height_at(sp2.x, sp2.y) - 0.2, sp2.y)))
+		_put("cliff_scree", Transform3D(Basis(Vector3.UP, yaw + PI + rng.randf_range(-0.5, 0.5)), Vector3(sp2.x, _low(sp2, 1.8) - 0.12, sp2.y)))
 		if rng.randf() < 0.45:
 			var bp := fp + out * rng.randf_range(1.5, 3.5) + Vector2(out.y, -out.x) * rng.randf_range(-2.5, 2.5)
 			var bs := rng.randf_range(0.6, 1.15)
-			_put("cliff_boulder", Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3.ONE * bs), Vector3(bp.x, sc.gen.height_at(bp.x, bp.y) - 0.3 * bs, bp.y)))
+			_put("cliff_boulder", Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3.ONE * bs), Vector3(bp.x, _low(bp, 1.2 * bs) - 0.25 * bs, bp.y)))
+
+## QA v4c: lowest terrain under a footprint (5 samples), so foot rocks on a slope never hang over the downhill side.
+func _low(p: Vector2, r: float) -> float:
+	var h := sc.gen.height_at(p.x, p.y)
+	for d in [Vector2(r, 0), Vector2(-r, 0), Vector2(0, r), Vector2(0, -r)]:
+		h = minf(h, sc.gen.height_at(p.x + d.x, p.y + d.y))
+	return h
 
 func _put(piece: String, xf: Transform3D) -> void:
 	var parts: Array = sc._scene_parts(DIR + piece + ".glb", "nature")
