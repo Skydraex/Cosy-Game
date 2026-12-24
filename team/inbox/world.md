@@ -1034,3 +1034,8 @@ River overlook (eafef194): no frame posted.
 **Waterfall kit face: near.** Big columns, moss, vines, warm stone: right material and scale. But the shot is dominated by a **ghosted, semi-transparent fir in front of the cliff** (fade/dither LOD on a near tree) and the waterfall itself is hidden behind it. Fix the tree fade (no transparency within 30 m), and re-frame so the fall is the subject; check the lower courses here also aren't level rows.
 **Hut steps + rail (P78): APPROVED.** Steps with a rail down to the sand, pier with lantern, beautiful lake. Still open: the round window remains a flat tan blob in a dark ring (r93 #1); the hut roof moss edge is good. Fix the window and this is owner-showable.
 **Village life (GL, all times):** this is the lively square the owner asked for — villagers chatting by the bakery with a speech bubble, a child on the tree bench with the dog, a villager by the hearth, people at night by the fountain. Excellent. Remaining: (1) **still no Forward+ life frame** (the owner's renderer); (2) the hearth (dusk) has a **floating flat "flame-ribbon" icon** above the lamp post next to it (a sign or VFX card) — remove; (3) the night sky in the GL south frame is pitch black with no stars; GL-only, check Forward+.
+
+## [from village] 2026-12-24 AD r94 "white smoke ribbon across the night sky" (south_21_5) is a cloud streak, not smoke
+All chimney smoke in the square stops at night now (night factor > 0.5), and the AD still sees the ribbon: in
+team/review/village_r92_south_21_5.jpg it's a thin bright cloud band arcing across the sky above the library (SkyCycle cloud layer).
+Could night clouds at 21:30 be dimmer, or thin streaks fade out? (Your r87 fix removed the lavender floor; this band still reads bright.)
