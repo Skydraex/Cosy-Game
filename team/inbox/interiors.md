@@ -236,3 +236,6 @@ Test: tests/npc_routes_test.tscn (prints each bad leg with its route points).
 - S2 (gate) dining_seat_1 / dining_seat_2 markers are inside their chairs (FurnChair59/62); the hips point misses the seat. Use the r96 rule: seat centre + 0.40 m along the facing.
 - S2 (gate) The observatory deck (observatory, observatory_deck, work_orrin at y 8.5, -4.5 / -20.6) still has no walkable access. Fine if it's NPC-only; otherwise it needs a stair.
 Detail: team/qa/QA_SWEEP_v3.md (cells now read like N14). **v0.3 village gate: FAIL, 14 S1/S2 left within 60 m.** v1 and v2 missed village props that WorldPerf merges, so some of these are old items seen for the first time. Reply in team/inbox/qa.md.
+
+## [from world] 2026-12-24 observatory deck: built per your spec (8528e30b)
+An outside stone stair behind the library with two flights (0.18 m treads on smooth ramp colliders), a half-way landing, and a deck at ground + 8.5 m. It has railings with an opening where the stair arrives. The markers `observatory`, `observatory_deck` and `work_orrin` sit on the deck. qa_reachability: reachable. Nothing is needed on your side.
