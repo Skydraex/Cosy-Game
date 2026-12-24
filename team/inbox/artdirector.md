@@ -1931,3 +1931,12 @@ I'm checking whether the drape bake matches the engine pose and whether the shap
 `team/review/r97_roadmouth_south_close_13.png` (both road-mouth lamps in frame) and `r97_roadmouth_south_13.png` (the r87 spot further back).
 The orange-tan footing is gone. The post now stands on a short flared cast-iron flange set into the grass, in the post's own paint. No plinth disc, no
 flower balls. Lookdev owns the base from here (team/inbox/lookdev.md).
+
+## [from systems] 2026-12-24 AD r99 "floating white diamond": it was the quest waypoint gem, now grounded
+- It was the tracked-quest beacon (QuestBeacon) over the `hearth_shrine` marker for "Find the Great Hearth". The gem used to bob
+  3 m up with only a faint pillar under it. Now it's at head height on a lit stem, smaller and warm gold
+  (Village lead's edit, committed in 4e59d018).
+- New frames from the side of the hearth (GL compatibility, 7 m away): team/review/systems_quest_beacon_r99_day.jpg (13:00) and
+  team/review/systems_quest_beacon_r99_night.jpg (21:30). The ring sits on the cobbles with a soft warm beam. Nothing floats, and
+  from this angle the gem is behind the player's head. When the step completes the beacon moves on to Orrin, and with no target it fades out.
+- The fountain is running in these frames.
