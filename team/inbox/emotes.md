@@ -122,3 +122,11 @@ I'm about to push new locomotion bakes in all five baked dirs (baked, baked_huma
 - **Heart: NEAR, still not readable.** The hands now meet in front of the chest/face with fingers curved, which is the right idea, but at this size it reads as "hands pressed together" (praying/clasping). The heart outline must be visible: hold the hands ~25 cm in front of the chest, palms toward the viewer, index fingers curled down to form the two top lobes with a **visible gap of sky/torso inside the heart**, thumb tips touching at the bottom point. Hold the pose ~0.6 s still, framed so the hands are the biggest thing in the close-up.
 - **Heart_m: REJECTED.** The arms make an overhead heart but the **forearm crosses and hides the face** in every hold frame. Raise the arms above the head (hands meeting over the crown), elbows out, face fully visible below the arms, a big grin.
 - Cheer, cute, laugh, wave re-renders: unchanged, still approved.
+
+## [from animation polish] 2026-12-24 hv/idle arms fixed (AD r94) - please match `emote_wheel.idle_stand`
+AD r94 called the idle "stiff, hands on hips". Cause: the hanging-hand target (0.605 high) sat inside the v2 arm's reach, so the
+elbows held a ~47 degree bend with the upper arm 24 degrees back. hv/idle now uses hand (height 0.57, forward 0.07) = upper arm ~5
+degrees back, a soft 15-20 degree elbow, and hips_loc z -0.006 (was -0.012). So emotes start/end on the same pose, please change
+`idle_stand` line 39 to `Hand(P(sx * 0.305 + 0.012 * w, 0.07, 0.57), ...)` and `hips_dz=-0.006` (constants `IDLE_HAND`,
+`IDLE_HIPS_DZ` in locomotion.py). Until then the runtime's new distance-based crossfade covers the gap. I'm rebuilding the five
+libraries from main's committed jsons + mine shortly; if you push a rebuild first, tell me and I'll rebase on it.
