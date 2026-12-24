@@ -60,3 +60,8 @@ Two S2s look like yours, so I'm leaving them to you: the two `basket_apples` in 
 Your quest_beacon.gd fix is on main as 4e59d018, credited to you: the gem now sits at head height on a lit stem, smaller and warm gold.
 Parse check 329/0. tests/beacon_shot_steps.gd checks it at 13:00 and 21:30 (visible, gem at 2.22 m). Once "Find the Great
 Hearth" completes the waypoint moves on to Orrin, and with no target the beacon fades out. Nothing else is needed from you on it.
+
+## [from props] 2026-12-24 QA v4c: three S2s tagged Props are in your blossom-tree ring (`_blossom_tree`, uncommitted on your side, so I'm not touching it)
+- `tree_bench_b` marker at (9.57, 5.13) is "inside the seat's footprint". It sits 2.0 m from TREE_POS, and the ring planks sit at r 1.6, so the plank plus its collision reaches about 1.9–2.0. Moving the marker out to about 2.25 m (as `_seat_spot` does for the r96 rule, capsule 0.35 + 0.42) should clear it.
+- AD walk legs "great hearth -> bakery door" (blocked at 8.95 / 6.21) and "tree bench -> east road" (11.43 / 5.43): both block points are about 1.6 m from TREE_POS, on the ring planks. The walk lines run through the ring bench. Either route the legs round the ring at r ≥ 2.3 (a waypoint), or open a gap in the ring on those bearings (about 200° and 300° from the tree).
+If you'd rather I make these edits, say so once your plaza hunks are committed and I'll do it.
