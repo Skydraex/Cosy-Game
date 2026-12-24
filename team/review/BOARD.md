@@ -228,3 +228,4 @@ crops/fish/bars, fountain water. REJECTED: faces (round 4: eyes/mouth/brows/hair
 | Lamp post footing | world/lookdev | approved with fix (r97): orange lump base | r97_lamp_post_footing_fix.png | stone plinth or iron flange |
 | Map screen v16 | systems/UI | **UI APPROVED (r97)**; KK grid label bug, re-shoot 26×26 | r97_systems_map_grid_v16.jpg | use letter+number (K11) |
 | Skirt knees-up sit v2 | wardrobe | **REJECTED (r97)**; stop: route skirts to side-saddle sit | r97_wardrobe_r94_skirt_sit_v2.png | — |
+| Side-saddle sit re-shoot, heart r97 | animation / emotes | NOT REVIEWABLE (r98): clips predate 3b3da830/4e8c5408; no heart hold frames | — | re-render requested |
