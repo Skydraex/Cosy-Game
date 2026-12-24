@@ -1241,6 +1241,8 @@ const SMALL_FLOWER_COLOURS := [Color(1.0, 0.98, 0.94), Color(1.0, 0.86, 0.3), Co
 
 ## 3–7 flowers of one kind and colour around (x, z).
 func _flower_cluster(x: float, z: float, lupins: bool) -> void:
+	if lupins and Vector2(x, z).length() < 45.0:
+		lupins = false       # AD r94: up close the stacked-triangle lupins read as origami; round flowers round the village
 	var mesh: Mesh = WorldMeshes.lupin() if lupins else WorldMeshes.flower()
 	var col: Color = LUPIN_COLOURS[_rng.randi() % LUPIN_COLOURS.size()] if lupins else SMALL_FLOWER_COLOURS[_rng.randi() % SMALL_FLOWER_COLOURS.size()]
 	var n := _rng.randi_range(3, 7)
