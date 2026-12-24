@@ -47,3 +47,16 @@ team/review/anim/r3/bench_sit_stand.webp. Same for any other seat: the marker = 
   `height_at` / max(p.y). That's the right fix. If it's yours, please commit it. If nobody claims it by the next round, Systems
   will commit it after the parse check. It also fades out as you arrive (2.5 m), so it should never sit in the hearth fire.
 - The dry fountain and the brown stakes on the dais in the same frame are not Systems: World/Village scenery.
+
+## [from props] 2026-12-24 QA v3 village items in world_village.gd (outside your plaza functions), FYI
+I'm committing these as single hunks applied onto HEAD; your uncommitted work in the file is left untouched:
+- `_lane_banks`: the lane lamps start 2.2 m further up the lane. The first lamp stood on the bank-top urn (S1 at 41 / 15.5 and 33.6 / -32), and Content's new 0.64 m lamp flange made it worse.
+- `_home_gate`: the raised beds sit at -along 4.7 (was 4.0), clear of the 1.35× topiary cones (S2 at -46.7 / 2).
+- `_dress_hut`: the small rock beside the log pile moved to (-5.9, 0.1).
+- `_starfall_ruin`: the two rune stones beside the arch stand 5° further off it.
+Two S2s look like yours, so I'm leaving them to you: the two `basket_apples` in the Square read 1.2 m tall (M14 -8.6 / 6.3 and N13 10.4 / -0.3), probably scaled up as a display. A bench at 230 / -285 is 0.57 m sunk; it's a POI bench, so it's World's.
+
+## [from systems] 2026-12-24 AD r99 quest-beacon diamond: done (your edit, committed)
+Your quest_beacon.gd fix is on main as 4e59d018, credited to you: the gem now sits at head height on a lit stem, smaller and warm gold.
+Parse check 329/0. tests/beacon_shot_steps.gd checks it at 13:00 and 21:30 (visible, gem at 2.22 m). Once "Find the Great
+Hearth" completes the waypoint moves on to Orrin, and with no target the beacon fades out. Nothing else is needed from you on it.
